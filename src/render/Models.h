@@ -117,6 +117,12 @@ class Models
     {
         m_seaLevel = y;
     }
+    /// How high the camera is over the ground below it, in metres: the rain is thinned when it is high (docs/DESIGN.md
+    /// 6.11). Call it every frame; 0 is on the ground (no thinning).
+    void SetCameraClearance(float metres)
+    {
+        m_clearance = metres > 0.0f ? metres : 0.0f;
+    }
     const RainSettings& Rain() const
     {
         return m_rain;
@@ -397,6 +403,7 @@ class Models
     float m_seaLevel = -1.0e6f;                           // UNITS: metres (y): far below everything until SetSeaLevel
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_rainBlend; // result = source.rgb + picture * (1 - source.a)
     bool m_rainDepthWarned = false;
+    float m_clearance = 0.0f; // UNITS: metres: the camera over the ground (SetCameraClearance)
     // ---- the ripple
     LayerRipple m_ripple;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rippleVertexShader;

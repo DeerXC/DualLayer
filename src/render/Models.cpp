@@ -1023,6 +1023,7 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
     rv.lantern[2] = m_lantern.z;
     rv.lantern[3] = m_lantern.w;
     rv.seaLevel = m_seaLevel;
+    rv.clearance = m_clearance;
     D3D11_MAPPED_SUBRESOURCE mapped{};
 
     // ---- the drops: quads that live in the world, tested against the depth of the picture (a wall hides what is

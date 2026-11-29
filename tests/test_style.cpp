@@ -32,7 +32,8 @@
 //      horizon in its colour
 //  10. the rain of B (6.11): shaders/rain.hlsli as C++ (the drops that live in the world: their number, place, fall and
 //      thickness on the screen, the light of the lamps, the shelter of the moon; the rings; the dry circle; the wet
-//      look; the sky under cloud), the keys of [rain], the registers of the two passes and the look of B in the rain
+//      look; the sky under cloud; the light of a lamp on a drop within a few metres, far rain going into the fog, the
+//      rain thinned from the air), the keys of [rain], the registers of the two passes and the look of B in the rain
 //      against the numbers of 6.10 (the ground, the shadow, the deepest dark, the horizon)
 // Returns 1 when a check fails.
 
@@ -1317,22 +1318,163 @@ void TestRainMaths()
               Near(RainDropAlpha(0.8f, 0.5f, 0.5f, 1.0f, 1.0f, 1.0f), 0.2f, 1.0e-6f));
     }
 
-    // ---- the light of a lamp on a drop
+    // ---- the light of a lamp on a drop: a few metres round the lamp, one hue, never a bonfire
     {
-        CHECK(Near(RainLampGlow(0.0f, 13.0f), 1.0f, 1.0e-6f) && RainLampGlow(169.0f, 13.0f) == 0.0f &&
-              RainLampGlow(400.0f, 13.0f) == 0.0f);
-        bool glowFalls = true;
-        float lastGlow = 2.0f;
-        for (float d = 0.0f; d <= 13.0f; d += 0.05f)
+        const float reach = 4.5f;
+        CHECK(Near(RainLampLight(0.0f, 13.0f, reach), 1.0f, 1.0e-6f));
+        // a sphere of `reach` metres: nothing at its edge or beyond, though the lamp itself reaches 13 m
+        CHECK(RainLampLight(reach * reach, 13.0f, reach) == 0.0f && RainLampLight(400.0f, 13.0f, reach) == 0.0f);
+        CHECK(RainLampLight(25.0f, 13.0f, reach) == 0.0f && RainLampLight(25.0f, 13.0f, 14.0f) > 0.2f);
+        CHECK(RainLampLight(9.0f, 3.0f, 14.0f) == 0.0f &&
+              RainLampLight(4.0f, 3.0f, 14.0f) > 0.0f); // never wider than the lamp
+        bool lightFalls = true;
+        float lastLight = 2.0f;
+        for (float d = 0.0f; d <= reach; d += 0.02f)
         {
-            const float g = RainLampGlow(d * d, 13.0f);
-            glowFalls = glowFalls && g <= lastGlow && g >= 0.0f && g <= 1.0f;
-            lastGlow = g;
+            const float l = RainLampLight(d * d, 13.0f, reach);
+            lightFalls = lightFalls && l <= lastLight && l >= 0.0f && l <= 1.0f;
+            lastLight = l;
         }
-        CHECK(glowFalls);
-        CHECK(RainLampGlow(4.0f, 13.0f) > 0.3f &&
-              RainLampGlow(100.0f, 13.0f) < 0.02f); // a few metres round the lamp, not the whole street
-        CHECK(RainLampGlow(25.0f, 13.0f) > RainLampGlow(25.0f, 6.0f)); // a lamp with a longer range lights farther
+        CHECK(lightFalls);
+        CHECK(RainLampLight(1.0f, 13.0f, reach) > 0.5f && RainLampLight(9.0f, 13.0f, reach) > 0.2f); // warm within 3 m
+        CHECK(RainLampLight(16.0f, 13.0f, 6.0f) > RainLampLight(16.0f, 13.0f, reach)); // a longer reach lights farther
+        CHECK(std::isfinite(RainLampLight(1.0f, 13.0f, 0.0f)) &&
+              RainLampLight(1.0f, 13.0f, 0.0f) == 0.0f); // a reach of 0: none
+        // the hue is the colour of the lamp, whatever its strength; a lamp of no light has none
+        const float3 street(18.0f, 12.6f, 6.3f);
+        const float3 weak(4.0f, 2.8f, 1.4f);
+        CHECK(Near3(RainLampHue(street), RainLampHue(weak), 1.0e-5f) && Near(RainLampHue(street).x, 1.0f, 1.0e-6f));
+        CHECK(Near3(RainLampHue(float3(0.0f, 0.0f, 0.0f)), float3(0.0f, 0.0f, 0.0f), 0.0f));
+        // the share of the lamps in the colour of a drop: none with no light, 0.6 at the middle of one lamp, more with
+        // more, never 1
+        CHECK(RainLampShare(0.0f) == 0.0f && RainLampShare(-2.0f) == 0.0f && Near(RainLampShare(1.0f), 0.6f, 1.0e-6f));
+        bool shareRises = true;
+        float lastShare = -1.0f;
+        for (int n = 0; n <= 80; ++n)
+        {
+            const float share = RainLampShare(0.25f * static_cast<float>(n));
+            shareRises = shareRises && share < 1.0f && (n == 0 || share > lastShare);
+            lastShare = share;
+        }
+        CHECK(shareRises);
+        // the hue of the lamps is the mean of their hues weighted by their lights, and none without light
+        const float3 hue = RainLampHue(street);
+        CHECK(Near3(RainLampMix(float3(0.0f, 0.0f, 0.0f), 0.0f), float3(0.0f, 0.0f, 0.0f), 0.0f));
+        CHECK(Near3(RainLampMix(hue * 0.7f, 0.7f), hue, 1.0e-5f));
+        CHECK(Near3(RainLampMix(float3(0.5f, 0.0f, 0.5f), 1.0f), float3(0.5f, 0.0f, 0.5f), 1.0e-6f));
+        // the drop: turned toward the warm hue by the share (not added to), and left alone where no lamp is
+        const float3 rainColour(0.57f, 0.67f, 0.88f);
+        const auto lit = [&](float lightSum)
+        { return lerp(rainColour, RainLampMix(hue * lightSum, lightSum), saturate(RainLampShare(lightSum) * 1.0f)); };
+        CHECK(Near3(lit(0.0f), rainColour, 1.0e-6f));
+        CHECK(lit(1.0f).x / lit(1.0f).z > 1.4f * (rainColour.x / rainColour.z)); // near a lamp: warm
+        CHECK(lit(1.0f).x <= 1.0f && lit(1.0f).y <= 1.0f && lit(1.0f).z <= 1.0f &&
+              lit(3.0f).x <= 1.0f); // never past the lamp
+        CHECK(lit(2.0f).x / lit(2.0f).z > lit(1.0f).x / lit(1.0f).z &&
+              lit(1.0f).x / lit(1.0f).z > lit(0.3f).x / lit(0.3f).z); // more, warmer
+        // the pictures of the play-test: a drop 20 m from the lantern and the lamps is not lit at all, one 2 m from the
+        // lantern is
+        CHECK(RainLampLight(400.0f, 13.0f, reach) == 0.0f && RainLampLight(4.0f, 13.0f, reach) > 0.3f);
+    }
+
+    // ---- far rain goes into the fog: fainter, and the colour of the fog
+    {
+        CHECK(RainDistanceFade(0.0f, 0.025f) == 1.0f && RainDistanceFade(50.0f, 0.0f) == 1.0f &&
+              RainDistanceFade(-3.0f, 0.025f) == 1.0f);
+        // near, it is e^(-rate d)
+        CHECK(Near(RainDistanceFade(4.0f, 0.025f), std::exp(-0.1f), 1.0e-3f) &&
+              Near(RainDistanceFade(10.0f, 0.025f), std::exp(-0.25f), 2.0e-3f));
+        bool fadeFalls = true;
+        float lastFade = 2.0f;
+        for (float d = 0.0f; d <= 200.0f; d += 0.5f)
+        {
+            const float f = RainDistanceFade(d, 0.025f);
+            fadeFalls = fadeFalls && f <= lastFade && f > 0.0f && f <= 1.0f;
+            lastFade = f;
+        }
+        CHECK(fadeFalls);
+        CHECK(RainDistanceFade(40.0f, 0.025f) < 0.45f &&
+              RainDistanceFade(40.0f, 0.025f) > 0.2f); // the far box is a veil
+        CHECK(RainDistanceFade(5.0f, 0.025f) > 0.85f &&
+              RainDistanceFade(200.0f, 0.025f) < 0.05f);                         // the near box is whole
+        CHECK(RainDistanceFade(20.0f, 0.05f) < RainDistanceFade(20.0f, 0.025f)); // a larger rate: sooner
+        const float3 rainColour(0.6f, 0.7f, 0.9f);
+        const float3 fogColour(0.17f, 0.20f, 0.27f);
+        CHECK(Near3(RainFogMix(rainColour, fogColour, 1.0f), rainColour, 0.0f) &&
+              Near3(RainFogMix(rainColour, fogColour, 0.0f), fogColour, 0.0f));
+        CHECK(Near3(RainFogMix(rainColour, fogColour, 0.5f), (rainColour + fogColour) * 0.5f, 1.0e-6f));
+        CHECK(Near3(RainFogMix(rainColour, fogColour, 5.0f), rainColour, 0.0f) &&
+              Near3(RainFogMix(rainColour, fogColour, -1.0f), fogColour, 0.0f));
+        // 100 m away a drop is within a tenth of the colour of the fog
+        const float3 farDrop = RainFogMix(rainColour, fogColour, RainDistanceFade(100.0f, 0.025f));
+        CHECK(Near(farDrop.x, fogColour.x, 0.06f) && Near(farDrop.y, fogColour.y, 0.06f) &&
+              Near(farDrop.z, fogColour.z, 0.08f));
+    }
+
+    // ---- thinning: which drops are kept when the camera is high
+    {
+        bool whole = true;
+        bool none = true;
+        bool rises = true;
+        bool soft = true;
+        bool bounded = true;
+        for (int i = 0; i <= 200; ++i)
+        {
+            const float h = 0.004999f * static_cast<float>(i); // 0 to 0.9998: every number of a drop
+            whole = whole && RainKeep(1.0f, h) == 1.0f && RainKeep(1.5f, h) == 1.0f;
+            none = none && RainKeep(0.0f, h) == 0.0f && RainKeep(-0.5f, h) == 0.0f;
+            float last = -1.0f;
+            for (int k = 0; k <= 200; ++k)
+            {
+                const float s = 0.005f * static_cast<float>(k);
+                const float keep = RainKeep(s, h);
+                rises = rises && keep >= last - 1.0e-6f;
+                bounded = bounded && keep >= 0.0f && keep <= 1.0f && std::isfinite(keep);
+                if (k > 0 && s >= 0.05f && s <= 0.95f)
+                {
+                    soft = soft &&
+                           std::fabs(keep - last) <= 0.15f; // a step of half a percent of the share never pops a drop
+                }
+                last = keep;
+            }
+        }
+        CHECK(whole && none && rises && bounded && soft);
+        // of a flat crowd of drops, the share is kept: the numbers of 20,000 drops (channel 6, as the vertex shader
+        // takes them)
+        bool shareIsShare = true;
+        for (float share : {0.05f, 0.12f, 0.3f, 0.5f, 0.8f, 0.95f})
+        {
+            double sum = 0.0;
+            for (int i = 0; i < 20000; ++i)
+            {
+                sum += static_cast<double>(RainKeep(share, RainIndexHash(static_cast<float>(i), 6.0f)));
+            }
+            shareIsShare = shareIsShare && std::fabs(sum / 20000.0 - static_cast<double>(share)) < 0.012;
+        }
+        CHECK(shareIsShare);
+        // the drops that are kept at a share are kept at any larger share too (the same ones every time)
+        bool nested = true;
+        for (int i = 0; i < 3000; ++i)
+        {
+            const float h = RainIndexHash(static_cast<float>(i), 6.0f);
+            nested = nested && RainKeep(0.3f, h) <= RainKeep(0.5f, h) + 1.0e-6f &&
+                     RainKeep(0.5f, h) <= RainKeep(0.8f, h) + 1.0e-6f;
+        }
+        CHECK(nested);
+        // the number of a drop that thins it is not the one that places it
+        double cross = 0.0;
+        double varianceA = 0.0;
+        double varianceB = 0.0;
+        for (int i = 0; i < 20000; ++i)
+        {
+            const double x = static_cast<double>(RainIndexHash(static_cast<float>(i), 6.0f)) - 0.5;
+            const double y = static_cast<double>(RainIndexHash(static_cast<float>(i), 1.0f)) -
+                             0.5; // the height of a drop in its box
+            cross += x * y;
+            varianceA += x * x;
+            varianceB += y * y;
+        }
+        CHECK(std::fabs(cross / std::sqrt(varianceA * varianceB)) < 0.03); // it does not thin the high drops first
     }
 
     // ---- the shape of a streak and of a ring
@@ -1621,6 +1763,24 @@ void TestRainSettings()
     CHECK(d.amount == 1.0f && d.density == 1.0f && d.rings == 1.0f && d.ringReach == 22.0f && d.wet == 1.0f &&
           d.overcast == 0.6f && d.fog == 0.25f);
     CHECK(d.slant == 0.5f && d.shelter == 1.0f && d.glow == 1.0f);
+    CHECK(d.glowReach == 4.5f && d.fade == 0.025f && d.thinFrom == 8.0f && d.thinTo == 45.0f && d.thinKeep == 0.12f);
+    dl::RainSettings bad2;
+    bad2.glowReach = 99.0f;
+    bad2.fade = -1.0f;
+    bad2.thinFrom = 500.0f;
+    bad2.thinTo = 2.0f;
+    bad2.thinKeep = std::nanf("");
+    const dl::RainSettings fixed2 = dl::Sanitize(bad2);
+    CHECK(fixed2.glowReach == 14.0f && fixed2.fade == 0.0f && fixed2.thinFrom == 200.0f &&
+          fixed2.thinKeep == d.thinKeep);
+    CHECK(fixed2.thinTo == 201.0f); // the thinning has a length: never to <= from
+    bad2.glowReach = 0.0f;
+    bad2.fade = 9.0f;
+    bad2.thinKeep = 7.0f;
+    bad2.thinFrom = 10.0f;
+    bad2.thinTo = 400.0f;
+    const dl::RainSettings fixed3 = dl::Sanitize(bad2);
+    CHECK(fixed3.glowReach == 1.0f && fixed3.fade == 0.2f && fixed3.thinKeep == 1.0f && fixed3.thinTo == 400.0f);
     dl::RainSettings bad;
     bad.amount = 9.0f;
     bad.density = -1.0f;
@@ -1649,6 +1809,32 @@ void TestRainSettings()
     CHECK(r.amount == 0.5f && r.density == 1.5f && r.ringReach == 40.0f && r.wet == d.wet && r.fog == 0.1f &&
           r.rings == 0.0f && r.speed == d.speed);
     CHECK(r.slant == 0.2f && r.shelter == 0.5f && r.glow == 1.5f);
+    dl::Config c2;
+    c2.ParseString("[rain]\nglow_reach = 6\nfade = 0.05\nthin_from = 10\nthin_to = 30\nthin_keep = 0.4\n");
+    const dl::RainSettings r2 = dl::ReadRainSettings(c2);
+    CHECK(r2.glowReach == 6.0f && r2.fade == 0.05f && r2.thinFrom == 10.0f && r2.thinTo == 30.0f &&
+          r2.thinKeep == 0.4f);
+    // the thinning of a camera: all up to `from`, `keep` from `to`, smooth between, and none when keep is 1
+    CHECK(dl::RainThinShare(0.0f, 8.0f, 45.0f, 0.12f) == 1.0f && dl::RainThinShare(8.0f, 8.0f, 45.0f, 0.12f) == 1.0f);
+    CHECK(Near(dl::RainThinShare(45.0f, 8.0f, 45.0f, 0.12f), 0.12f, 1.0e-6f) &&
+          Near(dl::RainThinShare(900.0f, 8.0f, 45.0f, 0.12f), 0.12f, 1.0e-6f));
+    CHECK(Near(dl::RainThinShare(26.5f, 8.0f, 45.0f, 0.12f), 0.56f, 1.0e-5f)); // half way: half of the way down
+    bool thinFalls = true;
+    bool thinSmooth = true;
+    float lastShare = 2.0f;
+    for (int i = 0; i <= 1000; ++i)
+    {
+        const float share = dl::RainThinShare(0.1f * static_cast<float>(i), 8.0f, 45.0f, 0.12f);
+        thinFalls = thinFalls && share <= lastShare + 1.0e-6f && share >= 0.12f - 1.0e-6f && share <= 1.0f;
+        thinSmooth =
+            thinSmooth && (i == 0 || std::fabs(share - lastShare) < 0.02f); // a tenth of a metre moves it by 2% at most
+        lastShare = share;
+    }
+    CHECK(thinFalls && thinSmooth);
+    CHECK(dl::RainThinShare(8.1f, 8.0f, 45.0f, 0.12f) > 0.9999f &&
+          dl::RainThinShare(44.9f, 8.0f, 45.0f, 0.12f) < 0.1201f); // no kink at either end
+    CHECK(dl::RainThinShare(300.0f, 8.0f, 45.0f, 1.0f) == 1.0f && dl::RainThinShare(300.0f, 8.0f, 45.0f, 0.0f) == 0.0f);
+    CHECK(std::isfinite(dl::RainThinShare(20.0f, 30.0f, 30.0f, 0.1f))); // a length of 0 does not divide by 0
     // the shipped file says what the code defaults to
     dl::Config shipped;
     if (ShippedConfig(shipped))
@@ -1661,6 +1847,8 @@ void TestRainSettings()
               Near(f.ringReach, d.ringReach, e));
         CHECK(Near(f.wet, d.wet, e) && Near(f.overcast, d.overcast, e) && Near(f.fog, d.fog, e));
         CHECK(Near(f.slant, d.slant, e) && Near(f.shelter, d.shelter, e) && Near(f.glow, d.glow, e));
+        CHECK(Near(f.glowReach, d.glowReach, e) && Near(f.fade, d.fade, e) && Near(f.thinFrom, d.thinFrom, e));
+        CHECK(Near(f.thinTo, d.thinTo, e) && Near(f.thinKeep, d.thinKeep, e));
     }
     // ---- what the model shader gets: A and the plain view are dry, B is wet, the master scales it
     const dl::RainWet a = dl::MakeWet(d, 0, false);
@@ -1736,8 +1924,25 @@ void TestRainSettings()
           cd.boxB[3] < cd.boxC[3]); // longer and thicker far
     CHECK(cd.look[0] > cd.look[1] && cd.look[1] > cd.look[2] && cd.look[2] > 0.0f && cd.look[0] < 1.0f); // but fainter
     CHECK(cd.speed[0] > 6.0f && cd.speed[0] < cd.speed[2] && cd.speed[2] < 15.0f); // about 9 m/s: a real drop
-    CHECK(cd.tint[2] > cd.tint[0] && cd.tint[3] == 0.9f && cd.sea[3] == 1.0f &&
+    CHECK(cd.tint[2] > cd.tint[0] && cd.tint[3] == 1.0f && cd.sea[3] == 1.0f &&
           cd.sea[0] > 10.0f); // a pale blue, the lamps
+    // light, distance and height: the registers of the three, and the way back to what they were
+    CHECK(cd.more[0] == d.glowReach && cd.more[1] == d.fade && cd.more[2] == 1.0f); // on the ground: the whole rain
+    dl::RainView high = v;
+    high.clearance = 100.0f;
+    CHECK(Near(dl::MakeRainDrops(d, 1, false, high).more[2], d.thinKeep, 1.0e-6f)); // from the air: `thin_keep` of it
+    high.clearance = 0.5f * (d.thinFrom + d.thinTo);
+    CHECK(dl::MakeRainDrops(d, 1, false, high).more[2] < 1.0f &&
+          dl::MakeRainDrops(d, 1, false, high).more[2] > d.thinKeep);
+    dl::RainSettings
+        back; // every new thing set to what it was: a lamp lights as far as it reaches, no fade, no thinning
+    back.glowReach = 14.0f;
+    back.fade = 0.0f;
+    back.thinKeep = 1.0f;
+    high.clearance = 300.0f;
+    const dl::RainDropConstants cback = dl::MakeRainDrops(back, 1, false, high);
+    CHECK(cback.more[0] == 14.0f && cback.more[1] == 0.0f && cback.more[2] == 1.0f);
+    CHECK(RainDistanceFade(80.0f, cback.more[1]) == 1.0f && RainLampLight(150.0f, 14.0f, cback.more[0]) > 0.0f);
     // A and the plain view: no drop at all
     const dl::RainDropConstants inA = dl::MakeRainDrops(d, 0, false, v);
     const dl::RainDropConstants inPlain = dl::MakeRainDrops(d, 1, true, v);

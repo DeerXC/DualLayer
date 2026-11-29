@@ -7,12 +7,16 @@
 // Streaks:          a quad along the fall, as wide in pixels as the drop is wide in the world (at least one pixel; thinner is fainter), so
 //                   near drops are long and thick and far ones thin and faint, and the camera moving past them shows the parallax.
 // Rings:            a flat quad on the sea at its level, with a ring that grows and fades; seen along the sea it is an ellipse.
-// Light:            the lamps of the moment (cbuffer Lamps) light a drop warm near them; where the moon does not reach (the shadow map: the
-//                   rain falls the way the moonlight travels) the drop is under cover and is not drawn; inside the circle of the lantern
-//                   there is no rain (3.2).
+// Light:            the lamps of the moment (cbuffer Lamps) light a drop warm within a few metres of them (`glow_reach`); where the moon does
+//                   not reach (the shadow map: the rain falls the way the moonlight travels) the drop is under cover and is not drawn;
+//                   inside the circle of the lantern there is no rain (3.2).
+// Distance:         a drop fades into the fog with its distance from the camera (`fade`): fainter and the colour of the fog, so far rain is a
+//                   veil and not a line.
+// Height:           when the camera is high over the ground the rain is thinned (`thin_from`, `thin_to`, `thin_keep`): each drop has a number
+//                   of its own and is kept or not by it, so from the air the rain is a thin haze and not the strokes of the quay.
 // Slots:            b0 Frame, b2 Lamps, t0 and s0 the shadow map, as the scene left them (frame.hlsli); b3 = RainDrops.
 // Colour:           the blend is ONE, INV_SRC_ALPHA (render/Models.cpp, m_rainBlend): the pixel shader returns the colour times the alpha.
-// KEEP IN SYNC:     struct RainDropConstants in src/render/RainSettings.h (field for field; 176 bytes).
+// KEEP IN SYNC:     struct RainDropConstants in src/render/RainSettings.h (field for field; 176 bytes, eleven registers).
 #include "common.hlsli"
 #include "frame.hlsli"
 #include "rain.hlsli"
@@ -29,6 +33,7 @@ cbuffer RainDrops : register(b3)
     float4 dropLook;   // x, y, z: the strength of a streak in the three boxes, w: of a ring on the sea
     float4 dropTint;   // rgb: the colour of the rain (linear), a: how much of the light of the lamps a drop takes
     float4 dropSea;    // x: half the width of the box of the rings (m), y: the radius of a ring, z: its rate (cycles/s), w: the shelter (0 .. 1)
+    float4 dropMore;   // x: how far a lamp lights a drop (m), y: the rate of the fade into the fog (1/m), z: the share of the drops kept (0 .. 1)
 }
 
 struct VSOut
@@ -36,7 +41,7 @@ struct VSOut
     float4 position : SV_Position;
     float4 shape : TEXCOORD0;  // x, y: where on the quad (streak: across -1 .. 1 and along 0 .. 1; ring: -1 .. 1 both), z: 0 streak, 1 ring, w: strength
     float4 ring : TEXCOORD1;   // ring: x: its radius, y: the width of its line (both as parts of the half width of the quad)
-    float3 glow : TEXCOORD2;   // the light of the lamps on this drop (linear)
+    float3 colour : TEXCOORD2; // the colour of this drop (linear): the rain and the lamps on it, gone into the fog by its distance
     float3 world : TEXCOORD3;  // where the drop is (for the shelter)
 };
 
@@ -84,6 +89,11 @@ VSOut VSMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 
     if (tier < 2.5)
     {
+        const float keep = RainKeep(dropMore.z, RainIndexHash(number, 6.0)); // thinned when the camera is high over the ground
+        if (keep <= 0.002)
+        {
+            return o;
+        }
         const float4 box = tier < 0.5 ? dropBoxA : (tier < 1.5 ? dropBoxB : dropBoxC);
         const float speedOfTier = tier < 0.5 ? dropSpeed.x : (tier < 1.5 ? dropSpeed.y : dropSpeed.z);
         const float strength = tier < 0.5 ? dropLook.x : (tier < 1.5 ? dropLook.y : dropLook.z);
@@ -129,19 +139,25 @@ VSOut VSMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
         {
             dry = RainDry(middle.x, middle.y, middle.z, lantern.x, lantern.y, lantern.z, lantern.w, 0.8);
         }
-        const float alpha = RainDropAlpha(strength, RainBoxFade(relX, relY, relZ, sizeXZ, sizeY, sizeXZ), RainStreakCoverage(box.w, ppm),
-                                          RainNearFade(viewDepth), RainSeaFade(middle.y, dropView.w), dry);
-        float3 glow = float3(0.0, 0.0, 0.0);
+        const float fade = RainDistanceFade(viewDepth, dropMore.y);
+        const float alpha = RainDropAlpha(strength * fade * keep, RainBoxFade(relX, relY, relZ, sizeXZ, sizeY, sizeXZ),
+                                          RainStreakCoverage(box.w, ppm), RainNearFade(viewDepth), RainSeaFade(middle.y, dropView.w), dry);
+        float3 hueSum = float3(0.0, 0.0, 0.0);
+        float lightSum = 0.0;
         const int lamps = min(int(lampCount.x), MAX_LAMPS);
         [loop]
         for (int i = 0; i < lamps; ++i)
         {
             const float3 toLamp = lampPos[i].xyz - middle;
-            glow += lampTint[i].rgb * RainLampGlow(dot(toLamp, toLamp), lampPos[i].w);
+            const float light = RainLampLight(dot(toLamp, toLamp), lampPos[i].w, dropMore.x);
+            hueSum += RainLampHue(lampTint[i].rgb) * light;
+            lightSum += light;
         }
         o.shape = float4(side, atHead ? 1.0 : 0.0, 0.0, alpha);
         o.ring = float4(0.0, 0.0, 0.0, 0.0);
-        o.glow = glow * dropTint.a;
+        // the rain turns toward the colour of the lamps near it (not added to: a lit drop is warm, not white), then into the fog
+        const float3 lit = lerp(dropTint.rgb, RainLampMix(hueSum, lightSum), saturate(RainLampShare(lightSum) * dropTint.a));
+        o.colour = RainFogMix(lit, fogColor, fade);
         o.world = middle;
         return o;
     }
@@ -163,11 +179,12 @@ VSOut VSMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
     const float3 at = centre + float3(cornerX * halfQuad, 0.0, cornerZ * halfQuad);
     o.position = mul(float4(at, 1.0), viewProjection);
     const float lineWidth = RainRingWidth(clipCentre.w, 2.0 * dropView.z / dropView.y);
-    const float alpha = RainDropAlpha(dropLook.w * (1.0 - phase), RainBoxFade(relX, 0.0, relZ, sizeSea, 1.0, sizeSea), 1.0,
+    const float fade = RainDistanceFade(clipCentre.w, dropMore.y);
+    const float alpha = RainDropAlpha(dropLook.w * (1.0 - phase) * fade, RainBoxFade(relX, 0.0, relZ, sizeSea, 1.0, sizeSea), 1.0,
                                       RainNearFade(clipCentre.w), 1.0, 1.0);
     o.shape = float4(cornerX, cornerZ, 1.0, alpha);
     o.ring = float4(phase * dropSea.y / halfQuad, lineWidth / halfQuad, 0.0, 0.0);
-    o.glow = float3(0.0, 0.0, 0.0);
+    o.colour = RainFogMix(dropTint.rgb, fogColor, fade);
     o.world = centre;
     return o;
 }
@@ -192,5 +209,5 @@ float4 PSMain(VSOut input) : SV_Target
     {
         strength *= RainShelter(MoonReach(input.world), dropSea.w); // under a roof, where the moon does not reach, there is no rain
     }
-    return float4((dropTint.rgb + input.glow) * strength, strength);
+    return float4(input.colour * strength, strength);
 }

@@ -809,6 +809,13 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const town::Circle circle = m_moments.GetCircle();
     m_gpu.models.SetLantern(DirectX::XMFLOAT3(circle.centre.x, circle.centre.y, circle.centre.z), circle.radius);
     drawn = town::AddRespawnRing(m_respawn.at, m_respawn.since, table, drawn, kDrawCapacity);
+    // how high the camera is over the ground below it: the rain is thinned from the air (docs/DESIGN.md 6.11)
+    {
+        const Vec3 at = m_camera.Position();
+        float groundY = 0.0f;
+        const bool found = m_moments.FloorAt(at.x, at.z, at.y + 1.0f, -40.0f, m_gpu.models.CollisionLayer(), groundY);
+        m_gpu.models.SetCameraClearance(found ? at.y - groundY : 0.0f);
+    }
     for (int k = 0; k < m_memory.MarkerCount() && drawn < kDrawCapacity; ++k)
     {
         const town::MapMarker& mk = m_memory.Marker(k); // a thin column of light, in both moments

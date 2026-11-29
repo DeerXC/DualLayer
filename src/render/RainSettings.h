@@ -43,6 +43,14 @@ struct RainSettings
                              ///< reflected)
     float overcast = 0.6f;   ///< 0 .. 1: the sky under cloud, and the moon as a soft glow
     float fog = 0.25f;       ///< 0 .. 1: how much thicker the fog of B is in rain
+
+    // light, distance and height (6.11)
+    float glowReach =
+        4.5f;            ///< 1 .. 14: UNITS: metres: how far from a lamp a drop is lit (14: as far as the lamp reaches)
+    float fade = 0.025f; ///< 0 .. 0.2: UNITS: 1 / metres: how fast far rain goes into the fog (0: it does not)
+    float thinFrom = 8.0f;  ///< 0 .. 200: UNITS: metres: a camera this high over the ground starts to thin the rain
+    float thinTo = 45.0f;   ///< 1 .. 400: UNITS: metres: from this high it keeps `thinKeep` of it
+    float thinKeep = 0.12f; ///< 0 .. 1: the share of the drops kept from high up (1: the rain is not thinned)
 };
 
 inline float RainClamp(float v, float lo, float hi, float fallback)
@@ -63,6 +71,11 @@ inline RainSettings Sanitize(const RainSettings& in)
     s.slant = RainClamp(in.slant, 0.0f, 1.0f, d.slant);
     s.shelter = RainClamp(in.shelter, 0.0f, 1.0f, d.shelter);
     s.glow = RainClamp(in.glow, 0.0f, 2.0f, d.glow);
+    s.glowReach = RainClamp(in.glowReach, 1.0f, 14.0f, d.glowReach);
+    s.fade = RainClamp(in.fade, 0.0f, 0.2f, d.fade);
+    s.thinFrom = RainClamp(in.thinFrom, 0.0f, 200.0f, d.thinFrom);
+    s.thinTo = std::max(RainClamp(in.thinTo, 1.0f, 400.0f, d.thinTo), s.thinFrom + 1.0f); // the thinning has a length
+    s.thinKeep = RainClamp(in.thinKeep, 0.0f, 1.0f, d.thinKeep);
     s.rings = RainClamp(in.rings, 0.0f, 2.0f, d.rings);
     s.ringReach = RainClamp(in.ringReach, 5.0f, 80.0f, d.ringReach);
     s.wet = RainClamp(in.wet, 0.0f, 1.0f, d.wet);
@@ -84,6 +97,11 @@ inline RainSettings ReadRainSettings(const Config& c)
     s.slant = c.GetFloat("rain", "slant", d.slant);
     s.shelter = c.GetFloat("rain", "shelter", d.shelter);
     s.glow = c.GetFloat("rain", "glow", d.glow);
+    s.glowReach = c.GetFloat("rain", "glow_reach", d.glowReach);
+    s.fade = c.GetFloat("rain", "fade", d.fade);
+    s.thinFrom = c.GetFloat("rain", "thin_from", d.thinFrom);
+    s.thinTo = c.GetFloat("rain", "thin_to", d.thinTo);
+    s.thinKeep = c.GetFloat("rain", "thin_keep", d.thinKeep);
     s.rings = c.GetFloat("rain", "rings", d.rings);
     s.ringReach = c.GetFloat("rain", "ring_reach", d.ringReach);
     s.wet = c.GetFloat("rain", "wet", d.wet);
@@ -111,6 +129,8 @@ struct RainView
     float lantern[4] = {0.0f, 0.0f, 0.0f, 0.0f}; ///< the dry circle: xyz its centre, w its radius (0: none)
     float seaLevel = -1.0e6f;                    ///< UNITS: metres: the level of the sea (far below
                                                  ///< everything: no sea)
+
+    float clearance = 0.0f; ///< UNITS: metres: the camera over the ground below it (0: on it: the rain is not thinned)
 };
 
 /// The clock of the rain: the time of the water, brought back every 300 s so
@@ -150,6 +170,16 @@ inline float RainLinear(float s)
     return s <= 0.04045f ? s / 12.92f : std::pow((s + 0.055f) / 1.055f, 2.4f);
 }
 
+/// The share of the drops that is kept when the camera is `clearance` metres over the ground (6.11): all of them up to
+/// `from`, `keep` of them from `to` up, and a smooth fall between (a smoothstep, so that the rain does not change by a
+/// step as the camera rises). `keep` 1: no thinning.
+inline float RainThinShare(float clearance, float from, float to, float keep)
+{
+    const float t = std::clamp((clearance - from) / std::max(to - from, 1.0e-3f), 0.0f, 1.0f);
+    const float s = t * t * (3.0f - 2.0f * t);
+    return 1.0f + (keep - 1.0f) * s;
+}
+
 /// How many drops there are in the three boxes and on the sea: `density` and
 /// `rings` scale them (never more than twice).
 constexpr float kRainNear = 1500.0f;
@@ -171,7 +201,7 @@ struct RainDropConstants
     float look[4];
     float tint[4];
     float sea[4];
-    float spare[4];
+    float more[4]; ///< x: lamp reach (m), y: fade rate (1/m), z: the share kept
 };
 static_assert(sizeof(RainDropConstants) == 176,
               "cbuffer RainDrops of shaders/rain_drops.hlsl is 11 registers of 16 bytes");
@@ -232,11 +262,14 @@ inline RainDropConstants MakeRainDrops(const RainSettings& in, int layer, bool p
     c.tint[0] = RainLinear(0.78f); // a pale grey-blue
     c.tint[1] = RainLinear(0.84f);
     c.tint[2] = RainLinear(0.94f);
-    c.tint[3] = 0.9f * s.glow; // how much of the light of the lamps a drop takes
+    c.tint[3] = 1.0f * s.glow; // how much of the light of the lamps a drop takes
     c.sea[0] = 26.0f;          // half the width of the box of the rings on the sea (m)
     c.sea[1] = 0.45f;          // the radius of a ring (m)
     c.sea[2] = 1.1f;           // its rate (cycles a second)
     c.sea[3] = s.shelter;
+    c.more[0] = s.glowReach;
+    c.more[1] = s.fade;
+    c.more[2] = RainThinShare(v.clearance, s.thinFrom, s.thinTo, s.thinKeep);
     return c;
 }
 

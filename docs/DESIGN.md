@@ -497,7 +497,7 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 
 ### 6.11 Rain in B
 
-**Status: decided in principle on 2026-11-28. R1 (the look) was built as a screen effect, seen, and rebuilt as drops in the world; R2 (the shelter) and the lamps on the drops are built with it. None of it has been seen yet; R3 to R5 are not built.** The numbers are start values. How it is built is in [Architecture](ARCHITECTURE.md).
+**Status: decided in principle on 2026-11-28. R1 (the look) was built as a screen effect, seen, and rebuilt as drops in the world; R2 (the shelter) and the lamps on the drops are built with it. Seen once (2026-11-28) and corrected: the light of the lamps, the distance and the height (below). R3 to R5 are not built.** The numbers are start values. How it is built is in [Architecture](ARCHITECTURE.md).
 
 **Why.** Three reasons, in order of weight.
 
@@ -509,7 +509,7 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 
 **What the rain is.** Drops that live in the world, drawn in the line of 6.10 (pale strokes, small rings). The first R1 was three layers of strokes fixed to the screen; its first picture showed what is wrong with that: every stroke the same length, thickness and slant whatever its distance (the overview of the town from 100 m had the strokes of the quay), nothing moving against the town when the camera moved, nothing hiding a stroke, no light on it, and no rain on the sea.
 
-- A drop is a place in the world: thousands of thin quads in three boxes round the camera (10, 30 and 80 m wide), each fixed in the world while it falls at about 9 m/s and coming in on the far side when the camera or the fall carries it out of its box. Near drops are few, short and thick; far ones are many, long, thin and faint; a stroke thinner than a pixel is drawn a pixel wide and fainter, so the distance goes to a haze and not to a grid of lines. The camera moving past them shows the parallax, the depth buffer hides a drop behind a nearer wall, and the lamps and the lantern light the drops near them warm. B only; in the ripple only the picture of B has it, so a switch brings the rain in at the front of the ring.
+- A drop is a place in the world: thousands of thin quads in three boxes round the camera (10, 30 and 80 m wide), each fixed in the world while it falls at about 9 m/s and coming in on the far side when the camera or the fall carries it out of its box. Near drops are few, short and thick; far ones are many, long, thin and faint; a stroke thinner than a pixel is drawn a pixel wide and fainter, so the distance goes to a haze and not to a grid of lines. The camera moving past them shows the parallax, the depth buffer hides a drop behind a nearer wall, and the lamps and the lantern turn the drops within a few metres of them warm (`glow_reach`, 4.5 m; the lamps reach 13 m and more, and with that reach all the rain of the picture was warm, like embers). The distance takes a drop into the fog (`fade`): fainter and the colour of the fog, so that far rain is a veil and not a line. From the air the rain is thinned (`thin_from`, `thin_to`, `thin_keep`: from 8 m over the ground to 45 m it falls from all the drops to about a tenth) by a number that each drop has, so that the same drops go first and none pops; from the overview of the town the rain is a haze round the camera and not the strokes of the quay. B only; in the ripple only the picture of B has it, so a switch brings the rain in at the front of the ring.
 - Small rings where drops fall: on faces that look up near the traveller (found from the depth of the picture, none beyond about 22 m) and flat on the sea, where they are ellipses in perspective. A drop that reaches the sea is gone.
 - A wet look for B: horizontal faces a little darker with a faint sheen, the fog a little thicker, the sky overcast with the moon as a soft glow and no disc.
 - The plain view (L) has none. A master, `amount` of `[rain]` (0: none), and the other numbers are in the config.
@@ -520,7 +520,7 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 - *The circle of the lantern is dry.* In B the inside of the circle is A (3.2): no rain, nothing wet, the dusk. A warm, still bubble in the rain is the picture of the circle from far away, and it needs nothing but not drawing rain inside it.
 - *R5, when the map is rebuilt.* The model writes the covered ground of the town as data, with the roof fact of 3.9, and replaces the shadow trick (the shadow map reaches only 60 m round the camera).
 
-**Light in rain.** Wet air holds light. The lamps and the lantern light the drops near them (built: `glow`), so that a lit street shows its rain; the halos of the lamps stronger in B (x1.3 to start), the shafts of the moon, and a lit window as the warmest, smallest thing in the view (10.7) are still to do. The lamps of the mast and the lit window of the first frame must read better in rain and not worse.
+**Light in rain.** Wet air holds light. The lamps and the lantern light the drops within a few metres of them (built: `glow`, `glow_reach`), so that a lit street shows its rain round its lamps; the halos of the lamps stronger in B (x1.3 to start), the shafts of the moon, and a lit window as the warmest, smallest thing in the view (10.7) are still to do. The lamps of the mast and the lit window of the first frame must read better in rain and not worse.
 
 **What the rain never does.**
 
@@ -554,7 +554,7 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 1. A and B from the same camera, in greyscale and at thumbnail size, are told apart at once by a person who has not seen them (by rain and brightness, not only by hue).
 2. The three lamps of the mast stay in view for every lens and screen of `tests/test_firstminute.cpp`, and the ink lines are not buried.
 3. The route reads in the moon alone: the numbers of 6.10, rule 4, hold with the rain on.
-4. The drops are fixed in the world (the camera moving past them shows the parallax, near ones long and far ones faint), do not flicker or shimmer, and the passes are within a budget: the GPU time of the rain was 0.10 ms on the quay of B at 1600 x 900 as a screen effect (the frame 1.5 ms of a capped 5.6); the drops are to stay under 0.4 ms.
+4. The drops are fixed in the world (the camera moving past them shows the parallax, near ones long and far ones faint), do not flicker or shimmer, and the passes are within a budget: the GPU time of the drops was 0.02 to 0.07 ms on the laptop at 1600 x 900 (the frame 1.5 to 2.2 ms), under the budget of 0.4 ms.
 5. The plain view has none, and an `amount` of 0 is the picture as it was.
 
 **Open.** The slant and how much of the moon shadow is a true shelter; the density, the light on the drops, how far the rings go, whether the heights have it lighter, and whether the clear sky of the ending is worth its cost.

@@ -169,12 +169,71 @@ float RainSeaFade(float y, float seaY)
     return smoothstep(seaY - 0.15f, seaY + 0.10f, y);
 }
 
-// How much of the light of a lamp `range` metres wide reaches a point at `distanceSquared` from it: it ends exactly at the range and falls
-// with the square of the distance, as the lamps of the scene do (6.3). Multiplied by the colour of the lamp, it is what lights a drop.
-float RainLampGlow(float distanceSquared, float range)
+// How much a lamp lights a drop at `distanceSquared` from it, 0 .. 1: a soft sphere of `reach` metres (never wider than the range of the lamp),
+// full at the lamp and exactly 0 at its edge. The lamps of the scene reach 13 m and more; a drop is lit only near them, a few metres, so that the
+// rain of a whole street is not warm because of one lamp (6.11).
+float RainLampLight(float distanceSquared, float range, float reach)
 {
-    const float x = saturate(1.0f - distanceSquared / max(range * range, 0.01f));
-    return x * x / (1.0f + 0.25f * distanceSquared);
+    const float radius = max(min(range, reach), 0.1f);
+    const float x = saturate(1.0f - distanceSquared / (radius * radius));
+    return x * x;
+}
+
+// The colour of a lamp as a hue: its colour times its strength divided by its brightest channel, so that a lamp of strength 18 and one of
+// strength 4 light a drop alike (the amount is RainLampLight). A lamp of no light has no hue.
+float3 RainLampHue(float3 tint)
+{
+    const float peak = max(tint.x, max(tint.y, tint.z));
+    return peak > 1.0e-4f ? tint / peak : float3(0.0f, 0.0f, 0.0f);
+}
+
+// How much of a drop's colour is the colour of the lamps, from the sum `lightSum` of the RainLampLight of all the lamps: 0 with no lamp, 0.6 at
+// the middle of one, more with more lamps and never 1 (two lamps do not make a bonfire): k / (1 + k) with k = 1.5 * lightSum.
+float RainLampShare(float lightSum)
+{
+    const float k = 1.5f * max(lightSum, 0.0f);
+    return k / (1.0f + k);
+}
+
+// The hue of the lamps on a drop: the mean of their hues weighted by their lights (`hueSum` is the sum of each RainLampHue times its
+// RainLampLight, `lightSum` the sum of the lights). With no light there is none.
+float3 RainLampMix(float3 hueSum, float lightSum)
+{
+    return lightSum > 1.0e-4f ? hueSum / lightSum : float3(0.0f, 0.0f, 0.0f);
+}
+
+// How much of a drop is left at `viewDepth` metres from the camera when the air takes `rate` of the light of a drop per metre (6.11): 1 near,
+// falling away with the distance until the far rain is a veil and not a line. 1 / (the series of e^x to the third power): near e^(-x), and it
+// goes on falling. A rate of 0 is no fade.
+float RainDistanceFade(float viewDepth, float rate)
+{
+    const float x = max(viewDepth, 0.0f) * max(rate, 0.0f);
+    return 1.0f / (1.0f + x + 0.5f * x * x + x * x * x * (1.0f / 6.0f));
+}
+
+// The colour of a drop that has gone into the fog: the colour of the fog where the drop is all gone (`fade` 0), its own where it is whole (1).
+float3 RainFogMix(float3 colour, float3 fogColour, float fade)
+{
+    return lerp(fogColour, colour, saturate(fade));
+}
+
+// Whether a drop is kept when the rain is thinned to `share` (0 .. 1): each drop has a number of its own between 0 and 1 (`hash`) and is kept
+// while the share is over it, with a soft edge so that none pops in or out when the share moves. A share of 1 keeps every drop and 0 none, and
+// of a flat crowd of drops exactly `share` are kept, the same ones every time: the edge is a smoothstep that is narrower the nearer the share
+// is to 0 or 1 (a width of 1.5 s (1 - s), at most 2 for it to lie inside), so that it lies wholly inside 0 .. 1 and is symmetric, and the mean of the keeps is the share.
+// The rain is thinned when the camera is high over the ground (6.11).
+float RainKeep(float share, float hash)
+{
+    if (share >= 1.0f)
+    {
+        return 1.0f;
+    }
+    if (share <= 0.0f)
+    {
+        return 0.0f;
+    }
+    const float window = max(1.5f * share * (1.0f - share), 1.0e-4f);
+    return smoothstep(0.0f, 1.0f, (share - hash) / window + 0.5f);
 }
 
 // The shape of a streak: `across` -1 .. 1 over its width (soft at the edge), `along` 0 at the tail to 1 at the head (faint at the tail, full
