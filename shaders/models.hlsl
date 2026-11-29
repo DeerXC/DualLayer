@@ -371,7 +371,8 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v)
             }
             Waves(q, sea ? 6.0 : 1.0, sea ? 0.45 : (flow ? 0.35 : 0.18), h, slope);
             nn = normalize(float3(-slope.x, 1.0, -slope.y));
-            crest = sea ? smoothstep(0.55, 0.95, h) : 0.0;
+            // the white patches of the swell are damped far away under cloud (RainSeaCrest: A has an overcast of 0 and is as it was)
+            crest = sea ? smoothstep(0.55, 0.95, h) * RainSeaCrest(length(p - eye), styleMore.w) : 0.0;
         }
         else if (flow)
         {
@@ -387,7 +388,8 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v)
         const float3 r = reflect(-v, nn);
         // the sky in the water is the sky of the picture (StyleWaterSky): the sea meets the horizon in its colour
         const float3 skyColour = RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w);
-        const float glint = pow(saturate(dot(r, l)), sea ? 260.0 : 480.0) * (sea ? 3.0 : 4.0);
+        // under cloud there is no glint of the moon on the water: the sky of B in the rain has no moon disc (RainGlint)
+        const float glint = pow(saturate(dot(r, l)), sea ? 260.0 : 480.0) * (sea ? 3.0 : 4.0) * RainGlint(styleMore.w);
         const float3 body = albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
         colour = lerp(body, skyColour, fresnel) + lightColor * glint;
         const float3 white = (skyLight + lightColor * 0.8) * 0.95;
@@ -429,7 +431,8 @@ float4 HaloPS(VSOut input, float3 n, float3 v)
 {
     float3 haze;
     const float fog = SceneFog(input.worldPosition, haze);
-    const float3 glow = input.tone.rgb * (input.knobs.w * HaloFalloff(dot(n, v)) * (1.0 - fog));
+    // wet air holds light: the halo is stronger in the rain (styleMore.z is the wet look of B, 0 in A and in the plain view)
+    const float3 glow = input.tone.rgb * (input.knobs.w * RainHaloBoost(styleMore.z) * HaloFalloff(dot(n, v)) * (1.0 - fog));
     return float4(glow, 1.0);
 }
 

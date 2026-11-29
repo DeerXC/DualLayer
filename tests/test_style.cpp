@@ -35,6 +35,9 @@
 //      look; the sky under cloud; the light of a lamp on a drop within a few metres, far rain going into the fog, the
 //      rain thinned from the air), the keys of [rain], the registers of the two passes and the look of B in the rain
 //      against the numbers of 6.10 (the ground, the shadow, the deepest dark, the horizon)
+//  11. the sea, the halos and the water that runs downhill in the rain (6.11, R3): no glint of the moon and fewer white
+//      crests far away under cloud (A is as it was), the halos 30% stronger in the wet, and the rills (which slopes
+//      carry them, which way they run, the pattern that runs, the key and the register)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -1757,6 +1760,266 @@ void TestRainWet()
     (void)rain;
 }
 
+// ---- 11. the sea, the halos and the water that runs downhill in the rain (docs/DESIGN.md 6.11, R3) shaders/rain.hlsli
+// as C++: the glint of the moon and the white crests of the sea under cloud, the halos of the lamps in wet air, and the
+// rills: where a slope carries water, which way it runs, and the pattern that runs.
+void TestRainWater()
+{
+    // ---- the sea under cloud: no glint, and the white patches of the swell are damped far away; A (an overcast of 0)
+    // is as it was
+    CHECK(RainGlint(0.0f) == 1.0f && RainGlint(0.8f) == 0.0f && RainGlint(5.0f) == 0.0f && RainGlint(-1.0f) == 1.0f);
+    bool glintFalls = true;
+    float lastGlint = 2.0f;
+    for (int i = 0; i <= 100; ++i)
+    {
+        const float g = RainGlint(0.01f * static_cast<float>(i));
+        glintFalls = glintFalls && g <= lastGlint && g >= 0.0f && g <= 1.0f;
+        lastGlint = g;
+    }
+    CHECK(glintFalls);
+    CHECK(RainGlint(0.6f) > 0.0f &&
+          RainGlint(0.6f) < 0.2f); // the rain of B: a trace of the glint, not the dots of the play-test
+    CHECK(RainSeaCrest(0.0f, 0.6f) == 1.0f && RainSeaCrest(12.0f, 0.6f) == 1.0f &&
+          RainSeaCrest(900.0f, 0.0f) == 1.0f); // near, and in the clear
+    CHECK(Near(RainSeaCrest(70.0f, 0.6f), 0.16f, 1.0e-5f) &&
+          Near(RainSeaCrest(3000.0f, 0.6f), 0.16f, 1.0e-5f)); // far: 1 - 1.4 x 0.6
+    CHECK(RainSeaCrest(3000.0f, 1.0f) == 0.0f &&
+          RainSeaCrest(-5.0f, 0.6f) == 1.0f); // never negative; a distance under 0 is 0
+    bool crestFalls = true;
+    bool crestMoreWithCloud = true;
+    float lastCrest = 2.0f;
+    for (int i = 0; i <= 300; ++i)
+    {
+        const float metres = static_cast<float>(i);
+        const float c = RainSeaCrest(metres, 0.6f);
+        crestFalls = crestFalls && c <= lastCrest + 1.0e-6f && c >= 0.0f && c <= 1.0f;
+        crestMoreWithCloud = crestMoreWithCloud && RainSeaCrest(metres, 0.3f) >= RainSeaCrest(metres, 0.6f) - 1.0e-6f;
+        lastCrest = c;
+    }
+    CHECK(crestFalls && crestMoreWithCloud);
+    // the picture: a crest on the sea seen from 80 m up. The white that it adds to the water is what the blobs of the
+    // play-test were
+    const float3 sea(0.10f, 0.13f, 0.19f);
+    const float3 white(0.55f, 0.60f, 0.68f);
+    const float3 greyOf(0.2126f, 0.7152f, 0.0722f);
+    const auto crestAdds = [&](float metres, float overcast)
+    { return dot(lerp(sea, white, saturate(RainSeaCrest(metres, overcast) * 0.7f)) - sea, greyOf); };
+    CHECK(crestAdds(80.0f, 0.6f) < 0.25f * crestAdds(5.0f, 0.6f)); // in the rain from the air: a quarter of the white
+    CHECK(Near(crestAdds(80.0f, 0.0f), crestAdds(5.0f, 0.0f), 1.0e-6f)); // A: the same at any distance, as it was
+    std::printf("  sea in rain: the white of a crest at 5 m %.3f, at 80 m %.3f (A: %.3f)\n",
+                Show(crestAdds(5.0f, 0.6f)), Show(crestAdds(80.0f, 0.6f)), Show(crestAdds(80.0f, 0.0f)));
+    // ---- the halos of the lamps: 30% stronger in the wet, as they were in A and in the plain view
+    CHECK(RainHaloBoost(0.0f) == 1.0f && Near(RainHaloBoost(1.0f), 1.3f, 1.0e-6f) &&
+          RainHaloBoost(5.0f) == RainHaloBoost(1.0f) && RainHaloBoost(-1.0f) == 1.0f);
+    CHECK(RainHaloBoost(0.5f) > 1.0f && RainHaloBoost(0.5f) < RainHaloBoost(1.0f));
+    // ---- how steep a face is, and which slopes carry a rill
+    CHECK(RainSlope(0.0f, 0.0f) == 0.0f && Near(RainSlope(0.3f, 0.4f), 0.5f, 1.0e-6f) &&
+          Near(RainSlope(-0.6f, 0.8f), 1.0f, 1.0e-6f));
+    const float pi = 3.14159265f;
+    const auto sine = [&](float degrees) { return std::sin(degrees * pi / 180.0f); };
+    CHECK(RainRillSlope(0.0f) == 0.0f && RainRillSlope(0.05f) == 0.0f &&
+          RainRillSlope(sine(3.0f)) < 0.02f); // level paving: no stream
+    CHECK(RainRillSlope(sine(6.0f)) > 0.9f && RainRillSlope(sine(15.0f)) == 1.0f &&
+          RainRillSlope(sine(30.0f)) == 1.0f);                                     // a street, a stair
+    CHECK(RainRillSlope(sine(35.0f)) > 0.2f && RainRillSlope(sine(35.0f)) < 0.8f); // a steep bank: some
+    CHECK(RainRillSlope(sine(40.0f)) < 0.05f && RainRillSlope(sine(60.0f)) == 0.0f &&
+          RainRillSlope(1.0f) == 0.0f); // a wall: none
+    bool slopeShape = true;
+    for (int i = 0; i <= 100; ++i)
+    {
+        const float s = 0.01f * static_cast<float>(i);
+        const float r = RainRillSlope(s);
+        slopeShape = slopeShape && r >= 0.0f && r <= 1.0f;
+        if (s < 0.11f)
+        {
+            slopeShape = slopeShape && r <= RainRillSlope(s + 0.01f) + 1.0e-6f; // rising to the street
+        }
+        else if (s > 0.5f)
+        {
+            slopeShape = slopeShape && r >= RainRillSlope(s + 0.01f) - 1.0e-6f; // falling to the wall
+        }
+    }
+    CHECK(slopeShape);
+    // ---- which way it runs: downhill, along the horizontal part of the normal
+    CHECK(Near(RainFlowX(-0.3f, 0.0f), -1.0f, 1.0e-6f) &&
+          Near(RainFlowZ(-0.3f, 0.0f), 0.0f, 1.0e-6f)); // a ramp that rises toward +x runs to -x
+    CHECK(Near(RainFlowX(0.1f, 0.1f), 0.70710678f, 1.0e-5f) && Near(RainFlowZ(0.1f, 0.1f), 0.70710678f, 1.0e-5f));
+    CHECK(RainFlowX(0.0f, 0.0f) == 0.0f && RainFlowZ(0.0f, 0.0f) == 0.0f &&
+          RainFlowX(1.0e-6f, 1.0e-6f) == 0.0f); // level: nowhere, never a division by 0
+    bool unit = true;
+    for (int i = 0; i < 200; ++i)
+    {
+        const float nx = 0.37f * std::sin(0.31f * static_cast<float>(i)) + 0.0013f;
+        const float nz = 0.29f * std::cos(0.47f * static_cast<float>(i)) - 0.0007f;
+        const float fx = RainFlowX(nx, nz);
+        const float fz = RainFlowZ(nx, nz);
+        unit = unit && Near(fx * fx + fz * fz, 1.0f, 1.0e-5f) &&
+               fx * nx + fz * nz > 0.0f; // a unit vector that points the way the normal leans
+    }
+    CHECK(unit);
+    // ---- the normal in the world: through the axes of the camera, and the same as the register of the world up that
+    // the rings read
+    const float3 right(1.0f, 0.0f, 0.0f);
+    const float3 up(0.0f, 1.0f, 0.0f);
+    const float3 forward(0.0f, 0.0f, 1.0f);
+    CHECK(Near3(RainNormalToWorld(float3(0.2f, 0.9f, 0.1f), right, up, forward), float3(0.2f, 0.9f, 0.1f), 1.0e-6f));
+    // turned 90 degrees to the left in a left-handed world: forward +x, right -z; a normal that comes back to the eye
+    // is -x
+    CHECK(Near3(RainNormalToWorld(float3(0.0f, 0.0f, -1.0f), float3(0.0f, 0.0f, -1.0f), up, float3(1.0f, 0.0f, 0.0f)),
+                float3(-1.0f, 0.0f, 0.0f), 1.0e-6f));
+    // 45 degrees down: the normal of the ground that comes back to the eye is the world up (0.707 up and 0.707 back),
+    // the same y as the register
+    const float3 downUp(0.0f, 0.70710678f, 0.70710678f);
+    const float3 downForward(0.0f, -0.70710678f, 0.70710678f);
+    const float3 facingEye(0.0f, 0.0f, -1.0f);
+    const float3 worldGround = RainNormalToWorld(facingEye, right, downUp, downForward);
+    const float3 groundRegister(right.y, downUp.y, downForward.y); // what MakeRainRings puts in ground[0..2]
+    CHECK(Near3(worldGround, float3(0.0f, 0.70710678f, -0.70710678f), 1.0e-6f) &&
+          Near(worldGround.y, dot(facingEye, groundRegister), 1.0e-6f));
+    // ---- the rill pattern
+    const float speed = 0.8f;
+    const float cell = 0.30f;
+    const float period = 1.9f;
+    const float length = 0.7f;
+    const float width = 0.035f;
+    const float density = 0.45f;
+    bool bounded = true;
+    bool none = true;
+    for (int i = 0; i < 4000; ++i)
+    {
+        const float x = 0.037f * static_cast<float>(i % 211) - 3.0f;
+        const float z = 0.051f * static_cast<float>(i % 173) - 4.0f;
+        const float a = 0.6f * std::sin(0.01f * static_cast<float>(i));
+        const float fx = std::cos(a);
+        const float fz = std::sin(a);
+        const float c = RainRill(x, z, fx, fz, 1.3f, speed, cell, period, length, width, density);
+        bounded = bounded && c >= 0.0f && c <= 1.0f && std::isfinite(c);
+        none = none && RainRill(x, z, fx, fz, 1.3f, speed, cell, period, length, width, 0.0f) == 0.0f;
+    }
+    CHECK(bounded && none); // 0 .. 1; a density of 0 has no rill
+    // it runs downhill: a little later the pattern is the same moved by speed x dt along the flow, whichever way the
+    // flow goes
+    bool runs = true;
+    bool across = true;
+    bool turned = true;
+    for (int i = 0; i < 3000; ++i)
+    {
+        const float col = static_cast<float>(5 + i % 29);
+        const float row = static_cast<float>(5 + (i * 7) % 31);
+        const float u = (col + 0.15f + 0.7f * frac(0.618f * static_cast<float>(i))) * cell;
+        const float v = (row + 0.15f + 0.7f * frac(0.414f * static_cast<float>(i))) * period;
+        const float angle = 0.0021f * static_cast<float>(i);
+        const float fx = std::cos(angle);
+        const float fz = std::sin(angle);
+        const float time = 0.37f + 0.011f * static_cast<float>(i % 300);
+        const float dt = 0.23f;
+        const float x = -fz * u + fx * v; // the point whose coordinates across and along the flow are (u, v)
+        const float z = fx * u + fz * v;
+        const float now = RainRill(x, z, fx, fz, time, speed, cell, period, length, width, density);
+        const float later = RainRill(x + fx * speed * dt, z + fz * speed * dt, fx, fz, time + dt, speed, cell, period,
+                                     length, width, density);
+        runs = runs && Near(now, later, 2.0e-3f);
+        // moved sideways by a lane the pattern is another one: not the same value everywhere across
+        const float over = RainRill(x - fz * cell * 1.0f, z + fx * cell * 1.0f, fx, fz, time, speed, cell, period,
+                                    length, width, density);
+        across = across && std::isfinite(over);
+        // the same (u, v) from another direction of flow is the same value: the pattern is made in the frame of the
+        // flow
+        const float a2 = angle + 1.3f;
+        const float fx2 = std::cos(a2);
+        const float fz2 = std::sin(a2);
+        const float x2 = -fz2 * u + fx2 * v;
+        const float z2 = fx2 * u + fz2 * v;
+        turned =
+            turned && Near(now, RainRill(x2, z2, fx2, fz2, time, speed, cell, period, length, width, density), 2.0e-3f);
+    }
+    CHECK(runs && across && turned);
+    // a rill is thin across and one segment long along: find a lane that has one and measure it (the flow along +x: u
+    // is z, v is x)
+    {
+        float found = 0.0f;
+        int colAt = 0;
+        int rowAt = 0;
+        for (int col = 4; col < 60 && found == 0.0f; ++col)
+        {
+            for (int row = 4; row < 60 && found == 0.0f; ++row)
+            {
+                if (RainHash(static_cast<float>(col), static_cast<float>(row)) < density)
+                {
+                    found = 1.0f;
+                    colAt = col;
+                    rowAt = row;
+                }
+            }
+        }
+        CHECK(found == 1.0f);
+        float uLow = 1.0e9f;
+        float uHigh = -1.0e9f;
+        float vLow = 1.0e9f;
+        float vHigh = -1.0e9f;
+        float best = 0.0f;
+        float vOfBest = 0.0f;
+        for (float v = static_cast<float>(rowAt) * period; v < static_cast<float>(rowAt + 1) * period; v += 0.01f)
+        {
+            for (float u = static_cast<float>(colAt) * cell; u < static_cast<float>(colAt + 1) * cell; u += 0.004f)
+            {
+                const float c = RainRill(v, u, 1.0f, 0.0f, 0.0f, speed, cell, period, length, width, density);
+                if (c > 0.05f)
+                {
+                    uLow = std::min(uLow, u);
+                    uHigh = std::max(uHigh, u);
+                    vLow = std::min(vLow, v);
+                    vHigh = std::max(vHigh, v);
+                }
+                if (c > best)
+                {
+                    best = c;
+                    vOfBest = v;
+                }
+            }
+        }
+        std::printf("  rill: %.2f m long, %.3f m across (the lane is %.2f m, the period %.2f m), at most %.2f\n",
+                    Show(vHigh - vLow), Show(uHigh - uLow), Show(cell), Show(period), Show(best));
+        CHECK(best > 0.8f && best <= 1.0f);
+        CHECK(uHigh - uLow < 0.1f && uHigh - uLow > 0.04f);          // thin
+        CHECK(vHigh - vLow > 0.5f && vHigh - vLow < length + 0.02f); // one segment
+        CHECK(vOfBest > vHigh - 0.35f * length); // full at the head, the downhill end (faint at the tail)
+    }
+    // the share of a slope that is covered: about density x (a segment of the period) x (the thin part of the lane),
+    // and more with more density
+    const auto covered = [&](float d)
+    {
+        int count = 0;
+        int samples = 0;
+        for (int i = 0; i < 500; ++i)
+        {
+            for (int j = 0; j < 500; ++j)
+            {
+                count += RainRill(0.02f * static_cast<float>(i), 0.02f * static_cast<float>(j), 0.8f, 0.6f, 2.0f, speed,
+                                  cell, period, length, width, d) > 0.05f
+                             ? 1
+                             : 0;
+                ++samples;
+            }
+        }
+        return static_cast<float>(count) / static_cast<float>(samples);
+    };
+    const float share = covered(density);
+    std::printf("  rill: %.1f%% of a slope is under a rill (a density of %.2f); %.1f%% at twice that\n",
+                Show(100.0f * share), Show(density), Show(100.0f * covered(0.9f)));
+    CHECK(share > 0.015f && share < 0.06f);
+    CHECK(covered(0.9f) > 1.5f * share && covered(0.9f) < 2.6f * share);
+    // the width: thin near, never under a pixel far away, and less than the lane
+    CHECK(RainRillWidth(1.0f, 0.00156f) == 0.03f && RainRillWidth(5.0f, 0.00156f) == 0.03f);
+    CHECK(RainRillWidth(30.0f, 0.00156f) > 0.05f && RainRillWidth(30.0f, 0.00156f) > RainRillWidth(10.0f, 0.00156f) &&
+          RainRillWidth(22.0f, 0.00156f) < 0.5f * cell);
+    // two coverages one over the other
+    CHECK(RainOver(0.0f, 0.0f) == 0.0f && Near(RainOver(0.3f, 0.0f), 0.3f, 1.0e-6f) &&
+          Near(RainOver(0.3f, 0.5f), 0.65f, 1.0e-6f));
+    CHECK(RainOver(2.0f, 0.0f) == 1.0f && Near(RainOver(-1.0f, 0.2f), 0.2f, 1.0e-6f) &&
+          Near(RainOver(0.4f, 0.7f), RainOver(0.7f, 0.4f), 1.0e-6f));
+}
+
 void TestRainSettings()
 {
     const dl::RainSettings d;
@@ -1764,6 +2027,14 @@ void TestRainSettings()
           d.overcast == 0.6f && d.fog == 0.25f);
     CHECK(d.slant == 0.5f && d.shelter == 1.0f && d.glow == 1.0f);
     CHECK(d.glowReach == 4.5f && d.fade == 0.025f && d.thinFrom == 8.0f && d.thinTo == 45.0f && d.thinKeep == 0.12f);
+    CHECK(d.rills == 1.0f);
+    dl::RainSettings bad3;
+    bad3.rills = 9.0f;
+    CHECK(dl::Sanitize(bad3).rills == 2.0f);
+    bad3.rills = -1.0f;
+    CHECK(dl::Sanitize(bad3).rills == 0.0f);
+    bad3.rills = std::nanf("");
+    CHECK(dl::Sanitize(bad3).rills == d.rills);
     dl::RainSettings bad2;
     bad2.glowReach = 99.0f;
     bad2.fade = -1.0f;
@@ -1812,6 +2083,9 @@ void TestRainSettings()
     dl::Config c2;
     c2.ParseString("[rain]\nglow_reach = 6\nfade = 0.05\nthin_from = 10\nthin_to = 30\nthin_keep = 0.4\n");
     const dl::RainSettings r2 = dl::ReadRainSettings(c2);
+    dl::Config c3;
+    c3.ParseString("[rain]\nrills = 0.5\n");
+    CHECK(dl::ReadRainSettings(c3).rills == 0.5f && r2.rills == d.rills);
     CHECK(r2.glowReach == 6.0f && r2.fade == 0.05f && r2.thinFrom == 10.0f && r2.thinTo == 30.0f &&
           r2.thinKeep == 0.4f);
     // the thinning of a camera: all up to `from`, `keep` from `to`, smooth between, and none when keep is 1
@@ -1865,6 +2139,7 @@ void TestRainSettings()
         CHECK(Near(f.slant, d.slant, e) && Near(f.shelter, d.shelter, e) && Near(f.glow, d.glow, e));
         CHECK(Near(f.glowReach, d.glowReach, e) && Near(f.fade, d.fade, e) && Near(f.thinFrom, d.thinFrom, e));
         CHECK(Near(f.thinTo, d.thinTo, e) && Near(f.thinKeep, d.thinKeep, e));
+        CHECK(Near(f.rills, d.rills, e));
     }
     // ---- what the model shader gets: A and the plain view are dry, B is wet, the master scales it
     const dl::RainWet a = dl::MakeWet(d, 0, false);
@@ -2019,6 +2294,16 @@ void TestRainSettings()
     level.forward[1] = 0.0f;
     level.forward[2] = 1.0f;
     const dl::RainRingConstants cb = dl::MakeRainRings(d, 1, false, level);
+    // the strength of a rill: fainter than a ring, scaled by `rills` and by `alpha`, none with `rills` 0 (and none in A
+    // and in the plain view: amount)
+    CHECK(Near(cb.look[2], 0.30f, 1.0e-6f) && cb.look[2] > 0.0f && cb.look[2] < cb.look[0]);
+    dl::RainSettings noRills;
+    noRills.rills = 0.0f;
+    CHECK(dl::MakeRainRings(noRills, 1, false, level).look[2] == 0.0f);
+    dl::RainSettings moreRills;
+    moreRills.rills = 2.0f;
+    CHECK(Near(dl::MakeRainRings(moreRills, 1, false, level).look[2], 2.0f * cb.look[2], 1.0e-6f));
+    CHECK(Near(dl::MakeRainRings(faint, 1, false, level).look[2], 0.5f * cb.look[2], 1.0e-6f));
     CHECK(cb.clock[1] == d.amount && cb.view[0] == 1.2f && cb.view[1] == 0.7f && cb.clock[0] == 12.5f);
     CHECK(Near(cb.clock[3], 2.0f * 0.7f / 900.0f, 1.0e-9f) && cb.shape[0] == d.ringReach && cb.eye[1] == 4.0f &&
           cb.lantern[3] == 3.5f);
@@ -2527,6 +2812,7 @@ int main()
     TestHighlight();
     TestRainMaths();
     TestRainWet();
+    TestRainWater();
     TestRainSettings();
     TestLines();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

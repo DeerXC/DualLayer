@@ -497,7 +497,7 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 
 ### 6.11 Rain in B
 
-**Status: decided in principle on 2026-11-28. R1 (the look) was built as a screen effect, seen, and rebuilt as drops in the world; R2 (the shelter) and the lamps on the drops are built with it. Seen once (2026-11-28) and corrected: the light of the lamps, the distance and the height (below). R3 to R5 are not built.** The numbers are start values. How it is built is in [Architecture](ARCHITECTURE.md).
+**Status: decided in principle on 2026-11-28. R1 (the look) was built as a screen effect, seen, and rebuilt as drops in the world; R2 (the shelter) and the lamps on the drops are built with it. Seen (2026-11-28) and corrected: the light of the lamps, the distance and the height (below). R3 is built in part (the sea under the cloud, the halos and the running water on slopes; not seen yet); the line of drops along an eave needs the eaves from the model, and R4 and R5 are not built.** The numbers are start values. How it is built is in [Architecture](ARCHITECTURE.md).
 
 **Why.** Three reasons, in order of weight.
 
@@ -511,16 +511,17 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 
 - A drop is a place in the world: thousands of thin quads in three boxes round the camera (10, 30 and 80 m wide), each fixed in the world while it falls at about 9 m/s and coming in on the far side when the camera or the fall carries it out of its box. Near drops are few, short and thick; far ones are many, long, thin and faint; a stroke thinner than a pixel is drawn a pixel wide and fainter, so the distance goes to a haze and not to a grid of lines. The camera moving past them shows the parallax, the depth buffer hides a drop behind a nearer wall, and the lamps and the lantern turn the drops within a few metres of them warm (`glow_reach`, 4.5 m; the lamps reach 13 m and more, and with that reach all the rain of the picture was warm, like embers). The distance takes a drop into the fog (`fade`): fainter and the colour of the fog, so that far rain is a veil and not a line. From the air the rain is thinned (`thin_from`, `thin_to`, `thin_keep`: from 8 m over the ground to 45 m it falls from all the drops to about a tenth) by a number that each drop has, so that the same drops go first and none pops; from the overview of the town the rain is a haze round the camera and not the strokes of the quay. B only; in the ripple only the picture of B has it, so a switch brings the rain in at the front of the ring.
 - Small rings where drops fall: on faces that look up near the traveller (found from the depth of the picture, none beyond about 22 m) and flat on the sea, where they are ellipses in perspective. A drop that reaches the sea is gone.
-- A wet look for B: horizontal faces a little darker with a faint sheen, the fog a little thicker, the sky overcast with the moon as a soft glow and no disc.
+- A wet look for B: horizontal faces a little darker with a faint sheen, the fog a little thicker, the sky overcast with the moon as a soft glow and no disc. The sea under that cloud has no glint of the moon (the sky has no disc for it to show) and the white patches of its swell fade from 12 m to 70 m away: from the air the first rain was drawn over blobs of 50 pixels (the crests of the swell, patches of 7 m on 5% of the sea) and dots (the glint), which read as noise over the town.
 - The plain view (L) has none. A master, `amount` of `[rain]` (0: none), and the other numbers are in the config.
 
 **The reading.** The rain falls the way the moonlight travels, less a slant that the config sets (`slant`: 0 straight down, 1 along the light, 37 degrees from the vertical; 0.5 to start). Then the shadow map of the moon is the shelter map of the rain, with no new pass: a point that the moon does not reach, the rain does not reach. With a slant under 1 the fall and the shadow differ by a few degrees, so a strip beside a wall may be dry that is not quite.
 
-- *R2 (built).* A drop, and a ring on the ground or the sea, is not drawn where the moon does not reach: dry under roofs and arches and in the lee of walls (`shelter` in `[rain]`; the shadow map is read at the middle of the drop, and a little above a surface for a ring, since the surface is in the map itself). A line of drops along the edge of every eave is still to do.
+- *R2 (built).* A drop, and a ring on the ground or the sea, is not drawn where the moon does not reach: dry under roofs and arches and in the lee of walls (`shelter` in `[rain]`; the shadow map is read at the middle of the drop, and a little above a surface for a ring, since the surface is in the map itself). A line of drops along the edge of every eave is still to do: it needs the eaves, which the town file does not have (the model has to write each roof edge with its height and the way it faces; the drops then fall from it in the drops pass and the rings land under it). The edge of the shadow of the moon is not that line: it lies a few metres off the eave, by the height of the roof times the slope of the light.
+- *R3, running water (built, not seen).* On every face that looks up and is neither level nor a wall (3 to 40 degrees: a street, a stair, a hillside) thin pale rills run downhill along the slope, at 0.8 m/s in segments of 0.7 m, fixed to the world and not to the screen. They are laid in the rings pass (`rain.hlsl`, `rills` in `[rain]`); the way they run is read from the depth, so the player sees where the town drains. None on level ground, under a roof, inside the circle of the lantern or beyond the reach of the rings (`ring_reach`).
 - *The circle of the lantern is dry.* In B the inside of the circle is A (3.2): no rain, nothing wet, the dusk. A warm, still bubble in the rain is the picture of the circle from far away, and it needs nothing but not drawing rain inside it.
 - *R5, when the map is rebuilt.* The model writes the covered ground of the town as data, with the roof fact of 3.9, and replaces the shadow trick (the shadow map reaches only 60 m round the camera).
 
-**Light in rain.** Wet air holds light. The lamps and the lantern light the drops within a few metres of them (built: `glow`, `glow_reach`), so that a lit street shows its rain round its lamps; the halos of the lamps stronger in B (x1.3 to start), the shafts of the moon, and a lit window as the warmest, smallest thing in the view (10.7) are still to do. The lamps of the mast and the lit window of the first frame must read better in rain and not worse.
+**Light in rain.** Wet air holds light. The lamps and the lantern light the drops within a few metres of them (built: `glow`, `glow_reach`), so that a lit street shows its rain round its lamps; the halos of the lamps are 30% stronger in the wet (built: `RainHaloBoost`, with the wet look); the shafts of the moon and a lit window as the warmest, smallest thing in the view (10.7) are still to do. The lamps of the mast and the lit window of the first frame must read better in rain and not worse.
 
 **What the rain never does.**
 
@@ -536,7 +537,7 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 **Uses that are not rules (optional, later).**
 
 - *Silence marks shelter (R4, with the sound of 10.8).* Rain has three sounds, on stone, on water and on timber, and none under a roof. A closed room can be found by ear, and a gap in B that is a wall in A (the template Hidden way, 8.2) is a rope of falling water in the dark, seen by the light of the lantern.
-- *Running water reads the slope (R3).* Rain runs in thin ink rills down streets and stairs to the harbour and the drains, so the player reads where the town drains and, later, what a sluice held in A.
+- *Running water reads the slope (R3).* Rain runs in thin ink rills down streets and stairs to the harbour and the drains, so the player reads where the town drains and, later, what a sluice held in A. The rills of the slopes are built; the drains and the sluice are not.
 - *The morning.* The sweep of the ending leaves a clear sky behind its ring, and the rain stops. 6.4 says that the first morning is the first sun of the game: the whole game is under rain, and the ending is the first dry day.
 
 **Stages.** Each ends with a pair of pictures (A and B from the same camera) and waits for approval.
@@ -545,7 +546,7 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 |---|---|
 | R1 | the look: the drops in the world, the rings on the ground and the sea, the wet look, the overcast sky of B, the dry circle, the master and the numbers of `[rain]`, and tests of the maths of the drops (plain HLSL, as the lines) (built, seen as a screen effect and rebuilt) |
 | R2 | the reading: the shelter from the shadow map of the moon (built); the eaves |
-| R3 | light in rain: the lamps on the drops (built), the halos and the shafts; the running water |
+| R3 | light and water in rain: the lamps on the drops, the halos and the running water on slopes (built); the shafts, the line of drops along an eave (it needs the eaves from the model) and the rills of the drains |
 | R4 | the sound of rain, with the sound of 10.8 |
 | R5 | the covered ground as data from the model, with the rebuilt map |
 
@@ -557,7 +558,7 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 4. The drops are fixed in the world (the camera moving past them shows the parallax, near ones long and far ones faint), do not flicker or shimmer, and the passes are within a budget: the GPU time of the drops was 0.02 to 0.07 ms on the laptop at 1600 x 900 (the frame 1.5 to 2.2 ms), under the budget of 0.4 ms.
 5. The plain view has none, and an `amount` of 0 is the picture as it was.
 
-**Open.** The slant and how much of the moon shadow is a true shelter; the density, the light on the drops, how far the rings go, whether the heights have it lighter, and whether the clear sky of the ending is worth its cost.
+**Open.** The slant and how much of the moon shadow is a true shelter; the density, the light on the drops, how far the rings go, the strength of the rills, whether the heights have it lighter, whether the eaves are worth writing from the model for a line of drops, and whether the clear sky of the ending is worth its cost.
 
 ## 7. The map
 

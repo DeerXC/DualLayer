@@ -1,5 +1,6 @@
-// rain.hlsli - the maths of the rain of B (docs/DESIGN.md 6.11): drops that live in the world, small rings where they fall, the dry
-//              circle of the lantern, and the wet look of stone and sky. No texture and no constant buffer.
+// rain.hlsli - the maths of the rain of B (docs/DESIGN.md 6.11): drops that live in the world, small rings where they fall, the water that
+//              runs downhill, the dry circle of the lantern, the wet look of stone and sky, and the sea and the halos in the rain.
+//              No texture and no constant buffer.
 // Why:         the first rain was three layers of streaks fixed to the screen: it did not change with the distance, did not move against
 //              the town when the camera moved and was not hidden by anything. A drop here is a place in the world: a box round the camera
 //              holds thousands of them, each fixed in the world while it falls, so that near ones are long and thick, far ones thin and
@@ -312,6 +313,100 @@ float RainMoonCore(float overcast)
 float RainMoonGlow(float overcast)
 {
     return 1.0f + 0.6f * saturate(overcast);
+}
+
+// ---- the sea and the lamps in the rain, and the water that runs downhill (docs/DESIGN.md 6.11, R3) -------------------------------------
+// The glint of the sun or the moon on water. Under cloud there is none: 1 in the clear (an overcast of 0: A, and the plain view), 0.16 at the
+// overcast of B in the rain (0.6), 0 from 0.8. The sky of B in the rain has no moon disc (RainMoonCore), so the water must not show one.
+float RainGlint(float overcast)
+{
+    return 1.0f - smoothstep(0.0f, 0.8f, saturate(overcast));
+}
+
+// How much of the white of the crests of the sea is left `metres` from the camera: all of it in the clear (A is not changed), and under cloud less
+// and less with the distance, from 12 m to 70 m (to 1 - 1.4 x overcast: 0.16 at 0.6). The crests are patches of about 7 m, so from 60 m up they are
+// white blobs of 50 pixels; in rain a far sea is grey and stippled, not blotched.
+float RainSeaCrest(float metres, float overcast)
+{
+    return 1.0f - saturate(1.4f * overcast) * smoothstep(12.0f, 70.0f, max(metres, 0.0f));
+}
+
+// Wet air holds light: the halo of a lamp is 30% stronger at a wet look of 1 (6.11, "light in rain").
+float RainHaloBoost(float wet)
+{
+    return 1.0f + 0.3f * saturate(wet);
+}
+
+// A normal in the view space of the camera (x right, y up, z forward) in the world, from the world axes of the camera.
+float3 RainNormalToWorld(float3 n, float3 right, float3 up, float3 forward)
+{
+    return right * n.x + up * n.y + forward * n.z;
+}
+
+// How steep a face is: the horizontal part of its world normal, the sine of its angle from level (0 on a level floor, 1 on a wall).
+float RainSlope(float nx, float nz)
+{
+    return sqrt(nx * nx + nz * nz);
+}
+
+// How much a slope carries a rill: none under about 3 degrees (a level paving holds a sheen and rings, not a stream), the whole of it from 6 to 30
+// degrees (a street, a stair, a hillside) and none again from 40 (a wall).
+float RainRillSlope(float slope)
+{
+    return smoothstep(0.05f, 0.11f, slope) * (1.0f - smoothstep(0.50f, 0.64f, slope));
+}
+
+// The way the water runs on a face, downhill: the horizontal part of its normal as a unit vector (x and z); 0 on a level face. A ramp that rises
+// toward +x has the normal (-s, 1, 0), and the water runs to -x.
+float RainFlowX(float nx, float nz)
+{
+    const float s = sqrt(nx * nx + nz * nz);
+    return s > 1.0e-4f ? nx / s : 0.0f;
+}
+
+float RainFlowZ(float nx, float nz)
+{
+    const float s = sqrt(nx * nx + nz * nz);
+    return s > 1.0e-4f ? nz / s : 0.0f;
+}
+
+// The half width of a rill in metres: thin near, never thinner than a pixel and a fifth far (`slope`: the size of a pixel at one metre).
+float RainRillWidth(float metres, float pixelSlope)
+{
+    return max(0.03f, 1.2f * metres * pixelSlope);
+}
+
+// The rills at (x, z) metres on a face where the water runs along the unit vector (fx, fz): lanes of `cell` metres across the flow, `density` of the
+// segments of each lane present; a segment is `length` metres long, `width` (half) wide, and runs downhill at `speed` m/s, so that the pattern at
+// time t + dt is the pattern at t moved by speed x dt along the flow. Faint at the tail, full at the head (RainStreakShape). 0 .. 1.
+float RainRill(float x, float z, float fx, float fz, float time, float speed, float cell, float period, float length, float width,
+               float density)
+{
+    const float u = z * fx - x * fz;                    // across the flow
+    const float v = x * fx + z * fz - time * speed;     // along it (downhill positive), moving with the water
+    const float col = floor(u / cell);
+    const float row = floor(v / period);
+    const float c = RainWrap(col);
+    const float r = RainWrap(row);
+    if (RainHash(c, r) >= density)
+    {
+        return 0.0f;
+    }
+    const float centre = (0.25f + 0.5f * RainHash2(c, r)) * cell;
+    const float across = min(max((u - col * cell - centre) / max(width, 1.0e-4f), -1.0f), 1.0f);
+    const float start = RainHash2(r + 13.0f, c) * max(period - length, 0.0f);
+    const float t = (v - row * period - start) / max(length, 1.0e-4f);
+    if (t < 0.0f || t > 1.0f)
+    {
+        return 0.0f;
+    }
+    return RainStreakShape(across, t);
+}
+
+// Two coverages laid one over the other: never more than 1, never less than the larger.
+float RainOver(float a, float b)
+{
+    return 1.0f - (1.0f - saturate(a)) * (1.0f - saturate(b));
 }
 
 #endif

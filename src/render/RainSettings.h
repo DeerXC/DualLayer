@@ -51,6 +51,9 @@ struct RainSettings
     float thinFrom = 8.0f;  ///< 0 .. 200: UNITS: metres: a camera this high over the ground starts to thin the rain
     float thinTo = 45.0f;   ///< 1 .. 400: UNITS: metres: from this high it keeps `thinKeep` of it
     float thinKeep = 0.12f; ///< 0 .. 1: the share of the drops kept from high up (1: the rain is not thinned)
+
+    // running water (6.11, R3)
+    float rills = 1.0f; ///< 0 .. 2: how much of the water that runs downhill on a slope is drawn (0: none)
 };
 
 inline float RainClamp(float v, float lo, float hi, float fallback)
@@ -76,6 +79,7 @@ inline RainSettings Sanitize(const RainSettings& in)
     s.thinFrom = RainClamp(in.thinFrom, 0.0f, 200.0f, d.thinFrom);
     s.thinTo = std::max(RainClamp(in.thinTo, 1.0f, 400.0f, d.thinTo), s.thinFrom + 1.0f); // the thinning has a length
     s.thinKeep = RainClamp(in.thinKeep, 0.0f, 1.0f, d.thinKeep);
+    s.rills = RainClamp(in.rills, 0.0f, 2.0f, d.rills);
     s.rings = RainClamp(in.rings, 0.0f, 2.0f, d.rings);
     s.ringReach = RainClamp(in.ringReach, 5.0f, 80.0f, d.ringReach);
     s.wet = RainClamp(in.wet, 0.0f, 1.0f, d.wet);
@@ -102,6 +106,7 @@ inline RainSettings ReadRainSettings(const Config& c)
     s.thinFrom = c.GetFloat("rain", "thin_from", d.thinFrom);
     s.thinTo = c.GetFloat("rain", "thin_to", d.thinTo);
     s.thinKeep = c.GetFloat("rain", "thin_keep", d.thinKeep);
+    s.rills = c.GetFloat("rain", "rills", d.rills);
     s.rings = c.GetFloat("rain", "rings", d.rings);
     s.ringReach = c.GetFloat("rain", "ring_reach", d.ringReach);
     s.wet = c.GetFloat("rain", "wet", d.wet);
@@ -332,6 +337,7 @@ inline RainRingConstants MakeRainRings(const RainSettings& in, int layer, bool p
     c.shape[3] = 1.4f;  // its rate (cycles a second)
     c.look[0] = 0.55f * s.alpha;
     c.look[1] = s.shelter;
+    c.look[2] = 0.30f * s.alpha * s.rills; // a rill is fainter than a ring
     c.tint[0] = RainLinear(0.78f);
     c.tint[1] = RainLinear(0.84f);
     c.tint[2] = RainLinear(0.94f);
