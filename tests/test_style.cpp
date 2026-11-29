@@ -1834,6 +1834,22 @@ void TestRainSettings()
     CHECK(dl::RainThinShare(8.1f, 8.0f, 45.0f, 0.12f) > 0.9999f &&
           dl::RainThinShare(44.9f, 8.0f, 45.0f, 0.12f) < 0.1201f); // no kink at either end
     CHECK(dl::RainThinShare(300.0f, 8.0f, 45.0f, 1.0f) == 1.0f && dl::RainThinShare(300.0f, 8.0f, 45.0f, 0.0f) == 0.0f);
+    // the height over what the rain falls on: the floor, or the sea where that is higher or where there is no floor
+    const float seaY = -7.0f;
+    CHECK(Near(dl::RainClearance(30.0f, true, 10.0f, seaY), 20.0f, 1.0e-6f)); // over land: the floor
+    CHECK(Near(dl::RainClearance(30.0f, false, 0.0f, seaY), 37.0f, 1.0e-6f)); // over open sea, no floor found: the sea
+    CHECK(Near(dl::RainClearance(30.0f, true, -20.0f, seaY), 37.0f,
+               1.0e-6f)); // over the sea with a seabed: the sea, not the bed
+    CHECK(Near(dl::RainClearance(30.0f, true, seaY, seaY), 37.0f, 1.0e-6f));     // a floor at the level of the sea
+    CHECK(Near(dl::RainClearance(30.0f, true, 10.0f, -1.0e6f), 20.0f, 1.0e-6f)); // no sea given: the floor alone
+    CHECK(dl::RainClearance(30.0f, false, 0.0f, -1.0e6f) == 0.0f);               // nothing known: not thinned
+    CHECK(dl::RainClearance(5.0f, true, 9.0f, seaY) == 0.0f && dl::RainClearance(-9.0f, false, 0.0f, seaY) == 0.0f);
+    CHECK(dl::RainClearance(std::nanf(""), true, 1.0f, seaY) == 0.0f &&
+          Near(dl::RainClearance(30.0f, true, std::nanf(""), seaY), 37.0f, 1.0e-6f));
+    CHECK(dl::RainClearance(30.0f, true, 10.0f, std::numeric_limits<float>::infinity()) == 20.0f);
+    // over the sea the rain is thinned: from 60 m up the camera sees 12% of it, and on the quay (1.8 m up) all of it
+    CHECK(Near(dl::RainThinShare(dl::RainClearance(61.0f, false, 0.0f, seaY), 8.0f, 45.0f, 0.12f), 0.12f, 1.0e-6f));
+    CHECK(dl::RainThinShare(dl::RainClearance(-5.2f, true, -7.0f, seaY), 8.0f, 45.0f, 0.12f) == 1.0f);
     CHECK(std::isfinite(dl::RainThinShare(20.0f, 30.0f, 30.0f, 0.1f))); // a length of 0 does not divide by 0
     // the shipped file says what the code defaults to
     dl::Config shipped;

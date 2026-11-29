@@ -814,7 +814,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const Vec3 at = m_camera.Position();
         float groundY = 0.0f;
         const bool found = m_moments.FloorAt(at.x, at.z, at.y + 1.0f, -40.0f, m_gpu.models.CollisionLayer(), groundY);
-        m_gpu.models.SetCameraClearance(found ? at.y - groundY : 0.0f);
+        m_gpu.models.SetCameraClearance(RainClearance(at.y, found, groundY, m_town.sea)); // over the floor, or the sea
     }
     for (int k = 0; k < m_memory.MarkerCount() && drawn < kDrawCapacity; ++k)
     {

@@ -180,6 +180,26 @@ inline float RainThinShare(float clearance, float from, float to, float keep)
     return 1.0f + (keep - 1.0f) * s;
 }
 
+/// How high the camera is over what the rain falls on (6.11): the floor below it, or the sea where that is
+/// higher or where there is no floor (open sea, or a floor deeper than the search reaches). Moments::FloorAt
+/// gives a floor only when there is one between its limits, and a seabed under the camera is not what the rain
+/// lands on. 0 when it cannot be known (no floor and no sea given: the rain is not thinned) and never negative.
+inline float RainClearance(float cameraY, bool haveFloor, float floorY, float seaY)
+{
+    if (!std::isfinite(cameraY))
+    {
+        return 0.0f;
+    }
+    const bool haveSea = std::isfinite(seaY) && seaY > -1.0e5f;
+    const bool floorOk = haveFloor && std::isfinite(floorY);
+    if (!floorOk && !haveSea)
+    {
+        return 0.0f;
+    }
+    const float surface = floorOk ? (haveSea ? std::max(floorY, seaY) : floorY) : seaY;
+    return std::max(cameraY - surface, 0.0f);
+}
+
 /// How many drops there are in the three boxes and on the sea: `density` and
 /// `rings` scale them (never more than twice).
 constexpr float kRainNear = 1500.0f;
