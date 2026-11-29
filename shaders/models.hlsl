@@ -33,57 +33,13 @@
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants and struct LampConstants in src/render/Models.cpp (field for field;
 //          480, 160 and 1040 bytes), MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (56 bytes) and the batched input layout in Models.cpp.
+//          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
 #include "common.hlsli"
 #include "lighting.hlsli"
 #include "rain.hlsli"
 
-#define MAX_LAMPS 32
-
-cbuffer Frame : register(b0)
-{
-    float4x4 viewProjection; // View * Projection
-    float3 eye;              // the camera, in the world
-    float time;              // UNITS: seconds since the start: the waves, the streaks, the foam
-    float3 toLight; // the direction FROM a surface TO the light (unit length)
-    float ambient;  // 1 = the sky light as the theme says
-    float3 lightColor;
-    float lanternMode; // 0: none; 1: B, the inside of the circle of the lantern is not drawn; 2: A, only its inside is
-    float3 skyUp; // the sky light on a surface that looks up
-    float pad2;
-    float3 skyDown; // the ground light on a surface that looks down
-    float pad3;
-    float3 fogColor; // the colour of the fog (the background)
-    float fogDensity; // the part of the light lost per metre
-    float3 tint;      // the stone of the city in this layer
-    float weathering; // 0 .. 1: uneven blocks, moss on what looks up
-    float4 lantern;   // xyz: the centre of the circle of the lantern; w: its radius
-    float4 skyRight;  // xyz: perspective-scaled camera right; w: extra low-mist density
-    float4 skyUpRay;  // xyz: perspective-scaled camera up; w: low-mist base
-    float4 skyForward; // xyz: camera forward; w: halo weight
-    float4 skyZenith; // rgb: linear zenith; w: gradient enabled
-    float4x4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
-    float4 shadowParams;    // x: one texel of the map (uv), y: depth bias (0 .. 1 along the light), z: normal offset (metres), w: strength (0: no shadow)
-    float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: sun scatter
-    float4 gradeParams2;    // x: sun in bands (0 .. 1), y: rim strength, z: saturation, w: vignette
-    float4 styleCool;       // rgb: what the sky light of an unlit surface is multiplied by, a: how far
-    float4 styleLow;        // rgb: the grade of the darks, a: how much
-    float4 styleHigh;       // rgb: the grade of the lights, a: how much
-    float4 styleLight;      // x: the shadow of the clouds, y: the rings of a lamp, z: strength of the light shafts, w: their samples
-    float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
-    float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
-    float4 styleMore;       // x: the extra fog of the far distance, y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky
-};
-
-cbuffer Lamps : register(b2)
-{
-    float4 lampCount;           // x: how many of the lamps below are on
-    float4 lampPos[MAX_LAMPS];  // xyz: where (world), w: its range (metres)
-    float4 lampTint[MAX_LAMPS]; // rgb: its colour times its strength (linear)
-};
-
-Texture2D<float> shadowMap : register(t0);
-SamplerComparisonState shadowSampler : register(s0);
+#include "frame.hlsli"
 
 // The style of the light of this frame (lighting.hlsli StyleParams), from the registers of cbuffer Frame.
 StyleParams Style()

@@ -497,7 +497,7 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 
 ### 6.11 Rain in B
 
-**Status: decided in principle on 2026-11-28. Stage R1 (the look) is built and runs, and has not been seen on the screen; R2 to R5 are not built.** The numbers are start values for the pictures of R1. How R1 is built is in [Architecture](ARCHITECTURE.md).
+**Status: decided in principle on 2026-11-28. R1 (the look) was built as a screen effect, seen, and rebuilt as drops in the world; R2 (the shelter) and the lamps on the drops are built with it. None of it has been seen yet; R3 to R5 are not built.** The numbers are start values. How it is built is in [Architecture](ARCHITECTURE.md).
 
 **Why.** Three reasons, in order of weight.
 
@@ -507,20 +507,20 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 
 **Why A is not made a sunless blue hour.** A sun below the horizon takes away the three tones of the sun, the long shadows and the warm key light that the look of A stands on (6.10), and it makes both moments blue. A stays the last light: the sun 14 degrees over the horizon, the streets in shade, a sky that is blue overhead and lavender at the horizon, the lamps lit. A is made cooler by its numbers (the shade, the sky and the ground: S3), not by taking the sun away. The rain does the rest of the work of telling the pair apart.
 
-**What the rain is.** Ink and not particles: it is drawn as a comic draws rain, in the line of 6.10.
+**What the rain is.** Drops that live in the world, drawn in the line of 6.10 (pale strokes, small rings). The first R1 was three layers of strokes fixed to the screen; its first picture showed what is wrong with that: every stroke the same length, thickness and slant whatever its distance (the overview of the town from 100 m had the strokes of the quay), nothing moving against the town when the camera moved, nothing hiding a stroke, no light on it, and no rain on the sea.
 
-- Thin pale strokes in three layers (near, middle, far: other length, speed and density), slanted along one wind, drawn as a pass over the picture of B only. A has none. In the ripple only the picture of B has it, so a switch brings the rain in at the front of the ring.
-- Small ink rings where drops fall on wet ground near the traveller, found from the depth of the picture: fewer farther away and none beyond about 25 m.
+- A drop is a place in the world: thousands of thin quads in three boxes round the camera (10, 30 and 80 m wide), each fixed in the world while it falls at about 9 m/s and coming in on the far side when the camera or the fall carries it out of its box. Near drops are few, short and thick; far ones are many, long, thin and faint; a stroke thinner than a pixel is drawn a pixel wide and fainter, so the distance goes to a haze and not to a grid of lines. The camera moving past them shows the parallax, the depth buffer hides a drop behind a nearer wall, and the lamps and the lantern light the drops near them warm. B only; in the ripple only the picture of B has it, so a switch brings the rain in at the front of the ring.
+- Small rings where drops fall: on faces that look up near the traveller (found from the depth of the picture, none beyond about 22 m) and flat on the sea, where they are ellipses in perspective. A drop that reaches the sea is gone.
 - A wet look for B: horizontal faces a little darker with a faint sheen, the fog a little thicker, the sky overcast with the moon as a soft glow and no disc.
 - The plain view (L) has none. A master, `amount` of `[rain]` (0: none), and the other numbers are in the config.
 
-**The reading.** The rain falls along the direction of the moonlight (a driving rain from the sea side; the slant is open, below). Then the shadow map of the moon is the shelter map of the rain, with no new pass: a surface that the moon does not reach, the rain does not reach.
+**The reading.** The rain falls the way the moonlight travels, less a slant that the config sets (`slant`: 0 straight down, 1 along the light, 37 degrees from the vertical; 0.5 to start). Then the shadow map of the moon is the shelter map of the rain, with no new pass: a point that the moon does not reach, the rain does not reach. With a slant under 1 the fall and the shadow differ by a few degrees, so a strip beside a wall may be dry that is not quite.
 
-- *R2.* Wet sheen and rings only where the moon reaches: dry under roofs and arches and in the lee of walls. Streaks are drawn only in open air (the shadow map is walked along the ray, as the light shafts do). A line of drops runs along the edge of every eave.
+- *R2 (built).* A drop, and a ring on the ground or the sea, is not drawn where the moon does not reach: dry under roofs and arches and in the lee of walls (`shelter` in `[rain]`; the shadow map is read at the middle of the drop, and a little above a surface for a ring, since the surface is in the map itself). A line of drops along the edge of every eave is still to do.
 - *The circle of the lantern is dry.* In B the inside of the circle is A (3.2): no rain, nothing wet, the dusk. A warm, still bubble in the rain is the picture of the circle from far away, and it needs nothing but not drawing rain inside it.
 - *R5, when the map is rebuilt.* The model writes the covered ground of the town as data, with the roof fact of 3.9, and replaces the shadow trick (the shadow map reaches only 60 m round the camera).
 
-**Light in rain.** Wet air holds light. The halos of the lamps are stronger in B (x1.3 to start), the shafts of the moon and of the lamps show the rain, and a lit window is the warmest, smallest thing in the view (10.7). The lamps of the mast and the lit window of the first frame read better in rain and not worse.
+**Light in rain.** Wet air holds light. The lamps and the lantern light the drops near them (built: `glow`), so that a lit street shows its rain; the halos of the lamps stronger in B (x1.3 to start), the shafts of the moon, and a lit window as the warmest, smallest thing in the view (10.7) are still to do. The lamps of the mast and the lit window of the first frame must read better in rain and not worse.
 
 **What the rain never does.**
 
@@ -543,9 +543,9 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 
 | Stage | Work |
 |---|---|
-| R1 | the look: the three layers of streaks, the rings, the wet look, the overcast sky of B, the dry circle, the master and the numbers of `[rain]`, and tests of the maths of the streaks and the rings (plain HLSL, as the lines) |
-| R2 | the reading: the shelter from the shadow map of the moon, the eaves, the dry ground |
-| R3 | light in rain (the halos, the shafts) and the running water |
+| R1 | the look: the drops in the world, the rings on the ground and the sea, the wet look, the overcast sky of B, the dry circle, the master and the numbers of `[rain]`, and tests of the maths of the drops (plain HLSL, as the lines) (built, seen as a screen effect and rebuilt) |
+| R2 | the reading: the shelter from the shadow map of the moon (built); the eaves |
+| R3 | light in rain: the lamps on the drops (built), the halos and the shafts; the running water |
 | R4 | the sound of rain, with the sound of 10.8 |
 | R5 | the covered ground as data from the model, with the rebuilt map |
 
@@ -554,10 +554,10 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 1. A and B from the same camera, in greyscale and at thumbnail size, are told apart at once by a person who has not seen them (by rain and brightness, not only by hue).
 2. The three lamps of the mast stay in view for every lens and screen of `tests/test_firstminute.cpp`, and the ink lines are not buried.
 3. The route reads in the moon alone: the numbers of 6.10, rule 4, hold with the rain on.
-4. The streaks do not crawl, flicker or shimmer as the camera turns, and the pass is within a budget that is set when the frame rate is no longer capped (KI-21).
+4. The drops are fixed in the world (the camera moving past them shows the parallax, near ones long and far ones faint), do not flicker or shimmer, and the passes are within a budget: the GPU time of the rain was 0.10 ms on the quay of B at 1600 x 900 as a screen effect (the frame 1.5 ms of a capped 5.6); the drops are to stay under 0.4 ms.
 5. The plain view has none, and an `amount` of 0 is the picture as it was.
 
-**Open.** The slant: the moon is 53 degrees up, so rain along it is 37 degrees from the vertical, a driving rain, and the moon may go lower. The density, whether the heights have it lighter, how far the rings go, and whether the clear sky of the ending is worth its cost.
+**Open.** The slant and how much of the moon shadow is a true shelter; the density, the light on the drops, how far the rings go, whether the heights have it lighter, and whether the clear sky of the ending is worth its cost.
 
 ## 7. The map
 

@@ -56,6 +56,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     // the town (scene/Town.h): its own looks, its polygons baked into the static batch of each layer, its still water
     // into the water pass
     ApplyTownThemes(models, town);
+    models.SetSeaLevel(town.sea); // the drops of the rain end in it, and it has rings of its own
     models.SetStaticTown(town.BakeLayer(0), town.BakeLayer(1));
     models.SetStaticWater(town.BakeWater(0), town.BakeWater(1));
     return true;

@@ -1,36 +1,36 @@
-// rain.hlsl - the rain of B (docs/DESIGN.md 6.11, stage R1): one full-screen pass over the depth buffer of a finished picture of B, after
-//             everything else (the water and the halos included), so that the rain falls over all of it.
+// rain.hlsl - the rings of the rain of B (docs/DESIGN.md 6.11): one full-screen pass over the depth buffer of a finished picture of B,
+//             after the drops (shaders/rain_drops.hlsl), that lays small rings on every surface that looks up, near the camera: where the
+//             drops that the drops pass draws would fall on the ground, the town and the quay. (The sea has its own rings in the drops
+//             pass: the water is not in the depth.)
 // Slots:      t1 = the depth buffer of the picture (a typeless depth texture with a shader view: render/Device.cpp, render/Models.cpp),
-//             b0 = Rain. t0 is left alone: it is the shadow map of the scene.
-// Colour:     the picture is not read. The rain is added with the blend state ONE, INV_SRC_ALPHA (render/Models.cpp, m_rainBlend):
+//             b3 = RainRings; b0 Frame and t0, s0 the shadow map are as the scene left them (frame.hlsli): where the moon does not reach, under
+//             a roof, there are no rings, as there are no drops.
+// Colour:     the picture is not read. The ink is added with the blend state ONE, INV_SRC_ALPHA (render/Models.cpp, m_rainBlend):
 //             result = source.rgb + picture * (1 - source.a), so the source is the colour of the rain times its coverage and the alpha
 //             is the coverage. The back buffer is written through an sRGB view, so the blend is done in linear light.
 // Geometry:   one triangle that covers the whole screen, made from SV_VertexID: the vertex shader of ripple.hlsl is used (no vertex
 //             buffer, no input layout), this file has the pixel shader only.
-// The maths:  rain.hlsli (tested without a GPU in tests/test_style.cpp, TestRain). Here: reading the depth, the three layers of streaks,
-//             the rings on the ground and the blend.
-// KEEP IN SYNC: struct RainConstants in src/render/RainSettings.h (field for field; 240 bytes).
+// The maths:  rain.hlsli (tested without a GPU in tests/test_style.cpp, TestRain). Here: reading the depth, the normal of the surface,
+//             the rings and the blend.
+// KEEP IN SYNC: struct RainRingConstants in src/render/RainSettings.h (field for field; 176 bytes).
+#include "common.hlsli"
+#include "frame.hlsli"
 #include "lines.hlsli"
 #include "rain.hlsli"
 
-cbuffer Rain : register(b0)
+cbuffer RainRings : register(b3)
 {
-    float4 rainView;     // x: tan of half the field of view across, y: up, z: near plane, w: far plane (metres)
-    float4 rainClock;    // x: seconds, y: the size of a pixel of the screen in pixels of 1080 high, z: the master amount, w: the density of the rings
-    float4 rainFall;     // x, y: the fall direction on the screen (unit, y down), z: how far the rings reach (m), w: the size of a pixel at 1 m
-    float4 rainLayerA;   // the near layer: x: cell width, y: cell height (pixels of 1080), z: density, w: speed (pixels of 1080 a second)
-    float4 rainLayerB;   // the middle layer
-    float4 rainLayerC;   // the far layer
-    float4 rainDepths;   // x, y, z: the distance of the three layers (m), w: the cell of the rings (m)
-    float4 rainLook;     // x: the length of a streak (of a cell), y: its width at the near layer (pixels of 1080), z: the strength of the
-                         // streaks, w: the strength of the rings
-    float4 rainTint;     // rgb: the colour of the rain (linear), a: the radius of a ring (m)
-    float4 rainEye;      // xyz: the camera in the world, w: the rate of the rings (cycles a second)
-    float4 rainRight;    // xyz: the right of the camera (world, unit)
-    float4 rainUp;       // xyz: the up of the camera
-    float4 rainForward;  // xyz: the forward of the camera
-    float4 rainGround;   // xyz: the world up, in the view space of the camera (for the rings)
-    float4 rainLantern;  // xyz: the centre of the dry circle, w: its radius (0: none)
+    float4 ringView;    // x: tan of half the field of view across, y: up, z: near plane, w: far plane (metres)
+    float4 ringClock;   // x: seconds, y: the master amount, z: the share of cells that have a ring, w: the size of a pixel at 1 m
+    float4 ringShape;   // x: how far the rings reach (m), y: the cell of the pattern (m), z: the radius of a ring (m), w: its rate (cycles a second)
+    float4 ringLook;    // x: the strength of a ring, y: the shelter (0 .. 1)
+    float4 ringTint;    // rgb: the colour of the rain (linear)
+    float4 ringEye;     // xyz: the camera in the world
+    float4 ringRight;   // xyz: the right of the camera (world, unit)
+    float4 ringUp;      // xyz: the up of the camera
+    float4 ringForward; // xyz: the forward of the camera
+    float4 ringGround;  // xyz: the world up in the view space of the camera
+    float4 ringLantern; // xyz: the centre of the dry circle, w: its radius (0: none)
 };
 
 Texture2D<float> depthTexture : register(t1);
@@ -41,26 +41,6 @@ struct VSOut
     float2 uv : TEXCOORD0;
 };
 
-// One layer of streaks at the pixel: `layer` is 0, 1 or 2; the strength falls with the layer.
-float LayerAt(float2 p, float4 cells, float widthScale, float seed, float layerDepth, float strength, float sceneDepth, float3 rayDir)
-{
-    const float px = rainClock.y;
-    const float2 fall = rainFall.xy;
-    const float u = dot(p, float2(-fall.y, fall.x));
-    const float v = dot(p, fall);
-    const float width = max(rainLook.y * widthScale * px, 0.9);
-    const float streak = RainStreak(u, v, cells.x * px, cells.y * px, cells.z, cells.w * px, rainClock.x, rainLook.x, width, seed);
-    if (streak <= 0.0)
-    {
-        return 0.0;
-    }
-    // each streak stands at a distance of its own (0.4 to 1.6 of the layer's): in front of the near ground as well as of the far
-    const float depth = layerDepth * RainDepthFactor(u, v, cells.x * px, cells.y * px, cells.w * px, rainClock.x, seed);
-    const float3 at = rainEye.xyz + rayDir * depth; // where the streak is, along this pixel's ray
-    const float dry = RainDry(at.x, at.y, at.z, rainLantern.x, rainLantern.y, rainLantern.z, rainLantern.w, 1.2);
-    return RainLayerCoverage(streak, sceneDepth, depth, dry, strength);
-}
-
 float4 PSMain(VSOut input) : SV_Target
 {
     uint widthPixels;
@@ -68,9 +48,9 @@ float4 PSMain(VSOut input) : SV_Target
     depthTexture.GetDimensions(widthPixels, heightPixels);
     const float2 pixel = input.position.xy; // the middle of the pixel
     const float depth = depthTexture.Load(int3(int2(pixel), 0));
-    const float metres = 1.0 / InverseViewDepth(depth, rainView.z, rainView.w); // the depth of view of what is there (the far plane for the sky)
-    const float sx = (pixel.x / float(widthPixels) * 2.0 - 1.0) * rainView.x;
-    const float sy = (1.0 - pixel.y / float(heightPixels) * 2.0) * rainView.y;
+    const float metres = 1.0 / InverseViewDepth(depth, ringView.z, ringView.w); // the depth of view of what is there (the far plane for the sky)
+    const float sx = (pixel.x / float(widthPixels) * 2.0 - 1.0) * ringView.x;
+    const float sy = (1.0 - pixel.y / float(heightPixels) * 2.0) * ringView.y;
     const float3 view = float3(sx * metres, sy * metres, metres); // the point in the view space of the camera
     // the normal of the surface, turned to the eye (these two derivatives must be taken before anything returns)
     float3 normal = normalize(cross(ddx(view), ddy(view)));
@@ -78,26 +58,22 @@ float4 PSMain(VSOut input) : SV_Target
     {
         normal = -normal;
     }
-    const float3 rayDir = rainRight.xyz * sx + rainUp.xyz * sy + rainForward.xyz; // along this pixel, with a depth of view of 1
-
-    float near0 = LayerAt(pixel, rainLayerA, 1.0, 1.0, rainDepths.x, rainLook.z, metres, rayDir);
-    float mid = LayerAt(pixel, rainLayerB, 0.75, 2.0, rainDepths.y, rainLook.z * 0.75, metres, rayDir);
-    float far0 = LayerAt(pixel, rainLayerC, 0.55, 3.0, rainDepths.z, rainLook.z * 0.5, metres, rayDir);
-
-    float ring = 0.0;
-    const float ground = RainGround(dot(normal, rainGround.xyz));
-    if (ground > 0.01 && metres < rainFall.z)
+    const float ground = RainGround(dot(normal, ringGround.xyz));
+    if (ground <= 0.01 || metres >= ringShape.x)
     {
-        const float3 world = rainEye.xyz + rayDir * metres;
-        const float dry = RainDry(world.x, world.y, world.z, rainLantern.x, rainLantern.y, rainLantern.z, rainLantern.w, 0.6);
-        const float width = RainRingWidth(metres, rainFall.w);
-        ring = RainRing(world.x, world.z, rainClock.x, rainClock.w, rainDepths.w, rainTint.a, width, rainEye.w) * ground *
-               RainRingReach(metres, rainFall.z) * dry * rainLook.w;
+        discard;
     }
-    const float coverage = RainCombine(near0, mid, far0, ring) * rainClock.z;
+    const float3 rayDir = ringRight.xyz * sx + ringUp.xyz * sy + ringForward.xyz; // along this pixel, with a depth of view of 1
+    const float3 world = ringEye.xyz + rayDir * metres;
+    const float dry = RainDry(world.x, world.y, world.z, ringLantern.x, ringLantern.y, ringLantern.z, ringLantern.w, 0.6);
+    const float width = RainRingWidth(metres, ringClock.w);
+    const float coverage = RainRing(world.x, world.z, ringClock.x, ringClock.z, ringShape.y, ringShape.z, width, ringShape.w) * ground *
+                           RainRingReach(metres, ringShape.x) * dry * ringLook.x * ringClock.y;
     if (coverage <= 0.002)
     {
         discard; // nothing to add: the picture stays as it is
     }
-    return float4(rainTint.rgb * coverage, coverage);
+    // the moon is compared a little above the surface (the surface is in the shadow map itself): under a roof there are no rings
+    const float sheltered = coverage * RainShelter(MoonReach(world + float3(0.0, 0.3, 0.0)), ringLook.y);
+    return float4(ringTint.rgb * sheltered, sheltered);
 }

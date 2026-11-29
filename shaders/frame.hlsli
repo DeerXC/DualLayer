@@ -1,0 +1,80 @@
+// frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
+//               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
+//               (shaders/rain_drops.hlsl, shaders/rain.hlsl), so that they cannot disagree about a register.
+// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/Models.cpp (field for field; 480 and 1040 bytes),
+//               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
+// Needs:        shaders/common.hlsli first (the matrices are row-major).
+#ifndef DL_FRAME_HLSLI
+#define DL_FRAME_HLSLI
+
+#ifndef MAX_LAMPS
+#define MAX_LAMPS 32
+#endif
+
+cbuffer Frame : register(b0)
+{
+    float4x4 viewProjection; // View * Projection
+    float3 eye;              // the camera, in the world
+    float time;              // UNITS: seconds since the start: the waves, the streaks, the foam
+    float3 toLight; // the direction FROM a surface TO the light (unit length)
+    float ambient;  // 1 = the sky light as the theme says
+    float3 lightColor;
+    float lanternMode; // 0: none; 1: B, the inside of the circle of the lantern is not drawn; 2: A, only its inside is
+    float3 skyUp; // the sky light on a surface that looks up
+    float pad2;
+    float3 skyDown; // the ground light on a surface that looks down
+    float pad3;
+    float3 fogColor; // the colour of the fog (the background)
+    float fogDensity; // the part of the light lost per metre
+    float3 tint;      // the stone of the city in this layer
+    float weathering; // 0 .. 1: uneven blocks, moss on what looks up
+    float4 lantern;   // xyz: the centre of the circle of the lantern; w: its radius
+    float4 skyRight;  // xyz: perspective-scaled camera right; w: extra low-mist density
+    float4 skyUpRay;  // xyz: perspective-scaled camera up; w: low-mist base
+    float4 skyForward; // xyz: camera forward; w: halo weight
+    float4 skyZenith; // rgb: linear zenith; w: gradient enabled
+    float4x4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
+    float4 shadowParams;    // x: one texel of the map (uv), y: depth bias (0 .. 1 along the light), z: normal offset (metres), w: strength (0: no shadow)
+    float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: sun scatter
+    float4 gradeParams2;    // x: sun in bands (0 .. 1), y: rim strength, z: saturation, w: vignette
+    float4 styleCool;       // rgb: what the sky light of an unlit surface is multiplied by, a: how far
+    float4 styleLow;        // rgb: the grade of the darks, a: how much
+    float4 styleHigh;       // rgb: the grade of the lights, a: how much
+    float4 styleLight;      // x: the shadow of the clouds, y: the rings of a lamp, z: strength of the light shafts, w: their samples
+    float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
+    float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
+    float4 styleMore;       // x: the extra fog of the far distance, y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky
+};
+
+cbuffer Lamps : register(b2)
+{
+    float4 lampCount;           // x: how many of the lamps below are on
+    float4 lampPos[MAX_LAMPS];  // xyz: where (world), w: its range (metres)
+    float4 lampTint[MAX_LAMPS]; // rgb: its colour times its strength (linear)
+};
+
+Texture2D<float> shadowMap : register(t0);
+SamplerComparisonState shadowSampler : register(s0);
+
+// The share of the moon (or the sun) that reaches a point: 1 in the open, 0 under a roof, an arch or in the lee of a wall. The point is
+// compared with the shadow map as it is: a point on a surface should be lifted a little off it by the caller (the surface is in the map
+// itself). The map covers a box round the camera: outside it, and in its last tenth, the point is in the open. 1 when the frame has no
+// shadow (shadowParams.w is 0).
+float MoonReach(float3 p)
+{
+    if (shadowParams.w <= 0.0)
+    {
+        return 1.0;
+    }
+    const float4 lightClip = mul(float4(p, 1.0), lightViewProj);
+    const float2 uv = lightClip.xy * float2(0.5, -0.5) + float2(0.5, 0.5);
+    const float inside = saturate(min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)) / 0.08);
+    if (inside <= 0.0 || lightClip.z >= 1.0 || lightClip.z <= 0.0)
+    {
+        return 1.0;
+    }
+    const float reach = shadowMap.SampleCmpLevelZero(shadowSampler, uv, lightClip.z - shadowParams.y);
+    return lerp(1.0, reach, inside);
+}
+
+#endif

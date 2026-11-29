@@ -1,13 +1,17 @@
-// RainSettings.h - every number of the rain of B (docs/DESIGN.md 6.11, stage R1): what the config file [rain] says, the
-// registers that the rain pass reads (shaders/rain.hlsl) and the numbers of the wet look that the model shader reads
-// (shaders/models.hlsl).
-// Why:       B has a fine steady rain and A has none (6.11); these are the knobs of it. F5 reloads them.
-// Rules:     a value that makes no sense is pulled into a range that works (Sanitize); a missing key keeps the default.
-//            The rain is for B only and never in the plain view (the key L ends its round with "plain"): MakeRain and
-//            MakeWet give nothing then.
-// UNITS:     pixels at a screen 1080 pixels high (the shader scales them with the height of the picture); metres;
-//            seconds.
-// Plain data, no Windows, no Direct3D: tested without a window (tests/test_style.cpp, TestRain).
+// RainSettings.h - every number of the rain of B (docs/DESIGN.md 6.11): what
+// the config file [rain] says, the registers of the two passes that draw it
+// (shaders/rain_drops.hlsl: the drops in the world; shaders/rain.hlsl: the
+// rings on the ground) and the numbers of the wet look that the model shader
+// reads (shaders/models.hlsl). Why:       B has a fine steady rain and A has
+// none (6.11); these are the knobs of it. F5 reloads them. Rules:     a value
+// that makes no sense is pulled into a range that works (Sanitize); a missing
+// key keeps the default.
+//            The rain is for B only and never in the plain view (the key L ends
+//            its round with "plain"): MakeRainDrops, MakeRainRings and MakeWet
+//            give nothing then.
+// UNITS:     metres; seconds; pixels at the height of the picture.
+// Plain data, no Windows, no Direct3D: tested without a window
+// (tests/test_style.cpp, TestRain).
 #pragma once
 
 #include "core/Config.h"
@@ -21,14 +25,22 @@ namespace dl
 struct RainSettings
 {
     float amount = 1.0f;     ///< 0 .. 1: the master of all of it (0: no rain, no wet look)
-    float density = 1.0f;    ///< 0 .. 2: how many streaks
+    float density = 1.0f;    ///< 0 .. 2: how many drops
     float speed = 1.0f;      ///< 0.3 .. 3: how fast they fall
     float length = 1.0f;     ///< 0.3 .. 1.8: how long a streak is
-    float width = 1.0f;      ///< 0.5 .. 3: how wide a streak is
-    float alpha = 1.0f;      ///< 0 .. 1: how visible the streaks and the rings are
+    float width = 1.0f;      ///< 0.5 .. 3: how thick a drop is
+    float alpha = 1.0f;      ///< 0 .. 1: how visible the drops and the rings are
+    float slant = 0.5f;      ///< 0 .. 1: 0 falls straight down, 1 falls the way the
+                             ///< moonlight travels (a driving rain)
+    float shelter = 1.0f;    ///< 0 .. 1: how much the shadow of the moon (a roof, an
+                             ///< arch, a wall) keeps the rain off
+    float glow = 1.0f;       ///< 0 .. 2: how much the lamps light the drops near them
     float rings = 1.0f;      ///< 0 .. 2: how many rings where drops fall on the ground
-    float ringReach = 22.0f; ///< 5 .. 80: UNITS: metres: how far from the camera the rings are drawn
-    float wet = 1.0f;        ///< 0 .. 1: the wet look of stone (darker, a sheen, the sky reflected)
+                             ///< and the sea
+    float ringReach = 22.0f; ///< 5 .. 80: UNITS: metres: how far from the camera
+                             ///< the rings on the ground are drawn
+    float wet = 1.0f;        ///< 0 .. 1: the wet look of stone (darker, a sheen, the sky
+                             ///< reflected)
     float overcast = 0.6f;   ///< 0 .. 1: the sky under cloud, and the moon as a soft glow
     float fog = 0.25f;       ///< 0 .. 1: how much thicker the fog of B is in rain
 };
@@ -48,6 +60,9 @@ inline RainSettings Sanitize(const RainSettings& in)
     s.length = RainClamp(in.length, 0.3f, 1.8f, d.length);
     s.width = RainClamp(in.width, 0.5f, 3.0f, d.width);
     s.alpha = RainClamp(in.alpha, 0.0f, 1.0f, d.alpha);
+    s.slant = RainClamp(in.slant, 0.0f, 1.0f, d.slant);
+    s.shelter = RainClamp(in.shelter, 0.0f, 1.0f, d.shelter);
+    s.glow = RainClamp(in.glow, 0.0f, 2.0f, d.glow);
     s.rings = RainClamp(in.rings, 0.0f, 2.0f, d.rings);
     s.ringReach = RainClamp(in.ringReach, 5.0f, 80.0f, d.ringReach);
     s.wet = RainClamp(in.wet, 0.0f, 1.0f, d.wet);
@@ -66,6 +81,9 @@ inline RainSettings ReadRainSettings(const Config& c)
     s.length = c.GetFloat("rain", "length", d.length);
     s.width = c.GetFloat("rain", "width", d.width);
     s.alpha = c.GetFloat("rain", "alpha", d.alpha);
+    s.slant = c.GetFloat("rain", "slant", d.slant);
+    s.shelter = c.GetFloat("rain", "shelter", d.shelter);
+    s.glow = c.GetFloat("rain", "glow", d.glow);
     s.rings = c.GetFloat("rain", "rings", d.rings);
     s.ringReach = c.GetFloat("rain", "ring_reach", d.ringReach);
     s.wet = c.GetFloat("rain", "wet", d.wet);
@@ -74,17 +92,161 @@ inline RainSettings ReadRainSettings(const Config& c)
     return Sanitize(s);
 }
 
-/// What the rain pass reads (the shader's constant buffer, fifteen registers of four floats; shaders/rain.hlsl says
-/// what each holds).
-struct RainConstants
+/// What the camera and the world give the rain of one picture. All the vectors
+/// are unit length, in the world.
+struct RainView
+{
+    float tanAcross = 1.0f; ///< tan of half the field of view across (1 / projection[0][0])
+    float tanUp = 1.0f;     ///< tan of half the field of view up (1 / projection[1][1])
+    float nearZ = 0.1f;     ///< UNITS: metres
+    float farZ = 300.0f;    ///< UNITS: metres
+    float widthPixels = 1920.0f;
+    float heightPixels = 1080.0f;
+    float time = 0.0f; ///< UNITS: seconds on the clock of the water
+    float right[3] = {1.0f, 0.0f, 0.0f};
+    float up[3] = {0.0f, 1.0f, 0.0f};
+    float forward[3] = {0.0f, 0.0f, 1.0f};
+    float eye[3] = {0.0f, 0.0f, 0.0f};
+    float travel[3] = {0.0f, -1.0f, 0.0f};       ///< the direction that the moonlight travels in
+    float lantern[4] = {0.0f, 0.0f, 0.0f, 0.0f}; ///< the dry circle: xyz its centre, w its radius (0: none)
+    float seaLevel = -1.0e6f;                    ///< UNITS: metres: the level of the sea (far below
+                                                 ///< everything: no sea)
+};
+
+/// The clock of the rain: the time of the water, brought back every 300 s so
+/// that the numbers of the pattern stay small (the hash of a big number loses
+/// its bits). The rain jumps to another pattern once in five minutes, which
+/// nobody sees.
+inline float RainClock(float seconds)
+{
+    return std::fmod(std::max(seconds, 0.0f), 300.0f);
+}
+
+/// The direction that the rain falls in, from the way the moonlight travels
+/// (`travel`, going down) and `slant`: 0 is straight down, 1 is along the light
+/// (so that what the shadow map of the moon covers is under cover of the rain),
+/// in between the horizontal part of the light is that much of it. A light that
+/// is not going down gives straight down.
+inline void RainFall(const float travel[3], float slant, float out[3])
+{
+    if (!(travel[1] < -0.05f))
+    {
+        out[0] = 0.0f;
+        out[1] = -1.0f;
+        out[2] = 0.0f;
+        return;
+    }
+    const float horizontal = std::clamp(slant, 0.0f, 1.0f) / -travel[1]; // the sideways part for one unit of fall
+    const float x = travel[0] * horizontal;
+    const float z = travel[2] * horizontal;
+    const float length = std::sqrt(x * x + 1.0f + z * z);
+    out[0] = x / length;
+    out[1] = -1.0f / length;
+    out[2] = z / length;
+}
+
+inline float RainLinear(float s)
+{
+    return s <= 0.04045f ? s / 12.92f : std::pow((s + 0.055f) / 1.055f, 2.4f);
+}
+
+/// How many drops there are in the three boxes and on the sea: `density` and
+/// `rings` scale them (never more than twice).
+constexpr float kRainNear = 1500.0f;
+constexpr float kRainMiddle = 3500.0f;
+constexpr float kRainFar = 4500.0f;
+constexpr float kRainSea = 1800.0f;
+
+/// What the drops pass reads (the shader's constant buffer, eleven registers of
+/// four floats; shaders/rain_drops.hlsl says what each holds).
+struct RainDropConstants
+{
+    float view[4];
+    float fall[4];
+    float counts[4];
+    float boxA[4];
+    float boxB[4];
+    float boxC[4];
+    float speed[4];
+    float look[4];
+    float tint[4];
+    float sea[4];
+    float spare[4];
+};
+static_assert(sizeof(RainDropConstants) == 176,
+              "cbuffer RainDrops of shaders/rain_drops.hlsl is 11 registers of 16 bytes");
+
+/// The instances that the drops pass draws: every streak of the three boxes and
+/// every ring on the sea.
+inline int RainDropInstances(const RainDropConstants& c)
+{
+    return static_cast<int>(c.counts[0] + c.counts[1] + c.counts[2] + c.counts[3]);
+}
+
+/// The registers of the drops pass for the picture of moment `layer` (0 = A, 1
+/// = B). A gives nothing (no drops), and so does the plain view: the pass is
+/// not drawn then. Near drops are few, short and thick, far drops many, long
+/// and thin and faint: the boxes round the camera are 10, 30 and 80 m wide.
+inline RainDropConstants MakeRainDrops(const RainSettings& in, int layer, bool plain, const RainView& v)
+{
+    const RainSettings s = Sanitize(in);
+    const bool on = layer == 1 && !plain && s.amount > 0.0f;
+    const float amount = on ? s.amount : 0.0f;
+    const bool sea = v.seaLevel > -1.0e5f;
+    RainDropConstants c{};
+    c.view[0] = v.widthPixels;
+    c.view[1] = v.heightPixels;
+    c.view[2] = v.tanUp;
+    c.view[3] = v.seaLevel;
+    float fall[3];
+    RainFall(v.travel, s.slant, fall);
+    c.fall[0] = fall[0];
+    c.fall[1] = fall[1];
+    c.fall[2] = fall[2];
+    c.fall[3] = RainClock(v.time);
+    c.counts[0] = on ? std::floor(kRainNear * s.density) : 0.0f;
+    c.counts[1] = on ? std::floor(kRainMiddle * s.density) : 0.0f;
+    c.counts[2] = on ? std::floor(kRainFar * s.density) : 0.0f;
+    c.counts[3] = on && sea ? std::floor(kRainSea * s.rings) : 0.0f;
+    // the boxes: half the width (m), half the height, the length of a streak (m),
+    // the thickness of a drop (m)
+    c.boxA[0] = 5.0f;
+    c.boxA[1] = 4.5f;
+    c.boxA[2] = 0.30f * s.length;
+    c.boxA[3] = 0.008f * s.width;
+    c.boxB[0] = 15.0f;
+    c.boxB[1] = 8.0f;
+    c.boxB[2] = 0.70f * s.length;
+    c.boxB[3] = 0.016f * s.width;
+    c.boxC[0] = 40.0f;
+    c.boxC[1] = 14.0f;
+    c.boxC[2] = 1.6f * s.length;
+    c.boxC[3] = 0.050f * s.width;
+    c.speed[0] = 9.0f * s.speed;
+    c.speed[1] = 9.5f * s.speed;
+    c.speed[2] = 10.0f * s.speed;
+    c.look[0] = 0.45f * s.alpha * amount;
+    c.look[1] = 0.32f * s.alpha * amount;
+    c.look[2] = 0.18f * s.alpha * amount;
+    c.look[3] = 0.50f * s.alpha * amount;
+    c.tint[0] = RainLinear(0.78f); // a pale grey-blue
+    c.tint[1] = RainLinear(0.84f);
+    c.tint[2] = RainLinear(0.94f);
+    c.tint[3] = 0.9f * s.glow; // how much of the light of the lamps a drop takes
+    c.sea[0] = 26.0f;          // half the width of the box of the rings on the sea (m)
+    c.sea[1] = 0.45f;          // the radius of a ring (m)
+    c.sea[2] = 1.1f;           // its rate (cycles a second)
+    c.sea[3] = s.shelter;
+    return c;
+}
+
+/// What the rings pass reads (the shader's constant buffer, eleven registers of
+/// four floats; shaders/rain.hlsl says what each holds).
+struct RainRingConstants
 {
     float view[4];
     float clock[4];
-    float fall[4];
-    float layerA[4];
-    float layerB[4];
-    float layerC[4];
-    float depths[4];
+    float shape[4];
     float look[4];
     float tint[4];
     float eye[4];
@@ -94,115 +256,41 @@ struct RainConstants
     float ground[4];
     float lantern[4];
 };
-static_assert(sizeof(RainConstants) == 240, "cbuffer Rain of shaders/rain.hlsl is 15 registers of 16 bytes");
+static_assert(sizeof(RainRingConstants) == 176, "cbuffer RainRings of shaders/rain.hlsl is 11 registers of 16 bytes");
 
-/// What the camera and the world give the rain of one picture. All the vectors are unit length, in the world.
-struct RainView
-{
-    float tanAcross = 1.0f; ///< tan of half the field of view across (1 / projection[0][0])
-    float tanUp = 1.0f;     ///< tan of half the field of view up (1 / projection[1][1])
-    float nearZ = 0.1f;     ///< UNITS: metres
-    float farZ = 300.0f;    ///< UNITS: metres
-    float heightPixels = 1080.0f;
-    float time = 0.0f; ///< UNITS: seconds on the clock of the water
-    float right[3] = {1.0f, 0.0f, 0.0f};
-    float up[3] = {0.0f, 1.0f, 0.0f};
-    float forward[3] = {0.0f, 0.0f, 1.0f};
-    float eye[3] = {0.0f, 0.0f, 0.0f};
-    float travel[3] = {0.0f, -1.0f, 0.0f}; ///< the direction that the rain falls in (the way the moonlight travels)
-    float lantern[4] = {0.0f, 0.0f, 0.0f, 0.0f}; ///< the dry circle: xyz its centre, w its radius (0: none)
-};
-
-/// The clock of the rain: the time of the water, brought back every 300 s so that the cells of the pattern stay small
-/// numbers (the hash of a big number loses its bits). The rain jumps to another pattern once in five minutes, which
-/// nobody sees.
-inline float RainClock(float seconds)
-{
-    return std::fmod(std::max(seconds, 0.0f), 300.0f);
-}
-
-/// The direction in which the rain falls on the screen, in pixels (x right, y DOWN), from the direction that it falls
-/// in the world and the right and the up of the camera. A rain that falls straight down and a camera that looks along
-/// the ground give (0, 1); a camera that looks straight up or down (no sideways in the picture) gives (0, 1) as well.
-inline void RainScreenDirection(const float travel[3], const float right[3], const float up[3], float out[2])
-{
-    const float vx = travel[0] * right[0] + travel[1] * right[1] + travel[2] * right[2];
-    const float vy = travel[0] * up[0] + travel[1] * up[1] + travel[2] * up[2];
-    const float length = std::sqrt(vx * vx + vy * vy);
-    if (!(length > 0.05f))
-    {
-        out[0] = 0.0f;
-        out[1] = 1.0f;
-        return;
-    }
-    out[0] = vx / length;
-    out[1] = -vy / length;
-}
-
-inline float RainLinear(float s)
-{
-    return s <= 0.04045f ? s / 12.92f : std::pow((s + 0.055f) / 1.055f, 2.4f);
-}
-
-/// The registers of the rain pass for the picture of moment `layer` (0 = A, 1 = B). A gives nothing (an amount of 0),
-/// and so does the plain view: the pass is not drawn then.
-inline RainConstants MakeRain(const RainSettings& in, int layer, bool plain, const RainView& v)
+/// The registers of the rings pass: for B only, and not in the plain view.
+/// `rings` 0 or `amount` 0 means the pass is not drawn.
+inline RainRingConstants MakeRainRings(const RainSettings& in, int layer, bool plain, const RainView& v)
 {
     const RainSettings s = Sanitize(in);
     const float amount = (layer == 1 && !plain) ? s.amount : 0.0f;
-    const float px = std::max(1.0f, v.heightPixels / 1080.0f);
-    RainConstants c{};
+    RainRingConstants c{};
     c.view[0] = v.tanAcross;
     c.view[1] = v.tanUp;
     c.view[2] = v.nearZ;
     c.view[3] = v.farZ;
     c.clock[0] = RainClock(v.time);
-    c.clock[1] = px;
-    c.clock[2] = amount;
-    c.clock[3] = std::min(0.26f * s.rings, 1.0f);
-    float fall[2];
-    RainScreenDirection(v.travel, v.right, v.up, fall);
-    c.fall[0] = fall[0];
-    c.fall[1] = fall[1];
-    c.fall[2] = s.ringReach;
-    c.fall[3] = 2.0f * v.tanUp / std::max(v.heightPixels, 1.0f);
-    // three layers, near to far: the cell (pixels of 1080 high), the share of cells with a streak, the speed (pixels a
-    // second)
-    c.layerA[0] = 46.0f;
-    c.layerA[1] = 420.0f;
-    c.layerA[2] = std::min(0.09f * s.density, 1.0f);
-    c.layerA[3] = 1500.0f * s.speed;
-    c.layerB[0] = 28.0f;
-    c.layerB[1] = 260.0f;
-    c.layerB[2] = std::min(0.24f * s.density, 1.0f);
-    c.layerB[3] = 1100.0f * s.speed;
-    c.layerC[0] = 16.0f;
-    c.layerC[1] = 150.0f;
-    c.layerC[2] = std::min(0.50f * s.density, 1.0f);
-    c.layerC[3] = 800.0f * s.speed;
-    c.depths[0] = 2.5f; // UNITS: metres: where the three layers stand
-    c.depths[1] = 8.0f;
-    c.depths[2] = 24.0f;
-    c.depths[3] = 1.2f; // the cell of the rings
-    c.look[0] = std::min(0.5f * s.length, 0.9f);
-    c.look[1] = 2.2f * s.width;
-    c.look[2] = 0.50f * s.alpha;
-    c.look[3] = 0.55f * s.alpha;
-    c.tint[0] = RainLinear(0.78f); // a pale grey-blue
+    c.clock[1] = amount;
+    c.clock[2] = std::min(0.26f * s.rings, 1.0f);
+    c.clock[3] = 2.0f * v.tanUp / std::max(v.heightPixels, 1.0f);
+    c.shape[0] = s.ringReach;
+    c.shape[1] = 1.2f;  // the cell of the pattern (m)
+    c.shape[2] = 0.32f; // the radius of a ring (m)
+    c.shape[3] = 1.4f;  // its rate (cycles a second)
+    c.look[0] = 0.55f * s.alpha;
+    c.look[1] = s.shelter;
+    c.tint[0] = RainLinear(0.78f);
     c.tint[1] = RainLinear(0.84f);
     c.tint[2] = RainLinear(0.94f);
-    c.tint[3] = 0.32f; // the radius of a ring: UNITS: metres
-    c.eye[0] = v.eye[0];
-    c.eye[1] = v.eye[1];
-    c.eye[2] = v.eye[2];
-    c.eye[3] = 1.4f; // the rings: cycles a second
     for (int i = 0; i < 3; ++i)
     {
+        c.eye[i] = v.eye[i];
         c.right[i] = v.right[i];
         c.up[i] = v.up[i];
         c.forward[i] = v.forward[i];
     }
-    // the world up in the view space of the camera: its components on the right, the up and the forward of the camera
+    // the world up in the view space of the camera: its components on the right,
+    // the up and the forward of the camera
     c.ground[0] = v.right[1];
     c.ground[1] = v.up[1];
     c.ground[2] = v.forward[1];
@@ -213,8 +301,8 @@ inline RainConstants MakeRain(const RainSettings& in, int layer, bool plain, con
     return c;
 }
 
-/// What the model shader reads of the rain of the moment that it draws (cbuffer Frame, styleMore.z and .w), and how
-/// much thicker its fog is.
+/// What the model shader reads of the rain of the moment that it draws (cbuffer
+/// Frame, styleMore.z and .w), and how much thicker its fog is.
 struct RainWet
 {
     float wet = 0.0f;      ///< 0 .. 1: the wet look of stone
@@ -222,8 +310,8 @@ struct RainWet
     float fogScale = 1.0f; ///< the fog of the moment is multiplied by this (1 or more)
 };
 
-/// A gives nothing and neither does the plain view: the lantern's circle in B is drawn with the frame of A, which is
-/// dry.
+/// A gives nothing and neither does the plain view: the lantern's circle in B
+/// is drawn with the frame of A, which is dry.
 inline RainWet MakeWet(const RainSettings& in, int layer, bool plain)
 {
     const RainSettings s = Sanitize(in);

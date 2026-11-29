@@ -30,10 +30,10 @@
 //   8. the sky: its horizon leans to the hue that the far land fades to (LeanToHue, StyleSky), none overhead, none in
 //      the plain view; the sky that the water reflects is the sky of the picture (StyleWaterSky): the sea meets the
 //      horizon in its colour
-//  10. the rain of B (6.11, R1): shaders/rain.hlsli as C++ (the hash, the streaks and their fall, the layers behind a
-//      wall and in the dry circle, the rings on the ground, the wet look and the sky under cloud), the keys of [rain],
-//      the registers of the pass and of the wet look, and the look of B in the rain against the numbers of 6.10 (the
-//      ground, the shadow, the deepest dark, the horizon)
+//  10. the rain of B (6.11): shaders/rain.hlsli as C++ (the drops that live in the world: their number, place, fall and
+//      thickness on the screen, the light of the lamps, the shelter of the moon; the rings; the dry circle; the wet
+//      look; the sky under cloud), the keys of [rain], the registers of the two passes and the look of B in the rain
+//      against the numbers of 6.10 (the ground, the shadow, the deepest dark, the horizon)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -1037,30 +1037,15 @@ void TestHighlight()
     CHECK(hi.x <= 1.0f && hi.y <= 1.0f && hi.z <= 1.0f && lo.z > 0.0f); // and nothing is out of range
 }
 
-// ---- 10. the rain of B (docs/DESIGN.md 6.11, stage R1) shaders/rain.hlsli run as C++: the streaks, the layers, the
-// dry circle, the rings, the wet look; src/render/RainSettings.h: the keys of [rain], the registers of the rain pass
-// and the numbers of the wet look; and the look of B in the rain against the numbers of 6.10.
-
-// the share of the pixels of a block that a layer of streaks covers, as a mean coverage
-float StreakMean(float density, float seed)
-{
-    double sum = 0.0;
-    int count = 0;
-    for (int y = 0; y < 1200; y += 2)
-    {
-        for (int x = 0; x < 500; x += 2)
-        {
-            sum += static_cast<double>(RainStreak(static_cast<float>(x), static_cast<float>(y), 20.0f, 60.0f, density,
-                                                  700.0f, 1.3f, 0.5f, 2.0f, seed));
-            ++count;
-        }
-    }
-    return static_cast<float>(sum / count);
-}
+// ---- 10. the rain of B (docs/DESIGN.md 6.11) shaders/rain.hlsli run as C++: the drops that live in the world (their
+// number, their place in a box that follows the camera, the fall, the thickness on the screen, the light of the lamps,
+// the shelter of the moon), the rings, the dry circle, the wet look and the sky under cloud; src/render/RainSettings.h:
+// the keys of [rain], the registers of the two passes and the numbers of the wet look; and the look of B in the rain
+// against the numbers of 6.10.
 
 void TestRainMaths()
 {
-    // ---- the hashes
+    // the hashes of a cell
     double sum1 = 0.0;
     double sum2 = 0.0;
     int low = 0;
@@ -1094,150 +1079,297 @@ void TestRainMaths()
           RainWrap(-1.0f) == 1023.0f);
     CHECK(Near(RainWrap(5000.0f), 904.0f, 1.0e-3f));
 
-    // ---- one layer of streaks
-    bool none = true;
-    bool bounded = true;
-    for (int y = 0; y < 600; y += 3)
+    // ---- the number of a drop: the numbers that it gets are flat, one channel does not follow another, and a box has
+    // its own drops
     {
-        for (int x = 0; x < 400; x += 3)
+        const int count = 20000;
+        bool inRange = true;
+        double sum[7] = {};
+        int bins[10] = {};
+        for (int i = 0; i < count; ++i)
         {
-            none = none && RainStreak(static_cast<float>(x), static_cast<float>(y), 40.0f, 300.0f, 0.0f, 900.0f, 2.0f,
-                                      0.5f, 2.0f, 1.0f) == 0.0f;
-            const float c = RainStreak(static_cast<float>(x), static_cast<float>(y), 20.0f, 60.0f, 1.0f, 500.0f, 0.7f,
-                                       0.5f, 2.0f, 2.0f);
-            bounded = bounded && c >= 0.0f && c <= 1.0f;
-        }
-    }
-    CHECK(none && bounded); // a density of 0 has no streak; the coverage is in 0 .. 1
-    // one cell (density 1): its streak is thin, lies in the cell, covers its share of the cell, and is faint at the
-    // tail and full at the head
-    {
-        const float cellW = 40.0f;
-        const float cellH = 300.0f;
-        const float col = 3.0f;
-        const float row = 2.0f;
-        float vFirst = 1.0e9f;
-        float vLast = -1.0e9f;
-        float uLeft = 1.0e9f;
-        float uRight = -1.0e9f;
-        float best = 0.0f;
-        float uBest = 0.0f;
-        for (float v = row * cellH; v < (row + 1.0f) * cellH; v += 0.5f)
-        {
-            for (float u = col * cellW; u < (col + 1.0f) * cellW; u += 0.25f)
+            for (int channel = 0; channel < 7; ++channel)
             {
-                const float c = RainStreak(u, v, cellW, cellH, 1.0f, 900.0f, 0.0f, 0.5f, 2.0f, 1.0f);
-                if (c > 0.02f)
+                const float h = RainIndexHash(static_cast<float>(i), static_cast<float>(channel));
+                inRange = inRange && h >= 0.0f && h < 1.0f;
+                sum[channel] += static_cast<double>(h);
+                if (channel == 0)
                 {
-                    vFirst = std::min(vFirst, v);
-                    vLast = std::max(vLast, v);
-                    uLeft = std::min(uLeft, u);
-                    uRight = std::max(uRight, u);
-                }
-                if (c > best)
-                {
-                    best = c;
-                    uBest = u;
+                    ++bins[std::min(9, static_cast<int>(h * 10.0f))];
                 }
             }
         }
-        std::printf("  rain: a streak is %.0f px long (a cell of %.0f, a length of 0.5), %.1f px wide, at most %.2f\n",
-                    Show(vLast - vFirst), Show(cellH), Show(uRight - uLeft), Show(best));
-        CHECK(best > 0.8f && best <= 1.0f);
-        CHECK(vLast - vFirst > 0.85f * 0.5f * cellH && vLast - vFirst < 0.5f * cellH + 1.0f); // its share of the cell
-        CHECK(uRight - uLeft < 2.0f + 1.5f);                                                  // thin
-        CHECK(uLeft >= col * cellW + 0.2f * cellW &&
-              uRight <= (col + 1.0f) * cellW - 0.2f * cellW); // away from the edge of its cell
-        const float tail =
-            RainStreak(uBest, vFirst + 0.1f * (vLast - vFirst), cellW, cellH, 1.0f, 900.0f, 0.0f, 0.5f, 2.0f, 1.0f);
-        const float head =
-            RainStreak(uBest, vFirst + 0.8f * (vLast - vFirst), cellW, cellH, 1.0f, 900.0f, 0.0f, 0.5f, 2.0f, 1.0f);
-        CHECK(tail < 0.5f * head && head > 0.6f); // the tail is faint, the head is full
+        bool means = true;
+        for (int channel = 0; channel < 7; ++channel)
+        {
+            means = means && std::fabs(sum[channel] / count - 0.5) < 0.01;
+        }
+        bool flat = true;
+        for (int b = 0; b < 10; ++b)
+        {
+            flat = flat && static_cast<double>(bins[b]) > 0.9 * count / 10.0 &&
+                   static_cast<double>(bins[b]) < 1.1 * count / 10.0;
+        }
+        CHECK(inRange && means && flat);
+        double cross = 0.0;
+        double varianceA = 0.0;
+        double varianceB = 0.0;
+        int same = 0;
+        for (int i = 0; i < count; ++i)
+        {
+            const double x = static_cast<double>(RainIndexHash(static_cast<float>(i), 0.0f)) - 0.5;
+            const double y = static_cast<double>(RainIndexHash(static_cast<float>(i), 1.0f)) - 0.5;
+            cross += x * y;
+            varianceA += x * x;
+            varianceB += y * y;
+            same += (i < 500 &&
+                     RainIndexHash(static_cast<float>(i), 0.0f) == RainIndexHash(static_cast<float>(i + 4096), 0.0f))
+                        ? 1
+                        : 0;
+        }
+        CHECK(std::fabs(cross / std::sqrt(varianceA * varianceB)) < 0.03); // two channels are two numbers
+        CHECK(same < 3); // the near box and the middle box are not the same drops
     }
-    // it falls: the pattern at time t is the pattern at time 0 moved by speed * t along v; and a pixel never jumps (it
-    // moves by one pixel at most between two samples that are a hair apart in time)
-    bool falls = true;
-    bool smooth = true;
-    for (int i = 0; i < 400; ++i)
-    {
-        const float u = 3.7f * static_cast<float>(i % 53);
-        const float v = 11.3f * static_cast<float>(i % 97);
-        const float t = 0.37f + 0.011f * static_cast<float>(i);
-        falls = falls &&
-                Near(RainStreak(u, v, 28.0f, 260.0f, 0.5f, 1100.0f, t, 0.5f, 1.5f, 2.0f),
-                     RainStreak(u, v - 1100.0f * t, 28.0f, 260.0f, 0.5f, 1100.0f, 0.0f, 0.5f, 1.5f, 2.0f), 1.0e-3f);
-        smooth = smooth && Near(RainStreak(u, v, 28.0f, 260.0f, 0.5f, 1100.0f, t, 0.5f, 1.5f, 2.0f),
-                                RainStreak(u, v, 28.0f, 260.0f, 0.5f, 1100.0f, t + 0.0001f, 0.5f, 1.5f, 2.0f), 0.2f);
-    }
-    CHECK(falls && smooth);
-    // more density, more rain, in proportion; and two layers with another seed are not the same pattern
-    const float thin = StreakMean(0.1f, 1.0f);
-    const float thick = StreakMean(0.3f, 1.0f);
-    CHECK(thin > 0.0f && thick / thin > 2.5f && thick / thin < 3.5f);
-    int different = 0;
-    for (int i = 0; i < 600; ++i)
-    {
-        const float u = 7.0f * static_cast<float>(i % 60);
-        const float v = 5.0f * static_cast<float>(i);
-        different += RainStreak(u, v, 20.0f, 60.0f, 0.6f, 700.0f, 0.0f, 0.5f, 2.0f, 1.0f) !=
-                             RainStreak(u, v, 20.0f, 60.0f, 0.6f, 700.0f, 0.0f, 0.5f, 2.0f, 2.0f)
-                         ? 1
-                         : 0;
-    }
-    CHECK(different > 40);
 
-    // ---- the distance of a streak: its own, between 0.4 and 1.6 of the layer's, the same for the whole cell, falling
-    // with it. The points are made from a cell and a place well inside it (at least a fifth of the cell from every
-    // edge), so that no rounding of the arithmetic, on any compiler, can put one in the next cell.
-    const float depthCellW = 28.0f;
-    const float depthCellH = 260.0f;
-    const float depthSpeed = 1100.0f;
-    bool depthRange = true;
-    bool depthCell = true;
-    bool depthFalls = true;
-    float depthLow = 9.0f;
-    float depthHigh = 0.0f;
-    for (int i = 0; i < 600; ++i)
+    // ---- one axis of a drop: in the box, fixed in the world while the camera moves, periodic, and falling with its
+    // speed
     {
-        const float col = static_cast<float>(i % 71);
-        const float row = static_cast<float>((i * 7) % 97);
-        const float t = 0.21f + 0.011f * static_cast<float>(i % 300);
-        const float a = 0.2f + 0.6f * frac(0.618f * static_cast<float>(i));
-        const float b = 0.2f + 0.6f * frac(0.414f * static_cast<float>(i));
-        const float c = 0.2f + 0.6f * frac(0.732f * static_cast<float>(i));
-        const float d = 0.2f + 0.6f * frac(0.236f * static_cast<float>(i));
-        // a place in the cell (col, row) as it is on the screen at time t, and another place in the same cell
-        const float u1 = (col + a) * depthCellW;
-        const float v1 = (row + b) * depthCellH + depthSpeed * t;
-        const float u2 = (col + c) * depthCellW;
-        const float v2 = (row + d) * depthCellH + depthSpeed * t;
-        const float f = RainDepthFactor(u1, v1, depthCellW, depthCellH, depthSpeed, t, 2.0f);
-        depthRange = depthRange && f >= 0.4f - 1.0e-6f && f <= 1.6f + 1.0e-6f;
-        depthLow = std::min(depthLow, f);
-        depthHigh = std::max(depthHigh, f);
-        depthCell = depthCell && Near(f, RainDepthFactor(u2, v2, depthCellW, depthCellH, depthSpeed, t, 2.0f), 1.0e-6f);
-        // the same cell a moment before the clock started: the pattern has only moved
-        depthFalls =
-            depthFalls &&
-            Near(f, RainDepthFactor(u1, (row + b) * depthCellH, depthCellW, depthCellH, depthSpeed, 0.0f, 2.0f),
-                 1.0e-6f);
+        const float size = 10.0f;
+        const auto nearEdge = [&](float rel) { return std::fabs(std::fabs(rel) - 0.5f * size) < 0.02f; };
+        bool inBox = true;
+        bool fixedInWorld = true;
+        bool periodic = true;
+        bool falls = true;
+        int quarter[4] = {};
+        for (int i = 0; i < 2000; ++i)
+        {
+            const float base = 37.3f * static_cast<float>(i % 211) + 0.173f * static_cast<float>(i);
+            const float eye = -50.0f + 0.61f * static_cast<float>(i % 173);
+            const float rel = RainAxis(base, eye, size);
+            inBox = inBox && rel >= -0.5f * size - 1.0e-3f && rel < 0.5f * size + 1.0e-3f;
+            ++quarter[std::min(3, std::max(0, static_cast<int>((rel / size + 0.5f) * 4.0f)))];
+            if (nearEdge(rel))
+            {
+                continue;
+            }
+            // the camera moves 0.3 m: the drop, fixed in the world, is 0.3 m the other way (or has come in on the other
+            // side)
+            float expected = rel - 0.3f;
+            expected += expected < -0.5f * size ? size : 0.0f;
+            if (!nearEdge(expected))
+            {
+                fixedInWorld = fixedInWorld && Near(RainAxis(base, eye + 0.3f, size), expected, 3.0e-3f);
+            }
+            periodic = periodic && Near(RainAxis(base, eye + size, size), rel, 3.0e-3f);
+            // the fall carries it 9 m a second: 0.2 m in 0.0222 s (down is the way that rel falls)
+            float down = rel - 0.2f;
+            down += down < -0.5f * size ? size : 0.0f;
+            if (!nearEdge(down))
+            {
+                falls = falls && Near(RainAxis(base + (-0.2f), eye, size), down, 3.0e-3f);
+            }
+        }
+        CHECK(inBox && fixedInWorld && periodic && falls);
+        CHECK(quarter[0] > 425 && quarter[1] > 425 && quarter[2] > 425 && quarter[3] > 425); // spread over the box
     }
-    CHECK(depthRange);                          // between 0.4 and 1.6
-    CHECK(depthCell);                           // the same for every place of a cell
-    CHECK(depthFalls);                          // and it falls with the streak
-    CHECK(depthLow < 0.5f && depthHigh > 1.5f); // spread over the whole range
-    // ---- what a layer adds at a pixel: in front of the surface, out of the dry circle
-    CHECK(RainVisible(300.0f, 24.0f) == 1.0f && RainVisible(2.0f, 8.0f) == 0.0f && RainVisible(8.0f, 8.0f) == 0.0f);
-    CHECK(RainVisible(8.0f * 1.15f, 8.0f) == 1.0f);
-    bool risingDepth = true;
-    float lastVisible = -1.0f;
-    for (float d = 0.0f; d <= 20.0f; d += 0.1f)
+
+    // ---- a box of drops as the vertex shader makes it (KEEP IN SYNC with VSMain of shaders/rain_drops.hlsl)
     {
-        const float v = RainVisible(d, 8.0f);
-        risingDepth = risingDepth && v >= lastVisible && v >= 0.0f && v <= 1.0f;
-        lastVisible = v;
+        const float fall[3] = {0.28f, -0.94f, 0.19f};
+        const float halfXZ = 5.0f;
+        const float halfY = 4.5f;
+        const float speed = 9.0f;
+        const auto dropAt = [&](float number, float time, const float eye[3], float out[3])
+        {
+            const float jitter = 0.85f + 0.30f * RainIndexHash(number, 3.0f);
+            out[0] = RainAxis(RainIndexHash(number, 0.0f) * 2.0f * halfXZ + fall[0] * speed * jitter * time, eye[0],
+                              2.0f * halfXZ);
+            out[1] = RainAxis(RainIndexHash(number, 1.0f) * 2.0f * halfY + fall[1] * speed * jitter * time, eye[1],
+                              2.0f * halfY);
+            out[2] = RainAxis(RainIndexHash(number, 2.0f) * 2.0f * halfXZ + fall[2] * speed * jitter * time, eye[2],
+                              2.0f * halfXZ);
+        };
+        const float eye[3] = {12.0f, 1.8f, -30.0f};
+        int octant[8] = {};
+        int inSphere = 0;
+        double mean[3] = {};
+        int moved = 0;
+        int tested = 0;
+        const int drops = 1500;
+        for (int i = 0; i < drops; ++i)
+        {
+            float p[3];
+            dropAt(static_cast<float>(i), 3.1f, eye, p);
+            ++octant[(p[0] > 0.0f ? 1 : 0) + (p[1] > 0.0f ? 2 : 0) + (p[2] > 0.0f ? 4 : 0)];
+            inSphere += (p[0] * p[0] + p[1] * p[1] + p[2] * p[2] < 9.0f) ? 1 : 0;
+            for (int a = 0; a < 3; ++a)
+            {
+                mean[a] += static_cast<double>(p[a]) / drops;
+            }
+            // 0.05 s later the drop has moved along the fall by its speed, unless it has wrapped
+            float q[3];
+            dropAt(static_cast<float>(i), 3.15f, eye, q);
+            const float jitter = 0.85f + 0.30f * RainIndexHash(static_cast<float>(i), 3.0f);
+            const float step[3] = {fall[0] * speed * jitter * 0.05f, fall[1] * speed * jitter * 0.05f,
+                                   fall[2] * speed * jitter * 0.05f};
+            if (std::fabs(p[1] + step[1]) < halfY - 0.1f && std::fabs(p[0] + step[0]) < halfXZ - 0.1f &&
+                std::fabs(p[2] + step[2]) < halfXZ - 0.1f)
+            {
+                ++tested;
+                moved += (Near(q[0], p[0] + step[0], 3.0e-3f) && Near(q[1], p[1] + step[1], 3.0e-3f) &&
+                          Near(q[2], p[2] + step[2], 3.0e-3f))
+                             ? 1
+                             : 0;
+            }
+        }
+        bool octantsEven = true;
+        for (int o = 0; o < 8; ++o)
+        {
+            octantsEven = octantsEven && octant[o] > 0.75 * drops / 8.0 && octant[o] < 1.25 * drops / 8.0;
+        }
+        std::printf(
+            "  rain: %d of %d drops of the near box within 3 m of the camera (a sphere of 113 m3 in a box of 900 m3)\n",
+            inSphere, drops);
+        CHECK(octantsEven);
+        CHECK(std::fabs(mean[0]) < 0.3 && std::fabs(mean[1]) < 0.3 && std::fabs(mean[2]) < 0.3);
+        CHECK(inSphere > 140 &&
+              inSphere < 240); // 1500 * 113 / 900 = 188: the same number of drops in every cubic metre
+        CHECK(tested > 1200 && moved == tested); // they fall, all of them, at their own speed
     }
-    CHECK(risingDepth); // the farther the surface, the more of the layer shows
+
+    // ---- the size of a streak on the screen
+    {
+        const float height = 900.0f;
+        const float tanUp = 0.7f;
+        CHECK(Near(RainPixelsPerMetre(5.0f, height, tanUp), 128.5714f, 1.0e-3f));
+        CHECK(Near(RainPixelsPerMetre(10.0f, height, tanUp), 0.5f * RainPixelsPerMetre(5.0f, height, tanUp), 1.0e-4f));
+        CHECK(Near(RainPixelsPerMetre(5.0f, 2.0f * height, tanUp), 2.0f * RainPixelsPerMetre(5.0f, height, tanUp),
+                   1.0e-3f));
+        CHECK(RainPixelsPerMetre(0.0f, height, tanUp) > 1000.0f &&
+              std::isfinite(RainPixelsPerMetre(0.0f, height, tanUp))); // never a division by 0
+        bool widthsRight = true;
+        bool coverageRight = true;
+        float lastCoverage = 2.0f;
+        float lastPixels = 1.0e9f;
+        for (float d = 0.5f; d <= 80.0f; d += 0.5f)
+        {
+            const float ppm = RainPixelsPerMetre(d, height, tanUp);
+            const float pixels = RainStreakPixels(0.016f, ppm, 2.2f);
+            const float coverage = RainStreakCoverage(0.016f, ppm);
+            widthsRight = widthsRight && pixels >= 1.0f && pixels <= 2.2f && pixels <= lastPixels + 1.0e-6f;
+            coverageRight = coverageRight && coverage > 0.0f && coverage <= 1.0f && coverage <= lastCoverage + 1.0e-6f;
+            lastPixels = pixels;
+            lastCoverage = coverage;
+        }
+        CHECK(widthsRight && coverageRight); // the farther, the thinner (to a pixel) and then the fainter
+        CHECK(RainStreakCoverage(0.016f, RainPixelsPerMetre(3.0f, height, tanUp)) == 1.0f); // near: full
+        CHECK(RainStreakCoverage(0.016f, RainPixelsPerMetre(30.0f, height, tanUp)) < 0.5f); // far: under half
+        CHECK(RainStreakCoverage(0.016f, RainPixelsPerMetre(30.0f, height, tanUp)) > 0.2f);
+        CHECK(RainStreakPixels(0.016f, RainPixelsPerMetre(30.0f, height, tanUp), 2.2f) == 1.0f); // and one pixel wide
+        CHECK(RainStreakPixels(0.016f, RainPixelsPerMetre(1.0f, height, tanUp), 2.2f) ==
+              2.2f); // at arm's length: a soft blur, not a bar
+    }
+
+    // ---- what makes a drop less: the lens, the sea, the edge of its box
+    {
+        CHECK(RainNearFade(0.0f) == 0.0f && RainNearFade(0.35f) == 0.0f && RainNearFade(1.4f) == 1.0f &&
+              RainNearFade(30.0f) == 1.0f);
+        bool nearRising = true;
+        float lastNear = -1.0f;
+        for (float d = 0.0f; d <= 2.0f; d += 0.01f)
+        {
+            nearRising = nearRising && RainNearFade(d) >= lastNear;
+            lastNear = RainNearFade(d);
+        }
+        CHECK(nearRising);
+        CHECK(RainSeaFade(10.0f, -6.0f) == 1.0f && RainSeaFade(-6.0f + 0.1f, -6.0f) == 1.0f &&
+              RainSeaFade(-6.0f - 0.15f, -6.0f) == 0.0f && RainSeaFade(-20.0f, -6.0f) == 0.0f);
+        CHECK(Near(RainSeaFade(-6.04f, -6.0f), RainSeaFade(3.96f, 4.0f),
+                   1.0e-5f)); // only the level counts, not where it is
+        CHECK(Near(RainBoxFade(0.0f, 0.0f, 0.0f, 10.0f, 9.0f, 10.0f), 1.0f, 0.0f));
+        CHECK(RainBoxFade(5.0f, 0.0f, 0.0f, 10.0f, 9.0f, 10.0f) == 0.0f &&
+              RainBoxFade(0.0f, -4.5f, 0.0f, 10.0f, 9.0f, 10.0f) == 0.0f &&
+              RainBoxFade(0.0f, 0.0f, -5.0f, 10.0f, 9.0f, 10.0f) == 0.0f);
+        CHECK(RainBoxFade(3.0f, 0.0f, 0.0f, 10.0f, 9.0f, 10.0f) == 1.0f); // the middle 60% is whole
+        bool boxFalls = true;
+        float lastBox = 2.0f;
+        for (float r = 0.0f; r <= 5.0f; r += 0.05f)
+        {
+            const float f = RainBoxFade(r, 0.0f, 0.0f, 10.0f, 9.0f, 10.0f);
+            boxFalls = boxFalls && f <= lastBox && f >= 0.0f &&
+                       Near(f, RainBoxFade(-r, 0.0f, 0.0f, 10.0f, 9.0f, 10.0f), 1.0e-6f);
+            lastBox = f;
+        }
+        CHECK(boxFalls);
+        CHECK(
+            Near(RainBoxFade(4.0f, 3.0f, 0.0f, 10.0f, 9.0f, 10.0f),
+                 RainBoxFade(4.0f, 0.0f, 0.0f, 10.0f, 9.0f, 10.0f) * RainBoxFade(0.0f, 3.0f, 0.0f, 10.0f, 9.0f, 10.0f),
+                 1.0e-6f));
+        // the strength of a drop: nothing if any factor is nothing, never over 1, never less when a factor is more
+        CHECK(RainDropAlpha(0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 0.5f &&
+              RainDropAlpha(0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 0.0f);
+        CHECK(RainDropAlpha(0.5f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 0.0f &&
+              RainDropAlpha(0.5f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f) == 0.0f &&
+              RainDropAlpha(0.5f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f) == 0.0f &&
+              RainDropAlpha(0.5f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f) == 0.0f &&
+              RainDropAlpha(0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f) == 0.0f);
+        CHECK(RainDropAlpha(5.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 1.0f &&
+              Near(RainDropAlpha(0.8f, 0.5f, 0.5f, 1.0f, 1.0f, 1.0f), 0.2f, 1.0e-6f));
+    }
+
+    // ---- the light of a lamp on a drop
+    {
+        CHECK(Near(RainLampGlow(0.0f, 13.0f), 1.0f, 1.0e-6f) && RainLampGlow(169.0f, 13.0f) == 0.0f &&
+              RainLampGlow(400.0f, 13.0f) == 0.0f);
+        bool glowFalls = true;
+        float lastGlow = 2.0f;
+        for (float d = 0.0f; d <= 13.0f; d += 0.05f)
+        {
+            const float g = RainLampGlow(d * d, 13.0f);
+            glowFalls = glowFalls && g <= lastGlow && g >= 0.0f && g <= 1.0f;
+            lastGlow = g;
+        }
+        CHECK(glowFalls);
+        CHECK(RainLampGlow(4.0f, 13.0f) > 0.3f &&
+              RainLampGlow(100.0f, 13.0f) < 0.02f); // a few metres round the lamp, not the whole street
+        CHECK(RainLampGlow(25.0f, 13.0f) > RainLampGlow(25.0f, 6.0f)); // a lamp with a longer range lights farther
+    }
+
+    // ---- the shape of a streak and of a ring
+    {
+        CHECK(RainStreakShape(0.0f, 0.9f) > 0.85f && RainStreakShape(1.0f, 0.9f) == 0.0f &&
+              RainStreakShape(-1.0f, 0.9f) == 0.0f);
+        CHECK(Near(RainStreakShape(0.4f, 0.6f), RainStreakShape(-0.4f, 0.6f), 1.0e-6f)); // the same both sides
+        CHECK(RainStreakShape(0.0f, 0.0f) > 0.1f && RainStreakShape(0.0f, 0.0f) < 0.2f); // faint at the tail
+        CHECK(RainStreakShape(0.0f, 1.0f) == 0.0f);                                      // ending softly at the head
+        bool shapeBounded = true;
+        bool tailToHead = true;
+        for (float along = 0.0f; along <= 0.88f; along += 0.01f)
+        {
+            tailToHead = tailToHead && RainStreakShape(0.0f, along + 0.01f) >= RainStreakShape(0.0f, along) - 1.0e-6f;
+        }
+        for (float across = -1.2f; across <= 1.2f; across += 0.05f)
+        {
+            for (float along = -0.1f; along <= 1.1f; along += 0.05f)
+            {
+                const float s = RainStreakShape(across, std::min(1.0f, std::max(0.0f, along)));
+                shapeBounded = shapeBounded && s >= 0.0f && s <= 1.0f;
+            }
+        }
+        CHECK(shapeBounded && tailToHead);
+        CHECK(RainRingProfile(0.5f, 0.5f, 0.05f) == 1.0f && RainRingProfile(0.45f, 0.5f, 0.05f) == 0.0f &&
+              RainRingProfile(0.55f, 0.5f, 0.05f) == 0.0f);
+        CHECK(Near(RainRingProfile(0.48f, 0.5f, 0.05f), RainRingProfile(0.52f, 0.5f, 0.05f), 1.0e-5f) &&
+              RainRingProfile(0.0f, 0.5f, 0.05f) == 0.0f);
+        // the shelter: the moon reaches a point, the rain does; the moon does not, the rain does not
+        CHECK(RainShelter(1.0f, 1.0f) == 1.0f && RainShelter(0.0f, 1.0f) == 0.0f &&
+              Near(RainShelter(0.25f, 1.0f), 0.25f, 1.0e-6f));
+        CHECK(RainShelter(0.0f, 0.0f) == 1.0f &&
+              Near(RainShelter(0.0f, 0.5f), 0.5f, 1.0e-6f));                        // a strength of 0 is no shelter
+        CHECK(RainShelter(-1.0f, 1.0f) == 0.0f && RainShelter(3.0f, 1.0f) == 1.0f); // out of range is pulled in
+    }
+
+    // ---- the dry circle of the lantern
     CHECK(RainDry(5.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f) == 1.0f); // a radius of 0 is no circle
     CHECK(RainDry(0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 3.5f, 1.2f) == 0.0f &&
           RainDry(20.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 3.5f, 1.2f) == 1.0f);
@@ -1252,12 +1384,6 @@ void TestRainMaths()
     CHECK(dryRising && RainDry(3.4f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 3.5f, 1.2f) == 0.0f &&
           Near(RainDry(0.0f, 0.0f, 3.5f + 0.6f, 0.0f, 0.0f, 0.0f, 3.5f, 1.2f), 0.5f,
                1.0e-3f)); // the edge is soft and a sphere
-    CHECK(RainLayerCoverage(0.8f, 300.0f, 8.0f, 1.0f, 0.5f) ==
-          0.4f); // in front of the sky: the streak times the strength
-    CHECK(RainLayerCoverage(0.8f, 3.0f, 8.0f, 1.0f, 0.5f) == 0.0f);   // behind a wall that is nearer
-    CHECK(RainLayerCoverage(0.8f, 300.0f, 8.0f, 0.0f, 0.5f) == 0.0f); // inside the dry circle
-    CHECK(RainLayerCoverage(5.0f, 300.0f, 8.0f, 1.0f, 5.0f) == 1.0f &&
-          RainLayerCoverage(-1.0f, 300.0f, 8.0f, 1.0f, 1.0f) == 0.0f);
 
     // ---- the rings on the ground
     bool noRing = true;
@@ -1383,21 +1509,6 @@ void TestRainMaths()
           RainRingReach(16.0f, 22.0f) > 0.0f && RainRingReach(16.0f, 22.0f) < 1.0f);
     CHECK(RainRingWidth(1.0f, 0.001f) == 0.018f &&
           RainRingWidth(30.0f, 0.001f) > RainRingWidth(10.0f, 0.001f)); // never thinner than a pixel
-    // the layers and the rings are laid one over the other
-    CHECK(RainCombine(0.0f, 0.0f, 0.0f, 0.0f) == 0.0f && Near(RainCombine(0.3f, 0.0f, 0.0f, 0.0f), 0.3f, 1.0e-6f) &&
-          Near(RainCombine(0.0f, 0.0f, 0.0f, 0.6f), 0.6f, 1.0e-6f));
-    bool laid = true;
-    for (int i = 0; i < 200; ++i)
-    {
-        const float a = 0.011f * static_cast<float>(i % 90);
-        const float b = 0.013f * static_cast<float>(i % 77);
-        const float c = 0.017f * static_cast<float>(i % 55);
-        const float d = 0.019f * static_cast<float>(i % 51);
-        const float all = RainCombine(a, b, c, d);
-        laid = laid && all <= 1.0f && all >= std::max(std::max(a, b), std::max(c, d)) - 1.0e-6f &&
-               Near(all, RainCombine(d, c, b, a), 1.0e-6f);
-    }
-    CHECK(laid && RainCombine(2.0f, 0.5f, 0.5f, 0.5f) == 1.0f);
 }
 
 void TestRainWet()
@@ -1509,6 +1620,7 @@ void TestRainSettings()
     const dl::RainSettings d;
     CHECK(d.amount == 1.0f && d.density == 1.0f && d.rings == 1.0f && d.ringReach == 22.0f && d.wet == 1.0f &&
           d.overcast == 0.6f && d.fog == 0.25f);
+    CHECK(d.slant == 0.5f && d.shelter == 1.0f && d.glow == 1.0f);
     dl::RainSettings bad;
     bad.amount = 9.0f;
     bad.density = -1.0f;
@@ -1516,6 +1628,9 @@ void TestRainSettings()
     bad.length = 50.0f;
     bad.width = std::nanf("");
     bad.alpha = 2.0f;
+    bad.slant = -3.0f;
+    bad.shelter = 7.0f;
+    bad.glow = std::numeric_limits<float>::infinity();
     bad.rings = 99.0f;
     bad.ringReach = 1.0f;
     bad.wet = -3.0f;
@@ -1524,13 +1639,16 @@ void TestRainSettings()
     const dl::RainSettings fixed = dl::Sanitize(bad);
     CHECK(fixed.amount == 1.0f && fixed.density == 0.0f && fixed.speed == 0.3f && fixed.length == 1.8f &&
           fixed.width == d.width);
-    CHECK(fixed.alpha == 1.0f && fixed.rings == 2.0f && fixed.ringReach == 5.0f && fixed.wet == 0.0f &&
-          fixed.overcast == 1.0f && fixed.fog == d.fog);
+    CHECK(fixed.alpha == 1.0f && fixed.slant == 0.0f && fixed.shelter == 1.0f && fixed.glow == d.glow);
+    CHECK(fixed.rings == 2.0f && fixed.ringReach == 5.0f && fixed.wet == 0.0f && fixed.overcast == 1.0f &&
+          fixed.fog == d.fog);
     dl::Config c;
-    c.ParseString("[rain]\namount = 0.5\ndensity = 1.5\nring_reach = 40\nwet = abc\nfog = 0.1\nrings = 0\n");
+    c.ParseString("[rain]\namount = 0.5\ndensity = 1.5\nring_reach = 40\nwet = abc\nfog = 0.1\nrings = 0\nslant = "
+                  "0.2\nshelter = 0.5\nglow = 1.5\n");
     const dl::RainSettings r = dl::ReadRainSettings(c);
     CHECK(r.amount == 0.5f && r.density == 1.5f && r.ringReach == 40.0f && r.wet == d.wet && r.fog == 0.1f &&
           r.rings == 0.0f && r.speed == d.speed);
+    CHECK(r.slant == 0.2f && r.shelter == 0.5f && r.glow == 1.5f);
     // the shipped file says what the code defaults to
     dl::Config shipped;
     if (ShippedConfig(shipped))
@@ -1542,6 +1660,7 @@ void TestRainSettings()
         CHECK(Near(f.width, d.width, e) && Near(f.alpha, d.alpha, e) && Near(f.rings, d.rings, e) &&
               Near(f.ringReach, d.ringReach, e));
         CHECK(Near(f.wet, d.wet, e) && Near(f.overcast, d.overcast, e) && Near(f.fog, d.fog, e));
+        CHECK(Near(f.slant, d.slant, e) && Near(f.shelter, d.shelter, e) && Near(f.glow, d.glow, e));
     }
     // ---- what the model shader gets: A and the plain view are dry, B is wet, the master scales it
     const dl::RainWet a = dl::MakeWet(d, 0, false);
@@ -1561,59 +1680,101 @@ void TestRainSettings()
           dl::MakeWet(none, 1, false).fogScale == 1.0f); // no rain: nothing changes
     CHECK(dl::MakeWet(d, 7, false).wet == 0.0f);         // a layer that is not 1 is not B
 
-    // ---- the registers of the pass
+    // ---- the direction of the fall: straight down, along the light, or in between; a light that does not go down
+    // gives straight down
+    const float moonLength = std::sqrt(0.30f * 0.30f + 0.80f * 0.80f + 0.52f * 0.52f);
+    const float moonlight[3] = {0.30f / moonLength, -0.80f / moonLength,
+                                0.52f / moonLength}; // the way the moonlight of B travels
+    float fall[3];
+    dl::RainFall(moonlight, 0.0f, fall);
+    CHECK(Near(fall[0], 0.0f, 1.0e-6f) && Near(fall[1], -1.0f, 1.0e-6f) && Near(fall[2], 0.0f, 1.0e-6f));
+    dl::RainFall(moonlight, 1.0f, fall);
+    CHECK(Near(fall[0], moonlight[0], 1.0e-5f) && Near(fall[1], moonlight[1], 1.0e-5f) &&
+          Near(fall[2], moonlight[2], 1.0e-5f));
+    float half3[3];
+    dl::RainFall(moonlight, 0.5f, half3);
+    CHECK(Near(half3[0] * half3[0] + half3[1] * half3[1] + half3[2] * half3[2], 1.0f, 1.0e-5f)); // a unit vector
+    CHECK(half3[1] < fall[1] && half3[1] > -1.0f && half3[0] > 0.0f && half3[0] < fall[0]);      // between the two
+    CHECK(Near(half3[0] / half3[2], moonlight[0] / moonlight[2], 1.0e-4f));                      // the same side
+    const float flatLight[3] = {0.7f, -0.02f, 0.7f};
+    dl::RainFall(flatLight, 1.0f, fall);
+    CHECK(fall[0] == 0.0f && fall[1] == -1.0f && fall[2] == 0.0f);
+    const float upLight[3] = {0.0f, 1.0f, 0.0f};
+    dl::RainFall(upLight, 1.0f, fall);
+    CHECK(fall[1] == -1.0f);
+
+    // ---- the registers of the drops pass
     dl::RainView v;
     v.tanAcross = 1.2f;
     v.tanUp = 0.7f;
-    v.heightPixels = 1080.0f;
+    v.widthPixels = 1600.0f;
+    v.heightPixels = 900.0f;
     v.time = 12.5f;
     v.eye[0] = 3.0f;
     v.eye[1] = 4.0f;
     v.eye[2] = 5.0f;
-    v.travel[0] = 0.30f;
-    v.travel[1] = -0.80f;
-    v.travel[2] = 0.52f;
+    v.travel[0] = moonlight[0];
+    v.travel[1] = moonlight[1];
+    v.travel[2] = moonlight[2];
     v.lantern[0] = 1.0f;
     v.lantern[1] = 2.0f;
     v.lantern[2] = 3.0f;
     v.lantern[3] = 3.5f;
-    const dl::RainConstants cb = dl::MakeRain(d, 1, false, v);
-    CHECK(cb.clock[2] == d.amount && cb.view[0] == 1.2f && cb.view[1] == 0.7f && cb.clock[0] == 12.5f &&
-          cb.clock[1] == 1.0f);
-    CHECK(Near(cb.fall[3], 2.0f * 0.7f / 1080.0f, 1.0e-9f) && cb.fall[2] == d.ringReach && cb.eye[1] == 4.0f &&
-          cb.lantern[3] == 3.5f);
-    CHECK(Near(cb.ground[0], 0.0f, 0.0f) && Near(cb.ground[1], 1.0f, 0.0f) &&
-          Near(cb.ground[2], 0.0f, 0.0f)); // the world up in a level camera
-    CHECK(dl::MakeRain(d, 0, false, v).clock[2] == 0.0f &&
-          dl::MakeRain(d, 1, true, v).clock[2] == 0.0f); // none in A, none in the plain view
-    dl::RainView pitched =
-        v; // a camera that looks 45 degrees down: the world up is half up and half back in its view space
-    pitched.up[1] = 0.70710678f;
-    pitched.up[2] = 0.70710678f;
-    pitched.forward[1] = -0.70710678f;
-    pitched.forward[2] = 0.70710678f;
-    const dl::RainConstants cp = dl::MakeRain(d, 1, false, pitched);
-    CHECK(Near(cp.ground[0], 0.0f, 1.0e-6f) && Near(cp.ground[1], 0.70710678f, 1.0e-6f) &&
-          Near(cp.ground[2], -0.70710678f, 1.0e-6f));
-    CHECK(cb.layerA[2] < cb.layerB[2] && cb.layerB[2] < cb.layerC[2] && cb.layerA[0] > cb.layerB[0] &&
-          cb.layerB[0] > cb.layerC[0]); // fewer and wider near
-    CHECK(cb.layerA[3] > cb.layerB[3] && cb.layerB[3] > cb.layerC[3] && cb.depths[0] < cb.depths[1] &&
-          cb.depths[1] < cb.depths[2]);
-    CHECK(cb.look[0] > 0.0f && cb.look[0] <= 0.9f && cb.look[2] > 0.0f && cb.look[2] < 1.0f &&
-          cb.tint[2] > cb.tint[0] && cb.tint[3] < 1.2f); // a pale blue
-    dl::RainSettings strong;
-    strong.density = 1.5f;
-    strong.speed = 2.0f;
-    strong.rings = 2.0f;
-    strong.length = 1.8f;
-    const dl::RainConstants cs = dl::MakeRain(strong, 1, false, v);
-    CHECK(Near(cs.layerC[2], 0.75f, 1.0e-6f) && Near(cs.layerA[3], 2.0f * cb.layerA[3], 1.0e-3f) &&
-          Near(cs.clock[3], 2.0f * cb.clock[3], 1.0e-6f) && cs.look[0] == 0.9f);
-    dl::RainView tall = v;
-    tall.heightPixels = 2160.0f;
-    CHECK(dl::MakeRain(d, 1, false, tall).clock[1] == 2.0f &&
-          dl::MakeRain(d, 1, false, tall).fall[3] < cb.fall[3]); // pixels scale with the height
-    // the clock is a small number (the hash of a big one loses its bits) and never negative
+    v.seaLevel = -6.0f;
+    const dl::RainDropConstants cd = dl::MakeRainDrops(d, 1, false, v);
+    CHECK(cd.view[0] == 1600.0f && cd.view[1] == 900.0f && cd.view[2] == 0.7f && cd.view[3] == -6.0f &&
+          cd.fall[3] == 12.5f);
+    CHECK(Near(cd.fall[0] * cd.fall[0] + cd.fall[1] * cd.fall[1] + cd.fall[2] * cd.fall[2], 1.0f, 1.0e-5f) &&
+          cd.fall[1] < -0.8f && cd.fall[1] > -1.0f);
+    CHECK(cd.counts[0] == dl::kRainNear && cd.counts[1] == dl::kRainMiddle && cd.counts[2] == dl::kRainFar &&
+          cd.counts[3] == dl::kRainSea);
+    CHECK(dl::RainDropInstances(cd) == static_cast<int>(dl::kRainNear + dl::kRainMiddle + dl::kRainFar + dl::kRainSea));
+    CHECK(cd.counts[0] < cd.counts[1] && cd.counts[1] < cd.counts[2]); // few near, more and more farther
+    CHECK(cd.boxA[0] < cd.boxB[0] && cd.boxB[0] < cd.boxC[0] && cd.boxA[1] < cd.boxB[1] &&
+          cd.boxB[1] < cd.boxC[1]); // boxes of 10, 30, 80 m
+    CHECK(cd.boxA[2] < cd.boxB[2] && cd.boxB[2] < cd.boxC[2] && cd.boxA[3] < cd.boxB[3] &&
+          cd.boxB[3] < cd.boxC[3]); // longer and thicker far
+    CHECK(cd.look[0] > cd.look[1] && cd.look[1] > cd.look[2] && cd.look[2] > 0.0f && cd.look[0] < 1.0f); // but fainter
+    CHECK(cd.speed[0] > 6.0f && cd.speed[0] < cd.speed[2] && cd.speed[2] < 15.0f); // about 9 m/s: a real drop
+    CHECK(cd.tint[2] > cd.tint[0] && cd.tint[3] == 0.9f && cd.sea[3] == 1.0f &&
+          cd.sea[0] > 10.0f); // a pale blue, the lamps
+    // A and the plain view: no drop at all
+    const dl::RainDropConstants inA = dl::MakeRainDrops(d, 0, false, v);
+    const dl::RainDropConstants inPlain = dl::MakeRainDrops(d, 1, true, v);
+    CHECK(dl::RainDropInstances(inA) == 0 && dl::RainDropInstances(inPlain) == 0 && inA.look[0] == 0.0f &&
+          inPlain.look[1] == 0.0f);
+    dl::RainSettings off;
+    off.amount = 0.0f;
+    CHECK(dl::RainDropInstances(dl::MakeRainDrops(off, 1, false, v)) == 0);
+    // density and rings scale the counts; no sea, no rings on it; the master scales the strength
+    dl::RainSettings dense;
+    dense.density = 2.0f;
+    dense.rings = 2.0f;
+    const dl::RainDropConstants cdense = dl::MakeRainDrops(dense, 1, false, v);
+    CHECK(cdense.counts[0] == 2.0f * cd.counts[0] && cdense.counts[2] == 2.0f * cd.counts[2] &&
+          cdense.counts[3] == 2.0f * cd.counts[3]);
+    CHECK(dl::RainDropInstances(cdense) < 65535 * 2);
+    dl::RainSettings noRings;
+    noRings.rings = 0.0f;
+    CHECK(dl::MakeRainDrops(noRings, 1, false, v).counts[3] == 0.0f &&
+          dl::MakeRainDrops(noRings, 1, false, v).counts[0] == cd.counts[0]);
+    dl::RainView dry = v;
+    dry.seaLevel = -1.0e6f;
+    CHECK(dl::MakeRainDrops(d, 1, false, dry).counts[3] == 0.0f &&
+          dl::MakeRainDrops(d, 1, false, dry).counts[0] == cd.counts[0]);
+    CHECK(Near(dl::MakeRainDrops(half, 1, false, v).look[0], 0.5f * cd.look[0], 1.0e-6f));
+    dl::RainSettings faint;
+    faint.alpha = 0.5f;
+    faint.glow = 2.0f;
+    faint.shelter = 0.0f;
+    faint.length = 2.0f; // pulled to 1.8
+    faint.width = 2.0f;
+    faint.speed = 2.0f;
+    const dl::RainDropConstants cf = dl::MakeRainDrops(faint, 1, false, v);
+    CHECK(Near(cf.look[1], 0.5f * cd.look[1], 1.0e-6f) && Near(cf.tint[3], 2.0f * cd.tint[3], 1.0e-6f) &&
+          cf.sea[3] == 0.0f);
+    CHECK(Near(cf.boxB[2], 1.8f * cd.boxB[2], 1.0e-5f) && Near(cf.boxA[3], 2.0f * cd.boxA[3], 1.0e-6f) &&
+          Near(cf.speed[1], 2.0f * cd.speed[1], 1.0e-5f));
     CHECK(dl::RainClock(0.0f) == 0.0f && Near(dl::RainClock(3599.5f), std::fmod(3599.5f, 300.0f), 1.0e-3f) &&
           dl::RainClock(-4.0f) == 0.0f);
     bool clockSmall = true;
@@ -1623,24 +1784,45 @@ void TestRainSettings()
         clockSmall = clockSmall && t >= 0.0f && t < 300.0f;
     }
     CHECK(clockSmall);
-    // ---- the direction of the fall on the screen
-    float dir[2];
-    const float level[3][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}; // right, up, forward of a camera that looks along +z
-    const float straight[3] = {0, -1, 0};
-    dl::RainScreenDirection(straight, level[0], level[1], dir);
-    CHECK(Near(dir[0], 0.0f, 1.0e-6f) && Near(dir[1], 1.0f, 1.0e-6f)); // straight down the screen
-    const float slanted[3] = {0.5f, -0.8f, 0.3f};
-    dl::RainScreenDirection(slanted, level[0], level[1], dir);
-    CHECK(dir[0] > 0.3f && dir[1] > 0.5f &&
-          Near(dir[0] * dir[0] + dir[1] * dir[1], 1.0f, 1.0e-5f)); // to the right and down
-    const float leftward[3] = {-0.5f, -0.8f, 0.3f};
-    dl::RainScreenDirection(leftward, level[0], level[1], dir);
-    CHECK(dir[0] < -0.3f && dir[1] > 0.5f);
-    const float downLook[3][3] = {
-        {1, 0, 0}, {0, 0, 1}, {0, -1, 0}}; // a camera that looks straight down: the screen up is the world +z
-    dl::RainScreenDirection(straight, downLook[0], downLook[1], dir);
-    CHECK(Near(dir[0], 0.0f, 1.0e-6f) && Near(dir[1], 1.0f, 1.0e-6f)); // nothing to follow: down the screen
-    CHECK(Near(cb.fall[0] * cb.fall[0] + cb.fall[1] * cb.fall[1], 1.0f, 1.0e-5f));
+    CHECK(Near(dl::MakeRainDrops(d, 1, false, dry).fall[3], 12.5f, 0.0f));
+
+    // ---- the registers of the rings pass
+    dl::RainView level = v;
+    level.right[0] = 1.0f;
+    level.right[1] = 0.0f;
+    level.right[2] = 0.0f;
+    level.up[0] = 0.0f;
+    level.up[1] = 1.0f;
+    level.up[2] = 0.0f;
+    level.forward[0] = 0.0f;
+    level.forward[1] = 0.0f;
+    level.forward[2] = 1.0f;
+    const dl::RainRingConstants cb = dl::MakeRainRings(d, 1, false, level);
+    CHECK(cb.clock[1] == d.amount && cb.view[0] == 1.2f && cb.view[1] == 0.7f && cb.clock[0] == 12.5f);
+    CHECK(Near(cb.clock[3], 2.0f * 0.7f / 900.0f, 1.0e-9f) && cb.shape[0] == d.ringReach && cb.eye[1] == 4.0f &&
+          cb.lantern[3] == 3.5f);
+    CHECK(Near(cb.ground[0], 0.0f, 0.0f) && Near(cb.ground[1], 1.0f, 0.0f) &&
+          Near(cb.ground[2], 0.0f, 0.0f)); // the world up in a level camera
+    CHECK(dl::MakeRainRings(d, 0, false, level).clock[1] == 0.0f &&
+          dl::MakeRainRings(d, 1, true, level).clock[1] == 0.0f); // none in A or in plain
+    dl::RainView pitched =
+        level; // a camera that looks 45 degrees down: the world up is half up and half back in its view space
+    pitched.up[1] = 0.70710678f;
+    pitched.up[2] = 0.70710678f;
+    pitched.forward[1] = -0.70710678f;
+    pitched.forward[2] = 0.70710678f;
+    const dl::RainRingConstants cp = dl::MakeRainRings(d, 1, false, pitched);
+    CHECK(Near(cp.ground[0], 0.0f, 1.0e-6f) && Near(cp.ground[1], 0.70710678f, 1.0e-6f) &&
+          Near(cp.ground[2], -0.70710678f, 1.0e-6f));
+    CHECK(cb.look[0] > 0.0f && cb.look[0] < 1.0f && cb.tint[2] > cb.tint[0] && cb.shape[2] < 1.2f &&
+          cb.shape[1] > cb.shape[2]);
+    CHECK(cb.look[1] == d.shelter &&
+          dl::MakeRainRings(faint, 1, false, level).look[1] == 0.0f); // the rings are kept off by a roof too
+    CHECK(Near(dl::MakeRainRings(dense, 1, false, level).clock[2], 2.0f * cb.clock[2], 1.0e-6f) &&
+          Near(dl::MakeRainRings(faint, 1, false, level).look[0], 0.5f * cb.look[0], 1.0e-6f));
+    dl::RainView tall = level;
+    tall.heightPixels = 1800.0f;
+    CHECK(dl::MakeRainRings(d, 1, false, tall).clock[3] < cb.clock[3]); // a pixel is smaller on a taller screen
 }
 
 // ---- 7. the ink lines of docs/DESIGN.md 6.10 (S2)

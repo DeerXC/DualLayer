@@ -30,10 +30,11 @@
 //            and lines.hlsli), set by LineSettings ([lines] in the config). The plain view (key L) has none. A pass
 //            that cannot be made is not an error: the log says so and the picture has no lines.
 // Rain:      B has a fine steady rain and A has none (docs/DESIGN.md 6.11): after everything else of the picture of B,
-//            DrawRain lays ink streaks in three layers and small rings on the ground over it (shaders/rain.hlsl and
-//            rain.hlsli), set by RainSettings ([rain] in the config); the stone of B is wet, its sky overcast and its
-//            fog thicker (the registers styleMore.z and .w of cbuffer Frame). The plain view (key L) has none. A pass
-//            that cannot be made is not an error: the log says so.
+//            DrawRain draws the drops (thousands of quads that live in the world, depth tested:
+//            shaders/rain_drops.hlsl) and small rings on the ground (a pass over the depth: shaders/rain.hlsl), set by
+//            RainSettings ([rain] in the config); the stone of B is wet, its sky overcast and its fog thicker (the
+//            registers styleMore.z and .w of cbuffer Frame). The plain view (key L) has none. A pass that cannot be
+//            made is not an error: the log says so.
 // Timer:     a GpuTimer (render/GpuTimer.h), when one is given, measures the shadow pass, the scene, the lines, the
 //            rain and the HUD.
 // Keys:      app/TownSession.cpp reads the keyboard (app/Input.h; the focus rules live there) and calls
@@ -110,6 +111,11 @@ class Models
     void SetTimer(GpuTimer* timer)
     {
         m_timer = timer;
+    }
+    /// The level of the sea (the town's `sea`): the drops that fall into it are gone, and it has rings of its own.
+    void SetSeaLevel(float y)
+    {
+        m_seaLevel = y;
     }
     const RainSettings& Rain() const
     {
@@ -288,9 +294,10 @@ class Models
     /// The shader view of a depth texture of a picture (nullptr when it cannot be read in a shader).
     ID3D11ShaderResourceView* DepthViewOf(ID3D11Resource* depth);
     bool CreateRainResources();
-    /// The rain of B over the picture that is bound (6.11, R1): the same kind of pass as DrawLines, after everything
-    /// else. Nothing is drawn and nothing is changed for A, in the plain view, when the rain is off or when the depth
-    /// cannot be read.
+    /// The rain of B over the picture that is bound (6.11): the drops, then the rings on the ground, after everything
+    /// else. The frame buffer must hold the frame of B (the shadow map and the lamps are read from it). Nothing is
+    /// drawn and nothing is changed for A, in the plain view or when the rain is off; the rings need the depth to be
+    /// readable.
     void DrawRain(ID3D11DeviceContext* context, int layer, const DirectX::XMMATRIX& view,
                   const DirectX::XMMATRIX& projection, const DirectX::XMFLOAT3& eye);
     int TriangleTotal() const;
@@ -382,8 +389,12 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_screenDepthView;
     bool m_lineDepthWarned = false; // the log says once that the depth cannot be read
     // ---- the rain
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rainPixelShader;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rainPixelShader; // the rings on the ground
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rainBuffer;
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rainDropVertexShader; // the drops
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rainDropPixelShader;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_rainDropBuffer;
+    float m_seaLevel = -1.0e6f;                           // UNITS: metres (y): far below everything until SetSeaLevel
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_rainBlend; // result = source.rgb + picture * (1 - source.a)
     bool m_rainDepthWarned = false;
     // ---- the ripple

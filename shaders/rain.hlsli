@@ -1,11 +1,12 @@
-// rain.hlsli - the maths of the rain of B (docs/DESIGN.md 6.11, stage R1): ink streaks in three layers, small rings where drops fall on
-//              the ground, the dry circle of the lantern, and the wet look of stone and sky. No texture and no constant buffer.
-// Why:         the rain is drawn as a comic draws it, in the line of 6.10: thin pale strokes and small rings, not particles. A pass over the
-//              depth of the finished picture (shaders/rain.hlsl) calls these functions; the wet look is read by shaders/models.hlsl.
-// Streaks:     three layers (near, middle, far), each a grid of cells in "rain space": u across the fall, v along it (pixels). A cell holds
-//              at most one streak; the grid scrolls along v with the time, so a streak falls without ever popping. A layer stands at a
-//              distance in the world: where the surface behind is nearer than that, the streak is behind it and is not drawn.
-// Rings:       cells of the ground plane (metres); a ring grows from a point of its cell and fades as it grows.
+// rain.hlsli - the maths of the rain of B (docs/DESIGN.md 6.11): drops that live in the world, small rings where they fall, the dry
+//              circle of the lantern, and the wet look of stone and sky. No texture and no constant buffer.
+// Why:         the first rain was three layers of streaks fixed to the screen: it did not change with the distance, did not move against
+//              the town when the camera moved and was not hidden by anything. A drop here is a place in the world: a box round the camera
+//              holds thousands of them, each fixed in the world while it falls, so that near ones are long and thick, far ones thin and
+//              faint (a line under a pixel is drawn a pixel wide and fainter), the camera moving past them gives the parallax, the depth
+//              buffer hides them behind what is nearer, and the shadow map of the moon says where a roof stands over them.
+// Drops:       shaders/rain_drops.hlsl draws one quad for each drop (a streak along the fall, or a flat ring on the sea) and calls these.
+// Rings:       cells of the ground plane (metres) seen from the depth of the picture (shaders/rain.hlsl).
 // Plain HLSL that is also C++ through tests/hlsl_shim.h: only scalars and float3, no float2, no ddx, no texture (the tests of
 //              tests/test_style.cpp, TestRain, run these functions). The names `near` and `far` are not used (windows.h defines them).
 #ifndef DL_RAIN_HLSLI
@@ -44,51 +45,6 @@ float RainWrap(float i)
     return i - 1024.0f * floor(i / 1024.0f);
 }
 
-// One layer of streaks at one pixel. (u, v): the pixel in rain space, in pixels (v runs along the fall); cellW, cellH: the size of a cell;
-// density 0 .. 1: the share of cells that hold a streak; speed: pixels per second along v; time: seconds; length: the part of a cell that a
-// streak covers (0 .. 1); width: pixels (at most half a cell less one); seed: tells the layers apart. Returns the coverage 0 .. 1: the
-// tail is faint, the head is full and ends softly.
-float RainStreak(float u, float v, float cellW, float cellH, float density, float speed, float time, float length, float width,
-                 float seed)
-{
-    const float vv = v - time * speed;
-    const float col = floor(u / cellW);
-    const float row = floor(vv / cellH);
-    const float c = RainWrap(col) + seed * 17.0f;
-    const float r = RainWrap(row);
-    if (RainHash(c, r) >= density)
-    {
-        return 0.0f;
-    }
-    const float centre = (0.25f + 0.5f * RainHash2(c, r)) * cellW;
-    const float across = saturate(0.5f * width + 0.5f - abs((u - col * cellW) - centre));
-    const float along = (vv - row * cellH) / cellH;
-    const float start = RainHash2(r + 13.0f, c) * (1.0f - length);
-    const float t = (along - start) / length;
-    if (t < 0.0f || t > 1.0f)
-    {
-        return 0.0f;
-    }
-    return across * (0.12f + 0.88f * t) * (1.0f - smoothstep(0.90f, 1.0f, t));
-}
-
-// The distance of the streak of the cell at (u, v), as a part of the distance of its layer: each streak stands at a distance of its own, between
-// 0.4 and 1.6 of the layer's, so that the rain is in front of the near ground as well as of the far one (a layer on a plane would show
-// only where the surface behind it is farther than the plane). The same for every pixel of a cell and for every moment.
-float RainDepthFactor(float u, float v, float cellW, float cellH, float speed, float time, float seed)
-{
-    const float c = RainWrap(floor(u / cellW)) + seed * 17.0f;
-    const float r = RainWrap(floor((v - time * speed) / cellH));
-    return 0.4f + 1.2f * RainHash(r + 29.0f, c + 3.0f);
-}
-
-// How much of a layer at `layerDepth` metres is in front of the surface at `sceneDepth` metres (both depths of view): 1 where the surface is
-// farther (the sky, the sea, a far wall), 0 where it is nearer (the layer is behind it), a short ramp between.
-float RainVisible(float sceneDepth, float layerDepth)
-{
-    return smoothstep(layerDepth, layerDepth * 1.15f, sceneDepth);
-}
-
 // The dry circle of the lantern (3.2): 0 inside the sphere of `radius` round (cx, cy, cz), 1 outside it, a soft edge of `soft` metres.
 // A radius of 0 or less is no circle.
 float RainDry(float px, float py, float pz, float cx, float cy, float cz, float radius, float soft)
@@ -101,12 +57,6 @@ float RainDry(float px, float py, float pz, float cx, float cy, float cz, float 
     const float dy = py - cy;
     const float dz = pz - cz;
     return smoothstep(radius, radius + max(soft, 0.01f), sqrt(dx * dx + dy * dy + dz * dz));
-}
-
-// What one layer adds at a pixel: its streak where it is in front of the surface and out of the dry circle, with the strength of the layer.
-float RainLayerCoverage(float streak, float sceneDepth, float layerDepth, float dry, float alpha)
-{
-    return saturate(streak * RainVisible(sceneDepth, layerDepth) * dry * alpha);
 }
 
 // A face is ground when its normal, turned to the eye, is within about 30 degrees of straight up (`cosUp`: the cosine to the up direction).
@@ -158,10 +108,101 @@ float RainRing(float x, float z, float time, float density, float cell, float ma
     return best;
 }
 
-// The layers and the rings together: each is a coverage, and they are laid one over the other (never more than 1, never less than the largest).
-float RainCombine(float near0, float mid, float far0, float ring)
+// ---- the drops in the world ------------------------------------------------------------------------------------------------------------
+// A hash of the number of a drop: the number is cut into a column and a row so that what RainHash gets stays small (it is good for cell
+// numbers up to a thousand), and `channel` (0 .. 6) gives the several numbers that a drop needs, one after the other independent.
+float RainIndexHash(float index, float channel)
 {
-    return 1.0f - (1.0f - saturate(near0)) * (1.0f - saturate(mid)) * (1.0f - saturate(far0)) * (1.0f - saturate(ring));
+    const float row = floor(index / 128.0f);
+    const float col = index - 128.0f * row;
+    return RainHash(col + 128.0f * channel, row);
+}
+
+// One axis of a drop, relative to the camera. `base` is its place in the world (the hashed place plus what its fall has moved it by),
+// `eye` the camera on this axis, `size` the width of the box that follows the camera. The result is in [-size / 2, size / 2): a drop that
+// the fall or the camera carries out of the box comes in on the other side. While it does not wrap it is fixed in the world: when `eye`
+// moves by d the result moves by -d.
+float RainAxis(float base, float eye, float size)
+{
+    return (frac((base - eye) / size) - 0.5f) * size;
+}
+
+// How much of a drop is left at the edge of its box: all of it in the middle 60% of each axis, none at the edge, so that a drop does not
+// pop in or out where the box ends. `rel` is the place from RainAxis, `size` the width of the box on that axis.
+float RainBoxFade(float relX, float relY, float relZ, float sizeX, float sizeY, float sizeZ)
+{
+    const float fx = 1.0f - smoothstep(0.30f, 0.50f, abs(relX / sizeX));
+    const float fy = 1.0f - smoothstep(0.30f, 0.50f, abs(relY / sizeY));
+    const float fz = 1.0f - smoothstep(0.30f, 0.50f, abs(relZ / sizeZ));
+    return fx * fy * fz;
+}
+
+// How many pixels a metre is at `viewDepth` metres from the camera, on a screen `heightPixels` high with `tanUp` the tangent of half the
+// field of view up.
+float RainPixelsPerMetre(float viewDepth, float heightPixels, float tanUp)
+{
+    return heightPixels / (2.0f * tanUp * max(viewDepth, 0.01f));
+}
+
+// The width of a streak on the screen, in pixels: its width in the world times the pixels in a metre, never under 1 (a line thinner than a
+// pixel is drawn one pixel wide and fainter: RainStreakCoverage) and never over `maxPixels` (a drop at arm's length is a soft blur, not a bar).
+float RainStreakPixels(float widthMetres, float ppm, float maxPixels)
+{
+    return min(max(widthMetres * ppm, 1.0f), maxPixels);
+}
+
+// How much of the strength of a streak is left when it is thinner than a pixel: its width in pixels, up to 1.
+float RainStreakCoverage(float widthMetres, float ppm)
+{
+    return saturate(widthMetres * ppm);
+}
+
+// A drop at the lens is not drawn: none within 0.35 m, all from 1.4 m.
+float RainNearFade(float viewDepth)
+{
+    return smoothstep(0.35f, 1.4f, viewDepth);
+}
+
+// A drop that has fallen into the sea is gone: all of it from 0.1 m over the sea, none from 0.15 m under it.
+float RainSeaFade(float y, float seaY)
+{
+    return smoothstep(seaY - 0.15f, seaY + 0.10f, y);
+}
+
+// How much of the light of a lamp `range` metres wide reaches a point at `distanceSquared` from it: it ends exactly at the range and falls
+// with the square of the distance, as the lamps of the scene do (6.3). Multiplied by the colour of the lamp, it is what lights a drop.
+float RainLampGlow(float distanceSquared, float range)
+{
+    const float x = saturate(1.0f - distanceSquared / max(range * range, 0.01f));
+    return x * x / (1.0f + 0.25f * distanceSquared);
+}
+
+// The shape of a streak: `across` -1 .. 1 over its width (soft at the edge), `along` 0 at the tail to 1 at the head (faint at the tail, full
+// near the head, ending softly).
+float RainStreakShape(float across, float along)
+{
+    const float side = 1.0f - smoothstep(0.30f, 1.0f, abs(across));
+    return side * (0.15f + 0.85f * along) * (1.0f - smoothstep(0.90f, 1.0f, along));
+}
+
+// The line of a ring on the sea: 1 at `radius` from its middle, falling to 0 at `width` either side.
+float RainRingProfile(float distance, float radius, float width)
+{
+    return saturate(1.0f - abs(distance - radius) / max(width, 1.0e-4f));
+}
+
+// How much of the rain reaches a point that the moon reaches by `lightAmount` (the share of the moon that is seen from it: 1 in the open,
+// 0 under a roof): the rain falls the way the moonlight travels, so what is in the shadow of the moon is under cover. `strength` 0: none
+// of it counts, 1: all of it.
+float RainShelter(float lightAmount, float strength)
+{
+    return lerp(1.0f, saturate(lightAmount), saturate(strength));
+}
+
+// The strength of a drop: the product of what makes it less, never over 1.
+float RainDropAlpha(float tierAlpha, float boxFade, float coverage, float lensFade, float seaFade, float dry)
+{
+    return saturate(tierAlpha * boxFade * coverage * lensFade * seaFade * dry);
 }
 
 // ---- the wet look ----------------------------------------------------------------------------------------------------------------------
