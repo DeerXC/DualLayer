@@ -100,15 +100,17 @@ struct StyleLook
 /// A a little lighter, B with less contrast so that its deepest dark is not below L* 12; the numbers are held to the
 /// values of 6.10 by tests/test_style.cpp (TestLook). S3: the distance of A is lavender and pale (a haze that leans
 /// to a hue, extra fog far away), its contrast a little higher; the distance of B has no far fog and leans to the
-/// hue of its horizon.
+/// hue of its horizon. S3 (cooler): the shade of A is bluer (the cool fill 1.50 where it was 1.26, the darks 1.28 and
+/// 0.80 of the way where they were 1.18 and 0.70): the blue over red of the shadow of a wall is 1.5 where it was 1.0,
+/// and the sunny wall, the ground and the sun are not changed (TestLook).
 inline StyleLook StyleLookOf(int layer)
 {
     if (layer == 0)
     {
-        return StyleLook{{0.84f, 0.97f, 1.26f},
-                         {0.92f, 0.98f, 1.18f},
+        return StyleLook{{0.72f, 0.95f, 1.50f},
+                         {0.88f, 0.97f, 1.28f},
                          {1.06f, 1.00f, 0.90f},
-                         0.70f,
+                         0.80f,
                          0.45f,
                          {0.46f, 0.38f, 0.56f},
                          0.5f,

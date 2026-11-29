@@ -701,6 +701,16 @@ void TestSettings()
     const dl::StyleConstants s = dl::MakeStyle(nonsense, 0, false);
     CHECK(std::isfinite(s.grade2[0]) && s.light[3] >= 4.0f && s.light[3] <= 32.0f);
 
+    // A is cooler in its shade than B is bluer in its own (6.10, S3): the evening has a cool fill in a warm light, the
+    // present is blue throughout. The cool fill and the darks of A lean to blue by more than 1.25 and 1.2 times red; B
+    // stays under that, so that the two do not meet
+    {
+        const dl::StyleLook la = dl::StyleLookOf(0);
+        const dl::StyleLook lb = dl::StyleLookOf(1);
+        CHECK(la.cool[2] / la.cool[0] > 1.8f && la.low[2] / la.low[0] > 1.3f && la.lowAmount >= 0.75f);
+        CHECK(la.cool[2] / la.cool[0] < 2.6f && la.low[2] / la.low[0] < 1.6f); // not a blue night
+        CHECK(la.low[2] / la.low[0] > lb.low[2] / lb.low[0] + 0.15f); // the darks of A are bluer than those of B
+    }
     // the looks: the cool fill and the tones move the hue and keep the brightness about the same
     for (int layer = 0; layer < 2; ++layer)
     {
@@ -890,6 +900,12 @@ void TestLook()
     CHECK(LStar(wallLit) > LStar(groundLit) + 5.0f && LStar(groundLit) > LStar(wallShade) + 15.0f);
     // the light is warm and the shadow leans cool
     CHECK(wallLit.x > wallLit.z && wallShade.z / wallShade.x > 1.6f * (wallLit.z / wallLit.x));
+    // cooler (6.10, S3): the shadow of a wall is blue and not neutral (blue over red 1.5 where it was 1.0), not a blue
+    // night (under 2.0), and the sunny wall and the ground keep their warm light (they were at L* 80.6 and 70.7)
+    CHECK(wallShade.z / wallShade.x > 1.30f && wallShade.z / wallShade.x < 2.0f);
+    CHECK(Near(LStar(wallLit), 80.6f, 1.0f) && Near(LStar(groundLit), 70.7f, 1.0f) && wallLit.z / wallLit.x < 0.35f);
+    // and it is the shade that is cooler, not the whole picture: the ground in the sun is as warm as it was
+    CHECK(groundLit.z / groundLit.x < 0.45f);
     // and the shadow is not black
     CHECK(LStar(wallShade) >= 36.0f && LStar(roofShade) >= 15.0f);
     // ---- B: the open ground is not pale, the route reads in the moon alone, the deepest dark is not below L* 12
@@ -1767,7 +1783,7 @@ void TestRainWater()
 {
     // ---- the sea under cloud: no glint, and the white patches of the swell are damped far away; A (an overcast of 0)
     // is as it was
-    CHECK(RainGlint(0.0f) == 1.0f && RainGlint(0.8f) == 0.0f && RainGlint(5.0f) == 0.0f && RainGlint(-1.0f) == 1.0f);
+    CHECK(RainGlint(0.0f) == 1.0f && RainGlint(0.4f) == 0.0f && RainGlint(5.0f) == 0.0f && RainGlint(-1.0f) == 1.0f);
     bool glintFalls = true;
     float lastGlint = 2.0f;
     for (int i = 0; i <= 100; ++i)
@@ -1777,8 +1793,9 @@ void TestRainWater()
         lastGlint = g;
     }
     CHECK(glintFalls);
-    CHECK(RainGlint(0.6f) > 0.0f &&
-          RainGlint(0.6f) < 0.2f); // the rain of B: a trace of the glint, not the dots of the play-test
+    // the rain of B: none at all. The first version kept 0.16 of it and a few hundred dashes of it were still on the
+    // sea from the air
+    CHECK(RainGlint(0.6f) == 0.0f && RainGlint(0.5f) == 0.0f && RainGlint(0.2f) > 0.0f && RainGlint(0.2f) < 1.0f);
     CHECK(RainSeaCrest(0.0f, 0.6f) == 1.0f && RainSeaCrest(12.0f, 0.6f) == 1.0f &&
           RainSeaCrest(900.0f, 0.0f) == 1.0f); // near, and in the clear
     CHECK(Near(RainSeaCrest(70.0f, 0.6f), 0.16f, 1.0e-5f) &&
