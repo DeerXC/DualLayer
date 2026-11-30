@@ -15,17 +15,17 @@
 //   6. FEEL: full speed in about 0.12 s and a stop in about 0.08 s; a tap is a small hop and a held key the full jump;
 //      the fall is faster than the rise; the air steers more slowly than the ground; a hard landing is reported once
 //      (for the camera dip); a wall takes away the walk into it (no stored speed), also when the floor pushes in the
-//      same step; the running jump covers 2.6 .. 3.4 m (the level design relies on it); a jump of 2 m takes about
-//      0.55 s and the air bends the way of the body by less than 1 m in a whole jump (it is committed)
+//      same step; the running jump covers 2.1 .. 2.9 m (the level design relies on it); a jump of 1.6 m takes under
+//      0.5 s and the air bends the way of the body by less than 1 m in a whole jump (it is committed)
 //   7. RAMPS AND STEPS: up and down ramps of 15 .. 32 degrees at full speed without a stop; walking DOWN a 27 degree
 //      ramp the body stays on the ground in every frame (no small hops: the camera does not shake); a step down of 0.3
-//      m keeps the body on the ground, one of 0.5 m does not; walking off an edge still falls
+//      m keeps the body on the ground, one of 0.8 m does not; walking off an edge still falls
 //   8. a long random run in both layers: never a bad number, never inside a solid
 //   9. bad input (NaN, zero or negative time, a huge frame, nonsense settings) changes nothing that matters
 //  10. JUMP REACH: the furthest gap that a sprinting body crosses (the jump pressed about the edge, on the level, 1 m
 //      up and 1.65 m up) is never more than the rule of tests/reach.h, which the maximal body of tests/test_route.cpp
 //      jumps by, and not far less
-//  11. LANDING AND PULL-UP: a fall of more than 2.6 m leaves a recovery (slow, no sprint) and a full jump does not;
+//  11. LANDING: a fall of more than 2.6 m leaves a recovery (slow, no sprint) and a full jump does not;
 //      every landing leaves a LandWeight that dies away; StartMantle pulls the body straight up and then across in
 //      0.34 s, ignores the keys, keeps a jump pressed meanwhile, and ends on the ledge
 // Returns 1 when a check fails.
@@ -406,17 +406,17 @@ void TestEdge()
 
 void TestLayers()
 {
-    // the room: the floor, a red cube in the past (1.6 m), a grey block in the past (1.3 x 1.8 x 1.3 m), a steep ramp
+    // the room: the floor, a red cube in the past (1.6 m), a grey block in the past (1.3 x 1.4 x 1.3 m), a steep ramp
     // (60 degrees) in the present
     Room room;
     room.Box(0.0f, kFloor - 0.1f, kRowZ, 24.0f, 0.2f, 24.0f);
     room.Box(-3.3f, kFloor + 0.8f, kRowZ, 1.6f, 1.6f, 1.6f, kA);
-    room.Box(1.1f, kFloor + 0.9f, kRowZ, 1.3f, 1.8f, 1.3f, kA);
+    room.Box(1.1f, kFloor + 0.7f, kRowZ, 1.3f, 1.4f, 1.3f, kA);
     const float run = 1.0f / std::sqrt(3.0f);
     room.Ramp(-1.0f, 1.0f, 5.0f, kFloor, 5.0f + 3.0f * run, kFloor + 3.0f, kB);
     room.Build();
     const float cubeTop = kFloor + 1.6f;
-    const float blockTop = kFloor + 1.8f;
+    const float blockTop = kFloor + 1.4f;
     const Vec3 east{1.0f, 0.0f, 0.0f};
     {
         World a(&room); // walking east into the red cube: stopped in the past ...
@@ -549,8 +549,8 @@ void TestFeel()
         CHECK(Near(full.peak, s.jumpHeight, 0.03f));
         CHECK(tap.peak > 0.15f && tap.peak < 0.6f * s.jumpHeight);
         CHECK(full.up > 0.0f && full.down > 0.0f && full.down < 0.85f * full.up);
-        CHECK(full.up > 0.26f && full.up < 0.34f); // it goes up quickly ..
-        CHECK(full.up + full.down < 0.60f);        // .. and a jump of 2 m is over in about half a second
+        CHECK(full.up > 0.20f && full.up < 0.30f); // it goes up quickly ..
+        CHECK(full.up + full.down < 0.50f);        // .. and a jump of 1.6 m is over in under half a second
         std::printf("  jump: up %.3f s, down %.3f s, full %.2f m, tap %.2f m\n", static_cast<double>(full.up),
                     static_cast<double>(full.down), static_cast<double>(full.peak), static_cast<double>(tap.peak));
     }
@@ -652,7 +652,7 @@ void TestFeel()
         } while (!w.player.Grounded() && guard++ < 2400);
         const float distance = w.player.Feet().z - takeoff;
         std::printf("  running jump: %.2f m\n", static_cast<double>(distance));
-        CHECK(distance > 2.6f && distance < 3.4f);
+        CHECK(distance > 2.1f && distance < 2.9f);
     }
 }
 
@@ -670,7 +670,7 @@ void TestLanding()
         {
             w.Run(kDt, Keys(1.0f));
         } while (!w.player.Grounded() && guard++ < 200);
-        CHECK(w.player.Grounded() && !w.player.Recovering()); // a full jump of 2 m is not a fall
+        CHECK(w.player.Grounded() && !w.player.Recovering()); // a full jump of 1.6 m is not a fall
         CHECK(Near(w.player.LastDrop(), s.jumpHeight, 0.1f));
         CHECK(w.player.LandWeight() > 0.4f && w.player.LandWeight() < 0.7f); // but the knees bend
         w.Run(0.5f, Keys(1.0f));
@@ -701,67 +701,6 @@ void TestLanding()
         w.Run(0.5f, Keys(1.0f));
         CHECK(Near(w.player.LandWeight(), 0.0f, 1e-6f) && !w.player.Recovering());
     }
-}
-
-/// The pull-up onto a ledge: straight up, then across; the keys do nothing; a jump pressed meanwhile happens at the
-/// end.
-void TestMantle()
-{
-    Room room; // a floor, and a ledge of 0.45 m from z = 0.2 on
-    room.Box(0.0f, kFloor - 0.1f, 0.0f, 24.0f, 0.2f, 24.0f);
-    room.Box(0.0f, kFloor + 0.225f, 1.2f, 6.0f, 0.45f, 2.0f);
-    room.Build();
-    World w(&room);
-    w.PlaceFeet({0.0f, kFloor, -0.2f});
-    w.Run(0.3f);
-    const Vec3 from = w.player.Feet();
-    const Vec3 top{from.x, kFloor + 0.45f, 0.65f};
-    w.player.StartMantle(top);
-    CHECK(w.player.Mantling() && !w.player.Grounded() && Near(w.player.MantleProgress(), 0.0f, 1e-6f));
-    float last = from.y;
-    bool monotonic = true;
-    bool keptXZ = true; // up first: while the pull is on, the feet are not moved across
-    float seconds = 0.0f;
-    Player::Input push = Keys(0.0f, -1.0f); // the keys pull the other way and do nothing
-    bool pressed = false;
-    while (w.player.Mantling() && seconds < 1.0f)
-    {
-        // a jump pressed in the last 0.1 s of the pull-up is kept for the end
-        push.jumpPressed = !pressed && seconds > 0.26f;
-        pressed = pressed || push.jumpPressed;
-        w.player.Update(push, kAhead, 0, kDt);
-        seconds += kDt;
-        const Vec3 f = w.player.Feet();
-        monotonic = monotonic && f.y >= last - 1e-5f;
-        last = f.y;
-        if (w.player.MantleProgress() >= 0.0f && w.player.MantleProgress() < 0.5f)
-        {
-            keptXZ = keptXZ && Near(f.x, from.x, 1e-4f) && Near(f.z, from.z, 1e-4f);
-        }
-        CHECK(Near(f.x, from.x, 1e-3f)); // nothing moved it sideways
-    }
-    CHECK(monotonic && keptXZ);
-    CHECK(seconds > 0.30f && seconds < 0.40f);
-    CHECK(!w.player.Mantling() && Near(w.player.MantleProgress(), -1.0f, 1e-6f));
-    CHECK(Near(w.player.Feet().z, top.z, 0.05f));
-    // the jump that was pressed meanwhile is kept for the end: the body leaves the ledge
-    w.Run(0.1f, Keys(0.0f));
-    CHECK(!w.player.Grounded() && w.player.Feet().y > top.y + 0.2f);
-    // a pull-up that nobody presses a key in ends on the ground
-    World v;
-    v.Run(0.3f);
-    const Vec3 f0 = v.player.Feet();
-    v.player.StartMantle({f0.x, f0.y, f0.z + 0.5f}, 0.2f);
-    v.Run(0.3f);
-    CHECK(!v.player.Mantling() && v.player.Grounded() && Near(v.player.Feet().z, f0.z + 0.5f, 0.02f));
-    // a pull-up on a platform that moves goes on with it
-    World m;
-    m.Run(0.3f);
-    const Vec3 g0 = m.player.Feet();
-    m.player.StartMantle({g0.x, g0.y, g0.z + 0.8f}, 0.3f);
-    m.player.Carry({1.0f, 0.0f, 0.0f});
-    m.Run(0.4f);
-    CHECK(Near(m.player.Feet().x, g0.x + 1.0f, 0.02f) && Near(m.player.Feet().z, g0.z + 0.8f, 0.02f));
 }
 
 void TestRampsAndSteps()
@@ -807,8 +746,9 @@ void TestRampsAndSteps()
         }
     }
     {
-        // a step down of 0.3 m keeps the body on the ground; one of 0.5 m does not (it falls, and lands)
-        for (float drop : {0.3f, 0.5f})
+        // a step down of 0.3 m keeps the body on the ground; one of 0.8 m does not (it falls, and lands; a step of 0.5 m
+        // is either: it depends on the moment at which the body crosses the edge)
+        for (float drop : {0.3f, 0.8f})
         {
             Room room;
             room.Box(0.0f, kFloor - 0.1f, -2.0f, 6.0f, 0.2f, 4.0f);
@@ -855,7 +795,7 @@ void TestRandomRun()
     Room room; // the floor, a red cube and a block in the past, a steep ramp and a pillar in the present
     room.Box(0.0f, kFloor - 0.1f, kRowZ, 24.0f, 0.2f, 24.0f);
     room.Box(-3.3f, kFloor + 0.8f, kRowZ, 1.6f, 1.6f, 1.6f, kA);
-    room.Box(1.1f, kFloor + 0.9f, kRowZ, 1.3f, 1.8f, 1.3f, kA);
+    room.Box(1.1f, kFloor + 0.7f, kRowZ, 1.3f, 1.4f, 1.3f, kA);
     room.Box(4.0f, kFloor + 1.5f, 6.0f, 0.8f, 3.0f, 0.8f, kB);
     room.Ramp(-1.0f, 1.0f, 8.0f, kFloor, 9.7f, kFloor + 3.0f, kB);
     room.Build();
@@ -1022,7 +962,7 @@ float FurthestGap(float rise, float from)
 void TestJumpReach()
 {
     const Player::Settings s{};
-    for (const float rise : {0.0f, 1.0f, 1.65f})
+    for (const float rise : {0.0f, 0.8f, 1.4f})
     {
         const float rule = dl::reach::JumpReach(s, rise);
         const float measured = FurthestGap(rise, rule + 0.4f);
@@ -1048,7 +988,6 @@ int main()
     TestRampsAndSteps();
     TestJumpReach();
     TestLanding();
-    TestMantle();
     TestRandomRun();
     TestBadInput();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

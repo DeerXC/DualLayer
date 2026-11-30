@@ -15,10 +15,10 @@ namespace dl::reach
 
 /// UNITS: metres. What a take-off after the edge adds to the flight: the jump may be pressed up to 0.08 s after the
 /// feet left the edge (coyote time, at the speed of a sprint) and the body may land with its centre at the lip of the
-/// far floor. The controller needs about 0.6 m for it (3.97 m on the level from a sprint at 60 frames a second, found
-/// by TestJumpReach in steps of 0.05 m; the flight and what the sprint keeps are 3.4 m); the rule keeps 0.85 m, so
+/// far floor. The controller needs about 0.55 m for it (3.51 m on the level from a sprint at 60 frames a second, found
+/// by TestJumpReach in steps of 0.05 m; the flight and what the sprint keeps are 2.96 m); the rule keeps 0.75 m, so
 /// that it is a little more than the controller and never less (test_player.cpp checks it).
-inline constexpr float kEdgeBonus = 0.85f;
+inline constexpr float kEdgeBonus = 0.75f;
 
 /// UNITS: metres. A longer way is a fall, and a fall lands on cells that the walk already reaches.
 inline constexpr float kLongJumpCap = 5.0f;

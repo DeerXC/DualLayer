@@ -17,6 +17,18 @@ enum class ShapeKind
     Sphere,
     Cylinder,
     Torus,
+    // The figure (scene/Avatar.h): meshes that the owner of the object gives to the renderer every frame
+    // (render/Models.h,
+    // SetFigure), one for each material. Their vertices are already in the world: an object of these shapes has the
+    // scale 1, no tilt, no turn and no place of its own.
+    Figure0,
+    Figure1,
+    Figure2,
+    Figure3,
+    Figure4,
+    Figure5,
+    Figure6,
+    Figure7,
     Count
 };
 
@@ -24,6 +36,10 @@ enum class ShapeKind
 inline constexpr unsigned kLayerA = 1u << 0;
 inline constexpr unsigned kLayerB = 1u << 1;
 inline constexpr unsigned kLayerBoth = kLayerA | kLayerB;
+
+inline constexpr int kFigureShapes = 8;       ///< how many meshes of the figure: ShapeKind::Figure0 .. Figure7
+inline constexpr int kFigureVertexCap = 8192;  ///< vertices that one of them may have (the buffers of the renderer)
+inline constexpr int kFigureIndexCap = 24576;  ///< indices that one of them may have
 
 // The torus lies flat in the XZ plane round the Y axis (render/MeshData.h). At scale 1:
 inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of the ring to the middle of the tube

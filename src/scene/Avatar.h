@@ -1,91 +1,638 @@
-// Avatar.h - the traveller as a figure of parts (docs/DESIGN.md 6.7, 6.10): a slim hooded figure in a knee-long cape of
-// blue-grey with a lining of dull ochre, a lantern in the right hand and a satchel on the left hip. Draw only: the
-// walking body is scene/Player.h.
-// Why:      one table of objects (scene/SceneData.h: a cube, a sphere, a cylinder or a ring each, tilted about X and
-//           turned about Y) is all that the renderer needs, so the figure is made of 68 of them and has no mesh and
-//           no bones. The parts are written in a fixed order (the kAvatar... indices) that the tests and the session
-//           read. The skinned mesh of 6.10 replaces it later; the poses and the cape of this file are what that mesh
-//           has to match.
-// Look:     ink lines and flat colour (docs/DESIGN.md 6.10): the cape is blue-grey outside and ochre inside, so that
-//           the figure is a cool silhouette in the warm light of A and a cool figure with a warm edge in B; the face
-//           is the shadow of the hood (a dark void with a ring of lining round it, and no eyes); the lining is the
-//           dull ochre of 6.10 and not the amber of the lantern, which is the one bright thing on the figure.
-// Cape:     five gores (one at the back, two behind the shoulders, two at the sides) of three panels each. A panel is
-//           two thin cubes back to back, blue-grey outside and ochre inside, and the last one is ochre a hand longer:
-//           the hem. Each panel hangs from the one above it and swings out by an angle: a small one that gives the
-//           bell; the wind of the walk, that lays the back of the cape out behind and presses the front against the
-//           body; the lift of a fall; the lag of a turn; the poof of a landing.
-// Pose:     two-bone legs and arms. Standing, walking and running as before (a stride, a lean, a swing); the air has
-//           two poses (rising: one knee up and forward; falling: the legs reach down) that follow the speed of the
-//           fall; a landing bends the knees by Player::LandWeight; a pull-up (Player::Mantling) reaches up with both
-//           arms and climbs.
+// Avatar.h - the traveller (docs/DESIGN.md 6.7, 6.10): a slim hooded figure in a knee-long cloak of blue-grey lined
+// with dull ochre, with a lantern in the right hand and a satchel at the left hip. Draw only: the walking body is
+// scene/Player.h.
+// Why:      one mesh of about 6,000 triangles in eight batches (one for each material), made on the CPU every frame
+//           from a pose and given to the renderer (render/Models.h, SetFigure). The cloak and the hood are sheets of
+//           cloth with an outer face, a lining and a rim; the limbs are capsules; the pieces are the tools of
+//           scene/Figure.h. The lantern is still an object of its own (scene/LanternModel.h).
+// Pose:     nothing is drawn from a clip: every frame is worked out. The legs are two-bone chains that are put on a
+//           path of the ankle (IK): in a gait the foot stays on the ground at the speed of the body in the stance, and
+//           swings in a curve in the flight; in a landing the hips come down and the knees bend because the feet stay
+//           on the floor; in the air the feet are drawn up (rising) or reach down (falling). The arms swing against the
+//           legs; the right arm holds the lantern; the body leans into a run and turns against the hips. The cloak
+//           hangs from the shoulders and is moved by the wind of the run, the lift of a fall, the lag of a turn and the
+//           poof of a landing.
+// Gait:     a cycle is one step of each leg. In a cycle of the phase p (0 .. 1) the right foot is on the ground for the
+//           first part `stance` of it and in the air for the rest; the left leg is half a cycle behind. The length of a
+//           cycle and the share of the stance come from the speed (Stride, Stance): the foot moves back under the body
+//           at the speed of the body, so that it does not slide.
+// Look:     ink lines and flat colour (docs/DESIGN.md 6.10): the cloak is blue-grey outside and ochre inside, so that
+//           the figure is a cool silhouette in the warm light of A and a cool figure with a warm edge in B; the face is
+//           the shadow of the hood and has no features; the lantern is the one bright thing on it.
 // Space:    local x right, y up, z ahead; the lantern is in the right hand. UNITS: metres, radians, seconds.
-// Budget:   68 parts and the lantern (12) and its flame (4): about 25 more than the figure before it, and about 85
-//           draws of a few hundred triangles each in a pass. TestAvatar in tests/test_town_player.cpp holds the
-//           count.
 #pragma once
 
+#include "scene/Figure.h"
 #include "scene/Flame.h"
 #include "scene/LanternModel.h"
 #include "scene/Player.h"
 #include "scene/SceneData.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace dl::town
 {
 
-// ---- the parts, in the order that AddTownAvatar writes them
 inline constexpr float kAvatarStature = 1.72f; ///< UNITS: metres from the feet to the top of the hood (visual only)
-inline constexpr int kAvatarChest = 0;         ///< the chest under the cape (a sphere that leans with the body)
-inline constexpr int kAvatarSkirt = 1;         ///< the tunic to the knees (a cylinder)
-inline constexpr int kAvatarBelt = 2;
-inline constexpr int kAvatarBuckle = 3;
-inline constexpr int kAvatarPelerine = 4; ///< the cape over the shoulders (a flat sphere)
-inline constexpr int kAvatarCollar = 5;   ///< the lining at the neck
-inline constexpr int kAvatarClasp = 6;
-inline constexpr int kAvatarCowl = 7;
-inline constexpr int kAvatarFace = 8;     ///< the shadow in the hood (a dark sphere)
-inline constexpr int kAvatarHood = 9;     ///< the hood (a sphere): its top is the stature
-inline constexpr int kAvatarHoodPeak = 10;
-inline constexpr int kAvatarHoodRim = 11; ///< the lining round the opening of the hood (a ring)
-inline constexpr int kAvatarHoodTail = 12; ///< the tassel on the tip of the hood: it swings
-inline constexpr int kAvatarBag = 13;      ///< the satchel on the left hip, its flap, buckle, strap and pouch
-inline constexpr int kAvatarBagFlap = 14;
-inline constexpr int kAvatarBagBuckle = 15;
-inline constexpr int kAvatarStrap = 16;
-inline constexpr int kAvatarPouch = 17;
-inline constexpr int kAvatarFirstLeg = 18;  ///< the first part of the legs (the left leg, then the right)
-inline constexpr int kAvatarLegObjects = 6; ///< the parts of a leg: thigh, knee, shin, boot shaft, boot, toe cap
-inline constexpr int kAvatarFirstArm = kAvatarFirstLeg + 2 * kAvatarLegObjects; ///< the left arm, then the right
-inline constexpr int kAvatarArmObjects = 4;                                     ///< upper arm, forearm, cuff, hand
-inline constexpr int kAvatarFirstGore = kAvatarFirstArm + 2 * kAvatarArmObjects;
-// the gores of the cape: the back, two behind the shoulders, two at the sides
-inline constexpr int kAvatarGores = 5;
-// the panels of a gore, each a blue-grey cube and an ochre one behind it
-inline constexpr int kAvatarGorePanels = 3;
-// without the lantern
-inline constexpr int kAvatarBodyObjects = kAvatarFirstGore + kAvatarGores * kAvatarGorePanels * 2;
+inline constexpr int kFigureSlots = scene::kFigureShapes; ///< the batches of the figure, one for each material
+// vertices that a batch may have (the renderer's buffers)
+inline constexpr int kFigureVertexCap = scene::kFigureVertexCap;
+inline constexpr int kFigureIndexCap = scene::kFigureIndexCap;   ///< indices that a batch may have
+
+/// The materials of the figure, in the order of the batches.
+enum class Slot
+{
+    Cloak = 0, ///< the outside of the cloak: blue-grey
+    Lining,    ///< the inside of the cloak and of the hood, and the rims: dull ochre
+    Hood,      ///< the outside of the hood: a little darker than the cloak
+    Tunic,     ///< the jerkin, the sleeves, the trousers: dark blue
+    Leather,   ///< belt, satchel, strap, gloves
+    Boot,      ///< boots: dark brown
+    Shadow,    ///< the face under the hood: nearly black
+    Brass,     ///< buckles and the clasp
+    Count
+};
+
+/// The batches of one figure.
+struct TravellerMesh
+{
+    std::array<figure::Batch, kFigureSlots> batch;
+
+    void Clear()
+    {
+        for (figure::Batch& b : batch)
+        {
+            b.Clear();
+        }
+    }
+    std::size_t Triangles() const
+    {
+        std::size_t n = 0;
+        for (const figure::Batch& b : batch)
+        {
+            n += b.Triangles();
+        }
+        return n;
+    }
+};
 
 /// What the figure needs to know that the walking body does not say: it is smoothed by the caller (the session), so
 /// that the cape lags and settles. A figure without one is the figure of the walking body alone.
 struct AvatarMotion
 {
-    float turn = 0.0f;   ///< rad/s: the turn of the figure, + to the right (the cape lags behind it)
+    float turn = 0.0f;   ///< rad/s: the turn of the figure, + to the right (the cloak lags behind it)
     float air = -1.0f;   ///< 0 .. 1: how much of a pose of the air (< 0: from the body: 1 when it is not on the ground)
-    float billow = 0.0f; ///< -1 .. 1: the lift of the cape: + while falling (it rises), - while rising (it sinks)
+    float billow = 0.0f; ///< -1 .. 1: the lift of the cloak: + while falling (it rises), - while rising (it sinks)
 };
 
-/// The lift that a vertical speed gives the cape, before the caller smooths it: a fall of 14 m/s is 1.
+/// The lift that a vertical speed gives the cloak, before the caller smooths it: a fall of 14 m/s is 1.
 inline float AvatarBillowOf(float verticalSpeed)
 {
     const float v = -verticalSpeed / 14.0f;
     return v < -0.4f ? -0.4f : (v > 1.0f ? 1.0f : v);
 }
 
+// ---- the gait: how a leg moves for a speed (m/s)
+// -------------------------------------------------------------------------
+
+inline constexpr float kThigh = 0.42f; ///< UNITS: metres, hip to knee
+inline constexpr float kShin = 0.42f;  ///< UNITS: metres, knee to ankle
+inline constexpr float kAnkle = 0.085f; ///< UNITS: metres, the height of the ankle over the sole
+inline constexpr float kStandHip = 0.90f; ///< UNITS: metres, the height of the hip joint when he stands
+
+inline float Smooth(float e0, float e1, float v)
+{
+    const float t = std::clamp((v - e0) / (e1 - e0), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+/// A value that goes through the points (xs[k], ys[k]) and eases between them (xs rising).
+inline float Prof(const float* xs, const float* ys, int n, float s)
+{
+    if (s <= xs[0])
+    {
+        return ys[0];
+    }
+    for (int k = 0; k + 1 < n; ++k)
+    {
+        if (s <= xs[k + 1])
+        {
+            return ys[k] + (ys[k + 1] - ys[k]) * Smooth(xs[k], xs[k + 1], s);
+        }
+    }
+    return ys[n - 1];
+}
+
+/// UNITS: metres: how far a foot travels, from the body, while it is on the ground (it lands ahead and leaves behind):
+/// the body goes that far in the stance of one foot.
+inline float GaitSweep(float v)
+{
+    static const float xs[6] = {0.0f, 1.0f, 2.0f, 3.0f, 5.5f, 8.8f};
+    static const float ys[6] = {0.45f, 0.62f, 0.78f, 0.88f, 0.85f, 0.90f};
+    return Prof(xs, ys, 6, v);
+}
+
+/// The share of a cycle in which a foot is on the ground: more than a half when he walks (two feet down at times), less
+/// when he runs (both feet up at times).
+inline float GaitStance(float v)
+{
+    static const float xs[6] = {0.0f, 1.0f, 2.0f, 3.5f, 5.5f, 8.8f};
+    static const float ys[6] = {0.65f, 0.62f, 0.58f, 0.46f, 0.28f, 0.22f};
+    return Prof(xs, ys, 6, v);
+}
+
+/// UNITS: metres a cycle (a step of each foot) covers at the speed `v`: the sweep of a foot is its share of the cycle.
+/// About a metre at a stroll, 3.0 m at 5.5 m/s (the walking speed of the body: a jog of 3.6 steps a second) and 4.1 m
+/// at a sprint.
+inline float GaitStride(float v)
+{
+    return GaitSweep(v) / GaitStance(v);
+}
+
+/// The phase after the body has moved `moved` metres at about `speed` m/s. The phase is in cycles, 0 .. 1.
+inline float AdvanceGait(float phase, float moved, float speed)
+{
+    if (!(moved > 0.0f) || !std::isfinite(moved))
+    {
+        return phase;
+    }
+    const float next = phase + moved / GaitStride(speed < 0.3f ? 0.3f : speed);
+    return next - std::floor(next);
+}
+
+/// One leg for the phase p of this leg (0 .. 1): where its ankle is, from the hip (z ahead, y up), and how its foot is
+/// turned (toes up: +).
+struct LegPath
+{
+    float z = 0.0f;
+    float y = 0.0f; ///< UNITS: metres over the floor (not from the hip)
+    float pitch = 0.0f;
+};
+
+inline LegPath GaitLegPath(float p, float v)
+{
+    const float sweep = GaitSweep(v);
+    const float stance = GaitStance(v);
+    const float zFront = 0.36f * sweep; // it lands ahead of the hip and leaves behind it (more behind: the push)
+    const float zBack = 0.64f * sweep;
+    const float lift = std::min(0.20f, 0.02f + 0.035f * v);       // how high the swinging foot is carried
+    const float heel = std::min(0.15f, 0.05f + 0.022f * v);       // how high the heel is when the foot leaves
+    const float footLength = 0.19f;
+    LegPath path;
+    p = p - std::floor(p);
+    if (p < stance)
+    {
+        const float u = p / stance;
+        path.z = zFront - (zFront + zBack) * u;
+        const float h = heel * Smooth(0.55f, 1.0f, u);
+        path.y = kAnkle + h;
+        const float down = -std::asin(std::min(1.0f, h / footLength));
+        path.pitch = down + 0.30f * (1.0f - Smooth(0.0f, 0.14f, u)); // heel first, then flat, then the toe
+    }
+    else
+    {
+        const float x = (p - stance) / (1.0f - stance);
+        const float e = 0.5f - 0.5f * std::cos(3.1415927f * x);
+        path.z = -zBack + (zBack + zFront) * e;
+        path.y = kAnkle + heel * (1.0f - x) * (1.0f - x) + lift * std::pow(std::sin(3.1415927f * x), 0.9f);
+        const float start = -std::asin(std::min(1.0f, heel / footLength));
+        path.pitch = start * (1.0f - Smooth(0.0f, 0.45f, x)) + 0.30f * Smooth(0.72f, 1.0f, x);
+    }
+    return path;
+}
+
+/// The two bones of a leg that put the ankle `z` ahead of the hip and `depth` under it: the angle of the thigh from
+/// straight down (forward: +) and the bend of the knee (>= 0), and whether the ankle could be reached (else it is as
+/// near as the leg goes).
+struct LegAngles
+{
+    float thigh = 0.0f;
+    float knee = 0.0f;
+    bool reached = true;
+};
+
+inline LegAngles SolveLeg(float z, float depth)
+{
+    const float reach = kThigh + kShin;
+    float d = std::sqrt(z * z + depth * depth);
+    LegAngles out;
+    if (d > reach - 0.002f)
+    {
+        d = reach - 0.002f;
+        out.reached = false;
+    }
+    if (d < 0.12f)
+    {
+        d = 0.12f;
+    }
+    const float cosHip = std::clamp((kThigh * kThigh + d * d - kShin * kShin) / (2.0f * kThigh * d), -1.0f, 1.0f);
+    const float cosKnee = std::clamp((kThigh * kThigh + kShin * kShin - d * d) / (2.0f * kThigh * kShin), -1.0f, 1.0f);
+    out.thigh = std::atan2(z, depth) + std::acos(cosHip);
+    out.knee = 3.1415927f - std::acos(cosKnee);
+    return out;
+}
+
+/// Everything a frame of the figure needs.
+struct TravellerInput
+{
+    float yaw = 0.0f;          ///< radians: the way he faces
+    float phase = 0.0f;        ///< 0 .. 1: the gait (the right foot lands at 0)
+    float speed = 0.0f;        ///< UNITS: m/s: the speed on the ground
+    bool grounded = true;
+    float air = 0.0f;          ///< 0 .. 1: how much of a pose of the air (smoothed)
+    float verticalSpeed = 0.0f;
+    float landWeight = 0.0f;   ///< 0 .. 1 (Player::LandWeight)
+    float turn = 0.0f;         ///< rad/s: the turn of the figure (smoothed)
+    float billow = 0.0f;       ///< -1 .. 1: the lift of the cloak (smoothed)
+    float raise = 0.0f;        ///< 0 .. 1: how high the lantern is held
+    bool carried = true;       ///< the lantern is in the hand
+    float seconds = 0.0f;      ///< the clock of the little movements (breath, flutter)
+};
+
+/// What the figure tells about itself besides its triangles.
+struct TravellerFacts
+{
+    Vec3 hand{};     ///< the right hand in the world: the ring of the lantern hangs from it
+    Vec3 leftFoot{}; ///< the ankles in the world
+    Vec3 rightFoot{};
+    float hipHeight = 0.0f; ///< UNITS: metres over the floor
+};
+
+namespace avatar_detail
+{
+
+struct Colour
+{
+    float r, g, b, shine, power;
+};
+
+/// The material of each batch (docs/DESIGN.md 6.7, 6.10): cloth is matte, leather a little smoother, brass a highlight.
+inline Colour SlotColour(int slot)
+{
+    static const Colour table[kFigureSlots] = {
+        {0.31f, 0.39f, 0.53f, 0.03f, 8.0f},  // the cloak
+        {0.66f, 0.45f, 0.21f, 0.04f, 10.0f}, // the lining
+        {0.27f, 0.34f, 0.47f, 0.03f, 8.0f},  // the hood
+        {0.17f, 0.20f, 0.29f, 0.03f, 8.0f},  // the tunic
+        {0.40f, 0.26f, 0.15f, 0.10f, 18.0f}, // leather
+        {0.15f, 0.11f, 0.09f, 0.12f, 20.0f}, // boots
+        {0.035f, 0.035f, 0.045f, 0.0f, 1.0f},// the face in the shadow
+        {0.66f, 0.45f, 0.20f, 0.35f, 40.0f}, // brass
+    };
+    return table[std::clamp(slot, 0, kFigureSlots - 1)];
+}
+
+} // namespace avatar_detail
+
+/// The triangles of the figure for one frame. The mesh is made in the local space of the figure and then put in the
+/// world: turned by `yaw` and moved to `feet`.
+inline void BuildTraveller(const TravellerInput& in, const Vec3& feet, TravellerMesh& mesh,
+                           TravellerFacts* facts = nullptr)
+{
+    using namespace figure;
+    mesh.Clear();
+    Batch& cloakOuter = mesh.batch[static_cast<int>(Slot::Cloak)];
+    Batch& lining = mesh.batch[static_cast<int>(Slot::Lining)];
+    Batch& hoodOuter = mesh.batch[static_cast<int>(Slot::Hood)];
+    Batch& tunic = mesh.batch[static_cast<int>(Slot::Tunic)];
+    Batch& leather = mesh.batch[static_cast<int>(Slot::Leather)];
+    Batch& boot = mesh.batch[static_cast<int>(Slot::Boot)];
+    Batch& shadow = mesh.batch[static_cast<int>(Slot::Shadow)];
+    Batch& brass = mesh.batch[static_cast<int>(Slot::Brass)];
+
+    const float pi = 3.1415927f;
+    const float v = std::max(0.0f, in.speed);
+    const float gaitW = Smooth(0.25f, 1.6f, v) * (in.grounded ? 1.0f : 0.0f); // how much of a gait
+    const float run01 = Smooth(2.5f, 5.5f, v);
+    const float speed01 = std::clamp(v / 8.8f, 0.0f, 1.0f);
+    const float air = std::clamp(in.air, 0.0f, 1.0f);
+    const float crouch = std::clamp(in.landWeight, 0.0f, 1.0f) * (1.0f - air);
+    const float rising = std::clamp(in.verticalSpeed / 12.0f, 0.0f, 1.0f);
+    const float falling = std::clamp(-in.verticalSpeed / 12.0f, 0.0f, 1.0f);
+    const float stance = GaitStance(v);
+
+    // ---- the hips: the height of the pelvis (lower in a run, lower again in a landing), and a swing of the shoulders
+    // against them
+    const float pRight = in.phase;
+    const float pLeft = in.phase + 0.5f;
+    const float bob = (0.016f * (1.0f - run01) - 0.036f * run01) * std::cos(4.0f * pi * (in.phase - 0.5f * stance));
+    float hipDesired = kStandHip + gaitW * bob;
+    hipDesired -= 0.30f * crouch;
+    const float hipX = 0.092f;
+
+    // ---- the legs: an ankle target for each leg, mixed from standing, the gait, the air and the landing; then the two
+    // bones
+    struct LegOut
+    {
+        Vec3 hip, knee, ankle;
+        float pitch;
+    };
+    LegOut leg[2];
+    float tzs[2] = {0.0f, 0.0f};
+    float tys[2] = {kAnkle, kAnkle};
+    float pitches[2] = {0.0f, 0.0f};
+    for (int side = 0; side < 2; ++side) // 0: left, 1: right
+    {
+        const LegPath path = GaitLegPath(side == 1 ? pRight : pLeft, std::max(v, 0.3f));
+        // standing: the foot under the hip, a little out
+        float tz = 0.0f;
+        float ty = kAnkle;
+        float pitch = 0.0f;
+        tz = path.z * gaitW;
+        ty = kAnkle + (path.y - kAnkle) * gaitW;
+        pitch = path.pitch * gaitW;
+        // a landing: the feet stay, the hips come down (the knees bend by themselves); the feet are a little apart
+        tz += (side == 0 ? 0.10f : -0.04f) * crouch;
+        // the air: the left leg leads. Rising: the knee comes up and forward; falling: the legs reach down for the
+        // floor
+        const bool lead = side == 0;
+        const float airZ = lead ? 0.30f + 0.10f * rising - 0.12f * falling : -0.16f + 0.08f * rising + 0.04f * falling;
+        const float airY = lead ? kAnkle + 0.36f + 0.16f * rising - 0.34f * falling
+                                : kAnkle + 0.22f + 0.14f * rising - 0.26f * falling;
+        tz += (airZ - tz) * air;
+        ty += (airY - ty) * air;
+        pitch += ((lead ? -0.35f : -0.55f) * (1.0f - falling) - pitch) * air;
+        tzs[side] = tz;
+        tys[side] = ty;
+        pitches[side] = pitch;
+    }
+    // the hips are as high as he wants them, and no higher than the legs reach the feet that stand: a foot far ahead of
+    // or behind the hip pulls the hip down (the bob of a stride, with no hand-made curve)
+    float hipY = hipDesired;
+    for (int side = 0; side < 2; ++side)
+    {
+        const float r = kThigh + kShin - 0.022f;
+        hipY = std::min(hipY, tys[side] + std::sqrt(std::max(0.0f, r * r - tzs[side] * tzs[side])));
+    }
+    for (int side = 0; side < 2; ++side)
+    {
+        const float sx = side == 0 ? -1.0f : 1.0f;
+        LegOut& l = leg[side];
+        l.hip = {sx * hipX, hipY, 0.0f};
+        const LegAngles a = SolveLeg(tzs[side], hipY - tys[side]);
+        l.knee = {l.hip.x, l.hip.y - kThigh * std::cos(a.thigh), l.hip.z + kThigh * std::sin(a.thigh)};
+        const float shin = a.thigh - a.knee; // the shin turns back from the thigh
+        l.ankle = {l.hip.x, l.knee.y - kShin * std::cos(shin), l.knee.z + kShin * std::sin(shin)};
+        l.pitch = pitches[side];
+    }
+
+    // ---- the body: a lean into the run, a turn of the shoulders against the hips, a breath
+    const float lean = 0.025f + 0.10f * run01 + 0.10f * Smooth(5.5f, 8.8f, v) + 0.08f * air + 0.16f * crouch;
+    const float twist = gaitW * (0.10f + 0.12f * run01) * std::sin(2.0f * pi * in.phase);
+    const float breath = 0.004f * std::sin(in.seconds * 1.8f) * (1.0f - gaitW);
+    const Vec3 pivot{0.0f, 0.98f, 0.0f};
+    const float lift = hipY - kStandHip;
+    const auto torso = [&](const Vec3& p, float turnWeight) -> Vec3
+    {
+        Vec3 q = Sub(p, pivot);
+        q = TurnX(q, lean * std::clamp((p.y - 0.55f) / 0.45f, 0.0f, 1.0f));
+        q = TurnY(q, twist * turnWeight * std::clamp((p.y - 0.95f) / 0.45f, 0.0f, 1.0f));
+        return {pivot.x + q.x, pivot.y + q.y + lift + breath * (p.y - 0.9f), pivot.z + q.z};
+    };
+
+    // the legs, as capsules: trousers, and boots
+    for (int side = 0; side < 2; ++side)
+    {
+        const LegOut& l = leg[side];
+        Capsule(tunic, l.hip, l.knee, 0.074f, 0.062f, 10, 3);
+        Capsule(tunic, l.knee, l.ankle, 0.061f, 0.050f, 10, 3);
+        // the boot: a shaft up the shin and a foot that is turned by the pitch about the ankle
+        const Vec3 shaftTop = Add(l.ankle, Mul(Normalize(Sub(l.knee, l.ankle)), 0.19f));
+        Capsule(boot, Add(l.ankle, Mul(Normalize(Sub(l.knee, l.ankle)), 0.01f)), shaftTop, 0.053f, 0.058f, 10, 3);
+        const Vec3 footDir = TurnX(Vec3{0.0f, 0.0f, 1.0f}, -l.pitch); // toes forward (pitch: toes up)
+        const Vec3 footUp = TurnX(Vec3{0.0f, 1.0f, 0.0f}, -l.pitch);
+        const Vec3 footMid = Add(Add(l.ankle, Mul(footDir, 0.075f)), Mul(footUp, -0.045f));
+        Ellipsoid(boot, footMid, footDir, {1.0f, 0.0f, 0.0f}, 0.108f, 0.054f, 0.046f, 10, 6);
+    }
+
+    // the jacket and the belt (under the cloak: seen through the opening of it)
+    {
+        const Vec3 c0 = torso({0.0f, 1.17f, -0.005f}, 1.0f);
+        Ellipsoid(tunic, c0, TurnX(Vec3{0.0f, 1.0f, 0.0f}, lean), {1.0f, 0.0f, 0.0f}, 0.285f, 0.165f, 0.108f, 14, 8);
+        const Vec3 b0 = torso({0.0f, 0.975f, 0.0f}, 1.0f);
+        // a flat ring of leather: a short cylinder (a capsule that is nearly a disc)
+        const Vec3 beltAxis = TurnX(Vec3{0.0f, 1.0f, 0.0f}, lean * 0.7f);
+        Ellipsoid(leather, b0, beltAxis, {1.0f, 0.0f, 0.0f}, 0.026f, 0.178f, 0.126f, 18, 4);
+        const Vec3 bk = torso({0.0f, 0.975f, 0.127f}, 1.0f);
+        Ellipsoid(brass, bk, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, 0.010f, 0.030f, 0.026f, 8, 3);
+    }
+
+    // ---- the arms: shoulders under the cloak, the left arm free and swinging, the right arm holding the lantern
+    Vec3 handR{};
+    Vec3 handL{};
+    {
+        const float armA = 0.16f + 0.34f * run01 + 0.12f * Smooth(5.5f, 8.8f, v);
+        const LegPath rightLeg = GaitLegPath(pRight, std::max(v, 0.3f));
+        const LegPath leftLeg = GaitLegPath(pLeft, std::max(v, 0.3f));
+        const float sweepNorm = 1.0f / std::max(0.2f, GaitSweep(std::max(v, 0.3f)));
+        // the left arm goes with the right leg
+        const float swingL = std::clamp(rightLeg.z * sweepNorm * 1.6f, -1.0f, 1.0f);
+        for (int side = 0; side < 2; ++side)
+        {
+            const float sx = side == 0 ? -1.0f : 1.0f;
+            const bool holds = side == 1 && in.carried;
+            float sa = 0.0f; // the angle of the upper arm from straight down, forward: +
+            float ef = 0.0f; // the bend of the elbow
+            if (side == 0)
+            {
+                sa = (0.08f + armA * swingL) * gaitW + 0.05f * (1.0f - gaitW);
+                ef = 0.30f + 0.55f * run01 + 0.25f * Smooth(5.5f, 8.8f, v);
+            }
+            else
+            {
+                const float swingR = std::clamp(leftLeg.z * sweepNorm * 1.6f, -1.0f, 1.0f);
+                sa = holds ? 0.16f + 0.10f * swingR * gaitW : (0.08f + armA * swingR) * gaitW;
+                ef = holds ? 1.20f + 0.18f * run01 : 0.30f + 0.55f * run01;
+                if (holds)
+                {
+                    sa += (1.70f - sa) * in.raise;
+                    ef += (0.45f - ef) * in.raise;
+                }
+            }
+            // in the air the arms go up and out; in a landing they come forward for the balance
+            const float saAir =
+                side == 0 ? 0.80f + 0.80f * rising - 0.20f * falling : (holds ? 0.45f + 0.20f * rising : 0.55f);
+            sa += (saAir - sa) * air * (holds ? 0.5f : 1.0f);
+            sa += (0.55f - sa) * 0.5f * crouch;
+            const Vec3 shoulder = torso({sx * 0.185f, 1.355f, 0.0f}, 1.0f);
+            const Vec3 d1 = TurnX(Vec3{0.0f, -1.0f, 0.0f}, -sa);
+            const Vec3 d2 = TurnX(Vec3{0.0f, -1.0f, 0.0f}, -(sa + ef));
+            // the arm hangs a little out from the body, and the lean of the body carries it
+            const Vec3 out1{sx * (0.022f + 0.10f * air * (holds ? 0.3f : 1.0f)), 0.0f, 0.0f};
+            const Vec3 elbow = Add(Add(shoulder, Mul(d1, 0.285f)), out1);
+            const float spread = 0.11f * air * (holds ? 0.3f : (0.5f + 0.5f * falling));
+            const Vec3 wrist = Add(Add(elbow, Mul(d2, 0.255f)), Vec3{sx * spread, 0.0f, 0.0f});
+            Capsule(tunic, shoulder, elbow, 0.052f, 0.043f, 9, 3);
+            Capsule(tunic, elbow, wrist, 0.043f, 0.036f, 9, 3);
+            const Vec3 palm = Add(wrist, Mul(d2, 0.055f));
+            Ellipsoid(leather, palm, d2, {1.0f, 0.0f, 0.0f}, 0.052f, 0.034f, 0.028f, 9, 5);
+            Capsule(leather, Sub(wrist, Mul(d2, 0.02f)), Add(wrist, Mul(d2, 0.03f)), 0.046f, 0.046f, 9, 2); // the cuff
+            (holds ? handR : handL) = palm;
+        }
+    }
+
+    // ---- the head: the shadow of a face, in a hood
+    const Vec3 head = torso({0.0f, 1.560f, 0.005f}, 0.35f);
+    {
+        const Vec3 faceAt = Add(head, Vec3{0.0f, -0.014f, 0.040f});
+        Ellipsoid(shadow, faceAt, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, 0.100f, 0.090f, 0.105f, 14, 8);
+        Grid g;
+        const int rows = 16;
+        const int cols = 28;
+        g.Resize(rows, cols);
+        const float rx = 0.130f;
+        const float ry = 0.152f;
+        const float rz = 0.150f;
+        const float thetaMax = 2.55f;
+        const float thetaC = 1.50f;
+        const float thetaH = 0.56f;
+        const float lambdaMax = 0.66f;
+        const float flutter = std::sin(in.seconds * 5.0f + 1.0f) * (0.004f + 0.012f * speed01);
+        for (int r = 0; r < rows; ++r)
+        {
+            const float theta = thetaMax * static_cast<float>(r) / static_cast<float>(rows - 1);
+            const float dv = (theta - thetaC) / thetaH;
+            const float l0 = std::fabs(dv) < 1.0f ? lambdaMax * std::sqrt(1.0f - dv * dv) : 0.0f;
+            for (int c = 0; c < cols; ++c)
+            {
+                const float u = static_cast<float>(c) / static_cast<float>(cols - 1);
+                const float lambda = l0 + u * (2.0f * pi - 2.0f * l0);
+                const float st = std::sin(theta);
+                // below the face the hood becomes a cowl that spreads over the shoulders
+                const float cowl = 1.0f + 0.75f * Smooth(1.75f, 2.55f, theta);
+                const float brow = 0.040f * std::max(0.0f, std::cos(lambda)) *
+                                   std::exp(-((theta - 0.90f) / 0.30f) * ((theta - 0.90f) / 0.30f));
+                Vec3 p{rx * cowl * st * std::sin(lambda), ry * std::cos(theta),
+                       (rz * cowl * st + brow) * std::cos(lambda)};
+                // the peak: the cloth at the back of the crown is drawn out into a point that droops, and lifts a
+                // little in a run
+                const float back = std::exp(-((theta - 0.55f) / 0.40f) * ((theta - 0.55f) / 0.40f)) *
+                                   std::exp(-((lambda - pi) / 0.60f) * ((lambda - pi) / 0.60f));
+                p = Add(p, Mul(Vec3{0.0f, -0.55f + 0.55f * (run01 + 0.4f * in.billow), -1.0f}, 0.150f * back));
+                p.z -= flutter * back;
+                g.p[g.At(r, c)] = Add(head, p);
+                Vec3 nn{p.x / (rx * rx), p.y / (ry * ry), p.z / (rz * rz)};
+                g.n[g.At(r, c)] = Normalize(nn);
+            }
+        }
+        // the hood goes on the head that the torso turns: the points are already in the world of the torso (head)
+        AddSheet(hoodOuter, lining, lining, g, 0.020f, true, true, false, false);
+    }
+
+    // the clasp at the throat
+    {
+        const Vec3 clasp = torso({0.0f, 1.395f, 0.128f}, 1.0f);
+        Ellipsoid(brass, clasp, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, 0.012f, 0.026f, 0.026f, 8, 3);
+    }
+
+    // ---- the cloak: a sheet from the shoulders to the knees, open at the front below the throat
+    {
+        Grid g;
+        const int rows = 17;
+        const int cols = 31;
+        g.Resize(rows, cols);
+        static const float sx[7] = {0.0f, 0.06f, 0.14f, 0.30f, 0.60f, 0.82f, 1.0f};
+        static const float rxs[7] = {0.165f, 0.245f, 0.282f, 0.300f, 0.340f, 0.375f, 0.405f};
+        static const float rzs[7] = {0.125f, 0.165f, 0.195f, 0.220f, 0.270f, 0.305f, 0.335f};
+        static const float gaps[7] = {0.16f, 0.30f, 0.70f, 1.05f, 1.10f, 1.04f, 0.97f};
+        const float wind = 0.03f + 0.42f * speed01 * speed01 + 0.09f * run01;
+        const float flutterAmp = 0.010f + 0.030f * speed01;
+        for (int r = 0; r < rows; ++r)
+        {
+            const float s = static_cast<float>(r) / static_cast<float>(rows - 1);
+            const float gap = Prof(sx, gaps, 7, s) + (0.9f * wind + 0.10f * run01) * Smooth(0.15f, 0.7f, s);
+            for (int c = 0; c < cols; ++c)
+            {
+                const float u = static_cast<float>(c) / static_cast<float>(cols - 1);
+                // from the front, round the right side, the back, the left
+                const float alpha = gap + u * (2.0f * pi - 2.0f * gap);
+                const float sa = std::sin(alpha);
+                const float ca = std::cos(alpha);
+                const float back = std::pow(std::max(0.0f, -ca), 1.2f);
+                const float front = std::max(0.0f, ca);
+                const float hem = 0.50f + 0.065f * (ca + 1.0f) * 0.5f + 0.022f * std::sin(3.0f * alpha + 0.7f);
+                float y = 1.445f - s * (1.445f - hem);
+                // the folds: pleats that run down the cloth, deeper toward the hem (they are what the ink lines are
+                // drawn on)
+                const float fold =
+                    1.0f + 0.075f * std::pow(s, 0.9f) * std::sin(7.0f * alpha + 0.9f * std::sin(2.5f * s));
+                float rxv = Prof(sx, rxs, 7, s) * fold;
+                float rzv = Prof(sx, rzs, 7, s) * fold;
+                // the fall and the landing: out and up; the rise: in
+                const float outward = 1.0f + 0.50f * in.billow * std::pow(s, 1.3f) + 0.34f * crouch * std::pow(s, 1.2f);
+                rxv *= outward;
+                rzv *= outward;
+                y += 0.22f * in.billow * std::pow(s, 1.3f) - 0.05f * crouch * s;
+                Vec3 p{rxv * sa, y, rzv * ca - 0.015f};
+                // the wind of the run: the back goes out behind him and the hem lifts, the front edges are blown back
+                p.z -= wind * std::pow(s, 1.6f) * back * 1.0f;
+                p.y += 0.30f * wind * s * s * back;
+                p.z -= wind * 0.55f * s * s * front;
+                // the little waves that run down the cloth
+                const float wave =
+                    std::sin(in.seconds * 6.0f + 4.2f * s - 2.3f * alpha) * flutterAmp * s * (0.35f + back);
+                p.x += wave * sa;
+                p.z += wave * ca;
+                // the lag of a turn: the lower cloth stays behind the way he turns
+                p = TurnY(p, -in.turn * 0.055f * std::pow(s, 1.3f));
+                // the top of the cloak goes with the body (the lean and the twist), the hem hangs
+                const Vec3 carried = torso(p, 1.0f);
+                g.p[g.At(r, c)] = Lerp(carried, Vec3{p.x, p.y + lift * 0.4f, p.z}, Smooth(0.08f, 0.85f, s));
+            }
+        }
+        GridNormals(g, {0.0f, 0.0f, 0.0f});
+        AddSheet(cloakOuter, lining, lining, g, 0.018f, true, true, false, true);
+    }
+
+    // ---- the satchel at the left hip on a strap over the shoulder: in front of the jacket, seen through the opening
+    {
+        const Vec3 sh = torso({0.115f, 1.375f, 0.112f}, 1.0f);
+        const Vec3 ch = torso({0.020f, 1.185f, 0.122f}, 1.0f);
+        const Vec3 hp = torso({-0.130f, 0.990f, 0.118f}, 1.0f);
+        Capsule(leather, sh, ch, 0.0125f, 0.0125f, 6, 2);
+        Capsule(leather, ch, hp, 0.0125f, 0.0125f, 6, 2);
+        const float sway = 0.10f * std::sin(2.0f * pi * in.phase + 0.6f) * gaitW + 0.15f * run01 + 0.25f * in.billow;
+        const Vec3 hinge = torso({-0.185f, 0.975f, 0.085f}, 1.0f);
+        const Vec3 down = TurnX(Vec3{0.0f, -1.0f, 0.0f}, -sway);
+        Ellipsoid(leather, Add(hinge, Mul(down, 0.085f)), down, {1.0f, 0.0f, 0.0f}, 0.092f, 0.072f, 0.048f, 10, 6);
+        Ellipsoid(leather, Add(hinge, Mul(down, 0.028f)), down, {1.0f, 0.0f, 0.0f}, 0.040f, 0.078f, 0.054f, 10, 4);
+        const Vec3 buckleAt = Add(Add(hinge, Mul(down, 0.050f)), Vec3{0.0f, 0.0f, 0.052f});
+        Ellipsoid(brass, buckleAt, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, 0.008f, 0.016f, 0.020f, 6, 3);
+    }
+
+    // ---- into the world: turned by the yaw and moved to the feet
+    const float sy = std::sin(in.yaw);
+    const float cy = std::cos(in.yaw);
+    const auto put = [&](const Vec3& p) -> Vec3
+    { return {feet.x + cy * p.x + sy * p.z, feet.y + p.y, feet.z - sy * p.x + cy * p.z}; };
+    for (figure::Batch& b : mesh.batch)
+    {
+        for (figure::Vertex& vx : b.v)
+        {
+            const Vec3 w = put({vx.p[0], vx.p[1], vx.p[2]});
+            vx.p[0] = w.x;
+            vx.p[1] = w.y;
+            vx.p[2] = w.z;
+            const float nx = cy * vx.n[0] + sy * vx.n[2];
+            const float nz = -sy * vx.n[0] + cy * vx.n[2];
+            vx.n[0] = nx;
+            vx.n[2] = nz;
+        }
+    }
+    if (facts != nullptr)
+    {
+        facts->hand = put(handR);
+        facts->leftFoot = put(leg[0].ankle);
+        facts->rightFoot = put(leg[1].ankle);
+        facts->hipHeight = hipY;
+    }
+    (void)handL;
+}
+
 /// The smoothed state behind an AvatarMotion: the turn of the figure, how far it is in a pose of the air and how much
-/// the cape is lifted. One per figure; call Update once a frame with the yaw that the figure is drawn at.
+/// the cloak is lifted. One per figure; call Update once a frame with the yaw that the figure is drawn at.
 class AvatarMotionState
 {
   public:
@@ -107,12 +654,12 @@ class AvatarMotionState
         m_lastYaw = yaw;
         const float rate = step / dt;
         m_motion.turn += (std::clamp(rate, -8.0f, 8.0f) - m_motion.turn) * (1.0f - std::exp(-10.0f * dt));
-        const float airTarget = player.Grounded() || player.Mantling() ? 0.0f : 1.0f;
-        // into a pose of the air quickly, out of it a little slower
+        const float airTarget = player.Grounded() ? 0.0f : 1.0f;
+        // into a pose of the air quickly, out of it slower
         const float airRate = airTarget > m_motion.air ? 24.0f : 14.0f;
         m_motion.air += (airTarget - m_motion.air) * (1.0f - std::exp(-airRate * dt));
         const float billowTarget = AvatarBillowOf(player.VerticalSpeed());
-        // the cape lifts quickly and settles slowly
+        // the cloak lifts quickly, settles slowly
         const float billowRate = billowTarget > m_motion.billow ? 14.0f : 8.0f;
         m_motion.billow += (billowTarget - m_motion.billow) * (1.0f - std::exp(-billowRate * dt));
     }
@@ -127,342 +674,66 @@ class AvatarMotionState
     float m_lastYaw = 0.0f;
 };
 
+/// Adds the figure to the table of objects: a batch of the mesh for each material that has triangles (the shapes
+/// Figure0 ..
+/// Figure7 of scene/SceneData.h, drawn with the mesh that the owner gave to the renderer), the lantern in the hand and
+/// its flame. `mesh` is filled (the owner gives it to the renderer: Models::SetFigure). Returns the new count; the
+/// count as it was when the table has no room.
 inline int AddTownAvatar(scene::SceneObject* out, int count, int capacity, const Player& player, float yaw, float phase,
-                         float gait, bool carried, const Flame* flame = nullptr, float raise = 0.0f,
-                         float seconds = 0.0f, Vec3* lamp = nullptr, const AvatarMotion* motion = nullptr)
+                         float speed, bool carried, const Flame* flame, float raise, float seconds, Vec3* lamp,
+                         const AvatarMotion* motion, TravellerMesh* mesh)
 {
     const int flameParts = carried && flame != nullptr ? kFlameObjects : 0;
-    if (out == nullptr || count < 0 || count > capacity ||
-        capacity - count < kAvatarBodyObjects + (carried ? kLanternModelObjects : 0) + flameParts)
+    if (out == nullptr || mesh == nullptr || count < 0 || count > capacity ||
+        capacity - count < kFigureSlots + (carried ? kLanternModelObjects : 0) + flameParts)
     {
         return count;
     }
-    using scene::ShapeKind;
-    struct Mat
-    {
-        float r, g, b, shine, power;
-    };
-    // Cloth is matte, leather a little smoother, brass a controlled highlight (docs/DESIGN.md 6.7).
-    constexpr Mat cape{0.33f, 0.41f, 0.54f, 0.04f, 8.0f};     // blue-grey, the outside of the cape
-    constexpr Mat hoodMat{0.27f, 0.34f, 0.46f, 0.04f, 8.0f};  // a little darker
-    // dull ochre: the lining (docs/DESIGN.md 6.10: never as bright as the flame)
-    constexpr Mat lining{0.60f, 0.44f, 0.22f, 0.04f, 10.0f};
-    constexpr Mat tunic{0.20f, 0.23f, 0.31f, 0.03f, 8.0f};
-    constexpr Mat leather{0.45f, 0.29f, 0.16f, 0.12f, 20.0f};
-    constexpr Mat boot{0.19f, 0.13f, 0.10f, 0.14f, 22.0f};
-    constexpr Mat brass{0.62f, 0.40f, 0.20f, 0.35f, 40.0f};
-    constexpr Mat shadow{0.045f, 0.04f, 0.05f, 0.0f, 1.0f}; // the face in the shadow of the hood: no geometry of a face
-    constexpr Mat trousers{0.17f, 0.19f, 0.24f, 0.04f, 10.0f};
-    constexpr float halfPi = 1.5707963f;
-    constexpr float pi = 3.1415927f;
-    const auto clamp01 = [](float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); };
-    const auto mix = [](float a, float b, float t) { return a + (b - a) * t; };
-    const auto smooth = [&](float e0, float e1, float v)
-    {
-        const float t = clamp01((v - e0) / (e1 - e0));
-        return t * t * (3.0f - 2.0f * t);
-    };
-
     const AvatarMotion m = motion != nullptr ? *motion : AvatarMotion{};
-    const Vec3 feet = player.Feet();
-    const float sy = std::sin(yaw);
-    const float cy = std::cos(yaw);
-    const bool pulling = player.Mantling();
-    const float pull = pulling ? player.MantleProgress() : 0.0f;
-    const float mantle = pulling ? 1.0f : 0.0f;
-    const float run = std::clamp((gait - 1.0f) / 0.6f, 0.0f, 1.0f);
-    const float g = (std::min)(gait, 1.0f);
-    const float speed01 = clamp01(gait / 1.6f);
-    const float swing = std::sin(phase) * (0.44f + 0.16f * run) * g;
-    const float air = (m.air >= 0.0f ? clamp01(m.air) : (player.Grounded() || pulling ? 0.0f : 1.0f)) * (1.0f - mantle);
-    const float lift = std::clamp(player.VerticalSpeed() / 12.0f, -1.0f, 1.0f); // + rising, - falling
-    const float rising = clamp01(lift);
-    const float falling = clamp01(-lift);
-    const float crouch = clamp01(player.LandWeight()) * (1.0f - mantle);
-    const float billow = motion != nullptr ? m.billow : AvatarBillowOf(player.VerticalSpeed());
-    const float easeUp = smooth(0.50f, 1.0f, pull); // the last of the pull-up: he stands up
-    const float lean = 0.16f * run + 0.07f * air + 0.10f * crouch + 0.35f * mantle * (1.0f - easeUp);
-    const float raised = std::clamp(raise, 0.0f, 1.0f);
-    const float lc = std::cos(lean);
-    const float ls = std::sin(lean);
-
-    // ---- the legs first: the body stands on whichever foot is lowest
-    constexpr float thighLen = 0.36f;
-    constexpr float shinLen = 0.36f;
-    constexpr float hipRest = 0.82f;
-    constexpr float ankleRest = 0.10f;
-    struct Leg
+    TravellerInput in;
+    in.yaw = yaw;
+    in.phase = phase;
+    in.speed = speed;
+    in.grounded = player.Grounded();
+    in.air = m.air >= 0.0f ? std::clamp(m.air, 0.0f, 1.0f) : (player.Grounded() ? 0.0f : 1.0f);
+    in.verticalSpeed = player.VerticalSpeed();
+    in.landWeight = player.LandWeight();
+    in.turn = m.turn;
+    in.billow = motion != nullptr ? m.billow : AvatarBillowOf(player.VerticalSpeed());
+    in.raise = std::clamp(raise, 0.0f, 1.0f);
+    in.carried = carried;
+    in.seconds = seconds;
+    TravellerFacts facts;
+    BuildTraveller(in, player.Feet(), *mesh, &facts);
+    for (int slot = 0; slot < kFigureSlots; ++slot)
     {
-        float side, thigh, shin, hipX;
-        float kneeY, kneeZ, ankleY, ankleZ; // relative to the hip
-    };
-    const auto legOf = [&](float side)
-    {
-        Leg l{};
-        l.side = side;
-        l.hipX = side * 0.115f;
-        // + is a foot behind. On the ground a leg that swings forward bends its knee.
-        const float forward = (std::max)(0.0f, -side * std::cos(phase)) * g;
-        float thigh = side * swing;
-        float shin = thigh + 0.95f * forward;
-        // the air: the left leg leads. Rising, the knee comes up and forward; falling, the legs reach down for the
-        // floor.
-        const bool lead = side < 0.0f;
-        const float thighAir =
-            lead ? -0.45f - 0.35f * rising + 0.15f * falling : 0.25f + 0.15f * rising - 0.10f * falling;
-        const float shinAir =
-            thighAir +
-            (lead ? 0.45f + 0.75f * rising - 0.25f * falling : 0.45f + 0.35f * rising - 0.30f * falling);
-        thigh = mix(thigh, thighAir, air);
-        shin = mix(shin, shinAir, air);
-        // a landing bends both knees
-        const float thighLand = -0.95f * crouch;
-        thigh = mix(thigh, thighLand, crouch);
-        shin = mix(shin, thighLand + 1.85f * crouch, crouch);
-        // a pull-up: the left knee comes up onto the ledge, the right leg hangs and then follows
-        const float thighPull = lead ? -1.15f + 0.90f * easeUp : -0.35f + 0.35f * easeUp;
-        const float shinPull = thighPull + (lead ? 1.55f - 1.10f * easeUp : 0.90f - 0.70f * easeUp);
-        thigh = mix(thigh, thighPull, mantle);
-        shin = mix(shin, shinPull, mantle);
-        l.thigh = thigh;
-        l.shin = shin;
-        l.kneeY = -thighLen * std::cos(l.thigh);
-        l.kneeZ = -thighLen * std::sin(l.thigh);
-        l.ankleY = l.kneeY - shinLen * std::cos(l.shin);
-        l.ankleZ = l.kneeZ - shinLen * std::sin(l.shin);
-        return l;
-    };
-    const Leg legs[2] = {legOf(-1.0f), legOf(1.0f)};
-    // The lowest ankle is on the floor; the hips come down as the legs spread (a little less than that, so that a
-    // stride is a stride and not a squat) and all the way down in a landing. In the air and in a pull-up the feet are
-    // not on a floor.
-    const float hipsLow = ankleRest - (std::min)(legs[0].ankleY, legs[1].ankleY);
-    const float onFloor = (1.0f - air) * (1.0f - mantle);
-    const float up = onFloor * (std::min)(0.0f, mix(0.75f, 1.0f, crouch) * (hipsLow - hipRest));
-
-    const auto world = [&](const Vec3& p) -> Vec3
-    { return {feet.x + cy * p.x + sy * p.z, feet.y + p.y, feet.z - sy * p.x + cy * p.z}; };
-    const auto part =
-        [&](ShapeKind shape, const Vec3& p, const Vec3& size, const Mat& mat, float tilt = 0.0f, float yawOffset = 0.0f)
-    {
+        if (mesh->batch[static_cast<std::size_t>(slot)].Triangles() == 0)
+        {
+            continue;
+        }
+        const avatar_detail::Colour c = avatar_detail::SlotColour(slot);
         scene::SceneObject o{};
-        const Vec3 w = world(p);
-        o.shape = shape;
-        o.position[0] = w.x;
-        o.position[1] = w.y;
-        o.position[2] = w.z;
-        o.scale[0] = size.x;
-        o.scale[1] = size.y;
-        o.scale[2] = size.z;
-        o.colorSrgb[0] = mat.r;
-        o.colorSrgb[1] = mat.g;
-        o.colorSrgb[2] = mat.b;
-        o.yaw = yaw + yawOffset;
-        o.tilt = tilt;
-        o.shineStrength = mat.shine;
-        o.shininess = mat.power;
+        o.shape = static_cast<scene::ShapeKind>(static_cast<int>(scene::ShapeKind::Figure0) + slot);
+        o.scale[0] = o.scale[1] = o.scale[2] = 1.0f;
+        o.colorSrgb[0] = c.r;
+        o.colorSrgb[1] = c.g;
+        o.colorSrgb[2] = c.b;
+        o.shineStrength = c.shine;
+        o.shininess = c.power;
         o.layerMask = scene::kLayerBoth;
+        // not "the city": the figure keeps its colours and takes no tint or moss of the stone of the layer
+        o.glow = 0.002f;
         out[count++] = o;
-    };
-    // The upper body leans about the waist (forward when he runs, forward again in a pull-up).
-    constexpr float waistY = 0.98f;
-    const auto onTorso = [&](float x, float y, float z) -> Vec3
-    {
-        const float dy = y - waistY;
-        return {x, waistY + up + dy * lc - z * ls, dy * ls + z * lc};
-    };
-    // A cylinder between two points of the plane of the body (a limb): a is the upper end.
-    const auto limb = [&](const Vec3& a, const Vec3& b, float diameter, const Mat& mat)
-    {
-        const float dy = b.y - a.y;
-        const float dz = b.z - a.z;
-        part(ShapeKind::Cylinder, {a.x, 0.5f * (a.y + b.y), 0.5f * (a.z + b.z)},
-             {diameter, std::hypot(dy, dz), diameter}, mat, std::atan2(-dz, -dy));
-    };
-    // The centre of a strip of cloth that hangs from `hinge` and swings back by `angle`.
-    const auto hung = [](const Vec3& hinge, float length, float angle) -> Vec3
-    { return {hinge.x, hinge.y - 0.5f * length * std::cos(angle), hinge.z - 0.5f * length * std::sin(angle)}; };
-
-    // ---- the body under the cape: the tunic, the belt with its buckle and a pouch
-    const float breath = 0.004f * std::sin(seconds * 1.7f) * (1.0f - g);
-    part(ShapeKind::Sphere, onTorso(0.0f, 1.20f + breath, 0.0f), {0.40f, 0.42f, 0.27f}, tunic, lean);
-    part(ShapeKind::Cylinder, {0.0f, 0.72f + up, 0.0f}, {0.38f, 0.52f, 0.30f}, tunic);
-    part(ShapeKind::Cylinder, onTorso(0.0f, 0.985f, 0.0f), {0.35f, 0.045f, 0.27f}, leather, lean);
-    part(ShapeKind::Cube, onTorso(0.0f, 0.985f, 0.136f), {0.07f, 0.055f, 0.02f}, brass, lean);
-
-    // ---- the shoulders and the head: a cape over the shoulders, a collar of lining and a brass clasp, a cowl at the
-    // back of the neck, the shadow of a face in a round hood with a peak and a lining round the opening, and a tassel
-    // on the hood
-    part(ShapeKind::Sphere, onTorso(0.0f, 1.36f, -0.03f), {0.50f, 0.20f, 0.40f}, cape, lean);
-    part(ShapeKind::Cylinder, onTorso(0.0f, 1.43f, 0.0f), {0.24f, 0.075f, 0.225f}, lining, lean);
-    part(ShapeKind::Sphere, onTorso(0.0f, 1.395f, 0.125f), {0.055f, 0.055f, 0.055f}, brass, lean);
-    part(ShapeKind::Sphere, onTorso(0.0f, 1.42f, -0.12f), {0.30f, 0.20f, 0.20f}, hoodMat, lean);
-    part(ShapeKind::Sphere, onTorso(0.0f, 1.535f, 0.09f), {0.19f, 0.20f, 0.19f}, shadow, lean * 0.4f);
-    part(ShapeKind::Sphere, onTorso(0.0f, kAvatarStature - 0.17f, -0.02f), {0.35f, 0.34f, 0.38f}, hoodMat, lean * 0.4f);
-    // the peak of the hood: a cone of cloth that points back and a little down and lifts at a run; a tassel of lining
-    // hangs from its tip and swings (it is the last of the parts of the head, after the eyes)
-    const float peak = -2.25f + 0.40f * run + 0.30f * billow + lean * 0.4f;
-    part(ShapeKind::Sphere, onTorso(0.0f, 1.57f, -0.235f), {0.14f, 0.28f, 0.14f}, hoodMat, peak);
-    // (a ring stands in the plane of the face when it is tilted a quarter turn about X)
-    part(ShapeKind::Torus, onTorso(0.0f, 1.535f, 0.115f), {0.15f, 0.085f, 0.15f}, lining, halfPi + lean * 0.4f);
-    {
-        const float tipY = 1.57f + 0.14f * std::cos(peak);
-        const float tipZ = -0.235f + 0.14f * std::sin(peak);
-        const float tassel =
-            0.20f + 0.80f * run + 0.50f * billow + 0.10f * std::sin(seconds * 3.4f + 1.1f) * (0.4f + speed01);
-        const Vec3 hinge = onTorso(0.0f, tipY, tipZ);
-        part(ShapeKind::Sphere, hung(hinge, 0.13f, tassel), {0.065f, 0.13f, 0.065f}, lining, tassel);
     }
-
-    // ---- the satchel on the left hip, on a strap over the left shoulder; it swings with the stride and the jump
-    {
-        const float sway = 0.10f * std::sin(phase + 0.6f) * g + 0.14f * run + 0.25f * billow;
-        const Vec3 hinge = onTorso(-0.30f, 0.95f, 0.10f);
-        part(ShapeKind::Cube, hung(hinge, 0.22f, sway), {0.15f, 0.22f, 0.10f}, leather, sway);
-        part(ShapeKind::Cube, hung(hinge, 0.06f, sway * 0.8f), {0.16f, 0.07f, 0.11f}, leather, sway * 0.8f);
-        Vec3 clasp = hung(hinge, 0.075f, sway);
-        clasp.z += 0.055f;
-        part(ShapeKind::Cube, clasp, {0.03f, 0.04f, 0.012f}, brass, sway);
-        part(ShapeKind::Cube, onTorso(-0.255f, 1.16f, 0.105f), {0.04f, 0.46f, 0.02f}, leather, lean);
-        part(ShapeKind::Cube, onTorso(0.17f, 0.96f, 0.16f), {0.07f, 0.085f, 0.05f}, leather, lean);
-    }
-
-    // ---- the legs: a thigh, a knee, a shin, the shaft of a boot, the boot and its cap
-    for (const Leg& l : legs)
-    {
-        const Vec3 hip{l.hipX, hipRest + up, 0.0f};
-        const Vec3 knee{l.hipX, hip.y + l.kneeY, l.kneeZ};
-        const Vec3 ankle{l.hipX, hip.y + l.ankleY, l.ankleZ};
-        limb(hip, knee, 0.135f, trousers);
-        part(ShapeKind::Sphere, knee, {0.125f, 0.125f, 0.125f}, trousers);
-        limb(knee, ankle, 0.11f, trousers);
-        const float up2 = 0.075f; // the shaft stands on the shin
-        part(ShapeKind::Cylinder, {ankle.x, ankle.y + up2 * std::cos(l.shin), ankle.z + up2 * std::sin(l.shin)},
-             {0.145f, 0.20f, 0.145f}, boot, l.shin);
-        const float toe = 0.4f * l.shin; // a foot behind lifts its heel, a foot ahead its toe
-        part(ShapeKind::Cube, {ankle.x, ankle.y - 0.045f, ankle.z + 0.03f}, {0.145f, 0.10f, 0.20f}, boot, toe);
-        part(ShapeKind::Sphere, {ankle.x, ankle.y - 0.05f, ankle.z + 0.15f}, {0.145f, 0.095f, 0.13f}, boot, toe);
-    }
-
-    // ---- the arms: an upper arm, a forearm, a cuff and a hand; the right hand holds the lantern
-    Vec3 hand{};
-    for (int i = -1; i <= 1; i += 2)
-    {
-        const float side = static_cast<float>(i);
-        const bool holds = i == 1 && carried;
-        const float swingAngle = -0.8f * side * swing;
-        // in the air the arms go up and forward, higher while he rises, and out while he falls
-        const float armAir =
-            side < 0.0f ? -0.55f - 0.90f * rising - 0.60f * falling : -0.40f - 0.50f * rising - 0.30f * falling;
-        float shoulderAngle = mix(swingAngle - 0.0f, armAir, air);
-        float flex = mix(0.20f + 0.45f * run, 0.25f + 0.35f * rising, air);
-        // a landing: the arms come forward a little for the balance
-        shoulderAngle = mix(shoulderAngle, -0.55f, 0.6f * crouch);
-        if (holds)
-        {
-            const float lanternAngle = mix(-0.42f - 0.20f * swing, -0.55f - 0.45f * rising, air);
-            shoulderAngle = lanternAngle;
-            flex = 1.0f;
-            shoulderAngle += (-1.75f - shoulderAngle) * raised;
-            flex += (0.85f - flex) * raised;
-        }
-        // a pull-up: the left hand reaches up for the ledge, the right one (with the lantern) forward
-        const float reachAngle = side < 0.0f ? -2.75f + 1.45f * easeUp : -2.05f + 1.30f * easeUp;
-        const float reachFlex = (side < 0.0f ? 0.10f : 0.60f) + 0.35f * easeUp;
-        shoulderAngle = mix(shoulderAngle, reachAngle, mantle);
-        flex = mix(flex, reachFlex, mantle);
-        const float x = side * 0.285f;
-        const Vec3 shoulder = onTorso(x, 1.34f, 0.0f);
-        const float lowerAngle = shoulderAngle - flex;
-        const Vec3 elbow{x, shoulder.y - 0.27f * std::cos(shoulderAngle), shoulder.z - 0.27f * std::sin(shoulderAngle)};
-        const Vec3 wrist{x, elbow.y - 0.25f * std::cos(lowerAngle), elbow.z - 0.25f * std::sin(lowerAngle)};
-        const Vec3 along{0.0f, -std::cos(lowerAngle), -std::sin(lowerAngle)};
-        limb(shoulder, elbow, 0.105f, tunic);
-        limb(elbow, wrist, 0.095f, tunic);
-        part(ShapeKind::Cylinder, {x, wrist.y - 0.03f * along.y, wrist.z - 0.03f * along.z}, {0.115f, 0.06f, 0.115f},
-             leather, lowerAngle);
-        const Vec3 palm{x, wrist.y + 0.045f * along.y, wrist.z + 0.045f * along.z};
-        part(ShapeKind::Sphere, palm, {0.095f, 0.095f, 0.095f}, leather);
-        if (holds)
-        {
-            hand = palm;
-        }
-    }
-
-    // ---- the cape: five gores of three panels. A gore hangs from the shoulders at its place on an ellipse; each panel
-    // hangs from the one above it and swings out by its own angle, so the cape is a bell at rest and a banner behind
-    // him at a run.
-    {
-        // 180, 140, 100
-        const float azimuth[kAvatarGores] = {pi, pi * 0.7778f, -pi * 0.7778f, pi * 0.5556f, -pi * 0.5556f};
-        const float widthTop[kAvatarGores] = {0.25f, 0.22f, 0.22f, 0.16f, 0.16f};
-        // the hem is uneven: longest at the back
-        const float hemLength[kAvatarGores] = {1.0f, 0.94f, 0.94f, 0.82f, 0.82f};
-        // the bell of the cape at rest: out by this much each
-        const float bell[kAvatarGorePanels] = {0.05f, 0.08f, 0.11f};
-        const float windGain[kAvatarGorePanels] = {0.14f, 0.24f, 0.32f}; // the wind of the walk
-        const float widen[kAvatarGorePanels] = {1.0f, 1.25f, 1.5f};
-        constexpr float panelLength = 0.31f;
-        // each panel is drawn a little longer than it hangs, so that no gap shows at a joint
-        constexpr float overlap = 0.035f;
-        constexpr float panelThick = 0.011f;
-        const float sweep = 0.10f * speed01 + 0.85f * speed01 * speed01; // the cape streams behind him as he speeds up
-        for (int gi = 0; gi < kAvatarGores; ++gi)
-        {
-            const float az0 = azimuth[gi];
-            // the hinge stays where it is, but the wind turns the direction in which a gore swings toward the back: at
-            // a run all five lay themselves out behind him in a row, not out to the sides like wings
-            const float toBack = std::clamp(2.4f * sweep, 0.0f, 0.95f);
-            const float az = az0 + ((az0 >= 0.0f ? pi : -pi) - az0) * toBack;
-            const float ux = std::sin(az);
-            const float uz = std::cos(az);
-            const float wind = sweep * (-uz);
-            Vec3 hinge = onTorso(std::sin(az0) * 0.245f, 1.37f, std::cos(az0) * 0.20f);
-            float cumulative = 0.0f;
-            for (int k = 0; k < kAvatarGorePanels; ++k)
-            {
-                const float gf = static_cast<float>(gi);
-                const float kf = static_cast<float>(k);
-                const float flutter = (0.03f + 0.05f * speed01) * std::sin(seconds * 5.7f + 1.9f * gf + 0.8f * kf);
-                const float stride = 0.04f * std::sin(2.0f * phase + static_cast<float>(k)) * g;
-                const float turned = -0.06f * m.turn * ux * (0.6f + 0.4f * static_cast<float>(k));
-                const float poof = (0.10f + 0.12f * kf) * crouch + 0.30f * billow * (0.6f + 0.4f * kf);
-                const float increment =
-                    bell[k] + windGain[k] * wind + flutter + stride + turned + poof + 0.05f * mantle;
-                cumulative = std::clamp(cumulative + increment, -0.10f, 1.45f);
-                const float c = std::cos(cumulative);
-                const float s = std::sin(cumulative);
-                const float len = k == kAvatarGorePanels - 1 ? panelLength * hemLength[gi] : panelLength;
-                const Vec3 centre{hinge.x + ux * 0.5f * len * s, hinge.y - 0.5f * len * c,
-                                  hinge.z + uz * 0.5f * len * s};
-                const Vec3 outward{c * ux, s, c * uz}; // the normal of the panel on its outer face
-                const float w = widthTop[gi] * widen[k];
-                const float yawOffset = std::atan2(-ux, -uz);
-                part(ShapeKind::Cube,
-                     {centre.x + outward.x * panelThick, centre.y + outward.y * panelThick,
-                      centre.z + outward.z * panelThick},
-                     {w, len + overlap, 2.0f * panelThick}, cape, cumulative, yawOffset);
-                // the lining, behind it; the last panel's lining hangs a hand longer: the ochre hem
-                const float extra = k == kAvatarGorePanels - 1 ? 0.045f : 0.0f;
-                const Vec3 down{ux * s, -c, uz * s};
-                part(ShapeKind::Cube,
-                     {centre.x - outward.x * panelThick + down.x * 0.5f * extra,
-                      centre.y - outward.y * panelThick + down.y * 0.5f * extra,
-                      centre.z - outward.z * panelThick + down.z * 0.5f * extra},
-                     {w * 0.97f, len + overlap + extra, 2.0f * panelThick}, lining, cumulative, yawOffset);
-                hinge = {hinge.x + ux * len * s, hinge.y - len * c, hinge.z + uz * len * s};
-            }
-        }
-    }
-
-    // ---- the lantern, on the right hand; it swings a little as a lantern on a ring does
     if (carried)
     {
-        const float swingBack = 0.28f * std::cos(phase) * g * (1.0f - raised) + 0.10f * run +
-                                0.03f * std::sin(seconds * 1.7f) + 0.30f * billow * (1.0f - raised);
-        const Vec3 hook = world({hand.x + 0.04f, hand.y - 0.02f, hand.z}); // the ring hangs a little outside the hand
+        const float pace = std::clamp(speed / 5.5f, 0.0f, 1.2f);
+        const float swingBack = 0.30f * std::cos(6.2831853f * phase) * pace * (1.0f - in.raise) +
+                                0.10f * std::clamp(speed / 8.8f, 0.0f, 1.0f) + 0.03f * std::sin(seconds * 1.7f) +
+                                0.30f * in.billow * (1.0f - in.raise);
         Vec3 flameBase{};
         Vec3 glass{};
+        const Vec3 hook{facts.hand.x, facts.hand.y - 0.03f, facts.hand.z};
         count = AddLanternModel(out, count, capacity, hook, yaw, swingBack, seconds, &flameBase, &glass);
         if (lamp != nullptr)
         {

@@ -675,12 +675,6 @@ void TownSession::WalkAndUse(const Frame& frame)
         m_avatarYaw += error * (1.0f - std::exp(-22.0f * frame.dt));
     }
     m_avatarMotion.Update(m_player, m_avatarYaw, frame.dt);
-    const float climb = std::clamp(m_config.GetFloat("player", "mantle_height", 2.2f), 0.0f, 2.2f);
-    if (move.jumpHeld && !sinking && m_config.GetBool("player", "mantle", true) &&
-        town::TryTownMantle(m_player, m_moments, m_town, frame.solidLayer, climb))
-    {
-        DL_LOG_INFO("Player", "mantle: ledge reached");
-    }
     if (frame.usePressed && !sinking)
     {
         HandleUse(m_town, m_things, m_traces, m_lantern, m_moments, m_plain, m_player, m_camera, frame.solidLayer);
@@ -712,7 +706,7 @@ void TownSession::ReturnFromFall(const Frame& frame)
         m_boom = 0.0f;
         m_eyeFollow.Reset(m_player.Eye().y);
         m_avatarMotion.Reset(m_avatarYaw);
-        m_gaitAmount = 0.0f;
+        m_gaitSpeed = 0.0f;
         m_gaitPhase = 0.0f;
         m_stood = 0.0f;
         if (!frame.resetPressed)
@@ -749,7 +743,7 @@ void TownSession::PlaceEye(const Frame& frame)
     }
     m_landDip *= std::exp(-kLandDipReturn * frame.dt);
     Vec3 eye = m_player.Eye();
-    eye.y = m_eyeFollow.Update(eye.y, m_player.Grounded(), m_player.Mantling(), frame.dt) - m_landDip;
+    eye.y = m_eyeFollow.Update(eye.y, m_player.Grounded(), frame.dt) - m_landDip;
     if (frame.orbit)
     {
         const float pitch = std::clamp(m_camera.Pitch(), -0.90f, 0.38f);
@@ -848,19 +842,26 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const float walkSpeed = m_player.GetSettings().walkSpeed;
         // Use actual travel rather than requested velocity, so pushing into a wall does not animate a run.
         const float moved = frame.dt > 0.0f && travel <= 2.0f * walkSpeed * frame.dt ? travel : 0.0f;
-        const float targetGait =
-            m_player.Grounded() && walkSpeed > 0.0f && frame.dt > 0.0f ? moved / (walkSpeed * frame.dt) : 0.0f;
-        m_gaitAmount += (targetGait - m_gaitAmount) * (1.0f - std::exp(-18.0f * frame.dt));
+        // the speed on the ground that the legs run at, and the phase of the gait: it goes on by the metres that the
+        // body moved, so that a foot on the ground stays where it is (scene/Avatar.h)
+        const float speedNow = frame.dt > 0.0f && m_player.Grounded() ? moved / frame.dt : 0.0f;
+        m_gaitSpeed += (speedNow - m_gaitSpeed) * (1.0f - std::exp(-14.0f * frame.dt));
         if (m_player.Grounded())
         {
-            m_gaitPhase = std::remainder(m_gaitPhase + moved * 4.6f, 6.2831853f);
+            m_gaitPhase = town::AdvanceGait(m_gaitPhase, moved, std::max(m_gaitSpeed, speedNow));
         }
         if (m_boom >= 0.85f)
         {
             const town::Flame flame = m_guidance.FlameFrom(feet);
-            drawn = town::AddTownAvatar(table, drawn, kDrawCapacity, m_player, m_avatarYaw, m_gaitPhase, m_gaitAmount,
+            drawn = town::AddTownAvatar(table, drawn, kDrawCapacity, m_player, m_avatarYaw, m_gaitPhase, m_gaitSpeed,
                                         m_lantern.Carried(), &flame, m_guidance.Raise(), m_clock, &lanternAt,
-                                        &m_avatarMotion.Get());
+                                        &m_avatarMotion.Get(), &m_figure);
+            for (int slot = 0; slot < town::kFigureSlots; ++slot)
+            {
+                const figure::Batch& batch = m_figure.batch[static_cast<std::size_t>(slot)];
+                m_gpu.models.SetFigure(slot, batch.v.data(), static_cast<int>(batch.v.size()), batch.i.data(),
+                                       static_cast<int>(batch.i.size()));
+            }
         }
     }
     // the light: the lantern, the lit lamps of the mast and the bells go to the renderer, and a soft glow is drawn

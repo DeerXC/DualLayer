@@ -57,7 +57,7 @@ main
  +- render   Device, Models, MeshData, LayerRipple, Projection, ShaderCompiler, GpuDebug,
              Overlay, OverlayBatch, Font5x7, StaticBatch, Hud, MapView, Lights, ShadowMath,
              LightingSettings, LineSettings, RainSettings, GpuTimer                                 > core, scene (data only)
- +- scene    Camera, EyeFollow, SceneData, TriMath, TriMesh, Moments, Player, TownPlayer, Avatar, Town,
+ +- scene    Camera, EyeFollow, SceneData, TriMath, TriMesh, Moments, Player, TownPlayer, Figure, Avatar, Town,
              Lantern, LanternModel, Things, Ledger, Guidance, Flame, Emblems, Lamps, MapMemory, LayerGuard,
              Prompts, TownEffects                                                                     > standard library only
  +- core     Log, Assert, Config, Window                                                           > standard library, Windows
@@ -80,8 +80,9 @@ that talks to Direct3D. Everything in `scene` and the pure parts of `core` and `
 | `scene/Guidance.h`, `scene/Flame.h` | the goal (the first step of the main path not done), the progress of the player, the flame of the lantern that leans toward the goal, the two steps of H |
 | `scene/Emblems.h` | the three lamps of the signal mast, dark until the bell of their district is rung |
 | `scene/MapMemory.h`, `render/MapView.h` | what the player has seen and the markers they left; the map drawn on two sheets of tracing paper |
-| `scene/Player.h`, `scene/TownPlayer.h` | the walking body (walk, sprint, jump, landing, the timed pull-up); the town's climb (the check of a ledge, then `Player::StartMantle`) and the camera clearance |
-| `scene/Avatar.h` | the figure that is drawn: 68 parts (a hooded figure in a knee-long cape of blue-grey lined with ochre, two-bone legs and arms, a satchel, the lantern in the right hand), its poses of the air, the landing and the pull-up, and the smoothed state behind them (`AvatarMotionState`) |
+| `scene/Player.h`, `scene/TownPlayer.h` | the walking body (walk, sprint, jump, landing; there is no climb) and the camera clearance |
+| `scene/Figure.h` | the tools that make a figure out of triangles: closed shapes (tubes, capsules, ellipsoids) and sheets of cloth with two faces and a rim, with smooth normals and the winding turned outwards |
+| `scene/Avatar.h` | the traveller: one mesh of about 6,500 triangles in eight batches (cloak, lining, hood, tunic, leather, boots, the shadow of the face, brass), made on the CPU every frame from a pose: the gait (the length of a cycle and the stance from the speed, two-bone legs put on a path of the ankle), the poses of the air and the landing, the arms, the cloak and the hood as cloth moved by the wind, the lift of a fall, the lag of a turn; the lantern and its embers as objects; and the smoothed state behind them (`AvatarMotionState`) |
 | `scene/EyeFollow.h` | the height at which the third-person camera holds its eye: it lags a jump, follows stairs closely and snaps to a teleport |
 | `scene/LayerGuard.h` | refuses a switch that would put the body inside something |
 | `scene/Prompts.h` | the one key prompt, chosen from the state of the game |
@@ -233,7 +234,7 @@ of the route solver (`tests/test_route.cpp`) takes half the time.
 `Player` is three balls of the collision radius (feet, halfway, eye); the camera is the eye. A frame is cut into steps
 shorter than the radius. In each step: the ground speed moves toward the keys with an acceleration (45 m/s^2 on the ground, 14 in
 the air, where a body that is slower than its wish builds speed twice as fast as it bends: a jump is committed but a jump from
-a stand gets somewhere); gravity (44 m/s^2 while rising, 1.7 times that while falling: a full jump of 2 m is 0.55 s in the air);
+a stand gets somewhere); gravity (50 m/s^2 while rising, growing to 1.8 times that over the last 3.5 m/s of the rise, and 1.8 times while falling: a full jump of 1.8 m has its top after 0.25 s and is over after 0.45 s);
 the jump (its rise is cut when Space is let go); the move; the push-out. The push removes the part of the speed
 that goes into what was hit, so a floor ends a fall and a too steep slope turns it into a slide. The walk is taken away only
 by contacts that are not ground: `Moments::WallPush` asks each triangle on its own (a floor touched in the same step is never
@@ -242,12 +243,11 @@ decides whether the body stands (up to about 53 degrees). A body that stood and 
 ground drops by up to 0.35 m in one step (`SnapToGround`), so it walks down ramps and low steps without small hops. Coyote
 time (0.08 s) and a jump buffer (0.12 s) make the timing forgiving. A landing records how far the body fell, from the highest
 point of the flight (`LastDrop`): a fall of more than 2.6 m costs a recovery of 0.1 to 0.4 s in which the body walks at 45% and
-does not sprint, and every landing leaves a `LandWeight` that dies away in 0.3 s and is only drawn. A ledge that is grabbed in a
-jump (`TryTownMantle` checks it) is a pull-up of 0.34 s (`Player::StartMantle`): straight up, then across, the keys do nothing,
-a jump pressed in its last 0.12 s is kept for the end.
+does not sprint, and every landing leaves a `LandWeight` that dies away in 0.3 s and is only drawn. There is no climb: a ledge is
+jumped onto or it is a wall (docs/DESIGN.md 3.7).
 
-`TownSession::PlaceEye` keeps the eye of the camera in `EyeFollow`: while the body rises the eye follows slowly (at most 0.8 m
-behind), while it falls faster (at most 1.4 m ahead), on the ground it settles in about 0.3 s, a change of more than 5 m is a
+`TownSession::PlaceEye` keeps the eye of the camera in `EyeFollow`: while the body rises the eye follows slowly (at most 0.5 m
+behind), while it falls faster (at most 0.8 m ahead), on the ground it settles in about 0.3 s, a change of more than 5 m is a
 teleport and is followed at once. The figure is therefore seen to rise in the picture, and a jump has height. The eye also dips
 on a landing, by the length of the fall.
 
@@ -303,7 +303,7 @@ file gives the g++ command, which `tools/run_tests.py` reads, so there is one li
 `test_mesh.cpp` share `tests/check.h`. None needs a window or a GPU: the shader maths of `shaders/lighting.hlsli`
 is written in the part of HLSL that is also C++ and runs through `tests/hlsl_shim.h`, and `test_route.cpp` plays the main path
 of the whole town with a solver and reports any way round a puzzle. The solver has two bodies: the intended one (the step and the
-jump that the main path is made for) and a maximal one (the mantle of 2.2 m and a running jump by the rule of `tests/reach.h`, which
+jump that the main path is made for) and a maximal one (the whole jump of 1.8 m and a running jump by the rule of `tests/reach.h`, which
 `test_player.cpp` holds to the real controller), so that a way round that only the better body finds is seen too.
 
 ## Debugging

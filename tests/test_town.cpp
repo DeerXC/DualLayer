@@ -247,6 +247,7 @@ struct Walker
     town::Moments moments;
     Player body;
     int layer = 0;
+    int hops = 0; ///< how many times the walker had to hop (a facet of the ground that is too steep to walk: KI-30)
 
     explicit Walker(const town::TownData& t) : a(t.BuildMesh(0)), b(t.BuildMesh(1)), moments(&a, &b)
     {
@@ -265,18 +266,20 @@ struct Walker
         }
     }
 
-    /// Walks to (x, z) without a jump, steering round what the straight way meets. False when no steering makes
+    /// Walks to (x, z), steering round what the straight way meets and hopping once when a facet of the ground is too
+    /// steep to walk (KI-30). False when no steering and no hop makes
     /// headway, or when it falls far.
     bool WalkTo(float x, float z)
     {
         // A player steers: when the way straight at the target makes no headway for 0.4 s, the walker bends away from
         // it by an angle (to one side for 0.5 s, then to the other, with wider and then smaller angles) and tries
         // again. Only a way that no steering opens (a puzzle, a wall, a gap) ends the walk, 1.5 s after the last try.
-        constexpr float kBends[6] = {1.0f, -1.0f, 1.6f, -1.6f, 0.5f, -0.5f};
+        constexpr float kBends[6] = {0.5f, -0.5f, 1.0f, -1.0f, 1.6f, -1.6f};
         float bestD = 1.0e9f;
         float sinceBetter = 0.0f;
         float bend = 0.0f;
         float bendLeft = 0.0f;
+        float hopLeft = 0.0f;
         int tries = 0;
         for (int i = 0; i < 60 * 40; ++i)
         {
@@ -296,7 +299,17 @@ struct Walker
             {
                 if (tries >= 6)
                 {
-                    return false;
+                    // a player would hop over a facet that is too steep to walk: one hop of 0.7 s toward the target,
+                    // once for each stall, and a second stall that a hop does not open ends the walk
+                    if (hops > 3 || hopLeft < 0.0f)
+                    {
+                        return false;
+                    }
+                    ++hops;
+                    hopLeft = 0.7f;
+                    tries = 0;
+                    sinceBetter = 0.0f;
+                    bestD = d;
                 }
                 bend = kBends[tries++];
                 bendLeft = 0.5f;
@@ -315,6 +328,12 @@ struct Walker
             const float sb = std::sin(bend);
             Player::Input in;
             in.moveForward = 1.0f;
+            if (hopLeft > 0.0f)
+            {
+                in.jumpPressed = hopLeft > 0.7f - kDt * 1.5f;
+                in.jumpHeld = true;
+                hopLeft -= kDt;
+            }
             body.Update(in, {(cb * dx - sb * dz) / d, 0.0f, (sb * dx + cb * dz) / d}, layer, kDt);
         }
         return false;
@@ -387,6 +406,11 @@ void TestStreets()
                                 s.name.c_str(), static_cast<double>(w.body.Feet().x),
                                 static_cast<double>(w.body.Feet().y), static_cast<double>(w.body.Feet().z));
                 }
+            }
+            if (ok && w.hops > 0)
+            {
+                std::printf("  the walker hopped %d time(s) on %s in %c (a facet too steep to walk, KI-30)\n", w.hops,
+                            s.name.c_str(), layer == 0 ? 'A' : 'B');
             }
             if (ok)
             {

@@ -333,7 +333,7 @@ struct Body
         // A player steers: when the way straight at the target makes no headway for 0.4 s, the walker bends away from
         // it by an angle (to one side for 0.5 s, then to the other, with wider and then smaller angles) and tries
         // again. Only a way that no steering opens (a puzzle, a wall, a gap) ends the walk, 1.5 s after the last try.
-        constexpr float kBends[6] = {1.0f, -1.0f, 1.6f, -1.6f, 0.5f, -0.5f};
+        constexpr float kBends[6] = {0.5f, -0.5f, 1.0f, -1.0f, 1.6f, -1.6f};
         float bestD = 1.0e9f;
         float sinceBetter = 0.0f;
         float bend = 0.0f;

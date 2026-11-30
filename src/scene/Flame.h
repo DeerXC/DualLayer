@@ -1,12 +1,12 @@
-// Flame.h - the flame of the lantern, which leans toward what the player is looking for (docs/DESIGN.md 10.3).
-// Why:      help is an object of the world and not a layer on the screen: the lantern is the compass. The flame stands
-//           over the lantern, in the hand and set down, and leans toward the next thing to do; the longer the player
-//           goes without progress, the further it leans and the more it throws sparks.
-// Drawn:    a thin glowing plume (an ellipsoid turned by `tilt` round X and then by `yaw` round Y, so that it leans
-//           toward (sin yaw, cos yaw): the same bearing as the avatar turns) and, when it is restless, three sparks
-//           that fly off its tip.
+// Flame.h - the guidance of the lantern: embers that drift toward what the player is looking for (docs/DESIGN.md 10.3).
+// Why:      help is an object of the world and not a layer on the screen: the lantern is the compass. A small ember
+//           stays over the lantern; a few more come off it and drift away on the side of the goal, and the longer the
+//           player goes without progress, the further they reach and the more of them there are. (The flame that leaned
+//           over the lantern until 2026-11-30 read as a white blade standing on it, and is gone.)
+// Drawn:    six small glowing balls: the one ember that stays and five that rise, drift toward (sin yaw, cos yaw) as
+//           far as `tilt` says and go out.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_guidance.cpp).
-// UNITS: metres, radians, seconds. Space: left-handed, +Y up.
+// UNITS:    metres, radians, seconds. Space: left-handed, +Y up.
 #pragma once
 
 #include "scene/Camera.h" // Vec3
@@ -17,25 +17,28 @@
 namespace dl::town
 {
 
-inline constexpr float kFlameLength = 0.34f; ///< UNITS: metres: the height of the plume
-inline constexpr int kFlameObjects = 4;      ///< the plume and three sparks
+inline constexpr float kFlameLength = 0.34f; ///< UNITS: metres: how far above the base the embers rise at most
+// UNITS: metres: how far toward the goal they drift at the strongest lean
+inline constexpr float kFlameReach = 1.0f;
+inline constexpr float kFlameMaxTilt = 0.70f; ///< radians: the lean (scene/Guidance.h) that is the strongest
+inline constexpr int kFlameObjects = 6;      ///< the ember that stays and five that drift
 
 struct Flame
 {
-    bool on = false;     ///< false: no flame is drawn (the guidance is off)
+    bool on = false;     ///< false: nothing is drawn (the guidance is off)
     float yaw = 0.0f;    ///< the bearing it leans toward: (sin yaw, cos yaw) on the ground plane
-    float tilt = 0.0f;   ///< radians from upright
-    float sparks = 0.0f; ///< 0 .. 1: how restless it is
+    float tilt = 0.0f;   ///< radians from upright: how far the embers reach
+    float sparks = 0.0f; ///< 0 .. 1: how restless it is (how many embers)
 };
 
-/// The direction of the axis of a plume leaning by `tilt` toward `yaw`.
+/// The direction of the axis of the stream: the way the embers lean, by `tilt` toward `yaw`.
 inline Vec3 FlameAxis(const Flame& f)
 {
     const float s = std::sin(f.tilt);
     return {s * std::sin(f.yaw), std::cos(f.tilt), s * std::cos(f.yaw)};
 }
 
-/// Adds the plume (and the sparks) standing on `base`. Returns the new count; nothing for a flame that is off or a
+/// Adds the embers over `base` (the top of the lantern). Returns the new count; nothing for a flame that is off or a
 /// table without room for kFlameObjects.
 inline int AddFlame(scene::SceneObject* out, int count, int capacity, const Vec3& base, const Flame& f, float seconds)
 {
@@ -43,44 +46,43 @@ inline int AddFlame(scene::SceneObject* out, int count, int capacity, const Vec3
     {
         return count;
     }
-    const Vec3 axis = FlameAxis(f);
-    scene::SceneObject plume{};
-    plume.shape = scene::ShapeKind::Sphere; // a spindle: pointed at both ends, like a flame
-    plume.position[0] = base.x + axis.x * 0.5f * kFlameLength;
-    plume.position[1] = base.y + axis.y * 0.5f * kFlameLength;
-    plume.position[2] = base.z + axis.z * 0.5f * kFlameLength;
-    plume.scale[0] = plume.scale[2] = 0.085f;
-    plume.scale[1] = kFlameLength;
-    plume.tilt = f.tilt;
-    plume.yaw = f.yaw;
-    plume.colorSrgb[0] = 1.0f;
-    plume.colorSrgb[1] = 0.86f;
-    plume.colorSrgb[2] = 0.50f;
-    plume.glow = 1.7f;
-    plume.layerMask = scene::kLayerBoth;
-    out[count++] = plume;
+    const float lean = std::fmin(1.0f, std::fmax(0.0f, f.tilt / kFlameMaxTilt));
+    const float restless = std::fmin(1.0f, std::fmax(0.0f, f.sparks));
     const float sx = std::sin(f.yaw);
     const float sz = std::cos(f.yaw);
-    for (int k = 0; k < 3; ++k)
+    const auto ember = [&](float x, float y, float z, float size, float glow)
     {
-        scene::SceneObject spark{};
-        spark.shape = scene::ShapeKind::Cube;
-        float phase = seconds * 0.9f + static_cast<float>(k) / 3.0f;
+        scene::SceneObject o{};
+        o.shape = scene::ShapeKind::Sphere;
+        o.position[0] = x;
+        o.position[1] = y;
+        o.position[2] = z;
+        o.scale[0] = o.scale[2] = size;
+        o.scale[1] = size * 1.25f; // a little longer than wide: a drop
+        o.colorSrgb[0] = 1.0f;
+        o.colorSrgb[1] = 0.74f;
+        o.colorSrgb[2] = 0.36f;
+        o.glow = glow;
+        o.layerMask = scene::kLayerBoth;
+        out[count++] = o;
+    };
+    // the one that stays: it breathes
+    ember(base.x, base.y + 0.06f, base.z, 0.055f + 0.008f * std::sin(seconds * 3.1f), 1.6f);
+    // the others: each is born at the lantern, rises and drifts toward the goal, and goes out. A calm lantern lets only
+    // a few go
+    for (int k = 0; k < 5; ++k)
+    {
+        float phase = seconds * (0.40f + 0.25f * restless) + static_cast<float>(k) / 5.0f;
         phase -= std::floor(phase);
-        const bool shown = f.sparks > 0.05f;
-        const float size =
-            shown ? 0.055f * (1.0f - phase) * f.sparks : 0.0001f; // one that is not shown is too small to see
-        const float ahead = 0.12f + 0.5f * phase;
-        spark.position[0] = base.x + axis.x * kFlameLength + sx * ahead;
-        spark.position[1] = base.y + axis.y * kFlameLength + 0.2f * phase - 0.22f * phase * phase;
-        spark.position[2] = base.z + axis.z * kFlameLength + sz * ahead;
-        spark.scale[0] = spark.scale[1] = spark.scale[2] = size;
-        spark.colorSrgb[0] = 1.0f;
-        spark.colorSrgb[1] = 0.90f;
-        spark.colorSrgb[2] = 0.62f;
-        spark.glow = 2.0f;
-        spark.layerMask = scene::kLayerBoth;
-        out[count++] = spark;
+        const bool shown = static_cast<float>(k) < 1.5f + 3.5f * restless;
+        const float fade = 1.0f - phase;
+        // not shown: too small to see
+        const float size = shown ? 0.058f * (0.35f + 0.65f * fade) * (0.60f + 0.40f * lean) : 0.0001f;
+        const float ahead = 0.04f + kFlameReach * lean * phase;
+        const float wobble = 0.03f * std::sin(seconds * 2.3f + 2.1f * static_cast<float>(k));
+        const float rise =
+            kFlameLength * (0.30f + 0.70f * std::sin(1.5707963f * phase)) * (1.0f - 0.45f * lean * phase);
+        ember(base.x + sx * ahead + sz * wobble, base.y + 0.08f + rise, base.z + sz * ahead - sx * wobble, size, 1.9f);
     }
     return count;
 }

@@ -61,6 +61,7 @@ $tests = @(
     @{ Name = "lighting"; Sources = @("tests\test_lighting.cpp", "src\core\Config.cpp");                                    Flags = @("/O2") },
     @{ Name = "style";    Sources = @("tests\test_style.cpp", "src\core\Config.cpp");                                       Flags = @("/O2") },
     @{ Name = "town_player"; Sources = @("tests\test_town_player.cpp");                                                        Flags = @("/O2") },
+    @{ Name = "figure";     Sources = @("tests\test_figure.cpp");                                                            Flags = @("/WX") },
     @{ Name = "overlay";   Sources = @("tests\test_overlay.cpp");                                                             Flags = @() },
     @{ Name = "town";      Sources = @("tests\test_town.cpp");                                                               Flags = @("/O2") },
     @{ Name = "lantern";   Sources = @("tests\test_lantern.cpp");                                                            Flags = @("/O2") },

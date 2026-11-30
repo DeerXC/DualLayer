@@ -156,10 +156,12 @@ class TownSession
     int m_falls = 0;
     float m_landDip = 0.0f; ///< UNITS: metres the eye is lowered by a hard landing
     town::EyeFollow m_eyeFollow; ///< the height of the eye as the camera shows it: it lags a jump (scene/EyeFollow.h)
-    town::AvatarMotionState m_avatarMotion; ///< the turn, the air pose and the lift of the cape of the figure (smoothed)
+    // the turn, the air pose and the lift of the cape of the figure (smoothed)
+    town::AvatarMotionState m_avatarMotion;
     float m_avatarYaw = 0.0f;
-    float m_gaitPhase = 0.0f;
-    float m_gaitAmount = 0.0f;
+    float m_gaitPhase = 0.0f; ///< the gait in cycles, 0 .. 1 (scene/Avatar.h: AdvanceGait)
+    float m_gaitSpeed = 0.0f; ///< UNITS: m/s, the speed on the ground that the figure runs at (smoothed)
+    town::TravellerMesh m_figure; ///< the mesh of the figure of this frame (given to the renderer: Models::SetFigure)
     float m_boom = 0.0f; ///< UNITS: metres, how far the camera is behind the body now
 
     // ---- the first lesson and the clocks

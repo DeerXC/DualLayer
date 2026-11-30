@@ -185,18 +185,18 @@ void TestEyeFollow()
         e.Reset(1.55f);
         for (int i = 0; i < 60; ++i)
         {
-            e.Update(1.55f, true, false, dt);
+            e.Update(1.55f, true, dt);
         }
         CHECK(Near(e.Held(), 1.55f, 1e-5f));
     }
     {
-        // a jump of 2 m with the body at 13 m/s: the held eye is behind the body all the way up (at most 0.8 m) and
-        // the figure is seen to rise; on the way down the lag is at most 1.4 m; after the landing the eye settles in
+        // a jump of 1.8 m with the body at 13 m/s: the held eye is behind the body all the way up (at most 0.5 m) and
+        // the figure is seen to rise; on the way down the lag is at most 0.8 m; after the landing the eye settles in
         // half a second
         EyeFollow e;
         e.Reset(1.55f);
         float body = 1.55f;
-        float v = 13.3f;
+        float v = 13.5f; // a jump of 1.8 m: top after 0.27 s
         float worstUp = 0.0f;
         float worstDown = 0.0f;
         bool landed = false;
@@ -206,7 +206,7 @@ void TestEyeFollow()
         {
             if (!landed)
             {
-                v -= (v > 0.0f ? 44.0f : 74.8f) * dt;
+                v -= (v > 0.0f ? 50.0f : 90.0f) * dt;
                 body += v * dt;
                 if (body <= 1.55f && v < 0.0f)
                 {
@@ -215,7 +215,7 @@ void TestEyeFollow()
                     landedAt = i;
                 }
             }
-            const float held = e.Update(body, landed, false, dt);
+            const float held = e.Update(body, landed, dt);
             worstUp = std::fmax(worstUp, body - held);
             worstDown = std::fmax(worstDown, held - body);
             if (landed && settled < 0.0f && std::fabs(held - body) < 0.02f)
@@ -225,7 +225,7 @@ void TestEyeFollow()
         }
         std::printf("  eye over a jump: lags %.2f m behind going up, %.2f m ahead coming down\n",
                     static_cast<double>(worstUp), static_cast<double>(worstDown));
-        CHECK(worstUp > 0.30f && worstUp <= EyeFollow::kMaxLagUp + 1e-4f);
+        CHECK(worstUp > 0.25f && worstUp <= EyeFollow::kMaxLagUp + 1e-4f);
         CHECK(worstDown <= EyeFollow::kMaxLagDown + 1e-4f);
         CHECK(settled > 0.0f && settled < 0.5f);
         CHECK(Near(e.Held(), 1.55f, 0.005f));
@@ -239,9 +239,9 @@ void TestEyeFollow()
         float worst = 0.0f;
         for (int i = 0; i < 90 && body > 1.55f; ++i)
         {
-            v -= 74.8f * dt;
+            v -= 90.0f * dt;
             body += v * dt;
-            worst = std::fmax(worst, e.Update(body, false, false, dt) - body);
+            worst = std::fmax(worst, e.Update(body, false, dt) - body);
         }
         CHECK(worst <= EyeFollow::kMaxLagDown + 1e-4f);
     }
@@ -251,7 +251,7 @@ void TestEyeFollow()
         e.Reset(1.55f);
         for (int i = 0; i < 6; ++i)
         {
-            e.Update(1.85f, true, false, dt);
+            e.Update(1.85f, true, dt);
         }
         CHECK(Near(e.Held(), 1.85f, 0.06f));
     }
@@ -259,23 +259,13 @@ void TestEyeFollow()
         // a teleport (a return to the last safe place) is followed at once; a nonsense input changes nothing
         EyeFollow e;
         e.Reset(1.55f);
-        e.Update(30.0f, true, false, dt);
+        e.Update(30.0f, true, dt);
         CHECK(Near(e.Held(), 30.0f, 1e-5f));
-        e.Update(std::numeric_limits<float>::quiet_NaN(), true, false, dt);
+        e.Update(std::numeric_limits<float>::quiet_NaN(), true, dt);
         CHECK(Near(e.Held(), 30.0f, 1e-5f));
-        e.Update(30.0f, true, false, 0.0f);
-        e.Update(30.0f, true, false, -1.0f);
+        e.Update(30.0f, true, 0.0f);
+        e.Update(30.0f, true, -1.0f);
         CHECK(Near(e.Held(), 30.0f, 1e-5f));
-    }
-    {
-        // a pull-up of 0.5 m is followed in a third of a second
-        EyeFollow e;
-        e.Reset(1.55f);
-        for (int i = 0; i < 20; ++i)
-        {
-            e.Update(2.05f, false, true, dt);
-        }
-        CHECK(Near(e.Held(), 2.05f, 0.06f));
     }
 }
 } // namespace

@@ -13,11 +13,11 @@
 // The steps: the things in the order of the main path and the lantern (Town().steps); for each, its handle is reached,
 // and no handle further on is reached before it is done (no way round a puzzle).
 // Two bodies (docs/DESIGN.md 3.7 and 11): `Intended` is the body that the main path is made for (the step and the jump
-// of the lines above); `Maximal` is the best that the controller of Player.h and TownPlayer.h can do, and it only ever
-// has more than the intended body: a mantle of 2.2 m (TryTownMantle), a jump of 2.0 m, and a running jump over a gap of
-// up to 4.2 m on the level (reach.h: the flight and what a sprint keeps in the air are 3.4 m and the take-off after the
-// edge adds the rest; TestJumpReach in test_player.cpp measures 4.0 m on the real controller). The main path is proved
-// with the intended body; "no way round a puzzle" is proved against both.
+// of the lines above); `Maximal` is the best that the controller of Player.h can do, and it only ever has more than the
+// intended body: a jump of 1.8 m (there is no climb), and a running jump over a gap by the rule of reach.h (the flight
+// and what a sprint keeps in the air, and the take-off after the edge; TestJumpReach in test_player.cpp holds the rule
+// to the real controller). The main path is proved with the intended body; "no way round a puzzle" is proved against
+// both.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -62,11 +62,13 @@ const town::TownData& Town()
 constexpr float kCell = 0.5f;
 bool g_verbose = false;
 int g_every = 0;               ///< every how many cells Way prints one (1 with the argument "every"; else 8)
-constexpr float kStep = 1.65f; // a jump onto a ledge (the full jump is 2.0 m; the margin is for the arc)
+// a jump onto a ledge (the full jump is 1.8 m; the margin is for the arc). The old town has steps of 1.65 m on the
+// main path (the new map has 1.2 m there and 1.4 m on optional routes: docs/DESIGN.md 11)
+constexpr float kStep = 1.65f;
 constexpr float kAirUp = 1.65f;
-// Maximal: TryTownMantle (the top within 2.2 m of the take-off; `mantle_height` of the game, at most 2.2)
-constexpr float kMantle = 2.2f;
-constexpr float kAirUpMax = 2.0f;   // Maximal: the apex of the jump (Player::Settings::jumpHeight)
+// Maximal: the whole jump (Player::Settings::jumpHeight, 1.8 m: there is no climb)
+constexpr float kStepMax = 1.75f;
+constexpr float kAirUpMax = 1.8f;
 // the body of the game: the running jump of the maximal body comes from these (reach.h)
 const dl::Player::Settings kBody{};
 
@@ -495,7 +497,7 @@ class Solver
     void Expand(const Node& n)
     {
         const float x = X(n.i), z = Z(n.j);
-        const float step = m_max ? kMantle : kStep;
+        const float step = m_max ? kStepMax : kStep;
         const float airUp = m_max ? kAirUpMax : kAirUp;
         // a walk to a neighbour; a jump up onto a ledge reaches 1 m (two cells), over a gap at the height of the ledge
         for (int dj = -2; dj <= 2; ++dj)
