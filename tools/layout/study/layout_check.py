@@ -33,7 +33,7 @@ def check(cond, what):
         print("FAIL:", what)
 
 
-CHOSEN = "V1"
+CHOSEN = ("V1", "V1G")           # the plans that are held to the promises of the chosen district (docs/DESIGN.md 7.16)
 STAIR_MAX = 0.626          # tan 32 degrees: the stairs of docs/DESIGN.md 11
 
 
@@ -161,7 +161,7 @@ def main(argv):
         res = lr.measure(plan, arrA, arrB)
         check(res["first_frame_lamps"]["A"] == 3 and res["first_frame_lamps"]["B"] == 3, "%s: the three lamps of the mast are seen from the first frame, in A and in B (%s)" % (key, res["first_frame_lamps"]))
         check(not res["reserved_missing"], "%s: every landmark that the plan promises from a place is seen, in A and in B (%s)" % (key, res["reserved_missing"]))
-        if key == CHOSEN:
+        if key in CHOSEN:
             first = list(res["views"].values())[0]
             for w in ("A", "B"):
                 missing = [b for b in lr.BEACONS if b not in first[w]]

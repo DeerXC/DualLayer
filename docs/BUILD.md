@@ -230,10 +230,11 @@ Python 3 with NumPy and Pillow, from the project root. The game is not needed, a
 | `python tools/layout/study/house_study.py` | the four pictures (two views, each in A and in B) into `docs/images/study/`; each picture takes about 25 s |
 | `python tools/layout/study/house_study.py street` | only one view: `street` or `water` |
 | `python tools/layout/study/house_study.py --out DIR` | the pictures into `DIR` |
-| `python tools/layout/study/layout_check.py` | the plans of the map study (`docs/DESIGN.md` 7.16) held to their rules and to the views that they promise: 62 checks, about 25 s |
+| `python tools/layout/study/layout_check.py` | the plans of the map study (`docs/DESIGN.md` 7.16) held to their rules and to the views that they promise: 85 checks, about 30 s |
 | `python tools/layout/study/layout_run.py` | the numbers of 7.16, the plans as pictures and `numbers.json` into `docs/images/study/layout/` (`--out DIR`) |
-| `python tools/layout/study/layout_run.py --render V0 V1 V2 V3` | the clay pictures of the model as it is (V0) and of each plan, then `--sheets` for the pictures that put them side by side; about 5 minutes for all |
+| `python tools/layout/study/layout_run.py --render V0 V1 V1G V2 V3` | the clay pictures of the model as it is (V0) and of each plan, then `--sheets` for the pictures that put them side by side (and V1 beside V1G); about 6 minutes for all |
 | `python tools/layout/study/map_audit.py` | the landmarks in sight from the places of decision, the enclosure of the streets and the beats of the model as it is (`build/map_audit.json`) |
+| `python tools/layout/study/town_map.py` | the two sheets of the whole town into `docs/images/study/layout/` (`town_now.png`, `town_plan.png`) and the numbers of each district; `--check` runs the 58 checks of the plan alone, without the model, in a second |
 | `python tools/layout/study/lure_search.py` | where in the north a lure can stand to be seen from the square, the fish market and the rim: about 1 minute |
 
 The map study (the last four commands) reads the model of the town from `build/model_state.pkl`, which the first of them builds when it is missing (about 5 minutes, then it is read in seconds; `--state FILE` names another). `build/` is not uploaded.

@@ -61,7 +61,7 @@ def make_lot(cx, cz, w, d, ang, floor_y, floors, roof="gable", rise=2.2, y0=None
 
 
 def lot_top(lot):
-    return lot["eaves"] + (lot["rise"] if lot["roof"] == "gable" else 0.0)
+    return lot["eaves"] + (lot["rise"] if lot["roof"] in ("gable", "hip") else 0.0)
 
 
 def fit_to_caps(lot, caps):
@@ -125,8 +125,11 @@ def fill_front(plan, front, lots, blockers, caps):
         k += 1
         wlo, whi = front.get("w", (5.4, 7.6))
         dlo, dhi = front.get("d", (7.0, 9.0))
-        w = wlo + (whi - wlo) * h01(k, 1)
+        org = front.get("organic")
+        w = wlo + (whi - wlo) * (h01(k, 1) ** (1.35 if org else 1.0))
         d = dlo + (dhi - dlo) * h01(k, 2)
+        if org and h01(k, 8) < org.get("wide", 0.0):
+            w *= 1.55                                                              # two plots bought together
         placed = False
         for fw, fd in ((1.0, 1.0), (0.85, 1.0), (1.0, 0.9), (0.8, 0.9)):
             ww, dd = w * fw, d * fd
@@ -137,7 +140,10 @@ def fill_front(plan, front, lots, blockers, caps):
             p, v = cm.at(c, (s + ww / 2) / L)
             n = np.array([-v[1], v[0]]) * side
             ang = math.atan2(v[1], v[0]) + (0.0 if side > 0 else math.pi)
-            ctr = p + n * (front["off"] + dd / 2)
+            jo = org["setback"] * h01(k, 5) if org else 0.0                         # a house stands back from its neighbours
+            if org:
+                ang += math.radians(org["skew"]) * (2.0 * h01(k, 6) - 1.0)           # and is a little turned
+            ctr = p + n * (front["off"] + jo + dd / 2)
             out = cm.rect(float(ctr[0]), float(ctr[1]), ww, dd, ang)
             if any(not (BOX[0] <= q[0] <= BOX[2] and zlo <= q[1] <= zhi) for q in out):
                 continue
@@ -156,7 +162,11 @@ def fill_front(plan, front, lots, blockers, caps):
             floors = front.get("floors", (2, 3))
             nfl = floors[0] + (1 if (floors[1] > floors[0] and h01(k, 3) < front.get("tall", 0.4)) else 0)
             roof = "gable"
+            if org and h01(k, 9) < org.get("hip", 0.0) and ww < 6.4:
+                roof = "hip"
             lot = make_lot(ctr[0], ctr[1], ww, dd, ang, terrace_y(*ctr), nfl, roof, 1.8 + 0.8 * h01(k, 4), tag=front.get("tag", ""), cls=front.get("cls", "standard"))
+            if org and roof == "gable" and h01(k, 10) < org.get("gable_end", 0.0):
+                lot["ridge"] = "across"
             lot = fit_to_caps(lot, caps)
             if lot is None:
                 plan["dropped"] = plan.get("dropped", 0) + 1
@@ -164,7 +174,7 @@ def fill_front(plan, front, lots, blockers, caps):
                 placed = True
                 break
             lots.append(lot)
-            s += ww + front.get("gap", 0.15)
+            s += ww + front.get("gap", 0.4 if org else 0.15) + (org["yard"] * (1.0 + 3.0 * h01(k, 7)) if org and h01(k, 11) < org.get("yard_p", 0.0) else 0.0)
             placed = True
             break
         if not placed:
@@ -218,8 +228,16 @@ def add_lot(S, lot):
     hero = lot["cls"] == "hero"
     wall = "hero" if hero else ("wall1", "wall2", "wall3")[min(lot["floors"], 3) - 1]
     S.box(-w / 2, w / 2, lot["y0"], lot["eaves"], -d / 2, d / 2, wall)
-    if lot["roof"] == "gable":
-        S.prism_x([(-d / 2 - 0.45, lot["eaves"]), (0.0, lot["eaves"] + lot["rise"]), (d / 2 + 0.45, lot["eaves"])], -w / 2 - 0.25, w / 2 + 0.25, "hero_roof" if hero else "roof")
+    rmat = "hero_roof" if hero else "roof"
+    if lot["roof"] == "gable" and lot.get("ridge") == "across":                     # the gable end faces the street
+        S.prism_z([(-w / 2 - 0.45, lot["eaves"]), (0.0, lot["eaves"] + lot["rise"]), (w / 2 + 0.45, lot["eaves"])], -d / 2 - 0.25, d / 2 + 0.25, rmat)
+    elif lot["roof"] == "gable":
+        S.prism_x([(-d / 2 - 0.45, lot["eaves"]), (0.0, lot["eaves"] + lot["rise"]), (d / 2 + 0.45, lot["eaves"])], -w / 2 - 0.25, w / 2 + 0.25, rmat)
+    elif lot["roof"] == "hip":                                                       # a tent roof: four faces to one point
+        e, a, b, apex = lot["eaves"], w / 2 + 0.3, d / 2 + 0.3, (0.0, lot["eaves"] + lot["rise"], 0.0)
+        cs = [(-a, e, -b), (a, e, -b), (a, e, b), (-a, e, b)]
+        for i in range(4):
+            S.tri(cs[i], cs[(i + 1) % 4], apex, rmat)
     else:
         S.box(-w / 2 - 0.15, w / 2 + 0.15, lot["eaves"], lot["eaves"] + 0.35, -d / 2 - 0.15, d / 2 + 0.15, "parapet")
     S.rot(m, (0, 0, 0), (0, 1, 0), -math.degrees(lot["ang"]))

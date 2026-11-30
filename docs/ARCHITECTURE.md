@@ -144,9 +144,12 @@ The map study of the lower town (`docs/DESIGN.md` 7.16) is in the same folder an
 - `layout_study.py`: the box of the study (the lower town between the sea wall and the gorge), the three terraces, the lots made along a front (`fill_front`: a polyline, a side, a terrace, a seed; refused where a lot would stand on a street, a square, a stair or another lot), the lowering of a lot under the reserved lines of sight (`fit_to_caps`, `line_cap`: the rule of `city_model.sight_cap` for any line), the yards (`infill`), the clay scene (`build_scene`, `add_context`), the model round the study (`ensure_state`: the built model in a pickle in `build/`; `load_context` takes the polygons inside the box out, since the plans put their own there) and the rays (`TriSet`, which keeps the box of each triangle so that a ray meets only the few it crosses; `visible`).
 - `layout_plans.py`: the three plans as data (squares, streets, stairs, hand-placed lots, the places and the landmarks that each promises, the graph of the ways, the main way as points, the beats, the cameras).
 - `layout_run.py`: `populate` makes the lots of a plan, `measure` the numbers of 7.16 (the views in A and in B, the lengths and ways of the graph, the shut and wide stretches along the main way, the beats, the work), `plan_figure` the plan as a picture, `render_plan` and `make_sheets` the clay pictures and the sheets that put the model and the three plans side by side.
-- `layout_check.py`: 62 checks of the plans (about 25 s).
+- `layout_check.py`: 85 checks of the plans (about 30 s).
 - `map_audit.py`: the same rays and measures for the model as it is.
+- `town_map.py`: the whole town on one sheet (`docs/DESIGN.md` 7.17): the data of the plan (`DISTRICTS`, `WAYS`, `LURES`, `KEEPERS`), `check_plan` (58 checks of that data, no model needed), `draw_now` and `draw_plan` (the two sheets, from the built model) and `district_numbers`.
 - `lure_search.py`: the lowest point over the ground in the north of the town that the square, the fish market and the rim of plan V1 can all see, in A and in B (a binary search of the height at each place of a grid).
+
+A lot of a plan may be grown (`organic` in `layout_study.fill_front`: set-back, skew, wide plots, yards, tent roofs, gable ends to the street; seeded, so the same each time), and a plan is `layout_plans.v1` (straight) or `v1g` (grown): the same ways and the same promises, a different geometry.
 
 ## The ledger
 

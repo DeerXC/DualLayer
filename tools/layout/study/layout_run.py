@@ -227,8 +227,8 @@ def measure(plan, ctx_A, ctx_B):
     adj = graph_of(plan)
     d = dijkstra(adj, "Q")
     res["lengths"] = {k: round(v, 1) for k, v in d.items()}
-    first = {"V1": "S1", "V2": "C1", "V3": "Y"}[plan["name"]]
-    hubn = {"V1": "P1", "V2": "P1", "V3": "H"}[plan["name"]]
+    first = plan.get("first") or {"V1": "S1", "V2": "C1", "V3": "Y"}[plan["name"]]
+    hubn = plan.get("hubnode") or {"V1": "P1", "V2": "P1", "V3": "H"}[plan["name"]]
     res["ways_in"] = {"hub": edge_disjoint_paths(plan, first, hubn, cut=("Q", "G"))}
     nE = len(plan["edges"])
     nV = len(adj)
@@ -428,6 +428,31 @@ def make_sheets(out):
         print("sheet_%s.png" % cam)
 
 
+def make_grown_sheets(out):
+    """V1 as a diagram next to V1G grown, from the same cameras: one picture each for the gate, the fish market and the sea."""
+    from PIL import Image, ImageDraw, ImageFont
+    font = None
+    for name in ("arial.ttf", "DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
+        try:
+            font = ImageFont.truetype(name, 22)
+            break
+        except OSError:
+            continue
+    W, H = 900, 514
+    for cam in ("gate", "hub", "bird"):
+        img = Image.new("RGB", (2 * W, H), (24, 24, 28))
+        d = ImageDraw.Draw(img)
+        for i, (v, lab) in enumerate((("V1", "V1  the trident square (as a diagram)"), ("V1G", "V1G  the same ways, grown"))):
+            p = os.path.join(out, "render_%s_%s.png" % (v, cam))
+            if not os.path.exists(p):
+                continue
+            img.paste(Image.open(p).convert("RGB").resize((W, H), Image.LANCZOS), (i * W, 0))
+            d.rectangle([i * W, 0, i * W + W, 34], fill=(20, 20, 24))
+            d.text((i * W + 10, 5), lab, fill=(255, 255, 255), font=font)
+        img.save(os.path.join(out, "sheet_V1_vs_V1G_%s.png" % cam))
+        print("sheet_V1_vs_V1G_%s.png" % cam)
+
+
 def main(argv):
     out = os.path.join(HERE, "..", "..", "..", "docs", "images", "study", "layout")
     state = os.path.join(HERE, "..", "..", "..", "build", "model_state.pkl")
@@ -446,6 +471,7 @@ def main(argv):
         return
     if "--sheets" in argv:
         make_sheets(out)
+        make_grown_sheets(out)
         return
     t0 = time.time()
     ctxA = ls.load_context(state, "A")
@@ -456,8 +482,8 @@ def main(argv):
     for key, fn in lp.PLANS.items():
         plan = populate(fn())
         res = measure(plan, arrA, arrB)
-        res["hubkey"] = {"V1": "the fish market", "V2": "the fish market", "V3": "the top of the grand stair"}[key]
-        res["hubnode"] = {"V1": "S1", "V2": "P1", "V3": "H"}[key]
+        res["hubkey"] = plan.get("hubkey") or {"V1": "the fish market", "V2": "the fish market", "V3": "the top of the grand stair"}[key]
+        res["hubnode"] = {"V1": "S1", "V1G": "S1", "V2": "P1", "V3": "H"}[key]
         results.append(res)
         plan_figure(plan, res, os.path.join(out, "plan_%s.png" % key))
         print(key, "measured (%.0f s)" % (time.time() - t0), flush=True)
