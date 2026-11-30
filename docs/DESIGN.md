@@ -504,6 +504,7 @@ The parts that were already in the library (window, door, balcony, band, quoins,
 | S4a | The kit and the sea front as decals, in the model (built, judged rough, superseded by 6.12) | medium |
 | S4b | A street in volumes: a study with its own renderer, checked (built, seen: 6.12) | medium |
 | S4c | The quay in volumes, in the game: the conversion, the route proof, the first frame and the frame time | large |
+| S4d | The lower town in the model on the plan of 7.16 (V1): the terraces, the square, the stairs and lanes, the reserved lines in `sight_cap`, the route proof | large |
 | S5 | The traveller and the lantern (mesh, cloak bones, the switch, the ring of the lantern set down in A) | large |
 | S6 | Vertex AO for the sample | small |
 | S7 | The A and B pair against the acceptance list, and the decision on the map | small |
@@ -805,7 +806,7 @@ Risk: each change of the corridors is a possible new leak, so every step is run 
 
 **The rules.**
 
-- **R1. A landmark before the way to it.** Every junction shows at least one landmark that cannot be reached yet; every landmark is seen from three places before it is reached. The tower and the mast are seen from the first frame, the clock tower from the market stairs, the chapel's bell-cote from the whole west, the water tower from the locks, the theatre from the upper street, the graveyard from the plaza.
+- **R1. A landmark before the way to it.** Every junction shows at least one landmark that cannot be reached yet; every landmark is seen from three places before it is reached. The tower and the mast are seen from the first frame, the clock tower from the market stairs, the chapel's bell-cote from the whole west, the water tower from the locks, the theatre from the upper street, the graveyard from the plaza. (Measured on 2026-11-30, 7.16: from the foot of the market stairs, the market and the top lock no landmark is in sight, and the theatre and the night bell tower are seen from no place before they are reached. The plan of the first district keeps its lures in sight by reserved lines.)
 - **R2. A beat every 25 m.** A beat is a puzzle, a room, a court, a view, a favour to do, a vignette that differs between A and B, a shortcut or a secret. A stretch of 50 m of lane with none is a bug.
 - **R3. A dead end ends in something.** Of the 15 dead ends, 5 end in a place (the green of the weaver lane, the terraces of the garden, mill and wall lanes, the court of the lower street), 8 end where a way is meant to end, and **2 end in nothing: the west end of the cooper lane and the north-east end of the lower east lane.** A dead end that ends in nothing is a bug (to do: a stair, a court or a shop front with a bench and a favour to do).
 - **R4. A loop in every district**, of 60 to 120 m: the lower town (the lower street, four passages, the cooper lane and the lower east lane), the west (the garden lane and the vine lane, with the chapel and the cistern), the north (the tanner loop). The east has none yet.
@@ -839,7 +840,7 @@ The harbour and the lower town teach the game before the three ways open. The mo
 | T2. The first seed | the first terrace across the harbour from the start, at the house of the lit window; the quay is under the sea's reach, so a seed planted there is salted and does not grow (3.9) | growth, and a favour | a woman by a pot of bare earth and a seed bag marked with an olive: plants it; switches: in B she is old, at the door of the house with the lit window, and a stout olive stands beside it, a step up to a shortcut of the stair | nothing; the seed can be dug up | planned |
 | T3. The causal rule | the winch of the sea gate | what is done in A shows in B | turns the winch in A (gold); in B the portcullis stands raised where A left it | nothing | built |
 | T4. The lantern | a short quay with a gap over shallow water | the circle of A held in B | sets the lantern down at the edge in A, switches, crosses on the held floor, takes it up | a wet step back | planned (KI-14) |
-| T5. The vista | the top of the sea stair, after the gate | where to go, and the lens | the lower town opens: the three beacons (10.2), the three stairs, the tower with its three dark lamps; the prompt for the lens appears (hold Tab: the town in A, in a circle) | nothing | planned |
+| T5. The vista | the top of the sea stair, after the gate | where to go, and the lens | the lower town opens: the lures that can be seen from there (7.16: the clock tower, the water tower, the bell tower and the mast; the theatre is hidden by the Rock), the ways that part, the tower with its three dark lamps; the prompt for the lens appears (hold Tab: the town in A, in a circle) | nothing | planned |
 | T6. The switch in the air | the lower street: a barricade in A, a fallen house in B | acting across the moments | stacks two crates in A, jumps and switches at the top onto the heap of B | a stair back | built |
 | T7. The canal | the market stairs | a crate floated in A lies on the dry bed in B | pushes the crate in A, crosses in B | a stair back | built |
 | T8. The three gates | the hub of the lower town | the choice | the three stairs open together, each with its emblem; the player picks one | nothing | built in part |
@@ -899,6 +900,74 @@ It is made to feel large by four things that cost no area:
 - Only the side of a hill that faces the town is made. The town across the bay is blocks with a roof and a grid of windows, as the far class of 6.12.
 - The middle and the far layers take no shadow, no ink line and no rain drop; beyond the fade distance of the lines (6.10) only outlines are drawn.
 - Each district has one thing in its outer view that is seen and not reached (a second tower, a ruin on a ridge): the cheapest way to draw the player outward (7.3, seen first, reached from an unexpected direction).
+
+### 7.16 The first district: the map study
+
+**Status: decided on 2026-11-30. Plan V1, the trident square, is chosen for the lower town. The study is built and in the project (`tools/layout/study/`: `layout_study.py`, `layout_plans.py`, `layout_run.py`, `layout_check.py`, `map_audit.py`; pictures in `docs/images/study/layout/`); the lower town of the model and the game are not changed (S4d).** The study lays out the sea front, the gate and the lower town three ways as clay models and holds each to the same numbers, measured with rays through the model of the town, in A and in B. Its pictures: [the view out of the gate](images/study/layout/sheet_gate.png), [the view from the fish market](images/study/layout/sheet_hub.png), [the view from the sea](images/study/layout/sheet_bird.png) (each with the model as it is and the three plans), and the plans ([V1](images/study/layout/plan_V1.png), [V2](images/study/layout/plan_V2.png), [V3](images/study/layout/plan_V3.png)).
+
+**What the model is now** (`map_audit.py`, on the built model). A ray from the eye (1.7 m over the ground) to a point of each of eight landmarks (the mast lamps, the bell tower, the clock tower, the market hall, the water tower, the theatre, the night bell tower and the lighthouse), which may end at the face of the landmark, says which are in sight:
+
+| Place of decision | In sight in A | In sight in B |
+|---|---|---|
+| the first frame | 2 (the mast lamps, the lighthouse) | 1 |
+| the top of the sea stair | 2 (the mast lamps, the bell tower) | 3 |
+| the fish market | 2 (the mast lamps, the clock tower) | 4 |
+| the foot of the market stairs | 0 | 0 |
+| the market | 0 | 0 |
+| the west bastion | 4 | 4 |
+| the plaza of the Rock | 4 | 4 |
+| the east stair | 2 | 2 |
+| the top lock | 0 | 0 |
+| the upper street | 1 | 2 |
+| the top row of the theatre | 6 | 6 |
+
+Three places of decision see no landmark, and the first place after the gate sees two. The theatre and the night bell tower are seen from none of the other ten places: the Rock stands in front of them (a line from the lower town to the top of the night bell tower would need a tower of about 80 m to clear the dome of the church). On the whole the streets are not corridors: the share of a street that has a wall within 2.5 m of its edge on both sides is 39% on the lower street, 44% on the market stairs, 58% on the market street, 48% on the upper street and 57% on the cliff stair, with the longest unbroken stretch of 12 to 21 m; it is 17% on the sea stair, 0% on the east stair, 6% on the cooper lane and 21% on the garden lane. Two of the 23 streets (the headland path, 65 m, and the tanner loop, 55 m) go over 50 m with no beat (R2). The model has 45 house footprints, 16 of them in the harbour and the lower town.
+
+**What the ground says.** The lower town is a strip of three terraces between the sea wall and the gorge: terrace 1 at -3 m from the wall to 19 m inside it, terrace 2 at 0 m, 13.6 m deep, and the rim at +3 m, 4 m wide, to the parapet of the gorge. The walls between them are 3 m high, and a stair of a 3 m rise needs at least 4.8 m of run (32 degrees, section 11); so a terrace of 13.6 m holds a street and a row of houses, and a stair across it takes 4.8 m of the 13.6. The gate, the middle of the fish market, the rim, the bell tower and the mast lie on one line: from the gate that axis crosses the lower town and the gorge (46 m) and ends at the Rock. East of the gate the lines to the lamps of the mast allow the sea front only 0.4 to 1.4 m over the top of the wall (S4a), so it stays at the height of the wall there.
+
+**The three plans.** They share the terraces, the sea front (rows of houses along the quay face, the gate with two towers), two hero lots (the customs house and the building that faces it), the street of the upper town on terrace 2 (a lane west and a lane east of the fish market, a row of houses on the south side of each), the stair from the fish market to the rim and the rim itself, low sheds in the yards and trees on the terrace over the lane. They differ in the first 60 m, from the gate to terrace 2.
+
+| Plan | From the gate to terrace 2 |
+|---|---|
+| V1, the trident square | a square of 26 x 9 m on terrace 1 with a fountain, the customs house on one side and a chandlery on the other; from it three ways at once: a stair 6 m wide on the axis to the fish market (and so to the rim), a lane west and a lane east, each to a stair of its own onto terrace 2 |
+| V2, the spine and its courts | a court of 13 x 6.4 m, a lane west, a second court with a well, a stair, and the street of the upper town east to the fish market; the east of terrace 1 is a closed customs yard |
+| V3, the yard and the grand stair | a closed yard of 26 x 9 m and one stair 12 m wide to a long square (38 x 8 m) on terrace 2 with a balustrade over the yard; the lanes leave from its ends |
+
+**The numbers** (`layout_run.py`; the four lures are the mast lamps, the bell tower, the clock tower and the water tower).
+
+| | V1 | V2 | V3 |
+|---|---|---|---|
+| the four lures in sight from the first place inside the gate, in A and in B | 4 and 4 | 3 and 3 (no water tower) | 4 and 4 |
+| the same from the fish market | 4 and 4 | 4 and 4 | 4 and 4 |
+| the three lamps of the mast from the first frame, in A and in B | 3 and 3 | 3 and 3 | 3 and 3 |
+| the quay to the fish market (m) | 38 | 103 | 38 |
+| the quay to the rim (m) | 48 | 113 | 48 |
+| the quay to the foot of the market stairs, to the east end (m) | 88, 82 | 84, 148 | 88, 83 |
+| ways from the first place inside the gate to the fish market | 3 | 1 | 1 |
+| loops; dead ends | 2; none | 1; the customs yard | 0; none |
+| the main way, quay to rim: shut, wide (share), releases from a wide place | 12%, 62%, 1 | 21%, 24%, 5 | 12%, 62%, 1 |
+| the longest shut stretch (m) | 6 | 15 | 6 |
+| beats on the main way; the longest stretch without one (m) | 5; 14 of 48 | 7; 29 of 113 | 6; 14 of 48 |
+| houses: hero, standard, far; sheds | 2, 7, 11; 1 | 2, 8, 8; 10 | 2, 7, 11; 5 |
+| storeys taken away by the reserved lines | 12 of 54 (22%) | 11 of 51 (22%) | 12 of 50 (24%) |
+| effort (hero 1, standard 0.15, far 0.03, shed 0.01: assumed, from the budgets of 6.12) | 3.39 | 3.54 | 3.43 |
+
+A sample is shut when both sides are closer than 4.8 m and wide when both are farther than 9 m, at the height of the eye, every 3 m along the way.
+
+**Reserved lines of sight.** A landmark that a place promises is a reserved line: the highest point that a footprint within 3.5 m of the line may reach is the height of the line there less 0.8 m (the rule that `city_model.sight_cap` applies to the lamps of the mast alone), and a house that is too tall loses a storey at a time, then its roof, then its place. V1 reserves the four lures from the square and from the fish market, V2 the mast and the bell tower from its first court, the clock tower from its second and the four from the fish market, V3 the mast and the bell tower from its yard and five (with the lighthouse) from the top of the stair. With the lines reserved every plan shows what it promises, in A and in B; without them (a broken copy of the study) the water tower is hidden by the houses of terrace 2. The cost is about a fifth of the storeys that the plans would have built. The theatre is left out of the promises because no place of the lower town can see it.
+
+**Why V1.**
+1. T5 (7.12) asks for the lures in one view from the first place inside the gate: V1 and V3 give four of four, V2 three.
+2. V1 has three different ways from the square to the fish market and two loops (R4, 7.13 rule 3); V2 and V3 have one way each, and V3 no loop. It is 24 m from the quay to the square and 38 m to the fish market, against 103 m on a single lane in V2.
+3. Its longest stretch without a beat on the main way is 14 m, V2's 29 m (R2 asks for 25 m).
+4. The three cost the same: the effort differs by 4%.
+What V1 gives up is the staged reveal of V2 (compression and release along the way: V2 has five releases on the main way, V1 one) and the look back from above of V3. Both can be added to V1 at little cost, and neither is measured: a small court on one lane before its stair, and a balustrade on the edge of terrace 2 over the square.
+
+**To build (S4d).** The terraces, the square, the three stairs and lanes, the fish market moved from (-4, -36) to (0, -38) and the stair from it to the rim go into `city_model.py` in place of the lower street, the lower east lane, the cooper lane, the four passages and the fish passage; `sight_cap` becomes the minimum over a list of reserved lines (`layout_study.line_cap` is that rule for any line); the model is exported again and `route`, `things`, `firstminute` and `town` are run; the five rooms and the court of the lower town get sites in the plan; the buildings follow 6.12.
+
+**Not decided.** The north way has no entrance in the study (7.4: a stair from the lower town to the upper street, to be modelled; the rim promenade, 4 m wide, is the nearest place), and nothing marks it from the lower town, because the Rock hides the theatre and the night bell tower. `lure_search.py` searches the north with the same rays for the lowest point that the square, the fish market and the rim can all see, in A and in B: on the axis of the theatre (x = 0) there is none up to 90 m over the ground; on the east shoulder of the Rock a lure is in sight 6 m over the ground at (44, 26), 10 m at (36, 34) and 13 m at (44, 42), and on the west shoulder 19 m at (-44, 34). The upper street reaches the east shoulder. The plans have 18 to 20 houses where the model has 16 in this district, and none of what the model has between its houses (arches, corridor walls, benches). The reserved lines of the other districts are to be made when they are planned.
+
+**What the study is not.** It has no route solver and no engine. Terraces are slabs, lots are boxes with gable roofs, and the renderer is that of the study of 6.12 (flat clay, shadow, ink line). Visibility is a ray from the eye at 1.7 m to the points of each landmark; the lines are reserved at one eye height. The effort is an estimate from assumed weights.
 
 ## 8. Puzzles
 
@@ -1004,7 +1073,7 @@ The environment explains the next move before any marker is added: the destinati
 
 ### 10.2 Beacons
 
-A beacon is a place the player can see and cannot yet reach, at the start of a way and of a room. It is the question; the way to it is the puzzle. It is part of the town, seen from the street, and never a marker. For each way it is the keeper's own trouble seen from far: the signal house of the bastion gate with the scaffolds of the carpenters round it (west), the barge across the third lock under the water tower (east), the great awning of the theatre hanging across the cliff (north). The map shows a beacon the player has seen as a ring that fills when it is reached.
+A beacon is a place the player can see and cannot yet reach, at the start of a way and of a room. It is the question; the way to it is the puzzle. It is part of the town, seen from the street, and never a marker. For each way it is the keeper's own trouble seen from far: the signal house of the bastion gate with the scaffolds of the carpenters round it (west), the barge across the third lock under the water tower (east), the great awning of the theatre hanging across the cliff (north). The map shows a beacon the player has seen as a ring that fills when it is reached. From the lower town only the clock tower, the water tower, the bell tower and the mast can be seen: the awning of the theatre, the beacon of the north way, is behind the Rock and is seen from no place before the way is taken (7.16).
 
 **Why a mast.** The tower itself cannot be the far goal from the quay: the sea wall, 8 m in front of the start, hides it in both moments (`tests/test_firstminute.cpp` casts the rays from the camera of the first frame; the south face of the tower is blocked in A and in B, and only the top 5 m of the spire of A clears the wall, while the game starts in B). So the three lamps hang on a signal mast that stands over the tower and clears the wall: three round lamps on a yard at 61 m, the mast coming out of the dome of the church and, in B, rising free over the broken shaft. The player sees the lamps from the quay, the sea stair and the sea gate; from the streets of the lower town the houses hide them, and the flame and the map take over.
 
@@ -1103,7 +1172,7 @@ The body walks at 5.5 m/s and jumps 2 m; a running jump covers about 3.6 m (numb
 6. **The tower.** Prototype the door, the three floors, the last flight and the belfry, then the sweep of 5.3 (the ripple at slow speed from the tower, the ledger resolved in order of distance); verify the route from the link of each district, in each of the six orders, and all three looks of the ending, including a run with no favours.
 7. **The storm, sound and text.** The evidence of the storm in A (6.4); the sound of 10.8; the lines of the people in Japanese.
 
-**The look and the map come before the ledger is put into the town (decided 2026-11-28; changed 2026-11-30).** The look is proved on one sample (6.10, 6.12). The map is redesigned (7.14, 7.15) and rebuilt district by district, the harbour first, and the buildings are made with it, in the order that balances quality and time: the order of the map and the buildings is not fixed, and the landmark buildings are made with the most care (6.12). Then the baked occlusion and the light probes are made on the frozen geometry, and only then are the facts of the places (3.9) written into the new map. The numbered steps above keep their numbers and their content, and steps 2 to 6 that build on the town are taken on the new map.
+**The look and the map come before the ledger is put into the town (decided 2026-11-28; changed 2026-11-30).** The look is proved on one sample (6.10, 6.12). The map is redesigned (7.14, 7.15) and rebuilt district by district, the harbour first, and the buildings are made with it, in the order that balances quality and time: the order of the map and the buildings is not fixed, and the landmark buildings are made with the most care (6.12). The plan of the first district is in 7.16. Then the baked occlusion and the light probes are made on the frozen geometry, and only then are the facts of the places (3.9) written into the new map. The numbered steps above keep their numbers and their content, and steps 2 to 6 that build on the town are taken on the new map.
 
 Before the layout is changed broadly, the first district is reviewed with a new player: can the player find the route without coaching, explain why a trace appears in B and use the lantern unprompted at the first required obstacle? Safe camera behaviour on every switch, a refused climb with inadequate clearance, a refused switch into solids or water, and recovery without lantern-dependent support are tested. The old route solver is a baseline, not proof for the new controller.
 
@@ -1124,6 +1193,7 @@ The decisions that hold now. How each came about, and what each replaced, is in 
 - **The rain of B (2026-11-28, in principle).** B has a fine steady rain and A none, so that the two moments differ in motion and in sound as well as in colour. A stays the last light with the sun 14 degrees up and is not made a sunless blue hour; it may go cooler by its numbers. The rain is ink, is dry inside the circle of the lantern, is read through the shadow map as shelter and never changes a solid or a rule of the ledger; it stops in the ending (6.11).
 - **Buildings are volumes (2026-11-30).** Relief of 8 cm or more is geometry and paint is for what is under it; three classes of building (hero and landmark, standard from a grammar, far); loss in B is an operation with a level; the landmarks get the most care (6.12).
 - **A smaller map and a lighter outside (2026-11-30).** About five districts and the whole town, felt as large through layers, a far goal, two uses of a space and buildings a little larger than the body asks (7.14); the hills and the sea outside the wall drawn in three layers, for what can be seen (7.15).
+- **The first district (2026-11-30).** The lower town is a square behind the gate with three ways at once (plan V1, the trident square), and the landmarks that a place promises are kept in sight by reserved lines (7.16).
 - **Proof.** Nothing is kept that the route solver finds a way round, and the tests need no window and no GPU (11).
 
 ## 14. Open
@@ -1145,5 +1215,6 @@ The decisions that hold now. How each came about, and what each replaced, is in 
 - **The buildings.** The list of the hero and landmark buildings (6.12 proposes 15), the budgets of the three classes (start values: 6,000 triangles for a hero house and 4,500 for any other, in a moment), the grammar of the standard class, and the GPU time of the quay in volumes (KI-25).
 - **The map.** Which of the eight places of 7.2 merge into about five districts, and the heights of storeys and doors a tenth to a fifth over a plain scale.
 - **Beyond the wall.** Which outer things are destinations that can be reached, whether the sea can be crossed, how far the view from the tower top has to reach (it decides how far the middle layer goes), and the distances of the three layers (7.15).
+- **The first district.** The entrance of the north way and the thing that marks it (the Rock hides the theatre and the night bell tower from the lower town); the sites of the five rooms and of the court of the lower town in the plan; the small court on a lane and the balustrade over the square that V1 may take from V2 and V3; and reserved lines for the other districts (7.16).
 - **Tuning on play.** The camera, sprint speed, ledge height and the jump envelope on the reference route; the lean of the flame (18 and 40 degrees), the 30 s and 90 s times, the size and glow of the three lamps against the sky of A and of B, the colours of the map, the reveal radius (15 m); the light (E-21 to E-24): the lamps and the lantern against the moon of B, the weight of the shadows (0.85), the moon (0.8), the exposure, the shadow box (60 m, 2048 texels) and the cost on the laptop. If the tap on the ground feels late, the lens moves to the right mouse button (3.8).
 - **Not yet drawn:** the three emblems for the gates.

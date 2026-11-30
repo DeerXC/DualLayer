@@ -13,7 +13,7 @@ An earlier prototype with hand-placed rooms and puzzles was removed on 2026-11-2
 | `data/` | `town.dlt`, the town as data, written by the layout model |
 | `config/` | `default.ini`, every tunable value |
 | `tests/` | the logic tests, `check.h` (the shared check macro) and `run_tests.ps1` (MSVC) |
-| `tools/` | `check.ps1` (the one-command check on Windows); `run_tests.py` (the same logic tests with g++ or clang++, on any system); `layout/` is the layout model of the town in Python: `city_model.py` (the model and the export), `architecture.py` (the buildings and the kit), `quay.py` (the sea front of decals, superseded: `docs/DESIGN.md` 6.12), `town_style.py` (the palette), their checks (`architecture_check.py`, `quay_check.py`), the pictures (`quay_preview.py`), `study/` (a renderer, a study of a street in volumes and its checks) and the review tools |
+| `tools/` | `check.ps1` (the one-command check on Windows); `run_tests.py` (the same logic tests with g++ or clang++, on any system); `layout/` is the layout model of the town in Python: `city_model.py` (the model and the export), `architecture.py` (the buildings and the kit), `quay.py` (the sea front of decals, superseded: `docs/DESIGN.md` 6.12), `town_style.py` (the palette), their checks (`architecture_check.py`, `quay_check.py`), the pictures (`quay_preview.py`), `study/` (a renderer, a study of a street in volumes, the map study of the lower town, the audit of the model, and their checks) and the review tools |
 | `docs/` | design, build, architecture and conventions |
 
 ## One frame
@@ -137,7 +137,16 @@ lines of the streets, the lamps, and the polygons of the town with their moment 
 - `house_study.py` is the scene: the wall with its openings (`wall`), the parts (`sill`, `lintel`, `voussoirs`, `frame_rect`, `frame_arch`, `shutter_leaf`, `balcony_rail`, `pot_plant`, `vine`, `roof_gable`, `chimney`, `barrel`, `crate`), three houses (`house_main`, `house_left`, `house_right`), the street and the town behind (`street`, `far_town`). `build()` makes it from nothing and `GROUPS` says which triangles belong to which part; `FRONT_Z` is the plane of the front of each house. The command draws the pictures of two views, in both moments, into `docs/images/study/`.
 - `study_check.py` holds the scene to the rules of 6.12 without drawing anything: the same scene each time, finite, in the palette; the budget of each house in each moment; no foothold; the reveals; and the difference between A and B, with the damage level of each house.
 
-It is not part of the game and not part of the model: it does not import `city_model.py` and the model does not import it. Its palette (`PAL`) is its own and its scene is triangles. S4c is the conversion to the convex polygons, the kinds and the palette of the model (`town_style.py`), and the placing of the buildings on the quay under the line of sight to the mast.
+It is not part of the game and not part of the model: the study of a street (`house_study.py`) does not import `city_model.py` and the model does not import it. Its palette (`PAL`) is its own and its scene is triangles. S4c is the conversion to the convex polygons, the kinds and the palette of the model (`town_style.py`), and the placing of the buildings on the quay under the line of sight to the mast.
+
+The map study of the lower town (`docs/DESIGN.md` 7.16) is in the same folder and does read the model.
+
+- `layout_study.py`: the box of the study (the lower town between the sea wall and the gorge), the three terraces, the lots made along a front (`fill_front`: a polyline, a side, a terrace, a seed; refused where a lot would stand on a street, a square, a stair or another lot), the lowering of a lot under the reserved lines of sight (`fit_to_caps`, `line_cap`: the rule of `city_model.sight_cap` for any line), the yards (`infill`), the clay scene (`build_scene`, `add_context`), the model round the study (`ensure_state`: the built model in a pickle in `build/`; `load_context` takes the polygons inside the box out, since the plans put their own there) and the rays (`TriSet`, which keeps the box of each triangle so that a ray meets only the few it crosses; `visible`).
+- `layout_plans.py`: the three plans as data (squares, streets, stairs, hand-placed lots, the places and the landmarks that each promises, the graph of the ways, the main way as points, the beats, the cameras).
+- `layout_run.py`: `populate` makes the lots of a plan, `measure` the numbers of 7.16 (the views in A and in B, the lengths and ways of the graph, the shut and wide stretches along the main way, the beats, the work), `plan_figure` the plan as a picture, `render_plan` and `make_sheets` the clay pictures and the sheets that put the model and the three plans side by side.
+- `layout_check.py`: 62 checks of the plans (about 25 s).
+- `map_audit.py`: the same rays and measures for the model as it is.
+- `lure_search.py`: the lowest point over the ground in the north of the town that the square, the fish market and the rim of plan V1 can all see, in A and in B (a binary search of the height at each place of a grid).
 
 ## The ledger
 
