@@ -380,10 +380,11 @@ def texture(kind, P, look):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- render
-def render(scene, world, cam, palette, kinds, emissive=(), ss=2, shadow_res=3072, ink_scale=1.0, sky_fn=None, shadow_box=None):
+def render(scene, world, cam, palette, kinds, emissive=(), ss=2, shadow_res=3072, ink_scale=1.0, sky_fn=None, shadow_box=None, fog=0.012):
     """Draws one world of the scene. palette: material -> (r, g, b) of A; kinds: material -> kind of paint ('plaster', 'stone', 'tile', ...); emissive: materials that
     give their own light (a lit window). ss: the picture is drawn ss times larger in each direction and averaged down. shadow_box: (low, high) corners of the part of the
-    scene that casts and receives shadow (a small box gives a sharper map; outside it everything is lit). Returns an RGB image (H, W, 3) of floats at the size of the camera."""
+    scene that casts and receives shadow (a small box gives a sharper map; outside it everything is lit). fog: how fast the air takes a far surface toward the fog colour (1 / metres; a view of a whole town
+    wants a fifth of the default). Returns an RGB image (H, W, 3) of floats at the size of the camera."""
     look = Look(world)
     sel = [i for i, w in enumerate(scene.worlds) if w in ("both", world)]
     tris = [scene.tris[i] for i in sel]
@@ -464,7 +465,7 @@ def render(scene, world, cam, palette, kinds, emissive=(), ss=2, shadow_res=3072
         else:
             col[sel_m] = base * (look.amb[None, :] + look.sun[None, :] * shade[sel_m][:, None])
     # a little air: far surfaces go toward the fog colour
-    fogk = 1 - np.exp(-np.maximum(z - 14.0, 0.0) * 0.012)
+    fogk = 1 - np.exp(-np.maximum(z - 14.0, 0.0) * fog)
     col = col * (1 - fogk[:, None]) + look.fog[None, :] * fogk[:, None]
     img[iy, ix] = np.clip(col, 0, 1)
 

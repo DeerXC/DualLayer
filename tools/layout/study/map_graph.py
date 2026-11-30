@@ -1,0 +1,338 @@
+"""map_graph.py - the structure of the whole map as data (docs/DESIGN.md 7.14 and 7.15): the places, the ways between them, the loops that the player can feel, the things
+that a dead end gives, and what the two moments change in each loop. The checks of the plan (`check_plan`) and the pictures (`town_map.py`, `town_view.py`) are made from this
+file, so a change of the plan is a change of a line here.
+
+A node is a place of the plan: (name, district, x, z, y, kind). x is east, z is north, y is up (metres; the positions are the plan's and are found in the clay studies).
+An edge is (a, b, kind, moments, one_way): kind is walk, stair, lift, wall (the wall walk), roof (a link between roofs), gate (a way that a puzzle opens), link (a way that
+opens when a way is finished), drop (one way, down), bonly and aonly (a way that only the present or only the past has); moments is "AB", "A" or "B".
+
+    python tools/layout/study/map_graph.py            the numbers of the plan and its checks (about a second); exit code 1 when a check fails
+"""
+import collections
+import heapq
+import math
+import sys
+
+DISTRICTS = {"SF": "sea front", "W": "west", "E": "east", "N": "north", "R": "the Rock"}
+
+# id: (name, district, x, z, y, kind)    kind: start gate puzzle hub room view lure keeper roof secret link goal node
+NODES = {
+    "q": ("quay (start)", "SF", 8, -70, -6, "start"),
+    "sg": ("sea gate", "SF", 0, -62, -4.5, "gate"),
+    "t6": ("air-step lane", "SF", 0, -54, -3, "puzzle"),
+    "j0": ("fork", "SF", 0, -46, -3, "node"),
+    "cu": ("customs yard", "SF", 18, -52, -3, "room"),
+    "cl": ("cooper lane", "SF", 14, -40, 0, "room"),
+    "fm": ("fish market square", "SF", 0, -37, 0, "hub"),
+    "lp": ("lamplighter court", "SF", 30, -39, 0, "room"),
+    "ov": ("rim lookout", "SF", -14, -29, 3, "view"),
+    "swW": ("sea-wall platform W", "SF", -22, -60, 1, "view"),
+    "swE": ("sea-wall platform E", "SF", 24, -61, 1, "view"),
+    "gW": ("west exit", "SF", -28, -35, 0, "node"),
+    "gE": ("east exit (the fork)", "SF", 48, -33, 3, "node"),
+    "wf": ("foot of the market stairs", "W", -50, -35, 0, "node"),
+    "wp": ("market plaza", "W", -59, 11, 6, "hub"),
+    "ww": ("weaver lane chapel", "W", -72, 3, 6, "room"),
+    "ct": ("clock tower", "W", -52, 17, 9, "lure"),
+    "wg": ("garden lane", "W", -62, 24, 10, "node"),
+    "gt": ("garden terrace", "W", -51, 32, 14, "puzzle"),
+    "wl": ("great well", "W", -47, 6, 6, "secret"),
+    "ci": ("cistern", "W", -38, -6, 1, "secret"),
+    "sc": ("market hall scaffold", "W", -41, 12, 11, "puzzle"),
+    "r1": ("roof island 1", "W", -62, 18, 13, "roof"),
+    "r2": ("roof island 2", "W", -45, 14, 15, "roof"),
+    "wb": ("west bastion (warden)", "W", -27, 6, 13.7, "keeper"),
+    "br": ("west bridge", "W", -19, 2, 13.7, "link"),
+    "gfw": ("gorge floor (B)", "W", -19, -8, 2, "secret"),
+    "lf": ("lift", "R", -5.5, -16, 2, "puzzle"),
+    "w0": ("start of the wall walk", "N", 56, -44, 4.5, "gate"),
+    "wa": ("wall tower 1", "N", 88, -22, 16, "view"),
+    "wb2": ("wall tower 2", "N", 96, 12, 24, "view"),
+    "wc": ("wall tower 3", "N", 88, 38, 35, "view"),
+    "wd": ("north tower", "N", 62, 58, 40, "view"),
+    "ws": ("stair down", "N", 56, 50, 30, "node"),
+    "uh": ("upper street", "N", 34, 52, 28, "hub"),
+    "th": ("theatre", "N", 22, 40, 26, "view"),
+    "tn": ("tanner lane", "N", 44, 42, 26, "room"),
+    "ch": ("tannery chimney", "N", 40, 38, 26, "lure"),
+    "gh": ("gatehouse", "N", 19, 55, 29, "puzzle"),
+    "ghT": ("gatehouse tower", "N", 30, 64, 34, "view"),
+    "nw": ("north wall section", "N", 46, 63, 37, "node"),
+    "wln": ("wall lane", "N", -20, 56, 30, "node"),
+    "wle": ("west end of the wall lane", "N", -53, 48, 24, "node"),
+    "cs": ("cliff stair", "N", 8, 68, 36, "node"),
+    "wpo": ("watch post (keeper)", "N", 6, 79, 42, "keeper"),
+    "nb": ("night bell tower", "N", 14, 86, 44, "goal"),
+    "ef": ("east flank lane and canal", "E", 46, -24, 3, "puzzle"),
+    "l1": ("first lock", "E", 40, -14, 3, "hub"),
+    "l2": ("second lock", "E", 48, -4, 8, "node"),
+    "l3": ("third lock (the barge)", "E", 58, 6, 13, "puzzle"),
+    "l4": ("fourth lock", "E", 68, 16, 17, "node"),
+    "wt": ("water tower (lockmaster)", "E", 84, 26, 21, "keeper"),
+    "ml": ("mill lane plank", "E", 70, 10, 15, "puzzle"),
+    "mr": ("mill roof island", "E", 74, 13, 19, "roof"),
+    "aq": ("aqueduct catwalk (A)", "E", 92, 31, 37, "secret"),
+    "es": ("east stair", "E", 33, -4, 10, "node"),
+    "eb": ("east bridge", "E", 27, 0, 14, "link"),
+    "rp": ("Rock plaza", "R", 0, -4, 14, "hub"),
+    "chR": ("church", "R", 0, 1, 14, "node"),
+    "cg": ("church gallery", "R", 0, 1, 25, "secret"),
+    "tw": ("tower door", "R", 0, 8.5, 14, "gate"),
+    "bt": ("tower breach (B)", "R", 0, 10, 24, "secret"),
+    "tt": ("belfry", "R", 0, 8.5, 40, "goal"),
+    "cw": ("cliff way", "N", 3, 30, 22, "link"),
+}
+
+EDGES = [
+    ("q", "sg", "walk", "AB", 0), ("sg", "t6", "gate", "AB", 0), ("t6", "j0", "walk", "AB", 0), ("j0", "fm", "walk", "AB", 0), ("j0", "cu", "walk", "AB", 0),
+    ("cu", "cl", "gate", "AB", 0), ("cl", "fm", "walk", "AB", 0), ("fm", "lp", "walk", "AB", 0), ("lp", "cl", "walk", "AB", 0), ("fm", "ov", "stair", "AB", 0),
+    ("sg", "swW", "stair", "AB", 0), ("sg", "swE", "stair", "AB", 0), ("fm", "gW", "walk", "AB", 0), ("gW", "wf", "walk", "AB", 0), ("lp", "gE", "walk", "AB", 0),
+    ("gE", "ef", "walk", "AB", 0), ("gE", "w0", "stair", "AB", 0),
+    ("wf", "wp", "stair", "AB", 0), ("wp", "ww", "walk", "AB", 0), ("wp", "ct", "walk", "AB", 0), ("ct", "r1", "stair", "AB", 0), ("wp", "wg", "walk", "AB", 0),
+    ("wg", "gt", "walk", "AB", 0), ("wg", "r1", "stair", "AB", 0), ("r1", "r2", "roof", "AB", 0), ("r2", "sc", "roof", "AB", 0), ("sc", "wp", "stair", "AB", 0),
+    ("wp", "wl", "walk", "AB", 0), ("wl", "ci", "bonly", "B", 0), ("ci", "gfw", "bonly", "B", 0), ("gfw", "br", "bonly", "B", 0), ("sc", "wb", "gate", "AB", 0),
+    ("wb", "br", "walk", "AB", 0), ("wb", "rp", "link", "AB", 0), ("gfw", "lf", "bonly", "B", 0), ("lf", "rp", "lift", "AB", 0),
+    ("wle", "gt", "drop", "AB", 1),
+    ("ef", "l1", "gate", "AB", 0), ("l1", "l2", "stair", "AB", 0), ("l2", "l3", "stair", "AB", 0), ("l3", "l4", "gate", "AB", 0), ("l4", "wt", "stair", "AB", 0),
+    ("l2", "ml", "walk", "AB", 0), ("ml", "l4", "walk", "AB", 0), ("ml", "mr", "roof", "AB", 0), ("mr", "l3", "drop", "AB", 1),
+    ("wt", "aq", "aonly", "A", 0), ("aq", "wc", "drop", "A", 1), ("l1", "es", "stair", "AB", 0), ("es", "eb", "walk", "AB", 0), ("eb", "rp", "link", "AB", 0),
+    ("w0", "wa", "wall", "AB", 0), ("wa", "wb2", "wall", "AB", 0), ("wb2", "wc", "wall", "AB", 0), ("wc", "wd", "wall", "AB", 0), ("wd", "ws", "stair", "AB", 0),
+    ("ws", "uh", "walk", "AB", 0), ("uh", "th", "walk", "AB", 0), ("uh", "tn", "walk", "AB", 0), ("tn", "ch", "gate", "AB", 0), ("ch", "th", "walk", "AB", 0),
+    ("uh", "gh", "gate", "AB", 0), ("gh", "wln", "walk", "AB", 0), ("wln", "wle", "walk", "AB", 0), ("gh", "cs", "walk", "AB", 0), ("cs", "wpo", "stair", "AB", 0),
+    ("wpo", "nb", "stair", "AB", 0), ("wd", "nw", "wall", "AB", 0), ("nw", "ghT", "gate", "AB", 0), ("ghT", "gh", "stair", "AB", 0), ("wpo", "cw", "link", "AB", 0),
+    ("cw", "rp", "link", "AB", 0), ("rp", "chR", "walk", "AB", 0), ("rp", "tw", "gate", "AB", 0), ("chR", "cg", "roof", "A", 0), ("cg", "bt", "gate", "B", 0),
+    ("tw", "tt", "stair", "AB", 0), ("bt", "tt", "stair", "B", 0),
+]
+
+# The loops that the player can feel: (name, the places in order, the row of the table of 3.9 that makes the two moments differ in it, and where).
+# A loop that both moments have in the same way is a loop of one picture; each has one thing that the moments change, and no row serves more than two loops.
+LOOPS = [
+    ("L1 lower town", ["j0", "cu", "cl", "fm"], "rust", "cu-cl: the cooper's gate is shut in A (his key); left open in A it stands open in B (iron stays as it was left)"),
+    ("L2 west roofs", ["wp", "wg", "r1", "r2", "sc"], "rot", "r1-r2: a raw plank in A, gone in B; in B a heap of fallen tiles is the step"),
+    ("L3 west underground", ["wp", "wl", "ci", "gfw", "br", "wb", "sc"], "silt", "wl-ci-gfw-br: the way of B only (the well is water and the gorge a moat in A)"),
+    ("L4 east mills", ["l2", "l3", "l4", "ml"], "last", "ml-l4: a tarred plank holds in both, a pale one in A only; the basins are water in A and silt in B"),
+    ("L5 tanners", ["uh", "tn", "ch", "th"], "growth", "tn-ch: a wall of 3 m in A; a seed planted in A is a vine of 6 m in B"),
+    ("L6 north wall", ["uh", "ws", "wd", "nw", "ghT", "gh"], "fall", "nw-ghT: an iron gate of the wall top is shut in A; in B the top is fallen and a heap passes it (the damage rule)"),
+]
+BIG_LOOPS = [
+    ("B1 round the town", ["fm", "lp", "gE", "w0", "wa", "wb2", "wc", "wd", "ws", "uh", "gh", "wln", "wle", "gt", "wg", "wp", "wf", "gW"],
+     "sea front, the wall walk, the upper town, the wall lane, down (one way) to the garden terrace, the west and back"),
+    ("B2 the aqueduct (A)", ["gE", "ef", "l1", "l2", "l3", "l4", "wt", "aq", "wc", "wb2", "wa", "w0"],
+     "the east flank lane, the locks, the water tower, the catwalk of the aqueduct (A only) to the wall walk and back to the fork"),
+]
+
+# What a dead end gives. A place with one way in that is neither the start nor the goal must give one of: view, story, shortcut, favour.
+REWARDS = {
+    "ov": ("view", "the mast, the clock tower, the water tower and the tannery chimney from one stair above the square (7.15: the first look)"),
+    "swW": ("view", "the quay, the wrecks of the boats and the lighthouse of the headland"),
+    "swE": ("view", "the east hills inside and outside the wall and the first lock below"),
+    "ww": ("story", "the weaver and her loom: what she says in A is the cloth that hangs in B"),
+}
+
+# The landmarks and the places that must see them (lures): a design intent that `lure_search.py` proves on the model; the checks here only hold the list.
+LANDMARKS = {"mast": (0, 8.5), "clock tower": (-52, 17), "water tower": (84, 26), "tannery chimney": (40, 38), "night bell tower": (14, 86), "theatre": (22, 40)}
+SIGHTS = {"ov": ["mast", "clock tower", "water tower", "tannery chimney"], "wa": ["water tower"], "wb2": ["theatre", "water tower"], "wc": ["mast"], "wpo": ["mast", "clock tower", "water tower"],
+          "wb": ["mast"], "th": ["mast"]}
+
+TIERS = ((0.0, 14.0, "low"), (14.0, 30.0, "middle"), (30.0, 99.0, "high"))
+KINDS = ("walk", "stair", "lift", "wall", "roof", "gate", "link", "drop", "bonly", "aonly")
+
+
+def tier(y):
+    for lo, hi, name in TIERS:
+        if lo <= y < hi:
+            return name
+    return "low"
+
+
+def place(i):
+    return NODES[i][2], NODES[i][3], NODES[i][4]
+
+
+def length(a, b):
+    """The metres of a way between two places on the plan, with the climb counted: 1.5 m of way for each metre up."""
+    xa, za, ya = place(a)
+    xb, zb, yb = place(b)
+    return math.hypot(xa - xb, za - zb) + 1.5 * abs(ya - yb)
+
+
+def adjacency(moment=None, directed=True):
+    adj = collections.defaultdict(set)
+    for a, b, k, m, one in EDGES:
+        if moment and moment not in m:
+            continue
+        adj[a].add(b)
+        if not (one and directed):
+            adj[b].add(a)
+    return adj
+
+
+def components(nodes, adj):
+    seen, count = set(), 0
+    for s in nodes:
+        if s in seen:
+            continue
+        count += 1
+        stack = [s]
+        seen.add(s)
+        while stack:
+            u = stack.pop()
+            for v in adj[u]:
+                if v not in seen:
+                    seen.add(v)
+                    stack.append(v)
+    return count
+
+
+def independent_loops(moment=None):
+    edges = [(a, b) for a, b, k, m, o in EDGES if not moment or moment in m]
+    nodes = {x for e in edges for x in e}
+    adj = collections.defaultdict(set)
+    for a, b in edges:
+        adj[a].add(b)
+        adj[b].add(a)
+    return len(edges) - len(nodes) + components(nodes, adj)
+
+
+def loop_metres(cycle):
+    return 1.3 * sum(math.hypot(NODES[a][2] - NODES[b][2], NODES[a][3] - NODES[b][3]) for a, b in zip(cycle, cycle[1:] + cycle[:1]))
+
+
+def routes(a, b):
+    """The number of ways from a to b that share no connection (a flow of one for each connection, in both directions unless it is one way)."""
+    cap = collections.Counter()
+    nb = collections.defaultdict(set)
+    for x, y, k, m, one in EDGES:
+        cap[(x, y)] += 1
+        nb[x].add(y)
+        nb[y].add(x)
+        if not one:
+            cap[(y, x)] += 1
+    flow = 0
+    while True:
+        parent = {a: None}
+        queue = [a]
+        for u in queue:
+            for v in nb[u]:
+                if v not in parent and cap[(u, v)] > 0:
+                    parent[v] = u
+                    queue.append(v)
+        if b not in parent:
+            return flow
+        v = b
+        while parent[v] is not None:
+            u = parent[v]
+            cap[(u, v)] -= 1
+            cap[(v, u)] += 1
+            v = u
+        flow += 1
+
+
+def shortest(src, moment=None):
+    dist = {src: 0.0}
+    queue = [(0.0, src)]
+    adj = adjacency(moment)
+    while queue:
+        d, u = heapq.heappop(queue)
+        if d > dist.get(u, 1e18):
+            continue
+        for v in adj[u]:
+            w = d + length(u, v)
+            if w < dist.get(v, 1e18):
+                dist[v] = w
+                heapq.heappush(queue, (w, v))
+    return dist
+
+
+def check_plan():
+    """The checks of the plan. Returns (failed, total)."""
+    failed, total = [], 0
+
+    def check(ok, what):
+        nonlocal total
+        total += 1
+        if not ok:
+            failed.append(what)
+
+    ids = set(NODES)
+    check(all(a in ids and b in ids for a, b, *_ in EDGES), "every way joins two places of the plan")
+    check(all(k in KINDS and m in ("AB", "A", "B") for a, b, k, m, o in EDGES), "every way has a known kind and moment")
+    check(all(d in DISTRICTS for _, d, *_ in NODES.values()), "every place is in a district")
+    und = adjacency(None, directed=False)
+    check(components(ids, und) == 1, "the plan is one piece")
+    for moment in "AB":
+        nodes = {x for a, b, k, m, o in EDGES if moment in m for x in (a, b)}
+        check(components(nodes, adjacency(moment, directed=False)) == 1, "the plan is one piece in %s" % moment)
+        check(nodes >= ids - {i for i in ids if all(moment not in m for a, b, k, m, o in EDGES if i in (a, b))}, "no place is lost in %s" % moment)
+    # the shape of the plan
+    check(independent_loops() >= 12, "the plan has at least 12 independent loops (%d)" % independent_loops())
+    check(independent_loops("A") >= 9 and independent_loops("B") >= 9, "each moment has at least 9 independent loops (A %d, B %d)" % (independent_loops("A"), independent_loops("B")))
+    for d in DISTRICTS:
+        cross = [1 for a, b, *_ in EDGES if (NODES[a][1] == d) != (NODES[b][1] == d)]
+        check(len(cross) >= 3, "%s has at least 3 ways to other districts (%d)" % (DISTRICTS[d], len(cross)))
+    check(routes("fm", "rp") >= 2, "two ways from the fish market to the Rock that share no connection (%d)" % routes("fm", "rp"))
+    check(routes("fm", "tt") >= 2, "two ways from the fish market to the belfry (%d)" % routes("fm", "tt"))
+    check(routes("wp", "uh") >= 2 and routes("l1", "uh") >= 2, "the west and the east each have two ways to the upper town")
+    # the loops
+    rows = collections.Counter(r for _, _, r, _ in LOOPS)
+    check(len(LOOPS) == 6 and max(rows.values()) <= 2, "six loops, no row of the table of 3.9 serves more than two of them")
+    idx = {frozenset((a, b)): (k, m, o) for a, b, k, m, o in EDGES}
+    for name, cycle, row, rule in LOOPS:
+        pairs = list(zip(cycle, cycle[1:] + cycle[:1]))
+        check(all(frozenset(p) in idx for p in pairs), "%s is closed (every pair is a way)" % name)
+        v = loop_metres(cycle)
+        check(60 <= v <= 135, "%s is 60 to 135 m (%.0f)" % (name, v))
+        check(bool(rule), "%s has one thing that the two moments change" % name)
+        stated = any(frozenset(p) in idx and (idx[frozenset(p)][1] != "AB" or idx[frozenset(p)][0] in ("gate", "roof", "drop")) for p in pairs)
+        check(stated, "%s has a way that is a gate, a roof link or the way of one moment" % name)
+    for name, cycle, text in BIG_LOOPS:
+        pairs = list(zip(cycle, cycle[1:] + cycle[:1]))
+        check(all(frozenset(p) in idx for p in pairs), "%s is closed (every pair is a way)" % name)
+        check(loop_metres(cycle) >= 250, "%s is a long way round (%.0f m)" % (name, loop_metres(cycle)))
+    # dead ends
+    degree = collections.Counter()
+    for a, b, *_ in EDGES:
+        degree[a] += 1
+        degree[b] += 1
+    dead = [i for i in ids if degree[i] == 1 and NODES[i][5] not in ("start", "goal")]
+    check(all(i in REWARDS and REWARDS[i][0] in ("view", "story", "shortcut", "favour") for i in dead), "every dead end gives a view, a story, a shortcut or a favour (%s)" %
+          ", ".join(sorted(i for i in dead if i not in REWARDS)) or "none")
+    check(all(i in dead for i in REWARDS), "every reward belongs to a dead end")
+    # one way, and the moments
+    one = [(a, b) for a, b, k, m, o in EDGES if o]
+    check(len(one) >= 2 and all(idx[frozenset(p)][0] == "drop" for p in one), "the one-way ways are drops (%d)" % len(one))
+    check(all(NODES[a][4] > NODES[b][4] for a, b in one), "a one-way way goes down")
+    check(any(m == "B" for a, b, k, m, o in EDGES) and any(m == "A" for a, b, k, m, o in EDGES), "each moment has a way of its own")
+    check(all(m == "B" or k != "bonly" for a, b, k, m, o in EDGES), "the way of B only is marked B")
+    # the length of a straight run
+    d = shortest("q", "A")
+    straight = d["wt"] + shortest("wt")["wb"] + shortest("wb")["wpo"] + shortest("wpo")["tt"]
+    check(500 <= straight <= 1400, "the shortest run that visits the three keepers and the belfry is long enough and not too long (%.0f m)" % straight)
+    # the levels
+    levels = collections.Counter(tier(NODES[i][4]) for i in ids)
+    check(all(levels[t] >= 8 for _, _, t in TIERS), "each of the three tiers has at least 8 places (%s)" % dict(levels))
+    # the lures
+    check(all(s in LANDMARKS for v in SIGHTS.values() for s in v) and all(i in ids for i in SIGHTS), "the sights name places and landmarks of the plan")
+    return failed, total
+
+
+def main():
+    failed, total = check_plan()
+    degree = collections.Counter()
+    for a, b, *_ in EDGES:
+        degree[a] += 1
+        degree[b] += 1
+    print("%d places, %d ways, %d independent loops (A %d, B %d), %d dead ends" % (len(NODES), len(EDGES), independent_loops(), independent_loops("A"), independent_loops("B"),
+                                                                                    sum(1 for i in NODES if degree[i] == 1)))
+    for name, cycle, row, rule in LOOPS:
+        print("  %-22s %4.0f m  row %-6s" % (name, loop_metres(cycle), row))
+    for name, cycle, text in BIG_LOOPS:
+        print("  %-22s %4.0f m" % (name, loop_metres(cycle)))
+    print("%d checks of the plan, %d failed" % (total, len(failed)))
+    for f in failed:
+        print("  FAIL:", f)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
