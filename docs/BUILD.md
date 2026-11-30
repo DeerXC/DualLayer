@@ -18,7 +18,7 @@ Controls and checks apply to the current build. The lens, the beacons, the three
 2. `build\x64\<Config>\DualLayer.exe` also runs from Explorer: a post-build step copies `shaders\` and `config\` next to it.
 3. The logic tests alone: `.\tests\run_tests.ps1` in a Developer PowerShell for VS; one test: `.\tests\run_tests.ps1 -Only town`;
    only the tests that the uncommitted changes can reach: `.\tests\run_tests.ps1 -Changed` (see Test and commit routine).
-   The longest is `route` (a few minutes with /O2). None of them needs a window or a GPU. On any system with g++ or clang++:
+   The longest is `route` (several minutes with /O2: two floods of the town for each step, one for each body). None of them needs a window or a GPU. On any system with g++ or clang++:
    `python tools/run_tests.py` builds and runs all of them side by side (`--list` shows them, `-j 4` limits the builds, `--strict`
    makes warnings errors, `--export` writes `data/town.dlt` first; one test: `python tools/run_tests.py town`). `town`, `route`, `things`, `map`, `firstminute` and `lighting` read `data/town.dlt`;
    if it is missing, `python tools/layout/city_model.py export` writes it (see Configuration).
@@ -234,7 +234,7 @@ Python 3 with NumPy and Pillow, from the project root. The game is not needed, a
 | `python tools/layout/study/layout_run.py` | the numbers of 7.16, the plans as pictures and `numbers.json` into `docs/images/study/layout/` (`--out DIR`) |
 | `python tools/layout/study/layout_run.py --render V0 V1 V1G V2 V3` | the clay pictures of the model as it is (V0) and of each plan, then `--sheets` for the pictures that put them side by side (and V1 beside V1G); about 6 minutes for all |
 | `python tools/layout/study/map_audit.py` | the landmarks in sight from the places of decision, the enclosure of the streets and the beats of the model as it is (`build/map_audit.json`) |
-| `python tools/layout/study/town_map.py` | the two sheets of the whole town into `docs/images/study/layout/` (`town_now.png`, `town_plan.png`) and the numbers of each district; `--check` runs the 58 checks of the plan alone, without the model, in a second |
+| `python tools/layout/study/town_map.py` | the two sheets of the whole town into `docs/images/study/layout/` (`town_now.png`, `town_plan.png`) and the numbers of each district; `--check` runs the 60 checks of the plan alone, without the model, in a second |
 | `python tools/layout/study/lure_search.py` | where in the north a lure can stand to be seen from the square, the fish market and the rim: about 1 minute |
 
 The map study (the last four commands) reads the model of the town from `build/model_state.pkl`, which the first of them builds when it is missing (about 5 minutes, then it is read in seconds; `--state FILE` names another). `build/` is not uploaded.

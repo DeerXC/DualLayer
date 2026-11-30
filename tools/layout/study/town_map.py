@@ -31,11 +31,15 @@ DISTRICTS = {
     "R": dict(name="The Rock", idea="the end that can be seen from everywhere", colour=(0.85, 0.70, 0.30), hub=(0.0, -8.0), levels=[14.0, -6.0, -10.0, 3.0],
               poly=[(27.0 * math.cos(math.radians(a)), 3.0 + 27.0 * math.sin(math.radians(a))) for a in range(0, 360, 10)]),
 }
+# The wall walk (docs/DESIGN.md 7.18): the foot of the stair, the wall top of the east wall from the tower at (60, -50) to the tower at (62, 58) (the points of the model's own wall line, every 12 m), and the foot of the stair down inside the wall, west of the plank wall.
+_WALL_I0 = int(np.argmin(np.hypot(cm.WALL[:, 0] - 60.0, cm.WALL[:, 1] + 50.0)))
+_WALL_I1 = int(np.argmin(np.hypot(cm.WALL[:, 0] - 62.0, cm.WALL[:, 1] - 58.0)))
+WALL_WALK = [(46.0, -31.0)] + [(round(float(x), 1), round(float(z), 1)) for x, z in cm.WALL[_WALL_I0:_WALL_I1 + 1:6]] + [(58.0, 50.0)]
 # the ways between districts: (from district, to district, polyline of (x, z), status). 'built': in the model; 'new': to be modelled; 'option': one of the ways to choose from (7.17).
 WAYS = [
     ("SF", "W", [(-50, -35), (-54.8, -27), (-59, 11)], "built"),
     ("SF", "E", [(45, -34), (47, -24), (42, -11)], "new"),
-    ("SF", "N", [(46, -31), (58, -35), (70, -29), (80, -20), (86, -8), (87, 6), (84, 19), (78, 28)], "chosen"),
+    ("SF", "N", WALL_WALK, "chosen"),
     ("SF", "N", [(-14, -27), (-30, -18), (-33, 2), (-38, 22), (-47, 38), (-53, 48)], "option: the stair on the west flank"),
     ("SF", "N", [(0, -27), (0, -20), (0, 24), (0, 30)], "option: through the dry gorge"),
     ("W", "N", [(-51, 32), (-53, 48)], "second way in (to model)"),
@@ -103,7 +107,15 @@ def check_plan(verbose=True):
     options = [w for w in WAYS if w[3].startswith("option")]
     check(len(options) == 2, "the entry to the north has two options that were not taken (%d)" % len(options))
     chosen_n = [w for w in WAYS if w[1] == "N" and w[3] == "chosen"]
-    check(chosen_n and math.hypot(chosen_n[0][2][-1][0] - 78.0, chosen_n[0][2][-1][1] - 28.0) < 1.0, "the entry to the north ends where the upper street of the model begins (78, 28)")
+    street, _w, _k = cm.STREET["upper street"]
+    end = chosen_n[0][2][-1] if chosen_n else (0.0, 0.0)
+    near_street = min(math.hypot(p[0] - end[0], p[1] - end[1]) for p in street) if chosen_n else 1e9
+    check(chosen_n and near_street < 12.0 and end[0] < 62.0, "the entry to the north (the wall walk) ends within 12 m of the upper street and west of the plank wall at (62, 39) (7.18): %.1f m, x = %.0f" % (near_street, end[0]))
+    if chosen_n:
+        walk = np.asarray(chosen_n[0][2], float)
+        length = float(np.sum(np.hypot(np.diff(walk[:, 0]), np.diff(walk[:, 1]))))
+        check(120.0 <= length <= 190.0, "the wall walk is about 25 to 35 s at 5.5 m/s (7.18): %.0f m" % length)
+        check(all(abs(float(np.min(np.hypot(cm.WALL[:, 0] - x, cm.WALL[:, 1] - z)))) < 1.0 for x, z in chosen_n[0][2][1:-1]), "the middle of the wall walk lies on the wall line of the model")
     # a district that is entered from the sea front has a second way in that is found later (7.13, rule 3)
     for target in ("W", "N"):
         check(any(w[1] == target and w[3].startswith("second") for w in WAYS) or target == "W", "%s has a second way in" % target)
@@ -206,7 +218,7 @@ def draw_plan(path, st):
         ax.plot(p[:, 0], p[:, 1], zorder=10, **styles[k])
         if k in ("chosen", "new", "link", "option") or k.startswith("second"):
             mx, mz = p[len(p) // 2]
-            label = {"chosen": "the wall ramp: the north entry (chosen, schematic)", "new": "the east flank lane (new)"}.get(status, status)
+            label = {"chosen": "the wall walk: the north entry (chosen, 7.18)", "new": "the east flank lane (new)"}.get(status, status)
             ax.text(mx + 1.2, mz, label, fontsize=5.8, color=styles[k]["color"], zorder=12)
     for name, (x, z), dist, kind in LURES:
         c = (0.85, 0.55, 0.05) if kind == "lure" else (0.8, 0.1, 0.1)

@@ -12,9 +12,15 @@
 // the floor and the fit there in both moments.
 // The steps: the things in the order of the main path and the lantern (Town().steps); for each, its handle is reached,
 // and no handle further on is reached before it is done (no way round a puzzle).
+// Two bodies (docs/DESIGN.md 3.7 and 11): `Intended` is the body that the main path is made for (the step and the jump of the
+// lines above); `Maximal` is the best that the controller of Player.h and TownPlayer.h can do, and it only ever has more than
+// the intended body: a mantle of 2.2 m (TryTownMantle), a jump of 2.0 m, and a running jump over a gap of up to 4.4 m on the
+// level (reach.h: the flight is 3.6 m and the take-off after the edge adds the rest; TestJumpReach in test_player.cpp measures
+// it on the real controller). The main path is proved with the intended body; "no way round a puzzle" is proved against both.
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "reach.h"
 #include "scene/Lantern.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
@@ -57,11 +63,21 @@ bool g_verbose = false;
 int g_every = 0;               ///< every how many cells Way prints one (1 with the argument "every"; else 8)
 constexpr float kStep = 1.65f; // a jump onto a ledge (the full jump is 2.0 m; the margin is for the arc)
 constexpr float kAirUp = 1.65f;
+constexpr float kMantle = 2.2f;     // Maximal: TryTownMantle (the top within 2.2 m of the take-off; `mantle_height` of the game, at most 2.2)
+constexpr float kAirUpMax = 2.0f;   // Maximal: the apex of the jump (Player::Settings::jumpHeight)
+const dl::Player::Settings kBody{}; // the body of the game: the running jump of the maximal body comes from these (reach.h)
+
+enum class Body
+{
+    Intended,
+    Maximal
+};
 
 class Solver
 {
   public:
-    explicit Solver(const town::TownData& t) : m_t(t), m_a(t.BuildMesh(0)), m_b(t.BuildMesh(1)), m_moments(&m_a, &m_b)
+    explicit Solver(const town::TownData& t, Body body = Body::Intended)
+        : m_t(t), m_a(t.BuildMesh(0)), m_b(t.BuildMesh(1)), m_moments(&m_a, &m_b), m_max(body == Body::Maximal)
     {
         m_things.Init(t);
         m_things.ApplyTo(m_moments);
@@ -230,7 +246,7 @@ class Solver
         float y;
         int layer;
         int parent = -1;
-        char how = 'w'; ///< w walk, s switch, a switch in the air
+        char how = 'w'; ///< w walk, s switch, a switch in the air, j running jump (Maximal only)
     };
     int m_current = -1;
     char m_how = 'w';
@@ -241,6 +257,7 @@ class Solver
     town::Moments m_moments;
     town::Things m_things;
     town::Traces m_traces;
+    bool m_max = false;
     float m_radius = 0.35f;
     float m_x0 = 0.0f, m_z0 = 0.0f;
     int m_nx = 0, m_nz = 0;
@@ -367,16 +384,24 @@ class Solver
         return !m_t.Submerged({x, y, z}, layer, m_moments.GetCircle());
     }
 
+    static long long Key(int i, int j, float y, int layer)
+    {
+        return ((static_cast<long long>(i) * 4096 + j) * 2 + layer) * 2048 + static_cast<long long>(std::lround((y + 100.0f) * 2.0f));
+    }
+    /// Heights within 0.5 m are one node.
+    bool Seen(long long key) const
+    {
+        return m_seen.count(key) != 0 || m_seen.count(key - 1) != 0 || m_seen.count(key + 1) != 0;
+    }
+
     void Visit(int i, int j, float y, int layer)
     {
         if (i < 0 || j < 0 || i >= m_nx || j >= m_nz || y < m_t.sea - 3.0f)
         {
             return;
         }
-        const long long key = ((static_cast<long long>(i) * 4096 + j) * 2 + layer) * 2048 +
-                              static_cast<long long>(std::lround((y + 100.0f) * 2.0f));
-        // heights within 0.5 m are one node
-        if (m_seen.count(key) != 0 || m_seen.count(key - 1) != 0 || m_seen.count(key + 1) != 0)
+        const long long key = Key(i, j, y, layer);
+        if (Seen(key))
         {
             return;
         }
@@ -391,9 +416,78 @@ class Solver
         m_open.back().parent = static_cast<int>(m_all.size()) - 1; // (in the open list: its own index)
     }
 
+    /// True when the body stands at an edge: a near cell has no floor within a step of its own height (a gap, a drop, a wall).
+    bool AtEdge(const Node& n) const
+    {
+        const float x = X(n.i), z = Z(n.j);
+        const float off[4][2] = {{kCell, 0.0f}, {-kCell, 0.0f}, {0.0f, kCell}, {0.0f, -kCell}};
+        for (const auto& o : off)
+        {
+            float y = 0.0f;
+            if (!Floor(x + o[0], z + o[1], n.y + 0.5f, n.y - 0.6f, n.layer, y))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Maximal body: a running jump from an edge over a gap, as far as JumpReach says for the height of the landing, with the
+    /// body clear of the solid every 0.25 m along the arc.
+    void LongJumps(const Node& n)
+    {
+        const float x = X(n.i), z = Z(n.j);
+        const int span = static_cast<int>(dl::reach::kLongJumpCap / kCell);
+        for (int dj = -span; dj <= span; ++dj)
+        {
+            for (int di = -span; di <= span; ++di)
+            {
+                const float dist = std::sqrt(static_cast<float>(di * di + dj * dj)) * kCell;
+                if (dist <= 1.0f || dist > dl::reach::kLongJumpCap)
+                {
+                    continue; // up to 1 m is the walk and the jump up of Expand
+                }
+                const float nx = x + static_cast<float>(di) * kCell;
+                const float nz = z + static_cast<float>(dj) * kCell;
+                float y = 0.0f;
+                if (!Floor(nx, nz, n.y + kBody.jumpHeight, n.y - 30.0f, n.layer, y) || dist > dl::reach::JumpReach(kBody, y - n.y))
+                {
+                    continue;
+                }
+                if (Seen(Key(n.i + di, n.j + dj, y, n.layer)))
+                {
+                    continue; // a place that the flood has already is not worth the arc
+                }
+                // the arc: the straight line up to the landing and a bump of the rest of the jump over it (a high estimate of the arc,
+                // which only ever lets the body through more), the body checked every 0.25 m along it, the middle first
+                const float rise = y - n.y;
+                const float bump = std::max(0.0f, kBody.jumpHeight - std::max(0.0f, rise));
+                const int samples = std::max(2, static_cast<int>(std::ceil(dist / 0.25f)));
+                bool clear = true;
+                for (int q = 0; q < samples && clear; ++q)
+                {
+                    const int k = (q % 2 == 0) ? samples / 2 + q / 2 : samples / 2 - (q + 1) / 2; // from the middle outwards
+                    if (k <= 0 || k >= samples)
+                    {
+                        continue;
+                    }
+                    const float t = static_cast<float>(k) / static_cast<float>(samples);
+                    clear = Fits(x + (nx - x) * t, n.y + rise * t + bump * 4.0f * t * (1.0f - t), z + (nz - z) * t, n.layer);
+                }
+                if (clear)
+                {
+                    m_how = 'j';
+                    Visit(n.i + di, n.j + dj, y, n.layer);
+                }
+            }
+        }
+    }
+
     void Expand(const Node& n)
     {
         const float x = X(n.i), z = Z(n.j);
+        const float step = m_max ? kMantle : kStep;
+        const float airUp = m_max ? kAirUpMax : kAirUp;
         // a walk to a neighbour; a jump up onto a ledge reaches 1 m (two cells), over a gap at the height of the ledge
         for (int dj = -2; dj <= 2; ++dj)
         {
@@ -407,7 +501,7 @@ class Solver
                 const float nx = x + static_cast<float>(di) * kCell;
                 const float nz = z + static_cast<float>(dj) * kCell;
                 float y = 0.0f;
-                if (!Floor(nx, nz, n.y + kStep, n.y - 30.0f, n.layer, y))
+                if (!Floor(nx, nz, n.y + step, n.y - 30.0f, n.layer, y))
                 {
                     continue;
                 }
@@ -417,13 +511,17 @@ class Solver
                 }
                 const float top = std::max(n.y, y) + 0.05f;
                 if (!Fits((x + nx) * 0.5f, top, (z + nz) * 0.5f, n.layer) ||
-                    (!near && !Fits(x, n.y + kStep, z, n.layer)))
+                    (!near && !Fits(x, n.y + step, z, n.layer)))
                 {
                     continue;
                 }
                 m_how = 'w';
                 Visit(n.i + di, n.j + dj, y, n.layer);
             }
+        }
+        if (m_max && AtEdge(n))
+        {
+            LongJumps(n);
         }
         // the switch where it stands (and a fall in the other moment when nothing is under the feet there)
         const int other = 1 - n.layer;
@@ -436,8 +534,8 @@ class Solver
                 Visit(n.i, n.j, y, other);
             }
         }
-        // the switch in the air: up to kAirUp over the floor, the moment changed at the top, onto a floor within 1 m
-        if (Fits(x, n.y + kAirUp, z, n.layer) && Fits(x, n.y + kAirUp, z, other))
+        // the switch in the air: up to airUp over the floor, the moment changed at the top, onto a floor within 1 m
+        if (Fits(x, n.y + airUp, z, n.layer) && Fits(x, n.y + airUp, z, other))
         {
             for (int dj2 = -2; dj2 <= 2; ++dj2)
             {
@@ -446,7 +544,7 @@ class Solver
                     const float nx = x + static_cast<float>(di2) * kCell;
                     const float nz = z + static_cast<float>(dj2) * kCell;
                     float y = 0.0f;
-                    if (!Floor(nx, nz, n.y + kAirUp, n.y - 0.5f, other, y))
+                    if (!Floor(nx, nz, n.y + airUp, n.y - 0.5f, other, y))
                     {
                         continue;
                     }
@@ -456,7 +554,7 @@ class Solver
                     {
                         continue;
                     }
-                    if (Fits((x + nx) * 0.5f, n.y + kAirUp, (z + nz) * 0.5f, other))
+                    if (Fits((x + nx) * 0.5f, n.y + airUp, (z + nz) * 0.5f, other))
                     {
                         m_how = 'a';
                         Visit(n.i + di2, n.j + dj2, y, other);
@@ -513,10 +611,20 @@ const char* StepName(int k)
     return Steps()[static_cast<std::size_t>(k)].name.c_str();
 }
 
-void TestRoute()
+/// The maximal body's ways round a puzzle are reported and do not fail the test while the model is the old one (KI-28): the town is
+/// being replaced by the plan of docs/DESIGN.md 7.17, and a way round that is found in it is a candidate to be checked in play, not
+/// a fact (the solver's body is a little more than the controller, reach.h, and its cells are 0.5 m). Set this to true when the new
+/// model is in: then a way round of the maximal body fails the test as that of the intended body does.
+constexpr bool kMaximalFails = false;
+
+std::vector<std::size_t> g_intendedCells; ///< the cells reached at each step by the intended body (the maximal body reaches at least these)
+
+void TestRoute(Body body)
 {
+    const bool maximal = body == Body::Maximal;
+    std::printf("  -- %s body\n", maximal ? "maximal" : "intended");
     const town::TownData& t = Town();
-    Solver s(t);
+    Solver s(t, body);
     const int stepCount = static_cast<int>(Steps().size());
     CHECK(stepCount == 9 && IsLantern(3) && !IsLantern(0));
     std::vector<int> ids(static_cast<std::size_t>(stepCount), -1);
@@ -532,10 +640,38 @@ void TestRoute()
     }
     const auto reached = [&](int k)
     { return IsLantern(k) ? s.Reached(LanternSpot(), 1.0f, 0) : s.HandleReached(ids[static_cast<std::size_t>(k)]); };
+    // a way round is a failure for the intended body (and for the maximal one when kMaximalFails); else a candidate that is printed
+    const auto wayRound = [&](const char* what, const char* before, int doneSteps, bool& found)
+    {
+        found = true;
+        if (!maximal || kMaximalFails)
+        {
+            std::printf("  way round: %s reached before %s is done\n", what, before);
+            CHECK(false);
+        }
+        else
+        {
+            std::string done; // the arguments of the way command: the things done so far, by number, and L for the lantern
+            for (int d = 0; d < doneSteps; ++d)
+            {
+                done += IsLantern(d) ? " L" : " " + std::to_string(ids[static_cast<std::size_t>(d)]);
+            }
+            std::printf("  candidate way round (maximal body, KI-28): %s reached before %s is done; see the way with: test_route max X Y Z%s\n",
+                        what, before, done.c_str());
+        }
+    };
     for (int k = 0; k < stepCount; ++k)
     {
         s.Flood(t.spawn, t.startLayer);
         Report(s, StepName(k));
+        if (!maximal)
+        {
+            g_intendedCells.push_back(s.Size());
+        }
+        else if (k < static_cast<int>(g_intendedCells.size()))
+        {
+            CHECK(s.Size() >= g_intendedCells[static_cast<std::size_t>(k)]); // the maximal body has all that the intended one has
+        }
         const bool here = reached(k);
         CHECK(here);
         if (!here)
@@ -546,23 +682,35 @@ void TestRoute()
         // nothing further on is reached before this step is done: no way round a puzzle (a bell closes nothing: it is a
         // goal)
         const bool bell = std::string(StepName(k)).find("bell") != std::string::npos;
+        bool found = false;
         for (int later = k + 1; later < stepCount && !bell; ++later)
         {
             if (!IsLantern(later) && s.HandleReached(ids[static_cast<std::size_t>(later)]))
             {
-                std::printf("  way round: %s reached before %s is done\n", StepName(later), StepName(k));
-                CHECK(false);
+                wayRound(StepName(later), StepName(k), k, found);
             }
         }
         if (IsLantern(k))
         {
             // before the lantern the bastion beyond the terrace is not reached; the lantern stays on the scaffold
-            CHECK(!s.Reached(g_bastion, 2.0f));
+            if (!maximal || kMaximalFails)
+            {
+                CHECK(!s.Reached(g_bastion, 2.0f));
+            }
+            else if (s.Reached(g_bastion, 2.0f))
+            {
+                wayRound("the west bastion", StepName(k), k, found);
+            }
             s.SetLantern(LanternSpot());
         }
         else
         {
             s.Do(ids[static_cast<std::size_t>(k)]);
+        }
+        if (found && maximal && !kMaximalFails)
+        {
+            std::printf("  the maximal body is not followed further: what it reaches now it reaches at every later step\n");
+            return;
         }
     }
     s.Flood(t.spawn, t.startLayer);
@@ -574,9 +722,16 @@ void TestRoute()
 
 int main(int argc, char** argv)
 {
+    Body body = Body::Intended;
+    if (argc >= 2 && std::string(argv[1]) == "max") // test_route max ...: the same commands with the maximal body
+    {
+        body = Body::Maximal;
+        --argc;
+        ++argv;
+    }
     if (argc >= 5 && std::string(argv[1]) == "probe")
     {
-        Solver s(Town());
+        Solver s(Town(), body);
         for (int k = 5; k < argc; ++k)
         {
             if (argv[k][0] == 'L')
@@ -601,7 +756,7 @@ int main(int argc, char** argv)
     if (argc >= 4)
     {
         // a way: test_route [every] x y z [things done, by number] [L: the lantern on the scaffold]
-        Solver s(Town());
+        Solver s(Town(), body);
         for (int k = 4; k < argc; ++k)
         {
             if (argv[k][0] == 'L')
@@ -626,7 +781,8 @@ int main(int argc, char** argv)
     }
     (void)argc;
     (void)argv;
-    TestRoute();
+    TestRoute(Body::Intended);
+    TestRoute(Body::Maximal);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

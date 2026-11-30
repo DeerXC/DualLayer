@@ -21,9 +21,12 @@
 //      m keeps the body on the ground, one of 0.5 m does not; walking off an edge still falls
 //   8. a long random run in both layers: never a bad number, never inside a solid
 //   9. bad input (NaN, zero or negative time, a huge frame, nonsense settings) changes nothing that matters
+//  10. JUMP REACH: the furthest gap that a sprinting body crosses (the jump pressed about the edge, on the level, 1 m up and 1.65 m
+//      up) is never more than the rule of tests/reach.h, which the maximal body of tests/test_route.cpp jumps by, and not far less
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "reach.h"
 #include "scene/Player.h"
 #include "scene/TriMesh.h"
 
@@ -823,6 +826,73 @@ void TestBadInput()
     CHECK(std::isfinite(s.player.Feet().y));
 }
 
+/// One run at a gap: the body runs at the edge of a floor and presses the jump `offset` metres of running after the edge (negative:
+/// before it; after it is the coyote time), holding forward, and lands or does not on a floor `rise` over the first, `gap` away.
+bool CrossesGap(float gap, float rise, bool sprint, float offset)
+{
+    Room room;
+    room.Box(0.0f, -0.1f, -10.0f, 20.0f, 0.2f, 20.0f);             // the first floor: its top at 0, its edge at z = 0
+    room.Box(0.0f, rise - 0.1f, gap + 10.0f, 20.0f, 0.2f, 20.0f); // the second floor: its top at rise, its edge at z = gap
+    room.Build();
+    World w(&room);
+    w.PlaceFeet({0.0f, 0.0f, -12.0f});
+    Player::Input input = Keys(1.0f);
+    input.sprint = sprint;
+    bool pressed = false;
+    for (int frame = 0; frame < 300; ++frame)
+    {
+        input.jumpPressed = !pressed && w.player.Feet().z >= offset;
+        pressed = pressed || input.jumpPressed;
+        w.player.Update(input, kAhead, 0, kDt);
+        const Vec3 f = w.player.Feet();
+        if (pressed && w.player.Grounded())
+        {
+            return f.z > gap - 0.35f && std::fabs(f.y - rise) < 0.05f;
+        }
+        if (f.y < rise - 3.0f)
+        {
+            return false;
+        }
+    }
+    return false;
+}
+
+/// The furthest gap that the real body crosses (from a sprint, the jump pressed at any of several moments about the edge), found
+/// from above in steps of 0.05 m.
+float FurthestGap(float rise, float from)
+{
+    for (float gap = from; gap > 1.0f; gap -= 0.05f)
+    {
+        for (float offset = -0.5f; offset <= 1.2f; offset += 0.1f)
+        {
+            if (CrossesGap(gap, rise, true, offset))
+            {
+                return gap;
+            }
+        }
+    }
+    return 0.0f;
+}
+
+/// reach.h is the rule by which the maximal body of the route solver jumps (docs/DESIGN.md 3.7 and 11). It must never be less than
+/// what the controller does (else a way round a puzzle is not seen), and it must not be far above it (else the proof asks too
+/// much of the town).
+void TestJumpReach()
+{
+    const Player::Settings s{};
+    for (const float rise : {0.0f, 1.0f, 1.65f})
+    {
+        const float rule = dl::reach::JumpReach(s, rise);
+        const float measured = FurthestGap(rise, rule + 0.4f);
+        std::printf("  jump reach, floor %+.2f m: controller %.2f m, rule %.2f m\n", static_cast<double>(rise),
+                    static_cast<double>(measured), static_cast<double>(rule));
+        CHECK(measured <= rule);
+        CHECK(measured >= rule - 0.35f);
+    }
+    // a flight of more than the apex is not a jump
+    CHECK(dl::reach::JumpReach(s, s.jumpHeight + 0.1f) == 0.0f);
+}
+
 } // namespace
 
 int main()
@@ -834,6 +904,7 @@ int main()
     TestLayers();
     TestFeel();
     TestRampsAndSteps();
+    TestJumpReach();
     TestRandomRun();
     TestBadInput();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

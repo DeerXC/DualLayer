@@ -146,7 +146,7 @@ The map study of the lower town (`docs/DESIGN.md` 7.16) is in the same folder an
 - `layout_run.py`: `populate` makes the lots of a plan, `measure` the numbers of 7.16 (the views in A and in B, the lengths and ways of the graph, the shut and wide stretches along the main way, the beats, the work), `plan_figure` the plan as a picture, `render_plan` and `make_sheets` the clay pictures and the sheets that put the model and the three plans side by side.
 - `layout_check.py`: 85 checks of the plans (about 30 s).
 - `map_audit.py`: the same rays and measures for the model as it is.
-- `town_map.py`: the whole town on one sheet (`docs/DESIGN.md` 7.17): the data of the plan (`DISTRICTS`, `WAYS`, `LURES`, `KEEPERS`), `check_plan` (58 checks of that data, no model needed), `draw_now` and `draw_plan` (the two sheets, from the built model) and `district_numbers`.
+- `town_map.py`: the whole town on one sheet (`docs/DESIGN.md` 7.17): the data of the plan (`DISTRICTS`, `WAYS`, `LURES`, `KEEPERS`), `check_plan` (60 checks of that data, no model needed; the wall walk is the points of the model's own wall line), `draw_now` and `draw_plan` (the two sheets, from the built model) and `district_numbers`.
 - `lure_search.py`: the lowest point over the ground in the north of the town that the square, the fish market and the rim of plan V1 can all see, in A and in B (a binary search of the height at each place of a grid).
 
 A lot of a plan may be grown (`organic` in `layout_study.fill_front`: set-back, skew, wide plots, yards, tent roofs, gable ends to the street; seeded, so the same each time), and a plan is `layout_plans.v1` (straight) or `v1g` (grown): the same ways and the same promises, a different geometry.
@@ -290,7 +290,9 @@ Each file in `tests/` is a program of its own: `tests/run_tests.ps1` builds and 
 file gives the g++ command, which `tools/run_tests.py` reads, so there is one list of sources and nothing to keep in step. All but
 `test_mesh.cpp` share `tests/check.h`. None needs a window or a GPU: the shader maths of `shaders/lighting.hlsli`
 is written in the part of HLSL that is also C++ and runs through `tests/hlsl_shim.h`, and `test_route.cpp` plays the main path
-of the whole town with a solver and reports any way round a puzzle.
+of the whole town with a solver and reports any way round a puzzle. The solver has two bodies: the intended one (the step and the
+jump that the main path is made for) and a maximal one (the mantle of 2.2 m and a running jump by the rule of `tests/reach.h`, which
+`test_player.cpp` holds to the real controller), so that a way round that only the better body finds is seen too.
 
 ## Debugging
 
