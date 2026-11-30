@@ -22,7 +22,9 @@
 // Switch:   a switch that would put the body inside something, or under the water of the other moment, is refused: the
 //           ripple opens a little and turns back (scene/LayerGuard.h), and the old moment stays solid meanwhile.
 // Camera:   third person by default ([player] third_person): the camera orbits behind the body and is pulled in by the
-//           walls (town::CameraClearDistance). A hard landing lowers the eye for a moment ([camera] land_dip). The
+//           walls (town::CameraClearDistance). It does not follow a jump exactly: the eye lags while the body rises and
+//           falls (scene/EyeFollow.h), so that a jump has height in the picture. A landing lowers the eye for a moment
+//           by the length of the fall ([camera] land_dip). The
 //           first frame looks where the town file says (spawn yaw and pitch): the heap of the quay, the winch of the
 //           sea gate and the lamps of the signal mast (tests/test_firstminute.cpp).
 // Overlay:  drawn last (render/Hud.h, render/MapView.h): a dot, the one prompt of the key that does something now, a
@@ -36,7 +38,9 @@
 #include "core/Window.h"
 #include "render/MapView.h"
 #include "render/OverlayBatch.h"
+#include "scene/Avatar.h"
 #include "scene/Camera.h"
+#include "scene/EyeFollow.h"
 #include "scene/Guidance.h"
 #include "scene/Lantern.h"
 #include "scene/LayerGuard.h"
@@ -151,7 +155,8 @@ class TownSession
     float m_sinking = -1.0f; ///< UNITS: seconds left of sinking in water before it comes back; negative: not sinking
     int m_falls = 0;
     float m_landDip = 0.0f; ///< UNITS: metres the eye is lowered by a hard landing
-    float m_eyeY = 0.0f;    ///< UNITS: metres, the height of the eye as the camera shows it (eased)
+    town::EyeFollow m_eyeFollow; ///< the height of the eye as the camera shows it: it lags a jump (scene/EyeFollow.h)
+    town::AvatarMotionState m_avatarMotion; ///< the turn, the air pose and the lift of the cape of the figure (smoothed)
     float m_avatarYaw = 0.0f;
     float m_gaitPhase = 0.0f;
     float m_gaitAmount = 0.0f;

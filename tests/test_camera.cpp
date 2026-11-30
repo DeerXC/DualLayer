@@ -1,8 +1,10 @@
-// test_camera.cpp - tests of the camera maths (no window, no GPU).
+// test_camera.cpp - tests of the camera maths and of the height at which the third-person camera holds its eye (no
+// window, no GPU).
 //   g++ -std=c++20 -Wall -Wextra -I src tests/test_camera.cpp src/scene/Camera.cpp -o test_camera
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1
 #include "check.h"
 #include "scene/Camera.h"
+#include "scene/EyeFollow.h"
 
 #include <cmath>
 #include <cstdio>
@@ -60,7 +62,8 @@ void TestMove()
     Run(c, in, 1.0f);
     CHECK(Near(c.Position().y, -3.0f));
 
-    // Space and E both lift (the same input, +1), Shift asks for a boost: 4 times the speed, never more than kMaxBoost, never less than 1,
+    // Space and E both lift (the same input, +1), Shift asks for a boost: 4 times the speed, never more than kMaxBoost,
+    // never less than 1,
     // and a bad number is no boost
     c.Reset();
     in = dl::CameraInput{};
@@ -170,6 +173,111 @@ void TestPoseAndSafety()
     c.Reset();
     CHECK(Near(c.Position().z, -3.0f) && Near(c.Yaw(), 0.0f) && Near(c.Pitch(), 0.0f));
 }
+
+/// The third-person eye follows a jump with a lag (scene/EyeFollow.h): the figure rises in the picture while it goes up
+/// and the landing is seen, stairs are followed closely, and a teleport is followed at once.
+void TestEyeFollow()
+{
+    using dl::town::EyeFollow;
+    const float dt = 1.0f / 60.0f;
+    {
+        EyeFollow e; // standing: nothing moves
+        e.Reset(1.55f);
+        for (int i = 0; i < 60; ++i)
+        {
+            e.Update(1.55f, true, false, dt);
+        }
+        CHECK(Near(e.Held(), 1.55f, 1e-5f));
+    }
+    {
+        // a jump of 2 m with the body at 13 m/s: the held eye is behind the body all the way up (at most 0.8 m) and
+        // the figure is seen to rise; on the way down the lag is at most 1.4 m; after the landing the eye settles in
+        // half a second
+        EyeFollow e;
+        e.Reset(1.55f);
+        float body = 1.55f;
+        float v = 13.3f;
+        float worstUp = 0.0f;
+        float worstDown = 0.0f;
+        bool landed = false;
+        int landedAt = -1;
+        float settled = -1.0f;
+        for (int i = 0; i < 120; ++i)
+        {
+            if (!landed)
+            {
+                v -= (v > 0.0f ? 44.0f : 74.8f) * dt;
+                body += v * dt;
+                if (body <= 1.55f && v < 0.0f)
+                {
+                    body = 1.55f;
+                    landed = true;
+                    landedAt = i;
+                }
+            }
+            const float held = e.Update(body, landed, false, dt);
+            worstUp = std::fmax(worstUp, body - held);
+            worstDown = std::fmax(worstDown, held - body);
+            if (landed && settled < 0.0f && std::fabs(held - body) < 0.02f)
+            {
+                settled = static_cast<float>(i - landedAt) * dt; // seconds after the landing
+            }
+        }
+        std::printf("  eye over a jump: lags %.2f m behind going up, %.2f m ahead coming down\n",
+                    static_cast<double>(worstUp), static_cast<double>(worstDown));
+        CHECK(worstUp > 0.30f && worstUp <= EyeFollow::kMaxLagUp + 1e-4f);
+        CHECK(worstDown <= EyeFollow::kMaxLagDown + 1e-4f);
+        CHECK(settled > 0.0f && settled < 0.5f);
+        CHECK(Near(e.Held(), 1.55f, 0.005f));
+    }
+    {
+        // a long fall: the lag is bounded, the figure never leaves the picture
+        EyeFollow e;
+        e.Reset(11.55f);
+        float body = 11.55f;
+        float v = 0.0f;
+        float worst = 0.0f;
+        for (int i = 0; i < 90 && body > 1.55f; ++i)
+        {
+            v -= 74.8f * dt;
+            body += v * dt;
+            worst = std::fmax(worst, e.Update(body, false, false, dt) - body);
+        }
+        CHECK(worst <= EyeFollow::kMaxLagDown + 1e-4f);
+    }
+    {
+        // stairs: a rise of 0.3 m on the ground is followed within a few frames
+        EyeFollow e;
+        e.Reset(1.55f);
+        for (int i = 0; i < 6; ++i)
+        {
+            e.Update(1.85f, true, false, dt);
+        }
+        CHECK(Near(e.Held(), 1.85f, 0.06f));
+    }
+    {
+        // a teleport (a return to the last safe place) is followed at once; a nonsense input changes nothing
+        EyeFollow e;
+        e.Reset(1.55f);
+        e.Update(30.0f, true, false, dt);
+        CHECK(Near(e.Held(), 30.0f, 1e-5f));
+        e.Update(std::numeric_limits<float>::quiet_NaN(), true, false, dt);
+        CHECK(Near(e.Held(), 30.0f, 1e-5f));
+        e.Update(30.0f, true, false, 0.0f);
+        e.Update(30.0f, true, false, -1.0f);
+        CHECK(Near(e.Held(), 30.0f, 1e-5f));
+    }
+    {
+        // a pull-up of 0.5 m is followed in a third of a second
+        EyeFollow e;
+        e.Reset(1.55f);
+        for (int i = 0; i < 20; ++i)
+        {
+            e.Update(2.05f, false, true, dt);
+        }
+        CHECK(Near(e.Held(), 2.05f, 0.06f));
+    }
+}
 } // namespace
 
 int main()
@@ -179,6 +287,7 @@ int main()
     TestTurn();
     TestPitch();
     TestPoseAndSafety();
+    TestEyeFollow();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

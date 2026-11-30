@@ -57,9 +57,9 @@ main
  +- render   Device, Models, MeshData, LayerRipple, Projection, ShaderCompiler, GpuDebug,
              Overlay, OverlayBatch, Font5x7, StaticBatch, Hud, MapView, Lights, ShadowMath,
              LightingSettings, LineSettings, RainSettings, GpuTimer                                 > core, scene (data only)
- +- scene    Camera, SceneData, TriMath, TriMesh, Moments, Player, TownPlayer, Town, Lantern, LanternModel,
-             Things, Ledger, Guidance, Flame, Emblems, Lamps, MapMemory, LayerGuard, Prompts,
-             TownEffects                                                                              > standard library only
+ +- scene    Camera, EyeFollow, SceneData, TriMath, TriMesh, Moments, Player, TownPlayer, Avatar, Town,
+             Lantern, LanternModel, Things, Ledger, Guidance, Flame, Emblems, Lamps, MapMemory, LayerGuard,
+             Prompts, TownEffects                                                                     > standard library only
  +- core     Log, Assert, Config, Window                                                           > standard library, Windows
 ```
 
@@ -80,7 +80,9 @@ that talks to Direct3D. Everything in `scene` and the pure parts of `core` and `
 | `scene/Guidance.h`, `scene/Flame.h` | the goal (the first step of the main path not done), the progress of the player, the flame of the lantern that leans toward the goal, the two steps of H |
 | `scene/Emblems.h` | the three lamps of the signal mast, dark until the bell of their district is rung |
 | `scene/MapMemory.h`, `render/MapView.h` | what the player has seen and the markers they left; the map drawn on two sheets of tracing paper |
-| `scene/Player.h`, `scene/TownPlayer.h` | the walking body; the town's climb, camera clearance and the avatar (a stylised figure of 45 parts, two-bone legs and arms, the lantern in the right hand) |
+| `scene/Player.h`, `scene/TownPlayer.h` | the walking body (walk, sprint, jump, landing, the timed pull-up); the town's climb (the check of a ledge, then `Player::StartMantle`) and the camera clearance |
+| `scene/Avatar.h` | the figure that is drawn: 68 parts (a hooded figure in a knee-long cape of blue-grey lined with ochre, two-bone legs and arms, a satchel, the lantern in the right hand), its poses of the air, the landing and the pull-up, and the smoothed state behind them (`AvatarMotionState`) |
+| `scene/EyeFollow.h` | the height at which the third-person camera holds its eye: it lags a jump, follows stairs closely and snaps to a teleport |
 | `scene/LayerGuard.h` | refuses a switch that would put the body inside something |
 | `scene/Prompts.h` | the one key prompt, chosen from the state of the game |
 | `scene/TownEffects.h` | the sea round the eye and the ring of a return |
@@ -229,15 +231,25 @@ triangle (`tests/test_trimesh.cpp`); `PushOut` is about twice as fast and `Highe
 of the route solver (`tests/test_route.cpp`) takes half the time.
 
 `Player` is three balls of the collision radius (feet, halfway, eye); the camera is the eye. A frame is cut into steps
-shorter than the radius. In each step: the ground speed moves toward the keys with an acceleration; gravity (stronger while
-falling); the jump (its rise is cut when Space is let go); the move; the push-out. The push removes the part of the speed
+shorter than the radius. In each step: the ground speed moves toward the keys with an acceleration (45 m/s^2 on the ground, 14 in
+the air, where a body that is slower than its wish builds speed twice as fast as it bends: a jump is committed but a jump from
+a stand gets somewhere); gravity (44 m/s^2 while rising, 1.7 times that while falling: a full jump of 2 m is 0.55 s in the air);
+the jump (its rise is cut when Space is let go); the move; the push-out. The push removes the part of the speed
 that goes into what was hit, so a floor ends a fall and a too steep slope turns it into a slide. The walk is taken away only
 by contacts that are not ground: `Moments::WallPush` asks each triangle on its own (a floor touched in the same step is never
 mixed into a wall: the sum of the two can point up), so a ramp keeps the walk and a wall stops it. A probe below the feet
 decides whether the body stands (up to about 53 degrees). A body that stood and did not jump is kept on the ground when the
 ground drops by up to 0.35 m in one step (`SnapToGround`), so it walks down ramps and low steps without small hops. Coyote
-time and a jump buffer make the timing forgiving. `TownSession::PlaceEye` eases small changes of the eye height and dips the
-eye on a hard landing.
+time (0.08 s) and a jump buffer (0.12 s) make the timing forgiving. A landing records how far the body fell, from the highest
+point of the flight (`LastDrop`): a fall of more than 2.6 m costs a recovery of 0.1 to 0.4 s in which the body walks at 45% and
+does not sprint, and every landing leaves a `LandWeight` that dies away in 0.3 s and is only drawn. A ledge that is grabbed in a
+jump (`TryTownMantle` checks it) is a pull-up of 0.34 s (`Player::StartMantle`): straight up, then across, the keys do nothing,
+a jump pressed in its last 0.12 s is kept for the end.
+
+`TownSession::PlaceEye` keeps the eye of the camera in `EyeFollow`: while the body rises the eye follows slowly (at most 0.8 m
+behind), while it falls faster (at most 1.4 m ahead), on the ground it settles in about 0.3 s, a change of more than 5 m is a
+teleport and is followed at once. The figure is therefore seen to rise in the picture, and a jump has height. The eye also dips
+on a landing, by the length of the fall.
 
 ## Guidance
 

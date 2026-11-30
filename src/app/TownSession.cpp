@@ -27,13 +27,13 @@ namespace
 constexpr int kMaxRecoveries = 5;                   // after this many lost devices in one run the program gives up
 constexpr float kDefaultMouseSensitivity = 0.0022f; // UNITS: radians per count of the mouse. TUNE: [mouse] sensitivity
 constexpr float kDefaultLandDip =
-    0.012f; // UNITS: metres of dip per m/s of landing speed. TUNE: [camera] land_dip, 0 = off
+    // UNITS: metres of dip per metre of the fall (the highest point of the flight to the floor). TUNE: [camera]
+    // land_dip, 0 = off
+    0.035f;
 constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. TUNE: [camera] land_dip_max
 constexpr float kDefaultBodyRadius =
     0.35f;                              // UNITS: metres, the ball of the camera. TUNE: [collision] radius, 0.05 .. 1
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
-constexpr float kEyeEase = 30.0f;   // UNITS: 1 / seconds; small changes of the eye height are eased over about 0.05 s
-constexpr float kEyeEaseMax = 0.5f; // UNITS: metres; a larger change (a respawn, a teleport) is followed at once
 constexpr float kSeaNorthEdge = -60.0f; // UNITS: metres (z): the sea ends here to the north, the town stands beyond it
 constexpr float kSwitchOfferSeconds =
     8.0f; // UNITS: seconds of walking before TAB is offered to a player who has not switched
@@ -207,8 +207,9 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
             .ToggleLayer(); // the game opens in the present (docs/DESIGN.md 3.4): the first ripple goes from A to B
     }
     m_safe = m_town.spawn;
-    m_eyeY = m_player.Eye().y;
+    m_eyeFollow.Reset(m_player.Eye().y);
     m_avatarYaw = m_town.spawnYaw;
+    m_avatarMotion.Reset(m_avatarYaw);
     m_collide = m_config.GetBool("collision", "enabled", true);
     m_walk = m_config.GetBool("player", "walk", true);
     m_wasWalking = m_walk && m_collide;
@@ -673,6 +674,7 @@ void TownSession::WalkAndUse(const Frame& frame)
         const float error = std::remainder(targetYaw - m_avatarYaw, 6.2831853f);
         m_avatarYaw += error * (1.0f - std::exp(-22.0f * frame.dt));
     }
+    m_avatarMotion.Update(m_player, m_avatarYaw, frame.dt);
     const float climb = std::clamp(m_config.GetFloat("player", "mantle_height", 2.2f), 0.0f, 2.2f);
     if (move.jumpHeld && !sinking && m_config.GetBool("player", "mantle", true) &&
         town::TryTownMantle(m_player, m_moments, m_town, frame.solidLayer, climb))
@@ -708,6 +710,8 @@ void TownSession::ReturnFromFall(const Frame& frame)
         m_respawn = Respawn{m_player.Feet(), 0.0f};
         m_landDip = 0.0f;
         m_boom = 0.0f;
+        m_eyeFollow.Reset(m_player.Eye().y);
+        m_avatarMotion.Reset(m_avatarYaw);
         m_gaitAmount = 0.0f;
         m_gaitPhase = 0.0f;
         m_stood = 0.0f;
@@ -738,17 +742,14 @@ void TownSession::PlaceEye(const Frame& frame)
     float impact = 0.0f;
     if (m_player.ConsumeImpact(impact))
     {
-        const float perSpeed = std::clamp(m_config.GetFloat("camera", "land_dip", kDefaultLandDip), 0.0f, 0.05f);
+        // the dip follows the length of the fall, not the speed: a fall of 4 m or more is the deepest
+        const float perMetre = std::clamp(m_config.GetFloat("camera", "land_dip", kDefaultLandDip), 0.0f, 0.1f);
         const float deepest = std::clamp(m_config.GetFloat("camera", "land_dip_max", kDefaultLandDipMax), 0.0f, 0.5f);
-        m_landDip = std::max(m_landDip, std::min(impact * perSpeed, deepest));
+        m_landDip = std::max(m_landDip, std::min(m_player.LastDrop() * perMetre, deepest));
     }
     m_landDip *= std::exp(-kLandDipReturn * frame.dt);
     Vec3 eye = m_player.Eye();
-    const float rise = eye.y - m_eyeY;
-    m_eyeY = (m_player.Grounded() && std::fabs(rise) < kEyeEaseMax)
-                 ? m_eyeY + rise * (1.0f - std::exp(-kEyeEase * frame.dt))
-                 : eye.y;
-    eye.y = m_eyeY - m_landDip;
+    eye.y = m_eyeFollow.Update(eye.y, m_player.Grounded(), m_player.Mantling(), frame.dt) - m_landDip;
     if (frame.orbit)
     {
         const float pitch = std::clamp(m_camera.Pitch(), -0.90f, 0.38f);
@@ -858,7 +859,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
         {
             const town::Flame flame = m_guidance.FlameFrom(feet);
             drawn = town::AddTownAvatar(table, drawn, kDrawCapacity, m_player, m_avatarYaw, m_gaitPhase, m_gaitAmount,
-                                        m_lantern.Carried(), &flame, m_guidance.Raise(), m_clock, &lanternAt);
+                                        m_lantern.Carried(), &flame, m_guidance.Raise(), m_clock, &lanternAt,
+                                        &m_avatarMotion.Get());
         }
     }
     // the light: the lantern, the lit lamps of the mast and the bells go to the renderer, and a soft glow is drawn

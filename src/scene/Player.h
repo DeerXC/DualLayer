@@ -6,12 +6,17 @@
 // Solid:     SetTown gives the body the solid of the town of the model in both moments, with the circle of the lantern
 //            (scene/Moments.h). The moment is a parameter of every Update, so a body standing on something that is not
 //            in the new moment falls at once. Without a town nothing is solid.
-// Feel:      the horizontal speed follows the keys with an acceleration: quick on the ground (full speed in about 0.06
-//            s, a stop in about 0.05 s), slower in the air, so a jump commits the body but can still be steered.
-//            Gravity is stronger while the body falls than while it rises, so a jump goes up softly and comes down
-//            firmly. Letting the jump key go while the body still rises cuts the rise (a short tap is a small hop, a
-//            held key the full jump height). Coyote time: a jump still works for 0.08 s after the body left an edge;
-//            jump buffer: a jump pressed 0.1 s before the landing happens at the landing.
+// Feel:      the horizontal speed follows the keys with an acceleration: on the ground full speed in about 0.12 s and
+//            a stop in about 0.08 s (a body with weight, not a cursor), in the air a third of that, so a jump commits
+//            the body and can only be bent a little (but a jump from a stand builds its speed twice as fast).
+//            Gravity is stronger while the body falls than while it rises: a jump goes up quickly and comes down
+//            firmly (a full jump of 2 m takes 0.55 s in the air). Letting the jump key go while the body still rises
+//            cuts the rise (a short tap is a small hop, a held key the full jump height). Coyote time: a jump still
+//            works for 0.08 s after the body left an edge; jump buffer: a jump pressed 0.12 s before the landing
+//            happens at the landing. A fall of more than 2.6 m costs a short recovery (slow walk, no sprint); every
+//            landing leaves a `LandWeight` that the figure and the camera show. A ledge that is grabbed in a jump
+//            (scene/TownPlayer.h, TryTownMantle) is a pull-up of 0.34 s in which the keys do nothing (StartMantle),
+//            not a jump of the body through the air.
 // Method:    per small step: the speed on the ground moves toward the wish of the keys; gravity; jump; move; push the
 //            three balls out of the solid. The direction of the push is the normal of what was hit: the part of the
 //            speed that goes into it is removed and the rest stays, so a floor ends a fall and a slope that is too
@@ -48,11 +53,12 @@ class Player
         float eyeHeight = 1.55f;       ///< UNITS: metres, from the feet to the eye (the camera)
         float sprintMultiplier = 1.6f; ///< ground speed multiplier when sprint is held
         float walkSpeed = 5.5f;        ///< UNITS: metres per second
-        float groundAccel = 95.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (5.5 m/s in about 0.06 s)
-        float groundDecel = 120.0f;    ///< UNITS: m/s^2 when the keys are let go or point back (a stop in about 0.05 s)
-        float airAccel = 40.0f; ///< UNITS: m/s^2 toward the wished speed in the air (steering, not turning on the spot)
-        float gravity = 30.0f;  ///< UNITS: m/s^2 while rising (a snappy jump, not the real 9.8)
-        float fallGravityScale = 1.6f; ///< gravity is this many times stronger while the body falls
+        float groundAccel = 45.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (5.5 m/s in about 0.13 s)
+        float groundDecel = 75.0f;     ///< UNITS: m/s^2 when the keys are let go or point back (a stop in about 0.08 s)
+        // UNITS: m/s^2 toward the wished speed in the air (a jump is committed: a third of the ground)
+        float airAccel = 14.0f;
+        float gravity = 44.0f;  ///< UNITS: m/s^2 while rising (a quick jump, not the real 9.8)
+        float fallGravityScale = 1.7f; ///< gravity is this many times stronger while the body falls
         float jumpHeight = 2.0f;       ///< UNITS: metres that the feet rise in a full jump
         float jumpCut =
             0.45f; ///< the part of the upward speed that is kept when the jump key is let go early (1 = no cut)
@@ -73,6 +79,9 @@ class Player
     static constexpr float kSnapDown =
         0.35f; ///< UNITS: metres the ground may drop away in one step and still hold the body
     static constexpr float kSnapStep = 0.025f; ///< UNITS: metres; the snap looks for the ground in steps this small
+    static constexpr float kMantleSeconds = 0.34f; ///< UNITS: seconds of a pull-up onto a ledge
+    // UNITS: metres; a longer fall costs a recovery (a full jump is 2.0 m)
+    static constexpr float kSoftDrop = 2.6f;
 
     /// Values that make no sense are pulled back into a range that works (NaN gets the default).
     void SetSettings(const Settings& settings)
@@ -126,6 +135,12 @@ class Player
             m_feet.x += delta.x;
             m_feet.y += delta.y;
             m_feet.z += delta.z;
+            m_mantleFrom.x += delta.x; // a pull-up on a platform that moves goes on with it
+            m_mantleFrom.y += delta.y;
+            m_mantleFrom.z += delta.z;
+            m_mantleTo.x += delta.x;
+            m_mantleTo.y += delta.y;
+            m_mantleTo.z += delta.z;
         }
     }
 
@@ -194,12 +209,61 @@ class Player
         return m_takeoffY;
     }
 
+    /// True while the body is pulled up onto a ledge (StartMantle): the keys do nothing until it is over.
+    bool Mantling() const
+    {
+        return m_mantling;
+    }
+
+    /// 0 .. 1 through the pull-up (the first 0.6 lifts, the rest steps across); -1 when there is none.
+    float MantleProgress() const
+    {
+        return m_mantling ? Clamp(m_mantleT / m_mantleDur, 0.0f, 1.0f) : -1.0f;
+    }
+
+    /// 0 .. 1: how heavily the body has just landed; 1 right after a long fall, falling to 0 in about 0.3 s. Drawn only
+    /// (the figure bends its knees, the camera dips): the body itself does not read it.
+    float LandWeight() const
+    {
+        return m_landWeight;
+    }
+
+    /// True while the body recovers from a fall of more than kSoftDrop: it walks slowly and cannot sprint.
+    bool Recovering() const
+    {
+        return m_recover > 0.0f;
+    }
+
+    /// UNITS: metres, how far the body fell in its last landing (from the highest point of the flight to the floor).
+    float LastDrop() const
+    {
+        return m_lastDrop;
+    }
+
     // The caller has already checked the entire path and confirmed support at the destination.
     void CompleteMantle(const Vec3& feet)
     {
         m_feet = feet;
         ResetMotion();
         m_grounded = true;
+    }
+
+    /// The same, as a pull-up: the body goes straight up to the height of `top` and then across, in `seconds`, and the
+    /// keys do nothing meanwhile (the path was checked by the caller, so it is not checked again). A jump pressed
+    /// meanwhile is kept for the end. The body is on the ground at the end (when the ground is still there in the
+    /// moment of that Update).
+    void StartMantle(const Vec3& top, float seconds = kMantleSeconds)
+    {
+        if (!std::isfinite(top.x) || !std::isfinite(top.y) || !std::isfinite(top.z))
+        {
+            return;
+        }
+        m_mantleFrom = m_feet;
+        m_mantleTo = top;
+        m_mantleDur = Clamp(Finite(seconds, kMantleSeconds), 0.05f, 2.0f);
+        m_mantleT = 0.0f;
+        ResetMotion();
+        m_mantling = true;
     }
 
     /// True after the Update in which the body fell too far and was put back at the spawn point.
@@ -250,6 +314,19 @@ class Player
             m_lastLayer = layer;
         }
 
+        if (input.jumpPressed)
+        {
+            m_jumpBuffer = kJumpBufferSeconds;
+        }
+        m_jumpHeld = input.jumpHeld;
+        m_landWeight = m_landWeight > dt / kLandWeightSeconds ? m_landWeight - dt / kLandWeightSeconds : 0.0f;
+        m_recover = m_recover > dt ? m_recover - dt : 0.0f;
+        if (m_mantling)
+        {
+            UpdateMantle(dt, layer);
+            return;
+        }
+
         // ---- the wish: a speed on the ground from the keys and from where the camera looks
         float wishX = 0.0f;
         float wishZ = 0.0f;
@@ -276,15 +353,12 @@ class Player
             {
                 m_wish = {dirX / dirLength, 0.0f, dirZ / dirLength};
             }
-            const float speed = m_s.walkSpeed * (input.sprint && m_grounded ? m_s.sprintMultiplier : 1.0f);
+            const bool sprints = input.sprint && m_grounded && m_recover <= 0.0f;
+            const float speed = m_s.walkSpeed * (sprints ? m_s.sprintMultiplier : 1.0f) *
+                                (m_recover > 0.0f ? kRecoverSpeed : 1.0f);
             wishX = dirX * speed;
             wishZ = dirZ * speed;
         }
-        if (input.jumpPressed)
-        {
-            m_jumpBuffer = kJumpBufferSeconds;
-        }
-        m_jumpHeld = input.jumpHeld;
 
         // ---- cut the frame into steps that move the body by less than a part of the radius
         const float jumpSpeed = std::sqrt(2.0f * m_s.gravity * m_s.jumpHeight);
@@ -309,7 +383,14 @@ class Player
     static constexpr float kMaxFrameSeconds = 0.1f;
     static constexpr float kMaxFallSpeed = 40.0f; // UNITS: metres per second
     static constexpr float kCoyoteSeconds = 0.08f;
-    static constexpr float kJumpBufferSeconds = 0.10f;
+    static constexpr float kJumpBufferSeconds = 0.12f;
+    static constexpr float kLandWeightSeconds = 0.30f; // UNITS: seconds for LandWeight to fall from 1 to 0
+    static constexpr float kRecoverBase = 0.10f;      // UNITS: seconds of recovery after a fall of kSoftDrop ..
+    static constexpr float kRecoverPerMetre = 0.06f;  // .. and this much more for each metre beyond it ..
+    static constexpr float kRecoverMax = 0.40f;       // .. at most
+    static constexpr float kRecoverSpeed = 0.45f;     // the part of the walking speed that a recovering body has
+    // in the air a body that is slower than its wish speeds up this much faster than it bends
+    static constexpr float kAirBuildFactor = 2.0f;
     static constexpr float kProbe = 0.03f; // UNITS: metres, how far below the feet the ground is looked for
     static constexpr float kFallBelow =
         -21.0f;                              // UNITS: metres: lower than any ground a body can reach (the sea is at -8)
@@ -344,6 +425,39 @@ class Player
         m_airSeconds = 0.0f;
         m_wish = {};
         m_impactPending = false;
+        m_mantling = false;
+        m_recover = 0.0f;
+        m_landWeight = 0.0f;
+        m_airPeak = m_feet.y;
+    }
+
+    /// One frame of a pull-up: straight up in the first part (a pull), then across (a step), the way that TryTownMantle
+    /// checked.
+    void UpdateMantle(float dt, int layer)
+    {
+        m_wish = {};
+        m_jumpBuffer = m_jumpBuffer > dt ? m_jumpBuffer - dt : 0.0f;
+        m_mantleT += dt;
+        const float u = Clamp(m_mantleT / m_mantleDur, 0.0f, 1.0f);
+        const float rise = Clamp(u / 0.60f, 0.0f, 1.0f);
+        const float lift = 1.0f - (1.0f - rise) * (1.0f - rise); // quick at the start: the pull
+        const float step = Clamp((u - 0.55f) / 0.45f, 0.0f, 1.0f);
+        const float across = step * step * (3.0f - 2.0f * step);
+        m_feet.x = m_mantleFrom.x + (m_mantleTo.x - m_mantleFrom.x) * across;
+        m_feet.y = m_mantleFrom.y + (m_mantleTo.y - m_mantleFrom.y) * lift;
+        m_feet.z = m_mantleFrom.z + (m_mantleTo.z - m_mantleFrom.z) * across;
+        if (u >= 1.0f)
+        {
+            m_feet = m_mantleTo;
+            const float buffered = m_jumpBuffer;
+            ResetMotion();
+            m_jumpBuffer = buffered;
+            ResolveBody(layer, false); // a switch in the meantime may have put something there
+            m_grounded = StandsOnSomething(layer) || SnapToGround(layer); // the target hovers 2.5 cm over the ledge
+            m_coyote = m_grounded ? kCoyoteSeconds : 0.0f;
+            m_airPeak = m_feet.y;
+            m_landWeight = 0.35f; // the settle at the top
+        }
     }
 
     /// The centre of ball i (0 = feet, 2 = eye) for a body whose feet are at `feet`.
@@ -466,6 +580,19 @@ class Player
             const bool goesOn = targetX * m_moveX + targetZ * m_moveZ >= 0.0f;
             accel = (wantsToMove && goesOn) ? m_s.groundAccel : m_s.groundDecel;
         }
+        else
+        {
+            // A jump is committed: it can be bent only a little. But a jump from a stand still has to get somewhere:
+            // while the body is slower than the wish and the wish does not turn it round, it builds speed twice as fast
+            // as it bends.
+            const float cur2 = m_moveX * m_moveX + m_moveZ * m_moveZ;
+            const float tgt2 = targetX * targetX + targetZ * targetZ;
+            const float along = targetX * m_moveX + targetZ * m_moveZ;
+            if (tgt2 > 1.1f * cur2 && (cur2 < 1.0f || along > 0.85f * std::sqrt(cur2 * tgt2)))
+            {
+                accel = m_s.airAccel * kAirBuildFactor;
+            }
+        }
         const float dx = targetX - m_moveX;
         const float dz = targetZ - m_moveZ;
         const float gap = std::sqrt(dx * dx + dz * dz);
@@ -572,12 +699,31 @@ class Player
             m_coyote = kCoyoteSeconds;
             m_vx = 0.0f; // standing: the friction of the ground stops a slide
             m_vz = 0.0f;
-            if (vyBeforeContact < -kImpactMin &&
-                !stood) // a body that already stood has no such speed: this is the moment of contact
+            if (!stood) // the moment of contact (a body that already stood, or that was snapped down, has no landing)
             {
-                m_impactSpeed = -vyBeforeContact;
-                m_impactPending = true;
+                const float drop = m_airPeak - m_feet.y;
+                m_lastDrop = drop > 0.0f ? drop : 0.0f;
+                if (drop > kSoftDrop)
+                {
+                    const float seconds = kRecoverBase + kRecoverPerMetre * (drop - kSoftDrop);
+                    m_recover = seconds < kRecoverMax ? seconds : kRecoverMax;
+                }
+                if (drop > 0.6f)
+                {
+                    const float weight = 0.40f + 0.14f * drop;
+                    m_landWeight = weight < 1.0f ? weight : 1.0f;
+                }
+                if (vyBeforeContact < -kImpactMin)
+                {
+                    m_impactSpeed = -vyBeforeContact;
+                    m_impactPending = true;
+                }
             }
+            m_airPeak = m_feet.y;
+        }
+        else if (m_feet.y > m_airPeak)
+        {
+            m_airPeak = m_feet.y; // the highest point since the feet left the ground
         }
         if (m_jumping)
         {
@@ -616,6 +762,15 @@ class Player
     float m_peakY = 0.0f;
     float m_lastPeak = 0.0f;
     float m_impactSpeed = 0.0f;
+    float m_airPeak = 0.0f;    // UNITS: metres, the highest the feet have been since they left the ground
+    float m_lastDrop = 0.0f;   // UNITS: metres, the fall of the last landing
+    float m_recover = 0.0f;    // UNITS: seconds left of the recovery after a long fall
+    float m_landWeight = 0.0f; // 0 .. 1, drawn only (LandWeight)
+    float m_mantleT = 0.0f;
+    float m_mantleDur = kMantleSeconds;
+    Vec3 m_mantleFrom{0.0f, 0.0f, 0.0f};
+    Vec3 m_mantleTo{0.0f, 0.0f, 0.0f};
+    bool m_mantling = false;
     bool m_grounded = false;
     bool m_jumping = false;
     bool m_cuttable = false;

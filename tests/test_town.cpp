@@ -265,11 +265,19 @@ struct Walker
         }
     }
 
-    /// Walks to (x, z) without a jump. False when it makes no headway for 1.5 s, or falls far.
+    /// Walks to (x, z) without a jump, steering round what the straight way meets. False when no steering makes
+    /// headway, or when it falls far.
     bool WalkTo(float x, float z)
     {
+        // A player steers: when the way straight at the target makes no headway for 0.4 s, the walker bends away from
+        // it by an angle (to one side for 0.5 s, then to the other, with wider and then smaller angles) and tries
+        // again. Only a way that no steering opens (a puzzle, a wall, a gap) ends the walk, 1.5 s after the last try.
+        constexpr float kBends[6] = {1.0f, -1.0f, 1.6f, -1.6f, 0.5f, -0.5f};
         float bestD = 1.0e9f;
         float sinceBetter = 0.0f;
+        float bend = 0.0f;
+        float bendLeft = 0.0f;
+        int tries = 0;
         for (int i = 0; i < 60 * 40; ++i)
         {
             const float dx = x - body.Feet().x;
@@ -284,13 +292,30 @@ struct Walker
                 bestD = d;
                 sinceBetter = 0.0f;
             }
-            else if ((sinceBetter += kDt) > 1.5f)
+            else if (bendLeft <= 0.0f && (sinceBetter += kDt) > (tries < 6 ? 0.4f : 1.5f))
             {
-                return false;
+                if (tries >= 6)
+                {
+                    return false;
+                }
+                bend = kBends[tries++];
+                bendLeft = 0.5f;
+                sinceBetter = 0.0f;
             }
+            if (bendLeft > 0.0f)
+            {
+                bendLeft -= kDt;
+                if (bendLeft <= 0.0f)
+                {
+                    bend = 0.0f;
+                    sinceBetter = 0.0f;
+                }
+            }
+            const float cb = std::cos(bend);
+            const float sb = std::sin(bend);
             Player::Input in;
             in.moveForward = 1.0f;
-            body.Update(in, {dx / d, 0.0f, dz / d}, layer, kDt);
+            body.Update(in, {(cb * dx - sb * dz) / d, 0.0f, (sb * dx + cb * dz) / d}, layer, kDt);
         }
         return false;
     }

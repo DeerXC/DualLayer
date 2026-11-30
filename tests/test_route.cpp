@@ -12,11 +12,12 @@
 // the floor and the fit there in both moments.
 // The steps: the things in the order of the main path and the lantern (Town().steps); for each, its handle is reached,
 // and no handle further on is reached before it is done (no way round a puzzle).
-// Two bodies (docs/DESIGN.md 3.7 and 11): `Intended` is the body that the main path is made for (the step and the jump of the
-// lines above); `Maximal` is the best that the controller of Player.h and TownPlayer.h can do, and it only ever has more than
-// the intended body: a mantle of 2.2 m (TryTownMantle), a jump of 2.0 m, and a running jump over a gap of up to 4.4 m on the
-// level (reach.h: the flight is 3.6 m and the take-off after the edge adds the rest; TestJumpReach in test_player.cpp measures
-// it on the real controller). The main path is proved with the intended body; "no way round a puzzle" is proved against both.
+// Two bodies (docs/DESIGN.md 3.7 and 11): `Intended` is the body that the main path is made for (the step and the jump
+// of the lines above); `Maximal` is the best that the controller of Player.h and TownPlayer.h can do, and it only ever
+// has more than the intended body: a mantle of 2.2 m (TryTownMantle), a jump of 2.0 m, and a running jump over a gap of
+// up to 4.2 m on the level (reach.h: the flight and what a sprint keeps in the air are 3.4 m and the take-off after the
+// edge adds the rest; TestJumpReach in test_player.cpp measures 4.0 m on the real controller). The main path is proved
+// with the intended body; "no way round a puzzle" is proved against both.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -63,9 +64,11 @@ bool g_verbose = false;
 int g_every = 0;               ///< every how many cells Way prints one (1 with the argument "every"; else 8)
 constexpr float kStep = 1.65f; // a jump onto a ledge (the full jump is 2.0 m; the margin is for the arc)
 constexpr float kAirUp = 1.65f;
-constexpr float kMantle = 2.2f;     // Maximal: TryTownMantle (the top within 2.2 m of the take-off; `mantle_height` of the game, at most 2.2)
+// Maximal: TryTownMantle (the top within 2.2 m of the take-off; `mantle_height` of the game, at most 2.2)
+constexpr float kMantle = 2.2f;
 constexpr float kAirUpMax = 2.0f;   // Maximal: the apex of the jump (Player::Settings::jumpHeight)
-const dl::Player::Settings kBody{}; // the body of the game: the running jump of the maximal body comes from these (reach.h)
+// the body of the game: the running jump of the maximal body comes from these (reach.h)
+const dl::Player::Settings kBody{};
 
 enum class Body
 {
@@ -386,7 +389,8 @@ class Solver
 
     static long long Key(int i, int j, float y, int layer)
     {
-        return ((static_cast<long long>(i) * 4096 + j) * 2 + layer) * 2048 + static_cast<long long>(std::lround((y + 100.0f) * 2.0f));
+        return ((static_cast<long long>(i) * 4096 + j) * 2 + layer) * 2048 +
+               static_cast<long long>(std::lround((y + 100.0f) * 2.0f));
     }
     /// Heights within 0.5 m are one node.
     bool Seen(long long key) const
@@ -416,7 +420,8 @@ class Solver
         m_open.back().parent = static_cast<int>(m_all.size()) - 1; // (in the open list: its own index)
     }
 
-    /// True when the body stands at an edge: a near cell has no floor within a step of its own height (a gap, a drop, a wall).
+    /// True when the body stands at an edge: a near cell has no floor within a step of its own height (a gap, a drop, a
+    /// wall).
     bool AtEdge(const Node& n) const
     {
         const float x = X(n.i), z = Z(n.j);
@@ -432,8 +437,8 @@ class Solver
         return false;
     }
 
-    /// Maximal body: a running jump from an edge over a gap, as far as JumpReach says for the height of the landing, with the
-    /// body clear of the solid every 0.25 m along the arc.
+    /// Maximal body: a running jump from an edge over a gap, as far as JumpReach says for the height of the landing,
+    /// with the body clear of the solid every 0.25 m along the arc.
     void LongJumps(const Node& n)
     {
         const float x = X(n.i), z = Z(n.j);
@@ -450,7 +455,8 @@ class Solver
                 const float nx = x + static_cast<float>(di) * kCell;
                 const float nz = z + static_cast<float>(dj) * kCell;
                 float y = 0.0f;
-                if (!Floor(nx, nz, n.y + kBody.jumpHeight, n.y - 30.0f, n.layer, y) || dist > dl::reach::JumpReach(kBody, y - n.y))
+                if (!Floor(nx, nz, n.y + kBody.jumpHeight, n.y - 30.0f, n.layer, y) ||
+                    dist > dl::reach::JumpReach(kBody, y - n.y))
                 {
                     continue;
                 }
@@ -458,21 +464,24 @@ class Solver
                 {
                     continue; // a place that the flood has already is not worth the arc
                 }
-                // the arc: the straight line up to the landing and a bump of the rest of the jump over it (a high estimate of the arc,
-                // which only ever lets the body through more), the body checked every 0.25 m along it, the middle first
+                // the arc: the straight line up to the landing and a bump of the rest of the jump over it (a high
+                // estimate of the arc, which only ever lets the body through more), the body checked every 0.25 m
+                // along it, the middle first
                 const float rise = y - n.y;
                 const float bump = std::max(0.0f, kBody.jumpHeight - std::max(0.0f, rise));
                 const int samples = std::max(2, static_cast<int>(std::ceil(dist / 0.25f)));
                 bool clear = true;
                 for (int q = 0; q < samples && clear; ++q)
                 {
-                    const int k = (q % 2 == 0) ? samples / 2 + q / 2 : samples / 2 - (q + 1) / 2; // from the middle outwards
+                    // from the middle outwards
+                    const int k = (q % 2 == 0) ? samples / 2 + q / 2 : samples / 2 - (q + 1) / 2;
                     if (k <= 0 || k >= samples)
                     {
                         continue;
                     }
                     const float t = static_cast<float>(k) / static_cast<float>(samples);
-                    clear = Fits(x + (nx - x) * t, n.y + rise * t + bump * 4.0f * t * (1.0f - t), z + (nz - z) * t, n.layer);
+                    const float height = n.y + rise * t + bump * 4.0f * t * (1.0f - t);
+                    clear = Fits(x + (nx - x) * t, height, z + (nz - z) * t, n.layer);
                 }
                 if (clear)
                 {
@@ -611,13 +620,15 @@ const char* StepName(int k)
     return Steps()[static_cast<std::size_t>(k)].name.c_str();
 }
 
-/// The maximal body's ways round a puzzle are reported and do not fail the test while the model is the old one (KI-28): the town is
-/// being replaced by the plan of docs/DESIGN.md 7.17, and a way round that is found in it is a candidate to be checked in play, not
-/// a fact (the solver's body is a little more than the controller, reach.h, and its cells are 0.5 m). Set this to true when the new
-/// model is in: then a way round of the maximal body fails the test as that of the intended body does.
+/// The maximal body's ways round a puzzle are reported and do not fail the test while the model is the old one (KI-28):
+/// the town is being replaced by the plan of docs/DESIGN.md 7.17, and a way round that is found in it is a candidate to
+/// be checked in play, not a fact (the solver's body is a little more than the controller, reach.h, and its cells are
+/// 0.5 m). Set this to true when the new model is in: then a way round of the maximal body fails the test as that of
+/// the intended body does.
 constexpr bool kMaximalFails = false;
 
-std::vector<std::size_t> g_intendedCells; ///< the cells reached at each step by the intended body (the maximal body reaches at least these)
+// the cells reached at each step by the intended body (the maximal body reaches at least these)
+std::vector<std::size_t> g_intendedCells;
 
 void TestRoute(Body body)
 {
@@ -640,7 +651,8 @@ void TestRoute(Body body)
     }
     const auto reached = [&](int k)
     { return IsLantern(k) ? s.Reached(LanternSpot(), 1.0f, 0) : s.HandleReached(ids[static_cast<std::size_t>(k)]); };
-    // a way round is a failure for the intended body (and for the maximal one when kMaximalFails); else a candidate that is printed
+    // a way round is a failure for the intended body (and for the maximal one when kMaximalFails); else a candidate
+    // that is printed
     const auto wayRound = [&](const char* what, const char* before, int doneSteps, bool& found)
     {
         found = true;
@@ -651,12 +663,14 @@ void TestRoute(Body body)
         }
         else
         {
-            std::string done; // the arguments of the way command: the things done so far, by number, and L for the lantern
+            // the arguments of the way command: the things done so far, by number, and L for the lantern
+            std::string done;
             for (int d = 0; d < doneSteps; ++d)
             {
                 done += IsLantern(d) ? " L" : " " + std::to_string(ids[static_cast<std::size_t>(d)]);
             }
-            std::printf("  candidate way round (maximal body, KI-28): %s reached before %s is done; see the way with: test_route max X Y Z%s\n",
+            std::printf("  candidate way round (maximal body, KI-28): %s reached before %s is done; "
+                        "see the way with: test_route max X Y Z%s\n",
                         what, before, done.c_str());
         }
     };
@@ -670,7 +684,8 @@ void TestRoute(Body body)
         }
         else if (k < static_cast<int>(g_intendedCells.size()))
         {
-            CHECK(s.Size() >= g_intendedCells[static_cast<std::size_t>(k)]); // the maximal body has all that the intended one has
+            // the maximal body has all that the intended one has
+            CHECK(s.Size() >= g_intendedCells[static_cast<std::size_t>(k)]);
         }
         const bool here = reached(k);
         CHECK(here);
@@ -709,7 +724,8 @@ void TestRoute(Body body)
         }
         if (found && maximal && !kMaximalFails)
         {
-            std::printf("  the maximal body is not followed further: what it reaches now it reaches at every later step\n");
+            std::printf("  the maximal body is not followed further: what it reaches now, it reaches at every later "
+                        "step\n");
             return;
         }
     }
