@@ -396,7 +396,7 @@ The town reads as one town and not as one orange because of the rules below: the
 
 ### 6.10 Look development: ink and flat colour, warm against cool
 
-**Status: chosen on 2026-11-28. S1 to S3 (the hard steps of the sun, the ink lines, the far colours, the low sun, the sky, the water and the shade of A, a very bright light) are built and seen, and are to be tuned; A is cooler by its numbers (the shade is blue, the sun and the ground are as they were; built, not seen); the rain (6.11) is built to R3 except the line of drops along an eave, which waits for the map and the buildings; S4a (the kit and the sea front of the harbour: the end of this section) is built in the model and not in the game; S4b to S7 are not done.** This section is the brief for one sample, the quay steps, and not for the town. The map is not rebuilt until the sample has passed (acceptance below); this is the reference proof that 6.8 asks for, and the one post-processing pass that 6.8 allows before it (the lines). Where 6.3 (the three soft bands of the sun) and 6.7 (the teal coat and the rounded forms) say otherwise, this section wins once the sample is accepted, and those two parts are then rewritten.
+**Status: chosen on 2026-11-28. S1 to S3 (the hard steps of the sun, the ink lines, the far colours, the low sun, the sky, the water and the shade of A, a very bright light) are built and seen, and are to be tuned; A is cooler by its numbers (the shade is blue, the sun and the ground are as they were; built, not seen); the rain (6.11) is built to R3 except the line of drops along an eave, which waits for the map and the buildings; S4a (the kit and the sea front as decals, in the model) was judged rough on 2026-11-30 and is superseded by buildings made of volumes (6.12), whose study (S4b) is built and seen and is in the project, not in the game; S4c to S7 are not done.** This section is the brief for one sample, the quay steps, and not for the town. The map is not rebuilt until the sample has passed (acceptance below); this is the reference proof that 6.8 asks for, and the one post-processing pass that 6.8 allows before it (the lines). Where 6.3 (the three soft bands of the sun) and 6.7 (the teal coat and the rounded forms) say otherwise, this section wins once the sample is accepted, and those two parts are then rewritten.
 
 **What the play-test showed.** The overview of A is one orange family: ground, walls, roofs, hills and fog are the same hue and close in value, so nothing separates the near from the far. The fog is orange as well, which removes the depth that the sky could give. The ground is one gradient with no breaks, the quay buildings are large plain blocks with no rhythm of windows, eaves or balconies, and B differs from A by hue only. The best view is the market stairs in B: windows, shutters, a cornice, a clock tower and a roofline that tells where one house ends and the next begins. That is the level the rest of the town is held to. The traveller is a figure of spheres and boxes and does not read as a person.
 
@@ -462,7 +462,7 @@ A baked light map is not planned: the town is static, and the probes plus the ve
 
 **The sample: the quay steps.** About 40 m of waterfront with a flight of stone steps rising to one side, a parapet and bollards, one lamp, three houses made of the kit below, the clock tower far off, the sea, a crate and the traveller. It is seen from two cameras: the third-person camera at eye level and an overview from 50 m. A and B are the same geometry. B differs by the changes of the ledger, set by hand here: a roof fallen in on one house, vines on named walls, the lamp unlit and rusted, no awnings or washing. A is the town in use: awnings, washing on a line, pots, lit lamps.
 
-**The kit.** Every part has a tier (6.9, rule 8). Tier 2 (a facade at 10 to 30 m): three window types, shutters, a balcony, a cornice and eaves, a door with a lintel, an awning, a chimney. Tier 3 (under 5 m): a sill, a step, a pot, a lamp bracket, a bollard. Tier 1 (over 50 m): the roof and tower shapes. A house is made of parts and never of a bare box, and the part is the unit that the ledger (3.9) later changes. Built in S4a (`tools/layout/architecture.py`, `KIT`): every part has a tier and a look in each moment, and `architecture_check.py` builds each state of each part and holds it to that table (what only A has, what only B has, the most polygons it may write, and that nothing in front of a wall can be stood on between 1.2 m and 3.0 m).
+**The kit.** Every part has a tier (6.9, rule 8). Tier 2 (a facade at 10 to 30 m): three window types, shutters, a balcony, a cornice and eaves, a door with a lintel, an awning, a chimney. Tier 3 (under 5 m): a sill, a step, a pot, a lamp bracket, a bollard. Tier 1 (over 50 m): the roof and tower shapes. A house is made of parts and never of a bare box, and the part is the unit that the ledger (3.9) later changes. Built in S4a (`tools/layout/architecture.py`, `KIT`): every part has a tier and a look in each moment, and `architecture_check.py` builds each state of each part and holds it to that table (what only A has, what only B has, the most polygons it may write, and that nothing in front of a wall can be stood on between 1.2 m and 3.0 m). The parts are decals today; 6.12 makes each of them a volume, and the table of tiers and looks stays.
 
 | Part | Tier | A | B |
 |---|---|---|---|
@@ -481,11 +481,7 @@ A baked light map is not planned: the town is static, and the probes plus the ve
 
 The parts that were already in the library (window, door, balcony, band, quoins, chimney) are tier 2 and 3 as before. A part that stands in front of a wall is never between 1.2 m and 3.0 m high on top (a jump reaches 1.65 m, a crate 2.85 m), and a heap is never over 1.0 m.
 
-**The sample as built (S4a, 2026-11-30; in the model, not in the game).** The sea front of the harbour is the quay of the sample (`tools/layout/quay.py`; pictures from `quay_preview.py` in `docs/images/quay/`; checks in `quay_check.py`). What the model had there was a stone wall 7.5 m high with a gate in it, two plain tower blocks, a customs house whose front lay in one plane with the wall behind it (so the two faces fought) and two timber work bays that stood in front of the doors. Now: three houses whose fronts are the wall (the lime wash is the material of the wall itself, as in the corridors; every panel of 2 m has its windows, door, string course and cornice), a stone warehouse with two wide doors and a hoist over each, the customs house with a front of its own 0.45 m deep and two floors of dressing, the two gate towers with courses, slits, a ring of corbels under the top and the arms of the town over the gate, and at the foot a lamp, the bunting of the fair on poles, washing, pots, crates and bollards. In B each house is ruined in its own way, so that the front reads at a glance: the first has lost half of its roof, its balcony and the shutters of a window; the second has no roof, a hole in its wall and a balcony that has fallen; the third stands under its old tiles under a vine. The sea has left its line on every one of them, the gate towers are broken, the customs house is what is left of its ground floor, and heaps of fallen stone and tile lie at the foot of the fronts. About a fifth of the surface of the three fronts is marked by wear in B (`quay_check.py`: 22% together; 9%, 19% and 42% house by house).
-
-What keeps the route as it was: the solid of the wall, of the towers and of the customs house is not changed (the front face of a panel is split into quads of the same plane and recoloured; the customs house gets a front of its own, 0.45 m deep; everything else is flat on a wall, over the top of the wall or under 1 m), and `quay_check.py` holds that nothing a body can stand on is added, nothing solid lies on the road along the quay edge or within 1.5 m of the stair to the gate, and the two work bays are the only solids that go. The line of sight from the first frame to the three lamps of the mast passes over the east end of the front (10.1: the lamps are the far goal), so the first house has two panels, with a roof 3.2 m over the sea level of the model and its chimney at the far end, and the panels east of it are the warehouse, which has no roof to show (as a harbour warehouse has none) and whose cornice is a band; every point that the sample adds is under that line, 0.19 m or more (`sight_margin`, the rule of `city_model.sight_cap` for every point and not for a footprint).
-
-**Not done in S4a.** The export and the route proof (S4b: `quay.build` is called at the end of `city_model.build_suffix()`, then `tests/test_route.cpp`, `test_things.cpp`, `test_firstminute.cpp` and `test_town.cpp`, the frame time and the first frame in the game); the steps and the parapet of the sea stair; the arcade of the customs house, which can be walked under (a new place to walk, so a change of the route); a window or a door that opens; the ink lines, the hard steps and the shadows on the new fronts, which are seen only in the game.
+**The sea front as decals (S4a, built and superseded on 2026-11-30).** `tools/layout/quay.py` dresses the sea wall, the gate and the customs house with the parts above, all of them flat on the wall, and `quay_check.py` holds it to what keeps the route. The author judged the pictures rough; why, and what replaces it, is in 6.12. The code and its checks stay in the repository until the volumes of 6.12 replace the facade parts of `architecture.py`; it is not exported into the town.
 
 **Acceptance of the sample.**
 
@@ -505,8 +501,9 @@ What keeps the route as it was: the solid of the wall, of the towers and of the 
 | S2 | The two lines: the maths and its test, and the pass over the depth of each moment (built, seen) | medium |
 | S3 | Sky, fog and grade, the low sun of A and its lamps (built, seen): the far colours, the low sun, the sky and the near water, the shade and the lamps, a very bright light toward grey, A cooler by its numbers (built, not seen) | medium |
 | S3e | The rain of B (6.11): R1 the look, R2 the reading and R3 light and water in rain (built; the rills and the sea are not seen); the line of drops along an eave waits for the map and the buildings | medium |
-| S4a | The kit and the dressing of the sea front, in the model (built; the pictures and the checks are above) | large |
-| S4b | The sea front in the game: the export, the route proof, the first frame and the frame time | medium |
+| S4a | The kit and the sea front as decals, in the model (built, judged rough, superseded by 6.12) | medium |
+| S4b | A street in volumes: a study with its own renderer, checked (built, seen: 6.12) | medium |
+| S4c | The quay in volumes, in the game: the conversion, the route proof, the first frame and the frame time | large |
 | S5 | The traveller and the lantern (mesh, cloak bones, the switch, the ring of the lantern set down in A) | large |
 | S6 | Vertex AO for the sample | small |
 | S7 | The A and B pair against the acceptance list, and the decision on the map | small |
@@ -515,7 +512,7 @@ What keeps the route as it was: the solid of the wall, of the towers and of the 
 
 How the steps are built is in [Architecture](ARCHITECTURE.md) (passes over the picture), and what was found on the way is in the [Changelog](../CHANGELOG.md).
 
-After the sample: the map is redesigned on paper and approved, then rebuilt district by district (the harbour first), then the baked occlusion and the probes, and last the ledger is put into the new map (section 12).
+After the sample (6.10, 6.12) the map and the buildings are worked in the order that balances quality and time (section 12), then the baked occlusion and the probes, and last the ledger is put into the new map.
 
 **Open, with the default taken.** The line is a dark of the local colour and not black. Hatching is off until S2 shows it is needed. B is lifted to the luma numbers above and not left as dark as the concept.
 
@@ -583,6 +580,58 @@ After the sample: the map is redesigned on paper and approved, then rebuilt dist
 5. The plain view has none, and an `amount` of 0 is the picture as it was.
 
 **Open.** The slant and how much of the moon shadow is a true shelter; the density, the light on the drops, how far the rings go, the strength of the rills, whether the heights have it lighter, whether the eaves are worth writing from the model for a line of drops, and whether the clear sky of the ending is worth its cost.
+
+### 6.12 Buildings as volumes
+
+**Status: decided on 2026-11-30. The study (S4b) is built and seen and is in the project (`tools/layout/study/`, pictures in `docs/images/study/`); it is not in the game. The quay in volumes in the game (S4c) is not done.** This section is how the buildings of the town are made. It replaces the facade parts as decals (the kit of 6.10, 7.10) and keeps their tiers and their two looks.
+
+**Why.** The sea front of S4a was made of decals: flat patches 1 to 7.5 cm off a flat wall. The author judged the pictures rough on 2026-11-30. A decal has no depth, so it casts no shadow, gives the ink line (6.10, rule 2) no edge to draw and no silhouette against the sky; and the renderer of the model, which paints every polygon flat and sorts them by their middle, shows no depth even where there is some. A study of a street made of volumes (three houses, a street, a quay edge and the town behind them) was judged much better, and its level is the least that the whole town keeps.
+
+**The rule of relief.** Relief of 8 cm or more is geometry; paint (6.9, rule 9) is for what is under it: plaster that has fallen off, a crack, the stain of the sea, the tide line. In the study a window is an opening through a wall 0.5 m thick, with a sloped sill, a lintel with a keystone or a ring of stone blocks, the sashes set 0.3 m back in it and the shutters lying on the wall; an eave stands out 0.4 to 0.6 m over the ends of its rafters; a roof is laid in rows of tiles of varied colour; a plinth, corner stones, a string course and a cornice with dentils give the wall its layers; and a ruin is made by taking volumes away and by breaking them. The limits of 7.10 hold, and the study is checked against them: no horizontal face of more than 0.1 m2 between 1.2 m and 3.0 m stands more than 0.3 m out of a front (a jump reaches 1.65 m, a crate 2.85 m), and cloth, leaves, flowers and rope are drawn and are not solid.
+
+**Three classes of building** (decided 2026-11-30; not to be mixed up with the tiers of detail of 6.9, which are about the distance at which a part is seen).
+
+| Class | Which | How it is made |
+|---|---|---|
+| Hero and landmark | about 15 (below) | written by hand, a function of its own, as the hero house of the study is; the landmarks with the most care |
+| Standard | the rest of the near town | from a grammar of the facade: storeys, bays, kinds of window, a balcony, a roof, a cornice, the use of the ground floor and the loss in B are parameters |
+| Far | beyond about 30 m (a start value) | a box with a roof, a cornice and a grid of windows: the town behind the street of the study is made so |
+
+The parts of the study (opening, sill, lintel, ring of blocks, sash, shutter, rail, pot, roof in rows, chimney, vine, heap) are the vocabulary of the grammar and are written once. The grammar is where the saving is: a hero building costs a function of its own, a standard one a few lines of parameters.
+
+**The landmarks get the most care** (the author, 2026-11-30). A landmark is seen from far and anchors a view and a way (10.2): it has a silhouette of its own against the sky from the places where it is first seen, its own materials and its own wear in each moment, and tier 3 detail (6.9, rule 8) where the player reaches it. Its budget is set when the first one has been measured in the game.
+
+**The hero and landmark buildings (proposed; the list is checked against the map when the map is redesigned).** The route chooses them: what is seen from the places of decision and what stands at the entry of a way.
+
+| Kind | Building | Why |
+|---|---|---|
+| Landmark | the church and the bell tower of the Rock | the finale, seen from everywhere (5) |
+| Landmark | the clock tower | seen from the market stairs (7.11, R1) |
+| Landmark | the market hall | the centre of the west |
+| Landmark | the water tower and its aqueduct | the post of the lockmaster, seen from the locks |
+| Landmark | the customs house | the first place to explore after the sea gate (7.10) |
+| Landmark | the two gate towers of the sea gate | in the first frame |
+| Landmark | the theatre | the north, with its awning |
+| Landmark | the night bell tower and the watch post on the cliff | the post of the watch captain |
+| Hero | the signal house of the bastion gate | the post of the gate warden (not modelled yet) |
+| Hero | the house of the lit window | the woman of the first seed (7.12; not placed yet) |
+| Hero | the first house of the quay | the hero house of the study is its model |
+| Hero | the gatehouse of the theatre | a puzzle (8.3) |
+| Hero | the two houses of the plank | a puzzle (8.3) |
+| Hero | the chapel of the vine lane | can be entered (7.8) |
+| Hero | the lighthouse | the end of the headland |
+
+**Loss in B is an operation.** A house takes a damage level in B from 0 to 5: the number of kinds of loss that it shows, of five: structure taken away (a roof fallen in, a top of wall broken, a balcony fallen), fallen stone and tile at the foot, overgrowth, loose or broken fixtures (a shutter hanging, a rafter, a bent rail), and bare stone where the plaster has fallen. Each kind is a function, so a standard building takes its level as a parameter and a hero building has its loss written by hand as well. The level follows the heights of 1.1 (a house of the sea front shows all five, a house on the heights few or none) and is not a rule of its own; the three houses of the study have the levels 5 (the hero house), 2 and 4. The sea leaves its line on every wall below 0 m (3.9), as paint.
+
+**What is checked** (`tools/layout/study/study_check.py`, 20 checks, about 2 s). The scene is the same every time it is built, finite and in the palette. Each house is within the budget of its class in each moment (start values: 6,000 triangles for the hero house and 4,500 for any other house). No foothold. Every glass, door and back of a shop lies at least 0.25 m behind the front of its wall. Each house has something only A has and something only B has and a damage level not below what it had in the pictures that were judged, and the hero house keeps 28% of its triangles only in B. Twelve broken copies of the study were run through the checks and eleven were caught; the one that is not (four stones under a fallen balcony) is too small for a floor. Planned with the grammar: neighbouring houses differ in at least three of height, roof, colour, use of the ground floor and balcony; and every building put into the model passes the route, foothold and line-of-sight checks of the model.
+
+**What the study measured.** The hero house has 4,814 triangles in A and 4,899 in B, the shop house on its left 3,274 and 3,338, the lower house on its right 1,568 and 1,826; the whole scene (three houses, a street, a quay edge and 574 triangles of town behind them) 10,258 in A and 10,857 in B. This is the cost of the geometry only: its GPU time is not known, and neither is how the ink lines and the hard steps of the sun of the game look on these volumes (KI-25).
+
+**What the study is not.** Its renderer (`render3d.py`) is a z-buffer written in NumPy with a shadow map, flat colour in three steps of light, paint made from noise and an ink line from the depth and the normals; it follows the rules of 6.10 and is not the game, and its pictures are for judging a shape and a colour. Its scene is triangles with a material and a moment, in its own coordinates and its own palette; the model of the town writes convex polygons with a kind (solid or overlay) and the palette of 6.9. S4c is therefore a conversion as well as a placing.
+
+**On the quay.** What S4a found still holds: the line from the first frame to the three lamps of the mast passes over the east end of the sea front (10.1), where `sight_cap` of the model allows 1.4 m over the sea level of the model and the wall itself reaches 1.7 m. A house of the study has its eaves at 7.2 m and its ridge at 9.95 m over its street, so it cannot stand on that end as it is: there the roofs are low or absent (a warehouse), and every point that is added is held under the line.
+
+How the study is built is in [Architecture](ARCHITECTURE.md), the commands are in [Build](BUILD.md), and what was found on the way is in the [Changelog](../CHANGELOG.md).
 
 ## 7. The map
 
@@ -659,7 +708,7 @@ Fixed on 2026-11-24 and kept true by `city_model.py check`:
 
 ### 7.6 Compact and connected town
 
-The complete town and its winding climb stay, at about 60% of the current explorable footprint, by shortening empty approaches and not by scaling every slope or jump. A sprint of about 20 s without a decision, a discovery or a useful landmark is a candidate for compression, not a hard rule. The tower stays the skyline anchor. Visible doors, terraces and roofs have an approach or clearly read as scenery; a rewarding-looking doorway is never an invisible boundary.
+The complete town and its winding climb stay, made smaller (7.14), by shortening empty approaches and not by scaling every slope or jump. A sprint of about 20 s without a decision, a discovery or a useful landmark is a candidate for compression, not a hard rule. The tower stays the skyline anchor. Visible doors, terraces and roofs have an approach or clearly read as scenery; a rewarding-looking doorway is never an invisible boundary.
 
 - Different routes reveal different information. The main street establishes the destination, roofs reveal district connections, and the gorge explains how the damage changed movement. A branch that only duplicates the main route is shortened or removed.
 - Familiar space is reconnected while exploration is active. A local shortcut is useful when it changes the next choice, reveals the vertical structure or removes an immediate repeat walk.
@@ -728,7 +777,7 @@ The town is made of blocks, squares and dressed walls. The references are the hi
 | cottage | 5.0 - 6.6 x 5.2 - 6.6 | 1 | a steep roof, low eaves at 3.4 m, a pergola with a vine |
 | palazzetto | 8.6 - 11.4 x 8.4 - 10.0 | 3 | corner stones, a round-arched door, a cornice, a hip roof |
 
-A house is never higher than 1.25 times its width. In B a house is whole, unroofed or a ruin, as the model's `damage()` says. Windows, shutters, trims and signs are decals: nothing to collide with or climb. The landmarks are the market hall (15.0 x 9.4 m, an arcade that can be walked under, a cupola), the clock tower (5.6 x 5.6 m, 30 m high, a round arch the street runs through), the water tower with its aqueduct (a twelve-sided drum, an arcade of seven arches), the chapel (can be entered) and the customs house (26 x 9 m, an arcade of seven arches toward the quay). The check found a balcony corbel at 2.95 m and a cottage eave at 2.6 m that were ways onto roofs, and both were fixed: no upward face of a solid between 1.2 m and 3.0 m stands out of a house by more than 0.3 m.
+A house is never higher than 1.25 times its width. In B a house is whole, unroofed or a ruin, as the model's `damage()` says. Windows, shutters, trims and signs are decals today (nothing to collide with or climb); 6.12 makes them volumes, with the limits kept. The landmarks are the market hall (15.0 x 9.4 m, an arcade that can be walked under, a cupola), the clock tower (5.6 x 5.6 m, 30 m high, a round arch the street runs through), the water tower with its aqueduct (a twelve-sided drum, an arcade of seven arches), the chapel (can be entered) and the customs house (26 x 9 m, an arcade of seven arches toward the quay). The check found a balcony corbel at 2.95 m and a cottage eave at 2.6 m that were ways onto roofs, and both were fixed: no upward face of a solid between 1.2 m and 3.0 m stands out of a house by more than 0.3 m.
 
 **Decided (2026-11-27): an open town with shut thresholds.** The town is built as a town first, and the puzzles are thresholds in it.
 
@@ -748,7 +797,7 @@ A house is never higher than 1.25 times its width. In B a house is whole, unroof
 | Gatehouse crate | a gatehouse with a balcony | a gatehouse that straddles the street with a loading door; the quarter closed by rows and the wall lane |
 | Lift and bridges | the gorge | stay |
 
-Risk: each change of the corridors is a possible new leak, so every step is run through `tests/test_route.cpp` and `tests/test_things.cpp`. Covered streets (the closed streets stay, under continuous houses with arches and upper floors over the street, as in Dubrovnik) are the cheap fallback for the one or two streets that cannot avoid a long closure. **Not built:** everything under "Decided"; the front of the theatre, the town wall and its towers keep their old shapes (the sea front and the gate are dressed in the model, 6.10, S4a, and not yet in the game).
+Risk: each change of the corridors is a possible new leak, so every step is run through `tests/test_route.cpp` and `tests/test_things.cpp`. Covered streets (the closed streets stay, under continuous houses with arches and upper floors over the street, as in Dubrovnik) are the cheap fallback for the one or two streets that cannot avoid a long closure. **Not built:** everything under "Decided"; the front of the theatre, the town wall and its towers keep their old shapes (a sea front of decals is dressed in the model and not in the game, and is superseded by 6.12).
 
 ### 7.11 The town as a place to play: reasons to go
 
@@ -817,6 +866,39 @@ The town is composed like a place that grew, not like a diagram of three corrido
 8. **Open between districts.** Districts see and hear each other (sight lines, sounds, lights), but depend on nothing in each other.
 9. **No empty distance.** A sprint of 20 s with nothing to read is shortened (7.6).
 10. **Nothing leads round.** Every new route is run through the solver before it is kept (7.10).
+
+### 7.14 A smaller map that feels large
+
+**Decided on 2026-11-30.** The map is made smaller and deeper: about five districts, each with a silhouette of its own, instead of the eight places of 7.2, which are merged where they share an idea (which merge is decided when the map is redesigned). The whole town stays, no district depends on another, and nothing sends the player back to the start (principle 8, 7.6). Less ground is not less work by itself: the work follows the number of buildings that the player sees close, not the length of the streets (6.12), so the town is made smaller by making fewer places and not only shorter streets.
+
+It is made to feel large by four things that cost no area:
+
+1. **Layers in height.** Three or four levels over the same ground, so that one place holds several ways (7.3: three heights in every view).
+2. **A far goal whose way exists in one moment only.** The target is seen early; the way to it is open in A or in B, and the other moment shows why (3.4).
+3. **Two uses for every space.** A place has one use in A and another in B (a widening of R7 of 7.11), so the content doubles and the ground does not.
+4. **Buildings a little larger than the body asks.** Storeys and door openings a tenth to a fifth taller than a plain scale, so that streets read as deeper. The proportion rule of 7.10 (a house is never higher than 1.25 times its width) and the limits of 11 hold, and the heights are tried with the route solver.
+
+### 7.15 Beyond the wall: the hills and the sea
+
+**Decided on 2026-11-30 (the distances are start values).** What lies outside the town is drawn for what the player can see of it and for nothing else: it has no collision, no route and no full terrain.
+
+**What can be seen.** From the ground of the town: the line of the sea and the hills across it, as outlines. From the heights: much more, and most from the top of the tower, which is the one high overview of the game. The views of the town from the air (the flying camera) matter little and are not tuned beyond what exists (the thinning of the rain from the air, 6.11). From the sea: only if the sea can be crossed (14).
+
+**Three layers.**
+
+| Layer | Distance | What it is | Cost |
+|---|---|---|---|
+| Near | to about 100 m | the town itself, with every collision and the full buildings (6.12) | the whole budget goes here |
+| Middle | about 100 m to 600 m | the hills and the coast across the bay as low-polygon forms with no detail | a few hundred to a few thousand triangles, one draw |
+| Far | beyond about 600 m | ridges as silhouettes in three or four layers, each paler and nearer the colour of the sky, and the sky | next to nothing |
+
+**How.**
+
+- The hills are layers of silhouettes and not modelled terrain. A layer takes its colour from the fog of the distance (6.10), so A and B share the geometry and have the colours of their own.
+- The sea is one plane with the shader of the water (6.6), and its far edge goes into the haze; it has no geometry of detail far away.
+- Only the side of a hill that faces the town is made. The town across the bay is blocks with a roof and a grid of windows, as the far class of 6.12.
+- The middle and the far layers take no shadow, no ink line and no rain drop; beyond the fade distance of the lines (6.10) only outlines are drawn.
+- Each district has one thing in its outer view that is seen and not reached (a second tower, a ruin on a ridge): the cheapest way to draw the player outward (7.3, seen first, reached from an unexpected direction).
 
 ## 8. Puzzles
 
@@ -1021,7 +1103,7 @@ The body walks at 5.5 m/s and jumps 2 m; a running jump covers about 3.6 m (numb
 6. **The tower.** Prototype the door, the three floors, the last flight and the belfry, then the sweep of 5.3 (the ripple at slow speed from the tower, the ledger resolved in order of distance); verify the route from the link of each district, in each of the six orders, and all three looks of the ending, including a run with no favours.
 7. **The storm, sound and text.** The evidence of the storm in A (6.4); the sound of 10.8; the lines of the people in Japanese.
 
-**The look and the map come before the ledger is put into the town (decided 2026-11-28).** The look is proved on one sample, the quay steps (6.10); then the map is redesigned on paper and approved; then it is rebuilt district by district, the harbour first; then the baked occlusion and the light probes are made on the frozen geometry; and only then are the facts of the places (3.9) written into the new map. The numbered steps above keep their numbers and their content, and steps 2 to 6 that build on the town are taken on the new map.
+**The look and the map come before the ledger is put into the town (decided 2026-11-28; changed 2026-11-30).** The look is proved on one sample (6.10, 6.12). The map is redesigned (7.14, 7.15) and rebuilt district by district, the harbour first, and the buildings are made with it, in the order that balances quality and time: the order of the map and the buildings is not fixed, and the landmark buildings are made with the most care (6.12). Then the baked occlusion and the light probes are made on the frozen geometry, and only then are the facts of the places (3.9) written into the new map. The numbered steps above keep their numbers and their content, and steps 2 to 6 that build on the town are taken on the new map.
 
 Before the layout is changed broadly, the first district is reviewed with a new player: can the player find the route without coaching, explain why a trace appears in B and use the lantern unprompted at the first required obstacle? Safe camera behaviour on every switch, a refused climb with inadequate clearance, a refused switch into solids or water, and recovery without lantern-dependent support are tested. The old route solver is a baseline, not proof for the new controller.
 
@@ -1040,6 +1122,8 @@ The decisions that hold now. How each came about, and what each replaced, is in 
 - **The look.** Hand-painted light with one master and a plain view; no lamp is needed to read the route; one palette; B derived from A and weathered stone in the moon, not ice (6). Chosen on 2026-11-28 and proved on a sample before the map is rebuilt: ink line and flat steps, warm light against cool shadow, and a traveller whose cloak is the same in both moments (6.10).
 - **The lantern stays (2026-11-28).** It is not replaced: its rule is independent of light and the game is built on it. A is lit as a dusk with the streets in shade, the circle is drawn in A and some dark places of A are for the lantern alone, off the main route (3.2, 6.10).
 - **The rain of B (2026-11-28, in principle).** B has a fine steady rain and A none, so that the two moments differ in motion and in sound as well as in colour. A stays the last light with the sun 14 degrees up and is not made a sunless blue hour; it may go cooler by its numbers. The rain is ink, is dry inside the circle of the lantern, is read through the shadow map as shelter and never changes a solid or a rule of the ledger; it stops in the ending (6.11).
+- **Buildings are volumes (2026-11-30).** Relief of 8 cm or more is geometry and paint is for what is under it; three classes of building (hero and landmark, standard from a grammar, far); loss in B is an operation with a level; the landmarks get the most care (6.12).
+- **A smaller map and a lighter outside (2026-11-30).** About five districts and the whole town, felt as large through layers, a far goal, two uses of a space and buildings a little larger than the body asks (7.14); the hills and the sea outside the wall drawn in three layers, for what can be seen (7.15).
 - **Proof.** Nothing is kept that the route solver finds a way round, and the tests need no window and no GPU (11).
 
 ## 14. Open
@@ -1058,5 +1142,8 @@ The decisions that hold now. How each came about, and what each replaced, is in 
 - **The first frame.** The black piles, the pale stubs and the lit window must stay in the picture for every lens and screen of the test (`tests/test_firstminute.cpp`). The house of the lit window must be placed above the reach of the sea (0 m), in sight of the start; the model has not placed it.
 - **The town.** Its name; the east loop; the two dead ends that still end in nothing (the west end of the cooper lane and the north-east end of the lower east lane); the front of the theatre and the town wall in the vocabulary of the library.
 - **The look.** Look at B from the air and the quay with `B_AGE` at 0.65 (still too grey, too lilac, too blue?), the wash at 0.9, 0.6 and 0, the cool family (9%) and the accents (0.7%), and which old shape (the town wall, the theatre, the aqueduct, the bell tower) now looks least like the rest. For the sample of 6.10: the colour of the line, whether hatching is needed and how bright B is.
+- **The buildings.** The list of the hero and landmark buildings (6.12 proposes 15), the budgets of the three classes (start values: 6,000 triangles for a hero house and 4,500 for any other, in a moment), the grammar of the standard class, and the GPU time of the quay in volumes (KI-25).
+- **The map.** Which of the eight places of 7.2 merge into about five districts, and the heights of storeys and doors a tenth to a fifth over a plain scale.
+- **Beyond the wall.** Which outer things are destinations that can be reached, whether the sea can be crossed, how far the view from the tower top has to reach (it decides how far the middle layer goes), and the distances of the three layers (7.15).
 - **Tuning on play.** The camera, sprint speed, ledge height and the jump envelope on the reference route; the lean of the flame (18 and 40 degrees), the 30 s and 90 s times, the size and glow of the three lamps against the sky of A and of B, the colours of the map, the reveal radius (15 m); the light (E-21 to E-24): the lamps and the lantern against the moon of B, the weight of the shadows (0.85), the moon (0.8), the exposure, the shadow box (60 m, 2048 texels) and the cost on the laptop. If the tap on the ground feels late, the lens moves to the right mouse button (3.8).
 - **Not yet drawn:** the three emblems for the gates.

@@ -8,7 +8,7 @@ Controls and checks apply to the current build. The lens, the beacons, the three
 2. **Windows SDK 10.0.26100.0** (the project pins this version; install it rather than retargeting).
 3. For the GPU debug layer of the Debug build: Windows **Settings > System > Optional features > Graphics Tools**. Without it
    the game still runs and the log says that the debug layer is not available.
-4. Python 3 (optional for the game; NumPy and Matplotlib for the town data, see Configuration). `tests\run_tests.ps1 -Changed` and
+4. Python 3 (optional for the game; NumPy and Matplotlib for the town data, see Configuration; Pillow for the study of buildings). `tests\run_tests.ps1 -Changed` and
    `tools\check.ps1 -Quick` ask it which tests a change can reach; without it every test runs.
 
 ## Build and run
@@ -209,7 +209,7 @@ after a short flicker and the log says `recovered (1 of at most 5)`.
 
 ## The kit and the sea front (the model, no game)
 
-Python 3 with NumPy (and Matplotlib for the pictures), from the project root. Nothing here needs the game, and nothing here changes `data/town.dlt`.
+Python 3 with NumPy (and Matplotlib for the pictures), from the project root. Nothing here needs the game, and nothing here changes `data/town.dlt`. The sea front is superseded by the study below (`docs/DESIGN.md` 6.12); the commands stay until the volumes replace it.
 
 | Command | Does |
 |---|---|
@@ -219,6 +219,19 @@ Python 3 with NumPy (and Matplotlib for the pictures), from the project root. No
 | `python tools/layout/quay.py` | the panels of the sea wall that the sample dresses |
 
 The pictures are drawn by the model's own renderer: flat colour, an outline on every edge, no ink lines, no hard steps of the sun, no shadows. They show what stands where and in which colour. A check of the sea front by eye in the game (the first frame, the lamps of the mast, the doors, the frame time) comes with S4b.
+
+## The study of buildings as volumes (offline, no game)
+
+Python 3 with NumPy and Pillow, from the project root. The game is not needed, and nothing here changes `data/town.dlt`.
+
+| Command | Does |
+|---|---|
+| `python tools/layout/study/study_check.py` | the scene of the study held to the rules of `docs/DESIGN.md` 6.12: 20 checks, about 2 s |
+| `python tools/layout/study/house_study.py` | the four pictures (two views, each in A and in B) into `docs/images/study/`; each picture takes about 25 s |
+| `python tools/layout/study/house_study.py street` | only one view: `street` or `water` |
+| `python tools/layout/study/house_study.py --out DIR` | the pictures into `DIR` |
+
+The pictures are drawn by the renderer of the study (`render3d.py`): the sun in three hard steps, a shadow map, paint made from noise and an ink line from the depth and the normals. They show the shape and the colour of the buildings and are not the look of the game, which is read by the rows E-36 and E-37 above.
 
 ## Town review cameras
 
