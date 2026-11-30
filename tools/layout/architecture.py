@@ -13,7 +13,9 @@ Rules that every part keeps (the tests of the game rely on them):
     face() reverses a polygon whose cross product points out. A mirrored frame (the street on the left of the house) is
     therefore as good as any other.
 Local axes: a along the front (the street), b from the front into the building, y up from the floor at the door.
+The kit (KIT, part()): every part of a facade has a tier and a look in each moment, and architecture_check.py builds each one and holds it to that.
 """
+import contextlib
 import math
 
 import numpy as np
@@ -1054,6 +1056,307 @@ def dogana(F, W=26.0, D=9.0, state="whole"):
     if state != "whole":
         for i in range(6):
             fbox(F, -W / 2 + 0.5, W / 2 - 0.5, 0.6 + (D - 1.2) * i / 5 - 0.06, 0.6 + (D - 1.2) * i / 5 + 0.06, 10.4, 10.56, "wood", "B")
+
+
+# ---- the kit: parts with a tier and a look in each moment (docs/DESIGN.md 6.10, S4) ------------------------------------------------
+# A house is made of parts and never of a bare box, and the part is the unit that the ledger (3.9) later changes. Every part has a tier (6.9, rule 8): 1 is seen
+# from 50 m (the shape of a roof), 2 from 10 to 30 m (the rhythm and the wear of a facade), 3 from under 5 m (a pot, a lamp, a crack). KIT says what each state of
+# a part writes in each moment, and architecture_check.py builds every one and holds it to that: the first of the two words is for polygons that only A has, the
+# second for those that only B has ("some": at least one; "none": no polygon of that kind: the part is the same in the other moment); the last number is the
+# most polygons the part may write (the town is baked into one batch, and every polygon is a fan of triangles).
+KIT = {
+    "crown": (1, {"whole": ("none", "none", 160), "broken": ("some", "some", 180), "gone": ("some", "some", 180)}),
+    "balcony": (2, {"whole": ("some", "none", 70), "fallen": ("some", "some", 90)}),
+    "awning": (2, {"default": ("some", "none", 20)}),
+    "hoist": (2, {"default": ("some", "some", 30)}),
+    "tide_line": (2, {"default": ("none", "some", 40)}),
+    "vine": (2, {"default": ("none", "some", 90)}),
+    "plaster_loss": (2, {"default": ("none", "some", 24)}),
+    "breach": (2, {"default": ("none", "some", 24)}),
+    "shutters": (3, {"closed": ("none", "none", 8), "hanging": ("some", "some", 8)}),
+    "pot": (3, {"default": ("some", "some", 24)}),
+    "lamp": (3, {"default": ("some", "some", 60)}),
+    "bunting": (3, {"default": ("some", "none", 40)}),
+    "washing": (3, {"default": ("some", "none", 40)}),
+    "heap": (3, {"default": ("none", "some", 30)}),
+    "crack": (3, {"default": ("none", "some", 12)}),
+    "bollard": (3, {"default": ("none", "none", 24)}),
+}
+PART_LOG = []     # one record for each part that was built under part(): its name, state, tier and the polygons it wrote, by moment and by kind
+
+
+@contextlib.contextmanager
+def part(name, state="default"):
+    """Everything emitted inside the block is one part of the kit: it is counted by moment ('A', 'B', 'both') and by kind ('solid', 'overlay', ...) into a record
+    of PART_LOG (the area of what only A has and of what only B has too), and passed on to the emitter that was set. Parts may be nested (a house counts the windows
+    in it). A name or a state that is not in KIT is a bug."""
+    global _emit_fn
+    tier, states = KIT[name]
+    assert state in states, (name, state)
+    rec = {"name": name, "state": state, "tier": tier, "A": 0, "B": 0, "both": 0, "solid": 0, "other": 0, "area_A": 0.0, "area_B": 0.0}
+    outer = _emit_fn
+
+    def counting(pts, mat, world="both", kind="solid"):
+        rec[world] += 1
+        rec["solid" if kind == "solid" else "other"] += 1
+        if world != "both":
+            P = np.asarray(pts, float)
+            rec["area_" + world] += 0.5 * sum(float(np.linalg.norm(np.cross(P[i] - P[0], P[i + 1] - P[0]))) for i in range(1, len(P) - 1))
+        outer(pts, mat, world, kind)
+
+    _emit_fn = counting
+    try:
+        yield rec
+    finally:
+        _emit_fn = outer
+        PART_LOG.append(rec)
+
+
+def tilt_beam(F, p0, p1, w, h, mat, world="both", kind="solid"):
+    """A beam from p0 to p1 ((a, b, y) of the frame F), w wide and h thick: a rafter, a joist that fell. Eight corners, six convex quads."""
+    P0, P1 = np.array(F.P(*p0)), np.array(F.P(*p1))
+    d = P1 - P0
+    length = float(np.linalg.norm(d))
+    if length < 1e-6:
+        return
+    d = d / length
+    s = np.cross(d, np.array([0.0, 1.0, 0.0]))
+    if float(np.linalg.norm(s)) < 1e-6:                                         # a vertical beam: any side will do
+        s = np.array(F.V(1.0, 0.0))
+    s = s / float(np.linalg.norm(s)) * (w / 2.0)
+    u = np.cross(s, d)
+    u = u / float(np.linalg.norm(u)) * (h / 2.0)
+    corners = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+    A = [P0 + sa * s + ta * u for sa, ta in corners]
+    B = [P1 + sa * s + ta * u for sa, ta in corners]
+    centre = 0.5 * (P0 + P1)
+    for i in range(4):
+        j = (i + 1) % 4
+        quad = [A[i], A[j], B[j], B[i]]
+        face(quad, np.mean(quad, axis=0) - centre, mat, world, kind)
+    face(A, np.mean(A, axis=0) - centre, mat, world, kind)
+    face(B, np.mean(B, axis=0) - centre, mat, world, kind)
+
+
+def crown(F, a0, a1, y, depth=2.6, rise=1.2, roof="roof", wall="plaster1", state="whole", seed=0, chimney_at=0.72):
+    """The roof of the house that a front belongs to, over the top of the wall of the front (tier 1: it is the shape of the house against the sky). F: the frame of
+    the front (b into the wall); a0 .. a1: the width; y: the top of the wall; depth: how far it reaches back from the front. A gabled roof along the front with its
+    eaves toward -b, and a chimney. It rests on the top of the wall: nothing under it changes and nothing of it is within reach.
+    state: 'whole' (the same in A and B); 'broken' (B: the roof has fallen in over the right part: the left part stands, a gable wall at the break, bare rafters,
+    the chimney a stump); 'gone' (B: no roof at all: the rafters of what was, the stump of the chimney). chimney_at: where along the roof the chimney stands, from 0 to 1."""
+    with part("crown", state):
+        w = a1 - a0
+        brk = a0 + w * (0.42 + 0.12 * hash01(seed, 71))                          # where the roof broke, in B
+        ove, gov = 0.55, 0.2
+        hs = 0.5 * depth
+        slope = rise / hs
+        if state == "whole":
+            roof_gable(F, a0 - gov, a1 + gov, 0.0, depth, y, rise, "a", ove, 0.0, roof, "both", wall)
+        elif state == "broken":
+            roof_gable(F, a0 - gov, brk, 0.0, depth, y, rise, "a", ove, 0.0, roof, "both", wall)
+            roof_gable(F, brk, a1 + gov, 0.0, depth, y, rise, "a", ove, 0.0, roof, "A", wall, "stone", "A")
+        else:
+            roof_gable(F, a0 - gov, a1 + gov, 0.0, depth, y, rise, "a", ove, 0.0, roof, "A", wall, "stone", "A")
+        if state != "whole":                                                       # B: what is left of the frame over the part that fell
+            r0 = brk if state == "broken" else a0 - gov
+            r1 = a1 + gov
+            n = max(3, int((r1 - r0) / 0.7))
+            for k in range(n):
+                u = r0 + 0.2 + (r1 - r0 - 0.4) * k / max(n - 1, 1)
+                eave = (u, -ove, y - slope * ove)
+                ridge = (u, hs, y + rise)
+                back = (u, depth + ove, y - slope * ove)
+                cut = 0.35 + 0.65 * hash01(seed, 72, k)                            # some rafters are broken off short
+                tilt_beam(F, eave, tuple(eave[i] + (ridge[i] - eave[i]) * cut for i in range(3)), 0.12, 0.18, "wood", "B")
+                if hash01(seed, 73, k) < 0.5:                                      # and some hang from the ridge on the other slope
+                    tilt_beam(F, ridge, tuple(ridge[i] + (back[i] - ridge[i]) * 0.4 for i in range(3)), 0.12, 0.18, "wood", "B")
+        ca, cb, yc = a0 + chimney_at * w, 0.62 * depth, y + rise * 0.55
+        if state == "whole":
+            chimney(F, ca, cb, yc, rise * 0.5 + 1.0, "chimney", "both")
+        else:
+            chimney(F, ca, cb, yc, rise * 0.5 + 1.0, "chimney", "A")
+            chimney(F, ca, cb, yc, 0.55, "chimney", "B")
+
+
+def balcony_part(Ff, a, y, w, depth=0.95, mat="stone", state="whole", flowers=False, seed=0):
+    """A balcony (tier 2, at 3.5 m or more: out of reach). state 'whole': the same in both moments, except the flowers in its boxes (A only: balcony() puts them
+    there). 'fallen': in B the slab and the rail are gone and only the two corbels are left; the slab lies broken in front of the wall, no higher than 0.3 m."""
+    with part("balcony", state):
+        if state == "whole":
+            balcony(Ff, a, y, w, depth, mat, "both", flowers, seed)
+            return
+        balcony(Ff, a, y, w, depth, mat, "A", flowers, seed)
+        for sg in (-1, 1):
+            fbox(Ff, a + sg * (w / 2 - 0.3) - 0.1, a + sg * (w / 2 - 0.3) + 0.1, -depth + 0.1, -0.02, y - 0.45, y - 0.2, mat, "B")
+        fbox(Ff, a - w / 2 + 0.1, a - 0.15, -depth - 1.1, -0.55, 0.0, 0.22, mat, "B", top_mat="debris")
+        fbox(Ff, a + 0.2, a + w / 2 - 0.3, -depth - 0.7, -0.3, 0.0, 0.28, mat, "B", top_mat="debris")
+
+
+def awning_part(F, a, y, w, out=1.3, mat="cloth", posts=True):
+    """An awning (tier 2): the cloth is A only, the posts stay (B has bare frames)."""
+    with part("awning"):
+        awning(F, a, y, w, out, mat, "A", posts)
+
+
+def hoist(Ff, a, y, out=1.5):
+    """The hoist of a warehouse (tier 2, 6 m up or more: out of reach): a beam that sticks out of the wall over the door, with a rope hanging from it, flat on the wall at
+    a hand's width. In B the beam has rotted to a stump of 0.55 m, and the rope is gone."""
+    with part("hoist"):
+        fbox(Ff, a - 0.12, a + 0.12, -out, 0.0, y, y + 0.25, "wood", "A")
+        fbox(Ff, a - 0.12, a + 0.12, -0.55, 0.0, y, y + 0.25, "wood", "B")
+        fpanel(Ff, a - 0.03, a + 0.03, -out + 0.1, y - 2.6, y, "cloth2", "A")
+
+
+def tide_line(Ff, a0, a1, y_line, y_floor=0.8, seed=0):
+    """B only (tier 2): the line that the sea of the storm left on a wall (docs/DESIGN.md 1.1, 3.9): the stone under it dark and damp, a white band of salt on it.
+    Flat on the wall, 12 and 16 mm in front of it, so under every window and door (their decals are in front of these); y_line is the height of the line over the
+    floor of the frame (0 m of the model is 6 m over the quay)."""
+    with part("tide_line"):
+        n = max(1, int(round((a1 - a0) / 1.2)))
+        for i in range(n):
+            u0 = a0 + (a1 - a0) * i / n
+            u1 = a0 + (a1 - a0) * (i + 1) / n
+            yl = y_line + 0.16 * (hash01(seed, i) - 0.5)
+            fpanel(Ff, u0, u1, -0.012, y_floor, yl, "stone_dark", "B")
+            fpanel(Ff, u0, u1, -0.016, yl - 0.07, yl + 0.11, "plaster3", "B")
+
+
+def vine(Ff, a0, a1, h, seed=0):
+    """B only (tier 2): a vine on a wall: stems up from the foot and leaves along them, thicker low down, flat on the wall."""
+    with part("vine"):
+        n = max(2, int(round((a1 - a0) / 0.55)))
+        for i in range(n):
+            u = a0 + (a1 - a0) * (i + 0.5) / n
+            top = h * (0.45 + 0.55 * hash01(seed, i))
+            fpanel(Ff, u - 0.025, u + 0.025, -0.03, 0.0, top, "wood", "B")
+            for j in range(int(top / 0.7) + 1):
+                r = (0.34 - 0.04 * j) + 0.14 * hash01(seed, i, j)
+                cx = u + 0.22 * (hash01(seed, i, j, 1) - 0.5) * 2.0
+                cy = 0.3 + 0.7 * j
+                fpoly(Ff, [(cx + max(r, 0.14) * math.cos(2 * math.pi * k / 6), -0.034 - 0.002 * j, cy + 0.8 * max(r, 0.14) * math.sin(2 * math.pi * k / 6)) for k in range(6)],
+                      "tree" if (i + j) % 3 else "moss", "B")
+
+
+def plaster_loss(Ff, a, y, w, h, seed=0):
+    """B only (tier 2): plaster that has fallen off a wall: bare stone, in an uneven patch of three convex pieces, flat on the wall."""
+    with part("plaster_loss"):
+        n = 3
+        for i in range(n):
+            u0 = a - w / 2 + w * i / n
+            u1 = a - w / 2 + w * (i + 1) / n
+            y0 = y + h * 0.3 * hash01(seed, i, 1)
+            y1 = y + h * (0.62 + 0.38 * hash01(seed, i, 2))
+            fpoly(Ff, [(u0, -0.016, y0), (u1, -0.016, y0 + 0.2 * h * hash01(seed, i, 3)), (u1, -0.016, y1 - 0.25 * h * hash01(seed, i, 4)), (u0, -0.016, y1)],
+                  "stone_dark", "B")
+
+
+def breach(Ff, a, y, w, h, seed=0):
+    """B only (tier 2): a hole torn in a wall by the storm (flat on the wall, an irregular octagon of bare stone round an irregular octagon of dark). It is a
+    picture of a hole and not a hole: the solid of the wall is not touched. A window that was here is A only (architecture.window, world 'A')."""
+    with part("breach"):
+        rim = [(a + (w / 2 + 0.3) * (1.0 + 0.35 * (hash01(seed, 1, i) - 0.5)) * math.cos(2 * math.pi * (i + 0.5) / 8), -0.016,
+                y + h / 2 + (h / 2 + 0.3) * (1.0 + 0.35 * (hash01(seed, 2, i) - 0.5)) * math.sin(2 * math.pi * (i + 0.5) / 8)) for i in range(8)]
+        hole = [(a + (w / 2) * (1.0 + 0.3 * (hash01(seed, 3, i) - 0.5)) * math.cos(2 * math.pi * (i + 0.5) / 8), -0.024,
+                 y + h / 2 + (h / 2) * (1.0 + 0.3 * (hash01(seed, 4, i) - 0.5)) * math.sin(2 * math.pi * (i + 0.5) / 8)) for i in range(8)]
+        fpoly(Ff, rim, "stone_dark", "B")
+        fpoly(Ff, hole, "window", "B")
+
+
+def crack(Ff, a, y, length=2.2, seed=0):
+    """B only (tier 3): a crack down a wall, a chain of thin dark quads."""
+    with part("crack"):
+        n, w, x, yy = 6, 0.035, a, y
+        for i in range(n):
+            x2 = x + 0.24 * (hash01(seed, i) - 0.5)
+            y2 = yy - length / n
+            fpoly(Ff, [(x - w, -0.04, yy), (x + w, -0.04, yy), (x2 + w, -0.04, y2), (x2 - w, -0.04, y2)], "iron", "B")
+            x, yy = x2, y2
+
+
+def shutters(Ff, a, y, w, h, mat, state="closed"):
+    """The shutters of a window (tier 3), flat on the wall at 7.5 cm. 'closed': both leaves, in both moments. 'hanging': A has them closed; in B the left leaf
+    hangs open from its hinge, swung 50 degrees out, and the right leaf is gone."""
+    hw = 0.5 * w
+    with part("shutters", state):
+        for sg in (-1, 1):
+            fpanel(Ff, min(a, a + sg * hw), max(a, a + sg * hw), -0.075, y, y + h, mat, "both" if state == "closed" else "A")
+        if state == "hanging":
+            th = math.radians(50.0)
+            hx = a - hw
+            fpoly(Ff, [(hx, -0.075, y), (hx + hw * math.cos(th), -0.075 - hw * math.sin(th), y), (hx + hw * math.cos(th), -0.075 - hw * math.sin(th), y + h), (hx, -0.075, y + h)],
+                  mat, "B", (-math.sin(th), -math.cos(th)))
+
+
+def pot(F, a, b, seed=0):
+    """A pot of flowers (tier 3): the pot is the same; in A it blooms, in B it holds dry scrub. Under 1 m: nothing to climb."""
+    with part("pot"):
+        fdrum(F, a, b, 0.26, 0.0, 0.5, "roof", "both", 7, "roof")
+        fcone(F, a, b, 0.32, 0.5, 0.98, "bloom" if hash01(seed, 1) < 0.6 else "tree", "A", 5)
+        fcone(F, a, b, 0.2, 0.5, 0.74, "moss", "B", 5)
+
+
+def lamp(F, a, b, h=3.2):
+    """A street lamp (tier 3): a post and a cap in both moments; in A a lit lantern on it, in B the bare cage of four posts and a rusted cap (the glass is gone and
+    nobody lights it). The model registers the light of the lit lamp (city_model.lamp); this part is the look."""
+    with part("lamp"):
+        fdrum(F, a, b, 0.075, 0.0, h, "iron", "both", 6, "iron")
+        fdrum(F, a, b, 0.26, h, h + 0.75, "lantern", "A", 6, "lantern")
+        fdrum(F, a, b, 0.32, h + 0.75, h + 0.9, "iron", "both", 6, "iron")
+        for sa, sb in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            fbox(F, a + sa * 0.22 - 0.025, a + sa * 0.22 + 0.025, b + sb * 0.22 - 0.025, b + sb * 0.22 + 0.025, h, h + 0.75, "iron", "B")
+        fdrum(F, a, b, 0.2, h - 0.12, h, "door", "B", 6, "door")                    # the rust: a brown collar under the cage
+
+
+def bunting(F, a0, a1, y0, y1, b=-0.3, seed=0):
+    """The bunting of the fair (A only, tier 3): a line from (a0, y0) to (a1, y1) that sags, and a pennant every 0.55 m. Flat in the plane b, 4 m up or more."""
+    with part("bunting"):
+        n = max(3, int((a1 - a0) / 0.55))
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            pts.append((a0 + (a1 - a0) * t, y0 + (y1 - y0) * t - 0.35 * math.sin(math.pi * t)))
+        for i in range(n):
+            (u0, v0), (u1, v1) = pts[i], pts[i + 1]
+            fpoly(F, [(u0, b, v0 + 0.015), (u1, b, v1 + 0.015), (u1, b, v1 - 0.015), (u0, b, v0 - 0.015)], "wood", "A")
+            um, vm = 0.5 * (u0 + u1), 0.5 * (v0 + v1)
+            fpoly(F, [(um - 0.16, b, vm - 0.015), (um + 0.16, b, vm - 0.015), (um, b, vm - 0.45)], ("cloth", "cloth3", "cloth2", "cloth4")[(i + seed) % 4], "A")
+
+
+def washing(F, a0, a1, y, b=-0.35, seed=0):
+    """Washing on a line (A only, tier 3): a rope with a little sag and three cloths, flat in the plane b, 4.6 m up (over the reach of a jump)."""
+    with part("washing"):
+        n = 8
+        pts = [(a0 + (a1 - a0) * i / n, y - 0.22 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+        for i in range(n):
+            (u0, v0), (u1, v1) = pts[i], pts[i + 1]
+            fpoly(F, [(u0, b, v0 + 0.012), (u1, b, v1 + 0.012), (u1, b, v1 - 0.012), (u0, b, v0 - 0.012)], "iron", "A")
+        for i in range(3):
+            u = a0 + (a1 - a0) * (i + 1) / 4.0
+            v = y - 0.22 * math.sin(math.pi * (i + 1) / 4.0)
+            wd = 0.42 + 0.1 * hash01(seed, i)
+            fpoly(F, [(u - wd, b, v), (u + wd, b, v), (u + wd, b, v - 1.0), (u - wd, b, v - 1.0)], ("cloth", "cloth4", "plaster3", "shutter")[(i + seed) % 4], "A")
+
+
+def heap(F, a, b, r=0.9, h=0.85, seed=0, tiles=None):
+    """A heap of fallen stone (B only, tier 3): a low cone of rubble with blocks on it. Never over 1.0 m: a jump reaches 1.65 m, and a step of 1.2 m is the most
+    that the main path asks (docs/DESIGN.md 11), so a heap is a thing to walk round, not a way up. tiles: the name of a roof tile (roof .. roof4): a heap under a roof
+    that fell has its tiles in it, red among the grey."""
+    with part("heap"):
+        h = min(h, 1.0)
+        fcone(F, a, b, r, 0.0, h, "debris", "B", 7)
+        for k in range(4):
+            t = 2 * math.pi * hash01(seed, k)
+            d = r * (0.25 + 0.5 * hash01(seed, k, 1))
+            s = 0.16 + 0.14 * hash01(seed, k, 2)
+            ca, cb = a + d * math.cos(t), b + d * math.sin(t)
+            fbox(F, ca - s, ca + s, cb - 0.8 * s, cb + 0.8 * s, 0.0, min(h * (1.0 - d / r) + 0.18 + s, 1.0), tiles if (tiles and k % 2 == 0) else ("stone_dark" if k % 2 else "stone"), "B")
+
+
+def bollard(F, a, b):
+    """A mooring bollard (tier 3): stone with an iron ring, the same in both moments, 0.6 m high."""
+    with part("bollard"):
+        fdrum(F, a, b, 0.2, 0.0, 0.5, "stone_dark", "both", 7, "stone_dark")
+        fdrum(F, a, b, 0.27, 0.5, 0.6, "iron", "both", 7, "iron")
 
 
 # ---- rows: houses along the edge of a street -----------------------------------------------------------------------------------

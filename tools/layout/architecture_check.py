@@ -6,6 +6,9 @@ different sizes and seeds, and what comes out is checked against the rules of th
   * no foothold: an upward face of a solid, more than 0.1 m2, between 1.2 m and 3.0 m up (a jump is 1.65 m, a crate 1.2 m more: 2.85 m), does
     not stand out of the house by more than 0.3 m. (A step, a bench or a counter below 1.2 m leads nowhere: the next foothold would have to be
     within 1.65 m of it and there is none.)
+  * the kit (architecture.KIT): every state of every part is built and held to its tier, to what it writes in A and in B ("some" or "none" polygons that only that
+    moment has), to its budget of polygons and to the rules above; and to two more: a decal lies 4 mm to 45 cm in front of its wall, and nothing a body can climb
+    (an upward face of a solid between 1.2 m and 3.0 m, more than 0.1 m2) stands in front of the wall at all (the rule of a house allows the wall itself).
 Run:  python tools/layout/architecture_check.py        (exit code 1 when a check fails)"""
 import math
 import os
@@ -135,5 +138,90 @@ for name, fn in (("market hall", lambda: ar.market_hall(F0, 15.0, 9.4, "whole"))
     audit(polys, name)
     top = max(P[:, 1].max() for P, *_ in polys)
     print("  %-18s polygons %4d (solid %4d), %.1f m high" % (name, len(polys), sum(1 for p in polys if p[3] == "solid"), top))
+print("kit:")
+F1 = ar.Frame(0, 0, (1, 0), (0, 1), 0.0)          # a wall at b = 0 that looks toward -b (the quay), the floor at y = 0
+KIT_BUILD = {
+    ("crown", "whole"): lambda: ar.crown(F1, -4.5, 4.5, 8.6, 2.6, 1.2, "roof", "plaster1", "whole", 3),
+    ("crown", "broken"): lambda: ar.crown(F1, -4.5, 4.5, 8.6, 2.6, 1.2, "roof", "plaster1", "broken", 3),
+    ("crown", "gone"): lambda: ar.crown(F1, -4.5, 4.5, 8.6, 2.6, 1.2, "roof", "plaster1", "gone", 3),
+    ("balcony", "whole"): lambda: ar.balcony_part(F1, 0.0, 3.5, 2.0, 0.95, "stone", "whole", True, 1),
+    ("balcony", "fallen"): lambda: ar.balcony_part(F1, 0.0, 3.5, 2.0, 0.95, "stone", "fallen", True, 1),
+    ("awning", "default"): lambda: ar.awning_part(F1, 0.0, 2.6, 2.0, 1.3, "cloth"),
+    ("hoist", "default"): lambda: ar.hoist(F1, 0.0, 6.0, 1.5),
+    ("tide_line", "default"): lambda: ar.tide_line(F1, -3.0, 3.0, 6.0, 0.8, 1),
+    ("vine", "default"): lambda: ar.vine(F1, -2.0, 2.0, 5.0, 1),
+    ("plaster_loss", "default"): lambda: ar.plaster_loss(F1, 0.0, 4.0, 1.4, 2.0, 1),
+    ("breach", "default"): lambda: ar.breach(F1, 0.0, 3.7, 1.7, 2.2, 1),
+    ("shutters", "closed"): lambda: ar.shutters(F1, 0.0, 4.1, 0.85, 1.45, "shutter", "closed"),
+    ("shutters", "hanging"): lambda: ar.shutters(F1, 0.0, 4.1, 0.85, 1.45, "shutter", "hanging"),
+    ("pot", "default"): lambda: ar.pot(F1, 0.0, -0.5, 2),
+    ("lamp", "default"): lambda: ar.lamp(F1, 0.0, -1.5),
+    ("bunting", "default"): lambda: ar.bunting(F1, -2.5, 2.5, 4.2, 4.0, -1.5, 1),
+    ("washing", "default"): lambda: ar.washing(F1, -3.0, 3.0, 5.9, -0.35, 3),
+    ("heap", "default"): lambda: ar.heap(F1, 0.0, -1.2, 0.9, 2.5, 4, "roof"),          # a height of 2.5 m is asked for: the part keeps it to 1.0
+    ("crack", "default"): lambda: ar.crack(F1, 0.0, 5.0, 2.2, 5),
+    ("bollard", "default"): lambda: ar.bollard(F1, 0.0, -1.0),
+}
+
+
+def climbable(polys):
+    """How many upward faces of a solid, over 0.1 m2, have their middle between 1.2 m and 3.0 m over the floor (the reach of a jump from the ground, 1.65 m, and of a
+    crate on it, 2.85 m) and lie in front of the plane of the wall (b < 0): a house may have its own wall there, a part may not."""
+    far = 0
+    for P, mat, world, kd in polys:
+        if kd != "solid" or len(P) < 3:
+            continue
+        N = np.cross(P[1] - P[0], P[2] - P[0])
+        ln = float(np.linalg.norm(N))
+        if ln < 1e-9 or -N[1] / ln < 0.7:                                          # the engine: the cross product points into the solid
+            continue
+        if not (1.2 <= float(P[:, 1].mean()) < 3.0):
+            continue
+        area = 0.5 * sum(float(np.linalg.norm(np.cross(P[k] - P[0], P[k + 1] - P[0]))) for k in range(1, len(P) - 1))
+        if area > 0.1 and float(np.min(P[:, 2])) < -1e-6:
+            far += 1
+    return far
+
+
+WALL_PARTS = ("tide_line", "vine", "plaster_loss", "breach", "shutters", "crack")      # the flat parts: a balcony, a roof and an awning stand out of the wall by design
+for name, (tier, states) in ar.KIT.items():
+    check(tier in (1, 2, 3), "kit %s: tier %r is 1, 2 or 3" % (name, tier))
+    for state, (a_want, b_want, budget) in states.items():
+        key = (name, state)
+        check(key in KIT_BUILD, "kit %s %s: has a builder in this check" % key)
+        if key not in KIT_BUILD:
+            continue
+        ar.PART_LOG.clear()
+        polys = build(KIT_BUILD[key])
+        recs = [r for r in ar.PART_LOG if r["name"] == name and r["state"] == state]
+        check(len(recs) == 1, "kit %s %s: built as one part (%d records)" % (name, state, len(recs)))
+        if len(recs) != 1:
+            continue
+        r = recs[0]
+        audit(polys, "kit %s %s" % key)
+        check(r["tier"] == tier and r["A"] + r["B"] + r["both"] == len(polys), "kit %s %s: its record counts every polygon (%d of %d)" % (name, state, r["A"] + r["B"] + r["both"], len(polys)))
+        for moment, want in (("A", a_want), ("B", b_want)):
+            have = r[moment]
+            check((have > 0) if want == "some" else (have == 0) if want == "none" else True,
+                  "kit %s %s: polygons only %s has: %d, the table says %s" % (name, state, moment, have, want))
+        if a_want == "none" and b_want == "some":                                    # a part that only B has is B and nothing else: no polygon of it is in A
+            check(r["both"] == 0 and r["A"] == 0, "kit %s %s: it is B only, and %d of its polygons are in both moments, %d in A" % (name, state, r["both"], r["A"]))
+        if name in ("bunting", "washing"):                                            # the same for what only A has and nothing stays of it in B
+            check(r["both"] == 0 and r["B"] == 0, "kit %s %s: it is A only, and %d of its polygons are in both moments, %d in B" % (name, state, r["both"], r["B"]))
+        check(len(polys) <= budget, "kit %s %s: %d polygons, the budget is %d" % (name, state, len(polys), budget))
+        check(climbable(polys) == 0, "kit %s %s: %d upward faces between 1.2 m and 3.0 m in front of the wall that a body could stand on" % (name, state, climbable(polys)))
+        if name in WALL_PARTS:                                                        # a decal lies between 4 mm and 45 cm in front of the wall, never behind it
+            bad = sum(1 for P, m, w, kd in polys if kd != "solid" and (float(P[:, 2].max()) > -0.004 or float(P[:, 2].min()) < -0.45))
+            check(bad == 0, "kit %s %s: %d decals behind the wall or more than 45 cm in front of it" % (name, state, bad))
+        if name == "crown" and state != "whole":
+            check(all(w == "B" for P, m, w, kd in polys if m == "wood"), "kit crown %s: the rafters that are left are B only (in A the roof covers them)" % state)
+            check(any(m == "wood" for P, m, w, kd in polys), "kit crown %s: there are rafters" % state)
+        if name == "heap":
+            check(max(float(P[:, 1].max()) for P, m, w, kd in polys) <= 1.0 + 1e-6, "kit heap: never over 1.0 m (the step of the main path is 1.2 m)")
+            check(all(w == "B" for P, m, w, kd in polys), "kit heap: all of it is B")
+    print("  %-13s tier %d, %d polygons at most: %s" % (name, tier, max(s[2] for s in states.values()), ", ".join("%s (A %s, B %s)" % (s, v[0], v[1]) for s, v in states.items())))
+extra = set(KIT_BUILD) - {(n, s) for n, (tr, st) in ar.KIT.items() for s in st}
+check(not extra, "kit: every builder of this check is a state of the table (%s)" % sorted(extra))
+
 print("\n%d checks, %d failed" % (checks, failed))
 sys.exit(1 if failed else 0)

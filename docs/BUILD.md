@@ -207,6 +207,19 @@ seen".
 Only when the device recovery is touched: `[debug] device_reset_key = 1`, F5, press F9 during a ripple. The picture goes on
 after a short flicker and the log says `recovered (1 of at most 5)`.
 
+## The kit and the sea front (the model, no game)
+
+Python 3 with NumPy (and Matplotlib for the pictures), from the project root. Nothing here needs the game, and nothing here changes `data/town.dlt`.
+
+| Command | Does |
+|---|---|
+| `python tools/layout/architecture_check.py` | the library of buildings and the kit: 692 checks, about 20 s |
+| `python tools/layout/quay_check.py` | the sea front on a stand-in for the wall: 205 checks, about 5 s |
+| `python tools/layout/quay_preview.py --cache build/model.pkl` | A and B pairs of the sea front into `docs/images/quay/` (the first run builds the whole model, about 5 minutes, and keeps it in the cache file; later runs take seconds). `spawn`, `chandler`, `netmender`, `west`, `gate`, `customs` and `sea` choose the views |
+| `python tools/layout/quay.py` | the panels of the sea wall that the sample dresses |
+
+The pictures are drawn by the model's own renderer: flat colour, an outline on every edge, no ink lines, no hard steps of the sun, no shadows. They show what stands where and in which colour. A check of the sea front by eye in the game (the first frame, the lamps of the mast, the doors, the frame time) comes with S4b.
+
 ## Town review cameras
 
 Run `python tools/layout/review_town.py` from the project root (Python 3, NumPy and Matplotlib). The tool writes matched A/B PNGs under `build/town-review/`, without replacing `data/town.dlt`. Use `--shot 05_north` for just the proposed tower approach or `--out` for a different output directory.

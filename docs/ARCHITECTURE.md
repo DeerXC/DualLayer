@@ -13,7 +13,7 @@ An earlier prototype with hand-placed rooms and puzzles was removed on 2026-11-2
 | `data/` | `town.dlt`, the town as data, written by the layout model |
 | `config/` | `default.ini`, every tunable value |
 | `tests/` | the logic tests, `check.h` (the shared check macro) and `run_tests.ps1` (MSVC) |
-| `tools/` | `check.ps1` (the one-command check on Windows); `run_tests.py` (the same logic tests with g++ or clang++, on any system); `layout/` is the layout model of the town in Python: `city_model.py` (the model and the export), `architecture.py` (the buildings), `town_style.py` (the palette) and the review tools |
+| `tools/` | `check.ps1` (the one-command check on Windows); `run_tests.py` (the same logic tests with g++ or clang++, on any system); `layout/` is the layout model of the town in Python: `city_model.py` (the model and the export), `architecture.py` (the buildings and the kit), `quay.py` (the sea front: the kit on the wall, the gate and the customs house), `town_style.py` (the palette), their checks (`architecture_check.py`, `quay_check.py`), the pictures (`quay_preview.py`) and the review tools |
 | `docs/` | design, build, architecture and conventions |
 
 ## One frame
@@ -124,6 +124,10 @@ lines of the streets, the lamps, and the polygons of the town with their moment 
   where the body stands in both moments without the circle, so a return never ends in a wall or in the air. It draws the sea
   round the eye and the ring of a return (`scene/TownEffects.h`), the lantern, the things and the guidance; the town is in the
   static batch. The game starts in the moment the file gives (B).
+
+## The kit and the sea front (model, no game)
+
+`architecture.py` has, besides the houses and the landmarks, a kit of parts (`docs/DESIGN.md` 6.10): `KIT` gives each part a tier and says what each state writes in A and in B, and a part is built under `architecture.part(name, state)`, which passes its polygons on to the emitter and counts them by moment (`PART_LOG`: the polygons that only A has, that only B has, that both have, and the area of the first two). `architecture_check.py` builds every state and holds it to the table. `quay.py` dresses the sea wall, the gate and the customs house with the parts: `restyle_wall` takes the front face of each panel of the wall out of the list of polygons and puts quads of the same plane back (the plinth, the lime wash and, in B, the damp stone and the band of salt), `remove_work_bays` takes out two timber sheds, and the parts are made into the same list. It is a function of that list (`quay.build(POLYS)`) and is to be called at the end of `city_model.build_suffix()` (S4b: not yet called, so the exported town has none of it). `quay_check.py` holds it to what keeps the route: no new solid that a body can stand on, nothing on the road or the stair, every point under the lines of sight to the mast.
 
 ## The ledger
 
