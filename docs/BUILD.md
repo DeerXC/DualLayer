@@ -232,10 +232,12 @@ Python 3 with NumPy and Pillow, from the project root. The game is not needed, a
 | `python tools/layout/study/house_study.py street` | only one view: `street` or `water` |
 | `python tools/layout/study/house_study.py --out DIR` | the pictures into `DIR` |
 | `python tools/layout/study/layout_check.py` | the plans of the map study (`docs/DESIGN.md` 7.16) held to their rules and to the views that they promise: 85 checks, about 30 s |
-| `python tools/layout/study/layout_run.py` | the numbers of 7.16, the plans as pictures and `numbers.json` into `docs/images/study/layout/` (`--out DIR`) |
+| `python tools/layout/study/layout_run.py` | the numbers of the study of the lower town (7.16), the plans as pictures and `numbers.json` into `docs/images/study/layout/` (`--out DIR`) |
 | `python tools/layout/study/layout_run.py --render V0 V1 V1G V2 V3` | the clay pictures of the model as it is (V0) and of each plan, then `--sheets` for the pictures that put them side by side (and V1 beside V1G); about 6 minutes for all |
 | `python tools/layout/study/map_audit.py` | the landmarks in sight from the places of decision, the enclosure of the streets and the beats of the model as it is (`build/map_audit.json`) |
-| `python tools/layout/study/town_map.py` | the two sheets of the whole town into `docs/images/study/layout/` (`town_now.png`, `town_plan.png`) and the numbers of each district; `--check` runs the 60 checks of the plan alone, without the model, in a second |
+| `python tools/layout/study/map_graph.py` | the numbers of the plan of the whole map and its 56 checks (`docs/DESIGN.md` 7.16), about a second; exit code 1 when one fails |
+| `python tools/layout/study/town_map.py` | the plan and the levels as two sheets (`town_plan.png`, `town_levels.png`) into `docs/images/study/` (`--out DIR`), and the checks |
+| `python tools/layout/study/town_view.py` | the plan built in volumes and drawn in A and in B: five views (`quay`, `harbour`, `walk`, `market`, `overview`) into `docs/images/study/town_*.png`; about 1 minute for each view at `--ss 1` and 2 to 3 at `--ss 2`; `--stats` only builds the scene (about 30 s) and prints the numbers, `--check` also holds it to its 11 checks (what a player would see: a way or a stair over nothing, a house on a base or buried, houses on one another, the edge of the ground in view, the eye in a wall) |
 | `python tools/layout/study/lure_search.py` | where in the north a lure can stand to be seen from the square, the fish market and the rim: about 1 minute |
 
 The map study (the last four commands) reads the model of the town from `build/model_state.pkl`, which the first of them builds when it is missing (about 5 minutes, then it is read in seconds; `--state FILE` names another). `build/` is not uploaded.

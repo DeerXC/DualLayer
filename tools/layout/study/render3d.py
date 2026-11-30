@@ -380,11 +380,11 @@ def texture(kind, P, look):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- render
-def render(scene, world, cam, palette, kinds, emissive=(), ss=2, shadow_res=3072, ink_scale=1.0, sky_fn=None, shadow_box=None, fog=0.012):
+def render(scene, world, cam, palette, kinds, emissive=(), ss=2, shadow_res=3072, ink_scale=1.0, sky_fn=None, shadow_box=None, fog=0.012, ink_fade=None):
     """Draws one world of the scene. palette: material -> (r, g, b) of A; kinds: material -> kind of paint ('plaster', 'stone', 'tile', ...); emissive: materials that
     give their own light (a lit window). ss: the picture is drawn ss times larger in each direction and averaged down. shadow_box: (low, high) corners of the part of the
     scene that casts and receives shadow (a small box gives a sharper map; outside it everything is lit). fog: how fast the air takes a far surface toward the fog colour (1 / metres; a view of a whole town
-    wants a fifth of the default). Returns an RGB image (H, W, 3) of floats at the size of the camera."""
+    wants a fifth of the default). ink_fade: (near, far) metres between which the lines of the ink fade out (None: they do not). Returns an RGB image (H, W, 3) of floats at the size of the camera."""
     look = Look(world)
     sel = [i for i, w in enumerate(scene.worlds) if w in ("both", world)]
     tris = [scene.tris[i] for i in sel]
@@ -487,8 +487,12 @@ def render(scene, world, cam, palette, kinds, emissive=(), ss=2, shadow_res=3072
         cos = (na * nbb).sum(-1)
         crease = (cos < 0.80) & ~silhouette & (a < 1e3) & (b < 1e3) & (np.abs(a - b) < 0.012 * near + 0.02)
         e = (silhouette | crease).astype(np.float32)
+        if ink_fade is not None:                                        # the ink gives out with distance, so that far hills are not scribbled over
+            e = e * (1.0 - smooth(ink_fade[0], ink_fade[1], near)).astype(np.float32)
         ma, mb = mid[: H - dy, : W - dx], mid[dy:, dx:]
         mchange = ((ma != mb) & (ma >= 0) & (mb >= 0) & ~silhouette & ~crease).astype(np.float32) * 0.45
+        if ink_fade is not None:
+            mchange = mchange * (1.0 - smooth(ink_fade[0], ink_fade[1], near)).astype(np.float32)
         e = np.maximum(e, mchange)
         ink[: H - dy, : W - dx] = np.maximum(ink[: H - dy, : W - dx], e)
         ink[dy:, dx:] = np.maximum(ink[dy:, dx:], e)
