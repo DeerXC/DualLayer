@@ -14,10 +14,10 @@
 //   5. falling off the floor puts the body back at the spawn point
 //   6. FEEL: full speed in about 0.12 s and a stop in about 0.07 s; the jump has ONE height (a tap and a held key
 //      are the same), a round arc (the fall is a little faster than the rise, 1.5 m, up in 0.33 s, down in 0.30 s);
-//      the air steers more slowly than the ground; a hard landing is reported once (for the camera dip); a wall takes away the
-//      walk into it (no stored speed), also when the floor pushes in the same step; the running jump covers 2.4 .. 3.0
-//      m (the level design relies on it) and a jump takes 0.55 .. 0.70 s; the air bends the way of the body by less
-//      than 1.1 m in a whole jump (it is committed)
+//      the air steers more slowly than the ground; a hard landing is reported once (for the camera dip); a wall takes
+//      away the walk into it (no stored speed), also when the floor pushes in the same step; the running jump covers
+//      2.4 .. 3.0 m (the level design relies on it) and a jump takes 0.55 .. 0.70 s; the air bends the way of the body
+//      by less than 1.1 m in a whole jump (it is committed)
 //   6b. MOMENTUM: a walk jump keeps its speed through the air, a sprint gives back what is more than airSpeedMax at
 //      take-off, keys let go in the air do not stop the body, a landing keeps most of the speed; Launch is 1 at the
 //      take-off and 0 after 0.14 s, LandingSoon rises before the contact and is 0 in the rise
@@ -181,12 +181,11 @@ Player::Input Keys(float forward, float right = 0.0f, bool jump = false)
     return input;
 }
 
-/// The jump key is up (a caller that tracks the key).
+/// The jump key is up. The input has no state of the key after the press (the jump has one height), so this is Keys:
+/// the tests that let the key go say so by calling it.
 Player::Input Released(float forward = 0.0f)
 {
-    Player::Input input = Keys(forward);
-    input.jumpHeld = false;
-    return input;
+    return Keys(forward);
 }
 
 void TestStanding()
@@ -850,8 +849,8 @@ void TestRampsAndSteps()
         }
     }
     {
-        // a step down of 0.3 m keeps the body on the ground; one of 0.8 m does not (it falls, and lands; a step of 0.5 m
-        // is either: it depends on the moment at which the body crosses the edge)
+        // a step down of 0.3 m keeps the body on the ground; one of 0.8 m does not (it falls, and lands; a step of
+        // 0.5 m is either: it depends on the moment at which the body crosses the edge)
         for (float drop : {0.3f, 0.8f})
         {
             Room room;
@@ -915,7 +914,6 @@ void TestRandomRun()
         {
             input.moveForward = std::floor(next() * 3.0f) - 1.0f; // -1, 0, 1
             input.moveRight = std::floor(next() * 3.0f) - 1.0f;
-            input.jumpHeld = next() < 0.5f;
             const float yaw = 6.2831853f * next();
             const float pitch = (next() - 0.5f) * 2.4f;
             look = {std::sin(yaw) * std::cos(pitch), std::sin(pitch), std::cos(yaw) * std::cos(pitch)};
@@ -997,7 +995,6 @@ void TestBadInput()
     nonsense.groundDecel = notANumber;
     nonsense.airAccel = infinity;
     nonsense.fallGravityScale = 0.0f;
-    nonsense.jumpCut = 7.0f;
     nonsense.airSpeedMax = -3.0f;
     s.player.SetSettings(nonsense);
     const Player::Settings fixed = s.player.GetSettings();
@@ -1005,7 +1002,7 @@ void TestBadInput()
     CHECK(fixed.eyeHeight >= fixed.radius + 0.1f - 1e-6f && fixed.walkSpeed <= 20.0f && fixed.gravity >= 1.0f &&
           fixed.jumpHeight <= 5.0f);
     CHECK(fixed.groundAccel >= 1.0f && std::isfinite(fixed.groundDecel) && fixed.airAccel <= 1000.0f &&
-          fixed.fallGravityScale >= 1.0f && fixed.jumpCut <= 1.0f && fixed.airSpeedMax >= 1.0f);
+          fixed.fallGravityScale >= 1.0f && fixed.airSpeedMax >= 1.0f);
     s.player.Respawn();
     s.Run(1.0f);
     CHECK(std::isfinite(s.player.Feet().y));

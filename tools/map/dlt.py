@@ -35,10 +35,25 @@ STEP_THING, STEP_LANTERN = 0, 1
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
 MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_EMBLEMS, MAX_OVERLOOKS, MAX_LAMPS, MAX_PLAN = 4000000, 1024, 1024, 1024, 64, 16, 64, 4096, 1024
 
-# the light of the two moments (src/scene/Town.h Light): to the light, its colour, the shade, the sky top, the horizon, the fog. The numbers are those of the model of the game
-# (tools/layout/city_model.py LIGHT: the low sun of A, the silver moon of B), so that a town of the study is lit as the town of the game is.
+# The light of the two moments (src/scene/Town.h Light): to the light, its colour, the shade, the sky top, the horizon, the fog. tests/test_style.cpp reads A_SUN_ELEVATION from this
+# file (its copy of the sun says KEEP IN SYNC). Why 14 degrees: the sun falls on a face in three hard tones (shaders/lighting.hlsli ToonRampEdge: none below a cosine of 0.14, 0.46 of
+# it up to 0.52, all of it above) and a flat sunlit surface has a cosine equal to the height of the sun, so it is in the middle tone for any sun between 8 and 31 degrees; what the height
+# changes is how much stands in the full tone and how long the shadows are (a wall of 4.5 m casts 18 m). B: the moon is silver, the sky light a lavender-grey, the haze a pale grey-blue:
+# weathered stone in the moonlight, not a town under ice.
+A_SUN_ELEVATION = 14.0
+A_SUN_FROM = (-0.770, -0.638)   # the horizontal part of the direction toward the sun (x, z): the south-west
+
+
+def sun_toward(elevation_deg, horizontal):
+    """The unit vector toward the sun: `elevation_deg` over the horizon, along the horizontal direction `horizontal` (x, z)."""
+    hx, hz = float(horizontal[0]), float(horizontal[1])
+    n = math.hypot(hx, hz)
+    e = math.radians(elevation_deg)
+    return (round(hx / n * math.cos(e), 4), round(math.sin(e), 4), round(hz / n * math.cos(e), 4))
+
+
 LIGHT = {
-    "A": ((-0.7471, 0.2419, -0.6192), (1.06, 0.86, 0.64), (0.36, 0.27, 0.52), (0.74, 0.48, 0.52), (0.99, 0.80, 0.62), 0.0020),
+    "A": (sun_toward(A_SUN_ELEVATION, A_SUN_FROM), (1.06, 0.86, 0.64), (0.36, 0.27, 0.52), (0.74, 0.48, 0.52), (0.99, 0.80, 0.62), 0.0020),
     "B": ((-0.30, 0.80, -0.52), (0.92, 0.98, 1.10), (0.30, 0.33, 0.43), (0.16, 0.19, 0.29), (0.45, 0.49, 0.56), 0.0036),
 }
 

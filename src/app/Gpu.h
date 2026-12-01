@@ -18,7 +18,7 @@
 namespace dl
 {
 
-/// The looks of the two moments from the lights of the model (tools/layout/city_model.py LIGHT): its colours are sRGB,
+/// The looks of the two moments from the lights of the town file (tools/map/dlt.py LIGHT): its colours are sRGB,
 /// the renderer works in linear light.
 void ApplyTownThemes(Models& models, const town::TownData& town);
 

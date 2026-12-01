@@ -1,6 +1,6 @@
-// LightingSettings.h - every number of the light of the town that is not in the model: what the config file [lighting]
-// says.
-// Why:       the model (tools/layout/city_model.py LIGHT) gives the sun, the moon, the sky and the fog of each moment;
+// LightingSettings.h - every number of the light of the town that is not in the town file: what the config file
+// [lighting] says.
+// Why:       the town file (tools/map/dlt.py LIGHT) gives the sun, the moon, the sky and the fog of each moment;
 //            the game adds the shadows, the point lights, the exposure and the glow, and these are the knobs of them.
 //            F5 reloads them.
 // Rules:     a value that makes no sense is pulled into a range that works (Sanitize); a missing key keeps the default.

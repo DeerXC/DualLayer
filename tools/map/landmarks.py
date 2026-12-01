@@ -877,6 +877,10 @@ def church_rock(S, cx, cz, y0):
     return y0 + 23.2
 
 
+MAST_LAMP_Y = 47.2   # UNITS: metres over the foot of the tower: the middle of the three lamps of the signal mast
+MAST_YARD = 4.8      # UNITS: metres from the mast to the lamp at each end of its yard
+
+
 def tower_rock(S, cx, cz, y0):
     """The tower of the Rock: an octagonal shaft of 7 m across and 29 m high of pale stone with five bands, slits in rows, a belfry of eight arches with the bell, a stone spire and the mast
     of the three lamps (A: dark glass lamps; B: the spire broken at the top and the mast leaning). The mast is the one thing that the whole town sees."""
@@ -895,9 +899,11 @@ def tower_rock(S, cx, cz, y0):
     spire(S, cx, cz, ap + 0.5, y0 + 29.5, 9.0, "slate", 8)
     S.retag(ms, "A")
     S.cyl(cx, cz, ap + 0.5, y0 + 29.5, y0 + 35.0, 8, "slate", "B", r1=0.9)
-    S.cyl(cx, cz, 0.12, y0 + 38.5, y0 + 49.0, 6, "iron", "A")
-    S.cyl(cx, cz, 0.12, y0 + 35.0, y0 + 43.0, 6, "iron", "B")
-    for k in range(3):
-        S.cyl(cx, cz, 0.42, y0 + 40.0 + 2.4 * k, y0 + 41.0 + 2.4 * k, 8, "glass", "A")
-        S.cyl(cx, cz, 0.45, y0 + 40.0 + 2.4 * k - 0.06, y0 + 41.0 + 2.4 * k + 0.06, 8, "iron", "A")
+    # the mast, its yard and its lamps are "mast" and "mast_glass": drawn and not solid (no body is ever there, and a ray to a lamp must not stop at the lamp)
+    S.cyl(cx, cz, 0.12, y0 + 38.5, y0 + 49.0, 6, "mast", "A")
+    S.cyl(cx, cz, 0.14, y0 + 35.0, y0 + 49.0, 6, "mast", "B")
+    S.box(cx - MAST_YARD - 0.6, cx + MAST_YARD + 0.6, y0 + MAST_LAMP_Y + 1.8, y0 + MAST_LAMP_Y + 2.0, cz - 0.08, cz + 0.08, "mast")    # the yard of the three lamps
+    for dx in (-MAST_YARD, 0.0, MAST_YARD):                                    # the lamps hang from it; the game draws them as its emblems (they light up)
+        S.cyl(cx + dx, cz, 0.9, y0 + MAST_LAMP_Y - 0.9, y0 + MAST_LAMP_Y + 0.9, 8, "mast_glass")
+        S.cyl(cx + dx, cz, 0.05, y0 + MAST_LAMP_Y + 0.9, y0 + MAST_LAMP_Y + 1.8, 4, "mast")
     return y0 + 49.0

@@ -1,16 +1,16 @@
-// Town.h - the town of the layout model, loaded as data (docs/DESIGN.md 7.1 and 12, step 2).
-// File:      data/town.dlt, written by `python tools/layout/city_model.py export` (its docstring of export() is the
-//            format): the lights of both moments, the materials (an sRGB colour in A and in B, and whether it shines),
-//            the stations of the main path, the streets (their middle lines), the polygons of the town (their moment,
-//            their kind and their material), the things that change, the steps of the main path, the three emblems of
-//            the signal mast, the overlooks, the lamps of the streets and the plan of both moments for the map. The
-//            game and the model are one town: a change of the layout is made in the model and exported again.
-// Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving and treads laid on the
-//            ground: drawn, not solid: the ground under them already has their height), water (in A: drawn as water, a
-//            body under its surface is in the water).
+// Town.h - the town, loaded as data (docs/DESIGN.md 7.1 and 12, step 2).
+// File:      data/town.dlt, written by `python tools/dlmap.py build` (tools/map/dlt.py describes the format and has a
+//            reader with the rules of Parse): the lights of both moments, the materials (an sRGB colour in A and in B,
+//            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
+//            moment, their kind and their material), the things that change, the steps of the main path, the three
+//            emblems of the signal mast, the overlooks, the lamps and the plan of both moments for the map. A change of
+//            the town is made in the map tool and built again; nothing here knows how the town was made.
+// Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
+//            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
+//            water).
 // Drawn:     BakeLayer gives the static batch of one moment: every polygon of that moment as a fan of triangles, both
-//            sides (the model's polygons have no fixed winding), the terrain and the water from above only. Colours are
-//            the model's own (no stone tint), a shining material glows. The stone, the plaster, the tile and the ground
+//            sides (the polygons have no fixed winding), the terrain and the water from above only. Colours are
+//            the file's own (no stone tint), a shining material glows. The stone, the plaster, the tile and the ground
 //            (Painted) take the hand-painted look of the style of the light (alpha 1: blotches, tall rain stains, the
 //            damp of the foot of the town, a third of the rim); the town's tint is white and its weathering 0, so that
 //            nothing else of the stone path of the shader applies. BakeWater gives the water of A.
@@ -87,7 +87,7 @@ struct ThingBox
     std::uint16_t material = 0;
     Vec3 centre{};
     Vec3 half{};      ///< UNITS: metres: half its size along its own axes
-    float yaw = 0.0f; ///< radians round Y (the model's rect turn: x' = x cos - z sin, z' = x sin + z cos)
+    float yaw = 0.0f; ///< radians round Y (x' = x cos - z sin, z' = x sin + z cos)
 };
 
 /// What E does to a thing (what its prompt says).
@@ -152,7 +152,7 @@ enum class LampKind : std::uint8_t
     Grave = 4,  ///< the lantern on a new grave
 };
 
-/// A light of the town that shines where the model has a lantern: where it is, how far it reaches, its colour (sRGB)
+/// A light of the town that shines where the town has a lantern: where it is, how far it reaches, its colour (sRGB)
 /// and strength, how much it flickers, and the moments it shines in.
 struct Lamp
 {
@@ -260,7 +260,7 @@ class TownData
         std::ifstream in(path, std::ios::binary);
         if (!in)
         {
-            error = std::string("cannot open ") + path + " (make it with: python tools/layout/city_model.py export)";
+            error = std::string("cannot open ") + path + " (make it with: python tools/dlmap.py build)";
             return false;
         }
         // WHY one read and not an iterator over the stream: the town file is 3 MB, and a Debug build of the standard
@@ -548,7 +548,7 @@ class TownData
         return mesh;
     }
 
-    /// The water of `layer` (in the model: A only), drawn in the water pass of the renderer.
+    /// The water of `layer` (in the town: A only), drawn in the water pass of the renderer.
     BatchMesh BakeWater(int layer) const
     {
         BatchMesh mesh;
@@ -782,7 +782,7 @@ class TownData
                 AddSide(mesh, p, back, false, colour, params);
             }
         }
-        else // both sides: the model's polygons have no fixed winding (and a fall of water is seen from both)
+        else // both sides: the polygons have no fixed winding (and a fall of water is seen from both)
         {
             AddSide(mesh, p, n, true, colour, params);
             AddSide(mesh, p, back, false, colour, params);

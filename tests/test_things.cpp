@@ -1,24 +1,20 @@
 // test_things.cpp - tests of the things that change (src/scene/Things.h) and of the first two beats of the harbour, on
-// the town of the model (docs/DESIGN.md 8). Reads data/town.dlt (python tools/layout/city_model.py export).
+// the town (docs/DESIGN.md 7.12, 8). Reads data/town.dlt (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_things.cpp -o test_things
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only things
 // What is checked:
 //   1. the rules on a box of their own: E opens in A only; nothing happens in B; an opening into the body is refused;
 //      the solid of a thing follows its state in both moments; the trace comes up in B; Reset shuts everything
 //   2. the data: the game starts in B; the sea gate has a handle, and boxes of both states in both moments
-//   3. beat 1, the switch: a flood of every place the body can walk to (steps up to 1.2 m, any drop that lands in the
-//      map, no jump across a gap) shows that in B the start is closed off from the sea stair by the heap, and in A it
-//      is not
-//   4. beat 2, the causal rule: from the foot of the sea stair the top of it (the lower town) is reached in B only
-//      after the gate was opened in A; never in A (the cargo), never in B with the gate shut
-//   5. the same with the real body: in A it walks to the winch, E opens the gate, it switches to B where it stands, and
-//      walks up through the gate; in B the handle does nothing
-//   6. beat 3, the switch in the air: the lower street is closed in both moments (the flood); the real body climbs the
-//      crates in A, and a jump from the top crate without a switch stays east, a jump with a switch at its top lands on
-//      the heap of B and walks down its steps to the street beyond; in B alone a jump from the street does not reach
-//      the heap
-//   7. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.9): the crates of the town are ballast crates, so the
-//      box of B is as high as the heap that the ledger leaves, and the iron things stay open in B as A left them
+//   3. beat 1, the switch (T1): a flood of every place the body can walk to (steps up to 1.2 m, any drop that lands in
+//      the map, no jump across a gap) shows that in B the start is shut off from the winch by the heap of wreck, and
+//      in A it is not
+//   4. beat 2, the causal rule (T3): from the foot of the sea gate the lane behind it is reached in neither moment
+//      while the portcullis is down, and in both once the winch was turned in A
+//   5. the same with the real body: in A it walks to the winch (in B the handle does nothing), E raises the gate, it
+//      walks up through the arch, and it fits in B where it stands
+//   6. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.9): the sea gate is iron, so it stays in B as A
+//      left it
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -276,10 +272,9 @@ void TestData()
     CHECK(!old.Parse(head, sizeof(head), error) && error.find("version") != std::string::npos);
 }
 
-// the places of the two beats
-const Vec3 kStart{14.0f, -6.2f, -72.0f};
-const Vec3 kStairFoot{7.0f, -6.2f, -71.0f};
-const Vec3 kLowerTown{-1.0f, -3.0f, -55.5f};
+// the places of the two beats (tools/map/town_view.py: the heap at HEAP_X, the winch, the arch at x 0)
+const Vec3 kGateFoot{1.0f, -6.0f, -67.5f};
+const Vec3 kLane{0.0f, -3.2f, -55.5f};
 
 Vec3 OnFloor(const World& w, Vec3 p, int layer)
 {
@@ -294,19 +289,20 @@ void TestBeats()
     const town::TownData& t = Town();
     World w(t);
     const float x0 = -40.0f, x1 = 45.0f, z0 = -90.0f, z1 = -48.0f;
-    const Vec3 foot = OnFloor(w, kStairFoot, 0);
-    const Vec3 top = OnFloor(w, kLowerTown, 0);
-    std::printf("  stair foot y %.2f, lower town y %.2f\n", static_cast<double>(foot.y), static_cast<double>(top.y));
+    const Vec3 start = OnFloor(w, t.spawn, 1);
+    const Vec3 foot = OnFloor(w, kGateFoot, 0);
+    const Vec3 lane = OnFloor(w, kLane, 0);
+    std::printf("  gate foot y %.2f, lane y %.2f\n", static_cast<double>(foot.y), static_cast<double>(lane.y));
     // beat 1: the heap
-    CHECK(!w.Reaches(kStart, foot, 1, x0, x1, z0, z1));
-    CHECK(w.Reaches(kStart, foot, 0, x0, x1, z0, z1));
-    // beat 2: the gate, shut
-    CHECK(!w.Reaches(foot, top, 0, x0, x1, z0, z1));
-    CHECK(!w.Reaches(foot, top, 1, x0, x1, z0, z1));
+    CHECK(!w.Reaches(start, foot, 1, x0, x1, z0, z1));
+    CHECK(w.Reaches(start, foot, 0, x0, x1, z0, z1));
+    // beat 2: the gate, shut, then opened in A
+    CHECK(!w.Reaches(foot, lane, 0, x0, x1, z0, z1));
+    CHECK(!w.Reaches(foot, lane, 1, x0, x1, z0, z1));
     w.OpenGate();
     CHECK(w.things.Open(static_cast<std::size_t>(w.Gate())));
-    CHECK(!w.Reaches(foot, top, 0, x0, x1, z0, z1)); // the cargo of A
-    CHECK(w.Reaches(foot, top, 1, x0, x1, z0, z1));  // the present: the cargo gone, the gate where A left it
+    CHECK(w.Reaches(foot, lane, 0, x0, x1, z0, z1));
+    CHECK(w.Reaches(foot, lane, 1, x0, x1, z0, z1)); // the present: the gate where A left it
 }
 
 struct Body
@@ -397,40 +393,23 @@ void TestRealBody()
         return;
     }
     const town::ThingDef& gate = t.things[static_cast<std::size_t>(g)];
-    const town::Street* stair = nullptr;
-    for (const town::Street& s : t.streets)
-    {
-        stair = s.name == "sea stair" ? &s : stair;
-    }
-    CHECK(stair != nullptr);
-    if (stair == nullptr)
-    {
-        return;
-    }
-    // in A, from the start, along the quay to the foot of the stair and up to the winch
+    // in A, from the start, along the quay past the place of the heap to the winch
     b.layer = 0;
     b.PlaceAt(t.spawn);
-    CHECK(b.WalkTo(kStairFoot.x, kStairFoot.z));
-    CHECK(b.WalkTo(gate.handle.x + 0.9f, gate.handle.z - 0.6f));
+    CHECK(b.WalkTo(kGateFoot.x + 3.0f, kGateFoot.z));
+    CHECK(b.WalkTo(gate.handle.x + 0.4f, gate.handle.z - 0.8f));
     const Vec3 balls[3] = {b.Balls(0), b.Balls(1), b.Balls(2)};
     // in B the handle does nothing
     CHECK(b.world.things.Use(b.body.Feet(), balls, 3, b.world.radius, 1, b.world.moments, b.world.traces) ==
           TR::OnlyInPast);
     CHECK(b.world.things.Use(b.body.Feet(), balls, 3, b.world.radius, 0, b.world.moments, b.world.traces) ==
           TR::Opened);
-    // up the stair in A: the cargo stops it in the passage
-    bool through = true;
-    for (std::size_t k = 1; through && k < stair->line.size(); ++k)
-    {
-        if (stair->line[k].z > gate.handle.z)
-        {
-            through = b.WalkTo(stair->line[k].x, stair->line[k].z);
-        }
-    }
-    CHECK(!through);
-    const float stoppedZ = b.body.Feet().z;
-    CHECK(stoppedZ > -64.0f && stoppedZ < -59.5f); // in the passage, behind the raised portcullis
-    // the switch to B where it stands: it fits there (the portcullis of B is raised too), then up the stair
+    // up through the arch in A, into the lane behind it
+    const bool through = b.WalkTo(0.0f, -66.0f) && b.WalkTo(0.0f, -61.0f) && b.WalkTo(kLane.x, kLane.z);
+    std::printf("  the real body: through the sea gate in A, at %.1f %.1f %.1f\n", static_cast<double>(b.body.Feet().x),
+                static_cast<double>(b.body.Feet().y), static_cast<double>(b.body.Feet().z));
+    CHECK(through && b.body.Feet().z > -57.0f);
+    // the switch to B where it stands: it fits there
     bool fits = true;
     for (int i = 0; i < 3; ++i)
     {
@@ -438,151 +417,7 @@ void TestRealBody()
         fits = fits && b.world.moments.PushOut(c, b.world.radius - 0.03f, 1) <= 0.005f;
     }
     CHECK(fits);
-    b.layer = 1;
-    through = true;
-    for (std::size_t k = 1; through && k < stair->line.size(); ++k)
-    {
-        if (stair->line[k].z > stoppedZ)
-        {
-            through = b.WalkTo(stair->line[k].x, stair->line[k].z);
-        }
-    }
-    CHECK(through && b.body.Feet().z > -57.0f);
-    std::printf("  the real body: through the sea gate in B, at %.1f %.1f %.1f\n", static_cast<double>(b.body.Feet().x),
-                static_cast<double>(b.body.Feet().y), static_cast<double>(b.body.Feet().z));
 }
-
-/// The point `s` metres along a street, and the unit vector along it on the ground plane.
-bool AlongStreet(const char* name, float s, Vec3& at, Vec3& along)
-{
-    for (const town::Street& st : Town().streets)
-    {
-        if (st.name != name)
-        {
-            continue;
-        }
-        float done = 0.0f;
-        for (std::size_t i = 0; i + 1 < st.line.size(); ++i)
-        {
-            const Vec3& a = st.line[i];
-            const Vec3& b = st.line[i + 1];
-            const float l = std::sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z));
-            if (done + l >= s && l > 0.0f)
-            {
-                const float f = (s - done) / l;
-                at = {a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f};
-                along = {(b.x - a.x) / l, 0.0f, (b.z - a.z) / l};
-                return true;
-            }
-            done += l;
-        }
-    }
-    return false;
-}
-
-constexpr float kAirStepS = 36.0f; // tools/layout/city_model.py AIR_STEP_S
-
-/// A jump along `dir` with the forward key held for `frames` steps; at step `switchAt` (if >= 0) the moment changes
-/// when the body fits in the other one (as the game's guard does). Returns true when it switched.
-bool JumpAlong(Body& b, const Vec3& dir, int switchAt, int frames = 90)
-{
-    bool switched = false;
-    for (int i = 0; i < frames; ++i)
-    {
-        if (i == switchAt)
-        {
-            bool fits = true;
-            for (int k = 0; k < 3; ++k)
-            {
-                Vec3 c = b.body.Ball(k);
-                fits = fits && b.world.moments.PushOut(c, b.world.radius - 0.03f, 1 - b.layer) <= 0.005f;
-            }
-            if (fits)
-            {
-                b.layer = 1 - b.layer;
-                switched = true;
-            }
-        }
-        Player::Input in;
-        in.moveForward = 1.0f;
-        in.jumpPressed = i == 0;
-        in.jumpHeld = true;
-        b.body.Update(in, dir, b.layer, kDt);
-    }
-    for (int i = 0; i < 30; ++i)
-    {
-        b.body.Update({}, dir, b.layer, kDt);
-    }
-    return switched;
-}
-
-/// How far along the street the feet are from `p` (metres, + toward the market).
-float UAt(const Body& b, const Vec3& p, const Vec3& v)
-{
-    return (b.body.Feet().x - p.x) * v.x + (b.body.Feet().z - p.z) * v.z;
-}
-
-void TestAirStep()
-{
-    const town::TownData& t = Town();
-    Vec3 p{}, v{};
-    CHECK(AlongStreet("lower street", kAirStepS, p, v));
-    const Vec3 n{-v.z, 0.0f, v.x};
-    const auto pt = [&](float u, float x)
-    { return Vec3{p.x + v.x * u + n.x * x, p.y + 0.3f, p.z + v.z * u + n.z * x}; };
-    // the flood: the street closed in both moments
-    {
-        World w(t);
-        const Vec3 east = OnFloor(w, pt(-6.0f, 0.0f), 0);
-        const Vec3 west = OnFloor(w, pt(7.0f, 0.0f), 0);
-        const float x0 = std::min(east.x, west.x) - 35.0f, x1 = std::max(east.x, west.x) + 35.0f;
-        const float z0 = std::min(east.z, west.z) - 35.0f, z1 = std::max(east.z, west.z) + 35.0f;
-        CHECK(!w.Reaches(east, west, 0, x0, x1, z0, z1));
-        CHECK(!w.Reaches(east, west, 1, x0, x1, z0, z1));
-        CHECK(w.Reaches(west, OnFloor(w, pt(12.0f, 0.0f), 1), 1, x0, x1, z0, z1)); // the far side goes on to the market
-        // the way to it in B: from the top of the sea stair (beat 2) along the lower street, steps of 1.2 m at most
-        const Vec3 top = OnFloor(w, kLowerTown, 1);
-        CHECK(w.Reaches(top, east, 1, std::min(top.x, x0) - 5.0f, std::max(top.x, x1) + 5.0f,
-                        std::min(top.z, z0) - 5.0f, std::max(top.z, z1) + 5.0f));
-    }
-    // in B alone: a jump from the street at the heap does not get onto it
-    {
-        Body b(t);
-        b.layer = 1;
-        b.PlaceAt(pt(-3.0f, 0.0f));
-        JumpAlong(b, v, -1);
-        CHECK(UAt(b, p, v) < -0.3f);
-    }
-    // in A: up the crates; from the top one a jump without a switch stays east, with a switch it lands on the heap of B
-    for (int withSwitch = 0; withSwitch < 2; ++withSwitch)
-    {
-        Body b(t);
-        b.layer = 0;
-        b.PlaceAt(pt(-5.0f, 0.6f));
-        CHECK(b.body.Grounded());
-        JumpAlong(b, v, -1, 22); // onto the first crate
-        const float onFirst = b.body.Feet().y - p.y;
-        JumpAlong(b, v, -1, 22); // onto the second
-        const float onSecond = b.body.Feet().y - p.y;
-        CHECK(onFirst > 0.9f && onSecond > 2.1f);
-        JumpAlong(b, v, withSwitch != 0 ? 14 : -1, 40);
-        const float u = UAt(b, p, v);
-        const float up = b.body.Feet().y - p.y;
-        std::printf("  air step, %s: u %.2f, up %.2f, moment %c\n", withSwitch != 0 ? "switch at the top" : "no switch",
-                    static_cast<double>(u), static_cast<double>(up), b.layer == 0 ? 'A' : 'B');
-        if (withSwitch == 0)
-        {
-            CHECK(u < -0.3f && b.layer == 0);
-        }
-        else
-        {
-            CHECK(b.layer == 1 && b.body.Grounded() && up > 3.0f && u > -0.4f);
-            CHECK(b.WalkTo(pt(7.0f, 0.0f).x, pt(7.0f, 0.0f).z) && std::fabs(b.body.Feet().y - p.y) < 0.6f);
-        }
-    }
-}
-
-// ---- 7. the ledger and the town
 
 const town::ThingDef* FindThing(const town::TownData& t, const char* name)
 {
@@ -596,7 +431,6 @@ const town::ThingDef* FindThing(const town::TownData& t, const char* name)
     return nullptr;
 }
 
-/// The box of a thing in a state and a moment (the first), or null.
 const town::ThingBox* BoxOf(const town::ThingDef& d, int state, int layer)
 {
     for (const town::ThingBox& b : d.boxes)
@@ -613,31 +447,8 @@ void TestLedgerAgrees()
 {
     namespace lg = dl::ledger;
     const town::TownData& t = Town();
-    // a crate pushed in A is, in B, the stone that filled it: as high as the crate was
-    for (const char* name : {"canal crate", "gatehouse crate"})
-    {
-        const town::ThingDef* d = FindThing(t, name);
-        CHECK(d != nullptr);
-        if (d == nullptr)
-        {
-            continue;
-        }
-        const town::ThingBox* a = BoxOf(*d, 0, 0);
-        const town::ThingBox* pushedB = BoxOf(*d, 1, 1);
-        CHECK(a != nullptr && pushedB != nullptr && d->verb == town::Verb::Push);
-        if (a == nullptr || pushedB == nullptr)
-        {
-            continue;
-        }
-        const lg::Outcome heap = lg::Age(lg::DefaultTable(), lg::Subject{lg::Stuff::BallastCrate, 2.0f * a->half.y}, 0);
-        std::printf("  %s: crate %.2f m, box of B %.2f m, heap of the ledger %.2f m\n", name,
-                    static_cast<double>(2.0f * a->half.y), static_cast<double>(2.0f * pushedB->half.y),
-                    static_cast<double>(heap.height));
-        CHECK(heap.becomes == lg::Becomes::Heap && std::fabs(heap.height - 2.0f * pushedB->half.y) < 1.0e-4f);
-        CHECK(std::fabs(2.0f * a->half.y - 1.2f) < 1.0e-4f); // a step of 1.2 m, the limit of docs/DESIGN.md 11
-    }
-    // an iron thing that was opened in A stays open in B (rust), at the sea gate and at the lift
-    for (const char* name : {"sea gate", "lift"})
+    // an iron thing that was opened in A stays open in B (rust): the sea gate
+    for (const char* name : {"sea gate"})
     {
         const town::ThingDef* d = FindThing(t, name);
         CHECK(d != nullptr);
@@ -660,7 +471,6 @@ int main()
     TestData();
     TestBeats();
     TestRealBody();
-    TestAirStep();
     TestLedgerAgrees();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

@@ -732,9 +732,9 @@ void TestSettings()
 
 // ---- 6. the look of docs/DESIGN.md 6.10
 // What a flat, unshadowed face looks like on the screen: the path of PSMain for one pixel without the shadow map, the
-// clouds, the lamps, the fog and the painted blotches. The light of the moment is the LIGHT of the model
-// (tools/layout/city_model.py: the direction to the light, its colour, the shade) and the albedos are the palette
-// (tools/layout/town_style.py build_mat(), B_AGE 0.65); KEEP IN SYNC with both. The ground light under a face is taken
+// clouds, the lamps, the fog and the painted blotches. The light of the moment is the LIGHT of the town file
+// (tools/map/dlt.py: the direction to the light, its colour, the shade) and the albedos are those of the old
+// palette of the model (B aged by 0.65); KEEP IN SYNC with the light. The ground light under a face is taken
 // as 0.55 of the shade (the game takes it from the theme): it only matters for the faces that look sideways.
 // Returns the linear colour.
 struct Moment
@@ -813,12 +813,12 @@ bool ShippedConfig(dl::Config& out)
     return true;
 }
 
-// The height of the sun of A over the horizon, as tools/layout/city_model.py has it (A_SUN_ELEVATION, degrees). The
-// copy of the sun in TestLook says KEEP IN SYNC with the model; this is what keeps it so, and a test that cannot find
-// the line fails and does not pass in silence.
+// The height of the sun of A over the horizon, as tools/map/dlt.py has it (A_SUN_ELEVATION, degrees). The
+// copy of the sun in TestLook says KEEP IN SYNC with the town file; this is what keeps it so, and a test that cannot
+// find the line fails and does not pass in silence.
 bool ModelSunElevation(float& degrees)
 {
-    std::ifstream file("tools/layout/city_model.py", std::ios::binary);
+    std::ifstream file("tools/map/dlt.py", std::ios::binary);
     std::string line;
     while (std::getline(file, line))
     {
@@ -922,7 +922,7 @@ void TestLook()
     CHECK(LStar(groundCast) >= 33.0f && LStar(groundB) > LStar(groundCast) + 10.0f);
     // 6.10: the deepest dark of B
     CHECK(LStar(roofCast) >= 14.0f && LStar(roofWall) >= 11.0f);
-    // ---- the distance of A: lavender and pale. The horizon of the model (LIGHT of tools/layout/city_model.py: 0.99,
+    // ---- the distance of A: lavender and pale. The horizon of the town (LIGHT of tools/map/dlt.py: 0.99,
     // 0.80, 0.62, fog 0.0020) over a lit hillside; what is seen at 250 m is bluer and paler than the same hillside near
     const float3 hill(0.55f, 0.38f, 0.22f);
     const float3 horizonA(0.99f, 0.80f, 0.62f);

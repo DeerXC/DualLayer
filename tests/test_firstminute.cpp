@@ -1,5 +1,5 @@
-// test_firstminute.cpp - the first minute of the game, proved on the town of the model (no window, no GPU). Reads
-// data/town.dlt (python tools/layout/city_model.py export).
+// test_firstminute.cpp - the first minute of the game, proved on the town (no window, no GPU). Reads data/town.dlt
+// (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_firstminute.cpp -o test_firstminute
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only firstminute
 // Why: a player who does not press a help key must still know what the game asks (docs/DESIGN.md 2, principle 5; 10.6).
@@ -10,12 +10,13 @@
 //      mast)
 //   2. the first frame: for the lenses of 60, 70 and 90 degrees and the screens 16:9, 16:10 and 4:3, the three lamps,
 //      the winch of the sea gate and the heap of the quay are all inside the picture
-//   3. the lamps: three, dark at the start, each lit by the bell of its district and no other, each with its own shape;
-//      the objects drawn for them, lit or dark
+//   3. the lamps: three, dark at the start, each named for the bell of one keeper and no two the same, each with its
+//      own shape; on a copy of the town given those three bells, each bell lights its own lamp and no other; the
+//      objects drawn for them, lit or dark
 //   4. the compass: at the start the guidance has the winch of the sea gate for goal and the flame leans toward it, and
 //      that bearing is inside the first frame; the prompt of TAB is offered after 8 s of walking and not before
 //   5. the first lesson can be played: from the start, in A, the winch is reached (tests/test_route.cpp proves the
-//      whole way; here only that the heap of B closes the way to it and A does not)
+//      whole way; here only that the heap of B closes the way to it across the quay and A does not)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -206,8 +207,7 @@ void TestFirstFrame()
     {
         wanted.push_back(t.things[static_cast<std::size_t>(gate)].handle);
     }
-    wanted.push_back(
-        {11.0f, t.spawn.y + 2.0f, -69.4f}); // the heap of the quay (tools/layout/city_model.py build_harbour_beats)
+    wanted.push_back({11.0f, t.spawn.y + 2.0f, -74.0f}); // the heap of the quay (tools/map/town_view.py HEAP_X)
     float worst = 0.0f;
     int outside = 0;
     for (const float fov : {60.0f, 70.0f, 90.0f})
@@ -240,15 +240,17 @@ void TestLamps()
     town::Moments moments;
     town::Traces traces;
     CHECK(town::LitEmblems(t, things) == 0);
-    // three shapes, three bells, none twice
+    // three shapes, three bells, none twice; a bell is the keeper's (the keepers are not built yet, so no thing of the
+    // town has its name and every lamp stays dark)
     bool shapes[3] = {};
-    bool bells = true;
+    bool keepers = true;
     for (const town::Emblem& e : t.emblems)
     {
         shapes[e.shape] = true;
-        bells = bells && Thing(e.bell.c_str()) >= 0;
+        keepers = keepers && Thing(e.bell.c_str()) < 0 &&
+                  (e.bell == "gate warden" || e.bell == "watch captain" || e.bell == "lockmaster");
     }
-    CHECK(shapes[0] && shapes[1] && shapes[2] && bells);
+    CHECK(shapes[0] && shapes[1] && shapes[2] && keepers);
     CHECK(t.emblems[0].bell != t.emblems[1].bell && t.emblems[1].bell != t.emblems[2].bell &&
           t.emblems[0].bell != t.emblems[2].bell);
     // dark lamps are drawn plain, with their collars; no glow
@@ -263,24 +265,41 @@ void TestLamps()
     CHECK(darkGlow == 0.0f);
     CHECK(town::AddEmblems(t, things, table, 0, 5, 0.0f) == 0 &&
           town::AddEmblems(t, things, nullptr, 0, 16, 0.0f) == 0);
-    // each bell lights its own lamp and no other; lit, the lamp glows and is warm
+    // each bell lights its own lamp and no other; lit, the lamp glows and is warm. The town is given the three bells as
+    // things (a box each, far from everything) so that the rule of Emblems.h is tested on the real lamps.
+    town::TownData rung = t;
+    for (std::size_t k = 0; k < t.emblems.size(); ++k)
+    {
+        town::ThingDef bell;
+        bell.name = t.emblems[k].bell;
+        bell.verb = town::Verb::Ring;
+        bell.handle = {500.0f + 20.0f * static_cast<float>(k), 1.1f, 500.0f};
+        town::ThingBox box;
+        box.state = 0;
+        box.worlds = 3;
+        box.centre = {500.0f + 20.0f * static_cast<float>(k), 3.0f, 503.0f};
+        box.half = {0.3f, 0.3f, 0.3f};
+        bell.boxes.push_back(box);
+        rung.things.push_back(bell);
+    }
     for (std::size_t k = 0; k < t.emblems.size(); ++k)
     {
         town::Things one;
-        one.Init(t);
+        one.Init(rung);
         town::Moments m;
         town::Traces tr;
-        const town::ThingDef& bell = t.things[static_cast<std::size_t>(Thing(t.emblems[k].bell.c_str()))];
+        const std::size_t index = t.things.size() + k;
+        const town::ThingDef& bell = rung.things[index];
         const Vec3 feet{bell.handle.x, bell.handle.y - 1.1f, bell.handle.z};
         const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
         CHECK(one.Use(feet, none, 1, 0.35f, 0, m, tr) == town::Things::Result::Opened);
-        CHECK(town::LitEmblems(t, one) == 1);
+        CHECK(town::LitEmblems(rung, one) == 1);
         for (std::size_t j = 0; j < t.emblems.size(); ++j)
         {
-            CHECK(town::EmblemLit(t, one, t.emblems[j]) == (j == k));
+            CHECK(town::EmblemLit(rung, one, t.emblems[j]) == (j == k));
         }
         dl::scene::SceneObject lit[16] = {};
-        town::AddEmblems(t, one, lit, 0, 16, 0.0f);
+        town::AddEmblems(rung, one, lit, 0, 16, 0.0f);
         CHECK(lit[2 * k].glow > 1.0f && lit[2 * k].colorSrgb[0] > lit[2 * k].colorSrgb[2]);
         CHECK(lit[2 * ((k + 1) % 3)].glow == 0.0f);
     }
@@ -317,16 +336,17 @@ void TestFirstLesson()
     const town::TownData& t = Town();
     static Meshes m;
     // the quay: walking west from the start at the height of the chest, the heap of wreck is in the way in B and
-    // nothing is in A (tests/test_things.cpp floods the whole quay for both moments; this is the heap itself)
+    // nothing is in A, on four lines across the open quay (tests/test_things.cpp floods the whole quay for both
+    // moments; this is the heap itself). The lines keep clear of the guard house and the lamps of the forecourt.
     const float chest = t.spawn.y + 1.0f;
     int blockedB = 0;
     int blockedA = 0;
-    for (const float z : {-71.0f, -69.0f, -67.0f, -66.0f})
+    for (const float z : {-80.0f, -78.0f, -74.0f, -72.0f})
     {
-        blockedB += Blocked(m.b, {15.0f, chest, z}, {7.0f, chest, z}) ? 1 : 0;
-        blockedA += Blocked(m.a, {15.0f, chest, z}, {7.0f, chest, z}) ? 1 : 0;
+        blockedB += Blocked(m.b, {16.0f, chest, z}, {6.0f, chest, z}) ? 1 : 0;
+        blockedA += Blocked(m.a, {16.0f, chest, z}, {6.0f, chest, z}) ? 1 : 0;
     }
-    CHECK(blockedB >= 3 && blockedA == 0);
+    CHECK(blockedB == 4 && blockedA == 0);
     CHECK(t.startLayer == 1); // the game starts in the present: the heap is the first thing seen
 }
 

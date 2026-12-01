@@ -67,7 +67,6 @@ class Player
         float gravity = 27.5f;          ///< UNITS: m/s^2 while rising (the top after sqrt(2h / g) = 0.33 s for 1.5 m)
         float fallGravityScale = 1.25f; ///< gravity is this many times stronger while the body falls (1.2 .. 1.6)
         float jumpHeight = 1.5f;        ///< UNITS: metres that the feet rise in the jump (one height)
-        float jumpCut = 1.0f;           ///< UNUSED: the jump has one height. Kept so that callers compile.
     };
 
     struct Input
@@ -76,7 +75,6 @@ class Player
         float moveRight = 0.0f;   ///< -1 .. +1
         bool jumpPressed = false; ///< true for the frame in which the key went down
         bool sprint = false;      ///< optional, enabled by the town runtime only
-        bool jumpHeld = true; ///< UNUSED: the jump has one height. Kept so that callers compile.
     };
 
     static constexpr float kGroundFacing =
@@ -103,7 +101,6 @@ class Player
         m_s.gravity = Clamp(Finite(settings.gravity, defaults.gravity), 1.0f, 100.0f);
         m_s.fallGravityScale = Clamp(Finite(settings.fallGravityScale, defaults.fallGravityScale), 1.0f, 4.0f);
         m_s.jumpHeight = Clamp(Finite(settings.jumpHeight, defaults.jumpHeight), 0.0f, 5.0f);
-        m_s.jumpCut = defaults.jumpCut; // unused
     }
 
     const Settings& GetSettings() const

@@ -1,4 +1,4 @@
-"""town_view.py - the plan of the whole map built as a town in volumes and drawn in flat colour and ink (docs/DESIGN.md 6.12 and 7.14): the streets of tools/layout/study/map_graph.py, the
+"""town_view.py - the plan of the whole map built as a town in volumes and drawn in flat colour and ink (docs/DESIGN.md 6.12 and 7.14): the streets of tools/map/map_graph.py, the
 terrain between them, the houses along them (built with the parts of house_study.py: reveals, sills, voussoirs, shutters, balconies, tiles laid in rows, pergolas), the wall, the
 Rock and the landmarks, in A and in B, drawn by render3d.py. It is a study: not the game and not the model of the town (tools/layout/city_model.py), with the coordinates of the plan
 (x east, z north, y up; metres), so that what is judged here is the shape of the map and the look of its places before anything is modelled.
@@ -38,6 +38,9 @@ PAL.update({"plaster_sand": (0.93, 0.83, 0.64), "plaster_teal": (0.56, 0.74, 0.7
             "foam": (0.95, 0.96, 0.93), "banner_sf": (0.26, 0.40, 0.62), "banner_w": (0.30, 0.52, 0.34), "banner_e": (0.78, 0.50, 0.20), "banner_n": (0.52, 0.34, 0.62), "banner_r": (0.76, 0.24, 0.20)})
 KINDS.update({k: "plaster" for k in ("plaster_sand", "plaster_teal", "plaster_ochre", "plaster_pink", "plaster_blue", "plaster_terra", "plaster_pale", "plaster_grey", "plaster_brick",
                                      "terr_sf", "terr_w", "terr_e", "terr_n", "terr_r", "sand", "scrub", "pine")})
+PAL.update({"mast": PAL["iron"], "mast_glass": PAL["glass"], "ramp": PAL["stone_dark"]})
+PAL.update({"tread_" + k: v for k, v in list(PAL.items())})
+KINDS.update({"tread_" + k: v for k, v in list(KINDS.items())})
 KINDS.update({"foam": "plaster", "slate": "tile", "slate_far": "tile", "roof_dark": "tile", "rock": "stone", "rock_dark": "stone"})
 
 # The language of each district (docs/DESIGN.md 7.16): what its houses are made of, how tall they are, what is on their roofs and what stands at their doors.
@@ -400,6 +403,10 @@ def far_house(S, w, d, nf, seed, damage, lit_chance, flat, style=None):
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- the ground outside the wall, solids
+TOWER = (0.0, 8.5, 14.0)                         # the tower of the Rock: x, z and the floor of its foot (the signal mast stands on it)
+SEA_GATE = (0.0, -64.9)                          # the portcullis of the sea gate: x of its middle and z of its plane, in the arch of the sea wall (1.9 m each side, its apex at -0.7)
+HEAP_X = 11.0                                    # the middle of the heap of wreck across the quay in B (puzzle T1): between the start and the winch
+WINCH = (3.4, -66.8)                             # the winch of the sea gate on the quay, east of the arch (its handle: puzzle T3)
 QUAY_X0, QUAY_X1, QUAY_Z0 = -44.0, 40.0, -81.0      # the quay: a platform between two walls of stone, 18 m deep, from the sea wall to the water's edge
 BAY_XC = (QUAY_X0 + QUAY_X1) / 2.0
 COVE = (-92.0, -176.0, 20.0)      # the cove of the west shore: a beach, a jetty and a hamlet of fishermen (seen from the quay and the mole, never reached)
@@ -540,9 +547,9 @@ class Terrain:
         rx, rz = x - self.road_c[0], z - self.road_c[1]
         along = rx * self.road_n[0] + rz * self.road_n[1]
         lat = abs(-rx * self.road_n[1] + rz * self.road_n[0])
-        if DITCH_W + 0.5 <= along <= 80.0 and lat < 16.0:               # the embankment of the road: 10 m wide on top, slopes of 1 in 1.25 at its sides, falling by 1 in 3 away from the gate
-            level = self.road_y - 0.32 * (along - DITCH_W - 0.5)
-            base = max(base, level - max(0.0, lat - 5.0) * 0.8)
+        if DITCH_W + 0.5 <= along <= 80.0 and lat < 16.0:               # the embankment of the road: 10 m wide on top, revetted sides that fall 1.2 m in 1, falling by 1 in 3 away from the
+            level = self.road_y - 0.32 * (along - DITCH_W - 0.5)        # gate (steep, so that the ground beside the gate stays 5 m under the walk: docs/DESIGN.md 7.16, rule 15)
+            base = max(base, level - max(0.0, lat - 5.0) * 1.2)
         return max(base, cs - 9.0 * smooth01(-30.0, 0.0, z), SEA_Y + 1.4 if z > -40.0 else -1e9)
 
     def y(self, x, z):
@@ -580,6 +587,8 @@ class Terrain:
 
 
 def stair_solid(S, p0, p1, ya, yb, hw, world="both", mat="stone", cheek="stone_wall", cheeks=True, base=None):
+    # The steps are of the material "tread_" + mat and the game draws them and does not stand on them; under the line of their noses is a ramp ("ramp") that it stands
+    # on, as the body of the game has no step up (src/scene/Player.h: a riser is a wall; the model of the game did the same). town_export.py makes the treads an overlay.
     """A stair as one solid: the treads and risers from a base under the ground up to the top, and a cheek wall of 0.45 m along each side that rises 0.85 m over the treads."""
     L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
     n = max(2, int(round(abs(yb - ya) / 0.19)))
@@ -591,7 +600,8 @@ def stair_solid(S, p0, p1, ya, yb, hw, world="both", mat="stone", cheek="stone_w
         prof += [(-L / 2 + k * run, yk), (-L / 2 + (k + 1) * run, yk)]
     prof.append((L / 2, base))
     m = S.mark()
-    S.prism_x(prof, -hw, hw, mat, world)
+    S.prism_x(prof, -hw, hw, "tread_" + mat, world)                    # the steps are drawn ...
+    S.prism_x([(-L / 2, ya - 0.02), (L / 2, yb - 0.02), (L / 2, base), (-L / 2, base)], -hw + 0.02, hw - 0.02, "ramp", world)   # ... and the body walks the ramp under their noses
     if cheeks:
         top = [(-L / 2, ya + 0.85), (L / 2, yb + 0.85)]
         for sx0, sx1 in ((hw, hw + 0.45), (-hw - 0.45, -hw)):
@@ -1000,6 +1010,10 @@ class Town:
 
     def emit_land(self):
         S = self.S
+        ends = [p for st in self.streets if st.kind == "stair" for p in (st.pts[0], st.pts[-1])] + [(0.0, -61.0)]    # and the head of the stair of the sea gate
+
+        def near_stair_end(x, z):
+            return any(math.hypot(x - ex, z - ez) < 3.0 for ex, ez in ends)
         H, K, xs, zs = self.H, self.K, self.xs, self.zs
         nz, nx = H.shape
         wallmat = {"SF": "stone_b", "W": "stone_b", "E": "stone_dark", "N": "stone", "R": "stone_wall"}
@@ -1034,7 +1048,8 @@ class Town:
                         q = ((x0, lo, z0), (x1, lo, z0), (x1, h, z0), (x0, h, z0))
                     S.quad(*q, wallmat[dist] if k == "terr" else "stone_wall")
                     if k != "basin" and h - lo > 0.9:                    # a retaining wall is dressed: a coping, a pilaster and, in the sea front and the west, a hedge on its top
-                        self.dress_wall(fc, x0, x1, z0, z1, lo, h, i * 7 + j * 13, dist)
+                        if not near_stair_end(x0 + CELL / 2, z0 + CELL / 2):     # no coping at the head of a stair: a lip of 0.16 m is a wall to the body
+                            self.dress_wall(fc, x0, x1, z0, z1, lo, h, i * 7 + j * 13, dist)
         for j in range(nz):                                  # trees in the gardens of the west and the cypresses of the terraces
             for i in range(nx):
                 if K[j, i] != "terr":
@@ -1432,7 +1447,8 @@ class Town:
             self.lamp(x, QUAY_Y, QZ0 + 1.6)
         # the sea wall along the south front, where no building of the quay stands: the corners, and the gate between the two runs. 9 m over the quay, with a breast and merlons.
         for (wx0, wx1) in ((-58.0, QUAY_X0), (-self.FORECOURT, self.FORECOURT), (QUAY_X1, 60.0)):
-            S.box(wx0, wx1, -8.0, 1.0, -64.6, -61.0, "stone_wall")
+            for (bx0, bx1) in ((wx0, -1.9), (1.9, wx1)) if wx0 < 0.0 < wx1 else ((wx0, wx1),):     # the core of the wall, with the passage of the sea gate through it
+                S.box(bx0, bx1, -8.0, 1.0, -64.6, -61.0, "stone_wall")
             S.box(wx0, wx1, 1.0, 1.5, -64.7, -60.8, "stone")
             for k in range(int(wx0 // 2), int(wx1 // 2) + 1):
                 if wx0 + 0.6 < k * 2 < wx1 - 0.6 and abs(k * 2) > 12:
@@ -1458,7 +1474,15 @@ class Town:
             S.box(tx - 0.05, tx + 0.05, ty + 7.0, ty + 10.0, tz - 0.05, tz + 0.05, "iron", "A")
             S.quad((tx, ty + 9.8, tz), (tx + sx * 2.4, ty + 9.5, tz + 0.2), (tx + sx * 2.4, ty + 8.3, tz + 0.2), (tx, ty + 8.5, tz), "banner_sf", "A")
         S.box(-0.2, 0.2, 0.2, 3.9, -65.4, -65.2, "banner_sf", "A")
-        stair_solid(S, (0.0, -65.6), (0.0, -61.0), QUAY_Y, -4.4, 1.75, mat="stone", cheeks=False)
+        self.build_heap()
+        wx, wz = WINCH                                                    # the winch: two posts, a drum, a crank and a chain up to the slot of the portcullis
+        for dx in (-0.55, 0.55):
+            S.box(wx + dx - 0.09, wx + dx + 0.09, QUAY_Y, QUAY_Y + 1.15, wz - 0.09, wz + 0.09, "wood")
+        S.cyl(wx, wz, 0.26, QUAY_Y + 0.75, QUAY_Y + 1.05, 8, "iron")
+        S.box(wx + 0.62, wx + 0.66, QUAY_Y + 0.9, QUAY_Y + 1.35, wz - 0.02, wz + 0.02, "iron")
+        S.box(wx - 0.03, wx + 0.03, QUAY_Y + 1.05, -0.4, wz + 0.2, wz + 0.26, "iron")
+        top = self.ground_y(0.0, -60.6)                                   # the stair ends flush with the terrace behind the gate: a lip is a wall to the body (it has no step up)
+        stair_solid(S, (0.0, -65.6), (0.0, -61.0), QUAY_Y, top, 1.75, mat="stone", cheeks=False)
         # the forecourt of the sea gate (rule 14): paving between the two runs of the quay, a fountain on the axis, two guard houses, banner poles and lamps; and what a harbour has about it
         S.cyl(0.0, -73.5, 2.6, QUAY_Y, QUAY_Y + 0.7, 14, "stone")
         S.cyl(0.0, -73.5, 2.2, QUAY_Y + 0.6, QUAY_Y + 0.72, 14, "water", "A")
@@ -1679,6 +1703,14 @@ class Town:
                 for k in range(steps):
                     p0, t0, y0 = st.at(st.length * k / steps)
                     p1, t1, y1 = st.at(st.length * (k + 1) / steps)
+                    if max(p0[1], p1[1]) < -61.0:                # in the passage of the sea gate: its stair is the floor there
+                        continue
+                    if min(p0[1], p1[1]) < -61.0:                # the piece that crosses the inner face of the wall starts at it, flush with the head of the stair
+                        f = (-61.0 - p0[1]) / (p1[1] - p0[1])
+                        if p0[1] < -61.0:
+                            p0, y0 = (p0[0] + (p1[0] - p0[0]) * f, -61.0), y0 + (y1 - y0) * f
+                        else:
+                            p1, y1 = (p0[0] + (p1[0] - p0[0]) * f, -61.0), y0 + (y1 - y0) * f
                     top = []
                     for (n_, (px, pz, y)) in (((-t0[1], t0[0]), (p0[0], p0[1], y0)), ((-t1[1], t1[0]), (p1[0], p1[1], y1))):
                         top.append(((px + n_[0] * st.hw, y + 0.06, pz + n_[1] * st.hw), (px - n_[0] * st.hw, y + 0.06, pz - n_[1] * st.hw)))
@@ -1715,6 +1747,20 @@ class Town:
             S.quad((-0.55, y + h - 0.02, zz), (0.55, y + h - 0.02, zz), (0.55, y + h - 2.0, zz), (-0.55, y + h - 2.0, zz), banner)
         S.rot(m, (0, 0, 0), (0, 1, 0), -math.degrees(math.atan2(tg[0], tg[1])))
         S.shift(m, (pc[0], 0, pc[1]))
+
+    def build_heap(self):
+        """The heap of wreck across the quay between the start and the sea gate, in B only (puzzle T1, docs/DESIGN.md 7.12): a ridge of stone and timber 2.6 m high from the sea wall to the
+        edge of the quay, with faces steeper than a body stands on, so that in B the start is shut off from the gate and in A (the quay alive) it is not."""
+        S = self.S
+        x0, z0, z1 = HEAP_X, QUAY_Z0 - 0.6, -64.6
+        m = S.mark()
+        S.prism_x([(-2.0, QUAY_Y - 0.4), (-0.45, QUAY_Y + 2.6), (0.5, QUAY_Y + 2.7), (2.0, QUAY_Y - 0.4)], z0, z1, "debris", "B")
+        S.rot(m, (0.0, 0.0, 0.0), (0.0, 1.0, 0.0), -90.0)                  # the profile was in (z, y) along x: it is in (x, y) along z now
+        S.shift(m, (x0, 0.0, 0.0))
+        for k in range(7):                                                # timbers of the wreck lying on it, and a broken mast across
+            z = z0 + 1.2 + (z1 - z0 - 2.4) * k / 6.0
+            self.seg_box((x0 - 1.6, z - 0.4 + 0.8 * h01(k, 3)), (x0 + 1.5, z + 0.4 - 0.8 * h01(k, 4)), QUAY_Y + 1.6 + 0.8 * h01(k, 5), QUAY_Y + 1.9 + 0.8 * h01(k, 5), 0.3, "wood_old", "B")
+        self.seg_box((x0 + 1.4, z0 + 2.0), (x0 - 0.8, z1 - 2.0), QUAY_Y + 2.4, QUAY_Y + 2.8, 0.35, "wood_old", "B")
 
     def lamp(self, x, y, z):
         S = self.S
@@ -1929,7 +1975,7 @@ class Town:
             r = 15.5 + 8 * h01(k, 6)
             S.box(r * math.cos(a) - 0.6, r * math.cos(a) + 0.6, 2.0, 2.0 + 0.5 + 0.6 * h01(k, 7), r * math.sin(a) - 0.5, r * math.sin(a) + 0.5, "debris", "B")
         lm.church_rock(S, 0.0, 1.0, 14.0)                              # the church and the tower (docs/DESIGN.md 7.16: the first two of the hand-made buildings)
-        lm.tower_rock(S, 0.0, 8.5, 14.0)
+        lm.tower_rock(S, *TOWER)
         for sg in (1, -1):                                               # the bridges over the gorge: the east one whole, the west one broken in the middle in B
             for (x0, x1) in ((13.0, 21.0), (21.0, 28.0)):
                 a, b = sg * x0, sg * x1
@@ -2260,7 +2306,7 @@ def check_town(town, name="the town", cam=None):
 
 def run_views(keys=None, out=None, ss=2, stats_only=False, run_check=False):
     """Builds the town for each view (the houses near its camera whole), optionally holds it to its checks, and draws it in A and in B (the entry of `dlmap view`). Returns 1 when a check fails."""
-    out = out or os.path.join(HERE, "..", "..", "..", "docs", "images", "study")
+    out = out or os.path.join(HERE, "..", "..", "docs", "images", "map")
     keys = list(keys or VIEWS)
     for k in keys:
         if k not in VIEWS:

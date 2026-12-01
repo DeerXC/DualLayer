@@ -1,6 +1,6 @@
 """puzzle_cards.py - the puzzles of the map as data (docs/DESIGN.md 8): one card for each beat, held to the table of twelve years, to the body and to the plan.
 
-A card says where a puzzle is (a place of tools/layout/study/map_graph.py), which of the three nouns it is about (a thing, a person, the lantern), what the ruin of B shows with no cause, what
+A card says where a puzzle is (a place of tools/map/map_graph.py), which of the three nouns it is about (a thing, a person, the lantern), what the ruin of B shows with no cause, what
 to do in A, what that becomes in B (worked out here by the same rows as scene/Ledger.h, so that a card cannot say what the table does not), the first plan that fails and why (it is run through
 the same rows and must come out differently), what a wrong try costs, the clue that is in B, and whether it is a moment of understanding. The checks hold the cards to the rules of the design
 language (8.0): one noun to teach it and one way to deepen it, three beats and a keeper, a wrong plan that is safe, every row of the table used, every thing used a thing of the table, the
@@ -18,7 +18,7 @@ import map_graph as mg  # noqa: E402
 from checks import Report  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.join(HERE, "..", "..", "..")
+REPO = os.path.join(HERE, "..", "..")
 
 # ---- the body: the numbers of [player] in config/default.ini (the defaults are the ones of 2026-12-01), and the reach that tests/reach.h works out from them
 PLAYER = {"walk_speed": 4.4, "sprint_multiplier": 1.52, "air_speed_max": 4.6, "gravity": 27.5, "fall_gravity_scale": 1.25, "jump_height": 1.5}
@@ -541,4 +541,3 @@ def run():
     for f in failed:
         print("  FAIL:", f)
     return 1 if failed else 0
-

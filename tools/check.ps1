@@ -5,10 +5,10 @@
 #   .\tools\check.ps1 -Fast                             build incrementally instead of a full rebuild (quicker, see below)
 #   .\tools\check.ps1 -Commit "feat(stage): ..."        ... and, only if everything passed: git add, git audit, git commit
 #   .\tools\check.ps1 -Commit "feat(stage): ..." -Push  ... and git push
-#   -Quick and -Commit go together. Use the full check (no -Quick) before a milestone tag and after a change of tools/layout, the
-#   town data or src/scene; the hosted runner runs every logic test at each push in any case.
+#   -Quick and -Commit go together. Use the full check (no -Quick) before a milestone tag and after a change of src/scene; the hosted
+#   runner runs every logic test at each push. data/town.dlt is built again (step 1b) whenever the map changed since it was built.
 # Run it from any PowerShell in any folder: it finds the project and the Visual Studio build tools by itself.
-# Steps:  1 build tools   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
+# Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
 #         is the one just built   4 the game: it starts on the quay of the harbour, walks, jumps, switches walking / flying,
 #         switches layers (also during a resize), turns collision off and on, closes; its title bar and a fresh log are read
 #         5 repository safety   6 commit / push (only on request; every git command has a time limit)
@@ -110,6 +110,17 @@ $haveCl = [bool](Get-Command cl -ErrorAction SilentlyContinue)
 $haveMsbuild = [bool](Get-Command msbuild -ErrorAction SilentlyContinue)
 if ($haveCl -and $haveMsbuild) { Add-Result "build tools" "OK" "cl and msbuild found" }
 else { Add-Result "build tools" "FAIL" ("cl: {0}, msbuild: {1}. Open a Developer PowerShell for VS and run this again." -f $haveCl, $haveMsbuild) }
+
+# ---- 1b. the town file: data/town.dlt is made by the map tool; when the map changed since it was built, it is built again here (about 2
+#      minutes), before the tests and the game read it. WHY here and not by hand: a test of an old town passes for the wrong reason.
+Write-Host "== 1b. town file" -ForegroundColor Cyan
+if (-not (Get-Command python -ErrorAction SilentlyContinue)) { Add-Result "town file" "SKIP" "python not found: data/town.dlt is used as it is" }
+else
+{
+    & python tools/dlmap.py build --if-stale 2>&1 | ForEach-Object { Write-Host "   $_" }
+    if ($LASTEXITCODE -eq 0) { Add-Result "town file" "OK" "data/town.dlt is built from the map as it is" }
+    else { Add-Result "town file" "FAIL" "python tools/dlmap.py build failed (exit code $LASTEXITCODE)" }
+}
 
 # ---- 2. the logic tests (and the build-only tools)
 Write-Host "== 2. logic tests" -ForegroundColor Cyan
@@ -268,9 +279,12 @@ function Wait-Title($proc, [string]$text, [double]$seconds)
     return $false
 }
 
-# the town starts on the quay of the harbour: the eye at -6.2 + 1.55 m (tools/layout/city_model.py QUAY_Y, Player eye height).
+# the town starts on the quay of the harbour: the eye at -6.0 + 0.05 + 1.55 m (tools/map/town_view.py QUAY_Y, the spawn of
+# town_export.py a hand over the paving, Player eye height). A place of the quay is in the title bar: the nearest place of the start is
+# one of the quay's (the customs house is nearest).
 
-$standY = -4.65
+$standY = -4.40
+$quayPlaces = '(quay|customs house|boatyard|mole|pier)'
 Write-Host "== 4. the game (do not touch the keyboard or the mouse)" -ForegroundColor Cyan
 $jumpTried = $false
 $logPath = Join-Path $root "logs\dual.log"
@@ -310,7 +324,7 @@ else
             else { Add-Result "game starts (Q-1)" "WARN" ("not the NVIDIA adapter? title: {0}" -f $title) }
             Start-Sleep -Milliseconds 700
             $p0 = Get-BodyPos $proc
-            $onTerrace = $p0 -and [Math]::Abs($p0[1] - $standY) -lt 0.25 -and ((Get-Title $proc) -like "*quay*")
+            $onTerrace = $p0 -and [Math]::Abs($p0[1] - $standY) -lt 0.25 -and ((Get-Title $proc) -match $quayPlaces)
             Add-Result "starts on the quay" (Verdict $onTerrace) ("eye height {0}, the quay in the title bar" -f $(if ($p0) { "{0:N2}" -f $p0[1] } else { "?" }))
 
             # the keys only go to the game while its window is in front; otherwise they would land in another program
@@ -445,17 +459,17 @@ else
     else { Add-Result "log" "FAIL" "logs\dual.log was not written" }
 }
 
-# ---- 4b. the map tool (tools/dlmap.py): the plan, the cards and the lint, about 3 s; -Quick only when it or the study changed
+# ---- 4b. the map tool (tools/dlmap.py check): the plan, the cards, the street, the lint and the town file, about 5 s; -Quick only when the map changed
 Write-Host "== 4b. map tool" -ForegroundColor Cyan
-$mapChanged = (-not $changedKnown) -or (@($changedFiles | Where-Object { $_ -match '^tools/(dlmap\.py|layout/study/)' }).Count -gt 0)
-if ($Quick -and -not $mapChanged) { Add-Result "map tool" "SKIP" "-Quick: nothing in tools/dlmap.py or tools/layout/study changed" }
+$mapChanged = (-not $changedKnown) -or (@($changedFiles | Where-Object { $_ -match '^tools/(dlmap\.py|map/)' }).Count -gt 0)
+if ($Quick -and -not $mapChanged) { Add-Result "map tool" "SKIP" "-Quick: nothing in tools/dlmap.py or tools/map changed" }
 elseif (-not (Get-Command python -ErrorAction SilentlyContinue)) { Add-Result "map tool" "SKIP" "python not found" }
 else
 {
     $mapOut = & python tools/dlmap.py check 2>&1 | ForEach-Object { "$_" }
     $mapCode = $LASTEXITCODE
     $mapOut | Where-Object { $_ -match '^\[|FAIL' } | ForEach-Object { Write-Host "   $_" }
-    if ($mapCode -eq 0) { Add-Result "map tool" "OK" "dlmap check: the plan, the cards and the lint passed" }
+    if ($mapCode -eq 0) { Add-Result "map tool" "OK" "dlmap check: the plan, the cards, the street, the lint and the town file passed" }
     else { Add-Result "map tool" "FAIL" "dlmap check failed (exit code $mapCode): run python tools/dlmap.py check" }
 }
 

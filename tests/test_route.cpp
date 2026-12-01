@@ -1,12 +1,12 @@
 // test_route.cpp - the whole town played through by a solver (docs/DESIGN.md 11): every puzzle shuts the way until it
-// is solved, and the town can be finished. Reads data/town.dlt (python tools/layout/city_model.py export).
+// is solved, and the town can be finished. Reads data/town.dlt (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_route.cpp -o test_route
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only route
 // The solver: a flood over cells of 0.5 m of both moments. From a cell the body walks to a neighbour (a step up of at
-// most 1.65 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and halfway);
+// most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and halfway);
 // it switches where it stands when it fits in the other moment (and falls there when there is no floor); it switches in
-// the air: a jump of at most 1.65 m up with the moment changed at its top, onto a floor of the other moment within 1 m
-// that the moment it jumped in does not have. The lantern is a circle (set down on the scaffold of the west). The water
+// the air: a jump of at most 1.35 m up with the moment changed at its top, onto a floor of the other moment within 1 m
+// that the moment it jumped in does not have. The lantern is a circle (set down at the spot of its step). The water
 // of a moment is not walked. A handle is reached in A within its reach. Ways: test_route [every] x y z [thing numbers
 // done] [L]  prints the way found to (x, y, z) (every cell with "every"); test_route probe x y z [things] [L]  prints
 // the floor and the fit there in both moments.
@@ -62,12 +62,10 @@ const town::TownData& Town()
 constexpr float kCell = 0.5f;
 bool g_verbose = false;
 int g_every = 0;               ///< every how many cells Way prints one (1 with the argument "every"; else 8)
-// a jump onto a ledge (the margin is for the arc). The old town has steps of 1.65 m on the main path (the new map has
-// 1.2 m there and 1.3 m on optional routes: docs/DESIGN.md 11). NOTE (KI-34): the jump of the controller is 1.5 m now
-// (it was 1.8), so the solver plays the old town with a step that the real body cannot make; main() says so. These two
-// numbers follow the jump (its height less 0.15 m) when the new model is in.
-constexpr float kStep = 1.65f;
-constexpr float kAirUp = 1.65f;
+// a jump onto a ledge: the jump of the body less 0.15 m for the arc (the main path asks 1.2 m, optional routes 1.3 m:
+// docs/DESIGN.md 11). main() fails when the jump of the controller is less than this.
+constexpr float kStep = 1.35f;
+constexpr float kAirUp = 1.35f;
 // Maximal: the whole jump and more (Player::Settings::jumpHeight is 1.5 m; there is no climb). The solver's numbers are
 // above the controller's on purpose: a way round that the solver does not find is not there for the real body either
 constexpr float kStepMax = 1.75f;
@@ -579,7 +577,7 @@ class Solver
     }
 };
 
-/// Where the lantern is set down in the west: the spot of the step "lantern" in the town file (the model's scaffold).
+/// Where the lantern is set down: the spot of the step "lantern" in the town file (none in the town yet).
 Vec3 LanternSpot()
 {
     for (const town::Step& st : Town().steps)
@@ -591,8 +589,6 @@ Vec3 LanternSpot()
     }
     return {};
 }
-/// The west bastion, beyond the terrace of the scaffold (city_model.py BRIDGEHEADS, ROCK_Y).
-const Vec3 g_bastion{-27.0f, 14.0f, 0.0f};
 
 void Report(const Solver& s, const char* stage)
 {
@@ -609,7 +605,7 @@ void Report(const Solver& s, const char* stage)
 }
 
 /// The steps of the main path come from the town file (docs/DESIGN.md 7.4, 8): a thing to use in A, or the lantern set
-/// down on the scaffold of the west. Each is reached only after the one before it.
+/// down at its spot. Each is reached only after the one before it.
 const std::vector<town::Step>& Steps()
 {
     return Town().steps;
@@ -625,12 +621,9 @@ const char* StepName(int k)
     return Steps()[static_cast<std::size_t>(k)].name.c_str();
 }
 
-/// The maximal body's ways round a puzzle are reported and do not fail the test while the model is the old one (KI-28):
-/// the town is being replaced by the plan of docs/DESIGN.md 7.17, and a way round that is found in it is a candidate to
-/// be checked in play, not a fact (the solver's body is a little more than the controller, reach.h, and its cells are
-/// 0.5 m). Set this to true when the new model is in: then a way round of the maximal body fails the test as that of
-/// the intended body does.
-constexpr bool kMaximalFails = false;
+/// A way round a puzzle that the maximal body finds fails the test as that of the intended body does (the town of the
+/// study is in: KI-28 is closed). Set it to false only to read the candidates of a town under work.
+constexpr bool kMaximalFails = true;
 
 // the cells reached at each step by the intended body (the maximal body reaches at least these)
 std::vector<std::size_t> g_intendedCells;
@@ -642,7 +635,7 @@ void TestRoute(Body body)
     const town::TownData& t = Town();
     Solver s(t, body);
     const int stepCount = static_cast<int>(Steps().size());
-    CHECK(stepCount == 9 && IsLantern(3) && !IsLantern(0));
+    CHECK(stepCount >= 1 && !IsLantern(0)); // the first step is the sea gate (docs/DESIGN.md 7.12, T3)
     std::vector<int> ids(static_cast<std::size_t>(stepCount), -1);
     for (int k = 0; k < stepCount; ++k)
     {
@@ -679,10 +672,25 @@ void TestRoute(Body body)
                         what, before, done.c_str());
         }
     };
+    const town::Place* square = nullptr;
+    for (const town::Place& p : t.places)
+    {
+        square = p.name == "fish market square" ? &p : square;
+    }
+    CHECK(square != nullptr);
+    if (square == nullptr)
+    {
+        return;
+    }
     for (int k = 0; k < stepCount; ++k)
     {
         s.Flood(t.spawn, t.startLayer);
         Report(s, StepName(k));
+        if (k == 0 && s.Reached(square->at, 2.5f))
+        {
+            bool found = false;
+            wayRound("the fish market square", StepName(0), 0, found); // the town behind the sea gate
+        }
         if (!maximal)
         {
             g_intendedCells.push_back(s.Size());
@@ -712,15 +720,6 @@ void TestRoute(Body body)
         }
         if (IsLantern(k))
         {
-            // before the lantern the bastion beyond the terrace is not reached; the lantern stays on the scaffold
-            if (!maximal || kMaximalFails)
-            {
-                CHECK(!s.Reached(g_bastion, 2.0f));
-            }
-            else if (s.Reached(g_bastion, 2.0f))
-            {
-                wayRound("the west bastion", StepName(k), k, found);
-            }
             s.SetLantern(LanternSpot());
         }
         else
@@ -736,7 +735,8 @@ void TestRoute(Body body)
     }
     s.Flood(t.spawn, t.startLayer);
     Report(s, "all done");
-    CHECK(s.Reached(g_bastion, 2.0f));
+    // with every step done, the town behind the sea gate is open: its square, where the three ways part
+    CHECK(s.Reached(square->at, 2.5f));
 }
 
 } // namespace
@@ -776,7 +776,7 @@ int main(int argc, char** argv)
     }
     if (argc >= 4)
     {
-        // a way: test_route [every] x y z [things done, by number] [L: the lantern on the scaffold]
+        // a way: test_route [every] x y z [things done, by number] [L: the lantern at its spot]
         Solver s(Town(), body);
         for (int k = 4; k < argc; ++k)
         {
@@ -802,12 +802,7 @@ int main(int argc, char** argv)
     }
     (void)argc;
     (void)argv;
-    if (kStep > kBody.jumpHeight)
-    {
-        std::printf("  NOTE (KI-34): the solver climbs steps of %.2f m, the jump of the body is %.2f m:\n"
-                    "  the old town cannot be finished by the real body\n",
-                    static_cast<double>(kStep), static_cast<double>(kBody.jumpHeight));
-    }
+    CHECK(kStep + 0.15f <= kBody.jumpHeight + 1.0e-4f); // the solver never climbs what the real body cannot
     TestRoute(Body::Intended);
     TestRoute(Body::Maximal);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

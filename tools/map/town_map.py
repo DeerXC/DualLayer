@@ -140,7 +140,7 @@ def draw_levels(path):
 
 def run(out=None):
     """Draws the two sheets into `out` and prints the plan and its checks (the entry of `dlmap sheet`). Returns 1 when a check of the plan fails."""
-    out = out or os.path.join(HERE, "..", "..", "..", "docs", "images", "study")
+    out = out or os.path.join(HERE, "..", "..", "docs", "images", "map")
     os.makedirs(out, exist_ok=True)
     draw_plan(os.path.join(out, "town_plan.png"))
     draw_levels(os.path.join(out, "town_levels.png"))

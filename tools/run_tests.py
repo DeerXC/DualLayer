@@ -8,7 +8,7 @@ Usage, from any folder:
     python tools/run_tests.py -j 4             at most 4 builds / runs at the same time (default: the number of processors)
     python tools/run_tests.py --strict         warnings are errors (-Werror)
     python tools/run_tests.py --cxx clang++    another compiler (default: $CXX, then g++, then clang++, then c++)
-    python tools/run_tests.py --export         write data/town.dlt first (python tools/layout/city_model.py export)
+    python tools/run_tests.py --export         write data/town.dlt first (python tools/dlmap.py build)
 
 Where the sources of a test come from: the g++ line in the header comment of tests/test_<name>.cpp is the one list of them, so
 there is nothing to keep in step here. Each test is a program of its own that needs no window and no GPU. The tests that read
@@ -132,14 +132,14 @@ def main(argv):
         print("no C++ compiler found (g++, clang++): install one, or pass --cxx")
         return 2
     if args.export:
-        print("== writing data/town.dlt (a few minutes)")
-        code, text = run([sys.executable, str(ROOT / "tools" / "layout" / "city_model.py"), "export"], ROOT, 3600)
+        print("== writing data/town.dlt (about two minutes)")
+        code, text = run([sys.executable, str(ROOT / "tools" / "dlmap.py"), "build"], ROOT, 3600)
         print(text.strip().split("\n")[-1] if text.strip() else "")
         if code != 0:
             print(text)
             return 1
     if any(t.needs_town for t in tests) and not TOWN_FILE.exists():
-        print("data/town.dlt is missing: run with --export (or: python tools/layout/city_model.py export)")
+        print("data/town.dlt is missing: run with --export (or: python tools/dlmap.py build)")
         return 2
 
     out_dir = Path(args.out)

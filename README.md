@@ -4,7 +4,7 @@
 
 DualLayer is a 3D exploration puzzle without combat, set in two versions of one harbour town: A, the last calm evening before a great storm, and B, the same town twelve years later. What is done in the past is what twelve years make of it in the present: a seed planted in A is a tree in B, raw timber rots, an iron gate stays as it was left. Nothing done in the present changes the past. A lantern set down in A keeps a small piece of A standing in B. It is written in C++20 and Direct3D 11 without a game engine.
 
-**Status:** playable prototype (milestone `m2-layers`, in progress). The whole map has been redesigned on paper as data with automatic checks, and is now being rebuilt district by district; the puzzles on it, the story and the finale at the tower are specified in [docs/DESIGN.md](docs/DESIGN.md) and are not built yet. Known issues are listed in [CHANGELOG.md](CHANGELOG.md).
+**Status:** playable prototype (milestone `m2-layers`, in progress). The new map is in the game: the whole walled town, its harbour and coast, made by the map tool from a plan held to automatic checks. The first puzzle (the sea gate) is played; the other puzzles, the story and the finale at the tower are specified in [docs/DESIGN.md](docs/DESIGN.md) and are drawn but not built yet. Known issues are listed in [CHANGELOG.md](CHANGELOG.md).
 
 **Demo video:** not yet published.
 
@@ -13,7 +13,7 @@ DualLayer is a 3D exploration puzzle without combat, set in two versions of one 
 - **One rule, two worlds.** The only mechanic is switching between A and B. Opening a gate or pushing a crate in A changes what is found in B; the reverse never happens. Every puzzle is built on this single rule.
 - **Own engine code.** Rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath. No game engine and no other third-party library.
 - **Hand-painted light.** The sun of A and the moon of B cast shadows. Lamps are point lights. Sun in hard tones, cool shadows, drifting cloud shadows and light shafts give a painted look instead of a photographic one. One key shows the plain light for comparison. Ink lines (found from the depth buffer) and, in the present, a fine rain are full-screen passes over the picture.
-- **A map held to checks.** The structure of the whole town (places, ways, loops, one-way drops, reveals, a wall that nothing leads out of) is data in a Python study, with 97 automatic checks and pictures of every moment from every reveal, before any of it is modelled.
+- **A map tool with one entry.** `python tools/dlmap.py` holds the plan of the town (places, ways, loops, one-way drops, reveals, a wall that nothing leads out of) and its puzzles as data to about 240 automatic checks, draws any place in both moments, writes the town file of the game and starts the game on it. The file is read back by the same rules as the game's parser, and the tests prove that the first puzzle shuts the town until it is solved.
 - **Tests without a GPU.** Twenty-three logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is plain C++-compatible HLSL, so the tests run it on the CPU. A route solver plays the main path step by step and reports any way round a puzzle. One command (`tools/check.ps1`) runs the tests, a full Debug and Release build, a short play of the game and a repository check.
 
 ## Build and run
@@ -42,15 +42,15 @@ Requirements, keys, configuration and the check command are in [docs/BUILD.md](d
 | Collision and the walking body | `src/scene/TriMesh.h`, `src/scene/Moments.h`, `src/scene/Player.h` |
 | Light and shadows | `shaders/lighting.hlsli`, `src/render/ShadowMath.h`, `src/render/Lights.h` |
 | Route proof | `tests/test_route.cpp` |
-| Town generator (Python) | `tools/layout/city_model.py` |
+| The map tool (Python) | `tools/dlmap.py`, `tools/map/map_graph.py` (the plan), `tools/map/town_export.py` (the town file) |
 
 ## Documents
 
 | Document | Contents |
 |---|---|
 | [docs/DESIGN.md](docs/DESIGN.md) | The game and the reasons behind it: story, principles, the switch, the causal rule, favours, the finale, art, the map, puzzles, guidance, limits and proof |
-| [docs/BUILD.md](docs/BUILD.md) | Requirements, build, keys, configuration, the one-command check |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The code as built: one frame, modules, the town, the ledger, layers, light, collision, the map study |
+| [docs/BUILD.md](docs/BUILD.md) | Requirements, build, keys, configuration, the one-command check, the map tool |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The code as built: one frame, modules, the town, the ledger, layers, light, collision, the map tool |
 | [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Coordinate system, matrices, colour, depth, layers, naming |
 | [CHANGELOG.md](CHANGELOG.md) | Milestone records and known issues |
 

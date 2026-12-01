@@ -8,8 +8,8 @@ What:   the changed files are what differs from the last commit (staged, unstage
         affected when
           1. a changed file is one of its sources, or is reached from them through `#include "..."` (followed to any depth, looked up
              next to the including file, in src/, in tests/ and from the root, as the compiler's include path does), or
-          2. the code of the test names a data file (`"data/..."`, `"config/..."`) that changed; a change under tools/layout/ counts as
-             a change of data/town.dlt, which that tool writes.
+          2. the code of the test names a data file (`"data/..."`, `"config/..."`) that changed (the map tool writes data/town.dlt, and
+             `python tools/dlmap.py check` fails when it is older than the study).
         Everything is affected (all tests listed) when tests/run_tests.ps1 or this file changed, when a deleted file was under src/ or
         tests/, when the table of tests cannot be read, or when git cannot be asked.
 Output: lines that start with `# ` are for the person (what was found); every other line is the name of a test, in the order of the
@@ -124,7 +124,6 @@ def main(argv):
             print(name)
         return 0
 
-    town_data = any(c.startswith("tools/layout/") and not c.startswith("tools/layout/study/") for c in changed)   # the study does not write data/town.dlt
     affected = []
     reasons = {}
     for name, sources in rows:
@@ -136,8 +135,6 @@ def main(argv):
             hit = next((c for c in changed if c in data), None)
             if hit:
                 reasons[name] = "reads %s" % hit
-            elif town_data and "data/town.dlt" in data:
-                reasons[name] = "reads data/town.dlt, which tools/layout makes"
         if name in reasons:
             affected.append(name)
 

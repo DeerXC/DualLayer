@@ -306,7 +306,7 @@ The town reads as one town, not one orange, because palette, shapes and engine e
 5. **Three tiers of detail:** silhouette from 50 m, the rhythm of a facade at 10 to 30 m, sills and lanterns under 5 m; tier 3 is spent on landmarks, doors that are entered and the route.
 6. **The town is painted:** stone, plaster, tile and ground take blotches and rain stains from the style of the light.
 
-The palette is checked by `tools/layout/town_style.py`.
+The palette is the table of `tools/map/town_view.py` (`PAL`, B derived from A by `render3d.Look`).
 
 ### 6.10 Look development: ink and flat colour, warm against cool
 
@@ -356,9 +356,9 @@ The grammar is where the saving is: a hero building costs a function of its own,
 
 ## 7. The map
 
-### 7.1 The model
+### 7.1 The map tool
 
-The layout comes from one Python model, `tools/layout/city_model.py`, which draws both moments, checks every street against the slope limits and every joint of the main path for a step (section 11), and exports the town as data; the tests then walk every street with the real body. The map is now redesigned on paper first (7.16, 7.18); the model is updated and re-exported together with it, and will also write what guidance, the map and the ledger need: the goals of the main path, the beacons, the favours and the ageing facts of every place.
+The town is made by the map tool (`tools/dlmap.py`, docs/BUILD.md): the plan of 7.16 as data, built in volumes in both moments, held to its checks and written as the town file of the game; the tests then walk the town with the real body and prove that no way leads round the first puzzle. The tool will also write what guidance, the map and the ledger need as the puzzles are built: the goals of the main path, the beacons, the favours and the ageing facts of every place.
 
 ### 7.2 One hill town
 
@@ -399,9 +399,9 @@ The layout comes from one Python model, `tools/layout/city_model.py`, which draw
 - The optional connections between the ways (7.16) are never needed by a way.
 - A link is a connection, not a key: opened early it may let the player enter another way from the plaza, never past a puzzle of it.
 
-### 7.5 The model checked
+### 7.5 The town checked
 
-The model's checks keep streets within their slope limits (lanes 24 degrees, stairs 32) and starting and ending at the height of what they meet. They do not yet test the three ways as three; that is part of the redesign (section 11).
+The town is held to the plan's checks (`dlmap check`) and to the tests of the game: the route solver proves that nothing behind the sea gate is reached before it is opened, in both moments and with the best body the controller has, and the real body walks the quay, the gate and the stair behind it. Of the 92 ways of the plan the body walks 28 from end to end; the rest are lines between places that the town does not yet carry a walk along (KI-36). The three ways are not tested as three; that waits for their puzzles (section 11).
 
 ### 7.6 Compact and connected town
 
@@ -492,7 +492,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 ### 7.16 The structure of the map
 
-**Status: decided on paper, as data and pictures; not in the model.** The plan is `tools/layout/study/map_graph.py` (69 places, 92 ways, 97 checks); the pictures are `town_map.py` (plan and levels) and `town_view.py` (the town in volumes in A and B, with the buildings of `landmarks.py`, and checks of what a player would see).
+**Status: in the game.** The plan is `tools/map/map_graph.py` (69 places, 92 ways, 97 checks); the pictures are `town_map.py` (plan and levels) and `town_view.py` (the town in volumes in A and B, with the buildings of `landmarks.py`, and checks of what a player would see); `dlmap build` writes it as the town of the game.
 
 **Why the first plan was replaced.** It was three chains from one hub to the Rock, each way a line of puzzles with no place the player could choose to go to or come back to by another road. An explored map has several ways in, loops that return the player to a place by a new road, ways that open forward and never back, one-way drops, doors that a key or puzzle opens, and landmarks seen long before they are reached. The plan keeps three ways, each complete from the lower town, and adds the connections that give a choice.
 
@@ -558,7 +558,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 ### 7.18 Making and judging the map
 
-**Three locks,** in this order; a change goes back to the earliest it touches: **paper** (the data in `map_graph.py` with its 97 checks, and pictures in volumes: a change is a line of data and a picture minutes later), **clay** (one district at a time: terraces, streets and lots as data, rays for what is seen, numbers for what is walked), and **the model** (the district into `city_model.py`, then the route solver and tests, then the buildings as volumes).
+**Three locks,** in this order; a change goes back to the earliest it touches: **paper** (the data in `map_graph.py` with its 97 checks, and pictures in volumes: a change is a line of data and a picture minutes later), **clay** (one district at a time: terraces, streets and lots as data, rays for what is seen, numbers for what is walked), and **the game** (the district into the town file by `dlmap build`, then the route solver and the tests, then the play).
 
 **Three batches.** The frame (three entries, main way, keepers, wall walk, quay with customs house: still a line, only for proving the route); the loops (the loops, dead ends and their rewards, rooms, shortcuts home: no longer a line); the height (roof islands, wall ring, aqueduct, church gallery, piers). If time is short the third goes first (the aqueduct and the second roof island first).
 
@@ -578,7 +578,7 @@ Every way is made from the one ledger (3.9) and a few templates. Each puzzle is 
 
 ### 8.0 The design language
 
-The puzzles are written as cards (`tools/layout/study/puzzle_cards.py`: 26 cards, 121 checks, held to the table of 3.9, to the body and to the plan), and their moments of understanding are drawn from the same data (`tools/layout/study/puzzle_view.py`: the same place from the same camera in A, in B before the act and in B after it, for T2, T4, T5, W3, E3 and N3), so that the design is frozen as data and as pictures and not as taste. Its language is small.
+The puzzles are written as cards (`tools/map/puzzle_cards.py`: 26 cards, 121 checks, held to the table of 3.9, to the body and to the plan), and their moments of understanding are drawn from the same data (`tools/map/puzzle_view.py`: the same place from the same camera in A, in B before the act and in B after it, for T2, T4, T5, W3, E3 and N3), so that the design is frozen as data and as pictures and not as taste. Its language is small.
 
 - **One sentence.** In B there is a result with no cause; in A there is the cause; do it once and come back. The answer is always: that is why it looks like this now.
 - **Three nouns.** A puzzle is about a *thing* (pushed, laid, turned), a *person* (given something to keep) or the *light* (the lantern). The teaching ground teaches each once (T3 the winch, T2 the woman and her olive, T4 the lantern across a gap), and then each way goes deep in one: the west in the person (what a person keeps, he puts where it grows), the east in the thing (water carries weight, and what it carries is what it leaves), the north in the light (a circle is a piece of the past that can be put down where it is needed). Each way has one act that only it asks (give, dam, place) and asks four different acts in its four beats, so no way is one puzzle four times.
@@ -744,8 +744,8 @@ Proof is by tests that need no window and no GPU (`tests/`): the route solver pl
 ## 12. Order of work and acceptance
 
 1. **Movement:** third-person movement, sprint, a jump and a visible lantern, tuned against a tight alley, a raised ledge and a switch in the air.
-2. **The map, paper first** (7.18): structure, reveals, coast, then the puzzles on paper as cards (8.0): the way beats, the teaching stations, the moment of understanding of each way, the favours and the shortcuts home. The picture of each moment of understanding is drawn before the model.
-3. **The map in the model,** one district at a time, the harbour first; the buildings are made with it, landmarks with the most care. Then baked occlusion and light probes on the frozen geometry.
+2. **The map, paper first** (7.18): structure, reveals, coast, then the puzzles on paper as cards (8.0): the way beats, the teaching stations, the moment of understanding of each way, the favours and the shortcuts home. The picture of each moment of understanding is drawn before the game has it.
+3. **The map in the game:** the whole town is in (2026-12-01) with the first puzzle played (the sea gate); next, the ways the body does not walk (KI-36), the puzzles one district at a time, the harbour first, then baked occlusion and light probes on the frozen geometry.
 4. **The ledger into the new map:** the facts of every place in the town file, B computed from A, growth, rot and keeping in the game, the held thing, the first seed, the lens.
 5. **The three ways, then favours and people:** each way with three beats and a keeper, each tested uncoached; seven favours (the woman and three pairs); zero, some and all favours give the same route.
 6. **The tower:** prototype the door, three floors, the last flight and the belfry, then the sweep (the ripple at slow speed, the ledger resolved in order of distance); verify the route in each of the six orders and all three looks of the ending.
@@ -775,7 +775,7 @@ The decisions that hold now. How each came about is in the [Changelog](../CHANGE
 
 - **The ledger:** the five facts of every place and which objects carry a subject; tree sizes and the height of the heap to tune in play. Silt and prop are the least tried; growth is the most visible. A rule is added only after a puzzle that needs it has failed with the ones that are there.
 - **The held thing:** which small things exist besides seeds, and whether the free hand is a rule the player feels or only a limit.
-- **The favours:** the seven are decided (4); open are the gifts of each pair in the model and the thresholds of the three looks of the ending. **The ledger needs three keeper rows** (a roofer takes tarred timber, a sailmaker and a tanner take canvas) with their tests, before the pairs of the east and the north can be built.
+- **The favours:** the seven are decided (4); open are the gifts of each pair in the game and the thresholds of the three looks of the ending. **The ledger needs three keeper rows** (a roofer takes tarred timber, a sailmaker and a tanner take canvas) with their tests, before the pairs of the east and the north can be built.
 - **The tower:** the order and layout of the floors, whether each needs the lantern, whether the last flight (one jump, one switch in the air, 3 m) is fair and a pleasure. A prototype decides.
 - **The belfry and the ending:** whether giving the flame reads as a cost and not a punishment; the cost of the storm; the length of the sweep (25 to 40 s); whether a long press to skip is enough.
 - **The lines of the people:** one short line each in Japanese.

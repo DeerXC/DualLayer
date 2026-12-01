@@ -8,10 +8,10 @@ The code as built: one program that loads the town as data and walks a body thro
 |---|---|
 | `src/` | the game: `core`, `scene`, `render`, `app` and `main.cpp` (see Modules) |
 | `shaders/` | HLSL, compiled by the game at start |
-| `data/` | `town.dlt`, the town as data, written by the layout model |
+| `data/` | `town.dlt`, the town as data, and `town.source`, the hash of the map it was built from: both written by `python tools/dlmap.py build` |
 | `config/` | `default.ini`, every tunable value |
 | `tests/` | the logic tests, `check.h` (the shared check macro) and `run_tests.ps1` (MSVC) |
-| `tools/` | `check.ps1` (the one-command check on Windows); `run_tests.py` (the same tests with g++ or clang++ on any system); `layout/` is the layout model of the town in Python: `city_model.py` (the model and the export), `architecture.py` (the buildings and the kit), `town_style.py` (the palette), their checks, and `study/` (the map study, see below) |
+| `tools/` | `check.ps1` (the one-command check on Windows); `run_tests.py` (the same tests with g++ or clang++ on any system); `affected_tests.py` (which tests a change can reach); `dlmap.py` (the map tool) and `map/` (its modules, see The map tool) |
 | `docs/` | design, build, architecture and conventions |
 
 ## One frame
@@ -84,12 +84,12 @@ A dependency only points down. `app` is the game loop and the only place that re
 
 ## The town
 
-The layout model `tools/layout/city_model.py` checks itself and writes the town as data (`python tools/layout/city_model.py export` writes `data/town.dlt`). `scene/Town.h` reads it: the lights and materials of the two moments, the stations of the main path, the middle lines of the streets, the lamps, and the polygons with their moment and kind (solid, terrain, overlay, water).
+The map tool writes the town as data (`python tools/dlmap.py build` writes `data/town.dlt`; see The map tool). `scene/Town.h` reads it: the lights and materials of the two moments, the steps of the main path, the places and the ways of the plan, the lamps, the overlooks, the lamps of the signal mast, the plan of the map, and the polygons with their moment and kind (solid, terrain, overlay, water).
 
-- **Drawn:** `TownData::BakeLayer` gives one batch per moment, each polygon a fan of triangles with one normal, from both sides (the model's polygons have no fixed winding; terrain and water only from above). `BakeWater` gives the water of A for its own pass.
+- **Drawn:** `TownData::BakeLayer` gives one batch per moment, each polygon a fan of triangles with one normal, from both sides (the polygons of the town file have no fixed winding; terrain and water only from above). `BakeWater` gives the water of A for its own pass.
 - **Solid:** `TownData::BuildMesh` gives a `TriMesh` per moment (solid and terrain polygons); `TriMesh::PushOut` moves a ball out of them. `Moments` holds both and the circle of the lantern. A query writes nothing, so any number may run on one mesh at the same time.
 - **The lantern:** set down in A it keeps a sphere of A (3.5 m) in B. `Moments::PushOut` in B takes a triangle of A when its nearest point to the ball lies inside the sphere, of B when outside. Drawn: in B the static batch of B without the inside of the sphere, then the batch of A in A's light only inside it, with a warm rim (`LanternClip` in `shaders/models.hlsl`). The water of A is water inside the sphere in B.
-- **Things that change** (`scene/Things.h`): from the model (a verb, a handle and boxes, each in its moments and one state). E at a handle in A opens the thing in A and B at once; in B it does nothing; an opening that would close on the body is refused. The boxes of the present state are extra solids, drawn as cubes.
+- **Things that change** (`scene/Things.h`): from the town file (a verb, a handle and boxes, each in its moments and one state). E at a handle in A opens the thing in A and B at once; in B it does nothing; an opening that would close on the body is refused. The boxes of the present state are extra solids, drawn as cubes.
 - **The loop:** `TownSession` walks, switches, opens a thing or sets the lantern down, sinks in water, falls and returns to the last place the body stood still on (one where it stands in both moments without the circle, so a return never ends in a wall or the air).
 
 ## The ledger
@@ -141,7 +141,7 @@ The sea wall hides the bell tower from the quay in both moments (`tests/test_fir
 
 ## The map
 
-The model writes the plan of both moments (cells of 0.5 m, a class each: water, cliff, building, street) and the overlooks. `MapMemory` marks the cells the body has been near, has looked over from an overlook or has lit by solving a puzzle, and holds the markers. `MapView` draws two sheets of tracing paper into the overlay batch (neutral ink for both moments, warm for A, cool for B) as smooth shapes (2 x 2 averages cut along a level), the fog over what is not seen, the rings of the puzzles to solve, the things in their present state, the player, the lantern, the tower and the markers; it needs no pass of its own. Ink and fog are kept in a `MapCache` and made again only when what they show changes. While it is open `TownSession` stands still and the pointer is free.
+The map tool writes the plan of both moments (cells of 0.5 m, a class each: water, cliff, building, street) and the overlooks. `MapMemory` marks the cells the body has been near, has looked over from an overlook or has lit by solving a puzzle, and holds the markers. `MapView` draws two sheets of tracing paper into the overlay batch (neutral ink for both moments, warm for A, cool for B) as smooth shapes (2 x 2 averages cut along a level), the fog over what is not seen, the rings of the puzzles to solve, the things in their present state, the player, the lantern, the tower and the markers; it needs no pass of its own. Ink and fog are kept in a `MapCache` and made again only when what they show changes. While it is open `TownSession` stands still and the pointer is free.
 
 ## The overlay
 
@@ -151,9 +151,23 @@ The model writes the plan of both moments (cells of 0.5 m, a class each: water, 
 
 `Present` reports a removed or reset device; `Device` only sets `Lost()`. `TownSession::RecoverDevice` then shuts down the `Gpu` object (every GPU object in one place), makes a new `Device` and initialises everything again (`Gpu::Recover`), at most five times per run. The town, the body and the camera live outside it and are kept. F9 runs the same path for testing.
 
-## The map study (offline)
+## The map tool
 
-`tools/layout/study/` is the paper and clay stage of the map (`docs/DESIGN.md` 7.18). It is not part of the game and the model does not import it. `render3d.py` is a software renderer (a NumPy z-buffer with a shadow map, three hard steps of light, paint from noise and an ink line from depth and normals); `house_study.py` and `study_check.py` are the street study of 6.12; `map_graph.py` is the plan of the whole map as data with its 97 checks; `town_map.py` draws it; `landmarks.py` writes the buildings of consequence in A and B; `town_view.py` builds the plan as a town in volumes (the wall as data in `WallModel`, the land outside as `Terrain`, the ground inside as terraces, ways as slabs and stairs, houses, landmarks, the coast) and draws it in A and B with its checks; `puzzle_cards.py` holds the puzzles as cards, checked against the plan, the jump of `config/default.ini` and the rows of `scene/Ledger.h`; `puzzle_view.py` draws their moments of understanding (A, B before the act, B after it) on the study town. Converting the study to the model's convex polygons, kinds and palette (`town_style.py`) is the open step S4c. `dlt.py` writes, and reads back by the rules of `scene/Town.h`, the file that the game loads; `study_export.py` makes it from the study town (a polygon of three vertices for each triangle, the plan's places and ways, lamps from the lanterns, a plan for the map) so that the study can be walked in the real renderer before it is modelled (`dlmap play`). That is a way to look, not the conversion of S4c: it keeps neither the model's convex polygons nor its palette. `tools/dlmap.py` is the one entry of the map tool (check, plan, cards, sheet, view, export, play, lint, clean); `checks.py` is the one way that the study counts what passes and fails (`Report`); `lint.py` is the check for code that nothing reads, which `dlmap check` runs; the world of the scenes is built once and kept in `build/dlmap/` (a hash of the files of the tool names it). The files of the study have no `main` of their own: each has a `run` or `run_views` that the entry calls.
+`tools/dlmap.py` is the one entry (check, plan, cards, street, sheet, view, build, play, lint, clean); its modules are in `tools/map/`, Python 3 with NumPy (Pillow for pictures, Matplotlib for the sheets). It is not part of the game: the game reads only what it writes.
+
+| Module | Job |
+|---|---|
+| `map_graph.py` | the plan of the whole map as data (places, ways, loops, drops, reveals) and its checks |
+| `puzzle_cards.py` | the puzzles as cards, held to the plan, to the jump of `config/default.ini` and to the rows of `src/scene/Ledger.h`, which it reads back |
+| `town_view.py` | the plan built as a town in volumes: the wall (`WallModel`), the land outside (`Terrain`), the ground inside as terraces, ways as slabs and stairs (a stair is drawn as steps and stood on as the ramp under their noses: the body has no step up), houses, the harbour, the coast; its checks (`check_town`: nothing leads out of the town, the reveals see what they show) |
+| `landmarks.py`, `house_study.py` | the buildings of consequence and the houses, in A and in B; `street_check.py` holds the street of houses to the rules of `docs/DESIGN.md` 6.12 |
+| `puzzle_view.py` | the six puzzle scenes added to the town, drawn in A, in B before the act and in B after it |
+| `render3d.py` | a software renderer (a NumPy z-buffer with a shadow map, three hard steps of light, paint from noise, an ink line from depth and normals): pictures to judge shapes and colours |
+| `town_export.py` | the town and its scenes as the file of the game: a polygon of three vertices for each triangle, its kind (what a body goes through is an overlay), the plan's places and ways as places and streets, the sea gate as the one thing that changes, the lamps of the mast, the overlooks, the plan of the map, the first frame |
+| `dlt.py` | the writer of `data/town.dlt` and a reader with the rules of `TownData::Parse`; the light of the two moments (`LIGHT`, read by `tests/test_style.cpp`) |
+| `lint.py`, `checks.py` | code that nothing reads (a dead function, an unused import or local, a dead branch, a name defined twice) fails `dlmap check`; `Report` is the one way the tool counts checks |
+
+The town takes a minute to build; it is kept in `build/dlmap/` under a hash of the modules that make it, so a picture or a file after the first costs seconds. `data/town.source` holds the hash of the map that `data/town.dlt` was built from: `dlmap check` fails when they differ, and `tools/check.ps1` builds the file again before the tests read it.
 
 ## Tests
 

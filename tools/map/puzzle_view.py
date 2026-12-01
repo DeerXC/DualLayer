@@ -1,4 +1,4 @@
-"""puzzle_view.py - the moments of understanding of the map drawn (docs/DESIGN.md 8.0, 8.4): for a puzzle of tools/layout/study/puzzle_cards.py the same place from the same camera in three
+"""puzzle_view.py - the moments of understanding of the map drawn (docs/DESIGN.md 8.0, 8.4): for a puzzle of tools/map/puzzle_cards.py the same place from the same camera in three
 states, so that the author can judge whether the "of course!" is there before anything is modelled:
 
     A     the past, with the act done (the lantern set down, the seed planted, the crates in the lock) and the circle of the lantern where there is one;
@@ -9,7 +9,7 @@ It is a study: the town is the one of town_view.py (a `Town` built the same way)
 and its catwalk from puzzle_cards.CARDS, so a number is written once), and the three states are three filters of one scene: a triangle of the world "B0" is drawn in B before the act and a
 triangle of "B1" in B after it.
 
-    python tools/dlmap.py view t2 t4 ...        the scenes (t2, t4, t5, w3, e3, n3) into docs/images/study/puzzle_*.png
+    python tools/dlmap.py view t2 t4 ...        the scenes (t2, t4, t5, w3, e3, n3) into docs/images/map/puzzle_*.png
     python tools/dlmap.py check --full           builds the things of every scene and holds them to the cards
 """
 import copy
@@ -49,6 +49,18 @@ def yaw_x_to(dx, dz):
 def yaw_z_to(dx, dz):
     """The turn about y (degrees, for Scene.rot) that takes the local +z onto the direction (dx, dz) of the plan."""
     return math.degrees(math.atan2(dx, dz))
+
+
+def picture_only(fn):
+    """What a picture shows and the game makes itself (the traveller, the lantern set down and its circle): the triangles that `fn` adds are listed in
+    `S.picture_only` as (first, end), and town_export.py leaves them out of the town file."""
+    def wrapped(S, *args, **kwargs):
+        first = S.mark()
+        out = fn(S, *args, **kwargs)
+        S.__dict__.setdefault("picture_only", []).append((first, S.mark()))
+        return out
+    wrapped.__doc__ = fn.__doc__
+    return wrapped
 
 
 def beam(S, a, b, t, mat, world="both", up=(0.0, 1.0, 0.0)):
@@ -100,6 +112,7 @@ def person(S, x, y, z, yaw, robe, world="both", scale=1.0, old=False, hood=None,
     S.shift(m, (x, y, z))
 
 
+@picture_only
 def traveller(S, x, y, z, yaw, world="both"):
     """The traveller: a long blue-grey cloak with an amber lining, a hood, a lantern in the right hand (docs/DESIGN.md 6.7)."""
     person(S, x, y, z, yaw, "cloak", world, hood="cloak", lantern=True)
@@ -135,6 +148,7 @@ def seed_bag(S, x, y, z, world):
     S.cyl(x, z - 0.2, 0.05, y + 0.12, y + 0.24, 6, "olive_leaf", world, r1=0.02)
 
 
+@picture_only
 def lantern_stand(S, x, y, z, world="both"):
     """The lantern set down: a small iron post and the lantern on it (the glass is 0.9 m over the floor)."""
     S.cyl(x, z, 0.05, y, y + 0.66, 6, "iron", world)
@@ -143,6 +157,7 @@ def lantern_stand(S, x, y, z, world="both"):
     S.cyl(x, z, 0.20, y + 1.02, y + 1.08, 8, "iron", world, r1=0.10)
 
 
+@picture_only
 def circle_of_light(S, cx, cy, cz, floor_y, world, r=pc.CIRCLE, motes=True):
     """The circle of the lantern (a sphere of 3.5 m): the ring where it meets the floor under it, a thin ring in the air at its rim, and motes on its surface."""
     dy = cy - floor_y
@@ -552,7 +567,7 @@ def all_scenes_world(base=None):
 
 def run_scenes(keys=None, out=None, ss=1, size=(1280, 720), base=None, detail=False):
     """Draws the states of each scene into `out` as puzzle_<scene>_<state>.png (the entry of `dlmap view`). Returns 0."""
-    out = out or os.path.join(HERE, "..", "..", "..", "docs", "images", "study")
+    out = out or os.path.join(HERE, "..", "..", "docs", "images", "map")
     keys = list(keys or SCENES)
     for k in keys:
         if k not in SCENES:
