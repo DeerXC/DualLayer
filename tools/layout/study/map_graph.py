@@ -4,7 +4,8 @@ file, so a change of the plan is a change of a line here.
 
 A node is a place of the plan: (name, district, x, z, y, kind). x is east, z is north, y is up (metres; the positions are the plan's and are found in the clay studies).
 An edge is (a, b, kind, moments, one_way): kind is walk, stair, lift, wall (the wall walk), roof (a link between roofs), gate (a way that a puzzle opens), link (a way that
-opens when a way is finished), drop (one way, down), bonly and aonly (a way that only the present or only the past has); moments is "AB", "A" or "B".
+opens when a way is finished), drop (one way, down), bonly and aonly (a way that only the present or only the past has), arcade (a way through a building:
+the hall of arches, the foot of the clock tower); moments is "AB", "A" or "B".
 
     python tools/layout/study/map_graph.py            the numbers of the plan and its checks (about a second); exit code 1 when a check fails
 """
@@ -26,8 +27,8 @@ NODES = {
     "fm": ("fish market square", "SF", 0, -37, 0, "hub"),
     "lp": ("lamplighter court", "SF", 30, -39, 0, "room"),
     "ov": ("rim lookout", "SF", -14, -29, 3, "view"),
-    "swW": ("sea-wall platform W", "SF", -22, -60, -0.5, "view"),
-    "swE": ("sea-wall platform E", "SF", 24, -61, -0.5, "view"),
+    "swW": ("sea-wall platform W", "SF", -22, -60, 1, "view"),
+    "swE": ("sea-wall platform E", "SF", 24, -61, 1, "view"),
     "gW": ("west exit", "SF", -28, -35, 0, "node"),
     "gE": ("east exit (the fork)", "SF", 48, -33, 3, "node"),
     "wf": ("foot of the market stairs", "W", -50, -35, 0, "node"),
@@ -81,6 +82,15 @@ NODES = {
     "bt": ("tower breach (B)", "R", 0, 10, 24, "secret"),
     "tt": ("belfry", "R", 0, 8.5, 40, "goal"),
     "cw": ("cliff way", "N", 3, 30, 22, "link"),
+    # the quay (a closed harbour: the only place outside the wall that the player may go to; four places off the quay, each with a reward)
+    "dg": ("customs house", "SF", 18, -74, -6, "room"),
+    "pr": ("end of the pier", "SF", -24, -104, -6.5, "view"),
+    "by": ("boatyard", "SF", 34, -70, -6, "room"),
+    "mo": ("mole beacon", "SF", 14, -128, -3.9, "view"),
+    # the lower town: a tavern on the way west, so that the fork behind the lane has three ways
+    "tv": ("lantern tavern", "SF", -14, -47, -3, "room"),
+    # the west: the market hall, a hall of arches that is a way through
+    "mh": ("market hall", "W", -36, 18, 11, "room"),
 }
 
 EDGES = [
@@ -100,7 +110,17 @@ EDGES = [
     ("ws", "uh", "walk", "AB", 0), ("uh", "th", "walk", "AB", 0), ("uh", "tn", "walk", "AB", 0), ("tn", "ch", "gate", "AB", 0), ("ch", "th", "walk", "AB", 0),
     ("uh", "gh", "gate", "AB", 0), ("gh", "wln", "walk", "AB", 0), ("wln", "wle", "walk", "AB", 0), ("gh", "cs", "walk", "AB", 0), ("cs", "wpo", "stair", "AB", 0),
     ("wpo", "nb", "stair", "AB", 0), ("wd", "nw", "wall", "AB", 0), ("nw", "ghT", "gate", "AB", 0), ("ghT", "gh", "stair", "AB", 0), ("wpo", "cw", "link", "AB", 0),
-    ("cw", "rp", "link", "AB", 0), ("rp", "chR", "walk", "AB", 0), ("rp", "tw", "gate", "AB", 0), ("chR", "cg", "roof", "A", 0), ("cg", "bt", "gate", "B", 0),
+    ("cw", "rp", "link", "AB", 0),
+    # the quay: four places off the quay, each a dead end with a reward (REWARDS)
+    ("q", "dg", "walk", "AB", 0), ("q", "pr", "walk", "AB", 0), ("q", "by", "walk", "AB", 0), ("q", "mo", "stair", "AB", 0),
+    # lanes between places that stood apart, so that a hill town has more than its streets
+    ("j0", "tv", "walk", "AB", 0), ("tv", "gW", "walk", "AB", 0), ("cu", "lp", "walk", "AB", 0), ("ww", "wg", "walk", "AB", 0), ("ml", "wt", "walk", "AB", 0), ("th", "gh", "walk", "AB", 0),
+    ("mh", "gt", "walk", "AB", 0),
+    # ways through a building: under the clock tower, through the market hall
+    ("ct", "wg", "arcade", "AB", 0), ("sc", "mh", "arcade", "AB", 0),
+    # the shortcuts back to the lower town, opened by a key (DESIGN 7.4: the one walk back is 20 s and opens a shortcut)
+    ("wb", "gW", "drop", "AB", 1), ("wt", "l1", "drop", "AB", 1), ("wpo", "ws", "drop", "AB", 1),
+    ("rp", "chR", "walk", "AB", 0), ("rp", "tw", "gate", "AB", 0), ("chR", "cg", "roof", "A", 0), ("cg", "bt", "gate", "B", 0),
     ("tw", "tt", "stair", "AB", 0), ("bt", "tt", "stair", "B", 0),
 ]
 
@@ -127,15 +147,27 @@ REWARDS = {
     "swW": ("view", "the quay, the wrecks of the boats and the lighthouse of the headland"),
     "swE": ("view", "the east hills inside and outside the wall and the first lock below"),
     "ww": ("story", "the weaver and her loom: what she says in A is the cloth that hangs in B"),
+    "dg": ("story", "the customs officer: the ledger of the last fair, and what he stamps in A is the mark that the ledger keeps in B"),
+    "pr": ("favour", "the sailmaker's boy on the pier: a line to be made fast in A holds a wreck in B"),
+    "by": ("story", "the shipwright and the hull on the slip: unfinished in A, the bare frame that the quay's wreck is built on in B"),
+    "mo": ("view", "the town from the sea, the lighthouse on its headland and the mast over the town: the best look at what the game asks"),
 }
 
 # The landmarks and the places that must see them (lures): a design intent that `lure_search.py` proves on the model; the checks here only hold the list.
-LANDMARKS = {"mast": (0, 8.5), "clock tower": (-52, 17), "water tower": (84, 26), "tannery chimney": (40, 38), "night bell tower": (14, 86), "theatre": (22, 40)}
+LANDMARKS = {"mast": (0, 8.5), "clock tower": (-52, 17), "water tower": (84, 26), "tannery chimney": (40, 38), "night bell tower": (14, 86), "theatre": (22, 40), "lighthouse": (86, -104)}
 SIGHTS = {"ov": ["mast", "clock tower", "water tower", "tannery chimney"], "wa": ["water tower"], "wb2": ["theatre", "water tower"], "wc": ["mast"], "wpo": ["mast", "clock tower", "water tower"],
-          "wb": ["mast"], "th": ["mast"]}
+          "wb": ["mast"], "th": ["mast"], "mo": ["lighthouse", "mast", "clock tower"], "pr": ["lighthouse", "mast"], "q": ["lighthouse"]}
+
+# How a place feels (docs/DESIGN.md 7.16, rule 12): tight (a lane, a stair, an arch: the walls are close), open (a square or a court: the walls stand back) or vista (a place that sees the
+# town, the sea or a landmark far off). Compression and release gives a walk its rhythm: a way is a run of tight places that opens, and what it opens on is a view or a square.
+FEEL = {"fm": "open", "gW": "tight", "wf": "tight", "wp": "open", "sc": "tight", "wb": "vista", "lp": "open", "gE": "tight", "ef": "tight", "l1": "open", "l2": "tight", "l3": "open", "l4": "tight",
+        "wt": "vista", "w0": "tight", "wa": "vista", "wb2": "vista", "wc": "vista", "wd": "vista", "ws": "tight", "uh": "open", "gh": "tight", "cs": "tight", "wpo": "vista", "j0": "tight",
+        "tv": "open", "ct": "tight", "wg": "tight", "mh": "open", "gt": "open", "cu": "open", "cl": "tight"}
+MAIN_WAYS = {"west": ["j0", "fm", "gW", "wf", "wp", "sc", "wb"], "east": ["j0", "fm", "lp", "gE", "ef", "l1", "l2", "l3", "l4", "wt"],
+             "north": ["j0", "fm", "lp", "gE", "w0", "wa", "wb2", "wc", "wd", "ws", "uh", "gh", "cs", "wpo"]}
 
 TIERS = ((0.0, 14.0, "low"), (14.0, 30.0, "middle"), (30.0, 99.0, "high"))
-KINDS = ("walk", "stair", "lift", "wall", "roof", "gate", "link", "drop", "bonly", "aonly")
+KINDS = ("walk", "stair", "lift", "wall", "roof", "gate", "link", "drop", "bonly", "aonly", "arcade")
 
 
 def tier(y):
@@ -297,7 +329,7 @@ def check_plan():
     dead = [i for i in ids if degree[i] == 1 and NODES[i][5] not in ("start", "goal")]
     check(all(i in REWARDS and REWARDS[i][0] in ("view", "story", "shortcut", "favour") for i in dead), "every dead end gives a view, a story, a shortcut or a favour (%s)" %
           ", ".join(sorted(i for i in dead if i not in REWARDS)) or "none")
-    check(all(i in dead for i in REWARDS), "every reward belongs to a dead end")
+    check(all(i in ids for i in REWARDS), "every reward belongs to a place of the plan")
     # one way, and the moments
     one = [(a, b) for a, b, k, m, o in EDGES if o]
     check(len(one) >= 2 and all(idx[frozenset(p)][0] == "drop" for p in one), "the one-way ways are drops (%d)" % len(one))
@@ -311,6 +343,19 @@ def check_plan():
     # the levels
     levels = collections.Counter(tier(NODES[i][4]) for i in ids)
     check(all(levels[t] >= 8 for _, _, t in TIERS), "each of the three tiers has at least 8 places (%s)" % dict(levels))
+    # the rhythm of each main way: it is tight and open in turn (at least two releases), it ends on a view, and it never has three tight places in a row
+    for way, seq in MAIN_WAYS.items():
+        feel = [FEEL.get(i, "tight") for i in seq]
+        releases = sum(1 for a, b in zip(feel, feel[1:]) if a == "tight" and b != "tight")
+        check(releases >= 2 and feel[-1] in ("vista", "open") and "vista" in feel, "the %s way has a rhythm: %d releases, and a view (%s)" % (way, releases, " ".join(f[0] for f in feel)))
+        check(all(feel[k:k + 3] != ["tight"] * 3 for k in range(len(feel))), "the %s way never has three tight places in a row" % way)
+        check(all(i in ids for i in seq) and all(frozenset(p) in idx for p in zip(seq, seq[1:])), "the %s way is a chain of ways of the plan" % way)
+    # the shortcuts back: each keeper gets a way down to the lower town that opens one way
+    for keeper in ("wb", "wt", "wpo"):
+        check(any(a == keeper and o for a, b, k, m, o in EDGES), "%s has a shortcut down (a one-way drop)" % NODES[keeper][0])
+    # the harbour is the only place outside the town that the player may go to: every place of the quay but the start gives a reward
+    quay = [i for i in ids if NODES[i][4] < -3.5]
+    check(all(i in REWARDS or i in ("q", "sg") for i in quay), "every place of the quay but the start and the gate gives a reward (%s)" % (", ".join(sorted(i for i in quay if i not in REWARDS and i not in ("q", "sg"))) or "none"))
     # the lures
     check(all(s in LANDMARKS for v in SIGHTS.values() for s in v) and all(i in ids for i in SIGHTS), "the sights name places and landmarks of the plan")
     return failed, total

@@ -384,7 +384,7 @@ def render(scene, world, cam, palette, kinds, emissive=(), ss=2, shadow_res=3072
     """Draws one world of the scene. palette: material -> (r, g, b) of A; kinds: material -> kind of paint ('plaster', 'stone', 'tile', ...); emissive: materials that
     give their own light (a lit window). ss: the picture is drawn ss times larger in each direction and averaged down. shadow_box: (low, high) corners of the part of the
     scene that casts and receives shadow (a small box gives a sharper map; outside it everything is lit). fog: how fast the air takes a far surface toward the fog colour (1 / metres; a view of a whole town
-    wants a fifth of the default). ink_fade: (near, far) metres between which the lines of the ink fade out (None: they do not). Returns an RGB image (H, W, 3) of floats at the size of the camera."""
+    wants a fifth of the default). Returns an RGB image (H, W, 3) of floats at the size of the camera."""
     look = Look(world)
     sel = [i for i, w in enumerate(scene.worlds) if w in ("both", world)]
     tris = [scene.tris[i] for i in sel]
