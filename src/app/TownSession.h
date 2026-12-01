@@ -8,8 +8,7 @@
 //           player has seen of the map and the markers they left, and the state of the camera and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc gives it back, a second Esc quits),
-//           the arrow keys turn as well, Shift sprints, Space jumps (held = the full jump, a tap = a small hop) and
-//           climbs a ledge, Tab switches the moment (A, the past <-> B, the present), E opens a thing of the past or
+//           the arrow keys turn as well, Shift sprints, Space jumps (one height, and no climb), Tab switches the moment (A, the past <-> B, the present), E opens a thing of the past or
 //           sets the lantern down / takes it up, H asks the lantern for more help (docs/DESIGN.md 10.3), L looks at the
 //           light in parts (everything, no shadows, no lamps, only the shadow of the sun, only the lamps:
 //           docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
@@ -80,7 +79,6 @@ class TownSession
         double seconds = 0.0;      ///< the same as a double (the frame rate)
         CameraInput keys;          ///< the movement keys
         bool jumpPressed = false;  ///< Space went down in this frame
-        bool jumpHeld = false;     ///< Space is down
         bool usePressed = false;   ///< E went down
         bool resetPressed = false; ///< R went down
         bool walking = false;      ///< the body walks (not flying, not without collision)

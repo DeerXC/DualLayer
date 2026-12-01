@@ -77,7 +77,6 @@ NODES = {
     "chR": ("church", "R", 0, 1, 14, "node"),
     "cg": ("church gallery", "R", 0, 1, 25, "secret"),
     "tw": ("tower door", "R", 0, 8.5, 14, "gate"),
-    "bt": ("tower breach (B)", "R", 0, 10, 24, "secret"),
     "tt": ("belfry", "R", 0, 8.5, 40, "goal"),
     "cw": ("cliff way", "N", 3, 30, 22, "link"),
     # the land gate in the north-west wall: the road that the traveller came by long after the storm; shut in A (the bridge drawn up), fallen in B (the bridge in the ditch)
@@ -120,9 +119,9 @@ EDGES = [
     # ways through a building: under the clock tower, through the market hall
     ("ct", "wg", "arcade", "AB", 0), ("sc", "mh", "arcade", "AB", 0),
     # the shortcuts back to the lower town, opened by a key (DESIGN 7.4: the one walk back is 20 s and opens a shortcut)
-    ("wb", "gW", "drop", "AB", 1), ("wt", "l1", "drop", "AB", 1), ("wpo", "ws", "drop", "AB", 1),
-    ("rp", "chR", "walk", "AB", 0), ("rp", "tw", "gate", "AB", 0), ("chR", "cg", "roof", "A", 0), ("cg", "bt", "gate", "B", 0),
-    ("tw", "tt", "stair", "AB", 0), ("bt", "tt", "stair", "B", 0),
+    ("wb", "gW", "drop", "AB", 1), ("wt", "l1", "drop", "AB", 1), ("wpo", "th", "drop", "AB", 1),
+    ("rp", "chR", "walk", "AB", 0), ("rp", "tw", "gate", "AB", 0), ("chR", "cg", "roof", "A", 0),
+    ("tw", "tt", "stair", "AB", 0),
 ]
 
 # The loops that the player can feel: (name, the places in order, the row of the table of 3.9 that makes the two moments differ in it, and where).
@@ -151,6 +150,7 @@ REWARDS = {
     "by": ("story", "the shipwright and the hull on the slip: unfinished in A, the bare frame that the quay's wreck is built on in B"),
     "lg": ("view", "the land road and the pass beyond the ditch: where the traveller came from, and the one place from which the way out of the valley is seen; the gate is shut in A and the bridge lies in the ditch in B"),
     "mo": ("view", "the town from the sea, the lighthouse on its headland and the mast over the town: the best look at what the game asks"),
+    "cg": ("view", "the gallery round the church drum, A only: the plaza of the Rock and the door of the tower from above, and the three keepers' posts (the scaffold that reaches it is gone in B)"),
 }
 
 # The landmarks and the places that must see them (lures): a design intent that `lure_search.py` proves on the model; the checks here only hold the list.
@@ -314,7 +314,7 @@ def check_plan():
         cross = [1 for a, b, *_ in EDGES if (NODES[a][1] == d) != (NODES[b][1] == d)]
         check(len(cross) >= 3, "%s has at least 3 ways to other districts (%d)" % (DISTRICTS[d], len(cross)))
     check(routes("fm", "rp") >= 2, "two ways from the fish market to the Rock that share no connection (%d)" % routes("fm", "rp"))
-    check(routes("fm", "tt") >= 2, "two ways from the fish market to the belfry (%d)" % routes("fm", "tt"))
+    check(sum(1 for a, b, *_ in EDGES if "tt" in (a, b)) == 1, "the belfry has one way in, the tower door (there is no breach: DESIGN 7.17)")
     check(routes("wp", "uh") >= 2 and routes("l1", "uh") >= 2, "the west and the east each have two ways to the upper town")
     # the loops
     rows = collections.Counter(r for _, _, r, _ in LOOPS)

@@ -431,7 +431,14 @@ else
             {
                 $m = [regex]::Match($peaks[$peaks.Count - 1], "jump peak ([0-9.]+) m")
                 $peak = [double]::Parse($m.Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture)
-                Add-Result "Space jumps (Q-17)" (Verdict (($peak -gt 1.7) -and ($peak -lt 2.3))) ("the feet rose {0:N2} m (2.0 by default)" -f $peak)
+                $jumpWanted = 1.5   # the jump_height of config/default.ini (1.5 m when the key is not found)
+                $iniFile = Join-Path (Split-Path $PSScriptRoot -Parent) "config\default.ini"
+                if (Test-Path $iniFile)
+                {
+                    $iniJump = Select-String -Path $iniFile -Pattern '^\s*jump_height\s*=\s*([0-9.]+)' | Select-Object -First 1
+                    if ($iniJump) { $jumpWanted = [double]::Parse($iniJump.Matches[0].Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture) }
+                }
+                Add-Result "Space jumps (Q-17)" (Verdict (($peak -gt ($jumpWanted - 0.2)) -and ($peak -lt ($jumpWanted + 0.2)))) ("the feet rose {0:N2} m ({1:N2} wanted: jump_height of the config)" -f $peak, $jumpWanted)
             }
         }
     }

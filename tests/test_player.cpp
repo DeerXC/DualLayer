@@ -7,16 +7,20 @@
 //   2. walking: forward, back and sideways at the walking speed (after the short run-up of the acceleration); two keys
 //      are not faster; looking up or down does not slow it; the walk direction (WishDirection) is a unit vector, (0, 0)
 //      without keys
-//   3. jumping: a held jump rises exactly the jump height, the landing is reported once, a jump pressed shortly before
+//   3. jumping: a jump rises exactly the jump height, the landing is reported once, a jump pressed shortly before
 //      the landing happens at the landing (jump buffer), a jump shortly after leaving an edge still works (coyote time)
 //   4. layers: the red cube stops the body in A and not in B; standing on top of an object and switching to the layer
 //      in which it does not exist makes the body fall; the cylinder can be jumped onto
 //   5. falling off the floor puts the body back at the spawn point
-//   6. FEEL: full speed in about 0.12 s and a stop in about 0.08 s; a tap is a small hop and a held key the full jump;
-//      the fall is faster than the rise; the air steers more slowly than the ground; a hard landing is reported once
-//      (for the camera dip); a wall takes away the walk into it (no stored speed), also when the floor pushes in the
-//      same step; the running jump covers 2.1 .. 2.9 m (the level design relies on it); a jump of 1.6 m takes under
-//      0.5 s and the air bends the way of the body by less than 1 m in a whole jump (it is committed)
+//   6. FEEL: full speed in about 0.12 s and a stop in about 0.07 s; the jump has ONE height (a tap and a held key
+//      are the same), a round arc (the fall is a little faster than the rise, 1.5 m, up in 0.33 s, down in 0.30 s);
+//      the air steers more slowly than the ground; a hard landing is reported once (for the camera dip); a wall takes away the
+//      walk into it (no stored speed), also when the floor pushes in the same step; the running jump covers 2.4 .. 3.0
+//      m (the level design relies on it) and a jump takes 0.55 .. 0.70 s; the air bends the way of the body by less
+//      than 1.1 m in a whole jump (it is committed)
+//   6b. MOMENTUM: a walk jump keeps its speed through the air, a sprint gives back what is more than airSpeedMax at
+//      take-off, keys let go in the air do not stop the body, a landing keeps most of the speed; Launch is 1 at the
+//      take-off and 0 after 0.14 s, LandingSoon rises before the contact and is 0 in the rise
 //   7. RAMPS AND STEPS: up and down ramps of 15 .. 32 degrees at full speed without a stop; walking DOWN a 27 degree
 //      ramp the body stays on the ground in every frame (no small hops: the camera does not shake); a step down of 0.3
 //      m keeps the body on the ground, one of 0.8 m does not; walking off an edge still falls
@@ -26,8 +30,7 @@
 //      up and 1.65 m up) is never more than the rule of tests/reach.h, which the maximal body of tests/test_route.cpp
 //      jumps by, and not far less
 //  11. LANDING: a fall of more than 2.6 m leaves a recovery (slow, no sprint) and a full jump does not;
-//      every landing leaves a LandWeight that dies away; StartMantle pulls the body straight up and then across in
-//      0.34 s, ignores the keys, keeps a jump pressed meanwhile, and ends on the ledge
+//      every landing leaves a LandWeight that dies away (there is no climb)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -544,27 +547,29 @@ void TestFeel()
         CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
     }
     {
-        const Arc full = JumpArc(true); // the held jump: the full height; it comes down faster than it went up
-        const Arc tap = JumpArc(false); // the tapped jump: a small hop
+        const Arc full = JumpArc(true);  // the key held: the jump has one height, and a round arc
+        const Arc tap = JumpArc(false);  // the key let go at once: the same
         CHECK(Near(full.peak, s.jumpHeight, 0.03f));
-        CHECK(tap.peak > 0.15f && tap.peak < 0.6f * s.jumpHeight);
-        CHECK(full.up > 0.0f && full.down > 0.0f && full.down < 0.85f * full.up);
-        CHECK(full.up > 0.20f && full.up < 0.30f); // it goes up quickly ..
-        CHECK(full.up + full.down < 0.50f);        // .. and a jump of 1.6 m is over in under half a second
-        std::printf("  jump: up %.3f s, down %.3f s, full %.2f m, tap %.2f m\n", static_cast<double>(full.up),
+        CHECK(Near(tap.peak, full.peak, 0.01f));
+        CHECK(full.up > 0.0f && full.down > 0.0f && full.down < 0.97f * full.up); // the fall is a little faster
+        CHECK(full.down > 0.80f * full.up);                                        // .. and not a drop
+        CHECK(full.up > 0.30f && full.up < 0.36f);
+        CHECK(full.up + full.down > 0.55f && full.up + full.down < 0.70f);
+        std::printf("  jump: up %.3f s, down %.3f s, full %.2f m, key let go at once %.2f m\n",
+                    static_cast<double>(full.up),
                     static_cast<double>(full.down), static_cast<double>(full.peak), static_cast<double>(tap.peak));
     }
     {
-        World w; // letting go after the top changes nothing
+        World w; // letting go of the key in the rise changes nothing (the jump has one height)
         w.Run(0.3f);
         w.Run(kDt, Keys(0.0f, 0.0f, true));
         float top = 0.0f;
-        for (int i = 0; i < 144; ++i) // held for 0.4 s (past the top at about 0.37 s), then let go
+        for (int i = 0; i < 144; ++i)
         {
-            w.Run(kDt, i < 24 ? Keys(0.0f) : Released());
+            w.Run(kDt, i < 6 ? Keys(0.0f) : Released());
             top = w.player.Feet().y - kFloor > top ? w.player.Feet().y - kFloor : top;
         }
-        CHECK(top > s.jumpHeight - 0.05f);
+        CHECK(top > s.jumpHeight - 0.03f && top < s.jumpHeight + 0.03f);
     }
     {
         // the air steers more slowly than the ground: the same 0.1 s of "back" after full speed forward leaves the body
@@ -584,7 +589,7 @@ void TestFeel()
     }
     {
         // a jump is committed: a key to the side pressed 0.2 s after take-off, forward still held, bends the way by
-        // less than a metre by the landing (1.6 m before the jump was made heavy; the ground turns the body at once)
+        // about a metre by the landing (the ground turns the body at once)
         World w;
         w.Run(0.5f, Keys(1.0f));
         const float x0 = w.player.Feet().x;
@@ -594,10 +599,10 @@ void TestFeel()
         {
             w.Run(kDt, guard > 12 ? Keys(1.0f, 1.0f) : Keys(1.0f));
         } while (!w.player.Grounded() && guard++ < 200);
-        CHECK(guard > 20 && guard < 80);
+        CHECK(guard > 30 && guard < 60);
         const float bent = w.player.Feet().x - x0;
         std::printf("  a jump with a key to the side from 0.2 s bends the way by %.2f m\n", static_cast<double>(bent));
-        CHECK(bent > 0.3f && bent < 0.95f);
+        CHECK(bent > 0.3f && bent < 1.1f);
     }
     {
         World w; // a hard landing is reported once, with the falling speed; walking on the floor is not a landing
@@ -652,7 +657,106 @@ void TestFeel()
         } while (!w.player.Grounded() && guard++ < 2400);
         const float distance = w.player.Feet().z - takeoff;
         std::printf("  running jump: %.2f m\n", static_cast<double>(distance));
-        CHECK(distance > 2.1f && distance < 2.9f);
+        CHECK(distance > 2.4f && distance < 3.0f);
+    }
+}
+
+/// Momentum: what the body keeps in the air and at a landing, and what it tells the figure (Launch, LandingSoon).
+void TestMomentum()
+{
+    const Player::Settings s{};
+    const float dt = 1.0f / 240.0f;
+    {
+        // a walk jump keeps its speed all the way through the air (a body that is not asked for more or less)
+        World w;
+        w.Run(0.5f, Keys(1.0f));
+        w.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
+        float least = 1.0e9f;
+        float most = 0.0f;
+        for (int i = 0; i < 60; ++i)
+        {
+            w.Run(dt, Keys(1.0f), kAhead, dt);
+            least = w.player.WalkSpeedNow() < least ? w.player.WalkSpeedNow() : least;
+            most = w.player.WalkSpeedNow() > most ? w.player.WalkSpeedNow() : most;
+        }
+        CHECK(!w.player.Grounded() && least > s.walkSpeed - 0.05f && most < s.walkSpeed + 0.05f);
+    }
+    {
+        // a sprint gives back what is more than the air keeps, in a few hundredths of a second, and keeps the rest
+        World w;
+        Player::Input run = Keys(1.0f);
+        run.sprint = true;
+        w.Run(0.6f, run);
+        CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed * s.sprintMultiplier, 0.01f));
+        w.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
+        w.Run(0.20f, Keys(1.0f), kAhead, dt);
+        CHECK(!w.player.Grounded() && Near(w.player.WalkSpeedNow(), s.airSpeedMax, 0.05f));
+    }
+    {
+        // keys let go in the air do not stop the body: after 0.3 s it still goes at four fifths of its speed
+        World w;
+        w.Run(0.5f, Keys(1.0f));
+        w.Run(dt, Keys(1.0f, 0.0f, true), kAhead, dt);
+        w.Run(0.3f, Keys(0.0f), kAhead, dt);
+        CHECK(!w.player.Grounded() && w.player.WalkSpeedNow() > 0.8f * s.walkSpeed);
+    }
+    {
+        // a landing with the keys held keeps most of the speed (a hard one costs a part of it, a soft one nothing)
+        World w;
+        w.Run(0.5f, Keys(1.0f));
+        w.Run(kDt, Keys(1.0f, 0.0f, true));
+        int guard = 0;
+        while (!w.player.Grounded() && guard++ < 200)
+        {
+            w.Run(kDt, Keys(1.0f));
+        }
+        CHECK(w.player.Grounded() && w.player.WalkSpeedNow() > 0.7f * s.walkSpeed);
+        World hop; // a hop of 0.3 m: a few hundredths lost at most
+        Player::Settings low;
+        low.jumpHeight = 0.3f;
+        hop.player.SetSettings(low);
+        hop.Run(0.5f, Keys(1.0f));
+        hop.Run(kDt, Keys(1.0f, 0.0f, true));
+        guard = 0;
+        while (!hop.player.Grounded() && guard++ < 200)
+        {
+            hop.Run(kDt, Keys(1.0f));
+        }
+        CHECK(hop.player.WalkSpeedNow() > 0.94f * s.walkSpeed);
+    }
+    {
+        // Launch: 1 at the take-off, 0 after 0.14 s, 0 when the body walks; LandingSoon: 0 in the rise, 0 at the top,
+        // near 1 just before the contact, 0 on the ground
+        World w;
+        w.Run(0.3f);
+        CHECK(w.player.Launch() == 0.0f && w.player.LandingSoon() == 0.0f);
+        w.Run(dt, Keys(0.0f, 0.0f, true), kAhead, dt);
+        CHECK(w.player.Launch() > 0.9f);
+        w.Run(0.10f, Keys(0.0f), kAhead, dt);
+        CHECK(w.player.Launch() > 0.0f && w.player.Launch() < 0.5f && w.player.LandingSoon() == 0.0f);
+        w.Run(0.06f, Keys(0.0f), kAhead, dt);
+        CHECK(w.player.Launch() == 0.0f);
+        float soonAtTop = 1.0f;
+        float soonMax = 0.0f;
+        float soonAt03 = 0.0f; // the value when the feet are 0.3 m over the floor: the figure is reaching already
+        bool seen = false;
+        for (int i = 0; i < 400 && !w.player.Grounded(); ++i)
+        {
+            w.Run(dt, Keys(0.0f), kAhead, dt);
+            if (std::fabs(w.player.VerticalSpeed()) < 0.5f)
+            {
+                soonAtTop = w.player.LandingSoon();
+            }
+            soonMax = w.player.LandingSoon() > soonMax ? w.player.LandingSoon() : soonMax;
+            if (!seen && w.player.VerticalSpeed() < -2.0f && w.player.Feet().y - kFloor < 0.30f)
+            {
+                soonAt03 = w.player.LandingSoon();
+                seen = true;
+            }
+        }
+        CHECK(soonAtTop == 0.0f && soonMax > 0.9f && seen && soonAt03 > 0.3f);
+        w.Run(0.1f);
+        CHECK(w.player.Grounded() && w.player.LandingSoon() == 0.0f && w.player.Launch() == 0.0f);
     }
 }
 
@@ -672,7 +776,7 @@ void TestLanding()
         } while (!w.player.Grounded() && guard++ < 200);
         CHECK(w.player.Grounded() && !w.player.Recovering()); // a full jump of 1.6 m is not a fall
         CHECK(Near(w.player.LastDrop(), s.jumpHeight, 0.1f));
-        CHECK(w.player.LandWeight() > 0.4f && w.player.LandWeight() < 0.7f); // but the knees bend
+        CHECK(w.player.LandWeight() > 0.3f && w.player.LandWeight() < 0.6f); // but the knees bend
         w.Run(0.5f, Keys(1.0f));
         CHECK(Near(w.player.LandWeight(), 0.0f, 1e-6f)); // and it dies away
         CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
@@ -689,7 +793,7 @@ void TestLanding()
             w.Run(kDt, run);
         } while (!w.player.Grounded() && guard++ < 600);
         CHECK(w.player.Grounded() && w.player.Recovering());
-        CHECK(w.player.LandWeight() > 0.8f);
+        CHECK(w.player.LandWeight() > 0.75f);
         w.Run(0.10f, run); // sprint held: a body that recovers walks slowly and does not sprint
         CHECK(w.player.WalkSpeedNow() < 0.6f * s.walkSpeed);
         w.Run(0.8f, run);
@@ -894,13 +998,14 @@ void TestBadInput()
     nonsense.airAccel = infinity;
     nonsense.fallGravityScale = 0.0f;
     nonsense.jumpCut = 7.0f;
+    nonsense.airSpeedMax = -3.0f;
     s.player.SetSettings(nonsense);
     const Player::Settings fixed = s.player.GetSettings();
     CHECK(std::isfinite(fixed.radius) && fixed.radius >= 0.05f && fixed.radius <= 1.0f);
     CHECK(fixed.eyeHeight >= fixed.radius + 0.1f - 1e-6f && fixed.walkSpeed <= 20.0f && fixed.gravity >= 1.0f &&
           fixed.jumpHeight <= 5.0f);
     CHECK(fixed.groundAccel >= 1.0f && std::isfinite(fixed.groundDecel) && fixed.airAccel <= 1000.0f &&
-          fixed.fallGravityScale >= 1.0f && fixed.jumpCut <= 1.0f);
+          fixed.fallGravityScale >= 1.0f && fixed.jumpCut <= 1.0f && fixed.airSpeedMax >= 1.0f);
     s.player.Respawn();
     s.Run(1.0f);
     CHECK(std::isfinite(s.player.Feet().y));
@@ -987,6 +1092,7 @@ int main()
     TestFeel();
     TestRampsAndSteps();
     TestJumpReach();
+    TestMomentum();
     TestLanding();
     TestRandomRun();
     TestBadInput();

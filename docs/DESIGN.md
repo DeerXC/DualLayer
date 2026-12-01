@@ -57,7 +57,7 @@ Every change is judged against these. A change that breaks one is not made.
 5. **Seen before reached.** Each place is seen first, then reached from an unexpected direction. No text guides the way.
 6. **A goal in sight.** The player always sees what the game asks, and each district opens on something seen and not yet reached (10).
 7. **Free order.** After the teaching ground the three districts are done in any order. None needs another, none teaches what another uses, and all reach the same ceiling of difficulty (7.4). Inside a district there is more than one way in (7.13).
-8. **No forced backtracking.** No puzzle sends the player to another district, and no shortcut returns the player to the start after the clear (7.4).
+8. **No forced backtracking.** No puzzle sends the player to another district. A way back to the start is offered only when it is worth walking: opened by the solution of its way, one way, through a building that was seen from afar all along, and in 20 s at most (7.4).
 9. **Nothing that looks like a bug.** The body is never pushed out of a wall; a switch or pick-up into something solid is refused instead.
 10. **Two states of one town, and a third.** Light and colour tell the moments apart at a glance; damage, materials and signs of use keep the difference readable without colour (6). Where the player has helped, B takes a third look that is neither A nor the ruin (6.4).
 11. **Ordinary reasons.** Everything except the lantern has a reason an ordinary person would accept, and twelve years do only what twelve years really do: nothing is shut, broken or stuck only because a puzzle needs it.
@@ -85,7 +85,7 @@ The switch moves the player between the moments; the lantern keeps a piece of on
 
 Example, the broken bridge: in A set the lantern down in the middle of the whole bridge. Walk back to the bridgehead and switch to B: the bridge has fallen, but its middle hangs in the circle. In B jump onto it and on to the far side, where the gate is open in ruin (in A it is locked). One switch; the thought is "the bridge of the past, the gate of the present".
 
-The circle is a sphere of 3.5 m radius; there is one lantern, with no upgrades.
+The circle is a sphere of 3.5 m radius; there is one lantern, with no upgrades. It has three uses and no more: **hold** (the circle keeps a floor, a stair or a rope of A standing in B, T4), **one circle, two gaps** (B has two gaps and the lantern is one circle: it is put down at the one place that holds both, and the lens shows the second gap; asked only in the north, 8.0) and **light** (a dark place of A, which holds only what is optional).
 
 ### 3.3 The causal rule
 
@@ -127,7 +127,7 @@ Each object answers one question: what happens to it when the moment changes?
 | Water | in A only, fed by the aqueduct; not a floor for the body; leaves silt in B |
 | Wheel, lever, sluice, winch | works in A; in B stuck as A left it |
 | Seed | planted in A at soil in the sun; a tree in B |
-| Prism, lens | moves a thing of A into B ("it lasted until now"); never the other way |
+| Lens | a tool of the player, not an object of the world: it shows the other moment (3.8) and moves nothing |
 | Person | a thing of A; the same person, twelve years older, in B; keeps what he is given |
 | Mark (a carving, a sign, a tally) | exists in both moments, weathered in B; the difference is a clue (8.2) |
 
@@ -137,11 +137,12 @@ Not used: free physics, throwing, timers on the main path, combat, an inventory 
 
 A third-person follow camera. The art of the character and lantern is in 6.7.
 
-- **Movement with weight.** Full speed after about 0.12 s, a stop in 0.08 s; it neither slides nor sticks, and the legs move at the speed of the body. Shift sprints at 1.6 times walking speed, without stamina; the main route never requires sprinting.
-- **Jump designed from a height and a time to the top** (v0 = 2h / t, g = 2h / t^2, after the talk "Building a Better Jump"). A full jump is 1.8 m high with its top after 0.25 s, no hang at the top and a fall about 1.8 times stronger than the rise; the height goes down to 1.6 m when the new map is in. A tap is a hop; coyote time 0.08 s and a jump buffer of 0.12 s. A jump is committed: steering in the air is limited. The numbers are in `[player]` of the config and the feel is judged in play (BUILD.md, E-38).
-- **Landing** bends the knees and dips the eye; a fall of more than 2.6 m costs a short recovery.
+- **Movement with weight.** Walking is 4.4 m/s and Shift sprints at 6.7 m/s, without stamina; the main route never requires sprinting. Full speed comes after about 0.12 s and a stop takes 0.07 s; it neither slides nor sticks, the legs move at the speed of the body (the gait is drawn for these two speeds), the body leans into a start, back into a stop and into a turn at speed.
+- **One jump, one height** (v0 = 2h / t, g = 2h / t^2, after the talk "Building a Better Jump"). The jump is 1.5 m high, the top comes after 0.33 s and the landing after 0.63 s, at about 10 m/s. The arc is round: the fall is only 1.25 times stronger than the rise and the change is eased in round the top, so there is no hinge and no float. Letting the key go changes nothing, and there is no small hop: a tall jump from a held key was judged unnecessary and the feel strange. Coyote time 0.08 s and a jump buffer of 0.12 s. The numbers are in `[player]` of the config and the feel is judged in play (BUILD.md, E-38).
+- **Momentum.** In the air the body keeps the speed it left the ground with, up to 4.6 m/s: a walking jump keeps all of its speed and a sprint gives back what is more at take-off. The keys only bend it (a jump is committed), and keys let go do not stop it. This, with the 0.63 s of the jump, is what sets the furthest gap: 3.6 m from a sprint (measured). A landing keeps about four fifths of the speed after a hard fall and nearly all after a hop.
+- **The figure leads the contact.** A jump begins with a push-off, the legs straight and the toes down, that is drawn up into the tuck in 0.14 s; the legs reach for the floor before it comes (the body knows how near the ground is); a landing bends the knees and dips the eye, and a fall of more than 2.6 m costs a short recovery.
 - **Camera:** 3.8 m behind, pulled in when blocked. It does not follow a jump exactly, so the figure is seen to rise in the picture; stairs and ramps are followed closely.
-- **No climb.** A ledge is jumped onto (1.2 m on the main path, 1.4 m on optional routes) or it is a wall. A pull-up was built and taken out: the design never asked for it, it made every 2 m wall a way round a puzzle (7.17), and it cost an animation, a camera rule and a place in the proof of the route.
+- **No climb.** A ledge is jumped onto (1.2 m on the main path, 1.3 m on optional routes) or it is a wall. A pull-up was built and taken out: the design never asked for it, it made every 2 m wall a way round a puzzle (7.17), and it cost an animation, a camera rule and a place in the proof of the route.
 
 ### 3.8 The lens
 
@@ -187,7 +188,7 @@ There is no other rule. Nothing grows in the dark or in salt, nothing rots under
 ## 4. Progress and what the town keeps
 
 - **The three keys and the tower.** Each district has one keeper with his post at the end of its way. His key is the reward of the way's last beat: the trouble is removed, he reads his instrument, sees his sign and gives his key. The tower door has three locks marked with the same three emblems and opens when all are turned. The emblems are the only progress mark and carry no words (10.5). Progress also shows in the town: a keeper who has given his key stands ready at his post in A, and his post is lit and manned in B.
-- **Favours.** A favour removes a household's small trouble with the verbs of 3.6; the household then prepares. It is a use of the ledger for someone's benefit, a small puzzle of its own, and its result is seen in B.
+- **Favours: seven.** A favour removes a household's small trouble with the verbs of 3.6; the household then prepares. It is a use of the ledger for someone's benefit, a small puzzle of its own, and its result is seen in B. There are seven: the woman of the lit window (T2) and three pairs, one in each way. **A pair wants one resource from one hand only** (a plank, a tarred plank, a canvas): one household gives a place (a dry shed, a footbridge, an awning that shelters the top row) and the other a person (a cellar, a lit window over a lock, a lit window in the tannery). The two gifts cannot be ranked, so the player chooses and does not hunt for the best; what was given can be taken back until the bell. A pair needs three keeper rows that the ledger does not have yet (a roofer takes tarred timber, a sailmaker and a tanner take canvas, 14).
 
 | Where | Effect of a favour |
 |---|---|
@@ -205,7 +206,7 @@ The finale says one thing from four sides: **the traveller has changed this town
 
 ### 5.1 The way in and the climb
 
-The three links meet on the plaza of the Rock. The tower is entered by its door and climbed by its stairs; standing on a wall must not be a way to miss them (the first play-test reached only the wall, KI-09). The one other way in, the broken wall, is in 7.17.
+The three links meet on the plaza of the Rock. The tower is entered by its door and climbed by its stairs; standing on a wall must not be a way to miss them (the first play-test reached only the wall, KI-09).
 
 The climb has three floors and a last flight. Each floor puts one rule of the ledger into a larger space; no new rule is taught inside the tower.
 
@@ -394,7 +395,7 @@ The layout comes from one Python model, `tools/layout/city_model.py`, which draw
 | 5. The Rock | the tower opens with three keys; three floors and the last flight; the belfry (5) | the bell, the sweep of twelve years, the walk (5.3, 5.4) |
 
 - The three ways open together and are taken in any order. Each is complete from the lower town alone; nothing done in one changes what another asks.
-- The walk back from a keeper to the lower town is the one return the design accepts: about 20 s at most, never a puzzle, and it shows a new view or opens a shortcut when the key is taken.
+- **The way home is worth walking.** A keeper's key opens one shortcut to the lower town, and it must be four things: opened by the solution of its way and never before; one way, and down; through a building that has been seen from afar all along and has never been entered; and at most 20 s. The three are the stair inside the signal house (west, to the west exit), the pipe stair of the water tower (east, to the first lock) and a dark passage under the watch post that only the lantern lights (north, to the backstage of the theatre). Each is a room that the player has looked at since the beacon of the way, and the way home is the first time it is entered.
 - The optional connections between the ways (7.16) are never needed by a way.
 - A link is a connection, not a key: opened early it may let the player enter another way from the plaza, never past a puzzle of it.
 
@@ -420,7 +421,7 @@ References: hill towns of the Ligurian and Dalmatian coast, the lower town of Du
 
 ### 7.9 Rooms, windows and puzzles in the world
 
-**Rooms.** Ten houses and a chapel can be entered (the fishmonger's table of an interrupted dinner, the cooper's barrels, the weaver's loom, the watch room with its telescope, the scribe's model of the town, the lamplighter's lanterns). Each tells one idea by objects and never by text, has one door and no second way out. A window frames something that differs between the moments and belongs to a way, and has bars, so it is never a way in or out. **What can be used is gold in A,** dull iron in B.
+**Rooms.** Six can be entered: the signal house, the water tower and the watch room (the way home of each keeper, 7.4), the customs house (teaching: the ledger of the last fair, and what he stamps in A is the mark in B), the weaver's room (a story: the cloth of A is the rag of B) and the cooper's room (a favour). Each tells one idea by objects and never by text, has one door and no second way out except the way home. A window frames something that differs between the moments and belongs to a way, and has bars, so it is never a way in or out. **What can be used is gold in A,** dull iron in B.
 
 **Why each puzzle is where it is.** Every puzzle has a reason an ordinary person would accept, and the scene says it:
 
@@ -491,7 +492,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 ### 7.16 The structure of the map
 
-**Status: decided on paper, as data and pictures; not in the model.** The plan is `tools/layout/study/map_graph.py` (69 places, 93 ways, 80 checks); the pictures are `town_map.py` (plan and levels) and `town_view.py` (the town in volumes in A and B, with the buildings of `landmarks.py`, and checks of what a player would see).
+**Status: decided on paper, as data and pictures; not in the model.** The plan is `tools/layout/study/map_graph.py` (68 places, 91 ways, 80 checks); the pictures are `town_map.py` (plan and levels) and `town_view.py` (the town in volumes in A and B, with the buildings of `landmarks.py`, and checks of what a player would see).
 
 **Why the first plan was replaced.** It was three chains from one hub to the Rock, each way a line of puzzles with no place the player could choose to go to or come back to by another road. An explored map has several ways in, loops that return the player to a place by a new road, ways that open forward and never back, one-way drops, doors that a key or puzzle opens, and landmarks seen long before they are reached. The plan keeps three ways, each complete from the lower town, and adds the connections that give a choice.
 
@@ -505,7 +506,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 **Rules of the structure** (a break of one is a failed check).
 
-1. **Not a line:** at least 12 independent loops in all and 9 in each moment (the plan has 25: 22 in A, 23 in B).
+1. **Not a line:** at least 12 independent loops in all and 9 in each moment (the plan has 24: 22 in A, 23 in B).
 2. **A choice everywhere:** every district has at least three ways to others.
 3. **A loop of 60 to 135 m in each part of the town, each with one thing the moments change,** from the table of 3.9 and no new row:
 
@@ -520,8 +521,8 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 4. **Two long loops, both optional:** round the town (about 590 m) and the aqueduct (about 280 m, A only). A player who never takes them loses nothing a way needs.
 5. **The fork.** At the east exit of the sea front the player chooses: up the wall walk (high, long, the first great view) or along the flank lane (the locks). Both are complete, neither needs the other.
-6. **Drops go down and never pass a puzzle:** three one-way drops that join places far apart, and three shortcuts home after a keeper gives his key, so that the one accepted walk back is about 20 s and opens something.
-7. **Ways of one moment are found, not given:** B has the underground way (well, cistern, gorge floor, lift); A has the aqueduct catwalk and the church gallery; B has the breach of the tower.
+6. **Drops go down and never pass a puzzle:** three one-way drops that join places far apart (the wall lane to the garden terrace, the mill roof to the third lock, the aqueduct to the wall walk), and the three shortcuts home of the keepers (7.4).
+7. **Ways of one moment are found, not given:** B has the underground way (well, cistern, gorge floor, lift); A has the aqueduct catwalk and the church gallery (a view, and nothing more).
 8. **A dead end gives something:** a view, a story, a shortcut or a favour.
 9. **Landmarks are seen before they are reached,** and a place that promises one keeps its line clear (reserved lines, below).
 10. **Three tiers** (low 0 to 14 m, middle 14 to 30, high 30 to 42), each with at least 8 places, and the ways between tiers are of more than one kind: stairs, a lift, the wall walk, a drop, a roof.
@@ -550,19 +551,19 @@ What lies outside the town is drawn for what the player can see of it and nothin
 1. **Three entries:** west by the market stairs, east by the flank lane crossed by the customs canal, north by the wall walk. The ways touch only at the Rock.
 2. **The puzzles go home:** the canal crate to the flank lane, the plank to the mill lane, the air step to the lane behind the sea gate, the one choke every route passes.
 3. **The wall walk:** a stair onto the town wall at the east end of the lower town, the wall top along the east wall as a graded walk (at most 20 degrees, with a parapet), and a stair down into the upper town. It takes about 25 s, so it has a beat every 25 m (the harbour below, passages with a vignette each, the locks and water tower, the first look at the upper town), and it is the first great view of the town and the sea.
-4. **The roofs:** three declared levels (ground, middle, roof) and a roof outside a declared route stays out of reach. Roofs are islands of two to six houses, never all joined, with joints by a ledger link, a jump, a stair, a ladder or a switch in the air. At least two thirds of a roof route is walked, never more than two jumps in a row, none needing timing, and a miss costs a stair back. Where a hillside climb by jumps would pass a puzzle, the plan closes the ground with a wall, a cut or a steep face.
+4. **The roofs:** three declared levels (ground, middle, roof) and a roof outside a declared route stays out of reach. Roofs are two islands (the west roofs of the loop L2 and the mill roof of the east, each the place of a plank), never joined, with joints by a ledger link, a jump, a stair, a ladder or a switch in the air. At least two thirds of a roof route is walked, never more than two jumps in a row, none needing timing, and a miss costs a stair back. Where a hillside climb by jumps would pass a puzzle, the plan closes the ground with a wall, a cut or a steep face.
 5. **There is no climb** (3.7).
-6. **The tower has two ways in:** the front (5.1), and the broken wall: a gallery round the church drum reached by a roofers' scaffold in A (gone in B), with a breach in the shaft in B that one switch opens. It skips the door and the keys not yet held, and nothing else; it is the first part to be cut.
+6. **The tower has one way in, the door** (5.1). The broken wall and its breach were cut: the ending does not depend on them, and a second way in would have made the three keys optional.
 
 ### 7.18 Making and judging the map
 
 **Three locks,** in this order; a change goes back to the earliest it touches: **paper** (the data in `map_graph.py` with its 80 checks, and pictures in volumes: a change is a line of data and a picture minutes later), **clay** (one district at a time: terraces, streets and lots as data, rays for what is seen, numbers for what is walked), and **the model** (the district into `city_model.py`, then the route solver and tests, then the buildings as volumes).
 
-**Three batches.** The frame (three entries, main way, keepers, wall walk, quay with customs house: still a line, only for proving the route); the loops (the loops, dead ends and their rewards, rooms, shortcuts home: no longer a line); the height (roof islands, wall ring, aqueduct, church gallery, piers). If time is short the third goes first, then the breach of the tower.
+**Three batches.** The frame (three entries, main way, keepers, wall walk, quay with customs house: still a line, only for proving the route); the loops (the loops, dead ends and their rewards, rooms, shortcuts home: no longer a line); the height (roof islands, wall ring, aqueduct, church gallery, piers). If time is short the third goes first (the aqueduct and the second roof island first).
 
 **What saves work without taking from the player.** Built things are moved, not made new. B is never made by hand: it is derived from A by the table of 3.9. A loop costs proof, not geometry, so a loop is built where a place and a rule already stand. Houses are generated and about twenty buildings of consequence are drawn by hand.
 
-**Not decided.** The line of the wall walk and its stairs; the cliff way from the north to the Rock; the sites of the rooms; whether the sea can be crossed; triangle budgets; whether the breach of the tower is kept.
+**Not decided.** The exact line of the wall walk and its stairs (in clay); whether the sea can be crossed; triangle budgets. Decided: the wall walk is the chain of the plan (the first tower, three more and the north tower, 100 m), the cliff way is the ladder up in A and the slope down in B, there are two roof islands, six rooms and no breach.
 
 ### 7.19 The coast and the reveals seen
 
@@ -573,6 +574,17 @@ The five reveals have pictures in A and B (`town_view.py reveal_fm reveal_wa rev
 ## 8. Puzzles
 
 Every way is made from the one ledger (3.9) and a few templates. Each puzzle is proven by the route solver (section 11) before it is kept.
+
+### 8.0 The design language
+
+The puzzles are written as cards (`tools/layout/study/puzzle_cards.py`: 26 cards, 97 checks, held to the table of 3.9 and to the plan), so that the design is frozen as data and not as taste. Its language is small.
+
+- **One sentence.** In B there is a result with no cause; in A there is the cause; do it once and come back. The answer is always: that is why it looks like this now.
+- **Three nouns.** A puzzle is about a *thing* (pushed, laid, turned), a *person* (given something to keep) or the *light* (the lantern). The teaching ground teaches each once (T3 the winch, T2 the woman and her olive, T4 the lantern across a gap), and then each way goes deep in one: the west in the person (what a person keeps, he puts where it grows), the east in the thing (water carries weight, and what it carries is what it leaves), the north in the light (a circle is a piece of the past that can be put down where it is needed). Each way has one act that only it asks (give, dam, place) and asks four different acts in its four beats, so no way is one puzzle four times.
+- **The shape of a room.** The end is in view before the first act; the answer is in the room; at most two acts in A and two switches; one natural first plan that fails for a reason the table gives and costs a step back or gives the thing back.
+- **Teach, twist, test, keeper.** Teach has no wrong plan. Twist is the same rule in a form where the obvious plan fails, and test joins it to something taught before in a larger space. Each way has one moment of understanding in its twist or its test (8.4). The keeper beat is the small last act that removes his trouble.
+- **Seven favours, six rooms, three shortcuts home** (4, 7.9, 7.4).
+- **The budget.** 31 in all: the 8 stations of the ground, the 12 beats of the three ways, 4 loops of their own (two loops are beats) and 7 favours. When time is short they go in this order: two pairs of favours, the aqueduct, the second roof island, the middle floor of the tower, the storm.
 
 ### 8.1 How a way is made
 
@@ -610,17 +622,17 @@ Borrowed from, without copying: the one-idea rooms of the Zelda shrines and the 
 | Aerial switch | the jump starts in one moment and ends in the other; never the only test of a room | 3.1 |
 | Difference | a mark in both moments is worn differently in B, and the difference says what to do in A | 3.6, the DIFFERENCE view of the map |
 | Favour | a person in A is hindered; clearing it shows in B | 3.3 |
-| Prism | a thing of A, passed through a lens, lasts in B | 3.6 |
+| One circle, two gaps | B has two gaps; the lantern is one circle, put down at the one place that holds both (the lens shows the second); only in the north | 3.2, 3.8 |
 | Hidden way | a wall of A that is a gap in B, shown by a draught or a light | 3.6 |
 
 ### 8.3 The ways
 
-| Way | The keeper and his trouble | Teach, twist, test |
+| Way | The keeper and his trouble | Teach, twist, test, keeper |
 |---|---|---|
-| Teaching ground | none | the heap (the switch), the old woman's olive (growth), the sea gate (rust, the causal rule), the short quay (the lantern), the lane behind the sea gate (the switch in the air): see 7.12 |
-| West: market and gate | **Gate warden:** the carpenters took his weather glass down and shut the house behind their scaffolds | **Teach:** a bare planter at the foot of a terrace wall of 3.4 m is seen in B; a bag marked with a fig lies in A; the fig's limbs at 1.2, 2.3 and 3.4 m make a stair of three. **Twist:** the market scaffold stands in B because it is raw timber under a shed roof, while the open one is a stain: the player reads what cover keeps. **Test:** the gardener's walled garden behind the signal house: give him the vine seed and he plants it at the foot of his wall and lets the traveller through; in B the vine is a ladder to the weather glass |
-| East: the locks | **Lockmaster:** the fair's cargo barge is wedged in the third lock and holds the float of his tide board | **Teach:** a ballast crate pushed in A lies on the dry bed in B as a heap of stone, a step. **Twist:** the roofers' plank between two roofs is tarred and black, so it holds in B; a pale one beside it does not. **Test:** the third lock: its iron sluice stays as left, so shutting it in A floats the barge free, and in B the chamber is a silted basin behind a shut sluice, crossed by the wicket above it |
-| North: theatre and cliff | **Watch captain:** the great awning and scaffolds of the theatre hang across his view, and his glass is out for mending | **Teach:** the gatehouse crate: a ballast crate pushed under the balcony in A, then a switch in the air onto the heap of B. **Twist:** a stone lintel over the side arch is held by a timber prop; in B it has rotted and the lintel lies across the lane, unless a stone block was pushed under it in A. **Test:** the awning's iron winch stays as left, so an awning lowered in A is down in B, which opens the top row of the theatre as a way to the cliff stair; the lantern holds the rotted rope whole while it is lowered |
+| Teaching ground | none | T0 the first frame; T1 the heap (the switch); T2 the woman's olive (growth: a seed on the quay is salted, one in her pot grows); T3 the sea gate (rust, the causal rule); T4 the end of the pier (the lantern holds the floor); T5 the vista; T6 the lane behind the sea gate (the switch in the air); T7 the three gates: see 7.12 |
+| West: market and gate (the person) | **Gate warden:** the carpenters took his weather glass down and shut the house behind their scaffolds | **Teach:** a bare planter at the foot of a terrace wall of 3.4 m is seen in B; plant the fig in the sun and its limbs at 1.2, 2.3 and 3.4 m are a stair of three. **Twist:** the scaffold under the market shed stands in B and the one in the open is a stain: lay the raw plank on the sheltered one. **Test:** the gardener's walled garden behind the market hall: give him the vine seed and he plants it at the foot of his wall (planted by the traveller in the open without a wall it is a tangle); in B the vine is a ladder to the weather glass. **Keeper:** hang the glass back |
+| East: the locks (the thing) | **Lockmaster:** the fair's cargo barge is wedged in the third lock and holds the float of his tide board | **Teach:** a ballast crate pushed into the canal in A lies in the dry bed in B as a heap of stone, a step. **Twist:** the roofers' plank between two roofs of the mill lane: the tarred one stands in B and the pale one beside it is a stub. **Test:** the third lock: dam it with ballast crates and shut the sluice (a dam of boards is gone in B and leaves a bed); in B the chamber is a bank of silt as high as the dam, the step to the wicket. **Keeper:** the sluice stays as left, shut, so the barge floats free |
+| North: theatre and cliff (the light) | **Watch captain:** the great awning and scaffolds of the theatre hang across his view, and his glass is out for mending | **Teach:** the gatehouse crate: a ballast crate pushed under the balcony in A, then a switch in the air onto its heap in B. **Twist:** a stone lintel over the side arch of the upper street is held by a timber prop; in B the prop has rotted and the lintel lies across the lane, unless a slab of stone was laid under it in A. **Test:** the stage house has lost its roof in B and a stair and a catwalk are 5.6 m apart: one circle, put down where it holds both. **Keeper:** the awning's iron winch stays as left, so an awning lowered in A is down in B; the top row, a way to the cliff stair, is crossed through the circle |
 | The Rock | none | the wreck of the west bridge (B); the lift lowered in A and climbed in B; the climb of three floors, the last flight and the belfry (5) |
 
 ### 8.4 The moment of understanding
@@ -631,7 +643,8 @@ The route solver proves that a way can be solved, not that solving it is interes
 |---|---|---|---|
 | West | lay the nearest pale plank, or plant the seed in the shade | a stain; an empty spot | the black beam stands and the planter in the sun is the one with a ring: what lasts is black, and what grows needs sun |
 | East | dam the lock with timber | the timber is gone and no step is left | the dam is made of ballast crates, whose stone stays |
-| North | walk under the arch in A and leave it | the prop has rotted and the lintel lies across the lane | a stone block under the lintel keeps the arch open |
+| North (twist) | walk under the arch in A and leave it | the prop has rotted and the lintel lies across the lane | a slab of stone under the lintel keeps the arch open |
+| North (test) | put the lantern down at the first gap | one gap is held and the other is open | the one place that holds both: a circle is a piece of the past that can be put down where it is needed |
 
 - Each way has one beat where the player is stuck for one to three minutes and then understands. The understanding is always the same sentence: that is why it looks like this now.
 - **An uncoached test measures it.** A beat that is never stuck is too easy; one stuck for over five minutes lacks an answer in the room.
@@ -713,12 +726,12 @@ Sound is a second cue. A: harbour activity, gulls, the murmur of a fair at its e
 
 ## 11. Limits and proof
 
-The body walks at 5.5 m/s and jumps 1.8 m (1.6 m once the new map is in); a running jump covers about 2.5 m and there is no climb (3.7). The table is what the main path asks; what the body can do is more, so a way round a puzzle is looked for with a maximal body in the route solver.
+The body walks at 4.4 m/s (6.7 sprinting) and jumps 1.5 m, one height, in 0.63 s; in the air it keeps its speed up to 4.6 m/s, so a walking jump covers about 2.75 m and the furthest gap from a sprint is 3.6 m, measured by `tests/test_player.cpp` and held by `tests/reach.h`; there is no climb (3.7). The table is what the main path asks; what the body can do is more, so a way round a puzzle is looked for with a maximal body in the route solver.
 
 | Item | Main path | Optional routes |
 |---|---|---|
 | Horizontal gap | 1.8 m | 2.5 m |
-| Step up | 1.2 m | 1.4 m |
+| Step up | 1.2 m | 1.3 m |
 | Switch in the air | most tried moments work | a few work |
 | Landing | at least 2 x 2 m | at least 1 x 1 m |
 | A miss costs | a stair back, or a wet step | the same |
@@ -729,10 +742,10 @@ Proof is by tests that need no window and no GPU (`tests/`): the route solver pl
 ## 12. Order of work and acceptance
 
 1. **Movement:** third-person movement, sprint, a jump and a visible lantern, tuned against a tight alley, a raised ledge and a switch in the air.
-2. **The map, paper first** (7.18): structure, reveals, coast, then the puzzles on paper (the way beats, the teaching stations, the moment of understanding of each way).
+2. **The map, paper first** (7.18): structure, reveals, coast, then the puzzles on paper as cards (8.0): the way beats, the teaching stations, the moment of understanding of each way, the favours and the shortcuts home. The picture of each moment of understanding is drawn before the model.
 3. **The map in the model,** one district at a time, the harbour first; the buildings are made with it, landmarks with the most care. Then baked occlusion and light probes on the frozen geometry.
 4. **The ledger into the new map:** the facts of every place in the town file, B computed from A, growth, rot and keeping in the game, the held thing, the first seed, the lens.
-5. **The three ways, then favours and people:** each way with three beats and a keeper, each tested uncoached; about two dozen favours (a target, not a promise); zero, some and all favours give the same route.
+5. **The three ways, then favours and people:** each way with three beats and a keeper, each tested uncoached; seven favours (the woman and three pairs); zero, some and all favours give the same route.
 6. **The tower:** prototype the door, three floors, the last flight and the belfry, then the sweep (the ripple at slow speed, the ledger resolved in order of distance); verify the route in each of the six orders and all three looks of the ending.
 7. **The storm, sound and text:** the evidence of the storm in A, the sound of 10.8, the lines of the people in Japanese.
 
@@ -746,25 +759,26 @@ The decisions that hold now. How each came about is in the [Changelog](../CHANGE
 - **No villain, no counter.** The storm is weather; three keepers give their keys when an ordinary trouble is removed, so the traveller never argues; kindness is shown by the town, not counted (1.1, 4).
 - **The finale:** a climb that puts three rules into larger spaces and ends in the first lesson; a belfry that shows the result before the bell; the flame given to the lamps; the storm shown once; twelve years in one sweep; a walk in which the town remembers (5).
 - **The town:** one hill town; the harbour and lower town are the teaching ground; three ways in any order, joined by the Rock and not by each other; an open town with shut thresholds; about five districts, felt as large through layers, a far goal, two uses of a space and slightly oversized buildings (7).
-- **The map is data,** held to 80 checks: 25 independent loops, a fork at the east end of the sea front, a loop in each part with one thing the moments change, two optional long loops, six one-way drops, ways of one moment that are found, a reward at every dead end, a rhythm of tight and open places, a closed harbour, a wall nothing leads out of, five reveals (7.16).
+- **The map is data,** held to 80 checks: 24 independent loops, a fork at the east end of the sea front, a loop in each part with one thing the moments change, two optional long loops, six one-way ways (three drops and the three shortcuts home), ways of one moment that are found, a reward at every dead end, a rhythm of tight and open places, a closed harbour, a wall nothing leads out of, five reveals (7.16).
 - **Guidance without words:** a goal in sight (the mast), beacons, the lantern's embers as a compass, H for more, the map, the lens and a small vocabulary of signs. No minimap, task list, compass bar or narration (10).
 - **The first minute:** the sea wall hides the tower from the quay in both moments, so the far goal is a signal mast over it (10.2).
 - **The look:** ink line and flat steps, warm light against cool shadow; one palette; B derived from A as weathered stone in the moon; no lamp needed to read the route; a traveller whose cloak is the same in both moments (6).
 - **The lantern stays:** its rule is independent of light; A is lit as a dusk with streets in shade; the circle is shown in A (3.2, 6.10).
 - **Rain in B only:** so the moments differ in motion and sound as well as colour; ink-drawn, dry inside the lantern's circle, read as shelter through the moon's shadow map, never changing a solid or a rule (6.11).
 - **Buildings are volumes:** relief of 8 cm or more is geometry; three classes of building; loss in B is an operation with a level (6.12).
+- **The design language:** three nouns (thing, person, light), taught once on the ground and then deepened one to a way; every way four different acts and one act of its own; seven favours in pairs that cannot be ranked; six rooms; shortcuts home that are worth walking; written as cards that are checked against the table of 3.9 (8.0).
 - **Proof:** nothing is kept that the route solver finds a way round (11).
 
 ## 14. Open
 
 - **The ledger:** the five facts of every place and which objects carry a subject; tree sizes and the height of the heap to tune in play. Silt and prop are the least tried; growth is the most visible. A rule is added only after a puzzle that needs it has failed with the ones that are there.
 - **The held thing:** which small things exist besides seeds, and whether the free hand is a rule the player feels or only a limit.
-- **The favours:** how many, which are on the main route, how each is a puzzle and not a chore; the thresholds of the three looks of the ending.
+- **The favours:** the seven are decided (4); open are the gifts of each pair in the model and the thresholds of the three looks of the ending. **The ledger needs three keeper rows** (a roofer takes tarred timber, a sailmaker and a tanner take canvas) with their tests, before the pairs of the east and the north can be built.
 - **The tower:** the order and layout of the floors, whether each needs the lantern, whether the last flight (one jump, one switch in the air, 3 m) is fair and a pleasure. A prototype decides.
 - **The belfry and the ending:** whether giving the flame reads as a cost and not a punishment; the cost of the storm; the length of the sweep (25 to 40 s); whether a long press to skip is enough.
 - **The lines of the people:** one short line each in Japanese.
 - **The look:** the exact sun and lamps of A; whether B is still too grey or too blue; whether hatching is needed; the rain's slant, density and cost; the grammar and triangle budgets of the building classes and the GPU time of the quay in volumes (KI-25).
-- **The map:** the line of the wall walk, the cliff way, the sites of the rooms, the line of each roof route, whether the breach of the tower is kept, whether the sea can be crossed and how far the view from the tower top reaches.
+- **The map:** the exact line of the wall walk and of each roof route in clay, whether the sea can be crossed and how far the view from the tower top reaches.
 - **The story left untold:** where the lantern came from, the name of the town, who the traveller is, who lit the first window.
 - **Tuning in play:** camera, sprint, ledge height and jump envelope on the reference route; the lean and timings of the guidance; the light against the moon of B and its cost on the laptop. If the tap on the ground feels late, the lens moves to the right mouse button (3.8).
 - **Not yet drawn:** the three emblems for the gates.

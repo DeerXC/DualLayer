@@ -62,11 +62,14 @@ const town::TownData& Town()
 constexpr float kCell = 0.5f;
 bool g_verbose = false;
 int g_every = 0;               ///< every how many cells Way prints one (1 with the argument "every"; else 8)
-// a jump onto a ledge (the full jump is 1.8 m; the margin is for the arc). The old town has steps of 1.65 m on the
-// main path (the new map has 1.2 m there and 1.4 m on optional routes: docs/DESIGN.md 11)
+// a jump onto a ledge (the margin is for the arc). The old town has steps of 1.65 m on the main path (the new map has
+// 1.2 m there and 1.3 m on optional routes: docs/DESIGN.md 11). NOTE (KI-34): the jump of the controller is 1.5 m now
+// (it was 1.8), so the solver plays the old town with a step that the real body cannot make; main() says so. These two
+// numbers follow the jump (its height less 0.15 m) when the new model is in.
 constexpr float kStep = 1.65f;
 constexpr float kAirUp = 1.65f;
-// Maximal: the whole jump (Player::Settings::jumpHeight, 1.8 m: there is no climb)
+// Maximal: the whole jump and more (Player::Settings::jumpHeight is 1.5 m; there is no climb). The solver's numbers are
+// above the controller's on purpose: a way round that the solver does not find is not there for the real body either
 constexpr float kStepMax = 1.75f;
 constexpr float kAirUpMax = 1.8f;
 // the body of the game: the running jump of the maximal body comes from these (reach.h)
@@ -799,6 +802,12 @@ int main(int argc, char** argv)
     }
     (void)argc;
     (void)argv;
+    if (kStep > kBody.jumpHeight)
+    {
+        std::printf("  NOTE (KI-34): the solver climbs steps of %.2f m, the jump of the body is %.2f m:\n"
+                    "  the old town cannot be finished by the real body\n",
+                    static_cast<double>(kStep), static_cast<double>(kBody.jumpHeight));
+    }
     TestRoute(Body::Intended);
     TestRoute(Body::Maximal);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

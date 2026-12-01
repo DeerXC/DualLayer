@@ -190,13 +190,13 @@ void TestEyeFollow()
         CHECK(Near(e.Held(), 1.55f, 1e-5f));
     }
     {
-        // a jump of 1.8 m with the body at 13 m/s: the held eye is behind the body all the way up (at most 0.5 m) and
-        // the figure is seen to rise; on the way down the lag is at most 0.8 m; after the landing the eye settles in
-        // half a second
+        // a jump of 1.5 m (take-off at 9.1 m/s, 27.5 m/s^2 up and 34.4 down): the held eye is behind the body all the
+        // way up (at most 0.5 m) and the figure is seen to rise; on the way down the lag is at most 0.8 m; after the
+        // landing the eye settles in half a second
         EyeFollow e;
         e.Reset(1.55f);
         float body = 1.55f;
-        float v = 13.5f; // a jump of 1.8 m: top after 0.27 s
+        float v = 9.08f; // a jump of 1.5 m: top after 0.33 s
         float worstUp = 0.0f;
         float worstDown = 0.0f;
         bool landed = false;
@@ -206,7 +206,7 @@ void TestEyeFollow()
         {
             if (!landed)
             {
-                v -= (v > 0.0f ? 50.0f : 90.0f) * dt;
+                v -= (v > 0.0f ? 27.5f : 34.4f) * dt;
                 body += v * dt;
                 if (body <= 1.55f && v < 0.0f)
                 {
@@ -239,7 +239,7 @@ void TestEyeFollow()
         float worst = 0.0f;
         for (int i = 0; i < 90 && body > 1.55f; ++i)
         {
-            v -= 90.0f * dt;
+            v -= 34.4f * dt;
             body += v * dt;
             worst = std::fmax(worst, e.Update(body, false, dt) - body);
         }

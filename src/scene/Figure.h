@@ -90,6 +90,13 @@ inline Vec3 TurnY(const Vec3& a, float angle)
     const float c = std::cos(angle);
     return {c * a.x + s * a.z, a.y, -s * a.x + c * a.z};
 }
+/// `a` turned about the Z axis through the origin by `angle` (+: from +Y toward +X: the top goes to the right).
+inline Vec3 TurnZ(const Vec3& a, float angle)
+{
+    const float s = std::sin(angle);
+    const float c = std::cos(angle);
+    return {c * a.x + s * a.y, -s * a.x + c * a.y, a.z};
+}
 /// `a` turned about the X axis through the origin by `angle` (+: from +Y toward +Z: the top goes forward).
 inline Vec3 TurnX(const Vec3& a, float angle)
 {

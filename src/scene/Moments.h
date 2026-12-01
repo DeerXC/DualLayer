@@ -251,6 +251,10 @@ class Moments
     /// The highest floor visible and solid in this moment, including changing things.
     bool FloorAt(float x, float z, float y1, float y0, int layer, float& y) const
     {
+        if (layer != 0 && layer != 1)
+        {
+            return false; // a moment that does not exist has no floor (it indexed past the end before)
+        }
         bool found = false;
         const auto scan = [&](const TriMesh* mesh, int source)
         {

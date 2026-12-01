@@ -238,13 +238,16 @@ Vec3 WalkNorth(World& w, int layer, float seconds)
 void TestWalk()
 {
     World w;
-    const Vec3 a = WalkNorth(w, 0, 2.5f);
+    // the same 14.5 m of walking at any walking speed of the body (3.3 s at 4.4 m/s; it was 2.5 s at 5.5 m/s): the time
+    // is the distance over the speed, so that a change of the speed does not change what this test asks
+    const float seconds = 14.5f / Player::Settings{}.walkSpeed;
+    const Vec3 a = WalkNorth(w, 0, seconds);
     CHECK(a.z > 9.0f && Near(a.y, 0.0f, 0.05f)); // A: over the bridge
-    const Vec3 b = WalkNorth(w, 1, 2.5f);
+    const Vec3 b = WalkNorth(w, 1, seconds);
     CHECK(b.y < -1.0f); // B: into the gap
     town::Lantern l;
     CHECK(l.Use({0.0f, 0.0f, 2.1f}, true, {0.0f, 0.0f, 1.0f}, 0, kR, w.moments) == town::Lantern::Result::Put);
-    const Vec3 c = WalkNorth(w, 1, 2.5f);
+    const Vec3 c = WalkNorth(w, 1, seconds);
     std::printf("  with the lantern on the bridge, B: the body walked to z %.1f at y %.2f\n", static_cast<double>(c.z),
                 static_cast<double>(c.y));
     CHECK(c.z > 9.0f && Near(c.y, 0.0f, 0.05f)); // B with the circle: across

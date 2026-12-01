@@ -365,7 +365,6 @@ void TownSession::ReadKeys(Frame& frame)
         DL_LOG_INFO("Main", "movement: %s", m_walk ? "walk" : "fly");
     }
     frame.jumpPressed = input::PressedOnce(VK_SPACE, m_jumpDown, focused);
-    frame.jumpHeld = focused && input::IsDown(VK_SPACE);
     frame.usePressed =
         input::PressedOnce('E', m_useDown, focused); // walking: the lantern or a thing; in the map: a marker
     frame.resetPressed = input::PressedOnce('R', m_resetDown, focused);
@@ -664,7 +663,6 @@ void TownSession::WalkAndUse(const Frame& frame)
     move.moveForward = sinking ? 0.0f : frame.keys.moveForward;
     move.moveRight = sinking ? 0.0f : frame.keys.moveRight;
     move.jumpPressed = frame.jumpPressed && !sinking;
-    move.jumpHeld = frame.jumpHeld;
     move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && m_config.GetBool("player", "sprint", true);
     m_player.Update(move, m_camera.Forward(), frame.solidLayer, frame.dt);
     const Vec3 wish = m_player.WishDirection();

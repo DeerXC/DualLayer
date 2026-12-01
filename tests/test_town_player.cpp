@@ -8,7 +8,8 @@
 //   it in any pose that is on the ground; - the gait: a cycle of steps with the foot on the ground moving back at the
 //   speed of the body (it does not slide), the stride and the cadence of the speeds of the body, the hips never so low
 //   that a leg cannot reach, the feet never under the floor, the phase going on by the metres moved; - the poses:
-//   rising (knee up), falling (reach down), landing (hips and knees down), the raised lantern, the cloak (wind, lift,
+//   rising (knee up), falling (reach down), landing (hips and knees down), the push-off of a jump and the reach before
+//   the floor, the lean of a start, a stop and a turn, the raised lantern, the cloak (wind, lift,
 //   lag), and the figure in both moments; - the objects: the batches and the lantern in the hand, the colours of the
 //   cloak (blue-grey outside, ochre inside).
 // Returns 1 when a check fails.
@@ -188,16 +189,16 @@ static void TestMesh()
 
 static void TestGait()
 {
-    // the numbers of the cycle for the speeds of the game (the walking speed 5.5 m/s, a sprint 8.8): a jog of about 3.6
-    // steps a second, a sprint of about 4.3, a stroll of 2 to 2.6
+    // the numbers of the cycle for the speeds of the game (the walking speed 4.4 m/s, a sprint 6.7): a jog of about 3.1
+    // steps a second, a sprint of about 3.3, a stroll of 2 to 2.6
     const auto cadence = [](float v) { return 2.0f * v / GaitStride(v); };
-    CHECK(cadence(5.5f) > 3.2f && cadence(5.5f) < 4.0f);
-    CHECK(cadence(8.8f) > 3.8f && cadence(8.8f) < 4.8f);
+    CHECK(cadence(4.4f) > 2.8f && cadence(4.4f) < 3.5f);
+    CHECK(cadence(6.7f) > 3.0f && cadence(6.7f) < 3.8f);
     CHECK(cadence(1.5f) > 1.8f && cadence(1.5f) < 3.0f);
     // two feet on the ground at times, then both in the air at times
-    CHECK(GaitStance(1.0f) > 0.5f && GaitStance(8.8f) < 0.3f);
+    CHECK(GaitStance(1.0f) > 0.5f && GaitStance(6.7f) < 0.3f);
     // a foot on the ground moves back, from the body, at the speed of the body: it stays where it is
-    for (const float v : {1.0f, 2.5f, 5.5f, 8.8f})
+    for (const float v : {1.0f, 2.5f, 4.4f, 6.7f})
     {
         const float stance = GaitStance(v);
         float worst = 0.0f;
@@ -221,7 +222,7 @@ static void TestGait()
     // the legs: in a whole cycle at each speed every ankle is reached, the hips are as high as the legs let them (the
     // lowest is not far below the highest), the feet are not under the floor, and the foot of the stance is on the
     // floor
-    for (const float v : {0.5f, 1.5f, 3.0f, 5.5f, 8.8f})
+    for (const float v : {0.5f, 1.5f, 3.0f, 4.4f, 6.7f})
     {
         float hipLo = 1.0e9f;
         float hipHi = -1.0e9f;
@@ -256,20 +257,20 @@ static void TestGait()
     // two feet that cross: the right foot is half a cycle from the left one
     TravellerFacts a;
     TravellerFacts b;
-    Build(Gait(5.5f, 0.0f), &a);
-    Build(Gait(5.5f, 0.5f), &b);
+    Build(Gait(4.4f, 0.0f), &a);
+    Build(Gait(4.4f, 0.5f), &b);
     CHECK(std::fabs(a.rightFoot.z - b.leftFoot.z) < 0.01f && std::fabs(a.leftFoot.z - b.rightFoot.z) < 0.01f);
     // the phase goes on by the metres moved: a cycle is a stride; it does not go on when nothing moves; it wraps
     float phase = 0.0f;
-    const float stride = GaitStride(5.5f);
-    phase = AdvanceGait(phase, stride * 0.25f, 5.5f);
+    const float stride = GaitStride(4.4f);
+    phase = AdvanceGait(phase, stride * 0.25f, 4.4f);
     CHECK(std::fabs(phase - 0.25f) < 1.0e-4f);
-    phase = AdvanceGait(phase, 0.0f, 5.5f);
+    phase = AdvanceGait(phase, 0.0f, 4.4f);
     CHECK(std::fabs(phase - 0.25f) < 1.0e-6f);
-    phase = AdvanceGait(phase, stride * 0.85f, 5.5f);
+    phase = AdvanceGait(phase, stride * 0.85f, 4.4f);
     CHECK(phase >= 0.0f && phase < 1.0f && std::fabs(phase - 0.10f) < 1.0e-3f);
-    CHECK(AdvanceGait(0.3f, std::numeric_limits<float>::quiet_NaN(), 5.5f) == 0.3f);
-    CHECK(AdvanceGait(0.3f, -1.0f, 5.5f) == 0.3f);
+    CHECK(AdvanceGait(0.3f, std::numeric_limits<float>::quiet_NaN(), 4.4f) == 0.3f);
+    CHECK(AdvanceGait(0.3f, -1.0f, 4.4f) == 0.3f);
     // the reach of the legs
     CHECK(!SolveLeg(0.0f, 0.95f).reached && SolveLeg(0.2f, 0.7f).reached && SolveLeg(0.2f, 0.7f).knee > 0.0f);
 }
@@ -304,6 +305,65 @@ static void TestPoses()
     CHECK(rising.leftFoot.y > kAnkle + 0.25f && rising.leftFoot.z > 0.1f);
     CHECK(falling.leftFoot.y < rising.leftFoot.y - 0.2f && falling.rightFoot.y < kAnkle + 0.20f); // the legs reach down
     CHECK(MeshIsSound(rise) && MeshIsSound(fall) && WindingAgrees(rise) > 0.99f && WindingAgrees(fall) > 0.99f);
+    // the push-off: the legs are low and straight at the take-off and are drawn up (the foot is lower at launch 1 than
+    // at launch 0); the reach: the feet go lower and forward before the floor comes (landSoon)
+    {
+        TravellerInput a = up;
+        a.verticalSpeed = 6.0f;
+        TravellerFacts free;
+        TravellerFacts pushing;
+        Build(a, &free);
+        a.launch = 1.0f;
+        const TravellerMesh push = Build(a, &pushing);
+        CHECK(pushing.leftFoot.y < free.leftFoot.y - 0.15f && pushing.rightFoot.y < free.rightFoot.y - 0.08f);
+        CHECK(MeshIsSound(push) && WindingAgrees(push) > 0.99f);
+        TravellerInput b = down;
+        b.verticalSpeed = -8.0f;
+        TravellerFacts early;
+        TravellerFacts reaching;
+        Build(b, &early);
+        b.landSoon = 1.0f;
+        const TravellerMesh reach = Build(b, &reaching);
+        CHECK(reaching.leftFoot.y < early.leftFoot.y - 0.05f && reaching.leftFoot.z > early.leftFoot.z + 0.05f);
+        CHECK(reaching.hipHeight < early.hipHeight + 1.0e-4f);
+        CHECK(MeshIsSound(reach) && WindingAgrees(reach) > 0.99f);
+    }
+    // the lean: a start leans forward, a stop back, a turn at speed into the turn (the top of the hood goes with it)
+    {
+        const auto hoodAt = [](const TravellerMesh& m)
+        {
+            float top = -1.0f;
+            float z = 0.0f;
+            float x = 0.0f;
+            for (const figure::Vertex& v : m.batch[static_cast<std::size_t>(Slot::Hood)].v)
+            {
+                if (v.p[1] > top)
+                {
+                    top = v.p[1];
+                    z = v.p[2];
+                    x = v.p[0];
+                }
+            }
+            return Vec3{x, top, z};
+        };
+        TravellerInput start = Gait(2.0f, 0.3f);
+        const Vec3 level = hoodAt(Build(start));
+        start.accel = 1.0f;
+        const Vec3 forward = hoodAt(Build(start));
+        start.accel = -1.0f;
+        const Vec3 back = hoodAt(Build(start));
+        CHECK(forward.z > level.z + 0.03f && back.z < level.z - 0.03f);
+        TravellerInput turning = Gait(4.4f, 0.3f);
+        const Vec3 straight = hoodAt(Build(turning));
+        turning.turn = 4.0f;
+        const Vec3 right = hoodAt(Build(turning));
+        turning.turn = -4.0f;
+        const Vec3 left = hoodAt(Build(turning));
+        CHECK(right.x > straight.x + 0.02f && left.x < straight.x - 0.02f);
+        TravellerInput still = Gait(0.0f, 0.0f);
+        still.turn = 6.0f;
+        CHECK(std::fabs(hoodAt(Build(still)).x - hoodAt(Build(Gait(0.0f, 0.0f))).x) < 0.01f); // not when he stands
+    }
     // the cloak: the wind of a run lays it out behind him; a fall lifts it; a landing makes it poof; a turn lags
     const auto cloakBack = [](const TravellerMesh& m) // the furthest back that the cloak goes
     {
@@ -326,8 +386,8 @@ static void TestPoses()
         return hi - lo;
     };
     const float restBack = cloakBack(standing);
-    const float runBack = cloakBack(Build(Gait(5.5f, 0.2f)));
-    const float sprintBack = cloakBack(Build(Gait(8.8f, 0.2f)));
+    const float runBack = cloakBack(Build(Gait(4.4f, 0.2f)));
+    const float sprintBack = cloakBack(Build(Gait(6.7f, 0.2f)));
     std::printf("  the cloak goes back to z = %.2f standing, %.2f at a run, %.2f at a sprint\n",
                 static_cast<double>(restBack), static_cast<double>(runBack), static_cast<double>(sprintBack));
     CHECK(runBack < restBack - 0.12f && sprintBack < runBack - 0.12f && sprintBack > -1.3f);
@@ -361,7 +421,7 @@ static void TestPoses()
         }
         return z;
     };
-    CHECK(leanOf(Build(Gait(8.8f, 0.3f))) > leanOf(standing) + 0.08f);
+    CHECK(leanOf(Build(Gait(6.7f, 0.3f))) > leanOf(standing) + 0.08f);
     // every pose of every speed is sound (a sweep over the phase and the pose)
     for (int pose = 0; pose < 4; ++pose)
     {
@@ -444,7 +504,7 @@ static void TestObjects()
     for (int step = 0; step < 8; ++step)
     {
         Vec3 glass{};
-        AddTownAvatar(o, 0, 64, body, 0.0f, static_cast<float>(step) / 8.0f, 5.5f, true, nullptr, 0.0f, 0.0f, &glass,
+        AddTownAvatar(o, 0, 64, body, 0.0f, static_cast<float>(step) / 8.0f, 4.4f, true, nullptr, 0.0f, 0.0f, &glass,
                       nullptr, &mesh);
         for (int i = kFigureSlots; i < kFigureSlots + kLanternModelObjects; ++i)
         {
@@ -498,6 +558,39 @@ static void TestMotionState()
         m.Update(body, yaw, 1.0f / 60.0f);
     }
     CHECK(m.Get().air < 0.05f);
+    // the acceleration: a start is +, a stop is -, a body that stands still is 0, and the air has none
+    {
+        AvatarMotionState a;
+        a.Reset(0.0f);
+        Player running;
+        running.SetTown(&ground);
+        running.SetSpawn({0, 0, 0});
+        running.Respawn();
+        Player::Input go;
+        go.moveForward = 1.0f;
+        float peak = 0.0f;
+        for (int i = 0; i < 12; ++i)
+        {
+            running.Update(go, {0, 0, 1}, 0, 1.0f / 60.0f);
+            a.Update(running, 0.0f, 1.0f / 60.0f);
+            peak = std::fmax(peak, a.Get().accel);
+        }
+        CHECK(peak > 0.5f);
+        for (int i = 0; i < 60; ++i)
+        {
+            running.Update(go, {0, 0, 1}, 0, 1.0f / 60.0f);
+            a.Update(running, 0.0f, 1.0f / 60.0f);
+        }
+        CHECK(std::fabs(a.Get().accel) < 0.05f); // at full speed there is no acceleration
+        float low = 0.0f;
+        for (int i = 0; i < 12; ++i)
+        {
+            running.Update({}, {0, 0, 1}, 0, 1.0f / 60.0f);
+            a.Update(running, 0.0f, 1.0f / 60.0f);
+            low = std::fmin(low, a.Get().accel);
+        }
+        CHECK(low < -0.5f);
+    }
     // nonsense changes nothing
     const float before = m.Get().turn;
     m.Update(body, std::numeric_limits<float>::quiet_NaN(), 1.0f / 60.0f);

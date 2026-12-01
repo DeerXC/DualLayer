@@ -11,7 +11,9 @@
 //           on the floor; in the air the feet are drawn up (rising) or reach down (falling). The arms swing against the
 //           legs; the right arm holds the lantern; the body leans into a run and turns against the hips. The cloak
 //           hangs from the shoulders and is moved by the wind of the run, the lift of a fall, the lag of a turn and the
-//           poof of a landing.
+//           poof of a landing. A jump begins with a push-off (straight legs, toes down: `launch`) that is drawn up
+//           into the tuck, and the legs reach for the floor before it comes (`landSoon`); the body leans into a
+//           start and back into a stop (`accel`) and into a turn at speed.
 // Gait:     a cycle is one step of each leg. In a cycle of the phase p (0 .. 1) the right foot is on the ground for the
 //           first part `stance` of it and in the air for the rest; the left leg is half a cycle behind. The length of a
 //           cycle and the share of the stance come from the speed (Stride, Stance): the foot moves back under the body
@@ -85,18 +87,22 @@ struct AvatarMotion
     float turn = 0.0f;   ///< rad/s: the turn of the figure, + to the right (the cloak lags behind it)
     float air = -1.0f;   ///< 0 .. 1: how much of a pose of the air (< 0: from the body: 1 when it is not on the ground)
     float billow = 0.0f; ///< -1 .. 1: the lift of the cloak: + while falling (it rises), - while rising (it sinks)
+    float accel = 0.0f;  ///< -1 .. 1: the acceleration on the ground (+ at a start, - at a stop), smoothed
 };
 
-/// The lift that a vertical speed gives the cloak, before the caller smooths it: a fall of 14 m/s is 1.
+/// The lift that a vertical speed gives the cloak, before the caller smooths it: a fall of 10.5 m/s is 1 (the landing
+/// of a jump of 1.5 m is at about 10 m/s).
 inline float AvatarBillowOf(float verticalSpeed)
 {
-    const float v = -verticalSpeed / 14.0f;
+    const float v = -verticalSpeed / 10.5f;
     return v < -0.4f ? -0.4f : (v > 1.0f ? 1.0f : v);
 }
 
 // ---- the gait: how a leg moves for a speed (m/s)
 // -------------------------------------------------------------------------
 
+inline constexpr float kWalkRef = 4.4f;   ///< UNITS: m/s: the walking speed of the body (the gait is drawn for it)
+inline constexpr float kSprintRef = 6.7f;  ///< UNITS: m/s: the sprint of the body
 inline constexpr float kThigh = 0.42f; ///< UNITS: metres, hip to knee
 inline constexpr float kShin = 0.42f;  ///< UNITS: metres, knee to ankle
 inline constexpr float kAnkle = 0.085f; ///< UNITS: metres, the height of the ankle over the sole
@@ -129,7 +135,7 @@ inline float Prof(const float* xs, const float* ys, int n, float s)
 /// the body goes that far in the stance of one foot.
 inline float GaitSweep(float v)
 {
-    static const float xs[6] = {0.0f, 1.0f, 2.0f, 3.0f, 5.5f, 8.8f};
+    static const float xs[6] = {0.0f, 1.0f, 2.0f, 3.0f, kWalkRef, kSprintRef};
     static const float ys[6] = {0.45f, 0.62f, 0.78f, 0.88f, 0.85f, 0.90f};
     return Prof(xs, ys, 6, v);
 }
@@ -138,14 +144,14 @@ inline float GaitSweep(float v)
 /// when he runs (both feet up at times).
 inline float GaitStance(float v)
 {
-    static const float xs[6] = {0.0f, 1.0f, 2.0f, 3.5f, 5.5f, 8.8f};
+    static const float xs[6] = {0.0f, 1.0f, 2.0f, 3.0f, kWalkRef, kSprintRef};
     static const float ys[6] = {0.65f, 0.62f, 0.58f, 0.46f, 0.28f, 0.22f};
     return Prof(xs, ys, 6, v);
 }
 
 /// UNITS: metres a cycle (a step of each foot) covers at the speed `v`: the sweep of a foot is its share of the cycle.
-/// About a metre at a stroll, 3.0 m at 5.5 m/s (the walking speed of the body: a jog of 3.6 steps a second) and 4.1 m
-/// at a sprint.
+/// About a metre at a stroll, 2.8 m at 4.4 m/s (the walking speed of the body: a jog of 3.1 steps a second) and 4.1 m
+/// at a sprint of 6.7 m/s (3.3 steps a second).
 inline float GaitStride(float v)
 {
     return GaitSweep(v) / GaitStance(v);
@@ -246,6 +252,9 @@ struct TravellerInput
     float landWeight = 0.0f;   ///< 0 .. 1 (Player::LandWeight)
     float turn = 0.0f;         ///< rad/s: the turn of the figure (smoothed)
     float billow = 0.0f;       ///< -1 .. 1: the lift of the cloak (smoothed)
+    float launch = 0.0f;       ///< 1 .. 0: the push-off of a jump (Player::Launch)
+    float landSoon = 0.0f;     ///< 0 .. 1: the ground is about to come (Player::LandingSoon)
+    float accel = 0.0f;        ///< -1 .. 1: the acceleration on the ground (+ at a start, - at a stop), smoothed
     float raise = 0.0f;        ///< 0 .. 1: how high the lantern is held
     bool carried = true;       ///< the lantern is in the hand
     float seconds = 0.0f;      ///< the clock of the little movements (breath, flutter)
@@ -305,12 +314,14 @@ inline void BuildTraveller(const TravellerInput& in, const Vec3& feet, Traveller
     const float pi = 3.1415927f;
     const float v = std::max(0.0f, in.speed);
     const float gaitW = Smooth(0.25f, 1.6f, v) * (in.grounded ? 1.0f : 0.0f); // how much of a gait
-    const float run01 = Smooth(2.5f, 5.5f, v);
-    const float speed01 = std::clamp(v / 8.8f, 0.0f, 1.0f);
+    const float run01 = Smooth(2.0f, kWalkRef, v);
+    const float speed01 = std::clamp(v / kSprintRef, 0.0f, 1.0f);
     const float air = std::clamp(in.air, 0.0f, 1.0f);
     const float crouch = std::clamp(in.landWeight, 0.0f, 1.0f) * (1.0f - air);
-    const float rising = std::clamp(in.verticalSpeed / 12.0f, 0.0f, 1.0f);
-    const float falling = std::clamp(-in.verticalSpeed / 12.0f, 0.0f, 1.0f);
+    const float rising = std::clamp(in.verticalSpeed / 9.0f, 0.0f, 1.0f);
+    const float falling = std::clamp(-in.verticalSpeed / 10.0f, 0.0f, 1.0f);
+    const float push = std::clamp(in.launch, 0.0f, 1.0f) * air;       // the push-off of a jump
+    const float soon = std::clamp(in.landSoon, 0.0f, 1.0f) * air;     // the floor is about to come
     const float stance = GaitStance(v);
 
     // ---- the hips: the height of the pelvis (lower in a run, lower again in a landing), and a swing of the shoulders
@@ -319,7 +330,7 @@ inline void BuildTraveller(const TravellerInput& in, const Vec3& feet, Traveller
     const float pLeft = in.phase + 0.5f;
     const float bob = (0.016f * (1.0f - run01) - 0.036f * run01) * std::cos(4.0f * pi * (in.phase - 0.5f * stance));
     float hipDesired = kStandHip + gaitW * bob;
-    hipDesired -= 0.30f * crouch;
+    hipDesired -= 0.30f * crouch + 0.05f * soon;
     const float hipX = 0.092f;
 
     // ---- the legs: an ankle target for each leg, mixed from standing, the gait, the air and the landing; then the two
@@ -351,9 +362,16 @@ inline void BuildTraveller(const TravellerInput& in, const Vec3& feet, Traveller
         const float airZ = lead ? 0.30f + 0.10f * rising - 0.12f * falling : -0.16f + 0.08f * rising + 0.04f * falling;
         const float airY = lead ? kAnkle + 0.36f + 0.16f * rising - 0.34f * falling
                                 : kAnkle + 0.22f + 0.14f * rising - 0.26f * falling;
-        tz += (airZ - tz) * air;
-        ty += (airY - ty) * air;
-        pitch += ((lead ? -0.35f : -0.55f) * (1.0f - falling) - pitch) * air;
+        // the push-off: the legs are straight under the hip with the toes down and are drawn up in 0.14 s; the reach:
+        // the feet go down and ahead, heel first, before the floor is there
+        const float airZl =
+            airZ * (1.0f - 0.9f * push) + (lead ? 0.05f : -0.10f) * 0.9f * push + (lead ? 0.10f : 0.04f) * soon;
+        const float airYl = airY - (airY - (kAnkle + 0.05f)) * 0.85f * push - 0.10f * soon;
+        const float airPitch =
+            ((lead ? -0.35f : -0.55f) * (1.0f - falling)) * (1.0f - push) - 0.75f * push + 0.30f * soon;
+        tz += (airZl - tz) * air;
+        ty += (airYl - ty) * air;
+        pitch += (airPitch - pitch) * air;
         tzs[side] = tz;
         tys[side] = ty;
         pitches[side] = pitch;
@@ -379,7 +397,12 @@ inline void BuildTraveller(const TravellerInput& in, const Vec3& feet, Traveller
     }
 
     // ---- the body: a lean into the run, a turn of the shoulders against the hips, a breath
-    const float lean = 0.025f + 0.10f * run01 + 0.10f * Smooth(5.5f, 8.8f, v) + 0.08f * air + 0.16f * crouch;
+    // a start leans the body forward and a stop back (the acceleration, on the ground); a turn at speed leans it into
+    // the turn
+    const float accelLean = 0.10f * std::clamp(in.accel, -1.0f, 1.0f) * (1.0f - air);
+    const float lean =
+        0.025f + 0.10f * run01 + 0.10f * Smooth(kWalkRef, kSprintRef, v) + 0.08f * air + 0.16f * crouch + accelLean;
+    const float roll = std::clamp(in.turn * v * 0.011f, -0.13f, 0.13f) * gaitW;
     const float twist = gaitW * (0.10f + 0.12f * run01) * std::sin(2.0f * pi * in.phase);
     const float breath = 0.004f * std::sin(in.seconds * 1.8f) * (1.0f - gaitW);
     const Vec3 pivot{0.0f, 0.98f, 0.0f};
@@ -388,6 +411,7 @@ inline void BuildTraveller(const TravellerInput& in, const Vec3& feet, Traveller
     {
         Vec3 q = Sub(p, pivot);
         q = TurnX(q, lean * std::clamp((p.y - 0.55f) / 0.45f, 0.0f, 1.0f));
+        q = TurnZ(q, roll * std::clamp((p.y - 0.55f) / 0.45f, 0.0f, 1.0f));
         q = TurnY(q, twist * turnWeight * std::clamp((p.y - 0.95f) / 0.45f, 0.0f, 1.0f));
         return {pivot.x + q.x, pivot.y + q.y + lift + breath * (p.y - 0.9f), pivot.z + q.z};
     };
@@ -423,7 +447,7 @@ inline void BuildTraveller(const TravellerInput& in, const Vec3& feet, Traveller
     Vec3 handR{};
     Vec3 handL{};
     {
-        const float armA = 0.16f + 0.34f * run01 + 0.12f * Smooth(5.5f, 8.8f, v);
+        const float armA = 0.16f + 0.34f * run01 + 0.12f * Smooth(kWalkRef, kSprintRef, v);
         const LegPath rightLeg = GaitLegPath(pRight, std::max(v, 0.3f));
         const LegPath leftLeg = GaitLegPath(pLeft, std::max(v, 0.3f));
         const float sweepNorm = 1.0f / std::max(0.2f, GaitSweep(std::max(v, 0.3f)));
@@ -438,7 +462,7 @@ inline void BuildTraveller(const TravellerInput& in, const Vec3& feet, Traveller
             if (side == 0)
             {
                 sa = (0.08f + armA * swingL) * gaitW + 0.05f * (1.0f - gaitW);
-                ef = 0.30f + 0.55f * run01 + 0.25f * Smooth(5.5f, 8.8f, v);
+                ef = 0.30f + 0.55f * run01 + 0.25f * Smooth(kWalkRef, kSprintRef, v);
             }
             else
             {
@@ -641,6 +665,7 @@ class AvatarMotionState
         m_motion = {};
         m_motion.air = 0.0f;
         m_lastYaw = std::isfinite(yaw) ? yaw : 0.0f;
+        m_haveSpeed = false;
     }
 
     void Update(const Player& player, float yaw, float dt)
@@ -654,6 +679,17 @@ class AvatarMotionState
         m_lastYaw = yaw;
         const float rate = step / dt;
         m_motion.turn += (std::clamp(rate, -8.0f, 8.0f) - m_motion.turn) * (1.0f - std::exp(-10.0f * dt));
+        // the acceleration on the ground, as the part of the acceleration of the controller: + at a start, - at a stop
+        const float speed = player.WalkSpeedNow();
+        if (!m_haveSpeed)
+        {
+            m_lastSpeed = speed;
+            m_haveSpeed = true;
+        }
+        const float accelTarget =
+            player.Grounded() ? std::clamp((speed - m_lastSpeed) / dt / kAccelRef, -1.0f, 1.0f) : 0.0f;
+        m_lastSpeed = speed;
+        m_motion.accel += (accelTarget - m_motion.accel) * (1.0f - std::exp(-12.0f * dt));
         const float airTarget = player.Grounded() ? 0.0f : 1.0f;
         // into a pose of the air quickly, out of it slower
         const float airRate = airTarget > m_motion.air ? 24.0f : 14.0f;
@@ -670,8 +706,11 @@ class AvatarMotionState
     }
 
   private:
-    AvatarMotion m_motion{0.0f, 0.0f, 0.0f};
+    static constexpr float kAccelRef = 36.0f; // UNITS: m/s^2: the acceleration of the ground that is "1"
+    AvatarMotion m_motion{0.0f, 0.0f, 0.0f, 0.0f};
     float m_lastYaw = 0.0f;
+    float m_lastSpeed = 0.0f;
+    bool m_haveSpeed = false;
 };
 
 /// Adds the figure to the table of objects: a batch of the mesh for each material that has triangles (the shapes
@@ -700,6 +739,9 @@ inline int AddTownAvatar(scene::SceneObject* out, int count, int capacity, const
     in.landWeight = player.LandWeight();
     in.turn = m.turn;
     in.billow = motion != nullptr ? m.billow : AvatarBillowOf(player.VerticalSpeed());
+    in.launch = player.Launch();
+    in.landSoon = player.LandingSoon();
+    in.accel = m.accel;
     in.raise = std::clamp(raise, 0.0f, 1.0f);
     in.carried = carried;
     in.seconds = seconds;
@@ -727,9 +769,9 @@ inline int AddTownAvatar(scene::SceneObject* out, int count, int capacity, const
     }
     if (carried)
     {
-        const float pace = std::clamp(speed / 5.5f, 0.0f, 1.2f);
+        const float pace = std::clamp(speed / kWalkRef, 0.0f, 1.2f);
         const float swingBack = 0.30f * std::cos(6.2831853f * phase) * pace * (1.0f - in.raise) +
-                                0.10f * std::clamp(speed / 8.8f, 0.0f, 1.0f) + 0.03f * std::sin(seconds * 1.7f) +
+                                0.10f * std::clamp(speed / kSprintRef, 0.0f, 1.0f) + 0.03f * std::sin(seconds * 1.7f) +
                                 0.30f * in.billow * (1.0f - in.raise);
         Vec3 flameBase{};
         Vec3 glass{};

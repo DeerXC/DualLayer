@@ -59,10 +59,10 @@ void ApplyPlayerConfig(const Config& config, Player& player)
     settings.groundAccel = config.GetFloat("player", "ground_accel", settings.groundAccel);
     settings.groundDecel = config.GetFloat("player", "ground_decel", settings.groundDecel);
     settings.airAccel = config.GetFloat("player", "air_accel", settings.airAccel);
+    settings.airSpeedMax = config.GetFloat("player", "air_speed_max", settings.airSpeedMax);
     settings.gravity = config.GetFloat("player", "gravity", settings.gravity);
     settings.fallGravityScale = config.GetFloat("player", "fall_gravity_scale", settings.fallGravityScale);
     settings.jumpHeight = config.GetFloat("player", "jump_height", settings.jumpHeight);
-    settings.jumpCut = config.GetFloat("player", "jump_cut", settings.jumpCut);
     player.SetSettings(settings);
 }
 

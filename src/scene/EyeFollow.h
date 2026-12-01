@@ -23,8 +23,8 @@ class EyeFollow
     static constexpr float kStairRate = 30.0f;   ///< a small change of height on the ground
     static constexpr float kStairBand = 0.5f;    ///< UNITS: metres: what counts as small
     static constexpr float kGroundRate = 12.0f;  ///< the settle after a landing
-    static constexpr float kRiseRate = 7.0f;     ///< in the air, the body above the held eye
-    static constexpr float kFallRate = 12.0f;    ///< in the air, the body below the held eye
+    static constexpr float kRiseRate = 10.0f;    ///< in the air, the body above the held eye (0.45 m in a jump)
+    static constexpr float kFallRate = 11.0f;    ///< in the air, the body below the held eye
     static constexpr float kMaxLagUp = 0.5f;     ///< UNITS: metres the held eye may stay under the body's
     static constexpr float kMaxLagDown = 0.8f;   ///< UNITS: metres the held eye may stay over the body's
     static constexpr float kSnap = 5.0f;         ///< UNITS: metres: a larger change is followed at once
