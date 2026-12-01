@@ -81,6 +81,12 @@ class Scene:
         self.tri(a, b, c, mat, world)
         self.tri(a, c, d, mat, world)
 
+    def retag(self, mark, world):
+        """Gives `world` to what was built since `mark` and has no world of its own yet (its world is still "both")."""
+        for i in range(mark, len(self.tris)):
+            if self.worlds[i] == "both":
+                self.worlds[i] = world
+
     def mark(self):
         return len(self.tris)
 

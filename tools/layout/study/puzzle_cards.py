@@ -6,7 +6,7 @@ the same rows and must come out differently), what a wrong try costs, the clue t
 language (8.0): one noun to teach it and one way to deepen it, three beats and a keeper, a wrong plan that is safe, every row of the table used, every thing used a thing of the table, the
 gaps and steps within what the body can do (the jump is read from config/default.ini), a lantern that holds what the card says it holds, and a way home that is worth walking.
 
-    python tools/layout/study/puzzle_cards.py         the cards, the favours, the ways home and their checks (about a second); exit code 1 when a check fails
+    python tools/dlmap.py cards                       the cards, the favours, the ways home and their checks (about a second); exit code 1 when a check fails
 """
 import math
 import os
@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import map_graph as mg  # noqa: E402
+from checks import Report  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, "..", "..", "..")
@@ -300,7 +301,7 @@ def along_the_way(src):
     """The metres from `src` to every place by the ways that a player walks to the keeper: not by a link or a drop (they open when a way is finished)."""
     import heapq
     adj = {}
-    for a, b, k, m, one in mg.EDGES:
+    for a, b, k, _, _ in mg.EDGES:
         if k in ("link", "drop", "bonly", "aonly", "lift"):
             continue
         adj.setdefault(a, []).append(b)
@@ -349,7 +350,7 @@ def _dist_from(src, skip):
 def way_home(sc):
     """(the seconds of the way itself, the seconds of the whole way home, the seconds of the walk back without it, the part that it saves) of a shortcut of SHORTCUTS. The walk back is the walk
     from the keeper's post to the fish market over the plan without this way home (the other one-way drops of the plan count, the ways that open when a way is finished do not)."""
-    a, b, through, opened, mode = sc
+    a, b, _, _, mode = sc
     without = _dist_from(a, (a, b)).get("fm")
     edge = descent_m(a, b)
     rest = _dist_from(b, (a, b)).get("fm")
@@ -369,14 +370,7 @@ def far_corner(point, bx):
 
 
 def check_cards():
-    failed, total = [], 0
-
-    def check(ok, what):
-        nonlocal total
-        total += 1
-        if not ok:
-            failed.append(what)
-
+    check = Report()
     header = rows_of_the_header()
     if header is not None:
         rules, keepers, trees, things = header
@@ -461,7 +455,7 @@ def check_cards():
     reach = jump_reach(0.0)
     for c in CARDS:
         if c.get("reach") is not None:
-            top, frm, stands = TREES[c["act"][1] if c["act"][0] == "age" else c["act"][1][1]]
+            _, frm, stands = TREES[c["act"][1] if c["act"][0] == "age" else c["act"][1][1]]
             rises = [b - a for a, b in zip([frm] + stands, stands)]
             check(max(rises) <= MAX_RISE + 1e-9 and frm <= c.get("start", 0.0) + 1e-9 and stands[-1] >= c["reach"] - 0.05, "%s: the tree gives %.1f m in steps of at most %.1f m" % (c["id"], c["reach"], MAX_RISE))
         if c.get("step") is not None:
@@ -493,7 +487,7 @@ def check_cards():
             d = math.hypot(mg.place(c["fetch"])[0] - mg.place(c["place"])[0], mg.place(c["fetch"])[1] - mg.place(c["place"])[1])
             check(d <= 40.0 and mg.NODES[c["fetch"]][1] == mg.NODES[c["place"]][1], "%s: %s is found at %s, %.0f m from where it is hung (at most 40 m, in the same district)" % (c["id"], c["carry"], mg.NODES[c["fetch"]][0], d))
     # the loops each have a card at their own place
-    for name, cycle, row, rule in mg.LOOPS:
+    for name, cycle, _, _ in mg.LOOPS:
         cs = [c for c in CARDS if c.get("loop") == name]
         check(len(cs) == 1 and cs[0]["place"] in cycle, "%s has one card, at a place of the loop" % name)
     # the favours: seven, and each pair is one resource asked by two hands
@@ -530,10 +524,11 @@ def check_cards():
         check(card(opened)["way"] != "ground" and card(opened)["beat"] == "keeper" and card(opened).get("post", card(opened)["place"]) == a, "the way home %s to %s is opened by the solution of its way (%s)" % (a, b, opened))
         check(a in INTERIORS and INTERIORS[a][1] == "shortcut", "the way home %s to %s begins in a room of the keeper" % (a, b))
     check({s[0] for s in SHORTCUTS} == {"wb", "wt", "wpo"}, "every keeper has a way home")
-    return failed, total, needed, report
+    return check.failed, check.total, needed, report
 
 
-def main():
+def run():
+    """Prints the cards, what each way home saves and the checks; returns 1 when a check fails (the entry of `dlmap cards`)."""
     failed, total, needed, report = check_cards()
     ways = {w: len([c for c in CARDS if c["way"] == w]) for w in ("ground",) + WAYS + ("loop",)}
     print("%d cards (%s), %d favours, %d rooms, %d ways home; the body: jump %.1f m, the sprint jump crosses %.2f m (%s)" %
@@ -547,6 +542,3 @@ def main():
         print("  FAIL:", f)
     return 1 if failed else 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())

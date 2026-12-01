@@ -2,7 +2,7 @@
 and `town_levels.png` (the same places by height: one column for each district). The data and the checks are in map_graph.py; a change of the plan is a change of a line there and a picture
 a few seconds later. The pictures need no model and no renderer: NumPy and matplotlib only. Not the game, and the positions are the plan's.
 
-    python tools/layout/study/town_map.py [--out DIR]       draws the two sheets, prints the numbers and the checks of the plan (exit code 1 when one fails)
+    python tools/dlmap.py sheet                draws the two sheets, prints the numbers and the checks of the plan (exit code 1 when one fails)
 """
 import os
 import sys
@@ -56,16 +56,16 @@ def draw_plan(path):
     ax.fill(np.r_[13 * np.cos(th), 26 * np.cos(th[::-1])], np.r_[13 * np.sin(th), 26 * np.sin(th[::-1])], color="#a9c7d6", alpha=0.8, hatch="///", ec="#6f9fb5", lw=0, zorder=1)
     ax.add_patch(Circle((0, 0), 13, fc="#e5d8bd", ec="#6a5a46", lw=1.2, zorder=2))
     colours = ["#2f6f9f", "#2f8f4f", "#1fa0a0", "#a06a1c", "#7a4fa0", "#c22"]
-    for (name, cycle, row, rule), c in zip(mg.LOOPS, colours):
+    for (name, cycle, _, _), c in zip(mg.LOOPS, colours):
         pts = [(mg.NODES[i][2], mg.NODES[i][3]) for i in cycle]
         ax.add_patch(Polygon(pts, fc=c, alpha=0.13, ec=c, lw=1.2, ls=(0, (4, 3)), zorder=2.5))
         cx, cz = np.mean([p[0] for p in pts]), np.mean([p[1] for p in pts])
         ax.text(cx, cz, name.split()[0], fontsize=14, color=c, fontweight="bold", ha="center", va="center", zorder=11)
-    for (name, cycle, text), c in zip(mg.BIG_LOOPS, ("#d33", "#e08a00")):
+    for (name, cycle, _), c in zip(mg.BIG_LOOPS, ("#d33", "#e08a00")):
         xs = [mg.NODES[i][2] for i in cycle] + [mg.NODES[cycle[0]][2]]
         zs = [mg.NODES[i][3] for i in cycle] + [mg.NODES[cycle[0]][3]]
         ax.plot(xs, zs, color=c, lw=10, alpha=0.15, zorder=2.6, solid_capstyle="round")
-    for a, b, kind, moments, one in mg.EDGES:
+    for a, b, kind, _, _ in mg.EDGES:
         xa, za, _ = mg.place(a)
         xb, zb, _ = mg.place(b)
         ls, lw = STYLE[kind]
@@ -88,7 +88,7 @@ def draw_plan(path):
         ax.plot([x], [z], marker=m, ms=sz, mfc=levels[mg.tier(y)], mec=COLOUR[d], mew=1.8, zorder=9)
         if kind in ("hub", "puzzle", "keeper", "goal", "start", "lure", "gate", "room", "view") and (kind != "view" or z < -62):
             ax.text(x + 2, z + 2, name, fontsize=6.8, zorder=10, bbox=dict(fc="white", ec="none", alpha=0.65, pad=0.6))
-    for n_, (where, shows, before, why) in enumerate(mg.VISTAS, 1):                       # the reveals: a ring and a number
+    for n_, (where, _, _, _) in enumerate(mg.VISTAS, 1):                       # the reveals: a ring and a number
         wx, wz, _ = mg.place(where)
         ax.add_patch(Circle((wx, wz), 4.2, fc="none", ec="#d02828", lw=2.0, zorder=12))
         ax.text(wx + 5.0, wz - 6.0, "R%d" % n_, fontsize=9, color="#d02828", fontweight="bold", zorder=12)
@@ -117,14 +117,14 @@ def draw_levels(path):
     for d, (x0, x1, off) in P.items():
         ax.add_patch(Rectangle((off - 4, -8), x1 - x0 + 8, 58, fc="none", ec=COLOUR[d], lw=1.4, ls="--"))
         ax.text(off + (x1 - x0) / 2, 48, mg.DISTRICTS[d], fontsize=13, color=COLOUR[d], fontweight="bold", ha="center")
-    for a, b, kind, moments, one in mg.EDGES:
+    for a, b, kind, _, _ in mg.EDGES:
         ls, lw = STYLE[kind]
         c = edge_colour(a, b, kind)
         far = col(a) != col(b)
         ax.add_patch(FancyArrowPatch((X(a), mg.NODES[a][4]), (X(b), mg.NODES[b][4]), connectionstyle="arc3,rad=%s" % (-0.25 if far else 0.0),
                                      arrowstyle="-|>" if kind == "drop" else "-", mutation_scale=14, color=c, lw=lw, ls=ls, zorder=5))
     levels = {"low": "#ffffff", "middle": "#d9d2c6", "high": "#9d948a"}
-    for i, (name, d, x, z, y, kind) in mg.NODES.items():
+    for i, (name, d, _, _, y, kind) in mg.NODES.items():
         m, sz = MARK[kind]
         ax.plot([X(i)], [y], marker=m, ms=sz, mfc=levels[mg.tier(y)], mec=COLOUR[d], mew=1.6, zorder=9)
         if kind in ("hub", "keeper", "goal", "start", "lure", "puzzle"):
@@ -138,15 +138,10 @@ def draw_levels(path):
     plt.close(fig)
 
 
-def main(argv):
-    out = os.path.join(HERE, "..", "..", "..", "docs", "images", "study")
-    if "--out" in argv:
-        out = argv[argv.index("--out") + 1]
+def run(out=None):
+    """Draws the two sheets into `out` and prints the plan and its checks (the entry of `dlmap sheet`). Returns 1 when a check of the plan fails."""
+    out = out or os.path.join(HERE, "..", "..", "..", "docs", "images", "study")
     os.makedirs(out, exist_ok=True)
     draw_plan(os.path.join(out, "town_plan.png"))
     draw_levels(os.path.join(out, "town_levels.png"))
-    return mg.main()
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    return mg.run()

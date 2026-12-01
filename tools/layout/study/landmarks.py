@@ -3,7 +3,7 @@ hull on the slip; in the town the fish hall, the tavern, the market hall, the cl
 and on the Rock the church and the tower; and the lighthouse of the headland. Each is made of the parts of house_study.py (reveals, sills, rings of blocks, shutters, tiles laid in rows).
 
 Two kinds. A building of a box shape is made in a frame of its own: the front wall on z = 0 facing -z, x from 0 to its width, y from 0 at the sill, the body toward +z; the caller puts it
-on the ground (town_view.place) and it is listed in BUILDERS with its size. A tower is made in the world about a centre and a height, as `clock_tower`, `water_tower`, `lighthouse`,
+on the ground (town_view.frame_into) and it is listed in BUILDERS with its size. A tower is made in the world about a centre and a height, as `clock_tower`, `water_tower`, `lighthouse`,
 `church_rock`, `tower_rock` and `bell_tower` are.
 
 Every building has two moments: whole in A, ruined in B (a roof fallen in at one place, a flag a rag, a bell on the ground), and what each changes is in its docstring. Nothing here is the
@@ -20,12 +20,6 @@ TAU = 2.0 * math.pi
 def use(S):
     hs.S = S
     return S
-
-
-def set_world(S, mark, world):
-    for i in range(mark, len(S.tris)):
-        if S.worlds[i] == "both":
-            S.worlds[i] = world
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- walls
@@ -97,7 +91,7 @@ def gable_roof(S, w, d, y, pitch, mat, mat2=None, damage=0, seed=0, eave=0.45):
     hs.roof_gable(-0.3, w + 0.3, -eave, y, zr, yr, mat, rows=True)
     S.prism_x([(zr, yr), (d + eave, y), (d + eave, y - 0.13), (zr, yr - 0.13)], -0.3, w + 0.3, mat2 or mat)
     if damage:
-        set_world(S, first, "A")
+        S.retag(first, "A")
         gx = 0.5 + max(0.0, w - 3.4) * h01(seed, 17)
         hs.roof_gable(-0.3, w + 0.3, -eave, y, zr, yr, mat, rows=True, gap=(gx, gx + 2.0 + h01(seed, 18)), world="B")
         S.prism_x([(zr, yr), (d + eave, y), (d + eave, y - 0.13), (zr, yr - 0.13)], -0.3, w + 0.3, mat2 or mat, "B")
@@ -292,7 +286,7 @@ def cargo_crane(S, x, z, yaw=0.0):
     hs.crate(0.0, 6.2, 0.7, y=3.1, world="A")
     S.cyl(0.0, -1.3, 1.5, 0.0, 0.5, 14, "wood_old")
     S.cyl(0.0, -1.3, 1.4, 0.5, 0.6, 14, "iron", r1=1.4)
-    set_world(S, mj, "A")
+    S.retag(mj, "A")
     S.box(-0.12, 0.12, 5.7, 5.95, -0.2, 2.2, "wood", "B")
     S.rot(m, (0, 0, 0), (0, 1, 0), yaw)
     S.shift(m, (x, 0, z))
@@ -504,7 +498,7 @@ def chapel(S, w, d, seed, st):
     S.box(w / 2.0 - 2.1, w / 2.0 + 2.1, 3.6, 3.9, -2.4, 0.2, "stone")
     mp = S.mark()
     S.prism_z([(w / 2.0 - 2.4, 3.9), (w / 2.0, 5.4), (w / 2.0 + 2.4, 3.9)], -2.4, -0.1, "roof")
-    set_world(S, mp, "A")
+    S.retag(mp, "A")
     S.prism_z([(w / 2.0 - 2.4, 3.9), (w / 2.0 - 0.4, 4.9), (w / 2.0 - 0.4, 3.9)], -2.4, -0.1, "roof", "B")
     S.prism_z([(-0.4, 5.9), (w / 2.0, 9.0), (w + 0.4, 5.9), (w + 0.4, 5.75), (w / 2.0, 8.85), (-0.4, 5.75)], 0.0, d + 0.4, "roof")
     S.box(w / 2.0 - 1.1, w / 2.0 + 1.1, 9.0, 11.0, 0.1, 0.7, "plaster_pale")
@@ -611,7 +605,7 @@ def theatre_stage(S, w, d, seed, st):
     return 13.9
 
 
-def land_gate(S, w, d, seed, st, top=6.0, depth=18.0, blen=8.0, scarp=4.5):
+def land_gate(S, w, d, top=6.0, depth=18.0, blen=8.0):
     """The land gate: a gatehouse of two drum towers with a wall block between them that is cut by an arched passage 5 m wide and 5.5 m high with a portcullis and a second arch at the back,
     a breast with merlons over it, banners and the bridge over the ditch. Local frame: the outer face on z = 0, x from 0 to w, y = 0 at the floor of the passage (the ground inside),
     `top` the height of the wall walk over it, `depth` that of the floor of the ditch under it, `blen` the clear width of the ditch.
@@ -715,7 +709,7 @@ def cone_roof(S, cx, cz, r, y0, h, mat, n=10, world="both", r1=0.12):
     S.cyl(cx, cz, r, y0, y0 + h, n, mat, world, r1=r1)
 
 
-def clock_tower(S, cx, cz, y0, fwd, seed):
+def clock_tower(S, cx, cz, y0, fwd):
     """The clock tower of the west: a square tower of 6.4 m and 25 m with an arched way through its foot (the way from the plaza to the garden lane, along `fwd`), string courses, slits, a
     clock on two faces, an open belfry of four arches with a bell, a cornice on brackets and a pyramid roof with a vane. In B the roof is open at one corner. Built about (cx, cz)."""
     use(S)
@@ -764,7 +758,7 @@ def clock_tower(S, cx, cz, y0, fwd, seed):
         S.box(xk - 0.12, xk + 0.12, yb + 4.45, yb + 4.8, d, d + 0.38, "stone")
     mr = S.mark()
     hip_roof(S, w, d, yb + 5.1, 6.4, "roof", overhang=0.7)
-    set_world(S, mr, "A")
+    S.retag(mr, "A")
     hip_roof(S, w, d, yb + 5.1, 6.4, "roof", "B", overhang=0.7)
     S.box(w - 2.2, w + 0.8, yb + 5.2, yb + 7.5, d - 2.0, d + 0.8, "interior", "B")
     S.cyl(w / 2.0, d / 2.0, 0.06, yb + 11.4, yb + 13.6, 6, "iron")
@@ -775,7 +769,7 @@ def clock_tower(S, cx, cz, y0, fwd, seed):
     return H + 11.5
 
 
-def water_tower(S, cx, cz, y0, seed):
+def water_tower(S, cx, cz, y0):
     """The water tower of the east: a stone shaft of eight faces with arched slits, a wooden tank banded with iron on it, a conical roof, an overflow pipe, the lockmaster's door at the foot.
     A: the tank is full; B: the staves have sprung and the tank is open on one side."""
     use(S)
@@ -801,7 +795,7 @@ def water_tower(S, cx, cz, y0, seed):
     return y0 + 22.0
 
 
-def lighthouse(S, cx, cz, y0, seed, house_y=None):
+def lighthouse(S, cx, cz, y0, house_y=None):
     """The lighthouse of the headland: a round tower of white stone tapering to the gallery, three tiers of slits, a gallery with a rail, a lantern room of iron and glass, a roof with a ball
     and a vane, and the keeper's house with a chimney. A: the lantern is lit; B: dark. 30 m."""
     use(S)
@@ -844,7 +838,7 @@ def lighthouse(S, cx, cz, y0, seed, house_y=None):
     return y0 + 30.0
 
 
-def bell_tower(S, cx, cz, y0, seed, h=11.0):
+def bell_tower(S, cx, cz, y0, h=11.0):
     """The night bell tower on the cliff: an octagonal shaft with slits, a belfry of eight arches with a bell, a stone spire. B: the bell has fallen and lies at the foot."""
     use(S)
     ap = 2.2
@@ -859,7 +853,7 @@ def bell_tower(S, cx, cz, y0, seed, h=11.0):
     return y0 + h + 12.0
 
 
-def church_rock(S, cx, cz, y0, seed):
+def church_rock(S, cx, cz, y0):
     """The church of the Rock: an octagon of stone with eight arched windows, string courses, buttresses on four faces, a ribbed drum, a dome with a lantern. B: the lantern is gone and one
     rib of the dome is open."""
     use(S)
@@ -883,7 +877,7 @@ def church_rock(S, cx, cz, y0, seed):
     return y0 + 23.2
 
 
-def tower_rock(S, cx, cz, y0, seed):
+def tower_rock(S, cx, cz, y0):
     """The tower of the Rock: an octagonal shaft of 7 m across and 29 m high of pale stone with five bands, slits in rows, a belfry of eight arches with the bell, a stone spire and the mast
     of the three lamps (A: dark glass lamps; B: the spire broken at the top and the mast leaning). The mast is the one thing that the whole town sees."""
     use(S)
@@ -899,7 +893,7 @@ def tower_rock(S, cx, cz, y0, seed):
     octagon_ring(S, cx, cz, ap + 0.5, y0 + 29.0, y0 + 29.5)
     ms = S.mark()
     spire(S, cx, cz, ap + 0.5, y0 + 29.5, 9.0, "slate", 8)
-    set_world(S, ms, "A")
+    S.retag(ms, "A")
     S.cyl(cx, cz, ap + 0.5, y0 + 29.5, y0 + 35.0, 8, "slate", "B", r1=0.9)
     S.cyl(cx, cz, 0.12, y0 + 38.5, y0 + 49.0, 6, "iron", "A")
     S.cyl(cx, cz, 0.12, y0 + 35.0, y0 + 43.0, 6, "iron", "B")

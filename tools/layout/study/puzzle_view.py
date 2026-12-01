@@ -9,9 +9,10 @@ It is a study: the town is the one of town_view.py (a `Town` built the same way)
 and its catwalk from puzzle_cards.CARDS, so a number is written once), and the three states are three filters of one scene: a triangle of the world "B0" is drawn in B before the act and a
 triangle of "B1" in B after it.
 
-    python tools/layout/study/puzzle_view.py [--out DIR] [--ss 1|2] [--small] [--quick] [SCENE ...]   the scenes (t2, t4, t5, w3, e3, n3) into docs/images/study/puzzle_*.png
-    python tools/layout/study/puzzle_view.py --check                                                  builds the things of every scene and holds them to the cards (about 40 s)
+    python tools/dlmap.py view t2 t4 ...        the scenes (t2, t4, t5, w3, e3, n3) into docs/images/study/puzzle_*.png
+    python tools/dlmap.py check --full           builds the things of every scene and holds them to the cards
 """
+import copy
 import math
 import os
 import sys
@@ -228,7 +229,7 @@ class PuzzleTown(tv.Town):
     def scene_t4(self):
         S = self.S
         c = pc.card("T4")
-        px, pz, py = c["put"]
+        px, pz, _ = c["put"]
         deck = QUAY_Y - 0.65
         lantern_stand(S, px, deck, pz, "A")
         lantern_stand(S, px, deck, pz, "B1")
@@ -383,7 +384,7 @@ class PuzzleTown(tv.Town):
             x, y, z = at(dam_u, v, 0.0)
             S.shift(m, (x, 0.0, z))
         for sgn in (-1, 1):                                                      # the sluice at the head: iron paddles, shut (stays as left)
-            x, y, z = at(hl - 0.5, sgn * (hw * 0.55), ly)
+            x, _, z = at(hl - 0.5, sgn * (hw * 0.55), ly)
             S.box(x - 0.1, x + 0.1, ly - 2.0, ly + 0.9, z - 0.1, z + 0.1, "iron")
         m = S.mark()                                                             # B1: the silt that the water left behind the dam is a terrace as high as the dam (1.2 m), from the dam to the gate
         prof = [(dam_u - 1.8, bottom), (dam_u, bottom + 1.2), (hl - 0.4, bottom + 1.2), (hl - 0.4, bottom)]
@@ -405,7 +406,7 @@ class PuzzleTown(tv.Town):
             s_ = 0.12 + 0.12 * h01(k, 13)
             S.box(x - s_, x + s_, bottom, bottom + s_, z - s_, z + s_, "stone", "B0")
         for sgn in (-1, 1):                                                      # the broken gate at the head: two stumps 1.4 m over the dry bed (its top is the way on)
-            xx, yy, zz = at(hl - 0.25, sgn * (hw * 0.7), 0.0)
+            xx, _, zz = at(hl - 0.25, sgn * (hw * 0.7), 0.0)
             S.box(xx - 0.2, xx + 0.2, ly - 0.3, ly + 0.6, zz - 0.2, zz + 0.2, "wood_old", "B")
         self.e3_frame = dict(c=(cx, cz), ax=(ax, az), hl=hl, hw=hw, ly=ly)
         trav = at(hl - 2.2, hw + 0.2, 0.0)
@@ -416,7 +417,7 @@ class PuzzleTown(tv.Town):
         S = self.S
         c = pc.card("N3")
         px, pz, py = c["put"]
-        (n0, lad), (n1, cat) = c["items"]
+        (_, lad), (_, cat) = c["items"]
         floor = pc.STAGE_Y
         for world in ("A", "B1"):                                                # the ladder and the catwalk (A and B1); stubs and a few boards in B0
             for xp in (cat[0] + 0.05, cat[1] - 0.05):
@@ -471,7 +472,7 @@ def lookat(town, key):
         return vw((cx + px * 9.6, f["ly"] + 8.0, cz + pz * 9.6), (cx + ax * 1.0, f["ly"] - 1.3, cz + az * 1.0), 52), ((cx - 26, f["ly"] - 6, cz - 26), (cx + 26, f["ly"] + 16, cz + 26)), 0.004
     if key == "n3":
         c = pc.card("N3")
-        px, pz, py = c["put"]
+        px, pz, _ = c["put"]
         return vw((px - 9.0, pc.STAGE_Y + 3.9, pz + 4.4), (px + 0.5, pc.STAGE_Y + 1.5, pz - 0.5), 56), ((px - 24, pc.STAGE_Y - 4, pz - 14), (px + 24, pc.STAGE_Y + 16, pz + 26)), 0.0035
     raise SystemExit("no such scene: %s" % key)
 
@@ -520,51 +521,54 @@ def check_scenes(town):
     return bad
 
 
-def main(argv):
-    out = os.path.join(HERE, "..", "..", "..", "docs", "images", "study")
-    ss = 1
-    if "--out" in argv:
-        i = argv.index("--out")
-        out = argv[i + 1]
-        argv = argv[:i] + argv[i + 2:]
-    if "--ss" in argv:
-        i = argv.index("--ss")
-        ss = int(argv[i + 1])
-        argv = argv[:i] + argv[i + 2:]
-    if "--small" in argv:
-        SIZE[0], SIZE[1] = 640, 360
-    quick = "--quick" in argv
-    run_check = "--check" in argv
-    argv = [a for a in argv if a not in ("--quick", "--check", "--small")]
-    keys = argv or list(SCENES)
-    for k in keys:
-        if k not in SCENES:
-            raise SystemExit("no such scene: %s (one of %s)" % (k, ", ".join(SCENES)))
-    os.makedirs(out, exist_ok=True)
-    if run_check:
-        probe = PuzzleTown(cam_eye=None, near=-1.0)
-        probe.prepare()
-        bad = check_scenes(probe)
-        for k in SCENES:
-            probe.build_puzzles([k])
-        print("the scenes agree with the cards" if not bad else "%d things of the scenes do not agree with the cards:" % len(bad))
-        for b in bad:
-            print("  FAIL:", b)
-        return 1 if bad else 0
-    for key in keys:
+def base_world():
+    """The study town without the things of the puzzles, every house far (a box with a roof and rows of windows). It takes about a minute; `dlmap` keeps it between runs."""
+    town = PuzzleTown(cam_eye=None, near=-1.0)
+    town.build()
+    return town
+
+
+def scene_world(key, base=None, detail=False):
+    """The town with the things of the scene `key`. `base` is a town of `base_world()` (it is copied, so that it can be used again); `detail` builds the houses near the camera of the scene
+    whole instead (a minute more for each scene)."""
+    if detail:
         prep = PuzzleTown(cam_eye=None, near=-1.0)
         prep.prepare()
         prep.build_puzzles([key])
-        cam, box, fog = lookat(prep, key)                     # the camera of the scene, to draw the houses near it whole
-        town = PuzzleTown(cam_eye=cam.eye, near=0.0 if quick else 70.0)
-        t = time.time()
+        town = PuzzleTown(cam_eye=lookat(prep, key)[0].eye, near=70.0)
         town.build()
-        town.build_puzzles([key])
-        print("%s: %d triangles, built in %.0f s" % (key, len(town.S.tris), time.time() - t), flush=True)
+    else:
+        town = copy.deepcopy(base) if base is not None else base_world()
+    town.build_puzzles([key])
+    return town
+
+
+def run_scenes(keys=None, out=None, ss=1, size=(1280, 720), base=None, detail=False):
+    """Draws the states of each scene into `out` as puzzle_<scene>_<state>.png (the entry of `dlmap view`). Returns 0."""
+    out = out or os.path.join(HERE, "..", "..", "..", "docs", "images", "study")
+    keys = list(keys or SCENES)
+    for k in keys:
+        if k not in SCENES:
+            raise SystemExit("no such scene: %s (one of %s)" % (k, ", ".join(SCENES)))
+    SIZE[0], SIZE[1] = size
+    os.makedirs(out, exist_ok=True)
+    for key in keys:
+        t = time.time()
+        town = scene_world(key, base, detail)
+        print("%s: %d triangles, ready in %.0f s" % (key, len(town.S.tris), time.time() - t), flush=True)
         for state in STATES[key]:
             draw(town, key, state, os.path.join(out, "puzzle_%s_%s.png" % (key, state)), ss=ss)
     return 0
 
 
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+def run_check():
+    """Builds the things of every scene and holds the pier, the stage and the lock to the cards (the entry of `dlmap check --full`). Returns 1 when one does not agree."""
+    probe = PuzzleTown(cam_eye=None, near=-1.0)
+    probe.prepare()
+    bad = check_scenes(probe)
+    for k in SCENES:
+        probe.build_puzzles([k])
+    print("the scenes agree with the cards" if not bad else "%d things of the scenes do not agree with the cards:" % len(bad))
+    for b in bad:
+        print("  FAIL:", b)
+    return 1 if bad else 0

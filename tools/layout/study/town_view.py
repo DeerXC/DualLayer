@@ -6,9 +6,8 @@ Rock and the landmarks, in A and in B, drawn by render3d.py. It is a study: not 
 A house near the camera has the whole front of a house of house_study.py (about 3,000 to 5,000 triangles); the others are a box, a roof and rows of windows (about 100). What a house
 is in B is one of three: whole (shutters hanging, a vine), its roof fallen in at one place, or its top storey gone (the storey is a part of A only, and B has its stumps and its heap).
 
-    python tools/layout/study/town_view.py [--out DIR] [--ss 1|2] [VIEW ...]      the views (quay, walk, market, overview) in A and in B (1 to 4 minutes each at --ss 2)
-    python tools/layout/study/town_view.py --stats                               only the numbers of the scene
-    python tools/layout/study/town_view.py --check                               builds the scene of each view and holds it to its checks (about 40 s)
+    python tools/dlmap.py view quay walk ...     the views (overview, quay, harbour, market, walk, rock, outside, gate, cove, reveal_*) in A and in B (1 to 4 minutes each)
+    python tools/dlmap.py check --full            builds the scene of each view and holds it to its checks (about 40 s each)
 """
 import math
 import os
@@ -40,8 +39,6 @@ PAL.update({"plaster_sand": (0.93, 0.83, 0.64), "plaster_teal": (0.56, 0.74, 0.7
 KINDS.update({k: "plaster" for k in ("plaster_sand", "plaster_teal", "plaster_ochre", "plaster_pink", "plaster_blue", "plaster_terra", "plaster_pale", "plaster_grey", "plaster_brick",
                                      "terr_sf", "terr_w", "terr_e", "terr_n", "terr_r", "sand", "scrub", "pine")})
 KINDS.update({"foam": "plaster", "slate": "tile", "slate_far": "tile", "roof_dark": "tile", "rock": "stone", "rock_dark": "stone"})
-PLASTERS = ("plaster_m", "plaster_l", "plaster_r", "plaster_g", "plaster_w", "plaster_b", "plaster_p")
-SHUTTERS = ("shutter_blue", "shutter_green", "shutter_red")
 
 # The language of each district (docs/DESIGN.md 7.16): what its houses are made of, how tall they are, what is on their roofs and what stands at their doors.
 STYLE = {
@@ -153,7 +150,7 @@ class Street:
 
 def make_streets():
     out = []
-    for a, b, kind, moments, one in mg.EDGES:
+    for a, b, kind, moments, _ in mg.EDGES:
         if kind in ("roof", "drop", "lift", "aonly", "bonly", "link", "arcade"):
             continue
         xa, za, _ = mg.place(a)
@@ -178,7 +175,7 @@ class Ground:
         for k in range(24):
             a = 2 * math.pi * k / 24
             x, z = 130 * math.cos(a), 125 * math.sin(a)
-            y = -6.0 if z < -60 else (4.0 + 0.08 * max(0.0, z) + 0.10 * max(0.0, x - 40) if x > -30 else 3.0 + 9.0 * smooth(-20.0, 60.0, z) + 0.1 * max(0.0, z))   # low on the south-west: no mountain beside the harbour
+            y = -6.0 if z < -60 else (4.0 + 0.08 * max(0.0, z) + 0.10 * max(0.0, x - 40) if x > -30 else 3.0 + 9.0 * smooth01(-20.0, 60.0, z) + 0.1 * max(0.0, z))   # low on the south-west: no mountain beside the harbour
             ring.append((x, z, y))
         along = []                                            # the ground takes its height from the ways: a point every 4 m along each, so that no street stands far over or under the ground beside it
         for st in self.streets:
@@ -216,7 +213,7 @@ class Ground:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- houses
-def place(S, mark, F, fwd, base_y, w):
+def frame_into(S, mark, F, fwd, base_y, w):
     """Puts what was built since `mark` in a frame with the front wall on z = 0, x from 0 to w, y from 0 at the place F (x, z) facing fwd, base_y high."""
     rx, rz = fwd[1], -fwd[0]
     for i in range(mark, len(S.tris)):
@@ -224,12 +221,6 @@ def place(S, mark, F, fwd, base_y, w):
         X = T[:, 0] - w / 2.0
         Z = T[:, 2]
         S.tris[i] = np.stack([F[0] + X * rx + Z * fwd[0], base_y + T[:, 1], F[1] + X * rz + Z * fwd[1]], axis=1)
-
-
-def set_world(S, mark, world):
-    for i in range(mark, len(S.tris)):
-        if S.worlds[i] == "both":
-            S.worlds[i] = world
 
 
 def stone_band(S, x0, x1, y, zf=0.0):
@@ -267,7 +258,6 @@ def house_near(S, w, d, nf, seed, damage, lit_chance, flat, style=None):
             else:
                 ops.append({"kind": "rect", "y0": yb + 0.85, "y1": yb + 2.3})
         cols.append({"cx": cx, "w": 1.1 if i == door else (min(cw - 0.9, 1.9) if shop and i == (door + 1) % ncol else 0.95), "ops": ops})
-    lowest = nf - 1 if (damage == 2 and nf >= 2) else nf
     first = S.mark()
     hs.wall(0.0, w, 0.0, H, cols, mat, zf=0.0)
     S.box(0.0, w, 0.0, H, 0.5, d, mat)                                   # the body behind the front wall
@@ -334,13 +324,13 @@ def house_near(S, w, d, nf, seed, damage, lit_chance, flat, style=None):
             hs.chimney(0.5 + (w - 1.0) * rnd(16), zr + 0.9, yR - 1.2, yR + 0.9)
         if damage == 1:
             # in B the front slope has fallen in at one place: take the front roof out of B and put it back with a gap
-            set_world(S, roof_first, "A")
+            S.retag(roof_first, "A")
             gx = 0.3 + (w - 1.6) * rnd(17)
             hs.roof_gable(-0.25, w + 0.25, -0.45, yE, zr, yR, st["roof"], rows=True, gap=(gx, gx + 1.3 + 0.8 * rnd(18)), world="B")
             S.box(gx, gx + 1.3, H - 0.3, H + 0.08, 0.7, 2.6, "debris", "B")
     if damage == 2 and nf >= 2:
         # the top storey and the roof are of A; in B the storey under it ends in stumps of wall and a slab, and what fell is a heap in the street
-        set_world(S, roof_first, "A")
+        S.retag(roof_first, "A")
         # (the openings of the top storey are the ones that were built last: they are of A too)
         hl = float(ys[nf - 1])
         S.box(0.0, w, hl, hl + 0.16, 0.0, d, "stone_dark", "B")
@@ -352,7 +342,7 @@ def house_near(S, w, d, nf, seed, damage, lit_chance, flat, style=None):
         for k in range(5):
             x = (w - 1.0) * h01(seed, k, 33) + 0.3
             S.box(x, x + 0.5 + 0.6 * h01(seed, k, 34), 0.0, 0.3 + 0.5 * h01(seed, k, 35), -1.2 - 0.6 * h01(seed, k, 36), -0.3, "debris", "B")
-        set_world(S, first + 0, "both")
+        S.retag(first + 0, "both")
     if (damage != 2 or nf < 2) and rnd(20) < st["vine"]:
         # a vine on the front in B and a weedy step
         hx = 0.4 + (w - 0.8) * rnd(19)
@@ -369,11 +359,10 @@ def far_house(S, w, d, nf, seed, damage, lit_chance, flat, style=None):
     H = float(sum(fh))
     topH = H - (3.2 if (damage == 2 and nf >= 2) else 0.0)
     S.box(0.0, w, 0.0, topH, 0.0, d, mat)
-    first = S.mark()
     top = S.mark()
     if damage == 2 and nf >= 2:
         S.box(0.0, w, topH, H, 0.0, d, mat)
-        set_world(S, top, "A")
+        S.retag(top, "A")
         S.box(0.0, w, topH, topH + 0.15, 0.0, d, "stone_dark", "B")
         for k in range(int(w / 1.2)):
             S.box(k * 1.2, min(w, k * 1.2 + 1.0), topH + 0.15, topH + 0.15 + 0.3 + 0.9 * h01(seed, k, 5), 0.0, 0.4, mat, "B")
@@ -390,7 +379,7 @@ def far_house(S, w, d, nf, seed, damage, lit_chance, flat, style=None):
             if lit:
                 S.quad(*quad, "glass", "B")
             if damage == 2 and nf >= 2 and f == nf - 1:
-                set_world(S, wm, "A")
+                S.retag(wm, "A")
     if flat:
         S.box(-0.05, w + 0.05, H, H + 0.7, -0.1, d + 0.1, mat)
         if damage == 2 and nf >= 2:
@@ -401,9 +390,9 @@ def far_house(S, w, d, nf, seed, damage, lit_chance, flat, style=None):
         rm = S.mark()
         S.prism_x([(-0.4, H), (zr, yR), (d + 0.4, H)], -0.25, w + 0.25, st["roof_far"])
         if damage == 2 and nf >= 2:
-            set_world(S, rm, "A")
+            S.retag(rm, "A")
         elif damage == 1:
-            set_world(S, rm, "A")
+            S.retag(rm, "A")
             gx = 0.2 + (w - 1.4) * h01(seed, 3)
             S.prism_x([(-0.4, H), (zr, yR), (d + 0.4, H)], -0.25, gx, st["roof_far"], "B")
             S.prism_x([(-0.4, H), (zr, yR), (d + 0.4, H)], gx + 1.4, w + 0.25, st["roof_far"], "B")
@@ -420,12 +409,12 @@ def wall_dist(x, z):
     return min(seg_dist(x, z, WALL[i], WALL[(i + 1) % len(WALL)]) for i in range(len(WALL)))
 
 
-def smooth(e0, e1, v):
+def smooth01(e0, e1, v):
     t = min(1.0, max(0.0, (v - e0) / (e1 - e0)))
     return t * t * (3.0 - 2.0 * t)
 
 
-def vnoise(x, z, scale, seed=0):
+def value_noise(x, z, scale, seed=0):
     """A smooth value noise: 0 .. 1, features of about `scale` metres."""
     gx, gz = x / scale, z / scale
     i, j = math.floor(gx), math.floor(gz)
@@ -469,7 +458,7 @@ class WallModel:
         g = np.array([ground.y(x, z) for x, z in pts], float)
         raw = np.empty(len(pts))
         for k, (x, z) in enumerate(pts):
-            wh = WALK_H + 3.5 * smooth(6.0, -4.0, g[k])
+            wh = WALK_H + 3.5 * smooth01(6.0, -4.0, g[k])
             top = g[k] + wh
             for w_ in wall_streets:
                 d, yw, _ = w_.dist(x, z)
@@ -481,9 +470,9 @@ class WallModel:
         self.G = g
         self.TOP = np.maximum.reduce([avg, g + WALK_H - 0.7, raw])
         z = self.P[:, 1]
-        self.HVIS = 21.0 + 5.0 * np.array([smooth(30.0, 60.0, v) for v in z]) - 7.0 * np.array([smooth(-25.0, -50.0, v) for v in z])
+        self.HVIS = 21.0 + 5.0 * np.array([smooth01(30.0, 60.0, v) for v in z]) - 7.0 * np.array([smooth01(-25.0, -50.0, v) for v in z])
         fl = np.maximum(self.TOP - self.HVIS, SEA_Y - 0.6)
-        wet = np.array([smooth(-40.0, -50.0, v) for v in z])               # towards the sea the ditch is the sea: the moat of the two corners of the harbour is full of it, so that no body that falls from the wall finds ground there
+        wet = np.array([smooth01(-40.0, -50.0, v) for v in z])               # towards the sea the ditch is the sea: the moat of the two corners of the harbour is full of it, so that no body that falls from the wall finds ground there
         fl = np.array([fl[max(0, k - 6):k + 7].mean() for k in range(len(fl))])                     # the floor of the ditch runs smoothly along the wall
         self.FLOOR = fl * (1.0 - wet) + (SEA_Y - 0.9) * wet
         self.ng = len(self.P)
@@ -496,10 +485,6 @@ class WallModel:
     def side(self, x, z, k):
         """The signed distance of (x, z) from the wall line near sample k: positive outside."""
         return (x - self.P[k, 0]) * self.N[k, 0] + (z - self.P[k, 1]) * self.N[k, 1]
-
-    def top_at(self, x, z):
-        k, d = self.nearest(x, z)
-        return float(self.TOP[k])
 
 
 class Terrain:
@@ -517,14 +502,14 @@ class Terrain:
 
     def ridge(self, x, z, scale, seed):
         """0 .. 1: a ridged noise (a line of crests and the valleys between them), features of about `scale` metres."""
-        return 1.0 - abs(2.0 * vnoise(x, z, scale, seed) - 1.0)
+        return 1.0 - abs(2.0 * value_noise(x, z, scale, seed) - 1.0)
 
     def raw(self, x, z):
         """The hills before the ditch and the valley are cut: the ground of the plan under the town, a backdrop of ridge to the north of the cliff, and the mountains far off."""
         r = math.hypot(x, z)
-        y = self.g.hill(x, z) + 38.0 * smooth(80.0, 150.0, z) * (0.55 + 0.45 * self.ridge(x, z, 110.0, 12)) + 110.0 * smooth(170.0, 560.0, r) * (0.30 + 0.70 * self.ridge(x, z, 260.0, 13))
-        amp = 0.8 + 11.0 * smooth(50.0, 210.0, r)
-        return y + amp * (vnoise(x, z, 41.0, 3) - 0.5) + 0.4 * amp * (vnoise(x, z, 13.0, 4) - 0.5)
+        y = self.g.hill(x, z) + 38.0 * smooth01(80.0, 150.0, z) * (0.55 + 0.45 * self.ridge(x, z, 110.0, 12)) + 110.0 * smooth01(170.0, 560.0, r) * (0.30 + 0.70 * self.ridge(x, z, 260.0, 13))
+        amp = 0.8 + 11.0 * smooth01(50.0, 210.0, r)
+        return y + amp * (value_noise(x, z, 41.0, 3) - 0.5) + 0.4 * amp * (value_noise(x, z, 13.0, 4) - 0.5)
 
     def scarp_abs(self, x, z):
         """The level of the counterscarp at (x, z): 4.5 m over the highest floor of the ditch within 19 m of it along the wall, so that it stands 4.5 m over the floor wherever the floor
@@ -545,11 +530,11 @@ class Terrain:
             return fl
         cs = self.scarp_abs(x, z)
         if d <= DITCH_W + 0.05:
-            return fl + (cs - fl) * smooth(DITCH_W, DITCH_W + 0.05, d)
+            return fl + (cs - fl) * smooth01(DITCH_W, DITCH_W + 0.05, d)
         y = self.raw(x, z)
-        valley = 11.0 * smooth(-42.0, -18.0, z) * math.exp(-((d - 56.0) / 26.0) ** 2) * smooth(DITCH_W + 14.0, DITCH_W + 36.0, d)
-        foot = 26.0 * smooth(70.0, 175.0, d) * (0.30 + 0.70 * self.ridge(x, z, 85.0, 14)) * smooth(-30.0, 10.0, z)       # the foothills: they rise from the valley, in ridges and spurs, from 70 m out
-        base = cs + (y - cs) * smooth(DITCH_W + 3.0, 135.0, d) - valley + foot
+        valley = 11.0 * smooth01(-42.0, -18.0, z) * math.exp(-((d - 56.0) / 26.0) ** 2) * smooth01(DITCH_W + 14.0, DITCH_W + 36.0, d)
+        foot = 26.0 * smooth01(70.0, 175.0, d) * (0.30 + 0.70 * self.ridge(x, z, 85.0, 14)) * smooth01(-30.0, 10.0, z)       # the foothills: they rise from the valley, in ridges and spurs, from 70 m out
+        base = cs + (y - cs) * smooth01(DITCH_W + 3.0, 135.0, d) - valley + foot
         if d < DITCH_W + 14.0:
             base = max(base, cs)
         rx, rz = x - self.road_c[0], z - self.road_c[1]
@@ -558,7 +543,7 @@ class Terrain:
         if DITCH_W + 0.5 <= along <= 80.0 and lat < 16.0:               # the embankment of the road: 10 m wide on top, slopes of 1 in 1.25 at its sides, falling by 1 in 3 away from the gate
             level = self.road_y - 0.32 * (along - DITCH_W - 0.5)
             base = max(base, level - max(0.0, lat - 5.0) * 0.8)
-        return max(base, cs - 9.0 * smooth(-30.0, 0.0, z), SEA_Y + 1.4 if z > -40.0 else -1e9)
+        return max(base, cs - 9.0 * smooth01(-30.0, 0.0, z), SEA_Y + 1.4 if z > -40.0 else -1e9)
 
     def y(self, x, z):
         land = self.land(x, z)
@@ -567,14 +552,14 @@ class Terrain:
         k, dwall = self.wm.nearest(x, z)
         if dwall <= DITCH_W + 0.05:
             return land                                         # the ditch is the ditch, to the sea: at the two corners of the harbour it is the sea
-        t = smooth(-45.0, -58.0, z)
+        t = smooth01(-45.0, -58.0, z)
         w, ax = bay_half(z), abs(x - BAY_XC)
-        shore = SEA_Y - 1.8 + 4.5 * max(0.0, ax - w) + 3.5 * (vnoise(x, z, 17.0, 5) - 0.5) * smooth(w, w + 30.0, ax)
+        shore = SEA_Y - 1.8 + 4.5 * max(0.0, ax - w) + 3.5 * (value_noise(x, z, 17.0, 5) - 0.5) * smooth01(w, w + 30.0, ax)
         dq = max(0.0, QUAY_X0 - 3.2 - x, x - (QUAY_X1 + 3.2))                     # the distance from the outer face of the nearer wall of the quay
-        shore = min(shore, max(land, QUAY_Y + 9.0 * (1.0 - smooth(2.0, 22.0, dq))) + 0.4)   # rock beside the walls of the quay (as high as their tops) that sinks to the ground behind
+        shore = min(shore, max(land, QUAY_Y + 9.0 * (1.0 - smooth01(2.0, 22.0, dq))) + 0.4)   # rock beside the walls of the quay (as high as their tops) that sinks to the ground behind
         y = land * (1 - t) + shore * t
         if z < -50.0:
-            y += (2.4 * (vnoise(x, z, 6.0, 8) - 0.5) + 1.2 * (vnoise(x, z, 2.7, 9) - 0.5)) * smooth(SEA_Y + 1.0, SEA_Y + 9.0, y)
+            y += (2.4 * (value_noise(x, z, 6.0, 8) - 0.5) + 1.2 * (value_noise(x, z, 2.7, 9) - 0.5)) * smooth01(SEA_Y + 1.0, SEA_Y + 9.0, y)
             y += 17.0 * math.exp(-(((x - 86.0) / 20.0) ** 2 + ((z + 104.0) / 22.0) ** 2))          # the headland of the lighthouse
             y += 8.0 * math.exp(-(((x + 74.0) / 12.0) ** 2 + ((z + 98.0) / 10.0) ** 2))             # the rocks of the west bank
         if dwall < DITCH_W + 14.0:
@@ -659,7 +644,6 @@ def boat(S, x, z, yaw, L, kind, seed, sunk=False, masts=1):
     if L > 12.0:                                                                                           # the cabin aft and a flag
         S.box(-wid * 0.36, wid * 0.36, y0 + 1.0, y0 + 2.6, -0.45 * L, -0.30 * L, "plaster_pale")
         S.box(-wid * 0.4, wid * 0.4, y0 + 2.6, y0 + 2.75, -0.46 * L, -0.29 * L, "wood")
-        S.quad((0.0, y0 + 3.4, -0.45 * L), (0.0, y0 + 3.9, -0.45 * L - 0.9), (0.0, y0 + 3.2, -0.45 * L - 0.9), (0.0, y0 + 3.0, -0.45 * L), "cloth_red", "A") if False else None
     ang = math.degrees(yaw)
     if sunk:
         S.rot(m, (0, y0, 0), (0, 0, 1), 24.0 + 18.0 * h01(seed, 3) * (1 if h01(seed, 4) < 0.5 else -1))
@@ -1168,8 +1152,6 @@ class Town:
         for j in range(nz):
             for i in range(nx):
                 inside[j, i] = inside_wall(xs[i], zs[j], 0.0)
-        gk, gc, gn, gg = self.gate_frame()
-        gate_c = np.array(gc)
         for j in range(nz):
             z = zs[j]
             for i in range(nx):
@@ -1401,7 +1383,7 @@ class Town:
             if y < SEA_Y + 2.0 or math.hypot(x, z) > 190.0:
                 continue
             slope = abs(T.y(x + 2.0, z) - y) / 2.0 + abs(T.y(x, z + 2.0) - y) / 2.0
-            if slope > 0.7 or vnoise(x, z, 30.0, 9) < 0.45:
+            if slope > 0.7 or value_noise(x, z, 30.0, 9) < 0.45:
                 continue
             tree(S, x, y, z, "pine" if y > 12.0 else ("cypress" if h01(k, 73) < 0.3 else "round"), k)
             n += 1
@@ -1413,7 +1395,7 @@ class Town:
         S = self.S
         m = S.mark()
         fn(S, w, d, seed, style)
-        place(S, m, F, fwd, y, w)
+        frame_into(S, m, F, fwd, y, w)
 
     def build_harbour(self):
         S, T = self.S, self.terrain
@@ -1478,7 +1460,6 @@ class Town:
         S.box(-0.2, 0.2, 0.2, 3.9, -65.4, -65.2, "banner_sf", "A")
         stair_solid(S, (0.0, -65.6), (0.0, -61.0), QUAY_Y, -4.4, 1.75, mat="stone", cheeks=False)
         # the forecourt of the sea gate (rule 14): paving between the two runs of the quay, a fountain on the axis, two guard houses, banner poles and lamps; and what a harbour has about it
-        st = STYLE["SF"]
         S.cyl(0.0, -73.5, 2.6, QUAY_Y, QUAY_Y + 0.7, 14, "stone")
         S.cyl(0.0, -73.5, 2.2, QUAY_Y + 0.6, QUAY_Y + 0.72, 14, "water", "A")
         S.cyl(0.0, -73.5, 2.2, QUAY_Y + 0.6, QUAY_Y + 0.66, 14, "silt", "B")
@@ -1490,7 +1471,6 @@ class Town:
             S.box(-1.7, 1.7, 0.0, 3.0, -1.6, 1.6, "plaster_pale")
             S.prism_x([(-1.9, 3.0), (0.0, 4.3), (1.9, 3.0)], -2.1, 2.1, "roof")
             S.box(-0.5, 0.5, 0.0, 2.1, -1.65, -1.55, "door")
-            S.box(-1.1, -0.5, 1.2, 2.2, 1.55, 1.65, "glass") if False else None
             S.shift(m, (sx * 13.0, QUAY_Y, -69.5))
             for k in range(2):
                 m = S.mark()
@@ -1516,7 +1496,7 @@ class Town:
                 m2 = S.mark()
                 hs.barrel(x, z, "A")
                 S.shift(m2, (0.0, QUAY_Y, 0.0))
-            set_world(S, m, "A")
+            S.retag(m, "A")
         for k in range(18):
             x = -22.0 + 9.0 * h01(k, 84)
             z = -79.0 + 14.0 * h01(k, 85)
@@ -1546,17 +1526,17 @@ class Town:
         for k, (x, z, yaw, L) in enumerate(berths):
             m = S.mark()
             boat(S, x, z, yaw, L, hulls[k % 4], k, sunk=False)
-            set_world(S, m, "A")
+            S.retag(m, "A")
             if k % 2 == 0 or k > 6:
                 m = S.mark()
                 boat(S, x + 0.6, z - 0.4, yaw + 0.25 * (1 if k % 2 else -1), L, hulls[(k + 1) % 4], k + 50, sunk=True)
-                set_world(S, m, "B")
+                S.retag(m, "B")
         m = S.mark()                                                                                         # the merchant ship at the east pier
         boat(S, 25.5, -90.0, 0.0, 17.0, "boat_hull", 77, sunk=False)
-        set_world(S, m, "A")
+        S.retag(m, "A")
         m = S.mark()
         boat(S, 25.5, -90.0, 0.0, 17.0, "boat_hull", 78, sunk=True)
-        set_world(S, m, "B")
+        S.retag(m, "B")
         for k in range(14):                                                                                    # the piles of the old wharf in B
             x, z = -38.0 + 5.0 * k, -86.0 - 3.0 * (k % 3)
             S.cyl(x, z, 0.2, SEA_Y - 2.0, SEA_Y + 1.1 + 1.0 * h01(k, 89), 6, "wood_old", "B")
@@ -1578,7 +1558,7 @@ class Town:
         ly = max(T.y(lx + a_, lz + b_) for a_ in (-4, 0, 4) for b_ in (-4, 0, 4)) - 0.3
         hx_, hz_ = lx - 11.0, lz + 4.0
         hy = max(T.y(hx_ + a_, hz_ + b_) for a_ in (-4.0, 0.0, 4.0) for b_ in (-3.0, 0.0, 3.0)) + 0.1
-        lm.lighthouse(S, lx, lz, ly, 5, house_y=hy)
+        lm.lighthouse(S, lx, lz, ly, house_y=hy)
         self.build_coast()
 
     # ---- the coast (docs/DESIGN.md 7.19): what the player sees of the shore from the quay, the mole and the walk. It is seen and never reached (no collision, nothing in the route).
@@ -1655,10 +1635,10 @@ class Town:
         for k, (dx, dz, yaw, L) in enumerate(((-6.0, -22.0, 1.2, 5.2), (-12.0, -27.0, 0.7, 4.6), (8.0, -26.0, 1.6, 5.8))):
             m = S.mark()
             boat(S, cx + dx, cz + dz, yaw, L, ("boat_blue", "boat_red", "boat_white")[k], 300 + k, sunk=False)
-            set_world(S, m, "A")
+            S.retag(m, "A")
             m = S.mark()
             boat(S, cx + dx, cz + dz, yaw, L, ("boat_blue", "boat_red", "boat_white")[k], 310 + k, sunk=True)
-            set_world(S, m, "B")
+            S.retag(m, "B")
         # the path up the headland of the lighthouse: a ribbon of paving that follows the ground from the root of the east mole, in three turns, with a small wall at the lighthouse
         pts = [(58.0, -104.0), (64.0, -96.0), (72.0, -100.0), (80.0, -94.0), (86.0, -100.0)]
         for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
@@ -1673,7 +1653,7 @@ class Town:
         for k, (x, z, L) in enumerate(((20.0, -300.0, 13.0), (-120.0, -420.0, 17.0), (150.0, -360.0, 11.0))):      # ships far out: the bay is used
             m = S.mark()
             boat(S, x, z, 0.5 + k, L, "boat_hull", 400 + k, sunk=False, masts=2 if L > 12 else 1)
-            set_world(S, m, "A")
+            S.retag(m, "A")
 
     def build_streets(self):
         S = self.S
@@ -1857,12 +1837,11 @@ class Town:
                 S.cyl(xk, -depth, 0.07, 1.26, 3.6, 6, "iron")
                 S.cyl(xk, -depth, 0.26, 3.6, 4.3, 6, "lantern", "A", r1=0.26)
                 S.cyl(xk, -depth, 0.26, 3.6, 4.3, 6, "glass", "B", r1=0.26)
-        place(S, m, F, (-out[0], -out[1]), y, w)
+        frame_into(S, m, F, (-out[0], -out[1]), y, w)
 
     def build_reveals(self):
         """The frames of the reveals that are not already a gate or a tower top: a balcony on the east wall beside the first tower of the wall walk (the harbour and the headland under it) and
         a terrace in front of the watch post on the cliff (the whole town under it); the street arch behind the sea gate and the beacon of the mole frame the other two."""
-        wm = self.wm
         F, N, y = self.balcony_wa()
         self.balcony(F, N, y, w=7.0, depth=2.8)
         F2, N2, y2 = self.balcony_lg()
@@ -1899,8 +1878,8 @@ class Town:
         F = (c[0] + nrm[0] * 2.12, c[1] + nrm[1] * 2.12)             # the middle of the outer face of the wall, a hand proud of it
         fwd = (-nrm[0], -nrm[1])
         m = S.mark()
-        lm.land_gate(S, w, d, 11, STYLE["N"], top - g, depth, DITCH_W - 2.0)
-        place(S, m, F, fwd, g, w)
+        lm.land_gate(S, w, d, top - g, depth, DITCH_W - 2.0)
+        frame_into(S, m, F, fwd, g, w)
         self.gate_rect = {"F": F, "fwd": fwd, "w": w, "d": d, "y": g}
         self.build_road()
 
@@ -1949,8 +1928,8 @@ class Town:
             a = 2 * math.pi * h01(k, 5)
             r = 15.5 + 8 * h01(k, 6)
             S.box(r * math.cos(a) - 0.6, r * math.cos(a) + 0.6, 2.0, 2.0 + 0.5 + 0.6 * h01(k, 7), r * math.sin(a) - 0.5, r * math.sin(a) + 0.5, "debris", "B")
-        lm.church_rock(S, 0.0, 1.0, 14.0, 1)                              # the church and the tower (docs/DESIGN.md 7.16: the first two of the hand-made buildings)
-        lm.tower_rock(S, 0.0, 8.5, 14.0, 2)
+        lm.church_rock(S, 0.0, 1.0, 14.0)                              # the church and the tower (docs/DESIGN.md 7.16: the first two of the hand-made buildings)
+        lm.tower_rock(S, 0.0, 8.5, 14.0)
         for sg in (1, -1):                                               # the bridges over the gorge: the east one whole, the west one broken in the middle in B
             for (x0, x1) in ((13.0, 21.0), (21.0, 28.0)):
                 a, b = sg * x0, sg * x1
@@ -1988,13 +1967,12 @@ class Town:
         wx, wz = mg.NODES["wg"][2] - cx, mg.NODES["wg"][3] - cz
         L = math.hypot(wx, wz)
         S.box(cx - 4.4, cx + 4.4, cy - 4.0, cy, cz - 4.4, cz + 4.4, "stone_dark")
-        lm.clock_tower(S, cx, cz, cy, (wx / L, wz / L), 3)
+        lm.clock_tower(S, cx, cz, cy, (wx / L, wz / L))
         # the water tower of the east
         px, pz, _, py = self.pads[1]
         S.box(px - 4.6, px + 4.6, py - 4.0, py, pz - 4.6, pz + 4.6, "stone_dark")
-        lm.water_tower(S, px, pz, py, 2)
+        lm.water_tower(S, px, pz, py)
         # the aqueduct: standing in A on tall arches over the valley, fallen into heaps in B
-        g = self.ground_y
         ax0, az0, ax1, az1, yd = 90.0, 31.0, 122.0, 32.8, 36.6
         L_ = math.hypot(ax1 - ax0, az1 - az0)
         nb = 3
@@ -2022,12 +2000,9 @@ class Town:
         S.box(-1.4, L_ + 1.4, yd + 1.1, yd + 2.0, -1.6, -1.2, "stone_wall")
         S.box(-1.4, L_ + 1.4, yd + 1.1, yd + 2.0, 1.2, 1.6, "stone_wall")
         S.box(-1.4, L_ + 1.4, yd + 1.1, yd + 1.25, -1.2, 1.2, "water", "A")
-        set_world(S, m, "A")
+        S.retag(m, "A")
         S.rot(m, (0, 0, 0), (0, 1, 0), -math.degrees(math.atan2(az1 - az0, ax1 - ax0)))
         S.shift(m, (ax0, 0.0, az0))
-        for k in range(7):
-            x = 92.0 + 3.0 * k
-            S.box(x, x + 1.5, g(x, 32.0), g(x, 32.0) + 0.6 + 1.2 * h01(k, 9), 30.5, 32.2, "debris", "B") if False else None
         for k in range(6):                                           # the heaps of the fallen arches in B, on the floor of the valley
             gx = ax0 + (ax1 - ax0) * (k + 0.5) / nb
             gz = az0 + (az1 - az0) * (k + 0.5) / nb
@@ -2054,7 +2029,7 @@ class Town:
         bx, bz = 14.0, 86.0
         by = self.ground_y(bx, bz)
         S.cyl(bx, bz, 3.4, by - 4.0, by, 8, "stone_dark")
-        lm.bell_tower(S, bx, bz, by, 4)
+        lm.bell_tower(S, bx, bz, by)
         wx_, wz_ = 6.0, 79.0
         wy = self.ground_y(wx_, wz_)
         S.box(wx_ - 3.0, wx_ + 3.0, wy - 2.0, wy + 3.6, wz_ - 2.5, wz_ + 2.5, "plaster_w")
@@ -2096,11 +2071,11 @@ class Town:
                     low = min(low, self.ground_y(F[0] + (a - 0.5) * w * rx + b * d * fwd[0], F[1] + (a - 0.5) * w * rz + b * d * fwd[1]))
             if y - low > 0.1:
                 S.box(0.0, w, low - y - 0.4, 0.0, 0.0, d, "stone_dark")
-            place(S, m, F, fwd, y, w)
+            frame_into(S, m, F, fwd, y, w)
             if lot.get("lm") == "market_hall":                            # the carpenters' scaffold against its end, in A
                 m2 = S.mark()
                 lm.scaffold(S, -0.5, -0.2, 4.0, 1.4, 8.0)
-                place(S, m2, F, fwd, y, w)
+                frame_into(S, m2, F, fwd, y, w)
 
     def build(self):
         t = time.time()
@@ -2241,14 +2216,14 @@ def check(town, name="the town", cam=None):
     if len(south) != 2 or min(p[0] for p in south) > -57.9 or max(p[0] for p in south) < 59.9:
         bad.append("the sea wall does not reach the two corner towers of the wall")
     # no way leads out of the town: a flood from the quay with the body of the game (up by a full jump at most, down by any fall) reaches no place outside the wall but the ditch
-    seen, leaked, in_ditch, missed = town.reach()
+    _, leaked, in_ditch, missed = town.reach()
     if leaked.any():
         jj, ii = np.argwhere(leaked)[0]
         bad.append("a way leads out of the town: %d cells outside the ditch are reached, the first at (%.0f, %.0f)" % (int(leaked.sum()), town.xs_g[ii], town.zs_g[jj]))
     town.stats["ditch_cells"] = int(in_ditch.sum())
     town.stats["inside_missed"] = int(missed.sum())
     # the reveals (rule 15): what each shows is seen from it, and from the place before it not more than one of them
-    for where, shows, before, why in mg.VISTAS:
+    for where, shows, before, _ in mg.VISTAS:
         eye = town.eye_at(where)
         for name in shows:
             if not town.sees(eye, name):
@@ -2283,26 +2258,15 @@ def check(town, name="the town", cam=None):
     return bad
 
 
-def main(argv):
-    out = os.path.join(HERE, "..", "..", "..", "docs", "images", "study")
-    ss = 2
-    if "--out" in argv:
-        i = argv.index("--out")
-        out = argv[i + 1]
-        argv = argv[:i] + argv[i + 2:]
-    if "--ss" in argv:
-        i = argv.index("--ss")
-        ss = int(argv[i + 1])
-        argv = argv[:i] + argv[i + 2:]
-    stats_only = "--stats" in argv or "--check" in argv
-    run_check = "--check" in argv
-    argv = [a for a in argv if a not in ("--stats", "--check")]
-    failed_all = []
-    keys = argv or list(VIEWS)
+def run_views(keys=None, out=None, ss=2, stats_only=False, run_check=False):
+    """Builds the town for each view (the houses near its camera whole), optionally holds it to its checks, and draws it in A and in B (the entry of `dlmap view`). Returns 1 when a check fails."""
+    out = out or os.path.join(HERE, "..", "..", "..", "docs", "images", "study")
+    keys = list(keys or VIEWS)
     for k in keys:
         if k not in VIEWS:
             raise SystemExit("no such view: %s (one of %s)" % (k, ", ".join(VIEWS)))
     os.makedirs(out, exist_ok=True)
+    failed_all = []
     for k in keys:
         v = VIEWS[k]
         town = Town(cam_eye=v["cam"].eye, near=v["near"])
@@ -2313,7 +2277,7 @@ def main(argv):
             failed = check(town, k, v["cam"])
             failed_all += failed
             print("  %d checks of %s failed" % (len(failed), k), *failed, sep="\n    " if failed else "")
-        if stats_only:
+        if stats_only or run_check:
             continue
         for world in "AB":
             t = time.time()
@@ -2321,7 +2285,3 @@ def main(argv):
             save(im, os.path.join(out, "town_%s_%s.png" % (k, world)))
             print("  %s %s drawn in %.1f s" % (k, world, time.time() - t), flush=True)
     return 1 if failed_all else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))

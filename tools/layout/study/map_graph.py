@@ -7,12 +7,16 @@ An edge is (a, b, kind, moments, one_way): kind is walk, stair, lift, wall (the 
 opens when a way is finished), drop (one way, down), bonly and aonly (a way that only the present or only the past has), arcade (a way through a building:
 the hall of arches, the foot of the clock tower); moments is "AB", "A" or "B".
 
-    python tools/layout/study/map_graph.py            the numbers of the plan and its checks (about a second); exit code 1 when a check fails
+    python tools/dlmap.py plan                        the numbers of the plan and its checks (about a second); exit code 1 when a check fails
 """
 import collections
 import heapq
 import math
+import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from checks import Report  # noqa: E402
 
 DISTRICTS = {"SF": "sea front", "W": "west", "E": "east", "N": "north", "R": "the Rock"}
 
@@ -345,14 +349,7 @@ def beat_gaps(seq):
 
 def check_plan():
     """The checks of the plan. Returns (failed, total)."""
-    failed, total = [], 0
-
-    def check(ok, what):
-        nonlocal total
-        total += 1
-        if not ok:
-            failed.append(what)
-
+    check = Report()
     ids = set(NODES)
     check(all(a in ids and b in ids for a, b, *_ in EDGES), "every way joins two places of the plan")
     check(all(k in KINDS and m in ("AB", "A", "B") for a, b, k, m, o in EDGES), "every way has a known kind and moment")
@@ -376,7 +373,7 @@ def check_plan():
     rows = collections.Counter(r for _, _, r, _ in LOOPS)
     check(len(LOOPS) == 6 and max(rows.values()) <= 2, "six loops, no row of the table of 3.9 serves more than two of them")
     idx = {frozenset((a, b)): (k, m, o) for a, b, k, m, o in EDGES}
-    for name, cycle, row, rule in LOOPS:
+    for name, cycle, _, rule in LOOPS:
         pairs = list(zip(cycle, cycle[1:] + cycle[:1]))
         check(all(frozenset(p) in idx for p in pairs), "%s is closed (every pair is a way)" % name)
         v = loop_metres(cycle)
@@ -384,7 +381,7 @@ def check_plan():
         check(bool(rule), "%s has one thing that the two moments change" % name)
         stated = any(frozenset(p) in idx and (idx[frozenset(p)][1] != "AB" or idx[frozenset(p)][0] in ("gate", "roof", "drop")) for p in pairs)
         check(stated, "%s has a way that is a gate, a roof link or the way of one moment" % name)
-    for name, cycle, text in BIG_LOOPS:
+    for name, cycle, _ in BIG_LOOPS:
         pairs = list(zip(cycle, cycle[1:] + cycle[:1]))
         check(all(frozenset(p) in idx for p in pairs), "%s is closed (every pair is a way)" % name)
         check(loop_metres(cycle) >= 250, "%s is a long way round (%.0f m)" % (name, loop_metres(cycle)))
@@ -437,16 +434,17 @@ def check_plan():
     quay = [i for i in ids if NODES[i][4] < -3.5]
     check(all(i in REWARDS or i in ("q", "sg") for i in quay), "every place of the quay but the start and the gate gives a reward (%s)" % (", ".join(sorted(i for i in quay if i not in REWARDS and i not in ("q", "sg"))) or "none"))
     # the reveals: a place of the plan that is a vista, after a tight place, and that sees at least two landmarks of the plan
-    for where, shows, before, why in VISTAS:
+    for where, shows, before, _ in VISTAS:
         check(where in ids and before in ids, "the reveal %s and the place before it (%s) are places of the plan" % (where, before))
         check(FEEL.get(where) in ("vista", "open") and len(shows) >= 2 and all(s in LANDMARKS for s in shows), "the reveal %s is a view or a square and shows at least two landmarks of the plan" % where)
     check(sum(1 for w, *_ in VISTAS if FEEL.get(w) == "vista") >= 4, "at least four of the six reveals are vistas")
     # the lures
     check(all(s in LANDMARKS for v in SIGHTS.values() for s in v) and all(i in ids for i in SIGHTS), "the sights name places and landmarks of the plan")
-    return failed, total
+    return check.failed, check.total
 
 
-def main():
+def run():
+    """Prints the plan, its loops and its checks; returns 1 when a check fails (the entry of `dlmap plan`)."""
     failed, total = check_plan()
     degree = collections.Counter()
     for a, b, *_ in EDGES:
@@ -454,9 +452,9 @@ def main():
         degree[b] += 1
     print("%d places, %d ways, %d independent loops (A %d, B %d), %d dead ends" % (len(NODES), len(EDGES), independent_loops(), independent_loops("A"), independent_loops("B"),
                                                                                     sum(1 for i in NODES if degree[i] == 1)))
-    for name, cycle, row, rule in LOOPS:
+    for name, cycle, row, _ in LOOPS:
         print("  %-22s %4.0f m  row %-6s" % (name, loop_metres(cycle), row))
-    for name, cycle, text in BIG_LOOPS:
+    for name, cycle, _ in BIG_LOOPS:
         print("  %-22s %4.0f m" % (name, loop_metres(cycle)))
     print("  gates that every walk to a keeper crosses (past/present): " + ", ".join("%s %s/%s" % (k, forced_gates("fm", k, "A"), forced_gates("fm", k, "B")) for k in ("wb", "wt", "wpo")) +
           "  (one for each way: the teach and the twist of a way are forced by the route solver's proof and not by the plan: KI-35)")
@@ -465,6 +463,3 @@ def main():
         print("  FAIL:", f)
     return 1 if failed else 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())
