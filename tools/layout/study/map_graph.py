@@ -80,6 +80,8 @@ NODES = {
     "bt": ("tower breach (B)", "R", 0, 10, 24, "secret"),
     "tt": ("belfry", "R", 0, 8.5, 40, "goal"),
     "cw": ("cliff way", "N", 3, 30, 22, "link"),
+    # the land gate in the north-west wall: the road that the traveller came by long after the storm; shut in A (the bridge drawn up), fallen in B (the bridge in the ditch)
+    "lg": ("land gate", "N", -60, 44.5, 24, "room"),
     # the quay (a closed harbour: the only place outside the wall that the player may go to; four places off the quay, each with a reward)
     "dg": ("customs house", "SF", 18, -74, -6, "room"),
     "pr": ("end of the pier", "SF", -24, -104, -6.5, "view"),
@@ -101,6 +103,7 @@ EDGES = [
     ("wp", "wl", "walk", "AB", 0), ("wl", "ci", "bonly", "B", 0), ("ci", "gfw", "bonly", "B", 0), ("gfw", "br", "bonly", "B", 0), ("sc", "wb", "gate", "AB", 0),
     ("wb", "br", "walk", "AB", 0), ("wb", "rp", "link", "AB", 0), ("gfw", "lf", "bonly", "B", 0), ("lf", "rp", "lift", "AB", 0),
     ("wle", "gt", "drop", "AB", 1),
+    ("wle", "lg", "walk", "AB", 0),
     ("ef", "l1", "gate", "AB", 0), ("l1", "l2", "stair", "AB", 0), ("l2", "l3", "stair", "AB", 0), ("l3", "l4", "gate", "AB", 0), ("l4", "wt", "stair", "AB", 0),
     ("l2", "ml", "walk", "AB", 0), ("ml", "l4", "walk", "AB", 0), ("ml", "mr", "roof", "AB", 0), ("mr", "l3", "drop", "AB", 1),
     ("wt", "aq", "aonly", "A", 0), ("aq", "wc", "drop", "A", 1), ("l1", "es", "stair", "AB", 0), ("es", "eb", "walk", "AB", 0), ("eb", "rp", "link", "AB", 0),
@@ -146,21 +149,33 @@ REWARDS = {
     "dg": ("story", "the customs officer: the ledger of the last fair, and what he stamps in A is the mark that the ledger keeps in B"),
     "pr": ("favour", "the sailmaker's boy on the pier: a line to be made fast in A holds a wreck in B"),
     "by": ("story", "the shipwright and the hull on the slip: unfinished in A, the bare frame that the quay's wreck is built on in B"),
+    "lg": ("view", "the land road and the pass beyond the ditch: where the traveller came from, and the one place from which the way out of the valley is seen; the gate is shut in A and the bridge lies in the ditch in B"),
     "mo": ("view", "the town from the sea, the lighthouse on its headland and the mast over the town: the best look at what the game asks"),
 }
 
 # The landmarks and the places that must see them (lures): a design intent that `lure_search.py` proves on the model; the checks here only hold the list.
 LANDMARKS = {"mast": (0, 8.5), "clock tower": (-52, 17), "water tower": (84, 26), "tannery chimney": (40, 38), "night bell tower": (14, 86), "theatre": (22, 40), "lighthouse": (86, -104)}
-SIGHTS = {"ov": ["mast", "clock tower", "water tower", "tannery chimney"], "wa": ["water tower"], "wb2": ["theatre", "water tower"], "wc": ["mast"], "wpo": ["mast", "clock tower", "water tower"],
-          "wb": ["mast"], "th": ["mast"], "mo": ["lighthouse", "mast", "clock tower"], "pr": ["lighthouse", "mast"], "q": ["lighthouse"]}
+SIGHTS = {"ov": ["mast", "clock tower", "water tower", "tannery chimney"], "wa": ["lighthouse", "mast", "water tower"], "wb2": ["theatre", "water tower", "mast"], "wc": ["mast", "night bell tower"], "wpo": ["mast", "clock tower", "water tower"],
+          "wb": ["mast"], "th": ["mast"], "mo": ["lighthouse", "mast", "clock tower"], "pr": ["lighthouse", "mast"], "q": ["lighthouse"], "lg": ["mast", "clock tower"],
+          "fm": ["mast", "clock tower", "water tower"]}
 
 # How a place feels (docs/DESIGN.md 7.16, rule 12): tight (a lane, a stair, an arch: the walls are close), open (a square or a court: the walls stand back) or vista (a place that sees the
 # town, the sea or a landmark far off). Compression and release gives a walk its rhythm: a way is a run of tight places that opens, and what it opens on is a view or a square.
 FEEL = {"fm": "open", "gW": "tight", "wf": "tight", "wp": "open", "sc": "tight", "wb": "vista", "lp": "open", "gE": "tight", "ef": "tight", "l1": "open", "l2": "tight", "l3": "open", "l4": "tight",
-        "wt": "vista", "w0": "tight", "wa": "vista", "wb2": "vista", "wc": "vista", "wd": "vista", "ws": "tight", "uh": "open", "gh": "tight", "cs": "tight", "wpo": "vista", "j0": "tight",
+        "wt": "vista", "lg": "vista", "mo": "vista", "nb": "vista", "w0": "tight", "wa": "vista", "wb2": "vista", "wc": "vista", "wd": "vista", "ws": "tight", "uh": "open", "gh": "tight", "cs": "tight", "wpo": "vista", "j0": "tight",
         "tv": "open", "ct": "tight", "wg": "tight", "mh": "open", "gt": "open", "cu": "open", "cl": "tight"}
 MAIN_WAYS = {"west": ["j0", "fm", "gW", "wf", "wp", "sc", "wb"], "east": ["j0", "fm", "lp", "gE", "ef", "l1", "l2", "l3", "l4", "wt"],
              "north": ["j0", "fm", "lp", "gE", "w0", "wa", "wb2", "wc", "wd", "ws", "uh", "gh", "cs", "wpo"]}
+
+# The reveals (docs/DESIGN.md 7.16, rule 15): a place where the player is shown a great view after a run of tight places. (place, what it shows, the tight place before it, what frames it).
+# `town_view.py --check` holds each by rays against the study town: from the place all of what it shows are seen, and from the place before it at most one is.
+VISTAS = [
+    ("fm", ["mast", "water tower", "lighthouse"], "j0", "the lane behind the sea gate opens on the square: the first look at the town, the water tower and, over the roofs of the quay, the lighthouse"),
+    ("wa", ["lighthouse", "mast", "water tower", "theatre", "night bell tower"], "w0", "the first tower of the wall walk, 23 m up: the harbour, the bay and the headland under the walk, and every landmark of the town above its roofs"),
+    ("wpo", ["mast", "clock tower", "lighthouse", "night bell tower"], "cs", "the watch post on the cliff, at the end of the stair: the whole town in both moments, and the sea behind it"),
+    ("mo", ["mast", "theatre", "night bell tower", "lighthouse"], "q", "the beacon at the end of the mole: the town from the sea, as the traveller saw it from a ship; the best look at what the game asks"),
+    ("lg", ["lighthouse", "mast", "clock tower"], "wln", "the land gate: the road out of the valley before the player, the mast and the sea behind"),
+]
 
 TIERS = ((0.0, 14.0, "low"), (14.0, 30.0, "middle"), (30.0, 99.0, "high"))
 KINDS = ("walk", "stair", "lift", "wall", "roof", "gate", "link", "drop", "bonly", "aonly", "arcade")
@@ -352,6 +367,11 @@ def check_plan():
     # the harbour is the only place outside the town that the player may go to: every place of the quay but the start gives a reward
     quay = [i for i in ids if NODES[i][4] < -3.5]
     check(all(i in REWARDS or i in ("q", "sg") for i in quay), "every place of the quay but the start and the gate gives a reward (%s)" % (", ".join(sorted(i for i in quay if i not in REWARDS and i not in ("q", "sg"))) or "none"))
+    # the reveals: a place of the plan that is a vista, after a tight place, and that sees at least two landmarks of the plan
+    for where, shows, before, why in VISTAS:
+        check(where in ids and before in ids, "the reveal %s and the place before it (%s) are places of the plan" % (where, before))
+        check(FEEL.get(where) in ("vista", "open") and len(shows) >= 2 and all(s in LANDMARKS for s in shows), "the reveal %s is a view or a square and shows at least two landmarks of the plan" % where)
+    check(sum(1 for w, *_ in VISTAS if FEEL.get(w) == "vista") >= 4, "at least four of the six reveals are vistas")
     # the lures
     check(all(s in LANDMARKS for v in SIGHTS.values() for s in v) and all(i in ids for i in SIGHTS), "the sights name places and landmarks of the plan")
     return failed, total

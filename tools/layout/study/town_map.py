@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import map_graph as mg  # noqa: E402
 
 COLOUR = {"SF": "#2f6f9f", "W": "#2f8f4f", "E": "#a06a1c", "N": "#7a4fa0", "R": "#6a5a46"}
-WALL = [(60, -62.5), (60, -50), (88, -22), (96, 12), (88, 38), (62, 58), (30, 64), (-20, 65), (-52, 58), (-74, 38), (-88, 10), (-88, -30), (-58, -56), (-58, -62.5)]
+WALL = [(60, -62.5), (60, -50), (88, -22), (96, 12), (88, 38), (62, 58), (30, 64), (36, 78), (32, 98), (12, 106), (-6, 98), (-10, 74), (-20, 65), (-52, 58), (-74, 38), (-88, 10), (-88, -30), (-58, -56), (-58, -62.5)]
 MARK = {"hub": ("o", 14), "puzzle": ("D", 9), "keeper": ("p", 12), "room": ("s", 7), "view": ("^", 9), "lure": ("*", 14), "roof": ("s", 8), "secret": ("h", 10), "link": ("o", 8),
         "gate": ("s", 8), "goal": ("*", 16), "start": ("X", 11), "node": ("o", 5)}
 STYLE = {"walk": ("-", 1.6), "stair": ("-", 2.6), "lift": ("-", 3.0), "wall": ("-", 3.6), "roof": ((0, (3, 2)), 2.4), "gate": ("-", 1.6), "link": ((0, (6, 2, 1, 2)), 2.4),
@@ -47,7 +47,7 @@ def draw_plan(path):
     fig, ax = plt.subplots(figsize=(13, 12), dpi=100)
     ax.set_aspect("equal")
     ax.set_xlim(-100, 112)
-    ax.set_ylim(-134, 96)
+    ax.set_ylim(-134, 112)
     ax.set_facecolor("#efe6d6")
     ax.add_patch(Rectangle((-100, -134), 212, 72, color="#bcd3e0", zorder=0))
     ax.add_patch(Rectangle((-44, -81), 84, 18.5, color="#d8cdb3", zorder=0.5))
@@ -88,7 +88,11 @@ def draw_plan(path):
         ax.plot([x], [z], marker=m, ms=sz, mfc=levels[mg.tier(y)], mec=COLOUR[d], mew=1.8, zorder=9)
         if kind in ("hub", "puzzle", "keeper", "goal", "start", "lure", "gate", "room", "view") and (kind != "view" or z < -62):
             ax.text(x + 2, z + 2, name, fontsize=6.8, zorder=10, bbox=dict(fc="white", ec="none", alpha=0.65, pad=0.6))
-    ax.set_title("DualLayer: the plan of the whole map (map_graph.py). Red: wall walk and one-way drops; orange: roofs; teal: B only; gold: A only; dashes: ways through a building", fontsize=9, loc="left")
+    for n_, (where, shows, before, why) in enumerate(mg.VISTAS, 1):                       # the reveals: a ring and a number
+        wx, wz, _ = mg.place(where)
+        ax.add_patch(Circle((wx, wz), 4.2, fc="none", ec="#d02828", lw=2.0, zorder=12))
+        ax.text(wx + 5.0, wz - 6.0, "R%d" % n_, fontsize=9, color="#d02828", fontweight="bold", zorder=12)
+    ax.set_title("DualLayer: the plan of the whole map (map_graph.py). R1-R5: the reveals. Red: wall walk and one-way drops; orange: roofs; teal: B only; gold: A only; dashes: ways through a building", fontsize=9, loc="left")
     ax.grid(color="#cdbfa6", lw=0.4, alpha=0.6)
     fig.savefig(path, bbox_inches="tight")
     plt.close(fig)

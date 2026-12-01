@@ -56,12 +56,17 @@ STYLE = {
     "R": dict(plasters=("plaster_pale",), shutters=("shutter_blue",), roof="slate", roof2="slate", roof_far="slate_far", floors=(2, 3), flat=0.0, pitch=(0.5, 0.6), shop=0.0,
               balcony=0.0, pergola=0.0, vine=0.0, terr="terr_r", banner="banner_r"),
 }
-WALL = [(60, -62.5), (60, -50), (88, -22), (96, 12), (88, 38), (62, 58), (30, 64), (-20, 65), (-52, 58), (-74, 38), (-88, 10), (-88, -30), (-58, -56), (-58, -62.5)]   # the south edge is the sea wall
+WALL = [(60, -62.5), (60, -50), (88, -22), (96, 12), (88, 38), (62, 58), (30, 64), (36, 78), (32, 98), (12, 106), (-6, 98), (-10, 74), (-20, 65), (-52, 58), (-74, 38), (-88, 10), (-88, -30), (-58, -56), (-58, -62.5)]   # the south edge is the sea wall; the north has the cliff citadel (the watch post and the night bell tower stand inside it)
 LOCKS = ["l1", "l2", "l3", "l4"]
 CELL = 1.5           # the cells of the ground inside the wall
 SEA_Y = -7.3         # the water
 QUAY_Y = -6.0        # the paving of the quay, 1.3 m over the water
 STEP = 1.75          # the height of a terrace step of the ground inside the wall
+WALK_H = 5.5         # the walk of the wall over the ground inside it (more where the ground is low)
+DITCH_W = 10.0       # the floor of the ditch at the foot of the wall: from the line of the wall to its counterscarp (8 m clear of the wall)
+SCARP_H = 4.5        # the counterscarp: the outer wall of the ditch, rising from its floor in under a metre (no body that jumps 1.8 m climbs it)
+JUMP = 1.8           # the full jump of the body (docs/DESIGN.md 3.7)
+GATE = (-63.0, 48.0)  # the land gate, on the north-west edge of the wall
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- the plan as geometry
@@ -434,48 +439,145 @@ def bay_half(z):
     return 43.0 + 0.55 * max(0.0, -100.0 - z)
 
 
-class Terrain:
-    """The land and the water outside the wall: the hills of the plan carried on to the mountains, the banks of the bay (cliffs of rock that rise from the water to 25 m at once
-    beside the quay: the harbour has an edge on each side and no beach), the headland of the lighthouse on the east bank and the rocks on the west bank. One function, so that the
-    harbour, the views and the checks all read the same ground."""
+class WallModel:
+    """The wall as data (docs/DESIGN.md 7.16, rule 15): a sample every 1.5 m along it (the sea wall of the harbour is made with the harbour) with its outward normal, the height of
+    its walk, the floor of the ditch at its foot and what is seen of it from the ditch. The wall is high from outside and low from inside: the walk is 5.5 m over the ground inside
+    (more where that is low) and the ditch is cut 20 m under it (26 in the north), so that the town stands on a rock over its valley and the wall is a cliff of masonry.
+    It is also the one source of truth: the terrain, the wall, the counterscarp, the checks and the proof that no way leads out of the town all read it."""
 
-    def __init__(self, ground):
-        self.g = ground
-        pts = []                                              # the foot of the wall: a point every 1.5 m, and the height of the ground inside at it
-        for i in range(len(WALL)):
-            a, b = WALL[i], WALL[(i + 1) % len(WALL)]
+    def __init__(self, ground, wall_streets):
+        pts, nrm, edge = [], [], []
+        n = len(WALL)
+        for i in range(n):
+            a, b = WALL[i], WALL[(i + 1) % n]
             if a[1] == b[1] == -62.5:
-                continue                                      # the sea wall: the harbour is shaped by the bay
-            n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5))
-            pts += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n)]
-        self.wp = np.array(pts, float)
-        self.wf = np.array([ground.y(x, z) - 1.5 for x, z in pts], float)
+                continue
+            L = math.hypot(b[0] - a[0], b[1] - a[1])
+            ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+            m = max(1, int(L / 1.5))
+            for k in range(m):
+                pts.append((a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m))
+                nrm.append((uz, -ux))                                # outward (the wall runs counter-clockwise)
+                edge.append(i)
+        pts.append(WALL[-1])
+        nrm.append(nrm[-1])
+        edge.append(edge[-1])
+        self.P = np.array(pts, float)
+        self.N = np.array(nrm, float)
+        self.E = np.array(edge, int)
+        g = np.array([ground.y(x, z) for x, z in pts], float)
+        raw = np.empty(len(pts))
+        for k, (x, z) in enumerate(pts):
+            wh = WALK_H + 3.5 * smooth(6.0, -4.0, g[k])
+            top = g[k] + wh
+            for w_ in wall_streets:
+                d, yw, _ = w_.dist(x, z)
+                if d < 7.0:
+                    top = max(top, yw - 0.1)
+            raw[k] = top
+        r = 5
+        avg = np.array([raw[max(0, k - r):k + r + 1].mean() for k in range(len(raw))])
+        self.G = g
+        self.TOP = np.maximum.reduce([avg, g + WALK_H - 0.7, raw])
+        z = self.P[:, 1]
+        self.HVIS = 21.0 + 5.0 * np.array([smooth(30.0, 60.0, v) for v in z]) - 7.0 * np.array([smooth(-25.0, -50.0, v) for v in z])
+        fl = np.maximum(self.TOP - self.HVIS, SEA_Y - 0.6)
+        wet = np.array([smooth(-40.0, -50.0, v) for v in z])               # towards the sea the ditch is the sea: the moat of the two corners of the harbour is full of it, so that no body that falls from the wall finds ground there
+        fl = np.array([fl[max(0, k - 6):k + 7].mean() for k in range(len(fl))])                     # the floor of the ditch runs smoothly along the wall
+        self.FLOOR = fl * (1.0 - wet) + (SEA_Y - 0.9) * wet
+        self.ng = len(self.P)
+
+    def nearest(self, x, z):
+        d2 = (self.P[:, 0] - x) ** 2 + (self.P[:, 1] - z) ** 2
+        k = int(np.argmin(d2))
+        return k, math.sqrt(float(d2[k]))
+
+    def side(self, x, z, k):
+        """The signed distance of (x, z) from the wall line near sample k: positive outside."""
+        return (x - self.P[k, 0]) * self.N[k, 0] + (z - self.P[k, 1]) * self.N[k, 1]
+
+    def top_at(self, x, z):
+        k, d = self.nearest(x, z)
+        return float(self.TOP[k])
+
+
+class Terrain:
+    """The land and the water outside the wall: a ditch at the foot of the wall (a floor of 6 m, and a counterscarp of 4.5 m that no body climbs), a valley round the town that falls
+    away from it and rises again to the mountains, the banks of the bay (rock beside the walls of the quay that sinks to the ground behind it by the corner towers), the headland of
+    the lighthouse and the rocks of the west bank. One function, so that the harbour, the views and the checks all read the same ground."""
+
+    def __init__(self, ground, wall_streets):
+        self.g = ground
+        self.wm = WallModel(ground, wall_streets)
+        gk, _ = self.wm.nearest(*GATE)                                # the road of the land gate: an embankment that climbs from the valley to the far side of the ditch, level with the sill
+        self.road_c = (float(self.wm.P[gk, 0]), float(self.wm.P[gk, 1]))
+        self.road_n = (float(self.wm.N[gk, 0]), float(self.wm.N[gk, 1]))
+        self.road_y = float(self.wm.G[gk]) - 0.8
+
+    def ridge(self, x, z, scale, seed):
+        """0 .. 1: a ridged noise (a line of crests and the valleys between them), features of about `scale` metres."""
+        return 1.0 - abs(2.0 * vnoise(x, z, scale, seed) - 1.0)
+
+    def raw(self, x, z):
+        """The hills before the ditch and the valley are cut: the ground of the plan under the town, a backdrop of ridge to the north of the cliff, and the mountains far off."""
+        r = math.hypot(x, z)
+        y = self.g.hill(x, z) + 38.0 * smooth(80.0, 150.0, z) * (0.55 + 0.45 * self.ridge(x, z, 110.0, 12)) + 110.0 * smooth(170.0, 560.0, r) * (0.30 + 0.70 * self.ridge(x, z, 260.0, 13))
+        amp = 0.8 + 11.0 * smooth(50.0, 210.0, r)
+        return y + amp * (vnoise(x, z, 41.0, 3) - 0.5) + 0.4 * amp * (vnoise(x, z, 13.0, 4) - 0.5)
+
+    def scarp_abs(self, x, z):
+        """The level of the counterscarp at (x, z): 4.5 m over the highest floor of the ditch within 19 m of it along the wall, so that it stands 4.5 m over the floor wherever the floor
+        rises or the wall turns (at a reflex corner the two ditches meet) and no body that walks the ditch can step out of it."""
+        wm = self.wm
+        d2 = (wm.P[:, 0] - x) ** 2 + (wm.P[:, 1] - z) ** 2
+        near = d2 <= (DITCH_W + 9.0) ** 2
+        if not near.any():
+            return float(wm.FLOOR[int(np.argmin(d2))]) + SCARP_H
+        return float(wm.FLOOR[near].max()) + SCARP_H
 
     def land(self, x, z):
-        r = math.hypot(x, z)
-        y = self.g.hill(x, z) + 70.0 * smooth(110.0, 700.0, r) * (0.55 + 0.45 * vnoise(x, z, 160.0, 2)) + min(40.0, 0.14 * max(0.0, z - 80.0))
-        amp = 0.8 + 11.0 * smooth(50.0, 210.0, r)
-        y += amp * (vnoise(x, z, 41.0, 3) - 0.5) + 0.4 * amp * (vnoise(x, z, 13.0, 4) - 0.5)
-        # the ground falls away from the foot of the wall: it is at the level of the ground inside (less 1.5 m) at the wall and takes 95 m to become the hills, so that the wall is seen whole
-        d2 = (self.wp[:, 0] - x) ** 2 + (self.wp[:, 1] - z) ** 2
-        k = int(np.argmin(d2))
-        foot = float(self.wf[k])
-        return foot + (y - foot) * smooth(3.0, 95.0, math.sqrt(float(d2[k])))
+        """The ground outside the wall: the floor of the ditch at the wall, the counterscarp, then the valley that falls away from the town and rises to the hills."""
+        wm = self.wm
+        k, d = wm.nearest(x, z)
+        fl = float(wm.FLOOR[k])
+        if d <= DITCH_W:
+            return fl
+        cs = self.scarp_abs(x, z)
+        if d <= DITCH_W + 0.05:
+            return fl + (cs - fl) * smooth(DITCH_W, DITCH_W + 0.05, d)
+        y = self.raw(x, z)
+        valley = 11.0 * smooth(-42.0, -18.0, z) * math.exp(-((d - 56.0) / 26.0) ** 2) * smooth(DITCH_W + 14.0, DITCH_W + 36.0, d)
+        foot = 26.0 * smooth(70.0, 175.0, d) * (0.30 + 0.70 * self.ridge(x, z, 85.0, 14)) * smooth(-30.0, 10.0, z)       # the foothills: they rise from the valley, in ridges and spurs, from 70 m out
+        base = cs + (y - cs) * smooth(DITCH_W + 3.0, 135.0, d) - valley + foot
+        if d < DITCH_W + 14.0:
+            base = max(base, cs)
+        rx, rz = x - self.road_c[0], z - self.road_c[1]
+        along = rx * self.road_n[0] + rz * self.road_n[1]
+        lat = abs(-rx * self.road_n[1] + rz * self.road_n[0])
+        if DITCH_W + 0.5 <= along <= 80.0 and lat < 16.0:               # the embankment of the road: 10 m wide on top, slopes of 1 in 1.25 at its sides, falling by 1 in 3 away from the gate
+            level = self.road_y - 0.32 * (along - DITCH_W - 0.5)
+            base = max(base, level - max(0.0, lat - 5.0) * 0.8)
+        return max(base, cs - 9.0 * smooth(-30.0, 0.0, z), SEA_Y + 1.4 if z > -40.0 else -1e9)
 
     def y(self, x, z):
         land = self.land(x, z)
         if z > -45.0:
             return land
+        k, dwall = self.wm.nearest(x, z)
+        if dwall <= DITCH_W + 0.05:
+            return land                                         # the ditch is the ditch, to the sea: at the two corners of the harbour it is the sea
         t = smooth(-45.0, -58.0, z)
         w, ax = bay_half(z), abs(x - BAY_XC)
         shore = SEA_Y - 1.8 + 4.5 * max(0.0, ax - w) + 3.5 * (vnoise(x, z, 17.0, 5) - 0.5) * smooth(w, w + 30.0, ax)
         dq = max(0.0, QUAY_X0 - 3.2 - x, x - (QUAY_X1 + 3.2))                     # the distance from the outer face of the nearer wall of the quay
-        shore = min(shore, land + 0.4 + 4.6 * (1.0 - smooth(2.0, 11.0, dq)))     # a rock bank of 5 m beside the walls of the quay that sinks to the ground behind it by the corner towers: no mountain
+        shore = min(shore, max(land, QUAY_Y + 9.0 * (1.0 - smooth(2.0, 22.0, dq))) + 0.4)   # rock beside the walls of the quay (as high as their tops) that sinks to the ground behind
         y = land * (1 - t) + shore * t
         if z < -50.0:
             y += (2.4 * (vnoise(x, z, 6.0, 8) - 0.5) + 1.2 * (vnoise(x, z, 2.7, 9) - 0.5)) * smooth(SEA_Y + 1.0, SEA_Y + 9.0, y)
             y += 17.0 * math.exp(-(((x - 86.0) / 20.0) ** 2 + ((z + 104.0) / 22.0) ** 2))          # the headland of the lighthouse
             y += 8.0 * math.exp(-(((x + 74.0) / 12.0) ** 2 + ((z + 98.0) / 10.0) ** 2))             # the rocks of the west bank
+        if dwall < DITCH_W + 14.0:
+            y = max(y, self.scarp_abs(x, z))                    # near the wall the ground is never lower than the counterscarp
         return y
 
     def material(self, x, z, slope):
@@ -573,13 +675,16 @@ class Town:
         self.near = near
         self.streets = make_streets()
         self.ground = Ground(self.streets)
-        self.terrain = Terrain(self.ground)
+        self.wall_streets = [s_ for s_ in self.streets if s_.kind == "wall"]
+        self.terrain = Terrain(self.ground, self.wall_streets)
+        self.wm = self.terrain.wm
         self.solids = []         # (what, x, z, the height of its underside, the way): what must stand on the ground (held by `check`)
         self.lots = []
         self.chambers = []
         # the flat places of the towers that are built in the world: (x, z, radius, height of the floor)
         self.stairs = [s_ for s_ in self.ground.streets if s_.kind == "stair"]
         self.pads = [(-52.0, 17.0, 5.5, 9.0), (84.0, 26.0, 6.0, 21.0), (40.0, 38.0, 3.2, 26.0), (22.0, 40.0, 19.0, 26.0)]
+        self.keepout = [(GATE[0] + 3.4, GATE[1] - 3.7, 11.0)]          # the court inside the land gate: no house stands on it
         self.stats = {"near": 0, "far": 0, "damage": [0, 0, 0], "landmarks": 0}
 
     # ---- the lots: footprints of the houses and of the buildings of landmarks.py
@@ -622,7 +727,7 @@ class Town:
             for sj, other in enumerate(self.streets):
                 if sj != si and other.kind != "wall" and other.dist(x, z)[0] < other.hw + 1.0:
                     return False
-            if any(math.hypot(x - px, z - pz) < pr + 0.5 for px, pz, pr, py in self.pads):
+            if any(math.hypot(x - px, z - pz) < pr + 0.5 for px, pz, pr, py in self.pads) or any(math.hypot(x - kx, z - kz) < kr for kx, kz, kr in self.keepout):
                 return False
         return True
 
@@ -703,29 +808,20 @@ class Town:
                 self.lots.append({"F": F, "fwd": fwd, "w": w, "d": d, "y": yy, "seed": 9200 + len(self.lots), "c": (x, z), "r": math.hypot(w, d) / 2.0, "lm": key})
                 break
 
-    QUAY_RUNS = ((QUAY_X0, -12.3), (12.3, QUAY_X1))     # the two runs of the sea front between the west wall of the quay and the gate, and the gate and its east wall
+    FORECOURT = 21.0                                     # the half width of the forecourt of the sea gate: no house stands within it
+    QUAY_RUNS = ((QUAY_X0, -FORECOURT), (FORECOURT, QUAY_X1))     # the two runs of the sea front: from the west wall of the quay to the forecourt, and from it to the east wall
 
     def quay_row(self, taken):
-        """The houses of the sea front: a continuous row whose fronts are the front of the town on the quay (doors and shop windows on the quay, the ground floor at the level of the paving,
-        three or four floors over it, the street of the terrace behind at the first floor). Each run runs from a wall of the quay to the sea gate; where the row stops the wall of the town
-        stands. The customs house and the warehouse stand on the quay in front of it (docs/DESIGN.md 7.16)."""
-        k = 0
-        for (x0, x1) in self.QUAY_RUNS:
-            n = max(2, int(round((x1 - x0) / 7.0)))
-            ws = [0.75 + 0.5 * h01(k + j, 41) for j in range(n)]
-            tot = sum(ws)
-            x = x0
-            for j in range(n):
-                w = (x1 - x0) * ws[j] / tot
-                d = 7.0 + 1.0 * h01(k + j, 42)
-                cx = x + w / 2
-                F = (cx, -64.6)
-                if not self.overlaps(F, (0.0, 1.0), w, d, QUAY_Y + 0.15, ignore_quay=True):
-                    r = math.hypot(w, d) / 2.0
-                    taken.append((cx, F[1] + d / 2, r))
-                    self.lots.append({"F": F, "fwd": (0.0, 1.0), "w": w, "d": d, "y": QUAY_Y + 0.15, "seed": 7000 + k + j, "c": (cx, F[1] + d / 2), "r": r, "quay": True})
-                x += w
-            k += n
+        """The front of the town on the quay (docs/DESIGN.md 7.16, rule 14): not a row of houses but the buildings that a working harbour has on its quay, with fronts on the line of the sea wall,
+        arcades and doors on the quay, the ground floor at the level of the paving. West of the forecourt of the sea gate the warehouse and the inn of the sailors; east of it the customs
+        house. The houses of the town stand behind them, a terrace up, with their doors on the streets. Between the two runs the gate stands in its wall, between two tall towers,
+        and in front of it the forecourt: no house touches the gate."""
+        for key, x0, w, d in (("warehouse", QUAY_X0, 14.0, 8.0), ("tavern", QUAY_X0 + 14.0, 9.0, 8.0), ("customs", self.FORECOURT, QUAY_X1 - self.FORECOURT, 9.0)):
+            cx = x0 + w / 2.0
+            F = (cx, -64.6)
+            r = math.hypot(w, d) / 2.0
+            taken.append((cx, F[1] + d / 2, r))
+            self.lots.append({"F": F, "fwd": (0.0, 1.0), "w": w, "d": d, "y": QUAY_Y + 0.15, "seed": 7100 + len(self.lots), "c": (cx, F[1] + d / 2), "r": r, "quay": True, "lm": key})
 
     def infill(self, taken, hubs, nodes, basins):
         """Houses in the ground between the ways. Candidates on a jittered grid are taken nearest to a way first, each facing the way, and kept where nothing else stands: houses on one
@@ -743,7 +839,7 @@ class Town:
                     continue
                 if any(math.hypot(x - hx, z - hz) < 9.0 for hx, hz in hubs) or any(math.hypot(x - bx, z - bz) < 12.5 for bx, bz in basins):
                     continue
-                if any(math.hypot(x - px, z - pz) < pr + 1.5 for px, pz, pr, py in self.pads):
+                if any(math.hypot(x - px, z - pz) < pr + 1.5 for px, pz, pr, py in self.pads) or any(math.hypot(x - kx, z - kz) < kr for kx, kz, kr in self.keepout):
                     continue
                 best = (1e9, None)
                 for st in streets:
@@ -791,7 +887,8 @@ class Town:
         if lot.get("quay"):
             return 3 + (1 if u > 0.4 else 0)
         lo, hi = STYLE[self.district_at(*lot["c"])]["floors"]
-        return lo + int(u * (hi - lo + 1)) % (hi - lo + 1) + (1 if h01(lot["seed"], 80) > 0.93 else 0)
+        nf = lo + int(u * (hi - lo + 1)) % (hi - lo + 1) + (1 if h01(lot["seed"], 80) > 0.93 else 0)
+        return max(1, min(nf, lot.get("maxfloors", 9)))
 
     # ---- the terraces: the ground inside the wall as flat cells with walls between them
     def terrace(self, x, z):
@@ -844,7 +941,7 @@ class Town:
     def compute_land(self):
         G = self.ground
         xs = np.arange(-120.0, 124.0 + CELL / 2, CELL)
-        zs = np.arange(-62.5, 104.0 + CELL / 2, CELL)
+        zs = np.arange(-62.5, 112.0 + CELL / 2, CELL)
         nx, nz = len(xs) - 1, len(zs) - 1
         H = np.full((nz, nx), np.nan)
         K = np.full((nz, nx), "", dtype=object)          # '' outside; void (the Rock and its gorge); hole (under a stair); else the kind of the top
@@ -970,10 +1067,36 @@ class Town:
             hs_ = [self.ground_y(F[0] + a_ * w * rx + b_ * d * fwd[0], F[1] + a_ * w * rz + b_ * d * fwd[1]) for a_ in (-0.5, 0.0, 0.5) for b_ in (0.0, 0.5, 1.0)]
             if not lot.get("lm") and (lot["y"] - min(hs_) > 2.2 or max(hs_) - lot["y"] > (8.5 if lot.get("quay") else 2.6)):
                 continue
+            if not lot.get("lm") and self.reserve(lot) == 0:
+                continue
             keep.append(lot)
         n = len(self.lots) - len(keep)
         self.lots = keep
         return n
+
+    def reserve(self, lot):
+        """The reserved lines of sight (docs/DESIGN.md 7.16): a house within 3 m of the line from a reveal to a landmark that it shows may not rise over that line less 1 m. Sets lot['maxfloors']
+        (how many floors it may have) and returns it; 0 means that not even one floor and its roof fit, and the house is taken out."""
+        cap = 9
+        cx, cz = lot["c"]
+        for where, shows, before, why in mg.VISTAS:
+            ex, ey, ez = self.eye_at(where)
+            for name in shows:
+                tx, tz, tys, tr = self.target_of(name)
+                ty = max(tys)
+                vx, vz = tx - ex, tz - ez
+                L2 = vx * vx + vz * vz
+                t = ((cx - ex) * vx + (cz - ez) * vz) / L2
+                if not (0.0 < t < 1.0):
+                    continue
+                px, pz = ex + vx * t, ez + vz * t
+                if math.hypot(px - cx, pz - cz) > lot["w"] / 2.0 + 3.0 or math.hypot(px - ex, pz - ez) < 4.5 or math.hypot(px - tx, pz - tz) < tr + 2.0:
+                    continue
+                allowed = (ey + (ty - ey) * t) - 1.0 - lot["y"]
+                nf = int((allowed - 2.4 - 3.5) // 3.2) + 1 if allowed >= 6.0 else 0
+                cap = min(cap, nf)
+        lot["maxfloors"] = cap
+        return cap
 
     def ground_y(self, x, z):
         if QUAY_X0 <= x <= QUAY_X1 and QUAY_Z0 <= z <= -61.0:
@@ -983,6 +1106,226 @@ class Town:
         if 0 <= i < len(self.xs) - 1 and 0 <= j < len(self.zs) - 1 and self.K[j, i] not in ("", "void", "hole"):
             return float(self.H[j, i])
         return self.ground.y(x, z) if inside_wall(x, z, 0.0) else self.terrain.y(x, z)
+
+    # ---- the analysis: where a body can go (the proof that no way leads out of the town) and what the eye sees (the reveals)
+    GRID_CS = 1.5
+    LM_TARGET = {"mast": (0.0, 8.5, (63.0, 58.0, 52.0), 3.0), "clock tower": (-52.0, 17.0, (35.0, 31.0, 25.0), 3.5), "water tower": (84.0, 26.0, (43.0, 39.0, 33.0), 4.5),
+                 "tannery chimney": (40.0, 38.0, (42.0, 39.0, 34.0), 1.6), "theatre": (22.0, 35.3, (40.0, 37.0, 33.0), 12.0)}
+    LM_HEIGHT = {"customs": 10.5, "warehouse": 7.0, "tavern": 12.0, "fish_hall": 6.0, "market_hall": 12.0, "chapel": 12.5, "mill": 9.0, "tannery": 8.0, "theatre_stage": 14.0}
+
+    def analyse(self):
+        """Builds the grids that the checks read: `surf` (the height at which a body stands in each cell of 1.5 m, nan where it cannot: a house, the water, a tower, the closed gate, the
+        gorge) and `solid` (the height of what stands there: the ground, the houses, the wall, the towers). Cached."""
+        if getattr(self, "_surf", None) is not None:
+            return
+        cs, wm = self.GRID_CS, self.wm
+        xs = np.arange(-150.0, 150.0 + cs, cs)
+        zs = np.arange(-150.0, 120.0 + cs, cs)
+        nx, nz = len(xs), len(zs)
+        surf = np.full((nz, nx), np.nan)
+        solid = np.zeros((nz, nx))
+        X, Z = np.meshgrid(xs, zs)
+        # the distance of each cell from the wall line, the sample that is nearest and the side
+        dw = np.zeros((nz, nx))
+        kk = np.zeros((nz, nx), int)
+        fx, fz = X.ravel(), Z.ravel()
+        out_d, out_k = np.empty(len(fx)), np.empty(len(fx), int)
+        for i0 in range(0, len(fx), 3000):
+            d2 = (fx[i0:i0 + 3000, None] - wm.P[None, :, 0]) ** 2 + (fz[i0:i0 + 3000, None] - wm.P[None, :, 1]) ** 2
+            out_k[i0:i0 + 3000] = np.argmin(d2, axis=1)
+            out_d[i0:i0 + 3000] = np.sqrt(d2[np.arange(d2.shape[0]), out_k[i0:i0 + 3000]])
+        dw, kk = out_d.reshape(nz, nx), out_k.reshape(nz, nx)
+        inside = np.zeros((nz, nx), bool)
+        for j in range(nz):
+            for i in range(nx):
+                inside[j, i] = inside_wall(xs[i], zs[j], 0.0)
+        gk, gc, gn, gg = self.gate_frame()
+        gate_c = np.array(gc)
+        for j in range(nz):
+            z = zs[j]
+            for i in range(nx):
+                x = xs[i]
+                h = np.nan
+                s_ = 0.0
+                r = math.hypot(x, z)
+                if z < -64.6 or (z < -61.0 and not inside[j, i] and abs(x) > 1.8):            # the quay, the water, the bank outside the sea wall
+                    if QUAY_X0 <= x <= QUAY_X1 and z >= QUAY_Z0:
+                        h = QUAY_Y
+                    elif (QUAY_X0 - 3.2 <= x <= QUAY_X0 or QUAY_X1 <= x <= QUAY_X1 + 3.2) and z >= QUAY_Z0 - 0.5:
+                        h = QUAY_Y + 8.0                                                        # the walls of the quay: 8 m over its paving
+                    else:
+                        yy = self.terrain.y(x, z)
+                        h = yy if yy > SEA_Y + 0.25 else np.nan
+                    for (px, z1) in ((-24.0, -106.0), (22.0, -97.0)):                          # the piers
+                        if abs(x - px) <= 1.5 and z1 <= z <= QUAY_Z0 + 0.4:
+                            h = QUAY_Y - 0.65
+                    s_ = h if h == h else self.terrain.y(x, z)
+                elif -65.6 <= z <= -61.0 and abs(x) <= 1.75:                                    # the passage of the sea gate: a stair from the quay up to the lane
+                    h = QUAY_Y + (-4.4 - QUAY_Y) * (z + 65.6) / 4.6
+                    s_ = h
+                elif -64.6 <= z < -61.0 and -58.0 <= x <= 60.0:                                 # the sea wall: a rampart of 9 m with no walk on it (the walk of the east and the west wall ends at the corner towers)
+                    h = np.nan
+                    s_ = 1.5
+                elif r < 14.6:                                                                  # the Rock
+                    h = 14.0 if not (math.hypot(x, z - 1.0) < 5.6 or math.hypot(x, z - 8.5) < 3.7) else np.nan
+                    s_ = 14.0 if h == h else 63.0 if math.hypot(x, z - 8.5) < 3.7 else 37.0
+                elif r < 24.3:
+                    if abs(z) <= 1.6 and 13.0 <= abs(x) <= 28.0:
+                        h = 13.9                                                                # a bridge over the gorge
+                        s_ = 13.9
+                    else:
+                        h = np.nan                                                              # the gorge
+                        s_ = 2.0
+                elif not inside[j, i] and dw[j, i] > 2.0:                                       # outside the wall: the ditch, the counterscarp, the valley
+                    yy = self.terrain.y(x, z)
+                    h = yy if yy > SEA_Y + 0.25 else np.nan
+                    s_ = yy
+                elif dw[j, i] <= 2.0 and (z > -62.0 or abs(x) > 60.0):                          # the wall: its walk
+                    k = kk[j, i]
+                    h = float(wm.TOP[k])
+                    s_ = h + 1.2
+                else:                                                                           # inside the wall
+                    ii = int(math.floor((x - self.xs[0]) / CELL))
+                    jj = int(math.floor((z - self.zs[0]) / CELL))
+                    kind = self.K[jj, ii] if 0 <= ii < len(self.xs) - 1 and 0 <= jj < len(self.zs) - 1 else ""
+                    if kind in ("basin", "void", ""):
+                        h = np.nan
+                        s_ = self.ground_y(x, z)
+                    else:
+                        h = self.ground_y(x, z)
+                        s_ = h
+                surf[j, i] = h
+                solid[j, i] = s_
+        # what stands on the ground: the houses and the buildings of consequence
+        for lot in self.lots:
+            F, fwd, w, d = lot["F"], lot["fwd"], lot["w"], lot["d"]
+            if lot.get("lm"):
+                hh = self.LM_HEIGHT.get(lot["lm"], 10.0)
+            else:
+                nf = self.floors_of(lot)
+                hh = 3.5 + 3.2 * (nf - 1) + 2.2
+            R = max(w, d) / 2.0 + 1.0
+            i0, i1 = int((lot["c"][0] - R - xs[0]) // cs), int((lot["c"][0] + R - xs[0]) // cs) + 1
+            j0, j1 = int((lot["c"][1] - R - zs[0]) // cs), int((lot["c"][1] + R - zs[0]) // cs) + 1
+            for j in range(max(0, j0), min(nz, j1 + 1)):
+                for i in range(max(0, i0), min(nx, i1 + 1)):
+                    if self.rect_has(lot, xs[i], zs[j], 0.0):
+                        surf[j, i] = np.nan
+                        solid[j, i] = max(solid[j, i], lot["y"] + hh)
+
+        def disc(cx, cz, r, top, walk=None):
+            i0, i1 = int((cx - r - xs[0]) // cs), int((cx + r - xs[0]) // cs) + 1
+            j0, j1 = int((cz - r - zs[0]) // cs), int((cz + r - zs[0]) // cs) + 1
+            for j in range(max(0, j0), min(nz, j1 + 1)):
+                for i in range(max(0, i0), min(nx, i1 + 1)):
+                    if math.hypot(xs[i] - cx, zs[j] - cz) <= r:
+                        if walk is None or dw[j, i] > 1.2:
+                            surf[j, i] = np.nan
+                        solid[j, i] = max(solid[j, i], top)
+
+        for (x, z, r, hh) in getattr(self, "towers", []):
+            k, _ = wm.nearest(x, z)
+            disc(x, z, r, float(wm.TOP[k]) + hh + 3.0, walk=True)                                # a passage along the wall through each tower
+        for (px, pz, pr, py) in self.pads:
+            pass
+        for (x, z, r, top) in ((-52.0, 17.0, 3.2, 31.0 + 9.0), (84.0, 26.0, 4.6, 43.0), (40.0, 38.0, 1.5, 42.0), (0.0, 1.0, 5.6, 37.0), (0.0, 8.5, 3.7, 63.0),
+                               (86.0, -104.0, 4.0, self.terrain.y(86.0, -104.0) + 28.0), (14.0, 86.0, 2.6, self.ground_y(14.0, 86.0) + 23.0)):
+            disc(x, z, r, top)
+        for j in range(nz):                                                                    # the theatre: seats and stage house, the whole bowl as a solid of 26 m + 5
+            for i in range(nx):
+                if math.hypot(xs[i] - 22.0, zs[j] - 40.0) < 14.5 and zs[j] > 33.0:
+                    solid[j, i] = max(solid[j, i], 31.0)
+        # the walk of the wall is solid up to its breast and the wall towers have their tops (already above); the land gate is shut: its passage and its drums
+        k, c, nrm, g = self.gate_frame()
+        tx, tz = -nrm[1], nrm[0]
+        for a_ in np.arange(-11.0, 11.01, 0.75):
+            for b_ in np.arange(-0.5, 8.51, 0.75):
+                gx_, gz_ = c[0] + tx * a_ - nrm[0] * (b_ - 2.0), c[1] + tz * a_ - nrm[1] * (b_ - 2.0)
+                i, j = int((gx_ - xs[0]) // cs), int((gz_ - zs[0]) // cs)
+                if 0 <= i < nx and 0 <= j < nz:
+                    if abs(a_) < 3.0:
+                        surf[j, i] = np.nan                                                    # the closed passage (the wall walk over it is the wall)
+                    solid[j, i] = max(solid[j, i], float(wm.TOP[k]) + 8.0)
+        self.xs_g, self.zs_g, self._surf, self._solid, self._inside, self._dw = xs, zs, surf, solid, inside, dw
+
+    def reach(self):
+        """The proof that no way leads out of the town: a flood from the quay over the grid with the body of the game (a step up of at most the full jump, any step down: a fall).
+        Returns (the cells reached, the cells reached outside the wall that are not the ditch, the cells inside the wall that were not reached)."""
+        self.analyse()
+        xs, zs, surf = self.xs_g, self.zs_g, self._surf
+        nz, nx = surf.shape
+        i0, j0 = int((8.0 - xs[0]) // self.GRID_CS), int((-70.0 - zs[0]) // self.GRID_CS)
+        seen = np.zeros((nz, nx), bool)
+        stack = [(j0, i0)]
+        seen[j0, i0] = True
+        while stack:
+            j, i = stack.pop()
+            h = surf[j, i]
+            for dj in (-1, 0, 1):
+                for di in (-1, 0, 1):
+                    if di == 0 and dj == 0:
+                        continue
+                    jj, ii = j + dj, i + di
+                    if 0 <= jj < nz and 0 <= ii < nx and not seen[jj, ii]:
+                        h2 = surf[jj, ii]
+                        if h2 == h2 and h2 - h <= JUMP:
+                            seen[jj, ii] = True
+                            stack.append((jj, ii))
+        inside, dw = self._inside, self._dw
+        quay = np.zeros((nz, nx), bool)
+        for j in range(nz):
+            for i in range(nx):
+                x, z = xs[i], zs[j]
+                quay[j, i] = (QUAY_X0 - 0.1 <= x <= QUAY_X1 + 0.1 and QUAY_Z0 - 0.6 <= z <= -61.0) or (-26.0 <= x <= -22.0 and -106.5 <= z <= -80.0) or (20.0 <= x <= 24.0 and -98.0 <= z <= -80.0)
+        outside = ~inside & ~quay & (dw > 2.0)
+        leaked = seen & outside & (dw > DITCH_W + 1.2)
+        in_ditch = seen & outside & (dw <= DITCH_W + 1.2)
+        missed = inside & ~seen & ~np.isnan(surf)
+        return seen, leaked, in_ditch, missed
+
+    def target_of(self, name):
+        """The landmark's place and the heights of the points that are tried (the top of it, and a little under): (x, z, heights, radius of its foot)."""
+        if name == "lighthouse":
+            y0 = self.terrain.y(86.0, -104.0)
+            return (86.0, -104.0, (y0 + 28.0, y0 + 24.0, y0 + 20.0), 4.0)
+        if name == "night bell tower":
+            y0 = self.ground_y(14.0, 86.0)
+            return (14.0, 86.0, (y0 + 23.0, y0 + 20.0, y0 + 16.0), 2.6)
+        return self.LM_TARGET[name]
+
+    def sees(self, eye, name, skip=4.5):
+        """Whether the eye at (x, y, z) sees the landmark `name`: a ray to any of the points of its top clears everything that stands on the grid (the foot of the landmark excepted)."""
+        self.analyse()
+        tx, tz, tys, tr = self.target_of(name)
+        ex, ey, ez = eye
+        L = math.hypot(tx - ex, tz - ez)
+        n = max(2, int(L))
+        xs, zs, solid, cs = self.xs_g, self.zs_g, self._solid, self.GRID_CS
+        for ty in tys:
+            ok = True
+            for k in range(1, n):
+                t = k / float(n)
+                x, z, y = ex + (tx - ex) * t, ez + (tz - ez) * t, ey + (ty - ey) * t
+                if math.hypot(x - ex, z - ez) < skip or math.hypot(x - tx, z - tz) < tr + 2.0:
+                    continue
+                i, j = int((x - xs[0]) // cs), int((z - zs[0]) // cs)
+                if 0 <= i < len(xs) and 0 <= j < len(zs) and solid[j, i] > y - 0.1:
+                    ok = False
+                    break
+            if ok:
+                return True
+        return False
+
+    def eye_at(self, node):
+        """The eye of a person who stands at a place of the plan: 1.7 m over the ground there (on the walk, for a place of the wall)."""
+        nm, d, x, z, y, kind = mg.NODES[node]
+        if node == "wa":                                                # the first reveal is the balcony, a step out from the wall
+            F, N, yy = self.balcony_wa()
+            return (F[0] + N[0] * 1.4, yy + 1.7, F[1] + N[1] * 1.4)
+        k, dd = self.wm.nearest(x, z)
+        if dd < 3.0:
+            return (x, float(self.wm.TOP[k]) + 1.7, z)
+        return (x, self.ground_y(x, z) + 1.7, z)
 
     # ---- the ground outside the wall: the hills, the banks of the bay, the sea
     def build_outer(self):
@@ -1074,33 +1417,59 @@ class Town:
             S.cyl(x, QZ0 + 0.9, 0.27, QUAY_Y + 0.62, QUAY_Y + 0.72, 8, "iron", r1=0.2)
         for x in np.arange(-40.0, 40.0, 10.0):                                                                  # lamps along the kerb
             self.lamp(x, QUAY_Y, QZ0 + 1.6)
-        # the sea wall along the south front, where there is no house of the row (the corner to the west wall of the quay, the gate, the east wall of the quay to the corner): 5 m over the
-        # ground inside; and the sea gate between two towers
-        for (wx0, wx1) in ((-58.0, QUAY_X0), (-12.3, 12.3), (QUAY_X1, 60.0)):
-            S.box(wx0, wx1, -8.0, -0.6, -64.6, -61.0, "stone_wall")
-            S.box(wx0, wx1, -0.6, -0.1, -64.7, -60.8, "stone")
+        # the sea wall along the south front, where no building of the quay stands: the corners, and the gate between the two runs. 9 m over the quay, with a breast and merlons.
+        for (wx0, wx1) in ((-58.0, QUAY_X0), (-self.FORECOURT, self.FORECOURT), (QUAY_X1, 60.0)):
+            S.box(wx0, wx1, -8.0, 1.0, -64.6, -61.0, "stone_wall")
+            S.box(wx0, wx1, 1.0, 1.5, -64.7, -60.8, "stone")
             for k in range(int(wx0 // 2), int(wx1 // 2) + 1):
-                if wx0 + 0.6 < k * 2 < wx1 - 0.6 and abs(k * 2) > 10:
-                    S.box(k * 2 - 0.55, k * 2 + 0.55, -0.1, 0.9, -64.5, -63.6, "stone_wall")
-        hs.wall(-6.0, 6.0, -6.4, 2.6, [{"cx": 0.0, "w": 3.8, "ops": [{"kind": "arch", "y0": -6.0, "spring": -2.6, "r": 1.9}]}], "stone_wall", zf=-65.2, t=3.9)
+                if wx0 + 0.6 < k * 2 < wx1 - 0.6 and abs(k * 2) > 12:
+                    S.box(k * 2 - 0.55, k * 2 + 0.55, 1.5, 2.6, -64.5, -63.6, "stone_wall")
+        # the sea gate: an arch in a block of wall between two great towers, with the banner of the sea front; the street arch behind it is the inner gate
+        hs.wall(-6.0, 6.0, -6.4, 4.6, [{"cx": 0.0, "w": 3.8, "ops": [{"kind": "arch", "y0": -6.0, "spring": -2.6, "r": 1.9}]}], "stone_wall", zf=-65.2, t=3.9)
         hs.voussoirs(0.0, -2.6, 1.9, -65.2)
-        S.prism_x([(-65.5, 2.6), (-65.5, 2.9), (-63.0, 2.9), (-63.0, 2.6)], -6.3, 6.3, "stone")
+        S.prism_x([(-65.5, 4.6), (-65.5, 4.9), (-63.0, 4.9), (-63.0, 4.6)], -6.3, 6.3, "stone")
+        for k in range(6):
+            S.box(-5.6 + k * 2.1, -5.6 + k * 2.1 + 1.2, 4.9, 6.0, -65.4, -63.4, "stone_wall")
         for sx in (-1, 1):
-            S.cyl(sx * 8.4, -62.8, 3.4, -8.0, 6.5, 10, "stone_wall")
-            S.cyl(sx * 8.4, -62.8, 3.9, 6.5, 7.1, 10, "stone")
-            S.cyl(sx * 8.4, -62.8, 3.6, 7.1, 11.0, 10, "roof", r1=0.3)
-            for k in range(3):
-                S.box(sx * 8.4 - 0.18, sx * 8.4 + 0.18, 2.0 + 1.6 * k, 3.0 + 1.6 * k, -66.3, -66.0, "glass")
-        S.box(-0.2, 0.2, 2.6, 5.4, -65.4, -65.2, "banner_sf", "A")
+            tx, tz, tr, ty = sx * 9.8, -62.8, 4.2, 17.0
+            S.cyl(tx, tz, tr, -8.0, ty, 12, "stone_wall")
+            S.cyl(tx, tz, tr + 0.5, ty, ty + 0.55, 12, "stone")
+            S.cyl(tx, tz, tr + 0.2, ty + 0.55, ty + 1.3, 12, "stone_wall")
+            for k in range(12):
+                a_ = 2 * math.pi * k / 12.0
+                S.box(tx + (tr + 0.1) * math.cos(a_) - 0.3, tx + (tr + 0.1) * math.cos(a_) + 0.3, ty + 1.3, ty + 2.3, tz + (tr + 0.1) * math.sin(a_) - 0.3, tz + (tr + 0.1) * math.sin(a_) + 0.3, "stone_wall")
+            S.cyl(tx, tz, tr + 0.2, ty + 2.3, ty + 7.5, 12, "roof", "A", r1=0.25)
+            S.cyl(tx, tz, tr * 0.6, ty + 2.3, ty + 3.2, 12, "roof_dark", "B", r1=tr * 0.25)
+            for k in range(4):
+                S.box(tx - 0.2, tx + 0.2, 2.0 + 3.2 * k, 3.6 + 3.2 * k, tz - tr - 0.03, tz - tr + 0.05, "glass")
+            S.box(tx - 0.05, tx + 0.05, ty + 7.0, ty + 10.0, tz - 0.05, tz + 0.05, "iron", "A")
+            S.quad((tx, ty + 9.8, tz), (tx + sx * 2.4, ty + 9.5, tz + 0.2), (tx + sx * 2.4, ty + 8.3, tz + 0.2), (tx, ty + 8.5, tz), "banner_sf", "A")
+        S.box(-0.2, 0.2, 0.2, 3.9, -65.4, -65.2, "banner_sf", "A")
         stair_solid(S, (0.0, -65.6), (0.0, -61.0), QUAY_Y, -4.4, 1.75, mat="stone", cheeks=False)
-        # the buildings of the quay (landmarks.py): the customs house east of the gate, the warehouse west of the pier, and, in front of them, what a harbour has
+        # the forecourt of the sea gate (rule 14): paving between the two runs of the quay, a fountain on the axis, two guard houses, banner poles and lamps; and what a harbour has about it
         st = STYLE["SF"]
-        self.put(lm.customs_house, 20.0, 9.0, (18.0, -78.8), (0.0, 1.0), QUAY_Y, 21, st)
-        self.put(lm.warehouse, 16.0, 8.0, (-35.0, -78.2), (0.0, 1.0), QUAY_Y, 22, st)
+        S.cyl(0.0, -73.5, 2.6, QUAY_Y, QUAY_Y + 0.7, 14, "stone")
+        S.cyl(0.0, -73.5, 2.2, QUAY_Y + 0.6, QUAY_Y + 0.72, 14, "water", "A")
+        S.cyl(0.0, -73.5, 2.2, QUAY_Y + 0.6, QUAY_Y + 0.66, 14, "silt", "B")
+        S.cyl(0.0, -73.5, 0.35, QUAY_Y + 0.7, QUAY_Y + 3.4, 8, "stone_b")
+        S.cyl(0.0, -73.5, 0.7, QUAY_Y + 3.4, QUAY_Y + 3.8, 8, "stone")
+        S.cyl(0.0, -73.5, 0.22, QUAY_Y + 3.8, QUAY_Y + 4.8, 8, "stone_b", r1=0.05)
+        for sx in (-1, 1):
+            m = S.mark()                                                                               # a guard house of the customs at each side of the gate's approach
+            S.box(-1.7, 1.7, 0.0, 3.0, -1.6, 1.6, "plaster_pale")
+            S.prism_x([(-1.9, 3.0), (0.0, 4.3), (1.9, 3.0)], -2.1, 2.1, "roof")
+            S.box(-0.5, 0.5, 0.0, 2.1, -1.65, -1.55, "door")
+            S.box(-1.1, -0.5, 1.2, 2.2, 1.55, 1.65, "glass") if False else None
+            S.shift(m, (sx * 13.0, QUAY_Y, -69.5))
+            for k in range(2):
+                m = S.mark()
+                S.cyl(0.0, 0.0, 0.07, 0.0, 6.0, 6, "wood")
+                S.quad((0.0, 5.9, 0.0), (1.6 * sx, 5.7, 0.2), (1.6 * sx, 4.7, 0.2), (0.0, 4.9, 0.0), "banner_sf", "A")
+                S.shift(m, (sx * (7.0 + 9.0 * k), QUAY_Y, -68.0))
         lm.use(S)
-        for (fn, args) in ((lm.cargo_crane, (-9.0, -78.5, 180.0)), (lm.cargo_crane, (36.5, -78.5, 180.0)), (lm.slip_hull, (34.0, -70.0, 9.0)),
-                           (lm.fish_stall, (-17.0, -73.0, 0.25, 1)), (lm.fish_stall, (-12.0, -73.5, -0.2, 2)), (lm.fish_stall, (-6.5, -74.0, 0.1, 3)),
-                           (lm.net_rack, (-19.5, -66.5, 0.0)), (lm.net_rack, (6.5, -67.0, 0.0)), (lm.cart, (3.5, -73.0, 0.5)), (lm.cart, (-3.0, -70.0, -0.6))):
+        for (fn, args) in ((lm.cargo_crane, (-26.0, -79.0, 180.0)), (lm.cargo_crane, (31.5, -79.0, 180.0)), (lm.slip_hull, (34.0, -70.0, 9.0)),
+                           (lm.fish_stall, (-17.5, -74.0, 0.25, 1)), (lm.fish_stall, (-12.5, -75.5, -0.2, 2)), (lm.fish_stall, (13.0, -75.0, 0.1, 3)),
+                           (lm.net_rack, (-35.5, -69.0, 0.0)), (lm.net_rack, (16.0, -70.5, 0.0)), (lm.cart, (9.5, -77.0, 0.5)), (lm.cart, (-9.0, -78.0, -0.6))):
             m = S.mark()
             fn(S, *args)
             S.shift(m, (0.0, QUAY_Y, 0.0))
@@ -1250,47 +1619,143 @@ class Town:
         S.rot(m, (0, 0, 0), (0, 1, 0), -math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
         S.shift(m, ((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2))
 
+    def gate_frame(self):
+        """The land gate: the sample of the wall that is nearest to GATE, its outward normal and the height of the ground inside it."""
+        wm = self.wm
+        k, _ = wm.nearest(*GATE)
+        x, z = float(wm.P[k, 0]), float(wm.P[k, 1])
+        nx, nz = float(wm.N[k, 0]), float(wm.N[k, 1])
+        return k, (x, z), (nx, nz), float(wm.G[k])
+
     def build_wall(self):
-        S = self.S
-        wallstreets = [Street(a, b, "wall", m) for a, b, k, m, o in mg.EDGES if k == "wall"]
-        n = len(WALL)
-        for i in range(n):
-            a, b = WALL[i], WALL[(i + 1) % n]
+        """The wall: 4 m thick from the floor of the ditch to its walk, a breast with merlons on the outer side and a low rail on the inner, a counterscarp of masonry across the ditch,
+        round towers at the corners and between (20 to 34 m over the ditch), and the land gate and the sea front made apart."""
+        S, wm = self.S, self.wm
+        gk, gc, gn, gg = self.gate_frame()
+        n = wm.ng
+        for k in range(0, n - 1, 2):
+            k2 = min(k + 2, n - 1)
+            if wm.E[k] != wm.E[k2]:
+                k2 = k + 1 if wm.E[k] == wm.E[k + 1] else k
+                if k2 == k:
+                    continue
+            p0, p1 = (float(wm.P[k, 0]), float(wm.P[k, 1])), (float(wm.P[k2, 0]), float(wm.P[k2, 1]))
+            mx, mz = (p0[0] + p1[0]) / 2.0, (p0[1] + p1[1]) / 2.0
+            top = float(np.mean(wm.TOP[k:k2 + 1]))
+            fl = float(np.min(wm.FLOOR[k:k2 + 1]))
+            nx, nz = float(wm.N[k, 0]), float(wm.N[k, 1])
+            at_gate = math.hypot(mx - gc[0], mz - gc[1]) < 8.2
+            if not at_gate:
+                self.seg_box(p0, p1, fl - 1.0, top, 4.0, "stone_wall")
+            else:                                                       # the gatehouse is the wall here: only the footing
+                self.seg_box(p0, p1, fl - 1.0, top - 2.0, 3.6, "stone_wall")
+            if not at_gate:
+                self.seg_box(p0, p1, fl - 1.0, fl + 3.4, 5.0, "stone_dark")                                  # a plinth that stands out of the foot of the wall
+                self.seg_box(p0, p1, fl + (top - fl) * 0.5 - 0.2, fl + (top - fl) * 0.5 + 0.2, 4.6, "stone")  # a string course half way up
+                self.seg_box(p0, p1, top - 1.3, top - 0.02, 4.8, "stone")                                   # a corbelled head under the walk
+            o = 1.75
+            for (sgn, hh, th) in ((1.0, 1.2, 0.5), (-1.0, 0.9, 0.4)):    # the breast on the outer side, the rail on the inner
+                self.seg_box((p0[0] + nx * o * sgn, p0[1] + nz * o * sgn), (p1[0] + nx * o * sgn, p1[1] + nz * o * sgn), top, top + hh, th, "stone_wall") if not at_gate else None
+            if not at_gate and (k // 2) % 2 == 0:                       # a merlon on the breast for every other piece
+                q0 = (p0[0] + nx * o, p0[1] + nz * o)
+                q1 = (p0[0] + (p1[0] - p0[0]) * 0.55 + nx * o, p0[1] + (p1[1] - p0[1]) * 0.55 + nz * o)
+                self.seg_box(q0, q1, top + 1.2, top + 2.5, 0.6, "stone_wall")
+            # the counterscarp: a wall of masonry on the far side of the ditch
+            c0 = (p0[0] + nx * (DITCH_W + 0.45), p0[1] + nz * (DITCH_W + 0.45))
+            c1 = (p1[0] + nx * (DITCH_W + 0.45), p1[1] + nz * (DITCH_W + 0.45))
+            self.seg_box(c0, c1, fl - 1.0, self.terrain.scarp_abs((c0[0] + c1[0]) / 2.0, (c0[1] + c1[1]) / 2.0), 0.9, "stone_dark")
+        # towers: at each corner of the wall, and one for every 34 m of straight wall between
+        towers = [(x, z, 3.6, 9.0) for (x, z) in WALL]
+        for i in range(len(WALL)):
+            a, b = WALL[i], WALL[(i + 1) % len(WALL)]
             if a[1] == b[1] == -62.5:
-                continue                                                  # the sea wall is made with the harbour
+                continue
             L = math.hypot(b[0] - a[0], b[1] - a[1])
-            pieces = max(1, int(L / 4.0))
-            for k in range(pieces):
-                p0 = (a[0] + (b[0] - a[0]) * k / pieces, a[1] + (b[1] - a[1]) * k / pieces)
-                p1 = (a[0] + (b[0] - a[0]) * (k + 1) / pieces, a[1] + (b[1] - a[1]) * (k + 1) / pieces)
-                mx, mz = (p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2
-                g = self.ground_y(mx, mz)
-                top = g + (3.4 if mx < -60 else 4.6)
-                for w_ in wallstreets:
-                    d, yw, _ = w_.dist(mx, mz)
-                    if d < 7.0:
-                        top = max(top, yw - 0.1)
-                base = min(self.ground_y(p0[0], p0[1]), self.ground_y(p1[0], p1[1]), g) - 1.0
-                if mz < -55.0:                                            # the two ends of the wall at the sea: down to the water, and never lower than the sea wall
-                    base, top = -8.0, max(top, 0.9)
-                self.seg_box(p0, p1, base, top, 2.6, "stone_wall")
-                nrm = (b[1] - a[1], -(b[0] - a[0]))
-                ln = math.hypot(*nrm) + 1e-9
-                o = (nrm[0] / ln * 1.05, nrm[1] / ln * 1.05)
-                self.seg_box((p0[0] + o[0], p0[1] + o[1]), (p1[0] + o[0], p1[1] + o[1]), top, top + 0.95, 0.5, "stone_wall")
-        for (x, z) in WALL:                                               # the towers
-            g = self.ground_y(x, z)
-            top = g + 9.0
-            for w_ in wallstreets:
-                d, yw, _ = w_.dist(x, z)
-                if d < 6.0:
-                    top = max(top, yw + 5.5)
+            m = int(L // 34.0)
+            for j in range(1, m + 1):
+                t = j / (m + 1.0)
+                tx, tz = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+                if math.hypot(tx - gc[0], tz - gc[1]) > 14.0:
+                    towers.append((tx, tz, 3.0, 6.5))
+        for (x, z, r, hh) in towers:
+            k, _ = wm.nearest(x, z)
+            top, fl = float(wm.TOP[k]), float(wm.FLOOR[k])
             if z < -55.0:
-                g, top = -8.0 + 1.5, 7.0
-            S.cyl(x, z, 3.2, g - 1.5, top, 10, "stone_wall")
-            S.cyl(x, z, 3.6, top, top + 0.5, 10, "stone")
-            S.cyl(x, z, 3.0, top + 0.5, top + 1.2, 10, "stone_wall", r1=3.0)
-            S.cyl(x, z, 3.5, top + 1.2, top + 3.4, 10, "roof", "A", r1=0.3)
+                top = max(top, 3.0)
+                hh = 11.0
+            ty = top + hh
+            S.cyl(x, z, r, fl - 1.0, ty, 10, "stone_wall")
+            S.cyl(x, z, r + 0.4, ty, ty + 0.5, 10, "stone")
+            S.cyl(x, z, r - 0.2, ty + 0.5, ty + 1.2, 10, "stone_wall", r1=r - 0.2)
+            S.cyl(x, z, r + 0.2, ty + 1.2, ty + 3.4 + 0.6 * r, 10, "roof", "A", r1=0.3)
+            S.cyl(x, z, r + 0.2, ty + 1.2, ty + 2.4, 10, "roof_dark", "B", r1=r * 0.5)
+            for j in range(3):                                          # slits up the shaft
+                ang = 2 * math.pi * (j + 0.2) / 3.0
+                S.box(x + (r + 0.02) * math.cos(ang) - 0.16, x + (r + 0.02) * math.cos(ang) + 0.16, ty - 6.0 - 1.4 * j, ty - 4.6 - 1.4 * j,
+                      z + (r + 0.02) * math.sin(ang) - 0.16, z + (r + 0.02) * math.sin(ang) + 0.16, "glass")
+        self.towers = towers
+        self.build_land_gate()
+        self.build_reveals()
+
+    def balcony(self, F, out, y, w=7.0, depth=2.6, lamps=True):
+        """A balcony of stone that stands out from a wall or a terrace toward `out`: a slab on corbels, a balustrade of posts and a rail, a lamp at each end. It is the frame of a reveal
+        (docs/DESIGN.md 7.16, rule 15): the player steps out on it and the view opens. Built in a frame of its own (front on z = 0, projecting toward -z) and placed."""
+        S = self.S
+        m = S.mark()
+        S.box(0.0, w, -0.7, 0.0, -depth, 0.3, "stone")
+        S.box(-0.1, w + 0.1, -0.78, -0.7, -depth - 0.1, 0.3, "stone_wall")
+        for k in range(3):
+            xk = (k + 0.5) * w / 3.0
+            S.box(xk - 0.3, xk + 0.3, -2.4, -0.78, -depth * 0.8, 0.0, "stone_wall")
+        n = max(2, int(w / 0.9))
+        for k in range(n + 1):
+            xk = k * w / n
+            S.box(xk - 0.09, xk + 0.09, 0.0, 1.1, -depth, -depth + 0.18, "stone_b")
+        for zk in np.linspace(-depth, 0.0, 4):
+            for xk in (0.0, w):
+                S.box(xk - 0.09, xk + 0.09, 0.0, 1.1, zk - 0.09, zk + 0.09, "stone_b")
+        S.box(-0.12, w + 0.12, 1.1, 1.26, -depth - 0.06, -depth + 0.24, "stone")
+        for xk in (-0.12, w - 0.12):
+            S.box(xk, xk + 0.24, 1.1, 1.26, -depth, 0.1, "stone")
+        if lamps:
+            for xk in (0.0, w):
+                S.cyl(xk, -depth, 0.07, 1.26, 3.6, 6, "iron")
+                S.cyl(xk, -depth, 0.26, 3.6, 4.3, 6, "lantern", "A", r1=0.26)
+                S.cyl(xk, -depth, 0.26, 3.6, 4.3, 6, "glass", "B", r1=0.26)
+        place(S, m, F, (-out[0], -out[1]), y, w)
+
+    def build_reveals(self):
+        """The frames of the reveals that are not already a gate or a tower top: a balcony on the east wall beside the first tower of the wall walk (the harbour and the headland under it) and
+        a terrace in front of the watch post on the cliff (the whole town under it); the street arch behind the sea gate and the beacon of the mole frame the other two."""
+        wm = self.wm
+        F, N, y = self.balcony_wa()
+        self.balcony(F, N, y, w=7.0, depth=2.8)
+        wx, wz = mg.NODES["wpo"][2:4]
+        wy = self.ground_y(wx + 5.0, wz - 3.6) + 1.0
+        self.balcony((wx + 5.0, wz - 3.6), (0.0, -1.0), wy, w=10.0, depth=3.4)
+
+    def balcony_wa(self):
+        """The balcony of the first reveal: on the south-east wall, 8 m before the first tower of the wall walk, facing the bay: (the middle of its back, the outward normal, the height of the walk)."""
+        wm = self.wm
+        k, _ = wm.nearest(*mg.NODES["wa"][2:4])
+        k2 = max(0, k - 6)
+        N = (float(wm.N[k2, 0]), float(wm.N[k2, 1]))
+        return (float(wm.P[k2, 0]) + N[0] * 2.0, float(wm.P[k2, 1]) + N[1] * 2.0), N, float(wm.TOP[k2])
+
+    def build_land_gate(self):
+        """The land gate (docs/DESIGN.md 7.16, rule 14): a gatehouse of two drum towers on the north-west wall, an arched passage with a portcullis, and a bridge over the ditch.
+        In A the gate is shut and the bridge is drawn up against it; in B the towers have lost their roofs and the bridge lies in the ditch. Nothing leads out of the town by it."""
+        S = self.S
+        k, c, nrm, g = self.gate_frame()
+        top = float(self.wm.TOP[k])
+        depth = g - float(self.wm.FLOOR[k])
+        w, d = 22.0, 8.0
+        F = (c[0] + nrm[0] * 2.12, c[1] + nrm[1] * 2.12)             # the middle of the outer face of the wall, a hand proud of it
+        fwd = (-nrm[0], -nrm[1])
+        m = S.mark()
+        lm.land_gate(S, w, d, 11, STYLE["N"], top - g, depth, DITCH_W - 2.0)
+        place(S, m, F, fwd, g, w)
+        self.gate_rect = {"F": F, "fwd": fwd, "w": w, "d": d, "y": g}
 
     def build_rock(self):
         S = self.S
@@ -1352,15 +1817,47 @@ class Town:
         px, pz, _, py = self.pads[1]
         S.box(px - 4.6, px + 4.6, py - 4.0, py, pz - 4.6, pz + 4.6, "stone_dark")
         lm.water_tower(S, px, pz, py, 2)
-        # the aqueduct: standing in A, fallen into heaps in B
+        # the aqueduct: standing in A on tall arches over the valley, fallen into heaps in B
         g = self.ground_y
-        for k in range(9):
-            x, z = 90.0 + 2.8 * k, 31.0 + 0.45 * k
-            S.box(x - 0.6, x + 0.6, min(g(x, z), 30.0) - 1.0, 36.6, z - 0.6, z + 0.6, "stone_wall", "A")
-        S.box(88.0, 114.0, 36.6, 37.7, 29.6, 36.4, "stone_wall", "A")
+        ax0, az0, ax1, az1, yd = 90.0, 31.0, 122.0, 32.8, 36.6
+        L_ = math.hypot(ax1 - ax0, az1 - az0)
+        nb = 3
+        bay = L_ / nb
+        m = S.mark()
+        for k in range(nb + 1):                                      # the piers
+            gx = ax0 + (ax1 - ax0) * k / nb
+            gz = az0 + (az1 - az0) * k / nb
+            gy = min(self.terrain.y(gx, gz), yd - 8.0)
+            S.box(k * bay - 1.1, k * bay + 1.1, gy - 1.0, yd, -1.1, 1.1, "stone_wall")
+        for k in range(nb):                                          # the arches: stepped, from the springing to the crown, and the wall over them
+            cx = (k + 0.5) * bay
+            gy = min(self.terrain.y(ax0 + (ax1 - ax0) * (k + 0.5) / nb, az0 + (az1 - az0) * (k + 0.5) / nb), yd - 8.0)
+            spring = gy + (yd - 1.5 - gy) * 0.55
+            hgt = yd - 1.5 - spring
+            nl = 9
+            half = (bay - 2.0) / 2.0
+            for l in range(nl):
+                yy0 = spring + hgt * l / nl
+                wl = half * math.sqrt(max(0.0, 1.0 - ((l + 0.5) / nl) ** 2))
+                S.box(cx - half - 0.0, cx - wl, yy0, yy0 + hgt / nl, -1.0, 1.0, "stone_wall")
+                S.box(cx + wl, cx + half + 0.0, yy0, yy0 + hgt / nl, -1.0, 1.0, "stone_wall")
+            S.box(cx - half, cx + half, yd - 1.5, yd, -1.0, 1.0, "stone")
+        S.box(-1.4, L_ + 1.4, yd, yd + 1.1, -1.6, 1.6, "stone")
+        S.box(-1.4, L_ + 1.4, yd + 1.1, yd + 2.0, -1.6, -1.2, "stone_wall")
+        S.box(-1.4, L_ + 1.4, yd + 1.1, yd + 2.0, 1.2, 1.6, "stone_wall")
+        S.box(-1.4, L_ + 1.4, yd + 1.1, yd + 1.25, -1.2, 1.2, "water", "A")
+        set_world(S, m, "A")
+        S.rot(m, (0, 0, 0), (0, 1, 0), -math.degrees(math.atan2(az1 - az0, ax1 - ax0)))
+        S.shift(m, (ax0, 0.0, az0))
         for k in range(7):
             x = 92.0 + 3.0 * k
-            S.box(x, x + 1.5, g(x, 32.0), g(x, 32.0) + 0.6 + 1.2 * h01(k, 9), 30.5, 32.2, "debris", "B")
+            S.box(x, x + 1.5, g(x, 32.0), g(x, 32.0) + 0.6 + 1.2 * h01(k, 9), 30.5, 32.2, "debris", "B") if False else None
+        for k in range(6):                                           # the heaps of the fallen arches in B, on the floor of the valley
+            gx = ax0 + (ax1 - ax0) * (k + 0.5) / nb
+            gz = az0 + (az1 - az0) * (k + 0.5) / nb
+            gy = self.terrain.y(gx, gz)
+            S.box(gx - 1.6, gx + 1.6, gy, gy + 0.8 + 1.4 * h01(k, 9), gz - 1.4, gz + 1.4, "debris", "B")
+            S.box(gx + 0.6, gx + 2.4, gy, gy + 0.5 + 0.8 * h01(k, 19), gz + 0.4, gz + 2.0, "stone_wall", "B")
         # the tannery chimney of the north: a tall stack of brick with smoke in A only
         cx, cz, _, cy = self.pads[2]
         S.cyl(cx, cz, 1.4, cy - 1.0, cy + 4.0, 8, "brick")
@@ -1378,13 +1875,12 @@ class Town:
                 self.seg_box(p0, p1, cy - 0.5, cy + 0.2 + 0.5 * ring, 1.8, "stone")
         S.box(cx - 5.0, cx + 5.0, cy - 0.4, cy + 0.4, cz - 4.0, cz + 0.6, "wood")
         # the night bell tower and the watch post on the cliff
-        T = self.terrain
         bx, bz = 14.0, 86.0
-        by = T.y(bx, bz)
+        by = self.ground_y(bx, bz)
         S.cyl(bx, bz, 3.4, by - 4.0, by, 8, "stone_dark")
         lm.bell_tower(S, bx, bz, by, 4)
         wx_, wz_ = 6.0, 79.0
-        wy = T.y(wx_, wz_)
+        wy = self.ground_y(wx_, wz_)
         S.box(wx_ - 3.0, wx_ + 3.0, wy - 2.0, wy + 3.6, wz_ - 2.5, wz_ + 2.5, "plaster_w")
         S.prism_x([(wz_ - 3.0, wy + 3.6), (wz_, wy + 5.6), (wz_ + 3.0, wy + 3.6)], wx_ - 3.3, wx_ + 3.3, "roof")
         S.cyl(0, -37, 2.6, 0.0, 0.7, 12, "stone")                          # the fountain of the fish market and the great well
@@ -1452,11 +1948,15 @@ class Town:
 # ------------------------------------------------------------------------------------------------------------------------------------- the views
 VIEWS = {
     "overview": dict(cam=Cam((70.0, 118.0, -235.0), (16.0, 4.0, -22.0), 42, 1400, 800), near=-1.0, box=((-110, -10, -90), (115, 60, 90)), fog=0.0028),
-    "quay": dict(cam=Cam((24.0, -3.6, -91.0), (-2.0, 2.0, -60.0), 62, 1400, 800), near=80.0, box=((-50, -9, -90), (50, 40, -40))),
+    "quay": dict(cam=Cam((6.0, -3.2, -96.0), (0.0, 5.0, -62.0), 78, 1400, 800), near=90.0, box=((-55, -9, -100), (55, 40, -40))),
     "harbour": dict(cam=Cam((-38.0, -2.4, -88.0), (34.0, 4.0, -112.0), 68, 1400, 800), near=40.0, box=((-60, -9, -135), (110, 40, -55))),
     "market": dict(cam=Cam((-40.0, 25.0, -20.0), (-58.0, 11.0, 14.0), 62, 1400, 800), near=70.0, box=((-95, -3, -25), (-15, 45, 45))),
     "walk": dict(cam=Cam((84.0, 33.0, -2.0), (24.0, 9.0, -22.0), 64, 1400, 800), near=62.0, box=((20, -3, -50), (100, 45, 40))),
     "rock": dict(cam=Cam((-34.0, 24.0, -34.0), (0.0, 22.0, 5.0), 58, 1400, 800), near=40.0, box=((-60, -3, -60), (60, 60, 40)), fog=0.004),
+    "outside": dict(cam=Cam((150.0, 24.0, -6.0), (86.0, 22.0, 8.0), 62, 1400, 800), near=-1.0, box=((50, -20, -50), (160, 70, 70)), fog=0.004),
+    "gate": dict(cam=Cam((-112.0, 46.0, 62.0), (-62.0, 18.0, 48.0), 58, 1400, 800), near=60.0, box=((-135, -10, 20), (-20, 60, 115)), fog=0.004),
+    "reveal_wa": dict(cam=Cam((84.4, 19.4, -30.4), (42.0, -4.0, -80.0), 92, 1400, 800), near=-1.0, box=((-20, -12, -140), (110, 60, 20)), fog=0.003),
+    "reveal_wpo": dict(cam=Cam((11.0, 43.5, 73.4), (2.0, 12.0, -30.0), 72, 1400, 800), near=-1.0, box=((-100, -10, -80), (110, 70, 100)), fog=0.003),
 }
 
 
@@ -1515,47 +2015,65 @@ def check(town, name="the town", cam=None):
                     bad.append("a stair does not go under the ground at (%.0f, %.0f)" % (px, pz))
     if floating > 5:
         bad.append("%d paved ways hang over the ground in all" % floating)
-    # the wall is seen whole all round (the ground outside it, 3 m from its foot, is at least 2.4 m under its top), except the sea front, where the harbour is
-    buried = 0
-    for i in range(len(WALL)):
-        a, b = WALL[i], WALL[(i + 1) % len(WALL)]
-        if a[1] == b[1] == -62.5:
-            continue
-        L = math.hypot(b[0] - a[0], b[1] - a[1])
-        for k in range(int(L / 6.0) + 1):
-            px, pz = a[0] + (b[0] - a[0]) * min(1.0, 6.0 * k / L), a[1] + (b[1] - a[1]) * min(1.0, 6.0 * k / L)
-            nx, nz = (b[1] - a[1]) / L, -(b[0] - a[0]) / L
-            out = next(((px + nx * sg * 3.0, pz + nz * sg * 3.0) for sg in (1, -1) if not inside_wall(px + nx * sg * 3.0, pz + nz * sg * 3.0)), None)
-            if out is not None and town.terrain.y(*out) > town.ground_y(px, pz) + 1.0:
-                buried += 1
-                if buried <= 4:
-                    bad.append("the wall is buried by the ground outside it at (%.0f, %.0f): the ground is %.1f m over the ground inside" % (px, pz, town.terrain.y(*out) - town.ground_y(px, pz)))
-    if buried > 4:
-        bad.append("the wall is buried at %d places in all" % buried)
-    # the houses of the sea front face the quay: fronts on the line of the sea wall (z = -64.6), inside the two walls of the quay, in two runs that are most of the way from wall to gate
+    # the wall is a cliff of masonry seen from outside (docs/DESIGN.md 7.16, rule 15): every 6 m along it the ditch is at least 14 m under its walk (the flooded moat of the south-west
+    # at least 11 m), the ground at the far side of the ditch at least 8 m under it, and the ground in a ring from 12 to 60 m outside never higher than 6 m under it
+    wm = town.wm
+    tall = 0
+    for k in range(0, wm.ng, 4):
+        px, pz = float(wm.P[k, 0]), float(wm.P[k, 1])
+        nx, nz = float(wm.N[k, 0]), float(wm.N[k, 1])
+        top = float(wm.TOP[k])
+        need = 11.0 if wm.FLOOR[k] <= SEA_Y - 0.5 else 14.0
+        if top - float(wm.FLOOR[k]) < need:
+            tall += 1
+            if tall <= 4:
+                bad.append("the wall is only %.1f m over its ditch at (%.0f, %.0f) (at least %.0f m)" % (top - float(wm.FLOOR[k]), px, pz, need))
+        for dist in (DITCH_W + 2.0, 12.0, 20.0, 30.0, 45.0, 60.0):
+            yy = town.terrain.y(px + nx * dist, pz + nz * dist)
+            near_gate = math.hypot(px - GATE[0], pz - GATE[1]) < 24.0
+            need_ = 5.0 if near_gate and dist < 14.0 else (8.0 if dist < 14.0 else 6.0)           # at the land gate the road climbs to the sill over a causeway
+            if pz > -35.0 and top - yy < need_:
+                tall += 1
+                if tall <= 4:
+                    bad.append("the ground %.0f m outside the wall at (%.0f, %.0f) is only %.1f m under its walk (at least %.0f m)" % (dist, px, pz, top - yy, need_))
+                break
+    if tall > 4:
+        bad.append("the wall is too low over its ground at %d places in all" % tall)
+    # the front of the town on the quay (rule 14): the buildings of the working harbour on the line of the sea wall, west and east of the forecourt of the sea gate, none near the gate
     quay_lots = [l for l in lots if l.get("quay")]
     for l in quay_lots:
         if abs(l["F"][1] + 64.6) > 0.01 or l["F"][0] - l["w"] / 2 < QUAY_X0 - 0.1 or l["F"][0] + l["w"] / 2 > QUAY_X1 + 0.1 or l["fwd"] != (0.0, 1.0):
-            bad.append("a house of the sea front does not face the quay at (%.0f, %.0f)" % l["c"])
+            bad.append("a building of the sea front does not face the quay at (%.0f, %.0f)" % l["c"])
+        if l["F"][0] - l["w"] / 2 < Town.FORECOURT - 0.1 and l["F"][0] + l["w"] / 2 > -Town.FORECOURT + 0.1:
+            bad.append("a building of the sea front stands in the forecourt of the sea gate at (%.0f, %.0f)" % l["c"])
+        if not l.get("lm"):
+            bad.append("a house stands on the line of the quay at (%.0f, %.0f): the line is for the buildings of a harbour" % l["c"])
     for (x0, x1) in Town.QUAY_RUNS:
         covered = sum(l["w"] for l in quay_lots if x0 - 0.1 <= l["F"][0] <= x1 + 0.1)
         if covered < 0.8 * (x1 - x0):
-            bad.append("the row of the sea front between x = %.0f and %.0f has houses over only %.0f%% of its length" % (x0, x1, 100.0 * covered / (x1 - x0)))
-    # the harbour is shut: the sea wall reaches both corner towers, the two walls of the quay stand against it, and the banks beside them are cliffs higher than the wall tops
+            bad.append("the front of the quay between x = %.0f and %.0f is built over only %.0f%% of its length" % (x0, x1, 100.0 * covered / (x1 - x0)))
+    if sum(1 for l in quay_lots if l.get("lm") in ("warehouse", "customs", "tavern")) < 3:
+        bad.append("the quay lacks its warehouse, its inn or its customs house")
     south = [p for p in WALL if p[1] == -62.5]
     if len(south) != 2 or min(p[0] for p in south) > -57.9 or max(p[0] for p in south) < 59.9:
         bad.append("the sea wall does not reach the two corner towers of the wall")
-    top = QUAY_Y + 8.4
-    for xe, sgn in ((QUAY_X0 - 3.2, -1), (QUAY_X1 + 3.2, 1)):
-        for z in (-63.0, -68.0, -74.0, -80.0):
-            for off in (1.5, 3.0):
-                hgt = town.terrain.y(xe + sgn * off, z)
-                if hgt < top - 0.5:
-                    bad.append("the bank beside the quay at (%.0f, %.0f) is %.1f m: a way round the wall of the quay (it must be over %.1f m)" % (xe + sgn * off, z, hgt, top))
-    for z in (-62.0, -66.0, -72.0, -78.0):                  # no beach and no low ground on either side of the quay's walls, as far as the corner towers
-        for x in (-56.0, -52.0, -50.0, 52.0, 56.0, 58.0):
-            if town.terrain.y(x, z) < QUAY_Y + 1.0 and abs(x - BAY_XC) > 44.0:
-                bad.append("low ground (%.1f m) beside the quay at (%.0f, %.0f)" % (town.terrain.y(x, z), x, z))
+    # no way leads out of the town: a flood from the quay with the body of the game (up by a full jump at most, down by any fall) reaches no place outside the wall but the ditch
+    seen, leaked, in_ditch, missed = town.reach()
+    if leaked.any():
+        jj, ii = np.argwhere(leaked)[0]
+        bad.append("a way leads out of the town: %d cells outside the ditch are reached, the first at (%.0f, %.0f)" % (int(leaked.sum()), town.xs_g[ii], town.zs_g[jj]))
+    town.stats["ditch_cells"] = int(in_ditch.sum())
+    town.stats["inside_missed"] = int(missed.sum())
+    # the reveals (rule 15): what each shows is seen from it, and from the place before it not more than one of them
+    for where, shows, before, why in mg.VISTAS:
+        eye = town.eye_at(where)
+        for name in shows:
+            if not town.sees(eye, name):
+                bad.append("the reveal %s does not show the %s" % (where, name))
+        e0 = town.eye_at(before)
+        n0 = sum(1 for name in shows if town.sees(e0, name))
+        if n0 > 1:
+            bad.append("the place before the reveal %s (%s) already shows %d of its %d landmarks (at most one)" % (where, before, n0, len(shows)))
     if cam is not None:
         eye = cam.eye
         gy = town.ground_y(eye[0], eye[2])

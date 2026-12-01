@@ -611,6 +611,70 @@ def theatre_stage(S, w, d, seed, st):
     return 13.9
 
 
+def land_gate(S, w, d, seed, st, top=6.0, depth=18.0, blen=8.0, scarp=4.5):
+    """The land gate: a gatehouse of two drum towers with a wall block between them that is cut by an arched passage 5 m wide and 5.5 m high with a portcullis and a second arch at the back,
+    a breast with merlons over it, banners and the bridge over the ditch. Local frame: the outer face on z = 0, x from 0 to w, y = 0 at the floor of the passage (the ground inside),
+    `top` the height of the wall walk over it, `depth` that of the floor of the ditch under it, `blen` the clear width of the ditch.
+    A: the portcullis is down and the bridge is drawn up against the gate on its chains: the gate is shut; B: the portcullis is up, the roofs of the towers are gone, and the bridge lies
+    broken in the ditch, so that the passage opens on a drop. Nothing leads out of the town by it."""
+    use(S)
+    pw, r = 5.0, 4.4
+    gt = max(top, 7.4)
+    cxL, cxR, cm = r, w - r, w / 2.0
+    cols = [arch_col(cm, pw, 0.0, 3.0)]
+    S.box(0.0, w, -depth - 1.0, 0.0, 0.0, d, "stone_dark")                            # the footing, down to the floor of the ditch
+    for side in ("front", "back"):
+        face(S, side, w, d, 0.0, gt, cols, "stone_wall", t=1.2)
+        dress_arches(S, side, w, d, cols)
+    S.box(0.4, cm - pw / 2.0 - 0.3, 0.0, gt, 0.6, d - 0.6, "interior")
+    S.box(cm + pw / 2.0 + 0.3, w - 0.4, 0.0, gt, 0.6, d - 0.6, "interior")
+    S.box(cm - pw / 2.0 - 0.3, cm + pw / 2.0 + 0.3, 5.6, gt, 0.6, d - 0.6, "interior")
+    S.box(cm - pw / 2.0, cm + pw / 2.0, 0.0, 0.05, 0.0, d, "ground")
+    for x in (cm - pw / 2.0 - 0.1, cm + pw / 2.0 + 0.1):                              # the walls of the passage
+        S.box(x - 0.1, x + 0.1, 0.0, 5.6, 0.6, d - 0.6, "stone_b")
+    for j in range(8):                                                                # the portcullis: down in A, up in B
+        xk = cm - pw / 2.0 + 0.3 + j * (pw - 0.6) / 7.0
+        S.box(xk - 0.04, xk + 0.04, 0.0, 5.2, 1.0, 1.1, "iron", "A")
+        S.box(xk - 0.04, xk + 0.04, 4.4, 5.8, 1.0, 1.1, "iron", "B")
+    for jj in range(5):
+        S.box(cm - pw / 2.0 + 0.2, cm + pw / 2.0 - 0.2, 0.4 + 1.1 * jj, 0.48 + 1.1 * jj, 1.0, 1.1, "iron", "A")
+    for sx, cx in ((-1, cxL), (1, cxR)):                                              # the drum towers
+        ty = gt + 8.0
+        S.cyl(cx, d / 2.0, r, -depth - 1.0, ty, 12, "stone_wall")
+        S.cyl(cx, d / 2.0, r + 0.5, ty, ty + 0.55, 12, "stone")
+        S.cyl(cx, d / 2.0, r + 0.2, ty + 0.55, ty + 1.3, 12, "stone_wall")
+        for k in range(12):                                                           # merlons round the top
+            a = 2 * math.pi * k / 12.0
+            S.box(cx + (r + 0.1) * math.cos(a) - 0.3, cx + (r + 0.1) * math.cos(a) + 0.3, ty + 1.3, ty + 2.3, d / 2.0 + (r + 0.1) * math.sin(a) - 0.3, d / 2.0 + (r + 0.1) * math.sin(a) + 0.3, "stone_wall")
+        S.cyl(cx, d / 2.0, r + 0.2, ty + 2.3, ty + 6.4, 12, "roof", "A", r1=0.25)
+        S.cyl(cx, d / 2.0, r * 0.6, ty + 2.3, ty + 3.0, 12, "roof_dark", "B", r1=r * 0.25)
+        for j in range(3):
+            ang = math.radians(-90.0 + (j - 1) * 38.0)
+            S.box(cx + (r + 0.02) * math.cos(ang) - 0.17, cx + (r + 0.02) * math.cos(ang) + 0.17, 2.6 + 3.3 * j, 4.2 + 3.3 * j,
+                  d / 2.0 + (r + 0.02) * math.sin(ang) - 0.17, d / 2.0 + (r + 0.02) * math.sin(ang) + 0.17, "glass")
+    S.box(cxL - 0.4, cxR + 0.4, gt, gt + 0.4, -0.5, d + 0.3, "stone")                 # the walk over the gate with its breast and merlons
+    S.box(cxL, cxR, gt + 0.4, gt + 1.4, -0.5, -0.05, "stone_wall")
+    for k in range(int((cxR - cxL) / 1.8)):
+        S.box(cxL + 0.4 + k * 1.8, cxL + 0.4 + k * 1.8 + 0.9, gt + 1.4, gt + 2.5, -0.5, -0.05, "stone_wall")
+    for z in (-0.52, d + 0.3):
+        S.quad((cm - 1.0, gt - 0.2, z), (cm + 1.0, gt - 0.2, z), (cm + 1.0, gt - 3.0, z), (cm - 1.0, gt - 3.0, z), "banner_n")
+    # the bridge: drawn up in A; in B a stump at the sill and the rest broken in the ditch
+    S.box(cm - pw / 2.0 + 0.1, cm + pw / 2.0 - 0.1, 0.0, 5.0, -0.42, -0.22, "wood", "A")
+    for jj in range(5):
+        S.box(cm - pw / 2.0 + 0.05, cm + pw / 2.0 - 0.05, 0.3 + jj * 1.0, 0.4 + jj * 1.0, -0.46, -0.4, "iron", "A")
+    for sx in (-1, 1):
+        S.box(cm + sx * (pw / 2.0 - 0.3) - 0.03, cm + sx * (pw / 2.0 - 0.3) + 0.03, 5.0, gt - 0.3, -0.6, -0.54, "iron", "A")
+    S.box(cm - pw / 2.0 + 0.1, cm + pw / 2.0 - 0.1, -0.35, -0.1, -1.6, 0.0, "wood_old", "B")
+    for j, (z0, z1, tilt) in enumerate(((-3.6, -1.7, 18.0), (-5.6, -3.7, -26.0), (-7.2, -5.8, 41.0))):
+        m = S.mark()
+        S.box(cm - pw / 2.0 + 0.1, cm + pw / 2.0 - 0.1, -depth + 0.3, -depth + 0.55, z0, z1, "wood_old", "B")
+        S.rot(m, (cm, -depth + 0.4, (z0 + z1) / 2.0), (1, 0, 0), tilt)
+        S.shift(m, (0.0, 0.5 * j, 0.0))
+    S.box(cm - pw / 2.0 - 0.6, cm + pw / 2.0 + 0.6, -depth - 0.5, -0.8, -blen - 3.0, -blen, "stone_dark")                 # the abutment across the ditch, level with the road
+    S.box(cm - pw / 2.0 - 0.6, cm + pw / 2.0 + 0.6, -0.9, -0.78, -blen - 3.0, -blen, "ground")
+    return gt + 14.4
+
+
 BUILDERS = {
     "customs": (customs_house, 20.0, 9.0),
     "warehouse": (warehouse, 16.0, 8.0),
