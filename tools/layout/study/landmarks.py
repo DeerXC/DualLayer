@@ -801,7 +801,7 @@ def water_tower(S, cx, cz, y0, seed):
     return y0 + 22.0
 
 
-def lighthouse(S, cx, cz, y0, seed):
+def lighthouse(S, cx, cz, y0, seed, house_y=None):
     """The lighthouse of the headland: a round tower of white stone tapering to the gallery, three tiers of slits, a gallery with a rail, a lantern room of iron and glass, a roof with a ball
     and a vane, and the keeper's house with a chimney. A: the lantern is lit; B: dark. 30 m."""
     use(S)
@@ -832,13 +832,15 @@ def lighthouse(S, cx, cz, y0, seed):
     S.cyl(cx, cz, 0.28, y0 + 27.9, y0 + 28.3, 8, "iron")
     S.cyl(cx, cz, 0.05, y0 + 28.3, y0 + 30.0, 5, "iron")
     hx, hz = cx - 11.0, cz + 4.0
-    S.box(hx - 4.0, hx + 4.0, y0 - 1.0, y0 + 3.6, hz - 3.0, hz + 3.0, "plaster_pale")
-    S.prism_x([(hz - 3.5, y0 + 3.6), (hz, y0 + 5.9), (hz + 3.5, y0 + 3.6)], hx - 4.4, hx + 4.4, "roof")
-    S.box(hx - 0.5, hx + 0.5, y0, y0 + 2.0, hz - 3.04, hz - 2.95, "door")
+    hy = y0 if house_y is None else house_y                      # the floor of the keeper's house: its own ground, and a footing of stone down to it on the slope below
+    S.box(hx - 4.4, hx + 4.4, hy - 8.0, hy, hz - 3.4, hz + 3.4, "stone_wall")
+    S.box(hx - 4.0, hx + 4.0, hy, hy + 3.6, hz - 3.0, hz + 3.0, "plaster_pale")
+    S.prism_x([(hz - 3.5, hy + 3.6), (hz, hy + 5.9), (hz + 3.5, hy + 3.6)], hx - 4.4, hx + 4.4, "roof")
+    S.box(hx - 0.5, hx + 0.5, hy, hy + 2.0, hz - 3.04, hz - 2.95, "door")
     for sx in (-2.2, 2.2):
-        S.box(hx + sx - 0.4, hx + sx + 0.4, y0 + 1.2, y0 + 2.4, hz - 3.04, hz - 2.95, "glass_lit", "A")
-        S.box(hx + sx - 0.4, hx + sx + 0.4, y0 + 1.2, y0 + 2.4, hz - 3.04, hz - 2.95, "glass", "B")
-    S.box(hx + 2.0, hx + 2.8, y0 + 3.6, y0 + 6.2, hz - 0.4, hz + 0.4, "stone")
+        S.box(hx + sx - 0.4, hx + sx + 0.4, hy + 1.2, hy + 2.4, hz - 3.04, hz - 2.95, "glass_lit", "A")
+        S.box(hx + sx - 0.4, hx + sx + 0.4, hy + 1.2, hy + 2.4, hz - 3.04, hz - 2.95, "glass", "B")
+    S.box(hx + 2.0, hx + 2.8, hy + 3.6, hy + 6.2, hz - 0.4, hz + 0.4, "stone")
     return y0 + 30.0
 
 

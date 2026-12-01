@@ -1048,6 +1048,33 @@ The first batch alone is still a line: it is only for proving the route. After t
 
 **Not decided.** The line of the wall walk and its two stairs (the route solver); the cliff way from the north to the Rock (a ladder up in A and, in B, the slope of the landslide down: one way that is two ways); the sites of the rooms (S4d); the lanes that no plan lists (the houses make their own alleys and the model needs them); whether the sea can be crossed (7.15); the budgets of triangles (6.12); and whether the breach of the tower is kept at all.
 
+### 7.19 The coast and the reveals seen
+
+**Status: decided on paper on 2026-12-01 and drawn by `tools/layout/study/town_view.py`; not in the model.** The coast is what the player sees of the shore from the quay, the mole and the wall walk. It is seen and never reached: it has no collision, no route and no place in the plan (rule 13 of 7.16 holds: the player may go on the quay, the piers and the mole, and nowhere else outside the wall).
+
+**What the coast is made of.**
+- **The bay has things in it.** Six sea stacks of 8 to 18 m outside the moles, each of five leaning tiers of light and dark rock with a ring of foam; foam along the sea side of both moles; thirty-odd rocks at the waterline of both banks; three ships far out. The bay is used, and the open sea is not an empty plane.
+- **The shore is wet rock** and sand only in the cove. Before this change every waterline cell was sand, which read as one long beach.
+- **The cove of the west shore** (centre (-92, -176), 20 m): a hamlet of up to nine fishermen's cottages on the slope above it (lime plaster, a tile roof, a window that is lit in A and dark in B), a jetty and three boats (afloat in A, wrecks in B). It is the one sign of people outside the wall and it answers the lighthouse across the bay: the quay sees both.
+- **The road of the land gate** is paved (4.4 m wide, from the abutment of the bridge to 78 m out) with a cypress every 8 m on each side from 14 m out, so that the embankment reads as a road and not as ground.
+- **The headland of the east bank** has a path of paving that climbs from the root of the east mole to the lighthouse in four turns, and the keeper's house stands on its own ground on a footing of stone (it hung over the slope before).
+
+**The five reveals, drawn** (`town_view.py reveal_fm reveal_wa reveal_wpo reveal_mo reveal_lg`; the rays of `--check` are the proof, the pictures are the judgement):
+
+| Reveal | Standing | What the picture must show | Finding |
+|---|---|---|---|
+| 1. `reveal_fm` | the square behind the sea gate | the mast over the terraces, the way up | the face of the terraces was blank masonry from the square: now dressed (7.19, below) |
+| 2. `reveal_wa` | the balcony on the first tower of the wall walk, 23 m up | the harbour, the bay, the headland and its lighthouse, the cove | the camera looked across the wall; it now looks along the outward normal of the balcony |
+| 3. `reveal_wpo` | the watch post on the cliff | the whole town and the sea behind it | works; the roof of the nearest house fills a third of the picture (a reserved line to lower) |
+| 4. `reveal_mo` | the beacon on the mole | the town rising behind the sea gate: the best picture of the game | works: the two towers of the gate, the quay, the houses in tiers, the mast |
+| 5. `reveal_lg` | a balcony on the wall 8 samples (12 m) beside the gatehouse, facing out over the ditch | the road out of the valley, the pass and the sea behind | the walk over the gate is a deck behind merlons that shows sky, so the reveal has a balcony of its own (`balcony_lg`); the road has paving and cypresses (`build_road`); the picture still shows the road poorly, the near ridge fills it |
+
+**Retaining walls are dressed.** Every wall of a terrace that is higher than 0.9 m has a coping along its top, a pilaster on its face (one cell in two, 0.35 m out) and, in the sea front and the west, a hedge behind the coping. The finding behind it: from the square the player sees the terraces that rise to the Rock as bare stepped masonry, because the reserved line of sight to the mast keeps houses off the axis, and a reveal that opens on a blank wall is not a release (7.16, rule 12).
+
+**Checks added** (`town_view.py --check`): the cove has at least five cottages.
+
+**Not done:** the faces of the rock banks are faceted and of one colour; the far hills are flat pale forms; the sea has no waves in the study; the dark band at the far edge of the sea in `harbour` and `cove` is not explained (it is not the shadow box: a box 300 m deeper changed nothing; it is not a skirt under the water either).
+
 ## 8. Puzzles
 
 Every way is made from the one ledger (3.9) and a few templates. This section says how a way is made, how a puzzle is designed, which templates exist and what each way is built from. The ways are sketches that are placed on the built model where it has the object, and each is proven by the solver (section 11) before it is kept.
