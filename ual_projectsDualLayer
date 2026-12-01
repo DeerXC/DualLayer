@@ -1,0 +1,29 @@
+9ed9956 DeerXC feat(study): closed harbour, landmarks and route rhythm in the map study
+
+ CHANGELOG.md                    |  19 [32m+[m[31m-[m
+ docs/ARCHITECTURE.md            |   7 [32m+[m[31m-[m
+ docs/BUILD.md                   |   4 [32m+[m[31m-[m
+ docs/DESIGN.md                  |  70 [32m+[m[31m--[m
+ tools/layout/study/landmarks.py | 843 [32m++++++++++++++++++++++++++++++++++++[m
+ tools/layout/study/map_graph.py |  61 [32m++[m[31m-[m
+ tools/layout/study/render3d.py  |   2 [32m+[m[31m-[m
+ tools/layout/study/town_map.py  |  31 [32m+[m[31m-[m
+ tools/layout/study/town_view.py | 921 [32m++++++++++++++++++[m[31m----------------------[m
+ 9 files changed, 1381 insertions(+), 577 deletions(-)
+d99022b DeerXC docs(design): districts, terraces and harbour; town_view without seams
+
+ CHANGELOG.md                    |   44 [32m+[m[31m-[m
+ docs/ARCHITECTURE.md            |    6 [32m+[m[31m-[m
+ docs/BUILD.md                   |    6 [32m+[m[31m-[m
+ docs/DESIGN.md                  |  313 [32m+++++[m[31m-------[m
+ tools/layout/study/map_graph.py |    4 [32m+[m[31m-[m
+ tools/layout/study/render3d.py  |    8 [32m+[m[31m-[m
+ tools/layout/study/town_map.py  |  415 [32m+++++[m[31m----------[m
+ tools/layout/study/town_view.py | 1081 [32m++++++++++++++++++++++++++++++++[m[31m-------[m
+ 8 files changed, 1173 insertions(+), 704 deletions(-)
+31b090b DeerXC docs(design): merge map sections and add plan data and town views
+
+ tools/layout/study/map_graph.py | 338 [32m+++++++++++++++[m
+ tools/layout/study/render3d.py  |   7 [32m+[m[31m-[m
+ tools/layout/study/town_view.py | 938 [32m++++++++++++++++++++++++++++++++++++++++[m
+ 3 files changed, 1280 insertions(+), 3 deletions(-)

@@ -27,8 +27,6 @@ NODES = {
     "fm": ("fish market square", "SF", 0, -37, 0, "hub"),
     "lp": ("lamplighter court", "SF", 30, -39, 0, "room"),
     "ov": ("rim lookout", "SF", -14, -29, 3, "view"),
-    "swW": ("sea-wall platform W", "SF", -22, -60, 1, "view"),
-    "swE": ("sea-wall platform E", "SF", 24, -61, 1, "view"),
     "gW": ("west exit", "SF", -28, -35, 0, "node"),
     "gE": ("east exit (the fork)", "SF", 48, -33, 3, "node"),
     "wf": ("foot of the market stairs", "W", -50, -35, 0, "node"),
@@ -96,7 +94,7 @@ NODES = {
 EDGES = [
     ("q", "sg", "walk", "AB", 0), ("sg", "t6", "gate", "AB", 0), ("t6", "j0", "walk", "AB", 0), ("j0", "fm", "walk", "AB", 0), ("j0", "cu", "walk", "AB", 0),
     ("cu", "cl", "gate", "AB", 0), ("cl", "fm", "walk", "AB", 0), ("fm", "lp", "walk", "AB", 0), ("lp", "cl", "walk", "AB", 0), ("fm", "ov", "stair", "AB", 0),
-    ("sg", "swW", "stair", "AB", 0), ("sg", "swE", "stair", "AB", 0), ("fm", "gW", "walk", "AB", 0), ("gW", "wf", "walk", "AB", 0), ("lp", "gE", "walk", "AB", 0),
+    ("fm", "gW", "walk", "AB", 0), ("gW", "wf", "walk", "AB", 0), ("lp", "gE", "walk", "AB", 0),
     ("gE", "ef", "walk", "AB", 0), ("gE", "w0", "stair", "AB", 0),
     ("wf", "wp", "stair", "AB", 0), ("wp", "ww", "walk", "AB", 0), ("wp", "ct", "walk", "AB", 0), ("ct", "r1", "stair", "AB", 0), ("wp", "wg", "walk", "AB", 0),
     ("wg", "gt", "walk", "AB", 0), ("wg", "r1", "stair", "AB", 0), ("r1", "r2", "roof", "AB", 0), ("r2", "sc", "roof", "AB", 0), ("sc", "wp", "stair", "AB", 0),
@@ -144,8 +142,6 @@ BIG_LOOPS = [
 # What a dead end gives. A place with one way in that is neither the start nor the goal must give one of: view, story, shortcut, favour.
 REWARDS = {
     "ov": ("view", "the mast, the clock tower, the water tower and the tannery chimney from one stair above the square (7.15: the first look)"),
-    "swW": ("view", "the quay, the wrecks of the boats and the lighthouse of the headland"),
-    "swE": ("view", "the east hills inside and outside the wall and the first lock below"),
     "ww": ("story", "the weaver and her loom: what she says in A is the cloth that hangs in B"),
     "dg": ("story", "the customs officer: the ledger of the last fair, and what he stamps in A is the mark that the ledger keeps in B"),
     "pr": ("favour", "the sailmaker's boy on the pier: a line to be made fast in A holds a wreck in B"),

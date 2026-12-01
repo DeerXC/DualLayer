@@ -173,11 +173,15 @@ class Ground:
         for k in range(24):
             a = 2 * math.pi * k / 24
             x, z = 130 * math.cos(a), 125 * math.sin(a)
-            y = -6.0 if z < -60 else (4.0 + 0.08 * max(0.0, z) + 0.10 * max(0.0, x - 40) if x > -30 else 12.0 + 0.1 * max(0.0, z))
+            y = -6.0 if z < -60 else (4.0 + 0.08 * max(0.0, z) + 0.10 * max(0.0, x - 40) if x > -30 else 3.0 + 9.0 * smooth(-20.0, 60.0, z) + 0.1 * max(0.0, z))   # low on the south-west: no mountain beside the harbour
             ring.append((x, z, y))
-        self.ctrl = np.vstack([self.nodes, np.array(ring, float)])
+        along = []                                            # the ground takes its height from the ways: a point every 4 m along each, so that no street stands far over or under the ground beside it
+        for st in self.streets:
+            for k in range(int(st.length / 4.0) + 1):
+                pc, _, y = st.at(min(st.length, 4.0 * k))
+                along.append((pc[0], pc[1], y))
+        self.ctrl = np.vstack([self.nodes, np.array(ring, float)] + ([np.array(along, float)] if along else []))
         self.lots = []
-        self.hubs = [(v[2], v[3], v[4]) for v in mg.NODES.values() if v[5] == "hub" and v[1] != "R"]
         self.hubs = [(v[2], v[3], v[4]) for v in mg.NODES.values() if v[5] == "hub" and v[1] != "R"]
 
     def hill(self, x, z):
@@ -437,12 +441,26 @@ class Terrain:
 
     def __init__(self, ground):
         self.g = ground
+        pts = []                                              # the foot of the wall: a point every 1.5 m, and the height of the ground inside at it
+        for i in range(len(WALL)):
+            a, b = WALL[i], WALL[(i + 1) % len(WALL)]
+            if a[1] == b[1] == -62.5:
+                continue                                      # the sea wall: the harbour is shaped by the bay
+            n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / 1.5))
+            pts += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n)]
+        self.wp = np.array(pts, float)
+        self.wf = np.array([ground.y(x, z) - 1.5 for x, z in pts], float)
 
     def land(self, x, z):
         r = math.hypot(x, z)
         y = self.g.hill(x, z) + 70.0 * smooth(110.0, 700.0, r) * (0.55 + 0.45 * vnoise(x, z, 160.0, 2)) + min(40.0, 0.14 * max(0.0, z - 80.0))
         amp = 0.8 + 11.0 * smooth(50.0, 210.0, r)
-        return y + amp * (vnoise(x, z, 41.0, 3) - 0.5) + 0.4 * amp * (vnoise(x, z, 13.0, 4) - 0.5)
+        y += amp * (vnoise(x, z, 41.0, 3) - 0.5) + 0.4 * amp * (vnoise(x, z, 13.0, 4) - 0.5)
+        # the ground falls away from the foot of the wall: it is at the level of the ground inside (less 1.5 m) at the wall and takes 95 m to become the hills, so that the wall is seen whole
+        d2 = (self.wp[:, 0] - x) ** 2 + (self.wp[:, 1] - z) ** 2
+        k = int(np.argmin(d2))
+        foot = float(self.wf[k])
+        return foot + (y - foot) * smooth(3.0, 95.0, math.sqrt(float(d2[k])))
 
     def y(self, x, z):
         land = self.land(x, z)
@@ -451,7 +469,8 @@ class Terrain:
         t = smooth(-45.0, -58.0, z)
         w, ax = bay_half(z), abs(x - BAY_XC)
         shore = SEA_Y - 1.8 + 4.5 * max(0.0, ax - w) + 3.5 * (vnoise(x, z, 17.0, 5) - 0.5) * smooth(w, w + 30.0, ax)
-        shore = min(shore, land + 14.0)
+        dq = max(0.0, QUAY_X0 - 3.2 - x, x - (QUAY_X1 + 3.2))                     # the distance from the outer face of the nearer wall of the quay
+        shore = min(shore, land + 0.4 + 4.6 * (1.0 - smooth(2.0, 11.0, dq)))     # a rock bank of 5 m beside the walls of the quay that sinks to the ground behind it by the corner towers: no mountain
         y = land * (1 - t) + shore * t
         if z < -50.0:
             y += (2.4 * (vnoise(x, z, 6.0, 8) - 0.5) + 1.2 * (vnoise(x, z, 2.7, 9) - 0.5)) * smooth(SEA_Y + 1.0, SEA_Y + 9.0, y)
@@ -559,6 +578,7 @@ class Town:
         self.lots = []
         self.chambers = []
         # the flat places of the towers that are built in the world: (x, z, radius, height of the floor)
+        self.stairs = [s_ for s_ in self.ground.streets if s_.kind == "stair"]
         self.pads = [(-52.0, 17.0, 5.5, 9.0), (84.0, 26.0, 6.0, 21.0), (40.0, 38.0, 3.2, 26.0), (22.0, 40.0, 19.0, 26.0)]
         self.stats = {"near": 0, "far": 0, "damage": [0, 0, 0], "landmarks": 0}
 
@@ -576,10 +596,12 @@ class Town:
         v = (x - F[0]) * fwd[0] + (z - F[1]) * fwd[1]
         return abs(u) < w / 2 + margin and -margin < v < d + margin
 
-    def overlaps(self, F, fwd, w, d, y):
+    def overlaps(self, F, fwd, w, d, y, ignore_quay=False):
         probe = {"F": F, "fwd": fwd, "w": w, "d": d}
         mine = self.rect_points(F, fwd, w, d)
         for o in self.lots:
+            if ignore_quay and o.get("quay"):
+                continue
             if math.hypot(o["c"][0] - (F[0] + fwd[0] * d / 2), o["c"][1] - (F[1] + fwd[1] * d / 2)) > (max(w, d) + max(o["w"], o["d"])) * 0.75:
                 continue
             m_ = 0.3 if abs(o["y"] - y) < 0.5 else 1.3         # houses at one height may stand close; at another the ground between them needs room
@@ -614,8 +636,8 @@ class Town:
         self.chambers = self.lock_chambers()
         hubs, nodes, basins = self.lot_context()
         taken = []
-        self.landmark_lots(hubs, nodes, basins)
         self.quay_row(taken)
+        self.landmark_lots(hubs, nodes, basins)
         for si, st in enumerate(self.streets):
             if st.kind in ("wall", "link") or st.length < 6:
                 continue
@@ -681,24 +703,29 @@ class Town:
                 self.lots.append({"F": F, "fwd": fwd, "w": w, "d": d, "y": yy, "seed": 9200 + len(self.lots), "c": (x, z), "r": math.hypot(w, d) / 2.0, "lm": key})
                 break
 
+    QUAY_RUNS = ((QUAY_X0, -12.3), (12.3, QUAY_X1))     # the two runs of the sea front between the west wall of the quay and the gate, and the gate and its east wall
+
     def quay_row(self, taken):
-        """The houses of the sea front: a row on the terrace behind the sea wall, facing the quay, the customs house and the chandlery either side of the gate (7.16)."""
-        x = -52.0
+        """The houses of the sea front: a continuous row whose fronts are the front of the town on the quay (doors and shop windows on the quay, the ground floor at the level of the paving,
+        three or four floors over it, the street of the terrace behind at the first floor). Each run runs from a wall of the quay to the sea gate; where the row stops the wall of the town
+        stands. The customs house and the warehouse stand on the quay in front of it (docs/DESIGN.md 7.16)."""
         k = 0
-        while x < 54.0:
-            w = 5.2 + 3.4 * h01(k, 41)
-            if abs(x + w / 2) < 11.5:
+        for (x0, x1) in self.QUAY_RUNS:
+            n = max(2, int(round((x1 - x0) / 7.0)))
+            ws = [0.75 + 0.5 * h01(k + j, 41) for j in range(n)]
+            tot = sum(ws)
+            x = x0
+            for j in range(n):
+                w = (x1 - x0) * ws[j] / tot
+                d = 7.0 + 1.0 * h01(k + j, 42)
+                cx = x + w / 2
+                F = (cx, -64.6)
+                if not self.overlaps(F, (0.0, 1.0), w, d, QUAY_Y + 0.15, ignore_quay=True):
+                    r = math.hypot(w, d) / 2.0
+                    taken.append((cx, F[1] + d / 2, r))
+                    self.lots.append({"F": F, "fwd": (0.0, 1.0), "w": w, "d": d, "y": QUAY_Y + 0.15, "seed": 7000 + k + j, "c": (cx, F[1] + d / 2), "r": r, "quay": True})
                 x += w
-                k += 1
-                continue
-            d = 8.0 + 2.0 * h01(k, 42)
-            cx, cz = x + w / 2, -57.4 + d / 2
-            if inside_wall(cx, cz, 2.0) and not any(math.hypot(cx - ox, cz - oz) < 3.0 for ox, oz, orr in taken) and not self.overlaps((cx, -57.4), (0.0, 1.0), w, d, -2.6):
-                r = math.hypot(w, d) / 2.0
-                taken.append((cx, cz, r))
-                self.lots.append({"F": (cx, -57.4), "fwd": (0.0, 1.0), "w": w, "d": d, "y": -2.6, "seed": 7000 + k, "c": (cx, cz), "r": r, "quay": True})
-            x += w + (0.0 if h01(k, 43) < 0.7 else 0.4)
-            k += 1
+            k += n
 
     def infill(self, taken, hubs, nodes, basins):
         """Houses in the ground between the ways. Candidates on a jittered grid are taken nearest to a way first, each facing the way, and kept where nothing else stands: houses on one
@@ -762,7 +789,7 @@ class Town:
     def floors_of(self, lot):
         u = h01(lot["seed"], 78)
         if lot.get("quay"):
-            return 3 + (1 if u > 0.55 else 0)
+            return 3 + (1 if u > 0.4 else 0)
         lo, hi = STYLE[self.district_at(*lot["c"])]["floors"]
         return lo + int(u * (hi - lo + 1)) % (hi - lo + 1) + (1 if h01(lot["seed"], 80) > 0.93 else 0)
 
@@ -771,7 +798,14 @@ class Town:
         """The height of the terrace that holds (x, z): the ground of the plan taken to steps of STEP, with the steps moved by an offset that changes from block to block (13 m)."""
         base = self.ground.y(x, z)
         off = STEP * 0.95 * (h01(int(math.floor(x / 13.0)), int(math.floor(z / 13.0)), 91) - 0.5)
-        return round((base + off) / STEP) * STEP
+        t = round((base + off) / STEP) * STEP
+        for st in self.stairs:                       # beside a stair the terraces rise and fall by one step in 3 m: the wall between two of them is never more than one step high
+            d, ys, _ = st.dist(x, z)
+            e = d - st.hw
+            if e < 12.0:
+                reach = STEP * (1.0 + max(0.0, e - 2.4) / 3.0)
+                t = min(max(t, round((ys - 0.45 - reach) / STEP) * STEP), round((ys - 0.45 + reach) / STEP) * STEP)
+        return t
 
     def district_at(self, x, z):
         if not hasattr(self, "node_xy"):
@@ -934,7 +968,7 @@ class Town:
             F, fwd, w, d = lot["F"], lot["fwd"], lot["w"], lot["d"]
             rx, rz = fwd[1], -fwd[0]
             hs_ = [self.ground_y(F[0] + a_ * w * rx + b_ * d * fwd[0], F[1] + a_ * w * rz + b_ * d * fwd[1]) for a_ in (-0.5, 0.0, 0.5) for b_ in (0.0, 0.5, 1.0)]
-            if not lot.get("lm") and (lot["y"] - min(hs_) > 2.2 or max(hs_) - lot["y"] > 2.6):
+            if not lot.get("lm") and (lot["y"] - min(hs_) > 2.2 or max(hs_) - lot["y"] > (8.5 if lot.get("quay") else 2.6)):
                 continue
             keep.append(lot)
         n = len(self.lots) - len(keep)
@@ -942,6 +976,8 @@ class Town:
         return n
 
     def ground_y(self, x, z):
+        if QUAY_X0 <= x <= QUAY_X1 and QUAY_Z0 <= z <= -61.0:
+            return QUAY_Y                                         # the paving of the quay
         i = int(math.floor((x - self.xs[0]) / CELL))
         j = int(math.floor((z - self.zs[0]) / CELL))
         if 0 <= i < len(self.xs) - 1 and 0 <= j < len(self.zs) - 1 and self.K[j, i] not in ("", "void", "hole"):
@@ -1038,12 +1074,14 @@ class Town:
             S.cyl(x, QZ0 + 0.9, 0.27, QUAY_Y + 0.62, QUAY_Y + 0.72, 8, "iron", r1=0.2)
         for x in np.arange(-40.0, 40.0, 10.0):                                                                  # lamps along the kerb
             self.lamp(x, QUAY_Y, QZ0 + 1.6)
-        # the sea wall along the south front (5 m over the ground inside) and the sea gate between two towers
-        S.box(-58.0, 60.0, -8.0, -0.6, -64.6, -61.0, "stone_wall")
-        S.box(-58.0, 60.0, -0.6, -0.1, -64.7, -60.8, "stone")
-        for k in range(-29, 30):
-            if abs(k * 2) > 10:
-                S.box(k * 2 - 0.55, k * 2 + 0.55, -0.1, 0.9, -64.5, -63.6, "stone_wall")
+        # the sea wall along the south front, where there is no house of the row (the corner to the west wall of the quay, the gate, the east wall of the quay to the corner): 5 m over the
+        # ground inside; and the sea gate between two towers
+        for (wx0, wx1) in ((-58.0, QUAY_X0), (-12.3, 12.3), (QUAY_X1, 60.0)):
+            S.box(wx0, wx1, -8.0, -0.6, -64.6, -61.0, "stone_wall")
+            S.box(wx0, wx1, -0.6, -0.1, -64.7, -60.8, "stone")
+            for k in range(int(wx0 // 2), int(wx1 // 2) + 1):
+                if wx0 + 0.6 < k * 2 < wx1 - 0.6 and abs(k * 2) > 10:
+                    S.box(k * 2 - 0.55, k * 2 + 0.55, -0.1, 0.9, -64.5, -63.6, "stone_wall")
         hs.wall(-6.0, 6.0, -6.4, 2.6, [{"cx": 0.0, "w": 3.8, "ops": [{"kind": "arch", "y0": -6.0, "spring": -2.6, "r": 1.9}]}], "stone_wall", zf=-65.2, t=3.9)
         hs.voussoirs(0.0, -2.6, 1.9, -65.2)
         S.prism_x([(-65.5, 2.6), (-65.5, 2.9), (-63.0, 2.9), (-63.0, 2.6)], -6.3, 6.3, "stone")
@@ -1233,8 +1271,8 @@ class Town:
                     if d < 7.0:
                         top = max(top, yw - 0.1)
                 base = min(self.ground_y(p0[0], p0[1]), self.ground_y(p1[0], p1[1]), g) - 1.0
-                if mz < -55.0:                                            # the two ends of the wall at the sea: down to the water, up to the height of the sea wall
-                    base, top = -8.0, 0.9
+                if mz < -55.0:                                            # the two ends of the wall at the sea: down to the water, and never lower than the sea wall
+                    base, top = -8.0, max(top, 0.9)
                 self.seg_box(p0, p1, base, top, 2.6, "stone_wall")
                 nrm = (b[1] - a[1], -(b[0] - a[0]))
                 ln = math.hypot(*nrm) + 1e-9
@@ -1416,7 +1454,7 @@ VIEWS = {
     "overview": dict(cam=Cam((70.0, 118.0, -235.0), (16.0, 4.0, -22.0), 42, 1400, 800), near=-1.0, box=((-110, -10, -90), (115, 60, 90)), fog=0.0028),
     "quay": dict(cam=Cam((24.0, -3.6, -91.0), (-2.0, 2.0, -60.0), 62, 1400, 800), near=80.0, box=((-50, -9, -90), (50, 40, -40))),
     "harbour": dict(cam=Cam((-38.0, -2.4, -88.0), (34.0, 4.0, -112.0), 68, 1400, 800), near=40.0, box=((-60, -9, -135), (110, 40, -55))),
-    "market": dict(cam=Cam((-66.0, 8.5, 11.0), (-42.0, 14.0, 22.0), 62, 1400, 800), near=70.0, box=((-92, -3, -20), (-20, 40, 40))),
+    "market": dict(cam=Cam((-40.0, 25.0, -20.0), (-58.0, 11.0, 14.0), 62, 1400, 800), near=70.0, box=((-95, -3, -25), (-15, 45, 45))),
     "walk": dict(cam=Cam((84.0, 33.0, -2.0), (24.0, 9.0, -22.0), 64, 1400, 800), near=62.0, box=((20, -3, -50), (100, 45, 40))),
     "rock": dict(cam=Cam((-34.0, 24.0, -34.0), (0.0, 22.0, 5.0), 58, 1400, 800), near=40.0, box=((-60, -3, -60), (60, 60, 40)), fog=0.004),
 }
@@ -1451,7 +1489,7 @@ def check(town, name="the town", cam=None):
         hs_ = [town.ground_y(F[0] + a_ * w * rx + b_ * d * fwd[0], F[1] + a_ * w * rz + b_ * d * fwd[1]) for a_ in (-0.5, 0.0, 0.5) for b_ in (0.0, 0.5, 1.0)]
         if lot["y"] - min(hs_) > 2.2:
             bad.append("a house has a base of %.1f m (at most 2.2 m) at (%.0f, %.0f)" % (lot["y"] - min(hs_), lot["c"][0], lot["c"][1]))
-        if max(hs_) - lot["y"] > 2.6 and not lot.get("lm"):
+        if max(hs_) - lot["y"] > (8.5 if lot.get("quay") else 2.6) and not lot.get("lm"):
             bad.append("a house is buried %.1f m in the slope (at most 2.6 m) at (%.0f, %.0f)" % (max(hs_) - lot["y"], lot["c"][0], lot["c"][1]))
     for i, a in enumerate(lots):
         for b in lots[i + 1:]:
@@ -1463,7 +1501,7 @@ def check(town, name="the town", cam=None):
         bad.append("%d triangles (at most 900,000)" % len(town.S.tris))
     floating = 0
     for kind, x, z, y0, st in town.solids:
-        if kind == "slab" and st.kind != "wall" and not any(o is not st and o.dist(x, z)[0] < o.hw + 2.5 for o in town.streets):
+        if kind == "slab" and st.kind != "wall" and not (QUAY_X0 <= x <= QUAY_X1 and z <= -61.0) and not any(o is not st and o.dist(x, z)[0] < o.hw + 2.5 for o in town.streets):
             g = town.ground_y(x, z)
             if (y0 + 0.6) - g > 1.2 and inside_wall(x, z, 0.0):
                 floating += 1
@@ -1477,6 +1515,32 @@ def check(town, name="the town", cam=None):
                     bad.append("a stair does not go under the ground at (%.0f, %.0f)" % (px, pz))
     if floating > 5:
         bad.append("%d paved ways hang over the ground in all" % floating)
+    # the wall is seen whole all round (the ground outside it, 3 m from its foot, is at least 2.4 m under its top), except the sea front, where the harbour is
+    buried = 0
+    for i in range(len(WALL)):
+        a, b = WALL[i], WALL[(i + 1) % len(WALL)]
+        if a[1] == b[1] == -62.5:
+            continue
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        for k in range(int(L / 6.0) + 1):
+            px, pz = a[0] + (b[0] - a[0]) * min(1.0, 6.0 * k / L), a[1] + (b[1] - a[1]) * min(1.0, 6.0 * k / L)
+            nx, nz = (b[1] - a[1]) / L, -(b[0] - a[0]) / L
+            out = next(((px + nx * sg * 3.0, pz + nz * sg * 3.0) for sg in (1, -1) if not inside_wall(px + nx * sg * 3.0, pz + nz * sg * 3.0)), None)
+            if out is not None and town.terrain.y(*out) > town.ground_y(px, pz) + 1.0:
+                buried += 1
+                if buried <= 4:
+                    bad.append("the wall is buried by the ground outside it at (%.0f, %.0f): the ground is %.1f m over the ground inside" % (px, pz, town.terrain.y(*out) - town.ground_y(px, pz)))
+    if buried > 4:
+        bad.append("the wall is buried at %d places in all" % buried)
+    # the houses of the sea front face the quay: fronts on the line of the sea wall (z = -64.6), inside the two walls of the quay, in two runs that are most of the way from wall to gate
+    quay_lots = [l for l in lots if l.get("quay")]
+    for l in quay_lots:
+        if abs(l["F"][1] + 64.6) > 0.01 or l["F"][0] - l["w"] / 2 < QUAY_X0 - 0.1 or l["F"][0] + l["w"] / 2 > QUAY_X1 + 0.1 or l["fwd"] != (0.0, 1.0):
+            bad.append("a house of the sea front does not face the quay at (%.0f, %.0f)" % l["c"])
+    for (x0, x1) in Town.QUAY_RUNS:
+        covered = sum(l["w"] for l in quay_lots if x0 - 0.1 <= l["F"][0] <= x1 + 0.1)
+        if covered < 0.8 * (x1 - x0):
+            bad.append("the row of the sea front between x = %.0f and %.0f has houses over only %.0f%% of its length" % (x0, x1, 100.0 * covered / (x1 - x0)))
     # the harbour is shut: the sea wall reaches both corner towers, the two walls of the quay stand against it, and the banks beside them are cliffs higher than the wall tops
     south = [p for p in WALL if p[1] == -62.5]
     if len(south) != 2 or min(p[0] for p in south) > -57.9 or max(p[0] for p in south) < 59.9:
