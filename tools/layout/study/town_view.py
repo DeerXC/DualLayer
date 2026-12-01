@@ -689,6 +689,7 @@ class Town:
         self.pads = [(-52.0, 17.0, 5.5, 9.0), (84.0, 26.0, 6.0, 21.0), (40.0, 38.0, 3.2, 26.0), (22.0, 40.0, 19.0, 26.0)]
         self.keepout = [(GATE[0] + 3.4, GATE[1] - 3.7, 11.0)]          # the court inside the land gate: no house stands on it
         self.stats = {"near": 0, "far": 0, "damage": [0, 0, 0], "landmarks": 0}
+        self.pier_gap = (-99.7, -104.3)         # the last 4.6 m of the west pier (puzzle_cards.py T4): z of the two ends of what is gone in B
 
     # ---- the lots: footprints of the houses and of the buildings of landmarks.py
     @staticmethod
@@ -1522,7 +1523,14 @@ class Town:
             S.box(x, x + 0.8 + 2.0 * h01(k, 86), QUAY_Y, QUAY_Y + 0.5 + 1.8 * h01(k, 87), z, z + 0.7 + 1.5 * h01(k, 88), ("debris", "wood_old", "rope")[k % 3], "B")
         # two piers on piles, with boats on both sides
         for (px, z0, z1) in ((-24.0, QZ0, -106.0), (22.0, QZ0, -97.0)):
-            S.box(px - 1.5, px + 1.5, QUAY_Y - 0.9, QUAY_Y - 0.65, z1, QZ0 + 0.4, "wood")
+            gap = self.pier_gap if px < 0 else None
+            if gap is None:
+                S.box(px - 1.5, px + 1.5, QUAY_Y - 0.9, QUAY_Y - 0.65, z1, QZ0 + 0.4, "wood")
+            else:                                                  # the west pier (T4, docs/DESIGN.md 8.0): the last stretch is whole in A and gone in B but for its piles; in the circle of the lantern it stands (B1)
+                S.box(px - 1.5, px + 1.5, QUAY_Y - 0.9, QUAY_Y - 0.65, gap[0], QZ0 + 0.4, "wood")
+                S.box(px - 1.5, px + 1.5, QUAY_Y - 0.9, QUAY_Y - 0.65, gap[1], gap[0], "wood", "A")
+                S.box(px - 1.5, px + 1.5, QUAY_Y - 0.9, QUAY_Y - 0.65, gap[1], gap[0], "wood", "B1")
+                S.box(px - 1.5, px + 1.5, QUAY_Y - 0.9, QUAY_Y - 0.65, z1, gap[1], "wood")
             for z in np.arange(z1 + 0.5, QZ0, 2.6):
                 for sx in (-1.4, 1.4):
                     S.cyl(px + sx, z, 0.17, SEA_Y - 3.5, QUAY_Y - 0.4, 6, "wood_old")

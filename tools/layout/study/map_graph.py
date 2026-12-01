@@ -27,9 +27,10 @@ NODES = {
     "fm": ("fish market square", "SF", 0, -37, 0, "hub"),
     "lp": ("lamplighter court", "SF", 30, -39, 0, "room"),
     "ov": ("rim lookout", "SF", -14, -29, 3, "view"),
-    "gW": ("west exit", "SF", -28, -35, 0, "node"),
+    "gW": ("west exit (the gate of the west)", "SF", -28, -35, 0, "gate"),
     "gE": ("east exit (the fork)", "SF", 48, -33, 3, "node"),
     "wf": ("foot of the market stairs", "W", -50, -35, 0, "node"),
+    "ms": ("landing of the market stairs (the first look back over the harbour)", "W", -54, -12, 3, "view"),
     "wp": ("market plaza", "W", -59, 11, 6, "hub"),
     "ww": ("weaver lane chapel", "W", -72, 3, 6, "room"),
     "ct": ("clock tower", "W", -52, 17, 9, "lure"),
@@ -97,10 +98,10 @@ EDGES = [
     ("cu", "cl", "gate", "AB", 0), ("cl", "fm", "walk", "AB", 0), ("fm", "lp", "walk", "AB", 0), ("lp", "cl", "walk", "AB", 0), ("fm", "ov", "stair", "AB", 0),
     ("fm", "gW", "walk", "AB", 0), ("gW", "wf", "walk", "AB", 0), ("lp", "gE", "walk", "AB", 0),
     ("gE", "ef", "walk", "AB", 0), ("gE", "w0", "stair", "AB", 0),
-    ("wf", "wp", "stair", "AB", 0), ("wp", "ww", "walk", "AB", 0), ("wp", "ct", "walk", "AB", 0), ("ct", "r1", "stair", "AB", 0), ("wp", "wg", "walk", "AB", 0),
+    ("wf", "ms", "stair", "AB", 0), ("ms", "wp", "stair", "AB", 0), ("wp", "ww", "walk", "AB", 0), ("wp", "ct", "walk", "AB", 0), ("ct", "r1", "stair", "AB", 0), ("wp", "wg", "walk", "AB", 0),
     ("wg", "gt", "walk", "AB", 0), ("wg", "r1", "stair", "AB", 0), ("r1", "r2", "roof", "AB", 0), ("r2", "sc", "roof", "AB", 0), ("sc", "wp", "stair", "AB", 0),
     ("wp", "wl", "walk", "AB", 0), ("wl", "ci", "bonly", "B", 0), ("ci", "gfw", "bonly", "B", 0), ("gfw", "br", "bonly", "B", 0), ("sc", "wb", "gate", "AB", 0),
-    ("wb", "br", "walk", "AB", 0), ("wb", "rp", "link", "AB", 0), ("gfw", "lf", "bonly", "B", 0), ("lf", "rp", "lift", "AB", 0),
+    ("wb", "br", "gate", "AB", 0), ("wb", "rp", "link", "AB", 0), ("gfw", "lf", "bonly", "B", 0), ("lf", "rp", "lift", "AB", 0),
     ("wle", "gt", "drop", "AB", 1),
     ("wle", "lg", "walk", "AB", 0),
     ("ef", "l1", "gate", "AB", 0), ("l1", "l2", "stair", "AB", 0), ("l2", "l3", "stair", "AB", 0), ("l3", "l4", "gate", "AB", 0), ("l4", "wt", "stair", "AB", 0),
@@ -114,12 +115,13 @@ EDGES = [
     # the quay: four places off the quay, each a dead end with a reward (REWARDS)
     ("q", "dg", "walk", "AB", 0), ("q", "pr", "walk", "AB", 0), ("q", "by", "walk", "AB", 0), ("q", "mo", "stair", "AB", 0),
     # lanes between places that stood apart, so that a hill town has more than its streets
-    ("j0", "tv", "walk", "AB", 0), ("tv", "gW", "walk", "AB", 0), ("cu", "lp", "walk", "AB", 0), ("ww", "wg", "walk", "AB", 0), ("ml", "wt", "walk", "AB", 0), ("th", "gh", "walk", "AB", 0),
+    ("j0", "tv", "walk", "AB", 0), ("tv", "gW", "walk", "AB", 0), ("cu", "lp", "walk", "AB", 0), ("ww", "wg", "walk", "AB", 0), ("ml", "wt", "walk", "AB", 0), ("th", "gh", "gate", "AB", 0),
     ("mh", "gt", "walk", "AB", 0),
     # ways through a building: under the clock tower, through the market hall
     ("ct", "wg", "arcade", "AB", 0), ("sc", "mh", "arcade", "AB", 0),
-    # the shortcuts back to the lower town, opened by a key (DESIGN 7.4: the one walk back is 20 s and opens a shortcut)
-    ("wb", "gW", "drop", "AB", 1), ("wt", "l1", "drop", "AB", 1), ("wpo", "th", "drop", "AB", 1),
+    # the ways home, opened by the keeper's solution (DESIGN 7.4): the west a stair down inside the signal house, the east a ride on the freed barge down the locks, the north a dark passage
+    # under the watch post to the garden terrace (puzzle_cards.py holds each to what it saves of the walk back to the fish market)
+    ("wb", "gW", "drop", "AB", 1), ("wt", "l1", "drop", "AB", 1), ("wpo", "gt", "drop", "AB", 1),
     ("rp", "chR", "walk", "AB", 0), ("rp", "tw", "gate", "AB", 0), ("chR", "cg", "roof", "A", 0),
     ("tw", "tt", "stair", "AB", 0),
 ]
@@ -135,7 +137,7 @@ LOOPS = [
     ("L6 north wall", ["uh", "ws", "wd", "nw", "ghT", "gh"], "fall", "nw-ghT: an iron gate of the wall top is shut in A; in B the top is fallen and a heap passes it (the damage rule)"),
 ]
 BIG_LOOPS = [
-    ("B1 round the town", ["fm", "lp", "gE", "w0", "wa", "wb2", "wc", "wd", "ws", "uh", "gh", "wln", "wle", "gt", "wg", "wp", "wf", "gW"],
+    ("B1 round the town", ["fm", "lp", "gE", "w0", "wa", "wb2", "wc", "wd", "ws", "uh", "gh", "wln", "wle", "gt", "wg", "wp", "ms", "wf", "gW"],
      "sea front, the wall walk, the upper town, the wall lane, down (one way) to the garden terrace, the west and back"),
     ("B2 the aqueduct (A)", ["gE", "ef", "l1", "l2", "l3", "l4", "wt", "aq", "wc", "wb2", "wa", "w0"],
      "the east flank lane, the locks, the water tower, the catwalk of the aqueduct (A only) to the wall walk and back to the fork"),
@@ -161,10 +163,10 @@ SIGHTS = {"ov": ["mast", "clock tower", "water tower", "tannery chimney"], "wa":
 
 # How a place feels (docs/DESIGN.md 7.16, rule 12): tight (a lane, a stair, an arch: the walls are close), open (a square or a court: the walls stand back) or vista (a place that sees the
 # town, the sea or a landmark far off). Compression and release gives a walk its rhythm: a way is a run of tight places that opens, and what it opens on is a view or a square.
-FEEL = {"fm": "open", "gW": "tight", "wf": "tight", "wp": "open", "sc": "tight", "wb": "vista", "lp": "open", "gE": "tight", "ef": "tight", "l1": "open", "l2": "tight", "l3": "open", "l4": "tight",
+FEEL = {"fm": "open", "gW": "tight", "wf": "tight", "ms": "open", "wp": "open", "sc": "tight", "wb": "vista", "lp": "open", "gE": "tight", "ef": "tight", "l1": "open", "l2": "tight", "l3": "open", "l4": "tight",
         "wt": "vista", "lg": "vista", "mo": "vista", "nb": "vista", "w0": "tight", "wa": "vista", "wb2": "vista", "wc": "vista", "wd": "vista", "ws": "tight", "uh": "open", "gh": "tight", "cs": "tight", "wpo": "vista", "j0": "tight",
         "tv": "open", "ct": "tight", "wg": "tight", "mh": "open", "gt": "open", "cu": "open", "cl": "tight"}
-MAIN_WAYS = {"west": ["j0", "fm", "gW", "wf", "wp", "sc", "wb"], "east": ["j0", "fm", "lp", "gE", "ef", "l1", "l2", "l3", "l4", "wt"],
+MAIN_WAYS = {"west": ["j0", "fm", "gW", "wf", "ms", "wp", "sc", "wb"], "east": ["j0", "fm", "lp", "gE", "ef", "l1", "l2", "l3", "l4", "wt"],
              "north": ["j0", "fm", "lp", "gE", "w0", "wa", "wb2", "wc", "wd", "ws", "uh", "gh", "cs", "wpo"]}
 
 # The reveals (docs/DESIGN.md 7.16, rule 15): a place where the player is shown a great view after a run of tight places. (place, what it shows, the tight place before it, what frames it).
@@ -287,6 +289,60 @@ def shortest(src, moment=None):
     return dist
 
 
+BEAT_KINDS = ("hub", "puzzle", "keeper", "room", "view", "lure", "roof", "secret", "goal", "gate", "start")
+CLOSED = ("gate", "roof", "link", "lift")      # what is shut until a puzzle or a finished way opens it
+
+
+def reachable(src, moment, closed=CLOSED):
+    """The places that a body can walk to from `src` in a moment when the ways of the kinds in `closed` are shut."""
+    adj = collections.defaultdict(set)
+    for a, b, k, m, o in EDGES:
+        if moment not in m or k in closed:
+            continue
+        adj[a].add(b)
+        if not o:
+            adj[b].add(a)
+    seen, stack = {src}, [src]
+    while stack:
+        u = stack.pop()
+        for v in adj[u]:
+            if v not in seen:
+                seen.add(v)
+                stack.append(v)
+    return seen
+
+
+def forced_gates(src, dst, moment):
+    """The fewest gates that any walk from `src` to `dst` has to go through in a moment (a gate costs 1, a way of another kind 0; links and lifts open only when a way is finished)."""
+    adj = collections.defaultdict(list)
+    for a, b, k, m, o in EDGES:
+        if moment not in m or k in ("link", "lift"):
+            continue
+        c = 1 if k == "gate" else 0
+        adj[a].append((b, c))
+        if not o:
+            adj[b].append((a, c))
+    dist, queue = {src: 0}, [(0, src)]
+    while queue:
+        d, u = heapq.heappop(queue)
+        if d > dist.get(u, 1e9):
+            continue
+        for v, c in adj[u]:
+            if d + c < dist.get(v, 1e9):
+                dist[v] = d + c
+                heapq.heappush(queue, (d + c, v))
+    return dist.get(dst)
+
+
+def beat_gaps(seq):
+    """The metres between one place of the way that is a beat (anything but a plain node) and the next, along a main way."""
+    cum = [0.0]
+    for a, b in zip(seq, seq[1:]):
+        cum.append(cum[-1] + length(a, b))
+    marks = [k for k, n in enumerate(seq) if NODES[n][5] in BEAT_KINDS]
+    return [(round(cum[b] - cum[a]), seq[a], seq[b]) for a, b in zip(marks, marks[1:])]
+
+
 def check_plan():
     """The checks of the plan. Returns (failed, total)."""
     failed, total = [], 0
@@ -364,6 +420,19 @@ def check_plan():
     # the shortcuts back: each keeper gets a way down to the lower town that opens one way
     for keeper in ("wb", "wt", "wpo"):
         check(any(a == keeper and o for a, b, k, m, o in EDGES), "%s has a shortcut down (a one-way drop)" % NODES[keeper][0])
+    # no way round the puzzles (DESIGN 7.10, a puzzle is a threshold and not a tunnel): with every gate, roof link, link and lift shut, no keeper and not the belfry can be walked to from the
+    # fish market, in the past or in the present (before this check the theatre led round the gatehouse in both moments and the underground of B led into the bastion of the west)
+    for moment in "AB":
+        got = reachable("fm", moment)
+        for post in ("wb", "wt", "wpo", "tt"):
+            check(post not in got, "with every gate shut %s cannot be walked to from the fish market in %s" % (NODES[post][0], moment))
+    for post in ("wb", "wt", "wpo"):
+        for moment in "AB":
+            check((forced_gates("fm", post, moment) or 0) >= 1, "every walk to %s crosses at least one gate in %s (it crosses %s)" % (NODES[post][0], moment, forced_gates("fm", post, moment)))
+    # R2 (DESIGN 7.11): a main way has a beat (a place that is more than a node) at least every 60 m
+    for way, seq in MAIN_WAYS.items():
+        gaps = beat_gaps(seq)
+        check(max(g[0] for g in gaps) <= 60, "the %s way has a beat at least every 60 m (the longest stretch is %d m, %s to %s)" % ((way,) + max(gaps)))
     # the harbour is the only place outside the town that the player may go to: every place of the quay but the start gives a reward
     quay = [i for i in ids if NODES[i][4] < -3.5]
     check(all(i in REWARDS or i in ("q", "sg") for i in quay), "every place of the quay but the start and the gate gives a reward (%s)" % (", ".join(sorted(i for i in quay if i not in REWARDS and i not in ("q", "sg"))) or "none"))
@@ -389,6 +458,8 @@ def main():
         print("  %-22s %4.0f m  row %-6s" % (name, loop_metres(cycle), row))
     for name, cycle, text in BIG_LOOPS:
         print("  %-22s %4.0f m" % (name, loop_metres(cycle)))
+    print("  gates that every walk to a keeper crosses (past/present): " + ", ".join("%s %s/%s" % (k, forced_gates("fm", k, "A"), forced_gates("fm", k, "B")) for k in ("wb", "wt", "wpo")) +
+          "  (one for each way: the teach and the twist of a way are forced by the route solver's proof and not by the plan: KI-35)")
     print("%d checks of the plan, %d failed" % (total, len(failed)))
     for f in failed:
         print("  FAIL:", f)

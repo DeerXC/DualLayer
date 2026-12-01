@@ -313,6 +313,9 @@ class Look:
         return np.clip(c * np.array([0.92, 0.97, 1.06]) * 0.92, 0, 1)
 
 
+KEEP_COLOUR = set()      # materials whose colour is the same in A and in B (a light: the lantern's circle is the one warm thing of the present; puzzle_view.py fills it)
+
+
 def smooth(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
@@ -456,7 +459,7 @@ def render(scene, world, cam, palette, kinds, emissive=(), ss=2, shadow_res=3072
         sel_m = mt == k
         if not sel_m.any():
             continue
-        alb = look.albedo(palette.get(m, (0.8, 0.8, 0.8)))
+        alb = np.asarray(palette.get(m, (0.8, 0.8, 0.8)), float) if m in KEEP_COLOUR else look.albedo(palette.get(m, (0.8, 0.8, 0.8)))
         kind = kinds.get(m)
         val, tint = texture(kind, P[sel_m], look) if kind else (1.0, 1.0)
         base = alb[None, :] * np.reshape(val, (-1, 1)) * tint
