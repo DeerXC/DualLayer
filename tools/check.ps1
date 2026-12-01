@@ -445,6 +445,20 @@ else
     else { Add-Result "log" "FAIL" "logs\dual.log was not written" }
 }
 
+# ---- 4b. the map tool (tools/dlmap.py): the plan, the cards and the lint, about 3 s; -Quick only when it or the study changed
+Write-Host "== 4b. map tool" -ForegroundColor Cyan
+$mapChanged = (-not $changedKnown) -or (@($changedFiles | Where-Object { $_ -match '^tools/(dlmap\.py|layout/study/)' }).Count -gt 0)
+if ($Quick -and -not $mapChanged) { Add-Result "map tool" "SKIP" "-Quick: nothing in tools/dlmap.py or tools/layout/study changed" }
+elseif (-not (Get-Command python -ErrorAction SilentlyContinue)) { Add-Result "map tool" "SKIP" "python not found" }
+else
+{
+    $mapOut = & python tools/dlmap.py check 2>&1 | ForEach-Object { "$_" }
+    $mapCode = $LASTEXITCODE
+    $mapOut | Where-Object { $_ -match '^\[|FAIL' } | ForEach-Object { Write-Host "   $_" }
+    if ($mapCode -eq 0) { Add-Result "map tool" "OK" "dlmap check: the plan, the cards and the lint passed" }
+    else { Add-Result "map tool" "FAIL" "dlmap check failed (exit code $mapCode): run python tools/dlmap.py check" }
+}
+
 # ---- 5. repository safety: nothing that must not be uploaded
 Write-Host "== 5. repository" -ForegroundColor Cyan
 $git = Get-Command git -ErrorAction SilentlyContinue

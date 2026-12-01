@@ -83,12 +83,7 @@ def ss(e0, e1, v):
     return t * t * (3.0 - 2.0 * t)
 
 
-def hash01(*k):
-    h = 2166136261
-    for v in k:
-        h = ((h ^ (int(v) & 0xFFFFFFFF)) * 16777619) & 0xFFFFFFFF
-    h = ((h ^ (h >> 15)) * 2246822519) & 0xFFFFFFFF
-    return (h & 0xFFFF) / 65535.0
+hash01 = ar.hash01     # one hash for the model and for the library of buildings (architecture.py)
 
 
 def value_noise(x, z, seed=0):
@@ -178,12 +173,11 @@ QUAY_Y = -6.2
 LOCK_HEAD_RUN = 8.0      # the stair beside each lock head climbs 4.5 m over this
 SLOPE = {"street": 0.445, "lane": 0.445, "stair": 0.625}  # tan 24 and 32 degrees (docs/DESIGN.md 11)
 FOLLOW = {"garden lane": 0.9, "mill lane": 0.9, "vine lane": 0.9, "tanner loop": 0.9, "wall lane": 0.9,
-          "cooper lane": 1.0, "net passage": 1.0, "fish passage": 1.0, "cask passage": 1.0, "rope passage": 1.0, "weaver lane": 1.0}
-HILL_LANES = ("garden lane", "mill lane", "vine lane", "tanner loop", "wall lane")   # lanes on the slope: houses are cut into it (up to 8.5 m)  # how much of the heights of a street come from the ground (the rest is an even climb); 0.5 when not listed
+          "cooper lane": 1.0, "net passage": 1.0, "fish passage": 1.0, "cask passage": 1.0, "rope passage": 1.0, "weaver lane": 1.0}   # how much of the heights of a street come from the ground (the rest is an even climb); 0.5 when not listed
+HILL_LANES = ("garden lane", "mill lane", "vine lane", "tanner loop", "wall lane")   # lanes on the slope: houses are cut into it (up to 8.5 m)
 BLEND = {"garden lane": 7.0, "vine lane": 6.0, "tanner loop": 5.0, "wall lane": 5.0, "cooper lane": 1.6, "net passage": 1.6,
          "fish passage": 1.6, "cask passage": 1.6, "rope passage": 1.6, "weaver lane": 1.8}  # how far from a street's edge the ground goes over to the natural ground (3 m when not listed): a lane up
 #                               the terraces needs a long, gentle bank, or the terrain beside it is a wall the body cannot cross
-JUMP_UP = 1.2            # the step up on the main path
 LANTERN_DEMO = (-19.0, ROCK_Y + 0.05, 0.0, 3.0)  # x, y, z, radius: a circle drawn on the west bridge (the picture street_b)
 LIFT_X = -5.5             # the lift of the rock (docs/DESIGN.md 7.4): its shaft, south face, x
 LIFT_HOUSE_Z = -19.4      # the lift house at the foot (2 m deep): 2 m clear between it and the shaft
@@ -2212,7 +2206,6 @@ def build_mill_quarter():
     KEEP_CLEAR.append((float(tx), float(tz), 4.2))
 
 
-ORCHARD_TREES = []   # (x, z) of the olives of the orchards (the check and the pictures read it)
 NET_RACKS = []       # (x, z) of the net racks
 
 
@@ -2380,10 +2373,6 @@ class RoomFrame:
         else:
             p0, p1 = self.P(fixed, c - h), self.P(fixed, c + h)
         poly([(p0[0], self.f + y0, p0[1]), (p1[0], self.f + y0, p1[1]), (p1[0], self.f + y1, p1[1]), (p0[0], self.f + y1, p0[1])], mat, world, "overlay")
-
-    def ground_y(self, a, b):
-        x, z = self.P(a, b)
-        return float(ground(x, z))
 
 
 def reserve_rooms():

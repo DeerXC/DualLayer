@@ -5,6 +5,8 @@
     python tools/dlmap.py cards              the cards, the favours, the ways home and their checks
     python tools/dlmap.py sheet              the two sheets of the plan (town_plan.png, town_levels.png)
     python tools/dlmap.py view NAME ...      pictures in A and in B: a scene of a puzzle (t2 t4 t5 w3 e3 n3), a view of the town (overview quay ...) or of the street (street water)
+    python tools/dlmap.py export [--out FILE]  the study as the file that the game loads (data/town.dlt, version 6), held to the rules of the game's parser
+    python tools/dlmap.py play [--at NODE]   exports it to build/dlmap/play/ and starts the game on it (the real renderer, body and collision; the real town is not touched)
     python tools/dlmap.py lint               code that nothing reads (dead functions, unused imports and locals, dead branches)
     python tools/dlmap.py clean              forgets the town that was kept between runs
 
@@ -15,6 +17,8 @@ import argparse
 import hashlib
 import os
 import pickle
+import shutil
+import subprocess
 import sys
 import time
 
@@ -22,6 +26,7 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(TOOLS)
 STUDY = os.path.join(TOOLS, "layout", "study")
 CACHE = os.path.join(REPO, "build", "dlmap")
+PLAY = os.path.join(CACHE, "play")
 IMAGES = os.path.join(REPO, "docs", "images", "study")
 LINTED = [STUDY, os.path.join(TOOLS, "dlmap.py")]
 sys.path.insert(0, STUDY)
@@ -36,7 +41,7 @@ def source_hash():
     """A hash of the files of the tool that decide what the town is (a change of one is a new town)."""
     h = hashlib.sha1()
     for name in sorted(f for f in os.listdir(STUDY) if f.endswith(".py")):
-        if name in ("lint.py", "town_map.py", "checks.py"):
+        if name in ("lint.py", "town_map.py", "checks.py", "dlt.py", "study_export.py"):
             continue
         h.update(name.encode())
         h.update(open(os.path.join(STUDY, name), "rb").read())
@@ -127,6 +132,64 @@ def cmd_view(args):
     return status
 
 
+def export_town(args):
+    """The study as a `dlt.TownFile` (the town and, unless asked not to, the things of the six puzzle scenes), and where it was written to. Returns (town, path, summary)."""
+    import dlt
+    import puzzle_view as pv
+    import study_export as se
+    base = kept_world()
+    world = base if args.no_scenes else pv.all_scenes_world(base)
+    t = time.time()
+    town = se.make_town(world, args.state, args.at, args.layer, not args.no_marker)
+    path = args.out or os.path.join(PLAY, "data", "town.dlt")
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    size = town.write(path)
+    summary = dlt.read(path)                                   # held to the rules of the game's parser, as the game would be
+    print("%s: %d polygons (%d overlay, %d water), %d materials, %d places, %d lamps, %.1f MB, in %.0f s" % (
+        os.path.relpath(path, REPO), summary["polygons"], summary["kinds"][dlt.OVERLAY], summary["kinds"][dlt.WATER], len(summary["materials"]), len(summary["places"]), summary["lamps"],
+        size / 1e6, time.time() - t))
+    return town, path, summary
+
+
+def cmd_export(args):
+    export_town(args)
+    return 0
+
+
+def find_exe(wanted):
+    if wanted:
+        return wanted if os.path.isfile(wanted) else None
+    for config in ("Release", "Debug"):                        # the Release build starts in seconds; the Debug build checks every step of the standard library
+        path = os.path.join(REPO, "build", "x64", config, "DualLayer.exe")
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+def cmd_play(args):
+    args.out = None
+    town, path, _ = export_town(args)
+    play = os.path.dirname(os.path.dirname(path))
+    for name in ("shaders", "config"):                         # the game reads them from its working directory
+        src = os.path.join(REPO, name)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(play, name), dirs_exist_ok=True)
+        else:
+            print("warning: %s is not in the repository: the game will not find it" % name)
+    os.makedirs(os.path.join(play, "logs"), exist_ok=True)
+    exe = find_exe(args.exe)
+    where = town.places[[p[0] for p in town.places].index(mg.NODES[args.at][0])]
+    print("the body starts at %s (%.0f, %.0f, %.0f) in %s; Tab switches the moment, E the lantern, M the map; the log is build/dlmap/play/logs/dual.log" % (where[0], where[1], where[2], where[3], args.layer.upper()))
+    if args.no_launch:
+        return 0
+    if exe is None or not sys.platform.startswith("win"):
+        print("start it by hand from build/dlmap/play:  DualLayer.exe   (build it first: tools\\check.ps1 -Fast, or msbuild DualLayer.vcxproj /p:Configuration=Release /p:Platform=x64)")
+        return 0 if sys.platform.startswith("win") is False else 2
+    subprocess.Popen([exe], cwd=play)
+    print("started %s" % os.path.relpath(exe, REPO))
+    return 0
+
+
 def cmd_check(args):
     rows, failed_any = [], False
 
@@ -142,11 +205,11 @@ def cmd_check(args):
     failed, total, _, _ = pc.check_cards()
     row("cards", failed, total, "the ledger and the jump read from the repository" if pc.READ_CONFIG else "the defaults (no config/default.ini)")
     bad = lint_.lint(LINTED)
-    for b in bad:
-        print("  FAIL (lint): " + b)
     row("lint", bad, None, "nothing dead" if not bad else "%d finding(s)" % len(bad))
     if args.full:
+        import dlt
         import puzzle_view as pv
+        import study_export as se
         import town_view as tv
         t = time.time()
         status = pv.run_check()
@@ -154,6 +217,19 @@ def cmd_check(args):
         t = time.time()
         status = tv.run_views(["overview"], run_check=True)
         row("overview", ["the overview fails a check"] if status else [], None, "%.0f s" % (time.time() - t))
+        t = time.time()
+        bad = []
+        world = pv.all_scenes_world(kept_world())
+        for state in ("b0", "b1"):
+            town = se.make_town(world, state, "q", "A", True)
+            try:
+                info = dlt.read(town.to_bytes())
+            except dlt.DltError as e:
+                bad.append("%s: %s" % (state, e))
+                continue
+            if info["polygons"] < 200000 or len(info["places"]) != len(mg.NODES) or not info["triangles_only"] or info["kinds"][dlt.SOLID] == 0:
+                bad.append("%s: the file is not the town that was meant (%d polygons, %d places)" % (state, info["polygons"], len(info["places"])))
+        row("export", bad, None, "the game's file, b0 and b1, read back as the game reads it: %.0f s" % (time.time() - t))
     width = max(len(r[0]) for r in rows)
     print()
     for name, n, verdict, note in rows:
@@ -179,6 +255,18 @@ def main(argv=None):
     p.add_argument("--small", action="store_true", help="640 x 360 for the scenes")
     p.add_argument("--detail", action="store_true", help="the houses near the camera of a scene whole (a minute more for each, and the town is not kept)")
     p.set_defaults(fn=cmd_view)
+    for name, fn, help_ in (("export", cmd_export, "the study as the file that the game loads"), ("play", cmd_play, "export it and start the game on it")):
+        p = sub.add_parser(name, help=help_)
+        p.add_argument("--out", help="export: where to write the file (default build/dlmap/play/data/town.dlt)")
+        p.add_argument("--state", choices=("b0", "b1"), default="b0", help="the puzzle scenes in B: b0 the ruin before the act, b1 after it")
+        p.add_argument("--at", default="q", help="the place of the plan (map_graph.py NODES) where the body starts")
+        p.add_argument("--layer", choices=("A", "B"), default="A", help="the moment it starts in")
+        p.add_argument("--no-scenes", action="store_true", help="the town without the things of the puzzles")
+        p.add_argument("--no-marker", action="store_true", help="no marker beside the start (the game may then have no first step)")
+        if name == "play":
+            p.add_argument("--exe", help="the game (default build/x64/Release/DualLayer.exe, else Debug)")
+            p.add_argument("--no-launch", action="store_true", help="write what the game needs and stop")
+        p.set_defaults(fn=fn)
     sub.add_parser("lint", help="dead code").set_defaults(fn=cmd_lint)
     sub.add_parser("clean", help="forgets the kept town").set_defaults(fn=cmd_clean)
     args = ap.parse_args(argv)

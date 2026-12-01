@@ -15,7 +15,6 @@ The rules that keep the route as it was (tests/test_route.cpp proves it again af
 
     python tools/layout/quay.py            list the panels of the sample
 """
-import math
 import os
 import sys
 from collections import namedtuple

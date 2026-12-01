@@ -124,7 +124,7 @@ def main(argv):
             print(name)
         return 0
 
-    town_data = any(c.startswith("tools/layout/") for c in changed)
+    town_data = any(c.startswith("tools/layout/") and not c.startswith("tools/layout/study/") for c in changed)   # the study does not write data/town.dlt
     affected = []
     reasons = {}
     for name, sources in rows:

@@ -543,6 +543,13 @@ def scene_world(key, base=None, detail=False):
     return town
 
 
+def all_scenes_world(base=None):
+    """The town with the things of every scene (a copy of `base`, or a new town): what `dlmap export` writes for the game."""
+    town = copy.deepcopy(base) if base is not None else base_world()
+    town.build_puzzles(list(SCENES))
+    return town
+
+
 def run_scenes(keys=None, out=None, ss=1, size=(1280, 720), base=None, detail=False):
     """Draws the states of each scene into `out` as puzzle_<scene>_<state>.png (the entry of `dlmap view`). Returns 0."""
     out = out or os.path.join(HERE, "..", "..", "..", "docs", "images", "study")

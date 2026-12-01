@@ -10,7 +10,6 @@ different sizes and seeds, and what comes out is checked against the rules of th
     moment has), to its budget of polygons and to the rules above; and to two more: a decal lies 4 mm to 45 cm in front of its wall, and nothing a body can climb
     (an upward face of a solid between 1.2 m and 3.0 m, more than 0.1 m2) stands in front of the wall at all (the rule of a house allows the wall itself).
 Run:  python tools/layout/architecture_check.py        (exit code 1 when a check fails)"""
-import math
 import os
 import sys
 

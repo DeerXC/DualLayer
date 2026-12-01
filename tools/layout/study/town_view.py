@@ -2125,7 +2125,7 @@ def view_rays(cam, nu=13, nv=7):
     return out
 
 
-def check(town, name="the town", cam=None):
+def check_town(town, name="the town", cam=None):
     """The checks of a built town: what the player would see and must not (a way or a stair over nothing, a house on a slope, houses on one another, the edge of the ground, a camera in a
     wall), and what must be shut (the harbour has walls and cliffs on every side: the player can go to the quay and the town and nowhere else). Returns the list of what failed."""
     bad = []
@@ -2274,7 +2274,7 @@ def run_views(keys=None, out=None, ss=2, stats_only=False, run_check=False):
         print("%s: %d lots (%d landmarks, %d near, %d far; B damage %s), %d triangles, built in %.1f s" % (k, len(town.lots), town.stats["landmarks"], town.stats["near"], town.stats["far"],
                                                                                                       town.stats["damage"], len(town.S.tris), dt), flush=True)
         if run_check:
-            failed = check(town, k, v["cam"])
+            failed = check_town(town, k, v["cam"])
             failed_all += failed
             print("  %d checks of %s failed" % (len(failed), k), *failed, sep="\n    " if failed else "")
         if stats_only or run_check:

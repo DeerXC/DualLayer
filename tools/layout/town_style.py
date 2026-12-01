@@ -30,11 +30,6 @@ def srgb_to_lin(c):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
-def lin_to_srgb(c):
-    c = np.clip(np.asarray(c, float), 0.0, 1.0)
-    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
-
-
 def luma(c):
     """Relative luminance (linear light) of an sRGB colour."""
     l = srgb_to_lin(c)

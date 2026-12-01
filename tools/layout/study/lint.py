@@ -52,6 +52,7 @@ def lint(paths=None):
                     bad.append("%s:%d: dead function or class %s" % (name, n.lineno, n.name))
             if isinstance(n, ast.FunctionDef):
                 stores, loads, unpacks = {}, set(), []
+                declared = {name for m in ast.walk(n) if isinstance(m, ast.Global) for name in m.names}      # `global X` in a function is the name of a module, not a local
                 for m in ast.walk(n):
                     if isinstance(m, ast.Assign):
                         for tg in m.targets:
@@ -62,7 +63,7 @@ def lint(paths=None):
                     elif isinstance(m, ast.Name) and isinstance(m.ctx, ast.Load):
                         loads.add(m.id)
                 for k, line in stores.items():
-                    if k not in loads and not k.startswith("_"):
+                    if k not in loads and not k.startswith("_") and k not in declared:
                         bad.append("%s:%d: unused local %s in %s" % (name, line, k, n.name))
                 for line, ks in unpacks:
                     if not any(k in loads or k.startswith("_") for k in ks):

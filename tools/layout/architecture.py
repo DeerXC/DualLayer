@@ -92,15 +92,6 @@ class Frame:
         x, yy, z = self.P(a, b, y)
         return Frame(x, z, self.a, self.b, yy)
 
-    def turned(self, quarter):
-        """The frame turned by a quarter turn (1: b becomes a), same origin."""
-        if quarter % 4 == 0:
-            return self
-        a, b = self.a, self.b
-        for _ in range(quarter % 4):
-            a, b = b, -a
-        return Frame(self.cx, self.cz, a, b, self.y0)
-
 
 def face(pts, outward, mat, world="both", kind="solid"):
     """One polygon whose front is turned to `outward` (a vector)."""
@@ -274,12 +265,6 @@ def roof_pyramid(F, a0, a1, b0, b1, y, rise, ove=0.3, mat="roof", world="both", 
             mid = ((c0[0] + c1[0]) / 2 - am, (c0[1] + c1[1]) / 2 - bm)
             face([F.P(c0[0], c0[1], ye - 0.2), F.P(c1[0], c1[1], ye - 0.2), F.P(c1[0], c1[1], ye), F.P(c0[0], c0[1], ye)],
                  F.V(mid[0], mid[1]), fascia, world)
-
-
-def roof_shed(F, a0, a1, b0, b1, y_low, y_high, ove=0.4, mat="roof", world="both"):
-    """A mono-pitch roof falling toward -b."""
-    face([F.P(a0 - 0.15, b0 - ove, y_low), F.P(a1 + 0.15, b0 - ove, y_low), F.P(a1 + 0.15, b1, y_high), F.P(a0 - 0.15, b1, y_high)],
-         F.V(0.0, -0.4, 1.0), mat, world)
 
 
 # ---- arches and walls with openings --------------------------------------------------------------------------------------------
