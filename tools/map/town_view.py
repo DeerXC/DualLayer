@@ -97,7 +97,7 @@ def seg_dist(px, pz, a, b):
 class Street:
     """One way of the plan as a line on the ground: its points, its half width and how the ground along it is made."""
 
-    def __init__(self, a, b, kind, moments):
+    def __init__(self, a, b, kind, moments, bend=1.0):
         self.a, self.b, self.kind, self.moments = a, b, kind, moments
         xa, za, ya = mg.place(a)
         xb, zb, yb = mg.place(b)
@@ -106,14 +106,17 @@ class Street:
         self.flat_b = 7.0 if mg.NODES[b][5] == "hub" and mg.NODES[b][1] != "R" and kind not in ("stair", "wall") else 0.0
         mx, mz = (xa + xb) / 2.0, (za + zb) / 2.0
         L = math.hypot(xb - xa, zb - za)
-        wobble = 0.0 if kind in ("stair", "wall", "link", "lift") else min(3.0, 0.12 * L) * (h01(len(a), xa, zb) - 0.5) * 2.0
+        wobble = 0.0 if kind in ("stair", "wall", "link", "lift") else bend * min(3.0, 0.12 * L) * (h01(len(a), xa, zb) - 0.5) * 2.0
         nx, nz = -(zb - za) / (L + 1e-9), (xb - xa) / (L + 1e-9)
         self.pts = [(xa, za), (mx + nx * wobble, mz + nz * wobble), (xb, zb)]
-        self.hw = {"walk": 1.9, "gate": 1.9, "stair": 1.6, "wall": 1.3, "link": 1.5, "bonly": 1.6, "aonly": 1.4}.get(kind, 1.5)
+        self.hw = HALF_WIDTH.get(kind, 1.4)
         self.cum = [0.0]
         for p, q in zip(self.pts, self.pts[1:]):
             self.cum.append(self.cum[-1] + math.hypot(q[0] - p[0], q[1] - p[1]))
         self.length = self.cum[-1]
+        if kind == "stair":                              # a stair starts and ends on a landing, as long as its flight stays within 32 degrees (docs/DESIGN.md 11)
+            land = max(0.0, min(LANDING, (self.length - abs(yb - ya) / math.tan(math.radians(32.0))) / 2.0))
+            self.flat_a = self.flat_b = land
         self.fa = min(self.flat_a, 0.4 * self.length)
         self.fb = min(self.flat_b, 0.4 * self.length)
 
@@ -123,7 +126,7 @@ class Street:
         if hi - lo < 1e-6:
             return self.ya
         t = min(1.0, max(0.0, (s - lo) / (hi - lo)))
-        if self.fa > 0.0 and self.fb > 0.0:
+        if self.fa > 0.0 and self.fb > 0.0 and self.kind != "stair":
             t = t * t * (3.0 - 2.0 * t)
         return self.ya + (self.yb - self.ya) * t
 
@@ -203,12 +206,52 @@ def street_field(st, X, Z):
     if hi - lo < 1e-6:
         return best_d, np.full(np.shape(X), st.ya)
     t = np.clip((best_s - lo) / (hi - lo), 0.0, 1.0)
-    if st.fa > 0.0 and st.fb > 0.0:
+    if st.fa > 0.0 and st.fb > 0.0 and st.kind != "stair":
         t = t * t * (3.0 - 2.0 * t)
     return best_d, st.ya + (st.yb - st.ya) * t
 
 
+# the half widths of the ways (docs/DESIGN.md 7.11 R6: a lane is 2.4 to 3 m; a gate passes a cart; the walk of the wall is narrow)
+HALF_WIDTH = {"walk": 1.5, "gate": 1.5, "stair": 1.4, "wall": 1.3, "link": 1.4, "bonly": 1.4, "aonly": 1.2}
+LANDING = 1.5        # UNITS: metres of level ground at each end of a stair
+JUNCTION = 5.0       # UNITS: metres past their half widths within which two ways that share a place meet (a junction)
+CLEAR = 0.6          # UNITS: metres: two ways that do not meet keep at least this much between their edges (a wall, a parapet)
+
+
+def way_overlaps(a, b, step=0.5):
+    """Where two ways come within their half widths and CLEAR of each other away from a place they share: [(x, z, the difference of their heights)]. Near a
+    shared place they meet on purpose (a junction)."""
+    shared = [mg.place(n) for n in {a.a, a.b} & {b.a, b.b}]
+    out = []
+    k = 1
+    while k * step < a.length:
+        (x, z), _, ya = a.at(k * step)
+        k += 1
+        if any(math.hypot(x - p[0], z - p[1]) < a.hw + b.hw + JUNCTION for p in shared):
+            continue
+        d, yb, _ = b.dist(x, z)
+        if d < a.hw + b.hw + CLEAR:
+            out.append((x, z, abs(ya - yb)))
+    return out
+
+
+def way_conflicts(streets=None):
+    """Every pair of built ways that come together away from a place they share: [(the larger difference of height, how many places of 0.5 m, way, way,
+    x, z)]. Two ways meet only at a place of the plan (a junction); where the plan crosses two ways at different heights it says so (a bridge, a roof) and
+    those are not built on the ground. `dlmap check` fails on any."""
+    streets = make_streets() if streets is None else streets
+    out = []
+    for i, a in enumerate(streets):
+        for b in streets[i + 1:]:
+            o = way_overlaps(a, b)
+            if o:
+                out.append((max(p[2] for p in o), len(o), "%s-%s %s" % (a.a, a.b, a.kind), "%s-%s %s" % (b.a, b.b, b.kind), o[0][0], o[0][1]))
+    return sorted(out, reverse=True)
+
+
 def make_streets():
+    """The ways of the plan that are built on the ground. Each way that may bend (docs/DESIGN.md 7.13: streets follow the ground, not a ruler) bends as far as it
+    can without coming near another way: the full bend, half of it, or none."""
     out = []
     for a, b, kind, moments, _ in mg.EDGES:
         if kind in ("roof", "drop", "lift", "aonly", "bonly", "link", "arcade"):
@@ -219,8 +262,18 @@ def make_streets():
             continue                      # a stair inside a tower: it has no place on the ground
         if mg.NODES[a][4] < -3.5 and mg.NODES[a][1] == "SF" and za < -62.5 or mg.NODES[b][4] < -3.5 and zb < -62.5:
             continue                      # the quay is paved by the harbour
-        out.append(Street(a, b, kind, moments))
-    return out
+        out.append((a, b, kind, moments))
+    straight = [Street(a, b, k, m, 0.0) for a, b, k, m in out]
+    built = []
+    for n, (a, b, k, m) in enumerate(out):
+        others = straight[:n] + straight[n + 1:]
+        base = len([1 for o in others for _ in way_overlaps(straight[n], o)])
+        for bend in (1.0, 0.5, 0.0):
+            st = Street(a, b, k, m, bend)
+            if bend == 0.0 or len([1 for o in others for _ in way_overlaps(st, o)]) <= base:
+                break
+        built.append(st)
+    return built
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- the ground
@@ -1954,7 +2007,8 @@ class Town:
                         gx, gz = pc_[0] - tg_[1] * side * (st.hw + 1.6), pc_[1] + tg_[0] * side * (st.hw + 1.6)
                         if inside_wall(gx, gz, 0.0):
                             low = min(low, self.ground_y(gx, gz) - 0.5)
-                stair_solid(S, st.pts[0], st.pts[-1], st.ya, st.yb, st.hw, world, base=low)
+                (p0s, _, y0s), (p1s, _, y1s) = st.at(st.fa), st.at(st.length - st.fb)      # the flight, between its landings
+                stair_solid(S, p0s, p1s, y0s, y1s, st.hw, world, base=low)
                 self.solids.append(("stair", (xa + xb) / 2, (za + zb) / 2, low, st))
             else:
                 steps = max(2, int(st.length / 2.0))

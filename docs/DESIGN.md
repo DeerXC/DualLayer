@@ -383,6 +383,7 @@ The town is made by the map tool (`tools/dlmap.py`, docs/BUILD.md): the plan of 
 - **The moments change the route,** not only the look: bridges, the aqueduct and water in A; fallen bridges, dry beds and broken walls in B.
 - **Narrow, then wide:** each district opens with a lane or tunnel and ends at a view, and opens with a framed view of the tower.
 - **A town, not boxes:** houses turned to their streets, nothing floats, and in B the town has let go (grass through the paving, figs in roofless houses, reeds in the harbour).
+- **Ways meet only at places.** A way is 2.4 to 3 m wide (a gate 3 m) and bends with the ground as far as it can without coming near another way; two ways come together only at a place of the plan (a junction), and where the plan crosses two ways at different heights it says how (a roof, the aqueduct, a drop). A place that lies on the line of another way is moved in the plan, not patched in the town (`dlmap check`, the row "ways").
 
 ### 7.4 The main path
 
@@ -449,7 +450,7 @@ A library of building types (row, altana, shop, portico, cottage, palazzetto) wr
 The town is small, so it has to be dense, and what is in it has to be worth a detour.
 
 - **R1. A landmark before the way to it:** every junction shows a landmark that cannot be reached yet, and every landmark is seen from three places before it is reached.
-- **R2. A beat every 25 m:** a puzzle, a room, a court, a view, a favour, a vignette that differs between A and B, a shortcut or a secret. 50 m of lane without one is a bug.
+- **R2. A beat every 25 m:** a puzzle, a room, a court, a view, a favour, a vignette that differs between A and B, a shortcut or a secret. 25 m is the aim of the composition; the plan fails its check at 60 m without one (7.16, rule 18), because the places of the plan are not all the beats (a vignette or a court of a block is not a place).
 - **R3. A dead end ends in something.** **R4. A loop in every district,** of 60 to 120 m. **R5. Three levels in every view.**
 - **R6. Compression and release:** a lane of 2.4 to 3 m opens into a square, court or terrace every 40 m.
 - **R7. A reason to switch:** every district has a pair of things that differ between A and B and are found by pressing Tab where nothing says so.
@@ -539,7 +540,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 **Districts have a language** in which houses, ground, gate banner and trees follow: the sea front in fishermen's colours with steep red tile and narrow tall houses; the west in terracotta and warm plaster with green terraces; the east in brick red and grey-green with dark low tile, mills and lock gates; the north in pale lime and slate, the tallest houses; the Rock in one stone.
 
-**The ground inside the wall is terraces:** flat cells with a retaining wall wherever one stands higher than the next, the steps of 1.75 m offset from block to block so that walls do not run along the contours; a way cuts its own level, a square is flat, a house stands on a level of its own, a stair is one solid with a cheek wall of stone, and nothing hangs. Retaining walls are dressed (coping, pilasters, hedges).
+**The ground inside the wall is terraces:** the ground of the plan cut along levels of 1.75 m, so the retaining walls follow the contours, as the terraces of a Ligurian hill do; a way is one surface with the ground and cuts its own level, a square is flat, a house stands on a level of its own (its lot breaks the run of a terrace wall, which is what keeps a long wall from reading as a ruler), a stair is one solid with a cheek wall of stone between two landings, and nothing hangs. A retaining wall is dressed with what stands no higher than the terrace over it (a coping flush with it or over the lower side), because a lip on a terrace or a way is a wall to the body; the hedges of the west stand behind it, in its gardens. (Until 2026-12-02 the steps were offset from block to block, in cells of 1.5 m: that made walls of every height between any two cells, and the ground was rebuilt.)
 
 **The lower town** (the plan chosen from three clay plans): three terraces between the sea wall and the gorge; behind the sea gate a ramp of stairs and a lane (the air step, T6), then the trident square with a fountain; three ways at once from the square (a stair on the axis to the fish market and the rim, a lane west and a lane east); four landmarks visible from the first place inside the gate and no stretch of the main way longer than 14 m without a beat. A landmark a place promises is a **reserved line of sight**: a house near the line may reach only its height less a margin, and a house that is too tall loses a storey at a time, then its roof, then its place.
 

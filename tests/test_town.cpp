@@ -383,7 +383,7 @@ void TestStart()
 
 /// The fewest ways of the plan that the body must walk in A: the count of 2026-12-02. Raise it when the study walks
 /// more.
-constexpr int kWalkedA = 32;
+constexpr int kWalkedA = 35;
 
 void TestStreets()
 {

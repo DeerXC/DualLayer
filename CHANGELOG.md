@@ -4,6 +4,17 @@ What was made, what was found on the way and what is not done, by milestone. Dai
 
 ## m2-layers (in progress)
 
+### 2026-12-03: ways that meet only at places, stairs between landings
+
+- Seen (the author, in the game): a street crossed a stair, houses stood with their backs to the ways.
+- Found (a new measure of the built ways, `town_view.way_conflicts`): 16 pairs of ways came together away from any place they shared, up to 7 m apart in height. The cause was in the plan and the builder: places lay almost on the line of another way (the cooper lane on the line from the fish market to the lamplighter court; roof island 1 between the market plaza and the garden lane, so its stair ran beside the lane and the stair from the clock tower crossed it; the second lock's stair and the mill lane leaving in nearly one direction; the great well beside the scaffold's stair; the rim lookout's stair beside the west lane), the ways were 3.8 m wide (docs/DESIGN.md 7.11 R6: 2.4 to 3 m) and each bent up to 3 m whatever stood beside it.
+- Changed (`tools/map/map_graph.py`, the paper lock of 7.18): the cooper lane, the rim lookout, the great well, roof island 1 (now over the arcade from the clock tower to the garden lane) and the mill lane are moved; the plan's 97 checks and the cards' 121 pass.
+- Changed (`tools/map/town_view.py`): the half widths of the ways are `HALF_WIDTH` (a lane and a gate 3 m, a stair 2.8 m, the walk of the wall 2.6 m); a way bends as far as it can without coming nearer another way (the full bend, half, or none); a stair starts and ends on a landing of up to 1.5 m, as long as its flight stays within 32 degrees, and its solid is the flight between them.
+- Added (`dlmap check`, the row "ways"): two ways meet only within 5 m past their half widths of a place they share; anywhere else, nearer than 0.6 m between their edges, they fail the check. With the plan as it was the row finds the street across the stair.
+- Changed (docs/DESIGN.md 7.3, 7.11, 7.16): ways meet only at places; R2's 25 m is the aim and 60 m the check; the terraces follow the contours (as the ground was rebuilt on 2026-12-02), a lot breaks the run of a wall, and a retaining wall is dressed only with what stands no higher than the terrace over it.
+- Measured (A / B): solids through a way 280 / 269 to 221 / 221; lips 49 / 49 to 44 / 44; the ways of the plan walked from end to end 32 to 35 of 92 (`kWalkedA` is 35). The tests pass with g++ (town 59, things 33, firstminute 40, map 456, lighting 92, route 10).
+- Not done: two stairs have no room for a landing (the clock tower to roof island 1, 6.4 m for a rise of 4 m; the north tower's stair down, a fall of 10 m in 10 m: 45 degrees, a fault of the plan to mend); the blocks and lots from the ways (houses turned to their streets); the copings.
+
 ### 2026-12-02: the ground as one field, cut along contours
 
 - Seen (the author, in the game after the ways were carved): the terrain was still a tangle: little walls of every height between cells, triangular slivers on the ways, the sky seen through the ground beside the stairs, the ways as plates with kerbs on terraces.

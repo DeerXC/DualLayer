@@ -270,6 +270,10 @@ def cmd_check(args):
     lost = os.path.isfile(os.path.join(REPO, "config", "default.ini")) and not pc.READ_CONFIG       # the cards did not find the repository from where they are
     row("cards", failed + (["puzzle_cards.py did not read config/default.ini of the repository"] if lost else []), total,
         "the ledger and the jump read from the repository" if pc.READ_CONFIG else "the defaults (no config/default.ini)")
+    import town_view
+    clash = town_view.way_conflicts()
+    row("ways", ["%s and %s come together at (%.0f, %.0f), %.1f m apart in height" % (c[2], c[3], c[4], c[5], c[0]) for c in clash], None,
+        "every way meets another only at a place of the plan" if not clash else "%d pair(s) of ways run into each other" % len(clash))
     import street_check
     street = street_check.check_street()
     row("street", street.failed, street.total)
