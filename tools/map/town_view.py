@@ -972,7 +972,9 @@ class Town:
                     v = -(cx - ch["c"][0]) * ch["ax"][1] + (cz - ch["c"][1]) * ch["ax"][0]
                     if abs(u) < ch["hl"] + 0.6 and abs(v) < ch["hw"] + 0.6:
                         chamber = ch
-                if hub is not None and not (st_ is not None and dh < 1.0 and abs(ys - hub) > 0.25):
+                if st_ is not None and dh < 1.0:                 # under a way: the ground is never over its slab anywhere in the cell (a
+                    ys = min(st_.dist(cx + ax_ * CELL / 2, cz + az_ * CELL / 2)[1] for ax_ in (-1, 1) for az_ in (-1, 1))   # cell of 1.5 m on a slope
+                if hub is not None and not (st_ is not None and dh < 1.0 and abs(ys - hub) > 0.1):    # would stand through it: a lip across the way)
                     H[j, i], K[j, i] = hub - 0.05, "ground"
                 elif st_ is not None and st_.kind == "stair" and dh < 0.7:
                     H[j, i], K[j, i] = ys - 1.8, "hole"
@@ -1012,8 +1014,9 @@ class Town:
         S = self.S
         ends = [p for st in self.streets if st.kind == "stair" for p in (st.pts[0], st.pts[-1])] + [(0.0, -61.0)]    # and the head of the stair of the sea gate
 
-        def near_stair_end(x, z):
-            return any(math.hypot(x - ex, z - ez) < 3.0 for ex, ez in ends)
+        def keep_bare(x, z):
+            """No coping here: at the head of a stair, or on a way (a coping across a way is a lip of 0.16 m over its slab)."""
+            return any(math.hypot(x - ex, z - ez) < 3.0 for ex, ez in ends) or any(st.dist(x, z)[0] < st.hw + 0.8 for st in self.ground.streets)
         H, K, xs, zs = self.H, self.K, self.xs, self.zs
         nz, nx = H.shape
         wallmat = {"SF": "stone_b", "W": "stone_b", "E": "stone_dark", "N": "stone", "R": "stone_wall"}
@@ -1048,7 +1051,7 @@ class Town:
                         q = ((x0, lo, z0), (x1, lo, z0), (x1, h, z0), (x0, h, z0))
                     S.quad(*q, wallmat[dist] if k == "terr" else "stone_wall")
                     if k != "basin" and h - lo > 0.9:                    # a retaining wall is dressed: a coping and a pilaster
-                        if not near_stair_end(x0 + CELL / 2, z0 + CELL / 2):     # no coping at the head of a stair: a lip of 0.16 m is a wall to the body
+                        if not keep_bare(x0 + CELL / 2, z0 + CELL / 2):
                             self.dress_wall(fc, x0, x1, z0, z1, lo, h, i * 7 + j * 13)
         for j in range(nz):                                  # trees in the gardens of the west and the cypresses of the terraces
             for i in range(nx):

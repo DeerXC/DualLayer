@@ -18,8 +18,9 @@
 //      raises it)
 //   7. the water: under a water of A is in the water, the same place in B is not
 //   8. the step up of the body (src/scene/Player.h StepUp): a stair of risers of 0.19 m is walked up and down without a
-//      jump and at the pace of the level; a ledge of 0.40 m is a step, of 0.60 m and a crate of 1.2 m a wall; no step
-//      where a beam leaves no room over it, none onto a bank too steep to stand on
+//      jump and at the pace of the level, and what is shown rises smoothly (no frame lifts the eye by more than
+//      0.1 m); a ledge of 0.40 m is a step, of 0.60 m and a crate of 1.2 m a wall; no step where a beam leaves no room
+//      over it, none onto a bank too steep to stand on; a wall beside a ramp never lifts the body off the ramp
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -477,9 +478,12 @@ struct StepWalk
     float endZ = 0.0f;
     bool jumped = false;
     int airFrames = 0;
+    float eyeStep = 0.0f; ///< UNITS: metres: the largest change of the shown eye in one frame
+    float offRamp = 0.0f; ///< UNITS: metres: the most the solid feet were over `ramp` (when it is given)
 };
 
-StepWalk WalkUp(const town::TriMesh& mesh, float seconds, float forward = 1.0f, Vec3 from = {0.0f, 0.0f, -2.0f})
+StepWalk WalkUp(const town::TriMesh& mesh, float seconds, float forward = 1.0f, Vec3 from = {0.0f, 0.0f, -2.0f},
+                Vec3 look = {0.0f, 0.0f, 1.0f}, float (*ramp)(float) = nullptr)
 {
     town::Moments moments(&mesh, &mesh);
     Player body;
@@ -493,9 +497,16 @@ StepWalk WalkUp(const town::TriMesh& mesh, float seconds, float forward = 1.0f, 
     StepWalk w;
     Player::Input in;
     in.moveForward = forward;
+    float eye = body.Eye().y;
     for (int i = 0; i < static_cast<int>(seconds / kDt); ++i)
     {
-        body.Update(in, {0.0f, 0.0f, 1.0f}, 0, kDt);
+        body.Update(in, look, 0, kDt);
+        w.eyeStep = std::max(w.eyeStep, std::fabs(body.Eye().y - eye));
+        eye = body.Eye().y;
+        if (ramp != nullptr)
+        {
+            w.offRamp = std::max(w.offRamp, body.SolidFeet().y - ramp(body.SolidFeet().z));
+        }
         w.top = std::max(w.top, body.Feet().y);
         w.jumped = w.jumped || body.Jumping();
         w.airFrames += body.Grounded() ? 0 : 1;
@@ -517,9 +528,12 @@ void TestStepUp()
     }
     stair.Build();
     const StepWalk up = WalkUp(stair, 3.0f);
-    std::printf("  step up: a stair of 10 x 0.19 m: the feet reach %.2f m, %d frames in the air, %s\n",
-                static_cast<double>(up.top), up.airFrames, up.jumped ? "a jump" : "no jump");
+    std::printf("  step up: a stair of 10 x 0.19 m: the feet reach %.2f m, %d frames in the air, %s; the eye moves "
+                "%.3f m in a frame at most\n",
+                static_cast<double>(up.top), up.airFrames, up.jumped ? "a jump" : "no jump",
+                static_cast<double>(up.eyeStep));
     CHECK(up.top > 1.85f && !up.jumped && up.airFrames < 20 && up.endZ > 4.0f);
+    CHECK(up.eyeStep < 0.1f); // shown smoothly: a riser of 0.19 m is not one jump of the camera
     const StepWalk down = WalkUp(stair, 3.0f, -1.0f, {0.0f, 1.9f, 6.0f});
     CHECK(down.endZ < -2.0f && down.airFrames < 30);
     // single ledges: 0.40 m is a step, 0.60 m is a wall (a jump), a crate of the puzzles (1.2 m) is a wall
@@ -564,6 +578,20 @@ void TestStepUp()
     const StepWalk steep = WalkUp(bank, 2.0f);
     std::printf("  step up: a bank of 60 degrees: the feet reach %.2f m\n", static_cast<double>(steep.top));
     CHECK(steep.top < 0.3f);
+    // a ramp of 32 degrees (a stair of the town is stood on as one) with a wall along its side: walked up along the
+    // wall, the body stays on the ramp (a wall beside a ramp is not a step)
+    town::TriMesh ramp;
+    AddBlock(ramp, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 0.0f);
+    const float rise = 8.0f * std::tan(32.0f * 3.14159265f / 180.0f);
+    ramp.Add({-1.6f, 0.0f, 0.0f}, {1.6f, 0.0f, 0.0f}, {1.6f, rise, 8.0f});
+    ramp.Add({-1.6f, 0.0f, 0.0f}, {1.6f, rise, 8.0f}, {-1.6f, rise, 8.0f});
+    AddBlock(ramp, -2.05f, -1.6f, -1.0f, rise + 0.85f, 0.0f, 8.0f);
+    ramp.Build();
+    const StepWalk along = WalkUp(ramp, 1.6f, 1.0f, {-1.0f, 0.0f, -1.5f}, {-0.25f, 0.0f, 0.97f},
+                                  [](float z) { return std::clamp(z, 0.0f, 8.0f) * 0.6249f; });
+    std::printf("  step up: along the wall of a ramp the feet are at most %.2f m over it, %.1f m up it in 1.6 s\n",
+                static_cast<double>(along.offRamp), static_cast<double>(along.endZ));
+    CHECK(along.offRamp < 0.1f && along.endZ > 3.0f);
     // the step can be turned off
     Player off;
     Player::Settings s = off.GetSettings();

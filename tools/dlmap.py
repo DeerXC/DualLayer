@@ -9,6 +9,8 @@
     python tools/dlmap.py view NAME ...      pictures in A and in B: a scene of a puzzle (t2 t4 t5 w3 e3 n3), a view of the town (overview quay ...) or of the street (street water)
     python tools/dlmap.py build              the town of the game, data/town.dlt, made from the map and read back by the rules of the game's parser (about 2 minutes)
     python tools/dlmap.py play               builds it when the map changed since, and starts the game on it (build/x64/Release, else Debug)
+    python tools/dlmap.py shots [KEY ...]    the town from every place of the plan at the height of the eye, A and B, on one sheet (build/dlmap/shots.png; minutes)
+    python tools/dlmap.py geometry           the faults of the geometry: holes, floaters, flicker, ways, lips, counted and placed (about 2 minutes)
     python tools/dlmap.py lint               code that nothing reads (dead functions, unused imports and locals, dead branches)
     python tools/dlmap.py clean              forgets the town that was kept between runs
 
@@ -41,7 +43,7 @@ import puzzle_cards as pc  # noqa: E402
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- the town that is kept
-NOT_THE_TOWN = ("lint.py", "town_map.py", "checks.py", "street_check.py")   # files of the tool that do not change what the town is
+NOT_THE_TOWN = ("lint.py", "town_map.py", "checks.py", "street_check.py", "shots.py", "geometry.py")   # files of the tool that do not change what the town is
 
 
 def source_hash(names=None):
@@ -106,6 +108,45 @@ def cmd_sheet(args):
 def cmd_street(args):
     import street_check
     return street_check.run()
+
+
+def cmd_shots(args):
+    import puzzle_view as pv
+    import shots
+    from PIL import Image
+    keys = args.keys or list(mg.NODES)
+    unknown = [k for k in keys if k not in mg.NODES]
+    if unknown:
+        print("no such place: %s (the places of the plan: %s)" % (", ".join(unknown), " ".join(mg.NODES)))
+        return 2
+    out = args.out or os.path.join(CACHE, "shots.png")                # a picture to look at, not a document: kept out of git
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    world = pv.all_scenes_world(kept_world())
+    im, missing = shots.sheet(world, keys, args.jobs)
+    if args.before:
+        im = shots.side_by_side(Image.open(args.before).convert("RGB"), im)
+    im.save(out)
+    print("%s: %d places%s" % (os.path.relpath(out, REPO), len(keys), "; no floor at the level of the place: " + ", ".join("%s (%s)" % m for m in missing) if missing else ""))
+    return 0
+
+
+def cmd_geometry(args):
+    import geometry
+    import puzzle_view as pv
+    t = time.time()
+    found = geometry.measure(pv.all_scenes_world(kept_world()), print)
+    print()
+    print("\n".join(geometry.report(found, args.top)))
+    c = geometry.counts(found)
+    rec = geometry.recorded()
+    if args.record:
+        geometry.record(c)
+        print("recorded in %s" % os.path.relpath(geometry.RECORD, REPO))
+    elif rec is not None:
+        for w in geometry.worse(c, rec):
+            print("WORSE than recorded:", w)
+    print("in %.0f s" % (time.time() - t))
+    return 0
 
 
 def cmd_lint(args):
@@ -261,6 +302,12 @@ def cmd_check(args):
             if info["polygons"] < 200000 or len(info["places"]) != len(mg.NODES) or not info["triangles_only"] or info["kinds"][dlt.SOLID] == 0 or info["things"] != ["sea gate"]:
                 bad.append("%s: the file is not the town that was meant (%d polygons, %d places)" % (state, info["polygons"], len(info["places"])))
         row("export", bad, None, "the game's file, b0 and b1, read back as the game reads it: %.0f s" % (time.time() - t))
+        import geometry
+        t = time.time()
+        c = geometry.counts(geometry.measure(world))
+        rec = geometry.recorded()
+        bad = geometry.worse(c, rec) if rec is not None else ["no record: python tools/dlmap.py geometry --record"]
+        row("geometry", bad, None, " ".join("%s %d" % (k, sum(c[k].values())) for k in geometry.KINDS) + " (%.0f s; none above the record)" % (time.time() - t))
     width = max(len(r[0]) for r in rows)
     print()
     for name, n, verdict, note in rows:
@@ -277,6 +324,16 @@ def main(argv=None):
     sub.add_parser("plan", help="the plan and its checks").set_defaults(fn=cmd_plan)
     sub.add_parser("cards", help="the puzzle cards and their checks").set_defaults(fn=cmd_cards)
     sub.add_parser("street", help="the street of houses in volumes and its checks").set_defaults(fn=cmd_street)
+    p = sub.add_parser("shots", help="the town from every place at the height of the eye, A and B, on one sheet")
+    p.add_argument("keys", nargs="*", help="places of the plan (map_graph.py NODES); all of them when none is given")
+    p.add_argument("--out", help="the sheet (default build/dlmap/shots.png)")
+    p.add_argument("--before", help="a sheet of an earlier run: drawn on the left of this one")
+    p.add_argument("--jobs", type=int, help="processes that draw (default: the processors less one)")
+    p.set_defaults(fn=cmd_shots)
+    p = sub.add_parser("geometry", help="the faults of the geometry, counted and placed")
+    p.add_argument("--top", type=int, default=6, help="clusters shown for each kind")
+    p.add_argument("--record", action="store_true", help="write these counts as the record that check --full holds the town to")
+    p.set_defaults(fn=cmd_geometry)
     p = sub.add_parser("sheet", help="the two sheets of the plan")
     p.add_argument("--out")
     p.set_defaults(fn=cmd_sheet)
