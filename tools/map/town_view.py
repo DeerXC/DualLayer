@@ -1047,9 +1047,9 @@ class Town:
                     else:
                         q = ((x0, lo, z0), (x1, lo, z0), (x1, h, z0), (x0, h, z0))
                     S.quad(*q, wallmat[dist] if k == "terr" else "stone_wall")
-                    if k != "basin" and h - lo > 0.9:                    # a retaining wall is dressed: a coping, a pilaster and, in the sea front and the west, a hedge on its top
+                    if k != "basin" and h - lo > 0.9:                    # a retaining wall is dressed: a coping and a pilaster
                         if not near_stair_end(x0 + CELL / 2, z0 + CELL / 2):     # no coping at the head of a stair: a lip of 0.16 m is a wall to the body
-                            self.dress_wall(fc, x0, x1, z0, z1, lo, h, i * 7 + j * 13, dist)
+                            self.dress_wall(fc, x0, x1, z0, z1, lo, h, i * 7 + j * 13)
         for j in range(nz):                                  # trees in the gardens of the west and the cypresses of the terraces
             for i in range(nx):
                 if K[j, i] != "terr":
@@ -1063,8 +1063,9 @@ class Town:
                 elif dist == "E" and h01(i, j, 64) < 0.03:
                     tree(S, cx, H[j, i], cz, "round", i * 131 + j)
 
-    def dress_wall(self, fc, x0, x1, z0, z1, lo, h, seed, dist):
-        """The dressing of one face of a retaining wall (docs/DESIGN.md 7.19): a coping along the top, a pilaster on the face (one cell in two) and a hedge behind the coping (the sea front, the west)."""
+    def dress_wall(self, fc, x0, x1, z0, z1, lo, h, seed):
+        """The dressing of one face of a retaining wall (docs/DESIGN.md 7.19): a coping along the top and a pilaster on the face (one cell in two). A wall
+        top has no hedge: a row of boxes on every terrace edge read as clutter at the height of the eye (2026-12-02)."""
         S = self.S
         o = 0.35                                          # how far the pilaster stands out
         if fc in ("e", "w"):
@@ -1074,8 +1075,6 @@ class Town:
             if seed % 2 == 0:
                 zc = (z0 + z1) / 2
                 S.box(min(xf, xf + sg * o), max(xf, xf + sg * o), lo, h, zc - 0.28, zc + 0.28, "stone")
-            if dist in ("SF", "W") and h01(seed, 71) < 0.7:
-                S.box(min(xf - sg * 0.35, xf - sg * 0.95), max(xf - sg * 0.35, xf - sg * 0.95), h, h + 0.35 + 0.35 * h01(seed, 72), z0 + 0.1, z1 - 0.1, "scrub")
         else:
             zf = z1 if fc == "n" else z0
             sg = 1.0 if fc == "n" else -1.0
@@ -1083,8 +1082,6 @@ class Town:
             if seed % 2 == 0:
                 xc = (x0 + x1) / 2
                 S.box(xc - 0.28, xc + 0.28, lo, h, min(zf, zf + sg * o), max(zf, zf + sg * o), "stone")
-            if dist in ("SF", "W") and h01(seed, 71) < 0.7:
-                S.box(x0 + 0.1, x1 - 0.1, h, h + 0.35 + 0.35 * h01(seed, 72), min(zf - sg * 0.35, zf - sg * 0.95), max(zf - sg * 0.35, zf - sg * 0.95), "scrub")
 
     def prune_lots(self):
         """Takes out the houses that would stand on a base of more than 2.2 m or be buried more than 2.6 m in the slope, and returns how many (the buildings of landmarks stay)."""

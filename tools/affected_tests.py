@@ -135,6 +135,8 @@ def main(argv):
             hit = next((c for c in changed if c in data), None)
             if hit:
                 reasons[name] = "reads %s" % hit
+            elif "data/town.dlt" in data and any(c == "tools/dlmap.py" or c.startswith("tools/map/") for c in changed):
+                reasons[name] = "reads data/town.dlt, which the map tool builds from what changed"
         if name in reasons:
             affected.append(name)
 

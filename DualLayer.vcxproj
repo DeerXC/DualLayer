@@ -57,7 +57,7 @@
       <AdditionalDependencies>d3d11.lib;dxgi.lib;d3dcompiler.lib;dxguid.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /Y /I /Q "$(ProjectDir)shaders\*.*" "$(OutDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)config\*.*" "$(OutDir)config\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)data\*.*" "$(OutDir)data\"</Command>
+      <Command>xcopy /Y /I /Q "$(ProjectDir)shaders\*.*" "$(OutDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)config\*.*" "$(OutDir)config\" &amp;&amp; if exist "$(ProjectDir)data\town.dlt" xcopy /Y /I /Q "$(ProjectDir)data\*.*" "$(OutDir)data\"</Command>
       <Message>Copy shaders and config next to the exe (so it also runs when started from Explorer)</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>

@@ -17,6 +17,9 @@
 //      ratchet: at least kWalkedA of them in A (a change that walks fewer is a regression; one that walks more
 //      raises it)
 //   7. the water: under a water of A is in the water, the same place in B is not
+//   8. the step up of the body (src/scene/Player.h StepUp): a stair of risers of 0.19 m is walked up and down without a
+//      jump and at the pace of the level; a ledge of 0.40 m is a step, of 0.60 m and a crate of 1.2 m a wall; no step
+//      where a beam leaves no room over it, none onto a bank too steep to stand on
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -25,11 +28,13 @@
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -375,9 +380,9 @@ void TestStart()
     }
 }
 
-/// The fewest ways of the plan that the body must walk in A: the count of 2026-12-01. Raise it when the study walks
+/// The fewest ways of the plan that the body must walk in A: the count of 2026-12-02. Raise it when the study walks
 /// more.
-constexpr int kWalkedA = 28;
+constexpr int kWalkedA = 32;
 
 void TestStreets()
 {
@@ -451,6 +456,122 @@ void TestWater()
     CHECK(found);
 }
 
+/// A box of triangles (the closed faces of x0..x1, y0..y1, z0..z1).
+void AddBlock(town::TriMesh& m, float x0, float x1, float y0, float y1, float z0, float z1)
+{
+    const Vec3 v[8] = {{x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1},
+                       {x0, y1, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y1, z1}};
+    const int q[6][4] = {{0, 1, 2, 3}, {4, 5, 6, 7}, {0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}};
+    for (const auto& f : q)
+    {
+        m.Add(v[f[0]], v[f[1]], v[f[2]]);
+        m.Add(v[f[0]], v[f[2]], v[f[3]]);
+    }
+}
+
+/// Walks the body along +z for `seconds` with no jump key; returns the highest the feet were and whether it ever left
+/// the ground by a jump.
+struct StepWalk
+{
+    float top = -1.0e9f;
+    float endZ = 0.0f;
+    bool jumped = false;
+    int airFrames = 0;
+};
+
+StepWalk WalkUp(const town::TriMesh& mesh, float seconds, float forward = 1.0f, Vec3 from = {0.0f, 0.0f, -2.0f})
+{
+    town::Moments moments(&mesh, &mesh);
+    Player body;
+    body.SetTown(&moments);
+    body.SetSpawn(from);
+    body.Respawn();
+    for (int i = 0; i < 30; ++i)
+    {
+        body.Update({}, {0.0f, 0.0f, 1.0f}, 0, kDt);
+    }
+    StepWalk w;
+    Player::Input in;
+    in.moveForward = forward;
+    for (int i = 0; i < static_cast<int>(seconds / kDt); ++i)
+    {
+        body.Update(in, {0.0f, 0.0f, 1.0f}, 0, kDt);
+        w.top = std::max(w.top, body.Feet().y);
+        w.jumped = w.jumped || body.Jumping();
+        w.airFrames += body.Grounded() ? 0 : 1;
+    }
+    w.endZ = body.Feet().z;
+    return w;
+}
+
+void TestStepUp()
+{
+    // a stair of ten risers of 0.19 m and treads of 0.28 m (as the stairs of the town, drawn as steps): walked up
+    // without a jump and with the feet on the ground nearly all the way, and walked down again
+    town::TriMesh stair;
+    AddBlock(stair, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
+    for (int k = 0; k < 10; ++k)
+    {
+        AddBlock(stair, -2.0f, 2.0f, 0.0f, 0.19f * static_cast<float>(k + 1), 0.28f * static_cast<float>(k),
+                 14.0f);
+    }
+    stair.Build();
+    const StepWalk up = WalkUp(stair, 3.0f);
+    std::printf("  step up: a stair of 10 x 0.19 m: the feet reach %.2f m, %d frames in the air, %s\n",
+                static_cast<double>(up.top), up.airFrames, up.jumped ? "a jump" : "no jump");
+    CHECK(up.top > 1.85f && !up.jumped && up.airFrames < 20 && up.endZ > 4.0f);
+    const StepWalk down = WalkUp(stair, 3.0f, -1.0f, {0.0f, 1.9f, 6.0f});
+    CHECK(down.endZ < -2.0f && down.airFrames < 30);
+    // single ledges: 0.40 m is a step, 0.60 m is a wall (a jump), a crate of the puzzles (1.2 m) is a wall
+    for (const auto& [height, climbs] : {std::pair<float, bool>{0.40f, true}, {0.60f, false}, {1.2f, false}})
+    {
+        town::TriMesh ledge;
+        AddBlock(ledge, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
+        AddBlock(ledge, -3.0f, 3.0f, 0.0f, height, 0.0f, 6.0f);
+        ledge.Build();
+        const StepWalk w = WalkUp(ledge, 2.0f);
+        CHECK((w.top > height - 0.05f) == climbs && !w.jumped);
+        CHECK(climbs ? w.endZ > 3.0f : w.endZ < 0.0f);
+    }
+    // a ledge of 0.40 m under a beam that leaves no room for the body over it: refused
+    town::TriMesh low;
+    AddBlock(low, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
+    AddBlock(low, -3.0f, 3.0f, 0.0f, 0.40f, 0.0f, 6.0f);
+    AddBlock(low, -3.0f, 3.0f, 1.6f, 2.5f, -0.6f, 6.0f);
+    low.Build();
+    const StepWalk under = WalkUp(low, 2.0f);
+    CHECK(under.top < 0.05f && under.endZ < 0.0f);
+    // the walk up the stair keeps the pace of the walk on the level (no stall at each riser)
+    town::TriMesh flat;
+    AddBlock(flat, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
+    flat.Build();
+    const StepWalk level = WalkUp(flat, 1.5f);
+    const StepWalk climb = WalkUp(stair, 1.5f);
+    std::printf("  step up: in 1.5 s the body walks %.2f m on the level and %.2f m up the stair\n",
+                static_cast<double>(level.endZ + 2.0f), static_cast<double>(climb.endZ + 2.0f));
+    CHECK(climb.endZ + 2.0f > 0.85f * (level.endZ + 2.0f));
+    // a bank of 60 degrees, 1 m high: no level floor within the step, so it is not one (a low bank whose top is within
+    // the step is stepped onto, as a kerb is)
+    town::TriMesh bank;
+    AddBlock(bank, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
+    const Vec3 b0{-3.0f, 0.0f, 0.0f}, b1{3.0f, 0.0f, 0.0f}, b2{3.0f, 1.0f, 0.577f}, b3{-3.0f, 1.0f, 0.577f};
+    bank.Add(b0, b1, b2);
+    bank.Add(b0, b2, b3);
+    const Vec3 t2{3.0f, 1.0f, 6.0f}, t3{-3.0f, 1.0f, 6.0f};
+    bank.Add(b3, b2, t2);
+    bank.Add(b3, t2, t3);
+    bank.Build();
+    const StepWalk steep = WalkUp(bank, 2.0f);
+    std::printf("  step up: a bank of 60 degrees: the feet reach %.2f m\n", static_cast<double>(steep.top));
+    CHECK(steep.top < 0.3f);
+    // the step can be turned off
+    Player off;
+    Player::Settings s = off.GetSettings();
+    s.stepHeight = -1.0f;
+    off.SetSettings(s);
+    CHECK(off.GetSettings().stepHeight == 0.0f);
+}
+
 } // namespace
 
 int main()
@@ -463,6 +584,7 @@ int main()
     TestStart();
     TestStreets();
     TestWater();
+    TestStepUp();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

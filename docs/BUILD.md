@@ -7,13 +7,14 @@ How to build, run and check the game, and the offline tools. Controls and checks
 1. Visual Studio 2026 with the workload **Desktop development with C++**, toolset v145.
 2. **Windows SDK 10.0.26100.0** (the project pins this version; install it rather than retargeting).
 3. For the GPU debug layer of the Debug build: Windows **Settings > System > Optional features > Graphics Tools**. Without it the game still runs and the log says the debug layer is not available.
-4. Python 3 with NumPy, Pillow and Matplotlib for the map tool, which writes the town of the game (`data/town.dlt` is in the repository, so the game builds and runs without it). `tests\run_tests.ps1 -Changed` and `tools\check.ps1 -Quick` ask it which tests a change can reach; without it every test runs.
+4. Python 3 with NumPy, Pillow and Matplotlib (`python -m pip install numpy pillow matplotlib`) for the map tool, which writes the town of the game. `data/town.dlt` is built, not kept in git: run `python tools/dlmap.py build` once after a clone (about 2 minutes); `tools\check.ps1` builds it again whenever the map changed. `tests\run_tests.ps1 -Changed` and `tools\check.ps1 -Quick` ask it which tests a change can reach; without it every test runs.
 
 ## Build and run
 
-1. Open `DualLayer.slnx` (or `DualLayer.vcxproj`), choose `Debug | x64`, press **F5**. The debugger's working directory is the project folder, so `shaders/` and `config/` are found.
-2. `build\x64\<Config>\DualLayer.exe` also runs from Explorer: a post-build step copies `shaders\` and `config\` next to it.
-3. The logic tests alone: `.\tests\run_tests.ps1` in a Developer PowerShell for VS; one test: `-Only town`; only what the uncommitted changes can reach: `-Changed`. The longest is `route` (several minutes: two floods of the town for each step, one per body). None needs a window or a GPU. On any system with g++ or clang++, `python tools/run_tests.py` builds and runs all of them side by side (`--list`, `-j 4`, `--strict`, `--export` to write `data/town.dlt` first; one test: `python tools/run_tests.py town`). `town`, `route`, `things`, `map`, `firstminute` and `lighting` read `data/town.dlt`; if it is missing, `python tools/dlmap.py build` writes it.
+1. Once after a clone: `python tools/dlmap.py build` (the town of the game, `data/town.dlt`; without it the game says so and stops).
+2. Open `DualLayer.slnx` (or `DualLayer.vcxproj`), choose `Debug | x64`, press **F5**. The debugger's working directory is the project folder, so `shaders/` and `config/` are found.
+3. `build\x64\<Config>\DualLayer.exe` also runs from Explorer: a post-build step copies `shaders\` and `config\` next to it.
+4. The logic tests alone: `.\tests\run_tests.ps1` in a Developer PowerShell for VS; one test: `-Only town`; only what the uncommitted changes can reach: `-Changed`. The longest is `route` (several minutes: two floods of the town for each step, one per body). None needs a window or a GPU. On any system with g++ or clang++, `python tools/run_tests.py` builds and runs all of them side by side (`--list`, `-j 4`, `--strict`, `--export` to write `data/town.dlt` first; one test: `python tools/run_tests.py town`). `town`, `route`, `things`, `map`, `firstminute` and `lighting` read `data/town.dlt`; if it is missing, `python tools/dlmap.py build` writes it.
 
 ## Keys
 
@@ -141,7 +142,7 @@ The map of the game is made by one tool: `python tools/dlmap.py COMMAND`, from t
 | Command | Does |
 |---|---|
 | `check [--full]` | one row each, about 5 s: the plan, the cards, the street of houses, the lint, and that `data/town.dlt` was built from the map as it is. `--full` also builds the six puzzle scenes and the overview and holds them to their checks, and writes the town file for both states of B and reads it back (about 3 minutes). `tools/check.ps1` and the hosted runner run `check` |
-| `build [--if-stale]` | writes `data/town.dlt` and `data/town.source` (the hash of the map it was built from), about 2 minutes, and reads the file back by the rules of the game's parser. `--if-stale`: only when the map changed since (`tools/check.ps1` does this before the tests). Commit the two files together |
+| `build [--if-stale]` | writes `data/town.dlt` and `data/town.source` (the hash of the map it was built from), about 2 minutes, and reads the file back by the rules of the game's parser. `--if-stale`: only when the file is missing or the map changed since (`tools/check.ps1` does this before the tests). Neither file is in git: the town is built from the map as an exe is from its source; a release carries a built one |
 | `play [--rebuild] [--at NODE] [--layer A\|B] [--state b0\|b1] [--exe FILE]` | builds the town when the map changed and starts the game on it (`build/x64/Release/DualLayer.exe`, else Debug; a Debug build bakes the town slowly). `--at` starts at a place of the plan (`fm` the fish market, `wb` the west bastion: the keys of `NODES` in `tools/map/map_graph.py`), `--layer A` in the past, `--state b1` with the puzzle scenes after their acts; such a town is for a look, and `build` must run again before a commit (the tool says so) |
 | `plan` | the plan of the whole map, its loops and its checks (`docs/DESIGN.md` 7.16) |
 | `cards` | the puzzles as cards, the favours, the rooms and the ways home, with their checks (`docs/DESIGN.md` 8.0); the rows of the ledger are read from `src/scene/Ledger.h` and the jump from `config/default.ini` |

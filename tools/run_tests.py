@@ -12,7 +12,8 @@ Usage, from any folder:
 
 Where the sources of a test come from: the g++ line in the header comment of tests/test_<name>.cpp is the one list of them, so
 there is nothing to keep in step here. Each test is a program of its own that needs no window and no GPU. The tests that read
-data/town.dlt (town, route, things, map, firstminute, lighting) need that file: it is in the repository, or --export makes it.
+data/town.dlt (town, route, things, map, firstminute, lighting) need that file: it is not in git; --export (or python tools/dlmap.py
+build) makes it.
 Exit code: 0 when every selected test built and passed, 1 when one did not, 2 when the call itself was wrong.
 """
 import argparse

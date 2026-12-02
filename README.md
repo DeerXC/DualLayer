@@ -18,8 +18,9 @@ DualLayer is a 3D exploration puzzle without combat, set in two versions of one 
 
 ## Build and run
 
-1. Open `DualLayer.slnx` in Visual Studio 2026 (workload: Desktop development with C++, toolset v145, Windows SDK 10.0.26100.0).
-2. Choose `Debug | x64` and press F5. Click into the window for mouse look.
+1. Build the town once (Python 3 with NumPy, Pillow and Matplotlib; about 2 minutes): `python tools/dlmap.py build`.
+2. Open `DualLayer.slnx` in Visual Studio 2026 (workload: Desktop development with C++, toolset v145, Windows SDK 10.0.26100.0).
+3. Choose `Debug | x64` and press F5. Click into the window for mouse look.
 
 Requirements, keys, configuration and the check command are in [docs/BUILD.md](docs/BUILD.md).
 

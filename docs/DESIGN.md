@@ -401,7 +401,7 @@ The town is made by the map tool (`tools/dlmap.py`, docs/BUILD.md): the plan of 
 
 ### 7.5 The town checked
 
-The town is held to the plan's checks (`dlmap check`) and to the tests of the game: the route solver proves that nothing behind the sea gate is reached before it is opened, in both moments and with the best body the controller has, and the real body walks the quay, the gate and the stair behind it. Of the 92 ways of the plan the body walks 28 from end to end; the rest are lines between places that the town does not yet carry a walk along (KI-36). The three ways are not tested as three; that waits for their puzzles (section 11).
+The town is held to the plan's checks (`dlmap check`) and to the tests of the game: the route solver proves that nothing behind the sea gate is reached before it is opened, in both moments and with the best body the controller has, and the real body walks the quay, the gate and the stair behind it. Of the 92 ways of the plan the body walks 32 from end to end (the step up of 2026-12-02 gave four); the rest are lines between places that the town does not yet carry a walk along (KI-36). The three ways are not tested as three; that waits for their puzzles (section 11).
 
 ### 7.6 Compact and connected town
 

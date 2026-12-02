@@ -25,3 +25,7 @@ __pycache__/
 *.pyc
 # personal study notes, kept outside version control
 docs/understanding/
+
+# the town of the game: built from the map by python tools/dlmap.py build (docs/BUILD.md)
+data/town.dlt
+data/town.source

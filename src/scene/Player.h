@@ -30,7 +30,15 @@
 //            surface must face up: a slope limit of about 53 degrees).
 // Snap:      a body that stood in the last step and did not jump is kept on the ground when the ground drops away by at
 //            most kSnapDown in one step (walking down a ramp or off a low step), so that it does not fly off in small
-//            hops: that was the shaking of the camera on the way down.
+//            hops: that was the shaking of the camera on the way down. The reach of the snap is the larger of
+//            kSnapDown and the step height, so that a stair is walked down as it is walked up.
+// Step:      the step up of a character controller (as the step offset of the engines): a body that stood and walks
+//            into something whose top is at most `stepHeight` over its feet (a riser, a kerb, the lip where a stair
+//            meets a street) goes up onto it in the same step, without a jump: the move is tried again from that much
+//            higher (the whole body must fit there: a beam or a low ceiling refuses it) and the body is then lowered
+//            onto what it finds. It is kept only when it stands on ground that faces up, it rose, and it got further
+//            than the plain move did; the speed of the walk is kept. Anything higher than the step is a wall or a jump
+//            (the crates of the puzzles are 1.2 m, the step 0.45 m).
 // Time:      Update takes the real frame time, limited to 0.1 s, and cuts it into steps that move the body by less than
 //            the radius, so that nothing is jumped over.
 // Falling:   a body that falls below kFallBelow goes back to the spawn point (JustRespawned tells it).
@@ -67,6 +75,7 @@ class Player
         float gravity = 27.5f;          ///< UNITS: m/s^2 while rising (the top after sqrt(2h / g) = 0.33 s for 1.5 m)
         float fallGravityScale = 1.25f; ///< gravity is this many times stronger while the body falls (1.2 .. 1.6)
         float jumpHeight = 1.5f;        ///< UNITS: metres that the feet rise in the jump (one height)
+        float stepHeight = 0.45f;       ///< UNITS: metres the body walks up without a jump (0 .. 0.6; 0: no step)
     };
 
     struct Input
@@ -82,6 +91,10 @@ class Player
     static constexpr float kSnapDown =
         0.35f; ///< UNITS: metres the ground may drop away in one step and still hold the body
     static constexpr float kSnapStep = 0.025f; ///< UNITS: metres; the snap looks for the ground in steps this small
+    static constexpr float kLipProbe = 0.06f;  ///< UNITS: metres past the front of the foot where a step is looked for
+    static constexpr float kLipLevel = 0.06f;  ///< UNITS: metres: a floor of a step is level within this over kLipProbe
+    static constexpr int kLipLooks = 3;         ///< looks for a step: at the front of the foot and twice further on
+    static constexpr float kLipSpacing = 0.14f; ///< UNITS: metres between two of those looks (half a tread)
     // UNITS: m/s; round the top (|vy| below this) the gravity is eased from the rise's to the fall's: a round arc
     static constexpr float kApexBlend = 1.2f;
     static constexpr float kSoftDrop = 2.6f; // UNITS: metres; a longer fall costs a recovery (a full jump is 1.5 m)
@@ -101,6 +114,7 @@ class Player
         m_s.gravity = Clamp(Finite(settings.gravity, defaults.gravity), 1.0f, 100.0f);
         m_s.fallGravityScale = Clamp(Finite(settings.fallGravityScale, defaults.fallGravityScale), 1.0f, 4.0f);
         m_s.jumpHeight = Clamp(Finite(settings.jumpHeight, defaults.jumpHeight), 0.0f, 5.0f);
+        m_s.stepHeight = Clamp(Finite(settings.stepHeight, defaults.stepHeight), 0.0f, 0.6f);
     }
 
     const Settings& GetSettings() const
@@ -406,6 +420,7 @@ class Player
         m_landWeight = 0.0f;
         m_landingSoon = 0.0f;
         m_airPeak = m_feet.y;
+        m_lip = false;
     }
     /// How near the ground is, while the body falls: the floor below the feet (the same solid that the body meets) and
     /// the speed of the fall give the time to the contact.
@@ -514,13 +529,15 @@ class Player
         return dy > 0.005f && dy > kGroundFacing * length;
     }
 
-    /// Keeps a body that stood in the last step on the ground when the ground dropped away by at most kSnapDown: the
-    /// feet are lowered straight down in small steps until the probe finds ground that faces up, then settled on it.
-    /// When there is no such ground within kSnapDown, nothing changes (an edge: the body falls).
+    /// Keeps a body that stood in the last step on the ground when the ground dropped away by at most the reach of the
+    /// snap (kSnapDown, or the step height when it is more): the feet are lowered straight down in small steps until
+    /// the probe finds ground that faces up, then settled on it. When there is no such ground within the reach, nothing
+    /// changes (an edge: the body falls).
     bool SnapToGround(int layer)
     {
         const Vec3 before = m_feet;
-        for (float down = kSnapStep; down <= kSnapDown + 1.0e-4f; down += kSnapStep)
+        const float reach = m_s.stepHeight > kSnapDown ? m_s.stepHeight : kSnapDown;
+        for (float down = kSnapStep; down <= reach + 1.0e-4f; down += kSnapStep)
         {
             m_feet.y = before.y - down;
             if (StandsOnSomething(layer))
@@ -535,6 +552,99 @@ class Player
         }
         m_feet = before;
         return false;
+    }
+
+    /// The step up (see Step in the header). The plain move of this step met something; the floor just in front of the
+    /// body (a ray down at its front, `stepHeight` high at most) says whether it is a step: a floor that rises by more
+    /// than a centimetre and not more than the step, and that is level enough to stand on. Then the body is lifted onto
+    /// it (it must fit there: a beam or a low ceiling refuses it), the move is made again from there, and the body is
+    /// held on the lip (HoldOnLip) until its round foot is over the step. True when it went up.
+    bool StepUp(const Vec3& start, float dx, float dz, int layer)
+    {
+        const float along = std::sqrt(dx * dx + dz * dz);
+        if (!(m_s.stepHeight > 0.0f) || along < 1.0e-5f || m_town == nullptr)
+        {
+            return false;
+        }
+        const float ux = dx / along;
+        const float uz = dz / along;
+        const Vec3 blocked = m_feet;
+        const float made = (blocked.x - start.x) * ux + (blocked.z - start.z) * uz; // what the plain move made of it
+        // the highest level floor within the step, looked for under the front of the foot and a little further (a stair
+        // whose treads are narrower than the foot is gone up as a ramp along the noses of its steps)
+        float lip = -1.0e9f;
+        for (int k = 0; k < kLipLooks; ++k)
+        {
+            const float reach = m_s.radius + along + kLipProbe + kLipSpacing * static_cast<float>(k);
+            const float px = start.x + ux * reach;
+            const float pz = start.z + uz * reach;
+            float y = 0.0f;
+            float ahead = 0.0f;
+            if (m_town->FloorAt(px, pz, start.y + m_s.stepHeight, start.y + 0.01f, layer, y) && y > lip &&
+                m_town->FloorAt(px + ux * kLipProbe, pz + uz * kLipProbe, y + kLipLevel, y - kLipLevel, layer, ahead))
+            {
+                lip = y; // (a floor that is not level over kLipProbe is a slope too steep to be a step: a roof, a bank)
+            }
+        }
+        if (lip < -1.0e8f)
+        {
+            return false;
+        }
+        m_feet = {start.x, lip + 0.002f, start.z};
+        const float raised = m_feet.y;
+        ResolveBody(layer, false);
+        if (m_feet.y < raised - 0.01f)
+        {
+            m_feet = blocked; // no room over the step
+            return false;
+        }
+        m_feet.x += dx;
+        m_feet.z += dz;
+        ResolveBody(layer, false);
+        const float gained = (m_feet.x - start.x) * ux + (m_feet.z - start.z) * uz;
+        const float wanted = made + 0.25f * along < 0.95f * along ? made + 0.25f * along : 0.95f * along;
+        if (m_feet.y < start.y + 0.01f || gained < wanted) // further than the plain move, or nearly all the way
+        {
+            m_feet = blocked;
+            return false;
+        }
+        m_lip = true;
+        m_lipX = ux;
+        m_lipZ = uz;
+        return true;
+    }
+
+    /// While the body is on the lip of a step that it went up (StepUp), its round foot does not yet touch the floor of
+    /// the step: it is held at the height of that floor for as long as the floor is under the front of its foot or
+    /// where StepUp looked for it (a stair with treads narrower than the foot is held along the noses of its steps).
+    /// Ends (false) when the foot stands by itself or the floor is no longer there.
+    bool HoldOnLip(int layer)
+    {
+        if (!m_lip || m_town == nullptr)
+        {
+            return false;
+        }
+        float best = -1.0e9f;
+        for (int k = 0; k < kLipLooks + 2; ++k)
+        {
+            const float d = k < 2 ? m_s.radius * 0.5f * static_cast<float>(k + 1)
+                                  : m_s.radius + kLipProbe + kLipSpacing * static_cast<float>(k - 2);
+            float y = 0.0f;
+            const float x = m_feet.x + m_lipX * d;
+            const float z = m_feet.z + m_lipZ * d;
+            if (m_town->FloorAt(x, z, m_feet.y + kLipLevel, m_feet.y - kLipLevel, layer, y))
+            {
+                best = y > best ? y : best;
+            }
+        }
+        if (best < -1.0e8f)
+        {
+            m_lip = false;
+            return false;
+        }
+        m_feet.y = best;
+        m_vy = 0.0f;
+        return true;
     }
 
     /// Moves the speed on the ground toward (targetX, targetZ) by at most the acceleration of this moment. In the air
@@ -623,6 +733,9 @@ class Player
         }
 
         Steer(wishX, wishZ, h);
+        const Vec3 start = m_feet; // the step up tries this step's move again from here (StepUp)
+        const float moveDx = (m_moveX + m_vx) * h;
+        const float moveDz = (m_moveZ + m_vz) * h;
 
         // gravity: the average speed of the step, so that a jump of height H rises to H and not a little less.
         // The fall is a little stronger than the rise, and the change is eased in round the top (|vy| < kApexBlend): a
@@ -665,6 +778,8 @@ class Player
             }
         }
         // the walk: only the pushes of solids that are not ground (AddWallPush) take the part into them away
+        const float keptMoveX = m_moveX;
+        const float keptMoveZ = m_moveZ;
         const float wallPush = std::sqrt(m_wallX * m_wallX + m_wallZ * m_wallZ);
         if (wallPush > 1.0e-5f)
         {
@@ -677,7 +792,19 @@ class Player
                 m_moveZ -= walkInto * hz;
             }
         }
-        m_grounded = m_vy <= 0.01f && StandsOnSomething(layer);
+        // a riser, a kerb or a lip that the walk met: up onto it without a jump, and the walk keeps its speed
+        if (stood && !jumpedNow && wallPush > 1.0e-5f && StepUp(start, moveDx, moveDz, layer))
+        {
+            m_moveX = keptMoveX;
+            m_moveZ = keptMoveZ;
+            m_vy = 0.0f;
+        }
+        const bool stands = m_vy <= 0.01f && StandsOnSomething(layer);
+        if (stands || jumpedNow)
+        {
+            m_lip = false;
+        }
+        m_grounded = stands || (stood && m_vy <= 0.01f && HoldOnLip(layer));
         if (!m_grounded && stood && !jumpedNow && m_vy <= 0.01f && SnapToGround(layer))
         {
             m_grounded = true;
@@ -761,6 +888,9 @@ class Player
     float m_recover = 0.0f;    // UNITS: seconds left of the recovery after a long fall
     float m_landWeight = 0.0f; // 0 .. 1, drawn only (LandWeight)
     bool m_grounded = false;
+    bool m_lip = false;   // on the lip of a step that it went up (StepUp, HoldOnLip)
+    float m_lipX = 0.0f;  // the direction it went up in, on the ground plane
+    float m_lipZ = 0.0f;
     bool m_jumping = false;
     float m_landingSoon = 0.0f; // 0 .. 1, drawn only (LandingSoon)
     bool m_landed = false;

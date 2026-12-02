@@ -28,7 +28,9 @@ REPO = os.path.dirname(TOOLS)
 MAP = os.path.join(TOOLS, "map")
 CACHE = os.path.join(REPO, "build", "dlmap")
 TOWN_FILE = os.path.join(REPO, "data", "town.dlt")
-TOWN_SOURCE = os.path.join(REPO, "data", "town.source")     # the hash of the map that data/town.dlt was built from (one line, committed with it)
+TOWN_SOURCE = os.path.join(REPO, "data", "town.source")     # the hash of the map that data/town.dlt was built from (one line beside it)
+# Neither file is in git: the town is built from the map (it is to the map what an exe is to the source). A fresh clone runs
+# `python tools/dlmap.py build` once (tools/check.ps1 does it when the town is missing or older than the map).
 IMAGES = os.path.join(REPO, "docs", "images", "map")
 LINTED = [MAP, os.path.join(TOOLS, "dlmap.py")]
 sys.path.insert(0, MAP)
@@ -233,8 +235,8 @@ def cmd_check(args):
     bad = lint_.lint(LINTED)
     row("lint", bad, None, "nothing dead" if not bad else "%d finding(s)" % len(bad))
     old = stale()
-    row("town file", ["data/town.dlt was not built from the map as it is: python tools/dlmap.py build, then commit data/town.dlt and data/town.source"] if old else [], None,
-        "data/town.dlt is built from the map as it is" if not old else "out of date")
+    row("town file", ["data/town.dlt is missing or was not built from the map as it is: python tools/dlmap.py build"] if old else [], None,
+        "data/town.dlt is built from the map as it is" if not old else "missing or out of date")
     if args.full:
         import dlt
         import puzzle_view as pv
