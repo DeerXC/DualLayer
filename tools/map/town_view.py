@@ -60,7 +60,9 @@ STYLE = {
 }
 WALL = [(60, -62.5), (60, -50), (88, -22), (96, 12), (88, 38), (62, 58), (30, 64), (36, 78), (32, 98), (12, 106), (-6, 98), (-10, 74), (-20, 65), (-52, 58), (-74, 38), (-88, 10), (-88, -30), (-58, -56), (-58, -62.5)]   # the south edge is the sea wall; the north has the cliff citadel (the watch post and the night bell tower stand inside it)
 LOCKS = ["l1", "l2", "l3", "l4"]
-CELL = 1.5           # the cells of the ground inside the wall
+CELL = 1.5           # the cells of the base layer of the ground inside the wall (the terraces, the lots)
+RIM_IN = 23.55       # the inner edge of the rim of the Rock: the walls of the gorge stand inside it (the cells of the old ground reached this far)
+VCELL = 0.75         # the vertices of the ground field: half a cell, so that a terrace step is a slope one VCELL wide (land_field)
 SEA_Y = -7.3         # the water
 QUAY_Y = -6.0        # the paving of the quay, 1.3 m over the water
 STEP = 1.75          # the height of a terrace step of the ground inside the wall
@@ -151,6 +153,59 @@ class Street:
                 s = self.cum[i] + t * (self.cum[i + 1] - self.cum[i])
                 best = (d, self.height(s), s)
         return best
+
+
+def barycentric(x, z, xz):
+    """The barycentric weights of (x, z) in the triangle of the points xz."""
+    (x0, z0), (x1, z1), (x2, z2) = xz
+    d = (z1 - z2) * (x0 - x2) + (x2 - x1) * (z0 - z2)
+    a = ((z1 - z2) * (x - x2) + (x2 - x1) * (z - z2)) / d
+    b = ((z2 - z0) * (x - x2) + (x0 - x2) * (z - z2)) / d
+    return (a, b, 1.0 - a - b)
+
+
+def clip_by(poly, vals):
+    """Cuts a convex polygon (points as barycentric weights) by the linear function with the values `vals` at the corners of its triangle: (the part where it
+    is negative, the part where it is positive, the cut segment (wa, wb) or None)."""
+    f = [p[0] * vals[0] + p[1] * vals[1] + p[2] * vals[2] for p in poly]
+    neg, pos, cut = [], [], []
+    n = len(poly)
+    for q in range(n):
+        p, fp = poly[q], f[q]
+        r, fr = poly[(q + 1) % n], f[(q + 1) % n]
+        (neg if fp < 0.0 else pos).append(p)
+        if (fp < 0.0) != (fr < 0.0):
+            t = fp / (fp - fr)
+            m = tuple(p[c] + (r[c] - p[c]) * t for c in range(3))
+            neg.append(m)
+            pos.append(m)
+            cut.append(m)
+    neg = neg if len(neg) >= 3 else []
+    pos = pos if len(pos) >= 3 else []
+    return neg, pos, (tuple(cut[:2]) if len(cut) >= 2 and neg and pos else None)
+
+
+def street_field(st, X, Z):
+    """Street.dist for arrays of points: (the distance from the way, the height of the way at the nearest place)."""
+    best_d = np.full(np.shape(X), np.inf)
+    best_s = np.zeros(np.shape(X))
+    for i in range(2):
+        p, q = st.pts[i], st.pts[i + 1]
+        vx, vz = q[0] - p[0], q[1] - p[1]
+        L2 = vx * vx + vz * vz + 1e-12
+        t = np.clip(((X - p[0]) * vx + (Z - p[1]) * vz) / L2, 0.0, 1.0)
+        d = np.hypot(X - (p[0] + t * vx), Z - (p[1] + t * vz))
+        s = st.cum[i] + t * (st.cum[i + 1] - st.cum[i])
+        take = d < best_d
+        best_d = np.where(take, d, best_d)
+        best_s = np.where(take, s, best_s)
+    lo, hi = st.fa, st.length - st.fb
+    if hi - lo < 1e-6:
+        return best_d, np.full(np.shape(X), st.ya)
+    t = np.clip((best_s - lo) / (hi - lo), 0.0, 1.0)
+    if st.fa > 0.0 and st.fb > 0.0:
+        t = t * t * (3.0 - 2.0 * t)
+    return best_d, st.ya + (st.yb - st.ya) * t
 
 
 def make_streets():
@@ -894,17 +949,51 @@ class Town:
 
     # ---- the terraces: the ground inside the wall as flat cells with walls between them
     def terrace(self, x, z):
-        """The height of the terrace that holds (x, z): the ground of the plan taken to steps of STEP, with the steps moved by an offset that changes from block to block (13 m)."""
-        base = self.ground.y(x, z)
-        off = STEP * 0.95 * (h01(int(math.floor(x / 13.0)), int(math.floor(z / 13.0)), 91) - 0.5)
-        t = round((base + off) / STEP) * STEP
-        for st in self.stairs:                       # beside a stair the terraces rise and fall by one step in 3 m: the wall between two of them is never more than one step high
+        """The height of the terrace that holds (x, z): the level of terrace_raw taken to steps of STEP (the field cuts the ground along the same levels)."""
+        return round(self.terrace_raw(x, z) / STEP) * STEP
+
+    def terrace_raw(self, x, z):
+        """The ground of the plan before it is taken to steps, held within one step and a little of every stair beside it (3 m of distance for each further step),
+        so that the wall between a stair and a terrace beside it is never much more than a step high."""
+        g = self.ground.y(x, z)
+        for st in self.stairs:
             d, ys, _ = st.dist(x, z)
             e = d - st.hw
             if e < 12.0:
                 reach = STEP * (1.0 + max(0.0, e - 2.4) / 3.0)
-                t = min(max(t, round((ys - 0.45 - reach) / STEP) * STEP), round((ys - 0.45 + reach) / STEP) * STEP)
-        return t
+                g = min(max(g, ys - 0.45 - reach), ys - 0.45 + reach)
+        return g
+
+    def terrace_raw_grid(self, X, Z):
+        """terrace_raw for arrays of points."""
+        G = self.ground
+        P = np.stack([X.ravel(), Z.ravel()], axis=1)
+        num = np.zeros(len(P))
+        den = np.zeros(len(P))
+        for c in G.ctrl:                                     # the hill: the weighted mean of the control points
+            w = 1.0 / ((P[:, 0] - c[0]) ** 2 + (P[:, 1] - c[1]) ** 2 + 9.0) ** 1.25
+            num += w * c[2]
+            den += w
+        y0 = (num / den).reshape(X.shape)
+        bd = np.full(X.shape, np.inf)
+        by = np.zeros(X.shape)
+        for st in G.streets:
+            d, ys = street_field(st, X, Z)
+            take = d < bd
+            bd, by = np.where(take, d, bd), np.where(take, ys, by)
+        t = np.clip((bd - 2.2) / 9.0, 0.0, 1.0)
+        t = t * t * (3.0 - 2.0 * t)
+        y0 = np.where(bd < 30.0, by + (y0 - by) * t, y0)
+        for (hx, hz, hy) in G.hubs:
+            d = np.hypot(X - hx, Z - hz)
+            t = np.clip((d - 7.0) / 6.0, 0.0, 1.0)
+            y0 = np.where(d < 13.0, hy + (y0 - hy) * t * t * (3.0 - 2.0 * t), y0)
+        for st in self.stairs:
+            d, ys = street_field(st, X, Z)
+            e = d - st.hw
+            reach = STEP * (1.0 + np.maximum(0.0, e - 2.4) / 3.0)
+            y0 = np.where(e < 12.0, np.minimum(np.maximum(y0, ys - 0.45 - reach), ys - 0.45 + reach), y0)
+        return y0
 
     def district_at(self, x, z):
         if not hasattr(self, "node_xy"):
@@ -947,7 +1036,6 @@ class Town:
         nx, nz = len(xs) - 1, len(zs) - 1
         H = np.full((nz, nx), np.nan)
         K = np.full((nz, nx), "", dtype=object)          # '' outside; void (the Rock and its gorge); hole (under a stair); else the kind of the top
-        W = np.zeros((nz, nx), bool)                       # the cells of the ways and the squares: their top is the field of the ways (way_height), not flat
         streets = G.streets
         for j in range(nz):
             for i in range(nx):
@@ -977,22 +1065,11 @@ class Town:
                     v = -(cx - ch["c"][0]) * ch["ax"][1] + (cz - ch["c"][1]) * ch["ax"][0]
                     if abs(u) < ch["hl"] + 0.6 and abs(v) < ch["hw"] + 0.6:
                         chamber = ch
-                if st_ is not None and dh < 1.0:                 # under a way: the ground is never over its slab anywhere in the cell (a
-                    ys = min(st_.dist(cx + ax_ * CELL / 2, cz + az_ * CELL / 2)[1] for ax_ in (-1, 1) for az_ in (-1, 1))   # cell of 1.5 m on a slope
-                if hub is not None and not (st_ is not None and dh < 1.0 and abs(ys - hub) > 0.1):    # would stand through it: a lip across the way)
-                    H[j, i], K[j, i] = hub - 0.05, "ground"
-                    W[j, i] = True
-                elif st_ is not None and st_.kind == "stair" and dh < 0.7:
-                    H[j, i], K[j, i] = ys - 1.8, "hole"
-                elif st_ is not None and st_.kind == "stair" and dh < 2.4:
-                    H[j, i], K[j, i] = math.floor((ys - 0.45) * 4.0) / 4.0, "ground"          # the ground beside a stair follows it: its cheek wall is a low one
-                elif st_ is not None and dh < 1.0:
-                    H[j, i], K[j, i] = ys, "ground"
-                    W[j, i] = st_.kind not in ("wall", "stair")
-                elif chamber is not None:
+                if chamber is not None and not (st_ is not None and dh < 1.0):
                     H[j, i], K[j, i] = chamber["y"] - 2.3, "basin"
-                else:
-                    H[j, i], K[j, i] = self.terrace(cx, cz), "terr"
+                else:                                            # the base layer: the terraces; the ways, squares and stairs are written over it (land_field)
+                    H[j, i] = self.terrace(cx, cz)
+                    K[j, i] = "ground" if (hub is not None or (st_ is not None and dh < 2.4)) else "terr"
         for (px, pz, pr, py) in self.pads:                 # the flat places of the towers built in the world
             for j in range(max(0, int((pz - pr - zs[0]) // CELL)), min(nz, int((pz + pr - zs[0]) // CELL) + 2)):
                 for i in range(max(0, int((px - pr - xs[0]) // CELL)), min(nx, int((px + pr - xs[0]) // CELL) + 2)):
@@ -1015,116 +1092,167 @@ class Town:
                     if abs(u) < w / 2 + 1.0 and -1.0 <= v <= d + 1.0:
                         H[j, i], K[j, i] = lot["y"] - 0.06, "terr"
                         claimed.add((j, i))
-        self.H, self.K, self.W, self.xs, self.zs = H, K, W, xs, zs
-        self._corner = {}
-        for j, i in zip(*np.where(W)):                    # the middle of a cell of a way is on the field too (ground_y, the houses, the checks)
-            H[j, i] = self.way_height(xs[i] + CELL / 2, zs[j] + CELL / 2, H[j, i])
+        self.H, self.K, self.xs, self.zs = H, K, xs, zs
+        self.land_field()
+        for j in range(nz):                               # the cells keep the height of the field at their middle (the houses, the trees, the analysis)
+            for i in range(nx):
+                if K[j, i] not in ("", "void"):
+                    H[j, i] = self.ground_y(xs[i] + CELL / 2, zs[j] + CELL / 2)
+
+    # ---- the ground as one field (docs/ARCHITECTURE.md, The map tool): a grid of vertices VCELL apart over the town, each cell split in two triangles. Every
+    # region of the ground is a signed distance on the vertices (negative inside) and a height: the Rock's gorge (nothing), its rim, the paved ground of the ways
+    # and squares (one surface: each vertex takes the height of the nearest way or square), the basins of the locks, the pads of the towers and the lots of the
+    # houses; what none of them holds is a terrace, the ground of the plan cut along the levels of STEP. Each triangle is cut along the zero lines of the
+    # regions and the levels (linear in a triangle, so a cut is the same on both sides of an edge and the ground is closed), each piece is flat or follows its
+    # way, and a cut between two heights is a vertical wall. The walls follow the contours and the edges of the ways, not the grid.
+    def land_field(self):
+        xs_w = [p[0] for p in WALL]
+        zs_w = [p[1] for p in WALL]
+        vx = np.arange(math.floor((min(xs_w) - 3.0) / VCELL) * VCELL, max(xs_w) + 3.0, VCELL)
+        vz = np.arange(-61.0, max(zs_w) + 3.0, VCELL)
+        X, Z = np.meshgrid(vx, vz)
+        from matplotlib.path import Path
+        inside = Path(np.asarray(WALL, float)).contains_points(np.stack([X.ravel(), Z.ravel()], axis=1)).reshape(X.shape)
+        valid = inside.copy()
+        for dj, di in ((1, 0), (-1, 0), (0, 1), (0, -1)):  # one vertex over the line of the wall (inside its body, hidden): the ground meets the wall
+            valid |= np.roll(np.roll(inside, dj, 0), di, 1)
+        regions = []                                          # (kind, signed distance, height array, material)
+        r = np.hypot(X, Z)
+        regions.append(("void", r - RIM_IN, None, None))
+        regions.append(("rim", r - 27.3, np.full(X.shape, 14.0), "ground"))
+        ws = np.full(X.shape, np.inf)                          # the paved ground: the ways (a stair: the ramp under its steps) and the squares
+        wy = np.zeros(X.shape)
+        for st in self.ground.streets:
+            if st.kind == "wall":
+                continue
+            d, ys = street_field(st, X, Z)
+            e = d - st.hw - (0.0 if st.kind == "stair" else 0.25)
+            take = e < ws
+            ws, wy = np.where(take, e, ws), np.where(take, ys - (0.02 if st.kind == "stair" else 0.0), wy)
+        for (hx, hz, hy) in self.ground.hubs:
+            e = np.hypot(X - hx, Z - hz) - 8.2
+            take = (e < ws) & ~((ws < 0.0) & (e < 0.0))           # in a square the ways that run through it decide (they are level there)
+            ws, wy = np.where(take, e, ws), np.where(take, hy - 0.05, wy)
+        regions.append(("paved", ws, wy, "ground"))
+        for ch in self.chambers:
+            u = (X - ch["c"][0]) * ch["ax"][0] + (Z - ch["c"][1]) * ch["ax"][1]
+            v = -(X - ch["c"][0]) * ch["ax"][1] + (Z - ch["c"][1]) * ch["ax"][0]
+            regions.append(("basin", np.maximum(np.abs(u) - ch["hl"] - 0.6, np.abs(v) - ch["hw"] - 0.6), np.full(X.shape, ch["y"] - 2.3), "silt"))
+        for (px, pz, pr, py) in self.pads:
+            regions.append(("pad", np.hypot(X - px, Z - pz) - pr, np.full(X.shape, py - 0.06), None))
+        for lot in self.lots:
+            F_, fwd, w, d = lot["F"], lot["fwd"], lot["w"], lot["d"]
+            rx, rz = fwd[1], -fwd[0]
+            u = (X - F_[0]) * rx + (Z - F_[1]) * rz
+            v = (X - F_[0]) * fwd[0] + (Z - F_[1]) * fwd[1]
+            regions.append(("lot", np.maximum(np.abs(u) - (w / 2 + 1.0), np.maximum(-1.0 - v, v - d - 1.0)), np.full(X.shape, lot["y"] - 0.06), None))
+        for k, (kind, sd, hgt, mat) in enumerate(regions):   # no vertex exactly on a cut: a cut through a vertex would be a piece of no area
+            regions[k] = (kind, np.where(np.abs(sd) < 1e-4, 1e-4, sd), hgt, mat)
+        G = self.terrace_raw_grid(X, Z)
+        G = np.where(np.abs((G / STEP) % 1.0 - 0.5) < 1e-4, G + 2e-4, G)
+        # the regions that touch each cell (a region with no vertex inside it in a cell has no part of it there)
+        nzv, nxv = X.shape
+        touch = [[] for _ in range((nzv - 1) * (nxv - 1))]
+        for k, (_, sd, _, _) in enumerate(regions):
+            m = np.minimum(np.minimum(sd[:-1, :-1], sd[:-1, 1:]), np.minimum(sd[1:, :-1], sd[1:, 1:])) < 0.0
+            for c in np.flatnonzero(m):
+                touch[c].append(k)
+        self.vx, self.vz, self.Fvalid, self.regions, self.G, self.touch = vx, vz, valid, regions, G, touch
+
+    def cell_triangles(self, j, i):
+        """The two triangles of the cell (j, i) of the field as triples of vertex indices (j, i), split along its flatter diagonal of the ground."""
+        G = self.G
+        a, b, c, d = (j, i), (j, i + 1), (j + 1, i), (j + 1, i + 1)
+        if abs(G[a] - G[d]) <= abs(G[b] - G[c]):
+            return (a, c, d), (a, d, b)
+        return (a, c, b), (b, c, d)
+
+    def classify(self, tri, w, cands):
+        """The piece of a point of a triangle (barycentric weights w) and the height of the ground there."""
+        k = self.classify_piece(tri, w, cands)
+        return k, self.piece_height(k, tri, w)
+
+    def region_height(self, k, tri, w):
+        h = self.regions[k][2]
+        if h is None:
+            return None
+        return float(w[0] * h[tri[0]] + w[1] * h[tri[1]] + w[2] * h[tri[2]])
+
+    def field_at(self, x, z):
+        """The height of the ground at (x, z) as the mesh has it, or None where the field has nothing (outside the town, in the gorge)."""
+        if not hasattr(self, "regions"):
+            return None
+        i = int(math.floor((x - self.vx[0]) / VCELL))
+        j = int(math.floor((z - self.vz[0]) / VCELL))
+        if not (0 <= i < len(self.vx) - 1 and 0 <= j < len(self.vz) - 1) or not self.Fvalid[j:j + 2, i:i + 2].all():
+            return None
+        for tri in self.cell_triangles(j, i):
+            w = barycentric(x, z, [(self.vx[t[1]], self.vz[t[0]]) for t in tri])
+            if min(w) >= -1e-9:
+                k, h = self.classify(tri, w, self.touch[j * (len(self.vx) - 1) + i])
+                return h
+        return None
+
+    def ground_y(self, x, z):
+        if QUAY_X0 <= x <= QUAY_X1 and QUAY_Z0 <= z <= -61.0:
+            return QUAY_Y                                         # the paving of the quay
+        h = self.field_at(x, z)
+        if h is not None:
+            return h
+        return self.ground.y(x, z) if inside_wall(x, z, 0.0) else self.terrain.y(x, z)
 
     def way_height(self, x, z, fallback):
-        """The height of the ground of the ways and the squares at (x, z): the ground is carved to the ways (one surface, docs/DESIGN.md 7.16), so a body walks
-        the way and not a plate laid on terraces. The ways (not stairs, not the walk of the wall) whose edge is within 1.75 m and whose height there is within
-        1 m of the nearest one are blended by the inverse square of their distance. A square is level at its height within 7.5 m of its middle, off its ways:
-        between the edge of a way and the square the ground banks over 1.45 m (a way that climbs into a square meets it at its edge, and its bank is less
-        steep than a body stands on for a rise of up to 1.9 m). `fallback` when no way and no square is near."""
-        ways = []
-        for st in self.ground.streets:
-            if st.kind in ("wall", "stair"):
-                continue
-            d, ys, _ = st.dist(x, z)
-            e = max(0.0, d - st.hw)
-            if e < 1.75:
-                ways.append((e, ys))
-        squares = [(max(0.0, math.hypot(x - hx, z - hz) - 7.5), hy) for (hx, hz, hy) in self.ground.hubs]
-        squares = [c for c in squares if c[0] < 1.75]
-
-        def blend(cand):
-            e0, y0 = min(cand)
-            near = [(1.0 / (e + 0.25) ** 2, y) for e, y in cand if abs(y - y0) < 1.0]
-            return e0, sum(w * y for w, y in near) / sum(w for w, _ in near)
-        if not ways and not squares:
-            return fallback
-        if not squares:
-            return blend(ways)[1]
-        hy = blend(squares)[1]
-        if not ways:
-            return hy
-        ew, yw = blend(ways)
-        t = min(1.0, max(0.0, (ew - 0.3) / 1.45))
-        t = t * t * (3.0 - 2.0 * t)
-        return yw * (1.0 - t) + hy * t
+        """The height a body walks at on the ground at (x, z), or `fallback` where the field has nothing."""
+        h = self.field_at(x, z)
+        return fallback if h is None else h
 
     def carved(self, x, z):
-        """True when the ground at (x, z) is a cell of a way or a square (its top is the field of the ways): a way there needs no slab of its own."""
-        i = int(math.floor((x - self.xs[0]) / CELL))
-        j = int(math.floor((z - self.zs[0]) / CELL))
-        return 0 <= i < len(self.xs) - 1 and 0 <= j < len(self.zs) - 1 and bool(self.W[j, i])
-
-    def corner(self, j, i, cj, ci):
-        """The height of a corner (cj, ci in 0 or 1) of the cell (j, i): the field of the ways for a cell of a way (shared by its neighbours, so the ground of
-        the ways is one surface), the flat height of the cell else."""
-        if not self.W[j, i]:
-            return float(self.H[j, i])
-        key = (j + cj, i + ci)
-        if key not in self._corner:
-            self._corner[key] = self.way_height(self.xs[i + ci], self.zs[j + cj], float(self.H[j, i]))
-        return self._corner[key]
+        """True where the ground has a floor: a way there is written into it and needs no slab of its own (not over the gorge, not outside the wall)."""
+        return self.field_at(x, z) is not None
 
     def emit_land(self):
+        """The ground: each triangle of the field cut along its regions and levels (land_field), each piece drawn at its height, a wall on each cut between two
+        heights; where the field ends (under the wall) its edge goes 3 m down."""
         S = self.S
-        ends = [p for st in self.streets if st.kind == "stair" for p in (st.pts[0], st.pts[-1])] + [(0.0, -61.0)]    # and the head of the stair of the sea gate
-
-        def keep_bare(x, z):
-            """No coping here: at the head of a stair, or on a way (a coping across a way is a lip of 0.16 m over its slab)."""
-            return any(math.hypot(x - ex, z - ez) < 3.0 for ex, ez in ends) or any(st.dist(x, z)[0] < st.hw + 0.8 for st in self.ground.streets)
         H, K, xs, zs = self.H, self.K, self.xs, self.zs
         nz, nx = H.shape
+        vx, vz, V = self.vx, self.vz, self.Fvalid
         wallmat = {"SF": "stone_b", "W": "stone_b", "E": "stone_dark", "N": "stone", "R": "stone_wall"}
-        for j in range(nz):
-            for i in range(nx):
-                k = K[j, i]
-                if k in ("", "void", "hole"):
-                    continue
-                x0, x1, z0, z1 = xs[i], xs[i + 1], zs[j], zs[j + 1]
-                h = H[j, i]
-                c00, c01, c10, c11 = (self.corner(j, i, 0, 0), self.corner(j, i, 0, 1), self.corner(j, i, 1, 0), self.corner(j, i, 1, 1))  # (z, x)
-                dist = self.district_at(x0 + CELL / 2, z0 + CELL / 2)
-                top = STYLE[dist]["terr"] if k == "terr" else ("silt" if k == "basin" else "ground")
-                if self.W[j, i] and abs(c00 + c11 - c01 - c10) > 0.01:     # a warped cell: two triangles along its flatter diagonal
-                    S.tri((x0, c00, z0), (x0, c10, z1), (x1, c11, z1), top)
-                    S.tri((x0, c00, z0), (x1, c11, z1), (x1, c01, z0), top)
-                else:
-                    S.quad((x0, c00, z0), (x0, c10, z1), (x1, c11, z1), (x1, c01, z0), top)
-                # the faces down to each neighbour, from this cell's edge to the neighbour's (only where this one is higher)
-                for (di, dj, fc) in ((1, 0, "e"), (-1, 0, "w"), (0, 1, "n"), (0, -1, "s")):
-                    ii, jj = i + di, j + dj
-                    if fc == "e":
-                        own = ((x1, c01, z0), (x1, c11, z1))
-                    elif fc == "w":
-                        own = ((x0, c10, z1), (x0, c00, z0))
-                    elif fc == "n":
-                        own = ((x1, c11, z1), (x0, c10, z1))
-                    else:
-                        own = ((x0, c00, z0), (x1, c01, z0))
-                    if 0 <= ii < nx and 0 <= jj < nz and K[jj, ii] == "void":
+        ncx = len(vx) - 1
+        cells = V[:-1, :-1] & V[:-1, 1:] & V[1:, :-1] & V[1:, 1:]
+        stats = [0, 0]
+        for j, i in zip(*np.where(cells)):
+            cands = self.touch[j * ncx + i]
+            dist = self.district_at(vx[i] + VCELL / 2, vz[j] + VCELL / 2)
+            for tri in self.cell_triangles(j, i):
+                xz = [(vx[t[1]], vz[t[0]]) for t in tri]
+                for poly, k, cuts in self.cut_triangle(tri, cands):
+                    if not isinstance(k, tuple) and self.regions[k][0] == "void":
                         continue
-                    if 0 <= ii < nx and 0 <= jj < nz and K[jj, ii] not in ("",):
-                        nb = []
-                        for p in own:                                     # the neighbour's height at the same corner
-                            ci_ = 1 if abs(p[0] - xs[ii + 1]) < 1e-6 else 0
-                            cj_ = 1 if abs(p[2] - zs[jj + 1]) < 1e-6 else 0
-                            nb.append(self.corner(jj, ii, cj_, ci_) if K[jj, ii] not in ("hole",) else float(H[jj, ii]))
-                    else:
-                        nb = [p[1] - 2.5 for p in own]
-                    lo = [min(n_, p[1]) for n_, p in zip(nb, own)]
-                    if max(p[1] - l_ for p, l_ in zip(own, lo)) <= 0.02:
+                    pts = []
+                    for w in poly:
+                        x, z = w[0] * xz[0][0] + w[1] * xz[1][0] + w[2] * xz[2][0], w[0] * xz[0][1] + w[1] * xz[1][1] + w[2] * xz[2][1]
+                        pts.append((x, self.piece_height(k, tri, w), z))
+                    mat = self.piece_material(k, dist)
+                    for q in range(1, len(pts) - 1):
+                        S.tri(pts[0], pts[q], pts[q + 1], mat)
+                    stats[0] += len(pts) - 2
+                    for wa, wb in cuts:                      # the walls of the cuts of this piece: against what is on their other side
+                        stats[1] += self.emit_cut_wall(tri, xz, cands, k, wa, wb, wallmat[dist])
+
+        def drawn(j, i):
+            return 0 <= j < len(vz) - 1 and 0 <= i < len(vx) - 1 and bool(cells[j, i])
+        for j in range(len(vz)):                             # the edge of the field: down 3 m (under the wall, hidden from inside)
+            for i in range(len(vx)):
+                for jj, ii, sides in ((j, i + 1, ((j - 1, i), (j, i))), (j + 1, i, ((j, i - 1), (j, i)))):
+                    if jj >= len(vz) or ii >= len(vx) or not (V[j, i] and V[jj, ii]) or drawn(*sides[0]) == drawn(*sides[1]):
                         continue
-                    (a0, b0) = own
-                    q = ((a0[0], lo[0], a0[2]), (b0[0], lo[1], b0[2]), (b0[0], b0[1], b0[2]), (a0[0], a0[1], a0[2]))
-                    S.quad(*q, wallmat[dist] if k == "terr" else "stone_wall")
-                    drop = min(p[1] - l_ for p, l_ in zip(own, lo))
-                    if k != "basin" and drop > 0.9 and not self.W[j, i]:   # a retaining wall is dressed: a coping and a pilaster
-                        if not keep_bare(x0 + CELL / 2, z0 + CELL / 2):
-                            self.dress_wall(fc, x0, x1, z0, z1, max(lo), h, i * 7 + j * 13)
+                    ya, yb = self.field_at(vx[i], vz[j]), self.field_at(vx[ii], vz[jj])
+                    if ya is None or yb is None:
+                        continue
+                    pa, pb = (vx[i], ya, vz[j]), (vx[ii], yb, vz[jj])
+                    S.quad(pa, pb, (pb[0], pb[1] - 3.0, pb[2]), (pa[0], pa[1] - 3.0, pa[2]), "stone_wall")
+        self.stats["ground"] = stats
         for j in range(nz):                                  # trees in the gardens of the west and the cypresses of the terraces
             for i in range(nx):
                 if K[j, i] != "terr":
@@ -1138,25 +1266,91 @@ class Town:
                 elif dist == "E" and h01(i, j, 64) < 0.03:
                     tree(S, cx, H[j, i], cz, "round", i * 131 + j)
 
-    def dress_wall(self, fc, x0, x1, z0, z1, lo, h, seed):
-        """The dressing of one face of a retaining wall (docs/DESIGN.md 7.19): a coping along the top and a pilaster on the face (one cell in two). A wall
-        top has no hedge: a row of boxes on every terrace edge read as clutter at the height of the eye (2026-12-02)."""
-        S = self.S
-        o = 0.35                                          # how far the pilaster stands out
-        if fc in ("e", "w"):
-            xf = x1 if fc == "e" else x0
-            sg = 1.0 if fc == "e" else -1.0
-            S.box(min(xf - sg * 0.3, xf + sg * 0.1), max(xf - sg * 0.3, xf + sg * 0.1), h - 0.02, h + 0.16, z0, z1, "stone")
-            if seed % 2 == 0:
-                zc = (z0 + z1) / 2
-                S.box(min(xf, xf + sg * o), max(xf, xf + sg * o), lo, h, zc - 0.28, zc + 0.28, "stone")
-        else:
-            zf = z1 if fc == "n" else z0
-            sg = 1.0 if fc == "n" else -1.0
-            S.box(x0, x1, h - 0.02, h + 0.16, min(zf - sg * 0.3, zf + sg * 0.1), max(zf - sg * 0.3, zf + sg * 0.1), "stone")
-            if seed % 2 == 0:
-                xc = (x0 + x1) / 2
-                S.box(xc - 0.28, xc + 0.28, lo, h, min(zf, zf + sg * o), max(zf, zf + sg * o), "stone")
+    # ---- the cutting of a triangle of the ground (land_field)
+
+    def cut_triangle(self, tri, cands):
+        """The pieces of a triangle: [(polygon in barycentric weights, k, cuts)], k the index of a region or ("t", level) for a terrace, cuts the segments
+        (wa, wb) along which the piece was cut from the rest of the triangle."""
+        out = []
+        rest = [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)]
+        for k in cands:
+            sd = self.regions[k][1]
+            vals = (sd[tri[0]], sd[tri[1]], sd[tri[2]])
+            inside, outside, cut = clip_by(rest, vals)
+            if inside:
+                out.append((inside, k, [cut] if cut else []))
+            rest = outside
+            if not rest:
+                return out
+        g = (self.G[tri[0]], self.G[tri[1]], self.G[tri[2]])
+        lo = math.floor(min(g) / STEP + 0.5)
+        hi = math.floor(max(g) / STEP + 0.5)
+        for level in range(lo, hi):                          # the terraces, from the lowest: each cut from the rest at its upper level line
+            t = (level + 0.5) * STEP
+            vals = (g[0] - t, g[1] - t, g[2] - t)
+            inside, outside, cut = clip_by(rest, vals)
+            if inside:
+                out.append((inside, ("t", level), [cut] if cut else []))
+            rest = outside
+            if not rest:
+                return out
+        out.append((rest, ("t", hi), []))
+        return out
+
+    def piece_height(self, k, tri, w):
+        if isinstance(k, tuple):
+            return k[1] * STEP
+        return self.region_height(k, tri, w)
+
+    def piece_material(self, k, dist):
+        if isinstance(k, tuple):
+            return STYLE[dist]["terr"]
+        mat = self.regions[k][3]
+        return mat if mat is not None else STYLE[dist]["terr"]
+
+    def emit_cut_wall(self, tri, xz, cands, k, wa, wb, mat):
+        """The wall along a cut (wa, wb) of the piece k: in parts of at most 0.4 m, each from the piece's height to the height of what is on the other side (a
+        point a millimetre over the cut). Returns the triangles drawn."""
+        pa = (wa[0] * xz[0][0] + wa[1] * xz[1][0] + wa[2] * xz[2][0], wa[0] * xz[0][1] + wa[1] * xz[1][1] + wa[2] * xz[2][1])
+        pb = (wb[0] * xz[0][0] + wb[1] * xz[1][0] + wb[2] * xz[2][0], wb[0] * xz[0][1] + wb[1] * xz[1][1] + wb[2] * xz[2][1])
+        L = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
+        if L < 1e-4:
+            return 0
+        drawn = 0
+        n = max(1, int(math.ceil(L / 0.4)))
+        nx_, nz_ = -(pb[1] - pa[1]) / L, (pb[0] - pa[0]) / L
+        for s in range(n):
+            a = [wa[q] + (wb[q] - wa[q]) * s / n for q in range(3)]
+            b = [wa[q] + (wb[q] - wa[q]) * (s + 1) / n for q in range(3)]
+            mx = (pa[0] + (pb[0] - pa[0]) * (s + 0.5) / n, pa[1] + (pb[1] - pa[1]) * (s + 0.5) / n)
+            other = None
+            for sg in (1.0, -1.0):                           # both sides of the cut: the one that is not this piece
+                w = barycentric(mx[0] + sg * nx_ * 1e-3, mx[1] + sg * nz_ * 1e-3, xz)
+                if min(w) < -1e-6:
+                    continue
+                kk = self.classify_piece(tri, w, cands)
+                if kk != k:
+                    other = kk
+            if other is None or (not isinstance(other, tuple) and self.regions[other][0] == "void"):
+                continue
+            ya = (self.piece_height(k, tri, a), self.piece_height(other, tri, a))
+            yb = (self.piece_height(k, tri, b), self.piece_height(other, tri, b))
+            if max(abs(ya[0] - ya[1]), abs(yb[0] - yb[1])) < 0.01:
+                continue
+            xa = (a[0] * xz[0][0] + a[1] * xz[1][0] + a[2] * xz[2][0], a[0] * xz[0][1] + a[1] * xz[1][1] + a[2] * xz[2][1])
+            xb = (b[0] * xz[0][0] + b[1] * xz[1][0] + b[2] * xz[2][0], b[0] * xz[0][1] + b[1] * xz[1][1] + b[2] * xz[2][1])
+            self.S.quad((xa[0], ya[0], xa[1]), (xb[0], yb[0], xb[1]), (xb[0], yb[1], xb[1]), (xa[0], ya[1], xa[1]), mat)
+            drawn += 2
+        return drawn
+
+    def classify_piece(self, tri, w, cands):
+        """The piece of a triangle that holds a point (barycentric w), as cut_triangle names it."""
+        for k in cands:
+            sd = self.regions[k][1]
+            if w[0] * sd[tri[0]] + w[1] * sd[tri[1]] + w[2] * sd[tri[2]] < 0.0:
+                return k
+        g = w[0] * self.G[tri[0]] + w[1] * self.G[tri[1]] + w[2] * self.G[tri[2]]
+        return ("t", int(math.floor(g / STEP + 0.5)))
 
     def prune_lots(self):
         """Takes out the houses that would stand on a base of more than 2.2 m or be buried more than 2.6 m in the slope, and returns how many (the buildings of landmarks stay)."""
@@ -1198,14 +1392,6 @@ class Town:
         lot["maxfloors"] = cap
         return cap
 
-    def ground_y(self, x, z):
-        if QUAY_X0 <= x <= QUAY_X1 and QUAY_Z0 <= z <= -61.0:
-            return QUAY_Y                                         # the paving of the quay
-        i = int(math.floor((x - self.xs[0]) / CELL))
-        j = int(math.floor((z - self.zs[0]) / CELL))
-        if 0 <= i < len(self.xs) - 1 and 0 <= j < len(self.zs) - 1 and self.K[j, i] not in ("", "void", "hole"):
-            return float(self.H[j, i])
-        return self.ground.y(x, z) if inside_wall(x, z, 0.0) else self.terrain.y(x, z)
 
     # ---- the analysis: where a body can go (the proof that no way leads out of the town) and what the eye sees (the reveals)
     GRID_CS = 1.5
@@ -1794,14 +1980,7 @@ class Town:
                         for side in (0, 1):
                             a, b = top[0][side], top[1][side]
                             S.quad(a, b, (b[0], b[1] - drop, b[2]), (a[0], a[1] - drop, a[2]), "stone_dark", world)
-                    else:                                         # a way on the ground: the ground is carved to it (way_height); its paving is laid on it
-                        lift = [[(p[0], self.way_height(p[0], p[2], p[1] - 0.06) + 0.03, p[2]) for p in pair] for pair in top]
-                        S.quad(lift[0][0], lift[0][1], lift[1][1], lift[1][0], "paving", world)
-                        for side in (0, 1):                      # the kerb along its edge, a line of stone laid on the paving
-                            a, b = lift[0][side], lift[1][side]
-                            a2 = (a[0] + (lift[0][1 - side][0] - a[0]) * 0.07, a[1] + 0.01, a[2] + (lift[0][1 - side][2] - a[2]) * 0.07)
-                            b2 = (b[0] + (lift[1][1 - side][0] - b[0]) * 0.07, b[1] + 0.01, b[2] + (lift[1][1 - side][2] - b[2]) * 0.07)
-                            S.quad(a, b, b2, a2, "kerb", world)
+                    # else: a way on the ground is written into the ground field (land_field): the ground is the way, paved where it runs
                     self.solids.append(("slab", p0[0], p0[1], y0 - 0.6, st))
             pc, tg, y = st.at(st.length / 2)
             da, db = mg.NODES[st.a][1], mg.NODES[st.b][1]

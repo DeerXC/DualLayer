@@ -7,7 +7,8 @@ Five kinds, each counted in A and in B on the town of the game (the six puzzle s
     hole        a cell of 0.5 m inside the wall with nothing under it at all, though cells round it have a floor: the sky is seen through the ground
     floater     a solid piece inside the wall that touches nothing: no other piece and no floor within 0.15 m of it (a box in the air)
     sunk        a way of the plan with something solid more than SUNK over its walking height (a wall, a stair or a box through the paving)
-    raised      a way whose side stands more than 0.3 m clear of the ground beside it (a plate in the air, its underside seen)
+    raised      a way built as a slab (over the gorge, outside the ground) whose side stands more than 0.3 m clear of the ground beside it (a plate in the
+                air, its underside seen); a way written into the ground has no slab
     lip         along the middle of a way, a rise between two looks 0.25 m apart that is more than the step of the body (0.45 m): a place a body must jump
 
 A count is a number of cells of 0.5 m (holes), of pieces (floaters) or of places along the ways (sunk, raised: one for each 0.5 m; lip: one for each rise). `dlmap check --full` holds each count to
@@ -308,7 +309,8 @@ def ways(m, world, floors, solids):
                 if top is not None and st.kind != "stair":
                     sunk.append((x, z, top - yy))
                     break
-            if st.kind not in ("stair", "wall"):                     # a stair has its cheeks, the walk of the wall its wall: they are high on purpose
+            slab = not (hasattr(world, "carved") and world.carved(px, pz))   # a way written into the ground has no slab to stand clear of it
+            if slab and st.kind not in ("stair", "wall"):            # a stair has its cheeks, the walk of the wall its wall: they are high on purpose
                 for side in (-1.0, 1.0):
                     x, z = px + nx_ * side * (st.hw + 0.4), pz + nz_ * side * (st.hw + 0.4)
                     yy = surface(world, st, px + nx_ * side * st.hw, pz + nz_ * side * st.hw, y)
