@@ -39,6 +39,8 @@ PAL.update({"plaster_sand": (0.93, 0.83, 0.64), "plaster_teal": (0.56, 0.74, 0.7
 KINDS.update({k: "plaster" for k in ("plaster_sand", "plaster_teal", "plaster_ochre", "plaster_pink", "plaster_blue", "plaster_terra", "plaster_pale", "plaster_grey", "plaster_brick",
                                      "terr_sf", "terr_w", "terr_e", "terr_n", "terr_r", "sand", "scrub", "pine")})
 PAL.update({"mast": PAL["iron"], "mast_glass": PAL["glass"], "ramp": PAL["stone_dark"]})
+PAL.update({"paving": PAL["ground"], "kerb": PAL["stone"]})          # the paving and the kerb laid on the carved ground of a way: drawn, not solid
+KINDS.update({"paving": KINDS.get("ground", "stone"), "kerb": KINDS.get("stone", "stone")})
 PAL.update({"tread_" + k: v for k, v in list(PAL.items())})
 KINDS.update({"tread_" + k: v for k, v in list(KINDS.items())})
 KINDS.update({"foam": "plaster", "slate": "tile", "slate_far": "tile", "roof_dark": "tile", "rock": "stone", "rock_dark": "stone"})
@@ -602,11 +604,13 @@ def stair_solid(S, p0, p1, ya, yb, hw, world="both", mat="stone", cheek="stone_w
     m = S.mark()
     S.prism_x(prof, -hw, hw, "tread_" + mat, world)                    # the steps are drawn ...
     S.prism_x([(-L / 2, ya - 0.02), (L / 2, yb - 0.02), (L / 2, base), (-L / 2, base)], -hw + 0.02, hw - 0.02, "ramp", world)   # ... and the body walks the ramp under their noses
-    if cheeks:
-        top = [(-L / 2, ya + 0.85), (L / 2, yb + 0.85)]
+    if cheeks:                                            # the cheek walls stop short of each end, where the stair meets its landings and the ways that join there
+        cut = min(1.5, 0.2 * L)
+        c0, c1 = -L / 2 + cut, L / 2 - cut
+        y0c, y1c = ya + (yb - ya) * cut / L + 0.85, yb - (yb - ya) * cut / L + 0.85
         for sx0, sx1 in ((hw, hw + 0.45), (-hw - 0.45, -hw)):
-            S.prism_x([(-L / 2, base), (top[0][0], top[0][1]), (top[1][0], top[1][1]), (L / 2, base)], sx0, sx1, cheek, world)
-            S.prism_x([(-L / 2, top[0][1]), (-L / 2, top[0][1] + 0.12), (L / 2, top[1][1] + 0.12), (L / 2, top[1][1])], sx0 - 0.06, sx1 + 0.06, "stone", world)
+            S.prism_x([(c0, base), (c0, y0c), (c1, y1c), (c1, base)], sx0, sx1, cheek, world)
+            S.prism_x([(c0, y0c), (c0, y0c + 0.12), (c1, y1c + 0.12), (c1, y1c)], sx0 - 0.06, sx1 + 0.06, "stone", world)
     ang = math.degrees(math.atan2(p1[0] - p0[0], p1[1] - p0[1]))
     S.rot(m, (0, 0, 0), (0, 1, 0), -ang)
     S.shift(m, ((p0[0] + p1[0]) / 2, 0, (p0[1] + p1[1]) / 2))
@@ -943,6 +947,7 @@ class Town:
         nx, nz = len(xs) - 1, len(zs) - 1
         H = np.full((nz, nx), np.nan)
         K = np.full((nz, nx), "", dtype=object)          # '' outside; void (the Rock and its gorge); hole (under a stair); else the kind of the top
+        W = np.zeros((nz, nx), bool)                       # the cells of the ways and the squares: their top is the field of the ways (way_height), not flat
         streets = G.streets
         for j in range(nz):
             for i in range(nx):
@@ -976,12 +981,14 @@ class Town:
                     ys = min(st_.dist(cx + ax_ * CELL / 2, cz + az_ * CELL / 2)[1] for ax_ in (-1, 1) for az_ in (-1, 1))   # cell of 1.5 m on a slope
                 if hub is not None and not (st_ is not None and dh < 1.0 and abs(ys - hub) > 0.1):    # would stand through it: a lip across the way)
                     H[j, i], K[j, i] = hub - 0.05, "ground"
+                    W[j, i] = True
                 elif st_ is not None and st_.kind == "stair" and dh < 0.7:
                     H[j, i], K[j, i] = ys - 1.8, "hole"
                 elif st_ is not None and st_.kind == "stair" and dh < 2.4:
                     H[j, i], K[j, i] = math.floor((ys - 0.45) * 4.0) / 4.0, "ground"          # the ground beside a stair follows it: its cheek wall is a low one
                 elif st_ is not None and dh < 1.0:
-                    H[j, i], K[j, i] = math.floor(ys * 4.0) / 4.0 - 0.04, "ground"
+                    H[j, i], K[j, i] = ys, "ground"
+                    W[j, i] = st_.kind not in ("wall", "stair")
                 elif chamber is not None:
                     H[j, i], K[j, i] = chamber["y"] - 2.3, "basin"
                 else:
@@ -1008,7 +1015,59 @@ class Town:
                     if abs(u) < w / 2 + 1.0 and -1.0 <= v <= d + 1.0:
                         H[j, i], K[j, i] = lot["y"] - 0.06, "terr"
                         claimed.add((j, i))
-        self.H, self.K, self.xs, self.zs = H, K, xs, zs
+        self.H, self.K, self.W, self.xs, self.zs = H, K, W, xs, zs
+        self._corner = {}
+        for j, i in zip(*np.where(W)):                    # the middle of a cell of a way is on the field too (ground_y, the houses, the checks)
+            H[j, i] = self.way_height(xs[i] + CELL / 2, zs[j] + CELL / 2, H[j, i])
+
+    def way_height(self, x, z, fallback):
+        """The height of the ground of the ways and the squares at (x, z): the ground is carved to the ways (one surface, docs/DESIGN.md 7.16), so a body walks
+        the way and not a plate laid on terraces. The ways (not stairs, not the walk of the wall) whose edge is within 1.75 m and whose height there is within
+        1 m of the nearest one are blended by the inverse square of their distance. A square is level at its height within 7.5 m of its middle, off its ways:
+        between the edge of a way and the square the ground banks over 1.45 m (a way that climbs into a square meets it at its edge, and its bank is less
+        steep than a body stands on for a rise of up to 1.9 m). `fallback` when no way and no square is near."""
+        ways = []
+        for st in self.ground.streets:
+            if st.kind in ("wall", "stair"):
+                continue
+            d, ys, _ = st.dist(x, z)
+            e = max(0.0, d - st.hw)
+            if e < 1.75:
+                ways.append((e, ys))
+        squares = [(max(0.0, math.hypot(x - hx, z - hz) - 7.5), hy) for (hx, hz, hy) in self.ground.hubs]
+        squares = [c for c in squares if c[0] < 1.75]
+
+        def blend(cand):
+            e0, y0 = min(cand)
+            near = [(1.0 / (e + 0.25) ** 2, y) for e, y in cand if abs(y - y0) < 1.0]
+            return e0, sum(w * y for w, y in near) / sum(w for w, _ in near)
+        if not ways and not squares:
+            return fallback
+        if not squares:
+            return blend(ways)[1]
+        hy = blend(squares)[1]
+        if not ways:
+            return hy
+        ew, yw = blend(ways)
+        t = min(1.0, max(0.0, (ew - 0.3) / 1.45))
+        t = t * t * (3.0 - 2.0 * t)
+        return yw * (1.0 - t) + hy * t
+
+    def carved(self, x, z):
+        """True when the ground at (x, z) is a cell of a way or a square (its top is the field of the ways): a way there needs no slab of its own."""
+        i = int(math.floor((x - self.xs[0]) / CELL))
+        j = int(math.floor((z - self.zs[0]) / CELL))
+        return 0 <= i < len(self.xs) - 1 and 0 <= j < len(self.zs) - 1 and bool(self.W[j, i])
+
+    def corner(self, j, i, cj, ci):
+        """The height of a corner (cj, ci in 0 or 1) of the cell (j, i): the field of the ways for a cell of a way (shared by its neighbours, so the ground of
+        the ways is one surface), the flat height of the cell else."""
+        if not self.W[j, i]:
+            return float(self.H[j, i])
+        key = (j + cj, i + ci)
+        if key not in self._corner:
+            self._corner[key] = self.way_height(self.xs[i + ci], self.zs[j + cj], float(self.H[j, i]))
+        return self._corner[key]
 
     def emit_land(self):
         S = self.S
@@ -1027,32 +1086,45 @@ class Town:
                     continue
                 x0, x1, z0, z1 = xs[i], xs[i + 1], zs[j], zs[j + 1]
                 h = H[j, i]
+                c00, c01, c10, c11 = (self.corner(j, i, 0, 0), self.corner(j, i, 0, 1), self.corner(j, i, 1, 0), self.corner(j, i, 1, 1))  # (z, x)
                 dist = self.district_at(x0 + CELL / 2, z0 + CELL / 2)
                 top = STYLE[dist]["terr"] if k == "terr" else ("silt" if k == "basin" else "ground")
-                S.quad((x0, h, z0), (x0, h, z1), (x1, h, z1), (x1, h, z0), top)
+                if self.W[j, i] and abs(c00 + c11 - c01 - c10) > 0.01:     # a warped cell: two triangles along its flatter diagonal
+                    S.tri((x0, c00, z0), (x0, c10, z1), (x1, c11, z1), top)
+                    S.tri((x0, c00, z0), (x1, c11, z1), (x1, c01, z0), top)
+                else:
+                    S.quad((x0, c00, z0), (x0, c10, z1), (x1, c11, z1), (x1, c01, z0), top)
+                # the faces down to each neighbour, from this cell's edge to the neighbour's (only where this one is higher)
                 for (di, dj, fc) in ((1, 0, "e"), (-1, 0, "w"), (0, 1, "n"), (0, -1, "s")):
                     ii, jj = i + di, j + dj
-                    if 0 <= ii < nx and 0 <= jj < nz:
-                        kn = K[jj, ii]
-                        if kn == "void":
-                            continue
-                        lo = H[jj, ii] if kn != "" else h - 2.5
-                    else:
-                        lo = h - 2.5
-                    if not (h > lo + 0.02):
-                        continue
                     if fc == "e":
-                        q = ((x1, lo, z0), (x1, lo, z1), (x1, h, z1), (x1, h, z0))
+                        own = ((x1, c01, z0), (x1, c11, z1))
                     elif fc == "w":
-                        q = ((x0, lo, z1), (x0, lo, z0), (x0, h, z0), (x0, h, z1))
+                        own = ((x0, c10, z1), (x0, c00, z0))
                     elif fc == "n":
-                        q = ((x1, lo, z1), (x0, lo, z1), (x0, h, z1), (x1, h, z1))
+                        own = ((x1, c11, z1), (x0, c10, z1))
                     else:
-                        q = ((x0, lo, z0), (x1, lo, z0), (x1, h, z0), (x0, h, z0))
+                        own = ((x0, c00, z0), (x1, c01, z0))
+                    if 0 <= ii < nx and 0 <= jj < nz and K[jj, ii] == "void":
+                        continue
+                    if 0 <= ii < nx and 0 <= jj < nz and K[jj, ii] not in ("",):
+                        nb = []
+                        for p in own:                                     # the neighbour's height at the same corner
+                            ci_ = 1 if abs(p[0] - xs[ii + 1]) < 1e-6 else 0
+                            cj_ = 1 if abs(p[2] - zs[jj + 1]) < 1e-6 else 0
+                            nb.append(self.corner(jj, ii, cj_, ci_) if K[jj, ii] not in ("hole",) else float(H[jj, ii]))
+                    else:
+                        nb = [p[1] - 2.5 for p in own]
+                    lo = [min(n_, p[1]) for n_, p in zip(nb, own)]
+                    if max(p[1] - l_ for p, l_ in zip(own, lo)) <= 0.02:
+                        continue
+                    (a0, b0) = own
+                    q = ((a0[0], lo[0], a0[2]), (b0[0], lo[1], b0[2]), (b0[0], b0[1], b0[2]), (a0[0], a0[1], a0[2]))
                     S.quad(*q, wallmat[dist] if k == "terr" else "stone_wall")
-                    if k != "basin" and h - lo > 0.9:                    # a retaining wall is dressed: a coping and a pilaster
+                    drop = min(p[1] - l_ for p, l_ in zip(own, lo))
+                    if k != "basin" and drop > 0.9 and not self.W[j, i]:   # a retaining wall is dressed: a coping and a pilaster
                         if not keep_bare(x0 + CELL / 2, z0 + CELL / 2):
-                            self.dress_wall(fc, x0, x1, z0, z1, lo, h, i * 7 + j * 13)
+                            self.dress_wall(fc, x0, x1, z0, z1, max(lo), h, i * 7 + j * 13)
         for j in range(nz):                                  # trees in the gardens of the west and the cypresses of the terraces
             for i in range(nx):
                 if K[j, i] != "terr":
@@ -1714,14 +1786,22 @@ class Town:
                     top = []
                     for (n_, (px, pz, y)) in (((-t0[1], t0[0]), (p0[0], p0[1], y0)), ((-t1[1], t1[0]), (p1[0], p1[1], y1))):
                         top.append(((px + n_[0] * st.hw, y + 0.06, pz + n_[1] * st.hw), (px - n_[0] * st.hw, y + 0.06, pz - n_[1] * st.hw)))
-                    S.quad(top[0][0], top[0][1], top[1][1], top[1][0], "ground", world)
-                    drop = 0.9 if st.kind == "wall" else 0.6
-                    for side in (0, 1):                          # the sides of the slab go down: it is a paved way and not a sheet over the ground
-                        a, b = top[0][side], top[1][side]
-                        S.quad(a, b, (b[0], b[1] - drop, b[2]), (a[0], a[1] - drop, a[2]), "stone_dark", world)
-                        a2 = (a[0] + (top[0][1 - side][0] - a[0]) * 0.07, a[1] + 0.02, a[2] + (top[0][1 - side][2] - a[2]) * 0.07)
-                        b2 = (b[0] + (top[1][1 - side][0] - b[0]) * 0.07, b[1] + 0.02, b[2] + (top[1][1 - side][2] - b[2]) * 0.07)
-                        S.quad(a, b, b2, a2, "stone", world)       # the kerb along its edge
+                    if st.kind == "wall" or not all(self.carved(p[0], p[2]) for pair in top for p in pair):
+                        # the walk of the wall, and a way where the ground is not carved to it (a bridge over the gorge, a way over a stair's hole):
+                        # a slab, solid, with its sides
+                        drop = 0.9 if st.kind == "wall" else 0.6
+                        S.quad(top[0][0], top[0][1], top[1][1], top[1][0], "ground", world)
+                        for side in (0, 1):
+                            a, b = top[0][side], top[1][side]
+                            S.quad(a, b, (b[0], b[1] - drop, b[2]), (a[0], a[1] - drop, a[2]), "stone_dark", world)
+                    else:                                         # a way on the ground: the ground is carved to it (way_height); its paving is laid on it
+                        lift = [[(p[0], self.way_height(p[0], p[2], p[1] - 0.06) + 0.03, p[2]) for p in pair] for pair in top]
+                        S.quad(lift[0][0], lift[0][1], lift[1][1], lift[1][0], "paving", world)
+                        for side in (0, 1):                      # the kerb along its edge, a line of stone laid on the paving
+                            a, b = lift[0][side], lift[1][side]
+                            a2 = (a[0] + (lift[0][1 - side][0] - a[0]) * 0.07, a[1] + 0.01, a[2] + (lift[0][1 - side][2] - a[2]) * 0.07)
+                            b2 = (b[0] + (lift[1][1 - side][0] - b[0]) * 0.07, b[1] + 0.01, b[2] + (lift[1][1 - side][2] - b[2]) * 0.07)
+                            S.quad(a, b, b2, a2, "kerb", world)
                     self.solids.append(("slab", p0[0], p0[1], y0 - 0.6, st))
             pc, tg, y = st.at(st.length / 2)
             da, db = mg.NODES[st.a][1], mg.NODES[st.b][1]

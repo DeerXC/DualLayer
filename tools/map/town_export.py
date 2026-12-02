@@ -27,8 +27,8 @@ import town_view as tv  # noqa: E402
 
 SKIP = {"sea"}                                           # the game draws its own sea (at the level of `sea`)
 SOFT = {"leaf", "leaf_dark", "olive_leaf", "bloom", "bloom2", "scrub", "pine", "cloth_blue", "cloth_cream", "cloth_ochre", "cloth_red", "banner_e", "banner_n", "banner_r", "banner_sf",
-        "banner_w", "rope", "sail", "puddle", "foam", "ring", "mast", "mast_glass"}
-GROUND = {"ground", "kerb", "ramp"}                              # what a street or a square is paved with: the plan shows it as a street
+        "banner_w", "rope", "sail", "puddle", "foam", "ring", "mast", "mast_glass", "paving", "kerb"}
+GROUND = {"ground", "ramp"}                                      # what a street or a square is paved with: the plan shows it as a street
 TERRAINISH = {"ramp", "ground", "grass", "sand", "hill", "terr_e", "terr_n", "terr_r", "terr_sf", "terr_w", "rock", "rock_dark", "silt", "bed"}
 WATER = {"water"}
 SHINES_A = {"glass_lit", "lantern", "ring"}
@@ -88,7 +88,7 @@ def make_town(world, state="b0", at=None, layer="B"):
     out.add_triangles(T, moments, kinds, np.array([index[m] for m in mats], np.uint16))
 
     out.places = [(name, float(x), float(y), float(z)) for (name, _, x, z, y, _) in mg.NODES.values()]
-    out.streets = street_list()
+    out.streets = street_list(world)
     out.plan = plan_of(T, mats, moments, kinds, n, world)
     walkable = (kinds != dlt.OVERLAY) & (kinds != dlt.WATER) & (n[:, 1] > 0.6) & ((moments & (dlt.B if layer.upper() == "B" else dlt.A)) != 0)
     floors = Floors(T[walkable])
@@ -126,12 +126,25 @@ class Floors:
         return best
 
 
-def street_list():
-    """The ways of the plan as the streets of the game: a stair is a stair; a way that is only in one moment or is a drop or a link is still a line to be walked."""
+def street_list(world):
+    """The ways of the plan as the streets of the game: a stair is a stair; a way that is only in one moment or is a drop or a link is still a line to be walked.
+    A way that the town builds on the ground follows the line it is built on (its middle bends a little: town_view.Street), every 1.5 m, at the height a body
+    walks there (the ground carved to the ways); the others are the straight line between their places."""
+    built = {(st.a, st.b): st for st in world.streets} if hasattr(world, "streets") else {}
     out = []
     for a, b, kind, moments, one in mg.EDGES:
-        (xa, za, ya), (xb, zb, yb) = mg.place(a), mg.place(b)
-        out.append(("%s-%s %s" % (a, b, kind), 1 if kind == "stair" else 2, 2.4, np.array([(xa, ya, za), (xb, yb, zb)], np.float32)))
+        st = built.get((a, b))
+        if st is not None and kind not in ("stair", "wall"):
+            n = max(2, int(math.ceil(st.length / 1.5)) + 1)
+            pts = []
+            for k in range(n):
+                (x, z), _, y = st.at(st.length * k / (n - 1))
+                pts.append((x, world.way_height(x, z, y), z))
+            line = np.array(pts, np.float32)
+        else:
+            (xa, za, ya), (xb, zb, yb) = mg.place(a), mg.place(b)
+            line = np.array([(xa, ya, za), (xb, yb, zb)], np.float32)
+        out.append(("%s-%s %s" % (a, b, kind), 1 if kind == "stair" else 2, 2.4, line))
     return out
 
 

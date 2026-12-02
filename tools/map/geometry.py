@@ -6,7 +6,7 @@ Five kinds, each counted in A and in B on the town of the game (the six puzzle s
 
     hole        a cell of 0.5 m inside the wall with nothing under it at all, though cells round it have a floor: the sky is seen through the ground
     floater     a solid piece inside the wall that touches nothing: no other piece and no floor within 0.15 m of it (a box in the air)
-    sunk        a way of the plan whose slab is crossed by something solid standing over it (the ground or a wall through the paving)
+    sunk        a way of the plan with something solid more than SUNK over its walking height (a wall, a stair or a box through the paving)
     raised      a way whose side stands more than 0.3 m clear of the ground beside it (a plate in the air, its underside seen)
     lip         along the middle of a way, a rise between two looks 0.25 m apart that is more than the step of the body (0.45 m): a place a body must jump
 
@@ -31,6 +31,8 @@ RECORD = os.path.join(HERE, "geometry_counts.json")
 KINDS = ("hole", "floater", "sunk", "raised", "lip")
 CELL = 0.5            # UNITS: metres of a cell of the grids
 STEP = 0.45           # UNITS: metres: Player::Settings::stepHeight
+SUNK = 0.3            # UNITS: metres: a solid more than this over the walking height of a way stands through it (less is the ground's own triangulation
+                      # of the carved way: the body walks it as a bump)
 TOUCH = 0.15          # UNITS: metres: a piece nearer than this to another touches it
 MOMENTS = {"A": ("both", "A"), "B": ("both", "B", "B0")}
 
@@ -275,8 +277,16 @@ def floaters(m):
     return out
 
 
+def surface(world, st, x, z, y):
+    """The height that a body walks at on a way at (x, z): the ground carved to the ways (town_view.Town.way_height) for a way on the ground, the way itself
+    for a stair or the walk of the wall."""
+    if st.kind in ("stair", "wall") or not hasattr(world, "way_height"):
+        return y
+    return world.way_height(x, z, y)
+
+
 def ways(m, world, floors, solids):
-    """(sunk, raised): along each way of the plan (every 0.5 m, at its middle and at both edges): something solid over its slab by more than 0.08 m (sunk), and, at each edge, the
+    """(sunk, raised): along each way of the plan (every 0.5 m, at its middle and at both edges): something solid more than SUNK over its walking height (sunk), and, at each edge, the
     ground 0.4 m outside more than 0.3 m under the bottom of its side (raised: the side of a slab goes 0.6 m down). Not on a stair or on the walk of the wall,
     which stand high on purpose."""
     sunk, raised = [], []
@@ -293,16 +303,18 @@ def ways(m, world, floors, solids):
                 continue
             for side in (-0.9, 0.0, 0.9):
                 x, z = px + nx_ * side * st.hw, pz + nz_ * side * st.hw
-                top = solids.under(x, z, y + 0.08, y + 2.2)
+                yy = surface(world, st, x, z, y)
+                top = solids.under(x, z, yy + SUNK, yy + 2.2)
                 if top is not None and st.kind != "stair":
-                    sunk.append((x, z, top - y))
+                    sunk.append((x, z, top - yy))
                     break
             if st.kind not in ("stair", "wall"):                     # a stair has its cheeks, the walk of the wall its wall: they are high on purpose
                 for side in (-1.0, 1.0):
                     x, z = px + nx_ * side * (st.hw + 0.4), pz + nz_ * side * (st.hw + 0.4)
-                    g = floors.under(x, z, y - 6.0, y + 0.3)
-                    if g is not None and g < y + 0.06 - drop - 0.3:
-                        raised.append((x, z, y - g))
+                    yy = surface(world, st, px + nx_ * side * st.hw, pz + nz_ * side * st.hw, y)
+                    g = floors.under(x, z, yy - 6.0, yy + 0.3)
+                    if g is not None and g < yy + 0.06 - drop - 0.3:
+                        raised.append((x, z, yy - g))
                         break
             s += 0.5
     return sunk, raised
@@ -318,6 +330,7 @@ def lips(m, world, floors):
         s = 0.25
         while s < st.length - 0.25:
             (px, pz), _, y = st.at(s)
+            y = surface(world, st, px, pz, y)
             g = floors.under(px, pz, y - 1.0, y + 1.0)
             if g is not None and last is not None and g - last > STEP and inside_town(np.array([px]), np.array([pz]))[0]:
                 out.append((px, pz, g - last))
