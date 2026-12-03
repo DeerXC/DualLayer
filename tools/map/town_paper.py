@@ -204,6 +204,15 @@ def check_spec():
     check(ts.WALL_BREAK_GAP > gap + 0.5, "the break of the wall walk (%.1f m) is wider than the furthest jump (%.1f m)" % (ts.WALL_BREAK_GAP, gap))
     check(ts.WALL_OVER_INSIDE >= 2 * jump and ts.WALL_OVER_OUTSIDE >= 15, "the wall cannot be climbed out of (7.4)")
     check(ts.TOWER_TOP > ts.TIERS[3][1] + 20, "the tower stands well over the citadel")
+
+    # the direction: the sea south, the town climbing north, the gorge east, the tower north of the start
+    heights = [ts.TIERS[t] for t in sorted(ts.TIERS)]
+    check(all(a[1] < b[1] and a[3] < b[3] for a, b in zip(heights, heights[1:])), "each tier is higher and further north than the one below it")
+    check(ts.TIERS[0][1] - ts.SEA_Y >= ts.QUAY_OVER_SEA and ts.HARBOUR_BOX[1] > ts.SEA_Y - 10, "the quay stands over the sea")
+    check(all(v[2] > ts.WALL_BOX[2] for v in ts.PLACES.values() if v[1] == "gorge"), "the gorge is east of the town")
+    sx, sz = ts.PLACES[ts.START][2], ts.PLACES[ts.START][3]
+    tx, tz = ts.LANDMARKS["tower"][1], ts.LANDMARKS["tower"][2]
+    check(abs(math.degrees(math.atan2(tx - sx, tz - sz))) < 45, "from the start the tower lies within 45 degrees of north")
     return check
 
 
@@ -257,12 +266,14 @@ def draw_compact(out):
                 ax.text(x0 + 1, z1 - 2.5, "tier %d  %s  %.0f m" % (t, n, h), fontsize=10, weight="bold")
             pos = {k: (v[2], v[3]) for k, v in ts.PLACES.items()}
         else:
-            for t, (n, h, x0, _z0, x1, _z1) in ts.TIERS.items():
-                ax.plot([x0, x1], [h, h], color="#3a3128", lw=4)
-                ax.text(x0, h + 0.8, "tier %d  %s" % (t, n), fontsize=10, weight="bold")
-            tx, tz = ts.LANDMARKS["tower"][1], ts.TIERS[3][1]
-            ax.add_patch(Rectangle((tx - 2.5, tz), 5, ts.TOWER_TOP - tz, color="#a8977f"))
-            pos = {k: (v[2], v[4]) for k, v in ts.PLACES.items()}
+            ax.add_patch(Rectangle((-16, ts.SEA_Y - 4), 16 + ts.HARBOUR_BOX[1], 4, color="#7fa7c9"))
+            for t, (n, h, _x0, z0, _x1, z1) in ts.TIERS.items():
+                top = max(v[4] for v in ts.PLACES.values() if v[1] == t)          # the market street climbs to the east fork
+                ax.plot([z0, z1], [h, top if t == 1 else h], color="#3a3128", lw=4)
+                ax.text(z0, h + 0.8, "tier %d  %s" % (t, n), fontsize=10, weight="bold")
+            tz, ty = ts.LANDMARKS["tower"][2], ts.TIERS[3][1]
+            ax.add_patch(Rectangle((tz - 2.5, ty), 5, ts.TOWER_TOP - ty, color="#a8977f"))
+            pos = {k: (v[3], v[4]) for k, v in ts.PLACES.items()}
         for a, b, moments, one_way, _k, puzzle in ts.WAYS:
             (xa, ya), (xb, yb) = pos[a], pos[b]
             ax.annotate("", xy=(xb, yb), xytext=(xa, ya), arrowprops=dict(arrowstyle="-|>" if one_way else "-", color=COLOURS[moments], lw=3,
@@ -283,8 +294,8 @@ def draw_compact(out):
         for m, label in ((("AB", "both moments"), ("A", "A only (the evening)"), ("B", "B only (the present)"))):
             ax.plot([], [], color=COLOURS[m], lw=3, label=label)
         ax.plot([], [], color="#5a5148", lw=3, ls="--", label="one way")
-        ax.legend(loc="upper right", fontsize=9, title="red: puzzle   green: reveal   *: dead end", title_fontsize=9)
-        ax.set_title("the compact town, %s (drawn from tools/map/town_spec.py)" % ("in plan, metres" if kind == "plan" else "in section, west to east, height in metres"),
+        ax.legend(loc="upper right" if kind == "plan" else "upper left", fontsize=9, title="red: puzzle   green: reveal   *: dead end", title_fontsize=9)
+        ax.set_title("the compact town, %s (drawn from tools/map/town_spec.py)" % ("in plan, metres" if kind == "plan" else "in section, south (the sea) to north, height in metres; the gorge east of the town is folded in"),
                      fontsize=13, weight="bold")
         ax.grid(alpha=0.2)
         path = os.path.join(out, "compact_%s.png" % kind)

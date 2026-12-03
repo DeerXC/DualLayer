@@ -1,12 +1,16 @@
 """town_spec.py - the compact town of docs/DESIGN.md 7 and 8 as data: tiers, places, ways, obstacles, puzzles, loops, reveals and dead ends.
 
 Only numbers and names live here; the checks and the pictures are in town_paper.py (`python tools/dlmap.py spec`). Every number of the
-map is set in this file and nowhere else. A place is (x, z, y) in metres: x east, z north (uphill), y up, as the game (left-handed, Y up).
+map is set in this file and nowhere else. A place is (x, z, y) in metres: x east, z north (uphill), y up, as the game (left-handed, Y up;
+yaw 0 looks north). The sea is south of the town and the gorge east of it; the town climbs from the sea to the north, so it faces the
+low sun of A, which stands in the south-west (tools/map/dlt.py A_SUN_FROM), and the first frame looks north at the tower with the sun behind.
 The sizes are targets, to be judged in clay (DESIGN 14).
 """
 
 # ------------------------------------------------------------------------------------------------------------------------------- the ground
 # The wall closes the town on three sides; the harbour lies south of it, the gorge east of it (DESIGN 7.2).
+SEA_Y = 0.0                                   # the water; heights of this file are over it (the old town had it at -7.3: the export shifts)
+QUAY_OVER_SEA = 1.0                           # the paving of the quay over the water, at least
 WALL_BOX = (-46.0, 16.0, 37.0, 98.0)          # x0, z0, x1, z1 of the town inside the wall (the harbour wall is its south side)
 HARBOUR_BOX = (-44.0, 2.0, 12.0, 14.0)        # the quay, outside the wall and open to the sea
 GORGE_BOX = (38.0, 2.0, 52.0, 98.0)           # the gorge, outside the east wall, closed by its own cliffs (DESIGN 7.2)

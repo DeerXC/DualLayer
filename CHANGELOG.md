@@ -16,6 +16,7 @@ What was made, what was found on the way and what is not done, by milestone. Dai
 
 - Added (`tools/map/town_spec.py`, `tools/map/town_paper.py`, `python tools/dlmap.py spec`): the compact town as data (34 places, 39 ways, 17 obstacles, 6 puzzles, 3 loops, 4 reveals, 5 dead ends) and 281 checks; `dlmap check` runs them as its first row. The plan and section in `docs/DESIGN.md` 7 are drawn from the data (`compact_plan.png`, `compact_section.png`) and replace the drawings made by hand.
 - Changed (DESIGN 7.3 to 7.7, 8.2, 12, 14): what the checks found on paper. The lower loop runs by a bakery stair (it had no way of one moment on it); the lookout, the ledge of the apprentice and the depths of the cistern are short spurs, so each is a dead end with a gift; the sluice of puzzle 4 is turned beside the well (the cistern is locked and full in A); the drain and the cellar have their obstacles in the other moment; the large town leaves with slice (a), when the game gets its new town file, not in step 2.
+- Fixed (direction): the section is drawn from the sea in the south to the north, the way the town climbs (it was drawn west to east). The data names its directions (sea south, gorge east, yaw 0 north, the sun of A in the south-west behind the first frame) and the sea level; five checks hold them.
 - Not done: the town file, the game and the tests still hold the large town.
 
 ### 2026-12-03: the compact town replaces the large town
