@@ -1,6 +1,6 @@
 # Build
 
-How to build, run and check the game, and the offline tools. Controls and checks apply to the current build; what the [Design](DESIGN.md) specifies and is not built yet (the lens, the beacons, the three ways, the tower finale) is not listed here.
+How to build, run and check the game, and the offline tools. Controls and checks apply to the current build; what the [Design](DESIGN.md) specifies and is not built yet (the island, the four questions, the notebook, the people of the evening, the lens, the finale) is not listed here.
 
 ## Requirements
 
