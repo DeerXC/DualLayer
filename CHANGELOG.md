@@ -4,15 +4,6 @@ What was made, what was found on the way and what is not done, by milestone. Dai
 
 ## m2-layers (in progress)
 
-### 2026-12-03: the island on paper
-
-- Added (`tools/map/island_spec.py`, `tools/map/island_paper.py`, `python tools/dlmap.py island`, DESIGN 12 step 1): the island as data, as the design is written (23 places, 29 ways, 18 clues, five acts), held to 274 checks; `dlmap check` runs them as its first row. The rock is one dome and a place is given by bearing and height, so the spiral (about 350 m against the 380 of 7.3) and every line of sight are measured; the first frame is checked to hold the lighthouse, the wreck and the heap in one view of the camera of `config/default.ini`, which puts the start on the quay east of the sea stair and the cove of the sea gate at the west end, where the shore turns north. Pictures drawn from the data: `docs/images/island/island_paper.png` and `island_harbour.png` (slice a in plan, A and B).
-- Found (for the author, not changed in the design): where the design does not meet its own rules of 7.9, the rule is listed in `UNDER_REVIEW` and printed as a finding instead of a failure: the church and the summit have no loop, the summit no crossing of the moments, the crypt is named a dead end with a clue but 8 has no clue there, and from the west balcony the summit hides the market. A finding that starts to pass fails the check until it is taken out of the list.
-- Read (for the author): where two sentences of the design disagree, the data takes one reading and prints it (`READINGS`): the heap closes the quay from the start to the sea gate in B (7.4, 8.1, 10.6; 7.3 says both); the berth of the Alba is reached through the gate in B after Q1 (8.2; 7.3 has no way into it).
-- Removed: the compact town on paper (`town_spec.py`, `town_paper.py`, `dlmap spec` and its two pictures).
-- Removed from docs/DESIGN.md: what was left of the walled town (7.10, and its mentions in the preface, 6.12, 12 and 13). The design now describes only the island; the walled town the game still loads is a state of the build, recorded here and in the README.
-- Not done: the town file, the game and the tests still hold the walled town; slice a of the island replaces them (DESIGN 7.10, 12).
-
 ### 2026-12-03: the island and the knowledge lock (design)
 
 - Decided (the author): the walled town of map v3 is replaced by a small island on one spiral road (harbour, market, lanes, church, lighthouse; 23 places, seven hero buildings, about a quarter of the size), and the puzzles by a knowledge lock: the island is open from the start, every act can be done in the first minute, and the player learns in B what to do in A. People of A change their minds only when given proof they can check; there are no dialogue choices. The ending was left to the designer: a gift (the lantern is given to the lost child, whose light lights the lighthouse), not a twist in which the traveller caused the disaster, because that would break the causal rule.
@@ -21,35 +12,20 @@ What was made, what was found on the way and what is not done, by milestone. Dai
 - Checked on paper against the design's own rules, and changed while writing: the crew board of B was "freshly signed" after twelve years (now the office copy of the crew list, kept under a roof); a crate under the cracked lintel would be a ballast crate whose stone holds it (now a crate of apples, which leaves nothing); the spiral road "open in both moments" contradicted the passage that asks for a switch (now open from the start with one switch); the causeway led off the map (now ended at its first bend); the mason's blocks were across the square from the stair (now at its foot); a gift given early ended the game (now the save before the gift can be loaded).
 - Not done: nothing in code or data. The game, the map tool and the tests still have the town of 2026-12-02 and its plan; they are removed when slice a of the island replaces them (docs/DESIGN.md 7.10, 12).
 
-### 2026-12-03: the compact town on paper
+### 2026-12-03: an open island, dreamy light, the documents put right (design)
 
-- Added (`tools/map/town_spec.py`, `tools/map/town_paper.py`, `python tools/dlmap.py spec`): the compact town as data (34 places, 39 ways, 17 obstacles, 6 puzzles, 3 loops, 4 reveals, 5 dead ends) and 281 checks; `dlmap check` runs them as its first row. The plan and section in `docs/DESIGN.md` 7 are drawn from the data (`compact_plan.png`, `compact_section.png`) and replace the drawings made by hand.
-- Changed (DESIGN 7.3 to 7.7, 8.2, 12, 14): what the checks found on paper. The lower loop runs by a bakery stair (it had no way of one moment on it); the lookout, the ledge of the apprentice and the depths of the cistern are short spurs, so each is a dead end with a gift; the sluice of puzzle 4 is turned beside the well (the cistern is locked and full in A); the drain and the cellar have their obstacles in the other moment; the large town leaves with slice (a), when the game gets its new town file, not in step 2.
-- Fixed (direction): the section is drawn from the sea in the south to the north, the way the town climbs (it was drawn west to east). The data names its directions (sea south, gorge east, yaw 0 north, the sun of A in the south-west behind the first frame) and the sea level; five checks hold them.
-- Not done: the town file, the game and the tests still hold the large town.
+- Decided (the author): the island is not one spiral road. It is an open island of six districts (harbour, market, lanes, church, summit, shore) joined by a net of streets, stairs, roofs, shore paths and caves; what is seen can be reached; exploring is rewarded with views, stories, ways, clues, dark places, favours and the child's chalk marks (DESIGN 2, 7). The opening and the ending are short films in the engine, built after the play (5). The look aims at dreamy light on a painted world: backlight and rims, skies with depth, visible air, glow, reflections; B becomes a night of passing showers with stars between them (6.3, 6.10, 6.11). The four questions keep their story; environmental storytelling is written as three layers of time and a thread for each person (9); guidance leads by the island first (10).
+- Changed (DESIGN, mechanics): the switch works while the lantern is the traveller's, carried or set down, and ends when it is given (3.1, 3.2); the lantern lights dark places and can be picked up in either moment; a clamber onto ledges up to 2.0 m with a top (3.7); what closes a way is higher than 2.6 m (11); principle 13 promises that no act can make a question unanswerable instead of an undo.
+- Resolved (DESIGN, the review of the island as first written): the heap closes the quay toward the sea gate in B (7.3, 7.4, 8.1 agreed); the Alba's berth is reached through the gate after Q1; the stone of T2 stops above the water line; the traveller comes by boat and the causeway is walked to its first bend; the crypt, the summit and the church have their loops, crossings and rewards; the tower has a door on the church square, so the rope of Q3 is carried a few steps; setting the lantern down at the crates is a clue and giving it is the finale (5.2); the crawl space falls into a cellar, not a cistern; the lock keeper guards the winch himself (no key); the lighthouse of the mainland is lit; dark places for the lantern are named; the concept paintings of earlier maps are not references for the island.
+- Changed (documents): the design describes only the island; the feel of the body is written once, in the config and Conventions; Build, Architecture, Conventions and the README follow (the step up of 0.45 m, the state of the build, the references).
+- Removed: `docs/images/island/island_plan.png` (the spiral).
+- Not done: `tools/map/island_spec.py` and its pictures still hold the spiral of the first island and pass their checks against it; they are rewritten to the net in step 1 of DESIGN 12 (KI-42). The game, the map tool and the tests still hold the walled town (KI-38).
 
-### 2026-12-03: the compact town replaces the large town
+### 2026-12-03: from map v3 to the island (condensed)
 
-- Decided (the author): the design of the large town (map v3, three districts, three keepers and their keys, the signal mast, 26 puzzle cards) is replaced by a compact town: four tiers on a hill, an east gorge, two hard gates (the sea gate and the bell tower) and a free lower town between them, three loops, six puzzles in five acts, and an ending in which the beacon of the tower is lit and the fleet comes home (docs/DESIGN.md 1, 4, 5, 7, 8).
-- Added (DESIGN principle 6, 7.5): the past is shut by people, the present by time; every obstacle of the plan is marked with its moment and cause.
-- Changed (DESIGN): rewritten for the compact town; sections other than 3 are renumbered; the section and plan of the town are `docs/images/map/town_section.png` and `town_plan.png`; `docs/images/map/map_v3.png` is deleted. The references of BUILD.md and the status of the README follow.
-- Not done: the map tool, the town file, the tests (`firstminute`, `map`, the plan and the cards) and the game still hold the large town; they are replaced in step 2 of DESIGN 12.
-
-### 2026-12-03: the design frozen, map v3 decided
-
-- Decided (the author): map v3 (docs/DESIGN.md 7.16): the Rock a crag at the back of the town, a river gorge outside the east wall, one chain of water from the aqueduct to the harbour, the way of B only through the cistern and a dry conduit to a lift inside the Rock; the land gate stays in the north-west; a sixth reveal on wall tower 2; a narrow cleft between the theatre and the Rock crossed by the east bridge. 27 places move; every way, loop, gate and card stays (paper: plan 97 of 97, cards 121 of 121).
-- Added (DESIGN 0): how the work is done: where to start, what is frozen and how a frozen item changes (a proposal approved before any code), four gates before a push, map numbers in data, vertical slices.
-- Changed (DESIGN): the old structure (a Rock in a ring of water in the middle of the town), the ink-and-flat look and the history of replaced plans are taken out of 6.10, 7.2, 7.16, 7.18, 7.19, 12, 13 and 14; the figure of map v3 is `docs/images/map/map_v3.png`.
-- Not done: the generator still builds the town of 2026-12-02; map v3 is built from step 3 of 12.
-
-### 2026-12-03: map v2 taken back
-
-- Found (the logic tests on the runner, after the push of the north scarp): the body walked 33 ways of the plan in A, under `kWalkedA` (35), where the commit before walked 35. Two ways were lost, measured with g++ on both commits: `wle-gt` (the drop from the wall lane to the garden terrace, by the north scarp) and `es-eb` (the walk to the east bridge, by the raised Rock). The Python checks had passed; the C++ walk of the body had not been run before the push.
-- Seen (the author): the gorge round the Rock reads as a ring of water with no way in and no source, and the raised Rock as a drum on a drum.
-- Changed: the ground, the Rock and the landmarks are as they were on 2026-12-02 (`town_view.py`, `map_graph.py`, `landmarks.py`, the geometry record); the north scarp, the crag, the raised plaza and the shorter night bell tower are gone. The map is redesigned from the concept overview as map v3, on paper first.
-- Kept: the painted look of 6.10; the geometry finds its pieces in numpy alone (no SciPy).
-- Known: the pictures of the quay (`docs/images/quay`) were deleted by the commit of the scarp by mistake and are restored from the commit before it.
-- Process: a change to the map is pushed only after `dlmap check --full` and `tools/run_tests.py` both pass.
+- In one day the map was redesigned four times on paper: map v3 of the walled town (with section 0 of the design: how the work is done, what is frozen, four gates, map numbers in data, vertical slices), a compact town of four tiers, and an island on one spiral road with a knowledge lock and four questions. Each was replaced before it was built; their plans, cards, figures and scripts are gone. `tools/map/island_spec.py` and `dlmap island` came from the last of them.
+- Taken back the same day: map v2 (a north scarp and a raised Rock), after the logic tests on the runner showed two ways of the plan lost (`kWalkedA`); a map change is pushed only after `dlmap check --full` and the logic tests pass.
+- Learned: a picture drawn outside the game is not a test of the game; a scheme must be checked against its own rules before it is presented; a design that is replaced is removed with its code, data and words.
 
 ### 2026-12-03: ways that meet only at places, stairs between landings
 
@@ -223,9 +199,10 @@ The first group is the biggest risk: a lot of code has been built without a Wind
 | KI-07 | Most logic tests build without `/WX`. | Turn `/WX` on test by test once a run shows no warning. |
 | KI-01 | Shaders are compiled at run time from `shaders/`. | Accepted; precompile for the delivery build. |
 | KI-38 | The island is designed and not built: the game loads the walled town of 2026-12-02, and the map tool, the route solver and the tests hold the old plan (map\_graph.py, puzzle\_cards.py, kWalkedA). | Slice a of docs/DESIGN.md 12: the island on paper as data with the checks of 7.9, then the harbour; the old plan and its code go with it (7.10). |
-| KI-39 | Comments in the code quote sections 4, 5, 7 and 8 of the removed design (listed by the update script of 2026-12-03). | Correct each with the code it belongs to when that code is replaced. |
+| KI-39 | Comments in the code quote sections 4, 5, 7, 8 and 12 of earlier designs (listed by the update script of 2026-12-03). | Correct each with the code it belongs to when that code is replaced. |
 | KI-40 | The overlay font has no Japanese; the lines of the people and the notebook need it. | Make a font of the needed glyphs (a few hundred characters) before slice a is played. |
 | KI-41 | The ledger has no rows for rope (tarred keeps, raw rots), paper (keeps under a roof) or a crate of produce (rots away), which Q1 to Q3 use. | Add the rows with tests in tests/test\_ledger.cpp before the questions are built. |
+| KI-42 | `tools/map/island_spec.py`, `island_paper.py` and the pictures of `dlmap island` hold the spiral of the first island, not the open island of the design. | Rewrite the plan as a net in step 1 of docs/DESIGN.md 12, with the checks of 7.10. |
 
 Closed with the old plan (2026-12-03): KI-09, KI-18, KI-16, KI-15, KI-14, KI-33, KI-35, KI-36, KI-37. Their plan (the three ways, the gates in series, the keeper rows, the ways of the plan walked, the cards, the tower) was removed from the design.
 
