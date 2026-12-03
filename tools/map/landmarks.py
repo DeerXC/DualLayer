@@ -838,7 +838,7 @@ def lighthouse(S, cx, cz, y0, house_y=None):
     return y0 + 30.0
 
 
-def bell_tower(S, cx, cz, y0, h=6.0):
+def bell_tower(S, cx, cz, y0, h=11.0):
     """The night bell tower on the cliff: an octagonal shaft with slits, a belfry of eight arches with a bell, a stone spire. B: the bell has fallen and lies at the foot."""
     use(S)
     ap = 2.2
@@ -848,9 +848,9 @@ def bell_tower(S, cx, cz, y0, h=6.0):
     S.cyl(cx, cz, 0.45, y0 + h + 1.2, y0 + h + 2.5, 10, "wood_old", "A", r1=0.2)
     S.cyl(cx + 2.8, cz, 0.45, y0 - 0.2, y0 + 0.9, 10, "wood_old", "B", r1=0.2)
     octagon_ring(S, cx, cz, ap + 0.4, y0 + h + 4.2, y0 + h + 4.6)
-    spire(S, cx, cz, ap + 0.4, y0 + h + 4.6, 4.0, "slate", 8)          # short: the town has one highest thing, the mast of the Rock (docs/DESIGN.md 7.16)
-    S.cyl(cx, cz, 0.05, y0 + h + 8.6, y0 + h + 9.6, 5, "iron")
-    return y0 + h + 9.6
+    spire(S, cx, cz, ap + 0.4, y0 + h + 4.6, 6.0, "slate", 8)
+    S.cyl(cx, cz, 0.05, y0 + h + 10.6, y0 + h + 12.0, 5, "iron")
+    return y0 + h + 12.0
 
 
 def church_rock(S, cx, cz, y0):

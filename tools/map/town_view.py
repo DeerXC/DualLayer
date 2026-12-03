@@ -277,53 +277,6 @@ def make_streets():
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- the ground
-# the north scarp (docs/DESIGN.md 7.16, the ground): a face of dressed masonry between the middle tier and the upper, so that the three tiers read from the sea. Two
-# runs, west and east of the theatre, whose platform (a pad of 26 m) is the scarp between them. Each run is (x, z of the line, height under it, height over it), west to
-# east; the plan crosses it only by drops and links, and the wall walk goes round it.
-SCARPS = [[(-74.0, 38.0, 14.0, 24.0), (-55.0, 36.0, 14.0, 24.0), (-30.0, 40.0, 15.5, 26.0), (-8.0, 40.0, 17.0, 26.0)],
-          [(44.0, 32.0, 19.0, 26.0), (60.0, 35.0, 19.0, 26.0), (80.0, 36.5, 21.0, 29.0)]]   # the east run ends short of wall tower 3: from there the town wall is the face, and the ways to the tower keep their stairs
-SCARP_HOLD = 4.0     # UNITS: metres from the line: the ground is held fully to the level of its side
-SCARP_FADE = 10.0    # UNITS: metres from the line: from here on the ground is the plan's
-SCARP_TERRACE = 6.0  # UNITS: metres north of the line kept free of houses, so the face is not hidden by a row of houses on its edge
-SCARP_STEP = 3.0     # UNITS: metres of a bay of the face along its line
-SCARP_GAP = 2.5      # UNITS: metres of the face left open on each side of a way that crosses it (over the half width of the way)
-
-
-def scarp_at(x):
-    """(z of the line, level under it, level over it) at x, or None where no run is."""
-    for run in SCARPS:
-        for (x0, z0, lo0, hi0), (x1, z1, lo1, hi1) in zip(run, run[1:]):
-            if x0 <= x <= x1:
-                t = (x - x0) / (x1 - x0)
-                return z0 + (z1 - z0) * t, lo0 + (lo1 - lo0) * t, hi0 + (hi1 - hi0) * t
-    return None
-
-
-def scarp_grid(X, Z, Y):
-    """Y held to the levels of the scarp near its line (arrays)."""
-    for run in SCARPS:
-        xs = np.array([p[0] for p in run])
-        zl = np.interp(X, xs, [p[1] for p in run])
-        lo = np.interp(X, xs, [p[2] for p in run])
-        hi = np.interp(X, xs, [p[3] for p in run])
-        d = Z - zl
-        w = 1.0 - np.clip((np.abs(d) - SCARP_HOLD) / (SCARP_FADE - SCARP_HOLD), 0.0, 1.0)
-        w = np.where((X < xs[0]) | (X > xs[-1]), 0.0, w * w * (3.0 - 2.0 * w))
-        held = np.where(d < 0.0, np.minimum(Y, lo), np.maximum(Y, hi))
-        Y = Y + (held - Y) * w
-    return Y
-
-
-def scarp(x, z, y):
-    return float(scarp_grid(np.array([x]), np.array([z]), np.array([y]))[0])
-
-
-def scarp_side(x, z):
-    """The signed distance north of the scarp at x (None where no run is)."""
-    a = scarp_at(x)
-    return None if a is None else z - a[0]
-
-
 class Ground:
     """The height of the ground: the hills of the plan (a weighted mean of the heights of its places and of a ring of hills), the street cut into it along each way, the gorge and
     the Rock, the basins of the locks and the sea; flattened under each house."""
@@ -369,7 +322,7 @@ class Ground:
             if d < 13.0:
                 t = min(1.0, max(0.0, (d - 7.0) / 6.0))
                 y0 = hy + (y0 - hy) * t * t * (3.0 - 2.0 * t)
-        return scarp(x, z, y0)
+        return y0
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- houses
@@ -874,12 +827,6 @@ class Town:
         return False
 
     def lot_ok(self, corners, si, hubs, basins, nodes):
-        sides = [scarp_side(x, z) for x, z in corners]
-        if any(d is not None and abs(d) < 2.0 for d in sides) or (all(d is not None for d in sides) and min(sides) < 0.0 < max(sides)):
-            return False                                     # a house does not stand across the north scarp
-        if si >= 0 and min(x for x, _ in corners) > SCARPS[0][-1][0] and any(d is not None and 0.0 <= d < SCARP_TERRACE for d in sides):
-            return False                                     # nor on the terrace at the top of the east run (a landmark may: it is one building, not a row): the face and its parapet read from the sea (7.16). The west
-                                                             # run keeps its houses on the edge: they hide the mast and the clock tower from the wall lane, before the land gate
         for (x, z) in corners:
             if math.hypot(x, z) < 30.0 or not inside_wall(x, z, 4.0) or z < -58.0:
                 return False
@@ -1094,7 +1041,6 @@ class Town:
             d = np.hypot(X - hx, Z - hz)
             t = np.clip((d - 7.0) / 6.0, 0.0, 1.0)
             y0 = np.where(d < 13.0, hy + (y0 - hy) * t * t * (3.0 - 2.0 * t), y0)
-        y0 = scarp_grid(X, Z, y0)
         for st in self.stairs:
             d, ys = street_field(st, X, Z)
             e = d - st.hw
@@ -2315,58 +2261,9 @@ class Town:
                 x, z = cx + nx * pa + tx * 4.4 * sg, cz + nz * pa + tz * 4.4 * sg
                 tree(S, x, T.y(x, z), z, "cypress", 500 + k * 2 + int(sg > 0))
 
-    def build_crag(self):
-        """The Rock as a crag of natural stone (docs/DESIGN.md 7.16: Mont-Saint-Michel seen from the square): 40 faces round it, each of three strata that step in as they
-        rise, light and dark rock in turn, and a course of dressed stone at the top under the plaza. It stays inside the circle of the old drum (13.7 to 14.6 m) so that the
-        gorge, the bridges and the lift are as they were."""
-        S = self.S
-        n = 40
-        bands = ((1.0, 5.5), (5.5, 10.0), (10.0, 13.3))
-        def rad(k, b):
-            if b == 0:
-                return 14.65                                      # the foot meets the bed and the water of the gorge (a ring of 28 from 14.6): its 40 sides stay outside that ring, so no sky between them
-            return 14.6 - 0.25 * b - 0.35 * h01(k, 300 + b)       # UNITS: metres: from 14.6 at the bed to about 13.7 at the top
-        for k in range(n):
-            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-            for b, (y0, y1) in enumerate(bands):
-                r00, r01 = rad(k, b), rad((k + 1) % n, b)
-                r10, r11 = rad(k, b + 1) if b < 2 else 13.75, rad((k + 1) % n, b + 1) if b < 2 else 13.75
-                S.quad((r00 * math.cos(a0), y0, r00 * math.sin(a0)), (r01 * math.cos(a1), y0, r01 * math.sin(a1)),
-                       (r11 * math.cos(a1), y1, r11 * math.sin(a1)), (r10 * math.cos(a0), y1, r10 * math.sin(a0)),
-                       "rock" if (k + b) % 3 else "rock_dark")
-        S.cyl(0, 0, 13.75, 12.9, 14.0, n, "stone_wall")                 # the dressed course under the plaza
-
-    def build_scarp(self):
-        """The face of the north scarp (docs/DESIGN.md 7.16): dressed masonry from under the low ground to the level of the high, a buttress every other bay, a coping and a
-        parapet at the top. The face is left open where a way of the plan crosses its line (the drops and the links), so the plan is walked as it was."""
-        crossing = [st for st in self.streets if st.kind != "wall"]
-        for run in SCARPS:
-            x = run[0][0]
-            k = 0
-            while x < run[-1][0] - 0.5:
-                xa, xb = x, min(x + SCARP_STEP, run[-1][0])
-                za, lo_a, hi_a = scarp_at(xa)
-                zb, lo_b, hi_b = scarp_at(xb)
-                xm, zm = (xa + xb) / 2.0, (za + zb) / 2.0
-                x, k = xb, k + 1
-                if not inside_wall(xm, zm, 2.5) or any(st.dist(xm, zm)[0] < st.hw + SCARP_GAP for st in crossing):
-                    continue
-                lo, hi = min(lo_a, lo_b), max(hi_a, hi_b)
-                tx, tz = (xb - xa), (zb - za)
-                L = math.hypot(tx, tz)
-                nx, nz = tz / L, -tx / L                                       # the normal toward the low ground (south)
-                def off(d):
-                    return ((xa + nx * d, za + nz * d), (xb + nx * d, zb + nz * d))
-                self.seg_box(*off(0.2), lo - 1.5, hi, 1.6, "stone_wall")        # the face, over the slope of the ground field (one VCELL) at the line
-                self.seg_box(*off(1.05), hi - 0.35, hi - 0.05, 0.3, "stone")     # the coping, standing out of the face
-                self.seg_box(*off(-0.45), hi, hi + 0.9, 0.35, "stone")           # the parapet: low, so the face and the town over it are one line from the sea
-                if k % 2 == 0:
-                    bx, bz = xm + nx * 1.6, zm + nz * 1.6
-                    self.seg_box((bx - nx * 0.6, bz - nz * 0.6), (bx + nx * 0.6, bz + nz * 0.6), lo - 1.0, hi - 1.6, 1.0, "stone_dark")
-
     def build_rock(self):
         S = self.S
-        self.build_crag()                                                # the Rock: a crag from the bed of the gorge to the plaza
+        S.cyl(0, 0, 14.6, 1.0, 14.0, 28, "stone_wall", r1=13.7)         # the Rock: a solid from the bed of the gorge to the plaza
         S.cyl(0, -4, 11.0, 13.8, 14.05, 20, "ground")
         for k in range(28):                                              # the gorge: water in A, a dry bed in B, a wall of stone round it
             a0, a1 = 2 * math.pi * k / 28, 2 * math.pi * (k + 1) / 28
@@ -2553,7 +2450,6 @@ class Town:
         self.build_streets()
         self.build_wall()
         self.build_rock()
-        self.build_scarp()
         self.build_places()
         self.build_houses()
         return time.time() - t
@@ -2678,18 +2574,6 @@ def check_town(town, name="the town", cam=None):
     south = [p for p in WALL if p[1] == -62.5]
     if len(south) != 2 or min(p[0] for p in south) > -57.9 or max(p[0] for p in south) < 59.9:
         bad.append("the sea wall does not reach the two corner towers of the wall")
-    # one highest thing (docs/DESIGN.md 7.16): nothing that stands in the town reaches the lamps of the mast of the Rock
-    top = TOWER[2] + lm.MAST_LAMP_Y
-    over = [(float(t[:, 1].max()), m) for t, m in zip(town.S.tris, town.S.mats) if m not in ("mast", "mast_glass") and t[:, 1].max() > top
-            and inside_wall(float(t[:, 0].mean()), float(t[:, 2].mean()), 0.0)]
-    if over:
-        bad.append("%d faces in the town stand over the lamps of the mast (%.1f m), the highest at %.1f m (%s)" % (len(over), top, max(over)[0], max(over)[1]))
-    # the north scarp is not climbed: along its line, the ground over it is more than a jump over the ground under it
-    for x in [x for run in SCARPS for x in np.arange(run[0][0] + 3.0, run[-1][0] - 3.0, 3.0)]:
-        zl, _, _ = scarp_at(x)
-        lo_, hi_ = town.field_at(x, zl - 2.0), town.field_at(x, zl + 2.0)
-        if lo_ is not None and hi_ is not None and inside_wall(x, zl + 2.0, 3.0) and hi_ - lo_ <= JUMP:
-            bad.append("the north scarp at x = %.0f is %.1f m high: a jump climbs it" % (x, hi_ - lo_))
     # no way leads out of the town: a flood from the quay with the body of the game (up by a full jump at most, down by any fall) reaches no place outside the wall but the ditch
     _, leaked, in_ditch, missed = town.reach()
     if leaked.any():

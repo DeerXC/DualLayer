@@ -208,17 +208,28 @@ def holes(m):
 
 def pieces(m):
     """The solid triangles of a moment joined into pieces by shared corners (to a centimetre): an array of the piece of each triangle, and the number of pieces."""
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
     T = m.T[m.solid]
     keys = np.round(T.reshape(-1, 3) * 100.0).astype(np.int64)
     _, vid = np.unique(keys, axis=0, return_inverse=True)
     vid = vid.reshape(-1, 3)
-    n = len(T)
-    rows = np.repeat(np.arange(n), 3)
-    graph = coo_matrix((np.ones(3 * n), (rows, n + vid.ravel())), shape=(n + vid.max() + 1, n + vid.max() + 1))
-    count, labels = connected_components(graph, directed=False)
-    return T, labels[:n]
+    labels = connected(vid)
+    return T, labels
+
+
+def connected(vid):
+    """The piece of each triangle, given the corner ids of each (n, 3): triangles that share a corner are one piece. Found by the smallest corner id reached, by
+    repeated relaxation over corners and triangles in numpy (no scipy: the map tool needs numpy and matplotlib only)."""
+    nv = int(vid.max()) + 1 if len(vid) else 0
+    lab = vid.min(axis=1)                                            # each triangle starts with its smallest corner
+    while True:
+        corner = np.arange(nv, dtype=np.int64)                         # a corner on no triangle keeps its own id
+        for k in range(3):
+            np.minimum.at(corner, vid[:, k], lab)                     # each corner: the smallest label of the triangles on it
+        corner = corner[corner]                                      # pointer jumping: a label is itself a corner id, so follow it
+        new = corner[vid].min(axis=1)
+        if np.array_equal(new, lab):
+            return np.unique(lab, return_inverse=True)[1].reshape(-1)   # numbered 0..count-1, as the callers index arrays by piece
+        lab = new
 
 
 def point_triangle_distance(p, T):

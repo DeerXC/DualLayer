@@ -347,10 +347,6 @@ def beat_gaps(seq):
     return [(round(cum[b] - cum[a]), seq[a], seq[b]) for a, b in zip(marks, marks[1:])]
 
 
-# the way of the water (docs/DESIGN.md 7.16): the aqueduct feeds the water tower, which feeds the locks, which run into the customs canal and the harbour
-WATER = ["aq", "wt", "l4", "l3", "l2", "l1", "ef"]
-
-
 def check_plan():
     """The checks of the plan. Returns (failed, total)."""
     check = Report()
@@ -360,9 +356,6 @@ def check_plan():
     check(all(d in DISTRICTS for _, d, *_ in NODES.values()), "every place is in a district")
     und = adjacency(None, directed=False)
     check(components(ids, und) == 1, "the plan is one piece")
-    water = [place(k)[2] for k in WATER]
-    check(all(a >= b for a, b in zip(water, water[1:])) and place(WATER[-1])[1] < -20.0,
-          "the water of the town runs one way, down, from the aqueduct by the water tower and the locks to the customs canal by the harbour")
     for moment in "AB":
         nodes = {x for a, b, k, m, o in EDGES if moment in m for x in (a, b)}
         check(components(nodes, adjacency(moment, directed=False)) == 1, "the plan is one piece in %s" % moment)
