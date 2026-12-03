@@ -4,6 +4,22 @@ What was made, what was found on the way and what is not done, by milestone. Dai
 
 ## m2-layers (in progress)
 
+### 2026-12-03: map v2, the face of the north scarp (step 2)
+
+- Changed (`town_view.py`, `build_scarp`): the north scarp is dressed masonry, with buttresses, a coping and a parapet, open where a way crosses it. No house on the terrace at the top of the east run; the west run keeps its houses.
+- Found: clearing the terrace of the west run too let the wall lane see the mast and the clock tower before the land gate (the reveal check failed), so the west keeps its houses. Clearing it on the east took the tannery off its site; a landmark may stand on the terrace.
+- Tried and removed: peaks of rock over the plaza of the Rock. In the view of the Rock they read as stone pyramids, not as a crag.
+- Known: the Rock does not read as a crag, because its plaza (14 m) is level with the rim of the gorge round it: the crag is below the town and not above it. Raising the Rock changes the heights of the plan (the plaza, the bridges, the lift, the cliff way) and is a decision for the author.
+
+### 2026-12-03: map v2, the ground read from the sea (step 1)
+
+- Changed (`town_view.py`): a north scarp (`SCARPS`) holds the ground on two levels between the town and the upper north; no house stands across it. The Rock is a crag of natural stone in three strata instead of a smooth drum; the gorge, bridges and lift are unchanged.
+- Changed (`landmarks.py`): the night bell tower is shorter, so the mast of the Rock is the one highest thing.
+- Added checks: no face in the town over the lamps of the mast; no jump climbs the north scarp; the water runs one way from the aqueduct to the customs canal (98 checks of the plan).
+- Removed: `tools/map/blocks.py` and `blocks/lower_town.txt`, unused (the lint found them dead).
+- Found: the foot of the crag first left a ring of sky against the gorge (52 holes) and the east end of the scarp a new lip at wall tower 3; both fixed at the source, the geometry is back to its record.
+- Known: from the overview the scarp and the crag read only weakly; the town still looks flat next to the concept (step 2).
+
 ### 2026-12-03: ways that meet only at places, stairs between landings
 
 - Seen (the author, in the game): a street crossed a stair, houses stood with their backs to the ways.

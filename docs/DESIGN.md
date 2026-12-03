@@ -308,7 +308,10 @@ The town reads as one town, not one orange, because palette, shapes and engine e
 
 The palette is the table of `tools/map/town_view.py` (`PAL`, B derived from A by `render3d.Look`).
 
-### 6.10 Look development: ink and flat colour, warm against cool
+### 6.10 Look development: painted, warm against cool
+
+**Revision (map v2).** The target moved from ink and flat colour to a painted look: soft hand-painted surfaces, crisp architectural silhouettes, ornament where the eye rests, and a terrace or balustrade framing each reveal. The rules below on colour, value and the lantern stay; the ink line is kept only where it helps play, on silhouettes against the sky and on the edges of walkable ground. An in-game study passes at about 70 % of the concept in composition, colour and silhouette and at 100 % in readability (walkable ground, puzzle objects, the gold of use). References: Dubrovnik, Valletta, the Ligurian coast, Porto, Mont-Saint-Michel and Taormina for the town; Karnaca (Dishonored 2), Stormveil (Elden Ring), Zelda and Piltover (Arcane) for the way a town is painted and read.
+
 
 **Why.** The first overview of A was one orange family, so nothing separated near from far, and B differed from A by hue only. The look is designed first and rendered second, in the manner of Cairn (a hand-drawn comic-book look led by one art director), after two concept paintings: ink and flat colour, and warm light against cool shadow.
 
@@ -493,7 +496,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 ### 7.16 The structure of the map
 
-**Status: in the game.** The plan is `tools/map/map_graph.py` (69 places, 92 ways, 97 checks); the pictures are `town_map.py` (plan and levels) and `town_view.py` (the town in volumes in A and B, with the buildings of `landmarks.py`, and checks of what a player would see); `dlmap build` writes it as the town of the game.
+**Status: in the game.** The plan is `tools/map/map_graph.py` (69 places, 92 ways, 98 checks); the pictures are `town_map.py` (plan and levels) and `town_view.py` (the town in volumes in A and B, with the buildings of `landmarks.py`, and checks of what a player would see); `dlmap build` writes it as the town of the game.
 
 **Why the first plan was replaced.** It was three chains from one hub to the Rock, each way a line of puzzles with no place the player could choose to go to or come back to by another road. An explored map has several ways in, loops that return the player to a place by a new road, ways that open forward and never back, one-way drops, doors that a key or puzzle opens, and landmarks seen long before they are reached. The plan keeps three ways, each complete from the lower town, and adds the connections that give a choice.
 
@@ -544,7 +547,9 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 **The lower town** (the plan chosen from three clay plans): three terraces between the sea wall and the gorge; behind the sea gate a ramp of stairs and a lane (the air step, T6), then the trident square with a fountain; three ways at once from the square (a stair on the axis to the fish market and the rim, a lane west and a lane east); four landmarks visible from the first place inside the gate and no stretch of the main way longer than 14 m without a beat. A landmark a place promises is a **reserved line of sight**: a house near the line may reach only its height less a margin, and a house that is too tall loses a storey at a time, then its roof, then its place.
 
-**The bar for the look of the map** is the street of 6.12, in flat colour and ink, warm in A and cool in B. Every place is drawn at that level by `town_view.py` before it is modelled.
+**The ground of map v2: three tiers read from the sea.** The plan stays (no place or way moved); the ground was changed so the tiers the plan already has can be seen. (1) **The north scarp:** a face between the town and the upper north, held by `SCARPS` in `town_view.py`, that the plan crosses only by the wall walk upward and by drops and links downward; a check proves no jump climbs it and no house stands across it. It is built as dressed masonry (`build_scarp`): a face over the slope of the ground, a buttress every other bay, a coping and a low parapet, open where a way of the plan crosses it. The top of the east run is a terrace without houses (a landmark may stand there), so the face reads from the sea; the west run keeps its houses on the edge, because they hide the mast and the clock tower from the wall lane before the reveal of the land gate. (2) **The Rock is a crag,** natural stone in three strata from the bed of the gorge to a dressed course under the plaza, Mont-Saint-Michel seen from the square; the gorge, bridges and lift are as they were. (3) **One highest thing:** no face in the town reaches the lamps of the mast of the Rock (a check); the night bell tower was shortened for it. (4) **The water runs one way,** from the aqueduct by the water tower and the four locks to the customs canal by the harbour (a check of the plan). Faults of the concept painting that are not taken: a second spire in the middle of the town, a lamp room on the summit tower (only the mole has a lighthouse), a sea gate opening on the water, locks that end at the wall, an aqueduct that leads to the theatre, terrace walls as high as the town wall, and moles that close the mouth.
+
+**The bar for the look of the map** is the street of 6.12, painted as 6.10 asks, warm in A and cool in B. Every place is drawn at that level by `town_view.py` before it is modelled.
 
 ### 7.17 The vertical map: the wall walk, the roofs and the tower
 
@@ -559,7 +564,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 ### 7.18 Making and judging the map
 
-**Three locks,** in this order; a change goes back to the earliest it touches: **paper** (the data in `map_graph.py` with its 97 checks, and pictures in volumes: a change is a line of data and a picture minutes later), **clay** (one district at a time: terraces, streets and lots as data, rays for what is seen, numbers for what is walked), and **the game** (the district into the town file by `dlmap build`, then the route solver and the tests, then the play).
+**Three locks,** in this order; a change goes back to the earliest it touches: **paper** (the data in `map_graph.py` with its 98 checks, and pictures in volumes: a change is a line of data and a picture minutes later), **clay** (one district at a time: terraces, streets and lots as data, rays for what is seen, numbers for what is walked), and **the game** (the district into the town file by `dlmap build`, then the route solver and the tests, then the play).
 
 **Three batches.** The frame (three entries, main way, keepers, wall walk, quay with customs house: still a line, only for proving the route); the loops (the loops, dead ends and their rewards, rooms, shortcuts home: no longer a line); the height (roof islands, wall ring, aqueduct, church gallery, piers). If time is short the third goes first (the aqueduct and the second roof island first).
 
@@ -762,7 +767,7 @@ The decisions that hold now. How each came about is in the [Changelog](../CHANGE
 - **No villain, no counter.** The storm is weather; three keepers give their keys when an ordinary trouble is removed, so the traveller never argues; kindness is shown by the town, not counted (1.1, 4).
 - **The finale:** a climb that puts three rules into larger spaces and ends in the first lesson; a belfry that shows the result before the bell; the flame given to the lamps; the storm shown once; twelve years in one sweep; a walk in which the town remembers (5).
 - **The town:** one hill town; the harbour and lower town are the teaching ground; three ways in any order, joined by the Rock and not by each other; an open town with shut thresholds; about five districts, felt as large through layers, a far goal, two uses of a space and slightly oversized buildings (7).
-- **The map is data,** held to 97 checks: 24 independent loops, a fork at the east end of the sea front, a loop in each part with one thing the moments change, two optional long loops, six one-way ways (three drops and the three shortcuts home), ways of one moment that are found, a reward at every dead end, a rhythm of tight and open places, a closed harbour, a wall nothing leads out of, five reveals (7.16).
+- **The map is data,** held to 98 checks: 24 independent loops, a fork at the east end of the sea front, a loop in each part with one thing the moments change, two optional long loops, six one-way ways (three drops and the three shortcuts home), ways of one moment that are found, a reward at every dead end, a rhythm of tight and open places, a closed harbour, a wall nothing leads out of, five reveals (7.16).
 - **Guidance without words:** a goal in sight (the mast), beacons, the lantern's embers as a compass, H for more, the map, the lens and a small vocabulary of signs. No minimap, task list, compass bar or narration (10).
 - **The first minute:** the sea wall hides the tower from the quay in both moments, so the far goal is a signal mast over it (10.2).
 - **The look:** ink line and flat steps, warm light against cool shadow; one palette; B derived from A as weathered stone in the moon; no lamp needed to read the route; a traveller whose cloak is the same in both moments (6).
