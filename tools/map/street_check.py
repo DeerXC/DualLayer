@@ -1,4 +1,4 @@
-"""street_check.py - the checks of the study of a street in volumes (tools/map/house_study.py; docs/DESIGN.md 6.12). The scene is built and held to the rules that
+"""street_check.py - the checks of the study of a street in volumes (tools/map/house_study.py; docs/DESIGN.md 6.6). The scene is built and held to the rules that
 make a building of volumes fit the game, without drawing a picture (about 2 seconds):
   * the scene is the same every time it is built, every number is finite, every material is one of the palette, every world is A, B or both;
   * a house has the budget of its tier in each moment (the hero house 6,000 triangles, any other house 4,500: start values, to be replaced by what the game measures);
@@ -33,7 +33,7 @@ FOOT_AREA = 0.05
 STRUCTURE = {"roof", "roof2", "plaster_m", "plaster_l", "plaster_r", "stone", "stone_dark", "stone_b", "wood", "door", "shutter_blue", "shutter_green", "shutter_red", "iron"}
 FIXTURES = {"wood", "iron", "shutter_blue", "shutter_green", "shutter_red"}
 KIND_MIN = 10          # a kind of loss counts from this many triangles
-LEVEL = {"main": 5, "left": 2, "right": 4}      # the damage level of each house in the pictures of 2026-11-30 (docs/DESIGN.md 6.12): a sea-front house shows all five kinds
+LEVEL = {"main": 5, "left": 2, "right": 4}      # the damage level of each house in the pictures of 2026-11-30 (docs/DESIGN.md 6.6): a sea-front house shows all five kinds
 HERO_B_ONLY = 0.28
 
 

@@ -1,11 +1,11 @@
-"""house_study.py - a study of how a street of the town can be built so that it reads in flat colour and ink (docs/DESIGN.md 6.12): from volumes with real depth
+"""house_study.py - a study of how a street of the town can be built so that it reads in flat colour and ink (docs/DESIGN.md 6.6): from volumes with real depth
 (reveals, ledges, corbels, eaves, tiles laid in rows), with a silhouette of its own, and with its ruin in B made by taking volumes away and by breaking them, not by
 laying a picture of damage on a wall. Three houses (the hero house in the middle, a shop house on its left, a lower house on its right), a street, a quay edge and the
 town behind them. Not the game and not the model of the town: it has its own scene, its own coordinates (x right, y up, z away from the street, the fronts face -z) and
 its own palette (PAL), and it is read by street_check.py.
 
 The rule of this study: relief of 8 cm or more is geometry, anything under it is paint (plaster loss, cracks, the stain of the sea). Nothing stands out of a wall by
-more than 0.3 m between 1.2 m and 3.0 m up (docs/DESIGN.md 7.10: no foothold), and no upward face wider than 0.1 m2 lies there; cloth, leaves and flowers are drawn
+more than 0.3 m between 1.2 m and 3.0 m up (docs/DESIGN.md 6.6: no foothold), and no upward face wider than 0.1 m2 lies there; cloth, leaves and flowers are drawn
 and not solid.
 
     python tools/dlmap.py view street water       the street of the study in A and in B (about 90 s)

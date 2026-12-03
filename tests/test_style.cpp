@@ -17,13 +17,13 @@
 //      saturation
 //   5. the settings: the defaults, nonsense pulled in, the keys of the config, MakeStyle (plain = zeros, the master,
 //      the shafts need the shadows, A and B differ), and the looks (cool and tones keep the brightness)
-//   7. the ink lines of docs/DESIGN.md 6.10 (S2): shaders/lines.hlsli on a depth buffer that the test makes (a house, a
+//   7. the ink lines of docs/DESIGN.md 6.1 and 6.2 (S2): shaders/lines.hlsli on a depth buffer that the test makes (a house, a
 //      crate, a pole, a ramp): no line on a plane or inside a face, the outline on the near side only, an inner edge
 //      for a turn of 50 degrees and not for 20, the fade, the width, the colour; and the settings, the registers and
 //      the shipped file
 //   9. a very bright light (a lamp or the lantern on a pale ground) is pulled toward the grey of its own brightness by
 //      StyleGrade, so that it is not one flat orange whatever its brightness
-//   6. the look of docs/DESIGN.md 6.10, with the settings that config/default.ini really has: A in three tones (sunny
+//   6. the look of docs/DESIGN.md 6.1 and 6.2, with the settings that config/default.ini really has: A in three tones (sunny
 //      wall, ground, shadow) with a cool shadow; B with its open ground not pale, its route readable in the moon alone
 //      and its deepest dark not below L* 12; the distance of A lavender and pale (the haze and the far fog), that of B
 //      as it was; the horizon of the sky of A and of B is the colour of their far land (no band of the old horizon)
@@ -730,7 +730,7 @@ void TestSettings()
     CHECK(dl::StyleLookOf(7).cool[0] == dl::StyleLookOf(1).cool[0]); // a layer that is not 0 is B
 }
 
-// ---- 6. the look of docs/DESIGN.md 6.10
+// ---- 6. the look of docs/DESIGN.md 6.1 and 6.2
 // What a flat, unshadowed face looks like on the screen: the path of PSMain for one pixel without the shadow map, the
 // clouds, the lamps, the fog and the painted blotches. The light of the moment is the LIGHT of the town file
 // (tools/map/dlt.py: the direction to the light, its colour, the shade) and the albedos are those of the old
@@ -1057,7 +1057,7 @@ void TestHighlight()
     CHECK(hi.x <= 1.0f && hi.y <= 1.0f && hi.z <= 1.0f && lo.z > 0.0f); // and nothing is out of range
 }
 
-// ---- 10. the rain of B (docs/DESIGN.md 6.11) shaders/rain.hlsli run as C++: the drops that live in the world (their
+// ---- 10. the rain of B (docs/DESIGN.md 6.3) shaders/rain.hlsli run as C++: the drops that live in the world (their
 // number, their place in a box that follows the camera, the fall, the thickness on the screen, the light of the lamps,
 // the shelter of the moon), the rings, the dry circle, the wet look and the sky under cloud; src/render/RainSettings.h:
 // the keys of [rain], the registers of the two passes and the numbers of the wet look; and the look of B in the rain
@@ -1776,7 +1776,7 @@ void TestRainWet()
     (void)rain;
 }
 
-// ---- 11. the sea, the halos and the water that runs downhill in the rain (docs/DESIGN.md 6.11, R3) shaders/rain.hlsli
+// ---- 11. the sea, the halos and the water that runs downhill in the rain (docs/DESIGN.md 6.3, R3) shaders/rain.hlsli
 // as C++: the glint of the moon and the white crests of the sea under cloud, the halos of the lamps in wet air, and the
 // rills: where a slope carries water, which way it runs, and the pattern that runs.
 void TestRainWater()
@@ -2348,7 +2348,7 @@ void TestRainSettings()
     CHECK(dl::MakeRainRings(d, 1, false, tall).clock[3] < cb.clock[3]); // a pixel is smaller on a taller screen
 }
 
-// ---- 7. the ink lines of docs/DESIGN.md 6.10 (S2)
+// ---- 7. the ink lines of docs/DESIGN.md 6.1 and 6.2 (S2)
 // A scene of boxes, a ground, a ramp and a far wall is cast ray by ray into a depth buffer the way the game's
 // projection makes it (D3D depth, near 0.1 m, far 600 m, 60 degrees of height, a camera 1.7 m over the ground looking
 // along +z), and the functions of shaders/lines.hlsli run over it as the line pass will: one pixel and its four

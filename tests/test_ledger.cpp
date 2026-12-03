@@ -260,7 +260,7 @@ void TestProp()
         }
     }
     CHECK(m.wrong == 0);
-    // the lintel of the side arch (docs/DESIGN.md 8.3): a timber prop in the open lets it fall; a stone block does not
+    // the lintel of the side arch (the rot of docs/DESIGN.md 3.9): a timber prop in the open lets it fall; a stone block does not
     CHECK(AgeProp(T(), Stuff::RawTimber, 0).becomes == Becomes::LoadFallen);
     CHECK(AgeProp(T(), Stuff::Stone, 0).becomes == Becomes::LoadStands);
     CHECK(AgeProp(T(), Stuff::TarredTimber, 0).becomes == Becomes::LoadStands); // tar keeps it
@@ -282,7 +282,7 @@ void TestWater()
         }
     }
     CHECK(m.wrong == 0);
-    // docs/DESIGN.md 8.4: a lock dammed with timber leaves no step; one dammed with ballast crates leaves a bank
+    // the silt of docs/DESIGN.md 3.9: a lock dammed with timber leaves no step; one dammed with ballast crates leaves a bank
     CHECK(AgeDam(T(), Subject{Stuff::RawTimber, 1.2f}, 0).becomes == Becomes::DryBed);
     CHECK(AgeDam(T(), Subject{Stuff::BallastCrate, 1.2f}, 0).becomes == Becomes::SiltBank);
     CHECK(AgeDam(T(), Subject{Stuff::IronShut, 2.0f}, 0).becomes == Becomes::SiltBank);  // a sluice stuck shut holds

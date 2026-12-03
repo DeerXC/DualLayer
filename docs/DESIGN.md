@@ -1,88 +1,113 @@
 # Design
 
-The target design of DualLayer: what the game is and why it is built this way. The code as built is in [Architecture](ARCHITECTURE.md), the build and the checks by eye in [Build](BUILD.md), the rules of the code in [Conventions](CONVENTIONS.md), and what is done and what is open in the [Changelog](../CHANGELOG.md). This document says only what the design is now. The numbers of section 3 are stable and may be quoted by the code; the other sections were renumbered on 2026-12-03.
+The target design of DualLayer: what the game is and why it is built this way. The code as built is in [Architecture](ARCHITECTURE.md), the build and the checks by eye in [Build](BUILD.md), the rules of the code in [Conventions](CONVENTIONS.md), and what is done and what is open in the [Changelog](../CHANGELOG.md). This document says only what the design is now.
+
+Section numbers of the mechanics (3), the look (6) and guidance (10) are kept from the earlier design because the code quotes them. Sections 4, 5, 7 and 8 were rewritten on 2026-12-03 for the island; a comment in the code that quotes one of them refers to the removed town and is corrected when its code is replaced (7.10).
 
 ## 0. How the work is done
 
 This section binds every piece of work on the project. Work that does not follow it is not merged.
 
-**Where to start.** Read this section, the decisions (13), the map (7), the puzzles (8), the open items (14) and the newest entry of the [Changelog](../CHANGELOG.md). What these say is the design; nothing else is (no chat, note or memory of an earlier discussion).
+**Where to start.** Read in this order: this section; the decisions (13); the island (7); the four questions (8); the open items (14); the newest entry of the [Changelog](../CHANGELOG.md). What these say is the design; nothing else is (no chat, note or memory of an earlier discussion).
 
-**The compact town replaces the large town.** On 2026-12-03 the design of the large town (map v3: three districts, three keepers and their keys, a signal mast, 69 places and 26 puzzle cards) was replaced by the compact town of this document. Where an older text, picture, data file or test disagrees with this document, this document holds, and the older thing is replaced or deleted when the part it belongs to is rebuilt (12). The old design is kept only in the git history.
+**Frozen.** Since 2026-12-03 these are frozen: the one rule and the causal rule (2, 3.3), the knowledge lock (3.4), the story (1.1), the island and its levels (7), the four questions and the finale (5, 8) and the look (6.9, 6.10). A frozen item changes only like this:
 
-**Frozen.** The design is frozen since 2026-12-03: the rule (2, 3.3), the story (1.1), the structure of the town (7.2 to 7.6), the six puzzles and their places (8.2), the look (6) and the order of work (12). A frozen item changes only like this:
-
-1. a written proposal: what changes, why, and every section, place, puzzle and test it touches;
-2. the author's approval, before any code or data is changed;
-3. the change, then the gates below;
-4. the decision recorded in 13 and the change in the Changelog.
+- a written proposal: what changes, why, and every section, place, question and test it touches;
+- the author's approval, before any code or data is changed;
+- the change, then the gates below;
+- the decision recorded in 13 and the change in the Changelog.
 
 Nothing frozen is changed in passing, and no idea is built to see whether it is liked: a picture or a paper check answers that first.
 
-**Gates.** A change of the map, the puzzles or the code is pushed only when it has passed every gate, in order:
+**Gates.** A change of the map, the questions or the code is pushed only when it has passed every gate, in order:
 
 | Gate | Who | Passes when |
 |---|---|---|
-| Paper | the maker | `python tools/dlmap.py check` passes; a change of the plan or a puzzle is drawn and the author has seen the picture |
-| Code | the maker | `python tools/dlmap.py check --full` and the logic tests (`tests\run_tests.ps1` in a Developer PowerShell for VS, or `python tools/run_tests.py` with g++ or clang++) pass on the machine that pushes |
+| Paper | the maker | the checks of the plan pass (11); a change of the plan is drawn and the author has seen the picture |
+| Code | the maker | the full map check and the logic tests pass on the machine that pushes; no walked count goes down |
 | Game | the author | the part is walked in the game with the real body, in A and in B, and a screenshot pair is kept |
 | Push | the author | the three gates above passed; the commit follows the Git standard of the project |
 
 A report of a gate says which commands were run, where, and their result; "should pass" is not a result.
 
-**Data, not code.** The numbers of the map live in data (`tools/map/town_spec.py` when the compact town is built), never as literals in the generator. A scheme that is replaced is removed with its code, data, checks and words.
+**Data, not code.** The numbers of the map (places, heights, ways, clues, acts) live in the data of the plan, never as literals in the generator ([Conventions](CONVENTIONS.md), map numbers). A scheme that is replaced is removed with its code, data, checks and words; nothing of it is kept "in case".
 
-**One part at a time.** The town is made by vertical slices (12): one part made complete (blockout, puzzles, play, look) and accepted before the next starts.
+**One part at a time.** The island is made by vertical slices (12): one part made complete (blockout, questions, play, look) and accepted before the next starts.
 
 ## 1. The game
 
-DualLayer is a third-person 3D exploration puzzle without combat, set in one small walled harbour town on a hill, at two moments:
+DualLayer is a third-person 3D exploration puzzle without combat, set on one small harbour island at two moments:
 
-- **A, the past:** the evening before a great storm. A low orange-gold sun, a bank of storm cloud on the horizon, a flat uneasy sea, the town whole and its people standing about their business.
-- **B, the present:** the same town twelve years after the storm. An indigo night of fine steady rain, ruins, a few warm windows of the people who stayed. The game starts here, on the quay.
+- **A, the past:** the last calm evening before a great storm, the last evening of the autumn fair. Dusk, the sun low over the west, lamps lit, a flat sea with a long swell under it, the people of the island standing about their business. The lantern holds this evening still, so it has no clock.
+- **B, the present:** the same island twelve years after the storm. Ruins under a cold moon and a fine steady rain, and everything the evening left alone grown, rotted or fallen.
 
-The traveller carries a lantern. **Tab** moves the whole world between the two moments. What is done in the past is what twelve years make of it in the present, and never the other way. The game asks one question everywhere: **what will twelve years make of this?**
+The traveller carries a lantern. **Tab** moves the whole world between the two moments. What is done in the past is what twelve years make of it in the present, and never the other way.
 
-The goal is in sight from the first frame: the bell tower on the rock at the top of the town, whole with a dark beacon in A, broken at the top in B. The whole game in one line: **the storm cannot be stopped, but what the traveller does on this evening decides what is left of the town afterwards.**
+**The game in one line: the present knows what happened; the past can still be changed.** B is the island that holds the answers (a diary, a carving, a wreck, a rotted stub). A is the island where something can still be done. The player reads the present, understands the evening, and acts in the past. Nothing is locked by a key or a door: every act of the game can be done in the first minute by a player who knows what to do (3.4). What the player gains is knowledge.
+
+**The goal is in sight from the first frame:** over the harbour, at the top of the island, the lighthouse is dark, in B and in A. Every other lamp of the evening is lit. Why was the lighthouse dark on the night of the storm?
 
 ### 1.1 The story
 
-The story is told by the town and by short lines of its people, in Japanese and without exposition; the main route never needs it explained. Only the lantern is not ordinary. There is no villain: the storm is weather, and what failed was an evening of small, ordinary troubles.
+The story is told by the island, by objects and by short lines of its people, in Japanese and without exposition. It is as short as it can be, so that every obstacle, person and object has a reason an ordinary person would accept (principle 11). Only the lantern is not ordinary. There is no villain: the storm is weather, and what failed was an evening of small, ordinary troubles.
 
-**The storm.** The fishing fleet was out when the storm came. The beacon on the bell tower is lit only to call the boats home, and its keeper had locked the tower and gone down to the harbour to wait for the fleet. Nobody lit it. The sea came over the quay, the aqueduct fell into the gorge, the upper half of the tower came down, and most people left.
+**The island.** A rock in a bay, joined to the land by a causeway that is dry only at low tide. A harbour on its south side, the market above it, the lanes of houses on the shaded north side, the church and its bell tower on the west, and the lighthouse at the top. The traveller crossed the causeway at low tide, long after the storm.
 
-**The lantern.** An old harbour lantern whose flame was lit on that evening and has kept it ever since. Whoever carries it can step into the evening and out again. The evening can be changed; the present cannot change the evening. The traveller is a stranger who came long after the storm, so nobody in the evening knows the traveller. How the lantern came to the traveller is not told.
+**The night.** A great storm came out of the sea after nightfall. Four ordinary things went wrong, and each is one question of the game (8):
 
-**The people.** People in A stand where they are (at a stall, a door, the quay), so the player never chases anyone. A person is a thing of A (3.3): what is said to or given to him shows at his place in B, where the same person, twelve years older, stands at a lit window. Helping people is never needed to finish the game.
+| Question | What went wrong | Why, in ordinary terms |
+|---|---|---|
+| Q1. Why did the Alba sink? | The fishing boat Alba came home in the dark and found the sea gate of the harbour shut. | The inner harbour was full of the fair's boats, and the harbourmaster had ordered the gate shut after dark. The lock keeper obeyed; he did not know his daughter Mira had signed on to the Alba that morning. |
+| Q2. Why could nobody get up? | The stall stair from the market to the lanes was buried. | A cracked stone lintel over the stair had been propped with timber for the fair, to be mended after it. In the storm the prop gave way. |
+| Q3. Why was the bell silent? | The church bell, the island's storm warning, was not rung. | Its rope had been lent to the fair to hang the bunting across the church square. The ringer was to have it back in the morning. |
+| Q4. Why was the lighthouse dark? | The keeper was not at his lamp. | His child had gone to the fair and not come home. The child was hiding, afraid of the dark, in the crawl space under the bell stair; the keeper went down to search and left the lamp unlit. |
 
-**The ending.** At the top of the tower the traveller lights the beacon from the lantern. In A the boats turn for home. The flame of the lantern goes out and twelve years pass over the town in one sweep; the traveller walks down a present in which more windows are lit and boats lie on their slips (5).
+People fled uphill as best they could. The Alba and most of the harbour were lost; most people left the island. Twelve years on a few households live on the heights. No death is shown; what was lost is a boat, a harbour and a way of life.
+
+**The lantern, the one impossible thing.** An old harbour lantern whose flame was lit on that last evening and has kept it ever since. Whoever carries it can step into the evening (Tab) and out again (3.1), and the evening stands still while the flame burns in it. B at the start is the present in which nothing was done; after an act, B is the present that follows from it. How the lantern came to the traveller is not told.
+
+**The people of A.** Each stands where a person would stand at the end of a fair day: at a stall, a door, a post. The player never chases anyone. Each has one or two short lines and reacts to one thing that can be given (3.6). In B a few of them, twelve years older, stand where they can.
+
+**Why the people listen.** The traveller never argues and has no dialogue choices. A person of the evening changes his mind only when he is given proof that he can check with his own eyes in A: the crew list from his own office, his own rope. The present tells the player what the proof is and where it lies; the act is to bring it to the right person.
+
+**The ending.** The child is found and given the lantern; the keeper's lamp is lit; the storm comes, and the island keeps what the player's acts let it keep (5).
 
 ## 2. Principles
 
 Every change is judged against these. A change that breaks one is not made.
 
-1. **One rule.** The only ability is the switch. Everything else comes from the two moments and the causal rule (3.3).
-2. **Time is the verb.** Every puzzle asks what twelve years will make of something. Nothing is fetched across the town, collected or counted.
-3. **Hard in the head, not in the hands.** No precise timing and no long jump chains on the main path. Level design carries the game, not jumping.
-4. **One idea at a time.** A puzzle teaches or asks one idea, first where it is safe, then twisted (Portal). One or two acts in A and one or two switches per puzzle.
-5. **Seen before reached.** Each goal is seen first, then reached from an unexpected direction. No text guides the way.
-6. **The past is shut by people, the present by time.** Every obstacle in A is human (a bolt, a lock, a guard, a scaffold, a sluice); every obstacle in B is natural (a collapse, rot, silt, water). So a player who meets a human obstacle looks for its ruin in B, and one who meets a natural obstacle looks for the whole thing in A (7.5).
-7. **No forced backtracking.** No puzzle sends the player to another part of the town for its answer. A way back is offered only when it is worth walking: it shows what the player changed (5.4) or holds a gift.
-8. **Nothing that looks like a bug.** The body is never pushed out of a wall; a switch into something solid is refused instead (3.1).
-9. **Two states of one town.** Light and colour tell the moments apart at a glance; damage, materials and signs of use keep the difference readable without colour (6).
-10. **Ordinary reasons.** Everything except the lantern has a reason an ordinary person would accept, and twelve years do only what twelve years really do.
-11. **Kindness is shown by the town, not counted.** No counter, list or score: a lit window is the record.
-12. **Explained in person.** The core is hand-written C++ small enough to explain line by line.
+1. **One rule.** Everything comes from the two moments: the switch, the lantern and the causal rule are three sides of it, and the only thing that happens between the moments is twelve years (3.9).
+2. **Knowledge is the only key.** Every act can be done from the first minute; what is missing is understanding (3.4).
+3. **Hard in the head, not in the hands.** No precise timing anywhere (limits in 11).
+4. **Few acts per question.** One act in A, one or two switches; the rest is reading.
+5. **Seen before reached.** The goal of each question is seen from afar before its answer is found.
+6. **A goal in sight.** The dark lighthouse is in view from nearly everywhere.
+7. **Free order.** The four questions are answered in any order. None needs another, and no act sends the player across the island to fetch a thing.
+8. **Clues are a net, not a chain.** Every answer can be found in at least two places, so a missed clue never stops the game.
+9. **Nothing that looks like a bug.** The body is never pushed out of a wall; a switch or pick-up into something solid is refused instead.
+10. **Two states of one island.** Light and colour tell the moments apart at a glance; damage, materials and signs of use keep the difference readable without colour (6).
+11. **Ordinary reasons.** Everything except the lantern has a reason an ordinary person would accept, and twelve years do only what twelve years really do.
+12. **Explained in person.** The core is hand-written C++ small enough to explain line by line. The ledger of twelve years is a table and one function.
+13. **A wrong try costs nothing.** A person offered the wrong thing refuses it with a gesture; every act can be undone until the finale.
+14. **The island is the record.** No counter, list or score: what was changed is seen in B.
 
 ## 3. Mechanics
 
 ### 3.1 The switch
 
-Tab moves the whole world between A and B; both moments are complete and walked whole. A switch into anything solid, or into water, is refused: the ripple opens and turns back, the lantern's flame dips and a short sound is played. A jump may start in one moment and land in the other. Holding Tab on the ground shows the other moment in a circle in the middle of the view without going there (3.8).
+Tab moves the whole world between A and B; both moments are complete and walked whole. A switch into anything solid, or into water, is refused: the ripple opens and turns back. A jump may start in one moment and land in the other (the switch in the air). Holding Tab on the ground shows the other moment in a circle in the middle of the view without going there (3.8).
 
 ### 3.2 The lantern
 
-The lantern is the reason the switch exists, the light of dark places in A, and the flame that lights the beacon at the end. It is the warmest thing in every view. Whether it can also be set down to hold a circle of A in B is open (14): the code has it, the main path of the compact town does not ask for it.
+The switch moves the player between the moments; the lantern keeps a piece of one moment in the other.
+
+- The lantern is **set down in A only**. From then on a circle round it stays A in both moments: in B the world is the ruin except the circle, where a floor, a stair or a wall of A still stands. **Inside the circle the ledger of 3.9 has not run.**
+- Picking the lantern up removes the circle. A pick-up that would leave the body inside something solid or on nothing is refused, like a switch.
+- **In B the circle is dry** (6.11) and warm: the image the game is recognised by.
+- **The circle is shown in A too:** a thin warm ring on the ground at its radius, so the player sees the area before the switch.
+- E sets the lantern down, takes it up, or acts on what is in reach; the prompt names the one thing E does now (10.3).
+
+The circle is a sphere of 3.5 m radius; there is one lantern, with no upgrades. It has three uses: **hold** (a floor of A kept standing in B: the pier end, the crawl space), **light** (a dark place of A, which holds only what is optional) and **gift** (the finale: it is given to the child, 5). After the gift there is no switch.
 
 ### 3.3 The causal rule
 
@@ -90,345 +115,528 @@ The lantern is the reason the switch exists, the light of dark places in A, and 
 
 | Done in A | In B |
 |---|---|
-| a gate or a door opened | its ruin stands open, the iron rusted as it was left |
-| a ballast crate pushed somewhere | its box has rotted and the stone lies where it stopped |
-| a sluice shut | it is still shut; what it kept out never came in |
+| a gate opened | it stands open, the iron rusted as it was left |
+| a stone pushed under a lintel | the lintel stands; a timber prop would have rotted and let it fall |
 | a seed planted in soil in the sun | a tree |
-| something said or given to a person | what he did with it, and he, twelve years older |
+| a crate of ballast pushed off the slip | its box has rotted and the stone lies where it stopped |
+| a thing given to a person | what the person did with it, twelve years on |
 
-- **Local and readable:** a cause and its trace are in the same place or in sight of each other, so one switch shows the result.
-- **B has its own things.** A thing moved in B stays moved in B and does not travel to A.
+- **Local and readable:** a cause and its trace are in the same place or in sight of each other.
+- **A person is a thing of A.** What is given to him changes what he does in A; in B the result shows. Nothing said or done in B reaches A.
 - **The body and what it carries** switch freely in both directions; the rule is about the world.
 
-### 3.4 Puzzles start from the present
+### 3.4 The knowledge lock
 
-Every puzzle begins in B with a thing that has no cause: a stone heap in the water, a dry vault where a flooded one was expected, a stair that ends in air. The loop is: **look at the present, reason about the past, act in the past, come back to see it.** The "of course" of a puzzle is always the same sentence: that is why it looks like this now.
+The island is locked by what the player knows, never by a key, a door or an item.
+
+- **Everything can be reached from the start.** The spiral road (7.3) leads from the harbour to the lighthouse with no question answered, in either moment, switching only where the road itself asks it (the washing-line passage, 7.4); every act of the game is possible in the first minute.
+- **The loop:** find a result with no cause in B; learn from B where and how the cause lies in A; act in A; switch and see B change. The "of course!" is always the same sentence: that is why it looks like this now.
+- **An act needs knowledge, not luck.** An act is chosen so that a player who does not know cannot hit on it by trying things: the proof is an ordinary object among many, the person who needs it says nothing about it, the place is not marked. Anything given to the wrong person is refused at no cost, so trying is safe but slow.
+- **Free order, no dependency.** No question needs another question solved. A question may give a clue to another (a reward), but every question has at least two clues that need nothing solved.
 
 ### 3.5 Traces
 
-A trace is a result seen in B. Traces add up: from the tower the player sees across the town what was changed, as feedback and story without a word.
+A trace is a result seen in B: a gate rusted open, a boat at her berth, a lintel that stands, a rope on a bell. A faint glow in the colour of the lantern marks one only when it would otherwise be missed (never gold: gold means use). From the lighthouse gallery the whole island is seen, so every change the player made is seen together.
 
 ### 3.6 Objects
 
+Each object answers one question: what happens to it when the moment changes?
+
 | Object | Rule |
 |---|---|
-| Wall or floor of one moment | exists in A (made by people) or in B (left by the ruin) |
-| Ballast crate | timber bound with iron, full of stone; pushed in A, its stone stays as a heap in B |
-| Timber, rope, canvas | rot in the open, keep under a roof |
-| Iron mechanism (gate, sluice, winch) | works in A; in B stuck as A left it |
-| Water | the sea, the aqueduct and its stream in A; in B the sea, rain and standing water where nothing drained it |
-| Person | a thing of A; the same person, twelve years older, in B |
+| Wall or floor of one moment | exists in A (made by people: timber) or in B (left by the ruin: fallen masonry) |
+| Ballast crate, stone block | pushed in A; a crate's box rots and its stone stays; a block stays |
+| Timber | raw (pale) rots in the open; tarred (black) or sheltered lasts |
+| Rope, canvas, paper | rot in the open, keep under a roof; tarred rope lasts |
+| Wheel, lever, gate, winch | works in A; in B stuck as A left it |
+| Seed | planted in A at soil in the sun; a tree in B |
+| Person | a thing of A; takes the one thing his trouble asks for and refuses the rest |
+| Mark (a carving, a sign, a tally, a diary) | the reading of the present: exists in B, sometimes also in A; never changes |
+| Held thing | one small thing in the free hand (a paper, a coil of rope, a seed bag) |
+| Lens | a tool of the player: it shows the other moment (3.8) and moves nothing |
 
-Not used: free physics, throwing, timers on the main path, combat, an inventory beyond the lantern and one small thing in the free hand.
+Not used: free physics, throwing, timers, combat, dialogue choices, an inventory beyond the lantern and one held thing.
 
 ### 3.7 Player and camera
 
-A third-person follow camera; the art of the figure is in 6.4.
+A third-person follow camera. The art of the character and lantern is in 6.7.
 
-- **Movement with weight.** Walking 4.4 m/s, Shift sprints at 6.7 m/s without stamina; the main route never requires sprinting. No slide and no stick; the body leans into starts, stops and turns.
-- **One jump, one height:** 1.5 m high, the landing after 0.63 s, a round arc with no float; letting the key go changes nothing. Coyote time 0.08 s, jump buffer 0.12 s. Numbers in `[player]` of the config.
-- **Stairs are walked, not jumped:** a stair is a ramp to the body, and the figure and camera follow it smoothly with no snap.
-- **No climb.** A ledge is jumped onto (1.2 m on the main path) or it is a wall.
-- **Camera:** 3.8 m behind, pulled in when blocked; it does not follow a jump exactly.
+- **Movement with weight.** Walking is 4.4 m/s and Shift sprints at 6.7 m/s, without stamina; nothing requires sprinting. Full speed comes after about 0.12 s and a stop takes 0.07 s; the body leans into a start, back into a stop and into a turn at speed.
+- **One jump, one height.** 1.5 m high, the top after 0.33 s and the landing after 0.63 s; the fall is 1.25 times stronger than the rise and eased in round the top, so there is no hinge and no float. Letting the key go changes nothing. Coyote time 0.08 s, jump buffer 0.12 s. The numbers are in \[player\] of the config.
+- **Momentum.** In the air the body keeps its speed up to 4.6 m/s; the keys only bend it. The furthest gap from a sprint is 3.6 m (measured).
+- **The island asks little of the jump.** The spiral road and the stairs are walked; a jump is needed only for a step of at most 1.2 m and, on optional ways, a gap of at most 2.5 m. The game is about the island, not about jumping.
+- **Stairs are walked up without a jump** (a step of up to 0.45 m), and the view eases over them so a stair reads as a ramp.
+- **Camera:** 3.8 m behind, pulled in when blocked; it lags a jump a little and follows stairs closely.
+- **No climb.** A ledge is jumped onto or it is a wall.
 
 ### 3.8 The lens
 
-Holding Tab on the ground for 0.2 s opens a circle in the middle of the view in which the other moment is drawn; its rim is warm for A and cool for B. A tap switches at the release. It shows a place, never an answer.
+Holding Tab looks into the other moment without going there: on the ground a hold of 0.2 s opens a circle in the middle of the view in which the other moment is drawn; a tap switches at the release; in the air Tab switches at once. It shows a place, never an answer, and is made from the two pictures the ripple already draws.
 
 ### 3.9 What twelve years do
 
-**B is a function of A:** every time the moment changes, B is computed from the state of A by a short table (`scene/Ledger.h`) and no history is kept. The rules are the same everywhere and each is something that really happens.
+**B is a function of A:** every time the moment changes, B is computed from the state of A by the rules below, and no history is kept. The rules are the same everywhere and each is something that really happens, so a player who knows how the world works can predict the present and one who does not can read it.
 
 | Rule | In A | In B, twelve years on |
 |---|---|---|
-| Growth | a seed planted in soil that has sun | a tree |
-| Rot | raw timber, rope, canvas in the open | gone: a stain, a stub, rusted nails |
-| Keeping | the same under a roof, or tarred timber | still there and sound enough to hold |
-| Rust | an iron mechanism | stuck as A left it: open stays open, shut stays shut |
-| Silt | water led or let in | where the storm's water came in, silt to the roof; where it was kept out, the place is clear |
-| Sea | anything on the quay below the storm line | salted, wrecked or gone |
-| Keeper of things | a small thing given to or a word said to a person | kept or done in his own place, and he stands there twelve years older |
+| Growth | a seed planted in soil that has sun | a tree of the seed's kind |
+| Rot | raw timber, rope, canvas or paper in the open | gone: a stain, a stub, a line of rusted nails |
+| Keeping | the same under a roof, or tarred | still there, grey, sound enough to hold |
+| Rust | an iron mechanism: gate, winch, lever | stuck as A left it |
+| Prop | a stone held up by timber | the timber has rotted and the stone has fallen; a stone held up by stone stands |
+| Silt | water held or let run | a bank of silt behind a dam; a dry bed where it ran |
+| Sea | anything below the line the storm's sea reached | salted ground; nothing grew |
+| Keeper of things | a small thing given to a person | what the person did with it, at his place |
 
-A rule not in the table does not exist; a new rule is added only after a puzzle that needs it has been tried with the ones that are there.
+There is no other rule. The table is data (scene/Ledger.h): a row says that this stuff, at a place with these facts, becomes this, and the first matching row decides. The facts of a place are five, set by the map and never worked out by the game: soil, sun, a roof, a wall at the foot and the sea. Every combination is tested. A rule that no question uses is still the world's rule (silt shows only as dressing in B).
 
-## 4. Progress and what the town keeps
+**What the ledger is not.** It is not a simulation: no timer and no growth to watch. The one time it is seen running is the ending (5.3).
 
-- **No keys and no counter.** Progress is where the player can now walk. The town opens by two hard gates (the sea gate and the tower, 7.4); between them the lower town is free.
-- **Favours.** A few households have a small trouble this evening (the baker of 8.2 is the first). Removing it changes the person's stance in A and lights his window in B. Favours are optional and none is needed to finish.
+## 4. Progress and the notebook
+
+- **Four questions and a finale.** The questions of 1.1 are answered in any order (8). The finale (5) can be done at any time by a player who knows where the child is; what it leaves behind depends on the questions answered.
+- **The notebook** (手帳) writes itself. Each question appears as a small drawing and one line in Japanese when its picture is first seen in B (the dark lighthouse is the first). Under it the notebook keeps what the player has found, as short observations in the traveller's hand, never as an answer or an instruction. A question that has an unread clue in a level the player has visited carries a small mark: there is more to find here. It is a page of the map (10.4), opened with the same key.
+- **No counter.** No percentage, no list of tasks, no score. B and the view from the lighthouse are the record.
 - **Recovery.** A fall or R returns the body to the last safe standing point in both moments.
 
-## 5. The tower and the end of the evening
+## 5. The finale
 
-### 5.1 The way in and the climb
+The finale is one act and one walk: the lantern, carried since the first frame, is given to the lost child, and the child's light is what lights the lighthouse.
 
-In A the tower door is locked by its keeper (human, principle 6). In B the base has a breach where the storm brought the upper floors down. The traveller enters by the breach in B and climbs; where the stair of B ends in air under the fallen floors, the traveller switches to A, where the stair is whole, and climbs on to the beacon platform. The breach does not make anything optional: the tower is the last place, reached only through the upper tier (7.4).
+### 5.1 The act
 
-### 5.2 The beacon
+In A the child (about eight) is in the crawl space under the bell stair (C4), behind the fair's crates: not seen, not heard, and not reachable by the body. The child's own little lantern has gone out; it lies beside the crates. The act: **set the traveller's lantern down at the crates.** The child sees the light and comes to the edge of the crates. E is held for two seconds (GIVE THE LIGHT), so it is never done by accident; the game saves just before it.
 
-The last act is small: E passes the flame of the lantern to the beacon, held for two seconds so it is never pressed by accident. At once the lantern's flame goes out and does not come back; Tab does nothing from then on. It is the one cost in the game and the only act that cannot be undone. From the platform, before the act, the player can look down on both moments of the whole town.
+Nothing else draws the child out: a call does nothing (there are no calls), the child's toy lantern given to the keeper is taken with a nod and changes nothing, and the lantern set down anywhere else is not seen from the crawl space.
 
-### 5.3 The sweep
+### 5.2 The cost
 
-Staged, not played; about a minute, and a long press skips it. The beacon burns; in A the boats turn for the harbour and are drawn up; the storm is shown once, when nobody is in its way. Then the ripple of the switch leaves the tower as a slow ring across the town and the ledger is seen running at its front: inside, twelve years on; outside, the evening.
+From the gift on there is no switch: Tab does nothing and the lantern's circle is gone. The game says this once, in the held prompt, before the gift. It is the one act that cannot be undone and the one cost of the game, paid by the one thing the player has carried since the first frame. After the ending the save before the gift can be loaded, so a player who gave the light early can go back and answer more questions.
 
-### 5.4 The walk down
+### 5.3 The night and the twelve years
 
-Control returns on the beacon platform in B. The way down is the one-way slide of the upper tier (7.4) and the streets of the town, now with more windows lit and the boats of the fleet on their slips. Each person who was helped stands at a lit window and says one short line in Japanese. The walk down is worth walking because it shows what the player changed; it is never needed for anything else.
+Staged, not played; about a minute, and a long press skips it.
+
+- **The light goes up.** The child runs home up the lighthouse stair with the lantern. The keeper, searching in the market, sees the small light climbing the island and follows it. The great lamp is lit. The player walks up behind them, or the camera follows.
+- **The storm.** Seen once from the lighthouse gallery: the swell, the wind, the rain, the sea up to the tide line that B shows on the walls. What happens depends only on the questions answered (Q4 is always answered by the finale):
+
+| Answered | What the storm scene shows |
+|---|---|
+| Q1 | the Alba steers by the lighthouse and passes the open sea gate into the harbour |
+| Q3 | the bell rings; lanterns move up the island |
+| Q2 | the stall stair stands and the people climb it from the market |
+| none | the lighthouse alone shines over a dark island |
+
+- **The sweep.** The ripple of the switch leaves the lighthouse as a slow ring across the island, and the ledger is seen running at its front: inside, twelve years on; outside, the evening.
+- **The morning.** Control returns on the quay in the light of a clear morning, in the present that follows from what was done. The rain has stopped for the first time.
+
+### 5.4 The walk
+
+The player may walk the whole present for as long as wished. Each person whose evening was changed stands at his place twelve years older and says one short line in Japanese that recalls the stranger of the fair without explaining it. At the top the keeper's child, now grown and the keeper of the light, stands at the lighthouse door. The last line of the game is the child's.
 
 ## 6. Art direction
 
-### 6.1 Style
+### 6.1 Style and scope
 
-A hand-painted, thick brushwork look after the approved concept paintings (the A/B three-way square, the market, the locks, the theatre, the bird's-eye town; `docs/images`), applied to the compact town. Simple forms, rich atmosphere: irregular terrain, terraces, walls and rooflines with clear silhouettes. Ornament is spent on about 15 buildings of consequence; other houses are plain, far houses are volumes. An ink line is drawn only on skylines and the edges of walkable ground. The volume street study is the minimum level for the whole town (6.6).
+**Simple forms, rich atmosphere.** A stylised island diorama: irregular rock, terraces, walls, rooflines, the bell tower and the lighthouse, in low- to mid-poly geometry with clear silhouettes. Geometry is added where it changes the outline, explains function or helps navigation.
 
-### 6.2 Colour and light
+### 6.2 Materials and surface detail
 
-- **A** is warm: an orange-gold low sun (about 14 degrees), lavender shade, a band of storm cloud on the horizon.
-- **B** is cool: indigo night and silver-blue moonlight, fine rain, and warm windows and lamps as the only warm colour.
-- The sun and the moon cast shadows; lamps do not. No lamp is needed to read the route: the route, the next landing and every interaction read in moonlight alone. Gold means use.
-- In greyscale each moment still reads through silhouette, value, damage or signs of use.
-- References: Dubrovnik, Valletta, Genoa, Porto, Mont-Saint-Michel, Taormina; Karnaca of Dishonored 2, Stormveil Castle, Kakariko of Zelda, Arcane.
+Stone in broad uneven courses; wood with grain along the plank (raw timber pale, tarred timber black in both moments, 3.9); plaster with broad variation; terracotta tile in related variants; brass, iron and verdigris only for functional details. Lamp glass is the one clear material, and a lit lamp is the warmest thing in any view.
 
-### 6.3 The same town at two moments
+### 6.3 Light, sky and distance
 
-| | A: the evening | B: the present |
-|---|---|---|
-| Light | long amber sun, cool shade | moonlight, indigo shadow, warm windows |
-| Weather | still air, a heavy swell, storm cloud on the horizon | fine steady rain, drips, wet stone; rain falls only in B |
-| Surfaces | dry stone, whole roofs and doors | damp bases, grey wood, rust, roof damage, a tide line on the lower walls |
-| People, boats | at stalls, doors and the quay; boats out | a few at lit windows; wrecks, or boats on slips if the fleet came home |
-| Landmarks | the tower whole with a dark beacon; the aqueduct whole | the tower broken at the top; the aqueduct only piers |
+One sun or moon with sky and ground fill, plus the lamps of the island. The numbers are in \[lighting\] of the config.
 
-### 6.4 Character and lantern
+- **The sun and the moon cast shadows; lamps do not.** A shadow is never black. The shadow box follows the camera on the texel grid, so shadows never crawl.
+- **Every lit lamp is a light**, and flickers a little. In A the lanes are in the sun's shade and the lamps read against it; in B they are the only light but the moon.
+- **The dark lighthouse is the one unlit lamp of A,** and its silhouette is held against the brightest sky in both moments.
+- **No lamp is needed to read the route.** The route and every interaction read in moonlight alone; gold means use.
+- **The light has a style as well as a physics:** hard tones of the sun, cool sky light in the shade, drifting cloud shadows, rim light, lamps in soft rings, painted stone, light rays, a haze that leans to the hue of the moment, and a grade. A plain view (L) shows the same light without them; the style never carries a rule.
+- **Sky and distance:** a procedural gradient and restrained fog. The far shore and the sea beyond the bay are drawn on the sky, not modelled (7.8).
 
-The traveller is a slim hooded figure in a long blue-grey cloak with an amber lining, a satchel and a lantern in the right hand, the same in both moments; the face is a dark void. The lantern is the strongest warm accent, so nothing else on the figure is amber. The cloak does not change colour at the switch; the ripple carries it like a gust.
+### 6.4 The same island at two moments
 
-### 6.5 Water
+| | A: the evening | B: the ruin | B: changed by the player |
+|---|---|---|---|
+| Light | long amber sun, cool soft shade, golden haze | cool moonlight, deeper blue-grey shadow, low cold mist | the moon, with warm windows |
+| Weather | still air, a flat sea with a long swell | a fine steady rain, a drip at every eave, wet stone | the same |
+| Built surfaces | dry stone, whole doors and roofs, bunting, stalls | damp bases, grey wood, rust, selective roof damage | old stone with new timber and lime wash |
+| People, boats | at stalls, doors and posts; boats moored | a few on the heights; the wreck of the Alba | the same people twelve years older; the Alba at her berth |
+| Marks of the storm | none | a tide line and salt on the walls | the line stays |
 
-One stylised language for sea, harbour, stream and standing water. A is warmer and clearer; B deeper and cooler, with rings of rain.
+Enough geometry is shared to recognise the same place at once, and in greyscale the moment must still read through silhouette, value, damage or signs of use.
 
-### 6.6 Buildings as volumes
+**The signs of the storm in A.** A long swell under a clear sky, birds gone from the roofs, flags stiffening near the water, a band of cloud on the horizon. None is a warning a stranger could act on.
 
-Relief of 8 cm or more is geometry; paint is for what is under it. A window is an opening through a 0.5 m wall with a sill and a lintel; roofs are laid in rows of tiles.
+### 6.5 Level identity
+
+Each level of the island has a language that houses, ground and planting follow: the harbour in fishermen's colours, tarred piles and nets; the market in mustard and red awnings, timber stalls and brass lamps; the lanes in pale lime wash and washing lines, cool and narrow; the church level in one warm stone; the summit in bare rock, grass and the white of the lighthouse. Growth follows moisture, soil and shelter. Nothing that looks usable leads nowhere.
+
+### 6.6 Water
+
+One stylised language for sea, harbour and pools: scrolling normals, stronger reflection at shallow angles, colour by depth, restrained foam. A is warmer and clearer, B deeper and cooler.
+
+### 6.7 Character and lantern
+
+The traveller is a slim hooded figure in a knee-long blue-grey cloak with an amber-ochre lining, a satchel and a strap, a lantern in the right hand, the same in both moments; the face is a dark void. The mesh is built on the CPU each frame from a pose, with no cloth solver and no clips. The lantern is the strongest warm accent, so nothing else on the figure is amber. Set down, it hangs from a small iron post with its glass at the centre of the circle. The child of the finale carries a small paper lantern of the same shape.
+
+### 6.8 First playable art pass
+
+The harbour first: the quay, the sea gate, the pier and the view up to the dark lighthouse. Paired A/B views from the same camera in colour and greyscale before the pass is extended.
+
+### 6.9 One style for the whole island
+
+References: the Ligurian coast (earth pigments in lime wash), Dubrovnik (one limestone, one tile family of several ages), Mont-Saint-Michel (one rock, one spiral, one summit) and Kiki's Delivery Service.
+
+- **One stone** family in hue, differing in value; **lime wash in eight earth pigments,** one colour per house and never the neighbour's; **one tile in four ages.**
+- **Accents on purpose:** shutters, awnings, balcony flowers; gold stays the one colour that means use.
+- **Value before colour:** in greyscale the roof is darker than the wall and the street darker than the lightest wall.
+- **B is derived from A, not chosen,** per material class; the lamps stay amber as the one warm thing.
+- **Three tiers of detail:** silhouette from 50 m, the rhythm of a facade at 10 to 30 m, sills and lamps under 5 m; tier 3 is spent on the hero buildings and the places of the questions.
+
+### 6.10 Look development: painted, warm against cool
+
+The look is painted: soft hand-painted surfaces, crisp silhouettes, ornament where the eye rests (the hero buildings of 7.6; standard houses plain; far houses volumes). An ink line is drawn only on silhouettes against the sky and on the edges of walkable ground. A study passes at about 70 % of the concept paintings in composition, colour and silhouette and at 100 % in readability. References: Dubrovnik, Valletta, Porto, Mont-Saint-Michel and Taormina for the island; Karnaca (Dishonored 2), Stormveil (Elden Ring), Zelda and Piltover (Arcane) for the way a place is painted and read. Banners carry simple shapes (a box, a column, a sphere), never borrowed heraldry.
+
+**Colour.** In A the lit face is peach orange and the shadow lavender, with the distance cooler and paler by a hue shift. In B the lit face is silver blue, the shadow indigo, and the only warm in the view is lamps and windows.
+
+**The traveller's cloak does not change with the layer;** the ripple lifts the hem like a gust as its front crosses the body.
+
+**The kit.** A house is made of parts (roof, balcony, awning, shutters, pots, lamp, heaps), and the part is the unit B changes. A part in front of a wall is never between 1.2 m and 3.0 m high.
+
+### 6.11 Rain in B
+
+The two moments are told apart by more than hue: A is the held evening, warm and still; B is the present and it moves. Drops live in the world and are drawn in the ink line; the shadow map of the moon is the shelter map of the rain; the circle of the lantern is dry. The rain never changes a solid or a rule, never falls in A, and stops in the ending, so the whole game is under rain and the ending is the first dry morning.
+
+### 6.12 Buildings as volumes
+
+Relief of 8 cm or more is geometry; paint is for what is under it. A window is an opening through a wall 0.5 m thick with a sloped sill, a lintel and set-back sashes; eaves stand out; roofs are laid in rows of tiles.
 
 | Class | Which | How it is made |
 |---|---|---|
-| Landmark | about 15 (7.7) | by hand, with its own wear in each moment |
-| Standard | the rest of the near town | a facade grammar: storeys, bays, windows, balcony, roof, loss in B as parameters |
+| Hero | seven (7.6) | written by hand, with its own wear in each moment |
+| Standard | the rest of the near island | a grammar of the facade: storeys, bays, windows, balcony, roof, ground-floor use and loss in B as parameters |
 | Far | beyond about 30 m | a box with a roof, a cornice and a grid of windows |
 
-Loss in B is an operation with a level from 0 to 5. Parts that stand out of a wall between 1.2 m and 3.0 m are limited to 0.3 m, so they never become a way onto a roof.
+Loss in B is an operation: a house takes a damage level from 0 to 5. The hero house of the earlier study cost about 4,800 triangles and a standard house about 3,300.
 
 ## 7. The map
 
-![The town in section](images/map/town_section.png)
+### 7.1 One island, one spiral
 
-![The town in plan](images/map/town_plan.png)
+[The island: plan](images/island/island_plan.png)
 
-### 7.1 Why the town is small
+The island is a rock about 190 m by 150 m that rises to 42 m. One road winds up it in a spiral, about one and a quarter turns, from the harbour on the south to the lighthouse at the top. The model is Mont-Saint-Michel: the goal is the summit, the summit is seen from everywhere, and the way up is one road that every part of the island lies on.
 
-The town is a whole town, not a slice, made small so that every place is designed and the work stays in reach. It feels large through height, not area (Stormveil, Elden Ring): four tiers stacked on a hill, a tower seen from everywhere, ways of one moment only, and views over places not yet reached. No part depends on another far away, so the player never runs long distances.
+- **Never lost.** Looking up, the lighthouse; looking down, the harbour. Direction is free.
+- **Free and connected.** The spiral road is open from end to end from the start; once, in the lanes, it asks for a switch half way (7.4). Between its turns, short ways (stairs, a ladder, a slide of rubble, a sea cave) join the levels; some exist in one moment only and some open when a question is answered. Every level is a loop.
+- **No doors as locks.** The only things that close a way are things an island has on such an evening or after such a storm (7.4).
+- **Strong sight lines.** The island is small, so nearly every place sees a place of another question: the wreck from the market, the bell tower from the lanes, the harbour from the west balcony.
 
-### 7.2 Four tiers: contours are streets, stairs are shortcuts
+### 7.2 The levels
 
-As in real hill towns, the main street of each tier follows the contour (easy for carts), and stairs cut straight across the contours (steep but short). Each tier has one cross street; tiers are joined by two or three stairs. The network of loops follows from this rule, not from added corridors.
+| Level | Ground (m) | Side | What is there | Question |
+|---|---|---|---|---|
+| Harbour | 0 to 4 | south | the quay (start), the sea gate and the lock keeper, the harbour office, the pier, the slipway, the warehouse lane; the causeway | Q1 |
+| Market | 6 to 14 | east | the head of the sea stair, the market square and stalls, the market hall, the stall stair, the east bend | Q2 |
+| Lanes | 16 to 24 | north | the north lane, the keeper's house, the well court, the washing-line passage, the terrace garden | (Q4 clues) |
+| Church | 26 to 32 | west | the church square with the bunting, the church and its crypt, the bell tower and the ringer, the bell stair and its crawl space, the west balcony | Q3, Q4 |
+| Summit | 36 to 42 | middle | the lighthouse, its lamp room and gallery | (Q4 clues, finale) |
 
-| Tier | Height (target) | Place | Reference |
-|---|---|---|---|
-| 0 | 1 m | the harbour and the sea gate: the start | Porto's river front, the old harbour of Dubrovnik |
-| 1 | 3 to 10 m | the market street, climbing diagonally to the east fork | the Stradun of Dubrovnik with its side stairs |
-| 2 | 16 m | the garden terrace and cistern square over the gorge | the Upper Barrakka of Valletta, cisterns under the walls |
-| 3 | 30 m | the rock citadel and the bell tower (top about 55 m) | Mont-Saint-Michel, the belvederes of Taormina |
+The lanes are on the north side of the rock, so in A they are in cool shade under the low western sun, and the church and the west balcony face the sunset.
 
-The gorge runs along the east side of the town from the hills down to the sea. Its floor (about 2 m) has a stream in A and is dry in B, because the aqueduct that fed the stream fell. The gorge lies outside the east wall but is closed by sheer walls, a waterfall cliff at its head and a grated culvert at the sea, so its floor is part of the town the player can reach and leads nowhere else. The foot of the cliff ladder stands on a rock shelf above the stream, so a switch to A there is never into water.
+### 7.3 The places and the ways
 
-### 7.3 Ways
+The places of the plan (the figure of 7.1). A way is one of: **road** (the spiral, both moments, always open), **stair**, **short** (a way between levels with a condition).
 
-| Way | Tiers | Moments | Kind |
-|---|---|---|---|
-| Sea gate | 0 to 1 | both, after puzzle 1 | the first hard gate |
-| Stair alleys (two) | 1 to 2 | both | stairs |
-| East lane | 1 to 2, from the east fork | both | lane and stair through houses |
-| Wall walk | 1 to 2, from the east fork | B then A (puzzle 2) | the town wall, ending in a one-way drop onto the garden terrace |
-| Well, cistern, drain | 2 to the gorge floor | B, after puzzle 4 | underground |
-| Cliff path | gorge floor to 3 | A only: a ladder (rotted in B) | up |
-| Landslide | 3 to 2 | B only: the slope of a collapse | one-way down |
-| Aqueduct catwalk | 2 to the far rim of the gorge | A only | a view; built last (12) |
-| Tower | 3 to the beacon | B breach, then A stair (puzzle 5) | the second hard gate |
-
-### 7.4 The structure
-
-- **Two hard gates:** the sea gate (tier 0 to 1) and the tower. Between them the lower town (tiers 1 and 2) is free: puzzles 2 and 3 are taken in any order or not at all.
-- **The main chain:** puzzle 1, the free lower town, puzzle 4 (the way down to the gorge), the cliff path up in A, puzzles 5 and 6.
-- **The east fork:** at the east end of the market street the player chooses the wall walk (high, the first great view, puzzle 2) or the east lane. Both reach the garden terrace; neither needs the other.
-- **Three loops, each with one thing the moments change:**
-
-| Loop | Route | What the moments change |
+| Id | Place | Note |
 |---|---|---|
-| Lower | market street, stair alley, garden terrace, the other stair alley | the cellar of the bakery (puzzle 3) |
-| East | east fork, wall walk, drop, garden terrace, east lane | the wall: guarded in A, broken in B (puzzle 2) |
-| Gorge | well, cistern, gorge floor, cliff path, upper tier, landslide | B down, A up, B down again (puzzle 4 and the two one-way ways) |
+| H1 | the quay | the start, in B; first frame (10.6) |
+| H2 | the sea gate | the gate of the inner harbour and the lock keeper's hut; Q1 |
+| H3 | the harbour office | the crew list on the desk (A), its copy under the roof (B) |
+| H4 | the pier end | the lantern taught (T3); a clue of Q1 |
+| H5 | the slipway | the ballast crate (T2) |
+| H6 | the warehouse lane | the road leaves the harbour eastward |
+| K1 | the Alba's berth | in B after Q1: the moored Alba, her deck and the sea cave stair |
+| M1 | the head of the sea stair | reveal 1 |
+| M2 | the market square | the stalls; the keeper of the lighthouse searching (A) |
+| M3 | the market hall | its arch on a stone pier (a clue of Q2) |
+| M4 | the stall stair | Q2; the mason and his pile of stone blocks at its foot |
+| M5 | the east bend | the open sea to the east; the road turns north |
+| L1 | the north lane | the head of the stall stair |
+| L2 | the keeper's house | the child's room (Q4 clues) |
+| L3 | the well court | a dead end with the view down the north cliff (reveal 2) |
+| L4 | the washing-line passage | a switch half way (7.4) |
+| L5 | the terrace garden | the timber ladder (A) |
+| C1 | the church square | the bunting (Q3) |
+| C2 | the church and crypt | the end of the sea cave stair |
+| C3 | the bell tower | the ringer (Q3) |
+| C4 | the bell stair and crawl space | the child (Q4, the finale) |
+| C5 | the west balcony | reveal 3 |
+| S1 | the lighthouse | the lamp room, the keeper's log (B), the gallery (reveal 4) |
 
-- **The way back is worth walking:** the landslide is the way down from the upper tier, opened by the storm, and it is walked again after the ending, through a town that now has more windows lit (5.4). There is no shortcut that only returns to the start.
-- **No way out of the town:** the wall stands at least 5 m over the lane inside and at least 15 m over the ground outside; the gorge is closed (7.2); the harbour is the only place outside the wall the player may go. A check floods the walkable ground with the body to prove it.
-
-### 7.5 The rule of obstacles
-
-Principle 6 is a rule of the map: every obstacle is marked in the plan data with its moment and its cause, human in A or natural in B, and the check fails on any other. The obstacles of the town:
-
-| Obstacle | Moment | Cause |
+| Way | Kind | Moments |
 |---|---|---|
-| the quay flooded at the sea stair | B | the storm took the quay wall |
-| the sea gate | A | the portcullis is down for the night |
-| the wall walk gate | A | a guard |
-| the wall walk mid-span | B | collapsed |
-| the cistern | B | silted, unless shut in A |
-| the cliff ladder | B | rotted |
-| the landslide way | A | houses stand where the slope came down in B |
-| the tower door | A | locked by its keeper |
-| the tower stair | B | fallen with the upper floors |
+| H1 to H5 to H6 to M2 to M3 to M4 to M5 to L1 to L2 to L3 to L4 to L5 to C1 to C2 to C5 to S1 | road (the spiral) | always open; at L4 half in A and half in B |
+| H1 to M1 to M2 | the sea stair | both |
+| H1 to H2, H1 to H3 to H4 | the quay and the pier | both (the pier end only by the lantern in B) |
+| M4 to L1 | the stall stair | A always; B only after Q2 |
+| M1 to H5 | a slide of rubble, one way down | B only |
+| L5 to C1 | a timber ladder up the terrace wall | A only (rotted in B) |
+| L3 to C4 | the fallen house: a ramp of rubble up to the bell stair | B only |
+| C4 to C3 | the bell stair | both |
+| K1 to C2 | the deck of the Alba, then the sea cave stair up to the crypt | B only, after Q1 |
 
-### 7.6 Reveals
+The spiral road from the quay to the lighthouse is about 380 m (about 90 s of walking); the shortest way by the short ways is about 200 m. 23 places in all.
 
-A reveal is a framed view after a tight place that shows at least two landmarks.
+### 7.4 What closes a way
 
-| Reveal | Where | What is seen |
-|---|---|---|
-| R1 | the quay, the first frame | the tower over the whole town, the broken aqueduct over the gorge |
-| R2 | the mouth of a narrow alley onto the garden terrace | the terrace, the gorge, the sea; the piers of the aqueduct in B |
-| R3 | the gorge floor | the piers of the aqueduct standing over the player, the tower above |
-| R4 | the beacon platform | the whole town in both moments, the sea and the fleet |
+Only what an island has on the evening of a fair before a storm (A) or twelve years after it (B):
 
-Every view a reveal promises is a reserved line of sight: no house is built into it.
-
-### 7.7 Dead ends and landmarks
-
-Every dead end gives something (a view, a story, a person, a shortcut); no collectible justifies one.
-
-| Dead end | Reward |
+| Moment | Closed by |
 |---|---|
-| the bakery cellar | puzzle 3 and its family's story, told by objects |
-| the wall lookout tower | the first view of the gorge and the aqueduct (between R1 and R2) |
-| the depths of the cistern (B) | the shut sluice seen from inside: why the vault is dry |
-| the ledge of the cliff path | the apprentice of the tower keeper in A, whose line tells where the tower stair broke |
+| A | the sea gate shut for the night; nets hung to dry across a passage; crates and stalls of the fair; the high tide over the causeway and the sea cave |
+| B | the heap of wreck on the quay; fallen houses; the buried stall stair; a rotted ladder; a pier end gone |
 
-**Landmarks** (the buildings of consequence of 6.6): the bell tower, the sea gate and its towers, the customs house, the warehouse of the quay, the bakery, the market arcade, the wall lookout tower, the well house, the garden pergola, the aqueduct, the citadel gate. Each is seen before it is reached, and the tower is seen from every tier.
+**Every level has a place where the moments must be crossed.** The washing-line passage (L4) is closed by nets in A at its west end and by a fallen house in B at its east end, so it is walked half in one moment and half in the other; the heap on the quay (B) teaches the switch; the pier end needs the lantern; the stall stair and the ladder are each open in one moment only.
 
-### 7.8 Making and judging the map
+### 7.5 Reveals
 
-Three locks, in this order; a change goes back to the earliest it touches: **paper** (the plan as data and its checks, and pictures in A and B), **clay** (one slice at a time: terraces, streets and lots, rays for what is seen, numbers for what is walked) and **the game** (the slice in the town file, the route solver and the tests, then play). B is never made by hand: it is derived from A by the table of 3.9.
+A reveal is a framed view after a tight place, showing at least two places of other questions.
 
-## 8. Puzzles
+| Reveal | From | Shows |
+|---|---|---|
+| 1 | the head of the sea stair (M1) | the harbour, the wreck of the Alba (B) or the empty sea (A), the dark lighthouse above |
+| 2 | the well court (L3) | the open sea to the north, the band of cloud of the storm (A) |
+| 3 | the west balcony (C5) | the harbour, the market and the bell tower, in the sunset (A) |
+| 4 | the lighthouse gallery (S1) | the whole island in both moments: every change the player made |
 
-### 8.1 The design language
+### 7.6 Hero buildings
 
-- **Five acts, one each where it is taught:** *splice* (walk part of a way in one moment and the rest in the other), *leave* (what is left in A is there in B), *water* (what is let in or kept out), *tell* (a person of A acts on it), *light* (the lantern).
-- **The shape of a puzzle.** The goal is in view before the first act; the answer is in the place; one natural first plan fails for a reason the table of 3.9 gives and costs only a step back.
-- **Teach, then twist.** An act is first asked where nothing can go wrong, then in a form where the obvious plan fails.
-- **One moment of understanding per puzzle,** always the same sentence: that is why it looks like this now. A puzzle never stuck is too easy; one stuck for over five minutes lacks an answer in the place.
+Seven, written by hand (6.12): the sea gate with the lock keeper's hut, the harbour office, the market hall, the stall stair under its lintel, the keeper's house, the church with the bell tower, the lighthouse. Every other house is standard or far. Each hero building is drawn in A and B before it is modelled.
 
-### 8.2 The six puzzles
+### 7.7 Dead ends
 
-| No. | Place | Act | In B | In A | The understanding |
-|---|---|---|---|---|---|
-| 1 | the quay and the sea gate | splice, then leave | the quay is flooded at the sea stair; the gate stands open in ruin, but its ramp has fallen and left a wall of 2.4 m | the quay is dry and the ramp whole, but the portcullis is down. Teach: switch to A to cross the flooded stretch. Then push a cargo crate of the quay to the foot of the ramp in A; in B its stone is a heap of 1.2 m, the step up to the open gate | the past holds the floor, the present holds the open gate |
-| 2 | the wall walk | splice | no guard; the wall is broken mid-span | a guard stands at the wall gate; the wall is whole | pass the guard in B, cross the break in A |
-| 3 | the bakery (optional) | tell | the cellar is drowned, the baker's window dark | the baker is worried about the storm; told to shut the cellar hatch, he does | the cellar is dry and his window lit; the cellar holds the family's story |
-| 4 | the well and the cistern | water | the cistern under the square is silted to the roof | the inlet sluice from the aqueduct is open; shut it | the storm's mud never came in: the vault and its drain are a way down to the gorge floor |
-| 5 | the tower | splice | the breach at the base; the stair ends in air | the door is locked; the stair is whole | enter in B, climb on in A |
-| 6 | the beacon | light | a dark town | the beacon is dark; the fleet is out | light it: the boats come home, and the town twelve years on is fuller (5) |
+Every dead end gives something: a view (the well court), a clue (the pier end, the crypt), or a story (the child's room).
 
-Each puzzle has one reason in the world, said by the scene: the portcullis has its winch and lamp; the guard has a brazier and a chair; the baker stands at the hatch and looks at the sky; the sluice wheel is under the aqueduct's outlet; the tower door has the keeper's lock.
+### 7.8 What is drawn and not reached
 
-### 8.3 What is built from the old puzzles
+The bay, the far shore with its hills and a second lighthouse across the water, the open sea and the causeway beyond the harbour are drawn for what the player sees of them: no collision, no route. The far shore and the sky are one painted backdrop; the sea is one plane with the water shader. In B rain and fog close the distance; in A the low sun puts the far shore in silhouette. This keeps the cost of the view low.
 
-The pushed crate (puzzle 1) and the sluice (puzzle 4) take the place of the crate of the old courtyard and the sluice of the old tower; both follow the causal rule. The sea gate of the current game (the winch in A raises the portcullis in both moments) stays as the code of the first hard gate until slice (a) of 12 rebuilds it.
+### 7.9 Rules of the plan
+
+The plan is data, held to checks that fail the paper gate:
+
+- the spiral road is walked end to end by the real body with no question answered (switching only at L4), and every place is reached from the quay with no question answered;
+- every act of 8 can be done with no question answered;
+- every question has at least two clues reached with no question answered;
+- no question needs another;
+- every level has at least one loop and one place where the moments must be crossed;
+- every dead end gives something;
+- every reveal sees what it shows, and the first frame sees the dark lighthouse in both moments (rays);
+- no stretch of road longer than 40 m without a place, a view or a clue;
+- nothing leads off the island: the causeway is walked only to its first bend, where the tide ends it in A and a washed-out span in B.
+
+### 7.10 The town still in the game
+
+Until the island is built, the game loads the walled town of 2026-12-02 (its sea gate, heap and lamps of a signal mast) made by the map tool from the plan of the old design. That plan, its 26 puzzle cards, its three keepers and keys, the signal mast and the Rock are removed from the design. Their code and data (tools/map/map\_graph.py, puzzle\_cards.py, puzzle\_view.py, landmarks.py, the town of town\_view.py, scene/Emblems.h and the tests that hold the old town's numbers) are removed together when the first slice of the island replaces them (12), not before, so that the game always has a town to load.
+
+## 8. The four questions
+
+Every question is written the same way: the picture in B that asks it, the clues (where and in which moment), the act in A, the first plan that fails and why, what B shows after, what it adds to the ending, and what the notebook writes. The lines are the Japanese of the game.
+
+### 8.0 The design language
+
+- **One sentence.** In B there is a result with no cause; B also says where the cause lies; in A it is acted on once. The answer is always: that is why it looks like this now.
+- **Four kinds of act, one per question:** bring proof to a person (Q1), apply a rule of twelve years (Q2), give back what was lent (Q3), give the light (Q4). No question is another one again.
+- **The act is small, the reading is large.** One act in A; the rest of a question is finding and understanding.
+- **The first plan fails for an ordinary reason** that B shows, and costs nothing.
+- **Seen first.** The picture of each question is seen from a reveal before it is reached.
+
+### 8.1 The opening: the harbour teaches the loop
+
+The harbour teaches the game before the questions widen, in any order, with nothing forced. Portal's rule holds: one idea at a time, taught where it is safe, then turned.
+
+| Station | The one idea | What the player does |
+|---|---|---|
+| T0. The first frame | what the game asks | in B on the quay: the dark lighthouse at the top of the island, the mast of a wreck in the harbour, the heap of wreck across the quay |
+| T1. The switch | Tab | the heap closes the quay in B only; in A the quay is clear and the fair is on |
+| T2. The causal rule | an act in A shows in B | in A a crate of ballast on the slipway is pushed into the shallows; in B its stone is a step up to the upper door of the harbour office, whose ground floor is blocked by a fallen beam; inside, under the roof, the office copy of the Alba's crew list has kept (a clue of Q1) |
+| T3. The lantern | the circle of A held in B | the last 4.6 m of the pier are gone in B (more than the sprint jump); the lantern set down in A holds them; at the end, a carving on the last bollard (a clue of Q1) |
+| T4. The first question | read in B, act in A | Q1 is the first full loop, and the nearest |
+
+The pale stubs and black piles of the harbour are the first lesson of what lasts; nothing explains them.
+
+### 8.2 Q1. Why did the Alba sink?
+
+| | |
+|---|---|
+| Picture in B | the mast of the Alba out of the water just outside the sea gate; the gate rusted shut |
+| Clues | B, the lock keeper's hut (H2): his diary, last page: 「あの晩、閘門は開けなかった。上の命令だった。ミラがあの船に乗っていたとは。」; B, the harbour office (H3, by T2): the office copy of the Alba's crew list, kept under the roof, the last name added in a girl's hand: ミラ; B, the pier end (H4, by T3): carved on the last bollard, 「父さんには内緒 ミラ」; A, the quay: the lock keeper says 「上からの命令だ。今夜は誰が来ても開けん。」 |
+| Act in A | take the crew list of the Alba from the harbour office desk and give it to the lock keeper; he reads it, says 「ミラ……？」, and opens the gate himself |
+| First plan | turn the winch of the gate: it is chained and locked with his key. Give him anything else: he waves it away |
+| B after | the gate rusted open; the Alba at her berth in the inner harbour, her side stove in on the rocks but afloat; her deck leads to the sea cave stair (K1 to C2) |
+| Ending | the Alba comes in by the light (5.3) |
+| Reward clue | the Alba's log on her deck: 「灯台が消えていた。岩場を手探りで戻った。」 (for Q4) |
+| Notebook | アルバ号はなぜ沈んだ? / 閘門は閉まっていた / 番人の娘が乗っていた |
+
+### 8.3 Q2. Why could nobody get up?
+
+| | |
+|---|---|
+| Picture in B | the stall stair (M4) buried under a fallen stone lintel; beside it, the rotted stub of a timber post |
+| Clues | B, at the stair: the stub of the prop under the lintel; B, across the square: the arch of the market hall, whose lintel rests on a stone pier, stands; A, at the stair: the mason says 「ひびが入っててな。祭りが終わったら直す。それまでは木で持たせる。」; A and B, the harbour: pale stubs and black piles (what lasts) |
+| Act in A | push a stone block from the mason's pile at the foot of the stair under the lintel, beside the timber prop |
+| First plan | push a crate of the fair's apples under it: in B the crate has rotted away and the lintel has fallen all the same |
+| B after | the lintel stands and the stall stair is open in B: the short way from the market to the lanes |
+| Ending | the people climb the stair from the market in the storm (5.3) |
+| Notebook | なぜ誰も上に逃げられなかった? / 階段が埋まっていた / 木の支えは十二年もたない |
+
+### 8.4 Q3. Why was the bell silent?
+
+| | |
+|---|---|
+| Picture in B | the bell hangs whole in its tower with no rope; the ringer's chair beside it |
+| Clues | B, the church square (C1): across the square, among the rags of the bunting, a thick tarred rope that has lasted twelve years (tarred rope keeps); B, the tower (C3): the ringer's tally on the wall, the last mark the day before the storm; A, the bunting post: a note of the fair 「鐘の綱 拝借 祭りの間」; A, the tower: the ringer says 「綱を祭りに貸しちまってな。返ってくるのは明日だ。」 |
+| Act in A | untie the rope at the gold cleat of the bunting post (the bunting comes down) and give the coil to the ringer |
+| First plan | look for a way to ring the bell oneself: without its rope it cannot be rung. Give the rope to the man of the fair: he ties it up again |
+| B after | the rope on the bell; the church was the island's shelter that night, and its people kept it: its roof mended, its door open, candles lit |
+| Ending | the bell rings in the storm and lanterns move up the island (5.3) |
+| Notebook | 鐘はなぜ鳴らなかった? / 鐘の綱は祭りの飾りに使われていた |
+
+### 8.5 Q4. Why was the lighthouse dark?
+
+| | |
+|---|---|
+| Picture in B | the dark lighthouse, seen from the first frame |
+| Clues | B, the lamp room (S1): the keeper's log, last entry: 「子を探しに降りた。灯は点けずに。夜明け、鐘楼の階段の下で見つけた。」; B, the crawl space (C4): reached in B over a floor held by the lantern set down in A at the crates: a small blanket, the child's chalk drawings, a paper lantern with its candle burned out; A, the keeper's house (L2): the child's room, a chalk map on the wall marked 「ひみつきち」 with the bell tower drawn; A, the market (M2): the keeper asks everyone 「うちの子を見なかったか。灯りを持たせたんだが。」; A, at the crates: the child's paper lantern, gone out; reward: the Alba's log (Q1) |
+| Act in A | the finale (5.1): set the lantern down at the crates under the bell stair and give it to the child |
+| First plan | look for the child in the open; tell the keeper (there is nothing to say); give the keeper the paper lantern: he takes it with a nod and goes on searching |
+| B after | the finale (5.3) |
+| Notebook | 灯台はなぜ消えていた? / 灯台守は子を探しに降りた / 子は暗いところで灯りを失くした |
+
+The crawl space is the one place where a clue is read in B through the circle of the lantern set down in A: the floor of the crawl space fell into the cistern below in B, and the circle holds it. The crates of A are rotted in B, so the body enters in B. The child is not there in B; the traces are.
+
+### 8.6 Small favours
+
+Optional, each in one place and seen in B, none needed: the woman on the quay with a pot of bare earth and an olive seed (growth; in B an old olive by her lit door); a fisherman's boat hauled above the tide line (in B the boat on its slip); the weaver's washing taken in under her roof (in B the cloth kept). They are made only after the four questions are played and judged.
+
+### 8.7 The budget
+
+The opening (5 stations), four questions, the finale and up to three favours. About 15 clues in all. When time is short: the favours go first, then the storm scene of 5.3 (the sweep stays).
 
 ## 9. Environmental storytelling
 
-Main-route play never depends on the story. In A the town prepares for a festival under a strange sky: the swell, birds gone from the roofs, nets drying, a stall half packed. In B what survived, broke or was kept: a tide line on the lower walls, a bare planter, a lit window over a stall. The tower is the story in one image: whole and dark in A, broken in B. Composition and props, never explanatory text. Left untold: where the lantern came from, the name of the town, who the traveller is.
+- **The last evening of the fair.** In A bunting across the church square, stalls in the market, nets drying, a lit lamp in every window but the lighthouse; in B what survived, broke or was kept.
+- **The questions are seen from far:** the wreck from the sea stair, the buried stair from the east bend, the ropeless bell from the lanes, the dark lighthouse from everywhere.
+- **What lasts.** Black piles stand in B and pale posts are stubs, so the island explains its own ledger before anyone speaks of it.
+- **Left untold:** where the lantern came from, the name of the island, who the traveller is.
 
 ## 10. Guidance and immersion
 
-The player must always know what the game asks and where to look next without pressing a key. Nothing is written.
+The player must always know what the game asks and where to look next without pressing a key. Nothing is written but the lines of the people and the notebook. The environment explains before any help is added.
 
 ### 10.1 Layers of goal
 
 | Layer | The player asks | The game answers with |
 |---|---|---|
-| Far | where does this end? | the bell tower, from the first frame |
-| Place | how do I get past this? | the place itself: the goal in view, the ruin showing a thing with no cause |
-| Person | who needs help here? | a person who stands wrong and looks at what troubles him |
-| Help | I am stuck | the embers of the lantern, H, the map, the lens |
+| Far | Where does this end? | the dark lighthouse, in sight from the first frame |
+| Question | What happened here? | a picture in B with no cause, seen from a reveal |
+| Clue | Where do I learn more? | the notebook's mark: there is more to find here |
+| Help | I am stuck | the lantern's embers and H, the map, the lens |
 
-### 10.2 Frames and narrow-to-wide
+### 10.2 Beacons
 
-Each tier opens with a narrow alley or tunnel and ends at a view framed by an arch, a parapet or a pergola (7.6).
+A beacon is a place seen and not understood, at the start of a question: the wreck's mast, the buried stair, the ropeless bell, the dark lighthouse. It is part of the island, never a marker.
 
 ### 10.3 The lantern as compass
 
-Embers of the lantern drift toward the next undone step of the main path, more after 30 s without progress. H once: the lantern is raised and a warm beam sweeps the place. H twice, only after 90 s without progress: a frame round the thing to use. Guidance never points at a favour.
+- **The embers drift (always on)** toward the nearest unread clue of the question most recently written in the notebook: they point to a place to read, never to an act.
+- After 30 s without progress the drift grows.
+- **H, first press:** a warm beam sweeps the place for a few seconds. **H, second press,** after 90 s without progress: a frame round the nearest unread clue.
+- Help never points at an act, a person or a thing to give.
 
-### 10.4 The map
+### 10.4 The map and the notebook
 
-An exploration reward, not a plan: ink on tracing paper, under fog until walked, with a sheet for each moment and a view of what differs. No fast travel and no corner minimap.
+The map is ink on tracing paper (A warm, B cool), under a fog of the unknown that walking clears and reveals lift. A place that a clue speaks of (the harbour office, the crawl space) is drawn as a ring with a question mark once the clue is read, as rumours are in Outer Wilds. The notebook (4) is its second page. No fast travel and no corner minimap.
 
-### 10.5 Language of the world
+### 10.5 Marks of use
+
+Gold in A means it can be used (a handle, a cleat, a desk with a paper on it). It is not an answer: many things are gold.
+
+### 10.6 The first minute
+
+The game starts in B on the quay with the first frame fixed by the map: the heap of wreck across the quay, the mast of the Alba in the harbour and the dark lighthouse at the top of the island. After 8 s without switching the prompt says TAB SWITCH WORLD; after 40 s, M MAP. The first minute is tested uncoached: does the player see the lighthouse, switch at the heap, and ask why the lighthouse is dark?
+
+### 10.7 The language of the world
 
 | Sign | Means |
 |---|---|
-| a human obstacle in A | look for its ruin in B |
-| a natural obstacle in B | look for the whole thing in A |
+| a result with no cause in B | something was done, or left undone, in A |
+| pale timber / black timber | raw, does not last / tarred, lasts |
 | gold | it can be used |
-| a person who stands wrong and looks at something | a favour, and what troubles him |
-| a lit window in B | something was kept; the person is there |
+| a person who looks at something | what troubles him |
+| a lit window in B | something was kept |
+| the drift of the embers | a place to read, never an act |
 
-### 10.6 Sound
+### 10.8 Sound
 
-A: the harbour, gulls, a festival winding down, a slow heavy swell. B: rain on stone, water and timber (none under a roof), wind, a few voices. The switch, a refusal and the beacon are told apart by sound.
+A: harbour activity, gulls, the murmur of the fair at its end, and under them a slow, long swell. B: rain on stone, water and timber and none under a roof, wind, dripping, no gulls. The switch, a refusal and the placing of the lantern are told apart by sound. The bell is a deep, clear tone the whole island hears.
 
 ## 11. Limits and proof
 
-| Item | Main path | Optional |
-|---|---|---|
-| Horizontal gap | 1.8 m | 2.5 m |
-| Step up | 1.2 m | 1.3 m |
-| Switch in the air | never required | allowed |
-| Landing | at least 2 x 2 m | at least 1 x 1 m |
-| A miss costs | a stair back, or a wet step | the same |
-| Slopes | streets 24 degrees, ramps 27, stairs 32 | - |
+The body walks at 4.4 m/s (6.7 sprinting) and jumps 1.5 m in 0.63 s; the furthest gap from a sprint is 3.6 m, measured by tests/test\_player.cpp and held by tests/reach.h; there is no climb (3.7).
 
-Proof is by tests that need no window and no GPU (`tests/`): the route solver plays both moments in order and lists any way round a puzzle or a hard gate; the causal rule and the ledger against an oracle; the town walked end to end; nothing leads out of the town; recovery places.
+| Item | Required | Optional ways |
+|---|---|---|
+| Horizontal gap | none | 2.5 m |
+| Step up | 1.2 m | 1.3 m |
+| Switch in the air | never required | a few |
+| A miss costs | a stair back or a wet step | the same |
+| Slopes | roads 24 degrees, ramps 27, stairs 32 | |
+
+**Proof by tests without a window or a GPU:**
+
+- the checks of the plan (7.9), on paper;
+- the route solver, with the intended and the maximal body: from the quay, with no question answered, every place, every clue marked as free and every act is reached in both moments; a clue marked as a reward is reached only after its question; no question needs another;
+- the ledger against an oracle on every combination of the five facts of a place;
+- the things and the causal rule, the lantern's circle, recovery places, guidance, the map, the first minute, the maths of the light run as C++.
 
 ## 12. Order of work and acceptance
 
-1. **Design** (this document), frozen.
-2. **The plan on paper:** `tools/map/town_spec.py` holds the tiers, places, ways, obstacles (7.5), reveals and puzzles of 7 and 8 as data with their checks; the section and plan pictures are drawn from it. The data, checks, pictures and tests of the large town (map v3, its plan and puzzle cards, the signal mast, the keepers) are removed in the same step.
-3. **The town in the game, by vertical slices,** each made complete and accepted at the four gates (0) before the next: (a) the harbour, the sea gate and puzzle 1; (b) the market street, the bakery and the stair alleys; (c) the east fork, the wall walk and the east lane; (d) the garden terrace, the cistern and the gorge floor; (e) the cliff path, the upper tier and the landslide; (f) the tower and the beacon. Each slice: blockout walked by the body, puzzles in, played by the author, then the look of 6.
-4. **Baked occlusion and light probes** on the frozen geometry of each slice.
-5. **The ledger into the new town:** the facts of every place in the town file, B computed from A.
-6. **The ending:** the beacon, the sweep, the walk down.
-7. **People, favours, sound and the lines in Japanese.** The aqueduct catwalk is built last and is the first thing cut if time is short.
+1. **The island on paper:** the plan of 7 as data with the checks of 7.9 and the figure; the questions of 8 as data (places, clues, acts, results) with their checks. Approved by the author before any code.
+2. **Slice a, the harbour:** blockout walked by the body; the old town and its code removed (7.10); T0 to T3 and Q1 in the game, with the people of A (stand, one line, take one thing), the held thing and the notebook's first page; played; then the look of 6.10.
+3. **Slice b, the market and the lanes:** Q2 and the clues of Q4 in the lanes.
+4. **Slice c, the church and the summit:** Q3, the crawl space, the lighthouse and the finale.
+5. **The ending:** the storm scene, the sweep, the morning walk.
+6. **Sound, text and favours:** the sound of 10.8, the lines in Japanese, up to three favours.
+
+Each slice is accepted at the four gates (0) before the next starts. Before slice b, the harbour is played by a new player uncoached: does the player switch at the heap, find two clues of Q1 and open the gate without help?
 
 ## 13. Decisions
 
 The decisions that hold now. How each came about is in the [Changelog](../CHANGELOG.md).
 
-- **The compact town replaces the large town** (2026-12-03): a whole town made small, four tiers on a hill, felt as large through height (7.1).
-- **Two moments, one rule:** what is done in A is what twelve years make of it in B; nothing done in B changes A (3.3, 3.9).
-- **The past is shut by people, the present by time** (principle 6, 7.5).
-- **Contours are streets, stairs are shortcuts;** three loops, each with one thing the moments change; an east fork; two hard gates and a free lower town (7.2 to 7.4).
-- **Six puzzles in five acts** (8.2); no keys, no counter.
-- **The ending:** the beacon lit from the lantern, the fleet called home, the lantern's flame given, twelve years in one sweep, the walk down the landslide (5).
-- **No push-out:** a switch into something solid is refused (3.1).
-- **The look:** hand-painted, warm A against cool rainy B, ink only on skylines and walkable edges, about 15 landmarks (6).
+- **Two moments, one rule.** What is done in A is what twelve years make of it in B; nothing done in B changes A; B is computed from A by a short table (3.3, 3.9).
+- **The knowledge lock** (2026-12-03). The island is open from the start; every act can be done in the first minute; the only key is what the player knows (3.4). Puzzles are questions about one evening.
+- **Proof, not argument** (2026-12-03). People of A change their minds only when given proof they can check; there are no dialogue choices (1.1).
+- **The island** (2026-12-03). A small island of five levels on one spiral road, about a quarter of the size of the walled town it replaces: 23 places and seven hero buildings instead of 69 places and about fifteen (7).
+- **Four questions and a finale** (2026-12-03), answered in any order (8); the keepers, keys, signal mast, Rock and tower of the earlier design are removed.
+- **The ending: a gift, not a twist** (2026-12-03). The lantern is given to the lost child, so the cost of the game is the switch itself; the traveller is not revealed to be the cause of the disaster, because a traveller who changes the past that made him would break the causal rule and the clarity of the game (5).
+- **Guidance without words:** a goal in sight (the dark lighthouse), beacons, the embers pointing to places to read, H, the map with rumours, the notebook, the lens (10).
+- **The look:** painted surfaces with crisp silhouettes and a line only on skylines and walkable edges, warm light against cool shadow; B derived from A; rain in B only (6).
 - **How the work is done:** a frozen design changed only by an approved proposal, four gates before a push, map numbers in data, vertical slices (0).
 
 ## 14. Open
 
-- **The lantern circle** (3.2): kept as an optional puzzle of one place, or removed with its code. Decided before slice (d).
-- **Sizes:** the footprint of the town inside the wall, the tier heights and the length of each way, set in `town_spec.py` and judged in clay.
-- **Favours:** which households besides the baker, and their lines.
-- **The tower:** the layout of the climb and where exactly the B stair ends.
-- **The ending:** the length of the sweep (25 to 40 s); whether the storm is shown or cut.
-- **Tests of the large town** (`firstminute` and its three lamps of the mast, the plan and the cards): replaced in step 2 of 12.
+- **The notebook:** its look on the page, how a line is written, and how the mark "there is more to find here" is placed so it helps without pointing.
+- **Japanese text in the game:** the bitmap font of the overlay has no Japanese; a font of the needed glyphs is to be made (the lines and the notebook are a few hundred characters).
+- **The people of A:** how they stand and turn, how a refusal reads without words, and how the lock keeper opening the gate is shown.
+- **The finale:** whether the gift reads as a cost and not a punishment; whether the child's run up the stair is played or shown; the length of the sweep (25 to 40 s).
+- **The crawl space:** the size of the floor held by the circle and whether the lantern set down for the clue in B is confused with the act of the finale in A (the held prompt is the guard).
+- **Sizes in play:** the island's dimensions, the spiral's grade and the length of each short way, tuned on the blockout.
+- **The favours:** which of the three are made.
+- **The look:** the exact sun and lamps of A; whether B is too grey or too blue; the cost of the rain; the budget of the hero buildings.
+- **The ledger needs rows** for rope (tarred keeps, raw rots), paper (keeps under a roof) and a crate of produce (rots away, leaves nothing), with their tests, before Q1 to Q3 are built.
+- **Names:** the island stays unnamed; the child's name is said only in the last line.

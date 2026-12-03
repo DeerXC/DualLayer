@@ -1,6 +1,6 @@
 # Build
 
-How to build, run and check the game, and the offline tools. Controls and checks apply to the current build; what the [Design](DESIGN.md) specifies and is not built yet (the lens, the beacons, the three ways, the tower finale) is not listed here.
+How to build, run and check the game, and the offline tools. Controls and checks apply to the current build; what the [Design](DESIGN.md) specifies and is not built yet (the island, the four questions, the notebook, the people of the evening, the lens, the finale) is not listed here.
 
 ## Requirements
 
@@ -141,9 +141,10 @@ The map of the game is made by one tool: `python tools/dlmap.py COMMAND`, from t
 
 | Command | Does |
 |---|---|
-| `check [--full]` | one row each, about 5 s: the plan, the cards, the street of houses, the lint, and that `data/town.dlt` was built from the map as it is. `--full` also builds the six puzzle scenes and the overview and holds them to their checks, writes the town file for both states of B and reads it back, and counts the faults of the geometry against their record (about 6 minutes). `tools/check.ps1` and the hosted runner run `check` |
+| `check [--full]` | one row each, about 5 s: the compact town on paper, the plan, the cards, the street of houses, the lint, and that `data/town.dlt` was built from the map as it is. `--full` also builds the six puzzle scenes and the overview and holds them to their checks, writes the town file for both states of B and reads it back, and counts the faults of the geometry against their record (about 6 minutes). `tools/check.ps1` and the hosted runner run `check` |
 | `build [--if-stale]` | writes `data/town.dlt` and `data/town.source` (the hash of the map it was built from), about 2 minutes, and reads the file back by the rules of the game's parser. `--if-stale`: only when the file is missing or the map changed since (`tools/check.ps1` does this before the tests). Neither file is in git: the town is built from the map as an exe is from its source; a release carries a built one |
 | `play [--rebuild] [--at NODE] [--layer A\|B] [--state b0\|b1] [--exe FILE]` | builds the town when the map changed and starts the game on it (`build/x64/Release/DualLayer.exe`, else Debug; a Debug build bakes the town slowly). `--at` starts at a place of the plan (`fm` the fish market, `wb` the west bastion: the keys of `NODES` in `tools/map/map_graph.py`), `--layer A` in the past, `--state b1` with the puzzle scenes after their acts; such a town is for a look, and `build` must run again before a commit (the tool says so) |
+| `spec [--out DIR]` | the compact town on paper (`tools/map/town_spec.py`, `docs/DESIGN.md` 7 and 8): its checks (the obstacle rule, the two hard gates, a route to the beacon without the optional puzzles, no state that loses the beacon, the loops, the dead ends, the reveals over the ground, the heights against the jump of `config/default.ini`) and its plan and section, `docs/images/map/compact_plan.png` and `compact_section.png` |
 | `plan` | the plan of the whole map, its loops and its checks (the large town, replaced in step 2 of `docs/DESIGN.md` 12) |
 | `cards` | the puzzles as cards, the favours, the rooms and the ways home, with their checks (the large town, replaced in step 2 of `docs/DESIGN.md` 12); the rows of the ledger are read from `src/scene/Ledger.h` and the jump from `config/default.ini` |
 | `street` | the street of houses in volumes and its checks (`docs/DESIGN.md` 6.6) |

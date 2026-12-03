@@ -1,4 +1,4 @@
-"""render3d.py - a small software renderer for studies of the look of a building (docs/DESIGN.md 6.12): triangles, a z-buffer, a shadow map from the sun or the
+"""render3d.py - a small software renderer for studies of the look of a building (docs/DESIGN.md 6.6): triangles, a z-buffer, a shadow map from the sun or the
 moon, flat colour in three steps of light, paint made from noise (plaster, stone, tile, cobbles, wood), and an ink line from the depth and the normals of the
 picture (the same rules as the game's line pass: an outline where a pixel stands out from its neighbours, an inner edge where a surface turns). Nothing here is the
 game: it is for judging a shape and a colour before they are built, and it runs without a GPU. Needs NumPy and Pillow.

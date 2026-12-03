@@ -2,6 +2,7 @@
 
     python tools/dlmap.py check [--full]     the plan, the cards, the street, the lint and that data/town.dlt is built from the map as it is (about 5 s); --full also builds
                                              the scenes and the overview and holds them to their checks (about 3 minutes)
+    python tools/dlmap.py spec               the compact town on paper (town_spec.py): its checks and its plan and section (compact_plan.png, compact_section.png)
     python tools/dlmap.py plan               the numbers of the plan, its loops and its checks
     python tools/dlmap.py cards              the cards, the favours, the ways home and their checks
     python tools/dlmap.py street             the street of houses in volumes (house_study.py) and its checks
@@ -43,7 +44,7 @@ import puzzle_cards as pc  # noqa: E402
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- the town that is kept
-NOT_THE_TOWN = ("lint.py", "town_map.py", "checks.py", "street_check.py", "shots.py", "geometry.py")   # files of the tool that do not change what the town is
+NOT_THE_TOWN = ("lint.py", "town_map.py", "town_spec.py", "town_paper.py", "checks.py", "street_check.py", "shots.py", "geometry.py")   # files of the tool that do not change what the town is
 
 
 def source_hash(names=None):
@@ -92,6 +93,11 @@ def kept_world():
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------- the commands
+def cmd_spec(args):
+    import town_paper
+    return town_paper.run(args.out)
+
+
 def cmd_plan(args):
     return mg.run()
 
@@ -264,8 +270,11 @@ def cmd_check(args):
         for f in failed:
             print("  FAIL (%s): %s" % (name, f))
 
+    import town_paper
+    compact = town_paper.check_spec()
+    row("compact", compact.failed, compact.total, "the compact town on paper (town_spec.py)")
     failed, total = mg.check_plan()
-    row("plan", failed, total)
+    row("plan", failed, total, "the large town, until slice (a) replaces it")
     failed, total, _, _ = pc.check_cards()
     lost = os.path.isfile(os.path.join(REPO, "config", "default.ini")) and not pc.READ_CONFIG       # the cards did not find the repository from where they are
     row("cards", failed + (["puzzle_cards.py did not read config/default.ini of the repository"] if lost else []), total,
@@ -325,6 +334,9 @@ def main(argv=None):
     p = sub.add_parser("check", help="the plan, the cards and the lint (--full: and the scenes and the overview)")
     p.add_argument("--full", action="store_true")
     p.set_defaults(fn=cmd_check)
+    p = sub.add_parser("spec", help="the compact town on paper: its checks, its plan and its section")
+    p.add_argument("--out")
+    p.set_defaults(fn=cmd_spec)
     sub.add_parser("plan", help="the plan and its checks").set_defaults(fn=cmd_plan)
     sub.add_parser("cards", help="the puzzle cards and their checks").set_defaults(fn=cmd_cards)
     sub.add_parser("street", help="the street of houses in volumes and its checks").set_defaults(fn=cmd_street)

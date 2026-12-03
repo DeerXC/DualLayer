@@ -153,11 +153,13 @@ The map tool writes the plan of both moments (cells of 0.5 m, a class each: wate
 
 ## The map tool
 
-`tools/dlmap.py` is the one entry (check, plan, cards, street, sheet, view, shots, geometry, build, play, lint, clean); its modules are in `tools/map/`, Python 3 with NumPy (Pillow for pictures, Matplotlib for the sheets). It is not part of the game: the game reads only what it writes.
+`tools/dlmap.py` is the one entry (check, spec, plan, cards, street, sheet, view, shots, geometry, build, play, lint, clean); its modules are in `tools/map/`, Python 3 with NumPy (Pillow for pictures, Matplotlib for the sheets). It is not part of the game: the game reads only what it writes.
 
 | Module | Job |
 |---|---|
-| `map_graph.py` | the plan of the whole map as data (places, ways, loops, drops, reveals) and its checks |
+| `town_spec.py` | the compact town of `docs/DESIGN.md` 7 and 8 as data: tiers, places, ways and their moments, obstacles and their causes, puzzles, loops, reveals, dead ends; every number of the new map is set here |
+| `town_paper.py` | the checks of `town_spec.py` (a walk over every state of place, moment and puzzles done, from the start; the hard gates by closing their place; the states that lose the beacon) and its plan and section |
+| `map_graph.py` | the large town, until slice (a): the plan of the whole map as data (places, ways, loops, drops, reveals) and its checks |
 | `puzzle_cards.py` | the puzzles as cards, held to the plan, to the jump of `config/default.ini` and to the rows of `src/scene/Ledger.h`, which it reads back |
 | `town_view.py` | the plan built as a town in volumes: the wall (`WallModel`), the land outside (`Terrain`), the ground inside as one field (`land_field`: vertices 0.75 m apart; every region of the ground is a signed distance and a height on them: the gorge of the Rock, its rim, the paved ground of the ways and squares as one surface, the basins of the locks, the pads and the lots of the houses; what none holds is a terrace, the ground of the plan cut along levels of 1.75 m; each triangle is cut along the zero lines and the levels, so the terraces follow the contours, every piece is flat or follows its way, a cut between two heights is a vertical retaining wall, and the ground is closed: no lip, gap or hole), ways over the gorge as slabs, stairs (a stair is drawn as steps and stood on as the ramp under their noses: the body has no step up), houses, the harbour, the coast; its checks (`check_town`: nothing leads out of the town, the reveals see what they show) |
 | `landmarks.py`, `house_study.py` | the buildings of consequence and the houses, in A and in B; `street_check.py` holds the street of houses to the rules of `docs/DESIGN.md` 6.12 |
