@@ -4,6 +4,13 @@ What was made, what was found on the way and what is not done, by milestone. Dai
 
 ## m2-layers (in progress)
 
+### 2026-12-03: the design frozen, map v3 decided
+
+- Decided (the author): map v3 (docs/DESIGN.md 7.16): the Rock a crag at the back of the town, a river gorge outside the east wall, one chain of water from the aqueduct to the harbour, the way of B only through the cistern and a dry conduit to a lift inside the Rock; the land gate stays in the north-west; a sixth reveal on wall tower 2; a narrow cleft between the theatre and the Rock crossed by the east bridge. 27 places move; every way, loop, gate and card stays (paper: plan 97 of 97, cards 121 of 121).
+- Added (DESIGN 0): how the work is done: where to start, what is frozen and how a frozen item changes (a proposal approved before any code), four gates before a push, map numbers in data, vertical slices.
+- Changed (DESIGN): the old structure (a Rock in a ring of water in the middle of the town), the ink-and-flat look and the history of replaced plans are taken out of 6.10, 7.2, 7.16, 7.18, 7.19, 12, 13 and 14; the figure of map v3 is `docs/images/map/map_v3.png`.
+- Not done: the generator still builds the town of 2026-12-02; map v3 is built from step 3 of 12.
+
 ### 2026-12-03: map v2 taken back
 
 - Found (the logic tests on the runner, after the push of the north scarp): the body walked 33 ways of the plan in A, under `kWalkedA` (35), where the commit before walked 35. Two ways were lost, measured with g++ on both commits: `wle-gt` (the drop from the wall lane to the garden terrace, by the north scarp) and `es-eb` (the walk to the east bridge, by the raised Rock). The Python checks had passed; the C++ walk of the body had not been run before the push.

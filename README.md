@@ -49,7 +49,7 @@ Requirements, keys, configuration and the check command are in [docs/BUILD.md](d
 
 | Document | Contents |
 |---|---|
-| [docs/DESIGN.md](docs/DESIGN.md) | The game and the reasons behind it: story, principles, the switch, the causal rule, favours, the finale, art, the map, puzzles, guidance, limits and proof |
+| [docs/DESIGN.md](docs/DESIGN.md) | How the work is done (start here, section 0), the game and the reasons behind it: story, principles, the switch, the causal rule, favours, the finale, art, the map, puzzles, guidance, limits and proof |
 | [docs/BUILD.md](docs/BUILD.md) | Requirements, build, keys, configuration, the one-command check, the map tool |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The code as built: one frame, modules, the town, the ledger, layers, light, collision, the map tool |
 | [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Coordinate system, matrices, colour, depth, layers, naming |

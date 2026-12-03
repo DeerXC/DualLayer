@@ -2,6 +2,36 @@
 
 The target design of DualLayer: what the game is and why it is built this way. The code as built is in [Architecture](ARCHITECTURE.md), the build and the checks by eye in [Build](BUILD.md), the rules of the code in [Conventions](CONVENTIONS.md), and what is done and what is open in the [Changelog](../CHANGELOG.md). This document says only what the design is now; section numbers are stable and are quoted by the code.
 
+## 0. How the work is done
+
+This section binds every piece of work on the project, whoever does it and however much of the history they know. Work that does not follow it is not merged.
+
+**Where to start.** To resume the work, read in this order: this section; the decisions (13); the frozen map (7.16, map v3); the puzzle cards (8, `tools/map/puzzle_cards.py`); the open items (14); the newest entry of the [Changelog](../CHANGELOG.md). What these say is the design; nothing else is (no chat, note or memory of an earlier discussion).
+
+**Frozen.** The design is frozen since 2026-12-03: the one rule and the causal rule (2, 3.3), the story (1.1), the structure and the places of map v3 (7.16), the 26 puzzle cards and their places (8), the look (6.9, 6.10) and the order of work (12). A frozen item changes only like this:
+
+1. a written proposal: what changes, why, and every section, place, card and test it touches;
+2. the author's approval, before any code or data is changed;
+3. the change, then the gates below;
+4. the decision recorded in 13 and the change in the Changelog.
+
+Nothing frozen is changed in passing ("while I was there"), and no idea is built to see whether it is liked: a picture or a paper check answers that first.
+
+**Gates.** A change of the map, the puzzles or the code is pushed only when it has passed every gate, in order:
+
+| Gate | Who | Passes when |
+|---|---|---|
+| Paper | the maker | `python tools/dlmap.py check` passes; a change of the plan or a card is drawn (`python tools/dlmap.py sheet`) and the author has seen the picture |
+| Code | the maker | `python tools/dlmap.py check --full` and `python tools/run_tests.py` (or `tests\run_tests.ps1`) pass on the machine that pushes; `kWalkedA` (`tests/test_town.cpp`) never goes down |
+| Game | the author | the part is walked in the game with the real body, in A and in B, and a screenshot pair is kept |
+| Push | the author | the three gates above passed; the commit follows the Git standard of the project |
+
+A report of a gate says which commands were run, where, and their result; "should pass" is not a result.
+
+**Data, not code.** The numbers of the map live in data (the plan in `map_graph.py`, the cards in `puzzle_cards.py`; the frame of the town in `town_spec.py` when map v3 is built), never as literals in the generator ([Conventions](CONVENTIONS.md), map numbers). A scheme that is replaced is removed with its code, data, checks and words; nothing of it is kept "in case".
+
+**One part at a time.** The town is made by vertical slices (12): one part made complete (blockout, puzzles, play, look) and accepted before the next starts.
+
 ## 1. The game
 
 DualLayer is a third-person 3D exploration puzzle without combat, set in one walled harbour town on a hill, at two moments:
@@ -310,12 +340,7 @@ The palette is the table of `tools/map/town_view.py` (`PAL`, B derived from A by
 
 ### 6.10 Look development: painted, warm against cool
 
-**Revision (map v2).** The target moved from ink and flat colour to a painted look: soft hand-painted surfaces, crisp architectural silhouettes, ornament where the eye rests, and a terrace or balustrade framing each reveal. The rules below on colour, value and the lantern stay; the ink line is kept only where it helps play, on silhouettes against the sky and on the edges of walkable ground. An in-game study passes at about 70 % of the concept in composition, colour and silhouette and at 100 % in readability (walkable ground, puzzle objects, the gold of use). References: Dubrovnik, Valletta, the Ligurian coast, Porto, Mont-Saint-Michel and Taormina for the town; Karnaca (Dishonored 2), Stormveil (Elden Ring), Zelda and Piltover (Arcane) for the way a town is painted and read.
-
-
-**Why.** The first overview of A was one orange family, so nothing separated near from far, and B differed from A by hue only. The look is designed first and rendered second, in the manner of Cairn (a hand-drawn comic-book look led by one art director), after two concept paintings: ink and flat colour, and warm light against cool shadow.
-
-**Line and fill.** Flat fills in two or three hard steps. Two lines in one pass over the depth: a heavier outline where a surface ends in front of another and a thinner inner edge where it turns by about 40 degrees; width is in pixels and constant with distance. The line is a dark of the local colour (warm brown-black in A, indigo-black in B), never black. No gradient on a surface except sky, glow and fog.
+The look is a painted one: soft hand-painted surfaces, crisp architectural silhouettes, ornament where the eye rests (about 15 buildings of consequence; standard houses plain; far houses volumes), and a terrace or balustrade framing each reveal. An ink line is drawn only where it helps play: on silhouettes against the sky and on the edges of walkable ground. A study in the game passes at about 70 % of the concept paintings in composition, colour and silhouette, and at 100 % in readability (walkable ground, puzzle objects, the gold of use). References: Dubrovnik, Valletta, the Ligurian coast, Porto, Mont-Saint-Michel and Taormina for the town; Karnaca (Dishonored 2), Stormveil (Elden Ring), Zelda and Piltover (Arcane) for the way a town is painted and read. Banners carry the three emblems of the keepers (box, column, sphere), never borrowed heraldry.
 
 **Colour.** The warm family is the lit side and the cool family is shadow and sky. In A the lit face is peach orange and the shadow lavender, with the distance cooler and paler by a hue shift, not a grey. In B the lit face is silver blue, the shadow indigo, and the only warm in the view is lamps and windows; a walkable surface stays readable in the moon alone.
 
@@ -325,7 +350,7 @@ The palette is the table of `tools/map/town_view.py` (`PAL`, B derived from A by
 
 **The kit.** A house is made of parts, never a bare box, and the part is the unit the ledger later changes (roof, balcony, awning, shutters, pots, lamp, heaps). A part in front of a wall is never between 1.2 m and 3.0 m high. Facade parts as flat decals were tried and judged rough (6.12).
 
-**Order of work.** Each step ends with a pair of screenshots from the same camera and waits for approval: colour and hard steps; lines; sky, fog and grade; rain; a street in volumes; the quay in the game; the lower town; the traveller; vertex AO; the A and B pair against the acceptance list (near, middle and far read as three layers in colour, greyscale and thumbnail; the lantern is the warmest point; the route reads in B with lamps off; lines do not crawl; frame time within budget on both machines).
+**Order of work.** Each step ends with a pair of screenshots from the same camera and waits for approval: colour in steps; the painted surface and the line; sky, fog and grade; rain; a street in volumes; the quay in the game; the lower town; the traveller; vertex AO; the A and B pair against the acceptance list (near, middle and far read as three layers in colour, greyscale and thumbnail; the lantern is the warmest point; the route reads in B with lamps off; lines do not crawl; frame time within budget on both machines).
 
 ### 6.11 Rain in B
 
@@ -365,24 +390,23 @@ The town is made by the map tool (`tools/dlmap.py`, docs/BUILD.md): the plan of 
 
 ### 7.2 One hill town
 
-| Place | Height (m) | Idea |
+The town climbs from a closed harbour in tiers to a crag at the back (7.16, map v3).
+
+| Tier | Ground (m) | What is there |
 |---|---|---|
-| The harbour | -6 | the start: quays, lighthouse, sea gate |
-| The lower town | -3 .. 0 | narrow streets under arches; the hub where three stairs part |
-| The cistern and the gorge | -10 .. -6 | under the centre: the well, a tunnel, the gorge floor; water in A, walked in B |
-| West: market and gate | 0 .. 14 | goes down to the cistern, up by garden terraces; ends at the signal house of the bastion gate |
-| Centre: the Rock of the Bell | 14 | a round plaza on a rock in a gorge 20 m deep: church, tower, the finale |
-| East: the locks | 3 .. 21 | climbs: five locks to the water tower |
-| North: upper street and theatre | 21 .. 30 | high: ends at the top row of the theatre, which faces the Rock |
-| The cliff and graveyard | 42 | the view over everything; the watch post |
+| Harbour | -6 | the start: quay, piers, boatyard, customs house, moles, sea gate |
+| Lower town | 0 .. 4 | the lane, the trident square, the fish market, the fork; the teaching ground |
+| Middle | 5 .. 17 | west: market hall, clock tower, gardens on the sea cliff, the cistern under the market; east: the locks |
+| Upper | 20 .. 30 | the theatre facing the sea, the tannery, the gatehouse, the wall lane, the land gate |
+| The Rock and the cliff | 34 .. 44 | the plaza, the church and the tower (the finale), the watch post, the night bell |
 
 ### 7.3 Rules
 
 - **A hub, three ways and a rock.** Three stairs part at the lower town, one to each district, each marked by its emblem (10.5). Each way climbs, drops or crosses in its own manner and ends at its keeper with the tower in view. The ways are joined by the Rock, not by each other.
 - **Equal ceilings.** The three ways have the same number of beats (three, then a keeper) and reach the same difficulty at the last beat, because any may be the player's first or last.
 - **Seen first, reached from an unexpected direction.** The turns of the route come from the main path itself.
-- **Three heights in every view:** streets on several levels, roofs and arches over the street, the cistern under it.
-- **Each district one idea:** west down, east up, north high, the centre across gaps.
+- **Three heights in every view:** streets on several levels, roofs and arches over the street, the cistern under the market.
+- **Each district one idea:** west down, east up, north high, the Rock over all.
 - **The moments change the route,** not only the look: bridges, the aqueduct and water in A; fallen bridges, dry beds and broken walls in B.
 - **Narrow, then wide:** each district opens with a lane or tunnel and ends at a view, and opens with a framed view of the tower.
 - **A town, not boxes:** houses turned to their streets, nothing floats, and in B the town has let go (grass through the paving, figs in roofless houses, reeds in the harbour).
@@ -393,9 +417,9 @@ The town is made by the map tool (`tools/dlmap.py`, docs/BUILD.md): the plan of 
 | Stage | What the player does | Ends with |
 |---|---|---|
 | 1. Teaching ground (7.12) | the switch, the causal rule, the ledger, the lantern, the switch in the air | the three gates of the lower town open, the tower in view |
-| 2. West way | the seed and the terrace; the scaffold that stands because it is sheltered; the gardener and the vine; the weather glass hung again (8.3) | the gate warden's key; link: the west bridge (a wreck in B), the gorge, the lift |
+| 2. West way | the seed and the terrace; the scaffold that stands because it is sheltered; the gardener and the vine; the weather glass hung again (8.3) | the gate warden's key; link: the west bridge over the cleft (a wreck in B), the conduit, the lift |
 | 3. East way | the ballast crate and the dry bed; the tarred plank between two roofs; the third lock and the barge (8.3) | the lockmaster's key; link: the east stair and bridge |
-| 4. North way | the gatehouse crate and the aerial switch; the prop of the side arch; the theatre awning lowered (8.3) | the watch captain's key; link: the cliff way |
+| 4. North way | the gatehouse crate and the aerial switch; the prop of the side arch; the theatre awning lowered (8.3) | the watch captain's key; link: the cliff way down to the Rock |
 | 5. The Rock | the tower opens with three keys; three floors and the last flight; the belfry (5) | the bell, the sweep of twelve years, the walk (5.3, 5.4) |
 
 - The three ways open together and are taken in any order. Each is complete from the lower town alone; nothing done in one changes what another asks.
@@ -405,7 +429,7 @@ The town is made by the map tool (`tools/dlmap.py`, docs/BUILD.md): the plan of 
 
 ### 7.5 The town checked
 
-The town is held to the plan's checks (`dlmap check`) and to the tests of the game: the route solver proves that nothing behind the sea gate is reached before it is opened, in both moments and with the best body the controller has, and the real body walks the quay, the gate and the stair behind it. Of the 92 ways of the plan the body walks 32 from end to end (the step up of 2026-12-02 gave four); the rest are lines between places that the town does not yet carry a walk along (KI-36). The three ways are not tested as three; that waits for their puzzles (section 11).
+The town is held to the plan's checks (`dlmap check`) and to the tests of the game: the route solver proves that nothing behind the sea gate is reached before it is opened, in both moments and with the best body the controller has, and the real body walks the quay, the gate and the stair behind it. Of the 92 ways of the plan the body walks 35 from end to end (`kWalkedA`, which never goes down: 0); the rest are lines between places that the town does not yet carry a walk along (KI-36). The three ways are not tested as three; that waits for their puzzles (section 11).
 
 ### 7.6 Compact and connected town
 
@@ -496,9 +520,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 ### 7.16 The structure of the map
 
-**Status: in the game.** The plan is `tools/map/map_graph.py` (69 places, 92 ways, 97 checks); the pictures are `town_map.py` (plan and levels) and `town_view.py` (the town in volumes in A and B, with the buildings of `landmarks.py`, and checks of what a player would see); `dlmap build` writes it as the town of the game.
-
-**Why the first plan was replaced.** It was three chains from one hub to the Rock, each way a line of puzzles with no place the player could choose to go to or come back to by another road. An explored map has several ways in, loops that return the player to a place by a new road, ways that open forward and never back, one-way drops, doors that a key or puzzle opens, and landmarks seen long before they are reached. The plan keeps three ways, each complete from the lower town, and adds the connections that give a choice.
+**Status: frozen (0).** The plan is `tools/map/map_graph.py` (69 places, 92 ways, 97 checks); the pictures are `town_map.py` (plan and levels) and `town_view.py` (the town in volumes in A and B, with the buildings of `landmarks.py`); `dlmap build` writes the town of the game. The game still has the town of 2026-12-02; map v3 below is the town that is built next, part by part (12).
 
 | District | Idea | Keeper | Seen from afar |
 |---|---|---|---|
@@ -506,7 +528,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 | The west | the market, down to the well and cistern, up by the garden terraces | gate warden | the clock tower, the market hall |
 | The east | up by water: the locks to the water tower | lockmaster | the water tower |
 | The north | the wall walk, upper street, theatre, tannery and cliff | watch captain | the theatre, the tannery chimney, the night bell tower |
-| The Rock | the end seen from everywhere | none | the mast and the bell tower |
+| The Rock | the end seen from everywhere, a crag at the back of the town | none | the mast and the bell tower |
 
 **Rules of the structure** (a break of one is a failed check).
 
@@ -526,7 +548,7 @@ What lies outside the town is drawn for what the player can see of it and nothin
 4. **Two long loops, both optional:** round the town (about 590 m) and the aqueduct (about 280 m, A only). A player who never takes them loses nothing a way needs.
 5. **The fork.** At the east exit of the sea front the player chooses: up the wall walk (high, long, the first great view) or along the flank lane (the locks). Both are complete, neither needs the other.
 6. **Drops go down and never pass a puzzle:** three one-way drops that join places far apart (the wall lane to the garden terrace, the mill roof to the third lock, the aqueduct to the wall walk), and the three ways home of the keepers (7.4): the signal house to the west exit, the water tower to the first lock (a ride), the watch post to the garden terrace.
-7. **Ways of one moment are found, not given:** B has the underground way (well, cistern, gorge floor, lift); A has the aqueduct catwalk and the church gallery (a view, and nothing more).
+7. **Ways of one moment are found, not given:** B has the underground way (well, cistern, dry conduit, lift); A has the aqueduct catwalk and the church gallery (a view, and nothing more).
 8. **A dead end gives something:** a view, a story, a shortcut or a favour.
 9. **Landmarks are seen before they are reached,** and a place that promises one keeps its line clear (reserved lines, below).
 10. **Three tiers** (low 0 to 14 m, middle 14 to 30, high 30 to 42), each with at least 8 places, and the ways between tiers are of more than one kind: stairs, a lift, the wall walk, a drop, a roof.
@@ -545,9 +567,46 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 **The ground inside the wall is terraces:** the ground of the plan cut along levels of 1.75 m, so the retaining walls follow the contours, as the terraces of a Ligurian hill do; a way is one surface with the ground and cuts its own level, a square is flat, a house stands on a level of its own (its lot breaks the run of a terrace wall, which is what keeps a long wall from reading as a ruler), a stair is one solid with a cheek wall of stone between two landings, and nothing hangs. A retaining wall is dressed with what stands no higher than the terrace over it (a coping flush with it or over the lower side), because a lip on a terrace or a way is a wall to the body; the hedges of the west stand behind it, in its gardens. (Until 2026-12-02 the steps were offset from block to block, in cells of 1.5 m: that made walls of every height between any two cells, and the ground was rebuilt.)
 
-**The lower town** (the plan chosen from three clay plans): three terraces between the sea wall and the gorge; behind the sea gate a ramp of stairs and a lane (the air step, T6), then the trident square with a fountain; three ways at once from the square (a stair on the axis to the fish market and the rim, a lane west and a lane east); four landmarks visible from the first place inside the gate and no stretch of the main way longer than 14 m without a beat. A landmark a place promises is a **reserved line of sight**: a house near the line may reach only its height less a margin, and a house that is too tall loses a storey at a time, then its roof, then its place.
+**The lower town** (the plan chosen from three clay plans): three terraces between the sea wall and the middle tier; behind the sea gate a ramp of stairs and a lane (the air step, T6), then the trident square with a fountain; three ways at once from the square (a stair on the axis to the fish market and the rim, a lane west and a lane east); four landmarks visible from the first place inside the gate and no stretch of the main way longer than 14 m without a beat. A landmark a place promises is a **reserved line of sight**: a house near the line may reach only its height less a margin, and a house that is too tall loses a storey at a time, then its roof, then its place.
 
-**Map v3 is being designed** (the town rebuilt after the concept overview of 6.10, see the Changelog of 2026-12-03); until it is approved this section describes the town in the game.
+**Map v3: the frozen layout.** The town is rebuilt after the concept overview of 6.10, taking its structure and not its drawing.
+
+![Map v3: plan and section](images/map/map_v3.png)
+
+- **The Rock is a crag at the back of the town,** rising out of the upper tier (Mont-Saint-Michel seen from the square); every tier is seen from the sea and the goal is behind the whole town. There is no water round it.
+- **A river gorge runs outside the east wall,** from the mountains to the sea east of the harbour, with a waterfall; it is seen from the wall walk and never entered.
+- **The water runs one way and every water has a source and an outfall:** the aqueduct takes water from the hills over the gorge to the water tower; the tower feeds the locks, the locks the customs canal, the canal the harbour by a culvert under the sea wall; a conduit from the tower feeds the cistern under the market hall, from which the great well draws.
+- **The way of B only (L3)** is the well, the cistern, the dry conduit and the goods lift inside the Rock. It is dry in B because the aqueduct fell in the storm and the cistern was its tank; in A it is under water.
+- **The west bridge** crosses the cleft at the foot of the Rock from the bastion; **the east bridge** crosses a narrow cleft between the theatre and the Rock; **the cliff way** comes down from the watch post. **The land gate** stays in the north-west over a dry ditch. **A sixth reveal** stands on wall tower 2: the gorge, the waterfall and the aqueduct.
+- **The theatre faces the sea;** the watch post stands on the cliff above and behind it, so the awning cuts the captain's line to the sea (N4).
+
+What the concept painting gets wrong and the town does not take:
+
+| Fault | Map v3 |
+|---|---|
+| a dark spire in the middle | cut: the mast of the Rock is the one highest point |
+| a lamp room on the summit tower | a belfry and the signal mast; the only lamp room is on the mole |
+| the sea gate opens on water | it opens on a quay forecourt (rule 13) |
+| the locks end at the sea wall | they run on by a culvert into the harbour |
+| the aqueduct ends nowhere | it crosses the gorge and ends at the water tower |
+| the theatre faces inland | it faces the sea |
+| terrace walls as tall as the town wall | only the town wall is tall; tiers are held by retaining walls of 6 to 8 m crossed at stairs |
+| the moles almost close the harbour | a mouth of at least 30 m with a beacon on each end |
+
+**The places that move** (x, z, y in metres; every other place, every way, loop, gate and card stays). Checked on paper with these: the plan 97 of 97, the cards 121 of 121, no two places within 4 m at one level.
+
+| Place | Where | x, z, y |
+|---|---|---|
+| `rp`, `chR`, `cg`, `tw`, `tt` | the plaza, church, gallery, tower door, belfry | -4, 54, 34; -5, 60, 34; -5, 60, 45; 2, 63, 34; 2, 63, 60 |
+| `wb`, `br` | the west bastion, the west bridge | -44, 26, 17; -32, 34, 22 |
+| `ci`, `gfw`, `lf` | the cistern, the dry conduit, the foot of the lift | -42, 14, 5; -30, 28, 10; -8, 46, 14 |
+| `es`, `eb` | the east stair, the east bridge | 26, 4, 10; 2, 36, 24 |
+| `th`, `uh`, `tn`, `ch` | the theatre, upper street, tanners, tannery chimney | 14, 28, 22; 32, 40, 26; 46, 36, 26; 42, 30, 26 |
+| `gh`, `ghT`, `nw`, `ws`, `wd` | the gatehouse, its tower, the north wall, the wall stair, the north tower | 24, 52, 29; 34, 62, 33; 48, 62, 36; 58, 48, 30; 64, 58, 40 |
+| `cs`, `wpo`, `nb`, `cw` | the cliff stair, the watch post, the night bell, the cliff way | 12, 64, 36; 6, 74, 42; 18, 86, 44; 2, 68, 38 |
+| `wln`, `wle` | the wall lane, its west end | -18, 54, 30; -50, 46, 24 |
+
+**What goes with the old scheme** when map v3 is built: the ring of water round the Rock, its drum and the bridges over the ring, the lift posts and the debris in the gorge, and every literal of the Rock and the gorge in `town_view.py`.
 
 **The bar for the look of the map** is the street of 6.12, painted as 6.10 asks, warm in A and cool in B. Every place is drawn at that level by `town_view.py` before it is modelled.
 
@@ -570,13 +629,13 @@ What lies outside the town is drawn for what the player can see of it and nothin
 
 **What saves work without taking from the player.** Built things are moved, not made new. B is never made by hand: it is derived from A by the table of 3.9. A loop costs proof, not geometry, so a loop is built where a place and a rule already stand. Houses are generated and about twenty buildings of consequence are drawn by hand.
 
-**Not decided.** The exact line of the wall walk and its stairs (in clay); whether the sea can be crossed; triangle budgets. Decided: the wall walk is the chain of the plan (the first tower, three more and the north tower, 100 m), the cliff way is the ladder up in A and the slope down in B, there are two roof islands, six rooms and no breach.
+Open items are in 14. Decided: the wall walk is the chain of the plan (the first tower, three more and the north tower, 100 m), the cliff way is the ladder up in A and the slope down in B, there are two roof islands, six rooms and no breach.
 
 ### 7.19 The coast and the reveals seen
 
 The coast is what the player sees of the shore from the quay, the mole and the wall walk. It is seen and never reached: no collision, no route, no place in the plan (rule 13 of 7.16 holds). The bay has six sea stacks, foam along the moles, rocks at the waterline and ships far out, so the open sea is not an empty plane; the shore is wet rock and sand only in a cove. The west shore has the cove with a hamlet of fishermen's cottages (lit window in A, dark in B), a jetty and boats (afloat in A, wrecks in B): the one sign of people outside the wall, answering the lighthouse across the bay. The headland of the east bank has a path to the lighthouse and the keeper's house on its own ground. The road of the land gate is paved with cypresses so the embankment reads as a road.
 
-The five reveals have pictures in A and B (`town_view.py reveal_fm reveal_wa reveal_wpo reveal_mo reveal_lg`). What the pictures found: a reveal that opens on a blank wall is not a release (7.16, rule 12), so every retaining wall is dressed; a camera placed on a walk behind merlons sees only sky, so the fifth reveal has a balcony of its own. Open: the third reveal has a roof over a third of the picture, and the fifth shows the road poorly.
+The reveals have pictures in A and B (`python tools/dlmap.py view reveal_fm reveal_wa reveal_wpo reveal_mo reveal_lg`); every retaining wall a reveal looks at is dressed, and a camera behind merlons gets a balcony of its own.
 
 ## 8. Puzzles
 
@@ -751,7 +810,7 @@ Proof is by tests that need no window and no GPU (`tests/`): the route solver pl
 
 1. **Movement:** third-person movement, sprint, a jump and a visible lantern, tuned against a tight alley, a raised ledge and a switch in the air.
 2. **The map, paper first** (7.18): structure, reveals, coast, then the puzzles on paper as cards (8.0): the way beats, the teaching stations, the moment of understanding of each way, the favours and the shortcuts home. The picture of each moment of understanding is drawn before the game has it.
-3. **The map in the game:** the whole town is in (2026-12-01) with the first puzzle played (the sea gate); next, the ways the body does not walk (KI-36), the puzzles one district at a time, the harbour first, then baked occlusion and light probes on the frozen geometry.
+3. **The map in the game, by vertical slices (map v3):** first `town_spec.py` (the frame of the town as data) and the old scheme of the Rock taken out; then one slice at a time, each made complete and accepted at the four gates (0) before the next: (a) the quay, the sea gate, the trident square and the fish market with the teaching ground T0 to T7; (b) the west; (c) the east; (d) the north; (e) the Rock and the tower. Each slice: blockout walked by the body, puzzles in, played by the author, then the look of 6.10. Baked occlusion and light probes come on the frozen geometry of a slice.
 4. **The ledger into the new map:** the facts of every place in the town file, B computed from A, growth, rot and keeping in the game, the held thing, the first seed, the lens.
 5. **The three ways, then favours and people:** each way with three beats and a keeper, each tested uncoached; seven favours (the woman and three pairs); zero, some and all favours give the same route.
 6. **The tower:** prototype the door, three floors, the last flight and the belfry, then the sweep (the ripple at slow speed, the ledger resolved in order of distance); verify the route in each of the six orders and all three looks of the ending.
@@ -766,16 +825,17 @@ The decisions that hold now. How each came about is in the [Changelog](../CHANGE
 - **Two moments, one rule.** What is done in A is what twelve years make of it in B; nothing done in B changes A. B is computed from A by a short table (3.3, 3.9). Puzzles are designed backwards from a picture in B (8.1).
 - **No villain, no counter.** The storm is weather; three keepers give their keys when an ordinary trouble is removed, so the traveller never argues; kindness is shown by the town, not counted (1.1, 4).
 - **The finale:** a climb that puts three rules into larger spaces and ends in the first lesson; a belfry that shows the result before the bell; the flame given to the lamps; the storm shown once; twelve years in one sweep; a walk in which the town remembers (5).
-- **The town:** one hill town; the harbour and lower town are the teaching ground; three ways in any order, joined by the Rock and not by each other; an open town with shut thresholds; about five districts, felt as large through layers, a far goal, two uses of a space and slightly oversized buildings (7).
+- **The town:** one hill town that climbs from a closed harbour to a crag at the back (map v3, 7.16); the harbour and lower town are the teaching ground; three ways in any order, joined by the Rock and not by each other; an open town with shut thresholds; about five districts, felt as large through layers, a far goal, two uses of a space and slightly oversized buildings (7).
 - **The map is data,** held to 97 checks: 24 independent loops, a fork at the east end of the sea front, a loop in each part with one thing the moments change, two optional long loops, six one-way ways (three drops and the three shortcuts home), ways of one moment that are found, a reward at every dead end, a rhythm of tight and open places, a closed harbour, a wall nothing leads out of, five reveals (7.16).
 - **Guidance without words:** a goal in sight (the mast), beacons, the lantern's embers as a compass, H for more, the map, the lens and a small vocabulary of signs. No minimap, task list, compass bar or narration (10).
 - **The first minute:** the sea wall hides the tower from the quay in both moments, so the far goal is a signal mast over it (10.2).
-- **The look:** ink line and flat steps, warm light against cool shadow; one palette; B derived from A as weathered stone in the moon; no lamp needed to read the route; a traveller whose cloak is the same in both moments (6).
+- **The look:** painted surfaces with crisp silhouettes and a line only on skylines and walkable edges, warm light against cool shadow; one palette; B derived from A as weathered stone in the moon; no lamp needed to read the route; a traveller whose cloak is the same in both moments (6).
 - **The lantern stays:** its rule is independent of light; A is lit as a dusk with streets in shade; the circle is shown in A (3.2, 6.10).
 - **Rain in B only:** so the moments differ in motion and sound as well as colour; ink-drawn, dry inside the lantern's circle, read as shelter through the moon's shadow map, never changing a solid or a rule (6.11).
 - **Buildings are volumes:** relief of 8 cm or more is geometry; three classes of building; loss in B is an operation with a level (6.12).
 - **The design language:** three nouns (thing, person, light), taught once on the ground and then deepened one to a way; every way four different acts and one act of its own; seven favours in pairs that cannot be ranked; six rooms; shortcuts home that are worth walking; written as cards that are checked against the table of 3.9 (8.0).
 - **Proof:** nothing is kept that the route solver finds a way round (11).
+- **How the work is done:** a frozen design changed only by an approved proposal, four gates before a push, map numbers in data, vertical slices (0).
 
 ## 14. Open
 
@@ -786,7 +846,7 @@ The decisions that hold now. How each came about is in the [Changelog](../CHANGE
 - **The belfry and the ending:** whether giving the flame reads as a cost and not a punishment; the cost of the storm; the length of the sweep (25 to 40 s); whether a long press to skip is enough.
 - **The lines of the people:** one short line each in Japanese.
 - **The look:** the exact sun and lamps of A; whether B is still too grey or too blue; whether hatching is needed; the rain's slant, density and cost; the grammar and triangle budgets of the building classes and the GPU time of the quay in volumes (KI-25).
-- **The map:** the exact line of the wall walk and of each roof route in clay, whether the sea can be crossed and how far the view from the tower top reaches.
+- **The map:** the exact line of the wall walk and of each roof route in clay, the line of the gorge and the waterfall, how far the view from the tower top reaches.
 - **The gates in series:** the plan forces one gate on each way (west `sc`-`wb`, east `ef`-`l1`, north `uh`-`gh` or `th`-`gh`), so the teach and the twist of a way are forced by the route solver's proof of the ledger and not by the plan (KI-35). Before the model of a district its chain is made of three gates in series, in clay: the cut edges that every walk crosses are `lp`-`gE`, `gE`-`ef`, `l1`-`l2` in the east and `gh`-`cs`, `cs`-`wpo` in the north; the west has none before `sc`-`wb`, so `wp`-`sc` and the roofs of L2 need a gate each.
 - **The story left untold:** where the lantern came from, the name of the town, who the traveller is, who lit the first window.
 - **Tuning in play:** camera, sprint, ledge height and jump envelope on the reference route; the lean and timings of the guidance; the light against the moon of B and its cost on the laptop. If the tap on the ground feels late, the lens moves to the right mouse button (3.8).
