@@ -4,6 +4,14 @@ What was made, what was found on the way and what is not done, by milestone. Dai
 
 ## m2-layers (in progress)
 
+### 2026-12-03: the island on paper
+
+- Added (`tools/map/island_spec.py`, `tools/map/island_paper.py`, `python tools/dlmap.py island`, DESIGN 12 step 1): the island as data, as the design is written (23 places, 29 ways, 18 clues, five acts), held to 274 checks; `dlmap check` runs them as its first row. The rock is one dome and a place is given by bearing and height, so the spiral (about 350 m against the 380 of 7.3) and every line of sight are measured; the first frame is checked to hold the lighthouse, the wreck and the heap in one view of the camera of `config/default.ini`, which puts the start on the quay east of the sea stair and the cove of the sea gate at the west end, where the shore turns north. Pictures drawn from the data: `docs/images/island/island_paper.png` and `island_harbour.png` (slice a in plan, A and B).
+- Found (for the author, not changed in the design): where the design does not meet its own rules of 7.9, the rule is listed in `UNDER_REVIEW` and printed as a finding instead of a failure: the church and the summit have no loop, the summit no crossing of the moments, the crypt is named a dead end with a clue but 8 has no clue there, and from the west balcony the summit hides the market. A finding that starts to pass fails the check until it is taken out of the list.
+- Read (for the author): where two sentences of the design disagree, the data takes one reading and prints it (`READINGS`): the heap closes the quay from the start to the sea gate in B (7.4, 8.1, 10.6; 7.3 says both); the berth of the Alba is reached through the gate in B after Q1 (8.2; 7.3 has no way into it).
+- Removed: the compact town on paper (`town_spec.py`, `town_paper.py`, `dlmap spec` and its two pictures).
+- Not done: the town file, the game and the tests still hold the walled town; slice a of the island replaces them (DESIGN 7.10, 12).
+
 ### 2026-12-03: the island and the knowledge lock (design)
 
 - Decided (the author): the walled town of map v3 is replaced by a small island on one spiral road (harbour, market, lanes, church, lighthouse; 23 places, seven hero buildings, about a quarter of the size), and the puzzles by a knowledge lock: the island is open from the start, every act can be done in the first minute, and the player learns in B what to do in A. People of A change their minds only when given proof they can check; there are no dialogue choices. The ending was left to the designer: a gift (the lantern is given to the lost child, whose light lights the lighthouse), not a twist in which the traveller caused the disaster, because that would break the causal rule.
