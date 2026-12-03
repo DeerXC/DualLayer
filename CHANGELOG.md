@@ -10,6 +10,7 @@ What was made, what was found on the way and what is not done, by milestone. Dai
 - Found (for the author, not changed in the design): where the design does not meet its own rules of 7.9, the rule is listed in `UNDER_REVIEW` and printed as a finding instead of a failure: the church and the summit have no loop, the summit no crossing of the moments, the crypt is named a dead end with a clue but 8 has no clue there, and from the west balcony the summit hides the market. A finding that starts to pass fails the check until it is taken out of the list.
 - Read (for the author): where two sentences of the design disagree, the data takes one reading and prints it (`READINGS`): the heap closes the quay from the start to the sea gate in B (7.4, 8.1, 10.6; 7.3 says both); the berth of the Alba is reached through the gate in B after Q1 (8.2; 7.3 has no way into it).
 - Removed: the compact town on paper (`town_spec.py`, `town_paper.py`, `dlmap spec` and its two pictures).
+- Removed from docs/DESIGN.md: what was left of the walled town (7.10, and its mentions in the preface, 6.12, 12 and 13). The design now describes only the island; the walled town the game still loads is a state of the build, recorded here and in the README.
 - Not done: the town file, the game and the tests still hold the walled town; slice a of the island replaces them (DESIGN 7.10, 12).
 
 ### 2026-12-03: the island and the knowledge lock (design)
