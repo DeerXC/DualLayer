@@ -61,7 +61,7 @@ bool IsSeed(Stuff s)
 
 bool IsPlant(Stuff s) // what rots in the open
 {
-    return s == Stuff::RawTimber || s == Stuff::Cordage || s == Stuff::Canvas || s == Stuff::Basket;
+    return s == Stuff::RawTimber || s == Stuff::Cordage || s == Stuff::Canvas || s == Stuff::Basket || s == Stuff::Paper;
 }
 
 /// Counts what went wrong in a matrix and says the first few, so that one check can stand for 32 sites of a rule.
@@ -231,6 +231,7 @@ bool HoldsOracle(Stuff st, Sites s)
     {
     case Stuff::Stone:
     case Stuff::TarredTimber:
+    case Stuff::TarredCordage: // tar keeps rope in the open
     case Stuff::IronShut:
     case Stuff::BallastCrate: // its stone stays, in the open as a heap and under a roof as the crate
         return true;
@@ -238,6 +239,7 @@ bool HoldsOracle(Stuff st, Sites s)
     case Stuff::Cordage:
     case Stuff::Canvas:
     case Stuff::Basket:
+    case Stuff::Paper: // keeps under a roof
         return Has(s, kRoof);
     case Stuff::Boat:
         return !Has(s, kSea);
@@ -471,6 +473,10 @@ void TestFunction()
             else if (st == Stuff::IronOpen)
             {
                 allowed = b == Becomes::StuckOpen;
+            }
+            else if (st == Stuff::Produce)
+            {
+                allowed = b == Becomes::Nothing; // a crate of apples rots away and leaves nothing
             }
             else
             {
@@ -797,8 +803,28 @@ void TestSites()
 
 } // namespace
 
+// ---- the stuff of the questions of the island (docs/DESIGN.md 8.2 to 8.4): the paper of the office, the tarred rope of the
+// bell, the crate of apples under the lintel
+void TestQuestionStuff()
+{
+    // paper (Q1): a list left on a desk under the roof of the office is there in B; in the open it is gone
+    CHECK(Age(T(), Subject{Stuff::Paper, 0.0f}, kRoof).becomes == Becomes::Stands);
+    CHECK(Age(T(), Subject{Stuff::Paper, 0.0f}, kSun).becomes == Becomes::Gone);
+    // rope (Q3): raw rope is gone in the open and keeps under a roof, tarred rope lasts in the open
+    CHECK(Age(T(), Subject{Stuff::Cordage, 0.0f}, kSun).becomes == Becomes::Gone);
+    CHECK(Age(T(), Subject{Stuff::Cordage, 0.0f}, kRoof).becomes == Becomes::Stands);
+    CHECK(Age(T(), Subject{Stuff::TarredCordage, 0.0f}, kSun | kSea).becomes == Becomes::Stands);
+    // produce (Q2): a crate of apples rots away and leaves nothing, roof or not, so it holds no lintel
+    CHECK(Age(T(), Subject{Stuff::Produce, 0.0f}, 0).becomes == Becomes::Nothing);
+    CHECK(Age(T(), Subject{Stuff::Produce, 0.0f}, kRoof).becomes == Becomes::Nothing);
+    CHECK(AgeProp(T(), Stuff::Produce, 0).becomes == Becomes::LoadFallen);
+    CHECK(AgeProp(T(), Stuff::Produce, kRoof).becomes == Becomes::LoadFallen);
+    CHECK(AgeProp(T(), Stuff::Stone, 0).becomes == Becomes::LoadStands); // the mason's block holds it
+}
+
 int main()
 {
+    TestQuestionStuff();
     TestTable();
     TestGrowth();
     TestRot();

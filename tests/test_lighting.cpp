@@ -16,8 +16,8 @@
 //      matrix, looked up with the formulas of ShadowAt and the default bias): no speckle on a plane, also at a grazing
 //      angle; a box leaves the shadow that a ray says it should
 //   4. the settings: defaults, a nonsense value pulled in, the size a power of two, the config file
-//   5. the town: its lamps (kinds, moments, positions), their conversion to point lights, the lantern, the lit lamps of
-//      the mast, the bell lamps, the halos (a weaker one in A, a cap, a distance)
+//   5. the town: its lamps (moments, positions), their conversion to point lights, the lantern, the halos (a weaker one
+//      in A, a cap, a distance)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -643,23 +643,20 @@ void TestTownLamps()
 {
     namespace tn = dl::town;
     const tn::TownData& t = Town();
-    int kinds[5] = {};
     int inA = 0, inB = 0, both = 0;
     bool sane = true;
     for (const tn::Lamp& l : t.lamps)
     {
-        kinds[static_cast<int>(l.kind)]++;
         inA += (l.worlds & 1) != 0 ? 1 : 0;
         inB += (l.worlds & 2) != 0 ? 1 : 0;
         both += l.worlds == 3 ? 1 : 0;
         sane = sane && l.range >= 5.0f && l.range <= 60.0f && l.intensity > 0.0f && l.flicker >= 0.0f &&
                l.flicker <= 0.4f && l.at.y > -10.0f && l.at.y < 80.0f && l.color[0] >= 0.0f && l.color[0] <= 1.0f;
     }
-    std::printf("  lamps: %zu (street %d, post %d, light %d, memory %d, grave %d); in A %d, in B %d, in both %d\n",
-                t.lamps.size(), kinds[0], kinds[1], kinds[2], kinds[3], kinds[4], inA, inB, both);
-    CHECK(t.lamps.size() > 40 && kinds[0] > 30 && sane);
+    std::printf("  lamps: %zu; in A %d, in B %d, in both %d\n", t.lamps.size(), inA, inB, both);
+    CHECK(t.lamps.size() > 10 && sane); // (the harbour: the strings of the fair in A, a lit window and a lamp in B)
     CHECK(inA > inB); // the evening has every lamp lit, the ruin only some
-    // to point lights: colour linear times strength, the moments, a halo by kind, a phase of its own
+    // to point lights: colour linear times strength, the moments, a halo, a phase of its own
     const std::vector<dl::PointLight> lights = tn::TownLamps(t);
     CHECK(lights.size() == t.lamps.size());
     bool same = true;
@@ -669,18 +666,12 @@ void TestTownLamps()
         const tn::Lamp& l = t.lamps[i];
         const float lin = dl::batch_detail::SrgbToLinear(l.color[1]) * l.intensity;
         same = same && Near(lights[i].color[1], lin, 1.0e-3f * (1.0f + lin)) && lights[i].layers == l.worlds &&
-               lights[i].range == l.range && lights[i].pos[1] == l.at.y && lights[i].halo == tn::HaloOfKind(l.kind) &&
-               lights[i].halo > 0.0f;
+               lights[i].range == l.range && lights[i].pos[1] == l.at.y && lights[i].halo == tn::kLampHalo;
         phases = phases || (i > 0 && lights[i].phase != lights[i - 1].phase);
     }
     CHECK(same && phases);
-    // what a street lamp does on the ground under it, through the shader maths: a warm pool that the shoulder keeps
-    // under 1
-    const tn::Lamp* street = nullptr;
-    for (const tn::Lamp& l : t.lamps)
-    {
-        street = street == nullptr && l.kind == tn::LampKind::Street && l.worlds == 3 ? &l : street;
-    }
+    // what a lamp does on the ground under it, through the shader maths: a warm pool that the shoulder keeps under 1
+    const tn::Lamp* street = t.lamps.empty() ? nullptr : &t.lamps.front();
     CHECK(street != nullptr);
     if (street != nullptr)
     {
@@ -701,13 +692,10 @@ void TestTownLamps()
 void TestMovingLamps()
 {
     namespace tn = dl::town;
-    const tn::TownData& t = Town();
-    tn::Things things;
-    things.Init(t);
     tn::Lantern lantern;
     std::vector<dl::PointLight> out;
     const dl::Vec3 hand{5.0f, 1.2f, 7.0f};
-    tn::MovingLamps(t, things, lantern, hand, out);
+    tn::MovingLamps(lantern, hand, out);
     CHECK(out.size() == 1 && out[0].pos[0] == 5.0f && out[0].pos[1] == 1.2f && out[0].pos[2] == 7.0f &&
           out[0].layers == 3u);
     CHECK(out[0].range == tn::kLanternLightRange && out[0].flicker > 0.0f && out[0].halo > 0.0f);
@@ -720,55 +708,9 @@ void TestMovingLamps()
     b.Build();
     moments = dl::town::Moments(&a, &b);
     CHECK(lantern.Use({0.0f, 0.0f, 0.0f}, true, {0.0f, 0.0f, 1.0f}, 0, 0.35f, moments) == tn::Lantern::Result::Put);
-    tn::MovingLamps(t, things, lantern, hand, out);
+    tn::MovingLamps(lantern, hand, out);
     CHECK(out.size() == 1 && Near(out[0].pos[0], lantern.At().x, 1.0e-5f) && out[0].pos[1] > lantern.At().y + 0.3f);
-    // a bell rung lights a lamp of the mast and the lamp over its rope (B). The bells are the keepers' and are not
-    // built yet, so the town is given one thing for each, named as the lamp names it
-    tn::TownData withBells = t;
-    for (std::size_t k = 0; k < t.emblems.size(); ++k)
-    {
-        tn::ThingDef bell;
-        bell.name = t.emblems[k].bell;
-        bell.verb = tn::Verb::Ring;
-        bell.handle = {500.0f + 20.0f * static_cast<float>(k), 1.1f, 500.0f};
-        tn::ThingBox box;
-        box.worlds = 3;
-        box.centre = {500.0f + 20.0f * static_cast<float>(k), 3.0f, 503.0f};
-        box.half = {0.3f, 0.3f, 0.3f};
-        bell.boxes.push_back(box);
-        tn::ThingBox light = box; // rung: the lamp over the rope, in B (a box of the material "lantern")
-        light.state = 1;
-        light.worlds = 2;
-        for (std::size_t m = 0; m < t.materials.size(); ++m)
-        {
-            light.material = t.materials[m].name == "lantern" ? static_cast<std::uint16_t>(m) : light.material;
-        }
-        bell.boxes.push_back(light);
-        withBells.things.push_back(bell);
-    }
-    things.Init(withBells);
-    tn::MovingLamps(withBells, things, lantern, hand, out);
-    const std::size_t lamps = out.size();
-    int rung = 0;
-    for (std::size_t k = 0; k < t.emblems.size(); ++k)
-    {
-        const tn::ThingDef& def = withBells.things[t.things.size() + k];
-        const dl::Vec3 feet{def.handle.x, def.handle.y - 1.1f, def.handle.z};
-        const dl::Vec3 balls[1] = {{0.0f, -100.0f, 0.0f}};
-        tn::Traces traces;
-        CHECK(things.Use(feet, balls, 1, 0.35f, 0, moments, traces) == tn::Things::Result::Opened);
-        ++rung;
-        tn::MovingLamps(withBells, things, lantern, hand, out);
-        CHECK(out.size() == lamps + 2 * static_cast<std::size_t>(rung)); // the mast and the rope
-    }
-    bool mast = false;
-    bool rope = false;
-    for (const dl::PointLight& l : out)
-    {
-        mast = mast || (l.range == tn::kEmblemLightRange && l.pos[1] > 50.0f);
-        rope = rope || (l.range == tn::kBellLightRange && l.layers == 2u);
-    }
-    CHECK(mast && rope);
+    CHECK(out[0].halo == tn::kLanternHalo && tn::kLanternHalo < tn::kLampHalo); // smaller than a lamp's: it is carried through narrow streets
 }
 
 void TestHalos()

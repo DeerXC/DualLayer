@@ -24,8 +24,8 @@
 //           walls (town::CameraClearDistance). It does not follow a jump exactly: the eye lags while the body rises and
 //           falls (scene/EyeFollow.h), so that a jump has height in the picture. A landing lowers the eye for a moment
 //           by the length of the fall ([camera] land_dip). The
-//           first frame looks where the town file says (spawn yaw and pitch): the heap of the quay, the winch of the
-//           sea gate and the lamps of the signal mast (tests/test_firstminute.cpp).
+//           first frame looks where the town file says (spawn yaw and pitch): the heap of the quay, the mast of the
+//           wreck and the dark lighthouse (tests/test_firstminute.cpp).
 // Overlay:  drawn last (render/Hud.h, render/MapView.h): a dot, the one prompt of the key that does something now, a
 //           status line. Lost device: Present reports it, the loop builds device and models again (Gpu::Recover); the
 //           moment, the town and the camera stay as they were. After kMaxRecoveries tries the session says so and ends.
@@ -45,6 +45,7 @@
 #include "scene/LayerGuard.h"
 #include "scene/MapMemory.h"
 #include "scene/Moments.h"
+#include "scene/Notebook.h"
 #include "scene/Player.h"
 #include "scene/SceneData.h"
 #include "scene/Things.h"
@@ -54,6 +55,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace dl
@@ -102,6 +104,7 @@ class TownSession
     void LookWithMouse();
     void ReadKeys(Frame& frame);
     void MapKeys(const Frame& frame);
+    void BookKeys(const Frame& frame); ///< J: the notebook opens as a page over the view, the game stands still behind it
     void ApplyMapOption(const Frame& frame, int option);
     void OpenMap();
     void CloseMap();
@@ -136,6 +139,7 @@ class TownSession
     town::Traces m_traces;
     town::Guidance m_guidance;
     town::MapMemory m_memory;
+    town::Notebook m_notebook; ///< what has been found, under the question it belongs to (scene/Notebook.h)
     std::vector<PointLight>
         m_townLamps; ///< the lamps of the town file (for the halos: the renderer keeps its own copy)
     std::vector<PointLight> m_movingLamps; ///< the lantern and the lit lamps of this frame
@@ -169,6 +173,11 @@ class TownSession
         0.0f;             ///< UNITS: seconds the body has walked (the prompts of TAB and M are offered after a while)
     float m_clock = 0.0f; ///< UNITS: seconds since the start, without the time the map was open
 
+    // ---- the words and the notebook
+    std::string m_words;      ///< the last line read or heard (a mark, a person, a thing taken or given)
+    float m_wordsLeft = 0.0f; ///< UNITS: seconds the line still stays on the screen
+    bool m_bookOpen = false;  ///< the notebook is open
+
     // ---- the map
     bool m_mapOpen = false;
     bool m_mapOpened = false;         ///< the player has opened it at least once (the prompt of M goes)
@@ -180,7 +189,6 @@ class TownSession
     float m_mapPanX = 0.0f;           ///< UNITS: metres: the window's centre east of the plan's centre
     float m_mapPanZ = 0.0f;           ///< UNITS: metres: the window's centre north of the plan's centre
     MapCache m_mapCache;              ///< the ink and the fog of the map, made again only when they change
-    std::array<bool, 32> m_stepLit{}; ///< the steps whose district the map has lit (they were solved)
 
     // ---- the loop
     bool m_collide = true;
@@ -204,6 +212,7 @@ class TownSession
     bool m_hintDown = false;
     bool m_lightDown = false;
     bool m_mapDown = false;
+    bool m_bookDown = false;
     bool m_markerTypeDown = false;
     bool m_zoomInDown = false;
     bool m_zoomOutDown = false;

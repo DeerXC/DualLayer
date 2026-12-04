@@ -1,0 +1,120 @@
+"""The island as the town of the game (data/town.dlt): every triangle with its moments, kind and material; the places and streets; the things of the first question;
+the lamps, the overlooks and the plan of the map.
+
+The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). A triangle that is the same in A and in B
+(the ground, a house) is written once with both moments; what the body can stand on is solid or terrain, what is only drawn (windows, planting, treads) is overlay.
+"""
+import math
+
+import numpy as np
+
+import dlt
+from island import ground as G, spec, terrain as T, world
+from island.parts import edges, q1
+
+from .materials import Materials
+from .places import places_of, streets_of
+from .plan import plan_of
+
+MOMENT = {"A": dlt.A, "B": dlt.B, "AB": dlt.BOTH}
+SEA_BED_Z = T.SEA_FLOOR    # the floor under the sea beyond the ring of the ground: the level of the sea bed of the ring
+
+
+def to_game(v):
+    """Island coordinates (..., 3) to the game's: x, z up, y."""
+    return np.asarray(v)[..., [0, 2, 1]]
+
+
+def merge(sa, sb):
+    """The union of the triangles of A and of B, each with the moments it is in. A triangle that is the same in both (the same corners, role and colour) is one."""
+    def rows(s):
+        V, C, _E, _K, _S, R, X = s
+        return np.concatenate([np.rint(V.reshape(len(V), 9) * 1000).astype(np.int64), R[:, None].astype(np.int64), np.rint(C * 100).astype(np.int64), X[:, None].astype(np.int64)], axis=1)
+    ra, rb = rows(sa), rows(sb)
+    _, ia, inv = np.unique(np.concatenate([ra, rb]), axis=0, return_index=True, return_inverse=True)
+    inv = inv.reshape(-1)
+    mask = np.zeros(len(ia), np.uint8)
+    mask[inv[:len(ra)]] |= dlt.A
+    mask[inv[len(ra):]] |= dlt.B
+    both = [np.concatenate([a, b]) for a, b in zip(sa, sb)]
+    return [x[ia] for x in both], mask
+
+
+class Soup:
+    """Triangles of the town with, for each, its material, kind and moments (lists that are joined at the end)."""
+
+    def __init__(self):
+        self.parts = []
+
+    def add(self, V, ids, kind, moments):
+        n = len(V)
+        self.parts.append((np.asarray(V, np.float32).reshape(n, 3, 3), np.broadcast_to(np.asarray(ids, np.uint16), (n,)),
+                           np.broadcast_to(np.asarray(kind, np.uint8), (n,)), np.broadcast_to(np.asarray(moments, np.uint8), (n,))))
+
+    def arrays(self):
+        return [np.concatenate([p[k] for p in self.parts]) for k in range(4)]
+
+
+def sea(t, mats, soup):
+    """The bed far out, the water of both moments, and the high tide over the rocks of the east cove (A only)."""
+    x0, x1, y0, y1 = T.X0 - 15, T.X1 + 15, T.Y0 - 15, T.Y1 + 15
+    z = SEA_BED_Z
+    soup.add([[(x0, y0, z), (x1, y0, z), (x1, y1, z)], [(x0, y0, z), (x1, y1, z), (x0, y1, z)]], mats.plain("sea bed", (0.55, 0.50, 0.46)), dlt.TERRAIN, dlt.BOTH)
+    water = mats.plain("water", (0.30, 0.48, 0.62))
+    xm, ym = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+    quads = []
+    for (a, b, c, d) in ((x0, y0, xm, ym), (xm, y0, x1, ym), (x0, ym, xm, y1), (xm, ym, x1, y1)):
+        quads += [[(a, b, 0.0), (c, b, 0.0), (c, d, 0.0)], [(a, b, 0.0), (c, d, 0.0), (a, d, 0.0)]]
+    soup.add(quads, water, dlt.WATER, dlt.BOTH)
+    soup.add(edges.tide(t), water, dlt.WATER, dlt.A)
+
+
+def things_of(mats):
+    """The things of the first question, in the game's coordinates."""
+    out = []
+    for th in q1.things():
+        boxes = [(state, MOMENT[moment], mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), yaw) for state, moment, mat, c, hf, yaw in th["boxes"]]
+        h = th["handle"]
+        out.append((th["name"], th["verb"], (h[0], h[2], h[1]), boxes, th["item"], th["after"], th["text"]))
+    return out
+
+
+def first_frame():
+    """(yaw, pitch) of the first frame: between the bearing of the wreck and that of the lighthouse, looking a little up (docs/DESIGN.md 10.6)."""
+    sx, sy, _sz = spec.FIRST_FRAME
+    (lx, ly), (wx, wy) = spec.LIGHTHOUSE, spec.WRECK_XY
+    return 0.5 * (math.atan2(wx - sx, wy - sy) + math.atan2(lx - sx, ly - sy)), 0.36
+
+
+def make_town():
+    """The `dlt.TownFile` of the island."""
+    t, blds = world.build_world()
+    sh = world.shared(t, blds)
+    out = dlt.TownFile(sea=-0.2)                                       # the game's sea lies 0.2 m under the water of the harbour: no two planes at one height
+    mats = Materials(out)
+    soup = Soup()
+    cols, role, kcell = G.colours(t, sh.paved, sh.stairm)              # the ground: terrain of both moments, level cells merged
+    gv, gc, gr, _gk, _cell = G.triangles(t, cols, role, kcell)
+    soup.add(gv, mats.many(gr, gc), dlt.TERRAIN, dlt.BOTH)
+    (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(world.objects(t, blds, "A", sh), world.objects(t, blds, "B", sh))
+    soup.add(ov, mats.many(orole, oc), np.where(osolid, dlt.SOLID, dlt.OVERLAY), omask)
+    sea(t, mats, soup)
+    V, ids, kinds, moments = soup.arrays()
+    V = to_game(V).astype(np.float32)
+    n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
+    keep = np.linalg.norm(n, axis=1) > 1e-9
+    V, ids, kinds, moments, n = V[keep], ids[keep], kinds[keep], moments[keep], n[keep]
+    flip = np.isin(kinds, (dlt.TERRAIN, dlt.WATER)) & (n[:, 1] < 0)        # the ground and the water are drawn from above: their front faces up
+    V[flip] = V[flip][:, [0, 2, 1]]
+    out.add_triangles(V, moments, kinds, ids)
+    out.lamps = [(x, z, y, r, c, i, f, MOMENT[m]) for (x, y, z, r, c, i, f, m) in q1.town_lamps()]
+    out.places = places_of(t)
+    out.streets = streets_of(t)
+    out.things = things_of(mats)
+    out.overlooks = [(o["text"], float(o["xy"][0]), float(o["z"]), float(o["xy"][1]), 40.0) for o in t["overlooks"].values()]
+    sx, sy, _sz = spec.FIRST_FRAME
+    out.spawn = (sx, spec.QUAY_Z + 0.05, sy)
+    out.yaw, out.pitch = first_frame()
+    out.start = 1                                                      # the game starts in B (docs/DESIGN.md 10.6)
+    out.plan = plan_of(t, V, kinds, moments)
+    return out

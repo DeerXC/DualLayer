@@ -130,7 +130,6 @@
     <ClInclude Include="src\scene\Avatar.h" />
     <ClInclude Include="src\scene\EyeFollow.h" />
     <ClInclude Include="src\scene\Figure.h" />
-    <ClInclude Include="src\scene\Emblems.h" />
     <ClInclude Include="src\scene\Flame.h" />
     <ClInclude Include="src\scene\Guidance.h" />
     <ClInclude Include="src\scene\Lamps.h" />
@@ -138,6 +137,7 @@
     <ClInclude Include="src\scene\LanternModel.h" />
     <ClInclude Include="src\scene\LayerGuard.h" />
     <ClInclude Include="src\scene\MapMemory.h" />
+    <ClInclude Include="src\scene\Notebook.h" />
     <ClInclude Include="src\scene\Camera.h" />
     <ClInclude Include="src\scene\Player.h" />
     <ClInclude Include="src\scene\TownPlayer.h" />

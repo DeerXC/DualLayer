@@ -1,0 +1,243 @@
+"""The edges that make the net read: the treads and cheeks of the stairs, the walls that hold the lanes, the cemetery wall and graves, the benches of the overlooks, the north landing, the mouth of the caves, and what closes a way in the moment it is not open in.
+"""
+import math
+import numpy as np
+import shapely
+from shapely.geometry import LineString, Point
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
+
+from .. import terrain as T, spec
+from ..mesh import P
+
+def cemetery(mesh, H, rng, t):
+    """A low wall round the graves, in short pieces that follow the ground and stop at the cliff; sixteen headstones."""
+    wall = tuple(np.array(P['stone']) * 0.95)
+    wz = unary_union([LineString(w['p']).buffer(w['w'] / 2 + 0.9) for w in t['ways'] if not w.get('underground')])
+    shapely.prepare(wz)
+
+    def on_land(x, y):
+        if wz.contains(Point(x, y)):
+            return False
+        iy, ix = T.cell(x, y)
+        return 0 <= ix < T.NX and 0 <= iy < T.NY and bool(t['land'][iy, ix]) and T.height_at(H, x, y) > 4.0
+    with mesh.part('stone'):
+        for (x0, y0, x1, y1) in ((-62, 13, -50, 13), (-62, -1, -50, -1), (-50, -1, -50, 13)):
+            n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 1.5))
+            for k in range(n):
+                s = (k + 0.5) / n; x = x0 + (x1 - x0) * s; y = y0 + (y1 - y0) * s
+                if on_land(x, y):
+                    mesh.box((x, y, T.height_at(H, x, y) + 0.5), (1.55, 0.5, 1.3), math.atan2(y1 - y0, x1 - x0), wall)
+        for k in range(16):
+            x = -61 + (k % 4) * 2.6 + rng.uniform(-0.3, 0.3); y = 1.5 + (k // 4) * 2.6 + rng.uniform(-0.3, 0.3)
+            if on_land(x, y):
+                mesh.box((x, y, T.height_at(H, x, y) + 0.5), (0.6, 0.15, 1.0), 0, tuple(np.array(P['stone']) * 1.05))
+
+
+def north_landing(mesh):
+    with mesh.part('wood'):
+        mesh.box((4.0, 52.0, 0.6), (4.0, 5.0, 0.4), 0, P['wood'])
+    with mesh.part('wood', False):
+        for sx in (-1.6, 1.6):
+            for sy in (-2, 2):
+                mesh.box((4.0 + sx, 52 + sy, -0.5), (0.25, 0.25, 2.2), 0, P['dark'])
+
+
+def caves(mesh):
+    """The mouth of the sea caves: a dark plate."""
+    x, y = -66.0, -8.0
+    with mesh.part('iron', False):
+        mesh.quad((x, y - 1.4, 0.4), (x, y + 1.4, 0.4), (x, y + 1.0, 3.0), (x, y - 1.0, 3.0), P['dark'], 0, 0.0)
+
+
+def shed_extras(mesh):
+    """A coil of rope and a crate on the shed roof."""
+    with mesh.part('wood', False):
+        mesh.cyl((26.5, -17.2), 0.4, 0.4, spec.SHEDROOF_Z, spec.SHEDROOF_Z + 0.25, (0.55, 0.45, 0.30), n=10)
+        mesh.box((28.3, -15.8, spec.SHEDROOF_Z + 0.35), (0.9, 0.9, 0.7), 0.3, (0.7, 0.58, 0.38))
+
+
+def benches(mesh, t):
+    with mesh.part('wood', False):
+        for o in t['overlooks'].values():
+            xy, z = o['xy'], o['z']
+            f = np.array(o['face'], float); f /= np.linalg.norm(f)
+            ang = math.atan2(f[1], f[0]) + math.pi / 2
+            c = xy - f * 0.6
+            mesh.box((c[0], c[1], z + 0.45), (1.8, 0.45, 0.10), ang, P['wood'])
+            mesh.box((c[0] - f[0] * 0.18, c[1] - f[1] * 0.18, z + 0.80), (1.8, 0.07, 0.45), ang, P['wood'])
+            for s in (-0.7, 0.7):
+                q = c + np.array([math.cos(ang), math.sin(ang)]) * s
+                mesh.box((q[0], q[1], z + 0.22), (0.1, 0.35, 0.44), ang, P['dark'])
+
+
+def plan_stairs_walls(t, blds):
+    """Treads for every stair, cheek walls beside it, and the walls that hold the lanes: the edges that make a lane read as a lane.
+
+    The same in both moments, so it is planned once: a list of (kind, centre, size, angle, tone).
+    """
+    H = t['Hc']
+    foot = unary_union([b['poly'].buffer(0.35) for b in blds]); shapely.prepare(foot)
+    ways = t['ways']
+    lane_boxes = [LineString(w['p']).buffer(w['w'] / 2 + 0.2) for w in ways]
+    lane_tree = STRtree(lane_boxes)
+    out = []
+    for w in ways:                 # stairs
+        if w['kind'] != 'stair' or w.get('underground'):
+            continue
+        p, z = w['p'], w['z']
+        d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+        riser = 0.17; run = 0.32
+        zb = z.min() - 0.01
+        s = 0.0
+        while s < d[-1]:
+            i = min(int(np.searchsorted(d, s)), len(p) - 1)
+            j = min(i + 1, len(p) - 1); tv = p[j] - p[max(i - 1, 0)]
+            zt = zb + riser * math.ceil((z[i] - zb) / riser)
+            out.append(('tread', (p[i][0], p[i][1], zt - 0.3), (run + 0.01, w['w'], 0.6), math.atan2(tv[1], tv[0]), 1 + 0.04 * ((int(s / run)) % 2)))
+            s += run
+        s = 1.5      # cheek walls: they stop 1.5 m short of each end, where the ways that join the stair meet it
+        while s < d[-1] - 1.5:
+            i = min(int(np.searchsorted(d, s)), len(p) - 1); j = min(int(np.searchsorted(d, s + 1.2)), len(p) - 1)
+            m = (p[i] + p[j]) / 2; tv = p[j] - p[i]
+            L = np.hypot(*tv)
+            if L < 0.2:
+                s += 1.2; continue
+            nrm = np.array([-tv[1], tv[0]]) / L
+            zt = max(z[i], z[j]) + 0.85
+            zbot = min(z[i], z[j]) - 0.9
+            for sg in (-1, 1):
+                q = m + nrm * sg * (w['w'] / 2 + 0.18)
+                if not foot.contains(Point(*q)):
+                    out.append(('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 1.0))
+            s += 1.2
+    for w in ways:                 # walls beside the lanes
+        if w['kind'] == 'stair' or w.get('flat') is not None or w.get('plaza') or w.get('underground') or w.get('nocarve'):
+            continue
+        p, z = w['p'], w['z']
+        step = 3
+        for i in range(0, len(p) - step, step):
+            j = i + step
+            m = (p[i] + p[j]) / 2; tv = p[j] - p[i]; L = np.hypot(*tv)
+            if L < 0.3:
+                continue
+            nrm = np.array([-tv[1], tv[0]]) / L
+            zc = float((z[i] + z[j]) / 2)
+            for sg in (-1, 1):
+                q = m + nrm * sg * (w['w'] / 2 + 0.28)
+                pt = Point(*q)
+                reach = pt.buffer(0.9)       # a wall piece is 1.6 m long: it may not touch the corridor of another way either
+                if foot.contains(pt) or any(ways[k] is not w and lane_boxes[k].intersects(reach) for k in lane_tree.query(reach)):
+                    continue
+                iy_, ix_ = T.cell(q[0], q[1])
+                if not (0 <= ix_ < T.NX and 0 <= iy_ < T.NY) or not t['land'][iy_, ix_]:
+                    continue
+                terr = T.height_at(H, q[0], q[1])
+                if terr > zc + 0.35:
+                    top = min(terr + 0.1, zc + 1.7); bot = zc - 0.3
+                elif terr < zc - 0.5:
+                    top = zc + 0.9; bot = max(terr - 0.2, zc - 1.3)
+                else:
+                    continue
+                out.append(('wall', (q[0], q[1], (top + bot) / 2), (L + 0.1, 0.32, top - bot), math.atan2(tv[1], tv[0]), 1.0))
+    return out
+
+
+def emit_stairs_walls(mesh, plan):
+    """The treads (drawn, not stood on: the ground under a stair is its ramp), the cheeks and the walls (solid)."""
+    stone = tuple(np.array(P['stone']) * 0.95)
+    tread = tuple(np.array(P['stone']) * 1.12)
+    for kind, c, size, ang, tone in plan:
+        with mesh.part('stone', kind != 'tread'):
+            if kind == 'tread':
+                mesh.box(c, size, ang, tuple(np.array(tread) * tone), tread)
+            else:
+                mesh.box(c, size, ang, stone, tread)
+
+
+BLOCK = {'stallstair': 'rubble', 'keeperstair': 'rubble', 'upperarch_n': 'rubble', 'upperarch_s': 'net', 'fallenhouse': 'house'}   # the ways that a block closes
+
+
+TIDE = 'eastshore'                                                                                           # the way that the tide closes in A
+
+
+HEIGHT = 3.2
+TIDE_FROM, TIDE_TO = 6, 26          # the stretch of the shore (point indices) under the water in A
+
+
+LENGTH = 1.6
+
+
+def closed_in(w, moment):
+    """Is the way closed in this moment?"""
+    return moment not in w['open']
+
+
+def emit(mesh, t, moment):
+    """What closes each way in the moment it is not open in: rubble, a net from wall to wall, or (the fallen house) the house itself, standing in A over the way that its
+    rubble makes in B; and in B the stumps of its walls beside that way."""
+    for w in t['ways']:
+        kind = BLOCK.get(w['id'])
+        if kind is None:
+            continue
+        i = len(w['p']) // 2
+        p = w['p'][i]; d = w['p'][min(i + 2, len(w['p']) - 1)] - w['p'][max(i - 2, 0)]
+        ang = math.atan2(d[1], d[0])
+        z = float(w['z'][i])
+        if kind == 'house':
+            fallen_house(mesh, w, moment)
+            continue
+        if not closed_in(w, moment):
+            continue
+        role, col = ('debris', (0.55, 0.52, 0.48)) if kind == 'rubble' else ('cloth', (0.62, 0.56, 0.42))
+        with mesh.part(role):
+            mesh.box((p[0], p[1], z + 0.5 * (HEIGHT - 0.6)), (LENGTH, w['w'] + 1.2, HEIGHT + 0.6), ang, col)
+        if kind == 'rubble':
+            with mesh.part('wood', False):
+                rng = np.random.default_rng(len(w['id']) * 7 + i)
+                for _ in range(12):
+                    q = p + rng.uniform(-1, 1, 2) * np.array([0.7, w['w'] / 2 + 1.0])
+                    mesh.box((q[0], q[1], z + HEIGHT + rng.uniform(-0.3, 0.4)), (rng.uniform(1.2, 3.0), 0.2, 0.2), rng.uniform(0, math.pi), P['wood'], tilt=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4)))
+
+
+def fallen_house(mesh, w, moment):
+    """A: a house of two storeys stands across the middle of the way, its door on the lower lane. B: it has slid down the slope; the stumps of its side walls line the
+    way and its rubble is the way itself."""
+    p, z = w['p'], w['z']
+    i0, i1 = int(0.3 * len(p)), int(0.7 * len(p))
+    a, b = p[i0], p[i1]; u = (b - a) / np.linalg.norm(b - a); n = np.array([-u[1], u[0]])
+    c = 0.5 * (a + b); L = float(np.linalg.norm(b - a)); wd = w['w'] + 0.4          # over the middle of the way, clear of the lanes it joins
+    ang = math.atan2(u[1], u[0])
+    z0 = float(z[i0]) - 0.5; z1 = float(z[i1])
+    col = (0.86, 0.70, 0.52)
+    if moment == 'A':
+        eave = z1 + 4.5
+        with mesh.part('plaster'):
+            mesh.box((c[0], c[1], 0.5 * (z0 + eave)), (L, wd, eave - z0), ang, col)
+        with mesh.part('roof'):
+            hh = 1.6
+            for sg in (-1, 1):
+                e0 = c - u * (L / 2 + 0.3) + n * sg * (wd / 2 + 0.3); e1 = c + u * (L / 2 + 0.3) + n * sg * (wd / 2 + 0.3)
+                r0 = c - u * (L / 2 + 0.3); r1 = c + u * (L / 2 + 0.3)
+                mesh.quad((*e0, eave), (*e1, eave), (*r1, eave + hh), (*r0, eave + hh), P['roof'][2])
+        with mesh.part('wood', False):
+            q = a - u * 0.6 + n * 0.0
+            mesh.box((q[0], q[1], float(z[0]) + 1.1), (0.08, 1.1, 2.1), ang, P['wood'])
+        return
+    with mesh.part('stone'):
+        for sg in (-1, 1):
+            for k in range(4):
+                s0 = -L / 2 + (k + 0.5) * L / 4
+                q = c + u * s0 + n * sg * (w['w'] / 2 + 0.45)
+                h = 1.0 + 0.5 * ((k + (sg > 0)) % 2)
+                zz = float(np.interp(k / 3.0, (0, 1), (z[i0], z[i1])))
+                mesh.box((q[0], q[1], zz + h / 2 - 0.3), (L / 4 - 0.2, 0.45, h + 0.6), ang, tuple(np.array(col) * 0.8))
+
+
+def tide(t):
+    """The water of the high tide over the first stretch of the rocks of the east cove, in A only: as (triangles, z) in island coordinates."""
+    w = next(w for w in t['ways'] if w['id'] == TIDE)
+    p = w['p'][TIDE_FROM:TIDE_TO]
+    z = float(w['z'][TIDE_FROM]) + 0.9
+    x0, y0 = p.min(0) - 2.5; x1, y1 = p.max(0) + 2.5
+    return np.array([[(x0, y0, z), (x1, y0, z), (x1, y1, z)], [(x0, y0, z), (x1, y1, z), (x0, y1, z)]], np.float32)

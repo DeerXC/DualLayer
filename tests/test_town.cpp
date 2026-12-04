@@ -11,15 +11,12 @@
 //      of every triangle faces along its normal
 //   5. the start: the body stands on the quay in both moments, and fits there (a switch is allowed); walking north from
 //      it for 0.8 s keeps it on the quay (tools/check.ps1 does that in the game and reads the height of the eye)
-//   6. the streets (the ways of the plan, tools/map/map_graph.py): each joins two places of the town; the real
-//      body walks along each without a jump and the ways it does not finish are listed. The plan's ways are straight
-//      lines between places and the study town does not yet carry a walk along every one (KI-36), so the check is a
-//      ratchet: at least kWalkedA of them in A (a change that walks fewer is a regression; one that walks more
-//      raises it)
+//   6. the streets (the ways of the island, tools/map/island/layout.py): each ends at two places of the town; the real
+//      body walks along each without a jump in the moments it is open in and is stopped on it in the others
 //   7. the water: under a water of A is in the water, the same place in B is not
 //   8. the step up of the body (src/scene/Player.h StepUp): a stair of risers of 0.19 m is walked up and down without a
 //      jump and at the pace of the level, and what is shown rises smoothly (no frame lifts the eye by more than
-//      0.1 m); a ledge of 0.40 m is a step, of 0.60 m and a crate of 1.2 m a wall; no step where a beam leaves no room
+//      0.1 m); a ledge of 0.40 m is a step, of 0.60 to 2.0 m a clamber, of 2.3 m a wall; no step where a beam leaves no room
 //      over it, none onto a bank too steep to stand on; a wall beside a ramp never lifts the body off the ramp
 // Returns 1 when a check fails.
 
@@ -96,7 +93,7 @@ void TestData()
     const town::TownData& t = Town();
     std::printf("  town: %zu polygons, %zu vertices, %zu materials, %zu places, %zu streets\n", t.polygons.size(),
                 t.vertices.size(), t.materials.size(), t.places.size(), t.streets.size());
-    CHECK(t.polygons.size() > 10000 && t.materials.size() >= 20 && t.places.size() >= 10 && t.streets.size() >= 8);
+    CHECK(t.polygons.size() > 3000 && t.materials.size() >= 20 && t.places.size() >= 10 && t.streets.size() >= 8);
     int water = 0;
     bool ok = true;
     for (const town::Polygon& p : t.polygons)
@@ -105,54 +102,22 @@ void TestData()
         if (p.kind == town::Kind::Water)
         {
             ++water;
-            ok = ok && p.worlds == 1u; // the water of the model is in A only
+            ok = ok && (p.worlds == 3u || p.worlds == 1u); // the sea is water in both moments (docs/DESIGN.md 3.1: a switch into water is refused in either); the high tide over the rocks is water in A only
         }
     }
-    CHECK(ok && water > 10 && static_cast<std::size_t>(water) == t.waters.size());
+    CHECK(ok && water >= 3 && static_cast<std::size_t>(water) == t.waters.size());
     CHECK(t.lights[0].fog > 0.0f &&
           t.lights[1].fog > t.lights[0].fog); // the cold present is foggier than the warm past
     const town::Place* quay = nullptr;
     for (const town::Place& p : t.places)
     {
-        quay = p.name == "quay (start)" ? &p : quay;
+        quay = p.name == "the quay (start)" ? &p : quay;
     }
     CHECK(quay != nullptr && std::hypot(quay->at.x - t.spawn.x, quay->at.z - t.spawn.z) < 20.0f);
-    // the steps of the main path: in the order they are played, each thing step at the handle of its thing. The town
-    // has one so far: the sea gate (docs/DESIGN.md 7.12, T3); the lantern of the pier (T4) holds a floor and closes
-    // nothing
-    CHECK(t.steps.size() == 1 && t.steps.front().name == "sea gate");
-    int lanterns = 0;
-    bool matching = true;
-    for (const town::Step& step : t.steps)
-    {
-        if (step.kind == town::StepKind::Lantern)
-        {
-            ++lanterns;
-            continue;
-        }
-        bool found = false;
-        for (const town::ThingDef& thing : t.things)
-        {
-            if (thing.name == step.name)
-            {
-                found = true;
-                matching = matching && Near(thing.handle.x, step.at.x, 1e-4f) &&
-                           Near(thing.handle.y, step.at.y, 1e-4f) && Near(thing.handle.z, step.at.z, 1e-4f);
-            }
-        }
-        matching = matching && found;
-    }
-    CHECK(lanterns == 0 && matching);
-    // the first frame, the lamps of the signal mast (their bells are the keepers', not built yet), the overlooks and
-    // the plan of the map
-    CHECK(t.spawnPitch > 0.0f && t.spawnPitch < 0.4f && t.emblems.size() == 3 && t.overlooks.size() >= 4 &&
-          t.plan.Valid());
-    bool lamps = true;
-    for (const town::Emblem& e : t.emblems)
-    {
-        lamps = lamps && !e.bell.empty() && e.size > 0.0f && e.shape <= 2;
-    }
-    CHECK(lamps);
+    // nothing is "the next thing to do": the island is open and knowledge is the only key (docs/DESIGN.md 3.4); the game starts in B at
+    // the quay, facing the wreck and the lighthouse
+    CHECK(t.startLayer == 1 && t.spawnPitch > 0.0f && t.spawnPitch < 0.4f && t.overlooks.size() >= 1 && t.plan.Valid());
+    CHECK(Near(t.sea, -0.2f, 1e-4f)); // the game's sea lies under the water of the harbour
 }
 
 void TestTriMesh()
@@ -208,8 +173,8 @@ void TestDrawn()
         const dl::BatchMesh water = t.BakeWater(layer);
         std::printf("  drawn %c: %zu triangles, %zu vertices; water %zu triangles\n", layer == 0 ? 'A' : 'B',
                     drawn.indices.size() / 3, drawn.vertices.size(), water.indices.size() / 3);
-        CHECK(drawn.indices.size() > 30000 * 3 && drawn.indices.size() % 3 == 0);
-        CHECK(layer == 0 ? water.indices.size() > 0 : water.indices.empty());
+        CHECK(drawn.indices.size() > 5000 * 3 && drawn.indices.size() % 3 == 0);
+        CHECK(water.indices.size() > 0); // the sea is water in both moments
         // the front of every triangle faces along its normal (the static batch culls back faces)
         int wrong = 0;
         for (std::size_t i = 0; i + 2 < drawn.indices.size(); i += 3)
@@ -381,9 +346,16 @@ void TestStart()
     }
 }
 
-/// The fewest ways of the plan that the body must walk in A: the count of 2026-12-02. Raise it when the study walks
-/// more.
-constexpr int kWalkedA = 35;
+/// The ways of the island, walked by the real body from end to end in each moment. A way is open in the moments that bits 2-3 of its kind say (the plan,
+/// tools/map/island/layout.py `open`): the body walks it end to end in those and is stopped on it in the others (the heap, a buried stair, a net, the tide, the gap
+/// of the pier). A way that does not match is listed; the ways in kKnown are the open problems of the map (CHANGELOG, known issues) and may be wrong in the
+/// moment named, no other.
+struct Known
+{
+    const char* name;
+    int layer; ///< the moment in which the way is wrong: 0 A, 1 B
+};
+constexpr Known kKnown[] = {{"the pier", 1}}; // the last 4.6 m of the pier are gone in B: the first lesson of the lantern (docs/DESIGN.md 8.1 T3)
 
 void TestStreets()
 {
@@ -405,7 +377,7 @@ void TestStreets()
     for (int layer = 0; layer < 2; ++layer)
     {
         int walked = 0;
-        std::string blocked;
+        std::string wrong;
         for (const town::Street& s : t.streets)
         {
             Walker w(t);
@@ -413,34 +385,52 @@ void TestStreets()
             const Vec3 start{s.line.front().x, s.line.front().y + 0.1f, s.line.front().z};
             w.PlaceAt(start);
             bool ok = w.body.Grounded();
-            for (std::size_t k = 1; ok && k < s.line.size(); k += 2)
+            std::size_t at = 0; // the point of the line that it was walking to when it stopped
+            for (std::size_t k = 1; ok && k < s.line.size(); ++k)
             {
+                at = k;
                 ok = w.WalkTo(s.line[k].x, s.line[k].z);
             }
             ok = ok && w.WalkTo(s.line.back().x, s.line.back().z) && Near(w.body.Feet().y, s.line.back().y, 0.8f);
             walked += ok ? 1 : 0;
-            if (!ok)
+            const bool open = ((s.kind >> 2) & (1 << layer)) != 0;
+            bool known = false;
+            for (const Known& k : kKnown)
             {
-                char where[160];
-                std::snprintf(where, sizeof(where), "%s%s (stopped at %.1f %.1f %.1f)", blocked.empty() ? "" : "; ",
-                              s.name.c_str(), static_cast<double>(w.body.Feet().x),
-                              static_cast<double>(w.body.Feet().y), static_cast<double>(w.body.Feet().z));
-                blocked += where;
+                known = known || (k.layer == layer && s.name == k.name);
+            }
+            if (ok && !open)
+            {
+                // a way that the high tide closes is not walked by a walker that does not sink: it is under the water of the moment (Town::Submerged)
+                bool wet = false;
+                for (const Vec3& q : s.line)
+                {
+                    wet = wet || t.Submerged({q.x, q.y + 0.1f, q.z}, layer);
+                }
+                ok = !wet;
+            }
+            if (ok != open && !known)
+            {
+                char where[200];
+                std::snprintf(where, sizeof(where), "%s%s: %s (%s at %.1f %.1f %.1f, going to point %zu of %zu: %.1f %.1f %.1f)",
+                              wrong.empty() ? "" : "; ", s.name.c_str(), open ? "open and not walked" : "closed and walked",
+                              ok ? "ended" : "stopped", static_cast<double>(w.body.Feet().x),
+                              static_cast<double>(w.body.Feet().y), static_cast<double>(w.body.Feet().z), at, s.line.size(),
+                              static_cast<double>(s.line[at].x), static_cast<double>(s.line[at].y),
+                              static_cast<double>(s.line[at].z));
+                wrong += where;
             }
         }
         std::printf("  ways walked in %c: %d of %zu\n", layer == 0 ? 'A' : 'B', walked, t.streets.size());
-        if (layer == 0)
-        {
-            std::printf("  not walked in A (KI-36): %s\n", blocked.c_str());
-            CHECK(walked >= kWalkedA);
-        }
+        std::printf("  not as the plan says in %c: %s\n", layer == 0 ? 'A' : 'B', wrong.empty() ? "none" : wrong.c_str());
+        CHECK(wrong.empty());
     }
 }
 
 void TestWater()
 {
     const town::TownData& t = Town();
-    // the moat round the rock: a point between the rock and the gorge wall, under its surface
+    // the sea of the harbour: a point under the surface of a water is in the water, in A and in B, and a point over it is not
     bool found = false;
     for (const std::uint32_t i : t.waters)
     {
@@ -448,7 +438,8 @@ void TestWater()
         const Vec3& v = t.vertices[p.first];
         const Vec3& u = t.vertices[p.first + 2u];
         const Vec3 mid{(v.x + u.x) * 0.5f, v.y - 1.0f, (v.z + u.z) * 0.5f};
-        if (t.Submerged(mid, 0) && !t.Submerged(mid, 1) && !t.Submerged({mid.x, v.y + 0.5f, mid.z}, 0))
+        if (t.Submerged(mid, 0) && t.Submerged(mid, 1) && !t.Submerged({mid.x, v.y + 0.5f, mid.z}, 0) &&
+            !t.Submerged({mid.x, v.y + 0.5f, mid.z}, 1))
         {
             found = true;
             break;
@@ -536,14 +527,15 @@ void TestStepUp()
     CHECK(up.eyeStep < 0.1f); // shown smoothly: a riser of 0.19 m is not one jump of the camera
     const StepWalk down = WalkUp(stair, 3.0f, -1.0f, {0.0f, 1.9f, 6.0f});
     CHECK(down.endZ < -2.0f && down.airFrames < 30);
-    // single ledges: 0.40 m is a step, 0.60 m is a wall (a jump), a crate of the puzzles (1.2 m) is a wall
-    for (const auto& [height, climbs] : {std::pair<float, bool>{0.40f, true}, {0.60f, false}, {1.2f, false}})
+    // single ledges: 0.40 m is a step, 0.60 m, 1.2 m and 2.0 m are ledges that the body pulls itself up onto (the clamber: no jump), 2.3 m
+    // and 3.0 m are walls
+    for (const auto& [height, climbs] : {std::pair<float, bool>{0.40f, true}, {0.60f, true}, {1.2f, true}, {2.0f, true}, {2.3f, false}, {3.0f, false}})
     {
         town::TriMesh ledge;
         AddBlock(ledge, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
         AddBlock(ledge, -3.0f, 3.0f, 0.0f, height, 0.0f, 6.0f);
         ledge.Build();
-        const StepWalk w = WalkUp(ledge, 2.0f);
+        const StepWalk w = WalkUp(ledge, 2.6f);
         CHECK((w.top > height - 0.05f) == climbs && !w.jumped);
         CHECK(climbs ? w.endZ > 3.0f : w.endZ < 0.0f);
     }
@@ -564,14 +556,14 @@ void TestStepUp()
     std::printf("  step up: in 1.5 s the body walks %.2f m on the level and %.2f m up the stair\n",
                 static_cast<double>(level.endZ + 2.0f), static_cast<double>(climb.endZ + 2.0f));
     CHECK(climb.endZ + 2.0f > 0.85f * (level.endZ + 2.0f));
-    // a bank of 60 degrees, 1 m high: no level floor within the step, so it is not one (a low bank whose top is within
-    // the step is stepped onto, as a kerb is)
+    // a bank of 60 degrees, 3 m high: no level floor within the step or the clamber, so it is neither (a low bank whose top is within
+    // the step is stepped onto, as a kerb is, one up to 2 m with a level top is clambered)
     town::TriMesh bank;
     AddBlock(bank, -20.0f, 20.0f, -1.0f, 0.0f, -20.0f, 20.0f);
-    const Vec3 b0{-3.0f, 0.0f, 0.0f}, b1{3.0f, 0.0f, 0.0f}, b2{3.0f, 1.0f, 0.577f}, b3{-3.0f, 1.0f, 0.577f};
+    const Vec3 b0{-3.0f, 0.0f, 0.0f}, b1{3.0f, 0.0f, 0.0f}, b2{3.0f, 3.0f, 1.732f}, b3{-3.0f, 3.0f, 1.732f};
     bank.Add(b0, b1, b2);
     bank.Add(b0, b2, b3);
-    const Vec3 t2{3.0f, 1.0f, 6.0f}, t3{-3.0f, 1.0f, 6.0f};
+    const Vec3 t2{3.0f, 3.0f, 6.0f}, t3{-3.0f, 3.0f, 6.0f};
     bank.Add(b3, b2, t2);
     bank.Add(b3, t2, t3);
     bank.Build();

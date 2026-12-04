@@ -225,20 +225,23 @@ void TestPrompts()
     CHECK(prompt::Choose(in).kind == prompt::Kind::Recall && Near(prompt::Choose(in).alpha, prompt::kRecallAlpha));
     in.lanternInReach = true; // a lantern out of reach wins over a take
     CHECK(prompt::Choose(in).kind == prompt::Kind::Recall);
-    // a shut thing in reach wins over the lantern, in the past only, with the prompt of its verb
-    const prompt::Kind verbs[5] = {prompt::Kind::Open, prompt::Kind::Push, prompt::Kind::Lay, prompt::Kind::Ring,
-                                   prompt::Kind::Lower};
-    for (int v = 0; v < 5; ++v)
+    // a shut thing in reach wins over the lantern, in the past only, with the prompt of its verb; a mark is read in the present too
+    const prompt::Kind verbs[4] = {prompt::Kind::Open, prompt::Kind::Push, prompt::Kind::Take, prompt::Kind::Give};
+    for (const prompt::Kind v : verbs)
     {
-        in.shutThingVerb = v;
+        in.thing = v;
         in.layer = 0;
-        CHECK(prompt::Choose(in).kind == verbs[v]);
+        CHECK(prompt::Choose(in).kind == v);
         in.layer = 1;
         CHECK(prompt::Choose(in).kind == prompt::Kind::Recall);
     }
+    in.thing = prompt::Kind::Read;
     in.layer = 0;
-    in.shutThingVerb = 99; // a verb that is not known counts as OPEN
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Open);
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Read);
+    in.layer = 1;
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Read && Near(prompt::Choose(in).alpha, 1.0f));
+    in.layer = 0;
+    in.thing = prompt::Kind::Open;
     in.active = false; // sinking or flying: E means nothing
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
     // TAB is offered last, to a player who has not switched yet: anything for E comes first, nothing when not active
@@ -249,7 +252,7 @@ void TestPrompts()
     in.lanternInReach = true;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Take);
     in.lanternInReach = false;
-    in.shutThingVerb = 0;
+    in.thing = prompt::Kind::Open;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Open);
     in.active = false;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);

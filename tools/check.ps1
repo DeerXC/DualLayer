@@ -9,7 +9,7 @@
 #   runner runs every logic test at each push. data/town.dlt is built again (step 1b) whenever the map changed since it was built.
 # Run it from any PowerShell in any folder: it finds the project and the Visual Studio build tools by itself.
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
-#         is the one just built   4 the game: it starts on the quay of the harbour, walks, jumps, switches walking / flying,
+#         is the one just built   4 the game: it starts on the pier of the harbour, walks, jumps, switches walking / flying,
 #         switches layers (also during a resize), turns collision off and on, closes; its title bar and a fresh log are read
 #         5 repository safety   6 commit / push (only on request; every git command has a time limit)
 # Step 4 presses keys in the game window for about 35 seconds: do not touch the keyboard or the mouse until it says it is done.
@@ -252,6 +252,13 @@ function Hold-Key([byte]$vk, [int]$milliseconds)
     [DlWin32]::keybd_event($vk, 0, 2, [UIntPtr]::Zero)
 }
 
+function Hold-Keys([byte[]]$vks, [int]$milliseconds)
+{
+    foreach ($vk in $vks) { [DlWin32]::keybd_event($vk, 0, 0, [UIntPtr]::Zero) }
+    Start-Sleep -Milliseconds $milliseconds
+    foreach ($vk in $vks) { [DlWin32]::keybd_event($vk, 0, 2, [UIntPtr]::Zero) }
+}
+
 function Get-Title($proc)
 {
     $proc.Refresh()
@@ -279,12 +286,12 @@ function Wait-Title($proc, [string]$text, [double]$seconds)
     return $false
 }
 
-# the town starts on the quay of the harbour: the eye at -6.0 + 0.05 + 1.55 m (tools/map/town_view.py QUAY_Y, the spawn of
-# town_export.py a hand over the paving, Player eye height). A place of the quay is in the title bar: the nearest place of the start is
-# one of the quay's (the customs house is nearest).
+# the town starts on the pier of the harbour: the eye at 1.0 + 0.05 + 1.55 m (tools/map/island/spec.py QUAY_Z, the spawn of
+# tools/map/town a hand over the deck, Player eye height). A place of the harbour is in the title bar: the nearest place of the start is
+# the end of the pier. The pier is 2.4 m wide and the sea is on both sides of it: the scripted walk must stay on its axis (see Hold-Keys below).
 
-$standY = -4.40
-$quayPlaces = '(quay|customs house|boatyard|mole|pier)'
+$standY = 2.60
+$quayPlaces = '(quay|pier|harbour office|boat sheds|slipway)'
 Write-Host "== 4. the game (do not touch the keyboard or the mouse)" -ForegroundColor Cyan
 $jumpTried = $false
 $logPath = Join-Path $root "logs\dual.log"
@@ -325,7 +332,7 @@ else
             Start-Sleep -Milliseconds 700
             $p0 = Get-BodyPos $proc
             $onTerrace = $p0 -and [Math]::Abs($p0[1] - $standY) -lt 0.25 -and ((Get-Title $proc) -match $quayPlaces)
-            Add-Result "starts on the quay" (Verdict $onTerrace) ("eye height {0}, the quay in the title bar" -f $(if ($p0) { "{0:N2}" -f $p0[1] } else { "?" }))
+            Add-Result "starts on the pier" (Verdict $onTerrace) ("eye height {0}, the harbour in the title bar" -f $(if ($p0) { "{0:N2}" -f $p0[1] } else { "?" }))
 
             # the keys only go to the game while its window is in front; otherwise they would land in another program
             $hwnd = $proc.MainWindowHandle
@@ -339,18 +346,21 @@ else
             {
                 # ---- walking (Q-15 .. Q-18)
                 Add-Result "walking is the default (Q-15)" (Verdict ((Get-Title $proc) -like "*walk*")) "the title bar says walk"
-                Add-Result "three dark lamps (first minute)" (Verdict ((Get-Title $proc) -like "*lamps 0 of 3*")) "the title bar says lamps 0 of 3"
+                Add-Result "empty hands, a notebook (first minute)" (Verdict (((Get-Title $proc) -like "*holding nothing*") -and ((Get-Title $proc) -like "*notebook 2 page*"))) "the title bar says holding nothing and two pages of the notebook"
                 Add-Result "light on (E-21)" (Verdict ((Get-Title $proc) -like "*light full*")) "the title bar says light full (the shadows, the lamps and the shoulder are in the picture)"
-                Hold-Key 0x44 800    # D held for 0.8 s: about 3.5 m to the right, east-north-east along the quay (the start looks north-west, at the heap of B and the sea gate; S would walk off the edge of the quay)
+                # W and D together for 0.8 s: about 3.5 m along the axis of the pier, back toward the quay. The start looks north-west (yaw -0.91, at the wreck and the
+                # lighthouse), so W alone is north-west and D alone is north-east, and each leaves the 2.4 m of the pier within 2 m of walking and drops into the sea (33 falls
+                # in the log of 2026-12-04); the two together are (-0.13, 0.99), the axis of the pier, 0.13 m of drift for each metre. tools/map/tests keeps this true.
+                Hold-Keys @(0x57, 0x44) 800
                 Start-Sleep -Milliseconds 700
                 $p1 = Get-BodyPos $proc
                 if ($p0 -and $p1)
                 {
                     $ahead = [Math]::Sqrt(($p1[0] - $p0[0]) * ($p1[0] - $p0[0]) + ($p1[2] - $p0[2]) * ($p1[2] - $p0[2]))
                     $ok = ($ahead -gt 1.8) -and ([Math]::Abs($p1[1] - $standY) -lt 0.25)
-                    Add-Result "D walks on the quay (Q-16)" (Verdict $ok) ("{0:N1} m walked, eye height {1:N2} m (about {2} standing)" -f $ahead, $p1[1], $standY)
+                    Add-Result "W+D walks along the pier (Q-16)" (Verdict $ok) ("{0:N1} m walked, eye height {1:N2} m (about {2} standing)" -f $ahead, $p1[1], $standY)
                 }
-                else { Add-Result "D walks on the quay (Q-16)" "FAIL" "no body position in the title bar" }
+                else { Add-Result "W+D walks along the pier (Q-16)" "FAIL" "no body position in the title bar" }
                 Hold-Key 0x20 600    # Space held for 0.6 s: the full jump (a tap is a small hop); the height is read from the log
                 $jumpTried = $true
                 Start-Sleep -Milliseconds 1500
@@ -459,7 +469,7 @@ else
     else { Add-Result "log" "FAIL" "logs\dual.log was not written" }
 }
 
-# ---- 4b. the map tool (tools/dlmap.py check): the plan, the cards, the street, the lint and the town file, about 5 s; -Quick only when the map changed
+# ---- 4b. the map tool (tools/dlmap.py check): the island on paper, the harbour, the lint and the town file, about 10 s; -Quick only when the map changed
 Write-Host "== 4b. map tool" -ForegroundColor Cyan
 $mapChanged = (-not $changedKnown) -or (@($changedFiles | Where-Object { $_ -match '^tools/(dlmap\.py|map/)' }).Count -gt 0)
 if ($Quick -and -not $mapChanged) { Add-Result "map tool" "SKIP" "-Quick: nothing in tools/dlmap.py or tools/map changed" }
@@ -469,7 +479,7 @@ else
     $mapOut = & python tools/dlmap.py check 2>&1 | ForEach-Object { "$_" }
     $mapCode = $LASTEXITCODE
     $mapOut | Where-Object { $_ -match '^\[|FAIL' } | ForEach-Object { Write-Host "   $_" }
-    if ($mapCode -eq 0) { Add-Result "map tool" "OK" "dlmap check: the plan, the cards, the street, the lint and the town file passed" }
+    if ($mapCode -eq 0) { Add-Result "map tool" "OK" "dlmap check: the island on paper, the harbour, the lint and the town file passed" }
     else { Add-Result "map tool" "FAIL" "dlmap check failed (exit code $mapCode): run python tools/dlmap.py check" }
 }
 

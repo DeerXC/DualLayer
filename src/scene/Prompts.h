@@ -1,7 +1,7 @@
 // Prompts.h - which key prompt the screen shows now: the key and a verb, the only words of the game.
 // Rule:      at most one prompt. For E, in order of importance: a thing of the past within reach that is still shut
-//            (OPEN, PUSH, LAY ACROSS, RING or LOWER, as its verb says; only in the past, because in the present a
-//            handle does nothing); the lantern set down far away (CALL THE LANTERN, dimmed: a reminder); the lantern
+//            (OPEN, PUSH, TAKE, GIVE or READ, as its verb says; only in the past, because in the present a handle does
+//            nothing, except a mark, which is read in either moment); the lantern set down far away (CALL THE LANTERN, dimmed: a reminder); the lantern
 //            within reach (TAKE); the lantern in hand on the ground in the past (PUT DOWN, dimmed). Last, and only when
 //            there is nothing for E: TAB SWITCH WORLD, offered to a player who has not switched the moment yet (the
 //            first lesson), and after it M MAP, offered to a player who has walked a while and has not opened the map
@@ -19,9 +19,8 @@ enum class Kind
     PutDown,
     Open, ///< a thing that changes, at its handle in A (scene/Things.h)
     Push,
-    Lay,
-    Ring,
-    Lower,
+    Give,   ///< a paper in the hands, to the person who wants it
+    Read,   ///< a mark
     Recall, ///< the lantern, set down far away: back to the hand
     Switch, ///< TAB: the first lesson of the game
     Map,    ///< M: the plan on two sheets of tracing paper
@@ -53,12 +52,10 @@ constexpr Text TextOf(Kind k)
         return {"E", "OPEN"};
     case Kind::Push:
         return {"E", "PUSH"};
-    case Kind::Lay:
-        return {"E", "LAY ACROSS"};
-    case Kind::Ring:
-        return {"E", "RING"};
-    case Kind::Lower:
-        return {"E", "LOWER"};
+    case Kind::Give:
+        return {"E", "GIVE"};
+    case Kind::Read:
+        return {"E", "READ"};
     case Kind::Recall:
         return {"E", "CALL THE LANTERN"};
     case Kind::Switch:
@@ -71,20 +68,12 @@ constexpr Text TextOf(Kind k)
     return {"", ""};
 }
 
-/// The prompt of a verb of a thing (the order of the verbs in data/town.dlt: OPEN, PUSH, LAY ACROSS, RING, LOWER);
-/// anything else counts as OPEN.
-constexpr Kind KindOfVerb(int verb)
-{
-    constexpr Kind kOfVerb[5] = {Kind::Open, Kind::Push, Kind::Lay, Kind::Ring, Kind::Lower};
-    return kOfVerb[verb >= 0 && verb < 5 ? verb : 0];
-}
-
 /// What the game knows this frame.
 struct Input
 {
     bool active = false;     ///< the body walks and is not sinking: E means something
     int layer = 0;           ///< the moment on the screen: 0 = A (the past), 1 = B
-    int shutThingVerb = -1;  ///< the verb of a still shut thing within reach, or -1 for none
+    Kind thing = Kind::Count; ///< the prompt of a still shut thing (or a mark) within reach; Count for none
     bool lanternFar = false; ///< the lantern is set down, out of reach but not out of call
     bool lanternInReach = false;
     bool lanternCarried = false;
@@ -106,9 +95,9 @@ constexpr Shown Choose(const Input& in)
     {
         return {};
     }
-    if (in.shutThingVerb >= 0 && in.layer == 0)
+    if (in.thing != Kind::Count && (in.layer == 0 || in.thing == Kind::Read))
     {
-        return {KindOfVerb(in.shutThingVerb), 1.0f};
+        return {in.thing, 1.0f};
     }
     if (in.lanternFar)
     {

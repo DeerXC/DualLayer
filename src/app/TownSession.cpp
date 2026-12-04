@@ -6,7 +6,6 @@
 #include "render/GpuDebug.h"
 #include "render/Hud.h"
 #include "render/Projection.h"
-#include "scene/Emblems.h"
 #include "scene/Lamps.h"
 #include "scene/Prompts.h"
 #include "scene/TownEffects.h"
@@ -34,7 +33,7 @@ constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. T
 constexpr float kDefaultBodyRadius =
     0.35f;                              // UNITS: metres, the ball of the camera. TUNE: [collision] radius, 0.05 .. 1
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
-constexpr float kSeaNorthEdge = -60.0f; // UNITS: metres (z): the sea ends here to the north, the town stands beyond it
+constexpr float kWordsSeconds = 7.0f;   // UNITS: seconds a line read or heard stays on the screen (the last second fades)
 constexpr float kSwitchOfferSeconds =
     8.0f; // UNITS: seconds of walking before TAB is offered to a player who has not switched
 constexpr float kMapOfferSeconds =
@@ -42,7 +41,6 @@ constexpr float kMapOfferSeconds =
 constexpr float kMarkerHeight = 16.0f; // UNITS: metres: a marker stands in the world as a column of light this tall
 constexpr float kMapPanSpeed = 50.0f;  // UNITS: metres per second at zoom 1 (slower when zoomed in)
 constexpr float kMapZoomStep = 1.25f;  // one press of + or - (or a click on its button)
-constexpr float kLitRadius = 22.0f;    // UNITS: metres: the district a solved puzzle lights on the map
 constexpr float kMarkerGrab = 10.0f; // UNITS: pixels: a marker this close to the pointer is the one that is taken away
 constexpr const char* kLightViewNames[Models::kDebugViewCount] = {"full",  "no shadow", "no lamps", "shadow",
                                                                   "lamps", "plain"}; // key L: what the picture shows
@@ -80,25 +78,60 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
     return !town.Submerged(player.Feet(), layer, moments.GetCircle());
 }
 
-/// What E does when it is pressed on the ground: a thing of the past within reach first (it opens in A only, the causal
-/// rule; its trace comes up in B), otherwise the lantern (called back from afar, set down ahead in A, or taken up).
-/// Every outcome goes to the log; a refusal never changes the state.
+/// What E does when it is pressed on the ground: a thing of the past within reach first (it opens, is taken or given in A
+/// only, the causal rule; its trace comes up in B; a mark is read in either moment), otherwise the lantern (called back
+/// from afar, set down ahead in A, or taken up). Every outcome goes to the log; a refusal never changes the state. The line
+/// of the thing goes to `words`, and what a mark says is written in the notebook under its question.
 void HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Lantern& lantern,
-               town::Moments& moments, town::Moments& plain, const Player& player, const Camera& camera, int solidLayer)
+               town::Moments& moments, town::Moments& plain, const Player& player, const Camera& camera, int solidLayer,
+               town::Notebook& notebook, std::string& words, float& wordsLeft)
 {
     bool used = false;
-    const int which = things.InReach(player.Feet());
+    const int which = things.Reachable(player.Feet(), solidLayer, moments.GetCircle());
     if (which >= 0)
     {
         using TR = town::Things::Result;
         const Vec3 balls[3] = {player.Ball(0), player.Ball(1), player.Ball(2)};
-        const char* name = town.things[static_cast<std::size_t>(which)].name.c_str();
-        switch (things.Use(player.Feet(), balls, 3, player.GetSettings().radius, solidLayer, moments, traces))
+        const town::ThingDef& def = town.things[static_cast<std::size_t>(which)];
+        const char* name = def.name.c_str();
+        const TR result = things.Use(player.Feet(), balls, 3, player.GetSettings().radius, solidLayer, moments, traces);
+        if (!things.Text().empty())
+        {
+            words = things.Text();
+            wordsLeft = kWordsSeconds;
+        }
+        switch (result)
         {
         case TR::Opened:
             things.ApplyTo(plain);
             used = true;
-            DL_LOG_INFO("Stage", "%s: done in the past (bells %d of %d)", name, things.BellsRung(), things.BellCount());
+            DL_LOG_INFO("Stage", "%s: done in the past", name);
+            break;
+        case TR::Taken:
+            things.ApplyTo(plain);
+            used = true;
+            DL_LOG_INFO("Stage", "%s: taken (%s)", name, things.Held().c_str());
+            break;
+        case TR::Given:
+            things.ApplyTo(plain);
+            used = true;
+            DL_LOG_INFO("Stage", "%s: given, and it is done in the past", name);
+            break;
+        case TR::NeedsItem:
+            used = true;
+            DL_LOG_INFO("Stage", "%s: refused (he wants something else; nothing is lost)", name);
+            break;
+        case TR::HandsFull:
+            used = true;
+            DL_LOG_INFO("Stage", "%s: the hands are full", name);
+            break;
+        case TR::Read:
+            used = true;
+            DL_LOG_INFO("Stage", "%s: read", name);
+            if (notebook.Add(def.item, words))
+            {
+                DL_LOG_INFO("Stage", "the notebook has a new line under %s", def.item.c_str());
+            }
             break;
         case TR::OnlyInPast:
             used = true;
@@ -154,19 +187,39 @@ void HandleUse(const town::TownData& town, town::Things& things, town::Traces& t
     }
 }
 
+/// The prompt that says what E does to a thing of the town.
+prompt::Kind PromptOfVerb(town::Verb verb)
+{
+    switch (verb)
+    {
+    case town::Verb::Open:
+        return prompt::Kind::Open;
+    case town::Verb::Push:
+        return prompt::Kind::Push;
+    case town::Verb::Take:
+        return prompt::Kind::Take;
+    case town::Verb::Give:
+        return prompt::Kind::Give;
+    case town::Verb::Read:
+        return prompt::Kind::Read;
+    }
+    return prompt::Kind::Count;
+}
+
 /// The prompt of the town: the state of the game read into scene/Prompts.h. `active`: the body walks and is not
 /// sinking. `layer`: the moment on the screen (0 = A). `offerSwitch`: the player has not used TAB yet. `offerMap`: nor
 /// opened the map.
 prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const town::Lantern& lantern,
-                           const Player& player, int layer, bool active, bool offerSwitch, bool offerMap)
+                           const Player& player, const town::Moments& moments, int layer, bool active,
+                           bool offerSwitch, bool offerMap)
 {
     prompt::Input in;
     in.active = active;
     in.layer = layer;
-    const int handle = things.InReach(player.Feet());
+    const int handle = things.Reachable(player.Feet(), layer, moments.GetCircle());
     if (handle >= 0 && !things.Open(static_cast<std::size_t>(handle)))
     {
-        in.shutThingVerb = static_cast<int>(town.things[static_cast<std::size_t>(handle)].verb);
+        in.thing = PromptOfVerb(town.things[static_cast<std::size_t>(handle)].verb);
     }
     in.lanternFar = lantern.Far(player.Feet());
     in.lanternInReach = lantern.InReach(player.Feet());
@@ -194,6 +247,8 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_guidance.Init(m_town, ReadGuidanceSettings(m_config));
     m_townLamps = town::TownLamps(m_town);
     m_memory.Init(m_town.plan, ReadMapRevealRadius(m_config));
+    m_notebook.Open("Q1"); // the pictures of the first frame: the wreck of the Alba outside the sea gate, the dark lighthouse
+    m_notebook.Open("Q4");
     m_player.SetTown(&m_moments);
     m_player.SetSpawn(m_town.spawn);
     m_player.Respawn();
@@ -249,13 +304,14 @@ int TownSession::Run()
         frame.seconds = NextFrameSeconds();
         frame.dt = static_cast<float>(frame.seconds);
 
-        if (!m_mapOpen)
+        if (!m_mapOpen && !m_bookOpen)
         {
             LookWithMouse();
         }
         ReadKeys(frame);
         MapKeys(frame);
-        if (m_mapOpen)
+        BookKeys(frame);
+        if (m_mapOpen || m_bookOpen)
         {
             m_gpu.models.Update(0.0f); // the game stands still behind the paper
             frame.solidLayer = m_gpu.models.CollisionLayer();
@@ -276,6 +332,7 @@ int TownSession::Run()
                 PushFlyingCamera(frame);
             }
             m_respawn.since += frame.dt;
+            m_wordsLeft = std::max(0.0f, m_wordsLeft - frame.dt);
             m_traces.Update(frame.dt);
             m_clock += frame.dt;
             UpdateGuidance(frame);
@@ -464,6 +521,28 @@ void TownSession::MapKeys(const Frame& frame)
     }
 }
 
+void TownSession::BookKeys(const Frame& frame)
+{
+    const bool j = input::PressedOnce('J', m_bookDown, frame.focused);
+    if (m_mapOpen)
+    {
+        return;
+    }
+    if (!m_bookOpen)
+    {
+        if (j && m_sinking < 0.0f)
+        {
+            m_bookOpen = true;
+            m_notebook.MarkRead(); // looked at: the mark goes
+        }
+        return;
+    }
+    if (j || m_window.ConsumeEscape())
+    {
+        m_bookOpen = false;
+    }
+}
+
 void TownSession::ApplyMapOption(const Frame& frame, int option)
 {
     switch (option)
@@ -543,23 +622,15 @@ MapScene TownSession::MakeMapScene(const Frame& frame) const
     scene.panX = m_mapPanX;
     scene.panZ = m_mapPanZ;
     scene.markerType = m_markerType;
-    scene.goal = m_guidance.Goal();
-    for (std::size_t k = 0; k < m_town.steps.size() && k < scene.done.size(); ++k)
-    {
-        scene.done[k] = m_guidance.IsDone(static_cast<int>(k));
-    }
     for (std::size_t k = 0; k < m_town.things.size() && k < scene.thingOpen.size(); ++k)
     {
         scene.thingOpen[k] = m_things.Open(k);
+        scene.thingGone[k] = !m_things.Exists(k);
     }
     scene.player = frame.walking ? m_player.Feet() : m_camera.Position();
     scene.yaw = m_camera.Yaw();
     scene.hasLantern = !m_lantern.Carried();
     scene.lantern = m_lantern.At();
-    for (std::size_t k = 0; k < m_town.emblems.size() && k < scene.lit.size(); ++k)
-    {
-        scene.lit[k] = town::EmblemLit(m_town, m_things, m_town.emblems[k]);
-    }
     return scene;
 }
 
@@ -594,7 +665,10 @@ void TownSession::PlaceMarker(const Frame& frame)
 void TownSession::SwitchMoment(const Frame& frame)
 {
     // the switch, through the guard: refused into a wall or into the water of the other moment
-    if (input::PressedOnce(VK_TAB, m_tabDown, frame.focused && !input::IsDown(VK_MENU) && m_sinking < 0.0f))
+    // (while the body pulls itself up a ledge the press waits: PressedOnce sees the key as not down, so a key still held when the
+    // clamber ends is a new press then)
+    if (input::PressedOnce(VK_TAB, m_tabDown,
+                           frame.focused && !input::IsDown(VK_MENU) && m_sinking < 0.0f && !m_player.Clambering()))
     {
         const int solidNow = m_guard.Refusing() ? m_guard.HeldLayer() : m_gpu.models.CollisionLayer();
         const int target = 1 - m_gpu.models.CollisionLayer();
@@ -675,7 +749,8 @@ void TownSession::WalkAndUse(const Frame& frame)
     m_avatarMotion.Update(m_player, m_avatarYaw, frame.dt);
     if (frame.usePressed && !sinking)
     {
-        HandleUse(m_town, m_things, m_traces, m_lantern, m_moments, m_plain, m_player, m_camera, frame.solidLayer);
+        HandleUse(m_town, m_things, m_traces, m_lantern, m_moments, m_plain, m_player, m_camera, frame.solidLayer, m_notebook,
+                  m_words, m_wordsLeft);
     }
 }
 
@@ -775,27 +850,16 @@ void TownSession::UpdateGuidance(const Frame& frame)
 {
     const bool active = frame.walking && m_sinking < 0.0f;
     m_walkSeconds += active ? frame.dt : 0.0f;
-    m_guidance.Update(frame.dt, m_player.Feet(), m_things, m_lantern, active);
+    m_guidance.Update(frame.dt, m_player.Feet(), m_things, active);
     m_memory.Update(m_town, m_player.Feet());
-    // a solved puzzle lights its district on the map, once, whether or not the body is still there
-    for (std::size_t k = 0; k < m_town.steps.size() && k < m_stepLit.size(); ++k)
-    {
-        if (!m_stepLit[k] && m_guidance.IsDone(static_cast<int>(k)))
-        {
-            m_stepLit[k] = true;
-            m_memory.Reveal(m_town.steps[k].at.x, m_town.steps[k].at.z, kLitRadius);
-            DL_LOG_INFO("Map", "district of %s lit", m_town.steps[k].name.c_str());
-        }
-    }
 }
 
 void TownSession::BuildDrawTable(const Frame& frame)
 {
-    // what is drawn one by one: the town is in the static batch; here the sea, the signal mast's lamps, the lantern,
-    // the things, the ring of a return, the markers, the guidance and the avatar
+    // what is drawn one by one: the town is in the static batch; here the sea, the lantern, the things, the ring of a
+    // return, the markers, the guidance and the avatar
     scene::SceneObject* table = m_drawTable.data();
-    int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea, kSeaNorthEdge);
-    drawn = town::AddEmblems(m_town, m_things, table, drawn, kDrawCapacity, m_clock);
+    int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
     const town::Flame setDownFlame = m_guidance.FlameFrom(m_lantern.At());
     drawn = m_lantern.AddDraw(table, drawn, kDrawCapacity, &setDownFlame, m_clock);
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces);
@@ -862,9 +926,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
             }
         }
     }
-    // the light: the lantern, the lit lamps of the mast and the bells go to the renderer, and a soft glow is drawn
-    // round every lamp near
-    town::MovingLamps(m_town, m_things, m_lantern, lanternAt, m_movingLamps);
+    // the light: the lantern goes to the renderer, and a soft glow is drawn round every lamp near
+    town::MovingLamps(m_lantern, lanternAt, m_movingLamps);
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
     if (light.halos)
@@ -902,14 +965,23 @@ void TownSession::Render(const Frame& frame)
         {
             char status[160];
             std::snprintf(status, sizeof(status), "%s", m_town.NearestPlace(body.x, body.z));
-            const bool active = frame.walking && m_sinking < 0.0f && !m_mapOpen;
+            const bool active = frame.walking && m_sinking < 0.0f && !m_mapOpen && !m_bookOpen;
             const bool offerSwitch = m_switches == 0 && m_walkSeconds >= kSwitchOfferSeconds;
             const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
-            const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_lantern, m_player,
+            const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_lantern, m_player, m_moments,
                                                       m_gpu.models.CollisionLayer(), active, offerSwitch, offerMap);
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
-                     !frame.orbit && !m_mapOpen);
+                     !frame.orbit && !m_mapOpen && !m_bookOpen);
+            if (!m_mapOpen)
+            {
+                AddWords(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_things.Held().c_str(), m_words.c_str(),
+                         std::min(1.0f, m_wordsLeft), m_notebook.AnyUnread());
+            }
+            if (m_bookOpen)
+            {
+                AddNotebook(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_notebook);
+            }
             if (m_mapOpen)
             {
                 const MapScene scene = MakeMapScene(frame);
@@ -957,14 +1029,13 @@ void TownSession::UpdateTitle(const Frame& frame)
     wchar_t title[640];
     swprintf_s(title,
                L"DualLayer | %s | %d x %d | %.1f FPS (%.2f ms)%s | body %.1f %.1f %.1f | %s | %s | town: %hs | "
-               L"bells %d of %d | lamps %d of %d | steps %d of %d | falls %d | light %hs%s%s",
+               L"holding %hs | notebook %d page(s) | falls %d | light %hs%s%s%s",
                m_gpu.device->AdapterName().c_str(), m_gpu.device->Width(), m_gpu.device->Height(),
                static_cast<double>(m_fpsFrames) / m_fpsTimer, 1000.0 * m_fpsTimer / static_cast<double>(m_fpsFrames),
                gpuText, static_cast<double>(body.x), static_cast<double>(body.y), static_cast<double>(body.z),
-               m_gpu.models.StatusLine().c_str(), mode, m_town.NearestPlace(body.x, body.z), m_things.BellsRung(),
-               m_things.BellCount(), town::LitEmblems(m_town, m_things), static_cast<int>(m_town.emblems.size()),
-               m_guidance.Done(), static_cast<int>(m_town.steps.size()), m_falls, kLightViewNames[m_lightView],
-               m_mapOpen ? L" | map" : L"",
+               m_gpu.models.StatusLine().c_str(), mode, m_town.NearestPlace(body.x, body.z),
+               m_things.Held().empty() ? "nothing" : m_things.Held().c_str(), m_notebook.OpenPages(), m_falls,
+               kLightViewNames[m_lightView], m_mapOpen ? L" | map" : L"", m_bookOpen ? L" | notebook" : L"",
                m_window.MouseCaptured() ? L"" : (m_mapOpen ? L"" : L" | click for mouse look"));
     m_window.SetTitle(title);
     m_fpsTimer = 0.0;

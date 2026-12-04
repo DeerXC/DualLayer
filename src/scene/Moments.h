@@ -21,7 +21,6 @@
 
 namespace dl::town
 {
-
 struct Circle
 {
     Vec3 centre{};
@@ -65,11 +64,6 @@ class Moments
             m_extra[static_cast<std::size_t>(layer)] = meshes;
         }
     }
-    const TriMesh* Mesh(int layer) const
-    {
-        return layer == 0 || layer == 1 ? m_mesh[static_cast<std::size_t>(layer)] : nullptr;
-    }
-
     /// Moves the centre `c` of a ball of radius `r` out of what is solid in `layer`. Returns how far it moved.
     float PushOut(Vec3& c, float r, int layer) const
     {
@@ -300,5 +294,4 @@ class Moments
     std::array<std::vector<const TriMesh*>, 2> m_extra;
     Circle m_circle;
 };
-
 } // namespace dl::town

@@ -4,7 +4,7 @@
 // What is checked:
 //   1. the sea: one plane per layer, each in its own layer, at the level asked for, wider than the far plane round any
 //      eye, moving in steps (so the pattern of the waves does not slide), drawn as the sea material; nothing when the
-//      eye is so far north that the sea is out of sight, nothing when the table is full
+//      table is full
 //   2. the ring of a return: only while it lasts, growing and fading, in both layers; nothing for a full table
 // Returns 1 when a check fails.
 
@@ -30,28 +30,25 @@ void TestSea()
 {
     SceneObject sea[4] = {};
     const float level = -6.2f;
-    const float edge = -60.0f;
-    CHECK(tn::AddSea({123.0f, 4.0f, -77.0f}, sea, 0, 4, level, edge) == 2);
+    CHECK(tn::AddSea({123.0f, 4.0f, -77.0f}, sea, 0, 4, level) == 2);
     CHECK(sea[0].layerMask == kLayerA && sea[1].layerMask == kLayerB);
     CHECK(Near(sea[0].position[1] + 0.5f * sea[0].scale[1], level, 1e-4f));
     CHECK(sea[0].checker == kMatSea && sea[1].checker == kMatSea);
-    // the plane reaches past the far plane in every direction the eye can look, but never north of the edge
+    // the plane reaches past the far plane in every direction the eye can look (the island has sea all round)
     CHECK(Near(sea[0].scale[0], 2.0f * tn::kSeaHalf, 1e-3f));
     CHECK(sea[0].position[0] - 0.5f * sea[0].scale[0] <= 123.0f - tn::kViewDistance);
     CHECK(sea[0].position[0] + 0.5f * sea[0].scale[0] >= 123.0f + tn::kViewDistance);
     CHECK(sea[0].position[2] - 0.5f * sea[0].scale[2] <= -77.0f - tn::kViewDistance);
-    CHECK(Near(sea[0].position[2] + 0.5f * sea[0].scale[2], edge, 1e-3f));
+    CHECK(sea[0].position[2] + 0.5f * sea[0].scale[2] >= -77.0f + tn::kViewDistance);
+    CHECK(Near(sea[0].scale[2], 2.0f * tn::kSeaHalf, 1e-3f));
     // it moves in steps of kSeaSnap: a small move of the eye leaves it where it is
     SceneObject moved[2] = {};
-    CHECK(tn::AddSea({123.0f + 4.0f, 4.0f, -77.0f + 3.0f}, moved, 0, 2, level, edge) == 2);
+    CHECK(tn::AddSea({123.0f + 4.0f, 4.0f, -77.0f + 3.0f}, moved, 0, 2, level) == 2);
     CHECK(moved[0].position[0] == sea[0].position[0] && moved[0].position[2] == sea[0].position[2]);
-    // the eye far to the north: the sea is out of sight
-    SceneObject none[2] = {};
-    CHECK(tn::AddSea({0.0f, 4.0f, 900.0f}, none, 0, 2, level, edge) == 0);
     // a table without room, and the count it was given
-    CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, sea, 3, 4, level, edge) == 4); // room for one: the plane of A only
-    CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, sea, 4, 4, level, edge) == 4);
-    CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, nullptr, 0, 4, level, edge) == 0);
+    CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, sea, 3, 4, level) == 4); // room for one: the plane of A only
+    CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, sea, 4, 4, level) == 4);
+    CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, nullptr, 0, 4, level) == 0);
 }
 
 void TestRing()

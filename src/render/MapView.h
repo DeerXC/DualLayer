@@ -8,12 +8,12 @@
 //            shape (the grid is averaged over 2 x 2 cells and cut along the half level, so a staircase of cells
 //            becomes a straight edge and a corner is cut), and the fog is a smooth cloud with soft layers.
 // Fog:       the whole town is under fog from the first frame, and the paper shows all of it. Only the cells the player
-//            has seen are inked (scene/MapMemory.h); a solved puzzle lights its district. The tower, with its three
-//            emblems, is always drawn: it is the goal and it was in sight from the first frame. The puzzles still to be
-//            solved show through the fog as rings, broad ones, not exact places.
-// Holds:     the player (an arrow that points the way the camera looks), the lantern, the tower with the lit and dark
-//            lamps of its mast, the markers the player left (six shapes, in the colour of the moment they were set in).
-//            Never: a corner minimap, a list, or what to do. No words but the keys and the buttons.
+//            has seen are inked (scene/MapMemory.h). Nothing shows through the fog: no ring, no mark of a place to go
+//            to (the design's rings for the places that a clue speaks of are not built).
+// Holds:     the player (an arrow that points the way the camera looks), the lantern, the things that change in the
+//            state they are in (not the papers and the marks: they are what the player has to find), the markers the
+//            player left (six shapes, in the colour of the moment they were set in). Never: a corner minimap, a list,
+//            or what to do. No words but the keys and the buttons.
 // View:      north is up. Zoom 1 shows the whole plan; the player zooms in (up to 4 x) and moves the window.
 // Layers:    the ink and the fog (the part that costs) are kept in a MapCache and drawn again only when what they show
 //            changes; the marks over them are made every frame.
@@ -35,7 +35,6 @@
 
 namespace dl
 {
-
 /// What the map shows now.
 struct MapScene
 {
@@ -51,10 +50,8 @@ struct MapScene
     float yaw = 0.0f;        ///< where the camera looks (0 = north, + toward east)
     bool hasLantern = false; ///< the lantern is set down
     Vec3 lantern{};
-    std::array<bool, 16> lit{};       ///< which emblems are lit (the order of town.emblems)
-    int goal = -1;                    ///< the index in town.steps of the next puzzle, or -1
-    std::array<bool, 32> done{};      ///< which steps of town.steps are solved
-    std::array<bool, 32> thingOpen{}; ///< which things of town.things are in their second state (opened, moved, laid)
+    std::array<bool, 64> thingOpen{}; ///< which things of town.things are in their second state (opened, moved)
+    std::array<bool, 64> thingGone{}; ///< which things of town.things are not there yet (they come after another)
 };
 
 /// Where the paper is on the screen, and which part of the plan it shows.
@@ -110,7 +107,6 @@ enum MapOption : int
 
 namespace map_detail
 {
-
 inline constexpr float kMinExtent = 90.0f;     ///< UNITS: metres: an unzoomed window is never smaller than this
 inline constexpr float kMinZoomExtent = 24.0f; ///< UNITS: metres: the closest zoom
 inline constexpr float kPlanMargin = 2.0f;     ///< UNITS: metres of paper round the plan
@@ -121,8 +117,6 @@ inline constexpr float kVisibleBelow = 0.55f; ///< ink is drawn where the fog fi
 inline constexpr float kInkLevel = 0.46f;     ///< the ink is cut where the averaged coverage is at least this
 inline constexpr float kCliffLevel =
     0.64f; ///< the cliff is cut higher: the thin streaks of steep ground the plan holds vanish
-inline constexpr float kHaloMetres = 12.0f; ///< UNITS: metres: the ring of the next puzzle
-inline constexpr float kHaloJitter = 6.0f;  ///< UNITS: metres: how far the ring's centre is from the true place
 
 inline OverlayColor Warm(float a)
 {
@@ -362,7 +356,6 @@ inline void FillField(const Painter& p, const float* cells, int W, int H, int ci
         emitRect(r, H);
     }
 }
-
 } // namespace map_detail
 
 /// Where the paper goes and what part of the plan it shows. `valid` is false without a town or a screen. With a plan
@@ -414,7 +407,7 @@ inline MapFrame ComputeMapFrame(int width, int height, const MapScene& s)
     }
     else
     {
-        // a town without a plan: the window holds the player, the tower, the lantern and the markers
+        // a town without a plan: the window holds the player, the lantern and the markers
         float x0 = 1.0e9f;
         float x1 = -1.0e9f;
         float z0 = 1.0e9f;
@@ -427,11 +420,6 @@ inline MapFrame ComputeMapFrame(int width, int height, const MapScene& s)
             z1 = std::max(z1, z);
         };
         add(s.player.x, s.player.z);
-        Vec3 mast;
-        if (s.town->MastAt(mast))
-        {
-            add(mast.x, mast.z);
-        }
         if (s.hasLantern)
         {
             add(s.lantern.x, s.lantern.z);
@@ -518,7 +506,6 @@ struct MapCache
 
 namespace map_detail
 {
-
 /// The ink and the fog, in order: the sheets of the plan where the cells are seen, then the clouds over the rest.
 inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f)
 {
@@ -807,49 +794,10 @@ inline void DrawMarker(OverlayBatch& b, int type, float mx, float my, float u, c
     fan(3.7f * u, ink);
 }
 
-/// A ring (a polygon of lines).
-inline void Ring(OverlayBatch& b, const MapFrame& f, float cx, float cy, float r, float thickness,
-                 const OverlayColor& c)
-{
-    constexpr int kSegments = 48;
-    float lx = 0.0f;
-    float ly = 0.0f;
-    for (int k = 0; k <= kSegments; ++k)
-    {
-        const float a = 6.2831853f * static_cast<float>(k) / static_cast<float>(kSegments);
-        const float x = std::clamp(cx + std::sin(a) * r, f.px, f.px + f.size);
-        const float y = std::clamp(cy - std::cos(a) * r, f.py, f.py + f.size);
-        if (k > 0)
-        {
-            b.AddLine(lx, ly, x, y, thickness, c);
-        }
-        lx = x;
-        ly = y;
-    }
-}
-
-inline void Disc(OverlayBatch& b, const MapFrame& f, float cx, float cy, float r, const OverlayColor& c)
-{
-    constexpr int kSegments = 32;
-    float lx = 0.0f;
-    float ly = 0.0f;
-    for (int k = 0; k <= kSegments; ++k)
-    {
-        const float a = 6.2831853f * static_cast<float>(k) / static_cast<float>(kSegments);
-        const float x = std::clamp(cx + std::sin(a) * r, f.px, f.px + f.size);
-        const float y = std::clamp(cy - std::cos(a) * r, f.py, f.py + f.size);
-        if (k > 0)
-        {
-            b.AddTriangle(cx, cy, lx, ly, x, y, c);
-        }
-        lx = x;
-        ly = y;
-    }
-}
-
 /// The things that change, in the state they are in now: the footprint of every box of that state, in the moment the
 /// box belongs to (the sheet on top is drawn strongly, the other one faintly), only where the player has seen the
-/// place. A thing in its second state has a pale outline. Bells are not drawn (the lamps of the mast show them).
+/// place. A thing in its second state has a pale outline. A thing that is not there yet, a paper to take and a mark to
+/// read are not drawn: the map shows the town, not what there is to find in it.
 inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u, int top)
 {
     if (s.town == nullptr || s.memory == nullptr || !s.town->plan.Valid())
@@ -863,7 +811,7 @@ inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, fl
     for (std::size_t i = 0; i < n; ++i)
     {
         const town::ThingDef& thing = s.town->things[i];
-        if (thing.verb == town::Verb::Ring)
+        if (s.thingGone[i] || thing.verb == town::Verb::Take || thing.verb == town::Verb::Read)
         {
             continue;
         }
@@ -916,7 +864,6 @@ inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, fl
         }
     }
 }
-
 } // namespace map_detail
 
 /// Draws the map over the picture: the dimmed screen, the paper with the two sheets under the fog, the marks, the
@@ -933,7 +880,6 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
     const town::Plan& plan = s.town->plan;
     const int top = s.top == 1 ? 1 : 0;
     const int bottom = 1 - top;
-    const float scale = f.Scale();
     const auto onPaper = [&](float x, float y, float m)
     { return x >= f.px - m && x <= f.px + f.size + m && y >= f.py - m && y <= f.py + f.size + m; };
     // the room is dimmed, the paper has a shadow and a cream ground
@@ -979,42 +925,6 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
     }
     // the things that change, as they are now
     md::DrawThings(b, s, f, u, top);
-    // the puzzles to solve, through the fog: broad rings, not the place itself. The next one is the strongest.
-    {
-        const OverlayColor halo =
-            top == 0 ? OverlayColor{0.98f, 0.66f, 0.16f, 1.0f} : OverlayColor{0.42f, 0.80f, 1.0f, 1.0f};
-        const std::size_t n = std::min<std::size_t>(s.town->steps.size(), s.done.size());
-        for (std::size_t k = 0; k < n; ++k)
-        {
-            if (s.done[k])
-            {
-                continue;
-            }
-            const bool goal = static_cast<int>(k) == s.goal;
-            const Vec3& at = s.town->steps[k].at;
-            // the ring is not centred on the place: the hand of a map-maker, not a pin
-            const float wx = at.x + (md::Hash01(static_cast<int>(k), 3, 11u) - 0.5f) * 2.0f * md::kHaloJitter * 0.5f;
-            const float wz = at.z + (md::Hash01(static_cast<int>(k), 5, 12u) - 0.5f) * 2.0f * md::kHaloJitter * 0.5f;
-            float hx = 0.0f;
-            float hy = 0.0f;
-            f.ToScreen(wx, wz, hx, hy);
-            const float r = std::max((goal ? 1.0f : 0.7f) * md::kHaloMetres * scale, (goal ? 14.0f : 10.0f) * u * 0.5f);
-            if (!onPaper(hx, hy, 0.0f))
-            {
-                continue;
-            }
-            const float t = std::max(1.0f, (goal ? 0.7f : 0.45f) * u);
-            if (goal)
-            {
-                md::Disc(b, f, hx, hy, r, {halo.r, halo.g, halo.b, 0.16f});
-                md::Ring(b, f, hx, hy, 0.62f * r, t, {halo.r, halo.g, halo.b, 0.70f});
-            }
-            md::Ring(b, f, hx, hy, r, t, {halo.r, halo.g, halo.b, goal ? 0.95f : 0.60f});
-            const float text = std::max(2.0f, std::floor((goal ? 1.4f : 1.0f) * u * 0.8f));
-            b.AddText(hx - 0.5f * OverlayBatch::TextWidth("?", text), hy - 0.5f * OverlayBatch::TextHeight(text), text,
-                      "?", {halo.r, halo.g, halo.b, goal ? 1.0f : 0.75f});
-        }
-    }
     // the frame: in the colour of the sheet on top
     const OverlayColor topTint = top == 0 ? md::Warm(1.0f) : md::Cool(1.0f);
     b.AddFrame(f.px - 3.0f, f.py - 3.0f, f.size + 6.0f, f.size + 6.0f, 3.0f, topTint);
@@ -1044,29 +954,6 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
         const float text = std::max(2.0f, std::floor(u * 0.8f));
         b.AddText(cx - 0.5f * OverlayBatch::TextWidth("N", text), cy + 5.0f * u, text, "N",
                   {0.20f, 0.17f, 0.16f, 0.95f});
-    }
-    // the tower and the three lamps of its mast: always there
-    Vec3 mast;
-    if (s.town->MastAt(mast))
-    {
-        float tx = 0.0f;
-        float ty = 0.0f;
-        f.ToScreen(mast.x, mast.z, tx, ty);
-        if (onPaper(tx, ty - 10.0f * u, 0.0f))
-        {
-            b.AddLine(tx, ty, tx, ty - 6.0f * u, std::max(1.0f, 0.7f * u), {0.18f, 0.16f, 0.16f, 0.95f});
-            const int n = static_cast<int>(s.town->emblems.size());
-            for (int k = 0; k < n; ++k)
-            {
-                const float ex = tx + (static_cast<float>(k) - 0.5f * static_cast<float>(n - 1)) * 7.0f * u;
-                const float ey = ty - 10.0f * u;
-                const bool lit = k < static_cast<int>(s.lit.size()) && s.lit[static_cast<std::size_t>(k)];
-                b.AddRect(ex - 3.2f * u, ey - 3.2f * u, 6.4f * u, 6.4f * u,
-                          lit ? OverlayColor{1.0f, 0.80f, 0.40f, 1.0f} : OverlayColor{0.34f, 0.35f, 0.40f, 1.0f});
-                b.AddFrame(ex - 3.2f * u, ey - 3.2f * u, 6.4f * u, 6.4f * u, std::max(1.0f, 0.7f * u),
-                           {0.14f, 0.12f, 0.12f, 1.0f});
-            }
-        }
     }
     // the lantern, set down
     if (s.hasLantern)
@@ -1188,5 +1075,4 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
         }
     }
 }
-
 } // namespace dl

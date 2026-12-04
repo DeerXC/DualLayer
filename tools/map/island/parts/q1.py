@@ -1,0 +1,209 @@
+"""The first question on the island (docs/DESIGN.md 8.1 and 8.2): the heap of wreck, the harbour office, the crate and its stone, the gate and the Alba, and the marks.
+
+What is played (the things of the town file, src/scene/Things.h; the route test proves them):
+    T1  the heap of wreck across the quay shuts the way to the sea gate in B only (static boxes of B);
+    T2  the ballast crate of A (the stone of B, 1.2 m) is pushed along the cradle to the foot of the upper door of the harbour office (2.8 m over the quay);
+    T3  the pier has its last 4.6 m gone in B; the lantern set down at its end in A holds them (the game's own lantern);
+    Q1  the crew list on the desk of the office (take, in A), the lock keeper at his winch (give: he opens the gate himself), the marks of the question (read).
+Everything here is in island coordinates (x east, y north, z up); the exporter turns it into the game's.
+"""
+import math
+import numpy as np
+
+from .. import terrain as T, spec
+from ..mesh import P, plaster
+from .houses import windows, drawn
+
+yf = T.quay_face
+O = spec.OFFICE
+WALL = O['wall']
+QUAY_Z = spec.QUAY_Z
+SILL_Z = QUAY_Z + O['sill']            # the sill of the upper door and the floor of the upper room
+HEAD = QUAY_Z + 0.6                    # the centre of the crate and the stone: 1.2 m on a quay that is 1 m over the sea
+GATE_X = spec.SEA_GATE_X
+GATE_MID = 0.5 * sum(spec.GATE_Y)
+KEEPER_XY = (spec.WINCH_XY[0] + 1.3, spec.WINCH_XY[1] + 0.4)
+
+
+# ---------------------------------------------------------------------------------------------------- the things
+
+def crate_xy(x):
+    """The place of the crate (and the stone) when it stands at x: against the wall of the office."""
+    return (x, O['y0'] - 0.65)
+
+
+def alba_centre():
+    """The middle of the Alba's hull: along the west quay, inside the sea gate."""
+    a = spec.ALBA
+    x = 0.5 * (a['x0'] + a['x1'])
+    return (x, yf(x) - a['width'] / 2 - 0.1)
+
+
+def things():
+    """The things that change, as dicts: name, verb, handle, boxes (state, moment, material, centre, half, yaw), item, after, text."""
+    A, B = 'A', 'B'
+    both = 'AB'
+    h = spec.CRATE['half']
+    half = (h, h, h)
+    head = (*crate_xy(spec.CRATE['head_x']), HEAD)
+    stop = (*crate_xy(spec.CRATE['stop_x']), HEAD)
+    out = [dict(name='crate', verb='push', handle=(head[0], head[1], QUAY_Z + 1.0), item='', after='', text='THE CRATE RIDES THE OLD CRADLE ALONG THE QUAY.',
+                boxes=[(0, A, 'crate', head, half, 0.0), (0, B, 'stone', head, half, 0.0), (1, A, 'crate', stop, half, 0.0), (1, B, 'stone', stop, half, 0.0)])]
+    d0, d1, y0, y1 = O['desk']
+    paper = (0.5 * (d0 + d1), O['y0'] + 0.5 * (y0 + y1), QUAY_Z + O['desk_h'] + 0.03)
+    out.append(dict(name='crew list', verb='take', handle=(paper[0], paper[1], QUAY_Z + 1.0), item='crew list', after='',
+                    text='THE CREW LIST OF THE ALBA. THE LAST NAME IS MIRA.', boxes=[(0, A, 'paper', paper, (0.25, 0.18, 0.03), 0.0)]))
+    kx, ky = KEEPER_XY
+    wx, wy = spec.WINCH_XY
+    a = spec.ALBA
+    ax, ay = alba_centre()
+    ahalf = 0.5 * (a['x1'] - a['x0'])
+    deck = QUAY_Z + 0.2
+    wreck = (*spec.WRECK_XY, 0.0)
+    gate_half = (0.15, 0.5 * (spec.GATE_Y[1] - spec.GATE_Y[0]) - 1.5, 2.2)
+    out.append(dict(name='sea gate', verb='give', handle=(wx + 0.9, wy + 0.4, QUAY_Z + 1.0), item='crew list', after='', boxes=[
+        (0, both, 'iron', (GATE_X, GATE_MID, 1.6), gate_half, 0.0),                       # the portcullis, down (rusted in B)
+        (1, both, 'iron', (GATE_X, GATE_MID, 5.2), (0.15, gate_half[1], 0.5), 0.0),       # raised into the arch (stuck, in B)
+        (0, A, 'keeper', (kx, ky, QUAY_Z + 0.9), (0.22, 0.3, 0.9), 0.0),                  # the lock keeper at his winch ...
+        (0, A, 'paper', (kx, ky, QUAY_Z + 2.0), (0.17, 0.17, 0.17), 0.0),                 # (his head)
+        (1, A, 'keeper', (kx + 1.6, ky + 1.6, QUAY_Z + 0.9), (0.22, 0.3, 0.9), 0.0),      # ... and aside when the gate is open
+        (1, A, 'paper', (kx + 1.6, ky + 1.6, QUAY_Z + 2.0), (0.17, 0.17, 0.17), 0.0),
+        (0, B, 'wreck', (wreck[0], wreck[1], 5.0), (0.14, 0.14, 5.0), 0.0),               # B before: the mast of the Alba outside the gate and her hull
+        (0, B, 'wreck', (wreck[0] + 1.0, wreck[1] + 0.5, -0.1), (3.2, 1.0, 0.45), 0.5),
+        (1, B, 'boat', (ax, ay, deck - 0.8), (ahalf, a['width'] / 2, 0.8), 0.0),        # B after: the Alba at her berth, afloat, her deck 0.2 m over the quay
+        (1, B, 'wood', (ax + 1.0, ay, deck + 2.6), (0.12, 0.12, 2.6), 0.0),
+        (1, B, 'wood', (ax - ahalf + 3.0, ay, deck + 0.9), (1.1, 1.8, 0.9), 0.0),
+        (1, B, 'mark', (ax + 3.5, ay, deck + 0.04), (0.14, 0.2, 0.04), 0.0)],
+        text='THE LOCK KEEPER READS THE NAME. MIRA? HE OPENS THE GATE HIMSELF.|THE LOCK KEEPER STOPS YOU WITH A HAND. ORDERS FROM ABOVE: NOBODY PASSES TONIGHT.'))
+    hx = spec.HUT['c'][0] + spec.HUT['w'] / 2 + 0.6
+    hy = spec.HUT['c'][1]
+    hz = 1.6
+    out.append(dict(name="lock keeper's diary", verb='read', handle=(hx, hy, hz + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (hx, hy, hz + 0.6), (0.18, 0.12, 0.04), 0.0)],
+                    text="THE LOCK KEEPERS DIARY: THE GATE WAS NOT OPENED THAT NIGHT. ORDERS FROM ABOVE. I DID NOT KNOW MIRA WAS ON THAT BOAT."))
+    cx, cy = 0.5 * (O['x0'] + O['x1']) + 2.2, O['y0'] + 3.0
+    out.append(dict(name='office copy', verb='read', handle=(cx, cy, SILL_Z + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (cx, cy, SILL_Z + 0.2), (0.18, 0.25, 0.05), 0.0)],
+                    text='THE OFFICE COPY OF THE CREW LIST OF THE ALBA, KEPT DRY. THE LAST NAME, IN A GIRLS HAND: MIRA.'))
+    px, py = pier_end()
+    out.append(dict(name='carving', verb='read', handle=(px, py + 1.2, QUAY_Z + 1.0), item='Q1', after='', boxes=[(0, A, 'mark', (px, py, QUAY_Z - 0.05), (0.12, 0.1, 0.1), 0.0)],
+                    text='CARVED ON THE LAST BOLLARD: DONT TELL FATHER. MIRA.'))       # a mark of A: in B it is read inside the circle of the lantern
+    sx, sy = shed_hook_xy()
+    out.append(dict(name='net hook', verb='read', handle=(sx, sy - 0.4, QUAY_Z + 1.2), item='Q1', after='', boxes=[(0, A, 'mark', (sx, sy, QUAY_Z + 1.4), (0.12, 0.04, 0.12), 0.0)],
+                    text='A NET HOOK WITH NO NET. MIRAS BOOTS AND BAG ARE GONE FROM THE LOFT.'))
+    out.append(dict(name="alba's log", verb='read', handle=(ax + 3.5, ay, deck + 1.0), item='Q4', after='sea gate', boxes=[(0, B, 'mark', (ax + 3.5, ay, deck + 0.14), (0.05, 0.05, 0.02), 0.0)],
+                    text='THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.'))      # there when the gate has been opened, with the Alba
+    return out
+
+
+def pier_end():
+    """(x, y) of the last bollard of the pier, in A."""
+    return (spec.PIER_X, yf(spec.PIER_X) - spec.PIER_LEN + 0.2)
+
+
+def shed_hook_xy():
+    """The net hook: on the front of the middle boat shed."""
+    x = 30.9
+    return (x, yf(x) + 6.55)
+
+
+# ---------------------------------------------------------------------------------------------------- the pieces of the town
+
+def heap(mesh):
+    """T1, B only: masts, planks and stone across the whole quay between the sea gate and the start: 3 m over it, no top. The boxes are the wall; the planks over them are drawn."""
+    rng = np.random.default_rng(10)
+    x0, x1 = spec.HEAP['x0'], spec.HEAP['x1']
+    top = QUAY_Z + spec.HEAP['height']
+    n = 9
+    for k in range(n):
+        a = x0 + float(rng.uniform(0.0, 0.8)); b = x1 - float(rng.uniform(0.0, 0.8))
+        xm = 0.5 * (a + b)
+        h = 7.5 / n
+        zt = top - float(rng.uniform(0.0, 0.3))
+        with mesh.part('debris' if k % 2 else 'wood'):
+            mesh.box((xm, yf(xm) - 0.3 + (k + 0.5) * h, 0.5 * (QUAY_Z - 0.1 + zt)), (b - a, h + 0.06, zt - QUAY_Z + 0.1), 0.0, P['wood'] if k % 2 else (0.55, 0.52, 0.48))
+    with mesh.part('wood', False):
+        for _ in range(70):
+            x = 0.5 * (x0 + x1) + rng.uniform(-2.6, 2.6); y = yf(x) + rng.uniform(0.2, 6.2)
+            h = 3.0 * (1 - abs(x - 0.5 * (x0 + x1)) / 3.2) * rng.uniform(0.5, 1.0) + 0.2
+            mesh.box((x, y, QUAY_Z + h * rng.uniform(0.4, 1.1)), (rng.uniform(2.0, 6.0), rng.uniform(0.15, 0.4), rng.uniform(0.15, 0.35)), rng.uniform(0, math.pi), tuple(np.array(P['wood']) * rng.uniform(0.7, 1.3)),
+                     tilt=(rng.uniform(-0.4, 0.4), rng.uniform(-0.5, 0.5)))
+    with mesh.part('wood', False):
+        for _ in range(6):
+            x = 0.5 * (x0 + x1) + rng.uniform(-2, 2); y = yf(x) + rng.uniform(0.5, 5.8)
+            mesh.cyl((x, y), 0.45, 0.45, top, top + 0.9, (0.3, 0.25, 0.22), n=8)
+
+
+def office(mesh, moment, rng):
+    """The harbour office: two rooms, the door of the ground floor (open in A, a beam across it in B) and the upper door (shuttered in A, open in B, its sill 2.8 m over the quay)."""
+    x0, x1, y0, d = O['x0'], O['x1'], O['y0'], O['depth']
+    y1 = y0 + d
+    zb = QUAY_Z - 0.3
+    eave = QUAY_Z + O['height']
+    col = plaster((0.90, 0.80, 0.64), rng)
+    d0, d1 = O['door']; u0, u1 = O['upper']
+    door_top = QUAY_Z + O['door_h']; up_top = SILL_Z + O['door_h']
+    slab_top = SILL_Z; slab_bot = SILL_Z - O['slab']
+
+    def wall(xa, xb, ya, yb, za, zt):
+        mesh.box((0.5 * (xa + xb), 0.5 * (ya + yb), 0.5 * (za + zt)), (xb - xa, yb - ya, zt - za), 0.0, col)
+    with mesh.part('plaster'):
+        wall(x0, d0, y0, y0 + WALL, zb, eave)                                   # the south wall, on the back edge of the quay, with its two doors
+        wall(d0, d1, y0, y0 + WALL, door_top, eave)
+        wall(d1, u0, y0, y0 + WALL, zb, eave)
+        wall(u0, u1, y0, y0 + WALL, zb, SILL_Z)
+        wall(u0, u1, y0, y0 + WALL, up_top, eave)
+        wall(u1, x1, y0, y0 + WALL, zb, eave)
+        wall(x0, x1, y1 - WALL, y1, zb, eave)                                   # north, west and east
+        wall(x0, x0 + WALL, y0 + WALL, y1 - WALL, zb, eave)
+        wall(x1 - WALL, x1, y0 + WALL, y1 - WALL, zb, eave)
+    with mesh.part('wood'):
+        mesh.box((0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (slab_bot + slab_top)), (x1 - x0 - 2 * WALL, d - 2 * WALL, O['slab']), 0.0, P['wood'])      # the floor of the upper room
+        mesh.box((0.5 * (x0 + x1), 0.5 * (y0 + y1), QUAY_Z + 0.01), (x1 - x0 - 2 * WALL, d - 2 * WALL, 0.02), 0.0, tuple(np.array(P['wood']) * 0.8))   # the floor of the ground floor
+        k0, k1, a, b = O['desk']
+        mesh.box((0.5 * (k0 + k1), y0 + 0.5 * (a + b), QUAY_Z + O['desk_h'] / 2), (k1 - k0, b - a, O['desk_h']), 0.0, P['wood'])                       # the desk
+    pitch = math.radians(25.0); ov = 0.3
+    hh = (0.5 * d + ov) * math.tan(pitch)
+    ym = 0.5 * (y0 + y1)
+    rcol = P['roof'][1]
+    with mesh.part('roof'):
+        mesh.quad((x0 - ov, y0 - ov, eave), (x1 + ov, y0 - ov, eave), (x1 + ov, ym, eave + hh), (x0 - ov, ym, eave + hh), rcol, 0, 0.9)
+        mesh.quad((x1 + ov, y1 + ov, eave), (x0 - ov, y1 + ov, eave), (x0 - ov, ym, eave + hh), (x1 + ov, ym, eave + hh), tuple(np.array(rcol) * 0.97), 0, 0.9)
+    with mesh.part('plaster'):
+        for xx in (x0, x1):
+            mesh.tri((xx, y0, eave), (xx, y1, eave), (xx, ym, eave + 0.5 * d * math.tan(pitch)), col, 0, 0.8)
+    if moment == 'A':
+        with mesh.part('wood'):
+            mesh.box((0.5 * (u0 + u1), y0 + 0.5 * WALL, 0.5 * (SILL_Z + up_top)), (u1 - u0, WALL, O['door_h']), 0.0, tuple(np.array(P['wood']) * 0.9))   # A: the upper door is shuttered
+    else:
+        with mesh.part('wood'):
+            mesh.box((0.5 * (d0 + d1), y0 - 0.1, QUAY_Z + 0.5 * O['door_h']), (d1 - d0 - 0.1, 0.6, O['door_h']), 0.0, (0.30, 0.23, 0.17))             # B: the door and a beam have fallen across the ground door
+    glass = P['glass']
+    for (xa, za) in ((4.6, 1.9), (0.5, 1.9), (-1.0, 4.9), (4.7, 4.9)):        # windows on the south wall
+        drawn(mesh, 'glass', (xa - 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za + 1.3), (xa - 0.5, y0 - 0.04, za + 1.3), glass, 0, 0.2, 0.3)
+    lit_p = 0.1 if moment == 'A' else 0.17
+    windows(mesh, (x1, y0), (x1, y1), np.array([1.0, 0.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)
+    windows(mesh, (x1, y1), (x0, y1), np.array([0.0, 1.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)
+    windows(mesh, (x0, y1), (x0, y0), np.array([-1.0, 0.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)
+
+
+def hut_and_winch(mesh):
+    """The winch of the sea gate on the west quay (iron, beside the lock keeper's place)."""
+    wx, wy = spec.WINCH_XY
+    with mesh.part('iron'):
+        mesh.box((wx, wy, QUAY_Z + 0.5), (0.6, 0.6, 1.0), 0.0, (0.24, 0.22, 0.21))
+    with mesh.part('iron', False):
+        mesh.box((wx, wy, QUAY_Z + 1.2), (0.9, 0.12, 0.12), 0.0, (0.24, 0.22, 0.21))
+
+
+def town_lamps():
+    """Lights of the town as (x, y, z, range, colour, intensity, flicker, moment): the street lamps of both moments, the strings of the fair (A), the office."""
+    warm = (1.0, 0.76, 0.46)
+    out = []
+    for x in np.arange(-18, 44, 11):                                  # the lamps of the quay stand in both moments
+        out.append((float(x), yf(x) + 3.0, 4.1, 14.0, warm, 18.0, 0.05, 'AB'))
+    for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # A: the strings of fair lights over the quay
+        out.append((x, yf(x) + 5.0, 4.4, 14.0, warm, 18.0, 0.08, 'A'))
+    xm = 0.5 * (O['x0'] + O['x1'])
+    out.append((xm, O['y0'] + 3.0, QUAY_Z + 2.2, 10.0, warm, 12.0, 0.05, 'A'))                  # A: a lamp on the ground floor
+    out.append((xm - 1.0, O['y0'] + 3.0, SILL_Z + 1.4, 10.0, warm, 14.0, 0.05, 'B'))             # B: a lit window upstairs: someone is still here
+    out.append((spec.HUT['c'][0] + 3.5, spec.HUT['c'][1] + 0.5, 2.6, 12.0, warm, 14.0, 0.05, 'B'))      # B: a lamp at the hut of the lock keeper
+    return out

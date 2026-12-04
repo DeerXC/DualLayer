@@ -2,9 +2,9 @@
 // File:      data/town.dlt, written by `python tools/dlmap.py build` (tools/map/dlt.py describes the format and has a
 //            reader with the rules of Parse): the lights of both moments, the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
-//            moment, their kind and their material), the things that change, the steps of the main path, the three
-//            emblems of the signal mast, the overlooks, the lamps and the plan of both moments for the map. A change of
-//            the town is made in the map tool and built again; nothing here knows how the town was made.
+//            moment, their kind and their material), the things that change (to push, to take, to give, to read), the
+//            overlooks, the lamps and the plan of both moments for the map. A change of the town is made in the map
+//            tool and built again; nothing here knows how the town was made.
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
 //            water).
@@ -33,9 +33,8 @@
 
 namespace dl::town
 {
-
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 6;
+inline constexpr std::uint32_t kVersion = 8;
 
 enum class Kind : std::uint8_t
 {
@@ -73,7 +72,7 @@ struct Place
 struct Street
 {
     std::string name;
-    std::uint8_t kind = 0; ///< 0 street, 1 stair, 2 lane
+    std::uint8_t kind = 0; ///< bits 0-1 the shape (0 street, 1 stair, 2 lane); bits 2-3 the moments it is open in (1 A, 2 B, 3 both)
     float width = 0.0f;
     std::vector<Vec3> line; ///< its middle line, on its surface
 };
@@ -93,45 +92,26 @@ struct ThingBox
 /// What E does to a thing (what its prompt says).
 enum class Verb : std::uint8_t
 {
-    Open = 0,
-    Push = 1,
-    Lay = 2,
-    Ring = 3,
-    Lower = 4,
+    Open = 0, ///< a gate, a door: it opens
+    Push = 1, ///< a crate: it moves
+    Take = 2, ///< picks up the held thing (ThingDef::item); needs empty hands
+    Give = 3, ///< hands the held thing over (needs ThingDef::item): the thing opens
+    Read = 4, ///< a mark: its text is read, in the moment its boxes are in; nothing changes
 };
+
+inline constexpr int kVerbCount = 5;
 
 /// A thing that changes: E at its handle in A opens it, in A and (by the causal rule) in B.
 struct ThingDef
 {
     std::string name;
     Verb verb = Verb::Open;
+    std::string item; ///< what a Take gives to the hands and a Give asks for; the page of the notebook of a Read
+    std::string after; ///< the thing that has to be open before this one is there at all ("" for none)
+    /// The line shown when it is used or read, in capitals (the font has no more). A Give has two, `given|refused`.
+    std::string text;
     Vec3 handle{};
     std::vector<ThingBox> boxes;
-};
-
-/// One step of the main path (docs/DESIGN.md 7.4, 8), in the order it is played: a thing used at its handle in A, or
-/// the lantern set down at a spot. The game guides from the steps (scene/Guidance.h); tests/test_route.cpp plays them.
-enum class StepKind : std::uint8_t
-{
-    Thing = 0,
-    Lantern = 1,
-};
-
-struct Step
-{
-    std::string name; ///< the name of the thing (kind Thing), or "lantern"
-    StepKind kind = StepKind::Thing;
-    Vec3 at{}; ///< the handle of the thing, or the spot of the lantern (the platform the lantern is set on)
-};
-
-/// One lamp of the signal mast (scene/Emblems.h): lit when the bell of its district is rung.
-struct Emblem
-{
-    std::string glyph;      ///< "well" (west), "cliff" (north), "lock" (east)
-    std::string bell;       ///< the name of the thing whose ringing lights it
-    Vec3 at{};              ///< the middle of the lamp
-    float size = 3.0f;      ///< UNITS: metres
-    std::uint8_t shape = 0; ///< 0 sphere, 1 cylinder, 2 cube
 };
 
 /// A place from which the town is seen far: standing there reveals the map round it (scene/MapMemory.h).
@@ -140,16 +120,6 @@ struct Overlook
     std::string name;
     Vec3 at{};
     float radius = 0.0f; ///< UNITS: metres
-};
-
-/// What a lamp is (what the game does with it: scene/Lamps.h).
-enum class LampKind : std::uint8_t
-{
-    Street = 0, ///< a lamp on a post along a street
-    Post = 1,   ///< a lamp post of the plaza
-    Light = 2,  ///< a lighthouse or the light of the mole: far, strong
-    Memory = 3, ///< one of the ring of lights of the bell tower
-    Grave = 4,  ///< the lantern on a new grave
 };
 
 /// A light of the town that shines where the town has a lantern: where it is, how far it reaches, its colour (sRGB)
@@ -162,7 +132,6 @@ struct Lamp
     float intensity = 1.0f;              ///< the strength: 1 lights a wall with the light of the sun
     float flicker = 0.0f;                ///< 0 .. 0.4
     std::uint8_t worlds = 3;             ///< bit 0: in A, bit 1: in B
-    LampKind kind = LampKind::Street;
 };
 
 /// What stands in a cell of the plan.
@@ -248,8 +217,6 @@ class TownData
     std::vector<Vec3> vertices;
     std::vector<std::uint32_t> waters; ///< the polygons of kind water (Submerged looks only at these)
     std::vector<ThingDef> things;      ///< the things that change (scene/Things.h)
-    std::vector<Step> steps;           ///< the main path in the order it is played
-    std::vector<Emblem> emblems;       ///< the lamps of the signal mast
     std::vector<Overlook> overlooks;   ///< where the map is revealed far round
     std::vector<Lamp> lamps;           ///< the lamps of the streets and the lights of the harbour
     Plan plan;                         ///< the plan of both moments, for the map
@@ -370,8 +337,10 @@ class TownData
             ThingDef t;
             std::uint16_t boxes = 0;
             std::uint8_t verb = 0;
-            ok = r.Name(t.name) && r.U8(verb) && verb <= 4 && r.F32(t.handle.x) && r.F32(t.handle.y) &&
-                 r.F32(t.handle.z) && r.U16(boxes) && boxes >= 1;
+            ok = r.Name(t.name) && r.U8(verb) && verb < kVerbCount && r.Name(t.item) && r.Name(t.after) &&
+                 r.Name(t.text) && r.F32(t.handle.x) && r.F32(t.handle.y) && r.F32(t.handle.z) && r.U16(boxes) && boxes >= 1 &&
+                 (verb != static_cast<std::uint8_t>(Verb::Take) || !t.item.empty()) &&
+                 (verb != static_cast<std::uint8_t>(Verb::Give) || !t.item.empty());
             for (std::uint16_t k = 0; ok && k < boxes; ++k)
             {
                 ThingBox b;
@@ -384,22 +353,14 @@ class TownData
             t.verb = static_cast<Verb>(verb);
             things.push_back(t);
         }
-        ok = ok && r.U32(n) && n < 64u;
-        for (std::uint32_t i = 0; ok && i < n; ++i)
+        for (const ThingDef& t : things)
         {
-            Step st;
-            std::uint8_t kind = 0;
-            ok = r.Name(st.name) && r.U8(kind) && kind <= 1 && r.F32(st.at.x) && r.F32(st.at.y) && r.F32(st.at.z);
-            st.kind = static_cast<StepKind>(kind);
-            steps.push_back(st);
-        }
-        ok = ok && r.U32(n) && n < 16u;
-        for (std::uint32_t i = 0; ok && i < n; ++i)
-        {
-            Emblem e;
-            ok = r.Name(e.glyph) && r.Name(e.bell) && r.F32(e.at.x) && r.F32(e.at.y) && r.F32(e.at.z) &&
-                 r.F32(e.size) && r.U8(e.shape) && e.shape <= 2 && e.size > 0.0f;
-            emblems.push_back(e);
+            bool found = t.after.empty();
+            for (const ThingDef& u : things)
+            {
+                found = found || u.name == t.after;
+            }
+            ok = ok && found; // a thing that another comes after is a thing of the town
         }
         ok = ok && r.U32(n) && n < 64u;
         for (std::uint32_t i = 0; ok && i < n; ++i)
@@ -413,12 +374,10 @@ class TownData
         for (std::uint32_t i = 0; ok && i < n; ++i)
         {
             Lamp lamp;
-            std::uint8_t kind = 0;
             ok = r.F32(lamp.at.x) && r.F32(lamp.at.y) && r.F32(lamp.at.z) && r.F32(lamp.range) &&
                  r.Floats(lamp.color, 3) && r.F32(lamp.intensity) && r.F32(lamp.flicker) && r.U8(lamp.worlds) &&
-                 r.U8(kind) && lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.worlds >= 1 && lamp.worlds <= 3 &&
-                 kind <= 4 && std::isfinite(lamp.at.x) && std::isfinite(lamp.at.y) && std::isfinite(lamp.at.z);
-            lamp.kind = static_cast<LampKind>(kind);
+                 lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.worlds >= 1 && lamp.worlds <= 3 &&
+                 std::isfinite(lamp.at.x) && std::isfinite(lamp.at.y) && std::isfinite(lamp.at.z);
             lamps.push_back(lamp);
         }
         std::uint16_t pnx = 0;
@@ -461,24 +420,7 @@ class TownData
         return (p.worlds & (1u << layer)) != 0u;
     }
 
-    /// The middle of the signal mast (the mean of its lamps); false when the town has none.
-    bool MastAt(Vec3& at) const
-    {
-        if (emblems.empty())
-        {
-            return false;
-        }
-        at = {};
-        for (const Emblem& e : emblems)
-        {
-            at.x += e.at.x / static_cast<float>(emblems.size());
-            at.y += e.at.y / static_cast<float>(emblems.size());
-            at.z += e.at.z / static_cast<float>(emblems.size());
-        }
-        return true;
-    }
-
-    /// The name of the station of the main path nearest to (x, z) on the ground plane, or "" when there is none.
+    /// The name of the place of the plan nearest to (x, z) on the ground plane, or "" when there is none.
     const char* NearestPlace(float x, float z) const
     {
         const Place* best = nullptr;
@@ -790,5 +732,4 @@ class TownData
         ++mesh.objects;
     }
 };
-
 } // namespace dl::town

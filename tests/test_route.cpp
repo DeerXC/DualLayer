@@ -1,23 +1,23 @@
-// test_route.cpp - the whole town played through by a solver (docs/DESIGN.md 11): every puzzle shuts the way until it
-// is solved, and the town can be finished. Reads data/town.dlt (python tools/dlmap.py build).
+// test_route.cpp - the harbour of slice a played through by a solver (docs/DESIGN.md 3.4, 7.4, 8.1, 8.2 and 11): what is open from the start,
+// what each act opens, and what no body can get past. Reads data/town.dlt (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_route.cpp -o test_route
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only route
-// The solver: a flood over cells of 0.5 m of both moments. From a cell the body walks to a neighbour (a step up of at
-// most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and halfway);
-// it switches where it stands when it fits in the other moment (and falls there when there is no floor); it switches in
-// the air: a jump of at most 1.35 m up with the moment changed at its top, onto a floor of the other moment within 1 m
-// that the moment it jumped in does not have. The lantern is a circle (set down at the spot of its step). The water
-// of a moment is not walked. A handle is reached in A within its reach. Ways: test_route [every] x y z [thing numbers
-// done] [L]  prints the way found to (x, y, z) (every cell with "every"); test_route probe x y z [things] [L]  prints
-// the floor and the fit there in both moments.
-// The steps: the things in the order of the main path and the lantern (Town().steps); for each, its handle is reached,
-// and no handle further on is reached before it is done (no way round a puzzle).
-// Two bodies (docs/DESIGN.md 3.7 and 11): `Intended` is the body that the main path is made for (the step and the jump
-// of the lines above); `Maximal` is the best that the controller of Player.h can do, and it only ever has more than the
-// intended body: a jump of 1.8 m (there is no climb), and a running jump over a gap by the rule of reach.h (the flight
-// and what a sprint keeps in the air, and the take-off after the edge; TestJumpReach in test_player.cpp holds the rule
-// to the real controller). The main path is proved with the intended body; "no way round a puzzle" is proved against
-// both.
+// The solver: a flood over cells of 0.5 m of both moments. From a cell the body walks to a neighbour (a step up of at most 0.45 m, or a jump up
+// of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and halfway); it clambers onto a
+// ledge whose top is up to 2.0 m over the cell it stands on and at least 0.5 m deep, where the whole body fits (the clamber of Player.h: a jump
+// adds nothing to it); it switches where it stands when it fits in the other moment (and falls there when there is no floor); it switches in the
+// air: a jump of at most 1.35 m up with the moment changed at its top, onto a floor of the other moment within 1 m that the moment it jumped in
+// does not have. The lantern is a circle set down on the pier in A. The water of a moment is not walked. A handle is reached in A within its
+// reach. Ways: test_route [every] x y z [thing names done, ';'-separated] [L] prints the way found to (x, y, z); test_route probe x y z ...
+// prints the floor and the fit there in both moments.
+// The stages of the harbour, each proved with the intended body and with the maximal body (which only ever has more: a jump of 1.8 m, and a
+// running jump over a gap by the rule of reach.h; TestJumpReach in test_player.cpp holds the rule to the real controller):
+//   0. nothing done: from the start in B the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast stones and the
+//      way to the sea gate in A (its winch is reached) and the desk of the office are reached; the upper room of the office, the pier end in B
+//      and the deck of the Alba are not
+//   1. the crate pushed (T2): the upper room is reached in B by the stone and the clamber; nothing else is new
+//   2. the crew list taken and given (Q1): the Alba's deck is reached in B
+//   3. the lantern set down at the pier end in A (T3): the pier end is reached in B
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -34,6 +34,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <thread>
 #include <unordered_set>
 #include <vector>
 
@@ -64,6 +65,7 @@ bool g_verbose = false;
 int g_every = 0;               ///< every how many cells Way prints one (1 with the argument "every"; else 8)
 // a jump onto a ledge: the jump of the body less 0.15 m for the arc (the main path asks 1.2 m, optional routes 1.3 m:
 // docs/DESIGN.md 11). main() fails when the jump of the controller is less than this.
+constexpr float kClamber = 2.0f;  // the clamber of Player.h (clamberHeight)
 constexpr float kStep = 1.35f;
 constexpr float kAirUp = 1.35f;
 // Maximal: the whole jump and more (Player::Settings::jumpHeight is 1.5 m; there is no climb). The solver's numbers are
@@ -87,6 +89,7 @@ class Solver
     {
         m_things.Init(t);
         m_things.ApplyTo(m_moments);
+        RebuildPlates();
         m_radius = dl::Player().GetSettings().radius;
         m_x0 = m_z0 = 1.0e9f;
         float x1 = -1.0e9f, z1 = -1.0e9f;
@@ -121,6 +124,7 @@ class Solver
         const Vec3 feet{d.handle.x, d.handle.y - 1.1f, d.handle.z};
         const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
         m_things.Use(feet, none, 1, m_radius, 0, m_moments, m_traces);
+        RebuildPlates();
     }
     void SetLantern(const Vec3& foot)
     {
@@ -332,33 +336,55 @@ class Solver
         }
         // the things are floors too (their boxes are in the moments' extra solids): a ray down through PushOut is
         // costly, so the boxes are looked at directly
-        for (std::size_t k = 0; k < m_t.things.size(); ++k)
+        for (const Plate& p : m_plates[layer])
         {
-            const std::uint8_t state = m_things.Open(k) ? 1 : 0;
-            for (const town::ThingBox& b : m_t.things[k].boxes)
+            const float dx = x - p.cx, dz = z - p.cz;
+            const float lu = dx * p.cs + dz * p.sn;
+            const float lx = -dx * p.sn + dz * p.cs;
+            if (std::fabs(lu) <= p.hu && std::fabs(lx) <= p.hz && p.top <= y1 && p.top >= y0 && (!found || p.top > y))
             {
-                if (b.state != state || (b.worlds & (1u << layer)) == 0u)
+                if (layer == 1 && c.On() && c.Contains({x, p.top, z}) && !p.ofA)
                 {
-                    continue;
+                    continue; // a box of B only, inside the circle: not there
                 }
-                const float cs = std::cos(b.yaw), sn = std::sin(b.yaw);
-                const float dx = x - b.centre.x, dz = z - b.centre.z;
-                const float lu = dx * cs + dz * sn;
-                const float lx = -dx * sn + dz * cs;
-                const float top = b.centre.y + b.half.y;
-                if (std::fabs(lu) <= b.half.x && std::fabs(lx) <= b.half.z && top <= y1 && top >= y0 &&
-                    (!found || top > y))
-                {
-                    if (layer == 1 && c.On() && c.Contains({x, top, z}) && (b.worlds & 1u) == 0u)
-                    {
-                        continue; // a box of B only, inside the circle: not there
-                    }
-                    y = top;
-                    found = true;
-                }
+                y = p.top;
+                found = true;
             }
         }
         return found;
+    }
+
+    /// The top of a box of a thing that a body can stand on, as it is now (the state of the thing, whether it is there, whether it is solid at
+    /// all): made again whenever a thing is done, so that `Floor` does not look at every box of the town for each cell.
+    struct Plate
+    {
+        float cx, cz, cs, sn, hu, hz, top;
+        bool ofA; ///< the box is in A too (a box of B only is not there inside the circle of the lantern)
+    };
+    std::vector<Plate> m_plates[2];
+
+    void RebuildPlates()
+    {
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            m_plates[layer].clear();
+            for (std::size_t k = 0; k < m_t.things.size(); ++k)
+            {
+                if (!m_things.Exists(k) || !town::Things::IsSolid(m_t.things[k].verb))
+                {
+                    continue;
+                }
+                const std::uint8_t state = m_things.Open(k) ? 1 : 0;
+                for (const town::ThingBox& b : m_t.things[k].boxes)
+                {
+                    if (b.state == state && (b.worlds & (1u << layer)) != 0u)
+                    {
+                        m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z,
+                                                   b.centre.y + b.half.y, (b.worlds & 1u) != 0u});
+                    }
+                }
+            }
+        }
     }
 
     static bool Steep(const town::TriMesh& mesh, float x, float z, float y)
@@ -531,6 +557,27 @@ class Solver
                 Visit(n.i + di, n.j + dj, y, n.layer);
             }
         }
+        // the clamber: a ledge whose top is more than a step and at most 2.0 m over the cell, at least 0.5 m deep, where the whole body fits
+        for (int dir = 0; dir < 4; ++dir)
+        {
+            const float ux = static_cast<float>(dir == 0) - static_cast<float>(dir == 1);
+            const float uz = static_cast<float>(dir == 2) - static_cast<float>(dir == 3);
+            float y = 0.0f;
+            const float nx = x + ux * kCell;
+            const float nz = z + uz * kCell;
+            if (!Floor(nx, nz, n.y + kClamber, n.y + kStep + 0.05f, n.layer, y) || y <= n.y + 0.45f + 0.04f)
+            {
+                continue;
+            }
+            float deep = 0.0f;
+            if (!Floor(nx + ux * kCell, nz + uz * kCell, y + 0.05f, y - 0.05f, n.layer, deep) ||
+                !Fits(nx, y + 0.05f, nz, n.layer) || !Fits(nx + ux * kCell, y + 0.05f, nz + uz * kCell, n.layer))
+            {
+                continue;
+            }
+            m_how = 'c';
+            Visit(n.i + (dir == 0) - (dir == 1), n.j + (dir == 2) - (dir == 3), y, n.layer);
+        }
         if (m_max && AtEdge(n))
         {
             LongJumps(n);
@@ -577,166 +624,142 @@ class Solver
     }
 };
 
-/// Where the lantern is set down: the spot of the step "lantern" in the town file (none in the town yet).
+/// What the test of one body found: its checks and what it printed. Each body runs on a thread of its own (a flood is seconds of work), so
+/// the CHECK of check.h, which counts in two globals, is not used inside: `Tally` holds the counts and the lines until they are put together.
+struct Tally
+{
+    int passed = 0;
+    int failed = 0;
+    std::string log;
+    void Add(bool ok, int line, const char* what)
+    {
+        passed += ok ? 1 : 0;
+        failed += ok ? 0 : 1;
+        if (!ok)
+        {
+            log += "FAIL line " + std::to_string(line) + ": " + what + "\n";
+        }
+    }
+};
+#define TALLY(cond) tally.Add(static_cast<bool>(cond), __LINE__, #cond)
+
+void Report(const Solver& s, const char* stage, Tally& tally)
+{
+    char line[160];
+    std::snprintf(line, sizeof(line), "  %-34s %7zu cells;", stage, s.Size());
+    tally.log += line;
+    for (const town::Place& p : Town().places)
+    {
+        if (s.Reached(p.at, 2.5f))
+        {
+            tally.log += " [" + p.name + "]";
+        }
+    }
+    tally.log += "\n";
+}
+
+/// Where the lantern is set down: the pier end of the plan, on the pier of A (its circle holds the last 4.6 m that B has lost, T3).
 Vec3 LanternSpot()
 {
-    for (const town::Step& st : Town().steps)
+    for (const town::Place& p : Town().places)
     {
-        if (st.kind == town::StepKind::Lantern)
+        if (p.name.find("pier end") != std::string::npos)
         {
-            return st.at;
+            return p.at;
         }
     }
     return {};
 }
 
-void Report(const Solver& s, const char* stage)
+Vec3 PlaceOf(const char* contains)
 {
-    std::printf("  %-34s %7zu cells;", stage, s.Size());
     for (const town::Place& p : Town().places)
     {
-        if (s.Reached(p.at, 2.5f))
+        if (p.name.find(contains) != std::string::npos)
         {
-            std::printf(" [%s]", p.name.c_str());
+            return p.at;
         }
     }
-    std::printf("\n");
-    std::fflush(stdout);
+    return {};
 }
 
-/// The steps of the main path come from the town file (docs/DESIGN.md 7.4, 8): a thing to use in A, or the lantern set
-/// down at its spot. Each is reached only after the one before it.
-const std::vector<town::Step>& Steps()
+/// A mark is read where its handle is reached, in the moment it is read in.
+bool MarkReached(const Solver& s, int thing, int layer)
 {
-    return Town().steps;
+    const town::ThingDef& d = Town().things[static_cast<std::size_t>(thing)];
+    return s.Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f, layer);
 }
 
-bool IsLantern(int k)
-{
-    return Steps()[static_cast<std::size_t>(k)].kind == town::StepKind::Lantern;
-}
-
-const char* StepName(int k)
-{
-    return Steps()[static_cast<std::size_t>(k)].name.c_str();
-}
-
-/// A way round a puzzle that the maximal body finds fails the test as that of the intended body does (the town of the
-/// study is in: KI-28 is closed). Set it to false only to read the candidates of a town under work.
-constexpr bool kMaximalFails = true;
-
-// the cells reached at each step by the intended body (the maximal body reaches at least these)
-std::vector<std::size_t> g_intendedCells;
-
-void TestRoute(Body body)
+/// `firstStageCells` receives the cells that the body reaches with nothing done (main compares the two bodies).
+void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
 {
     const bool maximal = body == Body::Maximal;
-    std::printf("  -- %s body\n", maximal ? "maximal" : "intended");
+    tally.log += maximal ? "  -- maximal body\n" : "  -- intended body\n";
     const town::TownData& t = Town();
     Solver s(t, body);
-    const int stepCount = static_cast<int>(Steps().size());
-    CHECK(stepCount >= 1 && !IsLantern(0)); // the first step is the sea gate (docs/DESIGN.md 7.12, T3)
-    std::vector<int> ids(static_cast<std::size_t>(stepCount), -1);
-    for (int k = 0; k < stepCount; ++k)
+    const auto id = [&](const char* name)
     {
-        ids[static_cast<std::size_t>(k)] = IsLantern(k) ? -1 : s.Find(StepName(k));
-        if (!IsLantern(k) && ids[static_cast<std::size_t>(k)] < 0)
-        {
-            std::printf("  no thing %s\n", StepName(k));
-            CHECK(false);
-            return;
-        }
-    }
-    const auto reached = [&](int k)
-    { return IsLantern(k) ? s.Reached(LanternSpot(), 1.0f, 0) : s.HandleReached(ids[static_cast<std::size_t>(k)]); };
-    // a way round is a failure for the intended body (and for the maximal one when kMaximalFails); else a candidate
-    // that is printed
-    const auto wayRound = [&](const char* what, const char* before, int doneSteps, bool& found)
-    {
-        found = true;
-        if (!maximal || kMaximalFails)
-        {
-            std::printf("  way round: %s reached before %s is done\n", what, before);
-            CHECK(false);
-        }
-        else
-        {
-            // the arguments of the way command: the things done so far, by number, and L for the lantern
-            std::string done;
-            for (int d = 0; d < doneSteps; ++d)
-            {
-                done += IsLantern(d) ? " L" : " " + std::to_string(ids[static_cast<std::size_t>(d)]);
-            }
-            std::printf("  candidate way round (maximal body, KI-28): %s reached before %s is done; "
-                        "see the way with: test_route max X Y Z%s\n",
-                        what, before, done.c_str());
-        }
+        const int i = s.Find(name);
+        TALLY(i >= 0);
+        return i;
     };
-    const town::Place* square = nullptr;
-    for (const town::Place& p : t.places)
-    {
-        square = p.name == "fish market square" ? &p : square;
-    }
-    CHECK(square != nullptr);
-    if (square == nullptr)
+    const int crate = id("crate");
+    const int paper = id("crew list");
+    const int gate = id("sea gate");
+    const int diary = id("lock keeper's diary");
+    const int copy = id("office copy");
+    const int carving = id("carving");
+    const int hook = id("net hook");
+    const int log = id("alba's log");
+    if (crate < 0 || paper < 0 || gate < 0 || diary < 0 || copy < 0 || carving < 0 || hook < 0 || log < 0)
     {
         return;
     }
-    for (int k = 0; k < stepCount; ++k)
-    {
-        s.Flood(t.spawn, t.startLayer);
-        Report(s, StepName(k));
-        if (k == 0 && s.Reached(square->at, 2.5f))
-        {
-            bool found = false;
-            wayRound("the fish market square", StepName(0), 0, found); // the town behind the sea gate
-        }
-        if (!maximal)
-        {
-            g_intendedCells.push_back(s.Size());
-        }
-        else if (k < static_cast<int>(g_intendedCells.size()))
-        {
-            // the maximal body has all that the intended one has
-            CHECK(s.Size() >= g_intendedCells[static_cast<std::size_t>(k)]);
-        }
-        const bool here = reached(k);
-        CHECK(here);
-        if (!here)
-        {
-            std::printf("  not reached: %s\n", StepName(k));
-            return;
-        }
-        // nothing further on is reached before this step is done: no way round a puzzle (a bell closes nothing: it is a
-        // goal)
-        const bool bell = std::string(StepName(k)).find("bell") != std::string::npos;
-        bool found = false;
-        for (int later = k + 1; later < stepCount && !bell; ++later)
-        {
-            if (!IsLantern(later) && s.HandleReached(ids[static_cast<std::size_t>(later)]))
-            {
-                wayRound(StepName(later), StepName(k), k, found);
-            }
-        }
-        if (IsLantern(k))
-        {
-            s.SetLantern(LanternSpot());
-        }
-        else
-        {
-            s.Do(ids[static_cast<std::size_t>(k)]);
-        }
-        if (found && maximal && !kMaximalFails)
-        {
-            std::printf("  the maximal body is not followed further: what it reaches now, it reaches at every later "
-                        "step\n");
-            return;
-        }
-    }
+    const Vec3 plateau = PlaceOf("head of the sea stair");
+    const Vec3 mule = PlaceOf("the mule road");
+    const Vec3 shed = PlaceOf("tops of the boat sheds");
+    const Vec3 office = PlaceOf("harbour office");
+    const Vec3 slip = PlaceOf("slipway");
+    const Vec3 lane = PlaceOf("warehouse lane");
+    const Vec3 berth = PlaceOf("Alba's berth"); // the middle of her deck, 1.9 m from the quay: the quay itself is not her berth
+    const Vec3 pierEnd = LanternSpot();
+
+    // stage 0: nothing done
     s.Flood(t.spawn, t.startLayer);
-    Report(s, "all done");
-    // with every step done, the town behind the sea gate is open: its square, where the three ways part
-    CHECK(s.Reached(square->at, 2.5f));
+    Report(s, "nothing done", tally);
+    firstStageCells = s.Size();
+    TALLY(s.Reached(office, 1.5f, 0) && s.Reached(slip, 1.5f, 0) && s.Reached(lane, 1.5f));
+    TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f)); // the sea stair and the mule road lead up to the plateau in both moments
+    TALLY(s.Reached(plateau, 1.5f, 0) && s.Reached(plateau, 1.5f, 1));
+    TALLY(s.Reached(shed, 1.5f, 0));                           // the sheds by their ballast stones: a clamber of 1.6 m, then 1.4 m more
+    TALLY(s.HandleReached(gate));                              // the lock keeper at his winch, in A: the first lesson of the switch (T1)
+    TALLY(s.HandleReached(paper));                             // the crew list on the desk, in A
+    TALLY(s.HandleReached(crate));                             // the ballast crate at the head of the slip, in A
+    TALLY(MarkReached(s, diary, 1) && MarkReached(s, hook, 0)); // the diary in B and the net hook in A: clues that need nothing
+    TALLY(!MarkReached(s, copy, 1));                           // the upper room: a wall of 2.8 m, and no stone yet
+    TALLY(!s.Reached(pierEnd, 1.5f, 1) && !MarkReached(s, carving, 1)); // the pier end in B: the last 4.6 m are gone
+    TALLY(!s.Reached(berth, 1.2f, 1) && !MarkReached(s, log, 1));       // the Alba is not there before Q1
+
+    // stage 1: the crate pushed (T2)
+    s.Do(crate);
+    s.Flood(t.spawn, t.startLayer);
+    Report(s, "the crate pushed", tally);
+    TALLY(MarkReached(s, copy, 1));                            // the upper room, by the stone and the clamber
+    TALLY(!s.Reached(pierEnd, 1.5f, 1) && !s.Reached(berth, 1.2f, 1));
+
+    // stage 2: the crew list taken and given (Q1)
+    s.Do(paper);
+    s.Do(gate);
+    s.Flood(t.spawn, t.startLayer);
+    Report(s, "the gate opened", tally);
+    TALLY(s.Reached(berth, 1.2f, 1) && MarkReached(s, log, 1)); // the Alba's deck, in B, and her log
+    TALLY(!s.Reached(pierEnd, 1.5f, 1));
+
+    // stage 3: the lantern set down at the pier end in A (T3)
+    s.SetLantern(pierEnd);
+    s.Flood(t.spawn, t.startLayer);
+    Report(s, "the lantern set down", tally);
+    TALLY(s.Reached(pierEnd, 1.5f, 1) && MarkReached(s, carving, 1)); // the last bollard, in B, in the circle
 }
 
 } // namespace
@@ -750,22 +773,25 @@ int main(int argc, char** argv)
         --argc;
         ++argv;
     }
-    if (argc >= 5 && std::string(argv[1]) == "probe")
+    const auto apply = [&](Solver& s, int from, char** words)
     {
-        Solver s(Town(), body);
-        for (int k = 5; k < argc; ++k)
+        for (int k = from; k < argc; ++k)
         {
-            if (argv[k][0] == 'L')
+            if (words[k][0] == 'L')
             {
                 s.SetLantern(LanternSpot());
             }
             else
             {
-                s.Do(std::atoi(argv[k]));
+                s.Do(s.Find(words[k]));
             }
         }
-        s.Probe(static_cast<float>(std::atof(argv[2])), static_cast<float>(std::atof(argv[3])),
-                static_cast<float>(std::atof(argv[4])));
+    };
+    if (argc >= 5 && std::string(argv[1]) == "probe")
+    {
+        Solver s(Town(), body);
+        apply(s, 5, argv);
+        s.Probe(static_cast<float>(std::atof(argv[2])), static_cast<float>(std::atof(argv[3])), static_cast<float>(std::atof(argv[4])));
         return 0;
     }
     if (argc >= 5 && std::string(argv[1]) == "every")
@@ -776,35 +802,37 @@ int main(int argc, char** argv)
     }
     if (argc >= 4)
     {
-        // a way: test_route [every] x y z [things done, by number] [L: the lantern at its spot]
+        // a way: test_route [every] x y z [names of the things done, in order] [L: the lantern at its spot]
         Solver s(Town(), body);
-        for (int k = 4; k < argc; ++k)
-        {
-            if (argv[k][0] == 'L')
-            {
-                s.SetLantern(LanternSpot());
-            }
-            else
-            {
-                s.Do(std::atoi(argv[k]));
-            }
-        }
+        apply(s, 4, argv);
         s.Flood(Town().spawn, Town().startLayer);
-        Report(s, "way");
+        Tally found;
+        Report(s, "way", found);
+        std::printf("%s", found.log.c_str());
         for (std::size_t k = 0; k < Town().things.size(); ++k)
         {
-            std::printf("  handle %s: %d\n", Town().things[k].name.c_str(),
-                        s.HandleReached(static_cast<int>(k)) ? 1 : 0);
+            std::printf("  handle %s: %d\n", Town().things[k].name.c_str(), s.HandleReached(static_cast<int>(k)) ? 1 : 0);
         }
-        s.Way({static_cast<float>(std::atof(argv[1])), static_cast<float>(std::atof(argv[2])),
-               static_cast<float>(std::atof(argv[3]))});
+        s.Way({static_cast<float>(std::atof(argv[1])), static_cast<float>(std::atof(argv[2])), static_cast<float>(std::atof(argv[3]))});
         return 0;
     }
-    (void)argc;
-    (void)argv;
-    CHECK(kStep + 0.15f <= kBody.jumpHeight + 1.0e-4f); // the solver never climbs what the real body cannot
-    TestRoute(Body::Intended);
-    TestRoute(Body::Maximal);
+    CHECK(kStep + 0.15f <= kBody.jumpHeight + 1.0e-4f); // the solver never jumps what the real body cannot
+    CHECK(kClamber <= kBody.clamberHeight + 1.0e-4f);   // nor clambers what the real body cannot
+    Town(); // loaded here, once: the threads below only read it
+    Tally intended;
+    Tally maximal;
+    std::size_t intendedCells = 0;
+    std::size_t maximalCells = 0;
+    std::thread other([&] { TestRoute(Body::Maximal, maximal, maximalCells); });
+    TestRoute(Body::Intended, intended, intendedCells);
+    other.join();
+    CHECK(maximalCells >= intendedCells && intendedCells > 0); // the maximal body has all that the intended one has
+    for (const Tally* each : {&intended, &maximal})
+    {
+        std::printf("%s", each->log.c_str());
+        g_passed += each->passed;
+        g_failed += each->failed;
+    }
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

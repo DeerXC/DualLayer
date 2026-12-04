@@ -620,7 +620,7 @@ void TestFeel()
         // along the wall
         Room room;
         room.Box(0.0f, kFloor - 0.1f, 0.0f, 20.0f, 0.2f, 20.0f);
-        room.Box(2.0f, kFloor + 1.0f, 0.0f, 0.5f, 2.0f, 6.0f);
+        room.Box(2.0f, kFloor + 1.25f, 0.0f, 0.5f, 2.5f, 6.0f); // a wall: over the 2.0 m of the clamber (a lower one is a ledge)
         room.Build();
         World w(&room);
         w.PlaceFeet({0.0f, kFloor, 0.0f});

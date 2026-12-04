@@ -38,6 +38,9 @@ enum class Stuff : std::uint8_t
     RawTimber,    ///< pale: planks, beams, props, posts
     TarredTimber, ///< black: the roofers' planks, the piles of the quay, doors of the harbour
     Cordage,      ///< rope
+    TarredCordage, ///< rope that was tarred: it keeps in the open (the bell rope of docs/DESIGN.md 8.4)
+    Paper,        ///< a list, a note, a diary: it keeps under a roof (docs/DESIGN.md 8.2)
+    Produce,      ///< a crate of apples, fish, bread: it rots away and leaves nothing (docs/DESIGN.md 8.3)
     Canvas,
     Basket,
     Stone, ///< dressed or heaped: no rule touches it
@@ -178,6 +181,10 @@ inline Table MakeTable()
         {Stuff::RawTimber, 0, 0, Becomes::Gone},
         {Stuff::Cordage, kRoof, 0, Becomes::Stands},
         {Stuff::Cordage, 0, 0, Becomes::Gone},
+        {Stuff::TarredCordage, 0, 0, Becomes::Stands},
+        {Stuff::Paper, kRoof, 0, Becomes::Stands},
+        {Stuff::Paper, 0, 0, Becomes::Gone},
+        {Stuff::Produce, 0, 0, Becomes::Nothing},
         {Stuff::Canvas, kRoof, 0, Becomes::Stands},
         {Stuff::Canvas, 0, 0, Becomes::Gone},
         {Stuff::Basket, kRoof, 0, Becomes::Stands},
@@ -500,6 +507,12 @@ inline const char* Name(Stuff s)
         return "tarred timber";
     case Stuff::Cordage:
         return "cordage";
+    case Stuff::TarredCordage:
+        return "tarred cordage";
+    case Stuff::Paper:
+        return "paper";
+    case Stuff::Produce:
+        return "produce";
     case Stuff::Canvas:
         return "canvas";
     case Stuff::Basket:

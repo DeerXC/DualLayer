@@ -1,0 +1,131 @@
+"""The net of ways as data (docs/DESIGN.md 7.3): every street, stair, ramp, path and shore of the island, drawn by hand.
+
+A way is a dict: id, kind, width, its line (points of the plan), the moments it is open in, its name in the game, and how it meets the others:
+    zs / ze   the height at its start / end: a number, or ('on', id) = the height of that way where it meets it
+    js / je   ways it joins at its start / end (besides the one it is pinned on)
+    jx        ways it crosses (a join where the lines cross)
+    flat      a level way (a quay, a square, a roof); nocarve: it is not cut into the ground (a deck, a roof, a room); plaza: a square, not a corridor
+    underground: walked under the rock (the caves to the crypt)
+The order of WAYS is the order of carving: a way is pinned only on ways before it.
+
+The town of the plan (prototypes in DESIGN 7.1): the harbour front of Corricella with the sea stair as its axis; the borgo above the market, its lane behind the
+market hall; the north lanes of Manarola, houses on the seaward side and dry-stone walls and gardens on the hill side, so that the lighthouse stands over every
+lane; the church headland of Terra Murata reached by the mule road; the summit and its road; the shore all round.
+"""
+import numpy as np
+from shapely.geometry import LineString, Point, box
+
+from . import terrain as T, spec
+from .spec import QUAY_Z, SQUARE_Z, CHURCH_Z, SHEDROOF_Z
+
+yf = T.quay_face
+
+# places that are fixed before any way is cut
+HALL = box(*spec.hall_bounds())
+SQUARE = box(3.5, -9.2, 26.5, -3.4)
+CHURCH_SQ = Point(*spec.CHURCH_SQUARE).buffer(spec.CHURCH_SQUARE_R)
+
+
+def W(id_, kind, w, pts, open_='AB', zs=None, ze=None, name='', **kw):
+    """One way as data."""
+    d = dict(id=id_, kind=kind, w=w, pts=np.array(pts, float), open=open_, zs=zs, ze=ze, name=name)
+    d.update(kw)
+    return d
+
+
+def quay_line(x0, x1, step):
+    return [(x, yf(x) + 3.3) for x in np.arange(x0, x1 + 0.01, step)]
+
+
+def on(wid):
+    return ('on', wid)
+
+
+def ways():
+    """The ways of the island, in the order they are carved."""
+    px = spec.PIER_X
+    h0, h1 = spec.HEAP['x0'], spec.HEAP['x1']
+    out = [
+        # --- the harbour (Q1): the quay is one level street that the heap cuts in B
+        W('quay_w', 'street', 6.0, quay_line(-24, h0, 2.0), 'AB', QUAY_Z, QUAY_Z, 'the west quay', flat=QUAY_Z, plaza=True, je=['heap']),
+        W('heap', 'street', 6.0, quay_line(h0, h1, 2.5), 'A', QUAY_Z, QUAY_Z, 'the quay under the heap', flat=QUAY_Z, plaza=True, js=['quay_w'], je=['quay_e']),
+        W('quay_e', 'street', 6.0, quay_line(h1, 45, 2.5), 'AB', QUAY_Z, QUAY_Z, 'the quay', flat=QUAY_Z, plaza=True),
+        W('pier', 'street', 2.4, [(px, yf(px) - 0.2), (px, yf(px) - spec.PIER_LEN)], 'AB', QUAY_Z, QUAY_Z, 'the pier', flat=QUAY_Z, nocarve=True, js=['quay_e']),
+        W('slip', 'ramp', 3.0, [(41.7, yf(41.7) - 0.5), (41.7, yf(41.7) - 2.5)], 'AB', QUAY_Z, QUAY_Z, 'the slipway', flat=QUAY_Z, nocarve=True, js=['quay_e']),
+        # --- the market terrace and the squares
+        W('square', 'street', 5.0, [(5.0, -6.3), (25.0, -6.3)], 'AB', SQUARE_Z, SQUARE_Z, 'the market square', flat=SQUARE_Z, nocarve=True, plaza=True),
+        W('hallin', 'street', 2.6, [(15, -3.4), (15, 0.8)], 'AB', SQUARE_Z, SQUARE_Z, 'into the market hall', flat=SQUARE_Z, nocarve=True, js=['square']),
+        W('churchsq', 'street', 5.0, [(-37.5, 4.0), (-28.5, 4.0)], 'AB', CHURCH_Z, CHURCH_Z, 'the church square', flat=CHURCH_Z, nocarve=True, plaza=True),
+        W('churchsq_n', 'street', 3.0, [(-33.0, 4.0), (-33.0, 10.8)], 'AB', CHURCH_Z, CHURCH_Z, 'the church square, north side', flat=CHURCH_Z, nocarve=True, plaza=True, js=['churchsq']),
+        W('church_in', 'street', 3.0, [(-38.2, 4.0), (-45.0, 4.0)], 'AB', CHURCH_Z, CHURCH_Z, 'the church inside', flat=CHURCH_Z, nocarve=True, js=['churchsq']),
+        # --- the warehouse lane over the harbour, and the stairs to it
+        W('lowlane', 'street', 3.0, [(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6)) for x in np.arange(-14, 45, 4.0)], 'AB', 6.8, 5.8, 'the warehouse lane', hints=[(15, -9.9, 7.5)]),
+        W('seastair', 'stair', 5.0, [(15, -21.4), (15, -9.0)], 'AB', QUAY_Z, SQUARE_Z, 'the sea stair', js=['quay_e'], je=['square'], jx=['lowlane']),
+        W('passage_w', 'stair', 2.4, [(-8, -21.4), (-8, -10.8)], 'A', QUAY_Z, on('lowlane'), 'the net-loft passage (its foot is under the heap in B)', js=['heap']),
+        W('eaststair', 'stair', 2.6, [(41.0, -22.4), (41.0, -10.4)], 'AB', QUAY_Z, on('lowlane'), 'the east stair', js=['quay_e']),
+        W('shedroof', 'street', 4.0, [(24.5, -16.6), (37.5, -16.4)], 'AB', SHEDROOF_Z, SHEDROOF_Z, 'the roofs of the boat sheds', flat=SHEDROOF_Z, nocarve=True),
+        W('rooflink', 'stair', 1.8, [(30.0, -11.4), (30.0, -16.5)], 'AB', on('lowlane'), SHEDROOF_Z, 'the little stair down to the shed roofs', je=['shedroof']),
+        # --- the borgo: the hall lane behind the market hall, and the stairs up to it
+        W('halllane', 'street', 2.6, [(-9.5, -5.0), (-3.0, -1.6), (3.5, 1.2), (7.5, 5.2), (12.0, 7.0), (20.0, 7.2), (27.0, 5.6), (32.0, 3.8), (37.5, 5.0)],
+          'AB', None, None, 'the hall lane, behind the market hall'),
+        W('st_west', 'stair', 2.0, [(-4.0, -10.0), (-7.9, -3.9)], 'AB', on('lowlane'), on('halllane'), 'the west steps'),
+        W('st_east', 'stair', 2.2, [(32.2, -10.6), (33.0, 4.2)], 'AB', on('lowlane'), on('halllane'), 'the steps of the sheds'),
+        W('stallstair', 'stair', 2.6, [(27.0, -6.0), (29.3, 4.2)], 'A', SQUARE_Z, on('halllane'), 'the stall stair (buried in B until Q2)', js=['square']),
+        W('muleroad', 'ramp', 2.8, [(-14, -10.5), (-22, -10.8), (-31, -10.5), (-36, -7.5), (-30, -5.2), (-22, -2.0)], 'AB', on('lowlane'), None, 'the mule road'),
+        W('churchroad', 'street', 3.0, [(-22, -2.0), (-19.5, 1.0), (-20.5, 4.5), (-23.5, 6.5), (-25.9, 4.6)], 'AB', on('muleroad'), CHURCH_Z, 'the church road', je=['churchsq']),
+        # --- the summit
+        W('lighthouseroad', 'ramp', 2.6, [(6.0, 4.6), (-3, 6.5), (-11, 11), (-11, 17), (-6, 22), (2, 22.5), (5, 17), (3, 13.5)], 'AB', on('halllane'), None, 'the lighthouse road'),
+        # --- the olive terraces and the north lanes: houses on the seaward side, gardens and walls on the hill side
+        W('olive', 'path', 1.8, [(38.0, 5.0), (44, 8.5), (47, 14), (43, 18), (37.6, 20.0)], 'AB', on('halllane'), None, 'the olive terraces'),
+        W('masonwall', 'path', 1.4, [(46.0, 12.0), (51.0, 12.5)], 'AB', on('olive'), None, "the mason's wall"),
+        W('northlow', 'street', 2.6, [(37.6, 20.0), (35.0, 25.0), (30.5, 30.0), (24.0, 34.2), (15.0, 37.2), (5.0, 38.4), (-6.0, 38.6), (-15.0, 38.2), (-21.0, 37.4)],
+          'AB', on('olive'), None, 'the lower north lane', hints=[(22.8, 34.8, 15.5), (-2.0, 38.6, 16.2)]),
+        W('northup', 'street', 2.6, [(-33.5, 30.0), (-27.0, 32.0), (-19.0, 33.0), (-10.0, 33.2), (-1.0, 32.8), (7.0, 31.4), (14.0, 28.6), (20.0, 24.8), (24.0, 22.6)],
+          'AB', None, None, 'the upper north lane', hints=[(17.6, 27.2, 20.0), (5.0, 31.6, 20.0)]),
+        W('st_lanes_e', 'stair', 2.0, [(22.8, 34.8), (17.6, 27.2)], 'AB', on('northlow'), on('northup'), 'the steps of the well'),
+        W('st_lanes_w', 'stair', 2.0, [(-2.0, 38.6), (5.0, 31.6)], 'AB', on('northlow'), on('northup'), 'the steps to the lighthouse'),
+        W('fallenhouse', 'path', 2.2, [(-11.0, 38.4), (-13.5, 35.8), (-18.0, 35.0), (-22.5, 33.0)], 'B', on('northlow'), on('northup'), 'the fallen house (it stands in A)'),
+        W('keeperstair', 'stair', 1.8, [(-9, 33.2), (-14, 27), (-12, 22), (-9.0, 19.0)], 'A', on('northup'), on('lighthouseroad'), "the keeper's timber stair (rotted in B)"),
+        W('cliffpath_n', 'path', 1.5, [(10.0, 38.0), (14.5, 40.5), (8.0, 42.0), (13.5, 44.0), (7.0, 46.0), (9.5, 48.0), (4.2, 49.5)], 'AB', on('northlow'), 2.0, 'the cliff path to the north landing'),
+        # --- the church headland
+        W('cemetery', 'street', 2.2, [(-33.0, 10.8), (-37, 13.2), (-47, 13.6), (-56, 11.5), (-57.5, 5.5), (-55, 1.5)], 'AB', CHURCH_Z, None, 'the cemetery garden path', js=['churchsq_n']),
+        W('cliffstair_w', 'path', 1.8, [(-55, 1.5), (-61, 0.5), (-58, -3), (-63, -5.5), (-57.5, -8.5), (-63, -11), (-66, -8.5)], 'AB', on('cemetery'), 0.6, 'the cliff stair to the sea caves'),
+        W('cavestair', 'stair', 1.6, [(-66.0, -8.0), (-62, -11), (-55, -9), (-52, -3), (-54, 3.5), (-48, 5.5), (-44, 1.0), (-45, 4.0)], 'AB', 0.6, on('church_in'), 'the cave stair to the crypt',
+          underground=True, js=['cliffstair_w']),
+        W('upperarch_s', 'street', 2.4, [(-33, 11.5), (-33.5, 17), (-34, 22)], 'B', on('churchsq_n'), None, 'the arch lane, south half (nets in A)'),
+        W('upperarch_n', 'street', 2.4, [(-34, 22), (-34.5, 26), (-33.5, 30)], 'A', on('upperarch_s'), on('northup'), 'the arch lane, north half (a fallen house in B)'),
+        # --- the shore
+        W('eastshore', 'shore', 1.6, [(45.0, yf(45.0) + 3.3), (50, -26.5), (54, -22.0), (55, -17.0), (52.5, -11.5), (52.5, -5.5), (50.5, -0.5), (47, 4.0), (44, 8.5)], 'B', QUAY_Z, on('olive'),
+          'the rocks of the east cove (under the tide in A)', js=['quay_e']),
+    ]
+    return out
+
+
+KEEP_OUT_BUT = {'hall': ('hallin',), 'crag': ('lighthouseroad',), 'church': ('church_in', 'cavestair'), 'cottage': ()}
+
+
+def keep_out():
+    """What no way may run through but its own (KEEP_OUT_BUT): the market hall, the crag of the lighthouse, the church, the keeper's cottage."""
+    def rect(h):
+        return box(h['c'][0] - h['w'] / 2, h['c'][1] - h['d'] / 2, h['c'][0] + h['w'] / 2, h['c'][1] + h['d'] / 2)
+    return {'hall': HALL.buffer(1.0), 'crag': Point(*spec.LIGHTHOUSE).buffer(spec.LIGHTHOUSE_CRAG_R), 'church': rect(spec.CHURCH), 'cottage': rect(spec.COTTAGE)}
+
+
+def crossings(ws):
+    """Pairs of ways whose lines cross without a declared join: a fault of the plan (two ways at different heights cross only as a bridge, and there are none)."""
+    declared = set()
+    for w in ws:
+        for k in ('js', 'je', 'jx'):
+            for o in w.get(k, []):
+                declared |= {(w['id'], o), (o, w['id'])}
+        for k in ('zs', 'ze'):
+            if isinstance(w.get(k), tuple):
+                declared |= {(w['id'], w[k][1]), (w[k][1], w['id'])}
+    lines = {w['id']: LineString(w['p']) for w in ws if not w.get('underground')}
+    ids = list(lines)
+    out = []
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            if (a, b) not in declared and lines[a].crosses(lines[b]):
+                out.append((a, b))
+    return out

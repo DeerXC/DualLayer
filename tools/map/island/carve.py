@@ -1,0 +1,118 @@
+"""Cutting the ways into the ground: each way gets a profile (its ends pinned, its grade held) and the ground round it follows."""
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial import cKDTree
+from shapely import contains_xy
+
+from . import terrain as T, ways as Wy, spec
+from .geo import densify, smooth_line, length_along
+
+
+def grade_limit(z, ds, gmax, pin0=True, pin1=True):
+    """The profile nearest to z that climbs no more than gmax per metre, with the pinned ends kept: cone bounds, then clamps forward and back (vectorised)."""
+    n = len(z); lim = gmax * ds; i = np.arange(n)
+    lo = np.full(n, -1e9); hi = np.full(n, 1e9)
+    if pin0:
+        lo = np.maximum(lo, z[0] - lim * i); hi = np.minimum(hi, z[0] + lim * i)
+    if pin1:
+        lo = np.maximum(lo, z[-1] - lim * (n - 1 - i)); hi = np.minimum(hi, z[-1] + lim * (n - 1 - i))
+    bad = lo > hi
+    if bad.any():
+        mid = 0.5 * (lo + hi); lo = np.where(bad, mid, lo); hi = np.where(bad, mid, hi)
+    z = np.clip(z, lo, hi)
+    for _ in range(30):
+        # forward: z[k] <= min over j<=k of z[j] + lim*(k-j), and >= max of z[j] - lim*(k-j)  (a running min/max of z - lim*i)
+        up = np.minimum.accumulate(z - lim * i) + lim * i
+        dn = np.maximum.accumulate(z + lim * i) - lim * i
+        z = np.clip(np.clip(z, dn, up), lo, hi)
+        r = z[::-1]
+        up = np.minimum.accumulate(r - lim * i) + lim * i
+        dn = np.maximum.accumulate(r + lim * i) - lim * i
+        z = np.clip(np.clip(r, dn, up), lo[::-1], hi[::-1])[::-1]
+        if np.all(np.abs(np.diff(z)) <= lim + 1e-9):
+            break
+    return z
+
+
+def resolve(pin, carved, p_end):
+    """A pinned height: a number, or the height of another way at its point nearest to p_end."""
+    if pin is None:
+        return None
+    if isinstance(pin, tuple):
+        o = carved[pin[1]]
+        return float(o['z'][int(np.argmin(np.hypot(*(o['p'] - p_end).T)))])
+    return float(pin)
+
+
+def profile(t, d, carved):
+    """The line of a way every 0.5 m and its height there."""
+    p = np.array(d['pts'], float)
+    if d['kind'] != 'stair' and d.get('flat') is None and len(p) >= 4:
+        p = smooth_line(p, 0.6)
+    p = densify(p, 0.5)
+    n = len(p); ds = 0.5
+    zs = resolve(d.get('zs'), carved, p[0]); ze = resolve(d.get('ze'), carved, p[-1])
+    s_ = length_along(p)
+    zt = T.sample(t['Hc'], p[:, 0], p[:, 1])
+    if d.get('flat') is not None:
+        z = np.full(n, float(d['flat']))
+    elif d['kind'] == 'stair':
+        z = np.linspace(zs if zs is not None else float(zt[0]), ze if ze is not None else float(zt[-1]), n)
+    else:
+        z = gaussian_filter1d(zt, 3.0 / ds, mode='nearest')
+        if zs is not None:
+            z = z + (zs - z[0]) * np.exp(-s_ / 12.0)
+        if ze is not None:
+            z = z + (ze - z[-1]) * np.exp(-(s_[-1] - s_) / 12.0)
+        for (hx, hy, hz) in d.get('hints', []):
+            j = int(np.argmin(np.hypot(p[:, 0] - hx, p[:, 1] - hy)))
+            z = z + (hz - z[j]) * np.exp(-np.abs(s_ - s_[j]) / 7.0)
+        z = grade_limit(z, ds, spec.GRADE[d['kind']], pin0=zs is not None, pin1=ze is not None)
+    w = dict(d); w['p'] = p; w['z'] = z; w['len'] = float(s_[-1])
+    w['maxgrade'] = float(np.abs(np.diff(z)).max() / ds) if n > 1 else 0.0
+    return w
+
+
+def cut(t, w, protect, done):
+    """Cut a way into the ground: its own width level with it, a shoulder that blends back to the ground. The shoulder never changes the ground of a way cut before
+    (`done`: their corridors), so a way does not undermine the lane beside it."""
+    H = t['Hc']; p, z = w['p'], w['z']
+    half = w['w'] / 2
+    sh = 2.6 if w['kind'] in ('street', 'ramp') else 1.7
+    mn = p.min(0) - half - sh - 1; mx = p.max(0) + half + sh + 1
+    win = T.window((mn[0], mn[1], mx[0], mx[1]))
+    gx = T.GX[win]; gy = T.GY[win]
+    dist, idx = cKDTree(p).query(np.c_[gx.ravel(), gy.ravel()])
+    dist = dist.reshape(gx.shape); idx = idx.reshape(gx.shape)
+    wgt = np.clip((half + sh - dist) / sh, 0, 1); wgt = wgt * wgt * (3 - 2 * wgt)
+    wgt = np.where(dist <= half, 1.0, wgt)
+    sub = H[win]
+    ok = t['land'][win] & ~protect[win] & ~(done[win] & (dist > half))
+    H[win] = np.where(ok, sub * (1 - wgt) + z[idx] * wgt, sub)
+    done[win] |= dist <= half + 0.2
+
+
+def run():
+    """The ground with every way cut into it: t['ways'] in the order of ways.ways()."""
+    t = T.ground()
+    H = t['Hc']
+    T.flatten_poly(t, Wy.SQUARE, spec.SQUARE_Z, 1.8)             # ground made level first
+    T.flatten_poly(t, Wy.HALL, spec.SQUARE_Z, 1.6)
+    T.flatten_poly(t, Wy.CHURCH_SQ, spec.CHURCH_Z, 2.5)
+    face = T.quay_face(T.GX)
+    quay = (T.GX >= -24) & (T.GX <= 45.5) & (T.GY >= face - 0.25) & (T.GY <= face + 7.0)
+    H[:] = np.where(quay, spec.QUAY_Z, H)
+    t['quay'] = quay
+    protect = quay.copy()
+    for poly in (Wy.SQUARE, Wy.HALL, Wy.CHURCH_SQ):
+        protect |= contains_xy(poly.buffer(0.2), T.GX, T.GY)
+    carved = {}
+    done = np.zeros(H.shape, bool)
+    for d in Wy.ways():
+        w = profile(t, d, carved)
+        if not (d.get('nocarve') or d.get('underground')):
+            cut(t, w, protect, done)
+        carved[d['id']] = w
+    t['ways'] = list(carved.values())
+    t['protect'] = protect
+    return t

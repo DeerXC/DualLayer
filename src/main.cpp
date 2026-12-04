@@ -81,9 +81,9 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
                     MB_OK | MB_ICONERROR);
         return 1;
     }
-    DL_LOG_INFO("Main", "town: %zu polygons, %zu materials, %zu places, %zu steps", town.polygons.size(),
-                town.materials.size(), town.places.size(), town.steps.size());
-
+    DL_LOG_INFO("Main", "town: %zu polygons, %zu materials, %zu places, %zu things", town.polygons.size(),
+                town.materials.size(), town.places.size(), town.things.size());
+        
     dl::Gpu gpu(town);
     if (!gpu.Init(window, config, adapter))
     {

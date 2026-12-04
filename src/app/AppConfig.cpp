@@ -64,6 +64,8 @@ void ApplyPlayerConfig(const Config& config, Player& player)
     settings.fallGravityScale = config.GetFloat("player", "fall_gravity_scale", settings.fallGravityScale);
     settings.jumpHeight = config.GetFloat("player", "jump_height", settings.jumpHeight);
     settings.stepHeight = config.GetFloat("player", "step_height", settings.stepHeight);
+    settings.clamberHeight = config.GetFloat("player", "clamber_height", settings.clamberHeight);
+    settings.clamberSeconds = config.GetFloat("player", "clamber_seconds", settings.clamberSeconds);
     player.SetSettings(settings);
 }
 

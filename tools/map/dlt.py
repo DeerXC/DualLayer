@@ -1,7 +1,7 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 6): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 8): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
-The format is the one of `tools/layout/city_model.py export` (its docstring is the description) and of `src/scene/Town.h`. This module has no other dependency than NumPy, so the study
-can write a town for the game (`dlmap export`, `dlmap play`) without the model of the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
+The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
+the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
 (the magic and the version, the counts under their limits, a polygon of 3 to 255 vertices on a material that exists, the moments 1 to 3, the plan as large as its size says, no byte
 after the end), and `tests/test_town.cpp` reads the real file the same way.
 
@@ -12,13 +12,12 @@ Little-endian, every number a float32 unless said otherwise:
     2 lights (A, B): to the light (3), its colour (3), the shade (3), the sky top (3), the horizon (3), the fog density
     materials (u32): name (u8 length, bytes), colour in A (3), in B (3), shines in A (u8), in B (u8)
     places (u32): name, x, y, z
-    streets (u32): name, kind (u8: 0 street, 1 stair, 2 lane), width, point count (u16), the points (x, y, z)
+    streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-3 the moments the way is open in, 1 A, 2 B, 3 both), width, point count (u16), the points (x, y, z)
     polygons (u32): moment (u8: 1 A, 2 B, 3 both), kind (u8: 0 solid, 1 terrain, 2 overlay, 3 water), material (u16), vertex count (u8), the vertices
-    things (u32): name, verb (u8), handle (3), box count (u16), the boxes: state (u8), moment (u8), material (u16), centre (3), half size (3), yaw
-    steps (u32): name, kind (u8: 0 a thing, 1 the lantern), x, y, z
-    emblems (u32): glyph, bell (names), x, y, z, size, shape (u8)
+    things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name), text (name), handle (3), box count (u16), the boxes: state (u8),
+        moment (u8), material (u16), centre (3), half size (3), yaw
     overlooks (u32): name, x, y, z, radius
-    lamps (u32): x, y, z, range, colour (3), intensity, flicker, moment (u8), kind (u8)
+    lamps (u32): x, y, z, range, colour (3), intensity, flicker, moment (u8)
     plan: cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes for A and nx * nz for B, row by row from z0 up, each row from x0 east
 """
 import math
@@ -27,13 +26,12 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 6
+VERSION = 8
 SOLID, TERRAIN, OVERLAY, WATER = 0, 1, 2, 3
 A, B, BOTH = 1, 2, 3
-VERBS = ("open", "push", "lay", "ring", "lower")
-STEP_THING, STEP_LANTERN = 0, 1
+VERBS = ("open", "push", "take", "give", "read")
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
-MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_EMBLEMS, MAX_OVERLOOKS, MAX_LAMPS, MAX_PLAN = 4000000, 1024, 1024, 1024, 64, 16, 64, 4096, 1024
+MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_OVERLOOKS, MAX_LAMPS, MAX_PLAN = 4000000, 1024, 1024, 1024, 64, 64, 4096, 1024
 
 # The light of the two moments (src/scene/Town.h Light): to the light, its colour, the shade, the sky top, the horizon, the fog. tests/test_style.cpp reads A_SUN_ELEVATION from this
 # file (its copy of the sun says KEEP IN SYNC). Why 14 degrees: the sun falls on a face in three hard tones (shaders/lighting.hlsli ToonRampEdge: none below a cosine of 0.14, 0.46 of
@@ -62,13 +60,18 @@ class DltError(ValueError):
     """A file or a town that the game would refuse."""
 
 
+def moments_of(open_):
+    """The moments mask (A 1, B 2) of a string such as 'AB' or 'A'."""
+    return (A if "A" in open_ else 0) | (B if "B" in open_ else 0)
+
+
 def _name(text):
     raw = text.encode("ascii", "replace")[:255]
     return struct.pack("<B", len(raw)) + raw
 
 
 class TownFile:
-    """A town as the game has it, to be written. Everything is a plain list; `add_material` and `add_polygons` keep the indices."""
+    """A town as the game has it, to be written. Everything is a plain list; `add_material` and `add_triangles` keep the indices."""
 
     def __init__(self, sea=-8.0):
         self.sea = float(sea)
@@ -81,15 +84,12 @@ class TownFile:
         self.index = {}
         self.places = []             # (name, x, y, z)
         self.streets = []            # (name, kind, width, points (n, 3))
-        self.poly_head = []          # (moment, kind, material, vertex count) as arrays, see add_polygons
-        self.poly_vertices = []      # the vertices of the same, (n, 3) arrays
         self.heads = []              # arrays (m, 3) of (moment, kind, material): one row for each triangle of a group
         self.tris = []               # arrays (m, 3, 3)
-        self.things = []             # (name, verb, handle, [(state, moment, material, centre, half, yaw)])
-        self.steps = []              # (name, kind, (x, y, z))
-        self.emblems = []
+        self.things = []             # (name, verb, handle, [(state, moment, material, centre, half, yaw)], item, after, text): item is what a take gives and a give needs (the page of a read),
+        #                              after the name of the thing that has to be open before this one is there ("" for none), text the line shown (a give has two, `given|refused`)
         self.overlooks = []
-        self.lamps = []              # (x, y, z, range, colour, intensity, flicker, moment, kind)
+        self.lamps = []              # (x, y, z, range, colour, intensity, flicker, moment)
         self.plan = None             # (cell, x0, z0, nx, nz, sheet A, sheet B)
 
     def add_material(self, name, a, b, shines_a=False, shines_b=False):
@@ -138,22 +138,16 @@ class TownFile:
             rec["v"] = tris.reshape(-1, 9)
             out += rec.tobytes()
         out += struct.pack("<I", len(self.things))
-        for name, verb, handle, boxes in self.things:
-            out += _name(name) + struct.pack("<B3fH", VERBS.index(verb), *handle, len(boxes))
+        for name, verb, handle, boxes, item, after, text in self.things:
+            out += _name(name) + struct.pack("<B", VERBS.index(verb)) + _name(item) + _name(after) + _name(text) + struct.pack("<3fH", *handle, len(boxes))
             for state, moment, material, centre, half, yaw in boxes:
                 out += struct.pack("<BBH7f", state, moment, material, *centre, *half, yaw)
-        out += struct.pack("<I", len(self.steps))
-        for name, kind, at in self.steps:
-            out += _name(name) + struct.pack("<B3f", kind, *at)
-        out += struct.pack("<I", len(self.emblems))
-        for glyph, bell, x, y, z, size, shape in self.emblems:
-            out += _name(glyph) + _name(bell) + struct.pack("<4fB", x, y, z, size, shape)
         out += struct.pack("<I", len(self.overlooks))
         for name, x, y, z, r in self.overlooks:
             out += _name(name) + struct.pack("<4f", x, y, z, r)
         out += struct.pack("<I", len(self.lamps))
-        for x, y, z, rng, col, inten, flick, moment, kind in self.lamps:
-            out += struct.pack("<8f", x, y, z, rng, *col, inten) + struct.pack("<fBB", flick, moment, kind)
+        for x, y, z, rng, col, inten, flick, moment in self.lamps:
+            out += struct.pack("<8f", x, y, z, rng, *col, inten) + struct.pack("<fB", flick, moment)
         if self.plan is None:
             raise DltError("the town has no plan (the game reads one)")
         cell, x0, z0, nx, nz, sheet_a, sheet_b = self.plan
@@ -245,36 +239,25 @@ def read(path_or_bytes):
     n_things = r.unpack("<I")[0]
     if n_things >= MAX_THINGS:
         raise DltError("%d things" % n_things)
-    things = []
+    things, afters = [], []
     for _ in range(n_things):
         name = r.name()
-        verb, hx, hy, hz, boxes = r.unpack("<B3fH")
-        if verb > 4 or boxes < 1:
+        verb = r.unpack("<B")[0]
+        item, after, text = r.name(), r.name(), r.name()
+        hx, hy, hz, boxes = r.unpack("<3fH")
+        if verb >= len(VERBS) or boxes < 1:
             raise DltError("thing %s: verb %d, %d boxes" % (name, verb, boxes))
+        if VERBS[verb] in ("take", "give") and not item:
+            raise DltError("thing %s: a take or a give with no item" % name)
+        afters.append((name, after))
         for _ in range(boxes):
             state, moment, mat, cx, cy, cz, hx2, hy2, hz2, yaw2 = r.unpack("<BBH7f")
             if state > 1 or not 1 <= moment <= 3 or mat >= len(materials) or hx2 <= 0 or hy2 <= 0 or hz2 <= 0:
                 raise DltError("thing %s: a box that the game refuses" % name)
         things.append(name)
-    n = r.unpack("<I")[0]
-    if n >= MAX_THINGS:
-        raise DltError("%d steps" % n)
-    steps = []
-    for _ in range(n):
-        name = r.name()
-        kind, x, y, z = r.unpack("<B3f")
-        if kind > 1:
-            raise DltError("step %s: kind %d" % (name, kind))
-        steps.append(name)
-    n = r.unpack("<I")[0]
-    if n >= MAX_EMBLEMS:
-        raise DltError("%d emblems" % n)
-    for _ in range(n):
-        r.name()
-        r.name()
-        _, _, _, size, shape = r.unpack("<4fB")
-        if shape > 2 or size <= 0:
-            raise DltError("an emblem that the game refuses")
+    for name, after in afters:
+        if after and after not in things:
+            raise DltError("thing %s comes after %s, which is not a thing" % (name, after))
     n = r.unpack("<I")[0]
     if n >= MAX_OVERLOOKS:
         raise DltError("%d overlooks" % n)
@@ -288,8 +271,8 @@ def read(path_or_bytes):
         raise DltError("%d lamps" % n)
     for _ in range(n):
         x, y, z, rng, cr, cg, cb, inten = r.unpack("<8f")
-        flick, moment, kind = r.unpack("<fBB")
-        if rng <= 0 or inten < 0 or not 1 <= moment <= 3 or kind > 4 or not all(math.isfinite(v) for v in (x, y, z)):
+        flick, moment = r.unpack("<fB")
+        if rng <= 0 or inten < 0 or not 1 <= moment <= 3 or not all(math.isfinite(v) for v in (x, y, z)):
             raise DltError("a lamp that the game refuses")
     cell, x0, z0, nx, nz = r.unpack("<3fHH")
     if not (cell > 0 and 0 < nx <= MAX_PLAN and 0 < nz <= MAX_PLAN):
@@ -303,5 +286,5 @@ def read(path_or_bytes):
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), moments=moments[1:].tolist(), triangles_only=tri_only,
-               things=things, steps=steps, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheets=sheets, bytes=len(data))
+               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheets=sheets, bytes=len(data))
     return out

@@ -16,7 +16,6 @@
 
 namespace dl::town
 {
-
 inline constexpr float kFlameLength = 0.34f; ///< UNITS: metres: how far above the base the embers rise at most
 // UNITS: metres: how far toward the goal they drift at the strongest lean
 inline constexpr float kFlameReach = 1.0f;
@@ -30,13 +29,6 @@ struct Flame
     float tilt = 0.0f;   ///< radians from upright: how far the embers reach
     float sparks = 0.0f; ///< 0 .. 1: how restless it is (how many embers)
 };
-
-/// The direction of the axis of the stream: the way the embers lean, by `tilt` toward `yaw`.
-inline Vec3 FlameAxis(const Flame& f)
-{
-    const float s = std::sin(f.tilt);
-    return {s * std::sin(f.yaw), std::cos(f.tilt), s * std::cos(f.yaw)};
-}
 
 /// Adds the embers over `base` (the top of the lantern). Returns the new count; nothing for a flame that is off or a
 /// table without room for kFlameObjects.
@@ -86,5 +78,4 @@ inline int AddFlame(scene::SceneObject* out, int count, int capacity, const Vec3
     }
     return count;
 }
-
 } // namespace dl::town

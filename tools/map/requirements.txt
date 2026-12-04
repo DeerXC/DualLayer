@@ -1,0 +1,10 @@
+numpy>=1.26
+scipy>=1.11
+shapely>=2.0
+scikit-image>=0.22
+networkx>=3.0
+pillow>=10
+matplotlib>=3.8
+# the preview renderer only (dlmap shot)
+numba>=0.59
+opencv-python-headless>=4.8

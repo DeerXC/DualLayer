@@ -64,7 +64,6 @@
 
 namespace dl
 {
-
 class Models
 {
   public:
@@ -156,28 +155,11 @@ class Models
     {
         m_debugView = view >= 0 && view < kDebugViewCount ? view : 0;
     }
-    int DebugView() const
-    {
-        return m_debugView;
-    }
-
-    /// True when the shadow map exists and the shadows are on.
-    bool ShadowsActive() const
-    {
-        return m_lighting.shadows && m_shadowDsv != nullptr;
-    }
-
     /// Seconds on the clock of the water and the lamps (it always runs): what a flicker outside the renderer must
     /// follow.
     float Time() const
     {
         return m_time;
-    }
-
-    /// How many draw calls the shadow pass of the last Draw made.
-    int ShadowDrawCalls() const
-    {
-        return m_shadowDraws;
     }
 
     void ToggleWireframe();
@@ -242,12 +224,6 @@ class Models
     void SetLantern(const DirectX::XMFLOAT3& centre, float radius)
     {
         m_lantern = DirectX::XMFLOAT4(centre.x, centre.y, centre.z, radius > 0.0f ? radius : 0.0f);
-    }
-
-    /// How many draw calls the last Draw made (for the title bar and the log).
-    int DrawCalls() const
-    {
-        return m_drawCalls;
     }
 
     /// True while a ripple runs (the switch guard does not refuse on top of a ripple).
@@ -438,5 +414,4 @@ class Models
     float m_rippleDistortion = 0.012f; // UNITS: screen (uv), how far the ring bends the picture
     DirectX::XMFLOAT2 m_rippleCenter = DirectX::XMFLOAT2(0.5f, 0.5f); // 0 .. 1 over the screen
 };
-
 } // namespace dl

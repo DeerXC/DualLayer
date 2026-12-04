@@ -1,0 +1,98 @@
+"""Facts of the plan that more than one module needs: a number written here is written nowhere else.
+
+The ways themselves are data in ways.py. Lengths are metres, x east, y north, z up (the exporter turns that into the game's x, y up, z north).
+"""
+# --- landmarks and fixed places
+LIGHTHOUSE = (-4.0, 14.0)          # centre of the tower
+LIGHTHOUSE_CRAG_R = 5.5            # ground kept clear round it
+LIGHTHOUSE_FOOT_R = 4.6            # ground levelled round the tower
+LIGHTHOUSE_DOOR = (3.0, 13.5)      # where the lighthouse road ends
+BELL_TOWER = (-37.0, 9.0)
+HALL = dict(c=(15.0, -0.3), w=14.0, d=6.2)
+CHURCH_SQUARE = (-33.0, 4.0)
+CHURCH_SQUARE_R = 7.5
+PIER_X = 9.2
+SEA_GATE_X = -27.0
+WRECK_XY = (-42.0, -34.0)
+FIRST_FRAME = (9.2, -34.5, 2.65)   # the eye on the pier, turned back to the town
+START_QUAY = (14.0, -23.0)         # the quay near the start, where the route solver begins
+
+COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6)               # the keeper's cottage on the summit
+CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0)
+
+# --- the seed of the houses in the lots (lots.py)
+HOUSE_SEED = 23
+
+# --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
+VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0)]       # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
+
+# --- heights of the levels
+QUAY_Z = 1.0
+SQUARE_Z = 8.3
+CHURCH_Z = 24.6
+SHEDROOF_Z = 5.3
+
+# --- the mole that closes the harbour (control points of a spline)
+MOLE = [(-27.0, -39.0), (-20, -42.5), (-8, -44.5), (6, -45.0), (20, -44.5), (34, -42.0), (44, -38.0), (50, -33.5), (54, -29.0)]
+
+# --- the heights speak (DESIGN 7.4, 11): the steepest way of each kind, as tan(angle) and in degrees
+GRADE = dict(street=0.445, ramp=0.50, stair=0.62, path=0.62, shore=0.62)
+GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32, shore=32)
+
+# --- Q1, the first question (DESIGN 8.1, 8.2): the heap, the harbour office, the crate, the pier, the gate, the Alba
+HEAP = dict(x0=-10.0, x1=-5.0, height=3.0)           # the heap of wreck across the quay, B only (T1)
+OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
+              door=(-2.4, -1.0), door_h=2.2,              # the door of the ground floor: open in A, a fallen beam across it in B
+              upper=(1.8, 3.2), sill=2.8, slab=0.3,       # the upper door: its sill is 2.8 m over the quay; a shutter in A
+              desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9)     # x0, x1, depth from the south wall (y0, y1)
+CRATE = dict(head_x=7.4, stop_x=2.5, half=0.6)          # T2: the crate of A (the stone of B, 1.2 m) slides along the old cradle to the foot of the upper door
+PIER_GAP = 4.6                                           # T3: the last metres of the pier that B has lost (more than any jump)
+PIER_LEN = 15.0                                         # the pier is 15 m: the mole is 18 m beyond the quay, and the end of the pier must not touch it
+HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4)
+WINCH_XY = (-22.6, -27.2)                                # the winch of the gate and the lock keeper at it
+GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
+ALBA = dict(x0=-23.5, x1=-13.5, width=3.6)               # her berth along the west quay once the gate is open (B), her deck 0.2 m over the quay
+
+# --- overlooks (DESIGN 7.6): where to look for the place, what it must show, where it faces
+# mode 'line': along y at the ground's height; 'quayline': along the quay face at a fixed z; 'way': along a way
+OVERLOOKS = [
+    dict(id='o1', mode='line', src=dict(x0=5.0, x1=25.1, y=-8.65), must=['harbour', 'lighthouse'], face=(0, -1), text='the harbour from the sea stair head'),
+    dict(id='o2', mode='quayline', src=dict(x0=25.0, x1=37.1, dy=7.3, z=SHEDROOF_Z), must=['harbour', 'lighthouse'], face=(0, -1), text='the whole harbour from the shed roofs'),
+    dict(id='o3', mode='way', src='lighthouseroad', must=['bell tower', 'lighthouse'], face=(-1, -0.2), frac=(0.6, 0.85),
+         text='the west from the top of the lighthouse road: the bell tower over the saddle, the lanes below, the sea'),
+    dict(id='o4', mode='way', src='northup', must=['bell tower', 'lighthouse'], face=(-0.6, -1), frac=(0.0, 0.2), text='the north-west lookout at the end of the upper lane'),
+    dict(id='o5', mode='way', src='cemetery', must=['bell tower'], face=(-1, 0), frac=(0.6, 1.0), text='the sunset side from the cemetery wall'),
+    dict(id='o6', mode='way', src='cliffpath_n', must=[], face=(0, 1), frac=(0.85, 1.0), text='the north landing'),
+]
+
+# --- what waits at a dead end, and what of the two moments a way holds (DESIGN 7.3, 7.7, 7.10)
+REWARD = {
+    'quay_w': "the lock keeper's hut and winch (Q1), the sea gate and the Alba's berth",
+    'pier': 'the carved bollard at the pier end (Q1 clue)',
+    'slip': 'the old cradle and the fair\'s crates at the slip head (a story)',
+    'hallin': 'the market hall inside: ledgers on the counter (Q2 clue, a story)',
+    'cliffpath_n': "the north landing: the whole north cliff in one view, and the keeper's boat (a story)",
+    'northlow': "the west end of the lower lane: a step over the north cliff and the sea, the child's chalk mark on the last wall (a story)",
+    'lighthouseroad': 'the lighthouse door (the finale)',
+    'shedroof': 'the roofs of the boat sheds: the whole harbour from above (an overlook) and a coil of rope (a story)',
+    'northup': 'the well court at the end of the upper lane: a well, a bench and the roofs below (a story)',
+    'masonwall': "the mason's wall in the olive terraces, his mark on its cap (Q2, a reward of exploring)",
+    'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
+}
+LAYER_CONTENT = {
+    'lowlane': "nets hung across the net-loft lane in A (Mira's empty hook); in B the rusted hooks and the tide line on the wall",
+    'northlow': "washing lines across the lane in A; in B the posts only, and the child's chalk marks",
+    'northup': 'the well court: a bucket and a person at the well in A; dry in B (a story, a clue of Q4)',
+    'fallenhouse': 'a house of A that in B has fallen down the slope: its rubble is the way',
+    'cavestair': 'a dark place: walked only by the light of the lantern; in B the names of that night on the crypt wall',
+}
+
+# --- tolerances of the paper checks
+JOIN_GAP_M = 4.5       # a declared join must be this close in plan
+JOIN_STEP_M = 0.45     # and within a step in height (DESIGN 11)
+
+
+def hall_bounds():
+    """(minx, miny, maxx, maxy) of the market hall's footprint."""
+    (cx, cy), w, d = HALL['c'], HALL['w'], HALL['d']
+    return tuple(round(v, 6) for v in (cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2))

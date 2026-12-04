@@ -1,46 +1,42 @@
 // Guidance.h - the help of the game: the lantern as compass (docs/DESIGN.md 10.3).
-// Goal:      the first step of the main path (scene/Town.h `steps`, in the order it is played) that is not done: a
-//            thing opened (scene/Things.h), or the lantern set down at its spot (scene/Lantern.h; once it has stood
-//            there it counts as done, also when it is taken up again). When every step is done the goal is the signal
-//            mast over the tower.
-// Flame:     always on. The flame of the lantern leans toward the goal by leanDegrees; after idleSeconds without
-//            progress it leans further (leanIdleDegrees) and throws sparks. It stands upright when the body is at the
-//            goal. It is a compass, not an answer: it points at the place, never at what to do there.
-// Progress:  a step done, a cell of kCell metres that the body has not stood in since the goal changed, or a new
+// Goal:      the nearest mark that has not been read (a Read thing of scene/Things.h that exists and is unread), of the
+//            question the player was last reading when there is one left of it, else of any question. It stays the goal
+//            until it is read. A place to read, never an act, a person or a thing to give: the help points at a clue.
+// Flame:     the embers of the lantern stand upright and calm while the player is going somewhere. After idleSeconds
+//            (30 s) without progress they drift toward the goal by leanDegrees, with some sparks; after
+//            ghostAfterSeconds (90 s) further (leanIdleDegrees) and restless. Progress puts them out again. They stand
+//            upright when the body is at the goal and when there is no goal. A compass, not an answer: it points at the
+//            place, never at what to do there.
+// Progress:  a new goal, a cell of kCell metres that the body has not stood in since the goal changed, or a new
 //            closest approach to the goal by kProgressMetres. A body that walks somewhere new is never helped; one that
 //            goes round and round is.
-// H:         the player asks for more, in three steps that the player escalates by pressing and by time without
-//            progress, never by distance to an answer. First press: the lantern is raised and a warm beam sweeps over
-//            the place for sweepSeconds. Second press during the sweep, and only after ghostAfterSeconds without
-//            progress (so the player has tried first): a faint frame round the thing to use, joined to the lantern by a
-//            thin line, for ghostSeconds. A press while it shows (and before the second step is allowed) puts it away.
-//            The third step of the design (the point of a suggested switch) is not built.
+// H:         the player asks for more, in steps that the player escalates by pressing and by time without progress,
+//            never by distance to an answer. First press: the lantern is raised and a warm beam sweeps over the place
+//            for sweepSeconds. Second press during the sweep, and only after ghostAfterSeconds without progress (so the
+//            player has tried first): a faint frame round the mark, joined to the lantern by a thin line, for
+//            ghostSeconds. A press while it shows (and before the second step is allowed) puts it away.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_guidance.cpp).
 // UNITS: metres, seconds, degrees in the settings, radians inside. Space: left-handed, +Y up.
 #pragma once
 
 #include "scene/Camera.h" // Vec3
 #include "scene/Flame.h"
-#include "scene/Lantern.h"
 #include "scene/SceneData.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 
-#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <unordered_set>
-#include <vector>
 
 namespace dl::town
 {
-
 struct GuidanceSettings
 {
     bool enabled = true;
-    float leanDegrees = 18.0f;       ///< UNITS: degrees the flame leans toward the goal
-    float leanIdleDegrees = 40.0f;   ///< UNITS: degrees after idleSeconds without progress
-    float idleSeconds = 30.0f;       ///< UNITS: seconds without progress before the flame grows restless
+    float leanDegrees = 18.0f;       ///< UNITS: degrees the embers lean toward the goal once they show (idleSeconds)
+    float leanIdleDegrees = 40.0f;   ///< UNITS: degrees after ghostAfterSeconds without progress
+    float idleSeconds = 30.0f;       ///< UNITS: seconds without progress before the embers show the way
     float sweepSeconds = 6.0f;       ///< UNITS: seconds the lantern stays raised after H
     float ghostAfterSeconds = 90.0f; ///< UNITS: seconds without progress before the second press of H shows the thing
     float ghostSeconds = 12.0f;      ///< UNITS: seconds the thing stays shown
@@ -53,12 +49,11 @@ class Guidance
     {
         None,  ///< only the flame
         Sweep, ///< the lantern raised, a beam over the place
-        Ghost, ///< a frame round the thing to use, joined to the lantern
+        Ghost, ///< a frame round the mark, joined to the lantern
     };
 
     static constexpr float kCell = 6.0f; ///< UNITS: metres: the side of a cell of ground (progress = a new cell)
     static constexpr float kProgressMetres = 4.0f; ///< UNITS: metres: a new closest approach counts from this much
-    static constexpr float kSpotReach = 3.5f;      ///< UNITS: metres from the spot at which a set-down lantern counts
     static constexpr float kArrived = 2.0f;        ///< UNITS: metres from the goal at which the flame stands upright
     static constexpr int kBeamObjects = 8;
     static constexpr int kGhostObjects = 22;
@@ -69,19 +64,6 @@ class Guidance
     {
         m_town = &town;
         SetSettings(settings);
-        m_thingOf.assign(town.steps.size(), -1);
-        for (std::size_t i = 0; i < town.steps.size(); ++i)
-        {
-            for (std::size_t k = 0; k < town.things.size(); ++k)
-            {
-                if (town.steps[i].kind == StepKind::Thing && town.things[k].name == town.steps[i].name)
-                {
-                    m_thingOf[i] = static_cast<int>(k);
-                }
-            }
-        }
-        m_done.assign(town.steps.size(), false);
-        m_lanternSet = false;
         m_goal = -1;
         m_tier = Tier::None;
         m_timer = 0.0f;
@@ -138,24 +120,21 @@ class Guidance
     }
 
     /// Once per frame. `walking`: the body walks and is not sinking (time stands still otherwise).
-    void Update(float dt, const Vec3& feet, const Things& things, const Lantern& lantern, bool walking)
+    void Update(float dt, const Vec3& feet, const Things& things, bool walking)
     {
-        m_feet = feet;
         if (m_town == nullptr || !m_settings.enabled)
         {
             m_goal = -1;
             m_tier = Tier::None;
             return;
         }
-        UpdateDone(things, lantern);
-        int goal = -1;
-        for (std::size_t i = 0; i < m_done.size() && goal < 0; ++i)
+        if (m_goal < 0 || things.IsRead(static_cast<std::size_t>(m_goal)) || !things.Exists(static_cast<std::size_t>(m_goal)))
         {
-            goal = m_done[i] ? -1 : static_cast<int>(i);
+            m_goal = PickGoal(things, feet);
         }
-        if (goal != m_goal)
+        if (m_goal != m_lastGoal)
         {
-            m_goal = goal; // a step was done: what was shown is over, the progress starts again
+            m_lastGoal = m_goal; // a mark was read, or one came to be: what was shown is over, the progress starts again
             m_tier = Tier::None;
             m_timer = 0.0f;
             m_idle = 0.0f;
@@ -170,7 +149,7 @@ class Guidance
         if (m_goal >= 0)
         {
             bool progress = m_visited.insert(CellOf(feet)).second;
-            const float d = Distance(feet, m_town->steps[static_cast<std::size_t>(m_goal)].at);
+            const float d = Distance(feet, m_town->things[static_cast<std::size_t>(m_goal)].handle);
             if (d < m_best - kProgressMetres)
             {
                 m_best = d;
@@ -187,40 +166,19 @@ class Guidance
                 }
             }
         }
-        const bool restless = m_goal >= 0 && m_idle >= m_settings.idleSeconds;
-        const float leanTarget = Radians(restless ? m_settings.leanIdleDegrees : m_settings.leanDegrees);
+        const bool shown = m_goal >= 0 && m_idle >= m_settings.idleSeconds;
+        const bool grown = m_goal >= 0 && m_idle >= m_settings.ghostAfterSeconds;
+        const float leanTarget = shown ? Radians(grown ? m_settings.leanIdleDegrees : m_settings.leanDegrees) : 0.0f;
         const float ease = 1.0f - std::exp(-3.0f * dt);
         m_lean += (leanTarget - m_lean) * ease;
-        m_sparks += ((restless ? 1.0f : 0.0f) - m_sparks) * ease;
+        m_sparks += ((grown ? 1.0f : (shown ? 0.5f : 0.0f)) - m_sparks) * ease;
         m_raise += ((m_tier != Tier::None ? 1.0f : 0.0f) - m_raise) * (1.0f - std::exp(-8.0f * dt));
     }
 
-    /// The index of the goal in town.steps, or -1 (every step done, or no guidance).
+    /// The index in town.things of the mark that is the goal, or -1 (every mark read, or no guidance).
     int Goal() const
     {
         return m_goal;
-    }
-
-    const Step* GoalStep() const
-    {
-        return m_goal >= 0 ? &m_town->steps[static_cast<std::size_t>(m_goal)] : nullptr;
-    }
-
-    /// How many steps are done.
-    int Done() const
-    {
-        int n = 0;
-        for (const bool d : m_done)
-        {
-            n += d ? 1 : 0;
-        }
-        return n;
-    }
-
-    /// True when step `k` of town.steps is done (the map lights the district of a solved step).
-    bool IsDone(int k) const
-    {
-        return k >= 0 && k < static_cast<int>(m_done.size()) && m_done[static_cast<std::size_t>(k)];
     }
 
     /// Seconds without progress on the goal.
@@ -240,20 +198,15 @@ class Guidance
         return m_raise;
     }
 
-    /// The point the flame leans toward: the handle or spot of the goal, else the signal mast; false when there is
-    /// none.
+    /// The point the flame leans toward: the handle of the mark that is the goal; false when there is none.
     bool Target(Vec3& at) const
     {
-        if (m_town == nullptr)
+        if (m_town == nullptr || m_goal < 0)
         {
             return false;
         }
-        if (m_goal >= 0)
-        {
-            at = m_town->steps[static_cast<std::size_t>(m_goal)].at;
-            return true;
-        }
-        return m_town->MastAt(at);
+        at = m_town->things[static_cast<std::size_t>(m_goal)].handle;
+        return true;
     }
 
     /// The flame of a lantern at `from`: it leans toward the goal; upright when `from` is at it. Off when the guidance
@@ -313,8 +266,7 @@ class Guidance
             return count;
         }
         // Ghost: a frame of thin edges round the thing, and a thin line of motes from the lantern to it
-        const Step& step = m_town->steps[static_cast<std::size_t>(m_goal)];
-        const Vec3 c{at.x, step.kind == StepKind::Thing ? at.y - 0.4f : at.y + 0.6f, at.z};
+        const Vec3 c{at.x, at.y - 0.4f, at.z}; // the handle is a metre over the floor: the frame stands round the mark
         constexpr float h = 0.9f;
         constexpr float w = 0.05f;
         const auto edge = [&](float x, float y, float z, float sx, float sy, float sz)
@@ -357,10 +309,8 @@ class Guidance
   private:
     const TownData* m_town = nullptr;
     GuidanceSettings m_settings;
-    std::vector<int> m_thingOf; ///< step -> index of its thing in town.things, or -1
-    std::vector<bool> m_done;
-    bool m_lanternSet = false; ///< the lantern has stood at its spot
     int m_goal = -1;
+    int m_lastGoal = -1; ///< the goal of the last frame: a change starts the progress again
     Tier m_tier = Tier::None;
     float m_timer = 0.0f; ///< seconds the sweep or the frame has left
     float m_raise = 0.0f;
@@ -368,7 +318,6 @@ class Guidance
     float m_sparks = 0.0f; ///< 0 .. 1, eased
     float m_idle = 0.0f;   ///< seconds without progress
     float m_best = 1.0e9f; ///< the closest the body has been to the goal
-    Vec3 m_feet{};
     std::unordered_set<long long> m_visited;
 
     static float Clamp(float v, float lo, float hi)
@@ -413,25 +362,30 @@ class Guidance
         o.layerMask = scene::kLayerBoth;
     }
 
-    void UpdateDone(const Things& things, const Lantern& lantern)
+    /// The nearest mark that exists and has not been read, of the page read last when one is left of it, else of any page; -1 when
+    /// there is none.
+    int PickGoal(const Things& things, const Vec3& feet) const
     {
-        for (std::size_t i = 0; i < m_done.size(); ++i)
+        int best = -1;
+        float bestD = 0.0f;
+        bool bestOnPage = false;
+        for (std::size_t i = 0; i < m_town->things.size(); ++i)
         {
-            const Step& step = m_town->steps[i];
-            if (step.kind == StepKind::Thing)
+            const ThingDef& t = m_town->things[i];
+            if (t.verb != Verb::Read || things.IsRead(i) || !things.Exists(i))
             {
-                m_done[i] = m_thingOf[i] >= 0 && things.Open(static_cast<std::size_t>(m_thingOf[i]));
+                continue;
             }
-            else
+            const bool onPage = !things.LastRead().empty() && t.item == things.LastRead();
+            const float d = Distance(feet, t.handle);
+            if (best < 0 || (onPage && !bestOnPage) || (onPage == bestOnPage && d < bestD))
             {
-                if (!lantern.Carried() && Distance(lantern.At(), step.at) <= kSpotReach)
-                {
-                    m_lanternSet = true; // it has stood there: done, whatever happens to it later
-                }
-                m_done[i] = m_lanternSet;
+                best = static_cast<int>(i);
+                bestD = d;
+                bestOnPage = onPage;
             }
         }
+        return best;
     }
 };
-
 } // namespace dl::town

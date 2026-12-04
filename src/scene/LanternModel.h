@@ -25,7 +25,6 @@ namespace dl::town
 inline constexpr int kLanternModelObjects = 12;         ///< the parts of the lantern itself
 inline constexpr int kLanternStandObjects = 4;          ///< the post a set-down lantern hangs from
 inline constexpr float kLanternGlassBelowHook = 0.275f; ///< UNITS: metres from the hook to the middle of the glass
-inline constexpr float kLanternFootBelowHook = 0.401f;  ///< UNITS: metres from the hook to the underside of the foot
 inline constexpr float kLanternStandArm = 0.16f;        ///< UNITS: metres from the pole of the post to the lantern
 
 namespace lantern_model_detail

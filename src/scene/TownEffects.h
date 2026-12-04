@@ -24,9 +24,9 @@ inline constexpr float kSeaSnap = 20.0f;                 ///< UNITS: metres: the
 inline constexpr float kSinkSeconds = 0.55f;             ///< UNITS: seconds a body sinks in water before it comes back
 inline constexpr float kRespawnRingSeconds = 0.8f;       ///< UNITS: seconds the ring of a return lasts
 
-/// Adds the sea at `level` (metres), ending at `northEdge` (z) to the north, to out[count ..). Returns the new count.
-/// Each layer has its own colour.
-inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capacity, float level, float northEdge)
+/// Adds the sea at `level` (metres), as far as the eye can see on every side (the island has sea all round), to
+/// out[count ..). Returns the new count. Each layer has its own colour.
+inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capacity, float level)
 {
     const float cx = kSeaSnap * std::floor(eye.x / kSeaSnap + 0.5f);
     const float cz = kSeaSnap * std::floor(eye.z / kSeaSnap + 0.5f);
@@ -34,20 +34,14 @@ inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capac
     const unsigned masks[2] = {scene::kLayerA, scene::kLayerB};
     for (int k = 0; k < 2 && out != nullptr && count >= 0 && count < capacity; ++k)
     {
-        const float north = cz + kSeaHalf < northEdge ? cz + kSeaHalf : northEdge;
-        const float south = cz - kSeaHalf;
-        if (north <= south)
-        {
-            break; // the eye is so far north that the sea is out of sight
-        }
         scene::SceneObject o{};
         o.shape = scene::ShapeKind::Cube;
         o.position[0] = cx;
         o.position[1] = level - 0.1f;
-        o.position[2] = 0.5f * (south + north);
+        o.position[2] = cz;
         o.scale[0] = 2.0f * kSeaHalf;
         o.scale[1] = 0.2f;
-        o.scale[2] = north - south;
+        o.scale[2] = 2.0f * kSeaHalf;
         for (int c = 0; c < 3; ++c)
         {
             o.colorSrgb[c] = colours[k][c];

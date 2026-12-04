@@ -1,0 +1,123 @@
+"""Triangle soup of the island: one list of triangles each with a colour, an emission, a role (what it is made of) and whether the body can stand on it; the palette.
+
+Colours are those of A; B is derived from them by the exporter (docs/CONVENTIONS.md: one palette with B derived from A).
+"""
+import math
+from contextlib import contextmanager
+
+import numpy as np
+
+# what a triangle is made of: the exporter makes a material of each role and colour (the names that start like the game's painted materials are painted by the game)
+ROLES = ['plaster', 'roof', 'stone', 'paving', 'rock', 'grass', 'sand', 'debris', 'wood', 'iron', 'glass', 'shutter', 'cloth', 'foliage', 'lit']
+ROLE_ID = {r: i for i, r in enumerate(ROLES)}
+COLOUR_STEP = 0.04          # colours are rounded to this when they become materials (a few hundred in the town)
+
+
+class Mesh:
+    """Triangles with a colour, an emission, a roughness k, a specular term, a role and a solid flag each."""
+
+    def __init__(self):
+        self.V = []; self.C = []; self.E = []; self.K = []; self.S = []; self.R = []; self.X = []
+        self.role = 'plaster'; self.solid = True
+
+    @contextmanager
+    def part(self, role, solid=True):
+        """What is emitted inside the block is made of `role` and is solid or only drawn."""
+        old = (self.role, self.solid)
+        self.role, self.solid = role, solid
+        try:
+            yield self
+        finally:
+            self.role, self.solid = old
+
+    def tri(self, a, b, c, col, e=0.0, k=0.5, spec=0.0):
+        self.V.append((a, b, c)); self.C.append(col); self.E.append(e); self.K.append(k); self.S.append(spec)
+        self.R.append(ROLE_ID['lit' if e > 0.05 else self.role]); self.X.append(self.solid and e <= 0.05)
+
+    def quad(self, a, b, c, d, col, e=0.0, k=0.5, spec=0.0):
+        self.tri(a, b, c, col, e, k, spec); self.tri(a, c, d, col, e, k, spec)
+
+    def box(self, c, size, ang, col, topcol=None, e=0.0, k=0.5, bottom=True, tilt=None):
+        """Box centred at c (x,y,z), size (sx along local x, sy local y, sz up), turned by ang about z; tilt=(about y, about x) optional."""
+        sx, sy, sz = size
+        ca, sa = math.cos(ang), math.sin(ang)
+        pts = []
+        for dz in (-0.5, 0.5):
+            for (dx, dy) in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)):
+                lx, ly, lz = dx * sx, dy * sy, dz * sz
+                if tilt is not None:
+                    tx_, ty_ = tilt
+                    lx, lz = lx * math.cos(tx_) + lz * math.sin(tx_), -lx * math.sin(tx_) + lz * math.cos(tx_)
+                    ly, lz = ly * math.cos(ty_) - lz * math.sin(ty_), ly * math.sin(ty_) + lz * math.cos(ty_)
+                pts.append((c[0] + lx * ca - ly * sa, c[1] + lx * sa + ly * ca, c[2] + lz))
+        b0, b1, b2, b3, t0, t1, t2, t3 = pts
+        self.quad(t0, t1, t2, t3, topcol or col, e, k)
+        for (p, q, r, s) in ((b0, b1, t1, t0), (b1, b2, t2, t1), (b2, b3, t3, t2), (b3, b0, t0, t3)):
+            self.quad(p, q, r, s, col, e, k)
+        if bottom:
+            self.quad(b0, b3, b2, b1, col, e, k)
+
+    def prism(self, poly, z0, z1, col, topcol=None, k=0.5, top=True):
+        pts = list(poly); n = len(pts)
+        for i in range(n):
+            a, b = pts[i], pts[(i + 1) % n]
+            self.quad((a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1), col, 0.0, k)
+        if top:
+            c = np.mean(pts, axis=0)
+            for i in range(n):
+                a, b = pts[i], pts[(i + 1) % n]
+                self.tri((c[0], c[1], z1), (a[0], a[1], z1), (b[0], b[1], z1), topcol or col, 0.0, k)
+
+    def cyl(self, c, r0, r1, z0, z1, col, n=14, k=0.4, cap=True, capcol=None, e=0.0):
+        for i in range(n):
+            a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+            p0 = (c[0] + r0 * math.cos(a0), c[1] + r0 * math.sin(a0), z0); p1 = (c[0] + r0 * math.cos(a1), c[1] + r0 * math.sin(a1), z0)
+            q0 = (c[0] + r1 * math.cos(a0), c[1] + r1 * math.sin(a0), z1); q1 = (c[0] + r1 * math.cos(a1), c[1] + r1 * math.sin(a1), z1)
+            self.quad(p0, p1, q1, q0, col, e, k)
+            if cap:
+                self.tri((c[0], c[1], z1), q0, q1, capcol or col, e, k)
+
+    def cone(self, c, r, z0, z1, col, n=12, k=0.5):
+        for i in range(n):
+            a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+            self.tri((c[0] + r * math.cos(a0), c[1] + r * math.sin(a0), z0), (c[0] + r * math.cos(a1), c[1] + r * math.sin(a1), z0), (c[0], c[1], z1), col, 0, k)
+
+    _ICO_V = None
+
+    @classmethod
+    def _ico(cls):
+        if cls._ICO_V is None:
+            t = (1 + 5 ** 0.5) / 2
+            v = [(-1, t, 0), (1, t, 0), (-1, -t, 0), (1, -t, 0), (0, -1, t), (0, 1, t), (0, -1, -t), (0, 1, -t), (t, 0, -1), (t, 0, 1), (-t, 0, -1), (-t, 0, 1)]
+            cls._ICO_V = [np.array(p) / np.linalg.norm(p) for p in v]
+        return cls._ICO_V
+
+    _ICO_F = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
+              (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
+
+    def blob(self, c, r, sq, col, rng, k=0.9, colvar=0.06):
+        """A low-poly leafy ball (flattened icosphere) with a little colour variation per face."""
+        v = self._ico()
+        jit = [1 + rng.uniform(-0.12, 0.12) for _ in v]
+        for (a, b, cc) in self._ICO_F:
+            P = [tuple(c + np.array([v[i][0] * r * jit[i], v[i][1] * r * jit[i], v[i][2] * r * sq * jit[i]])) for i in (a, b, cc)]
+            m = 1 + rng.uniform(-colvar, colvar)
+            self.tri(P[0], P[1], P[2], tuple(np.clip(np.array(col) * m, 0, 1)), 0, k)
+
+    def arrays(self):
+        """(V, C, E, K, S, role ids, solid) as arrays."""
+        return (np.array(self.V, np.float32), np.array(self.C, np.float32), np.array(self.E, np.float32), np.array(self.K, np.float32),
+                np.array(self.S, np.float32), np.array(self.R, np.uint8), np.array(self.X, bool))
+
+
+# ---------------------------------------------------------------------------------------------------- the colours of A
+
+P = dict(roof=[(0.74, 0.34, 0.20), (0.70, 0.30, 0.18), (0.78, 0.40, 0.24), (0.66, 0.30, 0.20)], flat=(0.80, 0.70, 0.55),
+         stone=(0.80, 0.74, 0.64), wood=(0.50, 0.34, 0.22), dark=(0.10, 0.09, 0.12), glass=(0.16, 0.18, 0.24), slate=(0.42, 0.40, 0.44),
+         pave=(0.76, 0.66, 0.52), quay=(0.80, 0.72, 0.60), rock=(0.62, 0.52, 0.44), grass=(0.56, 0.58, 0.30), scrub=(0.40, 0.52, 0.26),
+         olive=(0.50, 0.58, 0.40), pine=(0.28, 0.40, 0.26), cypress=(0.20, 0.32, 0.22), tide=(0.55, 0.50, 0.46))
+
+
+def plaster(col, rng):
+    """A plaster colour with a little variation; one draw from rng."""
+    return tuple(np.clip(np.array(col) * (1 + rng.uniform(-0.05, 0.05)), 0, 1))

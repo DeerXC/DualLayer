@@ -1,0 +1,97 @@
+"""Tests of the island generator, from the project root:  python -m unittest discover -s tools/map/tests
+
+They hold what the generator must keep: the same plan gives the same island, no house stands on a way, the moments share the ground and the houses, and the town file is read back
+by the rules of the game's parser. They do not play the game: that is tests/test_town.cpp, test_things.cpp and test_route.cpp.
+"""
+import math
+import os
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import dlt  # noqa: E402
+import town  # noqa: E402
+from island import checks, lots, spec, terrain, ways, world  # noqa: E402
+
+
+class IslandTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.t, cls.blds = world.build_world()
+
+    def test_paper_gate(self):
+        results, _ = checks.run(self.t, self.blds)
+        _, bad = checks.report(results)
+        self.assertEqual(bad, 0, [r for r in results if not r[1] and r[0] not in checks.KNOWN_OPEN])
+
+    def test_the_same_plan_gives_the_same_island(self):
+        t2, b2 = world.build_world()
+        self.assertTrue(np.array_equal(self.t["Hc"], t2["Hc"]))
+        self.assertTrue(all(np.array_equal(a["p"], b["p"]) and np.array_equal(a["z"], b["z"]) for a, b in zip(self.t["ways"], t2["ways"])))
+        for moment in "AB":
+            a = world.objects(self.t, self.blds, moment, world.shared(self.t, self.blds))
+            b = world.objects(t2, b2, moment, world.shared(t2, b2))
+            self.assertTrue(np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]))
+
+    def test_no_house_stands_on_a_way(self):
+        named = ("office", "hut", "hall", "church", "tower", "cottage")
+        bad = [b["row"] for b in self.blds if b["kind"] not in named and b["row"] not in ("quay", "gate") and lots.on_a_way(b, self.t["ways"])]
+        self.assertEqual(bad, [])
+
+    def test_the_moments_share_the_ground_and_the_houses(self):
+        sh = world.shared(self.t, self.blds)
+        a = world.objects(self.t, self.blds, "A", sh)
+        b = world.objects(self.t, self.blds, "B", sh)
+        (v, _c, *_), mask = town.merge(a, b)
+        both = int((mask == dlt.BOTH).sum())
+        self.assertGreater(both, 0.8 * len(v))          # most of the island is the same in both moments
+        self.assertGreater(int((mask == dlt.A).sum()), 100)
+        self.assertGreater(int((mask == dlt.B).sum()), 100)
+
+    def test_no_way_crosses_another_without_a_join(self):
+        self.assertEqual(ways.crossings(self.t["ways"]), [])
+
+    def test_the_level_ground_is_merged(self):
+        """Level cells of one material are drawn as rectangles: the ground has fewer triangles than two per cell."""
+        from island import ground
+        cols, role, kcell = ground.colours(self.t, self.t["paved"], self.t["stairm"])
+        V, *_ = ground.triangles(self.t, cols, role, kcell)
+        cells = int((self.t["d_out"] < ground.RING).sum())
+        self.assertLess(len(V), 0.92 * 2 * cells)
+
+    def test_the_scripted_walk_stays_on_the_pier(self):
+        """tools/check.ps1 holds W and D together for 0.8 s (about 3.5 m) from the start, which is on a pier 2.4 m wide with the sea on both sides. The walk is along the pier,
+        back toward the quay, and drifts less than 0.9 m sideways (W alone or D alone, as before the start was on the pier, drops into the sea)."""
+        yaw, _pitch = town.first_frame()
+        forward = np.array([math.sin(yaw), math.cos(yaw)])          # (x, z) of the game; the island's y is the game's z
+        right = np.array([math.cos(yaw), -math.sin(yaw)])
+        both = forward + right
+        both /= np.linalg.norm(both)
+        for name, direction in (("W", forward), ("D", right)):
+            end = np.array(spec.FIRST_FRAME[:2]) + 3.5 * direction
+            self.assertGreater(abs(end[0] - spec.PIER_X), 1.2, name + " alone leaves the pier: the check must not use it")
+        end = np.array(spec.FIRST_FRAME[:2]) + 3.5 * both
+        self.assertLess(abs(end[0] - spec.PIER_X), 0.9)
+        self.assertGreater(both[1], 0.9)                             # toward the quay
+        self.assertLess(end[1], terrain.quay_face(spec.PIER_X))      # and still on the pier
+
+    def test_the_town_file_is_read_back(self):
+        made = town.make_town()
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "town.dlt")
+            made.write(path)
+            summary = dlt.read(path)
+        self.assertEqual(len(summary["things"]), 8)
+        self.assertEqual(summary["start"], 1)
+        self.assertGreater(summary["polygons"], 100000)
+        names = [s[0] for s in summary["streets"]]
+        self.assertIn("the pier", names)
+        pier = next(s for s in summary["streets"] if s[0] == "the pier")
+        self.assertEqual((pier[1] >> 2) & 3, 3)           # open in both moments
+
+
+if __name__ == "__main__":
+    unittest.main()

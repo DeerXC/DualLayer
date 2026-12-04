@@ -1,19 +1,21 @@
 // test_guidance.cpp - tests of the help of the game, the lantern as compass (no window, no GPU): src/scene/Guidance.h
-// and src/scene/Flame.h, on a small town made here: three steps: a door (a thing, handle at z 20), the lantern (a
-// platform at z 40), a bell (a thing at z 60); a mast with three emblems over x 0, z 90. g++ -std=c++20 -O2 -Wall
-// -Wextra -I src tests/test_guidance.cpp -o test_guidance MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only
-// guidance
-// What is checked: 1. the goal: the first step that is not done, in order; a thing is done when it is open; the lantern
-//   when it has stood at its spot (and stays done when it is taken up); the signal mast when every step is done; none
-//   when the guidance is off 2. the flame: on, leaning toward the goal (its bearing) by leanDegrees; restless (further,
-//   with more embers) after idleSeconds without progress; calm again after progress; upright at the goal; the same for
-//   the lantern set down 3. progress: a body that keeps reaching new ground is never idle; one that stands or goes
-//   round in one place is; a step done starts the count again 4. H: the first press raises the lantern and sweeps a
-//   beam for sweepSeconds; a second press puts it away unless the player has been stuck for ghostAfterSeconds, when it
-//   shows a frame round the thing and a line to it for ghostSeconds; a step done puts everything away; nothing without
-//   a goal or without room in the table 5. the flame as objects (embers): the one that stays, and five that drift
-//   toward the bearing, further when the lean is more, and only some of them unless it is restless; the avatar and the
-//   set-down lantern carry it
+// and src/scene/Flame.h, on a small town made here: a door that opens (z -40) and four marks to read: two of the
+// question Q1 (z 20 and z 60), one of Q2 (z 90) and one of Q2 that is there only after the door is open (z 30).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_guidance.cpp -o test_guidance
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only guidance
+// What is checked: 1. the goal: the nearest mark that exists and has not been read; a mark that is there only after
+//   a door is open is not a goal before; after a mark is read the nearest of the same question comes first, even when
+//   a mark of another question is nearer; when every mark is read there is no goal, the flame stands upright and H
+//   does nothing; none when the guidance is off 2. the flame: upright and calm at the start and while the player
+//   goes somewhere new; after idleSeconds without progress leaning toward the goal (its bearing) by leanDegrees with
+//   some sparks, after ghostAfterSeconds further and restless; calm again after progress; upright at the goal; the
+//   same for the lantern set down 3. progress: a body that keeps reaching new ground is
+//   never idle; one that stands or goes round in one place is; a new goal starts the count again 4. H: the first
+//   press raises the lantern and sweeps a beam for sweepSeconds; a second press puts it away unless the player has
+//   been stuck for ghostAfterSeconds, when it shows a frame round the mark and a line to it for ghostSeconds; a mark
+//   read puts everything away; nothing without a goal or without room in the table 5. the flame as objects (embers):
+//   the one that stays, and five that drift toward the bearing, further when the lean is more, and only some of them
+//   unless it is restless; the avatar and the set-down lantern carry it
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -47,8 +49,16 @@ float Degrees(float radians)
     return radians * 57.29578f;
 }
 
-/// A town of three steps. The door and the bell are things with one box each; the platform of the lantern is a floor of
-/// A.
+enum Thing
+{
+    kDoor = 0,
+    kMark20 = 1,
+    kMark60 = 2,
+    kMark90 = 3,
+    kLate = 4,
+};
+
+/// A town of a door and four marks (see the header). The platform of the lantern is a floor of A.
 struct World
 {
     tn::TownData town;
@@ -60,27 +70,28 @@ struct World
     tn::Lantern lantern;
     tn::Guidance guidance;
 
+    static tn::ThingDef Make(const char* name, tn::Verb verb, float z, const char* item = "", const char* after = "")
+    {
+        tn::ThingDef d;
+        d.name = name;
+        d.verb = verb;
+        d.item = item;
+        d.after = after;
+        d.text = "A LINE.";
+        d.handle = {0.0f, 1.1f, z};
+        d.boxes.push_back({0, 3, 0, {0.0f, 1.0f, z + 3.0f}, {0.1f, 0.1f, 0.1f}, 0.0f});
+        d.boxes.push_back({1, 3, 0, {0.0f, 1.0f, z + 3.0f}, {1.0f, 1.0f, 0.2f}, 0.0f});
+        return d;
+    }
+
     explicit World(const tn::GuidanceSettings& settings = {}) : moments(&a, &b)
     {
         town.materials.push_back(tn::Material{});
-        for (const auto& [name, z] : {std::pair<const char*, float>{"door", 20.0f}, {"bell", 60.0f}})
-        {
-            tn::ThingDef d;
-            d.name = name;
-            d.handle = {0.0f, 1.1f, z};
-            d.boxes.push_back({1, 3, 0, {0.0f, 1.0f, z + 3.0f}, {1.0f, 1.0f, 0.2f}, 0.0f});
-            town.things.push_back(d);
-        }
-        town.steps.push_back({"door", tn::StepKind::Thing, {0.0f, 1.1f, 20.0f}});
-        town.steps.push_back({"lantern", tn::StepKind::Lantern, {10.0f, 3.0f, 40.0f}});
-        town.steps.push_back({"bell", tn::StepKind::Thing, {0.0f, 1.1f, 60.0f}});
-        for (const char* glyph : {"well", "cliff", "lock"})
-        {
-            tn::Emblem e;
-            e.glyph = glyph;
-            e.at = {0.0f, 60.0f, 90.0f};
-            town.emblems.push_back(e);
-        }
+        town.things.push_back(Make("door", tn::Verb::Open, -40.0f));
+        town.things.push_back(Make("mark20", tn::Verb::Read, 20.0f, "Q1"));
+        town.things.push_back(Make("mark60", tn::Verb::Read, 60.0f, "Q1"));
+        town.things.push_back(Make("mark90", tn::Verb::Read, 90.0f, "Q2"));
+        town.things.push_back(Make("late", tn::Verb::Read, 30.0f, "Q2", "door"));
         a.Add({-15.0f, 3.0f, 35.0f}, {-15.0f, 3.0f, 45.0f}, {15.0f, 3.0f, 45.0f}); // the platform of the lantern, in A
         a.Add({-15.0f, 3.0f, 35.0f}, {15.0f, 3.0f, 45.0f}, {15.0f, 3.0f, 35.0f});
         a.Build();
@@ -92,7 +103,8 @@ struct World
     World(const World&) = delete;
     World& operator=(const World&) = delete;
 
-    void Open(int thing)
+    /// E at the handle of the thing, standing there in A.
+    void Use(int thing)
     {
         const tn::ThingDef& d = town.things[static_cast<std::size_t>(thing)];
         const Vec3 feet{d.handle.x, d.handle.y - 1.1f, d.handle.z};
@@ -105,7 +117,7 @@ struct World
     {
         for (int i = 0; i < static_cast<int>(std::lround(seconds * 10.0f)); ++i)
         {
-            guidance.Update(0.1f, feet, things, lantern, walking);
+            guidance.Update(0.1f, feet, things, walking);
         }
     }
 };
@@ -114,76 +126,86 @@ void TestGoal()
 {
     World w;
     const Vec3 at{0.0f, 0.0f, 0.0f};
-    w.guidance.Update(0.1f, at, w.things, w.lantern, true);
-    CHECK(w.guidance.Goal() == 0 && w.guidance.Done() == 0 && w.guidance.GoalStep()->name == "door");
-    w.Open(0);
-    w.guidance.Update(0.1f, at, w.things, w.lantern, true);
-    CHECK(w.guidance.Goal() == 1 && w.guidance.Done() == 1 && w.guidance.GoalStep()->kind == tn::StepKind::Lantern);
-    // the lantern set down far from its spot is not the step; at its spot it is, and it stays done when it is taken up
-    const Vec3 north{0.0f, 0.0f, 1.0f};
-    CHECK(w.lantern.Use({0.0f, 3.0f, 36.0f}, true, north, 0, kR, w.moments) == tn::Lantern::Result::Put);
-    w.guidance.Update(0.1f, at, w.things, w.lantern, true);
-    CHECK(w.guidance.Goal() == 1);
-    w.lantern.Reset(w.moments);
-    CHECK(w.lantern.Use({10.0f, 3.0f, 38.5f}, true, north, 0, kR, w.moments) == tn::Lantern::Result::Put);
-    w.guidance.Update(0.1f, at, w.things, w.lantern, true);
-    CHECK(w.guidance.Goal() == 2 && w.guidance.Done() == 2);
-    w.lantern.Reset(w.moments);
-    w.guidance.Update(0.1f, at, w.things, w.lantern, true);
-    CHECK(w.guidance.Goal() == 2); // taken up again: still done
-    w.Open(1);
-    w.guidance.Update(0.1f, at, w.things, w.lantern, true);
-    CHECK(w.guidance.Goal() == -1 && w.guidance.GoalStep() == nullptr && w.guidance.Done() == 3);
-    // every step done: the flame leans toward the signal mast over the tower
+    w.guidance.Update(0.1f, at, w.things, true);
+    CHECK(w.guidance.Goal() == kMark20); // the nearest mark; the door is not a mark, the late mark is not there yet
+    // reading it: the nearest mark of the same question comes first, even when one of another question is nearer
+    w.Use(kMark20);
+    CHECK(w.things.IsRead(kMark20) && w.things.LastRead() == "Q1");
+    w.guidance.Update(0.1f, {0.0f, 0.0f, 85.0f}, w.things, true);
+    CHECK(w.guidance.Goal() == kMark60); // (the mark of Q2 at z 90 is 5 m away; Q1 is the question read last)
+    w.Use(kMark60);
+    w.guidance.Update(0.1f, at, w.things, true);
+    CHECK(w.guidance.Goal() == kMark90); // no mark of Q1 left: any question
+    // a mark that comes with a door: not a goal before, a goal (the nearest) after
+    w.Use(kDoor);
+    w.guidance.Update(0.1f, {0.0f, 0.0f, 25.0f}, w.things, true);
+    CHECK(w.guidance.Goal() == kMark90); // the goal stays until it is read
+    w.Use(kMark90);
+    w.guidance.Update(0.1f, {0.0f, 0.0f, 25.0f}, w.things, true);
+    CHECK(w.guidance.Goal() == kLate && w.things.LastRead() == "Q2");
+    w.Use(kLate);
+    w.guidance.Update(0.1f, at, w.things, true);
+    CHECK(w.guidance.Goal() == -1);
+    // every mark read: no target, the flame stands upright and calm, and H does nothing
     Vec3 target;
-    CHECK(w.guidance.Target(target) && Near(target.z, 90.0f, 1e-4f));
-    const tn::Flame f = w.guidance.FlameFrom({0.0f, 0.0f, 0.0f});
-    CHECK(f.on && Near(f.yaw, 0.0f, 1e-4f));
+    CHECK(!w.guidance.Target(target));
+    const tn::Flame f = w.guidance.FlameFrom(at);
+    CHECK(f.on && f.tilt == 0.0f && f.sparks == 0.0f);
+    w.guidance.Press();
+    CHECK(w.guidance.GetTier() == tn::Guidance::Tier::None);
     tn::GuidanceSettings off;
     off.enabled = false;
     World o(off);
-    o.guidance.Update(0.1f, at, o.things, o.lantern, true);
+    o.guidance.Update(0.1f, at, o.things, true);
     CHECK(o.guidance.Goal() == -1 && !o.guidance.FlameFrom(at).on);
     o.guidance.Press();
     CHECK(o.guidance.GetTier() == tn::Guidance::Tier::None);
+    // a restart: nothing is read, the first goal comes back
+    w.things.Reset(w.moments, w.traces);
+    w.guidance.Update(0.1f, at, w.things, true);
+    CHECK(w.guidance.Goal() == kMark20 && w.things.LastRead().empty());
 }
 
 void TestFlame()
 {
     World w;
-    const Vec3 start{0.0f, 0.0f, 0.0f}; // the door is 20 m north
-    w.guidance.Update(0.1f, start, w.things, w.lantern, true);
-    // always on, leaning toward the goal; it gets to the lean by easing
+    const Vec3 start{0.0f, 0.0f, 0.0f}; // the first mark is 20 m north
+    w.guidance.Update(0.1f, start, w.things, true);
+    // on, but upright and calm: the first minutes are the player's own
     w.Stand(4.0f, start);
     tn::Flame f = w.guidance.FlameFrom(start);
+    CHECK(f.on && f.tilt < 0.02f && f.sparks < 0.02f);
+    w.Stand(31.0f, start); // 30 s without progress: it shows the way, gently
+    CHECK(w.guidance.IdleSeconds() > 30.0f);
+    f = w.guidance.FlameFrom(start);
     CHECK(f.on && Near(f.yaw, 0.0f, 1e-4f));
-    CHECK(Near(Degrees(f.tilt), 18.0f, 1.0f) && f.sparks < 0.1f);
+    CHECK(Near(Degrees(f.tilt), 18.0f, 1.0f) && f.sparks > 0.3f && f.sparks < 0.7f);
     // the bearing follows where the body is: the goal at (0, 20) seen from the east is to the north-west
     f = w.guidance.FlameFrom({20.0f, 0.0f, 20.0f});
     CHECK(Near(f.yaw, -1.5707963f, 1e-3f));
     f = w.guidance.FlameFrom({0.0f, 0.0f, 40.0f});
     CHECK(Near(std::fabs(f.yaw), 3.1415927f, 1e-3f)); // the goal is behind
     // at the goal the flame stands upright; two metres off it leans again
-    f = w.guidance.FlameFrom({0.0f, 0.0f, 19.5f});
+    f = w.guidance.FlameFrom({0.0f, 1.1f, 19.5f});
     CHECK(f.tilt < 0.02f && f.sparks < 0.02f);
     f = w.guidance.FlameFrom({0.0f, 0.0f, 14.0f});
     CHECK(Near(Degrees(f.tilt), 18.0f, 1.0f));
-    // restless after 30 s without progress: further, and with sparks
-    w.Stand(34.0f, start);
-    CHECK(w.guidance.IdleSeconds() > 30.0f);
+    // restless after 90 s without progress: further, and with more sparks
+    w.Stand(62.0f, start);
+    CHECK(w.guidance.IdleSeconds() > 90.0f);
     f = w.guidance.FlameFrom(start);
     CHECK(Near(Degrees(f.tilt), 40.0f, 1.5f) && f.sparks > 0.9f);
-    // progress calms it: new ground
+    // progress calms it: new ground, and it stands upright again
     for (int i = 1; i <= 6; ++i)
     {
         w.Stand(1.0f, {0.0f, 0.0f, 7.0f * static_cast<float>(i) * 0.3f});
     }
     w.Stand(6.0f, {0.0f, 0.0f, 6.0f});
     f = w.guidance.FlameFrom(start);
-    CHECK(Near(Degrees(f.tilt), 18.0f, 1.5f) && f.sparks < 0.1f);
+    CHECK(f.tilt < 0.05f && f.sparks < 0.05f);
     // time stands still while the body does not walk (the map is open)
     World p;
-    p.guidance.Update(0.1f, start, p.things, p.lantern, true);
+    p.guidance.Update(0.1f, start, p.things, true);
     p.Stand(100.0f, start, false);
     CHECK(p.guidance.IdleSeconds() < 1.0f);
 }
@@ -193,7 +215,7 @@ void TestProgress()
     {
         World w; // always new ground: never idle
         const Vec3 begin{0.0f, 0.0f, -60.0f};
-        w.guidance.Update(0.1f, begin, w.things, w.lantern, true);
+        w.guidance.Update(0.1f, begin, w.things, true);
         float idle = 0.0f;
         for (int step = 0; step < 40; ++step)
         {
@@ -205,7 +227,7 @@ void TestProgress()
     {
         World w; // going round in one cell is not progress
         const Vec3 begin{0.0f, 0.0f, 0.0f};
-        w.guidance.Update(0.1f, begin, w.things, w.lantern, true);
+        w.guidance.Update(0.1f, begin, w.things, true);
         w.Stand(2.0f, begin);
         for (int i = 0; i < 40; ++i)
         {
@@ -214,15 +236,15 @@ void TestProgress()
         CHECK(w.guidance.IdleSeconds() > 35.0f);
     }
     {
-        World w; // a step done: the count starts again, and what was shown is put away
+        World w; // a mark read: the count starts again, and what was shown is put away
         const Vec3 at{0.0f, 0.0f, 0.0f};
-        w.guidance.Update(0.1f, at, w.things, w.lantern, true);
+        w.guidance.Update(0.1f, at, w.things, true);
         w.Stand(40.0f, at);
         w.guidance.Press();
         CHECK(w.guidance.GetTier() == tn::Guidance::Tier::Sweep && w.guidance.IdleSeconds() > 30.0f);
-        w.Open(0);
+        w.Use(kMark20);
         w.Stand(0.2f, at);
-        CHECK(w.guidance.Goal() == 1 && w.guidance.GetTier() == tn::Guidance::Tier::None &&
+        CHECK(w.guidance.Goal() == kMark60 && w.guidance.GetTier() == tn::Guidance::Tier::None &&
               w.guidance.IdleSeconds() < 1.0f);
     }
 }
@@ -233,7 +255,7 @@ void TestPress()
     SceneObject table[64] = {};
     {
         World w; // first press: the lantern is raised, a beam sweeps, and it ends by itself after 6 s
-        w.guidance.Update(0.1f, at, w.things, w.lantern, true);
+        w.guidance.Update(0.1f, at, w.things, true);
         CHECK(w.guidance.GetTier() == tn::Guidance::Tier::None && w.guidance.AddDraw(table, 0, 64, 0.0f, at) == 0);
         w.guidance.Press();
         CHECK(w.guidance.GetTier() == tn::Guidance::Tier::Sweep);
@@ -259,8 +281,8 @@ void TestPress()
         CHECK(w.guidance.GetTier() == tn::Guidance::Tier::Sweep);
     }
     {
-        World w; // stuck for 90 s: the second press shows the thing, a frame round the handle and a line to it
-        w.guidance.Update(0.1f, at, w.things, w.lantern, true);
+        World w; // stuck for 90 s: the second press shows the mark, a frame round the handle and a line to it
+        w.guidance.Update(0.1f, at, w.things, true);
         w.Stand(95.0f, at);
         w.guidance.Press();
         w.guidance.Press();
@@ -292,25 +314,16 @@ void TestPress()
         CHECK(w.guidance.GetTier() == tn::Guidance::Tier::Ghost); // still stuck: it can be shown again
         w.guidance.Press();
         CHECK(w.guidance.GetTier() == tn::Guidance::Tier::None); // a press while it shows puts it away
-        // the frame of the lantern step stands on the platform
-        w.Open(0);
-        w.guidance.Update(0.1f, at, w.things, w.lantern, true);
-        w.Stand(95.0f, at);
-        w.guidance.Press();
-        w.guidance.Press();
-        w.guidance.AddDraw(table, 0, 64, 0.0f, hand);
-        CHECK(std::fabs(table[0].position[2] - 40.0f) <= 1.0f);
     }
     {
-        World w; // nothing without a goal, nothing without room
-        w.Open(0);
-        w.Open(1);
-        w.guidance.Update(0.1f, at, w.things, w.lantern, true); // the lantern step is not done: still a goal
-        CHECK(w.guidance.Goal() == 1);
+        World w; // nothing without room, nothing without a goal
+        w.guidance.Update(0.1f, at, w.things, true);
         w.guidance.Press();
         CHECK(w.guidance.AddDraw(table, 60, 64, 0.0f, at) == 60 && w.guidance.AddDraw(nullptr, 0, 64, 0.0f, at) == 0);
-        w.lantern.Use({10.0f, 3.0f, 38.5f}, true, {0.0f, 0.0f, 1.0f}, 0, kR, w.moments);
-        w.guidance.Update(0.1f, at, w.things, w.lantern, true);
+        w.Use(kMark20);
+        w.Use(kMark60);
+        w.Use(kMark90);
+        w.guidance.Update(0.1f, at, w.things, true);
         CHECK(w.guidance.Goal() == -1);
         w.guidance.Press();
         CHECK(w.guidance.GetTier() == tn::Guidance::Tier::None);

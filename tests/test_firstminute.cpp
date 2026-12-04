@@ -1,26 +1,22 @@
-// test_firstminute.cpp - the first minute of the game, proved on the town (no window, no GPU). Reads data/town.dlt
+// test_firstminute.cpp - the first minute of the game, proved on the harbour (no window, no GPU). Reads data/town.dlt
 // (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_firstminute.cpp -o test_firstminute
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only firstminute
-// Why: a player who does not press a help key must still know what the game asks (docs/DESIGN.md 2, principle 5; 10.6).
-// The goal is the signal mast over the bell tower with its three dark lamps. The sea wall 8 m in front of the quay
-// hides the tower itself in both moments, so the test casts the rays and measures the first frame. What is checked:
-//   1. the rays: from the camera of the first frame, and from the eye, every lamp is seen (nothing of the town in the
-//      way) in the moment the game starts in and in the other; the wall does hide the tower itself (the reason for the
-//      mast)
-//   2. the first frame: for the lenses of 60, 70 and 90 degrees and the screens 16:9, 16:10 and 4:3, the three lamps,
-//      the winch of the sea gate and the heap of the quay are all inside the picture
-//   3. the lamps: three, dark at the start, each named for the bell of one keeper and no two the same, each with its
-//      own shape; on a copy of the town given those three bells, each bell lights its own lamp and no other; the
-//      objects drawn for them, lit or dark
-//   4. the compass: at the start the guidance has the winch of the sea gate for goal and the flame leans toward it, and
-//      that bearing is inside the first frame; the prompt of TAB is offered after 8 s of walking and not before
-//   5. the first lesson can be played: from the start, in A, the winch is reached (tests/test_route.cpp proves the
-//      whole way; here only that the heap of B closes the way to it across the quay and A does not)
+// Why: a player who does not press a help key must still know what the game asks (docs/DESIGN.md 2, principle 7; 10.6). The goal is the
+// dark lighthouse at the top of the island, in sight from the first frame, with the mast of the Alba outside the sea gate and the heap
+// of wreck across the quay (T0). There is no marker: nothing is "the next thing to do" (3.4); the embers of the lantern help only after 30 s
+// without progress (10.3). What is checked:
+//   1. the rays: from the camera of the first frame, and from the eye, the top of the lighthouse and the mast of the wreck are seen
+//      (nothing of the town in the way) in B, where the game starts, and the lighthouse in A too; the heap is seen in B
+//   2. the first frame: the lighthouse, the mast and the heap are inside the picture for the lens of the game (70 degrees) on the screens
+//      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
+//   3. the help: for the first 20 s the embers stand upright and calm; the goal is a mark to read that is there from the start (never an act,
+//      never the Alba's log, which comes after the gate); stuck for two minutes the embers lean toward it; the prompt of TAB is offered after
+//      8 s of walking and not before
+//   4. the first lesson: from the start, walking west along the quay, the heap of wreck is in the way in B and nothing is in A
 // Returns 1 when a check fails.
 
 #include "check.h"
-#include "scene/Emblems.h"
 #include "scene/Guidance.h"
 #include "scene/Prompts.h"
 #include "scene/Things.h"
@@ -144,46 +140,87 @@ bool Project(const View& v, const Vec3& p, float fovDegrees, float aspect, float
     return true;
 }
 
-int Thing(const char* name)
+/// `p` moved `by` metres toward `from`: a point on the outside of the thing that `p` is in (the lighthouse and the heap are solids: a ray to a
+/// point inside them meets their own faces).
+Vec3 Toward(const Vec3& from, const Vec3& p, float by)
+{
+    const Vec3 d = tri::Sub(from, p);
+    const float length = std::sqrt(tri::Dot(d, d));
+    return {p.x + d.x / length * by, p.y + d.y / length * by, p.z + d.z / length * by};
+}
+
+/// The top of the tallest thing of the town: the lighthouse.
+Vec3 LighthouseTop()
 {
     const town::TownData& t = Town();
-    for (std::size_t i = 0; i < t.things.size(); ++i)
+    Vec3 best{0.0f, -1.0e9f, 0.0f};
+    for (const Vec3& v : t.vertices)
     {
-        if (t.things[i].name == name)
+        best = v.y > best.y ? v : best;
+    }
+    return {best.x, best.y - 0.6f, best.z};
+}
+
+/// The mast of the Alba: the tall thin box of B that stands outside the sea gate before Q1.
+Vec3 MastTop()
+{
+    const town::TownData& t = Town();
+    for (const town::ThingDef& d : t.things)
+    {
+        for (const town::ThingBox& b : d.boxes)
         {
-            return static_cast<int>(i);
+            if (b.state == 0 && b.worlds == 2u && b.half.y > 3.0f)
+            {
+                return {b.centre.x, b.centre.y + b.half.y - 0.5f, b.centre.z};
+            }
         }
     }
-    return -1;
+    return {};
+}
+
+/// The heap of wreck: the middle of the polygons of B alone that lie across the quay west of the start (the quay between x -12 and -3, 17 to 30 m south of the lane).
+Vec3 HeapMiddle()
+{
+    const town::TownData& t = Town();
+    Vec3 sum{};
+    int n = 0;
+    float top = 0.0f;
+    for (const town::Polygon& p : t.polygons)
+    {
+        const std::string& name = t.materials[p.material].name;
+        if (p.worlds != 2u || (name.rfind("debris", 0) != 0 && name != "wreck"))
+        {
+            continue;
+        }
+        const Vec3& v = t.vertices[p.first];
+        if (v.x > -12.0f && v.x < -3.0f && v.z > -30.0f && v.z < -17.0f)
+        {
+            sum = {sum.x + v.x, sum.y + v.y, sum.z + v.z};
+            top = std::max(top, v.y);
+            ++n;
+        }
+    }
+    return n > 0 ? Vec3{sum.x / static_cast<float>(n), top - 0.5f, sum.z / static_cast<float>(n)} : Vec3{};
 }
 
 void TestRays()
 {
-    const town::TownData& t = Town();
-    CHECK(t.emblems.size() == 3);
     static Meshes m;
     const View v = FirstFrame(m);
-    std::printf("  first frame: yaw %.2f pitch %.2f, eye %.1f %.1f %.1f, camera %.1f %.1f %.1f\n",
-                static_cast<double>(v.yaw), static_cast<double>(v.pitch), static_cast<double>(v.eye.x),
-                static_cast<double>(v.eye.y), static_cast<double>(v.eye.z), static_cast<double>(v.camera.x),
-                static_cast<double>(v.camera.y), static_cast<double>(v.camera.z));
-    int seen = 0;
-    for (const town::Emblem& e : t.emblems)
+    std::printf("  first frame: yaw %.2f pitch %.2f, eye %.1f %.1f %.1f, camera %.1f %.1f %.1f\n", static_cast<double>(v.yaw),
+                static_cast<double>(v.pitch), static_cast<double>(v.eye.x), static_cast<double>(v.eye.y),
+                static_cast<double>(v.eye.z), static_cast<double>(v.camera.x), static_cast<double>(v.camera.y),
+                static_cast<double>(v.camera.z));
+    const Vec3 lighthouse = LighthouseTop();
+    const Vec3 mast = MastTop();
+    const Vec3 heap = HeapMiddle();
+    CHECK(lighthouse.y > 50.0f && mast.y > 4.0f && heap.y > 2.0f);
+    for (const town::TriMesh* mesh : {&m.a, &m.b})
     {
-        // the middle, the top and the bottom of the lamp, in both moments, from the camera and from the eye
-        const Vec3 at[3] = {e.at, {e.at.x, e.at.y + 0.6f * e.size, e.at.z}, {e.at.x, e.at.y - 0.6f * e.size, e.at.z}};
-        for (const Vec3& p : at)
-        {
-            for (const town::TriMesh* mesh : {&m.a, &m.b})
-            {
-                seen += !Blocked(*mesh, v.camera, p) && !Blocked(*mesh, v.eye, p) ? 1 : 0;
-            }
-        }
+        CHECK(!Blocked(*mesh, v.camera, Toward(v.camera, lighthouse, 4.0f)) && !Blocked(*mesh, v.eye, Toward(v.eye, lighthouse, 4.0f)));
     }
-    CHECK(seen == 3 * 3 * 2);
-    // the reason for the mast: the tower itself (its south face, 30 m up) is hidden by the sea wall in both moments
-    const Vec3 face{0.0f, 36.0f, 5.0f};
-    CHECK(Blocked(m.b, v.eye, face) && Blocked(m.a, v.eye, face));
+    CHECK(!Blocked(m.b, v.camera, Toward(v.camera, mast, 0.6f)) && !Blocked(m.b, v.eye, Toward(v.eye, mast, 0.6f))); // the mast is of B
+    CHECK(!Blocked(m.b, v.camera, Toward(v.camera, heap, 3.5f)) && !Blocked(m.b, v.eye, Toward(v.eye, heap, 3.5f)));
 }
 
 void TestFirstFrame()
@@ -191,162 +228,83 @@ void TestFirstFrame()
     const town::TownData& t = Town();
     static Meshes m;
     const View v = FirstFrame(m);
-    CHECK(t.spawnYaw < -0.2f && t.spawnYaw > -1.0f && t.spawnPitch > 0.05f && t.spawnPitch < 0.38f);
-    // what the player should see: the three lamps (their tops and bottoms), the winch of the sea gate, the heap of the
-    // quay
-    std::vector<Vec3> wanted;
-    for (const town::Emblem& e : t.emblems)
-    {
-        wanted.push_back(e.at);
-        wanted.push_back({e.at.x, e.at.y + 0.65f * e.size, e.at.z});
-        wanted.push_back({e.at.x, e.at.y - 0.65f * e.size, e.at.z});
-    }
-    const int gate = Thing("sea gate");
-    CHECK(gate >= 0);
-    if (gate >= 0)
-    {
-        wanted.push_back(t.things[static_cast<std::size_t>(gate)].handle);
-    }
-    wanted.push_back({11.0f, t.spawn.y + 2.0f, -74.0f}); // the heap of the quay (tools/map/town_view.py HEAP_X)
+    CHECK(t.spawnYaw < 0.0f && t.spawnYaw > -1.8f && t.spawnPitch > 0.05f && t.spawnPitch < 0.38f);
+    const Vec3 wanted[3] = {LighthouseTop(), MastTop(), HeapMiddle()};
     float worst = 0.0f;
     int outside = 0;
-    for (const float fov : {60.0f, 70.0f, 90.0f})
+    for (const auto& [fov, aspect] : {std::pair<float, float>{70.0f, 16.0f / 9.0f}, {70.0f, 16.0f / 10.0f}, {90.0f, 16.0f / 9.0f},
+                                       {90.0f, 16.0f / 10.0f}, {90.0f, 4.0f / 3.0f}})
     {
-        for (const float aspect : {16.0f / 9.0f, 16.0f / 10.0f, 4.0f / 3.0f})
+        for (const Vec3& p : wanted)
         {
-            for (const Vec3& p : wanted)
+            float x = 0.0f;
+            float y = 0.0f;
+            const bool in = Project(v, p, fov, aspect, x, y) && std::fabs(x) <= 0.92f && std::fabs(y) <= 0.92f;
+            if (!in)
             {
-                float x = 0.0f;
-                float y = 0.0f;
-                const bool in = Project(v, p, fov, aspect, x, y) && std::fabs(x) <= 0.92f && std::fabs(y) <= 0.92f;
-                outside += in ? 0 : 1;
-                if (in)
-                {
-                    worst = std::max({worst, std::fabs(x), std::fabs(y)});
-                }
+                std::printf("  outside: lens %.0f aspect %.2f point %.1f %.1f %.1f (%.2f %.2f)\n", static_cast<double>(fov),
+                            static_cast<double>(aspect), static_cast<double>(p.x), static_cast<double>(p.y),
+                            static_cast<double>(p.z), static_cast<double>(x), static_cast<double>(y));
+            }
+            outside += in ? 0 : 1;
+            if (in)
+            {
+                worst = std::max({worst, std::fabs(x), std::fabs(y)});
             }
         }
     }
-    std::printf("  inside the picture for every lens and screen; the nearest to an edge: %.2f of the half\n",
+    std::printf("  inside the picture for the lens and screens of the game; the nearest to an edge: %.2f of the half\n",
                 static_cast<double>(worst));
     CHECK(outside == 0);
-}
-
-void TestLamps()
-{
-    const town::TownData& t = Town();
-    town::Things things;
-    things.Init(t);
-    town::Moments moments;
-    town::Traces traces;
-    CHECK(town::LitEmblems(t, things) == 0);
-    // three shapes, three bells, none twice; a bell is the keeper's (the keepers are not built yet, so no thing of the
-    // town has its name and every lamp stays dark)
-    bool shapes[3] = {};
-    bool keepers = true;
-    for (const town::Emblem& e : t.emblems)
-    {
-        shapes[e.shape] = true;
-        keepers = keepers && Thing(e.bell.c_str()) < 0 &&
-                  (e.bell == "gate warden" || e.bell == "watch captain" || e.bell == "lockmaster");
-    }
-    CHECK(shapes[0] && shapes[1] && shapes[2] && keepers);
-    CHECK(t.emblems[0].bell != t.emblems[1].bell && t.emblems[1].bell != t.emblems[2].bell &&
-          t.emblems[0].bell != t.emblems[2].bell);
-    // dark lamps are drawn plain, with their collars; no glow
-    dl::scene::SceneObject table[16] = {};
-    const int n = town::AddEmblems(t, things, table, 0, 16, 0.0f);
-    CHECK(n == town::kEmblemObjects * 3);
-    float darkGlow = 0.0f;
-    for (int i = 0; i < n; i += 2)
-    {
-        darkGlow = std::max(darkGlow, table[i].glow);
-    }
-    CHECK(darkGlow == 0.0f);
-    CHECK(town::AddEmblems(t, things, table, 0, 5, 0.0f) == 0 &&
-          town::AddEmblems(t, things, nullptr, 0, 16, 0.0f) == 0);
-    // each bell lights its own lamp and no other; lit, the lamp glows and is warm. The town is given the three bells as
-    // things (a box each, far from everything) so that the rule of Emblems.h is tested on the real lamps.
-    town::TownData rung = t;
-    for (std::size_t k = 0; k < t.emblems.size(); ++k)
-    {
-        town::ThingDef bell;
-        bell.name = t.emblems[k].bell;
-        bell.verb = town::Verb::Ring;
-        bell.handle = {500.0f + 20.0f * static_cast<float>(k), 1.1f, 500.0f};
-        town::ThingBox box;
-        box.state = 0;
-        box.worlds = 3;
-        box.centre = {500.0f + 20.0f * static_cast<float>(k), 3.0f, 503.0f};
-        box.half = {0.3f, 0.3f, 0.3f};
-        bell.boxes.push_back(box);
-        rung.things.push_back(bell);
-    }
-    for (std::size_t k = 0; k < t.emblems.size(); ++k)
-    {
-        town::Things one;
-        one.Init(rung);
-        town::Moments m;
-        town::Traces tr;
-        const std::size_t index = t.things.size() + k;
-        const town::ThingDef& bell = rung.things[index];
-        const Vec3 feet{bell.handle.x, bell.handle.y - 1.1f, bell.handle.z};
-        const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
-        CHECK(one.Use(feet, none, 1, 0.35f, 0, m, tr) == town::Things::Result::Opened);
-        CHECK(town::LitEmblems(rung, one) == 1);
-        for (std::size_t j = 0; j < t.emblems.size(); ++j)
-        {
-            CHECK(town::EmblemLit(rung, one, t.emblems[j]) == (j == k));
-        }
-        dl::scene::SceneObject lit[16] = {};
-        town::AddEmblems(rung, one, lit, 0, 16, 0.0f);
-        CHECK(lit[2 * k].glow > 1.0f && lit[2 * k].colorSrgb[0] > lit[2 * k].colorSrgb[2]);
-        CHECK(lit[2 * ((k + 1) % 3)].glow == 0.0f);
-    }
 }
 
 void TestCompass()
 {
     const town::TownData& t = Town();
-    static Meshes m;
     town::Things things;
     things.Init(t);
-    town::Lantern lantern;
     town::Guidance g;
     g.Init(t, town::GuidanceSettings{});
-    g.Update(0.016f, t.spawn, things, lantern, true);
-    CHECK(g.Goal() == 0 && g.GoalStep() != nullptr && g.GoalStep()->name == "sea gate");
-    const town::Flame f = g.FlameFrom(t.spawn);
-    const Vec3 winch = g.GoalStep()->at;
-    CHECK(f.on && std::fabs(f.yaw - std::atan2(winch.x - t.spawn.x, winch.z - t.spawn.z)) < 1.0e-4f);
-    // the flame points into the first frame: within 45 degrees of where the camera looks
-    float off = std::remainder(f.yaw - t.spawnYaw, 6.2831853f);
-    CHECK(std::fabs(off) < 0.785f);
+    for (int i = 0; i < 60 * 20; ++i) // the first 20 s of standing still: the embers stand upright and calm
+    {
+        g.Update(0.016f, t.spawn, things, true);
+    }
+    const town::Flame calm = g.FlameFrom(t.spawn);
+    CHECK(calm.on && calm.tilt < 0.02f && calm.sparks < 0.02f);
+    // the goal is a mark to read, one that is there from the start (the Alba's log is not): a place to read, never an act
+    const int goal = g.Goal();
+    CHECK(goal >= 0 && t.things[static_cast<std::size_t>(goal)].verb == town::Verb::Read && things.Exists(static_cast<std::size_t>(goal)) &&
+          t.things[static_cast<std::size_t>(goal)].name != "alba's log");
+    for (int i = 0; i < 60 * 100; ++i) // two minutes in all: stuck, so the embers lean toward it, as far as they go
+    {
+        g.Update(0.016f, t.spawn, things, true);
+    }
+    const town::Flame stuck = g.FlameFrom(t.spawn);
+    CHECK(stuck.tilt > 0.6f && stuck.sparks > 0.9f);
     // the prompts of the first lesson: nothing at once, TAB once the player has walked a while and has not switched
     dl::prompt::Input in;
     in.active = true;
     CHECK(dl::prompt::Choose(in).kind == dl::prompt::Kind::Count);
     in.offerSwitch = true;
     CHECK(dl::prompt::Choose(in).kind == dl::prompt::Kind::Switch);
-    (void)m;
 }
 
 void TestFirstLesson()
 {
     const town::TownData& t = Town();
     static Meshes m;
-    // the quay: walking west from the start at the height of the chest, the heap of wreck is in the way in B and
-    // nothing is in A, on four lines across the open quay (tests/test_things.cpp floods the whole quay for both
-    // moments; this is the heap itself). The lines keep clear of the guard house and the lamps of the forecourt.
+    // the quay: walking west from the start at the height of the chest, the heap of wreck is in the way in B and nothing is in A, on
+    // three lines across the quay (tests/test_things.cpp floods the whole quay for both moments; this is the heap itself)
     const float chest = t.spawn.y + 1.0f;
     int blockedB = 0;
     int blockedA = 0;
-    for (const float z : {-80.0f, -78.0f, -74.0f, -72.0f})
+    for (const float z : {-26.0f, -24.0f, -22.5f})
     {
-        blockedB += Blocked(m.b, {16.0f, chest, z}, {6.0f, chest, z}) ? 1 : 0;
-        blockedA += Blocked(m.a, {16.0f, chest, z}, {6.0f, chest, z}) ? 1 : 0;
+        blockedB += Blocked(m.b, {0.0f, chest, z}, {-14.0f, chest, z}) ? 1 : 0;
+        blockedA += Blocked(m.a, {0.0f, chest, z}, {-14.0f, chest, z}) ? 1 : 0;
     }
-    CHECK(blockedB == 4 && blockedA == 0);
+    std::printf("  the heap: %d of 3 lines blocked in B, %d in A\n", blockedB, blockedA);
+    CHECK(blockedB == 3 && blockedA == 0);
     CHECK(t.startLayer == 1); // the game starts in the present: the heap is the first thing seen
 }
 
@@ -356,7 +314,6 @@ int main()
 {
     TestRays();
     TestFirstFrame();
-    TestLamps();
     TestCompass();
     TestFirstLesson();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

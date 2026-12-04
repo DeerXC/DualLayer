@@ -1,17 +1,23 @@
-// Things.h - the things that change in the town (docs/DESIGN.md 3.3, 3.5 and 8): a gate raised by its winch, and the
-// like.
+// Things.h - the things that change in the town (docs/DESIGN.md 3.3, 3.5, 3.6 and 8): a gate raised by its winch, a
+// crate pushed down a slip, a paper taken and given to a person, a mark read.
 // Data:      each thing comes from the model (data/town.dlt, scene/Town.h ThingDef): a handle and boxes, each box in
-//            one or both moments and in one state (shut or open).
-// Verbs:     what the prompt says: OPEN (a gate), PUSH (a crate), LAY ACROSS (a plank), RING (a bell: its only box is a
-//            lamp lit in B over its rope), LOWER (the lift of the rock).
+//            one or both moments and in one state (shut or open), and, for a thing that exists only after another is
+//            open, the name of that one (`after`: the Alba's log on her deck exists after the gate is opened).
+// Verbs:     what the prompt says: OPEN (a gate), PUSH (a crate), TAKE (a paper: it goes to the hands, one thing at a
+//            time), GIVE (to a person: he needs the thing in the hands, takes it and the thing opens; anything else he
+//            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes
+//            but that it has been read, which the guidance and the notebook use; a mark that has been read is in the
+//            notebook and claims E no more, so the lantern can be set down beside it).
 // Rule:      the causal rule. E at the handle, in A, standing, opens the thing; it opens in A and in B at once (what is
-//            done in A leaves its trace in B). Nothing in B opens anything: at the handle in B, E does nothing. An
-//            opening that would put a box of A where the body is, is refused.
+//            done in A leaves its trace in B). Nothing in B opens anything: at the handle in B, E does nothing, except
+//            that a mark is read in either moment (in B also a mark of A inside the circle of the lantern). An opening
+//            that would put a box of A where the body is, is refused.
 // Solid:     the boxes of the state now are solids of their moments (Moments::SetExtra through ApplyTo), so the circle
-//            of the lantern treats them as the town's own triangles.
+//            of the lantern treats them as the town's own triangles. A paper and a mark are small things to look at and
+//            read, not walls: they are drawn and never solid.
 // Drawn:     AddDraw gives each box of the state now as a turned cube of its material's colour in that moment; the
 //            handle of a shut thing glows gold in A (gold means use). The boxes of B of an opened thing carry its trace
-//            (Traces).
+//            (Traces). A thing that does not exist yet (`after`) is neither drawn, solid nor in reach.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_things.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -24,11 +30,11 @@
 
 #include <cmath>
 #include <cstddef>
+#include <string>
 #include <vector>
 
 namespace dl::town
 {
-
 inline constexpr float kHandleReach =
     1.6f; ///< UNITS: metres between the feet and a handle (on the ground plane), for E
 
@@ -42,6 +48,11 @@ class Things
         AlreadyOpen, ///< in reach, but it is open
         OnlyInPast,  ///< in reach in B: nothing done in B changes anything
         Refused,     ///< opening would put a box of A where the body is
+        Taken,       ///< a paper taken: it is in the hands (Held)
+        HandsFull,   ///< a take with the hands full
+        Given,       ///< handed over, and the thing opened (in A and in B)
+        NeedsItem,   ///< a give without the thing in the hands: refused, at no cost (Text has his line)
+        Read,        ///< a mark read (Text has it)
     };
 
     /// Builds the solids of every thing in every state and moment. `town` must outlive this.
@@ -50,9 +61,20 @@ class Things
         m_town = &town;
         const std::size_t n = town.things.size();
         m_open.assign(n, false);
+        m_read.assign(n, false);
+        m_after.assign(n, -1);
+        m_lastRead.clear();
         m_mesh.assign(n * 4, TriMesh{});
         for (std::size_t i = 0; i < n; ++i)
         {
+            for (std::size_t k = 0; k < n && !town.things[i].after.empty(); ++k)
+            {
+                m_after[i] = town.things[k].name == town.things[i].after ? static_cast<int>(k) : m_after[i];
+            }
+            if (!IsSolid(town.things[i].verb))
+            {
+                continue; // drawn, never solid
+            }
             for (const ThingBox& b : town.things[i].boxes)
             {
                 for (int layer = 0; layer < 2; ++layer)
@@ -74,28 +96,40 @@ class Things
     {
         return m_open.size();
     }
+    /// What the hands hold ("" for nothing): one thing at a time.
+    const std::string& Held() const
+    {
+        return m_held;
+    }
+    /// The line of the last use (a mark read, a thing taken or given, a give refused); "" when there is none.
+    const std::string& Text() const
+    {
+        return m_text;
+    }
     bool Open(std::size_t i) const
     {
         return i < m_open.size() && m_open[i];
     }
-    /// How many bells were rung.
-    int BellsRung() const
+    /// A wall or a thing to push is solid; a paper to take and a mark to read are only seen.
+    static bool IsSolid(Verb verb)
     {
-        int n = 0;
-        for (std::size_t i = 0; m_town != nullptr && i < m_open.size(); ++i)
-        {
-            n += m_open[i] && m_town->things[i].verb == Verb::Ring ? 1 : 0;
-        }
-        return n;
+        return verb != Verb::Take && verb != Verb::Read;
     }
-    int BellCount() const
+
+    /// True when the thing is there at all: it has no `after`, or the thing it comes after is open.
+    bool Exists(std::size_t i) const
     {
-        int n = 0;
-        for (std::size_t i = 0; m_town != nullptr && i < m_town->things.size(); ++i)
-        {
-            n += m_town->things[i].verb == Verb::Ring ? 1 : 0;
-        }
-        return n;
+        return i < m_after.size() && (m_after[i] < 0 || m_open[static_cast<std::size_t>(m_after[i])]);
+    }
+    /// True when the mark has been read.
+    bool IsRead(std::size_t i) const
+    {
+        return i < m_read.size() && m_read[i];
+    }
+    /// The page (the `item`) of the mark read last, or "" when none has been read: the question the player is on.
+    const std::string& LastRead() const
+    {
+        return m_lastRead;
     }
 
     /// Gives `moments` the solids of the things as they are now.
@@ -106,6 +140,10 @@ class Things
             std::vector<const TriMesh*> list;
             for (std::size_t i = 0; i < m_open.size(); ++i)
             {
+                if (!Exists(i))
+                {
+                    continue;
+                }
                 const TriMesh& m = m_mesh[Slot(i, m_open[i] ? 1 : 0, layer)];
                 if (m.TriangleCount() > 0)
                 {
@@ -116,36 +154,39 @@ class Things
         }
     }
 
-    /// The thing whose handle is in reach of the feet, or -1.
+    /// The thing whose handle is nearest to the feet and in reach, or -1.
     int InReach(const Vec3& feet) const
     {
-        if (m_town == nullptr)
-        {
-            return -1;
-        }
-        for (std::size_t i = 0; i < m_town->things.size(); ++i)
-        {
-            const Vec3& h = m_town->things[i].handle;
-            const float dx = feet.x - h.x;
-            const float dz = feet.z - h.z;
-            if (dx * dx + dz * dz <= kHandleReach * kHandleReach && std::fabs(feet.y + 1.0f - h.y) <= 1.5f)
-            {
-                return static_cast<int>(i);
-            }
-        }
-        return -1;
+        return Nearest(feet, -1, Circle{});
     }
 
-    /// E: opens the thing in reach, in A only. `balls` are the centres of the body's balls, `radius` their radius.
+    /// The same, for the moment `layer` on the screen: a mark is only there in the moment that has a box of it (or, in B,
+    /// a box of A that the circle of the lantern holds), and only a mark is used in B.
+    int Reachable(const Vec3& feet, int layer, const Circle& circle = Circle{}) const
+    {
+        return Nearest(feet, layer, circle);
+    }
+
+    /// E: uses the thing in reach: in A it opens (a take or a give as its verb says), in B only a mark is read.
+    /// `balls` are the centres of the body's balls, `radius` their radius.
     Result Use(const Vec3& feet, const Vec3* balls, int ballCount, float radius, int layer, Moments& moments,
                Traces& traces)
     {
-        const int i = InReach(feet);
+        m_text.clear();
+        const int i = Nearest(feet, layer, moments.GetCircle());
         if (i < 0)
         {
             return Result::Nothing;
         }
         const std::size_t k = static_cast<std::size_t>(i);
+        const ThingDef& def = m_town->things[k];
+        if (def.verb == Verb::Read)
+        {
+            m_text = def.text;
+            m_read[k] = true;
+            m_lastRead = def.item;
+            return Result::Read;
+        }
         if (m_open[k])
         {
             return Result::AlreadyOpen;
@@ -154,11 +195,21 @@ class Things
         {
             return Result::OnlyInPast;
         }
+        if (def.verb == Verb::Take && !m_held.empty())
+        {
+            m_text = "HANDS FULL";
+            return Result::HandsFull;
+        }
+        if (def.verb == Verb::Give && m_held != def.item)
+        {
+            m_text = Part(def.text, 1);
+            return Result::NeedsItem;
+        }
         const TriMesh& opened = m_mesh[Slot(k, 1, 0)];
-        for (int b = 0; b < ballCount; ++b)
+        for (int b = 0; b < ballCount && opened.TriangleCount() > 0; ++b)
         {
             Vec3 c = balls[b];
-            if (opened.TriangleCount() > 0 && opened.PushOut(c, radius - 0.03f) > 0.005f)
+            if (opened.PushOut(c, radius - 0.03f) > 0.005f)
             {
                 return Result::Refused;
             }
@@ -166,15 +217,32 @@ class Things
         m_open[k] = true;
         traces.Changed(i);
         ApplyTo(moments);
+        if (def.verb == Verb::Take)
+        {
+            m_held = def.item;
+            m_text = Part(def.text, 0);
+            return Result::Taken;
+        }
+        if (def.verb == Verb::Give)
+        {
+            m_held.clear();
+            m_text = Part(def.text, 0);
+            return Result::Given;
+        }
+        m_text = Part(def.text, 0);
         return Result::Opened;
     }
 
-    /// Every thing shut again (a restart).
+    /// Every thing shut again, the hands empty (a restart).
     void Reset(Moments& moments, Traces& traces)
     {
+        m_held.clear();
+        m_text.clear();
+        m_lastRead.clear();
         for (std::size_t i = 0; i < m_open.size(); ++i)
         {
             m_open[i] = false;
+            m_read[i] = false;
             traces.Undo(static_cast<int>(i));
         }
         ApplyTo(moments);
@@ -191,6 +259,10 @@ class Things
         for (std::size_t i = 0; i < m_town->things.size(); ++i)
         {
             const ThingDef& t = m_town->things[i];
+            if (!Exists(i))
+            {
+                continue;
+            }
             const std::uint8_t state = m_open[i] ? 1 : 0;
             for (const ThingBox& b : t.boxes)
             {
@@ -212,7 +284,9 @@ class Things
                     out[count++] = o;
                 }
             }
-            if (!m_open[i] && count < capacity)
+            // gold means use: not a mark (it is read, not used), and not a person who still wants his paper
+            const bool gold = t.verb != Verb::Read && (t.verb != Verb::Give || m_held == t.item);
+            if (!m_open[i] && gold && count < capacity)
             {
                 scene::SceneObject h{};
                 h.shape = scene::ShapeKind::Cube;
@@ -233,8 +307,78 @@ class Things
 
   private:
     const TownData* m_town = nullptr;
+    std::string m_held;
+    std::string m_text;
+    std::string m_lastRead;
     std::vector<bool> m_open;
+    std::vector<bool> m_read;
+    std::vector<int> m_after; ///< the index of the thing that this one comes after, or -1
     std::vector<TriMesh> m_mesh; ///< [thing][state][layer]
+
+    /// The thing whose handle is nearest to the feet and in reach; with `layer` 0 or 1 only a thing that is used or read in that
+    /// moment counts (-1: any).
+    int Nearest(const Vec3& feet, int layer, const Circle& circle) const
+    {
+        if (m_town == nullptr)
+        {
+            return -1;
+        }
+        int best = -1;
+        float bestD2 = kHandleReach * kHandleReach;
+        for (std::size_t i = 0; i < m_town->things.size(); ++i)
+        {
+            const ThingDef& t = m_town->things[i];
+            const Vec3& h = t.handle;
+            const float dx = feet.x - h.x;
+            const float dz = feet.z - h.z;
+            const float d2 = dx * dx + dz * dz;
+            if (d2 > bestD2 || std::fabs(feet.y + 1.0f - h.y) > 1.5f || !Exists(i) || (t.verb == Verb::Read && m_read[i]))
+            {
+                continue; // (a mark that has been read is in the notebook: E is free again for the lantern)
+            }
+            if (layer == 1 && t.verb != Verb::Read)
+            {
+                continue; // nothing in B is used
+            }
+            if (layer >= 0 && t.verb == Verb::Read && !HasBoxIn(i, layer) &&
+                !(layer == 1 && circle.On() && circle.Contains(h) && HasBoxIn(i, 0)))
+            {
+                continue; // a mark of the other moment is not here (unless the lantern holds A round it)
+            }
+            best = static_cast<int>(i);
+            bestD2 = d2;
+        }
+        return best;
+    }
+
+    bool HasBoxIn(std::size_t thing, int layer) const
+    {
+        for (const ThingBox& b : m_town->things[thing].boxes)
+        {
+            if ((b.worlds & (1u << layer)) != 0u)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Part `n` of a text of parts separated by '|' (the last part again when there is no such part).
+    static std::string Part(const std::string& text, int n)
+    {
+        std::size_t from = 0;
+        for (int k = 0; k < n; ++k)
+        {
+            const std::size_t bar = text.find('|', from);
+            if (bar == std::string::npos)
+            {
+                break;
+            }
+            from = bar + 1;
+        }
+        const std::size_t end = text.find('|', from);
+        return text.substr(from, end == std::string::npos ? std::string::npos : end - from);
+    }
 
     static std::size_t Slot(std::size_t thing, int state, int layer)
     {
@@ -293,5 +437,4 @@ class Things
         return o;
     }
 };
-
 } // namespace dl::town
