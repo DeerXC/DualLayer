@@ -1,33 +1,10 @@
-"""The landmarks that tell the player where he is: the lighthouse on the summit and the market hall with its clock (docs/DESIGN.md 7.8).
+"""The market hall with its clock, a landmark that tells the player where he is (docs/DESIGN.md 7.8); the lighthouse is parts/lighthouse.py.
 """
 import math
 import numpy as np
 
-from .. import terrain as T, spec
+from .. import spec
 from ..mesh import P, plaster
-
-def lighthouse(mesh, H):
-    x, y = spec.LIGHTHOUSE
-    z0 = T.height_at(H, x, y) - 0.4
-    stone = (0.88, 0.84, 0.76); band = (0.78, 0.40, 0.30)
-    with mesh.part('stone'):
-        for k in range(18):      # a ring wall round the foot
-            a0, a1 = 2 * math.pi * k / 18, 2 * math.pi * (k + 1) / 18
-            mesh.quad((x + 4.2 * math.cos(a0), y + 4.2 * math.sin(a0), z0 - 1.5), (x + 4.2 * math.cos(a1), y + 4.2 * math.sin(a1), z0 - 1.5),
-                      (x + 4.2 * math.cos(a1), y + 4.2 * math.sin(a1), z0 + 0.9), (x + 4.2 * math.cos(a0), y + 4.2 * math.sin(a0), z0 + 0.9), P['stone'], 0, 0.8)
-        mesh.cyl((x, y), 3.0, 2.5, z0 - 1.0, z0 + 3.0, stone, n=20, k=0.7)
-        mesh.cyl((x, y), 2.5, 2.0, z0 + 3.0, z0 + 8.0, stone, n=20, k=0.7)
-        mesh.cyl((x, y), 1.85, 1.7, z0 + 10.0, z0 + 14.0, stone, n=20, k=0.7)
-        mesh.cyl((x, y), 2.7, 2.7, z0 + 14.0, z0 + 14.35, P['dark'], n=20, k=0.4, capcol=P['stone'])
-    with mesh.part('plaster'):
-        mesh.cyl((x, y), 2.0, 1.85, z0 + 8.0, z0 + 10.0, band, n=20, k=0.7)
-    with mesh.part('glass'):
-        mesh.cyl((x, y), 1.15, 1.15, z0 + 14.35, z0 + 16.6, P['glass'], n=14, k=0.2, cap=False)      # the dark lamp room
-    with mesh.part('iron'):
-        mesh.cyl((x, y), 1.4, 1.4, z0 + 16.6, z0 + 16.8, P['dark'], n=14, k=0.4)
-    with mesh.part('roof'):
-        mesh.cone((x, y), 1.5, z0 + 16.8, z0 + 18.6, P['slate'], n=14, k=0.6)
-
 
 def market_hall(mesh, rng, t):
     """The market hall (docs/DESIGN.md 14, map v5): a tall arcade on the square with a short passage that is a dead end (the way `hallin`), over it the upper hall with its loggia on

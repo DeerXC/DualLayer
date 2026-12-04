@@ -9,10 +9,11 @@ every corner gives something), Outer Wilds (every place has something to read).
 import numpy as np
 from shapely.geometry import Point, Polygon
 
-from island import finds as island_finds, lots, spec
+from island import finds as island_finds, lots, spec, world
 from island.geo import spline
 from island.parts.blocks import Frame
 
+from .church import church_acts, church_platforms
 from .model import Act, Edge, Plan, Platform, Spot, band, rect, strip
 
 
@@ -138,22 +139,32 @@ def slice_plan():
     hall_u = Platform('hall_u', rect(8.4, -3.1, 21.6, 2.4), u['floor'], M, 'room', name='the upper hall and its loggia over the square')
     hall_stair = Platform('hall_stair', rect(u['stair'][0] - 1.0, u['stair'][1], u['stair'][0] + 1.0, u['stair'][2]), ([(u['stair'][0], u['stair'][1]), (u['stair'][0], u['stair'][2])],
                           [u['floor'], 17.0]), M, 'stair', name='the outside stair to the upper hall')
-    stall = Platform('stall', strip([(27.0, -6.0), (29.3, 4.2)], 2.6).difference(square.poly).difference(hall_lane.poly), ([(27.0, -6.0), (29.3, 4.2)], [SQUARE, 14.2]), M, 'stair', 'A', 'the stall stair (buried in B)')
-    st_east = Platform('st_east', strip([(32.2, -10.6), (33.0, 4.2)], 2.2).difference(lane.poly).difference(hall_lane.poly), ([(32.2, -10.6), (33.0, 4.2)], [6.8, 13.3]), M, 'stair',
+    ss = spec.STALLSTAIR
+    su = (np.array(ss[1]) - np.array(ss[0])); su = su / np.linalg.norm(su)
+    cut = tuple(np.array(ss[0]) + su * 2.1)                                  # the foot of the stair up to the portal is walked in both moments; the stair behind it only where the lintel stands
+    low = strip([ss[0], cut], 2.6).difference(square.poly)
+    stall_low = Platform('stall_low', low, ([ss[0], cut], [SQUARE, 9.45]), M, 'stair', name='the foot of the stall stair, before its portal')
+    stall = Platform('stall', strip([cut, ss[1]], 2.6).difference(hall_lane.poly).difference(low), ([cut, ss[1]], [9.45, 14.2]), M, 'stair', 'A', 'the stall stair behind its portal (filled in B)')
+    stall_b = Platform('stall_b', stall.poly, stall.z, M, 'stair', 'B', 'the stall stair in B, once the lintel stands', after='lintel')
+    st_east = Platform('st_east', strip([(34.5, -10.6), (35.0, 4.2)], 2.2).difference(lane.poly).difference(hall_lane.poly), ([(34.5, -10.6), (35.0, 4.2)], [6.8, 13.3]), M, 'stair',
                        name='the orchard stair')
     st_west = Platform('st_west', strip([(-4.0, -10.0), (-7.9, -3.9)], 2.0).difference(lane.poly).difference(hall_lane.poly), ([(-4.0, -10.0), (-7.9, -3.9)], [7.6, 11.5]), M, 'stair',
                        name='the west steps')
     m_ruin = Platform('m_ruin', strip(M_RUIN[0], 2.2).difference(lane.poly).difference(hall_lane.poly), M_RUIN, M, 'rubble', 'B', 'the fallen house of the market: a way of rubble from the lane to the hall lane')
     terr = [Platform(f't{k + 1}', rect(o['x0'], o['y0'], o['x1'], o['y1']), o['top'], M, 'terrace', name=f"the orchard, terrace {k + 1}") for k, o in enumerate(spec.ORCHARD)]
     terr[2].exit = 'the olive slope'
-    P += [hall_in, hall_u, hall_stair, stall, st_east, st_west, m_ruin] + terr
+    P += [hall_in, hall_u, hall_stair, stall_low, stall, stall_b, st_east, st_west, m_ruin] + terr
     E += [Edge('hall_stair', 'hall_u', 'step', (15.0, 2.9)), Edge('hall_stair', 'hall_lane', 'step', (15.0, 5.0))]
 
     acts = [Act('crate', 'quay_e', 'push the ballast crate along the old cradle to the foot of the upper door (T2)'),
             Act('crew list', 'office_g', 'take the crew list of the Alba from the desk (Q1)'),
             Act('gate', 'quay_w', 'give the crew list to the lock keeper; he opens the gate himself (Q1)', ('crew list',), 'Q1'),
             Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair (Q2)", answers='Q2')]
-    districts = {H: rect(-31, -47, 58, -8), M: rect(-11, -12, 46, 9)}
+    island, _blds = world.build_world()                                       # the church district reads the ways and the tunnel of the built island
+    cp, ce = church_platforms(island)
+    P += cp; E += ce
+    acts += church_acts()
+    districts = {H: rect(-31, -47, 58, -8), M: rect(-11, -12, 46, 9), 'church': rect(-70, -14, -22, 16)}
     return Plan(P, E, acts, place_finds(P), ('pier', 'B'), districts)
 
 
@@ -162,10 +173,15 @@ def unary_all(polys):
     return unary_union(polys)
 
 
+PLANNED = ('harbour', 'market', 'church')
+
+
 def place_finds(P):
     """Each find on the platform that holds its point at its height (the nearest in height among those that hold it, in a moment of the find)."""
     out = []
     for f in island_finds.all_finds():
+        if f.district not in PLANNED:                                       # the summit and the north lanes are not yet on the paper plan
+            continue
         best = None
         for p in P:
             if not p.poly.buffer(0.3).contains(Point(*f.xy)) or not any(m in p.moments or (m == 'B' and p.held) for m in f.moments):

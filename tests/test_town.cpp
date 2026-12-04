@@ -23,6 +23,7 @@
 #include "check.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
+#include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 
@@ -220,12 +221,15 @@ struct Walker
     town::TriMesh a;
     town::TriMesh b;
     town::Moments moments;
+    town::Things things; ///< the things of the town in their first state: a fill in a portal (the stall stair in B) and the gate are solids too
     Player body;
     int layer = 0;
     int hops = 0; ///< how many times the walker had to hop (a facet of the ground that is too steep to walk: KI-30)
 
     explicit Walker(const town::TownData& t) : a(t.BuildMesh(0)), b(t.BuildMesh(1)), moments(&a, &b)
     {
+        things.Init(t);
+        things.ApplyTo(moments);
         body.SetTown(&moments);
     }
     Walker(const Walker&) = delete;

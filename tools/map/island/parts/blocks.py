@@ -42,3 +42,65 @@ def debris_box(mesh, c, size, ang, rng, col=None, tilt=True):
     """A broken block or timber thrown down: a box a little out of true."""
     col = col or tone(P['stone'], rng.uniform(0.7, 0.95))
     mesh.box(c, size, ang + rng.uniform(-0.3, 0.3), col, tilt=(rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25)) if tilt else None)
+
+def slab(mesh, p0, p1, width, z0, z1, thick, col, topcol=None, k=0.8):
+    """A sloped slab: its bottom runs from height z0 at p0 to z1 at p1, `thick` metres thick (vertical), `width` across the line p0 -> p1. Solid sides; a stair, a ramp, a ceiling or a wall that follows a slope."""
+    a = np.asarray(p0, float); b = np.asarray(p1, float)
+    u = (b - a) / np.linalg.norm(b - a); n = np.array([-u[1], u[0]]) * width / 2
+    a0, a1, b0, b1 = a - n, a + n, b - n, b + n
+    t = topcol or col
+    mesh.quad((*a0, z0 + thick), (*a1, z0 + thick), (*b1, z1 + thick), (*b0, z1 + thick), t, 0, k)         # top
+    mesh.quad((*a1, z0), (*a0, z0), (*b0, z1), (*b1, z1), col, 0, k)                                         # bottom
+    mesh.quad((*a0, z0), (*a0, z0 + thick), (*b0, z1 + thick), (*b0, z1), col, 0, k)                         # the two long sides
+    mesh.quad((*a1, z0 + thick), (*a1, z0), (*b1, z1), (*b1, z1 + thick), col, 0, k)
+    mesh.quad((*a1, z0), (*a1, z0 + thick), (*a0, z0 + thick), (*a0, z0), col, 0, k)                         # the two ends
+    mesh.quad((*b0, z1), (*b0, z1 + thick), (*b1, z1 + thick), (*b1, z1), col, 0, k)
+
+
+def miter_offsets(p):
+    """For a polyline (N, 2): the unit normal (to the left) at each vertex, scaled by 1 / cos(half the turn) so that a line offset by d along it stays d from both neighbouring segments."""
+    p = np.asarray(p, float)
+    d = np.diff(p, axis=0)
+    d = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-9)
+    nrm = np.stack([-d[:, 1], d[:, 0]], 1)
+    out = np.empty_like(p)
+    out[0], out[-1] = nrm[0], nrm[-1]
+    for i in range(1, len(p) - 1):
+        m = nrm[i - 1] + nrm[i]
+        m = m / max(np.linalg.norm(m), 1e-9)
+        out[i] = m / max(float(m @ nrm[i]), 0.35)
+    return out
+
+
+def corner_indices(p, every=2, turn_deg=4.0):
+    """The vertices of a polyline to build on: every `every`-th, and every one where the line turns, and both ends."""
+    p = np.asarray(p, float)
+    d = np.diff(p, axis=0)
+    ang = np.arctan2(d[:, 1], d[:, 0])
+    turn = np.abs(np.angle(np.exp(1j * np.diff(ang))))
+    keep = {0, len(p) - 1}
+    keep |= {i for i in range(0, len(p), every)}
+    keep |= {i + 1 for i, a in enumerate(turn) if a > np.radians(turn_deg)}
+    return sorted(keep)
+
+
+def prism_along(mesh, p, z, l0, l1, zb, zt, col, topcol=None, k=0.8, caps=True, every=2):
+    """A solid swept along a polyline p (N, 2) with heights z (N,): between the lateral offsets l0 and l1 (positive to the left) and from z + zb to z + zt. One continuous surface:
+    where the line turns, the faces meet along the mitre, so that there is no step, no gap and no overlap. `caps`: close the two ends. `every`: use every n-th point of p (and every one where the line turns). A turn must have no stations nearer than (l1 - l0) / 2 either side of it, or the mitre folds over itself."""
+    p = np.asarray(p, float); z = np.asarray(z, float)
+    idx = corner_indices(p, every)
+    p, z = p[idx], z[idx]
+    m = miter_offsets(p)
+    A, B = p + m * l0, p + m * l1                                               # the two edges of the strip
+    t = topcol or col
+    for i in range(len(p) - 1):
+        a0, b0, a1, b1 = A[i], B[i], A[i + 1], B[i + 1]
+        mesh.quad((*a0, z[i] + zt), (*a1, z[i + 1] + zt), (*b1, z[i + 1] + zt), (*b0, z[i] + zt), t, 0, k)               # top (up: counter-clockwise from above, l0 on the right of the way)
+        mesh.quad((*b0, z[i] + zb), (*b1, z[i + 1] + zb), (*a1, z[i + 1] + zb), (*a0, z[i] + zb), col, 0, k)             # bottom (down)
+        mesh.quad((*a0, z[i] + zb), (*a1, z[i + 1] + zb), (*a1, z[i + 1] + zt), (*a0, z[i] + zt), col, 0, k)             # the side at l0 (faces away from l1)
+        mesh.quad((*b1, z[i + 1] + zb), (*b0, z[i] + zb), (*b0, z[i] + zt), (*b1, z[i + 1] + zt), col, 0, k)             # the side at l1 (faces away from l0)
+    if caps:
+        for i, sg in ((0, -1), (len(p) - 1, 1)):
+            a, b = A[i], B[i]
+            q = ((*a, z[i] + zb), (*b, z[i] + zb), (*b, z[i] + zt), (*a, z[i] + zt))
+            mesh.quad(*(q if sg > 0 else q[::-1]), col, 0, k)

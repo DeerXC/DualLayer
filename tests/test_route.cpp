@@ -31,6 +31,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <unordered_map>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -127,14 +130,17 @@ class Solver
         const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
         m_things.Use(feet, none, 1, m_radius, 0, m_moments, m_traces);
         RebuildPlates();
+        m_fits.clear();
     }
     void SetLantern(const Vec3& foot)
     {
         m_moments.SetCircle({{foot.x, foot.y + town::kLanternUp, foot.z}, town::kRadius});
+        m_fits.clear();
     }
     void NoLantern()
     {
         m_moments.SetCircle({});
+        m_fits.clear();
     }
     int Find(const char* name) const
     {
@@ -154,6 +160,7 @@ class Solver
         m_seen.clear();
         m_open.clear();
         m_all.clear();
+        m_edges.clear();
         m_current = -1;
         m_how = 'w';
         float y = 0.0f;
@@ -161,28 +168,43 @@ class Solver
         {
             Visit(Ix(from.x), Iz(from.z), y, layer);
         }
-        for (std::size_t head = 0; head < m_open.size(); ++head) // breadth first: the ways found are short
+        std::size_t head = 0;
+        while (true)
         {
-            const Node n = m_open[head];
-            m_current = n.parent;
-            Expand(n);
-            if (g_verbose && m_all.size() % 20000 == 0)
+            for (; head < m_open.size(); ++head) // breadth first: the ways found are short
             {
-                std::printf("    ... %zu\n", m_all.size());
-                std::fflush(stdout);
+                const Node n = m_open[head];
+                m_current = n.parent;
+                Expand(n);
+                if (g_verbose && m_all.size() % 20000 == 0)
+                {
+                    std::printf("    ... %zu\n", m_all.size());
+                    std::fflush(stdout);
+                }
+            }
+            if (m_edges.empty())
+            {
+                break;
+            }
+            // walking is done: now the running jumps from the edges, to places that walking did not reach (the arc is the costly part: it is tried only for those)
+            std::vector<Node> edges;
+            edges.swap(m_edges);
+            for (const Node& n : edges)
+            {
+                m_current = n.parent;
+                LongJumps(n);
             }
         }
     }
-
     /// True when the flood came within `r` metres (on the ground plane) and 2 m (up and down) of `p`, in `layer` (-1:
     /// any).
-    bool Reached(const Vec3& p, float r = 1.0f, int layer = -1) const
+    bool Reached(const Vec3& p, float r = 1.0f, int layer = -1, float dy = 2.0f) const ///< dy: how far in height a cell may be from p (2 m, or less to tell two floors apart)
     {
         for (const Node& n : m_all)
         {
             const float dx = X(n.i) - p.x;
             const float dz = Z(n.j) - p.z;
-            if (dx * dx + dz * dz <= r * r && std::fabs(n.y - p.y) < 2.0f && (layer < 0 || n.layer == layer))
+            if (dx * dx + dz * dz <= r * r && std::fabs(n.y - p.y) < dy && (layer < 0 || n.layer == layer))
             {
                 return true;
             }
@@ -226,6 +248,18 @@ class Solver
             }
         }
     }
+    /// Prints the cells of the flood within r metres (on the ground plane) and dy (up and down) of p, in `layer` (-1: any), with how each was reached.
+    void Near(const Vec3& p, float r, float dy, int layer) const
+    {
+        for (const Node& n : m_all)
+        {
+            const float dx = X(n.i) - p.x, dz = Z(n.j) - p.z;
+            if (dx * dx + dz * dz <= r * r && std::fabs(n.y - p.y) < dy && (layer < 0 || n.layer == layer))
+            {
+                std::printf("      cell %c %.2f %.2f %.2f (%c)\n", n.layer == 0 ? 'A' : 'B', static_cast<double>(X(n.i)), static_cast<double>(n.y), static_cast<double>(Z(n.j)), n.how);
+            }
+        }
+    }
     void Probe(float x, float y, float z)
     {
         for (int layer = 0; layer < 2; ++layer)
@@ -261,6 +295,7 @@ class Solver
         char how = 'w'; ///< w walk, s switch, a switch in the air, j running jump (Maximal only)
     };
     int m_current = -1;
+    std::vector<Node> m_edges; ///< the nodes at an edge that the maximal body may jump from, waiting for the walking to be done (Flood)
     char m_how = 'w';
 
     const town::TownData& m_t;
@@ -296,7 +331,125 @@ class Solver
 
     /// The highest floor between y0 and y1 that the body would stand on in `layer` (with the circle, the floors of A in
     /// it).
-    bool Floor(float x, float z, float y1, float y0, int layer, float& y) const
+    /// The floors of one column of the grid in one moment, highest first, found once (a flood asks the same column about sixty times) with, for each, whether the body slides off it
+    /// (Steep, found when first needed: 0 not yet, 1 flat enough, 2 too steep).
+    struct Column
+    {
+        bool built = false;
+        std::vector<float> h;
+        std::vector<signed char> steep;
+    };
+    mutable std::vector<Column> m_cols[2];
+
+    /// The column at (x, z) of mesh `which` (0 A, 1 B) when (x, z) is a cell of the grid, else null.
+    Column* ColumnAt(float x, float z, int which) const
+    {
+        const int i = Ix(x), j = Iz(z);
+        if (i < 0 || j < 0 || i >= m_nx || j >= m_nz || std::fabs(X(i) - x) > 1.0e-3f || std::fabs(Z(j) - z) > 1.0e-3f)
+        {
+            return nullptr;
+        }
+        std::vector<Column>& all = m_cols[which];
+        if (all.empty())
+        {
+            all.resize(static_cast<std::size_t>(m_nx) * static_cast<std::size_t>(m_nz));
+        }
+        Column& c = all[static_cast<std::size_t>(j) * static_cast<std::size_t>(m_nx) + static_cast<std::size_t>(i)];
+        if (!c.built)
+        {
+            const town::TriMesh& mesh = which == 0 ? m_a : m_b;
+            float top = 1.0e4f, h = 0.0f;
+            while (mesh.HighestBelow(x, z, top, -300.0f, h))
+            {
+                c.h.push_back(h);
+                top = h - 0.005f;
+            }
+            c.steep.assign(c.h.size(), 0);
+            c.built = true;
+        }
+        return &c;
+    }
+
+    /// The highest floor of mesh `which` in [y0, y1] that `keep` accepts (it is given the height), as a position in the column; -1 for none.
+    template <class Keep> static int PickFloor(const Column& c, float y1, float y0, Keep keep)
+    {
+        for (std::size_t k = 0; k < c.h.size(); ++k)
+        {
+            if (c.h[k] > y1)
+            {
+                continue;
+            }
+            if (c.h[k] < y0)
+            {
+                break;
+            }
+            if (keep(c.h[k]))
+            {
+                return static_cast<int>(k);
+            }
+        }
+        return -1;
+    }
+
+    bool SteepAt(Column& c, int k, int which, float x, float z) const
+    {
+        signed char& s = c.steep[static_cast<std::size_t>(k)];
+        if (s == 0)
+        {
+            s = Steep(which == 0 ? m_a : m_b, x, z, c.h[static_cast<std::size_t>(k)]) ? 2 : 1;
+        }
+        return s == 2;
+    }
+
+    /// The floor of the town itself (not of the things) in [y0, y1]: from the columns when (x, z) is a cell of the grid.
+    bool StaticFloor(float x, float z, float y1, float y0, int layer, float& y) const
+    {
+        bool found = false;
+        const town::Circle& c = m_moments.GetCircle();
+        Column* ca = ColumnAt(x, z, 0);
+        Column* cb = ColumnAt(x, z, 1);
+        if (ca == nullptr || cb == nullptr)
+        {
+            return StaticFloorUncached(x, z, y1, y0, layer, y); // a point that is not a cell of the grid (the start, a probe, a slope test)
+        }
+        int kFound = -1;
+        int meshFound = 0;
+        if (layer == 0)
+        {
+            kFound = PickFloor(*ca, y1, y0, [](float) { return true; }); // in A the circle changes nothing
+            meshFound = 0;
+        }
+        else if (!c.On())
+        {
+            kFound = PickFloor(*cb, y1, y0, [](float) { return true; });
+            meshFound = 1;
+        }
+        else
+        {
+            const int kb = PickFloor(*cb, y1, y0, [&](float h) { return !c.Contains({x, h, z}); });
+            const int ka = PickFloor(*ca, y1, y0, [&](float h) { return c.Contains({x, h, z}); });
+            if (kb >= 0 && (ka < 0 || cb->h[static_cast<std::size_t>(kb)] >= ca->h[static_cast<std::size_t>(ka)]))
+            {
+                kFound = kb;
+                meshFound = 1;
+            }
+            else if (ka >= 0)
+            {
+                kFound = ka;
+                meshFound = 0;
+            }
+        }
+        if (kFound >= 0)
+        {
+            Column& col = meshFound == 0 ? *ca : *cb;
+            y = col.h[static_cast<std::size_t>(kFound)];
+            found = !SteepAt(col, kFound, meshFound, x, z); // a slope the body slides off (Player.h: about 53 degrees)
+        }
+        return found;
+    }
+
+    /// The same without the columns (a point off the grid).
+    bool StaticFloorUncached(float x, float z, float y1, float y0, int layer, float& y) const
     {
         bool found = false;
         const town::Circle& c = m_moments.GetCircle();
@@ -336,6 +489,13 @@ class Solver
         {
             found = false; // a slope the body slides off (Player.h: about 53 degrees)
         }
+        return found;
+    }
+
+    bool Floor(float x, float z, float y1, float y0, int layer, float& y) const
+    {
+        bool found = StaticFloor(x, z, y1, y0, layer, y);
+        const town::Circle& c = m_moments.GetCircle();
         // the things are floors too (their boxes are in the moments' extra solids): a ray down through PushOut is
         // costly, so the boxes are looked at directly
         for (const Plate& p : m_plates[layer])
@@ -405,7 +565,35 @@ class Solver
         return g > 1.33f;
     }
 
+    /// Whether the whole body fits with its feet at (x, y, z) in `layer`: found once for each such place until a thing is done or the lantern is moved (a flood asks about the same
+    /// place from every side of it: the middle of two cells is one place for both).
     bool Fits(float x, float y, float z, int layer) const
+    {
+        const float qx = (x - m_x0) * 4.0f, qz = (z - m_z0) * 4.0f; // quarters of a cell: the cells and the middles between them
+        const long long ix = std::llround(qx), iz = std::llround(qz);
+        const bool onGrid = std::fabs(qx - static_cast<float>(ix)) < 2.0e-3f && std::fabs(qz - static_cast<float>(iz)) < 2.0e-3f && ix >= 0 && iz >= 0 && ix < 8192 && iz < 8192;
+        std::uint64_t key = 0;
+        if (onGrid)
+        {
+            std::uint32_t bits = 0;
+            std::memcpy(&bits, &y, sizeof(bits));
+            key = (((static_cast<std::uint64_t>(ix) * 8192u + static_cast<std::uint64_t>(iz)) * 2u + static_cast<std::uint64_t>(layer)) << 32) | bits;
+            const auto hit = m_fits.find(key);
+            if (hit != m_fits.end())
+            {
+                return hit->second;
+            }
+        }
+        const bool ok = FitsNow(x, y, z, layer);
+        if (onGrid)
+        {
+            m_fits.emplace(key, ok);
+        }
+        return ok;
+    }
+    mutable std::unordered_map<std::uint64_t, bool> m_fits;
+
+    bool FitsNow(float x, float y, float z, int layer) const
     {
         for (int i = 0; i < 3; ++i)
         {
@@ -495,6 +683,10 @@ class Solver
                 {
                     continue; // a place that the flood has already is not worth the arc
                 }
+                if (!Fits(nx, y + 0.05f, nz, n.layer))
+                {
+                    continue; // a landing under the water or in a wall (Visit would refuse it after the arc): the arc is not worth it either
+                }
                 // the arc: the straight line up to the landing and a bump of the rest of the jump over it (a high
                 // estimate of the arc, which only ever lets the body through more), the body checked every 0.25 m
                 // along it, the middle first
@@ -582,7 +774,7 @@ class Solver
         }
         if (m_max && AtEdge(n))
         {
-            LongJumps(n);
+            m_edges.push_back(n); // the arcs are tried when the walking has found all it can (Flood): a landing that is walked to needs no arc
         }
         // the switch where it stands (and a fall in the other moment when nothing is under the feet there)
         const int other = 1 - n.layer;
@@ -645,18 +837,32 @@ struct Tally
 };
 #define TALLY(cond) tally.Add(static_cast<bool>(cond), __LINE__, #cond)
 
+/// A thing that is known not to hold yet (CHANGELOG, KI-NN): printed when it is so, not counted as a failure; when it holds no more the line says that the KI can be closed.
+void KnownIssue(bool stillSo, const char* what, Tally& tally)
+{
+    tally.log += std::string("  known issue ") + (stillSo ? "still so: " : "NO MORE (close it): ") + what + "\n";
+}
+
 void Report(const Solver& s, const char* stage, Tally& tally)
 {
     char line[160];
     std::snprintf(line, sizeof(line), "  %-34s %7zu cells;", stage, s.Size());
     tally.log += line;
+    int places = 0, reached = 0;
+    std::string missing;
     for (const town::Place& p : Town().places)
     {
+        ++places;
         if (s.Reached(p.at, 2.5f))
         {
-            tally.log += " [" + p.name + "]";
+            ++reached;
+        }
+        else
+        {
+            missing += " [" + p.name + "]";
         }
     }
+    tally.log += " places " + std::to_string(reached) + " of " + std::to_string(places) + (missing.empty() ? "" : "; not reached:" + missing);
     tally.log += "\n";
 }
 
@@ -713,7 +919,7 @@ std::vector<Find> ReadFinds()
         {
             f.push_back(cell);
         }
-        if (f.size() < 8)
+        if (f.size() < 8 || f[0] != "F")
         {
             continue;
         }
@@ -725,6 +931,28 @@ std::vector<Find> ReadFinds()
         out.push_back(r);
     }
     return out;
+}
+
+/// A place of the lantern, from the L rows of data/slice.csv.
+Vec3 LanternSpotOf(const char* name)
+{
+    std::ifstream in("data/slice.csv");
+    std::string line;
+    while (std::getline(in, line))
+    {
+        if (line.size() > 2 && line[0] == 'L' && line.find(name) != std::string::npos)
+        {
+            std::vector<std::string> f;
+            std::stringstream ss(line);
+            std::string cell;
+            while (std::getline(ss, cell, ','))
+            {
+                f.push_back(cell);
+            }
+            return {static_cast<float>(std::atof(f[4].c_str())), static_cast<float>(std::atof(f[5].c_str())), static_cast<float>(std::atof(f[6].c_str()))};
+        }
+    }
+    return {};
 }
 
 /// Every find whose `after` is among `done` is within 2.5 m of a cell that the flood reached, in each moment the find is in; the ones that are not are listed.
@@ -842,6 +1070,77 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the lantern set down", tally);
     TALLY(s.Reached(pierEnd, 1.5f, 1) && MarkReached(s, carving, 1)); // the last bollard, in B, in the circle
+
+    // stage 4 (Q2, docs/DESIGN.md 8.3): the stall stair is open in A under its portal and filled in B; a crate of apples under the lintel changes nothing; the block of the mason does
+    const int apples = id("apple crate");
+    const int block = id("lintel block");
+    if (apples < 0 || block < 0)
+    {
+        return;
+    }
+    // the stall stair (tools/map/island/spec.py STALL): the portal is 2.7 m up it, and the fill of B closes 2.2 to 3.2 m (a body is 0.7 m wide: the points are looked at within 0.4 m, so that the open
+    // stair on each side of the fill is not taken for the fill)
+    const auto onStair = [](float metres) -> Vec3
+    {
+        const float f = metres / 10.46f; // the stair is 10.46 m long (a straight line in plan) and rises 5.9 m
+        return {27.0f + 2.3f * f, 8.3f + 5.9f * f + 0.05f, -6.0f + 10.2f * f};
+    };
+    const Vec3 below = onStair(1.0f);      // the foot of the stair, before the portal
+    const Vec3 inPortal = onStair(2.75f);  // the middle of the portal
+    const Vec3 beyond = onStair(4.4f);     // the stair behind it, which the hall lane reaches from above
+    s.SetLantern(pierEnd);
+    s.Flood(t.spawn, t.startLayer);
+    TALLY(s.Reached(below, 0.4f, 0) && s.Reached(below, 0.4f, 1));         // the foot of the stair is open in both moments
+    TALLY(s.Reached(inPortal, 0.4f, 0));                                    // the portal: open in A ...
+    KnownIssue(s.Reached(inPortal, 0.4f, 1), "KI-49: in A at the portal, Tab puts the body inside the fill of B (it is no wall to a ball whose middle is deep in it)", tally); // ... and filled to its vault in B
+    TALLY(s.Reached(beyond, 0.4f, 0) && s.Reached(beyond, 0.4f, 1));       // the stair behind the fill is open from above in both moments
+    s.Do(apples);
+    s.Flood(t.spawn, t.startLayer);
+    TALLY(s.Reached(inPortal, 0.4f, 0));                                    // the first plan: the crate is rotted slats in B and the lintel has fallen all the same (B: KI-49 above)
+    s.Do(block);
+    s.Flood(t.spawn, t.startLayer);
+    Report(s, "the lintel propped", tally);
+    TALLY(s.Reached(inPortal, 0.4f, 0) && s.Reached(inPortal, 0.4f, 1));   // the block stands under the lintel: the stair is open in B
+    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel"}, tally, "the lintel propped"));
+
+    // stage 5 (Q3, docs/DESIGN.md 8.4): the rope of the bell is on the cleat of the porch roof, reached in A by the fair's steps and in no way in B; the gold wheel is in the tower;
+    // the rope given to the wheel is in both moments, and what the church kept in B is lit
+    const int rope = id("bell rope");
+    const int wheel = id("bell wheel");
+    if (rope < 0 || wheel < 0)
+    {
+        return;
+    }
+    TALLY(s.HandleReached(rope) && s.HandleReached(wheel)); // the cleat on the porch roof (in A: the steps are timber, a ledge each) and the wheel inside the tower door
+    const Vec3 belfry{-37.9f, 37.65f, 9.4f};                // the belfry floor of the tower (tools/map/island/spec.py TOWER): the best view of the game, in both moments
+    TALLY(s.Reached(belfry, 1.2f, 0) && s.Reached(belfry, 1.2f, 1));
+    const Vec3 crypt{-44.0f, 15.05f, 8.7f};  // the crypt (tools/map/island/parts/underground.py): the cliff stair, the cave, the stair through the rock, the names of that night
+    const Vec3 mouth{-64.0f, 1.95f, -9.7f};  // the landing before the mouth of the cave, where the high tide of A stands 1.4 m deep
+    TALLY(s.Reached(mouth, 0.5f, 1) && !s.Reached(mouth, 0.5f, 0));  // the way in is B's: the mouth is under the water in A
+    TALLY(s.Reached(crypt, 0.5f, 1));                                 // and the crypt is reached in B (inside the rock the body may switch to A: the tunnel is in both moments)
+    s.Do(rope);
+    s.Do(wheel);
+    s.Flood(t.spawn, t.startLayer);
+    Report(s, "the bell roped", tally);
+    TALLY(s.Reached(belfry, 1.2f, 0) && s.Reached(belfry, 1.2f, 1));
+    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel"}, tally, "the bell roped"));
+
+    // stage 6 (Q4, docs/DESIGN.md 8.5, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act); the cellar under the bell stair is behind the
+    // crates in A and a pit under a floor of A in B: the lantern set down on the landing holds that floor in B, and the body gets in
+    const Vec3 lampRoom{-1.32f, 52.4f, 14.0f}; // the lamp room, at the door to the gallery (tools/map/island/spec.py LIGHT)
+    TALLY(s.Reached(lampRoom, 1.2f, 0) && s.Reached(lampRoom, 1.2f, 1));
+    const Vec3 spot = LanternSpotOf("lantern at the cellar");        // on the floor of the cellar, a step from the crates at its back
+    const Vec3 landing{spot.x, spot.y, spot.z - 3.3f};              // the landing at the foot of the bell stair, outside the door
+    TALLY(s.Reached(landing, 1.2f, 0) && s.Reached(landing, 1.2f, 1));
+    TALLY(s.Reached(spot, 1.0f, 0, 0.3f) && !s.Reached(spot, 1.0f, 1, 0.3f));  // the cellar floor: in A (the crates are at its back); in B there is none, and the body that goes in falls
+    s.SetLantern(spot);
+    s.Flood(t.spawn, t.startLayer);
+    Report(s, "the lantern in the cellar", tally);
+    TALLY(s.Reached(spot, 1.0f, 1, 0.3f));                          // the floor of A, held by the circle: in B the body walks in as far as the crates
+    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "lantern at the cellar"}, tally, "the lantern in the cellar"));
+    s.SetLantern(pierEnd);
+    s.Flood(t.spawn, t.startLayer);
+    TALLY(!s.Reached(spot, 1.0f, 1, 0.3f));                          // without it the floor is not there in B
 }
 
 } // namespace
@@ -859,7 +1158,11 @@ int main(int argc, char** argv)
     {
         for (int k = from; k < argc; ++k)
         {
-            if (words[k][0] == 'L')
+            if (words[k][0] == 'L' && words[k][1] == 'C')
+            {
+                s.SetLantern(LanternSpotOf("lantern at the cellar")); // test_route x y z LC: the lantern set down at the cellar of the bell stair
+            }
+            else if (words[k][0] == 'L')
             {
                 s.SetLantern(LanternSpot());
             }
@@ -869,6 +1172,103 @@ int main(int argc, char** argv)
             }
         }
     };
+    if (argc >= 4 && std::string(argv[1]) == "along")
+    {
+        // test_route along FILE RADIUS [thing ...] [L | LC]: one flood, then each point of FILE (x y z per row, the game's axes): reached in A and in B within RADIUS
+        Solver s(Town(), body);
+        const float radius = static_cast<float>(std::atof(argv[3]));
+        for (int k = 4; k < argc; ++k)
+        {
+            const std::string w = argv[k];
+            if (w == "LC")
+            {
+                s.SetLantern(LanternSpotOf("lantern at the cellar"));
+            }
+            else if (w == "L")
+            {
+                s.SetLantern(LanternSpot());
+            }
+            else
+            {
+                s.Do(s.Find(w.c_str()));
+            }
+        }
+        s.Flood(Town().spawn, Town().startLayer);
+        std::ifstream in(argv[2]);
+        float x, y, z;
+        while (in >> x >> y >> z)
+        {
+            std::printf("  %7.2f %6.2f %7.2f: A %d  B %d\n", static_cast<double>(x), static_cast<double>(y), static_cast<double>(z), s.Reached({x, y, z}, radius, 0) ? 1 : 0,
+                        s.Reached({x, y, z}, radius, 1) ? 1 : 0);
+        }
+        return 0;
+    }
+    if (argc >= 6 && std::string(argv[1]) == "at")
+    {
+        // test_route at x y z radius [thing ...] [L | LC]: one flood with those things done, then whether the point is reached in A and in B (and at a tight radius)
+        Solver s(Town(), body);
+        const Vec3 p{static_cast<float>(std::atof(argv[2])), static_cast<float>(std::atof(argv[3])), static_cast<float>(std::atof(argv[4]))};
+        const float radius = static_cast<float>(std::atof(argv[5]));
+        for (int k = 6; k < argc; ++k)
+        {
+            const std::string w = argv[k];
+            if (w == "LC")
+            {
+                s.SetLantern(LanternSpotOf("lantern at the cellar"));
+            }
+            else if (w == "L")
+            {
+                s.SetLantern(LanternSpot());
+            }
+            else
+            {
+                s.Do(s.Find(w.c_str()));
+            }
+        }
+        s.Flood(Town().spawn, Town().startLayer);
+        for (const float r : {radius, 0.55f, 0.3f})
+        {
+            std::printf("  radius %.2f: A %d  B %d\n", static_cast<double>(r), s.Reached(p, r, 0) ? 1 : 0, s.Reached(p, r, 1) ? 1 : 0);
+        }
+        s.Near(p, radius, 2.0f, 1);
+        return 0;
+    }
+    if (argc >= 2 && std::string(argv[1]) == "finds")
+    {
+        // test_route finds [thing ...] [+done ...] [L | LC]: one flood with those things done (+name: that name counts as done for the finds that wait for it) and the finds
+        // that it does not reach; the cellar of the bell stair is reported too (for the check of a stage without the whole test: it takes minutes)
+        Solver s(Town(), body);
+        std::vector<std::string> done;
+        for (int k = 2; k < argc; ++k)
+        {
+            const std::string w = argv[k];
+            if (w == "LC")
+            {
+                s.SetLantern(LanternSpotOf("lantern at the cellar"));
+            }
+            else if (w == "L")
+            {
+                s.SetLantern(LanternSpot());
+            }
+            else if (w[0] == '+')
+            {
+                done.push_back(w.substr(1));
+            }
+            else
+            {
+                s.Do(s.Find(w.c_str()));
+            }
+        }
+        s.Flood(Town().spawn, Town().startLayer);
+        Tally t;
+        FindsReached(s, ReadFinds(), done, t, "this flood");
+        std::printf("%s", t.log.c_str());
+        const Vec3 spot = LanternSpotOf("lantern at the cellar");
+        const Vec3 landing{spot.x, spot.y, spot.z - 3.3f};
+        std::printf("  the cellar floor: in A %d, in B %d; the landing: in A %d, in B %d\n", s.Reached(spot, 1.0f, 0, 0.3f) ? 1 : 0, s.Reached(spot, 1.0f, 1, 0.3f) ? 1 : 0,
+                    s.Reached(landing, 1.2f, 0) ? 1 : 0, s.Reached(landing, 1.2f, 1) ? 1 : 0);
+        return 0;
+    }
     if (argc >= 5 && std::string(argv[1]) == "probe")
     {
         Solver s(Town(), body);

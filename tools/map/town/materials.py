@@ -7,7 +7,11 @@ from island import mesh as M
 # the colour of what a thing is made of (sRGB in A); in B it is what the moon makes of it, unless it has a colour of its own
 THING_COLOURS = {"crate": ((0.62, 0.44, 0.24), None), "stone": ((0.72, 0.66, 0.56), None), "paper": ((0.93, 0.90, 0.80), None), "keeper": ((0.35, 0.38, 0.52), None),
                  "iron": ((0.24, 0.22, 0.21), None), "wreck": ((0.34, 0.26, 0.19), (0.30, 0.23, 0.17)), "boat": ((0.60, 0.36, 0.22), None), "wood": ((0.52, 0.37, 0.22), None),
-                 "mark": ((0.96, 0.86, 0.55), (0.74, 0.70, 0.50))}
+                 "mark": ((0.96, 0.86, 0.55), (0.74, 0.70, 0.50)),
+                 "block": ((0.76, 0.70, 0.60), None), "rubble": ((0.58, 0.54, 0.48), (0.30, 0.31, 0.34)), "slats": ((0.5, 0.36, 0.22), (0.2, 0.18, 0.17)), "stain": ((0.3, 0.22, 0.16), (0.08, 0.08, 0.1)),
+                 "pot": ((0.72, 0.42, 0.28), None), "olive": ((0.36, 0.28, 0.2), None), "leaves": ((0.46, 0.56, 0.34), None),
+                 "cleat": ((0.86, 0.66, 0.22), (0.50, 0.42, 0.22)), "rope": ((0.20, 0.15, 0.10), (0.12, 0.11, 0.10)), "wheel": ((0.86, 0.66, 0.22), (0.46, 0.40, 0.24)),
+                 "lamp": ((1.0, 0.78, 0.44), (1.0, 0.78, 0.44), False, True)}      # the fourth and fifth numbers of a colour: it shines in A, in B
 
 
 def moon(a):
@@ -40,5 +44,5 @@ class Materials:
         return self.out.add_material(name, a, b or moon(a))
 
     def thing(self, name):
-        a, b = THING_COLOURS[name]
-        return self.plain(name, a, b)
+        a, b, *shines = THING_COLOURS[name]
+        return self.out.add_material(name, a, b or moon(a), *(shines or (False, False)))

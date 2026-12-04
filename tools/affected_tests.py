@@ -135,8 +135,10 @@ def main(argv):
             hit = next((c for c in changed if c in data), None)
             if hit:
                 reasons[name] = "reads %s" % hit
-            elif "data/town.dlt" in data and any(c == "tools/dlmap.py" or c.startswith("tools/map/") for c in changed):
+            elif name != "route" and "data/town.dlt" in data and any(c == "tools/dlmap.py" or c.startswith("tools/map/") for c in changed):
                 reasons[name] = "reads data/town.dlt, which the map tool builds from what changed"
+            # (the route test reads it too and floods the whole island for each stage and each body: about three minutes, so a change of the map alone does not select it for -Quick;
+            # run `.\tests\run_tests.ps1 -Only route` before a push that changes the map. A change of the test itself, of src or of tests/reach.h selects it as for any test)
         if name in reasons:
             affected.append(name)
 

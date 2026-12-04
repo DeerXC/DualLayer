@@ -5,9 +5,8 @@ The ways themselves are data in ways.py. Lengths are metres, x east, y north, z 
 # --- landmarks and fixed places
 LIGHTHOUSE = (-4.0, 14.0)          # centre of the tower
 LIGHTHOUSE_CRAG_R = 5.5            # ground kept clear round it
-LIGHTHOUSE_FOOT_R = 4.6            # ground levelled round the tower
-LIGHTHOUSE_DOOR = (3.0, 13.5)      # where the lighthouse road ends
-BELL_TOWER = (-37.0, 9.0)
+LIGHTHOUSE_DOOR = (1.4, 14.0)      # where the lighthouse road ends: the door in the east face of the tower
+BELL_TOWER = (-36.9, 9.4)
 HALL = dict(c=(15.0, -0.3), w=14.0, d=6.2)
 CHURCH_SQUARE = (-33.0, 4.0)
 CHURCH_SQUARE_R = 7.5
@@ -38,6 +37,32 @@ ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=4
 
 HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0))     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
 
+# --- the stall stair and its portal (Q2, docs/DESIGN.md 8.3): a stair of 2.6 m between the square and the hall lane, between two houses, with a stone portal at their front
+STALLSTAIR = [(27.0, -6.0), (29.3, 4.2)]
+STALL = dict(s=2.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_top=3.4, prop_b=0.55, block_b=1.0,
+             pile=(24.0, -8.4), apples=(21.0, -8.5),                 # s: along the stair; b: across it (to the left of the way up); the mason's pile and the crate of apples on the square
+             houses=(2.7, 8.7), west_d=3.5, east_d=2.8)       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths
+
+# --- the small favour of the quay (8.6): the pot of the woman with the olive seed, at the roof house by the sea stair; (u, v) in the frame of that house (lots.quay_frame)
+OLIVE = dict(x=20.3, shade=(-1.9, -0.5), sun=(0.9, -1.8), tree=(1.6, -0.5), lamp=(0.2, -0.12), woman=(2.0, -1.2))
+
+CRYPT_Z = 15.0           # the floor of the crypt, 9.4 m under the floor of the nave: a hall at the end of the cave stair, under the headland
+
+WALL_DEPTH_MAX = 5.5     # the walls of a building go down at most this far under its floor
+
+# --- the bell tower (Q3, docs/DESIGN.md 8.4): hollow, with a stair of landings round the wall up to the belfry
+TOWER = dict(w=5.2, wall=0.5, door=(-37.7, -36.1), door_h=2.4, landing=1.0, rise=1.3, flights=10, stair_w=1.0, belfry=(37.8, 41.2))
+PORCH = dict(x0=-39.0, x1=-36.0, y0=1.6, y1=5.6, pier=0.6, roof_top=28.2, roof_thick=0.5)    # in front of the door of the church, on the square: a flat roof 3.6 m up
+PORCH_STEPS = dict(x=-35.3, y0=-2.6, y1=3.3, w=1.4, z0=24.6)                                   # the fair's timber steps up the east side of the porch to its roof (A)
+
+# --- the lighthouse (Q4, docs/DESIGN.md 8.5, 5.2): hollow, a stair that winds round a central column up to the lamp room, a gallery outside it
+LIGHT = dict(floor=34.0, r0=4.2, wall=0.6, core=0.9, stair_r=1.65, stair_w=1.4, revs=4, rise_rev=4.6, door_deg=0.0, gallery_r=3.7, pad_r=5.6)
+LIGHT_TOP = LIGHT['floor'] + LIGHT['revs'] * LIGHT['rise_rev']               # the floor of the lamp room, 18.4 m over the door
+
+# --- the keeper's cottage (the child's room, 8.5) and the bell stair with the crawl space under it (8.5, 5.2)
+COTTAGE_PAD = 31.8
+BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18.1), door=1.6, room=(-41.6, -38.4, 18.6, 22.2), crates=(21.3, 22.2), roof=25.0)
+
 # --- heights of the levels
 QUAY_Z = 1.0
 SQUARE_Z = 8.3
@@ -48,7 +73,7 @@ SHEDROOF_Z = 5.3
 MOLE = [(-27.0, -39.0), (-20, -42.5), (-8, -44.5), (6, -45.0), (20, -44.5), (34, -42.0), (44, -38.0), (50, -33.5), (54, -29.0), (57.5, -26.5)]
 
 # --- the heights speak (DESIGN 7.4, 11): the steepest way of each kind, as tan(angle) and in degrees
-GRADE = dict(street=0.445, ramp=0.50, stair=0.62, path=0.62, shore=0.62)
+GRADE = dict(street=0.445, ramp=0.50, stair=0.60, path=0.58, shore=0.58)      # the profile is limited a little under the grade of the check (GRADE_DEG): a bend is shorter than its arc
 GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32, shore=32)
 
 # --- Q1, the first question (DESIGN 8.1, 8.2): the heap, the harbour office, the crate, the pier, the gate, the Alba
@@ -90,6 +115,10 @@ REWARD = {
     'northup': 'the well court at the end of the upper lane: a well, a bench and the roofs below (a story)',
     'masonwall': "the mason's wall in the olive terraces, his mark on its cap (Q2, a reward of exploring)",
     'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
+    'bellstair': "the foot of the bell stair: the crates of the fair across the doorway of the cellar (A); in B the rotted slats and a floor that only the lantern holds (the crawl space, Q4)",
+    'keeperpath': "the keeper's cottage: the child's room, the chalk map marked ひみつきち (a clue of Q4)",
+    'crypt': "the crypt: the island's names of that night written on the wall by those who sheltered there, the ringer's among them (a reward of Q3)",
+    'church_in': 'the nave: the pews, the altar, the candles of B once the bell has rung (a story)',
 }
 LAYER_CONTENT = {
     'lowlane': "nets hung across the net-loft lane in A (Mira's empty hook); in B the rusted hooks and the tide line on the wall",

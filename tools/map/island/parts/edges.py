@@ -116,6 +116,7 @@ def plan_stairs_walls(t, blds):
             continue
         p, z = w['p'], w['z']
         step = 3
+        along = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
         for i in range(0, len(p) - step, step):
             j = i + step
             m = (p[i] + p[j]) / 2; tv = p[j] - p[i]; L = np.hypot(*tv)
@@ -128,6 +129,9 @@ def plan_stairs_walls(t, blds):
                 pt = Point(*q)
                 reach = pt.buffer(0.9)       # a wall piece is 1.6 m long: it may not touch the corridor of another way either
                 if foot.contains(pt) or any(ways[k] is not w and lane_boxes[k].intersects(reach) for k in lane_tree.query(reach)):
+                    continue
+                far = np.abs(along - along[i]) > 4.0                                      # nor on the inside of a hairpin, where the piece would stand in the corridor of the road's other leg
+                if far.any() and (np.hypot(*(p[far] - q).T) < w['w'] / 2 + 0.15).any():
                     continue
                 iy_, ix_ = T.cell(q[0], q[1])
                 if not (0 <= ix_ < T.NX and 0 <= iy_ < T.NY) or not t['land'][iy_, ix_]:
@@ -155,7 +159,7 @@ def emit_stairs_walls(mesh, plan):
                 mesh.box(c, size, ang, stone, tread)
 
 
-BLOCK = {'stallstair': 'rubble', 'keeperstair': 'rubble', 'upperarch_n': 'rubble', 'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the ways that a block closes
+BLOCK = {'keeperstair': 'rubble', 'upperarch_n': 'rubble', 'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the ways that a block closes
 
 
 TIDE = 'eastshore'                                                                                           # the way that the tide closes in A
@@ -235,9 +239,16 @@ def fallen_house(mesh, w, moment):
 
 
 def tide(t):
-    """The water of the high tide over the first stretch of the rocks of the east cove, in A only: as (triangles, z) in island coordinates."""
+    """The water of the high tide in A: over the first stretch of the rocks of the east cove, and over the mouth of the sea caves (the foot of the cliff stair and the first stretch of the cave, under 1.4 m of water: the way in is B's)."""
     w = next(w for w in t['ways'] if w['id'] == TIDE)
     p = w['p'][TIDE_FROM:TIDE_TO]
     z = float(w['z'][TIDE_FROM]) + 0.9
     x0, y0 = p.min(0) - 2.5; x1, y1 = p.max(0) + 2.5
-    return np.array([[(x0, y0, z), (x1, y0, z), (x1, y1, z)], [(x0, y0, z), (x1, y1, z), (x0, y1, z)]], np.float32)
+    quads = [[(x0, y0, z), (x1, y0, z), (x1, y1, z)], [(x0, y0, z), (x1, y1, z), (x0, y1, z)]]
+    from . import underground
+    lp, lz = underground.line(t)
+    zc = float(lz[0]) + 1.4                                                      # the high tide stands 1.4 m over the landing of the cliff stair: over the first stretch of the cave
+    q = lp[lz < zc - 0.3]
+    cx0, cy0 = q.min(0) - 1.5; cx1, cy1 = q.max(0) + 1.5
+    quads += [[(cx0, cy0, zc), (cx1, cy0, zc), (cx1, cy1, zc)], [(cx0, cy0, zc), (cx1, cy1, zc), (cx0, cy1, zc)]]
+    return np.array(quads, np.float32)

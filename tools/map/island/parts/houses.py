@@ -7,7 +7,9 @@ import numpy as np
 
 from .. import terrain as T
 from ..geo import frame
+from .. import spec
 from ..mesh import P, plaster
+from .tower import tower_shell
 
 PLASTER = [(0.88, 0.66, 0.38), (0.93, 0.84, 0.66), (0.85, 0.52, 0.40), (0.93, 0.80, 0.45), (0.80, 0.58, 0.52),
            (0.83, 0.73, 0.56), (0.92, 0.65, 0.42), (0.84, 0.80, 0.72), (0.62, 0.72, 0.64), (0.72, 0.44, 0.32),
@@ -100,14 +102,6 @@ def tower(mesh, b, cs, col, eave):
     """The bell tower: belfry openings, a cornice, a stone spire, a cross."""
     tx, ty = b['t']; ctr = np.array(b['c']); w_, d_ = b['w'], b['d']
     ang = math.atan2(ty, tx)
-    t_ = np.array([tx, ty]); n_ = np.array([-ty, tx])
-    for (a, bb, nr) in ((cs[0], cs[1], -n_), (cs[1], cs[2], t_), (cs[2], cs[3], n_), (cs[3], cs[0], -t_)):
-        m = (np.array(a) + np.array(bb)) / 2
-        u_ = (np.array(bb) - np.array(a)) / np.linalg.norm(np.array(bb) - np.array(a))
-        for off in (-0.7, 0.7):
-            q = m + u_ * off + nr * 0.04
-            p0 = q - u_ * 0.38; p1 = q + u_ * 0.38
-            drawn(mesh, 'iron', (*p0, eave - 4.6), (*p1, eave - 4.6), (*p1, eave - 1.2), (*p0, eave - 1.2), P['dark'], 0, 0.2)
     drawn_box(mesh, 'plaster', (ctr[0], ctr[1], eave + 0.15), (w_ + 0.5, d_ + 0.5, 0.35), ang, tuple(np.array(col) * 0.9))
     with mesh.part('roof'):
         mesh.cone(ctr, w_ * 0.78, eave + 0.3, eave + 8.2, P['slate'], n=4, k=0.5)
@@ -174,7 +168,7 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
     cs = corners(b)
     pad = b['pad']; eave = b['eave']
     gm = T.ground_min(H, b["poly"])
-    zbot = (pad if gm is None else min(gm, pad)) - 0.3
+    zbot = max((pad if gm is None else min(gm, pad)) - 0.3, pad - spec.WALL_DEPTH_MAX)       # a wall goes down to the lowest ground under it, but not further than this: what is under a church is the crypt
     idx = rng.integers(0, len(PLASTER)); rng.uniform(0, 1)       # WHY: the draw of the wear (used for B once) stays, so that a house keeps its shape
     col = plaster(PLASTER[idx], rng)
     if b['kind'] in KIND_PLASTER:
@@ -189,6 +183,8 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
     ruined = (moment == 'B') and (rr < 0.22) and b['kind'] == 'house'
     if b['kind'] == 'church':
         church_shell(mesh, b, zbot, eave, col)
+    elif b['kind'] == 'tower':
+        tower_shell(mesh, b, zbot, eave, col)
     else:
         mesh.prism([(c[0], c[1]) for c in cs], zbot, eave, col, col, 0.8, top=False)      # walls
     ov = 0.28

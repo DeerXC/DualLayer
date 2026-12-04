@@ -36,6 +36,8 @@ class Platform:
     after: str = ''                 # exists only once this act is done (in the moments it lists)
     held: str = ''                  # exists in B while the lantern stands at this place in A
     exit: str = ''                  # leaves the slice here (the rest of the island), so it is not a dead end
+    contact: bool = True            # False: it joins the others only by declared edges (a flight of a winding stair lies over the others in plan)
+    grade: float = None             # the steepest slope in degrees, when the platform comes from a carved way that measured it (a bend is shorter than its arc)
 
     def __post_init__(self):
         if isinstance(self.z, tuple):
@@ -60,6 +62,8 @@ class Platform:
         """The steepest slope of the axis, in degrees (0 for a level floor)."""
         if self.level:
             return 0.0
+        if self.grade is not None:
+            return self.grade
         dz = np.abs(np.diff(self._zs)); dd = np.diff(self._d)
         return float(np.degrees(np.arctan((dz / np.maximum(dd, 1e-6)).max())))
 

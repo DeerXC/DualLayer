@@ -63,6 +63,10 @@ std::vector<Row> ReadRows()
         {
             f.emplace_back();
         }
+        if (f[0] != "F")
+        {
+            continue; // an L row is a place where the lantern is set down (tests/test_route.cpp)
+        }
         Row r;
         r.id = f[1];
         r.kind = f[2];

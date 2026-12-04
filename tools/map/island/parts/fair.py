@@ -55,10 +55,7 @@ def fair_things(mesh, H):
                           ((12.4, -19.5, 9.5), (17.6, -19.5, 9.3), 0.5), ((12.4, -14, 9.8), (17.6, -14, 9.6), 0.5), ((3, -9.5, 12.0), (26, -9.5, 12.0), 1.4),
                           ((-14.6, -16, 12.5), (-9.4, -16, 12.5), 0.5)):
         bunting(mesh, p0, p1, sag)
-    zz = T.height_at(H, *spec.CHURCH_SQUARE)      # the fair's timber steps at the church porch and the crates by the slipway
-    with mesh.part('wood'):
-        for s in range(14):
-            mesh.box((-29.5 + s * 0.3, 9.5, zz + 0.2 + s * 0.2), (0.3, 1.4, 0.18), 0, P['wood'])
+    with mesh.part('wood'):                       # the crates by the slipway (the fair's timber steps at the church porch are in church.py)
         for (x, y) in ((40.5, yf(40.5) + 1.2), (44, yf(44) + 1.6)):
             mesh.box((x, y, 1.6), (1.2, 1.2, 1.2), 0.3, (0.8, 0.7, 0.45))
     for x in np.arange(-19, 42, 3.1):      # fair lights: small warm bulbs along the quay, high on the facades

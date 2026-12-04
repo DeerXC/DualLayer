@@ -6,7 +6,9 @@ import time
 import numpy as np
 from PIL import Image
 
-from island import ground as G, spec, world
+from island import ground as G, mesh as M, spec, world
+from island.parts import church, lighthouse, q1, q2, q4, underground
+from town.materials import THING_COLOURS, moon
 from . import render
 
 SUN = {'A': (-0.85, -0.38, 0.42), 'B': (-0.40, 0.30, 0.86)}      # the direction to the light
@@ -14,19 +16,34 @@ EYE_STAND = 1.65
 _scenes = {}
 
 
-def get_scene(t, blds, moment):
-    """The rendered scene of one moment, with its shadow map (kept for the next picture)."""
-    if moment not in _scenes:
+def thing_triangles(t, blds, moment, state):
+    """The boxes of the things (src/scene/Things.h) in `state` (0 shut, 1 done) in one moment, as arrays like Mesh.arrays: the game draws them as cubes."""
+    m = M.Mesh()
+    for th in q1.things() + q1.read_things() + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
+        for st, mm, mat, c, half, *yaw in th['boxes']:
+            if st != state or moment not in mm:
+                continue
+            a, b, *_ = THING_COLOURS[mat]
+            col = tuple(a if moment == 'A' else (b or moon(a)))
+            m.box(c, (2 * half[0], 2 * half[1], 2 * half[2]), yaw[0] if yaw else 0.0, col)
+    return m.arrays()
+
+
+def get_scene(t, blds, moment, state=None):
+    """The rendered scene of one moment, with its shadow map (kept for the next picture). `state`: the state of the things drawn (None: not drawn)."""
+    key = (moment, state)
+    if key not in _scenes:
         sh = world.shared(t, blds)
         cols, role, kcell = G.colours(t, sh.paved, sh.stairm)
         V, C, _R, K, _cell = G.triangles(t, cols, role, kcell)
         zero = np.zeros(len(V), np.float32)
         ov = world.objects(t, blds, moment, sh)
-        arrs = [np.concatenate([a, b]) for a, b in zip((V, C, zero, K, zero), ov[:5])]
+        parts = [ov[:5]] + ([thing_triangles(t, blds, moment, state)[:5]] if state is not None else [])
+        arrs = [np.concatenate([(V, C, zero, K, zero)[k]] + [p[k] for p in parts]) for k in range(5)]
         r = render.Scene(*arrs, n_terr=len(V))
         r.shadow_map(SUN[moment], 4096)
-        _scenes[moment] = r
-    return _scenes[moment]
+        _scenes[key] = r
+    return _scenes[key]
 
 
 def look(eye, az_deg, pitch_deg, dist=60):
@@ -52,6 +69,15 @@ FIXED = {      # name: (moment, eye, bearing, pitch, lens)
     'moleA': ('A', (9.3, -39.0, 2.6), 180, 6, 74), 'moleB': ('B', (30.0, -44.0, 3.9), 300, 6, 76), 'hallA': ('A', (15.0, -13.0, 8.3 + 1.65), 0, 10, 72),
     'loggiaA': ('A', (15.0, 0.5, 16.0 + 1.65), 180, -8, 80), 'orchardA': ('A', (40.0, -11.5, 6.1 + 1.65), 0, 8, 76), 'marketB': ('B', (0.0, -9.3, 7.6 + 1.65), 8, 14, 74),
     'loftA': ('A', (25.5, -17.0, 5.3 + 1.65), 0, 0, 80),
+    'mouthB': ('B', (-61.0, -11.6, 3.9), 306, -20, 74), 'mouthA': ('A', (-61.0, -11.6, 3.9), 306, -20, 74),
+    'squareA': ('A', (-28.5, 0.5, 24.6 + 1.65), 275, 6, 74), 'squareB': ('B', (-28.5, 0.5, 24.6 + 1.65), 275, 6, 74),
+    'towerInA': ('A', (-35.5, 8.6, 24.6 + 1.65), 270, 6, 80), 'stairInA': ('A', (-35.4, 11.0, 24.6 + 1.3 * 3 + 1.65), 180, 6, 80),
+    'belfryA': ('A', (-37.4, 8.4, 37.6 + 1.65), 120, 0, 84), 'porchRoofA': ('A', (-37.2, 3.4, 28.2 + 1.65), 0, 2, 78),
+    'lightDoorA': ('A', (1.6, 14.0, 34.0 + 1.65), 270, 4, 78), 'lightInA': ('A', (-1.2, 12.0, 34.0 + 1.65), 200, 8, 84),
+    'lampB': ('B', (-5.0, 15.5, 52.4 + 1.65), 90, -6, 84), 'galleryA': ('A', (-0.6, 14.0, 52.4 + 1.65), 0, -10, 84),
+    'summitA': ('A', (13.0, 24.0, 40.0), 225, -14, 60), 'cottageInA': ('A', (5.5, 10.2, 31.8 + 1.65), 180, 4, 84), 'cottageB': ('B', (5.5, 10.2, 31.8 + 1.65), 180, 4, 84),
+    'cellarA': ('A', (-40.0, 15.6, 23.4 + 1.65), 0, -4, 76), 'cellarB': ('B', (-40.0, 15.6, 23.4 + 1.65), 0, -4, 76),
+    'stallA': ('A', (25.5, -7.8, 8.3 + 1.65), 10, 8, 74), 'stallB': ('B', (25.5, -7.8, 8.3 + 1.65), 10, 8, 74),
 }
 AERIAL = {'aerialA': ('A', (30, -150, 80), (0, 6, 14), 36, 0.0012), 'aerialB': ('B', (30, -150, 80), (0, 6, 14), 36, 0.0022),
           'aerialNW': ('A', (-120, 90, 85), (0, 6, 14), 40, 0.0012)}
@@ -59,6 +85,11 @@ NAMES = list(FIXED) + ['stairA', 'laneA', 'revealA', 'revealB', 'northB'] + list
 
 
 def view_of(name, t):
+    m = re.fullmatch(r'tunnel([AB])@([0-9.]+)', name)        # inside the tunnel under the headland, a fraction of the way up it, looking up it
+    if m:
+        p, z = underground.line(t)
+        i = int(float(m.group(2)) * (len(p) - 1)); j = min(len(p) - 1, i + 8)
+        return m.group(1), (p[i][0], p[i][1], z[i] + 1.6), (p[j][0], p[j][1], z[j] + 1.6), 76, None
     """(moment, eye, target, lens, fog) of a named picture."""
     m = re.fullmatch(r'ov(o[1-6])([AB]?)', name)      # an overlook, as seen from its bench
     if m:
@@ -83,9 +114,10 @@ def view_of(name, t):
 
 def shot(t, blds, name, path, small=False):
     """Render one named picture to path; returns the seconds it took."""
-    mo, eye, tgt, fov, fog = view_of(name, t)
+    state = int(name[-1]) if name[-2:-1] == '+' else None          # 'stallB+1': the things in their state 1 (done)
+    mo, eye, tgt, fov, fog = view_of(name.split('+')[0] if not name.startswith('tunnel') else name, t)
     W, H, ss = (800, 450, 1) if small else (1600, 900, 2)
-    sc = get_scene(t, blds, mo)
+    sc = get_scene(t, blds, mo, state)
     t0 = time.time()
     img = render.render(sc, render.look_at(eye, tgt), mo, W, H, ss, fov, SUN[mo], fog=fog, rain=(mo == 'B'), hgrid=t['Hc'])
     Image.fromarray((img * 255).astype(np.uint8)).save(path)

@@ -11,7 +11,7 @@ import numpy as np
 import dlt
 from island import ground as G, spec, terrain as T, world
 from island import finds
-from island.parts import edges, q1, scenes
+from island.parts import church, edges, lighthouse, q1, q2, q4, scenes
 
 from .materials import Materials
 from .places import places_of, streets_of
@@ -71,11 +71,11 @@ def sea(t, mats, soup):
     soup.add(edges.tide(t), water, dlt.WATER, dlt.A)
 
 
-def things_of(mats):
-    """The things of the first question, in the game's coordinates."""
+def things_of(t, blds, mats):
+    """The things of the town in the game's coordinates: the first question, the marks of the table of finds, the second question and the small favour."""
     out = []
-    for th in q1.things():
-        boxes = [(state, MOMENT[moment], mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), yaw) for state, moment, mat, c, hf, yaw in th["boxes"]]
+    for th in q1.things() + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
+        boxes = [(state, MOMENT[moment], mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (yaw[0] if yaw else 0.0)) for state, moment, mat, c, hf, *yaw in th["boxes"]]
         h = th["handle"]
         out.append((th["name"], th["verb"], (h[0], h[2], h[1]), boxes, th["item"], th["after"], th["text"]))
     return out
@@ -113,7 +113,7 @@ def make_town():
     out.lamps = [(x, z, y, r, c, i, f, MOMENT[m]) for (x, y, z, r, c, i, f, m) in q1.town_lamps() + scenes.scene_lamps(fs)]
     out.places = places_of(t)
     out.streets = streets_of(t)
-    out.things = things_of(mats)
+    out.things = things_of(t, blds, mats)
     out.overlooks = [(o["text"], float(o["xy"][0]), float(o["z"]), float(o["xy"][1]), 40.0) for o in t["overlooks"].values()]
     out.overlooks += [(f.desc[:60], f.xy[0], f.z, f.xy[1], 40.0) for f in fs if f.kind == "view" and f.id not in OVERLOOKED]     # the views of the table of finds
     sx, sy, _sz = spec.FIRST_FRAME

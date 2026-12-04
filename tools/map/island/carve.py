@@ -5,7 +5,7 @@ from scipy.spatial import cKDTree
 from shapely import contains_xy
 
 from . import terrain as T, ways as Wy, spec
-from .geo import densify, smooth_line, length_along
+from .geo import densify, resample, smooth_line, length_along
 
 
 def grade_limit(z, ds, gmax, pin0=True, pin1=True):
@@ -49,8 +49,8 @@ def profile(t, d, carved):
     p = np.array(d['pts'], float)
     if d['kind'] != 'stair' and d.get('flat') is None and len(p) >= 4:
         p = smooth_line(p, 0.6)
-    p = densify(p, 0.5)
-    n = len(p); ds = 0.5
+    p = resample(densify(p, 0.5), 0.5)                              # equal steps of 0.5 m along the line: a grade is metres of height per metre of line
+    n = len(p); ds = float(length_along(p)[-1] / max(n - 1, 1))
     zs = resolve(d.get('zs'), carved, p[0]); ze = resolve(d.get('ze'), carved, p[-1])
     s_ = length_along(p)
     zt = T.sample(t['Hc'], p[:, 0], p[:, 1])
@@ -60,16 +60,19 @@ def profile(t, d, carved):
         z = np.linspace(zs if zs is not None else float(zt[0]), ze if ze is not None else float(zt[-1]), n)
     else:
         z = gaussian_filter1d(zt, 3.0 / ds, mode='nearest')
-        if zs is not None:
-            z = z + (zs - z[0]) * np.exp(-s_ / 12.0)
-        if ze is not None:
-            z = z + (ze - z[-1]) * np.exp(-(s_[-1] - s_) / 12.0)
+        lam = min(12.0, 0.5 * s_[-1])                                     # each pinned end pulls the ground's own profile to its height over this length, with a smooth fall-off
+        f0 = 1.0 - (lambda u: 3 * u * u - 2 * u ** 3)(np.clip(s_ / lam, 0.0, 1.0))
+        f1 = 1.0 - (lambda u: 3 * u * u - 2 * u ** 3)(np.clip((s_[-1] - s_) / lam, 0.0, 1.0))
+        z = z + (0.0 if zs is None else (zs - z[0])) * f0 + (0.0 if ze is None else (ze - z[-1])) * f1
         for (hx, hy, hz) in d.get('hints', []):
             j = int(np.argmin(np.hypot(p[:, 0] - hx, p[:, 1] - hy)))
             z = z + (hz - z[j]) * np.exp(-np.abs(s_ - s_[j]) / 7.0)
+        if zs is not None and ze is not None and not d.get('hints'):          # a road pinned at both ends and with no hint goes one way only: no rise over its end and fall back
+            z = np.clip(z, min(zs, ze), max(zs, ze))
+            z = np.maximum.accumulate(z) if ze >= zs else np.minimum.accumulate(z)
         z = grade_limit(z, ds, spec.GRADE[d['kind']], pin0=zs is not None, pin1=ze is not None)
     w = dict(d); w['p'] = p; w['z'] = z; w['len'] = float(s_[-1])
-    w['maxgrade'] = float(np.abs(np.diff(z)).max() / ds) if n > 1 else 0.0
+    w['maxgrade'] = float(np.abs(np.diff(z)).max() / ds) if n > 1 else 0.0                           # per metre of line (the steps of the line are equal)
     return w
 
 

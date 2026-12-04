@@ -87,7 +87,7 @@ def _greedy_rects(mask, key):
 def triangles(t, cols, role, kcell):
     """The ground as triangles for the cells within RING of land: (V, C, role, k, cell of each triangle). Level cells of one colour are merged."""
     H = t['Hc']
-    near = (t['d_out'] < RING)[:-1, :-1]
+    near = (t['d_out'] < RING)[:-1, :-1] & ~t['hole'][:-1, :-1]      # (a cell is taken out when its first corner is: the mouth of the cave, the stairwell of the crypt)
     z00 = H[:-1, :-1]; z10 = H[:-1, 1:]; z11 = H[1:, 1:]; z01 = H[1:, :-1]
     level = near & (np.maximum.reduce([z00, z10, z11, z01]) - np.minimum.reduce([z00, z10, z11, z01]) < 1e-4)
     q = np.rint(cols[:-1, :-1] / COLOUR_STEP).astype(np.int64)

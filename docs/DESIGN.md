@@ -84,7 +84,7 @@ Every change is judged against these. A change that breaks one is not made.
 
 1. **One rule.** Everything comes from the two moments: the switch, the lantern and the causal rule are three sides of it, and the only thing that happens between the moments is twelve years (3.9).
 2. **Knowledge is the only key.** Every act can be done from the start; what is missing is understanding (3.4).
-3. **What you see, you can reach.** Every surface that reads as walkable is reached by some way in some moment; what cannot be reached reads so at a glance (a sheer cliff, open water, a tiled roof, a wall over head height without a top) (7.1). The other half holds too: nothing is drawn that is not built. Beyond the net there is only the sky, the sea and the mainland across it (7.9); a door that is not entered is a flat panel in the wall, and one that is entered has a step and is open or lit.
+3. **What is seen can be reached.** Every surface that reads as walkable is reached by some way in some moment; what cannot be reached reads so at a glance (a sheer cliff, open water, a tiled roof, a wall over head height without a top) (7.1). The other half holds too: nothing is drawn that is not built. Beyond the net there is only the sky, the sea and the mainland across it (7.9); a door that is not entered is a flat panel in the wall, and one that is entered has a step and is open or lit.
 4. **Exploring pays.** Every corner gives something: a view, a story, a way or a clue (7.7). Nothing is a collectible to count.
 5. **Hard in the head, not in the hands.** No precise timing anywhere (limits in 11).
 6. **Few acts per question.** One act in A, one or two switches; the rest is exploring and reading.
@@ -331,7 +331,7 @@ The target is the light of Japanese animated films and the key art of story game
 
 - **Backlight first.** The most beautiful views look toward the light: the low sun of A, the moon and the lamps of B. Figures and roofs against the light take a thin bright rim; the side toward the camera stays soft and coloured, never black.
 - **Skies with depth.** A gradient in three or four bands (in A: gold at the horizon, rose, violet, a clear blue above; in B: a pale band at the horizon, ultramarine above), layered clouds with bright lit edges and darker bellies, in B stars and now and then a falling star.
-- **Air you can see.** Haze in layers tinted toward the light, light shafts through gaps (between houses, through clouds, from the lantern in a cave), mist on water and in B after the rain.
+- **Air that is seen.** Haze in layers tinted toward the light, light shafts through gaps (between houses, through clouds, from the lantern in a cave), mist on water and in B after the rain.
 - **Glow.** Bright things bloom softly: the sun, the moon, lamps, the sea's path of light, wet highlights. A few drifting motes catch the light in A; in B small droplets glint.
 - **Reflections.** In B the wet ground and still water mirror the sky and the lamps, with sparkles: the island at night looks like it stands in the sky.
 - **Colour split.** Warm against cool in every view: in A the lit face peach-orange and the shade lavender; in B the lit face silver-blue, the shade indigo, and the only warm is lamps and windows.
@@ -369,11 +369,11 @@ Houses follow how island towns grow: in rows along the streets and stairs with s
 
 The island is small, open and deep. It is not a road with places on it: it is a place, like a real island town, where the streets, stairs, roofs, gardens and the shore form a net, and the player goes where curiosity leads.
 
-- **What you see, you can reach** (principle 3). Every walkable-looking surface is on the net: the quay and the pier, rooftops that are flat or joined by planks, terraces, garden walls, the shore, the caves, the cliff paths. What is not reached reads so at a glance.
-- **Many ways up.** From the quay to the lighthouse door there are two ways that share no stretch of the net, and the shortest is 92 m. The two stair ways of the market and the east stair give the harbour a loop of its own. Some ways exist in one moment only, so crossing the moments is part of finding a way (7.3).
+- **What is seen can be reached** (principle 3). Every walkable-looking surface is on the net: the quay and the pier, rooftops that are flat or joined by planks, terraces, garden walls, the shore, the caves, the cliff paths. What is not reached reads so at a glance.
+- **Many ways up.** From the quay to the lighthouse door there are two ways that share no stretch of the net, and the shortest is 94 m. The two stair ways of the market and the east stair give the harbour a loop of its own. Some ways exist in one moment only, so crossing the moments is part of finding a way (7.3).
 - **Seen, then reached from an unexpected side.** Places are seen across the island long before they are reached, and the way there is often not the obvious one (a roof, a cave, a fallen house).
 - **No walking without something to see.** No stretch of 30 m without a view, a story, a person, a way off or a clue.
-- **Never lost.** Looking up, the lighthouse; looking down, the harbour; looking west, the bell tower against the sunset (A) or the moon (B). Measured on the model (7.10): from 65% of the sampled points of the net one of the two towers is in view, and the longest stretch of a street without one is 24 m. The north lanes have their houses on the sea side only, so the lighthouse stands over them along their whole length; where a tower is hidden, an opening, a lit window or the lantern's glow leads (10.2).
+- **Never lost.** Looking up, the lighthouse; looking down, the harbour; looking west, the bell tower against the sunset (A) or the moon (B). Measured on the model (7.10): from 62% of the sampled points of the net one of the two towers is in view, and the longest stretch of a street without one is 20 m. The north lanes have their houses on the sea side only, so the lighthouse stands over them along their whole length; where a tower is hidden, an opening, a lit window or the lantern's glow leads (10.2).
 - **No doors as locks.** The only things that close a way are things an island has on such an evening or after such a storm (7.4).
 - **Small enough to build whole.** The island is about 133 m by 85 m, 8,600 m², and rises to 37 m (7.2). Every surface that reads as ground is walked, and nothing is drawn and not built: beyond the net there is only the rock, the sea and the sky (7.9).
 - **Every loop carries a layer.** A loop is a way round that returns to where it began. Each of the 10 loops of the net holds something of the two moments: a way open in one moment only, a dark place walked by the lantern, or a thing that differs (nets, washing lines, a well, chalk marks). A loop with nothing of the layers in it is a fault of the plan (7.10).
@@ -404,9 +404,9 @@ The lanes are on the north side of the rock, so in A they are in cool shade unde
 |---|---|
 | The rock | about 133 m by 85 m, 8,600 m², rising to 37 m; the lighthouse top at about 55 m, the bell tower 18 m over its square |
 | The harbour | the quay 69 m from the sea gate to the east stair; the start on the pier, 8 m out, 36 m from the gate; the mole closes the basin about 18 m beyond the quay face |
-| The net | 39 ways (33 outside the plazas), about 840 m in all; 11 stairs, 3 ramps, 18 streets, 6 paths, 1 shore; every way within its grade (11); 49 joins, the largest gap in height 0.34 m; no two ways cross without a join |
+| The net | 43 ways (37 outside the plazas), about 840 m in all; 13 stairs, 3 ramps, 19 streets, 7 paths, 1 shore; every way within its grade (11), measured on equal steps of the line; 52 joins, the largest gap in height 0.22 m; no two ways cross without a join |
 | Round the shore | about 455 m |
-| Buildings | 37 built: 27 houses, 3 sheds, the warehouse, the office, the hut, the hall, the church, the tower and the cottage; the other 13 of the about 50 are not placed yet (6.12); no house stands on a way |
+| Buildings | 39 built: 29 houses, 3 sheds, the warehouse, the office, the hut, the hall, the church, the tower and the cottage; the other 11 of the about 50 are not placed yet (6.12); no house stands on a way |
 
 **What is not shrunk.** The heights that speak (7.4) and the sizes of the things of the questions: the step, the ledge, the wall, the quay (1 m), the tops of the sheds (4 m), the plateau (8 m), the stone (1.2 m), the heap (3 m), the gap of the pier (4.6 m), the circle of the lantern (3.5 m) and the jump (11). The same distance on the plan is therefore a steeper climb, and the island does not look smaller to the player: the narrow before the wide (7.6) makes the wide wider, the lighthouse and the bell tower tell the player where he is, and haze and a sky that is part of the picture (6.10) make the sea far.
 
@@ -426,55 +426,58 @@ A way is one of: **street** (open in both moments unless said), **stair**, **ram
 | the church square | street | 9 m | 0 degrees | both |
 | the church square, north side | street | 7 m | 0 degrees | both |
 | the church inside | street | 7 m | 0 degrees | both |
-| the warehouse lane | street | 56 m | 9 degrees | both |
-| the sea stair | stair | 12 m | 31 degrees | both |
+| the warehouse lane | street | 56 m | 12 degrees | both |
+| the sea stair | stair | 12 m | 30 degrees | both |
 | the net-loft passage (its foot is under the heap in B) | stair | 11 m | 31 degrees | A |
-| the east stair | stair | 12 m | 22 degrees | both |
+| the east stair | stair | 12 m | 21 degrees | both |
 | the roofs of the boat sheds | street | 13 m | 0 degrees | both |
-| the little stair down to the shed roofs | stair | 5 m | 18 degrees | both |
-| the hall lane, behind the market hall | street | 50 m | 20 degrees | both |
-| the west steps | stair | 7 m | 29 degrees | both |
-| the steps of the sheds | stair | 15 m | 24 degrees | both |
-| the stall stair (buried in B until Q2) | stair | 10 m | 31 degrees | A |
-| the fallen house of the market (it stands in A across its way) | path | 10 m | 31 degrees | B |
-| the mule road | ramp | 36 m | 27 degrees | both |
+| the little stair down to the shed roofs | stair | 5 m | 20 degrees | both |
+| the hall lane, behind the market hall | street | 50 m | 19 degrees | both |
+| the west steps | stair | 7 m | 25 degrees | both |
+| the steps of the sheds | stair | 15 m | 23 degrees | both |
+| the stall stair (buried in B until Q2) | stair | 10 m | 29 degrees | A |
+| the fallen house of the market (it stands in A across its way) | path | 10 m | 30 degrees | B |
+| the mule road | ramp | 43 m | 27 degrees | both |
 | the church road | street | 15 m | 24 degrees | both |
 | the lighthouse road | ramp | 50 m | 27 degrees | both |
-| the olive terraces | path | 25 m | 26 degrees | both |
-| the mason's wall | path | 5 m | 17 degrees | both |
+| the keeper's path to the cottage | path | 5 m | 30 degrees | both |
+| the olive terraces | path | 25 m | 25 degrees | both |
+| the mason's wall | path | 5 m | 29 degrees | both |
 | the lower north lane | street | 66 m | 24 degrees | both |
 | the upper north lane | street | 60 m | 23 degrees | both |
 | the steps of the well | stair | 9 m | 24 degrees | both |
-| the steps to the lighthouse | stair | 10 m | 22 degrees | both |
-| the fallen house (it stands in A) | path | 13 m | 32 degrees | B |
-| the keeper's timber stair (rotted in B) | stair | 18 m | 18 degrees | A |
-| the cliff path to the north landing | path | 28 m | 28 degrees | both |
-| the cemetery garden path | street | 35 m | 24 degrees | both |
-| the cliff stair to the sea caves | path | 29 m | 32 degrees | both |
-| the cave stair to the crypt | stair | 41 m | 31 degrees | both |
-| the arch lane, south half (nets in A) | street | 11 m | 5 degrees | B |
+| the steps to the lighthouse | stair | 10 m | 21 degrees | both |
+| the fallen house (it stands in A) | path | 13 m | 30 degrees | B |
+| the keeper's timber stair (rotted in B) | stair | 15 m | 17 degrees | A |
+| the cliff path to the north landing | path | 28 m | 30 degrees | both |
+| the cemetery garden path | street | 36 m | 24 degrees | both |
+| the bell stair: down from the cemetery path to the cellar under the mound | stair | 3 m | 23 degrees | both |
+| the cliff stair to the sea caves | path | 27 m | 30 degrees | both |
+| the cave under the cliff (the high tide of A covers its mouth) | stair | 12 m | 10 degrees | B |
+| the cave stair to the crypt | stair | 22 m | 26 degrees | B |
+| the crypt | street | 3 m | 0 degrees | B |
+| the arch lane, south half (nets in A) | street | 9 m | 7 degrees | B |
 | the arch lane, north half (a fallen house in B) | street | 8 m | 24 degrees | A |
-| the rocks of the east cove (under the tide in A) | shore | 43 m | 29 degrees | B |
+| the rocks of the east cove (under the tide in A) | shore | 43 m | 27 degrees | B |
 
 **What the moments give.** Open in A only: the net-loft passage (its foot is under the heap in B), the stall stair (buried in B until Q2), the keeper's timber stair, the north half of the arch lane. Open in B only: the east cove, the south half of the arch lane, and the fallen house of the north lanes and the fallen house of the market: in A a house stands between the two north lanes, its door on the lower one; in B it has slid down the slope and its rubble is a ramp from the lower lane to the upper, the short way that only B has. The heap closes the quay toward the sea gate in B only, and teaches the switch. The arch lane is walked half in B and half in A: it is the one way between the church and the lanes that needs a switch in the middle. The two north lanes and their steps make a loop of either moment, and with the fallen house a second loop of B alone.
 
-**What the net gives.** 59 places where ways meet or end, 30 of them with three or more ways. Every way is reached from the quay in one moment or the other with no question answered. There are 11 independent loops (A alone 7, B alone 7); every one carries a layer:
+**What the net gives.** 66 places where ways meet or end, 32 of them with three or more ways. Every way is reached from the quay in one moment or the other with no question answered. There are 10 independent loops (A alone 6, B alone 6); every one carries a layer:
 
 | Loop | Length | Walkable in | Layer in it |
 |---|---|---|---|
-| hall lane, behind the market hall, warehouse lane, fallen house of the market, west steps | 33 m | B only | warehouse lane; fallen house of the market |
-| hall lane, behind the market hall, warehouse lane, sea stair, market square, steps of the sheds, stall stair | 56 m | A only | warehouse lane; stall stair |
-| lower north lane, upper north lane, steps of the well, steps to the lighthouse | 56 m | either moment | lower north lane; upper north lane |
-| fallen house, lower north lane, upper north lane, steps to the lighthouse | 58 m | B only | fallen house; lower north lane; upper north lane |
-| quay under the heap, warehouse lane, net-loft passage, quay, sea stair | 67 m | A only | quay under the heap; warehouse lane; net-loft passage |
-| east stair, warehouse lane, quay, sea stair | 76 m | either moment | warehouse lane |
+| hall lane, behind the market hall, warehouse lane, fallen house of the market, west steps | 34 m | B only | warehouse lane; fallen house of the market |
+| lower north lane, upper north lane, steps of the well, steps to the lighthouse | 57 m | either moment | lower north lane; upper north lane |
+| fallen house, lower north lane, upper north lane, steps to the lighthouse | 60 m | B only | fallen house; lower north lane; upper north lane |
+| hall lane, behind the market hall, warehouse lane, sea stair, market square, steps of the sheds, stall stair | 62 m | A only | warehouse lane; stall stair |
+| quay under the heap, warehouse lane, net-loft passage, quay, sea stair | 68 m | A only | quay under the heap; warehouse lane; net-loft passage |
 | hall lane, behind the market hall, warehouse lane, fallen house of the market, sea stair, market square, stall stair | 76 m | needs a switch | warehouse lane; fallen house of the market; stall stair |
-| rocks of the east cove, east stair, hall lane, behind the market hall, warehouse lane, olive terraces, quay, steps of the sheds | 94 m | B only | rocks of the east cove; warehouse lane |
-| cave stair to the crypt, cemetery garden path, church inside, church square, church square, north side, cliff stair to the sea caves | 124 m | either moment | cave stair to the crypt |
-| hall lane, behind the market hall, keeper's timber stair, lighthouse road, lower north lane, upper north lane, olive terraces, steps of the well | 158 m | A only | keeper's timber stair; lower north lane; upper north lane |
-| church road, church square, church square, north side, hall lane, behind the market hall, keeper's timber stair, lighthouse road, warehouse lane, fallen house of the market, mule road, upper north lane, arch lane, north half, arch lane, south half | 180 m | needs a switch | keeper's timber stair; warehouse lane; fallen house of the market; upper north lane; arch lane, north half; arch lane, south half |
+| east stair, warehouse lane, quay, sea stair | 78 m | either moment | warehouse lane |
+| rocks of the east cove, east stair, hall lane, behind the market hall, warehouse lane, olive terraces, quay, steps of the sheds | 92 m | B only | rocks of the east cove; warehouse lane |
+| hall lane, behind the market hall, keeper's timber stair, lighthouse road, lower north lane, upper north lane, olive terraces, steps of the well | 156 m | A only | keeper's timber stair; lower north lane; upper north lane |
+| church road, church square, church square, north side, hall lane, behind the market hall, keeper's timber stair, lighthouse road, warehouse lane, fallen house of the market, mule road, upper north lane, arch lane, north half, arch lane, south half | 188 m | needs a switch | keeper's timber stair; warehouse lane; fallen house of the market; upper north lane; arch lane, north half; arch lane, south half |
 
-The shortest walk from the quay to the lighthouse door is 92 m and needs no switch; there are two such walks that share no stretch of the net. The lighthouse road ends at the door: no way leads from the summit back to the quay but the way up, and none is wanted, because after the finale the player does not walk the island again for a shortcut.
+The shortest walk from the quay to the lighthouse door is 94 m and needs no switch; there are two such walks that share no stretch of the net. The lighthouse road ends at the door: no way leads from the summit back to the quay but the way up, and none is wanted, because after the finale the player does not walk the island again for a shortcut.
 
 **The second street.** The roofs that are walked, the rooms, the crates, the ramps of rubble, the raft, the mole and the terraces of the orchard are floors of the plan too: they are built and measured in 7.12, from the table of finds, and are not in this table of ways (a way here is a street, a stair, a path or a shore of the island's net).
 
@@ -578,11 +581,11 @@ What a player meets, in the order he meets it, and why it is built so. The numbe
 
 - **The first frame is the island in one picture.** On the pier he sees the way in the middle, the heap closing the west, the sea stair opening on the right, lit windows, and the lighthouse and the bell tower over the roofs. Two ways are open and one is closed: he is asked to choose, and to ask why the heap is closed.
 - **The first choice is cheap and the first mistake costs nothing.** The sea stair is 14 m from the start and the east stair 34 m along the quay; the heap, which closes the west in B, is learned by walking into it and then switching.
-- **Choices come often and are small.** 30 places have three or more ways meeting (most are a stair meeting a street), and the longest stretch between two places where ways meet or end is 44 m (eastshore).
+- **Choices come often and are small.** 32 places have three or more ways meeting (most are a stair meeting a street), and the longest stretch between two places where ways meet or end is 44 m (muleroad).
 - **Going up is a place, not a distance.** The island rises 37 m in about 85 m: the market square is 8 m up, the hall lane 12, the north lanes 15 to 21, the church square 25, the lighthouse door 33 or more. Every district is a level with its own view back to the harbour or out to the sea.
-- **Loops, not corridors.** Of the 11 loops, 3 can be walked in either moment, 3 only in A, 3 only in B and 2 needs a switch in the middle: the player who goes round meets the layers on the way.
+- **Loops, not corridors.** Of the 10 loops, 2 can be walked in either moment, 3 only in A, 3 only in B and 2 needs a switch in the middle: the player who goes round meets the layers on the way.
 - **Dead ends are rewards.** Every dead end gives something: the lock keeper's hut, the pier end, the slip head, the market hall inside, the shed roofs, the north-west lookout, the north landing, and the lighthouse door at the end. No dead end is empty.
-- **No wandering without sight.** From 65% of the sampled points of the net a tower is in view; the longest stretch of a street without one is 24 m; there the lantern's glow, an opening or a lit window leads (10.2). Lines of sight that the plan promises are kept clear of houses (`spec.VIEWS`).
+- **No wandering without sight.** From 62% of the sampled points of the net a tower is in view; the longest stretch of a street without one is 20 m; there the lantern's glow, an opening or a lit window leads (10.2). Lines of sight that the plan promises are kept clear of houses (`spec.VIEWS`).
 - **No walk back for its own sake.** No way leads from the summit to the quay but the way up; the player is not made to run back, and the finale ends at the light.
 
 
@@ -599,16 +602,25 @@ A district is not a street with houses along it. It is a set of floors at severa
 | The roof by the sea stair | a roof terrace level with the lane: a bench, planters, a view of the stair and the hall | the same bench, the planters wild |
 | The lock keeper's hut | a room that is walked, a step at its door: his supper on the table, Mira's chair pulled out | his shelf of drowned things; his diary (Q1) |
 | The harbour office | the ground floor open, the desk and the crew list; the upper door shuttered (8.1) | the upper room by the stone (T2): the office copy, the order book (a clue of Q1) |
-| The warehouse lane | nets hung across it, you duck under them; a trough, barrels | the rusted hooks and the tide line; a lamp on a doorstep: the net mender stayed; the child's first chalk mark (Q4) |
+| The warehouse lane | nets hung across it, to duck under; a trough, barrels | the rusted hooks and the tide line; a lamp on a doorstep: the net mender stayed; the child's first chalk mark (Q4) |
 | The market square and the hall | stalls, the mason at the stall stair, the keeper searching for his child; the upper hall with its loggia 7.7 m over the square, by an outside stair from the hall lane (the reveal of Q2) | the arch on its pier, the stall stair filled to its vault, its prop a rotted stub (clues of Q2); pigeons in the rafters |
 | The orchard | three terraces climbed from the warehouse lane, 1.4 to 1.7 m each, pickers' ladders and baskets | wild grass; the mason's wall standing, his mark on its cap (a reward of Q2) |
+| The stall stair (Q2) | the stair climbs between two houses from the square to the hall lane, under a stone portal whose lintel is cracked and held by a timber prop; the mason with his pile of cut stone at its foot, a crate of the fair's apples beside it | the lintel has fallen and the portal is filled to its vault (a wall: over 2.6 m); the stub of the prop is a clue; the arch of the hall across the square stands on a stone pier |
+| The olive pot (8.6) | the woman of the quay with a pot of earth in the shade and a seed from her mother's tree: pushed into the sun in front of her door, | an old olive stands by her lit door |
+| The church square and the porch (Q3) | the porch before the church door has a flat roof 3.6 m up, with a gold cleat for the rope of the bell; the fair's timber steps (31 degrees, a ledge each) lead up its side; a note at their foot | the steps are four pale stubs and the roof has no way up; a thick tarred rope, which has lasted twelve years, hangs from the cleat and lies across the square to the door of the tower |
+| The bell tower (Q3) | hollow, with a door on the square, a stair of ten flights of 1.3 m round the inside of its wall (a level landing in each corner) up to the belfry, the bell on its beam and, low on the wall of the ground room, the gold wheel; the ringer stands by it; his tally on the wall | the same, the ringer's chair where he left it; once the rope is on the wheel the church the island sheltered in has candles lit in the nave and a lamp at its door |
+| Under the headland (Q3, a dark place) | the mouth of the sea caves is under the high tide | a cave in the cliff below the cemetery, a stair that climbs 11 m through the rock (a level landing of 4.4 m at every turn, so that a corner is a flat square and never a fold), and a crypt at its end where the island's names of that night are written on the wall by those who sheltered, the ringer's among them (a reward of Q3) |
+| The lighthouse (Q4) | hollow: a door in the east face where the lighthouse road ends, a ground room (the keeper's oilskins on pegs, barrels of oil, his supper left on the table), a stair that winds round a central column, four turns of 4.6 m (24 degrees, 1.4 m wide), to the lamp room; the great lamp on the column, dark; a door in the glass to the gallery with its rail | the same, the oilskins stiff with salt, the barrels empty; the keeper's log on the floor of the lamp room (a clue of Q4); the lamp is dark in both moments until the finale |
+| The keeper's cottage (Q4) | a room that is walked, by the keeper's path from the lighthouse road: the child's room with a bed and a desk, and on the wall a chalk map marked ひみつきち with the bell tower drawn (a clue); a table with two bowls, one hardly touched | the roof half down, gulls in the rafters; the bed made |
+| The bell stair and its cellar (Q4, the crawl space) | steps down from the cemetery path into a trench, a landing, and across the doorway of a stone cellar under a mound the fair's crates stacked to the lintel; the child's paper lantern, gone out, at their foot; the child is behind them, not seen, not heard | the crates are rotted slats; the floor of the cellar is gone (1.4 m down); the lantern set down on the landing holds the floor of A in its circle: the body goes in, and finds the blanket, the chalk drawings of a lighthouse, the lantern with its candle burnt out (a reward of Q4); the last chalk mark on the wall of the stair |
+| The north lanes | washing hung across the lower lane in the shade, a niche with a saint, a well court on the upper lane with a woman filling a jar, nets across the north half of the arch lane, a bench half way up the keeper's stair | the posts of the washing lines and chalk marks on the wall, a lamp on a doorstep, the well dry, the rubble of the fallen house with a toy boat on a stone, the keeper's boat as ribs at the north landing |
 | The fallen house of the market | a house across the way from the lane to the hall lane | its rubble is the way (B only) |
 
 **How it is built.** The heights are the heights of 7.4: nothing with a top between 2.0 m and 2.6 m. The roofs are flat and level with the lane they meet, and have a parapet (a ledge) on the sides that are not the lane. The ruins of B are ramps of rubble (at most 32 degrees) that start on the quay. The crate ladder, the loft and the terraces are blocks of 1.3 to 1.7 m: the clamber, not a jump, is the way up. A scene is made of props and has no text (9); the marks that are read are the clues of the questions and the child's marks (7.7), seven in the two districts (the table of finds is `tools/map/island/finds.py`, one row each).
 
-**Measured.** The table of finds has 76 rows in the harbour and the market: 47 storys, 7 views, 6 persons, 5 clues, 3 rewards, 3 ways, 3 landmarks, 2 marks; 22 of A only, 28 of B only, the rest in both. Every floor is reached from the start with no question answered, the ones behind an act once it is done (`tests/test_route.cpp`, with the intended body and with the maximal one); every find that is a floor is stood on by the real body in each moment it is in (`tests/test_slice.cpp`). The plan of the slice on paper (`python tools/map/plan check`) holds the same net: no floor farther than 12 m from a thing to find, every dead end with a reward, every loop with something of the two moments, three levels or more in each district.
+**Measured.** The table of finds has 130 rows in the harbour, the market, the church, the summit and the north lanes: 76 storys, 16 views, 10 clues, 9 persons, 6 landmarks, 5 rewards, 5 marks, 3 ways; 35 of A only, 43 of B only, the rest in both; 24 are read (clues, rewards, marks of the child and the lines of the people). Every floor is reached from the start with no question answered, the ones behind an act once it is done (`tests/test_route.cpp`, with the intended body and with the maximal one: the stall stair, the bell and the cellar are in its stages); every find that is a floor is stood on by the real body in each moment it is in (`tests/test_slice.cpp`); the stair of the bell tower, the way under the headland and the stair of the lighthouse are walked from end to end by the real body in both moments. The plan of the slice on paper (`python tools/map/plan check`) holds the same net for the harbour, the market and the church: no floor farther than 12 m from a thing to find, every dead end with a reward, every loop with something of the two moments, three levels or more in each district.
 
-**Not yet.** The people are figures that stand and do not turn or speak; the favours (the woman with the seed) wait for their acts; the lintel of Q2 is not yet pushed (8.3); the church, the summit and the north lanes have the density of the first blockout.
+**Not yet.** The finale (5.2, 5.3, 5.4): the act of holding E for two seconds to give the light to the child, its cost (the lantern is no longer the traveller's), the staged ending and the morning walk are game code and films, not map, and are not made; the child's hand that shows between the crates when the lantern is set down is not animated; the people are figures that stand and do not turn or speak; the small favours of the fisherman's boat and the weaver wait for their acts; the lines of the people are in capitals and in English until the Japanese font exists (KI-40); the paper plan covers the harbour, the market and the church only.
 
 
 ## 8. The four questions
@@ -659,7 +671,7 @@ The pale stubs and black piles of the harbour are the first lesson of what lasts
 |---|---|
 | Picture in B | the stall stair, a covered stair that climbs under the houses from the market to the lanes, filled to its vault where the stone lintel of its portal fell; beside it, the rotted stub of a timber post; seen first from the east bend of the market |
 | Clues | B, at the stair: the stub of the prop under the lintel; B, across the square: the arch of the market hall, whose lintel rests on a stone pier, stands; A, at the stair: the mason says 「ひびが入っててな。祭りが終わったら直す。それまでは木で持たせる。」; A and B, the harbour: pale stubs and black piles (what lasts; the lesson, not a clue); reward of exploring: in B, in the olive terraces, a garden wall the mason built in stone, standing, his mark on its cap |
-| Act in A | push a stone block from the mason's pile at the foot of the stair under the lintel, against the jamb beside the timber prop (the stair stays open beside it); the mason looks, taps the block and says 「……それなら持つな。」 |
+| Act in A | push a stone block from the mason's pile (on the square, 4 m from the foot of the stair) under the lintel, against the jamb beside the timber prop (the stair stays open beside it); it is the thing `lintel block` of the town file: in A the block stands there, in B the fill is gone and the lintel stands; the mason looks, taps the block and says 「……それなら持つな。」 |
 | First plan | push a crate of the fair's apples under it: in B the crate is rotted slats with rusted nails and a dark stain on the ground, and the lintel has fallen all the same (3.9) |
 | B after | the lintel stands and the stall stair is open in B: the short way from the market to the lanes; the market hall's lamp is lit |
 | Ending | the people climb the stair from the market in the storm (5.4) |
@@ -690,7 +702,7 @@ Nobody minds the rope taken early: the fair is ending and the rope was to go bac
 | B after | the ending (5.4) |
 | Notebook | 灯台はなぜ消えていた? / 灯台守は子を探しに降りた / 子は暗いところで灯りを失くした |
 
-The crawl space is the one place where a clue is read in B through the circle of the lantern set down in A: in B the floor of the crawl space has fallen into the cellar under the bell stair, and the circle holds it. The crates of A are rotted in B, so the body enters in B. The child is not there in B; the traces are.
+The crawl space (built as a stone cellar under a grassed mound at the foot of the bell stair, a flight of steps that goes down from the cemetery path behind the church; the child is behind the crates across its doorway) is the one place where a clue is read in B through the circle of the lantern set down in A: in B the floor of the crawl space has fallen into the cellar under the bell stair, and the circle holds it. The crates of A are rotted in B, so the body enters in B. The child is not there in B; the traces are.
 
 ### 8.6 Small favours
 
@@ -849,7 +861,7 @@ The decisions that hold now. How each came about is in the [Changelog](../CHANGE
 - **How the work is done:** a frozen design changed only by an approved proposal, four gates before a push, map numbers in data, the island built whole and then deepened, one fact in one place (0).
 - **The north lanes are Manarola's** (2026-12-04): their houses stand on the sea side only and the hill side is gardens and dry-stone walls, so the lighthouse is over every lane and a lane is a balcony over the sea; two flights of steps join the lanes, and the fallen house makes a third way in B. The ways are drawn by hand, not traced from contours, so the plan says where each way runs and the net is the same on every machine (7.2, 7.3).
 - **The island as built** (2026-12-04): 133 m by 85 m, 37 m high; terrain as one solid height field with dry-stone terraces; every way drawn by hand with declared joins (38 ways), houses in lots on the side of the lane the plan says; sight lines and loops measured on the model (7.2, 7.3, 7.6, 7.10).
-- **Every loop carries a layer, every dead end a reward** (2026-12-04): measured on the net: 11 loops, each with a way open in one moment only or a thing that differs; the dead ends are listed with their rewards (7.3, 7.7, 7.11).
+- **Every loop carries a layer, every dead end a reward** (2026-12-04): measured on the net: 10 loops, each with a way open in one moment only or a thing that differs; the dead ends are listed with their rewards (7.3, 7.7, 7.11).
 - **The first frame is taken on the pier** (2026-12-04): the one place where the lighthouse, the bell tower, the heap and the mast of the Alba are all in view over the quay row (7.6, 10.6).
 - **The content is cut for one maker** (2026-12-04): about 18 clues, about 10 stories, 6 views, 6 shortcuts, 3 dark places, 3 hero buildings; Q3 is made last and may be cut (8.4, 8.7); three grades, and the first is enough to hand in (12).
 - **The acts differ and people do not tell the remedy** (2026-12-04): four kinds of act; a wrong try leaves its mark in B; what people made of raw timber is gone in B (principles 16 and 17, 3.9, 8.0).
@@ -857,12 +869,12 @@ The decisions that hold now. How each came about is in the [Changelog](../CHANGE
 
 ## 14. Open
 
-- **Map v5: the island as platforms and walls (approved by the author 2026-12-04; built for the harbour and the market, 7.12).**
+- **Map v5: the island as platforms and walls (approved by the author 2026-12-04; built for the whole island, 7.12, except the finale).**
   - *Why.* Played in the game, the first blockout was a net of corridors on a soft height field: a slope where a wall should be, one street level, no roof or room that is a way, nothing to climb, eight things to find in the whole island, so the harbour was walked through in half a minute. The rules of 7.4 and 7.5 (heights that speak, the clamber, the roofs as a second street) cannot be built on corridors.
   - *What it is.* A district is a set of floors with their heights and the moments they are in; every join is one of 7.4 or a thing. The harbour and the market have it (7.12): the roofs and the rooms, the ruins of B, the ladder of crates, the raft and the mole, the upper hall, the orchard terraces, the fallen house of the market, and 76 things to find (they were eight). The paper plan (tools/map/plan) is made from the numbers and shapes of the game and checked on paper; the game's tests stand a body on every floor and flood to every find.
-  - *Found on the way.* The office of 8.1 and 8.2 had a timber stair of A to its upper door, which lets a switch inside the upper room skip T2 (corrected in 8.1 and 8.2). The market hall had two gaps of 0.85 m beside its arch, which nobody saw until a floor was put over them. A way cut after another undermined it with its shoulder; a stair that ended 0.2 m short of a wall left a trench that the body could not cross.
-  - *Not yet.* The church, the summit and the north lanes by the same recipe; the people do not turn or speak; the favours and the lintel of Q2 wait for their acts; the plan of the island as a whole is not yet held by the paper plan (only the slice).
-- **The net in numbers:** the 49 joins are within 0.34 m in height and are held to a step (0.45 m) by the checks; the ledges of the garden walls and the clamber places are not yet marked on the ground; the roofs of the lanes and their planks (7.3) are not yet in the net; the 11 loops have layer content that is only partly in the model (nets, washing lines, the well, chalk marks).
+  - *Found on the way.* A lighthouse with a gallery hides its own lantern from the harbour below: from the first frame (46 degrees up) the line to the tip of the roof passes through the glass and the rail, so the test of the first frame aims at the shaft; the lighthouse had to be taller (18.4 m of stair, four turns) to keep a tower in view along the hall lane; a cottage 1.6 m higher than before hid the lighthouse from the east end of the hall lane (the sight lines count it). The slope of a way was measured per 0.5 m of its points, which are closer than that at a bend: a path claimed 32 degrees and was 50 at its tightest turn (now equal steps of the line, and every way within its grade on them); a road pinned at both ends overshot its end and fell back (now it goes one way); the hairpin of the mule road was walked by the test only because the test had no things: with the things of the town on (as in the game) a hairpin of legs 3 m apart stopped the body (now a wide turn). The office of 8.1 and 8.2 had a timber stair of A to its upper door, which lets a switch inside the upper room skip T2 (corrected in 8.1 and 8.2). The market hall had two gaps of 0.85 m beside its arch, which nobody saw until a floor was put over them. A way cut after another undermined it with its shoulder; a stair that ended 0.2 m short of a wall left a trench that the body could not cross.
+  - *Not yet.* The finale of 5.2 to 5.5 (the held act, its cost, the staged ending, the morning walk: game code and films); the people do not turn or speak; the small favours of the fisherman's boat and the weaver wait for their acts; the plan of the island as a whole is held on paper for three districts only.
+- **The net in numbers:** the 52 joins are within 0.22 m in height and are held to a step (0.45 m) by the checks; the ledges of the garden walls and the clamber places are not yet marked on the ground; the roofs of the lanes and their planks (7.3) are not yet in the net; the 10 loops have layer content that is only partly in the model (nets, washing lines, the well, chalk marks).
 - **The clamber:** its time, its animation and how the camera follows it; whether walking into a ledge is enough on a gamepad or a key is wanted; the slide off a tiled roof, which must read as the roof's and not as a fault.
 - **The notebook:** its look on the page, how a line is written, the sketches of the overlooks, and how the mark "there is more to find here" is placed so it helps without pointing.
 - **Japanese text in the game:** the bitmap font of the overlay has no Japanese; a font of the needed glyphs is to be made (lines, notebook, films: a few hundred characters).
@@ -874,6 +886,6 @@ The decisions that hold now. How each came about is in the [Changelog](../CHANGE
 - **The favours:** which of the three are made.
 - **The north face:** terraced gardens between the lower lane and the cliff, a vineyard under the cemetery and macchia on the steeper rock (2026-12-04); whether the gardens are walked (a path along a terrace) or only seen is for the play to say (7.9).
 - **B is thinner than A:** B has three ways of its own (the east cove, half of the arch lane, the fallen house) and two loops of its own, against four ways and four loops of A alone; the fallen roofs of the lanes (7.5) are the next places that only B has.
-- **Sight in the lanes:** 35% of the sampled points of the net see neither tower, most of them on the warehouse lane and in the borgo between houses; whether the openings, the light and the washing lines are enough to lead there is for the play to say.
+- **Sight in the lanes:** 38% of the sampled points of the net see neither tower, most of them on the warehouse lane and in the borgo between houses; whether the openings, the light and the washing lines are enough to lead there is for the play to say.
 - **B from A by labels:** whether the blockout of B is built from the blockout of A by the material of each part (raw timber gone, iron rusted, plants grown, a tide line), with only the heap, the wreck, the fallen houses and the trees placed by hand; it halves the work of B and puts the ledger into the game (KI-19), and needs the parts to carry a material.
 - **Names:** the island stays unnamed; the child's name is said only in the last line.

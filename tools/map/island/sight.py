@@ -18,8 +18,8 @@ def occluders(t, blds):
         roof = 0.1 if b['kind'] == 'shed' else 8.0 if b['kind'] == 'tower' else ROOF_RISE.get(b.get('roof'), 1.0)
         top[win] = np.where(m, np.maximum(top[win], b['eave'] + roof), top[win])
     lx, ly = spec.LIGHTHOUSE
-    m = ((T.GX - lx) ** 2 + (T.GY - ly) ** 2) < 2.6 ** 2
-    return np.where(m, np.maximum(top, T.height_at(H, lx, ly) + 17.0), top)
+    m = ((T.GX - lx) ** 2 + (T.GY - ly) ** 2) < 3.2 ** 2
+    return np.where(m, np.maximum(top, spec.LIGHT['floor'] + 18.5), top)
 
 
 def visible(top, a, b, stop=3.2, step=0.5, clear=0.3):
@@ -40,11 +40,10 @@ def visible(top, a, b, stop=3.2, step=0.5, clear=0.3):
 
 
 def landmarks(t):
-    H = t['Hc']
     lx, ly = spec.LIGHTHOUSE
     bx, by = spec.BELL_TOWER
     hx, hy = spec.HALL['c']
-    return {'lighthouse': (lx, ly, T.height_at(H, lx, ly) + 16.5),
+    return {'lighthouse': (lx, ly, spec.LIGHT_TOP + 4.0),
             'bell tower': (bx, by, spec.CHURCH_Z + 16.5),
             'harbour': [(14.0, -30.0, 0.5), (30.0, -33.0, 0.5), (0.0, -33.0, 0.5), (-14.0, -33.0, 0.5)],
             'heap (B)': (sum((spec.HEAP['x0'], spec.HEAP['x1'])) / 2, -22.0, 3.0),

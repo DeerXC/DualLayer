@@ -310,7 +310,85 @@ def loft_dressing(mesh, x, y, z, moment, rng, **_):
     post(mesh, 'wood', x + 1.0, y, z, 0.3, 0.2, (0.66, 0.54, 0.34))
 
 
-BUILDERS = {k: v for k, v in dict(person=person, table_supper=table_supper, planters=planters, washing_line=washing_line, nets_hung=nets_hung, hooks_row=hooks_row,
+def well(mesh, x, y, z, moment, rng, **_):
+    """A well in a court: a stone ring, a post and a beam, a bucket (A, on its rope: the rope is a line); dry in B, the bucket on the ground."""
+    with mesh.part('stone', True):
+        mesh.cyl((x, y), 0.8, 0.8, z, z + 0.85, tone(P['stone'], 0.9), n=12, capcol=tone(P['stone'], 0.6))
+    for sx in (-0.7, 0.7):
+        post(mesh, 'wood', x + sx, y, z + 0.8, 1.7, 0.06, tone(P['wood'], 0.75))
+    box(mesh, 'wood', x, y, z + 2.45, 1.6, 0.1, 0.1, tone(P['wood'], 0.75), solid=False)
+    if moment == 'A':
+        box(mesh, 'wood', x, y, z + 1.6, 0.3, 0.3, 0.3, tone(P['wood'], 0.9), solid=False)
+        box(mesh, 'cloth', x, y, z + 1.9, 0.02, 0.02, 0.55, (0.5, 0.44, 0.34), solid=False)
+    else:
+        box(mesh, 'wood', x + 1.1, y + 0.3, z, 0.3, 0.3, 0.3, tone(P['wood'], 0.55), ang=0.5, solid=False)
+
+
+def beehives(mesh, x, y, z, moment, rng, **_):
+    """Three straw hives on a stone bench (A: a hum, a beekeeper's veil on a peg); in B the hives are empty and the grass is long."""
+    box(mesh, 'stone', x, y, z, 2.4, 0.6, 0.45, tone(P['stone'], 0.9))
+    for k in range(3):
+        with mesh.part('wood', False):
+            mesh.cyl((x - 0.8 + 0.8 * k, y), 0.3, 0.12, z + 0.45, z + 0.95, (0.84, 0.7, 0.36) if moment == 'A' else (0.6, 0.56, 0.44), n=8, capcol=(0.8, 0.66, 0.34))
+
+
+def oilskins(mesh, x, y, z, moment, rng, **_):
+    """The keeper's oilskins on pegs by the door of the lighthouse: yellow and wet (A), stiff and white with salt (B)."""
+    for k in range(3):
+        px = x + 0.45 * k
+        box(mesh, 'iron', px, y, z + 1.7, 0.05, 0.1, 0.05, P['dark'], solid=False)
+        box(mesh, 'cloth', px, y - 0.05, z + 0.7, 0.34, 0.12, 1.0, (0.86, 0.7, 0.22) if moment == 'A' else (0.72, 0.72, 0.68), solid=False)
+
+
+def pews(mesh, x, y, z, moment, rng, **_):
+    """The benches of the nave: three rows on each side of the aisle (y 3.2 to 4.8). In B some are pushed aside and one is on its side."""
+    for side in (-1, 1):
+        for k in range(3):
+            cx = x + 1.8 * (k - 1)
+            cy = y + side * 2.0
+            ang = 0.0
+            if moment == 'B' and (k + side) % 3 == 0:
+                ang, cy = rng.uniform(-0.25, 0.25), cy + side * 0.25
+            box(mesh, 'wood', cx, cy, z + 0.2, 1.5, 0.5, 0.25, tone(P['wood'], 0.9), ang=ang)
+            box(mesh, 'wood', cx, cy + side * 0.28, z + 0.45, 1.5, 0.08, 0.7, tone(P['wood'], 0.85), ang=ang, solid=False)
+
+
+def altar(mesh, x, y, z, moment, rng, **_):
+    box(mesh, 'stone', x, y, z, 0.9, 2.0, 1.0, tone(P['stone'], 0.95))
+    box(mesh, 'cloth', x, y, z + 1.0, 1.0, 2.1, 0.04, (0.88, 0.84, 0.76) if moment == 'A' else (0.55, 0.56, 0.6), solid=False)
+    box(mesh, 'wood', x - 0.6, y, z + 1.6, 0.1, 0.1, 1.2, tone(P['wood'], 0.7), solid=False)
+
+
+def tally(mesh, x, y, z, moment, rng, **_):
+    """The ringer's tally on the wall of the tower: rows of marks in fives."""
+    for r in range(3):
+        for k in range(10):
+            box(mesh, 'plaster', x, y + 0.12 * k + 0.12 * (k // 5), z + 1.4 + 0.18 * r, 0.03, 0.03, 0.12, (0.2, 0.17, 0.15), solid=False)
+
+
+def chair(mesh, x, y, z, moment, rng, **_):
+    """The ringer's chair: a seat, a back, four legs; in B it stands where he left it."""
+    box(mesh, 'wood', x, y, z + 0.4, 0.5, 0.5, 0.06, tone(P['wood'], 0.9), solid=False)
+    box(mesh, 'wood', x - 0.22, y, z + 0.75, 0.05, 0.5, 0.7, tone(P['wood'], 0.9), solid=False)
+    for sx in (-0.2, 0.2):
+        for sy in (-0.2, 0.2):
+            box(mesh, 'wood', x + sx, y + sy, z, 0.05, 0.05, 0.4, tone(P['wood'], 0.8), solid=False)
+
+
+def candles(mesh, x, y, z, moment, rng, **_):
+    """Candles burned down to their dishes, in a row on a ledge (the lights of the nave are the thing `bell wheel`)."""
+    for k in range(5):
+        box(mesh, 'plaster', x + 0.35 * k, y, z + 0.9, 0.1, 0.1, 0.1 + 0.03 * (k % 3), (0.9, 0.88, 0.8), solid=False)
+
+
+def coffins(mesh, x, y, z, moment, rng, **_):
+    """Stone coffins along the wall of the crypt."""
+    for k in range(2):
+        box(mesh, 'stone', x + 2.2 * k, y, z, 1.9, 0.7, 0.55, tone(P['stone'], 0.8))
+        box(mesh, 'stone', x + 2.2 * k, y, z + 0.55, 1.9, 0.7, 0.08, tone(P['stone'], 0.7), solid=False)
+
+
+BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, chair=chair, candles=candles, coffins=coffins, person=person, table_supper=table_supper, planters=planters, washing_line=washing_line, nets_hung=nets_hung, hooks_row=hooks_row,
                                   paper_lanterns=paper_lanterns, nest=nest, ring_line=ring_line, mole_lamp=mole_lamp, stall=stall, barrels=barrels, pile_marks=pile_marks,
                                   rings=rings, shelf=shelf, stove=stove, lamp_stand=lamp_stand, rope_coil=rope_coil, brazier=brazier, cradle=cradle, cat_saucer=cat_saucer,
                                   boat_ribs=boat_ribs, bench=bench, trough=trough, stubs=stubs, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
@@ -318,7 +396,7 @@ BUILDERS = {k: v for k, v in dict(person=person, table_supper=table_supper, plan
                                   loft_dressing=loft_dressing).items()}
 
 # the scenes that carry a light, and the moments it shines in (the light of the moment of the scene): prop -> (height, range, intensity)
-LIT = dict(table_supper=(1.0, 6.0, 7.0), lamp_stand=(1.7, 9.0, 12.0), shrine=(1.3, 5.0, 6.0), brazier=(1.0, 9.0, 11.0), mole_lamp=(2.9, 12.0, 14.0), stove=(0.6, 6.0, 7.0))
+LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.0, 6.0, 7.0), lamp_stand=(1.7, 9.0, 12.0), shrine=(1.3, 5.0, 6.0), brazier=(1.0, 9.0, 11.0), mole_lamp=(2.9, 12.0, 14.0), stove=(0.6, 6.0, 7.0))
 
 
 def dress(mesh, finds, moment, seed=40):

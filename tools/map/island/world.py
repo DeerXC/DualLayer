@@ -6,7 +6,7 @@ from shapely.geometry import Point
 from shapely.geometry import box as sbox
 
 from . import finds, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import edges, fair, harbour, houses, landmarks, planting, q1, roofs, ruins, scenes
+from .parts import church, edges, fair, harbour, houses, landmarks, lighthouse, planting, q1, q2, q4, roofs, ruins, scenes, underground
 
 
 def build_world():
@@ -18,11 +18,14 @@ def build_world():
     for b in blds:                                                            # each house is cut into the slope, level at its door
         T.flatten_poly(t, b['poly'], b['pad'], 1.4, 2.5, keep=t['lane'])
     lx, ly = spec.LIGHTHOUSE
-    T.flatten_poly(t, Point(lx, ly).buffer(spec.LIGHTHOUSE_FOOT_R), T.height_at(t['Hc'], lx, ly), 2.0)
+    T.flatten_poly(t, Point(lx, ly).buffer(spec.LIGHT['pad_r']), spec.LIGHT['floor'], 2.0)        # the crag is cut level at the door of the tower
     court = spec.HALL_UPPER['stair']                                          # the court before the door of the upper hall, level with its floor
     T.flatten_poly(t, sbox(court[0] - 1.6, spec.HALL['c'][1] + spec.HALL['d'] / 2, court[0] + 1.6, court[2] - 0.3), spec.HALL_UPPER['floor'], 0.8, keep=t['lane'])
     for poly, top in roofs.orchard_footprints():                              # the terraces of the orchard stand on ground cut down under them
         T.flatten_poly(t, poly, top - 1.2, 0.5, keep=t['lane'])
+    mouth = next(x for x in t['ways'] if x['id'] == 'caveramp')                 # the landing before the mouth of the cave is level, at the height where the cliff stair meets the cave
+    T.flatten_poly(t, sbox(mouth['p'][0][0] - 2.4, mouth['p'][0][1] - 3.0, mouth['p'][0][0] + 1.6, mouth['p'][0][1] + 0.1), float(mouth['z'][0]), 0.6, keep=t['lane'])
+    t['hole'] = underground.holes(t) | q4.cellar_holes(t)                                           # what the tunnel and the crypt cut out of the ground
     sight.place_overlooks(t, blds)
     return t, blds
 
@@ -39,7 +42,7 @@ def shared(t, blds):
     return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds))
 
 
-HERO = ('hall', 'office')       # built by hand (landmarks.market_hall, q1.office)
+HERO = ('hall', 'office', 'cottage')       # built by hand (landmarks.market_hall, q1.office, q4.cottage)
 
 
 def objects(t, blds, moment, sh):
@@ -61,6 +64,10 @@ def objects(t, blds, moment, sh):
         else:
             houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
     scenes.dress(m, finds.all_finds(), moment)
+    q2.portal_static(m, t, moment)
+    church.church_static(m, t, blds, moment)
+    underground.tunnel(m, t, moment)
+    underground.crypt(m, t, moment)
     shed = tagged['shed1']
     roofs.loft(m, shed, moment, np.random.default_rng(31))
     roofs.orchard(m, np.random.default_rng(32))
@@ -74,7 +81,8 @@ def objects(t, blds, moment, sh):
     else:
         fair.fair_things(m, H)
     landmarks.market_hall(m, np.random.default_rng(4), t)
-    landmarks.lighthouse(m, H)
+    lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
+    q4.static(m, t, blds, moment)
     harbour.pier_and_harbour(m, moment)
     harbour.boats(m, moment)
     harbour.lamps(m, moment)

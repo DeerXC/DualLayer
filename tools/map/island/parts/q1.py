@@ -106,7 +106,10 @@ def read_things():
             continue
         x, y = f.xy
         z = f.z
-        boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]
+        if f.kind == 'person':          # a person's line: a mark the size of a coin at his feet, which his own figure hides
+            boxes = [(0, m, 'mark', (x, y, z + 0.03), (0.02, 0.02, 0.02), 0.0) for m in ('A', 'B') if m in f.moments]
+        else:
+            boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]
         out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after='', text=f.read))
     return out
 

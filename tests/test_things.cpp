@@ -420,7 +420,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startLayer == 1); // the present
-    CHECK(t.things.size() == 15); // the eight of the first question and the seven marks of the table of finds (tools/map/island/finds.py)
+    CHECK(t.things.size() == 39); // the eight of the first question, the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the olive pot, the third question and the fourth
     struct Want
     {
         const char* name;
@@ -442,7 +442,24 @@ void TestData()
                          {"prop stub", town::Verb::Read, "Q2", ""},
                          {"hall arch", town::Verb::Read, "Q2", ""},
                          {"chalk 2", town::Verb::Read, "Q4", ""},
-                         {"mason wall", town::Verb::Read, "Q2", ""}};
+                         {"mason wall", town::Verb::Read, "Q2", ""},
+                         {"mason", town::Verb::Read, "Q2", ""},
+                         {"lintel block", town::Verb::Push, "", ""},
+                         {"apple crate", town::Verb::Push, "", ""},
+                         {"olive pot", town::Verb::Push, "", ""},
+                         {"bell rope", town::Verb::Take, "bell rope", ""},
+                         {"bell wheel", town::Verb::Give, "bell rope", ""},
+                         {"steps note", town::Verb::Read, "Q3", ""},
+                         {"tarred rope", town::Verb::Read, "Q3", ""},
+                         {"ringer", town::Verb::Read, "Q3", ""},
+                         {"crypt names", town::Verb::Read, "Q3", ""},
+                         {"child's lantern", town::Verb::Read, "Q4", ""},
+                         {"keeper's log", town::Verb::Read, "Q4", ""},
+                         {"chalk map", town::Verb::Read, "Q4", ""},
+                         {"crawl space", town::Verb::Read, "Q4", ""},
+                         {"chalk 3", town::Verb::Read, "Q4", ""},
+                         {"chalk 4", town::Verb::Read, "Q4", ""},
+                         {"chalk 5", town::Verb::Read, "Q4", ""}};
     for (const Want& w : want)
     {
         const town::ThingDef* d = nullptr;

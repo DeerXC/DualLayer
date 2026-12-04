@@ -73,10 +73,28 @@ def named_buildings():
     blds.append(B('hall', h['c'], h['w'], h['d'], (1, 0), (0, -1), spec.SQUARE_Z, spec.HALL_UPPER['floor'] + spec.HALL_UPPER['wall'], roof='gable', row='market', arch=True))
     c = spec.CHURCH
     blds.append(B('church', c['c'], c['w'], c['d'], (1, 0), (1, 0), 24.4, 24.4 + 8.0, roof='gable', row='church', ridge='along'))
-    blds.append(B('tower', spec.BELL_TOWER, 4.6, 4.6, (1, 0), (0, -1), 24.4, 24.4 + 18.0, roof='spire', row='church'))
+    blds.append(B('tower', spec.BELL_TOWER, spec.TOWER['w'], spec.TOWER['w'], (1, 0), (0, -1), 24.4, 24.4 + 18.0, roof='spire', row='church'))
     c = spec.COTTAGE
-    blds.append(B('cottage', c['c'], c['w'], c['d'], (1, 0), (0, -1), 31.0, 31.0 + 3.6, roof='gable', row='summit'))
+    blds.append(B('cottage', c['c'], c['w'], c['d'], (1, 0), (0, 1), spec.COTTAGE_PAD, spec.COTTAGE_PAD + 3.0, roof='shed', row='summit'))      # (its roof rises 1.5 m: the sight lines count it as a shed)
     return blds
+
+
+def stall_houses(t):
+    """The two houses along the stall stair (docs/DESIGN.md 8.3: a covered stair that climbs under the houses): they stand on each side of it, square to its line, from spec.STALL
+    houses[0] to houses[1] metres up it, with a hand of space to its edge. Together they close the sides of the stair, so that a fill in its portal closes it and nothing walks round."""
+    w = next(x for x in t['ways'] if x['id'] == 'stallstair')
+    S = spec.STALL
+    s0, s1 = S['houses']
+    i0, i1 = int(s0 / 0.5), int(s1 / 0.5)
+    u = w['p'][i1] - w['p'][i0]; u /= np.linalg.norm(u)
+    n = np.array([-u[1], u[0]])
+    mid = 0.5 * (w['p'][i0] + w['p'][i1])
+    pad = float(w['z'][(i0 + i1) // 2])
+    out = []
+    for side, d in ((+1, S['west_d']), (-1, S['east_d'])):
+        c = mid + n * side * (w['w'] / 2 + 0.3 + d / 2)
+        out.append(B('house', c, s1 - s0, d, u, -n * side, pad, pad + 6.2, roof='gable', ridge='along', row='stall', tag='stall_w' if side > 0 else 'stall_e'))
+    return out
 
 
 def on_a_way(b, ways):
@@ -189,9 +207,11 @@ def fill(t, obst, rng, blds):
 def build(t):
     """All buildings of the island, on the lanes of t['ways']."""
     rng = np.random.default_rng(spec.HOUSE_SEED)
-    blds = named_buildings()
+    blds = named_buildings() + stall_houses(t)
     keep = [box(3.5, -9.0, 26.5, -3.5), Point(*spec.LIGHTHOUSE).buffer(spec.LIGHTHOUSE_CRAG_R), Point(*spec.CHURCH_SQUARE).buffer(spec.CHURCH_SQUARE_R)]
     keep += [LineString([a, b]).buffer(r) for a, b, r in spec.VIEWS]
+    bs = spec.BELLSTAIR                                                                                              # the bell stair and the cellar under its mound: no house over them
+    keep += [sbox(bs['room'][0] - 1.5, bs['y0'] - 1.0, bs['room'][1] + 1.5, bs['room'][3] + 1.5)]
     keep += [sbox(o['x0'] - 0.5, o['y0'] - 0.5, o['x1'] + 0.5, o['y1'] + 0.5) for o in spec.ORCHARD]          # the orchard terraces
     corridors = {w['id']: LineString(w['p']).buffer(w['w'] / 2 + 0.25) for w in t['ways'] if not w.get('underground') and w['id'] not in NOT_LOT_WAYS}
     obst = Obstacles([b['poly'].buffer(0.5) for b in blds] + keep, corridors)

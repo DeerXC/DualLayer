@@ -38,6 +38,8 @@ def run(t, blds):
     through = [(w['id'], k) for w in t['ways'] if not w.get('underground') for k, shape in Wy.keep_out().items()
                if w['id'] not in Wy.KEEP_OUT_BUT[k] and LineString(w['p']).intersects(shape)]
     add('no way runs through the hall, the crag, the church or the cottage', not through, str(through))
+    from .parts import underground
+    add('the ground lies over the tunnel under the headland, 0.3 m or more over its ceiling', underground.clearance(t) >= 0.3, '%.2f m' % underground.clearance(t))
     on_way = [b['row'] for b in blds if b['row'] not in ('quay', 'gate', 'market', 'church', 'summit') and lots.on_a_way(b, t['ways'])]
     add('no house stands on a way', not on_way, ', '.join(on_way))
     gaps = [abs(a['z'][i] - b['z'][j]) for a, b, i, j in join_pairs(t, r['joins'])]

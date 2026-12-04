@@ -58,7 +58,7 @@ def contacts(plan):
     out, faults = [], []
     for a, b in itertools.combinations(P, 2):
         mm = shared_moments(a, b)
-        if not mm or frozenset((a.id, b.id)) in declared or a.poly.distance(b.poly) >= TOUCH or stacked(a, b):
+        if not mm or not a.contact or not b.contact or frozenset((a.id, b.id)) in declared or a.poly.distance(b.poly) >= TOUCH or stacked(a, b):
             continue
         cs = contact_heights(a, b)
         if len(cs) * SAMPLE < CONTACT:

@@ -22,6 +22,15 @@ def densify(p, ds=0.5):
     return np.array(out)
 
 
+def resample(p, ds=0.5):
+    """The polyline p sampled at equal arc length ds (the last point is kept, so the last step may be shorter): a slope is a height per metre of line, so the points must be a metre apart."""
+    p = np.asarray(p, float)
+    d = length_along(p)
+    n = max(1, int(round(d[-1] / ds)))
+    s = np.linspace(0.0, d[-1], n + 1)
+    return np.c_[np.interp(s, d, p[:, 0]), np.interp(s, d, p[:, 1])]
+
+
 def smooth_line(p, s=0.6):
     """Round the corners of a polyline with a cubic spline (a line of three points or fewer is kept)."""
     if len(p) < 4:
