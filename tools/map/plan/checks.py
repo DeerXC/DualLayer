@@ -1,7 +1,7 @@
 """The paper gate on a plan of platforms (docs/DESIGN.md 7.10 and the measures of the proposal of map v5).
 
     contacts(plan)     the joins that the outlines make, classified by the heights of 7.4
-    graph(plan)        every way between platforms: (a, b, kind, moments, after), the drops one way only
+    ways_graph(plan)   every way between platforms: (a, b, kind, moments, after), the drops one way only
     reach(plan)        a search over (platform, moment, acts done) from the start: what is reached, and with which acts
     run(plan)          the checks, as (name, ok, detail), and the measures
 """
@@ -96,12 +96,12 @@ def check_edge(plan, e):
         return f"climb {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a ledge (0.45 to 2.0)"
     if e.kind == 'drop' and dz <= STEP:
         return f"drop {e.a}-{e.b} at {e.at}: {e.a} is not higher by more than a step"
-    if e.kind == 'wall' and abs(dz) <= BAND and e.name != 'parapet':
-        return f"wall {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m does not close a way (over 2.6 m, or a parapet)"
+    if e.kind == 'wall' and abs(dz) <= BAND and not e.name.startswith(('parapet', 'wall of')):
+        return f"wall {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m does not close a way (over 2.6 m, a parapet, or the wall of a building)"
     return ''
 
 
-def graph(plan):
+def ways_graph(plan):
     """Every way between platforms: (a, b, kind, moments, after) for each direction it can be walked."""
     walls = {frozenset((e.a, e.b)) for e in plan.edges if e.kind == 'wall'}
     out = []
@@ -125,7 +125,7 @@ def reach(plan, acts_allowed=None, lantern=True, switch=True):
     """From the start: {(platform, moment)} reached and the acts done, for the given set of acts the player may do (None: all of them)."""
     by = plan.by_id()
     ways = defaultdict(list)
-    for a, b, kind, mm, after in graph(plan):
+    for a, b, kind, mm, after in ways_graph(plan):
         ways[a].append((b, kind, mm, after))
     allowed = {a.id for a in plan.acts} if acts_allowed is None else set(acts_allowed)
     flags = frozenset()
@@ -168,7 +168,7 @@ def union_graph(plan, flags):
     by = plan.by_id()
     for p in plan.platforms:
         G.add_node(p.id)
-    for a, b, kind, mm, after in graph(plan):
+    for a, b, kind, mm, after in ways_graph(plan):
         if after and after not in flags:
             continue
         ms = ''.join(m for m in mm if by[a].exists(m, flags) and by[b].exists(m, flags)) or mm
@@ -191,6 +191,8 @@ def run(plan, coverage_radius=12.0):
     add('every platform has its own name', len(ids) == len(set(ids)), ', '.join(sorted({i for i in ids if ids.count(i) > 1})))
     bad = [p.id for p in plan.platforms if not p.poly.is_valid or p.poly.area < 0.5]
     add('every platform is a valid outline', not bad, ', '.join(bad))
+    lost = [f.id for f in plan.points if not f.platform]
+    add('every thing to find is on a floor of the plan', not lost, ', '.join(lost))
     steep = [f"{p.id} {p.grade_deg():.0f}" for p in plan.platforms if p.grade_deg() > GRADE_DEG.get(p.kind, 32) + 0.5]
     add('every slope is within its grade (11)', not steep, ', '.join(steep))
     efaults = [f for f in (check_edge(plan, e) for e in plan.edges) if f]
@@ -219,7 +221,8 @@ def run(plan, coverage_radius=12.0):
     deg = dict(G.degree())
     found = defaultdict(list)
     for f in plan.points:
-        found[f.platform].append(f)
+        if f.platform:
+            found[f.platform].append(f)
     dead = [pid for pid, d in deg.items() if d <= 1 and not by[pid].exit and not any(f.kind != 'landmark' for f in found[pid])]
     add('every dead end gives something (7.7)', not dead, ', '.join(dead))
     loops = G.number_of_edges() - G.number_of_nodes() + nx.number_connected_components(G)
@@ -251,7 +254,7 @@ def run(plan, coverage_radius=12.0):
               [f"{e.a}-{e.b}" for e in plan.edges if e.kind != 'wall' and (e.moments != 'AB' or e.after) and by[e.a].district == d]
         add(f'{d}: three levels or more', len(tiers) >= 3, f"{len(tiers)} levels: " + ', '.join(f'{z:g}' for z in tiers))
         add(f'{d}: two ways of one moment or more', len(one) >= 2, f"{len(one)}: " + ', '.join(one))
-        pts = [f for f in plan.points if by[f.platform].district == d]
+        pts = [f for f in plan.points if f.platform and by[f.platform].district == d]
         area = sum(p.poly.area for p in ps)
         info[f'{d}: area of floor (m2)'] = round(area)
         info[f'{d}: things to find'] = len(pts)
@@ -292,7 +295,7 @@ def play_minutes(ps, finds, speed=2.0):
     return (walk + sum(SECONDS.get(f.kind, 20) for f in finds)) / 60.0
 
 
-def report(results):
+def format_report(results):
     lines = []; bad = 0
     for name, ok, detail in results:
         bad += not ok

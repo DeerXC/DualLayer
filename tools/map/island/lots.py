@@ -8,6 +8,7 @@ import math
 import numpy as np
 from scipy.spatial import cKDTree
 from shapely.geometry import Polygon, LineString, Point, box
+from shapely.geometry import box as sbox
 from shapely.strtree import STRtree
 
 from . import terrain as T, spec
@@ -15,13 +16,16 @@ from .geo import cross2, frame
 
 yf = T.quay_face
 
-# harbour frontage: (x0, x1, kind, storeys, roof)
-QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable'), (-14.6, -9.6, 'warehouse', 3, 'gable'), (-6.6, -3.3, 'house', 3, 'flat'),
-            (6.5, 12.2, 'house', 3, 'gable'), (18.0, 22.6, 'house', 3, 'flat'),
-            (23.0, 28.0, 'shed', 1, 'flat'), (28.4, 33.4, 'shed', 1, 'flat'), (33.8, 38.6, 'shed', 1, 'flat'),
-            (44.0, 49.5, 'house', 2, 'gable')]
+# harbour frontage: (x0, x1, kind, storeys, roof, options). Options: eave (the roof is level with something: the lane, the roofs of the sheds), walk (the flat roof is walked and
+# has no parapet on the lane side), tag (the builder of the second street finds the building by it, ruins.py and roofs.py)
+C, SR = spec.CORNER, spec.SEA_ROOF
+QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', {}), (-14.6, -9.6, 'warehouse', 3, 'gable', {}),
+            (C['x0'], C['x1'], 'house', 3, 'flat', dict(eave=C['roof'], walk=True, tag='corner')),
+            (6.5, 12.2, 'house', 3, 'gable', {}), (SR['x0'], SR['x1'], 'house', 3, 'flat', dict(eave=SR['roof'], walk=True, tag='sea_roof')),
+            (spec.SHEDS[0][0], spec.SHEDS[0][1], 'shed', 1, 'flat', dict(tag='shed1')), (spec.SHEDS[1][0], spec.SHEDS[1][1], 'shed', 1, 'flat', dict(tag='shed2')),
+            (spec.SHEDS[2][0], spec.SHEDS[2][1], 'shed', 1, 'flat', dict(tag='shed3')),
+            (44.0, 49.5, 'house', 2, 'gable', {})]
 QUAY_ROW_EAVE = {1: 4.3, 2: 6.8, 3: 10.0}
-
 # the lanes that have lots, and on which side: +1 the hill side, -1 the sea side; the chance of a gap after a house (a window onto the sea)
 LOTS = {'lowlane': ((+1,), 0.15), 'halllane': ((+1, -1), 0.2), 'northlow': ((-1,), 0.3), 'northup': ((-1,), 0.3),
         'muleroad': ((+1, -1), 0.2), 'churchroad': ((+1, -1), 0.2)}
@@ -44,23 +48,29 @@ def B(kind, c, w, d, t, front, pad, eave, **kw):
     return b
 
 
+def quay_frame(xm):
+    """(tangent, normal, front-centre) of a building of the quay row centred on x = xm: it stands square to the curve of the quay, its front on the back edge of it."""
+    th = math.atan(-0.007 * (xm - 11.0))
+    t = np.array([math.cos(th), math.sin(th)]); n = np.array([-t[1], t[0]])
+    return t, n, np.array([xm, yf(xm) + 6.7])
+
+
 def named_buildings():
     """The buildings the plan places by hand: the quay row, the office, the hut, the hall, the church and tower, the cottage."""
     blds = []
-    for (x0, x1, kind, sto, roof) in QUAY_ROW:
+    for (x0, x1, kind, sto, roof, opt) in QUAY_ROW:
         xm = 0.5 * (x0 + x1)
-        th = math.atan(-0.007 * (xm - 11.0))
-        t = np.array([math.cos(th), math.sin(th)]); n = np.array([-t[1], t[0]])
+        t, n, o = quay_frame(xm)
         d = 8.5 if kind != 'shed' else 7.0
-        c = np.array([xm, yf(xm) + 6.7]) + n * d / 2
-        blds.append(B(kind, c, x1 - x0, d, t, -n, 1.0, 1.0 + QUAY_ROW_EAVE[sto], roof=roof, row='quay'))
+        c = o + n * d / 2
+        blds.append(B(kind, c, x1 - x0, d, t, -n, 1.0, opt.get('eave', 1.0 + QUAY_ROW_EAVE[sto]), roof=roof, row='quay', **{k: v for k, v in opt.items() if k != 'eave'}))
     o = spec.OFFICE                      # the harbour office: square to the quay, its south wall on the back edge of it
     blds.append(B('office', (0.5 * (o['x0'] + o['x1']), o['y0'] + o['depth'] / 2), o['x1'] - o['x0'], o['depth'], (1, 0), (0, -1), spec.QUAY_Z, spec.QUAY_Z + o['height'],
                   roof='gable', ridge='along', row='quay'))
     h = spec.HUT
     blds.append(B('hut', h['c'], h['w'], h['d'], (1, 0), (0, -1), 1.6, 1.6 + 6.4, roof='hip', row='gate'))
     h = spec.HALL
-    blds.append(B('hall', h['c'], h['w'], h['d'], (1, 0), (0, -1), spec.SQUARE_Z, spec.SQUARE_Z + 7.0, roof='gable', row='market', arch=True))
+    blds.append(B('hall', h['c'], h['w'], h['d'], (1, 0), (0, -1), spec.SQUARE_Z, spec.HALL_UPPER['floor'] + spec.HALL_UPPER['wall'], roof='gable', row='market', arch=True))
     c = spec.CHURCH
     blds.append(B('church', c['c'], c['w'], c['d'], (1, 0), (1, 0), 24.4, 24.4 + 8.0, roof='gable', row='church', ridge='along'))
     blds.append(B('tower', spec.BELL_TOWER, 4.6, 4.6, (1, 0), (0, -1), 24.4, 24.4 + 18.0, roof='spire', row='church'))
@@ -182,6 +192,7 @@ def build(t):
     blds = named_buildings()
     keep = [box(3.5, -9.0, 26.5, -3.5), Point(*spec.LIGHTHOUSE).buffer(spec.LIGHTHOUSE_CRAG_R), Point(*spec.CHURCH_SQUARE).buffer(spec.CHURCH_SQUARE_R)]
     keep += [LineString([a, b]).buffer(r) for a, b, r in spec.VIEWS]
+    keep += [sbox(o['x0'] - 0.5, o['y0'] - 0.5, o['x1'] + 0.5, o['y1'] + 0.5) for o in spec.ORCHARD]          # the orchard terraces
     corridors = {w['id']: LineString(w['p']).buffer(w['w'] / 2 + 0.25) for w in t['ways'] if not w.get('underground') and w['id'] not in NOT_LOT_WAYS}
     obst = Obstacles([b['poly'].buffer(0.5) for b in blds] + keep, corridors)
     by = {w['id']: w for w in t['ways']}

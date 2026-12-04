@@ -4,6 +4,7 @@
     python tools/dlmap.py build               the town of the game, data/town.dlt, made from the island and read back by the rules of the game's parser
     python tools/dlmap.py play                builds it when the plan changed since, and starts the game on it (build/x64/Release, else Debug)
     python tools/dlmap.py plan                the net of ways in A and in B (build/dlmap/net_AB.png)
+    python tools/dlmap.py numbers             the numbers and tables that docs/DESIGN.md quotes, measured on the island
     python tools/dlmap.py shot [NAME ...]     pictures of the island from named places (a study with the software renderer, not the game; `shot list` names them)
     python tools/dlmap.py lint                code that nothing reads (dead functions, unused imports and locals, dead branches)
     python tools/dlmap.py clean               forgets the pictures kept in build/dlmap
@@ -27,7 +28,7 @@ TOWN_SOURCE = os.path.join(REPO, "data", "town.source")     # the hash of the pl
 # Neither file is in git: the town is built from the plan (it is to the plan what an exe is to the source). A fresh clone runs
 # `python tools/dlmap.py build` once (tools/check.ps1 does it when the town is missing or older than the plan).
 TOWN_DIRS = ("", "island", os.path.join("island", "parts"), "town")      # the folders of the tool whose files decide what the town is
-LINTED = [os.path.join(MAP, d) for d in TOWN_DIRS] + [os.path.join(MAP, "preview"), os.path.join(TOOLS, "dlmap.py")]
+LINTED = [os.path.join(MAP, d) for d in TOWN_DIRS] + [os.path.join(MAP, "preview"), os.path.join(MAP, "plan"), os.path.join(TOOLS, "dlmap.py")]
 sys.path.insert(0, MAP)
 
 import lint as lint_  # noqa: E402
@@ -82,6 +83,17 @@ def _island():
     return t, blds
 
 
+def cmd_numbers(args):
+    """Prints the numbers and the tables that docs/DESIGN.md quotes, measured on the built island."""
+    from island import numbers
+    t, blds = _island()
+    n, rows, loops = numbers.measure(t, blds)
+    for k, v in n.items():
+        print("%-14s %s" % (k, v))
+    print("\n".join([""] + rows + [""] + loops))
+    return 0
+
+
 def cmd_plan(args):
     from preview import plan
     t, blds = _island()
@@ -117,6 +129,8 @@ def build_town(args):
     size = town.write(path)
     summary = dlt.read(path)
     if path == TOWN_FILE:
+        from town import slice_csv
+        slice_csv.write(os.path.join(os.path.dirname(path), "slice.csv"))
         with open(TOWN_SOURCE, "w", encoding="utf-8", newline="\n") as f:
             f.write(source_hash() + "\n")
     print("%s: %d polygons (%d terrain, %d water), %d materials, %d places, %d lamps, %d thing(s), %.2f MB, in %.1f s" % (
@@ -173,6 +187,10 @@ def cmd_check(args):
     print("\n".join(lines))
     row("island", ["%s %s" % (n, d) for n, ok, d in results if not ok and n not in checks.KNOWN_OPEN], len(results),
         "the paper gate of DESIGN 7.10; %d open (DESIGN 14); %s" % (sum(1 for _, ok, _d in results if not ok) - bad, info["coverage"]))
+    from plan import checks as plan_checks, harbour as plan_harbour
+    pres, pinfo = plan_checks.run(plan_harbour.slice_plan())
+    row("slice plan", ["%s %s" % (n_, d_) for n_, ok, d_ in pres if not ok], len(pres),
+        "the paper plan of the harbour and the market (docs/DESIGN.md 7.12): %d things to find, %d loops" % (pinfo["harbour: things to find"] + pinfo["market: things to find"], pinfo["loops"]))
     bad_lint = lint_.lint(LINTED)
     row("lint", bad_lint, None, "nothing dead" if not bad_lint else "%d finding(s)" % len(bad_lint))
     old = stale()
@@ -189,6 +207,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="dlmap", description="the map tool of DualLayer", epilog=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("check", help="the paper gate on the island, the lint and the town file").set_defaults(fn=cmd_check)
+    sub.add_parser("numbers", help="the numbers and tables that docs/DESIGN.md quotes").set_defaults(fn=cmd_numbers)
     sub.add_parser("plan", help="the net of ways in A and in B").set_defaults(fn=cmd_plan)
     p = sub.add_parser("shot", help="pictures of the island from named places (a study)")
     p.add_argument("names", nargs="*", help="firstB firstA aerialA ... (shot list names them)")

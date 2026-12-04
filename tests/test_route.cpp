@@ -33,6 +33,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <unordered_set>
@@ -683,6 +685,80 @@ Vec3 PlaceOf(const char* contains)
     return {};
 }
 
+/// The table of finds (data/slice.csv, tools/map/island/finds.py): each is reached, in each moment it is in, once what it needs is done (map v5: nothing of the second street
+/// is a place that the plan has and the body cannot get to).
+struct Find
+{
+    std::string id;
+    int moments = 0;
+    Vec3 at{};
+    std::string after;
+};
+
+std::vector<Find> ReadFinds()
+{
+    std::vector<Find> out;
+    std::ifstream in("data/slice.csv");
+    std::string line;
+    while (std::getline(in, line))
+    {
+        if (line.empty() || line[0] == '#')
+        {
+            continue;
+        }
+        std::vector<std::string> f;
+        std::stringstream ss(line);
+        std::string cell;
+        while (std::getline(ss, cell, ','))
+        {
+            f.push_back(cell);
+        }
+        if (f.size() < 8)
+        {
+            continue;
+        }
+        Find r;
+        r.id = f[1];
+        r.moments = std::atoi(f[3].c_str());
+        r.at = {static_cast<float>(std::atof(f[4].c_str())), static_cast<float>(std::atof(f[5].c_str())), static_cast<float>(std::atof(f[6].c_str()))};
+        r.after = f[7];
+        out.push_back(r);
+    }
+    return out;
+}
+
+/// Every find whose `after` is among `done` is within 2.5 m of a cell that the flood reached, in each moment the find is in; the ones that are not are listed.
+bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::vector<std::string>& done, Tally& tally, const char* stage)
+{
+    std::string missed;
+    int n = 0;
+    for (const Find& f : finds)
+    {
+        bool ready = f.after.empty();
+        for (const std::string& d : done)
+        {
+            ready = ready || f.after == d;
+        }
+        if (!ready)
+        {
+            continue;
+        }
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            if ((f.moments & (1 << layer)) != 0)
+            {
+                ++n;
+                if (!s.Reached(f.at, 2.5f, layer))
+                {
+                    missed += (missed.empty() ? "" : "; ") + f.id + (layer == 0 ? " (A)" : " (B)");
+                }
+            }
+        }
+    }
+    tally.log += std::string("  finds reached, ") + stage + ": " + std::to_string(n - static_cast<int>(std::count(missed.begin(), missed.end(), ';')) - (missed.empty() ? 0 : 1)) + " of " + std::to_string(n) + (missed.empty() ? "" : "; not reached: " + missed) + "\n";
+    return missed.empty();
+}
+
 /// A mark is read where its handle is reached, in the moment it is read in.
 bool MarkReached(const Solver& s, int thing, int layer)
 {
@@ -724,10 +800,14 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     const Vec3 berth = PlaceOf("Alba's berth"); // the middle of her deck, 1.9 m from the quay: the quay itself is not her berth
     const Vec3 pierEnd = LanternSpot();
 
+    const std::vector<Find> finds = ReadFinds();
+    TALLY(finds.size() >= 40);
+
     // stage 0: nothing done
     s.Flood(t.spawn, t.startLayer);
     Report(s, "nothing done", tally);
     firstStageCells = s.Size();
+    TALLY(FindsReached(s, finds, {}, tally, "nothing done"));
     TALLY(s.Reached(office, 1.5f, 0) && s.Reached(slip, 1.5f, 0) && s.Reached(lane, 1.5f));
     TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f)); // the sea stair and the mule road lead up to the plateau in both moments
     TALLY(s.Reached(plateau, 1.5f, 0) && s.Reached(plateau, 1.5f, 1));
@@ -745,6 +825,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the crate pushed", tally);
     TALLY(MarkReached(s, copy, 1));                            // the upper room, by the stone and the clamber
+    TALLY(FindsReached(s, finds, {"crate"}, tally, "the crate pushed"));
     TALLY(!s.Reached(pierEnd, 1.5f, 1) && !s.Reached(berth, 1.2f, 1));
 
     // stage 2: the crew list taken and given (Q1)
@@ -753,6 +834,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the gate opened", tally);
     TALLY(s.Reached(berth, 1.2f, 1) && MarkReached(s, log, 1)); // the Alba's deck, in B, and her log
+    TALLY(FindsReached(s, finds, {"crate", "gate"}, tally, "the gate opened"));
     TALLY(!s.Reached(pierEnd, 1.5f, 1));
 
     // stage 3: the lantern set down at the pier end in A (T3)

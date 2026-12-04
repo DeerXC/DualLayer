@@ -57,6 +57,19 @@ class Mesh:
         if bottom:
             self.quad(b0, b3, b2, b1, col, e, k)
 
+    def wedge(self, p0, p1, width, z0, z1, base, col, topcol=None, k=0.8, ends=True):
+        """A ramp: a slab from point p0 (top at z0) to p1 (top at z1), `width` across, down to z = `base`: a sloped top, two vertical sides, a vertical end at each end."""
+        a = np.asarray(p0, float); b = np.asarray(p1, float)
+        u = (b - a) / np.linalg.norm(b - a); n = np.array([-u[1], u[0]]) * width / 2
+        a0, a1, b0, b1 = a - n, a + n, b - n, b + n
+        t = topcol or col
+        self.quad((*a0, z0), (*a1, z0), (*b1, z1), (*b0, z1), t, 0, k)
+        self.quad((*a0, base), (*b0, base), (*b0, z1), (*a0, z0), col, 0, k)
+        self.quad((*b1, base), (*a1, base), (*a1, z0), (*b1, z1), col, 0, k)
+        if ends:
+            self.quad((*a1, base), (*a0, base), (*a0, z0), (*a1, z0), col, 0, k)
+            self.quad((*b0, base), (*b1, base), (*b1, z1), (*b0, z1), col, 0, k)
+
     def prism(self, poly, z0, z1, col, topcol=None, k=0.5, top=True):
         pts = list(poly); n = len(pts)
         for i in range(n):

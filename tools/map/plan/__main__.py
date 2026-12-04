@@ -14,15 +14,15 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 from plan import checks, draw, harbour  # noqa: E402
 
 
-def main(argv=None):
+def run(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('cmd', choices=['check', 'draw'])
     ap.add_argument('--out', default=os.path.join(REPO, 'build', 'plan'))
     a = ap.parse_args(argv)
-    plan = harbour.build()
+    plan = harbour.slice_plan()
     if a.cmd == 'check':
         results, info = checks.run(plan)
-        lines, bad = checks.report(results)
+        lines, bad = checks.format_report(results)
         print('\n'.join(lines))
         for k, v in info.items():
             print(f'  measured  {k}: {v}')
@@ -36,4 +36,4 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(run())

@@ -420,7 +420,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startLayer == 1); // the present
-    CHECK(t.things.size() == 8);
+    CHECK(t.things.size() == 15); // the eight of the first question and the seven marks of the table of finds (tools/map/island/finds.py)
     struct Want
     {
         const char* name;
@@ -435,7 +435,14 @@ void TestData()
                          {"office copy", town::Verb::Read, "Q1", ""},
                          {"carving", town::Verb::Read, "Q1", ""},
                          {"net hook", town::Verb::Read, "Q1", ""},
-                         {"alba's log", town::Verb::Read, "Q4", "sea gate"}}; // the log is there after the gate is opened
+                         {"alba's log", town::Verb::Read, "Q4", "sea gate"}, // the log is there after the gate is opened
+                         {"name board", town::Verb::Read, "Q1", ""},
+                         {"order book", town::Verb::Read, "Q1", ""},
+                         {"chalk 1", town::Verb::Read, "Q4", ""},
+                         {"prop stub", town::Verb::Read, "Q2", ""},
+                         {"hall arch", town::Verb::Read, "Q2", ""},
+                         {"chalk 2", town::Verb::Read, "Q4", ""},
+                         {"mason wall", town::Verb::Read, "Q2", ""}};
     for (const Want& w : want)
     {
         const town::ThingDef* d = nullptr;

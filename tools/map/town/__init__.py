@@ -10,13 +10,15 @@ import numpy as np
 
 import dlt
 from island import ground as G, spec, terrain as T, world
-from island.parts import edges, q1
+from island import finds
+from island.parts import edges, q1, scenes
 
 from .materials import Materials
 from .places import places_of, streets_of
 from .plan import plan_of
 
 MOMENT = {"A": dlt.A, "B": dlt.B, "AB": dlt.BOTH}
+OVERLOOKED = ("stair head", "shed roofs view")      # views of the table of finds that spec.OVERLOOKS already has (overlooks 1 and 2)
 SEA_BED_Z = T.SEA_FLOOR    # the floor under the sea beyond the ring of the ground: the level of the sea bed of the ring
 
 
@@ -107,11 +109,13 @@ def make_town():
     flip = np.isin(kinds, (dlt.TERRAIN, dlt.WATER)) & (n[:, 1] < 0)        # the ground and the water are drawn from above: their front faces up
     V[flip] = V[flip][:, [0, 2, 1]]
     out.add_triangles(V, moments, kinds, ids)
-    out.lamps = [(x, z, y, r, c, i, f, MOMENT[m]) for (x, y, z, r, c, i, f, m) in q1.town_lamps()]
+    fs = finds.all_finds()
+    out.lamps = [(x, z, y, r, c, i, f, MOMENT[m]) for (x, y, z, r, c, i, f, m) in q1.town_lamps() + scenes.scene_lamps(fs)]
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(mats)
     out.overlooks = [(o["text"], float(o["xy"][0]), float(o["z"]), float(o["xy"][1]), 40.0) for o in t["overlooks"].values()]
+    out.overlooks += [(f.desc[:60], f.xy[0], f.z, f.xy[1], 40.0) for f in fs if f.kind == "view" and f.id not in OVERLOOKED]     # the views of the table of finds
     sx, sy, _sz = spec.FIRST_FRAME
     out.spawn = (sx, spec.QUAY_Z + 0.05, sy)
     out.yaw, out.pitch = first_frame()

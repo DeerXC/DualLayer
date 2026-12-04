@@ -47,7 +47,7 @@ class IslandTest(unittest.TestCase):
         b = world.objects(self.t, self.blds, "B", sh)
         (v, _c, *_), mask = town.merge(a, b)
         both = int((mask == dlt.BOTH).sum())
-        self.assertGreater(both, 0.8 * len(v))          # most of the island is the same in both moments
+        self.assertGreater(both, 0.7 * len(v))          # most of the island is the same in both moments (the scenes and the ruins differ)
         self.assertGreater(int((mask == dlt.A).sum()), 100)
         self.assertGreater(int((mask == dlt.B).sum()), 100)
 
@@ -78,13 +78,43 @@ class IslandTest(unittest.TestCase):
         self.assertGreater(both[1], 0.9)                             # toward the quay
         self.assertLess(end[1], terrain.quay_face(spec.PIER_X))      # and still on the pier
 
+    def test_the_table_of_finds(self):
+        """Every row has a scene that exists, a moment, a question that the notebook has for a line that is read, and a place that is not the same as another's."""
+        from island import finds
+        from island.parts import scenes
+        fs = finds.all_finds()
+        self.assertEqual(len({f.id for f in fs}), len(fs))
+        for f in fs:
+            self.assertTrue(set(f.moments) <= set("AB") and f.moments, f.id)
+            self.assertTrue(not f.prop or f.prop in scenes.BUILDERS, f.id)
+            self.assertTrue(not f.read or f.question in ("Q1", "Q2", "Q3", "Q4"), f.id)
+            self.assertTrue(not f.read or len(f.read) < 140, f.id)
+        self.assertGreaterEqual(sum(1 for f in fs if f.read), 7)
+        self.assertGreaterEqual(len(fs), 70)
+
+    def test_the_second_street_is_built(self):
+        """The floors that the plan names are in the world: the ruin of the corner house and of the east shed in B, the crate ladder in A, the raft, the orchard."""
+        sh = world.shared(self.t, self.blds)
+        a = world.objects(self.t, self.blds, "A", sh)[0]
+        b = world.objects(self.t, self.blds, "B", sh)[0]
+
+        def tops(v, x0, x1, y0, y1):
+            inside = (v[:, :, 0] > x0).all(1) & (v[:, :, 0] < x1).all(1) & (v[:, :, 1] > y0).all(1) & (v[:, :, 1] < y1).all(1)
+            return v[inside][:, :, 2].max() if inside.any() else -1.0
+        self.assertGreater(tops(a, 23.0, 25.5, -22.0, -20.2), 2.4)               # the first crates, A
+        self.assertLess(tops(b, 23.0, 25.5, -22.0, -20.2), 2.4)                   # none in B
+        self.assertGreater(tops(b, -7.0, -3.0, -24.0, -17.0), 1.5)                # the rubble of the corner house, B
+        self.assertGreater(tops(a, 7.0, 11.6, -43.5, -41.0), 1.1)                 # the raft, A
+        self.assertLess(tops(b, 8.0, 10.6, -42.8, -41.2), 1.1)
+        self.assertGreater(tops(a, 35.6, 44.0, -4.4, -0.4), 9.3)                  # the middle terrace of the orchard
+
     def test_the_town_file_is_read_back(self):
         made = town.make_town()
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "town.dlt")
             made.write(path)
             summary = dlt.read(path)
-        self.assertEqual(len(summary["things"]), 8)
+        self.assertEqual(len(summary["things"]), 15)      # the eight of the first question and the seven marks of the table of finds
         self.assertEqual(summary["start"], 1)
         self.assertGreater(summary["polygons"], 100000)
         names = [s[0] for s in summary["streets"]]

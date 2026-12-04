@@ -1,0 +1,25 @@
+"""data/slice.csv: the table of finds for the C++ tests (tests/test_slice.cpp stands a body on each, tests/test_route.cpp floods to each).
+
+One row each: F, id, kind, moments (1 A, 2 B, 3 both), x, up, z (the game's axes), the thing that has to be done first ('' for none), whether the body stands exactly there (a floor, not a
+scene: a view, a mark, a way). The island's `y` is the game's `z` and its `z` is the game's up.
+"""
+from island import finds
+
+STANDS = ('view', 'clue', 'reward', 'mark', 'way')        # kinds that are a floor to stand on: the others are props that may stand on the spot
+BITS = {'A': 1, 'B': 2}
+
+
+def rows():
+    out = []
+    for f in finds.all_finds():
+        m = sum(BITS[c] for c in f.moments if c in BITS)
+        out.append(('F', f.id, f.kind, m, round(f.xy[0], 3), round(f.z, 3), round(f.xy[1], 3), f.after, 1 if f.kind in STANDS and not f.after else 0))
+    return out
+
+
+def write(path):
+    with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write('# tools/map/town/slice_csv.py: kind,id,find-kind,moments,x,up,z,after,stands\n')
+        for r in rows():
+            fh.write(','.join(str(c) for c in r) + '\n')
+    return len(rows())

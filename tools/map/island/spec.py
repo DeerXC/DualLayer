@@ -26,6 +26,18 @@ HOUSE_SEED = 23
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0)]       # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
 
+# --- the second street (docs/DESIGN.md 14, map v5): roofs that are walked, the ruins of B, the crate ladder of A, the raft at the pier end
+CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3, ledge=1.7)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
+SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house beside the sea stair: a roof terrace level with the lane
+SHEDS = [(23.0, 28.0), (28.4, 33.4), (33.8, 38.6)]                  # the three boat sheds; the east one has fallen in B (a ramp from the quay to the roofs)
+EAST_SHED_RAMP = dict(v0=-3.6, v1=5.0, u0=0.0, u1=2.4)               # the ramp: from the quay (v is the depth into the shed from its front), the side of the shed it takes
+LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6))   # the net loft: a hut on the roof of the first shed (its frame), its door toward the roofs
+CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.5), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=4.0)]      # the ladder of A, in the frame of the first shed: the fair's crates stacked to its roof
+RAFT = dict(x0=7.0, x1=11.6, y0=-43.5, y1=-41.0, top=1.2)            # the fair's boats rafted at the pier end (A): the step to the mole
+ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
+
+HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0))     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
+
 # --- heights of the levels
 QUAY_Z = 1.0
 SQUARE_Z = 8.3
@@ -33,7 +45,7 @@ CHURCH_Z = 24.6
 SHEDROOF_Z = 5.3
 
 # --- the mole that closes the harbour (control points of a spline)
-MOLE = [(-27.0, -39.0), (-20, -42.5), (-8, -44.5), (6, -45.0), (20, -44.5), (34, -42.0), (44, -38.0), (50, -33.5), (54, -29.0)]
+MOLE = [(-27.0, -39.0), (-20, -42.5), (-8, -44.5), (6, -45.0), (20, -44.5), (34, -42.0), (44, -38.0), (50, -33.5), (54, -29.0), (57.5, -26.5)]
 
 # --- the heights speak (DESIGN 7.4, 11): the steepest way of each kind, as tan(angle) and in degrees
 GRADE = dict(street=0.445, ramp=0.50, stair=0.62, path=0.62, shore=0.62)

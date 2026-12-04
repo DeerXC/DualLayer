@@ -66,6 +66,7 @@ $tests = @(
     @{ Name = "town";      Sources = @("tests\test_town.cpp");                                                               Flags = @("/O2") },
     @{ Name = "lantern";   Sources = @("tests\test_lantern.cpp");                                                            Flags = @("/O2") },
     @{ Name = "things";    Sources = @("tests\test_things.cpp");                                                             Flags = @("/O2") },
+    @{ Name = "slice";     Sources = @("tests\test_slice.cpp");                                                              Flags = @("/O2") },
     @{ Name = "route";     Sources = @("tests\test_route.cpp");                                                              Flags = @("/O2") },
     @{ Name = "clamber";   Sources = @("tests\test_clamber.cpp");                                                            Flags = @("/O2") },
     @{ Name = "notebook";  Sources = @("tests\test_notebook.cpp");                                                           Flags = @("/O2") }

@@ -64,10 +64,10 @@ def panel(ax, plan, moment, flags):
     ax.set_facecolor('#cfe3ea')
 
 
-LABELS = [('quay', 14, -24.5), ('pier', 6.2, -33), ('mole', 20, -46.4), ('heap', -7.5, -27.8), ('gate', -27, -33), ('hut', -27, -19.6), ('office', 1.6, -12.6),
-          ('corner house', -5.0, -19.0), ('roof', 20.4, -10.8), ('sheds', 31.5, -14.0), ('loft', 25.5, -12.6), ('lane', -12, -8.6), ('square', 6.5, -4.3),
-          ('hall', 15, 2.0), ('hall lane', 22, 8.6), ('stall stair', 27.0, 0.8), ('orchard', 40, 2.2), ('rocks', 56.5, -14), ('slip', 41.7, -33.6),
-          ('fallen house', -2.2, -1.0)]
+LABELS = [('quay', 14, -24.5), ('pier', 6.4, -33), ('raft', 9.3, -42.4), ('mole', 20, -46.6), ('heap', -7.5, -27.8), ('gate', -27, -33), ('hut', -27, -23), ('office', 1.6, -15.4),
+          ('corner house', -4.95, -13.5), ('roof', 20.4, -11.0), ('sheds', 31.5, -14.0), ('loft', 25.8, -14.8), ('crates', 24.6, -23.0), ('east shed', 36.2, -17.0), ('lane', -9, -8.2),
+          ('square', 6.5, -4.3), ('hall', 15, -0.3), ('hall lane', 22, 8.6), ('stall stair', 27.8, 0.4), ('orchard', 39.8, -2.4), ('rocks', 56.5, -14), ('slip', 41.7, -33.6),
+          ('fallen house', 0.0, -5.2)]
 
 
 def plan_picture(plan, path):

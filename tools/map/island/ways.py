@@ -62,7 +62,7 @@ def ways():
         W('lowlane', 'street', 3.0, [(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6)) for x in np.arange(-14, 45, 4.0)], 'AB', 6.8, 5.8, 'the warehouse lane', hints=[(15, -9.9, 7.5)]),
         W('seastair', 'stair', 5.0, [(15, -21.4), (15, -9.0)], 'AB', QUAY_Z, SQUARE_Z, 'the sea stair', js=['quay_e'], je=['square'], jx=['lowlane']),
         W('passage_w', 'stair', 2.4, [(-8, -21.4), (-8, -10.8)], 'A', QUAY_Z, on('lowlane'), 'the net-loft passage (its foot is under the heap in B)', js=['heap']),
-        W('eaststair', 'stair', 2.6, [(41.0, -22.4), (41.0, -10.4)], 'AB', QUAY_Z, on('lowlane'), 'the east stair', js=['quay_e']),
+        W('eaststair', 'stair', 2.6, [(42.0, -22.4), (42.0, -10.0)], 'AB', QUAY_Z, on('lowlane'), 'the east stair', js=['quay_e']),
         W('shedroof', 'street', 4.0, [(24.5, -16.6), (37.5, -16.4)], 'AB', SHEDROOF_Z, SHEDROOF_Z, 'the roofs of the boat sheds', flat=SHEDROOF_Z, nocarve=True),
         W('rooflink', 'stair', 1.8, [(30.0, -11.4), (30.0, -16.5)], 'AB', on('lowlane'), SHEDROOF_Z, 'the little stair down to the shed roofs', je=['shedroof']),
         # --- the borgo: the hall lane behind the market hall, and the stairs up to it
@@ -71,6 +71,8 @@ def ways():
         W('st_west', 'stair', 2.0, [(-4.0, -10.0), (-7.9, -3.9)], 'AB', on('lowlane'), on('halllane'), 'the west steps'),
         W('st_east', 'stair', 2.2, [(32.2, -10.6), (33.0, 4.2)], 'AB', on('lowlane'), on('halllane'), 'the steps of the sheds'),
         W('stallstair', 'stair', 2.6, [(27.0, -6.0), (29.3, 4.2)], 'A', SQUARE_Z, on('halllane'), 'the stall stair (buried in B until Q2)', js=['square']),
+        W('m_ruin', 'path', 2.2, [(1.0, -9.2), (0.5, -7.0), (-0.9, -5.2), (0.7, -3.3), (0.1, -1.4), (0.2, 0.4)], 'B', on('lowlane'), on('halllane'),
+          'the fallen house of the market (it stands in A across its way)'),
         W('muleroad', 'ramp', 2.8, [(-14, -10.5), (-22, -10.8), (-31, -10.5), (-36, -7.5), (-30, -5.2), (-22, -2.0)], 'AB', on('lowlane'), None, 'the mule road'),
         W('churchroad', 'street', 3.0, [(-22, -2.0), (-19.5, 1.0), (-20.5, 4.5), (-23.5, 6.5), (-25.9, 4.6)], 'AB', on('muleroad'), CHURCH_Z, 'the church road', je=['churchsq']),
         # --- the summit

@@ -14,7 +14,7 @@ from plan import checks, harbour  # noqa: E402
 class PlanTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.plan = harbour.build()
+        cls.plan = harbour.slice_plan()
 
     def test_paper_gate(self):
         results, _ = checks.run(self.plan)

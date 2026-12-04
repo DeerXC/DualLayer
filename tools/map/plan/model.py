@@ -93,7 +93,7 @@ class Act:
 
 
 @dataclass
-class Find:
+class Spot:
     """A thing to find (DESIGN 7.7): kind is view, story, clue, reward, act, person, mark, way, landmark or favour."""
     id: str
     platform: str

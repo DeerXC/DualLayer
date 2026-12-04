@@ -10,8 +10,11 @@ Everything here is in island coordinates (x east, y north, z up); the exporter t
 import math
 import numpy as np
 
-from .. import terrain as T, spec
+from .. import finds, terrain as T, spec
 from ..mesh import P, plaster
+from ..lots import quay_frame
+from .blocks import Frame
+from .houses import KIND_PLASTER
 from .houses import windows, drawn
 
 yf = T.quay_face
@@ -86,11 +89,25 @@ def things():
     px, py = pier_end()
     out.append(dict(name='carving', verb='read', handle=(px, py + 1.2, QUAY_Z + 1.0), item='Q1', after='', boxes=[(0, A, 'mark', (px, py, QUAY_Z - 0.05), (0.12, 0.1, 0.1), 0.0)],
                     text='CARVED ON THE LAST BOLLARD: DONT TELL FATHER. MIRA.'))       # a mark of A: in B it is read inside the circle of the lantern
-    sx, sy = shed_hook_xy()
-    out.append(dict(name='net hook', verb='read', handle=(sx, sy - 0.4, QUAY_Z + 1.2), item='Q1', after='', boxes=[(0, A, 'mark', (sx, sy, QUAY_Z + 1.4), (0.12, 0.04, 0.12), 0.0)],
+    sx, sy, sz = shed_hook()
+    out.append(dict(name='net hook', verb='read', handle=(sx, sy - 0.6, sz + 1.0), item='Q1', after='', boxes=[(0, A, 'mark', (sx, sy, sz + 1.5), (0.12, 0.04, 0.12), 0.0)],
                     text='A NET HOOK WITH NO NET. MIRAS BOOTS AND BAG ARE GONE FROM THE LOFT.'))
     out.append(dict(name="alba's log", verb='read', handle=(ax + 3.5, ay, deck + 1.0), item='Q4', after='sea gate', boxes=[(0, B, 'mark', (ax + 3.5, ay, deck + 0.14), (0.05, 0.05, 0.02), 0.0)],
                     text='THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.'))      # there when the gate has been opened, with the Alba
+    out += read_things()
+    return out
+
+
+def read_things():
+    """The marks of the table of finds (island/finds.py) that are read: a clue, a reward or a mark of the child with a line of its own, as things of the town file."""
+    out = []
+    for f in finds.all_finds():
+        if not f.read:
+            continue
+        x, y = f.xy
+        z = f.z
+        boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]
+        out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after='', text=f.read))
     return out
 
 
@@ -99,10 +116,13 @@ def pier_end():
     return (spec.PIER_X, yf(spec.PIER_X) - spec.PIER_LEN + 0.2)
 
 
-def shed_hook_xy():
-    """The net hook: on the front of the middle boat shed."""
-    x = 30.9
-    return (x, yf(x) + 6.55)
+def shed_hook():
+    """(x, y, z) of the net hook: on the back wall of the net loft, on the roof of the first boat shed (a reward of the climb: the crates of A are the way up)."""
+    xm = 0.5 * sum(spec.SHEDS[0])
+    t, n, o = quay_frame(xm)
+    l = spec.LOFT
+    p = o + t * 0.3 + n * (l['v1'] - 0.35)
+    return (float(p[0]), float(p[1]), spec.SHEDROOF_Z)
 
 
 # ---------------------------------------------------------------------------------------------------- the pieces of the town
@@ -183,6 +203,41 @@ def office(mesh, moment, rng):
     windows(mesh, (x1, y0), (x1, y1), np.array([1.0, 0.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)
     windows(mesh, (x1, y1), (x0, y1), np.array([0.0, 1.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)
     windows(mesh, (x0, y1), (x0, y0), np.array([-1.0, 0.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)
+
+
+def hut_room(mesh, b, moment, rng):
+    """The lock keeper's hut (docs/DESIGN.md 8.2, 9.2) as a room that is walked: a floor 0.6 m over the quay with a step at its door on the east side, walls over 2.6 m, a hip roof. His
+    supper on the table (A) and his shelf of drowned things (B) are scenes of the table of finds."""
+    f = Frame(b)
+    h = b['w'] / 2
+    z0 = b['pad']; z1 = z0 + 3.0
+    col = plaster(KIND_PLASTER['hut'], rng)
+    col = col if moment == 'A' else tuple(np.array(col) * 0.62)
+    door = (1.6, 2.8)
+    with mesh.part('plaster'):
+        f.box(mesh, -h, h, 0.0, b['d'], 0.4, z0, col)                                                  # the floor, down to the ground
+        f.box(mesh, -h, h, 0.0, 0.4, z0, z1, col)                                                      # south
+        f.box(mesh, -h, h, b['d'] - 0.4, b['d'], z0, z1, col)                                          # north
+        f.box(mesh, -h, -h + 0.4, 0.4, b['d'] - 0.4, z0, z1, col)                                      # west
+        f.box(mesh, h - 0.4, h, 0.4, door[0], z0, z1, col)                                             # east, with the door between
+        f.box(mesh, h - 0.4, h, door[1], b['d'] - 0.4, z0, z1, col)
+        f.box(mesh, h - 0.4, h, door[0], door[1], z0 + 2.2, z1, col)
+    with mesh.part('stone'):
+        f.box(mesh, h, h + 0.9, door[0] - 0.1, door[1] + 0.1, 0.4, z0 - 0.3, tuple(np.array(P['stone']) * 0.9))     # the step at the door: 0.3 m, then 0.3 m
+    with mesh.part('roof'):
+        rc = P['roof'][3]
+        r0, r1 = f.pt(-1.0, b['d'] / 2), f.pt(1.0, b['d'] / 2)
+        e0 = [f.pt(-h - 0.4, -0.4), f.pt(h + 0.4, -0.4), f.pt(h + 0.4, b['d'] + 0.4), f.pt(-h - 0.4, b['d'] + 0.4)]
+        hh = 1.4
+        for i in range(4):
+            a, c2 = e0[i], e0[(i + 1) % 4]
+            mid = (a + c2) / 2
+            tgt = r0 if np.linalg.norm(mid - r0) < np.linalg.norm(mid - r1) else r1
+            mesh.tri((*a, z1), (*c2, z1), (*tgt, z1 + hh), rc if moment == 'A' else tuple(np.array(rc) * 0.6), 0, 0.9)
+    with mesh.part('glass', False):
+        for u in (-1.2, 1.0):
+            p = f.pt(u, -0.02)
+            mesh.quad((p[0] - 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 2.1), (p[0] - 0.4, p[1], z0 + 2.1), P['glass'], 0, 0.2, 0.3)
 
 
 def hut_and_winch(mesh):

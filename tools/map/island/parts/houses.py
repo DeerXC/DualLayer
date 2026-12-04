@@ -200,11 +200,13 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
     if roof == 'flat':
         with mesh.part('plaster'):
             mesh.quad(*[(c[0], c[1], eave) for c in cs], tuple(np.array(P['flat']) * rng.uniform(0.9, 1.1)), 0, 0.9)
-            for i in range(4 if b['kind'] != 'shed' else 0):     # parapet
+            for i in range(4 if b['kind'] != 'shed' else 0):     # parapet (a roof that is walked has none on its back, which is the lane or the way it joins)
+                if b.get('walk') and i == 2:
+                    continue
                 a, bb = np.array(cs[i]), np.array(cs[(i + 1) % 4])
                 m = (a + bb) / 2; L = np.linalg.norm(bb - a)
                 mesh.box((m[0], m[1], eave + 0.35), (L, 0.22, 0.7), math.atan2(*(bb - a)[::-1]), col)
-        if rng.random() < 0.35 and b['w'] > 4:      # roof-terrace pergola or water tank
+        if rng.random() < 0.35 and b['w'] > 4 and not b.get('walk'):      # roof-terrace pergola or water tank
             p = ctr + t_ * rng.uniform(-1, 1) + n_ * rng.uniform(-1, 1)
             drawn_box(mesh, 'wood', (p[0], p[1], eave + 0.7), (0.9, 0.9, 1.0), ang, P['wood'])
     elif roof in ('gable', 'hip', 'shed'):

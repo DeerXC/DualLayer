@@ -3,9 +3,10 @@ from dataclasses import dataclass
 
 import numpy as np
 from shapely.geometry import Point
+from shapely.geometry import box as sbox
 
-from . import terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import edges, fair, harbour, houses, landmarks, planting, q1
+from . import finds, terrain as T, spec, carve, lots, sight, ground, mesh as M
+from .parts import edges, fair, harbour, houses, landmarks, planting, q1, roofs, ruins, scenes
 
 
 def build_world():
@@ -18,6 +19,10 @@ def build_world():
         T.flatten_poly(t, b['poly'], b['pad'], 1.4, 2.5, keep=t['lane'])
     lx, ly = spec.LIGHTHOUSE
     T.flatten_poly(t, Point(lx, ly).buffer(spec.LIGHTHOUSE_FOOT_R), T.height_at(t['Hc'], lx, ly), 2.0)
+    court = spec.HALL_UPPER['stair']                                          # the court before the door of the upper hall, level with its floor
+    T.flatten_poly(t, sbox(court[0] - 1.6, spec.HALL['c'][1] + spec.HALL['d'] / 2, court[0] + 1.6, court[2] - 0.3), spec.HALL_UPPER['floor'], 0.8, keep=t['lane'])
+    for poly, top in roofs.orchard_footprints():                              # the terraces of the orchard stand on ground cut down under them
+        T.flatten_poly(t, poly, top - 1.2, 0.5, keep=t['lane'])
     sight.place_overlooks(t, blds)
     return t, blds
 
@@ -42,16 +47,33 @@ def objects(t, blds, moment, sh):
     H = t['Hc']
     m = M.Mesh()
     lit_p = 0.10 if moment == 'A' else 0.17
+    tagged = {b['tag']: b for b in blds if b.get('tag')}
     for i, b in enumerate(blds):
-        if b['kind'] not in HERO:
-            houses.house(m, b, t, moment, np.random.default_rng(1000 + i), lit_p, np.random.default_rng(9000 + i).random())
+        if b['kind'] in HERO:
+            continue
+        rng = np.random.default_rng(1000 + i)
+        if moment == 'B' and b.get('tag') == 'corner':
+            ruins.corner_house_b(m, b, rng)
+        elif moment == 'B' and b.get('tag') == 'shed3':
+            ruins.east_shed_b(m, b, rng)
+        elif b['kind'] == 'hut':
+            q1.hut_room(m, b, moment, rng)
+        else:
+            houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
+    scenes.dress(m, finds.all_finds(), moment)
+    shed = tagged['shed1']
+    roofs.loft(m, shed, moment, np.random.default_rng(31))
+    roofs.orchard(m, np.random.default_rng(32))
+    if moment == 'A':
+        roofs.crate_ladder(m, shed, np.random.default_rng(33))
+        roofs.raft(m, np.random.default_rng(34))
     q1.office(m, moment, np.random.default_rng(5))
     q1.hut_and_winch(m)
     if moment == 'B':
         q1.heap(m)
     else:
         fair.fair_things(m, H)
-    landmarks.market_hall(m, np.random.default_rng(4))
+    landmarks.market_hall(m, np.random.default_rng(4), t)
     landmarks.lighthouse(m, H)
     harbour.pier_and_harbour(m, moment)
     harbour.boats(m, moment)

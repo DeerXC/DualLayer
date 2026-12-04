@@ -155,7 +155,7 @@ def emit_stairs_walls(mesh, plan):
                 mesh.box(c, size, ang, stone, tread)
 
 
-BLOCK = {'stallstair': 'rubble', 'keeperstair': 'rubble', 'upperarch_n': 'rubble', 'upperarch_s': 'net', 'fallenhouse': 'house'}   # the ways that a block closes
+BLOCK = {'stallstair': 'rubble', 'keeperstair': 'rubble', 'upperarch_n': 'rubble', 'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the ways that a block closes
 
 
 TIDE = 'eastshore'                                                                                           # the way that the tide closes in A
