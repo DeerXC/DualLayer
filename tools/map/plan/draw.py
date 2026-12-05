@@ -1,4 +1,4 @@
-"""Pictures of a plan of platforms, for the paper gate (docs/DESIGN.md 0): the plan in A and in B, and sections across it."""
+"""Pictures of a plan of platforms, for the checks of the plan (docs/DESIGN.md 7.10): the plan in A and in B, and sections across it."""
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt

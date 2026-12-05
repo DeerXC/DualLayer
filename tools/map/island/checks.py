@@ -1,4 +1,4 @@
-"""The paper gate (docs/DESIGN.md 0, 7.10) on the built island: the net as a graph in two moments, the grades, the joins, the sight lines.
+"""The paper gate (docs/DESIGN.md 7.10) on the built island: the net as a graph in two moments, the grades, the joins, the sight lines.
 
 Each check is (name, ok, detail). KNOWN_OPEN names the checks that DESIGN 14 lists as not yet met: they are reported and do not fail the gate.
 """
