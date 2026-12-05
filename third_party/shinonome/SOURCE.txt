@@ -1,0 +1,11 @@
+Shinonome 12-dot bitmap fonts, version 0.9.11 (the Electronic Font Open Laboratory, /efont/).
+
+  shnmk12.bdf     Gothic 12 x 12, JIS X 0208 (kana, kanji, full-width signs); ENCODING is the JIS code
+  shnm6x12a.bdf   6 x 12, ISO 8859-1 (the Latin letters, digits and signs); ENCODING is the code point
+
+Taken unchanged from xfonts-shinonome_0.9.11.orig.tar.gz of the Debian archive
+(https://deb.debian.org/debian/pool/main/x/xfonts-shinonome/). LICENSE.txt is the licence of that archive,
+converted from EUC-JP to UTF-8: every font, document and script in it is in the public domain, and may be
+changed, converted to other formats, embedded and redistributed freely, with no warranty.
+
+tools/font/bake.py reads these two files and writes the glyphs the game uses into src/render/Glyphs12.h.

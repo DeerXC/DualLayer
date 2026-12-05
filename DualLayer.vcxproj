@@ -119,7 +119,9 @@
     <ClInclude Include="src\render\MapView.h" />
     <ClInclude Include="src\render\MeshData.h" />
     <ClInclude Include="src\render\Models.h" />
+    <ClInclude Include="src\render\Font12.h" />
     <ClInclude Include="src\render\Font5x7.h" />
+    <ClInclude Include="src\render\Glyphs12.h" />
     <ClInclude Include="src\render\Overlay.h" />
     <ClInclude Include="src\render\OverlayBatch.h" />
     <ClInclude Include="src\render\RainSettings.h" />

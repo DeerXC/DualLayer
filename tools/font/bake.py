@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""bake.py - the glyphs of the Japanese text, baked from the Shinonome 12-dot fonts into src/render/Glyphs12.h.
+
+Why:    the overlay draws text as rectangles from bitmaps (render/OverlayBatch.h), with no texture and no font library. A 12 x 12 bitmap
+        font of Japanese has about 7,000 glyphs; the game shows a few hundred. This tool takes only those, so the header stays small and
+        the game has nothing to load.
+What:   every glyph of
+          1. the Latin letters, digits and signs (0x20 .. 0x7e) of shnm6x12a.bdf, 6 pixels wide;
+          2. the signs, the hiragana and the katakana (rows 1, 4 and 5 of JIS X 0208) of shnmk12.bdf, 12 pixels wide;
+          3. every other character of the Japanese column of data/text_ja.tsv, from shnmk12.bdf.
+        A character of the table that neither font has stops the bake with its line number (a missing glyph is never shipped).
+Format: a glyph is its code point, its advance (6 or 12 pixels: the gap to the next is inside the bitmap) and 12 rows of 12 bits, top row
+        first, bit 11 the leftmost pixel. The table is sorted by code point (render/Font12.h finds a glyph by a binary search).
+Use:    python tools/font/bake.py           write src/render/Glyphs12.h
+        python tools/font/bake.py --check   exit 1 when the header is not what the table and the fonts give
+Plain Python 3, standard library only.
+"""
+import argparse
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+FONTS = ROOT / "third_party" / "shinonome"
+TABLE = ROOT / "data" / "text_ja.tsv"
+HEADER = ROOT / "src" / "render" / "Glyphs12.h"
+HEIGHT = 12                                  # rows of a glyph; both fonts have an ascent of 10 and a descent of 2
+JIS_ROWS = (0x21, 0x24, 0x25)                # signs, hiragana, katakana: always baked, so a new line rarely needs a new bake
+
+
+def read_bdf(path):
+    """{ENCODING: (advance, [12 row bit masks])} of a BDF whose every glyph is a 12-row box (the BBX of both fonts)."""
+    out = {}
+    lines = path.read_text(encoding="ascii").splitlines()
+    k = 0
+    while k < len(lines):
+        if not lines[k].startswith("STARTCHAR"):
+            k += 1
+            continue
+        enc, width, rows = None, 0, []
+        k += 1
+        while not lines[k].startswith("ENDCHAR"):
+            words = lines[k].split()
+            if words[0] == "ENCODING":
+                enc = int(words[1])
+            elif words[0] == "BBX":
+                width, height = int(words[1]), int(words[2])
+                if height != HEIGHT or int(words[4]) != -2:
+                    raise SystemExit("%s: a glyph of another box (%s)" % (path.name, lines[k]))
+            elif words[0] == "BITMAP":
+                for r in range(HEIGHT):
+                    bits = int(lines[k + 1 + r], 16)
+                    bytes_ = len(lines[k + 1 + r]) // 2
+                    rows.append((bits << (16 - 8 * bytes_)) >> 4 & 0xFFF)     # left-align in 12 bits: bit 11 is the leftmost pixel
+                k += HEIGHT
+            k += 1
+        if enc is not None:
+            out[enc] = (width, rows)
+        k += 1
+    return out
+
+
+def jis_to_char(code):
+    """The character of a JIS X 0208 code (row in the high byte, cell in the low), through EUC-JP; None when Unicode has none."""
+    try:
+        return bytes([(code >> 8) | 0x80, (code & 0xFF) | 0x80]).decode("euc_jp")
+    except UnicodeDecodeError:
+        return None
+
+
+def table_chars():
+    """{char: first line number} of the Japanese column of the text table (comment lines start with #)."""
+    seen = {}
+    if not TABLE.exists():
+        return seen
+    for n, line in enumerate(TABLE.read_text(encoding="utf-8").splitlines(), 1):
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) != 2:
+            raise SystemExit("%s:%d: a line is an English line, a tab and its Japanese" % (TABLE.name, n))
+        for ch in parts[1]:
+            seen.setdefault(ch, n)
+    return seen
+
+
+def bake():
+    glyphs = {}                                                  # {char: (advance, rows)}
+    for code, g in read_bdf(FONTS / "shnm6x12a.bdf").items():    # ENCODING is the code point (ISO 8859-1)
+        if 0x20 <= code <= 0x7E:
+            glyphs[chr(code)] = g
+    kanji = {}                                                   # {char: glyph} of every glyph of the 12 x 12 font
+    for code, g in read_bdf(FONTS / "shnmk12.bdf").items():      # ENCODING is the JIS code
+        ch = jis_to_char(code)
+        if ch is None:
+            continue
+        kanji[ch] = g
+        if (code >> 8) in JIS_ROWS:
+            glyphs.setdefault(ch, g)
+    missing = []
+    for ch, n in table_chars().items():
+        if ch in glyphs:
+            continue
+        if ch in kanji:
+            glyphs[ch] = kanji[ch]
+        else:
+            missing.append("%r (U+%04X) on line %d" % (ch, ord(ch), n))
+    if missing:
+        raise SystemExit("no glyph in either font for: " + ", ".join(missing))
+    return glyphs
+
+
+def header(glyphs):
+    out = ["// Glyphs12.h - GENERATED by tools/font/bake.py from third_party/shinonome (public domain) and data/text_ja.tsv: do not edit.",
+           "// The glyphs of the 12-dot face (render/Font12.h): code point, advance in pixels, 12 rows of 12 bits (bit 11 the leftmost pixel).",
+           "// %d glyphs, sorted by code point." % len(glyphs),
+           "#pragma once",
+           "",
+           "#include <cstdint>",
+           "",
+           "namespace dl::font12",
+           "{",
+           "",
+           "struct Glyph",
+           "{",
+           "    std::uint32_t code;",
+           "    std::uint8_t advance;",
+           "    std::uint16_t rows[12];",
+           "};",
+           "",
+           "inline constexpr Glyph kGlyphs[] = {"]
+    for ch in sorted(glyphs, key=ord):
+        adv, rows = glyphs[ch]
+        out.append("    {0x%04X, %d, {%s}}," % (ord(ch), adv, ", ".join("0x%03X" % r for r in rows)))
+    out += ["};", "", "} // namespace dl::font12", ""]
+    return "\n".join(out)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--check", action="store_true", help="exit 1 when the header is out of date")
+    args = ap.parse_args()
+    text = header(bake())
+    if args.check:
+        now = HEADER.read_text(encoding="utf-8") if HEADER.exists() else ""
+        if now != text:
+            print("src/render/Glyphs12.h is out of date: python tools/font/bake.py")
+            return 1
+        print("src/render/Glyphs12.h is up to date")
+        return 0
+    HEADER.write_text(text, encoding="utf-8", newline="\n")
+    print("src/render/Glyphs12.h: %d glyphs" % text.count("\n    {0x"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

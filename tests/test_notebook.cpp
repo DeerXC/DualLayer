@@ -9,6 +9,9 @@
 //   2. unread: a new page or line is unread, MarkRead clears it, a line already written does not make it unread again
 //   3. the words of the screen: every character is in the font; a long line is wrapped to the width, nothing is lost
 //      of it, and no rectangle leaves the screen, on a laptop screen and on a small window
+//   5. Japanese wrapping (the 12-dot face): a line of kana is cut between any two characters to the cells of the
+//      width (a kana is two), a full stop never starts a line and an opening bracket never ends one, and nothing is
+//      lost; English in the same face still breaks at spaces
 //   4. the notebook page: every rectangle is inside the window with all four pages open and many lines (it stops at the
 //      end of the page and never overflows), also in a small window
 // Returns 1 when a check fails.
@@ -24,6 +27,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace
 {
@@ -151,12 +155,41 @@ void TestNotebookPage()
 
 } // namespace
 
+void TestJapaneseWrap()
+{
+    OverlayBatch::SetFace(dl::Face::Dot12);
+    const std::string kana = "\xE3\x81\x82\xE3\x81\x84\xE3\x81\x86\xE3\x81\x88\xE3\x81\x8A"; // a i u e o: 10 cells
+    const std::vector<std::string> rows = dl::WrapText(kana, 4);
+    CHECK(rows.size() == 3 && rows[0] == kana.substr(0, 6) && rows[2] == kana.substr(12));
+    std::string joined;
+    for (const std::string& r : rows)
+    {
+        CHECK(OverlayBatch::Cells(r.c_str()) <= 4);
+        joined += r;
+    }
+    CHECK(joined == kana);
+    const std::string stop = "\xE3\x81\x82\xE3\x81\x84\xE3\x80\x82\xE3\x81\x86";          // a i, a full stop, u
+    for (const std::string& r : dl::WrapText(stop, 4))
+    {
+        CHECK(r.compare(0, 3, "\xE3\x80\x82") != 0);                                       // never a full stop first
+    }
+    const std::string quote = "\xE3\x81\x82\xE3\x80\x8C\xE3\x81\x84\xE3\x81\x86";         // a, an opening bracket, i u
+    for (const std::string& r : dl::WrapText(quote, 4))
+    {
+        CHECK(r.size() < 3 || r.compare(r.size() - 3, 3, "\xE3\x80\x8C") != 0);           // never a bracket last
+    }
+    const std::vector<std::string> words = dl::WrapText("THE LOCK KEEPER", 9);
+    CHECK(words.size() == 2 && words[0] == "THE LOCK" && words[1] == "KEEPER");
+    OverlayBatch::SetFace(dl::Face::Small);
+}
+
 int main()
 {
     TestPages();
     TestUnread();
     TestWords();
     TestNotebookPage();
+    TestJapaneseWrap();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -62,6 +62,7 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 | `render/Models` | the draw passes |
 | `render/Lights.h`, `ShadowMath.h` | choosing 32 lamps a frame; the shadow box |
 | `render/Overlay`, `Hud.h`, `MapView.h` | everything drawn over the picture: prompt, notebook, map |
+| `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
 
 ## The two moments
 

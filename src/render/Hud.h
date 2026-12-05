@@ -62,39 +62,111 @@ inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Sho
     }
 }
 
-/// Cuts `text` into lines of at most `chars` characters, at spaces (a word longer than a line is cut).
-inline std::vector<std::string> WrapText(const std::string& text, std::size_t chars)
+/// True for a sign that never starts a line (Japanese line breaking, kinsoku): a comma, a full stop, a closing bracket,
+/// the long vowel mark, the ellipsis, a small tsu. (Code points, not characters: the source stays ASCII for the compiler.)
+inline bool ClosesLine(char32_t c)
 {
+    return c == 0x3001 || c == 0x3002 || c == 0x300D || c == 0x300F || c == 0xFF09 || c == 0xFF01 ||
+           c == 0xFF1F || c == 0x30FC || c == 0x2026 || c == 0x3063 || c == 0x30C3;
+}
+
+/// True for a sign that never ends a line: an opening bracket.
+inline bool OpensLine(char32_t c)
+{
+    return c == 0x300C || c == 0x300E || c == 0xFF08;
+}
+
+/// Cuts `text` into lines of at most `cells` cells (OverlayBatch::Cells: a letter is one, a kanji two). English breaks
+/// at spaces; Japanese, which has none, between any two of its characters, except that a closing sign never starts a
+/// line and an opening one never ends one. A word longer than a line is cut.
+inline std::vector<std::string> WrapText(const std::string& text, std::size_t cells)
+{
+    struct Unit
+    {
+        std::string text;
+        std::size_t cells = 0;
+        bool space = false; ///< a space before it in the text
+    };
+    std::vector<Unit> units;
+    bool space = false;
+    bool inWord = false; ///< the last character was a letter of a word (not Japanese)
+    bool glue = false;   ///< the last character was an opening sign: the next one joins it
+    for (const char* p = text.c_str(); *p != 0;)
+    {
+        const char* from = p;
+        const char32_t c = font12::Next(p);
+        if (c == U' ')
+        {
+            space = true;
+            inWord = false;
+            continue;
+        }
+        const bool wide = (c >= 0x3000 && c < 0xA000) || (c >= 0xFF00 && c < 0xFFF0);
+        const std::size_t n = static_cast<std::size_t>(OverlayBatch::CellsOf(c));
+        if (!units.empty() && !space && (glue || ClosesLine(c) || (!wide && inWord)))
+        {
+            units.back().text.append(from, p);
+            units.back().cells += n;
+        }
+        else
+        {
+            units.push_back({std::string(from, p), n, space});
+        }
+        inWord = !wide;
+        glue = OpensLine(c);
+        space = false;
+    }
     std::vector<std::string> out;
     std::string line;
-    std::size_t at = 0;
-    while (at < text.size())
+    std::size_t used = 0;
+    const auto flush = [&]()
     {
-        std::size_t end = text.find(' ', at);
-        end = end == std::string::npos ? text.size() : end;
-        std::string word = text.substr(at, end - at);
-        at = end + 1;
-        while (word.size() > chars)
-        {
-            if (!line.empty())
-            {
-                out.push_back(line);
-                line.clear();
-            }
-            out.push_back(word.substr(0, chars));
-            word = word.substr(chars);
-        }
-        if (!line.empty() && line.size() + 1 + word.size() > chars)
+        if (!line.empty())
         {
             out.push_back(line);
-            line.clear();
         }
-        line += (line.empty() ? "" : " ") + word;
-    }
-    if (!line.empty())
+        line.clear();
+        used = 0;
+    };
+    for (Unit& u : units)
     {
-        out.push_back(line);
+        while (u.cells > cells) // longer than a line: cut it, a character at a time
+        {
+            flush();
+            std::string head;
+            std::size_t headCells = 0;
+            const char* p = u.text.c_str();
+            while (*p != 0)
+            {
+                const char* from = p;
+                const std::size_t n = static_cast<std::size_t>(OverlayBatch::CellsOf(font12::Next(p)));
+                if (headCells + n > cells && headCells > 0)
+                {
+                    p = from;
+                    break;
+                }
+                head.append(from, p);
+                headCells += n;
+            }
+            out.push_back(head);
+            u.text = u.text.substr(head.size());
+            u.cells -= headCells;
+            u.space = false;
+        }
+        const std::size_t gap = !line.empty() && u.space ? 1 : 0;
+        if (!line.empty() && used + gap + u.cells > cells)
+        {
+            flush();
+        }
+        if (!line.empty() && u.space)
+        {
+            line += ' ';
+            ++used;
+        }
+        line += u.text;
+        used += u.cells;
     }
+    flush();
     return out;
 }
 
@@ -127,7 +199,7 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
     }
     if (line != nullptr && line[0] != '\0' && lineAlpha > 0.0f)
     {
-        const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((w * 0.8f) / (6.0f * noteUnit))));
+        const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((w * 0.8f) / OverlayBatch::CellWidth(noteUnit))));
         const std::vector<std::string> rows = WrapText(line, chars);
         const float rowH = OverlayBatch::TextHeight(noteUnit) + 2.0f * noteUnit;
         float widest = 0.0f;
@@ -153,12 +225,12 @@ inline void AddNotebook(OverlayBatch& hud, int width, int height, const town::No
     const float unit = std::max(2.0f, std::floor(h / 320.0f));
     const float noteUnit = std::max(2.0f, std::floor(unit * 0.7f));
     const float pad = 4.0f * noteUnit;
-    const float pw = std::min(w - 2.0f * pad, 90.0f * 6.0f * noteUnit);
+    const float pw = std::min(w - 2.0f * pad, 90.0f * OverlayBatch::CellWidth(noteUnit));
     const float x = std::floor(0.5f * (w - pw));
     const float y = pad;
     hud.AddRect(x, y, pw, h - 2.0f * pad, {0.93f, 0.89f, 0.78f, 0.93f});
     hud.AddFrame(x, y, pw, h - 2.0f * pad, std::max(1.0f, noteUnit * 0.5f), {0.35f, 0.27f, 0.18f, 1.0f});
-    const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((pw - 2.0f * pad) / (6.0f * noteUnit))));
+    const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((pw - 2.0f * pad) / OverlayBatch::CellWidth(noteUnit))));
     const float rowH = OverlayBatch::TextHeight(noteUnit) + 2.0f * noteUnit;
     float cy = y + pad;
     const float limit = y + h - 2.0f * pad - pad - rowH;

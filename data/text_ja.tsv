@@ -1,0 +1,2 @@
+# The Japanese of every line the game shows (docs/DESIGN.md 1.1, KI-40): the English line as the game has it, a tab, its Japanese.
+# The English is the key: a line with no row here is shown in English. tools/font/bake.py bakes the glyphs of the Japanese column.

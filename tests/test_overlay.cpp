@@ -9,6 +9,10 @@
 //   2. the batch: a rectangle is six vertices with the right corners and colour; a frame is four rectangles round the
 //      inside of its box; text covers exactly the lit pixels of its glyphs (the area is counted), its width is n * 6 -
 //      1 font pixels; a full batch drops whole rectangles and says so; nothing for a size that is not above 0
+//   4. the 12-dot face (src/render/Font12.h, the glyphs of tools/font/bake.py): UTF-8 is read a code point at a time and a
+//      broken sequence is one U+FFFD that still moves on; the table is sorted, a kana is 12 pixels wide and a Latin letter
+//      6, a character that is not baked is the box; with the face chosen, the height, the widths and the cells follow
+//      it, and text covers exactly the lit pixels at whole screen pixels per font pixel
 //   3. the prompts: nothing unless the body walks; a shut thing in reach in the past wins and says its verb, then the
 //      lantern (call it back, take it, put it down); nothing for a thing in the present; every prompt text can be drawn
 //      by the font
@@ -18,9 +22,11 @@
 #include "render/OverlayBatch.h"
 #include "scene/Prompts.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <iterator>
 
 namespace
 {
@@ -309,6 +315,66 @@ void TestPrompts()
     }
 }
 
+void TestFace12()
+{
+    namespace f12 = dl::font12;
+    const char* p = "A";
+    CHECK(f12::Next(p) == U'A' && *p == 0);
+    const char* a = "\xE3\x81\x82";                     // hiragana a, U+3042, in UTF-8
+    p = a;
+    CHECK(f12::Next(p) == 0x3042 && p == a + 3);
+    const char* cut = "\xE3\x81";                         // cut short by the end of the string
+    p = cut;
+    CHECK(f12::Next(p) == f12::kNone && *p == 0);
+    const char* bad = "\xFF" "A";                         // a byte that starts nothing, then a letter
+    p = bad;
+    CHECK(f12::Next(p) == f12::kNone && f12::Next(p) == U'A');
+    bool sorted = true;
+    for (std::size_t k = 1; k < std::size(f12::kGlyphs); ++k)
+    {
+        sorted = sorted && f12::kGlyphs[k - 1].code < f12::kGlyphs[k].code;
+    }
+    CHECK(sorted);
+    CHECK(f12::Find(0x3042).advance == 12 && f12::Find(U'A').advance == 6);
+    CHECK(&f12::Find(0x9F98) == &f12::kBox);               // a kanji the game does not show is not baked
+    CHECK(f12::Lit(f12::Find(0x3042), 4, 0) && !f12::Lit(f12::Find(0x3042), 0, 0));
+
+    OverlayBatch::SetFace(dl::Face::Dot12);
+    CHECK(OverlayBatch::Pixel(2.0f) == 1.0f && OverlayBatch::Pixel(3.0f) == 2.0f && OverlayBatch::Pixel(4.0f) == 2.0f);
+    CHECK(OverlayBatch::TextHeight(3.0f) == 24.0f && OverlayBatch::CellWidth(3.0f) == 12.0f);
+    const char* mixed = "A\xE3\x81\x82";                 // "A" and hiragana a
+    CHECK(OverlayBatch::TextWidth(mixed, 3.0f) == 36.0f && OverlayBatch::Cells(mixed) == 3);
+    static OverlayBatch batch;
+    batch.Clear();
+    const float w = batch.AddText(0.0f, 0.0f, 3.0f, a, {});
+    CHECK(w == 24.0f);
+    int lit = 0;
+    for (int y = 0; y < f12::kHeight; ++y)
+    {
+        for (int x = 0; x < 12; ++x)
+        {
+            lit += f12::Lit(f12::Find(0x3042), x, y) ? 1 : 0;
+        }
+    }
+    float area = 0.0f;
+    for (int k = 0; k + 5 < batch.Count(); k += 6)
+    {
+        const dl::OverlayVertex* v = batch.Data() + k;
+        float x0 = v[0].x, x1 = v[0].x, y0 = v[0].y, y1 = v[0].y;
+        for (int q = 1; q < 6; ++q)
+        {
+            x0 = std::min(x0, v[q].x);
+            x1 = std::max(x1, v[q].x);
+            y0 = std::min(y0, v[q].y);
+            y1 = std::max(y1, v[q].y);
+        }
+        area += (x1 - x0) * (y1 - y0);
+    }
+    CHECK(std::fabs(area - static_cast<float>(lit) * 4.0f) < 0.01f); // two screen pixels a side for each font pixel
+    OverlayBatch::SetFace(dl::Face::Small);
+    CHECK(OverlayBatch::TextHeight(3.0f) == 21.0f && OverlayBatch::Cells(mixed) == 2); // the 5 x 7 face: one cell each, a box for the kana
+}
+
 } // namespace
 
 int main()
@@ -317,6 +383,7 @@ int main()
     TestBatch();
     TestShapes();
     TestPrompts();
+    TestFace12();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
