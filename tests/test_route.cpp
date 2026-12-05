@@ -6,7 +6,10 @@
 // of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and halfway); it clambers onto a
 // ledge whose top is up to 2.0 m over the cell it stands on and at least 0.5 m deep, where the whole body fits (the clamber of Player.h: a jump
 // adds nothing to it); it switches where it stands when it fits in the other moment (and falls there when there is no floor); never in the air:
-// the game switches only with the feet on the ground (docs/DESIGN.md 3.1). The lantern is a circle set down on the pier in A. The water of a moment is not walked. A handle is reached in A within its
+// the game switches only with the feet on the ground (docs/DESIGN.md 3.1). The lantern: a stage may name a spot for it in A. The body starts with it in
+// the hand and may switch anywhere; within its reach at the spot, in A, it sets it down, and then switches only with the feet inside its circle
+// (Lantern::LetsSwitch), and takes it up again within reach (refused when that would leave the body without its floor). Each cell is
+// reached with the lantern carried or set down, as two states. The water of a moment is not walked. A handle is reached in A within its
 // reach. Ways: test_route [every] x y z [thing names done, ';'-separated] [L] prints the way found to (x, y, z); test_route probe x y z ...
 // prints the floor and the fit there in both moments.
 // The stages of the harbour, each proved with the intended body and with the maximal body (which only ever has more: a jump of 1.8 m, and a
@@ -20,6 +23,7 @@
 //   P1. the planks (docs/DESIGN.md 8.1): the net loft is not reached in either moment until the tarred plank lies across the roofs of the first two sheds;
 //      the raw one there is gone in B and leaves the gap open
 //   P2. the pot (8.1): in the shade nothing grows; on the sunny step it is an olive in B, and her line in its crown is reached
+//   P3. the box (8.1): on his table under the tide line it is gone in B; on the high shelf over it his diary is in it and is read
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -188,11 +192,14 @@ class Solver
     }
     void SetLantern(const Vec3& foot)
     {
-        m_moments.SetCircle({{foot.x, foot.y + town::kLanternUp, foot.z}, town::kRadius});
+        m_spot = {{foot.x, foot.y + town::kLanternUp, foot.z}, town::kRadius};
+        m_spotFoot = foot;
+        m_moments.SetCircle(m_spot);
         m_fits.clear();
     }
     void NoLantern()
     {
+        m_spot = {};
         m_moments.SetCircle({});
         m_fits.clear();
     }
@@ -217,6 +224,7 @@ class Solver
         m_edges.clear();
         m_current = -1;
         m_how = 'w';
+        UseLamp(0); // the lantern in the hand at the start
         float y = 0.0f;
         if (Floor(from.x, from.z, from.y + 0.5f, from.y - 3.0f, layer, y))
         {
@@ -229,6 +237,7 @@ class Solver
             {
                 const Node n = m_open[head];
                 m_current = n.parent;
+                UseLamp(n.lamp);
                 Expand(n);
                 if (g_verbose && m_all.size() % 20000 == 0)
                 {
@@ -246,9 +255,11 @@ class Solver
             for (const Node& n : edges)
             {
                 m_current = n.parent;
+                UseLamp(n.lamp);
                 LongJumps(n);
             }
         }
+        UseLamp(m_spot.On() ? 1 : 0); // after the flood the moments hold the circle of the stage again (probes, Move)
     }
     /// True when the flood came within `r` metres (on the ground plane) and 2 m (up and down) of `p`, in `layer` (-1:
     /// any).
@@ -346,8 +357,21 @@ class Solver
         float y;
         int layer;
         int parent = -1;
-        char how = 'w'; ///< w walk, s switch, j running jump (Maximal only)
+        char how = 'w'; ///< w walk, s switch, j running jump (Maximal only), c clamber, l the lantern set down or taken up
+        int lamp = 0;   ///< 0 the lantern in the hand, 1 set down at the spot of the stage
     };
+    town::Circle m_spot{};  ///< the circle of the lantern set down at the spot of the stage (none: no spot, it stays in the hand)
+    Vec3 m_spotFoot{};      ///< ... and the foot of the lantern there
+    int m_lamp = 0;         ///< the lantern state of the node being expanded: the moments hold its circle (UseLamp)
+    int m_visitLamp = 0;    ///< the lantern state that Visit gives a new node
+
+    /// The lantern state `lamp` for the questions that follow: the circle in the moments, the state of the nodes visited.
+    void UseLamp(int lamp)
+    {
+        m_lamp = lamp;
+        m_visitLamp = lamp;
+        m_moments.SetCircle(lamp == 1 ? m_spot : town::Circle{});
+    }
     int m_current = -1;
     std::vector<Node> m_edges; ///< the nodes at an edge that the maximal body may jump from, waiting for the walking to be done (Flood)
     char m_how = 'w';
@@ -648,7 +672,8 @@ class Solver
         {
             std::uint32_t bits = 0;
             std::memcpy(&bits, &y, sizeof(bits));
-            key = (((static_cast<std::uint64_t>(ix) * 8192u + static_cast<std::uint64_t>(iz)) * 2u + static_cast<std::uint64_t>(layer)) << 32) | bits;
+            key = ((((static_cast<std::uint64_t>(ix) * 8192u + static_cast<std::uint64_t>(iz)) * 2u + static_cast<std::uint64_t>(layer)) * 2u +
+                    static_cast<std::uint64_t>(m_lamp)) << 32) | bits; // the circle of the lantern changes what fits
             const auto hit = m_fits.find(key);
             if (hit != m_fits.end())
             {
@@ -677,9 +702,9 @@ class Solver
         return !m_t.Submerged({x, y, z}, layer, m_moments.GetCircle());
     }
 
-    static long long Key(int i, int j, float y, int layer)
+    static long long Key(int i, int j, float y, int layer, int lamp)
     {
-        return ((static_cast<long long>(i) * 4096 + j) * 2 + layer) * 2048 +
+        return (((static_cast<long long>(i) * 4096 + j) * 2 + layer) * 2 + lamp) * 2048 +
                static_cast<long long>(std::lround((y + 100.0f) * 2.0f));
     }
     /// Heights within 0.5 m are one node.
@@ -694,7 +719,7 @@ class Solver
         {
             return;
         }
-        const long long key = Key(i, j, y, layer);
+        const long long key = Key(i, j, y, layer, m_visitLamp);
         if (Seen(key))
         {
             return;
@@ -704,7 +729,7 @@ class Solver
             return;
         }
         m_seen.insert(key);
-        const Node node{i, j, y, layer, m_current, m_how};
+        const Node node{i, j, y, layer, m_current, m_how, m_visitLamp};
         m_open.push_back(node);
         m_all.push_back(node);
         m_open.back().parent = static_cast<int>(m_all.size()) - 1; // (in the open list: its own index)
@@ -750,7 +775,7 @@ class Solver
                 {
                     continue;
                 }
-                if (Seen(Key(n.i + di, n.j + dj, y, n.layer)))
+                if (Seen(Key(n.i + di, n.j + dj, y, n.layer, n.lamp)))
                 {
                     continue; // a place that the flood has already is not worth the arc
                 }
@@ -846,9 +871,11 @@ class Solver
         {
             m_edges.push_back(n); // the arcs are tried when the walking has found all it can (Flood): a landing that is walked to needs no arc
         }
-        // the switch where it stands (and a fall in the other moment when nothing is under the feet there)
+        // the switch where it stands (and a fall in the other moment when nothing is under the feet there): with the lantern in the hand
+        // anywhere, with it set down only with the feet inside its circle (Lantern::LetsSwitch)
         const int other = 1 - n.layer;
-        if (Fits(x, n.y + 0.05f, z, other))
+        const bool lets = n.lamp == 0 || m_spot.Contains({x, n.y + town::kFeetUp, z});
+        if (lets && Fits(x, n.y + 0.05f, z, other))
         {
             float y = 0.0f;
             if (Floor(x, z, n.y + 0.3f, n.y - 30.0f, other, y))
@@ -856,6 +883,22 @@ class Solver
                 m_how = 's';
                 Visit(n.i, n.j, y, other);
             }
+        }
+        // the lantern within reach of its spot (Lantern::InReach): set down there in A, or taken up (in B too: within reach is inside the circle).
+        // The body stays where it is, on the floor it has with the lantern in its new state; a take that leaves it no floor there is refused
+        const float sx = x - m_spotFoot.x, sz = z - m_spotFoot.z;
+        if (m_spot.On() && sx * sx + sz * sz <= town::kReach * town::kReach && std::fabs(n.y - m_spotFoot.y) <= 1.5f &&
+            (n.lamp == 1 || n.layer == 0))
+        {
+            const int from = n.lamp;
+            UseLamp(1 - from);
+            float y = 0.0f;
+            if (Floor(x, z, n.y + 0.3f, n.y - 0.3f, n.layer, y))
+            {
+                m_how = 'l';
+                Visit(n.i, n.j, y, n.layer);
+            }
+            UseLamp(from);
         }
     }
 };
