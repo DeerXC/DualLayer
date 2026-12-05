@@ -4,6 +4,7 @@ A scene is a few low-poly props that tell what a person was doing (A) or what th
 solid; small ones, cloth, planting and lights are only drawn. `dress` makes every scene of a moment; `scene_lamps` gives the lights of the scenes that have one.
 """
 import math
+import zlib
 
 import numpy as np
 
@@ -562,7 +563,7 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40):
     from the nearest wall, in the air, was most of what the author saw (the table of finds gave the place in the lane, and a lane has no wall at its centre).
     """
     homeless = []
-    for i, f in enumerate(finds):
+    for f in finds:
         if not (f.prop and moment in f.moments):
             continue
         at = ground(f.xy[0], f.xy[1], f.z)
@@ -585,7 +586,7 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40):
                 homeless.append(f.id + ' (no two walls)')
                 continue
             args['ends'] = ends
-        BUILDERS[f.prop](mesh, x, y, z, moment, np.random.default_rng(seed + i), **args)
+        BUILDERS[f.prop](mesh, x, y, z, moment, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
     return homeless
 
 
