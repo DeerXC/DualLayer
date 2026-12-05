@@ -10,7 +10,7 @@ One row is one thing in one place, in the moments it is in. Its kind says how th
     landmark  a thing the picture of a question needs, which the game already has (the gate, the crane)
     way       a way that only one moment has (it is geometry; this row names it for the plan)
     act       a thing that is done in A (the game already has them: Q1, T2)
-`prop` names the builder of island/parts/scenes.py; `read` is the line of a mark (capitals: the font has no more, KI-40; the Japanese of the design waits for its font).
+`prop` names the builder of island/parts/scenes.py; `read` is the line of a mark, in English: it is the key of its Japanese in data/text_ja.tsv (tests/test_text.cpp).
 Positions are in the plan of the island (x east, y north, z up): `q(x, d)` is the point of the quay `d` metres behind its edge over the water.
 """
 from dataclasses import dataclass, field

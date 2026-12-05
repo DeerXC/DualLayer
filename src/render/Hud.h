@@ -5,9 +5,11 @@
 // UNITS:  pixels.
 #pragma once
 
+#include "core/Text.h"
 #include "render/OverlayBatch.h"
 #include "scene/Notebook.h"
 #include "scene/Prompts.h"
+#include "scene/Words.h"
 
 #include <algorithm>
 #include <cmath>
@@ -51,14 +53,15 @@ inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Sho
         const float a = shown.alpha;
         const float pad = 2.0f * unit;
         const float keyWidth = OverlayBatch::TextWidth(text.key, unit) + 2.0f * pad;
-        const float verbWidth = OverlayBatch::TextWidth(text.verb, unit);
+        const char* verb = text::Say(text.verb); // the key stays a key; the verb is said in the language of the screen
+        const float verbWidth = OverlayBatch::TextWidth(verb, unit);
         const float rowHeight = OverlayBatch::TextHeight(unit) + 2.0f * pad;
         const float total = keyWidth + 3.0f * unit + verbWidth;
         const float x = std::floor(0.5f * (w - total));
         hud.AddRect(x - 2.0f * unit, y - pad, total + 4.0f * unit, rowHeight, {0.0f, 0.0f, 0.0f, 0.45f * a});
         hud.AddFrame(x, y - pad, keyWidth, rowHeight, std::max(1.0f, std::floor(unit * 0.5f)), {1.0f, 0.86f, 0.45f, a});
         hud.AddText(x + pad, y, unit, text.key, {1.0f, 0.86f, 0.45f, a});
-        hud.AddText(x + keyWidth + 3.0f * unit, y, unit, text.verb, {1.0f, 1.0f, 1.0f, a});
+        hud.AddText(x + keyWidth + 3.0f * unit, y, unit, verb, {1.0f, 1.0f, 1.0f, a});
     }
 }
 
@@ -183,7 +186,7 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
     const float noteUnit = std::max(2.0f, std::floor(unit * 0.6f));
     if (held != nullptr && held[0] != '\0')
     {
-        const std::string text = std::string("HOLDING: ") + held;
+        const std::string text = std::string(text::Say(words::kHolding)) + " " + text::Say(held);
         const float tw = OverlayBatch::TextWidth(text.c_str(), noteUnit);
         const float x = w - tw - 4.0f * noteUnit;
         hud.AddRect(x - 2.0f * noteUnit, 0.0f, tw + 4.0f * noteUnit, OverlayBatch::TextHeight(noteUnit) + 3.0f * noteUnit, {0.0f, 0.0f, 0.0f, 0.35f});
@@ -191,7 +194,7 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
     }
     if (unread)
     {
-        const char* text = "J NOTEBOOK *";
+        const char* text = text::Say(words::kNotebookUnread);
         const float tw = OverlayBatch::TextWidth(text, noteUnit);
         const float y = OverlayBatch::TextHeight(noteUnit) + 4.5f * noteUnit;
         hud.AddRect(w - tw - 6.0f * noteUnit, y, tw + 4.0f * noteUnit, OverlayBatch::TextHeight(noteUnit) + 3.0f * noteUnit, {0.0f, 0.0f, 0.0f, 0.30f});
@@ -200,7 +203,7 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
     if (line != nullptr && line[0] != '\0' && lineAlpha > 0.0f)
     {
         const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((w * 0.8f) / OverlayBatch::CellWidth(noteUnit))));
-        const std::vector<std::string> rows = WrapText(line, chars);
+        const std::vector<std::string> rows = WrapText(text::Say(line), chars);
         const float rowH = OverlayBatch::TextHeight(noteUnit) + 2.0f * noteUnit;
         float widest = 0.0f;
         for (const std::string& r : rows)
@@ -234,7 +237,7 @@ inline void AddNotebook(OverlayBatch& hud, int width, int height, const town::No
     const float rowH = OverlayBatch::TextHeight(noteUnit) + 2.0f * noteUnit;
     float cy = y + pad;
     const float limit = y + h - 2.0f * pad - pad - rowH;
-    hud.AddText(x + pad, cy, noteUnit, "NOTEBOOK   J CLOSE", {0.35f, 0.27f, 0.18f, 1.0f});
+    hud.AddText(x + pad, cy, noteUnit, text::Say(words::kNotebookHead), {0.35f, 0.27f, 0.18f, 1.0f});
     cy += 2.0f * rowH;
     for (std::size_t p = 0; p < town::kNotePageCount; ++p)
     {
@@ -242,12 +245,12 @@ inline void AddNotebook(OverlayBatch& hud, int width, int height, const town::No
         {
             continue;
         }
-        std::vector<std::string> rows = WrapText(town::kNotePages[p].title, chars);
+        std::vector<std::string> rows = WrapText(text::Say(town::kNotePages[p].title), chars);
         std::vector<std::string> lines;
-        lines.push_back(town::kNotePages[p].first);
+        lines.push_back(text::Say(town::kNotePages[p].first));
         for (const std::string& l : book.Lines(p))
         {
-            lines.push_back(l);
+            lines.push_back(text::Say(l.c_str()));
         }
         for (const std::string& r : rows)
         {

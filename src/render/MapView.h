@@ -21,10 +21,12 @@
 // UNITS: screen pixels for the frame, metres for the world. Plan: x east, z north.
 #pragma once
 
+#include "core/Text.h"
 #include "render/OverlayBatch.h"
 #include "scene/Camera.h"
 #include "scene/MapMemory.h"
 #include "scene/Town.h"
+#include "scene/Words.h"
 
 #include <algorithm>
 #include <array>
@@ -938,7 +940,7 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
         b.AddRect(cx, cy, 9.0f * u, 9.0f * u, colour[top]);
         b.AddFrame(cx, cy, 9.0f * u, 9.0f * u, std::max(1.0f, 0.6f * u), {0.15f, 0.13f, 0.12f, 0.9f});
         const float text = std::max(2.0f, std::floor(u * 0.8f));
-        const char* name = top == 0 ? "A  PAST" : "B  NOW";
+        const char* name = text::Say(top == 0 ? words::kSheetPast : words::kSheetNow);
         const float tx = cx + 16.0f * u;
         const float ty = cy + 0.5f * (9.0f * u - OverlayBatch::TextHeight(text));
         b.AddRect(tx - 3.0f, ty - 3.0f, OverlayBatch::TextWidth(name, text) + 6.0f,
@@ -1013,7 +1015,8 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
     }
     // the buttons beside the paper: clickable, so the mouse does all of it
     {
-        const char* labels[kOptCount] = {"MAP", "DIFFERENCE", "ZOOM +", "ZOOM -", "CENTER", "MARK"};
+        const char* labels[kOptCount] = {text::Say(words::kOptMap),    text::Say(words::kOptDifference), text::Say(words::kOptZoomIn),
+                                         text::Say(words::kOptZoomOut), text::Say(words::kOptCenter),     text::Say(words::kOptMark)};
         for (int k = 0; k < kOptCount; ++k)
         {
             float bx = 0.0f, by = 0.0f, bw = 0.0f, bh = 0.0f;
@@ -1043,7 +1046,8 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
             const char* key;
             const char* verb;
         };
-        const Hint hints[5] = {{"TAB", "TURN SHEET"}, {"E", "MARK"}, {"T", "TYPE"}, {"+ -", "ZOOM"}, {"M", "CLOSE"}};
+        const Hint hints[5] = {{"TAB", text::Say(words::kHintTurn)}, {"E", text::Say(words::kOptMark)}, {"T", text::Say(words::kHintType)},
+                               {"+ -", text::Say(words::kHintZoom)},  {"M", text::Say(words::kHintClose)}};
         const auto measure = [&](float un)
         {
             const float pad = 2.0f * un;

@@ -29,6 +29,7 @@
 #include "scene/SceneData.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
+#include "scene/Words.h"
 
 #include <cmath>
 #include <cstddef>
@@ -233,7 +234,7 @@ class Things
         }
         if (def.verb == Verb::Take && !m_held.empty())
         {
-            m_text = "HANDS FULL";
+            m_text = words::kHandsFull;
             return Result::HandsFull;
         }
         if (def.verb == Verb::Give && m_held != def.item)

@@ -54,7 +54,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 
 ## Configuration
 
-`config/default.ini` holds every tunable value, with its unit and range in a comment beside it. It is read at start and on F5; a missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees.
+`config/default.ini` holds every tunable value, with its unit and range in a comment beside it. It is read at start and on F5; a missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees. `[text] language` (ja or en) is read at start only, not on F5.
 
 ## Checked by eye
 
@@ -77,6 +77,7 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 | E-47 | P3 box | in A carry his box from the table in the hut to the high shelf, Tab at the lantern, look in the hut in B | the tide line on the inner walls; on the table a stain; on the shelf the box, his diary read in it |
 | E-46 | P2 olive | in A carry the pot from the shaded step to the sunny step by her door, Tab at the lantern, climb the tree in B | in the shade nothing grows; in the sun an olive with a limb and a crown; her line is read in the crown |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
+| E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
 
 ## The map tool
 

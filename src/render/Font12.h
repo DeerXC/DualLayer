@@ -1,4 +1,4 @@
-// Font12.h - the 12-dot face of the screen overlay: the Japanese text (docs/DESIGN.md 1.1, KI-40), and the Latin letters
+// Font12.h - the 12-dot face of the screen overlay: the Japanese text (docs/DESIGN.md 1.1, said by core/Text.h), and the Latin letters
 // beside it.
 // Data:      render/Glyphs12.h, baked by tools/font/bake.py from the Shinonome fonts (public domain, third_party/shinonome):
 //            only the glyphs the game shows. A glyph is 12 rows of 12 bits and an advance of 6 pixels (a Latin letter) or

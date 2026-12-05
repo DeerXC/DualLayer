@@ -59,6 +59,7 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 | `scene/Guidance.h`, `Flame.h` | the embers and H |
 | `scene/Avatar.h`, `Figure.h` | the traveller, built from a pose on the CPU every frame |
 | `scene/LayerGuard.h`, `Prompts.h` | refusing a switch; the one key prompt |
+| `scene/Words.h`, `core/Text.h` | the fixed words of the screen; every line said in Japanese from `data/text_ja.tsv` at draw time |
 | `render/Models` | the draw passes |
 | `render/Lights.h`, `ShadowMath.h` | choosing 32 lamps a frame; the shadow box |
 | `render/Overlay`, `Hud.h`, `MapView.h` | everything drawn over the picture: prompt, notebook, map |

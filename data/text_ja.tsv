@@ -1,2 +1,100 @@
-# The Japanese of every line the game shows (docs/DESIGN.md 1.1, KI-40): the English line as the game has it, a tab, its Japanese.
-# The English is the key: a line with no row here is shown in English. tools/font/bake.py bakes the glyphs of the Japanese column.
+# The Japanese of every line the game shows (docs/DESIGN.md 1.1; core/Text.h): the English line as the game has it, one tab, its Japanese.
+# The English is the key: a line with no row is shown in English. tools/font/bake.py bakes the glyphs of the Japanese column, and
+# tests/test_text.cpp checks that every line of the town file, the notebook, the prompts and scene/Words.h has a row here.
+
+# the prompts (scene/Prompts.h)
+TAKE	取る
+PUT DOWN	置く
+OPEN	開ける
+PUSH	押す
+GIVE	渡す
+READ	読む
+CALL THE LANTERN	ランタンを呼ぶ
+SWITCH WORLD	時を切り替える
+MAP	地図
+CARRY	運ぶ
+PLACE	据える
+
+# the fixed words of the screen (scene/Words.h)
+THE LANTERN IS BACK THERE	ランタンは向こうに置いてきた
+PUT IT DOWN FIRST	まず下ろさないと
+FEET ON THE GROUND FIRST	まず足をつけないと
+NO PLACE FOR IT HERE	ここには置けない
+HANDS FULL	手がふさがっている
+HOLDING:	持ち物：
+J NOTEBOOK *	J 手帳 *
+NOTEBOOK   J CLOSE	手帳　　J 閉じる
+A  PAST	A　過去
+B  NOW	B　現在
+DIFFERENCE	違い
+ZOOM +	拡大
+ZOOM -	縮小
+CENTER	中央
+MARK	印
+TURN SHEET	紙をめくる
+TYPE	種類
+ZOOM	拡大・縮小
+CLOSE	閉じる
+
+# the notebook (scene/Notebook.h)
+WHY DID THE ALBA SINK?	アルバ号はなぜ沈んだのか
+THE MAST OF THE ALBA STANDS OUTSIDE THE SEA GATE.	アルバ号のマストが、海門の外に立っている。
+WHY COULD NOBODY GET UP?	なぜ誰も上がれなかったのか
+THE STALL STAIR IS BURIED UNDER ITS LINTEL.	屋台の階段が、まぐさ石の下に埋もれている。
+WHY WAS THE BELL SILENT?	鐘はなぜ鳴らなかったのか
+THE BELL HANGS IN ITS TOWER WITH NO ROPE.	鐘は綱のないまま、塔に吊られている。
+WHY WAS THE LIGHTHOUSE DARK?	灯台はなぜ暗かったのか
+THE LIGHTHOUSE IS DARK.	灯台が暗い。
+
+# what the hands hold (the item of a take)
+crew list	乗組員名簿
+bell rope	鐘の綱
+
+# the harbour and the first question (island/parts/q1.py, island/finds.py)
+THE CRATE RIDES THE OLD CRADLE ALONG THE QUAY.	木箱が古い台車に乗って、岸壁を滑っていく。
+THE CREW LIST OF THE ALBA. THE LAST NAME IS MIRA.	アルバ号の乗組員名簿。最後の名前はミラ。
+THE LOCK KEEPER READS THE NAME. MIRA? HE OPENS THE GATE HIMSELF.	閘門番が名前を読む。「ミラ？」彼は自分の手で門を開けた。
+THE LOCK KEEPER STOPS YOU WITH A HAND. ORDERS FROM ABOVE: NOBODY PASSES TONIGHT.	閘門番が手で制する。「上からの命令だ。今夜は誰も通さん。」
+THE LOCK KEEPERS DIARY: THE GATE WAS NOT OPENED THAT NIGHT. ORDERS FROM ABOVE. I DID NOT KNOW MIRA WAS ON THAT BOAT.	閘門番の日記：あの夜、門は開けなかった。上からの命令だった。ミラがあの船に乗っていたとは、知らなかった。
+THE OFFICE COPY OF THE CREW LIST OF THE ALBA, KEPT DRY. THE LAST NAME, IN A GIRLS HAND: MIRA.	事務所に残るアルバ号の乗組員名簿の写し。濡れずに残っている。最後の名前は、少女の字で、ミラ。
+CARVED ON THE LAST BOLLARD: DONT TELL FATHER. MIRA.	最後の係船柱に刻まれた文字：「父さんには内緒　ミラ」
+THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.	アルバ号の航海日誌：島に灯りはなかった。岩を頼りに、手探りで戻った。
+THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.	漁師：「網は破れたが、潮はいい。今夜つくろって、明日は漁だ。」
+A BOARD, SALT-WHITE: ALBA. THE PAINT OF HER NAME OUTLASTED HER.	潮で白くなった板：アルバ。船よりも長く、名前の塗料が残った。
+THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.	少年：「大物は、雨の前にしか食いつかないんだ。」
+TWO WOMEN: THE GATE IS SHUT AND THE BOATS ARE WAITING. THE ORDER CAME FROM ABOVE, THEY SAY.	二人の女：「門が閉まって、船が待たされてる。上からの命令ですって。」
+THE WOMAN: A SEED FROM MY MOTHER'S TREE, AND NO SUN WHERE I LIVE.	女：「母の木の種なの。でも、うちには日が当たらなくて。」
+THE OLD WOMAN, UNDER HER TREE: I PRESSED THE SEED IN THAT NIGHT. ALL NIGHT THE ALBA SOUNDED HER HORN OUTSIDE THE SHUT GATE.	木の下の老女：「あの夜、この種を植えたの。一晩中、閉じた門の外で、アルバ号が汽笛を鳴らしていた。」
+ORDER BOOK: AFTER SUNSET THE SEA GATE IS SHUT. NO EXCEPTIONS. BY ORDER.	命令簿：日没後、海門を閉鎖すること。例外は認めない。以上、命令。
+THE OLD MAN: A BAD SKY TONIGHT. MY KNEES KNOW IT BEFORE THE GLASS DOES.	老人：「今夜は空が悪い。晴雨計より先に、膝が知らせてくる。」
+A LETTER UNDER THE NETS, NEVER OPENED. FATHER, I SIGNED ON THE ALBA FOR ONE NIGHT. DONT BE ANGRY. BACK BY MORNING. MIRA.	網の下の手紙。封は切られていない。「父さん、一晩だけアルバ号に乗ります。怒らないで。朝には戻ります。ミラ」
+
+# the market and the second question (island/parts/q2.py, island/finds.py)
+THE MASON: THE LINTEL IS CRACKED. AFTER THE FAIR I WILL MEND IT. UNTIL THEN TIMBER WILL HOLD.	石工：「まぐさ石にひびが入っている。祭りが終わったら直す。それまでは材木で持つ。」
+A STUB OF TIMBER, ROTTED THROUGH: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.	腐りきった材木の切れ端：まぐさ石を支えていた突っ張り。ただの棒切れにすぎなかった。
+THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT HAS STOOD TWELVE YEARS.	集会所のアーチ：まぐさ石は石の柱に乗っている。十二年、立ち続けた。
+THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.	石工の壁は崩れていない。笠石に印がある。十字の入った四角。いい仕事だ。
+THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.	石工が見上げて、石をたたく。「これなら持つ。」
+THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.	木箱がまぐさ石の下に立つ。石工は首を振る。「それじゃ持たん。」
+THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.	女：「今夜は井戸の水が低いわ。祭りにしては、妙な風ね。」
+
+# the church and the third question (island/parts/church.py, island/finds.py)
+A NOTE ON THE FIRST STEP: BELL ROPE BORROWED FOR THE FAIR. IT GOES BACK TOMORROW.	一段目の張り紙：鐘の綱、祭りのため拝借。明日お返しします。
+A THICK TARRED ROPE HANGS FROM THE PORCH ROOF AND LIES ACROSS THE SQUARE. TWELVE YEARS, AND IT HAS NOT ROTTED.	太いタール塗りの綱が、玄関の屋根から垂れて広場を横切っている。十二年たっても、腐っていない。
+THE RINGER: I LENT THE ROPE TO THE FAIR. IT COMES BACK TOMORROW.	鐘つき：「綱は祭りに貸したよ。明日には戻ってくる。」
+THE NAMES OF THAT NIGHT ARE WRITTEN ON THE WALL BY THOSE WHO SHELTERED HERE. THE RINGER'S IS AMONG THEM.	あの夜ここに逃げ込んだ人々が、壁に名前を書き残している。鐘つきの名もある。
+THE ROPE OF THE BELL, TIED TO THE GOLD CLEAT FOR THE FAIR. IT COMES OFF IN A COIL.	祭りのために金色の索止めに結ばれた、鐘の綱。ほどくと、輪になって落ちた。
+THE ROPE IS TIED TO THE GOLD WHEEL. THE BELL CAN RING.	綱を金色の車に結んだ。鐘が鳴らせる。
+THE GOLD WHEEL WANTS A ROPE.	金色の車には、綱が要る。
+
+# the child and the fourth question (island/parts/q4.py, lighthouse.py, island/finds.py)
+CHALK ON THE WALL: A SMALL HOUSE, A LADDER, A STAR. THE CHILD'S HAND.	壁にチョーク：小さな家、はしご、星。子どもの絵だ。
+THE KEEPER: HAVE YOU SEEN MY CHILD? I GAVE THE CHILD A LIGHT TO CARRY.	灯台守：「うちの子を見なかったか。灯りを持たせたんだが。」
+CHALK: THE SAME LITTLE HOUSE, AND NOW A BOAT BESIDE IT. THE CHILD WAS HERE.	チョーク：同じ小さな家。今度は横に舟がある。子どもはここにいた。
+A CHALK MAP ON THE WALL, MARKED HIDEOUT. THE BELL TOWER IS DRAWN ON IT, AND A STAIR BESIDE IT, AND A CROSS UNDER THE STAIR.	壁にチョークの地図。「かくれが」と書いてある。鐘楼と、その横の階段、階段の下に×印。
+A BLANKET, SOME CHALK DRAWINGS OF A LIGHTHOUSE, AND A PAPER LANTERN WHOSE CANDLE HAS BURNED DOWN. THE CHILD WAS HERE, IN THE DARK.	毛布、灯台を描いたチョークの絵、ろうそくの燃えつきた紙ちょうちん。子どもは暗闇の中、ここにいた。
+CHALK ON THE WALL OF THE STAIR: AN ARROW POINTING DOWN, AND A SMALL LIGHT. THE TRAIL OF THE CHILD ENDS HERE.	階段の壁にチョーク：下を指す矢印と、小さな灯り。子どもの跡は、ここで途切れる。
+CHALK: THE LITTLE HOUSE, A BOAT, AND NOW A TOWER. THE CHILD WALKED THIS WAY.	チョーク：小さな家、舟、そして塔。子どもはこの道を歩いた。
+CHALK ON THE CEMETERY WALL: THE TOWER, A STAIR, A DOOR CROSSED OUT. THE CHILD WAS LOOKING FOR A WAY IN.	墓地の壁にチョーク：塔、階段、×で消された扉。子どもは入り口を探していた。
+A PAPER LANTERN, GONE OUT, AT THE FOOT OF THE CRATES. SOMEONE SMALL HAS BEEN HERE.	木箱の足もとに、消えた紙ちょうちん。小さな誰かが、ここにいた。
+THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR THE CHILD. I DID NOT LIGHT THE LAMP. AT DAWN I FOUND THE CHILD UNDER THE BELL STAIR.	灯台守の日誌、最後の行：子どもを探しに下りた。灯りはともさなかった。夜明けに、鐘楼の階段の下で子どもを見つけた。

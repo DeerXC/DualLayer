@@ -6,8 +6,7 @@
 //            A mark's text goes to the page named by the `item` of its Read thing in the town file ("Q1" .. "Q4").
 // Unread:    a page with a line that has not been looked at carries a mark (the notebook says "more to find here" only
 //            by that mark, never as an answer or an instruction).
-// Font:      the overlay font has capitals only (scene/Prompts.h), so the lines are capitals; the Japanese of the
-//            design needs a font of its own (CHANGELOG, KI-40).
+// Language:  the pages keep their lines in English; the screen says them in Japanese at draw time (core/Text.h).
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_notebook.cpp).
 #pragma once
 

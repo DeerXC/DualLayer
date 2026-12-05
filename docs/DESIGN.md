@@ -512,7 +512,7 @@ Next, the harbour slice (8.1), each step played in the game before the next:
 1. **The switch belongs to the lantern** (3.1): Tab only with the lantern in hand or inside its circle. Small, and it changes how every later step feels.
 2. **Big things and slots** (3.6, 3.10): carry in both hands, put down on a slot; the slots and their facts in the town file.
 3. **The ledger in the game** (3.9, KI-19): what stands on a slot in A decides what is there in B; P1 first, then P2 and P3.
-4. **The first minute** (10.6): the boatman's line, the first page, the lit window; Japanese text (KI-40).
+4. **The first minute** (10.6): the boatman's line, the first page, the lit window; Japanese text (done: `data/text_ja.tsv`).
 5. **Feedback:** the people turn and gesture; sounds for the switch, a refusal, a placed thing and a found clue.
 6. **The short ending of Q1** and a build with MSVC on the tested laptop; the first picture at the final look (6.8) on the quay.
 
@@ -529,7 +529,7 @@ Then a new player plays the slice uncoached, and only then: Q2, the finale, Q3, 
 - **Play (decided 2026-12-06).** Played, the island had four faults: no idea what to do on arrival, nothing to do with the hands (about seven acts in the whole island, most finds only looked at), a switch with no tension, and places that feel empty. The answer: the harbour slice first (8.1), preparing the future as the verb between the questions (3.10), and the switch tied to the lantern (3.1). Played 2026-12-06 (step 1, E-43): walking back to the lantern feels like planning, as intended. Still to learn: how many P stations the slice needs.
 - **The finale:** the held act, its cost, the ending and the morning walk are not built.
 - **The people** stand still: no turning, no gesture of refusal, no animation of the gate opening.
-- **Japanese text:** the overlay font has no Japanese glyphs (KI-40).
+- **Japanese text:** every line has a Japanese draft (`data/text_ja.tsv`); the author still corrects the wording.
 - **B from A:** B is still written by hand in the town file instead of computed by the ledger (KI-19).
 - **The clamber and the tiled roofs:** how the clamber looks and feels; tiled roofs can still be stood on (KI-43).
 - **The switch effect:** played, the ripple feels abrupt and ordinary; it is the one effect seen a hundred times, so it should be the most striking. Ideas: a sphere that grows in the world from the lantern (by depth, not a flat ring on the screen), the twelve years seen at its front (timber greying, plants growing), a flare of the flame, a short sound. The sweep of the ending (5.4) is the same effect at a larger scale.

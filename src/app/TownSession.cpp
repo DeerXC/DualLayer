@@ -3,6 +3,7 @@
 #include "app/AppConfig.h"
 #include "app/Input.h"
 #include "core/Log.h"
+#include "core/Text.h"
 #include "render/GpuDebug.h"
 #include "render/Hud.h"
 #include "render/Projection.h"
@@ -10,6 +11,7 @@
 #include "scene/Prompts.h"
 #include "scene/TownEffects.h"
 #include "scene/TownPlayer.h"
+#include "scene/Words.h"
 
 #include <DirectXMath.h>
 
@@ -33,10 +35,6 @@ constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. T
 constexpr float kDefaultBodyRadius =
     0.35f;                              // UNITS: metres, the ball of the camera. TUNE: [collision] radius, 0.05 .. 1
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
-constexpr const char* kLanternBehind = "THE LANTERN IS BACK THERE"; // the line of a switch refused for want of the lantern
-constexpr const char* kHandsFull = "PUT IT DOWN FIRST";          // the line of a switch refused while a big thing is carried
-constexpr const char* kInTheAir = "FEET ON THE GROUND FIRST";    // the line of a switch refused in a jump or a fall
-constexpr const char* kNoPlace = "NO PLACE FOR IT HERE";         // the line of E with a big thing and no free slot in reach
 constexpr float kWordsSeconds = 7.0f;   // UNITS: seconds a line read or heard stays on the screen (the last second fades)
 constexpr float kSwitchOfferSeconds =
     8.0f; // UNITS: seconds of walking before TAB is offered to a player who has not switched
@@ -113,7 +111,7 @@ bool HandleCarry(town::Carry& carry, town::Things& things, town::Lantern& lanter
         }
         else
         {
-            words = kNoPlace;
+            words = dl::words::kNoPlace;
             wordsLeft = kWordsSeconds;
         }
         return true; // with the hands full, E does nothing else
@@ -321,6 +319,20 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     DL_LOG_INFO("Main", "town solid: %d triangles in A, %d in B", m_meshes[0].TriangleCount(),
                 m_meshes[1].TriangleCount());
     ApplyPlayerConfig(m_config, m_player);
+    // the language of the screen (core/Text.h): Japanese unless [text] language is en; a table that does not load leaves
+    // the screen in English, said in the log
+    {
+        const bool japanese = m_config.GetString("text", "language", "ja") != "en";
+        std::string error;
+        const bool loaded = japanese && text::Lines().Load("data/text_ja.tsv", error);
+        if (japanese && !loaded)
+        {
+            DL_LOG_WARN("Main", "%s: the screen stays in English", error.c_str());
+        }
+        text::Lines().Use(loaded);
+        OverlayBatch::SetFace(loaded ? Face::Dot12 : Face::Small);
+        DL_LOG_INFO("Main", "text: %s (%zu lines of Japanese)", loaded ? "Japanese" : "English", text::Lines().Rows().size());
+    }
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
     m_things.ApplyTo(m_plain);
@@ -770,7 +782,7 @@ void TownSession::SwitchMoment(const Frame& frame)
         const LayerGuard::Action action = m_guard.OnSwitchRequest(solidNow, m_gpu.models.LayerSwitching(), allowed && fits);
         if (action == LayerGuard::Action::Refuse && !allowed)
         {
-            m_words = !handsFree ? kHandsFull : !standing ? kInTheAir : kLanternBehind;
+            m_words = !handsFree ? dl::words::kPutItDown : !standing ? dl::words::kInTheAir : dl::words::kLanternBehind;
             m_wordsLeft = kWordsSeconds;
         }
         switch (action)

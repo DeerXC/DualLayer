@@ -43,7 +43,7 @@ struct Text
     const char* verb;
 };
 
-/// The key and the verb of each prompt (the font has capitals only).
+/// The key and the verb of each prompt, in English (said in the language of the screen by core/Text.h).
 constexpr Text TextOf(Kind k)
 {
     switch (k)

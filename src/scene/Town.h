@@ -111,7 +111,7 @@ struct ThingDef
     Verb verb = Verb::Open;
     std::string item; ///< what a Take gives to the hands and a Give asks for; the page of the notebook of a Read
     std::string after; ///< the thing that has to be open before this one is there at all ("" for none)
-    /// The line shown when it is used or read, in capitals (the font has no more). A Give has two, `given|refused`.
+    /// The line shown when it is used or read, in English (core/Text.h says it). A Give has two, `given|refused`.
     std::string text;
     Vec3 handle{};
     std::vector<ThingBox> boxes;

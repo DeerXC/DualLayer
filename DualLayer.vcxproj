@@ -107,6 +107,7 @@
     <ClInclude Include="src\core\Assert.h" />
     <ClInclude Include="src\core\Config.h" />
     <ClInclude Include="src\core\Log.h" />
+    <ClInclude Include="src\core\Text.h" />
     <ClInclude Include="src\core\Window.h" />
     <ClInclude Include="src\render\Device.h" />
     <ClInclude Include="src\render\GpuDebug.h" />
@@ -151,6 +152,7 @@
     <ClInclude Include="src\scene\TownEffects.h" />
     <ClInclude Include="src\scene\TriMesh.h" />
     <ClInclude Include="src\scene\SceneData.h" />
+    <ClInclude Include="src\scene\Words.h" />
   </ItemGroup>
   <ItemGroup>
     <!-- shaders are compiled at run time by the game (hot reload comes later): VS must NOT compile them -->
