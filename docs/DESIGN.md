@@ -526,11 +526,12 @@ Then a new player plays the slice uncoached, and only then: Q2, the finale, Q3, 
 
 ## 14. Open
 
-- **Play (decided 2026-12-06).** Played, the island had four faults: no idea what to do on arrival, nothing to do with the hands (about seven acts in the whole island, most finds only looked at), a switch with no tension, and places that feel empty. The answer: the harbour slice first (8.1), preparing the future as the verb between the questions (3.10), and the switch tied to the lantern (3.1). Still to learn in play: whether walking back to the lantern feels like planning or like a chore, and how many P stations the slice needs.
+- **Play (decided 2026-12-06).** Played, the island had four faults: no idea what to do on arrival, nothing to do with the hands (about seven acts in the whole island, most finds only looked at), a switch with no tension, and places that feel empty. The answer: the harbour slice first (8.1), preparing the future as the verb between the questions (3.10), and the switch tied to the lantern (3.1). Played 2026-12-06 (step 1, E-43): walking back to the lantern feels like planning, as intended. Still to learn: how many P stations the slice needs.
 - **The finale:** the held act, its cost, the ending and the morning walk are not built.
 - **The people** stand still: no turning, no gesture of refusal, no animation of the gate opening.
 - **Japanese text:** the overlay font has no Japanese glyphs (KI-40).
 - **B from A:** B is still written by hand in the town file instead of computed by the ledger (KI-19).
 - **The clamber and the tiled roofs:** how the clamber looks and feels; tiled roofs can still be stood on (KI-43).
+- **The switch effect:** played, the ripple feels abrupt and ordinary; it is the one effect seen a hundred times, so it should be the most striking. Ideas: a sphere that grows in the world from the lantern (by depth, not a flat ring on the screen), the twelve years seen at its front (timber greying, plants growing), a flare of the flame, a short sound. The sweep of the ending (5.4) is the same effect at a larger scale.
 - **The look:** the cost of each effect on the tested laptop.
 - **B is thinner than A:** fewer ways and loops of its own.
