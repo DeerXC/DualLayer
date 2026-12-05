@@ -268,6 +268,32 @@ void TestPrompts()
     CHECK(prompt::Choose(in).kind == prompt::Kind::Take);
     in.active = false;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
+    // a big thing (scene/Carry.h): CARRY in the past, standing, after a lantern in reach and before putting the lantern down
+    in = prompt::Input{};
+    in.active = true;
+    in.grounded = true;
+    in.lanternCarried = true;
+    in.carryInReach = true;
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Carry && Near(prompt::Choose(in).alpha, 1.0f));
+    in.layer = 1; // nothing is carried in the present
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
+    in.layer = 0;
+    in.lanternCarried = false;
+    in.lanternInReach = true; // the lantern lies in reach: E takes it up first
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Take);
+    // with a big thing in the hands: PLACE at a free slot, a mark can still be read, nothing else is offered
+    in = prompt::Input{};
+    in.active = true;
+    in.grounded = true;
+    in.carrying = true;
+    in.offerSwitch = true;
+    in.thing = prompt::Kind::Open;
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
+    in.placeInReach = true;
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Place);
+    in.placeInReach = false;
+    in.thing = prompt::Kind::Read;
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Read);
     for (int k = 0; k < prompt::kKindCount; ++k) // every text can be drawn
     {
         const prompt::Text text = prompt::TextOf(static_cast<prompt::Kind>(k));

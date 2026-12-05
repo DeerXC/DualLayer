@@ -34,6 +34,8 @@ constexpr float kDefaultBodyRadius =
     0.35f;                              // UNITS: metres, the ball of the camera. TUNE: [collision] radius, 0.05 .. 1
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
 constexpr const char* kLanternBehind = "THE LANTERN IS BACK THERE"; // the line of a switch refused for want of the lantern
+constexpr const char* kHandsFull = "PUT IT DOWN FIRST";          // the line of a switch refused while a big thing is carried
+constexpr const char* kNoPlace = "NO PLACE FOR IT HERE";         // the line of E with a big thing and no free slot in reach
 constexpr float kWordsSeconds = 7.0f;   // UNITS: seconds a line read or heard stays on the screen (the last second fades)
 constexpr float kSwitchOfferSeconds =
     8.0f; // UNITS: seconds of walking before TAB is offered to a player who has not switched
@@ -79,6 +81,56 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
     return !town.Submerged(player.Feet(), layer, moments.GetCircle());
 }
 
+/// E with a big thing (docs/DESIGN.md 3.10): with one in the hands, it is put on the free slot within reach; with empty
+/// hands and a big thing within reach in A, the lantern is set down first (a big thing takes both hands) and the thing is
+/// taken. True when E was spent here.
+bool HandleCarry(town::Carry& carry, town::Lantern& lantern, town::Moments& moments, town::Moments& plain,
+                 const Player& player, const Camera& camera, int solidLayer, std::string& words, float& wordsLeft)
+{
+    using CR = town::Carry::Result;
+    const Vec3 feet = player.Feet();
+    if (carry.Carrying())
+    {
+        const Vec3 balls[3] = {player.Ball(0), player.Ball(1), player.Ball(2)};
+        const CR r = carry.Put(feet, player.Grounded(), solidLayer, balls, 3, player.GetSettings().radius, moments);
+        if (r == CR::Put)
+        {
+            carry.ApplyTo(plain);
+            DL_LOG_INFO("Stage", "a big thing put on a slot");
+        }
+        else if (r == CR::Refused)
+        {
+            DL_LOG_INFO("Stage", "a big thing not put down: it would be where the body is");
+        }
+        else
+        {
+            words = kNoPlace;
+            wordsLeft = kWordsSeconds;
+        }
+        return true; // with the hands full, E does nothing else
+    }
+    if (carry.TakeInReach(feet) < 0 || solidLayer != 0 || !player.Grounded())
+    {
+        return false;
+    }
+    if (lantern.Carried())
+    {
+        const town::Lantern::Result put =
+            lantern.Use(feet, player.Grounded(), camera.Forward(), solidLayer, player.GetSettings().radius, moments);
+        if (put != town::Lantern::Result::Put)
+        {
+            DL_LOG_INFO("Stage", "a big thing not taken: no floor to set the lantern on");
+            return true;
+        }
+    }
+    if (carry.Take(feet, player.Grounded(), solidLayer, moments) == CR::Taken)
+    {
+        carry.ApplyTo(plain);
+        DL_LOG_INFO("Stage", "a big thing taken into both hands; the lantern is set down");
+    }
+    return true;
+}
+
 /// What E does when it is pressed on the ground: a thing of the past within reach first (it opens, is taken or given in A
 /// only, the causal rule; its trace comes up in B; a mark is read in either moment), otherwise the lantern (called back
 /// from afar, set down ahead in A, or taken up). Every outcome goes to the log; a refusal never changes the state. The line
@@ -86,10 +138,17 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
 /// the lantern back from afar (`[lantern] recall`; off by default, so that a lantern left behind is walked back to).
 void HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Lantern& lantern,
                town::Moments& moments, town::Moments& plain, const Player& player, const Camera& camera, int solidLayer,
-               town::Notebook& notebook, std::string& words, float& wordsLeft, bool recall)
+               town::Notebook& notebook, std::string& words, float& wordsLeft, bool recall, town::Carry& carry)
 {
     bool used = false;
     const int which = things.Reachable(player.Feet(), solidLayer, moments.GetCircle());
+    // with a big thing in the hands only a mark is read; everything else is the big thing's
+    const bool reading = which >= 0 && town.things[static_cast<std::size_t>(which)].verb == town::Verb::Read;
+    if (carry.Carrying() && !reading)
+    {
+        HandleCarry(carry, lantern, moments, plain, player, camera, solidLayer, words, wordsLeft);
+        return;
+    }
     if (which >= 0)
     {
         using TR = town::Things::Result;
@@ -149,6 +208,12 @@ void HandleUse(const town::TownData& town, town::Things& things, town::Traces& t
         }
     }
     if (used)
+    {
+        return;
+    }
+    // a big thing in reach (unless the lantern lies in reach: then E takes the lantern up first)
+    if (!(!lantern.Carried() && lantern.InReach(player.Feet())) &&
+        HandleCarry(carry, lantern, moments, plain, player, camera, solidLayer, words, wordsLeft))
     {
         return;
     }
@@ -213,7 +278,7 @@ prompt::Kind PromptOfVerb(town::Verb verb)
 /// opened the map. `recall`: the reminder to call a far lantern back is offered (`[lantern] recall`).
 prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const town::Lantern& lantern,
                            const Player& player, const town::Moments& moments, int layer, bool active,
-                           bool offerSwitch, bool offerMap, bool recall)
+                           bool offerSwitch, bool offerMap, bool recall, const town::Carry& carry)
 {
     prompt::Input in;
     in.active = active;
@@ -229,6 +294,9 @@ prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& thing
     in.grounded = player.Grounded();
     in.offerSwitch = offerSwitch;
     in.offerMap = offerMap;
+    in.carrying = carry.Carrying();
+    in.carryInReach = !in.carrying && carry.TakeInReach(player.Feet()) >= 0;
+    in.placeInReach = carry.SlotInReach(player.Feet()) >= 0;
     return prompt::Choose(in);
 }
 
@@ -246,6 +314,9 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
     m_things.ApplyTo(m_plain);
+    m_carry.Init(m_town);
+    m_carry.ApplyTo(m_moments);
+    m_carry.ApplyTo(m_plain);
     m_guidance.Init(m_town, ReadGuidanceSettings(m_config));
     m_townLamps = town::TownLamps(m_town);
     m_memory.Init(m_town.plan, ReadMapRevealRadius(m_config));
@@ -677,11 +748,13 @@ void TownSession::SwitchMoment(const Frame& frame)
         // the switch belongs to the lantern (docs/DESIGN.md 3.1): walking, it works only with the lantern in the hand or
         // inside its circle; a lantern left behind is refused like a wall, and a line says why
         const bool atHand = !frame.walking || m_lantern.LetsSwitch(m_player.Feet());
+        const bool handsFree = !frame.walking || !m_carry.Carrying(); // a big thing is carried in A only (3.6)
         const bool fits = !frame.walking || FitsInTown(m_player, m_moments, m_town, target);
-        const LayerGuard::Action action = m_guard.OnSwitchRequest(solidNow, m_gpu.models.LayerSwitching(), atHand && fits);
-        if (action == LayerGuard::Action::Refuse && !atHand)
+        const LayerGuard::Action action =
+            m_guard.OnSwitchRequest(solidNow, m_gpu.models.LayerSwitching(), atHand && handsFree && fits);
+        if (action == LayerGuard::Action::Refuse && (!atHand || !handsFree))
         {
-            m_words = kLanternBehind;
+            m_words = !handsFree ? kHandsFull : kLanternBehind;
             m_wordsLeft = kWordsSeconds;
         }
         switch (action)
@@ -693,7 +766,8 @@ void TownSession::SwitchMoment(const Frame& frame)
         case LayerGuard::Action::Refuse:
             ++m_switches;
             m_gpu.models.ToggleLayer();
-            DL_LOG_INFO("Main", "switch refused: %s", !atHand ? "the lantern is not at hand"
+            DL_LOG_INFO("Main", "switch refused: %s", !handsFree ? "a big thing is in the hands"
+                                                      : !atHand ? "the lantern is not at hand"
                                                       : target == 0 ? "the body would be inside something in layer A"
                                                                     : "the body would be inside something in layer B");
             break;
@@ -762,7 +836,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     if (frame.usePressed && !sinking)
     {
         HandleUse(m_town, m_things, m_traces, m_lantern, m_moments, m_plain, m_player, m_camera, frame.solidLayer, m_notebook,
-                  m_words, m_wordsLeft, m_config.GetBool("lantern", "recall", false));
+                  m_words, m_wordsLeft, m_config.GetBool("lantern", "recall", false), m_carry);
     }
 }
 
@@ -875,6 +949,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const town::Flame setDownFlame = m_guidance.FlameFrom(m_lantern.At());
     drawn = m_lantern.AddDraw(table, drawn, kDrawCapacity, &setDownFlame, m_clock);
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces);
+    drawn = m_carry.AddDraw(table, drawn, kDrawCapacity, m_player.Feet(),
+                            Vec3{std::sin(m_avatarYaw), 0.0f, std::cos(m_avatarYaw)}); // the way the figure faces
     const town::Circle circle = m_moments.GetCircle();
     m_gpu.models.SetLantern(DirectX::XMFLOAT3(circle.centre.x, circle.centre.y, circle.centre.z), circle.radius);
     drawn = town::AddRespawnRing(m_respawn.at, m_respawn.since, table, drawn, kDrawCapacity);
@@ -982,7 +1058,7 @@ void TownSession::Render(const Frame& frame)
             const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
             const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_lantern, m_player, m_moments,
                                                       m_gpu.models.CollisionLayer(), active, offerSwitch, offerMap,
-                                                      m_config.GetBool("lantern", "recall", false));
+                                                      m_config.GetBool("lantern", "recall", false), m_carry);
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
                      !frame.orbit && !m_mapOpen && !m_bookOpen);

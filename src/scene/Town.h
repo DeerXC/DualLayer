@@ -3,7 +3,8 @@
 //            reader with the rules of Parse): the lights of both moments, the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            moment, their kind and their material), the things that change (to push, to take, to give, to read), the
-//            overlooks, the lamps and the plan of both moments for the map. A change of the town is made in the map
+//            overlooks, the lamps, the plan of both moments for the map, and the slots and big things (version 9: what
+//            is carried and put down, scene/Carry.h). A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
@@ -20,6 +21,7 @@
 #pragma once
 
 #include "render/StaticBatch.h"
+#include "scene/Ledger.h"
 #include "scene/Moments.h"
 #include "scene/SceneData.h"
 #include "scene/TriMesh.h"
@@ -35,7 +37,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 8;
+inline constexpr std::uint32_t kVersion = 9;
 
 enum class Kind : std::uint8_t
 {
@@ -113,6 +115,28 @@ struct ThingDef
     std::string text;
     Vec3 handle{};
     std::vector<ThingBox> boxes;
+};
+
+/// A marked place where a big thing can be put down in A (docs/DESIGN.md 3.10). `at` is the middle of the floor under
+/// the thing; the thing is turned by `yaw`. `sites` are the facts of the place that the ledger reads (scene/Ledger.h).
+struct SlotDef
+{
+    std::string name;
+    Vec3 at{};
+    float yaw = 0.0f;         ///< radians round Y, as a ThingBox
+    ledger::Sites sites = 0;  ///< soil, sun, roof, wall, sea
+    bool spans = false;       ///< it bridges a gap: only the two ends of what lies on it rest on a floor
+};
+
+/// A big thing that is carried in both hands in A and put down on a slot (docs/DESIGN.md 3.6, 3.10): what it is made
+/// of decides what twelve years leave of it (scene/Ledger.h Age).
+struct BigDef
+{
+    std::string name;
+    ledger::Stuff stuff = ledger::Stuff::Stone;
+    std::uint16_t material = 0;
+    Vec3 half{};   ///< UNITS: metres: half its size along its own axes
+    int home = 0;  ///< the slot it lies on at the start
 };
 
 /// A place from which the town is seen far: standing there reveals the map round it (scene/MapMemory.h).
@@ -221,6 +245,8 @@ class TownData
     std::vector<Overlook> overlooks;   ///< where the map is revealed far round
     std::vector<Lamp> lamps;           ///< the lamps of the streets and the lights of the harbour
     Plan plan;                         ///< the plan of both moments, for the map
+    std::vector<SlotDef> slots;        ///< where big things can be put down (scene/Carry.h)
+    std::vector<BigDef> bigs;          ///< the big things, each on its home slot at the start
 
     /// Reads the file. False (and `error` says why) when it is missing, of another version, or cut short.
     bool Load(const char* path, std::string& error)
@@ -400,6 +426,7 @@ class TownData
                 }
             }
         }
+        ok = ok && ParseSlots(r);
         if (!ok)
         {
             error = "the town file is cut short or damaged";
@@ -413,6 +440,60 @@ class TownData
             return false;
         }
         return true;
+    }
+
+    /// The slots and the big things (version 9): every slot a name, a place, a turn, its sites and whether it spans a
+    /// gap; every big thing a
+    /// name, what it is made of (by its name in the ledger), a material, a half size and a home slot that exists, no
+    /// two big things on one slot.
+    template <class Reader>
+    bool ParseSlots(Reader& r)
+    {
+        std::uint32_t n = 0;
+        bool ok = r.U32(n) && n < 256u;
+        for (std::uint32_t i = 0; ok && i < n; ++i)
+        {
+            SlotDef s;
+            std::uint8_t spans = 0;
+            ok = r.Name(s.name) && r.F32(s.at.x) && r.F32(s.at.y) && r.F32(s.at.z) && r.F32(s.yaw) && r.U8(s.sites) &&
+                 r.U8(spans) && (s.sites & ~ledger::kAllSites) == 0 && spans <= 1 && std::isfinite(s.at.x) &&
+                 std::isfinite(s.at.y) && std::isfinite(s.at.z);
+            s.spans = spans != 0;
+            slots.push_back(s);
+        }
+        ok = ok && r.U32(n) && n < 64u;
+        std::vector<bool> used(slots.size(), false);
+        for (std::uint32_t i = 0; ok && i < n; ++i)
+        {
+            BigDef b;
+            std::string stuff;
+            std::uint16_t home = 0;
+            ok = r.Name(b.name) && r.Name(stuff) && r.U16(b.material) && r.F32(b.half.x) && r.F32(b.half.y) &&
+                 r.F32(b.half.z) && r.U16(home) && b.material < materials.size() && b.half.x > 0.0f &&
+                 b.half.y > 0.0f && b.half.z > 0.0f && home < slots.size() && !used[home];
+            ok = ok && StuffOf(stuff, b.stuff);
+            if (ok)
+            {
+                used[home] = true;
+                b.home = home;
+            }
+            bigs.push_back(b);
+        }
+        return ok;
+    }
+
+    /// The stuff whose ledger name is `name`; false when there is none.
+    static bool StuffOf(const std::string& name, ledger::Stuff& out)
+    {
+        for (int k = 0; k < ledger::kStuffCount; ++k)
+        {
+            if (name == ledger::Name(static_cast<ledger::Stuff>(k)))
+            {
+                out = static_cast<ledger::Stuff>(k);
+                return true;
+            }
+        }
+        return false;
     }
 
     /// True when polygon p is in `layer` (0 A, 1 B).

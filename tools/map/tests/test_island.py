@@ -5,6 +5,7 @@ by the rules of the game's parser. They do not play the game: that is tests/test
 """
 import math
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -121,6 +122,35 @@ class IslandTest(unittest.TestCase):
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")
         self.assertEqual((pier[1] >> 2) & 3, 3)           # open in both moments
+
+    def test_the_stuff_of_big_things_is_the_ledger_s(self):
+        # dlt.STUFF writes the stuff of a big thing by name; the game knows it by src/scene/Ledger.h Name(Stuff), in the
+        # order of the enum: the two lists are one list
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+        text = open(os.path.join(root, "src", "scene", "Ledger.h"), encoding="utf-8").read()
+        body = text[text.index("inline const char* Name(Stuff s)"):]
+        body = body[:body.index("case Stuff::Count")]
+        self.assertEqual(tuple(re.findall(r'return "([^"]+)";', body)), dlt.STUFF)
+
+    def test_slots_and_big_things_are_read_back(self):
+        made = town.make_town()
+        made.slots = made.slots + [("test slot a", (0.0, 1.0, 0.0), 0.0, dlt.SUN, False), ("test slot b", (3.0, 1.0, 0.0), 0.5, dlt.ROOF, True)]
+        home = len(made.slots) - 2
+        made.bigs = made.bigs + [("test plank", "tarred timber", 0, (2.0, 0.05, 0.15), home)]
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "town.dlt")
+            made.write(path)
+            summary = dlt.read(path)
+            self.assertIn("test slot b", summary["slots"])
+            self.assertIn("test plank", summary["bigs"])
+            made.bigs[-1] = ("test plank", "teak", 0, (2.0, 0.05, 0.15), home)       # a stuff the ledger does not know
+            made.write(path)
+            with self.assertRaises(dlt.DltError):
+                dlt.read(path)
+            made.bigs[-1] = ("test plank", "tarred timber", 0, (2.0, 0.05, 0.15), 999)  # a slot that is not there
+            made.write(path)
+            with self.assertRaises(dlt.DltError):
+                dlt.read(path)
 
 
 if __name__ == "__main__":

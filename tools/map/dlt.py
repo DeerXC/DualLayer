@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 8): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 9): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -19,6 +19,8 @@ Little-endian, every number a float32 unless said otherwise:
     overlooks (u32): name, x, y, z, radius
     lamps (u32): x, y, z, range, colour (3), intensity, flicker, moment (u8)
     plan: cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes for A and nx * nz for B, row by row from z0 up, each row from x0 east
+    slots (u32): name, x, y, z (the middle of the floor under what lies there), yaw, sites (u8: bit 0 soil, 1 sun, 2 roof, 3 wall, 4 sea), spans a gap (u8: 0 or 1)
+    big things (u32): name, stuff (a name of src/scene/Ledger.h Name(Stuff)), material (u16), half size (3), home slot (u16); no two on one slot
 """
 import math
 import struct
@@ -26,10 +28,15 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 8
+VERSION = 9
 SOLID, TERRAIN, OVERLAY, WATER = 0, 1, 2, 3
 A, B, BOTH = 1, 2, 3
 VERBS = ("open", "push", "take", "give", "read")
+# the stuff of a big thing, by the names of src/scene/Ledger.h Name(Stuff): the game refuses a name it does not know
+STUFF = ("olive seed", "fig seed", "vine seed", "raw timber", "tarred timber", "cordage", "tarred cordage", "paper", "produce", "canvas", "basket", "stone",
+         "iron (shut)", "iron (open)", "ballast crate", "boat")
+SOIL, SUN, ROOF, WALL, SEA = 1, 2, 4, 8, 16
+MAX_SLOTS, MAX_BIGS = 256, 64
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
 MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_OVERLOOKS, MAX_LAMPS, MAX_PLAN = 4000000, 1024, 1024, 1024, 64, 64, 4096, 1024
 
@@ -91,6 +98,8 @@ class TownFile:
         self.overlooks = []
         self.lamps = []              # (x, y, z, range, colour, intensity, flicker, moment)
         self.plan = None             # (cell, x0, z0, nx, nz, sheet A, sheet B)
+        self.slots = []              # (name, (x, y, z), yaw, sites, spans): where a big thing can be put down (docs/DESIGN.md 3.10)
+        self.bigs = []               # (name, stuff, material, half (3), home slot index)
 
     def add_material(self, name, a, b, shines_a=False, shines_b=False):
         if name in self.index:
@@ -152,6 +161,12 @@ class TownFile:
             raise DltError("the town has no plan (the game reads one)")
         cell, x0, z0, nx, nz, sheet_a, sheet_b = self.plan
         out += struct.pack("<3fHH", cell, x0, z0, nx, nz) + np.asarray(sheet_a, np.uint8).tobytes() + np.asarray(sheet_b, np.uint8).tobytes()
+        out += struct.pack("<I", len(self.slots))
+        for name, at, yaw, sites, spans in self.slots:
+            out += _name(name) + struct.pack("<4fBB", *at, yaw, sites, int(bool(spans)))
+        out += struct.pack("<I", len(self.bigs))
+        for name, stuff, material, half, home in self.bigs:
+            out += _name(name) + _name(stuff) + struct.pack("<H3fH", material, *half, home)
         return bytes(out)
 
     def write(self, path):
@@ -283,8 +298,29 @@ def read(path_or_bytes):
         if sheet.max(initial=0) > PLAN_STREET:
             raise DltError("a class of the plan that is not one")
         sheets.append(sheet.reshape(nz, nx))
+    n_slots = r.unpack("<I")[0]
+    if n_slots >= MAX_SLOTS:
+        raise DltError("%d slots" % n_slots)
+    slots = []
+    for _ in range(n_slots):
+        name = r.name()
+        x, y, z, yaw, sites, spans = r.unpack("<4fBB")
+        if sites & ~31 or spans > 1 or not all(math.isfinite(v) for v in (x, y, z)):
+            raise DltError("slot %s: one that the game refuses" % name)
+        slots.append(name)
+    n_bigs = r.unpack("<I")[0]
+    if n_bigs >= MAX_BIGS:
+        raise DltError("%d big things" % n_bigs)
+    bigs, homes = [], set()
+    for _ in range(n_bigs):
+        name, stuff = r.name(), r.name()
+        mat, hx, hy, hz, home = r.unpack("<H3fH")
+        if stuff not in STUFF or mat >= len(materials) or min(hx, hy, hz) <= 0 or home >= n_slots or home in homes:
+            raise DltError("big thing %s: one that the game refuses (%s, slot %d)" % (name, stuff, home))
+        homes.add(home)
+        bigs.append(name)
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), moments=moments[1:].tolist(), triangles_only=tri_only,
-               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheets=sheets, bytes=len(data))
+               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheets=sheets, slots=slots, bigs=bigs, bytes=len(data))
     return out

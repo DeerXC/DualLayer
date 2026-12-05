@@ -2,7 +2,9 @@
 // Rule:      at most one prompt. For E, in order of importance: a thing of the past within reach that is still shut
 //            (OPEN, PUSH, TAKE, GIVE or READ, as its verb says; only in the past, because in the present a handle does
 //            nothing, except a mark, which is read in either moment); the lantern set down far away (CALL THE LANTERN, dimmed: a reminder); the lantern
-//            within reach (TAKE); the lantern in hand on the ground in the past (PUT DOWN, dimmed). Last, and only when
+//            within reach (TAKE); a big thing within reach in the past (CARRY: the lantern is set down for it); the
+//            lantern in hand on the ground in the past (PUT DOWN, dimmed). While a big thing is carried, only PLACE at a
+//            free slot within reach, or READ at a mark. Last, and only when
 //            there is nothing for E: TAB SWITCH WORLD, offered to a player who has not switched the moment yet (the
 //            first lesson), and after it M MAP, offered to a player who has walked a while and has not opened the map
 //            yet. Nothing while the body does not walk or is sinking.
@@ -24,6 +26,8 @@ enum class Kind
     Recall, ///< the lantern, set down far away: back to the hand
     Switch, ///< TAB: the first lesson of the game
     Map,    ///< M: the plan on two sheets of tracing paper
+    Carry,  ///< a big thing, in the past: into both hands (scene/Carry.h)
+    Place,  ///< the big thing in the hands, onto the free slot within reach
     Count
 };
 
@@ -62,6 +66,10 @@ constexpr Text TextOf(Kind k)
         return {"TAB", "SWITCH WORLD"};
     case Kind::Map:
         return {"M", "MAP"};
+    case Kind::Carry:
+        return {"E", "CARRY"};
+    case Kind::Place:
+        return {"E", "PLACE"};
     case Kind::Count:
         break;
     }
@@ -80,6 +88,9 @@ struct Input
     bool grounded = false;    ///< the body stands on something
     bool offerSwitch = false; ///< the player has not switched the moment yet and has had time to find out how
     bool offerMap = false;    ///< the player has walked a while and has never opened the map
+    bool carrying = false;    ///< a big thing is in the hands
+    bool carryInReach = false; ///< a big thing on a slot within reach (the hands empty)
+    bool placeInReach = false; ///< carrying, and a free slot within reach
 };
 
 struct Shown
@@ -95,6 +106,14 @@ constexpr Shown Choose(const Input& in)
     {
         return {};
     }
+    if (in.carrying)
+    {
+        if (in.placeInReach && in.layer == 0 && in.grounded)
+        {
+            return {Kind::Place, 1.0f};
+        }
+        return in.thing == Kind::Read ? Shown{Kind::Read, 1.0f} : Shown{};
+    }
     if (in.thing != Kind::Count && (in.layer == 0 || in.thing == Kind::Read))
     {
         return {in.thing, 1.0f};
@@ -106,6 +125,10 @@ constexpr Shown Choose(const Input& in)
     if (!in.lanternCarried && in.lanternInReach)
     {
         return {Kind::Take, 1.0f};
+    }
+    if (in.carryInReach && in.layer == 0 && in.grounded)
+    {
+        return {Kind::Carry, 1.0f};
     }
     if (in.lanternCarried && in.layer == 0 && in.grounded)
     {

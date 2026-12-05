@@ -53,6 +53,7 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 | `scene/Player.h` | the walking body: walk, sprint, jump, step up, clamber, landing |
 | `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read |
 | `scene/Lantern.h` | the circle of A that the lantern keeps in B |
+| `scene/Carry.h` | big things carried in both hands and put on slots; what stands on a slot in B, by the ledger |
 | `scene/Ledger.h` | what twelve years do, as a table and one function |
 | `scene/Notebook.h` | the pages of the questions and the lines read |
 | `scene/Guidance.h`, `Flame.h` | the embers and H |
@@ -71,6 +72,8 @@ Every polygon carries a moment mask (A = 1, B = 2, both = 3). `TownData::BakeLay
 **The switch.** `LayerRipple` times it. During a ripple both moments are drawn into two off-screen pictures with their own depth, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring.
 
 **The things.** A thing from the town file has a verb (open, push, take, give, read), its moments and its boxes in each state. E at a thing in A changes it in A and B together; in B only marks are read. An opening that would close on the body is refused.
+
+**Big things and slots.** The town file (version 9) lists slots (a place, a turn, its facts: soil, sun, roof, wall, sea; whether it spans a gap) and big things (stuff, size, home slot). `Carry` keeps which slot each big thing is on; a thing in B is what `ledger::Age` makes of its stuff on that slot's facts. Its boxes are a second group of extra solids in `Moments`, so they never overwrite those of the things. A rotted plank across a gap leaves two stubs at its ends, not a stain in the air.
 
 ## Collision and the walking body
 

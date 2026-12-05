@@ -14,6 +14,7 @@ What was made, why, what is next and what is at risk, by milestone, and the open
 - **Proof without a GPU.** 26 C++ logic tests and the Python tests of the map tool; a route solver that plays the island with two bodies at every stage; every stair walked by the real body; `tools/check.ps1` for tests, builds, a scripted play and a repository check.
 
 - **The switch belongs to the lantern** (2026-12-06): Tab works only with the lantern in the hand or inside its circle (`Lantern::LetsSwitch`, `tests/test_lantern.cpp`); a refusal says THE LANTERN IS BACK THERE. Calling the lantern back from afar is off by default (`[lantern] recall`).
+- **Big things and slots** (2026-12-06): slots and big things in the town file (version 9), carried in both hands in A and put only on a slot (`scene/Carry.h`, `tests/test_carry.cpp`); what stands in B is decided by the ledger from the stuff and the slot's facts, the first part of KI-19. The island has no slots yet; the planks of P1 come next.
 
 ### Why
 
@@ -57,7 +58,7 @@ What was made, why, what is next and what is at risk, by milestone, and the open
 | KI-29 | The feel of the body and the figure have not been played or built with MSVC; they may feel heavy or floaty or cost frame time. | Play E-38 in [Build](docs/BUILD.md) and tune `[player]`. |
 | KI-23 | The rain's last pass (sea, halos, rills) has not been seen; `rain.hlsl` has not been compiled with fxc. | Play E-37 and tune `[rain]`. |
 | KI-17 | Shadows, lamps, the first frame and the map have not been seen in the game. | Play E-1, E-21, E-22 and tune `[lighting]`. |
-| KI-19 | B is written by hand in the town file instead of computed by the ledger. | Write the facts of each place into the town file and draw B from the ledger. |
+| KI-19 | B is written by hand in the town file instead of computed by the ledger. | Big things on slots now follow the ledger (`Carry`); the props and things of B are still written by hand. Move them to slots where a puzzle needs it. |
 | KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |
 | KI-40 | The overlay font has no Japanese; lines and the notebook are English capitals. | A font of the few hundred glyphs needed, before the first question is shown. |
 | KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |

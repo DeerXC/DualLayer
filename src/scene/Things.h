@@ -110,6 +110,12 @@ class Things
     {
         return i < m_open.size() && m_open[i];
     }
+    /// The 12 triangles of box `b` added to `m` (used by scene/Carry.h too, so that every box of the town is made one way).
+    static void AddBoxTo(TriMesh& m, const ThingBox& b)
+    {
+        AddBox(m, b);
+    }
+
     /// A wall or a thing to push is solid; a paper to take and a mark to read are only seen.
     static bool IsSolid(Verb verb)
     {

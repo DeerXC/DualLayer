@@ -5,8 +5,9 @@
 //            circle, and out of a triangle of B when that point lies outside it. So a floor of A ends at the edge of
 //            the circle under the centre of the ball, as the picture ends there (shaders/models.hlsl LanternClip). In A
 //            the circle changes nothing.
-// Extra:     the things that change (scene/Things.h) add small solids to a moment (SetExtra): the boxes of their state
-//            now. They follow the same rule as the town's own triangles.
+// Extra:     the things that change (scene/Things.h) and the big things (scene/Carry.h) add small solids to a moment
+//            (SetExtra, each to its own group): the boxes of their state now. They follow the same rule as the town's
+//            own triangles.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_lantern.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -57,12 +58,18 @@ class Moments
         return m_circle;
     }
     /// The solids of the things in `layer` as they are now (scene/Things.h ApplyTo). They must outlive this.
-    void SetExtra(int layer, const std::vector<const TriMesh*>& meshes)
+    /// The extra solids of `layer` from one source: group 0 the things that change (scene/Things.h), group 1 the big
+    /// things (scene/Carry.h). A source sets only its own group, so neither takes away the other's.
+    void SetExtra(int layer, const std::vector<const TriMesh*>& meshes, int group = 0)
     {
-        if (layer == 0 || layer == 1)
+        if ((layer != 0 && layer != 1) || (group != 0 && group != 1))
         {
-            m_extra[static_cast<std::size_t>(layer)] = meshes;
+            return;
         }
+        const std::size_t l = static_cast<std::size_t>(layer);
+        m_group[static_cast<std::size_t>(group)][l] = meshes;
+        m_extra[l] = m_group[0][l];
+        m_extra[l].insert(m_extra[l].end(), m_group[1][l].begin(), m_group[1][l].end());
     }
     /// Moves the centre `c` of a ball of radius `r` out of what is solid in `layer`. Returns how far it moved.
     float PushOut(Vec3& c, float r, int layer) const
@@ -291,7 +298,8 @@ class Moments
 
   private:
     std::array<const TriMesh*, 2> m_mesh{nullptr, nullptr};
-    std::array<std::vector<const TriMesh*>, 2> m_extra;
+    std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: every group together
+    std::array<std::array<std::vector<const TriMesh*>, 2>, 2> m_group; ///< [group][layer]
     Circle m_circle;
 };
 } // namespace dl::town

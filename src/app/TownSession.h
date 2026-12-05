@@ -39,6 +39,7 @@
 #include "render/OverlayBatch.h"
 #include "scene/Avatar.h"
 #include "scene/Camera.h"
+#include "scene/Carry.h"
 #include "scene/EyeFollow.h"
 #include "scene/Guidance.h"
 #include "scene/Lantern.h"
@@ -136,6 +137,7 @@ class TownSession
     Player m_player;
     town::Lantern m_lantern; ///< carried, or set down in A (scene/Lantern.h)
     town::Things m_things;   ///< the things that change: opened in A, the trace in B (scene/Things.h)
+    town::Carry m_carry;     ///< the big things: carried in A, put on slots, aged by the ledger in B (scene/Carry.h)
     town::Traces m_traces;
     town::Guidance m_guidance;
     town::MapMemory m_memory;

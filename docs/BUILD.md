@@ -40,7 +40,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Shift | sprint |
 | Space | jump. Walking into a ledge up to 2.0 m high climbs it (no key) |
 | Tab | switch between A (the past) and B (the present), with the lantern in the hand or inside its circle; a switch into something solid, or with the lantern left behind, is refused |
-| E | use what the prompt names: open, push, take, give or read; else set the lantern down (in A) or take it up. With `[lantern] recall = true`, E also calls a lantern back from 8 m or more |
+| E | use what the prompt names: open, push, take, give, read, carry or place (a big thing, in A, on a slot); else set the lantern down (in A) or take it up. With `[lantern] recall = true`, E also calls a lantern back from 8 m or more |
 | J | notebook |
 | M | map (Tab turns the other sheet up, E places a marker) |
 | H | ask the lantern for help |
@@ -72,6 +72,7 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 | E-39 | T2 crate | in A push the crate down the slip, Tab, climb in B | the stone left by the crate is the step up to the office's upper door |
 | E-40 | Clamber | walk into ledges and walls of several heights | ledges up to 2.0 m are climbed; walls of 2.6 m or more and the heap are not |
 | E-43 | Lantern and Tab | in A put the lantern down, Tab inside its circle, Tab back, walk 10 m away, Tab | inside the circle Tab works; away from it the ripple turns back and THE LANTERN IS BACK THERE shows; taken up, Tab works anywhere |
+| E-44 | Big things | in A, with the lantern in the hand, E at a big thing; walk to an empty slot, E; Tab beside the lantern | the lantern is set down first, CARRY then PLACE shows; off a slot NO PLACE FOR IT HERE; Tab is refused while carrying (PUT IT DOWN FIRST); in B the thing stands, or is gone, as the ledger says |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
 
 ## The map tool
