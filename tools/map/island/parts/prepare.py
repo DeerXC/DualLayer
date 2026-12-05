@@ -3,6 +3,8 @@
     P1  two planks on the quay in front of the second shed, one raw (pale), one tarred (black); a slot across the roofs of the first two sheds. In A the roof of the
         second shed is whole and the rack of nets shuts the first one off (roofs.net_rack); in B the second has fallen in (ruins.middle_shed_b) and only the tarred
         plank still spans the gap: the way to the net loft and Mira's letter.
+    P2  the woman's pot with an olive seed, on a stone step in the shade at the west end of her house; another step in the sun by her door. In the sun the seed is an
+        old olive in B (Carry.h draws it from the tree of the ledger): a limb and a crown, climbed to her line and a look over the harbour.
 A slot is (name, (x, y, z), yaw, the names of its sites (soil, sun, roof, wall, sea: scene/Ledger.h), spans) and a big thing (name, stuff (a name of Ledger.h), colour, (half length, half thickness, half width), home slot), in the plan of the island
 (x east, y north, z up; the yaw turns the length of a thing from x toward y); the exporter turns them into the game's.
 """
@@ -11,7 +13,9 @@ import math
 import numpy as np
 
 from .. import lots, spec
-from .blocks import Frame
+from ..lots import quay_frame
+from ..mesh import P
+from .blocks import Frame, tone
 
 
 def plank_ends():
@@ -19,6 +23,29 @@ def plank_ends():
     tag = {b['tag']: b for b in lots.named_buildings() if b.get('tag')}
     p = spec.PLANK
     return Frame(tag['shed1']).pt(*p['west']), Frame(tag['shed2']).pt(*p['east'])
+
+
+def olive_frame():
+    """(at, angle): the point (u, v) of spec.OLIVE in the frame of the roof house by the sea stair, and the angle of its front."""
+    t, n, o = quay_frame(spec.OLIVE['x'])
+    return (lambda u, v: o + t * u + n * v), math.atan2(t[1], t[0])
+
+
+def olive_slot(key):
+    """(x, y, z) of the top of the step of spec.OLIVE[key] ('shade' or 'sun')."""
+    at, _ang = olive_frame()
+    p = at(*spec.OLIVE[key])
+    return float(p[0]), float(p[1]), spec.QUAY_Z + spec.OLIVE['step'][2]
+
+
+def olive_steps(mesh):
+    """The two stone steps of P2 by the woman's house, in both moments: a step (0.4 m) from the quay."""
+    _at, ang = olive_frame()
+    su, sv, h = spec.OLIVE['step']
+    with mesh.part('stone'):
+        for key in ('shade', 'sun'):
+            x, y, z = olive_slot(key)
+            mesh.box((x, y, spec.QUAY_Z + h / 2), (su, sv, h), ang, tone(P['stone'], 0.85), tone(P['stone'], 0.6))
 
 
 def slots_and_bigs():
@@ -33,8 +60,14 @@ def slots_and_bigs():
     quay = math.atan2(s2.t[1], s2.t[0])
     slots = [('P1 raw plank', (*s2.pt(*p['homes'][0]), spec.QUAY_Z), quay, ('sun', 'sea'), False),
              ('P1 tarred plank', (*s2.pt(*p['homes'][1]), spec.QUAY_Z), quay, ('sun', 'sea'), False),
-             ('P1 across the roofs', (*mid, spec.SHEDROOF_Z), math.atan2(d[1], d[0]), ('sun',), True)]
+             ('P1 across the roofs', (*mid, spec.SHEDROOF_Z), math.atan2(d[1], d[0]), ('sun',), True),
+             ('P2 in the shade', olive_slot('shade'), olive_frame()[1], ('soil',), False),
+             ('P2 on the sunny step', olive_slot('sun'), olive_frame()[1], ('soil', 'sun'), False)]
     slots = [(n, tuple(float(c) for c in at), float(yaw), sites, spans) for n, at, yaw, sites, spans in slots]
     bigs = [('raw plank', 'raw timber', 'plank', half, 0),
-            ('tarred plank', 'tarred timber', 'tar', half, 1)]
+            ('tarred plank', 'tarred timber', 'tar', half, 1),
+            ('olive pot', 'olive seed', 'pot', (0.28, 0.3, 0.28), 3)]
     return slots, bigs
+
+
+TREE_COLOURS = ('olive', 'leaves')     # the materials Carry.h draws a grown tree in, by name

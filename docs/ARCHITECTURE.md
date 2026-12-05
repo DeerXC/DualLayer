@@ -53,7 +53,7 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 | `scene/Player.h` | the walking body: walk, sprint, jump, step up, clamber, landing |
 | `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read |
 | `scene/Lantern.h` | the circle of A that the lantern keeps in B |
-| `scene/Carry.h` | big things carried in both hands and put on slots; what stands on a slot in B, by the ledger |
+| `scene/Carry.h` | big things carried in both hands and put on slots; what stands on a slot in B, by the ledger (a seed that grew: its tree) |
 | `scene/Ledger.h` | what twelve years do, as a table and one function |
 | `scene/Notebook.h` | the pages of the questions and the lines read |
 | `scene/Guidance.h`, `Flame.h` | the embers and H |

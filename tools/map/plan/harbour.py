@@ -37,6 +37,11 @@ def uv(b, u0, u1, v0, v1):
     return Polygon([f.pt(u0, v0), f.pt(u1, v0), f.pt(u1, v1), f.pt(u0, v1)])
 
 
+def uv_at(at, u0, u1, v0, v1):
+    """The outline of a rectangle of a frame given as its point function at(u, v)."""
+    return Polygon([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)])
+
+
 def ramp_z(b, u0, u1, v0, v1, z0, z1):
     """The height of a ramp across a building's frame: its axis (the middle of u, from v0 to v1) and the heights at its ends."""
     f = Frame(b)
@@ -133,7 +138,17 @@ def slice_plan():
     cr1, cr2 = spec.CRATES
     crate1 = Platform('crate1', uv(s2, cr1['u0'], cr1['u1'], cr1['v0'], cr1['v1']), cr1['top'], H, 'block', 'A', "the fair's crates, the first step of the ladder")
     crate2 = Platform('crate2', uv(s2, cr2['u0'], cr2['u1'], cr2['v0'], cr2['v1']), cr2['top'], H, 'block', 'A', 'the second crates, against the shed')
-    P += [sea_roof, shed1, loft, shed2, shed2_b, plank, shed3, e_ramp, e_top, roof_stair, crate1, crate2]
+    # P2: in the sun the seed is an old olive in B: a limb beside its crown, each a ledge over the one below (the tree of Ledger.h, drawn by Carry.h)
+    oat, oang = prepare.olive_frame()
+    sun = spec.OLIVE['sun']
+    foot = spec.QUAY_Z + spec.OLIVE['step'][2]
+    limb = Platform('olive_limb', uv_at(oat, sun[0] + 1.0, sun[0] + 2.2, sun[1] - 0.6, sun[1] + 0.6), foot + spec.OLIVE['crown'] / 2, H, 'deck', 'B',
+                    'the low limb of her olive', after='olive', contact=False)
+    crown = Platform('olive_crown', uv_at(oat, sun[0] - 1.0, sun[0] + 1.0, sun[1] - 1.0, sun[1] + 1.0), foot + spec.OLIVE['crown'], H, 'deck', 'B',
+                     'the crown of her olive', after='olive', contact=False)
+    P += [sea_roof, shed1, loft, shed2, shed2_b, plank, shed3, e_ramp, e_top, roof_stair, crate1, crate2, limb, crown]
+    E += [Edge('quay_e', 'olive_limb', 'climb', tuple(oat(sun[0] + 1.6, sun[1])), 'B', 'olive', 'onto the low limb'),
+          Edge('olive_limb', 'olive_crown', 'climb', tuple(oat(sun[0] + 0.9, sun[1])), 'B', 'olive', 'onto the crown')]
     E += [Edge('shed1', 'loft', 'door', tuple(Frame(s1).pt(0, l['v0'])), name='the door of the net loft'),
           Edge('roof_stair', 'shed3', 'step', (35.5, -15.3), 'A', name='the foot of the little stair'),
           Edge('roof_stair', 'e_top', 'step', (35.5, -15.3), 'B', name='the foot of the little stair, on the back of the fallen east shed'),
@@ -168,6 +183,7 @@ def slice_plan():
 
     acts = [Act('crate', 'quay_e', 'push the ballast crate along the old cradle to the foot of the upper door (T2)'),
             Act('plank', 'shed2', 'lay the tarred plank across the roofs of the first two sheds (P1)'),
+            Act('olive', 'quay_e', "carry the woman's pot to the sunny step by her door (P2)"),
             Act('crew list', 'office_g', 'take the crew list of the Alba from the desk (Q1)'),
             Act('gate', 'quay_w', 'give the crew list to the lock keeper; he opens the gate himself (Q1)', ('crew list',), 'Q1'),
             Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair (Q2)", answers='Q2')]

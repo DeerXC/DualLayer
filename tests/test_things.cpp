@@ -440,7 +440,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startLayer == 1); // the present
-    CHECK(t.things.size() == 39); // the eight of the first question, the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the olive pot, the third question and the fourth
+    CHECK(t.things.size() == 39); // the eight of the first question, the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the third question and the fourth
     struct Want
     {
         const char* name;
@@ -466,7 +466,7 @@ void TestData()
                          {"mason", town::Verb::Read, "Q2", ""},
                          {"lintel block", town::Verb::Push, "", ""},
                          {"apple crate", town::Verb::Push, "", ""},
-                         {"olive pot", town::Verb::Push, "", ""},
+                         {"olive words", town::Verb::Read, "Q1", ""},
                          {"bell rope", town::Verb::Take, "bell rope", ""},
                          {"bell wheel", town::Verb::Give, "bell rope", ""},
                          {"steps note", town::Verb::Read, "Q3", ""},

@@ -6,7 +6,6 @@ in B the lintel has fallen and the portal is filled to its vault. What is made, 
     lintel block   push the mason's stone block under the lintel, against the jamb beside the prop: in A the block stands there; in B the lintel stands, the fill is gone and the
                    stair is open (the short way from the market to the lanes), the lamp of the hall is lit
     apple crate    the first plan: push a crate of the fair's apples under it: in B the crate is rotted slats with a dark stain on the ground, and the fill stays
-    olive pot      the small favour of the quay (8.6): push the woman's pot of earth into the sun: in B an old olive stands by her lit door
 
 All sizes are those of spec (STALL) and the heights of 7.4: the fill is over 2.6 m (a wall), the block is 0.55 m (a ledge), the slats a step.
 """
@@ -17,7 +16,6 @@ import numpy as np
 from .. import spec
 from ..mesh import P
 from .blocks import tone
-from ..lots import quay_frame
 
 STONE = tuple(np.array(P['stone']) * 0.88)
 
@@ -100,25 +98,4 @@ def stall_things(t):
         thing_box(1, 'A', 'crate', at(f, 0.0, -S['block_b'] + 0.2, z + 0.27), (0.27, 0.27, 0.27), ang),
         thing_box(1, 'B', 'slats', at(f, 0.0, -S['block_b'] + 0.2, z + 0.06), (0.32, 0.3, 0.06), ang),                                  # B: rotted slats and rusted nails ...
         thing_box(1, 'B', 'stain', at(f, 0.0, -S['block_b'] + 0.2, z + 0.01), (0.5, 0.5, 0.01), ang)]))                                  # ... and a dark stain on the ground
-    # --- the small favour of the quay: the pot of the woman with the olive seed
-    out += olive_pot()
     return out
-
-
-def olive_pot():
-    """A pot of earth in the shade at the west end of the roof house by the sea stair; the woman wants it in the sun in front of her door. In B an old olive stands by her lit
-    door (8.6). The frame is that of the house (lots.quay_frame): u along the quay, v from its front toward its back."""
-    O = spec.OLIVE
-    t, nrm, o = quay_frame(O['x'])
-    pt = lambda u, v: o + t * u + nrm * v
-    z = spec.QUAY_Z
-    ang = math.atan2(t[1], t[0])
-    sh, sn, tr, lp = pt(*O['shade']), pt(*O['sun']), pt(*O['tree']), pt(*O['lamp'])
-    return [dict(name='olive pot', verb='push', handle=(float(sh[0] - nrm[0] * 0.6), float(sh[1] - nrm[1] * 0.6), z + 1.0), item='', after='',
-                 text='THE POT STANDS IN THE SUN BY HER DOOR. THE WOMAN LAUGHS AND PRESSES THE SEED INTO THE EARTH.', boxes=[
-        thing_box(0, 'AB', 'pot', (float(sh[0]), float(sh[1]), z + 0.3), (0.28, 0.28, 0.3)),
-        thing_box(1, 'AB', 'pot', (float(sn[0]), float(sn[1]), z + 0.3), (0.28, 0.28, 0.3)),
-        thing_box(1, 'B', 'olive', (float(tr[0]), float(tr[1]), z + 1.1), (0.22, 0.22, 1.1), ang),                                         # B: an old olive: its trunk ...
-        thing_box(1, 'B', 'leaves', (float(tr[0]), float(tr[1]), z + 2.5), (0.9, 0.9, 0.55), ang),                                         # ... its crown ...
-        thing_box(1, 'B', 'lamp', (float(lp[0]), float(lp[1]), z + 2.5), (0.1, 0.1, 0.16), ang),                                           # ... and the lamp of her door, lit
-    ])]

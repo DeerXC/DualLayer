@@ -19,6 +19,7 @@
 //   3. the lantern set down at the pier end in A (T3): the pier end is reached in B
 //   P1. the planks (docs/DESIGN.md 8.1): the net loft is not reached in either moment until the tarred plank lies across the roofs of the first two sheds;
 //      the raw one there is gone in B and leaves the gap open
+//   P2. the pot (8.1): in the shade nothing grows; on the sunny step it is an olive in B, and her line in its crown is reached
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -580,13 +581,20 @@ class Solver
                     }
                 }
             }
-            for (std::size_t k = 0; k < m_carry.Count(); ++k) // the big things on their slots: in A always, in B as the ledger says
+            for (std::size_t k = 0; k < m_carry.Count(); ++k) // the big things on their slots: in A always, in B as the ledger says (a seed that grew: its tree)
             {
                 const int slot = m_carry.SlotOf(k);
-                if (slot >= 0 && (layer == 0 || m_carry.StandsInB(k)))
+                town::ThingBox boxes[town::kTreeBoxes];
+                int n = layer == 1 ? m_carry.TreeBoxes(k, boxes) : 0;
+                const bool ofA = n == 0;                     // a tree is of B only: inside the circle of the lantern it is not there
+                if (n == 0 && slot >= 0 && (layer == 0 || m_carry.StandsInB(k)))
                 {
-                    const town::ThingBox b = m_carry.BoxOn(k, slot);
-                    m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z, b.centre.y + b.half.y, true});
+                    boxes[n++] = m_carry.BoxOn(k, slot);
+                }
+                for (int j = 0; j < n; ++j)
+                {
+                    const town::ThingBox& b = boxes[j];
+                    m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z, b.centre.y + b.half.y, ofA});
                 }
             }
         }
@@ -1028,8 +1036,9 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     const int copy = id("office copy");
     const int carving = id("carving");
     const int letter = id("mira letter");
+    const int words = id("olive words");
     const int log = id("alba's log");
-    if (crate < 0 || paper < 0 || gate < 0 || diary < 0 || copy < 0 || carving < 0 || letter < 0 || log < 0)
+    if (crate < 0 || paper < 0 || gate < 0 || diary < 0 || copy < 0 || carving < 0 || letter < 0 || words < 0 || log < 0)
     {
         return;
     }
@@ -1059,6 +1068,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.HandleReached(crate));                             // the ballast crate at the head of the slip, in A
     TALLY(MarkReached(s, diary, 1));                           // the diary in B: a clue that needs nothing
     TALLY(!MarkReached(s, letter, 0) && !MarkReached(s, letter, 1)); // the net loft: the rack of nets in A, the gap of the fallen roof in B
+    TALLY(!MarkReached(s, words, 1));                                // the crown of her olive: no tree yet
     TALLY(!MarkReached(s, copy, 1));                           // the upper room: a wall of 2.8 m, and no stone yet
     TALLY(!s.Reached(pierEnd, 1.5f, 1) && !MarkReached(s, carving, 1)); // the pier end in B: the last 4.6 m are gone
     TALLY(!s.Reached(berth, 1.2f, 1) && !MarkReached(s, log, 1));       // the Alba is not there before Q1
@@ -1158,8 +1168,8 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(!s.Reached(spot, 1.0f, 1, 0.3f));                          // without it the floor is not there in B
 
     // stage P1 (docs/DESIGN.md 8.1, 3.10): a plank across the roofs of the first two sheds. The raw one is gone in B; the tarred one spans the gap to the net loft
-    TALLY(t.slots.size() == 3 && t.bigs.size() == 2);
-    if (t.slots.size() != 3 || t.bigs.size() != 2)
+    TALLY(t.slots.size() == 5 && t.bigs.size() == 3);
+    if (t.slots.size() != 5 || t.bigs.size() != 3)
     {
         return;
     }
@@ -1174,6 +1184,14 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     Report(s, "the tarred plank across", tally);
     TALLY(MarkReached(s, letter, 1));                                // in B over the plank (and from there in A too, by a switch in the loft)
     TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "lantern at the cellar", "plank"}, tally, "the tarred plank across"));
+
+    // stage P2 (docs/DESIGN.md 8.1): the woman's pot on the sunny step by her door is an old olive in B, its crown a step and a ledge over the quay
+    TALLY(!MarkReached(s, words, 1));                                // on the step in the shade it came to nothing
+    TALLY(s.Move(2, 4));
+    s.Flood(t.spawn, t.startLayer);
+    Report(s, "the pot in the sun", tally);
+    TALLY(MarkReached(s, words, 1));
+    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "lantern at the cellar", "plank", "olive"}, tally, "the pot in the sun"));
 }
 
 } // namespace

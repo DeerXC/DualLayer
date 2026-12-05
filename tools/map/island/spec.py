@@ -53,8 +53,10 @@ STALL = dict(s=2.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_t
              pile=(24.0, -8.4), apples=(21.0, -8.5),                 # s: along the stair; b: across it (to the left of the way up); the mason's pile and the crate of apples on the square
              houses=(2.7, 8.7), west_d=3.5, east_d=2.8)       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths
 
-# --- the small favour of the quay (8.6): the pot of the woman with the olive seed, at the roof house by the sea stair; (u, v) in the frame of that house (lots.quay_frame)
-OLIVE = dict(x=20.3, shade=(-1.9, -0.5), sun=(0.9, -1.8), tree=(1.6, -0.5), lamp=(0.2, -0.12), woman=(2.0, -1.2))
+# --- P2 (DESIGN 8.1): the woman's pot with an olive seed, at the roof house by the sea stair; (u, v) in the frame of that house (lots.quay_frame). The pot stands on one of two
+# stone steps by her house (step: its size along u and v, its height): one in the shade at its west end, one in the sun by her door. Only the sun makes it a tree (Ledger.h)
+OLIVE = dict(x=20.3, shade=(-1.9, -0.7), sun=(0.9, -1.8), woman=(2.0, -1.2), step=(1.2, 1.0, 0.4),
+             crown=2.4)       # the crown of the olive over its foot: the last place to stand of its tree in Ledger.h (tests/test_island.py holds them equal)
 
 CRYPT_Z = 15.0           # the floor of the crypt, 9.4 m under the floor of the nave: a hall at the end of the cave stair, under the headland
 

@@ -6,7 +6,7 @@ from shapely.geometry import Point
 from shapely.geometry import box as sbox
 
 from . import finds, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import church, edges, fair, harbour, houses, landmarks, lighthouse, planting, q1, q2, q4, roofs, ruins, scenes, underground
+from .parts import church, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, q1, q2, q4, roofs, ruins, scenes, underground
 
 
 def build_world():
@@ -91,6 +91,7 @@ def objects(t, blds, moment, sh):
     shed = tagged['shed1']
     roofs.loft(m, shed, moment, np.random.default_rng(31))
     roofs.net_poles(m, shed, moment)
+    prepare.olive_steps(m)
     roofs.orchard(m, np.random.default_rng(32))
     if moment == 'A':
         roofs.crate_ladder(m, tagged['shed2'], np.random.default_rng(33))

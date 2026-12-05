@@ -102,7 +102,7 @@ def read_things():
             continue
         x, y = f.xy
         z = f.z
-        if f.kind == 'person':          # a person's line: a mark the size of a coin at his feet, which his own figure hides
+        if f.kind == 'person' or f.args.get('coin'):    # a person's line: a mark the size of a coin at the feet, which the figure (or the leaves) hides
             boxes = [(0, m, 'mark', (x, y, z + 0.03), (0.02, 0.02, 0.02), 0.0) for m in ('A', 'B') if m in f.moments]
         else:
             boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]

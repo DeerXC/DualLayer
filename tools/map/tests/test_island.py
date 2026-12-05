@@ -123,6 +123,15 @@ class IslandTest(unittest.TestCase):
         pier = next(s for s in summary["streets"] if s[0] == "the pier")
         self.assertEqual((pier[1] >> 2) & 3, 3)           # open in both moments
 
+    def test_the_crown_of_the_olive_is_the_ledger_s(self):
+        """spec.OLIVE['crown'] (where the plan and the finds put the crown of P2) is the last place to stand of the olive in src/scene/Ledger.h."""
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+        src = open(os.path.join(root, "src", "scene", "Ledger.h"), encoding="utf-8").read()
+        m = re.search(r'\{TreeKind::Olive, Stuff::OliveSeed, [0-9.]+f, [0-9.]+f, \{([^}]*)\}\}', src)
+        self.assertIsNotNone(m)
+        stands = [float(x.strip().rstrip('f')) for x in m.group(1).split(',')]
+        self.assertAlmostEqual(stands[-1], spec.OLIVE['crown'])
+
     def test_the_stuff_of_big_things_is_the_ledger_s(self):
         # dlt.STUFF writes the stuff of a big thing by name; the game knows it by src/scene/Ledger.h Name(Stuff), in the
         # order of the enum: the two lists are one list

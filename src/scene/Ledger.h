@@ -202,8 +202,8 @@ inline Table MakeTable()
     };
     // The numbers of the trees: a rise between two places to stand is a step of docs/DESIGN.md 11 (at most `maxRise`)
     t.trees = {
-        // olive: a crown to step onto from a ledge of 1.2 m; fig: limbs, a stair of three; vine: footholds, a ladder
-        {TreeKind::Olive, Stuff::OliveSeed, 2.4f, 1.2f, {2.4f}},
+        // olive: a low limb, then the crown; fig: limbs, a stair of three; vine: footholds, a ladder
+        {TreeKind::Olive, Stuff::OliveSeed, 2.4f, 0.0f, {1.2f, 2.4f}},
         {TreeKind::Fig, Stuff::FigSeed, 4.0f, 0.0f, {1.2f, 2.3f, 3.4f}},
         {TreeKind::Vine, Stuff::VineSeed, 6.0f, 0.0f, {1.2f, 2.4f, 3.6f, 4.8f, 6.0f}},
     };

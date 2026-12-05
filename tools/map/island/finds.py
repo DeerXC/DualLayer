@@ -80,9 +80,14 @@ def harbour():
     a(F('hut supper', 'story', -27.0, -23.0, 1.6, 'A', "the lock keeper's supper on the table, Mira's chair pulled out", prop='table_supper', plates=2))
     a(F('hut shelf', 'story', -27.0, -23.0, 1.6, 'B', "his shelf of drowned things: a boot, a bottle, a child's shoe", prop='shelf'))
     a(F("alba's log", 'reward', -15.0, -30.95, 1.2, 'B', "the Alba's log on her deck, once the gate is open (the thing `alba's log`, parts/q1.py)", 'Q4', after='gate'))
-    a(F('seed woman', 'person', ox, oy, 1.0, 'A', 'the woman with an olive seed and a pot of earth, and no sun where she lives (the small favour of 8.6)', prop='person', coat='woman', facing=3.0,
+    a(F('seed woman', 'person', ox, oy, 1.0, 'A', 'the woman with an olive seed and a pot of earth, and no sun where she lives (P2)', prop='person', coat='woman', facing=3.0,
         read='THE WOMAN: A SEED FROM MY MOTHER\'S TREE, AND NO SUN WHERE I LIVE.'))
-    a(F('olive pot', 'story', ox, oy, 1.0, 'A', 'the pot of earth (the thing `olive pot`, parts/q2.py): in the shade; pushed into the sun, an old olive stands by her lit door in B'))
+    sx, sy = olive_xy('sun')
+    crown = spec.QUAY_Z + spec.OLIVE['step'][2] + spec.OLIVE['crown']
+    a(F('olive pot', 'act', *olive_xy('shade'), 1.4, 'A', 'her pot of earth on the step in the shade; carried to the sunny step by her door, it is an old olive in B (P2, parts/prepare.py)'))
+    a(F('olive words', 'mark', sx, sy, crown, 'B', 'her line, read in the crown of the olive she planted (a mark the size of a coin)', 'Q1', after='olive', coin=True,
+        read='THE OLD WOMAN, UNDER HER TREE: I PRESSED THE SEED IN THAT NIGHT. ALL NIGHT THE ALBA SOUNDED HER HORN OUTSIDE THE SHUT GATE.'))
+    a(F('olive crown view', 'view', sx, sy, crown, 'B', 'the harbour from the crown of her olive', after='olive'))
     # ---- the harbour office
     a(F('order book', 'clue', 0.2, -13.0, 3.8, 'B', "the harbourmaster's order book, open at that night", 'Q1', read="ORDER BOOK: AFTER SUNSET THE SEA GATE IS SHUT. NO EXCEPTIONS. BY ORDER.", after='crate'))
     a(F('office stove', 'story', 4.2, -13.0, 1.0, 'AB', 'the stove of the office: a kettle (A), cold ashes and a mended chair (B)', prop='stove'))

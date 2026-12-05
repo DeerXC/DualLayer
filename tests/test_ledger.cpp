@@ -545,9 +545,9 @@ void TestTrees()
     }
     CHECK(olive->kind == TreeKind::Olive && fig->kind == TreeKind::Fig && vine->kind == TreeKind::Vine);
     CHECK(olive->top == 2.4f && fig->top == 4.0f && vine->top == 6.0f);
-    // the olive is a step: a crown of 2.4 m taken from a ledge of 1.2 m; the fig a stair of three; the vine a ladder
-    // to 6 m
-    CHECK(olive->from == 1.2f && olive->stands.size() == 1 && olive->stands[0] == 2.4f);
+    // the olive is a low limb and a crown of 2.4 m, climbed from the ground; the fig a stair of three; the vine a
+    // ladder to 6 m
+    CHECK(olive->from == 0.0f && olive->stands.size() == 2 && olive->stands[0] == 1.2f && olive->stands[1] == 2.4f);
     CHECK(fig->from == 0.0f && fig->stands.size() == 3 && vine->from == 0.0f && vine->stands.size() == 5);
     CHECK(vine->stands.back() == 6.0f && fig->stands.back() <= fig->top && olive->stands.back() <= olive->top);
     // every rise is a step of docs/DESIGN.md 11 (at most 1.2 m on the main path), and each tree can be climbed from its

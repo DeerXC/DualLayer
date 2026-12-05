@@ -8,8 +8,10 @@
 //            would be where the body is. While a big thing is carried, Tab is refused (the caller asks Carrying).
 // B:         ledger::Age of what the thing is made of at the sites of its slot. What still holds (it stands, a heap,
 //            iron stuck shut) is the same box in B, solid, in the colour of its material in B; what is gone leaves a
-//            dark stain on the floor, which is not solid (over a gap, two stubs at the ends where it rested). Trees and the other outcomes come with the stations that use
-//            them (docs/DESIGN.md 8.1, P2); until then they are drawn as what stands.
+//            dark stain on the floor, which is not solid (over a gap, two stubs at the ends where it rested). A seed that
+//            grew is a tree on its slot: a trunk and a slab for each place to stand of its ledger::TreeDef (a limb, the
+//            crown), solid, in the materials named "olive" (wood) and "leaves" of the town file (P2). The other outcomes
+//            come with the stations that use them; until then they are drawn as what stands.
 // Solid:     the boxes go to Moments as group 1 of its extra solids (Things has group 0).
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_carry.cpp).
 // UNITS: metres, radians. Space: left-handed, +Y up.
@@ -33,6 +35,11 @@ inline constexpr float kBigReach = 1.2f;   ///< UNITS: metres from the feet to t
 inline constexpr float kBigReachUp = 1.5f; ///< UNITS: metres the floor of a slot may lie over or under the feet
 inline constexpr float kStubShare = 0.08f; ///< the part of its length at each end that a rotted plank over a gap leaves
 inline constexpr float kStainHalf = 0.01f; ///< UNITS: metres: half the thickness of the stain that a rotted thing leaves
+inline constexpr float kTrunkHalf = 0.18f; ///< UNITS: metres: half the width of the trunk of a grown tree
+inline constexpr float kLimbHalf = 0.6f;   ///< UNITS: metres: half the width of a limb to stand on (a body is 0.7 m)
+inline constexpr float kCrownHalf = 1.0f;  ///< UNITS: metres: half the width of the crown, the last place to stand
+inline constexpr float kSlabHalf = 0.15f;  ///< UNITS: metres: half the thickness of a limb or the crown
+inline constexpr int kTreeBoxes = 6;       ///< the trunk and at most five places to stand (the vine of the ledger)
 
 class Carry
 {
@@ -60,6 +67,12 @@ class Carry
             m_at.push_back(b.home);
         }
         m_mesh.assign(town.bigs.size() * 2, TriMesh{});
+        m_wood = m_leaves = -1;
+        for (std::size_t k = 0; k < town.materials.size(); ++k)
+        {
+            m_wood = town.materials[k].name == "olive" ? static_cast<int>(k) : m_wood;
+            m_leaves = town.materials[k].name == "leaves" ? static_cast<int>(k) : m_leaves;
+        }
         Rebuild();
     }
 
@@ -278,6 +291,18 @@ class Carry
             {
                 out[count++] = Object(box, b.material, 0, scene::kLayerA);
             }
+            ThingBox tree[kTreeBoxes];
+            const int parts = TreeBoxes(i, tree);
+            for (int k = 0; k < parts && count < capacity; ++k)
+            {
+                const int named = k == parts - 1 ? m_leaves : m_wood; // the crown is leaves, the rest wood
+                const std::uint16_t material = named >= 0 ? static_cast<std::uint16_t>(named) : b.material;
+                out[count++] = Object(tree[k], material, 1, scene::kLayerB);
+            }
+            if (parts > 0)
+            {
+                continue;
+            }
             if (StandsInB(i))
             {
                 if (count < capacity)
@@ -318,12 +343,57 @@ class Carry
         return box;
     }
 
+    /// What big thing `i` grew into on its slot, if it grew: the trunk, then a slab for each place to stand of its
+    /// tree, the crown last. Returns how many (0 when it is no tree). The limbs stand out from the trunk along the slot,
+    /// turn about, beyond the crown, so that each is stepped onto from the one below, not hidden under it.
+    int TreeBoxes(std::size_t i, ThingBox* out) const
+    {
+        if (m_town == nullptr || m_at[i] < 0)
+        {
+            return 0;
+        }
+        const ledger::Outcome o = Aged(i);
+        const ledger::TreeDef* d = ledger::FindTree(*m_table, m_town->bigs[i].stuff);
+        if (o.becomes != ledger::Becomes::Tree || d == nullptr || d->stands.empty())
+        {
+            return 0;
+        }
+        const SlotDef& slot = m_town->slots[static_cast<std::size_t>(m_at[i])];
+        const Vec3 foot = slot.at;
+        const float c = std::cos(slot.yaw);
+        const float s = std::sin(slot.yaw);
+        int n = 0;
+        ThingBox trunk;
+        trunk.worlds = 2;
+        trunk.half = {kTrunkHalf, 0.5f * d->top, kTrunkHalf};
+        trunk.centre = {foot.x, foot.y + 0.5f * d->top, foot.z};
+        trunk.yaw = slot.yaw;
+        out[n++] = trunk;
+        const std::size_t last = d->stands.size() - 1;
+        for (std::size_t k = 0; k <= last && n < kTreeBoxes; ++k)
+        {
+            const bool crown = k == last;
+            const float half = crown ? kCrownHalf : kLimbHalf;
+            const float side = (k % 2 == 0) ? 1.0f : -1.0f;
+            const float reach = crown ? 0.0f : side * (kCrownHalf + kLimbHalf); // beside the crown, alternate sides
+            ThingBox slab;
+            slab.worlds = 2;
+            slab.half = {half, kSlabHalf, half};
+            slab.centre = {foot.x + reach * c, foot.y + d->stands[k] - kSlabHalf, foot.z + reach * s};
+            slab.yaw = slot.yaw;
+            out[n++] = slab;
+        }
+        return n;
+    }
+
   private:
     const TownData* m_town = nullptr;
     const ledger::Table* m_table = nullptr;
     std::vector<int> m_at;       ///< [big thing]: its slot, or -1 in the hands
     int m_carried = -1;          ///< the big thing in the hands, or -1
     std::vector<TriMesh> m_mesh; ///< [big thing][layer]: its solid as it lies now
+    int m_wood = -1;             ///< the material named "olive" (the wood of a grown tree), or -1
+    int m_leaves = -1;           ///< the material named "leaves" (its crown), or -1
 
     bool Taken(int slot) const
     {
@@ -338,7 +408,13 @@ class Carry
             {
                 TriMesh& m = m_mesh[i * 2 + static_cast<std::size_t>(layer)];
                 m = TriMesh{};
-                if (m_at[i] >= 0 && (layer == 0 || StandsInB(i)))
+                ThingBox tree[kTreeBoxes];
+                const int parts = layer == 1 ? TreeBoxes(i, tree) : 0;
+                for (int k = 0; k < parts; ++k)
+                {
+                    Things::AddBoxTo(m, tree[k]);
+                }
+                if (parts == 0 && m_at[i] >= 0 && (layer == 0 || StandsInB(i)))
                 {
                     Things::AddBoxTo(m, BoxOn(i, m_at[i]));
                 }

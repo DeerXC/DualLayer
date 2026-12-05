@@ -14,6 +14,8 @@
 //   5. the solids: the big things are group 1 of the extra solids and do not take away group 0 (the things)
 //   6. drawn: in the hands one box in both moments; on a slot one in A and what is left in B
 //   7. a restart puts every big thing back on its home
+//   8. a seed (P2): a pot in the shade comes to nothing; in the sun it is a tree in B, a trunk, a limb at 1.2 m and a
+//      crown at 2.4 m, solid in B only, drawn in the wood and the leaves of the town; back in the shade, no tree
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -262,6 +264,65 @@ void TestReset()
 
 } // namespace
 
+/// A pot with an olive seed, on a slot of soil in the shade, and a slot of soil in the sun (far from the planks).
+void AddPot(World& w)
+{
+    town::Material pot;
+    pot.name = "pot";
+    town::Material wood;
+    wood.name = "olive";
+    town::Material leaves;
+    leaves.name = "leaves";
+    w.data.materials.push_back(pot);
+    w.data.materials.push_back(wood);
+    w.data.materials.push_back(leaves);
+    w.data.slots.push_back({"shade", {-4.0f, 0.0f, -9.0f}, 0.0f, ledger::kSoil, false});
+    w.data.slots.push_back({"sun", {3.0f, 0.0f, -9.0f}, 0.0f, ledger::kSoil | ledger::kSun, false});
+    town::BigDef b;
+    b.name = "olive pot";
+    b.stuff = ledger::Stuff::OliveSeed;
+    b.material = 2;
+    b.half = {0.28f, 0.3f, 0.28f};
+    b.home = 4;
+    w.data.bigs.push_back(b);
+}
+
+/// True when a small ball just over (x, y, z) is held up in `layer`.
+bool SolidAt(const World& w, float x, float y, float z, int layer)
+{
+    Vec3 c{x, y + 0.05f, z};
+    return w.moments.PushOut(c, 0.1f, layer) > 0.01f;
+}
+
+void TestTree()
+{
+    World w;
+    AddPot(w);
+    town::Carry c;
+    c.Init(w.data);
+    c.ApplyTo(w.moments);
+    town::ThingBox tree[town::kTreeBoxes];
+    CHECK(c.Aged(2).becomes == ledger::Becomes::Nothing && c.TreeBoxes(2, tree) == 0); // in the shade: nothing grows
+    CHECK(!SolidAt(w, 3.0f, 2.4f, -9.0f, 1));
+    CHECK(Move(w, c, {-4.0f, 0.0f, -9.7f}, {3.0f, 0.0f, -9.8f}) == R::Put && c.SlotOf(2) == 5);
+    CHECK(c.Aged(2).becomes == ledger::Becomes::Tree && c.TreeBoxes(2, tree) == 3);
+    CHECK(std::fabs(tree[2].centre.y + tree[2].half.y - 2.4f) < 1.0e-4f);           // the crown, last, at 2.4 m
+    CHECK(std::fabs(tree[1].centre.y + tree[1].half.y - 1.2f) < 1.0e-4f);           // the limb at 1.2 m
+    CHECK(std::fabs(tree[1].centre.x - 3.0f) >= town::kCrownHalf + town::kLimbHalf - 1.0e-4f); // beside the crown, not under it
+    CHECK(SolidAt(w, 3.0f, 2.4f, -9.0f, 1) && !SolidAt(w, 3.0f, 2.4f, -9.0f, 0));   // the crown: B only
+    CHECK(SolidAt(w, tree[1].centre.x, 1.2f, -9.0f, 1));                            // the limb, a step under it
+    dl::scene::SceneObject drawn[16];
+    const int n = c.AddDraw(drawn, 0, 16, {0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f});
+    int treeParts = 0;
+    for (int k = 0; k < n; ++k)
+    {
+        treeParts += drawn[k].layerMask == dl::scene::kLayerB && drawn[k].position[0] > 2.0f && drawn[k].position[2] < -8.0f ? 1 : 0;
+    }
+    CHECK(treeParts == 3);
+    CHECK(Move(w, c, {3.0f, 0.0f, -9.7f}, {-4.0f, 0.0f, -9.8f}) == R::Put && c.TreeBoxes(2, tree) == 0);
+    CHECK(!SolidAt(w, 3.0f, 2.4f, -9.0f, 1));
+}
+
 int main()
 {
     TestStart();
@@ -271,6 +332,7 @@ int main()
     TestGroups();
     TestDraw();
     TestReset();
+    TestTree();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

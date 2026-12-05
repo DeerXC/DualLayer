@@ -89,6 +89,8 @@ def slots_of(mats):
     slots, bigs = prepare.slots_and_bigs()
     out_slots = [(n, (at[0], at[2], at[1]), yaw, sum(SITES[s] for s in sites), spans) for n, at, yaw, sites, spans in slots]
     out_bigs = [(n, stuff, mats.thing(colour), half, home) for n, stuff, colour, half, home in bigs]
+    for colour in prepare.TREE_COLOURS:                                # a seed that grows is drawn in these (Carry.h finds them by name)
+        mats.thing(colour)
     return out_slots, out_bigs
 
 
