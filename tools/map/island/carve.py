@@ -76,6 +76,28 @@ def profile(t, d, carved):
     return w
 
 
+def interpolated_height(p, z, q, idx):
+    """The height of the way at each point q (N, 2), whose nearest vertex of the line p is idx: the height at the foot of the perpendicular on the nearer of the two segments at that vertex,
+    interpolated between the two ends. The nearest vertex alone gives a staircase (the height jumps by two steps of the way where the vertices and the cells of the ground do not line up),
+    and a jump of 0.55 m in 0.5 m is a wall to the body, not a ramp (the net-loft passage could not be climbed for it)."""
+    n = len(p)
+    best = z[idx].astype(float).copy()
+    dbest = np.hypot(*(p[idx] - q).T)
+    for off in (-1, 1):
+        j = np.clip(idx + off, 0, n - 1)
+        a = p[idx]; b = p[j]
+        ab = b - a
+        L2 = np.maximum((ab * ab).sum(1), 1e-12)
+        s = np.clip(((q - a) * ab).sum(1) / L2, 0.0, 1.0)
+        foot = a + ab * s[:, None]
+        d = np.hypot(*(foot - q).T)
+        zz = z[idx] + (z[j] - z[idx]) * s
+        better = d < dbest - 1e-9
+        best = np.where(better, zz, best)
+        dbest = np.where(better, d, dbest)
+    return best
+
+
 def cut(t, w, protect, done):
     """Cut a way into the ground: its own width level with it, a shoulder that blends back to the ground. The shoulder never changes the ground of a way cut before
     (`done`: their corridors), so a way does not undermine the lane beside it."""
@@ -91,7 +113,8 @@ def cut(t, w, protect, done):
     wgt = np.where(dist <= half, 1.0, wgt)
     sub = H[win]
     ok = t['land'][win] & ~protect[win] & ~(done[win] & (dist > half))
-    H[win] = np.where(ok, sub * (1 - wgt) + z[idx] * wgt, sub)
+    zc = interpolated_height(p, z, np.c_[gx.ravel(), gy.ravel()], idx.ravel()).reshape(gx.shape)
+    H[win] = np.where(ok, sub * (1 - wgt) + zc * wgt, sub)
     done[win] |= dist <= half + 0.2
 
 
@@ -106,6 +129,12 @@ def run():
     quay = (T.GX >= -24) & (T.GX <= 45.5) & (T.GY >= face - 0.25) & (T.GY <= face + 7.0)
     H[:] = np.where(quay, spec.QUAY_Z, H)
     t['quay'] = quay
+    # the foot of a stair that rises from the quay stands on the quay: the quay is raised under it (a platform of the quay's own stone, a step and a half deep) instead of being fixed
+    # at the height of the sea quay, which would leave the stair floating over it. The stairs that start on the quay are those whose first point is on it.
+    for d0 in Wy.ways():
+        if d0['id'] in ('seastair', 'passage_w'):
+            x0, y0 = d0['pts'][0]
+            quay = quay & ~((np.abs(T.GX - x0) <= d0['w'] / 2 + 0.6) & (T.GY >= y0 - 0.1))
     protect = quay.copy()
     for poly in (Wy.SQUARE, Wy.HALL, Wy.CHURCH_SQ):
         protect |= contains_xy(poly.buffer(0.2), T.GX, T.GY)

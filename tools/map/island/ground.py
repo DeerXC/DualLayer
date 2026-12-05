@@ -34,12 +34,15 @@ def colours(t, paved, stairm):
     """Colour in A, role and roughness k of every cell: grass and scrub, rock where steep, stone on the walls of the terraces, sand and tide rock at the sea, paving."""
     H = t['Hc']
     rng = np.random.default_rng(3)
-    gy, gx = np.gradient(gaussian_filter(H, 1.0), T.RES)
+    # The colour of a hillside changes over metres, not from cell to cell: the slope that says rock or grass is taken over 3 m (a rough slope alternated rock and grass cell by cell, which
+    # was the patchwork), the blends are smoothstep, and the noises are of 1.2 to 2 m at the finest (they were 0.6 m, the size of a cell).
+    gy, gx = np.gradient(gaussian_filter(H, 3.0), T.RES)
     slope = np.degrees(np.arctan(np.hypot(gx, gy)))
-    nz = gaussian_filter(rng.standard_normal(H.shape), 3) * 3.0
-    nz2 = gaussian_filter(rng.standard_normal(H.shape), 1.2) * 1.5
-    fine = gaussian_filter(rng.standard_normal(H.shape), 2.2) * 5.5
-    rocky = np.clip((slope - 26) / 14, 0, 1)
+    nz = gaussian_filter(rng.standard_normal(H.shape), 7) * 6.0
+    nz2 = gaussian_filter(rng.standard_normal(H.shape), 3.2) * 2.2
+    fine = gaussian_filter(rng.standard_normal(H.shape), 4.5) * 8.0
+    rk_t = np.clip((slope - 24) / 22, 0, 1)
+    rocky = rk_t * rk_t * (3 - 2 * rk_t)
     gr = np.array(P['grass'])[None, None] * (1 + 0.12 * nz[..., None]) + np.array(P['scrub'])[None, None] * (0.25 * (1 + np.tanh(nz2[..., None])))
     gr = gr * (1 + 0.08 * nz2[..., None])
     strata = 0.5 + 0.28 * (0.5 * np.sin(H * 2.2 + nz * 1.1 + fine * 0.6))

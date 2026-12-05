@@ -60,8 +60,8 @@ def ways():
         W('church_in', 'street', 3.0, [(-38.2, 4.0), (-45.0, 4.0)], 'AB', CHURCH_Z, CHURCH_Z, 'the church inside', flat=CHURCH_Z, nocarve=True, js=['churchsq']),
         # --- the warehouse lane over the harbour, and the stairs to it
         W('lowlane', 'street', 3.0, [(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6)) for x in np.arange(-14, 45, 4.0)], 'AB', 6.8, 5.8, 'the warehouse lane', hints=[(15, -9.9, 7.5)]),
-        W('seastair', 'stair', 5.0, [(15, -21.4), (15, -9.0)], 'AB', QUAY_Z, SQUARE_Z, 'the sea stair', js=['quay_e'], je=['square'], jx=['lowlane']),
-        W('passage_w', 'stair', 2.4, [(-8, -21.4), (-8, -10.8)], 'A', QUAY_Z, on('lowlane'), 'the net-loft passage (its foot is under the heap in B)', js=['heap']),
+        W('seastair', 'stair', 5.0, [(15, yf(15) + 5.2), (15, -9.0)], 'AB', QUAY_Z, SQUARE_Z, 'the sea stair', js=['quay_e'], je=['square'], jx=['lowlane']),
+        W('passage_w', 'stair', 2.4, [(-8, yf(-8) + 5.2), (-8, -10.8)], 'A', QUAY_Z, on('lowlane'), 'the net-loft passage (its foot is under the heap in B)', js=['heap']),
         W('eaststair', 'stair', 2.6, [(42.0, -22.4), (42.0, -10.0)], 'AB', QUAY_Z, on('lowlane'), 'the east stair', js=['quay_e']),
         W('shedroof', 'street', 4.0, [(24.5, -16.6), (37.5, -16.4)], 'AB', SHEDROOF_Z, SHEDROOF_Z, 'the roofs of the boat sheds', flat=SHEDROOF_Z, nocarve=True),
         W('rooflink', 'stair', 1.8, [(30.0, -11.4), (30.0, -16.5)], 'AB', on('lowlane'), SHEDROOF_Z, 'the little stair down to the shed roofs', je=['shedroof']),
@@ -77,10 +77,10 @@ def ways():
         W('churchroad', 'street', 3.0, [(-22, -2.0), (-19.5, 1.0), (-20.5, 4.5), (-23.5, 6.5), (-25.9, 4.6)], 'AB', on('muleroad'), CHURCH_Z, 'the church road', je=['churchsq']),
         # --- the summit
         W('lighthouseroad', 'ramp', 2.6, [(6.0, 4.6), (-3, 6.5), (-11, 11), (-11, 17), (-6, 22), (2, 22.5), (5, 17), (spec.LIGHTHOUSE_DOOR[0] + 1.6, 14.4), spec.LIGHTHOUSE_DOOR], 'AB', on('halllane'), spec.LIGHT['floor'], 'the lighthouse road'),
-        W('keeperpath', 'path', 1.6, [(4.9, 16.6), (5.3, 13.6), (5.5, 11.6)], 'AB', on('lighthouseroad'), spec.COTTAGE_PAD, "the keeper's path to the cottage"),
+        W('keeperpath', 'stair', 2.0, [(4.9, 16.6), (5.3, 13.6), (5.5, 11.6)], 'AB', on('lighthouseroad'), spec.COTTAGE_PAD, "the keeper's path to the cottage"),
         # --- the olive terraces and the north lanes: houses on the seaward side, gardens and walls on the hill side
         W('olive', 'path', 1.8, [(38.0, 5.0), (44, 8.5), (47, 14), (43, 18), (37.6, 20.0)], 'AB', on('halllane'), None, 'the olive terraces'),
-        W('masonwall', 'path', 1.4, [(46.0, 12.0), (51.0, 12.5)], 'AB', on('olive'), None, "the mason's wall"),
+        W('masonwall', 'stair', 2.0, [(46.0, 12.0), (51.0, 12.5)], 'AB', on('olive'), None, "the mason's wall"),
         W('northlow', 'street', 2.6, [(37.6, 20.0), (35.0, 25.0), (30.5, 30.0), (24.0, 34.2), (15.0, 37.2), (5.0, 38.4), (-6.0, 38.6), (-15.0, 38.2), (-21.0, 37.4)],
           'AB', on('olive'), None, 'the lower north lane', hints=[(22.8, 34.8, 15.5), (-2.0, 38.6, 16.2)]),
         W('northup', 'street', 2.6, [(-33.5, 30.0), (-27.0, 32.0), (-19.0, 33.0), (-10.0, 33.2), (-1.0, 32.8), (7.0, 31.4), (14.0, 28.6), (20.0, 24.8), (24.0, 22.6)],
@@ -89,12 +89,12 @@ def ways():
         W('st_lanes_w', 'stair', 2.0, [(-2.0, 38.6), (5.0, 31.6)], 'AB', on('northlow'), on('northup'), 'the steps to the lighthouse'),
         W('fallenhouse', 'path', 2.2, [(-11.0, 38.4), (-13.5, 35.8), (-18.0, 35.0), (-22.5, 33.0)], 'B', on('northlow'), on('northup'), 'the fallen house (it stands in A)'),
         W('keeperstair', 'stair', 1.8, [(-9, 33.2), (-14, 27), (-12.4, 22.6), (-10.9, 20.6)], 'A', on('northup'), on('lighthouseroad'), "the keeper's timber stair (rotted in B)"),
-        W('cliffpath_n', 'path', 1.5, [(10.0, 38.0), (14.5, 40.5), (8.0, 42.0), (13.5, 44.0), (7.0, 46.0), (9.5, 48.0), (4.2, 49.5)], 'AB', on('northlow'), 2.0, 'the cliff path to the north landing'),
+        W('cliffpath_n', 'stair', 2.0, [(10.0, 38.0), (15.5, 41.5), (16.5, 45.5), (11.0, 48.5), (4.2, 49.5)], 'AB', on('northlow'), 2.0, 'the cliff path to the north landing'),
         # --- the church headland
         W('cemetery', 'street', 2.2, [(-33.0, 10.8), (-33.4, 13.2), (-38.0, 14.4), (-47, 13.8), (-56, 11.5), (-57.5, 5.5), (-55, 1.5)], 'AB', CHURCH_Z, None, 'the cemetery garden path', js=['churchsq_n']),
         W('bellstair', 'stair', spec.BELLSTAIR['w'], [(spec.BELLSTAIR['x'], spec.BELLSTAIR['y0']), (spec.BELLSTAIR['x'], spec.BELLSTAIR['landing'][1] - 0.4)], 'AB', on('cemetery'), spec.BELLSTAIR['floor'],
           'the bell stair: down from the cemetery path to the cellar under the mound'),
-        W('cliffstair_w', 'path', 2.4, [(-55, 1.5), (-61, 0.5), (-58, -3), (-63, -5.5), (-57.5, -8.5), (-62.5, -11.4), (-64.0, -9.7)], 'AB', on('cemetery'), 1.9, 'the cliff stair to the sea caves'),
+        W('cliffstair_w', 'stair', 2.4, [(-55, 1.5), (-61, 0.5), (-58, -3), (-63, -5.5), (-57.5, -8.5), (-62.5, -11.4), (-64.0, -9.7)], 'AB', on('cemetery'), 1.9, 'the cliff stair to the sea caves'),
         # the way under the headland (underground, parts/underground.py): a ramp from the cave mouth into the rock, a stair that climbs through it to the crypt, a dead end
         W('caveramp', 'stair', 2.4, [(-64.0, -9.7), (-64.0, -5.5), (-57.0, -3.0)], 'B', 1.9, 3.9, 'the cave under the cliff (the high tide of A covers its mouth)', underground=True, js=['cliffstair_w']),
         W('cavestair', 'stair', 2.4, [(-57.0, -3.0), (-44.0, -3.0), (-44.0, 6.5)], 'B', 3.9, spec.CRYPT_Z, 'the cave stair to the crypt', underground=True, js=['caveramp']),

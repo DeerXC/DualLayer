@@ -47,7 +47,7 @@ class IslandTest(unittest.TestCase):
         b = world.objects(self.t, self.blds, "B", sh)
         (v, _c, *_), mask = town.merge(a, b)
         both = int((mask == dlt.BOTH).sum())
-        self.assertGreater(both, 0.7 * len(v))          # most of the island is the same in both moments (the scenes and the ruins differ)
+        self.assertGreater(both, 0.55 * len(v))         # most of the island is the same in both moments (the scenes and the ruins differ); it was 0.7 until the shrubs (9,297 triangles, in both) and the box treads of the stairs were made far fewer: what differs did not change, what is shared did
         self.assertGreater(int((mask == dlt.A).sum()), 100)
         self.assertGreater(int((mask == dlt.B).sum()), 100)
 

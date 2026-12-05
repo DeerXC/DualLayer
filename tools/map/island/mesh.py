@@ -20,6 +20,41 @@ class Mesh:
         self.V = []; self.C = []; self.E = []; self.K = []; self.S = []; self.R = []; self.X = []
         self.role = 'plaster'; self.solid = True
 
+    def floor_index(self, cell=1.0):
+        """An index of the floors made so far, for `floor_under`: the solid triangles that face up (a normal within 60 degrees of straight up), by the cells of `cell` metres that their
+        bounding boxes touch. Made once for the pieces that exist when it is called; a piece made after it is not in it."""
+        V = np.asarray(self.V, float).reshape(-1, 3, 3)
+        solid = np.asarray(self.X, bool) if len(self.X) == len(V) else np.ones(len(V), bool)
+        n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
+        ln = np.linalg.norm(n, axis=1)
+        up = (n[:, 2] / np.maximum(ln, 1e-12)) > 0.5
+        keep = np.where(solid & up & (ln > 1e-9))[0]
+        grid = {}
+        for k in keep:
+            lo = V[k].min(0); hi = V[k].max(0)
+            for ix in range(int(np.floor(lo[0] / cell)), int(np.floor(hi[0] / cell)) + 1):
+                for iy in range(int(np.floor(lo[1] / cell)), int(np.floor(hi[1] / cell)) + 1):
+                    grid.setdefault((ix, iy), []).append(k)
+        return dict(V=V, grid=grid, cell=cell)
+
+    @staticmethod
+    def floor_under(index, x, y, z_hint, below=1.6, above=0.4):
+        """The height of the highest floor under (x, y) in the index, within `below` metres under z_hint and `above` over it; None when there is none."""
+        V = index['V']; best = None
+        for k in index['grid'].get((int(np.floor(x / index['cell'])), int(np.floor(y / index['cell']))), ()):
+            a, b, c = V[k]
+            d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if abs(d) < 1e-12:
+                continue
+            u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d
+            v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d
+            if u < -1e-6 or v < -1e-6 or u + v > 1 + 1e-6:
+                continue
+            h = u * a[2] + v * b[2] + (1 - u - v) * c[2]
+            if z_hint - below <= h <= z_hint + above and (best is None or h > best):
+                best = h
+        return best
+
     @contextmanager
     def part(self, role, solid=True):
         """What is emitted inside the block is made of `role` and is solid or only drawn."""
@@ -80,6 +115,23 @@ class Mesh:
             for i in range(n):
                 a, b = pts[i], pts[(i + 1) % n]
                 self.tri((c[0], c[1], z1), (a[0], a[1], z1), (b[0], b[1], z1), topcol or col, 0.0, k)
+
+    def tube(self, p0, p1, r0, r1, col, n=6, k=0.5, cap=True, e=0.0):
+        """A cylinder between two points of any direction (an arm, a rod, a beam, a rope): the ring at each end is in the plane across the line, so that it is round whatever its tilt."""
+        a = np.asarray(p0, float); b = np.asarray(p1, float)
+        d = b - a; L = np.linalg.norm(d)
+        if L < 1e-9:
+            return
+        d = d / L
+        up = np.array([0.0, 0.0, 1.0]) if abs(d[2]) < 0.95 else np.array([1.0, 0.0, 0.0])
+        u = np.cross(d, up); u = u / np.linalg.norm(u); v = np.cross(d, u)
+        for i in range(n):
+            a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+            q00 = a + r0 * (math.cos(a0) * u + math.sin(a0) * v); q01 = a + r0 * (math.cos(a1) * u + math.sin(a1) * v)
+            q10 = b + r1 * (math.cos(a0) * u + math.sin(a0) * v); q11 = b + r1 * (math.cos(a1) * u + math.sin(a1) * v)
+            self.quad(tuple(q00), tuple(q01), tuple(q11), tuple(q10), col, e, k)
+            if cap:
+                self.tri(tuple(a), tuple(q01), tuple(q00), col, e, k); self.tri(tuple(b), tuple(q10), tuple(q11), col, e, k)
 
     def cyl(self, c, r0, r1, z0, z1, col, n=14, k=0.4, cap=True, capcol=None, e=0.0):
         for i in range(n):

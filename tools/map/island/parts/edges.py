@@ -9,6 +9,7 @@ from shapely.strtree import STRtree
 
 from .. import terrain as T, spec
 from ..mesh import P
+from .blocks import stair_dressing
 
 def cemetery(mesh, H, rng, t):
     """A low wall round the graves, in short pieces that follow the ground and stop at the cliff; sixteen headstones."""
@@ -82,35 +83,46 @@ def plan_stairs_walls(t, blds):
     lane_boxes = [LineString(w['p']).buffer(w['w'] / 2 + 0.2) for w in ways]
     lane_tree = STRtree(lane_boxes)
     out = []
-    for w in ways:                 # stairs
+    for w in ways:                 # stairs: one solid each (blocks.stair_solid), narrowed where a house is near; the cheek walls beside it
         if w['kind'] != 'stair' or w.get('underground'):
             continue
         p, z = w['p'], w['z']
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
-        riser = 0.17; run = 0.32
-        zb = z.min() - 0.01
-        s = 0.0
-        while s < d[-1]:
-            i = min(int(np.searchsorted(d, s)), len(p) - 1)
+        half = w['w'] / 2
+        clip = []
+        for i in range(len(p)):
             j = min(i + 1, len(p) - 1); tv = p[j] - p[max(i - 1, 0)]
-            zt = zb + riser * math.ceil((z[i] - zb) / riser)
-            out.append(('tread', (p[i][0], p[i][1], zt - 0.3), (run + 0.01, w['w'], 0.6), math.atan2(tv[1], tv[0]), 1 + 0.04 * ((int(s / run)) % 2)))
-            s += run
-        s = 1.5      # cheek walls: they stop 1.5 m short of each end, where the ways that join the stair meet it
-        while s < d[-1] - 1.5:
-            i = min(int(np.searchsorted(d, s)), len(p) - 1); j = min(int(np.searchsorted(d, s + 1.2)), len(p) - 1)
+            u = tv / max(np.linalg.norm(tv), 1e-9); nrm = np.array([-u[1], u[0]])
+            reach = []
+            for sg in (+1, -1):
+                r = half
+                for k in np.arange(0.2, half + 0.01, 0.2):                       # how far to this side before a building is met (0.3 m kept clear of it)
+                    if foot.contains(Point(*(p[i] + nrm * sg * (k + 0.3))))or False:
+                        r = max(k - 0.2, 0.0); break
+                reach.append(r)
+            if sum(reach) < 1.4:                                                   # a stair that the houses would leave less than 1.4 m wide is not narrowed: a body is 0.7 m across, and the cheeks stand outside the clear way
+                reach = [half, half]
+            clip.append(tuple(reach))
+        out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip))
+        s_ = 1.5      # cheek walls: they stop 1.5 m short of each end, where the ways that join the stair meet it
+        while s_ < d[-1] - 1.5 and w['w'] >= 1.8:      # (a stair narrower than 1.8 m has none: two walls would leave a body no room beside the turns of a path)
+            i = min(int(np.searchsorted(d, s_)), len(p) - 1); j = min(int(np.searchsorted(d, s_ + 1.2)), len(p) - 1)
             m = (p[i] + p[j]) / 2; tv = p[j] - p[i]
             L = np.hypot(*tv)
             if L < 0.2:
-                s += 1.2; continue
+                s_ += 1.2; continue
             nrm = np.array([-tv[1], tv[0]]) / L
             zt = max(z[i], z[j]) + 0.85
             zbot = min(z[i], z[j]) - 0.9
             for sg in (-1, 1):
-                q = m + nrm * sg * (w['w'] / 2 + 0.18)
+                reach = clip[i][0] if sg > 0 else clip[i][1]
+                q = m + nrm * sg * (min(reach, half) + 0.18)
+                far = np.abs(d - d[i]) > 3.0                                       # nor in the way of the stair itself where it comes back close (a hairpin): its other leg is walked
+                if far.any() and (np.hypot(*(p[far] - q).T) < half + 0.3).any():
+                    continue
                 if not foot.contains(Point(*q)):
                     out.append(('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 1.0))
-            s += 1.2
+            s_ += 1.2
     for w in ways:                 # walls beside the lanes
         if w['kind'] == 'stair' or w.get('flat') is not None or w.get('plaza') or w.get('underground') or w.get('nocarve'):
             continue
@@ -147,16 +159,19 @@ def plan_stairs_walls(t, blds):
     return out
 
 
-def emit_stairs_walls(mesh, plan):
-    """The treads (drawn, not stood on: the ground under a stair is its ramp), the cheeks and the walls (solid)."""
+def emit_stairs_walls(mesh, plan, H):
+    """The flights (a drawn sawtooth laid on the ramp that the body walks: blocks.stair_dressing), the cheeks and the walls (solid)."""
     stone = tuple(np.array(P['stone']) * 0.95)
     tread = tuple(np.array(P['stone']) * 1.12)
-    for kind, c, size, ang, tone in plan:
-        with mesh.part('stone', kind != 'tread'):
-            if kind == 'tread':
-                mesh.box(c, size, ang, tuple(np.array(tread) * tone), tread)
-            else:
-                mesh.box(c, size, ang, stone, tread)
+    for item in plan:
+        if item[0] == 'flight':
+            _, _wid, p, z, width, clip = item
+            with mesh.part('stone', False):
+                stair_dressing(mesh, p, z, width, lambda x, y: T.height_at(H, x, y), col=stone, topcol=tread, clip=lambda i, clip=clip: clip[min(i, len(clip) - 1)])
+            continue
+        kind, c, size, ang, tone = item
+        with mesh.part('stone', True):
+            mesh.box(c, size, ang, stone, tread)
 
 
 BLOCK = {'keeperstair': 'rubble', 'upperarch_n': 'rubble', 'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the ways that a block closes

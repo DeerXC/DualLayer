@@ -290,6 +290,8 @@ void TestRules()
 
 // ---- the town with its things
 
+bool g_showWay = false; ///< test_things way: print the way that Reaches found (to see where a closed place is open)
+
 struct World
 {
     town::TriMesh a;
@@ -355,9 +357,12 @@ struct World
         {
             int i, j;
             float y;
+            int parent; ///< the index in `all` of the cell it was reached from (-1 for the start), for the report of a way found where none should be
         };
         std::unordered_map<long long, std::vector<float>> seen;
         std::vector<Node> open;
+        std::vector<Node> all;
+        int current = -1;
         const auto visit = [&](int i, int j, float y)
         {
             if (i < 0 || j < 0 || i >= nx || j >= nz)
@@ -373,7 +378,8 @@ struct World
                 }
             }
             ys.push_back(y);
-            open.push_back({i, j, y});
+            all.push_back({i, j, y, current});
+            open.push_back({i, j, y, static_cast<int>(all.size()) - 1});
         };
         float y0 = 0.0f;
         if (!mesh.HighestBelow(from.x, from.z, from.y + 0.5f, from.y - 2.0f, y0))
@@ -385,10 +391,24 @@ struct World
         {
             const Node n = open.back();
             open.pop_back();
+            current = n.parent;
             const float x = x0 + static_cast<float>(n.i) * cell;
             const float z = z0 + static_cast<float>(n.j) * cell;
             if (std::fabs(x - to.x) < 1.0f && std::fabs(z - to.z) < 1.0f && std::fabs(n.y - to.y) < 2.0f)
             {
+                if (g_showWay)
+                {
+                    std::vector<Node> way;
+                    for (int k = n.parent; k >= 0; k = all[static_cast<std::size_t>(k)].parent)
+                    {
+                        way.push_back(all[static_cast<std::size_t>(k)]);
+                    }
+                    std::reverse(way.begin(), way.end());
+                    for (std::size_t q = 0; q < way.size(); q += 8)
+                    {
+                        std::printf("      way %.1f %.1f %.1f\n", static_cast<double>(x0 + static_cast<float>(way[q].i) * cell), static_cast<double>(way[q].y), static_cast<double>(z0 + static_cast<float>(way[q].j) * cell));
+                    }
+                }
                 return true;
             }
             const int di[4] = {1, -1, 0, 0};
@@ -833,8 +853,9 @@ void TestLedgerAgrees()
 
 } // namespace
 
-int main()
+int main(int argc, char** argv)
 {
+    g_showWay = argc > 1 && std::string(argv[1]) == "way"; // test_things way: print the way found to a place that the test says is closed
     TestRules();
     TestData();
     TestHeap();

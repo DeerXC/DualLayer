@@ -104,3 +104,40 @@ def prism_along(mesh, p, z, l0, l1, zb, zt, col, topcol=None, k=0.8, caps=True, 
             a, b = A[i], B[i]
             q = ((*a, z[i] + zb), (*b, z[i] + zb), (*b, z[i] + zt), (*a, z[i] + zt))
             mesh.quad(*(q if sg > 0 else q[::-1]), col, 0, k)
+
+def stair_dressing(mesh, p, z, width, ground, riser=0.17, run=0.32, col=None, topcol=None, clip=None):
+    """The look of a flight of stairs over the ramp that the body walks (a body of 0.7 m cannot climb treads 0.3 m deep: it stands on the ground, which is a ramp, and the treads are drawn on it).
+
+    One mesh for the whole flight, not a box for each tread: the sawtooth section laid on the ground (`ground(x, y)` is the height of the ramp there), each tread level and 0.02 m over the ramp at
+    its middle, each riser from the one before; narrowed where `clip(i)` says that a house is near, so that nothing of it is inside a wall or covers a window. The body never touches it (it is
+    drawn, not solid): its top is the ramp's height to the millimetre, so that the feet are on the treads that are seen.
+    """
+    p = np.asarray(p, float); z = np.asarray(z, float)
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    z0, z1 = float(z[0]), float(z[-1])
+    rise = abs(z1 - z0)
+    n = max(2, int(round(rise / riser)))
+    sgn = 1.0 if z1 >= z0 else -1.0
+    col = col or (0.62, 0.58, 0.52)
+    topcol = topcol or tuple(np.clip(np.array(col) * 1.1, 0, 1))
+    s_edge = np.linspace(0.0, d[-1], n + 1)
+    rr = rise / n
+    for k in range(n):
+        s0, s1 = s_edge[k], s_edge[k + 1]
+        sm = 0.5 * (s0 + s1)
+        i = int(np.clip(np.searchsorted(d, sm), 1, len(p) - 1))
+        u = p[i] - p[i - 1]; u = u / max(np.linalg.norm(u), 1e-9)
+        nrm = np.array([-u[1], u[0]])
+        left, right = clip(i) if clip else (width / 2, width / 2)
+        left = min(left, width / 2); right = min(right, width / 2)
+        c0 = np.array([np.interp(s0, d, p[:, 0]), np.interp(s0, d, p[:, 1])]); c1 = np.array([np.interp(s1, d, p[:, 0]), np.interp(s1, d, p[:, 1])])
+        a0, b0 = c0 + nrm * left, c0 - nrm * right
+        a1, b1 = c1 + nrm * left, c1 - nrm * right
+        zm = float(ground(*(0.5 * (c0 + c1))))                                                     # the ramp at the middle of the step: the tread is on it
+        zt = zm + 0.02
+        zp = zt - sgn * rr                                                                          # the level before this tread
+        mesh.quad((*a0, zt), (*a1, zt), (*b1, zt), (*b0, zt), topcol, 0, 0.8)                        # the tread
+        if sgn > 0:
+            mesh.quad((*a0, zp), (*b0, zp), (*b0, zt), (*a0, zt), col, 0, 0.8)                       # the riser
+        else:
+            mesh.quad((*b0, zt), (*a0, zt), (*a0, zp), (*b0, zp), col, 0, 0.8)

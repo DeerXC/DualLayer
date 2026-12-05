@@ -15,6 +15,7 @@ def build_world():
     paved, stairm = ground.way_masks(t)
     t['paved'] = paved; t['stairm'] = stairm; t['lane'] = paved | stairm      # the ground of the ways: a house never changes it
     blds = lots.build(t)
+    t['raised_eaves'] = lots.clear_roofs(t, blds)                                # a roof that the ground meets is raised: no tiled roof is a stair (DESIGN 3.4)
     for b in blds:                                                            # each house is cut into the slope, level at its door
         T.flatten_poly(t, b['poly'], b['pad'], 1.4, 2.5, keep=t['lane'])
     lx, ly = spec.LIGHTHOUSE
@@ -30,16 +31,34 @@ def build_world():
     return t, blds
 
 
+def wall_faces(blds, plan):
+    """The outlines of everything that has a vertical face a thing can hang on: the buildings (their footprints), and each wall and each cheek of the plan of stairs and walls (a thin
+    rectangle, 0.3 m thick: its two long faces are faces)."""
+    from shapely.geometry import Polygon
+    out = [b['poly'] for b in blds]
+    for item in plan:
+        if item[0] not in ('wall', 'cheek'):
+            continue
+        _k, c, size, ang, _tone = item
+        L, Wd = size[0], size[1]
+        u = np.array([np.cos(ang), np.sin(ang)]); n = np.array([-u[1], u[0]])
+        cx, cy = c[0], c[1]
+        out.append(Polygon([(cx + u[0] * L / 2 + n[0] * Wd / 2, cy + u[1] * L / 2 + n[1] * Wd / 2), (cx + u[0] * L / 2 - n[0] * Wd / 2, cy + u[1] * L / 2 - n[1] * Wd / 2),
+                            (cx - u[0] * L / 2 - n[0] * Wd / 2, cy - u[1] * L / 2 - n[1] * Wd / 2), (cx - u[0] * L / 2 + n[0] * Wd / 2, cy - u[1] * L / 2 + n[1] * Wd / 2)]))
+    return out
+
+
 @dataclass
 class Shared:
     """What is the same in both moments and is worked out once."""
     paved: np.ndarray
     stairm: np.ndarray
     plan: list          # stairs and walls (edges.plan_stairs_walls)
+    homeless: dict = None   # the props that found no floor under them in a moment (scenes.dress): the checks hold it empty
 
 
 def shared(t, blds):
-    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds))
+    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), {'A': [], 'B': []})
 
 
 HERO = ('hall', 'office', 'cottage')       # built by hand (landmarks.market_hall, q1.office, q4.cottage)
@@ -63,7 +82,6 @@ def objects(t, blds, moment, sh):
             q1.hut_room(m, b, moment, rng)
         else:
             houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
-    scenes.dress(m, finds.all_finds(), moment)
     q2.portal_static(m, t, moment)
     church.church_static(m, t, blds, moment)
     underground.tunnel(m, t, moment)
@@ -89,10 +107,27 @@ def objects(t, blds, moment, sh):
     planting.trees(m, t, np.random.default_rng(14), blds)
     planting.olives(m, t, np.random.default_rng(17), blds)
     edges.cemetery(m, H, np.random.default_rng(15), t)
-    edges.emit_stairs_walls(m, sh.plan)
+    edges.emit_stairs_walls(m, sh.plan, H)
     edges.emit(m, t, moment)
     edges.benches(m, t)
     edges.shed_extras(m)
     edges.north_landing(m)
     edges.caves(m)
+    idx = m.floor_index()                                                     # what has been built is what a prop can stand on
+    def ground(x, y, zh):
+        """The floor under a prop: where the table puts it, or the nearest within 1.6 m of it (a prop is moved to a floor, never left in the air), at the height of the floor that the table
+        means (within 1.6 m under and 1.0 m over its height). Returns (x, y, z) or None."""
+        for r in (0.0, 0.4, 0.8, 1.2, 1.6):
+            for ang in (np.linspace(0.0, 2 * np.pi, 8, endpoint=False) if r else (0.0,)):
+                px, py = x + r * np.cos(ang), y + r * np.sin(ang)
+                s = M.Mesh.floor_under(idx, px, py, zh, below=1.6, above=1.0)
+                iy_, ix_ = T.cell(px, py)
+                g = float(H[iy_, ix_]) if 0 <= ix_ < T.NX and 0 <= iy_ < T.NY and t['land'][iy_, ix_] else None
+                if g is not None and zh - 1.6 <= g <= zh + 1.0 and (s is None or g > s):
+                    s = g
+                if s is not None:
+                    return px, py, s
+        return None
+    walls = wall_faces(blds, sh.plan)                                           # the faces that a prop may hang on or span between: the buildings, the walls that hold the roads and the cheeks of the stairs
+    sh.homeless[moment] = scenes.dress(m, finds.beside_ways(finds.all_finds(), t), moment, ground, walls)
     return m.arrays()

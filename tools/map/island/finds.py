@@ -15,8 +15,6 @@ Positions are in the plan of the island (x east, y north, z up): `q(x, d)` is th
 """
 from dataclasses import dataclass, field
 
-import math
-
 from .lots import quay_frame
 from . import spec
 from .terrain import quay_face
@@ -103,10 +101,10 @@ def harbour():
     a(F('shed roofs view', 'view', 31.5, -19.0, 5.3, 'AB', 'the whole harbour from the roofs of the sheds (overlook 2)'))
     a(F('shed rope', 'story', 34.5, -17.0, 5.3, 'AB', 'a coil of tarred rope (it lasts) beside a pale stub (rotted)', prop='rope_coil'))
     a(F('east shed', 'way', 36.2, -20.5, 3.0, 'B', 'the east shed fell in: its rubble is a ramp from the quay to the roofs'))
-    a(F('east shed nest', 'story', 36.8, -15.6, 5.3, 'B', 'a bench and a brazier made of boat timber by the people who stayed', prop='brazier'))
+    a(F('east shed nest', 'story', 36.8, -15.6, 5.3, 'B', 'a bench and a brazier made of boat timber by the people who stayed', prop='brazier', against_wall=True))
     a(F('sea roof view', 'view', 20.3, -11.4, 7.2, 'AB', 'the sea stair from above, the market terrace and the clock of the hall'))
     a(F('sea roof garden', 'story', 20.3, -13.2, 7.2, 'AB', 'a bench, a telescope on a post, planters (A); the same, wild (B)', prop='planters', wild=None))
-    a(F('sea roof bench', 'story', 21.6, -12.0, 7.2, 'AB', 'a bench facing the stair', prop='bench'))
+    a(F('sea roof bench', 'story', 21.6, -12.0, 7.2, 'AB', 'a bench facing the stair', prop='bench', against_wall=True))
     # ---- the slipway, the crane, the east
     a(F('slip', 'story', 41.7, -30.6, 1.0, 'AB', "the old cradle: the fair's crates (A), the rails running into the water (B)", prop='cradle'))
     a(F('crane', 'landmark', 38.4, -27.4, 1.0, 'AB', 'the crane of the slipway'))
@@ -120,7 +118,7 @@ def harbour():
     a(F('chalk 1', 'mark', 4.6, -10.3, 7.3, 'AB', "the child's first chalk mark on the lane wall: a house with a ladder and a star", 'Q4', read="CHALK ON THE WALL: A SMALL HOUSE, A LADDER, A STAR. THE CHILD'S HAND."))
     a(F('lane lamp', 'story', 23.2, -8.9, 7.0, 'B', 'a lamp lit on a doorstep: the net mender lives here still', prop='lamp_stand'))
     a(F('warehouse doors', 'story', 40.0, -9.3, 6.1, 'AB', 'barrels of the fair (A); the doors burst by the sea, salt on the stone (B)', prop='barrels'))
-    a(F('mule trough', 'story', -13.0, -11.6, 6.9, 'AB', 'a trough and a ring for the mules: the mule road begins', prop='trough'))
+    a(F('mule trough', 'story', -13.0, -11.6, 6.9, 'AB', 'a trough and a ring for the mules: the mule road begins', prop='trough', against_wall=True))
     return f
 
 
@@ -135,9 +133,9 @@ def market():
     a(F('apple stack', 'story', 21.9, -8.9, 8.3, 'A', "a crate of the fair's apples", question='Q2', prop='crates', district=d))
     a(F('buried stair', 'landmark', 26.2, -4.0, 8.3, 'B', 'the stall stair filled to its vault: the picture of Q2', district=d))
     a(F('prop stub', 'clue', 27.35, -4.45, 9.1, 'B', 'the rotted stub of the timber prop under the fallen lintel', 'Q2', read='A STUB OF TIMBER, ROTTED THROUGH: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.', district=d))
-    a(F('bunting hooks', 'story', 15.0, -6.8, 8.3, 'B', 'the hooks of the fair\'s bunting in the walls, a rag of it still', prop='hooks_row', district=d))
+    a(F('bunting hooks', 'story', 15.0, -3.8, 8.3, 'B', 'the hooks of the fair\'s bunting in the front of the market hall, a rag of it still', prop='hooks_row', district=d))
     a(F('hall arch', 'clue', 15.0, -2.6, 8.3, 'B', 'the arch of the market hall: its lintel on a stone pier, standing', 'Q2', read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT HAS STOOD TWELVE YEARS.', district=d))
-    a(F('ledgers', 'story', 13.9, 0.2, 8.3, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, district=d))
+    a(F('ledgers', 'story', 13.9, 0.2, 8.3, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, against_wall=True, district=d))
     a(F('loggia view', 'view', 15.0, -2.2, 15.6, 'AB', 'the loggia: the square, the harbour and the buried stair across it (the reveal of Q2)', district=d))
     a(F('hall table', 'story', 10.0, 0.6, 15.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", prop='table_supper', plates=3, district=d))
     a(F('hall pigeons', 'story', 10.0, 0.6, 15.6, 'B', 'pigeons in the rafters, a table gone to splinters', prop='nest', district=d))
@@ -149,7 +147,7 @@ def market():
     a(F('orchard wild', 'story', 39.6, -7.0, 7.7, 'B', 'wild grass, a ladder fallen, a basket green with moss', prop='ladders_baskets', wild=True, district=d))
     a(F('mason wall', 'reward', 40.0, -2.4, 9.4, 'B', "the mason's stone garden wall, standing, his mark cut in its cap", 'Q2', read="THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.", district=d))
     a(F('orchard view', 'view', 40.0, 0.8, 11.1, 'AB', 'the top of the orchard: the east cove and the sea', district=d))
-    a(F('market shop sign', 'story', 0.2, -5.6, 9.9, 'B', "a shop sign in the rubble of the fallen house of the market", prop='sign', district=d))
+    a(F('market shop sign', 'story', 0.2, -5.6, 9.9, 'B', "a shop sign in the rubble of the fallen house of the market", prop='signpost', district=d))
     a(F('niche', 'story', -6.4, -6.6, 9.6, 'AB', 'a niche with a candle half way up the west steps', prop='shrine', district=d))
     a(F('orchard gate', 'story', 35.9, -2.4, 9.4, 'AB', 'a gate into the orchard: open (A), off its hinges (B)', prop='gate', district=d))
     return f
@@ -165,25 +163,25 @@ def church():
     a(F('tarred rope', 'clue', -35.6, 4.7, 24.6, 'B', 'a thick tarred rope hangs from the porch roof and lies across the square: it has lasted twelve years', 'Q3',
         read='A THICK TARRED ROPE HANGS FROM THE PORCH ROOF AND LIES ACROSS THE SQUARE. TWELVE YEARS, AND IT HAS NOT ROTTED.', district=d))
     a(F('porch roof', 'view', -37.4, 3.4, 28.2, 'A', 'the porch roof: the whole church square and the harbour below', district=d))
-    a(F('ringer', 'person', -37.9, 9.9, 24.6, 'A', 'the ringer, by the gold wheel, in the tower without its rope', 'Q3', prop='person', coat='mason', facing=-1.5,
+    a(F('ringer', 'person', -37.8, 10.0, 24.6, 'A', 'the ringer, by the gold wheel, in the tower without its rope', 'Q3', prop='person', coat='mason', facing=-1.5,
         read='THE RINGER: I LENT THE ROPE TO THE FAIR. IT COMES BACK TOMORROW.', district=d))
     a(F('ringer chair', 'story', -38.2, 10.8, 24.6, 'B', 'the ringer\'s chair, where he left it; a candle on the sill', prop='chair', district=d))
     a(F('tally', 'story', -38.8, 7.9, 24.6, 'AB', 'the ringer\'s tally on the wall: a stroke for every bell he rang', prop='tally', district=d))
     a(F('gold wheel', 'landmark', -38.7, 9.6, 24.6, 'AB', 'the gold wheel of the bell, low on the wall, with no rope (the thing `bell wheel`, parts/church.py)', district=d))
-    a(F('belfry view', 'view', -37.4, 9.4, 37.6, 'AB', 'the belfry: the whole island from the bell, in every direction (the best view of the game)', district=d))
-    a(F('bell', 'landmark', -36.9, 9.4, 38.5, 'AB', 'the bell, whole, hanging in its tower with no rope', district=d))
+    a(F('belfry view', 'view', -37.0, 9.5, 37.6, 'AB', 'the belfry: the whole island from the bell, in every direction (the best view of the game)', district=d))
+    a(F('bell', 'landmark', -37.0, 9.5, 38.5, 'AB', 'the bell, whole, hanging in its tower with no rope', district=d))
     a(F('pews', 'story', -47.0, 4.0, 24.4, 'AB', 'the benches of the nave: in A a fair garland on each; in B pushed aside by the people who sheltered', prop='pews', district=d))
     a(F('altar', 'story', -52.2, 5.0, 24.4, 'AB', 'the altar: a cloth and two candles; in B the cloth grey with damp', prop='altar', district=d))
     a(F('mule bells', 'story', -20.0, -11.5, 9.84, 'AB', 'a trough and a ring on the mule road, a bell on a post for the mules', prop='trough', district=d))
     a(F('mule bend view', 'view', -31.8, -11.8, 14.25, 'AB', 'the bend of the mule road: the harbour far below, the sea and the cliff of the headland ahead', district=d))
-    a(F('mule shrine', 'story', -35.0, -5.2, 19.38, 'AB', 'a shrine in the wall at the turn: a candle, a ribbon, a coin', prop='shrine', district=d))
+    a(F('mule shrine', 'story', -35.5, -6.4, 19.0, 'AB', 'a shrine in the wall at the turn of the mule road: a candle, a ribbon, a coin', prop='shrine', district=d))
     a(F('road lemon', 'story', -19.7, 2.7, 23.19, 'B', 'a lemon tree grown out of a wall of the church road, fruit on it', prop='lemon_tree', district=d))
     a(F('road bench', 'story', -23.7, 6.4, 24.5, 'AB', 'a bench at the last bend before the square, facing the sea', prop='bench', district=d))
-    a(F('grave candles', 'story', -41.7, 14.9, 23.6, 'AB', 'candles at the graves of the cemetery: lit in A for the fair, burned down in B', prop='candles', district=d))
+    a(F('grave candles', 'story', -50.6, 12.6, 19.3, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
     a(F('cemetery view', 'view', -51.6, 13.3, 19.1, 'AB', 'the cemetery wall: the sunset side (overlook 5)', district=d))
     a(F('cliff stair view', 'view', -60.6, 1.5, 14.4, 'AB', 'half way down the cliff stair: the sea, the caves below, the swell on the rocks', district=d))
     a(F('cave gulls', 'story', -61.2, -4.8, 10.04, 'AB', 'gulls on the ledge by the cave mouth', prop='nest', district=d))
-    a(F('cave mouth', 'view', -64.2, -10.1, 1.9, 'B', 'the mouth of the sea caves: the open sea, the cliff stair above, the dark going in', district=d))
+    a(F('cave mouth', 'view', -64.1, -9.8, 1.9, 'B', 'the mouth of the sea caves: the open sea, the cliff stair above, the dark going in', district=d))
     a(F('crypt names', 'reward', -44.0, 9.7, 15.0, 'B', 'the crypt: the island\'s names of that night written on the wall by those who sheltered, the ringer\'s among them', 'Q3',
         read='THE NAMES OF THAT NIGHT ARE WRITTEN ON THE WALL BY THOSE WHO SHELTERED HERE. THE RINGER\'S IS AMONG THEM.', district=d))
     a(F('crypt candles', 'story', -42.5, 9.6, 15.0, 'B', 'candle ends on a ledge of the crypt, burned to their dishes', prop='candles', district=d))
@@ -204,7 +202,8 @@ def summit():
     a(F('oilskins', 'story', -4.57, 17.25, spec.LIGHT['floor'], 'AB', "the keeper's oilskins on pegs by the door: yellow and wet (A), stiff and white with salt (B)", prop='oilskins', district=d))
     a(F('oil barrels', 'story', -7.1, 12.9, spec.LIGHT['floor'], 'AB', 'barrels of lamp oil by the wall of the ground room (A: full; B: empty, the staves silvered)', prop='barrels', district=d))
     a(F('keeper supper', 'story', -5.1, 10.9, spec.LIGHT['floor'], 'A', "the keeper's supper, left on the table: he went out in a hurry", prop='table_supper', plates=1, district=d))
-    a(F('stair view', 'view', -4.0 + 1.75 * math.cos(math.radians(160)), 14.0 + 1.75 * math.sin(math.radians(160)), spec.LIGHT['floor'] + 4.6 * 160 / 360 + 4.6, 'AB', 'a window half way up the tower: the lanes and the church over the roofs', district=d))
+    sx_, sy_, sz_ = lighthouse.stair_point(160.0, 1)
+    a(F('stair view', 'view', sx_, sy_, sz_, 'AB', 'a window half way up the tower: the lanes and the church over the roofs', district=d))
     a(F('keeper log', 'clue', lx, ly, top, 'B', "the keeper's log, the last entry: he went down to look for the child, and did not light the lamp", 'Q4', district=d))
     a(F('great lamp', 'landmark', lxx, lyy, top + 1.9, 'AB', 'the great lamp on the newel: dark, in both moments (the finale lights it)', district=d))
     a(F('gallery view', 'view', lxx + 3.0, lyy, top, 'AB', 'the gallery of the lighthouse: the whole island and the sea round it (the finale is seen from here)', district=d))
@@ -224,19 +223,58 @@ def summit():
         read='CHALK ON THE CEMETERY WALL: THE TOWER, A STAIR, A DOOR CROSSED OUT. THE CHILD WAS LOOKING FOR A WAY IN.', district=d))
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'
-    a(F('lane washing', 'story', 30.0, 30.2, 14.2, 'A', 'washing hung across the lower north lane in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
-    a(F('lane posts', 'story', 30.0, 30.2, 14.2, 'B', 'the posts of the washing lines and the child\'s chalk marks on the wall (B)', prop='hooks_row', district=d))
+    a(F('lane washing', 'story', 35.4, 24.3, 13.8, 'A', 'washing hung across the lower north lane in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
+    a(F('lane posts', 'story', 17.6, 36.5, 14.1, 'B', 'the posts of the washing lines and the child\'s chalk marks on the wall (B)', prop='hooks_row', district=d))
     a(F('lane shrine', 'story', 5.7, 37.4, 14.9, 'AB', 'a niche with a saint in the wall of the lower lane: a candle (A), a candle newly lit (B)', prop='shrine', district=d))
     a(F('north lane lamp', 'story', 18.5, 36.3, 14.2, 'B', 'a lamp on a doorstep of the lower lane: someone stayed', prop='lamp_stand', district=d))
     a(F('well court', 'story', -3.7, 31.0, 21.3, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
     a(F('well woman', 'person', -2.0, 32.4, 21.0, 'A', 'a woman at the well, filling a jar for the night', prop='person', coat='woman', facing=3.5, read='THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.', district=d))
     a(F('well bench', 'story', -1.2, 31.2, 21.3, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
     a(F('fallen rubble', 'story', -16.1, 35.2, 17.7, 'B', 'the rubble of the fallen house, a child\'s toy boat on a stone', prop='stone_pile', district=d))
-    a(F('arch washing', 'story', -34.5, 26.0, 23.1, 'A', 'nets hung across the north half of the arch lane, to duck under', prop='nets_hung', span=3.0, district=d))
+    a(F('arch washing', 'story', -17.0, -10.9, 8.3, 'A', 'nets hung across the mule road below the bend, from wall to wall, to duck under', prop='nets_hung', span=3.0, district=d))
     a(F('keeper bench', 'story', -13.8, 26.5, 22.3, 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', district=d))
     a(F('north landing view', 'view', 4.3, 49.5, 2.0, 'AB', 'the north landing: the whole north cliff in one view, the sea beyond', district=d))
     a(F('landing boat', 'story', 6.0, 51.2, 2.0, 'B', "the keeper's boat, hauled up at the north landing: its ribs", prop='boat_ribs', district=d))
     return f
+
+
+SOLID_PROPS = frozenset({'bench', 'stall', 'table_supper', 'barrels', 'trough', 'well', 'crates', 'brazier', 'altar', 'pews', 'coffins', 'ledger_desk', 'stove'})      # (what is higher than a step: a pile of stones, a net and the rails of a cradle are walked over)
+
+
+def beside_ways(finds, t):
+    """The table of finds with every solid prop moved off the ways: a solid prop (a bench, a trough, a barrel) on a stair or a lane closes it to a body (the keeper's timber stair could not
+    be climbed in A because the bench of `keeper bench` lay across it, a seat at the height of the chest). A prop that is nearer a way than half its width and a hand and a half (0.45 m) is
+    moved sideways, to the side that has a floor at the height of its place (the ground of the land on the other side of the way may be a drop), to 0.9 m from the edge of the way. The wide
+    ways that are plazas (the quay, the squares) and the ways that are not walked (underground) are not touched; a prop that is moved keeps its height."""
+    import dataclasses
+    import numpy as np
+    from . import terrain as T
+    out = []
+    for f in finds:
+        if f.prop not in SOLID_PROPS or f.args.get('against_wall'):                       # (a desk against the wall of a passage is where it should be)
+            out.append(f); continue
+        xy = np.array(f.xy, float)
+        for w in t['ways']:
+            if w.get('underground') or w.get('plaza') or (w.get('flat') is not None and w['kind'] != 'street'):
+                continue
+            d = np.hypot(*(w['p'] - xy).T); i = int(d.argmin())
+            if abs(float(w['z'][i]) - f.z) > 1.0 or d[i] >= w['w'] / 2 + 0.45:
+                continue
+            j = min(i + 1, len(w['p']) - 1); k = max(i - 1, 0)
+            tv = w['p'][j] - w['p'][k]; tv = tv / max(np.linalg.norm(tv), 1e-9); nrm = np.array([-tv[1], tv[0]])
+            best = None
+            for sg in (1, -1):
+                q = w['p'][i] + nrm * sg * (w['w'] / 2 + 0.9)
+                iy, ix = T.cell(q[0], q[1])
+                if not (0 <= ix < T.NX and 0 <= iy < T.NY) or not t['land'][iy, ix]:
+                    continue
+                gap = abs(float(t['Hc'][iy, ix]) - f.z)
+                if best is None or gap < best[0]:
+                    best = (gap, q)
+            if best is not None and best[0] < 1.0:
+                xy = best[1]
+        out.append(dataclasses.replace(f, xy=(float(xy[0]), float(xy[1]))) if tuple(xy) != tuple(f.xy) else f)
+    return out
 
 
 def all_finds():

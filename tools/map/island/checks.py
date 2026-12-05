@@ -3,10 +3,12 @@
 Each check is (name, ok, detail). KNOWN_OPEN names the checks that DESIGN 14 lists as not yet met: they are reported and do not fail the gate.
 """
 import math
+import numpy as np
 
 from shapely.geometry import LineString
 
-from . import lots, net, sight, spec, ways as Wy
+from . import finds, lots, net, sight, spec, terrain as T, ways as Wy, world
+from .parts import houses
 
 KNOWN_OPEN = {}
 
@@ -33,6 +35,15 @@ def run(t, blds):
     add('every join is declared, close in plan and within a step in height', not r['issues'], '; '.join(r['issues']))
     over = [w['id'] for w in t['ways'] if math.degrees(math.atan(w['maxgrade'])) > spec.GRADE_DEG[w['kind']] + 0.5]
     add('every way is within its grade', not over, ', '.join(over))
+    float_ = []                                                          # a way over ground that it may not change must be at its height: otherwise the way floats or the body steps off a wall
+    for w in t['ways']:
+        if w.get('underground') or w.get('flat') is not None or w.get('nocarve'):
+            continue
+        for p_, z_ in zip(w['p'], w['z']):
+            iy_, ix_ = T.cell(p_[0], p_[1])
+            if t['protect'][iy_, ix_] and abs(z_ - float(t['Hc'][iy_, ix_])) > 0.3:
+                float_.append(w['id']); break
+    add('no way floats over ground that it may not change (a quay, a square)', not float_, ', '.join(float_))
     crossed = Wy.crossings(t['ways'])
     add('no two ways cross without a join', not crossed, ', '.join('%s x %s' % c for c in crossed))
     through = [(w['id'], k) for w in t['ways'] if not w.get('underground') for k, shape in Wy.keep_out().items()
@@ -40,6 +51,63 @@ def run(t, blds):
     add('no way runs through the hall, the crag, the church or the cottage', not through, str(through))
     from .parts import underground
     add('the ground lies over the tunnel under the headland, 0.3 m or more over its ceiling', underground.clearance(t) >= 0.3, '%.2f m' % underground.clearance(t))
+    sh_ = world.shared(t, blds)                                          # the props stand on what is built: a prop with no floor under it (in the air, in the sea, in a rock) is not made
+    for m_ in 'AB':
+        world.objects(t, blds, m_, sh_)
+    homeless = sorted(set(sh_.homeless['A']) | set(sh_.homeless['B']))
+    add('every prop of the table of finds has a floor under it (none in the air or in the ground)', not homeless, ', '.join(homeless))
+    placed = finds.beside_ways(finds.all_finds(), t)                         # (the table as it is built: what stands on a way was moved off it)
+    onway = []
+    for f in placed:
+        if f.prop not in finds.SOLID_PROPS or f.args.get('against_wall'):
+            continue
+        for w in t['ways']:
+            if w.get('underground') or w.get('plaza') or (w.get('flat') is not None and w['kind'] != 'street'):
+                continue
+            d_ = np.hypot(*(w['p'] - np.array(f.xy)).T)
+            i_ = int(d_.argmin())
+            if abs(float(w['z'][i_]) - f.z) <= 1.0 and d_[i_] < w['w'] / 2 + 0.3:
+                onway.append(f.id + ' on ' + w['id'])
+    add('no solid prop stands on a way (a bench on a stair closes it)', not onway, ', '.join(onway))
+    hang = []                                                            # a wall must meet the ground on every side: no house hangs over a drop (docs/DESIGN.md 3.4)
+    for b_ in blds:
+        if b_['kind'] in ('tower', 'hall', 'church', 'office', 'hut', 'cottage'):
+            continue
+        cs_ = houses.corners(b_)
+        zb_ = houses.wall_foot(t['Hc'], b_, t.get('hole'))
+        for i_ in range(4):
+            a_ = np.array(cs_[i_]); c_ = np.array(cs_[(i_ + 1) % 4]); L_ = np.linalg.norm(c_ - a_)
+            if L_ < 1e-6:
+                continue
+            u_ = (c_ - a_) / L_; n_ = np.array([u_[1], -u_[0]])
+            if ((a_ + c_) / 2 - np.array(b_['c'])) @ n_ < 0:
+                n_ = -n_
+            for s_ in np.arange(0.1, L_, 0.5):
+                q_ = a_ + u_ * s_ + n_ * 0.35
+                iy_, ix_ = T.cell(q_[0], q_[1])
+                if 0 <= ix_ < T.NX and 0 <= iy_ < T.NY and t['land'][iy_, ix_] and zb_ - float(t['Hc'][iy_, ix_]) > 0.1:
+                    hang.append('%s at %.0f,%.0f' % (b_['kind'], b_['c'][0], b_['c'][1])); break
+            else:
+                continue
+            break
+    add('every wall meets the ground on all its sides (no house hangs over a drop)', not hang, ', '.join(hang))
+    plinth_gap = []                                                      # the plinth of a front wall goes into the ground in front of it, all along (houses.plinth): no band hangs in the air
+    for b_ in blds:
+        if b_['kind'] in ('tower', 'hall', 'church', 'office', 'hut', 'cottage', 'shed'):
+            continue
+        for (a_, bb_, nrm_, dot_) in houses.faces_of(b_):
+            if dot_ <= 0.7:
+                continue
+            for s_ in np.linspace(0.0, 1.0, 9):
+                q_ = a_ + (bb_ - a_) * s_ + nrm_ * 0.16
+                iy_, ix_ = T.cell(q_[0], q_[1])
+                if not (0 <= ix_ < T.NX and 0 <= iy_ < T.NY and t['land'][iy_, ix_]):
+                    continue
+                g_ = float(t['Hc'][iy_, ix_])
+                foot_ = min(g_, b_['pad']) - 0.1                              # (the same rule as houses.plinth: the foot of the piece)
+                if foot_ - g_ > 0.0:
+                    plinth_gap.append('%s at %.0f,%.0f' % (b_['kind'], b_['c'][0], b_['c'][1])); break
+    add('every plinth goes into the ground in front of its wall (no band hangs on a wall)', not plinth_gap, ', '.join(plinth_gap))
     on_way = [b['row'] for b in blds if b['row'] not in ('quay', 'gate', 'market', 'church', 'summit') and lots.on_a_way(b, t['ways'])]
     add('no house stands on a way', not on_way, ', '.join(on_way))
     gaps = [abs(a['z'][i] - b['z'][j]) for a, b, i, j in join_pairs(t, r['joins'])]

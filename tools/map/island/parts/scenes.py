@@ -12,7 +12,10 @@ from ..geo import spline
 from ..mesh import P
 from .blocks import tone
 
-COATS = dict(fisher=(0.28, 0.36, 0.46), boy=(0.78, 0.52, 0.22), woman=(0.70, 0.30, 0.34), elder=(0.46, 0.40, 0.34), keeper=(0.26, 0.36, 0.30), mason=(0.58, 0.52, 0.42))
+# the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
+COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40))
+SKIN = (0.80, 0.64, 0.52)
+GESTURE = dict(fisher='mend', boy='fish', woman='hand', elder='sit', keeper='lantern', mason='point')    # what each person is doing: the one gesture of the evening (A)
 AWNING = dict(red=(0.82, 0.22, 0.18), blue=(0.2, 0.42, 0.58), gold=(0.92, 0.72, 0.22))
 WARM = (1.0, 0.78, 0.46)
 
@@ -34,18 +37,54 @@ def glow(mesh, x, y, z, s=0.14, col=WARM):
 
 
 def person(mesh, x, y, z, moment, rng, coat='fisher', facing=0.0, **_):
-    """A figure of A: a cloak, a head, a hat for some; solid, so that it stands in the way as a person does."""
+    """A figure of A, built as a person is drawn: a cloak that is wide at the foot and narrows to the shoulders (a trapezoid in four rings), shoulders, a neck, a head with a hood or a hat, two
+    arms, and one gesture that says what he is doing (mending a net, fishing, holding a hand out, sitting, holding a lantern, pointing). The figure faces `facing` (radians, from +y round
+    to +x). Solid, so that he stands in the way as a person does: only the cloak is (a cylinder 0.55 m across at the foot).
+    """
     col = COATS.get(coat, COATS['fisher'])
+    g = GESTURE.get(coat, 'stand')
+    ux, uy = math.sin(facing), math.cos(facing)                         # forward
+    rx, ry = uy, -ux                                                    # to his right
+    sit = g == 'sit'
+    z0 = z + (0.0 if not sit else 0.0)
     with mesh.part('cloth', True):
-        mesh.cyl((x, y), 0.34, 0.2, z, z + 1.2, col, n=9)
-    with mesh.part('plaster', False):
-        mesh.blob(np.array([x, y, z + 1.42]), 0.17, 1.0, (0.84, 0.66, 0.52), rng, k=0.7, colvar=0.03)
+        mesh.cyl((x, y), 0.30, 0.19, z0 + (0.42 if sit else 0.0), z0 + 0.85 if sit else z0 + 1.02, col, n=10)       # the cloak, wide at the foot
     with mesh.part('cloth', False):
-        mesh.cyl((x, y), 0.23, 0.2, z + 1.18, z + 1.3, tone(col, 0.8), n=9)
-        if coat in ('fisher', 'mason', 'elder'):
-            mesh.cyl((x, y), 0.26, 0.2, z + 1.56, z + 1.64, tone(col, 0.6), n=9)
+        mesh.cyl((x, y), 0.19, 0.24, z0 + 1.02 if not sit else z0 + 0.85, z0 + 1.32 if not sit else z0 + 1.15, tone(col, 1.08), n=10)    # the chest and shoulders
+        mesh.cyl((x, y), 0.07, 0.07, z0 + 1.32 if not sit else z0 + 1.15, z0 + 1.42 if not sit else z0 + 1.25, SKIN, n=6)           # the neck
+        hz = (1.58 if not sit else 1.40)
+        hx, hy = x + ux * 0.02, y + uy * 0.02                                                                                       # the head: three rings, a barrel of eight sides
+        mesh.cyl((hx, hy), 0.075, 0.115, z0 + hz - 0.14, z0 + hz - 0.04, SKIN, n=8, k=0.7)
+        mesh.cyl((hx, hy), 0.115, 0.125, z0 + hz - 0.04, z0 + hz + 0.06, SKIN, n=8, k=0.7)
+        mesh.cyl((hx, hy), 0.125, 0.08, z0 + hz + 0.06, z0 + hz + 0.15, SKIN, n=8, k=0.7)
+        if coat in ('fisher', 'mason', 'elder', 'boy'):                                                                              # a hat with a brim
+            mesh.cyl((x, y), 0.20, 0.20, z0 + hz + 0.09, z0 + hz + 0.12, tone(col, 0.7), n=10)
+            mesh.cyl((x, y), 0.12, 0.10, z0 + hz + 0.12, z0 + hz + 0.22, tone(col, 0.75), n=8)
+        else:                                                                                                                        # a hood
+            mesh.cyl((x - ux * 0.03, y - uy * 0.03), 0.16, 0.13, z0 + hz - 0.02, z0 + hz + 0.14, tone(col, 0.85), n=8)
+        sh = z0 + (1.27 if not sit else 1.10)
+        def arm(sx, up, fwd, out=0.0, r=0.045):
+            """An arm from the shoulder (side sx = +1 right, -1 left), a tube to the hand: it goes `fwd` forward, `out` to the side and `up` up (negative: down)."""
+            ax, ay = x + rx * sx * 0.22, y + ry * sx * 0.22
+            hand = (ax + ux * fwd + rx * sx * out, ay + uy * fwd + ry * sx * out, sh + up)
+            mesh.tube((ax, ay, sh), hand, r, r * 0.8, tone(col, 0.95), n=5)
+            mesh.blob(np.array(hand), 0.05, 1.0, SKIN, rng, k=0.7, colvar=0.0)                  # the hand
+        if g == 'mend':
+            arm(+1, -0.50, 0.38, 0.06); arm(-1, -0.50, 0.38, 0.06)                      # both hands forward, low
+        elif g == 'fish':
+            arm(+1, 0.05, 0.55); arm(-1, -0.20, 0.30)                                  # a rod held out
+            mesh.tube((x + ux * 0.55, y + uy * 0.55, z0 + 1.25), (x + ux * 1.5, y + uy * 1.5, z0 + 2.2), 0.014, 0.008, (0.36, 0.28, 0.2), n=4)       # the rod
+        elif g == 'hand':
+            arm(+1, -0.15, 0.55, 0.12); arm(-1, -0.6, 0.05, 0.05)                       # a hand held out, palm up
+        elif g == 'point':
+            arm(+1, 0.25, 0.55, 0.15); arm(-1, -0.6, 0.05, 0.05)                        # an arm raised and pointing
+        elif g == 'lantern':
+            arm(+1, -0.40, 0.45, 0.04); arm(-1, -0.6, 0.05, 0.05)
+            mesh.box((x + ux * 0.45 + rx * 0.26, y + uy * 0.45 + ry * 0.26, z0 + 0.82), (0.12, 0.12, 0.16), 0.0, (1.0, 0.8, 0.45), e=1.0)   # the lantern in his hand
+        else:
+            arm(+1, -0.6, 0.05, 0.05); arm(-1, -0.6, 0.05, 0.05)
     if coat == 'keeper':
-        glow(mesh, x + 0.34 * math.sin(facing), y + 0.34 * math.cos(facing), z + 0.9, 0.16)
+        glow(mesh, x + ux * 0.45 + rx * 0.26, y + uy * 0.45 + ry * 0.26, z0 + 0.82, 0.16)
 
 
 def table_supper(mesh, x, y, z, moment, rng, plates=2, **_):
@@ -74,30 +113,80 @@ def planters(mesh, x, y, z, moment, rng, wild=False, **_):
             box(mesh, 'cloth', px, py, z + 0.66, 0.1, 0.1, 0.1, [(0.9, 0.3, 0.4), (0.95, 0.8, 0.3), (0.9, 0.9, 0.9)][k % 3], solid=False)
 
 
-def washing_line(mesh, x, y, z, moment, rng, length=2.6, **_):
-    for sx in (-length / 2, length / 2):
-        post(mesh, 'wood', x + sx, y, z, 2.2, 0.04, tone(P['wood'], 0.8))
-    for k in range(4):
-        px = x - length / 2 + 0.4 + 0.55 * k
-        with mesh.part('cloth', False):
-            mesh.quad((px - 0.2, y, z + 1.95), (px + 0.2, y, z + 1.95), (px + 0.17, y + 0.02, z + 1.35), (px - 0.17, y + 0.02, z + 1.35),
-                      [(0.92, 0.9, 0.86), (0.72, 0.3, 0.3), (0.3, 0.46, 0.7), (0.9, 0.8, 0.4)][k])
+def two_walls(x, y, walls, reach=6.0):
+    """The faces of the walls to either side of (x, y): the nearest point on the outline of a building in each of the two half-planes of the line through (x, y) that is across the way
+    to the nearest of them, i.e. what a line hung across a lane meets on its two sides. Returns ((x, y, nx, ny), (x, y, nx, ny)) or None."""
+    sn = snap_to_wall(x, y, walls, reach=reach)
+    if sn is None:
+        return None
+    n1 = np.array([sn[2], sn[3]])
+    from shapely.geometry import LineString, Point
+    here = Point(x, y)
+    ray = LineString([(x, y), (x - n1[0] * 2 * reach, y - n1[1] * 2 * reach)])                  # straight across, away from the first wall
+    best = None
+    for poly in walls:
+        hit = ray.intersection(poly.exterior)
+        if hit.is_empty:
+            continue
+        pts = [hit] if hit.geom_type == 'Point' else list(getattr(hit, 'geoms', []))
+        for p in pts:
+            if p.geom_type != 'Point':
+                continue
+            d = here.distance(p)
+            if d > 0.05 and (best is None or d < best[0]):                                        # (not the wall that the first end is on)
+                best = (d, p)
+    if best is None:
+        return None
+    sn2 = snap_to_wall(best[1].x, best[1].y, walls, reach=0.3)
+    return (sn[:4], sn2[:4]) if sn2 is not None else None
 
 
-def nets_hung(mesh, x, y, z, moment, rng, span=3.0, **_):
-    """Nets hung to dry from wall to wall across a lane: two curtains you duck under."""
+def washing_line(mesh, x, y, z, moment, rng, ends=None, length=2.6, **_):
+    """A line of washing from wall to wall: a rope between two hooks on the two faces (`ends`), the cloths hung along it, sagging a little."""
+    if ends is None:
+        return
+    (ax_, ay_, nx1, ny1), (bx_, by_, nx2, ny2) = ends
+    h = z + 2.3
+    on_wall(mesh, 'iron', ax_, ay_, h - 0.04, (nx1, ny1), 0.06, 0.1, 0.08, P['dark'])
+    on_wall(mesh, 'iron', bx_, by_, h - 0.04, (nx2, ny2), 0.06, 0.1, 0.08, P['dark'])
+    n = 12
+    pts = []
+    for k in range(n + 1):
+        t = k / n
+        pts.append((ax_ + (bx_ - ax_) * t + nx1 * 0.1 * (1 - t) + nx2 * 0.1 * t, ay_ + (by_ - ay_) * t + ny1 * 0.1 * (1 - t) + ny2 * 0.1 * t, h - 0.25 * 4 * t * (1 - t)))
+    with mesh.part('cloth', False):
+        for k in range(n):
+            mesh.tube(pts[k], pts[k + 1], 0.01, 0.01, (0.4, 0.34, 0.26), n=4)
+        cols = [(0.92, 0.9, 0.86), (0.72, 0.3, 0.3), (0.3, 0.46, 0.7), (0.9, 0.8, 0.4)]
+        for k in range(1, n, 3):
+            px, py, pz = pts[k]
+            ux, uy = (bx_ - ax_), (by_ - ay_); L = max(np.hypot(ux, uy), 1e-6); ux, uy = ux / L, uy / L
+            mesh.quad((px - ux * 0.2, py - uy * 0.2, pz), (px + ux * 0.2, py + uy * 0.2, pz), (px + ux * 0.17, py + uy * 0.17, pz - 0.6), (px - ux * 0.17, py - uy * 0.17, pz - 0.6), cols[(k // 3) % 4])
+
+
+def nets_hung(mesh, x, y, z, moment, rng, ends=None, span=3.0, **_):
+    """Nets hung to dry from wall to wall across a lane: two curtains you duck under, each tied by a hook on each wall."""
+    if ends is None:
+        return
+    (ax_, ay_, nx1, ny1), (bx_, by_, nx2, ny2) = ends
+    h = z + 2.5
     for k in range(2):
-        px = x + 0.9 * k
+        off = 0.9 * k
+        ax2, ay2 = ax_ - ny1 * off, ay_ + nx1 * off                 # along the wall
+        bx2, by2 = bx_ + ny2 * off, by_ - nx2 * off
+        on_wall(mesh, 'iron', ax2, ay2, h - 0.04, (nx1, ny1), 0.06, 0.1, 0.08, P['dark'])
+        on_wall(mesh, 'iron', bx2, by2, h - 0.04, (nx2, ny2), 0.06, 0.1, 0.08, P['dark'])
         with mesh.part('cloth', False):
-            mesh.quad((px, y - span / 2, z + 2.5), (px, y + span / 2, z + 2.5), (px + 0.03, y + span / 2 - 0.2, z + 1.85), (px - 0.03, y - span / 2 + 0.2, z + 1.85), (0.58, 0.52, 0.42))
-        post(mesh, 'wood', px, y - span / 2, z, 2.6, 0.04, tone(P['wood'], 0.7))
-        post(mesh, 'wood', px, y + span / 2, z, 2.6, 0.04, tone(P['wood'], 0.7))
+            mesh.quad((ax2 + nx1 * 0.1, ay2 + ny1 * 0.1, h), (bx2 + nx2 * 0.1, by2 + ny2 * 0.1, h), (bx2 + nx2 * 0.1, by2 + ny2 * 0.1, h - 0.65), (ax2 + nx1 * 0.1, ay2 + ny1 * 0.1, h - 0.65), (0.58, 0.52, 0.42))
 
 
-def hooks_row(mesh, x, y, z, moment, rng, **_):
+def hooks_row(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
+    """Five iron hooks in a row on a wall, 1.9 m up, and the tide line (B) as a band along it: all on the face, along the wall."""
+    ax, ay = -facing[1], facing[0]
     for k in range(5):
-        box(mesh, 'iron', x - 1.2 + 0.6 * k, y, z + 1.9, 0.07, 0.12, 0.07, tone(P['dark'], 1.8), solid=False)
-    box(mesh, 'plaster', x, y, z + 1.0, 3.2, 0.04, 0.08, (0.44, 0.5, 0.52), solid=False)        # the tide line
+        u = -1.2 + 0.6 * k
+        on_wall(mesh, 'iron', x + ax * u, y + ay * u, z + 1.9, facing, 0.07, 0.12, 0.07, tone(P['dark'], 1.8))
+    on_wall(mesh, 'plaster', x, y, z + 1.0, facing, 3.2, 0.04, 0.08, (0.44, 0.5, 0.52))
 
 
 def paper_lanterns(mesh, x, y, z, moment, rng, **_):
@@ -264,10 +353,20 @@ def crates(mesh, x, y, z, moment, rng, **_):
         mesh.blob(np.array([x, y, z + 0.62]), 0.2, 0.5, (0.74, 0.28, 0.2), rng, colvar=0.1)
 
 
-def shrine(mesh, x, y, z, moment, rng, **_):
-    box(mesh, 'stone', x, y, z + 0.9, 0.7, 0.3, 0.9, tone(P['stone'], 0.9), solid=False)
-    box(mesh, 'plaster', x, y - 0.05, z + 1.1, 0.4, 0.3, 0.4, (0.2, 0.18, 0.2), solid=False)
-    glow(mesh, x, y - 0.1, z + 1.15, 0.1, (1.0, 0.72, 0.4))
+def on_wall(mesh, role, x, y, z, nrm, w, d, h, col, solid=False, e=0.0):
+    """A box on the face of a wall: (x, y) is the point on the face, nrm its outward normal; the box is w wide along the wall, d deep (out of it), h high from z; its back is on the face."""
+    nx, ny = nrm
+    ang = math.atan2(nx, -ny)                                    # the long side along the wall
+    cx, cy = x + nx * d / 2, y + ny * d / 2
+    with mesh.part(role, solid):
+        mesh.box((cx, cy, z + h / 2), (w, d, h), ang, col, e=e)
+
+
+def shrine(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
+    """A niche with a candle in a wall: a stone frame on the face of the wall, 0.7 m wide and 0.9 m high from 0.9 m over the floor, a dark recess in it, and the candle."""
+    on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.7, 0.14, 0.9, tone(P['stone'], 0.9))
+    on_wall(mesh, 'plaster', x + facing[0] * 0.14, y + facing[1] * 0.14, z + 1.1, facing, 0.4, 0.04, 0.4, (0.2, 0.18, 0.2))
+    glow(mesh, x + facing[0] * 0.2, y + facing[1] * 0.2, z + 1.15, 0.1, (1.0, 0.72, 0.4))
 
 
 def lemon_tree(mesh, x, y, z, moment, rng, **_):
@@ -278,14 +377,22 @@ def lemon_tree(mesh, x, y, z, moment, rng, **_):
         box(mesh, 'cloth', x + rng.uniform(-0.8, 0.8), y + rng.uniform(-0.8, 0.8), z + 2.2 + rng.uniform(0, 0.9), 0.12, 0.12, 0.12, (0.95, 0.85, 0.3), solid=False)
 
 
-def ledger_desk(mesh, x, y, z, moment, rng, ang=0.0, **_):
+def ledger_desk(mesh, x, y, z, moment, rng, ang=0.0, **_):      # (the keyword against_wall of the table goes to **_)
     box(mesh, 'wood', x, y, z, 2.0, 0.7, 0.95, tone(P['wood'], 0.85), ang=ang)
     box(mesh, 'plaster', x, y, z + 0.95, 0.5, 0.35, 0.05, (0.9, 0.86, 0.74), ang=ang, solid=False)
 
 
-def sign(mesh, x, y, z, moment, rng, **_):
-    post(mesh, 'wood', x, y, z, 1.4, 0.06, tone(P['wood'], 0.5))
-    box(mesh, 'wood', x, y, z + 1.0, 0.9, 0.06, 0.4, tone(P['wood'], 0.7), solid=False, ang=0.4)
+def sign(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
+    """A shop sign on a bracket from a wall: an iron arm out of the face, a board hung from its end."""
+    on_wall(mesh, 'iron', x, y, z + 2.3, facing, 0.06, 0.9, 0.06, P['dark'])
+    on_wall(mesh, 'wood', x + facing[0] * 0.8, y + facing[1] * 0.8, z + 1.6, facing, 0.9, 0.05, 0.55, tone(P['wood'], 0.7))
+
+
+def signpost(mesh, x, y, z, moment, rng, **_):
+    """A shop sign on its own post, in the rubble where a shop stood: a post of timber, a board hung from an iron arm, slanted."""
+    post(mesh, 'wood', x, y, z, 1.9, 0.06, tone(P['wood'], 0.5))
+    box(mesh, 'iron', x + 0.35, y, z + 1.75, 0.7, 0.04, 0.04, P['dark'], solid=False)
+    box(mesh, 'wood', x + 0.45, y, z + 1.4, 0.7, 0.05, 0.4, tone(P['wood'], 0.7), solid=False, ang=0.4)
 
 
 def gate(mesh, x, y, z, moment, rng, **_):
@@ -359,11 +466,13 @@ def altar(mesh, x, y, z, moment, rng, **_):
     box(mesh, 'wood', x - 0.6, y, z + 1.6, 0.1, 0.1, 1.2, tone(P['wood'], 0.7), solid=False)
 
 
-def tally(mesh, x, y, z, moment, rng, **_):
-    """The ringer's tally on the wall of the tower: rows of marks in fives."""
+def tally(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
+    """The ringer's tally on the wall of the tower: rows of marks in fives, on the face of the wall."""
+    ax, ay = -facing[1], facing[0]
     for r in range(3):
         for k in range(10):
-            box(mesh, 'plaster', x, y + 0.12 * k + 0.12 * (k // 5), z + 1.4 + 0.18 * r, 0.03, 0.03, 0.12, (0.2, 0.17, 0.15), solid=False)
+            u = 0.12 * k + 0.12 * (k // 5)
+            on_wall(mesh, 'plaster', x + ax * u, y + ay * u, z + 1.4 + 0.18 * r, facing, 0.03, 0.02, 0.12, (0.2, 0.17, 0.15))
 
 
 def chair(mesh, x, y, z, moment, rng, **_):
@@ -375,10 +484,13 @@ def chair(mesh, x, y, z, moment, rng, **_):
             box(mesh, 'wood', x + sx, y + sy, z, 0.05, 0.05, 0.4, tone(P['wood'], 0.8), solid=False)
 
 
-def candles(mesh, x, y, z, moment, rng, **_):
-    """Candles burned down to their dishes, in a row on a ledge (the lights of the nave are the thing `bell wheel`)."""
+def candles(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
+    """Candles burned down to their dishes, in a row on a ledge on a wall (a stone ledge on the face, 0.15 m deep; the lights of the nave are the thing `bell wheel`)."""
+    ax, ay = -facing[1], facing[0]
+    on_wall(mesh, 'stone', x + ax * 0.7, y + ay * 0.7, z + 0.85, facing, 1.8, 0.2, 0.05, tone(P['stone'], 0.9))
     for k in range(5):
-        box(mesh, 'plaster', x + 0.35 * k, y, z + 0.9, 0.1, 0.1, 0.1 + 0.03 * (k % 3), (0.9, 0.88, 0.8), solid=False)
+        u = 0.35 * k
+        on_wall(mesh, 'plaster', x + ax * u, y + ay * u, z + 0.9, facing, 0.1, 0.1, 0.1 + 0.03 * (k % 3), (0.9, 0.88, 0.8))
 
 
 def coffins(mesh, x, y, z, moment, rng, **_):
@@ -388,7 +500,7 @@ def coffins(mesh, x, y, z, moment, rng, **_):
         box(mesh, 'stone', x + 2.2 * k, y, z + 0.55, 1.9, 0.7, 0.08, tone(P['stone'], 0.7), solid=False)
 
 
-BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, chair=chair, candles=candles, coffins=coffins, person=person, table_supper=table_supper, planters=planters, washing_line=washing_line, nets_hung=nets_hung, hooks_row=hooks_row,
+BUILDERS = {k: v for k, v in dict(signpost=signpost, well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, chair=chair, candles=candles, coffins=coffins, person=person, table_supper=table_supper, planters=planters, washing_line=washing_line, nets_hung=nets_hung, hooks_row=hooks_row,
                                   paper_lanterns=paper_lanterns, nest=nest, ring_line=ring_line, mole_lamp=mole_lamp, stall=stall, barrels=barrels, pile_marks=pile_marks,
                                   rings=rings, shelf=shelf, stove=stove, lamp_stand=lamp_stand, rope_coil=rope_coil, brazier=brazier, cradle=cradle, cat_saucer=cat_saucer,
                                   boat_ribs=boat_ribs, bench=bench, trough=trough, stubs=stubs, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
@@ -399,11 +511,82 @@ BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskin
 LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.0, 6.0, 7.0), lamp_stand=(1.7, 9.0, 12.0), shrine=(1.3, 5.0, 6.0), brazier=(1.0, 9.0, 11.0), mole_lamp=(2.9, 12.0, 14.0), stove=(0.6, 6.0, 7.0))
 
 
-def dress(mesh, finds, moment, seed=40):
-    """Every scene of the moment, each with its own generator, so that a change to one leaves the others as they were."""
+# How a prop is held (the cure for things that float: where a prop is, is decided by what holds it, not by a number):
+#   STAND  stands on a floor: a bench, a barrel, a table, a well, a person (the floor under its place, `ground`)
+#   WALL   hangs on a wall: a niche, a shrine, a row of hooks, a sign, a tally, a lamp bracket: it is put on the face of the nearest wall (a building's outline, within 1.5 m of its place),
+#          its back against the wall, turned to face out, at the height of its place over the floor that is at the foot of that wall; with no wall in reach it is not made (and the plan fails)
+#   SPAN   hangs between two walls: washing, nets, a rope of lanterns: both ends are put on the faces of the two nearest walls on either side of the place, within 6 m
+STAND, WALL, SPAN = 'stand', 'wall', 'span'
+MOUNT = dict(shrine=WALL, sign=WALL, hooks_row=WALL, tally=WALL, candles=WALL, washing_line=SPAN, nets_hung=SPAN)
+
+
+def snap_to_wall(x, y, walls, reach=1.5):
+    """(x, y, nx, ny, d): the point on the outline of the nearest building to (x, y), the outward normal there, and the distance to it; None when there is no wall within `reach` metres.
+    `walls` is a list of shapely polygons (the footprints of the buildings and the towers)."""
+    from shapely.geometry import Point
+    from shapely.ops import nearest_points
+    best = None
+    pt = Point(x, y)
+    for poly in walls:
+        d = poly.exterior.distance(pt)
+        if d <= reach and (best is None or d < best[0]):
+            best = (d, poly)
+    if best is None:
+        return None
+    d, poly = best
+    q = nearest_points(poly.exterior, pt)[0]
+    c = poly.centroid
+    n = np.array([q.x - c.x, q.y - c.y])
+    # the normal of the edge that the point is on (not the direction from the centre: a long wall near a corner would lean): the two outline points either side of q
+    ring = np.array(poly.exterior.coords)[:-1]
+    k = int(np.argmin([LineString_dist(ring[i], ring[(i + 1) % len(ring)], q.x, q.y) for i in range(len(ring))]))
+    e = ring[(k + 1) % len(ring)] - ring[k]
+    nrm = np.array([e[1], -e[0]]); nrm = nrm / max(np.linalg.norm(nrm), 1e-9)
+    if nrm @ n < 0:
+        nrm = -nrm
+    return float(q.x), float(q.y), float(nrm[0]), float(nrm[1]), float(d)
+
+
+def LineString_dist(a, b, x, y):
+    ab = b - a
+    t = np.clip(((np.array([x, y]) - a) @ ab) / max(ab @ ab, 1e-12), 0.0, 1.0)
+    return float(np.hypot(*(a + ab * t - np.array([x, y]))))
+
+
+def dress(mesh, finds, moment, ground, walls=(), seed=40):
+    """Every scene of the moment, each with its own generator, so that a change to one leaves the others as they were.
+
+    A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z_hint)` is (x, y, z) of the nearest floor of the
+    world (within 1.6 m of the place of the table, within 1.6 m under and 1.0 m over its height); `walls` are the outlines of the buildings. A prop that has nothing to be held by is not made,
+    and the name goes into the list that is returned, which the checks hold empty: a prop in the air or in the ground was the fault of 24 of 83, and a niche or a row of hooks 2 to 5 m
+    from the nearest wall, in the air, was most of what the author saw (the table of finds gave the place in the lane, and a lane has no wall at its centre).
+    """
+    homeless = []
     for i, f in enumerate(finds):
-        if f.prop and moment in f.moments:
-            BUILDERS[f.prop](mesh, f.xy[0], f.xy[1], f.z, moment, np.random.default_rng(seed + i), **f.args)
+        if not (f.prop and moment in f.moments):
+            continue
+        at = ground(f.xy[0], f.xy[1], f.z)
+        if at is None:
+            homeless.append(f.id)
+            continue
+        x, y, z = at
+        args = dict(f.args)
+        how = MOUNT.get(f.prop, STAND)
+        if how == WALL:
+            sn = snap_to_wall(x, y, walls, reach=args.pop('reach', 1.6))
+            if sn is None:
+                homeless.append(f.id + ' (no wall)')
+                continue
+            x, y = sn[0] + sn[2] * 0.03, sn[1] + sn[3] * 0.03
+            args['facing'] = (sn[2], sn[3])                                  # the outward normal: the prop faces away from the wall
+        elif how == SPAN:
+            ends = two_walls(x, y, walls)
+            if ends is None:
+                homeless.append(f.id + ' (no two walls)')
+                continue
+            args['ends'] = ends
+        BUILDERS[f.prop](mesh, x, y, z, moment, np.random.default_rng(seed + i), **args)
+    return homeless
 
 
 def scene_lamps(finds):

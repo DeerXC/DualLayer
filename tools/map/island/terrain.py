@@ -137,6 +137,24 @@ def terrace(H, mask, rise, wall=0.35):
     return H * (1 - w) + np.where(mask, stepped, H) * w
 
 
+def road_corridor(land, reach=3.5):
+    """The cells within `reach` metres of a planned way (the lines of ways.py, drawn by hand: this is before they are carved), where the base ground is not terraced."""
+    from . import ways as Wy
+    pts = []
+    for d in Wy.ways():
+        p = np.asarray(d['pts'], float)
+        n = max(2, int(np.ceil(np.hypot(*np.diff(p, axis=0).T).sum() / 0.5)))
+        s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+        t_ = np.linspace(0, s_[-1], n)
+        pts.append(np.c_[np.interp(t_, s_, p[:, 0]), np.interp(t_, s_, p[:, 1])])
+    pts = np.concatenate(pts)
+    m = np.zeros(land.shape, bool)
+    ix = np.clip(np.rint((pts[:, 0] - X0) / RES).astype(int), 0, land.shape[1] - 1)
+    iy = np.clip(np.rint((pts[:, 1] - Y0) / RES).astype(int), 0, land.shape[0] - 1)
+    m[iy, ix] = True
+    return distance_transform_edt(~m) * RES < reach
+
+
 def ground():
     """The ground before any way is cut into it: H (heights), land, the coast polygon, the distances to the coast, the terrace mask."""
     poly = coast_polygon()
@@ -156,6 +174,17 @@ def ground():
         m = inside(shape) & land & (H > 3.0)
         H = terrace(H, m, rise)
         terraced |= m
+    # The hillside is made into what a hill town is built on: ledges and cliffs, not a slope of 30 to 55 degrees. Where the base ground falls at a middling angle (28 to 55 degrees: too steep to
+    # walk or to build on, too gentle to be a cliff) it is stepped into terraces of 1.7 m (a level tread and a riser that is a wall), which leaves the cliffs and the gentle ground as they were.
+    # (More than half of the land was in that middle before: it is what made the ground look like wax, and what the roads were cut across.)
+    soft = gaussian_filter(H, 2.0)
+    gy_, gx_ = np.gradient(soft, RES)
+    sl = np.degrees(np.arctan(np.hypot(gx_, gy_)))
+    middle = land & (sl > 28.0) & (sl < 56.0) & (soft > 3.0) & ~terraced
+    middle = gaussian_filter(middle.astype(float), 2.0) > 0.5
+    middle &= ~road_corridor(land)                          # the ground beside a road is left as it was: a road that was laid on a smooth slope would run along the foot of a new cliff
+    H = terrace(H, middle & land, 1.7)
+    terraced |= middle & land
     H = np.where(land, np.maximum(H, 0.05), np.maximum(-1.0 - 0.5 * d_out - 0.04 * d_out ** 2, SEA_FLOOR))
     return dict(H=H, Hc=H, land=land, poly=poly, d_in=d_in, d_out=d_out, terraced=terraced)
 
@@ -174,8 +203,12 @@ def flatten_poly(t, poly, z, margin=1.6, reach=None, keep=None):
     H[win] = np.where(free, sub * (1 - w) + z * w, sub)
 
 
-def ground_min(H, poly):
-    """Lowest ground under a footprint (so the walls reach down to it); None when the footprint holds no cell."""
-    win = window(poly.buffer(1.0).bounds)
-    h = H[win][contains_xy(poly.buffer(0.8), GX[win], GY[win])]
+def ground_min(H, poly, reach=0.8, hole=None):
+    """Lowest ground under a footprint and within `reach` metres round it (so the walls reach down to it); None when the footprint holds no cell. `hole` is the mask of the cells that are
+    cut out of the ground (the mouth of a cave, a tunnel: `t['hole']`): they are not ground, and a wall that went down to the floor of a tunnel under it would close the tunnel."""
+    win = window(poly.buffer(reach + 0.2).bounds)
+    m = contains_xy(poly.buffer(reach), GX[win], GY[win])
+    if hole is not None:
+        m = m & ~hole[win]
+    h = H[win][m]
     return float(h.min()) if h.size else None

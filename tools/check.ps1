@@ -400,10 +400,18 @@ else
                 {
                     Press-Key 0x09
                     Start-Sleep -Milliseconds 2000
+                    # N: the key is read only while the window has the focus (GetAsyncKeyState, input::PressedOnce), and the resize of the step before moved the window: the focus is taken again.
+                    # The title is made every 0.5 s, so each wait is long and the second press comes after the first has been seen and a moment has passed (the other keys of this script do the
+                    # same). When one fails the whole title is printed: a failure that cannot say what the title was is a guess.
+                    [void][DlWin32]::SetForegroundWindow($hwnd)
+                    Start-Sleep -Milliseconds 500
                     Press-Key 0x4E
-                    Add-Result "N -> noclip (Q-14)" (Verdict (Wait-Title $proc "noclip" 2)) "the title bar says noclip"
+                    $okNoclip = Wait-Title $proc "noclip" 3
+                    Add-Result "N -> noclip (Q-14)" (Verdict $okNoclip) $(if ($okNoclip) { "the title bar says noclip" } else { "the title bar says: " + (Get-Title $proc) })
+                    Start-Sleep -Milliseconds 1500
                     Press-Key 0x4E
-                    Add-Result "N -> collide (Q-14)" (Verdict (Wait-Title $proc "collide" 2)) "the title bar says collide"
+                    $okCollide = Wait-Title $proc "collide" 3
+                    Add-Result "N -> collide (Q-14)" (Verdict $okCollide) $(if ($okCollide) { "the title bar says collide" } else { "the title bar says: " + (Get-Title $proc) })
                     Start-Sleep -Milliseconds 1500
                 }
             }

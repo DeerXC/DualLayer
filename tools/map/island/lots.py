@@ -7,6 +7,7 @@ the headland. All random draws come from one generator seeded in spec, so the sa
 import math
 import numpy as np
 from scipy.spatial import cKDTree
+from shapely import contains_xy
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.geometry import box as sbox
 from shapely.strtree import STRtree
@@ -53,6 +54,45 @@ def quay_frame(xm):
     th = math.atan(-0.007 * (xm - 11.0))
     t = np.array([math.cos(th), math.sin(th)]); n = np.array([-t[1], t[0]])
     return t, n, np.array([xm, yf(xm) + 6.7])
+
+
+def clear_roofs(t, blds, margin=2.2, reach=1.2):
+    """No roof that is a tiled roof can be reached from the ground (docs/DESIGN.md 3.4, 7.1: what reads as not reachable is not): the eave of a house is at least `margin` metres over the
+    highest walkable ground within `reach` metres of its outline (the ground and the ways), which is more than a body steps (1.35 m) and clambers (2.0 m). A house cut into a hill, whose
+    uphill street meets its roof, is made higher on that side, as the houses of such a town are, instead of being a stair to its roof. The flat roofs that are meant to be walked (`walk`)
+    and the buildings that are built by hand are not changed. Returns the names (the centres) of the houses that were raised.
+    """
+    from shapely.geometry import Point
+    H = t['Hc']
+    raised = []
+    for b in blds:
+        if b.get('walk') or b['kind'] in ('tower', 'hall', 'church', 'office', 'hut', 'shed', 'lighthouse', 'cottage'):
+            continue
+        poly = b['poly']
+        ring = poly.buffer(reach)
+        minx, miny, maxx, maxy = ring.bounds
+        top = None
+        for x in np.arange(minx, maxx, 0.5):
+            for y in np.arange(miny, maxy, 0.5):
+                pt = Point(x, y)
+                if poly.contains(pt) or not ring.contains(pt):
+                    continue
+                iy, ix = T.cell(x, y)
+                if 0 <= ix < T.NX and 0 <= iy < T.NY and t['land'][iy, ix]:
+                    h = float(H[iy, ix])
+                    top = h if top is None else max(top, h)
+        for w in t['ways']:
+            if w.get('underground'):
+                continue
+            c = np.array(poly.centroid.coords[0])
+            near = np.where(np.hypot(*(w['p'] - c).T) < poly.length / 2 + 3)[0]
+            for i in near:
+                if ring.buffer(w['w'] / 2).contains(Point(*w['p'][i])):
+                    top = float(w['z'][i]) if top is None else max(top, float(w['z'][i]))
+        if top is not None and b['eave'] < top + margin and b['eave'] > top - 3.0:
+            b['eave'] = top + margin
+            raised.append(tuple(round(v, 1) for v in b['c']))
+    return raised
 
 
 def named_buildings():
@@ -151,7 +191,7 @@ def lane_lots(t, w, side, gap_p, obst, rng, blds):
             poly = Polygon(frame(c, tl, D, tangent))
             iy, ix = T.cell(*c)
             if (t['land'][iy, ix] and pad > 1.5 and not obst.hits(poly, w['id']) and not poly.intersects(own)
-                    and abs(T.height_at(H, *(c + up * D / 2)) - pad) < 9.5):
+                    and abs(T.height_at(H, *(c + up * D / 2)) - pad) < 9.5 and not too_steep(t, poly)):
                 placed = (c, poly, D)
             else:
                 D -= 0.5
@@ -164,6 +204,30 @@ def lane_lots(t, w, side, gap_p, obst, rng, blds):
         blds.append(B('house', c, tl, D, tangent, -up, pad, eave, roof=str(rng.choice(HOUSE_ROOFS)), row=w['id']))
         obst.add(poly.buffer(0.35))
         s += tl + (R(2.2, 3.4) if rng.random() < gap_p else R(0, 0.5))
+
+
+MAX_DROP = 99.0          # a house is not put where the ground round it differs by more than this. It is OFF (99 m): with 3 m only 8 of 29 houses of the plan stand, because the island is steep almost
+                         # everywhere, and the walls of the others go down to the ground instead (houses.wall_foot: retaining walls). Kept so that a limit can be tried (see CHANGELOG 2026-12-05).
+
+
+def over_a_tunnel(t, poly):
+    """True when the footprint lies over a tunnel (the mask of the cells cut out of the ground, `t['hole']`, is not yet made when the houses are, so the tunnel is asked for by its line):
+    a wall that goes down to the ground beside a tunnel would close it (a house on the cliff over the cave stair closed the way to the crypt)."""
+    from .parts import underground
+    lp, _lz = underground.line(t)
+    return bool(poly.buffer(1.5).intersects(LineString(lp).buffer(underground.WIDTH / 2 + underground.WALL + 0.5)))
+
+
+def too_steep(t, poly):
+    """True when the site is not built on: over a tunnel, or the ground within 1.2 m of the footprint differs by more than MAX_DROP."""
+    if over_a_tunnel(t, poly):
+        return True
+    gm = T.ground_min(t['Hc'], poly, reach=1.2)
+    if gm is None:
+        return True
+    win = T.window(poly.buffer(1.4).bounds)
+    h = t['Hc'][win][contains_xy(poly.buffer(1.2), T.GX[win], T.GY[win])]
+    return h.size == 0 or float(h.max()) - float(h.min()) > MAX_DROP
 
 
 def fill(t, obst, rng, blds):
@@ -198,7 +262,7 @@ def fill(t, obst, rng, blds):
         if obst.hits(poly):
             continue
         pad = float(w['z'][j])
-        if abs(T.height_at(H, x, y) - pad) > 4.5 or pad < 1.5:
+        if abs(T.height_at(H, x, y) - pad) > 4.5 or pad < 1.5 or too_steep(t, poly):
             continue
         blds.append(B('house', (x, y), tl, D, tv, front, pad, pad + float(rng.choice([6.0, 6.0, 9.0])), roof=str(rng.choice(HOUSE_ROOFS[1:])), row='fill'))
         obst.add(poly.buffer(0.4))

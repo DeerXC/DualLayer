@@ -28,11 +28,11 @@ def levels():
 
 
 def stair_line():
-    """The centre line of the stair, (x, y, z), every 0.5 m: from the door side round the newel, anticlockwise, four turns."""
+    """The centre line of the stair, (x, y, z), every 0.5 m: from `start_deg` (a quarter turn from the door, so that the door opens on a level floor and not on the side of the first step) round the newel, anticlockwise, four turns."""
     L = spec.LIGHT
     x, y = spec.LIGHTHOUSE
     n = int(round(2 * math.pi * L['stair_r'] * L['revs'] / 0.5))
-    th = np.linspace(0.0, 2 * math.pi * L['revs'], n + 1) + math.radians(L['door_deg'] - 20.0)
+    th = np.linspace(0.0, 2 * math.pi * L['revs'], n + 1) + math.radians(L['start_deg'])
     z = L['floor'] + np.linspace(0.0, L['revs'] * L['rise_rev'], n + 1)
     return np.c_[x + L['stair_r'] * np.cos(th), y + L['stair_r'] * np.sin(th)], z, th
 
@@ -85,13 +85,25 @@ def helix_stair(mesh):
             mesh.box((c[0], c[1], z[i] + 0.02), (L['stair_w'] + 0.04, 0.05, 0.05), math.atan2(u[1], u[0]) , tone(P['wood'], 0.6))
 
 
+def stair_point(deg, turn):
+    """(x, y, z) on the stair where it is at `deg` degrees round the tower in turn number `turn` (0 the first, from `start_deg`): the places on it that the table of finds names (the window half way up)."""
+    L = spec.LIGHT
+    p, z, th = stair_line()
+    want = math.radians(deg) + 2 * math.pi * turn
+    base = math.radians(L['start_deg'])
+    while want < base:
+        want += 2 * math.pi
+    i = int(np.argmin(np.abs(th - want)))
+    return float(p[i][0]), float(p[i][1]), float(z[i])
+
+
 def lamp_room(mesh, moment):
     """The floor of the lamp room (a ring from the newel to the wall, with the opening over the last turn of the stair), the glass wall and its door, the gallery and its rail, the great lamp, the roof."""
     L = spec.LIGHT
     x, y = spec.LIGHTHOUSE
     top = spec.LIGHT_TOP
     r_in = radius(top - L['floor']) - L['wall']
-    th_end = (math.radians(L['door_deg'] - 20.0) + 2 * math.pi * L['revs']) % (2 * math.pi)
+    th_end = (math.radians(L['start_deg']) + 2 * math.pi * L['revs']) % (2 * math.pi)
     hole = math.radians(200.0)                                           # the opening: the last 200 degrees of the stair, so that the head clears the floor
     n = 36
     with mesh.part('wood'):
@@ -152,7 +164,7 @@ def keeper_things(blds):
     """The keeper's log of B in the lamp room (a clue of Q4: the last entry), as a thing of the town file."""
     x, y = spec.LIGHTHOUSE
     top = spec.LIGHT_TOP
-    th = math.radians(spec.LIGHT['door_deg'] - 20.0) + 2 * math.pi * spec.LIGHT['revs']
+    th = math.radians(spec.LIGHT['start_deg']) + 2 * math.pi * spec.LIGHT['revs']
     a = th + math.radians(120.0)                                         # on the floor ring, away from the opening
     lx, ly = x + 1.9 * math.cos(a), y + 1.9 * math.sin(a)
     return [dict(name="keeper's log", verb='read', handle=(lx, ly, top + 1.0), item='Q4', after='', boxes=[(0, 'B', 'mark', (lx, ly, top + 0.9), (0.16, 0.16, 0.05), 0.0)],

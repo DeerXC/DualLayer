@@ -115,8 +115,10 @@ class Solver
             x1 = std::max(x1, p.at.x);
             z1 = std::max(z1, p.at.z);
         }
-        m_x0 -= 20.0f;
-        m_z0 -= 20.0f;
+        // the lattice is anchored to the half-metre lines of the island, not to the least coordinate of the data: the narrow ways (the stairs of the towers are 1.0 m wide, the body is 0.7 m)
+        // are passed or not by where the cells fall, and the lattice moved by a hand's breadth whenever a road did (the tower stair was reached, then not, with no change to it)
+        m_x0 = std::floor((m_x0 - 20.0f) / kCell) * kCell;
+        m_z0 = std::floor((m_z0 - 20.0f) / kCell) * kCell;
         m_nx = static_cast<int>((x1 + 20.0f - m_x0) / kCell) + 1;
         m_nz = static_cast<int>((z1 + 20.0f - m_z0) / kCell) + 1;
     }

@@ -34,6 +34,7 @@
 #include <iterator>
 #include <string>
 #include <utility>
+#include <unordered_map>
 #include <vector>
 
 namespace
@@ -598,6 +599,71 @@ void TestStepUp()
 
 } // namespace
 
+/// The ground is lit as a surface and not as a heap of triangles (Town.h SmoothNormals: a smoothing group with a crease angle of 55 degrees). Looked at through BakeLayer, the batch of the
+/// game: (1) every normal is of unit length and faces up; (2) where the ground is gentle the normals of the vertices of neighbouring triangles that meet at one place are the same (a hill is
+/// one surface: before, 29% of the faces of the island were more than 15 degrees from their neighbour and each was lit alone); (3) where two faces are more than 55 degrees apart
+/// (a cliff, a cutting, the edge of a terrace) the two normals at that place are not the same (the crease stays sharp).
+void TestSmoothGround()
+{
+    const town::TownData& t = Town();
+    const dl::BatchMesh mesh = t.BakeLayer(0);
+    CHECK(!mesh.vertices.empty());
+    // vertices of the ground by place (a millimetre): the normals that were given there
+    std::unordered_map<long long, std::vector<Vec3>> at;
+    const auto key = [](const float* p)
+    {
+        const auto r = [](float v) { return static_cast<long long>(std::llround(static_cast<double>(v) * 100.0)); };
+        return ((r(p[0]) & 0xFFFFF) << 40) | ((r(p[1]) & 0xFFFFF) << 20) | (r(p[2]) & 0xFFFFF);
+    };
+    int bad = 0;
+    for (const dl::BatchVertex& v : mesh.vertices)
+    {
+        const float len = std::sqrt(v.normal[0] * v.normal[0] + v.normal[1] * v.normal[1] + v.normal[2] * v.normal[2]);
+        bad += std::fabs(len - 1.0f) > 1.0e-3f ? 1 : 0;
+        at[key(v.position)].push_back({v.normal[0], v.normal[1], v.normal[2]});
+    }
+    CHECK(bad == 0);
+    int places = 0, gentleSame = 0, gentle = 0, sharp = 0, sharpApart = 0;
+    for (const auto& [k, ns] : at)
+    {
+        if (ns.size() < 3)
+        {
+            continue;
+        }
+        ++places;
+        float lo = 2.0f, hi = -2.0f;
+        for (const Vec3& n : ns)
+        {
+            lo = std::fmin(lo, n.y);
+            hi = std::fmax(hi, n.y);
+        }
+        const float spread = std::acos(std::fmax(-1.0f, std::fmin(1.0f, lo))) - std::acos(std::fmax(-1.0f, std::fmin(1.0f, hi))); // the angle from straight up, the most and the least
+        if (spread < 0.45f && hi > 0.85f)  // a gentle place: all the faces within 26 degrees of each other and of the flat
+        {
+            ++gentle;
+            float worst = 0.0f;
+            for (const Vec3& n : ns)
+            {
+                worst = std::fmax(worst, std::fabs(n.x - ns[0].x) + std::fabs(n.y - ns[0].y) + std::fabs(n.z - ns[0].z));
+            }
+            gentleSame += worst < 0.12f ? 1 : 0;
+        }
+        else if (spread > 1.1f) // a cliff edge: faces more than 63 degrees apart
+        {
+            ++sharp;
+            float worst = 0.0f;
+            for (const Vec3& n : ns)
+            {
+                worst = std::fmax(worst, std::fabs(n.x - ns[0].x) + std::fabs(n.y - ns[0].y) + std::fabs(n.z - ns[0].z));
+            }
+            sharpApart += worst > 0.2f ? 1 : 0;
+        }
+    }
+    std::printf("  ground normals: %d places with 3 or more faces; gentle %d (one normal at %d), sharp %d (kept apart at %d)\n", places, gentle, gentleSame, sharp, sharpApart);
+    CHECK(gentle > 500 && gentleSame * 100 >= gentle * 90); // a gentle hill is one surface at 90% of its places or more
+    CHECK(sharp > 20 && sharpApart * 100 >= sharp * 80);    // a cliff stays a cliff at 80% of its edges or more
+}
+
 int main()
 {
     TestFile();
@@ -609,6 +675,7 @@ int main()
     TestStreets();
     TestWater();
     TestStepUp();
+    TestSmoothGround();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

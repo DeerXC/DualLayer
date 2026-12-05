@@ -9,6 +9,7 @@ from .. import terrain as T
 from ..geo import frame
 from .. import spec
 from ..mesh import P, plaster
+from .blocks import tone
 from .tower import tower_shell
 
 PLASTER = [(0.88, 0.66, 0.38), (0.93, 0.84, 0.66), (0.85, 0.52, 0.40), (0.93, 0.80, 0.45), (0.80, 0.58, 0.52),
@@ -162,13 +163,49 @@ def roof_ends(b, ov=0.28):
     return [np.array(c) + (np.array(c) - ctr) / np.linalg.norm(np.array(c) - ctr) * ov for c in corners(b)]
 
 
+def plinth(mesh, H, a, b, nrm, pad, col, h=0.56, out=0.16, step=0.5):
+    """The plinth of a front wall: a band of stone that runs from the ground in front of the wall up to `h` over the floor, as one surface that follows the ground. It is not a box at the
+    height of the floor: on a slope the ground in front of a house falls away from its floor (the street is lower than the floor on the low side), and a box at `pad` hangs in the air with
+    a gap under it (22 of 29 houses, up to 6 m: the thin box that the author saw on the wall of a house, floating). The band is cut every `step` metres along the wall, each piece going from
+    the ground at its two ends to `pad + h`; where the ground is above the floor the piece is the 0.56 m band as before (it is the ground that is higher).
+    A drawn thing (not stood on): the wall under it is solid already."""
+    L = float(np.linalg.norm(b - a))
+    if L < 0.05:
+        return
+    u = (b - a) / L
+    n = max(1, int(math.ceil(L / step)))
+    top = pad + h
+    for k in range(n):
+        s0, s1 = L * k / n, L * (k + 1) / n
+        p0 = a + u * s0; p1 = a + u * s1
+        q0 = p0 + nrm * out; q1 = p1 + nrm * out
+        g0 = float(T.height_at(H, q0[0], q0[1])); g1 = float(T.height_at(H, q1[0], q1[1]))
+        z0 = min(g0, pad) - 0.1; z1 = min(g1, pad) - 0.1                       # the foot of the piece: into the ground in front of the wall
+        with mesh.part('stone', False):
+            f0 = p0 + nrm * 0.02; f1 = p1 + nrm * 0.02
+            mesh.quad((*f0, z0), (*f1, z1), (*f1, top), (*f0, top), col, 0, 0.7)                 # the face on the wall (the wall is behind it)
+            mesh.quad((*f0, top), (*f1, top), (*q1, top), (*q0, top), tone(col, 1.15), 0, 0.7)   # the top ledge, out
+            mesh.quad((*q0, z0), (*q1, z1), (*q1, top - 0.05), (*q0, top - 0.05), col, 0, 0.7)    # the front, from the ground up to under the ledge
+
+
+def wall_foot(H, b, hole=None):
+    """The height of the foot of the walls of a building: under the lowest ground within 1.2 m of its outline, and under its floor. A wall is an edge that must meet the ground on all its
+    sides: a house cut into a slope stands on the high side and, on the low side, on a wall that goes down to the ground (the retaining walls of every hill town), however far that is.
+    The only exceptions are the buildings that have something under them on purpose: the church (its crypt, `spec.CRYPT_Z`), which is limited to `spec.WALL_DEPTH_MAX`.
+    A wall that stopped short of the ground (4.8 m short, at the worst) was 5 houses of 32 and is what the author saw as a house hanging over a drop."""
+    gm = T.ground_min(H, b['poly'], reach=1.2, hole=hole)
+    foot = (b['pad'] if gm is None else min(gm, b['pad'])) - 0.3
+    if b['kind'] == 'church':
+        foot = max(foot, b['pad'] - spec.WALL_DEPTH_MAX)
+    return foot
+
+
 def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
     """One building in one moment."""
     H = t['Hc']
     cs = corners(b)
     pad = b['pad']; eave = b['eave']
-    gm = T.ground_min(H, b["poly"])
-    zbot = max((pad if gm is None else min(gm, pad)) - 0.3, pad - spec.WALL_DEPTH_MAX)       # a wall goes down to the lowest ground under it, but not further than this: what is under a church is the crypt
+    zbot = wall_foot(H, b, t.get('hole'))
     idx = rng.integers(0, len(PLASTER)); rng.uniform(0, 1)       # WHY: the draw of the wear (used for B once) stays, so that a house keeps its shape
     col = plaster(PLASTER[idx], rng)
     if b['kind'] in KIND_PLASTER:
@@ -275,7 +312,7 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
         if dot > 0.7 and b['kind'] not in ('shed', 'church'):
             m = (a + bb) / 2; Lw = np.linalg.norm(bb - a); angf = math.atan2(*(bb - a)[::-1])
             lightc = tuple(np.clip(np.array(col) * 1.08 + 0.03, 0, 1))
-            drawn_box(mesh, 'stone', (m[0] + nrm[0] * 0.07, m[1] + nrm[1] * 0.07, pad + 0.28), (Lw + 0.02, 0.16, 0.56), angf, tuple(np.array(P['stone']) * 0.88))
+            plinth(mesh, H, a, bb, nrm, pad, tuple(np.array(P['stone']) * 0.88))
             for s_ in range(1, sto):
                 drawn_box(mesh, 'plaster', (m[0] + nrm[0] * 0.08, m[1] + nrm[1] * 0.08, pad + s_ * ground_h), (Lw + 0.02, 0.18, 0.16), angf, lightc)
             drawn_box(mesh, 'plaster', (m[0] + nrm[0] * 0.18, m[1] + nrm[1] * 0.18, eave - 0.12), (Lw + 0.3, 0.42, 0.26), angf, lightc)

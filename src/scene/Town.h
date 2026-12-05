@@ -29,6 +29,7 @@
 #include <cstring>
 #include <fstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace dl::town
@@ -642,7 +643,7 @@ class TownData
     /// The vertices of one side of polygon p, all with the normal n, and its fan of triangles: (0, k, k + 1) when
     /// `forward`, (0, k + 1, k) for the other side.
     void AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, bool forward, const float colour[4],
-                 const float params[4]) const
+                 const float params[4], const std::vector<Vec3>* smooth = nullptr) const
     {
         const std::uint32_t first = static_cast<std::uint32_t>(mesh.vertices.size());
         for (int k = 0; k < p.count; ++k)
@@ -652,9 +653,10 @@ class TownData
             v.position[0] = q.x;
             v.position[1] = q.y;
             v.position[2] = q.z;
-            v.normal[0] = n.x;
-            v.normal[1] = n.y;
-            v.normal[2] = n.z;
+            const Vec3 vn = smooth != nullptr ? (*smooth)[p.first + static_cast<std::uint32_t>(k)] : n;
+            v.normal[0] = vn.x;
+            v.normal[1] = vn.y;
+            v.normal[2] = vn.z;
             for (int c = 0; c < 4; ++c)
             {
                 v.color[c] = colour[c];
@@ -687,6 +689,82 @@ class TownData
                   // (tests/test_town.cpp)
     }
 
+    /// The normal of each vertex of the ground (a smoothing group with a crease angle: the method of every modelling tool and engine for a surface that is meant to be one surface).
+    /// A vertex of a terrain polygon takes the average of the face normals, weighted by area, of all the terrain polygons that meet at its place and whose face is within
+    /// `kCreaseDegrees` of its own: so a hill is lit as a round hill and not as a heap of flat triangles (the facets were the look of wax that the author saw), while a cliff, a cutting
+    /// and the edge of a terrace (faces more than 55 degrees apart) stay sharp. Found once, when first asked for; the other vertices of the file have a zero normal here and use
+    /// the face normal. The polygons of the ground are triangles of a grid, so the places are met by rounding to a millimetre.
+    static constexpr float kCreaseDegrees = 55.0f;
+    const std::vector<Vec3>& SmoothNormals() const
+    {
+        if (!m_smooth.empty() || vertices.empty())
+        {
+            return m_smooth;
+        }
+        m_smooth.assign(vertices.size(), Vec3{0.0f, 1.0f, 0.0f});
+        const auto key = [](const Vec3& q)
+        {
+            const auto r = [](float v) { return static_cast<std::int64_t>(std::llround(static_cast<double>(v) * 1000.0)); };
+            return (static_cast<std::uint64_t>(r(q.x) & 0x1FFFFF) << 42) | (static_cast<std::uint64_t>(r(q.y) & 0x1FFFFF) << 21) | static_cast<std::uint64_t>(r(q.z) & 0x1FFFFF);
+        };
+        struct Face
+        {
+            Vec3 n;       // unit, facing up
+            float area2;  // twice the area
+        };
+        std::unordered_map<std::uint64_t, std::vector<Face>> at;
+        std::vector<Face> faces(polygons.size());
+        for (std::size_t i = 0; i < polygons.size(); ++i)
+        {
+            const Polygon& p = polygons[i];
+            if (p.kind != Kind::Terrain)
+            {
+                continue;
+            }
+            Vec3 n = FanNormal(p);
+            const float len = std::sqrt(tri::Dot(n, n));
+            if (!(len > 1.0e-9f))
+            {
+                continue;
+            }
+            n = {n.x / len, n.y / len, n.z / len};
+            if (n.y < 0.0f)
+            {
+                n = {-n.x, -n.y, -n.z};
+            }
+            faces[i] = {n, len};
+            for (int k = 0; k < p.count; ++k)
+            {
+                at[key(vertices[p.first + static_cast<std::uint32_t>(k)])].push_back(faces[i]);
+            }
+        }
+        const float cosCrease = std::cos(kCreaseDegrees * 3.14159265f / 180.0f);
+        for (std::size_t i = 0; i < polygons.size(); ++i)
+        {
+            const Polygon& p = polygons[i];
+            if (p.kind != Kind::Terrain || !(faces[i].area2 > 0.0f))
+            {
+                continue;
+            }
+            for (int k = 0; k < p.count; ++k)
+            {
+                const std::uint32_t vi = p.first + static_cast<std::uint32_t>(k);
+                Vec3 sum{0.0f, 0.0f, 0.0f};
+                for (const Face& f : at[key(vertices[vi])])
+                {
+                    if (tri::Dot(f.n, faces[i].n) >= cosCrease)
+                    {
+                        sum = {sum.x + f.n.x * f.area2, sum.y + f.n.y * f.area2, sum.z + f.n.z * f.area2};
+                    }
+                }
+                const float len = std::sqrt(tri::Dot(sum, sum));
+                m_smooth[vi] = len > 1.0e-9f ? Vec3{sum.x / len, sum.y / len, sum.z / len} : faces[i].n;
+            }
+        }
+        return m_smooth;
+    }
+    mutable std::vector<Vec3> m_smooth; ///< SmoothNormals
+
     void AddPolygon(BatchMesh& mesh, const Polygon& p, int layer, bool water) const
     {
         const Material& m = materials[p.material];
@@ -717,7 +795,7 @@ class TownData
         {
             if (n.y >= 0.0f)
             {
-                AddSide(mesh, p, n, true, colour, params);
+                AddSide(mesh, p, n, true, colour, params, p.kind == Kind::Terrain ? &SmoothNormals() : nullptr);
             }
             else
             {
