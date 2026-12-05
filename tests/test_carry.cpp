@@ -16,6 +16,9 @@
 //   7. a restart puts every big thing back on its home
 //   8. a seed (P2): a pot in the shade comes to nothing; in the sun it is a tree in B, a trunk, a limb at 1.2 m and a
 //      crown at 2.4 m, solid in B only, drawn in the wood and the leaves of the town; back in the shade, no tree
+//   9. a thing that comes after a big thing (P3: the diary in his box) is there while that big thing stands in B: not
+//      while the raw plank lies in the sun or in the hands, there once it lies under the roof (Tell); a thing after
+//      nothing, or after another thing, is not touched
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -323,6 +326,45 @@ void TestTree()
     CHECK(!SolidAt(w, 3.0f, 2.4f, -9.0f, 1));
 }
 
+void TestAfterBig()
+{
+    World w;
+    const auto mark = [](const char* name, const char* after)
+    {
+        town::ThingDef d;
+        d.name = name;
+        d.verb = town::Verb::Read;
+        d.item = "Q1";
+        d.after = after;
+        d.text = "A LINE";
+        town::ThingBox b;
+        b.worlds = 2u; // in B
+        b.centre = {8.0f, 0.5f, 8.0f};
+        b.half = {0.1f, 0.1f, 0.1f};
+        d.boxes = {b};
+        return d;
+    };
+    w.data.things = {mark("diary", "raw plank"), mark("note", ""), mark("tarred note", "tarred plank")};
+    town::Things things;
+    things.Init(w.data);
+    town::Carry c;
+    c.Init(w.data);
+    CHECK(!things.Exists(0) && things.Exists(1) && !things.Exists(2)); // before Tell nothing is known to stand
+    c.Tell(things);
+    CHECK(!things.Exists(0) && things.Exists(1) && things.Exists(2)); // the raw plank in the sun rots; the tarred stands
+    CHECK(c.Take({-2.0f, 0.0f, -3.2f}, true, 0, w.moments) == R::Taken);
+    c.Tell(things);
+    CHECK(!things.Exists(0)); // in the hands: not on a slot, so nothing of it is in B
+    Vec3 balls[3];
+    Balls({3.0f, 0.0f, -3.2f}, balls);
+    CHECK(c.Put({3.0f, 0.0f, -3.2f}, true, 0, balls, 3, kR, w.moments) == R::Put && c.SlotOf(0) == 3);
+    c.Tell(things);
+    CHECK(things.Exists(0) && things.Exists(1)); // under the roof it stands in B: the thing after it is there
+    c.Reset(w.moments);
+    c.Tell(things);
+    CHECK(!things.Exists(0));
+}
+
 int main()
 {
     TestStart();
@@ -333,6 +375,7 @@ int main()
     TestDraw();
     TestReset();
     TestTree();
+    TestAfterBig();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

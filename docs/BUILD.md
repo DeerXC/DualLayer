@@ -74,6 +74,7 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 | E-43 | Lantern and Tab | in A put the lantern down, Tab inside its circle, Tab back, walk 10 m away, Tab | inside the circle Tab works; away from it the ripple turns back and THE LANTERN IS BACK THERE shows; taken up, Tab works anywhere |
 | E-44 | Big things | in A, with the lantern in the hand, E at a big thing; walk to an empty slot, E; Tab beside the lantern | the lantern is set down first, CARRY then PLACE shows; off a slot NO PLACE FOR IT HERE; Tab is refused while carrying (PUT IT DOWN FIRST); in B the thing stands, or is gone, as the ledger says |
 | E-45 | P1 planks | in A lay the pale plank across the first two roofs, Tab at the lantern, go up the east shed in B; then the black one | the pale one leaves two stubs and the gap; the black one is walked to the net loft and the letter; Tab in a jump says FEET ON THE GROUND FIRST |
+| E-47 | P3 box | in A carry his box from the table in the hut to the high shelf, Tab at the lantern, look in the hut in B | the tide line on the inner walls; on the table a stain; on the shelf the box, his diary read in it |
 | E-46 | P2 olive | in A carry the pot from the shaded step to the sunny step by her door, Tab at the lantern, climb the tree in B | in the shade nothing grows; in the sun an olive with a limb and a crown; her line is read in the crown |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
 

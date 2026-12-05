@@ -84,10 +84,17 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
 
 /// E with a big thing (docs/DESIGN.md 3.10): with one in the hands, it is put on the free slot within reach; with empty
 /// hands and a big thing within reach in A, the lantern is set down first (a big thing takes both hands) and the thing is
-/// taken. True when E was spent here.
-bool HandleCarry(town::Carry& carry, town::Lantern& lantern, town::Moments& moments, town::Moments& plain,
-                 const Player& player, const Camera& camera, int solidLayer, std::string& words, float& wordsLeft)
+/// taken. True when E was spent here. After a put or a take the things that come after a big thing (the diary of P3)
+/// are told whether it stands in B.
+bool HandleCarry(town::Carry& carry, town::Things& things, town::Lantern& lantern, town::Moments& moments,
+                 town::Moments& plain, const Player& player, const Camera& camera, int solidLayer, std::string& words,
+                 float& wordsLeft)
 {
+    const auto tell = [&]() {
+        carry.Tell(things);
+        things.ApplyTo(moments);
+        things.ApplyTo(plain);
+    };
     using CR = town::Carry::Result;
     const Vec3 feet = player.Feet();
     if (carry.Carrying())
@@ -97,6 +104,7 @@ bool HandleCarry(town::Carry& carry, town::Lantern& lantern, town::Moments& mome
         if (r == CR::Put)
         {
             carry.ApplyTo(plain);
+            tell();
             DL_LOG_INFO("Stage", "a big thing put on a slot");
         }
         else if (r == CR::Refused)
@@ -127,6 +135,7 @@ bool HandleCarry(town::Carry& carry, town::Lantern& lantern, town::Moments& mome
     if (carry.Take(feet, player.Grounded(), solidLayer, moments) == CR::Taken)
     {
         carry.ApplyTo(plain);
+        tell();
         DL_LOG_INFO("Stage", "a big thing taken into both hands; the lantern is set down");
     }
     return true;
@@ -147,7 +156,7 @@ void HandleUse(const town::TownData& town, town::Things& things, town::Traces& t
     const bool reading = which >= 0 && town.things[static_cast<std::size_t>(which)].verb == town::Verb::Read;
     if (carry.Carrying() && !reading)
     {
-        HandleCarry(carry, lantern, moments, plain, player, camera, solidLayer, words, wordsLeft);
+        HandleCarry(carry, things, lantern, moments, plain, player, camera, solidLayer, words, wordsLeft);
         return;
     }
     if (which >= 0)
@@ -214,7 +223,7 @@ void HandleUse(const town::TownData& town, town::Things& things, town::Traces& t
     }
     // a big thing in reach (unless the lantern lies in reach: then E takes the lantern up first)
     if (!(!lantern.Carried() && lantern.InReach(player.Feet())) &&
-        HandleCarry(carry, lantern, moments, plain, player, camera, solidLayer, words, wordsLeft))
+        HandleCarry(carry, things, lantern, moments, plain, player, camera, solidLayer, words, wordsLeft))
     {
         return;
     }
@@ -318,6 +327,9 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_carry.Init(m_town);
     m_carry.ApplyTo(m_moments);
     m_carry.ApplyTo(m_plain);
+    m_carry.Tell(m_things); // what stands in B at the start decides which things that come after a big thing are there
+    m_things.ApplyTo(m_moments);
+    m_things.ApplyTo(m_plain);
     m_guidance.Init(m_town, ReadGuidanceSettings(m_config));
     m_townLamps = town::TownLamps(m_town);
     m_memory.Init(m_town.plan, ReadMapRevealRadius(m_config));

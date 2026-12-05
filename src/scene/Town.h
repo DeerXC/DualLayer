@@ -380,15 +380,6 @@ class TownData
             t.verb = static_cast<Verb>(verb);
             things.push_back(t);
         }
-        for (const ThingDef& t : things)
-        {
-            bool found = t.after.empty();
-            for (const ThingDef& u : things)
-            {
-                found = found || u.name == t.after;
-            }
-            ok = ok && found; // a thing that another comes after is a thing of the town
-        }
         ok = ok && r.U32(n) && n < 64u;
         for (std::uint32_t i = 0; ok && i < n; ++i)
         {
@@ -427,6 +418,20 @@ class TownData
             }
         }
         ok = ok && ParseSlots(r);
+        for (const ThingDef& t : things)
+        {
+            bool found = t.after.empty();
+            for (const ThingDef& u : things)
+            {
+                found = found || u.name == t.after;
+            }
+            for (const BigDef& b : bigs)
+            {
+                found = found || b.name == t.after;
+            }
+            ok = ok && found; // what a thing comes after is a thing or a big thing of the town (read last: the big things
+                              // are at the end of the file)
+        }
         if (!ok)
         {
             error = "the town file is cut short or damaged";

@@ -132,6 +132,24 @@ class IslandTest(unittest.TestCase):
         stands = [float(x.strip().rstrip('f')) for x in m.group(1).split(',')]
         self.assertAlmostEqual(stands[-1], spec.OLIVE['crown'])
 
+    def test_the_sea_of_the_p3_slots_is_the_tide_line(self):
+        """P3: a slot of the hut has the fact 'sea' exactly when it lies under the line the storm's sea left inside (spec.HUT_BOX['tide'] over the floor), and the shelf
+        is no higher over the floor than a big thing can be put (src/scene/Carry.h kBigReachUp)."""
+        from island.parts import prepare
+        slots, _bigs = prepare.slots_and_bigs()
+        floor = prepare.hut_frame()[1]
+        line = floor + spec.HUT_BOX['tide']
+        p3 = [s for s in slots if s[0].startswith('P3')]
+        self.assertEqual(len(p3), 2)
+        for name, at, _yaw, sites, _spans in p3:
+            self.assertIn('roof', sites, name)
+            self.assertEqual('sea' in sites, at[2] < line, name)
+        self.assertEqual(sorted('sea' in s[3] for s in p3), [False, True])   # one under the line, one over it: the only difference is the sea
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+        src = open(os.path.join(root, "src", "scene", "Carry.h"), encoding="utf-8").read()
+        reach = float(re.search(r'kBigReachUp = ([0-9.]+)f', src).group(1))
+        self.assertLessEqual(spec.HUT_BOX['shelf_h'], reach)
+
     def test_the_stuff_of_big_things_is_the_ledger_s(self):
         # dlt.STUFF writes the stuff of a big thing by name; the game knows it by src/scene/Ledger.h Name(Stuff), in the
         # order of the enum: the two lists are one list

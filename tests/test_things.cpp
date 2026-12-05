@@ -451,7 +451,7 @@ void TestData()
     const Want want[] = {{"crate", town::Verb::Push, "", ""},
                          {"crew list", town::Verb::Take, "crew list", ""},
                          {"sea gate", town::Verb::Give, "crew list", ""},
-                         {"lock keeper's diary", town::Verb::Read, "Q1", ""},
+                         {"lock keeper's diary", town::Verb::Read, "Q1", "papers box"}, // there while his box stands in B (P3)
                          {"office copy", town::Verb::Read, "Q1", ""},
                          {"carving", town::Verb::Read, "Q1", ""},
                          {"mira letter", town::Verb::Read, "Q1", ""},
@@ -466,7 +466,7 @@ void TestData()
                          {"mason", town::Verb::Read, "Q2", ""},
                          {"lintel block", town::Verb::Push, "", ""},
                          {"apple crate", town::Verb::Push, "", ""},
-                         {"olive words", town::Verb::Read, "Q1", ""},
+                         {"olive words", town::Verb::Read, "Q1", "olive pot"}, // there while her olive stands (P2)
                          {"bell rope", town::Verb::Take, "bell rope", ""},
                          {"bell wheel", town::Verb::Give, "bell rope", ""},
                          {"steps note", town::Verb::Read, "Q3", ""},

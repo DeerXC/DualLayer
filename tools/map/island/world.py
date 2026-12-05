@@ -82,6 +82,7 @@ def objects(t, blds, moment, sh):
             ruins.middle_shed_b(m, b, rng)
         elif b['kind'] == 'hut':
             q1.hut_room(m, b, moment, rng)
+            prepare.hut_shelf(m, moment)
         else:
             houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
     q2.portal_static(m, t, moment)

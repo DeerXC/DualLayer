@@ -97,6 +97,7 @@ class Solver
         m_things.ApplyTo(m_moments);
         m_carry.Init(t);
         m_carry.ApplyTo(m_moments);
+        m_carry.Tell(m_things); // a thing that comes after a big thing (the diary of P3) is there while that stands in B
         RebuildPlates();
         m_radius = dl::Player().GetSettings().radius;
         m_x0 = m_z0 = 1.0e9f;
@@ -138,33 +139,52 @@ class Solver
         m_fits.clear();
     }
     /// Moves big thing `big` to slot `slot` as the player does in A: taken where it lies, put down from beside the slot (Carry.h decides).
+    /// The body stands on a floor of A that the last flood reached, so a slot on a high shelf is used from the floor under it, and never
+    /// from behind a wall.
     bool Move(int big, int slot)
     {
         const town::SlotDef& from = m_t.slots[static_cast<std::size_t>(m_carry.SlotOf(static_cast<std::size_t>(big)))];
         const town::SlotDef& to = m_t.slots[static_cast<std::size_t>(slot)];
-        // the body stands beside a slot, across its length, on the side where that slot (and not a neighbour) is the one in reach
-        const auto aside = [](const town::SlotDef& d, float side)
-        { return Vec3{d.at.x - std::sin(d.yaw) * side, d.at.y, d.at.z + std::cos(d.yaw) * side}; };
+        // the body stands beside a slot, across its length, on the side where that slot (and not a neighbour) is the one in reach; or
+        // beyond one of its ends (a plank across a gap is put down from the roof at one end)
+        const float end = m_t.bigs[static_cast<std::size_t>(big)].half.x + 0.5f;
+        const float c = 0.8f;
+        const float sides[4][2] = {{0.0f, c}, {0.0f, -c}, {end, 0.0f}, {-end, 0.0f}}; // (along, across)
+        const auto aside = [this](const town::SlotDef& d, const float* side)
+        {
+            const float cs = std::cos(d.yaw), sn = std::sin(d.yaw);
+            Vec3 p{d.at.x + cs * side[0] - sn * side[1], d.at.y, d.at.z + sn * side[0] + cs * side[1]};
+            float y = 0.0f;
+            const bool stood = Floor(p.x, p.z, d.at.y + 0.5f, d.at.y - town::kBigReachUp, 0, y) && Reached({p.x, y, p.z}, kCell, 0, 0.3f);
+            p.y = stood ? y : -1000.0f; // no floor reached there: out of reach of every slot
+            return p;
+        };
         const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
         bool taken = false;
         bool put = false;
-        for (const float side : {0.8f, -0.8f})
+        for (const float* side : sides)
         {
             if (!taken && m_carry.TakeInReach(aside(from, side)) == big)
             {
                 taken = m_carry.Take(aside(from, side), true, 0, m_moments) == town::Carry::Result::Taken;
             }
         }
-        for (const float side : {0.8f, -0.8f})
+        for (const float* side : sides)
         {
             if (taken && !put && m_carry.SlotInReach(aside(to, side)) == slot)
             {
                 put = m_carry.Put(aside(to, side), true, 0, none, 1, m_radius, m_moments) == town::Carry::Result::Put;
             }
         }
+        m_carry.Tell(m_things);
         RebuildPlates();
         m_fits.clear();
         return put;
+    }
+    /// True when thing `i` is there at all (Things.h: it may come after a thing opened or a big thing that stands in B).
+    bool Exists(int i) const
+    {
+        return m_things.Exists(static_cast<std::size_t>(i));
     }
     void SetLantern(const Vec3& foot)
     {
@@ -1013,7 +1033,7 @@ bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::ve
 bool MarkReached(const Solver& s, int thing, int layer)
 {
     const town::ThingDef& d = Town().things[static_cast<std::size_t>(thing)];
-    return s.Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f, layer);
+    return s.Exists(thing) && s.Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f, layer);
 }
 
 /// `firstStageCells` receives the cells that the body reaches with nothing done (main compares the two bodies).
@@ -1066,7 +1086,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.HandleReached(gate));                              // the lock keeper at his winch, in A: the first lesson of the switch (T1)
     TALLY(s.HandleReached(paper));                             // the crew list on the desk, in A
     TALLY(s.HandleReached(crate));                             // the ballast crate at the head of the slip, in A
-    TALLY(MarkReached(s, diary, 1));                           // the diary in B: a clue that needs nothing
+    TALLY(!MarkReached(s, diary, 1));                          // his box on his table, under the tide line: nothing of it in B (P3)
     TALLY(!MarkReached(s, letter, 0) && !MarkReached(s, letter, 1)); // the net loft: the rack of nets in A, the gap of the fallen roof in B
     TALLY(!MarkReached(s, words, 1));                                // the crown of her olive: no tree yet
     TALLY(!MarkReached(s, copy, 1));                           // the upper room: a wall of 2.8 m, and no stone yet
@@ -1168,8 +1188,8 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(!s.Reached(spot, 1.0f, 1, 0.3f));                          // without it the floor is not there in B
 
     // stage P1 (docs/DESIGN.md 8.1, 3.10): a plank across the roofs of the first two sheds. The raw one is gone in B; the tarred one spans the gap to the net loft
-    TALLY(t.slots.size() == 5 && t.bigs.size() == 3);
-    if (t.slots.size() != 5 || t.bigs.size() != 3)
+    TALLY(t.slots.size() == 7 && t.bigs.size() == 4);
+    if (t.slots.size() != 7 || t.bigs.size() != 4)
     {
         return;
     }
@@ -1192,6 +1212,14 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     Report(s, "the pot in the sun", tally);
     TALLY(MarkReached(s, words, 1));
     TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "lantern at the cellar", "plank", "olive"}, tally, "the pot in the sun"));
+
+    // stage P3 (docs/DESIGN.md 8.1): his box of papers, from his table (under the tide line) to the high shelf (over it): in B his diary is in it
+    TALLY(!MarkReached(s, diary, 1));                                // on the table the sea took it
+    TALLY(s.Move(3, 6));                                             // put from the floor of the hut: the shelf is 1.4 m over it
+    s.Flood(t.spawn, t.startLayer);
+    Report(s, "the box on the high shelf", tally);
+    TALLY(MarkReached(s, diary, 1));
+    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "lantern at the cellar", "plank", "olive"}, tally, "the box on the high shelf"));
 }
 
 } // namespace

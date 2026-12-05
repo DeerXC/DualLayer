@@ -27,6 +27,12 @@ def olive_xy(key):
     return float(p[0]), float(p[1])
 
 
+def hut_xy(key):
+    """(x, y) of a point (u, v) of spec.HUT_BOX in the frame of the lock keeper's hut (u east from its middle, v north from its south wall)."""
+    u, v = spec.HUT_BOX[key]
+    return spec.HUT['c'][0] + u, spec.HUT['c'][1] - spec.HUT['d'] / 2 + v
+
+
 def q(x, d):
     """(x, y) on the quay, d metres behind its front edge (the quay is 6.7 m wide)."""
     return x, quay_face(x) + d
@@ -78,14 +84,16 @@ def harbour():
     # ---- the west quay: the lock keeper, the gate, the hut
     a(F('waiting boats', 'story', *q(-16.0, 1.6), 1.0, 'AB', "A: the fair's boats waiting inside the shut gate; B: their rings, empty", prop='rings'))
     a(F('hut supper', 'story', -27.0, -23.0, 1.6, 'A', "the lock keeper's supper on the table, Mira's chair pulled out", prop='table_supper', plates=2))
-    a(F('hut shelf', 'story', -27.0, -23.0, 1.6, 'B', "his shelf of drowned things: a boot, a bottle, a child's shoe", prop='shelf'))
+    a(F('hut shelf', 'story', *hut_xy('drowned'), 1.6, 'B', "his low shelf of drowned things on the tide line: a boot, a bottle, a child's shoe", prop='shelf'))
+    a(F('hut table', 'story', -27.0, -23.0, 1.6, 'B', "his table, the cloth stained by the sea that stood over it", prop='table_supper', plates=0))
+    a(F('papers box', 'act', *hut_xy('table'), 1.6 + spec.HUT_BOX['table_h'], 'A', "his box of papers on his table, under the tide line; carried to the high shelf above it, his diary is in it in B (P3, parts/prepare.py)"))
     a(F("alba's log", 'reward', -15.0, -30.95, 1.2, 'B', "the Alba's log on her deck, once the gate is open (the thing `alba's log`, parts/q1.py)", 'Q4', after='gate'))
     a(F('seed woman', 'person', ox, oy, 1.0, 'A', 'the woman with an olive seed and a pot of earth, and no sun where she lives (P2)', prop='person', coat='woman', facing=3.0,
         read='THE WOMAN: A SEED FROM MY MOTHER\'S TREE, AND NO SUN WHERE I LIVE.'))
     sx, sy = olive_xy('sun')
     crown = spec.QUAY_Z + spec.OLIVE['step'][2] + spec.OLIVE['crown']
     a(F('olive pot', 'act', *olive_xy('shade'), 1.4, 'A', 'her pot of earth on the step in the shade; carried to the sunny step by her door, it is an old olive in B (P2, parts/prepare.py)'))
-    a(F('olive words', 'mark', sx, sy, crown, 'B', 'her line, read in the crown of the olive she planted (a mark the size of a coin)', 'Q1', after='olive', coin=True,
+    a(F('olive words', 'mark', sx, sy, crown, 'B', 'her line, read in the crown of the olive she planted (a mark the size of a coin)', 'Q1', after='olive', coin=True, big='olive pot',
         read='THE OLD WOMAN, UNDER HER TREE: I PRESSED THE SEED IN THAT NIGHT. ALL NIGHT THE ALBA SOUNDED HER HORN OUTSIDE THE SHUT GATE.'))
     a(F('olive crown view', 'view', sx, sy, crown, 'B', 'the harbour from the crown of her olive', after='olive'))
     # ---- the harbour office

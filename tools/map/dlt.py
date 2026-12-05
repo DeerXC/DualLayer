@@ -14,7 +14,7 @@ Little-endian, every number a float32 unless said otherwise:
     places (u32): name, x, y, z
     streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-3 the moments the way is open in, 1 A, 2 B, 3 both), width, point count (u16), the points (x, y, z)
     polygons (u32): moment (u8: 1 A, 2 B, 3 both), kind (u8: 0 solid, 1 terrain, 2 overlay, 3 water), material (u16), vertex count (u8), the vertices
-    things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name), text (name), handle (3), box count (u16), the boxes: state (u8),
+    things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing, or a big thing of the slots below), text (name), handle (3), box count (u16), the boxes: state (u8),
         moment (u8), material (u16), centre (3), half size (3), yaw
     overlooks (u32): name, x, y, z, radius
     lamps (u32): x, y, z, range, colour (3), intensity, flicker, moment (u8)
@@ -270,9 +270,6 @@ def read(path_or_bytes):
             if state > 1 or not 1 <= moment <= 3 or mat >= len(materials) or hx2 <= 0 or hy2 <= 0 or hz2 <= 0:
                 raise DltError("thing %s: a box that the game refuses" % name)
         things.append(name)
-    for name, after in afters:
-        if after and after not in things:
-            raise DltError("thing %s comes after %s, which is not a thing" % (name, after))
     n = r.unpack("<I")[0]
     if n >= MAX_OVERLOOKS:
         raise DltError("%d overlooks" % n)
@@ -319,6 +316,9 @@ def read(path_or_bytes):
             raise DltError("big thing %s: one that the game refuses (%s, slot %d)" % (name, stuff, home))
         homes.add(home)
         bigs.append(name)
+    for name, after in afters:                                   # a thing comes after a thing, or after a big thing (it is there while that stands in B: Things.h)
+        if after and after not in things and after not in bigs:
+            raise DltError("thing %s comes after %s, which is neither a thing nor a big thing" % (name, after))
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), moments=moments[1:].tolist(), triangles_only=tri_only,

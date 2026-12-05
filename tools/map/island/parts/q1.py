@@ -12,6 +12,7 @@ import numpy as np
 
 from .. import finds, terrain as T, spec
 from ..mesh import P, plaster
+from . import prepare
 from .blocks import Frame
 from .houses import KIND_PLASTER
 from .houses import windows, drawn
@@ -77,10 +78,10 @@ def things():
         (1, B, 'wood', (ax - ahalf + 3.0, ay, deck + 0.9), (1.1, 1.8, 0.9), 0.0),
         (1, B, 'mark', (ax + 3.5, ay, deck + 0.04), (0.14, 0.2, 0.04), 0.0)],
         text='THE LOCK KEEPER READS THE NAME. MIRA? HE OPENS THE GATE HIMSELF.|THE LOCK KEEPER STOPS YOU WITH A HAND. ORDERS FROM ABOVE: NOBODY PASSES TONIGHT.'))
-    hx = spec.HUT['c'][0] + spec.HUT['w'] / 2 + 0.6
-    hy = spec.HUT['c'][1]
-    hz = 1.6
-    out.append(dict(name="lock keeper's diary", verb='read', handle=(hx, hy, hz + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (hx, hy, hz + 0.6), (0.18, 0.12, 0.04), 0.0)],
+    hx, hy, hz = prepare.hut_slot('shelf')                     # P3: in his box on the high shelf, there only while the box stands in B (Things.h `after` a big thing)
+    floor = prepare.hut_frame()[1]
+    lid = hz + 2 * spec.HUT_BOX['half'][1]
+    out.append(dict(name="lock keeper's diary", verb='read', handle=(hx, hy, floor + 1.1), item='Q1', after='papers box', boxes=[(0, B, 'mark', (hx, hy, lid + 0.02), (0.12, 0.08, 0.02), 0.0)],
                     text="THE LOCK KEEPERS DIARY: THE GATE WAS NOT OPENED THAT NIGHT. ORDERS FROM ABOVE. I DID NOT KNOW MIRA WAS ON THAT BOAT."))
     cx, cy = 0.5 * (O['x0'] + O['x1']) + 2.2, O['y0'] + 3.0
     out.append(dict(name='office copy', verb='read', handle=(cx, cy, SILL_Z + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (cx, cy, SILL_Z + 0.2), (0.18, 0.25, 0.05), 0.0)],
@@ -106,7 +107,7 @@ def read_things():
             boxes = [(0, m, 'mark', (x, y, z + 0.03), (0.02, 0.02, 0.02), 0.0) for m in ('A', 'B') if m in f.moments]
         else:
             boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]
-        out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after='', text=f.read))
+        out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after=f.args.get('big', ''), text=f.read))   # big: there while that big thing stands in B
     return out
 
 

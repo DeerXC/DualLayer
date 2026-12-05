@@ -13,6 +13,8 @@
 //            crown), solid, in the materials named "olive" (wood) and "leaves" of the town file (P2). The other outcomes
 //            come with the stations that use them; until then they are drawn as what stands.
 // Solid:     the boxes go to Moments as group 1 of its extra solids (Things has group 0).
+// Things:    a thing whose `after` names a big thing exists while that big thing stands in B (the diary in the box on
+//            the dry shelf, P3): Tell passes that on after every take, put and reset.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_carry.cpp).
 // UNITS: metres, radians. Space: left-handed, +Y up.
 #pragma once
@@ -112,6 +114,15 @@ class Carry
     {
         const ledger::Becomes b = Aged(i).becomes;
         return b != ledger::Becomes::Gone && b != ledger::Becomes::Nothing;
+    }
+
+    /// Tells `things` which big things stand in B now (Things::SetStanding). A big thing in the hands counts as gone.
+    void Tell(Things& things) const
+    {
+        for (std::size_t i = 0; m_town != nullptr && i < m_at.size(); ++i)
+        {
+            things.SetStanding(m_town->bigs[i].name, m_at[i] >= 0 && StandsInB(i));
+        }
     }
 
     /// The big thing on a slot whose edge is in reach of the feet, nearest first, or -1.

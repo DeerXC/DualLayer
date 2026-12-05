@@ -51,7 +51,7 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
 | `scene/Moments.h` | the solid of both moments combined with the lantern's circle |
 | `scene/Player.h` | the walking body: walk, sprint, jump, step up, clamber, landing |
-| `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read |
+| `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read; a thing there only after another is opened or while a big thing stands in B |
 | `scene/Lantern.h` | the circle of A that the lantern keeps in B |
 | `scene/Carry.h` | big things carried in both hands and put on slots; what stands on a slot in B, by the ledger (a seed that grew: its tree) |
 | `scene/Ledger.h` | what twelve years do, as a table and one function |

@@ -98,6 +98,9 @@ CRATE = dict(head_x=7.4, stop_x=2.5, half=0.6)          # T2: the crate of A (th
 PIER_GAP = 4.6                                           # T3: the last metres of the pier that B has lost (more than any jump)
 PIER_LEN = 15.0                                         # the pier is 15 m: the mole is 18 m beyond the quay, and the end of the pier must not touch it
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4)
+# P3: his box of papers, in the frame of the hut (u east, v north from its south wall; heights over its floor). The storm's sea stood `tide` over the floor: his table
+# (and the box on it) below that line, the high shelf on the north wall above it; the shelf is as high as the body can still put a box on (Carry.h kBigReachUp 1.5)
+HUT_BOX = dict(table=(0.4, 2.2), table_h=0.74, shelf=(-1.0, 3.75), shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0, drowned=(1.0, 3.85), half=(0.25, 0.15, 0.18))
 WINCH_XY = (-22.6, -27.2)                                # the winch of the gate and the lock keeper at it
 GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
 ALBA = dict(x0=-23.5, x1=-13.5, width=3.6)               # her berth along the west quay once the gate is open (B), her deck 0.2 m over the quay
