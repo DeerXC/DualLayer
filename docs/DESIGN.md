@@ -37,7 +37,7 @@ Told by objects and short lines of the island's people, in Japanese, without exp
 3. **What is seen can be reached, and nothing is drawn that is not built.** What cannot be reached reads so at a glance: a sheer cliff, open water, a tiled roof.
 4. **Exploring pays.** Every corner gives a view, a story, a way or a clue (7.7).
 5. **Hard in the head, not in the hands.** No precise timing (11).
-6. **Few acts, all different.** One act in A per question, and no two questions are answered the same way (8.0).
+6. **Hands busy, acts different.** Between the questions the player is always preparing something for the future (3.10); the big acts of the questions differ in kind (8.0).
 7. **Seen before reached.** Each question's picture is seen from afar first.
 8. **Free order, clues as a net.** Questions in any order; every answer is found in at least two places.
 9. **Nothing is lost by trying.** A wrong offer is refused; a wrong act leaves a trace in B that teaches the rule (3.9).
@@ -49,7 +49,9 @@ Told by objects and short lines of the island's people, in Japanese, without exp
 
 ### 3.1 The switch
 
-Tab switches the whole world. A switch into something solid or into water is refused: the ripple turns back and the flame dips. A jump may start in one moment and land in the other.
+Tab switches the whole world. **It works only while the lantern is in the hand or the traveller stands in its circle:** the switch belongs to the lantern. A switch into something solid or into water is refused: the ripple turns back and the flame dips. A jump may start in one moment and land in the other.
+
+Because a big thing takes both hands (3.6), the lantern is set down to carry it, and the traveller must come back to the lantern to see what twelve years made of the work. Going far in one moment is a choice with a way back to plan.
 
 ### 3.2 The lantern
 
@@ -94,6 +96,7 @@ A trace is a result in B: a gate rusted open, a boat at her berth, a lit window.
 | Person | a thing of A; takes the one thing his trouble needs, refuses the rest |
 | Mark (carving, diary, chalk) | read, never changed |
 | Held thing | one small thing in the free hand |
+| Big thing (plank, pot, coil of tarred rope) | carried in both hands in A, so the lantern is set down first; put down only on a marked place (a slot), never anywhere |
 
 Not used: free physics, throwing, timers, combat, dialogue choices, an inventory.
 
@@ -126,6 +129,16 @@ Holding Tab on the ground shows the other moment in a circle in the middle of th
 | Keeper of things | a thing given to a person | what that person did with it |
 
 The table is data (`scene/Ledger.h`); the first matching row decides from five facts of a place (soil, sun, roof, wall, sea). A wrong try runs through the same table: apples pushed under the lintel are rotted slats in B and the lintel has fallen anyway, so the player learns the rule from the failure at no cost.
+
+### 3.10 Preparing the future
+
+The verb of the game between the questions. In A the player puts a big thing on a slot; Tab (back at the lantern) shows what twelve years made of it; the ledger decides. The puzzle is the prediction: which thing, on which slot, lasts and becomes a way, a step or a tree.
+
+- **A slot** is a marked place with its facts (soil, sun, roof, wall, sea) and what it can join (a gap between roofs, a sill, a bed of earth). Slots and their facts are data of the map, never code.
+- **Two or more candidates** compete at each puzzle: a pale raw plank and a black tarred one; a pot in the shade and the sunny step by a door; a shelf above the tide line and the quay below it. The world has already taught the difference (9.3).
+- **A wrong choice is a trace, not a fail:** rusted nails and a stain where the raw plank was. The player picks the thing up again in A and tries again.
+- **What it gives** is always something of the island: a way to a roof, a clue of a question, a story. Never a counter.
+- **The knowledge lock holds:** every slot can be used from the start; only knowing the rule is missing.
 
 ## 4. Progress and the notebook
 
@@ -345,22 +358,31 @@ Each question: the picture in B that asks it, its clues, the act in A, the first
 - **The first plan fails for an ordinary reason,** and costs nothing.
 - **What people made of raw timber is gone in B:** the same sentence in every district.
 
-### 8.1 The opening: the harbour teaches the loop
+### 8.1 The harbour slice
 
-| Station | Idea | What happens |
-|---|---|---|
-| T0 | the goal | B on the pier: the dark lighthouse, the Alba's mast, the heap |
-| T1 | the switch | the heap closes the quay in B only |
-| T2 | the causal rule | push a crate down the slip in A; in B its stone is the step up to the office's upper door |
-| T3 | the lantern | the lost pier end is held by the lantern set down in A |
-| T4 | the first question | Q1 is the first full loop |
+The harbour is the first thing made to be played and the portfolio build: 10 to 15 minutes from the first frame to a short ending, with every idea of the game in it. One idea at a time, taught where it is safe, then turned. Nothing is forced; the stations are met in any order after T1.
+
+| Station | Idea | What happens | What it gives |
+|---|---|---|---|
+| T0 | the goal | B on the pier: the boatman's line about the dark lighthouse; the dark lighthouse, the Alba's mast, the heap; the first notebook page opens by itself | the question of the game |
+| T1 | the switch | the heap closes the quay in B only; in A the quay is clear and the fair is on | the quay |
+| T2 | the rule (taught) | push a crate of ballast down the slip in A; in B its box has rotted and its stone is the step up to the office's upper door | the office copy of the crew list (Q1) |
+| T3 | the lantern circle | the lost pier end stands in B inside the circle of the lantern set down in A | the carving on the last bollard (Q1) |
+| P1 | prepare: what lasts | two planks on the quay in A, one pale, one black; a slot across the gap between the shed roofs. Carrying one means setting the lantern down. In B only the tarred one still spans the gap | the net loft in B: Mira's bag and a letter (Q1) |
+| P2 | prepare: growth | the woman of the quay's pot with an olive seed; slots in the shade by her door and on the sunny step. In B an old olive whose low branches are a ledge to her roof terrace | the roof terrace: a view and her story |
+| P3 | prepare: the sea | the lock keeper's box of papers; a slot on the quay and one on the shelf of his hut above the tide line. In B the box on the shelf has kept his diary; on the quay it was carried off | the lock keeper's diary (Q1) |
+| Q1 | the first question | bring proof to a person (8.2) | the gate, the Alba, the short ending |
+
+Each P station uses a rule the island has already shown: pale stubs and black piles stand all over the quay (what lasts), the tide line is on every wall (the sea), and the woman says her mother's tree grew by a sunny door (growth). Q1 has more clues than it needs (T2, T3, P1, P3 and the people of A), so a player who misses a station still finds the answer.
+
+**The first minute** (10.6): the boatman's line, the first notebook page, the heap that closes the quay, and the lit window of the lock keeper's hut are the four things that say what to do without a marker.
 
 ### 8.2 Q1. Why did the Alba sink?
 
 | | |
 |---|---|
 | Picture in B | the Alba's mast outside the sea gate, rusted shut |
-| Clues | the lock keeper's diary (B); the office copy of the crew list with Mira's name (B, by T2); 「父さんには内緒 ミラ」 carved on the last bollard (B, by T3); the lock keeper at his winch: 「上からの命令だ。」 (A) |
+| Clues | the lock keeper's diary (B, by P3); the office copy of the crew list with Mira's name (B, by T2); 「父さんには内緒 ミラ」 carved on the last bollard (B, by T3); Mira's bag and letter in the net loft (B, by P1); the lock keeper at his winch: 「上からの命令だ。」 (A) |
 | Act in A | take the crew list from the office desk and give it to the lock keeper; he reads 「ミラ……？」 and opens the gate |
 | First plan | turn the winch: he stops the traveller |
 | B after | the gate rusted open, the Alba at her berth, a lamp in his window |
@@ -399,11 +421,11 @@ Q3 is made last and is the first question to cut (8.7).
 
 ### 8.6 Small favours
 
-Optional, each in one place: an olive seed pushed into the sun (an old olive in B), a boat hauled above the tide line, washing taken in under a roof. Made after the four questions.
+Optional, each in one place: a boat hauled above the tide line, washing taken in under a roof. Made after the four questions. The olive seed became station P2 of the harbour slice (8.1).
 
 ### 8.7 The budget
 
-Order of making: the opening stations and Q1, Q2, the finale, Q3. Cut in this order when time is short: the favours, the storm variants, the opening, Q3. Q1, Q2 and the finale are never cut.
+Order of making: the harbour slice (8.1, 12), Q2, the finale, Q3. Cut in this order when time is short: the favours, the storm variants, the opening, Q3. Q1, Q2 and the finale are never cut.
 
 ## 9. Environmental storytelling
 
@@ -451,7 +473,7 @@ Gold means it can be used. Many things are gold, so it is not an answer.
 
 ### 10.6 The first minute
 
-Start in B on the pier with the first frame. After 8 s without switching the prompt offers TAB; after 40 s, M. Tested uncoached: does the player see the lighthouse, switch at the heap, and ask why it is dark?
+Start in B on the pier with the first frame. The boatman says the island's lighthouse has been dark ever since, and the first notebook page writes itself. The heap across the quay and the lit window of the lock keeper's hut are the two things in view that invite a first walk. After 8 s without switching the prompt offers TAB; after 40 s, M. Tested uncoached: does the player see the lighthouse, switch at the heap, and ask why it is dark?
 
 ### 10.7 The language of the world
 
@@ -483,24 +505,28 @@ The body's numbers are in `config/default.ini`; the furthest jump is measured by
 
 ## 12. Order of work
 
-1. The island on paper, as data with its checks.
-2. The island blocked out whole: ground, every way, house shells; every place reached by the solver and by the real body.
-3. The first picture at the final look (6.8).
-4. The questions one at a time: Q1, Q2, the finale, Q3.
-5. The look, district by district.
-6. The films and the ending, then sound and the favours.
+Done: the island on paper with its checks, and blocked out whole with every place reached by the solver and the real body.
 
-Before going past Q1, a new player plays uncoached.
+Next, the harbour slice (8.1), each step played in the game before the next:
+
+1. **The switch belongs to the lantern** (3.1): Tab only with the lantern in hand or inside its circle. Small, and it changes how every later step feels.
+2. **Big things and slots** (3.6, 3.10): carry in both hands, put down on a slot; the slots and their facts in the town file.
+3. **The ledger in the game** (3.9, KI-19): what stands on a slot in A decides what is there in B; P1 first, then P2 and P3.
+4. **The first minute** (10.6): the boatman's line, the first page, the lit window; Japanese text (KI-40).
+5. **Feedback:** the people turn and gesture; sounds for the switch, a refusal, a placed thing and a found clue.
+6. **The short ending of Q1** and a build with MSVC on the tested laptop; the first picture at the final look (6.8) on the quay.
+
+Then a new player plays the slice uncoached, and only then: Q2, the finale, Q3, the look of the other districts, the films.
 
 | Grade | What is done | Use |
 |---|---|---|
-| 1 | Q1, Q2 and the finale playable; the quay in the final look; Japanese lines; a short ending; a downloadable build; a 90 s video | to hand in |
-| 2 | Q3, the notebook sketches, the rest of the look, sound | stronger |
-| 3 | the full films, storm variants, favours | if there is time |
+| 1 | the harbour slice playable for 10 to 15 minutes with a short ending; the quay in the final look; Japanese lines; a downloadable build; a 90 s video | to hand in |
+| 2 | Q2 and the finale | stronger |
+| 3 | Q3, the full films, storm variants, favours | if there is time |
 
 ## 14. Open
 
-- **Play.** The island is built and checked, but it has little play yet: the first minute does not say what to do, guidance is thin, and the questions have not been played by anyone. This is the next work, before the look and the films.
+- **Play (decided 2026-12-06).** Played, the island had four faults: no idea what to do on arrival, nothing to do with the hands (about seven acts in the whole island, most finds only looked at), a switch with no tension, and places that feel empty. The answer: the harbour slice first (8.1), preparing the future as the verb between the questions (3.10), and the switch tied to the lantern (3.1). Still to learn in play: whether walking back to the lantern feels like planning or like a chore, and how many P stations the slice needs.
 - **The finale:** the held act, its cost, the ending and the morning walk are not built.
 - **The people** stand still: no turning, no gesture of refusal, no animation of the gate opening.
 - **Japanese text:** the overlay font has no Japanese glyphs (KI-40).

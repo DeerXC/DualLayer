@@ -21,8 +21,7 @@ What was made, why, what is next and what is at risk, by milestone, and the open
 
 ### Next
 
-- Play: the first minute, guidance, and playing the questions with the real body in A and B ([Design](docs/DESIGN.md) 14).
-- The finale: the held act, its cost and a short ending.
+- The harbour slice ([Design](docs/DESIGN.md) 8.1, 12): the switch tied to the lantern, big things on slots, the ledger in the game (KI-19), the first minute, feedback, a short ending of Q1.
 - A build with MSVC, played on the tested laptop, and a first video.
 
 ### Risk
