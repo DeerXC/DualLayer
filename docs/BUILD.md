@@ -39,7 +39,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | W A S D, mouse | walk, turn the camera |
 | Shift | sprint |
 | Space | jump. Walking into a ledge up to 2.0 m high climbs it (no key) |
-| Tab | switch between A (the past) and B (the present), with the lantern in the hand or inside its circle; a switch into something solid, or with the lantern left behind, is refused |
+| Tab | switch between A (the past) and B (the present), with the lantern in the hand or inside its circle, feet on the ground; a switch into something solid, in the air, or with the lantern left behind, is refused |
 | E | use what the prompt names: open, push, take, give, read, carry or place (a big thing, in A, on a slot); else set the lantern down (in A) or take it up. With `[lantern] recall = true`, E also calls a lantern back from 8 m or more |
 | J | notebook |
 | M | map (Tab turns the other sheet up, E places a marker) |

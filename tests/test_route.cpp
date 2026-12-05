@@ -5,9 +5,8 @@
 // The solver: a flood over cells of 0.5 m of both moments. From a cell the body walks to a neighbour (a step up of at most 0.45 m, or a jump up
 // of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and halfway); it clambers onto a
 // ledge whose top is up to 2.0 m over the cell it stands on and at least 0.5 m deep, where the whole body fits (the clamber of Player.h: a jump
-// adds nothing to it); it switches where it stands when it fits in the other moment (and falls there when there is no floor); it switches in the
-// air: a jump of at most 1.35 m up with the moment changed at its top, onto a floor of the other moment within 1 m that the moment it jumped in
-// does not have. The lantern is a circle set down on the pier in A. The water of a moment is not walked. A handle is reached in A within its
+// adds nothing to it); it switches where it stands when it fits in the other moment (and falls there when there is no floor); never in the air:
+// the game switches only with the feet on the ground (docs/DESIGN.md 3.1). The lantern is a circle set down on the pier in A. The water of a moment is not walked. A handle is reached in A within its
 // reach. Ways: test_route [every] x y z [thing names done, ';'-separated] [L] prints the way found to (x, y, z); test_route probe x y z ...
 // prints the floor and the fit there in both moments.
 // The stages of the harbour, each proved with the intended body and with the maximal body (which only ever has more: a jump of 1.8 m, and a
@@ -72,11 +71,9 @@ int g_every = 0;               ///< every how many cells Way prints one (1 with 
 // docs/DESIGN.md 11). main() fails when the jump of the controller is less than this.
 constexpr float kClamber = 2.0f;  // the clamber of Player.h (clamberHeight)
 constexpr float kStep = 1.35f;
-constexpr float kAirUp = 1.35f;
 // Maximal: the whole jump and more (Player::Settings::jumpHeight is 1.5 m; there is no climb). The solver's numbers are
 // above the controller's on purpose: a way round that the solver does not find is not there for the real body either
 constexpr float kStepMax = 1.75f;
-constexpr float kAirUpMax = 1.8f;
 // the body of the game: the running jump of the maximal body comes from these (reach.h)
 const dl::Player::Settings kBody{};
 
@@ -294,7 +291,7 @@ class Solver
         float y;
         int layer;
         int parent = -1;
-        char how = 'w'; ///< w walk, s switch, a switch in the air, j running jump (Maximal only)
+        char how = 'w'; ///< w walk, s switch, j running jump (Maximal only)
     };
     int m_current = -1;
     std::vector<Node> m_edges; ///< the nodes at an edge that the maximal body may jump from, waiting for the walking to be done (Flood)
@@ -721,7 +718,6 @@ class Solver
     {
         const float x = X(n.i), z = Z(n.j);
         const float step = m_max ? kStepMax : kStep;
-        const float airUp = m_max ? kAirUpMax : kAirUp;
         // a walk to a neighbour; a jump up onto a ledge reaches 1 m (two cells), over a gap at the height of the ledge
         for (int dj = -2; dj <= 2; ++dj)
         {
@@ -787,34 +783,6 @@ class Solver
             {
                 m_how = 's';
                 Visit(n.i, n.j, y, other);
-            }
-        }
-        // the switch in the air: up to airUp over the floor, the moment changed at the top, onto a floor within 1 m
-        if (Fits(x, n.y + airUp, z, n.layer) && Fits(x, n.y + airUp, z, other))
-        {
-            for (int dj2 = -2; dj2 <= 2; ++dj2)
-            {
-                for (int di2 = -2; di2 <= 2; ++di2)
-                {
-                    const float nx = x + static_cast<float>(di2) * kCell;
-                    const float nz = z + static_cast<float>(dj2) * kCell;
-                    float y = 0.0f;
-                    if (!Floor(nx, nz, n.y + airUp, n.y - 0.5f, other, y))
-                    {
-                        continue;
-                    }
-                    // only where the moment jumped in has no floor like it (else walking and a switch get there)
-                    float own = 0.0f;
-                    if (Floor(nx, nz, y + 0.3f, y - 0.3f, n.layer, own))
-                    {
-                        continue;
-                    }
-                    if (Fits((x + nx) * 0.5f, n.y + airUp, (z + nz) * 0.5f, other))
-                    {
-                        m_how = 'a';
-                        Visit(n.i + di2, n.j + dj2, y, other);
-                    }
-                }
             }
         }
     }

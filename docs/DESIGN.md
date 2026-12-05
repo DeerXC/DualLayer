@@ -49,7 +49,7 @@ Told by objects and short lines of the island's people, in Japanese, without exp
 
 ### 3.1 The switch
 
-Tab switches the whole world. **It works only while the lantern is in the hand or the traveller stands in its circle:** the switch belongs to the lantern. A switch into something solid or into water is refused: the ripple turns back and the flame dips. A jump may start in one moment and land in the other.
+Tab switches the whole world. **It works only while the lantern is in the hand or the traveller stands in its circle:** the switch belongs to the lantern. A switch into something solid or into water is refused: the ripple turns back and the flame dips. **It works only with the feet on the ground** (decided 2026-12-06): a switch in a jump would carry the body over a gap of the other moment, and every place that only B reaches would leak to a floor of A within a running jump of it.
 
 Because a big thing takes both hands (3.6), the lantern is set down to carry it, and the traveller must come back to the lantern to see what twelve years made of the work. Going far in one moment is a choice with a way back to plan.
 

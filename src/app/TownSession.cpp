@@ -35,6 +35,7 @@ constexpr float kDefaultBodyRadius =
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
 constexpr const char* kLanternBehind = "THE LANTERN IS BACK THERE"; // the line of a switch refused for want of the lantern
 constexpr const char* kHandsFull = "PUT IT DOWN FIRST";          // the line of a switch refused while a big thing is carried
+constexpr const char* kInTheAir = "FEET ON THE GROUND FIRST";    // the line of a switch refused in a jump or a fall
 constexpr const char* kNoPlace = "NO PLACE FOR IT HERE";         // the line of E with a big thing and no free slot in reach
 constexpr float kWordsSeconds = 7.0f;   // UNITS: seconds a line read or heard stays on the screen (the last second fades)
 constexpr float kSwitchOfferSeconds =
@@ -749,12 +750,15 @@ void TownSession::SwitchMoment(const Frame& frame)
         // inside its circle; a lantern left behind is refused like a wall, and a line says why
         const bool atHand = !frame.walking || m_lantern.LetsSwitch(m_player.Feet());
         const bool handsFree = !frame.walking || !m_carry.Carrying(); // a big thing is carried in A only (3.6)
+        // and only with the feet on the ground: a switch in a jump would carry the body over a gap of the other moment, so that
+        // a floor of A beside a place that only B reaches would lead into it (P1, the net loft)
+        const bool standing = !frame.walking || m_player.Grounded();
         const bool fits = !frame.walking || FitsInTown(m_player, m_moments, m_town, target);
-        const LayerGuard::Action action =
-            m_guard.OnSwitchRequest(solidNow, m_gpu.models.LayerSwitching(), atHand && handsFree && fits);
-        if (action == LayerGuard::Action::Refuse && (!atHand || !handsFree))
+        const bool allowed = atHand && handsFree && standing;
+        const LayerGuard::Action action = m_guard.OnSwitchRequest(solidNow, m_gpu.models.LayerSwitching(), allowed && fits);
+        if (action == LayerGuard::Action::Refuse && !allowed)
         {
-            m_words = !handsFree ? kHandsFull : kLanternBehind;
+            m_words = !handsFree ? kHandsFull : !standing ? kInTheAir : kLanternBehind;
             m_wordsLeft = kWordsSeconds;
         }
         switch (action)
@@ -767,6 +771,7 @@ void TownSession::SwitchMoment(const Frame& frame)
             ++m_switches;
             m_gpu.models.ToggleLayer();
             DL_LOG_INFO("Main", "switch refused: %s", !handsFree ? "a big thing is in the hands"
+                                                      : !standing ? "the feet are off the ground"
                                                       : !atHand ? "the lantern is not at hand"
                                                       : target == 0 ? "the body would be inside something in layer A"
                                                                     : "the body would be inside something in layer B");
