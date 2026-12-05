@@ -1,6 +1,8 @@
 """The second street of the harbour (docs/DESIGN.md 14, map v5): what stands on the roofs and between the levels, as solids the body climbs.
 
-    crate_ladder   A: the fair's crates stacked from the quay to the roof of the first shed (each 1.5 m over the last: the clamber)
+    crate_ladder   A: the fair's crates stacked from the quay to the roof of the second shed (each 1.5 m over the last: the clamber)
+    net_poles      both: tarred poles hung with nets round the back and the west of the roof of the first shed (P1)
+    net_rack       A: the fair's nets on a rack of raw timber across the roof of the first shed: it shuts that roof off in A; gone in B (P1)
     loft           the net loft, a hut on the roof of the first shed: three walls over 2.6 m (closed), a roof, a door toward the roofs
     raft           A: the fair's boats rafted at the pier end, a step (0.2 m) from the deck and a ledge (1.1 m) under the mole
     orchard        the three terraces of the orchard over the warehouse lane: dry-stone walls, 1.3 to 1.7 m each (ledges), a floor of earth
@@ -14,7 +16,7 @@ from .blocks import Frame, tone
 
 
 def crate_ladder(mesh, shed, rng):
-    """The crates of A, stacked against the front of the first shed: two blocks, 1.5 m and 1.5 m, and the roof 1.3 m over the last."""
+    """The crates of A, stacked against the front of the second shed: two blocks, 1.5 m and 1.5 m, and the roof 1.3 m over the last."""
     f = Frame(shed)
     for k, c in enumerate(spec.CRATES):
         col = tone(P['wood'], 0.9 + 0.1 * k)
@@ -53,6 +55,42 @@ def loft(mesh, shed, moment, rng):
             for k in range(3):
                 p = f.pt(-0.6 + 0.6 * k, l['v0'] - 0.45 - 0.1 * k)
                 mesh.quad((p[0] - 0.3, p[1] - 0.05, z0 + 2.3), (p[0] + 0.3, p[1] + 0.05, z0 + 2.3), (p[0] + 0.25, p[1], z0 + 0.7), (p[0] - 0.25, p[1], z0 + 0.7), (0.62, 0.56, 0.44))
+
+
+def net_poles(mesh, shed, moment):
+    """Tarred poles hung with nets round the back, the west and the north of the east side of the roof of the first shed, in both moments (tarred timber lasts: 9.3). They are
+    walls (4.8 m) between that roof, with the loft on it, and the lane behind and the sea roof beside it, so that the roof is reached only over the plank of P1 in B."""
+    f = Frame(shed)
+    r = spec.NET_POLES
+    z0 = spec.SHEDROOF_Z
+    z1 = z0 + r['top']
+    pole = tone(P['dark'], 1.3 if moment == 'A' else 1.0)
+    t = 0.12
+    with mesh.part('wood'):                                                                 # the solid of the netting: thin walls along the back and the west
+        f.box(mesh, r['west'], r['east'], r['back'], r['back'] + t, z0 - 0.3, z1, pole)
+        f.box(mesh, r['west'], r['west'] + t, r['front'], r['back'], z0 - 0.3, z1, pole)
+        f.box(mesh, r['east'] - t, r['east'], r['side'], r['back'], z0 - 0.3, z1, pole)        # the north of the east side: the lane cannot be jumped from onto the roof
+    with mesh.part('cloth', False):                                                        # the nets drawn on them, ragged in B
+        net = (0.62, 0.56, 0.44) if moment == 'A' else (0.30, 0.30, 0.32)
+        for u in np.arange(r['west'] + 0.2, r['east'] - 0.6, 1.4):
+            a = f.pt(u, r['back'] - 0.03); b = f.pt(u + 1.2, r['back'] - 0.03)
+            mesh.quad((a[0], a[1], z1 - 0.2), (b[0], b[1], z1 - 0.2), (b[0], b[1], z0 + 0.8), (a[0], a[1], z0 + 0.8), net)
+
+
+def net_rack(mesh, shed):
+    """A only: the fair's nets hung to dry on a rack of raw timber along the east edge of the roof of the first shed, from its front to the poles at its back. It is the wall
+    that keeps the roof of the first shed (and the loft) out of reach in A, so that the loft is reached only in B, over the plank of P1 (docs/DESIGN.md 8.1). It stands a
+    hand over the roof: a plank slides under it, a body does not."""
+    f = Frame(shed)
+    r = spec.NET_RACK
+    z0 = spec.SHEDROOF_Z
+    with mesh.part('wood'):
+        f.box(mesh, r['u0'], r['u1'], r['v0'], r['v1'], z0 + r['gap'], z0 + r['top'], tone(P['wood'], 1.1))
+    with mesh.part('cloth', False):                                                        # the nets over it, on both faces
+        for v in np.arange(r['v0'] + 0.4, r['v1'] - 0.4, 1.1):
+            for u in (r['u0'] - 0.04, r['u1'] + 0.04):
+                a = f.pt(u, v); b = f.pt(u, v + 0.9)
+                mesh.quad((a[0], a[1], z0 + r['top'] - 0.1), (b[0], b[1], z0 + r['top'] - 0.1), (b[0], b[1], z0 + 0.5), (a[0], a[1], z0 + 0.5), (0.62, 0.56, 0.44))
 
 
 def raft(mesh, rng):

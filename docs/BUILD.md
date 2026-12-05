@@ -73,6 +73,7 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 | E-40 | Clamber | walk into ledges and walls of several heights | ledges up to 2.0 m are climbed; walls of 2.6 m or more and the heap are not |
 | E-43 | Lantern and Tab | in A put the lantern down, Tab inside its circle, Tab back, walk 10 m away, Tab | inside the circle Tab works; away from it the ripple turns back and THE LANTERN IS BACK THERE shows; taken up, Tab works anywhere |
 | E-44 | Big things | in A, with the lantern in the hand, E at a big thing; walk to an empty slot, E; Tab beside the lantern | the lantern is set down first, CARRY then PLACE shows; off a slot NO PLACE FOR IT HERE; Tab is refused while carrying (PUT IT DOWN FIRST); in B the thing stands, or is gone, as the ledger says |
+| E-45 | P1 planks | in A lay the pale plank across the first two roofs, Tab at the lantern, go up the east shed in B; then the black one | the pale one leaves two stubs and the gap; the black one is walked to the net loft and the letter; Tab in a jump says FEET ON THE GROUND FIRST |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
 
 ## The map tool

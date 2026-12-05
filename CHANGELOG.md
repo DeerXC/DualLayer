@@ -15,6 +15,7 @@ What was made, why, what is next and what is at risk, by milestone, and the open
 
 - **The switch belongs to the lantern** (2026-12-06): Tab works only with the lantern in the hand or inside its circle (`Lantern::LetsSwitch`, `tests/test_lantern.cpp`); a refusal says THE LANTERN IS BACK THERE. Calling the lantern back from afar is off by default (`[lantern] recall`).
 - **Big things and slots** (2026-12-06): slots and big things in the town file (version 9), carried in both hands in A and put only on a slot (`scene/Carry.h`, `tests/test_carry.cpp`); what stands in B is decided by the ledger from the stuff and the slot's facts, the first part of KI-19. The island has no slots yet; the planks of P1 come next.
+- **P1, the planks** (2026-12-06): two planks on the quay and a slot across the roofs of the first two sheds; in A the fair's rack of nets shuts the first roof off, in B the second roof has fallen in and only the tarred plank spans the gap to the net loft and Mira's letter. The route test proves the loft is not reached before. The switch now needs the feet on the ground: with a switch in a jump, every place only B reaches leaked to a floor of A nearby.
 
 ### Why
 
@@ -65,7 +66,7 @@ What was made, why, what is next and what is at risk, by milestone, and the open
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
 | KI-47 | The ground is about 75,000 triangles; each moment's batch about 130,000. | Merge nearly flat cells away from the ways; read the GPU time at the quay. |
 | KI-49 | In A at the stall stair portal, Tab can put the body inside the fill of B: `PushOut` only moves a ball out of a surface it touches. | A test for a point inside a closed solid in the layer guard. |
-| KI-50 | The route solver still switches anywhere while the lantern is set down; the game allows it only inside the circle. The solver can only reach more than the player, so a way round an act is still found, but the rule itself is not proved on the island. | Give the solver the rule of `Lantern::LetsSwitch` when the slots of 3.10 are added. |
+| KI-50 | The route solver still switches anywhere while the lantern is set down; the game allows it only inside the circle. The solver can only reach more than the player, so a way round an act is still found, but the rule itself is not proved on the island. | Give the solver the rule of `Lantern::LetsSwitch`; it already moves the planks of P1 by the rules of `Carry`. |
 | KI-10 | A fall returns to the last place stood still, which may be just before a jump that keeps failing. | Decide from play. |
 | KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
 | KI-07 | Most logic tests build without `/WX`. | Turn it on test by test. |

@@ -21,7 +21,7 @@ def named_places(t):
     ax, ay = q1.alba_centre()
     px, py = q1.pier_end()
     return [("the quay (start)", *on("quay_e", 11.0, T.quay_face(11.0) + 3.3)), ("head of the sea stair", 15.0, -9.0, spec.SQUARE_Z), ("the mule road", *on("muleroad", -14.0, -10.5)),
-            ("tops of the boat sheds", 30.5, -16.5, spec.SHEDROOF_Z), ("harbour office", 0.5 * (o["x0"] + o["x1"]) + 1.0, o["y0"] + 4.0, spec.QUAY_Z),
+            ("tops of the boat sheds", 35.0, -16.5, spec.SHEDROOF_Z), ("harbour office", 0.5 * (o["x0"] + o["x1"]) + 1.0, o["y0"] + 4.0, spec.QUAY_Z),
             ("the upper room of the office", 0.5 * (o["x0"] + o["x1"]), o["y0"] + 4.0, spec.QUAY_Z + o["sill"]), ("slipway", *on("slip", 41.7, T.quay_face(41.7) - 0.5)),
             ("warehouse lane", *on("lowlane", 24.0, -9.6)), ("pier end", px, py + 0.6, spec.QUAY_Z), ("Alba's berth", ax, ay, spec.QUAY_Z + 0.2),
             ("the sea gate", spec.WINCH_XY[0] - 0.8, spec.WINCH_XY[1], spec.QUAY_Z), ("the lock keeper's hut", spec.HUT["c"][0] + spec.HUT["w"] / 2 + 0.6, spec.HUT["c"][1], 1.6),

@@ -12,7 +12,6 @@ import numpy as np
 
 from .. import finds, terrain as T, spec
 from ..mesh import P, plaster
-from ..lots import quay_frame
 from .blocks import Frame
 from .houses import KIND_PLASTER
 from .houses import windows, drawn
@@ -89,9 +88,6 @@ def things():
     px, py = pier_end()
     out.append(dict(name='carving', verb='read', handle=(px, py + 1.2, QUAY_Z + 1.0), item='Q1', after='', boxes=[(0, A, 'mark', (px, py, QUAY_Z - 0.05), (0.12, 0.1, 0.1), 0.0)],
                     text='CARVED ON THE LAST BOLLARD: DONT TELL FATHER. MIRA.'))       # a mark of A: in B it is read inside the circle of the lantern
-    sx, sy, sz = shed_hook()
-    out.append(dict(name='net hook', verb='read', handle=(sx, sy - 0.6, sz + 1.0), item='Q1', after='', boxes=[(0, A, 'mark', (sx, sy, sz + 1.5), (0.12, 0.04, 0.12), 0.0)],
-                    text='A NET HOOK WITH NO NET. MIRAS BOOTS AND BAG ARE GONE FROM THE LOFT.'))
     out.append(dict(name="alba's log", verb='read', handle=(ax + 3.5, ay, deck + 1.0), item='Q4', after='sea gate', boxes=[(0, B, 'mark', (ax + 3.5, ay, deck + 0.14), (0.05, 0.05, 0.02), 0.0)],
                     text='THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.'))      # there when the gate has been opened, with the Alba
     out += read_things()
@@ -117,15 +113,6 @@ def read_things():
 def pier_end():
     """(x, y) of the last bollard of the pier, in A."""
     return (spec.PIER_X, yf(spec.PIER_X) - spec.PIER_LEN + 0.2)
-
-
-def shed_hook():
-    """(x, y, z) of the net hook: on the back wall of the net loft, on the roof of the first boat shed (a reward of the climb: the crates of A are the way up)."""
-    xm = 0.5 * sum(spec.SHEDS[0])
-    t, n, o = quay_frame(xm)
-    l = spec.LOFT
-    p = o + t * 0.3 + n * (l['v1'] - 0.35)
-    return (float(p[0]), float(p[1]), spec.SHEDROOF_Z)
 
 
 # ---------------------------------------------------------------------------------------------------- the pieces of the town

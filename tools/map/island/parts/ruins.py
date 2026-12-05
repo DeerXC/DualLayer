@@ -3,6 +3,8 @@
     corner house   A: a roof terrace level with the lane (houses.house, a walkable flat roof). B: its south half has fallen: a ramp of rubble from the quay to the first
                    floor (4.3 m), the north half open to the sky with its back wall standing 1.7 m over the floor (a ledge, and the lane is 1.35 m over that).
     east shed      A: a boat shed with a roof that is walked. B: it has fallen in: a ramp of rubble from the quay up to the level of the roofs of the sheds beside it.
+    middle shed    A: a boat shed with a roof that is walked. B: its roof has fallen in west of spec.SHED2_FALL: a gap of 4 m to the first shed, crossed only by a plank
+                   that lasted (P1); what is left at its east end stands to the roof and joins the back of the east shed.
 Each is a Mesh builder in the frame of its building (blocks.Frame). Heights and sizes are those of spec.
 """
 import numpy as np
@@ -43,6 +45,29 @@ def corner_house_b(mesh, b, rng):
             z = 1.0 + (z1 - 1.0) * (v - ramp_v0) / (ramp_v1 - ramp_v0) + 0.2
             p = f.pt(u, v)
             debris_box(mesh, (p[0], p[1], z), (rng.uniform(0.4, 0.8), rng.uniform(0.3, 0.6), 0.35), f.ang, rng)
+
+
+def middle_shed_b(mesh, b, rng):
+    """The second boat shed after the storm: the east end stands to the roof, the rest is a shell of low walls round a heap of its roof. No wall of the shell is higher than
+    a clamber from the heap, and none reaches the roofs: a wall top would be a beam across the gap."""
+    f = Frame(b)
+    z1 = spec.SHEDROOF_Z
+    h = b['w'] / 2
+    u = spec.SHED2_FALL
+    wall = tone(plaster((0.58, 0.48, 0.40), rng), 0.6)
+    rub = tuple(np.array(P['stone']) * 0.66)
+    with mesh.part('plaster'):
+        f.box(mesh, u, h, 0.0, b['d'], 0.4, z1, wall, tuple(np.array(P['flat']) * 0.6))     # the east end, standing to the roof
+        f.box(mesh, -h, u, b['d'] - 0.3, b['d'], 0.4, 2.4, wall)                             # stumps of the back, west and front walls
+        f.box(mesh, -h, -h + 0.3, 0.0, b['d'] - 0.3, 0.4, 2.0, wall)
+        f.box(mesh, -h + 0.3, u, 0.0, 0.3, 0.4, 1.3, wall)
+    with mesh.part('debris'):
+        f.box(mesh, -h + 0.3, u, 0.3, b['d'] - 0.3, 0.4, 1.5, rub, tone(P['stone'], 0.62))     # the heap of the fallen roof
+    with mesh.part('wood', False):                                                          # its beams, drawn only
+        for k in range(5):
+            p = f.pt(rng.uniform(-h + 0.8, u - 0.6), rng.uniform(0.8, b['d'] - 0.8))
+            mesh.box((p[0], p[1], 1.7), (rng.uniform(1.6, 3.0), 0.16, 0.16), f.ang + rng.uniform(0, 3.14), tone(P['wood'], rng.uniform(0.5, 0.8)),
+                     tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.3)))
 
 
 def east_shed_b(mesh, b, rng):

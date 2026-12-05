@@ -341,7 +341,7 @@ A district is a set of floors at several heights joined by the heights of 7.4, a
 | Place | A | B |
 |---|---|---|
 | The pier end | the fair's boats rafted alongside | the last 4.6 m gone; the lantern holds them |
-| The boat sheds | crates stacked to the roof; the net loft and Mira's empty hook | crates as stubs; a fallen shed as a ramp |
+| The boat sheds | crates stacked to the second roof; the fair's rack of nets shuts the first roof and its loft off | crates as stubs; the east shed a ramp; the second fallen in, its gap crossed only by a plank that lasted (P1) |
 | The harbour office | the crew list on the desk | the office copy kept under the roof, reached over the crate's stone |
 | The stall stair | a cracked lintel on a timber prop | filled to its vault, the prop a stub |
 | The church porch | the fair's timber steps to the roof; the rope tied to the cleat | the steps rotted; the tarred rope still hangs |
@@ -368,7 +368,7 @@ The harbour is the first thing made to be played and the portfolio build: 10 to 
 | T1 | the switch | the heap closes the quay in B only; in A the quay is clear and the fair is on | the quay |
 | T2 | the rule (taught) | push a crate of ballast down the slip in A; in B its box has rotted and its stone is the step up to the office's upper door | the office copy of the crew list (Q1) |
 | T3 | the lantern circle | the lost pier end stands in B inside the circle of the lantern set down in A | the carving on the last bollard (Q1) |
-| P1 | prepare: what lasts | two planks on the quay in A, one pale, one black; a slot across the gap between the shed roofs. Carrying one means setting the lantern down. In B only the tarred one still spans the gap | the net loft in B: Mira's bag and a letter (Q1) |
+| P1 | prepare: what lasts | two planks on the quay in A, one pale, one black; a slot across the roofs of the first two sheds. In A the rack of nets shuts the first roof off; in B the second roof has fallen in (4 m, more than a jump). Carrying one means setting the lantern down. In B only the tarred one still spans the gap | the net loft in B: Mira's letter, never opened (Q1) |
 | P2 | prepare: growth | the woman of the quay's pot with an olive seed; slots in the shade by her door and on the sunny step. In B an old olive whose low branches are a ledge to her roof terrace | the roof terrace: a view and her story |
 | P3 | prepare: the sea | the lock keeper's box of papers; a slot on the quay and one on the shelf of his hut above the tide line. In B the box on the shelf has kept his diary; on the quay it was carried off | the lock keeper's diary (Q1) |
 | Q1 | the first question | bring proof to a person (8.2) | the gate, the Alba, the short ending |
@@ -382,7 +382,7 @@ Each P station uses a rule the island has already shown: pale stubs and black pi
 | | |
 |---|---|
 | Picture in B | the Alba's mast outside the sea gate, rusted shut |
-| Clues | the lock keeper's diary (B, by P3); the office copy of the crew list with Mira's name (B, by T2); 「父さんには内緒 ミラ」 carved on the last bollard (B, by T3); Mira's bag and letter in the net loft (B, by P1); the lock keeper at his winch: 「上からの命令だ。」 (A) |
+| Clues | the lock keeper's diary (B, by P3); the office copy of the crew list with Mira's name (B, by T2); 「父さんには内緒 ミラ」 carved on the last bollard (B, by T3); Mira's letter in the net loft, never opened (B, by P1); the lock keeper at his winch: 「上からの命令だ。」 (A) |
 | Act in A | take the crew list from the office desk and give it to the lock keeper; he reads 「ミラ……？」 and opens the gate |
 | First plan | turn the winch: he stops the traveller |
 | B after | the gate rusted open, the Alba at her berth, a lamp in his window |
@@ -434,7 +434,7 @@ Three layers of time: the evening (A: the last hour of the fair), the night (B: 
 | Person | A | B |
 |---|---|---|
 | Lock keeper | at his winch, under orders | his hut and diary; a lamp after Q1 |
-| Mira | gone to sea; her empty hook | her name on the crew list and the bollard |
+| Mira | gone to sea | her name on the crew list and the bollard; her letter in the loft |
 | Mason | at the stall stair | his stone walls still standing |
 | Ringer | in the tower without a rope | his tally and chair |
 | Keeper and child | searching / hiding | the log, the crawl space; the grown child at the light |

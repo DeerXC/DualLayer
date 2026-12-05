@@ -11,6 +11,7 @@ from shapely.geometry import Point, Polygon
 
 from island import finds as island_finds, lots, spec, world
 from island.geo import spline
+from island.parts import prepare
 from island.parts.blocks import Frame
 
 from .church import church_acts, church_platforms
@@ -116,20 +117,29 @@ def slice_plan():
     loft_out = uv(s1, l['u0'], l['u1'], l['v0'], l['v1'])
     shed1 = Platform('shed1', s1['poly'].difference(loft_out), SHEDS, H, 'roof', name='the roof of the first boat shed')
     loft = Platform('loft', uv(s1, l['u0'] + 0.3, l['u1'] - 0.3, l['v0'] + 0.3, l['v1'] - 0.3), SHEDS, H, 'room', name='the net loft on the first shed')
-    shed2 = Platform('shed2', s2['poly'], SHEDS, H, 'roof', name='the roof of the second boat shed')
+    shed2 = Platform('shed2', s2['poly'], SHEDS, H, 'roof', 'A', 'the roof of the second boat shed (fallen in west of its east end in B)')
+    hh2 = s2['w'] / 2
+    shed2_b = Platform('shed2_b', uv(s2, spec.SHED2_FALL, hh2, 0.0, s2['d']), SHEDS, H, 'roof', 'B', 'what is left of the roof of the second shed in B')
+    west, east = prepare.plank_ends()
+    plank = Platform('plank', strip([tuple(west), tuple(east)], spec.PLANK['width']).difference(s1['poly'].buffer(0.05)).difference(shed2_b.poly.buffer(0.05)), SHEDS, H, 'deck', 'B',
+                     'the tarred plank across the gap of the roofs (P1)', after='plank', contact=False)
     shed3 = Platform('shed3', s3['poly'], SHEDS, H, 'roof', 'A', 'the roof of the east shed (fallen in B)')
     ru = spec.EAST_SHED_RAMP
     hh = s3['w'] / 2
     u0, u1 = hh - (ru['u1'] - ru['u0']) - 0.4, hh - 0.4
     e_ramp = Platform('e_ramp', uv(s3, u0, u1, ru['v0'], ru['v1']), ramp_z(s3, u0, u1, ru['v0'], ru['v1'], QUAY, SHEDS), H, 'rubble', 'B', 'the east shed in B: a ramp from the quay to the roofs')
     e_top = Platform('e_top', uv(s3, -hh, hh, ru['v1'], s3['d']), SHEDS, H, 'roof', 'B', 'the level of the roofs where the back of the east shed was')
-    roof_stair = Platform('roof_stair', rect(29.3, -16.5, 30.7, -11.4).difference(built).difference(lane.poly), ([(30.0, -11.4), (30.0, -16.5)], [6.9, SHEDS]), H, 'stair', name='the little stair down to the shed roofs')
+    roof_stair = Platform('roof_stair', rect(34.6, -15.5, 36.4, -11.4).difference(built).difference(lane.poly), ([(35.5, -11.4), (35.5, -15.5)], [6.5, SHEDS]), H, 'stair', name='the little stair down to the shed roofs')
     cr1, cr2 = spec.CRATES
-    crate1 = Platform('crate1', uv(s1, cr1['u0'], cr1['u1'], cr1['v0'], cr1['v1']), cr1['top'], H, 'block', 'A', "the fair's crates, the first step of the ladder")
-    crate2 = Platform('crate2', uv(s1, cr2['u0'], cr2['u1'], cr2['v0'], cr2['v1']), cr2['top'], H, 'block', 'A', 'the second crates, against the shed')
-    P += [sea_roof, shed1, loft, shed2, shed3, e_ramp, e_top, roof_stair, crate1, crate2]
+    crate1 = Platform('crate1', uv(s2, cr1['u0'], cr1['u1'], cr1['v0'], cr1['v1']), cr1['top'], H, 'block', 'A', "the fair's crates, the first step of the ladder")
+    crate2 = Platform('crate2', uv(s2, cr2['u0'], cr2['u1'], cr2['v0'], cr2['v1']), cr2['top'], H, 'block', 'A', 'the second crates, against the shed')
+    P += [sea_roof, shed1, loft, shed2, shed2_b, plank, shed3, e_ramp, e_top, roof_stair, crate1, crate2]
     E += [Edge('shed1', 'loft', 'door', tuple(Frame(s1).pt(0, l['v0'])), name='the door of the net loft'),
-          Edge('roof_stair', 'shed2', 'step', (30.0, -16.3), name='the foot of the little stair'),
+          Edge('roof_stair', 'shed3', 'step', (35.5, -15.3), 'A', name='the foot of the little stair'),
+          Edge('roof_stair', 'e_top', 'step', (35.5, -15.3), 'B', name='the foot of the little stair, on the back of the fallen east shed'),
+          Edge('shed1', 'shed2', 'wall', tuple(Frame(s1).pt(0.5 * (spec.NET_RACK['u0'] + spec.NET_RACK['u1']), 2.0)), 'A', name="wall of nets: the fair's rack on the first roof (A)"),
+          Edge('plank', 'shed1', 'step', tuple(west), 'B', 'plank', 'the west end of the plank'),
+          Edge('plank', 'shed2_b', 'step', tuple(east), 'B', 'plank', 'the east end of the plank'),
           Edge('quay_e', 'c_ramp', 'step', tuple(Frame(c).pt(0, -2.2)), 'B', name='the rubble begins on the quay'),
           Edge('quay_e', 'e_ramp', 'step', tuple(Frame(s3).pt(0.5 * (u0 + u1), ru['v0'])), 'B', name='the rubble begins on the quay')]
 
@@ -157,6 +167,7 @@ def slice_plan():
     E += [Edge('hall_stair', 'hall_u', 'step', (15.0, 2.9)), Edge('hall_stair', 'hall_lane', 'step', (15.0, 5.0))]
 
     acts = [Act('crate', 'quay_e', 'push the ballast crate along the old cradle to the foot of the upper door (T2)'),
+            Act('plank', 'shed2', 'lay the tarred plank across the roofs of the first two sheds (P1)'),
             Act('crew list', 'office_g', 'take the crew list of the Alba from the desk (Q1)'),
             Act('gate', 'quay_w', 'give the crew list to the lock keeper; he opens the gate himself (Q1)', ('crew list',), 'Q1'),
             Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair (Q2)", answers='Q2')]

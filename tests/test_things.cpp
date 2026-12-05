@@ -454,7 +454,7 @@ void TestData()
                          {"lock keeper's diary", town::Verb::Read, "Q1", ""},
                          {"office copy", town::Verb::Read, "Q1", ""},
                          {"carving", town::Verb::Read, "Q1", ""},
-                         {"net hook", town::Verb::Read, "Q1", ""},
+                         {"mira letter", town::Verb::Read, "Q1", ""},
                          {"alba's log", town::Verb::Read, "Q4", "sea gate"}, // the log is there after the gate is opened
                          {"name board", town::Verb::Read, "Q1", ""},
                          {"order book", town::Verb::Read, "Q1", ""},

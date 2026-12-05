@@ -31,7 +31,17 @@ SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house
 SHEDS = [(23.0, 28.0), (28.4, 33.4), (33.8, 38.6)]                  # the three boat sheds; the east one has fallen in B (a ramp from the quay to the roofs)
 EAST_SHED_RAMP = dict(v0=-3.6, v1=5.0, u0=0.0, u1=2.4)               # the ramp: from the quay (v is the depth into the shed from its front), the side of the shed it takes
 LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6))   # the net loft: a hut on the roof of the first shed (its frame), its door toward the roofs
-CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.5), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=4.0)]      # the ladder of A, in the frame of the first shed: the fair's crates stacked to its roof
+CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.5), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=4.0)]      # the ladder of A, in the frame of the second shed: the fair's crates stacked to its roof
+NET_RACK = dict(u0=2.0, u1=2.5, v0=-0.4, v1=7.2, gap=0.15, top=4.6)  # A only, in the frame of the first shed: the fair's nets on a rack of raw timber along the east edge of the first
+                                                                     # roof, from the loft to the edge; it shuts that roof off from the second in A (4.6 m: not climbed, not reached from the
+                                                                     # lane) and is gone in B (P1, DESIGN 8.1). The plank of P1 slides under it (gap); a body does not. Thinner than\n                                                                     # the body (0.7 m), so no point inside it is deep enough to hold a ball (KI-49)
+NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
+                                                                     # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
+                                                                     # from the lane and the sea roof; only the south of the east side is open, where the plank lands (P1)
+SHED2_FALL = 1.1                                                     # B: the roof of the second shed has fallen in west of this u of its frame: a gap of 4 m to the first shed,
+                                                                     # more than a running jump (3.6 m); what is left joins the back of the fallen east shed
+PLANK = dict(west=(2.15, 1.6), east=(1.45, 1.6), thick=0.1, width=0.8,   # P1: the slot across that gap, from (u, v) on the first shed to (u, v) on the second; the planks are as long
+             homes=[(0.0, -2.6), (0.0, -3.4)])                       # the two planks lie on the quay in front of the second shed (u, v in its frame): the raw one, the tarred one
 RAFT = dict(x0=7.0, x1=11.6, y0=-43.5, y1=-41.0, top=1.2)            # the fair's boats rafted at the pier end (A): the step to the mole
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
@@ -94,7 +104,7 @@ ALBA = dict(x0=-23.5, x1=-13.5, width=3.6)               # her berth along the w
 # mode 'line': along y at the ground's height; 'quayline': along the quay face at a fixed z; 'way': along a way
 OVERLOOKS = [
     dict(id='o1', mode='line', src=dict(x0=5.0, x1=25.1, y=-8.65), must=['harbour', 'lighthouse'], face=(0, -1), text='the harbour from the sea stair head'),
-    dict(id='o2', mode='quayline', src=dict(x0=25.0, x1=37.1, dy=7.3, z=SHEDROOF_Z), must=['harbour', 'lighthouse'], face=(0, -1), text='the whole harbour from the shed roofs'),
+    dict(id='o2', mode='quayline', src=dict(x0=32.4, x1=37.1, dy=7.3, z=SHEDROOF_Z), must=['harbour', 'lighthouse'], face=(0, -1), text='the whole harbour from the shed roofs'),
     dict(id='o3', mode='way', src='lighthouseroad', must=['bell tower', 'lighthouse'], face=(-1, -0.2), frac=(0.6, 0.85),
          text='the west from the top of the lighthouse road: the bell tower over the saddle, the lanes below, the sea'),
     dict(id='o4', mode='way', src='northup', must=['bell tower', 'lighthouse'], face=(-0.6, -1), frac=(0.0, 0.2), text='the north-west lookout at the end of the upper lane'),
@@ -116,12 +126,12 @@ REWARD = {
     'masonwall': "the mason's wall in the olive terraces, his mark on its cap (Q2, a reward of exploring)",
     'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
     'bellstair': "the foot of the bell stair: the crates of the fair across the doorway of the cellar (A); in B the rotted slats and a floor that only the lantern holds (the crawl space, Q4)",
-    'keeperpath': "the keeper's cottage: the child's room, the chalk map marked ひみつきち (a clue of Q4)",
+    'keeperpath': "the keeper's cottage: the child's room, the chalk map marked 銇层伩銇ゃ亶銇?(a clue of Q4)",
     'crypt': "the crypt: the island's names of that night written on the wall by those who sheltered there, the ringer's among them (a reward of Q3)",
     'church_in': 'the nave: the pews, the altar, the candles of B once the bell has rung (a story)',
 }
 LAYER_CONTENT = {
-    'lowlane': "nets hung across the net-loft lane in A (Mira's empty hook); in B the rusted hooks and the tide line on the wall",
+    'lowlane': "nets hung across the net-loft lane in A; in B the rusted hooks and the tide line on the wall",
     'northlow': "washing lines across the lane in A; in B the posts only, and the child's chalk marks",
     'northup': 'the well court: a bucket and a person at the well in A; dry in B (a story, a clue of Q4)',
     'fallenhouse': 'a house of A that in B has fallen down the slope: its rubble is the way',

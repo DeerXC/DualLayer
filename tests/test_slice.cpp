@@ -183,12 +183,15 @@ void TestMomentsOfTheSecondStreet(const World& w)
     const float rampLow = FloorAt(w, -4.95f, -21.0f, 9.0f, 1);
     const float rampHigh = FloorAt(w, -4.95f, -16.0f, 9.0f, 1);
     CHECK(rampLow > 0.9f && rampLow < 2.0f && rampHigh > 3.2f && rampHigh < 4.4f && rampHigh - rampLow > 1.5f);
-    // the crate ladder of A: three ledges (1.5 m, 1.5 m, 1.3 m) from the quay to the roof of the first shed; in B the crates are gone
-    const float c1 = FloorAt(w, 23.6f, -21.0f, 7.0f, 0);
-    const float c2 = FloorAt(w, 25.5f, -21.0f, 7.0f, 0);
-    const float roof = FloorAt(w, 25.5f, -17.5f, 7.0f, 0);
+    // the crate ladder of A: three ledges (1.5 m, 1.5 m, 1.3 m) from the quay to the roof of the second shed; in B the crates are gone
+    const float c1 = FloorAt(w, 29.0f, -21.3f, 7.0f, 0);
+    const float c2 = FloorAt(w, 30.9f, -21.3f, 7.0f, 0);
+    const float roof = FloorAt(w, 30.9f, -17.5f, 7.0f, 0);
     CHECK(c1 - 1.0f > 0.45f && c1 - 1.0f <= 2.0f && c2 - c1 > 0.45f && c2 - c1 <= 2.0f && roof - c2 > 0.45f && roof - c2 <= 2.0f);
-    CHECK(FloorAt(w, 23.6f, -21.0f, 7.0f, 1) < 1.5f);
+    CHECK(FloorAt(w, 29.0f, -21.3f, 7.0f, 1) < 1.5f);
+    // P1 (docs/DESIGN.md 8.1): in A the rack of nets on the first roof is a wall (not climbed); in B the roof of the second shed has fallen to a heap under a clamber
+    CHECK(FloorAt(w, 27.9f, -18.0f, 10.0f, 0) - 5.3f > 2.6f && std::fabs(FloorAt(w, 27.9f, -18.0f, 10.0f, 1) - 5.3f) < 0.1f);
+    CHECK(std::fabs(FloorAt(w, 30.0f, -18.6f, 7.0f, 0) - 5.3f) < 0.1f && FloorAt(w, 30.0f, -18.6f, 7.0f, 1) < 2.0f);
     // the orchard: three terraces, each a ledge over the one below
     const float o1 = FloorAt(w, 40.0f, -6.4f, 14.0f, 0);
     const float o2 = FloorAt(w, 40.0f, -2.4f, 14.0f, 0);

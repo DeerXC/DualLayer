@@ -11,7 +11,7 @@ import numpy as np
 import dlt
 from island import ground as G, spec, terrain as T, world
 from island import finds
-from island.parts import church, edges, lighthouse, q1, q2, q4, scenes
+from island.parts import church, edges, lighthouse, prepare, q1, q2, q4, scenes
 
 from .materials import Materials
 from .places import places_of, streets_of
@@ -81,6 +81,17 @@ def things_of(t, blds, mats):
     return out
 
 
+SITES = {"soil": dlt.SOIL, "sun": dlt.SUN, "roof": dlt.ROOF, "wall": dlt.WALL, "sea": dlt.SEA}
+
+
+def slots_of(mats):
+    """The slots and the big things of preparing the future (island/parts/prepare.py) in the game's coordinates: (x, up, z), and a half of (length, thickness, width)."""
+    slots, bigs = prepare.slots_and_bigs()
+    out_slots = [(n, (at[0], at[2], at[1]), yaw, sum(SITES[s] for s in sites), spans) for n, at, yaw, sites, spans in slots]
+    out_bigs = [(n, stuff, mats.thing(colour), half, home) for n, stuff, colour, half, home in bigs]
+    return out_slots, out_bigs
+
+
 def first_frame():
     """(yaw, pitch) of the first frame: between the bearing of the wreck and that of the lighthouse, looking a little up (docs/DESIGN.md 10.6)."""
     sx, sy, _sz = spec.FIRST_FRAME
@@ -114,6 +125,7 @@ def make_town():
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)
+    out.slots, out.bigs = slots_of(mats)
     out.overlooks = [(o["text"], float(o["xy"][0]), float(o["z"]), float(o["xy"][1]), 40.0) for o in t["overlooks"].values()]
     out.overlooks += [(f.desc[:60], f.xy[0], f.z, f.xy[1], 40.0) for f in fs if f.kind == "view" and f.id not in OVERLOOKED]     # the views of the table of finds
     sx, sy, _sz = spec.FIRST_FRAME

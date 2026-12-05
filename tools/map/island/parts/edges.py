@@ -55,7 +55,7 @@ def shed_extras(mesh):
     """A coil of rope and a crate on the shed roof."""
     with mesh.part('wood', False):
         mesh.cyl((26.5, -17.2), 0.4, 0.4, spec.SHEDROOF_Z, spec.SHEDROOF_Z + 0.25, (0.55, 0.45, 0.30), n=10)
-        mesh.box((28.3, -15.8, spec.SHEDROOF_Z + 0.35), (0.9, 0.9, 0.7), 0.3, (0.7, 0.58, 0.38))
+        mesh.box((36.0, -14.8, spec.SHEDROOF_Z + 0.35), (0.9, 0.9, 0.7), 0.3, (0.7, 0.58, 0.38))
 
 
 def benches(mesh, t):

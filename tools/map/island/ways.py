@@ -63,8 +63,8 @@ def ways():
         W('seastair', 'stair', 5.0, [(15, yf(15) + 5.2), (15, -9.0)], 'AB', QUAY_Z, SQUARE_Z, 'the sea stair', js=['quay_e'], je=['square'], jx=['lowlane']),
         W('passage_w', 'stair', 2.4, [(-8, yf(-8) + 5.2), (-8, -10.8)], 'A', QUAY_Z, on('lowlane'), 'the net-loft passage (its foot is under the heap in B)', js=['heap']),
         W('eaststair', 'stair', 2.6, [(42.0, -22.4), (42.0, -10.0)], 'AB', QUAY_Z, on('lowlane'), 'the east stair', js=['quay_e']),
-        W('shedroof', 'street', 4.0, [(24.5, -16.6), (37.5, -16.4)], 'AB', SHEDROOF_Z, SHEDROOF_Z, 'the roofs of the boat sheds', flat=SHEDROOF_Z, nocarve=True),
-        W('rooflink', 'stair', 1.8, [(30.0, -11.4), (30.0, -16.5)], 'AB', on('lowlane'), SHEDROOF_Z, 'the little stair down to the shed roofs', je=['shedroof']),
+        W('shedroof', 'street', 4.0, [(34.4, -16.5), (37.5, -16.4)], 'AB', SHEDROOF_Z, SHEDROOF_Z, 'the roofs of the boat sheds', flat=SHEDROOF_Z, nocarve=True),
+        W('rooflink', 'stair', 1.8, [(35.5, -11.4), (35.5, -15.5)], 'AB', on('lowlane'), SHEDROOF_Z, 'the little stair down to the shed roofs', je=['shedroof']),
         # --- the borgo: the hall lane behind the market hall, and the stairs up to it
         W('halllane', 'street', 2.6, [(-9.5, -5.0), (-3.0, -1.6), (3.5, 1.2), (7.5, 5.2), (12.0, 7.0), (20.0, 7.2), (27.0, 5.6), (32.0, 3.8), (37.5, 5.0)],
           'AB', None, None, 'the hall lane, behind the market hall'),
