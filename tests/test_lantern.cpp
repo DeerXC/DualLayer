@@ -16,6 +16,7 @@
 //   5. the water of A is water inside the circle in B
 //   6. traces: none until a change, coming up over kTraceRise, marked toward the colour of the lantern, gone with an
 //      undo
+//   7. the switch: carried, anywhere; set down, only with the feet inside its circle
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -235,6 +236,24 @@ Vec3 WalkNorth(World& w, int layer, float seconds)
     return body.Feet();
 }
 
+// the switch belongs to the lantern (docs/DESIGN.md 3.1): carried, Tab works anywhere; set down, only inside its circle
+void TestSwitch()
+{
+    World w;
+    town::Lantern l;
+    const Vec3 north{0.0f, 0.0f, 1.0f};
+    CHECK(l.LetsSwitch({0.0f, 0.0f, -9.0f}) && l.LetsSwitch({0.0f, 30.0f, 40.0f})); // carried: anywhere
+    CHECK(l.Use({0.0f, 0.0f, 2.1f}, true, north, 0, kR, w.moments) == town::Lantern::Result::Put);
+    const Vec3 at = l.At();
+    CHECK(l.LetsSwitch(at));                                           // standing at the lantern
+    CHECK(l.LetsSwitch({at.x, at.y, at.z + town::kRadius - 0.3f}));    // near the rim, on its floor
+    CHECK(!l.LetsSwitch({at.x, at.y, at.z + town::kRadius + 0.3f}));   // just outside
+    CHECK(!l.LetsSwitch({at.x, at.y, at.z - 10.0f}));                  // left behind
+    CHECK(!l.LetsSwitch({at.x, at.y + 5.0f, at.z}));                   // over it, out of the sphere
+    CHECK(l.Use({at.x, at.y, at.z - 0.5f}, true, north, 0, kR, w.moments) == town::Lantern::Result::Taken);
+    CHECK(l.LetsSwitch({at.x, at.y, at.z - 10.0f})); // taken up again: anywhere
+}
+
 void TestWalk()
 {
     World w;
@@ -306,6 +325,7 @@ int main()
     TestCircle();
     TestSolid();
     TestRules();
+    TestSwitch();
     TestWalk();
     TestWater();
     TestTraces();

@@ -21,7 +21,7 @@ WinMain > RunApp
   frame: TownSession::Run
          1. pump messages; recover a lost device; F5 reloads the config; resize
          2. mouse and keys
-         3. SwitchMoment     Tab, through the LayerGuard (a switch into something solid is refused)
+         3. SwitchMoment     Tab, through the LayerGuard (refused into something solid, or with the lantern left behind)
          4. MoveBody         Player::Update against the solid of the moment and the lantern's circle; E; falls and water
          5. UpdateGuidance   the embers' goal; what the map has seen
          6. BuildDrawTable   the things, the lantern, the avatar, the lamps

@@ -9,6 +9,8 @@
 //            unless taking it would leave the body inside something or without the floor it stands on (refused, as a
 //            switch is). While it is set down, the body carries nothing; a switch is checked against the moment with
 //            the circle.
+// Switch:    the switch belongs to the lantern (docs/DESIGN.md 3.1): it works while the lantern is carried, or while the
+//            feet stand inside its circle (LetsSwitch). Set down and left behind, it has to be walked back to.
 // Traces:    a thing changed in A is marked in B by a faint glow of the colour of the lantern (never gold: gold means
 //            use), which comes up over kTraceRise seconds after the change and then stays (Traces). The things that
 //            change in A come with the puzzles of the town (docs/DESIGN.md 12, step 4); the record is here so that
@@ -38,6 +40,7 @@ inline constexpr float kPutAhead = 0.9f; ///< UNITS: metres ahead of the feet wh
 inline constexpr int kLanternPlacedObjects =
     kLanternModelObjects + kLanternStandObjects; ///< what a set-down lantern draws
 inline constexpr float kRecallFrom = 8.0f;       ///< UNITS: metres from the set-down lantern from which E calls it back
+inline constexpr float kFeetUp = 0.1f; ///< UNITS: metres over the feet where LetsSwitch asks whether the body is in the circle
 
 /// The lantern: carried, or set down with its circle.
 class Lantern
@@ -137,6 +140,13 @@ class Lantern
         m_placed = true;
         moments.SetCircle(GetCircle());
         return Result::Put;
+    }
+
+    /// True when Tab may switch: the lantern is in the hand, or the feet stand inside its circle. The feet are taken a
+    /// little above the floor, so that standing on the floor the lantern stands on counts as inside.
+    bool LetsSwitch(const Vec3& feet) const
+    {
+        return !m_placed || GetCircle().Contains({feet.x, feet.y + kFeetUp, feet.z});
     }
 
     /// True when the lantern is set down and the feet are at least `kRecallFrom` from it (E calls it back).

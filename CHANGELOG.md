@@ -13,6 +13,8 @@ What was made, why, what is next and what is at risk, by milestone, and the open
 - **The island.** One generator in Python (`tools/dlmap.py`): ground as a height field with terraces, ways drawn by hand, houses in lots, every district as floors at several heights (map v5), about 130 things to find. Questions 1 to 3 are built as acts in A, and the cellar of question 4.
 - **Proof without a GPU.** 26 C++ logic tests and the Python tests of the map tool; a route solver that plays the island with two bodies at every stage; every stair walked by the real body; `tools/check.ps1` for tests, builds, a scripted play and a repository check.
 
+- **The switch belongs to the lantern** (2026-12-06): Tab works only with the lantern in the hand or inside its circle (`Lantern::LetsSwitch`, `tests/test_lantern.cpp`); a refusal says THE LANTERN IS BACK THERE. Calling the lantern back from afar is off by default (`[lantern] recall`).
+
 ### Why
 
 - An open island, not a road (2026-12-03): the first plans were a walled town with puzzles in series. An open island where every act is possible from the start makes knowledge the only key and exploration the game.
@@ -62,6 +64,7 @@ What was made, why, what is next and what is at risk, by milestone, and the open
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
 | KI-47 | The ground is about 75,000 triangles; each moment's batch about 130,000. | Merge nearly flat cells away from the ways; read the GPU time at the quay. |
 | KI-49 | In A at the stall stair portal, Tab can put the body inside the fill of B: `PushOut` only moves a ball out of a surface it touches. | A test for a point inside a closed solid in the layer guard. |
+| KI-50 | The route solver still switches anywhere while the lantern is set down; the game allows it only inside the circle. The solver can only reach more than the player, so a way round an act is still found, but the rule itself is not proved on the island. | Give the solver the rule of `Lantern::LetsSwitch` when the slots of 3.10 are added. |
 | KI-10 | A fall returns to the last place stood still, which may be just before a jump that keeps failing. | Decide from play. |
 | KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
 | KI-07 | Most logic tests build without `/WX`. | Turn it on test by test. |
