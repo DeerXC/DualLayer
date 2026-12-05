@@ -7,13 +7,14 @@
 //   1. the table of the design has no problem, and its numbers are those of the design
 //   2. growth: a seed grows in soil with sun and not under a roof or in the salt of the sea; a vine needs a wall, else
 //      it is a tangle; the trees are the sizes of the table
-//   3. rot and keeping: plant stuff is gone in the open and stands under a roof; tar keeps timber; stone is never
-//      touched
+//   3. rot and keeping: plant stuff is gone in the open and stands under a roof the sea did not come under; tar keeps
+//      timber; stone is never touched
 //   4. rust: an iron mechanism is as A left it, at every site
 //   5. a ballast crate: the box rots like timber and the stone stays, so a crate and a plank agree site by site
 //   6. a prop: a load stands when its support does; water held behind a dam is a bank of silt when the dam holds and
 //      a dry bed when it gave way; water that ran is a dry bed
-//   7. the sea: it salts the ground and takes a boat, and nothing else; WithSea adds it by height
+//   7. the sea: it salts the ground, takes a boat and what plant stuff a roof kept below its line, and nothing else;
+//      WithSea adds it by height
 //   8. keepers: a person takes what his trade wants, keeps it in the place of his trade, and refuses the rest; what he
 //      keeps is there in B
 //   9. B is a function of A: the same question has the same answer, in any order; a roof never hurts what plant stuff
@@ -162,7 +163,7 @@ void TestRot()
         const Sites s = static_cast<Sites>(i);
         for (Stuff p : {Stuff::RawTimber, Stuff::Cordage, Stuff::Canvas, Stuff::Basket})
         {
-            m.Expect(Of(p, s).becomes == (Has(s, kRoof) ? Becomes::Stands : Becomes::Gone), "rot", p, s);
+            m.Expect(Of(p, s).becomes == (Has(s, kRoof) && !Has(s, kSea) ? Becomes::Stands : Becomes::Gone), "rot", p, s);
         }
         m.Expect(Of(Stuff::TarredTimber, s).becomes == Becomes::Stands, "tar", Stuff::TarredTimber, s);
         m.Expect(Of(Stuff::Stone, s).becomes == Becomes::Stands, "stone", Stuff::Stone, s);
@@ -171,8 +172,10 @@ void TestRot()
     CHECK(m.wrong == 0);
     CHECK(Of(Stuff::RawTimber, 0).becomes == Becomes::Gone && Of(Stuff::RawTimber, kRoof).becomes == Becomes::Stands);
     CHECK(Of(Stuff::TarredTimber, 0).becomes == Becomes::Stands); // the black piles of the quay
-    // a roof over a place that the sea covered keeps the plant stuff: the sea is not a rule of rot
-    CHECK(Of(Stuff::Basket, kRoof | kSea).becomes == Becomes::Stands);
+    // a roof over a place that the sea covered does not keep the plant stuff (P3: the floor of the hut, below the
+    // tide line) and the sea takes nothing that would not rot anyway
+    CHECK(Of(Stuff::Basket, kRoof | kSea).becomes == Becomes::Gone && Of(Stuff::Paper, kRoof | kSea).becomes == Becomes::Gone);
+    CHECK(Of(Stuff::Paper, kRoof).becomes == Becomes::Stands);
     CHECK(Of(Stuff::RawTimber, kSea).becomes == Becomes::Gone);
 }
 
@@ -239,8 +242,8 @@ bool HoldsOracle(Stuff st, Sites s)
     case Stuff::Cordage:
     case Stuff::Canvas:
     case Stuff::Basket:
-    case Stuff::Paper: // keeps under a roof
-        return Has(s, kRoof);
+    case Stuff::Paper: // keeps under a roof that the sea did not come under
+        return Has(s, kRoof) && !Has(s, kSea);
     case Stuff::Boat:
         return !Has(s, kSea);
     default: // seeds and an open iron mechanism hold nothing
@@ -309,13 +312,17 @@ void TestSea()
     const Sites bed = kSoil | kSun;
     CHECK(Of(Stuff::OliveSeed, WithSea(t, -6.0f, bed)).becomes == Becomes::Nothing);
     CHECK(Of(Stuff::OliveSeed, WithSea(t, 2.0f, bed)).becomes == Becomes::Tree);
-    // and it takes nothing else: stone, tar, iron, plant stuff and crates are as without it, in the open and under
-    // a roof
-    for (Stuff s : {Stuff::Stone, Stuff::TarredTimber, Stuff::IronShut, Stuff::IronOpen, Stuff::RawTimber,
-                    Stuff::Basket, Stuff::BallastCrate})
+    // stone, tar and iron are as without it, in the open and under a roof
+    for (Stuff s : {Stuff::Stone, Stuff::TarredTimber, Stuff::IronShut, Stuff::IronOpen})
     {
         CHECK(Of(s, kSea, 1.0f) == Of(s, 0, 1.0f));
         CHECK(Of(s, kSea | kRoof, 1.0f) == Of(s, kRoof, 1.0f));
+    }
+    // plant stuff and crates: in the open the sea changes nothing (they rot anyway); under a roof it undoes the roof
+    for (Stuff s : {Stuff::RawTimber, Stuff::Basket, Stuff::Paper, Stuff::BallastCrate})
+    {
+        CHECK(Of(s, kSea, 1.0f) == Of(s, 0, 1.0f));
+        CHECK(Of(s, kSea | kRoof, 1.0f) == Of(s, 0, 1.0f));
     }
 }
 

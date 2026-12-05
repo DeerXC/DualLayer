@@ -175,25 +175,26 @@ inline Table MakeTable()
         {Stuff::VineSeed, kSoil | kSun | kWall, kBad, Becomes::Tree},
         {Stuff::VineSeed, kSoil | kSun, kBad, Becomes::Tangle},
         {Stuff::VineSeed, 0, 0, Becomes::Nothing},
-        // Rot and keeping: what is made of plant is gone in the open and stays under a roof; tar keeps timber
+        // Rot and keeping: what is made of plant is gone in the open and stays under a roof, unless the storm's sea
+        // came in under that roof (P3: the floor of the hut below the tide line, the shelf above it); tar keeps timber
         {Stuff::TarredTimber, 0, 0, Becomes::Stands},
-        {Stuff::RawTimber, kRoof, 0, Becomes::Stands},
+        {Stuff::RawTimber, kRoof, kSea, Becomes::Stands},
         {Stuff::RawTimber, 0, 0, Becomes::Gone},
-        {Stuff::Cordage, kRoof, 0, Becomes::Stands},
+        {Stuff::Cordage, kRoof, kSea, Becomes::Stands},
         {Stuff::Cordage, 0, 0, Becomes::Gone},
         {Stuff::TarredCordage, 0, 0, Becomes::Stands},
-        {Stuff::Paper, kRoof, 0, Becomes::Stands},
+        {Stuff::Paper, kRoof, kSea, Becomes::Stands},
         {Stuff::Paper, 0, 0, Becomes::Gone},
         {Stuff::Produce, 0, 0, Becomes::Nothing},
-        {Stuff::Canvas, kRoof, 0, Becomes::Stands},
+        {Stuff::Canvas, kRoof, kSea, Becomes::Stands},
         {Stuff::Canvas, 0, 0, Becomes::Gone},
-        {Stuff::Basket, kRoof, 0, Becomes::Stands},
+        {Stuff::Basket, kRoof, kSea, Becomes::Stands},
         {Stuff::Basket, 0, 0, Becomes::Gone},
         // Rust: an iron mechanism is as A left it
         {Stuff::IronShut, 0, 0, Becomes::StuckShut},
         {Stuff::IronOpen, 0, 0, Becomes::StuckOpen},
         // A ballast crate: the box rots like any timber, and the stone stays
-        {Stuff::BallastCrate, kRoof, 0, Becomes::Stands},
+        {Stuff::BallastCrate, kRoof, kSea, Becomes::Stands},
         {Stuff::BallastCrate, 0, 0, Becomes::Heap},
         // The sea: a boat below its reach is lost (a hull above it is tarred and stays)
         {Stuff::Boat, kSea, 0, Becomes::Gone},
