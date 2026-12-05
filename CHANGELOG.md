@@ -1,100 +1,69 @@
 # Changelog
 
-What was made, what was found on the way and what is not done, by milestone. Entries before 2026-12-04 describe designs and tools that were later removed, so they are condensed; the full text of every entry is in the git history of this file (`git log -p CHANGELOG.md`). The design as it stands is in [Design](docs/DESIGN.md); this file keeps the reasons for changes and the open problems.
+What was made, why, what is next and what is at risk, by milestone, and the open problems. The full daily record is in the git history of this file (`git log -p CHANGELOG.md`).
 
-## m2-layers (in progress)
+## m2-layers (in progress, since 2026-11-17)
 
-### 2026-12-05: stairs, props, walls and the ground (first play of the island, two passes)
+### Made
 
-- Seen in the game: stairs that pass through houses and cover their windows; things floating in the air, among them a thin box on the wall of a house; paths on a hillside that the body slides down; scrub everywhere; mountains and paths that look like heaps of polygons; no idea what to do on arrival.
-- Found: the checks of the plan held the logic of a way, not whether a body of 0.7 m can climb it, and not whether a thing touches what holds it.
-  - The sea stair floated 0.8 m over the quay (ground that no way may change); the heights of the net-loft passage jumped 0.55 m in 0.5 m (a height taken from the nearest point of the way alone); a bench lay across the keeper's timber stair; 24 of 83 props stood in the air or in the ground (heights written by hand).
-  - A niche, a row of hooks, a sign and a line of washing were placed in the middle of a lane, 2.2 to 6.5 m from the nearest wall (13 of 15 wall props farther than 1 m from any wall).
-  - The plinth of a front wall was a box at the height of the floor and hung in the air at 22 of 29 houses (up to 6 m); the walls of 5 houses stopped up to 4.8 m above the ground at their foot (a limit of 5.5 m under the floor).
-  - The roof of the first house was one step over the mule road: the body walked onto it and dropped 10 m to the west quay, which the heap shuts in B (the tests of T1 had passed only because the sea stair could not be climbed).
-  - Two attempts to detect floating pieces automatically (a ray down from the lowest points of every piece) gave 1,976 and then 3,093 hits and were wrong: a tower, a stair or a tunnel has nothing under it by design. They were dropped for checks that hold what the code builds.
-- Fixed (map, tools/map/island):
-  - Stairs are one sawtooth laid on the ramp that the body walks (blocks.stair\_dressing), narrowed near houses so that no window is covered, with cheek walls that stop where a stair turns back close to itself; a stair that rises from the quay stands on a platform of the quay's stone; the height of a way is interpolated between its points (carve.interpolated\_height); the four steepest paths are stairs, 2.0 m wide.
-  - A prop is held in one of three ways (scenes.MOUNT): it stands on a floor, hangs on the face of a wall (a building, a wall of the plan, a cheek of a stair) or spans between two faces; a prop with nothing to hold it is not made and fails the plan. The table of finds names niches, hooks and washing on walls (nine moved); the sign in the rubble is a signpost. Solid props are moved off the ways (finds.beside\_ways).
-  - The eave of a house is raised where the ground meets it (lots.clear\_roofs, 7 houses); the plinth follows the ground and goes into it (houses.plinth); walls go down to the ground however far, but not into the cells cut out of it (houses.wall\_foot, ground\_min(hole=)); a site over a tunnel is not built on (lots.over\_a\_tunnel: a wall beside the cave stair had closed the way to the crypt, found by the route test). HOUSE\_SEED is 1 (23 left a street of 28 m with no tower in view): same number of houses, in other places.
-  - The people are drawn as people, muted, one gesture each (scenes.person, Mesh.tube). Scrub is about 140 shrubs in colonies by a habitat map where 1,100 were scattered (tree and shrub triangles 9,297 to about 1,060).
-  - Ground: the middle slopes (28 to 55 degrees, more than half of the land) are stepped into terraces of 1.7 m, but not within 3.5 m of a road; colour changes over metres. The game lights the ground as a surface (TownData::SmoothNormals: normals averaged over faces within 55 degrees), so a hill is round and a cliff stays sharp.
-  - The bell tower is 5.0 m across at (-37.0, 9.5); the lighthouse stair starts a quarter turn from the door (LIGHT\['start\_deg'\]); the cliff path to the north landing is one wide curve (2.0 m, 24 m).
-- Route test (tests/test\_route.cpp):
-  - Three failures (lines 878, 881, 900) were wrong checks, not a broken map: the portal checks used a radius of 1.2 m that reaches the open stair on each side of the fill (now three points within 0.4 m); the crypt check asked that A not reach it, but the tunnel is in both moments and only its mouth is B's.
-  - KI-49 found: in A at the portal, Tab puts the body into the fill of B (PushOut moves a ball only out of a surface it touches). The test prints it as a known issue and says when it no longer holds.
-  - Three times faster (a flood of the intended body 18.9 s to 5.3 s, the maximal one 120 s to 8 s, the whole test from more than 8 minutes to about 3 on g++): floors of each column kept, whether the body fits kept until a thing is done or the lantern moves, running jumps tried after walking and only to places walking did not reach, a short log. The lattice is anchored to the half-metre lines of the island (it had moved with the roads and passed three narrow stairs by luck). New modes: `at`, `along`, `finds`.
-  - tools/affected\_tests.py: a change of the map alone no longer selects route for -Quick; run it before a push that changes the map.
-- Tested (g++): 26 C++ logic tests (new: tests/test\_walk.cpp, every one of the 27 stairs walked from foot to head in each moment it is open in, and about 1,900 standing tests on the ways with at most 3% sliding, 1.2% when written), 14 Python tests, route 103 checks, the paper gate with 25 checks (new: no solid prop stands on a way, every prop has a floor or a wall, every wall meets the ground, every plinth goes into the ground), each shown to fail with its fix removed. On the author's machine the logic tests and the Debug build passed.
-- Not done:
-  - The first minute (10.6): nothing tells the player what to do on arrival.
-  - tools/check.ps1: the step `N -> collide (Q-14)` failed once on the author's machine; the script now takes the focus again, waits for each answer and prints the whole title on failure. This is a guess at the cause until it is run. The title is 423 characters of 639, so it is not cut.
-  - The green box of the author's second screenshot was not reproduced; the plinth is the likely cause and is not shown. Windows, shutters and balconies of a house are drawn on its wall by construction and have no check of their own.
-  - A base, a retaining wall and a contact shadow at the feet of houses beyond the plinth; the people do not turn or speak; KI-49; the finale; the Japanese font (KI-40).
+- **The switch and the lantern.** Two complete moments with a moment mask on every polygon; Tab with a ripple between two off-screen pictures; a refused switch into solids or water; the lantern's circle that keeps a sphere of A in B, for drawing and for collision.
+- **The walking body.** Three balls against a triangle grid; step up of 0.45 m, the clamber onto ledges up to 2.0 m, coyote time and a jump buffer; a cloaked figure of about 6,500 triangles built on the CPU each frame from a pose.
+- **Light and look.** Sun and moon shadows snapped to texels, 32 point lamps a frame, a hand-painted lighting style, ink lines from depth, rain in B placed in the world and sheltered by the moon's shadow map, a GPU timer.
+- **The rules of the world.** Things that are opened, pushed, taken, given and read, with their trace in B; the ledger of twelve years as a table; the notebook; the embers and H as help; the map on two sheets of tracing paper; device-loss recovery.
+- **The island.** One generator in Python (`tools/dlmap.py`): ground as a height field with terraces, ways drawn by hand, houses in lots, every district as floors at several heights (map v5), about 130 things to find. Questions 1 to 3 are built as acts in A, and the cellar of question 4.
+- **Proof without a GPU.** 26 C++ logic tests and the Python tests of the map tool; a route solver that plays the island with two bodies at every stage; every stair walked by the real body; `tools/check.ps1` for tests, builds, a scripted play and a repository check.
 
-### 2026-12-04: map v5: the island as platforms and walls, questions 2 to 4 built
+### Why
 
-- Why: played in the game, the first blockout was a net of corridors on a soft height field: a slope where a wall should be, one street level, no roof or room that is a way, eight things to find in the whole island. The heights of DESIGN 7.4 and the roofs as a second street (7.5) cannot be built on corridors.
-- Built (tools/map/island/parts/, finds.py, tools/map/plan): a district is a set of floors with heights and moments, joined by the heights of 7.4.
-  - Harbour and market: the corner house, the east shed, the crate ladder to the first shed, the net loft, the raft and the mole, the three orchard terraces, the lock keeper's hut as a room, the market hall with an upper hall and an outside stair, the fallen house of the market (a way of B).
-  - Q2: the stall stair under a portal whose lintel is cracked and propped (A) and filled to its vault (B); the things lintel block, apple crate and olive pot; eight people who say a line.
-  - Q3: the porch with a flat roof and a gold cleat, the fair's timber steps (stubs in B), the hollow bell tower with a stair of ten flights, the things bell rope and bell wheel, the cave under the cliff (B only) with a stair through the rock and the crypt.
-  - Q4: the hollow lighthouse (stair round a newel, lamp room, gallery), the keeper's cottage as a room, the bell stair and the cellar under it (the lantern set down on the landing holds the floor of A in B), the north lanes (washing, niche, well court, nets, a bench on the keeper's stair, the keeper's boat as ribs), the child's chalk marks.
-  - The table of finds is 130 rows (24 read); the paper plan (python tools/map/plan check) covers the harbour, the market and the church.
-- Tests added: tests/test\_slice.cpp stands the real body on every find that is a floor in each moment it is in; test\_route floods to every find at every stage with both bodies (stages for Q1, Q2, Q3 and the cellar); data/slice.csv is written with the town file.
-- Found on the way: a lighthouse with a gallery hides its own lantern from the harbour (the first-frame test aims at the shaft); the slope of a way was measured per 0.5 m of its points, which are closer at a bend (a path claimed 32 degrees and was 50: now equal steps of the line); a road pinned at both ends overshot and fell back; the hairpin of the mule road stopped the body once the things of the town were on; a tunnel that turns by mitring folds over itself (now a level landing of 4.4 m at every turn); the office had a timber stair of A to its upper door, which lets a switch skip T2 (corrected in DESIGN 8.1 and 8.2).
-- Not done: the finale (hold E for two seconds, its cost, the staged ending, the morning walk) is game code and films; the child's hand between the crates is not animated.
+- An open island, not a road (2026-12-03): the first plans were a walled town with puzzles in series. An open island where every act is possible from the start makes knowledge the only key and exploration the game.
+- Platforms and walls (map v5, 2026-12-04): the first blockout was corridors on a soft height field, walked through in half a minute. Heights that speak (step, ledge, wall) and roofs as a second street need floors and walls.
+- Tests without a GPU: a single developer cannot play every corner after every change; a solver and the real body in tests catch what play would miss.
 
-### 2026-12-04: the island in the game; the map tool restructured; the design cut for one maker
+### Next
 
-- Added: the island as one generator in tools/map/island/ (ground as a height field 133 m by 85 m and 37 m high; ways drawn by hand with declared joins; houses in lots on the side of the lane the plan says) and the town file made from it (python tools/dlmap.py build, about 5 s). The paper gate (python tools/dlmap.py check) runs the net as a graph in two moments, grades, joins, sight lines and loops. tests/test\_town.cpp walks every way in each moment with the real body.
-- Changed (design, after review by the author): the island is small enough to build whole (150 m by 120 m planned, 133 m by 85 m built) and nothing is drawn and not built; content cut for one maker (about 18 clues, about 10 stories, 6 views, 3 hero buildings); Q3 is made last and may be cut; the acts differ in kind and a person tells his trouble, never the remedy; the opening is about 15 s. The town file is version 8: the steps of the main path and the signal-mast lamps are gone (nothing is "the next thing to do"); a thing has an `after`; the embers and H point at the nearest unread mark.
-- Removed with the old plan: harbour.py, harbour\_check.py, island\_paper.py, island\_spec.py and render3d.py; in the game, Emblems.h, the kinds of lamp, Step, Emblem, MastAt, the rings of the map and kSeaNorthEdge with the tests that held them (the town file is version 8).
-- Fixed: tools/check.ps1 walked off the pier (it held D for 0.8 s; the pier is 2.4 m wide: now W and D together, with a test that keeps the yaw of the first frame right); Hud.h and main.cpp compile errors found by a grep for every removed name.
-- Learned: a picture drawn outside the game is not a test of the game; a scheme must be checked against its own rules before it is presented; a design that is replaced is removed with its code, data and words.
+- Play: the first minute, guidance, and playing the questions with the real body in A and B ([Design](docs/DESIGN.md) 14).
+- The finale: the held act, its cost and a short ending.
+- A build with MSVC, played on the tested laptop, and a first video.
 
-## Condensed history
+### Risk
 
-- **2026-12-03, an open island and the knowledge lock (design).** The walled town and its spiral were replaced by an open island of six districts joined by a net of streets, stairs, roofs, shore paths and caves; the puzzles became a knowledge lock (every act can be done from the start; only knowledge is missing; people change their minds only when given proof they can check). Four questions: why the Alba sank, why nobody could get up the stall stair, why the bell was silent, why the lighthouse was dark. The ending is a gift (the lantern is given to the lost child), not a twist. Built the same day as slice a: the clamber (a ledge up to 2.0 m with a top), the verbs TAKE, GIVE and READ, the notebook (J), ledger rows for rope, paper and produce, a route solver with four stages and two bodies.
-- **2026-12-01 to 02, the old town.** The step up (0.45 m, as in the engines), stairs without a float, the ways carved into the ground, the ground as one field cut along contours, and a count of geometry faults (hole, floater, sunk, raised, lip) were made for a town that was replaced by the island on 12-03 and removed with it. The jump became one height (1.5 m, no hang), the walk 4.4 m/s and the sprint 6.7 m/s; Moments::FloorAt no longer indexes past the end for a moment that does not exist. The data/town.dlt file is built from the map and not kept in git (a clone runs python tools/dlmap.py build once).
-- **2026-11-30 to 12-01, the map tool.** One entry point (tools/dlmap.py), one way of counting checks (Report), a lint that fails on dead code, a map held as data (places, ways, checks), buildings made as volumes (relief of 8 cm or more is geometry), the body rebuilt (no pull-up at first, one jump height, a cloaked figure of about 6,500 triangles posed on the CPU).
-- **2026-11-28 to 29, look and rain.** Ink lines over the depth buffer, hard sun tones, far haze that keeps a hue; rain in B as drops placed in the world, sheltered by the moon's shadow map (0.02 to 0.07 ms); a GPU timer in the title bar. A hash made of the sine of a large number differs between machines and with fused arithmetic, so the rain's hash is made of fractions. The ledger (scene/Ledger.h, 139 checks) found five places where the design and its numbers disagreed.
-- **2026-11-24 to 27, the town in the game.** Lantern circle, the route proof (it found ways round the canal, the lantern, the plank and a balcony; all were closed), shadows and lamps, the lantern as compass (embers, H), the map on two sheets of tracing paper, the first-frame rays. The greybox prototype was removed (tag m2-greybox keeps it); main.cpp went from 856 to 112 lines.
-- **2026-11-17 to 23, layers.** The layer mask and Tab, the ripple, the walking body with coyote time and a jump buffer, device recovery, tools/check.ps1.
-- **m1-models (2026-11-17).** Depth buffer, CPU meshes with a test, one shader and one light; checks M1-1 to M1-7 passed.
-- **m0-project-skeleton (2026-11-10).** Repository files, a hand-written Visual Studio 2026 project (SDK pinned), Log, Assert and Config with tests, a DPI-aware window, a D3D11 device with the debug layer, a flip-model swap chain with an sRGB view; checks M0-1 to M0-8 passed.
+- Most of the code has been compiled with g++ only; it has not been built with MSVC, played or timed on a GPU (KI-29, KI-23, KI-17).
+- The island is checked thoroughly, but there is little play yet.
+
+### Found on the way
+
+- A check of the plan is not a check of the game: the plan held the logic of every way, yet 24 of 83 props floated or sank and four stairs stopped the real body. Tests that walk the real body on every stair (`tests/test_walk.cpp`) replaced trust in the plan.
+- Two attempts to find floating pieces automatically (a ray down from each piece) gave thousands of false hits: a tower, a stair or a tunnel has nothing under it by design. Checks that hold what the code builds (a prop stands on a floor or hangs on a wall) replaced them.
+- A slope measured per point of a way read 32 degrees at a bend that was really 50: points are closer together at a bend. Slopes are now measured on equal steps along the line.
+- A lighthouse with a gallery hides its own lamp from the harbour below; the first-frame test aims at the shaft.
+- A hash built from the sine of a large number differs between machines and with fused arithmetic, so the rain's hash is built from fractions instead.
+- The route test was made three times faster (more than 8 minutes to about 3) by keeping the floors of each column, caching whether the body fits, and trying running jumps only where walking did not reach.
+
+## m1-models (done, 2026-11-17)
+
+- Made: a depth buffer, CPU meshes with a winding test, one shader and one light.
+- Why: the smallest scene that proves the matrix, winding and depth conventions.
+
+## m0-project-skeleton (done, 2026-11-10)
+
+- Made: a hand-written Visual Studio 2026 project, log, assert and config with tests, a DPI-aware window, a D3D11 device with the debug layer, a flip-model swap chain with an sRGB view.
+- Why: a base that builds the same way every time before any game code.
 
 ## Known issues
 
-The first group is the biggest risk: a lot of code has been built without a Windows run, so it has not been compiled with MSVC, played or timed on a GPU.
-
 | ID | Symptom | Plan |
 |---|---|---|
-| KI-29 | The feel of the body (4.4 m/s, 0.12 s to full speed, a jump of 1.5 m in 0.63 s with its speed kept in the air), the figure (6,460 triangles, eight dynamic buffers, the push-off, the reach, the leans) and the embers have not been played or compiled with MSVC. It may feel heavy or floaty, cost frame time or clip in a pose. | Play E-38. If heavy, raise `ground_accel`; if floaty, `gravity` 30 and `fall_gravity_scale` 1.35; if the sprint jump is too short, `air_speed_max` 5.2 (the furthest gap goes to 3.9 m); if slow, cut the cloak and hood `rows` and `cols` in `scene/Avatar.h`. |
-| KI-23 | The third pass of the rain (sea, halos, rills) is built and not seen; `rain.hlsl` was rewritten whole and not compiled with fxc. A picture of a ramp in B showed 468 small round white marks of about 2.3 px that are not the rills of the design and are unexplained. | Play E-37; tune `[rain]` with F5, then set the numbers in `RainSettings.h` and `default.ini` together. |
-| KI-17, KI-13 | The light (shadows, lamps, halos) and the first frame and the map have not been recorded as seen in the game. | Play E-1, E-16 to E-24 and tune `[lighting]` and `MapView.h`. |
-| KI-21 | The look is seen in part: the plain view is not compared and the cost of the lines is not read. | Compare with L, read the GPU time in the title bar, tune `[lines]`, `far_fog`, `haze`, `ambient_a`, `lamps_a`. |
-| KI-24, KI-25 | The town of the game is the harbour in volumes (about 6,800 polygons); its GPU time on the laptop has not been read. | Read the GPU time in the title bar at the quay (E-37). |
-| KI-19 | The ledger is built and tested but B is still written by hand in the town file: the facts of places are not in it and B is not drawn from the ledger; there is no seed, no favour. | Write the facts of each place into the town file, draw B from the ledger, then the seed and the first favour (`docs/DESIGN.md` 12). |
-| KI-10 | A fall returns to the last place the body stood still on, which may be just before a jump that keeps failing. | Decide from play whether a fall needs more. |
-| KI-08 | `build.yml` (MSVC, by hand) has not been run on a hosted runner, and a green `tests.yml` on the revision that holds the last fix has not been seen. | Read a green run, run `build.yml` once on the release revision, then add the push trigger and a badge. |
-| KI-07 | Most logic tests build without `/WX`. | Turn `/WX` on test by test once a run shows no warning. |
-| KI-01 | Shaders are compiled at run time from `shaders/`. | Accepted; precompile for the delivery build. |
-| KI-38 | The game holds the island blocked out whole (2026-12-04, second plan): the ground, 38 ways, 36 buildings and the first question; questions 2 to 4 are paper, the layers of the lanes are in the data and not in the model, and the houses are boxes with windows. | Deepen it one question at a time (docs/DESIGN.md 12): the hero buildings, the layers of the lanes, then Q2. |
-| KI-39 | Comments in the code quote sections 4, 5, 7, 8 and 12 of earlier designs. | Correct each with the code it belongs to when that code is replaced. |
-| KI-40 | The overlay font has no Japanese; the lines of the people and the notebook are English capitals as stand-ins. | Make a font of the needed glyphs (a few hundred characters) and write the lines in Japanese before the first question is shown. |
-| KI-41 | (closed 2026-12-03: the ledger has rows for tarred rope, paper and produce) | |
-| KI-43 | Tiled roofs can be stood on: DESIGN 3.7 says the body slides off them, but the body knows no materials. The office roof and the roofs of the houses at the edge of the plateau are walkable; none of them leads anywhere an act shuts (the route test says so). | A slide-off that reads a flag of the polygon (the town file's kind), with a test, before the lanes and their roofs are built. |
-| KI-45 | The map has no rings for the places that a clue speaks of (DESIGN 10.4): nothing shows through the fog. | A ring with a question mark once the clue is read, drawn from the town file, with a test in `tests/test_map.cpp`; with the questions. |
-| KI-47 | The ground is 74,600 triangles: level cells are merged, but the sloped ground is still two triangles per 0.5 m cell; the static batch of each moment is about 130,000 triangles. | Merge nearly planar blocks of cells away from the ways (without cracks at their edges), and measure the GPU time at the quay (E-37). |
-| KI-48 | (closed 2026-12-04: the north lanes have their houses on the sea side, no street goes more than 24 m without a tower in view, overlooks 3 and 4 see what the plan lists) | |
-| KI-49 | In A at the portal of the stall stair, Tab puts the body into the fill of B: `Moments::PushOut` moves a ball only out of a surface it touches, so a ball deep inside a closed block is not moved, and the layer guard (`FitsInTown`) lets the switch through. The same for any solid thing of B a body of A can be inside of. | A test for a point inside a closed solid (parity of the faces under the point) in `FitsInTown` and `Moments`, with a test in `tests/test_layer_guard.cpp`; `test_route` prints when the gap is closed. |
-| KI-46 | (closed 2026-12-04 for the harbour: the heights are read from the triangles of the town file by `test_town`, `test_things` and `test_route`, which walk and climb the real geometry; the list that `harbour.py` registered is gone) | |
-
-Closed (2026-12-04): KI-44, the embers and H point at the nearest unread mark.
-
-Closed (2026-12-03): KI-42, the plan of the island rewritten as a net; KI-41, the rows of the ledger for the questions.
-
-Closed with the old plan (2026-12-03): KI-09, KI-18, KI-16, KI-15, KI-14, KI-33, KI-35, KI-36, KI-37. Their plan (the three ways, the gates in series, the keeper rows, the ways of the plan walked, the cards, the tower) was removed from the design.
-
-Closed (2026-11-17 to 28): the lost-device recovery (`Gpu::Recover`; only the F9 test path has been run, a real device loss has not been tried); the GPU choice on the dual-GPU laptop (NVIDIA picked, hints exported); reverse-Z kept as plain `D32_FLOAT` because the scene is small; Release warnings as errors with the first real MSVC build; the 390-line `RunTown` split; greybox code removed; comments that pointed to the replaced level-design document; the `check.ps1 -Quick` and `run_tests.ps1 -Changed` routine run on real changes; the numbers of the look of the first look-development step checked against the screen.
+| KI-29 | The feel of the body and the figure have not been played or built with MSVC; they may feel heavy or floaty or cost frame time. | Play E-38 in [Build](docs/BUILD.md) and tune `[player]`. |
+| KI-23 | The rain's last pass (sea, halos, rills) has not been seen; `rain.hlsl` has not been compiled with fxc. | Play E-37 and tune `[rain]`. |
+| KI-17 | Shadows, lamps, the first frame and the map have not been seen in the game. | Play E-1, E-21, E-22 and tune `[lighting]`. |
+| KI-19 | B is written by hand in the town file instead of computed by the ledger. | Write the facts of each place into the town file and draw B from the ledger. |
+| KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |
+| KI-40 | The overlay font has no Japanese; lines and the notebook are English capitals. | A font of the few hundred glyphs needed, before the first question is shown. |
+| KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
+| KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
+| KI-47 | The ground is about 75,000 triangles; each moment's batch about 130,000. | Merge nearly flat cells away from the ways; read the GPU time at the quay. |
+| KI-49 | In A at the stall stair portal, Tab can put the body inside the fill of B: `PushOut` only moves a ball out of a surface it touches. | A test for a point inside a closed solid in the layer guard. |
+| KI-10 | A fall returns to the last place stood still, which may be just before a jump that keeps failing. | Decide from play. |
+| KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
+| KI-07 | Most logic tests build without `/WX`. | Turn it on test by test. |
+| KI-01 | Shaders are compiled at run time. | Precompile for the release build. |
