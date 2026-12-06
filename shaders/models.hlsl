@@ -32,7 +32,7 @@
 //          cbuffer Frame (gradeParams2 and the seven after it), set by
 //          render/LightingSettings.h (MakeStyle); with all of them 0 the light is the plain one (the debug view "plain").
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants and struct LampConstants in src/render/Models.cpp (field for field;
-//          480, 160 and 1040 bytes), MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          496, 160 and 1040 bytes), MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (56 bytes) and the batched input layout in Models.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
@@ -337,8 +337,6 @@ VSOut VSBatched(VSBatchIn input)
 
 // ---- water
 
-#define SEA_SWELL 0.12 // how much the swell tilts the sea (it was 0.45): low, so that it mirrors the sky
-
 float Hash1(float2 p)
 {
     return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
@@ -364,6 +362,36 @@ void Waves(float2 p, float scale, float strength, out float h, out float2 slope)
     Wave(q, float2(-0.98, -0.2), 5.7, 3.1, 0.12, h, slope);
     h /= 1.87;
     slope *= strength / 1.87;
+}
+
+// One wave of the sea at p (metres), added into h (metres) and slope: `wavelength` metres long, running along `dir` at the pace of a
+// wave of deep water of that length (omega = sqrt(g k)), tilting the surface by at most `tilt`. It fades out where it is shorter than
+// eight pixels of the view (`footprint`: metres a pixel there), as a texture fades into its smaller mips: a wave of two or three pixels
+// would only flicker.
+void SeaWave(float2 p, float2 dir, float wavelength, float tilt, float footprint, inout float h, inout float2 slope)
+{
+    const float k = 6.2831853 / wavelength;
+    const float phase = dot(dir, p) * k - time * sqrt(9.81 * k);
+    const float seen = saturate((wavelength / max(footprint, 1.0e-4) - 4.0) / 4.0);
+    h += seen * (tilt / k) * sin(phase);
+    slope += dir * (seen * tilt * cos(phase));
+}
+
+// The surface of the sea at p (metres), `strength` 0 .. 2 (seaParams.x): a long swell from the open sea, two waves of 31 and 19 m,
+// and a chop of four short waves across it, which breaks the mirror into streaks along the view. `swell` is how high on the swell p
+// is (-1 trough .. 1 crest), for the white of its crests.
+void SeaWaves(float2 p, float strength, float footprint, out float swell, out float2 slope)
+{
+    float h = 0.0;
+    slope = float2(0.0, 0.0);
+    SeaWave(p, float2(0.96, 0.28), 31.0, 0.05 * strength, footprint, h, slope);
+    SeaWave(p, float2(0.83, 0.56), 19.0, 0.035 * strength, footprint, h, slope);
+    swell = h / (0.05 * 31.0 / 6.2831853 + 0.035 * 19.0 / 6.2831853) / max(strength, 1.0e-3);
+    const float chop = 0.35 + 0.65 * strength; // a calm sea keeps a little chop: the streaks of the lamps
+    SeaWave(p, float2(-0.37, 0.93), 4.3, 0.035 * chop, footprint, h, slope);
+    SeaWave(p, float2(0.66, -0.75), 2.7, 0.03 * chop, footprint, h, slope);
+    SeaWave(p, float2(-0.98, -0.2), 1.6, 0.025 * chop, footprint, h, slope);
+    SeaWave(p, float2(0.2, 0.98), 1.05, 0.02 * chop, footprint, h, slope);
 }
 
 // What of the picture the ray from the water at p in the direction r (unit) meets (reflect.hlsli): rgb the colour of the picture there
@@ -480,10 +508,18 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 const float lane = floor(dot(p.xz, float2(along.y, along.x)) * 5.0);
                 streak = smoothstep(0.75, 1.0, frac(dot(q, along) * 0.6 + Hash1(float2(lane, 3.0))));
             }
-            Waves(q, sea ? 6.0 : 1.0, sea ? SEA_SWELL : (flow ? 0.35 : 0.18), h, slope);
+            if (sea)
+            {
+                SeaWaves(q, seaParams.x, viewPixel * length(p - eye), h, slope);
+            }
+            else
+            {
+                Waves(q, 1.0, flow ? 0.35 : 0.18, h, slope);
+            }
             nn = normalize(float3(-slope.x, 1.0, -slope.y));
-            // the white patches of the swell are damped far away under cloud (RainSeaCrest: A has an overcast of 0 and is as it was)
-            crest = sea ? smoothstep(0.55, 0.95, h) * RainSeaCrest(length(p - eye), styleMore.w) : 0.0;
+            // the white of the crests of the swell: rare (restrained foam, 6.6), none on a calm sea, damped far away under cloud
+            // (RainSeaCrest: A has an overcast of 0)
+            crest = sea ? smoothstep(0.8, 1.0, h) * saturate(seaParams.x - 0.4) * RainSeaCrest(length(p - eye), styleMore.w) : 0.0;
         }
         else if (flow)
         {

@@ -2943,9 +2943,11 @@ void TestSky()
     CHECK(bandLight.x + bandLight.y + bandLight.z > 2.0f * (awayLight.x + awayLight.y + awayLight.z) + 0.02f);
     // the keys of [lighting] (the stars of B, the clouds of each moment), a value too large pulled in
     dl::Config c;
-    c.ParseString("[lighting]\nstars_b = 0.4\nsky_clouds_a = 0.5\nsky_clouds_b = 7\n");
+    c.ParseString("[lighting]\nstars_b = 0.4\nsky_clouds_a = 0.5\nsky_clouds_b = 7\nsea_a = 1.5\nsea_b = -1\n");
     const dl::LightingSettings read = dl::ReadLightingSettings(c);
     CHECK(read.starsB == 0.4f && read.skyCloudsA == 0.5f && read.skyCloudsB == 1.0f); // 7 is pulled in to 1
+    CHECK(read.seaA == 1.5f && read.seaB == 0.0f);                                     // -1 is pulled in to 0
+    CHECK(dl::LightingSettings{}.seaA > dl::LightingSettings{}.seaB); // the long swell of A, the calm of B (6.6)
 }
 
 // 13. the reflections in the water (6.6)

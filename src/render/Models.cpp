@@ -78,6 +78,7 @@ struct FrameConstants
     XMFLOAT4 styleFar;   // rgb: what the haze is multiplied by far away, a: how far
     XMFLOAT4 styleMisc;  // x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
     XMFLOAT4 styleMore;  // x: far fog, y: a bright light to grey, z: wet stone, w: overcast sky
+    XMFLOAT4 sea;        // x: the waves of the sea (0 a mirror, 1 the long swell of A), yzw: unused
 };
 
 struct ObjectConstants
@@ -109,7 +110,7 @@ struct LampConstants
     float tint[kMaxLamps][4]; // rgb: colour times strength (linear)
 };
 
-static_assert(sizeof(FrameConstants) == 480, "cbuffer Frame is 30 registers of 16 bytes");
+static_assert(sizeof(FrameConstants) == 496, "cbuffer Frame is 31 registers of 16 bytes");
 static_assert(sizeof(LampConstants) == 1040, "cbuffer Lamps is 65 registers of 16 bytes");
 static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of 16 bytes");
 static_assert(sizeof(RippleConstants) == 48, "cbuffer Ripple is 3 registers of 16 bytes");
@@ -1812,6 +1813,8 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
         // the sky of the look (6.3): stars only in the night of B, painted clouds in both
         frame.stars = themeLayer == 1 ? m_lighting.starsB : 0.0f;
         frame.skyClouds = themeLayer == 0 ? m_lighting.skyCloudsA : m_lighting.skyCloudsB;
+        // the sea (6.6): the long swell of A, the calm of B
+        frame.sea = XMFLOAT4(themeLayer == 0 ? m_lighting.seaA : m_lighting.seaB, 0.0f, 0.0f, 0.0f);
         return frame;
     };
     const auto writeFrame = [&](const FrameConstants& frame)

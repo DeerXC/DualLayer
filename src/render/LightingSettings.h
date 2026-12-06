@@ -47,6 +47,8 @@ struct LightingSettings
     float starsB = 1.0f;      ///< 0 .. 2: the stars and the falling stars of the clear night of B (shaders/sky.hlsli)
     float skyCloudsA = 1.0f;  ///< 0 .. 1: the painted clouds of the sky of A, lit by the low sun
     float skyCloudsB = 1.0f;  ///< 0 .. 1: ... and of B, lit by the moon
+    float seaA = 1.0f;        ///< 0 .. 2: the waves of the sea of A: the long swell before the storm (6.6)
+    float seaB = 0.3f;        ///< 0 .. 2: ... and of B: a calm sea that mirrors the sky
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
     float knee = 0.78f;    ///< 0.3 .. 0.98: what is brighter than this is bent toward 1 instead of cut off
@@ -192,6 +194,8 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.starsB = LightingClamp(in.starsB, 0.0f, 2.0f, d.starsB);
     s.skyCloudsA = LightingClamp(in.skyCloudsA, 0.0f, 1.0f, d.skyCloudsA);
     s.skyCloudsB = LightingClamp(in.skyCloudsB, 0.0f, 1.0f, d.skyCloudsB);
+    s.seaA = LightingClamp(in.seaA, 0.0f, 2.0f, d.seaA);
+    s.seaB = LightingClamp(in.seaB, 0.0f, 2.0f, d.seaB);
     s.exposure = LightingClamp(in.exposure, 0.1f, 4.0f, d.exposure);
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
     s.haloA = LightingClamp(in.haloA, 0.0f, 4.0f, d.haloA);
@@ -242,6 +246,8 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.starsB = c.GetFloat("lighting", "stars_b", d.starsB);
     s.skyCloudsA = c.GetFloat("lighting", "sky_clouds_a", d.skyCloudsA);
     s.skyCloudsB = c.GetFloat("lighting", "sky_clouds_b", d.skyCloudsB);
+    s.seaA = c.GetFloat("lighting", "sea_a", d.seaA);
+    s.seaB = c.GetFloat("lighting", "sea_b", d.seaB);
     s.exposure = c.GetFloat("lighting", "exposure", d.exposure);
     s.knee = c.GetFloat("lighting", "knee", d.knee);
     s.halos = c.GetBool("lighting", "halos", d.halos);
