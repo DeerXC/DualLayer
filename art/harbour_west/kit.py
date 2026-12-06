@@ -1,0 +1,246 @@
+"""The kit of the slice (docs/SLICE.md, phase 0): the parts a house of the harbour row is made of, by the stylised prototype (DESIGN 6.9, 6.12).
+
+Every part is built in the frame of its house: u along the front (its middle 0), v into the hill (the face of the wall 0, out of it negative), z over the quay. A part
+takes a Builder, the house's materials M and its own numbers; what varies from house to house comes from the house's own random generator, so that a house keeps
+its look when another changes. Relief of 8 cm or more is geometry; painted things are thin plates in a flat colour, to be baked into the house's texture.
+"""
+import math
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+import gamelight as GL
+
+
+# ---------------------------------------------------------------------------------------------------- materials
+def plaster(name, colour, seed=0.0, foot=True, streaks=True):
+    """Lime wash, all in the colour (what a texture can carry): a large and a small mottle, rain streaks under the sills, darker at the foot, lighter at the top."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    N = GL.Nodes(m.node_tree)
+    co = N.new("ShaderNodeTexCoord").outputs["Object"]
+    co = N.vmath("ADD", co, (seed * 13.1, seed * 7.7, 0.0))
+    big = N.new("ShaderNodeTexNoise", Vector=co, Scale=0.45, Detail=3.0).outputs["Fac"]
+    small = N.new("ShaderNodeTexNoise", Vector=co, Scale=5.0, Detail=2.0).outputs["Fac"]
+    base = GL.lin(colour)
+    c = N.mix(big, tuple(v * 0.90 for v in base), tuple(min(1.0, v * 1.07) for v in base))
+    c = N.vmath("MULTIPLY", c, N.mix(small, (0.965, 0.965, 0.965), (1.03, 1.03, 1.03)))
+    sep = N.new("ShaderNodeSeparateXYZ", Vector=N.new("ShaderNodeTexCoord").outputs["Object"])
+    z = sep.outputs["Z"]
+    if streaks:                                                                   # long thin stains, running down
+        st = N.new("ShaderNodeTexNoise", Vector=N.vmath("MULTIPLY", co, (7.0, 7.0, 0.35)), Scale=1.0, Detail=1.0).outputs["Fac"]
+        dark = N.math("MULTIPLY", N.smooth(st, 0.55, 0.75), 0.08)
+        c = N.scale(c, N.math("SUBTRACT", 1.0, dark))
+    if foot:
+        c = N.scale(c, N.new("ShaderNodeMapRange", Value=z, **{"From Min": -0.3, "From Max": 3.0, "To Min": 0.74, "To Max": 1.0}).outputs["Result"])
+        c = N.scale(c, N.new("ShaderNodeMapRange", Value=z, **{"From Min": 6.0, "From Max": 16.0, "To Min": 1.0, "To Max": 1.05}).outputs["Result"])
+    GL.finish(m, c)
+    return m
+
+
+def flat(name, colour, vary=0.0, scale=3.0):
+    """A colour, varied a little by a noise (paint, wood, stone, tiles)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    N = GL.Nodes(m.node_tree)
+    base = GL.lin(colour)
+    if vary:
+        n = N.new("ShaderNodeTexNoise", Vector=N.new("ShaderNodeTexCoord").outputs["Object"], Scale=scale, Detail=2.0).outputs["Fac"]
+        c = N.mix(n, tuple(v * (1 - vary) for v in base), tuple(min(1.0, v * (1 + vary)) for v in base))
+    else:
+        rgb = N.new("ShaderNodeRGB"); rgb.outputs[0].default_value = (*base, 1.0)
+        c = rgb.outputs[0]
+    GL.finish(m, c)
+    return m
+
+
+def stripes(name, a, b, width):
+    """Stripes across x of the object, `width` metres each (an awning)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    N = GL.Nodes(m.node_tree)
+    x = N.new("ShaderNodeSeparateXYZ", Vector=N.new("ShaderNodeTexCoord").outputs["Object"]).outputs["X"]
+    band = N.math("GREATER_THAN", N.math("PINGPONG", N.math("DIVIDE", x, width), 1.0), 0.5)
+    GL.finish(m, N.mix(band, GL.lin(a), GL.lin(b)))
+    return m
+
+
+# ---------------------------------------------------------------------------------------------------- the builder
+class Builder:
+    """Boxes, quads, tubes and spheres into one bmesh per material, then one object per material in the frame of the house."""
+
+    def __init__(self, frame):
+        self.frame = frame
+        self.meshes = {}
+
+    def bm(self, mat):
+        if mat not in self.meshes:
+            self.meshes[mat] = bmesh.new()
+        return self.meshes[mat]
+
+    def cube(self, mat, matrix, size):
+        """A box of `size` (u, v, z) whose middle and turn are `matrix`."""
+        bmesh.ops.create_cube(self.bm(mat), size=1.0, matrix=matrix @ Matrix.Diagonal((*size, 1.0)))
+
+    def box(self, mat, u0, u1, v0, v1, z0, z1):
+        self.cube(mat, Matrix.Translation(((u0 + u1) / 2, (v0 + v1) / 2, (z0 + z1) / 2)), (u1 - u0, v1 - v0, z1 - z0))
+
+    def quad(self, mat, pts):
+        bm = self.bm(mat)
+        bm.faces.new([bm.verts.new(p) for p in pts])
+
+    def tube(self, mat, a, b, r, n=8, r2=None):
+        a, b = Vector(a), Vector(b)
+        d = b - a
+        rot = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        bmesh.ops.create_cone(self.bm(mat), cap_ends=True, segments=n, radius1=r, radius2=r if r2 is None else r2, depth=d.length,
+                              matrix=Matrix.Translation((a + b) / 2) @ rot)
+
+    def sphere(self, mat, c, r, subdiv=1):
+        bmesh.ops.create_icosphere(self.bm(mat), subdivisions=subdiv, radius=r, matrix=Matrix.Translation(c))
+
+    def objects(self, name, smooth=()):
+        out = []
+        for mat, bm in self.meshes.items():
+            me = bpy.data.meshes.new("%s_%s" % (name, mat.name))
+            bm.to_mesh(me); bm.free()
+            me.materials.append(mat)
+            if mat.name in smooth:
+                for p in me.polygons:
+                    p.use_smooth = True
+            ob = bpy.data.objects.new(me.name, me)
+            ob.matrix_world = self.frame
+            bpy.context.scene.collection.objects.link(ob)
+            out.append(ob)
+        self.meshes = {}
+        return out
+
+
+# ---------------------------------------------------------------------------------------------------- parts
+def window(b, M, x, z, w, h, reveal, frame, shutters, rng, box=False):
+    """A window: its glass and casing at the back of the hole, a stone sill, a painted frame with a little cornice over it, two louvred shutters (`shutters`:
+    'open' folded back on the wall, a little off it, 'shut', or None), and a box of geraniums."""
+    b.box(M["glass"], x - w / 2, x + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
+    b.box(M["casing"], x - 0.025, x + 0.025, reveal - 0.06, reveal - 0.02, z, z + h)
+    b.box(M["casing"], x - w / 2, x + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.64, z + h * 0.64 + 0.045)
+    for (u0, u1, z0, z1) in ((x - w / 2, x - w / 2 + 0.05, z, z + h), (x + w / 2 - 0.05, x + w / 2, z, z + h), (x - w / 2, x + w / 2, z + h - 0.05, z + h)):
+        b.box(M["casing"], u0, u1, reveal - 0.06, reveal - 0.02, z0, z1)
+    b.box(M["stone"], x - w / 2 - 0.09, x + w / 2 + 0.09, -0.08, reveal, z - 0.07, z)
+    for (u0, u1, z0, z1) in ((x - w / 2 - frame, x - w / 2, z - frame, z + h + frame), (x + w / 2, x + w / 2 + frame, z - frame, z + h + frame),
+                             (x - w / 2, x + w / 2, z + h, z + h + frame), (x - w / 2, x + w / 2, z - frame, z)):
+        b.box(M["paint"], u0, u1, -0.006, 0.0, z0, z1)
+    top = z + h + frame
+    b.box(M["paint"], x - w / 2 - frame - 0.07, x + w / 2 + frame + 0.07, -0.08, 0.0, top, top + 0.06)          # a cornice of two steps
+    b.box(M["paint"], x - w / 2 - frame - 0.03, x + w / 2 + frame + 0.03, -0.05, 0.0, top + 0.06, top + 0.11)
+    if shutters:
+        for side in (-1, 1):
+            if shutters == "shut":                                                                             # in the hole, closing on the middle
+                hinge, out, turn = Vector((x + side * w / 2, reveal - 0.10, z)), -side, 0.0
+            else:                                                                                              # folded back on the wall, not quite flat on it
+                hinge, out, turn = Vector((x + side * (w / 2 + frame), -0.015, z)), side, math.radians(rng.uniform(4.0, 22.0))
+            leaf = Matrix.Translation(hinge) @ Matrix.Rotation(-out * turn, 4, "Z")
+            mat = M["shutter_b"] if rng.random() < 0.3 else M["shutter"]
+
+            def part(a0, a1, z0, z1, tilt=None):
+                """A piece of the leaf from a0 to a1 metres out from the hinge."""
+                m = leaf @ Matrix.Translation((out * (a0 + a1) / 2, -0.02, (z0 + z1) / 2))
+                if tilt is not None:
+                    m = m @ Matrix.Rotation(tilt, 4, "X")
+                b.cube(mat, m, (a1 - a0, 0.035, z1 - z0))
+            lw = w / 2
+            part(0.0, lw, 0.0, 0.06); part(0.0, lw, h - 0.06, h); part(0.0, 0.06, 0.0, h); part(lw - 0.06, lw, 0.0, h)
+            part(0.0, lw, h * 0.5 - 0.03, h * 0.5 + 0.03)
+            for k in range(16):                                                                                # the louvres
+                zz = 0.08 + k * (h - 0.16) / 15
+                if abs(zz + 0.027 - h * 0.5) > 0.06:
+                    part(0.06, lw - 0.06, zz, zz + 0.055, math.radians(-38))
+    if box:
+        b.box(M["pot"], x - 0.52, x + 0.52, -0.34, -0.06, z - 0.03, z + 0.19)
+        for k in range(24):
+            a = k * 2.399
+            pu = x - 0.44 + (k / 23) * 0.88 + rng.uniform(-0.03, 0.03)
+            pv = -0.21 + 0.09 * math.sin(a)
+            b.sphere(M["leaf"], (pu, pv, z + 0.24 + 0.06 * math.cos(a * 1.3)), rng.uniform(0.07, 0.11))
+            if k % 2 == 0:
+                b.sphere(M["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
+        for k in range(6):                                                                                     # a few trailing down the front of the box
+            pu = x - 0.4 + k * 0.16
+            b.sphere(M["leaf"], (pu, -0.36, z - 0.05 - 0.06 * (k % 3)), 0.06)
+
+
+def roof(b, M, w, d, h, pitch, overhang, sag, rng, tile=0.21):
+    """A low-pitched roof of half-round tiles, its ridge along the front: a board under each slope, rows of tiles running down it with their ends showing at the
+    eave, a row of ridge tiles; the ridge and the eaves sag a little in the middle."""
+    rise = (d / 2 + overhang) * math.tan(pitch)
+    n = int(w / tile)
+    for v_edge in (-overhang, d + overhang):
+        dirv = 1.0 if v_edge < 0 else -1.0
+        for k in range(n):
+            u = -w / 2 + (k + 0.5) * w / n
+            s = sag * math.sin(math.pi * (k + 0.5) / n)
+            a = Vector((u, v_edge, h - s * 0.4))
+            r_ = Vector((u, d / 2, h + rise - s))
+            b.quad(M["roof_under"], [(u - w / n / 2, v_edge, h - s * 0.4 - 0.01), (u + w / n / 2, v_edge, h - s * 0.4 - 0.01),
+                                    (u + w / n / 2, d / 2, h + rise - s - 0.01), (u - w / n / 2, d / 2, h + rise - s - 0.01)])
+            if k % 2 == 0:                                                                                     # the tiles that lie hollow side up, then the caps over the joints
+                b.tube(M["tile"], a + Vector((0, -0.02 * dirv, 0.03)), r_ + Vector((0, 0, 0.03)), w / n * 0.62, n=6)
+            else:
+                b.tube(M["tile_b"], a + Vector((0, -0.04 * dirv, 0.07)), r_ + Vector((0, 0, 0.08)), w / n * 0.55, n=6)
+    for k in range(n):
+        u0 = -w / 2 + k * w / n
+        s = sag * math.sin(math.pi * (k + 0.5) / n)
+        b.tube(M["tile_b"], (u0 - 0.02, d / 2, h + rise - s + 0.1), (u0 + w / n + 0.02, d / 2, h + rise - s + 0.1), 0.13, n=7)
+
+
+def cornice(b, M, w, h, steps=((0.10, 0.10), (0.18, 0.08), (0.26, 0.08), (0.34, 0.06))):
+    """The cornice under the eave: a run of steps each further out than the one below, painted."""
+    z = h
+    for out, tall in steps[::-1]:
+        b.box(M["paint"], -w / 2, w / 2, -out, 0.0, z - tall, z)
+        z -= tall
+
+
+def downpipe(b, M, u, h, foot=0.0, out=0.12):
+    """A gutter along the eave and a pipe down the wall, held by brackets."""
+    b.tube(M["iron_grey"], (u, -out, foot + 0.3), (u, -out, h - 0.3), 0.045, n=8)
+    b.tube(M["iron_grey"], (u, -out, h - 0.3), (u, -0.5, h - 0.05), 0.045, n=8)
+    b.tube(M["iron_grey"], (u, -out, foot + 0.3), (u, -out - 0.15, foot + 0.05), 0.045, n=8)
+    for z in range(int(foot) + 2, int(h) - 1, 2):
+        b.box(M["iron"], u - 0.02, u + 0.02, -out, 0.0, z, z + 0.04)
+
+
+def bougainvillea(b, M, u0, v, z0, z1, rng, spread=0.8):
+    """A bougainvillea climbing a corner: a twisted trunk and clouds of leaves and magenta flowers, thicker as it climbs and falling over at the top."""
+    pts = [Vector((u0 + 0.1 * math.sin(k * 1.7), v - 0.08, z0 + (z1 - z0) * k / 6)) for k in range(7)]
+    for a, c in zip(pts, pts[1:]):
+        b.tube(M["trunk"], a, c, 0.05, n=6, r2=0.04)
+    for k in range(22):                                                                                        # clumps, each a cloud of leaves with flowers on its sunny side
+        t = rng.random() ** 0.5
+        cz = z0 + 0.9 + (z1 - z0 - 0.9) * t
+        cu = u0 + rng.uniform(-spread, spread) * (0.25 + 0.75 * t)
+        cv = v - rng.uniform(0.1, 0.35) * (0.5 + t)
+        size = rng.uniform(0.25, 0.42) * (0.6 + 0.6 * t)
+        for _ in range(9):
+            o = Vector((rng.gauss(0, 1), rng.gauss(0, 0.6), rng.gauss(0, 0.8))).normalized() * size * rng.random() ** 0.5
+            b.sphere(M["leaf_dark"], (cu + o.x, min(cv + o.y, -0.06), cz + o.z), rng.uniform(0.10, 0.17), subdiv=2)
+        for _ in range(8):
+            o = Vector((rng.gauss(0, 1), -abs(rng.gauss(0, 0.6)), rng.gauss(0, 0.8) + 0.3)).normalized() * size
+            b.sphere(M["bougainvillea"], (cu + o.x, min(cv + o.y - 0.05, -0.08), cz + o.z), rng.uniform(0.07, 0.12), subdiv=2)
+
+
+def laundry(b, M, u0, u1, z, rng, colours):
+    """A line across a front between two hooks, sagging, with cloths pegged on it."""
+    n = 12
+    pts = [Vector((u0 + (u1 - u0) * k / n, -0.25, z - 0.12 * math.sin(math.pi * k / n))) for k in range(n + 1)]
+    for a, c in zip(pts, pts[1:]):
+        b.tube(M["iron"], a, c, 0.006, n=4)
+    u = u0 + 0.25
+    while u < u1 - 0.5:
+        cw = rng.uniform(0.35, 0.7)
+        k = (u - u0) / (u1 - u0)
+        top = z - 0.12 * math.sin(math.pi * k) - 0.01
+        cl = rng.uniform(0.5, 0.9)
+        mat = M[rng.choice(colours)]
+        b.quad(mat, [(u, -0.25, top), (u + cw, -0.25, top), (u + cw, -0.25 - 0.04, top - cl), (u, -0.25 - 0.02, top - cl * 0.95)])
+        u += cw + rng.uniform(0.1, 0.3)
