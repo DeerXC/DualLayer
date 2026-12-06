@@ -7,6 +7,7 @@ import math
 
 import numpy as np
 
+from .. import spec
 from ..mesh import P
 
 
@@ -49,6 +50,35 @@ def street_lamp(mesh, x, y, z, height, glass, e):
         mesh.tube((x, y, top + 0.68), (x, y, top + 0.8), 0.025, 0.012, iron, n=5)                   # the knob
     with mesh.part('lit' if e > 0.05 else 'glass', False):
         mesh.cyl((x, y), 0.12, 0.17, top, top + 0.42, glass, n=4, e=e)                               # the panes
+
+
+def timber_pile(mesh, x, y, z0, z1, r, col, rng, broken=False, band=None):
+    """A round pile of timber from z0 to z1, a little thinner at its head; the head worn round (a low cone) or, `broken`, splintered: a ring of uneven heights round a lower
+    middle. Where it stands in the sea, a band of weed at the water (spec.WATER_Z); `band`: an iron hoop that far under its head."""
+    n, top = 10, r * 0.92
+    zb = z1 - 0.16 if broken else z1
+    mesh.cyl((x, y), r, r - (r - top) * (zb - z0) / (z1 - z0), z0, zb, col, n=n, cap=False)
+    if broken:
+        ring = [(x + top * math.cos(2 * math.pi * i / n), y + top * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        hs = z1 - rng.uniform(0.0, 0.16, n)
+        for i in range(n):
+            j = (i + 1) % n
+            mesh.quad((*ring[i], zb), (*ring[j], zb), (*ring[j], hs[j]), (*ring[i], hs[i]), col)
+            mesh.tri((*ring[i], hs[i]), (*ring[j], hs[j]), (x, y, zb + 0.02), tone(col, 1.25), 0, 0.5)     # the broken face shows the paler wood inside
+    else:
+        mesh.cone((x, y), top, z1, z1 + r * 0.5, tone(col, 0.85), n=n)
+    if band is not None:
+        mesh.cyl((x, y), top + 0.012, top + 0.012, z1 - band - 0.04, z1 - band + 0.04, P['dark'], n=n, cap=False)
+    if z0 < spec.WATER_Z < z1:
+        mesh.cyl((x, y), r + 0.008, r + 0.006, max(z0, spec.WATER_Z - 0.3), spec.WATER_Z + 0.35, (0.16, 0.2, 0.14), n=n, cap=False)
+
+
+def bollard(mesh, x, y, z, col):
+    """A cast iron bollard on the quay: a plate let into the stone, a body that narrows to a waist, and a head that flares out over it (a line is held under the head)."""
+    mesh.cyl((x, y), 0.26, 0.26, z, z + 0.05, tone(col, 0.9), n=12)
+    mesh.cyl((x, y), 0.2, 0.16, z + 0.05, z + 0.38, col, n=12, cap=False)
+    mesh.cyl((x, y), 0.16, 0.25, z + 0.38, z + 0.48, col, n=12, cap=False)
+    mesh.cyl((x, y), 0.25, 0.25, z + 0.48, z + 0.55, col, n=12, capcol=tone(col, 1.4))
 
 
 def tone(col, f):

@@ -6,12 +6,13 @@ import numpy as np
 from .. import terrain as T, spec
 from ..geo import spline
 from ..mesh import P
-from .blocks import street_lamp, tone
+from .blocks import bollard, street_lamp, timber_pile, tone
 from .boats import moored, wreck
 
 yf = T.quay_face
 
 STONE_B = tuple(np.array(P['stone']) * 0.9)
+TAR = (0.17, 0.14, 0.12)            # tarred timber: the piles of the pier, what lasts in the sea (DESIGN 9.3)
 
 
 def pier_and_harbour(mesh, moment):
@@ -25,16 +26,22 @@ def pier_and_harbour(mesh, moment):
         for k in range(int(L / 0.45)):                                                                   # the joints of the planks
             y = yface - k * 0.45 - 0.2
             mesh.quad((x0 - 1.2, y, 1.003), (x0 + 1.2, y, 1.003), (x0 + 1.2, y - 0.04, 1.003), (x0 - 1.2, y - 0.04, 1.003), tuple(np.array(P['wood']) * 0.6))
-        for k in range(0, int(L / 3.0) + 1):
+        rng = np.random.default_rng(42)
+        for sx in (-1.1, 1.1):                                                                           # a stringer under each edge of the deck, on the heads of the piles
+            mesh.box((x0 + sx, yface - L / 2 - 0.2, 0.8), (0.14, L, 0.16), 0, tone(TAR, 1.3))
+        for k in range(0, int(L / 3.0) + 1):                                                             # a bent every 3 m: two round piles and a cross of braces between them
+            y = yface - k * 3.0
             for sx in (-1.1, 1.1):
-                mesh.box((x0 + sx, yface - k * 3.0, -0.3), (0.28, 0.28, 2.4), 0, P['dark'])
+                timber_pile(mesh, x0 + sx, y, -1.5, 0.88, 0.15, TAR, rng)
+            for s in (-1.0, 1.0):
+                mesh.tube((x0 - 1.1 * s, y, 0.7), (x0 + 1.1 * s, y, 0.15), 0.05, 0.05, tone(TAR, 1.2), n=5)
         if moment == 'B':      # the broken end: two stumps and a plank hanging
-            mesh.box((x0 + 0.9, yface - L - 0.5, 0.3), (0.28, 0.28, 1.4), 0, P['dark'], tilt=(0.0, 0.3))
-            mesh.box((x0 - 0.8, yface - L - 1.6, 0.1), (0.28, 0.28, 1.2), 0, P['dark'], tilt=(0.0, -0.2))
+            timber_pile(mesh, x0 + 0.9, yface - L - 0.5, -1.5, 1.0, 0.15, TAR, rng, broken=True)
+            timber_pile(mesh, x0 - 0.8, yface - L - 1.6, -1.5, 0.7, 0.15, TAR, rng, broken=True)
             mesh.box((x0, yface - L + 0.2, 0.7), (2.0, 0.6, 0.1), 0, P['wood'], tilt=(0.0, 0.5))
     with mesh.part('iron', False):
         for x in np.arange(-20, 44, 6.5):      # bollards along the quay
-            mesh.cyl((x, yf(x) + 0.7), 0.22, 0.2, 1.0, 1.55, P['dark'], n=8, capcol=(0.3, 0.3, 0.32))
+            bollard(mesh, x, yf(x) + 0.7, spec.QUAY_Z, P['dark'])
         crane(mesh, 38.4, yf(41.5) + 1.4)
     with mesh.part('stone'):
         sw = spec.SLIPWAY      # the slipway: a ramp down into the water

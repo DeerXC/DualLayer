@@ -11,7 +11,7 @@ import numpy as np
 from .. import spec
 from ..geo import spline
 from ..mesh import P
-from .blocks import street_lamp, tone
+from .blocks import street_lamp, timber_pile, tone
 from . import boats, harbour
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
@@ -293,10 +293,20 @@ def barrels(mesh, x, y, z, moment, rng, **_):
 
 
 def pile_marks(mesh, x, y, z, moment, rng, **_):
-    for k in range(4):
-        post(mesh, 'iron', x + 1.6 * (k % 2) - 0.8, y + 3.0 * (k // 2) - 1.5, z - 0.4, 1.6, 0.14, (0.08, 0.08, 0.1))
-    for k in range(2):
-        post(mesh, 'wood', x + 2.2 * k - 1.1, y + 4.2, z - 0.4, 0.5, 0.14, (0.55, 0.52, 0.44))
+    """What lasts (DESIGN 9.3): four tarred piles of the old pier standing 1.2 m over the deck, worn round at the head, one with a hoop and a line still wound on it; and two posts
+    of pale raw wood beside them rotted down to splintered stubs."""
+    with mesh.part('iron', False):
+        for k in range(4):
+            px, py = x + 1.6 * (k % 2) - 0.8, y + 3.0 * (k // 2) - 1.5
+            timber_pile(mesh, px, py, z - 0.4, z + 1.2 + rng.uniform(-0.1, 0.1), 0.15, harbour.TAR, rng, band=0.15 if k == 1 else None)
+        px, py = x + 0.8, y - 1.5
+        for h in (0.75, 0.83, 0.91):                                           # the line wound three times round the first pile on the east
+            ring = [(px + 0.155 * math.cos(a), py + 0.155 * math.sin(a), z + h + 0.02 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)]
+            for a, b in zip(ring, ring[1:]):
+                mesh.tube(a, b, 0.012, 0.012, (0.5, 0.46, 0.38), n=5, cap=False)
+    with mesh.part('wood', False):
+        for k in range(2):
+            timber_pile(mesh, x + 2.2 * k - 1.1, y + 4.2, z - 0.4, z + 0.12, 0.14, (0.55, 0.52, 0.44), rng, broken=True)
 
 
 def mooring_ring(mesh, x, y, z):
