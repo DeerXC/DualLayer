@@ -77,6 +77,7 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 | E-47 | P3 box | in A carry his box from the table in the hut to the high shelf, Tab at the lantern, look in the hut in B | the tide line on the inner walls; on the table a stain; on the shelf the box, his diary read in it |
 | E-46 | P2 olive | in A carry the pot from the shaded step to the sunny step by her door, Tab at the lantern, climb the tree in B | in the shade nothing grows; in the sun an olive with a limb and a crown; her line is read in the crown |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
+| E-50 | Looks | in A look at the crate by the office, the crew list on its desk, the last bollard of the pier; stand at each | a crate of planks and battens, a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
 | E-49 | First minute | start the game and wait | in B on the pier the boatman's line shows, the notebook mark appears; past the heap the hut's windows are lit |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
 

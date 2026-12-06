@@ -43,7 +43,7 @@ def alba_centre():
 
 
 def things():
-    """The things that change, as dicts: name, verb, handle, boxes (state, moment, material, centre, half, yaw), item, after, text."""
+    """The things that change, as dicts: name, verb, handle, boxes (state, moment, material, centre, half, yaw, and the name of a look of island/parts/looks.py: what is drawn in its place), item, after, text."""
     A, B = 'A', 'B'
     both = 'AB'
     h = spec.CRATE['half']
@@ -51,11 +51,11 @@ def things():
     head = (*crate_xy(spec.CRATE['head_x']), HEAD)
     stop = (*crate_xy(spec.CRATE['stop_x']), HEAD)
     out = [dict(name='crate', verb='push', handle=(head[0], head[1], QUAY_Z + 1.0), item='', after='', text='THE CRATE RIDES THE OLD CRADLE ALONG THE QUAY.',
-                boxes=[(0, A, 'crate', head, half, 0.0), (0, B, 'stone', head, half, 0.0), (1, A, 'crate', stop, half, 0.0), (1, B, 'stone', stop, half, 0.0)])]
+                boxes=[(0, A, 'crate', head, half, 0.0, 'crate'), (0, B, 'stone', head, half, 0.0), (1, A, 'crate', stop, half, 0.0, 'crate'), (1, B, 'stone', stop, half, 0.0)])]
     d0, d1, y0, y1 = O['desk']
     paper = (0.5 * (d0 + d1), O['y0'] + 0.5 * (y0 + y1), QUAY_Z + O['desk_h'] + 0.03)
     out.append(dict(name='crew list', verb='take', handle=(paper[0], paper[1], QUAY_Z + 1.0), item='crew list', after='',
-                    text='THE CREW LIST OF THE ALBA. THE LAST NAME IS MIRA.', boxes=[(0, A, 'paper', paper, (0.25, 0.18, 0.03), 0.0)]))
+                    text='THE CREW LIST OF THE ALBA. THE LAST NAME IS MIRA.', boxes=[(0, A, 'paper', paper, (0.25, 0.18, 0.03), 0.0, 'crew list')]))
     kx, ky = KEEPER_XY
     wx, wy = spec.WINCH_XY
     a = spec.ALBA
@@ -87,7 +87,7 @@ def things():
     out.append(dict(name='office copy', verb='read', handle=(cx, cy, SILL_Z + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (cx, cy, SILL_Z + 0.2), (0.18, 0.25, 0.05), 0.0)],
                     text='THE OFFICE COPY OF THE CREW LIST OF THE ALBA, KEPT DRY. THE LAST NAME, IN A GIRLS HAND: MIRA.'))
     px, py = pier_end()
-    out.append(dict(name='carving', verb='read', handle=(px, py + 1.2, QUAY_Z + 1.0), item='Q1', after='', boxes=[(0, A, 'mark', (px, py, QUAY_Z - 0.05), (0.12, 0.1, 0.1), 0.0)],
+    out.append(dict(name='carving', verb='read', handle=(px, py + 1.2, QUAY_Z + 1.0), item='Q1', after='', boxes=[(0, A, 'mark', (px, py, QUAY_Z - 0.05), (0.12, 0.1, 0.1), 0.0, 'carving')],
                     text='CARVED ON THE LAST BOLLARD: DONT TELL FATHER. MIRA.'))       # a mark of A: in B it is read inside the circle of the lantern
     out.append(dict(name="alba's log", verb='read', handle=(ax + 3.5, ay, deck + 1.0), item='Q4', after='sea gate', boxes=[(0, B, 'mark', (ax + 3.5, ay, deck + 0.14), (0.05, 0.05, 0.02), 0.0)],
                     text='THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.'))      # there when the gate has been opened, with the Alba

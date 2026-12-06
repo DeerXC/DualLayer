@@ -50,6 +50,41 @@ THE LIGHTHOUSE IS DARK.	灯台が暗い。
 crew list	乗組員名簿
 bell rope	鐘の綱
 
+# what the prompt calls each thing (island/parts/looks.py LABELS; "crew list" and "bell rope" are above)
+crate	木箱
+lock keeper	閘門番
+diary	日記
+copy of the crew list	名簿の写し
+carving	刻み文字
+ship's log	航海日誌
+boatman	船頭
+fisherman	漁師
+name board	船名板
+boy	少年
+two women	二人の女
+woman	女
+old woman	老女
+order book	命令簿
+old man	老人
+letter	手紙
+keeper	灯台守
+mason	石工
+rotten prop	腐った突っ張り
+arch	アーチ
+wall	石壁
+note	張り紙
+tarred rope	タールの綱
+bell ringer	鐘つき
+names on the wall	壁の名前
+chalk map	チョークの地図
+hideout	かくれが
+stone block	石材
+apple crate	りんご箱
+gold wheel	金色の車
+paper lantern	紙ちょうちん
+keeper's log	灯台守の日誌
+chalk drawing	チョークの絵
+
 # the harbour and the first question (island/parts/q1.py, island/finds.py)
 THE BOATMAN: SEE THE LIGHTHOUSE UP THERE? DARK EVER SINCE THAT NIGHT, TWELVE YEARS NOW. NOBODY HERE WILL SAY WHY.	船頭：「上の灯台が見えるか。あの夜から、もう十二年も暗いままだ。わけを言うやつは、この島にはいない。」
 THE CRATE RIDES THE OLD CRADLE ALONG THE QUAY.	木箱が古い台車に乗って、岸壁を滑っていく。

@@ -305,7 +305,12 @@ prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& thing
     in.carrying = carry.Carrying();
     in.carryInReach = !in.carrying && carry.TakeInReach(player.Feet()) >= 0;
     in.placeInReach = carry.SlotInReach(player.Feet()) >= 0;
-    return prompt::Choose(in);
+    prompt::Shown shown = prompt::Choose(in);
+    if (in.thing != prompt::Kind::Count && shown.kind == in.thing)
+    {
+        shown.label = town.things[static_cast<std::size_t>(handle)].label.c_str(); // the thing is named over its key
+    }
+    return shown;
 }
 
 } // namespace

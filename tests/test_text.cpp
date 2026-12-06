@@ -8,7 +8,7 @@
 //   1. the table: a row is an English line, one tab and its Japanese; comments and Windows line ends are read; a row
 //      without a tab, with two, with an empty half or given twice is refused with its line number and leaves nothing
 //   2. Say: off, every line as it is; on, the Japanese of a line with a row and the English of one without
-//   3. the real table loads, and has a row for every line of the town file (both lines of a give), every item a take
+//   3. the real table loads, and has a row for every line of the town file (both lines of a give) and every label, every item a take
 //      puts in the hands, every page of the notebook, every prompt and every word of scene/Words.h
 //   4. every character of the Japanese has a glyph of the 12-dot face (render/Glyphs12.h: tools/font/bake.py)
 // Returns 1 when a check fails.
@@ -108,6 +108,7 @@ void TestEveryLine()
     for (const town::ThingDef& d : data.things)
     {
         EachPart(d.text, t, missing);
+        EachPart(d.label, t, missing); // what the prompt calls it
         if (d.verb == town::Verb::Take)
         {
             EachPart(d.item, t, missing); // what the hands hold is shown by its name

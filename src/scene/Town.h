@@ -4,7 +4,7 @@
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            moment, their kind and their material), the things that change (to push, to take, to give, to read), the
 //            overlooks, the lamps, the plan of both moments for the map, and the slots and big things (version 9: what
-//            is carried and put down, scene/Carry.h). A change of the town is made in the map
+//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
@@ -37,10 +37,11 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 9;
+inline constexpr std::uint32_t kVersion = 10;
 /// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
 /// (docs/DESIGN.md 10.6; tools/map/island/finds.py; tests/test_firstminute.cpp holds the town file to it).
 inline constexpr char kFirstVoice[] = "boatman";
+inline constexpr std::uint8_t kMaxParts = 32; ///< the parts of the look of one box (tools/map/dlt.py MAX_PARTS)
 
 enum class Kind : std::uint8_t
 {
@@ -85,6 +86,18 @@ struct Street
 
 /// One box of a thing that changes (scene/Things.h): solid and drawn in the moments of `worlds` while the thing is in
 /// `state`.
+/// One part of the look of a box (tools/map/island/parts/looks.py): a cube, a sphere or a cylinder in the frame of the box.
+struct ThingPart
+{
+    std::uint8_t shape = 0; ///< 0 cube, 1 sphere, 2 cylinder (scene::ShapeKind)
+    Vec3 at{};              ///< UNITS: metres, from the centre of the box, along its own x, up and its own z
+    Vec3 size{};            ///< UNITS: metres (a sphere: across; a cylinder: across, height, across)
+    float yaw = 0.0f;       ///< radians round Y, on top of the yaw of the box
+    float tilt = 0.0f;      ///< radians round its own X, before the turn
+    float colour[3] = {};   ///< sRGB
+    float glow = 0.0f;
+};
+
 struct ThingBox
 {
     std::uint8_t state = 0;  ///< 0 shut, 1 open
@@ -93,6 +106,8 @@ struct ThingBox
     Vec3 centre{};
     Vec3 half{};      ///< UNITS: metres: half its size along its own axes
     float yaw = 0.0f; ///< radians round Y (x' = x cos - z sin, z' = x sin + z cos)
+    /// What is drawn in place of the box (none: the box itself). Only drawn: what is solid and reached is the box.
+    std::vector<ThingPart> parts;
 };
 
 /// What E does to a thing (what its prompt says).
@@ -116,6 +131,7 @@ struct ThingDef
     std::string after; ///< the thing that has to be open before this one is there at all ("" for none)
     /// The line shown when it is used or read, in English (core/Text.h says it). A Give has two, `given|refused`.
     std::string text;
+    std::string label; ///< what the prompt calls it, in English (said by core/Text.h): "crate", "chalk drawing"
     Vec3 handle{};
     std::vector<ThingBox> boxes;
 };
@@ -368,16 +384,27 @@ class TownData
             std::uint16_t boxes = 0;
             std::uint8_t verb = 0;
             ok = r.Name(t.name) && r.U8(verb) && verb < kVerbCount && r.Name(t.item) && r.Name(t.after) &&
-                 r.Name(t.text) && r.F32(t.handle.x) && r.F32(t.handle.y) && r.F32(t.handle.z) && r.U16(boxes) && boxes >= 1 &&
+                 r.Name(t.text) && r.Name(t.label) && !t.label.empty() && r.F32(t.handle.x) && r.F32(t.handle.y) && r.F32(t.handle.z) && r.U16(boxes) && boxes >= 1 &&
                  (verb != static_cast<std::uint8_t>(Verb::Take) || !t.item.empty()) &&
                  (verb != static_cast<std::uint8_t>(Verb::Give) || !t.item.empty());
             for (std::uint16_t k = 0; ok && k < boxes; ++k)
             {
                 ThingBox b;
+                std::uint8_t parts = 0;
                 ok = r.U8(b.state) && r.U8(b.worlds) && r.U16(b.material) && r.F32(b.centre.x) && r.F32(b.centre.y) &&
                      r.F32(b.centre.z) && r.F32(b.half.x) && r.F32(b.half.y) && r.F32(b.half.z) && r.F32(b.yaw) &&
-                     b.state <= 1 && b.worlds >= 1 && b.worlds <= 3 && b.material < materials.size() &&
-                     b.half.x > 0.0f && b.half.y > 0.0f && b.half.z > 0.0f;
+                     r.U8(parts) && b.state <= 1 && b.worlds >= 1 && b.worlds <= 3 && b.material < materials.size() &&
+                     b.half.x > 0.0f && b.half.y > 0.0f && b.half.z > 0.0f && parts <= kMaxParts;
+                for (std::uint8_t q = 0; ok && q < parts; ++q)
+                {
+                    ThingPart p;
+                    ok = r.U8(p.shape) && r.F32(p.at.x) && r.F32(p.at.y) && r.F32(p.at.z) && r.F32(p.size.x) &&
+                         r.F32(p.size.y) && r.F32(p.size.z) && r.F32(p.yaw) && r.F32(p.tilt) && r.Floats(p.colour, 3) &&
+                         r.F32(p.glow) && p.shape <= 2 && p.size.x > 0.0f && p.size.y > 0.0f && p.size.z > 0.0f &&
+                         std::isfinite(p.at.x) && std::isfinite(p.at.y) && std::isfinite(p.at.z) && std::isfinite(p.yaw) &&
+                         std::isfinite(p.tilt) && std::isfinite(p.glow);
+                    b.parts.push_back(p);
+                }
                 t.boxes.push_back(b);
             }
             t.verb = static_cast<Verb>(verb);

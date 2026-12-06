@@ -97,6 +97,7 @@ struct Shown
 {
     Kind kind = Kind::Count; ///< Kind::Count = nothing
     float alpha = 0.0f;
+    const char* label = nullptr; ///< what the thing of the prompt is called (ThingDef::label), shown over it; null for none
 };
 
 /// The prompt for E, or nothing.

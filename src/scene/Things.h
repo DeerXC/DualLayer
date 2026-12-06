@@ -17,7 +17,8 @@
 // Solid:     the boxes of the state now are solids of their moments (Moments::SetExtra through ApplyTo), so the circle
 //            of the lantern treats them as the town's own triangles. A paper and a mark are small things to look at and
 //            read, not walls: they are drawn and never solid.
-// Drawn:     AddDraw gives each box of the state now as a turned cube of its material's colour in that moment; the
+// Drawn:     AddDraw gives each box of the state now as its look (the parts the town file gives it: a crate of planks,
+//            a paper written in lines) or, with none, as a turned cube of its material's colour in that moment; the
 //            handle of a shut thing glows gold in A (gold means use). The boxes of B of an opened thing carry its trace
 //            (Traces). A thing that does not exist yet (`after`) is neither drawn, solid nor in reach.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_things.cpp).
@@ -330,12 +331,29 @@ class Things
                     {
                         continue;
                     }
-                    scene::SceneObject o = Box(b, layer);
-                    if (layer == 1 && m_open[i])
+                    if (b.parts.empty())
                     {
-                        traces.Mark(static_cast<int>(i), o);
+                        scene::SceneObject o = Box(b, layer);
+                        if (layer == 1 && m_open[i])
+                        {
+                            traces.Mark(static_cast<int>(i), o);
+                        }
+                        out[count++] = o;
+                        continue;
                     }
-                    out[count++] = o;
+                    for (const ThingPart& part : b.parts) // its look: drawn in place of the box, which stays what is solid
+                    {
+                        if (count >= capacity)
+                        {
+                            break;
+                        }
+                        scene::SceneObject o = Part(b, part, layer);
+                        if (layer == 1 && m_open[i])
+                        {
+                            traces.Mark(static_cast<int>(i), o);
+                        }
+                        out[count++] = o;
+                    }
                 }
             }
             // gold means use: not a mark (it is read, not used), and not a person who still wants his paper
@@ -357,6 +375,33 @@ class Things
             }
         }
         return count;
+    }
+
+    /// A part of the look of a box: its place turned with the box (the turn of the model: x' = x cos - z sin,
+    /// z' = x sin + z cos) and moved to the centre of the box; its own turn added to the box's.
+    static scene::SceneObject Part(const ThingBox& b, const ThingPart& p, int layer)
+    {
+        scene::SceneObject o{};
+        o.shape = p.shape == 1 ? scene::ShapeKind::Sphere : p.shape == 2 ? scene::ShapeKind::Cylinder : scene::ShapeKind::Cube;
+        const float c = std::cos(b.yaw);
+        const float s = std::sin(b.yaw);
+        o.position[0] = b.centre.x + p.at.x * c - p.at.z * s;
+        o.position[1] = b.centre.y + p.at.y;
+        o.position[2] = b.centre.z + p.at.x * s + p.at.z * c;
+        o.scale[0] = p.size.x;
+        o.scale[1] = p.size.y;
+        o.scale[2] = p.size.z;
+        o.tilt = p.tilt;
+        for (int k = 0; k < 3; ++k)
+        {
+            o.colorSrgb[k] = p.colour[k];
+        }
+        o.glow = p.glow;
+        o.shineStrength = 0.08f;
+        o.shininess = 16.0f;
+        o.layerMask = layer == 0 ? scene::kLayerA : scene::kLayerB;
+        o.yaw = -(b.yaw + p.yaw); // as Box: the turn of a SceneObject goes the other way round Y
+        return o;
     }
 
   private:

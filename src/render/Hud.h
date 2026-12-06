@@ -19,7 +19,8 @@
 namespace dl
 {
 
-/// Fills `hud` with the overlay of one frame. prompt: the row at the bottom ([KEY] VERB; kind Count: none). status: the
+/// Fills `hud` with the overlay of one frame. prompt: the row at the bottom ([KEY] VERB; kind Count: none), and the
+/// label of its thing on a row over it. status: the
 /// line at the top left. underwater: 0 .. 1, how deep the tint is. reticle: the dot.
 inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Shown& shown, const char* status,
                      float underwater, bool reticle)
@@ -62,6 +63,17 @@ inline void BuildHud(OverlayBatch& hud, int width, int height, const prompt::Sho
         hud.AddFrame(x, y - pad, keyWidth, rowHeight, std::max(1.0f, std::floor(unit * 0.5f)), {1.0f, 0.86f, 0.45f, a});
         hud.AddText(x + pad, y, unit, text.key, {1.0f, 0.86f, 0.45f, a});
         hud.AddText(x + keyWidth + 3.0f * unit, y, unit, verb, {1.0f, 1.0f, 1.0f, a});
+        if (shown.label != nullptr && shown.label[0] != 0)
+        {
+            // what it is, on a row of its own over the key: a noun alone needs no grammar of the language ("crate" over
+            // [E] PUSH; in Japanese the particle would change with the verb)
+            const char* label = text::Say(shown.label);
+            const float labelWidth = OverlayBatch::TextWidth(label, unit);
+            const float ly = y - pad - 2.0f * unit - rowHeight;
+            const float lx = std::floor(0.5f * (w - labelWidth));
+            hud.AddRect(lx - 2.0f * unit, ly, labelWidth + 4.0f * unit, rowHeight, {0.0f, 0.0f, 0.0f, 0.45f * a});
+            hud.AddText(lx, ly + pad, unit, label, {1.0f, 0.86f, 0.45f, a});
+        }
     }
 }
 

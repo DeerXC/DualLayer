@@ -22,6 +22,8 @@
 //      and the log read (it is not there before); T2 with the real body: the push, the clamber onto the stone and over the sill of the upper door
 //   6. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.9): the crate becomes a stone of its height, the gate
 //      iron that stays as A left it, the crew list kept under the roof of the office
+//   7. the looks (tools/map/island/parts/looks.py): a part turns with its box; the crate, the crew list and the carving
+//      are drawn as their parts in A, and the look of the crate, which is solid, lies inside its box
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -853,6 +855,61 @@ void TestLedgerAgrees()
 
 } // namespace
 
+void TestLooks()
+{
+    // a part 1 m along the box's x, the box turned a quarter: it lands 1 m along +z (the turn of the model), and its own turn adds
+    town::ThingBox box;
+    box.centre = {10.0f, 2.0f, 20.0f};
+    box.half = {1.0f, 1.0f, 1.0f};
+    box.yaw = 1.5707963f;
+    town::ThingPart part;
+    part.shape = 2;
+    part.at = {1.0f, 0.5f, 0.0f};
+    part.size = {0.2f, 0.3f, 0.2f};
+    part.yaw = 0.5f;
+    const dl::scene::SceneObject o = town::Things::Part(box, part, 1);
+    CHECK(std::fabs(o.position[0] - 10.0f) < 1e-4f && std::fabs(o.position[1] - 2.5f) < 1e-4f && std::fabs(o.position[2] - 21.0f) < 1e-4f);
+    CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.layerMask == dl::scene::kLayerB);
+    // the looks of the first question, in A
+    const town::TownData& t = Town();
+    for (const char* name : {"crate", "crew list", "carving"})
+    {
+        bool looked = false;
+        for (const town::ThingDef& d : t.things)
+        {
+            for (const town::ThingBox& b : d.boxes)
+            {
+                looked = looked || (d.name == name && (b.worlds & 1u) != 0u && b.parts.size() >= 3);
+            }
+        }
+        CHECK(looked);
+    }
+    // the crate is solid and pushed: what is seen of it is what stops the body (a part tilted round x reaches out by its
+    // turned height and depth)
+    int outside = 0;
+    for (const town::ThingDef& d : t.things)
+    {
+        if (d.name != "crate")
+        {
+            continue;
+        }
+        for (const town::ThingBox& b : d.boxes)
+        {
+            for (const town::ThingPart& p : b.parts)
+            {
+                const float c = std::fabs(std::cos(p.tilt));
+                const float s = std::fabs(std::sin(p.tilt));
+                const float ex = 0.5f * p.size.x;
+                const float ey = 0.5f * (c * p.size.y + s * p.size.z);
+                const float ez = 0.5f * (s * p.size.y + c * p.size.z);
+                outside += (std::fabs(p.at.x) + ex > b.half.x + 1e-3f || std::fabs(p.at.y) + ey > b.half.y + 1e-3f ||
+                            std::fabs(p.at.z) + ez > b.half.z + 1e-3f) ? 1 : 0;
+            }
+        }
+    }
+    CHECK(outside == 0);
+}
+
 int main(int argc, char** argv)
 {
     g_showWay = argc > 1 && std::string(argv[1]) == "way"; // test_things way: print the way found to a place that the test says is closed
@@ -863,6 +920,7 @@ int main(int argc, char** argv)
     TestQ1();
     TestT2();
     TestLedgerAgrees();
+    TestLooks();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

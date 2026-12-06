@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 9): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 10): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -14,8 +14,10 @@ Little-endian, every number a float32 unless said otherwise:
     places (u32): name, x, y, z
     streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-3 the moments the way is open in, 1 A, 2 B, 3 both), width, point count (u16), the points (x, y, z)
     polygons (u32): moment (u8: 1 A, 2 B, 3 both), kind (u8: 0 solid, 1 terrain, 2 overlay, 3 water), material (u16), vertex count (u8), the vertices
-    things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing, or a big thing of the slots below), text (name), handle (3), box count (u16), the boxes: state (u8),
-        moment (u8), material (u16), centre (3), half size (3), yaw
+    things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing, or a big thing of the slots below), text (name), label (name: what the
+        prompt calls it), handle (3), box count (u16), the boxes: state (u8),
+        moment (u8), material (u16), centre (3), half size (3), yaw, part count (u8, at most 32), the parts of its look (none: the box itself is drawn): shape (u8: 0 cube,
+        1 sphere, 2 cylinder), the place in the frame of the box (3: along its x, up, along its z), size (3), yaw, tilt, colour sRGB (3), glow
     overlooks (u32): name, x, y, z, radius
     lamps (u32): x, y, z, range, colour (3), intensity, flicker, moment (u8)
     plan: cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes for A and nx * nz for B, row by row from z0 up, each row from x0 east
@@ -28,7 +30,8 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 9
+VERSION = 10
+MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER = 0, 1, 2, 3
 A, B, BOTH = 1, 2, 3
 VERBS = ("open", "push", "take", "give", "read")
@@ -93,7 +96,8 @@ class TownFile:
         self.streets = []            # (name, kind, width, points (n, 3))
         self.heads = []              # arrays (m, 3) of (moment, kind, material): one row for each triangle of a group
         self.tris = []               # arrays (m, 3, 3)
-        self.things = []             # (name, verb, handle, [(state, moment, material, centre, half, yaw)], item, after, text): item is what a take gives and a give needs (the page of a read),
+        self.things = []             # (name, verb, handle, [(state, moment, material, centre, half, yaw, parts)], item, after, text, label): parts the look of the box
+        #                              [(shape, place, size, yaw, tilt, colour, glow)], in the game's axes and the frame of the box ([] for the box itself); item is what a take gives and a give needs (the page of a read),
         #                              after the name of the thing that has to be open before this one is there ("" for none), text the line shown (a give has two, `given|refused`)
         self.overlooks = []
         self.lamps = []              # (x, y, z, range, colour, intensity, flicker, moment)
@@ -147,10 +151,12 @@ class TownFile:
             rec["v"] = tris.reshape(-1, 9)
             out += rec.tobytes()
         out += struct.pack("<I", len(self.things))
-        for name, verb, handle, boxes, item, after, text in self.things:
-            out += _name(name) + struct.pack("<B", VERBS.index(verb)) + _name(item) + _name(after) + _name(text) + struct.pack("<3fH", *handle, len(boxes))
-            for state, moment, material, centre, half, yaw in boxes:
-                out += struct.pack("<BBH7f", state, moment, material, *centre, *half, yaw)
+        for name, verb, handle, boxes, item, after, text, label in self.things:
+            out += _name(name) + struct.pack("<B", VERBS.index(verb)) + _name(item) + _name(after) + _name(text) + _name(label) + struct.pack("<3fH", *handle, len(boxes))
+            for state, moment, material, centre, half, yaw, parts in boxes:
+                out += struct.pack("<BBH7fB", state, moment, material, *centre, *half, yaw, len(parts))
+                for shape, place, size, pyaw, tilt, colour, glow in parts:
+                    out += struct.pack("<B12f", shape, *place, *size, pyaw, tilt, *colour, glow)
         out += struct.pack("<I", len(self.overlooks))
         for name, x, y, z, r in self.overlooks:
             out += _name(name) + struct.pack("<4f", x, y, z, r)
@@ -258,17 +264,21 @@ def read(path_or_bytes):
     for _ in range(n_things):
         name = r.name()
         verb = r.unpack("<B")[0]
-        item, after, text = r.name(), r.name(), r.name()
+        item, after, text, label = r.name(), r.name(), r.name(), r.name()
         hx, hy, hz, boxes = r.unpack("<3fH")
-        if verb >= len(VERBS) or boxes < 1:
+        if verb >= len(VERBS) or boxes < 1 or not label:
             raise DltError("thing %s: verb %d, %d boxes" % (name, verb, boxes))
         if VERBS[verb] in ("take", "give") and not item:
             raise DltError("thing %s: a take or a give with no item" % name)
         afters.append((name, after))
         for _ in range(boxes):
-            state, moment, mat, cx, cy, cz, hx2, hy2, hz2, yaw2 = r.unpack("<BBH7f")
-            if state > 1 or not 1 <= moment <= 3 or mat >= len(materials) or hx2 <= 0 or hy2 <= 0 or hz2 <= 0:
+            state, moment, mat, cx, cy, cz, hx2, hy2, hz2, yaw2, n_parts = r.unpack("<BBH7fB")
+            if state > 1 or not 1 <= moment <= 3 or mat >= len(materials) or hx2 <= 0 or hy2 <= 0 or hz2 <= 0 or n_parts > MAX_PARTS:
                 raise DltError("thing %s: a box that the game refuses" % name)
+            for _ in range(n_parts):
+                shape, *rest = r.unpack("<B12f")
+                if shape > 2 or min(rest[3:6]) <= 0 or not all(math.isfinite(v) for v in rest):
+                    raise DltError("thing %s: a part of a look that the game refuses" % name)
         things.append(name)
     n = r.unpack("<I")[0]
     if n >= MAX_OVERLOOKS:

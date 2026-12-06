@@ -116,7 +116,7 @@ When `Present` reports a lost device, `TownSession::RecoverDevice` destroys the 
 | `island/spec.py`, `terrain.py` | shared numbers; the ground as one height field with terraces |
 | `island/ways.py`, `carve.py`, `net.py` | the ways drawn by hand, cut into the ground; the net as a graph in two moments (reach, loops, dead ends) |
 | `island/lots.py`, `world.py`, `finds.py` | houses along the lanes; the island built once; the table of finds |
-| `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour, the questions (`q1.py`, `q2.py`, `church.py`, `q4.py`), ruins, roofs, props |
+| `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour, the questions (`q1.py`, `q2.py`, `church.py`, `q4.py`), ruins, roofs, props; `looks.py`: what a thing is drawn as and called on the screen |
 | `island/checks.py`, `sight.py` | the checks of the plan; rays over the ground and the buildings |
 | `town/` | the island turned into the town of the game: materials, places, the map plan |
 | `dlt.py` | writes `data/town.dlt`, and reads it back with the rules of the game's parser |

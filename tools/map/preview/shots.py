@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 from island import ground as G, mesh as M, spec, world
-from island.parts import church, lighthouse, q1, q2, q4, underground
+from island.parts import church, lighthouse, looks, q1, q2, q4, underground
 from town.materials import THING_COLOURS, moon
 from . import render
 
@@ -17,16 +17,32 @@ _scenes = {}
 
 
 def thing_triangles(t, blds, moment, state):
-    """The boxes of the things (src/scene/Things.h) in `state` (0 shut, 1 done) in one moment, as arrays like Mesh.arrays: the game draws them as cubes."""
+    """The things (src/scene/Things.h) in `state` (0 shut, 1 done) in one moment, as arrays like Mesh.arrays: as the game draws them, a box as its look (island/parts/looks.py)
+    when it has one, else as a cube."""
     m = M.Mesh()
     for th in q1.things() + q1.read_things() + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
-        for st, mm, mat, c, half, *yaw in th['boxes']:
+        for st, mm, mat, c, half, *rest in th['boxes']:
             if st != state or moment not in mm:
+                continue
+            yaw = rest[:1]
+            if len(rest) > 1 and rest[1]:
+                look_parts(m, c, half, rest[0], rest[1])
                 continue
             a, b, *_ = THING_COLOURS[mat]
             col = tuple(a if moment == 'A' else (b or moon(a)))
             m.box(c, (2 * half[0], 2 * half[1], 2 * half[2]), yaw[0] if yaw else 0.0, col)
     return m.arrays()
+
+
+def look_parts(m, c, half, yaw, name):
+    """The parts of the look `name` of a box at c turned by yaw, into the mesh m (the same placing as src/scene/Things.h Part)."""
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    for shape, (u, v, w), (su, sv, sw), pyaw, tilt, col, _glow in looks.LOOKS[name](half):
+        at = (c[0] + u * ca - v * sa, c[1] + u * sa + v * ca, c[2] + w)
+        if shape == looks.CYLINDER:
+            m.cyl(at[:2], su / 2, su / 2, at[2] - sw / 2, at[2] + sw / 2, col, n=12)
+        else:
+            m.box(at, (su, sv, sw), yaw + pyaw, col, tilt=(0.0, tilt) if tilt else None)
 
 
 def get_scene(t, blds, moment, state=None):
@@ -61,6 +77,7 @@ def on_way(t, wid, f, h=EYE_STAND, ahead=0.12):
 
 FIXED = {      # name: (moment, eye, bearing, pitch, lens)
     'firstB': ('B', spec.FIRST_FRAME, 308, 20.6, 78), 'firstA': ('A', spec.FIRST_FRAME, 308, 20.6, 78),
+    'lookcrateA': ('A', (9.6, -22.9, 2.4), 320, -14, 60), 'lookdeskA': ('A', (1.3, -18.5, 2.5), 323, -21, 60), 'lookpierA': ('A', (9.2, -38.7, 2.3), 180, -24, 60),   # the looks of things (+0)
     'quayB': ('B', (22.0, -24.8, 2.65), 280, 6, 70), 'quayA': ('A', (22.0, -24.8, 2.65), 280, 6, 70),
     'squareA': ('A', (22.0, -7.2, spec.SQUARE_Z + EYE_STAND), 285, 2, 70), 'seaviewA': ('A', (7.0, -8.0, spec.SQUARE_Z + EYE_STAND), 175, -4, 72),
     'shedroofA': ('A', (28.0, -16.5, spec.SHEDROOF_Z + EYE_STAND), 170, -6, 76), 'churchA': ('A', (-28.5, 4.0, spec.CHURCH_Z + EYE_STAND), 270, 8, 72),
