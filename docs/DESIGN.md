@@ -229,11 +229,16 @@ One picture at the final look before content grows: the quay in B at the first f
 
 ### 6.9 One style for the whole island
 
-**One prototype: Procida (decided 2026-12-07).** The island is built as Marina Corricella and Terra Murata are: one mass of houses climbing from the harbour to a walled summit, facades, arches, vaults, loggias and stairs run together, not houses standing apart. Manarola lends only the tall narrow houses on the summit rock. Mont-Saint-Michel and Dubrovnik were references too; mixed with Procida they gave houses of no place (a sample house of quoins and a tiled gable read as a villa, not as a fishing village) and were dropped.
+**One prototype: Portofino, stylised (decided 2026-12-07).** The harbour is built as Portofino's is: a single row of tall narrow houses round the water, unbroken, each a different height and colour, under a green hill with umbrella pines and cypresses, a bell tower over the roofs and a church and a lighthouse on the heights. Procida was the prototype before it; the author found both its photographs and the houses made from them plain and worn, and its flat terraces needed a rule of their own to stay out of reach. Portofino's beauty is mostly painted on flat walls, which suits a town of simple geometry and painted textures (6.12).
 
-- **Colour:** lime wash in pastel washes of high value (cream, ochre, pink, pale blue, white), one to a house; white round the openings; strong colour only in shutters, doors, boats, bunting and lamp glass. Value before colour: walls lightest, stone and ground in the middle, openings and roofs darkest.
-- **Soft forms:** lime wash rounds every edge; the outer edges of the masses are chamfered, not sharp.
-- One stone family (a yellow-grey tuff), one tile for the few pitched roofs, B derived from A per material.
+**Stylised, not copied.** The real town is the starting point; the game's town is edited from it:
+
+- **Edited:** nothing modern (air conditioners, dishes, cars, plastic chairs, signs); fewer and larger parts than the real thing.
+- **Shapes a little exaggerated:** houses a little taller and narrower than real ones, verticals not ruled, corners softened, ridges and eaves that sag a little, as in a picture book.
+- **Colour:** washes of ochre, terracotta red, salmon, peach, pale green and cream, one to a house, chosen together for the light of A; painted frames, string courses and corner bands in white or a second colour; green shutters on most houses; strong colour also in boats, awnings and lamp glass. Value before colour: walls lightest, stone and ground in the middle, openings and roofs darkest. A wall is a little darker at its foot than at its top, as in a painted backdrop.
+- **Detail where the eye is:** doors, shutters, flower boxes, lamps and awnings at eye level; plainer upward.
+- **Life:** geraniums in window boxes, bougainvillea, laundry, striped awnings, nets and boats.
+- One stone family (a warm grey), slate and terracotta for the roofs, B derived from A per material.
 
 **Hand-made near town (decided 2026-12-07).** Six passes on the house generator did not make the houses beautiful. The generator stays the blockout, the collision and the far town; the near town is modelled in Blender and cooked into the town file, beginning with one slice of the harbour (`docs/SLICE.md`).
 
@@ -247,16 +252,15 @@ The target is the light of Japanese animated films: plain forms that glow. Backl
 
 ### 6.12 Buildings as volumes
 
-Relief of 8 cm or more is geometry. Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature; the rest follow the grammar of the prototype (6.9):
+Relief of 8 cm or more is geometry; everything flatter is painted (frames, string courses, corner bands, stains). Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature; the rest follow the prototype (6.9):
 
-- A house is one to three cubic cells, side by side or stacked back up the slope, sharing walls with its neighbours; the roof of one is the terrace of the next.
-- On the harbour the ground floor is a tall arch, where the boats were kept in winter. Upper floors have few small openings, not on a grid; some houses have a loggia of arches or a vaulted room on top.
-- Roofs are flat terraces behind a parapet, or barrel vaults; pitched tile roofs only on the church and the hall. A terrace is seen, never stood on: it is 2.2 m over every walkable ground within a running jump (4 m), so it reads as out of reach as a cliff does. The front cell steps a storey down only where that holds; otherwise some houses step their back cell a storey up. The plan decides it (`lots.terraces`), so the sight lines know the height. A house whose street runs far over its roof keeps a pitched one.
-- The style frame (2026-12-07): the houses of the quay row follow the grammar (`parts/procida.py`, `spec.PROCIDA`); the rest of the island follows when the author has seen it.
-- A lane that leaves the quay passes under the row: a house bridges the gap on an arch over it, high enough for a jump under it and out of reach above, as a terrace (`lots.arches`); a narrow gap with no lane is a shared wall. What leant on a house that fell in B fell with it.
+- A house of the harbour row is 4 to 7 m wide and four to six storeys tall, sharing its side walls with its neighbours; heights and colours change from house to house.
+- The ground floor opens in round arches (shops, boat stores) under striped awnings; the floors above have windows on a regular grid, each with green louvred shutters and a painted frame, and a painted band at each floor.
+- Roofs are low-pitched, of slate or terracotta, with a deep eave over a painted cornice; a roof terrace or a small loggia on a few. A pitched roof is not walked (3.6).
 - Outside stairs climb the walls to the upper floors: a stair belongs to a house or a wall, never stands alone on a slope.
-- Detail only where it changes the outline or the shadow (6.1): no quoins, no pilasters, no painted frames.
 - The ink line is drawn on silhouettes and on breaks of depth, not round every small piece.
+
+The houses of the quay row are still the generator's blockout of the Procida grammar (`parts/procida.py`, `spec.PROCIDA`, `lots.terraces`, `lots.arches`: terraces out of reach, arches over the lanes); it is removed with each piece the hand-made town replaces.
 
 ## 7. The map
 

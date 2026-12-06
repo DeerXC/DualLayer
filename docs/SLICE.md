@@ -4,7 +4,7 @@ Decided 2026-12-07 (DESIGN 6.9). It changes how the town is made (DESIGN 6.9 to 
 
 ## Why
 
-Six passes on the house generator (kit, prototype, grammar, ink, colour, arches) did not make the houses beautiful. What Procida looks like (walls rounded by hand, uneven lime wash, every window a little different, laundry, pots, bougainvillea, stains) is what rules describe worst, and the renderer has no texture, no UV and no baked occlusion to carry it. The generator is good at what it was built for: the plan, the heights, the ways, the reach rules and the tests that prove the play. It stays for that, and for the far town.
+Six passes on the house generator (kit, prototype, grammar, ink, colour, arches) did not make the houses beautiful. What makes a harbour town beautiful (painted frames, every house a little different, flowers, awnings, soft wear) is what rules describe worst, and the renderer has no texture, no UV and no baked occlusion to carry it. The generator is good at what it was built for: the plan, the heights, the ways, the reach rules and the tests that prove the play. It stays for that, and for the far town.
 
 The new split: **the generator is the blockout and the collision; the near town is modelled by hand in Blender and cooked into the town file.**
 
@@ -26,31 +26,28 @@ Left out on purpose: the corner house (its ruin is the way of B), the office (th
 
 ### 0. Reference and kit (no code)
 
-- Photographs of Marina Corricella are studied in the browser and listed below by link (none is copied into the repository); what each teaches is written beside it.
+- Photographs of Portofino are studied in the browser and listed below by link (none is copied into the repository); what each teaches is written beside it. The prototype and its stylisation are DESIGN 6.9 and 6.12; Procida was studied first and dropped.
 - The kit's rules: a grid of 0.25 m, storeys of the plan's height (eave / storeys, about 3.0 m), walls 0.4 m, bevels of 3 to 8 cm with weighted normals, the pivot at the foot of the front face, metres, Blender's Z up (the cooker turns it to the game's Y up).
-- First modules: wall panels of 1 m and 0.5 m with the base band; a rounded corner; a window (reveal, white surround, sill, shutters; B variant without them); the tall ground-floor arch with its doors; a loggia arch; parapet and coping (straight, corner); terrace slab; the lane arch; an outside stair flight and landing; a balcony; a chimney.
-- One trim sheet for the slice: lime wash in bands of colour, white surround, stone tread, wood, iron.
+- First modules: a wall bay of one window (2.0 to 2.4 m) with its painted frame and band; a window with louvred shutters (B: shutters gone or hanging); the ground-floor round arch with its doors and an awning; a corner band; a low-pitched roof with its eave and cornice; a chimney; a balcony; window boxes.
+- One trim sheet for the slice: the washes, painted frames and bands, stone, slate and terracotta, wood, iron, awning stripes.
 
 References (Wikimedia Commons, studied 2026-12-07; links only):
 
 | Photograph | What it teaches |
 |---|---|
-| [Houses in Corricella](https://commons.wikimedia.org/wiki/File:Houses_in_Corricella.jpg) | The row from above: flat roofs at every height, each with a parapet, rails, pots and an awning; outside stairs run diagonally up the faces behind a sloped solid parapet; an arcade of low round arches at the quay; the quay is grey stone with a dark wet foot |
-| [Marina di Corricella 66](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_66.jpg) | Colour is saturated, not pale: rose pink, mustard yellow, burgundy red, white, cream, one strong colour to a house; green or brown shutters; the town climbs as a single mass to the walls at the top |
-| [Marina di Corricella 72](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_72.jpg) | A lane under a house: a low elliptical arch, a blue door at its back, stone steps climbing beside it between walls; grey retaining walls streaked by rain; a pergola of cane mats on timber over a door |
-| [Marina di Corricella 55](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_55.jpg), [62](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_62.jpg) | The pink house: thin white bands on its corners and along its roof line, white surrounds to the windows, round-headed windows on the ground floor, a raised block on the roof; heaps of red and orange nets, carts, crates on the quay |
-| [Corricella 2016 (6)](https://commons.wikimedia.org/wiki/File:Corricella_2016,_Procida_(6).jpg) | The whole marina: houses only a few metres wide, the row unbroken along the quay, heights stepping every house |
-| [Strasse zur Marina 01](https://commons.wikimedia.org/wiki/File:Stra%C3%9Fe_zur_Marina_di_Corricella_-_01.jpg) | Roofs from above: shallow vaults whose backs show as rounded humps, flat terraces with low parapets, walls of bare tuff where the plaster is gone |
-| [Marina di Corricella 34](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_34.jpg) | A thin edge of terracotta tiles along each roof line; laundry on lines and rails; deep balconies on brackets; awnings of timber and cane |
+| [Portofino harbour 2016](https://commons.wikimedia.org/wiki/File:Portofino_-_2016-06-02_-_Harbor.jpg) | The row from the water: houses of four to six storeys, about six metres wide, each a colour; windows on a strict grid with green shutters; the ground floor a run of shops under awnings |
+| [Pastel colours in Portofino](https://commons.wikimedia.org/wiki/File:PASTEL_COLORS_IN_PORTOFINO.%D7%A6%D7%91%D7%A2%D7%99_%D7%A4%D7%A1%D7%98%D7%9C_%D7%91%D7%A4%D7%95%D7%A8%D7%98%D7%95%D7%A4%D7%99%D7%A0%D7%95.jpg) | Close: painted frames round every window, painted corner bands and string courses in a second colour, round arches at the quay, striped awnings, the slipway of grey stone into the water |
+| [Portofino 02](https://commons.wikimedia.org/wiki/File:Portofino_02.jpg) | The whole: the row round the water under a hill of olives, umbrella pines and cypresses; a bell tower over the roofs; villas on the slope |
+| [Portofino harbor](https://commons.wikimedia.org/wiki/File:Portofino_harbor.jpg) | From above: low-pitched roofs of slate and tile with deep eaves, a few roof terraces; the piazzetta opens where the row turns |
 
-Rules taken from them for the kit:
+Rules taken from them for the kit (the stylisation of DESIGN 6.9 applied):
 
-- **Saturated washes, one per house** (rose, mustard, orange, burgundy, white, cream, pale blue), white trim on corners, roof lines and openings. The pale wash of the generator's last pass is undone in the art, not copied.
-- **Narrow houses** (3.5 to 6 m of front), each a different height; the row reads as one wall broken by steps of height, never by gaps.
-- **Openings:** rectangular windows of about 0.9 x 1.3 m with louvred shutters, white surrounds 0.12 m; round-headed windows and arches on the ground floor; low elliptical arches over lanes, not tall half circles.
-- **Roof line:** a parapet 0.6 to 0.9 m with a thin terracotta edge; vault backs as humps; a raised block or a pergola on some roofs.
-- **Wear:** rain streaks under every sill and coping, a dark damp foot, patches of bare tuff. Painted in the trim sheet and the baked occlusion, not modelled.
-- **What lives on it:** laundry, pots, nets, crates, awnings of cane. Satellite dishes and air conditioners are left out (the island's time is not ours).
+- **Width and height:** fronts of 5 to 7 m, four to five storeys of about 3 m, each house a different height (steps of half a storey or more); exaggerated a little toward tall and narrow.
+- **The grid of a front:** two or three bays of windows, about 0.9 x 1.5 m, on a strict grid; each with green louvred shutters and a painted frame (white or a second colour) with a cornice over it; a painted band at each floor and on each corner.
+- **The ground floor:** round arches of 2.4 to 3.0 m (shop fronts, boat stores) with dark doors, under striped awnings; the base of the wall a darker band.
+- **The roof:** low pitch (about 20 degrees), slate or terracotta, an eave of 0.5 m over a painted cornice; ridges not quite straight.
+- **Wear:** soft, painted in the trim sheet and the baked occlusion: a damp foot, a stain under each sill; never the worn plaster and bare stone of Procida.
+- **What lives on it:** geraniums in boxes, bougainvillea on a corner, laundry on one or two houses, awnings, lamps on brackets.
 
 ### 1. Look test in Blender (no engine code)
 
