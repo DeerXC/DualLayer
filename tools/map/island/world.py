@@ -6,7 +6,7 @@ from shapely.geometry import Point
 from shapely.geometry import box as sbox
 
 from . import finds, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import church, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, q1, q2, q4, roofs, ruins, scenes, underground
+from .parts import church, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, underground
 
 
 def build_world():
@@ -17,6 +17,7 @@ def build_world():
     blds = lots.build(t)
     t['raised_eaves'] = lots.clear_roofs(t, blds)                                # a roof that the ground meets is raised: no tiled roof is a stair (DESIGN 3.4)
     lots.terraces(t, blds)                                                     # the terraces of the houses of the grammar (DESIGN 6.12)
+    t['arches'] = lots.arches(t, blds)                                         # the row as one mass over the lanes from the quay (DESIGN 6.12)
     for b in blds:                                                            # each house is cut into the slope, level at its door
         T.flatten_poly(t, b['poly'], b['pad'], 1.4, 2.5, keep=t['lane'])
     lx, ly = spec.LIGHTHOUSE
@@ -86,6 +87,9 @@ def objects(t, blds, moment, sh):
             prepare.hut_shelf(m, moment)
         else:
             houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
+    for a in t['arches']:                                                     # the row as one mass over its lanes; what leant on a house that fell in B is gone with it
+        if moment == 'A' or a['b']:
+            procida.lane_arch(m, a)
     q2.portal_static(m, t, moment)
     church.church_static(m, t, blds, moment)
     underground.tunnel(m, t, moment)

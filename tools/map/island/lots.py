@@ -132,6 +132,53 @@ def terraces(t, blds):
         b['rise'] = max(G['parapet']['h'], b['back_rise'] + G['parapet']['h'], (r['wall'] + r['width'] / 2) if b['room'] else 0.0)
 
 
+def front_corner(b, side):
+    """The corner of the front of a building on its left (side -1) or right (+1), seen from its street, in the frame of parts/blocks.Frame (v = 0 is the front)."""
+    t = np.asarray(b['t'], float); n = np.array([-t[1], t[0]])
+    return np.asarray(b['c'], float) - n * b['d'] / 2 + t * side * b['w'] / 2
+
+
+def arches(t, blds):
+    """Where the quay row is one mass (DESIGN 6.12): over each lane that leaves the quay between two of its buildings a house bridges the gap on an arch, `depth` metres back from
+    the front, its springing `clear` metres over the highest point of the lane under it and its top out of reach as a terrace's is (clear_roofs); a narrow gap between two houses of the
+    grammar with no lane in it is closed by a shared wall. In the frame of each: o the front-centre, t along the row, v into the hill. Returns a list of dicts for procida.lane_arch."""
+    G = spec.PROCIDA['lane_arch']
+    H = t['Hc']
+    row = sorted((b for b in blds if b.get('row') == 'quay'), key=lambda b: b['c'][0])
+    ways = {w['id']: w for w in t['ways'] if w['id'] in G['ways']}
+    out = []
+    for a, b in zip(row, row[1:]):
+        p0, p1 = front_corner(a, +1), front_corner(b, -1)
+        gap = float(np.linalg.norm(p1 - p0))
+        u = (p1 - p0) / gap; n = np.array([-u[1], u[0]])
+        o = 0.5 * (p0 + p1)
+        lane = [w for w in ways.values() if LineString(w['p']).intersects(LineString([p0 + n, p1 + n]))]
+        grammar = a.get('grammar') == 'procida' and b.get('grammar') == 'procida'
+        if lane:
+            depth = G['depth']
+        elif gap <= G['join'] and grammar:
+            depth = min(a['d'], b['d'])
+        else:
+            continue
+        hw = gap / 2 + G['overlap']
+        poly = Polygon([o - u * hw, o + u * hw, o + u * hw + n * depth, o - u * hw + n * depth])
+        foot = T.ground_min(H, poly, reach=0.0, hole=t.get('hole'))
+        item = dict(o=o, t=u, n=n, gap=gap, depth=depth, eaves=(a['eave'], b['eave']), b=not ({a.get('tag'), b.get('tag')} & set(spec.FALLEN_B)),
+                    seed=zlib.crc32(('%.1f %.1f' % tuple(o)).encode()), zbot=(a['pad'] if foot is None else min(foot, a['pad'])) - 0.3)
+        if not lane:
+            item.update(kind='wall', top=min(a['eave'], b['eave']))
+            out.append(item)
+            continue
+        under = [float(w['z'][i]) for w in lane for i in range(len(w['p'])) if poly.buffer(w['w'] / 2).contains(Point(*w['p'][i]))]
+        spring = max(under) + G['clear']
+        crown = spring + gap / 2
+        need = [walk_top(t, poly, spec.PROCIDA['reach'])] + [c['eave'] for c in (a, b) if c.get('walk')]    # a roof that is walked beside it is walkable ground too
+        need = max(z for z in need if z is not None) + ROOF_MARGIN
+        item.update(kind='arch', way=lane[0]['id'], spring=spring, r=gap / 2, top=max(crown + G['over'], need))
+        out.append(item)
+    return out
+
+
 def named_buildings():
     """The buildings the plan places by hand: the quay row, the office, the hut, the hall, the church and tower, the cottage."""
     blds = []

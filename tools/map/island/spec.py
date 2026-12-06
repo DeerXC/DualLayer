@@ -33,6 +33,12 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                colours=[(0.97, 0.94, 0.86), (0.95, 0.86, 0.68), (0.96, 0.85, 0.82), (0.82, 0.88, 0.92), (0.96, 0.95, 0.92), (0.97, 0.91, 0.72),
                         (0.86, 0.90, 0.82), (0.90, 0.86, 0.91)],                                  # lime wash, pale and a little cool (the sun of A warms it): cream, ochre, pink, blue, white, yellow, sage, lilac
                white=(0.97, 0.96, 0.93),
+               lane_arch=dict(ways=('passage_w', 'seastair', 'eaststair'),   # the lanes from the quay that pass under a house: the row is one mass over them (lots.arches)
+                              depth=2.0,       # how far back from the front the house goes over the lane
+                              clear=3.4,       # the springing of the arch over the highest point of the lane under it: a head (1.72 m) over a jump (1.5 m) and a hand
+                              over=0.7,        # the wall over the crown of the arch, at the least
+                              overlap=0.2,     # into the houses on each side, so that no slit shows where their walls are not parallel
+                              join=1.0),       # a gap of no more than this between two houses of the grammar, with no lane in it, is closed by a shared wall
                shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
 TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's): what a nest under a roof sits on
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0)
@@ -46,6 +52,7 @@ VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0)]       # the north-west lookout (overl
 # --- the second street (docs/DESIGN.md 14, map v5): roofs that are walked, the ruins of B, the crate ladder of A, the raft at the pier end
 CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3, ledge=1.7)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
 SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house beside the sea stair: a roof terrace level with the lane
+FALLEN_B = ('corner', 'shed2', 'shed3')            # the buildings of the quay row the storm brought down in B, by tag (parts/ruins.py): what leans on them is gone too
 SHEDS = [(23.0, 28.0), (28.4, 33.4), (33.8, 38.6)]                  # the three boat sheds; the east one has fallen in B (a ramp from the quay to the roofs)
 EAST_SHED_RAMP = dict(v0=-3.6, v1=5.0, u0=0.0, u1=2.4)               # the ramp: from the quay (v is the depth into the shed from its front), the side of the shed it takes
 LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6))   # the net loft: a hut on the roof of the first shed (its frame), its door toward the roofs

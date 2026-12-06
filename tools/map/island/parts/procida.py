@@ -312,3 +312,48 @@ def grammar_house(mesh, b, t, moment, rng, lit_p, zbot):
             for side in (-1, 1):
                 p = f.pt(u + side * (W['half_w'] + W['border'] + W['half_w'] / 2), v) + out * 0.025
                 mesh.box((p[0], p[1], hole['z0'] + hh / 2), (W['half_w'], 0.05, hh), f.ang, shut)
+
+
+def lane_arch(mesh, a):
+    """The house over a lane from the quay, or the wall shared by two houses, as lots.arches planned it (in its own frame: o the front-centre, t along the row, n into the hill).
+    The arch is a barrel vault from the front to `depth`, its two faces walls over the curve, its top a terrace behind parapets where a house beside it is lower. All solid but the
+    ring round the arch on the front."""
+    o, t, n = a['o'], a['t'], a['n']
+    t3, n3, up = np.array([*t, 0.0]), np.array([*n, 0.0]), np.array([0.0, 0.0, 1.0])
+    hw = a['gap'] / 2 + G['lane_arch']['overlap']
+    depth, top = a['depth'], a['top']
+    col = G['colours'][np.random.default_rng(a['seed']).integers(0, len(G['colours']))]
+
+    def at(u, v, z):
+        return np.array([*(o + t * u + n * v), z])
+
+    with mesh.part('plaster'):
+        if a['kind'] == 'wall':
+            for v, want in ((0.0, -n3), (depth, n3)):
+                out_quad(mesh, at(-hw, v, a['zbot']), at(hw, v, a['zbot']), at(hw, v, top), at(-hw, v, top), col, want)
+            out_quad(mesh, at(-hw, 0.0, top), at(hw, 0.0, top), at(hw, depth, top), at(-hw, depth, top), tone(P['flat'], 1.05), up, k=0.9)
+            return
+        spring, r = a['spring'], a['r']
+        pts = arc(0.0, spring, r, 14)
+        for v, want in ((0.0, -n3), (depth, n3)):                                           # the two faces: the wall over the curve and beside it, into the houses
+            for (ua, za), (ub, zb) in zip(pts, pts[1:]):
+                out_quad(mesh, at(ua, v, za), at(ub, v, zb), at(ub, v, top), at(ua, v, top), col, want)
+            for s in (-1.0, 1.0):
+                out_quad(mesh, at(s * r, v, spring), at(s * hw, v, spring), at(s * hw, v, top), at(s * r, v, top), col, want)
+        for (ua, za), (ub, zb) in zip(pts, pts[1:]):                                        # the vault, seen from the lane
+            mid = np.array([0.5 * (ua + ub), 0.5 * (za + zb) - spring])
+            want = t3 * -mid[0] + up * -mid[1]
+            out_quad(mesh, at(ua, 0.0, za), at(ub, 0.0, zb), at(ub, depth, zb), at(ua, depth, za), tone(col, 0.85), want)
+        for s, eave in zip((-1.0, 1.0), a['eaves']):                                       # a side over a lower house beside it
+            if eave < top - 0.05:
+                z0 = max(eave, spring)
+                out_quad(mesh, at(s * hw, 0.0, z0), at(s * hw, depth, z0), at(s * hw, depth, top), at(s * hw, 0.0, top), col, t3 * s)
+    outline = [o + t * -hw, o + t * hw, o + t * hw + n * depth, o + t * -hw + n * depth]
+    skip = tuple(k for k, eave in ((3, a['eaves'][0]), (1, a['eaves'][1])) if eave >= top - 0.05)
+    roof_terrace(mesh, outline, [0, 1, 2, 3], top, col, skip=skip)
+    with mesh.part('plaster', False):                                                      # the ring round the arch, a little proud of the front
+        ring = G['arch']['ring']
+        for (ua, za), (ub, zb) in zip(pts, pts[1:]):
+            pa = at(ua * (1 + ring / r), -0.03, spring + (za - spring) * (1 + ring / r))
+            pb = at(ub * (1 + ring / r), -0.03, spring + (zb - spring) * (1 + ring / r))
+            mesh.tube(tuple(pa), tuple(pb), ring, ring, G['white'], n=5)
