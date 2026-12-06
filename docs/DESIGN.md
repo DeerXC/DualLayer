@@ -235,6 +235,8 @@ One picture at the final look before content grows: the quay in B at the first f
 - **Soft forms:** lime wash rounds every edge; the outer edges of the masses are chamfered, not sharp.
 - One stone family (a yellow-grey tuff), one tile for the few pitched roofs, B derived from A per material.
 
+**Hand-made near town (decided 2026-12-07).** Six passes on the house generator did not make the houses beautiful. The generator stays the blockout, the collision and the far town; the near town is modelled in Blender and cooked into the town file, beginning with one slice of the harbour (`docs/SLICE.md`).
+
 ### 6.10 Look development
 
 The target is the light of Japanese animated films: plain forms that glow. Backlight and rims, skies in bands, visible haze and light shafts, soft bloom, wet reflections in B, warm against cool in every view, an ink line on silhouettes. **Readability is never traded for mood:** the L key shows the same light without the style.
