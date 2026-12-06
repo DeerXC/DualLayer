@@ -54,6 +54,7 @@ Requirements, keys, configuration and the check command are in [docs/BUILD.md](d
 | [docs/BUILD.md](docs/BUILD.md) | Requirements, build, keys, configuration, the one-command check, the map tool |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The code as built: one frame, modules, the town, the ledger, layers, light, collision and the clamber, the map tool |
 | [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Coordinate system, matrices, colour, depth, layers, the numbers of the body, collision, naming |
+| [docs/SLICE.md](docs/SLICE.md) | The plan of the hand-made slice of the harbour: Blender, the cooker, the town file version 12, the gates (removed once judged) |
 | [CHANGELOG.md](CHANGELOG.md) | Milestone records and known issues |
 
 ## Role
