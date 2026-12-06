@@ -25,7 +25,7 @@ void ApplyTownThemes(Models& models, const town::TownData& town)
         t.fogDensity = l.fog;
         t.gradientSky = true;
         // The procedural sky is deliberately less saturated than the model preview.
-        const float aZenith[3] = {0.51f, 0.59f, 0.72f};
+        const float aZenith[3] = {0.38f, 0.54f, 0.86f};
         t.zenith = lin(i == 0 ? aZenith : l.skyTop);
         const float warmBounce[3] = {0.29f, 0.22f, 0.18f};
         const float coolBounce[3] = {0.21f, 0.22f, 0.24f}; // the ground of B is weathered stone: it bounces a grey, not a blue

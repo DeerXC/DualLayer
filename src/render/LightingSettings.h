@@ -43,7 +43,7 @@ struct LightingSettings
     float sunB = 0.8f;        ///< the light of the moon of B
     float ambientA = 0.85f;   ///< the sky light of A: the shade of the dusk (not below 0.8)
     float ambientB = 0.9f;    ///< the sky light of B
-    float sunScatter = 0.25f; ///< how much of the light of the sun the fog scatters toward the sun: a haze round it
+    float sunScatter = 0.5f;  ///< how much of the light of the sun the fog scatters toward the sun: a haze round it
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
     float knee = 0.78f;    ///< 0.3 .. 0.98: what is brighter than this is bent toward 1 instead of cut off
@@ -66,7 +66,7 @@ struct LightingSettings
     float grade =
         1.0f; ///< the grade of the picture: the darks and the lights leaning toward the colours of StyleLookOf
     float saturation =
-        1.0f; ///< 0 .. 2: how much of the colour push of the look is used (0: none, 1: as set in StyleLookOf)
+        1.2f; ///< 0 .. 2: how much of the colour push of the look is used (0: none, 1: as set in StyleLookOf)
     float contrast = 1.0f;  ///< 0 .. 2: how much of the contrast of the look is used
     float vignette = 1.0f;  ///< 0 .. 2: how much of the dark corner of the look is used
     float wash = 0.9f;      ///< the painted blotches of the stone (value and hue; tall stains on a wall)

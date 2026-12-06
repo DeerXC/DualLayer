@@ -2040,8 +2040,9 @@ void TestRainWater()
 void TestRainSettings()
 {
     const dl::RainSettings d;
-    CHECK(d.amount == 1.0f && d.density == 1.0f && d.rings == 1.0f && d.ringReach == 22.0f && d.wet == 1.0f &&
-          d.overcast == 0.6f && d.fog == 0.25f);
+    // B begins after the rain (6.11): a few drops, a cleared sky, little more fog; the stone stays wet
+    CHECK(d.amount == 1.0f && d.density == 0.15f && d.rings == 1.0f && d.ringReach == 22.0f && d.wet == 1.0f &&
+          d.overcast == 0.1f && d.fog == 0.08f);
     CHECK(d.slant == 0.5f && d.shelter == 1.0f && d.glow == 1.0f);
     CHECK(d.glowReach == 4.5f && d.fade == 0.025f && d.thinFrom == 8.0f && d.thinTo == 45.0f && d.thinKeep == 0.12f);
     CHECK(d.rills == 1.0f);
@@ -2217,7 +2218,9 @@ void TestRainSettings()
     v.lantern[2] = 3.0f;
     v.lantern[3] = 3.5f;
     v.seaLevel = -6.0f;
-    const dl::RainDropConstants cd = dl::MakeRainDrops(d, 1, false, v);
+    dl::RainSettings full; // the counts at a density of 1 (the default is the few drops after the rain)
+    full.density = 1.0f;
+    const dl::RainDropConstants cd = dl::MakeRainDrops(full, 1, false, v);
     CHECK(cd.view[0] == 1600.0f && cd.view[1] == 900.0f && cd.view[2] == 0.7f && cd.view[3] == -6.0f &&
           cd.fall[3] == 12.5f);
     CHECK(Near(cd.fall[0] * cd.fall[0] + cd.fall[1] * cd.fall[1] + cd.fall[2] * cd.fall[2], 1.0f, 1.0e-5f) &&
@@ -2267,14 +2270,14 @@ void TestRainSettings()
     CHECK(cdense.counts[0] == 2.0f * cd.counts[0] && cdense.counts[2] == 2.0f * cd.counts[2] &&
           cdense.counts[3] == 2.0f * cd.counts[3]);
     CHECK(dl::RainDropInstances(cdense) < 65535 * 2);
-    dl::RainSettings noRings;
+    dl::RainSettings noRings = full;
     noRings.rings = 0.0f;
     CHECK(dl::MakeRainDrops(noRings, 1, false, v).counts[3] == 0.0f &&
           dl::MakeRainDrops(noRings, 1, false, v).counts[0] == cd.counts[0]);
     dl::RainView dry = v;
     dry.seaLevel = -1.0e6f;
-    CHECK(dl::MakeRainDrops(d, 1, false, dry).counts[3] == 0.0f &&
-          dl::MakeRainDrops(d, 1, false, dry).counts[0] == cd.counts[0]);
+    CHECK(dl::MakeRainDrops(full, 1, false, dry).counts[3] == 0.0f &&
+          dl::MakeRainDrops(full, 1, false, dry).counts[0] == cd.counts[0]);
     CHECK(Near(dl::MakeRainDrops(half, 1, false, v).look[0], 0.5f * cd.look[0], 1.0e-6f));
     dl::RainSettings faint;
     faint.alpha = 0.5f;

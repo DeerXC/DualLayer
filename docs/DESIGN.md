@@ -7,7 +7,7 @@ What DualLayer is and why it is built this way. The code as built is in [Archite
 A third-person 3D exploration puzzle without combat, on one small harbour island at two moments:
 
 - **A, the past:** the last evening of the autumn fair, before a great storm. Low sun, a gold and violet sky, fair lights coming on, the people of the island at their stalls and doors.
-- **B, the present:** the same island twelve years later. A night of passing showers and stars over ruins, wild gardens and a few lit windows. The game starts here.
+- **B, the present:** the same island twelve years later. A clear night just after the rain, stars and moonlit clouds over ruins, wild gardens and a few lit windows. The game starts here.
 
 **Tab** moves the whole world between the two moments. What is done in A is what twelve years make of it in B, never the other way.
 
@@ -204,7 +204,8 @@ The numbers are in `[lighting]` of the config.
 | | A: the evening | B: the present |
 |---|---|---|
 | Light | low sun, peach light, lavender shade | moonlight, silver-blue light, indigo shade |
-| Weather | still air, long swell | passing showers, wet stone mirroring lamps |
+| Sky | blue overhead, pink and violet lower, gold at the horizon; sunset clouds | deep indigo, stars, tall clouds lit silver from the side |
+| Weather | still air, long swell | just after the rain: wet stone mirroring lamps, a calm sea mirroring the sky, a rare light shower |
 | Surfaces | dry stone, bunting, stalls | grey wood, rust, roof damage, tide line |
 | People | at stalls and doors | a few on the heights, twelve years older |
 
@@ -236,7 +237,7 @@ The target is the light of Japanese animated films: plain forms that glow. Backl
 
 ### 6.11 The weather of B
 
-Showers thicken and thin under a broken sky; the moon is never hidden long. Rain is sheltered by the moon's shadow map; the lantern's circle is dry. Weather never changes a solid or a rule.
+**After the rain (decided 2026-12-06).** The references wanted a starry night over a mirror sea, and the rain hid both. B now begins just after the rain: the sky has cleared, the stone is still wet and mirrors the lamps, and only a few drops of a passing shower fall (`[rain]`: density 0.15, overcast 0.1). The moon is never hidden long. Rain is sheltered by the moon's shadow map; the lantern's circle is dry. Weather never changes a solid or a rule.
 
 ### 6.12 Buildings as volumes
 
