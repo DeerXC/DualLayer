@@ -10,6 +10,7 @@ from ..geo import frame
 from .. import spec
 from ..mesh import P, plaster
 from .blocks import tone
+from . import kit as KIT
 from .tower import tower_shell
 
 PLASTER = [(0.88, 0.66, 0.38), (0.93, 0.84, 0.66), (0.85, 0.52, 0.40), (0.93, 0.80, 0.45), (0.80, 0.58, 0.52),
@@ -57,8 +58,9 @@ def drawn_box(mesh, role, c, size, ang, col, topcol=None, e=0.0, k=0.5):
         mesh.box(c, size, ang, col, topcol, e, k)
 
 
-def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay=2.0, ground_h=3.0, upper_h=3.0, shutter=None, wp=1.0):
-    """Windows on one wall from corner A to corner B_ (xy), outward normal nrm; with `door` a door in one bay of the ground floor."""
+def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay=2.0, ground_h=3.0, upper_h=3.0, shutter=None, wp=1.0, dressed=False):
+    """Windows on one wall from corner A to corner B_ (xy), outward normal nrm; with `door` a door in one bay of the ground floor; `dressed`: as parts/kit.py draws them
+    (the same draws from the generator, so the same windows lit and the same shutters)."""
     A = np.array(A); B_ = np.array(B_); L = np.linalg.norm(B_ - A)
     u = (B_ - A) / L
     nb = max(1, int((L - 0.8) / bay))
@@ -71,14 +73,21 @@ def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay=2.0, ground_h=3
         for k in range(nb):
             c = A + u * (off + k * bay)
             if s == 0 and k == doorbay:
+                dcol = tuple(np.array(P['wood']) * rng.uniform(0.7, 1.2))
+                if dressed:
+                    KIT.dressed_door(mesh, c, u, nrm, zb, dcol)
+                    continue
                 p0 = c - u * 0.55 + nrm * 0.04; p1 = c + u * 0.55 + nrm * 0.04
-                drawn(mesh, 'wood', (*p0, zb), (*p1, zb), (*p1, zb + 2.15), (*p0, zb + 2.15), tuple(np.array(P['wood']) * rng.uniform(0.7, 1.2)), 0, 0.3)
+                drawn(mesh, 'wood', (*p0, zb), (*p1, zb), (*p1, zb + 2.15), (*p0, zb + 2.15), dcol, 0, 0.3)
                 continue
             if rng.random() > wp:
                 continue
             wz = zb + 0.9 + (0.3 if s > 0 else 0.4)
             hw, hh = 0.42, 0.62
             lit = rng.random() < lit_p
+            if dressed:
+                KIT.dressed_window(mesh, c, u, nrm, wz, hw, hh, lit, LIT_WINDOW if lit else P['glass'], shutter if shutter is not None and rng.random() < 0.8 else None, frame, sill_col)
+                continue
             f0 = c - u * (hw + 0.09) + nrm * 0.035; f1 = c + u * (hw + 0.09) + nrm * 0.035
             drawn(mesh, 'stone', (*f0, wz - 0.08), (*f1, wz - 0.08), (*f1, wz + 2 * hh + 0.12), (*f0, wz + 2 * hh + 0.12), frame, 0, 0.3)
             p0 = c - u * hw + nrm * 0.06; p1 = c + u * hw + nrm * 0.06
@@ -200,8 +209,8 @@ def wall_foot(H, b, hole=None):
     return foot
 
 
-def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
-    """One building in one moment."""
+def house(mesh, b, t, moment, rng, lit_p, rr=1.0, dress=None):
+    """One building in one moment; `dress`, a generator of its own: the house is dressed (parts/kit.py)."""
     H = t['Hc']
     cs = corners(b)
     pad = b['pad']; eave = b['eave']
@@ -224,6 +233,10 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
         tower_shell(mesh, b, zbot, eave, col)
     else:
         mesh.prism([(c[0], c[1]) for c in cs], zbot, eave, col, col, 0.8, top=False)      # walls
+        if dress is not None:
+            for i in range(4):
+                c0 = np.array(cs[i]); u1 = np.array(cs[(i + 1) % 4]) - c0; u2 = np.array(cs[i - 1]) - c0
+                KIT.quoins(mesh, c0, u1 / np.linalg.norm(u1), u2 / np.linalg.norm(u2), pad + 0.6, eave - 0.3, tuple(np.array(P['stone']) * 1.08))
     ov = 0.28
     t_ = np.array([tx, ty]); n_ = np.array([-ty, tx])
     w_, d_ = b['w'], b['d']
@@ -292,6 +305,8 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
                             s_ = -L + (k + 0.5) * (2 * L / 5)
                             p0 = ctr + ax_ * s_ + cr * e; p1 = ctr + ax_ * s_
                             mesh.box(((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, eave + hh / 2), (0.12, 0.12, 0.12), 0, P['dark'])
+                if dress is not None:
+                    KIT.dressed_gable(mesh, ctr, ax_, cr, L, half, ov, eave, hh, rcol, ruined, pad + 0.3, dress)
                 with mesh.part('plaster'):
                     for sg in (-1, 1):      # gable ends in the wall colour
                         a = ctr + ax_ * L * sg - cr * half; bb = ctr + ax_ * L * sg + cr * half; r = ctr + ax_ * L * sg
@@ -299,6 +314,11 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
                     if rng.random() < 0.6:      # chimney
                         p = ctr + ax_ * rng.uniform(-L * 0.6, L * 0.6) + cr * rng.uniform(-0.3, 0.3)
                         mesh.box((p[0], p[1], eave + hh + 0.5), (0.55, 0.55, 1.4), ang, tuple(np.array(col) * 0.85), tuple(np.array(P['dark'])))
+                        if dress is not None:                                         # a cap on two stones and two pots
+                            drawn_box(mesh, 'stone', (p[0], p[1], eave + hh + 1.25), (0.72, 0.72, 0.1), ang, P['stone'])
+                            for sp in (-0.14, 0.14):
+                                q = p + ax_ * sp
+                                drawn_box(mesh, 'stone', (q[0], q[1], eave + hh + 1.42), (0.14, 0.14, 0.24), ang, (0.7, 0.42, 0.3))
     f = np.array(b['front'])
     sto = b['storeys']
     ground_h = (eave - pad) / sto
@@ -309,9 +329,9 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
     else:
         for (a, bb, nrm, dot) in faces:
             if dot > 0.7:
-                windows(mesh, a, bb, nrm, pad, sto, rng, lit_p, True, ground_h=ground_h, upper_h=ground_h, shutter=shut)
+                windows(mesh, a, bb, nrm, pad, sto, rng, lit_p, True, ground_h=ground_h, upper_h=ground_h, shutter=shut, dressed=dress is not None)
             elif abs(dot) < 0.3:
-                windows(mesh, a, bb, nrm, pad, sto, rng, lit_p * 0.5, False, bay=2.4, ground_h=ground_h, upper_h=ground_h, shutter=shut, wp=0.55)
+                windows(mesh, a, bb, nrm, pad, sto, rng, lit_p * 0.5, False, bay=2.4, ground_h=ground_h, upper_h=ground_h, shutter=shut, wp=0.55, dressed=dress is not None)
     for (a, bb, nrm, dot) in faces:      # plinth, floor bands and cornice on the front
         if dot > 0.7 and b['kind'] not in ('shed', 'church'):
             m = (a + bb) / 2; Lw = np.linalg.norm(bb - a); angf = math.atan2(*(bb - a)[::-1])
@@ -319,7 +339,12 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
             plinth(mesh, H, a, bb, nrm, pad, tuple(np.array(P['stone']) * 0.88))
             for s_ in range(1, sto):
                 drawn_box(mesh, 'plaster', (m[0] + nrm[0] * 0.08, m[1] + nrm[1] * 0.08, pad + s_ * ground_h), (Lw + 0.02, 0.18, 0.16), angf, lightc)
-            drawn_box(mesh, 'plaster', (m[0] + nrm[0] * 0.18, m[1] + nrm[1] * 0.18, eave - 0.12), (Lw + 0.3, 0.42, 0.26), angf, lightc)
+            if dress is None:
+                drawn_box(mesh, 'plaster', (m[0] + nrm[0] * 0.18, m[1] + nrm[1] * 0.18, eave - 0.12), (Lw + 0.3, 0.42, 0.26), angf, lightc)
+            else:                                                                     # a cornice of two steps: a deep band under a deeper one
+                o0, h0, o1, h1 = spec.KIT['cornice']
+                drawn_box(mesh, 'plaster', (m[0] + nrm[0] * o1 / 2, m[1] + nrm[1] * o1 / 2, eave - h0 - h1 / 2), (Lw + 0.1, o1, h1), angf, tone(lightc, 0.95))
+                drawn_box(mesh, 'plaster', (m[0] + nrm[0] * o0 / 2, m[1] + nrm[1] * o0 / 2, eave - h0 / 2), (Lw + 0.3, o0, h0), angf, lightc)
     if b['kind'] == 'house' and sto >= 2 and rng.random() < 0.28 and w_ > 4.8:      # a balcony on the front of some houses
         a, bb, nrm, _ = max(faces, key=lambda x: x[3])
         m = (a + bb) / 2

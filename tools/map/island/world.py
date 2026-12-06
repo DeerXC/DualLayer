@@ -84,7 +84,8 @@ def objects(t, blds, moment, sh):
             q1.hut_room(m, b, moment, rng)
             prepare.hut_shelf(m, moment)
         else:
-            houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
+            dress = np.random.default_rng(7000 + i) if np.hypot(b['c'][0] - spec.KIT_SAMPLE[0], b['c'][1] - spec.KIT_SAMPLE[1]) < 0.5 else None
+            houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random(), dress)
     q2.portal_static(m, t, moment)
     church.church_static(m, t, blds, moment)
     underground.tunnel(m, t, moment)
