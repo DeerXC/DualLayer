@@ -45,13 +45,23 @@ class House:
         self.balcony_floor = balcony_floor                     # the floor whose windows are doors onto one balcony across the front
         self.west_pad = west_pad                               # how far the wall runs on to the west, into the shared wall with the next house
         self.chimney_u = chimney_u
+        self.u0, self.u1 = -self.w / 2 - west_pad, self.w / 2           # the wall from end to end, the shared wall with it
+        self.joined = {-1: 0.0, 1: 0.0}                        # to what height each end is a wall shared with the next house (set by join); 0: free
         self.frame = Matrix.Translation((*self.front, PAD)) @ Matrix.Rotation(self.angle, 4, "Z")
 
 
-HOUSES = [
-    House("west", -20.5, -15.0, -22.19, 3.7, 2.95, 4, (0.94, 0.83, 0.58), "shop", 17),
-    House("store", -14.6, -9.6, -21.17, 4.2, 2.85, 3, (0.80, 0.47, 0.42), "store", 23, balcony_floor=0, west_pad=0.5, chimney_u=-1.2),
+HOUSES = [                                         # the eaves as the plan has them: the west house spec.QUAY_WEST (12.5), the store QUAY_ROW_EAVE[3] (10.0)
+    House("west", -20.5, -15.0, -22.19, 3.7, 2.93, 3, (0.94, 0.83, 0.58), "shop", 17),
+    House("store", -14.6, -9.6, -21.17, 4.2, 2.90, 2, (0.80, 0.47, 0.42), "store", 23, balcony_floor=0, west_pad=0.5, chimney_u=-1.2),
 ]
+
+
+def join(west, east):
+    """Two houses of the row wall to wall: the shared wall is shared as high as the lower of them; above it the taller one has a free corner."""
+    west.joined[1] = east.joined[-1] = min(west.h, east.h)
+
+
+join(HOUSES[0], HOUSES[1])
 
 # ---------------------------------------------------------------------------------------------------- the palette (sRGB), DESIGN 6.9
 PAINT = (0.93, 0.89, 0.80)         # the painted frames and bands, a warm lime white
@@ -225,20 +235,21 @@ def lamp(b, M, u, g):
 
 
 def bands(b, M, house):
-    """Painted bands: the base, a band at each floor, quoins at the corners; the stepped cornice under the eave."""
-    w, h = house.w, house.h
-    b.box(M["base"], -w / 2 - house.west_pad, w / 2, -0.03, 0.0, -0.3, 0.9)
+    """Painted bands: the base, a band at each floor and the stepped cornice, from end to end of the wall (up to the next house's wall, so that the row reads
+    as one mass); quoins only where a corner is free: on a shared wall none, or only above the lower neighbour's eave."""
+    u0, u1, h = house.u0, house.u1, house.h
+    b.box(M["base"], u0, u1, -0.03, 0.0, -0.3, 0.9)
     for f in range(house.upper + 1):
         z = house.ground_h + f * house.storey - 0.12
-        b.box(M["paint"], -w / 2, w / 2, -0.02, 0.0, z, z + 0.22)
-    z, k = 0.9, 0
-    while z < h - 0.6:                                                                              # quoins, long and short in turn
-        for s in (-1, 1):
+        b.box(M["paint"], u0, u1, -0.02, 0.0, z, z + 0.22)
+    for s, edge in ((-1, u0), (1, u1)):
+        z, k = max(0.9, house.joined[s] + 0.3 if house.joined[s] else 0.9), 0
+        while z < h - 0.6:                                                                          # quoins, long and short in turn
             reach = 0.42 if k % 2 == 0 else 0.28
-            b.box(M["paint"], s * w / 2 - (reach if s > 0 else 0), s * w / 2 + (reach if s < 0 else 0), -0.012, 0.0, z, z + 0.38)
-        z += 0.42
-        k += 1
-    kit.cornice(b, M, w + 0.02, h)
+            b.box(M["paint"], min(edge, edge - s * reach), max(edge, edge - s * reach), -0.012, 0.0, z, z + 0.38)
+            z += 0.42
+            k += 1
+    kit.cornice(b, M, u1 - u0 + 0.02, h, centre=(u0 + u1) / 2)
 
 
 def build_house(M, house):
@@ -258,7 +269,7 @@ def build_house(M, house):
         store_front(b, M, house, arches, doors, rng)
     bands(b, M, house)
     h = house.h
-    kit.roof(b, M, house.w + 0.12, D, h, PITCH, OVERHANG, 0.07, rng)
+    kit.roof(b, M, house.u1 - house.u0 + 0.12, D, h, PITCH, OVERHANG, 0.07, rng, centre=(house.u0 + house.u1) / 2)
     cu = house.chimney_u
     b.box(M["paint"], cu - 0.3, cu + 0.3, D * 0.6, D * 0.6 + 0.5, h, h + 2.5)                       # a chimney with a little roof of its own
     b.box(M["tile_b"], cu - 0.4, cu + 0.4, D * 0.6 - 0.1, D * 0.6 + 0.6, h + 2.5, h + 2.58)
@@ -267,7 +278,7 @@ def build_house(M, house):
         kit.bougainvillea(b, M, house.w / 2 - 0.25, 0.0, 0.0, house.ground_h + 1.9, rng, spread=1.0)
         kit.laundry(b, M, -house.w / 2 + 0.4, house.w / 2 - 0.4, house.ground_h + 2 * house.storey - 0.25, rng, list(CLOTHS))
     else:
-        kit.downpipe(b, M, house.w / 2 - 0.12, h)
+        kit.downpipe(b, M, house.u0 + 0.06, h)                                                   # on the line of the shared wall: it hides the joint
     b.objects(house.name, smooth=("leaf", "leaf_dark", "geranium", "bougainvillea"))
 
 
@@ -283,7 +294,7 @@ def clear_blockout_under(house):
         kill = []
         for f in bm.faces:
             c = inv @ (ob.matrix_world @ f.calc_center_median())
-            if -house.w / 2 - house.west_pad - 0.3 < c.x < house.w / 2 + 0.3 and -1.2 < c.y < D + 0.6 and c.z > 0.15:
+            if house.u0 - 0.3 < c.x < house.u1 + 0.3 and -1.2 < c.y < D + 0.6 and c.z > 0.15:
                 kill.append(f)
         bmesh.ops.delete(bm, geom=kill, context="FACES")
         bm.to_mesh(me); bm.free()

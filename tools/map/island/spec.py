@@ -52,6 +52,7 @@ VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0)]       # the north-west lookout (overl
 # --- the second street (docs/DESIGN.md 14, map v5): roofs that are walked, the ruins of B, the crate ladder of A, the raft at the pier end
 CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3, ledge=1.7)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
 SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house beside the sea stair: a roof terrace level with the lane
+QUAY_WEST = dict(eave=12.5)                                           # the west house of the quay row, over the quay: a storey over its row, the step of the slice's look (docs/SLICE.md)
 FALLEN_B = ('corner', 'shed2', 'shed3')            # the buildings of the quay row the storm brought down in B, by tag (parts/ruins.py): what leans on them is gone too
 SHEDS = [(23.0, 28.0), (28.4, 33.4), (33.8, 38.6)]                  # the three boat sheds; the east one has fallen in B (a ramp from the quay to the roofs)
 EAST_SHED_RAMP = dict(v0=-3.6, v1=5.0, u0=0.0, u1=2.4)               # the ramp: from the quay (v is the depth into the shed from its front), the side of the shed it takes

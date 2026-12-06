@@ -169,7 +169,7 @@ def window(b, M, x, z, w, h, reveal, frame, shutters, rng, box=False):
             b.sphere(M["leaf"], (pu, -0.36, z - 0.05 - 0.06 * (k % 3)), 0.06)
 
 
-def roof(b, M, w, d, h, pitch, overhang, sag, rng, tile=0.21):
+def roof(b, M, w, d, h, pitch, overhang, sag, rng, tile=0.21, centre=0.0):
     """A low-pitched roof of half-round tiles, its ridge along the front: a board under each slope, rows of tiles running down it with their ends showing at the
     eave, a row of ridge tiles; the ridge and the eaves sag a little in the middle."""
     rise = (d / 2 + overhang) * math.tan(pitch)
@@ -177,7 +177,7 @@ def roof(b, M, w, d, h, pitch, overhang, sag, rng, tile=0.21):
     for v_edge in (-overhang, d + overhang):
         dirv = 1.0 if v_edge < 0 else -1.0
         for k in range(n):
-            u = -w / 2 + (k + 0.5) * w / n
+            u = centre - w / 2 + (k + 0.5) * w / n
             s = sag * math.sin(math.pi * (k + 0.5) / n)
             a = Vector((u, v_edge, h - s * 0.4))
             r_ = Vector((u, d / 2, h + rise - s))
@@ -188,16 +188,16 @@ def roof(b, M, w, d, h, pitch, overhang, sag, rng, tile=0.21):
             else:
                 b.tube(M["tile_b"], a + Vector((0, -0.04 * dirv, 0.07)), r_ + Vector((0, 0, 0.08)), w / n * 0.55, n=6)
     for k in range(n):
-        u0 = -w / 2 + k * w / n
+        u0 = centre - w / 2 + k * w / n
         s = sag * math.sin(math.pi * (k + 0.5) / n)
         b.tube(M["tile_b"], (u0 - 0.02, d / 2, h + rise - s + 0.1), (u0 + w / n + 0.02, d / 2, h + rise - s + 0.1), 0.13, n=7)
 
 
-def cornice(b, M, w, h, steps=((0.10, 0.10), (0.18, 0.08), (0.26, 0.08), (0.34, 0.06))):
+def cornice(b, M, w, h, steps=((0.10, 0.10), (0.18, 0.08), (0.26, 0.08), (0.34, 0.06)), centre=0.0):
     """The cornice under the eave: a run of steps each further out than the one below, painted."""
     z = h
     for out, tall in steps[::-1]:
-        b.box(M["paint"], -w / 2, w / 2, -out, 0.0, z - tall, z)
+        b.box(M["paint"], centre - w / 2, centre + w / 2, -out, 0.0, z - tall, z)
         z -= tall
 
 
