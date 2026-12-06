@@ -294,3 +294,87 @@ def plank_doors(b, M, mat, u0, u1, v, z0, z1, rng, width=0.16):
         b.box(mat, u0 + 0.05, u1 - 0.05, v - 0.03, v, zz, zz + 0.14)
         b.box(M["iron"], u0 + 0.05, u0 + 0.6, v - 0.04, v - 0.03, zz + 0.04, zz + 0.10)
         b.box(M["iron"], u1 - 0.6, u1 - 0.05, v - 0.04, v - 0.03, zz + 0.04, zz + 0.10)
+
+
+# ---------------------------------------------------------------------------------------------------- the quay
+def bollard(b, M, x, y, z, rope=None, rng=None):
+    """A cast-iron bollard: a plate let into the stone, a body narrowing to a waist and a flared head with a rim; `rope` (an angle in radians) a mooring line
+    leaving it toward the water, with a few turns round the waist."""
+    b.tube(M["iron"], (x, y, z - 0.02), (x, y, z + 0.04), 0.27, n=12)
+    b.tube(M["iron"], (x, y, z + 0.04), (x, y, z + 0.36), 0.20, n=14, r2=0.15)
+    b.tube(M["iron"], (x, y, z + 0.36), (x, y, z + 0.47), 0.15, n=14, r2=0.25)
+    b.tube(M["iron"], (x, y, z + 0.47), (x, y, z + 0.55), 0.26, n=14)
+    b.tube(M["iron_grey"], (x, y, z + 0.55), (x, y, z + 0.57), 0.2, n=14)
+    if rope is not None:
+        for k in range(3):                                                                                  # turns round the waist
+            b.tube(M["rope"], (x - 0.17, y, z + 0.30 + 0.05 * k), (x + 0.17, y, z + 0.32 + 0.05 * k), 0.025, n=5)
+            b.tube(M["rope"], (x, y - 0.17, z + 0.31 + 0.05 * k), (x, y + 0.17, z + 0.33 + 0.05 * k), 0.025, n=5)
+        d = Vector((math.cos(rope), math.sin(rope), 0.0))
+        pts = [Vector((x, y, z + 0.33)) + d * (0.2 + 1.4 * t) + Vector((0, 0, -0.9 * t * t)) for t in (k / 6 for k in range(7))]
+        for a, c in zip(pts, pts[1:]):
+            b.tube(M["rope"], a, c, 0.028, n=5)
+
+
+def coil(b, M, x, y, z, r=0.32, turns=4):
+    """A coil of rope lying on the stone: rings a little smaller and higher each turn."""
+    for k in range(turns):
+        rr = r - k * 0.045
+        n = 14
+        pts = [Vector((x + rr * math.cos(2 * math.pi * i / n), y + rr * math.sin(2 * math.pi * i / n), z + 0.03 + 0.04 * k)) for i in range(n + 1)]
+        for a, c in zip(pts, pts[1:]):
+            b.tube(M["rope"], a, c, 0.03, n=5)
+
+
+def quay_lamp(b, M, x, y, z, height):
+    """A lamp of the quay as the harbour's are cast (blocks.street_lamp of the generator): a plinth, a round post narrowing upward, a collar, a lantern of four
+    panes wider at its top, a pointed cap and a knob; here with a scroll under the collar and a ladder bar for the lamplighter."""
+    top = z + height
+    b.tube(M["iron"], (x, y, z), (x, y, z + 0.35), 0.16, n=8, r2=0.12)
+    b.tube(M["iron"], (x, y, z + 0.35), (x, y, top), 0.06, n=10, r2=0.042)
+    b.tube(M["iron"], (x, y, top - 0.08), (x, y, top), 0.085, n=10)
+    for s in (-1, 1):                                                                                      # the scrolls
+        pts = [Vector((x + s * (0.05 + 0.12 * math.sin(a)), y, top - 0.5 + 0.4 * (1 - math.cos(a)))) for a in (math.pi / 2 * k / 5 for k in range(6))]
+        for a, c in zip(pts, pts[1:]):
+            b.tube(M["iron"], a, c, 0.012, n=4)
+    b.tube(M["iron"], (x - 0.3, y, top - 0.75), (x + 0.3, y, top - 0.75), 0.015, n=4)                        # the ladder bar
+    b.tube(M["lamp_glass"], (x, y, top), (x, y, top + 0.42), 0.12, n=4, r2=0.17)
+    b.tube(M["iron"], (x, y, top + 0.42), (x, y, top + 0.47), 0.2, n=4)
+    b.tube(M["iron"], (x, y, top + 0.47), (x, y, top + 0.7), 0.25, n=4, r2=0.01)
+    b.tube(M["iron"], (x, y, top + 0.68), (x, y, top + 0.8), 0.025, n=5, r2=0.012)
+
+
+def crates(b, M, x, y, z, ang, rng, n=4):
+    """Fish crates of slatted wood stacked two or three high, each a little turned on the one under it."""
+    rot = Matrix.Rotation(ang, 4, "Z")
+    for k in range(n):
+        col, row = divmod(k, 2) if n > 2 else (k, 0)
+        lift = row * 0.27
+        c = Matrix.Translation((x, y, z)) @ rot @ Matrix.Translation((col * 0.62, 0.0, lift)) @ Matrix.Rotation(rng.uniform(-0.12, 0.12), 4, "Z")
+        mat = M["crate"] if rng.random() < 0.6 else M["crate_b"]
+        for (cx, cy, sx, sy) in ((0.0, -0.19, 0.58, 0.02), (0.0, 0.19, 0.58, 0.02), (-0.28, 0.0, 0.02, 0.38), (0.28, 0.0, 0.02, 0.38)):
+            for zz in (0.04, 0.13, 0.21):
+                b.cube(mat, c @ Matrix.Translation((cx, cy, zz)), (sx, sy, 0.06))
+        b.cube(mat, c @ Matrix.Translation((0.0, 0.0, 0.012)), (0.56, 0.36, 0.024))
+
+
+def net_heap(b, M, x, y, z, rng, r=0.7):
+    """A heap of drying net with its cork floats: soft lumps, flattened, and a row of floats along its edge."""
+    for _ in range(14):
+        o = Vector((rng.gauss(0, 0.45), rng.gauss(0, 0.3), 0.0)) * r
+        s = rng.uniform(0.18, 0.32) * r / 0.7
+        b.sphere(M["net"], (x + o.x, y + o.y, z + s * 0.4), s, subdiv=2)
+    for k in range(9):
+        a = k / 9 * 2 * math.pi
+        b.sphere(M["float"], (x + math.cos(a) * r * 0.9, y + math.sin(a) * r * 0.6, z + 0.1), 0.07, subdiv=1)
+
+
+def bench(b, M, x, y, z, ang):
+    """A bench of slats on two cast-iron ends, against a wall."""
+    rot = Matrix.Translation((x, y, z)) @ Matrix.Rotation(ang, 4, "Z")
+    for k in range(3):
+        b.cube(M["bench"], rot @ Matrix.Translation((0.0, -0.15 + k * 0.13, 0.45)), (1.6, 0.1, 0.04))
+    for k in range(2):
+        b.cube(M["bench"], rot @ Matrix.Translation((0.0, 0.2, 0.62 + k * 0.14)) @ Matrix.Rotation(-0.25, 4, "X"), (1.6, 0.03, 0.1))
+    for s in (-0.7, 0.7):
+        b.cube(M["iron"], rot @ Matrix.Translation((s, 0.0, 0.22)), (0.05, 0.45, 0.44))
+        b.cube(M["iron"], rot @ Matrix.Translation((s, 0.22, 0.6)), (0.05, 0.04, 0.4))

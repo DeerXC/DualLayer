@@ -63,6 +63,9 @@ HOUSES = [
 # house, its depth, the springing of the arch and the top, all in metres over the sea. It leans on the corner house, which falls in B: it is of A only.
 ARCH = dict(o=(-8.111, -20.571), t=(0.992, 0.129), gap=3.068, overlap=0.2, depth=2.0, spring=6.891, top=9.5, zbot=0.7, corner_eave=7.3,
             wash=(0.80, 0.82, 0.68))
+# the quay: its face y = -26 - 0.0035 (x - 11)^2 (terrain.quay_face) at 1.0 m over the sea (spec.QUAY_Z); the bollards and the lamp where the plan
+# puts them (harbour.py: a bollard every 6.5 m from x -20, 0.7 m in from the face; spec.QUAY_LAMPS: every 11 m from x -18, 3 m in, the lantern 2.9 m up)
+QUAY = dict(z=1.0, bollards=(-20.0, -13.5, -7.0), bollard_in=0.7, lamps=(-18.0, -7.0), lamp_in=3.0, lamp_h=2.9)
 # passage_w, the stair under it to the lower lane (its line and heights in the plan: x -8.0 from y -22.06 at 1.00 m to y -10.80 at 7.37 m)
 PASSAGE = dict(x=-8.0, y0=-22.06, z0=1.00, y1=-10.80, z1=7.37, width=2.8, rise=0.17)
 
@@ -84,6 +87,11 @@ DOOR = (0.22, 0.27, 0.22)
 STORE_DOOR = (0.40, 0.50, 0.56)    # the boat store's planks, a sea-faded blue
 GLASS = (0.10, 0.12, 0.15)
 STONE = (0.74, 0.70, 0.63)
+ROPE = (0.78, 0.68, 0.50)
+LAMP_GLASS = (0.98, 0.86, 0.55)    # lit in A
+CRATE, CRATE_B = (0.62, 0.48, 0.32), (0.44, 0.56, 0.62)
+NET, FLOAT = (0.46, 0.50, 0.44), (0.82, 0.52, 0.30)
+BENCH = (0.30, 0.42, 0.34)
 STEP = (0.66, 0.63, 0.58)          # the grey stone of the steps (the slipways of Portofino)
 STEP_NOSE = (0.76, 0.73, 0.67)     # their noses, worn paler
 TILE = (0.66, 0.36, 0.24)
@@ -109,6 +117,8 @@ def materials():
              iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY), awning=kit.stripes("awning", AWNING[0], AWNING[1], 0.25),
              geranium=kit.flat("geranium", GERANIUM, 0.15, 9.0), bougainvillea=kit.flat("bougainvillea", BOUGAINVILLEA, 0.15, 5.0),
              step=kit.flat("step", STEP, 0.12, 3.0), step_nose=kit.flat("step_nose", STEP_NOSE, 0.1, 6.0),
+             rope=kit.flat("rope", ROPE, 0.1, 8.0), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), crate=kit.flat("crate", CRATE, 0.12, 7.0),
+             crate_b=kit.flat("crate_b", CRATE_B, 0.12, 7.0), net=kit.flat("net", NET, 0.2, 6.0), float=kit.flat("float", FLOAT, 0.1), bench=kit.flat("bench", BENCH, 0.08),
              leaf=kit.flat("leaf", LEAF, 0.2, 9.0), leaf_dark=kit.flat("leaf_dark", LEAF_DARK, 0.25, 4.0), trunk=kit.flat("trunk", TRUNK))
     for name, colour in CLOTHS.items():
         M[name] = kit.flat(name, colour, 0.05)
@@ -373,6 +383,66 @@ def build_passage(M):
     b.objects("passage")
 
 
+def quay_face(x):
+    return -26.0 - 0.0035 * (x - 11.0) ** 2
+
+
+def in_front(house, u, out):
+    """(x, y) of the point `u` along a house's front and `out` metres out from it, and the house's turn."""
+    c, sn = math.cos(house.angle), math.sin(house.angle)
+    return house.front[0] + c * u + sn * out, house.front[1] + sn * u - c * out
+
+
+def quay_props():
+    """Where the props of the quay stand: (kind, x, y, extra). The bollards and the lamp are the plan's; the rest stands within 1.5 m of a front, out of the
+    way along the quay."""
+    Q, (west, store) = QUAY, HOUSES
+    out = [("bollard", x, quay_face(x) + Q["bollard_in"], None) for x in Q["bollards"]]
+    out += [("lamp", x, quay_face(x) + Q["lamp_in"], None) for x in Q["lamps"]]
+    out.append(("bench",) + in_front(west, -1.95, 0.35) + (west.angle,))
+    out.append(("crates",) + in_front(store, -2.25, 0.55) + (store.angle,))
+    out.append(("net",) + in_front(store, -0.35, 1.0) + (None,))
+    return out
+
+
+def build_quay(M):
+    """The props of the quay in front of the slice: three bollards (a line from the middle one to the water, a coil of rope by the first), two lamps, a bench
+    against the west house, fish crates and a heap of net before the boat store."""
+    rng = random.Random(53)
+    b = kit.Builder(Matrix.Identity(4))
+    z = QUAY["z"]
+    for kind, x, y, extra in quay_props():
+        if kind == "bollard":
+            kit.bollard(b, M, x, y, z, rope=(-math.pi / 2 - 0.25) if x == QUAY["bollards"][1] else None)
+            if x == QUAY["bollards"][0]:
+                kit.coil(b, M, x + 0.75, y + 0.35, z)
+        elif kind == "lamp":
+            kit.quay_lamp(b, M, x, y, z, QUAY["lamp_h"])
+        elif kind == "bench":
+            kit.bench(b, M, x, y, z, extra)
+        elif kind == "crates":
+            kit.crates(b, M, x, y, z, extra, rng, n=5)
+        elif kind == "net":
+            kit.net_heap(b, M, x, y, z, rng)
+    b.objects("quay", smooth=("net", "float"))
+
+
+def clear_blockout_props(blockout):
+    """Takes out the blockout's bollards and lamps of the quay that the art replaces."""
+    spots = [(x, y, 0.4, 0.8) for kind, x, y, _ in quay_props() if kind == "bollard"]
+    spots += [(x, y, 0.35, QUAY["lamp_h"] + 1.0) for kind, x, y, _ in quay_props() if kind == "lamp"]
+    for ob in blockout:
+        me = ob.data
+        bm = bmesh.new(); bm.from_mesh(me)
+        kill = []
+        for f in bm.faces:
+            w = ob.matrix_world @ f.calc_center_median()
+            if any(math.hypot(w.x - x, w.y - y) < r and QUAY["z"] + 0.01 < w.z < QUAY["z"] + h for x, y, r, h in spots):
+                kill.append(f)
+        bmesh.ops.delete(bm, geom=kill, context="FACES")
+        bm.to_mesh(me); bm.free()
+
+
 def clear_blockout_arch(blockout):
     """Takes out the blockout under the house on the arch and the treads of passage_w (its ground and its ribbon), which the art replaces."""
     inv = arch_frame().inverted()
@@ -459,6 +529,8 @@ def main():
     clear_blockout_arch(blockout)
     build_arch(M)
     build_passage(M)
+    clear_blockout_props(blockout)
+    build_quay(M)
     render(out_png)
     if len(args) > 2:
         bpy.ops.wm.save_as_mainfile(filepath=args[2])
