@@ -30,9 +30,9 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                seed=7300, back_up=0.5,            # the plan's own generator for the roofs (lots.terraces); the chance of a back cell a storey higher
                loggia=dict(p=0.5, width=0.95, gap=0.35, sill=0.9, head=0.35, depth=1.1),     # arched openings across the top storey of the front of some houses
                balcony=dict(p=0.6, out=0.6, width=1.5, rail=0.95),                     # a balcony before one door of the first floor of some houses
-               colours=[(0.95, 0.89, 0.74), (0.93, 0.78, 0.50), (0.94, 0.74, 0.70), (0.72, 0.81, 0.86), (0.93, 0.91, 0.86), (0.96, 0.86, 0.56),
-                        (0.95, 0.76, 0.60), (0.78, 0.83, 0.72)],                                  # lime wash: cream, ochre, pink, pale blue, white, yellow, peach, sage
-               white=(0.95, 0.93, 0.88),
+               colours=[(0.97, 0.94, 0.86), (0.95, 0.86, 0.68), (0.96, 0.85, 0.82), (0.82, 0.88, 0.92), (0.96, 0.95, 0.92), (0.97, 0.91, 0.72),
+                        (0.86, 0.90, 0.82), (0.90, 0.86, 0.91)],                                  # lime wash, pale and a little cool (the sun of A warms it): cream, ochre, pink, blue, white, yellow, sage, lilac
+               white=(0.97, 0.96, 0.93),
                shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
 TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's): what a nest under a roof sits on
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0)

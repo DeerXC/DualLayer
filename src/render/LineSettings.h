@@ -23,13 +23,13 @@ struct LineSettings
 {
     float amount = 1.0f;      ///< 0 .. 1: how much of the line is laid over the picture (0: no line)
     float width = 2.0f;       ///< 0.5 .. 6: pixels (at 1080 high): the outline
-    float creaseWidth = 1.2f; ///< 0.5 .. 6: pixels (at 1080 high): the inner edge
-    float silhouette = 6.0f;  ///< 2 .. 40: how far a pixel must stand in front of its neighbours to be on an outline
-    float crease = 30.0f;     ///< 10 .. 80: degrees: an inner edge starts here and is full 15 more (a 50 turn draws)
-    float fadeNear = 40.0f;   ///< UNITS: metres: the inner edges start to fade here
-    float fadeFar = 70.0f;    ///< UNITS: metres: and are gone here; the outlines thin from here to five times it
+    float creaseWidth = 0.8f; ///< 0.5 .. 6: pixels (at 1080 high): the inner edge
+    float silhouette = 10.0f; ///< 2 .. 40: how far a pixel must stand in front of its neighbours to be on an outline
+    float crease = 55.0f;     ///< 10 .. 80: degrees: an inner edge starts here and is full 15 more (a 50 turn draws)
+    float fadeNear = 18.0f;   ///< UNITS: metres: the inner edges start to fade here
+    float fadeFar = 45.0f;    ///< UNITS: metres: and are gone here; the outlines thin from here to five times it
     float farAlpha = 0.3f;    ///< 0 .. 1: the strength of an outline at five times fadeFar
-    float local = 0.35f;      ///< 0 .. 1: how much of the picture's own colour is in the line (0: the moment's)
+    float local = 0.55f;      ///< 0 .. 1: how much of the picture's own colour is in the line (0: the moment's)
 };
 
 inline float LineClamp(float v, float lo, float hi, float fallback)
