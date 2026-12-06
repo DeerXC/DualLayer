@@ -284,6 +284,12 @@ class Models
     void DrawLines(ID3D11DeviceContext* context, int layer, const DirectX::XMMATRIX& projection);
     /// The shader view of a depth texture of a picture (nullptr when it cannot be read in a shader).
     ID3D11ShaderResourceView* DepthViewOf(ID3D11Resource* depth);
+    /// Copies the picture that is bound and its depth for the water to reflect (shaders/reflect.hlsli) and binds the
+    /// copies to t3 and t4 (s1 the sampler). The bound picture is read as it is, so this comes after everything opaque
+    /// and before the water. False (the copies are unbound: the water keeps its sky) when they cannot be made.
+    bool CopyForReflection(ID3D11DeviceContext* context);
+    /// Unbinds the copies of CopyForReflection.
+    void UnbindReflection(ID3D11DeviceContext* context);
     bool CreateRainResources();
     /// The rain of B over the picture that is bound (6.11): the drops, then the rings on the ground, after everything
     /// else. The frame buffer must hold the frame of B (the shadow map and the lamps are read from it). Nothing is
@@ -387,6 +393,12 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Resource> m_screenDepth; // the depth texture that m_screenDepthView belongs to
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_screenDepthView;
     bool m_lineDepthWarned = false; // the log says once that the depth cannot be read
+    // ---- the copies of the picture and its depth that the water reflects (CopyForReflection)
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectColour;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectColourView;
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectDepth;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectDepthView;
+    bool m_reflectWarned = false; // the log says once that the picture cannot be copied
     // ---- the rain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rainPixelShader; // the rings on the ground
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rainBuffer;

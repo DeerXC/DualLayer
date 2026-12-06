@@ -99,6 +99,8 @@ The model shader lights a surface with sky light, the sun or moon with its shado
 
 The depth buffers have a depth view and a shader view, so full-screen passes can read depth without a copy.
 
+- **Reflections** (`shaders/reflect.hlsli`, `MarchReflection` in `models.hlsl`): before the water, `Models::CopyForReflection` copies the picture and its depth (the water cannot read the target it draws into, nor the depth that tests it); each pixel of lying water walks its reflected ray through the copy in 24 growing steps, halves the last one five times, and adds the colour found after `Finish`, as it is already graded. A miss keeps the sky. Timed as `water` in the title bar.
+
 - **Ink lines** (`shaders/lines.hlsl`): an outline where a pixel stands in front of its neighbours by more than a plane explains; an inner edge where faces turn by about 30 degrees.
 - **Sky** (`shaders/sky.hlsli`, read by `PSSky`): painted clouds on a plane 900 m up, lit by reading the noise again toward the light; low banks from 3D value noise read on the direction round the horizon (no seam), squashed upright and lit by reading the density again toward the light; stars from a hashed grid of cells on the ray, a falling star per hashed period and the Milky Way as a band along a great circle (B only). `SkyContent` in `models.hlsl` puts it together for the sky and for the sea, which reads it along the reflected ray. Pure functions, run as C++ by `test_style.cpp`.
 - **Rain** (`shaders/rain_drops.hlsl`, `rain.hlsl`, B only): instanced quads made from vertex ids, fixed in the world; a second pass adds rings, rills and shelter read from the moon's shadow map.

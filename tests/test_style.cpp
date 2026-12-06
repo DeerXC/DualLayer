@@ -42,11 +42,15 @@
 //      banked low and the sky open overhead, the light of a cloud in its painted steps, a sky with no cloud left as it
 //      was, the stars a few in a hundred rays and only a pixel or two wide, the falling star only in its short run, and
 //      the keys of [lighting] that feed it
+//  13. the reflections in the water (6.6): shaders/reflect.hlsli as C++: its near and far planes those of Projection.h,
+//      its depth the inverse of the perspective, a walk that reaches past the fog with fine first steps, a thickness
+//      that a step cannot jump over, and no reflection at the edge of the screen
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "render/LightingSettings.h"
 #include "render/LineSettings.h"
+#include "render/Projection.h"
 #include "render/RainSettings.h"
 
 #include <algorithm>
@@ -67,6 +71,7 @@
 #include "../shaders/lines_blend.hlsli"
 #include "../shaders/rain.hlsli"
 #include "../shaders/sky.hlsli"
+#include "../shaders/reflect.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -2943,6 +2948,37 @@ void TestSky()
     CHECK(read.starsB == 0.4f && read.skyCloudsA == 0.5f && read.skyCloudsB == 1.0f); // 7 is pulled in to 1
 }
 
+// 13. the reflections in the water (6.6)
+void TestReflect()
+{
+    CHECK(SSR_NEAR == dl::kNearPlane && SSR_FAR == dl::kFarPlane);
+    // the depth of the depth buffer back to metres: the perspective of Projection.h, undone, at the near plane, 7 m and
+    // the far plane
+    const float n = dl::kNearPlane;
+    const float f = dl::kFarPlane;
+    const float distances[3] = {n, 7.0f, f};
+    for (const float z : distances)
+    {
+        const float d = f / (f - n) - f * n / ((f - n) * z);
+        CHECK(std::abs(SsrLinearDepth(d) - z) < z * 1.0e-3f);
+    }
+    // the walk: its first step a hand's breadth, its reach past the far half of the view (where the fog is thick), and
+    // no step longer than what SsrThickness takes a thing to be
+    float reach = 0.0f;
+    bool thickEnough = true;
+    for (int i = 0; i < SSR_STEPS; ++i)
+    {
+        reach += SsrStep(i);
+        thickEnough = thickEnough && SsrThickness(SsrStep(i)) >= SsrStep(i);
+    }
+    std::printf("reflect: %d steps from %.2f m reach %.0f m, the last %.1f m long\n", SSR_STEPS,
+                static_cast<double>(SsrStep(0)), static_cast<double>(reach), static_cast<double>(SsrStep(SSR_STEPS - 1)));
+    CHECK(SsrStep(0) <= 0.2f && reach > 0.5f * dl::kFarPlane && thickEnough);
+    // the edge of the screen: nothing there, all of it inside
+    CHECK(SsrEdgeFade(0.0f, 0.5f) == 0.0f && SsrEdgeFade(0.5f, 1.0f) == 0.0f && SsrEdgeFade(0.5f, 0.5f) == 1.0f);
+    CHECK(SsrEdgeFade(0.05f, 0.5f) > 0.0f && SsrEdgeFade(0.05f, 0.5f) < 1.0f);
+}
+
 int main()
 {
     TestLamp();
@@ -2958,6 +2994,7 @@ int main()
     TestRainSettings();
     TestLines();
     TestSky();
+    TestReflect();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

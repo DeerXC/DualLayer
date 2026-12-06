@@ -1,6 +1,7 @@
 // models.hlsl - the cube, the sphere, the cylinder, the torus and the floor: one directional light, a little sky light.
 // Slots:   b0 Frame (the camera and the light, once per frame), b1 Object (once per draw call), b2 Lamps (the point lights of the
-//          moment, once per moment); t0 and s0 the shadow map and its comparison sampler.
+//          moment, once per moment); t0 and s0 the shadow map and its comparison sampler; t3, t4 and s1 the copy of the picture
+//          and of its depth that the water reflects (reflect.hlsli), bound for the water only.
 // Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour and the
 //          back buffer is written through an sRGB view. Do not apply a gamma curve here.
 //          Since M2 the light colour, the light direction and the sky colours come from the theme of the layer being drawn (themes are never mixed).
@@ -12,7 +13,7 @@
 //          hand them to the same PSMain, so a baked box looks exactly like a box drawn alone.
 // Water:   knobs.x from 2 on is water (src/scene/SceneData.h kMatWater ..), drawn after everything else with blending
 //          (render/Models.cpp): its glow (knobs.w) is then its opacity. Still water and the sea move with waves (a sum of
-//          travelling sines turns the normal of the surface), mirror the sky by the Fresnel term, catch the sun as a glint,
+//          travelling sines turns the normal of the surface), mirror the sky and the town by the Fresnel term, catch the sun as a glint,
 //          and are seen into where one looks down. Running water streaks along its flow and falls white. Foam breaks into
 //          moving flecks. The wet band shows on its sides only. `time` (in Frame) drives it all.
 // Lantern: the circle of the lantern set down in A (src/scene/Lantern.h) is a sphere in which B shows A. B is drawn without
@@ -41,6 +42,12 @@
 
 #include "frame.hlsli"
 #include "sky.hlsli"
+#include "reflect.hlsli"
+
+// The picture and its depth as they were before the water (render/Models.cpp, CopyForReflection): what the water reflects.
+Texture2D sceneColour : register(t3);
+Texture2D<float> sceneDepth : register(t4);
+SamplerState sceneSampler : register(s1);
 
 // The style of the light of this frame (lighting.hlsli StyleParams), from the registers of cbuffer Frame.
 StyleParams Style()
@@ -359,6 +366,67 @@ void Waves(float2 p, float scale, float strength, out float h, out float2 slope)
     slope *= strength / 1.87;
 }
 
+// What of the picture the ray from the water at p in the direction r (unit) meets (reflect.hlsli): rgb the colour of the picture there
+// (already finished: exposed, graded, as on the screen), a how much of it to take (0 where the ray meets nothing on the screen).
+float4 MarchReflection(float3 p, float3 r)
+{
+    if (r.y <= 0.0)
+    {
+        return float4(0.0, 0.0, 0.0, 0.0); // a ray into the water: it meets nothing of the town
+    }
+    float width;
+    float height;
+    sceneDepth.GetDimensions(width, height);
+    float3 before = p; // the last point in front of the picture
+    float3 q = p;
+    float stepLength = SSR_FIRST;
+    for (int i = 0; i < SSR_STEPS; ++i)
+    {
+        q += r * stepLength;
+        const float4 clip = mul(float4(q, 1.0), viewProjection);
+        if (clip.w <= SSR_NEAR)
+        {
+            break; // behind the eye
+        }
+        const float2 uv = clip.xy / clip.w * float2(0.5, -0.5) + float2(0.5, 0.5);
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || clip.w >= SSR_FAR)
+        {
+            break; // off the screen or past the far plane: what it meets is not in the picture
+        }
+        const float front = SsrLinearDepth(sceneDepth.Load(int3(uv * float2(width, height), 0)));
+        const float behind = clip.w - front;
+        if (behind > 0.0 && behind < SsrThickness(stepLength))
+        {
+            // in: halve between the last point in front and this one to find where it went in
+            float3 a = before;
+            float3 b = q;
+            for (int k = 0; k < SSR_REFINE; ++k)
+            {
+                const float3 m = (a + b) * 0.5;
+                const float4 mc = mul(float4(m, 1.0), viewProjection);
+                const float2 muv = mc.xy / mc.w * float2(0.5, -0.5) + float2(0.5, 0.5);
+                const float mFront = SsrLinearDepth(sceneDepth.Load(int3(saturate(muv) * float2(width - 1.0, height - 1.0), 0)));
+                if (mc.w > mFront)
+                {
+                    b = m;
+                }
+                else
+                {
+                    a = m;
+                }
+            }
+            const float4 hc = mul(float4(b, 1.0), viewProjection);
+            const float2 huv = hc.xy / hc.w * float2(0.5, -0.5) + float2(0.5, 0.5);
+            const float3 seen = sceneColour.SampleLevel(sceneSampler, huv, 0.0).rgb;
+            const float late = smoothstep(0.75, 1.0, (float)i / (float)SSR_STEPS); // the last steps fade: no hard end of the reach
+            return float4(seen, SsrEdgeFade(huv.x, huv.y) * (1.0 - late));
+        }
+        before = q;
+        stepLength *= SSR_GROW;
+    }
+    return float4(0.0, 0.0, 0.0, 0.0);
+}
+
 float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
 {
     const float kind = input.knobs.x;
@@ -371,6 +439,8 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
     const StyleParams waterStyle = Style();
     float3 colour;
     float alpha;
+    float3 seen = float3(0.0, 0.0, 0.0); // what of the picture the water reflects (MarchReflection), and how much of it
+    float seenAmount = 0.0;
     if (kind > 5.5)
     {
         // foam: moving flecks, thinner at their edges
@@ -431,14 +501,20 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         // the sea is a mirror of the whole sky (SkyContent: the clouds, the banks, the stars); the ray is kept just over the horizon, as a
         // wave can turn it under it
         const float3 mirrored = normalize(float3(r.x, max(r.y, 0.004), r.z));
-        const float3 skyColour = sea ? SkyContent(mirrored, viewPixel)
-                                     : RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w);
+        float3 skyColour = sea ? SkyContent(mirrored, viewPixel)
+                               : RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w);
+        // the town in the water, where the ray meets it on the screen (a lying surface only: a fall does not mirror)
+        const float4 town = n.y > 0.5 ? MarchReflection(p, r) : float4(0.0, 0.0, 0.0, 0.0);
+        skyColour *= 1.0 - town.a; // that part of the mirror holds the town instead of the sky (added after Finish, below)
         // under cloud there is no glint of the moon on the water: the sky of B in the rain has no moon disc (RainGlint)
         const float glint = pow(saturate(dot(r, l)), sea ? 260.0 : 480.0) * (sea ? 3.0 : 4.0) * RainGlint(styleMore.w);
         const float3 body = albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
         colour = lerp(body, skyColour, fresnel) + lightColor * glint;
         const float3 white = (skyLight + lightColor * 0.8) * 0.95;
-        colour = lerp(colour, white, saturate(crest * 0.7 + streak * 0.8));
+        const float foam = saturate(crest * 0.7 + streak * 0.8);
+        colour = lerp(colour, white, foam);
+        seen = town.rgb;
+        seenAmount = town.a * fresnel * (1.0 - foam);
         // seen into where one looks down (the bed shows through), less where one looks across; the sea and falls are dense
         const float clear = sea ? 0.2 : (flow ? 0.3 : 0.55);
         alpha = opacity * saturate(lerp(1.0 - clear, 1.0, fresnel) + crest * 0.5 + streak * 0.5);
@@ -449,7 +525,8 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
     haze = RainOvercast(StyleHaze(haze, waterMetres, waterStyle), styleMore.w);
     const float fog = StyleFog(fogOfModel, waterMetres, waterStyle);
     const float3 shafts = LightShafts((p - eye) / max(length(p - eye), 1.0e-4), length(p - eye), pixel) * (1.0 - fog);
-    return float4(Finish(lerp(colour, haze, fog) + shafts, NdcOf(p)), alpha);
+    // the reflected town is a piece of the finished picture: it is added after Finish, so that it is not exposed and graded twice
+    return float4(Finish(lerp(colour, haze, fog) + shafts, NdcOf(p)) + seen * (seenAmount * (1.0 - fog)), alpha);
 }
 
 // The part of the light of the rim of the circle of the lantern: 1 at its edge, 0 a hand's breadth inside it. Discards

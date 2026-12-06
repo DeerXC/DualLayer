@@ -42,6 +42,7 @@ class GpuTimer
         kScene,     ///< the picture: sky, town, objects, water, halos (the lines and the rain are inside it)
         kLines,     ///< the ink lines
         kRain,      ///< the rain
+        kWater,     ///< the water: the copy of the picture it reflects and its march (inside kScene)
         kHud,       ///< the overlay
         kPartCount
     };
