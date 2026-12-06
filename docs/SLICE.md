@@ -53,6 +53,7 @@ Rules taken from them for the kit (the stylisation of DESIGN 6.9 applied):
 
 - `dlmap export-area NAME x0 y0 x1 y1` (built 2026-12-07, `town/area.py`, `tests/test_area.py`): writes the blockout of an area as `.glb`: the triangles of the town as built (by kind and moment), the ways as ribbons, and the camera at the eye of the first frame. The slice is `harbour_west -24 -26 -2 -6`. It is a locked reference layer in Blender, so the modules fit the plan.
 - The three pieces are modelled on it and the first frame is rendered in Eevee with the sun of A.
+- `art/harbour_west/look.py` (run by `blender -b --python art/harbour_west/look.py -- BLOCKOUT OUT.png [OUT.blend]`) builds the house of the west end in the blockout and renders the first frame and a near view; it is the source of the house, the `.blend` is made from it. First pass 2026-12-07: one house (ochre, two bays, four floors over an arch, green shutters, painted frames and bands, a low tiled roof, an awning, geraniums).
 - **Gate:** the author likes the render. Otherwise the kit or the reference changes, not the code.
 
 ### 2. Pipeline
