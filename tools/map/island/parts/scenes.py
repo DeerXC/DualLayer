@@ -191,15 +191,43 @@ def hooks_row(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
 
 
 def paper_lanterns(mesh, x, y, z, moment, rng, **_):
+    """The fair's paper lanterns along the mole (A): poles on its harbour side, a rope strung between them that sags, and round lanterns hung from it,
+    each on its own short string, so that nothing floats."""
+    lt = spec.MOLE_LANTERNS
     pts = spline(spec.MOLE, 120)
-    last = None
-    for p in pts[::1]:
-        if last is not None and math.hypot(p[0] - last[0], p[1] - last[1]) < 3.6:
+    poles = []
+    for i, p in enumerate(pts):
+        if not lt['x'][0] < p[0] < lt['x'][1]:
             continue
-        if not -25 < p[0] < 52:
+        if poles and math.hypot(p[0] - poles[-1][0], p[1] - poles[-1][1]) < lt['span']:
             continue
-        last = p
-        glow(mesh, p[0], p[1] + 1.2, spec.MOLE_TOP + 1.1, 0.26, [(1.0, 0.45, 0.3), (1.0, 0.8, 0.4), (0.9, 0.5, 0.6)][int(abs(p[0])) % 3])
+        d = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]
+        nrm = np.array([-d[1], d[0]]) / max(np.hypot(*d), 1e-9)
+        if nrm[1] < 0:
+            nrm = -nrm                                                    # toward the harbour
+        poles.append(p + nrm * (spec.MOLE_WIDTH / 2 - 0.25))
+    top = spec.MOLE_TOP + lt['pole']
+    colours = [(1.0, 0.45, 0.3), (1.0, 0.8, 0.4), (0.9, 0.5, 0.6)]
+    for k, q in enumerate(poles):
+        post(mesh, 'wood', q[0], q[1], spec.MOLE_TOP, lt['pole'] + 0.1, 0.05, tone(P['wood'], 0.8))
+        if k == 0:
+            continue
+        a = poles[k - 1]
+        rope = []
+        for j in range(9):                                               # the rope: a parabola, near enough to the catenary of a light rope
+            t = j / 8
+            rope.append((a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t, top - lt['sag'] * 4 * t * (1 - t)))
+        with mesh.part('cloth', False):
+            for j in range(8):
+                mesh.tube(rope[j], rope[j + 1], 0.012, 0.012, (0.35, 0.3, 0.25), n=4, cap=False)
+        for j in (3, 5):                                                 # two lanterns in each span, under the rope
+            r = rope[j]
+            with mesh.part('cloth', False):
+                mesh.tube(r, (r[0], r[1], r[2] - 0.25), 0.006, 0.006, (0.35, 0.3, 0.25), n=3, cap=False)
+            with mesh.part('lit', False):                                  # round in the middle, gathered at the ends
+                c = colours[(k + j) % 3]
+                mesh.cyl((r[0], r[1]), 0.08, 0.17, r[2] - 0.6, r[2] - 0.42, c, n=8, e=1.0)
+                mesh.cyl((r[0], r[1]), 0.17, 0.08, r[2] - 0.42, r[2] - 0.25, c, n=8, e=1.0)
 
 
 def nest(mesh, x, y, z, moment, rng, **_):
