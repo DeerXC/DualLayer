@@ -78,7 +78,7 @@ def slice_plan():
     pier = Platform('pier', rect(8.0, -36.4, 10.4, yf(9.2)), QUAY, H, 'deck', name='the pier')
     pier_end = Platform('pier_end', rect(8.0, -41.0, 10.4, -36.4), QUAY, H, 'deck', 'A', 'the end of the pier (gone in B; held by the lantern)', held='lantern at the pier end')
     r = spec.RAFT
-    mole = Platform('mole', strip(spline(spec.MOLE, 200), 3.6), 2.3, H, 'street', name='the mole round the basin')
+    mole = Platform('mole', strip(spline(spec.MOLE, 200), spec.MOLE_WIDTH), spec.MOLE_TOP, H, 'street', name='the mole round the basin')
     raft = Platform('raft', rect(r['x0'], r['y0'], r['x1'], r['y1']).difference(pier_end.poly).difference(mole.poly), r['top'], H, 'deck', 'A', "the fair's boats rafted at the pier end")
     slip = Platform('slip', rect(40.2, yf(41.7) - 2.5, 43.2, yf(41.7) - 0.3), QUAY, H, 'ramp', name='the slipway')
     rocks = Platform('rocks', strip(ROCKS[0], 1.6).difference(quay_e.poly), ROCKS, H, 'rock', 'B', 'the rocks of the east cove (under the high tide in A)')

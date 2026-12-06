@@ -251,6 +251,7 @@ The island is a place, not a road: streets, stairs, roofs, gardens and shore for
 
 - **Many ways up,** some open in one moment only, so crossing the moments is part of finding a way.
 - **Never lost:** the lighthouse above, the harbour below, the bell tower to the west.
+- **The open sea behind:** from the quay and the pier, a turn of the head shows the open sea and the sky. The mole is low (its walk 0.6 m over the quay) and its parapet stands in pieces with the sea between them.
 - **No walking without something to see** for more than about 30 m.
 - **Small enough to build whole:** about 133 m by 85 m, rising to 37 m.
 

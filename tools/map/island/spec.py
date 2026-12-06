@@ -84,6 +84,13 @@ SHEDROOF_Z = 5.3
 
 # --- the mole that closes the harbour (control points of a spline)
 MOLE = [(-27.0, -39.0), (-20, -42.5), (-8, -44.5), (6, -45.0), (20, -44.5), (34, -42.0), (44, -38.0), (50, -33.5), (54, -29.0), (57.5, -26.5)]
+MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen over it from the quay and the pier (it was 2.3 and hid the sea);
+                                   # 0.6 m over the rocks of the east cove, a clear clamber (1.5 was 0.50 m: neither a step nor a clamber)
+MOLE_FOOT = -1.3                   # its foot in the water
+MOLE_WIDTH = 3.6
+# the parapet on its sea side, in pieces with the sea open between them: `run` of every `every` of the 60 segments of the mole carry a
+# piece, counted from `phase` (2 puts a piece at x -9, where the gulls of B nest in it)
+MOLE_WALL = dict(height=0.9, thick=0.5, run=3, every=7, phase=2)
 
 # --- the heights speak (DESIGN 7.4, 11): the steepest way of each kind, as tan(angle) and in degrees
 GRADE = dict(street=0.445, ramp=0.50, stair=0.60, path=0.58, shore=0.58)      # the profile is limited a little under the grade of the check (GRADE_DEG): a bend is shorter than its arc

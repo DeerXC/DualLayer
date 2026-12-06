@@ -42,16 +42,20 @@ def pier_and_harbour(mesh, moment):
         ya = yf(41.5)
         mesh.quad((xs[0], ya + 0.2, 1.0), (xs[1], ya + 0.2, 1.0), (xs[1], ya - 9.0, -1.6), (xs[0], ya - 9.0, -1.6), tuple(np.array(P['quay']) * 0.85), 0, 0.8)
         mol = spline(spec.MOLE, 60)      # the mole
+        top, foot, wall = spec.MOLE_TOP, spec.MOLE_FOOT, spec.MOLE_WALL
         for i in range(len(mol) - 1):
             a, b = mol[i], mol[i + 1]
             d = b - a; Ln = np.hypot(*d); ang = math.atan2(d[1], d[0])
             m = (a + b) / 2
-            mesh.box((m[0], m[1], 0.5), (Ln + 0.1, 3.6, 3.6), ang, STONE_B, tuple(np.array(P['pave']) * 0.95))
+            mesh.box((m[0], m[1], (top + foot) / 2), (Ln + 0.1, spec.MOLE_WIDTH, top - foot), ang, STONE_B, tuple(np.array(P['pave']) * 0.95))
+            if (i + wall['phase']) % wall['every'] >= wall['run']:
+                continue      # a gap in the parapet: the sea is seen through it
             nrm = np.array([d[1], -d[0]]) / Ln      # parapet on the sea side
             if nrm[1] < 0:
                 nrm = -nrm
-            mesh.box((m[0] - nrm[0] * 1.5, m[1] - nrm[1] * 1.5, 2.6), (Ln + 0.1, 0.5, 0.9), ang, STONE_B)
-        mesh.cyl((mol[0][0], mol[0][1]), 1.3, 1.1, 2.3, 5.5, STONE_B, n=10)
+            off = spec.MOLE_WIDTH / 2 - wall['thick'] / 2 - 0.05
+            mesh.box((m[0] - nrm[0] * off, m[1] - nrm[1] * off, top + wall['height'] / 2), (Ln + 0.1, wall['thick'], wall['height']), ang, STONE_B)
+        mesh.cyl((mol[0][0], mol[0][1]), 1.3, 1.1, top, 5.5, STONE_B, n=10)
         gx = spec.SEA_GATE_X      # the two stone piers of the sea gate with the arch between them
         for gy_ in spec.GATE_Y:
             mesh.box((gx, gy_, 2.2), (2.4, 2.4, 6.4), 0, STONE_B)

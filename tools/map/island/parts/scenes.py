@@ -199,7 +199,7 @@ def paper_lanterns(mesh, x, y, z, moment, rng, **_):
         if not -25 < p[0] < 52:
             continue
         last = p
-        glow(mesh, p[0], p[1] + 1.2, 2.3 + 1.1, 0.26, [(1.0, 0.45, 0.3), (1.0, 0.8, 0.4), (0.9, 0.5, 0.6)][int(abs(p[0])) % 3])
+        glow(mesh, p[0], p[1] + 1.2, spec.MOLE_TOP + 1.1, 0.26, [(1.0, 0.45, 0.3), (1.0, 0.8, 0.4), (0.9, 0.5, 0.6)][int(abs(p[0])) % 3])
 
 
 def nest(mesh, x, y, z, moment, rng, **_):

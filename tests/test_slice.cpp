@@ -169,8 +169,8 @@ float FloorAt(const World& w, float x, float z, float top, int layer)
 void TestMomentsOfTheSecondStreet(const World& w)
 {
     const town::TownData& t = Town();
-    // the mole is a floor at 2.3 m in both moments
-    CHECK(std::fabs(FloorAt(w, 20.0f, -44.9f, 5.0f, 0) - 2.3f) < 0.1f && std::fabs(FloorAt(w, 20.0f, -44.9f, 5.0f, 1) - 2.3f) < 0.1f);
+    // the mole is a floor at 1.6 m in both moments (low: the open sea is seen over it)
+    CHECK(std::fabs(FloorAt(w, 20.0f, -44.9f, 5.0f, 0) - 1.6f) < 0.1f && std::fabs(FloorAt(w, 20.0f, -44.9f, 5.0f, 1) - 1.6f) < 0.1f);
     // the raft of the fair's boats at the pier end: a floor of A at 1.2 m, nothing of B's at that height
     const float raftA = FloorAt(w, 9.3f, -42.2f, 3.0f, 0);
     const float raftB = FloorAt(w, 9.3f, -42.2f, 3.0f, 1);
@@ -200,7 +200,7 @@ void TestMomentsOfTheSecondStreet(const World& w)
     CHECK(t.things.size() >= 10);
 }
 
-/// B has no pier end and no raft: the mole is reached along the shore of the east cove, over a ledge at its root (1.4 m, the clamber).
+/// B has no pier end and no raft: the mole is reached along the shore of the east cove, over a ledge at its root (0.6 m, the clamber).
 void TestMoleFromTheCove(const World& w)
 {
     Player body;
@@ -216,7 +216,7 @@ void TestMoleFromTheCove(const World& w)
     in.moveForward = 1.0f;
     float highest = 0.0f;
     float atX = 0.0f;
-    for (int i = 0; i < 60 * 2; ++i) // two seconds: 8 m, to the end of the mole, and no further
+    for (int i = 0; i < 60 * 2; ++i) // two seconds: down the rocks, up onto the mole and across it
     {
         body.Update(in, look, 1, kDt);
         if (body.Feet().y > highest)
@@ -225,8 +225,9 @@ void TestMoleFromTheCove(const World& w)
             atX = body.Feet().x;
         }
     }
-    std::printf("  from the cove to the mole in B: the highest the feet got was %.2f, at x %.2f\n", static_cast<double>(highest), static_cast<double>(atX));
-    CHECK(highest > 2.2f && atX > 54.0f);
+    std::printf("  from the cove to the mole in B: the highest the feet got was %.2f, at x %.2f; at the end %.2f %.2f %.2f\n", static_cast<double>(highest),
+                static_cast<double>(atX), static_cast<double>(body.Feet().x), static_cast<double>(body.Feet().y), static_cast<double>(body.Feet().z));
+    CHECK(highest > 1.5f && atX > 53.0f); // up on the mole (1.6 m; the rocks of the cove are 1.3 m at most), over its side at its root
 }
 
 } // namespace
