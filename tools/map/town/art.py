@@ -4,7 +4,7 @@ moments. The plan's solids of what a piece replaces stay as colliders (world.obj
 
 glTF is y up and right-handed; Blender wrote the island's (x, y, z) as (x, z, -y), so the island's point is (x, -z, y) of the file (a turn, so the winding
 is kept). A node's moments are its extras' "moment" (A, B or AB), a material's colour its extras' "albedo" (sRGB) and its sides glTF's doubleSided; the
-role of a material, which the game's painting goes by (Town.h Painted), comes from its name in the kit (art/harbour_west/kit.py).
+role of a material, which the game's painting goes by (Town.h Painted), comes from its name in the kit (art/harbour/kit.py).
 """
 import json
 import struct

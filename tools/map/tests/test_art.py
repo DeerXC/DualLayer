@@ -1,9 +1,11 @@
 """Tests of the cooker of hand-made art (tools/map/town/art.py, docs/SLICE.md phases 2 and 3), from the project root:  python -m unittest discover -s tools/map/tests
 
-They read the committed art of the slice (art/harbour_west.glb and its occlusion map, written by tools/art/export.py) and the town it is cooked into: the
-moments and roles are known, the meshes stand where the slice is, their normals are unit and face the side the game shows as front, the large faces take
-the occlusion map, and the plan's solids of what the art replaces are colliders, never drawn.
+They read the committed art of the harbour (art/harbour.glb and its occlusion map, written by tools/art/export.py) and the town it is cooked into: the
+moments and roles are known, the meshes stand along the quay row, their normals are unit and face the side the game shows as front, the large faces take
+the occlusion map, the plan's solids of what the art replaces are colliders, never drawn, and the plan's numbers the look script copies (art/harbour/plan.py)
+are the plan's.
 """
+import importlib.util
 import os
 import sys
 import unittest
@@ -13,18 +15,27 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import dlt                                   # noqa: E402
-from island import mesh as M, spec           # noqa: E402
+from island import lots, mesh as M, spec, world            # noqa: E402
+from island.parts import harbour             # noqa: E402
 from town import art, ROOT, to_game          # noqa: E402
+
+
+def art_plan():
+    """art/harbour/plan.py, loaded by its path (the art's folder is not a package)."""
+    spec_ = importlib.util.spec_from_file_location("art_plan", ROOT / "art" / "harbour" / "plan.py")
+    module = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(module)
+    return module
 
 
 class ArtTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.piece = art.piece(ROOT / spec.ART["harbour_west"]["glb"])
+        cls.piece = art.piece(ROOT / spec.ART["harbour"]["glb"])
 
     def test_counts_and_moments(self):
         n = sum(len(m.indices) for m in self.piece)
-        self.assertTrue(20000 < n < 80000, n)                                     # a slice of three buildings and the quay: no runaway subdivision
+        self.assertTrue(40000 < n < 200000, n)                                    # seven buildings and the quay: no runaway subdivision
         moments = {m.moment for m in self.piece}
         self.assertTrue(moments <= {dlt.A, dlt.B, dlt.BOTH})
         self.assertIn(dlt.A, moments)                                           # the arch and the stair are of A only
@@ -36,8 +47,8 @@ class ArtTest(unittest.TestCase):
     def test_where_it_stands(self):
         p = np.concatenate([m.positions for m in self.piece])
         lo, hi = p.min(0), p.max(0)                                             # the island's axes: x east, y north, z up
-        self.assertTrue(lo[0] > -24 and hi[0] < -2, (lo, hi))
-        self.assertTrue(lo[1] > -31 and hi[1] < -6, (lo, hi))
+        self.assertTrue(lo[0] > -24 and hi[0] < 52, (lo, hi))
+        self.assertTrue(lo[1] > -34 and hi[1] < -6, (lo, hi))
         self.assertTrue(lo[2] > -1 and hi[2] < 22, (lo, hi))
 
     def test_colours_and_roles(self):
@@ -77,7 +88,49 @@ class ArtTest(unittest.TestCase):
                 self.assertTrue((m.uvs >= 0).all() and (m.uvs <= 1).all())
         self.assertEqual(by_role[M.ROLE_ID["plaster"]], {True})
         self.assertEqual(by_role[M.ROLE_ID["foliage"]], {False})
-        self.assertTrue((ROOT / spec.ART["harbour_west"]["ao"]).is_file())
+        self.assertTrue((ROOT / spec.ART["harbour"]["ao"]).is_file())
+
+    def test_plan_copies(self):
+        """What the look script copies from the plan is the plan's: the houses' extent, front and eave, the arches over the lanes, the props of the quay
+        and the line of passage_w; and spec.ART replaces what the art draws, no more and no less."""
+        P, piece = art_plan(), spec.ART["harbour"]
+        t, blds = world.build_world()
+        self.assertEqual(P.QUAY_Z, spec.QUAY_Z)
+        row = {opt["tag"]: (x0, x1) for (x0, x1, _k, _s, _r, opt) in lots.QUAY_ROW if "tag" in opt}
+        tagged = {b["tag"]: b for b in blds if b.get("tag")}
+        self.assertEqual(set(P.HOUSES), set(piece["houses"]))
+        for tag, h in P.HOUSES.items():
+            self.assertEqual((h["x0"], h["x1"]), row[tag], tag)
+            front = lots.quay_frame(0.5 * (h["x0"] + h["x1"]))[2]
+            self.assertAlmostEqual(h["front_y"], front[1], delta=0.01, msg=tag)
+            self.assertAlmostEqual(h["eave"], tagged[tag]["eave"] - spec.QUAY_Z, delta=0.01, msg=tag)
+        arches = {a["way"]: a for a in t["arches"] if a.get("way")}
+        self.assertEqual(set(P.ARCHES), set(piece["arches"]))
+        for way, a in P.ARCHES.items():
+            b = arches[way]
+            for key in ("o", "t"):
+                self.assertTrue(np.allclose(a[key], b[key], atol=0.002), (way, key, b[key]))
+            for key in ("gap", "spring", "top"):
+                self.assertAlmostEqual(a[key], b[key], delta=0.002, msg=(way, key))
+            self.assertTrue(np.allclose(a["eaves"], b["eaves"], atol=0.002), (way, b["eaves"]))
+            self.assertEqual(a["a_only"], not b["b"], way)
+        lane = spec.PROCIDA["lane_arch"]
+        self.assertEqual((P.ARCH_DEPTH, P.ARCH_OVERLAP), (lane["depth"], lane["overlap"]))
+        self.assertTrue(all(abs(b["zbot"] - P.ARCH_ZBOT) < 1e-6 for b in arches.values()))
+        self.assertEqual(P.BOLLARDS, tuple(float(x) for x in np.arange(-20, 44, 6.5)))
+        self.assertEqual(P.BOLLARDS, piece["bollards"])
+        spots = harbour.lamp_spots()
+        self.assertEqual(P.LAMPS, tuple(x for x, _y in spots))
+        self.assertEqual(P.LAMPS, piece["lamps"])
+        self.assertTrue(all(abs(y - P.quay_face(x) - P.LAMP_IN) < 1e-6 for x, y in spots))
+        q = spec.QUAY_LAMPS
+        self.assertEqual(P.LAMP_H, q["height"])
+        way = next(w for w in t["ways"] if w["id"] == "passage_w")
+        self.assertAlmostEqual(P.PASSAGE["x"], way["pts"][0][0], delta=0.01)
+        self.assertAlmostEqual(P.PASSAGE["y0"], way["pts"][0][1], delta=0.01)
+        self.assertAlmostEqual(P.PASSAGE["y1"], way["pts"][-1][1], delta=0.01)
+        self.assertAlmostEqual(P.PASSAGE["z0"], way["z"][0], delta=0.01)
+        self.assertAlmostEqual(P.PASSAGE["z1"], way["z"][-1], delta=0.01)
 
     def test_collider_mode(self):
         m = M.Mesh()

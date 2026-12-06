@@ -24,10 +24,10 @@ yf = T.quay_face
 C, SR = spec.CORNER, spec.SEA_ROOF
 QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', dict(tag='quay_west')), (-14.6, -9.6, 'warehouse', 3, 'gable', dict(tag='quay_store')),
             (C['x0'], C['x1'], 'house', 3, 'flat', dict(eave=C['roof'], walk=True, tag='corner')),
-            (6.5, 12.2, 'house', 3, 'gable', {}), (SR['x0'], SR['x1'], 'house', 3, 'flat', dict(eave=SR['roof'], walk=True, tag='sea_roof')),
+            (6.5, 12.2, 'house', 3, 'gable', dict(tag='quay_pier')), (SR['x0'], SR['x1'], 'house', 3, 'flat', dict(eave=SR['roof'], walk=True, tag='sea_roof')),
             (spec.SHEDS[0][0], spec.SHEDS[0][1], 'shed', 1, 'flat', dict(tag='shed1')), (spec.SHEDS[1][0], spec.SHEDS[1][1], 'shed', 1, 'flat', dict(tag='shed2')),
             (spec.SHEDS[2][0], spec.SHEDS[2][1], 'shed', 1, 'flat', dict(tag='shed3')),
-            (44.0, 49.5, 'house', 2, 'gable', {})]
+            (44.0, 49.5, 'house', 2, 'gable', dict(tag='quay_east'))]
 QUAY_ROW_EAVE = {1: 4.3, 2: 6.8, 3: 10.0}
 # the lanes that have lots, and on which side: +1 the hill side, -1 the sea side; the chance of a gap after a house (a window onto the sea)
 LOTS = {'lowlane': ((+1,), 0.15), 'halllane': ((+1, -1), 0.2), 'northlow': ((-1,), 0.3), 'northup': ((-1,), 0.3),

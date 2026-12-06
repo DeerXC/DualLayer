@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstring>
 #include <utility>
+#include <vector>
 
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
@@ -1479,17 +1480,24 @@ void Models::SetArtMap(const Image& image)
     {
         return;
     }
-    const std::uint8_t white[4] = {255, 255, 255, 255};
-    if (image.Empty() || !CreateArtMap(image.rgba.data(), image.width, image.height))
+    // The map is grey: only the red channel is kept, a quarter of the memory of RGBA (4096 x 4096 is 16 MB, 21 MB with
+    // its mips, against 85 MB).
+    std::vector<std::uint8_t> grey(static_cast<std::size_t>(image.width) * image.height);
+    for (std::size_t i = 0; i < grey.size(); ++i)
     {
-        CreateArtMap(white, 1, 1); // no map: every point sees all the sky
+        grey[i] = image.rgba[i * 4];
+    }
+    const std::uint8_t white = 255;
+    if (image.Empty() || !CreateArtMap(grey.data(), image.width, image.height))
+    {
+        CreateArtMap(&white, 1, 1); // no map: every point sees all the sky
     }
 }
 
 // The occlusion map as a texture with a full chain of mipmaps, made by the GPU from the first level (GenerateMips: the
-// texture must also be a render target). R8G8B8A8_UNORM, not _SRGB: the map holds values, not colours, and is read as
-// they are.
-bool Models::CreateArtMap(const std::uint8_t* rgba, UINT width, UINT height)
+// texture must also be a render target, which R8_UNORM may be on every feature level 10 card). UNORM, not _SRGB: the map
+// holds values, not colours, and is read as they are.
+bool Models::CreateArtMap(const std::uint8_t* grey, UINT width, UINT height)
 {
     m_artMap.Reset();
     D3D11_TEXTURE2D_DESC desc{};
@@ -1497,7 +1505,7 @@ bool Models::CreateArtMap(const std::uint8_t* rgba, UINT width, UINT height)
     desc.Height = height;
     desc.MipLevels = 0; // all of them, down to 1 x 1
     desc.ArraySize = 1;
-    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    desc.Format = DXGI_FORMAT_R8_UNORM;
     desc.SampleDesc.Count = 1;
     desc.Usage = D3D11_USAGE_DEFAULT;
     desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
@@ -1517,7 +1525,7 @@ bool Models::CreateArtMap(const std::uint8_t* rgba, UINT width, UINT height)
     }
     ComPtr<ID3D11DeviceContext> context;
     m_device->GetImmediateContext(&context);
-    context->UpdateSubresource(texture.Get(), 0, nullptr, rgba, width * 4u, 0); // the first level; the rest from it
+    context->UpdateSubresource(texture.Get(), 0, nullptr, grey, width, 0); // the first level; the rest from it
     context->GenerateMips(view.Get());
     SetDebugName(texture.Get(), "Models.Art.Map");
     m_artMap = view;

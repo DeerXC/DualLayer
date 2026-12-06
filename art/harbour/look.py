@@ -1,10 +1,11 @@
-"""The look test of the slice (docs/SLICE.md, phase 1): the houses of the west end of the quay row by the prototype (DESIGN 6.9, 6.12), set in the blockout of
-the town, under the light of the game in A (gamelight.py), seen from the first frame and from the quay.
+"""The art of the harbour (docs/SLICE.md): the houses of the quay row by the prototype (DESIGN 6.9, 6.12), the houses on arches over its lanes, the stair
+of passage_w and the props of the quay, set in the blockout of the town, under the light of the game in A (gamelight.py), seen from the first frame and
+from the quay. It began as the look test of the slice (the west end) and grew along the quay in the same way.
 
-    blender -b --python art/harbour_west/look.py -- BLOCKOUT.glb OUT.png [OUT.blend]
+    blender -b --python art/harbour/look.py -- BLOCKOUT.glb OUT.png [OUT.blend]
 
-Each house stands where the plan puts its building of the quay row (lots.QUAY_ROW, its frame as lots.quay_frame gives it). Blender's axes are the island's
-(town/area.py). The parts are the kit's (kit.py); this file chooses them and their numbers, one House for each building.
+Each house stands where the plan puts its building of the quay row (plan.py holds the plan's numbers, checked against the plan by test_art). Blender's
+axes are the island's (town/area.py). The parts are the kit's (kit.py); this file chooses them and their numbers, one House for each building.
 """
 import math
 import os
@@ -18,8 +19,9 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gamelight as GL      # noqa: E402  (the folder of this script is only on the path from here)
 import kit                  # noqa: E402
+import plan                 # noqa: E402
 
-PAD = 1.0                          # the quay
+PAD = plan.QUAY_Z                  # the quay
 D = 8.5                            # the depth of a building of the row (lots.terraces)
 PITCH = math.radians(20.0)
 OVERHANG = 0.55                    # the eave, front and back
@@ -30,11 +32,15 @@ JITTER = 0.025                     # how far a window may stand off its grid: ha
 
 
 class House:
-    """One building of the row: where it stands (x0, x1 of lots.QUAY_ROW; the front-centre and turn of lots.quay_frame), its floors, its colours and what
-    is on it. `ground` is 'shop' (one arch in the middle under an awning) or 'store' (a wide arch of plank doors to one side and a small door)."""
+    """One building of the row: where it stands (x0, x1 of lots.QUAY_ROW; the front-centre and turn of lots.quay_frame, plan.HOUSES[tag]), its floors, its
+    colours and what is on it. `ground` is 'shop' (one arch in the middle under an awning) or 'store' (a wide arch of plank doors to one side and a small
+    door). `vine`: where a bougainvillea climbs the front (u), `laundry`: the floor whose windows a line of washing hangs across."""
 
-    def __init__(self, name, x0, x1, front_y, plan_eave, ground_h, upper, win, wash, ground, seed, balcony_floor=None, west_pad=0.0, chimney_u=1.0):
-        self.name, self.x0, self.x1 = name, x0, x1
+    def __init__(self, name, tag, ground_h, upper, win, wash, ground, seed, balcony_floor=None, west_pad=0.0, chimney_u=1.0, vine=None, laundry=None):
+        p = plan.HOUSES[tag]
+        x0, x1, front_y, plan_eave = p["x0"], p["x1"], p["front_y"], p["eave"]
+        self.name, self.tag, self.x0, self.x1 = name, tag, x0, x1
+        self.vine, self.laundry = vine, laundry
         xm = (x0 + x1) / 2
         self.front = (xm, front_y)
         self.angle = math.atan(-0.007 * (xm - 11.0))           # square to the curve of the quay (lots.quay_frame)
@@ -52,22 +58,33 @@ class House:
         self.frame = Matrix.Translation((*self.front, PAD)) @ Matrix.Rotation(self.angle, 4, "Z")
 
 
-# plan_eave: the eave over the quay as the plan builds it, raised by lots.clear_roofs over the walkable slope behind (15.47 and 12.70 over the sea, at the
-# build of 2026-12-07): under it a body could jump from the slope onto the roof.
+# A house's storey is what the plan's eave (plan.HOUSES) leaves over its ground floor: under that eave a body could jump from the slope behind onto the
+# roof, so the modelled eave is the plan's or a hair over it. West to east: the shop of the west end, the boat store, the cafe by the pier, the boat store
+# by the slipway. Neighbours are told apart by value as much as by hue: under the low warm sun of A every warm wash leans orange.
 HOUSES = [
-    House("west", -20.5, -15.0, -22.19, 14.47, 3.7, 4, (0.80, 1.50), (0.94, 0.83, 0.58), "shop", 17),
-    House("store", -14.6, -9.6, -21.17, 11.70, 4.0, 3, (0.72, 1.40), (0.80, 0.47, 0.42), "store", 23, balcony_floor=0, west_pad=0.5, chimney_u=-1.2),
+    House("west", "quay_west", 3.7, 4, (0.80, 1.50), (0.94, 0.83, 0.58), "shop", 17, vine=2.5, laundry=2),
+    House("store", "quay_store", 4.0, 3, (0.72, 1.40), (0.80, 0.47, 0.42), "store", 23, balcony_floor=0, west_pad=0.5, chimney_u=-1.2),
+    House("pier", "quay_pier", 3.7, 2, (0.80, 1.45), (0.66, 0.77, 0.84), "shop", 29, balcony_floor=1, chimney_u=-1.4),
+    House("east", "quay_east", 3.6, 1, (0.80, 1.40), (0.92, 0.70, 0.62), "store", 37, vine=0.95, chimney_u=1.6),
 ]
+STEP_RISE = 0.17                   # a step of the stair of passage_w (its run is the plan's: the treads lie on the way's slope)
 
-# the house on an arch over passage_w, as lots.arches plans it (DESIGN 6.12): o the front-centre, t along the row, the gap between the store and the corner
-# house, its depth, the springing of the arch and the top, all in metres over the sea. It leans on the corner house, which falls in B: it is of A only.
-ARCH = dict(o=(-8.111, -20.571), t=(0.992, 0.129), gap=3.068, overlap=0.2, depth=2.0, spring=6.891, top=9.5, zbot=0.7, corner_eave=7.3,
-            wash=(0.80, 0.82, 0.68))
-# the quay: its face y = -26 - 0.0035 (x - 11)^2 (terrain.quay_face) at 1.0 m over the sea (spec.QUAY_Z); the bollards and the lamp where the plan
-# puts them (harbour.py: a bollard every 6.5 m from x -20, 0.7 m in from the face; spec.QUAY_LAMPS: every 11 m from x -18, 3 m in, the lantern 2.9 m up)
-QUAY = dict(z=1.0, bollards=(-20.0, -13.5, -7.0), bollard_in=0.7, lamps=(-18.0, -7.0), lamp_in=3.0, lamp_h=2.9)
-# passage_w, the stair under it to the lower lane (its line and heights in the plan: x -8.0 from y -22.06 at 1.00 m to y -10.80 at 7.37 m)
-PASSAGE = dict(x=-8.0, y0=-22.06, z0=1.00, y1=-10.80, z1=7.37, width=2.8, rise=0.17)
+
+class Arch:
+    """A house on an arch over a lane from the quay (plan.ARCHES): its frame (front-centre, along the row), the half width of its block (into the houses
+    each side), the arch, its top, the eaves of its neighbours west (-1) and east (+1), its wash and the moment it stands in."""
+
+    def __init__(self, way, wash, seed):
+        p = plan.ARCHES[way]
+        self.way, self.wash, self.seed = way, wash, seed
+        self.o, self.t, self.gap, self.spring, self.top = p["o"], p["t"], p["gap"], p["spring"], p["top"]
+        self.eaves = {-1: p["eaves"][0], 1: p["eaves"][1]}
+        self.moment = "A" if p["a_only"] else "AB"
+        self.hw, self.r, self.d = p["gap"] / 2 + plan.ARCH_OVERLAP, p["gap"] / 2, plan.ARCH_DEPTH
+        self.frame = Matrix.Translation((*self.o, 0.0)) @ Matrix.Rotation(math.atan2(self.t[1], self.t[0]), 4, "Z")
+
+
+ARCHES = [Arch("passage_w", (0.80, 0.82, 0.68), 31), Arch("seastair", (0.93, 0.80, 0.74), 43), Arch("eaststair", (0.94, 0.88, 0.70), 47)]
 
 
 def join(west, east):
@@ -76,7 +93,9 @@ def join(west, east):
 
 
 join(HOUSES[0], HOUSES[1])
-HOUSES[1].joined[1] = ARCH["top"] - PAD                    # the house on the arch stands against the store's east end
+HOUSES[1].joined[1] = ARCHES[0].top - PAD                  # the houses on the arches stand against the store's east end, the cafe's east end and the east
+HOUSES[2].joined[1] = ARCHES[1].top - PAD                  # store's west end
+HOUSES[3].joined[-1] = ARCHES[2].top - PAD
 
 # ---------------------------------------------------------------------------------------------------- the palette (sRGB), DESIGN 6.9
 PAINT = (0.93, 0.89, 0.80)         # the painted frames and bands, a warm lime white
@@ -308,66 +327,65 @@ def build_house(M, house):
     cu = house.chimney_u
     b.box(M["paint"], cu - 0.3, cu + 0.3, D * 0.6, D * 0.6 + 0.5, h, h + 2.5)                       # a chimney with a little roof of its own
     b.box(M["tile_b"], cu - 0.4, cu + 0.4, D * 0.6 - 0.1, D * 0.6 + 0.6, h + 2.5, h + 2.58)
-    if house.name == "west":
-        kit.downpipe(b, M, -house.w / 2 + 0.12, h)
-        kit.bougainvillea(b, M, house.w / 2 - 0.25, 0.0, 0.0, house.ground_h + 1.9, rng, spread=1.0)
-        kit.laundry(b, M, -house.w / 2 + 0.4, house.w / 2 - 0.4, house.ground_h + 2 * house.storey - 0.25, rng, list(CLOTHS))
-    else:
+    if house.joined[-1]:
         kit.downpipe(b, M, house.u0 + 0.06, h)                                                   # on the line of the shared wall: it hides the joint
+    else:
+        kit.downpipe(b, M, -house.w / 2 + 0.12, h)
+    if house.vine is not None:
+        kit.bougainvillea(b, M, house.vine, 0.0, 0.0, house.ground_h + 1.9, rng, spread=1.0)
+    if house.laundry is not None:
+        kit.laundry(b, M, -house.w / 2 + 0.4, house.w / 2 - 0.4, house.ground_h + house.laundry * house.storey - 0.25, rng, list(CLOTHS))
     b.objects(house.name, smooth=("leaf", "leaf_dark", "geranium", "bougainvillea"))
 
 
-def arch_frame():
-    t = ARCH["t"]
-    return Matrix.Translation((*ARCH["o"], 0.0)) @ Matrix.Rotation(math.atan2(t[1], t[0]), 4, "Z")
-
-
-def build_arch(M):
-    """The house on the arch over passage_w: a block from the store to the corner house, the barrel vault through it, a painted ring and jambs of stone,
-    a string course over the crown, quoins on its free corner, a terrace on top behind a parapet where the corner house beside it is lower, pots on the
-    parapet and a lantern hung in the vault. Heights over the sea (its frame is at 0)."""
-    A = ARCH
-    rng = random.Random(31)
-    M = dict(M, wash=kit.plaster("wash_arch", A["wash"], seed=4.1), base=kit.plaster("base_arch", BASE, seed=5.3, streaks=False))
-    frame = arch_frame()
-    hw, r, d, spring, top = A["gap"] / 2 + A["overlap"], A["gap"] / 2, A["depth"], A["spring"], A["top"]
-    cut_block("arch_body", M["wash"], frame, -hw, hw, 0.0, d, A["zbot"], top, arch_cuts(0.0, A["gap"], spring, A["zbot"] - 0.5, -0.5, d + 0.5), moment="A")
-    b = kit.Builder(frame)
-    foot = PASSAGE["z0"]
-    arch_ring(b, M, 0.0, A["gap"], spring, rng, foot=foot + 1.2)
+def build_arch(M, A):
+    """A house on an arch over a lane (DESIGN 6.12): a block between its neighbours, the barrel vault through it, a painted ring and jambs of stone, a
+    string course over the crown, quoins on a corner that stands free over a lower neighbour, a terrace on top behind a parapet on the front, the back and
+    each side whose neighbour is lower than the top, pots on the parapet and a lantern hung in the vault. Heights over the sea (its frame is at 0)."""
+    rng = random.Random(A.seed)
+    M = dict(M, wash=kit.plaster("wash_" + A.way, A.wash, seed=A.seed * 0.13), base=kit.plaster("base_" + A.way, BASE, seed=A.seed * 0.17, streaks=False))
+    hw, r, d, spring, top = A.hw, A.r, A.d, A.spring, A.top
+    cut_block(A.way + "_body", M["wash"], A.frame, -hw, hw, 0.0, d, plan.ARCH_ZBOT, top, arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5),
+              moment=A.moment)
+    b = kit.Builder(A.frame)
+    foot = PAD                                                                                         # the arch opens on the quay
+    arch_ring(b, M, 0.0, A.gap, spring, rng, foot=foot + 1.2)
     for s_ in (-1, 1):                                                                                 # the jambs' foot of stone, where the lane wears them
         b.box(M["stone"], s_ * r - (0.3 if s_ > 0 else 0), s_ * r + (0.3 if s_ < 0 else 0), -0.03, 0.0, foot - 0.2, foot + 1.2)
-    b.box(M["base"], -hw, hw, -0.03, 0.0, A["zbot"], foot + 0.9)
+    b.box(M["base"], -hw, hw, -0.03, 0.0, plan.ARCH_ZBOT, foot + 0.9)
     crown = spring + r
-    b.box(M["paint"], -hw, hw, -0.02, 0.0, crown + 0.32, crown + 0.5)                                 # a string course over the crown
-    z, k = A["corner_eave"] + 0.3, 0
-    while z < top - 0.4:                                                                               # quoins on the corner over the corner house
-        reach = 0.38 if k % 2 == 0 else 0.25
-        b.box(M["paint"], hw - reach, hw, -0.012, 0.0, z, z + 0.36)
-        z += 0.4
-        k += 1
+    if crown + 0.5 < top - 0.15:
+        b.box(M["paint"], -hw, hw, -0.02, 0.0, crown + 0.32, crown + 0.5)                             # a string course over the crown, where there is room
+    for side in (-1, 1):
+        z, k = A.eaves[side] + 0.3, 0
+        while z < top - 0.4:                                                                           # quoins on a corner over a lower neighbour
+            reach = 0.38 if k % 2 == 0 else 0.25
+            edge = side * hw
+            b.box(M["paint"], min(edge, edge - side * reach), max(edge, edge - side * reach), -0.012, 0.0, z, z + 0.36)
+            z += 0.4
+            k += 1
     kit.cornice(b, M, 2 * hw, top, steps=((0.08, 0.08), (0.14, 0.06), (0.20, 0.06)))
-    # the terrace: its parapet on the front, the back and the side over the corner house; against the store's wall none
-    par, ph = 0.2, 0.85
-    for (u0, u1, v0, v1) in ((-hw, hw, 0.0, par), (-hw, hw, d - par, d), (hw - par, hw, 0.0, d)):
+    par, ph = 0.2, 0.85                                                                                # the terrace: against a taller neighbour's wall no parapet
+    walls = [(-hw, hw, 0.0, par), (-hw, hw, d - par, d)]
+    walls += [(hw - par, hw, 0.0, d) if side > 0 else (-hw, -hw + par, 0.0, d) for side in (-1, 1) if A.eaves[side] < top]
+    for (u0, u1, v0, v1) in walls:
         b.box(M["wash"], u0, u1, v0, v1, top, top + ph)
         b.box(M["stone"], u0 - 0.03, u1 + 0.03, v0 - 0.03, v1 + 0.03, top + ph, top + ph + 0.07)
     for u in (-hw + 0.5, 0.25, hw - 0.6):
         kit.potted(b, M, u + rng.uniform(-0.1, 0.1), 0.1, top + ph + 0.07, rng, 0.15, "geranium" if u < 0 else "bougainvillea")
-    # the vault seen from the lane: a little darker plaster, and a lantern hung from its crown
-    b.tube(M["iron"], (0.0, d / 2, crown - 0.02), (0.0, d / 2, crown - 0.6), 0.012, n=4)
+    b.tube(M["iron"], (0.0, d / 2, crown - 0.02), (0.0, d / 2, crown - 0.6), 0.012, n=4)               # a lantern hung from the crown of the vault
     b.tube(M["iron"], (0.0, d / 2, crown - 1.0), (0.0, d / 2, crown - 0.6), 0.16, n=6, r2=0.1)
     b.sphere(M["paint"], (0.0, d / 2, crown - 0.9), 0.1)
-    b.objects("arch", smooth=("leaf", "geranium", "bougainvillea"), moment="A")
+    b.objects(A.way, smooth=("leaf", "geranium", "bougainvillea"), moment=A.moment)
 
 
 def build_passage(M):
     """The stair of passage_w from the quay to the lower lane: stone steps on the line of the plan's way, their treads on its slope (the way's collision
     stays the plan's ramp; a step's nose stands half a rise over it), a worn middle, and an iron rail on the store's side."""
-    P = PASSAGE
+    P = plan.PASSAGE
     rng = random.Random(41)
     run = P["y1"] - P["y0"]
-    n = math.ceil((P["z1"] - P["z0"]) / P["rise"])
+    n = math.ceil((P["z1"] - P["z0"]) / STEP_RISE)
     b = kit.Builder(Matrix.Identity(4))
     x0, x1 = P["x"] - P["width"] / 2, P["x"] + P["width"] / 2
     for k in range(n):
@@ -384,41 +402,44 @@ def build_passage(M):
     b.objects("passage", moment="A")                       # passage_w is open in A only (ways.py)
 
 
-def quay_face(x):
-    return -26.0 - 0.0035 * (x - 11.0) ** 2
-
-
 def in_front(house, u, out):
     """(x, y) of the point `u` along a house's front and `out` metres out from it, and the house's turn."""
     c, sn = math.cos(house.angle), math.sin(house.angle)
     return house.front[0] + c * u + sn * out, house.front[1] + sn * u - c * out
 
 
+ROPED = (-13.5, 12.5, 32.0)        # the bollards a boat is moored to: a line from each to the water
+COILED = (-20.0, 6.0, 38.5)        # a coil of rope beside these
+
+
 def quay_props():
-    """Where the props of the quay stand: (kind, x, y, extra). The bollards and the lamp are the plan's; the rest stands within 1.5 m of a front, out of the
-    way along the quay."""
-    Q, (west, store) = QUAY, HOUSES
-    out = [("bollard", x, quay_face(x) + Q["bollard_in"], None) for x in Q["bollards"]]
-    out += [("lamp", x, quay_face(x) + Q["lamp_in"], None) for x in Q["lamps"]]
+    """Where the props of the quay stand: (kind, x, y, extra). The bollards and the lamps are the plan's; the rest stands within 1.5 m of a front, out of
+    the way along the quay."""
+    west, store, pier, east = HOUSES
+    out = [("bollard", x, plan.quay_face(x) + plan.BOLLARD_IN, None) for x in plan.BOLLARDS]
+    out += [("lamp", x, plan.quay_face(x) + plan.LAMP_IN, None) for x in plan.LAMPS]
     out.append(("bench",) + in_front(west, -1.95, 0.35) + (west.angle,))
     out.append(("crates",) + in_front(store, -2.25, 0.55) + (store.angle,))
     out.append(("net",) + in_front(store, -0.35, 1.0) + (None,))
+    out.append(("bench",) + in_front(pier, 2.0, 0.35) + (pier.angle,))
+    out.append(("crates",) + in_front(east, 2.3, 0.55) + (east.angle,))
+    out.append(("net",) + in_front(east, 0.9, 1.1) + (None,))
     return out
 
 
 def build_quay(M):
-    """The props of the quay in front of the slice: three bollards (a line from the middle one to the water, a coil of rope by the first) and two lamps, in
-    both moments as the plan's are; a bench against the west house, fish crates and a heap of net before the boat store, in A only (the living past)."""
+    """The props of the quay along the row: the bollards (a line from three of them to the water, a coil of rope by three) and the lamps, in both
+    moments as the plan's are; benches against the shop and the cafe, fish crates and heaps of net before the two boat stores, in A only (the living past)."""
     rng = random.Random(53)
     both, past = kit.Builder(Matrix.Identity(4)), kit.Builder(Matrix.Identity(4))
-    z = QUAY["z"]
+    z = PAD
     for kind, x, y, extra in quay_props():
         if kind == "bollard":
-            kit.bollard(both, M, x, y, z, rope=(-math.pi / 2 - 0.25) if x == QUAY["bollards"][1] else None)
-            if x == QUAY["bollards"][0]:
+            kit.bollard(both, M, x, y, z, rope=(-math.pi / 2 - 0.25) if x in ROPED else None)
+            if x in COILED:
                 kit.coil(past, M, x + 0.75, y + 0.35, z)
         elif kind == "lamp":
-            kit.quay_lamp(both, M, x, y, z, QUAY["lamp_h"])
+            kit.quay_lamp(both, M, x, y, z, plan.LAMP_H)
         elif kind == "bench":
             kit.bench(past, M, x, y, z, extra)
         elif kind == "crates":
@@ -432,56 +453,35 @@ def build_quay(M):
 def clear_blockout_props(blockout):
     """Takes out the blockout's bollards and lamps of the quay that the art replaces."""
     spots = [(x, y, 0.4, 0.8) for kind, x, y, _ in quay_props() if kind == "bollard"]
-    spots += [(x, y, 0.35, QUAY["lamp_h"] + 1.0) for kind, x, y, _ in quay_props() if kind == "lamp"]
+    spots += [(x, y, 0.35, plan.LAMP_H + 1.0) for kind, x, y, _ in quay_props() if kind == "lamp"]
     for ob in blockout:
         me = ob.data
         bm = bmesh.new(); bm.from_mesh(me)
         kill = []
         for f in bm.faces:
             w = ob.matrix_world @ f.calc_center_median()
-            if any(math.hypot(w.x - x, w.y - y) < r and QUAY["z"] + 0.01 < w.z < QUAY["z"] + h for x, y, r, h in spots):
+            if any(math.hypot(w.x - x, w.y - y) < r and PAD + 0.01 < w.z < PAD + h for x, y, r, h in spots):
                 kill.append(f)
         bmesh.ops.delete(bm, geom=kill, context="FACES")
         bm.to_mesh(me); bm.free()
 
 
-def clear_blockout_arch(blockout):
-    """Takes out the blockout under the house on the arch and the treads of passage_w (its ground and its ribbon), which the art replaces."""
-    inv = arch_frame().inverted()
-    hw, d = ARCH["gap"] / 2 + ARCH["overlap"], ARCH["depth"]
-    P = PASSAGE
+def clear_blockout_arches(blockout):
+    """Takes out the blockout under the houses on the arches and the treads of passage_w (its ground and its ribbon), which the art replaces."""
+    P = plan.PASSAGE
     for ob in blockout:
         me = ob.data
         bm = bmesh.new(); bm.from_mesh(me)
         kill = []
         for f in bm.faces:
             w = ob.matrix_world @ f.calc_center_median()
-            c = inv @ w
-            if -hw - 0.1 < c.x < hw + 0.1 and -1.2 < c.y < d + 0.3 and c.z > P["z0"] + 0.4:
+            if any(-A.hw - 0.1 < c.x < A.hw + 0.1 and -1.2 < c.y < A.d + 0.3 and c.z > PAD + 0.4 for A in ARCHES for c in [A.frame.inverted() @ w]):
                 kill.append(f)
                 continue
             if abs(w.x - P["x"]) < P["width"] / 2 + 0.05 and P["y0"] - 0.2 < w.y < P["y1"]:
                 ramp = P["z0"] + (P["z1"] - P["z0"]) * (w.y - P["y0"]) / (P["y1"] - P["y0"])
                 if w.z < ramp + 0.6 and (ob.matrix_world.to_3x3() @ f.normal).z > 0.5:
                     kill.append(f)
-        bmesh.ops.delete(bm, geom=kill, context="FACES")
-        bm.to_mesh(me); bm.free()
-
-
-def clear_blockout_under(house):
-    """Takes out the blockout's faces of the building the house replaces (inside its footprint and over the quay, a balcony slab with them), so that the
-    two do not show through each other."""
-    inv = house.frame.inverted()
-    for ob in list(bpy.context.scene.objects):
-        if ob.type != "MESH" or ob.name.split(".")[0] not in ("solid_AB", "solid_A", "overlay_AB", "overlay_A"):
-            continue
-        me = ob.data
-        bm = bmesh.new(); bm.from_mesh(me)
-        kill = []
-        for f in bm.faces:
-            c = inv @ (ob.matrix_world @ f.calc_center_median())
-            if house.u0 - 0.3 < c.x < house.u1 + 0.3 and -1.2 < c.y < D + 0.6 and c.z > 0.15:
-                kill.append(f)
         bmesh.ops.delete(bm, geom=kill, context="FACES")
         bm.to_mesh(me); bm.free()
 
@@ -496,17 +496,24 @@ def blockout_material():
     return m
 
 
+# closer looks from the quay, three quarters to the houses: the west end and its arch, the cafe and the arch of seastair, the east store and the arch of
+# eaststair (the first frame's camera is the blockout's)
+VIEWS = [("_near", (-3.5, -43.0, 2.2), (-13.0, -21.0, 7.5)), ("_pier", (3.0, -37.0, 2.2), (12.5, -18.5, 6.5)), ("_east", (36.0, -38.0, 2.2), (44.5, -21.0, 5.0))]
+
+
 def render(out_png):
     sc = bpy.context.scene
     GL.scene(sc)
     sc.render.resolution_x, sc.render.resolution_y = 1600, 900
-    first = next(o for o in sc.objects if o.type == "CAMERA")
-    near = bpy.data.objects.new("near", bpy.data.cameras.new("near"))       # a closer look from the quay, three quarters to the houses and the arch
-    near.data.lens = 26
-    sc.collection.objects.link(near)
-    near.location = (-3.5, -43.0, 2.2)
-    near.rotation_euler = (Vector((-13.0, -21.0, 7.5)) - near.location).to_track_quat("-Z", "Y").to_euler()
-    for cam, suffix in ((first, ""), (near, "_near")):
+    views = [(next(o for o in sc.objects if o.type == "CAMERA"), "")]
+    for suffix, at, to in VIEWS:
+        cam = bpy.data.objects.new(suffix, bpy.data.cameras.new(suffix))
+        cam.data.lens = 26
+        sc.collection.objects.link(cam)
+        cam.location = at
+        cam.rotation_euler = (Vector(to) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        views.append((cam, suffix))
+    for cam, suffix in views:
         sc.camera = cam
         sc.render.filepath = out_png.replace(".png", suffix + ".png")
         bpy.ops.render.render(write_still=True)
@@ -517,7 +524,8 @@ def build_art():
     M = materials()
     for house in HOUSES:
         build_house(M, house)
-    build_arch(M)
+    for arch in ARCHES:
+        build_arch(M, arch)
     build_passage(M)
     build_quay(M)
 
@@ -529,14 +537,13 @@ def main():
     bpy.ops.import_scene.gltf(filepath=blockout)
     mb = blockout_material()
     for ob in list(bpy.context.scene.objects):
-        if ob.type == "MESH" and ob.name.split(".")[0].endswith("_B"):         # the look test is of A
+        name = ob.name.split(".")[0]
+        if ob.type == "MESH" and (name.endswith("_B") or name.startswith("collider")):   # the look test is of A; the colliders are what the art replaces
             bpy.data.objects.remove(ob)
         elif ob.type == "MESH":
             ob.data.materials.clear(); ob.data.materials.append(mb)
     blockout = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
-    for house in HOUSES:
-        clear_blockout_under(house)
-    clear_blockout_arch(blockout)
+    clear_blockout_arches(blockout)
     clear_blockout_props(blockout)
     build_art()
     render(out_png)

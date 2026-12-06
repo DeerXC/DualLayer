@@ -1,32 +1,35 @@
 """export.py - writes a piece of hand-made art for the cooker (docs/SLICE.md, phases 2 and 3): the meshes of a look script, checked against the conventions,
 given a second set of texture coordinates with their ambient occlusion baked into a map, and written as glTF with Blender's own exporter.
 
-    blender -b --python tools/art/export.py -- art/harbour_west/look.py art/harbour_west.glb [BLOCKOUT.glb]
+    blender -b --python tools/art/export.py -- art/harbour/look.py art/harbour.glb [BLOCKOUT.glb]
 
 The look script is imported and its build_art() run into an empty scene. Each drawn mesh is then taken as Blender shows it (its modifiers applied, its
 transform baked into its vertices) into a collection named for its moments (A, B or AB, from the object's "moment"); the cutters of the booleans are left out.
-The solids of the slice are the plan's (spec.ART), so the art has no colliders. Each material carries its colour as "albedo" (sRGB), which the exporter
+The solids of the art are the plan's (spec.ART), so the art has no colliders. Each material carries its colour as "albedo" (sRGB), which the exporter
 writes into the material's extras, and its sides: Blender's backface culling on (the default of the kit) is one side, off is both (glTF doubleSided).
 
 Occlusion: the meshes whose material takes the map (its "occlusion", kit.MAPPED: walls, the undersides of the eaves, steps, doors) are unwrapped into one shared space
-("occlusion": smart projection, every island brought to one scale, all packed together) and Cycles bakes the ambient occlusion of the scene into one map, written beside the .glb as NAME_ao.png (grey, linear: a value, not a colour). The other meshes (leaves, louvres, iron: finer than its pixels)
+("occlusion": smart projection, every island brought to one scale, all packed together) and Cycles bakes the ambient occlusion of the scene into one map, written beside the .glb as NAME_ao.png (one grey channel, linear: a value, not a colour; write_grey_png). The other meshes (leaves, louvres, iron: finer than its pixels)
 have no texture coordinates, and the game gives them none of it. With BLOCKOUT (the .glb of
 `dlmap export-area` for the same area) the town's ground and its other solids occlude too, so the foot of a wall on the quay darkens; the blockout's
 colliders (the plan's shapes of the art itself), its overlay and its water are left out, and none of it is written into the .glb.
 """
 import math
 import os
+import struct
 import sys
+import zlib
 import importlib.util
 
 import bpy
+import numpy as np
 
 MOMENTS = ("A", "B", "AB")
-AO_SIZE = 2048            # UNITS: pixels: the side of the map; about 3 cm a pixel over the slice's surfaces
+AO_SIZE = 4096            # UNITS: pixels: the side of the map; about 3 cm a pixel over the surfaces of the quay row
 AO_DISTANCE = 1.5         # UNITS: metres: how far a surface looks for what hides the sky (a window's reveal, the eave over a wall, the quay at a foot)
 AO_SAMPLES = 128          # rays a pixel: fewer leave grain in the map
 AO_MARGIN = 16            # UNITS: pixels: each island bleeds this far into the empty space round it, so the smaller mips do not mix in black
-UV_MARGIN = 0.001         # the gap between islands, as a part of the map's side (2 pixels of 2048: a wider gap is paid for by every island)
+UV_MARGIN = 0.0005        # the gap between islands, as a part of the map's side (2 pixels of 4096: a wider gap is paid for by every island)
 UV_ANGLE = 66.0           # UNITS: degrees: smart projection cuts an island where faces turn more than this
 
 
@@ -130,9 +133,24 @@ def bake_occlusion(baked, path):
         ob.data.uv_layers.active = ob.data.uv_layers["occlusion"]
     bpy.context.view_layer.objects.active = baked[0]
     bpy.ops.object.bake(type="AO", use_clear=True)
-    image.filepath_raw = path
-    image.file_format = "PNG"
-    image.save()
+    pixels = np.empty(AO_SIZE * AO_SIZE * 4, dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    grey = pixels.reshape(AO_SIZE, AO_SIZE, 4)[::-1, :, 0]        # Blender's rows run from the bottom, a PNG's from the top; the map is grey: one channel
+    write_grey_png(path, np.clip(np.rint(grey * 255.0), 0, 255).astype(np.uint8))
+
+
+def write_grey_png(path, rows):
+    """Writes 8-bit rows (height, width) as a greyscale PNG. Blender saves RGB, three times the bytes of the same map; each row is filtered as its
+    difference from the row above (PNG filter 2, "Up"), which leaves the smooth shading of the map near zero, so it deflates small."""
+    up = np.diff(rows, axis=0, prepend=np.zeros((1, rows.shape[1]), np.uint8))           # wraps modulo 256, as the filter does
+    raw = np.hstack([np.full((len(rows), 1), 2, np.uint8), up]).tobytes()
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+
+    header = struct.pack(">IIBBBBB", rows.shape[1], rows.shape[0], 8, 0, 0, 0, 0)        # width, height, 8 bits, greyscale, deflate, no interlace
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
 def main():
