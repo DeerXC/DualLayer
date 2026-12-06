@@ -229,7 +229,11 @@ One picture at the final look before content grows: the quay in B at the first f
 
 ### 6.9 One style for the whole island
 
-References: Procida, Manarola, Mont-Saint-Michel, Dubrovnik. One stone family, lime wash in a few earth pigments, one tile in four ages; value before colour; B derived from A per material.
+**One prototype: Procida (decided 2026-12-07).** The island is built as Marina Corricella and Terra Murata are: one mass of houses climbing from the harbour to a walled summit, facades, arches, vaults, loggias and stairs run together, not houses standing apart. Manarola lends only the tall narrow houses on the summit rock. Mont-Saint-Michel and Dubrovnik were references too; mixed with Procida they gave houses of no place (a sample house of quoins and a tiled gable read as a villa, not as a fishing village) and were dropped.
+
+- **Colour:** lime wash in pastel washes of high value (cream, ochre, pink, pale blue, white), one to a house; white round the openings; strong colour only in shutters, doors, boats, bunting and lamp glass. Value before colour: walls lightest, stone and ground in the middle, openings and roofs darkest.
+- **Soft forms:** lime wash rounds every edge; the outer edges of the masses are chamfered, not sharp.
+- One stone family (a yellow-grey tuff), one tile for the few pitched roofs, B derived from A per material.
 
 ### 6.10 Look development
 
@@ -241,7 +245,14 @@ The target is the light of Japanese animated films: plain forms that glow. Backl
 
 ### 6.12 Buildings as volumes
 
-Relief of 8 cm or more is geometry. Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature; the rest follow a facade grammar or are shells with flat doors.
+Relief of 8 cm or more is geometry. Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature; the rest follow the grammar of the prototype (6.9):
+
+- A house is one to three cubic cells, side by side or stacked back up the slope, sharing walls with its neighbours; the roof of one is the terrace of the next.
+- On the harbour the ground floor is a tall arch, where the boats were kept in winter. Upper floors have few small openings, not on a grid; some houses have a loggia of arches or a vaulted room on top.
+- Roofs are flat terraces behind a parapet, or barrel vaults; pitched tile roofs only on the church and the hall.
+- Outside stairs climb the walls to the upper floors: a stair belongs to a house or a wall, never stands alone on a slope.
+- Detail only where it changes the outline or the shadow (6.1): no quoins, no pilasters, no painted frames.
+- The ink line is drawn on silhouettes and on breaks of depth, not round every small piece.
 
 ## 7. The map
 

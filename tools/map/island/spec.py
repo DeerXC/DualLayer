@@ -17,13 +17,6 @@ FIRST_FRAME = (9.2, -34.5, 2.65)   # the eye on the pier, turned back to the tow
 START_QUAY = (14.0, -23.0)         # the quay near the start, where the route solver begins
 
 COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2))   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)
-# The dressed house (parts/kit.py), on the house of the first frame (KIT_SAMPLE, the centre of its plan) until the author has seen it. UNITS: metres.
-KIT_SAMPLE = (9.3, -15.1)
-KIT = dict(quoin=dict(course=0.34, long=0.55, short=0.32, proud=0.05, joint=0.03),
-           window=dict(side=0.12, proud=0.12, sill=0.2, bar=0.035, louvre=0.07),
-           door=dict(width=1.1, height=2.1, fan=0.4, side=0.16, proud=0.12, step=0.4),
-           roof=dict(tile_every=0.26, tile_r=0.065, ridge_r=0.1, board=0.18, rafter_every=0.6, oculus=0.3),
-           cornice=(0.42, 0.26, 0.22, 0.12))     # the cornice: a lower band (out, high) and a band over it (out, high)
 TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's): what a nest under a roof sits on
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0)
 
