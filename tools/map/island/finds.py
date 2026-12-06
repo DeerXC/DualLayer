@@ -13,6 +13,7 @@ One row is one thing in one place, in the moments it is in. Its kind says how th
 `prop` names the builder of island/parts/scenes.py; `look` what a mark is drawn as (island/parts/looks.py: on a wall or on its floor); `read` is the line of a mark, in English: it is the key of its Japanese in data/text_ja.tsv (tests/test_text.cpp).
 Positions are in the plan of the island (x east, y north, z up): `q(x, d)` is the point of the quay `d` metres behind its edge over the water.
 """
+import math
 from dataclasses import dataclass, field
 
 from .lots import quay_frame
@@ -69,7 +70,7 @@ def harbour():
     a(F('raft boats', 'story', 9.3, -42.2, 1.2, 'A', "the fair's boats lashed together at the end of the pier, a net half mended", prop='net_mender'))
     a(F('fisherman', 'person', 7.5, -42.4, 1.2, 'A', 'the fisherman mending his net', prop='person', coat='fisher', facing=0.0, read='THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.'))
     a(F('mole lanterns', 'story', -9.0, -44.3, spec.MOLE_TOP, 'A', "the fair's paper lanterns along the mole", prop='paper_lanterns', length=18.0))
-    a(F('mole gulls', 'story', -9.0, -46.0, spec.MOLE_TOP, 'B', 'gulls nesting in the parapet of the mole', prop='nest', lift=0.0))
+    a(F('mole gulls', 'story', -9.0, -46.0, spec.MOLE_TOP, 'B', 'gulls nesting in the parapet of the mole', prop='nest'))
     a(F('mole view', 'view', 20.0, -44.7, spec.MOLE_TOP, 'AB', 'the whole town from the mole: harbour, market, lanes, the bell tower and the lighthouse'))
     a(F('name board', 'clue', -22.6, -41.4, spec.MOLE_TOP, 'B', "the Alba's name board, thrown onto the mole by the sea", 'Q1', look='name board', read="A BOARD, SALT-WHITE: ALBA. THE PAINT OF HER NAME OUTLASTED HER."))
     a(F('mole boy', 'person', 46.0, -36.7, spec.MOLE_TOP, 'A', 'a boy fishing off the mole, his line in the water', prop='person', coat='boy', facing=3.0, read='THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.'))
@@ -156,7 +157,7 @@ def market():
     a(F('ledgers', 'story', 13.9, 0.2, 8.3, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, against_wall=True, district=d))
     a(F('loggia view', 'view', 15.0, -2.2, 15.6, 'AB', 'the loggia: the square, the harbour and the buried stair across it (the reveal of Q2)', district=d))
     a(F('hall table', 'story', 10.0, 0.6, 15.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", prop='table_supper', plates=3, district=d))
-    a(F('hall pigeons', 'story', 10.0, 0.6, 15.6, 'B', 'pigeons in the rafters, a table gone to splinters', prop='nest', lift=0.0, district=d))
+    a(F('hall pigeons', 'story', 9.5, 0.6, 15.6, 'B', 'pigeons in the rafters, a table gone to splinters', prop='nest', lift=spec.HALL_UPPER['wall'], along=math.pi / 2, district=d))   # on the first tie beam (landmarks.market_hall)
     a(F('hall clock', 'landmark', 15.0, 2.2, 15.6, 'AB', 'the clock of the hall, stopped (B)', district=d))
     a(F('hall shrine', 'story', 10.5, 5.3, 15.5, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
     a(F('lemon tree', 'story', 29.5, 5.0, 13.5, 'B', 'a lemon tree grown through the roof of a house, fruit on it', prop='lemon_tree', district=d))
@@ -198,7 +199,7 @@ def church():
     a(F('grave candles', 'story', -50.6, 12.6, 19.3, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
     a(F('cemetery view', 'view', -51.6, 13.3, 19.1, 'AB', 'the cemetery wall: the sunset side (overlook 5)', district=d))
     a(F('cliff stair view', 'view', -60.6, 1.5, 14.4, 'AB', 'half way down the cliff stair: the sea, the caves below, the swell on the rocks', district=d))
-    a(F('cave gulls', 'story', -61.2, -4.8, 10.04, 'AB', 'gulls on the ledge by the cave mouth', prop='nest', lift=0.0, district=d))
+    a(F('cave gulls', 'story', -61.2, -4.8, 10.04, 'AB', 'gulls on the ledge by the cave mouth', prop='nest', district=d))
     a(F('cave mouth', 'view', -64.1, -9.8, 1.9, 'B', 'the mouth of the sea caves: the open sea, the cliff stair above, the dark going in', district=d))
     a(F('crypt names', 'reward', -44.0, 9.7, 15.0, 'B', 'the crypt: the island\'s names of that night written on the wall by those who sheltered, the ringer\'s among them', 'Q3',
         look='names', read='THE NAMES OF THAT NIGHT ARE WRITTEN ON THE WALL BY THOSE WHO SHELTERED HERE. THE RINGER\'S IS AMONG THEM.', district=d))
@@ -228,7 +229,7 @@ def summit():
     a(F('chalk map', 'clue', 5.5, 7.3, spec.COTTAGE_PAD, 'A', "the child's room in the keeper's cottage: a chalk map on the wall marked ひみつきち (a hideout), the bell tower drawn on it", 'Q4',
         look='chalk map', read='A CHALK MAP ON THE WALL, MARKED HIDEOUT. THE BELL TOWER IS DRAWN ON IT, AND A STAIR BESIDE IT, AND A CROSS UNDER THE STAIR.', district=d))
     a(F('cottage table', 'story', 6.0, 9.4, spec.COTTAGE_PAD, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))
-    a(F('cottage gulls', 'story', 6.0, 9.4, spec.COTTAGE_PAD, 'B', 'the roof half down: gulls nest in the rafters of the keeper\'s house', prop='nest', lift=0.0, district=d))
+    a(F('cottage gulls', 'story', 6.0, 9.4, spec.COTTAGE_PAD, 'B', 'the roof half down: gulls nest in the rafters of the keeper\'s house', prop='nest', lift=spec.COTTAGE['wall'] + spec.TIE, district=d))   # on the second tie beam (q4.cottage)
     a(F('child lantern', 'clue', B['x'] + 0.2, B['crates'][0] - 0.6, B['floor'], 'A', "the child's paper lantern, gone out, at the foot of the crates (the thing `child's lantern`, parts/q4.py)", 'Q4', district=d))
     a(F('crawl space', 'reward', B['x'] - 0.6, B['crates'][0] - 0.7, B['floor'], 'B', "the cellar under the bell stair, on the floor that the lantern holds: a blanket, chalk drawings, a lantern with its candle burnt out", 'Q4',
         look='den', read='A BLANKET, SOME CHALK DRAWINGS OF A LIGHTHOUSE, AND A PAPER LANTERN WHOSE CANDLE HAS BURNED DOWN. THE CHILD WAS HERE, IN THE DARK.',

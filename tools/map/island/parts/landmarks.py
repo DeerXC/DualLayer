@@ -34,6 +34,9 @@ def market_hall(mesh, rng, t):
         for k in range(5):                                                                                                          # its columns
             mesh.box((x0 + 1.5 + k * (w - 3.0) / 4, y0 + 0.2, floor + u['wall'] / 2), (0.5, 0.5, u['wall']), 0, stone)
         mesh.box((cx, y0 + 0.2, top - 0.15), (w, 0.5, 0.3), 0, stone)                                                              # the architrave
+    with mesh.part('wood', False):
+        for k in range(5):                                                                                                          # the tie beams, from the architrave over each column to the back wall
+            mesh.box((x0 + 1.5 + k * (w - 3.0) / 4, 0.5 * (y0 + y1), top - spec.TIE / 2), (spec.TIE, y1 - y0 - 0.4, spec.TIE), 0, tuple(np.array(P['wood']) * 0.6))
         for sg in (-1, 1):
             mesh.box((cx + sg * (aw / 2 + 0.1), y0 - 0.1, sq + ah / 2), (0.7, 0.4, ah), 0, stone)
     with mesh.part('wood'):

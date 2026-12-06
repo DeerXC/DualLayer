@@ -97,7 +97,7 @@ def cottage(mesh, b, moment, rng):
     f = Frame(b)
     h = b['w'] / 2
     z0 = b['pad']
-    z1 = z0 + 3.0
+    z1 = z0 + spec.COTTAGE['wall']
     col = tuple(np.array(PLASTER) * (1.0 if moment == 'A' else 0.62))
     door = (-0.7, 0.7)
     D = b['d']
@@ -123,6 +123,9 @@ def cottage(mesh, b, moment, rng):
             hh = 1.5
             e = [f.pt(-h - 0.4, D / 2), f.pt(h + 0.4, D / 2), f.pt(h + 0.4, D + 0.4), f.pt(-h - 0.4, D + 0.4)]
             mesh.quad((*e[3], z1 + 0.6), (*e[2], z1 + 0.6), (*e[1], z1 + hh), (*e[0], z1 + hh), tone(rc, 0.7), 0, 0.9)
+    with mesh.part('wood', False):                                                   # the tie beams, wall to wall on the tops of the side walls (in B one is under the sky)
+        for v in spec.COTTAGE['ties']:
+            f.box(mesh, -h, h, v - spec.TIE / 2, v + spec.TIE / 2, z1, z1 + spec.TIE, tone(P['wood'], 0.7 if moment == 'A' else 0.4))
     # the child's room: a bed along the west wall, a desk, a chair, the chalk map on the south wall
     with mesh.part('wood'):
         f.box(mesh, -h + 0.5, -h + 1.9, 0.6, 2.0, z0, z0 + 0.45, tone(P['wood'], 0.8))

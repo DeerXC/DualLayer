@@ -16,7 +16,8 @@ WRECK_XY = (-42.0, -34.0)
 FIRST_FRAME = (9.2, -34.5, 2.65)   # the eye on the pier, turned back to the town
 START_QUAY = (14.0, -23.0)         # the quay near the start, where the route solver begins
 
-COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6)               # the keeper's cottage on the summit
+COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2))   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)
+TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's): what a nest under a roof sits on
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0)
 
 # --- the seed of the houses in the lots (lots.py)

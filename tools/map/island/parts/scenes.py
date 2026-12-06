@@ -233,13 +233,18 @@ def paper_lanterns(mesh, x, y, z, moment, rng, **_):
                 mesh.cyl((r[0], r[1]), 0.17, 0.08, r[2] - 0.42, r[2] - 0.25, c, n=8, e=1.0)
 
 
-def nest(mesh, x, y, z, moment, rng, lift=0.9, **_):
-    """Twigs and three gulls `lift` metres over the floor of the place (up in rafters, 0.9; 0 where they sit on the stone itself)."""
+def nest(mesh, x, y, z, moment, rng, lift=0.0, along=0.0, **_):
+    """Twigs and three birds in a row along the direction `along`, `lift` metres over the floor of the place: 0 on the stone itself, where the twigs lie anywhere; on a tie beam (spec.TIE)
+    they stay on its width."""
+    ux, uy = math.cos(along), math.sin(along)
+    wide = 0.6 if lift == 0.0 else 0.04
     for k in range(5):
-        box(mesh, 'wood', x + rng.uniform(-0.6, 0.6), y + rng.uniform(-0.6, 0.6), z + lift, rng.uniform(0.3, 0.6), 0.06, 0.06, tone(P['wood'], 0.7), ang=rng.uniform(0, 3), solid=False)
+        s, c = rng.uniform(-0.6, 0.6), rng.uniform(-wide, wide)
+        box(mesh, 'wood', x + ux * s - uy * c, y + uy * s + ux * c, z + lift, rng.uniform(0.3, 0.6), 0.06, 0.06, tone(P['wood'], 0.7),
+            ang=along + (rng.uniform(0, 3) if lift == 0.0 else rng.uniform(-0.3, 0.3)), solid=False)
     for k in range(3):
         with mesh.part('plaster', False):
-            mesh.blob(np.array([x + 0.5 * k - 0.5, y, z + lift + 0.12]), 0.13, 0.8, (0.92, 0.92, 0.9), rng, colvar=0.03)
+            mesh.blob(np.array([x + ux * (0.5 * k - 0.5), y + uy * (0.5 * k - 0.5), z + lift + 0.12]), 0.13, 0.8, (0.92, 0.92, 0.9), rng, colvar=0.03)
 
 
 def ring_line(mesh, x, y, z, moment, rng, **_):
