@@ -56,7 +56,8 @@ def pier_and_harbour(mesh, moment):
             if nrm[1] < 0:
                 nrm = -nrm
             off = spec.MOLE_WIDTH / 2 - wall['thick'] / 2 - 0.05
-            mesh.box((m[0] - nrm[0] * off, m[1] - nrm[1] * off, top + wall['height'] / 2), (Ln + 0.1, wall['thick'], wall['height']), ang, STONE_B)
+            parapet_piece(mesh, m - nrm * off, Ln, ang, top, wall, (i - 1 + wall['phase']) % wall['every'] >= wall['run'],
+                          (i + 1 + wall['phase']) % wall['every'] >= wall['run'], tone(STONE_B, 0.92 + 0.08 * (i % 2)))
         mesh.cyl((mol[0][0], mol[0][1]), 1.3, 1.1, top, 5.5, STONE_B, n=10)
     with mesh.part('stone', False):                                       # both faces of the mole in dressed courses, weed at the water, as the quay's face (quay_stone)
         q = spec.QUAY_STONE
@@ -106,6 +107,21 @@ def courses(mesh, line, z0, z1, course, block, base, weed, rng):
             s += block * rng.uniform(0.8, 1.2)
         z += h
         k += 1
+
+
+def parapet_piece(mesh, c, length, ang, top, wall, first, last, col):
+    """One segment of a piece of the mole's parapet, centred at c on the walk (top): the wall under a coping a hand wider and lighter, and where the piece begins
+    or ends (first, last) a pier a little wider than the wall, so that each piece reads as a built length of wall and not as a box. The height is
+    MOLE_WALL's in every part: the coping is the top of the wall, not more on it."""
+    h, t, cap = wall['height'], wall['thick'], wall['cap']
+    mesh.box((c[0], c[1], top + (h - cap) / 2), (length + 0.1, t, h - cap), ang, col)
+    mesh.box((c[0], c[1], top + h - cap / 2), (length + 0.1, t + 0.14, cap), ang, tone(P['pave'], 0.95))
+    u = np.array([math.cos(ang), math.sin(ang)])
+    for end, sign in ((first, -1.0), (last, 1.0)):
+        if end:
+            e = c + u * sign * (length / 2 - wall['pier'] / 2)
+            mesh.box((e[0], e[1], top + (h - cap) / 2), (wall['pier'], t + 0.2, h - cap), ang, tone(col, 0.9))
+            mesh.box((e[0], e[1], top + h - cap / 2), (wall['pier'] + 0.1, t + 0.3, cap), ang, tone(P['pave'], 0.9))
 
 
 def quay_stone(mesh, rng):

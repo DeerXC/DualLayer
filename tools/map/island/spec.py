@@ -99,8 +99,9 @@ MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen
 MOLE_FOOT = -1.3                   # its foot in the water
 MOLE_WIDTH = 3.6
 # the parapet on its sea side, in pieces with the sea open between them: `run` of every `every` of the 60 segments of the mole carry a
-# piece, counted from `phase` (2 puts a piece at x -9, where the gulls of B nest in it)
-MOLE_WALL = dict(height=0.9, thick=0.5, run=3, every=7, phase=2)
+# piece, counted from `phase` (2 puts a piece at x -9, where the gulls of B nest in it); each piece under a coping `cap` thick (inside
+# `height`) with a pier `pier` long at each end (harbour.parapet_piece)
+MOLE_WALL = dict(height=0.9, thick=0.5, run=3, every=7, phase=2, cap=0.14, pier=0.6)
 # the fair's paper lanterns along the mole (A): poles on its harbour side `span` m apart, `pole` m high, between x[0] and x[1]; the rope sags `sag` m
 MOLE_LANTERNS = dict(x=(-25.0, 52.0), span=7.2, pole=2.4, sag=0.35)
 
