@@ -217,7 +217,7 @@ Each district has its own palette and props: harbour (fishing colours, tarred pi
 
 ### 6.6 Water
 
-One stylised water for sea and puddles: depth colour, reflection at shallow angles, restrained foam. Warm and clear in A; dark, reflecting sky and lamps in B.
+One stylised water for sea and puddles: depth colour, reflection at shallow angles, restrained foam. Warm and clear in A; dark, reflecting sky and lamps in B. The sea is a mirror of the whole sky of the picture, its clouds, banks, stars and Milky Way included, under a low swell; the town and the boats are not mirrored yet.
 
 ### 6.7 Character and lantern
 

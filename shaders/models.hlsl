@@ -206,12 +206,11 @@ float3 AtmosphereColour(float3 ray)
     return gradient + lightColor * (skyForward.w * halo * smoothstep(-0.02, 0.10, ray.y));
 }
 
-float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
+// The sky on the ray `ray` (linear colour, before the shafts and the grade): the gradient and the halo, the clouds and the banks, and in B the
+// stars and the Milky Way. `pixel` is the size of a pixel on the sphere of rays (a star is a pixel or two at any resolution). Read by the sky
+// and by the sea, which mirrors it (WaterPS).
+float3 SkyContent(float3 ray, float pixel)
 {
-    const float2 ndc = uv * float2(2.0, -2.0) + float2(-1.0, 1.0);
-    const float3 ray = normalize(skyForward.xyz + ndc.x * skyRight.xyz + ndc.y * skyUpRay.xyz);
-    // Small ordered dither in linear light limits bands on the eight-bit target.
-    const float dither = (frac(dot(floor(position.xy), float2(0.5, 0.25))) - 0.375) * 0.002;
     float3 sky = AtmosphereColour(ray);
     // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: a thin
     // high layer, then the banks over the horizon, the far one pale in the haze and the near one taller over it
@@ -238,10 +237,19 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     // overcast sky
     if (stars > 0.0)
     {
-        const float pixel = length(fwidth(ray)); // the size of a pixel on the sphere of rays: a star is a pixel or two at any resolution
         const float open = (1.0 - hidden) * (1.0 - styleMore.w) * stars;
         sky += (float3(0.82, 0.88, 1.0) * (SkyStars(ray, pixel, time) + SkyFallingStar(ray, pixel, time)) + SkyMilkyWay(ray, pixel, time)) * open;
     }
+    return sky;
+}
+
+float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
+{
+    const float2 ndc = uv * float2(2.0, -2.0) + float2(-1.0, 1.0);
+    const float3 ray = normalize(skyForward.xyz + ndc.x * skyRight.xyz + ndc.y * skyUpRay.xyz);
+    // Small ordered dither in linear light limits bands on the eight-bit target.
+    const float dither = (frac(dot(floor(position.xy), float2(0.5, 0.25))) - 0.375) * 0.002;
+    float3 sky = SkyContent(ray, length(fwidth(ray)));
     // the shafts of light seen against the open sky (through the gaps of the town), to the reach of the march
     sky += LightShafts(ray, SHAFT_REACH, position.xy);
     return float4(saturate(Finish(sky, ndc) + dither), 1.0);
@@ -322,6 +330,8 @@ VSOut VSBatched(VSBatchIn input)
 
 // ---- water
 
+#define SEA_SWELL 0.12 // how much the swell tilts the sea (it was 0.45): low, so that it mirrors the sky
+
 float Hash1(float2 p)
 {
     return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
@@ -349,7 +359,7 @@ void Waves(float2 p, float scale, float strength, out float h, out float2 slope)
     slope *= strength / 1.87;
 }
 
-float4 WaterPS(VSOut input, float3 n, float3 l, float3 v)
+float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
 {
     const float kind = input.knobs.x;
     const float opacity = saturate(input.knobs.w);
@@ -400,7 +410,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v)
                 const float lane = floor(dot(p.xz, float2(along.y, along.x)) * 5.0);
                 streak = smoothstep(0.75, 1.0, frac(dot(q, along) * 0.6 + Hash1(float2(lane, 3.0))));
             }
-            Waves(q, sea ? 6.0 : 1.0, sea ? 0.45 : (flow ? 0.35 : 0.18), h, slope);
+            Waves(q, sea ? 6.0 : 1.0, sea ? SEA_SWELL : (flow ? 0.35 : 0.18), h, slope);
             nn = normalize(float3(-slope.x, 1.0, -slope.y));
             // the white patches of the swell are damped far away under cloud (RainSeaCrest: A has an overcast of 0 and is as it was)
             crest = sea ? smoothstep(0.55, 0.95, h) * RainSeaCrest(length(p - eye), styleMore.w) : 0.0;
@@ -418,7 +428,11 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v)
         const float fresnel = 0.02 + 0.98 * pow(saturate(1.0 - facing), 5.0);
         const float3 r = reflect(-v, nn);
         // the sky in the water is the sky of the picture (StyleWaterSky): the sea meets the horizon in its colour
-        const float3 skyColour = RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w);
+        // the sea is a mirror of the whole sky (SkyContent: the clouds, the banks, the stars); the ray is kept just over the horizon, as a
+        // wave can turn it under it
+        const float3 mirrored = normalize(float3(r.x, max(r.y, 0.004), r.z));
+        const float3 skyColour = sea ? SkyContent(mirrored, viewPixel)
+                                     : RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w);
         // under cloud there is no glint of the moon on the water: the sky of B in the rain has no moon disc (RainGlint)
         const float glint = pow(saturate(dot(r, l)), sea ? 260.0 : 480.0) * (sea ? 3.0 : 4.0) * RainGlint(styleMore.w);
         const float3 body = albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
@@ -471,6 +485,8 @@ float4 PSMain(VSOut input) : SV_Target
 {
     // first, before any return: how fast the cosine to the sun changes from one pixel to the next (the soft edge of a step of the sun, 6.10)
     const float ndlWidth = fwidth(saturate(dot(normalize(input.worldNormal), normalize(toLight))));
+    // ... and the size of a pixel on the sphere of rays of the view: a flat mirror keeps it, so the stars in the sea are as fine as in the sky
+    const float viewPixel = length(fwidth(normalize(input.worldPosition - eye)));
     const float rim = LanternClip(input.worldPosition);
     if (rim > 0.0)
     {
@@ -487,7 +503,7 @@ float4 PSMain(VSOut input) : SV_Target
     }
     if (input.knobs.x > 1.5)
     {
-        return WaterPS(input, n, l, v);
+        return WaterPS(input, n, l, v, viewPixel);
     }
 
     float3 albedo = input.tone.rgb;
