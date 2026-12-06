@@ -69,7 +69,7 @@ def harbour():
     a(F('raft boats', 'story', 9.3, -42.2, 1.2, 'A', "the fair's boats lashed together at the end of the pier, a net half mended", prop='net_mender'))
     a(F('fisherman', 'person', 7.5, -42.4, 1.2, 'A', 'the fisherman mending his net', prop='person', coat='fisher', facing=0.0, read='THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.'))
     a(F('mole lanterns', 'story', -9.0, -44.3, spec.MOLE_TOP, 'A', "the fair's paper lanterns along the mole", prop='paper_lanterns', length=18.0))
-    a(F('mole gulls', 'story', -9.0, -46.0, spec.MOLE_TOP, 'B', 'gulls nesting in the parapet of the mole', prop='nest'))
+    a(F('mole gulls', 'story', -9.0, -46.0, spec.MOLE_TOP, 'B', 'gulls nesting in the parapet of the mole', prop='nest', lift=0.0))
     a(F('mole view', 'view', 20.0, -44.7, spec.MOLE_TOP, 'AB', 'the whole town from the mole: harbour, market, lanes, the bell tower and the lighthouse'))
     a(F('name board', 'clue', -22.6, -41.4, spec.MOLE_TOP, 'B', "the Alba's name board, thrown onto the mole by the sea", 'Q1', look='name board', read="A BOARD, SALT-WHITE: ALBA. THE PAINT OF HER NAME OUTLASTED HER."))
     a(F('mole boy', 'person', 46.0, -36.7, spec.MOLE_TOP, 'A', 'a boy fishing off the mole, his line in the water', prop='person', coat='boy', facing=3.0, read='THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.'))

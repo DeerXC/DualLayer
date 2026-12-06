@@ -160,7 +160,7 @@ def heap(mesh):
     with mesh.part('wood', False):
         for _ in range(6):
             x = 0.5 * (x0 + x1) + rng.uniform(-2, 2); y = yf(x) + rng.uniform(0.5, 5.8)
-            mesh.cyl((x, y), 0.45, 0.45, top, top + 0.9, (0.3, 0.25, 0.22), n=8)
+            mesh.cyl((x, y), 0.45, 0.45, top - 0.3, top + 0.6, (0.3, 0.25, 0.22), n=8)      # bedded in the heap, whose top is up to 0.3 m under `top`
 
 
 def office(mesh, moment, rng):
@@ -259,7 +259,7 @@ def hut_and_winch(mesh):
     with mesh.part('iron'):
         mesh.box((wx, wy, QUAY_Z + 0.5), (0.6, 0.6, 1.0), 0.0, (0.24, 0.22, 0.21))
     with mesh.part('iron', False):
-        mesh.box((wx, wy, QUAY_Z + 1.2), (0.9, 0.12, 0.12), 0.0, (0.24, 0.22, 0.21))
+        mesh.box((wx, wy, QUAY_Z + 1.06), (0.9, 0.12, 0.12), 0.0, (0.24, 0.22, 0.21))      # the handle, on the drum
 
 
 def town_lamps():

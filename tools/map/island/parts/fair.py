@@ -58,5 +58,12 @@ def fair_things(mesh, H):
     with mesh.part('wood'):                       # the crates by the slipway (the fair's timber steps at the church porch are in church.py)
         for (x, y) in ((40.5, yf(40.5) + 1.2), (44, yf(44) + 1.6)):
             mesh.box((x, y, 1.6), (1.2, 1.2, 1.2), 0.3, (0.8, 0.7, 0.45))
-    for x in np.arange(-19, 42, 3.1):      # fair lights: small warm bulbs along the quay, high on the facades
-        mesh.box((x, yf(x) + 6.0, 5.2 + 0.25 * math.sin(x * 0.9)), (0.09, 0.09, 0.09), 0, (1.0, 0.85, 0.5), e=0.9)
+    bulbs = [(x, yf(x) + 6.0, 5.2 + 0.25 * math.sin(x * 0.9)) for x in np.arange(-19, 42, 3.1)]      # fair lights: small warm bulbs along the quay, high on the facades
+    for b in bulbs:
+        mesh.box(b, (0.09, 0.09, 0.09), 0, (1.0, 0.85, 0.5), e=0.9)
+    with mesh.part('iron', False):                                                                  # the wire they hang from, sagging a little between them
+        for a, b in zip(bulbs, bulbs[1:]):
+            top_a, top_b = (a[0], a[1], a[2] + 0.05), (b[0], b[1], b[2] + 0.05)
+            mid = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]), 0.5 * (a[2] + b[2]) + 0.05 - 0.08)
+            mesh.tube(top_a, mid, 0.008, 0.008, (0.2, 0.18, 0.16), n=3, cap=False)
+            mesh.tube(mid, top_b, 0.008, 0.008, (0.2, 0.18, 0.16), n=3, cap=False)

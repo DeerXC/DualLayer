@@ -37,9 +37,10 @@ def pier_and_harbour(mesh, moment):
             mesh.cyl((x, yf(x) + 0.7), 0.22, 0.2, 1.0, 1.55, P['dark'], n=8, capcol=(0.3, 0.3, 0.32))
         crane(mesh, 38.4, yf(41.5) + 1.4)
     with mesh.part('stone'):
-        xs = [40.0, 43.4]      # the slipway: a ramp down into the water
-        ya = yf(41.5)
-        mesh.quad((xs[0], ya + 0.2, 1.0), (xs[1], ya + 0.2, 1.0), (xs[1], ya - 9.0, -1.6), (xs[0], ya - 9.0, -1.6), tuple(np.array(P['quay']) * 0.85), 0, 0.8)
+        sw = spec.SLIPWAY      # the slipway: a ramp down into the water
+        head = yf(sw['at']) + 0.2
+        mesh.quad((sw['x0'], head, sw['top']), (sw['x1'], head, sw['top']), (sw['x1'], head - sw['run'], sw['foot']), (sw['x0'], head - sw['run'], sw['foot']),
+                  tuple(np.array(P['quay']) * 0.85), 0, 0.8)
         mol = spline(spec.MOLE, 60)      # the mole
         top, foot, wall = spec.MOLE_TOP, spec.MOLE_FOOT, spec.MOLE_WALL
         for i in range(len(mol) - 1):
@@ -155,6 +156,13 @@ def boats(mesh, moment):
             wreck(mesh, x, y, a, c)
         else:
             moored(mesh, x, y, a, c, k)
+
+
+def slipway_z(y):
+    """The height of the slipway's surface at y (spec.SLIPWAY): the quay's height inland of its head, its slope seaward of it."""
+    sw = spec.SLIPWAY
+    head = yf(sw['at']) + 0.2
+    return sw['top'] - (sw['top'] - sw['foot']) * float(np.clip((head - y) / sw['run'], 0.0, 1.0))
 
 
 def crane(mesh, cx, cy):

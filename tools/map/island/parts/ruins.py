@@ -7,11 +7,24 @@
                    that lasted (P1); what is left at its east end stands to the roof and joins the back of the east shed.
 Each is a Mesh builder in the frame of its building (blocks.Frame). Heights and sizes are those of spec.
 """
+import math
 import numpy as np
 
 from .. import spec
 from ..mesh import P, plaster
 from .blocks import Frame, debris_box, tone
+
+
+def timber_on_slope(mesh, f, u, v, length, turn, thick, us, vs, za, zb, col):
+    """A timber thrown down on a ramp of rubble, lying on it: centred at (u, v) of the frame f, turned `turn` from its u, `thick` square; the ramp
+    spans us (u from .. to) and rises from za at vs[0] to zb at vs[1] (level past either end). Each end is laid on the ramp where it falls (held
+    inside its sides), so the timber follows the slope instead of standing off it at one end, as a box turned at random did."""
+    def on_ramp(uu, vv):
+        uu = min(max(uu, us[0]), us[1])
+        return f.pt(uu, vv), za + (zb - za) * min(max((vv - vs[0]) / (vs[1] - vs[0]), 0.0), 1.0) + thick / 2
+    du, dv = math.cos(turn) * length / 2, math.sin(turn) * length / 2
+    (p0, z0), (p1, z1) = on_ramp(u - du, v - dv), on_ramp(u + du, v + dv)
+    mesh.tube((p0[0], p0[1], z0), (p1[0], p1[1], z1), thick / 2, thick / 2, col, n=4)
 
 
 def corner_house_b(mesh, b, rng):
@@ -35,10 +48,8 @@ def corner_house_b(mesh, b, rng):
     with mesh.part('wood', False):
         for k in range(7):                                                                                # timbers thrown on the rubble
             u = rng.uniform(-h + 0.5, h - 0.5); v = rng.uniform(ramp_v0 + 0.5, ramp_v1)
-            z = 1.0 + (z1 - 1.0) * (v - ramp_v0) / (ramp_v1 - ramp_v0) + 0.25
-            p = f.pt(u, v)
-            mesh.box((p[0], p[1], z), (rng.uniform(1.6, 3.0), 0.16, 0.16), f.ang + rng.uniform(0, 3.14), tone(P['wood'], rng.uniform(0.5, 0.8)),
-                     tilt=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4)))
+            timber_on_slope(mesh, f, u, v, rng.uniform(1.6, 3.0), rng.uniform(0, 3.14), 0.16, (-h + 0.4, h - 0.4), (ramp_v0, ramp_v1), 1.0, z1,
+                            tone(P['wood'], rng.uniform(0.5, 0.8)))
     with mesh.part('stone', False):
         for k in range(5):
             u = rng.uniform(-h + 0.6, h - 0.6); v = rng.uniform(ramp_v0 + 0.3, ramp_v1 - 0.2)
@@ -88,7 +99,5 @@ def east_shed_b(mesh, b, rng):
     with mesh.part('wood', False):
         for k in range(6):
             u = rng.uniform(u0 + 0.2, u1 - 0.2); v = rng.uniform(r['v0'] + 0.6, r['v1'])
-            z = 1.0 + (z1 - 1.0) * (v - r['v0']) / (r['v1'] - r['v0']) + 0.22
-            p = f.pt(u, v)
-            mesh.box((p[0], p[1], z), (rng.uniform(1.4, 2.8), 0.14, 0.14), f.ang + rng.uniform(0, 3.14), tone(P['wood'], rng.uniform(0.5, 0.8)),
-                     tilt=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4)))
+            timber_on_slope(mesh, f, u, v, rng.uniform(1.4, 2.8), rng.uniform(0, 3.14), 0.14, (u0, u1), (r['v0'], r['v1']), 1.0, z1,
+                            tone(P['wood'], rng.uniform(0.5, 0.8)))

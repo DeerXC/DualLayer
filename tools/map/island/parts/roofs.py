@@ -53,9 +53,15 @@ def loft(mesh, shed, moment, rng):
             p = f.pt(u, l['v1'] - t - 0.05)
             mesh.box((p[0], p[1], z0 + 1.9), (0.08, 0.14, 0.08), f.ang, tuple(np.array(P['dark']) * (1.0 if moment == 'A' else 1.6)))
     if moment == 'A':
-        with mesh.part('cloth', False):                                                    # nets hung across the door and over the roof edge
+        with mesh.part('wood', False):                                                     # the pole the nets hang from, on two brackets out from the wall
+            a, b = f.pt(-1.1, l['v0'] - 0.45), f.pt(1.1, l['v0'] - 0.45)
+            mesh.tube((a[0], a[1], z0 + 2.33), (b[0], b[1], z0 + 2.33), 0.04, 0.04, tone(P['wood'], 0.7), n=6)
+            for u in (-1.0, 1.0):
+                w, o = f.pt(u, l['v0']), f.pt(u, l['v0'] - 0.45)
+                mesh.tube((w[0], w[1], z0 + 1.9), (o[0], o[1], z0 + 2.33), 0.03, 0.03, tone(P['wood'], 0.7), n=5)
+        with mesh.part('cloth', False):                                                    # nets hung across the door from the pole
             for k in range(3):
-                p = f.pt(-0.6 + 0.6 * k, l['v0'] - 0.45 - 0.1 * k)
+                p = f.pt(-0.6 + 0.6 * k, l['v0'] - 0.45)
                 mesh.quad((p[0] - 0.3, p[1] - 0.05, z0 + 2.3), (p[0] + 0.3, p[1] + 0.05, z0 + 2.3), (p[0] + 0.25, p[1], z0 + 0.7), (p[0] - 0.25, p[1], z0 + 0.7), (0.62, 0.56, 0.44))
 
 

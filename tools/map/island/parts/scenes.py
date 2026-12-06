@@ -12,7 +12,7 @@ from .. import spec
 from ..geo import spline
 from ..mesh import P
 from .blocks import street_lamp, tone
-from . import boats
+from . import boats, harbour
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
 COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40), boatman=(0.22, 0.25, 0.28))
@@ -231,17 +231,22 @@ def paper_lanterns(mesh, x, y, z, moment, rng, **_):
                 mesh.cyl((r[0], r[1]), 0.17, 0.08, r[2] - 0.42, r[2] - 0.25, c, n=8, e=1.0)
 
 
-def nest(mesh, x, y, z, moment, rng, **_):
+def nest(mesh, x, y, z, moment, rng, lift=0.9, **_):
+    """Twigs and three gulls `lift` metres over the floor of the place (up in rafters, 0.9; 0 where they sit on the stone itself)."""
     for k in range(5):
-        box(mesh, 'wood', x + rng.uniform(-0.6, 0.6), y + rng.uniform(-0.6, 0.6), z + 0.9, rng.uniform(0.3, 0.6), 0.06, 0.06, tone(P['wood'], 0.7), ang=rng.uniform(0, 3), solid=False)
+        box(mesh, 'wood', x + rng.uniform(-0.6, 0.6), y + rng.uniform(-0.6, 0.6), z + lift, rng.uniform(0.3, 0.6), 0.06, 0.06, tone(P['wood'], 0.7), ang=rng.uniform(0, 3), solid=False)
     for k in range(3):
         with mesh.part('plaster', False):
-            mesh.blob(np.array([x + 0.5 * k - 0.5, y, z + 1.0]), 0.13, 0.8, (0.92, 0.92, 0.9), rng, colvar=0.03)
+            mesh.blob(np.array([x + 0.5 * k - 0.5, y, z + lift + 0.12]), 0.13, 0.8, (0.92, 0.92, 0.9), rng, colvar=0.03)
 
 
 def ring_line(mesh, x, y, z, moment, rng, **_):
-    box(mesh, 'iron', x, y, z + 0.5, 0.2, 0.06, 0.2, P['dark'], solid=False)
-    box(mesh, 'cloth', x, y - 0.5, z + 0.2, 0.02, 1.0, 0.02, (0.5, 0.46, 0.38), solid=False)
+    """A ring in the walk of the mole with a line still tied to it, lying slack along the stone."""
+    mooring_ring(mesh, x, y, z)
+    pts = [(x, y, z + 0.04)] + [(x + 0.12 * math.sin(k * 1.3), y - 0.25 * k, z + 0.02) for k in range(1, 6)]
+    with mesh.part('cloth', False):
+        for a, b in zip(pts, pts[1:]):
+            mesh.tube(a, b, 0.012, 0.012, (0.5, 0.46, 0.38), n=4, cap=False)
 
 
 def mole_lamp(mesh, x, y, z, moment, rng, **_):
@@ -256,8 +261,9 @@ def stall(mesh, x, y, z, moment, rng, awning='red', **_):
     """A stall of the fair (A): a counter, four posts, a striped awning, goods."""
     col = AWNING[awning]
     box(mesh, 'wood', x, y, z, 2.2, 1.0, 1.0, tone(P['wood'], 0.95))
-    for sx in (-1.0, 1.0):
-        post(mesh, 'wood', x + sx, y - 0.45, z, 2.3, 0.05, tone(P['wood'], 0.8))
+    for sx in (-1.0, 1.0):                                                                  # posts under both edges of the awning: it rests on them
+        post(mesh, 'wood', x + sx, y - 0.68, z, 2.3, 0.05, tone(P['wood'], 0.8))
+        post(mesh, 'wood', x + sx, y + 0.58, z, 2.7, 0.05, tone(P['wood'], 0.8))
     for k in range(4):
         with mesh.part('cloth', False):
             mesh.quad((x - 1.1 + k * 0.55, y - 0.7, z + 2.3), (x - 1.1 + (k + 1) * 0.55, y - 0.7, z + 2.3), (x - 1.1 + (k + 1) * 0.55, y + 0.6, z + 2.7),
@@ -265,6 +271,7 @@ def stall(mesh, x, y, z, moment, rng, awning='red', **_):
     for k in range(3):
         box(mesh, 'wood', x - 0.6 + 0.6 * k, y, z + 1.0, 0.3, 0.3, 0.2, [(0.9, 0.6, 0.3), (0.5, 0.64, 0.4), (0.8, 0.4, 0.3)][k], solid=False)
     glow(mesh, x, y - 0.45, z + 2.15, 0.12)
+    post(mesh, 'iron', x, y - 0.45, z + 2.21, 0.12, 0.01, P['dark'])                        # the lantern hangs from the awning
 
 
 def barrels(mesh, x, y, z, moment, rng, **_):
@@ -274,7 +281,8 @@ def barrels(mesh, x, y, z, moment, rng, **_):
         py = y + 0.6 * (k // 2) * (1 if moment == 'A' else 0.4)
         with mesh.part('wood', True):
             mesh.cyl((px, py), 0.34, 0.3, z, z + 0.85 if moment == 'A' else z + 0.55, col, n=10)
-        box(mesh, 'iron', px, py, z + 0.3, 0.7, 0.7, 0.05, P['dark'], solid=False)
+        with mesh.part('iron', False):                                                      # a round hoop, a hair outside the staves
+            mesh.cyl((px, py), 0.345, 0.34, z + 0.27, z + 0.33, P['dark'], n=10, cap=False)
 
 
 def pile_marks(mesh, x, y, z, moment, rng, **_):
@@ -284,9 +292,18 @@ def pile_marks(mesh, x, y, z, moment, rng, **_):
         post(mesh, 'wood', x + 2.2 * k - 1.1, y + 4.2, z - 0.4, 0.5, 0.14, (0.55, 0.52, 0.44))
 
 
+def mooring_ring(mesh, x, y, z):
+    """An iron ring for a boat's line, as it is set in the stone of a quay: a plate let into the stone, a staple, and the ring standing in it."""
+    with mesh.part('iron', False):
+        mesh.box((x, y, z + 0.01), (0.2, 0.12, 0.04), 0.0, P['dark'])
+        ring = [(x + 0.1 * math.cos(a), y, z + 0.13 + 0.1 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)]
+        for a, b in zip(ring, ring[1:]):
+            mesh.tube(a, b, 0.015, 0.015, P['dark'], n=4, cap=False)
+
+
 def rings(mesh, x, y, z, moment, rng, **_):
     for k in range(3):
-        box(mesh, 'iron', x + 2.4 * k, y, z + 0.2, 0.22, 0.05, 0.22, P['dark'], solid=False)
+        mooring_ring(mesh, x + 2.4 * k, y, z)
 
 
 def shelf(mesh, x, y, z, moment, rng, **_):
@@ -321,8 +338,14 @@ def brazier(mesh, x, y, z, moment, rng, **_):
 
 
 def cradle(mesh, x, y, z, moment, rng, **_):
-    for sx in (-0.8, 0.8):
-        box(mesh, 'iron', x + sx, y + 0.8, z + 0.03, 0.1, 5.0, 0.08, (0.3, 0.26, 0.24), solid=False)
+    """The old cradle of the slipway: two rails laid on the slope of the slipway, from the quay down into the water."""
+    with mesh.part('iron', False):
+        for sx in (-0.8, 0.8):
+            ya, yb = y + 3.3, y - 1.7
+            mesh.box((x + sx, ya, harbour.slipway_z(ya) + 0.04), (0.1, 0.1, 0.08), 0.0, (0.3, 0.26, 0.24))            # the stop at the head of the rail
+            pts = [(x + sx, yy, harbour.slipway_z(yy) + 0.04) for yy in np.linspace(ya, yb, 6)]
+            for p0, p1 in zip(pts, pts[1:]):
+                mesh.tube(p0, p1, 0.045, 0.045, (0.3, 0.26, 0.24), n=4)
     if moment == 'A':
         for k in range(2):
             plank_crate(mesh, x - 1.6 + 3.2 * k, y + 3.2, z, 1.1, (0.78, 0.66, 0.42))
@@ -353,11 +376,15 @@ def cat_saucer(mesh, x, y, z, moment, rng, **_):
 
 
 def boat_ribs(mesh, x, y, z, moment, rng, **_):
+    """The ribs of a boat left on the shore: its keel and ribs bedded in the sand and stones (the rocks under them are not flat: set on the floor at one
+    point, they would stand off it at the next), driftwood beside them, a pool."""
+    z -= 0.3
     for k in range(6):
         box(mesh, 'wood', x - 1.5 + 0.6 * k, y, z + 0.5, 0.08, 1.3 - 0.1 * abs(k - 2.5), 0.1, tone(P['wood'], 0.5), solid=False, tilt=(0, 0.5))
     box(mesh, 'wood', x, y, z + 0.15, 3.4, 0.14, 0.14, tone(P['wood'], 0.45), solid=False)
     for k in range(3):
-        box(mesh, 'wood', x + 2.0 + k * 0.8, y + 1.2 - 0.5 * k, z, 1.6, 0.18, 0.18, (0.6, 0.55, 0.48), ang=0.3 * k, solid=False)
+        box(mesh, 'wood', x + 2.0 + k * 0.8, y + 1.2 - 0.5 * k, z + 0.1 - 0.25 * k, 1.6, 0.18, 0.18, (0.6, 0.55, 0.48), ang=0.3 * k, solid=False)
+    z += 0.3
     with mesh.part('plaster', False):
         mesh.quad((x - 5.0, y - 3.0, z + 0.05), (x - 3.0, y - 3.4, z + 0.05), (x - 2.6, y - 1.8, z + 0.05), (x - 4.6, y - 1.6, z + 0.05), (0.24, 0.4, 0.46))
 
@@ -374,7 +401,7 @@ def skiff(mesh, x, y, z, moment, rng, off=(0.0, 0.0), coat='boatman', facing=0.0
 
 def bench(mesh, x, y, z, moment, rng, **_):
     box(mesh, 'wood', x, y, z + 0.42, 1.8, 0.45, 0.08, tone(P['wood'], 1.0))
-    box(mesh, 'wood', x, y + 0.25, z + 0.8, 1.8, 0.06, 0.42, tone(P['wood'], 1.0), solid=False)
+    box(mesh, 'wood', x, y + 0.2, z + 0.5, 1.8, 0.06, 0.42, tone(P['wood'], 1.0), solid=False)       # the back, standing on the seat's back edge
     for sx in (-0.7, 0.7):
         box(mesh, 'wood', x + sx, y, z, 0.1, 0.4, 0.42, tone(P['wood'], 0.7), solid=False)
 

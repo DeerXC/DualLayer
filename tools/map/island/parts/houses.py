@@ -242,6 +242,10 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
         if rng.random() < 0.35 and b['w'] > 4 and not b.get('walk'):      # roof-terrace pergola or water tank
             p = ctr + t_ * rng.uniform(-1, 1) + n_ * rng.uniform(-1, 1)
             drawn_box(mesh, 'wood', (p[0], p[1], eave + 0.7), (0.9, 0.9, 1.0), ang, P['wood'])
+            for su in (-0.38, 0.38):                                                          # on four legs down to the roof
+                for sv in (-0.38, 0.38):
+                    q = p + t_ * su + n_ * sv
+                    drawn_box(mesh, 'wood', (q[0], q[1], eave + 0.1), (0.08, 0.08, 0.2), ang, tone(P['wood'], 0.7))
     elif roof in ('gable', 'hip', 'shed'):
         along = b.get('ridge') == 'along' or (roof == 'gable' and w_ >= d_ * 0.9 and rng.random() < 0.8) or (roof == 'gable' and d_ > w_ * 1.1 and rng.random() < 0.1)
         if b['kind'] == 'house' and w_ < 5.0 and rng.random() < 0.5:
