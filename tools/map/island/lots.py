@@ -22,7 +22,7 @@ yf = T.quay_face
 # harbour frontage: (x0, x1, kind, storeys, roof, options). Options: eave (the roof is level with something: the lane, the roofs of the sheds), walk (the flat roof is walked and
 # has no parapet on the lane side), tag (the builder of the second street finds the building by it, ruins.py and roofs.py)
 C, SR = spec.CORNER, spec.SEA_ROOF
-QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', dict(eave=spec.QUAY_Z + spec.QUAY_WEST['eave'])), (-14.6, -9.6, 'warehouse', 3, 'gable', {}),
+QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', {}), (-14.6, -9.6, 'warehouse', 3, 'gable', {}),
             (C['x0'], C['x1'], 'house', 3, 'flat', dict(eave=C['roof'], walk=True, tag='corner')),
             (6.5, 12.2, 'house', 3, 'gable', {}), (SR['x0'], SR['x1'], 'house', 3, 'flat', dict(eave=SR['roof'], walk=True, tag='sea_roof')),
             (spec.SHEDS[0][0], spec.SHEDS[0][1], 'shed', 1, 'flat', dict(tag='shed1')), (spec.SHEDS[1][0], spec.SHEDS[1][1], 'shed', 1, 'flat', dict(tag='shed2')),
