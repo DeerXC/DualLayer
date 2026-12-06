@@ -31,9 +31,30 @@ Left out on purpose: the corner house (its ruin is the way of B), the office (th
 - First modules: wall panels of 1 m and 0.5 m with the base band; a rounded corner; a window (reveal, white surround, sill, shutters; B variant without them); the tall ground-floor arch with its doors; a loggia arch; parapet and coping (straight, corner); terrace slab; the lane arch; an outside stair flight and landing; a balcony; a chimney.
 - One trim sheet for the slice: lime wash in bands of colour, white surround, stone tread, wood, iron.
 
+References (Wikimedia Commons, studied 2026-12-07; links only):
+
+| Photograph | What it teaches |
+|---|---|
+| [Houses in Corricella](https://commons.wikimedia.org/wiki/File:Houses_in_Corricella.jpg) | The row from above: flat roofs at every height, each with a parapet, rails, pots and an awning; outside stairs run diagonally up the faces behind a sloped solid parapet; an arcade of low round arches at the quay; the quay is grey stone with a dark wet foot |
+| [Marina di Corricella 66](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_66.jpg) | Colour is saturated, not pale: rose pink, mustard yellow, burgundy red, white, cream, one strong colour to a house; green or brown shutters; the town climbs as a single mass to the walls at the top |
+| [Marina di Corricella 72](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_72.jpg) | A lane under a house: a low elliptical arch, a blue door at its back, stone steps climbing beside it between walls; grey retaining walls streaked by rain; a pergola of cane mats on timber over a door |
+| [Marina di Corricella 55](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_55.jpg), [62](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_62.jpg) | The pink house: thin white bands on its corners and along its roof line, white surrounds to the windows, round-headed windows on the ground floor, a raised block on the roof; heaps of red and orange nets, carts, crates on the quay |
+| [Corricella 2016 (6)](https://commons.wikimedia.org/wiki/File:Corricella_2016,_Procida_(6).jpg) | The whole marina: houses only a few metres wide, the row unbroken along the quay, heights stepping every house |
+| [Strasse zur Marina 01](https://commons.wikimedia.org/wiki/File:Stra%C3%9Fe_zur_Marina_di_Corricella_-_01.jpg) | Roofs from above: shallow vaults whose backs show as rounded humps, flat terraces with low parapets, walls of bare tuff where the plaster is gone |
+| [Marina di Corricella 34](https://commons.wikimedia.org/wiki/File:Marina_di_Corricella_-_34.jpg) | A thin edge of terracotta tiles along each roof line; laundry on lines and rails; deep balconies on brackets; awnings of timber and cane |
+
+Rules taken from them for the kit:
+
+- **Saturated washes, one per house** (rose, mustard, orange, burgundy, white, cream, pale blue), white trim on corners, roof lines and openings. The pale wash of the generator's last pass is undone in the art, not copied.
+- **Narrow houses** (3.5 to 6 m of front), each a different height; the row reads as one wall broken by steps of height, never by gaps.
+- **Openings:** rectangular windows of about 0.9 x 1.3 m with louvred shutters, white surrounds 0.12 m; round-headed windows and arches on the ground floor; low elliptical arches over lanes, not tall half circles.
+- **Roof line:** a parapet 0.6 to 0.9 m with a thin terracotta edge; vault backs as humps; a raised block or a pergola on some roofs.
+- **Wear:** rain streaks under every sill and coping, a dark damp foot, patches of bare tuff. Painted in the trim sheet and the baked occlusion, not modelled.
+- **What lives on it:** laundry, pots, nets, crates, awnings of cane. Satellite dishes and air conditioners are left out (the island's time is not ours).
+
 ### 1. Look test in Blender (no engine code)
 
-- `dlmap export-area NAME x0 y0 x1 y1` (new): writes the blockout of an area as `.glb`: the ground, the ways, the planned footprints with their pads and eaves, and the first-frame camera. It is a locked reference layer in Blender, so the modules fit the plan.
+- `dlmap export-area NAME x0 y0 x1 y1` (built 2026-12-07, `town/area.py`, `tests/test_area.py`): writes the blockout of an area as `.glb`: the triangles of the town as built (by kind and moment), the ways as ribbons, and the camera at the eye of the first frame. The slice is `harbour_west -24 -26 -2 -6`. It is a locked reference layer in Blender, so the modules fit the plan.
 - The three pieces are modelled on it and the first frame is rendered in Eevee with the sun of A.
 - **Gate:** the author likes the render. Otherwise the kit or the reference changes, not the code.
 

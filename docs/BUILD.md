@@ -94,5 +94,6 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 | `shot [NAME]` | software-rendered pictures of the island from named places, into `build/dlmap/` (`shot list` names them) |
 | `plan` | the net of ways in A and B as a picture |
 | `numbers` | the measured sizes of the island and its net |
+| `export-area NAME X0 Y0 X1 Y1` | the blockout of an area (the island's axes) as glTF, `build/art/NAME_blockout.glb`, to model the hand-made town over in Blender (`docs/SLICE.md`) |
 
 A day of map work: edit the plan (`tools/map/island/ways.py`, `spec.py`, `lots.py`, `parts/`), then `dlmap check`, `dlmap shot firstB`, `dlmap play`, and run the `route` test before a push.

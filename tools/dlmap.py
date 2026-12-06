@@ -6,6 +6,7 @@
     python tools/dlmap.py plan                the net of ways in A and in B (build/dlmap/net_AB.png)
     python tools/dlmap.py numbers             the numbers and tables that docs/DESIGN.md quotes, measured on the island
     python tools/dlmap.py shot [NAME ...]     pictures of the island from named places (a study with the software renderer, not the game; `shot list` names them)
+    python tools/dlmap.py export-area NAME X0 Y0 X1 Y1   the blockout of an area of the island as glTF (build/art/NAME_blockout.glb), to model over in Blender (docs/SLICE.md)
     python tools/dlmap.py lint                code that nothing reads (dead functions, unused imports and locals, dead branches)
     python tools/dlmap.py clean               forgets the pictures kept in build/dlmap
 
@@ -33,7 +34,7 @@ sys.path.insert(0, MAP)
 
 import lint as lint_  # noqa: E402
 
-NOT_THE_TOWN = ("lint.py", "checks.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
+NOT_THE_TOWN = ("lint.py", "checks.py", "area.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
 
 
 def source_hash():
@@ -147,6 +148,22 @@ def cmd_build(args):
     return 0
 
 
+def cmd_export_area(args):
+    """Writes the blockout of the area X0..X1, Y0..Y1 (metres, the island's axes) of the town as built now, for Blender (town/area.py)."""
+    import town as town_
+    from town import area
+    town = town_.make_town()
+    data, summary = area.export(town, args.x0, args.y0, args.x1, args.y1)
+    path = args.out or os.path.join(REPO, "build", "art", args.name + "_blockout.glb")
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+    for name, n in summary.items():
+        print("  %-28s %6d triangles" % (name, n))
+    print("%s: %.2f MB" % (os.path.relpath(path, REPO), len(data) / 1e6))
+    return 0
+
+
 def find_exe(wanted):
     if wanted:
         return wanted if os.path.isfile(wanted) else None
@@ -222,6 +239,12 @@ def main(argv=None):
             p.add_argument("--rebuild", action="store_true", help="build the town even when it is current")
             p.add_argument("--exe", help="the game to start (default build/x64/Release, else Debug)")
         p.set_defaults(fn=fn)
+    p = sub.add_parser("export-area", help="the blockout of an area as glTF, to model over in Blender (docs/SLICE.md)")
+    p.add_argument("name", help="the name of the piece (the file is build/art/NAME_blockout.glb)")
+    for k in ("x0", "y0", "x1", "y1"):
+        p.add_argument(k, type=float, help="the area, in metres on the island's axes")
+    p.add_argument("--out", help="write the file here instead")
+    p.set_defaults(fn=cmd_export_area)
     sub.add_parser("lint", help="code that nothing reads").set_defaults(fn=cmd_lint)
     sub.add_parser("clean", help="forget the pictures kept in build/dlmap").set_defaults(fn=cmd_clean)
     args = ap.parse_args(argv)
