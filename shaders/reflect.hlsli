@@ -1,4 +1,5 @@
-// reflect.hlsli - the arithmetic of the reflections in the water (docs/DESIGN.md 6.6): screen-space reflections. The water is drawn
+// reflect.hlsli - the arithmetic of the reflections in the water (docs/DESIGN.md 6.6): screen-space reflections, and the foam of the shore
+//                 read from the same copy of the depth (ShoreFoam, at the end). The water is drawn
 //                 after everything opaque; before it, the picture and its depth are copied (render/Models.cpp, CopyForReflection),
 //                 and the water walks its reflected ray through that copy (models.hlsl, MarchReflection). What the ray meets
 //                 in the copy is what the water shows; where it meets nothing on the screen, the water keeps its sky.
@@ -53,6 +54,28 @@ float SsrEdgeFade(float u, float v)
 {
     const float edge = min(min(u, 1.0f - u), min(v, 1.0f - v));
     return smoothstep(0.0f, 0.1f, edge);
+}
+
+// The shore (docs/DESIGN.md 6.6): the same copy of the depth tells how deep the water is under each pixel of it, the distance from the
+// water to what the copy shows behind it. Where that is shallow, the sea breaks into a band of foam: a line at the edge, thinning
+// to nothing at SHORE_REACH, crossed by lines that run in toward the shore and broken up by a noise of the place. A wall that goes straight down gets a thin line, a
+// gentle beach a wide band, without anything drawn for it on the map.
+#define SHORE_REACH 0.6f  // UNITS: metres of water under the surface
+#define SHORE_LINES 6.0f  // lines of foam per metre of depth
+#define SHORE_PACE 0.35f  // how fast they run in (lines a second)
+
+// How much foam at a place of the sea `depth` metres deep, `wobble` (0 .. 1) a smooth noise of the place that breaks the lines up,
+// at the time `t` (seconds).
+float ShoreFoam(float depth, float wobble, float t)
+{
+    if (depth <= 0.0f)
+    {
+        return 0.0f; // the copy shows nothing behind the water (the edge of the screen): no shore here
+    }
+    const float band = 1.0f - smoothstep(0.0f, SHORE_REACH, depth);
+    const float lines = smoothstep(0.6f, 0.9f, frac(depth * SHORE_LINES + t * SHORE_PACE + wobble * 0.8f));
+    const float edge = band * band * band * band; // whole only in the last hand of water, so the band is a line and not a strip
+    return saturate((edge * 0.75f + band * lines * 0.7f) * (0.6f + 0.4f * wobble));
 }
 
 #endif

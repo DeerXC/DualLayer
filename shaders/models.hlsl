@@ -495,6 +495,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         float3 nn = n;
         float crest = 0.0;
         float streak = 0.0;
+        float shore = 0.0;
         if (n.y > 0.5)
         {
             float h;
@@ -520,6 +521,15 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
             // the white of the crests of the swell: rare (restrained foam, 6.6), none on a calm sea, damped far away under cloud
             // (RainSeaCrest: A has an overcast of 0)
             crest = sea ? smoothstep(0.8, 1.0, h) * saturate(seaParams.x - 0.4) * RainSeaCrest(length(p - eye), styleMore.w) : 0.0;
+            // the foam of the shore (ShoreFoam): the depth of the water here from the copy of the depth under it, the distance along the
+            // view turned into metres straight down; on a calm sea a thinner band
+            if (sea)
+            {
+                const float behind = SsrLinearDepth(sceneDepth.Load(int3(pixel, 0)));
+                const float down = (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
+                const float wobble = CloudNoise(p.x * 1.3 + time * 0.15, p.z * 1.3);
+                shore = ShoreFoam(down, wobble, time) * (0.4 + 0.6 * saturate(seaParams.x));
+            }
         }
         else if (flow)
         {
@@ -547,13 +557,13 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         const float3 body = albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
         colour = lerp(body, skyColour, fresnel) + lightColor * glint;
         const float3 white = (skyLight + lightColor * 0.8) * 0.95;
-        const float foam = saturate(crest * 0.7 + streak * 0.8);
+        const float foam = saturate(crest * 0.7 + streak * 0.8 + shore);
         colour = lerp(colour, white, foam);
         seen = town.rgb;
         seenAmount = town.a * fresnel * (1.0 - foam);
         // seen into where one looks down (the bed shows through), less where one looks across; the sea and falls are dense
         const float clear = sea ? 0.2 : (flow ? 0.3 : 0.55);
-        alpha = opacity * saturate(lerp(1.0 - clear, 1.0, fresnel) + crest * 0.5 + streak * 0.5);
+        alpha = opacity * saturate(lerp(1.0 - clear, 1.0, fresnel) + crest * 0.5 + streak * 0.5 + shore);
     }
     float3 haze;
     const float fogOfModel = SceneFog(p, haze);

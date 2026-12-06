@@ -2979,6 +2979,16 @@ void TestReflect()
     // the edge of the screen: nothing there, all of it inside
     CHECK(SsrEdgeFade(0.0f, 0.5f) == 0.0f && SsrEdgeFade(0.5f, 1.0f) == 0.0f && SsrEdgeFade(0.5f, 0.5f) == 1.0f);
     CHECK(SsrEdgeFade(0.05f, 0.5f) > 0.0f && SsrEdgeFade(0.05f, 0.5f) < 1.0f);
+    // the shore: foam at the edge of the water, none past its reach, none where the copy shows nothing behind the water, and
+    // never more than whole
+    CHECK(ShoreFoam(0.02f, 0.5f, 0.0f) > 0.5f && ShoreFoam(SHORE_REACH, 0.5f, 0.0f) == 0.0f && ShoreFoam(-1.0f, 0.5f, 0.0f) == 0.0f);
+    bool bounded = true;
+    for (int i = 0; i < 64; ++i)
+    {
+        const float foam = ShoreFoam(0.01f * static_cast<float>(i), 0.37f * static_cast<float>(i % 3), 0.1f * static_cast<float>(i));
+        bounded = bounded && foam >= 0.0f && foam <= 1.0f;
+    }
+    CHECK(bounded);
 }
 
 int main()
