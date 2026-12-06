@@ -13,6 +13,7 @@ from shapely.geometry import box as sbox
 from .. import spec
 from ..mesh import P
 from .blocks import Frame, tone
+from .boats import rafted
 
 
 def crate_ladder(mesh, shed, rng):
@@ -101,8 +102,7 @@ def raft(mesh, rng):
         mesh.box((cx, cy, 0.5 * (0.2 + r['top'])), (r['x1'] - r['x0'], r['y1'] - r['y0'], r['top'] - 0.2), 0.0, tone(P['wood'], 0.8), tone(P['wood'], 1.05))
     with mesh.part('wood', False):
         for k, x in enumerate(np.linspace(r['x0'] + 0.9, r['x1'] - 0.9, 3)):          # three hulls, bows to the sea, drawn on the raft
-            mesh.box((x, cy, r['top'] + 0.12), (1.3, 2.1, 0.26), 0.0, [(0.78, 0.30, 0.22), (0.22, 0.42, 0.58), (0.9, 0.7, 0.2)][k])
-            mesh.box((x, cy - 0.5, r['top'] + 0.5), (0.08, 0.08, 1.0), 0.0, tone(P['wood'], 0.8))
+            rafted(mesh, x, cy, r['top'] - 0.05, [(0.78, 0.30, 0.22), (0.22, 0.42, 0.58), (0.9, 0.7, 0.2)][k])
 
 
 def orchard_footprints():

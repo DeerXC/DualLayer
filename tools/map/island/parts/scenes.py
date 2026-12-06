@@ -12,6 +12,7 @@ from .. import spec
 from ..geo import spline
 from ..mesh import P
 from .blocks import tone
+from . import boats
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
 COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40), boatman=(0.22, 0.25, 0.28))
@@ -351,11 +352,7 @@ def skiff(mesh, x, y, z, moment, rng, off=(0.0, 0.0), coat='boatman', facing=0.0
     where he is heard and read (a find stands on a floor of the plan); the skiff lies `off` (metres) from it."""
     x, y = x + off[0], y + off[1]
     z += 0.15                                                           # the floor of the skiff over the water
-    hull = tone(P['wood'], 0.55)
-    box(mesh, 'wood', x, y, z - 0.4, 1.2, 3.4, 0.4, hull, solid=False)
-    for sx in (-0.6, 0.6):
-        box(mesh, 'wood', x + sx, y, z, 0.08, 3.4, 0.22, tone(hull, 1.2), solid=False)
-    box(mesh, 'wood', x, y - 1.1, z, 1.1, 0.25, 0.06, tone(hull, 1.1), solid=False)
+    boats.skiff_hull(mesh, x, y, z - 0.05, math.pi / 2)
     person(mesh, x, y + 0.3, z, moment, rng, coat=coat, facing=facing)
 
 

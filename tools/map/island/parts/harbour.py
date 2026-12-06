@@ -6,6 +6,7 @@ import numpy as np
 from .. import terrain as T, spec
 from ..geo import spline
 from ..mesh import P
+from .boats import moored, wreck
 
 yf = T.quay_face
 
@@ -74,18 +75,12 @@ BOAT_COLOURS = [(0.78, 0.30, 0.22), (0.22, 0.42, 0.58), (0.88, 0.82, 0.68), (0.3
 
 def boats(mesh, moment):
     """A: boats moored in the basin (drawn, not stood on). B: three wrecks."""
-    with mesh.part('wood', False):
-        for k, (x, y, a) in enumerate(BOAT_SPOTS[:len(BOAT_SPOTS) if moment == 'A' else 3]):
-            c = BOAT_COLOURS[k % len(BOAT_COLOURS)]
-            if moment == 'B':
-                c = tuple(np.array(c) * 0.4)
-                mesh.box((x, y, -0.5), (5.0, 1.8, 0.9), a, c, tilt=(0.0, 0.45))
-                mesh.box((x + 1.0, y, 0.4), (0.12, 0.12, 2.6), a, P['dark'], tilt=(0.5, 0.0))
-                continue
-            mesh.box((x, y, 0.05), (5.0, 1.8, 0.9), a, c, (0.82, 0.74, 0.58))
-            mesh.box((x + math.cos(a) * 2.5, y + math.sin(a) * 2.5, 0.25), (0.8, 1.0, 0.7), a, c)
-            mesh.box((x, y, 2.0), (0.1, 0.1, 3.4), 0, (0.4, 0.3, 0.22))
-            mesh.box((x, y, 0.5), (1.5, 1.0, 0.1), a, (0.9, 0.9, 0.8))
+    for k, (x, y, a) in enumerate(BOAT_SPOTS[:len(BOAT_SPOTS) if moment == 'A' else 3]):
+        c = BOAT_COLOURS[k % len(BOAT_COLOURS)]
+        if moment == 'B':
+            wreck(mesh, x, y, a, c)
+        else:
+            moored(mesh, x, y, a, c, k)
 
 
 def lamps(mesh, moment):
