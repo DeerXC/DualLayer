@@ -4,18 +4,19 @@
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            moment, their kind and their material), the things that change (to push, to take, to give, to read), the
 //            overlooks, the lamps, the plan of both moments for the map, and the slots and big things (version 9: what
-//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too. A change of the town is made in the map
+//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
-//            water).
+//            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/SLICE.md: solid,
+//            never drawn).
 // Drawn:     BakeLayer gives the static batch of one moment: every polygon of that moment as a fan of triangles, both
 //            sides (the polygons have no fixed winding), the terrain and the water from above only. Colours are
 //            the file's own (no stone tint), a shining material glows. The stone, the plaster, the tile and the ground
 //            (Painted) take the hand-painted look of the style of the light (alpha 1: blotches, tall rain stains, the
 //            damp of the foot of the town, a third of the rim); the town's tint is white and its weathering 0, so that
 //            nothing else of the stone path of the shader applies. BakeWater gives the water of A.
-// Solid:     BuildMesh gives the TriMesh of one moment: its solid and terrain polygons.
+// Solid:     BuildMesh gives the TriMesh of one moment: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -37,7 +38,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 11;
+inline constexpr std::uint32_t kVersion = 12;
 /// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
 /// (docs/DESIGN.md 10.6; tools/map/island/finds.py; tests/test_firstminute.cpp holds the town file to it).
 inline constexpr char kFirstVoice[] = "boatman";
@@ -49,6 +50,7 @@ enum class Kind : std::uint8_t
     Terrain = 1,
     Overlay = 2,
     Water = 3,
+    Collider = 4, ///< solid, never drawn (version 12)
 };
 
 struct Light
@@ -361,7 +363,7 @@ class TownData
         {
             Polygon p;
             std::uint8_t kind = 0;
-            ok = r.U8(p.worlds) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 3 && p.worlds >= 1 &&
+            ok = r.U8(p.worlds) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 4 && p.worlds >= 1 &&
                  p.worlds <= 3 && p.count >= 3 && p.material < materials.size();
             p.kind = static_cast<Kind>(kind);
             p.first = static_cast<std::uint32_t>(vertices.size());
@@ -562,13 +564,13 @@ class TownData
         return best != nullptr ? best->name.c_str() : "";
     }
 
-    /// The solid of `layer`: its solid and terrain polygons, as triangles in a grid.
+    /// The solid of `layer`: its solid, terrain and collider polygons, as triangles in a grid.
     TriMesh BuildMesh(int layer) const
     {
         TriMesh mesh;
         for (const Polygon& p : polygons)
         {
-            if (!In(p, layer) || (p.kind != Kind::Solid && p.kind != Kind::Terrain))
+            if (!In(p, layer) || (p.kind != Kind::Solid && p.kind != Kind::Terrain && p.kind != Kind::Collider))
             {
                 continue;
             }
@@ -601,13 +603,13 @@ class TownData
         return false;
     }
 
-    /// The drawn town of `layer`: every polygon of that moment but its water, in one batch.
+    /// The drawn town of `layer`: every polygon of that moment but its water and its colliders, in one batch.
     BatchMesh BakeLayer(int layer) const
     {
         BatchMesh mesh;
         for (const Polygon& p : polygons)
         {
-            if (In(p, layer) && p.kind != Kind::Water)
+            if (In(p, layer) && p.kind != Kind::Water && p.kind != Kind::Collider)
             {
                 AddPolygon(mesh, p, layer, false);
             }

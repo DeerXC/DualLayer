@@ -664,11 +664,32 @@ void TestSmoothGround()
     CHECK(sharp > 20 && sharpApart * 100 >= sharp * 80);    // a cliff stays a cliff at 80% of its edges or more
 }
 
+void TestCollider()
+{
+    // version 12: a collider is solid (in the mesh the body walks on) and never drawn (not in the batch); a solid is both
+    town::TownData t;
+    t.materials.push_back(town::Material{});
+    const Vec3 floor[4] = {{-5.0f, 0.0f, -5.0f}, {-5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, -5.0f}};
+    t.vertices.assign(floor, floor + 4);
+    town::Polygon p;
+    p.worlds = 3u;
+    p.kind = town::Kind::Collider;
+    p.first = 0;
+    p.count = 4;
+    t.polygons.push_back(p);
+    float y = -1.0f;
+    CHECK(t.BuildMesh(0).HighestBelow(0.0f, 0.0f, 1.0f, -1.0f, y) && Near(y, 0.0f, 1e-5f));
+    CHECK(t.BakeLayer(0).objects == 0 && t.BakeLayer(0).indices.empty());
+    t.polygons[0].kind = town::Kind::Solid;
+    CHECK(t.BakeLayer(0).objects == 1 && !t.BakeLayer(0).indices.empty());
+}
+
 int main()
 {
     TestFile();
     TestData();
     TestTriMesh();
+    TestCollider();
     TestPainted();
     TestDrawn();
     TestStart();

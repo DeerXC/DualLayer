@@ -15,8 +15,9 @@ STONE_B = tuple(np.array(P['stone']) * 0.9)
 TAR = (0.17, 0.14, 0.12)            # tarred timber: the piles of the pier, what lasts in the sea (DESIGN 9.3)
 
 
-def pier_and_harbour(mesh, moment):
-    """The pier (its end is gone in B), bollards, the slipway and the crane, the mole and the piers of the sea gate (the gate itself is a thing of Q1)."""
+def pier_and_harbour(mesh, moment, skip_bollards=()):
+    """The pier (its end is gone in B), bollards, the slipway and the crane, the mole and the piers of the sea gate (the gate itself is a thing of Q1).
+    `skip_bollards`: the x of the bollards that art draws (spec.ART)."""
     x0 = spec.PIER_X
     yface = yf(x0)
     L = spec.PIER_LEN if moment == 'A' else spec.PIER_LEN - spec.PIER_GAP
@@ -40,8 +41,9 @@ def pier_and_harbour(mesh, moment):
             timber_pile(mesh, x0 - 0.8, yface - L - 1.6, -1.5, 0.7, 0.15, TAR, rng, broken=True)
             mesh.box((x0, yface - L + 0.2, 0.7), (2.0, 0.6, 0.1), 0, P['wood'], tilt=(0.0, 0.5))
     with mesh.part('iron', False):
-        for x in np.arange(-20, 44, 6.5):      # bollards along the quay
-            bollard(mesh, x, yf(x) + 0.7, spec.QUAY_Z, P['dark'])
+        for x in np.arange(-20, 44, 6.5):      # bollards along the quay, but those that art draws (spec.ART)
+            if float(x) not in skip_bollards:
+                bollard(mesh, x, yf(x) + 0.7, spec.QUAY_Z, P['dark'])
         crane(mesh, 38.4, yf(41.5) + 1.4)
     with mesh.part('stone'):
         sw = spec.SLIPWAY      # the slipway: a ramp down into the water
@@ -192,6 +194,9 @@ def lamp_spots():
     return [(float(x), yf(x) + q['back']) for x in np.arange(q['x0'], q['x1'], q['every'])]
 
 
-def lamps(mesh, moment):
+def lamps(mesh, moment, skip=()):
+    """The posts of the lamps of the quay, but those that art draws (`skip`: their x); their light is q1.town_lamps, which stays."""
     for x, y in lamp_spots():
+        if x in skip:
+            continue
         street_lamp(mesh, x, y, spec.QUAY_Z, spec.QUAY_LAMPS['height'], (1.0, 0.8, 0.45), 1.0 if moment == 'A' else 0.6)

@@ -66,17 +66,26 @@ def shared(t, blds):
 HERO = ('hall', 'office', 'cottage')       # built by hand (landmarks.market_hall, q1.office, q4.cottage)
 
 
+def art_replaces(key):
+    """What the pieces of art replace (spec.ART): the union of one of their lists."""
+    return {x for piece in spec.ART.values() for x in piece[key]}
+
+
 def objects(t, blds, moment, sh):
     """The things standing on the ground in one moment, as arrays (Mesh.arrays). Each part has its own seeded generator, so a change to one leaves the rest as it was."""
     H = t['Hc']
     m = M.Mesh()
     lit_p = 0.10 if moment == 'A' else 0.17
     tagged = {b['tag']: b for b in blds if b.get('tag')}
+    art_houses, art_arches = art_replaces('houses'), art_replaces('arches')
     for i, b in enumerate(blds):
         if b['kind'] in HERO:
             continue
         rng = np.random.default_rng(1000 + i)
-        if moment == 'B' and b.get('tag') == 'corner':
+        if b.get('tag') in art_houses:                                         # drawn by its art: only its solid is kept, as the collider
+            with m.collider():
+                houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
+        elif moment == 'B' and b.get('tag') == 'corner':
             ruins.corner_house_b(m, b, rng)
         elif moment == 'B' and b.get('tag') == 'shed3':
             ruins.east_shed_b(m, b, rng)
@@ -89,7 +98,11 @@ def objects(t, blds, moment, sh):
             houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
     for a in t['arches']:                                                     # the row as one mass over its lanes; what leant on a house that fell in B is gone with it
         if moment == 'A' or a['b']:
-            procida.lane_arch(m, a)
+            if a.get('way') in art_arches:
+                with m.collider():
+                    procida.lane_arch(m, a)
+            else:
+                procida.lane_arch(m, a)
     q2.portal_static(m, t, moment)
     church.church_static(m, t, blds, moment)
     underground.tunnel(m, t, moment)
@@ -112,14 +125,14 @@ def objects(t, blds, moment, sh):
     landmarks.market_hall(m, np.random.default_rng(4), t)
     lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
     q4.static(m, t, blds, moment)
-    harbour.pier_and_harbour(m, moment)
+    harbour.pier_and_harbour(m, moment, skip_bollards=art_replaces('bollards'))
     harbour.boats(m, moment)
     harbour.quay_stone(m, np.random.default_rng(40))
-    harbour.lamps(m, moment)
+    harbour.lamps(m, moment, skip=art_replaces('lamps'))
     planting.trees(m, t, np.random.default_rng(14), blds)
     planting.olives(m, t, np.random.default_rng(17), blds)
     edges.cemetery(m, H, np.random.default_rng(15), t)
-    edges.emit_stairs_walls(m, sh.plan, H)
+    edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     edges.emit(m, t, moment)
     edges.benches(m, t)
     edges.shed_extras(m)

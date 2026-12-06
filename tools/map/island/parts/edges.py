@@ -160,13 +160,16 @@ def plan_stairs_walls(t, blds):
     return out
 
 
-def emit_stairs_walls(mesh, plan, H):
-    """The flights (a drawn sawtooth laid on the ramp that the body walks: blocks.stair_dressing), the cheeks and the walls (solid)."""
+def emit_stairs_walls(mesh, plan, H, skip=()):
+    """The flights (a drawn sawtooth laid on the ramp that the body walks: blocks.stair_dressing), the cheeks and the walls (solid). `skip`: the ways whose
+    flights are drawn by art (spec.ART)."""
     stone = tuple(np.array(P['stone']) * 0.95)
     tread = tuple(np.array(P['stone']) * 1.12)
     for item in plan:
         if item[0] == 'flight':
-            _, _wid, p, z, width, clip = item
+            _, wid, p, z, width, clip = item
+            if wid in skip:
+                continue
             with mesh.part('stone', False):
                 stair_dressing(mesh, p, z, width, lambda x, y: T.height_at(H, x, y), col=stone, topcol=tread, clip=lambda i, clip=clip: clip[min(i, len(clip) - 1)])
             continue

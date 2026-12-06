@@ -5,20 +5,23 @@ The island is built in x east, y north, z up; the game is x east, y up, z north 
 (the ground, a house) is written once with both moments; what the body can stand on is solid or terrain, what is only drawn (windows, planting, treads) is overlay.
 """
 import math
+from pathlib import Path
 
 import numpy as np
 
 import dlt
-from island import ground as G, spec, terrain as T, world
+from island import ground as G, mesh as M, spec, terrain as T, world
 from island import finds
 from island.parts import church, edges, lighthouse, looks, prepare, q1, q2, q4, scenes
 
+from . import art
 from .materials import Materials
 from .places import places_of, streets_of
 from .plan import plan_of
 
 MOMENT = {"A": dlt.A, "B": dlt.B, "AB": dlt.BOTH}
 OVERLOOKED = ("stair head", "shed roofs view")      # views of the table of finds that spec.OVERLOOKS already has (overlooks 1 and 2)
+ROOT = Path(__file__).resolve().parents[3]          # the repository: spec.ART names its files from there
 SEA_BED_Z = T.SEA_FLOOR    # the floor under the sea beyond the ring of the ground: the level of the sea bed of the ring
 
 
@@ -115,7 +118,10 @@ def make_town():
     gv, gc, gr, _gk, _cell = G.triangles(t, cols, role, kcell)
     soup.add(gv, mats.many(gr, gc), dlt.TERRAIN, dlt.BOTH)
     (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(world.objects(t, blds, "A", sh), world.objects(t, blds, "B", sh))
-    soup.add(ov, mats.many(orole, oc), np.where(osolid, dlt.SOLID, dlt.OVERLAY), omask)
+    soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY), omask)
+    for piece in spec.ART.values():                                    # the art drawn over what it replaces (docs/SLICE.md)
+        av, ac, ar, aw = art.piece(ROOT / piece['glb'])
+        soup.add(av, mats.many(ar, ac), dlt.OVERLAY, aw)
     sea(t, mats, soup)
     V, ids, kinds, moments = soup.arrays()
     V = to_game(V).astype(np.float32)

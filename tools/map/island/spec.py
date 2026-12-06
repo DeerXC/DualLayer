@@ -107,6 +107,12 @@ BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18
 
 # --- heights of the levels
 QUAY_Z = 1.0
+# The pieces of hand-made art (docs/SLICE.md) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
+# solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
+# the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `bollards`, `lamps`: x of the props of
+# the quay whose posts go (a lamp's light stays).
+ART = dict(harbour_west=dict(glb='art/harbour_west.glb', houses=('quay_west', 'quay_store'), arches=('passage_w',), flights=('passage_w',),
+                             bollards=(-20.0, -13.5, -7.0), lamps=(-18.0, -7.0)))
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)
 QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9)  # the lamps of the quay (both moments): from x0 to x1 each `every` m, `back` m in from its

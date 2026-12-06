@@ -153,7 +153,7 @@ def openings(house, rng):
     return windows, [(-house.w / 2 + 1.75, 3.0, 2.15)], [(house.w / 2 - 0.85, 0.9, 2.3)]
 
 
-def cut_block(name, mat, frame, u0, u1, v0, v1, z0, z1, cuts):
+def cut_block(name, mat, frame, u0, u1, v0, v1, z0, z1, cuts, moment="AB"):
     """A block of wall from (u0, v0, z0) to (u1, v1, z1) in `frame`, its openings cut by a boolean, softened by a bevel. `cuts`: (matrix, r) of each
     opening, a unit cube (r 0) or a cylinder of radius r along z, both turned and sized by the matrix. The cutters are a collection of closed objects: each
     operand of a boolean must be a closed volume of its own (one mesh of overlapping cutters makes the solver drop the wall)."""
@@ -164,6 +164,7 @@ def cut_block(name, mat, frame, u0, u1, v0, v1, z0, z1, cuts):
     me.materials.append(mat)
     ob = bpy.data.objects.new(name, me)
     ob.matrix_world = frame
+    ob["moment"] = moment
     bpy.context.scene.collection.objects.link(ob)
     coll = bpy.data.collections.new(name + "_cuts")
     bpy.context.scene.collection.children.link(coll)
@@ -330,7 +331,7 @@ def build_arch(M):
     M = dict(M, wash=kit.plaster("wash_arch", A["wash"], seed=4.1), base=kit.plaster("base_arch", BASE, seed=5.3, streaks=False))
     frame = arch_frame()
     hw, r, d, spring, top = A["gap"] / 2 + A["overlap"], A["gap"] / 2, A["depth"], A["spring"], A["top"]
-    cut_block("arch_body", M["wash"], frame, -hw, hw, 0.0, d, A["zbot"], top, arch_cuts(0.0, A["gap"], spring, A["zbot"] - 0.5, -0.5, d + 0.5))
+    cut_block("arch_body", M["wash"], frame, -hw, hw, 0.0, d, A["zbot"], top, arch_cuts(0.0, A["gap"], spring, A["zbot"] - 0.5, -0.5, d + 0.5), moment="A")
     b = kit.Builder(frame)
     foot = PASSAGE["z0"]
     arch_ring(b, M, 0.0, A["gap"], spring, rng, foot=foot + 1.2)
@@ -357,7 +358,7 @@ def build_arch(M):
     b.tube(M["iron"], (0.0, d / 2, crown - 0.02), (0.0, d / 2, crown - 0.6), 0.012, n=4)
     b.tube(M["iron"], (0.0, d / 2, crown - 1.0), (0.0, d / 2, crown - 0.6), 0.16, n=6, r2=0.1)
     b.sphere(M["paint"], (0.0, d / 2, crown - 0.9), 0.1)
-    b.objects("arch", smooth=("leaf", "geranium", "bougainvillea"))
+    b.objects("arch", smooth=("leaf", "geranium", "bougainvillea"), moment="A")
 
 
 def build_passage(M):
@@ -371,7 +372,7 @@ def build_passage(M):
     x0, x1 = P["x"] - P["width"] / 2, P["x"] + P["width"] / 2
     for k in range(n):
         ya, yb = P["y0"] + run * k / n, P["y0"] + run * (k + 1) / n
-        z = P["z0"] + (P["z1"] - P["z0"]) * (k + 0.5) / n                                             # the tread at the slope's height in its middle
+        z = P["z0"] + (P["z1"] - P["z0"]) * (k + 0.5) / n + 0.02                                      # the tread 2 cm over the slope at its middle (blocks.stair_dressing)
         jitter = rng.uniform(-0.012, 0.012)
         b.box(M["step"], x0, x1, ya - 0.03, yb, z - 0.45, z + jitter)
         b.box(M["step_nose"], x0, x1, ya - 0.05, ya + 0.02, z - 0.06 + jitter, z + 0.01 + jitter)
@@ -380,7 +381,7 @@ def build_passage(M):
         z = P["z0"] + (P["z1"] - P["z0"]) * k / n
         b.tube(M["iron"], (x0 + 0.12, y, z), (x0 + 0.12, y, z + 0.95), 0.018, n=5)
     b.tube(M["iron"], (x0 + 0.12, P["y0"], P["z0"] + 0.95), (x0 + 0.12, P["y1"], P["z1"] + 0.95), 0.025, n=6)
-    b.objects("passage")
+    b.objects("passage", moment="A")                       # passage_w is open in A only (ways.py)
 
 
 def quay_face(x):
@@ -406,25 +407,26 @@ def quay_props():
 
 
 def build_quay(M):
-    """The props of the quay in front of the slice: three bollards (a line from the middle one to the water, a coil of rope by the first), two lamps, a bench
-    against the west house, fish crates and a heap of net before the boat store."""
+    """The props of the quay in front of the slice: three bollards (a line from the middle one to the water, a coil of rope by the first) and two lamps, in
+    both moments as the plan's are; a bench against the west house, fish crates and a heap of net before the boat store, in A only (the living past)."""
     rng = random.Random(53)
-    b = kit.Builder(Matrix.Identity(4))
+    both, past = kit.Builder(Matrix.Identity(4)), kit.Builder(Matrix.Identity(4))
     z = QUAY["z"]
     for kind, x, y, extra in quay_props():
         if kind == "bollard":
-            kit.bollard(b, M, x, y, z, rope=(-math.pi / 2 - 0.25) if x == QUAY["bollards"][1] else None)
+            kit.bollard(both, M, x, y, z, rope=(-math.pi / 2 - 0.25) if x == QUAY["bollards"][1] else None)
             if x == QUAY["bollards"][0]:
-                kit.coil(b, M, x + 0.75, y + 0.35, z)
+                kit.coil(past, M, x + 0.75, y + 0.35, z)
         elif kind == "lamp":
-            kit.quay_lamp(b, M, x, y, z, QUAY["lamp_h"])
+            kit.quay_lamp(both, M, x, y, z, QUAY["lamp_h"])
         elif kind == "bench":
-            kit.bench(b, M, x, y, z, extra)
+            kit.bench(past, M, x, y, z, extra)
         elif kind == "crates":
-            kit.crates(b, M, x, y, z, extra, rng, n=5)
+            kit.crates(past, M, x, y, z, extra, rng, n=5)
         elif kind == "net":
-            kit.net_heap(b, M, x, y, z, rng)
-    b.objects("quay", smooth=("net", "float"))
+            kit.net_heap(past, M, x, y, z, rng)
+    both.objects("quay")
+    past.objects("quay_a", smooth=("net", "float"), moment="A")
 
 
 def clear_blockout_props(blockout):
@@ -510,6 +512,16 @@ def render(out_png):
         bpy.ops.render.render(write_still=True)
 
 
+def build_art():
+    """Every piece of the slice, into the open scene (tools/art/export.py calls this for the game)."""
+    M = materials()
+    for house in HOUSES:
+        build_house(M, house)
+    build_arch(M)
+    build_passage(M)
+    build_quay(M)
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     blockout, out_png = os.path.abspath(args[0]), os.path.abspath(args[1])
@@ -522,18 +534,15 @@ def main():
         elif ob.type == "MESH":
             ob.data.materials.clear(); ob.data.materials.append(mb)
     blockout = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
-    M = materials()
     for house in HOUSES:
-        build_house(M, house)
         clear_blockout_under(house)
     clear_blockout_arch(blockout)
-    build_arch(M)
-    build_passage(M)
     clear_blockout_props(blockout)
-    build_quay(M)
+    build_art()
     render(out_png)
     if len(args) > 2:
         bpy.ops.wm.save_as_mainfile(filepath=args[2])
 
 
-main()
+if __name__ == "__main__":       # run by Blender as the script; imported by tools/art/export.py
+    main()

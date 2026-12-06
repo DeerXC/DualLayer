@@ -15,9 +15,9 @@ import struct
 
 import numpy as np
 
-from dlt import BOTH, OVERLAY, SOLID, TERRAIN, WATER
+from dlt import BOTH, COLLIDER, OVERLAY, SOLID, TERRAIN, WATER
 
-KIND_NAMES = {SOLID: "solid", TERRAIN: "terrain", OVERLAY: "overlay", WATER: "water"}
+KIND_NAMES = {SOLID: "solid", TERRAIN: "terrain", OVERLAY: "overlay", WATER: "water", COLLIDER: "collider"}
 MOMENT_NAMES = {1: "A", 2: "B", BOTH: "AB"}
 EYE = 1.6                 # UNITS: metres: the eye over the feet at the spawn
 WAY_LIFT = 0.03           # UNITS: metres: a ribbon of a way over its line, so that it shows over the ground

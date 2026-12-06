@@ -28,7 +28,7 @@ def plan_of(t, V, kinds, moments, cell=1.0, box=(-80.0, -70.0, 80.0, 60.0)):
     n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
     ln = np.linalg.norm(n, axis=1)
     ny = np.abs(n[:, 1]) / np.maximum(ln, 1e-12)
-    solid = (kinds == dlt.SOLID) & (ny > 0.25) & (ln > 1e-9)
+    solid = np.isin(kinds, (dlt.SOLID, dlt.COLLIDER)) & (ny > 0.25) & (ln > 1e-9)       # a collider is the solid of a piece that art draws
     order = np.argsort(V[:, :, 1].mean(axis=1), kind="stable")                         # the highest surface of a cell is the one the map shows
     for i in order[solid[order]]:
         p = V[i][:, [0, 2]]

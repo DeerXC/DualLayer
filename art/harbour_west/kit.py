@@ -36,6 +36,7 @@ def plaster(name, colour, seed=0.0, foot=True, streaks=True):
         c = N.scale(c, N.new("ShaderNodeMapRange", Value=z, **{"From Min": -0.3, "From Max": 3.0, "To Min": 0.74, "To Max": 1.0}).outputs["Result"])
         c = N.scale(c, N.new("ShaderNodeMapRange", Value=z, **{"From Min": 6.0, "From Max": 16.0, "To Min": 1.0, "To Max": 1.05}).outputs["Result"])
     GL.finish(m, c)
+    m["albedo"] = list(colour)                     # the colour the game is given (sRGB) until the textures carry the variation (docs/SLICE.md, phase 3)
     return m
 
 
@@ -52,6 +53,7 @@ def flat(name, colour, vary=0.0, scale=3.0):
         rgb = N.new("ShaderNodeRGB"); rgb.outputs[0].default_value = (*base, 1.0)
         c = rgb.outputs[0]
     GL.finish(m, c)
+    m["albedo"] = list(colour)
     return m
 
 
@@ -63,6 +65,7 @@ def stripes(name, a, b, width):
     x = N.new("ShaderNodeSeparateXYZ", Vector=N.new("ShaderNodeTexCoord").outputs["Object"]).outputs["X"]
     band = N.math("GREATER_THAN", N.math("PINGPONG", N.math("DIVIDE", x, width), 1.0), 0.5)
     GL.finish(m, N.mix(band, GL.lin(a), GL.lin(b)))
+    m["albedo"] = [(x + y) / 2 for x, y in zip(a, b)]
     return m
 
 
@@ -100,7 +103,8 @@ class Builder:
     def sphere(self, mat, c, r, subdiv=1):
         bmesh.ops.create_icosphere(self.bm(mat), subdivisions=subdiv, radius=r, matrix=Matrix.Translation(c))
 
-    def objects(self, name, smooth=()):
+    def objects(self, name, smooth=(), moment="AB"):
+        """One object for each material, in the frame; `moment` ('A', 'B' or 'AB') is the moments it is in (tools/art/export.py)."""
         out = []
         for mat, bm in self.meshes.items():
             me = bpy.data.meshes.new("%s_%s" % (name, mat.name))
@@ -111,6 +115,7 @@ class Builder:
                     p.use_smooth = True
             ob = bpy.data.objects.new(me.name, me)
             ob.matrix_world = self.frame
+            ob["moment"] = moment
             bpy.context.scene.collection.objects.link(ob)
             out.append(ob)
         self.meshes = {}
@@ -223,10 +228,10 @@ def bougainvillea(b, M, u0, v, z0, z1, rng, spread=0.8):
         size = rng.uniform(0.25, 0.42) * (0.6 + 0.6 * t)
         for _ in range(9):
             o = Vector((rng.gauss(0, 1), rng.gauss(0, 0.6), rng.gauss(0, 0.8))).normalized() * size * rng.random() ** 0.5
-            b.sphere(M["leaf_dark"], (cu + o.x, min(cv + o.y, -0.06), cz + o.z), rng.uniform(0.10, 0.17), subdiv=2)
+            b.sphere(M["leaf_dark"], (cu + o.x, min(cv + o.y, -0.06), cz + o.z), rng.uniform(0.10, 0.17), subdiv=1)
         for _ in range(8):
             o = Vector((rng.gauss(0, 1), -abs(rng.gauss(0, 0.6)), rng.gauss(0, 0.8) + 0.3)).normalized() * size
-            b.sphere(M["bougainvillea"], (cu + o.x, min(cv + o.y - 0.05, -0.08), cz + o.z), rng.uniform(0.07, 0.12), subdiv=2)
+            b.sphere(M["bougainvillea"], (cu + o.x, min(cv + o.y - 0.05, -0.08), cz + o.z), rng.uniform(0.07, 0.12), subdiv=1)
 
 
 def laundry(b, M, u0, u1, z, rng, colours):
@@ -277,7 +282,7 @@ def potted(b, M, u, v, z, rng, r=0.22, flower="geranium"):
     b.tube(M["pot"], (u, v, z + r * 1.5), (u, v, z + r * 1.75), r * 1.08, n=10)
     for _ in range(10):
         o = Vector((rng.gauss(0, 1), rng.gauss(0, 1), abs(rng.gauss(0, 1)))).normalized() * r * rng.uniform(0.4, 1.3)
-        b.sphere(M["leaf"], (u + o.x, v + o.y, z + r * 2.0 + o.z), r * rng.uniform(0.35, 0.55), subdiv=2)
+        b.sphere(M["leaf"], (u + o.x, v + o.y, z + r * 2.0 + o.z), r * rng.uniform(0.35, 0.55), subdiv=1)
         if flower and rng.random() < 0.5:
             b.sphere(M[flower], (u + o.x * 1.2, v + o.y * 1.2, z + r * 2.1 + o.z * 1.2), r * 0.25, subdiv=1)
 

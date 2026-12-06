@@ -10,15 +10,17 @@ import numpy as np
 # what a triangle is made of: the exporter makes a material of each role and colour (the names that start like the game's painted materials are painted by the game)
 ROLES = ['plaster', 'roof', 'stone', 'paving', 'rock', 'grass', 'sand', 'debris', 'wood', 'iron', 'glass', 'shutter', 'cloth', 'foliage', 'lit']
 ROLE_ID = {r: i for i, r in enumerate(ROLES)}
+COLLIDER = 2               # the solid flag of a triangle that is solid and never drawn (Mesh.collider)
 COLOUR_STEP = 0.04          # colours are rounded to this when they become materials (a few hundred in the town)
 
 
 class Mesh:
-    """Triangles with a colour, an emission, a roughness k, a specular term, a role and a solid flag each."""
+    """Triangles with a colour, an emission, a roughness k, a specular term, a role and a solid flag each: 0 drawn only, 1 solid and drawn, COLLIDER solid and
+    never drawn (what a piece of hand-made art replaces: its solid stays the plan's, collider)."""
 
     def __init__(self):
         self.V = []; self.C = []; self.E = []; self.K = []; self.S = []; self.R = []; self.X = []
-        self.role = 'plaster'; self.solid = True
+        self.role = 'plaster'; self.solid = True; self.hidden = False
 
     def floor_index(self, cell=1.0):
         """An index of the floors made so far, for `floor_under`: the solid triangles that face up (a normal within 60 degrees of straight up), by the cells of `cell` metres that their
@@ -65,9 +67,22 @@ class Mesh:
         finally:
             self.role, self.solid = old
 
+    @contextmanager
+    def collider(self):
+        """What is emitted inside the block is not drawn: its solid triangles are kept as the collider (spec.ART), the rest is left out."""
+        old = self.hidden
+        self.hidden = True
+        try:
+            yield self
+        finally:
+            self.hidden = old
+
     def tri(self, a, b, c, col, e=0.0, k=0.5, spec=0.0):
+        solid = self.solid and e <= 0.05
+        if self.hidden and not solid:
+            return
         self.V.append((a, b, c)); self.C.append(col); self.E.append(e); self.K.append(k); self.S.append(spec)
-        self.R.append(ROLE_ID['lit' if e > 0.05 else self.role]); self.X.append(self.solid and e <= 0.05)
+        self.R.append(ROLE_ID['lit' if e > 0.05 else self.role]); self.X.append(COLLIDER if self.hidden else int(solid))
 
     def quad(self, a, b, c, d, col, e=0.0, k=0.5, spec=0.0):
         self.tri(a, b, c, col, e, k, spec); self.tri(a, c, d, col, e, k, spec)
@@ -170,9 +185,9 @@ class Mesh:
             self.tri(P[0], P[1], P[2], tuple(np.clip(np.array(col) * m, 0, 1)), 0, k)
 
     def arrays(self):
-        """(V, C, E, K, S, role ids, solid) as arrays."""
+        """(V, C, E, K, S, role ids, solid flag) as arrays."""
         return (np.array(self.V, np.float32), np.array(self.C, np.float32), np.array(self.E, np.float32), np.array(self.K, np.float32),
-                np.array(self.S, np.float32), np.array(self.R, np.uint8), np.array(self.X, bool))
+                np.array(self.S, np.float32), np.array(self.R, np.uint8), np.array(self.X, np.uint8))
 
 
 # ---------------------------------------------------------------------------------------------------- the colours of A

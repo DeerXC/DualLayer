@@ -16,6 +16,7 @@ How to build, run and test the game, and the map tool that writes its island.
 1. Once after a clone: `python tools/dlmap.py build`. It writes `data/town.dlt`, the island of the game (about 5 s). The file is built, not kept in git; without it the game says so and stops.
 2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look.
 3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\` and `config\` next to it.
+4. Only after changing hand-made art (Blender 5.3): `blender -b --python tools/art/export.py -- art/harbour_west/look.py art/harbour_west.glb`, then step 1. The `.glb` is committed, so building the town needs no Blender.
 
 Command line: `--adapter N` picks the N-th GPU listed in `logs/dual.log`.
 
