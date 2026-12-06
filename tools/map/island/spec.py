@@ -34,10 +34,15 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6))   # the
 CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.5), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=4.0)]      # the ladder of A, in the frame of the second shed: the fair's crates stacked to its roof
 NET_RACK = dict(u0=2.0, u1=2.5, v0=-0.4, v1=7.2, gap=0.15, top=4.6)  # A only, in the frame of the first shed: the fair's nets on a rack of raw timber along the east edge of the first
                                                                      # roof, from the loft to the edge; it shuts that roof off from the second in A (4.6 m: not climbed, not reached from the
-                                                                     # lane) and is gone in B (P1, DESIGN 8.1). The plank of P1 slides under it (gap); a body does not. Thinner than\n                                                                     # the body (0.7 m), so no point inside it is deep enough to hold a ball (KI-49)
+                                                                     # lane) and is gone in B (P1, DESIGN 8.1). The plank of P1 slides under it (gap); a body does not. Thinner than
+                                                                     # the body (0.7 m), so no point inside it is deep enough to hold a ball (KI-49)
 NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
                                                                      # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
                                                                      # from the lane and the sea roof; only the south of the east side is open, where the plank lands (P1)
+NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.45, ragged=0.25)   # how the nets of the poles and the rack are drawn (only drawn: the
+                                                                     # solids are NET_POLES and NET_RACK): a pole each pole_every metres standing pole_over above
+                                                                     # the net, strips `strip` metres wide hung from a rope that sags `sag` between poles, a
+                                                                     # cork each float_every metres on it; in B a strip is missing or torn short at `ragged`
 SHED2_FALL = 1.1                                                     # B: the roof of the second shed has fallen in west of this u of its frame: a gap of 4 m to the first shed,
                                                                      # more than a running jump (3.6 m); what is left joins the back of the fallen east shed
 PLANK = dict(west=(2.15, 1.6), east=(1.45, 1.6), thick=0.1, width=0.8,   # P1: the slot across that gap, from (u, v) on the first shed to (u, v) on the second; the planks are as long

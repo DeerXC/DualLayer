@@ -91,12 +91,12 @@ def objects(t, blds, moment, sh):
     underground.crypt(m, t, moment)
     shed = tagged['shed1']
     roofs.loft(m, shed, moment, np.random.default_rng(31))
-    roofs.net_poles(m, shed, moment)
+    roofs.net_poles(m, shed, moment, np.random.default_rng(32))
     prepare.olive_steps(m)
     roofs.orchard(m, np.random.default_rng(32))
     if moment == 'A':
         roofs.crate_ladder(m, tagged['shed2'], np.random.default_rng(33))
-        roofs.net_rack(m, shed)
+        roofs.net_rack(m, shed, np.random.default_rng(33))
         roofs.raft(m, np.random.default_rng(34))
     q1.office(m, moment, np.random.default_rng(5))
     q1.hut_and_winch(m)
