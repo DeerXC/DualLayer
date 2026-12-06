@@ -77,6 +77,10 @@ BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18
 
 # --- heights of the levels
 QUAY_Z = 1.0
+# the dressed stone of the quay's face (island/parts/harbour.py quay_stone): blocks `block` m long in courses of `course` m, from `foot` under the water to the quay, set
+# `front` m in front of the line of the face (the ground's cells reach no further than that), a coping `lip` m over the quay and `coping` m deep; the weed `weed` m over
+# the water; no stone across the pier and the slipway (`gaps`, x from .. to)
+QUAY_STONE = dict(block=1.3, course=0.55, foot=-0.65, front=0.8, lip=0.05, coping=1.0, weed=0.35, gaps=((8.0, 10.4), (39.6, 43.8)))
 BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
 WATER_Z = 0.0                      # the water of the harbour (town/__init__.py sea(); the game's sea plane lies 0.2 m under it)
 SQUARE_Z = 8.3

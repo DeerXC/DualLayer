@@ -6,6 +6,7 @@ import numpy as np
 from .. import terrain as T, spec
 from ..geo import spline
 from ..mesh import P
+from .blocks import tone
 from .boats import moored, wreck
 
 yf = T.quay_face
@@ -57,6 +58,14 @@ def pier_and_harbour(mesh, moment):
             off = spec.MOLE_WIDTH / 2 - wall['thick'] / 2 - 0.05
             mesh.box((m[0] - nrm[0] * off, m[1] - nrm[1] * off, top + wall['height'] / 2), (Ln + 0.1, wall['thick'], wall['height']), ang, STONE_B)
         mesh.cyl((mol[0][0], mol[0][1]), 1.3, 1.1, top, 5.5, STONE_B, n=10)
+    with mesh.part('stone', False):                                       # both faces of the mole in dressed courses, weed at the water, as the quay's face (quay_stone)
+        q = spec.QUAY_STONE
+        tang = np.gradient(mol, axis=0)
+        side = np.c_[-tang[:, 1], tang[:, 0]] / np.hypot(tang[:, 0], tang[:, 1])[:, None]
+        rng = np.random.default_rng(41)
+        for s_ in (1.0, -1.0):
+            line = mol + side * s_ * (spec.MOLE_WIDTH / 2 + 0.1)
+            courses(mesh, line, q['foot'], top - 0.05, q['course'], q['block'], tone(STONE_B, 0.95), q['weed'], rng)
         gx = spec.SEA_GATE_X      # the two stone piers of the sea gate with the arch between them
         for gy_ in spec.GATE_Y:
             mesh.box((gx, gy_, 2.2), (2.4, 2.4, 6.4), 0, STONE_B)
@@ -64,6 +73,58 @@ def pier_and_harbour(mesh, moment):
         mesh.box((gx, sum(spec.GATE_Y) / 2, 6.0), (2.4, spec.GATE_Y[1] - spec.GATE_Y[0], 1.0), 0, STONE_B)
     with mesh.part('roof'):
         mesh.cone((mol[0][0], mol[0][1]), 1.6, 5.5, 7.2, P['slate'], n=10)
+
+
+def courses(mesh, line, z0, z1, course, block, base, weed, rng):
+    """Dressed stone along the polyline `line` (x, y points), from z0 to z1, in courses `course` m high of blocks about `block` m long, each course's joints halfway along the
+    blocks of the one under it, each block its own tone of `base`, a little apart from its neighbours so that the joints read; under the line of the weed (z <= `weed`) darker and
+    greener. Each block is 0.3 m deep, centred on the line."""
+    seg = np.diff(line, axis=0)
+    lens = np.hypot(seg[:, 0], seg[:, 1])
+    along = np.concatenate([[0.0], np.cumsum(lens)])
+    total = along[-1]
+
+    def at(s):
+        i = min(int(np.searchsorted(along, s, side='right')) - 1, len(seg) - 1)
+        f = (s - along[i]) / max(lens[i], 1e-9)
+        return line[i] + seg[i] * f, seg[i] / max(lens[i], 1e-9)
+
+    z = z0
+    k = 0
+    while z < z1 - 1e-3:
+        h = min(course, z1 - z)
+        s = -block / 2 if k % 2 else 0.0
+        while s < total:
+            s0, s1 = max(s, 0.0), min(s + block * rng.uniform(0.8, 1.2), total)
+            if s1 - s0 > 0.1:
+                (p0, d), (p1, _) = at(s0), at(s1)
+                m = (p0 + p1) / 2
+                col = tone(base, rng.uniform(0.88, 1.06))
+                if z + h <= weed + 1e-3:
+                    col = tone((col[0] * 0.7, col[1] * 0.78, col[2] * 0.66), 0.75)
+                mesh.box((m[0], m[1], z + h / 2), (np.hypot(*(p1 - p0)) - 0.03, 0.3, h - 0.03), math.atan2(d[1], d[0]), col)
+            s += block * rng.uniform(0.8, 1.2)
+        z += h
+        k += 1
+
+
+def quay_stone(mesh, rng):
+    """The dressed face of the quay: courses of stone in front of the ground's own face (which, cut from a grid of half-metre cells, is stepped), weed at the water, and a coping
+    along its top over the stepped edge. Drawn, not solid: the edge that is walked is the ground's, a little behind the coping's front."""
+    q = spec.QUAY_STONE
+    xs = [(-24.0, 45.5)]
+    for g0, g1 in q['gaps']:
+        xs = [(a, b) for (a0, b0) in xs for (a, b) in ((a0, min(b0, g0)), (max(a0, g1), b0)) if b - a > 0.5]
+    with mesh.part('stone', False):
+        for a, b in xs:
+            n = max(2, int((b - a) / 0.5) + 1)
+            line = np.array([(x, yf(x) - q['front']) for x in np.linspace(a, b, n)])
+            courses(mesh, line, q['foot'], spec.QUAY_Z - 0.12, q['course'], q['block'], tone(P['quay'], 0.82), q['weed'], rng)
+            for i in range(len(line) - 1):                              # the coping: a dressed lip over the edge, a little proud of the face
+                p0, p1 = line[i], line[i + 1]
+                d = p1 - p0; L = np.hypot(*d); u = d / L; nrm = np.array([u[1], -u[0]])
+                m = (p0 + p1) / 2 + nrm * 0.1 - nrm * (q['coping'] / 2 - 0.15)
+                mesh.box((m[0], m[1], spec.QUAY_Z - 0.06 + q['lip'] / 2), (L + 0.02, q['coping'], 0.12 + q['lip']), math.atan2(d[1], d[0]), tone(P['quay'], 1.02), tone(P['quay'], 1.08))
 
 
 BOAT_SPOTS = [(-14, -33.0, 0.15), (-5, -35.0, -0.1), (2, -36.5, 0.3), (21, -34.5, 0.1), (29, -37.0, -0.25),

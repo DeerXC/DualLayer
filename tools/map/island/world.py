@@ -109,6 +109,7 @@ def objects(t, blds, moment, sh):
     q4.static(m, t, blds, moment)
     harbour.pier_and_harbour(m, moment)
     harbour.boats(m, moment)
+    harbour.quay_stone(m, np.random.default_rng(40))
     harbour.lamps(m, moment)
     planting.trees(m, t, np.random.default_rng(14), blds)
     planting.olives(m, t, np.random.default_rng(17), blds)
