@@ -31,9 +31,12 @@
 //          stone is wet (darker, a sheen, the sky reflected) and the sky is overcast: styleMore.z and .w. All of it comes from the eight registers at the end of
 //          cbuffer Frame (gradeParams2 and the seven after it), set by
 //          render/LightingSettings.h (MakeStyle); with all of them 0 the light is the plain one (the debug view "plain").
+// Art:     the hand-made town (docs/SLICE.md) comes in the batch with its place in the occlusion map (t5, s2: render/Models.cpp
+//          SetArtMap; uv -1 for everything else). Occlusion is how much of the sky a point sees: it darkens the light of the sky and
+//          of the lamps, and a part (ART_OCCLUSION_SUN) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants and struct LampConstants in src/render/Models.cpp (field for field;
 //          496, 160 and 1040 bytes), MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
-//          src/render/StaticBatch.h (56 bytes) and the batched input layout in Models.cpp.
+//          src/render/StaticBatch.h (64 bytes) and the batched input layout in Models.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
 #include "common.hlsli"
@@ -48,6 +51,12 @@
 Texture2D sceneColour : register(t3);
 Texture2D<float> sceneDepth : register(t4);
 SamplerState sceneSampler : register(s1);
+
+// The occlusion map of the hand-made town (one channel used: 1 sees all the sky, 0 none of it), linear, mipmapped.
+Texture2D artMap : register(t5);
+SamplerState artSampler : register(s2);
+#define ART_OCCLUSION_SUN 0.35 // how much of the occlusion also darkens the sun: the sun is not hidden by a reveal, but a painted
+                               // corner reads better a little dark (0: the sky only, physical; 1: all the light)
 
 // The style of the light of this frame (lighting.hlsli StyleParams), from the registers of cbuffer Frame.
 StyleParams Style()
@@ -301,6 +310,7 @@ struct VSBatchIn
     float3 normal : NORMAL;     // world space
     float4 color : COLOR;
     float4 params : TEXCOORD0;
+    float2 uv : TEXCOORD1; // in the occlusion map; -1: none
 };
 
 struct VSOut
@@ -310,6 +320,7 @@ struct VSOut
     float3 worldNormal : TEXCOORD1;
     float4 tone : TEXCOORD2;  // the colour (a: the city flag)
     float4 knobs : TEXCOORD3; // checker, shine strength, shininess, glow
+    float2 uv : TEXCOORD4;    // in the occlusion map; -1: none
 };
 
 VSOut VSMain(VSIn input)
@@ -321,6 +332,7 @@ VSOut VSMain(VSIn input)
     output.worldNormal = mul(input.normal, (float3x3)normalMatrix);
     output.tone = color;
     output.knobs = params;
+    output.uv = float2(-1.0, -1.0);
     return output;
 }
 
@@ -332,6 +344,7 @@ VSOut VSBatched(VSBatchIn input)
     output.worldNormal = input.normal;
     output.tone = input.color;
     output.knobs = input.params;
+    output.uv = input.uv;
     return output;
 }
 
@@ -663,7 +676,8 @@ float4 PSMain(VSOut input) : SV_Target
     }
 
     // a sky above and a ground below: a surface that looks up gets more light than one that looks down, and a face turned away from the light is dark but not black
-    const float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient;
+    const float occlusion = input.uv.x >= 0.0 ? artMap.Sample(artSampler, input.uv).r : 1.0;
+    const float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * occlusion;
     const float diffuse = saturate(dot(n, l));
     // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
     const float wetness = RainWetness(n.y, styleMore.z) * (1.0 - saturate(input.knobs.w));
@@ -677,11 +691,13 @@ float4 PSMain(VSOut input) : SV_Target
     {
         sun = ShadowAt(input.worldPosition, n, diffuse) * CloudShade(input.worldPosition, l, time, style.cloud);
     }
+    sun *= lerp(1.0, occlusion, ART_OCCLUSION_SUN);
     if (view == 3)
     {
         return float4(sun, sun, sun, 1.0);
     }
-    const LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z);
+    LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z);
+    lamps.diffuse *= occlusion;
     // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side. The city has less rim than what keeps its own colour.
     const float rimScale = input.tone.a > 0.5 ? 0.35 : 1.0;
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, input.knobs.w, lamps.diffuse, lamps.specular, rimScale, style);

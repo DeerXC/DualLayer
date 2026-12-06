@@ -54,7 +54,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d11.lib;dxgi.lib;d3dcompiler.lib;dxguid.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;d3dcompiler.lib;dxguid.lib;windowscodecs.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>xcopy /Y /I /Q "$(ProjectDir)shaders\*.*" "$(OutDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)config\*.*" "$(OutDir)config\" &amp;&amp; if exist "$(ProjectDir)data\town.dlt" xcopy /Y /I /Q "$(ProjectDir)data\*.*" "$(OutDir)data\"</Command>
@@ -93,6 +93,7 @@
     <ClCompile Include="src\core\Window.cpp" />
     <ClCompile Include="src\render\Device.cpp" />
     <ClCompile Include="src\render\GpuTimer.cpp" />
+    <ClCompile Include="src\render\Image.cpp" />
     <ClCompile Include="src\render\MeshData.cpp" />
     <ClCompile Include="src\render\Models.cpp" />
     <ClCompile Include="src\render\Overlay.cpp" />
@@ -113,6 +114,7 @@
     <ClInclude Include="src\render\GpuDebug.h" />
     <ClInclude Include="src\render\GpuTimer.h" />
     <ClInclude Include="src\render\Hud.h" />
+    <ClInclude Include="src\render\Image.h" />
     <ClInclude Include="src\render\LayerRipple.h" />
     <ClInclude Include="src\render\LightingSettings.h" />
     <ClInclude Include="src\render\LineSettings.h" />

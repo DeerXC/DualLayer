@@ -177,8 +177,17 @@ void TestDrawn()
                     drawn.indices.size() / 3, drawn.vertices.size(), water.indices.size() / 3);
         CHECK(drawn.indices.size() > 5000 * 3 && drawn.indices.size() % 3 == 0);
         CHECK(water.indices.size() > 0); // the sea is water in both moments
-        // the front of every triangle faces along its normal (the static batch culls back faces)
+        // the front of every triangle faces along its normal (the static batch culls back faces). The art meshes come
+        // last (Town.h BakeLayer) with their own smooth normals: there the three normals together are the measure, and a
+        // few slivers of the booleans may lean the other way
+        std::size_t artIndices = 0;
+        for (const town::ArtMesh& m : t.art)
+        {
+            artIndices += (m.worlds & (1u << layer)) != 0u ? m.indices.size() * ((m.flags & town::ArtMesh::kBothSides) != 0 ? 2u : 1u) : 0u;
+        }
+        const std::size_t artFrom = drawn.indices.size() - artIndices;
         int wrong = 0;
+        int artWrong = 0;
         for (std::size_t i = 0; i + 2 < drawn.indices.size(); i += 3)
         {
             const dl::BatchVertex& a = drawn.vertices[drawn.indices[i]];
@@ -187,10 +196,21 @@ void TestDrawn()
             const Vec3 n = dl::tri::Cross(
                 Vec3{b.position[0] - a.position[0], b.position[1] - a.position[1], b.position[2] - a.position[2]},
                 Vec3{c.position[0] - a.position[0], c.position[1] - a.position[1], c.position[2] - a.position[2]});
-            const float along = n.x * a.normal[0] + n.y * a.normal[1] + n.z * a.normal[2];
-            wrong += along < -1.0e-6f ? 1 : 0;
+            if (i < artFrom)
+            {
+                const float along = n.x * a.normal[0] + n.y * a.normal[1] + n.z * a.normal[2];
+                wrong += along < -1.0e-6f ? 1 : 0;
+            }
+            else
+            {
+                const float along = n.x * (a.normal[0] + b.normal[0] + c.normal[0]) + n.y * (a.normal[1] + b.normal[1] + c.normal[1]) +
+                                    n.z * (a.normal[2] + b.normal[2] + c.normal[2]);
+                artWrong += along < 0.0f ? 1 : 0;
+            }
         }
+        std::printf("  art triangles facing away from their normals in %c: %d of %zu\n", layer == 0 ? 'A' : 'B', artWrong, artIndices / 3);
         CHECK(wrong == 0);
+        CHECK(static_cast<std::size_t>(artWrong) * 100u <= artIndices / 3u);
         // every water is drawn as water; a surface of water faces up (a fall of water stands: it is seen from both
         // sides)
         bool up = true;
@@ -684,12 +704,61 @@ void TestCollider()
     CHECK(t.BakeLayer(0).objects == 1 && !t.BakeLayer(0).indices.empty());
 }
 
+void TestArt()
+{
+    // version 13: an art mesh is drawn (with its own normals and its place in the occlusion map), never solid; a sheet is
+    // drawn from both sides; a polygon carries no place in the map (uv -1)
+    town::TownData t;
+    t.materials.push_back(town::Material{});
+    town::ArtMesh m;
+    m.worlds = 1u; // A only
+    m.flags = town::ArtMesh::kMapped;
+    const town::ArtVertex quad[4] = {{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f}},
+                                     {{0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}},
+                                     {{1.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}},
+                                     {{1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {1.0f, 1.0f}}};
+    m.vertices.assign(quad, quad + 4);
+    m.indices = {0, 1, 2, 0, 2, 3};
+    t.art.push_back(m);
+    const dl::BatchMesh a = t.BakeLayer(0);
+    CHECK(a.objects == 1 && a.vertices.size() == 4 && a.indices.size() == 6);
+    CHECK(Near(a.vertices[2].uv[0], 1.0f, 1e-6f) && Near(a.vertices[2].normal[2], -1.0f, 1e-6f));
+    // the front faces the normal: (b - a) x (c - a) along it (the clockwise front of the game, as every polygon)
+    {
+        const Vec3 p0 = quad[0].position;
+        const Vec3 p1 = quad[1].position;
+        const Vec3 p2 = quad[2].position;
+        const Vec3 e1{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
+        const Vec3 e2{p2.x - p0.x, p2.y - p0.y, p2.z - p0.z};
+        const Vec3 n{e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x};
+        CHECK(n.z < 0.0f); // the quad faces -z, as its normals
+    }
+    CHECK(t.BakeLayer(1).indices.empty());                                      // not in B
+    CHECK(t.BuildMesh(0).TriangleCount() == 0);                                 // never solid
+    CHECK(t.NeedsArtMap());
+    t.art[0].flags = town::ArtMesh::kBothSides;                                  // a sheet without the map
+    const dl::BatchMesh both = t.BakeLayer(0);
+    CHECK(both.vertices.size() == 8 && both.indices.size() == 12 && !t.NeedsArtMap());
+    CHECK(Near(both.vertices[4].normal[2], 1.0f, 1e-6f) && both.vertices[0].uv[0] < 0.0f);
+    CHECK(both.indices[7] == 4u + 2u && both.indices[8] == 4u + 1u);            // the back side wound the other way
+    // the real town: every art mesh in range (Parse checked it), and some of it takes the map
+    const town::TownData& real = Town();
+    std::size_t tris = 0;
+    for (const town::ArtMesh& r : real.art)
+    {
+        tris += r.indices.size() / 3;
+    }
+    std::printf("  art: %zu meshes, %zu triangles\n", real.art.size(), tris);
+    CHECK(!real.art.empty() && real.NeedsArtMap());
+}
+
 int main()
 {
     TestFile();
     TestData();
     TestTriMesh();
     TestCollider();
+    TestArt();
     TestPainted();
     TestDrawn();
     TestStart();

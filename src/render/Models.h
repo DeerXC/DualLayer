@@ -51,6 +51,7 @@
 #include "render/MeshData.h"
 #include "render/RainSettings.h"
 #include "render/ShadowMath.h"
+#include "render/Image.h"
 #include "render/StaticBatch.h"
 #include "scene/SceneData.h"
 
@@ -212,6 +213,11 @@ class Models
     /// water pass, blended over what is behind it. Call it once (it survives a lost device).
     void SetStaticWater(const BatchMesh& layerA, const BatchMesh& layerB);
 
+    /// The occlusion map of the hand-made town (scene/Town.h kArtMap): its red channel, read as a value (linear, not
+    /// sRGB), with mipmaps made on the GPU. An empty image (none, or it could not be read) leaves a white map: no
+    /// occlusion. Call it after Init, again after a lost device.
+    void SetArtMap(const Image& image);
+
     /// The looks of both layers at once (the town of the model brings its own: scene/Town.h). LoadThemes sets them from
     /// the config again.
     void SetThemes(const Theme& layerA, const Theme& layerB)
@@ -360,6 +366,9 @@ class Models
     std::array<BatchMesh, 2> m_townMesh;  // the polygons of the town of each layer (SetStaticTown)
     std::array<BatchMesh, 2> m_waterMesh; // the water that does not move (SetStaticWater)
     std::array<GpuMesh, 2> m_waterBatch;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
+    Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped
+    bool CreateArtMap(const std::uint8_t* rgba, UINT width, UINT height);
     /// The theme a layer is drawn with now: B as it is, A blended toward its night.
     Theme ThemeOf(int layer) const;
     int m_segments = 32;

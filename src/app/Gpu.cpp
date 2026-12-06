@@ -1,5 +1,7 @@
 #include "app/Gpu.h"
 
+#include "core/Log.h"
+#include "render/Image.h"
 #include "render/StaticBatch.h"
 #include "scene/Lamps.h"
 
@@ -59,6 +61,15 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     models.SetSeaLevel(town.sea); // the drops of the rain end in it, and it has rings of its own
     models.SetStaticTown(town.BakeLayer(0), town.BakeLayer(1));
     models.SetStaticWater(town.BakeWater(0), town.BakeWater(1));
+    // the occlusion map of its hand-made meshes (docs/SLICE.md): without it they are drawn, unshaded by it, and the log
+    // says why
+    Image artMap;
+    std::string error;
+    if (town.NeedsArtMap() && !ReadImage(town::kArtMap, artMap, error))
+    {
+        DL_LOG_ERROR("Gpu", "%s: the hand-made town is drawn without its occlusion", error.c_str());
+    }
+    models.SetArtMap(artMap);
     return true;
 }
 

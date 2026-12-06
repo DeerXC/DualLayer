@@ -61,7 +61,7 @@ void TestAppend()
     dl::BatchMesh empty;
     dl::AppendMesh(empty, Quad(0.0f)); // into nothing: a copy
     CHECK(empty.vertices.size() == 4 && empty.indices[0] == 0 && empty.indices[5] == 3);
-    CHECK(sizeof(dl::BatchVertex) == 56);
+    CHECK(sizeof(dl::BatchVertex) == 64);
 }
 
 } // namespace

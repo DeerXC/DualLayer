@@ -339,7 +339,8 @@ bool Models::Init(ID3D11Device* device, int segments)
         hr = m_device->CreateVertexShader(batchBlob->GetBufferPointer(), batchBlob->GetBufferSize(), nullptr,
                                           &m_batchVertexShader);
     }
-    // a baked vertex is BatchVertex: position (12 bytes), normal (12), colour (16), parameters (16)
+    // a baked vertex is BatchVertex: position (12 bytes), normal (12), colour (16), parameters (16), the place in the
+    // occlusion map (8)
     const D3D11_INPUT_ELEMENT_DESC batchLayout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(BatchVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
          0},
@@ -347,6 +348,7 @@ bool Models::Init(ID3D11Device* device, int segments)
         {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, color), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, params), D3D11_INPUT_PER_VERTEX_DATA,
          0},
+        {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(BatchVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
     if (SUCCEEDED(hr))
     {
@@ -454,6 +456,8 @@ void Models::Shutdown()
     m_noDepthState.Reset();
     m_noCullState.Reset();
     m_sampler.Reset();
+    m_artMap.Reset();
+    m_artSampler.Reset();
     m_rippleBuffer.Reset();
     m_ripplePixelShader.Reset();
     m_skyPixelShader.Reset();
@@ -549,6 +553,15 @@ bool Models::CreateStates()
     {
         hr = m_device->CreateSamplerState(&sampler, &m_sampler);
     }
+    // the occlusion map of the hand-made town: seen at a grazing angle along a wall, so anisotropic; clamped (its
+    // islands keep off the edge)
+    D3D11_SAMPLER_DESC artSampler = sampler;
+    artSampler.Filter = D3D11_FILTER_ANISOTROPIC;
+    artSampler.MaxAnisotropy = 8;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateSamplerState(&artSampler, &m_artSampler);
+    }
     // light: the shadow map is compared in the hardware (and smoothed by the bilinear filter); outside the map
     // everything is lit
     D3D11_SAMPLER_DESC shadowSampler{};
@@ -608,6 +621,7 @@ bool Models::CreateStates()
     SetDebugName(m_waterBlend.Get(), "Models.Water.BlendState");
     SetDebugName(m_waterDepth.Get(), "Models.Water.DepthState");
     SetDebugName(m_sampler.Get(), "Models.Ripple.Sampler");
+    SetDebugName(m_artSampler.Get(), "Models.Art.Sampler");
     return true;
 }
 
@@ -1459,6 +1473,58 @@ void Models::SetStaticWater(const BatchMesh& layerA, const BatchMesh& layerB)
     }
 }
 
+void Models::SetArtMap(const Image& image)
+{
+    if (!m_device)
+    {
+        return;
+    }
+    const std::uint8_t white[4] = {255, 255, 255, 255};
+    if (image.Empty() || !CreateArtMap(image.rgba.data(), image.width, image.height))
+    {
+        CreateArtMap(white, 1, 1); // no map: every point sees all the sky
+    }
+}
+
+// The occlusion map as a texture with a full chain of mipmaps, made by the GPU from the first level (GenerateMips: the
+// texture must also be a render target). R8G8B8A8_UNORM, not _SRGB: the map holds values, not colours, and is read as
+// they are.
+bool Models::CreateArtMap(const std::uint8_t* rgba, UINT width, UINT height)
+{
+    m_artMap.Reset();
+    D3D11_TEXTURE2D_DESC desc{};
+    desc.Width = width;
+    desc.Height = height;
+    desc.MipLevels = 0; // all of them, down to 1 x 1
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
+    desc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
+    ComPtr<ID3D11Texture2D> texture;
+    HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &texture);
+    ComPtr<ID3D11ShaderResourceView> view;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateShaderResourceView(texture.Get(), nullptr, &view);
+    }
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Models", "the occlusion map (%u x %u) could not be made (0x%08X)", width, height,
+                     static_cast<unsigned>(hr));
+        return false;
+    }
+    ComPtr<ID3D11DeviceContext> context;
+    m_device->GetImmediateContext(&context);
+    context->UpdateSubresource(texture.Get(), 0, nullptr, rgba, width * 4u, 0); // the first level; the rest from it
+    context->GenerateMips(view.Get());
+    SetDebugName(texture.Get(), "Models.Art.Map");
+    m_artMap = view;
+    DL_LOG_INFO("Models", "occlusion map: %u x %u", width, height);
+    return true;
+}
+
 // One baked mesh into an immutable vertex and index buffer. An empty mesh leaves `target` empty (not an error).
 bool Models::UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* vertexName, const char* indexName)
 {
@@ -1843,6 +1909,10 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
         const UINT batchOffset = 0;
         context->IASetVertexBuffers(0, 1, &batchBuffer, &batchStride, &batchOffset);
         context->IASetIndexBuffer(batch.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
+        ID3D11ShaderResourceView* artMap = m_artMap.Get(); // the occlusion map of the hand-made town (t5, s2)
+        ID3D11SamplerState* artSampler = m_artSampler.Get();
+        context->PSSetShaderResources(5, 1, &artMap);
+        context->PSSetSamplers(2, 1, &artSampler);
         context->DrawIndexed(batch.indexCount, 0, 0);
         ++counter;
         context->IASetInputLayout(m_inputLayout.Get()); // back to the objects drawn one by one

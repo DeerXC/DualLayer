@@ -119,9 +119,6 @@ def make_town():
     soup.add(gv, mats.many(gr, gc), dlt.TERRAIN, dlt.BOTH)
     (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(world.objects(t, blds, "A", sh), world.objects(t, blds, "B", sh))
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY), omask)
-    for piece in spec.ART.values():                                    # the art drawn over what it replaces (docs/SLICE.md)
-        av, ac, ar, aw = art.piece(ROOT / piece['glb'])
-        soup.add(av, mats.many(ar, ac), dlt.OVERLAY, aw)
     sea(t, mats, soup)
     V, ids, kinds, moments = soup.arrays()
     V = to_game(V).astype(np.float32)
@@ -144,4 +141,18 @@ def make_town():
     out.yaw, out.pitch = first_frame()
     out.start = 1                                                      # the game starts in B (docs/DESIGN.md 10.6)
     out.plan = plan_of(t, V, kinds, moments)
+    art_of(out, mats)
     return out
+
+
+def art_of(out, mats):
+    """The art meshes of spec.ART (docs/SLICE.md): drawn over what they replace, in the game's axes, and their occlusion map. One piece for now: a second
+    one needs its map packed beside the first into the town's one map (and its coordinates moved there)."""
+    if len(spec.ART) > 1:
+        raise art.ArtError("more than one piece of art: the town has one occlusion map (town/art.py)")
+    for piece in spec.ART.values():
+        for m in art.piece(ROOT / piece["glb"]):
+            material = int(mats.many([m.role], [m.albedo])[0])
+            out.art.append((m.moment, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), material, to_game(m.positions), to_game(m.normals), m.uvs,
+                            m.indices[:, [0, 2, 1]]))      # the swap of y and z mirrors: a triangle wound the other way faces the same side
+        out.art_map = ROOT / piece["ao"]

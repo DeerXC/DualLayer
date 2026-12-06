@@ -4,7 +4,8 @@
 // Vertex:    the world position and the world normal (already transformed), the linear colour with the "city" flag in
 //            alpha, and the parameters of the model shader (checker, shine strength, shininess, glow): what the
 //            per-object constant buffer would have carried. So the model shader treats a baked polygon exactly as an
-//            object drawn alone.
+//            object drawn alone. Then the place in the occlusion map of the hand-made town (scene/Town.h AddArt): -1 for
+//            everything else, which the shader reads as no occlusion.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_batch.cpp).
 #pragma once
 
@@ -21,8 +22,9 @@ struct BatchVertex
     float normal[3];   ///< world space, unit length
     float color[4];  ///< linear rgb; a: 1 = part of the city (the tint and weathering of the layer), 0 = its own colour
     float params[4]; ///< x: checkered floor, y: shine strength, z: shininess, w: glow
+    float uv[2] = {-1.0f, -1.0f}; ///< in the occlusion map (0 .. 1); -1: none of it
 };
-static_assert(sizeof(BatchVertex) == 56, "the batched input layout (render/Models.cpp) assumes 56 bytes per vertex");
+static_assert(sizeof(BatchVertex) == 64, "the batched input layout (render/Models.cpp) assumes 64 bytes per vertex");
 
 struct BatchMesh
 {

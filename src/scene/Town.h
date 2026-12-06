@@ -4,7 +4,7 @@
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            moment, their kind and their material), the things that change (to push, to take, to give, to read), the
 //            overlooks, the lamps, the plan of both moments for the map, and the slots and big things (version 9: what
-//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind. A change of the town is made in the map
+//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind; 13: the art meshes. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
@@ -16,6 +16,8 @@
 //            (Painted) take the hand-painted look of the style of the light (alpha 1: blotches, tall rain stains, the
 //            damp of the foot of the town, a third of the rim); the town's tint is white and its weathering 0, so that
 //            nothing else of the stone path of the shader applies. BakeWater gives the water of A.
+// Art:       version 13: the meshes of the hand-made town (docs/SLICE.md), each with its own normals and the place of each vertex in
+//            the occlusion map (kArtMap, beside the file), drawn in the same batch (BakeLayer), never solid (their colliders are).
 // Solid:     BuildMesh gives the TriMesh of one moment: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
@@ -38,7 +40,9 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 12;
+inline constexpr std::uint32_t kVersion = 13;
+/// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
+inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
 /// (docs/DESIGN.md 10.6; tools/map/island/finds.py; tests/test_firstminute.cpp holds the town file to it).
 inline constexpr char kFirstVoice[] = "boatman";
@@ -248,6 +252,27 @@ struct Polygon
     std::uint8_t count = 0;
 };
 
+/// One vertex of an art mesh, in the game's axes.
+struct ArtVertex
+{
+    Vec3 position{}; ///< UNITS: metres
+    Vec3 normal{};   ///< unit
+    float uv[2] = {}; ///< the place in the occlusion map, 0 .. 1, v down
+};
+
+/// One mesh of the hand-made town (version 13): one material, one moment, triangles clockwise seen from the side their
+/// normals face.
+struct ArtMesh
+{
+    static constexpr std::uint8_t kBothSides = 1; ///< a sheet (cloth, an awning): drawn from both sides
+    static constexpr std::uint8_t kMapped = 2;    ///< takes the occlusion map (else none of it: leaves, louvres, iron)
+    std::uint8_t worlds = 0;                      ///< bit 0: in A, bit 1: in B
+    std::uint8_t flags = 0;
+    std::uint16_t material = 0;
+    std::vector<ArtVertex> vertices;
+    std::vector<std::uint32_t> indices;
+};
+
 class TownData
 {
   public:
@@ -269,6 +294,20 @@ class TownData
     Plan plan;                         ///< the plan of both moments, for the map
     std::vector<SlotDef> slots;        ///< where big things can be put down (scene/Carry.h)
     std::vector<BigDef> bigs;          ///< the big things, each on its home slot at the start
+    std::vector<ArtMesh> art;          ///< the meshes of the hand-made town (version 13)
+
+    /// True when an art mesh takes the occlusion map (kArtMap): the game then loads it.
+    bool NeedsArtMap() const
+    {
+        for (const ArtMesh& m : art)
+        {
+            if ((m.flags & ArtMesh::kMapped) != 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /// Reads the file. False (and `error` says why) when it is missing, of another version, or cut short.
     bool Load(const char* path, std::string& error)
@@ -439,7 +478,7 @@ class TownData
                 }
             }
         }
-        ok = ok && ParseSlots(r);
+        ok = ok && ParseSlots(r) && ParseArt(r);
         for (const ThingDef& t : things)
         {
             bool found = t.after.empty();
@@ -527,6 +566,44 @@ class TownData
         return ok;
     }
 
+    /// The art meshes (version 13): every one in a moment, with known flags, a material that exists, 3 to 2^20 vertices
+    /// that are numbers and lie in the occlusion map, and whole triangles whose indices are under its vertex count.
+    template <class Reader>
+    bool ParseArt(Reader& r)
+    {
+        constexpr std::uint32_t kMaxVertices = 1u << 20;
+        std::uint32_t n = 0;
+        bool ok = r.U32(n) && n < 4096u;
+        art.reserve(ok ? n : 0u);
+        for (std::uint32_t i = 0; ok && i < n; ++i)
+        {
+            ArtMesh m;
+            std::uint32_t nv = 0;
+            ok = r.U8(m.worlds) && r.U8(m.flags) && r.U16(m.material) && r.U32(nv) && m.worlds >= 1 && m.worlds <= 3 &&
+                 (m.flags & ~(ArtMesh::kBothSides | ArtMesh::kMapped)) == 0 && m.material < materials.size() && nv >= 3 &&
+                 nv <= kMaxVertices && r.Left() >= static_cast<std::size_t>(nv) * 32u;
+            m.vertices.resize(ok ? nv : 0u);
+            for (ArtVertex& v : m.vertices)
+            {
+                ok = ok && r.F32(v.position.x) && r.F32(v.position.y) && r.F32(v.position.z) && r.F32(v.normal.x) &&
+                     r.F32(v.normal.y) && r.F32(v.normal.z) && r.Floats(v.uv, 2) && std::isfinite(v.position.x) &&
+                     std::isfinite(v.position.y) && std::isfinite(v.position.z) && std::isfinite(v.normal.x) &&
+                     std::isfinite(v.normal.y) && std::isfinite(v.normal.z) && v.uv[0] >= 0.0f && v.uv[0] <= 1.0f &&
+                     v.uv[1] >= 0.0f && v.uv[1] <= 1.0f;
+            }
+            std::uint32_t ni = 0;
+            ok = ok && r.U32(ni) && ni > 0 && ni % 3 == 0 && ni <= 3u * kMaxVertices &&
+                 r.Left() >= static_cast<std::size_t>(ni) * 4u;
+            m.indices.resize(ok ? ni : 0u);
+            for (std::uint32_t& index : m.indices)
+            {
+                ok = ok && r.U32(index) && index < nv;
+            }
+            art.push_back(std::move(m));
+        }
+        return ok;
+    }
+
     /// The stuff whose ledger name is `name`; false when there is none.
     static bool StuffOf(const std::string& name, ledger::Stuff& out)
     {
@@ -603,7 +680,8 @@ class TownData
         return false;
     }
 
-    /// The drawn town of `layer`: every polygon of that moment but its water and its colliders, in one batch.
+    /// The drawn town of `layer`: every polygon of that moment but its water and its colliders, and its art meshes, in
+    /// one batch.
     BatchMesh BakeLayer(int layer) const
     {
         BatchMesh mesh;
@@ -612,6 +690,13 @@ class TownData
             if (In(p, layer) && p.kind != Kind::Water && p.kind != Kind::Collider)
             {
                 AddPolygon(mesh, p, layer, false);
+            }
+        }
+        for (const ArtMesh& m : art)
+        {
+            if ((m.worlds & (1u << layer)) != 0u)
+            {
+                AddArt(mesh, m, layer);
             }
         }
         return mesh;
@@ -890,6 +975,54 @@ class TownData
         return m_smooth;
     }
     mutable std::vector<Vec3> m_smooth; ///< SmoothNormals
+
+    /// An art mesh into the batch: its own normals (a bevel reads soft) and its place in the occlusion map (none: uv -1,
+    /// as a polygon). Its colour and painting are those of a polygon of its material; a sheet adds its back side, the
+    /// normals turned and the triangles wound the other way.
+    void AddArt(BatchMesh& mesh, const ArtMesh& m, int layer) const
+    {
+        const Material& mat = materials[m.material];
+        const float* srgb = layer == 0 ? mat.a : mat.b;
+        const bool shines = layer == 0 ? mat.shinesA : mat.shinesB;
+        const float colour[4] = {batch_detail::SrgbToLinear(srgb[0]), batch_detail::SrgbToLinear(srgb[1]),
+                                 batch_detail::SrgbToLinear(srgb[2]), Painted(mat.name) ? 1.0f : 0.0f};
+        const float params[4] = {0.0f, 0.04f, 8.0f, shines ? 0.9f : 0.0f};
+        const bool mapped = (m.flags & ArtMesh::kMapped) != 0;
+        const int sides = (m.flags & ArtMesh::kBothSides) != 0 ? 2 : 1;
+        for (int side = 0; side < sides; ++side)
+        {
+            const float turn = side == 0 ? 1.0f : -1.0f;
+            const std::uint32_t first = static_cast<std::uint32_t>(mesh.vertices.size());
+            for (const ArtVertex& a : m.vertices)
+            {
+                BatchVertex v{};
+                v.position[0] = a.position.x;
+                v.position[1] = a.position.y;
+                v.position[2] = a.position.z;
+                v.normal[0] = a.normal.x * turn;
+                v.normal[1] = a.normal.y * turn;
+                v.normal[2] = a.normal.z * turn;
+                for (int c = 0; c < 4; ++c)
+                {
+                    v.color[c] = colour[c];
+                    v.params[c] = params[c];
+                }
+                if (mapped)
+                {
+                    v.uv[0] = a.uv[0];
+                    v.uv[1] = a.uv[1];
+                }
+                mesh.vertices.push_back(v);
+            }
+            for (std::size_t k = 0; k + 2 < m.indices.size(); k += 3)
+            {
+                mesh.indices.push_back(first + m.indices[k]);
+                mesh.indices.push_back(first + m.indices[side == 0 ? k + 1 : k + 2]);
+                mesh.indices.push_back(first + m.indices[side == 0 ? k + 2 : k + 1]);
+            }
+        }
+        ++mesh.objects;
+    }
 
     void AddPolygon(BatchMesh& mesh, const Polygon& p, int layer, bool water) const
     {

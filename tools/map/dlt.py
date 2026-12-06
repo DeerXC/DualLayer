@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 12): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 13): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -24,14 +24,21 @@ Little-endian, every number a float32 unless said otherwise:
     slots (u32): name, x, y, z (the middle of the floor under what lies there), yaw, sites (u8: bit 0 soil, 1 sun, 2 roof, 3 wall, 4 sea), spans a gap (u8: 0 or 1)
     big things (u32): name, stuff (a name of src/scene/Ledger.h Name(Stuff)), material (u16), half size (3), home slot (u16); no two on one slot; part count (u8) and the parts
         of its look, as those of a box of a thing
+    art meshes (u32, version 13: the hand-made town, docs/SLICE.md): moment (u8: 1 A, 2 B, 3 both), flags (u8: bit 0 drawn from both sides, a sheet; bit 1 it takes the
+        occlusion map), material (u16),
+        vertex count (u32), the vertices: position (3), unit normal (3), the place in the occlusion map (2: u, v in 0..1, v down); index count (u32, a multiple of 3), the
+        indices (u32, each under the vertex count), each triangle clockwise seen from the side its normals face (the game's front). The occlusion map is
+        data/town_ao.png beside the file (ART_MAP), there when an art mesh takes it
 """
 import math
+import os
+import shutil
 import struct
 
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 12
+VERSION = 13
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 A, B, BOTH = 1, 2, 3
@@ -41,6 +48,9 @@ STUFF = ("olive seed", "fig seed", "vine seed", "raw timber", "tarred timber", "
          "iron (shut)", "iron (open)", "ballast crate", "boat")
 SOIL, SUN, ROOF, WALL, SEA = 1, 2, 4, 8, 16
 MAX_SLOTS, MAX_BIGS = 256, 64
+MAX_ART, MAX_ART_VERTICES = 4096, 1 << 20       # art meshes, and the vertices (and triangles) of one
+ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
+ART_MAP = "town_ao.png"                         # the occlusion map of the art meshes, beside the town file (src/scene/Town.h kArtMap)
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
 MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_OVERLOOKS, MAX_LAMPS, MAX_PLAN = 4000000, 1024, 1024, 1024, 64, 64, 4096, 1024
 
@@ -105,6 +115,8 @@ class TownFile:
         self.plan = None             # (cell, x0, z0, nx, nz, sheet A, sheet B)
         self.slots = []              # (name, (x, y, z), yaw, sites, spans): where a big thing can be put down (docs/DESIGN.md 3.10)
         self.bigs = []               # (name, stuff, material, half (3), home slot index, parts)
+        self.art = []                # (moment, flags, material, positions (n, 3), normals (n, 3), uvs (n, 2), indices (m, 3)), in the game's axes
+        self.art_map = None          # the path of the occlusion map of the art meshes (a PNG), copied beside the town file by `write`
 
     def add_material(self, name, a, b, shines_a=False, shines_b=False):
         if name in self.index:
@@ -176,12 +188,23 @@ class TownFile:
             out += _name(name) + _name(stuff) + struct.pack("<H3fHB", material, *half, home, len(parts))
             for shape, place, size, pyaw, tilt, colour, glow in parts:
                 out += struct.pack("<B12f", shape, *place, *size, pyaw, tilt, *colour, glow)
+        out += struct.pack("<I", len(self.art))
+        for moment, flags, material, pos, nrm, uv, idx in self.art:
+            vert = np.concatenate([np.asarray(pos, "<f4"), np.asarray(nrm, "<f4"), np.asarray(uv, "<f4")], axis=1)
+            idx = np.asarray(idx, "<u4").reshape(-1)
+            out += struct.pack("<BBHI", moment, flags, material, len(vert)) + vert.tobytes() + struct.pack("<I", len(idx)) + idx.tobytes()
         return bytes(out)
 
     def write(self, path):
+        """Writes the file, and the occlusion map of its art meshes beside it; returns the size of the file."""
+        mapped = any(flags & ART_MAPPED for _m, flags, *_rest in self.art)
+        if mapped and self.art_map is None:
+            raise DltError("art meshes without an occlusion map")
         data = self.to_bytes()
         with open(path, "wb") as f:
             f.write(data)
+        if mapped:
+            shutil.copyfile(self.art_map, os.path.join(os.path.dirname(os.path.abspath(path)), ART_MAP))
         return len(data)
 
 
@@ -336,8 +359,26 @@ def read(path_or_bytes):
     for name, after in afters:                                   # a thing comes after a thing, or after a big thing (it is there while that stands in B: Things.h)
         if after and after not in things and after not in bigs:
             raise DltError("thing %s comes after %s, which is neither a thing nor a big thing" % (name, after))
+    n_art = r.unpack("<I")[0]
+    if n_art >= MAX_ART:
+        raise DltError("%d art meshes" % n_art)
+    art_triangles = 0
+    for _ in range(n_art):
+        moment, flags, mat, nv = r.unpack("<BBHI")
+        if not 1 <= moment <= 3 or flags & ~(ART_BOTH | ART_MAPPED) or mat >= len(materials) or not 3 <= nv <= MAX_ART_VERTICES:
+            raise DltError("an art mesh that the game refuses (moment %d, flags %d, material %d, %d vertices)" % (moment, flags, mat, nv))
+        vert = np.frombuffer(bytes(r.take(32 * nv)), "<f4").reshape(nv, 8)
+        ni = r.unpack("<I")[0]
+        if ni == 0 or ni % 3 or ni > 3 * MAX_ART_VERTICES:
+            raise DltError("an art mesh with %d indices" % ni)
+        idx = np.frombuffer(bytes(r.take(4 * ni)), "<u4")
+        if not np.isfinite(vert).all() or idx.max() >= nv:
+            raise DltError("an art mesh with a vertex that is not a number or an index past its vertices")
+        if (vert[:, 6:] < 0).any() or (vert[:, 6:] > 1).any():
+            raise DltError("an art mesh with a place outside its occlusion map")
+        art_triangles += ni // 3
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), moments=moments[1:].tolist(), triangles_only=tri_only,
-               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheets=sheets, slots=slots, bigs=bigs, bytes=len(data))
+               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheets=sheets, slots=slots, bigs=bigs, art=n_art, art_triangles=art_triangles, bytes=len(data))
     return out

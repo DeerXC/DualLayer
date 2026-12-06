@@ -4,6 +4,9 @@
 // Session: app/TownSession.h is the frame loop. Everything else of the game lives in src/scene (no Windows, tested
 //          without a window), src/render (Direct3D 11) and src/core (log, config, window).
 // Args:    --adapter N   choose the N-th adapter listed in the log (overrides [render] adapter)
+//          --start X Y Z YAW PITCH   start there instead of the town's start: the feet at X Y Z (metres, the game's axes:
+//                        y up), turned YAW and PITCH (radians, as the town file's start); to look at a place of the town
+//          --layer A|B   start in that moment (the town starts in B)
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -48,6 +51,27 @@ int ParseAdapterArg(int argc, char** argv)
     return -2;
 }
 
+/// --start and --layer: a start of the town's own replaced (to look at a place of the town; the town file is not changed).
+void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town)
+{
+    for (int i = 1; i < argc; ++i)
+    {
+        if (std::strcmp(argv[i], "--start") == 0 && i + 5 < argc)
+        {
+            town.spawn = {static_cast<float>(std::atof(argv[i + 1])), static_cast<float>(std::atof(argv[i + 2])),
+                          static_cast<float>(std::atof(argv[i + 3]))};
+            town.spawnYaw = static_cast<float>(std::atof(argv[i + 4]));
+            town.spawnPitch = static_cast<float>(std::atof(argv[i + 5]));
+            DL_LOG_INFO("Main", "start from the command line: %.2f %.2f %.2f, yaw %.2f, pitch %.2f", town.spawn.x,
+                        town.spawn.y, town.spawn.z, town.spawnYaw, town.spawnPitch);
+        }
+        if (std::strcmp(argv[i], "--layer") == 0 && i + 1 < argc)
+        {
+            town.startLayer = (argv[i + 1][0] == 'A' || argv[i + 1][0] == 'a') ? 0 : 1;
+        }
+    }
+}
+
 int RunApp(HINSTANCE instance, int argc, char** argv)
 {
     CreateDirectoryA("logs", nullptr);
@@ -83,6 +107,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     }
     DL_LOG_INFO("Main", "town: %zu polygons, %zu materials, %zu places, %zu things", town.polygons.size(),
                 town.materials.size(), town.places.size(), town.things.size());
+    ApplyStartArgs(argc, argv, town);
         
     dl::Gpu gpu(town);
     if (!gpu.Init(window, config, adapter))

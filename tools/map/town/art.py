@@ -1,13 +1,14 @@
-"""The pieces of hand-made art in the town (docs/SLICE.md, phase 2): each `.glb` of spec.ART, written by tools/art/export.py, read without Blender (NumPy and the
-JSON of glTF) into triangles of the island with their colour, role and moments. The plan's solids of what a piece replaces stay as colliders (world.objects);
-these triangles are drawn only (overlay).
+"""The pieces of hand-made art in the town (docs/SLICE.md, phases 2 and 3): each `.glb` of spec.ART, written by tools/art/export.py, read without Blender (NumPy
+and the JSON of glTF) into indexed meshes of the island with their own normals, the texture coordinates of their occlusion map, a colour, a role and
+moments. The plan's solids of what a piece replaces stay as colliders (world.objects); these meshes are drawn only (the town file's art section).
 
-glTF is y up and right-handed; Blender wrote the island's (x, y, z) as (x, z, -y), so the island's point is (x, -z, y) of the file. A node's moments are its
-extras' "moment" (A, B or AB), a material's colour its extras' "albedo" (sRGB); the role of a material, which the game's painting goes by (Town.h Painted),
-comes from its name in the kit (art/harbour_west/kit.py).
+glTF is y up and right-handed; Blender wrote the island's (x, y, z) as (x, z, -y), so the island's point is (x, -z, y) of the file (a turn, so the winding
+is kept). A node's moments are its extras' "moment" (A, B or AB), a material's colour its extras' "albedo" (sRGB) and its sides glTF's doubleSided; the
+role of a material, which the game's painting goes by (Town.h Painted), comes from its name in the kit (art/harbour_west/kit.py).
 """
 import json
 import struct
+from typing import NamedTuple
 
 import numpy as np
 
@@ -23,10 +24,24 @@ ROLE_OF = (("wash", "plaster"), ("base", "plaster"), ("tile", "roof"), ("roof", 
 MOMENTS = {"A": dlt.A, "B": dlt.B, "AB": dlt.BOTH}
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 TYPES = {5121: "<u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+TURN = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])     # the file's (x, y, z) to the island's: x, -z, y
 
 
 class ArtError(ValueError):
     """A piece of art that the cooker refuses."""
+
+
+class ArtMesh(NamedTuple):
+    """One primitive of a piece: one material, one moment."""
+    positions: np.ndarray    # (n, 3) the island's metres
+    normals: np.ndarray      # (n, 3) unit, the island's axes
+    uvs: np.ndarray          # (n, 2) in the occlusion map, 0..1, v down (glTF's and Direct3D's); zeros when not `mapped`
+    indices: np.ndarray      # (m, 3) uint32, each triangle counter-clockwise seen from the side its normals face (glTF)
+    albedo: tuple            # sRGB
+    role: int                # island.mesh ROLE_ID
+    moment: int              # dlt.A, dlt.B or dlt.BOTH
+    both: bool               # drawn from both sides (a sheet: cloth, an awning)
+    mapped: bool             # takes the occlusion map (a mesh without texture coordinates does not: leaves, louvres, iron)
 
 
 def role_of(name):
@@ -65,31 +80,41 @@ def accessor(js, binary, index):
 
 
 def piece(path):
-    """(triangles (n, 3, 3) in the island, colours (n, 3) sRGB, role ids (n,), moments (n,)) of one .glb."""
+    """The ArtMesh list of one .glb."""
     js, binary = read_glb(path)
     mats = js.get("materials", [])
-    V, C, R, W = [], [], [], []
+    out = []
     for node in js["nodes"]:
         if "mesh" not in node:
             continue
+        name = node.get("name")
         if any(k in node for k in ("matrix", "rotation", "scale")) or any(abs(v) > 1e-6 for v in node.get("translation", (0, 0, 0))):
-            raise ArtError("node %s is moved: the exporter bakes the transforms" % node.get("name"))
+            raise ArtError("node %s is moved: the exporter bakes the transforms" % name)
         moment = MOMENTS.get(node.get("extras", {}).get("moment"))
         if moment is None:
-            raise ArtError("node %s has no moment" % node.get("name"))
+            raise ArtError("node %s has no moment" % name)
         for prim in js["meshes"][node["mesh"]]["primitives"]:
             if prim.get("mode", 4) != 4:
-                raise ArtError("node %s: not triangles" % node.get("name"))
+                raise ArtError("node %s: not triangles" % name)
+            attrs = prim["attributes"]
+            if "NORMAL" not in attrs:
+                raise ArtError("node %s: no normals (export it again)" % name)
             mat = mats[prim["material"]]
             albedo = mat.get("extras", {}).get("albedo")
             if albedo is None or len(albedo) != 3:
                 raise ArtError("material %s has no albedo" % mat.get("name"))
-            p = accessor(js, binary, prim["attributes"]["POSITION"]).astype(np.float64)
-            idx = accessor(js, binary, prim["indices"]).reshape(-1, 3)
-            tris = p[idx][..., [0, 2, 1]] * np.array([1.0, -1.0, 1.0])
-            n = len(tris)
-            V.append(tris); C.append(np.broadcast_to(np.asarray(albedo, float), (n, 3)))
-            R.append(np.full(n, M.ROLE_ID[role_of(mat["name"])], np.uint8)); W.append(np.full(n, moment, np.uint8))
-    if not V:
+            positions = accessor(js, binary, attrs["POSITION"]).astype(np.float64) @ TURN.T
+            mapped = "TEXCOORD_0" in attrs
+            uv = accessor(js, binary, attrs["TEXCOORD_0"]).astype(np.float32) if mapped else np.zeros((len(positions), 2), np.float32)
+            if uv.min() < -1e-4 or uv.max() > 1 + 1e-4:
+                raise ArtError("node %s: occlusion coordinates outside the map" % name)
+            normals = accessor(js, binary, attrs["NORMAL"]).astype(np.float64) @ TURN.T
+            out.append(ArtMesh(positions=positions,
+                               normals=normals / np.linalg.norm(normals, axis=1, keepdims=True),
+                               uvs=np.clip(uv, 0.0, 1.0),
+                               indices=accessor(js, binary, prim["indices"]).astype(np.uint32).reshape(-1, 3),
+                               albedo=tuple(float(c) for c in albedo), role=M.ROLE_ID[role_of(mat["name"])], moment=moment,
+                               both=bool(mat.get("doubleSided", False)), mapped=mapped))
+    if not out:
         raise ArtError("%s has no meshes" % path)
-    return np.concatenate(V), np.concatenate(C), np.concatenate(R), np.concatenate(W)
+    return out

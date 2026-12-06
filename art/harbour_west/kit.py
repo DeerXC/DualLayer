@@ -14,6 +14,19 @@ import gamelight as GL
 
 
 # ---------------------------------------------------------------------------------------------------- materials
+# the materials whose faces take the occlusion map (tools/art/export.py): the large faces, where a darker foot, reveal or eave shows: walls, the undersides
+# of the eaves, steps, doors. The many small boxes (tiles, painted frames, sills, louvres, leaves, iron) would fill the map with the margins of their islands
+# and are finer than its pixels; they do without it.
+MAPPED = ("wash", "base", "roof_under", "step", "door", "store_door")
+
+
+def sides(m, both):
+    """One side (the back face culled, as the game draws a closed mesh) or both (a sheet); the exporter writes it as glTF doubleSided. Also marks whether the
+    material's faces take the occlusion map ("occlusion", by MAPPED)."""
+    m.use_backface_culling = not both
+    m["occlusion"] = m.name.startswith(MAPPED)
+
+
 def plaster(name, colour, seed=0.0, foot=True, streaks=True):
     """Lime wash, all in the colour (what a texture can carry): a large and a small mottle, rain streaks under the sills, darker at the foot, lighter at the top."""
     m = bpy.data.materials.new(name)
@@ -36,12 +49,13 @@ def plaster(name, colour, seed=0.0, foot=True, streaks=True):
         c = N.scale(c, N.new("ShaderNodeMapRange", Value=z, **{"From Min": -0.3, "From Max": 3.0, "To Min": 0.74, "To Max": 1.0}).outputs["Result"])
         c = N.scale(c, N.new("ShaderNodeMapRange", Value=z, **{"From Min": 6.0, "From Max": 16.0, "To Min": 1.0, "To Max": 1.05}).outputs["Result"])
     GL.finish(m, c)
+    sides(m, False)
     m["albedo"] = list(colour)                     # the colour the game is given (sRGB) until the textures carry the variation (docs/SLICE.md, phase 3)
     return m
 
 
-def flat(name, colour, vary=0.0, scale=3.0):
-    """A colour, varied a little by a noise (paint, wood, stone, tiles)."""
+def flat(name, colour, vary=0.0, scale=3.0, both=False):
+    """A colour, varied a little by a noise (paint, wood, stone, tiles); `both`: a thin surface seen from both sides (cloth, the underside of an eave)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     N = GL.Nodes(m.node_tree)
@@ -53,18 +67,20 @@ def flat(name, colour, vary=0.0, scale=3.0):
         rgb = N.new("ShaderNodeRGB"); rgb.outputs[0].default_value = (*base, 1.0)
         c = rgb.outputs[0]
     GL.finish(m, c)
+    sides(m, both)
     m["albedo"] = list(colour)
     return m
 
 
-def stripes(name, a, b, width):
-    """Stripes across x of the object, `width` metres each (an awning)."""
+def stripes(name, a, b, width, both=True):
+    """Stripes across x of the object, `width` metres each (an awning: a sheet, seen from both sides)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     N = GL.Nodes(m.node_tree)
     x = N.new("ShaderNodeSeparateXYZ", Vector=N.new("ShaderNodeTexCoord").outputs["Object"]).outputs["X"]
     band = N.math("GREATER_THAN", N.math("PINGPONG", N.math("DIVIDE", x, width), 1.0), 0.5)
     GL.finish(m, N.mix(band, GL.lin(a), GL.lin(b)))
+    sides(m, both)
     m["albedo"] = [(x + y) / 2 for x, y in zip(a, b)]
     return m
 

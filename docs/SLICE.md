@@ -58,7 +58,7 @@ Rules taken from them for the kit (the stylisation of DESIGN 6.9 applied):
 
 ### 2. Pipeline
 
-Built 2026-12-07 (first cut: flat colours, no UV or textures yet).
+Built 2026-12-07: the meshes with their own normals and baked occlusion; the trim sheet (colour by UV) is not built yet.
 
 Blender conventions:
 
@@ -67,32 +67,38 @@ Blender conventions:
 | Moments | each object carries `moment` = `A`, `B` or `AB` (the exporter puts it in a collection of that name and in the node's glTF extras) |
 | Collision | none in the art: the plan's own solids of what a piece replaces stay as colliders (below) |
 | Drawn | every mesh that renders, its modifiers applied and its transform baked into the vertices at export; the boolean cutters are left out |
-| Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, wood, iron, cloth, foliage, glass, lit) comes from the start of its name in the kit. Planned: the trim sheet by UV and baked occlusion |
+| Sides | one side (Blender's backface culling on, the kit's default) for a closed mesh, both (culling off: glTF doubleSided) for a sheet: cloth, an awning, the underside of an eave |
+| Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, wood, iron, cloth, foliage, glass, lit) comes from the start of its name in the kit. Planned: the trim sheet by UV |
+| Occlusion | the materials of `kit.MAPPED` (walls, the undersides of the eaves, steps, doors) take the occlusion map; the many small boxes (tiles, frames, sills, louvres, leaves, iron) are finer than its pixels and would fill it with the margins of their islands |
 
 Tools:
 
-- `tools/art/export.py`, run as `blender -b --python tools/art/export.py -- art/harbour_west/look.py art/harbour_west.glb`: runs the look script's `build_art()` into an empty scene, checks the conventions and writes the `.glb` with Blender's own glTF exporter. The look script is the source; no `.blend` is kept.
-- `tools/map/town/art.py` (NumPy and the JSON of glTF, no Blender): reads the `.glb` (refusing a moved node, a mesh without moments, a material without colour or role), turns the axes (the file's (x, y, z) is the island's (x, z, -y)) and hands the triangles to `dlmap build` as overlay: drawn, not solid.
-- `spec.ART`: which planned pieces an art file replaces (houses by tag, the arch and stair of `passage_w`, the bollards and lamps by x). The plan keeps them (footprint, ground cut, sight lines, the reach rule, the map); the generator draws their solids as `Kind::Collider` (`Mesh.collider()`), so the walk and the route meet exactly the shapes they met before.
+- `tools/art/export.py`, run as `blender -b --python tools/art/export.py -- art/harbour_west/look.py art/harbour_west.glb build/art/harbour_west_blockout.glb` (the blockout from `dlmap export-area`; about 2 min): runs the look script's `build_art()` into an empty scene, checks the conventions, unwraps the mapped meshes into one UV space (smart projection, every island brought to one scale, packed with 2-pixel gaps), bakes the ambient occlusion of the scene with Cycles (1.5 m, 128 rays, the blockout's ground and solids occluding too) into `art/harbour_west_ao.png` (2048², grey, linear, islands bled 16 pixels so the small mips do not mix in black), and writes the `.glb` with Blender's own glTF exporter. The look script is the source; no `.blend` is kept.
+- `tools/map/town/art.py` (NumPy and the JSON of glTF, no Blender): reads the `.glb` (refusing a moved node, a mesh without moments or normals, a material without colour or role, coordinates outside the map) into indexed meshes, turns the axes (the file's (x, y, z) is the island's (x, -z, y)) and `town.art_of` writes them into the town file's art section, wound for the game (the swap of y and z into the game's axes is a mirror, so each triangle's order is turned), and copies the map beside it (`data/town_ao.png`).
+- `spec.ART`: which planned pieces an art file replaces (houses by tag, the arch and stair of `passage_w`, the bollards and lamps by x) and its map. The plan keeps them (footprint, ground cut, sight lines, the reach rule, the map); the generator draws their solids as `Kind::Collider` (`Mesh.collider()`), so the walk and the route meet exactly the shapes they met before.
 
 Collision deviates from the first plan, which had hand-made `COL_*` boxes: the plan's solids are already proven by `route`, cost no modelling, and cannot drift from the plan; the price is that the art must stay within them, which the look script does by building on the plan's numbers. `COL_*` stays the way for a piece whose shape leaves the plan's.
 
-The `.glb` is committed (about 2 MB); the town file is built from it without Blender, locally and in CI.
+Occlusion deviates from the first plan too, which baked it into vertex colours: tried on the slice, a wall of a few large triangles took the dark of its window corners over its whole face, and splitting every edge to 0.5 m gave 308,000 triangles (from 40,000) and still blotched. A map over a second UV set is the way engines bake light for static meshes, and it is the texture path the trim sheet needs anyway.
+
+The `.glb` and the map are committed (about 2 and 2.5 MB) and hashed into the town's source (`dlmap.py source_hash`); the town file is built from them without Blender, locally and in CI. The town has one occlusion map: a second piece needs its map packed beside the first and its coordinates moved there (`town.art_of` refuses two for now).
 
 ### 3. Engine
 
-- Town file version 12 (`Town.h`, `dlt.py` reader and writer kept in step):
-  - `Kind::Collider` (4): solid in `BuildMesh`, left out of `BakeLayer` (built);
-  - later, with the textures: a section of art meshes, indexed triangles with position, normal, UV, colour (the baked occlusion), a material and the moments. The first cut writes the art as overlay polygons of the existing format.
-- Textures: PNG loaded through WIC (part of Windows, no third party), uploaded as `R8G8B8A8_UNORM_SRGB` with generated mipmaps, an anisotropic sampler.
-- A vertex for art meshes with UV (64 bytes); the art batch drawn with the same light, shadow, fog and line passes as the town. The texture replaces the flat colour, and the painted blotches are turned off for it (a flag in `params`).
-- Their own normals are kept (no recomputed flat normals), so bevels read as soft.
+- Town file version 13 (`Town.h`, `dlt.py` reader and writer kept in step):
+  - `Kind::Collider` (4, version 12): solid in `BuildMesh`, left out of `BakeLayer`;
+  - the art meshes (version 13): each a moment, its flags (both sides; takes the map), a material, and indexed vertices of position, normal and place in the map. `BakeLayer` adds them to the static batch of their moments, so they are in every pass (the shadow, the light, the lines, the lantern's circle) with no draw call of their own; their colour and painting are those of a polygon of their material.
+- `BatchVertex` grows by the place in the map (64 bytes); every other vertex has -1 there, read by the shader as no occlusion.
+- The map: read through WIC (`render/Image.cpp`, part of Windows, no third party) into RGBA, uploaded as `R8G8B8A8_UNORM` (not `_SRGB`: it holds values, not colours) with a full chain of mipmaps made by `GenerateMips`, sampled anisotropic (t5, s2). Without it (missing, or no mapped mesh) a white 1x1 map stands in.
+- Shading (`models.hlsl`): occlusion is how much sky a point sees, so it scales the sky light and the lamps; the sun, which a reveal does not hide, takes 35% of it (`ART_OCCLUSION_SUN`), so a painted corner reads a little dark in the sun as a painter would draw it.
+- Their own normals are kept (no recomputed flat normals), so bevels read as soft; a closed mesh is one-sided (the back is culled), a sheet adds its back with turned normals.
+- Planned with the trim sheet: the colour texture (`_SRGB`) on a first UV set, the painted blotches turned off where it lies.
 
 ### 4. Tests
 
-- Python (`tools/map/tests/test_art.py`, built): the committed `.glb` cooks to known moments and roles, within the slice's box; an unknown role is refused; the collider mode keeps solids as kind 4 and drops drawn-only triangles. Later: UV in range, unit normals.
-- C++ (`test_town`, built): a collider is in the collision mesh and not in the drawn batch. Later: the art section's indices are in range.
-- Unchanged results expected: `route` (places and finds at every stage), `walk`, `town`, `slice`, `firstminute`.
+- Python (`tools/map/tests/test_art.py`): the committed `.glb` cooks to known moments and roles, within the slice's box; normals are unit and, with the cooker's winding in the game's axes, face the side Direct3D draws over 99% of the area; the walls take the map and the leaves do not; an unknown role is refused; the collider mode keeps solids as kind 4 and drops drawn-only triangles.
+- C++ (`test_town`): a collider is in the collision mesh and not in the drawn batch; an art mesh is drawn in its moments only, never solid, with its normals and map coordinates, a sheet from both sides; the real town's art faces its normals (35 of 40,476 slivers lean, at most 1% allowed). `test_batch`: the vertex is 64 bytes.
+- Unchanged results: `route` (40062 and 47154 cells, places and finds at every stage), `walk`, `town`, `slice`, `firstminute`.
 
 ### 5. Judgement
 
