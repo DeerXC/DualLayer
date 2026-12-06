@@ -34,6 +34,23 @@ class Frame:
         mesh.wedge(a, b, u1 - u0, z0, z1, base, col, topcol)
 
 
+def street_lamp(mesh, x, y, z, height, glass, e):
+    """A lamp on a post, as the harbour's are cast: a plinth, a round post that narrows upward, a collar, a lantern of four panes wider at its top
+    than at its foot, a pointed cap and a knob. `glass` and `e` are the colour and the glow of the panes (lit in A, dim or dark in B). Drawn only:
+    a post this thin is nothing a body stands on or is stopped by."""
+    iron = P['dark']
+    top = z + height
+    with mesh.part('iron', False):
+        mesh.cyl((x, y), 0.16, 0.12, z, z + 0.35, tone(iron, 1.2), n=8)                                # the plinth
+        mesh.tube((x, y, z + 0.35), (x, y, top), 0.06, 0.042, iron, n=8)                              # the post
+        mesh.cyl((x, y), 0.085, 0.085, top - 0.08, top, iron, n=8)                                    # the collar under the lantern
+        mesh.cyl((x, y), 0.15, 0.2, top + 0.42, top + 0.47, iron, n=4, cap=True)                       # the rim of the cap
+        mesh.cone((x, y), 0.25, top + 0.47, top + 0.7, iron, n=4)                                     # the cap
+        mesh.tube((x, y, top + 0.68), (x, y, top + 0.8), 0.025, 0.012, iron, n=5)                   # the knob
+    with mesh.part('lit' if e > 0.05 else 'glass', False):
+        mesh.cyl((x, y), 0.12, 0.17, top, top + 0.42, glass, n=4, e=e)                               # the panes
+
+
 def tone(col, f):
     return tuple(np.clip(np.array(col) * f, 0, 1))
 

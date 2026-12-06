@@ -6,7 +6,7 @@ import numpy as np
 from .. import terrain as T, spec
 from ..geo import spline
 from ..mesh import P
-from .blocks import tone
+from .blocks import street_lamp, tone
 from .boats import moored, wreck
 
 yf = T.quay_face
@@ -35,10 +35,7 @@ def pier_and_harbour(mesh, moment):
     with mesh.part('iron', False):
         for x in np.arange(-20, 44, 6.5):      # bollards along the quay
             mesh.cyl((x, yf(x) + 0.7), 0.22, 0.2, 1.0, 1.55, P['dark'], n=8, capcol=(0.3, 0.3, 0.32))
-        cx = 38.4; cyy = yf(41.5) + 1.4      # the crane
-        mesh.box((cx, cyy, 3.0), (0.45, 0.45, 4.0), 0, P['dark'])
-        mesh.box((cx + 1.2, cyy, 5.0), (3.2, 0.3, 0.3), 0, P['dark'])
-        mesh.box((cx + 2.7, cyy, 4.1), (0.06, 0.06, 1.8), 0, (0.3, 0.25, 0.2))
+        crane(mesh, 38.4, yf(41.5) + 1.4)
     with mesh.part('stone'):
         xs = [40.0, 43.4]      # the slipway: a ramp down into the water
         ya = yf(41.5)
@@ -160,9 +157,26 @@ def boats(mesh, moment):
             moored(mesh, x, y, a, c, k)
 
 
+def crane(mesh, cx, cy):
+    """The hand crane over the slipway: a tarred mast on an iron foot, a jib braced from low on the mast out over the water, a stay from the
+    mast head to the jib's tip, and a rope down from the tip to a block and a hook. The same in both moments (it is iron and tarred wood)."""
+    tar, rope = P['dark'], (0.32, 0.27, 0.22)
+    top, tip = (cx, cy, 5.2), (cx + 3.0, cy, 5.3)
+    mesh.cyl((cx, cy), 0.32, 0.26, 1.0, 1.25, tone(tar, 1.3), n=8)                       # the foot
+    mesh.tube((cx, cy, 1.25), top, 0.17, 0.13, tar, n=8)                                  # the mast
+    mesh.tube((cx + 0.12, cy, 2.6), tip, 0.1, 0.07, tar, n=6)                             # the jib
+    mesh.tube(top, tip, 0.02, 0.02, rope, n=4, cap=False)                                 # the stay
+    mesh.tube(tip, (tip[0], cy, 3.4), 0.015, 0.015, rope, n=4, cap=False)                # the rope
+    mesh.box((tip[0], cy, 3.3), (0.14, 0.1, 0.22), 0, tone(tar, 1.4))                    # the block
+    mesh.tube((tip[0], cy, 3.19), (tip[0] + 0.08, cy, 3.05), 0.02, 0.02, tone(tar, 1.4), n=4)   # the hook
+
+
+def lamp_spots():
+    """(x, y) of each lamp of the quay (spec.QUAY_LAMPS)."""
+    q = spec.QUAY_LAMPS
+    return [(float(x), yf(x) + q['back']) for x in np.arange(q['x0'], q['x1'], q['every'])]
+
+
 def lamps(mesh, moment):
-    for x in np.arange(-18, 44, 11):
-        y = yf(x) + 3.0
-        with mesh.part('iron', False):
-            mesh.box((x, y, 2.6), (0.12, 0.12, 3.2), 0, P['dark'])
-        mesh.box((x, y, 4.3), (0.35, 0.35, 0.5), 0, (1.0, 0.8, 0.45), e=1.0 if moment == 'A' else 0.6)
+    for x, y in lamp_spots():
+        street_lamp(mesh, x, y, spec.QUAY_Z, spec.QUAY_LAMPS['height'], (1.0, 0.8, 0.45), 1.0 if moment == 'A' else 0.6)

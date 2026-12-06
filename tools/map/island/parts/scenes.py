@@ -11,7 +11,7 @@ import numpy as np
 from .. import spec
 from ..geo import spline
 from ..mesh import P
-from .blocks import tone
+from .blocks import street_lamp, tone
 from . import boats
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
@@ -245,11 +245,11 @@ def ring_line(mesh, x, y, z, moment, rng, **_):
 
 
 def mole_lamp(mesh, x, y, z, moment, rng, **_):
-    post(mesh, 'iron', x, y, z, 2.6, 0.07, P['dark'])
+    """The harbour lamp on the mole: lit in A; in B its panes are dark and broken."""
     if moment == 'A':
-        glow(mesh, x, y, z + 2.6, 0.34)
+        street_lamp(mesh, x, y, z, 2.6, WARM, 1.0)
     else:
-        box(mesh, 'glass', x, y, z + 2.6, 0.3, 0.3, 0.3, (0.3, 0.34, 0.4), solid=False)
+        street_lamp(mesh, x, y, z, 2.6, (0.3, 0.34, 0.4), 0.0)
 
 
 def stall(mesh, x, y, z, moment, rng, awning='red', **_):
@@ -325,7 +325,23 @@ def cradle(mesh, x, y, z, moment, rng, **_):
         box(mesh, 'iron', x + sx, y + 0.8, z + 0.03, 0.1, 5.0, 0.08, (0.3, 0.26, 0.24), solid=False)
     if moment == 'A':
         for k in range(2):
-            box(mesh, 'wood', x - 1.6 + 3.2 * k, y + 3.2, z, 1.1, 1.1, 1.1, (0.78, 0.66, 0.42))
+            plank_crate(mesh, x - 1.6 + 3.2 * k, y + 3.2, z, 1.1, (0.78, 0.66, 0.42))
+
+
+def plank_crate(mesh, x, y, z, s, col):
+    """A crate of planks standing on z, `s` on a side (the battened look of looks.crate, for a crate that is only scenery): the solid box, and drawn over it the battens of its frame round its edges, darker."""
+    box(mesh, 'wood', x, y, z, s, s, s, col)
+    b, dark = 0.07, tone(col, 0.62)
+    with mesh.part('wood', False):
+        for sx in (-1.0, 1.0):
+            for sy in (-1.0, 1.0):                                                              # the corner battens
+                mesh.box((x + sx * (s / 2 - b / 2 + 0.01), y + sy * (s / 2 - b / 2 + 0.01), z + s / 2), (b, b, s), 0.0, dark)
+        for zz in (z + b / 2, z + s - b / 2):                                                   # the rims at the foot and the top
+            for ang in (0.0, math.pi / 2):
+                for side in (-1.0, 1.0):
+                    o = side * (s / 2 - b / 2 + 0.01)
+                    cx, cy = (x, y + o) if ang == 0.0 else (x + o, y)
+                    mesh.box((cx, cy, zz), (s + 0.02, b, b), ang, dark)
 
 
 def cat_saucer(mesh, x, y, z, moment, rng, **_):

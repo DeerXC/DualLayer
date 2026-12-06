@@ -12,7 +12,7 @@ import numpy as np
 
 from .. import finds, terrain as T, spec
 from ..mesh import P, plaster
-from . import looks, prepare, scenes
+from . import harbour, looks, prepare, scenes
 from .blocks import Frame
 from .houses import KIND_PLASTER
 from .houses import windows, drawn, LIT_WINDOW
@@ -266,8 +266,8 @@ def town_lamps():
     """Lights of the town as (x, y, z, range, colour, intensity, flicker, moment): the street lamps of both moments, the strings of the fair (A), the office."""
     warm = (1.0, 0.76, 0.46)
     out = []
-    for x in np.arange(-18, 44, 11):                                  # the lamps of the quay stand in both moments
-        out.append((float(x), yf(x) + 3.0, 4.1, 14.0, warm, 18.0, 0.05, 'AB'))
+    for x, y in harbour.lamp_spots():                                 # the lamps of the quay stand in both moments: the light in their lantern
+        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, warm, 18.0, 0.05, 'AB'))
     for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # A: the strings of fair lights over the quay
         out.append((x, yf(x) + 5.0, 4.4, 14.0, warm, 18.0, 0.08, 'A'))
     xm = 0.5 * (O['x0'] + O['x1'])

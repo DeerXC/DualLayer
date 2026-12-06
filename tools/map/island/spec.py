@@ -82,6 +82,8 @@ BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18
 
 # --- heights of the levels
 QUAY_Z = 1.0
+QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9)  # the lamps of the quay (both moments): from x0 to x1 each `every` m, `back` m in from its
+                                                                    # front, the lantern `height` m over the quay (blocks.street_lamp); their light is q1.town_lamps
 # the dressed stone of the quay's face (island/parts/harbour.py quay_stone): blocks `block` m long in courses of `course` m, from `foot` under the water to the quay, set
 # `front` m in front of the line of the face (the ground's cells reach no further than that), a coping `lip` m over the quay and `coping` m deep; the weed `weed` m over
 # the water; no stone across the pier and the slipway (`gaps`, x from .. to)
