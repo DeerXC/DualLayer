@@ -65,8 +65,8 @@ def portal_static(mesh, t, moment):
             mesh.box(c, (0.2, 0.2, 0.32), ang, tone(P['wood'], 0.5))
 
 
-def thing_box(state, moment, mat, c, half, yaw=0.0):
-    return (state, moment, mat, c, half, yaw)
+def thing_box(state, moment, mat, c, half, yaw=0.0, look=''):
+    return (state, moment, mat, c, half, yaw, look)                     # look: island/parts/looks.py
 
 
 def stall_things(t):
@@ -82,10 +82,10 @@ def stall_things(t):
     bh = (0.42, 0.3, 0.27)
     lintel = dict(name='lintel block', verb='push', handle=(px, py, sq + 1.0), item='', after='',
                   text='THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.', boxes=[
-        thing_box(0, 'AB', 'block', (px, py, sq + 0.27), bh),                                                                           # at the pile
+        thing_box(0, 'AB', 'block', (px, py, sq + 0.27), bh, 0.0, 'stone block'),                                                                           # at the pile
         thing_box(0, 'B', 'rubble', at(f, 0.0, 0.0, z + 1.5), (S['depth'] / 2 + 0.1, w / 2 + 0.2, 1.9), ang),                               # B: the portal filled to its vault
         thing_box(0, 'B', 'rubble', at(f, -1.0, 0.1, z + 3.9), (0.7, 0.45, 0.25), ang + 0.4),                                           # ... and the fallen lintel on it
-        thing_box(1, 'AB', 'block', at(f, 0.0, S['block_b'], z + 0.27), (0.3, 0.28, 0.27), ang),                                        # under the lintel, against the jamb
+        thing_box(1, 'AB', 'block', at(f, 0.0, S['block_b'], z + 0.27), (0.3, 0.28, 0.27), ang, 'stone block'),                                        # under the lintel, against the jamb
         thing_box(1, 'B', 'stone', at(f, 0.0, 0.0, z + 0.5 * (S['lintel_bottom'] + S['lintel_top'])), (S['depth'] / 2, w / 2 + S['jamb'], 0.5 * (S['lintel_top'] - S['lintel_bottom'])), ang),   # B: the lintel stands
         thing_box(1, 'B', 'lamp', (14.1, -3.55, spec.SQUARE_Z + 4.6), (0.12, 0.12, 0.2)),                                                # the lamp of the hall is lit
     ])
@@ -94,8 +94,8 @@ def stall_things(t):
     ax, ay = S['apples']
     out.append(dict(name='apple crate', verb='push', handle=(ax, ay, sq + 1.0), item='', after='',
                     text='THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.', boxes=[
-        thing_box(0, 'AB', 'crate', (ax, ay, sq + 0.27), (0.27, 0.27, 0.27)),
-        thing_box(1, 'A', 'crate', at(f, 0.0, -S['block_b'] + 0.2, z + 0.27), (0.27, 0.27, 0.27), ang),
+        thing_box(0, 'AB', 'crate', (ax, ay, sq + 0.27), (0.27, 0.27, 0.27), 0.0, 'apple crate'),
+        thing_box(1, 'A', 'crate', at(f, 0.0, -S['block_b'] + 0.2, z + 0.27), (0.27, 0.27, 0.27), ang, 'apple crate'),
         thing_box(1, 'B', 'slats', at(f, 0.0, -S['block_b'] + 0.2, z + 0.06), (0.32, 0.3, 0.06), ang),                                  # B: rotted slats and rusted nails ...
         thing_box(1, 'B', 'stain', at(f, 0.0, -S['block_b'] + 0.2, z + 0.01), (0.5, 0.5, 0.01), ang)]))                                  # ... and a dark stain on the ground
     return out

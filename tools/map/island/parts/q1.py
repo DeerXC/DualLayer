@@ -12,7 +12,7 @@ import numpy as np
 
 from .. import finds, terrain as T, spec
 from ..mesh import P, plaster
-from . import prepare
+from . import looks, prepare, scenes
 from .blocks import Frame
 from .houses import KIND_PLASTER
 from .houses import windows, drawn, LIT_WINDOW
@@ -42,8 +42,9 @@ def alba_centre():
     return (x, yf(x) - a['width'] / 2 - 0.1)
 
 
-def things():
-    """The things that change, as dicts: name, verb, handle, boxes (state, moment, material, centre, half, yaw, and the name of a look of island/parts/looks.py: what is drawn in its place), item, after, text."""
+def things(walls):
+    """The things that change, as dicts: name, verb, handle, boxes (state, moment, material, centre, half, yaw, and the name of a look of island/parts/looks.py: what is drawn in its place), item, after, text.
+    `walls`: the faces a drawn mark is put on (world.wall_faces)."""
     A, B = 'A', 'B'
     both = 'AB'
     h = spec.CRATE['half']
@@ -65,46 +66,65 @@ def things():
     wreck = (*spec.WRECK_XY, 0.0)
     gate_half = (0.15, 0.5 * (spec.GATE_Y[1] - spec.GATE_Y[0]) - 1.5, 2.2)
     out.append(dict(name='sea gate', verb='give', handle=(wx + 0.9, wy + 0.4, QUAY_Z + 1.0), item='crew list', after='', boxes=[
-        (0, both, 'iron', (GATE_X, GATE_MID, 1.6), gate_half, 0.0),                       # the portcullis, down (rusted in B)
-        (1, both, 'iron', (GATE_X, GATE_MID, 5.2), (0.15, gate_half[1], 0.5), 0.0),       # raised into the arch (stuck, in B)
-        (0, A, 'keeper', (kx, ky, QUAY_Z + 0.9), (0.22, 0.3, 0.9), 0.0),                  # the lock keeper at his winch ...
-        (0, A, 'paper', (kx, ky, QUAY_Z + 2.0), (0.17, 0.17, 0.17), 0.0),                 # (his head)
-        (1, A, 'keeper', (kx + 1.6, ky + 1.6, QUAY_Z + 0.9), (0.22, 0.3, 0.9), 0.0),      # ... and aside when the gate is open
-        (1, A, 'paper', (kx + 1.6, ky + 1.6, QUAY_Z + 2.0), (0.17, 0.17, 0.17), 0.0),
-        (0, B, 'wreck', (wreck[0], wreck[1], 5.0), (0.14, 0.14, 5.0), 0.0),               # B before: the mast of the Alba outside the gate and her hull
-        (0, B, 'wreck', (wreck[0] + 1.0, wreck[1] + 0.5, -0.1), (3.2, 1.0, 0.45), 0.5),
-        (1, B, 'boat', (ax, ay, deck - 0.8), (ahalf, a['width'] / 2, 0.8), 0.0),        # B after: the Alba at her berth, afloat, her deck 0.2 m over the quay
-        (1, B, 'wood', (ax + 1.0, ay, deck + 2.6), (0.12, 0.12, 2.6), 0.0),
-        (1, B, 'wood', (ax - ahalf + 3.0, ay, deck + 0.9), (1.1, 1.8, 0.9), 0.0),
-        (1, B, 'mark', (ax + 3.5, ay, deck + 0.04), (0.14, 0.2, 0.04), 0.0)],
+        (0, both, 'iron', (GATE_X, GATE_MID, 1.6), gate_half, 0.0, 'portcullis'),         # the portcullis, down (rusted in B)
+        (1, both, 'iron', (GATE_X, GATE_MID, 5.2), (0.15, gate_half[1], 0.5), 0.0, 'portcullis'),   # raised into the arch (stuck, in B)
+        (0, A, 'keeper', (kx, ky, QUAY_Z + 0.9), (0.22, 0.3, 0.9), 0.0, 'keeper'),        # the lock keeper at his winch ...
+        (1, A, 'keeper', (kx + 1.6, ky + 1.6, QUAY_Z + 0.9), (0.22, 0.3, 0.9), 0.0, 'keeper'),   # ... and aside when the gate is open
+        (0, B, 'wreck', (wreck[0], wreck[1], 5.0), (0.14, 0.14, 5.0), 0.0, 'mast'),       # B before: the mast of the Alba outside the gate and her hull
+        (0, B, 'wreck', (wreck[0] + 1.0, wreck[1] + 0.5, -0.1), (3.2, 1.0, 0.45), 0.5, 'hull'),
+        (1, B, 'boat', (ax, ay, deck - 0.8), (ahalf, a['width'] / 2, 0.8), 0.0, 'hull'),  # B after: the Alba at her berth, afloat, her deck 0.2 m over the quay
+        (1, B, 'wood', (ax + 1.0, ay, deck + 2.6), (0.12, 0.12, 2.6), 0.0, 'mast'),
+        (1, B, 'wood', (ax - ahalf + 3.0, ay, deck + 0.9), (1.1, 1.8, 0.9), 0.0, 'cabin'),
+        (1, B, 'mark', (ax + 3.5, ay, deck + 0.04), (0.14, 0.2, 0.04), 0.0, 'hatch')],
         text='THE LOCK KEEPER READS THE NAME. MIRA? HE OPENS THE GATE HIMSELF.|THE LOCK KEEPER STOPS YOU WITH A HAND. ORDERS FROM ABOVE: NOBODY PASSES TONIGHT.'))
     hx, hy, hz = prepare.hut_slot('shelf')                     # P3: in his box on the high shelf, there only while the box stands in B (Things.h `after` a big thing)
     floor = prepare.hut_frame()[1]
     lid = hz + 2 * spec.HUT_BOX['half'][1]
-    out.append(dict(name="lock keeper's diary", verb='read', handle=(hx, hy, floor + 1.1), item='Q1', after='papers box', boxes=[(0, B, 'mark', (hx, hy, lid + 0.02), (0.12, 0.08, 0.02), 0.0)],
+    out.append(dict(name="lock keeper's diary", verb='read', handle=(hx, hy, floor + 1.1), item='Q1', after='papers box', boxes=[(0, B, 'mark', (hx, hy, lid + 0.02), (0.12, 0.08, 0.02), 0.0, 'diary')],
                     text="THE LOCK KEEPERS DIARY: THE GATE WAS NOT OPENED THAT NIGHT. ORDERS FROM ABOVE. I DID NOT KNOW MIRA WAS ON THAT BOAT."))
     cx, cy = 0.5 * (O['x0'] + O['x1']) + 2.2, O['y0'] + 3.0
-    out.append(dict(name='office copy', verb='read', handle=(cx, cy, SILL_Z + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (cx, cy, SILL_Z + 0.2), (0.18, 0.25, 0.05), 0.0)],
+    out.append(dict(name='office copy', verb='read', handle=(cx, cy, SILL_Z + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (cx, cy, SILL_Z + 0.2), (0.18, 0.25, 0.05), 0.0, 'crew list')],
                     text='THE OFFICE COPY OF THE CREW LIST OF THE ALBA, KEPT DRY. THE LAST NAME, IN A GIRLS HAND: MIRA.'))
     px, py = pier_end()
     out.append(dict(name='carving', verb='read', handle=(px, py + 1.2, QUAY_Z + 1.0), item='Q1', after='', boxes=[(0, A, 'mark', (px, py, QUAY_Z - 0.05), (0.12, 0.1, 0.1), 0.0, 'carving')],
                     text='CARVED ON THE LAST BOLLARD: DONT TELL FATHER. MIRA.'))       # a mark of A: in B it is read inside the circle of the lantern
-    out.append(dict(name="alba's log", verb='read', handle=(ax + 3.5, ay, deck + 1.0), item='Q4', after='sea gate', boxes=[(0, B, 'mark', (ax + 3.5, ay, deck + 0.14), (0.05, 0.05, 0.02), 0.0)],
+    out.append(dict(name="alba's log", verb='read', handle=(ax + 3.5, ay, deck + 1.0), item='Q4', after='sea gate', boxes=[(0, B, 'mark', (ax + 3.5, ay, deck + 0.14), (0.05, 0.05, 0.02), 0.0, 'logbook')],
                     text='THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.'))      # there when the gate has been opened, with the Alba
-    out += read_things()
+    out += read_things(walls)
     return out
 
 
-def read_things():
-    """The marks of the table of finds (island/finds.py) that are read: a clue, a reward or a mark of the child with a line of its own, as things of the town file."""
+def read_things(walls):
+    """The marks of the table of finds (island/finds.py) that are read: a clue, a reward or a mark of the child with a line of its own, as things of the town file.
+
+    A mark with a look (its `look`, island/parts/looks.py MOUNTS) is held as a prop is: a drawing on the face of the nearest of `walls` (world.wall_faces) within looks.WALL_REACH,
+    turned to the reader (inside a room, on the inner face of its wall), at the height of a child's hand; a thing that lies or stands on the floor of its place. A drawing with no wall in reach stops the build, as a prop with nothing
+    to hold it does. The handle stays where the table puts it: in front of the wall, where the body stands to read."""
     out = []
     for f in finds.all_finds():
         if not f.read:
             continue
         x, y = f.xy
         z = f.z
+        look = f.args.get('look', '')
         if f.kind == 'person' or f.args.get('coin'):    # a person's line: a mark the size of a coin at the feet, which the figure (or the leaves) hides
             boxes = [(0, m, 'mark', (x, y, z + 0.03), (0.02, 0.02, 0.02), 0.0) for m in ('A', 'B') if m in f.moments]
+        elif look:
+            how, half = looks.MOUNTS[look]
+            if how == 'wall':
+                sn = scenes.snap_to_wall(x, y, walls, reach=looks.WALL_REACH)
+                if sn is None:
+                    raise SystemExit('the mark %r has no wall within %.1f m for its drawing (island/finds.py)' % (f.id, looks.WALL_REACH))
+                qx, qy, nx, ny, d = sn
+                if (x - qx) * nx + (y - qy) * ny < 0.0:            # the reader stands inside the outline (a room): the drawing is on the inner face of the wall
+                    nx, ny = -nx, -ny
+                    step = min(looks.WALL_THICK, d - 0.2)
+                    qx, qy = qx + nx * step, qy + ny * step
+                at = (qx, qy, z + 1.1)                              # a child's hand
+                yaw = math.atan2(-nx, ny)                           # its +v, the face of the drawing, toward the reader
+            else:
+                at, yaw = (x, y, z + half[2]), f.args.get('look_yaw', 0.0)
+            boxes = [(0, m, 'mark', at, half, yaw, look) for m in ('A', 'B') if m in f.moments]
         else:
             boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]
         out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after=f.args.get('big', ''), text=f.read))   # big: there while that big thing stands in B

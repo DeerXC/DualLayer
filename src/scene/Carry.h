@@ -293,14 +293,14 @@ class Carry
             {
                 if (count < capacity)
                 {
-                    out[count++] = Object(HeldBox(i, feet, forward), b.material, 0, scene::kLayerBoth);
+                    count = AddBig(out, count, capacity, HeldBox(i, feet, forward), b, 0, scene::kLayerBoth);
                 }
                 continue;
             }
             const ThingBox box = BoxOn(i, m_at[i]);
             if (count < capacity)
             {
-                out[count++] = Object(box, b.material, 0, scene::kLayerA);
+                count = AddBig(out, count, capacity, box, b, 0, scene::kLayerA);
             }
             ThingBox tree[kTreeBoxes];
             const int parts = TreeBoxes(i, tree);
@@ -318,7 +318,7 @@ class Carry
             {
                 if (count < capacity)
                 {
-                    out[count++] = Object(box, b.material, 1, scene::kLayerB);
+                    count = AddBig(out, count, capacity, box, b, 1, scene::kLayerB);
                 }
             }
             else if (!m_town->slots[static_cast<std::size_t>(m_at[i])].spans)
@@ -478,6 +478,38 @@ class Carry
         const float ahead = 0.45f + std::min(b.half.x, b.half.z);
         box.centre = {feet.x + fx * ahead, feet.y + 1.0f, feet.z + fz * ahead};
         return box;
+    }
+
+    /// A big thing in `box` as drawn: its look (tools/map/island/parts/looks.py BIG_LOOKS) or, with none, the box in the
+    /// colour of its material. In B (layer 1) each part takes the weathering of the material, the colour of B over that
+    /// of A, so the twelve years show on the look as on the box.
+    int AddBig(scene::SceneObject* out, int count, int capacity, const ThingBox& box, const BigDef& b, int layer,
+               std::uint8_t mask) const
+    {
+        if (b.parts.empty())
+        {
+            if (count < capacity)
+            {
+                out[count++] = Object(box, b.material, layer, mask);
+            }
+            return count;
+        }
+        const Material& m = m_town->materials[b.material];
+        for (const ThingPart& p : b.parts)
+        {
+            if (count >= capacity)
+            {
+                break;
+            }
+            scene::SceneObject o = Things::Part(box, p, 0);
+            o.layerMask = mask;
+            for (int k = 0; layer == 1 && k < 3; ++k)
+            {
+                o.colorSrgb[k] = std::min(1.0f, o.colorSrgb[k] * m.b[k] / std::max(0.02f, m.a[k]));
+            }
+            out[count++] = o;
+        }
+        return count;
     }
 
     scene::SceneObject Object(const ThingBox& b, std::uint16_t material, int layer, std::uint8_t mask) const

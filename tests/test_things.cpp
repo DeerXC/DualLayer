@@ -884,6 +884,24 @@ void TestLooks()
         }
         CHECK(looked);
     }
+    // the marks drawn on a wall and the big things carried: each has its look (island/parts/looks.py MOUNTS, BIG_LOOKS)
+    for (const char* name : {"chalk 1", "chalk map", "crypt names", "hall arch", "lintel block", "bell wheel"})
+    {
+        bool looked = false;
+        for (const town::ThingDef& d : t.things)
+        {
+            for (const town::ThingBox& b : d.boxes)
+            {
+                looked = looked || (d.name == name && !b.parts.empty());
+            }
+        }
+        CHECK(looked);
+    }
+    CHECK(!t.bigs.empty());
+    for (const town::BigDef& big : t.bigs)
+    {
+        CHECK(big.parts.size() >= 2);
+    }
     // the crate is solid and pushed: what is seen of it is what stops the body (a part tilted round x reaches out by its
     // turned height and depth)
     int outside = 0;

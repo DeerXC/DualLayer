@@ -4,7 +4,7 @@
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            moment, their kind and their material), the things that change (to push, to take, to give, to read), the
 //            overlooks, the lamps, the plan of both moments for the map, and the slots and big things (version 9: what
-//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look. A change of the town is made in the map
+//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
@@ -37,7 +37,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 10;
+inline constexpr std::uint32_t kVersion = 11;
 /// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
 /// (docs/DESIGN.md 10.6; tools/map/island/finds.py; tests/test_firstminute.cpp holds the town file to it).
 inline constexpr char kFirstVoice[] = "boatman";
@@ -156,6 +156,7 @@ struct BigDef
     std::uint16_t material = 0;
     Vec3 half{};   ///< UNITS: metres: half its size along its own axes
     int home = 0;  ///< the slot it lies on at the start
+    std::vector<ThingPart> parts; ///< its look, in the frame of its box (none: the box itself)
 };
 
 /// A place from which the town is seen far: standing there reveals the map round it (scene/MapMemory.h).
@@ -390,21 +391,10 @@ class TownData
             for (std::uint16_t k = 0; ok && k < boxes; ++k)
             {
                 ThingBox b;
-                std::uint8_t parts = 0;
                 ok = r.U8(b.state) && r.U8(b.worlds) && r.U16(b.material) && r.F32(b.centre.x) && r.F32(b.centre.y) &&
                      r.F32(b.centre.z) && r.F32(b.half.x) && r.F32(b.half.y) && r.F32(b.half.z) && r.F32(b.yaw) &&
-                     r.U8(parts) && b.state <= 1 && b.worlds >= 1 && b.worlds <= 3 && b.material < materials.size() &&
-                     b.half.x > 0.0f && b.half.y > 0.0f && b.half.z > 0.0f && parts <= kMaxParts;
-                for (std::uint8_t q = 0; ok && q < parts; ++q)
-                {
-                    ThingPart p;
-                    ok = r.U8(p.shape) && r.F32(p.at.x) && r.F32(p.at.y) && r.F32(p.at.z) && r.F32(p.size.x) &&
-                         r.F32(p.size.y) && r.F32(p.size.z) && r.F32(p.yaw) && r.F32(p.tilt) && r.Floats(p.colour, 3) &&
-                         r.F32(p.glow) && p.shape <= 2 && p.size.x > 0.0f && p.size.y > 0.0f && p.size.z > 0.0f &&
-                         std::isfinite(p.at.x) && std::isfinite(p.at.y) && std::isfinite(p.at.z) && std::isfinite(p.yaw) &&
-                         std::isfinite(p.tilt) && std::isfinite(p.glow);
-                    b.parts.push_back(p);
-                }
+                     b.state <= 1 && b.worlds >= 1 && b.worlds <= 3 && b.material < materials.size() &&
+                     b.half.x > 0.0f && b.half.y > 0.0f && b.half.z > 0.0f && ReadParts(r, b.parts);
                 t.boxes.push_back(b);
             }
             t.verb = static_cast<Verb>(verb);
@@ -481,6 +471,24 @@ class TownData
     /// gap; every big thing a
     /// name, what it is made of (by its name in the ledger), a material, a half size and a home slot that exists, no
     /// two big things on one slot.
+    /// The parts of a look (version 10, after a box of a thing; version 11, after a big thing too): a count, then each part.
+    template <class Reader>
+    static bool ReadParts(Reader& r, std::vector<ThingPart>& parts)
+    {
+        std::uint8_t n = 0;
+        bool ok = r.U8(n) && n <= kMaxParts;
+        for (std::uint8_t q = 0; ok && q < n; ++q)
+        {
+            ThingPart p;
+            ok = r.U8(p.shape) && r.F32(p.at.x) && r.F32(p.at.y) && r.F32(p.at.z) && r.F32(p.size.x) && r.F32(p.size.y) &&
+                 r.F32(p.size.z) && r.F32(p.yaw) && r.F32(p.tilt) && r.Floats(p.colour, 3) && r.F32(p.glow) && p.shape <= 2 &&
+                 p.size.x > 0.0f && p.size.y > 0.0f && p.size.z > 0.0f && std::isfinite(p.at.x) && std::isfinite(p.at.y) &&
+                 std::isfinite(p.at.z) && std::isfinite(p.yaw) && std::isfinite(p.tilt) && std::isfinite(p.glow);
+            parts.push_back(p);
+        }
+        return ok;
+    }
+
     template <class Reader>
     bool ParseSlots(Reader& r)
     {
@@ -505,7 +513,7 @@ class TownData
             std::uint16_t home = 0;
             ok = r.Name(b.name) && r.Name(stuff) && r.U16(b.material) && r.F32(b.half.x) && r.F32(b.half.y) &&
                  r.F32(b.half.z) && r.U16(home) && b.material < materials.size() && b.half.x > 0.0f &&
-                 b.half.y > 0.0f && b.half.z > 0.0f && home < slots.size() && !used[home];
+                 b.half.y > 0.0f && b.half.z > 0.0f && home < slots.size() && !used[home] && ReadParts(r, b.parts);
             ok = ok && StuffOf(stuff, b.stuff);
             if (ok)
             {

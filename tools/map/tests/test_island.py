@@ -163,18 +163,18 @@ class IslandTest(unittest.TestCase):
         made = town.make_town()
         made.slots = made.slots + [("test slot a", (0.0, 1.0, 0.0), 0.0, dlt.SUN, False), ("test slot b", (3.0, 1.0, 0.0), 0.5, dlt.ROOF, True)]
         home = len(made.slots) - 2
-        made.bigs = made.bigs + [("test plank", "tarred timber", 0, (2.0, 0.05, 0.15), home)]
+        made.bigs = made.bigs + [("test plank", "tarred timber", 0, (2.0, 0.05, 0.15), home, [])]
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "town.dlt")
             made.write(path)
             summary = dlt.read(path)
             self.assertIn("test slot b", summary["slots"])
             self.assertIn("test plank", summary["bigs"])
-            made.bigs[-1] = ("test plank", "teak", 0, (2.0, 0.05, 0.15), home)       # a stuff the ledger does not know
+            made.bigs[-1] = ("test plank", "teak", 0, (2.0, 0.05, 0.15), home, [])       # a stuff the ledger does not know
             made.write(path)
             with self.assertRaises(dlt.DltError):
                 dlt.read(path)
-            made.bigs[-1] = ("test plank", "tarred timber", 0, (2.0, 0.05, 0.15), 999)  # a slot that is not there
+            made.bigs[-1] = ("test plank", "tarred timber", 0, (2.0, 0.05, 0.15), 999, [])  # a slot that is not there
             made.write(path)
             with self.assertRaises(dlt.DltError):
                 dlt.read(path)

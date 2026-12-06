@@ -34,6 +34,16 @@ def cellar_holes(t):
     return mask
 
 
+def cellar_faces():
+    """The footprints of the walls of the cellar (as cellar() builds them: its back, its sides, the two pieces of its front either side of the door), for world.wall_faces."""
+    from shapely.geometry import box as rect
+    B = spec.BELLSTAIR
+    x0, x1, y0, y1 = B['room']
+    wall, fy0, door = 0.5, B['landing'][1], B['door']
+    return [rect(x0 - wall, y1, x1 + wall, y1 + wall), rect(x0 - wall, fy0, x0, y1), rect(x1, fy0, x1 + wall, y1),
+            rect(x0 - wall, fy0, B['x'] - door / 2, y0), rect(B['x'] + door / 2, fy0, x1 + wall, y0)]
+
+
 def b_box(mesh, c, size, col, role='stone', solid=True):
     with mesh.part(role, solid):
         mesh.box(c, size, 0.0, col)
@@ -143,7 +153,7 @@ def child_things(t, blds):
     cy0 = B['crates'][0]
     z = B['floor']
     return [dict(name="child's lantern", verb='read', handle=(B['x'] + 0.2, cy0 - 0.6, z + 1.0), item='Q4', after='',
-                 boxes=[(0, 'A', 'mark', (B['x'] + 0.2, cy0 - 0.6, z + 0.35), (0.12, 0.12, 0.05), 0.0)],
+                 boxes=[(0, 'A', 'mark', (B['x'] + 0.2, cy0 - 0.6, z + 0.2), (0.11, 0.11, 0.2), 0.0, 'paper lantern')],
                  text='A PAPER LANTERN, GONE OUT, AT THE FOOT OF THE CRATES. SOMEONE SMALL HAS BEEN HERE.')]
 
 

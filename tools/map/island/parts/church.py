@@ -78,14 +78,14 @@ def church_things(t, blds):
     out = []
     cx, cy = cleat_xy()
     top = spec.PORCH['roof_top']
-    boxes = [(0, 'AB', 'cleat', (cx, cy, top + 0.12), (0.12, 0.2, 0.12)), (1, 'AB', 'cleat', (cx, cy, top + 0.12), (0.12, 0.2, 0.12)),
-             (0, 'A', 'rope', (cx - 0.05, cy, top + 0.3), (0.22, 0.2, 0.16))]                               # A: the rope coiled on the cleat
+    boxes = [(0, 'AB', 'cleat', (cx, cy, top + 0.12), (0.12, 0.2, 0.12), 0.0, 'cleat'), (1, 'AB', 'cleat', (cx, cy, top + 0.12), (0.12, 0.2, 0.12), 0.0, 'cleat'),
+             (0, 'A', 'rope', (cx - 0.05, cy, top + 0.3), (0.22, 0.2, 0.16), 0.0, 'rope coil')]                               # A: the rope coiled on the cleat
     pts = rope_path()
     for (x0, y0, z0), (x1, y1, z1) in zip(pts[:-1], pts[1:]):                                                # B: the rope hangs and lies across the square
         n = max(1, int(math.hypot(x1 - x0, y1 - y0, z1 - z0) / 0.45))
         for k in range(n):
             f = (k + 0.5) / n
-            boxes.append((0, 'B', 'rope', (x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, z0 + (z1 - z0) * f), (0.09, 0.09, 0.09)))
+            boxes.append((0, 'B', 'rope', (x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, z0 + (z1 - z0) * f), (0.09, 0.09, 0.09), 0.0, 'rope bead'))
     out.append(dict(name='bell rope', verb='take', handle=(cx - 0.4, cy, top + 1.0), item='bell rope', after='', boxes=boxes,
                     text='THE ROPE OF THE BELL, TIED TO THE GOLD CLEAT FOR THE FAIR. IT COMES OFF IN A COIL.'))
     b = next(x for x in blds if x['kind'] == 'tower')
@@ -93,10 +93,11 @@ def church_things(t, blds):
     zw = 24.6 + 1.5
     x0, x1, y0, y1 = tower.interior(b)
     nave = [(-44.0, 3.0), (-48.0, 3.0), (-44.0, 7.0), (-48.0, 7.0), (-51.5, 5.0), (-41.5, 5.0)]
-    after = [(1, 'AB', 'rope', (wx + 0.05, wy, zw + 0.0), (0.2, 0.2, 0.2)), (1, 'AB', 'rope', (wx + 0.2, wy + 0.5, zw - 0.9), (0.07, 0.07, 0.9)), (1, 'AB', 'rope', (wx + 0.4, wy + 0.5, 24.62), (0.3, 0.3, 0.06))]
+    after = [(1, 'AB', 'rope', (wx + 0.05, wy, zw + 0.0), (0.2, 0.2, 0.2), 0.0, 'rope coil'), (1, 'AB', 'rope', (wx + 0.2, wy + 0.5, zw - 0.9), (0.07, 0.07, 0.9), 0.0, 'rope drop'),
+             (1, 'AB', 'rope', (wx + 0.4, wy + 0.5, 24.62), (0.3, 0.3, 0.06), 0.0, 'rope coil')]
     after += [(1, 'B', 'lamp', (x, y, 24.4 + 1.0), (0.06, 0.06, 0.12)) for x, y in nave]                      # B: the church kept: candles lit in the nave
     after += [(1, 'B', 'lamp', (-38.6, 4.0, 24.6 + 3.0), (0.1, 0.1, 0.15))]                                   # ... and a lamp at its door
     out.append(dict(name='bell wheel', verb='give', handle=(wx + 0.6, wy, zw), item='bell rope', after='',
-                    boxes=[(0, 'AB', 'wheel', (wx, wy, zw), (0.08, 0.5, 0.5))] + [(1, 'AB', 'wheel', (wx, wy, zw), (0.08, 0.5, 0.5))] + after,
+                    boxes=[(0, 'AB', 'wheel', (wx, wy, zw), (0.08, 0.5, 0.5), 0.0, 'wheel')] + [(1, 'AB', 'wheel', (wx, wy, zw), (0.08, 0.5, 0.5), 0.0, 'wheel')] + after,
                     text='THE ROPE IS TIED TO THE GOLD WHEEL. THE BELL CAN RING.|THE GOLD WHEEL WANTS A ROPE.'))
     return out

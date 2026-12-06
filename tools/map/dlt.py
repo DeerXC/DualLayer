@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 10): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 11): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -22,7 +22,8 @@ Little-endian, every number a float32 unless said otherwise:
     lamps (u32): x, y, z, range, colour (3), intensity, flicker, moment (u8)
     plan: cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes for A and nx * nz for B, row by row from z0 up, each row from x0 east
     slots (u32): name, x, y, z (the middle of the floor under what lies there), yaw, sites (u8: bit 0 soil, 1 sun, 2 roof, 3 wall, 4 sea), spans a gap (u8: 0 or 1)
-    big things (u32): name, stuff (a name of src/scene/Ledger.h Name(Stuff)), material (u16), half size (3), home slot (u16); no two on one slot
+    big things (u32): name, stuff (a name of src/scene/Ledger.h Name(Stuff)), material (u16), half size (3), home slot (u16); no two on one slot; part count (u8) and the parts
+        of its look, as those of a box of a thing
 """
 import math
 import struct
@@ -30,7 +31,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 10
+VERSION = 11
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER = 0, 1, 2, 3
 A, B, BOTH = 1, 2, 3
@@ -103,7 +104,7 @@ class TownFile:
         self.lamps = []              # (x, y, z, range, colour, intensity, flicker, moment)
         self.plan = None             # (cell, x0, z0, nx, nz, sheet A, sheet B)
         self.slots = []              # (name, (x, y, z), yaw, sites, spans): where a big thing can be put down (docs/DESIGN.md 3.10)
-        self.bigs = []               # (name, stuff, material, half (3), home slot index)
+        self.bigs = []               # (name, stuff, material, half (3), home slot index, parts)
 
     def add_material(self, name, a, b, shines_a=False, shines_b=False):
         if name in self.index:
@@ -171,8 +172,10 @@ class TownFile:
         for name, at, yaw, sites, spans in self.slots:
             out += _name(name) + struct.pack("<4fBB", *at, yaw, sites, int(bool(spans)))
         out += struct.pack("<I", len(self.bigs))
-        for name, stuff, material, half, home in self.bigs:
-            out += _name(name) + _name(stuff) + struct.pack("<H3fH", material, *half, home)
+        for name, stuff, material, half, home, parts in self.bigs:
+            out += _name(name) + _name(stuff) + struct.pack("<H3fHB", material, *half, home, len(parts))
+            for shape, place, size, pyaw, tilt, colour, glow in parts:
+                out += struct.pack("<B12f", shape, *place, *size, pyaw, tilt, *colour, glow)
         return bytes(out)
 
     def write(self, path):
@@ -321,9 +324,13 @@ def read(path_or_bytes):
     bigs, homes = [], set()
     for _ in range(n_bigs):
         name, stuff = r.name(), r.name()
-        mat, hx, hy, hz, home = r.unpack("<H3fH")
-        if stuff not in STUFF or mat >= len(materials) or min(hx, hy, hz) <= 0 or home >= n_slots or home in homes:
+        mat, hx, hy, hz, home, n_parts = r.unpack("<H3fHB")
+        if stuff not in STUFF or mat >= len(materials) or min(hx, hy, hz) <= 0 or home >= n_slots or home in homes or n_parts > MAX_PARTS:
             raise DltError("big thing %s: one that the game refuses (%s, slot %d)" % (name, stuff, home))
+        for _ in range(n_parts):
+            shape, *rest = r.unpack("<B12f")
+            if shape > 2 or min(rest[3:6]) <= 0 or not all(math.isfinite(v) for v in rest):
+                raise DltError("big thing %s: a part of a look that the game refuses" % name)
         homes.add(home)
         bigs.append(name)
     for name, after in afters:                                   # a thing comes after a thing, or after a big thing (it is there while that stands in B: Things.h)

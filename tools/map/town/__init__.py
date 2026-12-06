@@ -75,7 +75,8 @@ def sea(t, mats, soup):
 def things_of(t, blds, mats):
     """The things of the town in the game's coordinates: the first question, the marks of the table of finds, the second question and the small favour."""
     out = []
-    for th in q1.things() + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
+    walls = world.wall_faces(blds, world.shared(t, blds).plan)          # the faces a drawn mark is put on
+    for th in q1.things(walls) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
         boxes = [(state, MOMENT[moment], mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
                  for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the name of the look (island/parts/looks.py)
         h = th["handle"]
@@ -90,7 +91,7 @@ def slots_of(mats):
     """The slots and the big things of preparing the future (island/parts/prepare.py) in the game's coordinates: (x, up, z), and a half of (length, thickness, width)."""
     slots, bigs = prepare.slots_and_bigs()
     out_slots = [(n, (at[0], at[2], at[1]), yaw, sum(SITES[s] for s in sites), spans) for n, at, yaw, sites, spans in slots]
-    out_bigs = [(n, stuff, mats.thing(colour), half, home) for n, stuff, colour, half, home in bigs]
+    out_bigs = [(n, stuff, mats.thing(colour), half, home, looks.in_game(looks.BIG_LOOKS.get(n, ''), (half[0], half[2], half[1]))) for n, stuff, colour, half, home in bigs]   # a half of the game (x, up, z) is (u, w, v) of the plan
     for colour in prepare.TREE_COLOURS:                                # a seed that grows is drawn in these (Carry.h finds them by name)
         mats.thing(colour)
     return out_slots, out_bigs

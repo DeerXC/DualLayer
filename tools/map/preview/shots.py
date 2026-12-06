@@ -20,7 +20,7 @@ def thing_triangles(t, blds, moment, state):
     """The things (src/scene/Things.h) in `state` (0 shut, 1 done) in one moment, as arrays like Mesh.arrays: as the game draws them, a box as its look (island/parts/looks.py)
     when it has one, else as a cube."""
     m = M.Mesh()
-    for th in q1.things() + q1.read_things() + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
+    for th in q1.things(world.wall_faces(blds, world.shared(t, blds).plan)) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
         for st, mm, mat, c, half, *rest in th['boxes']:
             if st != state or moment not in mm:
                 continue
@@ -39,10 +39,15 @@ def look_parts(m, c, half, yaw, name):
     ca, sa = math.cos(yaw), math.sin(yaw)
     for shape, (u, v, w), (su, sv, sw), pyaw, tilt, col, _glow in looks.LOOKS[name](half):
         at = (c[0] + u * ca - v * sa, c[1] + u * sa + v * ca, c[2] + w)
-        if shape == looks.CYLINDER:
+        if shape == looks.CYLINDER and not tilt:
             m.cyl(at[:2], su / 2, su / 2, at[2] - sw / 2, at[2] + sw / 2, col, n=12)
-        else:
-            m.box(at, (su, sv, sw), yaw + pyaw, col, tilt=(0.0, tilt) if tilt else None)
+        elif shape == looks.CYLINDER:                                   # its axis, w, turned round u toward +v as the game turns it (RotationX), then round w by the yaw
+            cy, sy = math.cos(yaw + pyaw), math.sin(yaw + pyaw)
+            av, aw = math.sin(tilt) * sw / 2, math.cos(tilt) * sw / 2
+            d = (-av * sy, av * cy, aw)
+            m.tube(tuple(a - b for a, b in zip(at, d)), tuple(a + b for a, b in zip(at, d)), su / 2, su / 2, col, n=12)
+        else:                                                           # mesh.box turns up toward -v for a positive tilt: the game's sign is the other
+            m.box(at, (su, sv, sw), yaw + pyaw, col, tilt=(0.0, -tilt) if tilt else None)
 
 
 def get_scene(t, blds, moment, state=None):
@@ -106,7 +111,7 @@ FIXED = {      # name: (moment, eye, bearing, pitch, lens)
 }
 AERIAL = {'aerialA': ('A', (30, -150, 80), (0, 6, 14), 36, 0.0012), 'aerialB': ('B', (30, -150, 80), (0, 6, 14), 36, 0.0022),
           'aerialNW': ('A', (-120, 90, 85), (0, 6, 14), 40, 0.0012)}
-NAMES = list(FIXED) + ['stairA', 'laneA', 'revealA', 'revealB', 'northB'] + list(AERIAL) + ['ovo1A .. ovo6B (an overlook: ov<id><A|B>)']
+NAMES = list(FIXED) + ['look@NAME[@B]+0 (in front of a thing of the town file)', 'stairA', 'laneA', 'revealA', 'revealB', 'northB'] + list(AERIAL) + ['ovo1A .. ovo6B (an overlook: ov<id><A|B>)']
 
 
 def view_of(name, t):
@@ -137,10 +142,29 @@ def view_of(name, t):
     raise KeyError(name)
 
 
+def look_at_thing(t, blds, spec_):
+    """(moment, eye, target, lens, fog) of 'look@NAME' or 'look@NAME@B': in front of the first box of the thing NAME in that moment (A unless named), 1.6 m back from it on the side
+    of its handle (where the body stands to use it), a little over it, looking at it."""
+    parts = spec_.split('@')
+    name, mo = parts[1], (parts[2] if len(parts) > 2 else 'A')
+    walls = world.wall_faces(blds, world.shared(t, blds).plan)
+    things = q1.things(walls) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]
+    th = next(x for x in things if x['name'] == name)
+    c = next(b[3] for b in th['boxes'] if mo in b[1])
+    h = th['handle']
+    d = np.array([h[0] - c[0], h[1] - c[1]])
+    d = d / np.linalg.norm(d) if np.linalg.norm(d) > 0.2 else np.array([0.0, -1.0])
+    eye = (c[0] + d[0] * 1.6, c[1] + d[1] * 1.6, c[2] + 0.7)
+    return mo, eye, (c[0], c[1], c[2]), 60, None
+
+
 def shot(t, blds, name, path, small=False):
     """Render one named picture to path; returns the seconds it took."""
     state = int(name[-1]) if name[-2:-1] == '+' else None          # 'stallB+1': the things in their state 1 (done)
-    mo, eye, tgt, fov, fog = view_of(name.split('+')[0] if not name.startswith('tunnel') else name, t)
+    if name.startswith('look@'):
+        mo, eye, tgt, fov, fog = look_at_thing(t, blds, name.split('+')[0])
+    else:
+        mo, eye, tgt, fov, fog = view_of(name.split('+')[0] if not name.startswith('tunnel') else name, t)
     W, H, ss = (800, 450, 1) if small else (1600, 900, 2)
     sc = get_scene(t, blds, mo, state)
     t0 = time.time()

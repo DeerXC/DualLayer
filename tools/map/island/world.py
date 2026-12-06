@@ -33,9 +33,9 @@ def build_world():
 
 def wall_faces(blds, plan):
     """The outlines of everything that has a vertical face a thing can hang on: the buildings (their footprints), and each wall and each cheek of the plan of stairs and walls (a thin
-    rectangle, 0.3 m thick: its two long faces are faces)."""
+    rectangle, 0.3 m thick: its two long faces are faces), and the walls of the cellar under the bell stair."""
     from shapely.geometry import Polygon
-    out = [b['poly'] for b in blds]
+    out = [b['poly'] for b in blds] + q4.cellar_faces()
     for item in plan:
         if item[0] not in ('wall', 'cheek'):
             continue

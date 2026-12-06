@@ -167,5 +167,5 @@ def keeper_things(blds):
     th = math.radians(spec.LIGHT['start_deg']) + 2 * math.pi * spec.LIGHT['revs']
     a = th + math.radians(120.0)                                         # on the floor ring, away from the opening
     lx, ly = x + 1.9 * math.cos(a), y + 1.9 * math.sin(a)
-    return [dict(name="keeper's log", verb='read', handle=(lx, ly, top + 1.0), item='Q4', after='', boxes=[(0, 'B', 'mark', (lx, ly, top + 0.9), (0.16, 0.16, 0.05), 0.0)],
+    return [dict(name="keeper's log", verb='read', handle=(lx, ly, top + 1.0), item='Q4', after='', boxes=[(0, 'B', 'mark', (lx, ly, top + 0.55), (0.28, 0.21, 0.55), 0.0, 'book stand')],
                  text="THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR THE CHILD. I DID NOT LIGHT THE LAMP. AT DAWN I FOUND THE CHILD UNDER THE BELL STAIR.")], (lx, ly)
