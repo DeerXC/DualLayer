@@ -9,7 +9,7 @@
 // The walk:       SSR_STEPS steps along the ray, the first SSR_FIRST metres long, each SSR_GROW times the one before: fine
 //                 near the water, where a mistake shows, coarse far away, where the fog hides it. When a step goes behind
 //                 what the copy shows, SSR_REFINE halvings between the last two steps find the place where it went in.
-// KEEP IN SYNC:   SSR_NEAR and SSR_FAR with kNearPlane and kFarPlane in src/render/Projection.h (tests/test_style.cpp checks).
+// KEEP IN SYNC:   SSR_NEAR and SSR_FAR with kNearPlane and kFarPlane in src/render/Planes.h (tests/test_style.cpp checks).
 // Needs:          nothing (scalar arithmetic: tests/test_style.cpp reads it as C++).
 #ifndef DL_REFLECT_HLSLI
 #define DL_REFLECT_HLSLI

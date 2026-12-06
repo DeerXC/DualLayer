@@ -42,7 +42,7 @@
 //      banked low and the sky open overhead, the light of a cloud in its painted steps, a sky with no cloud left as it
 //      was, the stars a few in a hundred rays and only a pixel or two wide, the falling star only in its short run, and
 //      the keys of [lighting] that feed it
-//  13. the reflections in the water (6.6): shaders/reflect.hlsli as C++: its near and far planes those of Projection.h,
+//  13. the reflections in the water (6.6): shaders/reflect.hlsli as C++: its near and far planes those of Planes.h,
 //      its depth the inverse of the perspective, a walk that reaches past the fog with fine first steps, a thickness
 //      that a step cannot jump over, and no reflection at the edge of the screen
 // Returns 1 when a check fails.
@@ -50,7 +50,7 @@
 #include "check.h"
 #include "render/LightingSettings.h"
 #include "render/LineSettings.h"
-#include "render/Projection.h"
+#include "render/Planes.h"
 #include "render/RainSettings.h"
 
 #include <algorithm>

@@ -9,6 +9,8 @@
 //          plane holds the whole map and the beacon from any place in it.
 #pragma once
 
+#include "render/Planes.h"
+
 #include <DirectXMath.h>
 
 namespace dl
@@ -17,8 +19,6 @@ namespace dl
 constexpr float kDefaultFovYDegrees = 70.0f; // UNITS: degrees, vertical. TUNE: [camera] fov_deg
 constexpr float kMinFovYDegrees = 40.0f;
 constexpr float kMaxFovYDegrees = 100.0f;
-constexpr float kNearPlane = 0.1f;  // UNITS: metres
-constexpr float kFarPlane = 300.0f; // UNITS: metres
 
 /// The projection for a screen of width / height `aspect`, with a vertical field of view of `fovYDegrees` (clamped; a
 /// NaN gets the default).

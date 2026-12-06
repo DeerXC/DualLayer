@@ -126,6 +126,7 @@
     <ClInclude Include="src\render\Overlay.h" />
     <ClInclude Include="src\render\OverlayBatch.h" />
     <ClInclude Include="src\render\RainSettings.h" />
+    <ClInclude Include="src\render\Planes.h" />
     <ClInclude Include="src\render\Projection.h" />
     <ClInclude Include="src\render\ShaderCompiler.h" />
     <ClInclude Include="src\render\ShadowMath.h" />
