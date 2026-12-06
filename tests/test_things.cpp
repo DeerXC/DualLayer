@@ -926,6 +926,33 @@ void TestLooks()
         }
     }
     CHECK(outside == 0);
+    // what the things put in the table of what is drawn one by one, from beside any of them: looks only near the eye,
+    // so the things keep to half the table (app/TownSession.h kDrawCapacity, 1024) and the figure, the lantern, the
+    // sea and the halos after them always find room (played: the looks of the whole island filled it at the pier end)
+    {
+        town::Things all;
+        all.Init(t);
+        town::Traces traces;
+        static dl::scene::SceneObject table[2048];
+        const int everything = all.AddDraw(table, 0, 2048, traces);
+        int worst = 0;
+        std::string where;
+        for (const town::ThingDef& d : t.things)
+        {
+            const Vec3 eye{d.handle.x, d.handle.y + 1.5f, d.handle.z};
+            const int n = all.AddDraw(table, 0, 2048, traces, &eye);
+            if (n > worst)
+            {
+                worst = n;
+                where = d.name;
+            }
+        }
+        const Vec3 start{t.spawn.x, t.spawn.y + 1.5f, t.spawn.z};
+        const int atStart = all.AddDraw(table, 0, 2048, traces, &start);
+        std::printf("drawn by the things: %d with every look, %d at the start, at most %d (beside %s)\n", everything,
+                    atStart, worst, where.c_str());
+        CHECK(worst <= 512 && atStart <= 512);
+    }
 }
 
 int main(int argc, char** argv)

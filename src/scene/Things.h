@@ -41,6 +41,10 @@ namespace dl::town
 {
 inline constexpr float kHandleReach =
     1.6f; ///< UNITS: metres between the feet and a handle (on the ground plane), for E
+/// UNITS: metres from the camera beyond which a thing is drawn as its box and not as its look: a part of a look is a few
+/// centimetres (a stroke of chalk is 5 cm), a pixel or less out there, and the looks of the whole island at once fill
+/// the table of what is drawn one by one (app/TownSession.h kDrawCapacity) before the figure is put in it
+inline constexpr float kLookDistance = 30.0f;
 
 class Things
 {
@@ -303,9 +307,10 @@ class Things
         ApplyTo(moments);
     }
 
-    /// The things as drawn: each box of the state now, in the colour of its material in its moment; the trace on the
-    /// boxes of B of an opened thing; the gold handle of a shut thing in A. Returns the new count.
-    int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& traces) const
+    /// The things as drawn: each box of the state now, as its look within kLookDistance of `eye` (every look when it
+    /// is null) and else in the colour of its material in its moment; the trace on the boxes of B of an opened thing;
+    /// the gold handle of a shut thing in A. Returns the new count.
+    int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& traces, const Vec3* eye = nullptr) const
     {
         if (m_town == nullptr || out == nullptr)
         {
@@ -331,7 +336,10 @@ class Things
                     {
                         continue;
                     }
-                    if (b.parts.empty())
+                    const float dx = eye != nullptr ? b.centre.x - eye->x : 0.0f;
+                    const float dy = eye != nullptr ? b.centre.y - eye->y : 0.0f;
+                    const float dz = eye != nullptr ? b.centre.z - eye->z : 0.0f;
+                    if (b.parts.empty() || dx * dx + dy * dy + dz * dz > kLookDistance * kLookDistance)
                     {
                         scene::SceneObject o = Box(b, layer);
                         if (layer == 1 && m_open[i])

@@ -148,8 +148,9 @@ class TownSession
     LayerGuard m_guard;
 
     // ---- what is drawn
-    static constexpr int kDrawCapacity = 512;
+    static constexpr int kDrawCapacity = 1024;
     std::array<scene::SceneObject, kDrawCapacity> m_drawTable{};
+    bool m_tableFullTold = false; ///< the warning of a full draw table is given once
     std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 5.8 MB, too large for the stack
     Respawn m_respawn;
 

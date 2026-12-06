@@ -227,6 +227,11 @@ void TestFirstFrame()
     static Meshes m;
     const View v = FirstFrame(m);
     CHECK(t.spawnYaw < 0.0f && t.spawnYaw > -1.8f && t.spawnPitch > 0.05f && t.spawnPitch < 0.38f);
+    // the figure is drawn only when the camera stands 0.85 m or more behind the body (app/TownSession.cpp
+    // BuildDrawTable): the first frame shows the child
+    const Vec3 back = tri::Sub(v.camera, Vec3{v.eye.x, v.eye.y - 0.20f, v.eye.z});
+    const float boom = std::sqrt(tri::Dot(back, back));
+    CHECK(boom >= 0.85f);
     const Vec3 wanted[3] = {LighthouseTop(), MastTop(), HeapMiddle()};
     float worst = 0.0f;
     int outside = 0;

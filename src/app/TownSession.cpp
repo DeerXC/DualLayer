@@ -995,7 +995,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
     const town::Flame setDownFlame = m_guidance.FlameFrom(m_lantern.At());
     drawn = m_lantern.AddDraw(table, drawn, kDrawCapacity, &setDownFlame, m_clock);
-    drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces);
+    const Vec3 cameraAt = m_camera.Position();
+    drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt); // looks near, boxes far
     drawn = m_carry.AddDraw(table, drawn, kDrawCapacity, m_player.Feet(),
                             Vec3{std::sin(m_avatarYaw), 0.0f, std::cos(m_avatarYaw)}); // the way the figure faces
     const town::Circle circle = m_moments.GetCircle();
@@ -1071,6 +1072,12 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const float eyeAt[3] = {at.x, at.y, at.z};
         drawn = town::AddHalos(m_townLamps, m_movingLamps, eyeAt, light.haloA, light.haloB, m_gpu.models.Time(), table,
                                drawn, kDrawCapacity);
+    }
+    if (drawn >= kDrawCapacity && !m_tableFullTold)
+    {
+        // what comes last (the figure, the halos) is left out: say so once, not silently
+        DL_LOG_WARN("Main", "the draw table is full (%d objects): what is added last is not drawn", kDrawCapacity);
+        m_tableFullTold = true;
     }
     m_gpu.models.SetObjects(table, drawn);
 }
