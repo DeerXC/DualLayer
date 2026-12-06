@@ -2901,22 +2901,21 @@ void TestSky()
         }
     }
     CHECK(seen && !late);
-    // the banks over the horizon: none under it, most of the ring covered just over it, little of it high up, a few towers
-    // reaching far over the rest; their light in the painted steps (0.3 .. 1) with both steps seen
-    CHECK(SkyBank(float3(0.5f, -0.1f, 0.86f), sun, 48.0f, 0.1f, 1.0f, 5.0f).x == 0.0f);
+    // the banks over the horizon (noise, no balls): none under it, nearly all of the ring covered just over it, none over their
+    // highest top; their light soft from shade to lit, with both ends seen
+    CHECK(SkyBank(float3(0.5f, -0.1f, 0.86f), sun, 4.5f, 0.24f, 17.0f).x == 0.0f);
     float foot = 0.0f;
-    float tower = 0.0f;
+    float over = 0.0f;
     float bankDark = 1.0f;
     float bankBright = 0.0f;
     for (int i = 0; i < 720; ++i)
     {
         const float around = 0.00873f * static_cast<float>(i);
-        const float3 near = SkyBank(ray(0.02f, around), sun, 48.0f, 0.1f, 1.0f, 5.0f);
-        foot += near.x / 720.0f;
-        tower += SkyBank(ray(0.2f, around), sun, 48.0f, 0.1f, 1.0f, 5.0f).x / 720.0f;
-        for (int a = 0; a < 8; ++a)
+        foot += SkyBank(ray(0.01f, around), sun, 4.5f, 0.24f, 17.0f).x / 720.0f;
+        over += SkyBank(ray(0.3f, around), sun, 4.5f, 0.24f, 17.0f).x / 720.0f;
+        for (int a = 0; a < 12; ++a)
         {
-            const float3 b = SkyBank(ray(0.02f + 0.02f * static_cast<float>(a), around), sun, 48.0f, 0.1f, 1.0f, 5.0f);
+            const float3 b = SkyBank(ray(0.01f + 0.02f * static_cast<float>(a), around), sun, 4.5f, 0.24f, 17.0f);
             if (b.x > 0.5f)
             {
                 bankDark = std::min(bankDark, b.y);
@@ -2924,9 +2923,10 @@ void TestSky()
             }
         }
     }
-    std::printf("sky: banks cover %.2f of the foot of the sky, %.2f at 11 degrees\n", static_cast<double>(foot), static_cast<double>(tower));
-    CHECK(foot > 0.9f && tower > 0.01f && tower < 0.4f);
-    CHECK(bankDark >= 0.24f - 1.0e-5f && bankBright <= 1.0f + 1.0e-5f && bankBright - bankDark > 0.4f);
+    std::printf("sky: banks cover %.2f of the foot of the sky, %.2f at 17 degrees; light %.2f .. %.2f\n", static_cast<double>(foot),
+                static_cast<double>(over), static_cast<double>(bankDark), static_cast<double>(bankBright));
+    CHECK(foot > 0.8f && over == 0.0f);
+    CHECK(bankDark >= 0.0f && bankBright <= 1.0f && bankBright - bankDark > 0.4f);
     // the Milky Way: none under the horizon, brighter on its band than at its pole
     CHECK(length(SkyMilkyWay(float3(0.3f, -0.2f, 0.93f), pixel, 1.0f)) == 0.0f);
     const float3 galaxy = normalize(float3(0.42f, 0.38f, -0.82f));

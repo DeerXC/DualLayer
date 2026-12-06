@@ -225,11 +225,11 @@ float3 SkyContent(float3 ray, float pixel)
             const float glow = pow(saturate(dot(ray, toLight)), 6.0);
             sky = SkyCloudPaint(sky, ray, cover, SkyCloudLight(ray, toLight, time), sunlit, shade, fogColor, glow, skyClouds);
         }
-        const float3 farBank = SkyBank(ray, toLight, 80.0, 0.06, 0.6, 0.0);
-        const float3 bankShade = shade * 0.8;
-        const float3 bankLit = lightColor * 1.1 + fogColor * 0.2;
-        sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, fogColor, 0.4, skyClouds);
-        const float3 nearBank = SkyBank(ray, toLight, 48.0, 0.1, 1.0, 5.0);
+        const float3 farBank = SkyBank(ray, toLight, 8.0, 0.13, 0.0);
+        const float3 bankShade = lerp(skyZenith.rgb, fogColor, 0.5) * 0.6;
+        const float3 bankLit = lightColor * 1.25 + fogColor * 0.25;
+        sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, fogColor, 0.3, skyClouds);
+        const float3 nearBank = SkyBank(ray, toLight, 4.5, 0.24, 17.0);
         sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, fogColor, 0.05, skyClouds);
         hidden = max(cover, max(farBank.x, nearBank.x)) * skyClouds;
     }
