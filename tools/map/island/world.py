@@ -16,6 +16,7 @@ def build_world():
     t['paved'] = paved; t['stairm'] = stairm; t['lane'] = paved | stairm      # the ground of the ways: a house never changes it
     blds = lots.build(t)
     t['raised_eaves'] = lots.clear_roofs(t, blds)                                # a roof that the ground meets is raised: no tiled roof is a stair (DESIGN 3.4)
+    lots.terraces(t, blds)                                                     # the terraces of the houses of the grammar (DESIGN 6.12)
     for b in blds:                                                            # each house is cut into the slope, level at its door
         T.flatten_poly(t, b['poly'], b['pad'], 1.4, 2.5, keep=t['lane'])
     lx, ly = spec.LIGHTHOUSE

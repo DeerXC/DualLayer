@@ -17,6 +17,23 @@ FIRST_FRAME = (9.2, -34.5, 2.65)   # the eye on the pier, turned back to the tow
 START_QUAY = (14.0, -23.0)         # the quay near the start, where the route solver begins
 
 COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2))   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)
+# The grammar of the prototype (DESIGN 6.9, 6.12; parts/procida.py). The houses of the quay row follow it as the style frame, before every house does. UNITS: metres.
+PROCIDA = dict(kinds=('house', 'warehouse'),
+               reach=4.0,                    # a terrace is lots.clear_roofs' margin over the walkable ground within this: a running jump (3.6 m) and a little
+               front=0.45,                   # the front cell takes this share of the depth, and is a storey lower than the back one where the reach allows
+               chamfer=0.18,                 # the outer edges of a mass are cut by this: lime wash rounds every edge
+               base=0.9, base_tone=0.82,     # the band painted darker at the foot of the walls
+               arch=dict(width=2.2, depth=1.0, ring=0.07, head=0.3),     # the arch of the ground floor on the harbour: its head is this under the first floor
+               window=dict(half_w=0.36, h=1.1, sill=0.95, every=2.4, skip=0.25, jitter=0.25, border=0.12, depth=0.22, margin=0.9),
+               parapet=dict(h=0.85, thick=0.25, coping=0.14),
+               room=dict(p=0.5, width=3.2, wall=1.9),        # a vaulted room on the back terrace of some houses: chance, width, height of its walls
+               seed=7300, back_up=0.5,            # the plan's own generator for the roofs (lots.terraces); the chance of a back cell a storey higher
+               loggia=dict(p=0.5, width=0.95, gap=0.35, sill=0.9, head=0.35, depth=1.1),     # arched openings across the top storey of the front of some houses
+               balcony=dict(p=0.6, out=0.6, width=1.5, rail=0.95),                     # a balcony before one door of the first floor of some houses
+               colours=[(0.95, 0.89, 0.74), (0.93, 0.78, 0.50), (0.94, 0.74, 0.70), (0.72, 0.81, 0.86), (0.93, 0.91, 0.86), (0.96, 0.86, 0.56),
+                        (0.95, 0.76, 0.60), (0.78, 0.83, 0.72)],                                  # lime wash: cream, ochre, pink, pale blue, white, yellow, peach, sage
+               white=(0.95, 0.93, 0.88),
+               shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
 TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's): what a nest under a roof sits on
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0)
 

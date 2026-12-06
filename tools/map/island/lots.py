@@ -5,6 +5,8 @@ only, so that the hill side of those lanes is gardens and walls and the lighthou
 the headland. All random draws come from one generator seeded in spec, so the same plan gives the same houses; no house stands on a way.
 """
 import math
+import zlib
+
 import numpy as np
 from scipy.spatial import cKDTree
 from shapely import contains_xy
@@ -56,43 +58,78 @@ def quay_frame(xm):
     return t, n, np.array([xm, yf(xm) + 6.7])
 
 
-def clear_roofs(t, blds, margin=2.2, reach=1.2):
-    """No roof that is a tiled roof can be reached from the ground (docs/DESIGN.md 3.4, 7.1: what reads as not reachable is not): the eave of a house is at least `margin` metres over the
-    highest walkable ground within `reach` metres of its outline (the ground and the ways), which is more than a body steps (1.35 m) and clambers (2.0 m). A house cut into a hill, whose
-    uphill street meets its roof, is made higher on that side, as the houses of such a town are, instead of being a stair to its roof. The flat roofs that are meant to be walked (`walk`)
-    and the buildings that are built by hand are not changed. Returns the names (the centres) of the houses that were raised.
-    """
+def walk_top(t, poly, reach):
+    """The highest walkable ground (the ground and the ways, not under ground) outside the outline `poly` and within `reach` metres of it; None when there is none."""
     from shapely.geometry import Point
     H = t['Hc']
+    ring = poly.buffer(reach)
+    minx, miny, maxx, maxy = ring.bounds
+    top = None
+    for x in np.arange(minx, maxx, 0.5):
+        for y in np.arange(miny, maxy, 0.5):
+            pt = Point(x, y)
+            if poly.contains(pt) or not ring.contains(pt):
+                continue
+            iy, ix = T.cell(x, y)
+            if 0 <= ix < T.NX and 0 <= iy < T.NY and t['land'][iy, ix]:
+                h = float(H[iy, ix])
+                top = h if top is None else max(top, h)
+    c = np.array(poly.centroid.coords[0])
+    for w in t['ways']:
+        if w.get('underground'):
+            continue
+        near = np.where(np.hypot(*(w['p'] - c).T) < poly.length / 2 + reach + 2)[0]
+        for i in near:
+            if ring.buffer(w['w'] / 2).contains(Point(*w['p'][i])):
+                top = float(w['z'][i]) if top is None else max(top, float(w['z'][i]))
+    return top
+
+
+ROOF_MARGIN = 2.2       # UNITS: metres: a roof over the walkable ground near it by more than a body steps (1.35 m) and clambers (2.0 m)
+
+
+def clear_roofs(t, blds, margin=ROOF_MARGIN, reach=1.2):
+    """No roof that is a tiled roof can be reached from the ground (docs/DESIGN.md 3.4, 7.1: what reads as not reachable is not): the eave of a house is at least `margin` metres over the
+    highest walkable ground within `reach` metres of its outline (the ground and the ways), which is more than a body steps (1.35 m) and clambers (2.0 m). A house cut into a hill, whose
+    uphill street meets its roof, is made higher on that side, as the houses of such a town are, instead of being a stair to its roof. A house of the grammar of the prototype
+    (DESIGN 6.12) has terraces, which a body could land on from higher ground, not slide off: for it the reach is that of a running jump (spec.PROCIDA reach). The flat roofs that are
+    meant to be walked (`walk`) and the buildings that are built by hand are not changed. Returns the names (the centres) of the houses that were raised.
+    """
     raised = []
     for b in blds:
         if b.get('walk') or b['kind'] in ('tower', 'hall', 'church', 'office', 'hut', 'shed', 'lighthouse', 'cottage'):
             continue
-        poly = b['poly']
-        ring = poly.buffer(reach)
-        minx, miny, maxx, maxy = ring.bounds
-        top = None
-        for x in np.arange(minx, maxx, 0.5):
-            for y in np.arange(miny, maxy, 0.5):
-                pt = Point(x, y)
-                if poly.contains(pt) or not ring.contains(pt):
-                    continue
-                iy, ix = T.cell(x, y)
-                if 0 <= ix < T.NX and 0 <= iy < T.NY and t['land'][iy, ix]:
-                    h = float(H[iy, ix])
-                    top = h if top is None else max(top, h)
-        for w in t['ways']:
-            if w.get('underground'):
-                continue
-            c = np.array(poly.centroid.coords[0])
-            near = np.where(np.hypot(*(w['p'] - c).T) < poly.length / 2 + 3)[0]
-            for i in near:
-                if ring.buffer(w['w'] / 2).contains(Point(*w['p'][i])):
-                    top = float(w['z'][i]) if top is None else max(top, float(w['z'][i]))
+        top = walk_top(t, b['poly'], spec.PROCIDA['reach'] if b.get('grammar') == 'procida' else reach)
         if top is not None and b['eave'] < top + margin and b['eave'] > top - 3.0:
             b['eave'] = top + margin
             raised.append(tuple(round(v, 1) for v in b['c']))
     return raised
+
+
+def terrace_fits(t, b):
+    """Can this house of the grammar have terraces? Its eave is over the walkable ground within a running jump by the margin (a house whose street runs far over its roof keeps
+    a pitched one)."""
+    need = walk_top(t, b['poly'], spec.PROCIDA['reach'])
+    return bool(b.get('walk')) or need is None or b['eave'] >= need + ROOF_MARGIN - 1e-6
+
+
+def terraces(t, blds):
+    """The roofs of the houses of the grammar (DESIGN 6.12), decided in the plan so that the drawing and the sight lines (sight.occluders, `rise`) have one fact: a terrace; the
+    front cell a storey lower (`lowered`) where the reach allows it, else on some houses the back cell a storey higher (`back_rise`); on some a vaulted room on the back terrace."""
+    G = spec.PROCIDA
+    for b in blds:
+        if b.get('grammar') != 'procida' or not terrace_fits(t, b):
+            continue
+        rng = np.random.default_rng([G['seed'], zlib.crc32(('%.1f %.1f' % b['c']).encode())])      # by the place of the house: a new house moves no other
+        gh = (b['eave'] - b['pad']) / b['storeys']
+        need = walk_top(t, b['poly'], G['reach'])
+        walk = bool(b.get('walk'))
+        b['roof'] = 'terrace'
+        b['lowered'] = not walk and b['eave'] - gh >= (need if need is not None else -1e9) + ROOF_MARGIN
+        b['back_rise'] = gh if not walk and not b['lowered'] and rng.random() < G['back_up'] else 0.0
+        b['room'] = not walk and not b['back_rise'] and rng.random() < G['room']['p']
+        r = G['room']
+        b['rise'] = max(G['parapet']['h'], b['back_rise'] + G['parapet']['h'], (r['wall'] + r['width'] / 2) if b['room'] else 0.0)
 
 
 def named_buildings():
@@ -103,7 +140,8 @@ def named_buildings():
         t, n, o = quay_frame(xm)
         d = 8.5 if kind != 'shed' else 7.0
         c = o + n * d / 2
-        blds.append(B(kind, c, x1 - x0, d, t, -n, 1.0, opt.get('eave', 1.0 + QUAY_ROW_EAVE[sto]), roof=roof, row='quay', **{k: v for k, v in opt.items() if k != 'eave'}))
+        grammar = {'grammar': 'procida'} if kind in spec.PROCIDA['kinds'] else {}                  # the style frame (DESIGN 6.12): the houses of the quay row
+        blds.append(B(kind, c, x1 - x0, d, t, -n, 1.0, opt.get('eave', 1.0 + QUAY_ROW_EAVE[sto]), roof=roof, row='quay', **grammar, **{k: v for k, v in opt.items() if k != 'eave'}))
     o = spec.OFFICE                      # the harbour office: square to the quay, its south wall on the back edge of it
     blds.append(B('office', (0.5 * (o['x0'] + o['x1']), o['y0'] + o['depth'] / 2), o['x1'] - o['x0'], o['depth'], (1, 0), (0, -1), spec.QUAY_Z, spec.QUAY_Z + o['height'],
                   roof='gable', ridge='along', row='quay'))

@@ -16,6 +16,7 @@ def occluders(t, blds):
         win = T.window(b['poly'].bounds)
         m = contains_xy(b['poly'], T.GX[win], T.GY[win])
         roof = 0.1 if b['kind'] == 'shed' else 8.0 if b['kind'] == 'tower' else ROOF_RISE.get(b.get('roof'), 1.0)
+        roof = b.get('rise', roof)                                                    # a terrace knows its own rise (lots.terraces)
         top[win] = np.where(m, np.maximum(top[win], b['eave'] + roof), top[win])
     lx, ly = spec.LIGHTHOUSE
     m = ((T.GX - lx) ** 2 + (T.GY - ly) ** 2) < 3.2 ** 2

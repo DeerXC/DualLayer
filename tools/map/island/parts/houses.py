@@ -10,6 +10,7 @@ from ..geo import frame
 from .. import spec
 from ..mesh import P, plaster
 from .blocks import tone
+from . import procida
 from .tower import tower_shell
 
 PLASTER = [(0.88, 0.66, 0.38), (0.93, 0.84, 0.66), (0.85, 0.52, 0.40), (0.93, 0.80, 0.45), (0.80, 0.58, 0.52),
@@ -206,6 +207,9 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
     cs = corners(b)
     pad = b['pad']; eave = b['eave']
     zbot = wall_foot(H, b, t.get('hole'))
+    if b.get('roof') == 'terrace':                                                 # a house of the grammar of the prototype (DESIGN 6.12; its roofs decided by lots.terraces)
+        procida.grammar_house(mesh, b, t, moment, rng, lit_p, zbot)
+        return
     idx = rng.integers(0, len(PLASTER)); rng.uniform(0, 1)       # WHY: the draw of the wear (used for B once) stays, so that a house keeps its shape
     col = plaster(PLASTER[idx], rng)
     if b['kind'] in KIND_PLASTER:
