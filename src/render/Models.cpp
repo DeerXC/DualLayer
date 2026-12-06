@@ -55,9 +55,9 @@ struct FrameConstants
     float lanternMode; // 0: none; 1: this is B, what is inside the circle of the lantern is not drawn; 2: this is the A
                        // inside the circle, what is outside it is not drawn (scene/Lantern.h)
     XMFLOAT3 skyUp;    // linear: the sky light on a surface that looks up
-    float pad2;
+    float stars;       // 0 .. 2: the stars of the sky (shaders/sky.hlsli): 0 in A
     XMFLOAT3 skyDown; // linear: the ground light on a surface that looks down
-    float pad3;
+    float skyClouds;  // 0 .. 1: the painted clouds of the sky
     XMFLOAT3 fogColor;        // linear: the colour of the fog (= the background)
     float fogDensity;         // UNITS: 1 / metres
     XMFLOAT3 tint;            // the stone of the city in this layer (multiplies the albedo of the city)
@@ -1685,6 +1685,9 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
         frame.styleMore.z = wet.wet;
         frame.styleMore.w = wet.overcast;
         frame.fogDensity *= wet.fogScale;
+        // the sky of the look (6.3): stars only in the night of B, painted clouds in both
+        frame.stars = themeLayer == 1 ? m_lighting.starsB : 0.0f;
+        frame.skyClouds = themeLayer == 0 ? m_lighting.skyCloudsA : m_lighting.skyCloudsB;
         return frame;
     };
     const auto writeFrame = [&](const FrameConstants& frame)

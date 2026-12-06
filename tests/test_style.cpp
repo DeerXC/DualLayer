@@ -38,6 +38,10 @@
 //  11. the sea, the halos and the water that runs downhill in the rain (6.11, R3): no glint of the moon and fewer white
 //      crests far away under cloud (A is as it was), the halos 30% stronger in the wet, and the rills (which slopes
 //      carry them, which way they run, the pattern that runs, the key and the register)
+//  12. the sky of the look (6.3, 6.11): shaders/sky.hlsli as C++: no cloud and no star under the horizon, the clouds
+//      banked low and the sky open overhead, the light of a cloud in its painted steps, a sky with no cloud left as it
+//      was, the stars a few in a hundred rays and only a pixel or two wide, the falling star only in its short run, and
+//      the keys of [lighting] that feed it
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -62,6 +66,7 @@
 #include "../shaders/lines.hlsli"
 #include "../shaders/lines_blend.hlsli"
 #include "../shaders/rain.hlsli"
+#include "../shaders/sky.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -2821,6 +2826,88 @@ void TestLines()
 
 } // namespace
 
+void TestSky()
+{
+    // a sweep of rays round the sky at one altitude: the share of them that meets a cloud, or a star
+    const auto ray = [](float altitude, float around)
+    {
+        const float flat = std::sqrt(std::max(0.0f, 1.0f - altitude * altitude));
+        return float3(flat * std::cos(around), altitude, flat * std::sin(around));
+    };
+    const auto cloudShare = [&](float altitude)
+    {
+        float sum = 0.0f;
+        for (int i = 0; i < 720; ++i)
+        {
+            sum += SkyCloudCover(ray(altitude, 0.00873f * static_cast<float>(i)), 40.0f);
+        }
+        return sum / 720.0f;
+    };
+    // nothing under the horizon, more cloud low than overhead (banks of cloud, an open sky above), and some of both
+    CHECK(SkyCloudCover(float3(0.6f, -0.2f, 0.77f), 3.0f) == 0.0f);
+    const float low = cloudShare(0.12f);
+    const float high = cloudShare(0.85f);
+    std::printf("sky: cloud over the horizon %.2f, overhead %.2f\n", static_cast<double>(low), static_cast<double>(high));
+    CHECK(low > high && low > 0.15f && low < 0.9f && high < 0.4f);
+    // the light of a cloud is in its steps (0.35 shade .. 1 lit), and a sky with no cloud is left as it was
+    float darkest = 1.0f;
+    float brightest = 0.0f;
+    const float3 sun = normalize(float3(-0.77f, 0.25f, -0.64f));
+    for (int i = 0; i < 720; ++i)
+    {
+        const float lit = SkyCloudLight(ray(0.2f, 0.00873f * static_cast<float>(i)), sun, 40.0f);
+        darkest = std::min(darkest, lit);
+        brightest = std::max(brightest, lit);
+    }
+    CHECK(darkest >= 0.35f - 1.0e-5f && brightest <= 1.0f + 1.0e-5f && brightest - darkest > 0.3f);
+    const float3 sky(0.2f, 0.3f, 0.5f);
+    const float3 same = SkyCloudPaint(sky, ray(0.3f, 1.0f), 0.0f, 1.0f, float3(1.0f, 0.9f, 0.7f), float3(0.3f, 0.3f, 0.4f),
+                                      float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f);
+    CHECK(same.x == sky.x && same.y == sky.y && same.z == sky.z);
+    // the stars: none under the horizon or at it, a few in a hundred rays above, each a pixel or two (a ray half a
+    // degree from a lit one is dark)
+    const float pixel = 0.0015f;
+    CHECK(SkyStars(float3(0.0f, -0.3f, 0.95f), pixel, 1.0f) == 0.0f && SkyStars(ray(0.01f, 0.5f), pixel, 1.0f) == 0.0f);
+    int lit = 0;
+    int samples = 0;
+    int wide = 0;
+    for (int a = 0; a < 60; ++a)
+    {
+        for (int i = 0; i < 400; ++i)
+        {
+            const float altitude = 0.35f + 0.01f * static_cast<float>(a);
+            const float around = 0.0157f * static_cast<float>(i);
+            ++samples;
+            if (SkyStars(ray(altitude, around), pixel, 1.0f) > 0.0f)
+            {
+                ++lit;
+                wide += SkyStars(ray(altitude + 0.009f, around), pixel, 1.0f) > 0.0f ? 1 : 0;
+            }
+        }
+    }
+    const float share = static_cast<float>(lit) / static_cast<float>(samples);
+    std::printf("sky: stars on %.3f of the rays\n", static_cast<double>(share));
+    CHECK(share > 0.0005f && share < 0.05f && wide * 4 < lit + 4);
+    // a falling star only in the first 0.8 s of a period of 6 s, and in some period somewhere in the sky
+    bool seen = false;
+    bool late = false;
+    for (int period = 0; period < 30 && !seen; ++period)
+    {
+        for (int i = 0; i < 4000 && !seen; ++i)
+        {
+            const float3 r = ray(0.3f + 0.6f * static_cast<float>(i % 40) / 40.0f, 0.0628f * static_cast<float>(i / 40));
+            seen = SkyFallingStar(r, 0.02f, 6.0f * static_cast<float>(period) + 0.4f) > 0.0f;
+            late = late || SkyFallingStar(r, 0.02f, 6.0f * static_cast<float>(period) + 3.0f) > 0.0f;
+        }
+    }
+    CHECK(seen && !late);
+    // the keys of [lighting] (the stars of B, the clouds of each moment), a value too large pulled in
+    dl::Config c;
+    c.ParseString("[lighting]\nstars_b = 0.4\nsky_clouds_a = 0.5\nsky_clouds_b = 7\n");
+    const dl::LightingSettings read = dl::ReadLightingSettings(c);
+    CHECK(read.starsB == 0.4f && read.skyCloudsA == 0.5f && read.skyCloudsB == 1.0f); // 7 is pulled in to 1
+}
+
 int main()
 {
     TestLamp();
@@ -2835,6 +2922,7 @@ int main()
     TestRainWater();
     TestRainSettings();
     TestLines();
+    TestSky();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -166,6 +166,7 @@
     <None Include="shaders\frame.hlsli" />
     <None Include="shaders\rain.hlsl" />
     <None Include="shaders\rain_drops.hlsl" />
+    <None Include="shaders\sky.hlsli" />
     <None Include="shaders\rain.hlsli" />
     <None Include="shaders\ripple.hlsl" />
     <None Include="config\default.ini" />

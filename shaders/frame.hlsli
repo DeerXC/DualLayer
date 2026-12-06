@@ -21,9 +21,9 @@ cbuffer Frame : register(b0)
     float3 lightColor;
     float lanternMode; // 0: none; 1: B, the inside of the circle of the lantern is not drawn; 2: A, only its inside is
     float3 skyUp; // the sky light on a surface that looks up
-    float pad2;
+    float stars;     // 0 .. 2: the stars and the falling stars of the sky (shaders/sky.hlsli): 0 in A
     float3 skyDown; // the ground light on a surface that looks down
-    float pad3;
+    float skyClouds; // 0 .. 1: the painted clouds of the sky (shaders/sky.hlsli)
     float3 fogColor; // the colour of the fog (the background)
     float fogDensity; // the part of the light lost per metre
     float3 tint;      // the stone of the city in this layer

@@ -40,6 +40,7 @@
 #include "rain.hlsli"
 
 #include "frame.hlsli"
+#include "sky.hlsli"
 
 // The style of the light of this frame (lighting.hlsli StyleParams), from the registers of cbuffer Frame.
 StyleParams Style()
@@ -211,8 +212,26 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     const float3 ray = normalize(skyForward.xyz + ndc.x * skyRight.xyz + ndc.y * skyUpRay.xyz);
     // Small ordered dither in linear light limits bands on the eight-bit target.
     const float dither = (frac(dot(floor(position.xy), float2(0.5, 0.25))) - 0.375) * 0.002;
+    float3 sky = AtmosphereColour(ray);
+    // the clouds of the look (shaders/sky.hlsli): lit by the sun of A or the moon of B, their shade between the zenith and the haze
+    const float cover = SkyCloudCover(ray, time);
+    if (skyClouds > 0.0 && cover > 0.0)
+    {
+        const float lit = SkyCloudLight(ray, toLight, time);
+        const float3 shade = lerp(skyZenith.rgb, fogColor, 0.35) * 0.85;
+        const float glow = pow(saturate(dot(ray, toLight)), 6.0);
+        sky = SkyCloudPaint(sky, ray, cover, lit, lightColor * 0.95, shade, fogColor, glow, skyClouds);
+    }
+    // the stars and a falling star of the clear night of B (none in A: `stars` is 0), behind the clouds and gone under an overcast sky
+    if (stars > 0.0)
+    {
+        const float pixel = length(fwidth(ray)); // the size of a pixel on the sphere of rays: a star is a pixel or two at any resolution
+        const float open = (1.0 - cover * skyClouds) * (1.0 - styleMore.w);
+        const float light = (SkyStars(ray, pixel, time) + SkyFallingStar(ray, pixel, time)) * open * stars;
+        sky += float3(0.82, 0.88, 1.0) * light;
+    }
     // the shafts of light seen against the open sky (through the gaps of the town), to the reach of the march
-    const float3 sky = AtmosphereColour(ray) + LightShafts(ray, SHAFT_REACH, position.xy);
+    sky += LightShafts(ray, SHAFT_REACH, position.xy);
     return float4(saturate(Finish(sky, ndc) + dither), 1.0);
 }
 

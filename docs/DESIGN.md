@@ -195,7 +195,7 @@ Stone in uneven courses, pale raw timber and black tarred timber, lime wash, ter
 - Sun (A) and moon (B) cast shadows; lamps are point lights without shadows. Shadows take the sky's colour, never black.
 - The dark lighthouse is the one unlit lamp of A.
 - The route and every interaction read in moonlight alone. **Gold means use.**
-- One sky shader: bands of colour, clouds lit from the side, stars in B. Haze tints toward the light.
+- One sky shader: bands of colour, painted clouds banked toward the horizon and lit from the side (gold in A, silver in B), stars and a rare falling star in B. Haze tints toward the light.
 
 The numbers are in `[lighting]` of the config.
 

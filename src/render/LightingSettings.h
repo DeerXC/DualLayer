@@ -44,6 +44,9 @@ struct LightingSettings
     float ambientA = 0.85f;   ///< the sky light of A: the shade of the dusk (not below 0.8)
     float ambientB = 0.9f;    ///< the sky light of B
     float sunScatter = 0.5f;  ///< how much of the light of the sun the fog scatters toward the sun: a haze round it
+    float starsB = 1.0f;      ///< 0 .. 2: the stars and the falling stars of the clear night of B (shaders/sky.hlsli)
+    float skyCloudsA = 1.0f;  ///< 0 .. 1: the painted clouds of the sky of A, lit by the low sun
+    float skyCloudsB = 1.0f;  ///< 0 .. 1: ... and of B, lit by the moon
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
     float knee = 0.78f;    ///< 0.3 .. 0.98: what is brighter than this is bent toward 1 instead of cut off
@@ -186,6 +189,9 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.ambientA = LightingClamp(in.ambientA, 0.0f, 4.0f, d.ambientA);
     s.ambientB = LightingClamp(in.ambientB, 0.0f, 4.0f, d.ambientB);
     s.sunScatter = LightingClamp(in.sunScatter, 0.0f, 2.0f, d.sunScatter);
+    s.starsB = LightingClamp(in.starsB, 0.0f, 2.0f, d.starsB);
+    s.skyCloudsA = LightingClamp(in.skyCloudsA, 0.0f, 1.0f, d.skyCloudsA);
+    s.skyCloudsB = LightingClamp(in.skyCloudsB, 0.0f, 1.0f, d.skyCloudsB);
     s.exposure = LightingClamp(in.exposure, 0.1f, 4.0f, d.exposure);
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
     s.haloA = LightingClamp(in.haloA, 0.0f, 4.0f, d.haloA);
@@ -233,6 +239,9 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.ambientA = c.GetFloat("lighting", "ambient_a", d.ambientA);
     s.ambientB = c.GetFloat("lighting", "ambient_b", d.ambientB);
     s.sunScatter = c.GetFloat("lighting", "sun_scatter", d.sunScatter);
+    s.starsB = c.GetFloat("lighting", "stars_b", d.starsB);
+    s.skyCloudsA = c.GetFloat("lighting", "sky_clouds_a", d.skyCloudsA);
+    s.skyCloudsB = c.GetFloat("lighting", "sky_clouds_b", d.skyCloudsB);
     s.exposure = c.GetFloat("lighting", "exposure", d.exposure);
     s.knee = c.GetFloat("lighting", "knee", d.knee);
     s.halos = c.GetBool("lighting", "halos", d.halos);
