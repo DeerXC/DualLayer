@@ -1,4 +1,4 @@
-﻿// test_style.cpp - tests of the style of the light (no window, no GPU): the functions of shaders/lighting.hlsli under
+// test_style.cpp - tests of the style of the light (no window, no GPU): the functions of shaders/lighting.hlsli under
 // "the style of the light" (through a stand-in for the vector types of HLSL: tests/hlsl_shim.h) and the numbers that
 // feed them (src/render/LightingSettings.h: StyleLookOf, MakeStyle, the keys of [lighting]).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_style.cpp src/core/Config.cpp -o test_style

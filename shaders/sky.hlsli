@@ -1,4 +1,4 @@
-﻿// sky.hlsli - the content of the sky of the look (docs/DESIGN.md 6.3, 6.11): painted clouds in both moments, and the stars and a falling star
+// sky.hlsli - the content of the sky of the look (docs/DESIGN.md 6.3, 6.11): painted clouds in both moments, and the stars and a falling star
 //             of the clear night of B. Everything comes from the direction of the ray of sight; there is no texture.
 // Clouds:     the ray is followed to a plane SKY_CLOUD_HEIGHT over the island and a sum of value noise (four octaves) is read there; where it
 //             is over a threshold there is cloud. They pile toward the horizon and leave the sky overhead open. The side that faces the light
