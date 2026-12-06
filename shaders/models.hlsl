@@ -213,22 +213,34 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     // Small ordered dither in linear light limits bands on the eight-bit target.
     const float dither = (frac(dot(floor(position.xy), float2(0.5, 0.25))) - 0.375) * 0.002;
     float3 sky = AtmosphereColour(ray);
-    // the clouds of the look (shaders/sky.hlsli): lit by the sun of A or the moon of B, their shade between the zenith and the haze
-    const float cover = SkyCloudCover(ray, time);
-    if (skyClouds > 0.0 && cover > 0.0)
+    // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: a thin
+    // high layer, then the banks over the horizon, the far one pale in the haze and the near one taller over it
+    const float3 shade = lerp(skyZenith.rgb, fogColor, 0.35) * 0.85;
+    const float3 sunlit = lightColor * 0.95 + fogColor * 0.15;
+    const float cover = SkyCloudCover(ray, time) * 0.55;
+    float hidden = cover;
+    if (skyClouds > 0.0)
     {
-        const float lit = SkyCloudLight(ray, toLight, time);
-        const float3 shade = lerp(skyZenith.rgb, fogColor, 0.35) * 0.85;
-        const float glow = pow(saturate(dot(ray, toLight)), 6.0);
-        sky = SkyCloudPaint(sky, ray, cover, lit, lightColor * 0.95, shade, fogColor, glow, skyClouds);
+        if (cover > 0.0)
+        {
+            const float glow = pow(saturate(dot(ray, toLight)), 6.0);
+            sky = SkyCloudPaint(sky, ray, cover, SkyCloudLight(ray, toLight, time), sunlit, shade, fogColor, glow, skyClouds);
+        }
+        const float3 farBank = SkyBank(ray, toLight, 80.0, 0.06, 0.6, 0.0);
+        const float3 bankShade = shade * 0.8;
+        const float3 bankLit = lightColor * 1.1 + fogColor * 0.2;
+        sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, fogColor, 0.4, skyClouds);
+        const float3 nearBank = SkyBank(ray, toLight, 48.0, 0.1, 1.0, 5.0);
+        sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, fogColor, 0.05, skyClouds);
+        hidden = max(cover, max(farBank.x, nearBank.x)) * skyClouds;
     }
-    // the stars and a falling star of the clear night of B (none in A: `stars` is 0), behind the clouds and gone under an overcast sky
+    // the stars, the Milky Way and a falling star of the clear night of B (none in A: `stars` is 0), behind the clouds, gone under an
+    // overcast sky
     if (stars > 0.0)
     {
         const float pixel = length(fwidth(ray)); // the size of a pixel on the sphere of rays: a star is a pixel or two at any resolution
-        const float open = (1.0 - cover * skyClouds) * (1.0 - styleMore.w);
-        const float light = (SkyStars(ray, pixel, time) + SkyFallingStar(ray, pixel, time)) * open * stars;
-        sky += float3(0.82, 0.88, 1.0) * light;
+        const float open = (1.0 - hidden) * (1.0 - styleMore.w) * stars;
+        sky += (float3(0.82, 0.88, 1.0) * (SkyStars(ray, pixel, time) + SkyFallingStar(ray, pixel, time)) + SkyMilkyWay(ray, pixel, time)) * open;
     }
     // the shafts of light seen against the open sky (through the gaps of the town), to the reach of the march
     sky += LightShafts(ray, SHAFT_REACH, position.xy);

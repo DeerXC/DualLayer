@@ -9,3 +9,4 @@
 #undef floor
 #undef sin
 #undef sqrt
+#undef atan2

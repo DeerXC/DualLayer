@@ -1,4 +1,4 @@
-// test_style.cpp - tests of the style of the light (no window, no GPU): the functions of shaders/lighting.hlsli under
+﻿// test_style.cpp - tests of the style of the light (no window, no GPU): the functions of shaders/lighting.hlsli under
 // "the style of the light" (through a stand-in for the vector types of HLSL: tests/hlsl_shim.h) and the numbers that
 // feed them (src/render/LightingSettings.h: StyleLookOf, MakeStyle, the keys of [lighting]).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_style.cpp src/core/Config.cpp -o test_style
@@ -2901,6 +2901,41 @@ void TestSky()
         }
     }
     CHECK(seen && !late);
+    // the banks over the horizon: none under it, most of the ring covered just over it, little of it high up, a few towers
+    // reaching far over the rest; their light in the painted steps (0.3 .. 1) with both steps seen
+    CHECK(SkyBank(float3(0.5f, -0.1f, 0.86f), sun, 48.0f, 0.1f, 1.0f, 5.0f).x == 0.0f);
+    float foot = 0.0f;
+    float tower = 0.0f;
+    float bankDark = 1.0f;
+    float bankBright = 0.0f;
+    for (int i = 0; i < 720; ++i)
+    {
+        const float around = 0.00873f * static_cast<float>(i);
+        const float3 near = SkyBank(ray(0.02f, around), sun, 48.0f, 0.1f, 1.0f, 5.0f);
+        foot += near.x / 720.0f;
+        tower += SkyBank(ray(0.2f, around), sun, 48.0f, 0.1f, 1.0f, 5.0f).x / 720.0f;
+        for (int a = 0; a < 8; ++a)
+        {
+            const float3 b = SkyBank(ray(0.02f + 0.02f * static_cast<float>(a), around), sun, 48.0f, 0.1f, 1.0f, 5.0f);
+            if (b.x > 0.5f)
+            {
+                bankDark = std::min(bankDark, b.y);
+                bankBright = std::max(bankBright, b.y);
+            }
+        }
+    }
+    std::printf("sky: banks cover %.2f of the foot of the sky, %.2f at 11 degrees\n", static_cast<double>(foot), static_cast<double>(tower));
+    CHECK(foot > 0.9f && tower > 0.01f && tower < 0.4f);
+    CHECK(bankDark >= 0.24f - 1.0e-5f && bankBright <= 1.0f + 1.0e-5f && bankBright - bankDark > 0.4f);
+    // the Milky Way: none under the horizon, brighter on its band than at its pole
+    CHECK(length(SkyMilkyWay(float3(0.3f, -0.2f, 0.93f), pixel, 1.0f)) == 0.0f);
+    const float3 galaxy = normalize(float3(0.42f, 0.38f, -0.82f));
+    const float3 onBand = normalize(float3(0.0f, 1.0f, 0.0f) - galaxy * galaxy.y); // the highest point of its great circle
+    const float3 offBand = galaxy;                                                    // its pole, 90 degrees from the band
+    const float3 bandLight = SkyMilkyWay(onBand, 0.01f, 1.0f);
+    const float3 awayLight = SkyMilkyWay(offBand, 0.01f, 1.0f);
+    CHECK(std::abs(dot(onBand, galaxy)) < 1.0e-4f && onBand.y > 0.3f && offBand.y > 0.3f);
+    CHECK(bandLight.x + bandLight.y + bandLight.z > 2.0f * (awayLight.x + awayLight.y + awayLight.z) + 0.02f);
     // the keys of [lighting] (the stars of B, the clouds of each moment), a value too large pulled in
     dl::Config c;
     c.ParseString("[lighting]\nstars_b = 0.4\nsky_clouds_a = 0.5\nsky_clouds_b = 7\n");
