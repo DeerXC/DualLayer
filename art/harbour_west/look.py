@@ -1,10 +1,10 @@
-"""The look test of the slice (docs/SLICE.md, phase 1): one house of the harbour row by the prototype (DESIGN 6.9, 6.12), set in the blockout of the town, under
-the light of the game in A (gamelight.py), seen from the first frame and from the quay.
+"""The look test of the slice (docs/SLICE.md, phase 1): the houses of the west end of the quay row by the prototype (DESIGN 6.9, 6.12), set in the blockout of
+the town, under the light of the game in A (gamelight.py), seen from the first frame and from the quay.
 
     blender -b --python art/harbour_west/look.py -- BLOCKOUT.glb OUT.png [OUT.blend]
 
-The house stands where the plan puts the west house of the quay row (lots.QUAY_ROW, its frame as lots.quay_frame gives it). Blender's axes are the island's (town/area.py).
-Its parts are the kit's (kit.py); this file chooses them and their numbers.
+Each house stands where the plan puts its building of the quay row (lots.QUAY_ROW, its frame as lots.quay_frame gives it). Blender's axes are the island's
+(town/area.py). The parts are the kit's (kit.py); this file chooses them and their numbers, one House for each building.
 """
 import math
 import os
@@ -19,32 +19,47 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gamelight as GL      # noqa: E402  (the folder of this script is only on the path from here)
 import kit                  # noqa: E402
 
-# ---------------------------------------------------------------------------------------------------- the house (metres)
-FRONT_O = (-17.75, -22.19)        # the front-centre of the west house on the quay (lots.quay_frame(-17.75))
-ANGLE = math.atan(-0.007 * (-17.75 - 11.0))      # its turn: square to the curve of the quay
 PAD = 1.0                          # the quay
-W, D = 5.5, 8.5                    # front, depth
-GROUND = 3.7                       # the ground floor (the arch)
-STOREY = 2.95
-UPPER = 4                          # floors over the ground floor
-EAVE = PAD + GROUND + UPPER * STOREY
+D = 8.5                            # the depth of a building of the row (lots.terraces)
 PITCH = math.radians(20.0)
 OVERHANG = 0.55                    # the eave, front and back
-BAYS = 2
 WIN_W, WIN_H, SILL = 0.92, 1.55, 0.85
 REVEAL = 0.22                      # how far a window lies back in the wall
 FRAME = 0.15                       # the painted frame round a window
 JITTER = 0.025                     # how far a window may stand off its grid: hand-built, not printed
-ARCH_W, ARCH_SPRING = 2.7, 1.9     # the arch of the ground floor: its width and the height of its springing over the quay
-SEED = 17
+
+
+class House:
+    """One building of the row: where it stands (x0, x1 of lots.QUAY_ROW; the front-centre and turn of lots.quay_frame), its floors, its colours and what
+    is on it. `ground` is 'shop' (one arch in the middle under an awning) or 'store' (a wide arch of plank doors to one side and a small door)."""
+
+    def __init__(self, name, x0, x1, front_y, ground_h, storey, upper, wash, ground, seed, balcony_floor=None, west_pad=0.0, chimney_u=1.0):
+        self.name, self.x0, self.x1 = name, x0, x1
+        xm = (x0 + x1) / 2
+        self.front = (xm, front_y)
+        self.angle = math.atan(-0.007 * (xm - 11.0))           # square to the curve of the quay (lots.quay_frame)
+        self.w = x1 - x0
+        self.ground_h, self.storey, self.upper = ground_h, storey, upper
+        self.h = ground_h + upper * storey                     # the eave over the quay
+        self.wash, self.ground, self.seed = wash, ground, seed
+        self.balcony_floor = balcony_floor                     # the floor whose windows are doors onto one balcony across the front
+        self.west_pad = west_pad                               # how far the wall runs on to the west, into the shared wall with the next house
+        self.chimney_u = chimney_u
+        self.frame = Matrix.Translation((*self.front, PAD)) @ Matrix.Rotation(self.angle, 4, "Z")
+
+
+HOUSES = [
+    House("west", -20.5, -15.0, -22.19, 3.7, 2.95, 4, (0.94, 0.83, 0.58), "shop", 17),
+    House("store", -14.6, -9.6, -21.17, 4.2, 2.85, 3, (0.80, 0.47, 0.42), "store", 23, balcony_floor=0, west_pad=0.5, chimney_u=-1.2),
+]
 
 # ---------------------------------------------------------------------------------------------------- the palette (sRGB), DESIGN 6.9
-WASH = (0.90, 0.73, 0.55)          # a pale ochre: the grade of A pushes saturation and the low sun warms it, so the wash is mixed paler than it shows
 PAINT = (0.93, 0.89, 0.80)         # the painted frames and bands, a warm lime white
 BASE = (0.64, 0.54, 0.44)
-SHUTTER = (0.22, 0.58, 0.34)
-SHUTTER_FADED = (0.34, 0.62, 0.44)
+SHUTTER = (0.26, 0.66, 0.38)
+SHUTTER_FADED = (0.38, 0.68, 0.48)
 DOOR = (0.22, 0.27, 0.22)
+STORE_DOOR = (0.40, 0.50, 0.56)    # the boat store's planks, a sea-faded blue
 GLASS = (0.10, 0.12, 0.15)
 STONE = (0.74, 0.70, 0.63)
 TILE = (0.66, 0.36, 0.24)
@@ -62,142 +77,204 @@ CLOTHS = {"cloth_white": (0.92, 0.91, 0.88), "cloth_blue": (0.34, 0.48, 0.66), "
 
 
 def materials():
-    M = dict(wash=kit.plaster("wash", WASH, seed=1.0), base=kit.plaster("base", BASE, seed=2.0, streaks=False),
-             paint=kit.flat("paint", PAINT, 0.04), casing=kit.flat("casing", PAINT), shutter=kit.flat("shutter", SHUTTER, 0.07),
-             shutter_b=kit.flat("shutter_b", SHUTTER_FADED, 0.07), door=kit.flat("door", DOOR, 0.10, 6.0), glass=kit.flat("glass", GLASS),
-             stone=kit.flat("stone", STONE, 0.10, 6.0), tile=kit.flat("tile", TILE, 0.16, 2.5), tile_b=kit.flat("tile_b", TILE_DARK, 0.16, 2.5),
-             roof_under=kit.flat("roof_under", TILE_DARK), pot=kit.flat("pot", POT, 0.08), iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY),
-             awning=kit.stripes("awning", AWNING[0], AWNING[1], 0.25), geranium=kit.flat("geranium", GERANIUM, 0.15, 9.0),
-             bougainvillea=kit.flat("bougainvillea", BOUGAINVILLEA, 0.15, 5.0), leaf=kit.flat("leaf", LEAF, 0.2, 9.0),
-             leaf_dark=kit.flat("leaf_dark", LEAF_DARK, 0.25, 4.0), trunk=kit.flat("trunk", TRUNK))
+    """The materials the houses share; each house adds its own wash and base (house_materials)."""
+    M = dict(paint=kit.flat("paint", PAINT, 0.04), casing=kit.flat("casing", PAINT), shutter=kit.flat("shutter", SHUTTER, 0.07),
+             shutter_b=kit.flat("shutter_b", SHUTTER_FADED, 0.07), door=kit.flat("door", DOOR, 0.10, 6.0), store_door=kit.flat("store_door", STORE_DOOR, 0.12, 5.0),
+             glass=kit.flat("glass", GLASS), stone=kit.flat("stone", STONE, 0.10, 6.0), tile=kit.flat("tile", TILE, 0.16, 2.5),
+             tile_b=kit.flat("tile_b", TILE_DARK, 0.16, 2.5), roof_under=kit.flat("roof_under", TILE_DARK), pot=kit.flat("pot", POT, 0.08),
+             iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY), awning=kit.stripes("awning", AWNING[0], AWNING[1], 0.25),
+             geranium=kit.flat("geranium", GERANIUM, 0.15, 9.0), bougainvillea=kit.flat("bougainvillea", BOUGAINVILLEA, 0.15, 5.0),
+             leaf=kit.flat("leaf", LEAF, 0.2, 9.0), leaf_dark=kit.flat("leaf_dark", LEAF_DARK, 0.25, 4.0), trunk=kit.flat("trunk", TRUNK))
     for name, colour in CLOTHS.items():
         M[name] = kit.flat(name, colour, 0.05)
     return M
+
+
+def house_materials(M, house):
+    return dict(M, wash=kit.plaster("wash_" + house.name, house.wash, seed=house.seed * 0.37),
+                base=kit.plaster("base_" + house.name, BASE, seed=house.seed * 0.53, streaks=False))
 
 
 def arch_points(cu, spring, r, n=16):
     return [(cu + r * math.cos(a), spring + r * math.sin(a)) for a in (math.pi * k / n for k in range(n + 1))]
 
 
-def body(M, frame, windows):
+# ---------------------------------------------------------------------------------------------------- the openings of a front
+def openings(house, rng):
+    """Where the windows, the arch and the door of a front are: windows (x, z, w, h, floor), arches (centre, width, springing), doors (centre, width, height)."""
+    bays = 2
+    xs = [house.w * (k + 0.5) / bays - house.w / 2 for k in range(bays)]
+    windows = []
+    for f in range(house.upper):
+        floor = house.ground_h + f * house.storey
+        for x in xs:
+            jx, jz = rng.uniform(-JITTER, JITTER), rng.uniform(-JITTER, JITTER)
+            if f == house.balcony_floor:                                         # a door onto the balcony: from the floor up
+                windows.append((x + jx, floor + 0.05, WIN_W, WIN_H + SILL - 0.1, f))
+            else:
+                windows.append((x + jx, floor + SILL + jz, WIN_W, WIN_H, f))
+    if house.ground == "shop":
+        return windows, [(0.0, 2.7, 1.9)], []
+    return windows, [(-house.w / 2 + 1.75, 3.0, 2.15)], [(house.w / 2 - 0.85, 0.9, 2.3)]
+
+
+def body(M, house, windows, arches, doors):
     """The walls as one box, the openings cut by a boolean (a collection of closed cutters: each operand of a boolean must be a closed volume of its own)."""
-    h = EAVE - PAD
-    me = bpy.data.meshes.new("west_body")
+    me = bpy.data.meshes.new(house.name + "_body")
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0, D / 2, h / 2 - 0.3)) @ Matrix.Diagonal((W, D, h + 0.6, 1)))
+    u0, u1 = -house.w / 2 - house.west_pad, house.w / 2
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(((u0 + u1) / 2, D / 2, house.h / 2 - 0.3)) @ Matrix.Diagonal((u1 - u0, D, house.h + 0.6, 1)))
     bm.to_mesh(me); bm.free()
     me.materials.append(M["wash"])
-    ob = bpy.data.objects.new("west_body", me)
-    ob.matrix_world = frame
+    ob = bpy.data.objects.new(me.name, me)
+    ob.matrix_world = house.frame
     bpy.context.scene.collection.objects.link(ob)
-    cuts = bpy.data.collections.new("west_cuts")
+    cuts = bpy.data.collections.new(house.name + "_cuts")
     bpy.context.scene.collection.children.link(cuts)
     cuts.hide_render = True
 
-    def cutter(name, build):
-        b = bmesh.new(); build(b)
+    def cutter(name, matrix, cone=False, r=0.0):
+        b = bmesh.new()
+        if cone:
+            bmesh.ops.create_cone(b, cap_ends=True, segments=32, radius1=r, radius2=r, depth=1.0, matrix=matrix)
+        else:
+            bmesh.ops.create_cube(b, size=1.0, matrix=matrix)
         m = bpy.data.meshes.new(name); b.to_mesh(m); b.free()
-        c = bpy.data.objects.new(name, m); c.matrix_world = frame; c.display_type = "WIRE"
+        c = bpy.data.objects.new(name, m); c.matrix_world = house.frame; c.display_type = "WIRE"
         cuts.objects.link(c)
 
-    for k, (x, z, _f) in enumerate(windows):
-        cutter("cut_w%d" % k, lambda b, x=x, z=z: bmesh.ops.create_cube(
-            b, size=1.0, matrix=Matrix.Translation((x, (REVEAL - 0.5) / 2, z + WIN_H / 2)) @ Matrix.Diagonal((WIN_W, REVEAL + 0.5, WIN_H, 1))))
-    r = ARCH_W / 2
-    cutter("cut_arch", lambda b: bmesh.ops.create_cube(
-        b, size=1.0, matrix=Matrix.Translation((0, 0.0, (ARCH_SPRING - 0.5) / 2)) @ Matrix.Diagonal((ARCH_W, 1.0, ARCH_SPRING + 0.5, 1))))
-    cutter("cut_head", lambda b: bmesh.ops.create_cone(b, cap_ends=True, segments=32, radius1=r, radius2=r, depth=1.0,
-                                                        matrix=Matrix.Translation((0, 0.0, ARCH_SPRING)) @ Matrix.Rotation(math.pi / 2, 4, "X")))
+    for k, (x, z, w, h, _f) in enumerate(windows):
+        cutter("%s_w%d" % (house.name, k), Matrix.Translation((x, (REVEAL - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((w, REVEAL + 0.5, h, 1)))
+    for k, (cu, w, spring) in enumerate(arches):
+        cutter("%s_a%d" % (house.name, k), Matrix.Translation((cu, 0.0, (spring - 0.5) / 2)) @ Matrix.Diagonal((w, 1.0, spring + 0.5, 1)))
+        cutter("%s_h%d" % (house.name, k), Matrix.Translation((cu, 0.0, spring)) @ Matrix.Rotation(math.pi / 2, 4, "X"), cone=True, r=w / 2)
+    for k, (cu, w, h) in enumerate(doors):
+        cutter("%s_d%d" % (house.name, k), Matrix.Translation((cu, 0.1, (h - 0.5) / 2)) @ Matrix.Diagonal((w, 0.6, h + 0.5, 1)))
     mod = ob.modifiers.new("openings", "BOOLEAN"); mod.operand_type = "COLLECTION"; mod.collection = cuts; mod.operation = "DIFFERENCE"; mod.solver = "EXACT"
     bev = ob.modifiers.new("soft", "BEVEL"); bev.width = 0.035; bev.segments = 3; bev.limit_method = "ANGLE"
     ob.modifiers.new("normals", "WEIGHTED_NORMAL")
 
 
-def ground_floor(b, M):
-    """The arch: its doors of panels at the back, a painted ring with a keystone, a plaque, an awning over it and a lamp beside it."""
-    r = ARCH_W / 2
-    b.box(M["door"], -r, r, 0.42, 0.48, 0.0, ARCH_SPRING + r)
-    b.box(M["paint"], -0.03, 0.03, 0.38, 0.42, 0.0, ARCH_SPRING)
-    for s in (-1, 1):                                                                               # two leaves of three raised panels each
-        u0, u1 = (0.12, r - 0.12) if s > 0 else (-r + 0.12, -0.12)
-        for z0, z1 in ((0.15, 0.75), (0.9, 1.5), (1.65, ARCH_SPRING - 0.1)):
-            b.box(M["door"], u0, u1, 0.37, 0.42, z0, z1)
-        b.sphere(M["iron"], (s * 0.1, 0.36, 1.05), 0.035)
-    pts, out = arch_points(0.0, ARCH_SPRING, r), arch_points(0.0, ARCH_SPRING, r + 0.22)
+def arch_ring(b, M, cu, w, spring, rng, keystone=True):
+    """The painted ring of an arch, its jambs and its keystone."""
+    r = w / 2
+    pts, out = arch_points(cu, spring, r), arch_points(cu, spring, r + 0.22)
     for (ua, za), (ub, zb), (oa, ya), (ob, yb) in zip(pts, pts[1:], out, out[1:]):
         b.quad(M["paint"], [(ua, -0.006, za), (oa, -0.006, ya), (ob, -0.006, yb), (ub, -0.006, zb)])
     for s in (-1, 1):
-        b.box(M["paint"], min(s * r, s * (r + 0.22)), max(s * r, s * (r + 0.22)), -0.006, 0.0, 0.9, ARCH_SPRING)
-    b.box(M["paint"], -0.16, 0.16, -0.06, 0.0, ARCH_SPRING + r - 0.05, ARCH_SPRING + r + 0.3)
-    b.box(M["stone"], -W / 2 + 0.35, -W / 2 + 0.85, -0.03, 0.0, 1.55, 1.85)                          # a plaque by the arch
-    aw0, aw1 = GROUND - 0.25, GROUND - 0.85
+        b.box(M["paint"], cu + min(s * r, s * (r + 0.22)), cu + max(s * r, s * (r + 0.22)), -0.006, 0.0, 0.9, spring)
+    if keystone:
+        b.box(M["paint"], cu - 0.16, cu + 0.16, -0.06, 0.0, spring + r - 0.05, spring + r + 0.3)
+
+
+def shop_front(b, M, house, arches, rng):
+    """The arch of a shop: its doors of panels at the back, an awning over it and a lamp beside it."""
+    cu, w, spring = arches[0]
+    r = w / 2
+    g = house.ground_h
+    b.box(M["door"], cu - r, cu + r, 0.42, 0.48, 0.0, spring + r)
+    b.box(M["paint"], cu - 0.03, cu + 0.03, 0.38, 0.42, 0.0, spring)
+    for s in (-1, 1):                                                                               # two leaves of three raised panels each
+        u0, u1 = (cu + 0.12, cu + r - 0.12) if s > 0 else (cu - r + 0.12, cu - 0.12)
+        for z0, z1 in ((0.15, 0.75), (0.9, 1.5), (1.65, spring - 0.1)):
+            b.box(M["door"], u0, u1, 0.37, 0.42, z0, z1)
+        b.sphere(M["iron"], (cu + s * 0.1, 0.36, 1.05), 0.035)
+    arch_ring(b, M, cu, w, spring, rng)
+    b.box(M["stone"], -house.w / 2 + 0.35, -house.w / 2 + 0.85, -0.03, 0.0, 1.55, 1.85)            # a plaque by the arch
+    aw0, aw1 = g - 0.25, g - 0.85
     for k in range(10):                                                                             # the awning, a little bellied
         t0, t1 = k / 10, (k + 1) / 10
         sag0, sag1 = 0.06 * math.sin(math.pi * t0), 0.06 * math.sin(math.pi * t1)
-        v0, v1 = -1.5 * t0, -1.5 * t1
-        b.quad(M["awning"], [(-r - 0.3, v0, aw0 + (aw1 - aw0) * t0 - sag0), (r + 0.3, v0, aw0 + (aw1 - aw0) * t0 - sag0),
-                             (r + 0.3, v1, aw0 + (aw1 - aw0) * t1 - sag1), (-r - 0.3, v1, aw0 + (aw1 - aw0) * t1 - sag1)])
+        b.quad(M["awning"], [(cu - r - 0.3, -1.5 * t0, aw0 + (aw1 - aw0) * t0 - sag0), (cu + r + 0.3, -1.5 * t0, aw0 + (aw1 - aw0) * t0 - sag0),
+                             (cu + r + 0.3, -1.5 * t1, aw0 + (aw1 - aw0) * t1 - sag1), (cu - r - 0.3, -1.5 * t1, aw0 + (aw1 - aw0) * t1 - sag1)])
+    du = (w + 0.6) / 12
     for k in range(12):                                                                             # its valance, cut in scallops
-        u = -r - 0.3 + (ARCH_W + 0.6) * k / 12
-        du = (ARCH_W + 0.6) / 12
+        u = cu - r - 0.3 + du * k
         b.quad(M["awning"], [(u, -1.5, aw1), (u + du, -1.5, aw1), (u + du, -1.5, aw1 - 0.18), (u + du / 2, -1.5, aw1 - 0.26), (u, -1.5, aw1 - 0.18)])
     for s in (-1, 1):
-        b.tube(M["iron"], (s * (r + 0.3), -1.5, aw1), (s * (r + 0.3), 0.0, aw0 + 0.1), 0.012, n=5)
-    lamp_u = W / 2 - 0.6
-    b.tube(M["iron"], (lamp_u, -0.02, GROUND - 0.5), (lamp_u, -0.6, GROUND - 0.4), 0.02)
-    b.tube(M["iron"], (lamp_u, -0.6, GROUND - 0.4), (lamp_u, -0.6, GROUND - 0.48), 0.012)
-    b.tube(M["iron"], (lamp_u, -0.6, GROUND - 0.85), (lamp_u, -0.6, GROUND - 0.5), 0.14, n=6, r2=0.08)
-    b.sphere(M["paint"], (lamp_u, -0.6, GROUND - 0.78), 0.08)
+        b.tube(M["iron"], (cu + s * (r + 0.3), -1.5, aw1), (cu + s * (r + 0.3), 0.0, aw0 + 0.1), 0.012, n=5)
+    lamp(b, M, house.w / 2 - 0.6, g)
 
 
-def bands(b, M):
+def store_front(b, M, house, arches, doors, rng):
+    """The boat store: plank doors at the back of a wide arch, a stone sill for the slip of the boats, a small door with a stone frame and pots beside it."""
+    cu, w, spring = arches[0]
+    r = w / 2
+    kit.plank_doors(b, M, M["store_door"], cu - r, cu + r, 0.40, 0.0, spring + r, rng)
+    arch_ring(b, M, cu, w, spring, rng)
+    b.box(M["stone"], cu - r - 0.1, cu + r + 0.1, -0.25, 0.4, -0.05, 0.04)
+    du, dw, dh = doors[0]
+    b.box(M["door"], du - dw / 2, du + dw / 2, 0.34, 0.40, 0.0, dh)
+    for z0, z1 in ((0.2, 1.0), (1.15, dh - 0.15)):
+        b.box(M["door"], du - dw / 2 + 0.1, du + dw / 2 - 0.1, 0.31, 0.34, z0, z1)
+    for (u0, u1, z0, z1) in ((du - dw / 2 - 0.16, du - dw / 2, 0.0, dh + 0.16), (du + dw / 2, du + dw / 2 + 0.16, 0.0, dh + 0.16),
+                             (du - dw / 2, du + dw / 2, dh, dh + 0.16)):
+        b.box(M["stone"], u0, u1, -0.04, 0.0, z0, z1)
+    b.box(M["stone"], du - dw / 2 - 0.1, du + dw / 2 + 0.1, -0.30, 0.1, -0.05, 0.12)               # a step
+    kit.potted(b, M, du - dw / 2 - 0.45, -0.35, 0.0, rng, 0.24, None)
+    kit.potted(b, M, du + dw / 2 + 0.35, -0.3, 0.0, rng, 0.18)
+    b.box(M["paint"], cu - r - 0.2, cu + r + 0.2, -0.02, 0.0, spring + r + 0.45, spring + r + 0.85)   # a painted board over the arch, for the store's name
+    lamp(b, M, cu + r + 0.5, house.ground_h)
+
+
+def lamp(b, M, u, g):
+    b.tube(M["iron"], (u, -0.02, g - 0.5), (u, -0.6, g - 0.4), 0.02)
+    b.tube(M["iron"], (u, -0.6, g - 0.4), (u, -0.6, g - 0.48), 0.012)
+    b.tube(M["iron"], (u, -0.6, g - 0.85), (u, -0.6, g - 0.5), 0.14, n=6, r2=0.08)
+    b.sphere(M["paint"], (u, -0.6, g - 0.78), 0.08)
+
+
+def bands(b, M, house):
     """Painted bands: the base, a band at each floor, quoins at the corners; the stepped cornice under the eave."""
-    h = EAVE - PAD
-    b.box(M["base"], -W / 2, W / 2, -0.03, 0.0, -0.3, 0.9)
-    for f in range(UPPER + 1):
-        z = GROUND + f * STOREY - 0.12
-        b.box(M["paint"], -W / 2, W / 2, -0.02, 0.0, z, z + 0.22)
-    z = 0.9
-    k = 0
+    w, h = house.w, house.h
+    b.box(M["base"], -w / 2 - house.west_pad, w / 2, -0.03, 0.0, -0.3, 0.9)
+    for f in range(house.upper + 1):
+        z = house.ground_h + f * house.storey - 0.12
+        b.box(M["paint"], -w / 2, w / 2, -0.02, 0.0, z, z + 0.22)
+    z, k = 0.9, 0
     while z < h - 0.6:                                                                              # quoins, long and short in turn
-        tall = 0.42
         for s in (-1, 1):
             reach = 0.42 if k % 2 == 0 else 0.28
-            b.box(M["paint"], s * W / 2 - (reach if s > 0 else 0), s * W / 2 + (reach if s < 0 else 0), -0.012, 0.0, z, z + tall - 0.04)
-        z += tall
+            b.box(M["paint"], s * w / 2 - (reach if s > 0 else 0), s * w / 2 + (reach if s < 0 else 0), -0.012, 0.0, z, z + 0.38)
+        z += 0.42
         k += 1
-    kit.cornice(b, M, W + 0.02, h)
+    kit.cornice(b, M, w + 0.02, h)
 
 
-def build_house(M, rng):
-    frame = Matrix.Translation((*FRONT_O, PAD)) @ Matrix.Rotation(ANGLE, 4, "Z")
-    b = kit.Builder(frame)
-    xs = [W * (k + 0.5) / BAYS - W / 2 for k in range(BAYS)]
-    windows = []
-    for f in range(UPPER):
-        for x in xs:
-            windows.append((x + rng.uniform(-JITTER, JITTER), GROUND + f * STOREY + SILL + rng.uniform(-JITTER, JITTER), f))
-    body(M, frame, windows)
-    for k, (x, z, f) in enumerate(windows):
-        state = "shut" if k % 5 == 3 else "open"
-        kit.window(b, M, x, z, WIN_W, WIN_H, REVEAL, FRAME, state, rng, box=(f == 0 or k == 5))
-    ground_floor(b, M)
-    bands(b, M)
-    h = EAVE - PAD
-    kit.roof(b, M, W + 0.12, D, h, PITCH, OVERHANG, 0.07, rng)
-    b.box(M["paint"], W / 2 - 1.3, W / 2 - 0.7, D * 0.6, D * 0.6 + 0.5, h, h + 2.5)                       # a chimney with a little roof of its own
-    b.box(M["tile_b"], W / 2 - 1.4, W / 2 - 0.6, D * 0.6 - 0.1, D * 0.6 + 0.6, h + 2.5, h + 2.58)
-    kit.downpipe(b, M, -W / 2 + 0.12, h)
-    kit.bougainvillea(b, M, W / 2 - 0.25, 0.0, 0.0, GROUND + 1.9, rng, spread=1.0)
-    kit.laundry(b, M, -W / 2 + 0.4, W / 2 - 0.4, GROUND + 2 * STOREY - 0.25, rng, list(CLOTHS))
-    b.objects("west", smooth=("leaf", "leaf_dark", "geranium", "bougainvillea"))
-    return frame
+def build_house(M, house):
+    rng = random.Random(house.seed)
+    M = house_materials(M, house)
+    b = kit.Builder(house.frame)
+    windows, arches, doors = openings(house, rng)
+    body(M, house, windows, arches, doors)
+    for k, (x, z, w, h, f) in enumerate(windows):
+        state = "shut" if (k + house.seed) % 5 == 3 else "open"
+        kit.window(b, M, x, z, w, h, REVEAL, FRAME, state, rng, box=(f == 0 or k == 5) and f != house.balcony_floor)
+    if house.balcony_floor is not None:
+        kit.balcony(b, M, -house.w / 2 + 0.35, house.w / 2 - 0.35, house.ground_h + house.balcony_floor * house.storey, rng=rng)
+    if house.ground == "shop":
+        shop_front(b, M, house, arches, rng)
+    else:
+        store_front(b, M, house, arches, doors, rng)
+    bands(b, M, house)
+    h = house.h
+    kit.roof(b, M, house.w + 0.12, D, h, PITCH, OVERHANG, 0.07, rng)
+    cu = house.chimney_u
+    b.box(M["paint"], cu - 0.3, cu + 0.3, D * 0.6, D * 0.6 + 0.5, h, h + 2.5)                       # a chimney with a little roof of its own
+    b.box(M["tile_b"], cu - 0.4, cu + 0.4, D * 0.6 - 0.1, D * 0.6 + 0.6, h + 2.5, h + 2.58)
+    if house.name == "west":
+        kit.downpipe(b, M, -house.w / 2 + 0.12, h)
+        kit.bougainvillea(b, M, house.w / 2 - 0.25, 0.0, 0.0, house.ground_h + 1.9, rng, spread=1.0)
+        kit.laundry(b, M, -house.w / 2 + 0.4, house.w / 2 - 0.4, house.ground_h + 2 * house.storey - 0.25, rng, list(CLOTHS))
+    else:
+        kit.downpipe(b, M, house.w / 2 - 0.12, h)
+    b.objects(house.name, smooth=("leaf", "leaf_dark", "geranium", "bougainvillea"))
 
 
-def clear_blockout_under(frame):
-    """Takes out the blockout's faces of the house the new one replaces (inside its footprint and over the quay, its balcony slab with them), so that the two do
-    not show through each other."""
-    inv = frame.inverted()
+def clear_blockout_under(house):
+    """Takes out the blockout's faces of the building the house replaces (inside its footprint and over the quay, a balcony slab with them), so that the
+    two do not show through each other."""
+    inv = house.frame.inverted()
     for ob in list(bpy.context.scene.objects):
         if ob.type != "MESH" or ob.name.split(".")[0] not in ("solid_AB", "solid_A", "overlay_AB", "overlay_A"):
             continue
@@ -206,7 +283,7 @@ def clear_blockout_under(frame):
         kill = []
         for f in bm.faces:
             c = inv @ (ob.matrix_world @ f.calc_center_median())
-            if -W / 2 - 0.3 < c.x < W / 2 + 0.3 and -1.2 < c.y < D + 0.6 and c.z > 0.15:
+            if -house.w / 2 - house.west_pad - 0.3 < c.x < house.w / 2 + 0.3 and -1.2 < c.y < D + 0.6 and c.z > 0.15:
                 kill.append(f)
         bmesh.ops.delete(bm, geom=kill, context="FACES")
         bm.to_mesh(me); bm.free()
@@ -227,11 +304,11 @@ def render(out_png):
     GL.scene(sc)
     sc.render.resolution_x, sc.render.resolution_y = 1600, 900
     first = next(o for o in sc.objects if o.type == "CAMERA")
-    near = bpy.data.objects.new("near", bpy.data.cameras.new("near"))       # a closer look from the quay, three quarters to the house
-    near.data.lens = 28
+    near = bpy.data.objects.new("near", bpy.data.cameras.new("near"))       # a closer look from the quay, three quarters to the two houses
+    near.data.lens = 26
     sc.collection.objects.link(near)
-    near.location = (-5.0, -43.0, 2.2)
-    near.rotation_euler = (Vector((-15.5, -21.0, 8.5)) - near.location).to_track_quat("-Z", "Y").to_euler()
+    near.location = (-3.5, -43.0, 2.2)
+    near.rotation_euler = (Vector((-14.5, -21.0, 8.0)) - near.location).to_track_quat("-Z", "Y").to_euler()
     for cam, suffix in ((first, ""), (near, "_near")):
         sc.camera = cam
         sc.render.filepath = out_png.replace(".png", suffix + ".png")
@@ -249,8 +326,10 @@ def main():
             bpy.data.objects.remove(ob)
         elif ob.type == "MESH":
             ob.data.materials.clear(); ob.data.materials.append(mb)
-    frame = build_house(materials(), random.Random(SEED))
-    clear_blockout_under(frame)
+    M = materials()
+    for house in HOUSES:
+        build_house(M, house)
+        clear_blockout_under(house)
     render(out_png)
     if len(args) > 2:
         bpy.ops.wm.save_as_mainfile(filepath=args[2])

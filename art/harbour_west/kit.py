@@ -244,3 +244,53 @@ def laundry(b, M, u0, u1, z, rng, colours):
         mat = M[rng.choice(colours)]
         b.quad(mat, [(u, -0.25, top), (u + cw, -0.25, top), (u + cw, -0.25 - 0.04, top - cl), (u, -0.25 - 0.02, top - cl * 0.95)])
         u += cw + rng.uniform(0.1, 0.3)
+
+
+def balcony(b, M, u0, u1, z, depth=0.75, rng=None):
+    """A balcony on a floor: a stone slab on two iron brackets and a railing of round bars between a rail and a foot rail, with pots on its slab."""
+    b.box(M["stone"], u0, u1, -depth, 0.0, z - 0.12, z)
+    b.box(M["stone"], u0 + 0.03, u1 - 0.03, -depth + 0.03, 0.0, z - 0.17, z - 0.12)
+    for u in (u0 + 0.25, u1 - 0.25):                                                                       # the brackets, a quarter circle of flat iron
+        pts = [Vector((u, -depth * 0.8 * math.sin(a), z - 0.17 - 0.45 * (1 - math.cos(a)))) for a in (math.pi / 2 * k / 5 for k in range(6))]
+        for a, c in zip(pts, pts[1:]):
+            b.tube(M["iron"], a, c, 0.018, n=4)
+        b.tube(M["iron"], (u, 0.0, z - 0.62), (u, -depth * 0.8, z - 0.17), 0.015, n=4)
+    top = z + 0.95
+    front, side0, side1 = -depth + 0.05, u0 + 0.05, u1 - 0.05
+    edges = [((side0, -0.02), (side0, front)), ((side0, front), (side1, front)), ((side1, front), (side1, -0.02))]
+    for (a, c) in edges:
+        for zz, r in ((top, 0.025), (z + 0.08, 0.015)):
+            b.tube(M["iron"], (a[0], a[1], zz), (c[0], c[1], zz), r, n=6)
+        n = max(1, int(math.hypot(c[0] - a[0], c[1] - a[1]) / 0.12))
+        for k in range(n + 1):
+            p = (a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n)
+            b.tube(M["iron"], (p[0], p[1], z + 0.08), (p[0], p[1], top), 0.009, n=4)
+    if rng is not None:
+        for k in range(3):
+            u = u0 + 0.35 + k * (u1 - u0 - 0.7) / 2 + rng.uniform(-0.1, 0.1)
+            potted(b, M, u, -depth + 0.25, z, rng, 0.14, "geranium" if k != 1 else None)
+
+
+def potted(b, M, u, v, z, rng, r=0.22, flower="geranium"):
+    """A terracotta pot of radius `r` with a cloud of leaves over it, flowering or not."""
+    b.tube(M["pot"], (u, v, z), (u, v, z + r * 1.6), r * 0.75, n=10, r2=r)
+    b.tube(M["pot"], (u, v, z + r * 1.5), (u, v, z + r * 1.75), r * 1.08, n=10)
+    for _ in range(10):
+        o = Vector((rng.gauss(0, 1), rng.gauss(0, 1), abs(rng.gauss(0, 1)))).normalized() * r * rng.uniform(0.4, 1.3)
+        b.sphere(M["leaf"], (u + o.x, v + o.y, z + r * 2.0 + o.z), r * rng.uniform(0.35, 0.55), subdiv=2)
+        if flower and rng.random() < 0.5:
+            b.sphere(M[flower], (u + o.x * 1.2, v + o.y * 1.2, z + r * 2.1 + o.z * 1.2), r * 0.25, subdiv=1)
+
+
+def plank_doors(b, M, mat, u0, u1, v, z0, z1, rng, width=0.16):
+    """Two leaves of vertical planks, each a little off the next in depth and colour, with a rail across each leaf and iron straps."""
+    u = u0
+    while u < u1 - 1e-3:
+        w = min(width, u1 - u)
+        d = rng.uniform(-0.008, 0.008)
+        b.box(mat, u + 0.004, u + w - 0.004, v + d, v + 0.05 + d, z0, z1)
+        u += w
+    for zz in (z0 + 0.35, z0 + (z1 - z0) * 0.55):
+        b.box(mat, u0 + 0.05, u1 - 0.05, v - 0.03, v, zz, zz + 0.14)
+        b.box(M["iron"], u0 + 0.05, u0 + 0.6, v - 0.04, v - 0.03, zz + 0.04, zz + 0.10)
+        b.box(M["iron"], u1 - 0.6, u1 - 0.05, v - 0.04, v - 0.03, zz + 0.04, zz + 0.10)
