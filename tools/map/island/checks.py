@@ -7,7 +7,7 @@ import numpy as np
 
 from shapely.geometry import LineString
 
-from . import finds, lots, net, sight, spec, terrain as T, ways as Wy, world
+from . import afloat, finds, lots, net, sight, spec, terrain as T, ways as Wy, world
 from .parts import houses
 
 KNOWN_OPEN = {}
@@ -52,10 +52,13 @@ def run(t, blds):
     from .parts import underground
     add('the ground lies over the tunnel under the headland, 0.3 m or more over its ceiling', underground.clearance(t) >= 0.3, '%.2f m' % underground.clearance(t))
     sh_ = world.shared(t, blds)                                          # the props stand on what is built: a prop with no floor under it (in the air, in the sea, in a rock) is not made
+    afloat_ = []                                                         # nothing drawn hangs in the air (afloat.py)
     for m_ in 'AB':
-        world.objects(t, blds, m_, sh_)
+        for x_, y_, z_, n_ in afloat.floating(world.objects(t, blds, m_, sh_), t['Hc'], (T.X0, T.Y0, T.X1, T.Y1)):
+            afloat_.append('%s: %d triangles at %.1f,%.1f,%.1f' % (m_, n_, x_, y_, z_))
     homeless = sorted(set(sh_.homeless['A']) | set(sh_.homeless['B']))
     add('every prop of the table of finds has a floor under it (none in the air or in the ground)', not homeless, ', '.join(homeless))
+    add('every drawn piece touches something (nothing hangs in the air)', not afloat_, '; '.join(afloat_))
     placed = finds.beside_ways(finds.all_finds(), t)                         # (the table as it is built: what stands on a way was moved off it)
     onway = []
     for f in placed:

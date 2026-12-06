@@ -330,6 +330,7 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` and the C++ test
 - the first frame and the overlooks see what they promise (rays);
 - every stair is walked by the real body, and the body stands on every way without sliding (`tests/test_walk.cpp`);
 - every prop stands on a floor or hangs on a wall; no solid prop stands on a way;
+- nothing drawn hangs in the air: every piece that is only drawn is within 0.15 m of something else, passes through it, or lies in the water (`island/afloat.py`);
 - the route solver walks the geometry with the step, the jump, the clamber and the switch, and fails on any way round an act (`tests/test_route.cpp`).
 
 ### 7.11 How the island plays

@@ -51,7 +51,7 @@ def olives(mesh, t, rng, blds, spacing=3.4):
                 continue
             z = float(H[iy, ix]); h = rng.uniform(2.4, 3.4)
             with mesh.part('wood', False):
-                mesh.cyl((px, py), 0.16, 0.11, z - 0.1, z + h * 0.5, (0.36, 0.30, 0.24), n=5)
+                mesh.cyl((px, py), 0.16, 0.11, z - 0.1, z + h * 0.62, (0.36, 0.30, 0.24), n=5)      # into the crown: its foot is a face of the blob, not a point
             with mesh.part('foliage', False):
                 mesh.blob(np.array([px, py, z + h * 0.72]), h * 0.42, 0.62, P['olive'], rng, colvar=0.12)
 

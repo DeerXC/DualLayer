@@ -129,7 +129,7 @@ def objects(t, blds, moment, sh):
                 px, py = x + r * np.cos(ang), y + r * np.sin(ang)
                 s = M.Mesh.floor_under(idx, px, py, zh, below=1.6, above=1.0)
                 iy_, ix_ = T.cell(px, py)
-                g = float(H[iy_, ix_]) if 0 <= ix_ < T.NX and 0 <= iy_ < T.NY and t['land'][iy_, ix_] else None
+                g = T.height_at(H, px, py) if 0 <= ix_ < T.NX and 0 <= iy_ < T.NY and t['land'][iy_, ix_] else None   # the drawn ground there, not the height of its cell (at a terrace's edge they part by metres)
                 if g is not None and zh - 1.6 <= g <= zh + 1.0 and (s is None or g > s):
                     s = g
                 if s is not None:

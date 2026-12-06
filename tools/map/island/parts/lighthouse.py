@@ -145,8 +145,9 @@ def lamp_room(mesh, moment):
     with mesh.part('roof'):
         mesh.cone((x, y), 2.0, top + 2.6, top + 4.8, P['slate'], n=24, k=0.6)       # steep enough (48 degrees) that its tip is seen from the harbour below: the test of the first frame
     with mesh.part('iron', False):                                                                           # the great lamp: a lens on a stand on the newel, dark (A) / dark (B): the finale lights it
+        mesh.cyl((x, y), 0.3, 0.25, top, top + 0.2, P['dark'], n=10)                              # the stand
         mesh.cyl((x, y), 0.9, 0.9, top + 0.2, top + 1.9, (0.74, 0.78, 0.8), n=14, k=0.2, cap=True)
-        mesh.cyl((x, y), 0.35, 0.35, top + 0.8, top + 1.3, (0.9, 0.86, 0.6), n=10, k=0.2, cap=False)
+        mesh.cyl((x, y), 0.35, 0.35, top + 0.2, top + 1.3, (0.9, 0.86, 0.6), n=10, k=0.2, cap=False)      # the burner inside the lens, up from its foot
 
 
 def ring(mesh, x, y, r0, r1, z0, z1, col, topcol, n=24):

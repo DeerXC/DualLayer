@@ -132,7 +132,7 @@ def harbour():
     a(F('east view', 'view', 52.2, -7.0, 3.8, 'B', "the east side of the island and the mainland's lighthouse across the water"))
     # ---- the warehouse lane
     a(F('lane nets', 'story', -10.0, -10.8, 7.1, 'A', "nets hung across the lane from wall to wall, drying: you duck under them", prop='nets_hung', span=3.0))
-    a(F('lane hooks', 'story', -10.0, -10.8, 7.1, 'B', 'the rusted hooks of the nets and the tide line on the wall', prop='hooks_row'))
+    a(F('lane hooks', 'story', -10.0, -10.8, 7.1, 'B', 'the rusted hooks of the nets and the tide line on the wall', prop='hooks_row', up=0.4, band=0.2))
     a(F('chalk 1', 'mark', 4.6, -10.3, 7.3, 'AB', "the child's first chalk mark on the lane wall: a house with a ladder and a star", 'Q4', look='chalk 1', read="CHALK ON THE WALL: A SMALL HOUSE, A LADDER, A STAR. THE CHILD'S HAND."))
     a(F('lane lamp', 'story', 23.2, -8.9, 7.0, 'B', 'a lamp lit on a doorstep: the net mender lives here still', prop='lamp_stand'))
     a(F('warehouse doors', 'story', 40.0, -9.3, 6.1, 'AB', 'barrels of the fair (A); the doors burst by the sea, salt on the stone (B)', prop='barrels'))
@@ -151,12 +151,12 @@ def market():
     a(F('apple stack', 'story', 21.9, -8.9, 8.3, 'A', "a crate of the fair's apples", question='Q2', prop='crates', district=d))
     a(F('buried stair', 'landmark', 26.2, -4.0, 8.3, 'B', 'the stall stair filled to its vault: the picture of Q2', district=d))
     a(F('prop stub', 'clue', 27.35, -4.45, 9.1, 'B', 'the rotted stub of the timber prop under the fallen lintel', 'Q2', look='stub', read='A STUB OF TIMBER, ROTTED THROUGH: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.', district=d))
-    a(F('bunting hooks', 'story', 15.0, -3.8, 8.3, 'B', 'the hooks of the fair\'s bunting in the front of the market hall, a rag of it still', prop='hooks_row', district=d))
+    a(F('bunting hooks', 'story', 15.0, -3.8, 8.3, 'B', 'the hooks of the fair\'s bunting in the front of the market hall, a rag of it still', prop='hooks_row', up=4.3, district=d))
     a(F('hall arch', 'clue', 15.0, -2.6, 8.3, 'B', 'the arch of the market hall: its lintel on a stone pier, standing', 'Q2', look='plaque', read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT HAS STOOD TWELVE YEARS.', district=d))
     a(F('ledgers', 'story', 13.9, 0.2, 8.3, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, against_wall=True, district=d))
     a(F('loggia view', 'view', 15.0, -2.2, 15.6, 'AB', 'the loggia: the square, the harbour and the buried stair across it (the reveal of Q2)', district=d))
     a(F('hall table', 'story', 10.0, 0.6, 15.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", prop='table_supper', plates=3, district=d))
-    a(F('hall pigeons', 'story', 10.0, 0.6, 15.6, 'B', 'pigeons in the rafters, a table gone to splinters', prop='nest', district=d))
+    a(F('hall pigeons', 'story', 10.0, 0.6, 15.6, 'B', 'pigeons in the rafters, a table gone to splinters', prop='nest', lift=0.0, district=d))
     a(F('hall clock', 'landmark', 15.0, 2.2, 15.6, 'AB', 'the clock of the hall, stopped (B)', district=d))
     a(F('hall shrine', 'story', 10.5, 5.3, 15.5, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
     a(F('lemon tree', 'story', 29.5, 5.0, 13.5, 'B', 'a lemon tree grown through the roof of a house, fruit on it', prop='lemon_tree', district=d))
@@ -198,7 +198,7 @@ def church():
     a(F('grave candles', 'story', -50.6, 12.6, 19.3, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
     a(F('cemetery view', 'view', -51.6, 13.3, 19.1, 'AB', 'the cemetery wall: the sunset side (overlook 5)', district=d))
     a(F('cliff stair view', 'view', -60.6, 1.5, 14.4, 'AB', 'half way down the cliff stair: the sea, the caves below, the swell on the rocks', district=d))
-    a(F('cave gulls', 'story', -61.2, -4.8, 10.04, 'AB', 'gulls on the ledge by the cave mouth', prop='nest', district=d))
+    a(F('cave gulls', 'story', -61.2, -4.8, 10.04, 'AB', 'gulls on the ledge by the cave mouth', prop='nest', lift=0.0, district=d))
     a(F('cave mouth', 'view', -64.1, -9.8, 1.9, 'B', 'the mouth of the sea caves: the open sea, the cliff stair above, the dark going in', district=d))
     a(F('crypt names', 'reward', -44.0, 9.7, 15.0, 'B', 'the crypt: the island\'s names of that night written on the wall by those who sheltered, the ringer\'s among them', 'Q3',
         look='names', read='THE NAMES OF THAT NIGHT ARE WRITTEN ON THE WALL BY THOSE WHO SHELTERED HERE. THE RINGER\'S IS AMONG THEM.', district=d))
@@ -228,7 +228,7 @@ def summit():
     a(F('chalk map', 'clue', 5.5, 7.3, spec.COTTAGE_PAD, 'A', "the child's room in the keeper's cottage: a chalk map on the wall marked ひみつきち (a hideout), the bell tower drawn on it", 'Q4',
         look='chalk map', read='A CHALK MAP ON THE WALL, MARKED HIDEOUT. THE BELL TOWER IS DRAWN ON IT, AND A STAIR BESIDE IT, AND A CROSS UNDER THE STAIR.', district=d))
     a(F('cottage table', 'story', 6.0, 9.4, spec.COTTAGE_PAD, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))
-    a(F('cottage gulls', 'story', 6.0, 9.4, spec.COTTAGE_PAD, 'B', 'the roof half down: gulls nest in the rafters of the keeper\'s house', prop='nest', district=d))
+    a(F('cottage gulls', 'story', 6.0, 9.4, spec.COTTAGE_PAD, 'B', 'the roof half down: gulls nest in the rafters of the keeper\'s house', prop='nest', lift=0.0, district=d))
     a(F('child lantern', 'clue', B['x'] + 0.2, B['crates'][0] - 0.6, B['floor'], 'A', "the child's paper lantern, gone out, at the foot of the crates (the thing `child's lantern`, parts/q4.py)", 'Q4', district=d))
     a(F('crawl space', 'reward', B['x'] - 0.6, B['crates'][0] - 0.7, B['floor'], 'B', "the cellar under the bell stair, on the floor that the lantern holds: a blanket, chalk drawings, a lantern with its candle burnt out", 'Q4',
         look='den', read='A BLANKET, SOME CHALK DRAWINGS OF A LIGHTHOUSE, AND A PAPER LANTERN WHOSE CANDLE HAS BURNED DOWN. THE CHILD WAS HERE, IN THE DARK.',
@@ -242,7 +242,7 @@ def summit():
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'
     a(F('lane washing', 'story', 35.4, 24.3, 13.8, 'A', 'washing hung across the lower north lane in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
-    a(F('lane posts', 'story', 17.6, 36.5, 14.1, 'B', 'the posts of the washing lines and the child\'s chalk marks on the wall (B)', prop='hooks_row', district=d))
+    a(F('lane posts', 'story', 17.6, 36.5, 14.1, 'B', 'the posts of the washing lines and the child\'s chalk marks on the wall (B)', prop='hooks_row', up=0.8, band=0.4, district=d))
     a(F('lane shrine', 'story', 5.7, 37.4, 14.9, 'AB', 'a niche with a saint in the wall of the lower lane: a candle (A), a candle newly lit (B)', prop='shrine', district=d))
     a(F('north lane lamp', 'story', 18.5, 36.3, 14.2, 'B', 'a lamp on a doorstep of the lower lane: someone stayed', prop='lamp_stand', district=d))
     a(F('well court', 'story', -3.7, 31.0, 21.3, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))

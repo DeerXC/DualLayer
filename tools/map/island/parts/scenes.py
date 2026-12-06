@@ -75,7 +75,8 @@ def person(mesh, x, y, z, moment, rng, coat='fisher', facing=0.0, **_):
             arm(+1, -0.50, 0.38, 0.06); arm(-1, -0.50, 0.38, 0.06)                      # both hands forward, low
         elif g == 'fish':
             arm(+1, 0.05, 0.55); arm(-1, -0.20, 0.30)                                  # a rod held out
-            mesh.tube((x + ux * 0.55, y + uy * 0.55, z0 + 1.25), (x + ux * 1.5, y + uy * 1.5, z0 + 2.2), 0.014, 0.008, (0.36, 0.28, 0.2), n=4)       # the rod
+            grip = (x + rx * 0.22 + ux * 0.55, y + ry * 0.22 + uy * 0.55, sh + 0.05)              # the rod, from the right hand
+            mesh.tube(grip, (grip[0] + ux * 0.95, grip[1] + uy * 0.95, grip[2] + 0.95), 0.014, 0.008, (0.36, 0.28, 0.2), n=4)
         elif g == 'hand':
             arm(+1, -0.15, 0.55, 0.12); arm(-1, -0.6, 0.05, 0.05)                       # a hand held out, palm up
         elif g == 'point':
@@ -182,13 +183,14 @@ def nets_hung(mesh, x, y, z, moment, rng, ends=None, span=3.0, **_):
             mesh.quad((ax2 + nx1 * 0.1, ay2 + ny1 * 0.1, h), (bx2 + nx2 * 0.1, by2 + ny2 * 0.1, h), (bx2 + nx2 * 0.1, by2 + ny2 * 0.1, h - 0.65), (ax2 + nx1 * 0.1, ay2 + ny1 * 0.1, h - 0.65), (0.58, 0.52, 0.42))
 
 
-def hooks_row(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
-    """Five iron hooks in a row on a wall, 1.9 m up, and the tide line (B) as a band along it: all on the face, along the wall."""
+def hooks_row(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), up=1.9, band=1.0, **_):
+    """Five iron hooks in a row on a wall, `up` metres over the floor, and the tide line (B) as a band along it, `band` up: all on the face, along the wall
+    (on a low wall beside a lane both are lower: the hooks would be over its top)."""
     ax, ay = -facing[1], facing[0]
     for k in range(5):
         u = -1.2 + 0.6 * k
-        on_wall(mesh, 'iron', x + ax * u, y + ay * u, z + 1.9, facing, 0.07, 0.12, 0.07, tone(P['dark'], 1.8))
-    on_wall(mesh, 'plaster', x, y, z + 1.0, facing, 3.2, 0.04, 0.08, (0.44, 0.5, 0.52))
+        on_wall(mesh, 'iron', x + ax * u, y + ay * u, z + up, facing, 0.07, 0.12, 0.07, tone(P['dark'], 1.8))
+    on_wall(mesh, 'plaster', x, y, z + band, facing, 3.2, 0.04, 0.08, (0.44, 0.5, 0.52))
 
 
 def paper_lanterns(mesh, x, y, z, moment, rng, **_):
@@ -375,16 +377,19 @@ def cat_saucer(mesh, x, y, z, moment, rng, **_):
         box(mesh, 'stone', x, y, z, 0.24, 0.24, 0.04, (0.86, 0.84, 0.78), solid=False)
 
 
-def boat_ribs(mesh, x, y, z, moment, rng, **_):
-    """The ribs of a boat left on the shore: its keel and ribs bedded in the sand and stones (the rocks under them are not flat: set on the floor at one
-    point, they would stand off it at the next), driftwood beside them, a pool."""
-    z -= 0.3
+def boat_ribs(mesh, x, y, z, moment, rng, floor_at=None, **_):
+    """The ribs of a boat left on the shore: its keel and ribs bedded in the sand and stones, driftwood beside them, a pool. Each piece is laid on the
+    floor where it lies (`floor_at`): the shore slopes, and set at the height of the middle the far pieces stood off it."""
+    floor_at = floor_at or (lambda px, py: z)
     for k in range(6):
-        box(mesh, 'wood', x - 1.5 + 0.6 * k, y, z + 0.5, 0.08, 1.3 - 0.1 * abs(k - 2.5), 0.1, tone(P['wood'], 0.5), solid=False, tilt=(0, 0.5))
-    box(mesh, 'wood', x, y, z + 0.15, 3.4, 0.14, 0.14, tone(P['wood'], 0.45), solid=False)
+        px = x - 1.5 + 0.6 * k
+        box(mesh, 'wood', px, y, floor_at(px, y) + 0.1, 0.08, 1.3 - 0.1 * abs(k - 2.5), 0.1, tone(P['wood'], 0.5), solid=False, tilt=(0, 0.5))
+    keel = [(x - 1.7, y, floor_at(x - 1.7, y) - 0.05), (x + 1.7, y, floor_at(x + 1.7, y) - 0.05)]
+    with mesh.part('wood', False):
+        mesh.tube(keel[0], keel[1], 0.08, 0.08, tone(P['wood'], 0.45), n=4)
     for k in range(3):
-        box(mesh, 'wood', x + 2.0 + k * 0.8, y + 1.2 - 0.5 * k, z + 0.1 - 0.25 * k, 1.6, 0.18, 0.18, (0.6, 0.55, 0.48), ang=0.3 * k, solid=False)
-    z += 0.3
+        px, py = x + 2.0 + k * 0.8, y + 1.2 - 0.5 * k
+        box(mesh, 'wood', px, py, floor_at(px, py) - 0.08, 1.6, 0.18, 0.18, (0.6, 0.55, 0.48), ang=0.3 * k, solid=False)
     with mesh.part('plaster', False):
         mesh.quad((x - 5.0, y - 3.0, z + 0.05), (x - 3.0, y - 3.4, z + 0.05), (x - 2.6, y - 1.8, z + 0.05), (x - 4.6, y - 1.6, z + 0.05), (0.24, 0.4, 0.46))
 
@@ -407,8 +412,10 @@ def bench(mesh, x, y, z, moment, rng, **_):
 
 
 def trough(mesh, x, y, z, moment, rng, **_):
+    """A stone trough and the iron pump at its end: a post on the ground, a spout over the water."""
     box(mesh, 'stone', x, y, z, 1.8, 0.6, 0.5, tone(P['stone'], 0.85))
-    box(mesh, 'iron', x + 1.1, y, z + 0.6, 0.14, 0.05, 0.14, P['dark'], solid=False)
+    post(mesh, 'iron', x + 1.05, y, z, 0.95, 0.06, P['dark'])
+    box(mesh, 'iron', x + 0.9, y, z + 0.72, 0.3, 0.05, 0.05, P['dark'], solid=False)
 
 
 def stubs(mesh, x, y, z, moment, rng, **_):
@@ -456,8 +463,10 @@ def lemon_tree(mesh, x, y, z, moment, rng, **_):
     post(mesh, 'wood', x, y, z, 2.2, 0.12, (0.34, 0.26, 0.2))
     with mesh.part('foliage', False):
         mesh.blob(np.array([x, y, z + 2.6]), 1.1, 0.8, (0.34, 0.5, 0.3), rng, colvar=0.1)
-    for k in range(5):
-        box(mesh, 'cloth', x + rng.uniform(-0.8, 0.8), y + rng.uniform(-0.8, 0.8), z + 2.2 + rng.uniform(0, 0.9), 0.12, 0.12, 0.12, (0.95, 0.85, 0.3), solid=False)
+    for k in range(5):                                                                      # lemons in the skin of the crown
+        a, e = rng.uniform(0, 2 * math.pi), rng.uniform(-0.6, 0.5)
+        box(mesh, 'cloth', x + 1.0 * math.cos(a) * math.cos(e), y + 1.0 * math.sin(a) * math.cos(e), z + 2.6 + 0.8 * math.sin(e) - 0.06, 0.12, 0.12, 0.12,
+            (0.95, 0.85, 0.3), solid=False)
 
 
 def ledger_desk(mesh, x, y, z, moment, rng, ang=0.0, **_):      # (the keyword against_wall of the table goes to **_)
@@ -488,8 +497,17 @@ def gate(mesh, x, y, z, moment, rng, **_):
 
 
 def ladders_baskets(mesh, x, y, z, moment, rng, wild=False, **_):
+    """A ladder and three baskets: in A the ladder stands leaning, its feet on the floor; in B (wild) it lies on the floor."""
     wild = (moment == 'B') if wild is None else wild
-    box(mesh, 'wood', x - 0.9, y, z + 1.2, 0.08, 0.5, 2.4, tone(P['wood'], 0.8), tilt=(0.3, 0), solid=False) if not wild else \
+    if not wild:
+        with mesh.part('wood', False):
+            col = tone(P['wood'], 0.8)
+            for sy in (-0.22, 0.22):                                                       # the two rails, from the floor up and over
+                mesh.tube((x - 1.25, y + sy, z), (x - 0.6, y + sy, z + 2.3), 0.035, 0.03, col, n=4)
+            for k in range(1, 7):                                                         # the rungs
+                f = k / 7.0
+                mesh.tube((x - 1.25 + 0.65 * f, y - 0.22, z + 2.3 * f), (x - 1.25 + 0.65 * f, y + 0.22, z + 2.3 * f), 0.02, 0.02, col, n=4)
+    else:
         box(mesh, 'wood', x - 0.9, y, z + 0.1, 2.4, 0.5, 0.08, tone(P['wood'], 0.6), solid=False, ang=0.2)
     for k in range(3):
         post(mesh, 'wood', x + 0.5 * k, y + 0.6, z, 0.4, 0.22, (0.66, 0.54, 0.34) if not wild else (0.34, 0.44, 0.3), solid=False)
@@ -546,7 +564,8 @@ def pews(mesh, x, y, z, moment, rng, **_):
 def altar(mesh, x, y, z, moment, rng, **_):
     box(mesh, 'stone', x, y, z, 0.9, 2.0, 1.0, tone(P['stone'], 0.95))
     box(mesh, 'cloth', x, y, z + 1.0, 1.0, 2.1, 0.04, (0.88, 0.84, 0.76) if moment == 'A' else (0.55, 0.56, 0.6), solid=False)
-    box(mesh, 'wood', x - 0.6, y, z + 1.6, 0.1, 0.1, 1.2, tone(P['wood'], 0.7), solid=False)
+    box(mesh, 'wood', x - 0.3, y, z + 1.04, 0.06, 0.06, 0.6, tone(P['wood'], 0.7), solid=False)       # a small cross standing on the cloth
+    box(mesh, 'wood', x - 0.3, y, z + 1.44, 0.06, 0.3, 0.06, tone(P['wood'], 0.7), solid=False)
 
 
 def tally(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
@@ -561,7 +580,7 @@ def tally(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
 def chair(mesh, x, y, z, moment, rng, **_):
     """The ringer's chair: a seat, a back, four legs; in B it stands where he left it."""
     box(mesh, 'wood', x, y, z + 0.4, 0.5, 0.5, 0.06, tone(P['wood'], 0.9), solid=False)
-    box(mesh, 'wood', x - 0.22, y, z + 0.75, 0.05, 0.5, 0.7, tone(P['wood'], 0.9), solid=False)
+    box(mesh, 'wood', x - 0.22, y, z + 0.46, 0.05, 0.5, 0.7, tone(P['wood'], 0.9), solid=False)       # the back, from the seat up
     for sx in (-0.2, 0.2):
         for sy in (-0.2, 0.2):
             box(mesh, 'wood', x + sx, y + sy, z, 0.05, 0.05, 0.4, tone(P['wood'], 0.8), solid=False)
@@ -669,6 +688,7 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40):
                 homeless.append(f.id + ' (no two walls)')
                 continue
             args['ends'] = ends
+        args['floor_at'] = lambda px, py, z=z: (ground(px, py, z) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
         BUILDERS[f.prop](mesh, x, y, z, moment, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
     return homeless
 
