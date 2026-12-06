@@ -2,7 +2,7 @@
 
 One row is one thing in one place, in the moments it is in. Its kind says how the game shows it:
     story     a scene made of props, with no text (9: nothing is told by text but the lines of the people, the marks they made and the notebook)
-    person    a figure that stands in A
+    person    a figure that stands in A (and the boatman of the first minute, in B: his line is heard at the start, scene/Town.h kFirstVoice)
     view      an overlook: standing there reveals the map round it (scene/MapMemory.h)
     clue      a mark that is read (E), its line goes to the notebook page of its question (8)
     reward    a clue that is a reward of exploring (7.7): only on a way that is not the obvious one
@@ -63,6 +63,8 @@ def harbour():
     f = []
     a = f.append
     # ---- the pier and the mole: the end of the pier is the first lesson of the lantern (T3), the mole the first place that is seen and not reached
+    a(F('boatman', 'person', 8.0, -35.3, spec.QUAY_Z, 'B', 'the boatman who brought the traveller, in his skiff along the pier, turned to the start (10.6)', 'Q4', prop='skiff', off=(-1.1, 0.0), coat='boatman', facing=1.24,
+        read="THE BOATMAN: SEE THE LIGHTHOUSE UP THERE? DARK EVER SINCE THAT NIGHT, TWELVE YEARS NOW. NOBODY HERE WILL SAY WHY."))
     a(F('carving', 'clue', 9.2, -40.4, 1.0, 'A', 'carved on the last bollard (in B, read inside the circle of the lantern)', 'Q1'))
     a(F('raft boats', 'story', 9.3, -42.2, 1.2, 'A', "the fair's boats lashed together at the end of the pier, a net half mended", prop='net_mender'))
     a(F('fisherman', 'person', 7.5, -42.4, 1.2, 'A', 'the fisherman mending his net', prop='person', coat='fisher', facing=0.0, read='THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.'))

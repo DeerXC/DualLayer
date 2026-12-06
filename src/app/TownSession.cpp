@@ -347,6 +347,19 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_memory.Init(m_town.plan, ReadMapRevealRadius(m_config));
     m_notebook.Open("Q1"); // the pictures of the first frame: the wreck of the Alba outside the sea gate, the dark lighthouse
     m_notebook.Open("Q4");
+    // the first minute (docs/DESIGN.md 10.6): the boatman's line is heard, and the first page writes itself. Heard, it is
+    // read, so the embers never lead to the man who stands beside the body.
+    const int heard = m_things.Hear(town::kFirstVoice);
+    if (heard >= 0)
+    {
+        m_words = m_things.Text();
+        m_wordsLeft = kWordsSeconds;
+        m_notebook.Add(m_town.things[static_cast<std::size_t>(heard)].item, m_words);
+    }
+    else
+    {
+        DL_LOG_WARN("Main", "the town file has no %s: the first minute is silent", town::kFirstVoice);
+    }
     m_player.SetTown(&m_moments);
     m_player.SetSpawn(m_town.spawn);
     m_player.Respawn();

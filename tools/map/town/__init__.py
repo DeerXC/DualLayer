@@ -66,7 +66,8 @@ def sea(t, mats, soup):
     xm, ym = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
     quads = []
     for (a, b, c, d) in ((x0, y0, xm, ym), (xm, y0, x1, ym), (x0, ym, xm, y1), (xm, ym, x1, y1)):
-        quads += [[(a, b, 0.0), (c, b, 0.0), (c, d, 0.0)], [(a, b, 0.0), (c, d, 0.0), (a, d, 0.0)]]
+        w = spec.WATER_Z
+        quads += [[(a, b, w), (c, b, w), (c, d, w)], [(a, b, w), (c, d, w), (a, d, w)]]
     soup.add(quads, water, dlt.WATER, dlt.BOTH)
     soup.add(edges.tide(t), water, dlt.WATER, dlt.A)
 

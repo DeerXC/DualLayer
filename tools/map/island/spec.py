@@ -77,6 +77,7 @@ BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18
 
 # --- heights of the levels
 QUAY_Z = 1.0
+WATER_Z = 0.0                      # the water of the harbour (town/__init__.py sea(); the game's sea plane lies 0.2 m under it)
 SQUARE_Z = 8.3
 CHURCH_Z = 24.6
 SHEDROOF_Z = 5.3

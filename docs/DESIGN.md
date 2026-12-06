@@ -512,7 +512,7 @@ Next, the harbour slice (8.1), each step played in the game before the next:
 1. **The switch belongs to the lantern** (3.1): Tab only with the lantern in hand or inside its circle. Small, and it changes how every later step feels.
 2. **Big things and slots** (3.6, 3.10): carry in both hands, put down on a slot; the slots and their facts in the town file.
 3. **The ledger in the game** (3.9, KI-19): what stands on a slot in A decides what is there in B; P1 first, then P2 and P3.
-4. **The first minute** (10.6): the boatman's line, the first page, the lit window; Japanese text (done: `data/text_ja.tsv`).
+4. **The first minute** (10.6): the boatman's line, the first page, the lit window, Japanese text (built 2026-12-06; to be played uncoached).
 5. **Feedback:** the people turn and gesture; sounds for the switch, a refusal, a placed thing and a found clue.
 6. **The short ending of Q1** and a build with MSVC on the tested laptop; the first picture at the final look (6.8) on the quay.
 

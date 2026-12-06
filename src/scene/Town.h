@@ -38,6 +38,9 @@ namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
 inline constexpr std::uint32_t kVersion = 9;
+/// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
+/// (docs/DESIGN.md 10.6; tools/map/island/finds.py; tests/test_firstminute.cpp holds the town file to it).
+inline constexpr char kFirstVoice[] = "boatman";
 
 enum class Kind : std::uint8_t
 {

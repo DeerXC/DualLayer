@@ -14,6 +14,9 @@
 //      never the Alba's log, which comes after the gate); stuck for two minutes the embers lean toward it; the prompt of TAB is offered after
 //      8 s of walking and not before
 //   4. the first lesson: from the start, walking west along the quay, the heap of wreck is in the way in B and nothing is in A
+//   5. the first voice: the boatman (scene/Town.h kFirstVoice) is a mark of B beside the start, seen from the eye, on the page of the
+//      lighthouse; heard, he is read without a question begun, so the embers lead elsewhere; the lit window of the lock keeper's hut is
+//      seen past the heap from the first frame and is in the picture
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -258,6 +261,7 @@ void TestCompass()
     const town::TownData& t = Town();
     town::Things things;
     things.Init(t);
+    things.Hear(town::kFirstVoice); // as the game does at the start (app/TownSession.cpp): the boatman is heard, not a goal
     town::Guidance g;
     g.Init(t, town::GuidanceSettings{});
     for (int i = 0; i < 60 * 20; ++i) // the first 20 s of standing still: the embers stand upright and calm
@@ -303,6 +307,89 @@ void TestFirstLesson()
     CHECK(t.startLayer == 1); // the game starts in the present: the heap is the first thing seen
 }
 
+/// The lit windows of the lock keeper's hut: the middle of the polygons of B alone that shine, in the front wall of the hut
+/// (more than 1.5 m south of the slot on his table, within 4 m of it), the side that faces the pier. {} when there are none.
+Vec3 HutWindow()
+{
+    const town::TownData& t = Town();
+    Vec3 table{};
+    bool found = false;
+    for (const town::SlotDef& s : t.slots)
+    {
+        if (s.name == "P3 on his table")
+        {
+            table = s.at;
+            found = true;
+        }
+    }
+    Vec3 sum{};
+    int n = 0;
+    for (const town::Polygon& p : t.polygons)
+    {
+        if (!found || p.worlds != 2u || !t.materials[p.material].shinesB)
+        {
+            continue;
+        }
+        const Vec3& v = t.vertices[p.first];
+        const float dx = v.x - table.x;
+        if (std::fabs(dx) < 4.0f && v.z < table.z - 1.5f && v.z > table.z - 4.0f)
+        {
+            sum = {sum.x + v.x, sum.y + v.y, sum.z + v.z};
+            ++n;
+        }
+    }
+    return n > 0 ? Vec3{sum.x / static_cast<float>(n), sum.y / static_cast<float>(n), sum.z / static_cast<float>(n)} : Vec3{};
+}
+
+void TestFirstVoice()
+{
+    const town::TownData& t = Town();
+    static Meshes m;
+    const View v = FirstFrame(m);
+    // the boatman: a mark to read of B, beside the start, seen from the eye, written on the page of the lighthouse
+    int index = -1;
+    for (std::size_t i = 0; i < t.things.size(); ++i)
+    {
+        if (t.things[i].name == town::kFirstVoice && t.things[i].verb == town::Verb::Read)
+        {
+            index = static_cast<int>(i);
+        }
+    }
+    CHECK(index >= 0);
+    if (index < 0)
+    {
+        return;
+    }
+    const town::ThingDef& d = t.things[static_cast<std::size_t>(index)];
+    const float dx = d.handle.x - t.spawn.x;
+    const float dz = d.handle.z - t.spawn.z;
+    CHECK(d.item == "Q4" && !d.text.empty() && std::sqrt(dx * dx + dz * dz) < 4.0f);
+    CHECK(!Blocked(m.b, v.eye, d.handle));
+    // heard at the start: read, its line is the words, and the question the player is on is still none
+    town::Things things;
+    things.Init(t);
+    CHECK(things.Exists(static_cast<std::size_t>(index)));
+    CHECK(things.Hear(town::kFirstVoice) == index && things.IsRead(static_cast<std::size_t>(index)) && things.Text() == d.text &&
+          things.LastRead().empty());
+    CHECK(things.Hear("nobody") == -1 && things.Text().empty());
+    // the embers never lead to him, standing beside the body
+    town::Guidance g;
+    g.Init(t, town::GuidanceSettings{});
+    g.Update(0.016f, t.spawn, things, true);
+    CHECK(g.Goal() >= 0 && g.Goal() != index);
+    // the lit window of his hut: seen past the heap from the eye and the camera of the first frame, and in the picture
+    const Vec3 window = HutWindow();
+    CHECK(window.y > 1.0f);
+    CHECK(!Blocked(m.b, v.eye, Toward(v.eye, window, 0.1f)) && !Blocked(m.b, v.camera, Toward(v.camera, window, 0.1f)));
+    float x = 0.0f;
+    float y = 0.0f;
+    CHECK(Project(v, window, 70.0f, 16.0f / 9.0f, x, y) && std::fabs(x) <= 0.92f && std::fabs(y) <= 0.92f);
+    std::printf("  the boatman %.1f m from the start; the hut window at %.1f %.1f %.1f, in the picture at %.2f %.2f\n",
+                static_cast<double>(std::sqrt(dx * dx + dz * dz)), static_cast<double>(window.x),
+                static_cast<double>(window.y), static_cast<double>(window.z), static_cast<double>(x),
+                static_cast<double>(y));
+}
+
 } // namespace
 
 int main()
@@ -311,6 +398,7 @@ int main()
     TestFirstFrame();
     TestCompass();
     TestFirstLesson();
+    TestFirstVoice();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

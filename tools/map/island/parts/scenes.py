@@ -14,7 +14,7 @@ from ..mesh import P
 from .blocks import tone
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
-COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40))
+COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40), boatman=(0.22, 0.25, 0.28))
 SKIN = (0.80, 0.64, 0.52)
 GESTURE = dict(fisher='mend', boy='fish', woman='hand', elder='sit', keeper='lantern', mason='point')    # what each person is doing: the one gesture of the evening (A)
 AWNING = dict(red=(0.82, 0.22, 0.18), blue=(0.2, 0.42, 0.58), gold=(0.92, 0.72, 0.22))
@@ -58,7 +58,7 @@ def person(mesh, x, y, z, moment, rng, coat='fisher', facing=0.0, **_):
         mesh.cyl((hx, hy), 0.075, 0.115, z0 + hz - 0.14, z0 + hz - 0.04, SKIN, n=8, k=0.7)
         mesh.cyl((hx, hy), 0.115, 0.125, z0 + hz - 0.04, z0 + hz + 0.06, SKIN, n=8, k=0.7)
         mesh.cyl((hx, hy), 0.125, 0.08, z0 + hz + 0.06, z0 + hz + 0.15, SKIN, n=8, k=0.7)
-        if coat in ('fisher', 'mason', 'elder', 'boy'):                                                                              # a hat with a brim
+        if coat in ('fisher', 'mason', 'elder', 'boy', 'boatman'):                                                                              # a hat with a brim
             mesh.cyl((x, y), 0.20, 0.20, z0 + hz + 0.09, z0 + hz + 0.12, tone(col, 0.7), n=10)
             mesh.cyl((x, y), 0.12, 0.10, z0 + hz + 0.12, z0 + hz + 0.22, tone(col, 0.75), n=8)
         else:                                                                                                                        # a hood
@@ -317,6 +317,20 @@ def boat_ribs(mesh, x, y, z, moment, rng, **_):
         mesh.quad((x - 5.0, y - 3.0, z + 0.05), (x - 3.0, y - 3.4, z + 0.05), (x - 2.6, y - 1.8, z + 0.05), (x - 4.6, y - 1.6, z + 0.05), (0.24, 0.4, 0.46))
 
 
+def skiff(mesh, x, y, z, moment, rng, off=(0.0, 0.0), coat='boatman', facing=0.0, **_):
+    """The boatman of the first minute (docs/DESIGN.md 10.6) standing in his skiff, which lies on the water (FLOAT) along the pier: a hull half under the water, its two sides
+    and a thwart, all drawn and not stood on (the traveller does not step back into the boat); the man is solid, as every person is. The place of the find is on the pier edge,
+    where he is heard and read (a find stands on a floor of the plan); the skiff lies `off` (metres) from it."""
+    x, y = x + off[0], y + off[1]
+    z += 0.15                                                           # the floor of the skiff over the water
+    hull = tone(P['wood'], 0.55)
+    box(mesh, 'wood', x, y, z - 0.4, 1.2, 3.4, 0.4, hull, solid=False)
+    for sx in (-0.6, 0.6):
+        box(mesh, 'wood', x + sx, y, z, 0.08, 3.4, 0.22, tone(hull, 1.2), solid=False)
+    box(mesh, 'wood', x, y - 1.1, z, 1.1, 0.25, 0.06, tone(hull, 1.1), solid=False)
+    person(mesh, x, y + 0.3, z, moment, rng, coat=coat, facing=facing)
+
+
 def bench(mesh, x, y, z, moment, rng, **_):
     box(mesh, 'wood', x, y, z + 0.42, 1.8, 0.45, 0.08, tone(P['wood'], 1.0))
     box(mesh, 'wood', x, y + 0.25, z + 0.8, 1.8, 0.06, 0.42, tone(P['wood'], 1.0), solid=False)
@@ -504,7 +518,7 @@ def coffins(mesh, x, y, z, moment, rng, **_):
 BUILDERS = {k: v for k, v in dict(signpost=signpost, well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, chair=chair, candles=candles, coffins=coffins, person=person, table_supper=table_supper, planters=planters, washing_line=washing_line, nets_hung=nets_hung, hooks_row=hooks_row,
                                   paper_lanterns=paper_lanterns, nest=nest, ring_line=ring_line, mole_lamp=mole_lamp, stall=stall, barrels=barrels, pile_marks=pile_marks,
                                   rings=rings, shelf=shelf, stove=stove, lamp_stand=lamp_stand, rope_coil=rope_coil, brazier=brazier, cradle=cradle, cat_saucer=cat_saucer,
-                                  boat_ribs=boat_ribs, bench=bench, trough=trough, stubs=stubs, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
+                                  boat_ribs=boat_ribs, skiff=skiff, bench=bench, trough=trough, stubs=stubs, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
                                   shrine=shrine, lemon_tree=lemon_tree, ledger_desk=ledger_desk, sign=sign, gate=gate, ladders_baskets=ladders_baskets,
                                   loft_dressing=loft_dressing).items()}
 
@@ -517,8 +531,9 @@ LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.0, 6.0, 7.0), lamp_stand=(1.
 #   WALL   hangs on a wall: a niche, a shrine, a row of hooks, a sign, a tally, a lamp bracket: it is put on the face of the nearest wall (a building's outline, within 1.5 m of its place),
 #          its back against the wall, turned to face out, at the height of its place over the floor that is at the foot of that wall; with no wall in reach it is not made (and the plan fails)
 #   SPAN   hangs between two walls: washing, nets, a rope of lanterns: both ends are put on the faces of the two nearest walls on either side of the place, within 6 m
-STAND, WALL, SPAN = 'stand', 'wall', 'span'
-MOUNT = dict(shrine=WALL, sign=WALL, hooks_row=WALL, tally=WALL, candles=WALL, washing_line=SPAN, nets_hung=SPAN)
+#   FLOAT  lies on the water of the harbour (spec.WATER_Z): a boat
+STAND, WALL, SPAN, FLOAT = 'stand', 'wall', 'span', 'float'
+MOUNT = dict(shrine=WALL, sign=WALL, hooks_row=WALL, tally=WALL, candles=WALL, washing_line=SPAN, nets_hung=SPAN, skiff=FLOAT)
 
 
 def snap_to_wall(x, y, walls, reach=1.5):
@@ -566,13 +581,13 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40):
     for f in finds:
         if not (f.prop and moment in f.moments):
             continue
-        at = ground(f.xy[0], f.xy[1], f.z)
+        how = MOUNT.get(f.prop, STAND)
+        at = (f.xy[0], f.xy[1], spec.WATER_Z) if how == FLOAT else ground(f.xy[0], f.xy[1], f.z)
         if at is None:
             homeless.append(f.id)
             continue
         x, y, z = at
         args = dict(f.args)
-        how = MOUNT.get(f.prop, STAND)
         if how == WALL:
             sn = snap_to_wall(x, y, walls, reach=args.pop('reach', 1.6))
             if sn is None:

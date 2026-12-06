@@ -15,7 +15,7 @@ from ..mesh import P, plaster
 from . import prepare
 from .blocks import Frame
 from .houses import KIND_PLASTER
-from .houses import windows, drawn
+from .houses import windows, drawn, LIT_WINDOW
 
 yf = T.quay_face
 O = spec.OFFICE
@@ -225,10 +225,12 @@ def hut_room(mesh, b, moment, rng):
             mid = (a + c2) / 2
             tgt = r0 if np.linalg.norm(mid - r0) < np.linalg.norm(mid - r1) else r1
             mesh.tri((*a, z1), (*c2, z1), (*tgt, z1 + hh), rc if moment == 'A' else tuple(np.array(rc) * 0.6), 0, 0.9)
+    lit = moment == 'B'                                                                                # B: his windows are lit, seen past the heap from the pier (10.6)
     with mesh.part('glass', False):
         for u in (-1.2, 1.0):
             p = f.pt(u, -0.02)
-            mesh.quad((p[0] - 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 2.1), (p[0] - 0.4, p[1], z0 + 2.1), P['glass'], 0, 0.2, 0.3)
+            mesh.quad((p[0] - 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 2.1), (p[0] - 0.4, p[1], z0 + 2.1),
+                      LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2, 0.0 if lit else 0.3)
 
 
 def hut_and_winch(mesh):

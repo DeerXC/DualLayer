@@ -163,6 +163,23 @@ class Things
     {
         return i < m_read.size() && m_read[i];
     }
+    /// Hears the mark `name` from wherever the body is: it is read, and its line is Text(). The question the player is
+    /// on (LastRead) stays as it was, since nothing has been looked for yet. The index, or -1 for no such mark.
+    int Hear(const std::string& name)
+    {
+        m_text.clear();
+        for (std::size_t i = 0; m_town != nullptr && i < m_town->things.size(); ++i)
+        {
+            const ThingDef& def = m_town->things[i];
+            if (def.verb == Verb::Read && def.name == name)
+            {
+                m_read[i] = true;
+                m_text = def.text;
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
+    }
     /// The page (the `item`) of the mark read last, or "" when none has been read: the question the player is on.
     const std::string& LastRead() const
     {
