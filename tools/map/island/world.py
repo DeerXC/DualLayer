@@ -39,7 +39,7 @@ def wall_faces(blds, plan):
     for item in plan:
         if item[0] not in ('wall', 'cheek'):
             continue
-        _k, c, size, ang, _tone = item
+        _k, c, size, ang = item[:4]
         L, Wd = size[0], size[1]
         u = np.array([np.cos(ang), np.sin(ang)]); n = np.array([-u[1], u[0]])
         cx, cy = c[0], c[1]

@@ -121,7 +121,8 @@ def plan_stairs_walls(t, blds):
                 if far.any() and (np.hypot(*(p[far] - q).T) < half + 0.3).any():
                     continue
                 if not foot.contains(Point(*q)):
-                    out.append(('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 1.0))
+                    out.append(('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 0.94 + 0.05 * (round(s_ / 1.2) % 3),
+                                (z[i] + 0.85, z[j] + 0.85)))   # the top at each end: a cheek follows the slope of its flight, as a wall beside a stair is built
             s_ += 1.2
     for w in ways:                 # walls beside the lanes
         if w['kind'] == 'stair' or w.get('flat') is not None or w.get('plaza') or w.get('underground') or w.get('nocarve'):
@@ -169,9 +170,30 @@ def emit_stairs_walls(mesh, plan, H):
             with mesh.part('stone', False):
                 stair_dressing(mesh, p, z, width, lambda x, y: T.height_at(H, x, y), col=stone, topcol=tread, clip=lambda i, clip=clip: clip[min(i, len(clip) - 1)])
             continue
-        kind, c, size, ang, tone = item
+        kind, c, size, ang, tone = item[:5]
+        if kind == 'cheek':
+            cheek(mesh, c, size, ang, item[5], tuple(np.array(stone) * tone), tread)
+            continue
         with mesh.part('stone', True):
             mesh.box(c, size, ang, stone, tread)
+
+
+def cheek(mesh, c, size, ang, tops, col, capcol):
+    """A cheek wall beside a flight: a solid whose top slopes from tops[0] to tops[1] along its length, as the flight beside it does (a box each 1.2 m stepped up
+    in square blocks, against the line of the stair), and a coping drawn over it, a little wider and lighter, sloped the same way."""
+    L, wd, h = size
+    u = np.array([math.cos(ang), math.sin(ang)])
+    a, b = np.array(c[:2]) - u * L / 2, np.array(c[:2]) + u * L / 2
+    base = c[2] - h / 2
+    with mesh.part('stone', True):
+        mesh.wedge(a, b, wd, tops[0], tops[1], base, col, col)
+    n = np.array([-u[1], u[0]]) * (wd / 2 + 0.04)
+    za, zb, t = tops[0] + 0.08, tops[1] + 0.08, 0.1
+    a0, a1, b0, b1 = a - n, a + n, b - n, b + n
+    with mesh.part('stone', False):
+        mesh.quad((*a0, za), (*a1, za), (*b1, zb), (*b0, zb), capcol)                          # the top of the coping
+        mesh.quad((*a0, za - t), (*b0, zb - t), (*b0, zb), (*a0, za), capcol)                  # its two sides
+        mesh.quad((*b1, zb - t), (*a1, za - t), (*a1, za), (*b1, zb), capcol)
 
 
 BLOCK = {'keeperstair': 'rubble', 'upperarch_n': 'rubble', 'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the ways that a block closes
