@@ -1,0 +1,170 @@
+// Culling.h - which squares of the static batch (render/StaticBatch.h BatchCell) a view can see.
+// Frustum:   the planes of what a view-projection matrix keeps, read from the matrix itself (Gribb and Hartmann, 2001):
+//            a point is kept when -w <= x <= w, -w <= y <= w and 0 <= z <= w (Direct3D's clip space), and each of those
+//            six sums is a plane in world space. It works the same for the perspective of the camera and the orthographic
+//            box of the shadow. The shadow raster does not clip depth (Models.cpp, shadowRaster: a caster nearer the light
+//            than the box is flattened onto its front, so a tall wall behind the box still casts): its frustum keeps only
+//            the four sides.
+// Box test:  a box is outside when its corner farthest along a plane's normal is still behind the plane; one such plane
+//            is enough. It can keep a box that is outside near a corner of the frustum (each plane alone does not
+//            reject it): drawn for nothing, never missing.
+// Circle:    the lantern keeps a sphere of A in B; only the squares whose box touches the sphere are drawn there.
+// Order:     the picture draws its squares nearest first. The depth test then finds most hidden pixels already
+//            covered and skips their pixel shader (early depth): drawn far first, every wall behind another is shaded
+//            and then painted over. The order of the triangles in the buffer is fixed (row by row), so it is the order
+//            of the calls that follows the camera. The shadow has no pixel shader and keeps the buffer's order.
+// Runs:      squares drawn one after the other that follow each other in the index buffer are one range, one call.
+// Plain data, no Windows, no Direct3D: tested without a window (tests/test_batch.cpp).
+#pragma once
+
+#include "render/StaticBatch.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <vector>
+
+namespace dl
+{
+
+struct Frustum
+{
+    float planes[6][4] = {}; ///< a, b, c, d: a point p is inside a plane when a p.x + b p.y + c p.z + d >= 0
+    int count = 0;
+};
+
+/// The planes of a view-projection matrix `m` (row-major, row vectors: clip = (x, y, z, 1) m, as DirectXMath stores
+/// it). `sidesOnly`: left, right, bottom and top, without the near and the far plane.
+inline Frustum FrustumOf(const float m[16], bool sidesOnly)
+{
+    // column c of the matrix is (m[c], m[4 + c], m[8 + c], m[12 + c]): clip coordinate c of a point is its dot with it
+    const auto column = [&](int c, float out[4])
+    {
+        out[0] = m[c];
+        out[1] = m[4 + c];
+        out[2] = m[8 + c];
+        out[3] = m[12 + c];
+    };
+    float x[4], y[4], z[4], w[4];
+    column(0, x);
+    column(1, y);
+    column(2, z);
+    column(3, w);
+    Frustum f;
+    const auto add = [&](const float a[4], const float b[4], float sign) // the plane a + sign b
+    {
+        for (int k = 0; k < 4; ++k)
+        {
+            f.planes[f.count][k] = a[k] + sign * (b != nullptr ? b[k] : 0.0f);
+        }
+        ++f.count;
+    };
+    add(w, x, 1.0f);  // left:   x >= -w
+    add(w, x, -1.0f); // right:  x <= w
+    add(w, y, 1.0f);  // bottom: y >= -w
+    add(w, y, -1.0f); // top:    y <= w
+    if (!sidesOnly)
+    {
+        add(z, nullptr, 0.0f); // near: z >= 0
+        add(w, z, -1.0f);      // far:  z <= w
+    }
+    return f;
+}
+
+/// True when the box lo .. hi is surely outside the frustum.
+inline bool BoxOutside(const Frustum& f, const float lo[3], const float hi[3])
+{
+    for (int i = 0; i < f.count; ++i)
+    {
+        const float* p = f.planes[i];
+        // the corner farthest along the normal of the plane
+        const float x = p[0] >= 0.0f ? hi[0] : lo[0];
+        const float y = p[1] >= 0.0f ? hi[1] : lo[1];
+        const float z = p[2] >= 0.0f ? hi[2] : lo[2];
+        if (p[0] * x + p[1] * y + p[2] * z + p[3] < 0.0f)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// True when the box lo .. hi and the sphere round `centre` of `radius` share a point.
+inline bool BoxTouchesSphere(const float lo[3], const float hi[3], const float centre[3], float radius)
+{
+    float d2 = 0.0f; // the square of the distance from the centre to the nearest point of the box
+    for (int a = 0; a < 3; ++a)
+    {
+        const float below = lo[a] - centre[a];
+        const float above = centre[a] - hi[a];
+        const float d = below > 0.0f ? below : (above > 0.0f ? above : 0.0f);
+        d2 += d * d;
+    }
+    return d2 <= radius * radius;
+}
+
+/// The squares that `visible(cell)` keeps, as indices into `cells`, into `out`. With an `eye`, the nearest first (by the
+/// distance from the eye to the nearest point of each box; a square the eye is in comes first); without one, in the
+/// order of the index buffer.
+template <class Visible>
+void VisibleCells(const std::vector<BatchCell>& cells, Visible visible, const float* eye, std::vector<std::uint32_t>& out)
+{
+    out.clear();
+    for (std::uint32_t i = 0; i < cells.size(); ++i)
+    {
+        if (visible(cells[i]))
+        {
+            out.push_back(i);
+        }
+    }
+    if (eye == nullptr)
+    {
+        return;
+    }
+    const auto distance = [&](std::uint32_t i)
+    {
+        float d2 = 0.0f;
+        for (int a = 0; a < 3; ++a)
+        {
+            const float below = cells[i].lo[a] - eye[a];
+            const float above = eye[a] - cells[i].hi[a];
+            const float d = below > 0.0f ? below : (above > 0.0f ? above : 0.0f);
+            d2 += d * d;
+        }
+        return d2;
+    };
+    std::stable_sort(out.begin(), out.end(), [&](std::uint32_t x, std::uint32_t y) { return distance(x) < distance(y); });
+}
+
+/// Calls draw(firstIndex, indexCount) for the squares `order` names, in that order, joining a square to the one before
+/// it when it follows it in the index buffer (one call for the run). Returns the number of indices drawn.
+template <class Draw>
+std::uint32_t DrawRuns(const std::vector<BatchCell>& cells, const std::vector<std::uint32_t>& order, Draw draw)
+{
+    std::uint32_t drawn = 0;
+    std::uint32_t first = 0;
+    std::uint32_t count = 0;
+    for (const std::uint32_t i : order)
+    {
+        const BatchCell& cell = cells[i];
+        if (count > 0 && first + count == cell.firstIndex) // follows the run: grow it
+        {
+            count += cell.indexCount;
+            continue;
+        }
+        if (count > 0)
+        {
+            draw(first, count);
+            drawn += count;
+        }
+        first = cell.firstIndex;
+        count = cell.indexCount;
+    }
+    if (count > 0)
+    {
+        draw(first, count);
+        drawn += count;
+    }
+    return drawn;
+}
+
+} // namespace dl

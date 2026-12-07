@@ -6,11 +6,17 @@
 //            per-object constant buffer would have carried. So the model shader treats a baked polygon exactly as an
 //            object drawn alone. Then the place in the occlusion map of the hand-made town (scene/Town.h AddArt): -1 for
 //            everything else, which the shader reads as no occlusion.
+// Cells:     the triangles of a batch are sorted by the square of the ground their centre lies in (SortIntoCells), and
+//            each square keeps its range of indices and the box round its triangles. The batch is still one vertex and
+//            one index buffer; the renderer draws only the ranges whose box the camera (or the shadow box, or the circle
+//            of the lantern) can see (render/Culling.h), joining neighbours that follow each other into one call.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_batch.cpp).
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace dl
@@ -26,11 +32,23 @@ struct BatchVertex
 };
 static_assert(sizeof(BatchVertex) == 64, "the batched input layout (render/Models.cpp) assumes 64 bytes per vertex");
 
+/// One square of the ground in a batch: its triangles are indices [firstIndex, firstIndex + indexCount), and every one
+/// of their vertices lies in the box lo .. hi (a triangle belongs to the square of its centre, so the box may reach
+/// past the square).
+struct BatchCell
+{
+    std::uint32_t firstIndex = 0;
+    std::uint32_t indexCount = 0;
+    float lo[3] = {}; ///< UNITS: metres, world space
+    float hi[3] = {};
+};
+
 struct BatchMesh
 {
     std::vector<BatchVertex> vertices;
     std::vector<std::uint32_t> indices;
-    int objects = 0; ///< how many polygons were baked into it
+    int objects = 0;                ///< how many polygons were baked into it
+    std::vector<BatchCell> cells;   ///< the squares, in the order of the indices (SortIntoCells); empty: not sorted
 };
 
 namespace batch_detail
@@ -53,6 +71,75 @@ inline void AppendMesh(BatchMesh& into, const BatchMesh& more)
         into.indices.push_back(first + i);
     }
     into.objects += more.objects;
+    into.cells.clear(); // the squares no longer cover the indices: sort again
+}
+
+/// Sorts the triangles of `mesh` into squares of the ground (x, z) of `size` metres, row by row (z, then x), and fills
+/// `mesh.cells`. The vertices are not moved, only the order of the triangles; a stable sort keeps the order of the
+/// triangles inside a square, so the same town gives the same batch. A size of 0 or less makes one cell of everything.
+inline void SortIntoCells(BatchMesh& mesh, float size)
+{
+    mesh.cells.clear();
+    const std::size_t triangles = mesh.indices.size() / 3;
+    if (triangles == 0)
+    {
+        return;
+    }
+    // the square of each triangle as one number that sorts row by row: z first, then x (offset to stay positive, so
+    // that neighbours in x follow each other and can be drawn in one call)
+    std::vector<std::pair<std::int64_t, std::uint32_t>> order(triangles); // (square, triangle)
+    for (std::size_t t = 0; t < triangles; ++t)
+    {
+        std::int64_t key = 0;
+        if (size > 0.0f)
+        {
+            float cx = 0.0f;
+            float cz = 0.0f;
+            for (int k = 0; k < 3; ++k)
+            {
+                const BatchVertex& v = mesh.vertices[mesh.indices[t * 3 + static_cast<std::size_t>(k)]];
+                cx += v.position[0] / 3.0f;
+                cz += v.position[2] / 3.0f;
+            }
+            const std::int64_t ix = static_cast<std::int64_t>(std::floor(cx / size));
+            const std::int64_t iz = static_cast<std::int64_t>(std::floor(cz / size));
+            key = iz * (std::int64_t{1} << 32) + (ix + (std::int64_t{1} << 30));
+        }
+        order[t] = {key, static_cast<std::uint32_t>(t)};
+    }
+    std::stable_sort(order.begin(), order.end(),
+                     [](const auto& a, const auto& b) { return a.first < b.first; });
+
+    std::vector<std::uint32_t> sorted;
+    sorted.reserve(mesh.indices.size());
+    for (std::size_t i = 0; i < triangles; ++i)
+    {
+        if (i == 0 || order[i].first != order[i - 1].first) // a new square begins
+        {
+            BatchCell cell;
+            cell.firstIndex = static_cast<std::uint32_t>(sorted.size());
+            for (int a = 0; a < 3; ++a)
+            {
+                cell.lo[a] = 1.0e30f;
+                cell.hi[a] = -1.0e30f;
+            }
+            mesh.cells.push_back(cell);
+        }
+        BatchCell& cell = mesh.cells.back();
+        for (int k = 0; k < 3; ++k)
+        {
+            const std::uint32_t index = mesh.indices[order[i].second * 3u + static_cast<std::uint32_t>(k)];
+            sorted.push_back(index);
+            const float* p = mesh.vertices[index].position;
+            for (int a = 0; a < 3; ++a)
+            {
+                cell.lo[a] = std::min(cell.lo[a], p[a]);
+                cell.hi[a] = std::max(cell.hi[a], p[a]);
+            }
+        }
+        cell.indexCount += 3;
+    }
+    mesh.indices = std::move(sorted);
 }
 
 } // namespace dl

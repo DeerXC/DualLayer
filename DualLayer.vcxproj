@@ -132,6 +132,7 @@
     <ClInclude Include="src\render\Projection.h" />
     <ClInclude Include="src\render\ShaderCompiler.h" />
     <ClInclude Include="src\render\ShadowMath.h" />
+    <ClInclude Include="src\render\Culling.h" />
     <ClInclude Include="src\render\StaticBatch.h" />
     <ClInclude Include="src\scene\Avatar.h" />
     <ClInclude Include="src\scene\EyeFollow.h" />

@@ -18,9 +18,14 @@
 //      jump and at the pace of the level, and what is shown rises smoothly (no frame lifts the eye by more than
 //      0.1 m); a ledge of 0.40 m is a step, of 0.60 to 2.0 m a clamber, of 2.3 m a wall; no step where a beam leaves no room
 //      over it, none onto a bank too steep to stand on; a wall beside a ramp never lifts the body off the ramp
+//   9. the squares of the batch (src/render/StaticBatch.h, Culling.h): the town's batch of each moment sorted into
+//      squares of 16 m keeps every triangle; from the views of tools/perf.ps1 no triangle of a square that is culled
+//      can be seen (each lies wholly outside one plane of the camera), and some squares are culled
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "render/Culling.h"
+#include "render/StaticBatch.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
 #include "scene/Things.h"
@@ -752,6 +757,94 @@ void TestArt()
     CHECK(!real.art.empty() && real.NeedsArtMap());
 }
 
+// The view-projection of the game's camera at `eye`, turned yaw and pitch (scene/Camera.cpp Forward), with the lens of
+// render/Projection.h (70 degrees vertical, 16:9, near 0.1, far 300), row-major for row vectors as DirectXMath stores
+// it. Written out here so that the test needs no DirectXMath.
+void CameraMatrix(const Vec3& eye, float yaw, float pitch, float out[16])
+{
+    const float f[3] = {std::sin(yaw) * std::cos(pitch), std::sin(pitch), std::cos(yaw) * std::cos(pitch)};
+    float r[3] = {f[2], 0.0f, -f[0]}; // up x forward, then made unit
+    const float rl = std::sqrt(r[0] * r[0] + r[2] * r[2]);
+    r[0] /= rl;
+    r[2] /= rl;
+    const float u[3] = {f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]};
+    const float e[3] = {eye.x, eye.y, eye.z};
+    const auto dot = [](const float* a, const float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+    const float view[16] = {r[0], u[0], f[0], 0.0f, r[1], u[1], f[1], 0.0f, r[2], u[2], f[2], 0.0f,
+                            -dot(r, e), -dot(u, e), -dot(f, e), 1.0f};
+    const float n = 0.1f;
+    const float far = 300.0f;
+    const float ys = 1.0f / std::tan(70.0f * 3.14159265f / 360.0f);
+    const float proj[16] = {ys / (16.0f / 9.0f), 0, 0, 0, 0, ys, 0, 0, 0, 0, far / (far - n), 1, 0, 0, -n * far / (far - n), 0};
+    for (int i = 0; i < 4; ++i)
+    {
+        for (int j = 0; j < 4; ++j)
+        {
+            out[i * 4 + j] = 0.0f;
+            for (int k = 0; k < 4; ++k)
+            {
+                out[i * 4 + j] += view[i * 4 + k] * proj[k * 4 + j];
+            }
+        }
+    }
+}
+
+void TestCulling()
+{
+    const town::TownData& data = Town();
+    struct View
+    {
+        Vec3 eye;
+        float yaw, pitch;
+    };
+    const View views[3] = {{{data.spawn.x, data.spawn.y + 1.6f, data.spawn.z}, data.spawnYaw, data.spawnPitch},
+                           {{1.4f, 37.3f + 1.6f, 14.0f}, 3.18f, -0.35f},
+                           {{-33.0f, 24.8f + 1.6f, 4.0f}, 1.79f, -0.15f}};
+    for (int layer = 0; layer < 2; ++layer)
+    {
+        dl::BatchMesh batch = data.BakeLayer(layer);
+        const std::size_t indices = batch.indices.size();
+        dl::SortIntoCells(batch, 16.0f);
+        CHECK(batch.indices.size() == indices && batch.cells.size() > 20);
+        std::size_t culledCells = 0;
+        int seen = 0;
+        for (const View& v : views)
+        {
+            float m[16];
+            CameraMatrix(v.eye, v.yaw, v.pitch, m);
+            const dl::Frustum frustum = dl::FrustumOf(m, false);
+            for (const dl::BatchCell& cell : batch.cells)
+            {
+                if (!dl::BoxOutside(frustum, cell.lo, cell.hi))
+                {
+                    continue;
+                }
+                ++culledCells;
+                for (std::uint32_t t = cell.firstIndex; t < cell.firstIndex + cell.indexCount; t += 3)
+                {
+                    bool outside = false; // all three corners behind one plane
+                    for (int p = 0; p < frustum.count && !outside; ++p)
+                    {
+                        const float* pl = frustum.planes[p];
+                        bool all = true;
+                        for (int k = 0; k < 3 && all; ++k)
+                        {
+                            const float* q = batch.vertices[batch.indices[t + static_cast<std::uint32_t>(k)]].position;
+                            all = pl[0] * q[0] + pl[1] * q[1] + pl[2] * q[2] + pl[3] < 0.0f;
+                        }
+                        outside = all;
+                    }
+                    seen += outside ? 0 : 1;
+                }
+            }
+        }
+        CHECK(seen == 0);
+        CHECK(culledCells > 0);
+        std::printf("  moment %s: %zu cells, %zu culled over the three views\n", layer == 0 ? "A" : "B",
+                    batch.cells.size(), culledCells);
+    }
+}
+
 int main()
 {
     TestFile();
@@ -766,6 +859,7 @@ int main()
     TestWater();
     TestStepUp();
     TestSmoothGround();
+    TestCulling();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

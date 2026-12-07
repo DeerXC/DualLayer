@@ -17,7 +17,9 @@
 //            changes; they live until Shutdown.
 // Objects:   a table of scene::SceneObject (scene/SceneData.h), given every frame by SetObjects and drawn one by one.
 // Static:    the fixed town is baked by its owner (scene/Town.h) into one vertex buffer per layer
-//            (render/StaticBatch.h), given once by SetStaticTown / SetStaticWater and drawn with one call per layer.
+//            (render/StaticBatch.h), given once by SetStaticTown / SetStaticWater. The town's batch is sorted into
+//            squares of the ground; a pass draws only the squares its view can see (render/Culling.h): the camera,
+//            the shadow box, the circle of the lantern.
 //            The baked lists are kept on the CPU, so a new device after a lost one makes the buffers again by itself.
 // Light:     the sun of A and the moon of B cast shadows into a shadow map (an orthographic box that follows the
 //            camera, drawn with the same shaders and no pixel shader: render/ShadowMath.h), the lamps of the moment
@@ -206,8 +208,9 @@ class Models
     void SetFigure(int slot, const void* vertices, int vertexCount, const std::uint32_t* indices, int indexCount);
 
     /// Fixed geometry that is not made of boxes (the polygons of the town: scene/Town.h), baked by its owner, one mesh
-    /// per layer (copied): joined to the static batch of that layer. Call it once (it survives a lost device).
-    void SetStaticTown(const BatchMesh& layerA, const BatchMesh& layerB);
+    /// per layer (copied): joined to the static batch of that layer and sorted into squares of `cellSize` metres
+    /// (0: one square, nothing culled). Call it once (it survives a lost device).
+    void SetStaticTown(const BatchMesh& layerA, const BatchMesh& layerB, float cellSize);
 
     /// Water that does not move, baked by its owner, one mesh per layer (copied; scene/Town.h BakeWater): drawn in the
     /// water pass, blended over what is behind it. Call it once (it survives a lost device).
@@ -257,6 +260,7 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
         Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
         UINT indexCount = 0;
+        std::vector<BatchCell> cells; ///< the squares of the ground and their ranges (render/StaticBatch.h)
     };
 
     /// One off-screen picture of a layer: colour (sRGB, so that the lighting stays in linear space) and its own depth.
@@ -361,6 +365,8 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_batchVertexShader;
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_batchLayout;
     int m_drawCalls = 0;
+    int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
+    std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
     std::array<Theme, 2> m_themes; // [0] = layer A, [1] = layer B (set by Init, changed by LoadThemes)
     DirectX::XMFLOAT4 m_lantern = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the circle of the lantern; w 0: none
     std::array<BatchMesh, 2> m_townMesh;  // the polygons of the town of each layer (SetStaticTown)

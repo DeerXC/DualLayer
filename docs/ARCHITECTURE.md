@@ -67,7 +67,9 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 
 ## The two moments
 
-Every polygon carries a moment mask (A = 1, B = 2, both = 3). `TownData::BakeLayer` bakes one static vertex buffer per moment, drawn in one call; `TownData::BuildMesh` builds one collision mesh per moment.
+Every polygon carries a moment mask (A = 1, B = 2, both = 3). `TownData::BakeLayer` bakes one static vertex buffer per moment; `TownData::BuildMesh` builds one collision mesh per moment.
+
+**Squares of the batch.** The batch's triangles are sorted into squares of the ground (`SortIntoCells`, `[render] batch_cell`, 16 m), each with its range of indices and its box. A pass draws only the squares it can see (`render/Culling.h`): the camera's six planes, the shadow box's four sides (its raster does not clip depth), the lantern's sphere for the A drawn inside it in B. The picture draws them nearest first, so the depth test skips most hidden pixels; squares that follow each other in the buffer are one call. `test_town` proves on the real town that no triangle of a culled square can be seen from the views of `tools/perf.ps1`.
 
 **The lantern's circle.** Set down in A, the lantern keeps a sphere of A (3.5 m) in B. For collision, `Moments::PushOut` in B uses a triangle of A when its nearest point lies inside the sphere and a triangle of B when outside. For drawing, B is drawn without the inside of the sphere, then A inside it (`LanternClip` in `shaders/models.hlsl`).
 

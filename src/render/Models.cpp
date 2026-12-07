@@ -3,6 +3,7 @@
 #include "core/Assert.h"
 #include "core/Log.h"
 #include "render/GpuDebug.h"
+#include "render/Culling.h"
 #include "render/Lights.h"
 #include "render/Projection.h"
 #include "render/ShaderCompiler.h"
@@ -1454,10 +1455,12 @@ Models::Theme Models::ThemeOf(int layer) const
     return m_themes[static_cast<std::size_t>(layer == 0 ? 0 : 1)];
 }
 
-void Models::SetStaticTown(const BatchMesh& layerA, const BatchMesh& layerB)
+void Models::SetStaticTown(const BatchMesh& layerA, const BatchMesh& layerB, float cellSize)
 {
     m_townMesh[0] = layerA;
     m_townMesh[1] = layerB;
+    SortIntoCells(m_townMesh[0], cellSize);
+    SortIntoCells(m_townMesh[1], cellSize);
     if (m_device)
     {
         CreateBatchBuffers();
@@ -1562,6 +1565,7 @@ bool Models::UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* ve
         return false;
     }
     target.indexCount = static_cast<UINT>(baked.indices.size());
+    target.cells = baked.cells;
     SetDebugName(target.vertexBuffer.Get(), vertexName);
     SetDebugName(target.indexBuffer.Get(), indexName);
     return true;
@@ -1589,9 +1593,9 @@ bool Models::CreateBatchBuffers()
             const double megabytes = static_cast<double>(baked.vertices.size() * sizeof(BatchVertex) +
                                                          baked.indices.size() * sizeof(std::uint32_t)) /
                                      (1024.0 * 1024.0);
-            DL_LOG_INFO("Models", "static batch %s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in one draw call",
+            DL_LOG_INFO("Models", "static batch %s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells",
                         layer == 0 ? "A" : "B", baked.objects, baked.indices.size() / 3, baked.vertices.size(),
-                        megabytes);
+                        megabytes, baked.cells.size());
         }
     }
     return true;
@@ -1908,8 +1912,11 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
         return true;
     };
     const auto setFrame = [&](int themeLayer, float mode) { return writeFrame(makeFrame(themeLayer, mode)); };
-    // one baked mesh in one draw call (render/StaticBatch.h)
-    const auto drawBatch = [&](const GpuMesh& batch, int& counter)
+    // one baked mesh: the runs of its squares that `frustum` (and `sphere`, when given: x, y, z, radius) can see, one
+    // call each (render/Culling.h); a mesh without squares (the still water) in one call. `triangles` (the picture,
+    // not the shadow) counts what is drawn for the title bar, and orders the squares nearest the eye first.
+    const auto drawBatch = [&](const GpuMesh& batch, int& counter, const Frustum* frustum = nullptr,
+                               const XMFLOAT4* sphere = nullptr, int* triangles = nullptr)
     {
         if (batch.indexCount == 0)
         {
@@ -1926,12 +1933,42 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
         ID3D11SamplerState* artSampler = m_artSampler.Get();
         context->PSSetShaderResources(5, 1, &artMap);
         context->PSSetSamplers(2, 1, &artSampler);
-        context->DrawIndexed(batch.indexCount, 0, 0);
-        ++counter;
+        if (batch.cells.empty())
+        {
+            context->DrawIndexed(batch.indexCount, 0, 0);
+            ++counter;
+        }
+        else
+        {
+            const float centre[3] = {sphere != nullptr ? sphere->x : 0.0f, sphere != nullptr ? sphere->y : 0.0f,
+                                     sphere != nullptr ? sphere->z : 0.0f};
+            const auto visible = [&](const BatchCell& cell)
+            {
+                return (frustum == nullptr || !BoxOutside(*frustum, cell.lo, cell.hi)) &&
+                       (sphere == nullptr || BoxTouchesSphere(cell.lo, cell.hi, centre, sphere->w));
+            };
+            // the picture nearest first (render/Culling.h: early depth); the shadow in the buffer's order
+            const float eyeAt[3] = {eye.x, eye.y, eye.z};
+            VisibleCells(batch.cells, visible, triangles != nullptr ? eyeAt : nullptr, m_cellOrder);
+            const std::uint32_t drawn = DrawRuns(batch.cells, m_cellOrder,
+                                                 [&](std::uint32_t first, std::uint32_t count)
+                                                 {
+                                                     context->DrawIndexed(count, first, 0);
+                                                     ++counter;
+                                                 });
+            if (triangles != nullptr)
+            {
+                *triangles += static_cast<int>(drawn / 3);
+            }
+        }
         context->IASetInputLayout(m_inputLayout.Get()); // back to the objects drawn one by one
         context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
     };
     const unsigned layerBit = 1u << layer;
+    // what the camera sees, for the squares of the batch
+    XMFLOAT4X4 cameraMatrix{};
+    XMStoreFloat4x4(&cameraMatrix, view * projection);
+    const Frustum cameraFrustum = FrustumOf(&cameraMatrix.m[0][0], false);
 
     // ---- the lamps of this moment: the nearest and strongest, into the constant buffer b2
     {
@@ -1979,7 +2016,9 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
                     sizeof(fit.viewProj)); // the same shaders, seen from the light
         if (writeFrame(lightFrame))
         {
-            drawBatch(m_batch[static_cast<std::size_t>(layer)], m_shadowDraws);
+            // the squares in the shadow box: its four sides only, as the shadow raster does not clip depth
+            const Frustum shadowFrustum = FrustumOf(fit.viewProj, true);
+            drawBatch(m_batch[static_cast<std::size_t>(layer)], m_shadowDraws, &shadowFrustum);
             for (const SceneObject& object : Objects())
             {
                 // what casts: the objects of this moment that are solid things, not water, not glow, not a halo
@@ -2027,11 +2066,11 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
         ++m_drawCalls;
         BindScenePipeline(context);
     }
-    drawBatch(m_batch[static_cast<std::size_t>(layer)], m_drawCalls);
+    drawBatch(m_batch[static_cast<std::size_t>(layer)], m_drawCalls, &cameraFrustum, nullptr, &m_batchTriangles);
     if (circle)
     {
         setFrame(0, 2.0f);
-        drawBatch(m_batch[0], m_drawCalls);
+        drawBatch(m_batch[0], m_drawCalls, &cameraFrustum, &m_lantern, &m_batchTriangles); // only inside the circle
         setFrame(layer, 0.0f); // the objects drawn one by one are not clipped
     }
     // ---- one draw call per object: only the objects of this layer; the water (scene::IsWaterMaterial) waits for its
@@ -2251,6 +2290,7 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     const GpuScope sceneTime(m_timer, context, GpuTimer::kScene);
     m_drawCalls = 0;
     m_shadowDraws = 0;
+    m_batchTriangles = 0;
     UploadFigures(context);
 
     if (m_ripple.Active() && DrawRipple(context, view, projection, eye))
@@ -2262,11 +2302,12 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     DrawObjects(context, view, projection, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer());
 }
 
-// The numbers of the title bar follow the layer the screen is going to show.
+// The numbers of the title bar follow the layer the screen is going to show; the static batch counts what the last
+// frame drew of it (its squares in view), the objects all of theirs.
 int Models::TriangleTotal() const
 {
     const unsigned layerBit = 1u << m_ripple.Target();
-    int total = static_cast<int>(m_batch[static_cast<std::size_t>(m_ripple.Target())].indexCount / 3);
+    int total = m_batchTriangles;
     for (const SceneObject& object : Objects())
     {
         if ((object.layerMask & layerBit) != 0)
