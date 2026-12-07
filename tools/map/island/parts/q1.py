@@ -144,19 +144,35 @@ def lost_end():
 
 # ---------------------------------------------------------------------------------------------------- the pieces of the town
 
+def heap_rows():
+    """The solid of the heap (T1): rows across the quay, each a box from x a to b, its middle at y, `h` deep, its top zt (up to 0.3 m under the heap's height);
+    the posts bedded in it, (x, y) each. The same numbers every time (a seeded generator), so the hand-made heap (art/harbour/plan.py) copies them."""
+    rng = np.random.default_rng(10)
+    x0, x1 = spec.HEAP['x0'], spec.HEAP['x1']
+    top = QUAY_Z + spec.HEAP['height']
+    n = 9
+    h = 7.5 / n
+    rows = []
+    for k in range(n):
+        a = x0 + float(rng.uniform(0.0, 0.8)); b = x1 - float(rng.uniform(0.0, 0.8))
+        xm = 0.5 * (a + b)
+        rows.append(dict(a=a, b=b, y=yf(xm) - 0.3 + (k + 0.5) * h, h=h + 0.06, zt=top - float(rng.uniform(0.0, 0.3))))
+    rng = np.random.default_rng(11)
+    posts = [(0.5 * (x0 + x1) + float(rng.uniform(-2, 2)), 0.0) for _ in range(6)]
+    posts = [(x, yf(x) + float(rng.uniform(0.5, 5.8))) for x, _ in posts]
+    return rows, posts
+
+
 def heap(mesh):
     """T1, B only: masts, planks and stone across the whole quay between the sea gate and the start: 3 m over it, no top. The boxes are the wall; the planks over them are drawn."""
     rng = np.random.default_rng(10)
     x0, x1 = spec.HEAP['x0'], spec.HEAP['x1']
     top = QUAY_Z + spec.HEAP['height']
-    n = 9
-    for k in range(n):
-        a = x0 + float(rng.uniform(0.0, 0.8)); b = x1 - float(rng.uniform(0.0, 0.8))
-        xm = 0.5 * (a + b)
-        h = 7.5 / n
-        zt = top - float(rng.uniform(0.0, 0.3))
+    rows, posts = heap_rows()
+    for k, r in enumerate(rows):
+        xm = 0.5 * (r['a'] + r['b'])
         with mesh.part('debris' if k % 2 else 'wood'):
-            mesh.box((xm, yf(xm) - 0.3 + (k + 0.5) * h, 0.5 * (QUAY_Z - 0.1 + zt)), (b - a, h + 0.06, zt - QUAY_Z + 0.1), 0.0, P['wood'] if k % 2 else (0.55, 0.52, 0.48))
+            mesh.box((xm, r['y'], 0.5 * (QUAY_Z - 0.1 + r['zt'])), (r['b'] - r['a'], r['h'], r['zt'] - QUAY_Z + 0.1), 0.0, P['wood'] if k % 2 else (0.55, 0.52, 0.48))
     with mesh.part('wood', False):
         for _ in range(70):
             x = 0.5 * (x0 + x1) + rng.uniform(-2.6, 2.6); y = yf(x) + rng.uniform(0.2, 6.2)
@@ -164,8 +180,7 @@ def heap(mesh):
             mesh.box((x, y, QUAY_Z + h * rng.uniform(0.4, 1.1)), (rng.uniform(2.0, 6.0), rng.uniform(0.15, 0.4), rng.uniform(0.15, 0.35)), rng.uniform(0, math.pi), tuple(np.array(P['wood']) * rng.uniform(0.7, 1.3)),
                      tilt=(rng.uniform(-0.4, 0.4), rng.uniform(-0.5, 0.5)))
     with mesh.part('wood', False):
-        for _ in range(6):
-            x = 0.5 * (x0 + x1) + rng.uniform(-2, 2); y = yf(x) + rng.uniform(0.5, 5.8)
+        for x, y in posts:
             mesh.cyl((x, y), 0.45, 0.45, top - 0.3, top + 0.6, (0.3, 0.25, 0.22), n=8)      # bedded in the heap, whose top is up to 0.3 m under `top`
 
 

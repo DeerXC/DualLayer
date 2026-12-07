@@ -18,7 +18,7 @@ from island import mesh as M
 # the role of a material of the kit, by the start of its name (the first that matches)
 ROLE_OF = (("wash", "plaster"), ("base", "plaster"), ("tile", "roof"), ("roof", "roof"), ("pot", "roof"), ("step", "stone"), ("stone", "stone"), ("rubble", "stone"), ("terrace", "stone"),
            ("paint", "shutter"), ("casing", "shutter"), ("shutter", "shutter"), ("glass", "glass"), ("lamp_glass", "lit"),
-           ("iron", "iron"), ("door", "wood"), ("store_door", "wood"), ("crate", "wood"), ("timber", "wood"), ("bench", "wood"), ("trunk", "wood"),
+           ("iron", "iron"), ("door", "wood"), ("store_door", "wood"), ("crate", "wood"), ("timber", "wood"), ("heap_", "wood"), ("bench", "wood"), ("trunk", "wood"),
            ("awning", "cloth"), ("cloth", "cloth"), ("rope", "cloth"), ("net", "cloth"), ("float", "cloth"),
            ("leaf", "foliage"), ("geranium", "foliage"), ("bougainvillea", "foliage"))
 MOMENTS = {"A": dlt.A, "B": dlt.B, "AB": dlt.BOTH}

@@ -377,6 +377,131 @@ def east_shed_ruin(M, S):
     b.objects(S.name + "_ruin", moment="B")
 
 
+def battered(b, mat, edge, inward, height, foot=0.35, lean=0.4, rng_seed=7.0):
+    """The core of a heap's face behind the pieces it is made of (packed): from `foot` inside the solid's edge on the quay up to the surface, `lean` to
+    `lean` + 0.2 m inside it at the top (the same hash as the surface, so neighbouring faces agree). Seen only in the gaps between the pieces."""
+    base, tops = [], []
+    for (u, v) in edge:
+        t = lean + jitter(u, v, 0.2, rng_seed)
+        base.append((u + inward[0] * foot, v + inward[1] * foot))
+        tops.append((u + inward[0] * t, v + inward[1] * t))
+    for (pa, pb, ta, tb) in zip(base, base[1:], tops, tops[1:]):
+        quad = [(pa[0], pa[1], PAD - 0.05), (pb[0], pb[1], PAD - 0.05), (tb[0], tb[1], height(*tb)), (ta[0], ta[1], height(*ta))]
+        ccw = (pb[0] - pa[0]) * inward[1] - (pb[1] - pa[1]) * inward[0] > 0
+        b.quad(mat, quad if ccw else quad[::-1])
+
+
+def packed(b, M, rng, p, q, inward, height):
+    """A face of the heap from p to q filled with what it is made of: courses of stone, slabs of wall, beam ends and planks from the quay up to the top, each
+    piece turned and tipped a little and set 0.04 to 0.3 m back from the solid's edge, its corners never out of it, so the face reads as a pile, not a wall."""
+    L = math.hypot(q[0] - p[0], q[1] - p[1])
+    du, dv = (q[0] - p[0]) / L, (q[1] - p[1]) / L
+    z = PAD - 0.02
+    while True:
+        band = rng.uniform(0.22, 0.48)
+        s = rng.uniform(0.0, 0.3)
+        while s < L - 0.1:
+            n = min(rng.uniform(0.35, 1.1), L - s)
+            t = s + n / 2
+            u, v = p[0] + du * t, p[1] + dv * t
+            top = min(z + band, height(u, v) - 0.06)
+            if top - z > 0.08:
+                turn, tip = rng.uniform(-0.09, 0.09), rng.uniform(-0.06, 0.06)
+                depth = rng.uniform(0.25, 0.45)
+                off = 0.04 + n / 2 * abs(math.sin(turn)) + (top - z) * abs(math.sin(tip)) + rng.uniform(0.0, 0.1)   # turned and tipped, still inside
+                cu, cv = u + inward[0] * (off + depth / 2), v + inward[1] * (off + depth / 2)
+                low = z < PAD + 0.9
+                pick = rng.random()
+                if pick < (0.55 if low else 0.25):
+                    mat, size = M["rubble_dark"] if rng.random() < 0.5 else M["rubble"], (n * 0.9, depth, top - z)
+                elif pick < 0.7:
+                    mat, size = M["wash"], (n * 0.95, depth * 0.6, top - z)                              # a slab of the house's wall
+                elif pick < 0.85:
+                    mat, size = M["timber"], (min(n, 0.28), depth * 1.4, min(top - z, 0.24))             # a beam's end
+                else:
+                    mat, size = M["terrace"], (n * 0.9, depth, min(top - z, 0.12))                       # a stack of tiles
+                m = Matrix.Translation((cu, cv, z + size[2] / 2)) @ Matrix.Rotation(math.atan2(dv, du) + turn, 4, "Z") @ Matrix.Rotation(tip, 4, "X")
+                b.cube(mat, m, size)
+            s += n + rng.uniform(0.0, 0.08)
+        z += band
+        if z > max(height(p[0] + du * t, p[1] + dv * t) for t in (0.0, L / 2, L)) - 0.1:
+            break
+
+
+def heap(M):
+    """B: the heap across the quay (T1, q1.heap) drawn as what fell there: the corner house's front came down onto the wreck the sea threw against it. Over
+    each row of the plan's solid (plan.HEAP_ROWS) a slope of rubble a little under its top, its faces steep; on the land side slabs of the house's sand
+    wash, its front standing on edge at the end that faces the start with a window frame and a hanging shutter; roof tiles and beams over all of it; on the
+    sea side the planks and ribs of a boat's hull and a mast laid along the top. Nothing stands more than a hand over the solid, nothing outside it."""
+    rng = random.Random(613)
+    M = own(M, WALKED[0])
+    boat = kit.flat("heap_boat", (0.24, 0.40, 0.52), 0.12, 5.0)
+    strake = kit.flat("heap_strake", (0.70, 0.28, 0.20), 0.1, 5.0)
+    b = kit.Builder(Matrix.Identity(4))
+    rows = plan.HEAP_ROWS
+    tops = []
+    for k, (a, c, y, h, zt) in enumerate(rows):
+        y0, y1 = y - h / 2, y + h / 2
+        us, vs = steps(a, c, 0.45), steps(y0, y1, 0.45)
+        height = (lambda zt_: lambda u, v: zt_ - 0.13 + jitter(u, v, 0.1, 613.0))(zt)
+        tops.append(height)
+        surface(b, M["rubble"], us, vs, height)
+        battered(b, M["rubble_dark"], [(a, v) for v in vs], (1.0, 0.0), height)
+        recede = (0.2 + 0.04 * (k % 3)) * 2.8 + 0.05 if 3 <= k <= 6 else 0.4                           # behind the fallen front, where there is one
+        battered(b, M["rubble_dark"], [(c, v) for v in vs], (-1.0, 0.0), height, lean=recede)
+        battered(b, M["rubble_dark"], [(u, y0) for u in us], (0.0, 1.0), height)
+        battered(b, M["rubble_dark"], [(u, y1) for u in us], (0.0, -1.0), height)
+        packed(b, M, rng, (a, y0), (a, y1), (1.0, 0.0), height)                                          # what the faces are made of, piece on piece
+        if not 3 <= k <= 6:
+            packed(b, M, rng, (c, y0), (c, y1), (-1.0, 0.0), height)
+        for (yy, n, other) in ((y0, (0.0, 1.0), rows[k - 1] if k else None), (y1, (0.0, -1.0), rows[k + 1] if k + 1 < len(rows) else None)):
+            spans = [(a, c)] if other is None else [(a, min(c, other[0])), (max(a, other[1]), c)]    # the part of this end no neighbour row covers
+            for (u0, u1) in spans:
+                if u1 - u0 > 0.15:
+                    packed(b, M, rng, (u0, yy), (u1, yy), n, height)
+        inside = (a + 0.25, c - 0.25)
+        stones(b, M, rng, 9, inside, (y0 + 0.1, y1 - 0.1), height)
+        timbers(b, M, rng, 1 + k % 2, inside, (y0 + 0.1, y1 - 0.1), height, length=(1.2, 2.6))
+        for _ in range(10):                                                                              # roof tiles, broken
+            u, v = rng.uniform(*inside), rng.uniform(y0 + 0.1, y1 - 0.1)
+            m = Matrix.Translation((u, v, height(u, v) + 0.02)) @ Matrix.Rotation(rng.uniform(0, math.pi), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.4, 0.4), 4, "X")
+            b.cube(M["terrace"], m, (rng.uniform(0.18, 0.3), rng.uniform(0.12, 0.2), 0.03))
+        if k >= 4:                                                                                       # slabs of the house's walls, half buried
+            for _ in range(2):
+                L = min(rng.uniform(1.0, 1.9), c - a - 0.6)
+                u, v = rng.uniform(a + L / 2 + 0.2, c - L / 2 - 0.2), y
+                m = Matrix.Translation((u, v, height(u, v) - 0.04)) @ Matrix.Rotation(rng.uniform(-0.5, 0.5), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.25, 0.25), 4, "Y")
+                b.cube(M["wash"], m, (L, h * 0.8, 0.2))
+    front = {4: "window", 5: "shutter", 6: "window"}                                                       # the house's front, broken in pieces fallen against
+    for k in range(3, 7):                                                                                # the end that faces the start, one at each row's end
+        a, c, y, h, zt = rows[k]
+        lean = 0.2 + 0.04 * (k % 3)
+        tall = (zt - 0.2 - PAD) / math.cos(lean)
+        slab = Matrix.Translation((c - 0.02, y, PAD - 0.02)) @ Matrix.Rotation(-lean, 4, "Y")            # its outer foot on the solid's edge, its head leaning in
+        b.cube(M["wash"], slab @ Matrix.Translation((-0.11, 0.0, tall / 2)), (0.22, h - 0.08, tall))
+        b.cube(M["base"], slab @ Matrix.Translation((-0.1, 0.0, 0.45)), (0.22, h - 0.07, 0.9))
+        w = slab @ Matrix.Translation((0.01, 0.0, 1.7))
+        if front.get(k) == "window":                                                                     # a window of it, frame and glass
+            for (dy, dz, sy, sz) in ((0.0, 0.55, 0.62, 0.07), (0.0, -0.55, 0.62, 0.07), (0.28, 0.0, 0.07, 1.15), (-0.28, 0.0, 0.07, 1.15)):
+                b.cube(M["paint"], w @ Matrix.Translation((0.0, dy, dz)), (0.05, sy, sz))
+            b.cube(M["glass"], w, (0.02, 0.5, 1.04))
+        elif front.get(k) == "shutter":                                                                  # a shutter left on one hinge
+            b.cube(M["shutter_b"], w @ Matrix.Translation((0.04, 0.1, -0.2)) @ Matrix.Rotation(0.35, 4, "X"), (0.04, 0.42, 1.1))
+    for k in range(3):                                                                                   # the sea end: a boat's hull side, its planks and ribs
+        a, c, y, h, zt = rows[k]
+        for j in range(3):
+            v = y - h / 2 + 0.15 + j * 0.28
+            u0, u1 = a + 0.4 + 0.3 * k, c - 0.5
+            b.tube(strake if j == 0 else boat, (u0, v, tops[k](u0, v) + 0.06), (u1, v, tops[k](u1, v) + 0.06), 0.07, n=4)
+        for u in steps(a + 0.8, c - 0.8, 0.9):
+            v = y - h / 2 + 0.1
+            b.tube(M["timber"], (u, v, tops[k](u, v)), (u, v + h * 0.6, zt + 0.08), 0.05, n=4)
+    (a1, c1, y1_, _h, _z), (a6, c6, y6, _h6, _z6) = rows[1], rows[6]                                      # a mast laid along the top
+    p0, p1 = (a1 + 0.6, y1_), (c6 - 0.8, y6)
+    b.tube(M["timber"], (*p0, tops[1](*p0) + 0.1), (*p1, tops[6](*p1) + 0.1), 0.13, n=6)
+    b.objects("heap", smooth=(), moment="B")
+
+
 def build(M, base, reveal, frame_w, win_w):
     """Every piece of the second street, A and B."""
     M = materials(M, base)
@@ -387,3 +512,4 @@ def build(M, base, reveal, frame_w, win_w):
     corner_ruin(M, WALKED[0])
     middle_shed_ruin(M, SHEDS[1])
     east_shed_ruin(M, SHEDS[2])
+    heap(M)

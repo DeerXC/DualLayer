@@ -119,7 +119,11 @@ def objects(t, blds, moment, sh):
     q1.office(m, moment, np.random.default_rng(5))
     q1.hut_and_winch(m)
     if moment == 'B':
-        q1.heap(m)
+        if 'heap' in art_replaces('pieces'):
+            with m.collider():
+                q1.heap(m)
+        else:
+            q1.heap(m)
     else:
         fair.fair_things(m, H)
     landmarks.market_hall(m, np.random.default_rng(4), t)

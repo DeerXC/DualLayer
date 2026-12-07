@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import dlt                                   # noqa: E402
 from island import lots, mesh as M, spec, world            # noqa: E402
-from island.parts import harbour             # noqa: E402
+from island.parts import harbour, q1         # noqa: E402
 from town import art, ROOT, to_game          # noqa: E402
 
 
@@ -127,6 +127,11 @@ class ArtTest(unittest.TestCase):
             self.assertTrue(np.allclose(a["eaves"], b["eaves"], atol=0.002), (way, b["eaves"]))
             self.assertEqual(a["sides"], b["sides"], way)
             self.assertEqual(a["a_only"], not b["b"], way)
+        rows, _posts = q1.heap_rows()
+        self.assertEqual(piece["pieces"], ("heap",))
+        self.assertEqual(len(P.HEAP_ROWS), len(rows))
+        for got, r in zip(P.HEAP_ROWS, rows):
+            self.assertTrue(np.allclose(got, (r["a"], r["b"], r["y"], r["h"], r["zt"]), atol=0.002), (got, r))
         lane = spec.PROCIDA["lane_arch"]
         self.assertEqual((P.ARCH_DEPTH, P.ARCH_OVERLAP), (lane["depth"], lane["overlap"]))
         self.assertTrue(all(abs(b["zbot"] - P.ARCH_ZBOT) < 1e-6 for b in arches.values()))

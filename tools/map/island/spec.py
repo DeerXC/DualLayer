@@ -122,11 +122,12 @@ BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18
 QUAY_Z = 1.0
 # The pieces of hand-made art (docs/SLICE.md) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
-# the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `bollards`, `lamps`: x of the props of
+# the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws
+# (the heap of B, q1.heap); `bollards`, `lamps`: x of the props of
 # the quay whose posts go (a lamp's light stays); `ao`: the occlusion map tools/art/export.py bakes beside the .glb.
 ART = dict(harbour=dict(glb='art/harbour.glb', ao='art/harbour_ao.png', houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
-                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',),
+                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap',),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0)))
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)

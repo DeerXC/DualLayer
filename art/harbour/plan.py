@@ -33,6 +33,17 @@ RUINS = dict(corner=dict(wall=0.4, foot=0.4, ramp=(-2.2, 5.2), side=2.9, stump=(
              shed2=dict(wall=0.3, foot=0.4, back=2.4, west=2.0, front=1.3, heap=1.5),
              shed3=dict(wall=0.4, foot=0.4, west=(3.2, 2.2), inner=(0.8, 1.4)))
 
+# the heap of B across the quay (T1, island/parts/q1.py heap_rows): each row of its solid as (x from, x to, y of its middle, depth, top)
+HEAP_ROWS = ((-9.235, -5.166, -27.043, 0.893, 3.751),
+             (-9.881, -5.410, -26.267, 0.893, 3.959),
+             (-9.449, -5.673, -25.422, 0.893, 3.872),
+             (-9.234, -5.660, -24.574, 0.893, 3.899),
+             (-9.539, -5.603, -23.757, 0.893, 3.752),
+             (-9.253, -5.116, -22.874, 0.893, 3.776),
+             (-9.889, -5.725, -22.121, 0.893, 3.932),
+             (-9.317, -5.245, -21.220, 0.893, 3.709),
+             (-9.586, -5.258, -20.404, 0.893, 3.915))
+
 # the houses on arches over the lanes from the quay (lots.arches, DESIGN 6.12): o the front-centre, t along the row, the gap between the two houses, the
 # springing of the arch and the top, the eaves of the houses west and east of it, how far the block goes past the gap west and east (a pier over a house lower
 # than the crown); `a_only` when it leans on a house that falls in B
