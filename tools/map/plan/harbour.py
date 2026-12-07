@@ -105,18 +105,18 @@ def slice_plan():
     upper = spec.QUAY_Z + o['sill']
     office_g = Platform('office_g', rect(o['x0'] + 0.4, o['y0'] + 0.4, o['x1'] - 0.4, o['y0'] + o['depth'] - 0.4), QUAY, H, 'room', name='the harbour office, ground floor')
     office_u = Platform('office_u', rect(o['x0'] + 0.4, o['y0'] + 0.4, o['x1'] - 0.4, o['y0'] + o['depth'] - 0.4), upper, H, 'room', name='the harbour office, upper room')
-    la, lb = o['landing']
-    landing = Platform('landing', rect(la, o['y0'] - o['landing_out'], lb, o['y0']), upper, H, 'block', name='the landing of the upper door', contact=False)
+    la, lb = o['landing']['x']
+    landing = Platform('landing', rect(la, o['y0'] - o['landing']['out'], lb, o['y0']), upper, H, 'block', name='the landing of the upper door', contact=False)
     sy = o['y0'] - cr['out']
     stone = Platform('stone', rect(cr['stop_x'] - cr['half'], sy - cr['half'], cr['stop_x'] + cr['half'], sy + cr['half']), QUAY + 2 * cr['half'], H, 'block',
                      name='the crate of A, the stone of B, in front of the landing', after='crate', contact=False)
     P += [office_g, office_u, landing, stone]
     E += [Edge('quay_e', 'office_g', 'door', (-1.7, -19.4), 'A', name='the door (a fallen beam across it in B)'),
-          Edge('quay_e', 'landing', 'wall', (o['stair_foot'] - 0.1, o['y0'] - 0.5), 'A', name='wall of the office, front: the gate at the foot of its stair is shut in A'),
+          Edge('quay_e', 'landing', 'wall', (o['stair']['foot'] - 0.1, o['y0'] - 0.5), 'A', name='wall of the office, front: the gate at the foot of its stair is shut in A'),
           Edge('landing', 'office_u', 'door', (0.5 * sum(o['upper']), o['y0'] + 0.2), 'B', name='the upper door (barred in A)'),
-          Edge('landing', 'quay_e', 'drop', (0.5 * (la + lb), o['y0'] - o['landing_out']), 'B', name='off the edge of the landing'),
+          Edge('landing', 'quay_e', 'drop', (0.5 * (la + lb), o['y0'] - o['landing']['out']), 'B', name='off the edge of the landing'),
           Edge('quay_e', 'stone', 'climb', (cr['stop_x'], sy - cr['half']), after='crate'),
-          Edge('stone', 'landing', 'grip', (cr['stop_x'], o['y0'] - o['landing_out']), 'B', after='crate', name='the marked edge of the landing, 2.8 m')]
+          Edge('stone', 'landing', 'grip', (cr['stop_x'], o['y0'] - o['landing']['out']), 'B', after='crate', name='the marked edge of the landing, 2.8 m')]
 
     E += [Edge('lane', 'office_g', 'wall', (1.6, -11.2), name='wall of the office, back'), Edge('lane', 'office_u', 'wall', (1.6, -11.2), name='wall of the office, back')]
 

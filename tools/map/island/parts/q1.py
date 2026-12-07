@@ -282,7 +282,7 @@ def hut_and_winch(mesh):
 def grips():
     """The marked ledges of the harbour (docs/DESIGN.md 3.7): ((x0, y0), (x1, y1), top z, moments) along the top edge of each. The outer edge of the office's landing,
     in B (in A its rail stands over it, and the stair goes up)."""
-    (la, lb), y = O['landing'], O['y0'] - O['landing_out']
+    (la, lb), y = O['landing']['x'], O['y0'] - O['landing']['out']
     return [((la, y), (lb, y), SILL_Z, 'B')]
 
 

@@ -7,26 +7,18 @@ back edge of the quay; "out" is toward the sea (-y).
 import math
 
 from .. import spec
-from . import Block
+from . import Block, parts
 
 O = spec.OFFICE
 QUAY_Z = spec.QUAY_Z
 WALL = O["wall"]
 SILL_Z = QUAY_Z + O["sill"]             # the sill of the upper door and the floor of the upper room
-RAIL = 0.05                             # the thickness of the rail's solid
+FRONT = parts.Face("south", O["y0"])     # the front, the south wall's outer face
 
 
 def stair_treads():
     """The treads of the stair (A): (x from, x to, top z), from the foot to the landing, each rising sill / n."""
-    n, foot, land = O["stair_n"], O["stair_foot"], O["landing"][0]
-    run, rise = (land - foot) / n, O["sill"] / n
-    return [(foot + k * run, foot + (k + 1) * run, QUAY_Z + rise * (k + 1)) for k in range(n)]
-
-
-def corbels():
-    """The x of the middle of the two corbels under the landing."""
-    la, lb = O["landing"]
-    return (la + 0.35, lb - 0.35)
+    return parts.treads(O["stair"], O["landing"]["x"][0], O["sill"], QUAY_Z)
 
 
 def walls():
@@ -51,37 +43,24 @@ def walls():
 
 def landing():
     """The landing (both moments), whose outer edge is the grip (q1.grips), and its two corbels."""
-    la, lb = O["landing"]
-    y0, lo, lt = O["y0"], O["landing_out"], O["landing_t"]
-    out = [Block("stone", "landing", la, lb, y0 - lo, y0, SILL_Z - lt, SILL_Z)]
-    for xc in corbels():
-        out.append(Block("stone", "corbel", xc - 0.2, xc + 0.2, y0 - 0.5, y0, SILL_Z - lt - 0.9, SILL_Z - lt))
-    return out
+    return parts.stone_landing(FRONT, O["landing"], SILL_Z)
 
 
 def stair_solids(moment):
     """A: the treads, each resting on the one below. B: none (its stubs are only drawn)."""
-    if moment != "A":
-        return []
-    y0 = O["y0"]
-    return [Block("stone", "tread", a, b, y0 - O["stair_out"], y0, top - O["tread_t"], top) for a, b, top in stair_treads()]
+    return parts.hung_stair(FRONT, O["stair"], O["landing"]["x"][0], O["sill"], QUAY_Z, moment)
 
 
 def rail(moment):
     """A: the rail along the open side of the stair and of the landing, the gate shut at the foot and its screen along the first treads."""
-    if moment != "A":
-        return []
-    y0, out, rh = O["y0"], O["stair_out"], O["rail_h"]
-    la, lb = O["landing"]
-    lo = O["landing_out"]
-    foot, gate = O["stair_foot"], QUAY_Z + O["gate_h"]
+    st, la, lb = O["stair"], *O["landing"]["x"]
+    out, lo = st["out"], O["landing"]["out"]
     T = stair_treads()
-    blocks = [Block("iron", "rail", a, b, y0 - out, y0 - out + RAIL, top, top + rh) for a, b, top in T]
-    blocks += [Block("iron", "rail", la, lb, y0 - lo, y0 - lo + RAIL, SILL_Z, SILL_Z + rh),
-               Block("iron", "rail", la, la + RAIL, y0 - lo, y0 - out, SILL_Z, SILL_Z + rh),
-               Block("iron", "gate", foot - RAIL, foot, y0 - out, y0, QUAY_Z, gate),
-               Block("iron", "screen", foot, T[O["screen"] - 1][1], y0 - out, y0 - out + RAIL, QUAY_Z, gate)]
-    return blocks
+    spans = [("u", a, b, -out, top) for a, b, top in T]
+    spans += [("u", la, lb, -lo, SILL_Z), ("v", la, -lo, -out, SILL_Z)]
+    g = O["gate"]
+    return (parts.railing(FRONT, O["rail"], spans, moment)
+            + parts.iron_gate(FRONT, g, O["rail"]["thick"], st["foot"], out, QUAY_Z, T[g["screen"] - 1][1], moment))
 
 
 def floors():
@@ -105,12 +84,8 @@ def doors(moment):
 
 
 def hood():
-    """The hood over the upper door (both moments): (centre, size, pitch in radians) of a slab 0.12 m thick tilted down to the sea, its top edge on the
-    wall `hood_z` over the sill, reaching `hood_out` from the wall."""
-    ha, hb = O["hood"]
-    hp, ho, ht = math.radians(O["hood_pitch"]), O["hood_out"], 0.12
-    centre = (0.5 * (ha + hb), O["y0"] - 0.5 * ho, SILL_Z + O["hood_z"] - 0.5 * ho * math.tan(hp) - 0.5 * ht)
-    return centre, (hb - ha, ho / math.cos(hp), ht), hp
+    """The hood over the upper door (both moments): (centre, size, pitch in radians) of its tilted slab."""
+    return parts.tiled_hood(FRONT, O["hood"], SILL_Z)
 
 
 def roof():

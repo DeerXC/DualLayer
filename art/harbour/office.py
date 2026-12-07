@@ -17,8 +17,10 @@ from mathutils import Matrix
 
 from island import spec
 from island.solids import office as OS
+from island.solids import parts as SP
 
 import kit
+import parts as P
 
 O = spec.OFFICE
 PAD = spec.QUAY_Z
@@ -54,92 +56,43 @@ def front(blk, xm):
     return (blk.x0 - xm, blk.x1 - xm, blk.y0 - O["y0"], blk.y1 - O["y0"], blk.z0, blk.z1)
 
 
-def ring(b, mat, u, v, z, r=0.07):
-    """An iron ring hanging flat against a face (in the u-z plane at v), its top at z."""
-    pts = [(u + r * math.sin(2 * math.pi * k / 8), v, z - r + r * math.cos(2 * math.pi * k / 8)) for k in range(9)]
-    for a, c in zip(pts, pts[1:]):
-        b.tube(mat, a, c, 0.012, n=5)
+# where the stair's slabs lie on the quay in B (u, v, turn, tilt in the front's frame), and the length of its rail among them: placed for this front
+DEBRIS = ((-1.6, -0.7, 0.3, 0.06), (-0.7, -1.5, -0.5, -0.1), (0.4, -0.9, 1.2, 0.18), (1.3, -1.9, 0.1, 0.0), (2.0, -0.6, -0.9, 0.08))
+RAIL_DOWN = ((-1.2, -2.0, 0.03), (0.9, -2.4, 0.05))          # its ends, z over the quay
 
 
-def landing(b, Mm, grip, moment, xm, sill):
-    """The stone landing (the plan's block, both moments), its pale lip, the rings under it, its stepped corbels, and the tiled hood over the door."""
-    slab = OS.landing()[0]
-    la, lb, v0, v1, z0, z1 = front(slab, xm)
-    lo, lt = -v0, z1 - z0
-    b.box(Mm["stone"], la, lb, -lo + 0.12, v1, z0, z1)
-    b.box(grip, la, lb, -lo - 0.004, -lo + 0.12, sill - lt - 0.004, sill + 0.004)                        # the grip: worn pale by hands, its edge
-    for u in (la + 0.5, lb - 0.5):
-        ring(b, Mm["iron"], u, -lo - 0.02, sill - lt - 0.02)
-    for xc in OS.corbels():                                                                              # the corbels, each step further out than the one under it
-        u = xc - xm
-        for k, out in enumerate((0.5, 0.35, 0.2)):
-            b.box(Mm["stone"], u - 0.2 + 0.03 * k, u + 0.2 - 0.03 * k, -out, 0.0, sill - lt - 0.3 * (k + 1), sill - lt - 0.3 * k)
-    ha, hb = O["hood"][0] - xm, O["hood"][1] - xm
-    ho, hp = O["hood_out"], math.radians(O["hood_pitch"])
-    top = sill + O["hood_z"]
-    low = top - ho * math.tan(hp)
-    under = 0.12 / math.cos(hp)
-    b.quad(Mm["roof_under"], [(ha, 0.0, top - under), (ha, -ho, low - under), (hb, -ho, low - under), (hb, 0.0, top - under)])
-    n = int((hb - ha) / 0.21)
-    for k in range(n):                                                                                     # the tiles running down it, hollow and capped
-        u = ha + (k + 0.5) * (hb - ha) / n
-        if k % 2 == 0:
-            b.tube(Mm["tile"], (u, 0.0, top + 0.02), (u, -ho - 0.03, low + 0.01), (hb - ha) / n * 0.62, n=6)
-        else:
-            b.tube(Mm["tile_b"], (u, 0.0, top + 0.06), (u, -ho - 0.05, low + 0.05), (hb - ha) / n * 0.55, n=6)
-    for u in (ha + 0.15, hb - 0.15):                                                                       # on two timber struts
-        b.tube(Mm["timber"], (u, 0.0, top - 1.1), (u, -ho + 0.3, low + 0.3 * math.tan(hp) - under - 0.03), 0.06, n=6)
+def landing(b, Mm, grip, xm, sill):
+    """The stone landing on its corbels (the plan's blocks, both moments), its edge the grip, and the tiled hood over the door: parts of the library."""
+    P.landing(b, Mm, grip, front(OS.landing()[0], xm), [xc - xm for xc in SP.corbel_us(O["landing"])], sill)
+    H = O["hood"]
+    P.hood(b, Mm, H["x"][0] - xm, H["x"][1] - xm, sill + H["z"], H["out"], math.radians(H["pitch"]), H["t"])
 
 
 def stair(b, Mm, rng, moment, xm):
-    """A: the treads, the rail, the gate and its screen. B: the stubs of the upper treads, the scar of the stair on the wall, its slabs on the quay."""
+    """The stair, its rail and its gate (A, shut for the fair), or what is left of them (B: the stair's scar, stubs and slabs, a length of the rail on the
+    stones, the stumps of the landing's rail): parts of the library, each standing or fallen by its age in spec."""
     T = treads()
-    out, tt = O["stair_out"], O["tread_t"]
-    if moment == "A":
-        for a, c, top in T:
-            b.box(Mm["stone"], a + 0.005, c - 0.005, -out, 0.0, top - tt, top)
-            b.box(Mm["step"], a + 0.005, c - 0.005, -out - 0.02, -out + 0.03, top - 0.05, top + 0.005)      # the worn nosing
-        v, rh = -out + 0.025, O["rail_h"]
-        posts = [(T[k][0] + 0.06, T[k][2]) for k in range(0, len(T), 3)]
-        for u, z in posts:
-            b.tube(Mm["iron"], (u, v, z), (u, v, z + rh), 0.015, n=5)
-        b.tube(Mm["iron"], (T[0][0] + 0.06, v, T[0][2] + rh), (T[-1][1], v, T[-1][2] + rh), 0.022, n=6)      # the handrail
-        la, lb = O["landing"][0] - xm, O["landing"][1] - xm
-        lv, sill = -O["landing_out"] + 0.025, PAD + O["sill"]
-        for k in range(5):
-            u = la + (lb - la) * k / 4
-            b.tube(Mm["iron"], (u, lv, sill), (u, lv, sill + rh), 0.015, n=5)
-        b.tube(Mm["iron"], (la, lv, sill + rh), (lb, lv, sill + rh), 0.022, n=6)
-        b.tube(Mm["iron"], (la + 0.025, lv, sill + rh), (la + 0.025, -out, sill + rh), 0.022, n=6)
-        foot, gate = O["stair_foot"] - xm, PAD + O["gate_h"]
-        end = T[O["screen"] - 1][1]
-        for kind, (u0, v0, u1, v1) in (("gate", (foot - 0.025, -out, foot - 0.025, 0.0)), ("screen", (foot, v, end, v))):
-            length = math.hypot(u1 - u0, v1 - v0)
-            n = int(length / 0.11)
-            for k in range(n + 1):                                                                         # bars with spear points, and three rails across them
-                t = k / max(n, 1)
-                u, vv = u0 + (u1 - u0) * t, v0 + (v1 - v0) * t
-                b.tube(Mm["iron"], (u, vv, PAD), (u, vv, gate - 0.1), 0.012, n=5)
-                b.tube(Mm["iron"], (u, vv, gate - 0.1), (u, vv, gate), 0.02, n=4, r2=0.001)
-            for z in (PAD + 0.1, PAD + 1.2, gate - 0.25):
-                b.tube(Mm["iron"], (u0, v0, z), (u1, v1, z), 0.015, n=5)
-        b.box(Mm["paint"], foot - 0.05, foot - 0.04, -0.75, -0.3, PAD + 1.25, PAD + 1.6)                   # the board on the gate: shut for the fair
-        b.tube(Mm["iron_grey"], (foot - 0.06, -0.05, PAD + 1.1), (foot - 0.06, -0.2, PAD + 1.0), 0.02, n=5)   # the chain and its lock
-        b.box(Mm["iron"], foot - 0.09, foot - 0.03, -0.25, -0.17, PAD + 0.88, PAD + 0.98)
+    st, rh = O["stair"], O["rail"]["h"]
+    out = st["out"]
+    la, lb = O["landing"]["x"][0] - xm, O["landing"]["x"][1] - xm
+    lv, sill = -O["landing"]["out"] + 0.025, PAD + O["sill"]
+    P.stair(b, Mm, st, T, moment, rng, PAD, debris=DEBRIS)
+    if P.standing(O["rail"], moment):
+        v = -out + 0.025
+        P.railing(b, Mm, [(T[k][0] + 0.06, v, T[k][2]) for k in range(0, len(T), 3)],                     # the stair's: a post on every third tread
+                  [((T[0][0] + 0.06, v, T[0][2]), (T[-1][1], v, T[-1][2]))], rh)
+        P.railing(b, Mm, [(la + (lb - la) * k / 4, lv, sill) for k in range(5)],                          # the landing's, and its end over the stair
+                  [((la, lv, sill), (lb, lv, sill)), ((la + 0.025, lv, sill), (la + 0.025, -out, sill))], rh)
     else:
-        for k, (a, c, top) in enumerate(T):
-            b.box(Mm["base"], a - 0.01, c + 0.01, -0.006, 0.0, top - tt - 0.03, top + 0.02)                 # the scar of the tread on the wall
-            if k >= O["stub_from"] and k % 4 != 1:
-                reach = O["stub_out"] * rng.uniform(0.55, 1.0)
-                stub = Matrix.Translation(((a + c) / 2, -reach / 2, top - tt / 2)) @ Matrix.Rotation(rng.uniform(-0.12, 0.05), 4, "X")
-                b.cube(Mm["stone"], stub, (c - a - 0.02, reach, tt))
-        for (u, v, yaw, tilt) in ((-1.6, -0.7, 0.3, 0.06), (-0.7, -1.5, -0.5, -0.1), (0.4, -0.9, 1.2, 0.18), (1.3, -1.9, 0.1, 0.0), (2.0, -0.6, -0.9, 0.08)):
-            slab = Matrix.Translation((u, v, PAD + 0.06 + abs(tilt) * 0.4)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(tilt, 4, "Y")
-            b.cube(Mm["stone"], slab, (out * rng.uniform(0.6, 0.95), 0.24, 0.12))
-        b.tube(Mm["iron"], (-1.2, -2.0, PAD + 0.03), (0.9, -2.4, PAD + 0.05), 0.02, n=5)                 # a length of the rail, rusted, on the stones
-        la, lb, lv, sill = O["landing"][0] - xm, O["landing"][1] - xm, -O["landing_out"] + 0.025, PAD + O["sill"]
-        for u in (la + 0.04, lb - 0.04):                                                                   # the stumps of the landing's rail
-            b.tube(Mm["iron"], (u, lv, sill), (u + 0.02, lv, sill + 0.14), 0.015, n=5)
+        (ua, va, za), (uc, vc, zc) = RAIL_DOWN
+        b.tube(Mm["iron"], (ua, va, PAD + za), (uc, vc, PAD + zc), 0.02, n=5)              # a length of the rail, rusted, on the stones
+        P.stumps(b, Mm, [(la + 0.04, lv, sill), (lb - 0.04, lv, sill)])
+    if P.standing(O["gate"], moment):
+        foot, top = st["foot"] - xm, PAD + O["gate"]["h"]
+        end = T[O["gate"]["screen"] - 1][1]
+        P.gate(b, Mm, ((foot - 0.025, -out), (foot - 0.025, 0.0)), PAD, top)
+        P.gate(b, Mm, ((foot, -out + 0.025), (end, -out + 0.025)), PAD, top)                               # the screen along the first treads
+        P.lock(b, Mm, foot, PAD)
 
 
 def build(M, reveal, frame_w):
@@ -153,7 +106,7 @@ def build(M, reveal, frame_w):
     door_top, sill = PAD + O["door_h"], PAD + O["sill"]
     up_top = sill + O["upper_h"]
     front_windows = [(x - xm, z, h) for (x, z, h) in O["windows"]]
-    la, lb = O["landing"][0] - xm, O["landing"][1] - xm
+    la, lb = O["landing"]["x"][0] - xm, O["landing"]["x"][1] - xm
     grip = kit.flat("stone_grip", (0.90, 0.88, 0.82), 0.03)                                               # the one look of a grip on the island
     pitch, ov = math.radians(O["pitch"]), O["eave_out"]
     rise = (d / 2) * math.tan(pitch)
@@ -222,7 +175,7 @@ def build(M, reveal, frame_w):
         for (a, c, z_, top) in ((gd[0], gd[1], PAD, door_top), (ud[0], ud[1], sill, up_top)):            # painted surrounds
             for (u0, u1, zz0, zz1) in ((a - 0.16, a, z_, top), (c, c + 0.16, z_, top), (a - 0.16, c + 0.16, top, top + 0.16)):
                 b.box(Mm["paint"], u0, u1, -0.008, 0.0, zz0, zz1)
-        landing(b, Mm, grip, moment, xm, sill)
+        landing(b, Mm, grip, xm, sill)
         stair(b, Mm, rng, moment, xm)
         g0, g1 = gd[0] - 0.25, gd[1] + 0.25                                                               # the sign over the door
         sign = Matrix.Translation(((g0 + g1) / 2, -0.04, door_top + 0.42))
