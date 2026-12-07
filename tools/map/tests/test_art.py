@@ -35,7 +35,7 @@ class ArtTest(unittest.TestCase):
 
     def test_counts_and_moments(self):
         n = sum(len(m.indices) for m in self.piece)
-        self.assertTrue(40000 < n < 200000, n)                                    # seven buildings and the quay: no runaway subdivision
+        self.assertTrue(40000 < n < 200000, n)                                    # twelve buildings, three ruins and the quay: no runaway subdivision
         moments = {m.moment for m in self.piece}
         self.assertTrue(moments <= {dlt.A, dlt.B, dlt.BOTH})
         self.assertIn(dlt.A, moments)                                           # the arch and the stair are of A only
@@ -98,12 +98,24 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(P.QUAY_Z, spec.QUAY_Z)
         row = {opt["tag"]: (x0, x1) for (x0, x1, _k, _s, _r, opt) in lots.QUAY_ROW if "tag" in opt}
         tagged = {b["tag"]: b for b in blds if b.get("tag")}
-        self.assertEqual(set(P.HOUSES), set(piece["houses"]))
-        for tag, h in P.HOUSES.items():
+        self.assertEqual(set(P.HOUSES) | set(P.ROOF_HOUSES) | set(P.SHEDS), set(piece["houses"]))
+        for tag, h in {**P.HOUSES, **P.ROOF_HOUSES, **P.SHEDS}.items():
             self.assertEqual((h["x0"], h["x1"]), row[tag], tag)
             front = lots.quay_frame(0.5 * (h["x0"] + h["x1"]))[2]
             self.assertAlmostEqual(h["front_y"], front[1], delta=0.01, msg=tag)
+        for tag, h in P.HOUSES.items():
             self.assertAlmostEqual(h["eave"], tagged[tag]["eave"] - spec.QUAY_Z, delta=0.01, msg=tag)
+        for tag, h in P.ROOF_HOUSES.items():                                     # a walked roof is the plan's to the centimetre: it is a way
+            b = tagged[tag]
+            self.assertTrue(b.get("walk"), tag)
+            self.assertEqual((h["roof"], h["storeys"], P.HOUSE_D), (b["eave"], b["storeys"], b["d"]), tag)
+        for tag in P.SHEDS:
+            self.assertEqual((P.SHED_D, P.SHEDROOF_Z), (tagged[tag]["d"], tagged[tag]["eave"]), tag)
+        a = spec.PROCIDA["arch"]
+        self.assertEqual(P.DOOR_ARCH, {k: a[k] for k in P.DOOR_ARCH})
+        self.assertEqual(P.WALK_PARAPET, spec.PROCIDA["walk_parapet"])
+        self.assertEqual(P.CORNER, {k: spec.CORNER[k] for k in P.CORNER})
+        self.assertEqual((P.SHED2_FALL, P.EAST_SHED_RAMP, P.RUINS), (spec.SHED2_FALL, spec.EAST_SHED_RAMP, spec.RUINS))
         arches = {a["way"]: a for a in t["arches"] if a.get("way")}
         self.assertEqual(set(P.ARCHES), set(piece["arches"]))
         for way, a in P.ARCHES.items():

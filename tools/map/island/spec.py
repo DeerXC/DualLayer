@@ -23,9 +23,10 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                front=0.45,                   # the front cell takes this share of the depth, and is a storey lower than the back one where the reach allows
                chamfer=0.18,                 # the outer edges of a mass are cut by this: lime wash rounds every edge
                base=0.9, base_tone=0.82,     # the band painted darker at the foot of the walls
-               arch=dict(width=2.2, depth=1.0, ring=0.07, head=0.3),     # the arch of the ground floor on the harbour: its head is this under the first floor
+               arch=dict(width=2.2, depth=1.0, ring=0.07, head=0.3, margin=1.6),     # the arch of the ground floor on the harbour: its head is this under the first floor; no wider than the house less `margin`
                window=dict(half_w=0.36, h=1.1, sill=0.95, every=2.4, skip=0.25, jitter=0.25, border=0.12, depth=0.22, margin=0.9),
                parapet=dict(h=0.85, thick=0.25, coping=0.14),
+               walk_parapet=dict(h=0.7, thick=0.22, coping=0.12),     # a roof that is walked (lots.QUAY_ROW walk): lower, on the edge's line, none on its back
                room=dict(p=0.5, width=3.2, wall=1.9),        # a vaulted room on the back terrace of some houses: chance, width, height of its walls
                seed=7300, back_up=0.5,            # the plan's own generator for the roofs (lots.terraces); the chance of a back cell a storey higher
                loggia=dict(p=0.5, width=0.95, gap=0.35, sill=0.9, head=0.35, depth=1.1),     # arched openings across the top storey of the front of some houses
@@ -70,6 +71,13 @@ NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.
                                                                      # cork each float_every metres on it; in B a strip is missing or torn short at `ragged`
 SHED2_FALL = 1.1                                                     # B: the roof of the second shed has fallen in west of this u of its frame: a gap of 4 m to the first shed,
                                                                      # more than a running jump (3.6 m); what is left joins the back of the fallen east shed
+# the solids of the ruins of B (parts/ruins.py), in the frame of each building (u from its middle, v from its front, z over the sea); the art draws over them
+# (art/harbour/plan.py copies them). `wall` the thickness of a standing wall, `foot` the height its boxes start at (under the quay, in the ground).
+RUINS = dict(corner=dict(wall=0.4, foot=0.4, ramp=(-2.2, 5.2), side=2.9, stump=(3.8, 3.0), back=0.7),      # the rubble from the quay (v) to the first floor;
+             # the side walls `side` over the floor; the east wall a stump to v .. of height ..; the back wall this thick, CORNER['ledge'] over the floor
+             shed2=dict(wall=0.3, foot=0.4, back=2.4, west=2.0, front=1.3, heap=1.5),          # the stumps of its back, west and front walls, the heap of its roof
+             shed3=dict(wall=0.4, foot=0.4, west=(3.2, 2.2), inner=(0.8, 1.4)))                 # the west stump to v .. of height ..; the stump beside the ramp,
+             # stopping this short of the top of the ramp, of height ..
 PLANK = dict(west=(2.15, 1.6), east=(1.45, 1.6), thick=0.1, width=0.8,   # P1: the slot across that gap, from (u, v) on the first shed to (u, v) on the second; the planks are as long
              homes=[(0.0, -2.6), (0.0, -3.4)])                       # the two planks lie on the quay in front of the second shed (u, v in its frame): the raw one, the tarred one
 RAFT = dict(x0=7.0, x1=11.6, y0=-43.5, y1=-41.0, top=1.2)            # the fair's boats rafted at the pier end (A): the step to the mole
@@ -111,7 +119,8 @@ QUAY_Z = 1.0
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
 # the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `bollards`, `lamps`: x of the props of
 # the quay whose posts go (a lamp's light stays); `ao`: the occlusion map tools/art/export.py bakes beside the .glb.
-ART = dict(harbour=dict(glb='art/harbour.glb', ao='art/harbour_ao.png', houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east'),
+ART = dict(harbour=dict(glb='art/harbour.glb', ao='art/harbour_ao.png', houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
+                                                                                    'shed2', 'shed3'),
                         arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0)))
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping

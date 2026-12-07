@@ -17,7 +17,7 @@ import gamelight as GL
 # the materials whose faces take the occlusion map (tools/art/export.py): the large faces, where a darker foot, reveal or eave shows: walls, the undersides
 # of the eaves, steps, doors. The many small boxes (tiles, painted frames, sills, louvres, leaves, iron) would fill the map with the margins of their islands
 # and are finer than its pixels; they do without it.
-MAPPED = ("wash", "base", "roof_under", "step", "door", "store_door")
+MAPPED = ("wash", "base", "roof_under", "step", "door", "store_door", "rubble", "terrace")
 
 
 def sides(m, both):
@@ -136,6 +136,69 @@ class Builder:
             out.append(ob)
         self.meshes = {}
         return out
+
+
+# ---------------------------------------------------------------------------------------------------- walls and arches
+def arch_points(cu, spring, r, n=16):
+    return [(cu + r * math.cos(a), spring + r * math.sin(a)) for a in (math.pi * k / n for k in range(n + 1))]
+
+
+def cut_block(name, mat, frame, u0, u1, v0, v1, z0, z1, cuts, moment="AB"):
+    """A block of wall from (u0, v0, z0) to (u1, v1, z1) in `frame`, its openings cut by a boolean, softened by a bevel. `cuts`: (matrix, r) of each
+    opening, a unit cube (r 0) or a cylinder of radius r along z, both turned and sized by the matrix. The cutters are a collection of closed objects: each
+    operand of a boolean must be a closed volume of its own (one mesh of overlapping cutters makes the solver drop the wall)."""
+    me = bpy.data.meshes.new(name)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(((u0 + u1) / 2, (v0 + v1) / 2, (z0 + z1) / 2)) @ Matrix.Diagonal((u1 - u0, v1 - v0, z1 - z0, 1)))
+    bm.to_mesh(me); bm.free()
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    ob.matrix_world = frame
+    ob["moment"] = moment
+    bpy.context.scene.collection.objects.link(ob)
+    coll = bpy.data.collections.new(name + "_cuts")
+    bpy.context.scene.collection.children.link(coll)
+    coll.hide_render = True
+    for k, (matrix, r) in enumerate(cuts):
+        c = bmesh.new()
+        if r:
+            bmesh.ops.create_cone(c, cap_ends=True, segments=32, radius1=r, radius2=r, depth=1.0, matrix=matrix)
+        else:
+            bmesh.ops.create_cube(c, size=1.0, matrix=matrix)
+        m = bpy.data.meshes.new("%s_cut%d" % (name, k)); c.to_mesh(m); c.free()
+        o = bpy.data.objects.new(m.name, m); o.matrix_world = frame; o.display_type = "WIRE"
+        coll.objects.link(o)
+    mod = ob.modifiers.new("openings", "BOOLEAN"); mod.operand_type = "COLLECTION"; mod.collection = coll; mod.operation = "DIFFERENCE"; mod.solver = "EXACT"
+    bev = ob.modifiers.new("soft", "BEVEL"); bev.width = 0.035; bev.segments = 3; bev.limit_method = "ANGLE"
+    ob.modifiers.new("normals", "WEIGHTED_NORMAL")
+    return ob
+
+
+def arch_cuts(cu, w, spring, foot, v0, v1):
+    """The cutters of a round arch from `foot` up, through the wall from v0 to v1: a box to the springing and a cylinder over it."""
+    vm, dv = (v0 + v1) / 2, v1 - v0
+    return [(Matrix.Translation((cu, vm, (spring + foot) / 2)) @ Matrix.Diagonal((w, dv, spring - foot, 1)), 0.0),
+            (Matrix.Translation((cu, vm, spring)) @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Diagonal((1, 1, dv, 1)), w / 2)]
+
+
+def arch_ring(b, M, cu, w, spring, rng, keystone=True, foot=0.9):
+    """The painted ring of an arch, its jambs from `foot` and its keystone."""
+    r = w / 2
+    pts, out = arch_points(cu, spring, r), arch_points(cu, spring, r + 0.22)
+    for (ua, za), (ub, zb), (oa, ya), (ob, yb) in zip(pts, pts[1:], out, out[1:]):
+        b.quad(M["paint"], [(ua, -0.006, za), (oa, -0.006, ya), (ob, -0.006, yb), (ub, -0.006, zb)])
+    for s in (-1, 1):
+        b.box(M["paint"], cu + min(s * r, s * (r + 0.22)), cu + max(s * r, s * (r + 0.22)), -0.006, 0.0, foot, spring)
+    if keystone:
+        b.box(M["paint"], cu - 0.16, cu + 0.16, -0.06, 0.0, spring + r - 0.05, spring + r + 0.3)
+
+
+def wall_lamp(b, M, u, g):
+    """A lantern on an iron arm over a door, its foot at g - 0.5 on the wall."""
+    b.tube(M["iron"], (u, -0.02, g - 0.5), (u, -0.6, g - 0.4), 0.02)
+    b.tube(M["iron"], (u, -0.6, g - 0.4), (u, -0.6, g - 0.48), 0.012)
+    b.tube(M["iron"], (u, -0.6, g - 0.85), (u, -0.6, g - 0.5), 0.14, n=6, r2=0.08)
+    b.sphere(M["paint"], (u, -0.6, g - 0.78), 0.08)
 
 
 # ---------------------------------------------------------------------------------------------------- parts

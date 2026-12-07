@@ -63,6 +63,7 @@ def shared(t, blds):
     return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), {'A': [], 'B': []})
 
 
+RUIN_B = dict(corner=ruins.corner_house_b, shed2=ruins.middle_shed_b, shed3=ruins.east_shed_b)     # spec.FALLEN_B: what each is in B
 HERO = ('hall', 'office', 'cottage')       # built by hand (landmarks.market_hall, q1.office, q4.cottage)
 
 
@@ -82,15 +83,15 @@ def objects(t, blds, moment, sh):
         if b['kind'] in HERO:
             continue
         rng = np.random.default_rng(1000 + i)
-        if b.get('tag') in art_houses:                                         # drawn by its art: only its solid is kept, as the collider
+        ruin = RUIN_B.get(b.get('tag')) if moment == 'B' else None
+        if b.get('tag') in art_houses:                                         # drawn by its art (in both moments): only its solid is kept, as the collider
             with m.collider():
-                houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
-        elif moment == 'B' and b.get('tag') == 'corner':
-            ruins.corner_house_b(m, b, rng)
-        elif moment == 'B' and b.get('tag') == 'shed3':
-            ruins.east_shed_b(m, b, rng)
-        elif moment == 'B' and b.get('tag') == 'shed2':
-            ruins.middle_shed_b(m, b, rng)
+                if ruin:
+                    ruin(m, b, rng)
+                else:
+                    houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
+        elif ruin:
+            ruin(m, b, rng)
         elif b['kind'] == 'hut':
             q1.hut_room(m, b, moment, rng)
             prepare.hut_shelf(m, moment)

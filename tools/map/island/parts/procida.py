@@ -241,7 +241,7 @@ def grammar_house(mesh, b, t, moment, rng, lit_p, zbot):
     A = G['arch']
     out = -f.n                                                                         # the front faces away from the frame's normal
 
-    r = min(A['width'], w - 1.6) / 2                                                   # the arch of the ground floor, in the middle of the front, its doors at its back
+    r = min(A['width'], w - A['margin']) / 2                                                   # the arch of the ground floor, in the middle of the front, its doors at its back
     front_holes = [dict(s0=half - r, s1=half + r, z0=pad, z1=pad + gh - A['head'], border=0.0, depth=A['depth'], arch=r, back=('wood', shut), reveal=tone(col, 0.9))]
     upper_holes, drawn = [], []
     floors = [s for s in range(1, sto + (1 if b['back_rise'] else 0))]
@@ -268,6 +268,7 @@ def grammar_house(mesh, b, t, moment, rng, lit_p, zbot):
         room_v = (d * 0.45, d - 0.5)
         if walk:                                                                       # a roof that is walked keeps the roof and parapets the plan walks on (no parapet on its back)
             cs = [f.pt(-half, 0.0), f.pt(half, 0.0), f.pt(half, d), f.pt(-half, d)]
+            wp = G['walk_parapet']
             with mesh.part('plaster'):
                 mesh.quad(*[(c[0], c[1], te) for c in cs], tone(P['flat'], 1.05), 0, 0.9)
                 for i in range(4):
@@ -275,11 +276,11 @@ def grammar_house(mesh, b, t, moment, rng, lit_p, zbot):
                         continue
                     a, bb = cs[i], cs[(i + 1) % 4]
                     m = (a + bb) / 2; L = float(np.linalg.norm(bb - a))
-                    mesh.box((m[0], m[1], te + 0.35), (L, 0.22, 0.7), math.atan2(*(bb - a)[::-1]), col)
+                    mesh.box((m[0], m[1], te + wp['h'] / 2), (L, wp['thick'], wp['h']), math.atan2(*(bb - a)[::-1]), col)
             with mesh.part('plaster', False):
                 for i in range(4):
                     if i != 2:
-                        mesh.tube((*cs[i], te + 0.7), (*cs[(i + 1) % 4], te + 0.7), 0.12, 0.12, G['white'], n=6)
+                        mesh.tube((*cs[i], te + wp['h']), (*cs[(i + 1) % 4], te + wp['h']), wp['coping'], wp['coping'], G['white'], n=6)
         else:
             roof_terrace(mesh, back, bfaces, te, col)
     if not walk:

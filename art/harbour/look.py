@@ -2,7 +2,7 @@
 of passage_w and the props of the quay, set in the blockout of the town, under the light of the game in A (gamelight.py), seen from the first frame and
 from the quay. It began as the look test of the slice (the west end) and grew along the quay in the same way.
 
-    blender -b --python art/harbour/look.py -- BLOCKOUT.glb OUT.png [OUT.blend]
+    blender -b --python art/harbour/look.py -- BLOCKOUT.glb OUT.png [A|B [OUT.blend]]
 
 Each house stands where the plan puts its building of the quay row (plan.py holds the plan's numbers, checked against the plan by test_art). Blender's
 axes are the island's (town/area.py). The parts are the kit's (kit.py); this file chooses them and their numbers, one House for each building.
@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gamelight as GL      # noqa: E402  (the folder of this script is only on the path from here)
 import kit                  # noqa: E402
 import plan                 # noqa: E402
+import second               # noqa: E402
 
 PAD = plan.QUAY_Z                  # the quay
 D = 8.5                            # the depth of a building of the row (lots.terraces)
@@ -149,10 +150,6 @@ def house_materials(M, house):
                 base=kit.plaster("base_" + house.name, BASE, seed=house.seed * 0.53, streaks=False))
 
 
-def arch_points(cu, spring, r, n=16):
-    return [(cu + r * math.cos(a), spring + r * math.sin(a)) for a in (math.pi * k / n for k in range(n + 1))]
-
-
 # ---------------------------------------------------------------------------------------------------- the openings of a front
 def openings(house, rng):
     """Where the windows, the arch and the door of a front are: windows (x, z, w, h, floor), arches (centre, width, springing), doors (centre, width, height)."""
@@ -172,63 +169,13 @@ def openings(house, rng):
     return windows, [(-house.w / 2 + 1.75, 3.0, 2.15)], [(house.w / 2 - 0.85, 0.9, 2.3)]
 
 
-def cut_block(name, mat, frame, u0, u1, v0, v1, z0, z1, cuts, moment="AB"):
-    """A block of wall from (u0, v0, z0) to (u1, v1, z1) in `frame`, its openings cut by a boolean, softened by a bevel. `cuts`: (matrix, r) of each
-    opening, a unit cube (r 0) or a cylinder of radius r along z, both turned and sized by the matrix. The cutters are a collection of closed objects: each
-    operand of a boolean must be a closed volume of its own (one mesh of overlapping cutters makes the solver drop the wall)."""
-    me = bpy.data.meshes.new(name)
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(((u0 + u1) / 2, (v0 + v1) / 2, (z0 + z1) / 2)) @ Matrix.Diagonal((u1 - u0, v1 - v0, z1 - z0, 1)))
-    bm.to_mesh(me); bm.free()
-    me.materials.append(mat)
-    ob = bpy.data.objects.new(name, me)
-    ob.matrix_world = frame
-    ob["moment"] = moment
-    bpy.context.scene.collection.objects.link(ob)
-    coll = bpy.data.collections.new(name + "_cuts")
-    bpy.context.scene.collection.children.link(coll)
-    coll.hide_render = True
-    for k, (matrix, r) in enumerate(cuts):
-        c = bmesh.new()
-        if r:
-            bmesh.ops.create_cone(c, cap_ends=True, segments=32, radius1=r, radius2=r, depth=1.0, matrix=matrix)
-        else:
-            bmesh.ops.create_cube(c, size=1.0, matrix=matrix)
-        m = bpy.data.meshes.new("%s_cut%d" % (name, k)); c.to_mesh(m); c.free()
-        o = bpy.data.objects.new(m.name, m); o.matrix_world = frame; o.display_type = "WIRE"
-        coll.objects.link(o)
-    mod = ob.modifiers.new("openings", "BOOLEAN"); mod.operand_type = "COLLECTION"; mod.collection = coll; mod.operation = "DIFFERENCE"; mod.solver = "EXACT"
-    bev = ob.modifiers.new("soft", "BEVEL"); bev.width = 0.035; bev.segments = 3; bev.limit_method = "ANGLE"
-    ob.modifiers.new("normals", "WEIGHTED_NORMAL")
-    return ob
-
-
-def arch_cuts(cu, w, spring, foot, v0, v1):
-    """The cutters of a round arch from `foot` up, through the wall from v0 to v1: a box to the springing and a cylinder over it."""
-    vm, dv = (v0 + v1) / 2, v1 - v0
-    return [(Matrix.Translation((cu, vm, (spring + foot) / 2)) @ Matrix.Diagonal((w, dv, spring - foot, 1)), 0.0),
-            (Matrix.Translation((cu, vm, spring)) @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Diagonal((1, 1, dv, 1)), w / 2)]
-
-
 def body(M, house, windows, arches, doors):
     """The walls of a house as one block with its windows, arches and doors cut."""
     cuts = [(Matrix.Translation((x, (REVEAL - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((w, REVEAL + 0.5, h, 1)), 0.0) for (x, z, w, h, _f) in windows]
     for (cu, w, spring) in arches:
-        cuts += arch_cuts(cu, w, spring, -0.5, -0.5, 0.5)
+        cuts += kit.arch_cuts(cu, w, spring, -0.5, -0.5, 0.5)
     cuts += [(Matrix.Translation((cu, 0.1, (h - 0.5) / 2)) @ Matrix.Diagonal((w, 0.6, h + 0.5, 1)), 0.0) for (cu, w, h) in doors]
-    cut_block(house.name + "_body", M["wash"], house.frame, house.u0, house.u1, 0.0, D, -0.6, house.h, cuts)
-
-
-def arch_ring(b, M, cu, w, spring, rng, keystone=True, foot=0.9):
-    """The painted ring of an arch, its jambs from `foot` and its keystone."""
-    r = w / 2
-    pts, out = arch_points(cu, spring, r), arch_points(cu, spring, r + 0.22)
-    for (ua, za), (ub, zb), (oa, ya), (ob, yb) in zip(pts, pts[1:], out, out[1:]):
-        b.quad(M["paint"], [(ua, -0.006, za), (oa, -0.006, ya), (ob, -0.006, yb), (ub, -0.006, zb)])
-    for s in (-1, 1):
-        b.box(M["paint"], cu + min(s * r, s * (r + 0.22)), cu + max(s * r, s * (r + 0.22)), -0.006, 0.0, foot, spring)
-    if keystone:
-        b.box(M["paint"], cu - 0.16, cu + 0.16, -0.06, 0.0, spring + r - 0.05, spring + r + 0.3)
+    kit.cut_block(house.name + "_body", M["wash"], house.frame, house.u0, house.u1, 0.0, D, -0.6, house.h, cuts)
 
 
 def shop_front(b, M, house, arches, rng):
@@ -243,7 +190,7 @@ def shop_front(b, M, house, arches, rng):
         for z0, z1 in ((0.15, 0.75), (0.9, 1.5), (1.65, spring - 0.1)):
             b.box(M["door"], u0, u1, 0.37, 0.42, z0, z1)
         b.sphere(M["iron"], (cu + s * 0.1, 0.36, 1.05), 0.035)
-    arch_ring(b, M, cu, w, spring, rng)
+    kit.arch_ring(b, M, cu, w, spring, rng)
     b.box(M["stone"], -house.w / 2 + 0.35, -house.w / 2 + 0.85, -0.03, 0.0, 1.55, 1.85)            # a plaque by the arch
     aw0, aw1 = g - 0.25, g - 0.85
     for k in range(10):                                                                             # the awning, a little bellied
@@ -257,7 +204,7 @@ def shop_front(b, M, house, arches, rng):
         b.quad(M["awning"], [(u, -1.5, aw1), (u + du, -1.5, aw1), (u + du, -1.5, aw1 - 0.18), (u + du / 2, -1.5, aw1 - 0.26), (u, -1.5, aw1 - 0.18)])
     for s in (-1, 1):
         b.tube(M["iron"], (cu + s * (r + 0.3), -1.5, aw1), (cu + s * (r + 0.3), 0.0, aw0 + 0.1), 0.012, n=5)
-    lamp(b, M, house.w / 2 - 0.6, g)
+    kit.wall_lamp(b, M, house.w / 2 - 0.6, g)
 
 
 def store_front(b, M, house, arches, doors, rng):
@@ -265,7 +212,7 @@ def store_front(b, M, house, arches, doors, rng):
     cu, w, spring = arches[0]
     r = w / 2
     kit.plank_doors(b, M, M["store_door"], cu - r, cu + r, 0.40, 0.0, spring + r, rng)
-    arch_ring(b, M, cu, w, spring, rng)
+    kit.arch_ring(b, M, cu, w, spring, rng)
     b.box(M["stone"], cu - r - 0.1, cu + r + 0.1, -0.25, 0.4, -0.05, 0.04)
     du, dw, dh = doors[0]
     b.box(M["door"], du - dw / 2, du + dw / 2, 0.34, 0.40, 0.0, dh)
@@ -278,14 +225,7 @@ def store_front(b, M, house, arches, doors, rng):
     kit.potted(b, M, du - dw / 2 - 0.45, -0.35, 0.0, rng, 0.24, None)
     kit.potted(b, M, du + dw / 2 + 0.35, -0.3, 0.0, rng, 0.18)
     b.box(M["paint"], cu - r - 0.2, cu + r + 0.2, -0.02, 0.0, spring + r + 0.45, spring + r + 0.85)   # a painted board over the arch, for the store's name
-    lamp(b, M, cu + r + 0.5, house.ground_h)
-
-
-def lamp(b, M, u, g):
-    b.tube(M["iron"], (u, -0.02, g - 0.5), (u, -0.6, g - 0.4), 0.02)
-    b.tube(M["iron"], (u, -0.6, g - 0.4), (u, -0.6, g - 0.48), 0.012)
-    b.tube(M["iron"], (u, -0.6, g - 0.85), (u, -0.6, g - 0.5), 0.14, n=6, r2=0.08)
-    b.sphere(M["paint"], (u, -0.6, g - 0.78), 0.08)
+    kit.wall_lamp(b, M, cu + r + 0.5, house.ground_h)
 
 
 def bands(b, M, house):
@@ -345,11 +285,11 @@ def build_arch(M, A):
     rng = random.Random(A.seed)
     M = dict(M, wash=kit.plaster("wash_" + A.way, A.wash, seed=A.seed * 0.13), base=kit.plaster("base_" + A.way, BASE, seed=A.seed * 0.17, streaks=False))
     hw, r, d, spring, top = A.hw, A.r, A.d, A.spring, A.top
-    cut_block(A.way + "_body", M["wash"], A.frame, -hw, hw, 0.0, d, plan.ARCH_ZBOT, top, arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5),
+    kit.cut_block(A.way + "_body", M["wash"], A.frame, -hw, hw, 0.0, d, plan.ARCH_ZBOT, top, kit.arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5),
               moment=A.moment)
     b = kit.Builder(A.frame)
     foot = PAD                                                                                         # the arch opens on the quay
-    arch_ring(b, M, 0.0, A.gap, spring, rng, foot=foot + 1.2)
+    kit.arch_ring(b, M, 0.0, A.gap, spring, rng, foot=foot + 1.2)
     for s_ in (-1, 1):                                                                                 # the jambs' foot of stone, where the lane wears them
         b.box(M["stone"], s_ * r - (0.3 if s_ > 0 else 0), s_ * r + (0.3 if s_ < 0 else 0), -0.03, 0.0, foot - 0.2, foot + 1.2)
     b.box(M["base"], -hw, hw, -0.03, 0.0, plan.ARCH_ZBOT, foot + 0.9)
@@ -497,16 +437,19 @@ def blockout_material():
 
 
 # closer looks from the quay, three quarters to the houses: the west end and its arch, the cafe and the arch of seastair, the east store and the arch of
-# eaststair (the first frame's camera is the blockout's)
-VIEWS = [("_near", (-3.5, -43.0, 2.2), (-13.0, -21.0, 7.5)), ("_pier", (3.0, -37.0, 2.2), (12.5, -18.5, 6.5)), ("_east", (36.0, -38.0, 2.2), (44.5, -21.0, 5.0))]
+# eaststair, the corner house, the sheds (the first frame's camera is the blockout's); in B the corner house and the sheds, and the roofs of the sheds
+VIEWS = dict(A=[("_near", (-3.5, -43.0, 2.2), (-13.0, -21.0, 7.5)), ("_pier", (3.0, -37.0, 2.2), (12.5, -18.5, 6.5)), ("_east", (36.0, -38.0, 2.2), (44.5, -21.0, 5.0)),
+                ("_corner", (2.5, -33.0, 2.2), (-5.0, -17.0, 5.0)), ("_sheds", (22.0, -36.0, 2.6), (31.0, -18.0, 4.0))],
+             B=[("_corner", (-0.5, -25.0, 9.5), (-5.0, -16.5, 4.5)), ("_sheds", (22.0, -36.0, 2.6), (31.0, -18.0, 4.0)),
+                ("_roofs", (27.0, -29.0, 10.5), (32.5, -18.0, 4.0))])
 
 
-def render(out_png):
+def render(out_png, moment):
     sc = bpy.context.scene
     GL.scene(sc)
     sc.render.resolution_x, sc.render.resolution_y = 1600, 900
-    views = [(next(o for o in sc.objects if o.type == "CAMERA"), "")]
-    for suffix, at, to in VIEWS:
+    views = [(next(o for o in sc.objects if o.type == "CAMERA"), "")] if moment == "A" else []
+    for suffix, at, to in VIEWS[moment]:
         cam = bpy.data.objects.new(suffix, bpy.data.cameras.new(suffix))
         cam.data.lens = 26
         sc.collection.objects.link(cam)
@@ -528,17 +471,20 @@ def build_art():
         build_arch(M, arch)
     build_passage(M)
     build_quay(M)
+    second.build(M, BASE, REVEAL, FRAME, WIN_W)
 
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     blockout, out_png = os.path.abspath(args[0]), os.path.abspath(args[1])
+    moment = args[2] if len(args) > 2 else "A"
+    other = "_B" if moment == "A" else "_A"
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=blockout)
     mb = blockout_material()
     for ob in list(bpy.context.scene.objects):
         name = ob.name.split(".")[0]
-        if ob.type == "MESH" and (name.endswith("_B") or name.startswith("collider")):   # the look test is of A; the colliders are what the art replaces
+        if ob.type == "MESH" and (name.endswith(other) or name.startswith("collider")):   # one moment at a time; the colliders are what the art replaces
             bpy.data.objects.remove(ob)
         elif ob.type == "MESH":
             ob.data.materials.clear(); ob.data.materials.append(mb)
@@ -546,9 +492,12 @@ def main():
     clear_blockout_arches(blockout)
     clear_blockout_props(blockout)
     build_art()
-    render(out_png)
-    if len(args) > 2:
-        bpy.ops.wm.save_as_mainfile(filepath=args[2])
+    for ob in list(bpy.context.scene.objects):                       # the art of the other moment
+        if ob.get("moment") == {"A": "B", "B": "A"}[moment]:
+            bpy.data.objects.remove(ob)
+    render(out_png.replace(".png", "_b.png") if moment == "B" else out_png, moment)
+    if len(args) > 3:
+        bpy.ops.wm.save_as_mainfile(filepath=args[3])
 
 
 if __name__ == "__main__":       # run by Blender as the script; imported by tools/art/export.py

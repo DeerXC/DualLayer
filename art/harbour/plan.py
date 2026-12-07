@@ -11,6 +11,28 @@ HOUSES = dict(quay_west=dict(x0=-20.5, x1=-15.0, front_y=-22.19, eave=14.47),
               quay_pier=dict(x0=6.5, x1=12.2, front_y=-19.31, eave=10.0),
               quay_east=dict(x0=44.0, x1=49.5, front_y=-23.77, eave=6.8))
 
+# the houses whose flat roof is walked (lots.QUAY_ROW walk, the second street): x0, x1, the y of the front-centre, the roof over the sea, the floors; the
+# arch of their ground floor (spec.PROCIDA arch: as wide as the house leaves, its head under the first floor, its doors at its back) and the parapet of a
+# walked roof (spec.PROCIDA walk_parapet: on the line of the edge, none on the back, which is the lane)
+ROOF_HOUSES = dict(corner=dict(x0=-6.6, x1=-3.3, front_y=-20.19, roof=7.3, storeys=2),
+                   sea_roof=dict(x0=18.0, x1=22.6, front_y=-19.603, roof=7.2, storeys=2))
+HOUSE_D = 8.5
+DOOR_ARCH = dict(width=2.2, depth=1.0, head=0.3, margin=1.6)        # the arch is no wider than the house less `margin`
+WALK_PARAPET = dict(h=0.7, thick=0.22, coping=0.12)
+
+# the boat sheds (spec.SHEDS): x0, x1, the y of the front-centre; their depth and the roof every one of them has (spec.SHEDROOF_Z), the second street
+SHEDS = dict(shed1=dict(x0=23.0, x1=28.0, front_y=-20.036), shed2=dict(x0=28.4, x1=33.4, front_y=-20.686), shed3=dict(x0=33.8, x1=38.6, front_y=-21.523))
+SHED_D, SHEDROOF_Z = 7.0, 5.3
+
+# B: what the storm left of the corner house and the second and third sheds (spec.CORNER, SHED2_FALL, EAST_SHED_RAMP, RUINS; parts/ruins.py), in the frame
+# of each (u from its middle, v from its front, z over the sea)
+CORNER = dict(floor1=4.3, ledge=1.7)
+SHED2_FALL = 1.1
+EAST_SHED_RAMP = dict(v0=-3.6, v1=5.0, u0=0.0, u1=2.4)
+RUINS = dict(corner=dict(wall=0.4, foot=0.4, ramp=(-2.2, 5.2), side=2.9, stump=(3.8, 3.0), back=0.7),
+             shed2=dict(wall=0.3, foot=0.4, back=2.4, west=2.0, front=1.3, heap=1.5),
+             shed3=dict(wall=0.4, foot=0.4, west=(3.2, 2.2), inner=(0.8, 1.4)))
+
 # the houses on arches over the lanes from the quay (lots.arches, DESIGN 6.12): o the front-centre, t along the row, the gap between the two houses, the
 # springing of the arch and the top, the eaves of the houses west and east of it; `a_only` when it leans on a house that falls in B
 ARCHES = dict(passage_w=dict(o=(-8.111, -20.571), t=(0.992, 0.129), gap=3.068, spring=6.891, top=9.5, eaves=(12.699, 7.3), a_only=True),
