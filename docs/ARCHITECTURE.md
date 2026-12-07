@@ -110,7 +110,7 @@ The depth buffers have a depth view and a shader view, so full-screen passes can
 
 ## Device recovery
 
-When `Present` reports a lost device, `TownSession::RecoverDevice` destroys the `Gpu` object and builds everything again on a new device, at most five times. The town, the body and the camera live outside it and survive. F9 runs the same path for testing.
+When `Present` reports a lost device, `TownSession::RecoverDevice` destroys the `Gpu` object and builds everything again on a new device, at most five times. The static batch is baked again from the town then: `Models` keeps no copy of it on the CPU, only its squares. The town, the body and the camera live outside it and survive. F9 runs the same path for testing.
 
 ## The map tool
 

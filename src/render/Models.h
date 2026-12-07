@@ -20,7 +20,7 @@
 //            (render/StaticBatch.h), given once by SetStaticTown / SetStaticWater. The town's batch is sorted into
 //            squares of the ground; a pass draws only the squares its view can see (render/Culling.h): the camera,
 //            the shadow box, the circle of the lantern.
-//            The baked lists are kept on the CPU, so a new device after a lost one makes the buffers again by itself.
+//            Nothing of them is kept on the CPU: after a lost device Gpu::Init bakes and gives them again.
 // Light:     the sun of A and the moon of B cast shadows into a shadow map (an orthographic box that follows the
 //            camera, drawn with the same shaders and no pixel shader: render/ShadowMath.h), the lamps of the moment
 //            (render/Lights.h: the fixed lamps of the town and the moving ones, at most kMaxLamps chosen every frame)
@@ -207,14 +207,15 @@ class Models
     /// `vertices` are `vertexCount` vertices of 24 bytes each (the layout of MeshVertex: a place, then a unit normal).
     void SetFigure(int slot, const void* vertices, int vertexCount, const std::uint32_t* indices, int indexCount);
 
-    /// Fixed geometry that is not made of boxes (the polygons of the town: scene/Town.h), baked by its owner, one mesh
-    /// per layer (copied): joined to the static batch of that layer and sorted into squares of `cellSize` metres
-    /// (0: one square, nothing culled). Call it once (it survives a lost device).
-    void SetStaticTown(const BatchMesh& layerA, const BatchMesh& layerB, float cellSize);
+    /// Fixed geometry that is not made of boxes (the polygons of the town: scene/Town.h), baked by its owner: the static
+    /// batch of `layer`, sorted into squares of `cellSize` metres (0: one square, nothing culled) and put on the GPU.
+    /// Nothing of it is kept on the CPU but its squares: call it after Init, and again after a new device (Gpu::Init
+    /// does both). False when it could not be made.
+    bool SetStaticTown(int layer, BatchMesh mesh, float cellSize);
 
-    /// Water that does not move, baked by its owner, one mesh per layer (copied; scene/Town.h BakeWater): drawn in the
-    /// water pass, blended over what is behind it. Call it once (it survives a lost device).
-    void SetStaticWater(const BatchMesh& layerA, const BatchMesh& layerB);
+    /// Water that does not move, baked by its owner (scene/Town.h BakeWater), of `layer`: drawn in the water pass,
+    /// blended over what is behind it. After Init, as SetStaticTown.
+    bool SetStaticWater(int layer, const BatchMesh& mesh);
 
     /// The occlusion map of the hand-made town (scene/Town.h kArtMap): its red channel, kept as a one-channel texture
     /// and read as a value (linear, not sRGB), with mipmaps made on the GPU. An empty image (none, or it could not be
@@ -277,7 +278,6 @@ class Models
     bool CreateMeshes(int segments);
     bool CreateFigureBuffers();
     void UploadFigures(ID3D11DeviceContext* context);
-    bool CreateBatchBuffers();
     bool UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* vertexName, const char* indexName);
     bool CreateGpuMesh(Shape shape, const MeshData& data);
     bool CreateStates();
@@ -369,8 +369,6 @@ class Models
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
     std::array<Theme, 2> m_themes; // [0] = layer A, [1] = layer B (set by Init, changed by LoadThemes)
     DirectX::XMFLOAT4 m_lantern = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the circle of the lantern; w 0: none
-    std::array<BatchMesh, 2> m_townMesh;  // the polygons of the town of each layer (SetStaticTown)
-    std::array<BatchMesh, 2> m_waterMesh; // the water that does not move (SetStaticWater)
     std::array<GpuMesh, 2> m_waterBatch;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped

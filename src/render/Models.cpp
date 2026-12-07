@@ -397,8 +397,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     SetDebugName(m_frameBuffer.Get(), "Models.FrameCB");
     SetDebugName(m_objectBuffer.Get(), "Models.ObjectCB");
     SetDebugName(m_lampBuffer.Get(), "Models.LampsCB");
-    if (!CreateStates() || !CreateRippleResources() || !CreateMeshes(m_segments) || !CreateFigureBuffers() ||
-        !CreateBatchBuffers())
+    if (!CreateStates() || !CreateRippleResources() || !CreateMeshes(m_segments) || !CreateFigureBuffers())
     {
         Shutdown();
         return false;
@@ -1455,26 +1454,38 @@ Models::Theme Models::ThemeOf(int layer) const
     return m_themes[static_cast<std::size_t>(layer == 0 ? 0 : 1)];
 }
 
-void Models::SetStaticTown(const BatchMesh& layerA, const BatchMesh& layerB, float cellSize)
+// The baked town of one moment straight onto the GPU: sorted into squares, uploaded, and let go. Only its squares are
+// kept (the ranges and boxes the passes cull with); a lost device runs Gpu::Init again, which bakes the town again, so
+// a copy kept here would only hold the memory (it held about 90 MB for the two moments).
+bool Models::SetStaticTown(int layer, BatchMesh mesh, float cellSize)
 {
-    m_townMesh[0] = layerA;
-    m_townMesh[1] = layerB;
-    SortIntoCells(m_townMesh[0], cellSize);
-    SortIntoCells(m_townMesh[1], cellSize);
-    if (m_device)
+    static const char* const kNames[2][2] = {{"Models.Batch.A.VB", "Models.Batch.A.IB"},
+                                             {"Models.Batch.B.VB", "Models.Batch.B.IB"}};
+    const std::size_t l = layer == 0 ? 0 : 1;
+    SortIntoCells(mesh, cellSize);
+    if (!m_device || !UploadBatch(mesh, m_batch[l], kNames[l][0], kNames[l][1]))
     {
-        CreateBatchBuffers();
+        return false;
     }
+    if (!mesh.indices.empty())
+    {
+        // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
+        const double megabytes = static_cast<double>(mesh.vertices.size() * sizeof(BatchVertex) +
+                                                     mesh.indices.size() * sizeof(std::uint32_t)) /
+                                 (1024.0 * 1024.0);
+        DL_LOG_INFO("Models", "static batch %s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells",
+                    l == 0 ? "A" : "B", mesh.objects, mesh.indices.size() / 3, mesh.vertices.size(), megabytes,
+                    mesh.cells.size());
+    }
+    return true;
 }
 
-void Models::SetStaticWater(const BatchMesh& layerA, const BatchMesh& layerB)
+bool Models::SetStaticWater(int layer, const BatchMesh& mesh)
 {
-    m_waterMesh[0] = layerA;
-    m_waterMesh[1] = layerB;
-    if (m_device)
-    {
-        CreateBatchBuffers();
-    }
+    static const char* const kNames[2][2] = {{"Models.Water.A.VB", "Models.Water.A.IB"},
+                                             {"Models.Water.B.VB", "Models.Water.B.IB"}};
+    const std::size_t l = layer == 0 ? 0 : 1;
+    return m_device && UploadBatch(mesh, m_waterBatch[l], kNames[l][0], kNames[l][1]);
 }
 
 void Models::SetArtMap(const Image& image)
@@ -1570,36 +1581,6 @@ bool Models::UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* ve
     target.cells = baked.cells;
     SetDebugName(target.vertexBuffer.Get(), vertexName);
     SetDebugName(target.indexBuffer.Get(), indexName);
-    return true;
-}
-
-// The fixed boxes of each layer, baked into one immutable vertex and index buffer; the still water of each layer into
-// its own. Nothing to bake is not an error.
-bool Models::CreateBatchBuffers()
-{
-    static const char* const kNames[2][4] = {
-        {"Models.Batch.A.VB", "Models.Batch.A.IB", "Models.Water.A.VB", "Models.Water.A.IB"},
-        {"Models.Batch.B.VB", "Models.Batch.B.IB", "Models.Water.B.VB", "Models.Water.B.IB"}};
-    for (int layer = 0; layer < 2; ++layer)
-    {
-        const std::size_t l = static_cast<std::size_t>(layer);
-        const BatchMesh& baked = m_townMesh[l]; // the polygons of the town
-        if (!UploadBatch(baked, m_batch[l], kNames[layer][0], kNames[layer][1]) ||
-            !UploadBatch(m_waterMesh[l], m_waterBatch[l], kNames[layer][2], kNames[layer][3]))
-        {
-            return false;
-        }
-        if (!baked.indices.empty())
-        {
-            // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
-            const double megabytes = static_cast<double>(baked.vertices.size() * sizeof(BatchVertex) +
-                                                         baked.indices.size() * sizeof(std::uint32_t)) /
-                                     (1024.0 * 1024.0);
-            DL_LOG_INFO("Models", "static batch %s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells",
-                        layer == 0 ? "A" : "B", baked.objects, baked.indices.size() / 3, baked.vertices.size(),
-                        megabytes, baked.cells.size());
-        }
-    }
     return true;
 }
 
