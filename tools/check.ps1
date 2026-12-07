@@ -127,7 +127,7 @@ Write-Host "== 2. logic tests" -ForegroundColor Cyan
 if ($haveCl)
 {
     # WHY *>&1: run_tests.ps1 writes with Write-Host (the information stream); 2>&1 alone would collect none of its lines
-    $testArgs = @{}
+    $testArgs = @{ Quiet = $true } # one line for each test that passes; the whole output of one that fails
     if ($Quick) { $testArgs["Changed"] = $true } # WHY a hashtable: an array would pass "-Changed" as text, not as the switch
     $testOut = & .\tests\run_tests.ps1 @testArgs *>&1 | ForEach-Object { "$_" }
     $testExit = $LASTEXITCODE
