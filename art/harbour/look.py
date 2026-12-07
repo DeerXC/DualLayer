@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gamelight as GL      # noqa: E402  (the folder of this script is only on the path from here)
 import kit                  # noqa: E402
 import plan                 # noqa: E402
+import office               # noqa: E402
 import second               # noqa: E402
 
 PAD = plan.QUAY_Z                  # the quay
@@ -489,6 +490,7 @@ def build_art():
     build_passage(M)
     build_quay(M)
     second.build(M, BASE, REVEAL, FRAME, WIN_W)
+    office.build(second.materials(M, BASE), REVEAL, FRAME)
 
 
 def main():

@@ -212,7 +212,7 @@ def office(mesh, moment, rng):
         mesh.box((0.5 * (x0 + x1), 0.5 * (y0 + y1), QUAY_Z + 0.01), (x1 - x0 - 2 * WALL, d - 2 * WALL, 0.02), 0.0, tuple(np.array(P['wood']) * 0.8))   # the floor of the ground floor
         k0, k1, a, b = O['desk']
         mesh.box((0.5 * (k0 + k1), y0 + 0.5 * (a + b), QUAY_Z + O['desk_h'] / 2), (k1 - k0, b - a, O['desk_h']), 0.0, P['wood'])                       # the desk
-    pitch = math.radians(25.0); ov = 0.3
+    pitch = math.radians(O['pitch']); ov = O['eave_out']
     hh = (0.5 * d + ov) * math.tan(pitch)
     ym = 0.5 * (y0 + y1)
     rcol = P['roof'][1]
@@ -229,7 +229,7 @@ def office(mesh, moment, rng):
         with mesh.part('wood'):
             mesh.box((0.5 * (d0 + d1), y0 - 0.1, QUAY_Z + 0.5 * O['door_h']), (d1 - d0 - 0.1, 0.6, O['door_h']), 0.0, (0.30, 0.23, 0.17))             # B: the door and a beam have fallen across the ground door
     glass = P['glass']
-    for (xa, za) in ((4.6, 1.9), (0.5, 1.9), (-1.0, 4.9), (4.7, 4.9)):        # windows on the south wall
+    for (xa, za) in O['windows']:                                            # windows on the south wall
         drawn(mesh, 'glass', (xa - 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za + 1.3), (xa - 0.5, y0 - 0.04, za + 1.3), glass, 0, 0.2, 0.3)
     lit_p = 0.1 if moment == 'A' else 0.17
     windows(mesh, (x1, y0), (x1, y1), np.array([1.0, 0.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)

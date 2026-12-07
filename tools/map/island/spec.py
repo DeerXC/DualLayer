@@ -123,11 +123,11 @@ QUAY_Z = 1.0
 # The pieces of hand-made art (docs/SLICE.md) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
 # the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws
-# (the heap of B, q1.heap); `bollards`, `lamps`: x of the props of
+# (the heap of B, q1.heap; the harbour office, q1.office); `bollards`, `lamps`: x of the props of
 # the quay whose posts go (a lamp's light stays); `ao`: the occlusion map tools/art/export.py bakes beside the .glb.
 ART = dict(harbour=dict(glb='art/harbour.glb', ao='art/harbour_ao.png', houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
-                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap',),
+                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0)))
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)
@@ -165,7 +165,9 @@ HEAP = dict(x0=-10.0, x1=-5.0, height=3.0)           # the heap of wreck across 
 OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               door=(-2.4, -1.0), door_h=2.2,              # the door of the ground floor: open in A, a fallen beam across it in B
               upper=(1.8, 3.2), sill=2.8, slab=0.3,       # the upper door: its sill is 2.8 m over the quay; a shutter in A
-              desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9)     # x0, x1, depth from the south wall (y0, y1)
+              desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9,     # x0, x1, depth from the south wall (y0, y1)
+              pitch=25.0, eave_out=0.3,                   # the roof: degrees, and how far it overhangs every wall
+              windows=((4.6, 1.9), (0.5, 1.9), (-1.0, 4.9), (4.7, 4.9)))   # on the south wall: x of the middle and the sill over the sea, 1.0 x 1.3 m
 CRATE = dict(head_x=7.4, stop_x=2.5, half=0.6)          # T2: the crate of A (the stone of B, 1.2 m) slides along the old cradle to the foot of the upper door
 PIER_GAP = 4.6                                           # T3: the last metres of the pier that B has lost (more than any jump)
 PIER_LEN = 12.5                                         # the pier is 12.5 m: its end in A is 4.4 m short of the mole, more than any jump, so that the basin

@@ -116,7 +116,11 @@ def objects(t, blds, moment, sh):
     if moment == 'A':
         roofs.crate_ladder(m, tagged['shed2'], np.random.default_rng(33))
         roofs.net_rack(m, shed, np.random.default_rng(33))
-    q1.office(m, moment, np.random.default_rng(5))
+    if 'office' in art_replaces('pieces'):
+        with m.collider():
+            q1.office(m, moment, np.random.default_rng(5))
+    else:
+        q1.office(m, moment, np.random.default_rng(5))
     q1.hut_and_winch(m)
     if moment == 'B':
         if 'heap' in art_replaces('pieces'):
