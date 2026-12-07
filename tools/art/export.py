@@ -16,7 +16,7 @@ blockout is not needed); a preview is for looking, never for committing.
 
 Occlusion: the meshes of a piece whose material takes the map (its "occlusion", kit.MAPPED: walls, the undersides of the eaves, steps, doors) are
 unwrapped into one space ("occlusion": smart projection, every island brought to one scale, all packed together), and Cycles bakes the ambient occlusion
-of the scene into the piece's map, as many pixels a side as its surface needs at about TEXEL (a power of two; one grey channel, linear: a value, not a
+of the scene into the piece's map, as many pixels a side as its surface needs at about its texel (spec.ART_MAP; a power of two; one grey channel, linear: a value, not a
 colour; town/png.py). A mesh is baked with only what stands in its moments (PASSES): a ruin of B and the house of A it replaces fill the same space,
 and each would black out the other. The meshes of both moments see only what is in both: their one map is right in either. The other meshes (leaves,
 louvres, iron: finer than its pixels) have no texture coordinates, and the game gives them none of it. With BLOCKOUT (the .glb of `dlmap export-area`
@@ -34,12 +34,12 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "map", "town"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "map", "island"))
 import png  # noqa: E402  (tools/map/town/png.py: the same writer and reader as the cooker's)
+import spec as plan  # noqa: E402  (tools/map/island/spec.py ART_MAP: the texel of a piece and the sides of its map, the cooker's budget too)
 
 MOMENTS = ("A", "B", "AB")
-TEXEL = 0.03              # UNITS: metres a pixel of a piece's map, about (its side is the nearest power of two: 0.02 to 0.04)
-AO_SIDES = (256, 4096)    # UNITS: pixels: the smallest and the largest side of a piece's map
-UV_FILL = 0.6             # the part of a map that packed islands cover, about: a map is made larger by this to keep TEXEL
+UV_FILL = 0.6             # the part of a map that packed islands cover, about: a map is made larger by this to keep the texel
 AO_DISTANCE = 1.5         # UNITS: metres: how far a surface looks for what hides the sky (a window's reveal, the eave over a wall, the quay at a foot)
 AO_SAMPLES = 128          # rays a pixel: fewer leave grain in the map
 AO_MARGIN = 16            # UNITS: pixels: each island bleeds this far into the empty space round it, so the smaller mips do not mix in the empty space (bleed)
@@ -134,13 +134,15 @@ def unwrap(baked, side):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def side_for(meshes):
-    """The side of the map of a piece: the power of two nearest (as a ratio) to the side that gives TEXEL over its surface (UV_FILL of the map
-    covered), in AO_SIDES. Nearest, not the next one up: rounding up gave one piece 4096 and the town's map 8192 a side, four times the memory."""
+def side_for(meshes, texel):
+    """The side of the map of a piece: the power of two nearest (as a ratio) to the side that gives `texel` metres a pixel over its surface (UV_FILL of
+    the map covered), in spec.ART_MAP piece_sides. Nearest, not the next one up: rounding up gave one piece 4096 and the town's map 8192 a side, four
+    times the memory."""
     area = sum(p.area for ob in meshes for p in ob.data.polygons)
-    want = math.sqrt(area / UV_FILL) / TEXEL
+    want = math.sqrt(area / UV_FILL) / texel
     side = 2 ** round(math.log2(max(want, 1.0)))
-    return min(max(side, AO_SIDES[0]), AO_SIDES[1]), area
+    low, high = plan.ART_MAP["piece_sides"]
+    return min(max(side, low), high), area
 
 
 def bake_occlusion(baked, path, side):
@@ -275,7 +277,7 @@ def main():
             if os.path.exists(ao_png):
                 os.remove(ao_png)                               # a preview has no map: one left from a bake would be read with meshes it does not fit
         else:
-            side, area = side_for(maps)
+            side, area = side_for(maps, plan.ART_MAP["texel_of"].get(name, plan.ART_MAP["texel"]))
             unwrap(maps, side)
             bake_occlusion(maps, ao_png, side)                  # every mesh of the scene occludes; only this piece's are written
             lap("%s: %d m2, %d px baked" % (name, area, side))

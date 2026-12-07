@@ -1532,7 +1532,9 @@ bool Models::CreateArtMap(const std::uint8_t* grey, UINT width, UINT height)
     context->GenerateMips(view.Get());
     SetDebugName(texture.Get(), "Models.Art.Map");
     m_artMap = view;
-    DL_LOG_INFO("Models", "occlusion map: %u x %u", width, height);
+    // one byte a texel and a third more for the mips (the budget of tools/map/island/spec.py ART_MAP)
+    DL_LOG_INFO("Models", "occlusion map: %u x %u, %.1f MB with its mips", width, height,
+                static_cast<double>(width) * height * 4.0 / 3.0 / (1024.0 * 1024.0));
     return true;
 }
 

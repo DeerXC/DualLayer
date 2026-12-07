@@ -151,6 +151,11 @@ def art_of(out, mats):
     maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.png for `dlt.write` to put beside the town file."""
     pieces = [p for area in spec.ART.values() for p in art.baked(ROOT / area["baked"])]
     rows, meshes = art.atlas(pieces)
+    sides = [png.read_grey(ao).shape[0] for _n, _m, ao in pieces if ao is not None]
+    if sides:
+        side, filled, mb = art.budget(sides)
+        print("art: occlusion map %d x %d for %d pieces, %.0f%% filled, %.1f MB on the GPU (budget %d a side)" % (
+            side, side, len(sides), 100 * filled, mb, spec.ART_MAP["side"]))
     for m in meshes:
         material = int(mats.many([m.role], [m.albedo])[0])
         out.art.append((m.moment, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), material, to_game(m.positions), to_game(m.normals), m.uvs,

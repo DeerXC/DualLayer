@@ -5,7 +5,8 @@ stay as colliders (world.objects); these meshes are drawn only (the town file's 
 
 The town has one occlusion map (Town.h kArtMap): `atlas` packs the maps of every piece into it, each a power of two square in a square of a power of two
 (a quadtree: the largest first, each into the smallest free square it fits, split into four until it is its size, so nothing is wasted while the sides
-add up), and moves each mapped mesh's coordinates into its square.
+add up), and moves each mapped mesh's coordinates into its square. Its side is held to spec.ART_MAP side: past it the build stops, as the next power of
+two would take four times the memory; `budget` says how full the map is, printed with every build.
 
 glTF is y up and right-handed; Blender wrote the island's (x, y, z) as (x, z, -y), so the island's point is (x, -z, y) of the file (a turn, so the winding
 is kept). A node's moments are its extras' "moment" (A, B or AB), a material's colour its extras' "albedo" (sRGB) and its sides glTF's doubleSided; the
@@ -22,6 +23,7 @@ from . import png
 
 import dlt
 from island import mesh as M
+from island import spec
 
 # the role of a material of the kit, by the start of its name (the first that matches)
 ROLE_OF = (("wash", "plaster"), ("base", "plaster"), ("tile", "roof"), ("roof", "roof"), ("pot", "roof"), ("step", "stone"), ("stone", "stone"), ("rubble", "stone"), ("terrace", "stone"),
@@ -142,12 +144,15 @@ def baked(folder):
     return out
 
 
-def pack(sides):
-    """Places squares of power-of-two `sides` in one square: (its side, [(x, y) of each, in pixels from the top left])."""
+def pack(sides, limit=None):
+    """Places squares of power-of-two `sides` in one square: (its side, [(x, y) of each, in pixels from the top left]). A side over `limit` is refused."""
     order = sorted(range(len(sides)), key=lambda k: -sides[k])
     total = 1
     while total * total < sum(s * s for s in sides) or total < max(sides, default=1):
         total *= 2
+    if limit is not None and total > limit:
+        raise ArtError("the occlusion maps of the pieces (%d pixels) need a map of %d a side, over the budget of %d (spec.ART_MAP side): bake some pieces at a "
+                       "coarser texel (texel_of), or compress the map" % (sum(s * s for s in sides), total, limit))
     free = [(0, 0, total)]
     at = [None] * len(sides)
     for k in order:
@@ -164,6 +169,12 @@ def pack(sides):
     return total, at
 
 
+def budget(sides):
+    """The town's map for pieces' maps of `sides`: (its side, the part of it they fill, its megabytes on the GPU as R8 with its mips (a third more))."""
+    total, _at = pack(sides)
+    return total, sum(s * s for s in sides) / float(total * total), total * total * 4 / 3 / 2 ** 20
+
+
 def atlas(pieces):
     """The town's one occlusion map of `pieces` (from `baked`, of every area): (grey rows, the meshes with their coordinates moved into it)."""
 
@@ -171,7 +182,7 @@ def atlas(pieces):
     for name, _m, grey in maps:
         if grey.shape[0] != grey.shape[1]:
             raise ArtError("the map of %s is not square" % name)
-    total, at = pack([grey.shape[0] for _n, _m, grey in maps])
+    total, at = pack([grey.shape[0] for _n, _m, grey in maps], spec.ART_MAP["side"])
     rows = np.full((total, total), 255, np.uint8)                               # white: no occlusion where no piece is
     moved = {}
     for (name, meshes, grey), (x, y) in zip(maps, at):

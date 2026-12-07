@@ -83,7 +83,7 @@ One shape, two users: a building made by hand from here on has its solids writte
 
 Occlusion deviates from the first plan too, which baked it into vertex colours: tried on the slice, a wall of a few large triangles took the dark of its window corners over its whole face, and splitting every edge to 0.5 m gave 308,000 triangles (from 40,000) and still blotched. A map over a second UV set is the way engines bake light for static meshes, and it is the texture path the trim sheet needs anyway.
 
-The `.glb` and the map are committed (about 4.5 MB each) and hashed into the town's source (`dlmap.py source_hash`); the town file is built from them without Blender, locally and in CI. The town has one occlusion map: a second piece needs its map packed beside the first and its coordinates moved there (`town.art_of` refuses two for now).
+The `.glb` and the map are committed (about 4.5 MB each) and hashed into the town's source (`dlmap.py source_hash`); the town file is built from them without Blender, locally and in CI. The town has one occlusion map, the pieces' maps packed into it (`art.atlas`), and a budget for it in `spec.ART_MAP`, read by the export and the cooker: a piece is baked at about 3 cm a pixel (`texel`; `texel_of` gives a piece its own, for a house of the middle town that needs less), and the town's map is never more than 8192 a side (85 MB with its mips as R8); past it the build stops, since the next power of two is four times the memory. Every build prints the map's side, how full it is and its megabytes; the harbour fills 81% of 4096. At 3 cm about twelve more pieces the size of the row fit under the budget; past that, a coarser texel for the middle town or a compressed map (BC4, half a byte a texel).
 
 ### 3. Engine
 
