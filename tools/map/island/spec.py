@@ -39,6 +39,9 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                               clear=3.4,       # the springing of the arch over the highest point of the lane under it: a head (1.72 m) over a jump (1.5 m) and a hand
                               over=0.7,        # the wall over the crown of the arch, at the least
                               overlap=0.2,     # into the houses on each side, so that no slit shows where their walls are not parallel
+                              pier=0.4,        # on a side whose house is lower than the crown, the house over the lane is this much wider than the gap: a pier over the
+                                               # lower roof that takes the thrust of the arch, where 0.2 m of wall beside the ring could not. No wider: at 0.5 m its
+                                               # top is a run-up from which the maximal body jumps to the roofs east of the sea stair and into the net loft (route)
                               join=1.0),       # a gap of no more than this between two houses of the grammar, with no lane in it, is closed by a shared wall
                shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
 TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's): what a nest under a roof sits on

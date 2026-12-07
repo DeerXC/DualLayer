@@ -321,7 +321,8 @@ def lane_arch(mesh, a):
     ring round the arch on the front."""
     o, t, n = a['o'], a['t'], a['n']
     t3, n3, up = np.array([*t, 0.0]), np.array([*n, 0.0]), np.array([0.0, 0.0, 1.0])
-    hw = a['gap'] / 2 + G['lane_arch']['overlap']
+    hws = {-1.0: a['gap'] / 2 + a['sides'][0], 1.0: a['gap'] / 2 + a['sides'][1]}           # how far the block goes west and east of the middle of the gap
+    hw = hws[1.0]
     depth, top = a['depth'], a['top']
     col = G['colours'][np.random.default_rng(a['seed']).integers(0, len(G['colours']))]
 
@@ -331,8 +332,8 @@ def lane_arch(mesh, a):
     with mesh.part('plaster'):
         if a['kind'] == 'wall':
             for v, want in ((0.0, -n3), (depth, n3)):
-                out_quad(mesh, at(-hw, v, a['zbot']), at(hw, v, a['zbot']), at(hw, v, top), at(-hw, v, top), col, want)
-            out_quad(mesh, at(-hw, 0.0, top), at(hw, 0.0, top), at(hw, depth, top), at(-hw, depth, top), tone(P['flat'], 1.05), up, k=0.9)
+                out_quad(mesh, at(-hws[-1.0], v, a['zbot']), at(hw, v, a['zbot']), at(hw, v, top), at(-hws[-1.0], v, top), col, want)
+            out_quad(mesh, at(-hws[-1.0], 0.0, top), at(hw, 0.0, top), at(hw, depth, top), at(-hws[-1.0], depth, top), tone(P['flat'], 1.05), up, k=0.9)
             return
         spring, r = a['spring'], a['r']
         pts = arc(0.0, spring, r, 14)
@@ -340,7 +341,7 @@ def lane_arch(mesh, a):
             for (ua, za), (ub, zb) in zip(pts, pts[1:]):
                 out_quad(mesh, at(ua, v, za), at(ub, v, zb), at(ub, v, top), at(ua, v, top), col, want)
             for s in (-1.0, 1.0):
-                out_quad(mesh, at(s * r, v, spring), at(s * hw, v, spring), at(s * hw, v, top), at(s * r, v, top), col, want)
+                out_quad(mesh, at(s * r, v, spring), at(s * hws[s], v, spring), at(s * hws[s], v, top), at(s * r, v, top), col, want)
         for (ua, za), (ub, zb) in zip(pts, pts[1:]):                                        # the vault, seen from the lane
             mid = np.array([0.5 * (ua + ub), 0.5 * (za + zb) - spring])
             want = t3 * -mid[0] + up * -mid[1]
@@ -348,8 +349,8 @@ def lane_arch(mesh, a):
         for s, eave in zip((-1.0, 1.0), a['eaves']):                                       # a side over a lower house beside it
             if eave < top - 0.05:
                 z0 = max(eave, spring)
-                out_quad(mesh, at(s * hw, 0.0, z0), at(s * hw, depth, z0), at(s * hw, depth, top), at(s * hw, 0.0, top), col, t3 * s)
-    outline = [o + t * -hw, o + t * hw, o + t * hw + n * depth, o + t * -hw + n * depth]
+                out_quad(mesh, at(s * hws[s], 0.0, z0), at(s * hws[s], depth, z0), at(s * hws[s], depth, top), at(s * hws[s], 0.0, top), col, t3 * s)
+    outline = [o + t * -hws[-1.0], o + t * hw, o + t * hw + n * depth, o + t * -hws[-1.0] + n * depth]
     skip = tuple(k for k, eave in ((3, a['eaves'][0]), (1, a['eaves'][1])) if eave >= top - 0.05)
     roof_terrace(mesh, outline, [0, 1, 2, 3], top, col, skip=skip)
     with mesh.part('plaster', False):                                                      # the ring round the arch, a little proud of the front

@@ -81,7 +81,8 @@ class Arch:
         self.o, self.t, self.gap, self.spring, self.top = p["o"], p["t"], p["gap"], p["spring"], p["top"]
         self.eaves = {-1: p["eaves"][0], 1: p["eaves"][1]}
         self.moment = "A" if p["a_only"] else "AB"
-        self.hw, self.r, self.d = p["gap"] / 2 + plan.ARCH_OVERLAP, p["gap"] / 2, plan.ARCH_DEPTH
+        self.r, self.d = p["gap"] / 2, plan.ARCH_DEPTH
+        self.hw = {-1: self.r + p["sides"][0], 1: self.r + p["sides"][1]}                        # west and east of the middle: a pier over a lower house
         self.frame = Matrix.Translation((*self.o, 0.0)) @ Matrix.Rotation(math.atan2(self.t[1], self.t[0]), 4, "Z")
 
 
@@ -278,40 +279,53 @@ def build_house(M, house):
     b.objects(house.name, smooth=("leaf", "leaf_dark", "geranium", "bougainvillea"))
 
 
+def crown_line(A, side):
+    """Whether the string course over the crown of an arch runs over the pier on that side: it does where the neighbour's eave is under it."""
+    return A.eaves[side] < A.spring + A.r + 0.32
+
+
 def build_arch(M, A):
     """A house on an arch over a lane (DESIGN 6.12): a block between its neighbours, the barrel vault through it, a painted ring and jambs of stone, a
     string course over the crown, quoins on a corner that stands free over a lower neighbour, a terrace on top behind a parapet on the front, the back and
-    each side whose neighbour is lower than the top, pots on the parapet and a lantern hung in the vault. Heights over the sea (its frame is at 0)."""
+    each side whose neighbour is lower than the top, pots on the parapet and a lantern hung in the vault. On a side whose neighbour is lower than the crown the
+    block stands out over that roof as a pier (plan.ARCHES sides), from the neighbour's eave up, so it never lies in the plane of the neighbour's front. Heights over
+    the sea (its frame is at 0)."""
     rng = random.Random(A.seed)
     M = dict(M, wash=kit.plaster("wash_" + A.way, A.wash, seed=A.seed * 0.13), base=kit.plaster("base_" + A.way, BASE, seed=A.seed * 0.17, streaks=False))
-    hw, r, d, spring, top = A.hw, A.r, A.d, A.spring, A.top
-    kit.cut_block(A.way + "_body", M["wash"], A.frame, -hw, hw, 0.0, d, plan.ARCH_ZBOT, top, kit.arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5),
+    (w, hw), r, d, spring, top = (A.hw[-1], A.hw[1]), A.r, A.d, A.spring, A.top
+    inner = r + plan.ARCH_OVERLAP                                                                      # the block between the neighbours' walls
+    kit.cut_block(A.way + "_body", M["wash"], A.frame, -inner, inner, 0.0, d, plan.ARCH_ZBOT, top, kit.arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5),
               moment=A.moment)
     b = kit.Builder(A.frame)
+    for side in (-1, 1):                                                                               # the piers over a lower neighbour's roof
+        if A.hw[side] > inner + 0.01:
+            u0, u1 = sorted((side * inner, side * A.hw[side]))
+            b.box(M["wash"], u0, u1, -0.03, d, A.eaves[side], top)             # a hair proud of the front, over a walked roof's parapet
+    wide = {side: A.hw[side] if crown_line(A, side) else inner for side in (-1, 1)}
     foot = PAD                                                                                         # the arch opens on the quay
     kit.arch_ring(b, M, 0.0, A.gap, spring, rng, foot=foot + 1.2)
     for s_ in (-1, 1):                                                                                 # the jambs' foot of stone, where the lane wears them
         b.box(M["stone"], s_ * r - (0.3 if s_ > 0 else 0), s_ * r + (0.3 if s_ < 0 else 0), -0.03, 0.0, foot - 0.2, foot + 1.2)
-    b.box(M["base"], -hw, hw, -0.03, 0.0, plan.ARCH_ZBOT, foot + 0.9)
+    b.box(M["base"], -inner, inner, -0.03, 0.0, plan.ARCH_ZBOT, foot + 0.9)
     crown = spring + r
     if crown + 0.5 < top - 0.15:
-        b.box(M["paint"], -hw, hw, -0.02, 0.0, crown + 0.32, crown + 0.5)                             # a string course over the crown, where there is room
+        b.box(M["paint"], -wide[-1], wide[1], -0.02, 0.0, crown + 0.32, crown + 0.5)                             # a string course over the crown, where there is room
     for side in (-1, 1):
         z, k = A.eaves[side] + 0.3, 0
         while z < top - 0.4:                                                                           # quoins on a corner over a lower neighbour
             reach = 0.38 if k % 2 == 0 else 0.25
-            edge = side * hw
+            edge = side * A.hw[side]
             b.box(M["paint"], min(edge, edge - side * reach), max(edge, edge - side * reach), -0.012, 0.0, z, z + 0.36)
             z += 0.4
             k += 1
-    kit.cornice(b, M, 2 * hw, top, steps=((0.08, 0.08), (0.14, 0.06), (0.20, 0.06)))
+    kit.cornice(b, M, w + hw, top, steps=((0.08, 0.08), (0.14, 0.06), (0.20, 0.06)), centre=(hw - w) / 2)
     par, ph = 0.2, 0.85                                                                                # the terrace: against a taller neighbour's wall no parapet
-    walls = [(-hw, hw, 0.0, par), (-hw, hw, d - par, d)]
-    walls += [(hw - par, hw, 0.0, d) if side > 0 else (-hw, -hw + par, 0.0, d) for side in (-1, 1) if A.eaves[side] < top]
+    walls = [(-w, hw, 0.0, par), (-w, hw, d - par, d)]
+    walls += [(hw - par, hw, 0.0, d) if side > 0 else (-w, -w + par, 0.0, d) for side in (-1, 1) if A.eaves[side] < top]
     for (u0, u1, v0, v1) in walls:
         b.box(M["wash"], u0, u1, v0, v1, top, top + ph)
         b.box(M["stone"], u0 - 0.03, u1 + 0.03, v0 - 0.03, v1 + 0.03, top + ph, top + ph + 0.07)
-    for u in (-hw + 0.5, 0.25, hw - 0.6):
+    for u in (-w + 0.5, 0.25, hw - 0.6):
         kit.potted(b, M, u + rng.uniform(-0.1, 0.1), 0.1, top + ph + 0.07, rng, 0.15, "geranium" if u < 0 else "bougainvillea")
     b.tube(M["iron"], (0.0, d / 2, crown - 0.02), (0.0, d / 2, crown - 0.6), 0.012, n=4)               # a lantern hung from the crown of the vault
     b.tube(M["iron"], (0.0, d / 2, crown - 1.0), (0.0, d / 2, crown - 0.6), 0.16, n=6, r2=0.1)
@@ -415,7 +429,7 @@ def clear_blockout_arches(blockout):
         kill = []
         for f in bm.faces:
             w = ob.matrix_world @ f.calc_center_median()
-            if any(-A.hw - 0.1 < c.x < A.hw + 0.1 and -1.2 < c.y < A.d + 0.3 and c.z > PAD + 0.4 for A in ARCHES for c in [A.frame.inverted() @ w]):
+            if any(-A.hw[-1] - 0.1 < c.x < A.hw[1] + 0.1 and -1.2 < c.y < A.d + 0.3 and c.z > PAD + 0.4 for A in ARCHES for c in [A.frame.inverted() @ w]):
                 kill.append(f)
                 continue
             if abs(w.x - P["x"]) < P["width"] / 2 + 0.05 and P["y0"] - 0.2 < w.y < P["y1"]:

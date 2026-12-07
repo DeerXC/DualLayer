@@ -140,7 +140,8 @@ def front_corner(b, side):
 
 def arches(t, blds):
     """Where the quay row is one mass (DESIGN 6.12): over each lane that leaves the quay between two of its buildings a house bridges the gap on an arch, `depth` metres back from
-    the front, its springing `clear` metres over the highest point of the lane under it and its top out of reach as a terrace's is (clear_roofs); a narrow gap between two houses of the
+    the front, its springing `clear` metres over the highest point of the lane under it and its top out of reach as a terrace's is (clear_roofs); `sides`: how far it goes past the
+    gap on each side (west, east), into the house there, or as a pier over it where that house is lower than the crown; a narrow gap between two houses of the
     grammar with no lane in it is closed by a shared wall. In the frame of each: o the front-centre, t along the row, v into the hill. Returns a list of dicts for procida.lane_arch."""
     G = spec.PROCIDA['lane_arch']
     H = t['Hc']
@@ -163,7 +164,7 @@ def arches(t, blds):
         hw = gap / 2 + G['overlap']
         poly = Polygon([o - u * hw, o + u * hw, o + u * hw + n * depth, o - u * hw + n * depth])
         foot = T.ground_min(H, poly, reach=0.0, hole=t.get('hole'))
-        item = dict(o=o, t=u, n=n, gap=gap, depth=depth, eaves=(a['eave'], b['eave']), b=not ({a.get('tag'), b.get('tag')} & set(spec.FALLEN_B)),
+        item = dict(o=o, t=u, n=n, gap=gap, depth=depth, eaves=(a['eave'], b['eave']), sides=(G['overlap'], G['overlap']), b=not ({a.get('tag'), b.get('tag')} & set(spec.FALLEN_B)),
                     seed=zlib.crc32(('%.1f %.1f' % tuple(o)).encode()), zbot=(a['pad'] if foot is None else min(foot, a['pad'])) - 0.3)
         if not lane:
             item.update(kind='wall', top=min(a['eave'], b['eave']))
@@ -174,7 +175,8 @@ def arches(t, blds):
         crown = spring + gap / 2
         need = [walk_top(t, poly, spec.PROCIDA['reach'])] + [c['eave'] for c in (a, b) if c.get('walk')]    # a roof that is walked beside it is walkable ground too
         need = max(z for z in need if z is not None) + ROOF_MARGIN
-        item.update(kind='arch', way=lane[0]['id'], spring=spring, r=gap / 2, top=max(crown + G['over'], need))
+        sides = tuple(G['pier'] if c['eave'] < crown else G['overlap'] for c in (a, b))       # a pier beside the ring where the house is lower than the crown
+        item.update(kind='arch', way=lane[0]['id'], spring=spring, r=gap / 2, top=max(crown + G['over'], need), sides=sides)
         out.append(item)
     return out
 
