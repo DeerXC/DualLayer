@@ -142,6 +142,7 @@ def make_town():
     out.start = 1                                                      # the game starts in B (docs/DESIGN.md 10.6)
     out.plan = plan_of(t, V, kinds, moments)
     art_of(out, mats)
+    out.grips = [((float(a[0]), float(z), float(a[1])), (float(b[0]), float(b[1])), MOMENT[m]) for a, b, z, m in q1.grips()]   # island (x, y) to the game's (x, z)
     return out
 
 

@@ -13,6 +13,9 @@
 //   3. what is a step stays a step: 0.40 m is walked up without a clamber
 //   4. a body that does not walk into the wall (standing against it, or walking along it) does not clamber
 //   5. the numbers: a clamber of 0 m is off, the settings are pulled into their range
+//   6. a grip (Player.h Grip): a marked ledge of 2.8 m is caught by a jump into it, the body hangs and then stands on the
+//      top; the same ledge unmarked, a marked ledge of 3.3 m, a walk into the marked ledge with no jump, and a grip of
+//      the other moment refuse it; Moments::GripAt finds a line in reach and at its height only
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -23,6 +26,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 namespace
 {
@@ -220,6 +224,81 @@ void TestNotWalkingInto()
     CHECK(along.clamberSeconds == 0.0f);
 }
 
+struct Catch
+{
+    float endY = 0.0f;
+    float endZ = 0.0f;
+    float seconds = 0.0f; ///< UNITS: seconds the climb lasted
+    bool hung = false;    ///< Hanging was true at some time
+    bool ended = false;
+};
+
+/// Walks along +z toward a ledge `h` high from z = 0 (marked when `grips` has a line on its edge) and presses the jump once
+/// at z = -1.0 (none when `jump` is false); `layer` is the moment the body is in.
+Catch Jump(float h, const std::vector<town::Grip>& grips, bool jump = true, int layer = 0)
+{
+    Scene s;
+    Block(s.mesh, -4.0f, 4.0f, 0.0f, h, 0.0f, 12.0f);
+    s.Finish();
+    town::Moments moments(&s.mesh, &s.mesh);
+    moments.SetGrips(&grips);
+    Player body;
+    body.SetTown(&moments);
+    body.SetSpawn({0.0f, 0.0f, -3.0f});
+    body.Respawn();
+    const Vec3 look{0.0f, 0.0f, 1.0f};
+    for (int i = 0; i < 30; ++i)
+    {
+        body.Update({}, look, layer, kDt);
+    }
+    Player::Input in;
+    in.moveForward = 1.0f;
+    bool pressed = false;
+    bool was = false;
+    Catch c;
+    for (int i = 0; i < static_cast<int>(3.0f / kDt); ++i)
+    {
+        in.jumpPressed = jump && !pressed && body.SolidFeet().z > -1.0f;
+        pressed = pressed || in.jumpPressed;
+        body.Update(in, look, layer, kDt);
+        if (body.Clambering())
+        {
+            c.seconds += kDt;
+            was = true;
+        }
+        c.hung = c.hung || body.Hanging();
+        c.ended = was && !body.Clambering();
+    }
+    c.endY = body.SolidFeet().y;
+    c.endZ = body.SolidFeet().z;
+    return c;
+}
+
+void TestGrips()
+{
+    const std::vector<town::Grip> at28{{{-4.0f, 2.8f, 0.0f}, {4.0f, 2.8f, 0.0f}, 3u}};
+    const Catch c = Jump(2.8f, at28);
+    CHECK(std::fabs(c.endY - 2.8f) < 0.03f && c.endZ > 0.1f); // on the top
+    CHECK(c.hung && c.ended);
+    CHECK(c.seconds > 1.0f && c.seconds < 1.2f);
+    CHECK(Jump(2.8f, {}).endY < 0.1f);                        // unmarked: closed to the jump
+    CHECK(Jump(2.8f, at28, false).endY < 0.1f);               // a walk does not catch a grip
+    const std::vector<town::Grip> at33{{{-4.0f, 3.3f, 0.0f}, {4.0f, 3.3f, 0.0f}, 3u}};
+    CHECK(Jump(3.3f, at33).endY < 0.1f);                      // over gripHeight
+    const std::vector<town::Grip> onlyB{{{-4.0f, 2.8f, 0.0f}, {4.0f, 2.8f, 0.0f}, 2u}};
+    CHECK(Jump(2.8f, onlyB, true, 0).endY < 0.1f);            // a grip of B in A
+    CHECK(std::fabs(Jump(2.8f, onlyB, true, 1).endY - 2.8f) < 0.03f); // and in B
+    // GripAt: in reach in plan, at the height of the line, past its ends only within reach
+    town::TriMesh none;
+    none.Build();
+    town::Moments m(&none, &none);
+    m.SetGrips(&at28);
+    CHECK(m.GripAt(0.0f, 2.8f, 0.3f, 0, 0.4f));
+    CHECK(!m.GripAt(0.0f, 2.8f, 0.6f, 0, 0.4f));
+    CHECK(!m.GripAt(0.0f, 2.5f, 0.0f, 0, 0.4f));
+    CHECK(m.GripAt(4.3f, 2.8f, 0.0f, 1, 0.4f) && !m.GripAt(4.5f, 2.8f, 0.0f, 1, 0.4f));
+}
+
 void TestSettings()
 {
     Player p;
@@ -229,6 +308,12 @@ void TestSettings()
     p.SetSettings(s);
     CHECK(p.GetSettings().clamberHeight <= 2.4f);
     CHECK(p.GetSettings().clamberSeconds >= 0.2f);
+    s.gripHeight = 9.0f;
+    s.gripSeconds = 0.0f;
+    p.SetSettings(s);
+    CHECK(p.GetSettings().gripHeight <= 3.2f && p.GetSettings().gripSeconds >= 0.4f);
+    s.gripHeight = 3.0f;
+    s.gripSeconds = 1.1f;
     s.clamberHeight = 0.0f;
     s.clamberSeconds = 0.6f;
     Player off;
@@ -258,6 +343,7 @@ int main()
     TestWallOverTheTop();
     TestStepIsNotClamber();
     TestNotWalkingInto();
+    TestGrips();
     TestSettings();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

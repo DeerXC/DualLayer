@@ -104,6 +104,7 @@ Not used: free physics, throwing, timers, combat, dialogue choices, an inventory
 
 - **Weight, not float.** Walk and sprint without stamina; one jump height; coyote time and a jump buffer.
 - **The clamber.** Walking into a ledge up to 2.0 m high with a top at least 0.5 m deep pulls the body up (about 0.6 s, no key). A jump adds nothing to it. No wall climbing.
+- **The grip.** The one place a jump matters: a ledge whose edge is marked (pale worn stone, iron rings) is caught by jumping into it, up to 3.0 m over where the jump began. The body hangs a moment, then pulls itself up (about 1.1 s). An unmarked ledge over 2.0 m stays closed, to the jump as well; the mark is the promise, so it is only put where a way is meant.
 - **Roofs.** Flat roofs and planks are walked; tiled roofs are not.
 - **Stairs** are walked without a jump (steps up to 0.45 m); the view eases over them.
 - **Camera:** 3.8 m behind, pulled in by walls.
@@ -302,6 +303,7 @@ A way is a street, stair, ramp, path, shore, roof or cave. The ways are data in 
 | up to 0.45 m | a step | kerbs, stairs |
 | 0.45 to 2.0 m | a ledge: climbed | garden walls, terraces, crates, low roofs |
 | 2.0 to 2.6 m | not used | nothing is built here |
+| 2.6 to 3.0 m, edge marked | a grip: jumped to | the few ledges a way is meant to climb (3.7) |
 | over 2.6 m, or no top | a wall: closed | house walls, cliffs, the heap |
 
 **What closes a way** is only what an island has on such an evening (a shut gate, nets hung across a passage, the high tide) or twelve years later (the heap, fallen houses, a buried stair, rotted timber).

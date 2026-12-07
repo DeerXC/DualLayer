@@ -66,6 +66,8 @@ void ApplyPlayerConfig(const Config& config, Player& player)
     settings.stepHeight = config.GetFloat("player", "step_height", settings.stepHeight);
     settings.clamberHeight = config.GetFloat("player", "clamber_height", settings.clamberHeight);
     settings.clamberSeconds = config.GetFloat("player", "clamber_seconds", settings.clamberSeconds);
+    settings.gripHeight = config.GetFloat("player", "grip_height", settings.gripHeight);
+    settings.gripSeconds = config.GetFloat("player", "grip_seconds", settings.gripSeconds);
     player.SetSettings(settings);
 }
 

@@ -4,7 +4,7 @@
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            moment, their kind and their material), the things that change (to push, to take, to give, to read), the
 //            overlooks, the lamps, the plan of both moments for the map, and the slots and big things (version 9: what
-//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind; 13: the art meshes. A change of the town is made in the map
+//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind; 13: the art meshes; 14: the grips. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
@@ -18,6 +18,7 @@
 //            nothing else of the stone path of the shader applies. BakeWater gives the water of A.
 // Art:       version 13: the meshes of the hand-made town (docs/SLICE.md), each with its own normals and the place of each vertex in
 //            the occlusion map (kArtMap, beside the file), drawn in the same batch (BakeLayer), never solid (their colliders are).
+// Grips:     version 14: the marked ledges (docs/DESIGN.md 3.7, scene/Moments.h Grip), the last section of the file.
 // Solid:     BuildMesh gives the TriMesh of one moment: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
@@ -40,7 +41,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 13;
+inline constexpr std::uint32_t kVersion = 14;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
@@ -295,6 +296,7 @@ class TownData
     std::vector<SlotDef> slots;        ///< where big things can be put down (scene/Carry.h)
     std::vector<BigDef> bigs;          ///< the big things, each on its home slot at the start
     std::vector<ArtMesh> art;          ///< the meshes of the hand-made town (version 13)
+    std::vector<Grip> grips;           ///< the marked ledges that a jump catches (version 14)
 
     /// True when an art mesh takes the occlusion map (kArtMap): the game then loads it.
     bool NeedsArtMap() const
@@ -478,7 +480,7 @@ class TownData
                 }
             }
         }
-        ok = ok && ParseSlots(r) && ParseArt(r);
+        ok = ok && ParseSlots(r) && ParseArt(r) && ParseGrips(r);
         for (const ThingDef& t : things)
         {
             bool found = t.after.empty();
@@ -600,6 +602,29 @@ class TownData
                 ok = ok && r.U32(index) && index < nv;
             }
             art.push_back(std::move(m));
+        }
+        return ok;
+    }
+
+    /// The grips (version 14): fewer than 256, each a level line of finite numbers, at least 0.2 m long, in one moment or
+    /// both.
+    template <class Reader>
+    bool ParseGrips(Reader& r)
+    {
+        std::uint32_t n = 0;
+        bool ok = r.U32(n) && n < 256u;
+        grips.reserve(ok ? n : 0u);
+        for (std::uint32_t i = 0; ok && i < n; ++i)
+        {
+            Grip g;
+            ok = r.F32(g.a.x) && r.F32(g.a.y) && r.F32(g.a.z) && r.F32(g.b.x) && r.F32(g.b.z) && r.U8(g.worlds) &&
+                 g.worlds >= 1 && g.worlds <= 3 && std::isfinite(g.a.x) && std::isfinite(g.a.y) && std::isfinite(g.a.z) &&
+                 std::isfinite(g.b.x) && std::isfinite(g.b.z);
+            g.b.y = g.a.y;
+            const float dx = g.b.x - g.a.x;
+            const float dz = g.b.z - g.a.z;
+            ok = ok && dx * dx + dz * dz >= 0.04f;
+            grips.push_back(g);
         }
         return ok;
     }

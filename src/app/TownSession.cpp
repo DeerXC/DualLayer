@@ -338,6 +338,8 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
         OverlayBatch::SetFace(loaded ? Face::Dot12 : Face::Small);
         DL_LOG_INFO("Main", "text: %s (%zu lines of Japanese)", loaded ? "Japanese" : "English", text::Lines().Rows().size());
     }
+    m_moments.SetGrips(&m_town.grips); // the marked ledges that a jump catches (scene/Player.h Grip)
+    m_plain.SetGrips(&m_town.grips);
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
     m_things.ApplyTo(m_plain);

@@ -78,6 +78,8 @@ int g_every = 0;               ///< every how many cells Way prints one (1 with 
 // a jump onto a ledge: the jump of the body less 0.15 m for the arc (the main path asks 1.2 m, optional routes 1.3 m:
 // docs/DESIGN.md 11). main() fails when the jump of the controller is less than this.
 constexpr float kClamber = 2.0f;  // the clamber of Player.h (clamberHeight)
+constexpr float kGrip = 3.0f;     // a jump that catches a marked ledge (Player.h gripHeight, Grip)
+constexpr float kGripReach = 0.75f; // UNITS: metres from the cell of the top to the grip line (half a cell to the face, and the diagonal)
 constexpr float kStep = 1.35f;
 // Maximal: the whole jump and more (Player::Settings::jumpHeight is 1.5 m; there is no climb). The solver's numbers are
 // above the controller's on purpose: a way round that the solver does not find is not there for the real body either
@@ -97,6 +99,7 @@ class Solver
     explicit Solver(const town::TownData& t, Body body = Body::Intended)
         : m_t(t), m_a(t.BuildMesh(0)), m_b(t.BuildMesh(1)), m_moments(&m_a, &m_b), m_max(body == Body::Maximal)
     {
+        m_moments.SetGrips(&t.grips);
         m_things.Init(t);
         m_things.ApplyTo(m_moments);
         m_carry.Init(t);
@@ -846,7 +849,8 @@ class Solver
                 Visit(n.i + di, n.j + dj, y, n.layer);
             }
         }
-        // the clamber: a ledge whose top is more than a step and at most 2.0 m over the cell, at least 0.5 m deep, where the whole body fits
+        // the clamber: a ledge whose top is more than a step and at most 2.0 m over the cell, at least 0.5 m deep, where the whole body fits;
+        // up to 3.0 m when the top lies on a grip (the jump that catches it)
         for (int dir = 0; dir < 4; ++dir)
         {
             const float ux = static_cast<float>(dir == 0) - static_cast<float>(dir == 1);
@@ -854,7 +858,8 @@ class Solver
             float y = 0.0f;
             const float nx = x + ux * kCell;
             const float nz = z + uz * kCell;
-            if (!Floor(nx, nz, n.y + kClamber, n.y + kStep + 0.05f, n.layer, y) || y <= n.y + 0.45f + 0.04f)
+            const bool clamber = Floor(nx, nz, n.y + kClamber, n.y + kStep + 0.05f, n.layer, y) && y > n.y + 0.45f + 0.04f;
+            if (!clamber && !(Floor(nx, nz, n.y + kGrip, n.y + kClamber, n.layer, y) && m_moments.GripAt(nx, y, nz, n.layer, kGripReach)))
             {
                 continue;
             }
@@ -1422,6 +1427,7 @@ int main(int argc, char** argv)
     }
     CHECK(kStep + 0.15f <= kBody.jumpHeight + 1.0e-4f); // the solver never jumps what the real body cannot
     CHECK(kClamber <= kBody.clamberHeight + 1.0e-4f);   // nor clambers what the real body cannot
+    CHECK(kGrip <= kBody.gripHeight + 1.0e-4f);         // nor catches a grip higher than it can
     Town(); // loaded here, once: the threads below only read it
     Tally intended;
     Tally maximal;

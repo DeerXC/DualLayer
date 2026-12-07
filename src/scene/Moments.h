@@ -8,6 +8,9 @@
 // Extra:     the things that change (scene/Things.h) and the big things (scene/Carry.h) add small solids to a moment
 //            (SetExtra, each to its own group): the boxes of their state now. They follow the same rule as the town's
 //            own triangles.
+// Grips:     the marked ledges of the town (version 14, docs/DESIGN.md 3.7): a line along the top of a ledge, in one
+//            moment or both. GripAt says whether a point lies on one; the same rule of the circle holds (in B a grip of
+//            A counts inside the circle, a grip of B outside it).
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_lantern.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -18,6 +21,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 
 namespace dl::town
@@ -41,6 +45,14 @@ struct Circle
 };
 
 /// The solid of the town in both moments, with the circle of the lantern.
+/// A marked ledge (docs/DESIGN.md 3.7): the line from a to b along its top edge (a.y == b.y, the top).
+struct Grip
+{
+    Vec3 a{};
+    Vec3 b{};
+    std::uint8_t worlds = 0; ///< bit 0: in A, bit 1: in B
+};
+
 class Moments
 {
   public:
@@ -70,6 +82,44 @@ class Moments
         m_group[static_cast<std::size_t>(group)][l] = meshes;
         m_extra[l] = m_group[0][l];
         m_extra[l].insert(m_extra[l].end(), m_group[1][l].begin(), m_group[1][l].end());
+    }
+    /// The grips of the town (TownData::grips). They must outlive this.
+    void SetGrips(const std::vector<Grip>* grips)
+    {
+        m_grips = grips;
+    }
+    /// True when a grip of `layer` passes within `reach` of (x, z) in plan, with its top within `level` of y.
+    bool GripAt(float x, float y, float z, int layer, float reach, float level = 0.1f) const
+    {
+        if (m_grips == nullptr || (layer != 0 && layer != 1))
+        {
+            return false;
+        }
+        for (const Grip& g : *m_grips)
+        {
+            if (std::fabs(g.a.y - y) > level)
+            {
+                continue;
+            }
+            const float ex = g.b.x - g.a.x;
+            const float ez = g.b.z - g.a.z;
+            const float len2 = ex * ex + ez * ez;
+            float t = len2 > 1.0e-8f ? ((x - g.a.x) * ex + (z - g.a.z) * ez) / len2 : 0.0f;
+            t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
+            const float dx = x - (g.a.x + ex * t);
+            const float dz = z - (g.a.z + ez * t);
+            if (dx * dx + dz * dz > reach * reach)
+            {
+                continue;
+            }
+            const bool inA = (g.worlds & 1u) != 0;
+            const bool inB = (g.worlds & 2u) != 0;
+            if (layer == 0 ? inA : (m_circle.Contains({x, y, z}) ? inA : inB))
+            {
+                return true;
+            }
+        }
+        return false;
     }
     /// Moves the centre `c` of a ball of radius `r` out of what is solid in `layer`. Returns how far it moved.
     float PushOut(Vec3& c, float r, int layer) const
@@ -301,5 +351,6 @@ class Moments
     std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: every group together
     std::array<std::array<std::vector<const TriMesh*>, 2>, 2> m_group; ///< [group][layer]
     Circle m_circle;
+    const std::vector<Grip>* m_grips = nullptr;
 };
 } // namespace dl::town

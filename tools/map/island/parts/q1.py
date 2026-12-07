@@ -283,6 +283,11 @@ def hut_and_winch(mesh):
         mesh.box((wx, wy, QUAY_Z + 1.06), (0.9, 0.12, 0.12), 0.0, (0.24, 0.22, 0.21))      # the handle, on the drum
 
 
+def grips():
+    """The marked ledges of the harbour (docs/DESIGN.md 3.7): ((x0, y0), (x1, y1), top z, moments) along the top edge of each. None yet."""
+    return []
+
+
 def town_lamps():
     """Lights of the town as (x, y, z, range, colour, intensity, flicker, moment): the street lamps of both moments, the strings of the fair (A), the office."""
     warm = (1.0, 0.76, 0.46)
