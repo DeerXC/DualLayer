@@ -45,11 +45,15 @@ HEAP_ROWS = ((-9.235, -5.166, -27.043, 0.893, 3.751),
              (-9.586, -5.258, -20.404, 0.893, 3.915))
 
 # the harbour office (spec.OFFICE, island/parts/q1.py office): its walls x0 to x1 and from y0 (the back edge of the quay) `depth` into the hill, `wall` thick,
-# the eave `height` over the quay; the ground door (x from, to; its height), the upper door (x from, to) whose sill is the floor of the upper room, `sill`
-# over the quay, that floor `slab` thick; the desk (x from, to; from, to the south wall's outer face) and its height; the roof's pitch and overhang; the
-# windows of the south wall (x of the middle, sill over the sea), 1.0 x 1.3 m
-OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6, door=(-2.4, -1.0), door_h=2.2, upper=(1.8, 3.2), sill=2.8, slab=0.3,
-              desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9, pitch=25.0, eave_out=0.3, windows=((4.6, 1.9), (0.5, 1.9), (-1.0, 4.9), (4.7, 4.9)))
+# the eave `height` over the quay; the ground door (x from, to; its height), the upper door (x from, to; its height) whose sill is the floor of the upper room,
+# `sill` over the quay, that floor `slab` thick; the landing in front of it (x from, to; out from the wall; thick); the stair of A (x of its foot, treads, out
+# from the wall, tread thickness), the first tread whose stub B keeps and the stub's length, the rail's height, the gate of A at the foot and the treads its
+# screen runs along; the hood over the upper door (x from, to; out from the wall; its top at the wall over the sill; pitch); the desk (x from, to; from, to the south
+# wall's outer face) and its height; the roof's pitch and overhang; the windows of the south wall (x of the middle, sill over the sea, height), 1.0 wide
+OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6, door=(-2.4, -1.0), door_h=2.6, upper=(4.4, 5.6), upper_h=2.4, sill=4.0, slab=0.3,
+              landing=(3.9, 6.1), landing_out=1.3, landing_t=0.25, stair_foot=-0.9, stair_n=20, stair_out=1.0, tread_t=0.22, stub_from=9, stub_out=0.25,
+              rail_h=1.0, gate_h=2.8, screen=8, hood=(3.6, 6.2), hood_out=1.9, hood_z=2.7, hood_pitch=20.0, desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9, pitch=25.0, eave_out=0.3,
+              windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))
 
 # the houses on arches over the lanes from the quay (lots.arches, DESIGN 6.12): o the front-centre, t along the row, the gap between the two houses, the
 # springing of the arch and the top, the eaves of the houses west and east of it, how far the block goes past the gap west and east (a pier over a house lower

@@ -19,7 +19,7 @@
 //      the stone is at the head of the slip
 //   5. Q1 with the real body: in A it walks to the gate, is refused without the list, takes the crew list from the desk, gives
 //      it, the gate opens in A and in B (the Alba at her berth and her deck in B, the mast outside gone), the deck is walked on
-//      and the log read (it is not there before); T2 with the real body: the push, the clamber onto the stone and over the sill of the upper door
+//      and the log read (it is not there before); T2 with the real body: the push, the clamber onto the stone, the jump that catches the grip of the landing, the upper door
 //   6. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.9): the crate becomes a stone of its height, the gate
 //      iron that stays as A left it, the crew list kept under the roof of the office
 //   7. the looks (tools/map/island/parts/looks.py): a part turns with its box; the crate, the crew list and the carving
@@ -305,6 +305,7 @@ struct World
 
     explicit World(const town::TownData& t) : a(t.BuildMesh(0)), b(t.BuildMesh(1)), moments(&a, &b)
     {
+        moments.SetGrips(&t.grips);
         things.Init(t);
         things.ApplyTo(moments);
         radius = Player().GetSettings().radius;
@@ -659,8 +660,9 @@ struct Run
         }
         return false;
     }
-    /// Walks into the wall beyond (x, z) for `seconds` (a clamber happens by itself); returns the height of the solid feet at the end.
-    float PushOn(float x, float z, float seconds)
+    /// Walks into the wall beyond (x, z) for `seconds` (a clamber happens by itself; `jump`: the jump is pressed in the first frame, which a grip
+    /// needs); returns the height of the solid feet at the end.
+    float PushOn(float x, float z, float seconds, bool jump = false)
     {
         for (int i = 0; i < static_cast<int>(seconds / kDt); ++i)
         {
@@ -669,6 +671,7 @@ struct Run
             const float d = std::max(0.01f, std::sqrt(dx * dx + dz * dz));
             Player::Input in;
             in.moveForward = 1.0f;
+            in.jumpPressed = jump && i == 0;
             body.Update(in, {dx / d, 0.0f, dz / d}, layer, kDt);
         }
         return body.SolidFeet().y;
@@ -705,10 +708,11 @@ const town::ThingBox* BoxOf(const town::ThingDef& d, int state, int layer)
 }
 
 /// The harbour office (tools/map/island/spec.py OFFICE): its south wall is on the back edge of the quay at z -19.6; the door of the ground floor is at x -2.4 to -1.0 and the
-/// upper door at x 1.8 to 3.2 (sill 2.8 m); the desk stands inside, near x 0.4.
+/// upper door at x 4.4 to 5.6, on a landing 1.3 m deep whose top (the sill, the floor of the upper room) is 4.0 m over the quay; the desk stands inside, near x 0.4.
 constexpr float kOfficeZ = -19.6f;
 constexpr float kDoorX = -1.7f;
-constexpr float kUpperX = 2.5f;
+constexpr float kUpperX = 5.0f;
+constexpr float kUpperY = 5.0f; // the floor of the upper room and of the landing (the quay is 1.0)
 
 /// The body walks along the quay to x (from the pier or from where it stands on the quay).
 bool AlongQuay(Run& r, float x)
@@ -802,14 +806,19 @@ void TestT2()
         // in A: along the quay to the crate at the head of the cradle, in front of the office, and push it along the rails
         CHECK(AlongQuay(r, hx) && r.WalkTo(hx, head->centre.z - 1.0f, 0.3f));
         CHECK(r.Use() == TR::Opened && r.world.things.Open(static_cast<std::size_t>(r.world.Find("crate"))));
-        // in B: the stone stands at the foot of the upper door; from the quay the body clambers onto it, then up into the door
+        // in A the crate stands in front of the landing, but the rail of A stands over its edge (and the grip is B's): a jump from the crate gets nowhere
+        CHECK(r.WalkTo(sx, head->centre.z - 3.0f, 0.3f));
+        CHECK(std::fabs(r.PushOn(sx, head->centre.z, 0.95f) - 2.2f) < 0.1f);
+        CHECK(r.PushOn(sx, kOfficeZ + 2.0f, 2.0f, true) < 2.4f);
+        // in B: the stone stands in front of the landing; from the quay the body clambers onto it, jumps, catches the marked edge of the landing,
+        // and walks in at the upper door
         r.layer = 1;
         CHECK(r.Fits(1));
-        CHECK(r.WalkTo(sx, kOfficeZ - 3.0f, 0.3f)); // a run at the stone: the clamber needs the speed of a walk into the ledge
-        const float onStone = r.PushOn(sx, kOfficeZ - 0.5f, 0.95f); // onto the stone and no further
+        CHECK(r.WalkTo(sx, head->centre.z - 3.0f, 0.3f)); // a run at the stone: the clamber needs the speed of a walk into the ledge
+        const float onStone = r.PushOn(sx, head->centre.z, 0.95f); // onto the stone and no further
         CHECK(std::fabs(onStone - 2.2f) < 0.1f); // on the stone, 1.2 m up, with no jump
-        const float inRoom = r.PushOn(kUpperX, kOfficeZ + 2.0f, 2.2f);
-        CHECK(std::fabs(inRoom - 3.8f) < 0.1f && r.body.SolidFeet().z > kOfficeZ + 0.2f); // over the sill, in the upper room
+        const float inRoom = r.PushOn(kUpperX, kOfficeZ + 2.0f, 2.5f, true);
+        CHECK(std::fabs(inRoom - kUpperY) < 0.1f && r.body.SolidFeet().z > kOfficeZ + 0.2f); // over the edge, through the door, in the upper room
         // the copy of the crew list in the upper room is read in B
         const town::ThingDef& copy = t.things[static_cast<std::size_t>(r.world.Find("office copy"))];
         CHECK(r.WalkTo(copy.handle.x - 0.2f, copy.handle.z - 0.6f, 0.4f));
@@ -827,8 +836,8 @@ void TestT2()
         Run quay(t);
         quay.layer = 1;
         quay.PlaceAt(t.spawn);
-        CHECK(AlongQuay(quay, kUpperX) && quay.WalkTo(kUpperX, kOfficeZ - 1.6f, 0.4f));
-        CHECK(quay.PushOn(kUpperX, kOfficeZ + 1.0f, 2.5f) < 1.5f); // the wall of 2.8 m is a wall: nothing to stand on
+        CHECK(AlongQuay(quay, kUpperX) && quay.WalkTo(kUpperX, kOfficeZ - 2.0f, 0.4f));
+        CHECK(quay.PushOn(kUpperX, kOfficeZ + 1.0f, 2.5f, true) < 1.5f); // the edge of the landing is 4.0 m over the quay: past the reach of a grip
     }
 }
 

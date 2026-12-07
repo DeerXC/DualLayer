@@ -98,18 +98,27 @@ def slice_plan():
     P += [quay_w, heap, quay_e, pier, pier_end, gangway, mole, slip, rocks, hut, hut_step, alba]
     E += [Edge('heap', 'passage', 'step', (-8.3, -21.6), 'A')]
 
-    # --- the harbour office (T2, Q1): the ground floor open in A (the desk), the upper room shuttered in A and reached in B only from the stone
+    # --- the harbour office (T2, Q1): the ground floor open in A (the desk); the upper room barred in A, and its landing shut off by the gate at the foot of the
+    # stair hung on the front (else a switch on it would give B's); in B (the stair fallen) it is reached only by the grip of its edge from the stone pushed in front of it
     o = spec.OFFICE
+    cr = spec.CRATE
+    upper = spec.QUAY_Z + o['sill']
     office_g = Platform('office_g', rect(o['x0'] + 0.4, o['y0'] + 0.4, o['x1'] - 0.4, o['y0'] + o['depth'] - 0.4), QUAY, H, 'room', name='the harbour office, ground floor')
-    office_u = Platform('office_u', rect(o['x0'] + 0.4, o['y0'] + 0.4, o['x1'] - 0.4, o['y0'] + o['depth'] - 0.4), spec.QUAY_Z + o['sill'], H, 'room', name='the harbour office, upper room')
-    stone = Platform('stone', rect(1.9, -20.85, 3.1, -19.65), 2.2, H, 'block', name='the crate of A, the stone of B, under the upper door', after='crate')
-    P += [office_g, office_u, stone]
+    office_u = Platform('office_u', rect(o['x0'] + 0.4, o['y0'] + 0.4, o['x1'] - 0.4, o['y0'] + o['depth'] - 0.4), upper, H, 'room', name='the harbour office, upper room')
+    la, lb = o['landing']
+    landing = Platform('landing', rect(la, o['y0'] - o['landing_out'], lb, o['y0']), upper, H, 'block', name='the landing of the upper door', contact=False)
+    sy = o['y0'] - cr['out']
+    stone = Platform('stone', rect(cr['stop_x'] - cr['half'], sy - cr['half'], cr['stop_x'] + cr['half'], sy + cr['half']), QUAY + 2 * cr['half'], H, 'block',
+                     name='the crate of A, the stone of B, in front of the landing', after='crate', contact=False)
+    P += [office_g, office_u, landing, stone]
     E += [Edge('quay_e', 'office_g', 'door', (-1.7, -19.4), 'A', name='the door (a fallen beam across it in B)'),
-          Edge('office_u', 'quay_e', 'drop', (2.8, -19.4), 'B', name='out of the upper door (shuttered in A)'),
-          Edge('quay_e', 'stone', 'climb', (2.5, -20.25), after='crate'), Edge('stone', 'office_u', 'climb', (2.5, -19.55), after='crate', name='over the sill, 1.6 m')]
+          Edge('quay_e', 'landing', 'wall', (o['stair_foot'] - 0.1, o['y0'] - 0.5), 'A', name='wall of the office, front: the gate at the foot of its stair is shut in A'),
+          Edge('landing', 'office_u', 'door', (0.5 * sum(o['upper']), o['y0'] + 0.2), 'B', name='the upper door (barred in A)'),
+          Edge('landing', 'quay_e', 'drop', (0.5 * (la + lb), o['y0'] - o['landing_out']), 'B', name='off the edge of the landing'),
+          Edge('quay_e', 'stone', 'climb', (cr['stop_x'], sy - cr['half']), after='crate'),
+          Edge('stone', 'landing', 'grip', (cr['stop_x'], o['y0'] - o['landing_out']), 'B', after='crate', name='the marked edge of the landing, 2.8 m')]
 
-    E += [Edge('lane', 'office_g', 'wall', (1.6, -11.2), name='wall of the office, back'), Edge('lane', 'office_u', 'wall', (1.6, -11.2), name='wall of the office, back'),
-          Edge('stone', 'office_g', 'wall', (2.5, -19.6), name='wall of the office, front: the stone stands against it, under the sill')]
+    E += [Edge('lane', 'office_g', 'wall', (1.6, -11.2), name='wall of the office, back'), Edge('lane', 'office_u', 'wall', (1.6, -11.2), name='wall of the office, back')]
 
     # --- the corner house: a roof terrace level with the lane in A; in B its south half has fallen and the north half is a ruin that is walked
     cr = spec.CORNER

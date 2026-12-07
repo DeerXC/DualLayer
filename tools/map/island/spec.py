@@ -163,12 +163,22 @@ GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32, shore=32)
 # --- Q1, the first question (DESIGN 8.1, 8.2): the heap, the harbour office, the crate, the pier, the gate, the Alba
 HEAP = dict(x0=-10.0, x1=-5.0, height=3.0)           # the heap of wreck across the quay, B only (T1)
 OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
-              door=(-2.4, -1.0), door_h=2.2,              # the door of the ground floor: open in A, a fallen beam across it in B
-              upper=(1.8, 3.2), sill=2.8, slab=0.3,       # the upper door: its sill is 2.8 m over the quay; a shutter in A
+              door=(-2.4, -1.0), door_h=2.6,              # the door of the ground floor: open in A, a fallen beam across it in B
+              upper=(4.4, 5.6), upper_h=2.4, sill=4.0, slab=0.3,   # the upper door, on the landing: its sill, the floor of the upper room, 4.0 m over the quay
+              landing=(3.9, 6.1), landing_out=1.3, landing_t=0.25,  # the stone landing in front of it (x from, to; how far out from the wall; thick); its edge
+                                                          # is the grip (q1.grips): 2.8 m over the stone, out of reach from the quay (DESIGN 3.7, 8.1)
+              stair_foot=-0.9, stair_n=20, stair_out=1.0, tread_t=0.22,   # A: the stone stair hung on the wall up to the landing (x of its foot, treads, how far
+                                                          # each tread comes out, its thickness); in B only the stubs of the treads over a head stay
+              stub_from=9, stub_out=0.25, rail_h=1.0,     # the first tread whose stub stays in B, how far it comes out; the rail of A over the stair and landing
+              gate_h=2.8, screen=8,                       # A: the office is shut for the fair: an iron gate at the foot of the stair, and a screen as high
+                                                          # along its first treads, so that the landing (and a switch there to B's) is not reached in A
+              hood=(3.6, 6.2), hood_out=1.9, hood_z=2.7, hood_pitch=20.0,   # the tiled hood over the upper door (x from, to; out from the wall; its top at the wall
+                                                          # over the sill; degrees): it reaches 0.6 m past the landing, so a fall from the roof lands on it, never on the landing
               desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9,     # x0, x1, depth from the south wall (y0, y1)
               pitch=25.0, eave_out=0.3,                   # the roof: degrees, and how far it overhangs every wall
-              windows=((4.6, 1.9), (0.5, 1.9), (-1.0, 4.9), (4.7, 4.9)))   # on the south wall: x of the middle and the sill over the sea, 1.0 x 1.3 m
-CRATE = dict(head_x=7.4, stop_x=2.5, half=0.6)          # T2: the crate of A (the stone of B, 1.2 m) slides along the old cradle to the foot of the upper door
+              windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
+CRATE = dict(head_x=10.3, stop_x=5.0, half=0.6, out=1.95)   # T2: the crate of A (the stone of B, 1.2 m) rides the old cradle from its head (in front of the
+                                                        # cafe) to the stop in front of the landing; `out`: its middle from the wall, its face just past the landing
 PIER_GAP = 4.6                                           # T3: the last metres of the pier that B has lost (more than any jump)
 PIER_LEN = 12.5                                         # the pier is 12.5 m: its end in A is 4.4 m short of the mole, more than any jump, so that the basin
                                                         # reads as one water and the mole is not reached from the pier

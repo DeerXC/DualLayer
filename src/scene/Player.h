@@ -49,8 +49,10 @@
 //            While it lasts `Clambering` says so, and the town session keeps TAB waiting. docs/DESIGN.md 3.7 and 7.4.
 // Grip:      the one exception to "a jump adds nothing": a ledge whose top edge is marked as a grip (scene/Moments.h
 //            GripAt: pale worn stone and iron rings in the art) is caught by a body that jumps into it, up to
-//            `gripHeight` (3.0 m) over where the jump began. The same tests as a clamber (level, deep, room); then the
-//            body rises to hang under the edge, hangs a moment, and pulls itself up and over, in `gripSeconds` (1.1 s).
+//            `gripHeight` (3.0 m) over where the jump began: while the body is in a jump and the keys push it on, a grip
+//            in front within reach is caught (a reach, not a bump: a body under the edge of a landing catches it too).
+//            The same tests as a clamber (level, deep, room); then the body rises to hang just outside the edge, hangs
+//            a moment, and pulls itself up and over, in `gripSeconds` (1.1 s).
 //            `Hanging` says when it hangs (the figure). An unmarked ledge over 2.0 m stays closed, to the jump as well.
 // Shown:     the solid body goes up a step in one step of the simulation, as in the engines; what is shown (Feet,
 //            Eye: the figure and the camera) follows it smoothly (the step smoothing of the view in Source): a step up
@@ -824,7 +826,9 @@ class Player
                 found = true;
             }
         }
-        if (!found || (grip && !m_town->GripAt(start.x + ux * at, top, start.z + uz * at, layer, kGripReach)))
+        Vec3 edge{};
+        if (!found || (grip && !m_town->GripAt(start.x + ux * at, top, start.z + uz * at, layer, kGripReach, 0.1f, &edge) &&
+                       !m_town->GripAt(start.x, top, start.z, layer, kGripReach + m_s.radius, 0.1f, &edge)))
         {
             return false;
         }
@@ -859,7 +863,7 @@ class Player
         m_clFrom = m_feet;
         m_clTo = target;
         m_clGrip = grip;
-        m_clHangY = (std::max)(m_feet.y, top - kHangDrop);
+        m_clHang = {edge.x - ux * (m_s.radius + 0.05f), (std::max)(m_feet.y, top - kHangDrop), edge.z - uz * (m_s.radius + 0.05f)};
         m_clamberTotal = grip ? m_s.gripSeconds : m_s.clamberSeconds;
         m_clamber = m_clamberTotal;
         m_moveX = m_moveZ = m_vx = m_vz = m_vy = 0.0f;
@@ -876,13 +880,13 @@ class Player
         const float t = 1.0f - m_clamber / m_clamberTotal;
         if (m_clGrip)
         {
-            // rise to hang under the edge, hang, then pull up; over the edge in the last part
+            // rise to hang just outside the edge, hang, then pull up; over the edge in the last part
             const float rise = Smooth(Clamp(t / kHangFrom, 0.0f, 1.0f));
             const float pull = Smooth(Clamp((t - kPullFrom) / (0.9f - kPullFrom), 0.0f, 1.0f));
             const float over = Smooth(Clamp((t - kOverFrom) / (1.0f - kOverFrom), 0.0f, 1.0f));
-            m_feet.y = m_clFrom.y + (m_clHangY - m_clFrom.y) * rise + (m_clTo.y - m_clHangY) * pull;
-            m_feet.x = m_clFrom.x + (m_clTo.x - m_clFrom.x) * over;
-            m_feet.z = m_clFrom.z + (m_clTo.z - m_clFrom.z) * over;
+            m_feet.y = m_clFrom.y + (m_clHang.y - m_clFrom.y) * rise + (m_clTo.y - m_clHang.y) * pull;
+            m_feet.x = m_clFrom.x + (m_clHang.x - m_clFrom.x) * rise + (m_clTo.x - m_clHang.x) * over;
+            m_feet.z = m_clFrom.z + (m_clHang.z - m_clFrom.z) * rise + (m_clTo.z - m_clHang.z) * over;
         }
         else
         {
@@ -1018,15 +1022,14 @@ class Player
                 }
             }
         }
-        else if (!stood && m_jumping && wallPush > 1.0e-5f && m_s.gripHeight > 0.0f)
+        else if (!stood && m_jumping && m_s.gripHeight > 0.0f)
         {
-            // a grip: the keys push the body that jumped into a wall; the height counts from where the jump began
+            // a grip: a body in a jump that the keys push on reaches for one in front; the height counts from where the jump began
             const float wish = std::sqrt(wishX * wishX + wishZ * wishZ);
-            const float intoWall = -(wishX * m_wallX + wishZ * m_wallZ) / (wish * wallPush + 1.0e-9f);
-            if (wish > kClamberSpeed && intoWall > kClamberInto)
+            if (wish > kClamberSpeed)
             {
                 const Vec3 under{start.x, m_takeoffY, start.z};
-                clambered = TryClamber(under, -m_wallX / wallPush, -m_wallZ / wallPush, layer, true);
+                clambered = TryClamber(under, wishX / wish, wishZ / wish, layer, true);
             }
         }
         if (clambered)
@@ -1139,7 +1142,7 @@ class Player
     float m_clamberTotal = 1.0f; // UNITS: seconds the clamber takes
     Vec3 m_clFrom{};             // where the clamber began and where it ends (the feet)
     Vec3 m_clTo{};
-    bool m_clGrip = false;  // the clamber is a grip climb (see Grip)
-    float m_clHangY = 0.0f; // UNITS: metres: the feet of the body while it hangs
+    bool m_clGrip = false; // the clamber is a grip climb (see Grip)
+    Vec3 m_clHang{};       // the feet of the body while it hangs: just outside the edge, kHangDrop under its top
 };
 } // namespace dl

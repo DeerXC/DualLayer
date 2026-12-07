@@ -18,6 +18,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 STEP = 0.45            # a step: walked (DESIGN 7.4)
 CLIMB = 2.0            # a ledge: climbed
 BAND = 2.6             # nothing with a top between CLIMB and BAND
+GRIP = 3.0             # a marked ledge: caught by a jump (DESIGN 3.7), only as a declared edge
 TOUCH = 0.5            # outlines closer than this touch (the thickness of a wall or a kerb)
 CONTACT = 0.8          # a contact shorter than this is a corner, not a way
 GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32, rubble=32, rock=32)
@@ -75,7 +76,7 @@ class Platform:
 
 @dataclass
 class Edge:
-    """A declared join at point `at`: kind is step, climb, drop (a to b only), door, stair, ladder, plank, rubble or wall (closed)."""
+    """A declared join at point `at`: kind is step, climb, grip (a marked ledge), drop (a to b only), door, stair, ladder, plank, rubble or wall (closed)."""
     a: str
     b: str
     kind: str

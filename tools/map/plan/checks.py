@@ -12,7 +12,7 @@ import networkx as nx
 import numpy as np
 from shapely.geometry import Point
 
-from .model import BAND, CLIMB, CONTACT, GRADE_DEG, STEP, TOUCH
+from .model import BAND, CLIMB, CONTACT, GRADE_DEG, GRIP, STEP, TOUCH
 
 SAMPLE = 0.25          # metres between two samples along a contact
 
@@ -94,6 +94,8 @@ def check_edge(plan, e):
         return f"{e.kind} {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a step"
     if e.kind == 'climb' and not (STEP < abs(dz) <= CLIMB + 1e-6):
         return f"climb {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a ledge (0.45 to 2.0)"
+    if e.kind == 'grip' and not (CLIMB < abs(dz) <= GRIP + 1e-6):
+        return f"grip {e.a}-{e.b} at {e.at}: {abs(dz):.2f} m is not a grip (2.0 to 3.0)"
     if e.kind == 'drop' and dz <= STEP:
         return f"drop {e.a}-{e.b} at {e.at}: {e.a} is not higher by more than a step"
     if e.kind == 'wall' and abs(dz) <= BAND and not e.name.startswith(('parapet', 'wall of')):

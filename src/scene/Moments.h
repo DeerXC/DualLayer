@@ -88,8 +88,9 @@ class Moments
     {
         m_grips = grips;
     }
-    /// True when a grip of `layer` passes within `reach` of (x, z) in plan, with its top within `level` of y.
-    bool GripAt(float x, float y, float z, int layer, float reach, float level = 0.1f) const
+    /// True when a grip of `layer` passes within `reach` of (x, z) in plan, with its top within `level` of y; `nearest`
+    /// (when given) gets the point of that grip nearest to (x, z), at its top.
+    bool GripAt(float x, float y, float z, int layer, float reach, float level = 0.1f, Vec3* nearest = nullptr) const
     {
         if (m_grips == nullptr || (layer != 0 && layer != 1))
         {
@@ -116,6 +117,10 @@ class Moments
             const bool inB = (g.worlds & 2u) != 0;
             if (layer == 0 ? inA : (m_circle.Contains({x, y, z}) ? inA : inB))
             {
+                if (nearest != nullptr)
+                {
+                    *nearest = {g.a.x + ex * t, g.a.y, g.a.z + ez * t};
+                }
                 return true;
             }
         }

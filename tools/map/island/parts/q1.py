@@ -2,7 +2,8 @@
 
 What is played (the things of the town file, src/scene/Things.h; the route test proves them):
     T1  the heap of wreck across the quay shuts the way to the sea gate in B only (static boxes of B);
-    T2  the ballast crate of A (the stone of B, 1.2 m) is pushed along the cradle to the foot of the upper door of the harbour office (2.8 m over the quay);
+    T2  the ballast crate of A (the stone of B, 1.2 m) is pushed along the cradle to the front of the landing of the harbour office (4.0 m over the quay): in B its stair
+        has fallen, and from the stone the marked edge of the landing is caught by a jump (DESIGN 3.7);
     T3  the pier has its last 4.6 m gone in B; the lantern set down at its end in A holds them (the game's own lantern);
     Q1  the crew list on the desk of the office (take, in A), the lock keeper at his winch (give: he opens the gate himself), the marks of the question (read).
 Everything here is in island coordinates (x east, y north, z up); the exporter turns it into the game's.
@@ -26,13 +27,14 @@ HEAD = QUAY_Z + 0.6                    # the centre of the crate and the stone: 
 GATE_X = spec.SEA_GATE_X
 GATE_MID = 0.5 * sum(spec.GATE_Y)
 KEEPER_XY = (spec.WINCH_XY[0] + 1.3, spec.WINCH_XY[1] + 0.4)
+IRON = (0.18, 0.17, 0.16)               # the rail of the office's stair
 
 
 # ---------------------------------------------------------------------------------------------------- the things
 
 def crate_xy(x):
-    """The place of the crate (and the stone) when it stands at x: against the wall of the office."""
-    return (x, O['y0'] - 0.65)
+    """The place of the crate (and the stone) when it stands at x: on the cradle, its inner face just past the edge of the office's landing."""
+    return (x, O['y0'] - spec.CRATE['out'])
 
 
 def alba_centre():
@@ -184,31 +186,64 @@ def heap(mesh):
             mesh.cyl((x, y), 0.45, 0.45, top - 0.3, top + 0.6, (0.3, 0.25, 0.22), n=8)      # bedded in the heap, whose top is up to 0.3 m under `top`
 
 
+def stair_treads():
+    """The treads of the office's stair (A): (x from, x to, top z), from the foot to the landing, each rising sill / n."""
+    n, foot, land = O['stair_n'], O['stair_foot'], O['landing'][0]
+    run, rise = (land - foot) / n, O['sill'] / n
+    return [(foot + k * run, foot + (k + 1) * run, QUAY_Z + rise * (k + 1)) for k in range(n)]
+
+
 def office(mesh, moment, rng):
-    """The harbour office: two rooms, the door of the ground floor (open in A, a beam across it in B) and the upper door (shuttered in A, open in B, its sill 2.8 m over the quay)."""
+    """The harbour office: two rooms, the door of the ground floor (open in A, a beam across it in B), the upper door on a stone landing 4.0 m over the quay (barred in
+    A, open in B), and the stone stair hung on the front up to the landing: shut by a gate at its foot in A, lost in B (its stubs are only drawn, by the art)."""
     x0, x1, y0, d = O['x0'], O['x1'], O['y0'], O['depth']
     y1 = y0 + d
     zb = QUAY_Z - 0.3
     eave = QUAY_Z + O['height']
     col = plaster((0.90, 0.80, 0.64), rng)
+    stone = P['stone']
     d0, d1 = O['door']; u0, u1 = O['upper']
-    door_top = QUAY_Z + O['door_h']; up_top = SILL_Z + O['door_h']
+    door_top = QUAY_Z + O['door_h']; up_top = SILL_Z + O['upper_h']
     slab_top = SILL_Z; slab_bot = SILL_Z - O['slab']
 
-    def wall(xa, xb, ya, yb, za, zt):
-        mesh.box((0.5 * (xa + xb), 0.5 * (ya + yb), 0.5 * (za + zt)), (xb - xa, yb - ya, zt - za), 0.0, col)
+    def block(xa, xb, ya, yb, za, zt, c):
+        mesh.box((0.5 * (xa + xb), 0.5 * (ya + yb), 0.5 * (za + zt)), (xb - xa, yb - ya, zt - za), 0.0, c)
     with mesh.part('plaster'):
-        wall(x0, d0, y0, y0 + WALL, zb, eave)                                   # the south wall, on the back edge of the quay, with its two doors
-        wall(d0, d1, y0, y0 + WALL, door_top, eave)
-        wall(d1, u0, y0, y0 + WALL, zb, eave)
-        wall(u0, u1, y0, y0 + WALL, zb, SILL_Z)
-        wall(u0, u1, y0, y0 + WALL, up_top, eave)
-        wall(u1, x1, y0, y0 + WALL, zb, eave)
-        wall(x0, x1, y1 - WALL, y1, zb, eave)                                   # north, west and east
-        wall(x0, x0 + WALL, y0 + WALL, y1 - WALL, zb, eave)
-        wall(x1 - WALL, x1, y0 + WALL, y1 - WALL, zb, eave)
+        block(x0, d0, y0, y0 + WALL, zb, eave, col)                             # the south wall, on the back edge of the quay, with its two doors
+        block(d0, d1, y0, y0 + WALL, door_top, eave, col)
+        block(d1, u0, y0, y0 + WALL, zb, eave, col)
+        block(u0, u1, y0, y0 + WALL, zb, SILL_Z, col)
+        block(u0, u1, y0, y0 + WALL, up_top, eave, col)
+        block(u1, x1, y0, y0 + WALL, zb, eave, col)
+        block(x0, x1, y1 - WALL, y1, zb, eave, col)                             # north, west and east
+        block(x0, x0 + WALL, y0 + WALL, y1 - WALL, zb, eave, col)
+        block(x1 - WALL, x1, y0 + WALL, y1 - WALL, zb, eave, col)
+    la, lb = O['landing']
+    lo, lt = O['landing_out'], O['landing_t']
+    with mesh.part('stone'):
+        block(la, lb, y0 - lo, y0, SILL_Z - lt, SILL_Z, stone)                  # the landing (both moments): its outer edge is the grip
+        for xc in (la + 0.35, lb - 0.35):                                       # on two corbels
+            block(xc - 0.2, xc + 0.2, y0 - 0.5, y0, SILL_Z - lt - 0.9, SILL_Z - lt, stone)
+        if moment == 'A':
+            for a, b, top in stair_treads():                                    # A: the treads hung on the wall, each resting on the one below
+                block(a, b, y0 - O['stair_out'], y0, top - O['tread_t'], top, stone)
+    ha, hb = O['hood']                                                          # the hood over the upper door (both moments), on the hoist's brackets
+    hp, ho, ht = math.radians(O['hood_pitch']), O['hood_out'], 0.12
+    with mesh.part('roof'):
+        mesh.box((0.5 * (ha + hb), y0 - 0.5 * ho, SILL_Z + O['hood_z'] - 0.5 * ho * math.tan(hp) - 0.5 * ht), (hb - ha, ho / math.cos(hp), ht), 0.0, P['roof'][2],
+                 tilt=(0.0, hp))
+    if moment == 'A':
+        rail = 0.05
+        with mesh.part('iron'):
+            for a, b, top in stair_treads():                                    # A: the rail along the open side of the stair and the landing
+                block(a, b, y0 - O['stair_out'], y0 - O['stair_out'] + rail, top, top + O['rail_h'], IRON)
+            block(la, lb, y0 - lo, y0 - lo + rail, SILL_Z, SILL_Z + O['rail_h'], IRON)
+            block(la, la + rail, y0 - lo, y0 - O['stair_out'], SILL_Z, SILL_Z + O['rail_h'], IRON)
+            foot, out, gate = O['stair_foot'], O['stair_out'], QUAY_Z + O['gate_h']
+            block(foot - rail, foot, y0 - out, y0, QUAY_Z, gate, IRON)                         # A: the gate at the foot, shut, and its screen along the first treads
+            block(foot, stair_treads()[O['screen'] - 1][1], y0 - out, y0 - out + rail, QUAY_Z, gate, IRON)
     with mesh.part('wood'):
-        mesh.box((0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (slab_bot + slab_top)), (x1 - x0 - 2 * WALL, d - 2 * WALL, O['slab']), 0.0, P['wood'])      # the floor of the upper room
+        block(x0 + WALL, x1 - WALL, y0 + WALL, y1 - WALL, slab_bot, slab_top, P['wood'])                                  # the floor of the upper room
         mesh.box((0.5 * (x0 + x1), 0.5 * (y0 + y1), QUAY_Z + 0.01), (x1 - x0 - 2 * WALL, d - 2 * WALL, 0.02), 0.0, tuple(np.array(P['wood']) * 0.8))   # the floor of the ground floor
         k0, k1, a, b = O['desk']
         mesh.box((0.5 * (k0 + k1), y0 + 0.5 * (a + b), QUAY_Z + O['desk_h'] / 2), (k1 - k0, b - a, O['desk_h']), 0.0, P['wood'])                       # the desk
@@ -224,17 +259,16 @@ def office(mesh, moment, rng):
             mesh.tri((xx, y0, eave), (xx, y1, eave), (xx, ym, eave + 0.5 * d * math.tan(pitch)), col, 0, 0.8)
     if moment == 'A':
         with mesh.part('wood'):
-            mesh.box((0.5 * (u0 + u1), y0 + 0.5 * WALL, 0.5 * (SILL_Z + up_top)), (u1 - u0, WALL, O['door_h']), 0.0, tuple(np.array(P['wood']) * 0.9))   # A: the upper door is shuttered
+            mesh.box((0.5 * (u0 + u1), y0 + 0.5 * WALL, 0.5 * (SILL_Z + up_top)), (u1 - u0, WALL, O['upper_h']), 0.0, tuple(np.array(P['wood']) * 0.9))   # A: the upper door is barred
     else:
         with mesh.part('wood'):
             mesh.box((0.5 * (d0 + d1), y0 - 0.1, QUAY_Z + 0.5 * O['door_h']), (d1 - d0 - 0.1, 0.6, O['door_h']), 0.0, (0.30, 0.23, 0.17))             # B: the door and a beam have fallen across the ground door
     glass = P['glass']
-    for (xa, za) in O['windows']:                                            # windows on the south wall
-        drawn(mesh, 'glass', (xa - 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za + 1.3), (xa - 0.5, y0 - 0.04, za + 1.3), glass, 0, 0.2, 0.3)
+    for (xa, za, h) in O['windows']:                                         # windows on the south wall
+        drawn(mesh, 'glass', (xa - 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za + h), (xa - 0.5, y0 - 0.04, za + h), glass, 0, 0.2, 0.3)
     lit_p = 0.1 if moment == 'A' else 0.17
-    windows(mesh, (x1, y0), (x1, y1), np.array([1.0, 0.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)
-    windows(mesh, (x1, y1), (x0, y1), np.array([0.0, 1.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)
-    windows(mesh, (x0, y1), (x0, y0), np.array([-1.0, 0.0]), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=3.2, upper_h=3.2)
+    for a_, b_, n_ in (((x1, y0), (x1, y1), (1.0, 0.0)), ((x1, y1), (x0, y1), (0.0, 1.0)), ((x0, y1), (x0, y0), (-1.0, 0.0))):
+        windows(mesh, a_, b_, np.array(n_), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=O['sill'], upper_h=O['sill'])
 
 
 def hut_room(mesh, b, moment, rng):
@@ -284,8 +318,10 @@ def hut_and_winch(mesh):
 
 
 def grips():
-    """The marked ledges of the harbour (docs/DESIGN.md 3.7): ((x0, y0), (x1, y1), top z, moments) along the top edge of each. None yet."""
-    return []
+    """The marked ledges of the harbour (docs/DESIGN.md 3.7): ((x0, y0), (x1, y1), top z, moments) along the top edge of each. The outer edge of the office's landing,
+    in B (in A its rail stands over it, and the stair goes up)."""
+    (la, lb), y = O['landing'], O['y0'] - O['landing_out']
+    return [((la, y), (lb, y), SILL_Z, 'B')]
 
 
 def town_lamps():

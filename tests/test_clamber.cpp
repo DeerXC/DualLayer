@@ -16,6 +16,8 @@
 //   6. a grip (Player.h Grip): a marked ledge of 2.8 m is caught by a jump into it, the body hangs and then stands on the
 //      top; the same ledge unmarked, a marked ledge of 3.3 m, a walk into the marked ledge with no jump, and a grip of
 //      the other moment refuse it; Moments::GripAt finds a line in reach and at its height only
+//   6b. the harbour office: a landing 1.3 m deep and 4.0 m up on a wall, a stone of 1.2 m in front of it; a jump from the
+//      stone catches the marked edge of the landing (2.8 m up), also from under the edge
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -299,6 +301,38 @@ void TestGrips()
     CHECK(m.GripAt(4.3f, 2.8f, 0.0f, 1, 0.4f) && !m.GripAt(4.5f, 2.8f, 0.0f, 1, 0.4f));
 }
 
+/// The landing of the harbour office: a wall from z = 2.6, a landing from z = 1.3 to it, top 4.0 m, 0.25 m thick; a
+/// stone of 1.2 m from z = 0.05 to 1.25; its edge a grip. The body stands on the stone at z `from` and jumps at once
+/// toward the wall. Returns the height of the feet at the end.
+float FromStone(float from)
+{
+    Scene s;
+    Block(s.mesh, -4.0f, 4.0f, 0.0f, 8.0f, 2.6f, 4.0f);
+    Block(s.mesh, -1.1f, 1.1f, 3.75f, 4.0f, 1.3f, 2.6f);
+    Block(s.mesh, -0.6f, 0.6f, 0.0f, 1.2f, 0.05f, 1.25f);
+    s.Finish();
+    const std::vector<town::Grip> lip{{{-1.1f, 4.0f, 1.3f}, {1.1f, 4.0f, 1.3f}, 3u}};
+    town::Moments moments(&s.mesh, &s.mesh);
+    moments.SetGrips(&lip);
+    Player body;
+    body.SetTown(&moments);
+    body.SetSpawn({0.0f, 1.2f, from});
+    body.Respawn();
+    const Vec3 look{0.0f, 0.0f, 1.0f};
+    for (int i = 0; i < 30; ++i)
+    {
+        body.Update({}, look, 0, kDt);
+    }
+    Player::Input in;
+    in.moveForward = 1.0f;
+    for (int i = 0; i < static_cast<int>(3.0f / kDt); ++i)
+    {
+        in.jumpPressed = i == 1;
+        body.Update(in, look, 0, kDt);
+    }
+    return body.SolidFeet().y;
+}
+
 void TestSettings()
 {
     Player p;
@@ -344,6 +378,8 @@ int main()
     TestStepIsNotClamber();
     TestNotWalkingInto();
     TestGrips();
+    CHECK(std::fabs(FromStone(0.5f) - 4.0f) < 0.03f);  // from the middle of the stone
+    CHECK(std::fabs(FromStone(1.05f) - 4.0f) < 0.03f); // from its inner edge, the head under the landing
     TestSettings();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

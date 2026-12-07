@@ -100,7 +100,7 @@ def harbour():
         read='THE OLD WOMAN, UNDER HER TREE: I PRESSED THE SEED IN THAT NIGHT. ALL NIGHT THE ALBA SOUNDED HER HORN OUTSIDE THE SHUT GATE.'))
     a(F('olive crown view', 'view', sx, sy, crown, 'B', 'the harbour from the crown of her olive', after='olive'))
     # ---- the harbour office
-    a(F('order book', 'clue', 0.2, -13.0, 3.8, 'B', "the harbourmaster's order book, open at that night", 'Q1', look='book stand', read="ORDER BOOK: AFTER SUNSET THE SEA GATE IS SHUT. NO EXCEPTIONS. BY ORDER.", after='crate'))
+    a(F('order book', 'clue', 0.2, -13.0, 5.0, 'B', "the harbourmaster's order book, open at that night", 'Q1', look='book stand', read="ORDER BOOK: AFTER SUNSET THE SEA GATE IS SHUT. NO EXCEPTIONS. BY ORDER.", after='crate'))
     a(F('office stove', 'story', 4.2, -13.0, 1.0, 'AB', 'the stove of the office: a kettle (A), cold ashes and a mended chair (B)', prop='stove'))
     # ---- the corner house: a roof terrace in A, a ruin that is walked in B
     a(F('corner garden', 'story', -4.95, -13.9, 7.3, 'A', 'a roof garden: basil in pots, a washing line, an old man and his chair', prop='planters', wild=False))
