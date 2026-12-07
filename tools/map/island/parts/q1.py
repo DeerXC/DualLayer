@@ -36,10 +36,10 @@ def crate_xy(x):
 
 
 def alba_centre():
-    """The middle of the Alba's hull: along the west quay, inside the sea gate."""
+    """The middle of the Alba's hull: along the west quay, inside the sea gate, her side 0.1 m off the front of the coping."""
     a = spec.ALBA
     x = 0.5 * (a['x0'] + a['x1'])
-    return (x, yf(x) - a['width'] / 2 - 0.1)
+    return (x, yf(x) - harbour.coping_front() - a['width'] / 2 - 0.1)
 
 
 def things(walls):

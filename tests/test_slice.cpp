@@ -6,7 +6,8 @@
 //      may stand where a prop is, so it is not stood on;
 //   2. the things that the plan says exist in one moment only really are in that moment: the mole is a floor in both, the raft only in A, the ramp of the corner house only in B;
 //   3. the heights that make the second street (the crate ladder: 1.5 m, 1.5 m and 1.3 m; the back wall of the corner house over its floor; the orchard terraces) are ledges: more
-//      than a step and no more than the clamber, so that the body climbs them and does not walk over them.
+//      than a step and no more than the clamber, so that the body climbs them and does not walk over them;
+//   4. the quay is level to the front of its coping in both moments: a body set down on the coping stays there and does not slide into the harbour.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -249,6 +250,32 @@ void Probe(const World& w, float x, float z)
     }
 }
 
+/// The quay's edge (tools/map/island/parts/harbour.py quay_stone): the coping is a solid lip, so the floor is level out to its front and a body left on it stays put.
+void TestQuayEdge(const World& w)
+{
+    for (const float x : {-18.0f, -2.0f, 5.0f, 20.0f, 30.0f, 36.0f})
+    {
+        const float face = -26.0f - 0.0035f * (x - 11.0f) * (x - 11.0f); // terrain.quay_face
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            for (const float in : {0.1f, 0.5f, 0.95f})
+            {
+                CHECK(std::fabs(FloorAt(w, x, face - in, 3.0f, layer) - 1.05f) < 0.08f);
+            }
+            Player body;
+            body.SetTown(&w.moments);
+            body.SetSpawn({x, 1.2f, face - 0.9f});
+            body.Respawn();
+            for (int i = 0; i < 90; ++i)
+            {
+                body.Update({}, {0.0f, 0.0f, -1.0f}, layer, kDt);
+            }
+            const Vec3 f = body.Feet();
+            CHECK(std::fabs(f.z - (face - 0.9f)) < 0.05f && std::fabs(f.y - 1.05f) < 0.08f);
+        }
+    }
+}
+
 int main(int argc, char** argv)
 {
     const town::TownData& t = Town();
@@ -265,6 +292,7 @@ int main(int argc, char** argv)
     TestFinds(w);
     TestMomentsOfTheSecondStreet(w);
     TestMoleFromTheCove(w);
+    TestQuayEdge(w);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -131,22 +131,32 @@ def parapet_piece(mesh, c, length, ang, top, wall, first, last, col):
             mesh.box((e[0], e[1], top + h - cap / 2), (wall['pier'] + 0.1, t + 0.3, cap), ang, tone(P['pave'], 0.9))
 
 
+COPING_PROUD = 0.25    # the coping's front stands this far out from the dressed face (0.1 over the stone, 0.15 of overhang)
+
+
+def coping_front():
+    """How far the walked edge of the quay, the front of its solid coping, stands out from terrain.quay_face (a boat moored along the quay lies beyond it)."""
+    return spec.QUAY_STONE['front'] + COPING_PROUD
+
+
 def quay_stone(mesh, rng):
     """The dressed face of the quay: courses of stone in front of the ground's own face (which, cut from a grid of half-metre cells, is stepped), weed at the water, and a coping
-    along its top over the stepped edge. Drawn, not solid: the edge that is walked is the ground's, a little behind the coping's front."""
+    along its top over the stepped edge. The courses are only drawn; the coping is solid, so the walked edge is its front: the ground's last cells, which fall to the
+    sea over half a metre, lie under it, and a body on the lip stands level instead of sliding into the harbour."""
     q = spec.QUAY_STONE
     xs = [(-24.0, 45.5)]
     for g0, g1 in q['gaps']:
         xs = [(a, b) for (a0, b0) in xs for (a, b) in ((a0, min(b0, g0)), (max(a0, g1), b0)) if b - a > 0.5]
+    lines = [np.array([(x, yf(x) - q['front']) for x in np.linspace(a, b, max(2, int((b - a) / 0.5) + 1))]) for a, b in xs]
     with mesh.part('stone', False):
-        for a, b in xs:
-            n = max(2, int((b - a) / 0.5) + 1)
-            line = np.array([(x, yf(x) - q['front']) for x in np.linspace(a, b, n)])
+        for line in lines:
             courses(mesh, line, q['foot'], spec.QUAY_Z - 0.12, q['course'], q['block'], tone(P['quay'], 0.82), q['weed'], rng)
+    with mesh.part('stone', True):
+        for line in lines:
             for i in range(len(line) - 1):                              # the coping: a dressed lip over the edge, a little proud of the face
                 p0, p1 = line[i], line[i + 1]
                 d = p1 - p0; L = np.hypot(*d); u = d / L; nrm = np.array([u[1], -u[0]])
-                m = (p0 + p1) / 2 + nrm * 0.1 - nrm * (q['coping'] / 2 - 0.15)
+                m = (p0 + p1) / 2 + nrm * (COPING_PROUD - q['coping'] / 2)
                 mesh.box((m[0], m[1], spec.QUAY_Z - 0.06 + q['lip'] / 2), (L + 0.02, q['coping'], 0.12 + q['lip']), math.atan2(d[1], d[0]), tone(P['quay'], 1.02), tone(P['quay'], 1.08))
 
 

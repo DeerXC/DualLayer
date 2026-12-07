@@ -1111,7 +1111,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     const Vec3 office = PlaceOf("harbour office");
     const Vec3 slip = PlaceOf("slipway");
     const Vec3 lane = PlaceOf("warehouse lane");
-    const Vec3 berth = PlaceOf("Alba's berth"); // the middle of her deck, 1.9 m from the quay: the quay itself is not her berth
+    const Vec3 berth = PlaceOf("Alba's berth"); // the middle of her deck, 1.9 m beyond the coping: the quay itself is not her berth
     const Vec3 pierEnd = LanternSpot();
 
     const std::vector<Find> finds = ReadFinds();
