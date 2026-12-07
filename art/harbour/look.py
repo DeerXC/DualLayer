@@ -480,17 +480,26 @@ def render(out_png, moment):
         bpy.ops.render.render(write_still=True)
 
 
+# The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for
+# (--only), so a change to one building bakes that building. Every piece stands in the scene while one is baked: they occlude each other.
+PIECES = ("row", "lanes", "quay", "second", "office")
+
+
 def build_art():
-    """Every piece of the slice, into the open scene (tools/art/export.py calls this for the game)."""
+    """Every piece of the slice, into the open scene (tools/art/export.py calls this for the game); each object carries the name of its piece."""
     M = materials()
-    for house in HOUSES:
-        build_house(M, house)
-    for arch in ARCHES:
-        build_arch(M, arch)
-    build_passage(M)
-    build_quay(M)
-    second.build(M, BASE, REVEAL, FRAME, WIN_W)
-    office.build(second.materials(M, BASE), REVEAL, FRAME)
+
+    def piece(name, build):
+        before = set(bpy.data.objects)
+        build()
+        for ob in bpy.data.objects:
+            if ob not in before:
+                ob["piece"] = name
+    piece("row", lambda: [build_house(M, house) for house in HOUSES])
+    piece("lanes", lambda: ([build_arch(M, arch) for arch in ARCHES], build_passage(M)))
+    piece("quay", lambda: build_quay(M))
+    piece("second", lambda: second.build(M, BASE, REVEAL, FRAME, WIN_W))
+    piece("office", lambda: office.build(second.materials(M, BASE), REVEAL, FRAME))
 
 
 def main():

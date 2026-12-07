@@ -1,37 +1,49 @@
-"""export.py - writes a piece of hand-made art for the cooker (docs/SLICE.md, phases 2 and 3): the meshes of a look script, checked against the conventions,
-given a second set of texture coordinates with their ambient occlusion baked into a map, and written as glTF with Blender's own exporter.
+"""export.py - writes the hand-made art for the cooker (docs/SLICE.md, phases 2 and 3): the meshes of a look script, checked against the conventions,
+given a second set of texture coordinates with their ambient occlusion baked into a map, and written as glTF with Blender's own exporter, one file and one
+map for each piece of the look script (its PIECES; each object carries its "piece").
 
-    blender -b --python tools/art/export.py -- art/harbour/look.py art/harbour.glb [BLOCKOUT.glb]
+    blender -b --python tools/art/export.py -- art/harbour/look.py art/harbour_baked BLOCKOUT.glb [--only office,quay] [--preview]
 
 The look script is imported and its build_art() run into an empty scene. Each drawn mesh is then taken as Blender shows it (its modifiers applied, its
 transform baked into its vertices) into a collection named for its moments (A, B or AB, from the object's "moment"); the cutters of the booleans are left out.
 The solids of the art are the plan's (spec.ART), so the art has no colliders. Each material carries its colour as "albedo" (sRGB), which the exporter
 writes into the material's extras, and its sides: Blender's backface culling on (the default of the kit) is one side, off is both (glTF doubleSided).
 
-Occlusion: the meshes whose material takes the map (its "occlusion", kit.MAPPED: walls, the undersides of the eaves, steps, doors) are unwrapped into one shared space
-("occlusion": smart projection, every island brought to one scale, all packed together) and Cycles bakes the ambient occlusion of the scene into one map, written beside the .glb as NAME_ao.png (one grey channel, linear: a value, not a colour; write_grey_png).
-A mesh is baked with only what stands in its moments (PASSES): a ruin of B and the house of A it replaces fill the same space, and each would black out
-the other. The meshes of both moments see only what is in both: their one map is right in either. The other meshes (leaves, louvres, iron: finer than its pixels)
-have no texture coordinates, and the game gives them none of it. With BLOCKOUT (the .glb of
-`dlmap export-area` for the same area) the town's ground and its other solids occlude too, so the foot of a wall on the quay darkens; the blockout's
-colliders (the plan's shapes of the art itself), its overlay and its water are left out, and none of it is written into the .glb.
+Pieces: every piece is built, since each occludes the others, but only those of --only (default: all) are unwrapped, baked and written, as
+OUT/PIECE.glb and OUT/PIECE_ao.png; a change to one building bakes that building. The cooker packs the maps of the pieces into the town's one map
+(town/art.py atlas). --preview writes the meshes with no texture coordinates and no map, in seconds: the game draws them without occlusion (and the
+blockout is not needed); a preview is for looking, never for committing.
+
+Occlusion: the meshes of a piece whose material takes the map (its "occlusion", kit.MAPPED: walls, the undersides of the eaves, steps, doors) are
+unwrapped into one space ("occlusion": smart projection, every island brought to one scale, all packed together), and Cycles bakes the ambient occlusion
+of the scene into the piece's map, as many pixels a side as its surface needs at about TEXEL (a power of two; one grey channel, linear: a value, not a
+colour; town/png.py). A mesh is baked with only what stands in its moments (PASSES): a ruin of B and the house of A it replaces fill the same space,
+and each would black out the other. The meshes of both moments see only what is in both: their one map is right in either. The other meshes (leaves,
+louvres, iron: finer than its pixels) have no texture coordinates, and the game gives them none of it. With BLOCKOUT (the .glb of `dlmap export-area`
+for the same area) the town's ground and its other solids occlude too, so the foot of a wall on the quay darkens; the blockout's colliders (the plan's
+shapes of the art itself), its overlay and its water are left out, and none of it is written into the .glb.
 """
 import math
 import os
-import struct
 import sys
-import zlib
 import importlib.util
+
+import time
 
 import bpy
 import numpy as np
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "map", "town"))
+import png  # noqa: E402  (tools/map/town/png.py: the same writer and reader as the cooker's)
+
 MOMENTS = ("A", "B", "AB")
-AO_SIZE = 4096            # UNITS: pixels: the side of the map; about 3 cm a pixel over the surfaces of the quay row
+TEXEL = 0.03              # UNITS: metres a pixel of a piece's map, about (its side is the nearest power of two: 0.02 to 0.04)
+AO_SIDES = (256, 4096)    # UNITS: pixels: the smallest and the largest side of a piece's map
+UV_FILL = 0.6             # the part of a map that packed islands cover, about: a map is made larger by this to keep TEXEL
 AO_DISTANCE = 1.5         # UNITS: metres: how far a surface looks for what hides the sky (a window's reveal, the eave over a wall, the quay at a foot)
 AO_SAMPLES = 128          # rays a pixel: fewer leave grain in the map
 AO_MARGIN = 16            # UNITS: pixels: each island bleeds this far into the empty space round it, so the smaller mips do not mix in the empty space (bleed)
-UV_MARGIN = 0.0005        # the gap between islands, as a part of the map's side (2 pixels of 4096: a wider gap is paid for by every island)
+UV_GAP = 2                # UNITS: pixels between islands (a wider gap is paid for by every island)
 UV_ANGLE = 66.0           # UNITS: degrees: smart projection cuts an island where faces turn more than this
 PASSES = (("A", ("A", "AB")), ("B", ("B", "AB")), ("AB", ("AB",)))      # the maps of a moment, and the moments of what occludes them
 EMPTY = (0.0, 1.0)        # (red, green) of a pixel no pass has written: a baked pixel is grey (red = green), so this is never one
@@ -76,6 +88,7 @@ def bake(objects):
         me.transform(ob.matrix_world)
         new = bpy.data.objects.new(ob.name + "_x", me)
         new["moment"] = moment                                 # written into the node's extras: glTF has no collections
+        new["piece"] = ob.get("piece", "")
         out[moment].objects.link(new)
         baked.append(new)
     return baked
@@ -102,9 +115,10 @@ def mapped(ob):
     return bool(ob.data.materials) and all(m is None or m.get("occlusion", False) for m in ob.data.materials)
 
 
-def unwrap(baked):
+def unwrap(baked, side):
     """One UV map "occlusion" over the meshes of `baked`: islands by smart projection, brought to one scale (a metre is as many pixels everywhere: the
-    projection scales each mesh on its own), packed together into the unit square."""
+    projection scales each mesh on its own), packed together into the unit square, UV_GAP pixels apart in a map `side` pixels square."""
+    margin = UV_GAP / side
     for ob in baked:
         ob.data.uv_layers.new(name="occlusion")
     bpy.ops.object.select_all(action="DESELECT")
@@ -113,23 +127,36 @@ def unwrap(baked):
     bpy.context.view_layer.objects.active = baked[0]
     bpy.ops.object.mode_set(mode="EDIT")                       # every selected mesh is edited at once, so the islands are packed into one space
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(UV_ANGLE), island_margin=UV_MARGIN, scale_to_bounds=False)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(UV_ANGLE), island_margin=margin, scale_to_bounds=False)
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(margin=UV_MARGIN, rotate=True, scale=True)
+    bpy.ops.uv.pack_islands(margin=margin, rotate=True, scale=True)
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def bake_occlusion(baked, path):
-    """Bakes the ambient occlusion of the scene into one map over the "occlusion" UV of `baked`, one pass for each moment (PASSES: the rest of the
-    scene hidden from the render meanwhile), and writes it to `path` (PNG, 8 bits, linear). Blender's own margin would spill a pass over the islands
-    another pass has baked, so the passes bake without one and the margin is grown afterwards (bleed)."""
-    image = bpy.data.images.new("occlusion", AO_SIZE, AO_SIZE, alpha=False, is_data=True)
+def side_for(meshes):
+    """The side of the map of a piece: the power of two nearest (as a ratio) to the side that gives TEXEL over its surface (UV_FILL of the map
+    covered), in AO_SIDES. Nearest, not the next one up: rounding up gave one piece 4096 and the town's map 8192 a side, four times the memory."""
+    area = sum(p.area for ob in meshes for p in ob.data.polygons)
+    want = math.sqrt(area / UV_FILL) / TEXEL
+    side = 2 ** round(math.log2(max(want, 1.0)))
+    return min(max(side, AO_SIDES[0]), AO_SIDES[1]), area
+
+
+def bake_occlusion(baked, path, side):
+    """Bakes the ambient occlusion of the scene into one map `side` pixels square over the "occlusion" UV of `baked`, one pass for each moment
+    (PASSES: the rest of the scene hidden from the render meanwhile), and writes it to `path` (PNG, 8 bits, linear). Blender's own margin would spill a
+    pass over the islands another pass has baked, so the passes bake without one and the margin is grown afterwards (bleed)."""
+    image = bpy.data.images.new("occlusion", side, side, alpha=False, is_data=True)
     image.colorspace_settings.name = "Non-Color"
-    empty = np.tile(np.array([EMPTY[0], EMPTY[1], 0.0, 1.0], np.float32), AO_SIZE * AO_SIZE)
+    empty = np.tile(np.array([EMPTY[0], EMPTY[1], 0.0, 1.0], np.float32), side * side)
     image.pixels.foreach_set(empty)
     for mat in {m for ob in baked for m in ob.data.materials if m is not None}:     # (a boolean adds an empty slot for its cutters)
+        old = mat.node_tree.nodes.get("occlusion_target")      # a material shared with a piece baked before: its node now writes into this map
+        if old is not None:
+            mat.node_tree.nodes.remove(old)
         node = mat.node_tree.nodes.new("ShaderNodeTexImage")   # the bake writes into the active image node of each material
+        node.name = "occlusion_target"
         node.image = image
         mat.node_tree.nodes.active = node
     sc = bpy.context.scene
@@ -156,12 +183,13 @@ def bake_occlusion(baked, path):
         bpy.ops.object.bake(type="AO", use_clear=False, margin=0)
     for ob in everything:
         ob.hide_render = False
-    pixels = np.empty(AO_SIZE * AO_SIZE * 4, dtype=np.float32)
+    pixels = np.empty(side * side * 4, dtype=np.float32)
     image.pixels.foreach_get(pixels)
-    rgba = pixels.reshape(AO_SIZE, AO_SIZE, 4)[::-1]              # Blender's rows run from the bottom, a PNG's from the top; the map is grey: one channel
+    rgba = pixels.reshape(side, side, 4)[::-1]                    # Blender's rows run from the bottom, a PNG's from the top; the map is grey: one channel
     written = ~((rgba[..., 0] == EMPTY[0]) & (rgba[..., 1] == EMPTY[1]))
     grey = bleed(rgba[..., 0], written, AO_MARGIN)
-    write_grey_png(path, np.clip(np.rint(grey * 255.0), 0, 255).astype(np.uint8))
+    png.write_grey(path, np.clip(np.rint(grey * 255.0), 0, 255).astype(np.uint8))
+    bpy.data.images.remove(image)
 
 
 def shifted(a, dy, dx):
@@ -190,27 +218,39 @@ def bleed(grey, written, n):
     return value
 
 
-def write_grey_png(path, rows):
-    """Writes 8-bit rows (height, width) as a greyscale PNG. Blender saves RGB, three times the bytes of the same map; each row is filtered as its
-    difference from the row above (PNG filter 2, "Up"), which leaves the smooth shading of the map near zero, so it deflates small."""
-    up = np.diff(rows, axis=0, prepend=np.zeros((1, rows.shape[1]), np.uint8))           # wraps modulo 256, as the filter does
-    raw = np.hstack([np.full((len(rows), 1), 2, np.uint8), up]).tobytes()
-
-    def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
-
-    header = struct.pack(">IIBBBBB", rows.shape[1], rows.shape[0], 8, 0, 0, 0, 0)        # width, height, 8 bits, greyscale, deflate, no interlace
-    with open(path, "wb") as f:
-        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+def export_piece(objects, glb):
+    """Writes `objects` (only) to `glb`."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in objects:
+        ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_extras=True, export_yup=True, export_apply=False, export_texcoords=True,
+                              export_normals=True, export_materials="EXPORT", export_cameras=False, export_lights=False, use_selection=True)
 
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
-    script, glb = os.path.abspath(args[0]), os.path.abspath(args[1])
-    blockout = os.path.abspath(args[2]) if len(args) > 2 else None
-    ao_png = os.path.splitext(glb)[0] + "_ao.png"
+    only = None
+    if "--only" in args:
+        k = args.index("--only")
+        only = set(args[k + 1].split(","))
+        del args[k:k + 2]
+    preview = "--preview" in args
+    rest = [a for a in args if a != "--preview"]
+    script, folder = os.path.abspath(rest[0]), os.path.abspath(rest[1])
+    blockout = os.path.abspath(rest[2]) if len(rest) > 2 and not preview else None
+    os.makedirs(folder, exist_ok=True)
+    clock = time.time()
+
+    def lap(what):
+        nonlocal clock
+        print("export: %-28s %6.1f s" % (what, time.time() - clock))
+        clock = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    load(script).build_art()
+    look = load(script)
+    look.build_art()
+    pieces = list(look.PIECES)
+    if only is not None and not only <= set(pieces):
+        fail("no such piece: %s (the pieces: %s)" % (", ".join(sorted(only - set(pieces))), ", ".join(pieces)))
     objects = drawn_meshes()
     baked = bake(objects)
     for ob in objects:                                          # the sources and the cutters do not go into the file
@@ -218,20 +258,35 @@ def main():
     for ob in list(bpy.context.scene.objects):
         if ob not in baked:
             bpy.data.objects.remove(ob)
-    maps = [ob for ob in baked if mapped(ob)]
-    unwrap(maps)
+    stray = sorted({ob.name for ob in baked if ob["piece"] not in pieces})
+    if stray:
+        fail("meshes in no piece: %s" % ", ".join(stray[:5]))
+    lap("built (%d meshes)" % len(baked))
     hide = occluders(blockout) if blockout else []
-    bake_occlusion(maps, ao_png)                                # every mesh of the scene occludes; only `maps` are written
-    for ob in hide:
-        bpy.data.objects.remove(ob)
-    tris = {m: 0 for m in MOMENTS}
-    for ob in baked:
-        ob.data.calc_loop_triangles()
-        tris[ob.users_collection[0].name] += len(ob.data.loop_triangles)
-    bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", export_extras=True, export_yup=True, export_apply=False, export_texcoords=True,
-                              export_normals=True, export_materials="EXPORT", export_cameras=False, export_lights=False)
-    print("export: %s: %d objects (%d in the occlusion map); triangles A %d, B %d, AB %d; occlusion %s%s" % (glb, len(baked), len(maps), tris["A"], tris["B"], tris["AB"], ao_png,
-                                                                                   "" if blockout else " (without the town)"))
+    if blockout:
+        lap("blockout read")
+    for name in pieces:
+        if only is not None and name not in only:
+            continue
+        mine = [ob for ob in baked if ob["piece"] == name]
+        maps = [ob for ob in mine if mapped(ob)]
+        glb, ao_png = os.path.join(folder, name + ".glb"), os.path.join(folder, name + "_ao.png")
+        if preview or not maps:
+            if os.path.exists(ao_png):
+                os.remove(ao_png)                               # a preview has no map: one left from a bake would be read with meshes it does not fit
+        else:
+            side, area = side_for(maps)
+            unwrap(maps, side)
+            bake_occlusion(maps, ao_png, side)                  # every mesh of the scene occludes; only this piece's are written
+            lap("%s: %d m2, %d px baked" % (name, area, side))
+        export_piece(mine, glb)
+        tris = {m: 0 for m in MOMENTS}
+        for ob in mine:
+            ob.data.calc_loop_triangles()
+            tris[ob.users_collection[0].name] += len(ob.data.loop_triangles)
+        print("export: %s: %d objects (%d in the occlusion map); triangles A %d, B %d, AB %d%s" % (glb, len(mine), len(maps), tris["A"], tris["B"], tris["AB"],
+                                                                                           " (preview: no map)" if preview else "" if blockout else " (without the town)"))
+    lap("written")
 
 
 main()

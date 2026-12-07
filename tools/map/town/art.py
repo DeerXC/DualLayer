@@ -1,6 +1,11 @@
-"""The pieces of hand-made art in the town (docs/SLICE.md, phases 2 and 3): each `.glb` of spec.ART, written by tools/art/export.py, read without Blender (NumPy
-and the JSON of glTF) into indexed meshes of the island with their own normals, the texture coordinates of their occlusion map, a colour, a role and
-moments. The plan's solids of what a piece replaces stay as colliders (world.objects); these meshes are drawn only (the town file's art section).
+"""The pieces of hand-made art in the town (docs/SLICE.md, phases 2 and 3): each `.glb` in the folder of an area of spec.ART (its `baked`), written by
+tools/art/export.py with the occlusion map of that piece beside it (PIECE_ao.png), read without Blender (NumPy and the JSON of glTF) into indexed meshes of
+the island with their own normals, the texture coordinates of their occlusion map, a colour, a role and moments. The plan's solids of what an area replaces
+stay as colliders (world.objects); these meshes are drawn only (the town file's art section).
+
+The town has one occlusion map (Town.h kArtMap): `atlas` packs the maps of every piece into it, each a power of two square in a square of a power of two
+(a quadtree: the largest first, each into the smallest free square it fits, split into four until it is its size, so nothing is wasted while the sides
+add up), and moves each mapped mesh's coordinates into its square.
 
 glTF is y up and right-handed; Blender wrote the island's (x, y, z) as (x, z, -y), so the island's point is (x, -z, y) of the file (a turn, so the winding
 is kept). A node's moments are its extras' "moment" (A, B or AB), a material's colour its extras' "albedo" (sRGB) and its sides glTF's doubleSided; the
@@ -8,9 +13,12 @@ role of a material, which the game's painting goes by (Town.h Painted), comes fr
 """
 import json
 import struct
+from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
+
+from . import png
 
 import dlt
 from island import mesh as M
@@ -118,3 +126,58 @@ def piece(path):
     if not out:
         raise ArtError("%s has no meshes" % path)
     return out
+
+
+def baked(folder):
+    """The pieces of an area: [(name, meshes, path of its map or None)], in the order of their names. A piece with a mapped mesh has its map."""
+    out = []
+    for glb in sorted(Path(folder).glob("*.glb")):
+        meshes = piece(glb)
+        ao = glb.with_name(glb.stem + "_ao.png")
+        if any(m.mapped for m in meshes) and not ao.is_file():
+            raise ArtError("%s has meshes that take the occlusion map, and no %s" % (glb, ao.name))
+        out.append((glb.stem, meshes, ao if ao.is_file() else None))
+    if not out:
+        raise ArtError("%s has no pieces (tools/art/export.py writes them)" % folder)
+    return out
+
+
+def pack(sides):
+    """Places squares of power-of-two `sides` in one square: (its side, [(x, y) of each, in pixels from the top left])."""
+    order = sorted(range(len(sides)), key=lambda k: -sides[k])
+    total = 1
+    while total * total < sum(s * s for s in sides) or total < max(sides, default=1):
+        total *= 2
+    free = [(0, 0, total)]
+    at = [None] * len(sides)
+    for k in order:
+        s = sides[k]
+        if s & (s - 1):
+            raise ArtError("a map of %d pixels is not a power of two" % s)
+        fits = [f for f in free if f[2] >= s]
+        x, y, size = min(fits, key=lambda f: f[2])          # (sorted largest first, a square that fits is always free: the areas add up to the total)
+        free.remove((x, y, size))
+        while size > s:
+            size //= 2
+            free += [(x + size, y, size), (x, y + size, size), (x + size, y + size, size)]
+        at[k] = (x, y)
+    return total, at
+
+
+def atlas(pieces):
+    """The town's one occlusion map of `pieces` (from `baked`, of every area): (grey rows, the meshes with their coordinates moved into it)."""
+
+    maps = [(name, meshes, png.read_grey(ao)) for name, meshes, ao in pieces if ao is not None]
+    for name, _m, grey in maps:
+        if grey.shape[0] != grey.shape[1]:
+            raise ArtError("the map of %s is not square" % name)
+    total, at = pack([grey.shape[0] for _n, _m, grey in maps])
+    rows = np.full((total, total), 255, np.uint8)                               # white: no occlusion where no piece is
+    moved = {}
+    for (name, meshes, grey), (x, y) in zip(maps, at):
+        s = grey.shape[0]
+        rows[y:y + s, x:x + s] = grey
+        moved[name] = [m._replace(uvs=((np.array([x, y], np.float64) + m.uvs.astype(np.float64) * s) / total).astype(np.float32)) if m.mapped else m
+                       for m in meshes]
+    out = [m for name, meshes, _ao in pieces for m in moved.get(name, meshes)]
+    return rows, out

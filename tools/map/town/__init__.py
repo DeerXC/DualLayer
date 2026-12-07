@@ -14,7 +14,7 @@ from island import ground as G, mesh as M, spec, terrain as T, world
 from island import finds
 from island.parts import church, edges, lighthouse, looks, prepare, q1, q2, q4, scenes
 
-from . import art
+from . import art, png
 from .materials import Materials
 from .places import places_of, streets_of
 from .plan import plan_of
@@ -147,13 +147,16 @@ def make_town():
 
 
 def art_of(out, mats):
-    """The art meshes of spec.ART (docs/SLICE.md): drawn over what they replace, in the game's axes, and their occlusion map. One piece for now: a second
-    one needs its map packed beside the first into the town's one map (and its coordinates moved there)."""
-    if len(spec.ART) > 1:
-        raise art.ArtError("more than one piece of art: the town has one occlusion map (town/art.py)")
-    for piece in spec.ART.values():
-        for m in art.piece(ROOT / piece["glb"]):
-            material = int(mats.many([m.role], [m.albedo])[0])
-            out.art.append((m.moment, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), material, to_game(m.positions), to_game(m.normals), m.uvs,
-                            m.indices[:, [0, 2, 1]]))      # the swap of y and z mirrors: a triangle wound the other way faces the same side
-        out.art_map = ROOT / piece["ao"]
+    """The art meshes of every area of spec.ART (docs/SLICE.md): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
+    maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.png for `dlt.write` to put beside the town file."""
+    pieces = [p for area in spec.ART.values() for p in art.baked(ROOT / area["baked"])]
+    rows, meshes = art.atlas(pieces)
+    for m in meshes:
+        material = int(mats.many([m.role], [m.albedo])[0])
+        out.art.append((m.moment, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), material, to_game(m.positions), to_game(m.normals), m.uvs,
+                        m.indices[:, [0, 2, 1]]))          # the swap of y and z mirrors: a triangle wound the other way faces the same side
+    if any(m.mapped for m in meshes):
+        path = ROOT / "build" / "art" / dlt.ART_MAP
+        path.parent.mkdir(parents=True, exist_ok=True)
+        png.write_grey(path, rows)
+        out.art_map = path

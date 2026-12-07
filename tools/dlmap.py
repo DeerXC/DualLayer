@@ -49,10 +49,12 @@ def source_hash():
         path = os.path.join(REPO, rel)
         if os.path.isfile(path):
             h.update(open(path, "rb").read().replace(b"\r\n", b"\n"))
-    art = os.path.join(REPO, "art")                              # the hand-made art the town cooks (spec.ART): its .glb and occlusion maps, binary
-    for name in sorted(f for f in os.listdir(art) if f.endswith((".glb", ".png"))) if os.path.isdir(art) else ():
-        h.update(name.encode())
-        h.update(open(os.path.join(art, name), "rb").read())
+    art = os.path.join(REPO, "art")                              # the hand-made art the town cooks (spec.ART): the .glb and occlusion map of each piece, binary
+    for top, dirs, files in sorted(os.walk(art)) if os.path.isdir(art) else ():
+        dirs.sort()
+        for name in sorted(f for f in files if f.endswith((".glb", ".png"))):
+            h.update(os.path.relpath(os.path.join(top, name), art).replace(os.sep, "/").encode())
+            h.update(open(os.path.join(top, name), "rb").read())
     return h.hexdigest()[:12]
 
 

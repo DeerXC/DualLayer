@@ -1,6 +1,6 @@
 """Tests of the cooker of hand-made art (tools/map/town/art.py, docs/SLICE.md phases 2 and 3), from the project root:  python -m unittest discover -s tools/map/tests
 
-They read the committed art of the harbour (art/harbour.glb and its occlusion map, written by tools/art/export.py) and the town it is cooked into: the
+They read the committed art of the harbour (the pieces of art/harbour_baked, each a .glb and its occlusion map, written by tools/art/export.py) and the town it is cooked into: the
 moments and roles are known, the meshes stand along the quay row, their normals are unit and face the side the game shows as front, the large faces take
 the occlusion map, the plan's solids of what the art replaces are colliders, never drawn, and the plan's numbers the look script copies (art/harbour/plan.py)
 are the plan's.
@@ -31,7 +31,8 @@ def art_plan():
 class ArtTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.piece = art.piece(ROOT / spec.ART["harbour"]["glb"])
+        cls.pieces = art.baked(ROOT / spec.ART["harbour"]["baked"])
+        cls.piece = [m for _name, meshes, _ao in cls.pieces for m in meshes]
 
     def test_counts_and_moments(self):
         n = sum(len(m.indices) for m in self.piece)
@@ -88,7 +89,26 @@ class ArtTest(unittest.TestCase):
                 self.assertTrue((m.uvs >= 0).all() and (m.uvs <= 1).all())
         self.assertEqual(by_role[M.ROLE_ID["plaster"]], {True})
         self.assertEqual(by_role[M.ROLE_ID["foliage"]], {False})
-        self.assertTrue((ROOT / spec.ART["harbour"]["ao"]).is_file())
+        for name, meshes, ao in self.pieces:
+            self.assertEqual(ao is not None, any(m.mapped for m in meshes), name)    # a piece with a mapped mesh has its map, and only such a piece
+
+    def test_atlas(self):
+        """The maps of the pieces packed into the town's one map: squares of powers of two that do not overlap, and the coordinates of a mesh moved
+        into its square (a corner of its own map lands on the corner of its square)."""
+        total, at = art.pack([1024, 256, 2048, 256, 256, 256])
+        self.assertEqual(total & (total - 1), 0)
+        self.assertGreaterEqual(total ** 2, sum(s * s for s in [1024, 256, 2048, 256, 256, 256]))
+        boxes = [(x, y, s) for (x, y), s in zip(at, [1024, 256, 2048, 256, 256, 256])]
+        for i, (x, y, s) in enumerate(boxes):
+            self.assertTrue(0 <= x and 0 <= y and x + s <= total and y + s <= total)
+            for (x2, y2, s2) in boxes[i + 1:]:
+                self.assertTrue(x + s <= x2 or x2 + s2 <= x or y + s <= y2 or y2 + s2 <= y)
+        rows, moved = art.atlas(self.pieces)
+        self.assertEqual(len(moved), len(self.piece))
+        self.assertEqual(rows.shape[0], rows.shape[1])
+        for m in moved:
+            if m.mapped:
+                self.assertTrue((m.uvs >= 0).all() and (m.uvs <= 1).all())
 
     def test_plan_copies(self):
         """What the look script copies from the plan is the plan's: the houses' extent, front and eave, the arches over the lanes, the props of the quay
