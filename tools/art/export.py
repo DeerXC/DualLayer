@@ -145,6 +145,49 @@ def side_for(meshes, texel):
     return min(max(side, low), high), area
 
 
+def bake_device():
+    """GPU when Cycles finds one (OptiX, else CUDA, else HIP), CPU otherwise: the bake is rays against the scene, which a GPU traces many times faster.
+    Printed once, so a slow bake on a machine without one says why."""
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for kind in ("OPTIX", "CUDA", "HIP"):
+        try:
+            prefs.compute_device_type = kind
+        except TypeError:                                       # not built into this Blender
+            continue
+        prefs.get_devices()
+        gpus = [d for d in prefs.devices if d.type == kind]
+        if gpus:
+            for d in prefs.devices:
+                d.use = d.type == kind
+            if not getattr(bake_device, "said", False):
+                print("export: baking on %s (%s)" % (kind, gpus[0].name))
+                bake_device.said = True
+            return "GPU"
+    print("export: no GPU for Cycles; baking on the CPU")
+    return "CPU"
+
+
+def joined_copy(objects):
+    """A copy of `objects` joined into one mesh in the scene, with their materials and their "occlusion" coordinates (the bake writes through them into
+    the same map). Baking one object instead of thirty made a piece's bake several times faster: Cycles bakes the selected objects one after another,
+    and each goes over every pixel of the map."""
+    copies = []
+    for ob in objects:
+        c = ob.copy()
+        c.data = ob.data.copy()
+        bpy.context.scene.collection.objects.link(c)
+        c.hide_render = False
+        copies.append(c)
+    bpy.ops.object.select_all(action="DESELECT")
+    for c in copies:
+        c.select_set(True)
+    bpy.context.view_layer.objects.active = copies[0]
+    bpy.ops.object.join()
+    joined = bpy.context.view_layer.objects.active
+    joined.data.uv_layers.active = joined.data.uv_layers["occlusion"]
+    return joined
+
+
 def bake_occlusion(baked, path, side):
     """Bakes the ambient occlusion of the scene into one map `side` pixels square over the "occlusion" UV of `baked`, one pass for each moment
     (PASSES: the rest of the scene hidden from the render meanwhile), and writes it to `path` (PNG, 8 bits, linear). Blender's own margin would spill a
@@ -163,7 +206,7 @@ def bake_occlusion(baked, path, side):
         mat.node_tree.nodes.active = node
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
-    sc.cycles.device = "CPU"
+    sc.cycles.device = bake_device()
     sc.cycles.samples = AO_SAMPLES
     sc.world = sc.world or bpy.data.worlds.new("world")
     sc.world.light_settings.distance = AO_DISTANCE
@@ -178,11 +221,14 @@ def bake_occlusion(baked, path, side):
             continue
         for ob in everything:
             ob.hide_render = moment_of(ob) not in seen
-        bpy.ops.object.select_all(action="DESELECT")
+        joined = joined_copy(targets)                             # one object: Cycles bakes object by object, each over the whole map
         for ob in targets:
-            ob.select_set(True)
-        bpy.context.view_layer.objects.active = targets[0]
+            ob.hide_render = True                                 # the copy stands in for them (two coincident surfaces would occlude each other)
+        bpy.ops.object.select_all(action="DESELECT")
+        joined.select_set(True)
+        bpy.context.view_layer.objects.active = joined
         bpy.ops.object.bake(type="AO", use_clear=False, margin=0)
+        bpy.data.meshes.remove(joined.data)
     for ob in everything:
         ob.hide_render = False
     pixels = np.empty(side * side * 4, dtype=np.float32)
