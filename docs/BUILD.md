@@ -20,6 +20,8 @@ How to build, run and test the game, and the map tool that writes its island.
 
 Command line: `--adapter N` picks the N-th GPU listed in `logs/dual.log`; `--start X Y Z YAW PITCH` starts with the feet at X Y Z (the game's axes, y up) turned YAW and PITCH (radians), and `--layer A` starts in A: to look at a place, as the screenshots of `docs/SLICE.md` are taken.
 
+Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` starts the Release game at three fixed views in both moments and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 15 s a view; do not touch the keyboard or the mouse). Judge a change of the renderer by its numbers before and after; the frame rate in a window is the panel's.
+
 ## Tests
 
 The logic tests need no window and no GPU; the shader maths runs on the CPU through `tests/hlsl_shim.h`.

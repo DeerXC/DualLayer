@@ -1585,8 +1585,13 @@ bool Models::CreateBatchBuffers()
         }
         if (!baked.indices.empty())
         {
-            DL_LOG_INFO("Models", "static batch %s: %d polygons, %zu triangles in one draw call",
-                        layer == 0 ? "A" : "B", baked.objects, baked.indices.size() / 3);
+            // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
+            const double megabytes = static_cast<double>(baked.vertices.size() * sizeof(BatchVertex) +
+                                                         baked.indices.size() * sizeof(std::uint32_t)) /
+                                     (1024.0 * 1024.0);
+            DL_LOG_INFO("Models", "static batch %s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in one draw call",
+                        layer == 0 ? "A" : "B", baked.objects, baked.indices.size() / 3, baked.vertices.size(),
+                        megabytes);
         }
     }
     return true;
