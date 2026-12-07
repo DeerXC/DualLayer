@@ -7,19 +7,21 @@ the quay), the storm's line is on its walls inside and out, the door and a beam 
 the shutters are closed or gone.
 
 The plan's solids stay the colliders (world.objects keeps them under the art): the walls are the plan's walls, 0.4 m thick, so the rooms are hollow and
-walked; the doors, the floor of the upper room and the desk are cut and placed by the plan's numbers (plan.OFFICE). What is only drawn stands against a
-wall or out of reach.
+walked; the landing, its corbels, the treads, the doors, the floor of the upper room and the desk stand on the solids of island/solids/office.py, the
+same blocks the generator emits as the colliders, and the numbers are spec.OFFICE itself. What is only drawn stands against a wall or out of reach.
 """
 import math
 import random
 
 from mathutils import Matrix
 
-import kit
-import plan
+from island import spec
+from island.solids import office as OS
 
-O = plan.OFFICE
-PAD = plan.QUAY_Z
+import kit
+
+O = spec.OFFICE
+PAD = spec.QUAY_Z
 WASH = {"A": (0.93, 0.79, 0.54), "B": (0.76, 0.70, 0.60)}       # a warm ochre; in B faded and greyed by twelve winters
 TIDE = 1.25                                                       # the storm's line over the quay (second.TIDE: the same night, the same sea)
 
@@ -42,11 +44,14 @@ def side_windows(name):
 
 
 def treads():
-    """The treads of the stair of A (q1.stair_treads): (u from, u to, top z) in the front's frame, from the foot to the landing."""
+    """The treads of the stair of A (OS.stair_treads): (u from, u to, top z) in the front's frame, from the foot to the landing."""
     xm = (O["x0"] + O["x1"]) / 2
-    n, foot, land = O["stair_n"], O["stair_foot"], O["landing"][0]
-    run, rise = (land - foot) / n, O["sill"] / n
-    return [(foot + k * run - xm, foot + (k + 1) * run - xm, PAD + rise * (k + 1)) for k in range(n)]
+    return [(a - xm, b - xm, top) for a, b, top in OS.stair_treads()]
+
+
+def front(blk, xm):
+    """A block of the solids in the front's frame: (u0, u1, v0, v1, z0, z1), v out of the wall negative."""
+    return (blk.x0 - xm, blk.x1 - xm, blk.y0 - O["y0"], blk.y1 - O["y0"], blk.z0, blk.z1)
 
 
 def ring(b, mat, u, v, z, r=0.07):
@@ -58,13 +63,14 @@ def ring(b, mat, u, v, z, r=0.07):
 
 def landing(b, Mm, grip, moment, xm, sill):
     """The stone landing (the plan's block, both moments), its pale lip, the rings under it, its stepped corbels, and the tiled hood over the door."""
-    la, lb = O["landing"][0] - xm, O["landing"][1] - xm
-    lo, lt = O["landing_out"], O["landing_t"]
-    b.box(Mm["stone"], la, lb, -lo + 0.12, 0.0, sill - lt, sill)
+    slab = OS.landing()[0]
+    la, lb, v0, v1, z0, z1 = front(slab, xm)
+    lo, lt = -v0, z1 - z0
+    b.box(Mm["stone"], la, lb, -lo + 0.12, v1, z0, z1)
     b.box(grip, la, lb, -lo - 0.004, -lo + 0.12, sill - lt - 0.004, sill + 0.004)                        # the grip: worn pale by hands, its edge
     for u in (la + 0.5, lb - 0.5):
         ring(b, Mm["iron"], u, -lo - 0.02, sill - lt - 0.02)
-    for xc in (O["landing"][0] + 0.35, O["landing"][1] - 0.35):                                          # the corbels, each step further out than the one under it
+    for xc in OS.corbels():                                                                              # the corbels, each step further out than the one under it
         u = xc - xm
         for k, out in enumerate((0.5, 0.35, 0.2)):
             b.box(Mm["stone"], u - 0.2 + 0.03 * k, u + 0.2 - 0.03 * k, -out, 0.0, sill - lt - 0.3 * (k + 1), sill - lt - 0.3 * k)
@@ -243,13 +249,13 @@ def build(M, reveal, frame_w):
         while u < x_in[1] - 1e-3:
             b.box(Mm["timber"] if int(u / 0.18) % 3 else Mm["crate_b"], u + 0.004, min(u + 0.18, x_in[1]) - 0.004, y_in[0], y_in[1], PAD - 0.01, PAD + 0.018)
             u += 0.18
-        k0, k1, v0, v1 = O["desk"][0] - xm, O["desk"][1] - xm, O["desk"][2], O["desk"][3]
-        dz = PAD + O["desk_h"]
+        upper, _ground, desk = OS.floors()
+        k0, k1, v0, v1, _, dz = front(desk, xm)
         b.box(Mm["door"], k0, k1, v0, v1, dz - 0.05, dz)                                                  # the desk: its top, a drawer front, its legs
         b.box(Mm["door"], k0 + 0.05, k1 - 0.05, v0 + 0.02, v1 - 0.02, dz - 0.25, dz - 0.05)
         for (a, c) in ((k0 + 0.04, v0 + 0.04), (k1 - 0.1, v0 + 0.04), (k0 + 0.04, v1 - 0.1), (k1 - 0.1, v1 - 0.1)):
             b.box(Mm["door"], a, a + 0.06, c, c + 0.06, PAD, dz - 0.25)
-        b.box(Mm["timber"], x_in[0], x_in[1], y_in[0], y_in[1], sill - O["slab"], sill)                   # the floor of the upper room, as the plan's
+        b.box(Mm["timber"], *front(upper, xm))                                                            # the floor of the upper room, the solid's
         b.box(Mm["crate_b"], x_in[0], x_in[1], y_in[0], y_in[1], sill - 0.004, sill + 0.004)
         back = d - W
         if moment == "A":

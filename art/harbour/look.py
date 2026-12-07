@@ -17,6 +17,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "map"))   # island.spec, island.solids (last: tools/map has a plan of its own)
 import gamelight as GL      # noqa: E402  (the folder of this script is only on the path from here)
 import kit                  # noqa: E402
 import plan                 # noqa: E402

@@ -12,6 +12,7 @@ import math
 import numpy as np
 
 from .. import finds, terrain as T, spec
+from ..solids import office as OS
 from ..mesh import P, plaster
 from . import harbour, looks, prepare, scenes
 from .blocks import Frame
@@ -20,9 +21,8 @@ from .houses import windows, drawn, LIT_WINDOW
 
 yf = T.quay_face
 O = spec.OFFICE
-WALL = O['wall']
 QUAY_Z = spec.QUAY_Z
-SILL_Z = QUAY_Z + O['sill']            # the sill of the upper door and the floor of the upper room
+SILL_Z = OS.SILL_Z                      # the sill of the upper door and the floor of the upper room
 HEAD = QUAY_Z + 0.6                    # the centre of the crate and the stone: 1.2 m on a quay that is 1 m over the sea
 GATE_X = spec.SEA_GATE_X
 GATE_MID = 0.5 * sum(spec.GATE_Y)
@@ -186,83 +186,45 @@ def heap(mesh):
             mesh.cyl((x, y), 0.45, 0.45, top - 0.3, top + 0.6, (0.3, 0.25, 0.22), n=8)      # bedded in the heap, whose top is up to 0.3 m under `top`
 
 
-def stair_treads():
-    """The treads of the office's stair (A): (x from, x to, top z), from the foot to the landing, each rising sill / n."""
-    n, foot, land = O['stair_n'], O['stair_foot'], O['landing'][0]
-    run, rise = (land - foot) / n, O['sill'] / n
-    return [(foot + k * run, foot + (k + 1) * run, QUAY_Z + rise * (k + 1)) for k in range(n)]
+def emit_block(mesh, b, col):
+    """A block of island/solids emitted as a box."""
+    mesh.box((0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), 0.0, col)
 
 
 def office(mesh, moment, rng):
-    """The harbour office: two rooms, the door of the ground floor (open in A, a beam across it in B), the upper door on a stone landing 4.0 m over the quay (barred in
-    A, open in B), and the stone stair hung on the front up to the landing: shut by a gate at its foot in A, lost in B (its stubs are only drawn, by the art)."""
+    """The harbour office: its solids (solids/office.py: the walls with their two doors, the landing whose edge is the grip, the stair of A with its rail
+    and gate, the floors, the desk, what fills the doors, the hood, the roof) as its colliders, in the plan's colours, and the windows the plan paints."""
     x0, x1, y0, d = O['x0'], O['x1'], O['y0'], O['depth']
     y1 = y0 + d
-    zb = QUAY_Z - 0.3
-    eave = QUAY_Z + O['height']
     col = plaster((0.90, 0.80, 0.64), rng)
-    stone = P['stone']
-    d0, d1 = O['door']; u0, u1 = O['upper']
-    door_top = QUAY_Z + O['door_h']; up_top = SILL_Z + O['upper_h']
-    slab_top = SILL_Z; slab_bot = SILL_Z - O['slab']
-
-    def block(xa, xb, ya, yb, za, zt, c):
-        mesh.box((0.5 * (xa + xb), 0.5 * (ya + yb), 0.5 * (za + zt)), (xb - xa, yb - ya, zt - za), 0.0, c)
+    shade = {'ground floor': 0.8, 'barred': 0.9}
     with mesh.part('plaster'):
-        block(x0, d0, y0, y0 + WALL, zb, eave, col)                             # the south wall, on the back edge of the quay, with its two doors
-        block(d0, d1, y0, y0 + WALL, door_top, eave, col)
-        block(d1, u0, y0, y0 + WALL, zb, eave, col)
-        block(u0, u1, y0, y0 + WALL, zb, SILL_Z, col)
-        block(u0, u1, y0, y0 + WALL, up_top, eave, col)
-        block(u1, x1, y0, y0 + WALL, zb, eave, col)
-        block(x0, x1, y1 - WALL, y1, zb, eave, col)                             # north, west and east
-        block(x0, x0 + WALL, y0 + WALL, y1 - WALL, zb, eave, col)
-        block(x1 - WALL, x1, y0 + WALL, y1 - WALL, zb, eave, col)
-    la, lb = O['landing']
-    lo, lt = O['landing_out'], O['landing_t']
+        for b in OS.walls():
+            emit_block(mesh, b, col)
     with mesh.part('stone'):
-        block(la, lb, y0 - lo, y0, SILL_Z - lt, SILL_Z, stone)                  # the landing (both moments): its outer edge is the grip
-        for xc in (la + 0.35, lb - 0.35):                                       # on two corbels
-            block(xc - 0.2, xc + 0.2, y0 - 0.5, y0, SILL_Z - lt - 0.9, SILL_Z - lt, stone)
-        if moment == 'A':
-            for a, b, top in stair_treads():                                    # A: the treads hung on the wall, each resting on the one below
-                block(a, b, y0 - O['stair_out'], y0, top - O['tread_t'], top, stone)
-    ha, hb = O['hood']                                                          # the hood over the upper door (both moments), on the hoist's brackets
-    hp, ho, ht = math.radians(O['hood_pitch']), O['hood_out'], 0.12
+        for b in OS.landing() + OS.stair_solids(moment):
+            emit_block(mesh, b, P['stone'])
+    centre, size, pitch = OS.hood()
     with mesh.part('roof'):
-        mesh.box((0.5 * (ha + hb), y0 - 0.5 * ho, SILL_Z + O['hood_z'] - 0.5 * ho * math.tan(hp) - 0.5 * ht), (hb - ha, ho / math.cos(hp), ht), 0.0, P['roof'][2],
-                 tilt=(0.0, hp))
+        mesh.box(centre, size, 0.0, P['roof'][2], tilt=(0.0, pitch))
     if moment == 'A':
-        rail = 0.05
         with mesh.part('iron'):
-            for a, b, top in stair_treads():                                    # A: the rail along the open side of the stair and the landing
-                block(a, b, y0 - O['stair_out'], y0 - O['stair_out'] + rail, top, top + O['rail_h'], IRON)
-            block(la, lb, y0 - lo, y0 - lo + rail, SILL_Z, SILL_Z + O['rail_h'], IRON)
-            block(la, la + rail, y0 - lo, y0 - O['stair_out'], SILL_Z, SILL_Z + O['rail_h'], IRON)
-            foot, out, gate = O['stair_foot'], O['stair_out'], QUAY_Z + O['gate_h']
-            block(foot - rail, foot, y0 - out, y0, QUAY_Z, gate, IRON)                         # A: the gate at the foot, shut, and its screen along the first treads
-            block(foot, stair_treads()[O['screen'] - 1][1], y0 - out, y0 - out + rail, QUAY_Z, gate, IRON)
+            for b in OS.rail(moment):
+                emit_block(mesh, b, IRON)
     with mesh.part('wood'):
-        block(x0 + WALL, x1 - WALL, y0 + WALL, y1 - WALL, slab_bot, slab_top, P['wood'])                                  # the floor of the upper room
-        mesh.box((0.5 * (x0 + x1), 0.5 * (y0 + y1), QUAY_Z + 0.01), (x1 - x0 - 2 * WALL, d - 2 * WALL, 0.02), 0.0, tuple(np.array(P['wood']) * 0.8))   # the floor of the ground floor
-        k0, k1, a, b = O['desk']
-        mesh.box((0.5 * (k0 + k1), y0 + 0.5 * (a + b), QUAY_Z + O['desk_h'] / 2), (k1 - k0, b - a, O['desk_h']), 0.0, P['wood'])                       # the desk
-    pitch = math.radians(O['pitch']); ov = O['eave_out']
-    hh = (0.5 * d + ov) * math.tan(pitch)
-    ym = 0.5 * (y0 + y1)
+        for b in OS.floors():
+            emit_block(mesh, b, tuple(np.array(P['wood']) * shade.get(b.what, 1.0)))
+    slopes, gables = OS.roof()
     rcol = P['roof'][1]
     with mesh.part('roof'):
-        mesh.quad((x0 - ov, y0 - ov, eave), (x1 + ov, y0 - ov, eave), (x1 + ov, ym, eave + hh), (x0 - ov, ym, eave + hh), rcol, 0, 0.9)
-        mesh.quad((x1 + ov, y1 + ov, eave), (x0 - ov, y1 + ov, eave), (x0 - ov, ym, eave + hh), (x1 + ov, ym, eave + hh), tuple(np.array(rcol) * 0.97), 0, 0.9)
+        mesh.quad(*slopes[0], rcol, 0, 0.9)
+        mesh.quad(*slopes[1], tuple(np.array(rcol) * 0.97), 0, 0.9)
     with mesh.part('plaster'):
-        for xx in (x0, x1):
-            mesh.tri((xx, y0, eave), (xx, y1, eave), (xx, ym, eave + 0.5 * d * math.tan(pitch)), col, 0, 0.8)
-    if moment == 'A':
-        with mesh.part('wood'):
-            mesh.box((0.5 * (u0 + u1), y0 + 0.5 * WALL, 0.5 * (SILL_Z + up_top)), (u1 - u0, WALL, O['upper_h']), 0.0, tuple(np.array(P['wood']) * 0.9))   # A: the upper door is barred
-    else:
-        with mesh.part('wood'):
-            mesh.box((0.5 * (d0 + d1), y0 - 0.1, QUAY_Z + 0.5 * O['door_h']), (d1 - d0 - 0.1, 0.6, O['door_h']), 0.0, (0.30, 0.23, 0.17))             # B: the door and a beam have fallen across the ground door
+        for g in gables:
+            mesh.tri(*g, col, 0, 0.8)
+    with mesh.part('wood'):
+        for b in OS.doors(moment):
+            emit_block(mesh, b, tuple(np.array(P['wood']) * shade[b.what]) if moment == 'A' else (0.30, 0.23, 0.17))
     glass = P['glass']
     for (xa, za, h) in O['windows']:                                         # windows on the south wall
         drawn(mesh, 'glass', (xa - 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za + h), (xa - 0.5, y0 - 0.04, za + h), glass, 0, 0.2, 0.3)
