@@ -4,7 +4,7 @@
 // Reads data/town.dlt (python tools/dlmap.py build) and data/slice.csv (the table of finds, tools/map/island/finds.py). Checks:
 //   1. every find that is a floor (a view, a mark, a way) has a floor under it, in each moment it is in, that the body stands on at that height: a find that is only a scene
 //      may stand where a prop is, so it is not stood on;
-//   2. the things that the plan says exist in one moment only really are in that moment: the mole is a floor in both, the raft only in A, the ramp of the corner house only in B;
+//   2. the things that the plan says exist in one moment only really are in that moment: the mole is a floor in both, the gangway to it only in A, the ramp of the corner house only in B;
 //   3. the heights that make the second street (the crate ladder: 1.5 m, 1.5 m and 1.3 m; the back wall of the corner house over its floor; the orchard terraces) are ledges: more
 //      than a step and no more than the clamber, so that the body climbs them and does not walk over them;
 //   4. the quay is level to the front of its coping in both moments: a body set down on the coping stays there and does not slide into the harbour.
@@ -172,12 +172,15 @@ void TestMomentsOfTheSecondStreet(const World& w)
     const town::TownData& t = Town();
     // the mole is a floor at 1.6 m in both moments (low: the open sea is seen over it)
     CHECK(std::fabs(FloorAt(w, 20.0f, -44.9f, 5.0f, 0) - 1.6f) < 0.1f && std::fabs(FloorAt(w, 20.0f, -44.9f, 5.0f, 1) - 1.6f) < 0.1f);
-    // the raft of the fair's boats at the pier end: a floor of A at 1.2 m, nothing of B's at that height
-    const float raftA = FloorAt(w, 9.3f, -42.2f, 3.0f, 0);
-    const float raftB = FloorAt(w, 9.3f, -42.2f, 3.0f, 1);
-    CHECK(std::fabs(raftA - 1.2f) < 0.1f && raftB < 0.0f);
-    // the end of the pier: a deck in A (1.0 m), in B the last 4.6 m are gone
-    CHECK(std::fabs(FloorAt(w, 9.2f, -40.0f, 3.0f, 0) - 1.0f) < 0.1f && FloorAt(w, 9.2f, -40.0f, 3.0f, 1) < 0.0f);
+    // the fair's gangway from the east end of the quay to the mole (spec.GANGWAY): a floor of A half way between the coping (1.05 m) and the mole (1.6 m), nothing in B
+    const float gangA = FloorAt(w, 46.15f, -32.3f, 3.0f, 0);
+    CHECK(gangA > 1.2f && gangA < 1.45f && FloorAt(w, 46.15f, -32.3f, 3.0f, 1) < 0.0f);
+    // the end of the pier: a deck in A (1.0 m), in B the last 4.6 m are gone; and open water from its end in A to the mole, more than a jump
+    CHECK(std::fabs(FloorAt(w, 9.2f, -38.2f, 3.0f, 0) - 1.0f) < 0.1f && FloorAt(w, 9.2f, -38.2f, 3.0f, 1) < 0.0f);
+    for (const float z : {-39.5f, -41.0f, -42.6f})
+    {
+        CHECK(FloorAt(w, 9.2f, z, 3.0f, 0) < 0.0f);
+    }
     // the corner house: its roof is a floor of A at 7.3 m; in B the first floor is at 4.3 m and the ramp climbs to it from the quay
     CHECK(std::fabs(FloorAt(w, -4.95f, -14.0f, 9.0f, 0) - 7.3f) < 0.1f);
     CHECK(std::fabs(FloorAt(w, -4.95f, -14.0f, 9.0f, 1) - 4.3f) < 0.1f);
@@ -201,7 +204,7 @@ void TestMomentsOfTheSecondStreet(const World& w)
     CHECK(t.things.size() >= 10);
 }
 
-/// B has no pier end and no raft: the mole is reached along the shore of the east cove, over a ledge at its root (0.6 m, the clamber).
+/// B has no gangway: the mole is reached along the shore of the east cove, over a ledge at its root (0.6 m, the clamber).
 void TestMoleFromTheCove(const World& w)
 {
     Player body;

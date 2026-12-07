@@ -13,7 +13,7 @@ CHURCH_SQUARE_R = 7.5
 PIER_X = 9.2
 SEA_GATE_X = -27.0
 WRECK_XY = (-42.0, -34.0)
-FIRST_FRAME = (9.2, -34.5, 2.65)   # the eye on the pier, turned back to the town
+FIRST_FRAME = (9.2, -32.6, 2.65)   # the eye on the pier, 1.5 m from its broken end in B, turned back to the town
 START_QUAY = (14.0, -23.0)         # the quay near the start, where the route solver begins
 
 COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2))   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)
@@ -50,7 +50,7 @@ HOUSE_SEED = 1
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0)]       # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
 
-# --- the second street (docs/DESIGN.md 14, map v5): roofs that are walked, the ruins of B, the crate ladder of A, the raft at the pier end
+# --- the second street (docs/DESIGN.md 14, map v5): roofs that are walked, the ruins of B, the crate ladder of A, the gangway to the mole
 CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3, ledge=1.7)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
 SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house beside the sea stair: a roof terrace level with the lane
 FALLEN_B = ('corner', 'shed2', 'shed3')            # the buildings of the quay row the storm brought down in B, by tag (parts/ruins.py): what leans on them is gone too
@@ -80,7 +80,9 @@ RUINS = dict(corner=dict(wall=0.4, foot=0.4, ramp=(-2.2, 5.2), side=2.9, stump=(
              # stopping this short of the top of the ramp, of height ..
 PLANK = dict(west=(2.15, 1.6), east=(1.45, 1.6), thick=0.1, width=0.8,   # P1: the slot across that gap, from (u, v) on the first shed to (u, v) on the second; the planks are as long
              homes=[(0.0, -2.6), (0.0, -3.4)])                       # the two planks lie on the quay in front of the second shed (u, v in its frame): the raw one, the tarred one
-RAFT = dict(x0=7.0, x1=11.6, y0=-43.5, y1=-41.0, top=1.2)            # the fair's boats rafted at the pier end (A): the step to the mole
+GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fair's timber gangway from the east end of the quay (on its coping) to the mole; gone in B,
+                                                                    # where the mole is reached over the rocks of the east cove (harbour.gangway)
+FAIR_BOATS = [(11.4, -30.5), (11.4, -35.3), (6.9, -35.0)]           # A: the fair's boats moored along the pier, bow to the sea (drawn, not stood on)
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
 HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0))     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
@@ -162,7 +164,8 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9)     # x0, x1, depth from the south wall (y0, y1)
 CRATE = dict(head_x=7.4, stop_x=2.5, half=0.6)          # T2: the crate of A (the stone of B, 1.2 m) slides along the old cradle to the foot of the upper door
 PIER_GAP = 4.6                                           # T3: the last metres of the pier that B has lost (more than any jump)
-PIER_LEN = 15.0                                         # the pier is 15 m: the mole is 18 m beyond the quay, and the end of the pier must not touch it
+PIER_LEN = 12.5                                         # the pier is 12.5 m: its end in A is 4.4 m short of the mole, more than any jump, so that the basin
+                                                        # reads as one water and the mole is not reached from the pier
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4)
 # P3: his box of papers, in the frame of the hut (u east, v north from its south wall; heights over its floor). The storm's sea stood `tide` over the floor: his table
 # (and the box on it) below that line, the high shelf on the north wall above it; the shelf is as high as the body can still put a box on (Carry.h kBigReachUp 1.5)

@@ -11,7 +11,7 @@ from shapely.geometry import Point, Polygon
 
 from island import finds as island_finds, lots, spec, world
 from island.geo import spline
-from island.parts import prepare
+from island.parts import harbour, prepare
 from island.parts.blocks import Frame
 
 from .church import church_acts, church_platforms
@@ -71,16 +71,21 @@ def slice_plan():
     hall_lane = Platform('hall_lane', strip(HALL_LANE[0], 2.6), HALL_LANE, M, 'street', name='the hall lane', exit='the borgo and the olive slope')
     P += [square, sea_stair, passage, east_stair, lane, hall_lane]
 
-    # --- the quay, the pier, the raft and the mole
-    quay_w = Platform('quay_w', band(yf, -24, -10, 0, 6.7), QUAY, H, 'street', name='the west quay')
-    heap = Platform('heap', band(yf, -10, -5, 0, 6.7).difference(passage.poly), QUAY, H, 'street', 'A', 'the quay under the heap (a heap of wreck 3 m high in B)')
-    quay_e = Platform('quay_e', band(yf, -5, 45.5, 0, 6.7).difference(sea_stair.poly).difference(east_stair.poly), QUAY, H, 'street', name='the quay')
-    pier = Platform('pier', rect(8.0, -36.4, 10.4, yf(9.2)), QUAY, H, 'deck', name='the pier')
-    pier_end = Platform('pier_end', rect(8.0, -41.0, 10.4, -36.4), QUAY, H, 'deck', 'A', 'the end of the pier (gone in B; held by the lantern)', held='lantern at the pier end')
-    r = spec.RAFT
-    mole = Platform('mole', strip(spline(spec.MOLE, 200), spec.MOLE_WIDTH), spec.MOLE_TOP, H, 'street', name='the mole round the basin')
-    raft = Platform('raft', rect(r['x0'], r['y0'], r['x1'], r['y1']).difference(pier_end.poly).difference(mole.poly), r['top'], H, 'deck', 'A', "the fair's boats rafted at the pier end")
+    # --- the quay, the pier, the gangway and the mole
+    cf = harbour.coping_front()                                                       # the quay is walked to the front of its coping
+    quay_w = Platform('quay_w', band(yf, -24, -10, -cf, 6.7), QUAY, H, 'street', name='the west quay')
+    heap = Platform('heap', band(yf, -10, -5, -cf, 6.7).difference(passage.poly), QUAY, H, 'street', 'A', 'the quay under the heap (a heap of wreck 3 m high in B)')
+    px, root = spec.PIER_X, yf(spec.PIER_X) - 0.2
+    pier_b, pier_a = root - (spec.PIER_LEN - spec.PIER_GAP), root - spec.PIER_LEN
+    pier = Platform('pier', rect(px - 1.2, pier_b, px + 1.2, yf(px)), QUAY, H, 'deck', name='the pier')
     slip = Platform('slip', rect(40.2, yf(41.7) - 2.5, 43.2, yf(41.7) - 0.3), QUAY, H, 'ramp', name='the slipway')
+    quay_e = Platform('quay_e', band(yf, -5, 45.5, -cf, 6.7).difference(sea_stair.poly).difference(east_stair.poly).difference(pier.poly).difference(slip.poly), QUAY, H, 'street',
+                      name='the quay')
+    pier_end = Platform('pier_end', rect(px - 1.2, pier_a, px + 1.2, pier_b), QUAY, H, 'deck', 'A', 'the end of the pier (gone in B; held by the lantern)', held='lantern at the pier end')
+    g = spec.GANGWAY
+    mole = Platform('mole', strip(spline(spec.MOLE, 200), spec.MOLE_WIDTH), spec.MOLE_TOP, H, 'street', name='the mole round the basin')
+    gangway = Platform('gangway', strip([g['a'], g['b']], g['width']).difference(mole.poly).difference(quay_e.poly), ([g['a'], g['b']], [QUAY + spec.QUAY_STONE['lip'], spec.MOLE_TOP]), H, 'ramp', 'A',
+                       "the fair's gangway from the quay to the mole (raw timber: gone in B)")
     rocks = Platform('rocks', strip(ROCKS[0], 1.6).difference(quay_e.poly), ROCKS, H, 'rock', 'B', 'the rocks of the east cove (under the high tide in A)')
     hb = kind['hut']
     hf = Frame(hb)
@@ -88,8 +93,9 @@ def slice_plan():
                    hb['pad'], H, 'room', name="the lock keeper's hut")
     hut_step = Platform('hut_step', Polygon([hf.pt(hb['w'] / 2, 1.5), hf.pt(hb['w'] / 2 + 0.9, 1.5), hf.pt(hb['w'] / 2 + 0.9, 2.9), hf.pt(hb['w'] / 2, 2.9)]).difference(quay_w.poly),
                         hb['pad'] - 0.3, H, 'block', name='the step at the door of the hut')
-    alba = Platform('alba', band(yf, -23.5, -13.5, -3.7, -0.1), 1.2, H, 'deck', 'B', "the Alba's deck at her berth", after='gate')
-    P += [quay_w, heap, quay_e, pier, pier_end, raft, mole, slip, rocks, hut, hut_step, alba]
+    a = spec.ALBA
+    alba = Platform('alba', band(yf, a['x0'], a['x1'], -(cf + 0.1 + a['width']), -(cf + 0.1)), 1.2, H, 'deck', 'B', "the Alba's deck at her berth", after='gate')
+    P += [quay_w, heap, quay_e, pier, pier_end, gangway, mole, slip, rocks, hut, hut_step, alba]
     E += [Edge('heap', 'passage', 'step', (-8.3, -21.6), 'A')]
 
     # --- the harbour office (T2, Q1): the ground floor open in A (the desk), the upper room shuttered in A and reached in B only from the stone

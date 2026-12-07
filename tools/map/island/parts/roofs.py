@@ -5,7 +5,6 @@
     hung_net, rope_with_floats   how a net hangs: strips in folds from a sagging rope with cork floats
     net_rack       A: the fair's nets on a rack of raw timber across the roof of the first shed: it shuts that roof off in A; gone in B (P1)
     loft           the net loft, a hut on the roof of the first shed: three walls over 2.6 m (closed), a roof, a door toward the roofs
-    raft           A: the fair's boats rafted at the pier end, a step (0.2 m) from the deck and a ledge (1.1 m) under the mole
     orchard        the three terraces of the orchard over the warehouse lane: dry-stone walls, 1.3 to 1.7 m each (ledges), a floor of earth
 """
 import numpy as np
@@ -14,7 +13,6 @@ from shapely.geometry import box as sbox
 from .. import spec
 from ..mesh import P
 from .blocks import Frame, tone
-from .boats import rafted
 
 
 def crate_ladder(mesh, shed, rng):
@@ -166,17 +164,6 @@ def net_rack(mesh, shed, rng):
             for s, u in ((-1.0, r['u0']), (1.0, r['u1'])):
                 hung_net(mesh, f.pt(u, v0), f.pt(u, v1), side * s, z0 + r['top'] + 0.04, z0 + 0.45, net, rng, False)
             rope_with_floats(mesh, f.pt(r['u1'] + 0.06, v0), f.pt(r['u1'] + 0.06, v1), z0 + r['top'] - 0.2, (0.85, 0.3, 0.22), rng)
-
-
-def raft(mesh, rng):
-    """A only: the boats of the fair lashed together at the end of the pier."""
-    r = spec.RAFT
-    cx, cy = 0.5 * (r['x0'] + r['x1']), 0.5 * (r['y0'] + r['y1'])
-    with mesh.part('wood'):
-        mesh.box((cx, cy, 0.5 * (0.2 + r['top'])), (r['x1'] - r['x0'], r['y1'] - r['y0'], r['top'] - 0.2), 0.0, tone(P['wood'], 0.8), tone(P['wood'], 1.05))
-    with mesh.part('wood', False):
-        for k, x in enumerate(np.linspace(r['x0'] + 0.9, r['x1'] - 0.9, 3)):          # three hulls, bows to the sea, drawn on the raft
-            rafted(mesh, x, cy, r['top'] - 0.05, [(0.78, 0.30, 0.22), (0.22, 0.42, 0.58), (0.9, 0.7, 0.2)][k])
 
 
 def orchard_footprints():

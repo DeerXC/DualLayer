@@ -64,11 +64,11 @@ def harbour():
     f = []
     a = f.append
     # ---- the pier and the mole: the end of the pier is the first lesson of the lantern (T3), the mole the first place that is seen and not reached
-    a(F('boatman', 'person', 8.0, -35.3, spec.QUAY_Z, 'B', 'the boatman who brought the traveller, in his skiff along the pier, turned to the start (10.6)', 'Q4', prop='skiff', off=(-1.1, 0.0), coat='boatman', facing=1.24,
+    a(F('boatman', 'person', 8.0, -32.9, spec.QUAY_Z, 'B', 'the boatman who brought the traveller, in his skiff along the pier, turned to the start (10.6)', 'Q4', prop='skiff', off=(-1.1, 0.0), coat='boatman', facing=1.24,
         read="THE BOATMAN: SEE THE LIGHTHOUSE UP THERE? DARK EVER SINCE THAT NIGHT, TWELVE YEARS NOW. NOBODY HERE WILL SAY WHY."))
-    a(F('carving', 'clue', 9.2, -40.4, 1.0, 'A', 'carved on the last bollard (in B, read inside the circle of the lantern)', 'Q1'))
-    a(F('raft boats', 'story', 9.3, -42.2, 1.2, 'A', "the fair's boats lashed together at the end of the pier, a net half mended", prop='net_mender'))
-    a(F('fisherman', 'person', 7.5, -42.4, 1.2, 'A', 'the fisherman mending his net', prop='person', coat='fisher', facing=0.0, read='THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.'))
+    a(F('carving', 'clue', spec.PIER_X, quay_face(spec.PIER_X) - spec.PIER_LEN + 0.6, 1.0, 'A', 'carved on the last bollard (in B, read inside the circle of the lantern)', 'Q1'))
+    a(F('fair boats', 'story', 9.9, -35.6, 1.0, 'A', "the fair's boats moored along the pier, a net half mended on its deck", prop='net_mender'))
+    a(F('fisherman', 'person', 8.5, -36.6, 1.0, 'A', 'the fisherman mending his net', prop='person', coat='fisher', facing=0.0, read='THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.'))
     a(F('mole lanterns', 'story', -9.0, -44.3, spec.MOLE_TOP, 'A', "the fair's paper lanterns along the mole", prop='paper_lanterns', length=18.0))
     a(F('mole gulls', 'story', -9.0, -46.0, spec.MOLE_TOP, 'B', 'gulls nesting in the parapet of the mole', prop='nest'))
     a(F('mole view', 'view', 20.0, -44.7, spec.MOLE_TOP, 'AB', 'the whole town from the mole: harbour, market, lanes, the bell tower and the lighthouse'))

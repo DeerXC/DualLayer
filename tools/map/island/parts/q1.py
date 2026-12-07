@@ -136,6 +136,12 @@ def pier_end():
     return (spec.PIER_X, yf(spec.PIER_X) - spec.PIER_LEN + 0.2)
 
 
+def lost_end():
+    """(x, y) of the middle of the stretch of the pier that B has lost (spec.PIER_GAP): the lantern set down there holds all of it, and its circle (3.5 m) reaches over
+    the broken end of B's deck, so that in B the held end is walked onto from the pier."""
+    return (spec.PIER_X, yf(spec.PIER_X) - 0.2 - spec.PIER_LEN + spec.PIER_GAP / 2)
+
+
 # ---------------------------------------------------------------------------------------------------- the pieces of the town
 
 def heap(mesh):

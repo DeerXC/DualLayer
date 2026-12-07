@@ -1,4 +1,4 @@
-"""Boats, shaped as a hull is and not as a box: the moored boats of the basin (A), their wrecks (B), the boatman's skiff and the fair's boats on the raft.
+"""Boats, shaped as a hull is and not as a box: the moored boats of the basin (A), their wrecks (B), the boatman's skiff.
 
 A hull is lofted: `STATIONS` sections across its length, each a curve of four points on each side (the gunwale, the turn of the side, the turn of the bilge, the keel). The
 half-beam narrows to nothing at the bow and to a transom at the stern; the gunwale rises toward both ends (the sheer) and the keel lifts toward them. The upper strake
@@ -118,9 +118,3 @@ def skiff_hull(mesh, x, y, z, ang):
         mesh.box(place(-0.9, 0.0, 0.08), (0.22, 1.0, 0.06), ang, tone(hullcol, 1.4))
 
 
-def rafted(mesh, x, y, z, col):
-    """One of the fair's boats lashed into the raft, its bow to the sea (-y): the hull drawn on the raft's deck, sunk into it to the strake."""
-    with mesh.part('wood', False):
-        place = lofted_hull(mesh, (x, y, z), 2.4, 1.2, 0.5, -math.pi / 2, col, tone(col, 0.5), tone(P['wood'], 0.9))
-        foot = place(0.4, 0.0, 0.0)
-        mesh.tube((foot[0], foot[1], z), (foot[0], foot[1], z + 1.6), 0.04, 0.03, tone(P['wood'], 0.8), n=5)

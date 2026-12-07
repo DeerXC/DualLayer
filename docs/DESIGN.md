@@ -362,7 +362,8 @@ A district is a set of floors at several heights joined by the heights of 7.4, a
 
 | Place | A | B |
 |---|---|---|
-| The pier end | the fair's boats rafted alongside | the last 4.6 m gone; the lantern holds them |
+| The pier end | the fair's boats moored alongside | the last 4.6 m gone; the lantern holds them |
+| The east end of the quay | the fair's timber gangway to the mole | two stubs in the water; the mole is reached over the rocks of the cove |
 | The boat sheds | crates stacked to the second roof; the fair's rack of nets shuts the first roof and its loft off | crates as stubs; the east shed a ramp; the second fallen in, its gap crossed only by a plank that lasted (P1) |
 | The harbour office | the crew list on the desk | the office copy kept under the roof, reached over the crate's stone |
 | The stall stair | a cracked lintel on a timber prop | filled to its vault, the prop a stub |

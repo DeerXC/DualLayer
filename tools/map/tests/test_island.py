@@ -94,7 +94,7 @@ class IslandTest(unittest.TestCase):
         self.assertGreaterEqual(len(fs), 70)
 
     def test_the_second_street_is_built(self):
-        """The floors that the plan names are in the world: the ruin of the corner house and of the east shed in B, the crate ladder in A, the raft, the orchard."""
+        """The floors that the plan names are in the world: the ruin of the corner house and of the east shed in B, the crate ladder in A, the gangway to the mole in A, the orchard."""
         sh = world.shared(self.t, self.blds)
         a = world.objects(self.t, self.blds, "A", sh)[0]
         b = world.objects(self.t, self.blds, "B", sh)[0]
@@ -105,8 +105,8 @@ class IslandTest(unittest.TestCase):
         self.assertGreater(tops(a, 23.0, 25.5, -22.0, -20.2), 2.4)               # the first crates, A
         self.assertLess(tops(b, 23.0, 25.5, -22.0, -20.2), 2.4)                   # none in B
         self.assertGreater(tops(b, -7.0, -3.0, -24.0, -17.0), 1.5)                # the rubble of the corner house, B
-        self.assertGreater(tops(a, 7.0, 11.6, -43.5, -41.0), 1.1)                 # the raft, A
-        self.assertLess(tops(b, 8.0, 10.6, -42.8, -41.2), 1.1)
+        self.assertGreater(tops(a, 45.25, 47.05, -33.2, -31.4), 1.1)             # the middle of the gangway, A
+        self.assertLess(tops(b, 45.25, 47.05, -33.2, -31.4), 1.0)                # in B two stubs at the water
         self.assertGreater(tops(a, 35.6, 44.0, -4.4, -0.4), 9.3)                  # the middle terrace of the orchard
 
     def test_the_town_file_is_read_back(self):
