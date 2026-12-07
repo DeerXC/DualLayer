@@ -290,8 +290,9 @@ def town_lamps():
     """Lights of the town as (x, y, z, range, colour, intensity, flicker, moment): the street lamps of both moments, the strings of the fair (A), the office."""
     warm = (1.0, 0.76, 0.46)
     out = []
-    for x, y in harbour.lamp_spots():                                 # the lamps of the quay stand in both moments: the light in their lantern
-        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, warm, 18.0, 0.05, 'AB'))
+    for x, y in harbour.lamp_spots():                                 # the lamps of the quay stand in both moments: the light in their lantern (not in B's broken one)
+        lit = 'A' if x in spec.QUAY_LAMPS['dark_b'] else 'AB'
+        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, warm, 18.0, 0.05, lit))
     for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # A: the strings of fair lights over the quay
         out.append((x, yf(x) + 5.0, 4.4, 14.0, warm, 18.0, 0.08, 'A'))
     xm = 0.5 * (O['x0'] + O['x1'])

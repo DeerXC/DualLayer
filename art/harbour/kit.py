@@ -409,9 +409,10 @@ def coil(b, M, x, y, z, r=0.32, turns=4):
             b.tube(M["rope"], a, c, 0.03, n=5)
 
 
-def quay_lamp(b, M, x, y, z, height):
+def quay_lamp(b, M, x, y, z, height, broken=False):
     """A lamp of the quay as the harbour's are cast (blocks.street_lamp of the generator): a plinth, a round post narrowing upward, a collar, a lantern of four
-    panes wider at its top, a pointed cap and a knob; here with a scroll under the collar and a ladder bar for the lamplighter."""
+    panes wider at its top, a pointed cap and a knob; here with a scroll under the collar and a ladder bar for the lamplighter. `broken` (B): its panes gone
+    but for a shard, the lantern an empty iron cage, the cap knocked askew."""
     top = z + height
     b.tube(M["iron"], (x, y, z), (x, y, z + 0.35), 0.16, n=8, r2=0.12)
     b.tube(M["iron"], (x, y, z + 0.35), (x, y, top), 0.06, n=10, r2=0.042)
@@ -421,10 +422,19 @@ def quay_lamp(b, M, x, y, z, height):
         for a, c in zip(pts, pts[1:]):
             b.tube(M["iron"], a, c, 0.012, n=4)
     b.tube(M["iron"], (x - 0.3, y, top - 0.75), (x + 0.3, y, top - 0.75), 0.015, n=4)                        # the ladder bar
-    b.tube(M["lamp_glass"], (x, y, top), (x, y, top + 0.42), 0.12, n=4, r2=0.17)
-    b.tube(M["iron"], (x, y, top + 0.42), (x, y, top + 0.47), 0.2, n=4)
-    b.tube(M["iron"], (x, y, top + 0.47), (x, y, top + 0.7), 0.25, n=4, r2=0.01)
-    b.tube(M["iron"], (x, y, top + 0.68), (x, y, top + 0.8), 0.025, n=5, r2=0.012)
+    if not broken:
+        b.tube(M["lamp_glass"], (x, y, top), (x, y, top + 0.42), 0.12, n=4, r2=0.17)
+        b.tube(M["iron"], (x, y, top + 0.42), (x, y, top + 0.47), 0.2, n=4)
+        b.tube(M["iron"], (x, y, top + 0.47), (x, y, top + 0.7), 0.25, n=4, r2=0.01)
+        b.tube(M["iron"], (x, y, top + 0.68), (x, y, top + 0.8), 0.025, n=5, r2=0.012)
+        return
+    for k in range(4):                                                                                     # the cage: four corner bars, wider at the top
+        a = math.pi / 4 + k * math.pi / 2
+        b.tube(M["iron"], (x + 0.085 * math.cos(a), y + 0.085 * math.sin(a), top), (x + 0.12 * math.cos(a), y + 0.12 * math.sin(a), top + 0.42), 0.01, n=4)
+    b.box(M["glass"], x - 0.1, x - 0.02, y - 0.1, y - 0.095, top + 0.02, top + 0.12)                            # a shard left in the frame
+    tilt = Matrix.Translation((x + 0.03, y, top + 0.47)) @ Matrix.Rotation(0.35, 4, "Y")                   # the cap, knocked askew
+    b.cube(M["iron"], tilt, (0.36, 0.36, 0.06))
+    b.cube(M["iron"], tilt @ Matrix.Translation((0.0, 0.0, 0.12)), (0.2, 0.2, 0.18))
 
 
 def crates(b, M, x, y, z, ang, rng, n=4):

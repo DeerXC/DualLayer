@@ -140,7 +140,8 @@ ART = dict(harbour=dict(baked='art/harbour_baked', houses=('quay_west', 'quay_st
 ART_MAP = dict(texel=0.03, texel_of={}, piece_sides=(256, 4096), side=8192)
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)
-QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9)  # the lamps of the quay (both moments): from x0 to x1 each `every` m, `back` m in from its
+QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9, dark_b=(15.0,))  # the lamps of the quay (both moments; the one at the sea stair is broken
+# and dark in B, so that the lit ones lead west from the start, toward the heap): from x0 to x1 each `every` m, `back` m in from its
                                                                     # front, the lantern `height` m over the quay (blocks.street_lamp); their light is q1.town_lamps
 # the dressed stone of the quay's face (island/parts/harbour.py quay_stone): blocks `block` m long in courses of `course` m, from `foot` under the water to the quay, set
 # `front` m in front of the line of the face (the ground's cells reach no further than that), a solid coping `lip` m over the quay and `coping` m deep; the weed `weed` m over
