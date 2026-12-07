@@ -132,8 +132,8 @@ def harbour():
     a(F('tide pools', 'story', 53.2, -22.6, 2.0, 'B', 'tide pools, driftwood and the ribs of a boat on the rocks of the east cove', prop='boat_ribs'))
     a(F('east view', 'view', 52.2, -7.0, 3.8, 'B', "the east side of the island and the mainland's lighthouse across the water"))
     # ---- the warehouse lane
-    a(F('lane nets', 'story', -10.0, -10.8, 7.1, 'A', "nets hung across the lane from wall to wall, drying: you duck under them", prop='nets_hung', span=3.0))
-    a(F('lane hooks', 'story', -10.0, -10.8, 7.1, 'B', 'the rusted hooks of the nets and the tide line on the wall', prop='hooks_row', up=0.4, band=0.2))
+    a(F('lane nets', 'story', -11.8, -11.08, 7.1, 'A', "nets hung across the lane from wall to wall, drying: you duck under them", prop='nets_hung', span=3.0))
+    a(F('lane hooks', 'story', -11.8, -11.08, 7.1, 'B', 'the rusted hooks of the nets and the tide line on the wall', prop='hooks_row', up=0.4, band=0.2))
     a(F('chalk 1', 'mark', 4.6, -10.3, 7.3, 'AB', "the child's first chalk mark on the lane wall: a house with a ladder and a star", 'Q4', look='chalk 1', read="CHALK ON THE WALL: A SMALL HOUSE, A LADDER, A STAR. THE CHILD'S HAND."))
     a(F('lane lamp', 'story', 23.2, -8.9, 7.0, 'B', 'a lamp lit on a doorstep: the net mender lives here still', prop='lamp_stand'))
     a(F('warehouse doors', 'story', 40.0, -9.3, 6.1, 'AB', 'barrels of the fair (A); the doors burst by the sea, salt on the stone (B)', prop='barrels'))

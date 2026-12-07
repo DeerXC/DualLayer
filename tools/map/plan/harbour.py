@@ -63,7 +63,8 @@ def slice_plan():
     # --- the market terrace, the stairs and the lanes: the ground of the second street
     square = Platform('square', rect(3.5, -9.2, 26.5, -3.4), SQUARE, M, 'street', name='the market square')
     sea_stair = Platform('sea_stair', rect(12.5, -21.4, 17.5, -9.2), ([(15, -21.4), (15, -9.2)], [QUAY, SQUARE]), H, 'stair', name='the sea stair')
-    passage = Platform('passage', rect(-9.5, -22.0, -7.1, -11.2), ([(-8.3, -22.0), (-8.3, -11.2)], [QUAY, 6.9]), H, 'stair', 'A', 'the net-loft passage (its foot is under the heap in B)')
+    pw = spec.PASSAGE_W
+    passage = Platform('passage', strip([pw['foot'], pw['top']], pw['w']), ([pw['foot'], pw['top']], [QUAY, 6.9]), H, 'stair', 'A', 'the net-loft passage (its foot is under the heap in B)')
     east_stair = Platform('east_stair', rect(40.7, -24.8, 43.3, -10.0), ([(42.0, -24.8), (42.0, -10.0)], [QUAY, 5.9]), H, 'stair', name='the east stair')
     built = unary_all([b['poly'] for b in blds if b['kind'] != 'tower'])
     lane = Platform('lane', strip(LANE[0], 3.0).difference(square.poly).difference(sea_stair.poly).difference(built).difference(passage.poly).difference(east_stair.poly), LANE,
@@ -96,7 +97,7 @@ def slice_plan():
     a = spec.ALBA
     alba = Platform('alba', band(yf, a['x0'], a['x1'], -(cf + 0.1 + a['width']), -(cf + 0.1)), 1.2, H, 'deck', 'B', "the Alba's deck at her berth", after='gate')
     P += [quay_w, heap, quay_e, pier, pier_end, gangway, mole, slip, rocks, hut, hut_step, alba]
-    E += [Edge('heap', 'passage', 'step', (-8.3, -21.6), 'A')]
+    E += [Edge('heap', 'passage', 'step', (pw['foot'][0], pw['foot'][1] - 0.3), 'A')]
 
     # --- the harbour office (T2, Q1): the ground floor open in A (the desk); the upper room barred in A, and its landing shut off by the gate at the foot of the
     # stair hung on the front (else a switch on it would give B's); in B (the stair fallen) it is reached only by the grip of its edge from the stone pushed in front of it

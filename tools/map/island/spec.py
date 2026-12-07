@@ -120,6 +120,10 @@ BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18
 
 # --- heights of the levels
 QUAY_Z = 1.0
+# passage_w, the stair from the quay up to the lower lane under the house on its arch: its foot on the line of the fronts (lots.quay_frame: the back edge of the
+# quay at x -8.3, 0.5 m off the corner house's wall: the plan's touch) and its top in the lane, 10.9 m up the normal of the row there (7.7 degrees west of north), so that it runs square to the houses and through
+# the middle of their arch (it ran due north, 7 degrees across the arch, its foot 1.5 m out on the quay); w its width
+PASSAGE_W = dict(foot=(-8.3, -20.604), top=(-9.759, -9.802), w=2.4)
 # The pieces of hand-made art (docs/SLICE.md) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
 # the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws

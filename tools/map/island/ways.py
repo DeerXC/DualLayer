@@ -61,7 +61,7 @@ def ways():
         # --- the warehouse lane over the harbour, and the stairs to it
         W('lowlane', 'street', 3.0, [(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6)) for x in np.arange(-14, 45, 4.0)], 'AB', 6.8, 5.8, 'the warehouse lane', hints=[(15, -9.9, 7.5)]),
         W('seastair', 'stair', 5.0, [(15, yf(15) + 5.2), (15, -9.0)], 'AB', QUAY_Z, SQUARE_Z, 'the sea stair', js=['quay_e'], je=['square'], jx=['lowlane']),
-        W('passage_w', 'stair', 2.4, [(-8, yf(-8) + 5.2), (-8, -10.8)], 'A', QUAY_Z, on('lowlane'), 'the net-loft passage (its foot is under the heap in B)', js=['heap']),
+        W('passage_w', 'stair', spec.PASSAGE_W['w'], [spec.PASSAGE_W['foot'], spec.PASSAGE_W['top']], 'A', QUAY_Z, on('lowlane'), 'the net-loft passage (its foot is under the heap in B)', js=['heap']),
         W('eaststair', 'stair', 2.6, [(42.0, -22.4), (42.0, -10.0)], 'AB', QUAY_Z, on('lowlane'), 'the east stair', js=['quay_e']),
         W('shedroof', 'street', 4.0, [(34.4, -16.5), (37.5, -16.4)], 'AB', SHEDROOF_Z, SHEDROOF_Z, 'the roofs of the boat sheds', flat=SHEDROOF_Z, nocarve=True),
         W('rooflink', 'stair', 1.8, [(35.5, -11.4), (35.5, -15.5)], 'AB', on('lowlane'), SHEDROOF_Z, 'the little stair down to the shed roofs', je=['shedroof']),

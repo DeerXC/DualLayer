@@ -23,6 +23,7 @@ import kit                  # noqa: E402
 import plan                 # noqa: E402
 import office               # noqa: E402
 import second               # noqa: E402
+from island import spec     # noqa: E402
 
 PAD = plan.QUAY_Z                  # the quay
 D = 8.5                            # the depth of a building of the row (lots.terraces)
@@ -335,26 +336,33 @@ def build_arch(M, A):
     b.objects(A.way, smooth=("leaf", "geranium", "bougainvillea"), moment=A.moment)
 
 
+def passage_frame():
+    """The frame of passage_w (spec.PASSAGE_W): at its foot, +y up the stair (square to the row), +x across it; and the length of its run."""
+    (fx, fy), (tx, ty) = spec.PASSAGE_W["foot"], spec.PASSAGE_W["top"]
+    run = math.hypot(tx - fx, ty - fy)
+    return Matrix.Translation((fx, fy, 0.0)) @ Matrix.Rotation(math.atan2(-(tx - fx), ty - fy), 4, "Z"), run
+
+
 def build_passage(M):
     """The stair of passage_w from the quay to the lower lane: stone steps on the line of the plan's way, their treads on its slope (the way's collision
     stays the plan's ramp; a step's nose stands half a rise over it), a worn middle, and an iron rail on the store's side."""
     P = plan.PASSAGE
     rng = random.Random(41)
-    run = P["y1"] - P["y0"]
+    frame, run = passage_frame()
     n = math.ceil((P["z1"] - P["z0"]) / STEP_RISE)
-    b = kit.Builder(Matrix.Identity(4))
-    x0, x1 = P["x"] - P["width"] / 2, P["x"] + P["width"] / 2
+    b = kit.Builder(frame)                                                                             # u across the stair, v up it from its foot
+    x0, x1 = -P["width"] / 2, P["width"] / 2
     for k in range(n):
-        ya, yb = P["y0"] + run * k / n, P["y0"] + run * (k + 1) / n
+        ya, yb = run * k / n, run * (k + 1) / n
         z = P["z0"] + (P["z1"] - P["z0"]) * (k + 0.5) / n + 0.02                                      # the tread 2 cm over the slope at its middle (blocks.stair_dressing)
         jitter = rng.uniform(-0.012, 0.012)
         b.box(M["step"], x0, x1, ya - 0.03, yb, z - 0.45, z + jitter)
         b.box(M["step_nose"], x0, x1, ya - 0.05, ya + 0.02, z - 0.06 + jitter, z + 0.01 + jitter)
     for k in range(0, n, 2):                                                                           # the rail: posts and a bar along the slope
-        y = P["y0"] + run * k / n
+        y = run * k / n
         z = P["z0"] + (P["z1"] - P["z0"]) * k / n
         b.tube(M["iron"], (x0 + 0.12, y, z), (x0 + 0.12, y, z + 0.95), 0.018, n=5)
-    b.tube(M["iron"], (x0 + 0.12, P["y0"], P["z0"] + 0.95), (x0 + 0.12, P["y1"], P["z1"] + 0.95), 0.025, n=6)
+    b.tube(M["iron"], (x0 + 0.12, 0.0, P["z0"] + 0.95), (x0 + 0.12, run, P["z1"] + 0.95), 0.025, n=6)
     b.objects("passage", moment="A")                       # passage_w is open in A only (ways.py)
 
 
@@ -428,6 +436,8 @@ def clear_blockout_props(blockout):
 def clear_blockout_arches(blockout):
     """Takes out the blockout under the houses on the arches and the treads of passage_w (its ground and its ribbon), which the art replaces."""
     P = plan.PASSAGE
+    frame, run = passage_frame()
+    into = frame.inverted()
     for ob in blockout:
         me = ob.data
         bm = bmesh.new(); bm.from_mesh(me)
@@ -437,8 +447,9 @@ def clear_blockout_arches(blockout):
             if any(-A.hw[-1] - 0.1 < c.x < A.hw[1] + 0.1 and -1.2 < c.y < A.d + 0.3 and c.z > PAD + 0.4 for A in ARCHES for c in [A.frame.inverted() @ w]):
                 kill.append(f)
                 continue
-            if abs(w.x - P["x"]) < P["width"] / 2 + 0.05 and P["y0"] - 0.2 < w.y < P["y1"]:
-                ramp = P["z0"] + (P["z1"] - P["z0"]) * (w.y - P["y0"]) / (P["y1"] - P["y0"])
+            s = into @ w                                                                               # in the stair's frame
+            if abs(s.x) < P["width"] / 2 + 0.05 and -0.2 < s.y < run:
+                ramp = P["z0"] + (P["z1"] - P["z0"]) * s.y / run
                 if w.z < ramp + 0.6 and (ob.matrix_world.to_3x3() @ f.normal).z > 0.5:
                     kill.append(f)
         bmesh.ops.delete(bm, geom=kill, context="FACES")

@@ -178,9 +178,6 @@ class ArtTest(unittest.TestCase):
         q = spec.QUAY_LAMPS
         self.assertEqual(P.LAMP_H, q["height"])
         way = next(w for w in t["ways"] if w["id"] == "passage_w")
-        self.assertAlmostEqual(P.PASSAGE["x"], way["pts"][0][0], delta=0.01)
-        self.assertAlmostEqual(P.PASSAGE["y0"], way["pts"][0][1], delta=0.01)
-        self.assertAlmostEqual(P.PASSAGE["y1"], way["pts"][-1][1], delta=0.01)
         self.assertAlmostEqual(P.PASSAGE["z0"], way["z"][0], delta=0.01)
         self.assertAlmostEqual(P.PASSAGE["z1"], way["z"][-1], delta=0.01)
 

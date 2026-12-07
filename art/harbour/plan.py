@@ -47,7 +47,7 @@ HEAP_ROWS = ((-9.235, -5.166, -27.043, 0.893, 3.751),
 # the houses on arches over the lanes from the quay (lots.arches, DESIGN 6.12): o the front-centre, t along the row, the gap between the two houses, the
 # springing of the arch and the top, the eaves of the houses west and east of it, how far the block goes past the gap west and east (a pier over a house lower
 # than the crown); `a_only` when it leans on a house that falls in B
-ARCHES = dict(passage_w=dict(o=(-8.111, -20.571), t=(0.992, 0.129), gap=3.068, spring=6.891, top=9.5, eaves=(12.699, 7.3), sides=(0.2, 0.4), a_only=True),
+ARCHES = dict(passage_w=dict(o=(-8.111, -20.571), t=(0.992, 0.129), gap=3.068, spring=6.06, top=9.5, eaves=(12.699, 7.3), sides=(0.2, 0.4), a_only=True),
               seastair=dict(o=(15.102, -19.365), t=(1.0, -0.03), gap=5.808, spring=8.05, top=11.654, eaves=(11.0, 7.2), sides=(0.2, 0.4), a_only=False),
               eaststair=dict(o=(41.323, -22.523), t=(0.978, -0.207), gap=5.641, spring=5.554, top=9.075, eaves=(5.3, 7.8), sides=(0.4, 0.4), a_only=True))
 ARCH_DEPTH, ARCH_OVERLAP, ARCH_ZBOT = 2.0, 0.2, 0.7          # spec.PROCIDA lane_arch: how far back from the front, into the houses each side; its foot
@@ -59,8 +59,8 @@ BOLLARD_IN = 0.7
 LAMPS = (-18.0, -7.0, 4.0, 15.0, 26.0, 37.0)
 LAMP_IN, LAMP_H = 3.0, 2.9
 
-# passage_w, the stair under its arch to the lower lane: its line and heights (x -8.0 from y -22.06 at 1.00 m to y -10.80 at 7.37 m)
-PASSAGE = dict(x=-8.0, y0=-22.06, z0=1.00, y1=-10.80, z1=7.37, width=2.8)
+# passage_w, the stair under its arch to the lower lane: its heights at the foot and the top (its line is spec.PASSAGE_W) and the width the art draws
+PASSAGE = dict(z0=1.00, z1=7.09, width=2.8)
 
 
 def quay_face(x):
