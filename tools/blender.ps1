@@ -52,6 +52,6 @@ if (-not $proc.WaitForExit($Minutes * 60 * 1000)) {
     throw ("blender.ps1: no end after {0} min; stopped (pid {1}); log in {2}" -f $Minutes, $proc.Id, $log)
 }
 $lines = @(Get-Content $log) + @(Get-Content "$log.err")
-$lines | Where-Object { $_ -match '^\w+: |Error|Traceback|^\s+File "|Warning' -and $_ -notmatch '^\d\d:\d\d:\d\d \| INFO|^Info: |^Warning: No mesh data to join' } | ForEach-Object { Write-Host $_ }
+$lines | Where-Object { $_ -match '^\w+: |Error|Traceback|^\s+File "|Warning' -and $_ -notmatch '^\d\d:\d\d:\d\d \| INFO|^Info: |^Warning: No mesh data to join|^Warning: edge \d+ - \d+ appears twice' } | ForEach-Object { Write-Host $_ }
 Write-Host ("blender.ps1: exit {0} after {1:N0} s (full log: build/art/blender.log)" -f $proc.ExitCode, $watch.Elapsed.TotalSeconds)
 exit $proc.ExitCode
