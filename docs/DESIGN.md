@@ -231,7 +231,9 @@ One stylised water for sea and puddles: depth colour, reflection at shallow angl
 
 ### 6.7 Character and lantern
 
-A slim hooded traveller in a blue-grey cloak, face in shadow, the lantern in the right hand as the strongest warm accent. The people of the island are drawn in the same hand: simple forms that read at a distance, one colour to a garment, faces of a few planes, a silhouette that says what each does (the lock keeper's long coat and cap, the fisherman's apron, the child's short cloak).
+**The traveller (decided 2026-12-08).** A youth of about sixteen to twenty, left neither boy nor girl, who was a child on the island on the night of the storm and left after it; the boatman brings them back. This is never told, only worn: a scarf knitted in the island's pattern (the fisherman's cap has it), a patch on the back of the cloak with the red band of the lighthouse, the brass lantern of that evening's fair. The cloak is short and the hood round, in the island's fishing indigo faded by years away, so that the legs and arms read in every act (a push, a carry, a give, a clamber) and the back, which the camera sees all game, carries the patch. The hood keeps the upper face in shadow; the chin and cheeks show, lit warm from below by the lantern, so the figure reads as gentle and private, never as a villain (no sharp points, no glowing eyes). The face has no expressions: the head, the shoulders and the hands carry the mood. Proportions a little younger than an adult (about 1 to 5.5).
+
+The people of the island are drawn in the same hand: simple forms that read at a distance, one colour to a garment, faces of a few planes, a silhouette that says what each does (the lock keeper's long coat and cap, the fisherman's apron, the child's short cloak).
 
 **One skeleton (decided 2026-12-08).** The traveller and every person share one skeleton of about sixteen bones. Each is a card of numbers (height, build, age, garments, colours) built by a script in Blender, like the harbour, and judged there under the game's light before it is cooked; the game skins them on the GPU. A person of B is the same card twelve years older (a stoop, grey hair, faded cloth), never a second model.
 
@@ -488,7 +490,7 @@ Three layers of time: the evening (A: the last hour of the fair), the night (B: 
 | Ringer | in the tower without a rope | his tally and chair |
 | Keeper and child | searching / hiding | the log, the crawl space; the grown child at the light |
 
-Left untold: where the lantern came from, the name of the island, who the traveller is.
+Left untold: where the lantern came from, the name of the island. Who the traveller is is hinted by what they wear (6.7), never said.
 
 ## 10. Guidance
 
