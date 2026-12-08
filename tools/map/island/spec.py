@@ -208,7 +208,8 @@ GATE_Y = (-39.6, -30.6)                                  # the two piers of the 
 # chords' z and their offset across the opening (x); portcullis: half thickness, its gap to each pier, its bottom and top down, the lift when opened;
 # weight: half size (along y, across x, tall), its top when the gate is down (it drops by the lift when the gate goes up).
 SEA_GATE = dict(pier=dict(half=1.2, base=-0.6, top=7.0, batter=1.2), cap=dict(over=0.25, t=0.4),
-                truss=dict(z=(7.6, 9.0), x=0.6, chord=0.14), pulley=dict(y=2.0, z=9.5, r=0.5),
+                truss=dict(z=(8.2, 9.6), x=0.6, chord=0.14), pulley=dict(y=2.0, z=10.1, r=0.5),   # the truss over the line from the first frame's
+                # eye to the top of the Alba's mast in B (7.5 m where it crosses the gate: tests/test_firstminute.cpp)
                 portcullis=dict(half=0.15, gap=0.1, z=(-0.6, 5.0), lift=4.4),
                 weight=dict(half=(0.35, 0.25, 0.6), top=6.6), age=dict(b="rusted"))
 ALBA = dict(x0=-23.5, x1=-13.5, width=3.6)               # her berth along the west quay once the gate is open (B), her deck 0.2 m over the quay
