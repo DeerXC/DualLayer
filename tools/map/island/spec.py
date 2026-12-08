@@ -93,7 +93,8 @@ HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0
 # --- the stall stair and its portal (Q2, docs/DESIGN.md 8.3): a stair of 2.6 m between the square and the hall lane, between two houses, with a stone portal at their front
 STALLSTAIR = [(27.0, -6.0), (29.3, 4.2)]
 STALL = dict(s=2.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_top=3.4, prop_b=0.55, block_b=1.0,
-             pile=(24.0, -8.4), apples=(21.0, -8.5),                 # s: along the stair; b: across it (to the left of the way up); the mason's pile and the crate of apples on the square
+             pile=(24.0, -8.4), run=7,      # s: along the stair; b: across it (to the left of the way up); the mason's pile; `run`: the cells (PUSH_CELL) down the line of
+             # the stair from its place under the lintel at which the mason's block and the crate of apples are set out on the square: each is pushed straight up
              houses=(2.7, 8.7), west_d=3.5, east_d=2.8)       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths
 
 # --- P2 (DESIGN 8.1): the woman's pot with an olive seed, at the roof house by the sea stair; (u, v) in the frame of that house (lots.quay_frame). The pot stands on one of two
@@ -192,6 +193,9 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9,     # x0, x1, depth from the south wall (y0, y1)
               pitch=25.0, eave_out=0.3,                   # the roof: degrees, and how far it overhangs every wall
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
+# A thing to push moves by hand a cell at a time on a grid along its own axes (src/scene/Things.h kPushCell, the same number): its start is put on the
+# grid of its goal (blocks.on_grid), the place the plan gives it moved by less than half a cell.
+PUSH_CELL = 0.5
 CRATE = dict(head_x=10.3, stop_x=5.0, half=0.6, out=1.95)   # T2: the crate of A (the stone of B, 1.2 m) rides the old cradle from its head (in front of the
                                                         # cafe) to the stop in front of the landing; `out`: its middle from the wall, its face just past the landing
 PIER_GAP = 4.6                                           # T3: the last metres of the pier that B has lost (more than any jump)

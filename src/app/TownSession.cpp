@@ -211,6 +211,7 @@ void HandleUse(const town::TownData& town, town::Things& things, town::Traces& t
             DL_LOG_INFO("Stage", "%s not opened: it would close on the body", name);
             break;
         case TR::AlreadyOpen:
+        case TR::Grip: // a thing to push is gripped by Shoving, before E gets here
         case TR::Nothing:
             break;
         }
@@ -286,13 +287,15 @@ prompt::Kind PromptOfVerb(town::Verb verb)
 /// opened the map. `recall`: the reminder to call a far lantern back is offered (`[lantern] recall`).
 prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const town::Lantern& lantern,
                            const Player& player, const town::Moments& moments, int layer, bool active,
-                           bool offerSwitch, bool offerMap, bool recall, const town::Carry& carry)
+                           bool offerSwitch, bool offerMap, bool recall, const town::Carry& carry, bool gripping)
 {
     prompt::Input in;
     in.active = active;
     in.layer = layer;
+    in.gripping = gripping;
     const int handle = things.Reachable(player.Feet(), layer, moments.GetCircle());
-    if (handle >= 0 && !things.Open(static_cast<std::size_t>(handle)))
+    // a thing to push is gripped again on its goal too: it can be pulled off it
+    if (handle >= 0 && (!things.Open(static_cast<std::size_t>(handle)) || things.IsPush(static_cast<std::size_t>(handle))))
     {
         in.thing = PromptOfVerb(town.things[static_cast<std::size_t>(handle)].verb);
     }
@@ -868,6 +871,10 @@ void TownSession::MoveBody(const Frame& frame)
 void TownSession::WalkAndUse(const Frame& frame)
 {
     const bool sinking = m_sinking >= 0.0f;
+    if (Shoving(frame, sinking))
+    {
+        return; // the hands are on a thing to push: the body goes with it, it does not walk
+    }
     Player::Input move;
     move.moveForward = sinking ? 0.0f : frame.keys.moveForward;
     move.moveRight = sinking ? 0.0f : frame.keys.moveRight;
@@ -887,6 +894,62 @@ void TownSession::WalkAndUse(const Frame& frame)
         HandleUse(m_town, m_things, m_traces, m_lantern, m_moments, m_plain, m_player, m_camera, frame.solidLayer, m_notebook,
                   m_words, m_wordsLeft, m_config.GetBool("lantern", "recall", false), m_carry);
     }
+}
+
+bool TownSession::Shoving(const Frame& frame, bool sinking)
+{
+    const float eye = m_player.GetSettings().eyeHeight;
+    if (!m_shove.Holding())
+    {
+        // E at a thing to push, in A, with the hands free of a big thing: grip it, the body square in front of the face
+        if (!frame.usePressed || sinking || frame.solidLayer != 0 || m_carry.Carrying() || !m_player.Grounded())
+        {
+            return false;
+        }
+        const int which = m_things.Reachable(m_player.Feet(), 0, m_moments.GetCircle());
+        if (which < 0 || !m_things.IsPush(static_cast<std::size_t>(which)))
+        {
+            return false;
+        }
+        Vec3 at{};
+        if (!m_shove.Take(which, m_things, m_moments, town::BodyOf(m_player), m_player.SolidFeet(), at))
+        {
+            DL_LOG_INFO("Stage", "%s: no room to stand at its face", m_town.things[static_cast<std::size_t>(which)].name.c_str());
+            return true; // E is spent: no other use of it this frame
+        }
+        m_player.Place({at.x, at.y + eye, at.z});
+        DL_LOG_INFO("Stage", "%s: gripped", m_town.things[static_cast<std::size_t>(which)].name.c_str());
+    }
+    // E, a jump or the other moment lets go, between steps (a step once begun ends first)
+    const bool letGo = frame.usePressed || frame.jumpPressed || frame.solidLayer != 0 || sinking;
+    if (letGo && !m_shove.Stepping())
+    {
+        m_shove.Drop(m_things);
+        DL_LOG_INFO("Stage", "let go");
+        return frame.usePressed; // E is spent; a jump jumps
+    }
+    // the way the player steers, on the ground, from the camera (as Player::Update reads it)
+    const Vec3 f = m_camera.Forward();
+    const float len = std::sqrt(f.x * f.x + f.z * f.z);
+    const Vec3 fwd = len > 1.0e-4f ? Vec3{f.x / len, 0.0f, f.z / len} : Vec3{0.0f, 0.0f, 1.0f};
+    const Vec3 right{fwd.z, 0.0f, -fwd.x};
+    const Vec3 wish{fwd.x * frame.keys.moveForward + right.x * frame.keys.moveRight, 0.0f,
+                    fwd.z * frame.keys.moveForward + right.z * frame.keys.moveRight};
+    const town::Shove::Out out = m_shove.Update(frame.dt, wish, m_things, m_moments, m_traces, town::BodyOf(m_player), m_player.SolidFeet());
+    m_player.Place({out.feet.x, out.feet.y + eye, out.feet.z});
+    if (out.stepped)
+    {
+        m_things.ApplyTo(m_plain);
+    }
+    if (out.opened)
+    {
+        m_words = m_things.Text();
+        m_wordsLeft = kWordsSeconds;
+        DL_LOG_INFO("Stage", "%s: done in the past", m_town.things[static_cast<std::size_t>(m_shove.Thing())].name.c_str());
+    }
+    m_avatarYaw = std::atan2(m_shove.Axis().x, m_shove.Axis().z);
+    m_avatarMotion.Update(m_player, m_avatarYaw, frame.dt);
+    return true;
 }
 
 void TownSession::ReturnFromFall(const Frame& frame)
@@ -1114,7 +1177,7 @@ void TownSession::Render(const Frame& frame)
             const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
             const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_lantern, m_player, m_moments,
                                                       m_gpu.models.CollisionLayer(), active, offerSwitch, offerMap,
-                                                      m_config.GetBool("lantern", "recall", false), m_carry);
+                                                      m_config.GetBool("lantern", "recall", false), m_carry, m_shove.Holding());
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
                      !frame.orbit && !m_mapOpen && !m_bookOpen);

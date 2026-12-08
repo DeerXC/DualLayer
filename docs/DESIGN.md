@@ -90,7 +90,7 @@ A trace is a result in B: a gate rusted open, a boat at her berth, a lit window.
 | Object | Rule |
 |---|---|
 | Wall or floor of one moment | made by people in A (timber, a plank), or left by the ruin in B (rubble, a fallen tree) |
-| Crate, stone block | pushed in A; a crate's box rots, its stone stays |
+| Crate, stone block | gripped with E in A and pushed or pulled by hand, a cell of 0.5 m a step along its own sides, never out of its yard (the cells round the line to its goal); what B keeps of it (a crate's stone; a box rots) stands wherever A left it; on its goal the act is done, pulled off it undone; a pull gets it out of any corner (`scene/Shove.h`) |
 | Timber, rope, paper | raw rots in the open; tarred or under a roof lasts |
 | Gate, winch, lever | works in A; stuck in B as A left it |
 | Person | a thing of A; takes the one thing his trouble needs, refuses the rest |
@@ -391,7 +391,7 @@ The harbour is the first thing made to be played and the portfolio build: 10 to 
 |---|---|---|---|
 | T0 | the goal | B on the pier: the boatman's line about the dark lighthouse; the dark lighthouse, the Alba's mast, the heap; the first notebook page opens by itself | the question of the game |
 | T1 | the switch | the heap closes the quay in B only; in A the quay is clear and the fair is on | the quay |
-| T2 | the rule (taught) | the office's upper door is on a landing 4.0 m up; in A its hanging stone stair is shut by a gate, in B the stair has fallen and the door stands open. Push the crate of ballast along its cradle in A to the front of the landing; in B its box has rotted and its stone is the step from which a jump catches the landing's marked edge (3.7) | the office copy of the crew list (Q1) |
+| T2 | the rule (taught) | the office's upper door is on a landing 4.0 m up; in A its hanging stone stair is shut by a gate, in B the stair has fallen and the door stands open. Push the crate of ballast along the quay in A to the front of the landing; in B its box has rotted and its stone is the step from which a jump catches the landing's marked edge (3.7) | the office copy of the crew list (Q1) |
 | T3 | the lantern circle | the lost pier end stands in B inside the circle of the lantern set down in A | the carving on the last bollard (Q1) |
 | P1 | prepare: what lasts | two planks on the quay in A, one pale, one black; a slot across the roofs of the first two sheds. In A the rack of nets shuts the first roof off; in B the second roof has fallen in (4 m, more than a jump). Carrying one means setting the lantern down. In B only the tarred one still spans the gap | the net loft in B: Mira's letter, never opened (Q1) |
 | P2 | prepare: growth | the woman of the quay's pot with an olive seed on a stone step in the shade at the end of her house; another step in the sun by her door. In B, from the sunny step, an old olive: a low limb and a crown (2.4 m), climbed from the quay. One idea only: sun; the sea is P3's | her line in the crown (Q1: the Alba's horn outside the shut gate) and a look over the harbour; an optional kindness, no way depends on it |
@@ -418,7 +418,7 @@ Each P station uses a rule the island has already shown: pale stubs and black pi
 |---|---|
 | Picture in B | the stall stair filled to its vault, a rotted timber stub beside it |
 | Clues | the stub (B); the market hall's arch on a stone pier, standing (B); the mason: 「ひびが入っててな。それまでは木で持たせる。」 (A) |
-| Act in A | push a stone block from the mason's pile under the lintel |
+| Act in A | push the mason's stone block from the square up the stair under the lintel |
 | First plan | push a crate of apples under it: in B rotted slats, and the lintel fell anyway |
 | B after | the lintel stands; the stair is the short way to the lanes |
 

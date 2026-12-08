@@ -141,7 +141,14 @@ class Solver
         const town::ThingDef& d = m_t.things[static_cast<std::size_t>(thing)];
         const Vec3 feet{d.handle.x, d.handle.y - 1.1f, d.handle.z};
         const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
-        m_things.Use(feet, none, 1, m_radius, 0, m_moments, m_traces);
+        if (d.verb == town::Verb::Push) // pushed to its goal by hand (scene/Shove.h; test_things walks a crate there step by step)
+        {
+            m_things.PutAtGoal(static_cast<std::size_t>(thing), m_moments, m_traces);
+        }
+        else
+        {
+            m_things.Use(feet, none, 1, m_radius, 0, m_moments, m_traces);
+        }
         RebuildPlates();
         m_fits.clear();
     }

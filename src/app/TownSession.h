@@ -49,6 +49,7 @@
 #include "scene/Notebook.h"
 #include "scene/Player.h"
 #include "scene/SceneData.h"
+#include "scene/Shove.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
@@ -115,6 +116,7 @@ class TownSession
     void UpdateCamera(const Frame& frame);
     void MoveBody(const Frame& frame);
     void WalkAndUse(const Frame& frame);
+    bool Shoving(const Frame& frame, bool sinking);
     void ReturnFromFall(const Frame& frame);
     void PlaceEye(const Frame& frame);
     void PushFlyingCamera(const Frame& frame);
@@ -138,6 +140,7 @@ class TownSession
     town::Lantern m_lantern; ///< carried, or set down in A (scene/Lantern.h)
     town::Things m_things;   ///< the things that change: opened in A, the trace in B (scene/Things.h)
     town::Carry m_carry;     ///< the big things: carried in A, put on slots, aged by the ledger in B (scene/Carry.h)
+    town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
     town::Traces m_traces;
     town::Guidance m_guidance;
     town::MapMemory m_memory;

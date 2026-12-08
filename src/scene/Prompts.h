@@ -1,6 +1,6 @@
 // Prompts.h - which key prompt the screen shows now: the key and a verb, the only words of the game.
-// Rule:      at most one prompt. For E, in order of importance: a thing of the past within reach that is still shut
-//            (OPEN, PUSH, TAKE, GIVE or READ, as its verb says; only in the past, because in the present a handle does
+// Rule:      at most one prompt. For E, in order of importance: while a thing to push is gripped, LET GO and nothing else; a thing of the past within reach that is still shut
+//            (OPEN, GRAB, TAKE, GIVE or READ, as its verb says; only in the past, because in the present a handle does
 //            nothing, except a mark, which is read in either moment); the lantern set down far away (CALL THE LANTERN, dimmed: a reminder); the lantern
 //            within reach (TAKE); a big thing within reach in the past (CARRY: the lantern is set down for it); the
 //            lantern in hand on the ground in the past (PUT DOWN, dimmed). While a big thing is carried, only PLACE at a
@@ -20,7 +20,8 @@ enum class Kind
     Take,
     PutDown,
     Open, ///< a thing that changes, at its handle in A (scene/Things.h)
-    Push,
+    Push,   ///< a thing to push, at its handle in A: GRAB it (scene/Shove.h)
+    LetGo,  ///< a thing to push gripped: E lets go
     Give,   ///< a paper in the hands, to the person who wants it
     Read,   ///< a mark
     Recall, ///< the lantern, set down far away: back to the hand
@@ -55,7 +56,9 @@ constexpr Text TextOf(Kind k)
     case Kind::Open:
         return {"E", "OPEN"};
     case Kind::Push:
-        return {"E", "PUSH"};
+        return {"E", "GRAB"};
+    case Kind::LetGo:
+        return {"E", "LET GO"};
     case Kind::Give:
         return {"E", "GIVE"};
     case Kind::Read:
@@ -88,6 +91,7 @@ struct Input
     bool grounded = false;    ///< the body stands on something
     bool offerSwitch = false; ///< the player has not switched the moment yet and has had time to find out how
     bool offerMap = false;    ///< the player has walked a while and has never opened the map
+    bool gripping = false;    ///< a thing to push is held (scene/Shove.h)
     bool carrying = false;    ///< a big thing is in the hands
     bool carryInReach = false; ///< a big thing on a slot within reach (the hands empty)
     bool placeInReach = false; ///< carrying, and a free slot within reach
@@ -106,6 +110,10 @@ constexpr Shown Choose(const Input& in)
     if (!in.active)
     {
         return {};
+    }
+    if (in.gripping)
+    {
+        return {Kind::LetGo, 1.0f};
     }
     if (in.carrying)
     {

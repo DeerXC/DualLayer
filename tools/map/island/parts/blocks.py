@@ -195,6 +195,16 @@ def emit_block(mesh, b, col):
     mesh.box((0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), 0.0, col)
 
 
+def on_grid(start, goal, yaw):
+    """A thing to push's start (x, y, z) moved onto the grid of its goal: the steps from it to the goal along the thing's axes (`yaw` turns x
+    toward y) are whole cells of spec.PUSH_CELL, so that a push of the game (src/scene/Things.h) ends on the goal. Its height is kept."""
+    c, s, cell = math.cos(yaw), math.sin(yaw), spec.PUSH_CELL
+    dx, dy = goal[0] - start[0], goal[1] - start[1]
+    u = round((dx * c + dy * s) / cell) * cell
+    v = round((-dx * s + dy * c) / cell) * cell
+    return (goal[0] - (u * c - v * s), goal[1] - (u * s + v * c), start[2])
+
+
 def centre_half(b):
     """The centre and the half extents of a block of island/solids, as the boxes of a thing are given."""
     return (0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (0.5 * (b.x1 - b.x0), 0.5 * (b.y1 - b.y0), 0.5 * (b.z1 - b.z0))

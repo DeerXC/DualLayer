@@ -27,6 +27,7 @@
 #include <cstdio>
 #include <cstring>
 #include <iterator>
+#include <string>
 
 namespace
 {
@@ -219,6 +220,13 @@ void TestPrompts()
     in.active = true;
     in.lanternInReach = true;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Take && Near(prompt::Choose(in).alpha, 1.0f));
+    {
+        prompt::Input held = in; // a thing to push gripped: E only lets go, whatever else is in reach
+        held.gripping = true;
+        held.thing = prompt::Kind::Push;
+        CHECK(prompt::Choose(held).kind == prompt::Kind::LetGo);
+        CHECK(std::string(prompt::TextOf(prompt::Kind::Push).verb) == "GRAB" && std::string(prompt::TextOf(prompt::Kind::LetGo).verb) == "LET GO");
+    }
     in.lanternCarried = true; // carried: nothing to take; on the ground in the past it can be put down
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
     in.grounded = true;
