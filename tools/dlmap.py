@@ -6,7 +6,7 @@
     python tools/dlmap.py plan                the net of ways in A and in B (build/dlmap/net_AB.png)
     python tools/dlmap.py numbers             the numbers and tables that docs/DESIGN.md quotes, measured on the island
     python tools/dlmap.py shot [NAME ...]     pictures of the island from named places (a study with the software renderer, not the game; `shot list` names them)
-    python tools/dlmap.py export-area NAME X0 Y0 X1 Y1   the blockout of an area of the island as glTF (build/art/NAME_blockout.glb), to model over in Blender (docs/SLICE.md)
+    python tools/dlmap.py export-area NAME [X0 Y0 X1 Y1] the blockout of an area of the island as glTF (build/art/NAME_blockout.glb), to model over in Blender (docs/SLICE.md)
     python tools/dlmap.py lint                code that nothing reads (dead functions, unused imports and locals, dead branches)
     python tools/dlmap.py clean               forgets the pictures kept in build/dlmap
 
@@ -155,11 +155,19 @@ def cmd_build(args):
 
 
 def cmd_export_area(args):
-    """Writes the blockout of the area X0..X1, Y0..Y1 (metres, the island's axes) of the town as built now, for Blender (town/area.py)."""
+    """Writes the blockout of the area X0..X1, Y0..Y1 (metres, the island's axes) of the town as built now, for Blender (town/area.py). Without a
+    box, an area of hand-made art takes its own (spec.ART `area`)."""
     import town as town_
     from town import area
+    from island import spec
+    box = [args.x0, args.y0, args.x1, args.y1]
+    if box.count(None) == 4 and args.name in spec.ART:
+        box = list(spec.ART[args.name]["area"])
+    if None in box:
+        print("export-area: give X0 Y0 X1 Y1, or the name of an area of spec.ART (%s)" % ", ".join(spec.ART))
+        return 1
     town = town_.make_town()
-    data, summary = area.export(town, args.x0, args.y0, args.x1, args.y1)
+    data, summary = area.export(town, *box)
     path = args.out or os.path.join(REPO, "build", "art", args.name + "_blockout.glb")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "wb") as f:
@@ -248,7 +256,7 @@ def main(argv=None):
     p = sub.add_parser("export-area", help="the blockout of an area as glTF, to model over in Blender (docs/SLICE.md)")
     p.add_argument("name", help="the name of the piece (the file is build/art/NAME_blockout.glb)")
     for k in ("x0", "y0", "x1", "y1"):
-        p.add_argument(k, type=float, help="the area, in metres on the island's axes")
+        p.add_argument(k, type=float, nargs="?", help="the area, in metres on the island's axes (default: spec.ART's for an area of art)")
     p.add_argument("--out", help="write the file here instead")
     p.set_defaults(fn=cmd_export_area)
     sub.add_parser("lint", help="code that nothing reads").set_defaults(fn=cmd_lint)
