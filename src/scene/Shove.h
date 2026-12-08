@@ -50,10 +50,10 @@ inline Body BodyOf(const Player& player)
 class Shove
 {
   public:
-    static constexpr float kPushSpeed = 1.1f; ///< UNITS: m/s a heavy thing is pushed ahead at, once under way (a slow walk)
-    static constexpr float kSideSpeed = 0.9f; ///< UNITS: m/s it is moved sideways at: the body steps across, leaning on it less
-    static constexpr float kPullSpeed = 0.85f; ///< UNITS: m/s it is pulled at: walking backward
-    static constexpr float kAccel = 3.0f;     ///< UNITS: m/s^2 it gathers speed at: about a third of a second to get under way
+    static constexpr float kPushSpeed = 1.3f; ///< UNITS: m/s a heavy thing is pushed ahead at, once under way (a slow walk)
+    static constexpr float kSideSpeed = 1.05f; ///< UNITS: m/s it is moved sideways at: the body steps across, leaning on it less
+    static constexpr float kPullSpeed = 1.0f; ///< UNITS: m/s it is pulled at: walking backward
+    static constexpr float kAccel = 3.5f;     ///< UNITS: m/s^2 it gathers speed at: about a third of a second to get under way
     static constexpr float kGap = 0.05f;      ///< UNITS: metres between the body's balls and the face it grips
     static constexpr float kNudge = 0.08f;    ///< UNITS: metres a ball may be pushed out where the body is carried: a post or a crate's corner nudges it, as walking would
     static constexpr float kStepUp = 0.3f;    ///< UNITS: metres the balls are tried over the feet: the body steps over a kerb or a tread, as it walks
