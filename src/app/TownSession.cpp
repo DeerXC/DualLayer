@@ -918,13 +918,15 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
             return true; // E is spent: no other use of it this frame
         }
         m_player.Place({at.x, at.y + eye, at.z});
+        m_avatarYaw = std::atan2(m_shove.Axis().x, m_shove.Axis().z);
         DL_LOG_INFO("Stage", "%s: gripped", m_town.things[static_cast<std::size_t>(which)].name.c_str());
+        return true; // the E that gripped is spent: read again below, it would let go in the same frame
     }
-    // E, a jump or the other moment lets go, between steps (a step once begun ends first)
+    // E, a jump or the other moment lets go (a thing settling onto its goal gets there first)
     const bool letGo = frame.usePressed || frame.jumpPressed || frame.solidLayer != 0 || sinking;
-    if (letGo && !m_shove.Stepping())
+    if (letGo && !m_shove.Settling())
     {
-        m_shove.Drop(m_things);
+        m_shove.Drop();
         DL_LOG_INFO("Stage", "let go");
         return frame.usePressed; // E is spent; a jump jumps
     }
@@ -937,7 +939,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
                     fwd.z * frame.keys.moveForward + right.z * frame.keys.moveRight};
     const town::Shove::Out out = m_shove.Update(frame.dt, wish, m_things, m_moments, m_traces, town::BodyOf(m_player), m_player.SolidFeet());
     m_player.Place({out.feet.x, out.feet.y + eye, out.feet.z});
-    if (out.stepped)
+    if (out.moved)
     {
         m_things.ApplyTo(m_plain);
     }

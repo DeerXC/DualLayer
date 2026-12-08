@@ -15,7 +15,7 @@ from .. import finds, terrain as T, spec
 from ..solids import gate as GS, office as OS
 from ..mesh import P, plaster
 from . import harbour, looks, prepare, scenes
-from .blocks import Frame, centre_half, emit_block, on_grid
+from .blocks import Frame, centre_half, emit_block
 from .houses import KIND_PLASTER
 from .houses import windows, drawn, LIT_WINDOW
 
@@ -50,7 +50,7 @@ def things(walls):
     h = spec.CRATE['half']
     half = (h, h, h)
     stop = (*crate_xy(spec.CRATE['stop_x']), HEAD)
-    head = on_grid((*crate_xy(spec.CRATE['head_x']), HEAD), stop, 0.0)     # pushed by hand to the stop, a cell at a time
+    head = (*crate_xy(spec.CRATE['head_x']), HEAD)                   # pushed by hand along the quay to the stop
     out = [dict(name='crate', verb='push', handle=(head[0], head[1], QUAY_Z + 1.0), item='', after='', text='THE CRATE RIDES THE OLD CRADLE ALONG THE QUAY.',
                 boxes=[(0, A, 'crate', head, half, 0.0, 'crate'), (0, B, 'stone', head, half, 0.0), (1, A, 'crate', stop, half, 0.0, 'crate'), (1, B, 'stone', stop, half, 0.0)])]
     d0, d1, y0, y1 = O['desk']

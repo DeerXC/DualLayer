@@ -141,7 +141,7 @@ class Solver
         const town::ThingDef& d = m_t.things[static_cast<std::size_t>(thing)];
         const Vec3 feet{d.handle.x, d.handle.y - 1.1f, d.handle.z};
         const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
-        if (d.verb == town::Verb::Push) // pushed to its goal by hand (scene/Shove.h; test_things walks a crate there step by step)
+        if (d.verb == town::Verb::Push) // pushed to its goal by hand (scene/Shove.h; test_things pushes each one there frame by frame)
         {
             m_things.PutAtGoal(static_cast<std::size_t>(thing), m_moments, m_traces);
         }
@@ -1178,16 +1178,17 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     {
         return;
     }
-    // the stall stair (tools/map/island/spec.py STALL): the portal is 2.7 m up it, and the fill of B closes 2.2 to 3.2 m (a body is 0.7 m wide: the points are looked at within 0.4 m, so that the open
-    // stair on each side of the fill is not taken for the fill)
+    // the stall stair (tools/map/island/spec.py STALLSTAIR, STALL): the portal is 5.7 m up it on its landing (3.3 to 6.5 m, 10.17 m high), and the fill of B closes 5.1 to 6.3 m
+    // (a body is 0.7 m wide: the points are looked at within 0.4 m, so that the open stair on each side of the fill is not taken for the fill)
     const auto onStair = [](float metres) -> Vec3
     {
-        const float f = metres / 10.46f; // the stair is 10.46 m long (a straight line in plan) and rises 5.9 m
-        return {27.0f + 2.3f * f, 8.3f + 5.9f * f + 0.05f, -6.0f + 10.2f * f};
+        const float f = metres / 13.385f;                                                      // a straight line in plan, 13.385 m long
+        const float climb = std::fmin(metres, 3.3f) + std::fmax(metres - 6.5f, 0.0f);          // the landing is level: the stair rises 5.9 m over the rest (10.185 m)
+        return {27.4f + 2.6f * f, 8.3f + 5.9f * climb / 10.185f + 0.05f, -8.93f + 13.13f * f};
     };
     const Vec3 below = onStair(1.0f);      // the foot of the stair, before the portal
-    const Vec3 inPortal = onStair(2.75f);  // the middle of the portal
-    const Vec3 beyond = onStair(4.4f);     // the stair behind it, which the hall lane reaches from above
+    const Vec3 inPortal = onStair(5.75f);  // the middle of the portal
+    const Vec3 beyond = onStair(7.4f);     // the stair behind it, which the hall lane reaches from above
     s.SetLantern(pierEnd);
     s.Flood(t.spawn, t.startLayer);
     TALLY(s.Reached(below, 0.4f, 0) && s.Reached(below, 0.4f, 1));         // the foot of the stair is open in both moments

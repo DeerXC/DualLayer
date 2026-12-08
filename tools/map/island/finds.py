@@ -147,11 +147,11 @@ def market():
     d = 'market'
     a(F('stair head', 'view', 15.0, -9.4, 8.3, 'AB', 'the harbour and the sea through the gap of the stair, the lighthouse above (overlook 1)', district=d))
     a(F('keeper searching', 'person', 11.0, -5.2, 8.3, 'A', 'the lighthouse keeper looking for his child, a lantern in his hand', question='Q4', prop='person', coat='keeper', facing=2.4, read='THE KEEPER: HAVE YOU SEEN MY CHILD? I GAVE THE CHILD A LIGHT TO CARRY.', district=d))
-    a(F('mason', 'person', 25.2, -6.0, 8.3, 'A', 'the mason at the foot of the stall stair, his hand on the cracked lintel', question='Q2', prop='person', coat='mason', facing=-0.6, read='THE MASON: THE LINTEL IS CRACKED. AFTER THE FAIR I WILL MEND IT. UNTIL THEN TIMBER WILL HOLD.', district=d))
+    a(F('mason', 'person', 25.6, -8.0, 8.3, 'A', 'the mason at the foot of the stall stair, looking up at the cracked lintel', question='Q2', prop='person', coat='mason', facing=-0.6, read='THE MASON: THE LINTEL IS CRACKED. AFTER THE FAIR I WILL MEND IT. UNTIL THEN TIMBER WILL HOLD.', district=d))
     a(F('stone pile', 'story', 24.0, -8.4, 8.3, 'A', "the mason's pile of cut stone", question='Q2', prop='stone_pile', district=d))
     a(F('apple stack', 'story', 21.9, -8.9, 8.3, 'A', "a crate of the fair's apples", question='Q2', prop='crates', district=d))
     a(F('buried stair', 'landmark', 26.2, -4.0, 8.3, 'B', 'the stall stair filled to its vault: the picture of Q2', district=d))
-    a(F('prop stub', 'clue', 27.35, -4.45, 9.1, 'B', 'the rotted stub of the timber prop under the fallen lintel', 'Q2', look='stub', read='A STUB OF TIMBER, ROTTED THROUGH: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.', district=d))
+    a(F('prop stub', 'clue', 28.28, -4.46, 10.07, 'B', 'the rotted stub of the timber prop under the fallen lintel', 'Q2', look='stub', read='A STUB OF TIMBER, ROTTED THROUGH: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.', district=d))
     a(F('bunting hooks', 'story', 15.0, -3.8, 8.3, 'B', 'the hooks of the fair\'s bunting in the front of the market hall, a rag of it still', prop='hooks_row', up=4.3, district=d))
     a(F('hall arch', 'clue', 15.0, -2.6, 8.3, 'B', 'the arch of the market hall: its lintel on a stone pier, standing', 'Q2', look='plaque', read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT HAS STOOD TWELVE YEARS.', district=d))
     a(F('ledgers', 'story', 13.9, 0.2, 8.3, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, against_wall=True, district=d))

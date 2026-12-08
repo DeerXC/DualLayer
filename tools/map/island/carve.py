@@ -57,7 +57,11 @@ def profile(t, d, carved):
     if d.get('flat') is not None:
         z = np.full(n, float(d['flat']))
     elif d['kind'] == 'stair':
-        z = np.linspace(zs if zs is not None else float(zt[0]), ze if ze is not None else float(zt[-1]), n)
+        z0 = zs if zs is not None else float(zt[0])
+        z1 = ze if ze is not None else float(zt[-1])
+        lo, hi = d.get('landing', (0.0, 0.0))                             # a level part (from s to s): the climb is spread over the rest
+        climb = np.clip(s_, 0.0, lo) + np.clip(s_ - hi, 0.0, None)
+        z = z0 + (z1 - z0) * climb / climb[-1]
     else:
         z = gaussian_filter1d(zt, 3.0 / ds, mode='nearest')
         lam = min(12.0, 0.5 * s_[-1])                                     # each pinned end pulls the ground's own profile to its height over this length, with a smooth fall-off

@@ -555,7 +555,7 @@ void TestHeap()
     CHECK(w.Reaches(start, OnFloor(w, {-3.0f, 1.0f, QuayMid(-3.0f)}, 1), 1, x0, x1, z0, z1));
 }
 
-bool ShoveToGoal(World& w, std::size_t i, int* steps = nullptr);
+bool ShoveToGoal(World& w, std::size_t i, float* seconds = nullptr);
 
 void TestCrate()
 {
@@ -589,19 +589,19 @@ void TestCrate()
         return w.moments.PushOut(c2, 0.2f, layer) > 0.05f;
     };
     CHECK(solid(*b0, 1) && !solid(*b1, 1)); // B before the push: the stone at the head, not at the foot of the door
-    CHECK(w.UseAt("crate") == TR::Grip);    // E grips it; it is pushed by hand, a cell at a time, to the stop
-    int steps = 0;
-    CHECK(ShoveToGoal(w, static_cast<std::size_t>(c), &steps) && steps == static_cast<int>(std::lround((b0->centre.x - b1->centre.x) / town::kPushCell)));
+    CHECK(w.UseAt("crate") == TR::Grip);    // E grips it; it is pushed by hand along the quay to the stop
+    CHECK(ShoveToGoal(w, static_cast<std::size_t>(c)));
     CHECK(!solid(*b0, 1) && solid(*b1, 1) && !solid(*a0, 0) && solid(*a1, 0)); // after: the crate and the stone have moved
 }
 
-/// Pushes thing `i` by hand to its goal: on each axis of its grid in turn the body grips the face behind it (set down there, as the player
-/// walks round) and pushes as many cells as the goal is away, a frame at a time. True when it is open at the end; `steps` counts the steps.
-bool ShoveLegs(World& w, std::size_t i, int firstAxis, int* steps)
+/// Pushes thing `i` by hand to its goal: on the axis of its first box with the most still to go the body grips the face behind it (set down
+/// there, as the player walks round) and pushes, a frame at a time, until that axis is done or it settles onto its goal; then the other axis.
+/// True when it is open at the end; `seconds` is how long the pushing took.
+bool ShoveToGoal(World& w, std::size_t i, float* seconds)
 {
     const town::Body body = town::BodyOf(Player());
     town::Shove shove;
-    int done = 0;
+    int frames = 0;
     for (int leg = 0; leg < 4 && !w.things.Open(i); ++leg)
     {
         const town::ThingBox m = w.things.Mover(i);
@@ -609,81 +609,52 @@ bool ShoveLegs(World& w, std::size_t i, int firstAxis, int* steps)
         const float s = std::sin(m.yaw);
         const Vec3 g = w.things.Goal(i);
         const Vec3 o = w.things.Offset(i);
-        const int gu = static_cast<int>(std::lround(((g.x - o.x) * c + (g.z - o.z) * s) / town::kPushCell));
-        const int gv = static_cast<int>(std::lround((-(g.x - o.x) * s + (g.z - o.z) * c) / town::kPushCell));
-        // the body behind it, on the side away from the goal: on the first axis that still has cells to go and a face it can stand at
+        const float gu = (g.x - o.x) * c + (g.z - o.z) * s; // still to go, on the box's axes
+        const float gv = -(g.x - o.x) * s + (g.z - o.z) * c;
+        const int axis = std::fabs(gu) >= std::fabs(gv) ? 0 : 1;
+        const float go = axis == 0 ? gu : gv;
+        const float su = axis == 0 ? (go > 0.0f ? -1.0f : 1.0f) : 0.0f; // the face behind it, away from the goal
+        const float sv = axis == 1 ? (go > 0.0f ? -1.0f : 1.0f) : 0.0f;
+        const float out = (su != 0.0f ? m.half.x : m.half.z) + 0.6f;
+        const Vec3 feet{m.centre.x + out * (su * c - sv * s), m.centre.y - m.half.y, m.centre.z + out * (su * s + sv * c)};
         Vec3 at{};
-        int n = 0;
-        int pu = 0; // the push, in cells on the thing's axes
-        int pv = 0;
-        for (int a = 0; a < 2 && n == 0; ++a)
+        if (!shove.Take(static_cast<int>(i), w.things, w.moments, body, feet, at))
         {
-            const int axis = (a + firstAxis) % 2;
-            const int go = axis == 0 ? gu : gv;
-            if (go == 0)
-            {
-                continue;
-            }
-            const int su = axis == 0 ? (go > 0 ? -1 : 1) : 0;
-            const int sv = axis == 1 ? (go > 0 ? -1 : 1) : 0;
-            const float out = (su != 0 ? m.half.x : m.half.z) + 0.6f;
-            const Vec3 feet{m.centre.x + out * (static_cast<float>(su) * c - static_cast<float>(sv) * s), m.centre.y - m.half.y,
-                            m.centre.z + out * (static_cast<float>(su) * s + static_cast<float>(sv) * c)};
-            n = shove.Take(static_cast<int>(i), w.things, w.moments, body, feet, at) ? std::abs(go) : 0;
-            pu = -su;
-            pv = -sv;
-        }
-        if (n == 0)
-        {
-            std::printf("  %s: no room at a face behind it (leg %d)\n", Town().things[i].name.c_str(), leg);
+            std::printf("  %s: no room at the face behind it (leg %d)\n", Town().things[i].name.c_str(), leg);
             return false;
         }
         Vec3 f = at;
-        for (; n > 0; --n)
+        int stuck = 0;
+        for (int frame = 0; frame < 3000 && !w.things.Open(i); ++frame, ++frames)
         {
-            bool stepped = false;
-            for (int frame = 0; frame < 60 && !stepped; ++frame)
+            const town::Shove::Out r = shove.Update(kDt, shove.Axis(), w.things, w.moments, w.traces, body, f);
+            f = r.feet;
+            const Vec3 o2 = w.things.Offset(i);
+            const float left = axis == 0 ? (g.x - o2.x) * c + (g.z - o2.z) * s : -(g.x - o2.x) * s + (g.z - o2.z) * c;
+            if (!shove.Settling() && left * go <= 0.0f)
             {
-                const town::Shove::Out r = shove.Update(kDt, shove.Axis(), w.things, w.moments, w.traces, body, f);
-                f = r.feet;
-                stepped = r.stepped;
+                break; // this axis is done
             }
-            if (!stepped)
+            stuck = r.moved ? 0 : stuck + 1;
+            if (stuck > 5)
             {
-                Vec3 to{};
-                const bool can = w.things.CanStep(i, pu, pv, w.moments, to);
-                const Vec3 o2 = w.things.Offset(i);
-                std::printf("  %s: a push refused, %d cells short (leg %d): the thing %s from offset %.2f %.2f %.2f, body at %.2f %.2f %.2f\n",
-                            Town().things[i].name.c_str(), n, leg, can ? "can move (the body cannot)" : "cannot move", o2.x, o2.y, o2.z, f.x, f.y, f.z);
+                std::printf("  %s: stopped %.2f m short (leg %d): offset %.2f %.2f %.2f, body at %.2f %.2f %.2f\n", Town().things[i].name.c_str(),
+                            std::fabs(left), leg, o2.x, o2.y, o2.z, f.x, f.y, f.z);
                 return false;
             }
-            ++done;
         }
-        shove.Drop(w.things);
+        shove.Drop();
     }
-    if (steps != nullptr)
+    if (seconds != nullptr)
     {
-        *steps = done;
+        *seconds = static_cast<float>(frames) * kDt;
     }
     return w.things.Open(i);
 }
 
-/// ShoveLegs along its own axis first, and when that gets stuck (a stair is climbed straight, so the cells across it go first) the other
-/// first, from the start again.
-bool ShoveToGoal(World& w, std::size_t i, int* steps)
-{
-    if (ShoveLegs(w, i, 0, steps))
-    {
-        return true;
-    }
-    w.things.Reset(w.moments, w.traces);
-    std::printf("  %s: again, across first\n", Town().things[i].name.c_str());
-    return ShoveLegs(w, i, 1, steps);
-}
-
-/// The rules of a thing to push, on a floor of its own: gripped in A only; a step a cell; the stone of B goes with the crate of A at every
-/// step; open on its goal and shut again off it; a step up a tread but not up a ledge; never out of its yard; pulled out of a corner it was
-/// pushed into, but not with the body's back to a wall.
+/// The rules of a thing to push, on a floor of its own: gripped in A only; the stone of B goes with the crate of A; it gathers speed; pushed
+/// near its goal it settles onto it and is open, slid off it shut; it stops flush at a wall, before a tread and at an edge; pulled out of a
+/// corner it was pushed into, but not with the body's back to a wall.
 void TestShoveRules()
 {
     town::TownData t;
@@ -692,17 +663,17 @@ void TestShoveRules()
     town::ThingDef crate = Def("crate", town::Verb::Push, {0.0f, 1.0f, 0.0f}, "", "IT IS THERE.");
     crate.boxes.push_back(Box(0, 1, {0.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // the crate of A ...
     crate.boxes.push_back(Box(0, 2, {0.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // ... the stone of B under it
-    crate.boxes.push_back(Box(1, 1, {1.5f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // its goal, three cells east
+    crate.boxes.push_back(Box(1, 1, {1.5f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // its goal, 1.5 m east
     crate.boxes.push_back(Box(1, 2, {1.5f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
     t.things.push_back(crate);
     town::TriMesh a;
     town::TriMesh b;
     for (town::TriMesh* m : {&a, &b})
     {
-        m->Add({-20.0f, 0.0f, -20.0f}, {-20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f}); // a floor, facing up
-        m->Add({-20.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
-        town::Things::AddBoxTo(*m, Box(0, 3, {3.1f, 1.0f, 0.0f}, {0.3f, 1.0f, 3.0f}));    // a wall east of the goal: a cell past it, no more
-        town::Things::AddBoxTo(*m, Box(0, 3, {-1.0f, 0.1f, 2.0f}, {0.5f, 0.1f, 0.5f}));   // a tread, 0.2 m, north of the start
+        m->Add({-3.0f, 0.0f, -20.0f}, {-3.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f}); // a floor, facing up, its edge at x -3
+        m->Add({-3.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
+        town::Things::AddBoxTo(*m, Box(0, 3, {3.1f, 1.0f, 0.0f}, {0.3f, 1.0f, 3.0f}));    // a wall east of the goal: its face at x 2.8
+        town::Things::AddBoxTo(*m, Box(0, 3, {0.0f, 0.1f, 2.0f}, {0.5f, 0.1f, 0.5f}));    // a tread, 0.2 m, north of the start
         m->Build();
     }
     town::Moments moments(&a, &b);
@@ -713,41 +684,18 @@ void TestShoveRules()
     const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
     CHECK(things.Use({0.0f, 0.0f, -1.0f}, none, 1, 0.35f, 0, moments, traces) == TR::Grip); // E grips, it does not move it
     CHECK(things.Use({0.0f, 0.0f, -1.0f}, none, 1, 0.35f, 1, moments, traces) == TR::Nothing); // in B there is no handle to it
-    CHECK(!things.Open(0) && std::fabs(things.Offset(0).x) < 1.0e-4f);
     Vec3 to{};
-    CHECK(things.CanStep(0, 1, 0, moments, to) && std::fabs(to.x - 0.5f) < 1.0e-4f);
-    CHECK(!things.StepTo(0, to, moments, traces) && !things.Open(0));
+    CHECK(things.Slide(0, {0.5f, 0.0f, 0.0f}, moments, to) && std::fabs(to.x - 0.5f) < 1.0e-4f && std::fabs(to.y) < 0.01f);
+    CHECK(!things.MoveTo(0, to, moments, traces) && !things.Open(0));
     const auto solidAt = [&](float x, float z, int layer) // a ball just over the top of a crate at (x, z)
     {
         Vec3 c{x, 1.1f, z};
         return moments.PushOut(c, 0.2f, layer) > 0.05f;
     };
     CHECK(solidAt(0.5f, 0.0f, 0) && solidAt(0.5f, 0.0f, 1) && !solidAt(-0.3f, 0.0f, 1)); // the stone of B went with it
-    CHECK(things.CanStep(0, 1, 0, moments, to));
-    things.StepTo(0, to, moments, traces);
-    CHECK(things.CanStep(0, 1, 0, moments, to) && things.StepTo(0, to, moments, traces) && things.Open(0)); // on its goal: open
-    CHECK(things.CanStep(0, 1, 0, moments, to));
-    things.StepTo(0, to, moments, traces);
-    CHECK(!things.Open(0) && !things.CanStep(0, 1, 0, moments, to));   // past its goal: shut again; and the wall
-    CHECK(things.CanStep(0, -1, 0, moments, to) && things.StepTo(0, to, moments, traces) && things.Open(0)); // back on it
-    // the yard: two cells past the line from the start to the goal, on either side
-    things.Reset(moments, traces);
-    CHECK(things.CanStep(0, 0, -1, moments, to));
-    things.StepTo(0, to, moments, traces);
-    CHECK(things.CanStep(0, 0, -1, moments, to));
-    things.StepTo(0, to, moments, traces);
-    CHECK(!things.CanStep(0, 0, -1, moments, to));
-    // the tread: up 0.2 m in a step (the crate then stands on it; west of the start, a cell north and west)
-    things.Reset(moments, traces);
-    for (int k = 0; k < 2; ++k)
-    {
-        CHECK(things.CanStep(0, -1, 0, moments, to));
-        things.StepTo(0, to, moments, traces);
-    }
-    CHECK(things.CanStep(0, 0, 1, moments, to));
-    things.StepTo(0, to, moments, traces);
-    CHECK(things.CanStep(0, 0, 1, moments, to) && std::fabs(to.y - 0.0f) < 0.01f); // half on the tread: its corners tell 0.2 m apart, still on
-    // the hands: grip from the west, push it to the wall's corner and pull it out again; a pull with the back to the wall is refused
+    CHECK(!things.Slide(0, {0.0f, 0.0f, 1.2f}, moments, to));  // into the tread: refused
+    CHECK(!things.Slide(0, {-3.2f, 0.0f, 0.0f}, moments, to)); // over the edge: refused
+    // the hands: grip from the west and push: it gathers speed, settles onto its goal and is open
     things.Reset(moments, traces);
     town::Shove shove;
     const town::Body body = town::BodyOf(Player());
@@ -755,31 +703,63 @@ void TestShoveRules()
     CHECK(shove.Take(0, things, moments, body, {-1.2f, 0.0f, 0.1f}, at) && std::fabs(at.z) < 1.0e-4f && at.x < -0.5f);
     CHECK(std::fabs(shove.Axis().x - 1.0f) < 1.0e-4f);
     Vec3 f = at;
-    int steps = 0;
-    for (int frame = 0; frame < 600; ++frame)
+    f = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
+    CHECK(shove.Speed() > 0.0f && shove.Speed() < town::Shove::kPushSpeed * 0.2f); // a heavy thing starts slowly
+    bool opened = false;
+    for (int frame = 0; frame < 300 && !things.Open(0); ++frame)
     {
         const town::Shove::Out r = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, moments, traces, body, f);
         f = r.feet;
-        steps += r.stepped ? 1 : 0;
+        opened = opened || r.opened;
     }
-    CHECK(steps == 4 && std::fabs(things.Offset(0).x - 2.0f) < 1.0e-4f); // past its goal to the wall, and no further
-    CHECK(std::fabs(f.x - (at.x + 2.0f)) < 1.0e-4f);                      // the body went with it
-    for (int frame = 0; frame < 30; ++frame)                               // a pull: out of the corner
+    CHECK(opened && things.Open(0) && std::fabs(things.Offset(0).x - 1.5f) < 1.0e-4f);
+    CHECK(std::fabs(f.x - (at.x + 1.5f)) < 0.02f); // the body went with it (the thing's last centimetre onto its goal is a snap)
+    // on past it to the wall: shut, flush against the wall, and no further
+    for (int frame = 0; frame < 300; ++frame)
+    {
+        f = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
+    }
+    CHECK(!things.Open(0) && things.Offset(0).x > 2.25f && things.Offset(0).x <= 2.32f);
+    // a pull out of the corner: on the way in it settles onto its goal again; pulled on, it is shut and goes where it is pulled
+    for (int frame = 0; frame < 120 && !things.Open(0); ++frame)
     {
         f = shove.Update(kDt, {-1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
     }
-    CHECK(std::fabs(things.Offset(0).x - 1.5f) < 1.0e-4f && things.Open(0));
-    shove.Drop(things);
+    CHECK(things.Open(0));
+    for (int frame = 0; frame < 60; ++frame)
+    {
+        f = shove.Update(kDt, {-1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
+    }
+    CHECK(!things.Open(0) && things.Offset(0).x < 1.2f);
+    shove.Drop();
+    // north into the tread: it stops before it, on its own floor
+    things.Reset(moments, traces);
+    CHECK(shove.Take(0, things, moments, body, {0.0f, 0.0f, -1.2f}, at) && std::fabs(shove.Axis().z - 1.0f) < 1.0e-4f);
+    f = at;
+    for (int frame = 0; frame < 300; ++frame)
+    {
+        f = shove.Update(kDt, {0.0f, 0.0f, 1.0f}, things, moments, traces, body, f).feet;
+    }
+    CHECK(things.Offset(0).z > 0.9f && things.Offset(0).z <= 1.02f && std::fabs(things.Offset(0).y) < 0.01f);
+    shove.Drop();
+    // west to the edge: it stops with its corners still on the floor
     things.Reset(moments, traces);
     CHECK(shove.Take(0, things, moments, body, {1.2f, 0.0f, 0.0f}, at) && std::fabs(shove.Axis().x + 1.0f) < 1.0e-4f); // from the east
-    town::TriMesh wa;
-    for (town::TriMesh* m : {&wa})
+    f = at;
+    for (int frame = 0; frame < 600; ++frame)
     {
-        m->Add({-20.0f, 0.0f, -20.0f}, {-20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f});
-        m->Add({-20.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
-        town::Things::AddBoxTo(*m, Box(0, 3, {at.x + 0.6f, 1.0f, 0.0f}, {0.15f, 1.0f, 2.0f})); // a wall at the body's back
-        m->Build();
+        f = shove.Update(kDt, {-1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
     }
+    CHECK(things.Offset(0).x > -2.6f && things.Offset(0).x < -2.4f);
+    shove.Drop();
+    // a pull with the body's back to a wall is refused
+    things.Reset(moments, traces);
+    CHECK(shove.Take(0, things, moments, body, {1.2f, 0.0f, 0.0f}, at));
+    town::TriMesh wa;
+    wa.Add({-20.0f, 0.0f, -20.0f}, {-20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f});
+    wa.Add({-20.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
+    town::Things::AddBoxTo(wa, Box(0, 3, {at.x + body.radius + 0.16f, 1.0f, 0.0f}, {0.15f, 1.0f, 2.0f})); // a wall at the body's back, 1 cm off it
+    wa.Build();
     town::Moments walled(&wa, &b);
     things.ApplyTo(walled);
     f = at;
@@ -787,7 +767,7 @@ void TestShoveRules()
     {
         f = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, walled, traces, body, f).feet; // east is away from the crate: a pull
     }
-    CHECK(std::fabs(things.Offset(0).x) < 1.0e-4f && std::fabs(f.x - at.x) < 1.0e-4f);
+    CHECK(std::fabs(things.Offset(0).x) < 0.13f && std::fabs(f.x - at.x) < 0.13f); // the body's balls may be nudged kNudge into the wall, no more
 }
 
 /// The things to push of the town reach their goals by hand: the crate of T2 along the quay, the mason's block and the crate of apples
@@ -799,10 +779,10 @@ void TestPushedHome()
         World w(Town());
         const int i = w.Find(name);
         CHECK(i >= 0);
-        int steps = 0;
-        const bool home = i >= 0 && ShoveToGoal(w, static_cast<std::size_t>(i), &steps);
+        float seconds = 0.0f;
+        const bool home = i >= 0 && ShoveToGoal(w, static_cast<std::size_t>(i), &seconds);
         CHECK(home);
-        std::printf("%s pushed home in %d steps\n", name, steps);
+        std::printf("%s pushed home in %.1f s\n", name, seconds);
     }
 }
 

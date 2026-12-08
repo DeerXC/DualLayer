@@ -90,7 +90,7 @@ A trace is a result in B: a gate rusted open, a boat at her berth, a lit window.
 | Object | Rule |
 |---|---|
 | Wall or floor of one moment | made by people in A (timber, a plank), or left by the ruin in B (rubble, a fallen tree) |
-| Crate, stone block | gripped with E in A and pushed or pulled by hand, a cell of 0.5 m a step along its own sides, never out of its yard (the cells round the line to its goal); what B keeps of it (a crate's stone; a box rots) stands wherever A left it; on its goal the act is done, pulled off it undone; a pull gets it out of any corner (`scene/Shove.h`) |
+| Crate, stone block | gripped with E in A by a face and slid by hand, pushed or pulled straight out from it; heavy: it gathers speed, and stays on level ground (a tread or an edge stops it: never up a stair); what B keeps of it (a crate's stone; a box rots) stands wherever A left it, and is not gripped in B; near its goal it settles onto it and the act is done, pulled off it undone; a pull gets it out of any corner (`scene/Shove.h`) |
 | Timber, rope, paper | raw rots in the open; tarred or under a roof lasts |
 | Gate, winch, lever | works in A; stuck in B as A left it |
 | Person | a thing of A; takes the one thing his trouble needs, refuses the rest |
@@ -418,7 +418,7 @@ Each P station uses a rule the island has already shown: pale stubs and black pi
 |---|---|
 | Picture in B | the stall stair filled to its vault, a rotted timber stub beside it |
 | Clues | the stub (B); the market hall's arch on a stone pier, standing (B); the mason: 「ひびが入っててな。それまでは木で持たせる。」 (A) |
-| Act in A | push the mason's stone block from the square up the stair under the lintel |
+| Act in A | push the mason's stone block, set down on the stair's landing, under the lintel |
 | First plan | push a crate of apples under it: in B rotted slats, and the lintel fell anyway |
 | B after | the lintel stands; the stair is the short way to the lanes |
 

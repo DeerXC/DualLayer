@@ -14,13 +14,13 @@
 //            done in A leaves its trace in B). Nothing in B opens anything: at the handle in B, E does nothing, except
 //            that a mark is read in either moment (in B also a mark of A inside the circle of the lantern). An opening
 //            that would put a box of A where the body is, is refused.
-// Push:      a thing to push is not opened by E: it is gripped (scene/Shove.h) and moved by hand, a step of kPushCell at a
-//            time along the axes of its first box, pushed or pulled. Its movers (the boxes of the shut state that stand
-//            where its first box stands: the crate of A and the stone of B under it) move together, so what is in B is
-//            always where A left it; each step rests them on the floor there (a stair is climbed a tread at a time). On
-//            the cell of its open state (DESIGN 3.6, the goal) it is open, and the open state's boxes stand there; pulled
-//            off it, it is shut again. It moves only inside its yard: the cells round the line from its start to its goal,
-//            kPushYard cells to each side, so that what it leaves in B cannot be stood on anywhere else on the island.
+// Push:      a thing to push is not opened by E: it is gripped (scene/Shove.h) and slid by hand, pushed or pulled, a little
+//            each frame (Slide, MoveTo). Its movers (the boxes of the shut state that stand where its first box stands: the
+//            crate of A and the stone of B under it) move together, so what is in B is always where A left it. A heavy
+//            thing slides on level ground only: the floor under its corners may differ by kPushSill (a seam between flags),
+//            so a tread stops it going up and an edge stops it going down (it is never lost over the quay or down a stair),
+//            and a wall of A stops it. Nothing else bounds it. On its goal (the place of its open state, DESIGN 3.6) it is
+//            open and the open state's boxes stand there; slid off it, it is shut again.
 // Solid:     the boxes of the state now are solids of their moments (Moments::SetExtra through ApplyTo), so the circle
 //            of the lantern treats them as the town's own triangles. A paper and a mark are small things to look at and
 //            read, not walls: they are drawn and never solid.
@@ -52,16 +52,13 @@ inline constexpr float kHandleReach =
 /// centimetres (a stroke of chalk is 5 cm), a pixel or less out there, and the looks of the whole island at once fill
 /// the table of what is drawn one by one (app/TownSession.h kDrawCapacity) before the figure is put in it
 inline constexpr float kLookDistance = 30.0f;
-/// UNITS: metres a push or a pull moves a thing: one cell of the grid it moves on (tools/map/island/spec.py PUSH_CELL, which puts its start and goal
-/// on that grid)
-inline constexpr float kPushCell = 0.5f;
-/// cells a thing to push may go past the line from its start to its goal, to each side and past each end (its yard)
-inline constexpr int kPushYard = 2;
-/// UNITS: metres the floor may rise or fall under a pushed thing in one step (a tread of a stair, 0.15 to 0.3 m, and no more)
-inline constexpr float kPushRise = 0.4f;
-/// UNITS: metres the floor under one pushed thing may differ from corner to corner: on a stair it stands across two or three treads (the
-/// stall stair puts 0.7 m under the corners of the mason's block); more is an edge it would hang over
-inline constexpr float kPushSpan = 0.8f;
+/// UNITS: metres the floor under a pushed thing may lie over or under its bottom, at any corner: a seam or a worn flag, not a tread (0.15 m and
+/// more): a heavy thing is not pushed up a stair, nor over an edge
+inline constexpr float kPushSill = 0.06f;
+/// UNITS: metres the ground of B may lie over or under a mover of B (the stone a crate leaves): it is not left over what B has lost
+inline constexpr float kPushRuin = 0.8f;
+/// UNITS: metres from its goal (on the ground) within which a pushed thing settles onto it (scene/Shove.h): the place is meant, not hit
+inline constexpr float kPushNear = 0.3f;
 
 class Things
 {
@@ -95,7 +92,6 @@ class Things
         m_mesh.assign(n * 4, TriMesh{});
         m_moving.assign(n * 2, TriMesh{});
         m_offset.assign(n, Vec3{});
-        m_shown.assign(n, Vec3{});
         m_goal.assign(n, Vec3{});
         m_mover.assign(n, {});
         for (std::size_t i = 0; i < n; ++i)
@@ -141,7 +137,7 @@ class Things
     {
         return m_town != nullptr && i < m_town->things.size() && m_town->things[i].verb == Verb::Push;
     }
-    /// Where the thing stands from where it started (x and z on its grid, y as the floor took it), or its goal when it is open.
+    /// Where the thing stands from where it started (y as the floor took it), or its goal when it is open.
     Vec3 Offset(std::size_t i) const
     {
         return i < m_offset.size() ? m_offset[i] : Vec3{};
@@ -151,7 +147,7 @@ class Things
     {
         return i < m_goal.size() ? m_goal[i] : Vec3{};
     }
-    /// The first box of the thing where it stands now (shut state's, moved): the face the body grips and the axes of its grid.
+    /// The first box of the thing where it stands now (shut state's, moved): the faces the body grips.
     ThingBox Mover(std::size_t i) const
     {
         return Moved(m_town->things[i].boxes.front(), m_offset[i]);
@@ -163,39 +159,17 @@ class Things
         const Vec3& d = m_offset[i];
         return {h.x + d.x, h.y + d.y, h.z + d.z};
     }
-    /// Draws the movers this far from where they stand (a step being shown); solids and handle stay.
-    void SetShown(std::size_t i, const Vec3& d)
-    {
-        if (i < m_shown.size())
-        {
-            m_shown[i] = d;
-        }
-    }
-
-    /// Whether the thing can move one step of (`du`, `dv`) cells along the axes of its first box: the place is inside its yard; the floor
-    /// there is under every corner of each mover, within kPushRise of where it stands (A, and B for a mover of B: a stone is not left over
-    /// what B has lost); and nothing of A stands in a mover of A there. The goal itself is placed by the plan and not tested. On true,
-    /// `to` is the offset it would have.
-    bool CanStep(std::size_t i, int du, int dv, Moments& moments, Vec3& to)
+    /// Whether the thing can stand `by` (x and z) from where it stands: the floor of A is under every corner of each mover of A within
+    /// kPushSill of its bottom (level ground: no tread up, no edge down), the ground of B under each mover of B within kPushRuin, and
+    /// nothing of A stands in a mover of A there. On true, `to` is the offset it would have (its height as the floor there takes it).
+    bool Slide(std::size_t i, const Vec3& by, Moments& moments, Vec3& to)
     {
         if (!IsPush(i))
         {
             return false;
         }
-        const ThingBox& first = m_town->things[i].boxes.front();
-        const float c = std::cos(first.yaw);
-        const float s = std::sin(first.yaw);
         const Vec3& o = m_offset[i];
-        to = {o.x + kPushCell * (du * c - dv * s), o.y, o.z + kPushCell * (du * s + dv * c)};
-        if (!InYard(i, to))
-        {
-            return false;
-        }
-        if (AtGoal(i, to))
-        {
-            to = m_goal[i]; // its goal is placed by the plan (on a landing, under a lintel): not tested, it settles there
-            return true;
-        }
+        to = {o.x + by.x, o.y, o.z + by.z};
         ApplyTo(moments, static_cast<int>(i)); // the world without this thing: what it stands on and runs into
         bool ok = true;
         float rise = 0.0f;
@@ -214,7 +188,8 @@ class Things
                     continue;
                 }
                 float r = 0.0f;
-                ok = Rests(Moved(boxes[k], to), moments, layer, r);
+                ok = layer == 0 ? Rests(Moved(boxes[k], to), moments, 0, kPushSill, kPushSill, true, r) // level ground in A
+                                : Rests(Moved(boxes[k], to), moments, 1, kPushRuin, 2.0f * boxes[k].half.y, false, r); // in B ground under it, or rubble round it
                 if (ok && layer == 0 && firstMover)
                 {
                     rise = r; // the floor of A carries the thing; B's only has to be there
@@ -234,13 +209,22 @@ class Things
         return ok;
     }
 
-    /// Moves the thing to `to` (from CanStep): its movers stand there in both moments; on its goal it is open (its trace starts in B), off
-    /// it shut. Returns true when this step opened it.
-    bool StepTo(std::size_t i, const Vec3& to, Moments& moments, Traces& traces)
+    /// The thing is within kPushNear of its goal (on the ground).
+    bool NearGoal(std::size_t i) const
     {
-        m_offset[i] = to;
-        m_shown[i] = {};
+        const Vec3& o = m_offset[i];
+        const Vec3& g = m_goal[i];
+        const float dx = o.x - g.x;
+        const float dz = o.z - g.z;
+        return dx * dx + dz * dz <= kPushNear * kPushNear;
+    }
+
+    /// Moves the thing to `to` (from Slide, or its goal): its movers stand there in both moments; on its goal it is open (its trace starts in
+    /// B), off it shut. Returns true when this move opened it.
+    bool MoveTo(std::size_t i, const Vec3& to, Moments& moments, Traces& traces)
+    {
         const bool goal = AtGoal(i, to);
+        m_offset[i] = goal ? m_goal[i] : to; // on its goal it stands exactly where the plan put it
         const bool opened = goal && !m_open[i];
         if (goal != m_open[i])
         {
@@ -264,7 +248,7 @@ class Things
     void PutAtGoal(std::size_t i, Moments& moments, Traces& traces)
     {
         const Vec3 g = m_goal[i];
-        StepTo(i, g, moments, traces);
+        MoveTo(i, g, moments, traces);
     }
 
     std::size_t Count() const
@@ -473,7 +457,6 @@ class Things
             m_open[i] = false;
             m_read[i] = false;
             m_offset[i] = {};
-            m_shown[i] = {};
             BuildMoving(i);
             traces.Undo(static_cast<int>(i));
         }
@@ -503,10 +486,8 @@ class Things
                 {
                     continue;
                 }
-                const Vec3& off = m_offset[i];
-                const Vec3& sh = m_shown[i];
-                // a mover where it stands now, and where the step being shown has it; the open state's boxes stand where the plan put them
-                const ThingBox b = m_mover[i][k] ? Moved(t.boxes[k], {off.x + sh.x, off.y + sh.y, off.z + sh.z}) : t.boxes[k];
+                // a mover where it stands now; the open state's boxes stand where the plan put them
+                const ThingBox b = m_mover[i][k] ? Moved(t.boxes[k], m_offset[i]) : t.boxes[k];
                 for (int layer = 0; layer < 2; ++layer)
                 {
                     if ((b.worlds & (1u << layer)) == 0u || count >= capacity)
@@ -548,9 +529,9 @@ class Things
                 const Vec3 at = HandleOf(i);
                 scene::SceneObject h{};
                 h.shape = scene::ShapeKind::Cube;
-                h.position[0] = at.x + m_shown[i].x;
-                h.position[1] = at.y + m_shown[i].y;
-                h.position[2] = at.z + m_shown[i].z;
+                h.position[0] = at.x;
+                h.position[1] = at.y;
+                h.position[2] = at.z;
                 h.scale[0] = h.scale[1] = h.scale[2] = 0.22f;
                 h.colorSrgb[0] = 0.96f;
                 h.colorSrgb[1] = 0.70f;
@@ -603,7 +584,6 @@ class Things
     std::vector<TriMesh> m_mesh; ///< [thing][state][layer], without the movers
     std::vector<TriMesh> m_moving; ///< [thing][layer]: the movers of a thing to push, where they stand now
     std::vector<Vec3> m_offset;    ///< a thing to push: where it stands from where it started
-    std::vector<Vec3> m_shown;     ///< ... and how far from there it is drawn while a step is shown
     std::vector<Vec3> m_goal;      ///< ... and from where it started to its goal
     std::vector<std::vector<bool>> m_mover; ///< [thing][box]: a box that moves with a thing to push
 
@@ -665,57 +645,52 @@ class Things
         return std::fabs(to.x - g.x) < 0.01f && std::fabs(to.z - g.z) < 0.01f;
     }
 
-    /// The offset `to` is in the yard: on the axes of the first box, within kPushYard cells of the span from the start (0) to the goal.
-    bool InYard(std::size_t i, const Vec3& to) const
+    /// Box `b` has the floor of `layer` under its middle, its four corners and the middles of its sides (85 % of the way out), each from `below`
+    /// under its bottom to `over` over it; with `level`, nothing else stands under its top there (97 % out: a tread or a kerb it would run into,
+    /// which the round balls of Free miss at the corners). `rise`: how far the highest floor is over its bottom (it stands on that one).
+    static bool Rests(const ThingBox& b, const Moments& moments, int layer, float below, float over, bool level, float& rise)
     {
-        const ThingBox& first = m_town->things[i].boxes.front();
-        const float c = std::cos(first.yaw);
-        const float s = std::sin(first.yaw);
-        const Vec3& g = m_goal[i];
-        const float u = (to.x * c + to.z * s) / kPushCell;
-        const float v = (-to.x * s + to.z * c) / kPushCell;
-        const float gu = (g.x * c + g.z * s) / kPushCell;
-        const float gv = (-g.x * s + g.z * c) / kPushCell;
-        const float m = static_cast<float>(kPushYard) + 0.01f;
-        return u >= std::fmin(0.0f, gu) - m && u <= std::fmax(0.0f, gu) + m && v >= std::fmin(0.0f, gv) - m && v <= std::fmax(0.0f, gv) + m;
-    }
-
-    /// Box `b` has the floor of `layer` under its middle and its four corners (a little in), all within kPushSpan of each other (it does not
-    /// hang over an edge), the highest within kPushRise of its bottom (a step climbs a tread, not a wall); `rise`: how far that one is over it.
-    static bool Rests(const ThingBox& b, const Moments& moments, int layer, float& rise)
-    {
-        Vec3 p[8];
-        Corners(b, p);
+        const float c = std::cos(b.yaw);
+        const float s = std::sin(b.yaw);
         const float bottom = b.centre.y - b.half.y;
-        float lo = 1.0e9f;
+        const float top = b.centre.y + b.half.y;
         float hi = -1.0e9f;
-        for (int k = 0; k < 5; ++k)
+        for (int ku = -1; ku <= 1; ++ku)
         {
-            const float x = k < 4 ? b.centre.x + 0.85f * (p[k].x - b.centre.x) : b.centre.x;
-            const float z = k < 4 ? b.centre.z + 0.85f * (p[k].z - b.centre.z) : b.centre.z;
-            float y = 0.0f;
-            if (!moments.FloorAt(x, z, bottom + kPushSpan, bottom - kPushSpan, layer, y))
+            for (int kv = -1; kv <= 1; ++kv)
             {
-                return false;
+                const float u = b.half.x * static_cast<float>(ku);
+                const float v = b.half.z * static_cast<float>(kv);
+                float y = 0.0f;
+                if (level && moments.FloorAt(b.centre.x + 0.97f * (u * c - v * s), b.centre.z + 0.97f * (u * s + v * c), top, bottom + over, layer, y))
+                {
+                    return false;
+                }
+                const float x = b.centre.x + 0.85f * (u * c - v * s); // the floor a little further in: the ground's grid rounds the edge of a way
+                const float z = b.centre.z + 0.85f * (u * s + v * c);
+                if (!moments.FloorAt(x, z, bottom + over, bottom - below, layer, y))
+                {
+                    return false;
+                }
+                hi = std::fmax(hi, y);
             }
-            lo = std::fmin(lo, y);
-            hi = std::fmax(hi, y);
         }
-        rise = hi - bottom; // it stands on the highest of them: a tread under its front lifts it
-        return hi - lo <= kPushSpan && std::fabs(rise) <= kPushRise;
+        rise = hi - bottom;
+        return true;
     }
 
-    /// Nothing solid of `layer` stands in box `b`: balls that fill it (its bottom 8 cm left out, which is on the floor) touch nothing.
+    /// Nothing solid of `layer` stands in box `b`: balls that fill it (to 1 cm of its sides and 3 cm of its top; its bottom 8 cm left out, which
+    /// is on the floor) touch nothing.
     static bool Free(const ThingBox& b, const Moments& moments, int layer)
     {
         const float r = std::fmax(0.08f, std::fmin(0.2f, std::fmin(std::fmin(b.half.x, b.half.z), b.half.y) - 0.04f));
         const float c = std::cos(b.yaw);
         const float s = std::sin(b.yaw);
-        const auto steps = [r](float half, float lowCut)
+        const auto steps = [r](float half, float lowCut, float highCut)
         {
             std::vector<float> out;
             const float a = -half + lowCut + r;
-            const float z = half - 0.03f - r;
+            const float z = half - highCut - r;
             const int n = z > a ? static_cast<int>(std::ceil((z - a) / r)) : 0;
             for (int k = 0; k <= n; ++k)
             {
@@ -723,15 +698,16 @@ class Things
             }
             return out;
         };
-        for (float u : steps(b.half.x, 0.03f))
+        for (float u : steps(b.half.x, 0.01f, 0.01f))
         {
-            for (float v : steps(b.half.z, 0.03f))
+            for (float v : steps(b.half.z, 0.01f, 0.01f))
             {
-                for (float w : steps(b.half.y, 0.08f))
+                for (float w : steps(b.half.y, 0.08f, 0.03f))
                 {
                     Vec3 ball{b.centre.x + u * c - v * s, b.centre.y + w, b.centre.z + u * s + v * c};
                     if (moments.PushOut(ball, r, layer) > 0.01f)
                     {
+                        
                         return false;
                     }
                 }

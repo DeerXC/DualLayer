@@ -182,10 +182,16 @@ def slice_plan():
                           [u['floor'], 17.0]), M, 'stair', name='the outside stair to the upper hall')
     ss = spec.STALLSTAIR
     su = (np.array(ss[1]) - np.array(ss[0])); su = su / np.linalg.norm(su)
-    cut = tuple(np.array(ss[0]) + su * 2.1)                                  # the foot of the stair up to the portal is walked in both moments; the stair behind it only where the lintel stands
+    S = spec.STALL
+    lo, hi = S['landing']
+    run = float(np.linalg.norm(np.array(ss[1]) - np.array(ss[0])))
+    z_land = SQUARE + (14.2 - SQUARE) * lo / (run - (hi - lo))              # the landing round the portal (the climb is spread over the rest, as island/carve.py does)
+    at_s = lambda d: tuple(np.array(ss[0]) + su * d)
+    cut = at_s(S['s'] - S['depth'] / 2)                                      # the foot of the stair up to the portal is walked in both moments; the stair behind it only where the lintel stands
     low = strip([ss[0], cut], 2.6).difference(square.poly)
-    stall_low = Platform('stall_low', low, ([ss[0], cut], [SQUARE, 9.45]), M, 'stair', name='the foot of the stall stair, before its portal')
-    stall = Platform('stall', strip([cut, ss[1]], 2.6).difference(hall_lane.poly).difference(low), ([cut, ss[1]], [9.45, 14.2]), M, 'stair', 'A', 'the stall stair behind its portal (filled in B)')
+    stall_low = Platform('stall_low', low, ([ss[0], at_s(lo), cut], [SQUARE, z_land, z_land]), M, 'stair', name='the foot of the stall stair and its landing, before its portal')
+    stall = Platform('stall', strip([cut, ss[1]], 2.6).difference(hall_lane.poly).difference(low), ([cut, at_s(hi), ss[1]], [z_land, z_land, 14.2]), M, 'stair', 'A',
+                     'the stall stair behind its portal (filled in B)')
     stall_b = Platform('stall_b', stall.poly, stall.z, M, 'stair', 'B', 'the stall stair in B, once the lintel stands', after='lintel')
     st_east = Platform('st_east', strip([(34.5, -10.6), (35.0, 4.2)], 2.2).difference(lane.poly).difference(hall_lane.poly), ([(34.5, -10.6), (35.0, 4.2)], [6.8, 13.3]), M, 'stair',
                        name='the orchard stair')
