@@ -21,6 +21,7 @@ sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "
 import gamelight as GL      # noqa: E402  (the folder of this script is only on the path from here)
 import kit                  # noqa: E402
 import plan                 # noqa: E402
+import gate                 # noqa: E402
 import office               # noqa: E402
 import second               # noqa: E402
 from island import spec     # noqa: E402
@@ -516,7 +517,7 @@ def render(out_png, moment):
 
 # The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for
 # (--only), so a change to one building bakes that building. Every piece stands in the scene while one is baked: they occlude each other.
-PIECES = ("row", "lanes", "quay", "second", "office")
+PIECES = ("row", "lanes", "quay", "second", "office", "gate")
 
 
 def build_art():
@@ -534,6 +535,7 @@ def build_art():
     piece("quay", lambda: build_quay(M))
     piece("second", lambda: second.build(M, BASE, REVEAL, FRAME, WIN_W))
     piece("office", lambda: office.build(second.materials(M, BASE), REVEAL, FRAME))
+    piece("gate", lambda: gate.build(M))
 
 
 def main():

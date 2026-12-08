@@ -134,6 +134,11 @@ def objects(t, blds, moment, sh):
     lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
     q4.static(m, t, blds, moment)
     harbour.pier_and_harbour(m, moment, skip_bollards=art_replaces('bollards'))
+    if 'gate' in art_replaces('pieces'):
+        with m.collider():
+            harbour.sea_gate(m)
+    else:
+        harbour.sea_gate(m)
     harbour.boats(m, moment)
     harbour.quay_stone(m, np.random.default_rng(40))
     harbour.lamps(m, moment, skip=art_replaces('lamps'))

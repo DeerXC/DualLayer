@@ -1,4 +1,4 @@
-"""The harbour round the first question: the pier (its end gone in B), the gangway to the mole (A), the bollards, the slipway and its crane, the mole, the piers of the sea gate, the boats, the lamps of the quay.
+"""The harbour round the first question: the pier (its end gone in B), the gangway to the mole (A), the bollards, the slipway and its crane, the mole, the boats, the lamps of the quay.
 """
 import math
 import numpy as np
@@ -6,7 +6,8 @@ import numpy as np
 from .. import terrain as T, spec
 from ..geo import spline
 from ..mesh import P
-from .blocks import bollard, street_lamp, timber_pile, tone
+from ..solids import gate
+from .blocks import bollard, emit_block, street_lamp, timber_pile, tone
 from .boats import moored, wreck
 
 yf = T.quay_face
@@ -51,7 +52,7 @@ def gangway(mesh, moment, rng):
 
 
 def pier_and_harbour(mesh, moment, skip_bollards=()):
-    """The pier (its end is gone in B), bollards, the slipway and the crane, the mole and the piers of the sea gate (the gate itself is a thing of Q1).
+    """The pier (its end is gone in B), bollards, the slipway and the crane, the mole.
     `skip_bollards`: the x of the bollards that art draws (spec.ART)."""
     x0 = spec.PIER_X
     yface = yf(x0)
@@ -110,13 +111,19 @@ def pier_and_harbour(mesh, moment, skip_bollards=()):
         for s_ in (1.0, -1.0):
             line = mol + side * s_ * (spec.MOLE_WIDTH / 2 + 0.1)
             courses(mesh, line, q['foot'], top - 0.05, q['course'], q['block'], tone(STONE_B, 0.95), q['weed'], rng)
-        gx = spec.SEA_GATE_X      # the two stone piers of the sea gate with the arch between them
-        for gy_ in spec.GATE_Y:
-            mesh.box((gx, gy_, 2.2), (2.4, 2.4, 6.4), 0, STONE_B)
-            mesh.box((gx, gy_, 5.6), (2.8, 2.8, 0.4), 0, tuple(np.array(STONE_B) * 0.9))
-        mesh.box((gx, sum(spec.GATE_Y) / 2, 6.0), (2.4, spec.GATE_Y[1] - spec.GATE_Y[0], 1.0), 0, STONE_B)
     with mesh.part('roof'):
         mesh.cone((mol[0][0], mol[0][1]), 1.6, 5.5, 7.2, P['slate'], n=10)
+
+
+def sea_gate(mesh):
+    """The two stone piers of the sea gate with their caps and the truss between them (solids/gate.py); the portcullis, its weights and chains are the
+    thing of Q1 (q1.things)."""
+    with mesh.part('stone'):
+        for b in gate.piers():
+            emit_block(mesh, b, tone(STONE_B, 0.9 if b.what == 'cap' else 1.0))
+    with mesh.part('iron'):
+        for b in gate.truss():
+            emit_block(mesh, b, (0.24, 0.22, 0.21))
 
 
 def courses(mesh, line, z0, z1, course, block, base, weed, rng):

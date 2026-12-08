@@ -48,8 +48,8 @@ class ArtTest(unittest.TestCase):
     def test_where_it_stands(self):
         p = np.concatenate([m.positions for m in self.piece])
         lo, hi = p.min(0), p.max(0)                                             # the island's axes: x east, y north, z up
-        self.assertTrue(lo[0] > -24 and hi[0] < 52, (lo, hi))
-        self.assertTrue(lo[1] > -34 and hi[1] < -6, (lo, hi))
+        self.assertTrue(lo[0] > -30 and hi[0] < 52, (lo, hi))                    # from the sea gate to the east end of the quay
+        self.assertTrue(lo[1] > -42 and hi[1] < -6, (lo, hi))
         self.assertTrue(lo[2] > -1 and hi[2] < 22, (lo, hi))
 
     def test_colours_and_roles(self):
@@ -161,7 +161,7 @@ class ArtTest(unittest.TestCase):
             self.assertTrue(np.allclose(a["eaves"], b["eaves"], atol=0.002), (way, b["eaves"]))
             self.assertEqual(a["sides"], b["sides"], way)
             self.assertEqual(a["a_only"], not b["b"], way)
-        self.assertEqual(piece["pieces"], ("heap", "office"))
+        self.assertEqual(piece["pieces"], ("heap", "office", "gate"))
         rows, _posts = q1.heap_rows()
         self.assertEqual(len(P.HEAP_ROWS), len(rows))
         for got, r in zip(P.HEAP_ROWS, rows):

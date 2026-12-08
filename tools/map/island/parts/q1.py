@@ -12,10 +12,10 @@ import math
 import numpy as np
 
 from .. import finds, terrain as T, spec
-from ..solids import office as OS
+from ..solids import gate as GS, office as OS
 from ..mesh import P, plaster
 from . import harbour, looks, prepare, scenes
-from .blocks import Frame
+from .blocks import Frame, centre_half, emit_block
 from .houses import KIND_PLASTER
 from .houses import windows, drawn, LIT_WINDOW
 
@@ -24,8 +24,6 @@ O = spec.OFFICE
 QUAY_Z = spec.QUAY_Z
 SILL_Z = OS.SILL_Z                      # the sill of the upper door and the floor of the upper room
 HEAD = QUAY_Z + 0.6                    # the centre of the crate and the stone: 1.2 m on a quay that is 1 m over the sea
-GATE_X = spec.SEA_GATE_X
-GATE_MID = 0.5 * sum(spec.GATE_Y)
 KEEPER_XY = (spec.WINCH_XY[0] + 1.3, spec.WINCH_XY[1] + 0.4)
 IRON = (0.18, 0.17, 0.16)               # the rail of the office's stair
 
@@ -66,10 +64,9 @@ def things(walls):
     ahalf = 0.5 * (a['x1'] - a['x0'])
     deck = QUAY_Z + 0.2
     wreck = (*spec.WRECK_XY, 0.0)
-    gate_half = (0.15, 0.5 * (spec.GATE_Y[1] - spec.GATE_Y[0]) - 1.5, 2.2)
-    out.append(dict(name='sea gate', verb='give', handle=(wx + 0.9, wy + 0.4, QUAY_Z + 1.0), item='crew list', after='', boxes=[
-        (0, both, 'iron', (GATE_X, GATE_MID, 1.6), gate_half, 0.0, 'portcullis'),         # the portcullis, down (rusted in B)
-        (1, both, 'iron', (GATE_X, GATE_MID, 5.2), (0.15, gate_half[1], 0.5), 0.0, 'portcullis'),   # raised into the arch (stuck, in B)
+    moving = [(state, both, 'iron', *centre_half(b), 0.0, b.what) for state in (0, 1)
+              for b in [GS.portcullis_at(state == 1)] + GS.weights(state == 1) + GS.chains(state == 1)]   # the portcullis down, its weights high; lifted, the weights dropped; their chains (rusted in B)
+    out.append(dict(name='sea gate', verb='give', handle=(wx + 0.9, wy + 0.4, QUAY_Z + 1.0), item='crew list', after='', boxes=moving + [
         (0, A, 'keeper', (kx, ky, QUAY_Z + 0.9), (0.22, 0.3, 0.9), 0.0, 'keeper'),        # the lock keeper at his winch ...
         (1, A, 'keeper', (kx + 1.6, ky + 1.6, QUAY_Z + 0.9), (0.22, 0.3, 0.9), 0.0, 'keeper'),   # ... and aside when the gate is open
         (0, B, 'wreck', (wreck[0], wreck[1], 5.0), (0.14, 0.14, 5.0), 0.0, 'mast'),       # B before: the mast of the Alba outside the gate and her hull
@@ -184,11 +181,6 @@ def heap(mesh):
     with mesh.part('wood', False):
         for x, y in posts:
             mesh.cyl((x, y), 0.45, 0.45, top - 0.3, top + 0.6, (0.3, 0.25, 0.22), n=8)      # bedded in the heap, whose top is up to 0.3 m under `top`
-
-
-def emit_block(mesh, b, col):
-    """A block of island/solids emitted as a box."""
-    mesh.box((0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), 0.0, col)
 
 
 def office(mesh, moment, rng):

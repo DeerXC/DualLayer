@@ -342,6 +342,22 @@ def portcullis(h):
     return out
 
 
+def weight(h):
+    """A counterweight of the sea gate: a cast iron block, a band round its top and an eye for the chain."""
+    hu, hv, hw = h
+    return [(CUBE, (0.0, 0.0, -0.06), (2 * hu, 2 * hv, 2 * hw - 0.12), 0.0, 0.0, IRON, 0.0),
+            (CUBE, (0.0, 0.0, hw - 0.1), (2 * hu + 0.04, 2 * hv + 0.04, 0.14), 0.0, 0.0, tone(IRON, 0.8), 0.0),
+            (CYLINDER, (0.0, 0.0, hw - 0.01), (0.1, 0.1, 0.06), 0.0, 0.0, tone(IRON, 0.8), 0.0)]
+
+
+def chain(h):
+    """A chain of the sea gate: links along its length, each turned a quarter from the last."""
+    hu, hv, hw = h
+    n = max(1, min(30, int(2 * hw / 0.12)))      # at most 30 links (a look has at most 32 parts, dlt.MAX_PARTS): a long chain has longer links
+    return [(CUBE, (0.0, 0.0, -hw + (k + 0.5) * 2 * hw / n), (0.05 if k % 2 else 0.015, 0.015 if k % 2 else 0.05, 2 * hw / n * 0.95), 0.0, 0.0, IRON, 0.0)
+            for k in range(n)]
+
+
 def keeper(h):
     """The lock keeper, a figure in the box that stands in the way: a long coat wide at the foot, shoulders, his arms down, his head, a cap."""
     hu, hv, hw = h
@@ -501,7 +517,7 @@ def papers_box(h):
 
 LOOKS = {'crate': crate, 'crew list': crew_list, 'carving': carving, 'plaque': plaque, 'name board': name_board, 'book stand': book_stand,
          'logbook': book_shut((0.28, 0.20, 0.14)), 'diary': book_shut((0.22, 0.26, 0.20), 0.16, 0.22, strap=True), 'letter': letter, 'stub': stub, 'note': note,
-         'rope': rope, 'den': den, 'paper lantern': paper_lantern, 'hatch': hatch, 'portcullis': portcullis, 'keeper': keeper, 'mast': mast, 'hull': hull,
+         'rope': rope, 'den': den, 'paper lantern': paper_lantern, 'hatch': hatch, 'portcullis': portcullis, 'weight': weight, 'chain': chain, 'keeper': keeper, 'mast': mast, 'hull': hull,
          'cabin': cabin, 'stone block': stone_block, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
          'cleat': cleat, 'wheel': wheel, 'cap stone': cap_stone, 'plank raw': plank((0.74, 0.62, 0.46), (0.56, 0.44, 0.30)),
          'plank tarred': plank((0.10, 0.09, 0.08), (0.20, 0.18, 0.16)), 'olive pot': olive_pot, 'papers box': papers_box, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}

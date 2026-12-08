@@ -188,3 +188,13 @@ def stair_dressing(mesh, p, z, width, ground, riser=0.17, run=0.32, col=None, to
             mesh.quad((*a0, zp), (*b0, zp), (*b0, zt), (*a0, zt), col, 0, 0.8)                       # the riser
         else:
             mesh.quad((*b0, zt), (*a0, zt), (*a0, zp), (*b0, zp), col, 0, 0.8)
+
+
+def emit_block(mesh, b, col):
+    """A block of island/solids emitted as a box."""
+    mesh.box((0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), 0.0, col)
+
+
+def centre_half(b):
+    """The centre and the half extents of a block of island/solids, as the boxes of a thing are given."""
+    return (0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (0.5 * (b.x1 - b.x0), 0.5 * (b.y1 - b.y0), 0.5 * (b.z1 - b.z0))

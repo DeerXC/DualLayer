@@ -131,7 +131,7 @@ PASSAGE_W = dict(foot=(-8.3, -20.604), top=(-9.759, -9.802), w=2.4)
 # the quay whose posts go (a lamp's light stays); `baked`: the folder of its pieces, each a .glb and its occlusion map (tools/art/export.py, art.baked).
 ART = dict(harbour=dict(baked='art/harbour_baked', houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
-                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office'),
+                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office', 'gate'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0)))
 # the occlusion maps of the hand-made art (docs/SLICE.md 2): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
@@ -203,6 +203,14 @@ HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4)
 HUT_BOX = dict(table=(0.4, 2.2), table_h=0.74, shelf=(-1.0, 3.75), shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0, drowned=(1.0, 3.85), half=(0.25, 0.15, 0.18))
 WINCH_XY = (-22.6, -27.2)                                # the winch of the gate and the lock keeper at it
 GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
+# The sea gate (solids/gate.py): two square stone piers, an iron truss between their caps carrying the pulleys, the portcullis hung on two chains with a
+# counterweight on each pier's harbour face (+x), so that what lifts the gate is seen. pier: half side, top; cap: proud of the pier, thick; truss: its two
+# chords' z and their offset across the opening (x); portcullis: half thickness, its gap to each pier, its bottom and top down, the lift when opened;
+# weight: half size (along y, across x, tall), its top when the gate is down (it drops by the lift when the gate goes up).
+SEA_GATE = dict(pier=dict(half=1.2, base=-0.6, top=7.0, batter=1.2), cap=dict(over=0.25, t=0.4),
+                truss=dict(z=(7.6, 9.0), x=0.6, chord=0.14), pulley=dict(y=2.0, z=9.5, r=0.5),
+                portcullis=dict(half=0.15, gap=0.1, z=(-0.6, 5.0), lift=4.4),
+                weight=dict(half=(0.35, 0.25, 0.6), top=6.6), age=dict(b="rusted"))
 ALBA = dict(x0=-23.5, x1=-13.5, width=3.6)               # her berth along the west quay once the gate is open (B), her deck 0.2 m over the quay
 
 # --- overlooks (DESIGN 7.6): where to look for the place, what it must show, where it faces
