@@ -52,6 +52,9 @@ inline constexpr float kHandleReach =
 /// centimetres (a stroke of chalk is 5 cm), a pixel or less out there, and the looks of the whole island at once fill
 /// the table of what is drawn one by one (app/TownSession.h kDrawCapacity) before the figure is put in it
 inline constexpr float kLookDistance = 30.0f;
+/// UNITS: metres of a box's largest half extent up to which kLookDistance holds; a bigger box keeps its look farther, in
+/// proportion (LookDistance): the bars of a portcullis 5 m high are seen across the harbour, and its box there is a wall
+inline constexpr float kLookSpan = 0.5f;
 /// UNITS: metres the floor under a pushed thing may lie over or under its bottom, at any corner: a seam or a worn flag, not a tread (0.15 m and
 /// more): a heavy thing is not pushed up a stair, nor over an edge
 inline constexpr float kPushSill = 0.06f;
@@ -463,7 +466,14 @@ class Things
         ApplyTo(moments);
     }
 
-    /// The things as drawn: each box of the state now, as its look within kLookDistance of `eye` (every look when it
+    /// UNITS: metres. How far from the camera box `b` is drawn as its look: kLookDistance, farther for a box bigger than kLookSpan.
+    static float LookDistance(const ThingBox& b)
+    {
+        const float extent = std::fmax(b.half.x, std::fmax(b.half.y, b.half.z));
+        return kLookDistance * std::fmax(1.0f, extent / kLookSpan);
+    }
+
+    /// The things as drawn: each box of the state now, as its look within LookDistance of `eye` (every look when it
     /// is null) and else in the colour of its material in its moment; the trace on the boxes of B of an opened thing;
     /// the gold handle of a shut thing in A. Returns the new count.
     int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& traces, const Vec3* eye = nullptr) const
@@ -497,7 +507,8 @@ class Things
                     const float dx = eye != nullptr ? b.centre.x - eye->x : 0.0f;
                     const float dy = eye != nullptr ? b.centre.y - eye->y : 0.0f;
                     const float dz = eye != nullptr ? b.centre.z - eye->z : 0.0f;
-                    if (b.parts.empty() || dx * dx + dy * dy + dz * dz > kLookDistance * kLookDistance)
+                    const float reach = LookDistance(b);
+                    if (b.parts.empty() || dx * dx + dy * dy + dz * dz > reach * reach)
                     {
                         scene::SceneObject o = Box(b, layer);
                         if (layer == 1 && m_open[i])
