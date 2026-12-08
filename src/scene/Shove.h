@@ -1,12 +1,14 @@
 // Shove.h - the hands on a thing to push (docs/DESIGN.md 3.6): E at it, in A, grips the face of its first box nearest the
-// body; then forward pushes it and back pulls it, straight out from that face, the body going with it; E again, a jump or a
-// switch of the moment lets go. The way of the action adventure games: the body stands square to the face and the stick only
-// says push or pull; to move it another way the player lets go and grips another face.
-// Weight:    the thing does not jump to the speed of a walk: it gathers speed (kAccel) up to kPushSpeed, or the slower
-//            kPullSpeed, and stops at once when let go of the stick. A pull out of a corner always gets it back, so it is
-//            never stuck where the puzzle is lost.
+// body; then the stick moves it any way on the ground, the body going with it, square to that face; E again, a jump or a
+// switch of the moment lets go. The grab and drag of the action adventure games: the body keeps its hold and its facing, the
+// thing goes where the stick says, and the way it goes sets how fast: pushed ahead the quickest, sideways or pulled back slower
+// (the body walks sideways or backward, leaning on it less). The thing never turns: its faces stay where its goal wants them.
+// Weight:    the thing does not jump to the speed of a walk: it gathers speed (kAccel) up to the speed of its way (SpeedToward),
+//            and stops at once when let go of the stick. A pull out of a corner always gets it back, so it is never stuck where
+//            the puzzle is lost.
 // A frame:   the slide of the frame is tried (Things::Slide: level floor under it, nothing of A in its way); when it is
-//            refused, half of it, and so on, so that it comes up flush against a wall. Then the body's place after it (its
+//            refused, half of it, and so on, so that it comes up flush against a wall; then each of its parts along the thing's
+//            own sides, so that a slide at a slant against a wall goes on along the wall. Then the body's place after it (its
 //            balls clear of A and a floor under them, the thing not counted: on a push the body walks into where it was).
 // Settling:  pushed to within kPushNear of its goal (Things.h), it is let into its place: it slides onto the goal on its own
 //            and is open there (Things::MoveTo). Only on the way in: pulled away, it is shut and stays where it is pulled.
@@ -48,9 +50,10 @@ inline Body BodyOf(const Player& player)
 class Shove
 {
   public:
-    static constexpr float kPushSpeed = 0.9f; ///< UNITS: m/s a heavy thing is pushed at, once under way (a slow walk)
-    static constexpr float kPullSpeed = 0.7f; ///< UNITS: m/s it is pulled at: walking backward, the body leans on it less
-    static constexpr float kAccel = 2.5f;     ///< UNITS: m/s^2 it gathers speed at: about a third of a second to get under way
+    static constexpr float kPushSpeed = 1.1f; ///< UNITS: m/s a heavy thing is pushed ahead at, once under way (a slow walk)
+    static constexpr float kSideSpeed = 0.9f; ///< UNITS: m/s it is moved sideways at: the body steps across, leaning on it less
+    static constexpr float kPullSpeed = 0.85f; ///< UNITS: m/s it is pulled at: walking backward
+    static constexpr float kAccel = 3.0f;     ///< UNITS: m/s^2 it gathers speed at: about a third of a second to get under way
     static constexpr float kGap = 0.05f;      ///< UNITS: metres between the body's balls and the face it grips
     static constexpr float kNudge = 0.08f;    ///< UNITS: metres a ball may be pushed out where the body is carried: a post or a crate's corner nudges it, as walking would
     static constexpr float kStepUp = 0.3f;    ///< UNITS: metres the balls are tried over the feet: the body steps over a kerb or a tread, as it walks
@@ -85,7 +88,15 @@ class Shove
     /// UNITS: m/s along Axis (less than 0: a pull).
     float Speed() const
     {
-        return m_speed;
+        return m_vel.x * m_axis.x + m_vel.z * m_axis.z;
+    }
+
+    /// UNITS: m/s. The speed of a thing moved the way `dir` (x and z, length 1) by a body facing `axis`: kPushSpeed straight ahead,
+    /// kSideSpeed across, kPullSpeed straight back, and in between in proportion to the cosine.
+    static float SpeedToward(const Vec3& dir, const Vec3& axis)
+    {
+        const float along = dir.x * axis.x + dir.z * axis.z;
+        return along >= 0.0f ? kSideSpeed + (kPushSpeed - kSideSpeed) * along : kSideSpeed + (kPullSpeed - kSideSpeed) * -along;
     }
 
     /// Grips thing `thing` from `feet`: the face of its first box that the body is most in front of. True with `standAt`, the
@@ -126,8 +137,8 @@ class Shove
             return false;
         }
         m_thing = thing;
-        m_axis = {-wx, 0.0f, -wz}; // a push moves it away from the body
-        m_speed = 0.0f;
+        m_axis = {-wx, 0.0f, -wz}; // the way from the body into the thing: the way it faces while it holds
+        m_vel = {};
         m_settling = false;
         standAt = at;
         return true;
@@ -137,12 +148,11 @@ class Shove
     void Drop()
     {
         m_thing = -1;
-        m_speed = 0.0f;
+        m_vel = {};
         m_settling = false;
     }
 
-    /// A frame of holding: `wish` is the way the player steers (x and z, length up to 1). Along the axis into the thing it pushes,
-    /// against it pulls, across it nothing.
+    /// A frame of holding: `wish` is the way the player steers (x and z, length up to 1); the thing goes that way.
     Out Update(float dt, const Vec3& wish, Things& things, Moments& moments, Traces& traces, const Body& body, const Vec3& feet)
     {
         Out out;
@@ -156,39 +166,45 @@ class Shove
         {
             return Settle(dt, i, things, moments, traces, body, feet);
         }
-        const float along = wish.x * m_axis.x + wish.z * m_axis.z;
-        const float target = along > 0.3f ? kPushSpeed : (along < -0.3f ? -kPullSpeed : 0.0f);
-        if (target == 0.0f || target * m_speed < 0.0f)
+        const float len = std::sqrt(wish.x * wish.x + wish.z * wish.z);
+        if (len < 0.3f)
         {
-            m_speed = 0.0f; // let go of the stick, or turned: a heavy thing stops at once
-        }
-        const float gain = kAccel * dt;
-        m_speed = target > m_speed ? std::fmin(target, m_speed + gain) : std::fmax(target, m_speed - gain);
-        if (m_speed == 0.0f)
-        {
+            m_vel = {}; // let go of the stick: a heavy thing stops at once
             return out;
         }
+        const Vec3 dir{wish.x / len, 0.0f, wish.z / len};
+        const float speed = SpeedToward(dir, m_axis);
+        if (m_vel.x * dir.x + m_vel.z * dir.z < 0.0f)
+        {
+            m_vel = {}; // turned back: it stops before it goes the other way
+        }
+        const float tx = dir.x * speed - m_vel.x; // toward the velocity the stick asks for, at most kAccel
+        const float tz = dir.z * speed - m_vel.z;
+        const float gap = std::sqrt(tx * tx + tz * tz);
+        const float gain = std::fmin(1.0f, kAccel * dt / std::fmax(gap, 1.0e-6f));
+        m_vel = {m_vel.x + tx * gain, 0.0f, m_vel.z + tz * gain};
         const Vec3 before = things.Offset(i);
         const float farBefore = Far(things, i);
-        float d = m_speed * dt;
         Vec3 to{};
-        bool ok = false;
-        for (int k = 0; k <= kHalvings && !ok; ++k, d *= 0.5f)
+        if (!TrySlide(i, things, moments, {m_vel.x * dt, 0.0f, m_vel.z * dt}, to) ||
+            !Carry(i, things, moments, body, feet, before, to, out.feet))
         {
-            ok = things.Slide(i, {m_axis.x * d, 0.0f, m_axis.z * d}, moments, to);
-        }
-        if (!ok || !Carry(i, things, moments, body, feet, before, to, out.feet))
-        {
-            m_speed = 0.0f; // against a wall, a tread, an edge; or the body's back to one on a pull
+            m_vel = {}; // against a wall, a tread, an edge; or the body's back to one on a pull
             out.feet = feet;
             return out;
+        }
+        const float mx = to.x - before.x; // what it really moved: along a wall, only the part along it is kept
+        const float mz = to.z - before.z;
+        if (dt > 0.0f)
+        {
+            m_vel = {mx / dt, 0.0f, mz / dt};
         }
         out.opened = things.MoveTo(i, to, moments, traces);
         out.moved = true;
         if (!things.Open(i) && things.NearGoal(i) && Far(things, i) < farBefore)
         {
             m_settling = true; // on the way in, near enough: it is let into its place
-            m_speed = 0.0f;
+            m_vel = {};
         }
         return out;
     }
@@ -196,8 +212,42 @@ class Shove
   private:
     int m_thing = -1;
     Vec3 m_axis{};
-    float m_speed = 0.0f;
+    Vec3 m_vel{}; ///< UNITS: m/s on the ground
     bool m_settling = false;
+
+    /// The slide `by` tried (Things::Slide), then halves of it, then each of its parts along the thing's own sides (the larger first): the
+    /// first that fits gives `to`. False when none does.
+    static bool TrySlide(std::size_t i, Things& things, Moments& moments, const Vec3& by, Vec3& to)
+    {
+        Vec3 d = by;
+        for (int k = 0; k <= kHalvings; ++k, d = {d.x * 0.5f, 0.0f, d.z * 0.5f})
+        {
+            if (things.Slide(i, d, moments, to))
+            {
+                return true;
+            }
+        }
+        const ThingBox m = things.Mover(i);
+        const float c = std::cos(m.yaw);
+        const float s = std::sin(m.yaw);
+        const float u = by.x * c + by.z * s; // the slide on the thing's own sides
+        const float v = -by.x * s + by.z * c;
+        const Vec3 alongU{u * c, 0.0f, u * s};
+        const Vec3 alongV{-v * s, 0.0f, v * c};
+        const bool uFirst = std::fabs(u) >= std::fabs(v);
+        for (const Vec3& part : {uFirst ? alongU : alongV, uFirst ? alongV : alongU})
+        {
+            Vec3 p = part;
+            for (int k = 0; k <= kHalvings; ++k, p = {p.x * 0.5f, 0.0f, p.z * 0.5f})
+            {
+                if (std::fabs(p.x) + std::fabs(p.z) > 1.0e-5f && things.Slide(i, p, moments, to))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     /// UNITS: metres from the thing to its goal, on the ground.
     static float Far(const Things& things, std::size_t i)

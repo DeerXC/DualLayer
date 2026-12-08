@@ -752,6 +752,28 @@ void TestShoveRules()
     }
     CHECK(things.Offset(0).x > -2.6f && things.Offset(0).x < -2.4f);
     shove.Drop();
+    // any way: sideways it goes at the side's speed, the body with it, still facing the thing
+    things.Reset(moments, traces);
+    CHECK(shove.Take(0, things, moments, body, {-1.2f, 0.0f, 0.0f}, at));
+    f = at;
+    for (int frame = 0; frame < 60; ++frame)
+    {
+        f = shove.Update(kDt, {0.0f, 0.0f, 1.0f}, things, moments, traces, body, f).feet;
+    }
+    CHECK(things.Offset(0).z > 0.7f && things.Offset(0).z < town::Shove::kSideSpeed + 0.01f && std::fabs(things.Offset(0).x) < 1.0e-3f);
+    CHECK(std::fabs(f.z - things.Offset(0).z) < 1.0e-3f && std::fabs(shove.Axis().x - 1.0f) < 1.0e-4f);
+    CHECK(town::Shove::SpeedToward({1.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}) > town::Shove::SpeedToward({-1.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}));
+    shove.Drop();
+    // at a slant into the wall: it comes up against it and goes on along it
+    things.Reset(moments, traces);
+    CHECK(shove.Take(0, things, moments, body, {-1.2f, 0.0f, 0.0f}, at));
+    f = at;
+    for (int frame = 0; frame < 240; ++frame)
+    {
+        f = shove.Update(kDt, {0.7071f, 0.0f, 0.7071f}, things, moments, traces, body, f).feet;
+    }
+    CHECK(things.Offset(0).x > 2.25f && things.Offset(0).x <= 2.32f && things.Offset(0).z > 2.4f);
+    shove.Drop();
     // a pull with the body's back to a wall is refused
     things.Reset(moments, traces);
     CHECK(shove.Take(0, things, moments, body, {1.2f, 0.0f, 0.0f}, at));

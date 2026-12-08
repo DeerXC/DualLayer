@@ -90,7 +90,7 @@ A trace is a result in B: a gate rusted open, a boat at her berth, a lit window.
 | Object | Rule |
 |---|---|
 | Wall or floor of one moment | made by people in A (timber, a plank), or left by the ruin in B (rubble, a fallen tree) |
-| Crate, stone block | gripped with E in A by a face and slid by hand, pushed or pulled straight out from it; heavy: it gathers speed, and stays on level ground (a tread or an edge stops it: never up a stair); what B keeps of it (a crate's stone; a box rots) stands wherever A left it, and is not gripped in B; near its goal it settles onto it and the act is done, pulled off it undone; a pull gets it out of any corner (`scene/Shove.h`) |
+| Crate, stone block | gripped with E in A by a face and moved by hand any way on the ground, the body keeping its hold and facing (quickest pushed ahead, slower sideways or pulled); it never turns; heavy: it gathers speed, and stays on level ground (a tread or an edge stops it: never up a stair); what B keeps of it (a crate's stone; a box rots) stands wherever A left it, and is not gripped in B; near its goal it settles onto it and the act is done, pulled off it undone; a pull gets it out of any corner (`scene/Shove.h`) |
 | Timber, rope, paper | raw rots in the open; tarred or under a roof lasts |
 | Gate, winch, lever | works in A; stuck in B as A left it |
 | Person | a thing of A; takes the one thing his trouble needs, refuses the rest |
