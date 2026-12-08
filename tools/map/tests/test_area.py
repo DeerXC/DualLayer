@@ -1,4 +1,4 @@
-"""Tests of the blockout export for Blender (tools/map/town/area.py, docs/SLICE.md), from the project root:  python -m unittest discover -s tools/map/tests
+"""Tests of the blockout export for Blender (tools/map/town/area.py, docs/ARCHITECTURE.md, Hand-made art), from the project root:  python -m unittest discover -s tools/map/tests
 
 A small town file made by hand, so that the test needs no island: the file is a glTF 2.0 binary whose chunks, views and accessors hold together, the axes are mirrored
 as glTF wants them, only what lies in the area is kept, and the camera looks where the game's first frame looks.

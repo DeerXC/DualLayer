@@ -72,7 +72,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             return false;
         }
     }
-    // the occlusion map of its hand-made meshes (docs/SLICE.md): without it they are drawn, unshaded by it, and the log
+    // the occlusion map of its hand-made meshes (docs/ARCHITECTURE.md, Hand-made art): without it they are drawn, unshaded by it, and the log
     // says why
     Image artMap;
     std::string error;

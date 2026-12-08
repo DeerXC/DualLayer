@@ -1,4 +1,4 @@
-"""Tests of the cooker of hand-made art (tools/map/town/art.py, docs/SLICE.md phases 2 and 3), from the project root:  python -m unittest discover -s tools/map/tests
+"""Tests of the cooker of hand-made art (tools/map/town/art.py, docs/ARCHITECTURE.md, Hand-made art), from the project root:  python -m unittest discover -s tools/map/tests
 
 They read the committed art of the harbour (the pieces of art/harbour_baked, each a .glb and its occlusion map, written by tools/art/export.py) and the town it is cooked into: the
 moments and roles are known, the meshes stand along the quay row, their normals are unit and face the side the game shows as front, the large faces take

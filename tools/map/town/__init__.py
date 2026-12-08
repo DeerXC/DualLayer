@@ -147,7 +147,7 @@ def make_town():
 
 
 def art_of(out, mats):
-    """The art meshes of every area of spec.ART (docs/SLICE.md): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
+    """The art meshes of every area of spec.ART (docs/ARCHITECTURE.md, Hand-made art): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
     maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.png for `dlt.write` to put beside the town file."""
     pieces = [p for area in spec.ART.values() for p in art.baked(ROOT / area["baked"])]
     rows, meshes = art.atlas(pieces)

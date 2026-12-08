@@ -4,7 +4,7 @@
 
 DualLayer is a 3D exploration puzzle without combat, set on one small harbour island at two moments: A, the last evening of a fair before a great storm, and B, the same island twelve years later, a ruin under passing showers and stars. The island is small and open: what is seen can be reached, and exploring is rewarded. The present holds the answers; the past can still be changed. The player finds traces in the present (a diary, a carving, a rotted prop), understands what went wrong on that evening, and acts once in the past. What is done in the past is what twelve years make of it in the present; nothing done in the present changes the past. There are no keys: every act can be done from the start, and only knowledge is missing. It is written in C++20 and Direct3D 11 without a game engine.
 
-**Status:** prototype in progress (milestone m2-layers). The engine, the switch, the lantern, light, rain, collision, the walking body and the rules of things are built and tested; the island is built whole with questions 1 to 3 as acts in the past. Play itself is still thin: guidance, the first minute and the finale are next. It has been tested with g++ and not yet built with MSVC or played; see [CHANGELOG.md](CHANGELOG.md).
+**Status:** prototype in progress (milestone m2-layers). The engine, the switch, the lantern, light, rain, collision, the walking body and the rules of things are built and tested; the island is built whole with questions 1 to 3 as acts in the past. The harbour is modelled by hand in Blender and cooked into the game; the lantern rule, big things on slots, crates moved by hand and the first minute are playable there. Built and timed with MSVC on the machine below; next are the people of the island, sounds and the short ending of the first question ([DESIGN](docs/DESIGN.md) 12).
 
 **Demo video:** not yet published.
 
@@ -15,7 +15,7 @@ DualLayer is a 3D exploration puzzle without combat, set on one small harbour is
 - **Own engine code.** Rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath. No game engine and no other third-party library.
 - **Hand-painted light.** The sun of A and the moon of B cast shadows. Lamps are point lights. Hard sun tones, cool shadows, drifting cloud shadows and light shafts give a painted look; one key shows the plain light for comparison. Ink lines (found from the depth buffer) and, in the present, a fine rain are full-screen passes over the picture.
 - **A map tool with one entry.** python tools/dlmap.py holds the island (ground, ways, houses, the first question) as data, checks the plan (the net as a graph in two moments, grades, joins, sight lines), draws it in both moments, writes the map file of the game and starts the game on it. The file is read back by the same rules as the game's parser.
-- **Tests without a GPU.** Twenty-six logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (python tools/run\_tests.py). The shader maths is plain C++-compatible HLSL, so the tests run it on the CPU. A route solver plays the harbour, walking, jumping, clambering and switching, and reports any way round an act. One command (tools/check.ps1) runs the tests, a full Debug and Release build, a short play of the game and a repository check.
+- **Tests without a GPU.** Twenty-nine logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (python tools/run\_tests.py). The shader maths is plain C++-compatible HLSL, so the tests run it on the CPU. A route solver plays the harbour, walking, jumping, clambering and switching, and reports any way round an act. One command (tools/check.ps1) runs the tests, a full Debug and Release build, a short play of the game and a repository check.
 
 ## Build and run
 
@@ -51,10 +51,9 @@ Requirements, keys, configuration and the check command are in [docs/BUILD.md](d
 | Document | Contents |
 |---|---|
 | [docs/DESIGN.md](docs/DESIGN.md) | The game and the reasons behind it: story, principles, mechanics, the island, the four questions, guidance, art, scope and open problems |
-| [docs/BUILD.md](docs/BUILD.md) | Requirements, build, keys, configuration, the one-command check, the map tool |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The code as built: one frame, modules, the town, the ledger, layers, light, collision and the clamber, the map tool |
+| [docs/BUILD.md](docs/BUILD.md) | Requirements, build, keys, configuration, the one-command check, the map tool, making a piece of the harbour |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The code as built: one frame, modules, the town, the ledger, layers, light, collision and the clamber, the hand-made art pipeline, the map tool |
 | [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Coordinate system, matrices, colour, depth, layers, the numbers of the body, collision, naming |
-| [docs/SLICE.md](docs/SLICE.md) | The plan of the hand-made slice of the harbour: Blender, the cooker, the town file version 12, the gates (removed once judged) |
 | [CHANGELOG.md](CHANGELOG.md) | Milestone records and known issues |
 
 ## Role

@@ -8,7 +8,7 @@
 //            tool and built again; nothing here knows how the town was made.
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
-//            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/SLICE.md: solid,
+//            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/ARCHITECTURE.md, Hand-made art: solid,
 //            never drawn).
 // Drawn:     BakeLayer gives the static batch of one moment: every polygon of that moment as a fan of triangles, both
 //            sides (the polygons have no fixed winding), the terrain and the water from above only. Colours are
@@ -16,7 +16,7 @@
 //            (Painted) take the hand-painted look of the style of the light (alpha 1: blotches, tall rain stains, the
 //            damp of the foot of the town, a third of the rim); the town's tint is white and its weathering 0, so that
 //            nothing else of the stone path of the shader applies. BakeWater gives the water of A.
-// Art:       version 13: the meshes of the hand-made town (docs/SLICE.md), each with its own normals and the place of each vertex in
+// Art:       version 13: the meshes of the hand-made town (docs/ARCHITECTURE.md, Hand-made art), each with its own normals and the place of each vertex in
 //            the occlusion map (kArtMap, beside the file), drawn in the same batch (BakeLayer), never solid (their colliders are).
 // Grips:     version 14: the marked ledges (docs/DESIGN.md 3.7, scene/Moments.h Grip), the last section of the file.
 // Solid:     BuildMesh gives the TriMesh of one moment: its solid, terrain and collider polygons.

@@ -1,4 +1,4 @@
-"""The art of the harbour (docs/SLICE.md): the houses of the quay row by the prototype (DESIGN 6.9, 6.12), the houses on arches over its lanes, the stair
+"""The art of the harbour (docs/ARCHITECTURE.md, Hand-made art): the houses of the quay row by the prototype (DESIGN 6.9, 6.12), the houses on arches over its lanes, the stair
 of passage_w and the props of the quay, set in the blockout of the town, under the light of the game in A (gamelight.py), seen from the first frame and
 from the quay. It began as the look test of the slice (the west end) and grew along the quay in the same way.
 

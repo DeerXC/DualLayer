@@ -112,6 +112,26 @@ The depth buffers have a depth view and a shader view, so full-screen passes can
 
 When `Present` reports a lost device, `TownSession::RecoverDevice` destroys the `Gpu` object and builds everything again on a new device, at most five times. The static batch is baked again from the town then: `Models` keeps no copy of it on the CPU, only its squares. The town, the body and the camera live outside it and survive. F9 runs the same path for testing.
 
+## Hand-made art
+
+The generator is the blockout, the collision and the far town; the near town is modelled in Blender and cooked into the town file (DESIGN 6.9). The art never carries collision: the plan's own solids of what a piece replaces stay as colliders, already proven by `route`.
+
+```text
+dlmap export-area harbour     the town as built, as .glb: the reference layer modelled over (town/area.py)
+art/harbour/look.py           the source of every piece, written with bpy on the plan's numbers; no .blend is kept
+tools/art/export.py           in Blender: checks the conventions, unwraps the mapped meshes, bakes occlusion, writes PIECE.glb + PIECE_ao.png
+town/art.py                   without Blender: reads the pieces, turns the axes and the winding, packs the maps into the town's one map
+dlt.py, scene/Town.h          the town file (version 13): the art meshes and the colliders
+```
+
+- **One shape, two users.** A hand-made building has its solids written once, in `tools/map/island/solids/` (`office.py` first). A module there turns spec's numbers into blocks (role, what, extent) and imports nothing but spec, so the generator (which emits them as `Kind::Collider`) and the look script (which draws stone and timber on them) read the same shape. What recurs on fronts is a part (`solids/parts.py` for the blocks that are walked on or stop the body, `art/harbour/parts.py` for its drawing, both from one dict in spec). B is a part's `age`: "fallen" leaves no solid and draws the scar, the stubs and the debris; `missing` is a share of small pieces gone.
+- **What the plan keeps.** `spec.ART` names what each area's art replaces (houses by tag, arches, flights, pieces, bollards and lamps by x) and its box (`area`). The plan keeps their footprint, ground cut, sight lines and reach rule; their solids become colliders. Numbers the generator computes rather than spec holds (the houses of the row, the arches, the heap) are copied in `art/harbour/plan.py`, which `test_art` holds to the plan, until those buildings move into `solids/`.
+- **Occlusion.** Each piece has its own map, baked with Cycles at about 3 cm a pixel (`spec.ART_MAP texel`), one pass per moment with only what stands in it visible, grown 16 pixels so small mips do not mix in empty space. The cooker packs the maps into one (`data/town_ao.png`, squares of powers of two in a quadtree), never more than 8192 a side; the harbour fills 81% of 4096. Vertex colours were tried first: a wall of a few large triangles took the dark of its window corners over its whole face.
+- **In the game.** The art meshes go into the static batch of their moments (no draw call of their own) with their own normals and their place in the map; every other vertex has -1 there. The map is read through WIC (`render/Image.cpp`), uploaded as `R8_UNORM` with mips, sampled anisotropic (t5, s2). Occlusion scales the sky light and the lamps; the sun takes 35% of it (`ART_OCCLUSION_SUN`). Without a map a white 1x1 stands in.
+- **Proven unchanged.** The `.glb` and maps are committed and hashed into the town's source, so the town builds without Blender. `test_art` (Python) holds the pieces' moments, roles, normals and box; `test_town` holds colliders solid and not drawn, art drawn and not solid; `tools/same.py` proves a refactor changed neither the town file nor any piece.
+
+Not built yet: the trim sheet (colour by a first UV set, `_SRGB`).
+
 ## The map tool
 
 `tools/dlmap.py` is the one entry. It is Python with NumPy and is not part of the game: the game only reads the file it writes.

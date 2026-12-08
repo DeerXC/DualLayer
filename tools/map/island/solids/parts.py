@@ -1,4 +1,4 @@
-"""The parts library of the hand-made buildings (docs/SLICE.md, "One shape, two users"): the pieces that recur on their fronts, each turned from its numbers
+"""The parts library of the hand-made buildings (docs/ARCHITECTURE.md, Hand-made art): the pieces that recur on their fronts, each turned from its numbers
 in spec (one dict a part, its `age` what twelve years did to it in B) into the blocks that are walked on or stop the body. The look script draws the same
 part on the same blocks with the same numbers (art/harbour/parts.py), so a new building is mostly a list of parts.
 

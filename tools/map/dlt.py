@@ -24,7 +24,7 @@ Little-endian, every number a float32 unless said otherwise:
     slots (u32): name, x, y, z (the middle of the floor under what lies there), yaw, sites (u8: bit 0 soil, 1 sun, 2 roof, 3 wall, 4 sea), spans a gap (u8: 0 or 1)
     big things (u32): name, stuff (a name of src/scene/Ledger.h Name(Stuff)), material (u16), half size (3), home slot (u16); no two on one slot; part count (u8) and the parts
         of its look, as those of a box of a thing
-    art meshes (u32, version 13: the hand-made town, docs/SLICE.md): moment (u8: 1 A, 2 B, 3 both), flags (u8: bit 0 drawn from both sides, a sheet; bit 1 it takes the
+    art meshes (u32, version 13: the hand-made town, docs/ARCHITECTURE.md, Hand-made art): moment (u8: 1 A, 2 B, 3 both), flags (u8: bit 0 drawn from both sides, a sheet; bit 1 it takes the
         occlusion map), material (u16),
         vertex count (u32), the vertices: position (3), unit normal (3), the place in the occlusion map (2: u, v in 0..1, v down); index count (u32, a multiple of 3), the
         indices (u32, each under the vertex count), each triangle clockwise seen from the side its normals face (the game's front). The occlusion map is

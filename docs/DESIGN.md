@@ -113,7 +113,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 
 ### 3.8 The lens
 
-Holding Tab on the ground shows the other moment in a circle in the middle of the view without going there. Not built yet.
+Removed 2026-12-08. A circle that showed the other moment without going there would undo the walk back to the lantern (3.1), which is the switch's tension; the lantern's circle already shows A inside B.
 
 ### 3.9 What twelve years do
 
@@ -241,7 +241,18 @@ One picture at the final look before content grows: the quay in B at the first f
 - **Life:** geraniums in window boxes, bougainvillea, laundry, striped awnings, nets and boats.
 - One stone family (a warm grey), slate and terracotta for the roofs, B derived from A per material.
 
-**Hand-made near town (decided 2026-12-07).** Six passes on the house generator did not make the houses beautiful. The generator stays the blockout, the collision and the far town; the near town is modelled in Blender and cooked into the town file, beginning with one slice of the harbour (`docs/SLICE.md`).
+**Hand-made near town (decided 2026-12-07).** Six passes on the house generator did not make the houses beautiful. The generator stays the blockout, the collision and the far town; the near town is modelled in Blender and cooked into the town file ([Architecture](ARCHITECTURE.md), Hand-made art; how a piece is made: [Build](BUILD.md)). The first slice, the west end of the quay row, was judged in Blender and in the game and rolled out to the whole row, the office, the sea gate and the heap.
+
+References (Wikimedia Commons, studied 2026-12-07; links only, nothing copied into the repository):
+
+| Photograph | What it teaches |
+|---|---|
+| [Portofino harbour 2016](https://commons.wikimedia.org/wiki/File:Portofino_-_2016-06-02_-_Harbor.jpg) | the row from the water: four to six storeys, about six metres wide, each a colour; windows on a strict grid; the ground floor shops under awnings |
+| [Pastel colours in Portofino](https://commons.wikimedia.org/wiki/File:PASTEL_COLORS_IN_PORTOFINO.%D7%A6%D7%91%D7%A2%D7%99_%D7%A4%D7%A1%D7%98%D7%9C_%D7%91%D7%A4%D7%95%D7%A8%D7%98%D7%95%D7%A4%D7%99%D7%A0%D7%95.jpg) | painted frames, corner bands and string courses in a second colour, round arches at the quay, the stone slipway |
+| [Portofino 02](https://commons.wikimedia.org/wiki/File:Portofino_02.jpg) | the whole: the row round the water under olives, pines and cypresses; a bell tower over the roofs |
+| [Portofino harbor](https://commons.wikimedia.org/wiki/File:Portofino_harbor.jpg) | from above: low-pitched roofs with deep eaves, a few roof terraces; the piazzetta where the row turns |
+
+Under the low warm sun of A every warm wash leans orange, so neighbours are told apart by value as much as by hue. Wear is soft (a damp foot, a stain under each sill), never the bare stone of Procida.
 
 ### 6.10 Look development
 
@@ -257,11 +268,11 @@ Relief of 8 cm or more is geometry; everything flatter is painted (frames, strin
 
 - A house of the harbour row is 4 to 7 m wide and four to six storeys tall, sharing its side walls with its neighbours; heights and colours change from house to house.
 - The ground floor opens in round arches (shops, boat stores) under striped awnings; the floors above have windows on a regular grid, each with green louvred shutters and a painted frame, and a painted band at each floor.
-- Roofs are low-pitched, of slate or terracotta, with a deep eave over a painted cornice; a roof terrace or a small loggia on a few. A pitched roof is not walked (3.6).
+- Roofs are low-pitched, of slate or terracotta, with a deep eave over a painted cornice; a roof terrace or a small loggia on a few. A pitched roof is not walked (3.7).
 - Outside stairs climb the walls to the upper floors: a stair belongs to a house or a wall, never stands alone on a slope.
 - The ink line is drawn on silhouettes and on breaks of depth, not round every small piece.
 
-The houses of the quay row are still the generator's blockout of the Procida grammar (`parts/procida.py`, `spec.PROCIDA`, `lots.terraces`, `lots.arches`: terraces out of reach, arches over the lanes); it is removed with each piece the hand-made town replaces.
+The generator's houses still follow the Procida grammar (`parts/procida.py`, `spec.PROCIDA`, `lots.terraces`, `lots.arches`): they are the blockout of the houses beyond the harbour, and the colliders under the hand-made quay row. The grammar goes as those houses move into `island/solids/` (Architecture, Hand-made art).
 
 ## 7. The map
 
@@ -530,24 +541,25 @@ The body's numbers are in `config/default.ini`; the furthest jump is measured by
 
 ## 12. Order of work
 
-Done: the island on paper with its checks, and blocked out whole with every place reached by the solver and the real body.
+Done: the island on paper with its checks, blocked out whole with every place reached by the solver and the real body; the switch tied to the lantern, big things on slots and the ledger in the game with P1 to P3, the first minute and Japanese text (2026-12-06); the hand-made harbour: the quay row, the office, the sea gate and the heap (2026-12-07); crates gripped and moved by hand; Debug and Release builds with MSVC, timed on the tested laptop (2026-12-08).
 
 Next, the harbour slice (8.1), each step played in the game before the next:
 
-1. **The switch belongs to the lantern** (3.1): Tab only with the lantern in hand or inside its circle. Small, and it changes how every later step feels.
-2. **Big things and slots** (3.6, 3.10): carry in both hands, put down on a slot; the slots and their facts in the town file.
-3. **The ledger in the game** (3.9, KI-19): what stands on a slot in A decides what is there in B; P1 first, then P2 and P3.
-4. **The first minute** (10.6): the boatman's line, the first page, the lit window, Japanese text (built 2026-12-06; to be played uncoached).
-5. **Feedback:** the people turn and gesture; sounds for the switch, a refusal, a placed thing and a found clue.
-6. **The short ending of Q1** and a build with MSVC on the tested laptop; the first picture at the final look (6.8) on the quay.
+1. **The people** (6.7, 9): the traveller and the people of the island modelled and moving, the people turning, gesturing and speaking in their own voice; the push pose.
+2. **Sounds** (10.8): the switch, a refusal, a placed thing, a found clue.
+3. **The short ending of Q1**, and the first picture at the final look (6.8) on the quay.
 
-Then a new player plays the slice uncoached, and only then: Q2, the finale, Q3, the look of the other districts, the films.
+Then a new player plays the slice uncoached, and only then: Q2 (the market by hand), the finale, Q3, the look of the other districts, the films.
 
 | Grade | What is done | Use |
 |---|---|---|
 | 1 | the harbour slice playable for 10 to 15 minutes with a short ending; the quay in the final look; Japanese lines; a downloadable build; a 90 s video | to hand in |
 | 2 | Q2 and the finale | stronger |
 | 3 | Q3, the full films, storm variants, favours | if there is time |
+
+## 13. (removed)
+
+The section number is kept so that references to 14 stay right.
 
 ## 14. Open
 

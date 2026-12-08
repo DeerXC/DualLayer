@@ -1,4 +1,4 @@
-"""The solids of the hand-made buildings, written once (docs/SLICE.md, "One shape, two users"): each building's module turns the plan's numbers (spec)
+"""The solids of the hand-made buildings, written once (docs/ARCHITECTURE.md, Hand-made art): each building's module turns the plan's numbers (spec)
 into blocks. The generator emits them as the building's colliders (parts/q1.py and the like), and the building's look script in Blender draws its walls,
 stones and timbers on the same blocks, so the art cannot drift from what the body walks on and no copy of the numbers is kept by hand.
 

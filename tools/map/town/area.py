@@ -1,4 +1,4 @@
-"""The blockout of an area of the town as a glTF 2.0 binary (.glb), for modelling the hand-made town over it in Blender (docs/SLICE.md, phase 1).
+"""The blockout of an area of the town as a glTF 2.0 binary (.glb), for modelling the hand-made town over it in Blender (docs/ARCHITECTURE.md, Hand-made art).
 
 What it holds, from the town that `dlmap build` writes (a dlt.TownFile, so what is exported is what the game loads):
     the triangles whose middle lies in the area, one mesh for each kind and moment ("solid_AB", "terrain_AB", "overlay_A", ...), coloured by their material in A;

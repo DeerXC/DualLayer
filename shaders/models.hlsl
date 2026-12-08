@@ -31,7 +31,7 @@
 //          stone is wet (darker, a sheen, the sky reflected) and the sky is overcast: styleMore.z and .w. All of it comes from the eight registers at the end of
 //          cbuffer Frame (gradeParams2 and the seven after it), set by
 //          render/LightingSettings.h (MakeStyle); with all of them 0 the light is the plain one (the debug view "plain").
-// Art:     the hand-made town (docs/SLICE.md) comes in the batch with its place in the occlusion map (t5, s2: render/Models.cpp
+// Art:     the hand-made town (docs/ARCHITECTURE.md, Hand-made art) comes in the batch with its place in the occlusion map (t5, s2: render/Models.cpp
 //          SetArtMap; uv -1 for everything else). Occlusion is how much of the sky a point sees: it darkens the light of the sky and
 //          of the lamps, and a part (ART_OCCLUSION_SUN) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants and struct LampConstants in src/render/Models.cpp (field for field;

@@ -1,4 +1,4 @@
-"""The kit of the slice (docs/SLICE.md, phase 0): the parts a house of the harbour row is made of, by the stylised prototype (DESIGN 6.9, 6.12).
+"""The kit of the slice (docs/ARCHITECTURE.md, Hand-made art): the parts a house of the harbour row is made of, by the stylised prototype (DESIGN 6.9, 6.12).
 
 Every part is built in the frame of its house: u along the front (its middle 0), v into the hill (the face of the wall 0, out of it negative), z over the quay. A part
 takes a Builder, the house's materials M and its own numbers; what varies from house to house comes from the house's own random generator, so that a house keeps
@@ -50,7 +50,7 @@ def plaster(name, colour, seed=0.0, foot=True, streaks=True):
         c = N.scale(c, N.new("ShaderNodeMapRange", Value=z, **{"From Min": 6.0, "From Max": 16.0, "To Min": 1.0, "To Max": 1.05}).outputs["Result"])
     GL.finish(m, c)
     sides(m, False)
-    m["albedo"] = list(colour)                     # the colour the game is given (sRGB) until the textures carry the variation (docs/SLICE.md, phase 3)
+    m["albedo"] = list(colour)                     # the colour the game is given (sRGB) until the textures carry the variation (docs/ARCHITECTURE.md, Hand-made art)
     return m
 
 

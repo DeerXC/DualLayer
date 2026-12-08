@@ -1,4 +1,4 @@
-"""The parts library in Blender (docs/SLICE.md, "One shape, two users"): the art of the parts whose solids are island/solids/parts.py, drawn from the
+"""The parts library in Blender (docs/ARCHITECTURE.md, Hand-made art): the art of the parts whose solids are island/solids/parts.py, drawn from the
 same numbers of spec and on the same blocks. Each part has both moments; what twelve years did to it in B is its `age` in spec ("fallen": gone, with
 its scar, stubs and debris) and a share of small pieces `missing` (bars, tiles), not a drawing of its own per building.
 

@@ -1,4 +1,4 @@
-"""The light of the game in Blender, so that a look test shows the colours the game will show (docs/SLICE.md, phase 1).
+"""The light of the game in Blender, so that a look test shows the colours the game will show (docs/ARCHITECTURE.md, Hand-made art).
 
 Every material ends in the group `GameLight`, which does what the town's pixel shader does in A (shaders/lighting.hlsli StyleShade and StyleGrade, with the numbers of
 src/app/Gpu.cpp, src/render/LightingSettings.h and tools/map/dlt.py LIGHT):

@@ -39,7 +39,7 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 
 | Item | Rule | Where |
 |---|---|---|
-| Body | three balls of radius 0.35 m at the feet, waist and eye (1.55 m); the camera is the eye | `scene/Player.h` |
+| Body | three balls of radius 0.35 m at the feet, waist and eye (1.55 m); the camera orbits the eye 3.8 m behind (`[camera]`), or is the eye with `[player] third_person = false` | `scene/Player.h` |
 | Feel | walk, sprint, jump, gravity, coyote time and the clamber are set in `[player]`; the code defaults are at the top of `Player.h`; the furthest jump is measured by `tests/test_player.cpp` and held by `tests/reach.h` | `config/default.ini` |
 | Steps | a frame is cut into moves shorter than 0.7 of the radius, and a frame over 0.1 s counts as 0.1 s, so nothing is passed through | `Player::Update` |
 | Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide | `Player::kGroundFacing` |
@@ -57,3 +57,16 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 | windows.h | it defines `min`, `max`, `near` and `far` as macros: define `NOMINMAX` before the first include, prefer `std::clamp`, never name a variable `near` or `far` | `GpuTimer.h`, `Projection.h` |
 | Map numbers | places, heights, ways and the positions of the questions are data in `tools/map/island/` (`ways.py`, `spec.py`, `finds.py`); generators and checks read them and hold none of their own | `tools/map/island/` |
 | Files | UTF-8 without BOM, LF line ends | `.gitattributes`, `.editorconfig` |
+
+## Hand-made art
+
+| Item | Rule | Where |
+|---|---|---|
+| Axes | metres, Blender's Z up; the cooker turns the file's (x, y, z) into the island's (x, -z, y) and turns each triangle's order, as the swap is a mirror | `town/art.py` |
+| Kit | a grid of 0.25 m, storeys of about 3.0 m (the plan's eave over its storeys), walls 0.4 m, bevels of 3 to 8 cm with weighted normals, the pivot at the foot of the front face | `art/harbour/kit.py` |
+| Moments | each object carries `moment` = `A`, `B` or `AB` (a collection of that name, and the node's glTF extras) | `tools/art/export.py` |
+| Collision | none in the art: the plan's solids of what a piece replaces are the colliders; `COL_*` boxes only for a piece whose shape leaves the plan's | `spec.ART` |
+| Sides | one side for a closed mesh; both (glTF doubleSided) for a sheet: cloth, an awning, the underside of an eave | `tools/art/export.py` |
+| Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, wood, iron, cloth, foliage, glass, lit) is the start of its name | `art/harbour/kit.py` |
+| Occlusion | only the materials of `kit.MAPPED` (walls, eave undersides, steps, doors) take the map; small boxes are finer than its pixels | `kit.MAPPED` |
+| Judged as the game shows it | every material ends in `gamelight.py`, the game's A shading in Eevee, with Freestyle for the ink; colours are mixed paler than they show, as the grade of A pushes saturation | `art/harbour/gamelight.py` |

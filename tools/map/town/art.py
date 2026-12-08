@@ -1,4 +1,4 @@
-"""The pieces of hand-made art in the town (docs/SLICE.md, phases 2 and 3): each `.glb` in the folder of an area of spec.ART (its `baked`), written by
+"""The pieces of hand-made art in the town (docs/ARCHITECTURE.md, Hand-made art): each `.glb` in the folder of an area of spec.ART (its `baked`), written by
 tools/art/export.py with the occlusion map of that piece beside it (PIECE_ao.png), read without Blender (NumPy and the JSON of glTF) into indexed meshes of
 the island with their own normals, the texture coordinates of their occlusion map, a colour, a role and moments. The plan's solids of what an area replaces
 stay as colliders (world.objects); these meshes are drawn only (the town file's art section).

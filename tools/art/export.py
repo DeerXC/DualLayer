@@ -1,4 +1,4 @@
-"""export.py - writes the hand-made art for the cooker (docs/SLICE.md, phases 2 and 3): the meshes of a look script, checked against the conventions,
+"""export.py - writes the hand-made art for the cooker (docs/ARCHITECTURE.md, Hand-made art): the meshes of a look script, checked against the conventions,
 given a second set of texture coordinates with their ambient occlusion baked into a map, and written as glTF with Blender's own exporter, one file and one
 map for each piece of the look script (its PIECES; each object carries its "piece").
 

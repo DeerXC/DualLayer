@@ -16,10 +16,10 @@ How to build, run and test the game, and the map tool that writes its island.
 1. Once after a clone: `python tools/dlmap.py build`. It writes `data/town.dlt`, the island of the game (about 5 s). The file is built, not kept in git; without it the game says so and stops.
 2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look.
 3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\` and `config\` next to it.
-4. Only after changing hand-made art (Blender 5.3): `python tools/dlmap.py export-area harbour -24 -34 52 -6` (the blockout, once per change of the plan), then `.\tools\blender.ps1 -Only office` (one .glb and one occlusion map per piece of the look script into `art/harbour_baked`; name the changed pieces, about 15 s for one building, about 40 s for all without `-Only`, on the GPU (OptiX; the CPU when Cycles finds none); `-Preview` writes them without occlusion into `build/art/preview` in about 7 s, for looking only), then step 1. The script stops background Blenders a run left hanging, gives up after 20 min, shows only the scripts' lines (Blender's full log is `build/art/blender.log`) and exits non-zero on a script error. The pieces and their maps are committed, so building the town needs no Blender.
+4. Only after changing hand-made art (Blender 5.3): `.\tools\harbour.ps1 -Only office` (below, "Making a piece of the harbour"). The pieces and their maps are committed, so building the town needs no Blender.
 5. A refactor that should change no output: `python tools/same.py save` before it, `python tools/same.py check` after (the town file byte for byte, each piece's art triangle for triangle; `check build/art/preview` compares a preview export).
 
-Command line: `--adapter N` picks the N-th GPU listed in `logs/dual.log`; `--start X Y Z YAW PITCH` starts with the feet at X Y Z (the game's axes, y up) turned YAW and PITCH (radians), and `--layer A` starts in A: to look at a place, as the screenshots of `docs/SLICE.md` are taken.
+Command line: `--adapter N` picks the N-th GPU listed in `logs/dual.log`; `--start X Y Z YAW PITCH` starts with the feet at X Y Z (the game's axes, y up) turned YAW and PITCH (radians), and `--layer A` starts in A: to look at a place, as the pictures shown for a gate are taken.
 
 Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` starts the Release game at three fixed views in both moments and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 15 s a view; do not touch the keyboard or the mouse). Judge a change of the renderer by its numbers before and after; the frame rate in a window is the panel's.
 
@@ -98,6 +98,22 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 | `shot [NAME]` | software-rendered pictures of the island from named places, into `build/dlmap/` (`shot list` names them) |
 | `plan` | the net of ways in A and B as a picture |
 | `numbers` | the measured sizes of the island and its net |
-| `export-area NAME X0 Y0 X1 Y1` | the blockout of an area (the island's axes) as glTF, `build/art/NAME_blockout.glb`, to model the hand-made town over in Blender (`docs/SLICE.md`) |
+| `export-area NAME [X0 Y0 X1 Y1]` | the blockout of an area (the island's axes; an area of `spec.ART` knows its own box) as glTF, `build/art/NAME_blockout.glb`, to model the hand-made town over in Blender ([Architecture](ARCHITECTURE.md), Hand-made art) |
 
 A day of map work: edit the plan (`tools/map/island/ways.py`, `spec.py`, `lots.py`, `parts/`), then `dlmap check`, `dlmap shot firstB`, `dlmap play`, and run the `route` test before a push.
+
+## Making a piece of the harbour
+
+A hand-made building or prop, from nothing to the game. Each gate is the author's; nothing after a gate is made before it is passed.
+
+| Step | Do | Gate |
+|---|---|---|
+| 1. Paper | its numbers in `spec.py` (one dict for the building); its solids in `island/solids/NAME.py` from the parts (`solids/parts.py`); the generator emits them as colliders | `dlmap check` and `route` green; the paper plan (`dlmap plan`) read |
+| 2. Picture | a render of the idea over the blockout (`.\tools\harbour.ps1 -Only NAME -Preview` once the look script draws a first pass) | the author likes it |
+| 3. Art | `art/harbour/NAME.py` on the same parts (`art/harbour/parts.py`), both moments; look with `-Preview` | the author likes A and B |
+| 4. Bake | `.\tools\harbour.ps1 -Only NAME`: the blockout again if the plan is newer, the bake, the town file, `dlmap check`, the tests `route,town,things,slice,firstminute` | all green |
+| 5. In the game | `dlmap play` or `--start X Y Z YAW PITCH --layer A`; the cost with `.\tools\perf.ps1 -Only first` | the author has walked it |
+
+`.\tools\harbour.ps1 -Checks` runs step 4 without Blender, after a change of the plan alone. `tools/blender.ps1` stops background Blenders a run left hanging, gives up after 20 min, shows only the scripts' lines (the full log is `build/art/blender.log`) and exits non-zero on a script error; a bake takes about 15 s for one building, 40 s for all, on the GPU (OptiX, else the CPU). A refactor that should change no output: `python tools/same.py save` before, `check` after.
+
+Conventions of the Blender side are in [Conventions](CONVENTIONS.md), Hand-made art.
