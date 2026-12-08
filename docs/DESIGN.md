@@ -141,6 +141,15 @@ The verb of the game between the questions. In A the player puts a big thing on 
 - **What it gives** is always something of the island: a way to a roof, a clue of a question, a story. Never a counter.
 - **The knowledge lock holds:** every slot can be used from the start; only knowing the rule is missing.
 
+### 3.11 People and talk
+
+Decided 2026-12-08. A person speaks when E is pressed at him; there are no choices, E only moves on (1.1).
+
+- **What he says** is the first of his entries whose conditions hold: the moment, the acts done, the lines the notebook has, the thing in the hands. An entry is a few lines said in turn; its last is said again after that. The entries are data of the map, never code.
+- **He tells his trouble, never the remedy** (2.10). The proof is shown by holding it while he is spoken to: the one thing his trouble needs is taken (the give of 3.6), anything else is refused in his own words, and nothing is lost.
+- **On the screen** a card over his head: his name, the line written out letter by letter, E to finish it or to go on. The camera stays where it is and the body is free; walking away ends the talk.
+- **Kept:** what a person said that bears on a question is written on his page of the notebook (4).
+
 ## 4. Progress and the notebook
 
 - **Four questions and a finale,** in any order. The finale can be done at any time; what it leaves depends on the questions answered.
@@ -222,7 +231,11 @@ One stylised water for sea and puddles: depth colour, reflection at shallow angl
 
 ### 6.7 Character and lantern
 
-A slim hooded traveller in a blue-grey cloak, face in shadow, the lantern in the right hand as the strongest warm accent. The mesh is built on the CPU each frame from a pose; no cloth solver, no animation clips.
+A slim hooded traveller in a blue-grey cloak, face in shadow, the lantern in the right hand as the strongest warm accent. The people of the island are drawn in the same hand: simple forms that read at a distance, one colour to a garment, faces of a few planes, a silhouette that says what each does (the lock keeper's long coat and cap, the fisherman's apron, the child's short cloak).
+
+**One skeleton (decided 2026-12-08).** The traveller and every person share one skeleton of about sixteen bones. Each is a card of numbers (height, build, age, garments, colours) built by a script in Blender, like the harbour, and judged there under the game's light before it is cooked; the game skins them on the GPU. A person of B is the same card twelve years older (a stoop, grey hair, faded cloth), never a second model.
+
+**Motion without clips.** Every pose is worked out each frame from layers, each a small function that can be read alone: the base pose of what he does (stand, sit, mend, fish), breath and a shift of weight, the work of the hands, the head that turns to the traveller near him, the body that turns to talk, a gesture (a nod as he takes a thing, a shake of the head as he refuses). The traveller keeps the motion of the old figure (the legs on paths of the ankle, the lean, the cloak moved by the run), now driving the bones instead of building the mesh; the cloak hangs on a few bones of its own that lag and swing.
 
 ### 6.8 First playable art pass
 
@@ -565,7 +578,7 @@ The section number is kept so that references to 14 stay right.
 
 - **Play (decided 2026-12-06).** Played, the island had four faults: no idea what to do on arrival, nothing to do with the hands (about seven acts in the whole island, most finds only looked at), a switch with no tension, and places that feel empty. The answer: the harbour slice first (8.1), preparing the future as the verb between the questions (3.10), and the switch tied to the lantern (3.1). Played 2026-12-06 (step 1, E-43): walking back to the lantern feels like planning, as intended. Still to learn: how many P stations the slice needs.
 - **The finale:** the held act, its cost, the ending and the morning walk are not built.
-- **The people** stand still: no turning, no gesture of refusal, no animation of the gate opening.
+- **The people (decided 2026-12-08, 6.7, 3.11):** one skeleton for the traveller and the people, cards built in Blender, skinned on the GPU, posed by layers of code; talk by entries with conditions and a card over the head. Not built yet: the people still stand still as baked figures with one line each.
 - **Things read as boxes (played 2026-12-06).** A thing was drawn as its box, so the player could not tell a crate from a wall or a mark from a button. Decided: a thing is drawn as its look (parts in the frame of its box, `island/parts/looks.py`) and named over its prompt; the crate, the crew list and the carving were the sample; every thing and big thing now has one, and a mark read on a wall is drawn on the wall in chalk or cut letters. Still to do: the look of the town itself.
 - **Japanese text:** every line has a Japanese draft (`data/text_ja.tsv`); the author still corrects the wording.
 - **B from A:** B is still written by hand in the town file instead of computed by the ledger (KI-19).
