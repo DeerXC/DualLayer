@@ -88,6 +88,9 @@ bool Near3(const float3& a, const float3& b, float eps)
     return Near(a.x, b.x, eps) && Near(a.y, b.y, eps) && Near(a.z, b.z, eps);
 }
 
+// the steps of the sun as the game passes them (styleToon.xyz from MakeStyle of the default settings)
+const float3 kSteps(dl::LightingSettings{}.toonLow, dl::LightingSettings{}.toonHigh, dl::LightingSettings{}.toonMiddle);
+
 // a style that changes nothing
 StyleParams Neutral()
 {
@@ -99,6 +102,7 @@ StyleParams Neutral()
     s.high = float3(1.0f, 1.0f, 1.0f);
     s.farTint = float3(1.0f, 1.0f, 1.0f);
     s.shaftSteps = 8.0f;
+    s.toonSteps = kSteps; // the shape of the steps (inert while toon is 0)
     return s;
 }
 
@@ -129,6 +133,7 @@ StyleParams StyleOf(const dl::LightingSettings& set, int layer)
     s.farFog = c.more[0];
     s.highlight = c.more[1];
     s.toonEdge = 0.0f; // a flat face has no change of the cosine over a pixel: its steps are hard
+    s.toonSteps = float3(c.toon[0], c.toon[1], c.toon[2]);
     return s;
 }
 
@@ -196,15 +201,15 @@ void TestLamp()
 
 void TestSun()
 {
-    CHECK(ToonRamp(0.0f, 1.0f) == 0.0f && Near(ToonRamp(1.0f, 1.0f), 1.0f, 1.0e-6f));
+    CHECK(ToonRamp(0.0f, 1.0f, kSteps) == 0.0f && Near(ToonRamp(1.0f, 1.0f, kSteps), 1.0f, 1.0e-6f));
     bool plain = true;
     bool rising = true;
     float last = -1.0f;
     for (int i = 0; i <= 1000; ++i)
     {
         const float x = static_cast<float>(i) / 1000.0f;
-        plain = plain && ToonRamp(x, 0.0f) == x;
-        const float r = ToonRamp(x, 1.0f);
+        plain = plain && ToonRamp(x, 0.0f, kSteps) == x;
+        const float r = ToonRamp(x, 1.0f, kSteps);
         rising = rising && r >= last - 1.0e-6f && r <= 1.0f + 1.0e-6f;
         last = r;
     }
@@ -217,30 +222,30 @@ void TestSun()
     for (int i = 0; i <= 100; ++i)
     {
         const float x = static_cast<float>(i) / 100.0f;
-        none = none && (x > 0.1399f || ToonRamp(x, 1.0f) == 0.0f);
-        part = part && (x < 0.1401f || x > 0.5199f || Near(ToonRamp(x, 1.0f), 0.46f, 1.0e-6f));
-        all = all && (x < 0.5201f || Near(ToonRamp(x, 1.0f), 1.0f, 1.0e-6f));
+        none = none && (x > 0.1399f || ToonRamp(x, 1.0f, kSteps) == 0.0f);
+        part = part && (x < 0.1401f || x > 0.5199f || Near(ToonRamp(x, 1.0f, kSteps), 0.46f, 1.0e-6f));
+        all = all && (x < 0.5201f || Near(ToonRamp(x, 1.0f, kSteps), 1.0f, 1.0e-6f));
     }
     CHECK(none && part && all);
-    CHECK(ToonRamp(0.1399f, 1.0f) == 0.0f && Near(ToonRamp(0.1401f, 1.0f), 0.46f, 1.0e-6f)); // the edge is a step
-    CHECK(ToonRamp(0.55f, 1.0f) > ToonRamp(0.25f, 1.0f) + 0.4f && ToonRamp(0.25f, 1.0f) > ToonRamp(0.05f, 1.0f) + 0.4f);
+    CHECK(ToonRamp(0.1399f, 1.0f, kSteps) == 0.0f && Near(ToonRamp(0.1401f, 1.0f, kSteps), 0.46f, 1.0e-6f)); // the edge is a step
+    CHECK(ToonRamp(0.55f, 1.0f, kSteps) > ToonRamp(0.25f, 1.0f, kSteps) + 0.4f && ToonRamp(0.25f, 1.0f, kSteps) > ToonRamp(0.05f, 1.0f, kSteps) + 0.4f);
     // the width of an edge: `edge` wide, centred on the step, half way at its middle, only rising
-    CHECK(ToonRampEdge(0.09f, 1.0f, 0.1f) == 0.0f && Near(ToonRampEdge(0.19f, 1.0f, 0.1f), 0.46f, 1.0e-6f));
-    CHECK(Near(ToonRampEdge(0.14f, 1.0f, 0.1f), 0.23f, 1.0e-5f) &&
-          Near(ToonRampEdge(0.52f, 1.0f, 0.1f), 0.73f, 1.0e-5f));
+    CHECK(ToonRampEdge(0.09f, 1.0f, 0.1f, kSteps) == 0.0f && Near(ToonRampEdge(0.19f, 1.0f, 0.1f, kSteps), 0.46f, 1.0e-6f));
+    CHECK(Near(ToonRampEdge(0.14f, 1.0f, 0.1f, kSteps), 0.23f, 1.0e-5f) &&
+          Near(ToonRampEdge(0.52f, 1.0f, 0.1f, kSteps), 0.73f, 1.0e-5f));
     bool softRising = true;
     float prev = -1.0f;
     for (int i = 0; i <= 1000; ++i)
     {
-        const float r = ToonRampEdge(static_cast<float>(i) / 1000.0f, 1.0f, 0.1f);
+        const float r = ToonRampEdge(static_cast<float>(i) / 1000.0f, 1.0f, 0.1f, kSteps);
         softRising = softRising && r >= prev - 1.0e-6f && r <= 1.0f + 1.0e-6f;
         prev = r;
     }
     CHECK(softRising);
-    CHECK(ToonRampEdge(0.3f, 0.0f, 0.1f) == 0.3f); // an amount of 0 leaves the cosine as it is, whatever the edge
-    CHECK(Near(ToonRampEdge(0.3f, 0.5f, 0.0f), 0.5f * (0.3f + 0.46f), 1.0e-6f)); // the amount is a mix
+    CHECK(ToonRampEdge(0.3f, 0.0f, 0.1f, kSteps) == 0.3f); // an amount of 0 leaves the cosine as it is, whatever the edge
+    CHECK(Near(ToonRampEdge(0.3f, 0.5f, 0.0f, kSteps), 0.5f * (0.3f + 0.46f), 1.0e-6f)); // the amount is a mix
     // an edge of 0 is hard
-    CHECK(ToonRampEdge(0.1399f, 1.0f, 0.0f) == 0.0f && Near(ToonRampEdge(0.1401f, 1.0f, 0.0f), 0.46f, 1.0e-6f));
+    CHECK(ToonRampEdge(0.1399f, 1.0f, 0.0f, kSteps) == 0.0f && Near(ToonRampEdge(0.1401f, 1.0f, 0.0f, kSteps), 0.46f, 1.0e-6f));
 
     // the clouds
     const float3 up(-0.3f, 0.8f, -0.5f); // the moon of B: steep, the light never below 0.3 of vertical

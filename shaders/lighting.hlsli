@@ -158,6 +158,7 @@ struct StyleParams
     float farFog;     // 0 .. 1: the extra fog of the far distance (StyleFarFog): the far hills and the sea go pale
     float highlight;  // 0 .. 1: how far a light that is over the knee goes toward the grey of its own brightness (StyleGrade)
     float toonEdge;   // UNITS: cosine: the soft edge of a step of the sun (ToonRampEdge); 0: hard. The pixel shader sets it from fwidth
+    float3 toonSteps; // x, y: the cosines of the two steps of the sun, z: the part of the sun between them (ToonRampEdge)
 };
 
 // A step: 0 below `t`, 1 above it, and between t - edge / 2 and t + edge / 2 a smooth rise. `edge` is the width of that rise (0: a hard step;
@@ -169,20 +170,20 @@ float ToonStep(float x, float t, float edge)
 }
 
 // How much of a surface's cosine to the sun remains after the hard steps of the sun (docs/DESIGN.md 6.10): three tones. None of the sun below a
-// cosine of 0.14 (the face is turned from it and has only the sky), 0.46 of it from 0.14 (a roof or the ground under a low sun), all of it from
-// 0.52 (a wall that faces the sun). Each edge is `edge` wide, in cosine units: the pixel shader passes the change of the cosine over one or two
+// cosine of steps.x (0.14: the face is turned from it and has only the sky), steps.z of it from steps.x (0.46: a roof or the ground under a low
+// sun), all of it from steps.y (0.52: a wall that faces the sun); the numbers are [lighting] toon_low, toon_middle and toon_high. Each edge is `edge` wide, in cosine units: the pixel shader passes the change of the cosine over one or two
 // pixels, so that the edge of a step on a round thing is as soft as the edge of a drawn line and a flat face (which has no change) is flat.
 // `amount` 0 leaves the cosine as it is. 0 at 0, 1 at 1 (to a rounding), only rising.
-float ToonRampEdge(float x, float amount, float edge)
+float ToonRampEdge(float x, float amount, float edge, float3 steps)
 {
-    const float banded = 0.46f * ToonStep(x, 0.14f, edge) + 0.54f * ToonStep(x, 0.52f, edge);
+    const float banded = steps.z * ToonStep(x, steps.x, edge) + (1.0f - steps.z) * ToonStep(x, steps.y, edge);
     return lerp(x, banded, amount);
 }
 
 // The same with hard steps (the reference of the tests).
-float ToonRamp(float x, float amount)
+float ToonRamp(float x, float amount, float3 steps)
 {
-    return ToonRampEdge(x, amount, 0.0f);
+    return ToonRampEdge(x, amount, 0.0f, steps);
 }
 
 // A hash of a point of a grid, 0 .. 1.
@@ -315,7 +316,7 @@ float3 StyleShade(float3 albedo, float3 n, float3 l, float3 v, float3 skyLight, 
                   float3 lampDiffuse, float3 lampSpecular, float rimScale, StyleParams s)
 {
     const float diffuse = saturate(dot(n, l));
-    const float litAmount = ToonRampEdge(diffuse, s.toon, s.toonEdge) * sun;
+    const float litAmount = ToonRampEdge(diffuse, s.toon, s.toonEdge, s.toonSteps) * sun;
     // the sky light of a surface that the sun does not reach leans toward the cool colour
     const float3 sky = skyLight * lerp(float3(1.0f, 1.0f, 1.0f), s.cool, (1.0f - litAmount) * s.coolAmount);
     const float3 plain = albedo * sky + albedo * lightColor * litAmount + lightColor * (shine * sun) + albedo * glow +

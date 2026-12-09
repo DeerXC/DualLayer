@@ -33,7 +33,7 @@
 //          render/LightingSettings.h (MakeStyle); with all of them 0 the light is the plain one (the debug view "plain").
 // Art:     the hand-made town (docs/ARCHITECTURE.md, Hand-made art) comes in the batch with its place in the occlusion map (t5, s2: render/ModelsScene.cpp
 //          SetArtMap; uv -1 for everything else). Occlusion is how much of the sky a point sees: it darkens the light of the sky and
-//          of the lamps, and a part (ART_OCCLUSION_SUN) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
+//          of the lamps, and a part ([lighting] occlusion_sun) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants and struct LampConstants in src/render/ModelsInternal.h (field for field;
 //          496, 160 and 1040 bytes), MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (64 bytes) and the batched input layout in Models.cpp.
@@ -55,8 +55,8 @@ SamplerState sceneSampler : register(s1);
 // The occlusion map of the hand-made town (one channel used: 1 sees all the sky, 0 none of it), linear, mipmapped.
 Texture2D artMap : register(t5);
 SamplerState artSampler : register(s2);
-#define ART_OCCLUSION_SUN 0.35 // how much of the occlusion also darkens the sun: the sun is not hidden by a reveal, but a painted
-                               // corner reads better a little dark (0: the sky only, physical; 1: all the light)
+// How much of the occlusion also darkens the sun is styleArt.x ([lighting] occlusion_sun): the sun is not hidden by a reveal, but a painted
+// corner reads better a little dark (0: the sky only, physical; 1: all the light).
 
 // The style of the light of this frame (lighting.hlsli StyleParams), from the registers of cbuffer Frame.
 StyleParams Style()
@@ -82,6 +82,7 @@ StyleParams Style()
     s.farTint = styleFar.rgb;
     s.farAmount = styleFar.a;
     s.farFog = styleMore.x;
+    s.toonSteps = styleToon.xyz;
     s.highlight = styleMore.y;
     s.toonEdge = 0.0; // PSMain sets it from the change of the cosine over a pixel
     return s;
@@ -626,7 +627,7 @@ float4 PSMain(VSOut input) : SV_Target
     const float rim = LanternClip(input.worldPosition);
     if (rim > 0.0)
     {
-        return float4(1.0, 0.72, 0.36, 1.0) * (1.2 + 0.3 * sin(time * 3.0)); // the warm edge of the past
+        return float4(lanternEdge.rgb, 1.0) * (1.2 + 0.3 * sin(time * 3.0)); // the warm edge of the past
     }
     const float3 n = normalize(input.worldNormal);
     const float3 l = normalize(toLight);
@@ -691,7 +692,7 @@ float4 PSMain(VSOut input) : SV_Target
     {
         sun = ShadowAt(input.worldPosition, n, diffuse) * CloudShade(input.worldPosition, l, time, style.cloud);
     }
-    sun *= lerp(1.0, occlusion, ART_OCCLUSION_SUN);
+    sun *= lerp(1.0, occlusion, styleArt.x);
     if (view == 3)
     {
         return float4(sun, sun, sun, 1.0);
@@ -699,7 +700,7 @@ float4 PSMain(VSOut input) : SV_Target
     LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z);
     lamps.diffuse *= occlusion;
     // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side. The city has less rim than what keeps its own colour.
-    const float rimScale = input.tone.a > 0.5 ? 0.35 : 1.0;
+    const float rimScale = input.tone.a > 0.5 ? styleToon.w : 1.0;
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, input.knobs.w, lamps.diffuse, lamps.specular, rimScale, style);
     shaded += RainReflect(skyLight, wetness);
     if (view == 4)

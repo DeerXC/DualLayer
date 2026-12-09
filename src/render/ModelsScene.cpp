@@ -228,6 +228,9 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     std::memcpy(&frame.styleFar, style.hazeTint, sizeof(style.hazeTint));
     std::memcpy(&frame.styleMisc, style.misc, sizeof(style.misc));
     std::memcpy(&frame.styleMore, style.more, sizeof(style.more));
+    std::memcpy(&frame.styleToon, style.toon, sizeof(style.toon));
+    std::memcpy(&frame.styleArt, style.art, sizeof(style.art));
+    std::memcpy(&frame.lanternEdge, style.edge, sizeof(style.edge));
     // the rain of B (6.11): the stone is wet, the sky overcast and the fog thicker; A and the plain view are as they
     // were, and so is the circle of the lantern in B (drawn with the frame of A)
     const RainWet wet = MakeWet(m_rain, themeLayer, m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f));
