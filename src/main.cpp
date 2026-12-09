@@ -7,6 +7,9 @@
 //          --start X Y Z YAW PITCH   start there instead of the town's start: the feet at X Y Z (metres, the game's axes:
 //                        y up), turned YAW and PITCH (radians, as the town file's start); to look at a place of the town
 //          --layer A|B   start in that moment (the town starts in B)
+//          --shot FILE [N]   time runs in fixed steps of 1/60 s; frame N (default 120) is written to FILE (PNG) and
+//                        the game closes: two shots before and after a change of the renderer are compared by
+//                        tools/same.py frame
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -49,6 +52,24 @@ int ParseAdapterArg(int argc, char** argv)
         }
     }
     return -2;
+}
+
+/// --shot FILE [N]: the file, empty when not given; `frames` is N.
+std::string ParseShotArg(int argc, char** argv, int& frames)
+{
+    frames = 120;
+    for (int i = 1; i + 1 < argc; ++i)
+    {
+        if (std::strcmp(argv[i], "--shot") == 0)
+        {
+            if (i + 2 < argc && argv[i + 2][0] != '-')
+            {
+                frames = std::atoi(argv[i + 2]);
+            }
+            return argv[i + 1];
+        }
+    }
+    return {};
 }
 
 /// --start and --layer: a start of the town's own replaced (to look at a place of the town; the town file is not changed).
@@ -119,6 +140,12 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     int code = 0;
     {
         const auto session = std::make_unique<dl::TownSession>(window, gpu, config, camera, adapter, town);
+        int shotFrames = 0;
+        const std::string shot = ParseShotArg(argc, argv, shotFrames);
+        if (!shot.empty())
+        {
+            session->SetShot(shot, shotFrames);
+        }
         code = session->Run();
     }
     DL_LOG_INFO("Main", "shutdown");

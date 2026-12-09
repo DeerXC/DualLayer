@@ -5,6 +5,8 @@
 #include <wincodec.h>
 #include <wrl/client.h>
 
+#include <utility>
+
 namespace dl
 {
 
@@ -113,6 +115,88 @@ bool ReadImage(const char* path, Image& out, std::string& error)
     {
         out = Image{};
         error = std::string(path) + " could not be decoded (HRESULT " + std::to_string(static_cast<unsigned>(hr)) + ")";
+        return false;
+    }
+    return true;
+}
+
+bool WriteImage(const char* path, const Image& image, std::string& error)
+{
+    using Microsoft::WRL::ComPtr;
+    if (image.Empty() || image.rgba.size() != static_cast<std::size_t>(image.width) * image.height * 4u)
+    {
+        error = "the picture is empty";
+        return false;
+    }
+    const ComScope com;
+    if (!com.Usable())
+    {
+        error = "COM could not be started";
+        return false;
+    }
+    ComPtr<IWICImagingFactory> factory;
+    HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory));
+    ComPtr<IWICStream> stream;
+    if (SUCCEEDED(hr))
+    {
+        hr = factory->CreateStream(&stream);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = stream->InitializeFromFilename(Wide(path).c_str(), GENERIC_WRITE);
+    }
+    ComPtr<IWICBitmapEncoder> encoder;
+    if (SUCCEEDED(hr))
+    {
+        hr = factory->CreateEncoder(GUID_ContainerFormatPng, nullptr, &encoder);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = encoder->Initialize(stream.Get(), WICBitmapEncoderNoCache);
+    }
+    ComPtr<IWICBitmapFrameEncode> frame;
+    if (SUCCEEDED(hr))
+    {
+        hr = encoder->CreateNewFrame(&frame, nullptr);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = frame->Initialize(nullptr);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = frame->SetSize(image.width, image.height);
+    }
+    // the PNG encoder's own order is BGRA: the red and the blue byte of each pixel change places
+    WICPixelFormatGUID format = GUID_WICPixelFormat32bppBGRA;
+    if (SUCCEEDED(hr))
+    {
+        hr = frame->SetPixelFormat(&format);
+    }
+    if (SUCCEEDED(hr) && format != GUID_WICPixelFormat32bppBGRA)
+    {
+        hr = E_FAIL; // an encoder that wants another order would need a converter
+    }
+    std::vector<std::uint8_t> bgra(image.rgba);
+    for (std::size_t i = 0; i + 3 < bgra.size(); i += 4)
+    {
+        std::swap(bgra[i], bgra[i + 2]);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = frame->WritePixels(image.height, image.width * 4u, static_cast<UINT>(bgra.size()), bgra.data());
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = frame->Commit();
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = encoder->Commit();
+    }
+    if (FAILED(hr))
+    {
+        error = std::string(path) + " could not be written (HRESULT " + std::to_string(static_cast<unsigned>(hr)) + ")";
         return false;
     }
     return true;

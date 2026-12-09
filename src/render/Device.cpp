@@ -2,7 +2,10 @@
 
 #include "core/Log.h"
 #include "render/GpuDebug.h"
+#include "render/Image.h"
 
+#include <cstdint>
+#include <cstring>
 #include <vector>
 
 using Microsoft::WRL::ComPtr;
@@ -285,6 +288,44 @@ void Device::BeginFrame(const float linearClear[4])
         m_context->ClearDepthStencilView(m_depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f,
                                          0); // 1.0 = the far plane: everything is nearer than that
     }
+}
+
+bool Device::ReadBackBuffer(Image& out)
+{
+    ComPtr<ID3D11Texture2D> backBuffer;
+    if (m_swapChain == nullptr || FAILED(m_swapChain->GetBuffer(0, IID_PPV_ARGS(&backBuffer))))
+    {
+        return false;
+    }
+    // the GPU cannot be read directly: a STAGING copy can, once the copy is done (Map waits for it)
+    D3D11_TEXTURE2D_DESC desc{};
+    backBuffer->GetDesc(&desc);
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.BindFlags = 0;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    desc.MiscFlags = 0;
+    ComPtr<ID3D11Texture2D> staging;
+    if (desc.Format != DXGI_FORMAT_R8G8B8A8_UNORM || FAILED(m_device->CreateTexture2D(&desc, nullptr, &staging)))
+    {
+        return false;
+    }
+    m_context->CopyResource(staging.Get(), backBuffer.Get());
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    if (FAILED(m_context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
+    {
+        return false;
+    }
+    out.width = desc.Width;
+    out.height = desc.Height;
+    out.rgba.resize(static_cast<std::size_t>(desc.Width) * desc.Height * 4u);
+    for (UINT y = 0; y < desc.Height; ++y) // a row of the mapped texture may be longer than width * 4 (RowPitch)
+    {
+        std::memcpy(&out.rgba[static_cast<std::size_t>(y) * desc.Width * 4u],
+                    static_cast<const std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(y) * mapped.RowPitch,
+                    static_cast<std::size_t>(desc.Width) * 4u);
+    }
+    m_context->Unmap(staging.Get(), 0);
+    return true;
 }
 
 void Device::EndFrame()

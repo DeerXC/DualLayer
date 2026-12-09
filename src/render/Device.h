@@ -25,6 +25,8 @@
 
 namespace dl
 {
+
+struct Image;
 class Device
 {
   public:
@@ -46,6 +48,10 @@ class Device
     /// Presents. Detects a removed device: logs the reason and sets Lost(); TownSession then builds new GPU objects
     /// (Gpu::Recover).
     void EndFrame();
+    /// Copies the back buffer as it is now (before EndFrame: a flip-model swap chain drops it at Present) into `out`,
+    /// 8-bit RGBA with the sRGB bytes the screen shows. For --shot (app/TownSession.h); it stalls the GPU, so never
+    /// in a normal frame.
+    bool ReadBackBuffer(Image& out);
 
     void SetVsync(bool vsync)
     {

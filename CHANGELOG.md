@@ -34,6 +34,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The quay row aged in B, the sea stair's lamp dark** (2026-12-08, DESIGN 6.12)
 - **A bake in seconds** (2026-12-08)
 - **passage_w square to its arch** (2026-12-08)
+- **A frame for comparing pictures: --shot and `same.py frame`** (2026-12-09, src/main.cpp, tools/same.py)
 - **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)

@@ -6,6 +6,7 @@
 #include "core/Text.h"
 #include "render/GpuDebug.h"
 #include "render/Hud.h"
+#include "render/Image.h"
 #include "render/Projection.h"
 #include "scene/Lamps.h"
 #include "scene/Prompts.h"
@@ -25,6 +26,7 @@ namespace dl
 namespace
 {
 
+constexpr double kShotStepSeconds = 1.0 / 60.0; // UNITS: seconds; --shot advances every frame by this (SetShot)
 constexpr int kMaxRecoveries = 5;                   // after this many lost devices in one run the program gives up
 constexpr float kDefaultMouseSensitivity = 0.0022f; // UNITS: radians per count of the mouse. TUNE: [mouse] sensitivity
 constexpr float kDefaultLandDip =
@@ -423,6 +425,10 @@ int TownSession::Run()
             continue;
         }
         frame.seconds = NextFrameSeconds();
+        if (!m_shotPath.empty())
+        {
+            frame.seconds = kShotStepSeconds; // the same time in every run (SetShot)
+        }
         frame.dt = static_cast<float>(frame.seconds);
 
         if (!m_mapOpen && !m_bookOpen)
@@ -461,8 +467,19 @@ int TownSession::Run()
         BuildDrawTable(frame);
         Render(frame);
         UpdateTitle(frame);
+        if (!m_shotPath.empty() && m_frameIndex > m_shotFrames)
+        {
+            return 0; // the shot is written (Render): the session ends
+        }
     }
     return 0;
+}
+
+void TownSession::SetShot(const std::string& path, int frames)
+{
+    m_shotPath = path;
+    m_shotFrames = std::max(1, frames);
+    m_frameIndex = 0;
 }
 
 bool TownSession::RecoverDevice(bool resetTest)
@@ -1204,6 +1221,21 @@ void TownSession::Render(const Frame& frame)
         }
     }
     m_gpu.timer.EndFrame(context);
+    if (!m_shotPath.empty() && ++m_frameIndex == m_shotFrames)
+    {
+        // before Present: a flip-model swap chain does not keep the back buffer after it
+        Image shot;
+        std::string error;
+        if (m_gpu.device->ReadBackBuffer(shot) && WriteImage(m_shotPath.c_str(), shot, error))
+        {
+            DL_LOG_INFO("Main", "--shot: frame %d written to %s", m_frameIndex, m_shotPath.c_str());
+        }
+        else
+        {
+            DL_LOG_ERROR("Main", "--shot: the frame was not written: %s", error.empty() ? "the back buffer could not be read" : error.c_str());
+        }
+        ++m_frameIndex; // past the count: Run ends the session after this frame
+    }
     m_gpu.device->EndFrame();
     m_gpu.timer.Collect(context);
 }

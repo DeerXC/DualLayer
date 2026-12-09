@@ -3,14 +3,22 @@
     python tools/same.py save                 # before the change: keep data/town.dlt and every art/*_baked/*.glb in build/same
     python tools/same.py check [DIR ...]      # after it: the town file against the kept one, and each .glb of DIR (default: the art/*_baked
                                               # folders) against the kept .glb of the same name
+    python tools/same.py frame save           # before a change of the renderer: the Release exe draws fixed views (--shot, src/main.cpp)
+    python tools/same.py frame check          # after it: the same views again, pixel for pixel against the kept pictures
 
 The art is compared as a set of triangles for each moment, role, colour and sides, not in the file's order: Blender's order of objects and of the
 triangles of a cap is not stable, while the triangles themselves must be equal (to 0.1 mm). Each triangle keeps its winding (it is turned to start at its
 least corner, never reflected), so a face that flips is a difference. A preview export (no texture coordinates) compares with a baked one: only the
 positions are compared.
+
+A frame is the picture of the game at frame 120 of a run whose time goes in fixed steps (--shot), at the views of tools/perf.ps1 in both moments. The
+GPU draws the same commands to the same bytes on the same machine and driver, so a refactor of the renderer must give a difference of 0; the check
+prints the largest difference of a channel and how many pixels differ. What a view does not show (the ripple of a switch, the circle of the lantern)
+is not covered.
 """
 import filecmp
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -82,8 +90,62 @@ def check(dirs):
     return ok
 
 
+EXE = ROOT / "build" / "x64" / "Release" / "DualLayer.exe"
+SHOT_FRAMES = "120"
+# name, --start (feet x y z, yaw, pitch); the same views as tools/perf.ps1, each in A and in B
+VIEWS = [("first", []), ("lighthouse", "1.4 37.3 14 3.18 -0.35".split()), ("church", "-33 24.8 4 1.79 -0.15".split())]
+
+
+def shoot(folder):
+    """Draws every view in both moments into folder/frame_<view>_<A|B>.png; False when a picture is missing."""
+    if not EXE.is_file():
+        print("same: no Release exe (%s): build Release first" % EXE)
+        return False
+    folder.mkdir(parents=True, exist_ok=True)
+    ok = True
+    for name, start in VIEWS:
+        for layer in ("A", "B"):
+            out = folder / ("frame_%s_%s.png" % (name, layer))
+            out.unlink(missing_ok=True)
+            args = [str(EXE), "--layer", layer, "--shot", str(out), SHOT_FRAMES] + (["--start"] + start if start else [])
+            subprocess.run(args, cwd=ROOT, timeout=120)
+            if not out.is_file():
+                print("DIFF: %s was not written (logs/dual.log says why)" % out.name)
+                ok = False
+    return ok
+
+
+def frame_check():
+    from PIL import Image
+
+    ok = shoot(ROOT / "build" / "same" / "frames_new")
+    for kept in sorted((KEPT / "frames").glob("frame_*.png")):
+        new = KEPT / "frames_new" / kept.name
+        if not new.is_file():
+            ok = False
+            continue
+        a = np.asarray(Image.open(kept).convert("RGB"), dtype=np.int16)
+        b = np.asarray(Image.open(new).convert("RGB"), dtype=np.int16)
+        if a.shape != b.shape:
+            print("DIFF: %s has another size" % kept.name)
+            ok = False
+            continue
+        diff = np.abs(a - b)
+        pixels = int(np.count_nonzero(diff.max(axis=2)))
+        print(("same: %s pixel for pixel" % kept.name) if pixels == 0 else
+              ("DIFF: %s: %d pixels differ, by at most %d of 255" % (kept.name, pixels, int(diff.max()))))
+        ok = ok and pixels == 0
+    return ok
+
+
 if __name__ == "__main__":
-    if len(sys.argv) >= 2 and sys.argv[1] == "save":
+    if sys.argv[1:3] == ["frame", "save"]:
+        sys.exit(0 if shoot(KEPT / "frames") else 1)
+    elif sys.argv[1:3] == ["frame", "check"]:
+        if not (KEPT / "frames").is_dir():
+            sys.exit("same: no kept frames; run `python tools/same.py frame save` before the change")
+        sys.exit(0 if frame_check() else 1)
+    elif len(sys.argv) >= 2 and sys.argv[1] == "save":
         save()
     elif len(sys.argv) >= 2 and sys.argv[1] == "check":
         if not KEPT.is_dir():

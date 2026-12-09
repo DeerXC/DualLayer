@@ -74,6 +74,12 @@ class TownSession
     /// again.
     int Run();
 
+    /// --shot (main.cpp): every frame advances by exactly 1/60 s instead of the clock, and after `frames` frames the
+    /// picture is written to `path` (PNG) and the session ends. WHY the fixed step: the water, the rain and the lamps
+    /// move with time, so two runs give the same picture only when time is the same; a refactor of the renderer is
+    /// then checked by comparing two shots pixel by pixel (tools/same.py frame).
+    void SetShot(const std::string& path, int frames);
+
   private:
     /// What one frame knows: the time, the keys, and what they mean for the body.
     struct Frame
@@ -204,6 +210,9 @@ class TownSession
     std::int64_t m_frequency = 1;
     std::int64_t m_last = 0;
     double m_fpsTimer = 0.0;
+    std::string m_shotPath; ///< --shot: where the picture goes; empty in a normal run
+    int m_shotFrames = 0;   ///< --shot: frames to run before the picture
+    int m_frameIndex = 0;   ///< frames drawn so far (only --shot counts them)
     int m_fpsFrames = 0;
 
     // ---- the memory of the keys (a press is the edge of a key that is down)
