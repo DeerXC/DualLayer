@@ -7,8 +7,8 @@
 //            folder).
 // Depth:     Draw needs the depth buffer to be bound (Device::BeginFrame does it) and tests against it. State: Draw
 //            puts back every state it changes (render targets, viewport, rasterizer, depth, blend, input assembler,
-//            shaders, constant buffers, shader resources, sampler), so the code that draws before or after it does not
-//            notice that it ran.
+//            shaders, and every slot the passes use: b0-b3, t0-t5, s0-s2; render/StateGuard.h), so the code that
+//            draws before or after it does not notice that it ran.
 // Layers:    every object carries a mask (A = 1, B = 2, both = 3). When one layer is on the screen, only its objects
 //            are drawn, straight to the back buffer. ToggleLayer starts a ripple (LayerRipple.h): for about a second
 //            BOTH layers are drawn into two off-screen pictures, and a circle that opens from the centre of the screen

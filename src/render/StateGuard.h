@@ -2,7 +2,10 @@
 
 // StateGuard.h - puts back, when it goes out of scope, every pipeline state that Models::Draw changes.
 // Used by: render/Models.cpp (Draw). The list of what it saves is the list of what the passes of Models touch: a pass
-//          that binds a new slot adds it here (render/Models.h "State").
+//          that binds a new slot raises the count below (render/Models.h "State").
+// Slots:   the passes use the constant buffers b0 to b3 of both stages (b3: the drops of the rain), the textures t0 to
+//          t5 of the pixel shader (t0 the shadow map or the first ripple picture, t1 a depth or the second picture, t3
+//          and t4 the copies the water reflects, t5 the occlusion map of the town) and the samplers s0 to s2.
 #include <d3d11_1.h>
 #include <wrl/client.h>
 
@@ -16,6 +19,10 @@ namespace dl
 class StateGuard
 {
   public:
+    static constexpr UINT kConstantSlots = 4; ///< b0 .. b3, vertex and pixel shader
+    static constexpr UINT kTextureSlots = 6;  ///< t0 .. t5, pixel shader
+    static constexpr UINT kSamplerSlots = 3;  ///< s0 .. s2, pixel shader
+
     explicit StateGuard(ID3D11DeviceContext* context);
     ~StateGuard();
 
@@ -44,10 +51,12 @@ class StateGuard
     UINT m_indexOffset = 0;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_vertexShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_pixelShader;
-    ID3D11Buffer* m_vsConstants[3] = {};
-    ID3D11Buffer* m_psConstants[3] = {};
-    ID3D11ShaderResourceView* m_resources[2] = {};
-    Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;
+    // WHY raw pointers here: the Get calls fill arrays of raw pointers (each with a reference added); the destructor
+    // sets them back and gives the references back (ReleaseAll in StateGuard.cpp)
+    ID3D11Buffer* m_vsConstants[kConstantSlots] = {};
+    ID3D11Buffer* m_psConstants[kConstantSlots] = {};
+    ID3D11ShaderResourceView* m_resources[kTextureSlots] = {};
+    ID3D11SamplerState* m_samplers[kSamplerSlots] = {};
 };
 
 } // namespace dl
