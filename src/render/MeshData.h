@@ -1,7 +1,7 @@
 #pragma once
 
 // MeshData.h - the shapes of the models as plain lists of vertices and indices. No Windows, no Direct3D: the shapes are
-// made on the CPU and tested without a window (tests/test_mesh.cpp); render/Models.cpp copies them into GPU buffers.
+// made on the CPU and tested without a window (tests/test_mesh.cpp); render/ModelsMeshes.cpp copies them into GPU buffers.
 // Owns:      nothing (every Make* function returns a new value).
 // UNITS:     metres. Every shape is centred on its own origin; scaling and moving it is the job of the world matrix.
 // Rules of every shape (docs/CONVENTIONS.md, "Mesh" rows):

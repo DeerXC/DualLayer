@@ -1,0 +1,170 @@
+#pragma once
+
+// ModelsInternal.h - what the files of Models share and nothing outside them may use: the paths of the shaders, the
+//                    constant buffers as C++ structs (each mirrors a cbuffer of a shader field for field), the built-in
+//                    values and the look of the layers. Included only by render/Models*.cpp.
+// Files:   Models.cpp         Init, Shutdown, the states, the settings, the keys and Draw
+//          ModelsMeshes.cpp   the shapes, the figure, the baked town and its occlusion map on the GPU
+//          ModelsScene.cpp    one picture of a moment: its frame constants, the lamps, the sky, the batch, the objects
+//                             and the halos, in the order of DrawObjects
+//          ModelsShadow.cpp   the shadow map and the pass that draws into it
+//          ModelsLines.cpp    the ink lines
+//          ModelsWater.cpp    the copies that the water reflects and the water pass
+//          ModelsRain.cpp     the rain of B
+//          ModelsRipple.cpp   the two off-screen pictures and the circle of the switch
+#include "render/Models.h"
+
+#include "core/Assert.h"
+#include "core/Log.h"
+#include "render/Culling.h"
+#include "render/GpuDebug.h"
+#include "render/ShaderCompiler.h"
+#include "render/ShadowMath.h"
+
+#include <DirectXMath.h>
+
+#include <array>
+
+namespace dl
+{
+
+constexpr char kModelsShaderPath[] = "shaders/models.hlsl";
+constexpr char kRippleShaderPath[] = "shaders/ripple.hlsl";
+constexpr char kLinesShaderPath[] = "shaders/lines.hlsl";
+constexpr char kRainShaderPath[] = "shaders/rain.hlsl";
+constexpr char kRainDropsShaderPath[] = "shaders/rain_drops.hlsl";
+inline constexpr int kDetailLevels[] = {8, 16, 32, 64};
+constexpr float kShadowHalfDepth =
+    160.0f; // UNITS: metres: the shadow box reaches this far toward the light and away from it
+constexpr float kShadowAhead =
+    0.35f; // the box is centred this part of its radius ahead of the camera, on the ground plane
+
+// KEEP IN SYNC: cbuffer Frame and cbuffer Object in shaders/models.hlsl (field for field).
+struct Models::FrameConstants
+{
+    DirectX::XMFLOAT4X4 viewProjection; // row-major, row vectors: v' = v * M
+    DirectX::XMFLOAT3 eye;              // UNITS: metres, world space
+    float time;                // UNITS: seconds since the start (the waves of the water)
+    DirectX::XMFLOAT3 toLight;          // unit vector from a surface TO the light
+    float ambient;
+    DirectX::XMFLOAT3 lightColor; // linear
+    float lanternMode; // 0: none; 1: this is B, what is inside the circle of the lantern is not drawn; 2: this is the A
+                       // inside the circle, what is outside it is not drawn (scene/Lantern.h)
+    DirectX::XMFLOAT3 skyUp;    // linear: the sky light on a surface that looks up
+    float stars;       // 0 .. 2: the stars of the sky (shaders/sky.hlsli): 0 in A
+    DirectX::XMFLOAT3 skyDown; // linear: the ground light on a surface that looks down
+    float skyClouds;  // 0 .. 1: the painted clouds of the sky
+    DirectX::XMFLOAT3 fogColor;        // linear: the colour of the fog (= the background)
+    float fogDensity;         // UNITS: 1 / metres
+    DirectX::XMFLOAT3 tint;            // the stone of the city in this layer (multiplies the albedo of the city)
+    float weathering;         // 0 .. 1
+    DirectX::XMFLOAT4 lantern;         // xyz: the centre of the circle of the lantern (world); w: its radius (metres)
+    DirectX::XMFLOAT4 skyRight;        // xyz: camera right / projection x scale; w: additional near-ground fog density
+    DirectX::XMFLOAT4 skyUpRay;        // xyz: camera up / projection y scale; w: near-ground fog base height
+    DirectX::XMFLOAT4 skyForward;      // xyz: camera forward; w: solar / lunar halo weight
+    DirectX::XMFLOAT4 skyZenith;       // rgb: linear colour; w: gradient enabled
+    DirectX::XMFLOAT4X4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
+    DirectX::XMFLOAT4 shadow;    // x: one texel of the map (uv), y: depth bias, z: normal offset (metres), w: strength (0: none)
+    DirectX::XMFLOAT4 grade;     // x: exposure, y: knee of the shoulder, z: debug view, w: sun scatter
+    DirectX::XMFLOAT4 grade2;    // x: the sun in bands, y: the rim, z: saturation, w: vignette (the style of the light)
+    DirectX::XMFLOAT4 styleCool; // rgb: the multiplier of the sky light of a face the sun does not reach, a: how far
+    DirectX::XMFLOAT4 styleLow;  // rgb: the grade of the darks, a: how much
+    DirectX::XMFLOAT4 styleHigh; // rgb: the grade of the lights, a: how much
+    DirectX::XMFLOAT4 styleLight; // x: the shadow of the clouds, y: the rings of a lamp, z: the light shafts, w: their samples
+    DirectX::XMFLOAT4 styleFar;   // rgb: what the haze is multiplied by far away, a: how far
+    DirectX::XMFLOAT4 styleMisc;  // x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
+    DirectX::XMFLOAT4 styleMore;  // x: far fog, y: a bright light to grey, z: wet stone, w: overcast sky
+    DirectX::XMFLOAT4 sea;        // x: the waves of the sea (0 a mirror, 1 the long swell of A), yzw: unused
+};
+
+struct ObjectConstants
+{
+    DirectX::XMFLOAT4X4 world;
+    DirectX::XMFLOAT4X4 normalMatrix; // inverse transpose of the 3x3 of `world`
+    DirectX::XMFLOAT4 color;  // rgb: linear albedo; a: 1 = part of the city (takes the tint and the weathering of the layer)
+    DirectX::XMFLOAT4 params; // x: checkered floor, y: shine strength, z: shininess, w: glow (its own light)
+};
+
+// KEEP IN SYNC: cbuffer Ripple in shaders/ripple.hlsl (field for field).
+struct RippleConstants
+{
+    DirectX::XMFLOAT2 center; // 0 .. 1 over the screen
+    float radius;    // UNITS: screen heights
+    float ringWidth; // UNITS: screen heights
+    float aspect;    // width / height
+    float distortion;
+    float pad0[2];
+    DirectX::XMFLOAT3 glowColor; // linear
+    float pad1;
+};
+
+// KEEP IN SYNC: cbuffer Lamps in shaders/models.hlsl and kMaxLamps in render/Lights.h.
+struct LampConstants
+{
+    float count[4];           // x: how many lamps are on
+    float pos[kMaxLamps][4];  // xyz: where (world), w: range (metres)
+    float tint[kMaxLamps][4]; // rgb: colour times strength (linear)
+};
+
+// (the size of cbuffer Frame is checked in Models::Init: a private struct cannot be named out here)
+static_assert(sizeof(LampConstants) == 1040, "cbuffer Lamps is 65 registers of 16 bytes");
+static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of 16 bytes");
+static_assert(sizeof(RippleConstants) == 48, "cbuffer Ripple is 3 registers of 16 bytes");
+
+// ---- the look of the layers (M2). The built-in values; [layer_a] / [layer_b] in config/default.ini change them.
+// A is a warm world (a low red sun), B is a cool world (a blue moon from the other side). All colours are linear.
+constexpr float kSkyDownScale = 0.28f; // the ground light is this part of the sky light (the same ratio as in M1)
+
+// ---- the ripple (M2). The built-in values; [ripple] in config/default.ini changes them.
+constexpr float kDefaultRippleSeconds = 0.9f;      // UNITS: seconds for the circle to cover the screen
+constexpr float kDefaultRippleWidth = 0.07f;       // UNITS: screen heights
+constexpr float kDefaultRippleDistortion = 0.012f; // UNITS: uv (a part of the screen)
+constexpr float kRippleGlow = 0.5f;                // the ring adds this much of the light colour of the layer it opens
+constexpr float kRippleOvershoot =
+    1.5f; // the circle grows this many ring widths past the corner, so the ring leaves the screen
+
+/// The built-in looks of the two moments, used until the town gives its own (ApplyTownThemes in app/Gpu.cpp). A, the
+/// whole city: a low evening sun, warm sandstone, a light haze, a bright sky behind it. B, the city after the storm: a
+/// cold light from above, wet dark stone with moss on what looks up, a thick fog that hides what is far. They differ in
+/// every channel at once, so that a single glance tells them apart.
+inline std::array<Models::Theme, 2> DefaultThemes()
+{
+    Models::Theme a;
+    a.toLight = DirectX::XMFLOAT3(-0.60f, 0.45f, -0.65f); // a low sun, left of and behind the camera at the start: long shadows
+    a.lightColor = DirectX::XMFLOAT3(1.45f, 1.05f, 0.70f);
+    a.sky = DirectX::XMFLOAT3(0.24f, 0.16f, 0.12f);
+    a.clear = DirectX::XMFLOAT3(0.42f, 0.22f, 0.10f); // an evening sky
+    a.fogDensity = 0.006f;
+    a.tint = DirectX::XMFLOAT3(1.25f, 1.00f, 0.74f); // sandstone
+    a.weathering = 0.15f;
+    Models::Theme b;
+    b.toLight = DirectX::XMFLOAT3(0.20f, 0.95f, -0.25f); // a grey light from high above: short shadows
+    b.lightColor = DirectX::XMFLOAT3(0.55f, 0.68f, 0.85f);
+    b.sky = DirectX::XMFLOAT3(0.10f, 0.14f, 0.20f);
+    b.clear = DirectX::XMFLOAT3(0.045f, 0.065f, 0.09f); // a storm
+    b.fogDensity = 0.022f;
+    b.tint = DirectX::XMFLOAT3(0.62f, 0.70f, 0.78f); // wet dark stone
+    b.weathering = 0.85f;
+    return {{a, b}};
+}
+
+/// What the passes of one picture share (Models::DrawObjects): made by BeginPicture, read by every pass; only the shadow
+/// pass changes it (shadowOn).
+struct Models::Picture
+{
+    DirectX::XMMATRIX view;
+    DirectX::XMMATRIX projection;
+    DirectX::XMFLOAT3 eye{};     // UNITS: metres, world space
+    int layer = 0;               // the moment drawn: 0 A, 1 B
+    unsigned layerBit = 1;       // its bit in SceneObject::layerMask
+    DirectX::XMFLOAT3 right{};   // camera right / projection x scale (the rays of the sky)
+    DirectX::XMFLOAT3 up{};      // camera up / projection y scale
+    DirectX::XMFLOAT3 forward{}; // camera forward
+    bool wantShadow = false;     // the moment has a light above the horizon and the map exists
+    ShadowFit fit;               // the shadow box (valid when wantShadow)
+    bool shadowOn = false;       // the map of this moment is drawn: the model shader looks it up
+    bool circle = false;         // B with the lantern set down: a circle of A inside it
+    Frustum cameraFrustum;       // what the camera sees, for the squares of the batch
+};
+
+} // namespace dl

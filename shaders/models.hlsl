@@ -31,10 +31,10 @@
 //          stone is wet (darker, a sheen, the sky reflected) and the sky is overcast: styleMore.z and .w. All of it comes from the eight registers at the end of
 //          cbuffer Frame (gradeParams2 and the seven after it), set by
 //          render/LightingSettings.h (MakeStyle); with all of them 0 the light is the plain one (the debug view "plain").
-// Art:     the hand-made town (docs/ARCHITECTURE.md, Hand-made art) comes in the batch with its place in the occlusion map (t5, s2: render/Models.cpp
+// Art:     the hand-made town (docs/ARCHITECTURE.md, Hand-made art) comes in the batch with its place in the occlusion map (t5, s2: render/ModelsScene.cpp
 //          SetArtMap; uv -1 for everything else). Occlusion is how much of the sky a point sees: it darkens the light of the sky and
 //          of the lamps, and a part (ART_OCCLUSION_SUN) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
-// KEEP IN SYNC: struct FrameConstants, struct ObjectConstants and struct LampConstants in src/render/Models.cpp (field for field;
+// KEEP IN SYNC: struct FrameConstants, struct ObjectConstants and struct LampConstants in src/render/ModelsInternal.h (field for field;
 //          496, 160 and 1040 bytes), MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (64 bytes) and the batched input layout in Models.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
@@ -47,7 +47,7 @@
 #include "sky.hlsli"
 #include "reflect.hlsli"
 
-// The picture and its depth as they were before the water (render/Models.cpp, CopyForReflection): what the water reflects.
+// The picture and its depth as they were before the water (render/ModelsWater.cpp, CopyForReflection): what the water reflects.
 Texture2D sceneColour : register(t3);
 Texture2D<float> sceneDepth : register(t4);
 SamplerState sceneSampler : register(s1);

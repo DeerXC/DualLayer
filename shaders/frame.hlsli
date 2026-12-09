@@ -1,7 +1,7 @@
 // frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
 //               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
 //               (shaders/rain_drops.hlsl, shaders/rain.hlsl), so that they cannot disagree about a register.
-// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/Models.cpp (field for field; 496 and 1040 bytes),
+// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 496 and 1040 bytes),
 //               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
 // Needs:        shaders/common.hlsli first (the matrices are row-major).
 #ifndef DL_FRAME_HLSLI

@@ -104,7 +104,7 @@ foreach ($view in $views)
     }
 }
 
-# the batch sizes from the log of the last run (src/render/Models.cpp CreateBatchBuffers)
+# the batch sizes from the log of the last run (src/render/ModelsMeshes.cpp UploadBatch)
 $batch = @(Select-String -Path (Join-Path $root "logs\dual.log") -Pattern "static batch" -ErrorAction SilentlyContinue |
     Select-Object -Last 2 | ForEach-Object { ($_.Line -split '\[Models\] ')[-1] })
 

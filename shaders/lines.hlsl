@@ -3,7 +3,7 @@
 //              are as faint as the bed is).
 // Slots:       t1 = the depth buffer of the picture (a typeless depth texture with a shader view: render/Device.cpp, render/Models.cpp),
 //              b0 = Lines. t0 is left alone: it is the shadow map of the scene.
-// Colour:      the picture is not read. The ink is added with the blend state ONE, INV_SRC_ALPHA (render/Models.cpp, m_lineBlend):
+// Colour:      the picture is not read. The ink is added with the blend state ONE, INV_SRC_ALPHA (render/ModelsLines.cpp, m_lineBlend):
 //              result = source.rgb + picture * (1 - source.a), which is lines.hlsli LineComposite exactly (lines_blend.hlsli). The
 //              back buffer is written through an sRGB view, so the blend is done in linear light.
 // Geometry:    one triangle that covers the whole screen, made from SV_VertexID: the vertex shader of ripple.hlsl is used (no vertex

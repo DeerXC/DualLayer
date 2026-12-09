@@ -3,7 +3,7 @@
 // Colour:  the textures are sRGB views: Sample() gives LINEAR colour, and the back buffer is written through an sRGB view,
 //          so no gamma curve is applied here (see docs/CONVENTIONS.md).
 // Geometry: one triangle that covers the whole screen, made from SV_VertexID (no vertex buffer, no input layout).
-// KEEP IN SYNC: struct RippleConstants in src/render/Models.cpp (field for field; 48 bytes).
+// KEEP IN SYNC: struct RippleConstants in src/render/ModelsInternal.h (field for field; 48 bytes).
 
 Texture2D outerImage : register(t0);
 Texture2D innerImage : register(t1);

@@ -1,6 +1,6 @@
 // reflect.hlsli - the arithmetic of the reflections in the water (docs/DESIGN.md 6.6): screen-space reflections, and the foam of the shore
 //                 read from the same copy of the depth (ShoreFoam, at the end). The water is drawn
-//                 after everything opaque; before it, the picture and its depth are copied (render/Models.cpp, CopyForReflection),
+//                 after everything opaque; before it, the picture and its depth are copied (render/ModelsWater.cpp, CopyForReflection),
 //                 and the water walks its reflected ray through that copy (models.hlsl, MarchReflection). What the ray meets
 //                 in the copy is what the water shows; where it meets nothing on the screen, the water keeps its sky.
 // Why:            a second drawing of the town seen from under the water cost too much, and a plane of the sea alone

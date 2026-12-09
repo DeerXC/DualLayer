@@ -202,7 +202,7 @@ bool Device::CreateDepthBuffer(int width, int height)
     desc.Height = static_cast<UINT>(height);
     desc.MipLevels = 1;
     desc.ArraySize = 1;
-    // WHY typeless and readable: the ink lines (render/Models.cpp, DrawLines) read this depth in a pixel shader;
+    // WHY typeless and readable: the ink lines (render/ModelsLines.cpp, DrawLines) read this depth in a pixel shader;
     // the depth view below still sees it as D32_FLOAT, so nothing else changes.
     desc.Format = DXGI_FORMAT_R32_TYPELESS;
     desc.SampleDesc.Count = 1;

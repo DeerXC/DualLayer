@@ -60,7 +60,7 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 | `scene/Avatar.h`, `Figure.h` | the traveller, built from a pose on the CPU every frame |
 | `scene/LayerGuard.h`, `Prompts.h` | refusing a switch; the one key prompt |
 | `scene/Words.h`, `core/Text.h` | the fixed words of the screen; every line said in Japanese from `data/text_ja.tsv` at draw time |
-| `render/Models` | the draw passes |
+| `render/Models`, `Models*.cpp`, `StateGuard` | the draw passes: one class, one file per pass (`ModelsInternal.h` lists them); every state they change is put back by `StateGuard` |
 | `render/Lights.h`, `ShadowMath.h` | choosing 32 lamps a frame; the shadow box |
 | `render/Overlay`, `Hud.h`, `MapView.h` | everything drawn over the picture: prompt, notebook, map |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |

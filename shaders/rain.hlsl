@@ -5,7 +5,7 @@
 // Slots:      t1 = the depth buffer of the picture (a typeless depth texture with a shader view: render/Device.cpp, render/Models.cpp),
 //             b3 = RainRings; b0 Frame and t0, s0 the shadow map are as the scene left them (frame.hlsli): where the moon does not reach, under
 //             a roof, there are no rings and no rills, as there are no drops.
-// Colour:     the picture is not read. The ink is added with the blend state ONE, INV_SRC_ALPHA (render/Models.cpp, m_rainBlend):
+// Colour:     the picture is not read. The ink is added with the blend state ONE, INV_SRC_ALPHA (render/ModelsRain.cpp, m_rainBlend):
 //             result = source.rgb + picture * (1 - source.a), so the source is the colour of the rain times its coverage and the alpha
 //             is the coverage. The back buffer is written through an sRGB view, so the blend is done in linear light.
 // Geometry:   one triangle that covers the whole screen, made from SV_VertexID: the vertex shader of ripple.hlsl is used (no vertex

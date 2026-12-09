@@ -15,7 +15,7 @@
 // Height:           when the camera is high over the ground the rain is thinned (`thin_from`, `thin_to`, `thin_keep`): each drop has a number
 //                   of its own and is kept or not by it, so from the air the rain is a thin haze and not the strokes of the quay.
 // Slots:            b0 Frame, b2 Lamps, t0 and s0 the shadow map, as the scene left them (frame.hlsli); b3 = RainDrops.
-// Colour:           the blend is ONE, INV_SRC_ALPHA (render/Models.cpp, m_rainBlend): the pixel shader returns the colour times the alpha.
+// Colour:           the blend is ONE, INV_SRC_ALPHA (render/ModelsRain.cpp, m_rainBlend): the pixel shader returns the colour times the alpha.
 // KEEP IN SYNC:     struct RainDropConstants in src/render/RainSettings.h (field for field; 176 bytes, eleven registers).
 #include "common.hlsli"
 #include "frame.hlsli"

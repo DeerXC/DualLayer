@@ -67,6 +67,8 @@
 
 namespace dl
 {
+struct Frustum; // render/Culling.h
+
 class Models
 {
   public:
@@ -256,6 +258,9 @@ class Models
   private:
     static constexpr int kShapeCount = static_cast<int>(Shape::Count);
 
+    struct FrameConstants; ///< cbuffer Frame of shaders/models.hlsl (render/ModelsInternal.h)
+    struct Picture;        ///< what the passes of one picture share (render/ModelsInternal.h)
+
     struct GpuMesh
     {
         Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
@@ -312,9 +317,24 @@ class Models
 
     /// Sets everything the objects of the scene need (not the render target).
     void BindScenePipeline(ID3D11DeviceContext* context);
-    /// Writes the frame constants of `layer` and draws the objects that belong to it.
+    /// One picture of the moment `layer`: the passes below, in this order (render/ModelsScene.cpp).
     void DrawObjects(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
                      const DirectX::XMFLOAT3& eye, int layer);
+    // ---- the passes of one picture, each in the file of its subject (render/ModelsInternal.h lists them)
+    Picture BeginPicture(const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
+                         const DirectX::XMFLOAT3& eye, int layer) const;
+    FrameConstants MakeFrame(const Picture& picture, int themeLayer, float mode) const;
+    bool WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame);
+    bool SetFrame(ID3D11DeviceContext* context, const Picture& picture, int themeLayer, float mode);
+    void DrawBatch(ID3D11DeviceContext* context, const Picture& picture, const GpuMesh& batch, int& counter,
+                   const Frustum* frustum = nullptr, const DirectX::XMFLOAT4* sphere = nullptr,
+                   int* triangles = nullptr);
+    void WriteLamps(ID3D11DeviceContext* context, const Picture& picture);
+    void DrawShadowPass(ID3D11DeviceContext* context, Picture& picture);
+    void DrawSky(ID3D11DeviceContext* context);
+    void DrawOpaque(ID3D11DeviceContext* context, const Picture& picture);
+    void DrawWater(ID3D11DeviceContext* context, const Picture& picture);
+    void DrawHalos(ID3D11DeviceContext* context);
     /// Both layers into the two off-screen pictures, then the circle onto the back buffer. False (and nothing changed)
     /// if the pictures cannot be made: Draw then shows the layer without a ripple.
     bool DrawRipple(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,

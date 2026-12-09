@@ -21,7 +21,7 @@ namespace dl
 {
 
 inline constexpr int kMaxLamps =
-    32; ///< KEEP IN SYNC: MAX_LAMPS in shaders/models.hlsl and LampConstants in render/Models.cpp
+    32; ///< KEEP IN SYNC: MAX_LAMPS in shaders/models.hlsl and LampConstants in render/ModelsInternal.h
 
 /// One point light. `layers`: bit 0 = it shines in A (the past), bit 1 in B (the present).
 struct PointLight
