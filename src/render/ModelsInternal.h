@@ -4,6 +4,7 @@
 //                    constant buffers as C++ structs (each mirrors a cbuffer of a shader field for field), the built-in
 //                    values and the look of the layers. Included only by render/Models*.cpp.
 // Files:   Models.cpp         Init, Shutdown, the states, the settings, the keys and Draw
+//          ModelsShaders.cpp  every shader: made at Init and again by F5
 //          ModelsMeshes.cpp   the shapes, the figure, the baked town and its occlusion map on the GPU
 //          ModelsScene.cpp    one picture of a moment: its frame constants, the lamps, the sky, the batch, the objects
 //                             and the halos, in the order of DrawObjects
@@ -165,6 +166,23 @@ struct Models::Picture
     bool shadowOn = false;       // the map of this moment is drawn: the model shader looks it up
     bool circle = false;         // B with the lantern set down: a circle of A inside it
     Frustum cameraFrustum;       // what the camera sees, for the squares of the batch
+};
+
+/// Every shader object and input layout of Models: made together by BuildShaders, put in place by UseShaders.
+struct Models::ShaderSet
+{
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> sceneVS;      // models.hlsl VSMain: the objects
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> scenePS;       // models.hlsl PSMain: the light of everything
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> sceneLayout;   // MeshVertex
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> batchVS;      // models.hlsl VSBatched: the baked town
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> batchLayout;   // BatchVertex
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> skyPS;         // models.hlsl PSSky
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> fullScreenVS; // ripple.hlsl VSMain: one triangle over the screen
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> ripplePS;      // ripple.hlsl PSMain
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> linesPS;       // lines.hlsl PSMain
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> ringsPS;       // rain.hlsl PSMain
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> dropsPS;       // rain_drops.hlsl PSMain
 };
 
 } // namespace dl

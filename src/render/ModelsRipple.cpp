@@ -21,20 +21,7 @@ using scene::SceneObject;
 
 bool Models::CreateRippleResources()
 {
-    ComPtr<ID3DBlob> vsBlob;
-    ComPtr<ID3DBlob> psBlob;
-    if (!CompileShader(kRippleShaderPath, "VSMain", "vs_5_0", vsBlob) ||
-        !CompileShader(kRippleShaderPath, "PSMain", "ps_5_0", psBlob))
-    {
-        return false;
-    }
-    HRESULT hr = m_device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr,
-                                              &m_rippleVertexShader);
-    if (SUCCEEDED(hr))
-    {
-        hr = m_device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr,
-                                         &m_ripplePixelShader);
-    }
+    HRESULT hr = S_OK; // (its shaders come from BuildShaders)
     if (SUCCEEDED(hr))
     {
         D3D11_BUFFER_DESC cb{};
@@ -46,11 +33,9 @@ bool Models::CreateRippleResources()
     }
     if (FAILED(hr))
     {
-        DL_LOG_ERROR("Models", "creating the ripple shader objects failed (0x%08X)", static_cast<unsigned>(hr));
+        DL_LOG_ERROR("Models", "creating the constant buffer of the ripple failed (0x%08X)", static_cast<unsigned>(hr));
         return false;
     }
-    SetDebugName(m_rippleVertexShader.Get(), "Models.Ripple.VS");
-    SetDebugName(m_ripplePixelShader.Get(), "Models.Ripple.PS");
     SetDebugName(m_rippleBuffer.Get(), "Models.Ripple.CB");
     return true;
 }

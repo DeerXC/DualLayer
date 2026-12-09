@@ -24,17 +24,14 @@ using scene::SceneObject;
 // else needs them: when they cannot be made the lines are off and the log says why.
 bool Models::CreateLineResources()
 {
-    m_linePixelShader.Reset();
     m_lineBuffer.Reset();
     m_lineBlend.Reset();
-    ComPtr<ID3DBlob> psBlob;
-    if (!CompileShader(kLinesShaderPath, "PSMain", "ps_5_0", psBlob))
+    if (!m_linePixelShader) // (BuildShaders logged why)
     {
         DL_LOG_ERROR("Models", "the ink lines are off: %s did not compile", kLinesShaderPath);
         return false;
     }
-    HRESULT hr =
-        m_device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &m_linePixelShader);
+    HRESULT hr = S_OK;
     if (SUCCEEDED(hr))
     {
         D3D11_BUFFER_DESC cb{};
@@ -66,7 +63,6 @@ bool Models::CreateLineResources()
         m_lineBlend.Reset();
         return false;
     }
-    SetDebugName(m_linePixelShader.Get(), "Models.Lines.PS");
     SetDebugName(m_lineBuffer.Get(), "Models.Lines.CB");
     SetDebugName(m_lineBlend.Get(), "Models.Lines.BlendState");
     return true;

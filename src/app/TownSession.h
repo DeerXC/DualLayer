@@ -1,5 +1,5 @@
 // TownSession.h - the town, walked: one session from the first frame to the close of the window.
-// Frame:    PumpMessages > (lost device: Recover) > (F5: reload the config) > (resize) > mouse and keys > the map (M) >
+// Frame:    PumpMessages > (lost device: Recover) > (F5: reload the config and the shaders) > (resize) > mouse and keys > the map (M) >
 //           the switch through the LayerGuard > the camera > the body (walk, use, water, fall, return) > the guidance
 //           and the map memory > the objects of the frame > render [GPU event "Frame" > "Opaque.Models" > "Overlay"] >
 //           Present > the title bar
@@ -12,7 +12,7 @@
 //           sets the lantern down / takes it up, H asks the lantern for more help (docs/DESIGN.md 10.3), L looks at the
 //           light in parts (everything, no shadows, no lamps, only the shadow of the sun, only the lamps:
 //           docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
-//           still on, F5 reloads config/default.ini, F walking / flying, N collision on / off, Z wireframe, X the next
+//           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
 //           level of detail, Q / E down / up (flying). F9 (only with [debug] device_reset_key = 1) throws the GPU
 //           objects away and builds them again: the test of the recovery.
 // Map:      M opens two sheets of tracing paper over the frozen game; the mouse is free; Tab turns the other sheet to

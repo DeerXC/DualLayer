@@ -101,6 +101,7 @@
     <ClCompile Include="src\render\ModelsRain.cpp" />
     <ClCompile Include="src\render\ModelsRipple.cpp" />
     <ClCompile Include="src\render\ModelsScene.cpp" />
+    <ClCompile Include="src\render\ModelsShaders.cpp" />
     <ClCompile Include="src\render\ModelsShadow.cpp" />
     <ClCompile Include="src\render\ModelsWater.cpp" />
     <ClCompile Include="src\render\StateGuard.cpp" />

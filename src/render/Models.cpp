@@ -41,75 +41,17 @@ bool Models::Init(ID3D11Device* device, int segments)
     m_rippleWidth = kDefaultRippleWidth;
     m_rippleDistortion = kDefaultRippleDistortion;
     m_rippleCenter = XMFLOAT2(0.5f, 0.5f);
-    ComPtr<ID3DBlob> vsBlob;
-    ComPtr<ID3DBlob> psBlob;
-    ComPtr<ID3DBlob> batchBlob;
-    ComPtr<ID3DBlob> skyBlob;
-    if (!CompileShader(kModelsShaderPath, "VSMain", "vs_5_0", vsBlob) ||
-        !CompileShader(kModelsShaderPath, "PSMain", "ps_5_0", psBlob) ||
-        !CompileShader(kModelsShaderPath, "VSBatched", "vs_5_0", batchBlob) ||
-        !CompileShader(kModelsShaderPath, "PSSky", "ps_5_0", skyBlob))
+    // every shader (render/ModelsShaders.cpp); the scene and the ripple must be there, the lines and the rain may be
+    // missing (their passes are then off: CreateLineResources, CreateRainResources)
+    ShaderSet shaders;
+    BuildShaders(shaders);
+    if (!shaders.sceneVS || !shaders.scenePS || !shaders.sceneLayout || !shaders.batchVS || !shaders.batchLayout ||
+        !shaders.skyPS || !shaders.fullScreenVS || !shaders.ripplePS)
     {
         Shutdown();
         return false;
     }
-    HRESULT hr =
-        m_device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &m_vertexShader);
-    if (SUCCEEDED(hr))
-    {
-        hr = m_device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &m_pixelShader);
-    }
-    if (FAILED(hr))
-    {
-        DL_LOG_ERROR("Models", "creating the shader objects failed (0x%08X)", static_cast<unsigned>(hr));
-        Shutdown();
-        return false;
-    }
-    hr = m_device->CreatePixelShader(skyBlob->GetBufferPointer(), skyBlob->GetBufferSize(), nullptr, &m_skyPixelShader);
-    if (FAILED(hr))
-    {
-        DL_LOG_ERROR("Models", "creating the sky shader failed (0x%08X)", static_cast<unsigned>(hr));
-        Shutdown();
-        return false;
-    }
-    SetDebugName(m_skyPixelShader.Get(), "Models.Sky.PS");
-    // a vertex is MeshVertex: a position (12 bytes), then a normal (12 bytes)
-    const D3D11_INPUT_ELEMENT_DESC layout[] = {
-        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(MeshVertex, position), D3D11_INPUT_PER_VERTEX_DATA, 0},
-        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(MeshVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
-    };
-    hr = m_device->CreateInputLayout(layout, ARRAYSIZE(layout), vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(),
-                                     &m_inputLayout);
-    if (SUCCEEDED(hr))
-    {
-        hr = m_device->CreateVertexShader(batchBlob->GetBufferPointer(), batchBlob->GetBufferSize(), nullptr,
-                                          &m_batchVertexShader);
-    }
-    // a baked vertex is BatchVertex: position (12 bytes), normal (12), colour (16), parameters (16), the place in the
-    // occlusion map (8)
-    const D3D11_INPUT_ELEMENT_DESC batchLayout[] = {
-        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(BatchVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
-         0},
-        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(BatchVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
-        {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, color), D3D11_INPUT_PER_VERTEX_DATA, 0},
-        {"TEXCOORD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, params), D3D11_INPUT_PER_VERTEX_DATA,
-         0},
-        {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(BatchVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
-    };
-    if (SUCCEEDED(hr))
-    {
-        hr = m_device->CreateInputLayout(batchLayout, ARRAYSIZE(batchLayout), batchBlob->GetBufferPointer(),
-                                         batchBlob->GetBufferSize(), &m_batchLayout);
-    }
-    if (FAILED(hr))
-    {
-        DL_LOG_ERROR(
-            "Models",
-            "CreateInputLayout failed (0x%08X): the vertex of the shader and MeshVertex / BatchVertex do not match",
-            static_cast<unsigned>(hr));
-        Shutdown();
-        return false;
-    }
+    UseShaders(shaders);
     // the two constant buffers are written every frame (DYNAMIC + WRITE_DISCARD)
     D3D11_BUFFER_DESC cb{};
     cb.Usage = D3D11_USAGE_DYNAMIC;
@@ -117,7 +59,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
     static_assert(sizeof(FrameConstants) == 496, "cbuffer Frame is 31 registers of 16 bytes");
     cb.ByteWidth = sizeof(FrameConstants);
-    hr = m_device->CreateBuffer(&cb, nullptr, &m_frameBuffer);
+    HRESULT hr = m_device->CreateBuffer(&cb, nullptr, &m_frameBuffer);
     if (SUCCEEDED(hr))
     {
         cb.ByteWidth = sizeof(ObjectConstants);
@@ -134,11 +76,6 @@ bool Models::Init(ID3D11Device* device, int segments)
         Shutdown();
         return false;
     }
-    SetDebugName(m_vertexShader.Get(), "Models.VS");
-    SetDebugName(m_pixelShader.Get(), "Models.PS");
-    SetDebugName(m_inputLayout.Get(), "Models.InputLayout");
-    SetDebugName(m_batchVertexShader.Get(), "Models.Batch.VS");
-    SetDebugName(m_batchLayout.Get(), "Models.Batch.InputLayout");
     SetDebugName(m_frameBuffer.Get(), "Models.FrameCB");
     SetDebugName(m_objectBuffer.Get(), "Models.ObjectCB");
     SetDebugName(m_lampBuffer.Get(), "Models.LampsCB");

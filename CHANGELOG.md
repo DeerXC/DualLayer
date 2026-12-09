@@ -37,6 +37,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **A frame for comparing pictures: --shot and `same.py frame`** (2026-12-09, src/main.cpp, tools/same.py)
 - **Models in one file per pass** (2026-12-10, ARCHITECTURE, src/render/ModelsInternal.h)
 - **StateGuard puts back every slot the passes use** (2026-12-10, src/render/StateGuard.h)
+- **F5 compiles the shaders again** (2026-12-10, src/render/ModelsShaders.cpp)
 - **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)

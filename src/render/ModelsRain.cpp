@@ -26,10 +26,7 @@ using scene::SceneObject;
 // and the log says why.
 bool Models::CreateRainResources()
 {
-    m_rainPixelShader.Reset();
     m_rainBuffer.Reset();
-    m_rainDropVertexShader.Reset();
-    m_rainDropPixelShader.Reset();
     m_rainDropBuffer.Reset();
     m_rainBlend.Reset();
     D3D11_BLEND_DESC blend{};
@@ -64,48 +61,29 @@ bool Models::CreateRainResources()
         return true;
     };
 
-    // the rings on the ground
-    ComPtr<ID3DBlob> ringBlob;
-    if (!CompileShader(kRainShaderPath, "PSMain", "ps_5_0", ringBlob))
+    // the rings on the ground (their shader: BuildShaders, which logged why when it failed)
+    if (!m_rainPixelShader)
     {
         DL_LOG_ERROR("Models", "the rings of the rain are off: %s did not compile", kRainShaderPath);
     }
-    else if (FAILED(m_device->CreatePixelShader(ringBlob->GetBufferPointer(), ringBlob->GetBufferSize(), nullptr,
-                                                &m_rainPixelShader)) ||
-             !makeBuffer(sizeof(RainRingConstants), m_rainBuffer, "Models.Rain.Rings.CB"))
+    else if (!makeBuffer(sizeof(RainRingConstants), m_rainBuffer, "Models.Rain.Rings.CB"))
     {
-        DL_LOG_ERROR("Models", "the rings of the rain are off: their shader objects failed");
+        DL_LOG_ERROR("Models", "the rings of the rain are off: their constant buffer failed");
         m_rainPixelShader.Reset();
-        m_rainBuffer.Reset();
-    }
-    else
-    {
-        SetDebugName(m_rainPixelShader.Get(), "Models.Rain.Rings.PS");
     }
 
     // the drops
-    ComPtr<ID3DBlob> vsBlob;
-    ComPtr<ID3DBlob> psBlob;
-    if (!CompileShader(kRainDropsShaderPath, "VSMain", "vs_5_0", vsBlob) ||
-        !CompileShader(kRainDropsShaderPath, "PSMain", "ps_5_0", psBlob))
+    if (!m_rainDropVertexShader || !m_rainDropPixelShader)
     {
         DL_LOG_ERROR("Models", "the drops of the rain are off: %s did not compile", kRainDropsShaderPath);
-    }
-    else if (FAILED(m_device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr,
-                                                 &m_rainDropVertexShader)) ||
-             FAILED(m_device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr,
-                                                &m_rainDropPixelShader)) ||
-             !makeBuffer(sizeof(RainDropConstants), m_rainDropBuffer, "Models.Rain.Drops.CB"))
-    {
-        DL_LOG_ERROR("Models", "the drops of the rain are off: their shader objects failed");
         m_rainDropVertexShader.Reset();
         m_rainDropPixelShader.Reset();
-        m_rainDropBuffer.Reset();
     }
-    else
+    else if (!makeBuffer(sizeof(RainDropConstants), m_rainDropBuffer, "Models.Rain.Drops.CB"))
     {
-        SetDebugName(m_rainDropVertexShader.Get(), "Models.Rain.Drops.VS");
-        SetDebugName(m_rainDropPixelShader.Get(), "Models.Rain.Drops.PS");
+        DL_LOG_ERROR("Models", "the drops of the rain are off: their constant buffer failed");
+        m_rainDropVertexShader.Reset();
+        m_rainDropPixelShader.Reset();
     }
     return (m_rainPixelShader && m_rainBuffer) || (m_rainDropVertexShader && m_rainDropPixelShader && m_rainDropBuffer);
 }

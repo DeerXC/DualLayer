@@ -1,0 +1,150 @@
+// ModelsShaders.cpp - every shader of Models in one place: which file, which entry point, which stage; made at Init
+// and again by F5 (ReloadShaders).
+#include "render/ModelsInternal.h"
+
+#include <cstddef>
+#include <utility>
+
+using Microsoft::WRL::ComPtr;
+
+namespace dl
+{
+
+namespace
+{
+
+/// One entry point compiled and made into a shader object; `out` stays empty when either fails (the log says why).
+bool MakeVertexShader(ID3D11Device* device, const char* path, const char* entry, ComPtr<ID3D11VertexShader>& out,
+                      ComPtr<ID3DBlob>* keepBlob = nullptr)
+{
+    ComPtr<ID3DBlob> blob;
+    if (!CompileShader(path, entry, "vs_5_0", blob, "Models"))
+    {
+        return false;
+    }
+    if (FAILED(device->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &out)))
+    {
+        DL_LOG_ERROR("Models", "creating the vertex shader %s of %s failed", entry, path);
+        return false;
+    }
+    if (keepBlob != nullptr)
+    {
+        *keepBlob = blob; // the input layout is checked against the input of the vertex shader
+    }
+    return true;
+}
+
+bool MakePixelShader(ID3D11Device* device, const char* path, const char* entry, ComPtr<ID3D11PixelShader>& out)
+{
+    ComPtr<ID3DBlob> blob;
+    if (!CompileShader(path, entry, "ps_5_0", blob, "Models"))
+    {
+        return false;
+    }
+    if (FAILED(device->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &out)))
+    {
+        DL_LOG_ERROR("Models", "creating the pixel shader %s of %s failed", entry, path);
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
+bool Models::BuildShaders(ShaderSet& out) const
+{
+    // each one on its own, so that the log names every shader that fails, not only the first
+    bool ok = true;
+    ComPtr<ID3DBlob> sceneBlob;
+    ComPtr<ID3DBlob> batchBlob;
+    ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSMain", out.sceneVS, &sceneBlob);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSMain", out.scenePS);
+    ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSBatched", out.batchVS, &batchBlob);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSky", out.skyPS);
+    ok &= MakeVertexShader(m_device.Get(), kRippleShaderPath, "VSMain", out.fullScreenVS);
+    ok &= MakePixelShader(m_device.Get(), kRippleShaderPath, "PSMain", out.ripplePS);
+    ok &= MakePixelShader(m_device.Get(), kLinesShaderPath, "PSMain", out.linesPS);
+    ok &= MakePixelShader(m_device.Get(), kRainShaderPath, "PSMain", out.ringsPS);
+    ok &= MakeVertexShader(m_device.Get(), kRainDropsShaderPath, "VSMain", out.dropsVS);
+    ok &= MakePixelShader(m_device.Get(), kRainDropsShaderPath, "PSMain", out.dropsPS);
+
+    // a vertex is MeshVertex: a position (12 bytes), then a normal (12 bytes)
+    const D3D11_INPUT_ELEMENT_DESC layout[] = {
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(MeshVertex, position), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(MeshVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
+    };
+    // a baked vertex is BatchVertex: position (12 bytes), normal (12), colour (16), parameters (16), the place in the
+    // occlusion map (8)
+    const D3D11_INPUT_ELEMENT_DESC batchLayout[] = {
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(BatchVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
+         0},
+        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(BatchVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, color), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, params), D3D11_INPUT_PER_VERTEX_DATA,
+         0},
+        {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(BatchVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
+    };
+    if (sceneBlob && FAILED(m_device->CreateInputLayout(layout, ARRAYSIZE(layout), sceneBlob->GetBufferPointer(),
+                                                        sceneBlob->GetBufferSize(), &out.sceneLayout)))
+    {
+        DL_LOG_ERROR("Models", "CreateInputLayout failed: the vertex of VSMain and MeshVertex do not match");
+        ok = false;
+    }
+    if (batchBlob && FAILED(m_device->CreateInputLayout(batchLayout, ARRAYSIZE(batchLayout),
+                                                        batchBlob->GetBufferPointer(), batchBlob->GetBufferSize(),
+                                                        &out.batchLayout)))
+    {
+        DL_LOG_ERROR("Models", "CreateInputLayout failed: the vertex of VSBatched and BatchVertex do not match");
+        ok = false;
+    }
+    return ok;
+}
+
+void Models::UseShaders(ShaderSet& set)
+{
+    m_vertexShader = std::move(set.sceneVS);
+    m_pixelShader = std::move(set.scenePS);
+    m_inputLayout = std::move(set.sceneLayout);
+    m_batchVertexShader = std::move(set.batchVS);
+    m_batchLayout = std::move(set.batchLayout);
+    m_skyPixelShader = std::move(set.skyPS);
+    m_rippleVertexShader = std::move(set.fullScreenVS);
+    m_ripplePixelShader = std::move(set.ripplePS);
+    m_linePixelShader = std::move(set.linesPS);
+    m_rainPixelShader = std::move(set.ringsPS);
+    m_rainDropVertexShader = std::move(set.dropsVS);
+    m_rainDropPixelShader = std::move(set.dropsPS);
+    SetDebugName(m_vertexShader.Get(), "Models.VS");
+    SetDebugName(m_pixelShader.Get(), "Models.PS");
+    SetDebugName(m_inputLayout.Get(), "Models.InputLayout");
+    SetDebugName(m_batchVertexShader.Get(), "Models.Batch.VS");
+    SetDebugName(m_batchLayout.Get(), "Models.Batch.InputLayout");
+    SetDebugName(m_skyPixelShader.Get(), "Models.Sky.PS");
+    SetDebugName(m_rippleVertexShader.Get(), "Models.Ripple.VS");
+    SetDebugName(m_ripplePixelShader.Get(), "Models.Ripple.PS");
+    SetDebugName(m_linePixelShader.Get(), "Models.Lines.PS");
+    SetDebugName(m_rainPixelShader.Get(), "Models.Rain.Rings.PS");
+    SetDebugName(m_rainDropVertexShader.Get(), "Models.Rain.Drops.VS");
+    SetDebugName(m_rainDropPixelShader.Get(), "Models.Rain.Drops.PS");
+}
+
+bool Models::ReloadShaders()
+{
+    if (!m_device)
+    {
+        return false;
+    }
+    // all or nothing: a half-new set (a new vertex shader with an old pixel shader) could disagree on what passes
+    // between them, so one error keeps every old shader
+    ShaderSet set;
+    if (!BuildShaders(set))
+    {
+        DL_LOG_WARN("Models", "F5: a shader did not compile; the old shaders stay (the error is above)");
+        return false;
+    }
+    UseShaders(set);
+    DL_LOG_INFO("Models", "F5: the shaders are compiled again");
+    return true;
+}
+
+} // namespace dl

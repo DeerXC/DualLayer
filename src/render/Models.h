@@ -110,6 +110,9 @@ class Models
     /// its size changed. [lines] (render/LineSettings.h) is read with it. Call it after Init and again when F5 reloads
     /// the config.
     void LoadLighting(const Config& config);
+    /// F5: compiles every shader of shaders/ again and uses the new ones. All or nothing: when one does not compile,
+    /// the log has the compiler's message, every old shader stays and the result is false.
+    bool ReloadShaders();
     void SetLighting(const LightingSettings& settings);
     /// The timer that measures the parts of the frame. BORROWS: it must outlive the models; nullptr: none.
     void SetTimer(GpuTimer* timer)
@@ -260,6 +263,13 @@ class Models
 
     struct FrameConstants; ///< cbuffer Frame of shaders/models.hlsl (render/ModelsInternal.h)
     struct Picture;        ///< what the passes of one picture share (render/ModelsInternal.h)
+    struct ShaderSet;      ///< every shader object and input layout of Models (render/ModelsInternal.h)
+
+    /// Compiles and makes every shader (render/ModelsShaders.cpp). True when all of them worked; what worked is in
+    /// `out` either way.
+    bool BuildShaders(ShaderSet& out) const;
+    /// Puts the shaders of `set` in place of the current ones.
+    void UseShaders(ShaderSet& set);
 
     struct GpuMesh
     {
