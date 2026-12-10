@@ -7,7 +7,8 @@
 // when its weight has died away; a clamber comes from any state and gives way to the ground. The fades: a change
 // shows at first exactly the pose shown before it (no pop), half way the pose is half way, at the end the new state's
 // pose; a change in the middle of a fade starts from what was shown then; the IK's weight fades the same way; the dip
-// of a landing comes in with the landing and goes out with the fade into the ground. The poses built in code: the
+// of a landing comes in with the landing and goes out with the fade into the ground. A clip played once starts at its
+// sync frame (the take-off) and holds its last frame. The poses built in code: the
 // thigh bent forward puts the knee in front, the arms turned down bring the hands below the shoulders; the air pose
 // without clips draws the knees up while rising and lets them down while falling, with no rise.
 // Returns 1 when a check fails.
@@ -188,6 +189,24 @@ dl::SkinModel Body()
     return model;
 }
 
+void TestOnce()
+{
+    // a clip of one joint turned 0, 0.1, 0.2, 0.3 round Y, starting at frame 1 (the take-off)
+    dl::SkinClip clip;
+    clip.frames = 4;
+    clip.fps = 10.0f;
+    clip.syncFrame = 1.0f;
+    clip.joints = {0};
+    clip.rise = {0.0f, 0.0f, 0.0f, 0.0f};
+    for (int f = 0; f < 4; ++f)
+    {
+        clip.turns.push_back(OneTurn(0.1f * static_cast<float>(f)).turns[0]);
+    }
+    CHECK(Near(AngleOf(dl::SampleClipOnce(clip, 0.0f, 1)), 0.1f));   // from the take-off
+    CHECK(Near(AngleOf(dl::SampleClipOnce(clip, 0.15f, 1)), 0.25f)); // slerped between frames 2 and 3
+    CHECK(Near(AngleOf(dl::SampleClipOnce(clip, 9.0f, 1)), 0.3f));   // held on the last frame, not looped
+}
+
 void TestPoses()
 {
     const dl::SkinModel model = Body();
@@ -218,6 +237,7 @@ int main()
 {
     TestTransitions();
     TestFades();
+    TestOnce();
     TestPoses();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

@@ -157,6 +157,13 @@ class Gait(unittest.TestCase):
                     places[f, k] = (0, 0.2, -0.5 + (g - 10) * 0.1)
         self.assertAlmostEqual(clips.ground_speed(places, 10.0), 1.0, places=6)
 
+    def test_take_off_after_the_crouch(self):
+        # the hips sink (a crouch) and rise; the foot lifts a little in the crouch (under the band), then leaves
+        rise = [0.0, -0.1, -0.2, -0.1, 0.1, 0.2, 0.1, 0.0]
+        foot = [0.1, 0.11, 0.105, 0.11, 0.2, 0.4, 0.2, 0.1]
+        self.assertEqual(clips.take_off(rise, foot), 4)
+        self.assertEqual(clips.take_off([0.0, 0.0], [0.1, 0.1]), 0)   # never leaves: from the start
+
 
 class File(unittest.TestCase):
     def test_round_trip(self):

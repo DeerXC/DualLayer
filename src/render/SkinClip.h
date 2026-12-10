@@ -68,8 +68,8 @@ struct ClipPose
 /// slerped, the last frame running on into the first. `jointCount` is the model's number of joints.
 ClipPose SampleClip(const SkinClip& clip, float cycle, std::size_t jointCount);
 
-/// A clip played once (the jump): the frame at `seconds` from its first frame, slerped as SampleClip, held on its last
-/// frame when the time has run past the end.
+/// A clip played once (the jump): the frame at `seconds` from its sync frame (the take-off the cooker found), slerped
+/// as SampleClip, held on its last frame when the time has run past the end.
 ClipPose SampleClipOnce(const SkinClip& clip, float seconds, std::size_t jointCount);
 
 /// a to b by t (0 .. 1): every turn slerped, the rise in a straight line.

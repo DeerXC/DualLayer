@@ -9,9 +9,10 @@ Use:    1. .\\tools\\blender.ps1 -Script tools/skin/clipdump.py -ScriptArgs buil
         The clips and the cooked file stay out of the repository (Mixamo's terms; decided 2026-12-10).
 Clips:  CLIPS below names the clips the game blends (idle, walk, run, and a sprint when Sprint.fbx is there: save
         Mixamo's sprint, In Place, Without Skin, 30 fps, under that name) and the file each is read from. The air's
-        clips are optional too: Jump.fbx (played once from the take-off: trim it on Mixamo to start as the feet leave
-        the ground) and "Falling Idle.fbx" (a loop); without them the game builds the air's poses in code
-        (src/render/ClipStates.h).
+        clips are optional too: Jump.fbx (Mixamo's "Jump", Jumping In Place) and "Falling Idle.fbx" (a loop); without
+        them the game builds the air's poses in code (src/render/ClipStates.h). The jump is played once from its
+        take-off, which the cooker finds and writes as the clip's sync frame (take_off below): the crouch before it
+        belongs to the ground, where the body has not yet left it.
 
 The retarget (both skeletons rest in a T-pose; their joints' axes differ):
     A Mixamo bone and the VRM joint it drives (JOINT_MAP) have different axes at rest, so a local rotation cannot be
@@ -59,10 +60,12 @@ import cook  # noqa: E402
 
 MAGIC, VERSION = b"DLCL", 1
 NAME_BYTES = 32
-# name, file, is a gait, may be missing
-CLIPS = (("idle", "Breathing Idle", False, False), ("walk", "Standard Walk", True, False), ("run", "Running", True, False),
-         ("sprint", "Sprint", True, True), ("jump", "Jump", False, True), ("fall", "Falling Idle", False, True))
+# name, file, kind (gait: a loop with a length; loop: a loop in place; once: played from its take-off), may be missing
+CLIPS = (("idle", "Breathing Idle", "loop", False), ("walk", "Standard Walk", "gait", False),
+         ("run", "Running", "gait", False), ("sprint", "Sprint", "gait", True), ("jump", "Jump", "once", True),
+         ("fall", "Falling Idle", "loop", True))
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
+TAKE_OFF = 0.02             # metres: the lower foot this far over its height in the first frame has left the ground
 BLENDER_TO_GAME = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])   # column vectors: p' = C p
 
 # Mixamo bone (without "mixamorig:") -> VRM 1.0 humanoid joint
@@ -215,10 +218,34 @@ def ground_speed(places, fps):
     return float(np.median(speeds)) if speeds else 0.0
 
 
-def cook_clip(joints, dump, is_gait):
+def take_off(rise, low_foot):
+    """The frame a jump leaves the ground: after the deepest crouch of the hips (rise[f], before their highest point),
+    the first frame where the lower foot (low_foot[f], model space) is TAKE_OFF over its height in the first frame.
+    0 when there is none."""
+    rise = np.asarray(rise)
+    low_foot = np.asarray(low_foot)
+    crouch = int(np.argmin(rise[:int(np.argmax(rise)) + 1]))
+    for f in range(crouch, len(rise)):
+        if low_foot[f] > low_foot[0] + TAKE_OFF:
+            return f
+    return 0
+
+
+def lower_foot(joints, turns, rise):
+    """The height of the lower ankle in every frame (model space)."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    feet = [index["leftFoot"], index["rightFoot"]]
+    return [model_places(joints, t, r)[feet][:, 1].min() for t, r in zip(turns, rise)]
+
+
+def cook_clip(joints, dump, kind):
     bones, frames = source_bones(dump)
     turns, rise, driven = retarget(joints, bones, frames)
-    loop, sync = gait(joints, turns, rise, dump["fps"]) if is_gait else (0.0, 0)
+    loop, sync = 0.0, 0
+    if kind == "gait":
+        loop, sync = gait(joints, turns, rise, dump["fps"])
+    elif kind == "once":
+        sync = take_off(rise, lower_foot(joints, turns, rise))
     quats = []
     for frame_turns in turns:
         q = [quaternion_of(frame_turns[j]) for j in driven]
@@ -277,15 +304,15 @@ def main():
     args = ap.parse_args()
     joints = cook.read_dls(args.character)["joints"]
     clips = []
-    for name, stem, is_gait, optional in CLIPS:
+    for name, stem, kind, optional in CLIPS:
         path = pathlib.Path(args.dumps) / (stem + ".json")
         if not path.exists() and optional:
-            print("clips: no %s (%s); %s" % (name, path.name, "the game runs faster in the run instead" if is_gait
+            print("clips: no %s (%s); %s" % (name, path.name, "the game runs faster in the run instead" if kind == "gait"
                                               else "the game builds that pose in code"))
             continue
         if not path.exists():
             raise ClipError("%s: missing (run tools/skin/clipdump.py first)" % path)
-        c = cook_clip(joints, json.loads(path.read_text()), is_gait)
+        c = cook_clip(joints, json.loads(path.read_text()), kind)
         clips.append((name, c))
         speed = c["loop"] * c["fps"] / c["frames"]
         print("clips: %s from %s, %d frames, %d tracks, %.2f m a loop (%.2f m/s), starts at frame %d"

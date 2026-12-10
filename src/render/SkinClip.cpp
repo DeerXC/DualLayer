@@ -247,9 +247,10 @@ ClipPose SampleClipOnce(const SkinClip& clip, float seconds, std::size_t jointCo
     {
         return SampleClip(clip, 0.0f, jointCount);
     }
-    // the place in frames, held at the last frame: as a cycle of the loop (SampleClip counts from the sync frame)
+    // the place in frames from the sync frame, held at the last frame: as a cycle of the loop (SampleClip counts from
+    // the sync frame too)
     const float frames = static_cast<float>(clip.frames);
-    const float at = std::clamp(seconds * clip.fps, 0.0f, frames - 1.0f);
+    const float at = std::clamp(clip.syncFrame + std::max(0.0f, seconds) * clip.fps, clip.syncFrame, frames - 1.0f);
     return SampleClip(clip, (at - clip.syncFrame) / frames, jointCount);
 }
 
