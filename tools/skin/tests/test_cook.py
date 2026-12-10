@@ -214,6 +214,13 @@ class Files(unittest.TestCase):
         with self.assertRaises(cook.CookError):
             cook.cook(tiny_tall(self.folder.name), scale=0.01)
 
+    def test_shared_vertices_cooked_once(self):
+        cooked, _ = cook.cook(two_on_one(self.folder.name))
+        self.assertEqual(len(cooked["positions"]), 6)                # 7 shared, 6 used; not 7 per primitive
+        self.assertEqual(len(cooked["indices"]), 6)
+        corners = cooked["positions"][cooked["indices"]]
+        np.testing.assert_allclose(np.sort(corners[:, 1]), [0, 0, 0, 0, 1, 1.5], atol=1e-6)
+
 
 def tiny_tall(folder, extensions=None, weights=None):
     """tiny() with the triangle 1 m tall (y) and 0.5 m deep (z), so the height check passes."""
@@ -223,6 +230,24 @@ def tiny_tall(folder, extensions=None, weights=None):
     w = glb.Writer()
     w.js, w.blob = js, bytearray(binary)
     js["meshes"][0]["primitives"][0]["attributes"]["POSITION"] = w.array(pos, "VEC3", glb.FLOAT)
+    w.save(path)
+    return path
+
+
+def two_on_one(folder):
+    """tiny_tall() made into two primitives on one shared vertex array of 7, the last one unused (as VRoid does)."""
+    path = tiny_tall(folder)
+    js, binary = glb.read(path)
+    pos = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0.5], [2, 0, 0], [3, 0, 0], [2, 1.5, 0.5], [0, 0.5, 0]], np.float32)
+    w = glb.Writer()
+    w.js, w.blob = js, bytearray(binary)
+    attrs = {"POSITION": w.array(pos, "VEC3", glb.FLOAT),
+             "NORMAL": w.array(np.tile([0.0, 0.0, 1.0], (7, 1)), "VEC3", glb.FLOAT),
+             "JOINTS_0": w.array(np.zeros((7, 4)), "VEC4", glb.USHORT),
+             "WEIGHTS_0": w.array(np.tile([1.0, 0, 0, 0], (7, 1)), "VEC4", glb.FLOAT)}
+    js["meshes"][0]["primitives"] = [
+        {"attributes": attrs, "indices": w.array(np.array([[0], [1], [2]]), "SCALAR", glb.UINT)},
+        {"attributes": attrs, "indices": w.array(np.array([[3], [4], [5]]), "SCALAR", glb.UINT)}]
     w.save(path)
     return path
 

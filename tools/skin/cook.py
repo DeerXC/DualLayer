@@ -236,7 +236,12 @@ def cook(path, scale=1.0):
             wgt = glb.accessor(js, binary, attrs["WEIGHTS_0"]).astype(np.float64)
             idx = (glb.accessor(js, binary, prim["indices"]).astype(np.int64).reshape(-1, 3) if "indices" in prim
                    else np.arange(len(pos)).reshape(-1, 3))
-            pieces.setdefault(prim.get("material", -1), []).append((pos, nrm, uv, remap[jnt], wgt, idx))
+            # VRoid primitives share one vertex array per mesh: keep only the vertices this primitive's
+            # indices use, and number them again from 0 (searchsorted finds each index in the sorted list).
+            used = np.unique(idx)
+            idx = np.searchsorted(used, idx)
+            pieces.setdefault(prim.get("material", -1), []).append(
+                (pos[used], nrm[used], uv[used], remap[jnt[used]], wgt[used], idx))
 
     out_mats, parts = [], []
     positions, normals, uvs, joint_ids, weights, indices = [], [], [], [], [], []
