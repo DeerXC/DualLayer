@@ -1,4 +1,4 @@
-// ModelsMeshes.cpp - the shapes, the figure, the baked town and its occlusion map on the GPU.
+// ModelsMeshes.cpp - the shapes, the baked town and its occlusion map on the GPU.
 #include "render/ModelsInternal.h"
 
 #include <algorithm>
@@ -22,95 +22,6 @@ bool Models::CreateMeshes(int segments)
     return CreateGpuMesh(Shape::Cube, MakeCube()) && CreateGpuMesh(Shape::Sphere, MakeSphere(segments)) &&
            CreateGpuMesh(Shape::Cylinder, MakeCylinder(segments)) &&
            CreateGpuMesh(Shape::Torus, MakeTorus(segments, scene::kTorusMajor, scene::kTorusMinor));
-}
-
-// The meshes of the figure change every frame: DYNAMIC buffers of a fixed size, written with MAP_WRITE_DISCARD at the
-// start of Draw (UploadFigures). They are made once; a slot that has nothing to draw has an index count of 0.
-bool Models::CreateFigureBuffers()
-{
-    for (int slot = 0; slot < scene::kFigureShapes; ++slot)
-    {
-        GpuMesh fresh;
-        D3D11_BUFFER_DESC desc{};
-        desc.Usage = D3D11_USAGE_DYNAMIC;
-        desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
-        desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-        desc.ByteWidth = static_cast<UINT>(scene::kFigureVertexCap * sizeof(MeshVertex));
-        HRESULT hr = m_device->CreateBuffer(&desc, nullptr, &fresh.vertexBuffer);
-        if (SUCCEEDED(hr))
-        {
-            desc.BindFlags = D3D11_BIND_INDEX_BUFFER;
-            desc.ByteWidth = static_cast<UINT>(scene::kFigureIndexCap * sizeof(std::uint32_t));
-            hr = m_device->CreateBuffer(&desc, nullptr, &fresh.indexBuffer);
-        }
-        if (FAILED(hr))
-        {
-            DL_LOG_ERROR("Models", "buffers of the figure failed (0x%08X)", static_cast<unsigned>(hr));
-            return false;
-        }
-        fresh.indexCount = 0;
-        const auto at = static_cast<std::size_t>(scene::ShapeKind::Figure0) + static_cast<std::size_t>(slot);
-        m_meshes[at] = std::move(fresh);
-    }
-    return true;
-}
-
-void Models::SetFigure(int slot, const void* vertices, int vertexCount, const std::uint32_t* indices, int indexCount)
-{
-    if (slot < 0 || slot >= scene::kFigureShapes)
-    {
-        return;
-    }
-    FigureCopy& copy = m_figure[static_cast<std::size_t>(slot)];
-    copy.dirty = true;
-    copy.vertices.clear();
-    copy.indices.clear();
-    if (vertices == nullptr || indices == nullptr || vertexCount <= 0 || indexCount < 3)
-    {
-        return; // nothing to draw: the slot is emptied
-    }
-    if (vertexCount > scene::kFigureVertexCap || indexCount > scene::kFigureIndexCap)
-    {
-        DL_LOG_WARN("Models", "figure %d is too big (%d vertices, %d indices): not drawn", slot, vertexCount,
-                    indexCount);
-        return;
-    }
-    copy.vertices.resize(static_cast<std::size_t>(vertexCount));
-    std::memcpy(copy.vertices.data(), vertices, static_cast<std::size_t>(vertexCount) * sizeof(MeshVertex));
-    copy.indices.assign(indices, indices + indexCount);
-}
-
-void Models::UploadFigures(ID3D11DeviceContext* context)
-{
-    for (int slot = 0; slot < scene::kFigureShapes; ++slot)
-    {
-        FigureCopy& copy = m_figure[static_cast<std::size_t>(slot)];
-        if (!copy.dirty)
-        {
-            continue;
-        }
-        copy.dirty = false;
-        GpuMesh& mesh = m_meshes[static_cast<std::size_t>(scene::ShapeKind::Figure0) + static_cast<std::size_t>(slot)];
-        mesh.indexCount = 0;
-        if (!mesh.vertexBuffer || !mesh.indexBuffer || copy.vertices.empty() || copy.indices.empty())
-        {
-            continue;
-        }
-        D3D11_MAPPED_SUBRESOURCE map{};
-        if (FAILED(context->Map(mesh.vertexBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
-        {
-            continue;
-        }
-        std::memcpy(map.pData, copy.vertices.data(), copy.vertices.size() * sizeof(MeshVertex));
-        context->Unmap(mesh.vertexBuffer.Get(), 0);
-        if (FAILED(context->Map(mesh.indexBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
-        {
-            continue;
-        }
-        std::memcpy(map.pData, copy.indices.data(), copy.indices.size() * sizeof(std::uint32_t));
-        context->Unmap(mesh.indexBuffer.Get(), 0);
-        mesh.indexCount = static_cast<UINT>(copy.indices.size());
-    }
 }
 
 // A mesh that never changes is IMMUTABLE: the GPU gets the data once and the CPU can never touch it again.

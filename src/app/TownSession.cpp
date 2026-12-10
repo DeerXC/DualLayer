@@ -387,7 +387,6 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_safe = m_town.spawn;
     m_eyeFollow.Reset(m_player.Eye().y);
     m_avatarYaw = m_town.spawnYaw;
-    m_avatarMotion.Reset(m_avatarYaw);
     m_collide = m_config.GetBool("collision", "enabled", true);
     m_walk = m_config.GetBool("player", "walk", true);
     m_wasWalking = m_walk && m_collide;
@@ -913,7 +912,6 @@ void TownSession::WalkAndUse(const Frame& frame)
         const float error = std::remainder(targetYaw - m_avatarYaw, 6.2831853f);
         m_avatarYaw += error * (1.0f - std::exp(-22.0f * frame.dt));
     }
-    m_avatarMotion.Update(m_player, m_avatarYaw, frame.dt);
     if (frame.usePressed && !sinking)
     {
         HandleUse(m_town, m_things, m_traces, m_lantern, m_moments, m_plain, m_player, m_camera, frame.solidLayer, m_notebook,
@@ -975,7 +973,6 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
         DL_LOG_INFO("Stage", "%s: done in the past", m_town.things[static_cast<std::size_t>(m_shove.Thing())].name.c_str());
     }
     m_avatarYaw = std::atan2(m_shove.Axis().x, m_shove.Axis().z);
-    m_avatarMotion.Update(m_player, m_avatarYaw, frame.dt);
     return true;
 }
 
@@ -1003,9 +1000,7 @@ void TownSession::ReturnFromFall(const Frame& frame)
         m_landDip = 0.0f;
         m_boom = 0.0f;
         m_eyeFollow.Reset(m_player.Eye().y);
-        m_avatarMotion.Reset(m_avatarYaw);
         m_gaitSpeed = 0.0f;
-        m_gaitPhase = 0.0f;
         m_stood = 0.0f;
         if (!frame.resetPressed)
         {
@@ -1118,7 +1113,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         o.layerMask = scene::kLayerBoth;
         table[drawn++] = o;
     }
-    // the hand of the avatar (the beam of H starts there)
+    // the beam of H starts at a fixed place ahead of the right shoulder
     const float sy = std::sin(m_avatarYaw);
     const float cy = std::cos(m_avatarYaw);
     const Vec3 feet = m_player.Feet();
@@ -1126,22 +1121,17 @@ void TownSession::BuildDrawTable(const Frame& frame)
                    feet.z}; // where the light of the lantern is: in the hand, else over the feet (first person)
     const Vec3 hand{feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
     drawn = m_guidance.AddDraw(table, drawn, kDrawCapacity, m_clock, hand);
-    bool skinShown = false; // --player-skin: the cooked traveller is seen (third person)
+    bool skinShown = false; // the cooked traveller is seen (third person)
     if (frame.orbit)
     {
         const float travel = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
         const float walkSpeed = m_player.GetSettings().walkSpeed;
         // Use actual travel rather than requested velocity, so pushing into a wall does not animate a run.
         const float moved = frame.dt > 0.0f && travel <= 2.0f * walkSpeed * frame.dt ? travel : 0.0f;
-        // the speed on the ground that the legs run at, and the phase of the gait: it goes on by the metres that the
-        // body moved, so that a foot on the ground stays where it is (scene/Avatar.h)
+        // the speed on the ground that the legs run at, smoothed
         const float speedNow = frame.dt > 0.0f && m_player.Grounded() ? moved / frame.dt : 0.0f;
         m_gaitSpeed += (speedNow - m_gaitSpeed) * (1.0f - std::exp(-14.0f * frame.dt));
-        if (m_player.Grounded())
-        {
-            m_gaitPhase = town::AdvanceGait(m_gaitPhase, moved, std::max(m_gaitSpeed, speedNow));
-        }
-        // --player-skin with clips: the clips move on by the same metres on the ground (none in the air); the speed the
+        // with clips: the clips move on by the same metres on the ground (none in the air); the speed the
         // gaits are weighed at is held in the air, so a landing comes down in the stride it left with
         if (m_gpu.playerSkinIndex >= 0)
         {
@@ -1167,13 +1157,15 @@ void TownSession::BuildDrawTable(const Frame& frame)
         }
         if (m_boom >= 0.85f && m_gpu.playerSkinIndex >= 0)
         {
-            // --player-skin: the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below); here only the
-            // lantern, hung from its right hand, swaying a little and trailing a run as the built one's does
+            // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below); here only the lantern, hung
+            // from its right hand, swaying a little and trailing back the faster the body runs, up to its sprint
             skinShown = true;
             if (m_lantern.Carried())
             {
                 const Vec3 hook = m_gpu.PlayerGrip(feet, m_avatarYaw);
-                const float tilt = 0.10f * std::clamp(m_gaitSpeed / town::kSprintRef, 0.0f, 1.0f) +
+                const Player::Settings& pace = m_player.GetSettings();
+                const float sprint = pace.walkSpeed * pace.sprintMultiplier;
+                const float tilt = 0.10f * std::clamp(m_gaitSpeed / sprint, 0.0f, 1.0f) +
                                    0.03f * std::sin(m_clock * 1.7f);
                 Vec3 flameBase{};
                 const int before = drawn;
@@ -1183,19 +1175,6 @@ void TownSession::BuildDrawTable(const Frame& frame)
                 {
                     drawn = town::AddFlame(table, drawn, kDrawCapacity, flameBase, m_guidance.FlameFrom(feet), m_clock);
                 }
-            }
-        }
-        else if (m_boom >= 0.85f)
-        {
-            const town::Flame flame = m_guidance.FlameFrom(feet);
-            drawn = town::AddTownAvatar(table, drawn, kDrawCapacity, m_player, m_avatarYaw, m_gaitPhase, m_gaitSpeed,
-                                        m_lantern.Carried(), &flame, m_guidance.Raise(), m_clock, &lanternAt,
-                                        &m_avatarMotion.Get(), &m_figure);
-            for (int slot = 0; slot < town::kFigureSlots; ++slot)
-            {
-                const figure::Batch& batch = m_figure.batch[static_cast<std::size_t>(slot)];
-                m_gpu.models.SetFigure(slot, batch.v.data(), static_cast<int>(batch.v.size()), batch.i.data(),
-                                       static_cast<int>(batch.i.size()));
             }
         }
     }

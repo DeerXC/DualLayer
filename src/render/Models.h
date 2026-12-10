@@ -215,13 +215,6 @@ class Models
         }
     }
 
-    /// The mesh of one of the figure shapes (scene::ShapeKind::Figure0 + slot, scene/Avatar.h): triangles whose
-    /// vertices are already in the world. COPIED; it is put on the GPU at the start of the next Draw. A slot with no
-    /// triangles (or more than scene::kFigureVertexCap vertices or kFigureIndexCap indices: it is dropped and the log
-    /// says so) draws nothing. Call it every frame that the figure changes.
-    /// `vertices` are `vertexCount` vertices of 24 bytes each (the layout of MeshVertex: a place, then a unit normal).
-    void SetFigure(int slot, const void* vertices, int vertexCount, const std::uint32_t* indices, int indexCount);
-
     /// Fixed geometry that is not made of boxes (the polygons of the town: scene/Town.h), baked by its owner: the static
     /// batch of `layer`, sorted into squares of `cellSize` metres (0: one square, nothing culled) and put on the GPU.
     /// Nothing of it is kept on the CPU but its squares: call it after Init, and again after a new device (Gpu::Init
@@ -323,8 +316,6 @@ class Models
     };
 
     bool CreateMeshes(int segments);
-    bool CreateFigureBuffers();
-    void UploadFigures(ID3D11DeviceContext* context);
     bool UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* vertexName, const char* indexName);
     bool CreateGpuMesh(Shape shape, const MeshData& data);
     bool CreateStates();
@@ -427,14 +418,6 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_shadowSampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_shadowRaster;
     std::array<GpuMesh, kShapeCount> m_meshes;
-    /// The figure that the owner gave (SetFigure): kept on the CPU until it is uploaded (and for a new device).
-    struct FigureCopy
-    {
-        std::vector<MeshVertex> vertices;
-        std::vector<std::uint32_t> indices;
-        bool dirty = false;
-    };
-    std::array<FigureCopy, scene::kFigureShapes> m_figure;
     // ---- the static batch: one mesh per layer
     std::array<GpuMesh, 2> m_batch;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_batchVertexShader;

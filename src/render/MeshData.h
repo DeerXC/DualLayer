@@ -56,7 +56,7 @@ MeshData MakeCylinder(int segments);
 MeshData MakeTorus(int segments, float majorRadius, float minorRadius);
 
 // ---- shapes with a place in a texture, for the models drawn with a material (render/Material.h). A vertex of its own
-// (not a uv added to MeshVertex): the shapes above, the figure and their buffers stay as they are, and the skinned vertex
+// (not a uv added to MeshVertex): the shapes above and their buffers stay as they are, and the skinned vertex
 // of the characters will be a third kind anyway.
 struct TexturedVertex
 {

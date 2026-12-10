@@ -395,24 +395,6 @@ void TestFlameObjects()
     CHECK(w.lantern.AddDraw(lamp, 0, 40, &f, 0.0f) == tn::kLanternPlacedObjects + tn::kFlameObjects);
     CHECK(w.lantern.AddDraw(lamp, 0, tn::kLanternPlacedObjects, &f, 0.0f) ==
           tn::kLanternPlacedObjects); // no room for the flame: the lantern alone
-    // the avatar carries it, and the arm goes up with the lantern
-    dl::Player player;
-    SceneObject avatar[128] = {};
-    dl::Vec3 lampLow{};
-    dl::Vec3 lampHigh{};
-    tn::TravellerMesh mesh;
-    // (a body that was never put on a floor is in the air: the figure is told that it stands)
-    tn::AvatarMotion onTheGround;
-    onTheGround.air = 0.0f;
-    const int plain = tn::AddTownAvatar(avatar, 0, 128, player, 0.0f, 0.0f, 0.0f, true, nullptr, 0.0f, 0.0f, &lampLow,
-                                        &onTheGround, &mesh);
-    CHECK(plain == tn::kFigureSlots + tn::kLanternModelObjects);
-    const int with =
-        tn::AddTownAvatar(avatar, 0, 128, player, 0.0f, 0.0f, 0.0f, true, &f, 1.0f, 0.0f, &lampHigh, &onTheGround,
-                          &mesh);
-    CHECK(with == plain + tn::kFlameObjects && lampHigh.y > lampLow.y + 0.3f);
-    CHECK(tn::AddTownAvatar(avatar, 0, 128, player, 0.0f, 0.0f, 0.0f, false, &f, 1.0f, 0.0f, nullptr,
-                            &onTheGround, &mesh) == tn::kFigureSlots); // nothing in the hand: no flame
 }
 
 } // namespace

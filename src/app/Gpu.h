@@ -44,9 +44,9 @@ struct Gpu
     SkinModel skinFigure;       ///< the test figure as read (its joints are posed on the CPU every frame)
     int skinFigureIndex = -1;   ///< its number in Models; -1: none
     float skinFigurePlace[4] = {0, 0, 0, 0}; ///< x, y, z (metres) and yaw (radians) beside the start
-    std::string playerSkinFile; ///< --player-skin: a cooked character is the traveller; empty: the CPU-built one
+    std::string playerSkinFile; ///< --player-skin: the traveller's cooked character; empty: [player] skin of the config
     SkinModel playerSkin;       ///< that character as read
-    int playerSkinIndex = -1;   ///< its number in Models; -1: the traveller is the CPU-built figure (scene/Avatar.h)
+    int playerSkinIndex = -1;   ///< its number in Models; -1: neither it nor the test figure could be read (no traveller)
     std::vector<Affine> playerSkinPose; ///< its skinning matrices: the base pose (RelaxedPose) from Init, the clips' each frame
     ClipGait playerGait;        ///< its clips (the .dla beside the .dls, tools/skin/clips.py); not Ready: the base pose
     ClipStates playerStates;    ///< ground, air, landing, clamber, and the cross-fades between them ([motion])
@@ -74,12 +74,12 @@ struct Gpu
         float yaw = 0.0f;           ///< its heading (as PlacePlayerSkin)
         FloorProbe floor;           ///< the floor of the town under a point (the foot IK)
     };
-    /// --player-skin with clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
+    /// With clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
     /// cross-faded from the last, sets the feet on the floor (render/FootIk.h), and moves the grip with the right hand.
-    /// Call it before PlayerGrip and PlacePlayerSkin. Nothing without the flag or without clips (the base pose stays).
+    /// Call it before PlayerGrip and PlacePlayerSkin. Nothing without clips (the base pose stays).
     void AnimatePlayerSkin(const PlayerMotion& motion);
-    /// --player-skin: the cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
-    /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing without the flag.
+    /// The cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
+    /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing when no traveller was read.
     void PlacePlayerSkin(const Vec3& feet, float yaw, bool shown);
     /// Where the lantern's hook is in the world for the traveller placed so (PlacePlayerSkin).
     Vec3 PlayerGrip(const Vec3& feet, float yaw) const;

@@ -47,7 +47,7 @@ void Models::DrawObject(ID3D11DeviceContext* context, const SceneObject& object,
     const GpuMesh& mesh = m_meshes[static_cast<std::size_t>(object.shape)];
     if (!mesh.vertexBuffer || !mesh.indexBuffer || mesh.indexCount == 0)
     {
-        return; // (a figure that has nothing to draw has an index count of 0)
+        return;
     }
     // World = Scale * Rotation * Translation: first the size, then the tilt and the turn, then the place (row vectors:
     // read left to right)

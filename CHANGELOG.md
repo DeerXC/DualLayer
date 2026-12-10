@@ -52,6 +52,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Three paces: walk (Ctrl turns it on and off), jog, sprint (Shift); an optional sprint clip** (2026-12-10, docs/BUILD.md Keys, src/scene/Player.h, src/render/SkinClip.h)
 - **The sprint clip; each pace shows its own clip (the blend anchored at the paces); sprint 6.0 m/s** (2026-12-10, ARCHITECTURE Skinned characters, config/default.ini)
 - **The traveller's states (ground, air, landing, clamber) cross-faded over the clips, and two-bone foot IK on steps** (2026-12-10, ARCHITECTURE Skinned characters, src/render/ClipStates.h, src/render/FootIk.h)
+- **The cooked traveller is the default ([player] skin), the test figure stands in when it is missing; the figure built on the CPU removed** (2026-12-10, ARCHITECTURE Skinned characters, src/app/Gpu.cpp)
 - **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)

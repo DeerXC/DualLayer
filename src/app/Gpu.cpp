@@ -92,9 +92,10 @@ void AddMaterialTest(Models& models, const town::TownData& town)
                 cube.position[1], cube.position[2]);
 }
 
-constexpr char kSkinTestFile[] = "data/test/figure.dls";
+constexpr char kSkinTestFile[] = "data/test/figure.dls"; // committed: the traveller when the cooked one is missing
+constexpr char kPlayerSkinFile[] = "build/skin/player.dls"; // [player] skin when the config has none
 constexpr float kSwayRadians = 0.35f; // how far each joint of the test figure sways
-// the traveller's base pose (--player-skin without clips): the upper arms 70 degrees down from the T-pose, so the
+// the traveller's base pose (without clips): the upper arms 70 degrees down from the T-pose, so the
 // hands hang beside the thighs clear of the clothes, and the elbows a little bent, as a body at ease holds them
 constexpr float kArmDownRadians = 70.0f * 3.14159265f / 180.0f;
 constexpr float kElbowBendRadians = 12.0f * 3.14159265f / 180.0f;
@@ -247,69 +248,79 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
                         skinFigure.vertices.size(), skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]);
         }
     }
-    // --player-skin: the cooked character is the traveller, in its base pose until its clips move it; read again after a lost device. A file
-    // that cannot be read leaves the CPU-built traveller, and the log says why
+    // the traveller: the cooked character of --player-skin, else [player] skin, in its base pose until its clips move
+    // it; read again after a lost device. The model and its Mixamo clips are never committed, so a fresh clone has
+    // neither: then the committed test figure stands in, and the log says how to cook the real one
     playerSkinIndex = -1;
-    if (!playerSkinFile.empty())
+    const std::string wanted =
+        !playerSkinFile.empty() ? playerSkinFile : config.GetString("player", "skin", kPlayerSkinFile);
+    std::string skinError;
+    std::string travellerFile = wanted;
+    bool skinRead = ReadSkinModel(travellerFile, playerSkin, skinError);
+    if (!skinRead)
     {
-        std::string skinError;
-        if (!ReadSkinModel(playerSkinFile, playerSkin, skinError))
+        DL_LOG_WARN("Gpu", "%s; the test figure stands in. To cook the traveller: python tools/skin/cook.py player.vrm "
+                           "%s, then its clips (docs/ARCHITECTURE.md, Skinned characters)",
+                    skinError.c_str(), wanted.c_str());
+        travellerFile = kSkinTestFile;
+        skinRead = ReadSkinModel(travellerFile, playerSkin, skinError);
+        if (!skinRead)
         {
-            DL_LOG_ERROR("Gpu", "%s; the traveller is the built one", skinError.c_str());
+            DL_LOG_ERROR("Gpu", "%s; no traveller is drawn", skinError.c_str());
+        }
+    }
+    if (skinRead)
+    {
+        playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
+        playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
+        // the hook hangs where the fingers close: the knuckle of the middle finger, else the wrist
+        playerGripJoint = FindJoint(playerSkin, "rightMiddleProximal");
+        playerGripJoint = playerGripJoint >= 0 ? playerGripJoint : FindJoint(playerSkin, "rightHand");
+        if (!JointPlace(playerSkin, playerSkinPose, playerGripJoint, playerGrip))
+        {
+            playerGrip[0] = 0.25f; // no right hand: beside the right hip
+            playerGrip[1] = 0.8f;
+            playerGrip[2] = 0.0f;
+        }
+        DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices, the grip at %.2f %.2f %.2f",
+                    travellerFile.c_str(), playerSkin.joints.size(), playerSkin.vertices.size(), playerGrip[0],
+                    playerGrip[1], playerGrip[2]);
+        // its clips: the file of the same name beside it with .dla (tools/skin/clips.py); without them it stands
+        // in the base pose, and the log says why
+        const std::size_t dot = travellerFile.find_last_of('.');
+        const std::string clipFile = travellerFile.substr(0, dot) + ".dla";
+        std::vector<SkinClip> clips;
+        std::string clipError;
+        playerGait = ClipGait{};
+        if (ReadSkinClips(clipFile, playerSkin, clips, clipError) && playerGait.Set(playerSkin, clips, clipError))
+        {
+            const std::vector<float>& own = playerGait.GaitSpeeds();
+            DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s, sprint %s; air: %s", clipFile.c_str(),
+                        own[0], own[1], own.size() > 2 ? std::to_string(own[2]).substr(0, 4).c_str() : "none",
+                        playerGait.Jump() != nullptr && playerGait.Fall() != nullptr ? "jump and fall clips"
+                        : playerGait.Jump() != nullptr || playerGait.Fall() != nullptr ? "one clip, one pose in code"
+                                                                                       : "poses in code");
+            // the states and the foot IK: [motion] in the config
+            MotionSettings motion;
+            motion.fadeSeconds = config.GetFloat("motion", "fade_seconds", motion.fadeSeconds);
+            motion.landFadeSeconds = config.GetFloat("motion", "land_fade_seconds", motion.landFadeSeconds);
+            motion.airDelay = config.GetFloat("motion", "air_delay", motion.airDelay);
+            motion.landingDip = config.GetFloat("motion", "landing_dip", motion.landingDip);
+            playerStates = ClipStates{};
+            playerStates.SetSettings(motion);
+            FootIkSettings ik;
+            ik.reachUp = config.GetFloat("motion", "ik_reach_up", ik.reachUp);
+            ik.reachDown = config.GetFloat("motion", "ik_reach_down", ik.reachDown);
+            ik.hipsDropMax = config.GetFloat("motion", "ik_hips_drop_max", ik.hipsDropMax);
+            ik.swingSpeed = config.GetFloat("motion", "ik_swing_speed", ik.swingSpeed);
+            if (!playerFeet.Set(playerSkin, ik))
+            {
+                DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");
+            }
         }
         else
         {
-            playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
-            playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
-            // the hook hangs where the fingers close: the knuckle of the middle finger, else the wrist
-            playerGripJoint = FindJoint(playerSkin, "rightMiddleProximal");
-            playerGripJoint = playerGripJoint >= 0 ? playerGripJoint : FindJoint(playerSkin, "rightHand");
-            if (!JointPlace(playerSkin, playerSkinPose, playerGripJoint, playerGrip))
-            {
-                playerGrip[0] = 0.25f; // no right hand: beside the right hip
-                playerGrip[1] = 0.8f;
-                playerGrip[2] = 0.0f;
-            }
-            DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices, the grip at %.2f %.2f %.2f",
-                        playerSkinFile.c_str(), playerSkin.joints.size(), playerSkin.vertices.size(), playerGrip[0],
-                        playerGrip[1], playerGrip[2]);
-            // its clips: the file of the same name beside it with .dla (tools/skin/clips.py); without them it stands
-            // in the base pose, and the log says why
-            const std::size_t dot = playerSkinFile.find_last_of('.');
-            const std::string clipFile = playerSkinFile.substr(0, dot) + ".dla";
-            std::vector<SkinClip> clips;
-            std::string clipError;
-            playerGait = ClipGait{};
-            if (ReadSkinClips(clipFile, playerSkin, clips, clipError) && playerGait.Set(playerSkin, clips, clipError))
-            {
-                const std::vector<float>& own = playerGait.GaitSpeeds();
-                DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s, sprint %s; air: %s", clipFile.c_str(),
-                            own[0], own[1], own.size() > 2 ? std::to_string(own[2]).substr(0, 4).c_str() : "none",
-                            playerGait.Jump() != nullptr && playerGait.Fall() != nullptr ? "jump and fall clips"
-                            : playerGait.Jump() != nullptr || playerGait.Fall() != nullptr ? "one clip, one pose in code"
-                                                                                           : "poses in code");
-                // the states and the foot IK: [motion] in the config
-                MotionSettings motion;
-                motion.fadeSeconds = config.GetFloat("motion", "fade_seconds", motion.fadeSeconds);
-                motion.landFadeSeconds = config.GetFloat("motion", "land_fade_seconds", motion.landFadeSeconds);
-                motion.airDelay = config.GetFloat("motion", "air_delay", motion.airDelay);
-                motion.landingDip = config.GetFloat("motion", "landing_dip", motion.landingDip);
-                playerStates = ClipStates{};
-                playerStates.SetSettings(motion);
-                FootIkSettings ik;
-                ik.reachUp = config.GetFloat("motion", "ik_reach_up", ik.reachUp);
-                ik.reachDown = config.GetFloat("motion", "ik_reach_down", ik.reachDown);
-                ik.hipsDropMax = config.GetFloat("motion", "ik_hips_drop_max", ik.hipsDropMax);
-                ik.swingSpeed = config.GetFloat("motion", "ik_swing_speed", ik.swingSpeed);
-                if (!playerFeet.Set(playerSkin, ik))
-                {
-                    DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");
-                }
-            }
-            else
-            {
-                DL_LOG_INFO("Gpu", "traveller clips: %s; it stands in the base pose", clipError.c_str());
-            }
+            DL_LOG_INFO("Gpu", "traveller clips: %s; it stands in the base pose", clipError.c_str());
         }
     }
     return true;

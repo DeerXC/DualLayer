@@ -80,7 +80,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     SetDebugName(m_objectBuffer.Get(), "Models.ObjectCB");
     SetDebugName(m_lampBuffer.Get(), "Models.LampsCB");
     m_textures.Init(m_device.Get());
-    if (!CreateStates() || !CreateRippleResources() || !CreateMeshes(m_segments) || !CreateFigureBuffers() ||
+    if (!CreateStates() || !CreateRippleResources() || !CreateMeshes(m_segments) ||
         !CreateMaterialResources() || !CreateSkinResources())
     {
         Shutdown();
@@ -483,7 +483,6 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     m_drawCalls = 0;
     m_shadowDraws = 0;
     m_batchTriangles = 0;
-    UploadFigures(context);
 
     if (m_ripple.Active() && DrawRipple(context, view, projection, eye))
     {

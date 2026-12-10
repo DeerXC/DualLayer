@@ -1,6 +1,5 @@
 #pragma once
 
-#include "scene/Avatar.h"
 #include "scene/Flame.h"
 #include "scene/LanternModel.h"
 #include "scene/Player.h"
@@ -39,7 +38,5 @@ inline float CameraClearDistance(const Moments& moments, const Vec3& pivot, cons
     }
     return reach;
 }
-
-// The traveller that is drawn (the figure, its poses and its cape) is scene/Avatar.h.
 
 } // namespace dl::town
