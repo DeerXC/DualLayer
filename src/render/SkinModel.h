@@ -69,9 +69,18 @@ struct SkinPart
     std::uint32_t indexCount = 0;
 };
 
+/// The sphere whose normals light the face (shaders/models.hlsl PSCharacter): the cooker puts its centre in the middle
+/// of the face's vertices at rest and hangs it on the joint that carries most of their weight.
+struct SkinFace
+{
+    int joint = -1;                  ///< the joint that carries the face (the head); -1: no face material
+    float centre[3] = {0, 0, 0};     ///< model space at rest
+};
+
 struct SkinModel
 {
     std::vector<SkinJoint> joints;
+    SkinFace face;
     std::vector<Material> materials; ///< glTF's fields, as render/Material.h
     std::vector<SkinPart> parts;
     std::vector<SkinnedVertex> vertices;
@@ -79,7 +88,7 @@ struct SkinModel
 };
 
 /// The .dls file at `path` into `out`. False, with `error` saying why, when it cannot be read, is not a skin file of
-/// version 1, has more than kMaxJoints joints, a joint before its parent, a part or index out of range or bytes left
+/// version 2, has more than kMaxJoints joints, a joint before its parent, a part or index out of range or bytes left
 /// over; `out` is then unchanged.
 bool ReadSkinModel(const std::string& path, SkinModel& out, std::string& error);
 
@@ -93,6 +102,10 @@ std::vector<Affine> SkinMatrices(const SkinModel& model, const std::vector<Affin
 /// The test motion of --skin-test (app/Gpu.cpp): every joint below the root sways round its own z by up to
 /// `amplitude` radians, each a little after its parent, so a chain bends like a reed in the wind.
 std::vector<Affine> SwayPose(const SkinModel& model, float seconds, float amplitude);
+
+/// Where the centre of the face's sphere is under the skinning matrices (model space): moved by its joint alone, as a
+/// vertex weighted all to the head, so the sphere turns with the head. False, `out` unchanged, without a face.
+bool FaceCentre(const SkinFace& face, const std::vector<Affine>& skin, float out[3]);
 
 /// Where vertex `v` goes under the skinning matrices (the vertex shader's sum, on the CPU, for the tests).
 void SkinPoint(const SkinnedVertex& v, const std::vector<Affine>& skin, float out[3]);

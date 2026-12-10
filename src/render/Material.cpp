@@ -21,9 +21,27 @@ bool ParseAlphaMode(const std::string& text, AlphaMode& out)
     return false;
 }
 
+bool ParseShading(const std::string& text, Shading& out)
+{
+    static const struct
+    {
+        const char* name;
+        Shading shading;
+    } kNames[] = {{"town", Shading::Town}, {"character", Shading::Character}, {"face", Shading::Face}};
+    for (const auto& entry : kNames)
+    {
+        if (text == entry.name)
+        {
+            out = entry.shading;
+            return true;
+        }
+    }
+    return false;
+}
+
 bool ReadMaterial(const Config& config, const std::string& section, Material& out, std::string& error)
 {
-    static const char* const kKeys[] = {"base_color", "base_color_factor", "alpha", "alpha_cutoff", "double_sided"};
+    static const char* const kKeys[] = {"base_color", "base_color_factor", "alpha", "alpha_cutoff", "double_sided", "shading"};
     bool any = false;
     for (const char* key : kKeys)
     {
@@ -63,6 +81,12 @@ bool ReadMaterial(const Config& config, const std::string& section, Material& ou
         return false;
     }
     material.doubleSided = config.GetBool(section, "double_sided", false);
+    const std::string shading = config.GetString(section, "shading", "town");
+    if (!ParseShading(shading, material.shading))
+    {
+        error = "[" + section + "] shading: town, character or face, not '" + shading + "'";
+        return false;
+    }
     out = material;
     return true;
 }

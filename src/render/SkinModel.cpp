@@ -56,7 +56,12 @@ void TransformPoint(const Affine& a, const float p[3], float out[3])
 namespace
 {
 
-constexpr std::uint32_t kVersion = 1;
+constexpr std::uint32_t kVersion = 2;
+constexpr std::size_t kHeaderBytes = 44;  // tools/skin/cook.py HEADER
+constexpr std::size_t kMaterialBytes = 32; // after the texture: factor, alpha, cutoff, two sides, shading
+static_assert(static_cast<int>(Shading::Town) == 0 && static_cast<int>(Shading::Character) == 1 &&
+                  static_cast<int>(Shading::Face) == 2,
+              "Shading is numbered as the cooker writes it (tools/skin/cook.py TOWN, CHARACTER, FACE)");
 constexpr std::size_t kNameBytes = 32;    // tools/skin/cook.py NAME_BYTES
 constexpr std::size_t kTextureBytes = 96; // TEXTURE_BYTES
 
@@ -118,9 +123,15 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     const std::uint32_t partCount = read.U32();
     const std::uint32_t vertexCount = read.U32();
     const std::uint32_t indexCount = read.U32();
+    const int faceJoint = static_cast<int>(read.U32());
+    float faceCentre[3];
+    for (float& f : faceCentre)
+    {
+        f = read.F32();
+    }
     if (!read.ok || std::memcmp(magic, "DLSK", 4) != 0 || version != kVersion)
     {
-        error = "not a skin file of version 1";
+        error = "not a skin file of version 2";
         return false;
     }
     if (jointCount == 0 || jointCount > static_cast<std::uint32_t>(kMaxJoints))
@@ -129,7 +140,13 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         return false;
     }
     // the counts must fit the bytes before anything is allocated (a broken file must not ask for gigabytes)
-    const std::uint64_t need = 28ull + jointCount * (4ull + kNameBytes + 96) + materialCount * (kTextureBytes + 28ull) +
+    if (faceJoint < -1 || faceJoint >= static_cast<int>(jointCount))
+    {
+        error = "the face on joint " + std::to_string(faceJoint) + " of " + std::to_string(jointCount);
+        return false;
+    }
+    const std::uint64_t need = kHeaderBytes + jointCount * (4ull + kNameBytes + 96) +
+                               materialCount * static_cast<std::uint64_t>(kTextureBytes + kMaterialBytes) +
                                partCount * 12ull + vertexCount * sizeof(SkinnedVertex) + indexCount * 4ull;
     if (need != bytes.size())
     {
@@ -137,6 +154,8 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         return false;
     }
     SkinModel model;
+    model.face.joint = faceJoint;
+    std::memcpy(model.face.centre, faceCentre, sizeof(faceCentre));
     model.joints.resize(jointCount);
     for (std::uint32_t j = 0; j < jointCount; ++j)
     {
@@ -163,11 +182,13 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         material.alphaMode = alpha == 1 ? AlphaMode::Cutout : AlphaMode::Opaque;
         material.alphaCutoff = read.F32();
         material.doubleSided = read.U32() != 0;
-        if (alpha > 1)
+        const std::uint32_t shading = read.U32();
+        if (alpha > 1 || shading > 2)
         {
-            error = "an alpha mode of " + std::to_string(alpha);
+            error = "an alpha mode of " + std::to_string(alpha) + " or a shading of " + std::to_string(shading);
             return false;
         }
+        material.shading = static_cast<Shading>(shading); // Town 0, Character 1, Face 2: the cooker's numbers
     }
     model.parts.resize(partCount);
     for (SkinPart& part : model.parts)
@@ -265,6 +286,16 @@ std::vector<Affine> SwayPose(const SkinModel& model, float seconds, float amplit
         turns[j] = RotationAxis(axis, amplitude * std::sin(2.0f * kPi * seconds / kPeriod - kLag * static_cast<float>(depth[j])));
     }
     return turns;
+}
+
+bool FaceCentre(const SkinFace& face, const std::vector<Affine>& skin, float out[3])
+{
+    if (face.joint < 0 || static_cast<std::size_t>(face.joint) >= skin.size())
+    {
+        return false;
+    }
+    TransformPoint(skin[static_cast<std::size_t>(face.joint)], face.centre, out);
+    return true;
 }
 
 void SkinPoint(const SkinnedVertex& v, const std::vector<Affine>& skin, float out[3])

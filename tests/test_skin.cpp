@@ -6,7 +6,8 @@
 // test figure (data/test/figure.dls, tools/skin/figure.py) reads, its joints come parents first with their humanoid
 // names, the weights of every vertex sum to exactly 255; the bind pose (no turns, or turns of zero) skins with the
 // identity, so every vertex stays where it was modelled; a turned arm carries the vertices on it round its shoulder
-// (their distance to it kept) and leaves a vertex of the hips alone; the sway leaves the root still; a file with a
+// (their distance to it kept) and leaves a vertex of the hips alone; the sway leaves the root still; the face is the
+// third material, on the head, and its sphere's centre moves with the head as one solid; a file with a
 // wrong mark, cut short, with counts that ask for more bytes than it has, or with a joint before its parent is refused
 // and leaves the model as it was.
 // Returns 1 when a check fails.
@@ -81,8 +82,10 @@ void TestFigure()
     {
         CHECK(model.joints[j].parent < static_cast<int>(j));
     }
-    CHECK(model.materials.size() == 2 && model.parts.size() == 2);
+    CHECK(model.materials.size() == 3 && model.parts.size() == 3);
     CHECK(model.materials[1].alphaMode == dl::AlphaMode::Cutout && model.materials[1].doubleSided);
+    CHECK(model.materials[0].shading == dl::Shading::Character && model.materials[2].shading == dl::Shading::Face);
+    CHECK(model.face.joint >= 0 && model.joints[static_cast<std::size_t>(model.face.joint)].name == "head");
     CHECK(model.materials[0].baseColorTexture == "data/test/figure_0.png");
     bool weightsOk = true;
     for (const dl::SkinnedVertex& v : model.vertices)
@@ -148,6 +151,36 @@ void TestFigure()
     CHECK(sway.size() == model.joints.size() && IsIdentity(sway[0]) && !IsIdentity(sway[1]));
     const std::vector<Affine> calm = dl::SkinMatrices(model, dl::SwayPose(model, 0.7f, 0.0f));
     CHECK(IsIdentity(calm[5]));
+
+    // the centre of the face's sphere moves with the head: at rest it is where the cooker put it, and in a sway every
+    // vertex of the face keeps its distance from it (the head moves them all as one solid)
+    float atRest[3];
+    CHECK(dl::FaceCentre(model.face, rest, atRest) && Near(atRest[0], model.face.centre[0]) &&
+          Near(atRest[1], model.face.centre[1]) && Near(atRest[2], model.face.centre[2]));
+    const std::vector<Affine> swayed = dl::SkinMatrices(model, sway);
+    float moved[3];
+    CHECK(dl::FaceCentre(model.face, swayed, moved) && !Near(moved[0], atRest[0]));
+    const dl::SkinPart& face = model.parts[2];
+    bool rigid = true;
+    for (std::uint32_t i = face.firstIndex; i < face.firstIndex + face.indexCount; ++i)
+    {
+        const dl::SkinnedVertex& v = model.vertices[model.indices[i]];
+        float before[3];
+        float after[3];
+        dl::SkinPoint(v, rest, before);
+        dl::SkinPoint(v, swayed, after);
+        float d0 = 0.0f;
+        float d1 = 0.0f;
+        for (int c = 0; c < 3; ++c)
+        {
+            d0 += (before[c] - atRest[c]) * (before[c] - atRest[c]);
+            d1 += (after[c] - moved[c]) * (after[c] - moved[c]);
+        }
+        rigid = rigid && Near(std::sqrt(d0), std::sqrt(d1));
+    }
+    CHECK(face.indexCount > 0 && rigid);
+    const dl::SkinFace none;
+    CHECK(!dl::FaceCentre(none, rest, moved)); // no face: false
 }
 
 void TestRefused()
@@ -169,7 +202,11 @@ void TestRefused()
     bad[24] = 0xFF; // the index count: far more bytes than the file has
     CHECK(!dl::ParseSkinModel(bad, model, error));
     bad = good;
-    bad[28] = 3; // the first joint's parent: a joint after it
+    bad[44] = 3; // the first joint's parent (after the 44 bytes of the header): a joint after it
+    bad[45] = bad[46] = bad[47] = 0;
+    CHECK(!dl::ParseSkinModel(bad, model, error));
+    bad = good;
+    bad[28] = 6; // the face on a joint the figure does not have (it has six)
     bad[29] = bad[30] = bad[31] = 0;
     CHECK(!dl::ParseSkinModel(bad, model, error));
     CHECK(!dl::ReadSkinModel("data/test/no_such_file.dls", model, error) && model.joints.size() == joints);

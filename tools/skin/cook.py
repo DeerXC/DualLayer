@@ -10,6 +10,11 @@ Reads:  every skinned mesh: POSITION, NORMAL, TEXCOORD_0, JOINTS_0, WEIGHTS_0, t
         its joints and inverse bind matrices; the nodes above the joints; the materials (base colour texture and
         factor, alpha mode and cutoff, two sides); the embedded images. Morph targets, MToon and spring bones are not
         read (later steps). VRM 0.x and 1.0 humanoid bone names, when present, name the joints.
+Shading: every material is drawn with the character light of the game (PSCharacter, docs/ARCHITECTURE.md Skinned
+        characters); a material named as VRoid names the face and the eyes (a word of its name that starts with "Face"
+        or "Eye": F00_000_00_FaceMouth_00_FACE, EyeIris, Face_00_SKIN) is the face, lit with the normals of a sphere.
+        The sphere's centre is the middle of the box round the face's vertices at rest, and it moves with the joint
+        that carries most of their weight (the head).
 
 Space:  glTF is right-handed, +Y up, counter-clockwise front, metres; the game is left-handed, +Y up, clockwise front
         (docs/CONVENTIONS.md). One mirror turns one into the other: a VRM 1.0 or plain glTF figure faces +Z, as the
@@ -18,13 +23,15 @@ Space:  glTF is right-handed, +Y up, counter-clockwise front, metres; the game i
         clockwise in front. A point is mirrored as C p, a matrix as C A C (C is its own inverse).
 Matrices in the file: row vectors, as DirectXMath (p' = p A), 4 rows of 3: the x, y and z axes and the place.
 
-File (.dls, little-endian, version 1):
-    header   char magic[4] "DLSK", u32 version, u32 joints, materials, parts, vertices, indices
+File (.dls, little-endian, version 2):
+    header   char magic[4] "DLSK", u32 version, u32 joints, materials, parts, vertices, indices,
+             i32 faceJoint (-1: no face material), f32 faceCentre[3] (model space at rest: the centre of the face's
+             sphere, moved by the skinning matrix of faceJoint)
     joint    i32 parent (-1: a root; always before its children), char name[32], f32 localBind[12], f32 inverseBind[12]
              localBind: the joint in its parent at rest (the nodes between them folded in); inverseBind: model space
              to the joint's space at rest (glTF's inverse bind matrix)
     material char texture[96] (from the project root; empty: white), f32 factor[4], u32 alpha (0 opaque, 1 cutout),
-             f32 cutoff, u32 doubleSided
+             f32 cutoff, u32 doubleSided, u32 shading (1 character, 2 face; 0, the town's light, is never written)
     part     u32 material, u32 firstIndex, u32 indexCount         one draw each, in the order of the materials
     vertex   f32 position[3], normal[3], uv[2], u8 joints[4], u8 weights[4] (sum exactly 255)    40 bytes
     index    u32
@@ -34,6 +41,7 @@ Plain Python 3 and NumPy.
 """
 import argparse
 import pathlib
+import re
 import struct
 import sys
 
@@ -43,11 +51,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import glb  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-MAGIC, VERSION = b"DLSK", 1
+MAGIC, VERSION = b"DLSK", 2
 MAX_JOINTS = 256                  # src/render/SkinModel.h kMaxJoints: the joint palette of the vertex shader
 NAME_BYTES, TEXTURE_BYTES = 32, 96
 HEIGHT_RANGE = (0.2, 3.0)         # metres; a figure outside it was exported in another unit (--scale)
 OPAQUE, CUTOUT = 0, 1
+TOWN, CHARACTER, FACE = 0, 1, 2   # src/render/Material.h Shading
+HEADER = "<4s6Ii3f"              # 44 bytes
 
 
 class CookError(Exception):
@@ -256,8 +266,31 @@ def cook(path, scale=1.0):
     height = np.ptp(cooked["positions"][:, 1])
     if not HEIGHT_RANGE[0] <= height <= HEIGHT_RANGE[1]:
         raise CookError("the figure is %.3f m tall; give --scale to make it %g .. %g m" % (height, *HEIGHT_RANGE))
+    cooked["face_joint"], cooked["face_centre"] = face_sphere(cooked)
     check_bind(cooked)
     return cooked, read_images(js, binary)
+
+
+def is_face(name):
+    """True for a material VRoid uses on the face or the eyes: a word of its name (split at _, spaces, dots and
+    brackets) starts with "Face" or "Eye". Words, not letters: "Surface" or "Grey" is not a face."""
+    return any(word.startswith(("Face", "Eye")) for word in re.split(r"[_\s.()]+", name or ""))
+
+
+def face_sphere(cooked):
+    """(joint, centre) of the sphere whose normals light the face: the joint that carries most of the weight of the
+    face's vertices and the middle of the box round them at rest (model space); (-1, (0, 0, 0)) without a face."""
+    face = np.zeros(len(cooked["positions"]), bool)
+    for part in cooked["parts"]:
+        if cooked["materials"][part["material"]]["shading"] == FACE:
+            corners = cooked["indices"][part["first"]:part["first"] + part["count"]]
+            face[corners] = True
+    if not face.any():
+        return -1, [0.0, 0.0, 0.0]
+    load = np.zeros(MAX_JOINTS)
+    np.add.at(load, cooked["joint_ids"][face].reshape(-1), cooked["weights"][face].reshape(-1).astype(np.float64))
+    box = cooked["positions"][face]
+    return int(np.argmax(load)), [float(v) for v in (box.min(axis=0) + box.max(axis=0)) / 2]
 
 
 def scaled(m, scale):
@@ -280,7 +313,8 @@ def read_material(mat, js):
         print("cook: material %s blends; the game cuts it out at 0.5 instead" % mat.get("name"))
     return {"image": image, "factor": [float(v) for v in pbr.get("baseColorFactor", (1, 1, 1, 1))],
             "alpha": OPAQUE if mode == "OPAQUE" else CUTOUT,
-            "cutoff": float(mat.get("alphaCutoff", 0.5)), "double": bool(mat.get("doubleSided", False))}
+            "cutoff": float(mat.get("alphaCutoff", 0.5)), "double": bool(mat.get("doubleSided", False)),
+            "shading": FACE if is_face(mat.get("name")) else CHARACTER}
 
 
 def read_images(js, binary):
@@ -335,15 +369,15 @@ def write_dls(cooked, out, texture_paths):
     """texture_paths[i]: the path written for image i (from the project root)."""
     mats, parts, joints = cooked["materials"], cooked["parts"], cooked["joints"]
     v = len(cooked["positions"])
-    data = bytearray(struct.pack("<4s6I", MAGIC, VERSION, len(joints), len(mats), len(parts), v,
-                                 len(cooked["indices"])))
+    data = bytearray(struct.pack(HEADER, MAGIC, VERSION, len(joints), len(mats), len(parts), v,
+                                 len(cooked["indices"]), cooked["face_joint"], *cooked["face_centre"]))
     for jt in joints:
         data += struct.pack("<i", jt["parent"]) + fixed(jt["name"], NAME_BYTES)
         data += jt["local"].astype("<f4").tobytes() + jt["inverse"].astype("<f4").tobytes()
     for m in mats:
         texture = texture_paths[m["image"]] if m["image"] >= 0 else ""
-        data += fixed(texture, TEXTURE_BYTES) + struct.pack("<4fIfI", *m["factor"], m["alpha"], m["cutoff"],
-                                                            int(m["double"]))
+        data += fixed(texture, TEXTURE_BYTES) + struct.pack("<4fIfII", *m["factor"], m["alpha"], m["cutoff"],
+                                                             int(m["double"]), m["shading"])
     for p in parts:
         data += struct.pack("<3I", p["material"], p["first"], p["count"])
     vertex = np.zeros(v, np.dtype([("p", "<f4", 3), ("n", "<f4", 3), ("uv", "<f4", 2), ("j", "u1", 4),
@@ -357,10 +391,10 @@ def write_dls(cooked, out, texture_paths):
 def read_dls(path):
     """The file read back, as cook() returns it (for the tests); texture paths in materials[i]["texture"]."""
     data = pathlib.Path(path).read_bytes()
-    magic, version, nj, nm, np_, nv, ni = struct.unpack_from("<4s6I", data, 0)
+    magic, version, nj, nm, np_, nv, ni, face_joint, *face_centre = struct.unpack_from(HEADER, data, 0)
     if magic != MAGIC or version != VERSION:
         raise CookError("%s is not a skin file of version %d" % (path, VERSION))
-    at = 28
+    at = struct.calcsize(HEADER)
     joints = []
     for _ in range(nj):
         parent = struct.unpack_from("<i", data, at)[0]
@@ -372,10 +406,10 @@ def read_dls(path):
     materials = []
     for _ in range(nm):
         texture = data[at:at + TEXTURE_BYTES].split(b"\0")[0].decode()
-        f0, f1, f2, f3, alpha, cutoff, double = struct.unpack_from("<4fIfI", data, at + TEXTURE_BYTES)
+        f0, f1, f2, f3, alpha, cutoff, double, shading = struct.unpack_from("<4fIfII", data, at + TEXTURE_BYTES)
         materials.append({"texture": texture, "factor": [f0, f1, f2, f3], "alpha": alpha, "cutoff": cutoff,
-                          "double": bool(double)})
-        at += TEXTURE_BYTES + 28
+                          "double": bool(double), "shading": shading})
+        at += TEXTURE_BYTES + 32
     parts = []
     for _ in range(np_):
         m, f, c = struct.unpack_from("<3I", data, at)
@@ -389,7 +423,8 @@ def read_dls(path):
         raise CookError("%s: %d bytes left over" % (path, len(data) - at - ni * 4))
     return {"joints": joints, "materials": materials, "parts": parts, "positions": vertex["p"].astype(np.float64),
             "normals": vertex["n"].astype(np.float64), "uvs": vertex["uv"].astype(np.float64),
-            "joint_ids": vertex["j"].copy(), "weights": vertex["w"].copy(), "indices": indices.copy()}
+            "joint_ids": vertex["j"].copy(), "weights": vertex["w"].copy(), "indices": indices.copy(),
+            "face_joint": face_joint, "face_centre": list(face_centre)}
 
 
 def cook_file(source, out, scale=1.0):

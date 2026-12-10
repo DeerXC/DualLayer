@@ -10,6 +10,7 @@
 //            alpha             = opaque | cutout         cutout: a pixel whose alpha is below alpha_cutoff is not drawn
 //            alpha_cutoff      = 0.5                     0 .. 1
 //            double_sided      = true                    both sides drawn and lit (a leaf, hair); default false
+//            shading           = town | character | face the light it is drawn with (Shading); default town
 // UNITS: none (colours are linear 0 .. 1, as in glTF; the texture itself is sRGB).
 #include "core/Config.h"
 #include "render/MeshData.h"
@@ -25,6 +26,15 @@ enum class AlphaMode
     Cutout, ///< a pixel whose alpha is below the cutoff is thrown away (glTF MASK): hair, lashes, leaves
 };
 
+/// The light a material is drawn with (docs/ARCHITECTURE.md Materials, Skinned characters). Not a field of glTF: the
+/// character cooker (tools/skin/cook.py) writes Character for every material of a character and Face for the face.
+enum class Shading
+{
+    Town,      ///< PSTextured: the light of the town (PSMain), with its wet stone and its rim
+    Character, ///< PSCharacter: the stepped sun and the lamps of the town, a rim of its own, no wet sheen
+    Face,      ///< PSCharacter with the normals of a sphere round the face, so its shadow is one clean shape
+};
+
 struct Material
 {
     std::string baseColorTexture;               ///< a path relative to the working folder; empty: white
@@ -32,13 +42,17 @@ struct Material
     AlphaMode alphaMode = AlphaMode::Opaque;
     float alphaCutoff = 0.5f;                   ///< 0 .. 1, used by Cutout only
     bool doubleSided = false;                   ///< false: the back faces are culled
+    Shading shading = Shading::Town;
 };
 
 /// "opaque" or "cutout" (small letters) into `out`. False for anything else, `out` unchanged.
 bool ParseAlphaMode(const std::string& text, AlphaMode& out);
 
+/// "town", "character" or "face" into `out`. False for anything else, `out` unchanged.
+bool ParseShading(const std::string& text, Shading& out);
+
 /// The material of [section] in `config`. False, with `error` saying why, when the section has none of the keys, the
-/// factor is not four numbers, the alpha mode is unknown or the cutoff is outside 0 .. 1; `out` is then unchanged.
+/// factor is not four numbers, the alpha mode or the shading is unknown or the cutoff is outside 0 .. 1; `out` is then unchanged.
 bool ReadMaterial(const Config& config, const std::string& section, Material& out, std::string& error);
 
 /// A shape drawn with a material (render/Models.h SetMaterialModels): the shape, its material and its place.

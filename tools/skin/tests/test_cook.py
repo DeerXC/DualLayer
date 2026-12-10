@@ -4,7 +4,8 @@ They cook the generated test figure (tools/skin/figure.py), whose every number i
 the joints come parents first with the node above them folded in; at rest every skinning matrix is the identity; the
 weights of every vertex are bytes that sum to exactly 255; the mirror of a VRM 1.0 / glTF file is in x and of a VRM 0.x
 file in z, and keeps every triangle clockwise seen from outside (docs/CONVENTIONS.md); a scale is applied to the places
-only; humanoid names name the joints; the file reads back as written; a file the game cannot take is refused.
+only; humanoid names name the joints; a VRoid face material is the face, with a sphere on the head; the
+file reads back as written; a file the game cannot take is refused.
 """
 import os
 import pathlib
@@ -125,12 +126,20 @@ class Figure(unittest.TestCase):
 
     def test_materials_and_parts(self):
         mats, parts = self.cooked["materials"], self.cooked["parts"]
-        self.assertEqual([(m["image"], m["alpha"], m["double"]) for m in mats], [(0, cook.OPAQUE, False),
-                                                                                  (1, cook.CUTOUT, True)])
+        self.assertEqual([(m["image"], m["alpha"], m["double"], m["shading"]) for m in mats],
+                         [(0, cook.OPAQUE, False, cook.CHARACTER), (1, cook.CUTOUT, True, cook.CHARACTER),
+                          (2, cook.OPAQUE, False, cook.FACE)])
         self.assertEqual(parts[0]["first"], 0)
-        self.assertEqual(parts[1]["first"], parts[0]["count"])
-        self.assertEqual(parts[1]["first"] + parts[1]["count"], len(self.cooked["indices"]))
-        self.assertEqual([ext for _, ext in self.images], ["png", "png"])
+        for before, after in zip(parts, parts[1:]):
+            self.assertEqual(after["first"], before["first"] + before["count"])
+        self.assertEqual(parts[-1]["first"] + parts[-1]["count"], len(self.cooked["indices"]))
+        self.assertEqual([ext for _, ext in self.images], ["png", "png", "png"])
+
+    def test_face_sphere_on_the_head(self):
+        joint, centre = self.cooked["face_joint"], self.cooked["face_centre"]
+        self.assertEqual(self.cooked["joints"][joint]["name"], "head")
+        np.testing.assert_allclose(centre, figure.HEAD_CENTRE, atol=0.03)   # the nose moves the box a little forward
+        self.assertGreater(centre[2], 0.0, "the figure faces +Z in the game too (a mirror in x)")
 
     def test_file_reads_back(self):
         with tempfile.TemporaryDirectory(dir=cook.ROOT / "build") as out:
@@ -144,9 +153,26 @@ class Figure(unittest.TestCase):
                 np.testing.assert_allclose(back[key], cooked[key], atol=1e-6)
             for key in ("joint_ids", "weights", "indices"):
                 np.testing.assert_array_equal(back[key], cooked[key])
+            self.assertEqual([m["shading"] for m in back["materials"]], [m["shading"] for m in cooked["materials"]])
+            self.assertEqual(back["face_joint"], cooked["face_joint"])
+            np.testing.assert_allclose(back["face_centre"], cooked["face_centre"], atol=1e-6)
             for a, b in zip(back["joints"], cooked["joints"]):
                 self.assertEqual((a["parent"], a["name"]), (b["parent"], b["name"]))
                 np.testing.assert_allclose(a["local"], b["local"], atol=1e-6)
+
+
+class Shading(unittest.TestCase):
+    def test_face_by_the_words_of_vroid(self):
+        for name in ("F00_000_00_FaceMouth_00_FACE (Instance)", "N00_000_00_Face_00_SKIN", "EyeIris", "x.EyeWhite"):
+            self.assertTrue(cook.is_face(name), name)
+        for name in ("Surface", "Grey_cloth", "N00_000_00_HairBack_00_HAIR", "", None):
+            self.assertFalse(cook.is_face(name), name)
+
+    def test_no_face_no_sphere(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cooked, _ = cook.cook(tiny_tall(folder))
+        self.assertEqual(cooked["face_joint"], -1)
+        self.assertEqual([m["shading"] for m in cooked["materials"]], [cook.CHARACTER])
 
 
 class Files(unittest.TestCase):

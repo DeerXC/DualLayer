@@ -5,11 +5,13 @@ Why:    a figure whose every number is known proves the cooker and the skinning 
         and it is free of any licence. It uses what a VRoid file uses: a node above the joints that is not a joint
         (folded into the root), joints listed children first (sorted by the cooker), a joint turned at rest (the arms),
         two meshes with two skins over one skeleton, VRM 1.0 humanoid names, an opaque and a cut-out two-sided
-        material with embedded PNGs, weights blended across the joints.
+        material with embedded PNGs, weights blended across the joints, and a face material named as VRoid names it
+        (Face_00_SKIN) on a head of flat facets and a nose, which the game lights with the normals of a sphere.
 The figure (glTF space: right-handed, +Y up, faces +Z, metres): a column 1.6 m tall of radius 0.12 on the joints
         hips (0.05 m), spine (0.55), chest (1.05) and head (1.5); two arms 0.5 m long from the chest at 1.40 m, out to
-        each side along their joints' +Y; a round cut-out flag above the head.
-Output: build/skin/figure.glb, then data/test/figure.dls and data/test/figure_0.png, figure_1.png (cook.py).
+        each side along their joints' +Y; a head of flat facets (radius 0.15 m at 1.75 m) with two eyes, a mouth and a
+        nose facing +Z; a round cut-out flag above the head.
+Output: build/skin/figure.glb, then data/test/figure.dls and data/test/figure_0.png .. figure_2.png (cook.py).
 Use:    python tools/skin/figure.py
 Plain Python 3 and NumPy.
 """
@@ -32,6 +34,8 @@ OUT = ROOT / "data" / "test" / "figure.dls"
 
 RADIUS, ARM_RADIUS, ARM_LENGTH, TOP = 0.12, 0.045, 0.5, 1.6
 SEGMENTS = 12
+HEAD_CENTRE, HEAD_RADIUS = (0.0, 1.75, 0.0), 0.15
+HEAD_SEGMENTS, HEAD_RINGS = 8, 5     # few, so that its facets show unless the game lights it as a sphere
 BLEND = 0.12            # metres on each side of a joint of the column where two joints share the weight
 S45 = math.sqrt(0.5)
 # name, parent node, translation, rotation (x, y, z, w); node 0 is not a joint
@@ -138,12 +142,65 @@ def body(globals_):
 def flag():
     """A square above the head, in the XY plane; the texture cuts the disc out of it. Weight: the head."""
     mesh = Mesh()
-    corners = [(-0.15, 1.65), (0.15, 1.65), (0.15, 1.95), (-0.15, 1.95)]
+    corners = [(-0.15, 1.95), (0.15, 1.95), (0.15, 2.25), (-0.15, 2.25)]
     uvs = [(0, 1), (1, 1), (1, 0), (0, 0)]
     for (x, y), uv in zip(corners, uvs):
         mesh.vertex((x, y, 0.0), (0.0, 0.0, 1.0), uv, (4,), (1.0,))
     mesh.tris = [(0, 1, 2), (0, 2, 3)]
     return mesh
+
+
+def head_point(u, v, radius=HEAD_RADIUS):
+    """A point of the head's sphere: u round it (0.5 is the front, +Z), v from the top (0) to the bottom (1)."""
+    a, t = 2 * math.pi * u - math.pi, math.pi * v
+    return np.array(HEAD_CENTRE) + radius * np.array([math.sin(t) * math.sin(a), math.cos(t), math.sin(t) * math.cos(a)])
+
+
+def head():
+    """The face: a sphere of few flat facets and a pyramid of a nose, every triangle with the normal of its own plane
+    (as a modelled face has its creases); uvs on the sphere, so the eyes of the texture sit at the front. Weight: the
+    head."""
+    mesh = Mesh()
+
+    def facet(corners):
+        a, b, c = (p for p, _ in corners)
+        n = np.cross(b - a, c - a)
+        centre = (a + b + c) / 3 - np.array(HEAD_CENTRE)
+        n = n if n @ centre > 0 else -n            # outward; orient() then turns the corners to match
+        for p, uv in corners:
+            mesh.vertex(p, n / np.linalg.norm(n), uv, (4,), (1.0,))
+        k = len(mesh.pos)
+        mesh.tris.append((k - 3, k - 2, k - 1))
+
+    for r in range(HEAD_RINGS):
+        for s in range(HEAD_SEGMENTS):
+            u0, u1 = s / HEAD_SEGMENTS, (s + 1) / HEAD_SEGMENTS
+            v0, v1 = r / HEAD_RINGS, (r + 1) / HEAD_RINGS
+            q = [(head_point(u, v), (u, v)) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
+            if r > 0:                                  # the top ring is a fan: its upper corners are one point
+                facet([q[0], q[1], q[2]])
+            if r < HEAD_RINGS - 1:
+                facet([q[0], q[2], q[3]])
+    # the nose: four corners on the sphere round the front, a tip 4 cm out
+    base = [(head_point(u, v), (u, v)) for u, v in ((0.47, 0.5), (0.53, 0.5), (0.53, 0.6), (0.47, 0.6))]
+    tip = (head_point(0.5, 0.56, HEAD_RADIUS + 0.04), (0.5, 0.56))
+    for k in range(4):
+        facet([base[k], base[(k + 1) % 4], tip])
+    return mesh
+
+
+def face_texture():
+    """Skin with two dark eyes and a mouth, at the front of the sphere's uvs (u 0.5)."""
+    size, rows = 64, []
+    for y in range(size):
+        row = []
+        for x in range(size):
+            u, v = (x + 0.5) / size, (y + 0.5) / size
+            eye = min(math.hypot(u - 0.43, (v - 0.47) * 0.5), math.hypot(u - 0.57, (v - 0.47) * 0.5)) < 0.022
+            mouth = abs(v - 0.66) < 0.012 and abs(u - 0.5) < 0.04
+            row.append((40, 30, 36, 255) if eye else (150, 60, 60, 255) if mouth else (236, 196, 168, 255))
+        rows.append(row)
+    return png_bytes(size, size, rows)
 
 
 def cloth_texture():
@@ -180,7 +237,7 @@ def write_figure(path):
     js = w.js
     js["nodes"] = nodes
     meshes, skins = [], []
-    for name, mesh, joints in (("body", body(globals_), BODY_JOINTS), ("flag", flag(), [4])):
+    for name, mesh, joints in (("body", body(globals_), BODY_JOINTS), ("flag", flag(), [4]), ("face", head(), [4])):
         pos, nrm, uv, jnt, wgt, tris = mesh.arrays()
         local = {node: k for k, node in enumerate(joints)}
         prim = {"attributes": {"POSITION": w.array(pos, "VEC3", glb.FLOAT, minmax=True),
@@ -194,13 +251,14 @@ def write_figure(path):
         skins.append({"joints": joints, "inverseBindMatrices": w.array(inverse, "MAT4", glb.FLOAT)})
         js["nodes"].append({"name": name, "mesh": len(meshes) - 1, "skin": len(skins) - 1})
     js["meshes"], js["skins"] = meshes, skins
-    images = [w.image(cloth_texture()), w.image(flag_texture())]
+    images = [w.image(cloth_texture()), w.image(flag_texture()), w.image(face_texture())]
     js["textures"] = [{"source": i} for i in images]
     js["materials"] = [
         {"name": "cloth", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}},
         {"name": "flag", "pbrMetallicRoughness": {"baseColorTexture": {"index": 1}}, "alphaMode": "MASK",
-         "alphaCutoff": 0.5, "doubleSided": True}]
-    js["scenes"] = [{"nodes": [0, len(NODES), len(NODES) + 1]}]
+         "alphaCutoff": 0.5, "doubleSided": True},
+        {"name": "Face_00_SKIN", "pbrMetallicRoughness": {"baseColorTexture": {"index": 2}}}]
+    js["scenes"] = [{"nodes": [0, len(NODES), len(NODES) + 1, len(NODES) + 2]}]
     js["scene"] = 0
     js["extensionsUsed"] = ["VRMC_vrm"]
     js["extensions"] = {"VRMC_vrm": {"specVersion": "1.0", "humanoid": {

@@ -76,6 +76,12 @@ void TestReadMaterial()
         CHECK(dl::ReadMaterial(c, "plain", m, error));
         CHECK(m.baseColorFactor[0] == 1.0f && m.baseColorFactor[3] == 1.0f);
         CHECK(m.alphaMode == AlphaMode::Opaque && m.alphaCutoff == 0.5f && !m.doubleSided);
+        CHECK(m.shading == dl::Shading::Town); // the town's light unless the file says otherwise
+    }
+    {
+        const dl::Config c = Parse("[skin]\nshading = face\n");
+        Material m;
+        CHECK(dl::ReadMaterial(c, "skin", m, error) && m.shading == dl::Shading::Face);
     }
     {
         const dl::Config c = Parse("[white]\nbase_color_factor = 1 0 0 1\n");
@@ -91,6 +97,7 @@ void TestReadMaterial()
         "[x]\nalpha = Cutout\n",                            // the modes are written small
         "[x]\nalpha = cutout\nalpha_cutoff = 1.5\n",       // outside 0 .. 1
         "[x]\nalpha = cutout\nalpha_cutoff = -0.1\n",
+        "[x]\nshading = toon\n",                            // not a light of this engine
     };
     for (int i = 0; i < static_cast<int>(sizeof(bad) / sizeof(bad[0])); ++i)
     {
@@ -112,6 +119,9 @@ void TestReadMaterial()
     AlphaMode mode = AlphaMode::Cutout;
     CHECK(dl::ParseAlphaMode("opaque", mode) && mode == AlphaMode::Opaque);
     CHECK(!dl::ParseAlphaMode("", mode) && mode == AlphaMode::Opaque);
+    dl::Shading shading = dl::Shading::Face;
+    CHECK(dl::ParseShading("character", shading) && shading == dl::Shading::Character);
+    CHECK(!dl::ParseShading("Face", shading) && shading == dl::Shading::Character); // written small, as the modes
     // the file of the test asset (--material-test) is a file of materials this reader takes
     dl::Config file;
     const dl::Config::ParseResult read = file.LoadFile("data/test/materials.ini");
