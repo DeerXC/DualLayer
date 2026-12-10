@@ -1,0 +1,289 @@
+// SkinModel.cpp - reads the cooker's skin file and works out the pose (render/SkinModel.h).
+#include "render/SkinModel.h"
+
+#include <cmath>
+#include <cstring>
+#include <fstream>
+#include <iterator>
+
+namespace dl
+{
+
+Affine Compose(const Affine& a, const Affine& b)
+{
+    Affine out;
+    for (int r = 0; r < 4; ++r)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            // the hidden fourth column of a is (0, 0, 0, 1): only its place row picks up b's place
+            out.m[r][c] = a.m[r][0] * b.m[0][c] + a.m[r][1] * b.m[1][c] + a.m[r][2] * b.m[2][c] + (r == 3 ? b.m[3][c] : 0.0f);
+        }
+    }
+    return out;
+}
+
+Affine RotationAxis(const float axis[3], float radians)
+{
+    // Rodrigues' formula, written for row vectors: m[r][c] = cos d(rc) + (1 - cos) k(r) k(c) + sin e(rcl) k(l), the
+    // transpose of the usual column-vector matrix, so that x turns toward y for a positive turn round z, as DirectXMath
+    const float c = std::cos(radians);
+    const float s = std::sin(radians);
+    const float x = axis[0];
+    const float y = axis[1];
+    const float z = axis[2];
+    Affine out;
+    out.m[0][0] = c + (1 - c) * x * x;
+    out.m[0][1] = (1 - c) * x * y + s * z;
+    out.m[0][2] = (1 - c) * x * z - s * y;
+    out.m[1][0] = (1 - c) * y * x - s * z;
+    out.m[1][1] = c + (1 - c) * y * y;
+    out.m[1][2] = (1 - c) * y * z + s * x;
+    out.m[2][0] = (1 - c) * z * x + s * y;
+    out.m[2][1] = (1 - c) * z * y - s * x;
+    out.m[2][2] = c + (1 - c) * z * z;
+    return out;
+}
+
+void TransformPoint(const Affine& a, const float p[3], float out[3])
+{
+    for (int c = 0; c < 3; ++c)
+    {
+        out[c] = p[0] * a.m[0][c] + p[1] * a.m[1][c] + p[2] * a.m[2][c] + a.m[3][c];
+    }
+}
+
+namespace
+{
+
+constexpr std::uint32_t kVersion = 1;
+constexpr std::size_t kNameBytes = 32;    // tools/skin/cook.py NAME_BYTES
+constexpr std::size_t kTextureBytes = 96; // TEXTURE_BYTES
+
+/// Reads little-endian values one after another; `ok` turns false at the first read past the end.
+struct Reader
+{
+    const std::vector<std::uint8_t>& bytes;
+    std::size_t at = 0;
+    bool ok = true;
+
+    void Raw(void* out, std::size_t size)
+    {
+        if (!ok || bytes.size() - at < size)
+        {
+            ok = false;
+            std::memset(out, 0, size);
+            return;
+        }
+        std::memcpy(out, bytes.data() + at, size); // the game runs on little-endian x64, as the file is written
+        at += size;
+    }
+    std::uint32_t U32()
+    {
+        std::uint32_t v = 0;
+        Raw(&v, sizeof(v));
+        return v;
+    }
+    float F32()
+    {
+        float v = 0;
+        Raw(&v, sizeof(v));
+        return v;
+    }
+    std::string Text(std::size_t size)
+    {
+        std::string s(size, '\0');
+        Raw(s.data(), size);
+        s.resize(std::strlen(s.c_str())); // up to the first zero
+        return s;
+    }
+    Affine Matrix()
+    {
+        Affine a;
+        Raw(a.m, sizeof(a.m));
+        return a;
+    }
+};
+
+} // namespace
+
+bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std::string& error)
+{
+    Reader read{bytes};
+    char magic[4] = {};
+    read.Raw(magic, sizeof(magic));
+    const std::uint32_t version = read.U32();
+    const std::uint32_t jointCount = read.U32();
+    const std::uint32_t materialCount = read.U32();
+    const std::uint32_t partCount = read.U32();
+    const std::uint32_t vertexCount = read.U32();
+    const std::uint32_t indexCount = read.U32();
+    if (!read.ok || std::memcmp(magic, "DLSK", 4) != 0 || version != kVersion)
+    {
+        error = "not a skin file of version 1";
+        return false;
+    }
+    if (jointCount == 0 || jointCount > static_cast<std::uint32_t>(kMaxJoints))
+    {
+        error = "joints: " + std::to_string(jointCount) + " (1 .. " + std::to_string(kMaxJoints) + ")";
+        return false;
+    }
+    // the counts must fit the bytes before anything is allocated (a broken file must not ask for gigabytes)
+    const std::uint64_t need = 28ull + jointCount * (4ull + kNameBytes + 96) + materialCount * (kTextureBytes + 28ull) +
+                               partCount * 12ull + vertexCount * sizeof(SkinnedVertex) + indexCount * 4ull;
+    if (need != bytes.size())
+    {
+        error = "the counts ask for " + std::to_string(need) + " bytes, the file has " + std::to_string(bytes.size());
+        return false;
+    }
+    SkinModel model;
+    model.joints.resize(jointCount);
+    for (std::uint32_t j = 0; j < jointCount; ++j)
+    {
+        SkinJoint& joint = model.joints[j];
+        joint.parent = static_cast<int>(read.U32());
+        joint.name = read.Text(kNameBytes);
+        joint.localBind = read.Matrix();
+        joint.inverseBind = read.Matrix();
+        if (joint.parent < -1 || joint.parent >= static_cast<int>(j))
+        {
+            error = "joint " + std::to_string(j) + " comes before its parent";
+            return false;
+        }
+    }
+    model.materials.resize(materialCount);
+    for (Material& material : model.materials)
+    {
+        material.baseColorTexture = read.Text(kTextureBytes);
+        for (float& f : material.baseColorFactor)
+        {
+            f = read.F32();
+        }
+        const std::uint32_t alpha = read.U32();
+        material.alphaMode = alpha == 1 ? AlphaMode::Cutout : AlphaMode::Opaque;
+        material.alphaCutoff = read.F32();
+        material.doubleSided = read.U32() != 0;
+        if (alpha > 1)
+        {
+            error = "an alpha mode of " + std::to_string(alpha);
+            return false;
+        }
+    }
+    model.parts.resize(partCount);
+    for (SkinPart& part : model.parts)
+    {
+        part.material = static_cast<int>(read.U32());
+        part.firstIndex = read.U32();
+        part.indexCount = read.U32();
+        if (part.material < 0 || part.material >= static_cast<int>(materialCount) || part.firstIndex > indexCount ||
+            part.indexCount > indexCount - part.firstIndex)
+        {
+            error = "a part outside the materials or the indices";
+            return false;
+        }
+    }
+    model.vertices.resize(vertexCount);
+    read.Raw(model.vertices.data(), vertexCount * sizeof(SkinnedVertex));
+    model.indices.resize(indexCount);
+    read.Raw(model.indices.data(), indexCount * sizeof(std::uint32_t));
+    if (!read.ok)
+    {
+        error = "the file ends early";
+        return false;
+    }
+    for (const SkinnedVertex& v : model.vertices)
+    {
+        for (int k = 0; k < 4; ++k)
+        {
+            if (v.joints[k] >= jointCount)
+            {
+                error = "a vertex on joint " + std::to_string(v.joints[k]) + " of " + std::to_string(jointCount);
+                return false;
+            }
+        }
+    }
+    for (std::uint32_t index : model.indices)
+    {
+        if (index >= vertexCount)
+        {
+            error = "an index past the vertices";
+            return false;
+        }
+    }
+    out = std::move(model);
+    return true;
+}
+
+bool ReadSkinModel(const std::string& path, SkinModel& out, std::string& error)
+{
+    std::ifstream file(path, std::ios::binary);
+    if (!file)
+    {
+        error = path + ": cannot be opened";
+        return false;
+    }
+    const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    if (!ParseSkinModel(bytes, out, error))
+    {
+        error = path + ": " + error;
+        return false;
+    }
+    return true;
+}
+
+std::vector<Affine> SkinMatrices(const SkinModel& model, const std::vector<Affine>& turns)
+{
+    const std::size_t count = model.joints.size();
+    std::vector<Affine> global(count);
+    std::vector<Affine> skin(count);
+    for (std::size_t j = 0; j < count; ++j) // parents come first, so global(parent) is ready
+    {
+        const SkinJoint& joint = model.joints[j];
+        const Affine local = j < turns.size() ? Compose(turns[j], joint.localBind) : joint.localBind;
+        global[j] = joint.parent < 0 ? local : Compose(local, global[static_cast<std::size_t>(joint.parent)]);
+        skin[j] = Compose(joint.inverseBind, global[j]);
+    }
+    return skin;
+}
+
+std::vector<Affine> SwayPose(const SkinModel& model, float seconds, float amplitude)
+{
+    constexpr float kPi = 3.14159265f;
+    constexpr float kPeriod = 2.0f; // seconds of one sway
+    constexpr float kLag = 0.6f;    // radians of the sway a joint is behind its parent
+    const float axis[3] = {0.0f, 0.0f, 1.0f};
+    std::vector<Affine> turns(model.joints.size());
+    std::vector<int> depth(model.joints.size(), 0);
+    for (std::size_t j = 0; j < model.joints.size(); ++j)
+    {
+        const int parent = model.joints[j].parent;
+        if (parent < 0)
+        {
+            continue; // the root stays: the model's place is its world matrix
+        }
+        depth[j] = depth[static_cast<std::size_t>(parent)] + 1;
+        turns[j] = RotationAxis(axis, amplitude * std::sin(2.0f * kPi * seconds / kPeriod - kLag * static_cast<float>(depth[j])));
+    }
+    return turns;
+}
+
+void SkinPoint(const SkinnedVertex& v, const std::vector<Affine>& skin, float out[3])
+{
+    out[0] = out[1] = out[2] = 0.0f;
+    for (int k = 0; k < 4; ++k)
+    {
+        if (v.weights[k] == 0)
+        {
+            continue;
+        }
+        float moved[3];
+        TransformPoint(skin[v.joints[k]], v.position, moved);
+        const float w = static_cast<float>(v.weights[k]) / 255.0f;
+        for (int c = 0; c < 3; ++c)
+        {
+            out[c] += moved[c] * w;
+        }
+    }
+}
+
+} // namespace dl

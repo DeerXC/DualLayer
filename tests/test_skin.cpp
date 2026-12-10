@@ -1,0 +1,187 @@
+// test_skin.cpp - tests of the skinned model's file and pose maths (src/render/SkinModel.h; no window, no GPU).
+//   g++ -std=c++20 -Wall -Wextra -I src tests/test_skin.cpp src/render/SkinModel.cpp src/render/Material.cpp
+//       src/core/Config.cpp -o test_skin
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only skin
+// What is checked: Compose and RotationAxis follow DirectXMath (row vectors; x turns toward y round +z); the cooked
+// test figure (data/test/figure.dls, tools/skin/figure.py) reads, its joints come parents first with their humanoid
+// names, the weights of every vertex sum to exactly 255; the bind pose (no turns, or turns of zero) skins with the
+// identity, so every vertex stays where it was modelled; a turned arm carries the vertices on it round its shoulder
+// (their distance to it kept) and leaves a vertex of the hips alone; the sway leaves the root still; a file with a
+// wrong mark, cut short, with counts that ask for more bytes than it has, or with a joint before its parent is refused
+// and leaves the model as it was.
+// Returns 1 when a check fails.
+#include "check.h"
+#include "render/SkinModel.h"
+
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iterator>
+
+namespace
+{
+
+using dl::Affine;
+
+constexpr char kFigure[] = "data/test/figure.dls";
+
+bool Near(float a, float b, float tolerance = 1.0e-4f)
+{
+    return std::fabs(a - b) <= tolerance;
+}
+
+bool IsIdentity(const Affine& a, float tolerance = 1.0e-4f)
+{
+    const Affine id;
+    for (int r = 0; r < 4; ++r)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            if (!Near(a.m[r][c], id.m[r][c], tolerance))
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+void TestMaths()
+{
+    const float z[3] = {0, 0, 1};
+    const Affine turn = dl::RotationAxis(z, 0.3f);
+    // XMMatrixRotationZ: rows (cos, sin, 0), (-sin, cos, 0), (0, 0, 1)
+    CHECK(Near(turn.m[0][0], std::cos(0.3f)) && Near(turn.m[0][1], std::sin(0.3f)) && Near(turn.m[1][0], -std::sin(0.3f)));
+    const float x[3] = {1, 0, 0};
+    float moved[3];
+    dl::TransformPoint(dl::RotationAxis(z, 1.5707963f), x, moved);
+    CHECK(Near(moved[0], 0) && Near(moved[1], 1) && Near(moved[2], 0));
+    // a turn then its opposite is nothing; a place is added after the turn
+    const float axis[3] = {0.48f, 0.6f, 0.64f}; // a unit vector
+    CHECK(IsIdentity(dl::Compose(dl::RotationAxis(axis, 0.8f), dl::RotationAxis(axis, -0.8f))));
+    Affine move;
+    move.m[3][0] = 2.0f;
+    dl::TransformPoint(dl::Compose(dl::RotationAxis(z, 1.5707963f), move), x, moved);
+    CHECK(Near(moved[0], 2) && Near(moved[1], 1));
+}
+
+void TestFigure()
+{
+    dl::SkinModel model;
+    std::string error;
+    const bool read = dl::ReadSkinModel(kFigure, model, error);
+    CHECK(read);
+    if (!read)
+    {
+        std::printf("  %s\n", error.c_str());
+        return;
+    }
+    CHECK(model.joints.size() == 6 && model.joints[0].name == "hips" && model.joints[3].name == "leftUpperArm");
+    for (std::size_t j = 0; j < model.joints.size(); ++j)
+    {
+        CHECK(model.joints[j].parent < static_cast<int>(j));
+    }
+    CHECK(model.materials.size() == 2 && model.parts.size() == 2);
+    CHECK(model.materials[1].alphaMode == dl::AlphaMode::Cutout && model.materials[1].doubleSided);
+    CHECK(model.materials[0].baseColorTexture == "data/test/figure_0.png");
+    bool weightsOk = true;
+    for (const dl::SkinnedVertex& v : model.vertices)
+    {
+        weightsOk = weightsOk && v.weights[0] + v.weights[1] + v.weights[2] + v.weights[3] == 255;
+    }
+    CHECK(weightsOk);
+
+    // the bind pose: no turns, or turns of nothing, skin with the identity and leave every vertex in place
+    const std::vector<Affine> rest = dl::SkinMatrices(model, {});
+    const std::vector<Affine> still = dl::SkinMatrices(model, std::vector<Affine>(model.joints.size()));
+    bool identity = true;
+    for (std::size_t j = 0; j < rest.size(); ++j)
+    {
+        identity = identity && IsIdentity(rest[j]) && IsIdentity(still[j]);
+    }
+    CHECK(identity);
+    bool inPlace = true;
+    for (const dl::SkinnedVertex& v : model.vertices)
+    {
+        float p[3];
+        dl::SkinPoint(v, rest, p);
+        inPlace = inPlace && Near(p[0], v.position[0]) && Near(p[1], v.position[1]) && Near(p[2], v.position[2]);
+    }
+    CHECK(inPlace);
+
+    // the left arm turned a quarter round its own z: a vertex only on it turns round the shoulder, a vertex only on
+    // the hips does not move
+    Affine shoulder = model.joints[0].localBind; // the arm's place in model space at rest: its chain of local binds
+    for (int j : {1, 2, 3})
+    {
+        shoulder = dl::Compose(model.joints[static_cast<std::size_t>(j)].localBind, shoulder);
+    }
+    const float* centre = shoulder.m[3];
+    std::vector<Affine> turns(model.joints.size());
+    const float z[3] = {0, 0, 1};
+    turns[3] = dl::RotationAxis(z, 1.5707963f);
+    const std::vector<Affine> posed = dl::SkinMatrices(model, turns);
+    int armVertices = 0;
+    bool armOk = true;
+    bool hipsOk = true;
+    for (const dl::SkinnedVertex& v : model.vertices)
+    {
+        float p[3];
+        dl::SkinPoint(v, posed, p);
+        if (v.weights[0] == 255 && v.joints[0] == 3)
+        {
+            const float before = std::hypot(v.position[0] - centre[0], v.position[1] - centre[1], v.position[2] - centre[2]);
+            const float after = std::hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]);
+            const bool moved = !Near(p[0], v.position[0], 0.01f) || !Near(p[1], v.position[1], 0.01f);
+            armOk = armOk && Near(before, after) && (moved || before < 0.06f);
+            ++armVertices;
+        }
+        if (v.weights[0] == 255 && v.joints[0] == 0)
+        {
+            hipsOk = hipsOk && Near(p[0], v.position[0]) && Near(p[1], v.position[1]) && Near(p[2], v.position[2]);
+        }
+    }
+    CHECK(armVertices > 20 && armOk && hipsOk);
+
+    // the sway: the root keeps still, and a sway of nothing is the bind pose
+    const std::vector<Affine> sway = dl::SwayPose(model, 0.7f, 0.3f);
+    CHECK(sway.size() == model.joints.size() && IsIdentity(sway[0]) && !IsIdentity(sway[1]));
+    const std::vector<Affine> calm = dl::SkinMatrices(model, dl::SwayPose(model, 0.7f, 0.0f));
+    CHECK(IsIdentity(calm[5]));
+}
+
+void TestRefused()
+{
+    std::ifstream file(kFigure, std::ios::binary);
+    const std::vector<std::uint8_t> good((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    dl::SkinModel model;
+    std::string error;
+    CHECK(dl::ParseSkinModel(good, model, error));
+    const std::size_t joints = model.joints.size();
+
+    std::vector<std::uint8_t> bad = good;
+    bad[0] = 'X'; // the mark
+    CHECK(!dl::ParseSkinModel(bad, model, error) && !error.empty() && model.joints.size() == joints);
+    bad = good;
+    bad.pop_back(); // cut short
+    CHECK(!dl::ParseSkinModel(bad, model, error));
+    bad = good;
+    bad[24] = 0xFF; // the index count: far more bytes than the file has
+    CHECK(!dl::ParseSkinModel(bad, model, error));
+    bad = good;
+    bad[28] = 3; // the first joint's parent: a joint after it
+    bad[29] = bad[30] = bad[31] = 0;
+    CHECK(!dl::ParseSkinModel(bad, model, error));
+    CHECK(!dl::ReadSkinModel("data/test/no_such_file.dls", model, error) && model.joints.size() == joints);
+}
+
+} // namespace
+
+int main()
+{
+    TestMaths();
+    TestFigure();
+    TestRefused();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}
