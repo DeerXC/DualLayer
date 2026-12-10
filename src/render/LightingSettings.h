@@ -87,6 +87,9 @@ struct LightingSettings
     float occlusionSun = 0.35f; ///< 0 .. 1: how much of the occlusion map of the hand-made town also darkens the sun
     float characterRim = 0.35f; ///< 0 .. 2: the rim of a character on its side toward the sun (CharacterRim); an amount
     float characterRimWidth = 0.2f; ///< UNITS: cosine to the eye: how far in from the outline the rim of a character reaches
+    float characterSaturation = 0.6f; ///< 0 .. 1: how much of its own colour a character's texture keeps (CharacterAlbedo); an amount
+    float characterSkyFill = 0.5f;    ///< 0 .. 1: the sky's own colour added where the sun misses a character (CharacterSkyFill)
+    float characterTerminator = 0.12f; ///< UNITS: cosine to the sun: the least width of the edge of a step on a character (0: as the town)
     float lanternEdge[3] = {1.0f, 0.72f, 0.36f}; ///< linear: the warm edge of the circle of the lantern
 };
 
@@ -163,6 +166,7 @@ struct StyleConstants
     float toon[4];     ///< x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
     float art[4];      ///< x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
     float edge[4];     ///< rgb: the colour of the edge of the circle of the lantern (linear), a: unused
+    float character[4]; ///< x: the colour a character's texture keeps, y: the sky in its shade, z: the least edge of a step, w: unused
 };
 
 inline float LightingClamp(float v, float lo, float hi, float fallback)
@@ -239,6 +243,9 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.occlusionSun = LightingClamp(in.occlusionSun, 0.0f, 1.0f, d.occlusionSun);
     s.characterRim = LightingClamp(in.characterRim, 0.0f, 2.0f, d.characterRim);
     s.characterRimWidth = LightingClamp(in.characterRimWidth, 0.01f, 1.0f, d.characterRimWidth);
+    s.characterSaturation = LightingClamp(in.characterSaturation, 0.0f, 1.0f, d.characterSaturation);
+    s.characterSkyFill = LightingClamp(in.characterSkyFill, 0.0f, 1.0f, d.characterSkyFill);
+    s.characterTerminator = LightingClamp(in.characterTerminator, 0.0f, 0.5f, d.characterTerminator);
     for (int i = 0; i < 3; ++i)
     {
         s.lanternEdge[i] = LightingClamp(in.lanternEdge[i], 0.0f, 4.0f, d.lanternEdge[i]);
@@ -304,6 +311,9 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.occlusionSun = c.GetFloat("lighting", "occlusion_sun", d.occlusionSun);
     s.characterRim = c.GetFloat("lighting", "character_rim", d.characterRim);
     s.characterRimWidth = c.GetFloat("lighting", "character_rim_width", d.characterRimWidth);
+    s.characterSaturation = c.GetFloat("lighting", "character_saturation", d.characterSaturation);
+    s.characterSkyFill = c.GetFloat("lighting", "character_sky_fill", d.characterSkyFill);
+    s.characterTerminator = c.GetFloat("lighting", "character_terminator", d.characterTerminator);
     s.lanternEdge[0] = c.GetFloat("lighting", "lantern_edge_r", d.lanternEdge[0]);
     s.lanternEdge[1] = c.GetFloat("lighting", "lantern_edge_g", d.lanternEdge[1]);
     s.lanternEdge[2] = c.GetFloat("lighting", "lantern_edge_b", d.lanternEdge[2]);
@@ -361,6 +371,10 @@ inline StyleConstants MakeStyle(const LightingSettings& in, int layer, bool plai
     {
         c.edge[i] = s.lanternEdge[i];
     }
+    // amounts: the plain view shows a character's texture as it is, with no sky fill and the town's edges
+    c.character[0] = 1.0f + (s.characterSaturation - 1.0f) * k;
+    c.character[1] = s.characterSkyFill * k;
+    c.character[2] = s.characterTerminator * k;
     return c;
 }
 

@@ -245,6 +245,24 @@ float CharacterRim(float ndv, float ndl, float width, float edge)
     return ToonStep(width - ndv, 0.0f, edge) * saturate(ndl);
 }
 
+// The colour of a character's texture brought into the island's palette (docs/DESIGN.md 6.7): pulled toward its own grey
+// (the luminance, Rec. 709) by 1 - `keep`, so that the light of the moment, not the paint of the texture, says the hue.
+// `keep` 1 gives the colour back as it was.
+float3 CharacterAlbedo(float3 albedo, float keep)
+{
+    const float grey = dot(albedo, float3(0.2126f, 0.7152f, 0.0722f));
+    return float3(grey, grey, grey) + (albedo - float3(grey, grey, grey)) * keep;
+}
+
+// The light of the sky that a character's shade takes whatever its colour (docs/DESIGN.md 6.7): the cooled sky light
+// of StyleShade (`sky`), `fill` of it, where the sun does not fall (`litAmount`, 0 .. 1, after the steps and the
+// shadow). It is added, not multiplied by the texture, so a dark garment in shade turns the colour of the sky's
+// shadows round it instead of black. 0 where the sun falls whole or `fill` is 0.
+float3 CharacterSkyFill(float3 sky, float litAmount, float fill)
+{
+    return sky * (fill * (1.0f - saturate(litAmount)));
+}
+
 // The stone of the city painted by hand: large soft blotches in value and in hue (patches of about 10 m; on a wall they are tall, like
 // stains where the rain runs), and the damp of the foot of the town (`lowMist`, 0 .. 1: how near the water the point is, from the
 // shader's LowMist): darker and cooler. Returns the new albedo; a `wash` and a `damp` of 0 give it back as it was.

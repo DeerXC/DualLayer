@@ -133,8 +133,9 @@ struct LampSum
     float3 specular;
 };
 
-// Every lamp of the moment on a surface (lighting.hlsli LampShade, added up). (Not called Lamps: that is the name of the buffer.)
-LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power)
+// Every lamp of the moment on a surface (lighting.hlsli LampShadeStyled, added up); `rings` 0 .. 1: how much of the painted rings
+// and the warmth of a pool the light has (the town: [lighting] lamp_rings; a character: none). (Not called Lamps: that is the name of the buffer.)
+LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power, float rings)
 {
     LampSum sum;
     sum.diffuse = float3(0.0, 0.0, 0.0);
@@ -143,7 +144,7 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power)
     [loop]
     for (int i = 0; i < count; ++i)
     {
-        const LampLight one = LampShadeStyled(p, n, v, lampPos[i].xyz, lampPos[i].w, lampTint[i].xyz, shine, power, styleLight.y);
+        const LampLight one = LampShadeStyled(p, n, v, lampPos[i].xyz, lampPos[i].w, lampTint[i].xyz, shine, power, rings);
         sum.diffuse += one.diffuse;
         sum.specular += one.specular;
     }
@@ -786,7 +787,7 @@ float4 PSMain(VSOut input) : SV_Target
     {
         return float4(sun, sun, sun, 1.0);
     }
-    LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z);
+    LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z, styleLight.y);
     lamps.diffuse *= occlusion;
     // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side. The city has less rim than what keeps its own colour.
     const float rimScale = input.tone.a > 0.5 ? styleToon.w : 1.0;
@@ -865,7 +866,10 @@ float4 PSCharacter(VSOut input, bool front : SV_IsFrontFace) : SV_Target
         return LanternEdgeColour();
     }
     StyleParams style = Style();
-    style.toonEdge = ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5);
+    // the edge of a step of the sun: as in the town, but never narrower than character_terminator (a cosine), so that
+    // the terminator on a body is a soft band of a painted shade instead of a cut
+    style.toonEdge = max(ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5), styleCharacter.z);
+    const float3 albedo = CharacterAlbedo(base.rgb, styleCharacter.x);
     const float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient;
     const int view = (int)(gradeParams.z + 0.5);
     float sun = 1.0;
@@ -877,14 +881,21 @@ float4 PSCharacter(VSOut input, bool front : SV_IsFrontFace) : SV_Target
     {
         return float4(sun, sun, sun, 1.0);
     }
-    const LampSum lamps = LampsAt(input.worldPosition, n, v, 0.0, 1.0);
+    // the lamps in their smooth fall-off, without the painted rings of a pool (rings 0): a lamp near the body, the
+    // carried lantern above all, would lay the edges of its rings across the clothes as hard bands
+    const LampSum lamps = LampsAt(input.worldPosition, n, v, 0.0, 1.0, 0.0);
     // the town's light with no shine, no glow and none of the town's rim (rimScale 0) ...
-    float3 shaded = StyleShade(base.rgb, n, l, v, skyLight, lightColor, sun, 0.0, 0.0, lamps.diffuse, lamps.specular, 0.0, style);
+    float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, 0.0, 0.0, lamps.diffuse, lamps.specular, 0.0, style);
+    // ... the sky's own colour in the shade, whatever the colour of the garment (the same lit amount and cooled sky as
+    // StyleShade) ...
+    const float litAmount = ToonRampEdge(saturate(ndl), style.toon, style.toonEdge, style.toonSteps) * sun;
+    const float3 coolSky = skyLight * lerp(float3(1.0, 1.0, 1.0), style.cool, (1.0 - litAmount) * style.coolAmount);
+    shaded += CharacterSkyFill(coolSky, litAmount, styleCharacter.y);
     // ... and the character's rim, in the colour of the sun and not where its shadow falls
     shaded += lightColor * (CharacterRim(ndv, ndl, styleArt.z, ndvWidth * 1.5) * styleArt.y * sun);
     if (view == 4)
     {
-        shaded = base.rgb * lamps.diffuse + lamps.specular;
+        shaded = albedo * lamps.diffuse + lamps.specular;
     }
     return float4(AirAndGrade(shaded, input.worldPosition, 0.0, input.position.xy, style), 1.0);
 }

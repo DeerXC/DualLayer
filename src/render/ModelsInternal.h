@@ -80,6 +80,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 styleToon;  // x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
     DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
     DirectX::XMFLOAT4 lanternEdge; // rgb: the colour of the edge of the circle of the lantern (linear), a: unused
+    DirectX::XMFLOAT4 styleCharacter; // x: the colour a character's texture keeps, y: the sky in its shade, z: the least edge, w: unused
 };
 
 struct ObjectConstants

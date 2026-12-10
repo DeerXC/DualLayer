@@ -49,6 +49,8 @@ cbuffer Frame : register(b0)
     float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun), y: the rim of a character
                             // (character_rim), z: its width as a cosine to the eye (character_rim_width), w: unused
     float4 lanternEdge;     // rgb: the colour of the edge of the circle of the lantern, linear ([lighting] lantern_edge_r ..), a: unused
+    float4 styleCharacter;  // x: how much of its own colour a character's texture keeps (character_saturation), y: the sky's colour
+                            // in its shade (character_sky_fill), z: the least edge of a step of its sun, a cosine (character_terminator), w: unused
 };
 
 cbuffer Lamps : register(b2)
