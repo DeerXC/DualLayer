@@ -201,6 +201,9 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11VertexShader> fullScreenVS; // ripple.hlsl VSMain: one triangle over the screen
     Microsoft::WRL::ComPtr<ID3D11PixelShader> ripplePS;      // ripple.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> gradePS;       // post.hlsl PSGrade: the picture graded onto the screen
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomPrefilterPS; // post.hlsl PSBloomPrefilter: what glows, at half size
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomDownPS;      // post.hlsl PSBloomDown
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomUpPS;        // post.hlsl PSBloomUp
     Microsoft::WRL::ComPtr<ID3D11PixelShader> linesPS;       // lines.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> ringsPS;       // rain.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain

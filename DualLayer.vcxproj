@@ -135,6 +135,7 @@
     <ClInclude Include="src\render\Image.h" />
     <ClInclude Include="src\render\LayerRipple.h" />
     <ClInclude Include="src\render\LightingSettings.h" />
+    <ClInclude Include="src\render\BloomSettings.h" />
     <ClInclude Include="src\render\Grade.h" />
     <ClInclude Include="src\render\LineSettings.h" />
     <ClInclude Include="src\render\Lights.h" />

@@ -52,6 +52,7 @@
 #pragma once
 
 #include "core/Config.h"
+#include "render/BloomSettings.h"
 #include "render/GpuTimer.h"
 #include "render/LayerRipple.h"
 #include "render/LightingSettings.h"
@@ -337,8 +338,15 @@ class Models
     /// The float picture of the frame, made the first time and again when the size changes (the old one stays if the
     /// new one cannot be made: false).
     bool EnsurePicture(UINT width, UINT height);
-    /// The picture of the frame graded onto `screen` (shaders/post.hlsl): the grade of A or B by its alpha.
-    void DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* screen, const D3D11_VIEWPORT& viewport);
+    /// The levels of the bloom for a picture of this size (each half the one before); false keeps the bloom off.
+    bool EnsureBloomLevels(UINT width, UINT height);
+    /// The bloom of the picture of the frame into the levels (shaders/post.hlsl): what glows at half size, down the
+    /// chain and back up. False (no bloom this frame) when it is off, in the plain view or cannot be made.
+    bool DrawBloom(ID3D11DeviceContext* context);
+    /// The picture of the frame graded onto `screen` (shaders/post.hlsl): the grade of A or B by its alpha, with the
+    /// bloom of DrawBloom when `bloom`.
+    void DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* screen, const D3D11_VIEWPORT& viewport,
+                   bool bloom);
     bool CreateLineResources();
     /// The ink lines of the look over the picture that is bound (render target and depth buffer), for the moment
     /// `layer`. The depth buffer must be a typeless depth texture that can be read (Device.cpp and EnsureLayerTargets
@@ -546,6 +554,23 @@ class Models
     UINT m_pictureHeight = 0;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_gradePixelShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_gradeBuffer;
+    // ---- the bloom: its levels (half the picture, then each half the one before), its passes and its numbers
+    struct BloomLevel
+    {
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> color;
+        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderView;
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderView;
+        UINT width = 0;
+        UINT height = 0;
+    };
+    std::array<BloomLevel, kBloomLevels> m_bloomLevels;
+    UINT m_bloomForWidth = 0; // the size of the picture the levels were made for
+    UINT m_bloomForHeight = 0;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_bloomPrefilterShader;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_bloomDownShader;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_bloomUpShader;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_bloomBuffer;
+    BloomSettings m_bloom;
     UINT m_targetWidth = 0;
     UINT m_targetHeight = 0;
     float m_rippleWidth = 0.07f;       // UNITS: screen heights, the width of the bright ring

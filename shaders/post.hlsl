@@ -1,19 +1,29 @@
-// post.hlsl - the last pass of the picture (docs/DESIGN.md 6.10): the float picture before the grade, onto the screen.
+// post.hlsl - the last passes of the picture (docs/DESIGN.md 6.10): the bloom found in the float picture before the grade,
+//            then the grade onto the screen.
 // Why:     every shader of the scene writes its light as it is (linear, a lamp may be several times 1) into a float
 //          picture, and the grade (the exposure, the style's split tone, contrast, saturation and vignette, then the
-//          soft shoulder) is done once here. What glows can then be told from what is only pale (the bloom to come
+//          soft shoulder) is done once here. What glows can then be told from what is only pale (the bloom
 //          reads the light before the shoulder bends it), and the halos, the reflections and the rain are graded with
 //          the rest instead of being added to a finished picture.
-// Slots:   t0 = the picture (render/ModelsPost.cpp), b0 = Grade. The vertex shader is ripple.hlsl VSMain (one triangle
-//          over the screen).
+// Bloom:   PSBloomPrefilter takes what is brighter than the threshold from the picture into half its size, PSBloomDown
+//          halves it four times more, PSBloomUp brings each level back up and adds it (times the radius) to the level
+//          above; the grade adds the half level, its strength and tint from [bloom] (render/BloomSettings.h). The
+//          filters are the "dual" filter of Kawase as Bjorge showed it (SIGGRAPH 2015): few taps of the bilinear
+//          sampler, each covering four texels, so a wide blur is cheap; a level a quarter of the size of the one before
+//          blurs four times as far for the same cost.
+// Slots:   t0 = the picture (render/ModelsPost.cpp), t1 = a level of the bloom (the one read), s0 = linear clamp,
+//          b0 = Grade, b1 = Bloom. The vertex shader is ripple.hlsl VSMain (one triangle over the screen).
 // Moments: alpha says whose grade a pixel takes: 0 A, 1 B (cbuffer Frame gradeMoment). The circle of the lantern draws
 //          A inside B, and the switch shows both; between 0 and 1 (the soft edge of the ripple) the two grades are mixed.
 // Colour:  the screen is written through an sRGB view: the colour returned is linear. A small ordered dither in linear
 //          light keeps the slow gradients of the sky and the fog from showing bands on the eight-bit screen.
-// KEEP IN SYNC: struct GradeConstants in src/render/Grade.h (field for field; 144 bytes).
+// KEEP IN SYNC: struct GradeConstants in src/render/Grade.h (field for field; 144 bytes), struct BloomConstants in
+//               src/render/BloomSettings.h (64 bytes).
 #include "lighting.hlsli"
 
 Texture2D picture : register(t0);
+Texture2D bloomLevel : register(t1);
+SamplerState linearClamp : register(s0);
 
 cbuffer Grade : register(b0)
 {
@@ -22,6 +32,14 @@ cbuffer Grade : register(b0)
                       //   x vignette, y how far a light over the knee goes to grey, zw unused;
                       //   rgb the grade of the darks, a how much; rgb the grade of the lights, a how much
     float4 screen;    // x: the dither (linear light), yzw: unused
+};
+
+cbuffer Bloom : register(b1)
+{
+    float4 bloomShape; // x: threshold of A, y: of B, z: radius (the weight of a level added above), w: exposure
+    float4 bloomAdd;   // x: strength over the sum of the levels' weights (0: off), y: tint, z: knee (the soft start, a part of the threshold)
+    float4 bloomHueA;  // rgb: the hue of the light of A, luminance 1
+    float4 bloomHueB;  // rgb: the same for B
 };
 
 struct VSOut
@@ -46,11 +64,101 @@ float3 GradeOf(float3 c, int first, float2 ndc)
     return SoftShoulder(StyleGrade(c * moment[first].x, s, ndc.x, ndc.y), moment[first].y);
 }
 
+// ---- the bloom
+
+float BloomLuminance(float3 c)
+{
+    return dot(c, float3(0.2126, 0.7152, 0.0722));
+}
+
+// The part of a light over the threshold, with a soft start: below threshold - width nothing, a quadratic curve up to threshold + width,
+// then all of what is over the threshold (the soft knee of the bloom of many engines: no hard edge where a gradient crosses the threshold).
+// Brightness is the luminance, not the brightest channel: the peach sky of A is high in red alone and must not glow all over, while a lamp,
+// the lantern and the sun's own disc are bright in every channel.
+// The threshold is the moment's (the alpha of the picture: 0 A, 1 B).
+float3 OverThreshold(float3 c, float moment)
+{
+    const float bright = BloomLuminance(c);
+    const float threshold = lerp(bloomShape.x, bloomShape.y, saturate(moment));
+    const float width = threshold * bloomAdd.z;
+    float soft = clamp(bright - threshold + width, 0.0, 2.0 * width);
+    soft = soft * soft / (4.0 * width + 1.0e-5);
+    const float over = max(soft, bright - threshold);
+    return c * (max(over, 0.0) / max(bright, 1.0e-5));
+}
+
+// The picture into half its size, only what glows. Four bilinear taps (each four texels) round the middle, averaged with weights
+// 1 / (1 + luminance) (Karis): a lamp one texel wide would otherwise flicker as the camera moves, coming and going between taps.
+float4 PSBloomPrefilter(VSOut input) : SV_Target
+{
+    uint width;
+    uint height;
+    picture.GetDimensions(width, height);
+    const float2 texel = 1.0 / float2(width, height);
+    const float2 offsets[4] = {float2(-1.0, -1.0), float2(1.0, -1.0), float2(-1.0, 1.0), float2(1.0, 1.0)};
+    float3 sum = float3(0.0, 0.0, 0.0);
+    float weights = 0.0;
+    [unroll]
+    for (int i = 0; i < 4; ++i)
+    {
+        const float4 tap = picture.SampleLevel(linearClamp, input.uv + offsets[i] * texel, 0.0);
+        const float3 c = OverThreshold(tap.rgb * bloomShape.w, tap.a);
+        const float w = 1.0 / (1.0 + BloomLuminance(c));
+        sum += c * w;
+        weights += w;
+    }
+    return float4(sum / weights, 1.0);
+}
+
+// A level into half its size: the middle four times and the four diagonals one texel out (dual filter, down).
+float4 PSBloomDown(VSOut input) : SV_Target
+{
+    uint width;
+    uint height;
+    bloomLevel.GetDimensions(width, height);
+    const float2 d = 1.0 / float2(width, height);
+    float3 sum = bloomLevel.SampleLevel(linearClamp, input.uv, 0.0).rgb * 4.0;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + float2(-d.x, -d.y), 0.0).rgb;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + float2(d.x, -d.y), 0.0).rgb;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + float2(-d.x, d.y), 0.0).rgb;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + float2(d.x, d.y), 0.0).rgb;
+    return float4(sum / 8.0, 1.0);
+}
+
+// A level up into twice its size, as a tent: four taps one texel out along the axes, four on the diagonals half a texel out with twice
+// the weight (dual filter, up). Added to the level above (the blend adds) times the radius.
+float4 PSBloomUp(VSOut input) : SV_Target
+{
+    uint width;
+    uint height;
+    bloomLevel.GetDimensions(width, height);
+    const float2 d = 1.0 / float2(width, height);
+    float3 sum = bloomLevel.SampleLevel(linearClamp, input.uv + float2(-d.x, 0.0), 0.0).rgb;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + float2(d.x, 0.0), 0.0).rgb;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + float2(0.0, -d.y), 0.0).rgb;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + float2(0.0, d.y), 0.0).rgb;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + 0.5 * float2(-d.x, -d.y), 0.0).rgb * 2.0;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + 0.5 * float2(d.x, -d.y), 0.0).rgb * 2.0;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + 0.5 * float2(-d.x, d.y), 0.0).rgb * 2.0;
+    sum += bloomLevel.SampleLevel(linearClamp, input.uv + 0.5 * float2(d.x, d.y), 0.0).rgb * 2.0;
+    return float4(sum / 12.0 * bloomShape.z, 1.0);
+}
+
+// ---- the grade
+
 float4 PSGrade(VSOut input) : SV_Target
 {
-    const float4 c = picture.Load(int3(int2(input.position.xy), 0));
+    float4 c = picture.Load(int3(int2(input.position.xy), 0));
     const float2 ndc = input.uv * float2(2.0, -2.0) + float2(-1.0, 1.0);
     const float b = saturate(c.a);
+    // the bloom, pulled toward the hue of the moment's light, added before the grade (it was found after the exposure: back to the light
+    // of the picture)
+    if (bloomAdd.x > 0.0)
+    {
+        const float3 glow = bloomLevel.SampleLevel(linearClamp, input.uv, 0.0).rgb * bloomAdd.x;
+        const float3 hue = lerp(bloomHueA.rgb, bloomHueB.rgb, b);
+        c.rgb += lerp(glow, BloomLuminance(glow) * hue, bloomAdd.y) / max(bloomShape.w, 1.0e-4);
+    }
     float3 graded;
     if (b <= 0.001)
     {

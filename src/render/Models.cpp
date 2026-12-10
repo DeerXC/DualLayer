@@ -126,6 +126,13 @@ void Models::Shutdown()
     m_pictureWidth = 0;
     m_pictureHeight = 0;
     m_gradeBuffer.Reset();
+    for (BloomLevel& level : m_bloomLevels)
+    {
+        level = BloomLevel{};
+    }
+    m_bloomForWidth = 0;
+    m_bloomForHeight = 0;
+    m_bloomBuffer.Reset();
     ReleaseShadowMap();
     m_shadowSampler.Reset();
     m_shadowRaster.Reset();
@@ -392,6 +399,7 @@ void Models::LoadLighting(const Config& config)
     SetLighting(ReadLightingSettings(config));
     m_lines = ReadLineSettings(config);
     m_rain = ReadRainSettings(config);
+    m_bloom = ReadBloomSettings(config);
     DL_LOG_INFO("Models", "lighting: shadows %s %d (radius %.0f m), lamps %s, exposure %.2f, knee %.2f",
                 m_lighting.shadows ? "on" : "off", m_lighting.shadowSize, static_cast<double>(m_lighting.shadowRadius),
                 m_lighting.pointLights ? "on" : "off", static_cast<double>(m_lighting.exposure),
@@ -514,7 +522,8 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
         BindScenePipeline(context);
         DrawObjects(context, view, projection, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer());
     }
-    DrawGrade(context, screenView.Get(), viewport); // ModelsPost.cpp
+    const bool bloom = DrawBloom(context);                 // ModelsPost.cpp
+    DrawGrade(context, screenView.Get(), viewport, bloom); // ModelsPost.cpp
 }
 
 // The numbers of the title bar follow the layer the screen is going to show; the static batch counts what the last

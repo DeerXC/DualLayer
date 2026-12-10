@@ -48,6 +48,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "render/BloomSettings.h"
 #include "render/Grade.h"
 #include "render/LightingSettings.h"
 #include "render/LineSettings.h"
@@ -722,6 +723,43 @@ void TestLastPass()
     wild.knee = -1.0f;
     const dl::GradeConstants w = dl::MakeGrade(wild, false);
     CHECK(w.moment[0][0] == 4.0f && w.moment[4][1] == 0.3f);
+}
+
+// The numbers of the bloom (render/BloomSettings.h): read from [bloom], pulled into range, off in the plain view, and a strength
+// that does not change with the radius (the levels added up are divided by their weights).
+void TestBloom()
+{
+    dl::Config c;
+    c.ParseString("[bloom]\nstrength = 0.6\nthreshold_a = 0.9\nthreshold_b = 0.2\nknee = 0.4\nradius = 0.8\n"
+                  "tint = 0.3\n");
+    const dl::BloomSettings s = dl::ReadBloomSettings(c);
+    CHECK(s.strength == 0.6f && s.thresholdA == 0.9f && s.thresholdB == 0.2f && s.knee == 0.4f && s.radius == 0.8f &&
+          s.tint == 0.3f);
+
+    dl::BloomSettings wild;
+    wild.strength = 9.0f;
+    wild.thresholdA = -1.0f;
+    wild.radius = std::numeric_limits<float>::quiet_NaN();
+    const dl::BloomSettings fixed = dl::Sanitize(wild);
+    CHECK(fixed.strength == 2.0f && fixed.thresholdA == 0.0f && fixed.radius == dl::BloomSettings{}.radius);
+
+    const float sun[3] = {1.0f, 0.6f, 0.4f};
+    const float moon[3] = {0.5f, 0.6f, 0.9f};
+    const dl::BloomConstants k = dl::MakeBloom(s, false, 1.2f, sun, moon);
+    CHECK(k.shape[0] == 0.9f && k.shape[1] == 0.2f && k.shape[2] == 0.8f && k.shape[3] == 1.2f && k.add[1] == 0.3f &&
+          k.add[2] == 0.4f);
+    const float sum = 1.0f + 0.8f + 0.64f + 0.512f + 0.4096f; // five levels, each added with the weight of the radius
+    CHECK(Near(k.add[0] * sum, 0.6f, 1.0e-5f));
+    // the hues keep the colour's ratios and a luminance of 1
+    CHECK(Near(0.2126f * k.hueA[0] + 0.7152f * k.hueA[1] + 0.0722f * k.hueA[2], 1.0f, 1.0e-5f) &&
+          Near(k.hueA[0] / k.hueA[1], 1.0f / 0.6f, 1.0e-4f));
+    CHECK(Near(0.2126f * k.hueB[0] + 0.7152f * k.hueB[1] + 0.0722f * k.hueB[2], 1.0f, 1.0e-5f));
+    // the plain view (key L): no bloom
+    CHECK(dl::MakeBloom(s, true, 1.2f, sun, moon).add[0] == 0.0f);
+    // a radius of 0: only the half level, at full strength
+    dl::BloomSettings tight = s;
+    tight.radius = 0.0f;
+    CHECK(Near(dl::MakeBloom(tight, false, 1.0f, sun, moon).add[0], 0.6f, 1.0e-6f));
 }
 
 void TestSettings()
@@ -3112,6 +3150,7 @@ int main()
     TestSurface();
     TestGrade();
     TestLastPass();
+    TestBloom();
     TestSettings();
     TestLook();
     TestHighlight();

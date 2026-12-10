@@ -64,6 +64,9 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakeVertexShader(m_device.Get(), kRippleShaderPath, "VSMain", out.fullScreenVS);
     ok &= MakePixelShader(m_device.Get(), kRippleShaderPath, "PSMain", out.ripplePS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSGrade", out.gradePS);
+    ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomPrefilter", out.bloomPrefilterPS);
+    ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomDown", out.bloomDownPS);
+    ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomUp", out.bloomUpPS);
     ok &= MakePixelShader(m_device.Get(), kLinesShaderPath, "PSMain", out.linesPS);
     ok &= MakePixelShader(m_device.Get(), kRainShaderPath, "PSMain", out.ringsPS);
     ok &= MakeVertexShader(m_device.Get(), kRainDropsShaderPath, "VSMain", out.dropsVS);
@@ -152,6 +155,9 @@ void Models::UseShaders(ShaderSet& set)
     m_rippleVertexShader = std::move(set.fullScreenVS);
     m_ripplePixelShader = std::move(set.ripplePS);
     m_gradePixelShader = std::move(set.gradePS);
+    m_bloomPrefilterShader = std::move(set.bloomPrefilterPS);
+    m_bloomDownShader = std::move(set.bloomDownPS);
+    m_bloomUpShader = std::move(set.bloomUpPS);
     m_linePixelShader = std::move(set.linesPS);
     m_rainPixelShader = std::move(set.ringsPS);
     m_rainDropVertexShader = std::move(set.dropsVS);
@@ -172,6 +178,9 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_rippleVertexShader.Get(), "Models.Ripple.VS");
     SetDebugName(m_ripplePixelShader.Get(), "Models.Ripple.PS");
     SetDebugName(m_gradePixelShader.Get(), "Models.Post.Grade.PS");
+    SetDebugName(m_bloomPrefilterShader.Get(), "Models.Post.Bloom.Prefilter.PS");
+    SetDebugName(m_bloomDownShader.Get(), "Models.Post.Bloom.Down.PS");
+    SetDebugName(m_bloomUpShader.Get(), "Models.Post.Bloom.Up.PS");
     SetDebugName(m_linePixelShader.Get(), "Models.Lines.PS");
     SetDebugName(m_rainPixelShader.Get(), "Models.Rain.Rings.PS");
     SetDebugName(m_rainDropVertexShader.Get(), "Models.Rain.Drops.VS");
