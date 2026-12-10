@@ -286,11 +286,29 @@ bool ClipGait::Set(const SkinModel& model, std::vector<SkinClip> clips, std::str
         m_gaits.push_back(std::move(gait));
         m_speeds.push_back(speed);
     }
+    m_anchors = m_speeds;
     m_hips = FindJoint(model, "hips");
     m_cycle = 0.0f;
     m_idleSeconds = 0.0f;
     m_ready = true;
     return true;
+}
+
+void ClipGait::SetPaces(const std::vector<float>& paces)
+{
+    m_anchors = m_speeds;
+    if (paces.size() < m_speeds.size())
+    {
+        return;
+    }
+    for (std::size_t i = 0; i < m_speeds.size(); ++i)
+    {
+        if (!(paces[i] > (i == 0 ? 0.0f : paces[i - 1])))
+        {
+            return; // they must rise, or two gaits would claim one speed
+        }
+    }
+    m_anchors.assign(paces.begin(), paces.begin() + static_cast<std::ptrdiff_t>(m_speeds.size()));
 }
 
 void ClipGait::Advance(float speed, float moved, float dt)
@@ -302,7 +320,7 @@ void ClipGait::Advance(float speed, float moved, float dt)
     m_idleSeconds += dt;
     // the loop of the gait shown: the metres of the gaits shown mixed as their weights, so that the cycle turns exactly
     // once while the body moves that far and a foot on the ground keeps its place (standing: the walk's loop)
-    const std::vector<float> w = WeighGait(speed, m_speeds);
+    const std::vector<float> w = WeighGait(speed, m_anchors);
     float gait = 0.0f;
     float loop = 0.0f;
     for (std::size_t i = 0; i < m_gaits.size(); ++i)
@@ -323,7 +341,7 @@ std::vector<Affine> ClipGait::Pose(const SkinModel& model, float speed) const
         return turns;
     }
     const std::size_t joints = model.joints.size();
-    const std::vector<float> w = WeighGait(speed, m_speeds);
+    const std::vector<float> w = WeighGait(speed, m_anchors);
     const float idleCycle = m_idleSeconds * m_idle.fps / static_cast<float>(m_idle.frames);
     ClipPose pose = SampleClip(m_idle, idleCycle, joints);
     // at most two gaits have weight, side by side: the first with weight and the one after it

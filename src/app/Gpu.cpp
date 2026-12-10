@@ -116,12 +116,13 @@ void Gpu::AnimateSkinTest(float seconds)
                           skinFigurePlace[3], 3u, skin);
 }
 
-void Gpu::AnimatePlayerSkin(float speed, float moved, float dt)
+void Gpu::AnimatePlayerSkin(float speed, float moved, float dt, const std::vector<float>& paces)
 {
     if (playerSkinIndex < 0 || !playerGait.Ready())
     {
         return;
     }
+    playerGait.SetPaces(paces); // every frame: a pace changed in the config (F5) is followed at once
     playerGait.Advance(speed, moved, dt);
     playerSkinPose = SkinMatrices(playerSkin, playerGait.Pose(playerSkin, speed));
     JointPlace(playerSkin, playerSkinPose, playerGripJoint, playerGrip); // false (no hand): the grip stays where it was

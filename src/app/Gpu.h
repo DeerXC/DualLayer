@@ -57,7 +57,8 @@ struct Gpu
     /// --player-skin with clips: moves the clips on by `dt` seconds and the `moved` metres of the body on the ground,
     /// poses the traveller in them blended at its ground `speed` (m/s), and moves the grip with its right hand. Call it
     /// before PlayerGrip and PlacePlayerSkin. Nothing without the flag or without clips (the base pose stays).
-    void AnimatePlayerSkin(float speed, float moved, float dt);
+    /// `paces`: the body's walk, jog and sprint (m/s), each shown as its own clip (ClipGait::SetPaces).
+    void AnimatePlayerSkin(float speed, float moved, float dt, const std::vector<float>& paces);
     /// --player-skin: the cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
     /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing without the flag.
     void PlacePlayerSkin(const Vec3& feet, float yaw, bool shown);

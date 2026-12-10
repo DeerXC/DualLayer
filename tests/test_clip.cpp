@@ -286,6 +286,21 @@ void TestGait(const dl::SkinModel& model)
     CHECK(fast.GaitSpeeds().size() == 3 && Near(fast.GaitSpeeds()[2], 7.5f));
     fast.Advance(9.0f, 1.5f, 0.2f);
     CHECK(Near(fast.Cycle(), 0.25f, 1.0e-3f));
+    // anchored to the body's paces (walk 1.4, jog 4.4, sprint 6.0) each pace shows its own gait whole; the cycle still
+    // turns by the gait's own loop (the run's 3 m at the jog)
+    fast.SetPaces({1.4f, 4.4f, 6.0f});
+    CHECK(fast.Anchors().size() == 3 && Near(fast.Anchors()[1], 4.4f));
+    const float before = fast.Cycle();
+    fast.Advance(4.4f, 0.75f, 0.2f);
+    CHECK(Near(fast.Cycle() - before, 0.25f, 1.0e-3f) || Near(fast.Cycle() - before, -0.75f, 1.0e-3f));
+    // paces that do not rise, or too few, leave the clips' own speeds
+    fast.SetPaces({1.4f, 6.0f, 4.4f});
+    CHECK(Near(fast.Anchors()[1], 4.5f));
+    fast.SetPaces({1.4f, 4.4f});
+    CHECK(Near(fast.Anchors()[2], 7.5f));
+    // without a sprint clip the first two paces are used
+    gait.SetPaces({1.4f, 4.4f, 6.0f});
+    CHECK(gait.Anchors().size() == 2 && Near(gait.Anchors()[1], 4.4f));
     // a sprint slower than the run is refused
     ClipFile slowSprint;
     slowSprint.Header(4);

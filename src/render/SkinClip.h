@@ -98,10 +98,19 @@ public:
     /// The own speed (m/s) of every gait, slowest first: walk, run and sprint when cooked.
     const std::vector<float>& GaitSpeeds() const { return m_speeds; }
 
+    /// The body's paces (m/s, slowest first: walk, jog, sprint), so that each pace shows its own gait whole: the
+    /// weights are then worked out between the paces instead of the clips' own speeds. Only the first paces are used
+    /// when there are fewer gaits (no sprint clip: the run is shown at the jog and faster). Paces that do not rise, or
+    /// fewer paces than gaits, leave the clips' own speeds. The cycle still turns by each gait's own loop, so the
+    /// feet keep their place; a gait shown away from its own speed only turns faster or slower.
+    void SetPaces(const std::vector<float>& paces);
+    const std::vector<float>& Anchors() const { return m_anchors; }
+
 private:
     SkinClip m_idle;
     std::vector<SkinClip> m_gaits; ///< walk, run, sprint (when cooked), slowest first
     std::vector<float> m_speeds;   ///< their own speeds
+    std::vector<float> m_anchors;  ///< the speeds the weights are worked out at: the body's paces, else m_speeds
     int m_hips = -1;
     bool m_ready = false;
     float m_cycle = 0.0f;          ///< 0 .. 1: the gaits, from the left foot's strike
