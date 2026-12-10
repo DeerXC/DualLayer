@@ -71,6 +71,7 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSTextured", out.texturedVS, &texturedBlob);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSTextured", out.texturedPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSCutoutShadow", out.cutoutShadowPS);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSCharacter", out.characterPS);
     ComPtr<ID3DBlob> skinnedBlob;
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSSkinned", out.skinnedVS, &skinnedBlob);
 
@@ -157,6 +158,7 @@ void Models::UseShaders(ShaderSet& set)
     m_texturedLayout = std::move(set.texturedLayout);
     m_texturedPixelShader = std::move(set.texturedPS);
     m_cutoutShadowShader = std::move(set.cutoutShadowPS);
+    m_characterPixelShader = std::move(set.characterPS);
     m_skinnedVertexShader = std::move(set.skinnedVS);
     m_skinnedLayout = std::move(set.skinnedLayout);
     SetDebugName(m_vertexShader.Get(), "Models.VS");
@@ -175,6 +177,7 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_texturedLayout.Get(), "Models.Textured.InputLayout");
     SetDebugName(m_texturedPixelShader.Get(), "Models.Textured.PS");
     SetDebugName(m_cutoutShadowShader.Get(), "Models.Textured.CutoutShadow.PS");
+    SetDebugName(m_characterPixelShader.Get(), "Models.Character.PS");
     SetDebugName(m_skinnedVertexShader.Get(), "Models.Skinned.VS");
     SetDebugName(m_skinnedLayout.Get(), "Models.Skinned.InputLayout");
 }

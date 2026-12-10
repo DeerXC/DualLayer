@@ -46,7 +46,8 @@ cbuffer Frame : register(b0)
     float4 styleMore;       // x: the extra fog of the far distance, y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky
     float4 seaParams;       // x: the waves of the sea (models.hlsl SeaWaves: 0 a mirror, 1 the long swell of A), yzw: unused
     float4 styleToon;       // x, y: the cosines of the two steps of the sun, z: the part of the sun between them, w: the rim of the city ([lighting] toon_low ..)
-    float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun), yzw: unused
+    float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun), y: the rim of a character
+                            // (character_rim), z: its width as a cosine to the eye (character_rim_width), w: unused
     float4 lanternEdge;     // rgb: the colour of the edge of the circle of the lantern, linear ([lighting] lantern_edge_r ..), a: unused
 };
 

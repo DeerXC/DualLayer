@@ -87,6 +87,7 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         added.parts.push_back(part);
     }
     added.skin.assign(model.joints.size(), Affine{}); // at rest
+    added.face = model.face;
     m_skinnedModels.push_back(std::move(added));
     return static_cast<int>(m_skinnedModels.size()) - 1;
 }
@@ -158,6 +159,13 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             continue;
         }
+        // the centre of the face's sphere: where the head has taken it (model space), then into the world
+        XMFLOAT3 faceCentre(0.0f, 0.0f, 0.0f);
+        float posed[3];
+        if (FaceCentre(model.face, model.skin, posed))
+        {
+            XMStoreFloat3(&faceCentre, XMVector3TransformCoord(XMVectorSet(posed[0], posed[1], posed[2], 1.0f), world));
+        }
         ID3D11Buffer* vertexBuffer = model.vertexBuffer.Get();
         const UINT stride = sizeof(SkinnedVertex);
         const UINT offset = 0;
@@ -165,7 +173,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         context->IASetIndexBuffer(model.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
         for (const SkinPart& part : model.parts)
         {
-            if (!BindMaterial(context, static_cast<std::size_t>(part.material), shadow))
+            if (!BindMaterial(context, static_cast<std::size_t>(part.material), shadow, faceCentre))
             {
                 break;
             }

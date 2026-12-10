@@ -85,6 +85,8 @@ struct LightingSettings
     float toonMiddle = 0.46f; ///< 0 .. 1: the part of the sun between the two steps
     float rimCity = 0.35f;    ///< 0 .. 1: the part of the rim the stone of the city has (what keeps its colour has all)
     float occlusionSun = 0.35f; ///< 0 .. 1: how much of the occlusion map of the hand-made town also darkens the sun
+    float characterRim = 0.35f; ///< 0 .. 2: the rim of a character on its side toward the sun (CharacterRim); an amount
+    float characterRimWidth = 0.2f; ///< UNITS: cosine to the eye: how far in from the outline the rim of a character reaches
     float lanternEdge[3] = {1.0f, 0.72f, 0.36f}; ///< linear: the warm edge of the circle of the lantern
 };
 
@@ -159,7 +161,7 @@ struct StyleConstants
     float misc[4];     ///< x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
     float more[4];     ///< x: the extra fog of the far distance, y: a bright light to grey, zw: reserved
     float toon[4];     ///< x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
-    float art[4];      ///< x: how much of the occlusion map darkens the sun, yzw: unused
+    float art[4];      ///< x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
     float edge[4];     ///< rgb: the colour of the edge of the circle of the lantern (linear), a: unused
 };
 
@@ -235,6 +237,8 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.toonMiddle = LightingClamp(in.toonMiddle, 0.0f, 1.0f, d.toonMiddle);
     s.rimCity = LightingClamp(in.rimCity, 0.0f, 1.0f, d.rimCity);
     s.occlusionSun = LightingClamp(in.occlusionSun, 0.0f, 1.0f, d.occlusionSun);
+    s.characterRim = LightingClamp(in.characterRim, 0.0f, 2.0f, d.characterRim);
+    s.characterRimWidth = LightingClamp(in.characterRimWidth, 0.01f, 1.0f, d.characterRimWidth);
     for (int i = 0; i < 3; ++i)
     {
         s.lanternEdge[i] = LightingClamp(in.lanternEdge[i], 0.0f, 4.0f, d.lanternEdge[i]);
@@ -298,6 +302,8 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.toonMiddle = c.GetFloat("lighting", "toon_middle", d.toonMiddle);
     s.rimCity = c.GetFloat("lighting", "rim_city", d.rimCity);
     s.occlusionSun = c.GetFloat("lighting", "occlusion_sun", d.occlusionSun);
+    s.characterRim = c.GetFloat("lighting", "character_rim", d.characterRim);
+    s.characterRimWidth = c.GetFloat("lighting", "character_rim_width", d.characterRimWidth);
     s.lanternEdge[0] = c.GetFloat("lighting", "lantern_edge_r", d.lanternEdge[0]);
     s.lanternEdge[1] = c.GetFloat("lighting", "lantern_edge_g", d.lanternEdge[1]);
     s.lanternEdge[2] = c.GetFloat("lighting", "lantern_edge_b", d.lanternEdge[2]);
@@ -349,6 +355,8 @@ inline StyleConstants MakeStyle(const LightingSettings& in, int layer, bool plai
     c.toon[2] = s.toonMiddle;
     c.toon[3] = s.rimCity;
     c.art[0] = s.occlusionSun;
+    c.art[1] = s.characterRim * k; // an amount: the plain view has none, as it has no rim of the town
+    c.art[2] = s.characterRimWidth;
     for (int i = 0; i < 3; ++i)
     {
         c.edge[i] = s.lanternEdge[i];

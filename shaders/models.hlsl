@@ -686,6 +686,27 @@ float4 HaloPS(VSOut input, float3 n, float3 v)
     return float4(glow, 1.0);
 }
 
+// The air between the eye and a lit point, then the grade: fog (what is far melts into the background; a thing that
+// glows, `glow` 0 .. 1, is seen through more of it, as a lamp in the mist), overcast like the sky in rain (6.11), the
+// light shafts of the air in front of the fog, and Finish. `pixel`: SV_Position.xy (the noise of the shafts).
+float3 AirAndGrade(float3 shaded, float3 worldPos, float glow, float2 pixel, StyleParams style)
+{
+    float3 haze;
+    const float fogOfModel = SceneFog(worldPos, haze);
+    const float3 offset = worldPos - eye;
+    const float metres = length(offset);
+    haze = RainOvercast(StyleHaze(haze, metres, style), styleMore.w);
+    const float fog = StyleFog(fogOfModel, metres, style) * (1.0 - 0.75 * saturate(glow));
+    const float3 shafts = LightShafts(offset / max(metres, 1.0e-4), metres, pixel) * (1.0 - fog);
+    return Finish(lerp(shaded, haze, fog) + shafts, NdcOf(worldPos));
+}
+
+// The warm edge of the circle of the lantern, the past seen through it.
+float4 LanternEdgeColour()
+{
+    return float4(lanternEdge.rgb, 1.0) * (1.2 + 0.3 * sin(time * 3.0));
+}
+
 float4 PSMain(VSOut input) : SV_Target
 {
     // first, before any return: how fast the cosine to the sun changes from one pixel to the next (the soft edge of a step of the sun, 6.10)
@@ -695,7 +716,7 @@ float4 PSMain(VSOut input) : SV_Target
     const float rim = LanternClip(input.worldPosition);
     if (rim > 0.0)
     {
-        return float4(lanternEdge.rgb, 1.0) * (1.2 + 0.3 * sin(time * 3.0)); // the warm edge of the past
+        return LanternEdgeColour();
     }
     const float3 n = normalize(input.worldNormal);
     const float3 l = normalize(toLight);
@@ -775,16 +796,7 @@ float4 PSMain(VSOut input) : SV_Target
     {
         shaded = albedo * lamps.diffuse + lamps.specular;
     }
-    // fog: what is far melts into the background; a thing that glows is seen through more of it (a lamp in the mist)
-    float3 haze;
-    const float fogOfModel = SceneFog(input.worldPosition, haze);
-    const float3 offset = input.worldPosition - eye;
-    const float metres = length(offset);
-    haze = RainOvercast(StyleHaze(haze, metres, style), styleMore.w); // overcast like the sky (6.11)
-    const float fog = StyleFog(fogOfModel, metres, style) * (1.0 - 0.75 * saturate(input.knobs.w));
-    // the light shafts: the light of the sun scattered by the air between the eye and this point, added in front of the fog
-    const float3 shafts = LightShafts(offset / max(metres, 1.0e-4), metres, input.position.xy) * (1.0 - fog);
-    return float4(Finish(lerp(shaded, haze, fog) + shafts, NdcOf(input.worldPosition)), 1.0);
+    return float4(AirAndGrade(shaded, input.worldPosition, input.knobs.w, input.position.xy, style), 1.0);
 }
 
 // ---- materials (render/Material.h, render/ModelsMaterials.cpp)
@@ -793,6 +805,7 @@ cbuffer Material : register(b4)
 {
     float4 baseColourFactor; // linear rgb and alpha, times the texture
     float4 materialAlpha;    // x: the cutoff (0: opaque, nothing is cut); yzw: unused
+    float4 faceSphere;       // xyz: the centre of the face's sphere in the world (render/SkinModel.h FaceCentre); w: 1 = the face
 };
 
 Texture2D baseColour : register(t6); // sRGB: a sample arrives in linear light
@@ -821,6 +834,59 @@ float4 PSTextured(VSOut input, bool front : SV_IsFrontFace) : SV_Target
     }
     input.tone.rgb *= base.rgb;
     return PSMain(input);
+}
+
+// A character (Material Shading::Character and Face, render/ModelsSkinned.cpp): the light of the town on the colour of
+// its texture: the sky light, the sun in the steps of [lighting] (ToonRampEdge) and its shadow, the lamps, the fog and
+// the grade, so that a figure stands in the same painted light as the island. Left out, as what belongs to stone: the
+// wet look of the rain, the shine, the painted blotches and the rim of the town; in its place a rim of its own
+// (CharacterRim, [lighting] character_rim). The face is lit with the normals of a sphere round it (faceSphere): a
+// modelled face has creases (the nose, the brows, the sockets) whose own normals throw the steps of the sun into
+// blotches; on a sphere the shadow is one clean shape that moves with the light and with the head.
+float4 PSCharacter(VSOut input, bool front : SV_IsFrontFace) : SV_Target
+{
+    // the normal: from the sphere for the face; else its own, turned round on a back face (a two-sided material)
+    float3 n = normalize(front ? input.worldNormal : -input.worldNormal);
+    if (faceSphere.w > 0.5)
+    {
+        n = normalize(input.worldPosition - faceSphere.xyz);
+    }
+    const float3 l = normalize(toLight);
+    const float3 v = normalize(eye - input.worldPosition);
+    const float ndl = dot(n, l);
+    const float ndv = saturate(dot(n, v));
+    // first, before anything is clipped: how fast the two cosines change from one pixel to the next (the soft edges of the
+    // steps of the sun and of the rim, as in PSMain)
+    const float ndlWidth = fwidth(saturate(ndl));
+    const float ndvWidth = fwidth(ndv);
+    const float4 base = BaseColour(input.colourUv);
+    if (LanternClip(input.worldPosition) > 0.0)
+    {
+        return LanternEdgeColour();
+    }
+    StyleParams style = Style();
+    style.toonEdge = ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5);
+    const float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient;
+    const int view = (int)(gradeParams.z + 0.5);
+    float sun = 1.0;
+    if (view != 1)
+    {
+        sun = ShadowAt(input.worldPosition, n, saturate(ndl)) * CloudShade(input.worldPosition, l, time, style.cloud);
+    }
+    if (view == 3)
+    {
+        return float4(sun, sun, sun, 1.0);
+    }
+    const LampSum lamps = LampsAt(input.worldPosition, n, v, 0.0, 1.0);
+    // the town's light with no shine, no glow and none of the town's rim (rimScale 0) ...
+    float3 shaded = StyleShade(base.rgb, n, l, v, skyLight, lightColor, sun, 0.0, 0.0, lamps.diffuse, lamps.specular, 0.0, style);
+    // ... and the character's rim, in the colour of the sun and not where its shadow falls
+    shaded += lightColor * (CharacterRim(ndv, ndl, styleArt.z, ndvWidth * 1.5) * styleArt.y * sun);
+    if (view == 4)
+    {
+        shaded = base.rgb * lamps.diffuse + lamps.specular;
+    }
+    return float4(AirAndGrade(shaded, input.worldPosition, 0.0, input.position.xy, style), 1.0);
 }
 
 // The shadow pass of a cutout material: no colour, only the cut, so the map holds the shape of the leaf.

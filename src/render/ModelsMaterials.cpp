@@ -90,7 +90,7 @@ int Models::AddMaterial(const Material& material)
     return static_cast<int>(m_materials.size()) - 1;
 }
 
-bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool shadow)
+bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool shadow, const XMFLOAT3& faceCentre)
 {
     const GpuMaterial& gpu = m_materials[index];
     const Material& material = gpu.material;
@@ -101,11 +101,17 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
                                     : material.doubleSided ? m_noCullState.Get()
                                                            : m_solidState.Get();
     context->RSSetState(raster);
-    ID3D11PixelShader* pixel = shadow ? (cutout ? m_cutoutShadowShader.Get() : nullptr) : m_texturedPixelShader.Get();
+    // the picture: the town's light (PSTextured) or a character's (PSCharacter, the face too); the shadow pass: depth
+    // only, or the cut of a cutout material
+    const bool character = material.shading != Shading::Town;
+    ID3D11PixelShader* pixel = shadow      ? (cutout ? m_cutoutShadowShader.Get() : nullptr)
+                               : character ? m_characterPixelShader.Get()
+                                           : m_texturedPixelShader.Get();
     context->PSSetShader(pixel, nullptr, 0);
     MaterialConstants constants{};
     constants.baseColorFactor = XMFLOAT4(material.baseColorFactor);
     constants.alpha = XMFLOAT4(cutout ? material.alphaCutoff : 0.0f, 0.0f, 0.0f, 0.0f);
+    constants.faceSphere = XMFLOAT4(faceCentre.x, faceCentre.y, faceCentre.z, material.shading == Shading::Face ? 1.0f : 0.0f);
     D3D11_MAPPED_SUBRESOURCE map{};
     if (FAILED(context->Map(m_materialBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
     {

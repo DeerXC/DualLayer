@@ -382,8 +382,10 @@ class Models
                      const DirectX::XMFLOAT4& params);
     void DrawMaterialModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
     /// The state of material `index` (its raster, its pixel shader, cbuffer Material, its texture); false if the
-    /// cbuffer could not be written. Shared by the material models and the skinned ones.
-    bool BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool shadow);
+    /// cbuffer could not be written. Shared by the material models and the skinned ones. `faceCentre`: the centre
+    /// of the face's sphere in the world, read by a Shading::Face material only.
+    bool BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool shadow,
+                      const DirectX::XMFLOAT3& faceCentre = DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f));
     /// Back to the pipeline of the objects after a pass of materials (the passes after it expect it).
     void RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow);
     bool CreateSkinResources();
@@ -462,6 +464,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_texturedLayout;         // TexturedVertex
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_texturedPixelShader;    // PSTextured
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_cutoutShadowShader;     // PSCutoutShadow
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_characterPixelShader;   // PSCharacter
     /// A skinned model as drawn: its buffers, its draws (material numbers of m_materials), where it stands, its pose.
     struct GpuSkinned
     {
@@ -469,6 +472,7 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
         std::vector<SkinPart> parts;
         std::vector<Affine> skin; ///< one skinning matrix a joint; identity at rest
+        SkinFace face;            ///< the sphere of the face (SkinModel::face)
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
         float yaw = 0.0f;
         unsigned layerMask = 3;

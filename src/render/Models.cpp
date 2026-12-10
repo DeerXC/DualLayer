@@ -157,6 +157,7 @@ void Models::Shutdown()
     m_texturedLayout.Reset();
     m_texturedPixelShader.Reset();
     m_cutoutShadowShader.Reset();
+    m_characterPixelShader.Reset();
     m_jointBuffer.Reset();
     m_skinnedVertexShader.Reset();
     m_skinnedLayout.Reset();

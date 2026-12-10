@@ -78,7 +78,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 styleMore;  // x: far fog, y: a bright light to grey, z: wet stone, w: overcast sky
     DirectX::XMFLOAT4 sea;        // x: the waves of the sea (0 a mirror, 1 the long swell of A), yzw: unused
     DirectX::XMFLOAT4 styleToon;  // x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
-    DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun, yzw: unused
+    DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
     DirectX::XMFLOAT4 lanternEdge; // rgb: the colour of the edge of the circle of the lantern (linear), a: unused
 };
 
@@ -95,6 +95,7 @@ struct MaterialConstants
 {
     DirectX::XMFLOAT4 baseColorFactor; // linear rgb and alpha, times the texture
     DirectX::XMFLOAT4 alpha;           // x: the cutoff (0: opaque, nothing is cut); yzw: unused
+    DirectX::XMFLOAT4 faceSphere;      // xyz: the centre of the face's sphere in the world; w: 1 = light with its normals
 };
 
 // KEEP IN SYNC: cbuffer Ripple in shaders/ripple.hlsl (field for field).
@@ -122,7 +123,7 @@ struct LampConstants
 static_assert(sizeof(LampConstants) == 1040, "cbuffer Lamps is 65 registers of 16 bytes");
 static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of 16 bytes");
 static_assert(sizeof(RippleConstants) == 48, "cbuffer Ripple is 3 registers of 16 bytes");
-static_assert(sizeof(MaterialConstants) == 32, "cbuffer Material is 2 registers of 16 bytes");
+static_assert(sizeof(MaterialConstants) == 48, "cbuffer Material is 3 registers of 16 bytes");
 
 // ---- the look of the layers (M2). The built-in values; [layer_a] / [layer_b] in config/default.ini change them.
 // A is a warm world (a low red sun), B is a cool world (a blue moon from the other side). All colours are linear.
@@ -199,6 +200,7 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11InputLayout> texturedLayout; // TexturedVertex
     Microsoft::WRL::ComPtr<ID3D11PixelShader> texturedPS;    // models.hlsl PSTextured
     Microsoft::WRL::ComPtr<ID3D11PixelShader> cutoutShadowPS; // models.hlsl PSCutoutShadow: the cut in the shadow pass
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> characterPS;    // models.hlsl PSCharacter: Shading::Character and Face
     Microsoft::WRL::ComPtr<ID3D11VertexShader> skinnedVS;    // models.hlsl VSSkinned: the skinned models
     Microsoft::WRL::ComPtr<ID3D11InputLayout> skinnedLayout; // SkinnedVertex
 };

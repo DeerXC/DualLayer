@@ -236,6 +236,15 @@ float RimTerm(float ndv, float ndl, float ny)
     return edge * towardLight * notFloor;
 }
 
+// The rim of a character (docs/DESIGN.md 6.7, PSCharacter): a band along its outline, where the cosine to the eye
+// (`ndv`) is below `width`, with a soft edge `edge` wide (in the same units), as strong as the light falls on it
+// (`ndl`, the cosine to the light: none on the side away from it, most when the light is behind the figure). Unlike
+// RimTerm it has no floor term: the top of a head and of the shoulders keep it. 0 .. 1.
+float CharacterRim(float ndv, float ndl, float width, float edge)
+{
+    return ToonStep(width - ndv, 0.0f, edge) * saturate(ndl);
+}
+
 // The stone of the city painted by hand: large soft blotches in value and in hue (patches of about 10 m; on a wall they are tall, like
 // stains where the rain runs), and the damp of the foot of the town (`lowMist`, 0 .. 1: how near the water the point is, from the
 // shader's LowMist): darker and cooler. Returns the new albedo; a `wash` and a `damp` of 0 give it back as it was.

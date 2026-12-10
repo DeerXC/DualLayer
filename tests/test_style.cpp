@@ -9,7 +9,7 @@
 //   2. the sun: the hard steps (three tones, the ends, only rising, flat inside a tone, the width of an edge), the
 //      clouds (the range, the amount, the
 //      drift, the share of the sky they cover, the same value along a ray of light), the rim (none on a floor, none
-//      seen squarely, more at the edge)
+//      seen squarely, more at the edge), the rim of a character (its band, its side, its soft edge)
 //   3. a surface: the plain sum when the style is 0; the cool fill on the shadow side only; the rim of the stone is a
 //      third of the rim of the rest; the painted stone (identity at 0, a bounded change, damp darker and cooler); the
 //      haze (nothing near)
@@ -306,6 +306,21 @@ void TestSun()
     CHECK(RimTerm(0.1f, 1.0f, 0.0f) > RimTerm(0.1f, 0.0f, 0.0f) &&
           RimTerm(0.1f, 0.0f, 0.0f) > 0.0f); // more toward the light, some away
     CHECK(RimTerm(0.0f, 1.0f, 0.0f) <= 1.0f);
+
+    // the rim of a character: a band of `width` along the outline, on the side toward the light, also on what looks up
+    const float width = 0.3f;
+    CHECK(CharacterRim(1.0f, 1.0f, width, 0.0f) == 0.0f);                          // seen squarely: none
+    CHECK(CharacterRim(0.0f, 1.0f, width, 0.0f) == 1.0f);                          // at the outline, the light behind it
+    CHECK(CharacterRim(0.0f, 0.0f, width, 0.0f) == 0.0f && CharacterRim(0.0f, -0.5f, width, 0.0f) == 0.0f); // away
+    CHECK(CharacterRim(0.29f, 1.0f, width, 0.0f) == 1.0f && CharacterRim(0.31f, 1.0f, width, 0.0f) == 0.0f); // its width
+    CHECK(Near(CharacterRim(width, 1.0f, width, 0.04f), 0.5f, 1.0e-6f));           // the middle of a soft edge
+    CHECK(CharacterRim(0.1f, 0.5f, width, 0.0f) == 0.5f);                          // as strong as the light falls
+    bool falling = true;
+    for (int i = 1; i <= 100; ++i)
+    {
+        falling = falling && CharacterRim(0.01f * i, 0.8f, width, 0.05f) <= CharacterRim(0.01f * (i - 1), 0.8f, width, 0.05f);
+    }
+    CHECK(falling); // never more further in from the outline
 }
 
 // ---- 3. a surface
