@@ -143,8 +143,14 @@ void TestSmallThings()
           ShadowEdgeFade(0.5f, 1.0f) == 0.0f);
     CHECK(Near(ShadowEdgeFade(0.05f, 0.5f), 0.5f, 1.0e-6f) && ShadowEdgeFade(0.2f, 0.2f) == 1.0f);
     CHECK(ShadowEdgeFade(-0.2f, 0.5f) == 0.0f && ShadowEdgeFade(0.5f, 1.4f) == 0.0f); // outside the map
-    CHECK(HaloFalloff(1.0f) == 1.0f && HaloFalloff(0.0f) == 0.0f && HaloFalloff(-1.0f) == 1.0f &&
-          HaloFalloff(0.5f) < HaloFalloff(0.8f));
+    // the glow of a lamp in the air: 1 on a ray through the lamp with nothing behind it; it falls off the ray; a surface in
+    // front of the lamp ends it early (nothing drawn over what stands before the lamp); nothing behind the eye
+    CHECK(Near(HaloScatter(10.0f, 0.0f, 1.0e6f, 0.1f), 1.0f, 0.01f));
+    CHECK(HaloScatter(10.0f, 0.25f, 1.0e6f, 0.1f) < 0.25f && HaloScatter(10.0f, 0.25f, 1.0e6f, 0.1f) > 0.15f); // about core / distance
+    CHECK(HaloScatter(10.0f, 0.04f, 1.0e6f, 0.1f) > HaloScatter(10.0f, 0.25f, 1.0e6f, 0.1f));
+    CHECK(HaloScatter(10.0f, 0.0f, 9.0f, 0.1f) < 0.05f);                                  // a body 1 m before the lamp
+    CHECK(Near(HaloScatter(10.0f, 0.0f, 10.0f, 0.1f), 0.5f, 0.01f));                      // a wall through the lamp: half
+    CHECK(HaloScatter(-5.0f, 0.0f, 1.0e6f, 0.1f) < 0.01f && HaloScatter(10.0f, 0.0f, 0.0f, 0.1f) == 0.0f);
     const float3 sun(1.0f, 0.8f, 0.5f);
     const float3 none = SunScatter(sun, -0.3f, 0.25f);
     const float3 full = SunScatter(sun, 1.0f, 0.25f);
@@ -723,7 +729,7 @@ void TestHalos()
     // near the first lamp of the quay: halos for the lamps within reach, once for each moment they shine in
     const dl::PointLight& first = lamps.front();
     const float eye[3] = {first.pos[0], first.pos[1], first.pos[2]};
-    const int n = tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.0f, table, 0, 200);
+    const int n = tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 200);
     CHECK(n > 4 && n <= 2 * tn::kMaxHalos);
     float inA = 0.0f, inB = 0.0f;
     int a = 0, b = 0;
@@ -733,6 +739,7 @@ void TestHalos()
         const dl::scene::SceneObject& o = table[i];
         right = right && o.shape == dl::scene::ShapeKind::Sphere && dl::scene::IsHalo(o.checker) &&
                 !dl::scene::IsWaterMaterial(o.checker) && o.glow > 0.0f && o.scale[0] > 1.0f &&
+                o.shineStrength == 0.1f && // the core of the glow, read by the shader
                 (o.layerMask == dl::scene::kLayerA || o.layerMask == dl::scene::kLayerB) && o.colorSrgb[0] <= 1.0f &&
                 o.colorSrgb[0] >= 0.0f;
         if (o.layerMask == dl::scene::kLayerA)
@@ -749,13 +756,13 @@ void TestHalos()
     CHECK(right && a > 0 && b > 0 && inA < inB);                  // weaker in A, where the sun hides a lamp
     CHECK(std::fabs(table[0].position[0] - first.pos[0]) < 1.0f); // the nearest first
     // the strength of a moment of 0 turns its halos off; a full table keeps what it has; far away: none
-    const int onlyB = tn::AddHalos(lamps, none, eye, 0.0f, 1.0f, 0.0f, table, 0, 200);
+    const int onlyB = tn::AddHalos(lamps, none, eye, 0.0f, 1.0f, 0.1f, 0.0f, table, 0, 200);
     CHECK(onlyB > 0 && onlyB < n);
-    CHECK(tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.0f, table, 0, 3) == 3);
-    CHECK(tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.0f, table, 5, 5) == 5 &&
-          tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.0f, nullptr, 0, 5) == 0);
+    CHECK(tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 3) == 3);
+    CHECK(tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 5, 5) == 5 &&
+          tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.1f, 0.0f, nullptr, 0, 5) == 0);
     const float far[3] = {1000.0f, 0.0f, 1000.0f};
-    CHECK(tn::AddHalos(lamps, none, far, 0.35f, 1.0f, 0.0f, table, 0, 200) == 0);
+    CHECK(tn::AddHalos(lamps, none, far, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 200) == 0);
     // the halo of a lamp that flickers follows it
     dl::PointLight flame = lamps.front();
     flame.flicker = 0.2f;
@@ -764,11 +771,22 @@ void TestHalos()
     float lo = 100.0f, hi = 0.0f;
     for (float s = 0.0f; s < 20.0f; s += 0.1f)
     {
-        tn::AddHalos(one, none, eye, 0.0f, 1.0f, s, table, 0, 200);
+        tn::AddHalos(one, none, eye, 0.0f, 1.0f, 0.1f, s, table, 0, 200);
         lo = std::min(lo, table[0].glow);
         hi = std::max(hi, table[0].glow);
     }
     CHECK(hi - lo > 0.1f);
+    // the lantern breathes slower than a street lamp: over one second its halo moves less than the lamp's
+    flame.rate = tn::kLanternFlickerRate;
+    const std::vector<dl::PointLight> slow = {flame};
+    float slowLo = 100.0f, slowHi = 0.0f;
+    for (float s = 0.0f; s < 0.5f; s += 0.02f)
+    {
+        tn::AddHalos(slow, none, eye, 0.0f, 1.0f, 0.1f, s, table, 0, 200);
+        slowLo = std::min(slowLo, table[0].glow);
+        slowHi = std::max(slowHi, table[0].glow);
+    }
+    CHECK(slowHi - slowLo < 0.5f * (hi - lo));
 }
 
 } // namespace

@@ -1,4 +1,4 @@
-// hlsl_shim_end.h - takes back the macros of tests/hlsl_shim.h (pow, abs, max, min, floor, sin, sqrt) once
+// hlsl_shim_end.h - takes back the macros of tests/hlsl_shim.h (pow, abs, max, min, floor, sin, sqrt, atan) once
 // shaders/lighting.hlsli has been included.
 #pragma once
 
@@ -9,3 +9,4 @@
 #undef floor
 #undef sin
 #undef sqrt
+#undef atan

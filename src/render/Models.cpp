@@ -151,6 +151,7 @@ void Models::Shutdown()
     m_rainDropVertexShader.Reset();
     m_noDepthState.Reset();
     m_noCullState.Reset();
+    m_backFaceState.Reset();
     m_sampler.Reset();
     m_artMap.Reset();
     m_artSampler.Reset();
@@ -209,6 +210,12 @@ bool Models::CreateStates()
         rasterizer.FillMode = D3D11_FILL_SOLID;
         rasterizer.CullMode = D3D11_CULL_NONE;
         hr = m_device->CreateRasterizerState(&rasterizer, &m_noCullState);
+    }
+    if (SUCCEEDED(hr))
+    {
+        // the halos: only the back faces of their sphere, so each pixel of it is drawn once, the eye outside it or inside
+        rasterizer.CullMode = D3D11_CULL_FRONT;
+        hr = m_device->CreateRasterizerState(&rasterizer, &m_backFaceState);
     }
     // the depth test: a pixel is written only if it is NEARER than what is there (Device::BeginFrame clears the depth
     // to 1.0 = far)
@@ -339,6 +346,7 @@ bool Models::CreateStates()
     SetDebugName(m_solidState.Get(), "Models.Rasterizer.Solid");
     SetDebugName(m_wireState.Get(), "Models.Rasterizer.Wire");
     SetDebugName(m_noCullState.Get(), "Models.Ripple.Rasterizer");
+    SetDebugName(m_backFaceState.Get(), "Models.Halo.Rasterizer");
     SetDebugName(m_depthState.Get(), "Models.DepthState");
     SetDebugName(m_noDepthState.Get(), "Models.Ripple.DepthState");
     SetDebugName(m_blendState.Get(), "Models.BlendState");

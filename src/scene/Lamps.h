@@ -28,11 +28,8 @@ namespace dl::town
 inline constexpr float kLanternLightRange = 13.0f; ///< UNITS: metres the lantern of the traveller lights
 inline constexpr float kLanternLightStrength =
     10.0f; ///< its strength (a lamp of the harbour is 18, but 3.4 m up: the lantern is 1.2 m)
-inline constexpr float kLanternFlicker =
-    0.12f; ///< the part of its strength that the flame of the lantern gains and loses
 inline constexpr float kLanternHalo =
-    1.0f; ///< UNITS: metres across: the glow round the glass (smaller than a street lamp's:
-          ///< it is carried through narrow streets and must not cut into the walls)
+    1.0f; ///< UNITS: metres across: the glow round the glass (smaller than a street lamp's: it is near the body)
 inline constexpr float kHaloReach = 80.0f; ///< UNITS: metres: a lamp farther than this from the camera has no halo
 inline constexpr int kMaxHalos = 36;       ///< lamps that get halos in a frame (each in the moments it shines in)
 
@@ -94,15 +91,18 @@ inline void MovingLamps(const Lantern& lantern, const Vec3& hand, std::vector<Po
     const Vec3 at =
         lantern.Carried() ? hand : Vec3{lantern.At().x, lantern.At().y + kLanternUp + 0.04f, lantern.At().z};
     const float flame[3] = {1.0f, 0.76f, 0.44f}; // the flame of a lantern is a deep amber
-    out.push_back(lamps_detail::Make(at, kLanternLightRange, flame, kLanternLightStrength, kLanternFlicker, 0.7f, 3u,
-                                     kLanternHalo));
+    PointLight l = lamps_detail::Make(at, kLanternLightRange, flame, kLanternLightStrength, kLanternFlicker,
+                                      kLanternFlickerPhase, 3u, kLanternHalo);
+    l.rate = kLanternFlickerRate; // it breathes with its glass (scene/LanternModel.h): the same flicker
+    out.push_back(l);
 }
 
-/// Adds a halo (a sphere of kMatHalo, its glow the strength) for each of the nearest lamps within kHaloReach of `eye`,
-/// once for every moment it shines in: A with `strengthA`, B with `strengthB` (0 or less: none in that moment). Returns
-/// the new count.
+/// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/models.hlsl
+/// HaloPS) for each of the nearest lamps within kHaloReach of `eye`, once for every moment it shines in: A with
+/// `strengthA`, B with `strengthB` (0 or less: none in that moment). Returns the new count.
 inline int AddHalos(const std::vector<PointLight>& fixed, const std::vector<PointLight>& moving, const float eye[3],
-                    float strengthA, float strengthB, float seconds, scene::SceneObject* out, int count, int capacity)
+                    float strengthA, float strengthB, float core, float seconds, scene::SceneObject* out, int count,
+                    int capacity)
 {
     if (out == nullptr || count < 0)
     {
@@ -154,8 +154,8 @@ inline int AddHalos(const std::vector<PointLight>& fixed, const std::vector<Poin
                 o.colorSrgb[c] = lamps_detail::ToSrgb(l.color[c] / peak);
             }
             o.checker = scene::kMatHalo;
-            o.glow = 0.5f * strength *
-                     LampFlicker(l.flicker, l.phase, seconds); // half: the two faces of the sphere are added
+            o.glow = strength * LampFlicker(l.flicker, l.phase, seconds * l.rate);
+            o.shineStrength = core;
             o.layerMask = layer == 0 ? scene::kLayerA : scene::kLayerB;
             out[count++] = o;
         }

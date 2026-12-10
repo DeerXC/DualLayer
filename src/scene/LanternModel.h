@@ -14,7 +14,8 @@
 // UNITS:           metres, radians, seconds. Space: left-handed, +Y up.
 #pragma once
 
-#include "scene/Camera.h" // Vec3
+#include "render/Lights.h" // LampFlicker
+#include "scene/Camera.h"    // Vec3
 #include "scene/SceneData.h"
 
 #include <cmath>
@@ -26,6 +27,12 @@ inline constexpr int kLanternModelObjects = 12;         ///< the parts of the la
 inline constexpr int kLanternStandObjects = 4;          ///< the post a set-down lantern hangs from
 inline constexpr float kLanternGlassBelowHook = 0.275f; ///< UNITS: metres from the hook to the middle of the glass
 inline constexpr float kLanternStandArm = 0.16f;        ///< UNITS: metres from the pole of the post to the lantern
+// The flame breathes (DESIGN 6.7): its glass, the light it casts (scene/Lamps.h) and its glow in the air rise and fall together,
+// slowly and a little, as LampFlicker at about a third of a street lamp's pace.
+inline constexpr float kLanternFlicker = 0.08f;      ///< the part of its strength that the flame gains and loses
+inline constexpr float kLanternFlickerRate = 0.3f;   ///< how fast, against the flame of a street lamp
+inline constexpr float kLanternFlickerPhase = 0.7f;  ///< radians: where it is at time 0
+inline constexpr float kLanternGlassGlow = 2.0f;    ///< the light of the glass ([lighting] lantern_glass)
 
 namespace lantern_model_detail
 {
@@ -74,9 +81,11 @@ inline scene::SceneObject Make(scene::ShapeKind shape, const Vec3& at, float sx,
 
 /// Adds the lantern hanging from `hook`, turned by `yaw`, swung by `tilt`. `seconds` moves the flame inside. Returns
 /// the new count; nothing when there is no room for kLanternModelObjects. `flameBase`: the top of the chimney (where
-/// the flame of the guidance stands); `glass`: the middle of the glass (where its light is).
+/// the flame of the guidance stands); `glass`: the middle of the glass (where its light is). `glassGlow`: how bright
+/// the glass is.
 inline int AddLanternModel(scene::SceneObject* out, int count, int capacity, const Vec3& hook, float yaw, float tilt,
-                           float seconds, Vec3* flameBase = nullptr, Vec3* glass = nullptr)
+                           float seconds, Vec3* flameBase = nullptr, Vec3* glass = nullptr,
+                           float glassGlow = kLanternGlassGlow)
 {
     using lantern_model_detail::Make;
     using scene::ShapeKind;
@@ -86,7 +95,7 @@ inline int AddLanternModel(scene::SceneObject* out, int count, int capacity, con
     }
     const lantern_model_detail::Rig rig{hook, std::sin(yaw), std::cos(yaw), std::sin(tilt), std::cos(tilt)};
     constexpr float halfPi = 1.5707963f;
-    const float flicker = 1.0f + 0.07f * std::sin(seconds * 9.1f) + 0.04f * std::sin(seconds * 15.7f + 1.1f);
+    const float flicker = LampFlicker(kLanternFlicker, kLanternFlickerPhase, seconds * kLanternFlickerRate);
     const float glassY = -kLanternGlassBelowHook;
     // The ring stands in the plane of the arm and the body (the torus is turned onto its edge by half a pi).
     out[count++] = Make(ShapeKind::Torus, rig.At(0.0f, -0.075f, 0.0f), 0.07f, 0.05f, 0.07f, 0.50f, 0.33f, 0.17f,
@@ -105,7 +114,7 @@ inline int AddLanternModel(scene::SceneObject* out, int count, int capacity, con
                             yaw, 0.0f, 0.15f, 20.0f);
     }
     out[count++] = Make(ShapeKind::Sphere, rig.At(0.0f, glassY, 0.0f), 0.125f, 0.165f, 0.125f, 1.0f, 0.70f, 0.32f, tilt,
-                        yaw, 1.05f * flicker, 0.0f, 12.0f);
+                        yaw, glassGlow * flicker, 0.0f, 12.0f);
     out[count++] =
         Make(ShapeKind::Sphere, rig.At(0.0f, glassY + 0.005f, 0.0f), 0.055f, 0.095f * (1.0f + 0.12f * (flicker - 1.0f)),
              0.055f, 1.0f, 0.94f, 0.72f, tilt, yaw, 2.6f, 0.0f, 12.0f);

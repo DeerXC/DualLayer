@@ -408,21 +408,47 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
     DrawSkinnedModels(context, picture, false, m_drawCalls);  // ModelsSkinned.cpp
 }
 
-// The halos (sorted out by DrawOpaque): added over everything, tested against the depth (a wall hides them) but not
-// written, seen from inside as well.
+// The halos (sorted out by DrawOpaque): the glow of each lamp in the air, added over everything. A halo ends its glow at the
+// first surface itself (shaders/models.hlsl HaloPS), so it reads the depth of the picture: the depth cannot be read while
+// it is bound for writing, so the picture is bound without it for this pass, and no depth test is needed. Back faces only.
 void Models::DrawHalos(ID3D11DeviceContext* context)
 {
     if (m_halos.empty())
     {
         return;
     }
+    ComPtr<ID3D11RenderTargetView> target;
+    ComPtr<ID3D11DepthStencilView> depthView;
+    context->OMGetRenderTargets(1, target.GetAddressOf(), depthView.GetAddressOf());
+    if (!target || !depthView)
+    {
+        return;
+    }
+    ComPtr<ID3D11Resource> depthResource;
+    depthView->GetResource(&depthResource);
+    ID3D11ShaderResourceView* depthRead = DepthViewOf(depthResource.Get()); // ModelsLines.cpp
+    if (depthRead == nullptr)
+    {
+        if (!m_haloDepthWarned)
+        {
+            m_haloDepthWarned = true;
+            DL_LOG_WARN("Models", "the halos are off: the depth buffer cannot be read in a shader");
+        }
+        return;
+    }
+    ID3D11RenderTargetView* colour = target.Get();
+    context->OMSetRenderTargets(1, &colour, nullptr);
+    context->PSSetShaderResources(4, 1, &depthRead); // t4: the depth the water read from its copy, free again here
     context->OMSetBlendState(m_additiveBlend.Get(), nullptr, 0xffffffff);
-    context->OMSetDepthStencilState(m_waterDepth.Get(), 0);
-    context->RSSetState(m_noCullState.Get());
+    context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
+    context->RSSetState(m_backFaceState.Get());
     for (const SceneObject* object : m_halos)
     {
         DrawObject(context, *object, m_drawCalls);
     }
+    ID3D11ShaderResourceView* none[1] = {}; // the depth must not stay bound for reading: it is written again
+    context->PSSetShaderResources(4, 1, none);
+    context->OMSetRenderTargets(1, &colour, depthView.Get());
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
     context->OMSetDepthStencilState(m_depthState.Get(), 0);
     context->RSSetState(m_wireframe ? m_wireState.Get() : m_solidState.Get());

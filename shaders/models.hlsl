@@ -31,7 +31,7 @@
 //          VSBatched, draw into it with the matrix of the light and no pixel shader), the lamps of the moment light it too (cbuffer
 //          Lamps: up to MAX_LAMPS point lights chosen by render/Lights.h), and the sky and the glow of the surface are added; the
 //          sum is bent by a soft shoulder (lighting.hlsli SoftShoulder) so that no lamp turns a wall into a white patch. A haze is
-//          scattered toward the sun. Glowing soft spheres (kMatHalo) are added to the picture over the lit lamps.
+//          scattered toward the sun. The glow of each lit lamp in the air (kMatHalo) is added, as far as the first surface.
 // Style:   the light is not photographic (lighting.hlsli, "the style of the light"; docs/DESIGN.md 6.3 and 6.10): the sun falls in hard steps, the
 //          sun-less side takes a cool fill, clouds drift their shadows over the town, an edge has a rim, a lamp has rings and a warm
 //          edge, rays of light stand in the air (LightShafts: a march along the ray of sight through the shadow map), and the picture is
@@ -57,6 +57,7 @@
 #include "reflect.hlsli"
 
 // The picture and its depth as they were before the water (render/ModelsWater.cpp, CopyForReflection): what the water reflects.
+// For the halos t4 is the depth of the picture itself, with the water (render/ModelsScene.cpp DrawHalos).
 Texture2D sceneColour : register(t3);
 Texture2D<float> sceneDepth : register(t4);
 SamplerState sceneSampler : register(s1);
@@ -672,15 +673,28 @@ float LanternClip(float3 p)
     return 1.0 - saturate(inside / 0.12);
 }
 
-// A soft glow round a lit lamp: a sphere seen from the outside or the inside whose strength falls to 0 at its rim, added to the picture
-// (no blending by alpha: the blend state adds) and lost in the fog like everything far away. Its glow (knobs.w) is its strength.
-float4 HaloPS(VSOut input, float3 n, float3 v)
+// The glow of a lit lamp in the air (DESIGN 6.10): drawn on the back faces of a sphere round the lamp (so each pixel once, the eye
+// outside or inside it), with the depth of the picture bound at t4 instead of as the depth buffer (render/ModelsScene.cpp DrawHalos).
+// HaloScatter sums the light the air scatters along the ray up to the first surface, so a post, a wall or the traveller in front of
+// the lamp is never covered; `core` (knobs.y) metres more let the lamp's own glass and frame not hide its heart. It fades to 0 at the
+// sphere's rim, is added to the picture (the blend state adds) and lost in the fog like everything far away. knobs.w is its strength.
+float4 HaloPS(VSOut input)
 {
+    const float3 centre = world[3].xyz;                // row vectors: the last row of the world matrix is the place
+    const float radius = 0.5 * length(world[0].xyz);  // the sphere is 1 m across before its scale
+    const float3 ray = normalize(input.worldPosition - eye);
+    const float3 toLamp = centre - eye;
+    const float along = dot(toLamp, ray);
+    const float across2 = max(dot(toLamp, toLamp) - along * along, 0.0);
+    // the depth buffer holds depth along the camera's forward axis: divided by the cosine of the ray to it, a distance along the ray
+    const float depth = SsrLinearDepth(sceneDepth.Load(int3(input.position.xy, 0)));
+    const float end = depth / max(dot(ray, skyForward.xyz), 1.0e-3) + input.knobs.y;
+    const float edge = saturate(1.0 - across2 / (radius * radius));
     float3 haze;
-    const float fog = SceneFog(input.worldPosition, haze);
-    // wet air holds light: the halo is stronger in the rain (styleMore.z is the wet look of B, 0 in A and in the plain view)
-    const float3 glow = input.tone.rgb * (input.knobs.w * RainHaloBoost(styleMore.z) * HaloFalloff(dot(n, v)) * (1.0 - fog));
-    return float4(glow, 1.0);
+    const float fog = SceneFog(centre, haze);
+    // wet air holds light: the glow is stronger in the rain (styleMore.z is the wet look of B, 0 in A and in the plain view)
+    const float strength = input.knobs.w * RainHaloBoost(styleMore.z) * (1.0 - fog);
+    return float4(input.tone.rgb * (strength * HaloScatter(along, across2, end, input.knobs.y) * edge * edge), 1.0);
 }
 
 // The air between the eye and a lit point, then the grade: fog (what is far melts into the background; a thing that
@@ -723,7 +737,7 @@ float4 PSMain(VSOut input) : SV_Target
 
     if (input.knobs.x > 6.5)
     {
-        return HaloPS(input, n, v);
+        return HaloPS(input);
     }
     if (input.knobs.x > 1.5)
     {

@@ -98,6 +98,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The lantern rule in the solver** (2026-12-06, closes KI-50)
 - **A float picture graded in one last pass** (2026-12-10, ARCHITECTURE "The last pass", DESIGN 14)
 - **Bloom** (2026-12-10, ARCHITECTURE "Bloom", `[bloom]`, DESIGN 6.10)
+- **The lantern's light: halos as glow in the air, a breathing flame** (2026-12-10, ARCHITECTURE "Halos", DESIGN 6.7)
 
 ### Why
 

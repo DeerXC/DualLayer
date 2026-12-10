@@ -193,8 +193,8 @@ class Lantern
 
     /// Draws the set-down lantern: the post, the lantern on its arm and, with `flame`, the flame of the guidance over
     /// its chimney. Nothing while it is carried, or when there is no room for kLanternPlacedObjects.
-    int AddDraw(scene::SceneObject* out, int count, int capacity, const Flame* flame = nullptr,
-                float seconds = 0.0f) const
+    int AddDraw(scene::SceneObject* out, int count, int capacity, const Flame* flame = nullptr, float seconds = 0.0f,
+                float glassGlow = kLanternGlassGlow) const
     {
         if (!m_placed || out == nullptr || capacity - count < kLanternPlacedObjects)
         {
@@ -205,7 +205,7 @@ class Lantern
         const float sway = 0.035f * std::sin(seconds * 1.3f);
         const Vec3 hook{m_at.x, m_at.y + kLanternUp + kLanternGlassBelowHook, m_at.z};
         Vec3 flameBase{};
-        count = AddLanternModel(out, count, capacity, hook, 0.0f, sway, seconds, &flameBase);
+        count = AddLanternModel(out, count, capacity, hook, 0.0f, sway, seconds, &flameBase, nullptr, glassGlow);
         if (flame != nullptr)
         {
             count = AddFlame(out, count, capacity, flameBase, *flame, seconds);

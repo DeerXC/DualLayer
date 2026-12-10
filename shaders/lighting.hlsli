@@ -1,6 +1,6 @@
 // lighting.hlsli - the maths of the light that needs no texture and no constant buffer: the fall-off of a lamp, the shading of one
-//                  lamp, the shoulder that bends a light that is too bright, the fade at the edge of the shadow map, the glow round a
-//                  lamp and the haze toward the sun; and, since the style of the light (docs/DESIGN.md 6.3 and 6.10), the hard steps
+//                  lamp, the shoulder that bends a light that is too bright, the fade at the edge of the shadow map, the glow of a
+//                  lamp in the air and the haze toward the sun; and, since the style of the light (docs/DESIGN.md 6.3 and 6.10), the hard steps
 //                  of the sun, the cool fill of a shadow, the shadows of the clouds, the rim of an edge, the rings and the colour of a
 //                  lamp, the grade of the picture (split tone, saturation, vignette) and the phase of the light shafts.
 // Why a file of its own: this is written in the part of HLSL that is also C++ (no swizzles, no out parameters, no textures), so
@@ -108,15 +108,19 @@ float ShadowEdgeFade(float u, float v)
     return saturate(edge * 10.0f);
 }
 
-// The glow round a lamp, from how squarely the soft sphere that carries it is seen (|n . v|, 0 .. 1): 1 in the middle, 0 at the rim.
-// A broad soft skirt (the cube of the facing) with a brighter heart (its eighth power): the glow has no visible edge and the
-// flame seems to be in the middle of it. Exactly 1 at 1 and 0 at 0, only rising.
-float HaloFalloff(float facing)
+// The glow of a lamp in the air (DESIGN 6.10): the light a lamp scatters toward the eye from the air along one ray of sight, summed
+// from the eye to the first surface. The light scattered at a point is taken as 1 / (core^2 + r^2), r its distance to the lamp: the
+// inverse square, softened by `core` metres so it has a finite heart. Along a ray whose nearest point to the lamp is `along` metres from
+// the eye and `across2` square metres off it, r^2 = across2 + (t - along)^2, and the sum from t = 0 to `end` has a closed form:
+// (atan((end - along) / a) - atan(-along / a)) / a with a = sqrt(core^2 + across2). Multiplied by core / pi so that a ray straight
+// through the lamp with nothing behind it gives 1. A surface before the lamp (a small `end`) ends the sum early: the glow is never
+// drawn over what stands in front of the lamp, and a wall beside it keeps only the air in front of it, so no hard cut is seen.
+float HaloScatter(float along, float across2, float end, float core)
 {
-    const float a = saturate(abs(facing));
-    const float broad = a * a * a;
-    const float heart = pow(a, 8.0f);
-    return broad + (heart - broad) * 0.25f;
+    const float c = max(core, 0.001f);
+    const float a = sqrt(c * c + max(across2, 0.0f));
+    const float summed = atan((end - along) / a) - atan(-along / a);
+    return max(summed, 0.0f) * c / (3.14159265f * a);
 }
 
 // The light of the sun scattered by the haze toward the sun: `cosine` is the cosine of the angle between the ray of sight and the

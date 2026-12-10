@@ -32,6 +32,7 @@ struct PointLight
     unsigned layers = 3u;
     float flicker = 0.0f; ///< 0 .. 0.4: the part of its strength that it loses and gains
     float phase = 0.0f;   ///< radians: where its flicker is at time 0
+    float rate = 1.0f;    ///< how fast it flickers: 1 the flame of a street lamp; the lantern breathes slower (scene/Lamps.h)
     float halo =
         0.0f; ///< UNITS: metres: the diameter of the soft glow drawn round it (0: none; scene/Lamps.h AddHalos)
 };
@@ -125,7 +126,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     for (std::size_t i = 0; i < keep; ++i)
     {
         const Pick& p = picks[i];
-        const float k = p.fade * p.scale * LampFlicker(p.light->flicker, p.light->phase, seconds);
+        const float k = p.fade * p.scale * LampFlicker(p.light->flicker, p.light->phase, seconds * p.light->rate);
         float* pos = out.pos[i];
         float* col = out.color[i];
         pos[0] = p.light->pos[0];

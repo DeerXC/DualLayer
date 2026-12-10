@@ -1081,7 +1081,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     scene::SceneObject* table = m_drawTable.data();
     int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
     const town::Flame setDownFlame = m_guidance.FlameFrom(m_lantern.At());
-    drawn = m_lantern.AddDraw(table, drawn, kDrawCapacity, &setDownFlame, m_clock);
+    drawn = m_lantern.AddDraw(table, drawn, kDrawCapacity, &setDownFlame, m_clock,
+                              m_gpu.models.Lighting().lanternGlass);
     const Vec3 cameraAt = m_camera.Position();
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt); // looks near, boxes far
     drawn = m_carry.AddDraw(table, drawn, kDrawCapacity, m_player.Feet(),
@@ -1170,7 +1171,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
                 Vec3 flameBase{};
                 const int before = drawn;
                 drawn = town::AddLanternModel(table, drawn, kDrawCapacity, hook, m_avatarYaw, tilt, m_clock,
-                                              &flameBase, &lanternAt);
+                                              &flameBase, &lanternAt, m_gpu.models.Lighting().lanternGlass);
                 if (drawn != before)
                 {
                     drawn = town::AddFlame(table, drawn, kDrawCapacity, flameBase, m_guidance.FlameFrom(feet), m_clock);
@@ -1187,7 +1188,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         const Vec3 at = m_camera.Position();
         const float eyeAt[3] = {at.x, at.y, at.z};
-        drawn = town::AddHalos(m_townLamps, m_movingLamps, eyeAt, light.haloA, light.haloB, m_gpu.models.Time(), table,
+        drawn = town::AddHalos(m_townLamps, m_movingLamps, eyeAt, light.haloA, light.haloB, light.haloCore,
+                               m_gpu.models.Time(), table,
                                drawn, kDrawCapacity);
     }
     if (drawn >= kDrawCapacity && !m_tableFullTold)

@@ -165,7 +165,7 @@ void TestRules()
             {
                 glow = table[i].glow;
             }
-            if (table[i].glow > 1.0f && table[i].glow < 1.5f)
+            if (table[i].glow > 1.0f && table[i].scale[0] > 0.1f) // the glass: it glows, wider than the flame in it
             {
                 glassY = table[i].position[1];
             }

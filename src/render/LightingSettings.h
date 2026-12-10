@@ -37,7 +37,8 @@ struct LightingSettings
     bool pointLights = true;
     float lampsA = 0.75f; ///< the street lamps in A: lit at dusk, read against the shade of the low sun
     float lampsB = 1.0f;  ///< the street lamps in B: the only light but the moon
-    float lantern = 1.0f; ///< the lantern of the traveller (and the lit lamps of the mast and the bells)
+    float lantern = 1.2f; ///< the lantern of the traveller (and the lit lamps of the mast and the bells)
+    float lanternGlass = 2.0f; ///< the light of the lantern's glass (scene/LanternModel.h kLanternGlassGlow)
     // ---- the sun, the sky and the air
     float sunA = 1.0f;        ///< the light of the sun of A
     float sunB = 0.8f;        ///< the light of the moon of B
@@ -55,6 +56,7 @@ struct LightingSettings
     bool halos = true;     ///< a soft glow round a lit lamp
     float haloA = 0.35f;   ///< its strength in A (the sun hides it) ...
     float haloB = 1.0f;    ///< ... and in B
+    float haloCore = 0.1f; ///< UNITS: metres: the bright heart of the glow in the air (shaders/lighting.hlsli HaloScatter)
     // ---- the style of the light (every amount 0 .. 1 unless said; 0 is the plain light)
     float style = 1.0f;     ///< the master of all of it: 0 is the plain light, 1 the style as set below
     float toon = 1.0f;      ///< the sun falls on a face in hard steps (three tones) instead of a smooth slope
@@ -208,6 +210,7 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.lampsA = LightingClamp(in.lampsA, 0.0f, 8.0f, d.lampsA);
     s.lampsB = LightingClamp(in.lampsB, 0.0f, 8.0f, d.lampsB);
     s.lantern = LightingClamp(in.lantern, 0.0f, 8.0f, d.lantern);
+    s.lanternGlass = LightingClamp(in.lanternGlass, 0.0f, 8.0f, d.lanternGlass);
     s.sunA = LightingClamp(in.sunA, 0.0f, 4.0f, d.sunA);
     s.sunB = LightingClamp(in.sunB, 0.0f, 4.0f, d.sunB);
     s.ambientA = LightingClamp(in.ambientA, 0.0f, 4.0f, d.ambientA);
@@ -222,6 +225,7 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
     s.haloA = LightingClamp(in.haloA, 0.0f, 4.0f, d.haloA);
     s.haloB = LightingClamp(in.haloB, 0.0f, 4.0f, d.haloB);
+    s.haloCore = LightingClamp(in.haloCore, 0.02f, 1.0f, d.haloCore);
     s.style = LightingClamp(in.style, 0.0f, 1.0f, d.style);
     s.toon = LightingClamp(in.toon, 0.0f, 1.0f, d.toon);
     s.toonEdge = LightingClamp(in.toonEdge, 0.25f, 6.0f, d.toonEdge);
@@ -279,6 +283,7 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.lampsA = c.GetFloat("lighting", "lamps_a", d.lampsA);
     s.lampsB = c.GetFloat("lighting", "lamps_b", d.lampsB);
     s.lantern = c.GetFloat("lighting", "lantern", d.lantern);
+    s.lanternGlass = c.GetFloat("lighting", "lantern_glass", d.lanternGlass);
     s.sunA = c.GetFloat("lighting", "sun_a", d.sunA);
     s.sunB = c.GetFloat("lighting", "sun_b", d.sunB);
     s.ambientA = c.GetFloat("lighting", "ambient_a", d.ambientA);
@@ -294,6 +299,7 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.halos = c.GetBool("lighting", "halos", d.halos);
     s.haloA = c.GetFloat("lighting", "halo_a", d.haloA);
     s.haloB = c.GetFloat("lighting", "halo_b", d.haloB);
+    s.haloCore = c.GetFloat("lighting", "halo_core", d.haloCore);
     s.style = c.GetFloat("lighting", "style", d.style);
     s.toon = c.GetFloat("lighting", "toon", d.toon);
     s.toonEdge = c.GetFloat("lighting", "toon_edge", d.toonEdge);
