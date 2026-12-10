@@ -49,14 +49,17 @@ class Test:
 
     @staticmethod
     def _sources(text: str):
-        """The .cpp files of the g++ line of the header comment (a long line goes on in the next comment line)."""
+        """The .cpp files of the g++ line of the header comment. A long command goes on in the next comment lines (more
+        sources, or only "-o name"): they are joined until the "-o" that ends it, at most three lines more."""
         lines = text.split("\n")
         for i, line in enumerate(lines):
             if not (line.startswith("//") and "g++" in line):
                 continue
             command = line[2:].strip().rstrip("\\")
-            if "-o" not in command.split() and i + 1 < len(lines) and re.match(r"^//\s+-o\s", lines[i + 1]):
-                command += " " + lines[i + 1][2:].strip()
+            k = i + 1
+            while "-o" not in command.split() and k <= i + 3 and k < len(lines) and lines[k].startswith("//"):
+                command += " " + lines[k][2:].strip().rstrip("\\")
+                k += 1
             names = [token for token in shlex.split(command) if token.endswith(".cpp")]
             if names:
                 return names
