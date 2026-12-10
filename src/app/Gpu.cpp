@@ -154,8 +154,9 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     {
         AddMaterialTest(models, town);
     }
-    // --skin-test: the figure four metres ahead of the start and left of the line of sight (clear of the traveller and the
-    // posts of the quay), facing it, in both moments; read again after a lost device, as the materials are
+    // --skin-test: the figure on the planks of the pier, 2.2 m ahead of the start and 1.1 m right, facing it, in both
+    // moments, so that its shadow falls on the deck (4 m ahead and 2.4 m left it stood in the water off the pier's end);
+    // read again after a lost device, as the materials are
     skinFigureIndex = -1;
     if (skinTest)
     {
@@ -169,9 +170,9 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             skinFigureIndex = models.AddSkinnedModel(skinFigure, "Models.Skinned.TestFigure");
             const float forward[2] = {std::sin(town.spawnYaw), std::cos(town.spawnYaw)}; // x, z
             const float right[2] = {forward[1], -forward[0]};
-            skinFigurePlace[0] = town.spawn.x + 4.0f * forward[0] - 2.4f * right[0];
+            skinFigurePlace[0] = town.spawn.x + 2.2f * forward[0] + 1.1f * right[0];
             skinFigurePlace[1] = town.spawn.y;
-            skinFigurePlace[2] = town.spawn.z + 4.0f * forward[1] - 2.4f * right[1];
+            skinFigurePlace[2] = town.spawn.z + 2.2f * forward[1] + 1.1f * right[1];
             skinFigurePlace[3] = town.spawnYaw + 3.14159265f; // the figure faces its +Z: turned round, it faces the start
             AnimateSkinTest(0.0f);
             DL_LOG_INFO("Gpu", "skin test: %zu joints, %zu vertices at %.1f %.1f %.1f", skinFigure.joints.size(),
