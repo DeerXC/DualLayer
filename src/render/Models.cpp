@@ -79,6 +79,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     SetDebugName(m_frameBuffer.Get(), "Models.FrameCB");
     SetDebugName(m_objectBuffer.Get(), "Models.ObjectCB");
     SetDebugName(m_lampBuffer.Get(), "Models.LampsCB");
+    m_textures.Init(m_device.Get());
     if (!CreateStates() || !CreateRippleResources() || !CreateMeshes(m_segments) || !CreateFigureBuffers())
     {
         Shutdown();
@@ -141,6 +142,8 @@ void Models::Shutdown()
     m_sampler.Reset();
     m_artMap.Reset();
     m_artSampler.Reset();
+    m_colourSampler.Reset();
+    m_textures.Shutdown();
     m_rippleBuffer.Reset();
     m_ripplePixelShader.Reset();
     m_skyPixelShader.Reset();
@@ -244,6 +247,16 @@ bool Models::CreateStates()
     if (SUCCEEDED(hr))
     {
         hr = m_device->CreateSamplerState(&artSampler, &m_artSampler);
+    }
+    // the colour textures of materials (render/Material.h): wrapped, as a texture may repeat over a face (uv past 1),
+    // and anisotropic like the occlusion map
+    D3D11_SAMPLER_DESC colourSampler = artSampler;
+    colourSampler.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
+    colourSampler.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
+    colourSampler.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateSamplerState(&colourSampler, &m_colourSampler);
     }
     // light: the shadow map is compared in the hardware (and smoothed by the bilinear filter); outside the map
     // everything is lit

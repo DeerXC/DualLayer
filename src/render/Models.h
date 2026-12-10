@@ -55,6 +55,7 @@
 #include "render/ShadowMath.h"
 #include "render/Image.h"
 #include "render/StaticBatch.h"
+#include "render/TextureCache.h"
 #include "scene/SceneData.h"
 
 #include <DirectXMath.h>
@@ -403,6 +404,8 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped
     bool CreateArtMap(const std::uint8_t* grey, UINT width, UINT height); // one byte a texel
+    TextureCache m_textures;                                     // the colour textures of materials, each file once
+    Microsoft::WRL::ComPtr<ID3D11SamplerState> m_colourSampler; // s3: the colour textures, wrapped, anisotropic
     /// The theme a layer is drawn with now: B as it is, A blended toward its night.
     Theme ThemeOf(int layer) const;
     int m_segments = 32;

@@ -105,6 +105,7 @@
     <ClCompile Include="src\render\ModelsShadow.cpp" />
     <ClCompile Include="src\render\ModelsWater.cpp" />
     <ClCompile Include="src\render\StateGuard.cpp" />
+    <ClCompile Include="src\render\TextureCache.cpp" />
     <ClCompile Include="src\render\Overlay.cpp" />
     <ClCompile Include="src\render\ShaderCompiler.cpp" />
     <ClCompile Include="src\scene\Camera.cpp" />
@@ -133,6 +134,8 @@
     <ClInclude Include="src\render\Models.h" />
     <ClInclude Include="src\render\ModelsInternal.h" />
     <ClInclude Include="src\render\StateGuard.h" />
+    <ClInclude Include="src\render\TextureCache.h" />
+    <ClInclude Include="src\render\TextureKey.h" />
     <ClInclude Include="src\render\Font12.h" />
     <ClInclude Include="src\render\Font5x7.h" />
     <ClInclude Include="src\render\Glyphs12.h" />
