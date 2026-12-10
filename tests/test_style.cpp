@@ -2825,7 +2825,8 @@ void TestLines()
 
     // ---- the settings
     const dl::LineSettings d{};
-    CHECK(d.amount == 1.0f && d.width == 2.0f && d.creaseWidth == 0.8f && d.silhouette == 10.0f && d.crease == 55.0f);
+    // off by default since 2026-12-10 (docs/DESIGN.md 6.10: the town has no outline); the pass and its maths are kept
+    CHECK(d.amount == 0.0f && d.width == 2.0f && d.creaseWidth == 0.8f && d.silhouette == 10.0f && d.crease == 55.0f);
     CHECK(d.fadeNear == 18.0f && d.fadeFar == 45.0f && d.farAlpha == 0.3f && d.local == 0.55f);
     dl::LineSettings bad;
     bad.amount = 7.0f;
@@ -2870,7 +2871,7 @@ void TestLines()
     CHECK(Near(wide.width[2], static_cast<float>(a.tanY) * 1600.0f / 900.0f, 1.0e-5f) && wide.depth[1] == 300.0f);
     CHECK(Near(wide.width[3], static_cast<float>(a.tanY), 1.0e-6f)); // up is the same on any screen
     CHECK(Near(a1.levels[1], 1.0f - std::cos(55.0f * 3.14159265f / 180.0f), 1.0e-6f) && a1.levels[2] > a1.levels[1]);
-    CHECK(a1.levels[0] == 10.0f && a1.levels[3] == 1.0f && a1.width[0] == 2.0f && Near(a1.width[1], 0.8f, 1.0e-6f));
+    CHECK(a1.levels[0] == 10.0f && a1.levels[3] == d.amount && a1.width[0] == 2.0f && Near(a1.width[1], 0.8f, 1.0e-6f));
     // the plain view (style master 0): no line
     CHECK(dl::MakeLines(d, 0, 0.0f, 1.0f, 1080.0f, 0.1f, 600.0f).levels[3] == 0.0f);
     const dl::LineConstants tall = dl::MakeLines(d, 0, 1.0f, 1.0f, 2160.0f, 0.1f, 600.0f);

@@ -55,6 +55,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The cooked traveller is the default ([player] skin), the test figure stands in when it is missing; the figure built on the CPU removed** (2026-12-10, ARCHITECTURE Skinned characters, src/app/Gpu.cpp)
 - **Character light fitted to the town: muted texture colour, the sky's colour in the shade, a soft terminator, lamps without rings on the body** (2026-12-10, DESIGN 6.7, ARCHITECTURE Skinned characters, [lighting] character_*)
 - **A contact shadow under the traveller's feet** (2026-12-10, DESIGN 6.7, ARCHITECTURE Skinned characters, [lighting] character_contact_*)
+- **The town without ink lines; the style aims at air, light and colour** (2026-12-10, DESIGN 6.10, 6.12, 14, [lines] amount)
 - **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)

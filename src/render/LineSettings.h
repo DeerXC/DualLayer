@@ -21,7 +21,7 @@ namespace dl
 
 struct LineSettings
 {
-    float amount = 1.0f;      ///< 0 .. 1: how much of the line is laid over the picture (0: no line)
+    float amount = 0.0f;      ///< 0 .. 1: how much of the line is laid over the picture (0: no line; off, DESIGN 6.10)
     float width = 2.0f;       ///< 0.5 .. 6: pixels (at 1080 high): the outline
     float creaseWidth = 0.8f; ///< 0.5 .. 6: pixels (at 1080 high): the inner edge
     float silhouette = 10.0f; ///< 2 .. 40: how far a pixel must stand in front of its neighbours to be on an outline
