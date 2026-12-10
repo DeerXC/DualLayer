@@ -1,6 +1,6 @@
 // test_skin.cpp - tests of the skinned model's file and pose maths (src/render/SkinModel.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_skin.cpp src/render/SkinModel.cpp src/render/Material.cpp
-//       src/core/Config.cpp -o test_skin
+//   g++ -std=c++20 -Wall -Wextra -I src tests/test_skin.cpp src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp
+//       -o test_skin
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only skin
 // What is checked: Compose and RotationAxis follow DirectXMath (row vectors; x turns toward y round +z); the cooked
 // test figure (data/test/figure.dls, tools/skin/figure.py) reads, its joints come parents first with their humanoid
