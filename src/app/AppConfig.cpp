@@ -56,6 +56,7 @@ void ApplyPlayerConfig(const Config& config, Player& player)
     settings.eyeHeight = config.GetFloat("player", "eye_height", settings.eyeHeight);
     settings.sprintMultiplier = config.GetFloat("player", "sprint_multiplier", settings.sprintMultiplier);
     settings.walkSpeed = config.GetFloat("player", "walk_speed", settings.walkSpeed);
+    settings.strollSpeed = config.GetFloat("player", "stroll_speed", settings.strollSpeed);
     settings.groundAccel = config.GetFloat("player", "ground_accel", settings.groundAccel);
     settings.groundDecel = config.GetFloat("player", "ground_decel", settings.groundDecel);
     settings.airAccel = config.GetFloat("player", "air_accel", settings.airAccel);

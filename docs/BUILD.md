@@ -41,6 +41,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Key | Action |
 |---|---|
 | W A S D, mouse | walk, turn the camera |
+| Ctrl | walk or jog (press once to change; jog is the usual pace) |
 | Shift | sprint |
 | Space | jump. Walking into a ledge up to 2.0 m high climbs it (no key) |
 | Tab | switch between A (the past) and B (the present), with the lantern in the hand or inside its circle, feet on the ground; a switch into something solid, in the air, or with the lantern left behind, is refused |

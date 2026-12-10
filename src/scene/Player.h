@@ -83,7 +83,8 @@ class Player
         float radius = 0.35f;          ///< UNITS: metres, the radius of the three balls
         float eyeHeight = 1.55f;       ///< UNITS: metres, from the feet to the eye (the camera)
         float sprintMultiplier = 1.6f; ///< ground speed multiplier when sprint is held
-        float walkSpeed = 4.4f;        ///< UNITS: metres per second
+        float walkSpeed = 4.4f;        ///< UNITS: metres per second (a jog: the body's usual pace)
+        float strollSpeed = 1.4f;      ///< UNITS: m/s: the walk that Input::stroll asks for (the walk clip's own pace)
         float groundAccel = 36.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (4.4 m/s in about 0.12 s)
         float groundDecel = 60.0f;     ///< UNITS: m/s^2 when the keys are let go or point back (a stop in about 0.07 s)
         // UNITS: m/s^2 of steering in the air (a jump is committed: a third of the ground)
@@ -107,6 +108,7 @@ class Player
         float moveRight = 0.0f;   ///< -1 .. +1
         bool jumpPressed = false; ///< true for the frame in which the key went down
         bool sprint = false;      ///< optional, enabled by the town runtime only
+        bool stroll = false;      ///< walk at strollSpeed, not jog (the town runtime turns it on and off); sprint wins
     };
 
     static constexpr float kGroundFacing =
@@ -134,6 +136,7 @@ class Player
         m_s.eyeHeight = Clamp(Finite(settings.eyeHeight, defaults.eyeHeight), m_s.radius + 0.1f, 3.0f);
         m_s.sprintMultiplier = Clamp(Finite(settings.sprintMultiplier, defaults.sprintMultiplier), 1.0f, 2.0f);
         m_s.walkSpeed = Clamp(Finite(settings.walkSpeed, defaults.walkSpeed), 0.0f, 20.0f);
+        m_s.strollSpeed = Clamp(Finite(settings.strollSpeed, defaults.strollSpeed), 0.0f, m_s.walkSpeed);
         m_s.groundAccel = Clamp(Finite(settings.groundAccel, defaults.groundAccel), 1.0f, 1000.0f);
         m_s.groundDecel = Clamp(Finite(settings.groundDecel, defaults.groundDecel), 1.0f, 1000.0f);
         m_s.airAccel = Clamp(Finite(settings.airAccel, defaults.airAccel), 0.0f, 1000.0f);
@@ -377,8 +380,10 @@ class Player
                 m_wish = {dirX / dirLength, 0.0f, dirZ / dirLength};
             }
             const bool sprints = input.sprint && m_grounded && m_recover <= 0.0f;
-            const float speed = m_s.walkSpeed * (sprints ? m_s.sprintMultiplier : 1.0f) *
-                                (m_recover > 0.0f ? kRecoverSpeed : 1.0f);
+            // three paces: the walk (stroll), the jog (walkSpeed) and the sprint, which wins over the walk
+            const float pace = sprints ? m_s.walkSpeed * m_s.sprintMultiplier
+                                       : (input.stroll ? m_s.strollSpeed : m_s.walkSpeed);
+            const float speed = pace * (m_recover > 0.0f ? kRecoverSpeed : 1.0f);
             wishX = dirX * speed;
             wishZ = dirZ * speed;
         }

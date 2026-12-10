@@ -18,7 +18,7 @@
 //      away the walk into it (no stored speed), also when the floor pushes in the same step; the running jump covers
 //      2.4 .. 3.0 m (the level design relies on it) and a jump takes 0.55 .. 0.70 s; the air bends the way of the body
 //      by less than 1.1 m in a whole jump (it is committed)
-//   6b. MOMENTUM: a walk jump keeps its speed through the air, a sprint gives back what is more than airSpeedMax at
+//   6b. MOMENTUM: three paces (walk, jog, sprint; sprint wins over walk); a walk jump keeps its speed through the air, a sprint gives back what is more than airSpeedMax at
 //      take-off, keys let go in the air do not stop the body, a landing keeps most of the speed; Launch is 1 at the
 //      take-off and 0 after 0.14 s, LandingSoon rises before the contact and is 0 in the rise
 //   7. RAMPS AND STEPS: up and down ramps of 15 .. 32 degrees at full speed without a stop; walking DOWN a 27 degree
@@ -679,6 +679,20 @@ void TestMomentum()
             most = w.player.WalkSpeedNow() > most ? w.player.WalkSpeedNow() : most;
         }
         CHECK(!w.player.Grounded() && least > s.walkSpeed - 0.05f && most < s.walkSpeed + 0.05f);
+    }
+    {
+        // three paces on the ground: the walk (stroll), the jog, and the sprint, which wins over the walk
+        World walk;
+        Player::Input slow = Keys(1.0f);
+        slow.stroll = true;
+        walk.Run(0.6f, slow);
+        CHECK(walk.player.Grounded() && Near(walk.player.WalkSpeedNow(), s.strollSpeed, 0.01f));
+        slow.sprint = true;
+        walk.Run(0.6f, slow);
+        CHECK(Near(walk.player.WalkSpeedNow(), s.walkSpeed * s.sprintMultiplier, 0.01f));
+        World jog;
+        jog.Run(0.6f, Keys(1.0f));
+        CHECK(Near(jog.player.WalkSpeedNow(), s.walkSpeed, 0.01f));
     }
     {
         // a sprint gives back what is more than the air keeps, in a few hundredths of a second, and keeps the rest

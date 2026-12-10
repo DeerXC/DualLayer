@@ -8,7 +8,7 @@
 //           player has seen of the map and the markers they left, and the state of the camera and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc gives it back, a second Esc quits),
-//           the arrow keys turn as well, Shift sprints, Space jumps (one height, and no climb), Tab switches the moment (A, the past <-> B, the present), E opens a thing of the past or
+//           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space jumps (one height, and no climb), Tab switches the moment (A, the past <-> B, the present), E opens a thing of the past or
 //           sets the lantern down / takes it up, H asks the lantern for more help (docs/DESIGN.md 10.3), L looks at the
 //           light in parts (everything, no shadows, no lamps, only the shadow of the sun, only the lamps:
 //           docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
@@ -221,6 +221,8 @@ class TownSession
     bool m_collideDown = false;
     bool m_walkDown = false;
     bool m_jumpDown = false;
+    bool m_strollDown = false;
+    bool m_stroll = false; ///< Ctrl turned the walk on: the body walks at strollSpeed instead of jogging
     bool m_tabDown = false;
     bool m_resetDown = false;
     bool m_useDown = false;

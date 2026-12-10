@@ -562,6 +562,11 @@ void TownSession::ReadKeys(Frame& frame)
         DL_LOG_INFO("Main", "movement: %s", m_walk ? "walk" : "fly");
     }
     frame.jumpPressed = input::PressedOnce(VK_SPACE, m_jumpDown, focused);
+    if (input::PressedOnce(VK_CONTROL, m_strollDown, focused))
+    {
+        m_stroll = !m_stroll; // Ctrl: walk or jog, until pressed again (Shift still sprints)
+        DL_LOG_INFO("Main", "pace: %s", m_stroll ? "walk" : "jog");
+    }
     frame.usePressed =
         input::PressedOnce('E', m_useDown, focused); // walking: the lantern or a thing; in the map: a marker
     frame.resetPressed = input::PressedOnce('R', m_resetDown, focused);
@@ -899,6 +904,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     move.moveRight = sinking ? 0.0f : frame.keys.moveRight;
     move.jumpPressed = frame.jumpPressed && !sinking;
     move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && m_config.GetBool("player", "sprint", true);
+    move.stroll = m_stroll;
     m_player.Update(move, m_camera.Forward(), frame.solidLayer, frame.dt);
     const Vec3 wish = m_player.WishDirection();
     if (wish.x * wish.x + wish.z * wish.z > 0.5f)
