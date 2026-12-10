@@ -505,6 +505,7 @@ void TownSession::ReloadConfig()
     m_gpu.models.LoadThemes(m_config);
     m_gpu.models.LoadLighting(m_config);
     m_gpu.models.ReloadShaders(); // a shader that does not compile keeps the old ones (the log says why)
+    m_gpu.overlay.ReloadShaders(m_gpu.device->GetDevice());
     ApplyTownThemes(m_gpu.models, m_town);
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));
     ApplyPlayerConfig(m_config, m_player);

@@ -26,11 +26,18 @@ class Overlay
     /// half-made.
     bool Init(ID3D11Device* device);
     void Shutdown();
+    /// F5: compiles shaders/overlay.hlsl again; when it does not compile the old shaders stay and the result is false.
+    bool ReloadShaders(ID3D11Device* device);
 
     /// `width` and `height`: the size of the bound render target in pixels.
     void Draw(ID3D11DeviceContext* context, const OverlayBatch& batch, int width, int height);
 
   private:
+    /// The shaders and the input layout of shaders/overlay.hlsl into the three (left empty when one fails).
+    static bool BuildShaders(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11VertexShader>& vertexShader,
+                             Microsoft::WRL::ComPtr<ID3D11PixelShader>& pixelShader,
+                             Microsoft::WRL::ComPtr<ID3D11InputLayout>& inputLayout);
+
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_vertexShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_pixelShader;
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_inputLayout;

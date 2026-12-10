@@ -30,13 +30,10 @@ float SrgbToLinear(float c)
 
 } // namespace
 
-bool Overlay::Init(ID3D11Device* device)
+bool Overlay::BuildShaders(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11VertexShader>& vertexShader,
+                           Microsoft::WRL::ComPtr<ID3D11PixelShader>& pixelShader,
+                           Microsoft::WRL::ComPtr<ID3D11InputLayout>& inputLayout)
 {
-    Shutdown();
-    if (device == nullptr)
-    {
-        return false;
-    }
     ComPtr<ID3DBlob> vsBlob;
     ComPtr<ID3DBlob> psBlob;
     if (!CompileShader(kShaderPath, "VSMain", "vs_5_0", vsBlob, "Overlay") ||
@@ -45,10 +42,10 @@ bool Overlay::Init(ID3D11Device* device)
         return false;
     }
     HRESULT hr =
-        device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &m_vertexShader);
+        device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, &vertexShader);
     if (SUCCEEDED(hr))
     {
-        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &m_pixelShader);
+        hr = device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, &pixelShader);
     }
     // a vertex is OverlayVertex: a position in clip space after the copy (8 bytes), then a linear colour with alpha (16
     // bytes)
@@ -59,9 +56,54 @@ bool Overlay::Init(ID3D11Device* device)
     if (SUCCEEDED(hr))
     {
         hr = device->CreateInputLayout(layout, ARRAYSIZE(layout), vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(),
-                                       &m_inputLayout);
+                                       &inputLayout);
     }
-    if (SUCCEEDED(hr))
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Overlay", "creating the overlay shaders failed (0x%08X)", static_cast<unsigned>(hr));
+        return false;
+    }
+    SetDebugName(vertexShader.Get(), "Overlay.VS");
+    SetDebugName(pixelShader.Get(), "Overlay.PS");
+    SetDebugName(inputLayout.Get(), "Overlay.InputLayout");
+    return true;
+}
+
+bool Overlay::ReloadShaders(ID3D11Device* device)
+{
+    if (device == nullptr || !m_vertexShader)
+    {
+        return false;
+    }
+    // all or nothing, as Models::ReloadShaders: one error keeps the old shaders
+    ComPtr<ID3D11VertexShader> vertexShader;
+    ComPtr<ID3D11PixelShader> pixelShader;
+    ComPtr<ID3D11InputLayout> inputLayout;
+    if (!BuildShaders(device, vertexShader, pixelShader, inputLayout))
+    {
+        DL_LOG_WARN("Overlay", "F5: the overlay shader did not compile; the old one stays (the error is above)");
+        return false;
+    }
+    m_vertexShader = vertexShader;
+    m_pixelShader = pixelShader;
+    m_inputLayout = inputLayout;
+    DL_LOG_INFO("Overlay", "F5: the overlay shader is compiled again");
+    return true;
+}
+
+bool Overlay::Init(ID3D11Device* device)
+{
+    Shutdown();
+    if (device == nullptr)
+    {
+        return false;
+    }
+    if (!BuildShaders(device, m_vertexShader, m_pixelShader, m_inputLayout))
+    {
+        Shutdown();
+        return false;
+    }
+    HRESULT hr = S_OK;
     {
         D3D11_BUFFER_DESC vb{};
         vb.ByteWidth = static_cast<UINT>(sizeof(OverlayVertex) * OverlayBatch::kMaxVertices);
@@ -105,9 +147,6 @@ bool Overlay::Init(ID3D11Device* device)
         Shutdown();
         return false;
     }
-    SetDebugName(m_vertexShader.Get(), "Overlay.VS");
-    SetDebugName(m_pixelShader.Get(), "Overlay.PS");
-    SetDebugName(m_inputLayout.Get(), "Overlay.InputLayout");
     SetDebugName(m_vertexBuffer.Get(), "Overlay.VB");
     SetDebugName(m_blendState.Get(), "Overlay.Blend");
     SetDebugName(m_rasterizerState.Get(), "Overlay.Rasterizer");
