@@ -234,4 +234,41 @@ MeshData MakeTorus(int segments, float majorRadius, float minorRadius)
     }
     return mesh;
 }
+// -----------------------------------------------------------------------------
+// TEXTURED SHAPES
+// The cube takes the vertices of MakeCube: corner k of every face (the order (-u -v), (+u -v), (+u +v), (-u +v)) gets
+// corner k of the texture.
+// -----------------------------------------------------------------------------
+TexturedMesh MakeTexturedCube(float repeats)
+{
+    static const float kCorners[4][2] = {{0, 1}, {1, 1}, {1, 0}, {0, 0}};
+    const MeshData cube = MakeCube();
+    TexturedMesh mesh;
+    mesh.indices = cube.indices;
+    mesh.vertices.reserve(cube.vertices.size());
+    for (std::size_t i = 0; i < cube.vertices.size(); ++i)
+    {
+        TexturedVertex v{};
+        std::copy(cube.vertices[i].position, cube.vertices[i].position + 3, v.position);
+        std::copy(cube.vertices[i].normal, cube.vertices[i].normal + 3, v.normal);
+        v.uv[0] = kCorners[i % 4][0] * repeats;
+        v.uv[1] = kCorners[i % 4][1] * repeats;
+        mesh.vertices.push_back(v);
+    }
+    return mesh;
+}
+
+// Seen from -Z (+X to the right, +Y up) the corners top left, top right, bottom right, bottom left are clockwise.
+TexturedMesh MakeTexturedQuad()
+{
+    TexturedMesh mesh;
+    mesh.vertices = {
+        {{-0.5f, 0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}},
+        {{0.5f, 0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {1.0f, 0.0f}},
+        {{0.5f, -0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {1.0f, 1.0f}},
+        {{-0.5f, -0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f}},
+    };
+    mesh.indices = {0, 1, 2, 0, 2, 3};
+    return mesh;
+}
 } // namespace dl

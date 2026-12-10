@@ -104,6 +104,8 @@
     <ClCompile Include="src\render\ModelsShaders.cpp" />
     <ClCompile Include="src\render\ModelsShadow.cpp" />
     <ClCompile Include="src\render\ModelsWater.cpp" />
+    <ClCompile Include="src\render\Material.cpp" />
+    <ClCompile Include="src\render\ModelsMaterials.cpp" />
     <ClCompile Include="src\render\StateGuard.cpp" />
     <ClCompile Include="src\render\TextureCache.cpp" />
     <ClCompile Include="src\render\Overlay.cpp" />
@@ -133,6 +135,7 @@
     <ClInclude Include="src\render\MeshData.h" />
     <ClInclude Include="src\render\Models.h" />
     <ClInclude Include="src\render\ModelsInternal.h" />
+    <ClInclude Include="src\render\Material.h" />
     <ClInclude Include="src\render\StateGuard.h" />
     <ClInclude Include="src\render\TextureCache.h" />
     <ClInclude Include="src\render\TextureKey.h" />

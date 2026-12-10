@@ -2,8 +2,12 @@
 
 #include "core/Log.h"
 #include "render/Image.h"
+#include "render/Material.h"
 #include "render/StaticBatch.h"
 #include "scene/Lamps.h"
+
+#include <cmath>
+#include <string>
 
 namespace dl
 {
@@ -39,6 +43,55 @@ void ApplyTownThemes(Models& models, const town::TownData& town)
     }
     models.SetThemes(themes[0], themes[1]);
 }
+
+namespace
+{
+
+constexpr char kMaterialTestFile[] = "data/test/materials.ini";
+
+/// --material-test: a checker cube and a cut-out leaf about three metres in front of the start, in both moments, drawn
+/// with the materials of data/test/materials.ini (textures from tools/test_textures.py). Nothing of the town changes:
+/// without the flag no model is drawn with a material.
+void AddMaterialTest(Models& models, const town::TownData& town)
+{
+    Config file;
+    const Config::ParseResult read = file.LoadFile(kMaterialTestFile);
+    for (const std::string& error : read.errors)
+    {
+        DL_LOG_ERROR("Gpu", "%s: %s", kMaterialTestFile, error.c_str());
+    }
+    Material checker;
+    Material leaf;
+    std::string error;
+    if (!ReadMaterial(file, "checker", checker, error) || !ReadMaterial(file, "leaf", leaf, error))
+    {
+        DL_LOG_ERROR("Gpu", "%s: %s; no material test", kMaterialTestFile, error.c_str());
+        return;
+    }
+    const float forward[2] = {std::sin(town.spawnYaw), std::cos(town.spawnYaw)}; // x, z (docs/CONVENTIONS.md)
+    const float right[2] = {forward[1], -forward[0]};
+    MaterialModel cube;
+    cube.shape = TexturedShape::Cube;
+    cube.material = models.AddMaterial(checker);
+    // left of the line of sight (the body of the traveller stands on it and would hide the cube)
+    cube.position[0] = town.spawn.x + 3.0f * forward[0] - 1.0f * right[0];
+    cube.position[1] = town.spawn.y + 0.5f; // standing on the ground of the start
+    cube.position[2] = town.spawn.z + 3.0f * forward[1] - 1.0f * right[1];
+    cube.yaw = town.spawnYaw;
+    MaterialModel quad;
+    quad.shape = TexturedShape::Quad;
+    quad.material = models.AddMaterial(leaf);
+    quad.position[0] = cube.position[0] + 2.2f * right[0];
+    quad.position[1] = town.spawn.y + 0.9f;
+    quad.position[2] = cube.position[2] + 2.2f * right[1];
+    quad.scale[0] = quad.scale[1] = 1.2f;
+    quad.yaw = town.spawnYaw + 0.6f; // turned a little: walking round it shows its back, lit as its front
+    models.SetMaterialModels({cube, quad});
+    DL_LOG_INFO("Gpu", "material test: a checker cube at %.1f %.1f %.1f and a leaf beside it", cube.position[0],
+                cube.position[1], cube.position[2]);
+}
+
+} // namespace
 
 bool Gpu::Init(const Window& window, const Config& config, int adapter)
 {
@@ -81,6 +134,10 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         DL_LOG_ERROR("Gpu", "%s: the hand-made town is drawn without its occlusion", error.c_str());
     }
     models.SetArtMap(artMap);
+    if (materialTest)
+    {
+        AddMaterialTest(models, town);
+    }
     return true;
 }
 

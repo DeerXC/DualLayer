@@ -20,6 +20,7 @@ void TextureCache::Init(ID3D11Device* device)
 void TextureCache::Shutdown()
 {
     m_entries.clear();
+    m_white.Reset();
     m_device.Reset();
 }
 
@@ -40,17 +41,36 @@ ID3D11ShaderResourceView* TextureCache::Get(const std::string& path)
     return m_entries.back().view.Get();
 }
 
+ID3D11ShaderResourceView* TextureCache::White()
+{
+    if (!m_white)
+    {
+        Image white;
+        white.width = 1;
+        white.height = 1;
+        white.rgba = {255, 255, 255, 255};
+        m_white = Upload(white, "Textures.White");
+    }
+    return m_white.Get();
+}
+
 ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path) const
 {
-    if (!m_device)
-    {
-        return nullptr;
-    }
     Image image;
     std::string error;
     if (!ReadImage(path.c_str(), image, error))
     {
         DL_LOG_ERROR("Textures", "%s: %s", path.c_str(), error.c_str());
+        return nullptr;
+    }
+    return Upload(image, path.c_str());
+}
+
+// The picture as an sRGB texture with a full chain of mipmaps.
+ComPtr<ID3D11ShaderResourceView> TextureCache::Upload(const Image& image, const char* name) const
+{
+    if (!m_device || image.Empty())
+    {
         return nullptr;
     }
     D3D11_TEXTURE2D_DESC desc{};
@@ -73,7 +93,7 @@ ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path) con
     }
     if (FAILED(hr))
     {
-        DL_LOG_ERROR("Textures", "%s (%u x %u) could not be made (0x%08X)", path.c_str(), image.width, image.height,
+        DL_LOG_ERROR("Textures", "%s (%u x %u) could not be made (0x%08X)", name, image.width, image.height,
                      static_cast<unsigned>(hr));
         return nullptr;
     }
@@ -81,8 +101,8 @@ ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path) con
     m_device->GetImmediateContext(&context);
     context->UpdateSubresource(texture.Get(), 0, nullptr, image.rgba.data(), image.width * 4, 0); // the first level
     context->GenerateMips(view.Get());                                                             // the rest from it
-    SetDebugName(texture.Get(), path.c_str());
-    DL_LOG_INFO("Textures", "%s: %u x %u, %u mips", path.c_str(), image.width, image.height, desc.MipLevels);
+    SetDebugName(texture.Get(), name);
+    DL_LOG_INFO("Textures", "%s: %u x %u, %u mips", name, image.width, image.height, desc.MipLevels);
     return view;
 }
 

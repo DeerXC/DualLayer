@@ -1,15 +1,22 @@
-// test_material.cpp - tests of the pure rules of textures (no window, no GPU): the key of a file in the texture cache
-// and the length of a chain of mipmaps (src/render/TextureKey.h).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_material.cpp -o test_material
+// test_material.cpp - tests of the pure rules of textures and materials (no window, no GPU): the key of a file in the
+// texture cache and the length of a chain of mipmaps (src/render/TextureKey.h), a material read from an ini section
+// (src/render/Material.h).
+//   g++ -std=c++20 -Wall -Wextra -I src tests/test_material.cpp src/render/Material.cpp src/core/Config.cpp
+//       -o test_material
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only material
 // What is checked: one file written in two ways (case, slashes, a leading "./") has one key, and two files have two;
 // a full chain of mipmaps goes down to 1 x 1 on the long side, for squares, for long pictures and for sides that are
-// not powers of two.
+// not powers of two. A material: every key read; missing keys keep the defaults (white, opaque, 0.5, one side); a
+// section with none of the keys, a factor of three or five numbers, an unknown alpha mode and a cutoff outside 0 .. 1
+// are refused and leave the material as it was; the file of the test asset reads.
 // Returns 1 when a check fails.
 #include "check.h"
+#include "core/Config.h"
+#include "render/Material.h"
 #include "render/TextureKey.h"
 
 #include <cstdio>
+#include <string>
 
 namespace
 {
@@ -39,12 +46,88 @@ void TestMipCount()
     CHECK(MipCount(0, 0) == 0);
 }
 
+dl::Config Parse(const char* text)
+{
+    dl::Config config;
+    config.ParseString(text);
+    return config;
+}
+
+void TestReadMaterial()
+{
+    using dl::AlphaMode;
+    using dl::Material;
+    std::string error;
+    {
+        const dl::Config c = Parse("[leaf]\nbase_color = data/test/leaf.png\nbase_color_factor = 0.5 1 0.25 0.8\n"
+                                   "alpha = cutout\nalpha_cutoff = 0.3\ndouble_sided = true\n");
+        Material m;
+        CHECK(dl::ReadMaterial(c, "leaf", m, error));
+        CHECK(m.baseColorTexture == "data/test/leaf.png");
+        CHECK(m.baseColorFactor[0] == 0.5f && m.baseColorFactor[1] == 1.0f && m.baseColorFactor[2] == 0.25f &&
+              m.baseColorFactor[3] == 0.8f);
+        CHECK(m.alphaMode == AlphaMode::Cutout);
+        CHECK(m.alphaCutoff == 0.3f);
+        CHECK(m.doubleSided);
+    }
+    {
+        const dl::Config c = Parse("[plain]\nbase_color = a.png\n");
+        Material m;
+        CHECK(dl::ReadMaterial(c, "plain", m, error));
+        CHECK(m.baseColorFactor[0] == 1.0f && m.baseColorFactor[3] == 1.0f);
+        CHECK(m.alphaMode == AlphaMode::Opaque && m.alphaCutoff == 0.5f && !m.doubleSided);
+    }
+    {
+        const dl::Config c = Parse("[white]\nbase_color_factor = 1 0 0 1\n");
+        Material m;
+        CHECK(dl::ReadMaterial(c, "white", m, error) && m.baseColorTexture.empty()); // no texture: the factor alone
+    }
+    const char* const bad[] = {
+        "[x]\nalpha = opaque\n",                            // (good: the reference for the section name below)
+        "[x]\nbase_color_factor = 1 1 1\n",                 // three numbers
+        "[x]\nbase_color_factor = 1 1 1 1 1\n",             // five
+        "[x]\nbase_color_factor = red\n",                   // not numbers
+        "[x]\nalpha = blend\n",                             // not a mode of this engine
+        "[x]\nalpha = Cutout\n",                            // the modes are written small
+        "[x]\nalpha = cutout\nalpha_cutoff = 1.5\n",       // outside 0 .. 1
+        "[x]\nalpha = cutout\nalpha_cutoff = -0.1\n",
+    };
+    for (int i = 0; i < static_cast<int>(sizeof(bad) / sizeof(bad[0])); ++i)
+    {
+        const dl::Config c = Parse(bad[i]);
+        Material m;
+        m.alphaCutoff = 0.25f; // a mark: a refused read leaves it
+        error.clear();
+        const bool ok = dl::ReadMaterial(c, "x", m, error);
+        if (i == 0)
+        {
+            CHECK(ok && error.empty());
+            CHECK(!dl::ReadMaterial(c, "y", m, error) && !error.empty()); // a section that is not there
+        }
+        else
+        {
+            CHECK(!ok && !error.empty() && m.alphaCutoff == 0.25f);
+        }
+    }
+    AlphaMode mode = AlphaMode::Cutout;
+    CHECK(dl::ParseAlphaMode("opaque", mode) && mode == AlphaMode::Opaque);
+    CHECK(!dl::ParseAlphaMode("", mode) && mode == AlphaMode::Opaque);
+    // the file of the test asset (--material-test) is a file of materials this reader takes
+    dl::Config file;
+    const dl::Config::ParseResult read = file.LoadFile("data/test/materials.ini");
+    Material checker, leaf;
+    CHECK(read.errors.empty());
+    CHECK(dl::ReadMaterial(file, "checker", checker, error) && checker.alphaMode == AlphaMode::Opaque);
+    CHECK(dl::ReadMaterial(file, "leaf", leaf, error) && leaf.alphaMode == AlphaMode::Cutout && leaf.doubleSided);
+}
+
 } // namespace
 
 int main()
 {
     TestTextureKey();
     TestMipCount();
+    TestReadMaterial();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

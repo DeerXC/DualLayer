@@ -18,6 +18,7 @@
 
 namespace dl
 {
+struct Image; // render/Image.h
 
 class TextureCache
 {
@@ -29,6 +30,10 @@ class TextureCache
     /// asked for. Null when the file is missing or not a picture: the log says so once, and later calls give null
     /// without reading it again.
     ID3D11ShaderResourceView* Get(const std::string& path);
+
+    /// A white texel: what a material without a texture (or with a file that failed) samples, so the shader needs no
+    /// branch. Made the first time it is asked for.
+    ID3D11ShaderResourceView* White();
 
     /// How many files were asked for (the ones that failed too).
     int Count() const
@@ -43,11 +48,13 @@ class TextureCache
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> view; // null: the file could not be made into a texture
     };
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Load(const std::string& path) const;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Upload(const Image& image, const char* name) const;
 
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
     // WHY a vector and not a map: a scene has a handful of textures; a linear search over a few keys is as fast and
     // simpler to read
     std::vector<Entry> m_entries;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_white;
 };
 
 } // namespace dl

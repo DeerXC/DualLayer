@@ -67,6 +67,10 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kRainShaderPath, "PSMain", out.ringsPS);
     ok &= MakeVertexShader(m_device.Get(), kRainDropsShaderPath, "VSMain", out.dropsVS);
     ok &= MakePixelShader(m_device.Get(), kRainDropsShaderPath, "PSMain", out.dropsPS);
+    ComPtr<ID3DBlob> texturedBlob;
+    ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSTextured", out.texturedVS, &texturedBlob);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSTextured", out.texturedPS);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSCutoutShadow", out.cutoutShadowPS);
 
     // a vertex is MeshVertex: a position (12 bytes), then a normal (12 bytes)
     const D3D11_INPUT_ELEMENT_DESC layout[] = {
@@ -84,6 +88,20 @@ bool Models::BuildShaders(ShaderSet& out) const
          0},
         {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(BatchVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
+    // a textured vertex is TexturedVertex: position (12 bytes), normal (12), the place in the texture (8)
+    const D3D11_INPUT_ELEMENT_DESC texturedLayout[] = {
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(TexturedVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
+         0},
+        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(TexturedVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(TexturedVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
+    };
+    if (texturedBlob && FAILED(m_device->CreateInputLayout(texturedLayout, ARRAYSIZE(texturedLayout),
+                                                           texturedBlob->GetBufferPointer(),
+                                                           texturedBlob->GetBufferSize(), &out.texturedLayout)))
+    {
+        DL_LOG_ERROR("Models", "CreateInputLayout failed: the vertex of VSTextured and TexturedVertex do not match");
+        ok = false;
+    }
     if (sceneBlob && FAILED(m_device->CreateInputLayout(layout, ARRAYSIZE(layout), sceneBlob->GetBufferPointer(),
                                                         sceneBlob->GetBufferSize(), &out.sceneLayout)))
     {
@@ -114,6 +132,10 @@ void Models::UseShaders(ShaderSet& set)
     m_rainPixelShader = std::move(set.ringsPS);
     m_rainDropVertexShader = std::move(set.dropsVS);
     m_rainDropPixelShader = std::move(set.dropsPS);
+    m_texturedVertexShader = std::move(set.texturedVS);
+    m_texturedLayout = std::move(set.texturedLayout);
+    m_texturedPixelShader = std::move(set.texturedPS);
+    m_cutoutShadowShader = std::move(set.cutoutShadowPS);
     SetDebugName(m_vertexShader.Get(), "Models.VS");
     SetDebugName(m_pixelShader.Get(), "Models.PS");
     SetDebugName(m_inputLayout.Get(), "Models.InputLayout");
@@ -126,6 +148,10 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_rainPixelShader.Get(), "Models.Rain.Rings.PS");
     SetDebugName(m_rainDropVertexShader.Get(), "Models.Rain.Drops.VS");
     SetDebugName(m_rainDropPixelShader.Get(), "Models.Rain.Drops.PS");
+    SetDebugName(m_texturedVertexShader.Get(), "Models.Textured.VS");
+    SetDebugName(m_texturedLayout.Get(), "Models.Textured.InputLayout");
+    SetDebugName(m_texturedPixelShader.Get(), "Models.Textured.PS");
+    SetDebugName(m_cutoutShadowShader.Get(), "Models.Textured.CutoutShadow.PS");
 }
 
 bool Models::ReloadShaders()

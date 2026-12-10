@@ -61,6 +61,7 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 | `scene/LayerGuard.h`, `Prompts.h` | refusing a switch; the one key prompt |
 | `scene/Words.h`, `core/Text.h` | the fixed words of the screen; every line said in Japanese from `data/text_ja.tsv` at draw time |
 | `render/Models`, `Models*.cpp`, `StateGuard` | the draw passes: one class, one file per pass (`ModelsInternal.h` lists them); every state they change is put back by `StateGuard` |
+| `render/Material`, `TextureCache`, `TextureKey.h` | a material (base colour texture and factor, cutout, two sides) read from an ini section; colour textures read once each |
 | `render/Lights.h`, `ShadowMath.h` | choosing 32 lamps a frame; the shadow box |
 | `render/Overlay`, `Hud.h`, `MapView.h` | everything drawn over the picture: prompt, notebook, map |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
@@ -108,9 +109,17 @@ The depth buffers have a depth view and a shader view, so full-screen passes can
 - **Rain** (`shaders/rain_drops.hlsl`, `rain.hlsl`, B only): instanced quads made from vertex ids, fixed in the world; a second pass adds rings, rills and shelter read from the moon's shadow map.
 - **GPU time** (`render/GpuTimer.h`): timestamp queries in a ring of four frames, never waited on; shown in the title bar.
 
+## Materials
+
+A model drawn with a material is a textured shape (`TexturedVertex`: place, normal, uv; 32 bytes, its own layout and `VSTextured`), its material and its place (`MaterialModel`). The fields of a material are those of glTF, so the cooker of the characters can copy them.
+
+- **Colour textures** (`render/TextureCache`): read through WIC once per file (the key folds slashes and case, as Windows does), uploaded as `R8G8B8A8_UNORM_SRGB` with a full chain of mips made by `GenerateMips`, which on an sRGB texture averages in linear light. Sampled wrapped and anisotropic (t6, s3). A material without a texture samples a white texel.
+- **The pass** (`ModelsMaterials.cpp`): after the objects, material by material: its raster (culling off when two-sided), its cbuffer (b4: factor, cutoff) and its texture are set once, then its models are drawn. `PSTextured` multiplies the colour by the texture, clips a cutout texel below the cutoff, turns the normal of a back face round, and shades as `PSMain`. In the shadow pass an opaque material draws depth only; a cutout one runs `PSCutoutShadow`, so a leaf casts the shadow of the leaf.
+- **Test:** `--material-test` places a checker cube and a cut-out leaf in front of the start (`data/test/materials.ini`, textures from `tools/test_textures.py`); without it nothing is drawn with a material, and `tools/same.py frame` proves the town unchanged.
+
 ## Device recovery
 
-When `Present` reports a lost device, `TownSession::RecoverDevice` destroys the `Gpu` object and builds everything again on a new device, at most five times. The static batch is baked again from the town then: `Models` keeps no copy of it on the CPU, only its squares. The town, the body and the camera live outside it and survive. F9 runs the same path for testing.
+When `Present` reports a lost device, `TownSession::RecoverDevice` destroys the `Gpu` object and builds everything again on a new device, at most five times. The static batch is baked again from the town then: `Models` keeps no copy of it on the CPU, only its squares. The town, the body and the camera live outside it and survive. The texture cache dies with `Models`; `Gpu::Init` adds the materials again and the files are read again from disk. F9 runs the same path for testing.
 
 ## Hand-made art
 
@@ -130,7 +139,7 @@ dlt.py, scene/Town.h          the town file (version 13): the art meshes and the
 - **In the game.** The art meshes go into the static batch of their moments (no draw call of their own) with their own normals and their place in the map; every other vertex has -1 there. The map is read through WIC (`render/Image.cpp`), uploaded as `R8_UNORM` with mips, sampled anisotropic (t5, s2). Occlusion scales the sky light and the lamps; the sun takes 35% of it (`[lighting] occlusion_sun`). Without a map a white 1x1 stands in.
 - **Proven unchanged.** The `.glb` and maps are committed and hashed into the town's source, so the town builds without Blender. `test_art` (Python) holds the pieces' moments, roles, normals and box; `test_town` holds colliders solid and not drawn, art drawn and not solid; `tools/same.py` proves a refactor changed neither the town file nor any piece.
 
-Not built yet: the trim sheet (colour by a first UV set, `_SRGB`).
+Not built yet: the trim sheet (colour by a first UV set, through the colour textures of Materials).
 
 ## The map tool
 

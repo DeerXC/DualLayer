@@ -54,4 +54,38 @@ MeshData MakeCylinder(int segments);
 // the middle of the tube; minorRadius: the radius of the tube. `segments` steps round the ring (3 .. 128) and segments
 // / 2 steps round the tube (at least 4). It is exactly a tube of radius minorRadius, bent into a circle.
 MeshData MakeTorus(int segments, float majorRadius, float minorRadius);
+
+// ---- shapes with a place in a texture, for the models drawn with a material (render/Material.h). A vertex of its own
+// (not a uv added to MeshVertex): the shapes above, the figure and their buffers stay as they are, and the skinned vertex
+// of the characters will be a third kind anyway.
+struct TexturedVertex
+{
+    float position[3];
+    float normal[3];
+    float uv[2]; // in the texture: (0, 0) its top left, (1, 1) its bottom right; past 1 it repeats (the sampler wraps)
+};
+
+static_assert(sizeof(TexturedVertex) == 32,
+              "the input layout of VSTextured (render/ModelsShaders.cpp) assumes 32 bytes per vertex");
+
+struct TexturedMesh
+{
+    std::vector<TexturedVertex> vertices;
+    std::vector<std::uint32_t> indices;
+};
+
+// The textured shapes Models puts on the GPU (render/ModelsMeshes.cpp), in the order of their buffers.
+enum class TexturedShape
+{
+    Cube, ///< MakeTexturedCube(2): each face shows the texture twice across (the sampler wraps)
+    Quad, ///< MakeTexturedQuad
+    Count
+};
+
+// The cube of MakeCube with a place in the texture: every face shows the texture `repeats` times across.
+TexturedMesh MakeTexturedCube(float repeats);
+
+// A square of side 1 in the XY plane (z = 0) facing -Z, the texture upright on it: seen from -Z, the top left of the
+// texture is at (-0.5, +0.5). A leaf, a sign, a card.
+TexturedMesh MakeTexturedQuad();
 } // namespace dl

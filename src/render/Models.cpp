@@ -80,7 +80,8 @@ bool Models::Init(ID3D11Device* device, int segments)
     SetDebugName(m_objectBuffer.Get(), "Models.ObjectCB");
     SetDebugName(m_lampBuffer.Get(), "Models.LampsCB");
     m_textures.Init(m_device.Get());
-    if (!CreateStates() || !CreateRippleResources() || !CreateMeshes(m_segments) || !CreateFigureBuffers())
+    if (!CreateStates() || !CreateRippleResources() || !CreateMeshes(m_segments) || !CreateFigureBuffers() ||
+        !CreateMaterialResources())
     {
         Shutdown();
         return false;
@@ -143,7 +144,18 @@ void Models::Shutdown()
     m_artMap.Reset();
     m_artSampler.Reset();
     m_colourSampler.Reset();
+    m_materialModels.clear();
+    m_materials.clear();
     m_textures.Shutdown();
+    for (GpuMesh& mesh : m_texturedMeshes)
+    {
+        mesh = GpuMesh{};
+    }
+    m_materialBuffer.Reset();
+    m_texturedVertexShader.Reset();
+    m_texturedLayout.Reset();
+    m_texturedPixelShader.Reset();
+    m_cutoutShadowShader.Reset();
     m_rippleBuffer.Reset();
     m_ripplePixelShader.Reset();
     m_skyPixelShader.Reset();

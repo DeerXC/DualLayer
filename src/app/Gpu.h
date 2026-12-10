@@ -33,6 +33,7 @@ struct Gpu
     Overlay overlay;
     GpuTimer timer;             ///< how long the GPU takes for the parts of a frame (the title bar shows it)
     const town::TownData& town; // BORROWS: the town outlives the GPU objects
+    bool materialTest = false;  ///< --material-test (main.cpp): Init places the test models of the materials
 
     bool Init(const Window& window, const Config& config, int adapter);
     /// WHY this order: every object must be released before Device::Shutdown reports leaks.

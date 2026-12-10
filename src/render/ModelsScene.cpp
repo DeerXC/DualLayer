@@ -54,25 +54,16 @@ void Models::DrawObject(ID3D11DeviceContext* context, const SceneObject& object,
     const XMMATRIX world = XMMatrixScaling(object.scale[0], object.scale[1], object.scale[2]) *
                            XMMatrixRotationX(object.tilt) * XMMatrixRotationY(object.yaw) *
                            XMMatrixTranslation(object.position[0], object.position[1], object.position[2]);
-    ObjectConstants data{};
-    XMStoreFloat4x4(&data.world, world);
-    // A normal is not moved like a point: on a stretched object it must be turned the other way (the inverse
-    // transpose), or the light is wrong. For this affine matrix the 3x3 part of the result is the inverse transpose of
-    // the 3x3 of `world`.
-    XMStoreFloat4x4(&data.normalMatrix, XMMatrixTranspose(XMMatrixInverse(nullptr, world)));
     // the city (an object of both layers that does not shine by itself) takes the stone of the layer; the key objects
     // of one layer and everything that glows keep their own colours, so that red, blue and gold always mean the same
     const float city = (object.layerMask == scene::kLayerBoth && object.glow <= 0.0f) ? 1.0f : 0.0f;
-    data.color = XMFLOAT4(batch_detail::SrgbToLinear(object.colorSrgb[0]), batch_detail::SrgbToLinear(object.colorSrgb[1]),
-                          batch_detail::SrgbToLinear(object.colorSrgb[2]), city);
-    data.params = XMFLOAT4(object.checker, object.shineStrength, object.shininess, object.glow);
-    D3D11_MAPPED_SUBRESOURCE objectMap{};
-    if (FAILED(context->Map(m_objectBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &objectMap)))
+    const XMFLOAT4 color(batch_detail::SrgbToLinear(object.colorSrgb[0]), batch_detail::SrgbToLinear(object.colorSrgb[1]),
+                         batch_detail::SrgbToLinear(object.colorSrgb[2]), city);
+    if (!WriteObject(context, world, color,
+                     XMFLOAT4(object.checker, object.shineStrength, object.shininess, object.glow)))
     {
         return;
     }
-    std::memcpy(objectMap.pData, &data, sizeof(data));
-    context->Unmap(m_objectBuffer.Get(), 0);
     ID3D11Buffer* vertexBuffer = mesh.vertexBuffer.Get();
     const UINT stride = sizeof(MeshVertex);
     const UINT offset = 0;
@@ -80,6 +71,28 @@ void Models::DrawObject(ID3D11DeviceContext* context, const SceneObject& object,
     context->IASetIndexBuffer(mesh.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
     context->DrawIndexed(mesh.indexCount, 0, 0);
     ++drawCounter;
+}
+
+// The constants of one draw (cbuffer Object): its world matrix, the matrix of its normals, its colour and knobs.
+bool Models::WriteObject(ID3D11DeviceContext* context, const XMMATRIX& world, const XMFLOAT4& color,
+                         const XMFLOAT4& params)
+{
+    ObjectConstants data{};
+    XMStoreFloat4x4(&data.world, world);
+    // A normal is not moved like a point: on a stretched object it must be turned the other way (the inverse
+    // transpose), or the light is wrong. For this affine matrix the 3x3 part of the result is the inverse transpose of
+    // the 3x3 of `world`.
+    XMStoreFloat4x4(&data.normalMatrix, XMMatrixTranspose(XMMatrixInverse(nullptr, world)));
+    data.color = color;
+    data.params = params;
+    D3D11_MAPPED_SUBRESOURCE objectMap{};
+    if (FAILED(context->Map(m_objectBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &objectMap)))
+    {
+        return false;
+    }
+    std::memcpy(objectMap.pData, &data, sizeof(data));
+    context->Unmap(m_objectBuffer.Get(), 0);
+    return true;
 }
 
 // One picture of the moment `layer`, pass by pass. Each pass is a method in the file of its subject; they share the
@@ -385,6 +398,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
         }
         DrawObject(context, object, m_drawCalls);
     }
+    DrawMaterialModels(context, picture, false, m_drawCalls); // ModelsMaterials.cpp
 }
 
 // The halos (sorted out by DrawOpaque): added over everything, tested against the depth (a wall hides them) but not

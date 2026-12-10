@@ -13,6 +13,7 @@
 //          ModelsWater.cpp    the copies that the water reflects and the water pass
 //          ModelsRain.cpp     the rain of B
 //          ModelsRipple.cpp   the two off-screen pictures and the circle of the switch
+//          ModelsMaterials.cpp the models drawn with a material: textured shapes, base colour, cutout, two sides
 #include "render/Models.h"
 
 #include "core/Assert.h"
@@ -89,6 +90,13 @@ struct ObjectConstants
     DirectX::XMFLOAT4 params; // x: checkered floor, y: shine strength, z: shininess, w: glow (its own light)
 };
 
+// KEEP IN SYNC: cbuffer Material in shaders/models.hlsl (field for field).
+struct MaterialConstants
+{
+    DirectX::XMFLOAT4 baseColorFactor; // linear rgb and alpha, times the texture
+    DirectX::XMFLOAT4 alpha;           // x: the cutoff (0: opaque, nothing is cut); yzw: unused
+};
+
 // KEEP IN SYNC: cbuffer Ripple in shaders/ripple.hlsl (field for field).
 struct RippleConstants
 {
@@ -114,6 +122,7 @@ struct LampConstants
 static_assert(sizeof(LampConstants) == 1040, "cbuffer Lamps is 65 registers of 16 bytes");
 static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of 16 bytes");
 static_assert(sizeof(RippleConstants) == 48, "cbuffer Ripple is 3 registers of 16 bytes");
+static_assert(sizeof(MaterialConstants) == 32, "cbuffer Material is 2 registers of 16 bytes");
 
 // ---- the look of the layers (M2). The built-in values; [layer_a] / [layer_b] in config/default.ini change them.
 // A is a warm world (a low red sun), B is a cool world (a blue moon from the other side). All colours are linear.
@@ -186,6 +195,10 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11PixelShader> ringsPS;       // rain.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> dropsPS;       // rain_drops.hlsl PSMain
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> texturedVS;   // models.hlsl VSTextured: the models drawn with a material
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> texturedLayout; // TexturedVertex
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> texturedPS;    // models.hlsl PSTextured
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> cutoutShadowPS; // models.hlsl PSCutoutShadow: the cut in the shadow pass
 };
 
 } // namespace dl

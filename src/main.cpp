@@ -10,6 +10,8 @@
 //          --shot FILE [N]   time runs in fixed steps of 1/60 s; frame N (default 120) is written to FILE (PNG) and
 //                        the game closes: two shots before and after a change of the renderer are compared by
 //                        tools/same.py frame
+//          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
+//                        data/test/materials.ini (render/Material.h); with --start, anywhere in the town
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -131,6 +133,10 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     ApplyStartArgs(argc, argv, town);
         
     dl::Gpu gpu(town);
+    for (int i = 1; i < argc; ++i)
+    {
+        gpu.materialTest = gpu.materialTest || std::strcmp(argv[i], "--material-test") == 0;
+    }
     if (!gpu.Init(window, config, adapter))
     {
         MessageBoxA(window.Handle(), "Initialisation failed. See logs/dual.log", "DualLayer", MB_OK | MB_ICONERROR);

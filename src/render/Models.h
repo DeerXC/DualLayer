@@ -7,7 +7,7 @@
 //            folder).
 // Depth:     Draw needs the depth buffer to be bound (Device::BeginFrame does it) and tests against it. State: Draw
 //            puts back every state it changes (render targets, viewport, rasterizer, depth, blend, input assembler,
-//            shaders, and every slot the passes use: b0-b3, t0-t5, s0-s2; render/StateGuard.h), so the code that
+//            shaders, and every slot the passes use: b0-b4, t0-t6, s0-s3; render/StateGuard.h), so the code that
 //            draws before or after it does not notice that it ran.
 // Layers:    every object carries a mask (A = 1, B = 2, both = 3). When one layer is on the screen, only its objects
 //            are drawn, straight to the back buffer. ToggleLayer starts a ripple (LayerRipple.h): for about a second
@@ -16,6 +16,10 @@
 // Targets:   the two off-screen pictures are made the first time a ripple needs them and again when the window size
 //            changes; they live until Shutdown.
 // Objects:   a table of scene::SceneObject (scene/SceneData.h), given every frame by SetObjects and drawn one by one.
+// Materials: textured shapes drawn with a material (render/Material.h: a base colour texture, cutout, two sides), added
+//            by AddMaterial and placed by SetMaterialModels; drawn after the objects, material by material
+//            (ModelsMaterials.cpp). The textures are read once each (render/TextureCache.h). Like the town, they are
+//            given again after a lost device (app/Gpu.cpp).
 // Static:    the fixed town is baked by its owner (scene/Town.h) into one vertex buffer per layer
 //            (render/StaticBatch.h), given once by SetStaticTown / SetStaticWater. The town's batch is sorted into
 //            squares of the ground; a pass draws only the squares its view can see (render/Culling.h): the camera,
@@ -50,6 +54,7 @@
 #include "render/LightingSettings.h"
 #include "render/Lights.h"
 #include "render/LineSettings.h"
+#include "render/Material.h"
 #include "render/MeshData.h"
 #include "render/RainSettings.h"
 #include "render/ShadowMath.h"
@@ -228,6 +233,17 @@ class Models
     /// read) leaves a white map: no occlusion. Call it after Init, again after a lost device.
     void SetArtMap(const Image& image);
 
+    /// A material for SetMaterialModels: its base colour texture is read now (once per file: render/TextureCache.h;
+    /// a missing file is logged and drawn white). Returns its number. Call it after Init, again after a lost device.
+    int AddMaterial(const Material& material);
+
+    /// The models drawn with a material (COPIED; a handful: the material test, later the characters). A model whose
+    /// material number was not given by AddMaterial is not drawn.
+    void SetMaterialModels(const std::vector<MaterialModel>& models)
+    {
+        m_materialModels = models;
+    }
+
     /// The looks of both layers at once (the town of the model brings its own: scene/Town.h). LoadThemes sets them from
     /// the config again.
     void SetThemes(const Theme& layerA, const Theme& layerB)
@@ -346,6 +362,10 @@ class Models
     void DrawOpaque(ID3D11DeviceContext* context, const Picture& picture);
     void DrawWater(ID3D11DeviceContext* context, const Picture& picture);
     void DrawHalos(ID3D11DeviceContext* context);
+    bool CreateMaterialResources();
+    bool WriteObject(ID3D11DeviceContext* context, const DirectX::XMMATRIX& world, const DirectX::XMFLOAT4& color,
+                     const DirectX::XMFLOAT4& params);
+    void DrawMaterialModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
     /// Both layers into the two off-screen pictures, then the circle onto the back buffer. False (and nothing changed)
     /// if the pictures cannot be made: Draw then shows the layer without a ripple.
     bool DrawRipple(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
@@ -406,6 +426,20 @@ class Models
     bool CreateArtMap(const std::uint8_t* grey, UINT width, UINT height); // one byte a texel
     TextureCache m_textures;                                     // the colour textures of materials, each file once
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_colourSampler; // s3: the colour textures, wrapped, anisotropic
+    /// A material as drawn: what the file said and its texture.
+    struct GpuMaterial
+    {
+        Material material;
+        ID3D11ShaderResourceView* baseColor = nullptr; // BORROWS from m_textures, which lives as long as Models
+    };
+    std::vector<GpuMaterial> m_materials;
+    std::vector<MaterialModel> m_materialModels;
+    std::array<GpuMesh, static_cast<std::size_t>(TexturedShape::Count)> m_texturedMeshes;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_materialBuffer;              // b4: cbuffer Material
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_texturedVertexShader;  // VSTextured
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_texturedLayout;         // TexturedVertex
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_texturedPixelShader;    // PSTextured
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_cutoutShadowShader;     // PSCutoutShadow
     /// The theme a layer is drawn with now: B as it is, A blended toward its night.
     Theme ThemeOf(int layer) const;
     int m_segments = 32;

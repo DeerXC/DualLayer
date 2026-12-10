@@ -39,6 +39,8 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **StateGuard puts back every slot the passes use** (2026-12-10, src/render/StateGuard.h)
 - **F5 compiles the shaders again** (2026-12-10, src/render/ModelsShaders.cpp, src/render/Overlay.cpp)
 - **Shader numbers of the style in [lighting]** (2026-12-10, config/default.ini, shaders/frame.hlsli)
+- **sRGB colour textures with mips, read once each** (2026-12-10, ARCHITECTURE Materials, src/render/TextureCache.h)
+- **Materials: base colour, cutout, two sides, and --material-test** (2026-12-10, ARCHITECTURE Materials, src/render/Material.h)
 - **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)

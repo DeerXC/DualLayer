@@ -1,7 +1,8 @@
 // models.hlsl - the cube, the sphere, the cylinder, the torus and the floor: one directional light, a little sky light.
 // Slots:   b0 Frame (the camera and the light, once per frame), b1 Object (once per draw call), b2 Lamps (the point lights of the
 //          moment, once per moment); t0 and s0 the shadow map and its comparison sampler; t3, t4 and s1 the copy of the picture
-//          and of its depth that the water reflects (reflect.hlsli), bound for the water only.
+//          and of its depth that the water reflects (reflect.hlsli), bound for the water only. b4 Material, t6 and s3 (wrapped): the
+//          base colour of a model drawn with a material (VSTextured, PSTextured; render/ModelsMaterials.cpp).
 // Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour and the
 //          back buffer is written through an sRGB view. Do not apply a gamma curve here.
 //          Since M2 the light colour, the light direction and the sky colours come from the theme of the layer being drawn (themes are never mixed).
@@ -16,6 +17,10 @@
 //          travelling sines turns the normal of the surface), mirror the sky and the town by the Fresnel term, catch the sun as a glint,
 //          and are seen into where one looks down. Running water streaks along its flow and falls white. Foam breaks into
 //          moving flecks. The wet band shows on its sides only. `time` (in Frame) drives it all.
+// Materials: VSTextured takes a TexturedVertex (render/MeshData.h: a place in the texture, colourUv); PSTextured multiplies the colour
+//          by the base colour texture (sRGB, so it arrives linear) and its factor, throws away a cutout pixel below the cutoff, turns
+//          the normal of a back face round (a two-sided material: its back is lit as a front), then shades it as PSMain does.
+//          PSCutoutShadow does the same cut in the shadow pass, so a cut-out leaf casts the shadow of the leaf, not of its square.
 // Lantern: the circle of the lantern set down in A (src/scene/Lantern.h) is a sphere in which B shows A. B is drawn without
 //          its inside (lanternMode 1), then the town of A only inside it (lanternMode 2), with a warm rim at its edge.
 // Light:   the sun of A and the moon of B light a surface with a shadow map (t0, render/ShadowMath.h: the same shaders, VSMain and
@@ -34,8 +39,8 @@
 // Art:     the hand-made town (docs/ARCHITECTURE.md, Hand-made art) comes in the batch with its place in the occlusion map (t5, s2: render/ModelsScene.cpp
 //          SetArtMap; uv -1 for everything else). Occlusion is how much of the sky a point sees: it darkens the light of the sky and
 //          of the lamps, and a part ([lighting] occlusion_sun) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
-// KEEP IN SYNC: struct FrameConstants, struct ObjectConstants and struct LampConstants in src/render/ModelsInternal.h (field for field;
-//          496, 160 and 1040 bytes), MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+// KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants and struct MaterialConstants in
+//          src/render/ModelsInternal.h (field for field; 544, 160, 1040 and 32 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (64 bytes) and the batched input layout in Models.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
@@ -314,6 +319,13 @@ struct VSBatchIn
     float2 uv : TEXCOORD1; // in the occlusion map; -1: none
 };
 
+struct VSTexturedIn
+{
+    float3 position : POSITION;
+    float3 normal : NORMAL;
+    float2 uv : TEXCOORD0; // in the base colour texture
+};
+
 struct VSOut
 {
     float4 position : SV_Position;
@@ -322,6 +334,7 @@ struct VSOut
     float4 tone : TEXCOORD2;  // the colour (a: the city flag)
     float4 knobs : TEXCOORD3; // checker, shine strength, shininess, glow
     float2 uv : TEXCOORD4;    // in the occlusion map; -1: none
+    float2 colourUv : TEXCOORD5; // in the base colour texture of a material (VSTextured); 0 elsewhere
 };
 
 VSOut VSMain(VSIn input)
@@ -334,6 +347,22 @@ VSOut VSMain(VSIn input)
     output.tone = color;
     output.knobs = params;
     output.uv = float2(-1.0, -1.0);
+    output.colourUv = float2(0.0, 0.0);
+    return output;
+}
+
+// A model drawn with a material: VSMain with a place in the texture.
+VSOut VSTextured(VSTexturedIn input)
+{
+    VSOut output;
+    const float4 worldPosition = mul(float4(input.position, 1.0), world);
+    output.position = mul(worldPosition, viewProjection);
+    output.worldPosition = worldPosition.xyz;
+    output.worldNormal = mul(input.normal, (float3x3)normalMatrix);
+    output.tone = color;
+    output.knobs = params;
+    output.uv = float2(-1.0, -1.0);
+    output.colourUv = input.uv;
     return output;
 }
 
@@ -346,6 +375,7 @@ VSOut VSBatched(VSBatchIn input)
     output.tone = input.color;
     output.knobs = input.params;
     output.uv = input.uv;
+    output.colourUv = float2(0.0, 0.0);
     return output;
 }
 
@@ -717,4 +747,46 @@ float4 PSMain(VSOut input) : SV_Target
     // the light shafts: the light of the sun scattered by the air between the eye and this point, added in front of the fog
     const float3 shafts = LightShafts(offset / max(metres, 1.0e-4), metres, input.position.xy) * (1.0 - fog);
     return float4(Finish(lerp(shaded, haze, fog) + shafts, NdcOf(input.worldPosition)), 1.0);
+}
+
+// ---- materials (render/Material.h, render/ModelsMaterials.cpp)
+
+cbuffer Material : register(b4)
+{
+    float4 baseColourFactor; // linear rgb and alpha, times the texture
+    float4 materialAlpha;    // x: the cutoff (0: opaque, nothing is cut); yzw: unused
+};
+
+Texture2D baseColour : register(t6); // sRGB: a sample arrives in linear light
+SamplerState colourSampler : register(s3); // wrapped, anisotropic
+
+// The base colour of a pixel of a material; a cutout pixel below the cutoff is thrown away here (clip: nothing of it is written,
+// not even its depth).
+float4 BaseColour(float2 uv)
+{
+    const float4 base = baseColour.Sample(colourSampler, uv) * baseColourFactor;
+    if (materialAlpha.x > 0.0)
+    {
+        clip(base.a - materialAlpha.x);
+    }
+    return base;
+}
+
+float4 PSTextured(VSOut input, bool front : SV_IsFrontFace) : SV_Target
+{
+    const float4 base = BaseColour(input.colourUv);
+    // a back face is drawn only when culling is off (a two-sided material): its normal points away from the eye, so it is
+    // turned round, and the back of a leaf is lit like its front
+    if (!front)
+    {
+        input.worldNormal = -input.worldNormal;
+    }
+    input.tone.rgb *= base.rgb;
+    return PSMain(input);
+}
+
+// The shadow pass of a cutout material: no colour, only the cut, so the map holds the shape of the leaf.
+void PSCutoutShadow(VSOut input)
+{
+    BaseColour(input.colourUv);
 }

@@ -11,6 +11,8 @@
 //      opposite directions
 //   5. the signed volume (the sum of v0 . (v1 x v2) / 6) is positive and close to the real volume of the shape: it is
 //      negative when the shape is inside out
+// The textured shapes: the cube is the cube above (same places, normals and triangles) with every face showing its
+// texture `repeats` times; the quad faces -Z, is clockwise seen from there, and has the texture upright on it.
 // Returns 1 when a check fails.
 #include "render/MeshData.h"
 
@@ -205,6 +207,61 @@ int main()
         const MeshData torus = MakeTorus(segments, major, minor);
         const float real = 2.0f * kPi * kPi * major * minor * minor;
         Show("torus", Analyse(torus, false), real, segments >= 32 ? 0.04f : 0.45f);
+    }
+
+    std::printf("TEXTURED\n");
+    {
+        const TexturedMesh cube = MakeTexturedCube(2.0f);
+        const MeshData plain = MakeCube();
+        bool same = cube.indices == plain.indices && cube.vertices.size() == plain.vertices.size();
+        bool uvOk = true;
+        for (std::size_t i = 0; same && i < cube.vertices.size(); ++i)
+        {
+            for (int k = 0; k < 3; ++k)
+            {
+                same &= cube.vertices[i].position[k] == plain.vertices[i].position[k] &&
+                        cube.vertices[i].normal[k] == plain.vertices[i].normal[k];
+            }
+            uvOk &= (cube.vertices[i].uv[0] == 0.0f || cube.vertices[i].uv[0] == 2.0f) &&
+                    (cube.vertices[i].uv[1] == 0.0f || cube.vertices[i].uv[1] == 2.0f);
+        }
+        Check(same, "the textured cube has the places, normals and triangles of the cube");
+        Check(uvOk, "every corner of a face is a corner of the texture, repeated twice");
+        bool faceOk = true;
+        for (std::size_t f = 0; f < 6; ++f)
+        {
+            float minU = 9.0f, maxU = -9.0f, minV = 9.0f, maxV = -9.0f;
+            for (std::size_t k = 0; k < 4; ++k)
+            {
+                const TexturedVertex& v = cube.vertices[f * 4 + k];
+                minU = std::fmin(minU, v.uv[0]);
+                maxU = std::fmax(maxU, v.uv[0]);
+                minV = std::fmin(minV, v.uv[1]);
+                maxV = std::fmax(maxV, v.uv[1]);
+            }
+            faceOk &= minU == 0.0f && maxU == 2.0f && minV == 0.0f && maxV == 2.0f;
+        }
+        Check(faceOk, "each face covers the whole texture (no face gets a sliver)");
+
+        const TexturedMesh quad = MakeTexturedQuad();
+        Check(quad.vertices.size() == 4 && quad.indices.size() == 6, "the quad: 4 vertices, 2 triangles");
+        bool facing = true;
+        for (std::size_t t = 0; t < 2; ++t)
+        {
+            const TexturedVertex& a = quad.vertices[quad.indices[3 * t]];
+            const TexturedVertex& b = quad.vertices[quad.indices[3 * t + 1]];
+            const TexturedVertex& c = quad.vertices[quad.indices[3 * t + 2]];
+            const V3 n = Cross(V3{b.position[0] - a.position[0], b.position[1] - a.position[1], 0.0f},
+                               V3{c.position[0] - a.position[0], c.position[1] - a.position[1], 0.0f});
+            facing &= n.z < 0.0f && a.normal[2] == -1.0f;
+        }
+        Check(facing, "both triangles are clockwise seen from -Z, the way their normals point");
+        bool upright = true;
+        for (const TexturedVertex& v : quad.vertices)
+        {
+            upright &= v.uv[0] == v.position[0] + 0.5f && v.uv[1] == 0.5f - v.position[1];
+        }
+        Check(upright, "the texture is upright: its top left at (-0.5, +0.5), u grows with x, v grows down");
     }
 
     std::printf("clamping\n");
