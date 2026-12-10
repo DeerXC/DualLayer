@@ -62,13 +62,13 @@ bool Models::EnsureLayerTargets(UINT width, UINT height)
     for (std::size_t i = 0; i < fresh.size(); ++i)
     {
         LayerTarget& target = fresh[i];
-        // colour: an sRGB format, so that writing converts linear to sRGB and sampling converts it back
+        // colour: the float picture before the grade (kPictureFormat); the last pass grades the two put together
         D3D11_TEXTURE2D_DESC desc{};
         desc.Width = width;
         desc.Height = height;
         desc.MipLevels = 1;
         desc.ArraySize = 1;
-        desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+        desc.Format = kPictureFormat;
         desc.SampleDesc.Count = 1;
         desc.Usage = D3D11_USAGE_DEFAULT;
         desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
@@ -157,7 +157,8 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     {
         const LayerTarget& target = m_targets[i];
         const XMFLOAT3 clearColor = ThemeOf(layers[i]).clear;
-        const float clear[4] = {clearColor.x, clearColor.y, clearColor.z, 1.0f}; // linear: written as sRGB
+        // linear, before the grade; alpha the moment whose grade it takes (post.hlsl)
+        const float clear[4] = {clearColor.x, clearColor.y, clearColor.z, layers[i] == 0 ? 0.0f : 1.0f};
         context->ClearRenderTargetView(target.renderView.Get(), clear);
         context->ClearDepthStencilView(target.depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
         ID3D11RenderTargetView* renderView = target.renderView.Get();
@@ -167,7 +168,8 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
         DrawObjects(context, view, projection, eye, layers[i]);
     }
 
-    // ---- pass 3: back to the screen, one triangle that covers it, the circle decides which picture each pixel takes
+    // ---- pass 3: back to the picture of the frame (Draw grades it), one triangle that covers it, the circle decides
+    // which picture each pixel takes
     ID3D11RenderTargetView* screen = screenView.Get();
     context->OMSetRenderTargets(1, &screen, screenDepth.Get());
     context->RSSetViewports(1, &viewport);

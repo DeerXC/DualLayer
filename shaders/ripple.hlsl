@@ -1,7 +1,7 @@
-// ripple.hlsl - puts two finished pictures of the scene (layer images) on the screen: one outside a circle, one inside it.
+// ripple.hlsl - puts two pictures of the scene (layer images) together: one outside a circle, one inside it.
 // Slots:   t0 = the picture OUTSIDE the circle, t1 = the picture INSIDE it, s0 = linear sampler, b0 = Ripple.
-// Colour:  the textures are sRGB views: Sample() gives LINEAR colour, and the back buffer is written through an sRGB view,
-//          so no gamma curve is applied here (see docs/CONVENTIONS.md).
+// Colour:  the pictures are float pictures before the grade (linear, alpha the moment whose grade a pixel takes), and so is
+//          the picture this writes; the last pass grades it (shaders/post.hlsl). No gamma curve here (docs/CONVENTIONS.md).
 // Geometry: one triangle that covers the whole screen, made from SV_VertexID (no vertex buffer, no input layout).
 // KEEP IN SYNC: struct RippleConstants in src/render/ModelsInternal.h (field for field; 48 bytes).
 
@@ -51,14 +51,15 @@ float4 PSMain(VSOut input) : SV_Target
     // the picture is pushed a little along the ring: it looks like the ring is a lens
     const float2 shift = float2(dir.x / aspect, dir.y) * ring * distortion;
     const float2 uv = input.uv - shift;
-    const float3 outerColor = outerImage.Sample(linearClamp, uv).rgb;
-    const float3 innerColor = innerImage.Sample(linearClamp, uv).rgb;
+    const float4 outerColor = outerImage.Sample(linearClamp, uv);
+    const float4 innerColor = innerImage.Sample(linearClamp, uv);
 
     // 1 inside the circle, 0 outside, with a soft edge that is a part of the ring
     const float edge = max(ringWidth * 0.2, 1.0e-4);
     const float inside = 1.0 - smoothstep(radius - edge, radius + edge, dist);
 
-    float3 color = lerp(outerColor, innerColor, inside);
-    color += glowColor * ring * ring;
-    return float4(color, 1.0);
+    // alpha is the moment whose grade each picture takes (shaders/post.hlsl): it is mixed like the colour at the soft edge
+    float4 color = lerp(outerColor, innerColor, inside);
+    color.rgb += glowColor * ring * ring;
+    return color;
 }

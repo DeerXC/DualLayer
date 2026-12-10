@@ -44,6 +44,7 @@ class GpuTimer
         kRain,      ///< the rain
         kWater,     ///< the water: the copy of the picture it reflects and its march (inside kScene)
         kHud,       ///< the overlay
+        kPost,      ///< the last pass: the float picture graded onto the screen (inside kScene)
         kPartCount
     };
 

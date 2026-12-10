@@ -10,7 +10,7 @@
 //            shaders, and every slot the passes use: b0-b4, t0-t6, s0-s3; render/StateGuard.h), so the code that
 //            draws before or after it does not notice that it ran.
 // Layers:    every object carries a mask (A = 1, B = 2, both = 3). When one layer is on the screen, only its objects
-//            are drawn, straight to the back buffer. ToggleLayer starts a ripple (LayerRipple.h): for about a second
+//            are drawn, into the float picture that the last pass grades onto the screen (render/ModelsPost.cpp). ToggleLayer starts a ripple (LayerRipple.h): for about a second
 //            BOTH layers are drawn into two off-screen pictures, and a circle that opens from the centre of the screen
 //            shows the new layer inside and the old one outside.
 // Targets:   the two off-screen pictures are made the first time a ripple needs them and again when the window size
@@ -311,7 +311,8 @@ class Models
         std::vector<BatchCell> cells; ///< the squares of the ground and their ranges (render/StaticBatch.h)
     };
 
-    /// One off-screen picture of a layer: colour (sRGB, so that the lighting stays in linear space) and its own depth.
+    /// One off-screen picture: colour (the float picture before the grade, kPictureFormat) and, for a layer of the
+    /// ripple, its own depth (the picture of the frame uses the depth of the screen).
     struct LayerTarget
     {
         Microsoft::WRL::ComPtr<ID3D11Texture2D> color;
@@ -331,6 +332,13 @@ class Models
     void DrawObject(ID3D11DeviceContext* context, const scene::SceneObject& object, int& drawCounter);
     bool CreateRippleResources();
     bool EnsureLayerTargets(UINT width, UINT height);
+    // ---- the last pass (render/ModelsPost.cpp): the scene is drawn into a float picture, then graded onto the screen
+    bool CreatePostResources();
+    /// The float picture of the frame, made the first time and again when the size changes (the old one stays if the
+    /// new one cannot be made: false).
+    bool EnsurePicture(UINT width, UINT height);
+    /// The picture of the frame graded onto `screen` (shaders/post.hlsl): the grade of A or B by its alpha.
+    void DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* screen, const D3D11_VIEWPORT& viewport);
     bool CreateLineResources();
     /// The ink lines of the look over the picture that is bound (render target and depth buffer), for the moment
     /// `layer`. The depth buffer must be a typeless depth texture that can be read (Device.cpp and EnsureLayerTargets
@@ -532,6 +540,12 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_noCullState;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_noDepthState;
     std::array<LayerTarget, 2> m_targets; // [0] = the picture outside the circle, [1] = the picture inside it
+    // ---- the picture of the frame before the grade and the pass that grades it (render/ModelsPost.cpp)
+    LayerTarget m_picture; // colour only: the depth is the screen's
+    UINT m_pictureWidth = 0;
+    UINT m_pictureHeight = 0;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_gradePixelShader;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_gradeBuffer;
     UINT m_targetWidth = 0;
     UINT m_targetHeight = 0;
     float m_rippleWidth = 0.07f;       // UNITS: screen heights, the width of the bright ring

@@ -46,12 +46,9 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context)
     D3D11_TEXTURE2D_DESC depthDesc{};
     colourTexture->GetDesc(&colourDesc);
     depthTexture->GetDesc(&depthDesc);
-    // the picture is written through an sRGB view (Device.cpp, EnsureLayerTargets): the copy is typeless so that it
-    // can be read through an sRGB view too, which gives back the linear colour
-    const bool rgba8 = colourDesc.Format == DXGI_FORMAT_R8G8B8A8_UNORM ||
-                       colourDesc.Format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB ||
-                       colourDesc.Format == DXGI_FORMAT_R8G8B8A8_TYPELESS;
-    if (!rgba8 || depthDesc.Format != DXGI_FORMAT_R32_TYPELESS || colourDesc.SampleDesc.Count != 1)
+    // the picture is the float picture before the grade (kPictureFormat: ModelsPost.cpp, EnsureLayerTargets): the copy
+    // has its format, and the water adds what it reflects before the grade, so it is graded once with the water
+    if (colourDesc.Format != kPictureFormat || depthDesc.Format != DXGI_FORMAT_R32_TYPELESS || colourDesc.SampleDesc.Count != 1)
     {
         if (!m_reflectWarned)
         {
@@ -78,7 +75,7 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context)
         m_reflectDepth.Reset();
         m_reflectDepthView.Reset();
         D3D11_TEXTURE2D_DESC desc = colourDesc;
-        desc.Format = DXGI_FORMAT_R8G8B8A8_TYPELESS;
+        desc.Format = kPictureFormat;
         desc.MipLevels = 1;
         desc.ArraySize = 1;
         desc.Usage = D3D11_USAGE_DEFAULT;
@@ -89,7 +86,7 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context)
         if (SUCCEEDED(hr))
         {
             D3D11_SHADER_RESOURCE_VIEW_DESC read{};
-            read.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+            read.Format = kPictureFormat;
             read.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
             read.Texture2D.MipLevels = 1;
             hr = m_device->CreateShaderResourceView(m_reflectColour.Get(), &read, &m_reflectColourView);

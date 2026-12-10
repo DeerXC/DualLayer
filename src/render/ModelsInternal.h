@@ -32,6 +32,10 @@ namespace dl
 
 constexpr char kModelsShaderPath[] = "shaders/models.hlsl";
 constexpr char kRippleShaderPath[] = "shaders/ripple.hlsl";
+constexpr char kPostShaderPath[] = "shaders/post.hlsl";
+/// The pictures of the scene before the grade (render/ModelsPost.cpp and the two of the ripple): half floats, so a light
+/// may be several times 1 and the darks keep their steps; alpha carries the moment whose grade a pixel takes.
+constexpr DXGI_FORMAT kPictureFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 constexpr char kLinesShaderPath[] = "shaders/lines.hlsl";
 constexpr char kRainShaderPath[] = "shaders/rain.hlsl";
 constexpr char kRainDropsShaderPath[] = "shaders/rain_drops.hlsl";
@@ -83,6 +87,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 styleCharacter; // x: the colour a character's texture keeps, y: the sky in its shade, z: the least edge, w: unused
     DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
     DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
+    DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl)
 };
 
 struct ObjectConstants
@@ -195,6 +200,7 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11PixelShader> skyPS;         // models.hlsl PSSky
     Microsoft::WRL::ComPtr<ID3D11VertexShader> fullScreenVS; // ripple.hlsl VSMain: one triangle over the screen
     Microsoft::WRL::ComPtr<ID3D11PixelShader> ripplePS;      // ripple.hlsl PSMain
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> gradePS;       // post.hlsl PSGrade: the picture graded onto the screen
     Microsoft::WRL::ComPtr<ID3D11PixelShader> linesPS;       // lines.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> ringsPS;       // rain.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain

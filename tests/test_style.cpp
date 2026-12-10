@@ -48,6 +48,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "render/Grade.h"
 #include "render/LightingSettings.h"
 #include "render/LineSettings.h"
 #include "render/Planes.h"
@@ -678,6 +679,49 @@ void TestGrade()
 float Mean(const float c[3])
 {
     return (c[0] + c[1] + c[2]) / 3.0f;
+}
+
+// The last pass (render/Grade.h, shaders/post.hlsl): it carries the same numbers that the grade of each colour used to read
+// from cbuffer Frame, for A and for B, and the plain view gives the plain grade.
+void TestLastPass()
+{
+    dl::LightingSettings s;
+    s.exposure = 1.3f;
+    s.knee = 0.7f;
+    const dl::GradeConstants g = dl::MakeGrade(s, false);
+    bool same = true;
+    for (int layer = 0; layer < 2; ++layer)
+    {
+        const dl::StyleConstants style = dl::MakeStyle(s, layer, false);
+        const float(*m)[4] = &g.moment[layer * 4];
+        same = same && m[0][0] == 1.3f && m[0][1] == 0.7f && m[0][2] == style.misc[2] && m[0][3] == style.grade2[2];
+        same = same && m[1][0] == style.grade2[3] && m[1][1] == style.more[1];
+        for (int i = 0; i < 4; ++i)
+        {
+            same = same && m[2][i] == style.low[i] && m[3][i] == style.high[i];
+        }
+    }
+    CHECK(same);
+    CHECK(g.moment[0][2] != g.moment[4][2] || g.moment[2][0] != g.moment[6][0]); // A and B are graded apart
+    CHECK(g.screen[0] > 0.0f && g.screen[0] < 1.0f / 255.0f);                     // the dither is under a step
+
+    // the plain view (key L): no style, so the grade is the exposure and the shoulder alone
+    const dl::GradeConstants plain = dl::MakeGrade(s, true);
+    bool flat = true;
+    for (int layer = 0; layer < 2; ++layer)
+    {
+        const float(*m)[4] = &plain.moment[layer * 4];
+        flat = flat && m[0][2] == 1.0f && m[0][3] == 1.0f && m[1][0] == 0.0f && m[1][1] == 0.0f && m[2][3] == 0.0f &&
+               m[3][3] == 0.0f;
+    }
+    CHECK(flat);
+
+    // a value out of range is pulled in, as for the frame
+    dl::LightingSettings wild;
+    wild.exposure = 50.0f;
+    wild.knee = -1.0f;
+    const dl::GradeConstants w = dl::MakeGrade(wild, false);
+    CHECK(w.moment[0][0] == 4.0f && w.moment[4][1] == 0.3f);
 }
 
 void TestSettings()
@@ -3067,6 +3111,7 @@ int main()
     TestSun();
     TestSurface();
     TestGrade();
+    TestLastPass();
     TestSettings();
     TestLook();
     TestHighlight();

@@ -96,6 +96,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Looks and names of things** (2026-12-06)
 - **The first minute** (2026-12-06, DESIGN 10.6)
 - **The lantern rule in the solver** (2026-12-06, closes KI-50)
+- **A float picture graded in one last pass** (2026-12-10, ARCHITECTURE "The last pass", DESIGN 14)
 
 ### Why
 

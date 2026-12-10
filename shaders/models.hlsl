@@ -4,8 +4,9 @@
 //          and of its depth that the water reflects (reflect.hlsli), bound for the water only. b4 Material, t6 and s3 (wrapped): the
 //          base colour of a model drawn with a material (VSTextured, PSTextured; render/ModelsMaterials.cpp). b5 Joints: the joint
 //          palette of a skinned model (VSSkinned; render/ModelsSkinned.cpp).
-// Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour and the
-//          back buffer is written through an sRGB view. Do not apply a gamma curve here.
+// Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour
+//          before the grade into a float picture (it may be far over 1), alpha the moment whose grade it takes (gradeMoment.x); the last pass
+//          grades it onto the screen (shaders/post.hlsl). Do not apply a gamma curve or the grade here.
 //          Since M2 the light colour, the light direction and the sky colours come from the theme of the layer being drawn (themes are never mixed).
 // Faces:   the theme also brings fog (the colour of the background, thicker in B), the stone of the city (a tint) and its
 //          weathering (uneven blocks, moss on what looks up). Only the city takes them (color.a = 1): the key objects of one
@@ -158,11 +159,8 @@ float2 NdcOf(float3 worldPos)
     return clip.xy / max(clip.w, 1.0e-4);
 }
 
-// The last step of every colour: the exposure, the grade of the style (lighting.hlsli StyleGrade), then the soft shoulder.
-float3 Finish(float3 c, float2 ndc)
-{
-    return SoftShoulder(StyleGrade(c * gradeParams.x, Style(), ndc.x, ndc.y), gradeParams.y);
-}
+// No colour is graded here: every shader writes its light as it is (linear, it may be far over 1) into the float picture, with the
+// moment whose grade it takes (gradeMoment.x) in alpha, and the last pass grades the whole picture (shaders/post.hlsl, DESIGN 6.10).
 
 float LowMist(float y)
 {
@@ -273,12 +271,10 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 {
     const float2 ndc = uv * float2(2.0, -2.0) + float2(-1.0, 1.0);
     const float3 ray = normalize(skyForward.xyz + ndc.x * skyRight.xyz + ndc.y * skyUpRay.xyz);
-    // Small ordered dither in linear light limits bands on the eight-bit target.
-    const float dither = (frac(dot(floor(position.xy), float2(0.5, 0.25))) - 0.375) * 0.002;
     float3 sky = SkyContent(ray, length(fwidth(ray)));
     // the shafts of light seen against the open sky (through the gaps of the town), to the reach of the march
     sky += LightShafts(ray, SHAFT_REACH, position.xy);
-    return float4(saturate(Finish(sky, ndc) + dither), 1.0);
+    return float4(max(sky, 0.0), gradeMoment.x);
 }
 
 float SceneFog(float3 worldPos, out float3 colour)
@@ -634,7 +630,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                                : RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w);
         // the town in the water, where the ray meets it on the screen (a lying surface only: a fall does not mirror)
         const float4 town = n.y > 0.5 ? MarchReflection(p, r) : float4(0.0, 0.0, 0.0, 0.0);
-        skyColour *= 1.0 - town.a; // that part of the mirror holds the town instead of the sky (added after Finish, below)
+        skyColour *= 1.0 - town.a; // that part of the mirror holds the town instead of the sky (added below, after the fog)
         // under cloud there is no glint of the moon on the water: the sky of B in the rain has no moon disc (RainGlint)
         const float glint = pow(saturate(dot(r, l)), sea ? 260.0 : 480.0) * (sea ? 3.0 : 4.0) * RainGlint(styleMore.w);
         const float3 body = albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
@@ -654,8 +650,8 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
     haze = RainOvercast(StyleHaze(haze, waterMetres, waterStyle), styleMore.w);
     const float fog = StyleFog(fogOfModel, waterMetres, waterStyle);
     const float3 shafts = LightShafts((p - eye) / max(length(p - eye), 1.0e-4), length(p - eye), pixel) * (1.0 - fog);
-    // the reflected town is a piece of the finished picture: it is added after Finish, so that it is not exposed and graded twice
-    return float4(Finish(lerp(colour, haze, fog) + shafts, NdcOf(p)) + seen * (seenAmount * (1.0 - fog)), alpha);
+    // the reflected town is a piece of the same picture before the grade, so it is added as it is and graded once with the water
+    return float4(lerp(colour, haze, fog) + shafts + seen * (seenAmount * (1.0 - fog)), alpha);
 }
 
 // The part of the light of the rim of the circle of the lantern: 1 at its edge, 0 a hand's breadth inside it. Discards
@@ -689,8 +685,9 @@ float4 HaloPS(VSOut input, float3 n, float3 v)
 
 // The air between the eye and a lit point, then the grade: fog (what is far melts into the background; a thing that
 // glows, `glow` 0 .. 1, is seen through more of it, as a lamp in the mist), overcast like the sky in rain (6.11), the
-// light shafts of the air in front of the fog, and Finish. `pixel`: SV_Position.xy (the noise of the shafts).
-float3 AirAndGrade(float3 shaded, float3 worldPos, float glow, float2 pixel, StyleParams style)
+// light shafts of the air in front of the fog. The grade comes in the last pass (shaders/post.hlsl). `pixel`: SV_Position.xy (the
+// noise of the shafts).
+float3 ThroughAir(float3 shaded, float3 worldPos, float glow, float2 pixel, StyleParams style)
 {
     float3 haze;
     const float fogOfModel = SceneFog(worldPos, haze);
@@ -699,13 +696,13 @@ float3 AirAndGrade(float3 shaded, float3 worldPos, float glow, float2 pixel, Sty
     haze = RainOvercast(StyleHaze(haze, metres, style), styleMore.w);
     const float fog = StyleFog(fogOfModel, metres, style) * (1.0 - 0.75 * saturate(glow));
     const float3 shafts = LightShafts(offset / max(metres, 1.0e-4), metres, pixel) * (1.0 - fog);
-    return Finish(lerp(shaded, haze, fog) + shafts, NdcOf(worldPos));
+    return lerp(shaded, haze, fog) + shafts;
 }
 
 // The warm edge of the circle of the lantern, the past seen through it.
 float4 LanternEdgeColour()
 {
-    return float4(lanternEdge.rgb, 1.0) * (1.2 + 0.3 * sin(time * 3.0));
+    return float4(lanternEdge.rgb * (1.2 + 0.3 * sin(time * 3.0)), gradeMoment.x);
 }
 
 float4 PSMain(VSOut input) : SV_Target
@@ -792,7 +789,7 @@ float4 PSMain(VSOut input) : SV_Target
     sun *= open;
     if (view == 3)
     {
-        return float4(sun, sun, sun, 1.0);
+        return float4(sun, sun, sun, gradeMoment.x);
     }
     LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z, styleLight.y);
     lamps.diffuse *= occlusion * open;
@@ -805,7 +802,7 @@ float4 PSMain(VSOut input) : SV_Target
     {
         shaded = albedo * lamps.diffuse + lamps.specular;
     }
-    return float4(AirAndGrade(shaded, input.worldPosition, input.knobs.w, input.position.xy, style), 1.0);
+    return float4(ThroughAir(shaded, input.worldPosition, input.knobs.w, input.position.xy, style), gradeMoment.x);
 }
 
 // ---- materials (render/Material.h, render/ModelsMaterials.cpp)
@@ -887,7 +884,7 @@ float4 PSCharacter(VSOut input, bool front : SV_IsFrontFace) : SV_Target
     }
     if (view == 3)
     {
-        return float4(sun, sun, sun, 1.0);
+        return float4(sun, sun, sun, gradeMoment.x);
     }
     // the lamps in their smooth fall-off, without the painted rings of a pool (rings 0): a lamp near the body, the
     // carried lantern above all, would lay the edges of its rings across the clothes as hard bands
@@ -905,7 +902,7 @@ float4 PSCharacter(VSOut input, bool front : SV_IsFrontFace) : SV_Target
     {
         shaded = albedo * lamps.diffuse + lamps.specular;
     }
-    return float4(AirAndGrade(shaded, input.worldPosition, 0.0, input.position.xy, style), 1.0);
+    return float4(ThroughAir(shaded, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
 }
 
 // The shadow pass of a cutout material: no colour, only the cut, so the map holds the shape of the leaf.

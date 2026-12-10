@@ -46,7 +46,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     ShaderSet shaders;
     BuildShaders(shaders);
     if (!shaders.sceneVS || !shaders.scenePS || !shaders.sceneLayout || !shaders.batchVS || !shaders.batchLayout ||
-        !shaders.skyPS || !shaders.fullScreenVS || !shaders.ripplePS)
+        !shaders.skyPS || !shaders.fullScreenVS || !shaders.ripplePS || !shaders.gradePS)
     {
         Shutdown();
         return false;
@@ -57,7 +57,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-    static_assert(sizeof(FrameConstants) == 592, "cbuffer Frame is 37 registers of 16 bytes");
+    static_assert(sizeof(FrameConstants) == 608, "cbuffer Frame is 38 registers of 16 bytes");
     cb.ByteWidth = sizeof(FrameConstants);
     HRESULT hr = m_device->CreateBuffer(&cb, nullptr, &m_frameBuffer);
     if (SUCCEEDED(hr))
@@ -80,7 +80,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     SetDebugName(m_objectBuffer.Get(), "Models.ObjectCB");
     SetDebugName(m_lampBuffer.Get(), "Models.LampsCB");
     m_textures.Init(m_device.Get());
-    if (!CreateStates() || !CreateRippleResources() || !CreateMeshes(m_segments) ||
+    if (!CreateStates() || !CreateRippleResources() || !CreatePostResources() || !CreateMeshes(m_segments) ||
         !CreateMaterialResources() || !CreateSkinResources())
     {
         Shutdown();
@@ -122,6 +122,10 @@ void Models::Shutdown()
     }
     m_targetWidth = 0;
     m_targetHeight = 0;
+    m_picture = LayerTarget{};
+    m_pictureWidth = 0;
+    m_pictureHeight = 0;
+    m_gradeBuffer.Reset();
     ReleaseShadowMap();
     m_shadowSampler.Reset();
     m_shadowRaster.Reset();
@@ -228,8 +232,8 @@ bool Models::CreateStates()
     waterBlend.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
     waterBlend.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
     waterBlend.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
-    waterBlend.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
-    waterBlend.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
+    waterBlend.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO; // alpha keeps the moment of the picture under it (post.hlsl)
+    waterBlend.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_ONE;
     waterBlend.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
     waterBlend.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
     if (SUCCEEDED(hr))
@@ -484,13 +488,33 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     m_shadowDraws = 0;
     m_batchTriangles = 0;
 
-    if (m_ripple.Active() && DrawRipple(context, view, projection, eye))
+    // ---- the screen that Device bound: the scene goes into the float picture first, the grade brings it back
+    ComPtr<ID3D11RenderTargetView> screenView;
+    ComPtr<ID3D11DepthStencilView> screenDepth;
+    context->OMGetRenderTargets(1, screenView.GetAddressOf(), screenDepth.GetAddressOf());
+    D3D11_VIEWPORT viewport{};
+    UINT viewportCount = 1;
+    context->RSGetViewports(&viewportCount, &viewport);
+    if (!screenView || viewportCount == 0 || !(viewport.Width > 0.0f) || !(viewport.Height > 0.0f) ||
+        !EnsurePicture(static_cast<UINT>(viewport.Width), static_cast<UINT>(viewport.Height)))
     {
-        return;
+        return; // the log has said why; the screen keeps the clear colour of Device
     }
-    // idle (or the pictures of the ripple could not be made): one layer, straight to the screen
-    BindScenePipeline(context);
-    DrawObjects(context, view, projection, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer());
+    // linear, before the grade; alpha the moment whose grade it takes (shaders/post.hlsl)
+    const int outer = m_ripple.Outer();
+    const XMFLOAT3 clearColor = ThemeOf(outer).clear;
+    const float clear[4] = {clearColor.x, clearColor.y, clearColor.z, outer == 0 ? 0.0f : 1.0f};
+    context->ClearRenderTargetView(m_picture.renderView.Get(), clear);
+    ID3D11RenderTargetView* pictureView = m_picture.renderView.Get();
+    context->OMSetRenderTargets(1, &pictureView, screenDepth.Get());
+
+    if (!(m_ripple.Active() && DrawRipple(context, view, projection, eye)))
+    {
+        // idle (or the pictures of the ripple could not be made): one layer
+        BindScenePipeline(context);
+        DrawObjects(context, view, projection, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer());
+    }
+    DrawGrade(context, screenView.Get(), viewport); // ModelsPost.cpp
 }
 
 // The numbers of the title bar follow the layer the screen is going to show; the static batch counts what the last

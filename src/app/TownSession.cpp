@@ -1289,15 +1289,16 @@ void TownSession::UpdateTitle(const Frame& frame)
     // the GPU time of the frame and of its parts (render/GpuTimer.h), right after the frame time: a frame time that
     // does not move with the work is a cap, and this says what the GPU spends. None of the words that check.ps1 reads
     // is in it.
-    wchar_t gpuText[112];
+    wchar_t gpuText[128];
     if (m_gpu.timer.Valid())
     {
         const GpuTimer& t = m_gpu.timer;
-        swprintf_s(gpuText, L" | gpu %.2f ms (shadow %.2f scene %.2f lines %.2f water %.2f rain %.2f hud %.2f)",
+        swprintf_s(gpuText,
+                   L" | gpu %.2f ms (shadow %.2f scene %.2f lines %.2f water %.2f rain %.2f post %.2f hud %.2f)",
                    static_cast<double>(t.Ms(GpuTimer::kFrame)), static_cast<double>(t.Ms(GpuTimer::kShadow)),
                    static_cast<double>(t.Ms(GpuTimer::kScene)), static_cast<double>(t.Ms(GpuTimer::kLines)),
                    static_cast<double>(t.Ms(GpuTimer::kWater)), static_cast<double>(t.Ms(GpuTimer::kRain)),
-                   static_cast<double>(t.Ms(GpuTimer::kHud)));
+                   static_cast<double>(t.Ms(GpuTimer::kPost)), static_cast<double>(t.Ms(GpuTimer::kHud)));
     }
     else
     {

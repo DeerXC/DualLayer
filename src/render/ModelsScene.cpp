@@ -259,6 +259,8 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     frame.skyClouds = themeLayer == 0 ? m_lighting.skyCloudsA : m_lighting.skyCloudsB;
     // the sea (6.6): the long swell of A, the calm of B
     frame.sea = XMFLOAT4(themeLayer == 0 ? m_lighting.seaA : m_lighting.seaB, 0.0f, 0.0f, 0.0f);
+    // the grade of this theme in the last pass: the circle of the lantern, drawn with the frame of A, is graded as A
+    frame.gradeMoment = XMFLOAT4(themeLayer == 0 ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f);
     return frame;
 }
 

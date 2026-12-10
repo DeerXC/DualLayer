@@ -99,6 +99,7 @@
     <ClCompile Include="src\render\ModelsLines.cpp" />
     <ClCompile Include="src\render\ModelsMeshes.cpp" />
     <ClCompile Include="src\render\ModelsRain.cpp" />
+    <ClCompile Include="src\render\ModelsPost.cpp" />
     <ClCompile Include="src\render\ModelsRipple.cpp" />
     <ClCompile Include="src\render\ModelsScene.cpp" />
     <ClCompile Include="src\render\ModelsShaders.cpp" />
@@ -134,6 +135,7 @@
     <ClInclude Include="src\render\Image.h" />
     <ClInclude Include="src\render\LayerRipple.h" />
     <ClInclude Include="src\render\LightingSettings.h" />
+    <ClInclude Include="src\render\Grade.h" />
     <ClInclude Include="src\render\LineSettings.h" />
     <ClInclude Include="src\render\Lights.h" />
     <ClInclude Include="src\render\MapView.h" />
@@ -198,6 +200,7 @@
     <None Include="shaders\sky.hlsli" />
     <None Include="shaders\reflect.hlsli" />
     <None Include="shaders\rain.hlsli" />
+    <None Include="shaders\post.hlsl" />
     <None Include="shaders\ripple.hlsl" />
     <None Include="config\default.ini" />
     <None Include="tools\check.ps1" />

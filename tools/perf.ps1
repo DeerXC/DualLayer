@@ -79,6 +79,7 @@ function Measure-View([string]$start, [string]$layer)
         Scene = & $num 'scene (\d+\.\d+)'
         Lines = & $num 'lines (\d+\.\d+)'
         Water = & $num 'water (\d+\.\d+)'
+        Post = & $num 'post (\d+\.\d+)'
         Draws = & $num '(\d+) draws'
         Triangles = & $num '(\d+) triangles'
         GpuMB = $gpuMb
@@ -96,7 +97,7 @@ foreach ($view in $views)
         if (-not $r) { Write-Host "    the game did not start (logs\dual.log)" -ForegroundColor Red; continue }
         $rows += [pscustomobject]@{
             View = $view.Name; Layer = $layer
-            "GPU ms" = $r.Gpu; Shadow = $r.Shadow; Lines = $r.Lines; Water = $r.Water
+            "GPU ms" = $r.Gpu; Shadow = $r.Shadow; Lines = $r.Lines; Water = $r.Water; Post = $r.Post
             Draws = $r.Draws; Triangles = $r.Triangles
             "GPU MB" = if ($null -ne $r.GpuMB) { [math]::Round($r.GpuMB) } else { "n/a" }
             "Private MB" = [math]::Round($r.PrivateMB)
