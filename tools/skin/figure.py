@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""figure.py - writes the test figure of the skinning (`DualLayer.exe --skin-test`) as a .glb and cooks it.
+
+Why:    a figure whose every number is known proves the cooker and the skinning before a real VRoid character exists,
+        and it is free of any licence. It uses what a VRoid file uses: a node above the joints that is not a joint
+        (folded into the root), joints listed children first (sorted by the cooker), a joint turned at rest (the arms),
+        two meshes with two skins over one skeleton, VRM 1.0 humanoid names, an opaque and a cut-out two-sided
+        material with embedded PNGs, weights blended across the joints.
+The figure (glTF space: right-handed, +Y up, faces +Z, metres): a column 1.6 m tall of radius 0.12 on the joints
+        hips (0.05 m), spine (0.55), chest (1.05) and head (1.5); two arms 0.5 m long from the chest at 1.40 m, out to
+        each side along their joints' +Y; a round cut-out flag above the head.
+Output: build/skin/figure.glb, then data/test/figure.dls and data/test/figure_0.png, figure_1.png (cook.py).
+Use:    python tools/skin/figure.py
+Plain Python 3 and NumPy.
+"""
+import math
+import pathlib
+import sys
+
+import numpy as np
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+import cook  # noqa: E402
+import glb  # noqa: E402
+from test_textures import png_bytes  # noqa: E402
+
+ROOT = HERE.parent.parent
+GLB = ROOT / "build" / "skin" / "figure.glb"
+OUT = ROOT / "data" / "test" / "figure.dls"
+
+RADIUS, ARM_RADIUS, ARM_LENGTH, TOP = 0.12, 0.045, 0.5, 1.6
+SEGMENTS = 12
+BLEND = 0.12            # metres on each side of a joint of the column where two joints share the weight
+S45 = math.sqrt(0.5)
+# name, parent node, translation, rotation (x, y, z, w); node 0 is not a joint
+NODES = [("figure", -1, (0, 0.05, 0), (0, 0, 0, 1)),
+         ("hips", 0, (0, 0, 0), (0, 0, 0, 1)),
+         ("spine", 1, (0, 0.5, 0), (0, 0, 0, 1)),
+         ("chest", 2, (0, 0.5, 0), (0, 0, 0, 1)),
+         ("head", 3, (0, 0.45, 0), (0, 0, 0, 1)),
+         ("arm.L", 3, (0.12, 0.35, 0), (0, 0, -S45, S45)),    # -90 degrees round Z: its +Y points along +X
+         ("arm.R", 3, (-0.12, 0.35, 0), (0, 0, S45, S45))]
+HUMAN = {"hips": 1, "spine": 2, "chest": 3, "head": 4, "leftUpperArm": 5, "rightUpperArm": 6}
+BODY_JOINTS = [5, 6, 1, 2, 3, 4]      # children first on purpose: the cooker puts parents first
+COLUMN = [(1, 0.05), (2, 0.55), (3, 1.05), (4, 1.5)]     # node, height of the joint
+
+
+def node_json():
+    out = []
+    for i, (name, parent, t, r) in enumerate(NODES):
+        node = {"name": name, "translation": list(t), "rotation": list(r)}
+        children = [k for k, n in enumerate(NODES) if n[1] == i]
+        if children:
+            node["children"] = children
+        out.append(node)
+    return out
+
+
+def globals_of(nodes):
+    parents = cook.node_parents({"nodes": nodes})
+    return cook.global_matrices({"nodes": nodes}, parents)
+
+
+def column_weights(y):
+    """(nodes, weights) of a point of the column at height y: one joint, or two near the joint between them."""
+    for (lower, _), (upper, h) in zip(COLUMN, COLUMN[1:]):
+        if abs(y - h) < BLEND:
+            t = 0.5 + (y - h) / (2 * BLEND)
+            return (lower, upper), (1 - t, t)
+    owner = [n for n, h in COLUMN if h <= y + 1e-9][-1] if y >= COLUMN[0][1] else COLUMN[0][0]
+    return (owner,), (1.0,)
+
+
+def orient(tris, pos, nrm):
+    """Turns every triangle so that it is counter-clockwise seen from where its normals point (glTF's front)."""
+    out = []
+    for a, b, c in tris:
+        face = np.cross(pos[b] - pos[a], pos[c] - pos[a])
+        out.append((a, b, c) if face @ (nrm[a] + nrm[b] + nrm[c]) > 0 else (a, c, b))
+    return out
+
+
+class Mesh:
+    def __init__(self):
+        self.pos, self.nrm, self.uv, self.joints, self.weights, self.tris = [], [], [], [], [], []
+
+    def vertex(self, p, n, uv, nodes, weights):
+        j = list(nodes) + [nodes[0]] * (4 - len(nodes))
+        w = list(weights) + [0.0] * (4 - len(weights))
+        self.pos.append(p), self.nrm.append(n), self.uv.append(uv), self.joints.append(j), self.weights.append(w)
+        return len(self.pos) - 1
+
+    def tube(self, frame, length, radius, step, weights_at, v_scale):
+        """A tube along +Y of `frame` (column-vector 4 x 4), closed at its far end; weights_at(y along it)."""
+        rings = int(round(length / step))
+        first = len(self.pos)
+        for i in range(rings + 1):
+            y = length * i / rings
+            nodes, w = weights_at(y)
+            for s in range(SEGMENTS + 1):        # one more: the seam has two uvs
+                a = 2 * math.pi * s / SEGMENTS
+                local = np.array([radius * math.sin(a), y, radius * math.cos(a), 1.0])
+                normal = frame[:3, :3] @ np.array([math.sin(a), 0.0, math.cos(a)])
+                self.vertex((frame @ local)[:3], normal, (2.0 * s / SEGMENTS, y * v_scale), nodes, w)
+        row = SEGMENTS + 1
+        for i in range(rings):
+            for s in range(SEGMENTS):
+                a, b = first + i * row + s, first + i * row + s + 1
+                c, d = b + row, a + row
+                self.tris += [(a, b, c), (a, c, d)]
+        # the far cap: a ring with the normal of the end and a centre
+        nodes, w = weights_at(length)
+        end = frame[:3, :3] @ np.array([0.0, 1.0, 0.0])
+        centre = self.vertex((frame @ np.array([0, length, 0, 1.0]))[:3], end, (0.5, 0.5), nodes, w)
+        ring = [self.vertex(self.pos[first + rings * row + s], end, (0.5, 0.5), nodes, w) for s in range(SEGMENTS)]
+        self.tris += [(centre, ring[s], ring[(s + 1) % SEGMENTS]) for s in range(SEGMENTS)]
+
+    def arrays(self):
+        pos, nrm = np.array(self.pos), np.array(self.nrm)
+        nrm /= np.linalg.norm(nrm, axis=1, keepdims=True)
+        return pos, nrm, np.array(self.uv), np.array(self.joints), np.array(self.weights), np.array(
+            orient(self.tris, pos, nrm))
+
+
+def body(globals_):
+    mesh = Mesh()
+    base = np.eye(4)
+    base[1, 3] = 0.05
+    mesh.tube(base, TOP - 0.05, RADIUS, 0.05, lambda y: column_weights(y + 0.05), 2.0)
+    for arm in (5, 6):
+        shoulder = lambda y, arm=arm: ((3, arm), (0.5, 0.5)) if y < 1e-6 else ((arm,), (1.0,))
+        mesh.tube(globals_[arm], ARM_LENGTH, ARM_RADIUS, 0.1, shoulder, 1.0)
+    return mesh
+
+
+def flag():
+    """A square above the head, in the XY plane; the texture cuts the disc out of it. Weight: the head."""
+    mesh = Mesh()
+    corners = [(-0.15, 1.65), (0.15, 1.65), (0.15, 1.95), (-0.15, 1.95)]
+    uvs = [(0, 1), (1, 1), (1, 0), (0, 0)]
+    for (x, y), uv in zip(corners, uvs):
+        mesh.vertex((x, y, 0.0), (0.0, 0.0, 1.0), uv, (4,), (1.0,))
+    mesh.tris = [(0, 1, 2), (0, 2, 3)]
+    return mesh
+
+
+def cloth_texture():
+    """Indigo with lighter rows and a red band (the lighthouse's), and a light column that shows the turn."""
+    size, rows = 64, []
+    for y in range(size):
+        row = []
+        for x in range(size):
+            if 24 <= y < 32:
+                row.append((190, 40, 36, 255))
+            elif x < 4:
+                row.append((236, 226, 200, 255))
+            else:
+                row.append((44, 62, 112, 255) if (y // 8) % 2 == 0 else (72, 96, 150, 255))
+        rows.append(row)
+    return png_bytes(size, size, rows)
+
+
+def flag_texture():
+    size, rows = 64, []
+    for y in range(size):
+        row = []
+        for x in range(size):
+            r = math.hypot(x - 31.5, y - 31.5) / 30.0
+            row.append((0, 0, 0, 0) if r > 1.0 else ((250, 200, 90, 255) if r > 0.6 else (230, 120, 50, 255)))
+        rows.append(row)
+    return png_bytes(size, size, rows)
+
+
+def write_figure(path):
+    nodes = node_json()
+    globals_ = globals_of(nodes)
+    w = glb.Writer()
+    js = w.js
+    js["nodes"] = nodes
+    meshes, skins = [], []
+    for name, mesh, joints in (("body", body(globals_), BODY_JOINTS), ("flag", flag(), [4])):
+        pos, nrm, uv, jnt, wgt, tris = mesh.arrays()
+        local = {node: k for k, node in enumerate(joints)}
+        prim = {"attributes": {"POSITION": w.array(pos, "VEC3", glb.FLOAT, minmax=True),
+                               "NORMAL": w.array(nrm, "VEC3", glb.FLOAT),
+                               "TEXCOORD_0": w.array(uv, "VEC2", glb.FLOAT),
+                               "JOINTS_0": w.array(np.vectorize(local.get)(jnt), "VEC4", glb.UBYTE),
+                               "WEIGHTS_0": w.array(wgt, "VEC4", glb.FLOAT)},
+                "indices": w.array(tris.reshape(-1, 1), "SCALAR", glb.UINT), "material": len(meshes)}
+        meshes.append({"name": name, "primitives": [prim]})
+        inverse = np.stack([np.linalg.inv(globals_[j]).T.reshape(16) for j in joints])   # column by column
+        skins.append({"joints": joints, "inverseBindMatrices": w.array(inverse, "MAT4", glb.FLOAT)})
+        js["nodes"].append({"name": name, "mesh": len(meshes) - 1, "skin": len(skins) - 1})
+    js["meshes"], js["skins"] = meshes, skins
+    images = [w.image(cloth_texture()), w.image(flag_texture())]
+    js["textures"] = [{"source": i} for i in images]
+    js["materials"] = [
+        {"name": "cloth", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}},
+        {"name": "flag", "pbrMetallicRoughness": {"baseColorTexture": {"index": 1}}, "alphaMode": "MASK",
+         "alphaCutoff": 0.5, "doubleSided": True}]
+    js["scenes"] = [{"nodes": [0, len(NODES), len(NODES) + 1]}]
+    js["scene"] = 0
+    js["extensionsUsed"] = ["VRMC_vrm"]
+    js["extensions"] = {"VRMC_vrm": {"specVersion": "1.0", "humanoid": {
+        "humanBones": {name: {"node": node} for name, node in HUMAN.items()}}}}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    w.save(path)
+
+
+def main():
+    write_figure(GLB)
+    cooked = cook.cook_file(GLB, OUT)
+    print("figure: wrote %s and %s: %d joints, %d vertices, %d triangles" % (
+        GLB.relative_to(ROOT), OUT.relative_to(ROOT), len(cooked["joints"]), len(cooked["positions"]),
+        len(cooked["indices"]) // 3))
+
+
+if __name__ == "__main__":
+    main()

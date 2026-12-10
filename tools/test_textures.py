@@ -20,13 +20,18 @@ OUT = ROOT / "data" / "test"
 
 def write_png(path, width, height, pixels):
     """pixels: a list of rows, each a list of (r, g, b, a) tuples of 0 .. 255."""
+    path.write_bytes(png_bytes(width, height, pixels))
+
+
+def png_bytes(width, height, pixels):
+    """The bytes of an 8-bit RGBA PNG (tools/skin/figure.py embeds them in a .glb)."""
     raw = b"".join(b"\x00" + bytes(c for px in row for c in px) for row in pixels)  # filter 0 on every row
 
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
 
     header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)  # 8 bits, RGBA
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 
 
 def checker():
