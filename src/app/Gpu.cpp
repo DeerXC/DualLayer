@@ -103,7 +103,10 @@ void Gpu::AnimateSkinTest(float seconds)
     {
         return;
     }
-    const std::vector<Affine> skin = SkinMatrices(skinFigure, SwayPose(skinFigure, seconds, kSwayRadians));
+    // the sway turns every joint, which suits the six of the test figure; a real character (hair and skirt joints
+    // too) stands at rest until it has poses of its own
+    const float sway = skinFile.empty() ? kSwayRadians : 0.0f;
+    const std::vector<Affine> skin = SkinMatrices(skinFigure, SwayPose(skinFigure, seconds, sway));
     models.SetSkinnedPose(skinFigureIndex,
                           DirectX::XMFLOAT3(skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]),
                           skinFigurePlace[3], 3u, skin);
@@ -161,7 +164,8 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     if (skinTest)
     {
         std::string skinError;
-        if (!ReadSkinModel(kSkinTestFile, skinFigure, skinError))
+        const std::string file = skinFile.empty() ? std::string(kSkinTestFile) : skinFile;
+        if (!ReadSkinModel(file, skinFigure, skinError))
         {
             DL_LOG_ERROR("Gpu", "%s; no skin test", skinError.c_str());
         }

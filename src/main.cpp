@@ -14,6 +14,8 @@
 //                        data/test/materials.ini (render/Material.h); with --start, anywhere in the town
 //          --skin-test   the skinned test figure (data/test/figure.dls, tools/skin/figure.py) swaying beside the
 //                        start, drawn by the skinning of render/SkinModel.h
+//          --skin-file FILE   a cooked character (tools/skin/cook.py) in the place of the test figure, standing still
+//                        at rest (no pose yet: a VRoid figure stands in its T-pose); FILE from the project root
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -139,6 +141,11 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     {
         gpu.materialTest = gpu.materialTest || std::strcmp(argv[i], "--material-test") == 0;
         gpu.skinTest = gpu.skinTest || std::strcmp(argv[i], "--skin-test") == 0;
+        if (std::strcmp(argv[i], "--skin-file") == 0 && i + 1 < argc)
+        {
+            gpu.skinFile = argv[++i];
+            gpu.skinTest = true;
+        }
     }
     if (!gpu.Init(window, config, adapter))
     {
