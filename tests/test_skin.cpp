@@ -9,7 +9,8 @@
 // (their distance to it kept) and leaves a vertex of the hips alone; the sway leaves the root still; the face is the
 // third material, on the head, and its sphere's centre moves with the head as one solid; a file with a
 // wrong mark, cut short, with counts that ask for more bytes than it has, or with a joint before its parent is refused
-// and leaves the model as it was.
+// and leaves the model as it was; the relaxed base pose turns an arm by the model's axes whatever the axes of its joints
+// (the upper arm down by its angle, the forearm forward by its own) and JointPlace finds the joints where it put them.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/SkinModel.h"
@@ -212,6 +213,77 @@ void TestRefused()
     CHECK(!dl::ReadSkinModel("data/test/no_such_file.dls", model, error) && model.joints.size() == joints);
 }
 
+// A rigid joint at rest: turned `radians` round `axis`, at `place` (model space).
+Affine Rigid(const float axis[3], float radians, float x, float y, float z)
+{
+    Affine a = dl::RotationAxis(axis, radians);
+    a.m[3][0] = x;
+    a.m[3][1] = y;
+    a.m[3][2] = z;
+    return a;
+}
+
+// The inverse of a rigid affine: the turn transposed, the place turned back and negated.
+Affine InverseRigid(const Affine& a)
+{
+    Affine out;
+    for (int r = 0; r < 3; ++r)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            out.m[r][c] = a.m[c][r];
+        }
+    }
+    for (int c = 0; c < 3; ++c)
+    {
+        out.m[3][c] = -(a.m[3][0] * out.m[0][c] + a.m[3][1] * out.m[1][c] + a.m[3][2] * out.m[2][c]);
+    }
+    return out;
+}
+
+void TestRelaxedPose()
+{
+    // hips, a left arm along -x as in a T-pose, and joint axes that are not the model's (the hips lean, the upper arm
+    // is rolled), as VRoid's are: the pose must still turn the arm round the model's axes
+    const float x[3] = {1, 0, 0};
+    const float y[3] = {0, 1, 0};
+    const char* names[4] = {"hips", "leftUpperArm", "leftLowerArm", "leftHand"};
+    const Affine global[4] = {Rigid(x, 0.13f, 0.0f, 1.0f, 0.0f), Rigid(y, 0.7f, -0.10f, 1.4f, 0.0f),
+                              Rigid(x, -0.4f, -0.35f, 1.4f, 0.0f), Rigid(x, 0.0f, -0.60f, 1.4f, 0.0f)};
+    dl::SkinModel model;
+    for (int j = 0; j < 4; ++j)
+    {
+        dl::SkinJoint joint;
+        joint.parent = j - 1;
+        joint.name = names[j];
+        joint.localBind = j == 0 ? global[0] : dl::Compose(global[j], InverseRigid(global[j - 1]));
+        joint.inverseBind = InverseRigid(global[j]);
+        model.joints.push_back(joint);
+    }
+    CHECK(dl::FindJoint(model, "leftLowerArm") == 2 && dl::FindJoint(model, "tail") == -1);
+    const float down = 70.0f * 3.14159265f / 180.0f;
+    const float bend = 0.3f;
+    const std::vector<Affine> skin = dl::SkinMatrices(model, dl::RelaxedPose(model, down, bend));
+    float shoulder[3];
+    float elbow[3];
+    float wrist[3];
+    CHECK(dl::JointPlace(model, skin, 1, shoulder) && dl::JointPlace(model, skin, 2, elbow) &&
+          dl::JointPlace(model, skin, 3, wrist));
+    // the shoulder stays; the elbow is 0.25 m from it, 70 degrees below the level, still in the plane of the T-pose
+    CHECK(Near(shoulder[0], -0.10f) && Near(shoulder[1], 1.4f) && Near(shoulder[2], 0.0f));
+    CHECK(Near(elbow[0], -0.10f - 0.25f * std::cos(down)) && Near(elbow[1], 1.4f - 0.25f * std::sin(down)) &&
+          Near(elbow[2], 0.0f));
+    // the forearm (0.25 m) leaves the line of the upper arm by the bend, toward the front (+z)
+    const float d[3] = {-std::cos(down), -std::sin(down), 0.0f};
+    for (int k = 0; k < 3; ++k)
+    {
+        const float expected = elbow[k] + 0.25f * (d[k] * std::cos(bend) + (k == 2 ? std::sin(bend) : 0.0f));
+        CHECK(Near(wrist[k], expected));
+    }
+    // the hips are not turned, and a joint out of range has no place
+    CHECK(IsIdentity(skin[0]));
+    CHECK(!dl::JointPlace(model, skin, 4, wrist));
+}
 } // namespace
 
 int main()
@@ -219,6 +291,7 @@ int main()
     TestMaths();
     TestFigure();
     TestRefused();
+    TestRelaxedPose();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

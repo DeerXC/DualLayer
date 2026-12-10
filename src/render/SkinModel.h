@@ -103,6 +103,26 @@ std::vector<Affine> SkinMatrices(const SkinModel& model, const std::vector<Affin
 /// `amplitude` radians, each a little after its parent, so a chain bends like a reed in the wind.
 std::vector<Affine> SwayPose(const SkinModel& model, float seconds, float amplitude);
 
+/// The joint called `name` (a VRM humanoid name such as "leftUpperArm"); -1 when the model has none.
+int FindJoint(const SkinModel& model, const char* name);
+
+/// Every joint at rest in model space: global(j) with no turns (the inverse of its inverseBind).
+std::vector<Affine> RestGlobals(const SkinModel& model);
+
+/// The turn of joint `joint` that turns it by `radians` round `axis` given in MODEL space (unit length). A pose turns a
+/// joint in its own axes, which are not the model's (a VRoid hips lean, a thumb is rolled): the axis is first said in
+/// the joint's own axes, by the turning rows of its inverseBind (model space to the joint's space at rest).
+Affine TurnInModelSpace(const SkinModel& model, int joint, const float axis[3], float radians);
+
+/// The base pose of a VRM humanoid (the traveller stands in it until clips come): both upper arms turned down by
+/// `armDown` radians from the T-pose, toward model -Y, and both forearms bent forward (toward model +Z, the figure's
+/// front) by `elbowBend`. Turns for SkinMatrices; a model without the arm joints is left at rest.
+std::vector<Affine> RelaxedPose(const SkinModel& model, float armDown, float elbowBend);
+
+/// Where joint `joint` is under the skinning matrices (model space): its place at rest moved by its own skin matrix.
+/// False, `out` unchanged, for a joint out of range.
+bool JointPlace(const SkinModel& model, const std::vector<Affine>& skin, int joint, float out[3]);
+
 /// Where the centre of the face's sphere is under the skinning matrices (model space): moved by its joint alone, as a
 /// vertex weighted all to the head, so the sphere turns with the head. False, `out` unchanged, without a face.
 bool FaceCentre(const SkinFace& face, const std::vector<Affine>& skin, float out[3]);

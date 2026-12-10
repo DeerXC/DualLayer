@@ -288,6 +288,137 @@ std::vector<Affine> SwayPose(const SkinModel& model, float seconds, float amplit
     return turns;
 }
 
+int FindJoint(const SkinModel& model, const char* name)
+{
+    for (std::size_t j = 0; j < model.joints.size(); ++j)
+    {
+        if (model.joints[j].name == name)
+        {
+            return static_cast<int>(j);
+        }
+    }
+    return -1;
+}
+
+std::vector<Affine> RestGlobals(const SkinModel& model)
+{
+    std::vector<Affine> global(model.joints.size());
+    for (std::size_t j = 0; j < model.joints.size(); ++j) // parents first, as in SkinMatrices
+    {
+        const SkinJoint& joint = model.joints[j];
+        global[j] = joint.parent < 0 ? joint.localBind
+                                     : Compose(joint.localBind, global[static_cast<std::size_t>(joint.parent)]);
+    }
+    return global;
+}
+
+Affine TurnInModelSpace(const SkinModel& model, int joint, const float axis[3], float radians)
+{
+    if (joint < 0 || static_cast<std::size_t>(joint) >= model.joints.size())
+    {
+        return Affine{};
+    }
+    // a direction (w = 0) from model space into the joint's: the axis times the three turning rows of inverseBind
+    const Affine& toJoint = model.joints[static_cast<std::size_t>(joint)].inverseBind;
+    float local[3];
+    for (int c = 0; c < 3; ++c)
+    {
+        local[c] = axis[0] * toJoint.m[0][c] + axis[1] * toJoint.m[1][c] + axis[2] * toJoint.m[2][c];
+    }
+    // a scale in the bind (a figure cooked with --scale) changes the length, never the direction
+    const float length = std::sqrt(local[0] * local[0] + local[1] * local[1] + local[2] * local[2]);
+    if (length < 1.0e-6f)
+    {
+        return Affine{};
+    }
+    for (float& v : local)
+    {
+        v /= length;
+    }
+    return RotationAxis(local, radians);
+}
+
+namespace
+{
+
+// The unit axis that turns direction `from` toward direction `to` for a positive angle (their cross product): false
+// when they are parallel and no axis is defined.
+bool AxisToward(const float from[3], const float to[3], float axis[3])
+{
+    axis[0] = from[1] * to[2] - from[2] * to[1];
+    axis[1] = from[2] * to[0] - from[0] * to[2];
+    axis[2] = from[0] * to[1] - from[1] * to[0];
+    const float length = std::sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    if (length < 1.0e-6f)
+    {
+        return false;
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        axis[k] /= length;
+    }
+    return true;
+}
+
+// One arm of RelaxedPose: the upper arm down, the forearm bent forward. The bone's direction at rest is from the joint
+// to the next one down the arm, so the turn needs no knowledge of which side the arm is on or of its joint's axes.
+void RelaxArm(const SkinModel& model, const std::vector<Affine>& rest, const char* upperName, const char* lowerName,
+              const char* handName, float armDown, float elbowBend, std::vector<Affine>& turns)
+{
+    const int upper = FindJoint(model, upperName);
+    const int lower = FindJoint(model, lowerName);
+    const int hand = FindJoint(model, handName);
+    if (upper < 0 || lower < 0 || hand < 0)
+    {
+        return;
+    }
+    const auto direction = [&rest](int a, int b, float out[3]) {
+        for (int k = 0; k < 3; ++k)
+        {
+            out[k] = rest[static_cast<std::size_t>(b)].m[3][k] - rest[static_cast<std::size_t>(a)].m[3][k];
+        }
+    };
+    const float down[3] = {0.0f, -1.0f, 0.0f};
+    const float front[3] = {0.0f, 0.0f, 1.0f};
+    float bone[3];
+    float axis[3];
+    direction(upper, lower, bone);
+    if (AxisToward(bone, down, axis))
+    {
+        turns[static_cast<std::size_t>(upper)] = TurnInModelSpace(model, upper, axis, armDown);
+    }
+    // the forearm's axis is taken at rest too: the turn is in the joint's own axes, which its parent carries down
+    direction(lower, hand, bone);
+    if (AxisToward(bone, front, axis))
+    {
+        turns[static_cast<std::size_t>(lower)] = TurnInModelSpace(model, lower, axis, elbowBend);
+    }
+}
+
+} // namespace
+
+std::vector<Affine> RelaxedPose(const SkinModel& model, float armDown, float elbowBend)
+{
+    std::vector<Affine> turns(model.joints.size());
+    const std::vector<Affine> rest = RestGlobals(model);
+    RelaxArm(model, rest, "leftUpperArm", "leftLowerArm", "leftHand", armDown, elbowBend, turns);
+    RelaxArm(model, rest, "rightUpperArm", "rightLowerArm", "rightHand", armDown, elbowBend, turns);
+    return turns;
+}
+
+bool JointPlace(const SkinModel& model, const std::vector<Affine>& skin, int joint, float out[3])
+{
+    if (joint < 0 || static_cast<std::size_t>(joint) >= model.joints.size() ||
+        static_cast<std::size_t>(joint) >= skin.size())
+    {
+        return false;
+    }
+    // the place at rest times skin = place * inverseBind * global = the joint's origin times global: global's place row
+    const std::vector<Affine> rest = RestGlobals(model);
+    TransformPoint(skin[static_cast<std::size_t>(joint)], rest[static_cast<std::size_t>(joint)].m[3], out);
+    return true;
+}
+
 bool FaceCentre(const SkinFace& face, const std::vector<Affine>& skin, float out[3])
 {
     if (face.joint < 0 || static_cast<std::size_t>(face.joint) >= skin.size())

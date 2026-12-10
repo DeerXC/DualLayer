@@ -11,6 +11,8 @@
 #include "render/GpuTimer.h"
 #include "render/Models.h"
 #include "render/Overlay.h"
+#include "render/SkinModel.h"
+#include "scene/Camera.h" // Vec3
 #include "scene/Town.h"
 
 #include <memory>
@@ -39,10 +41,21 @@ struct Gpu
     SkinModel skinFigure;       ///< the test figure as read (its joints are posed on the CPU every frame)
     int skinFigureIndex = -1;   ///< its number in Models; -1: none
     float skinFigurePlace[4] = {0, 0, 0, 0}; ///< x, y, z (metres) and yaw (radians) beside the start
+    std::string playerSkinFile; ///< --player-skin: a cooked character is the traveller; empty: the CPU-built one
+    SkinModel playerSkin;       ///< that character as read
+    int playerSkinIndex = -1;   ///< its number in Models; -1: the traveller is the CPU-built figure (scene/Avatar.h)
+    std::vector<Affine> playerSkinPose; ///< its skinning matrices in the base pose (RelaxedPose), worked out at Init
+    float playerGrip[3] = {0, 0, 0};    ///< model space: where the lantern's hook hangs from its right hand in that pose
 
     /// --skin-test: the test figure sways (SwayPose) at `seconds` of the game's clock; a --skin-file character stands
     /// at rest (its own joints have no pose yet). Nothing without the flags.
     void AnimateSkinTest(float seconds);
+
+    /// --player-skin: the cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
+    /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing without the flag.
+    void PlacePlayerSkin(const Vec3& feet, float yaw, bool shown);
+    /// Where the lantern's hook is in the world for the traveller placed so (PlacePlayerSkin).
+    Vec3 PlayerGrip(const Vec3& feet, float yaw) const;
 
     bool Init(const Window& window, const Config& config, int adapter);
     /// WHY this order: every object must be released before Device::Shutdown reports leaks.

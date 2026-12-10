@@ -1120,6 +1120,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
                    feet.z}; // where the light of the lantern is: in the hand, else over the feet (first person)
     const Vec3 hand{feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
     drawn = m_guidance.AddDraw(table, drawn, kDrawCapacity, m_clock, hand);
+    bool skinShown = false; // --player-skin: the cooked traveller is seen (third person)
     if (frame.orbit)
     {
         const float travel = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
@@ -1134,7 +1135,27 @@ void TownSession::BuildDrawTable(const Frame& frame)
         {
             m_gaitPhase = town::AdvanceGait(m_gaitPhase, moved, std::max(m_gaitSpeed, speedNow));
         }
-        if (m_boom >= 0.85f)
+        if (m_boom >= 0.85f && m_gpu.playerSkinIndex >= 0)
+        {
+            // --player-skin: the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below); here only the
+            // lantern, hung from its right hand, swaying a little and trailing a run as the built one's does
+            skinShown = true;
+            if (m_lantern.Carried())
+            {
+                const Vec3 hook = m_gpu.PlayerGrip(feet, m_avatarYaw);
+                const float tilt = 0.10f * std::clamp(m_gaitSpeed / town::kSprintRef, 0.0f, 1.0f) +
+                                   0.03f * std::sin(m_clock * 1.7f);
+                Vec3 flameBase{};
+                const int before = drawn;
+                drawn = town::AddLanternModel(table, drawn, kDrawCapacity, hook, m_avatarYaw, tilt, m_clock,
+                                              &flameBase, &lanternAt);
+                if (drawn != before)
+                {
+                    drawn = town::AddFlame(table, drawn, kDrawCapacity, flameBase, m_guidance.FlameFrom(feet), m_clock);
+                }
+            }
+        }
+        else if (m_boom >= 0.85f)
         {
             const town::Flame flame = m_guidance.FlameFrom(feet);
             drawn = town::AddTownAvatar(table, drawn, kDrawCapacity, m_player, m_avatarYaw, m_gaitPhase, m_gaitSpeed,
@@ -1148,6 +1169,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
             }
         }
     }
+    m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     // the light: the lantern goes to the renderer, and a soft glow is drawn round every lamp near
     town::MovingLamps(m_lantern, lanternAt, m_movingLamps);
     m_gpu.models.SetMovingLamps(m_movingLamps);

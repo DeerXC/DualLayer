@@ -94,6 +94,10 @@ void AddMaterialTest(Models& models, const town::TownData& town)
 
 constexpr char kSkinTestFile[] = "data/test/figure.dls";
 constexpr float kSwayRadians = 0.35f; // how far each joint of the test figure sways
+// the traveller's base pose (--player-skin) until clips come: the upper arms 70 degrees down from the T-pose, so the
+// hands hang beside the thighs clear of the clothes, and the elbows a little bent, as a body at ease holds them
+constexpr float kArmDownRadians = 70.0f * 3.14159265f / 180.0f;
+constexpr float kElbowBendRadians = 12.0f * 3.14159265f / 180.0f;
 
 } // namespace
 
@@ -110,6 +114,26 @@ void Gpu::AnimateSkinTest(float seconds)
     models.SetSkinnedPose(skinFigureIndex,
                           DirectX::XMFLOAT3(skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]),
                           skinFigurePlace[3], 3u, skin);
+}
+
+void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
+{
+    if (playerSkinIndex < 0)
+    {
+        return;
+    }
+    // the pose stays the base pose; only the world matrix moves: the body's place and heading
+    models.SetSkinnedPose(playerSkinIndex, DirectX::XMFLOAT3(feet.x, feet.y, feet.z), yaw, shown ? 3u : 0u,
+                          playerSkinPose);
+}
+
+Vec3 Gpu::PlayerGrip(const Vec3& feet, float yaw) const
+{
+    // the grip in model space turned by the yaw round Y (XMMatrixRotationY: +Z goes to (sin, 0, cos)), then moved
+    const float s = std::sin(yaw);
+    const float c = std::cos(yaw);
+    return {feet.x + c * playerGrip[0] + s * playerGrip[2], feet.y + playerGrip[1],
+            feet.z - s * playerGrip[0] + c * playerGrip[2]};
 }
 
 bool Gpu::Init(const Window& window, const Config& config, int adapter)
@@ -181,6 +205,34 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             AnimateSkinTest(0.0f);
             DL_LOG_INFO("Gpu", "skin test: %zu joints, %zu vertices at %.1f %.1f %.1f", skinFigure.joints.size(),
                         skinFigure.vertices.size(), skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]);
+        }
+    }
+    // --player-skin: the cooked character is the traveller, in its base pose; read again after a lost device. A file
+    // that cannot be read leaves the CPU-built traveller, and the log says why
+    playerSkinIndex = -1;
+    if (!playerSkinFile.empty())
+    {
+        std::string skinError;
+        if (!ReadSkinModel(playerSkinFile, playerSkin, skinError))
+        {
+            DL_LOG_ERROR("Gpu", "%s; the traveller is the built one", skinError.c_str());
+        }
+        else
+        {
+            playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
+            playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
+            // the hook hangs where the fingers close: the knuckle of the middle finger, else the wrist
+            int grip = FindJoint(playerSkin, "rightMiddleProximal");
+            grip = grip >= 0 ? grip : FindJoint(playerSkin, "rightHand");
+            if (!JointPlace(playerSkin, playerSkinPose, grip, playerGrip))
+            {
+                playerGrip[0] = 0.25f; // no right hand: beside the right hip
+                playerGrip[1] = 0.8f;
+                playerGrip[2] = 0.0f;
+            }
+            DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices, the grip at %.2f %.2f %.2f",
+                        playerSkinFile.c_str(), playerSkin.joints.size(), playerSkin.vertices.size(), playerGrip[0],
+                        playerGrip[1], playerGrip[2]);
         }
     }
     return true;
