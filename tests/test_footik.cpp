@@ -1,0 +1,291 @@
+// test_footik.cpp - tests of the foot IK (src/render/FootIk.h; no window, no GPU).
+//   g++ -std=c++20 -Wall -Wextra -I src tests/test_footik.cpp src/render/FootIk.cpp src/render/SkinClip.cpp
+//       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_footik
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only footik
+// What is checked: Inverse undoes a matrix; a matrix turned into a quaternion and back is the same (also past half a
+// turn, where the trace is negative); TurnFromTo takes one direction onto another; the two-bone solve keeps both
+// bones' lengths, puts the ankle on a reachable target, takes an unreachable one at full reach on the same line, keeps
+// the knee on the side it was bent to and bends a straight leg toward the pole. On a pair of legs built in memory
+// (hips 1 m up, thigh and shin 0.45 m, the ankles 0.1 m up): flat floor leaves the pose as it was; a step under the
+// left foot lifts that ankle by the step and leaves the right; a step down lowers the hips by its depth, sets the left
+// ankle on it and bends the right knee forward with the ankle where it was; weight 0 changes nothing; over the swing
+// speed a swinging foot is left to the clip while the planted one is lifted; a landing's dip lowers the hips while
+// the ankles stay on the floor.
+// Returns 1 when a check fails.
+#include "check.h"
+#include "render/FootIk.h"
+#include "render/SkinClip.h"
+
+#include <cmath>
+#include <cstdio>
+
+namespace
+{
+
+using dl::Affine;
+
+constexpr float kPi = 3.14159265f;
+
+bool Near(float a, float b, float tolerance = 1.0e-3f)
+{
+    return std::fabs(a - b) <= tolerance;
+}
+
+bool SameMatrix(const Affine& a, const Affine& b, float tolerance = 1.0e-4f)
+{
+    for (int r = 0; r < 4; ++r)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            if (!Near(a.m[r][c], b.m[r][c], tolerance))
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+float Distance(const float a[3], const float b[3])
+{
+    return std::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+}
+
+Affine Move(float x, float y, float z)
+{
+    Affine a;
+    a.m[3][0] = x;
+    a.m[3][1] = y;
+    a.m[3][2] = z;
+    return a;
+}
+
+// hips; per side upper leg, lower leg, foot, toes. The left leg is at -X (a VRM 1.0 figure faces +Z, its left at -X).
+dl::SkinModel Legs()
+{
+    dl::SkinModel model;
+    const auto add = [&model](const char* name, int parent, float x, float y, float z) {
+        dl::SkinJoint j;
+        j.name = name;
+        j.parent = parent;
+        j.localBind = Move(x, y, z);
+        model.joints.push_back(j);
+    };
+    add("hips", -1, 0.0f, 1.0f, 0.0f);
+    add("leftUpperLeg", 0, -0.1f, 0.0f, 0.0f);
+    add("leftLowerLeg", 1, 0.0f, -0.45f, 0.0f);
+    add("leftFoot", 2, 0.0f, -0.45f, 0.0f);
+    add("leftToes", 3, 0.0f, -0.05f, 0.12f);
+    add("rightUpperLeg", 0, 0.1f, 0.0f, 0.0f);
+    add("rightLowerLeg", 5, 0.0f, -0.45f, 0.0f);
+    add("rightFoot", 6, 0.0f, -0.45f, 0.0f);
+    add("rightToes", 7, 0.0f, -0.05f, 0.12f);
+    const std::vector<Affine> rest = dl::RestGlobals(model);
+    for (std::size_t j = 0; j < model.joints.size(); ++j)
+    {
+        model.joints[j].inverseBind = dl::Inverse(rest[j]);
+    }
+    return model;
+}
+
+constexpr int kHips = 0;
+constexpr int kLeftUpper = 1;
+constexpr int kLeftLower = 2;
+constexpr int kLeftFoot = 3;
+constexpr int kRightUpper = 5;
+constexpr int kRightLower = 6;
+constexpr int kRightFoot = 7;
+
+const float* Place(const std::vector<Affine>& g, int j)
+{
+    return g[static_cast<std::size_t>(j)].m[3];
+}
+
+void CheckLengths(const std::vector<Affine>& g)
+{
+    CHECK(Near(Distance(Place(g, kLeftUpper), Place(g, kLeftLower)), 0.45f));
+    CHECK(Near(Distance(Place(g, kLeftLower), Place(g, kLeftFoot)), 0.45f));
+    CHECK(Near(Distance(Place(g, kRightUpper), Place(g, kRightLower)), 0.45f));
+    CHECK(Near(Distance(Place(g, kRightLower), Place(g, kRightFoot)), 0.45f));
+}
+
+void TestMatrices()
+{
+    const float axis[3] = {0.48f, 0.6f, 0.64f};
+    Affine a = dl::RotationAxis(axis, 0.9f);
+    a.m[3][0] = 1.0f;
+    a.m[3][1] = -2.0f;
+    a.m[3][2] = 0.5f;
+    CHECK(SameMatrix(dl::Compose(a, dl::Inverse(a)), Affine{}));
+    CHECK(SameMatrix(dl::Compose(dl::Inverse(a), a), Affine{}));
+    // to a quaternion and back, round each axis and past half a turn (the trace is then negative)
+    const float axes[4][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {0.48f, 0.6f, 0.64f}};
+    for (const auto& k : axes)
+    {
+        for (float angle : {0.3f, 2.0f, 3.0f})
+        {
+            const Affine r = dl::RotationAxis(k, angle);
+            CHECK(SameMatrix(dl::QuatToAffine(dl::AffineToQuat(r)), r));
+        }
+    }
+    // a turn from one direction onto another
+    const float from[3] = {0.0f, -1.0f, 0.2f};
+    const float to[3] = {0.3f, 0.5f, 0.8f};
+    const Affine t = dl::TurnFromTo(from, to);
+    float out[3];
+    dl::TransformPoint(t, from, out);
+    const float fl = std::sqrt(0.0f + 1.0f + 0.04f);
+    const float tl = std::sqrt(0.09f + 0.25f + 0.64f);
+    for (int k = 0; k < 3; ++k)
+    {
+        CHECK(Near(out[k] / fl, to[k] / tl));
+    }
+    const float back[3] = {0.0f, 1.0f, -0.2f};
+    dl::TransformPoint(dl::TurnFromTo(from, back), from, out);
+    CHECK(Near(out[1], 1.0f) && Near(out[2], -0.2f));
+}
+
+void TestTwoBone()
+{
+    const float hip[3] = {0.0f, 1.0f, 0.0f};
+    const float knee[3] = {0.0f, 0.56f, 0.08f}; // a little bent forward, as a clip would
+    const float ankle[3] = {0.0f, 0.1f, 0.0f};
+    const float pole[3] = {0.0f, 0.0f, 1.0f};
+    const float thigh = Distance(hip, knee);
+    const float shin = Distance(knee, ankle);
+    float k[3];
+    float a[3];
+    // reachable: the ankle on the target, both bones as long, the knee still forward
+    const float target[3] = {0.05f, 0.35f, 0.1f};
+    dl::SolveTwoBone(hip, knee, ankle, target, pole, k, a);
+    CHECK(Near(Distance(a, target), 0.0f));
+    CHECK(Near(Distance(hip, k), thigh));
+    CHECK(Near(Distance(k, a), shin));
+    CHECK(k[2] > 0.1f);
+    // out of reach: full reach on the line from the hip toward the target
+    const float far[3] = {0.0f, -1.0f, 0.0f};
+    dl::SolveTwoBone(hip, knee, ankle, far, pole, k, a);
+    CHECK(Near(Distance(hip, a), thigh + shin, 2.0e-3f));
+    CHECK(Near(a[0], 0.0f) && Near(a[2], 0.0f) && a[1] < hip[1]);
+    CHECK(Near(Distance(hip, k), thigh) && Near(Distance(k, a), shin));
+    // a knee bent back (to -Z) stays bent back
+    const float kneeBack[3] = {0.0f, 0.56f, -0.08f};
+    dl::SolveTwoBone(hip, kneeBack, ankle, target, pole, k, a);
+    CHECK(k[2] < target[2]);
+    // a straight leg bends toward the pole
+    const float straightKnee[3] = {0.0f, 0.55f, 0.0f};
+    const float near[3] = {0.0f, 0.4f, 0.0f};
+    dl::SolveTwoBone(hip, straightKnee, ankle, near, pole, k, a);
+    CHECK(k[2] > 0.1f);
+    CHECK(Near(Distance(a, near), 0.0f));
+}
+
+struct Floor
+{
+    float left = 0.0f;  ///< the floor's height where x < 0
+    float right = 0.0f; ///< where x >= 0
+};
+
+dl::FloorProbe ProbeOf(const Floor& floor)
+{
+    return [floor](float x, float, float yTop, float yBottom, float& y) {
+        y = x < 0.0f ? floor.left : floor.right;
+        return y <= yTop && y >= yBottom;
+    };
+}
+
+// The legs after Apply with the given floor, pose and settings.
+std::vector<Affine> Solve(const dl::SkinModel& model, std::vector<Affine> turns, const Floor& floor, float weight,
+                          float speed, float dip, dl::FootIk* keep = nullptr)
+{
+    dl::FootIk ik;
+    dl::FootIk& use = keep != nullptr ? *keep : ik;
+    if (keep == nullptr)
+    {
+        CHECK(use.Set(model, dl::FootIkSettings{}));
+    }
+    const float feet[3] = {0.0f, 0.0f, 0.0f};
+    use.Apply(model, turns, 0.0f, dip, weight, speed, feet, 0.0f, ProbeOf(floor), 1.0f / 60.0f);
+    return turns;
+}
+
+void TestLegs()
+{
+    const dl::SkinModel model = Legs();
+    const std::vector<Affine> rest(model.joints.size());
+    // flat floor: as it was
+    {
+        const std::vector<Affine> g = dl::PoseGlobals(model, Solve(model, rest, Floor{}, 1.0f, 0.0f, 0.0f));
+        CHECK(Near(Place(g, kLeftFoot)[1], 0.1f) && Near(Place(g, kRightFoot)[1], 0.1f));
+        CHECK(Near(Place(g, kHips)[1], 1.0f));
+    }
+    // a step 0.2 m up under the left foot: that ankle lifted, the right one and the hips where they were
+    {
+        const std::vector<Affine> g = dl::PoseGlobals(model, Solve(model, rest, Floor{0.2f, 0.0f}, 1.0f, 0.0f, 0.0f));
+        CHECK(Near(Place(g, kLeftFoot)[1], 0.3f));
+        CHECK(Near(Place(g, kLeftFoot)[0], -0.1f) && Near(Place(g, kLeftFoot)[2], 0.0f));
+        CHECK(Near(Place(g, kRightFoot)[1], 0.1f));
+        CHECK(Near(Place(g, kHips)[1], 1.0f));
+        CHECK(Place(g, kLeftLower)[2] > 0.05f); // the knee goes forward
+        CheckLengths(g);
+    }
+    // a step 0.2 m down under the left foot: the hips down by it, the left ankle on it, the right knee bent forward
+    {
+        dl::FootIk ik;
+        CHECK(ik.Set(model, dl::FootIkSettings{}));
+        const std::vector<Affine> g =
+            dl::PoseGlobals(model, Solve(model, rest, Floor{-0.2f, 0.0f}, 1.0f, 0.0f, 0.0f, &ik));
+        CHECK(Near(ik.HipsDrop(), -0.2f));
+        CHECK(Near(Place(g, kHips)[1], 0.8f));
+        CHECK(Near(Place(g, kLeftFoot)[1], -0.1f));
+        CHECK(Near(Place(g, kRightFoot)[1], 0.1f));
+        CHECK(Place(g, kRightLower)[2] > 0.1f);
+        CheckLengths(g);
+    }
+    // weight 0: nothing moves
+    {
+        const std::vector<Affine> turns = Solve(model, rest, Floor{0.2f, -0.3f}, 0.0f, 0.0f, 0.0f);
+        const std::vector<Affine> a = dl::SkinMatrices(model, turns);
+        const std::vector<Affine> b = dl::SkinMatrices(model, rest);
+        bool same = true;
+        for (std::size_t j = 0; j < a.size(); ++j)
+        {
+            same = same && SameMatrix(a[j], b[j]);
+        }
+        CHECK(same);
+    }
+    // over the swing speed: the left foot swung up in the clip is left as it is; the planted right one is lifted
+    {
+        std::vector<Affine> swung = rest;
+        const float x[3] = {1.0f, 0.0f, 0.0f};
+        swung[kLeftUpper] = dl::RotationAxis(x, -kPi / 3.0f); // the thigh forward and up: the ankle 0.45 m up
+        const std::vector<Affine> before = dl::PoseGlobals(model, swung);
+        CHECK(Place(before, kLeftFoot)[1] > 0.4f);
+        const std::vector<Affine> g = dl::PoseGlobals(model, Solve(model, swung, Floor{0.2f, 0.2f}, 1.0f, 6.0f, 0.0f));
+        CHECK(Near(Place(g, kLeftFoot)[1], Place(before, kLeftFoot)[1]));
+        CHECK(Near(Place(g, kRightFoot)[1], 0.3f));
+        // under the swing speed the swinging foot is lifted too
+        const std::vector<Affine> slow =
+            dl::PoseGlobals(model, Solve(model, swung, Floor{0.2f, 0.2f}, 1.0f, 1.0f, 0.0f));
+        CHECK(Near(Place(slow, kLeftFoot)[1], Place(before, kLeftFoot)[1] + 0.2f));
+    }
+    // a landing's dip: the hips go down, the ankles stay on the floor, the knees bend forward
+    {
+        const std::vector<Affine> g = dl::PoseGlobals(model, Solve(model, rest, Floor{}, 1.0f, 0.0f, 0.1f));
+        CHECK(Near(Place(g, kHips)[1], 0.9f));
+        CHECK(Near(Place(g, kLeftFoot)[1], 0.1f) && Near(Place(g, kRightFoot)[1], 0.1f));
+        CHECK(Place(g, kLeftLower)[2] > 0.1f && Place(g, kRightLower)[2] > 0.1f);
+        CheckLengths(g);
+    }
+}
+
+} // namespace
+
+int main()
+{
+    TestMatrices();
+    TestTwoBone();
+    TestLegs();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}

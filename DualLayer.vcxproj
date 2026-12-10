@@ -109,6 +109,8 @@
     <ClCompile Include="src\render\ModelsSkinned.cpp" />
     <ClCompile Include="src\render\SkinModel.cpp" />
     <ClCompile Include="src\render\SkinClip.cpp" />
+    <ClCompile Include="src\render\ClipStates.cpp" />
+    <ClCompile Include="src\render\FootIk.cpp" />
     <ClCompile Include="src\render\StateGuard.cpp" />
     <ClCompile Include="src\render\TextureCache.cpp" />
     <ClCompile Include="src\render\Overlay.cpp" />
@@ -142,6 +144,8 @@
     <ClInclude Include="src\render\StateGuard.h" />
     <ClInclude Include="src\render\SkinModel.h" />
     <ClInclude Include="src\render\SkinClip.h" />
+    <ClInclude Include="src\render\ClipStates.h" />
+    <ClInclude Include="src\render\FootIk.h" />
     <ClInclude Include="src\render\ByteReader.h" />
     <ClInclude Include="src\render\TextureCache.h" />
     <ClInclude Include="src\render\TextureKey.h" />

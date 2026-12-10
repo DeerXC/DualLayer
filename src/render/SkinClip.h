@@ -30,6 +30,10 @@ struct Quat
 /// The turn of `q` as a matrix for row vectors (XMMatrixRotationQuaternion), with no place.
 Affine QuatToAffine(const Quat& q);
 
+/// The turn of the matrix `a` (its 3 x 3 part, a rotation for row vectors) as a unit quaternion: the inverse of
+/// QuatToAffine, with w >= 0.
+Quat AffineToQuat(const Affine& a);
+
 /// The turn `t` (0 .. 1) of the way from a to b at an even angular speed, the short way round (slerp).
 Quat Slerp(const Quat& a, const Quat& b, float t);
 
@@ -64,8 +68,16 @@ struct ClipPose
 /// slerped, the last frame running on into the first. `jointCount` is the model's number of joints.
 ClipPose SampleClip(const SkinClip& clip, float cycle, std::size_t jointCount);
 
+/// A clip played once (the jump): the frame at `seconds` from its first frame, slerped as SampleClip, held on its last
+/// frame when the time has run past the end.
+ClipPose SampleClipOnce(const SkinClip& clip, float seconds, std::size_t jointCount);
+
 /// a to b by t (0 .. 1): every turn slerped, the rise in a straight line.
 ClipPose BlendPoses(const ClipPose& a, const ClipPose& b, float t);
+
+/// The pose as turns for SkinMatrices: every quaternion as a matrix, the rise put into the place row of the turn of
+/// the joint `hips` (-1: none), said in the hips' own axes through the turning rows of its inverseBind.
+std::vector<Affine> PoseTurns(const SkinModel& model, const ClipPose& pose, int hips);
 
 /// The speed a gait clip shows when played at its own pace (m/s): its loop's metres over its loop's seconds.
 float NaturalSpeed(const SkinClip& clip);
@@ -81,7 +93,9 @@ class ClipGait
 {
 public:
     /// Takes the clips named idle, walk, run and, when there is one, sprint for `model`; false, with `error`, when one
-    /// of the first three is missing or a gait has no length. The gaits must be faster one after the other.
+    /// of the first three is missing or a gait has no length. The gaits must be faster one after the other. The clips
+    /// of the air, jump (played once from the take-off) and fall (a loop), are kept when there are; without them the
+    /// air is a pose built in code (render/ClipStates.h).
     bool Set(const SkinModel& model, std::vector<SkinClip> clips, std::string& error);
     bool Ready() const { return m_ready; }
 
@@ -90,9 +104,15 @@ public:
     /// set down.
     void Advance(float speed, float moved, float dt);
 
-    /// The turns of every joint (for SkinMatrices) at `speed`: the two gaits shown at the shared cycle, blended by
-    /// their weights, then the idle blended in; the hips lifted by the blended rise.
+    /// The pose on the ground at `speed`: the two gaits shown at the shared cycle, blended by their weights, then the
+    /// idle blended in, with the blended rise of the hips.
+    ClipPose GroundPose(const SkinModel& model, float speed) const;
+    /// The same as turns for SkinMatrices (PoseTurns).
     std::vector<Affine> Pose(const SkinModel& model, float speed) const;
+    int Hips() const { return m_hips; }
+    /// The clips of the air; nullptr when the file has none.
+    const SkinClip* Jump() const { return m_jump.frames > 0 ? &m_jump : nullptr; }
+    const SkinClip* Fall() const { return m_fall.frames > 0 ? &m_fall : nullptr; }
 
     float Cycle() const { return m_cycle; }
     /// The own speed (m/s) of every gait, slowest first: walk, run and sprint when cooked.
@@ -108,6 +128,8 @@ public:
 
 private:
     SkinClip m_idle;
+    SkinClip m_jump;               ///< frames 0: none
+    SkinClip m_fall;               ///< frames 0: none
     std::vector<SkinClip> m_gaits; ///< walk, run, sprint (when cooked), slowest first
     std::vector<float> m_speeds;   ///< their own speeds
     std::vector<float> m_anchors;  ///< the speeds the weights are worked out at: the body's paces, else m_speeds

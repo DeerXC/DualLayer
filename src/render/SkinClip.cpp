@@ -31,6 +31,53 @@ Affine QuatToAffine(const Quat& q)
     return out;
 }
 
+Quat AffineToQuat(const Affine& a)
+{
+    // the trace of QuatToAffine is 3 - 4 (x^2 + y^2 + z^2) = 4 w^2 - 1; the differences across the diagonal give
+    // 4 w x, 4 w y, 4 w z. When w is small that divides by nearly 0, so the largest of the four is found first and
+    // the others are read against it (Shepperd's method).
+    const float(&m)[4][3] = a.m;
+    const float trace = m[0][0] + m[1][1] + m[2][2];
+    Quat q;
+    if (trace > 0.0f)
+    {
+        const float s = 2.0f * std::sqrt(1.0f + trace); // 4 w
+        q.w = 0.25f * s;
+        q.x = (m[1][2] - m[2][1]) / s;
+        q.y = (m[2][0] - m[0][2]) / s;
+        q.z = (m[0][1] - m[1][0]) / s;
+    }
+    else if (m[0][0] > m[1][1] && m[0][0] > m[2][2])
+    {
+        const float s = 2.0f * std::sqrt(1.0f + m[0][0] - m[1][1] - m[2][2]); // 4 x
+        q.x = 0.25f * s;
+        q.w = (m[1][2] - m[2][1]) / s;
+        q.y = (m[0][1] + m[1][0]) / s;
+        q.z = (m[2][0] + m[0][2]) / s;
+    }
+    else if (m[1][1] > m[2][2])
+    {
+        const float s = 2.0f * std::sqrt(1.0f + m[1][1] - m[0][0] - m[2][2]); // 4 y
+        q.y = 0.25f * s;
+        q.w = (m[2][0] - m[0][2]) / s;
+        q.x = (m[0][1] + m[1][0]) / s;
+        q.z = (m[1][2] + m[2][1]) / s;
+    }
+    else
+    {
+        const float s = 2.0f * std::sqrt(1.0f + m[2][2] - m[0][0] - m[1][1]); // 4 z
+        q.z = 0.25f * s;
+        q.w = (m[0][1] - m[1][0]) / s;
+        q.x = (m[2][0] + m[0][2]) / s;
+        q.y = (m[1][2] + m[2][1]) / s;
+    }
+    if (q.w < 0.0f)
+    {
+        q = Quat{-q.x, -q.y, -q.z, -q.w}; // the same turn
+    }
+    return q;
+}
+
 Quat Slerp(const Quat& a, const Quat& b, float t)
 {
     // the cosine of the angle between the two on the unit sphere of quaternions (half the angle of the turn between)
@@ -194,6 +241,18 @@ ClipPose SampleClip(const SkinClip& clip, float cycle, std::size_t jointCount)
     return pose;
 }
 
+ClipPose SampleClipOnce(const SkinClip& clip, float seconds, std::size_t jointCount)
+{
+    if (clip.frames <= 1)
+    {
+        return SampleClip(clip, 0.0f, jointCount);
+    }
+    // the place in frames, held at the last frame: as a cycle of the loop (SampleClip counts from the sync frame)
+    const float frames = static_cast<float>(clip.frames);
+    const float at = std::clamp(seconds * clip.fps, 0.0f, frames - 1.0f);
+    return SampleClip(clip, (at - clip.syncFrame) / frames, jointCount);
+}
+
 ClipPose BlendPoses(const ClipPose& a, const ClipPose& b, float t)
 {
     ClipPose out;
@@ -258,6 +317,10 @@ bool ClipGait::Set(const SkinModel& model, std::vector<SkinClip> clips, std::str
     };
     m_gaits.clear();
     m_speeds.clear();
+    m_jump = SkinClip{};
+    m_fall = SkinClip{};
+    take("jump", m_jump); // the air's clips are optional: a pose built in code stands in
+    take("fall", m_fall);
     if (!take("idle", m_idle))
     {
         error = "no clip called idle";
@@ -333,14 +396,13 @@ void ClipGait::Advance(float speed, float moved, float dt)
     m_cycle -= std::floor(m_cycle);
 }
 
-std::vector<Affine> ClipGait::Pose(const SkinModel& model, float speed) const
+ClipPose ClipGait::GroundPose(const SkinModel& model, float speed) const
 {
-    std::vector<Affine> turns;
+    const std::size_t joints = model.joints.size();
     if (!m_ready)
     {
-        return turns;
+        return ClipPose{std::vector<Quat>(joints), 0.0f};
     }
-    const std::size_t joints = model.joints.size();
     const std::vector<float> w = WeighGait(speed, m_anchors);
     const float idleCycle = m_idleSeconds * m_idle.fps / static_cast<float>(m_idle.frames);
     ClipPose pose = SampleClip(m_idle, idleCycle, joints);
@@ -362,19 +424,34 @@ std::vector<Affine> ClipGait::Pose(const SkinModel& model, float speed) const
         }
         pose = BlendPoses(pose, stride, a + b);
     }
-    turns.resize(joints);
-    for (std::size_t j = 0; j < joints; ++j)
+    return pose;
+}
+
+std::vector<Affine> ClipGait::Pose(const SkinModel& model, float speed) const
+{
+    if (!m_ready)
+    {
+        return {};
+    }
+    return PoseTurns(model, GroundPose(model, speed), m_hips);
+}
+
+std::vector<Affine> PoseTurns(const SkinModel& model, const ClipPose& pose, int hips)
+{
+    const std::size_t joints = model.joints.size();
+    std::vector<Affine> turns(joints);
+    for (std::size_t j = 0; j < joints && j < pose.turns.size(); ++j)
     {
         turns[j] = QuatToAffine(pose.turns[j]);
     }
-    if (m_hips >= 0)
+    if (hips >= 0 && static_cast<std::size_t>(hips) < joints)
     {
         // the rise is up in model space; the turn is in the hips' own axes, so model up is said in them by the
         // turning rows of the hips' inverse bind ((0, rise, 0) times those rows is rise times the second row)
-        const Affine& toHips = model.joints[static_cast<std::size_t>(m_hips)].inverseBind;
+        const Affine& toHips = model.joints[static_cast<std::size_t>(hips)].inverseBind;
         for (int c = 0; c < 3; ++c)
         {
-            turns[static_cast<std::size_t>(m_hips)].m[3][c] = pose.rise * toHips.m[1][c];
+            turns[static_cast<std::size_t>(hips)].m[3][c] = pose.rise * toHips.m[1][c];
         }
     }
     return turns;

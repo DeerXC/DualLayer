@@ -1,0 +1,234 @@
+// ClipStates.cpp - the states of motion and their cross-fades, and the poses built in code (render/ClipStates.h).
+#include "render/ClipStates.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace dl
+{
+
+namespace
+{
+
+// 0 .. 1 eased at both ends (3t^2 - 2t^3): a fade that starts and ends without a kink, so a limb does not start or
+// stop moving with a jolt
+float Ease(float t)
+{
+    t = std::clamp(t, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+bool IkOn(MotionState s)
+{
+    return s == MotionState::Ground || s == MotionState::Landing;
+}
+
+} // namespace
+
+bool ClipStates::Update(const MotionInput& in)
+{
+    m_airSeconds = in.grounded ? 0.0f : m_airSeconds + in.dt;
+    MotionState next = m_state;
+    if (in.clambering)
+    {
+        next = MotionState::Clamber; // from any state: the climb wins
+    }
+    else if (!in.grounded && (in.jumping || m_airSeconds >= m_s.airDelay))
+    {
+        next = MotionState::Air; // a jump at once; a fall only once it is more than the lip of a step
+    }
+    else if (in.grounded && m_state == MotionState::Air)
+    {
+        next = MotionState::Landing;
+    }
+    else if (m_state == MotionState::Landing && in.landWeight < m_s.landEnd)
+    {
+        next = MotionState::Ground;
+    }
+    else if (m_state == MotionState::Clamber)
+    {
+        next = MotionState::Ground; // the climb is over (if the body is in the air, the rule above takes it next)
+    }
+    if (next != m_state)
+    {
+        Enter(next);
+        return true;
+    }
+    m_fade = m_fadeSeconds > 0.0f ? std::min(1.0f, m_fade + in.dt / m_fadeSeconds) : 1.0f;
+    return false;
+}
+
+void ClipStates::Enter(MotionState next)
+{
+    // what is shown now is frozen as it is (also in the middle of a fade), and the new state fades in from it
+    m_ikFrom = IkWeight();
+    if (m_shownSet)
+    {
+        m_from = m_shown;
+    }
+    m_previous = m_state;
+    m_state = next;
+    m_fade = 0.0f;
+    m_fadeSeconds = next == MotionState::Landing ? m_s.landFadeSeconds : m_s.fadeSeconds;
+}
+
+ClipPose ClipStates::Blend(const ClipPose& target)
+{
+    ClipPose out = target;
+    if (m_shownSet && m_fade < 1.0f && m_from.turns.size() == target.turns.size())
+    {
+        out = BlendPoses(m_from, target, Ease(m_fade));
+    }
+    m_shown = out;
+    m_shownSet = true;
+    return out;
+}
+
+float ClipStates::IkWeight() const
+{
+    const float target = IkOn(m_state) ? 1.0f : 0.0f;
+    return m_ikFrom + (target - m_ikFrom) * Ease(m_fade);
+}
+
+float ClipStates::Dip(float landWeight) const
+{
+    // in at the landing's own fade; out over a fade when the landing gives way to the ground, so the last of the
+    // weight (under landEnd) does not drop out in one frame
+    float share = 0.0f;
+    if (m_state == MotionState::Landing)
+    {
+        share = Ease(m_fade);
+    }
+    else if (m_state == MotionState::Ground && m_previous == MotionState::Landing)
+    {
+        share = 1.0f - Ease(m_fade);
+    }
+    return std::max(0.0f, landWeight) * m_s.landingDip * share;
+}
+
+namespace
+{
+
+// The unit axis that turns direction `from` toward `to` (their cross product, as RotationAxis turns x toward y round
+// z): false when they are parallel.
+bool AxisToward(const float from[3], const float to[3], float axis[3])
+{
+    axis[0] = from[1] * to[2] - from[2] * to[1];
+    axis[1] = from[2] * to[0] - from[0] * to[2];
+    axis[2] = from[0] * to[1] - from[1] * to[0];
+    const float length = std::sqrt(axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]);
+    if (length < 1.0e-6f)
+    {
+        return false;
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        axis[k] /= length;
+    }
+    return true;
+}
+
+// Turns joint `name` by `radians` from the line of its bone at rest (toward joint `childName`) toward `toward`.
+void BendBone(const SkinModel& model, const std::vector<Affine>& rest, const char* name, const char* childName,
+              const float toward[3], float radians, std::vector<Quat>& turns)
+{
+    const int joint = FindJoint(model, name);
+    const int child = FindJoint(model, childName);
+    if (joint < 0 || child < 0 || radians == 0.0f)
+    {
+        return;
+    }
+    float bone[3];
+    for (int k = 0; k < 3; ++k)
+    {
+        bone[k] = rest[static_cast<std::size_t>(child)].m[3][k] - rest[static_cast<std::size_t>(joint)].m[3][k];
+    }
+    float axis[3];
+    if (AxisToward(bone, toward, axis))
+    {
+        // the axis is taken at rest and said in the joint's own axes, which its parent's turn carries along
+        turns[static_cast<std::size_t>(joint)] = AffineToQuat(TurnInModelSpace(model, joint, axis, radians));
+    }
+}
+
+} // namespace
+
+ClipPose BentPose(const SkinModel& model, const Bend& bend)
+{
+    ClipPose pose;
+    pose.turns.assign(model.joints.size(), Quat{});
+    const std::vector<Affine> rest = RestGlobals(model);
+    const float front[3] = {0.0f, 0.0f, 1.0f};
+    const float back[3] = {0.0f, 0.0f, -1.0f};
+    for (const char* side : {"left", "right"})
+    {
+        const std::string s = side;
+        BendBone(model, rest, (s + "UpperArm").c_str(), (s + "LowerArm").c_str(), bend.armToward, bend.armTurn,
+                 pose.turns);
+        BendBone(model, rest, (s + "LowerArm").c_str(), (s + "Hand").c_str(), front, bend.elbow, pose.turns);
+        const bool left = s == "left";
+        BendBone(model, rest, (s + "UpperLeg").c_str(), (s + "LowerLeg").c_str(), front,
+                 left ? bend.hipLeft : bend.hipRight, pose.turns);
+        BendBone(model, rest, (s + "LowerLeg").c_str(), (s + "Foot").c_str(), back,
+                 left ? bend.kneeLeft : bend.kneeRight, pose.turns);
+    }
+    return pose;
+}
+
+ClipPose AirPose(const ClipGait& gait, const SkinModel& model, float airSeconds, float vy)
+{
+    const std::size_t joints = model.joints.size();
+    // all jump above +1 m/s up, all fall under 2 m/s down: the change comes round the top of the arc
+    const float fall = std::clamp((1.0f - vy) / 3.0f, 0.0f, 1.0f);
+    ClipPose rising;
+    if (gait.Jump() != nullptr)
+    {
+        rising = SampleClipOnce(*gait.Jump(), airSeconds, joints);
+    }
+    else
+    {
+        Bend tuck; // the knees drawn up, the left a little more, the arms a little out for balance
+        tuck.armTurn = 0.96f;
+        tuck.hipLeft = 0.75f;
+        tuck.kneeLeft = 1.25f;
+        tuck.hipRight = 0.45f;
+        tuck.kneeRight = 0.95f;
+        rising = BentPose(model, tuck);
+    }
+    ClipPose falling;
+    if (gait.Fall() != nullptr)
+    {
+        const SkinClip& clip = *gait.Fall();
+        falling = SampleClip(clip, airSeconds * clip.fps / static_cast<float>(clip.frames), joints);
+    }
+    else
+    {
+        Bend reach; // the legs let down toward the ground to come, the arms out
+        reach.armTurn = 0.85f;
+        reach.hipLeft = 0.30f;
+        reach.kneeLeft = 0.45f;
+        reach.hipRight = 0.15f;
+        reach.kneeRight = 0.30f;
+        falling = BentPose(model, reach);
+    }
+    ClipPose pose = BlendPoses(rising, falling, fall);
+    pose.rise = 0.0f;
+    return pose;
+}
+
+ClipPose ClamberPose(const SkinModel& model)
+{
+    Bend climb;
+    climb.armTurn = 1.40f; // nearly the whole way from the T-pose line to up and forward
+    climb.armToward[0] = 0.0f;
+    climb.armToward[1] = 0.7071f;
+    climb.armToward[2] = 0.7071f;
+    climb.elbow = 0.30f;
+    climb.hipLeft = 1.20f;
+    climb.kneeLeft = 1.60f;
+    climb.hipRight = 0.30f;
+    climb.kneeRight = 0.40f;
+    return BentPose(model, climb);
+}
+
+} // namespace dl

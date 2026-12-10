@@ -53,6 +53,10 @@ Affine RotationAxis(const float axis[3], float radians);
 /// p * a, with p a point (w = 1).
 void TransformPoint(const Affine& a, const float p[3], float out[3]);
 
+/// The inverse of `a` (p * a * Inverse(a) = p): the 3 x 3 part inverted by its cofactors, the place row moved back
+/// through it. `a` must not flatten space (a determinant near 0 gives the identity).
+Affine Inverse(const Affine& a);
+
 struct SkinJoint
 {
     int parent = -1;        ///< -1: a root; always smaller than the joint's own index
@@ -94,6 +98,10 @@ bool ReadSkinModel(const std::string& path, SkinModel& out, std::string& error);
 
 /// The same from bytes already in memory (the tests build files in memory).
 bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std::string& error);
+
+/// Every joint in model space for a pose: global(j) = turn(j) * localBind(j) * global(parent), parents first; the
+/// turns as SkinMatrices takes them.
+std::vector<Affine> PoseGlobals(const SkinModel& model, const std::vector<Affine>& turns);
 
 /// The skinning matrix of every joint (see the header comment) for a pose: `turns[j]` turns joint j in its own axes;
 /// a pose shorter than the joints leaves the rest at rest, and an empty pose is the bind pose.

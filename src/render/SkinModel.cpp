@@ -25,6 +25,40 @@ Affine Compose(const Affine& a, const Affine& b)
     return out;
 }
 
+Affine Inverse(const Affine& a)
+{
+    // the inverse of the 3 x 3 part: its cofactors, transposed, over the determinant
+    const float(&m)[4][3] = a.m;
+    Affine out;
+    out.m[0][0] = m[1][1] * m[2][2] - m[1][2] * m[2][1];
+    out.m[0][1] = m[0][2] * m[2][1] - m[0][1] * m[2][2];
+    out.m[0][2] = m[0][1] * m[1][2] - m[0][2] * m[1][1];
+    out.m[1][0] = m[1][2] * m[2][0] - m[1][0] * m[2][2];
+    out.m[1][1] = m[0][0] * m[2][2] - m[0][2] * m[2][0];
+    out.m[1][2] = m[0][2] * m[1][0] - m[0][0] * m[1][2];
+    out.m[2][0] = m[1][0] * m[2][1] - m[1][1] * m[2][0];
+    out.m[2][1] = m[0][1] * m[2][0] - m[0][0] * m[2][1];
+    out.m[2][2] = m[0][0] * m[1][1] - m[0][1] * m[1][0];
+    const float det = m[0][0] * out.m[0][0] + m[0][1] * out.m[1][0] + m[0][2] * out.m[2][0];
+    if (std::fabs(det) < 1.0e-12f)
+    {
+        return Affine{};
+    }
+    for (int r = 0; r < 3; ++r)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            out.m[r][c] /= det;
+        }
+    }
+    // p a = q  =>  p = (q - place) A^-1 = q A^-1 - place A^-1: the new place row is -place times the inverse
+    for (int c = 0; c < 3; ++c)
+    {
+        out.m[3][c] = -(m[3][0] * out.m[0][c] + m[3][1] * out.m[1][c] + m[3][2] * out.m[2][c]);
+    }
+    return out;
+}
+
 Affine RotationAxis(const float axis[3], float radians)
 {
     // Rodrigues' formula, written for row vectors: m[r][c] = cos d(rc) + (1 - cos) k(r) k(c) + sin e(rcl) k(l), the
@@ -209,17 +243,26 @@ bool ReadSkinModel(const std::string& path, SkinModel& out, std::string& error)
     return true;
 }
 
-std::vector<Affine> SkinMatrices(const SkinModel& model, const std::vector<Affine>& turns)
+std::vector<Affine> PoseGlobals(const SkinModel& model, const std::vector<Affine>& turns)
 {
     const std::size_t count = model.joints.size();
     std::vector<Affine> global(count);
-    std::vector<Affine> skin(count);
     for (std::size_t j = 0; j < count; ++j) // parents come first, so global(parent) is ready
     {
         const SkinJoint& joint = model.joints[j];
         const Affine local = j < turns.size() ? Compose(turns[j], joint.localBind) : joint.localBind;
         global[j] = joint.parent < 0 ? local : Compose(local, global[static_cast<std::size_t>(joint.parent)]);
-        skin[j] = Compose(joint.inverseBind, global[j]);
+    }
+    return global;
+}
+
+std::vector<Affine> SkinMatrices(const SkinModel& model, const std::vector<Affine>& turns)
+{
+    const std::vector<Affine> global = PoseGlobals(model, turns);
+    std::vector<Affine> skin(global.size());
+    for (std::size_t j = 0; j < global.size(); ++j)
+    {
+        skin[j] = Compose(model.joints[j].inverseBind, global[j]);
     }
     return skin;
 }

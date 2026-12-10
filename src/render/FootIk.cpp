@@ -1,0 +1,322 @@
+// FootIk.cpp - two-bone IK that sets the feet on the floor under them (render/FootIk.h).
+#include "render/FootIk.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace dl
+{
+
+namespace
+{
+
+float Dot(const float a[3], const float b[3])
+{
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+float Length(const float a[3])
+{
+    return std::sqrt(Dot(a, a));
+}
+
+void Sub(const float a[3], const float b[3], float out[3])
+{
+    for (int k = 0; k < 3; ++k)
+    {
+        out[k] = a[k] - b[k];
+    }
+}
+
+void Cross(const float a[3], const float b[3], float out[3])
+{
+    out[0] = a[1] * b[2] - a[2] * b[1];
+    out[1] = a[2] * b[0] - a[0] * b[2];
+    out[2] = a[0] * b[1] - a[1] * b[0];
+}
+
+// `v` without its part along the unit `u`, made unit; false when nothing is left
+bool Perpendicular(const float v[3], const float u[3], float out[3])
+{
+    const float along = Dot(v, u);
+    for (int k = 0; k < 3; ++k)
+    {
+        out[k] = v[k] - along * u[k];
+    }
+    const float length = Length(out);
+    if (length < 1.0e-5f)
+    {
+        return false;
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        out[k] /= length;
+    }
+    return true;
+}
+
+// The turn `r` (through the origin) made to turn round the point `p` instead: p' = (p - c) r + c
+Affine AboutPoint(const Affine& r, const float p[3])
+{
+    Affine out = r;
+    for (int c = 0; c < 3; ++c)
+    {
+        out.m[3][c] = p[c] - (p[0] * r.m[0][c] + p[1] * r.m[1][c] + p[2] * r.m[2][c]);
+    }
+    return out;
+}
+
+// The turn of joint j (in its own axes, as the pose holds it) that gives it `global` in model space:
+// global = turn * localBind * global(parent)  =>  turn = global * (localBind * global(parent))^-1
+void SetGlobal(const SkinModel& model, const std::vector<Affine>& globals, int j, const Affine& global,
+               std::vector<Affine>& turns)
+{
+    const SkinJoint& joint = model.joints[static_cast<std::size_t>(j)];
+    const Affine above = joint.parent < 0 ? joint.localBind
+                                          : Compose(joint.localBind, globals[static_cast<std::size_t>(joint.parent)]);
+    turns[static_cast<std::size_t>(j)] = Compose(global, Inverse(above));
+}
+
+float Ease(float t)
+{
+    t = std::clamp(t, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+} // namespace
+
+void SolveTwoBone(const float a[3], const float b[3], const float c[3], const float target[3], const float pole[3],
+                  float knee[3], float ankle[3])
+{
+    float ab[3];
+    float bc[3];
+    float at[3];
+    Sub(b, a, ab);
+    Sub(c, b, bc);
+    Sub(target, a, at);
+    const float thigh = Length(ab);
+    const float shin = Length(bc);
+    // the line from the hip toward the target (toward the ankle as it is, for a target on the hip itself)
+    float u[3];
+    float dist = Length(at);
+    if (dist < 1.0e-6f)
+    {
+        Sub(c, a, at);
+        dist = Length(at);
+    }
+    if (dist < 1.0e-6f || thigh < 1.0e-6f || shin < 1.0e-6f)
+    {
+        for (int k = 0; k < 3; ++k)
+        {
+            knee[k] = b[k];
+            ankle[k] = c[k];
+        }
+        return;
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        u[k] = at[k] / dist;
+    }
+    // the bones reach from |thigh - shin| (folded) to thigh + shin (straight); a target out of reach is taken at the
+    // nearest reach on the same line (a hair inside it, so the knee keeps a side to bend to)
+    const float reach = std::clamp(dist, std::fabs(thigh - shin) + 1.0e-4f, thigh + shin - 1.0e-4f);
+    // the law of cosines in the triangle hip - knee - ankle, with sides thigh, shin and reach: the angle at the hip
+    // between the line to the ankle and the thigh is  cos A = (thigh^2 + reach^2 - shin^2) / (2 thigh reach)
+    const float cosA = std::clamp((thigh * thigh + reach * reach - shin * shin) / (2.0f * thigh * reach), -1.0f, 1.0f);
+    const float sinA = std::sqrt(1.0f - cosA * cosA);
+    // the side the knee goes to: where it was off the line (the clip's bend), else the pole
+    float v[3];
+    if (!Perpendicular(ab, u, v) && !Perpendicular(pole, u, v))
+    {
+        const float x[3] = {1.0f, 0.0f, 0.0f};
+        const float y[3] = {0.0f, 1.0f, 0.0f};
+        Perpendicular(std::fabs(u[0]) < 0.9f ? x : y, u, v);
+    }
+    for (int k = 0; k < 3; ++k)
+    {
+        knee[k] = a[k] + thigh * (cosA * u[k] + sinA * v[k]);
+        ankle[k] = a[k] + reach * u[k];
+    }
+}
+
+Affine TurnFromTo(const float from[3], const float to[3])
+{
+    float axis[3];
+    Cross(from, to, axis);
+    const float sinLength = Length(axis); // |from| |to| sin(angle)
+    const float cosLength = Dot(from, to); // |from| |to| cos(angle)
+    if (sinLength < 1.0e-8f)
+    {
+        if (cosLength >= 0.0f)
+        {
+            return Affine{}; // the same direction
+        }
+        // opposite: half a turn round any axis across them
+        const float x[3] = {1.0f, 0.0f, 0.0f};
+        const float y[3] = {0.0f, 1.0f, 0.0f};
+        float n[3];
+        const float fromLength = std::max(Length(from), 1.0e-8f);
+        const float f[3] = {from[0] / fromLength, from[1] / fromLength, from[2] / fromLength};
+        Perpendicular(std::fabs(f[0]) < 0.9f ? x : y, f, n);
+        return RotationAxis(n, 3.14159265f);
+    }
+    for (float& k : axis)
+    {
+        k /= sinLength;
+    }
+    // RotationAxis turns x toward y round z = x cross y for a positive angle: so round from x to, from goes toward to
+    return RotationAxis(axis, std::atan2(sinLength, cosLength));
+}
+
+bool FootIk::Set(const SkinModel& model, const FootIkSettings& settings)
+{
+    m_s = settings;
+    m_ready = false;
+    m_first = true;
+    m_lift[0] = m_lift[1] = 0.0f;
+    m_drop = 0.0f;
+    m_hips = FindJoint(model, "hips");
+    const std::vector<Affine> rest = RestGlobals(model);
+    const char* sides[2] = {"left", "right"};
+    for (int k = 0; k < 2; ++k)
+    {
+        const std::string s = sides[k];
+        Leg& leg = m_legs[k];
+        leg.upper = FindJoint(model, (s + "UpperLeg").c_str());
+        leg.lower = FindJoint(model, (s + "LowerLeg").c_str());
+        leg.foot = FindJoint(model, (s + "Foot").c_str());
+        leg.toes = FindJoint(model, (s + "Toes").c_str()); // -1: the floor is looked for under the ankle alone
+        if (leg.upper < 0 || leg.lower < 0 || leg.foot < 0)
+        {
+            return false;
+        }
+        leg.restAnkle = rest[static_cast<std::size_t>(leg.foot)].m[3][1];
+    }
+    m_ready = m_hips >= 0;
+    return m_ready;
+}
+
+void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float rise, float dip, float weight, float speed,
+                   const float feet[3], float yaw, const FloorProbe& probe, float dt)
+{
+    if (!m_ready || turns.size() < model.joints.size())
+    {
+        return;
+    }
+    weight = std::clamp(weight, 0.0f, 1.0f);
+    std::vector<Affine> g = PoseGlobals(model, turns);
+    // model space to the world, on the ground (XMMatrixRotationY, as Gpu::PlayerGrip): +Z goes to (sin, 0, cos)
+    const float s = std::sin(yaw);
+    const float c = std::cos(yaw);
+    const float footEase = dt > 0.0f && m_s.footSeconds > 0.0f ? 1.0f - std::exp(-dt / m_s.footSeconds) : 1.0f;
+    const float hipsEase = dt > 0.0f && m_s.hipsSeconds > 0.0f ? 1.0f - std::exp(-dt / m_s.hipsSeconds) : 1.0f;
+    // over swingSpeed the swinging foot is left to the clip; the change is spread over half a metre a second
+    const float swing = std::clamp((speed - m_s.swingSpeed) / 0.5f, 0.0f, 1.0f);
+    float clipAnkle[2][3];
+    float w[2];
+    for (int k = 0; k < 2; ++k)
+    {
+        const Leg& leg = m_legs[k];
+        const float* ankle = g[static_cast<std::size_t>(leg.foot)].m[3];
+        for (int i = 0; i < 3; ++i)
+        {
+            clipAnkle[k][i] = ankle[i];
+        }
+        // 1. the floor under the foot: the higher of the floor under the ankle and under the toes, so neither the
+        //    heel nor the ball of the foot goes into a step
+        bool found = false;
+        float floor = 0.0f;
+        const int points[2] = {leg.foot, leg.toes};
+        for (int point : points)
+        {
+            if (point < 0 || !probe)
+            {
+                continue;
+            }
+            const float* p = g[static_cast<std::size_t>(point)].m[3];
+            const float x = feet[0] + c * p[0] + s * p[2];
+            const float z = feet[2] - s * p[0] + c * p[2];
+            float y = 0.0f;
+            if (probe(x, z, feet[1] + m_s.reachUp + 0.05f, feet[1] - m_s.reachDown - 0.05f, y) && (!found || y > floor))
+            {
+                floor = y;
+                found = true;
+            }
+        }
+        const float want = found ? std::clamp(floor - feet[1], -m_s.reachDown, m_s.reachUp) : 0.0f;
+        m_lift[k] = m_first ? want : m_lift[k] + (want - m_lift[k]) * footEase;
+        // how planted the foot is in the clip: its ankle near its height at rest
+        const float over = ankle[1] - leg.restAnkle;
+        const float planted = 1.0f - Ease((over - m_s.plantedUnder) / (m_s.swingOver - m_s.plantedUnder));
+        w[k] = weight * (1.0f - swing + swing * planted);
+    }
+    // 2. the hips go down by the lower foot's drop, so that leg can reach its floor; then by the landing's dip
+    const float dropWant = std::max(-m_s.hipsDropMax, std::min({0.0f, w[0] * m_lift[0], w[1] * m_lift[1]}));
+    m_drop = m_first ? dropWant : m_drop + (dropWant - m_drop) * hipsEase;
+    m_first = false;
+    const Affine& toHips = model.joints[static_cast<std::size_t>(m_hips)].inverseBind;
+    for (int col = 0; col < 3; ++col)
+    {
+        turns[static_cast<std::size_t>(m_hips)].m[3][col] = (rise + m_drop - dip) * toHips.m[1][col];
+    }
+    g = PoseGlobals(model, turns);
+    // 3. each leg: the ankle from where the lowered hips put it toward the clip's ankle on its own floor, by its weight
+    const float pole[3] = {0.0f, 0.0f, 1.0f}; // a straight leg bends its knee forward, the model's front
+    for (int k = 0; k < 2; ++k)
+    {
+        const Leg& leg = m_legs[k];
+        const float* now = g[static_cast<std::size_t>(leg.foot)].m[3];
+        float target[3];
+        for (int i = 0; i < 3; ++i)
+        {
+            const float full = clipAnkle[k][i] + (i == 1 ? m_lift[k] : 0.0f);
+            target[i] = now[i] + (full - now[i]) * w[k];
+        }
+        float gap[3];
+        Sub(target, now, gap);
+        if (Length(gap) < 1.0e-5f)
+        {
+            continue; // already there (no weight, flat ground)
+        }
+        const Affine footTurn = g[static_cast<std::size_t>(leg.foot)]; // its turn in the model, kept
+        float hip[3];
+        float knee[3];
+        float ankle[3];
+        float newKnee[3];
+        float newAnkle[3];
+        for (int i = 0; i < 3; ++i)
+        {
+            hip[i] = g[static_cast<std::size_t>(leg.upper)].m[3][i];
+            knee[i] = g[static_cast<std::size_t>(leg.lower)].m[3][i];
+            ankle[i] = now[i];
+        }
+        SolveTwoBone(hip, knee, ankle, target, pole, newKnee, newAnkle);
+        // the thigh turns round the hip so its bone points at the new knee
+        float from[3];
+        float to[3];
+        Sub(knee, hip, from);
+        Sub(newKnee, hip, to);
+        SetGlobal(model, g, leg.upper,
+                  Compose(g[static_cast<std::size_t>(leg.upper)], AboutPoint(TurnFromTo(from, to), hip)), turns);
+        g = PoseGlobals(model, turns);
+        // the shin turns round the knee so its bone points at the new ankle
+        const float* kneeNow = g[static_cast<std::size_t>(leg.lower)].m[3];
+        const float* ankleNow = g[static_cast<std::size_t>(leg.foot)].m[3];
+        Sub(ankleNow, kneeNow, from);
+        Sub(newAnkle, kneeNow, to);
+        float pivot[3] = {kneeNow[0], kneeNow[1], kneeNow[2]};
+        SetGlobal(model, g, leg.lower,
+                  Compose(g[static_cast<std::size_t>(leg.lower)], AboutPoint(TurnFromTo(from, to), pivot)), turns);
+        g = PoseGlobals(model, turns);
+        // the foot keeps the turn the clip gave it in the model (the sole as the clip set it), at the new ankle
+        Affine foot = footTurn;
+        for (int i = 0; i < 3; ++i)
+        {
+            foot.m[3][i] = g[static_cast<std::size_t>(leg.foot)].m[3][i];
+        }
+        SetGlobal(model, g, leg.foot, foot, turns);
+        g = PoseGlobals(model, turns);
+    }
+}
+
+} // namespace dl
