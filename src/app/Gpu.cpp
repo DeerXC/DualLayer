@@ -254,8 +254,9 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             playerGait = ClipGait{};
             if (ReadSkinClips(clipFile, playerSkin, clips, clipError) && playerGait.Set(playerSkin, clips, clipError))
             {
-                DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s", clipFile.c_str(),
-                            playerGait.WalkSpeed(), playerGait.RunSpeed());
+                const std::vector<float>& own = playerGait.GaitSpeeds();
+                DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s, sprint %s", clipFile.c_str(),
+                            own[0], own[1], own.size() > 2 ? std::to_string(own[2]).substr(0, 4).c_str() : "none");
             }
             else
             {

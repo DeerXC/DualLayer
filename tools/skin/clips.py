@@ -7,7 +7,8 @@ Use:    1. .\\tools\\blender.ps1 -Script tools/skin/clipdump.py -ScriptArgs buil
            (Blender reads the FBX files and writes their bones as numbers: tools/skin/clipdump.py)
         2. python tools/skin/clips.py build/skin/player.dls build/skin/clips build/skin/player.dla
         The clips and the cooked file stay out of the repository (Mixamo's terms; decided 2026-12-10).
-Clips:  CLIPS below names the three the game blends (idle, walk, run) and the file each is read from.
+Clips:  CLIPS below names the clips the game blends (idle, walk, run, and a sprint when Sprint.fbx is there: save
+        Mixamo's sprint, In Place, Without Skin, 30 fps, under that name) and the file each is read from.
 
 The retarget (both skeletons rest in a T-pose; their joints' axes differ):
     A Mixamo bone and the VRM joint it drives (JOINT_MAP) have different axes at rest, so a local rotation cannot be
@@ -55,7 +56,9 @@ import cook  # noqa: E402
 
 MAGIC, VERSION = b"DLCL", 1
 NAME_BYTES = 32
-CLIPS = (("idle", "Breathing Idle", False), ("walk", "Standard Walk", True), ("run", "Running", True))  # name, file, gait
+# name, file, is a gait, may be missing
+CLIPS = (("idle", "Breathing Idle", False, False), ("walk", "Standard Walk", True, False), ("run", "Running", True, False),
+         ("sprint", "Sprint", True, True))
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
 BLENDER_TO_GAME = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])   # column vectors: p' = C p
 
@@ -271,8 +274,11 @@ def main():
     args = ap.parse_args()
     joints = cook.read_dls(args.character)["joints"]
     clips = []
-    for name, stem, is_gait in CLIPS:
+    for name, stem, is_gait, optional in CLIPS:
         path = pathlib.Path(args.dumps) / (stem + ".json")
+        if not path.exists() and optional:
+            print("clips: no %s (%s); the game runs faster in the run instead" % (name, path.name))
+            continue
         if not path.exists():
             raise ClipError("%s: missing (run tools/skin/clipdump.py first)" % path)
         c = cook_clip(joints, json.loads(path.read_text()), is_gait)

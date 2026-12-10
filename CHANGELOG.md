@@ -49,6 +49,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **--player-skin: a cooked VRoid character is the traveller, in a base pose with the arms down, at the body's feet and heading** (2026-12-10, ARCHITECTURE Skinned characters, src/app/Gpu.cpp)
 - **The traveller made in VRoid; motion as clips under layers of code** (2026-12-10, DESIGN 6.7)
 - **Clips for the traveller: Mixamo idle, walk and run retargeted offline, slerped, blended by speed, the cycle moved by the metres walked** (2026-12-10, ARCHITECTURE Skinned characters, tools/skin/clips.py, src/render/SkinClip.h)
+- **Three paces: walk (Ctrl turns it on and off), jog, sprint (Shift); an optional sprint clip** (2026-12-10, docs/BUILD.md Keys, src/scene/Player.h, src/render/SkinClip.h)
 - **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)

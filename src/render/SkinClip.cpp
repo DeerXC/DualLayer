@@ -211,22 +211,33 @@ float NaturalSpeed(const SkinClip& clip)
     return clip.frames > 0 ? clip.loopMetres * clip.fps / static_cast<float>(clip.frames) : 0.0f;
 }
 
-GaitWeights WeighGait(float speed, float walkSpeed, float runSpeed)
+std::vector<float> WeighGait(float speed, const std::vector<float>& gaitSpeeds)
 {
-    GaitWeights w;
-    if (speed <= 0.0f || walkSpeed <= 0.0f)
+    const std::size_t n = gaitSpeeds.size();
+    std::vector<float> w(n + 1, 0.0f);
+    if (n == 0 || speed <= 0.0f || gaitSpeeds[0] <= 0.0f)
     {
-        return w; // all idle
-    }
-    if (speed < walkSpeed)
-    {
-        w.walk = speed / walkSpeed;
-        w.idle = 1.0f - w.walk;
+        w[0] = 1.0f; // all idle
         return w;
     }
-    w.idle = 0.0f;
-    w.run = runSpeed > walkSpeed ? std::clamp((speed - walkSpeed) / (runSpeed - walkSpeed), 0.0f, 1.0f) : 1.0f;
-    w.walk = 1.0f - w.run;
+    if (speed < gaitSpeeds[0])
+    {
+        w[1] = speed / gaitSpeeds[0]; // the idle gives way to the slowest gait
+        w[0] = 1.0f - w[1];
+        return w;
+    }
+    for (std::size_t i = 0; i + 1 < n; ++i)
+    {
+        if (speed < gaitSpeeds[i + 1])
+        {
+            // between two gaits' own speeds: a straight line from the slower to the faster
+            const float t = (speed - gaitSpeeds[i]) / (gaitSpeeds[i + 1] - gaitSpeeds[i]);
+            w[1 + i] = 1.0f - t;
+            w[2 + i] = t;
+            return w;
+        }
+    }
+    w[n] = 1.0f; // past the fastest gait's own speed: all of it
     return w;
 }
 
@@ -243,17 +254,37 @@ bool ClipGait::Set(const SkinModel& model, std::vector<SkinClip> clips, std::str
                 return true;
             }
         }
-        error = std::string("no clip called ") + name;
         return false;
     };
-    if (!take("idle", m_idle) || !take("walk", m_walk) || !take("run", m_run))
+    m_gaits.clear();
+    m_speeds.clear();
+    if (!take("idle", m_idle))
     {
+        error = "no clip called idle";
         return false;
     }
-    if (!(m_walk.loopMetres > 0.0f) || !(m_run.loopMetres > 0.0f))
+    for (const char* name : {"walk", "run", "sprint"})
     {
-        error = "walk and run need the length of their loop";
-        return false;
+        SkinClip gait;
+        if (!take(name, gait))
+        {
+            if (std::string(name) == "sprint")
+            {
+                break; // the sprint is optional: without it the run turns faster
+            }
+            error = std::string("no clip called ") + name;
+            return false;
+        }
+        const float speed = NaturalSpeed(gait);
+        if (!(gait.loopMetres > 0.0f) || (!m_speeds.empty() && !(speed > m_speeds.back())))
+        {
+            error = std::string("the ") + name + " needs the length of its loop, faster than the gait before";
+            m_gaits.clear();
+            m_speeds.clear();
+            return false;
+        }
+        m_gaits.push_back(std::move(gait));
+        m_speeds.push_back(speed);
     }
     m_hips = FindJoint(model, "hips");
     m_cycle = 0.0f;
@@ -269,12 +300,17 @@ void ClipGait::Advance(float speed, float moved, float dt)
         return;
     }
     m_idleSeconds += dt;
-    // the loop of the gait shown: the walk's and the run's metres mixed as their weights, so that the cycle turns
-    // exactly once while the body moves that far and a foot on the ground keeps its place
-    const GaitWeights w = WeighGait(speed, WalkSpeed(), RunSpeed());
-    const float gait = w.walk + w.run;
-    const float runShare = gait > 0.0f ? w.run / gait : 0.0f;
-    const float loop = m_walk.loopMetres * (1.0f - runShare) + m_run.loopMetres * runShare;
+    // the loop of the gait shown: the metres of the gaits shown mixed as their weights, so that the cycle turns exactly
+    // once while the body moves that far and a foot on the ground keeps its place (standing: the walk's loop)
+    const std::vector<float> w = WeighGait(speed, m_speeds);
+    float gait = 0.0f;
+    float loop = 0.0f;
+    for (std::size_t i = 0; i < m_gaits.size(); ++i)
+    {
+        gait += w[1 + i];
+        loop += w[1 + i] * m_gaits[i].loopMetres;
+    }
+    loop = gait > 0.0f ? loop / gait : m_gaits[0].loopMetres;
     m_cycle += moved / loop;
     m_cycle -= std::floor(m_cycle);
 }
@@ -287,16 +323,26 @@ std::vector<Affine> ClipGait::Pose(const SkinModel& model, float speed) const
         return turns;
     }
     const std::size_t joints = model.joints.size();
-    const GaitWeights w = WeighGait(speed, WalkSpeed(), RunSpeed());
+    const std::vector<float> w = WeighGait(speed, m_speeds);
     const float idleCycle = m_idleSeconds * m_idle.fps / static_cast<float>(m_idle.frames);
     ClipPose pose = SampleClip(m_idle, idleCycle, joints);
-    const float gait = w.walk + w.run;
-    if (gait > 0.0f)
+    // at most two gaits have weight, side by side: the first with weight and the one after it
+    std::size_t first = 0;
+    while (first < m_gaits.size() && w[1 + first] <= 0.0f)
     {
-        // walk and run at the same cycle (both start at the left foot's strike), then the idle under them
-        const ClipPose stride =
-            BlendPoses(SampleClip(m_walk, m_cycle, joints), SampleClip(m_run, m_cycle, joints), w.run / gait);
-        pose = BlendPoses(pose, stride, gait);
+        ++first;
+    }
+    if (first < m_gaits.size())
+    {
+        const float a = w[1 + first];
+        const float b = first + 1 < m_gaits.size() ? w[2 + first] : 0.0f;
+        ClipPose stride = SampleClip(m_gaits[first], m_cycle, joints);
+        if (b > 0.0f)
+        {
+            // both start at the left foot's strike, so they are in step at the same cycle
+            stride = BlendPoses(stride, SampleClip(m_gaits[first + 1], m_cycle, joints), b / (a + b));
+        }
+        pose = BlendPoses(pose, stride, a + b);
     }
     turns.resize(joints);
     for (std::size_t j = 0; j < joints; ++j)

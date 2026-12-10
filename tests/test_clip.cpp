@@ -7,7 +7,8 @@
 // in memory for the test figure (data/test/figure.dls) read back, a track of a joint the model lacks is left out, and a
 // wrong mark, a file cut short, counts larger than the file and bytes left over are refused with the output unchanged;
 // sampling slerps between the two frames round the cycle, starts at the sync frame and runs from the last frame into
-// the first; the weights of idle, walk and run sum to 1 and change as the speed passes the clips' own speeds; the cycle
+// the first; the weights of idle and the gaits (walk, run, an optional sprint) sum to 1, at most two gaits at once, and change as
+// the speed passes the clips' own speeds; a sprint slower than the run is refused; the cycle
 // turns once while the body moves the loop's metres and stands still while the body does; a clip at rest gives the
 // bind pose, and its rise lifts the hips straight up in model space.
 // Returns 1 when a check fails.
@@ -198,23 +199,38 @@ void TestSample(const dl::SkinModel& model)
 
 void TestWeights()
 {
-    const float walk = 1.4f;
-    const float run = 4.0f;
-    const dl::GaitWeights still = dl::WeighGait(0.0f, walk, run);
-    CHECK(Near(still.idle, 1) && Near(still.walk, 0) && Near(still.run, 0));
-    const dl::GaitWeights slow = dl::WeighGait(0.7f, walk, run);
-    CHECK(Near(slow.idle, 0.5f) && Near(slow.walk, 0.5f) && Near(slow.run, 0));
-    const dl::GaitWeights atWalk = dl::WeighGait(walk, walk, run);
-    CHECK(Near(atWalk.idle, 0) && Near(atWalk.walk, 1) && Near(atWalk.run, 0));
-    const dl::GaitWeights between = dl::WeighGait(2.7f, walk, run);
-    CHECK(Near(between.walk, 0.5f) && Near(between.run, 0.5f));
-    const dl::GaitWeights sprint = dl::WeighGait(6.7f, walk, run);
-    CHECK(Near(sprint.run, 1) && Near(sprint.walk, 0) && Near(sprint.idle, 0));
-    bool sums = true;
-    for (float v = 0.0f; v < 8.0f; v += 0.1f)
+    const std::vector<float> two = {1.4f, 4.0f};          // walk, run
+    const std::vector<float> three = {1.4f, 4.0f, 7.0f};  // walk, run, sprint
+    const auto is = [](const std::vector<float>& w, std::vector<float> want)
     {
-        const dl::GaitWeights w = dl::WeighGait(v, walk, run);
-        sums = sums && Near(w.idle + w.walk + w.run, 1.0f) && w.idle >= 0 && w.walk >= 0 && w.run >= 0;
+        bool same = w.size() == want.size();
+        for (std::size_t i = 0; same && i < w.size(); ++i)
+        {
+            same = Near(w[i], want[i]);
+        }
+        return same;
+    };
+    CHECK(is(dl::WeighGait(0.0f, two), {1, 0, 0}));
+    CHECK(is(dl::WeighGait(0.7f, two), {0.5f, 0.5f, 0}));
+    CHECK(is(dl::WeighGait(1.4f, two), {0, 1, 0}));
+    CHECK(is(dl::WeighGait(2.7f, two), {0, 0.5f, 0.5f}));
+    CHECK(is(dl::WeighGait(6.7f, two), {0, 0, 1}));             // no sprint: all run
+    CHECK(is(dl::WeighGait(5.5f, three), {0, 0, 0.5f, 0.5f}));  // run gives way to the sprint
+    CHECK(is(dl::WeighGait(9.0f, three), {0, 0, 0, 1}));
+    CHECK(is(dl::WeighGait(1.0f, {}), {1}));                    // no gaits: idle
+    bool sums = true;
+    for (float v = 0.0f; v < 9.0f; v += 0.1f)
+    {
+        const std::vector<float> w = dl::WeighGait(v, three);
+        float total = 0.0f;
+        int shown = 0;
+        for (std::size_t i = 0; i < w.size(); ++i)
+        {
+            total += w[i];
+            sums = sums && w[i] >= 0.0f;
+            shown += i > 0 && w[i] > 0.0f ? 1 : 0;
+        }
+        sums = sums && Near(total, 1.0f) && shown <= 2;
     }
     CHECK(sums);
 }
@@ -232,7 +248,7 @@ void TestGait(const dl::SkinModel& model)
     std::string error;
     dl::ClipGait gait;
     CHECK(dl::ParseSkinClips(file.bytes, model, clips, error) && gait.Set(model, clips, error));
-    CHECK(Near(gait.WalkSpeed(), 1.5f) && Near(gait.RunSpeed(), 4.5f));
+    CHECK(gait.GaitSpeeds().size() == 2 && Near(gait.GaitSpeeds()[0], 1.5f) && Near(gait.GaitSpeeds()[1], 4.5f));
 
     // standing in the idle at rest: the bind pose, every skinning matrix the identity
     const std::vector<Affine> skin = dl::SkinMatrices(model, gait.Pose(model, 0.0f));
@@ -258,6 +274,28 @@ void TestGait(const dl::SkinModel& model)
     gait.Advance(0.0f, 0.0f, 0.5f);
     CHECK(Near(gait.Cycle(), 0.5f, 1.0e-3f));
 
+    // with a sprint clip (6 m in 0.8 s: 7.5 m/s) the sprint's loop sets the pace past its speed: 6 m a cycle
+    ClipFile withSprint;
+    withSprint.Header(4);
+    withSprint.Clip("idle", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
+    withSprint.Clip("walk", 30, {"leftUpperArm"}, 1.5f, 0.0f, x, 0.05f, 0.0f);
+    withSprint.Clip("run", 20, {"leftUpperArm"}, 3.0f, 0.0f, x, -0.05f, 0.0f);
+    withSprint.Clip("sprint", 24, {"leftUpperArm"}, 6.0f, 0.0f, x, 0.02f, 0.0f);
+    dl::ClipGait fast;
+    CHECK(dl::ParseSkinClips(withSprint.bytes, model, clips, error) && fast.Set(model, clips, error));
+    CHECK(fast.GaitSpeeds().size() == 3 && Near(fast.GaitSpeeds()[2], 7.5f));
+    fast.Advance(9.0f, 1.5f, 0.2f);
+    CHECK(Near(fast.Cycle(), 0.25f, 1.0e-3f));
+    // a sprint slower than the run is refused
+    ClipFile slowSprint;
+    slowSprint.Header(4);
+    slowSprint.Clip("idle", 10, {"spine"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
+    slowSprint.Clip("walk", 30, {"leftUpperArm"}, 1.5f, 0.0f, x, 0.05f, 0.0f);
+    slowSprint.Clip("run", 20, {"leftUpperArm"}, 3.0f, 0.0f, x, -0.05f, 0.0f);
+    slowSprint.Clip("sprint", 30, {"leftUpperArm"}, 2.0f, 0.0f, x, 0.02f, 0.0f);
+    dl::ClipGait wrong;
+    CHECK(dl::ParseSkinClips(slowSprint.bytes, model, clips, error) && !wrong.Set(model, clips, error) && !wrong.Ready());
+
     std::vector<dl::SkinClip> none;
     dl::ClipGait empty;
     CHECK(!empty.Set(model, none, error) && !empty.Ready() && empty.Pose(model, 1.0f).empty());
@@ -270,7 +308,7 @@ void TestRise(const dl::SkinModel& model)
     file.Header(3);
     file.Clip("idle", 2, {"hips"}, 0.0f, 0.0f, z, 0.0f, 0.0f);
     file.Clip("walk", 2, {"hips"}, 1.0f, 0.0f, z, 0.0f, 0.0f);
-    file.Clip("run", 2, {"hips"}, 1.0f, 0.0f, z, 0.0f, 0.0f);
+    file.Clip("run", 2, {"hips"}, 2.0f, 0.0f, z, 0.0f, 0.0f); // faster than the walk, as Set asks
     // the idle's rise: -0.05 m in both frames
     const std::size_t riseAt = 12 + 52 + 32; // the first frame's rise of the first clip
     const float drop = -0.05f;
