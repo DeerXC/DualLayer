@@ -45,6 +45,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Skin file reader and the pose on the CPU: joints into skinning matrices** (2026-12-10, src/render/SkinModel.h)
 - **GPU skinning: a joint palette in a constant buffer, skinned shadows, and --skin-test** (2026-12-10, ARCHITECTURE Skinned characters, src/render/ModelsSkinned.cpp)
 - **Character light: the town's stepped sun on the texture, a rim of its own, the face lit as a sphere** (2026-12-10, DESIGN 6.7, ARCHITECTURE Skinned characters, shaders/models.hlsl PSCharacter)
+- **--skin-file: a cooked character stands at rest in the place of the test figure** (2026-12-10, ARCHITECTURE Skinned characters, src/main.cpp)
 - **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)
