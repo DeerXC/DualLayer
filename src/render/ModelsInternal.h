@@ -81,6 +81,8 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
     DirectX::XMFLOAT4 lanternEdge; // rgb: the colour of the edge of the circle of the lantern (linear), a: unused
     DirectX::XMFLOAT4 styleCharacter; // x: the colour a character's texture keeps, y: the sky in its shade, z: the least edge, w: unused
+    DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
+    DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
 };
 
 struct ObjectConstants

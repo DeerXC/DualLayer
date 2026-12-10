@@ -266,6 +266,13 @@ class Models
         m_lantern = DirectX::XMFLOAT4(centre.x, centre.y, centre.z, radius > 0.0f ? radius : 0.0f);
     }
 
+    /// Where the traveller's feet are, for the contact shadow on the ground under them (DESIGN 6.7; [lighting]
+    /// character_contact_*). shown false (first person, no figure drawn): no contact shadow.
+    void SetContactShadow(const DirectX::XMFLOAT3& feet, bool shown)
+    {
+        m_contact = DirectX::XMFLOAT4(feet.x, feet.y, feet.z, shown ? 1.0f : 0.0f);
+    }
+
     /// True while a ripple runs (the switch guard does not refuse on top of a ripple).
     bool LayerSwitching() const
     {
@@ -427,6 +434,7 @@ class Models
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
     std::array<Theme, 2> m_themes; // [0] = layer A, [1] = layer B (set by Init, changed by LoadThemes)
     DirectX::XMFLOAT4 m_lantern = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the circle of the lantern; w 0: none
+    DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
     std::array<GpuMesh, 2> m_waterBatch;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped

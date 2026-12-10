@@ -1,7 +1,7 @@
 // frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
 //               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
 //               (shaders/rain_drops.hlsl, shaders/rain.hlsl), so that they cannot disagree about a register.
-// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 544 and 1040 bytes),
+// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 592 and 1040 bytes),
 //               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
 // Needs:        shaders/common.hlsli first (the matrices are row-major).
 #ifndef DL_FRAME_HLSLI
@@ -51,6 +51,8 @@ cbuffer Frame : register(b0)
     float4 lanternEdge;     // rgb: the colour of the edge of the circle of the lantern, linear ([lighting] lantern_edge_r ..), a: unused
     float4 styleCharacter;  // x: how much of its own colour a character's texture keeps (character_saturation), y: the sky's colour
                             // in its shade (character_sky_fill), z: the least edge of a step of its sun, a cosine (character_terminator), w: unused
+    float4 contact;         // xyz: the feet of the traveller (world), w: the radius of their contact shadow in metres (0: none: first person, no figure)
+    float4 contactShape;    // x: its strength, y: its soft edge, z: its stretch away from the sun, w: the height it fades over ([lighting] character_contact_*)
 };
 
 cbuffer Lamps : register(b2)

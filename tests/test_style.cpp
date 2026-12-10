@@ -338,6 +338,36 @@ void TestSun()
     CHECK(Near3(CharacterSkyFill(skyShade, 0.0f, 0.5f), skyShade * 0.5f, 1.0e-6f));
     CHECK(Near3(CharacterSkyFill(skyShade, 0.0f, 0.0f), float3(0, 0, 0), 0.0f));
     CHECK(Near3(CharacterSkyFill(skyShade, 0.25f, 1.0f), skyShade * 0.75f, 1.0e-6f));
+
+    // the contact shadow under the feet (ContactShade): all of the strength at the feet, none past the radius, only
+    // falling outward, none on a wall or a jump's height away, and stretched away from the light with its near end kept
+    const float3 none3(0, 0, 0);
+    const float3 east(1, 0, 0); // away from the light: +x
+    CHECK(ContactShade(none3, 1.0f, none3, 0.0f, 0.6f, 0.7f, 0.0f, 0.6f) == 0.0f);
+    CHECK(ContactShade(none3, 1.0f, none3, 0.35f, 0.0f, 0.7f, 0.0f, 0.6f) == 0.0f);
+    CHECK(std::fabs(ContactShade(none3, 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) - 0.6f) < 1.0e-6f);
+    CHECK(ContactShade(float3(0.36f, 0, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) == 0.0f);
+    float contactBefore = 1.0f;
+    bool contactFalling = true;
+    for (int i = 0; i <= 20; ++i)
+    {
+        const float c = ContactShade(float3(0.0f, 0.0f, 0.02f * i), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f);
+        contactFalling = contactFalling && c <= contactBefore;
+        contactBefore = c;
+    }
+    CHECK(contactFalling);
+    CHECK(ContactShade(float3(0.1f, 0, 0), 0.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) == 0.0f); // a wall
+    CHECK(ContactShade(float3(0.1f, -0.6f, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) == 0.0f); // a jump
+    CHECK(ContactShade(float3(0.1f, -0.3f, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) <
+          ContactShade(float3(0.1f, 0.0f, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f));
+    // stretched by 1: it reaches 1.5 radii away from the light, still ends one radius toward it, keeps its width
+    CHECK(ContactShade(float3(0.5f, 0, 0), 1.0f, east, 0.35f, 0.6f, 0.7f, 1.0f, 0.6f) > 0.0f);
+    CHECK(ContactShade(float3(0.5f, 0, 0), 1.0f, east, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f) == 0.0f);
+    CHECK(ContactShade(float3(-0.36f, 0, 0), 1.0f, east, 0.35f, 0.6f, 0.7f, 1.0f, 0.6f) == 0.0f);
+    CHECK(ContactShade(float3(0.35f, 0, 0.36f), 1.0f, east, 0.35f, 0.6f, 0.7f, 1.0f, 0.6f) == 0.0f);
+    // the light overhead (no direction on the ground): round, whatever the stretch
+    CHECK(ContactShade(float3(0.2f, 0, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 2.0f, 0.6f) ==
+          ContactShade(float3(0.2f, 0, 0), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f));
 }
 
 // ---- 3. a surface

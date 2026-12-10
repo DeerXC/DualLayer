@@ -245,6 +245,9 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     std::memcpy(&frame.styleArt, style.art, sizeof(style.art));
     std::memcpy(&frame.lanternEdge, style.edge, sizeof(style.edge));
     std::memcpy(&frame.styleCharacter, style.character, sizeof(style.character));
+    // the contact shadow under the traveller's feet (6.7): its radius is 0 when no figure is drawn, so the shader skips it
+    frame.contact = XMFLOAT4(m_contact.x, m_contact.y, m_contact.z, m_contact.w > 0.0f ? m_lighting.contactRadius : 0.0f);
+    std::memcpy(&frame.contactShape, style.contact, sizeof(style.contact));
     // the rain of B (6.11): the stone is wet, the sky overcast and the fog thicker; A and the plain view are as they
     // were, and so is the circle of the lantern in B (drawn with the frame of A)
     const RainWet wet = MakeWet(m_rain, themeLayer, m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f));

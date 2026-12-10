@@ -768,7 +768,7 @@ float4 PSMain(VSOut input) : SV_Target
 
     // a sky above and a ground below: a surface that looks up gets more light than one that looks down, and a face turned away from the light is dark but not black
     const float occlusion = input.uv.x >= 0.0 ? artMap.Sample(artSampler, input.uv).r : 1.0;
-    const float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * occlusion;
+    float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * occlusion;
     const float diffuse = saturate(dot(n, l));
     // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
     const float wetness = RainWetness(n.y, styleMore.z) * (1.0 - saturate(input.knobs.w));
@@ -783,12 +783,20 @@ float4 PSMain(VSOut input) : SV_Target
         sun = ShadowAt(input.worldPosition, n, diffuse) * CloudShade(input.worldPosition, l, time, style.cloud);
     }
     sun *= lerp(1.0, occlusion, styleArt.x);
+    // the contact shadow under the traveller's feet (6.7): the sun, the sky and the lamps are taken by one amount, so
+    // what is left is the sky's colour; contact.w (the radius) is 0 in first person and the light stays as it was
+    const float3 lightFlat = float3(-l.x, 0.0, -l.z);
+    const float3 away = dot(lightFlat, lightFlat) > 0.0025 ? normalize(lightFlat) : float3(0.0, 0.0, 0.0);
+    const float open = 1.0 - ContactShade(input.worldPosition - contact.xyz, n.y, away, contact.w, contactShape.x,
+                                          contactShape.y, contactShape.z, contactShape.w);
+    sun *= open;
     if (view == 3)
     {
         return float4(sun, sun, sun, 1.0);
     }
     LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z, styleLight.y);
-    lamps.diffuse *= occlusion;
+    lamps.diffuse *= occlusion * open;
+    skyLight *= open;
     // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side. The city has less rim than what keeps its own colour.
     const float rimScale = input.tone.a > 0.5 ? styleToon.w : 1.0;
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, input.knobs.w, lamps.diffuse, lamps.specular, rimScale, style);

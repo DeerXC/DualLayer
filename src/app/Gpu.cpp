@@ -158,6 +158,8 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
 
 void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
 {
+    // the contact shadow on the ground under the feet (DESIGN 6.7): only while a figure is drawn
+    models.SetContactShadow(DirectX::XMFLOAT3(feet.x, feet.y, feet.z), shown && playerSkinIndex >= 0);
     if (playerSkinIndex < 0)
     {
         return;

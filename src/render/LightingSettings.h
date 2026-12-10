@@ -90,6 +90,11 @@ struct LightingSettings
     float characterSaturation = 0.6f; ///< 0 .. 1: how much of its own colour a character's texture keeps (CharacterAlbedo); an amount
     float characterSkyFill = 0.5f;    ///< 0 .. 1: the sky's own colour added where the sun misses a character (CharacterSkyFill)
     float characterTerminator = 0.12f; ///< UNITS: cosine to the sun: the least width of the edge of a step on a character (0: as the town)
+    float contactRadius = 0.35f;   ///< UNITS: metres: the radius of the contact shadow under the traveller's feet (0: none)
+    float contactStrength = 0.75f; ///< 0 .. 1: how much of the light it takes at its middle (ContactShade)
+    float contactSoftness = 0.6f;  ///< 0.05 .. 1: the part of the radius its edge fades over (1: a gradient from the middle)
+    float contactStretch = 0.0f;   ///< 0 .. 3: how much longer it is away from the sun or the moon (0: a round disc)
+    float contactFade = 0.6f;      ///< UNITS: metres: the height above or below the feet over which it fades (a jump, a step)
     float lanternEdge[3] = {1.0f, 0.72f, 0.36f}; ///< linear: the warm edge of the circle of the lantern
 };
 
@@ -167,6 +172,7 @@ struct StyleConstants
     float art[4];      ///< x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
     float edge[4];     ///< rgb: the colour of the edge of the circle of the lantern (linear), a: unused
     float character[4]; ///< x: the colour a character's texture keeps, y: the sky in its shade, z: the least edge of a step, w: unused
+    float contact[4];   ///< x: the strength of the contact shadow, y: its soft edge, z: its stretch, w: the height it fades over
 };
 
 inline float LightingClamp(float v, float lo, float hi, float fallback)
@@ -246,6 +252,11 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.characterSaturation = LightingClamp(in.characterSaturation, 0.0f, 1.0f, d.characterSaturation);
     s.characterSkyFill = LightingClamp(in.characterSkyFill, 0.0f, 1.0f, d.characterSkyFill);
     s.characterTerminator = LightingClamp(in.characterTerminator, 0.0f, 0.5f, d.characterTerminator);
+    s.contactRadius = LightingClamp(in.contactRadius, 0.0f, 2.0f, d.contactRadius);
+    s.contactStrength = LightingClamp(in.contactStrength, 0.0f, 1.0f, d.contactStrength);
+    s.contactSoftness = LightingClamp(in.contactSoftness, 0.05f, 1.0f, d.contactSoftness); // never 0: smoothstep needs an edge
+    s.contactStretch = LightingClamp(in.contactStretch, 0.0f, 3.0f, d.contactStretch);
+    s.contactFade = LightingClamp(in.contactFade, 0.05f, 3.0f, d.contactFade);
     for (int i = 0; i < 3; ++i)
     {
         s.lanternEdge[i] = LightingClamp(in.lanternEdge[i], 0.0f, 4.0f, d.lanternEdge[i]);
@@ -314,6 +325,11 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.characterSaturation = c.GetFloat("lighting", "character_saturation", d.characterSaturation);
     s.characterSkyFill = c.GetFloat("lighting", "character_sky_fill", d.characterSkyFill);
     s.characterTerminator = c.GetFloat("lighting", "character_terminator", d.characterTerminator);
+    s.contactRadius = c.GetFloat("lighting", "character_contact_radius", d.contactRadius);
+    s.contactStrength = c.GetFloat("lighting", "character_contact_strength", d.contactStrength);
+    s.contactSoftness = c.GetFloat("lighting", "character_contact_softness", d.contactSoftness);
+    s.contactStretch = c.GetFloat("lighting", "character_contact_stretch", d.contactStretch);
+    s.contactFade = c.GetFloat("lighting", "character_contact_fade", d.contactFade);
     s.lanternEdge[0] = c.GetFloat("lighting", "lantern_edge_r", d.lanternEdge[0]);
     s.lanternEdge[1] = c.GetFloat("lighting", "lantern_edge_g", d.lanternEdge[1]);
     s.lanternEdge[2] = c.GetFloat("lighting", "lantern_edge_b", d.lanternEdge[2]);
@@ -375,6 +391,11 @@ inline StyleConstants MakeStyle(const LightingSettings& in, int layer, bool plai
     c.character[0] = 1.0f + (s.characterSaturation - 1.0f) * k;
     c.character[1] = s.characterSkyFill * k;
     c.character[2] = s.characterTerminator * k;
+    // a shadow, not an amount of the style: the plain view keeps it, as it keeps the shadow of the sun
+    c.contact[0] = s.contactStrength;
+    c.contact[1] = s.contactSoftness;
+    c.contact[2] = s.contactStretch;
+    c.contact[3] = s.contactFade;
     return c;
 }
 

@@ -263,6 +263,34 @@ float3 CharacterSkyFill(float3 sky, float litAmount, float fill)
     return sky * (fill * (1.0f - saturate(litAmount)));
 }
 
+// The contact shadow of the traveller (docs/DESIGN.md 6.7): how much of the light (0 .. 1) a point of the ground loses
+// near the feet, where the shadow map is too coarse to show the body standing on it. `offset` is the point minus the
+// feet (metres), `ny` the y of its normal, `away` the unit direction on the ground away from the sun or the moon
+// (0, 0, 0 when the light is overhead: then it is round). Its shape is an ellipse in the ground plane: `radius` across,
+// (1 + stretch) times that along `away`, its centre moved along `away` so that its near end stays at the feet. Its
+// edge fades over the outer `softness` of it (smoothstep of the elliptical distance), only on what faces up (a wall
+// or a step's riser keeps its light), and it fades over `fade` metres above or below the feet (a jump lifts it away).
+// The caller multiplies the light by 1 minus it, so what is left is the sky's own colour, never black (6.3).
+// 0 when the radius or the strength is 0.
+float ContactShade(float3 offset, float ny, float3 away, float radius, float strength, float softness, float stretch,
+                   float fade)
+{
+    if (radius <= 0.0f || strength <= 0.0f)
+    {
+        return 0.0f;
+    }
+    const float s = dot(away, away) > 0.5f ? stretch : 0.0f;
+    const float flat2 = (offset.x * offset.x + offset.z * offset.z) / (radius * radius); // squared distance on the ground, in radii
+    const float along = dot(float3(offset.x, 0.0f, offset.z), away) / radius;
+    const float across2 = max(flat2 - along * along, 0.0f);
+    const float a = (along - s) / (1.0f + s); // along the long axis, from its centre, in its own half-length
+    const float r = sqrt(a * a + across2);    // 1 on the edge of the ellipse
+    const float disc = 1.0f - smoothstep(1.0f - softness, 1.0f, r);
+    const float up = smoothstep(0.5f, 0.8f, ny);
+    const float level = 1.0f - smoothstep(0.0f, fade, abs(offset.y));
+    return strength * disc * up * level;
+}
+
 // The stone of the city painted by hand: large soft blotches in value and in hue (patches of about 10 m; on a wall they are tall, like
 // stains where the rain runs), and the damp of the foot of the town (`lowMist`, 0 .. 1: how near the water the point is, from the
 // shader's LowMist): darker and cooler. Returns the new albedo; a `wash` and a `damp` of 0 give it back as it was.
