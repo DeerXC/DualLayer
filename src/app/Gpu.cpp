@@ -116,15 +116,42 @@ void Gpu::AnimateSkinTest(float seconds)
                           skinFigurePlace[3], 3u, skin);
 }
 
-void Gpu::AnimatePlayerSkin(float speed, float moved, float dt, const std::vector<float>& paces)
+void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
 {
     if (playerSkinIndex < 0 || !playerGait.Ready())
     {
         return;
     }
-    playerGait.SetPaces(paces); // every frame: a pace changed in the config (F5) is followed at once
-    playerGait.Advance(speed, moved, dt);
-    playerSkinPose = SkinMatrices(playerSkin, playerGait.Pose(playerSkin, speed));
+    playerGait.SetPaces(m.paces); // every frame: a pace changed in the config (F5) is followed at once
+    playerGait.Advance(m.speed, m.moved, m.dt);
+    // the base layer: the state's pose, cross-faded from what was shown (DESIGN 6.7, Motion in layers)
+    MotionInput in;
+    in.grounded = m.grounded;
+    in.jumping = m.jumping;
+    in.clambering = m.clambering;
+    in.landWeight = m.landWeight;
+    in.dt = m.dt;
+    playerStates.Update(in);
+    ClipPose target;
+    switch (playerStates.State())
+    {
+    case MotionState::Air:
+        target = AirPose(playerGait, playerSkin, playerStates.AirSeconds(), m.verticalSpeed);
+        break;
+    case MotionState::Clamber:
+        target = ClamberPose(playerSkin);
+        break;
+    default: // the ground and a landing (whose dip is put on the hips by the foot IK)
+        target = playerGait.GroundPose(playerSkin, m.speed);
+        break;
+    }
+    const ClipPose pose = playerStates.Blend(target);
+    std::vector<Affine> turns = PoseTurns(playerSkin, pose, playerGait.Hips());
+    // the first layer over it: the feet on the floor under them
+    const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
+    playerFeet.Apply(playerSkin, turns, pose.rise, playerStates.Dip(m.landWeight), playerStates.IkWeight(), m.speed,
+                     feet, m.yaw, m.floor, m.dt);
+    playerSkinPose = SkinMatrices(playerSkin, turns);
     JointPlace(playerSkin, playerSkinPose, playerGripJoint, playerGrip); // false (no hand): the grip stays where it was
 }
 
@@ -256,8 +283,28 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             if (ReadSkinClips(clipFile, playerSkin, clips, clipError) && playerGait.Set(playerSkin, clips, clipError))
             {
                 const std::vector<float>& own = playerGait.GaitSpeeds();
-                DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s, sprint %s", clipFile.c_str(),
-                            own[0], own[1], own.size() > 2 ? std::to_string(own[2]).substr(0, 4).c_str() : "none");
+                DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s, sprint %s; air: %s", clipFile.c_str(),
+                            own[0], own[1], own.size() > 2 ? std::to_string(own[2]).substr(0, 4).c_str() : "none",
+                            playerGait.Jump() != nullptr && playerGait.Fall() != nullptr ? "jump and fall clips"
+                            : playerGait.Jump() != nullptr || playerGait.Fall() != nullptr ? "one clip, one pose in code"
+                                                                                           : "poses in code");
+                // the states and the foot IK: [motion] in the config
+                MotionSettings motion;
+                motion.fadeSeconds = config.GetFloat("motion", "fade_seconds", motion.fadeSeconds);
+                motion.landFadeSeconds = config.GetFloat("motion", "land_fade_seconds", motion.landFadeSeconds);
+                motion.airDelay = config.GetFloat("motion", "air_delay", motion.airDelay);
+                motion.landingDip = config.GetFloat("motion", "landing_dip", motion.landingDip);
+                playerStates = ClipStates{};
+                playerStates.SetSettings(motion);
+                FootIkSettings ik;
+                ik.reachUp = config.GetFloat("motion", "ik_reach_up", ik.reachUp);
+                ik.reachDown = config.GetFloat("motion", "ik_reach_down", ik.reachDown);
+                ik.hipsDropMax = config.GetFloat("motion", "ik_hips_drop_max", ik.hipsDropMax);
+                ik.swingSpeed = config.GetFloat("motion", "ik_swing_speed", ik.swingSpeed);
+                if (!playerFeet.Set(playerSkin, ik))
+                {
+                    DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");
+                }
             }
             else
             {

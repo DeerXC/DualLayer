@@ -11,6 +11,8 @@
 #include "render/GpuTimer.h"
 #include "render/Models.h"
 #include "render/Overlay.h"
+#include "render/ClipStates.h"
+#include "render/FootIk.h"
 #include "render/SkinClip.h"
 #include "render/SkinModel.h"
 #include "scene/Camera.h" // Vec3
@@ -47,6 +49,8 @@ struct Gpu
     int playerSkinIndex = -1;   ///< its number in Models; -1: the traveller is the CPU-built figure (scene/Avatar.h)
     std::vector<Affine> playerSkinPose; ///< its skinning matrices: the base pose (RelaxedPose) from Init, the clips' each frame
     ClipGait playerGait;        ///< its clips (the .dla beside the .dls, tools/skin/clips.py); not Ready: the base pose
+    ClipStates playerStates;    ///< ground, air, landing, clamber, and the cross-fades between them ([motion])
+    FootIk playerFeet;          ///< the feet set on the floor under them after the clips ([motion] ik_*)
     int playerGripJoint = -1;   ///< the joint the lantern hangs from (the right hand's grip); -1: none
     float playerGrip[3] = {0, 0, 0};    ///< model space: where the lantern's hook hangs from its right hand in that pose
 
@@ -54,11 +58,26 @@ struct Gpu
     /// at rest (its own joints have no pose yet). Nothing without the flags.
     void AnimateSkinTest(float seconds);
 
-    /// --player-skin with clips: moves the clips on by `dt` seconds and the `moved` metres of the body on the ground,
-    /// poses the traveller in them blended at its ground `speed` (m/s), and moves the grip with its right hand. Call it
-    /// before PlayerGrip and PlacePlayerSkin. Nothing without the flag or without clips (the base pose stays).
-    /// `paces`: the body's walk, jog and sprint (m/s), each shown as its own clip (ClipGait::SetPaces).
-    void AnimatePlayerSkin(float speed, float moved, float dt, const std::vector<float>& paces);
+    /// What the traveller's body did this frame (scene/Player.h), for AnimatePlayerSkin.
+    struct PlayerMotion
+    {
+        float speed = 0.0f;         ///< UNITS: m/s on the ground (held in the air)
+        float moved = 0.0f;         ///< UNITS: metres moved on the ground this frame (0 in the air)
+        float dt = 0.0f;            ///< UNITS: seconds
+        std::vector<float> paces;   ///< the body's walk, jog and sprint (m/s), each shown as its own clip
+        bool grounded = true;
+        bool jumping = false;
+        bool clambering = false;
+        float verticalSpeed = 0.0f; ///< UNITS: m/s, up
+        float landWeight = 0.0f;    ///< 0 .. 1
+        Vec3 feet{};                ///< where the model stands (the shown feet)
+        float yaw = 0.0f;           ///< its heading (as PlacePlayerSkin)
+        FloorProbe floor;           ///< the floor of the town under a point (the foot IK)
+    };
+    /// --player-skin with clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
+    /// cross-faded from the last, sets the feet on the floor (render/FootIk.h), and moves the grip with the right hand.
+    /// Call it before PlayerGrip and PlacePlayerSkin. Nothing without the flag or without clips (the base pose stays).
+    void AnimatePlayerSkin(const PlayerMotion& motion);
     /// --player-skin: the cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
     /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing without the flag.
     void PlacePlayerSkin(const Vec3& feet, float yaw, bool shown);

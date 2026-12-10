@@ -1141,10 +1141,30 @@ void TownSession::BuildDrawTable(const Frame& frame)
         {
             m_gaitPhase = town::AdvanceGait(m_gaitPhase, moved, std::max(m_gaitSpeed, speedNow));
         }
-        // --player-skin with clips: the clips move on by the same metres on the ground (none in the air)
-        const Player::Settings& pace = m_player.GetSettings();
-        m_gpu.AnimatePlayerSkin(m_gaitSpeed, m_player.Grounded() ? moved : 0.0f, frame.dt,
-                                {pace.strollSpeed, pace.walkSpeed, pace.walkSpeed * pace.sprintMultiplier});
+        // --player-skin with clips: the clips move on by the same metres on the ground (none in the air); the speed the
+        // gaits are weighed at is held in the air, so a landing comes down in the stride it left with
+        if (m_gpu.playerSkinIndex >= 0)
+        {
+            const Player::Settings& pace = m_player.GetSettings();
+            m_skinSpeed = m_player.Grounded() ? m_gaitSpeed : m_skinSpeed;
+            Gpu::PlayerMotion motion;
+            motion.speed = m_skinSpeed;
+            motion.moved = m_player.Grounded() ? moved : 0.0f;
+            motion.dt = frame.dt;
+            motion.paces = {pace.strollSpeed, pace.walkSpeed, pace.walkSpeed * pace.sprintMultiplier};
+            motion.grounded = m_player.Grounded();
+            motion.jumping = m_player.Jumping();
+            motion.clambering = m_player.Clambering();
+            motion.verticalSpeed = m_player.VerticalSpeed();
+            motion.landWeight = m_player.LandWeight();
+            motion.feet = feet;
+            motion.yaw = m_avatarYaw;
+            const int layer = m_gpu.models.CollisionLayer();
+            motion.floor = [this, layer](float x, float z, float yTop, float yBottom, float& y) {
+                return m_moments.FloorAt(x, z, yTop, yBottom, layer, y);
+            };
+            m_gpu.AnimatePlayerSkin(motion);
+        }
         if (m_boom >= 0.85f && m_gpu.playerSkinIndex >= 0)
         {
             // --player-skin: the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below); here only the

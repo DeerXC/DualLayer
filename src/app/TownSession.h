@@ -175,6 +175,7 @@ class TownSession
     float m_avatarYaw = 0.0f;
     float m_gaitPhase = 0.0f; ///< the gait in cycles, 0 .. 1 (scene/Avatar.h: AdvanceGait)
     float m_gaitSpeed = 0.0f; ///< UNITS: m/s, the speed on the ground that the figure runs at (smoothed)
+    float m_skinSpeed = 0.0f; ///< UNITS: m/s, the speed the cooked traveller's gaits are weighed at: m_gaitSpeed, held in the air
     town::TravellerMesh m_figure; ///< the mesh of the figure of this frame (given to the renderer: Models::SetFigure)
     float m_boom = 0.0f; ///< UNITS: metres, how far the camera is behind the body now
 
