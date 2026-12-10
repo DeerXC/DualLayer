@@ -1,6 +1,8 @@
 // SkinModel.cpp - reads the cooker's skin file and works out the pose (render/SkinModel.h).
 #include "render/SkinModel.h"
 
+#include "render/ByteReader.h"
+
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -65,56 +67,11 @@ static_assert(static_cast<int>(Shading::Town) == 0 && static_cast<int>(Shading::
 constexpr std::size_t kNameBytes = 32;    // tools/skin/cook.py NAME_BYTES
 constexpr std::size_t kTextureBytes = 96; // TEXTURE_BYTES
 
-/// Reads little-endian values one after another; `ok` turns false at the first read past the end.
-struct Reader
-{
-    const std::vector<std::uint8_t>& bytes;
-    std::size_t at = 0;
-    bool ok = true;
-
-    void Raw(void* out, std::size_t size)
-    {
-        if (!ok || bytes.size() - at < size)
-        {
-            ok = false;
-            std::memset(out, 0, size);
-            return;
-        }
-        std::memcpy(out, bytes.data() + at, size); // the game runs on little-endian x64, as the file is written
-        at += size;
-    }
-    std::uint32_t U32()
-    {
-        std::uint32_t v = 0;
-        Raw(&v, sizeof(v));
-        return v;
-    }
-    float F32()
-    {
-        float v = 0;
-        Raw(&v, sizeof(v));
-        return v;
-    }
-    std::string Text(std::size_t size)
-    {
-        std::string s(size, '\0');
-        Raw(s.data(), size);
-        s.resize(std::strlen(s.c_str())); // up to the first zero
-        return s;
-    }
-    Affine Matrix()
-    {
-        Affine a;
-        Raw(a.m, sizeof(a.m));
-        return a;
-    }
-};
-
 } // namespace
 
 bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std::string& error)
 {
-    Reader read{bytes};
+    ByteReader read{bytes};
     char magic[4] = {};
     read.Raw(magic, sizeof(magic));
     const std::uint32_t version = read.U32();
