@@ -1,0 +1,180 @@
+"""Tests of the clip cooker (tools/skin/clips.py), from the project root:  python -m unittest discover -s tools/skin/tests
+
+They build a small source skeleton (as clipdump.py writes it, in Blender's space, scaled as the FBX importer leaves
+it) and a small target skeleton (as cook.read_dls returns it) whose joints have other axes than the source's: a clip
+at rest gives no turn and no rise; a world turn of a source bone gives the target joint the same world turn whatever
+its own axes; Blender's left (+X) is the game's left (-X) and its front (-Y) the game's front (+Z); a quaternion turns
+back into the same rotation (as DirectXMath reads it); the speed of a sliding foot is measured; a repeated last frame
+is dropped; the file reads back as written.
+"""
+import pathlib
+import sys
+import tempfile
+import unittest
+
+import numpy as np
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import clips  # noqa: E402
+
+C = clips.BLENDER_TO_GAME
+
+
+def turn_about(axis, degrees):
+    """A rotation for row vectors round a unit axis (any handedness consistent with rows_of)."""
+    a = np.radians(degrees) / 2.0
+    q = np.append(np.array(axis, float) * np.sin(a), np.cos(a))
+    return clips.rows_of(q / np.linalg.norm(q))
+
+
+def blender_matrix(rows, place, scale=0.01):
+    """The Blender world matrix (column vectors, scaled as the importer's centimetres) whose rotation_rows is `rows`
+    and whose game_point is `place`."""
+    m = np.eye(4)
+    m[:3, :3] = C.T @ rows.T @ C * scale
+    m[:3, 3] = C.T @ np.array(place, float)
+    return m.tolist()
+
+
+# the target: hips at 1 m, a left leg of two 0.45 m bones; each joint with turned axes of its own (as VRoid's)
+TARGET = [("hips", -1, (0.0, 1.0, 0.0), turn_about((0, 1, 0), 30)),
+          ("leftUpperLeg", 0, (-0.1, 1.0, 0.0), turn_about((1, 0, 0), 50)),
+          ("leftLowerLeg", 1, (-0.1, 0.55, 0.0), turn_about((0, 0, 1), -70)),
+          ("leftFoot", 2, (-0.1, 0.1, 0.0), np.eye(3))]
+
+
+def target_joints():
+    globals_, joints = [], []
+    for name, parent, place, rows in TARGET:
+        g = np.vstack([rows, place])
+        inverse = np.vstack([rows.T, -np.array(place) @ rows.T])
+        if parent < 0:
+            local = g
+        else:
+            pg = globals_[parent]
+            local = np.vstack([rows @ pg[:3, :3].T, (np.array(place) - pg[3]) @ pg[:3, :3].T])
+        globals_.append(g)
+        joints.append({"parent": parent, "name": name, "local": local, "inverse": inverse})
+    return joints
+
+
+def source_dump(frames, leg_turn=None, hips_rise=0.0, repeat_last=False):
+    """Mixamo's Hips, LeftUpLeg, LeftLeg in a T-pose with axes unlike the target's; the upper leg turned in the world
+    by leg_turn(frame) (rows, game space), the hips lifted by hips_rise metres in every frame."""
+    rest = {"Hips": (turn_about((0, 0, 1), 90), (0, 1.04, 0)), "LeftUpLeg": (turn_about((0, 1, 0), -40), (-0.09, 1.0, 0)),
+            "LeftLeg": (turn_about((1, 1, 0), 120), (-0.09, 0.55, 0))}
+    bones = []
+    for name, parent in (("Hips", ""), ("LeftUpLeg", "Hips"), ("LeftLeg", "LeftUpLeg")):
+        rows, place = rest[name]
+        poses = []
+        for f in range(frames):
+            d = leg_turn(f) if leg_turn and name != "Hips" else np.eye(3)
+            p = np.array(place, float)
+            if name == "Hips":
+                p = p + [0, hips_rise, 0]
+            elif name == "LeftLeg":
+                hip = np.array(rest["LeftUpLeg"][1])
+                p = hip + (p - hip) @ d
+            poses.append(blender_matrix(rows @ d, p))
+        if repeat_last:
+            poses.append(poses[0])
+        bones.append({"name": "mixamorig:" + name, "parent": parent and "mixamorig:" + parent,
+                      "rest": blender_matrix(rows, place), "poses": poses})
+    return {"fps": 30.0, "frames": frames + (1 if repeat_last else 0), "bones": bones}
+
+
+class Rotations(unittest.TestCase):
+    def test_quaternion_round_trip(self):
+        rng = np.random.default_rng(3)
+        for _ in range(50):
+            q = rng.normal(size=4)
+            q /= np.linalg.norm(q)
+            rows = clips.rows_of(q)
+            back = clips.quaternion_of(rows)
+            self.assertTrue(np.allclose(clips.rows_of(back), rows, atol=1e-9))
+            self.assertAlmostEqual(abs(np.dot(back, q)), 1.0, places=9)
+
+    def test_blender_left_and_front(self):
+        m = np.eye(4)
+        m[:3, 3] = (1.0, -2.0, 3.0)                    # Blender: left 1, front 2, up 3
+        self.assertTrue(np.allclose(clips.game_point(m.tolist()), (-1.0, 3.0, 2.0)))
+
+    def test_scale_is_dropped(self):
+        rows = turn_about((0, 1, 0), 25)
+        self.assertTrue(np.allclose(clips.rotation_rows(blender_matrix(rows, (0, 0, 0), 0.01)), rows))
+
+
+class Retarget(unittest.TestCase):
+    def test_rest_gives_no_turn(self):
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(3))
+        turns, rise, driven = clips.retarget(joints, bones, frames)
+        self.assertEqual(driven, [0, 1, 2])
+        for frame in turns:
+            for t in frame:
+                self.assertTrue(np.allclose(t, np.eye(3), atol=1e-9))
+        self.assertTrue(np.allclose(rise, 0.0))
+
+    def test_world_turn_is_kept(self):
+        # the source thigh swings forward by 60 degrees in the world: the target's knee must go forward and up by
+        # the same angle round the hip, though neither skeleton's axes are the world's
+        swing = turn_about((1, 0, 0), 60)
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(1, leg_turn=lambda f: swing))
+        turns, rise, _ = clips.retarget(joints, bones, frames)
+        places = clips.model_places(joints, turns[0], rise[0])
+        expected = np.array([-0.1, 1.0, 0.0]) + np.array([0.0, -0.45, 0.0]) @ swing
+        self.assertTrue(np.allclose(places[2], expected, atol=1e-6))
+        self.assertGreater(abs(places[2][2]), 0.3)      # it really moved off the line of the leg at rest
+
+    def test_hips_rise_is_scaled(self):
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(2, hips_rise=0.104))
+        turns, rise, _ = clips.retarget(joints, bones, frames)
+        self.assertAlmostEqual(rise[0], 0.104 * 1.0 / 1.04, places=6)     # source hips 1.04 m, target 1.0 m
+        places = clips.model_places(joints, turns[0], rise[0])
+        self.assertTrue(np.allclose(places[0], (0.0, 1.0 + rise[0], 0.0), atol=1e-6))
+
+    def test_repeated_last_frame_is_dropped(self):
+        _, frames = clips.source_bones(source_dump(4, leg_turn=lambda f: turn_about((1, 0, 0), 10 * f),
+                                                   repeat_last=True))
+        self.assertEqual(frames, 4)
+
+
+class Gait(unittest.TestCase):
+    def test_sliding_foot_speed(self):
+        # 20 frames at 10 fps; each foot is on the ground for half the loop and slides back 1 m, then lifts and
+        # swings forward: the body would move at 1 m / 10 frames = 1 m/s
+        frames, places = 20, np.zeros((20, 2, 3))
+        for f in range(frames):
+            for k, shift in ((0, 0), (1, 10)):
+                g = (f + shift) % frames
+                if g < 10:
+                    places[f, k] = (0, 0.0, 0.5 - g * 0.1)
+                else:
+                    places[f, k] = (0, 0.2, -0.5 + (g - 10) * 0.1)
+        self.assertAlmostEqual(clips.ground_speed(places, 10.0), 1.0, places=6)
+
+
+class File(unittest.TestCase):
+    def test_round_trip(self):
+        rng = np.random.default_rng(5)
+        quats = [[q / np.linalg.norm(q) for q in rng.normal(size=(2, 4))] for _ in range(3)]
+        clip = {"frames": 3, "fps": 30.0, "loop": 1.5, "sync": 2, "tracks": ["hips", "leftUpperLeg"],
+                "rise": [0.0, -0.02, 0.01], "quats": quats}
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "c.dla"
+            clips.write_dla([("walk", clip)], path)
+            (name, back), = clips.read_dla(path)
+        self.assertEqual(name, "walk")
+        self.assertEqual(back["tracks"], clip["tracks"])
+        self.assertEqual((back["frames"], back["sync"]), (3, 2))
+        self.assertAlmostEqual(back["loop"], 1.5, places=6)
+        self.assertTrue(np.allclose(back["rise"], clip["rise"], atol=1e-7))
+        self.assertTrue(np.allclose(np.array(back["quats"]), np.array(quats), atol=1e-6))
+
+
+if __name__ == "__main__":
+    unittest.main()

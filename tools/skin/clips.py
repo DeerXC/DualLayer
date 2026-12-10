@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""clips.py - cooks animation clips for one cooked character: retargets them to its joints and writes the game's file.
+
+Why:    the traveller moves by clips under layers of code (docs/DESIGN.md 6.7, Motion in layers). The clips come from
+        Mixamo, on Mixamo's own skeleton; the game should only sample turns, so the retarget is done here once.
+Use:    1. .\\tools\\blender.ps1 -Script tools/skin/clipdump.py -ScriptArgs build/skin/clips,D:\\tools\\mixamo
+           (Blender reads the FBX files and writes their bones as numbers: tools/skin/clipdump.py)
+        2. python tools/skin/clips.py build/skin/player.dls build/skin/clips build/skin/player.dla
+        The clips and the cooked file stay out of the repository (Mixamo's terms; decided 2026-12-10).
+Clips:  CLIPS below names the three the game blends (idle, walk, run) and the file each is read from.
+
+The retarget (both skeletons rest in a T-pose; their joints' axes differ):
+    A Mixamo bone and the VRM joint it drives (JOINT_MAP) have different axes at rest, so a local rotation cannot be
+    copied. What both share is the turn in the WORLD from the rest pose to the pose of the frame:
+        S(t) = S0 * D(t)      =>   D(t) = S0^T * S(t)          (row vectors; S0 the bone at rest, S(t) in the frame)
+    and the VRM joint is given the same world turn on top of its own rest:
+        G(t) = G0 * D(t)
+    Its turn in its own axes (what the game's pose holds, render/SkinModel.h) follows from
+        G(j) = turn(j) * localBind(j) * G(parent)   =>   turn(j) = G(j) * G(parent)^T * localBind(j)^T
+    with G(parent) the parent's pose in the same frame (a joint no Mixamo bone drives keeps its rest under its
+    parent). At rest D is the identity and every turn too. What is not the same in the two T-poses (the angle of a
+    thumb, the length of a leg) is not corrected: the legs keep their angles, so the stride is the VRM figure's own.
+    The hips also move: their height above the rest, scaled by the ratio of the two hips heights.
+
+Space:  Blender's world (right-handed, +Z up; a Mixamo figure faces -Y with its left hand at +X) to the game's
+        (left-handed, +Y up; the cooked figure faces +Z with its left hand at -X): x' = -x, y' = z, z' = -y. A mirror
+        (determinant -1), as the game's space is left-handed; a rotation R becomes C R C^T, still a rotation.
+
+The speed of a gait: the clips are "in place", so the foot on the ground slides back under the body at the speed the
+body would move. That speed is measured on the retargeted VRM legs (the median backward speed of the lower foot over
+the frames it is near the ground) and written as the metres of one loop; the game moves the cycle by the metres the
+body moved, so a foot on the ground stays where it is. A loop starts where the left foot is furthest forward (it
+strikes the ground), so walk and run are in step when they are blended.
+
+File (.dla, little-endian, version 1):
+    header  char magic[4] "DLCL", u32 version, u32 clips
+    clip    char name[32], u32 frames, u32 tracks, f32 fps, f32 loopMetres (0: not a gait), f32 syncFrame
+            (the frame where the cycle starts), char trackName[32] per track (VRM joint names),
+            then per frame: f32 hipsRise (metres, model space, over the rest height), f32 turn[4] per track
+            (the joint's turn in its own axes, a unit quaternion x y z w for row vectors, as DirectXMath)
+The game's reader is src/render/SkinClip.cpp.
+
+Plain Python 3 and NumPy.
+"""
+import argparse
+import json
+import pathlib
+import struct
+import sys
+
+import numpy as np
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import cook  # noqa: E402
+
+MAGIC, VERSION = b"DLCL", 1
+NAME_BYTES = 32
+CLIPS = (("idle", "Breathing Idle", False), ("walk", "Standard Walk", True), ("run", "Running", True))  # name, file, gait
+GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
+BLENDER_TO_GAME = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])   # column vectors: p' = C p
+
+# Mixamo bone (without "mixamorig:") -> VRM 1.0 humanoid joint
+JOINT_MAP = {"Hips": "hips", "Spine": "spine", "Spine1": "chest", "Spine2": "upperChest", "Neck": "neck",
+             "Head": "head"}
+for side, Side in (("left", "Left"), ("right", "Right")):
+    JOINT_MAP.update({Side + "Shoulder": side + "Shoulder", Side + "Arm": side + "UpperArm",
+                      Side + "ForeArm": side + "LowerArm", Side + "Hand": side + "Hand",
+                      Side + "UpLeg": side + "UpperLeg", Side + "Leg": side + "LowerLeg", Side + "Foot": side + "Foot",
+                      Side + "ToeBase": side + "Toes", Side + "HandThumb1": side + "ThumbMetacarpal",
+                      Side + "HandThumb2": side + "ThumbProximal", Side + "HandThumb3": side + "ThumbDistal"})
+    for finger, vrm in (("Index", "Index"), ("Middle", "Middle"), ("Ring", "Ring"), ("Pinky", "Little")):
+        for k, part in ((1, "Proximal"), (2, "Intermediate"), (3, "Distal")):
+            JOINT_MAP["%sHand%s%d" % (Side, finger, k)] = side + vrm + part
+
+
+class ClipError(Exception):
+    pass
+
+
+# ---- rotations
+
+def rotation_rows(blender_matrix):
+    """A Blender world matrix (column vectors, maybe scaled) as a rotation for row vectors in the game's space."""
+    m = np.array(blender_matrix, np.float64)[:3, :3]
+    m = m / np.linalg.norm(m, axis=0)                       # each column an axis: drop the importer's scale
+    return (BLENDER_TO_GAME @ m @ BLENDER_TO_GAME.T).T      # turned into the game's space, then transposed to rows
+
+
+def game_point(blender_matrix):
+    return BLENDER_TO_GAME @ np.array(blender_matrix, np.float64)[:3, 3]
+
+
+def quaternion_of(rows):
+    """The unit quaternion (x, y, z, w) of a rotation for row vectors, as DirectXMath: XMMatrixRotationQuaternion(q)
+    gives `rows` back. That matrix is the transpose of the usual column-vector one, so q is read from rows^T."""
+    m = rows.T
+    t = np.trace(m)
+    if t > 0:
+        s = 2.0 * np.sqrt(t + 1.0)
+        q = [(m[2, 1] - m[1, 2]) / s, (m[0, 2] - m[2, 0]) / s, (m[1, 0] - m[0, 1]) / s, 0.25 * s]
+    else:
+        i = int(np.argmax(np.diag(m)))
+        j, k = (i + 1) % 3, (i + 2) % 3
+        s = 2.0 * np.sqrt(1.0 + m[i, i] - m[j, j] - m[k, k])
+        q = [0.0, 0.0, 0.0, (m[k, j] - m[j, k]) / s]
+        q[i], q[j], q[k] = 0.25 * s, (m[j, i] + m[i, j]) / s, (m[k, i] + m[i, k]) / s
+    q = np.array(q)
+    return q / np.linalg.norm(q)
+
+
+def rows_of(q):
+    """The rotation for row vectors of a unit quaternion (x, y, z, w), as XMMatrixRotationQuaternion."""
+    x, y, z, w = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w)],
+                     [2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)],
+                     [2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)]])
+
+
+# ---- the retarget
+
+def source_bones(dump):
+    """{Mixamo name without prefix: (rest rows, [rows per frame], rest place, [place per frame])}, the last frame
+    dropped when it repeats the first (Mixamo writes a loop's first frame again at its end)."""
+    bones = {}
+    for b in dump["bones"]:
+        name = b["name"].split(":")[-1]
+        bones[name] = (rotation_rows(b["rest"]), [rotation_rows(p) for p in b["poses"]], game_point(b["rest"]),
+                       [game_point(p) for p in b["poses"]])
+    frames = dump["frames"]
+    if frames > 1 and all(np.abs(v[1][0] - v[1][-1]).max() < 1e-3 for v in bones.values()):
+        frames -= 1
+    return bones, frames
+
+
+def retarget(joints, bones, frames):
+    """The turns of every joint of the cooked character (cook.read_dls's joints) for every frame, as rotations for
+    row vectors in the joint's own axes, and the hips' rise in metres. Returns (turns[frame][joint], rise[frame],
+    driven joint indices)."""
+    rest = [jt["inverse"][:3, :3].T for jt in joints]     # G0: the inverse of a rotation is its transpose
+    local = [jt["local"][:3, :3] for jt in joints]
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    driven = {index[vrm]: src for src, vrm in JOINT_MAP.items() if vrm in index and src in bones}
+    if not driven:
+        raise ClipError("no joint of the character is driven by a bone of the clip")
+    hips = index.get("hips", -1)
+    hips_rest_y = cook.bind_globals(joints)[hips][3, 1] if hips >= 0 else 0.0
+    source_hips = bones.get("Hips")
+    turns, rise = [], []
+    for f in range(frames):
+        pose = [None] * len(joints)
+        frame_turns = []
+        for j, jt in enumerate(joints):
+            parent = pose[jt["parent"]] if jt["parent"] >= 0 else np.eye(3)
+            if j in driven:
+                s0, s, _, _ = bones[driven[j]]
+                pose[j] = rest[j] @ (s0.T @ s[f])                      # G = G0 * D, D = S0^T S
+                frame_turns.append(pose[j] @ parent.T @ local[j].T)     # turn = G * G(parent)^T * localBind^T
+            else:
+                pose[j] = local[j] @ parent                             # at rest under its parent
+                frame_turns.append(np.eye(3))
+        turns.append(frame_turns)
+        if source_hips is not None and hips >= 0:
+            height_rest, height = source_hips[2][1], source_hips[3][f][1]
+            rise.append((height - height_rest) * hips_rest_y / height_rest)
+        else:
+            rise.append(0.0)
+    return turns, rise, sorted(driven)
+
+
+def hips_place_turn(joints, hips, rise):
+    """The place row of the hips' turn that lifts the hips by `rise` in model space: the turn is in the hips' own
+    axes, so the model's up is said in them by the turning rows of the hips' inverse bind (as TurnInModelSpace)."""
+    return np.array([0.0, rise, 0.0]) @ joints[hips]["inverse"][:3, :3]
+
+
+def model_places(joints, frame_turns, rise):
+    """Every joint's place in model space for one frame (row vectors: global = turn * localBind * global(parent))."""
+    hips = next((i for i, jt in enumerate(joints) if jt["name"] == "hips"), -1)
+    globals_ = []
+    for j, jt in enumerate(joints):
+        turn = np.vstack([frame_turns[j], np.zeros(3)])
+        if j == hips:
+            turn[3] = hips_place_turn(joints, hips, rise)
+        g = cook.compose(turn, jt["local"])
+        globals_.append(g if jt["parent"] < 0 else cook.compose(g, globals_[jt["parent"]]))
+    return np.array([g[3] for g in globals_])
+
+
+def gait(joints, turns, rise, fps):
+    """(metres of one loop, frame where the left foot is furthest forward) of an in-place gait, measured on the
+    character's own legs."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    feet = [index["leftFoot"], index["rightFoot"]]
+    places = np.array([model_places(joints, t, r)[feet] for t, r in zip(turns, rise)])   # frame, foot, xyz
+    return ground_speed(places, fps) * len(turns) / fps, int(np.argmax(places[:, 0, 2]))
+
+
+def ground_speed(places, fps):
+    """The speed (m/s) at which a foot on the ground slides back, places[frame][foot] = (x, y, z) in model space:
+    the median over every step from a frame to the next (the last to the first) of a foot near its lowest."""
+    frames = len(places)
+    speeds = []
+    for f in range(frames):
+        nxt = (f + 1) % frames
+        for k in range(2):
+            low = places[:, k, 1].min()
+            if places[f, k, 1] < low + GROUND_BAND and places[nxt, k, 1] < low + GROUND_BAND:
+                speeds.append((places[f, k, 2] - places[nxt, k, 2]) * fps)   # backward along +Z, the front
+    return float(np.median(speeds)) if speeds else 0.0
+
+
+def cook_clip(joints, dump, is_gait):
+    bones, frames = source_bones(dump)
+    turns, rise, driven = retarget(joints, bones, frames)
+    loop, sync = gait(joints, turns, rise, dump["fps"]) if is_gait else (0.0, 0)
+    quats = []
+    for frame_turns in turns:
+        q = [quaternion_of(frame_turns[j]) for j in driven]
+        if quats:                                   # the same sign as the frame before: no flip between frames
+            q = [qi if np.dot(qi, prev) >= 0 else -qi for qi, prev in zip(q, quats[-1])]
+        quats.append(q)
+    return {"frames": frames, "fps": dump["fps"], "loop": loop, "sync": sync,
+            "tracks": [joints[j]["name"] for j in driven], "rise": rise, "quats": quats}
+
+
+# ---- the file
+
+def write_dla(clips, out):
+    data = bytearray(struct.pack("<4s2I", MAGIC, VERSION, len(clips)))
+    for name, c in clips:
+        data += cook.fixed(name, NAME_BYTES)
+        data += struct.pack("<2I3f", c["frames"], len(c["tracks"]), c["fps"], c["loop"], c["sync"])
+        for t in c["tracks"]:
+            data += cook.fixed(t, NAME_BYTES)
+        for rise, q in zip(c["rise"], c["quats"]):
+            data += struct.pack("<f", rise) + np.array(q, "<f4").tobytes()
+    pathlib.Path(out).write_bytes(bytes(data))
+
+
+def read_dla(path):
+    """The file read back (for the tests): [(name, {frames, fps, loop, sync, tracks, rise, quats})]."""
+    data = pathlib.Path(path).read_bytes()
+    magic, version, count = struct.unpack_from("<4s2I", data, 0)
+    if magic != MAGIC or version != VERSION:
+        raise ClipError("%s is not a clip file of version %d" % (path, VERSION))
+    at, clips = 12, []
+    for _ in range(count):
+        name = data[at:at + NAME_BYTES].split(b"\0")[0].decode()
+        frames, tracks, fps, loop, sync = struct.unpack_from("<2I3f", data, at + NAME_BYTES)
+        at += NAME_BYTES + 20
+        names = [data[at + k * NAME_BYTES:at + (k + 1) * NAME_BYTES].split(b"\0")[0].decode() for k in range(tracks)]
+        at += tracks * NAME_BYTES
+        rise, quats = [], []
+        for _ in range(frames):
+            values = np.frombuffer(data, "<f4", 1 + 4 * tracks, at).astype(np.float64)
+            rise.append(values[0])
+            quats.append(values[1:].reshape(tracks, 4))
+            at += 4 * (1 + 4 * tracks)
+        clips.append((name, {"frames": frames, "fps": fps, "loop": loop, "sync": sync, "tracks": names,
+                             "rise": rise, "quats": quats}))
+    if at != len(data):
+        raise ClipError("%s: %d bytes left over" % (path, len(data) - at))
+    return clips
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("character", help="the cooked character (.dls) the clips drive")
+    ap.add_argument("dumps", help="the folder of clipdump.py's .json files")
+    ap.add_argument("out", help="the clip file to write (.dla)")
+    args = ap.parse_args()
+    joints = cook.read_dls(args.character)["joints"]
+    clips = []
+    for name, stem, is_gait in CLIPS:
+        path = pathlib.Path(args.dumps) / (stem + ".json")
+        if not path.exists():
+            raise ClipError("%s: missing (run tools/skin/clipdump.py first)" % path)
+        c = cook_clip(joints, json.loads(path.read_text()), is_gait)
+        clips.append((name, c))
+        speed = c["loop"] * c["fps"] / c["frames"]
+        print("clips: %s from %s, %d frames, %d tracks, %.2f m a loop (%.2f m/s), starts at frame %d"
+              % (name, path.name, c["frames"], len(c["tracks"]), c["loop"], speed, c["sync"]))
+    write_dla(clips, args.out)
+    print("clips: wrote %s" % args.out)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ClipError, cook.CookError) as e:
+        sys.exit("clips: %s" % e)
