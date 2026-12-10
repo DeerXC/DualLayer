@@ -90,6 +90,34 @@ int Models::AddMaterial(const Material& material)
     return static_cast<int>(m_materials.size()) - 1;
 }
 
+bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool shadow)
+{
+    const GpuMaterial& gpu = m_materials[index];
+    const Material& material = gpu.material;
+    const bool cutout = material.alphaMode == AlphaMode::Cutout;
+    // the shadow raster culls nothing already; in the picture a two-sided material culls nothing either
+    ID3D11RasterizerState* raster = shadow                 ? m_shadowRaster.Get()
+                                    : m_wireframe          ? m_wireState.Get()
+                                    : material.doubleSided ? m_noCullState.Get()
+                                                           : m_solidState.Get();
+    context->RSSetState(raster);
+    ID3D11PixelShader* pixel = shadow ? (cutout ? m_cutoutShadowShader.Get() : nullptr) : m_texturedPixelShader.Get();
+    context->PSSetShader(pixel, nullptr, 0);
+    MaterialConstants constants{};
+    constants.baseColorFactor = XMFLOAT4(material.baseColorFactor);
+    constants.alpha = XMFLOAT4(cutout ? material.alphaCutoff : 0.0f, 0.0f, 0.0f, 0.0f);
+    D3D11_MAPPED_SUBRESOURCE map{};
+    if (FAILED(context->Map(m_materialBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
+    {
+        return false;
+    }
+    std::memcpy(map.pData, &constants, sizeof(constants));
+    context->Unmap(m_materialBuffer.Get(), 0);
+    ID3D11ShaderResourceView* texture = gpu.baseColor;
+    context->PSSetShaderResources(6, 1, &texture);
+    return true;
+}
+
 // The models of this moment, material by material: the state of a material (its sides, its shader, its texture, its
 // cbuffer) is set once, then every model that wears it is drawn. In the shadow pass an opaque material draws depth only
 // (no pixel shader, as the objects do) and a cutout material runs PSCutoutShadow, which throws away the clear texels.
@@ -107,9 +135,6 @@ void Models::DrawMaterialModels(ID3D11DeviceContext* context, const Picture& pic
     context->PSSetSamplers(3, 1, &sampler);
     for (std::size_t index = 0; index < m_materials.size(); ++index)
     {
-        const GpuMaterial& gpu = m_materials[index];
-        const Material& material = gpu.material;
-        const bool cutout = material.alphaMode == AlphaMode::Cutout;
         bool bound = false; // the material's state is set at its first model of this moment, not for a material unused
         for (const MaterialModel& model : m_materialModels)
         {
@@ -119,27 +144,10 @@ void Models::DrawMaterialModels(ID3D11DeviceContext* context, const Picture& pic
             }
             if (!bound)
             {
-                // the shadow raster culls nothing already; in the picture a two-sided material culls nothing either
-                ID3D11RasterizerState* raster = shadow                 ? m_shadowRaster.Get()
-                                                : m_wireframe          ? m_wireState.Get()
-                                                : material.doubleSided ? m_noCullState.Get()
-                                                                       : m_solidState.Get();
-                context->RSSetState(raster);
-                ID3D11PixelShader* pixel = shadow ? (cutout ? m_cutoutShadowShader.Get() : nullptr)
-                                                  : m_texturedPixelShader.Get();
-                context->PSSetShader(pixel, nullptr, 0);
-                MaterialConstants constants{};
-                constants.baseColorFactor = XMFLOAT4(material.baseColorFactor);
-                constants.alpha = XMFLOAT4(cutout ? material.alphaCutoff : 0.0f, 0.0f, 0.0f, 0.0f);
-                D3D11_MAPPED_SUBRESOURCE map{};
-                if (FAILED(context->Map(m_materialBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
+                if (!BindMaterial(context, index, shadow))
                 {
                     break;
                 }
-                std::memcpy(map.pData, &constants, sizeof(constants));
-                context->Unmap(m_materialBuffer.Get(), 0);
-                ID3D11ShaderResourceView* texture = gpu.baseColor;
-                context->PSSetShaderResources(6, 1, &texture);
                 bound = true;
             }
             const std::size_t shape = static_cast<std::size_t>(model.shape);
@@ -166,6 +174,11 @@ void Models::DrawMaterialModels(ID3D11DeviceContext* context, const Picture& pic
             ++counter;
         }
     }
+    RestoreObjectPipeline(context, shadow);
+}
+
+void Models::RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow)
+{
     // the passes after this one expect the pipeline of the objects (BindScenePipeline); the shadow pass has no pixel
     // shader and its own raster
     context->IASetInputLayout(m_inputLayout.Get());

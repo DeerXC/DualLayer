@@ -1166,6 +1166,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_tableFullTold = true;
     }
     m_gpu.models.SetObjects(table, drawn);
+    m_gpu.AnimateSkinTest(m_gpu.models.Time()); // --skin-test only: the test figure's pose for this frame
 }
 
 void TownSession::Render(const Frame& frame)

@@ -43,6 +43,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Materials: base colour, cutout, two sides, and --material-test** (2026-12-10, ARCHITECTURE Materials, src/render/Material.h)
 - **A cooker of skinned characters (.vrm, .glb) into the game's own file, and a test figure** (2026-12-10, tools/skin/cook.py)
 - **Skin file reader and the pose on the CPU: joints into skinning matrices** (2026-12-10, src/render/SkinModel.h)
+- **GPU skinning: a joint palette in a constant buffer, skinned shadows, and --skin-test** (2026-12-10, ARCHITECTURE Skinned characters, src/render/ModelsSkinned.cpp)
 - **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
 - **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)

@@ -2,7 +2,8 @@
 // Slots:   b0 Frame (the camera and the light, once per frame), b1 Object (once per draw call), b2 Lamps (the point lights of the
 //          moment, once per moment); t0 and s0 the shadow map and its comparison sampler; t3, t4 and s1 the copy of the picture
 //          and of its depth that the water reflects (reflect.hlsli), bound for the water only. b4 Material, t6 and s3 (wrapped): the
-//          base colour of a model drawn with a material (VSTextured, PSTextured; render/ModelsMaterials.cpp).
+//          base colour of a model drawn with a material (VSTextured, PSTextured; render/ModelsMaterials.cpp). b5 Joints: the joint
+//          palette of a skinned model (VSSkinned; render/ModelsSkinned.cpp).
 // Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour and the
 //          back buffer is written through an sRGB view. Do not apply a gamma curve here.
 //          Since M2 the light colour, the light direction and the sky colours come from the theme of the layer being drawn (themes are never mixed).
@@ -21,6 +22,8 @@
 //          by the base colour texture (sRGB, so it arrives linear) and its factor, throws away a cutout pixel below the cutoff, turns
 //          the normal of a back face round (a two-sided material: its back is lit as a front), then shades it as PSMain does.
 //          PSCutoutShadow does the same cut in the shadow pass, so a cut-out leaf casts the shadow of the leaf, not of its square.
+// Skinned: VSSkinned takes a SkinnedVertex (render/SkinModel.h), blends the matrices of its four joints from cbuffer Joints (b5) and
+//          hands the moved vertex to VSTextured; the pixel shaders are those of the materials, in the picture and in the shadow pass.
 // Lantern: the circle of the lantern set down in A (src/scene/Lantern.h) is a sphere in which B shows A. B is drawn without
 //          its inside (lanternMode 1), then the town of A only inside it (lanternMode 2), with a warm rim at its edge.
 // Light:   the sun of A and the moon of B light a surface with a shadow map (t0, render/ShadowMath.h: the same shaders, VSMain and
@@ -364,6 +367,41 @@ VSOut VSTextured(VSTexturedIn input)
     output.uv = float2(-1.0, -1.0);
     output.colourUv = input.uv;
     return output;
+}
+
+// ---- skinned models (render/SkinModel.h, render/ModelsSkinned.cpp)
+
+// The joint palette: the skinning matrix of every joint of the model being drawn (render/SkinModel.h SkinMatrices),
+// 256 at most (kMaxJoints). row_major float3x4: three registers a joint, each a row of the matrix written for column
+// vectors (p' = M p); the fourth row of an affine matrix is always (0, 0, 0, 1), so it is not sent. 256 x 48 bytes =
+// 12 KB, well inside the 64 KB of a constant buffer.
+cbuffer Joints : register(b5)
+{
+    row_major float3x4 jointPalette[256];
+};
+
+struct VSSkinnedIn
+{
+    float3 position : POSITION;
+    float3 normal : NORMAL;
+    float2 uv : TEXCOORD0;
+    uint4 joints : BLENDINDICES;  // R8G8B8A8_UINT: the four joints
+    float4 weights : BLENDWEIGHT; // R8G8B8A8_UNORM: their weights, summing to 1
+};
+
+// A skinned vertex: the four skinning matrices blended by the weights move it from where it was modelled to where the
+// pose has taken it, in the model's space; from there on it is a textured vertex (the world matrix, the material).
+VSOut VSSkinned(VSSkinnedIn input)
+{
+    const float3x4 skin = jointPalette[input.joints.x] * input.weights.x + jointPalette[input.joints.y] * input.weights.y +
+                          jointPalette[input.joints.z] * input.weights.z + jointPalette[input.joints.w] * input.weights.w;
+    VSTexturedIn textured;
+    textured.position = mul(skin, float4(input.position, 1.0));
+    // the turn of the blend (its 3 x 3) turns the normal; a blend of two turns is a little shorter than 1, so it is
+    // made unit again
+    textured.normal = normalize(mul((float3x3)skin, input.normal));
+    textured.uv = input.uv;
+    return VSTextured(textured);
 }
 
 VSOut VSBatched(VSBatchIn input)

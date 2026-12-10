@@ -71,6 +71,8 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSTextured", out.texturedVS, &texturedBlob);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSTextured", out.texturedPS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSCutoutShadow", out.cutoutShadowPS);
+    ComPtr<ID3DBlob> skinnedBlob;
+    ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSSkinned", out.skinnedVS, &skinnedBlob);
 
     // a vertex is MeshVertex: a position (12 bytes), then a normal (12 bytes)
     const D3D11_INPUT_ELEMENT_DESC layout[] = {
@@ -95,6 +97,25 @@ bool Models::BuildShaders(ShaderSet& out) const
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(TexturedVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(TexturedVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
+    // a skinned vertex is SkinnedVertex: TexturedVertex, then four joints (bytes, read as whole numbers) and their four
+    // weights (bytes, read as 0 .. 1: UNORM divides by 255, and the cooker makes them sum to 255)
+    const D3D11_INPUT_ELEMENT_DESC skinnedLayout[] = {
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(SkinnedVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
+         0},
+        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(SkinnedVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(SkinnedVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"BLENDINDICES", 0, DXGI_FORMAT_R8G8B8A8_UINT, 0, offsetof(SkinnedVertex, joints), D3D11_INPUT_PER_VERTEX_DATA,
+         0},
+        {"BLENDWEIGHT", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 0, offsetof(SkinnedVertex, weights), D3D11_INPUT_PER_VERTEX_DATA,
+         0},
+    };
+    if (skinnedBlob && FAILED(m_device->CreateInputLayout(skinnedLayout, ARRAYSIZE(skinnedLayout),
+                                                          skinnedBlob->GetBufferPointer(), skinnedBlob->GetBufferSize(),
+                                                          &out.skinnedLayout)))
+    {
+        DL_LOG_ERROR("Models", "CreateInputLayout failed: the vertex of VSSkinned and SkinnedVertex do not match");
+        ok = false;
+    }
     if (texturedBlob && FAILED(m_device->CreateInputLayout(texturedLayout, ARRAYSIZE(texturedLayout),
                                                            texturedBlob->GetBufferPointer(),
                                                            texturedBlob->GetBufferSize(), &out.texturedLayout)))
@@ -136,6 +157,8 @@ void Models::UseShaders(ShaderSet& set)
     m_texturedLayout = std::move(set.texturedLayout);
     m_texturedPixelShader = std::move(set.texturedPS);
     m_cutoutShadowShader = std::move(set.cutoutShadowPS);
+    m_skinnedVertexShader = std::move(set.skinnedVS);
+    m_skinnedLayout = std::move(set.skinnedLayout);
     SetDebugName(m_vertexShader.Get(), "Models.VS");
     SetDebugName(m_pixelShader.Get(), "Models.PS");
     SetDebugName(m_inputLayout.Get(), "Models.InputLayout");
@@ -152,6 +175,8 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_texturedLayout.Get(), "Models.Textured.InputLayout");
     SetDebugName(m_texturedPixelShader.Get(), "Models.Textured.PS");
     SetDebugName(m_cutoutShadowShader.Get(), "Models.Textured.CutoutShadow.PS");
+    SetDebugName(m_skinnedVertexShader.Get(), "Models.Skinned.VS");
+    SetDebugName(m_skinnedLayout.Get(), "Models.Skinned.InputLayout");
 }
 
 bool Models::ReloadShaders()

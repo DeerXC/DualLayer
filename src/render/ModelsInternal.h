@@ -199,6 +199,8 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11InputLayout> texturedLayout; // TexturedVertex
     Microsoft::WRL::ComPtr<ID3D11PixelShader> texturedPS;    // models.hlsl PSTextured
     Microsoft::WRL::ComPtr<ID3D11PixelShader> cutoutShadowPS; // models.hlsl PSCutoutShadow: the cut in the shadow pass
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> skinnedVS;    // models.hlsl VSSkinned: the skinned models
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> skinnedLayout; // SkinnedVertex
 };
 
 } // namespace dl

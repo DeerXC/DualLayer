@@ -20,6 +20,9 @@
 //            by AddMaterial and placed by SetMaterialModels; drawn after the objects, material by material
 //            (ModelsMaterials.cpp). The textures are read once each (render/TextureCache.h). Like the town, they are
 //            given again after a lost device (app/Gpu.cpp).
+// Skinned:   characters cooked by tools/skin/cook.py (render/SkinModel.h), added by AddSkinnedModel and posed by
+//            SetSkinnedPose; drawn after the material models with their materials, moved by VSSkinned and the joint
+//            palette (cbuffer Joints, b5), in the picture and in the shadow pass (ModelsSkinned.cpp).
 // Static:    the fixed town is baked by its owner (scene/Town.h) into one vertex buffer per layer
 //            (render/StaticBatch.h), given once by SetStaticTown / SetStaticWater. The town's batch is sorted into
 //            squares of the ground; a pass draws only the squares its view can see (render/Culling.h): the camera,
@@ -58,6 +61,7 @@
 #include "render/MeshData.h"
 #include "render/RainSettings.h"
 #include "render/ShadowMath.h"
+#include "render/SkinModel.h"
 #include "render/Image.h"
 #include "render/StaticBatch.h"
 #include "render/TextureCache.h"
@@ -244,6 +248,17 @@ class Models
         m_materialModels = models;
     }
 
+    /// A skinned model (render/SkinModel.h, cooked by tools/skin/cook.py): its materials are added now (AddMaterial)
+    /// and its vertices and indices go to the GPU. Drawn at rest at the origin until SetSkinnedPose. Returns its
+    /// number, -1 when its buffers could not be made (logged). Call it after Init, again after a lost device.
+    int AddSkinnedModel(const SkinModel& model, const char* name);
+
+    /// Where skinned model `index` stands (its root at `position`, turned by `yaw` round Y), the moments it is in, and
+    /// its pose: the skinning matrix of every joint (SkinMatrices; COPIED). A list of another length than the model's
+    /// joints is ignored.
+    void SetSkinnedPose(int index, const DirectX::XMFLOAT3& position, float yaw, unsigned layerMask,
+                        const std::vector<Affine>& skin);
+
     /// The looks of both layers at once (the town of the model brings its own: scene/Town.h). LoadThemes sets them from
     /// the config again.
     void SetThemes(const Theme& layerA, const Theme& layerB)
@@ -366,6 +381,13 @@ class Models
     bool WriteObject(ID3D11DeviceContext* context, const DirectX::XMMATRIX& world, const DirectX::XMFLOAT4& color,
                      const DirectX::XMFLOAT4& params);
     void DrawMaterialModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
+    /// The state of material `index` (its raster, its pixel shader, cbuffer Material, its texture); false if the
+    /// cbuffer could not be written. Shared by the material models and the skinned ones.
+    bool BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool shadow);
+    /// Back to the pipeline of the objects after a pass of materials (the passes after it expect it).
+    void RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow);
+    bool CreateSkinResources();
+    void DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
     /// Both layers into the two off-screen pictures, then the circle onto the back buffer. False (and nothing changed)
     /// if the pictures cannot be made: Draw then shows the layer without a ripple.
     bool DrawRipple(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
@@ -440,6 +462,21 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_texturedLayout;         // TexturedVertex
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_texturedPixelShader;    // PSTextured
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_cutoutShadowShader;     // PSCutoutShadow
+    /// A skinned model as drawn: its buffers, its draws (material numbers of m_materials), where it stands, its pose.
+    struct GpuSkinned
+    {
+        Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
+        Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
+        std::vector<SkinPart> parts;
+        std::vector<Affine> skin; ///< one skinning matrix a joint; identity at rest
+        DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
+        float yaw = 0.0f;
+        unsigned layerMask = 3;
+    };
+    std::vector<GpuSkinned> m_skinnedModels;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_jointBuffer;                 // b5: cbuffer Joints, the joint palette
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_skinnedVertexShader;   // VSSkinned
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_skinnedLayout;          // SkinnedVertex
     /// The theme a layer is drawn with now: B as it is, A blended toward its night.
     Theme ThemeOf(int layer) const;
     int m_segments = 32;

@@ -12,6 +12,8 @@
 //                        tools/same.py frame
 //          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
 //                        data/test/materials.ini (render/Material.h); with --start, anywhere in the town
+//          --skin-test   the skinned test figure (data/test/figure.dls, tools/skin/figure.py) swaying beside the
+//                        start, drawn by the skinning of render/SkinModel.h
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -136,6 +138,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     for (int i = 1; i < argc; ++i)
     {
         gpu.materialTest = gpu.materialTest || std::strcmp(argv[i], "--material-test") == 0;
+        gpu.skinTest = gpu.skinTest || std::strcmp(argv[i], "--skin-test") == 0;
     }
     if (!gpu.Init(window, config, adapter))
     {

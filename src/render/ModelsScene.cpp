@@ -399,6 +399,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
         DrawObject(context, object, m_drawCalls);
     }
     DrawMaterialModels(context, picture, false, m_drawCalls); // ModelsMaterials.cpp
+    DrawSkinnedModels(context, picture, false, m_drawCalls);  // ModelsSkinned.cpp
 }
 
 // The halos (sorted out by DrawOpaque): added over everything, tested against the depth (a wall hides them) but not

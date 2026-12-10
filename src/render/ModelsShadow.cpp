@@ -111,6 +111,7 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
             }
         }
         DrawMaterialModels(context, picture, true, m_shadowDraws); // ModelsMaterials.cpp
+        DrawSkinnedModels(context, picture, true, m_shadowDraws);  // ModelsSkinned.cpp
         picture.shadowOn = true;
     }
     ID3D11RenderTargetView* renderView = savedView.Get();
