@@ -1135,6 +1135,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
         {
             m_gaitPhase = town::AdvanceGait(m_gaitPhase, moved, std::max(m_gaitSpeed, speedNow));
         }
+        // --player-skin with clips: the clips move on by the same metres on the ground (none in the air)
+        m_gpu.AnimatePlayerSkin(m_gaitSpeed, m_player.Grounded() ? moved : 0.0f, frame.dt);
         if (m_boom >= 0.85f && m_gpu.playerSkinIndex >= 0)
         {
             // --player-skin: the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below); here only the

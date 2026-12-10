@@ -94,7 +94,7 @@ void AddMaterialTest(Models& models, const town::TownData& town)
 
 constexpr char kSkinTestFile[] = "data/test/figure.dls";
 constexpr float kSwayRadians = 0.35f; // how far each joint of the test figure sways
-// the traveller's base pose (--player-skin) until clips come: the upper arms 70 degrees down from the T-pose, so the
+// the traveller's base pose (--player-skin without clips): the upper arms 70 degrees down from the T-pose, so the
 // hands hang beside the thighs clear of the clothes, and the elbows a little bent, as a body at ease holds them
 constexpr float kArmDownRadians = 70.0f * 3.14159265f / 180.0f;
 constexpr float kElbowBendRadians = 12.0f * 3.14159265f / 180.0f;
@@ -116,13 +116,25 @@ void Gpu::AnimateSkinTest(float seconds)
                           skinFigurePlace[3], 3u, skin);
 }
 
+void Gpu::AnimatePlayerSkin(float speed, float moved, float dt)
+{
+    if (playerSkinIndex < 0 || !playerGait.Ready())
+    {
+        return;
+    }
+    playerGait.Advance(speed, moved, dt);
+    playerSkinPose = SkinMatrices(playerSkin, playerGait.Pose(playerSkin, speed));
+    JointPlace(playerSkin, playerSkinPose, playerGripJoint, playerGrip); // false (no hand): the grip stays where it was
+}
+
 void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
 {
     if (playerSkinIndex < 0)
     {
         return;
     }
-    // the pose stays the base pose; only the world matrix moves: the body's place and heading
+    // the pose was set by AnimatePlayerSkin (or is the base pose); here only the world matrix: the body's place and
+    // heading
     models.SetSkinnedPose(playerSkinIndex, DirectX::XMFLOAT3(feet.x, feet.y, feet.z), yaw, shown ? 3u : 0u,
                           playerSkinPose);
 }
@@ -207,7 +219,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
                         skinFigure.vertices.size(), skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]);
         }
     }
-    // --player-skin: the cooked character is the traveller, in its base pose; read again after a lost device. A file
+    // --player-skin: the cooked character is the traveller, in its base pose until its clips move it; read again after a lost device. A file
     // that cannot be read leaves the CPU-built traveller, and the log says why
     playerSkinIndex = -1;
     if (!playerSkinFile.empty())
@@ -222,9 +234,9 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
             playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
             // the hook hangs where the fingers close: the knuckle of the middle finger, else the wrist
-            int grip = FindJoint(playerSkin, "rightMiddleProximal");
-            grip = grip >= 0 ? grip : FindJoint(playerSkin, "rightHand");
-            if (!JointPlace(playerSkin, playerSkinPose, grip, playerGrip))
+            playerGripJoint = FindJoint(playerSkin, "rightMiddleProximal");
+            playerGripJoint = playerGripJoint >= 0 ? playerGripJoint : FindJoint(playerSkin, "rightHand");
+            if (!JointPlace(playerSkin, playerSkinPose, playerGripJoint, playerGrip))
             {
                 playerGrip[0] = 0.25f; // no right hand: beside the right hip
                 playerGrip[1] = 0.8f;
@@ -233,6 +245,22 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices, the grip at %.2f %.2f %.2f",
                         playerSkinFile.c_str(), playerSkin.joints.size(), playerSkin.vertices.size(), playerGrip[0],
                         playerGrip[1], playerGrip[2]);
+            // its clips: the file of the same name beside it with .dla (tools/skin/clips.py); without them it stands
+            // in the base pose, and the log says why
+            const std::size_t dot = playerSkinFile.find_last_of('.');
+            const std::string clipFile = playerSkinFile.substr(0, dot) + ".dla";
+            std::vector<SkinClip> clips;
+            std::string clipError;
+            playerGait = ClipGait{};
+            if (ReadSkinClips(clipFile, playerSkin, clips, clipError) && playerGait.Set(playerSkin, clips, clipError))
+            {
+                DL_LOG_INFO("Gpu", "traveller clips: %s, walk %.2f m/s, run %.2f m/s", clipFile.c_str(),
+                            playerGait.WalkSpeed(), playerGait.RunSpeed());
+            }
+            else
+            {
+                DL_LOG_INFO("Gpu", "traveller clips: %s; it stands in the base pose", clipError.c_str());
+            }
         }
     }
     return true;
