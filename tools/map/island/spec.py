@@ -83,7 +83,8 @@ RUINS = dict(corner=dict(wall=0.4, foot=0.4, ramp=(-2.2, 5.2), side=2.9, stump=(
              shed3=dict(wall=0.4, foot=0.4, west=(3.2, 2.2), inner=(0.8, 1.4)))                 # the west stump to v .. of height ..; the stump beside the ramp,
              # stopping this short of the top of the ramp, of height ..
 PLANK = dict(west=(2.15, 1.6), east=(1.45, 1.6), thick=0.1, width=0.8,   # P1: the slot across that gap, from (u, v) on the first shed to (u, v) on the second; the planks are as long
-             homes=[(0.0, -2.6), (0.0, -3.4)])                       # the two planks lie on the quay in front of the second shed (u, v in its frame): the raw one, the tarred one
+             homes=[(0.0, -2.4), (0.0, -3.8)])                       # the two planks lie on the quay in front of the second shed (u, v in its frame): the raw one, the tarred one,
+                                                                    # 0.6 m of quay between them, so that they read as two (side by side they read as one slab)
 GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fair's timber gangway from the east end of the quay (on its coping) to the mole; gone in B,
                                                                     # where the mole is reached over the rocks of the east cove (harbour.gangway)
 FAIR_BOATS = [(11.4, -30.5), (11.4, -35.3), (6.9, -35.0)]           # A: the fair's boats moored along the pier, bow to the sea (drawn, not stood on)
