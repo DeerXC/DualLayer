@@ -10,3 +10,4 @@
 #undef sin
 #undef sqrt
 #undef atan
+#undef exp

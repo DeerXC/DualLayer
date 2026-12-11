@@ -78,4 +78,77 @@ float ShoreFoam(float depth, float wobble, float t)
     return saturate((edge * 0.75f + band * lines * 0.7f) * (0.6f + 0.4f * wobble));
 }
 
+// ---- The glow on the water (DESIGN 6.6, 6.10): the glitter of the sun or the moon, and the streaks of the lamps.
+// The waves drawn in the normal (models.hlsl SeaWaves) are only the long ones; the water is also covered in ripples far smaller
+// than a pixel. Each tiny facet of them is a mirror tilted a little, and the sun is seen in the water wherever a facet is tilted
+// just so. So the light is not one sharp disc but a band of sparks: GlintPath is how likely a facet here is tilted that way (a
+// slope distribution of the ripples, Beckmann's), GlintSpark lights a hashed cell of the surface with that likelihood. A lamp is
+// a point near the water: its image is drawn out into a streak (LampStreak), long up and down the screen, narrow across it.
+#define GLINT_SHEEN 0.12f     // the share of the glitter that is a soft sheen under the sparks (so the path reads from far away)
+#define STREAK_ACROSS 0.035f  // UNITS: radians: half the width of a lamp's streak, sideways
+#define STREAK_ALONG 0.10f    // its half length up and down, as a difference of the sine of the height, for a sea of chop 1
+
+// The direction the water takes for its light: `l` (unit, toward the sun or the moon) as it is when `lift` is 0, else turned down
+// to the height whose sine is `lift`, along the same compass bearing. Why: the moon of B stands 53 degrees up, and the water
+// shows its path only at the viewer's feet; the painted nights of the references have a low moon whose path runs to the horizon.
+float3 WaterLightDirection(float3 l, float lift)
+{
+    if (lift <= 0.0f)
+    {
+        return l;
+    }
+    const float across = sqrt(l.x * l.x + l.z * l.z);
+    const float flat = sqrt(saturate(1.0f - lift * lift));
+    if (across < 1.0e-4f)
+    {
+        return float3(flat, lift, 0.0f); // straight overhead: any bearing
+    }
+    return float3(l.x / across * flat, lift, l.z / across * flat);
+}
+
+// How likely a ripple facet of the water with normal `n` (unit) sends the light from `l` to the eye at `v` (both unit, away from
+// the water): 1 where the half vector is the normal itself, falling as exp(-tan^2 / spread) as it tilts away. `spread` is the
+// slope variance of the ripples (Beckmann's m^2): larger, a wider band. Not normalised: it is a likelihood 0 .. 1, not energy.
+float GlintPath(float3 n, float3 l, float3 v, float spread)
+{
+    const float3 h = normalize(l + v);
+    const float c = saturate(dot(n, h));
+    if (c <= 1.0e-3f || l.y <= 0.0f)
+    {
+        return 0.0f; // the light under the horizon, or the facet turned away
+    }
+    const float tan2 = (1.0f - c * c) / (c * c);
+    return exp(-tan2 / max(spread, 1.0e-4f));
+}
+
+// The glitter of one cell of the surface: `path` (GlintPath) is how many cells should be lit there, `chance` (0 .. 1) the cell's
+// own hashed number, `twinkle` (0 .. 1) where it is in its slow breath. A cell flashes while its number is under the path times
+// its breath, so the share of flashing cells is about `path`; the soft edge keeps a flash from popping on in one frame.
+float GlintSpark(float path, float chance, float twinkle)
+{
+    return smoothstep(chance, chance + 0.08f, path * twinkle);
+}
+
+// How much of a lamp in the direction `toLamp` (unit, from the water toward the lamp) the water sends along its reflected ray `r`
+// (unit): 1 where they are one, falling sideways within `across` radians and up and down within `along`. Why longer up and down:
+// seen from a low eye, a wave that tilts the water toward or away from the eye swings the reflected ray up or down far more than a
+// wave that tilts it sideways swings it across, so the lamp's image smears into a column running down the water toward the eye.
+float LampStreak(float3 r, float3 toLamp, float across, float along)
+{
+    const float rFlat = sqrt(r.x * r.x + r.z * r.z);
+    const float lFlat = sqrt(toLamp.x * toLamp.x + toLamp.z * toLamp.z);
+    if (rFlat < 1.0e-4f || lFlat < 1.0e-4f || toLamp.y <= 0.0f)
+    {
+        return 0.0f; // straight up or down, or a lamp under the water
+    }
+    const float facing = (r.x * toLamp.x + r.z * toLamp.z) / (rFlat * lFlat); // the cosine of the bearing between them
+    if (facing <= 0.0f)
+    {
+        return 0.0f;
+    }
+    const float side = (r.x * toLamp.z - r.z * toLamp.x) / (rFlat * lFlat); // the sine of that bearing
+    const float rise = r.y - toLamp.y;
+    return exp(-(side * side) / (across * across) - (rise * rise) / (along * along));
+}
+
 #endif

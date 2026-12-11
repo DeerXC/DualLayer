@@ -44,7 +44,9 @@
 //      the keys of [lighting] that feed it
 //  13. the reflections in the water (6.6): shaders/reflect.hlsli as C++: its near and far planes those of Planes.h,
 //      its depth the inverse of the perspective, a walk that reaches past the fog with fine first steps, a thickness
-//      that a step cannot jump over, and no reflection at the edge of the screen
+//      that a step cannot jump over, and no reflection at the edge of the screen; the glow on the water: the glitter widest
+//      where the half vector is the normal and wider with a larger spread, its sparks about as many as the path says, a lamp's
+//      streak longer up and down than across, the lowered moon on the same bearing, and the keys of [lighting] that feed it
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -3141,6 +3143,45 @@ void TestReflect()
         bounded = bounded && foam >= 0.0f && foam <= 1.0f;
     }
     CHECK(bounded);
+
+    // the glitter of the sun on the water (DESIGN 6.6, 6.10): 1 where the facet is the mirror of the light, falling as it tilts,
+    // wider with a larger spread, nothing from a light under the horizon
+    const float3 up(0.0f, 1.0f, 0.0f);
+    const float3 sun = normalize(float3(0.0f, 0.25f, 1.0f));
+    const float3 mirrorEye = normalize(float3(0.0f, 0.25f, -1.0f)); // the eye where the flat water mirrors the sun
+    const float3 sideEye = normalize(float3(0.6f, 0.25f, -1.0f));
+    CHECK(std::abs(GlintPath(up, sun, mirrorEye, 0.02f) - 1.0f) < 1.0e-4f);
+    CHECK(GlintPath(up, sun, sideEye, 0.02f) < GlintPath(up, sun, mirrorEye, 0.02f));
+    CHECK(GlintPath(up, sun, sideEye, 0.06f) > GlintPath(up, sun, sideEye, 0.01f));
+    CHECK(GlintPath(up, float3(0.0f, -0.2f, 0.98f), mirrorEye, 0.02f) == 0.0f);
+    // its sparks: about as many cells flash as the path says (here a path of 0.3 in a full breath)
+    int lit = 0;
+    for (int i = 0; i < 1000; ++i)
+    {
+        lit += GlintSpark(0.3f, (static_cast<float>(i) + 0.5f) / 1000.0f, 1.0f) > 0.5f ? 1 : 0;
+    }
+    CHECK(lit > 220 && lit < 300);
+    CHECK(GlintSpark(0.0f, 0.0f, 1.0f) == 0.0f && GlintSpark(1.0f, 0.5f, 1.0f) == 1.0f);
+    // a lamp's streak: 1 on the reflected ray, longer up and down than across, none behind or under the water
+    const float3 ray = normalize(float3(0.0f, 0.2f, 1.0f));
+    const float3 higher = normalize(float3(0.0f, 0.26f, 1.0f));
+    const float3 aside = normalize(float3(0.06f, 0.2f, 1.0f));
+    CHECK(std::abs(LampStreak(ray, ray, STREAK_ACROSS, STREAK_ALONG) - 1.0f) < 1.0e-4f);
+    CHECK(LampStreak(ray, higher, STREAK_ACROSS, STREAK_ALONG) > LampStreak(ray, aside, STREAK_ACROSS, STREAK_ALONG));
+    CHECK(LampStreak(ray, float3(0.0f, 0.2f, -0.98f), STREAK_ACROSS, STREAK_ALONG) == 0.0f);
+    CHECK(LampStreak(ray, float3(0.0f, -0.2f, 0.98f), STREAK_ACROSS, STREAK_ALONG) == 0.0f);
+    // the moon lowered for the water keeps its bearing and takes the height asked; 0 leaves it as it is
+    const float3 moon(-0.30f, 0.80f, -0.52f);
+    const float3 low = WaterLightDirection(moon, 0.3f);
+    CHECK(std::abs(low.y - 0.3f) < 1.0e-5f && std::abs(length(low) - 1.0f) < 1.0e-4f);
+    CHECK(std::abs(low.x / low.z - moon.x / moon.z) < 1.0e-4f && low.x < 0.0f);
+    CHECK(WaterLightDirection(moon, 0.0f).y == moon.y);
+    // the keys of [lighting] that feed it, a value too large pulled in
+    dl::Config c;
+    c.ParseString("[lighting]\nglint_a = 2\nglint_b = 9\nwater_lamps_b = 1.5\nwater_moon = 3\nglint_spread = 0.04\n");
+    const dl::LightingSettings read = dl::ReadLightingSettings(c);
+    CHECK(read.glintA == 2.0f && read.glintB == 8.0f && read.waterLampsB == 1.5f);
+    CHECK(read.waterMoon == 1.0f && read.glintSpread == 0.04f);
 }
 
 int main()

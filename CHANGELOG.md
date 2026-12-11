@@ -99,6 +99,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **A float picture graded in one last pass** (2026-12-10, ARCHITECTURE "The last pass", DESIGN 14)
 - **Bloom** (2026-12-10, ARCHITECTURE "Bloom", `[bloom]`, DESIGN 6.10)
 - **The lantern's light: halos as glow in the air, a breathing flame** (2026-12-10, ARCHITECTURE "Halos", DESIGN 6.7)
+- **Glints and lamp streaks on the water, a low moon for the sea of B** (2026-12-11, ARCHITECTURE "Glow on the water", DESIGN 6.6)
 
 ### Why
 

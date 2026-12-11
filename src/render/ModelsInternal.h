@@ -88,6 +88,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
     DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
     DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl)
+    DirectX::XMFLOAT4 water;          // x: glints of the sun or moon, y: streaks of the lamps, z: the moon's height for the water (0: the sky's), w: the glitter's spread
 };
 
 struct ObjectConstants

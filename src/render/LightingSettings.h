@@ -50,6 +50,12 @@ struct LightingSettings
     float skyCloudsB = 1.0f;  ///< 0 .. 1: ... and of B, lit by the moon
     float seaA = 1.0f;        ///< 0 .. 2: the waves of the sea of A: the long swell before the storm (6.6)
     float seaB = 0.3f;        ///< 0 .. 2: ... and of B: a calm sea that mirrors the sky
+    float glintA = 1.4f;      ///< 0 .. 8: the glints of the sun on the water of A (shaders/reflect.hlsli GlintPath, 6.6)
+    float glintB = 1.2f;      ///< 0 .. 8: ... and of the moon on the water of B
+    float waterLampsA = 0.3f; ///< 0 .. 8: the streaks of the lamps on the water of A (reflect.hlsli LampStreak)
+    float waterLampsB = 1.5f; ///< 0 .. 8: ... and of B
+    float waterMoon = 0.15f;  ///< 0 .. 1: the height of the moon for the water of B, a sine; 0: the moon of the sky
+    float glintSpread = 0.03f; ///< 0.001 .. 0.2: how wide the glitter of the sun or the moon spreads, a slope variance
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
     float knee = 0.78f;    ///< 0.3 .. 0.98: what is brighter than this is bent toward 1 instead of cut off
@@ -221,6 +227,12 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.skyCloudsB = LightingClamp(in.skyCloudsB, 0.0f, 1.0f, d.skyCloudsB);
     s.seaA = LightingClamp(in.seaA, 0.0f, 2.0f, d.seaA);
     s.seaB = LightingClamp(in.seaB, 0.0f, 2.0f, d.seaB);
+    s.glintA = LightingClamp(in.glintA, 0.0f, 8.0f, d.glintA);
+    s.glintB = LightingClamp(in.glintB, 0.0f, 8.0f, d.glintB);
+    s.waterLampsA = LightingClamp(in.waterLampsA, 0.0f, 8.0f, d.waterLampsA);
+    s.waterLampsB = LightingClamp(in.waterLampsB, 0.0f, 8.0f, d.waterLampsB);
+    s.waterMoon = LightingClamp(in.waterMoon, 0.0f, 1.0f, d.waterMoon);
+    s.glintSpread = LightingClamp(in.glintSpread, 0.001f, 0.2f, d.glintSpread);
     s.exposure = LightingClamp(in.exposure, 0.1f, 4.0f, d.exposure);
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
     s.haloA = LightingClamp(in.haloA, 0.0f, 4.0f, d.haloA);
@@ -294,6 +306,12 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.skyCloudsB = c.GetFloat("lighting", "sky_clouds_b", d.skyCloudsB);
     s.seaA = c.GetFloat("lighting", "sea_a", d.seaA);
     s.seaB = c.GetFloat("lighting", "sea_b", d.seaB);
+    s.glintA = c.GetFloat("lighting", "glint_a", d.glintA);
+    s.glintB = c.GetFloat("lighting", "glint_b", d.glintB);
+    s.waterLampsA = c.GetFloat("lighting", "water_lamps_a", d.waterLampsA);
+    s.waterLampsB = c.GetFloat("lighting", "water_lamps_b", d.waterLampsB);
+    s.waterMoon = c.GetFloat("lighting", "water_moon", d.waterMoon);
+    s.glintSpread = c.GetFloat("lighting", "glint_spread", d.glintSpread);
     s.exposure = c.GetFloat("lighting", "exposure", d.exposure);
     s.knee = c.GetFloat("lighting", "knee", d.knee);
     s.halos = c.GetBool("lighting", "halos", d.halos);

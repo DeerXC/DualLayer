@@ -16,7 +16,8 @@
 //          hand them to the same PSMain, so a baked box looks exactly like a box drawn alone.
 // Water:   knobs.x from 2 on is water (src/scene/SceneData.h kMatWater ..), drawn after everything else with blending
 //          (render/Models.cpp): its glow (knobs.w) is then its opacity. Still water and the sea move with waves (a sum of
-//          travelling sines turns the normal of the surface), mirror the sky and the town by the Fresnel term, catch the sun as a glint,
+//          travelling sines turns the normal of the surface), mirror the sky and the town by the Fresnel term, glitter with the sun
+//          or the moon and draw the lamps out into streaks (WaterGlow, reflect.hlsli),
 //          and are seen into where one looks down. Running water streaks along its flow and falls white. Foam breaks into
 //          moving flecks. The wet band shows on its sides only. `time` (in Frame) drives it all.
 // Materials: VSTextured takes a TexturedVertex (render/MeshData.h: a place in the texture, colourUv); PSTextured multiplies the colour
@@ -135,6 +136,12 @@ struct LampSum
     float3 specular;
 };
 
+// How many lamps of the moment are lit in this frame: none in the debug view without lamps (gradeParams.z 2).
+int LitLampCount()
+{
+    return (gradeParams.z > 1.5 && gradeParams.z < 2.5) ? 0 : (int)lampCount.x;
+}
+
 // Every lamp of the moment on a surface (lighting.hlsli LampShadeStyled, added up); `rings` 0 .. 1: how much of the painted rings
 // and the warmth of a pool the light has (the town: [lighting] lamp_rings; a character: none). (Not called Lamps: that is the name of the buffer.)
 LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power, float rings)
@@ -142,7 +149,7 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power, float ri
     LampSum sum;
     sum.diffuse = float3(0.0, 0.0, 0.0);
     sum.specular = float3(0.0, 0.0, 0.0);
-    const int count = (gradeParams.z > 1.5 && gradeParams.z < 2.5) ? 0 : (int)lampCount.x;
+    const int count = LitLampCount();
     [loop]
     for (int i = 0; i < count; ++i)
     {
@@ -535,6 +542,52 @@ float4 MarchReflection(float3 p, float3 r)
     return float4(0.0, 0.0, 0.0, 0.0);
 }
 
+#define GLINT_BRIGHT 3.0  // a spark of the sun at glint 1: three times the sun's own light, so the bloom catches it (the flare)
+#define STREAK_BRIGHT 4.0 // a lamp's streak at water_lamps 1: about as bright as the lamp's glass seen in the water
+#define GLINT_CELL 0.15   // UNITS: metres: the smallest cell of the surface that flashes on its own
+
+// The glow of the light on water at p (reflect.hlsli, DESIGN 6.6 and 6.10): the glitter of the sun or the moon, sparks over a soft
+// sheen along its path, and on lying water the streaks of the lit lamps. `nn` is the normal with its waves, `r` the reflected ray,
+// `l` toward the sun or the moon, `footprint` metres a pixel here, `fresnel` how much the water mirrors at this angle.
+float3 WaterGlow(float3 p, float3 nn, float3 v, float3 r, float3 l, float footprint, bool sea, float fresnel, bool lying)
+{
+    const float chop = sea ? 0.35 + 0.65 * seaParams.x : 0.35; // the ripples of a calm sea or a puddle stay
+    // the glitter: a cell flashes as GlintSpark says, cells doubling in size where a pixel covers more than one (as a texture's
+    // smaller mips), so far away a spark is still about a pixel and not a flicker of many cells in one pixel
+    const float3 toLight = WaterLightDirection(l, waterGlow.z);
+    const float path = GlintPath(nn, toLight, v, waterGlow.w * chop);
+    float3 glow = float3(0.0, 0.0, 0.0);
+    if (path > 1.0e-3)
+    {
+        const float cellSize = GLINT_CELL * exp2(ceil(log2(max(footprint * 1.5 / GLINT_CELL, 1.0))));
+        const float2 cell = floor(p.xz / cellSize + float2(time * 0.25, time * 0.1)); // drifting with the chop
+        const float twinkle = 0.55 + 0.45 * sin(time * 1.3 + Hash1(cell + float2(17.0, 5.0)) * 6.2831853);
+        const float spark = GlintSpark(path, Hash1(cell), twinkle);
+        // under cloud there is no glint of the moon on the water: the sky of B in the rain has no moon disc (RainGlint)
+        glow += lightColor * ((GLINT_SHEEN * path + (1.0 - GLINT_SHEEN) * spark) * GLINT_BRIGHT * waterGlow.x * RainGlint(styleMore.w));
+    }
+    // the streaks of the lamps: each lit lamp near enough, its image drawn out along the waves; longer on a rougher sea
+    if (lying && waterGlow.y > 0.0)
+    {
+        const float along = STREAK_ALONG * (0.4 + chop);
+        float3 streaks = float3(0.0, 0.0, 0.0);
+        const int count = LitLampCount();
+        [loop]
+        for (int i = 0; i < count; ++i)
+        {
+            const float3 toLamp = lampPos[i].xyz - p;
+            const float metres = length(toLamp);
+            const float reach = saturate(1.0 - metres / (lampPos[i].w * 4.0)); // a lamp far beyond its own light is left out
+            if (reach > 0.0)
+            {
+                streaks += lampTint[i].xyz * (LampStreak(r, toLamp / metres, STREAK_ACROSS, along) * reach);
+            }
+        }
+        glow += streaks * (STREAK_BRIGHT * waterGlow.y * lerp(0.25, 1.0, fresnel));
+    }
+    return glow;
+}
+
 float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
 {
     const float kind = input.knobs.x;
@@ -632,10 +685,8 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         // the town in the water, where the ray meets it on the screen (a lying surface only: a fall does not mirror)
         const float4 town = n.y > 0.5 ? MarchReflection(p, r) : float4(0.0, 0.0, 0.0, 0.0);
         skyColour *= 1.0 - town.a; // that part of the mirror holds the town instead of the sky (added below, after the fog)
-        // under cloud there is no glint of the moon on the water: the sky of B in the rain has no moon disc (RainGlint)
-        const float glint = pow(saturate(dot(r, l)), sea ? 260.0 : 480.0) * (sea ? 3.0 : 4.0) * RainGlint(styleMore.w);
         const float3 body = albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
-        colour = lerp(body, skyColour, fresnel) + lightColor * glint;
+        colour = lerp(body, skyColour, fresnel) + WaterGlow(p, nn, v, r, l, viewPixel * length(p - eye), sea, fresnel, n.y > 0.5);
         const float3 white = (skyLight + lightColor * 0.8) * 0.95;
         const float foam = saturate(crest * 0.7 + streak * 0.8 + shore);
         colour = lerp(colour, white, foam);
