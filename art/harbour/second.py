@@ -22,7 +22,7 @@ import plan
 PAD = plan.QUAY_Z
 FOOT = 0.4                         # the foot of the walls, in the ground under the quay (the plan's ruins start their boxes there too)
 DIP = 0.3                          # how far a broken wall top may fall under its solid
-STORM = spec.ART["harbour"]["storm"]   # the storm's line, the harbour's: on the walls of the corner house it stands this far over its first floor (the supper table under it)
+STORM = spec.ART["harbour"]["storm"]   # the storm's line over the quay, the harbour's (the same night, the same sea)
 
 RUBBLE = (0.62, 0.58, 0.52)
 RUBBLE_DARK = (0.48, 0.44, 0.40)
@@ -216,7 +216,7 @@ def walked_house(M, H, reveal, frame_w, win_w):
 def corner_ruin(M, H):
     """B: the corner house after the storm (ruins.corner_house_b). Its front and south half are a slope of rubble from the quay to the first floor; the
     west wall and the north of the east wall stand to the roof, broken at their heads; the back wall is the ledge to the lane, its top flat (it is walked);
-    the storm's line runs round the room that is left; beams and stones lie on the slope, a shutter and a piece of the parapet with its coping."""
+    the storm's line is the harbour's, on the outer faces of the side walls (the sea never reached the first floor); beams and stones lie on the slope, a shutter and a piece of the parapet with its coping."""
     rng = random.Random(H.seed + 500)
     M = own(M, H)
     R, z1 = plan.RUINS["corner"], plan.CORNER["floor1"]
@@ -245,9 +245,8 @@ def corner_ruin(M, H):
     ledge = z1 + plan.CORNER["ledge"]
     b.box(M["wash"], -h, h, back, d, FOOT, ledge - 0.06)                                                 # the back wall: its head is walked, so level
     b.box(M["rubble"], -h, h, back, d, ledge - 0.06, ledge)
-    for (u0, u1, va, vb) in ((-h + t, -h + t + 0.01, v1, back), (h - t - 0.01, h - t, max(sv, v1), back), (-h + t, h - t, back - 0.01, back)):
-        b.box(M["base_tide"], u0, u1, va, vb, z1, z1 + STORM)                                           # the damp under the storm's line on the room's walls
-        b.box(M["tone"], u0 - 0.002, u1 + 0.002, va, vb, z1 + STORM, z1 + STORM + 0.04)
+    for (u0, u1) in ((-h - 0.004, -h), (h, h + 0.004)):                                                 # the damp under the storm's line on the side walls
+        b.box(M["base_tide"], u0, u1, 0.0, d, PAD - 0.1, PAD + STORM)
     for v in steps(0.6, v1 - 0.6, 0.6):                                                                  # the stubs of the fallen floor's joists, where a wall
         for edge, s in ((-h + t, 1), (h - t, -1)):                                                       # stands to hold them and the slope is under them
             if on(v) < z1 - 0.6 and (s > 0 or v > sv):
