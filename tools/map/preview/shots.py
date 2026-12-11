@@ -8,7 +8,7 @@ from PIL import Image
 
 from island import ground as G, mesh as M, spec, world
 from island.parts import church, lighthouse, looks, q1, q2, q4, underground
-from town.materials import THING_COLOURS, moon
+from town.materials import THING_COLOURS, Materials
 from . import render
 
 SUN = {'A': (-0.85, -0.38, 0.42), 'B': (-0.40, 0.30, 0.86)}      # the direction to the light
@@ -28,8 +28,8 @@ def thing_triangles(t, blds, moment, state):
             if len(rest) > 1 and rest[1]:
                 look_parts(m, c, half, rest[0], rest[1])
                 continue
-            a, b, *_ = THING_COLOURS[mat]
-            col = tuple(a if moment == 'A' else (b or moon(a)))
+            a, b, *shines = THING_COLOURS[mat]
+            col = tuple(Materials.pair(a, b, bool(shines))[0 if moment == 'A' else 1])
             m.box(c, (2 * half[0], 2 * half[1], 2 * half[2]), yaw[0] if yaw else 0.0, col)
     return m.arrays()
 

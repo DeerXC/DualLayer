@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 14): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 15): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -9,7 +9,8 @@ Little-endian, every number a float32 unless said otherwise:
 
     magic (8 bytes) "DLTOWN" 0 0, version (u32)
     sea level, spawn x, y, z, yaw, pitch; the moment of the start (u8: 0 A, 1 B)
-    2 lights (A, B): to the light (3), its colour (3), the shade (3), the sky top (3), the horizon (3), the fog density
+    2 lights (A, B): to the light (3), its colour (3), the shade (3), the sky top (3), the horizon (3), the bounce of the ground (3, version 15), the fog density, the mist
+    density (version 15)
     materials (u32): name (u8 length, bytes), colour in A (3), in B (3), shines in A (u8), in B (u8)
     places (u32): name, x, y, z
     streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-3 the moments the way is open in, 1 A, 2 B, 3 both), width, point count (u16), the points (x, y, z)
@@ -40,7 +41,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 14
+VERSION = 15
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 A, B, BOTH = 1, 2, 3
@@ -56,11 +57,10 @@ ART_MAP = "town_ao.png"                         # the occlusion map of the art m
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
 MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_OVERLOOKS, MAX_LAMPS, MAX_PLAN = 4000000, 1024, 1024, 1024, 64, 64, 4096, 1024
 
-# The light of the two moments (src/scene/Town.h Light): to the light, its colour, the shade, the sky top, the horizon, the fog. tests/test_style.cpp reads A_SUN_ELEVATION from this
-# file (its copy of the sun says KEEP IN SYNC). Why 14 degrees: the sun falls on a face in three hard tones (shaders/lighting.hlsli ToonRampEdge: none below a cosine of 0.14, 0.46 of
-# it up to 0.52, all of it above) and a flat sunlit surface has a cosine equal to the height of the sun, so it is in the middle tone for any sun between 8 and 31 degrees; what the height
-# changes is how much stands in the full tone and how long the shadows are (a wall of 4.5 m casts 18 m). B: the moon is silver, the sky light a lavender-grey, the haze a pale grey-blue:
-# weathered stone in the moonlight, not a town under ice.
+# The direction of the light of the two moments (src/scene/Town.h Light); its colours are the palette's (island/palette.py, written by tools/map/town). tests/test_style.cpp reads
+# A_SUN_ELEVATION from this file (its copy of the sun says KEEP IN SYNC). Why 14 degrees: the sun falls on a face in three hard tones (shaders/lighting.hlsli ToonRampEdge: none below
+# a cosine of 0.14, 0.46 of it up to 0.52, all of it above) and a flat sunlit surface has a cosine equal to the height of the sun, so it is in the middle tone for any sun between 8
+# and 31 degrees; what the height changes is how much stands in the full tone and how long the shadows are (a wall of 4.5 m casts 18 m).
 A_SUN_ELEVATION = 14.0
 A_SUN_FROM = (-0.770, -0.638)   # the horizontal part of the direction toward the sun (x, z): the south-west
 
@@ -73,10 +73,10 @@ def sun_toward(elevation_deg, horizontal):
     return (round(hx / n * math.cos(e), 4), round(math.sin(e), 4), round(hz / n * math.cos(e), 4))
 
 
-LIGHT = {
-    "A": (sun_toward(A_SUN_ELEVATION, A_SUN_FROM), (1.06, 0.86, 0.64), (0.36, 0.27, 0.52), (0.74, 0.48, 0.52), (1.00, 0.74, 0.56), 0.0020),
-    "B": ((-0.30, 0.80, -0.52), (0.92, 0.98, 1.10), (0.30, 0.33, 0.43), (0.08, 0.11, 0.27), (0.32, 0.40, 0.60), 0.0036),
-}
+TO_LIGHT = {"A": sun_toward(A_SUN_ELEVATION, A_SUN_FROM), "B": (-0.30, 0.80, -0.52)}
+
+# the light of a file that is not the island's (the tests of the format): plain white light and grey shade; the island's comes from its palette
+PLAIN_LIGHT = {w: (TO_LIGHT[w], (1.0, 1.0, 1.0), (0.3, 0.3, 0.3), (0.3, 0.4, 0.6), (0.6, 0.6, 0.6), (0.2, 0.2, 0.2), 0.002, 0.002) for w in ("A", "B")}
 
 
 class DltError(ValueError):
@@ -102,7 +102,7 @@ class TownFile:
         self.yaw = 0.0
         self.pitch = 0.0
         self.start = 0
-        self.light = dict(LIGHT)
+        self.light = dict(PLAIN_LIGHT)    # w: (to the light, its colour, shade, sky top, horizon, bounce, fog, mist)
         self.materials = []          # (name, a, b, shines a, shines b)
         self.index = {}
         self.places = []             # (name, x, y, z)
@@ -145,8 +145,8 @@ class TownFile:
         out = bytearray(MAGIC + struct.pack("<I", VERSION))
         out += struct.pack("<6fB", self.sea, *self.spawn, self.yaw, self.pitch, self.start)
         for w in ("A", "B"):
-            to_light, light, shade, sky, horizon, fog = self.light[w]
-            out += struct.pack("<16f", *to_light, *light, *shade, *sky, *horizon, fog)
+            to_light, light, shade, sky, horizon, bounce, fog, mist = self.light[w]
+            out += struct.pack("<20f", *to_light, *light, *shade, *sky, *horizon, *bounce, fog, mist)
         out += struct.pack("<I", len(self.materials))
         for name, a, b, sa, sb in self.materials:
             out += _name(name) + struct.pack("<6f2B", *a, *b, int(sa), int(sb))
@@ -249,16 +249,17 @@ def read(path_or_bytes):
     if start > 1:
         raise DltError("the start moment is %d" % start)
     for _ in range(2):
-        r.unpack("<16f")
+        r.unpack("<20f")
     out = dict(sea=sea, spawn=(sx, sy, sz), yaw=yaw, pitch=pitch, start=start)
     n = r.unpack("<I")[0]
     if n >= MAX_MATERIALS:
         raise DltError("%d materials" % n)
-    materials = []
+    materials, colours = [], []
     for _ in range(n):
         name = r.name()
-        r.unpack("<6f2B")
+        v = r.unpack("<6f2B")
         materials.append(name)
+        colours.append((tuple(v[0:3]), tuple(v[3:6]), bool(v[6]), bool(v[7])))       # sRGB of A, of B, shines in A, in B
     n = r.unpack("<I")[0]
     if n >= MAX_PLACES:
         raise DltError("%d places" % n)
@@ -392,6 +393,6 @@ def read(path_or_bytes):
             raise DltError("a grip that the game refuses (moment %d, from (%g, %g) to (%g, %g))" % (moment, ax, az, bx, bz))
     if r.left():
         raise DltError("the town file has bytes after its end")
-    out.update(materials=materials, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), moments=moments[1:].tolist(), triangles_only=tri_only,
+    out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), moments=moments[1:].tolist(), triangles_only=tri_only,
                things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheets=sheets, slots=slots, bigs=bigs, art=n_art, art_triangles=art_triangles, grips=n_grips, bytes=len(data))
     return out

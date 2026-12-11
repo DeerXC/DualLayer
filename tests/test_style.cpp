@@ -56,6 +56,7 @@
 #include "render/LineSettings.h"
 #include "render/Planes.h"
 #include "render/RainSettings.h"
+#include "scene/Town.h"
 
 #include <algorithm>
 #include <cmath>
@@ -679,11 +680,6 @@ void TestGrade()
 
 // ---- 5. the settings
 
-float Mean(const float c[3])
-{
-    return (c[0] + c[1] + c[2]) / 3.0f;
-}
-
 // The last pass (render/Grade.h, shaders/post.hlsl): it carries the same numbers that the grade of each colour used to read
 // from cbuffer Frame, for A and for B, and the plain view gives the plain grade.
 void TestLastPass()
@@ -831,8 +827,7 @@ void TestSettings()
     CHECK(a.grade2[0] == d.toon && a.grade2[1] == d.rim && a.grade2[2] > 1.0f && a.grade2[3] > 0.0f &&
           a.misc[2] > 1.0f);
     CHECK(a.light[0] == d.cloudsA && b.light[0] == d.cloudsB && a.light[2] == d.shaftsA && b.light[2] == d.shaftsB);
-    CHECK(b.misc[1] > a.misc[1] && b.grade2[3] > a.grade2[3] &&
-          b.cool[2] != a.cool[2]); // B is damper, darker in the corners, another colour
+    CHECK(b.misc[1] > a.misc[1] && b.grade2[3] > a.grade2[3]); // B is damper and darker in the corners
     CHECK(a.light[3] == static_cast<float>(d.shaftSteps));
     // the distance of A is paler, that of B is as it was
     CHECK(Near(a.more[0], 0.5f * d.farFog, 1.0e-6f) && b.more[0] == 0.0f);
@@ -864,33 +859,25 @@ void TestSettings()
     const dl::StyleConstants s = dl::MakeStyle(nonsense, 0, false);
     CHECK(std::isfinite(s.grade2[0]) && s.light[3] >= 4.0f && s.light[3] <= 32.0f);
 
-    // A is cooler in its shade than B is bluer in its own (6.10, S3): the evening has a cool fill in a warm light, the
-    // present is blue throughout. The cool fill and the darks of A lean to blue by more than 1.25 and 1.2 times red; B
-    // stays under that, so that the two do not meet
-    {
-        const dl::StyleLook la = dl::StyleLookOf(0);
-        const dl::StyleLook lb = dl::StyleLookOf(1);
-        CHECK(la.cool[2] / la.cool[0] > 1.8f && la.low[2] / la.low[0] > 1.3f && la.lowAmount >= 0.75f);
-        CHECK(la.cool[2] / la.cool[0] < 2.6f && la.low[2] / la.low[0] < 1.6f); // not a blue night
-        CHECK(la.low[2] / la.low[0] > lb.low[2] / lb.low[0] + 0.15f); // the darks of A are bluer than those of B
-    }
-    // the looks: the cool fill and the tones move the hue and keep the brightness about the same
+    // the grade moves no hue (6.10, "From the root" step 2): the colour of a moment is its palette, the light and the
+    // materials chosen together (tools/map/island/palette.py), so the cool fill and the tones of the darks and the lights
+    // are white. (Until 2026-12-11 they leaned the shade blue and the lights gold over local colours that did not agree.)
     for (int layer = 0; layer < 2; ++layer)
     {
         const dl::StyleLook look = dl::StyleLookOf(layer);
-        CHECK(Mean(look.cool) > 0.9f && Mean(look.cool) < 1.1f);
-        CHECK(Mean(look.low) > 0.9f && Mean(look.low) < 1.1f && Mean(look.high) > 0.9f && Mean(look.high) < 1.1f);
+        bool white = true;
+        for (int i = 0; i < 3; ++i)
+        {
+            white = white && look.cool[i] == 1.0f && look.low[i] == 1.0f && look.high[i] == 1.0f;
+        }
+        CHECK(white);
         // a cool hue to lean to (only the hue counts)
         CHECK(look.hazeTint[2] > look.hazeTint[0] && look.hazeTint[0] > 0.0f);
         CHECK(look.farFog >= 0.0f && look.farFog <= 1.0f);
-        CHECK(look.cool[2] > look.cool[0] && look.low[2] > look.low[0]); // the shadows lean blue in both
-        CHECK(look.high[0] != look.high[2] && look.lowAmount > 0.0f && look.highAmount > 0.0f);
         CHECK(look.contrast >= 1.0f && look.contrast <= 1.4f && look.saturation >= 1.0f && look.saturation <= 1.4f);
         CHECK(look.vignette >= 0.0f && look.vignette <= 0.5f && look.dampScale > 0.0f);
     }
-    CHECK(dl::StyleLookOf(0).high[0] > dl::StyleLookOf(0).high[2]);  // A: the lights are gold
-    CHECK(dl::StyleLookOf(1).high[2] > dl::StyleLookOf(1).high[0]);  // B: the lights are pale cyan
-    CHECK(dl::StyleLookOf(7).cool[0] == dl::StyleLookOf(1).cool[0]); // a layer that is not 0 is B
+    CHECK(dl::StyleLookOf(7).saturation == dl::StyleLookOf(1).saturation); // a layer that is not 0 is B
 }
 
 // ---- 6. the look of docs/DESIGN.md 6.1 and 6.2
@@ -979,6 +966,50 @@ bool ShippedConfig(dl::Config& out)
 // The height of the sun of A over the horizon, as tools/map/dlt.py has it (A_SUN_ELEVATION, degrees). The
 // copy of the sun in TestLook says KEEP IN SYNC with the town file; this is what keeps it so, and a test that cannot
 // find the line fails and does not pass in silence.
+// The town file the game loads (data/town.dlt, python tools/dlmap.py build): its lights and its materials are the palette of
+// each moment (tools/map/island/palette.py, docs/DESIGN.md 6.10), so the look is tested with what the game draws, not a copy.
+const dl::town::TownData* ShippedTown()
+{
+    static dl::town::TownData data;
+    static bool loaded = false;
+    static bool tried = false;
+    if (!tried)
+    {
+        tried = true;
+        std::string error;
+        loaded = data.Load(dl::town::kPath, error);
+        if (!loaded)
+        {
+            std::printf("  cannot load %s: %s\n", dl::town::kPath, error.c_str());
+        }
+    }
+    return loaded ? &data : nullptr;
+}
+
+float3 Srgb3(const float c[3])
+{
+    return float3(c[0], c[1], c[2]);
+}
+
+float3 Linear3(const float c[3])
+{
+    return float3(Linear(c[0]), Linear(c[1]), Linear(c[2]));
+}
+
+// The colour (sRGB) of the material `name` of the town in `layer`; magenta when there is none (the checks then fail).
+float3 TownColour(const dl::town::TownData& t, const char* name, int layer)
+{
+    for (const dl::town::Material& m : t.materials)
+    {
+        if (m.name == name)
+        {
+            return Srgb3(layer == 0 ? m.a : m.b);
+        }
+    }
+    std::printf("  no material %s in the town\n", name);
+    return float3(1.0f, 0.0f, 1.0f);
+}
+
 bool ModelSunElevation(float& degrees)
 {
     std::ifstream file("tools/map/dlt.py", std::ios::binary);
@@ -1028,24 +1059,35 @@ void TestLook()
         return;
     }
     CHECK(set.toon == 1.0f && set.style == 1.0f && set.toonEdge >= 0.25f && set.toonEdge <= 3.0f); // hard steps are on
-    const Moment a{float3(-0.7471f, 0.2419f, -0.6191f), float3(1.06f, 0.86f, 0.64f), float3(0.36f, 0.27f, 0.52f)};
-    const Moment b{float3(-0.30f, 0.80f, -0.52f), float3(0.92f, 0.98f, 1.10f), float3(0.30f, 0.33f, 0.43f)};
-    // the copy of the sun of A above is the sun of the model: 14 degrees over the horizon (6.10, S3b)
+    const dl::town::TownData* town = ShippedTown();
+    CHECK(town != nullptr);
+    if (town == nullptr)
+    {
+        return;
+    }
+    // the light of each moment as the game makes it (app/Gpu.cpp ApplyTownThemes: the file's sRGB to linear)
+    const dl::town::Light& la = town->lights[0];
+    const dl::town::Light& lb = town->lights[1];
+    const Moment a{Srgb3(la.toLight), Linear3(la.color), Linear3(la.shade)};
+    const Moment b{Srgb3(lb.toLight), Linear3(lb.color), Linear3(lb.shade)};
+    // the sun of A in the file is the sun of the model: 14 degrees over the horizon (6.10, S3b)
     float modelElevation = 0.0f;
     const bool haveModel = ModelSunElevation(modelElevation);
     CHECK(haveModel);
     if (haveModel)
     {
         const float copy = std::asin(a.toLight.y / length(a.toLight)) * 180.0f / 3.14159265f;
-        std::printf("  sun of A: the model %.1f degrees, the copy in this test %.1f\n", Show(modelElevation),
+        std::printf("  sun of A: the model %.1f degrees, the town file %.1f\n", Show(modelElevation),
                     Show(copy));
         CHECK(Near(copy, modelElevation, 0.1f));
     }
     const float3 up(0, 1, 0);
-    const float3 stone(0.86f, 0.76f, 0.60f); // A: limestone
-    const float3 roofA(0.70f, 0.31f, 0.19f);
-    const float3 paving(0.553f, 0.533f, 0.498f); // B: the paving of the present
-    const float3 roofB(0.361f, 0.235f, 0.224f);
+    // materials of the palette (tools/map/town/materials.py THING_COLOURS, fitted to each moment): a limestone block and a
+    // terracotta pot in A; the rubble of the present and the same terracotta in B
+    const float3 stone = TownColour(*town, "block", 0);
+    const float3 roofA = TownColour(*town, "pot", 0);
+    const float3 paving = TownColour(*town, "rubble", 1);
+    const float3 roofB = TownColour(*town, "pot", 1);
     // the wall that faces the sun, and a wall that the sun does not reach
     const float3 toSun = normalize(a.toLight);
     const float3 sunWall = normalize(float3(toSun.x, 0.0f, toSun.z));
@@ -1061,16 +1103,15 @@ void TestLook()
                 Show(wallShade.z / wallShade.x));
     // three values, in that order
     CHECK(LStar(wallLit) > LStar(groundLit) + 5.0f && LStar(groundLit) > LStar(wallShade) + 15.0f);
-    // the light is warm and the shadow leans cool
-    CHECK(wallLit.x > wallLit.z && wallShade.z / wallShade.x > 1.6f * (wallLit.z / wallLit.x));
-    // cooler (6.10, S3): the shadow of a wall is blue and not neutral (blue over red 1.5 where it was 1.0), not a blue
-    // night (under 2.0), and the sunny wall and the ground keep their warm light (they were at L* 80.6 and 70.7)
+    // the palette of A (6.10, key frame of 2026-12-11): the sunny wall pink-magenta (red over blue over green, as
+    // #EB88B4), the shadow violet (blue over red, as #794CA1) and not a blue night (under 2.0)
+    CHECK(wallLit.x > wallLit.z && wallLit.z > wallLit.y);
     CHECK(wallShade.z / wallShade.x > 1.30f && wallShade.z / wallShade.x < 2.0f);
-    CHECK(Near(LStar(wallLit), 80.6f, 1.0f) && Near(LStar(groundLit), 70.7f, 1.0f) && wallLit.z / wallLit.x < 0.35f);
-    // and it is the shade that is cooler, not the whole picture: the ground in the sun is as warm as it was
-    CHECK(groundLit.z / groundLit.x < 0.45f);
-    // and the shadow is not black
-    CHECK(LStar(wallShade) >= 36.0f && LStar(roofShade) >= 15.0f);
+    // the values of the picture the author accepted (2026-12-11; the light read from the town file and made linear as
+    // the game does: before, this test took the file's sRGB numbers for linear light and its L* were not the game's)
+    CHECK(LStar(wallLit) > 52.0f && LStar(wallLit) < 66.0f && LStar(groundLit) > 38.0f && LStar(groundLit) < 52.0f);
+    // and the darks are not black: the deepest leans to blue-violet
+    CHECK(LStar(wallShade) >= 15.0f && LStar(roofShade) >= 8.0f && roofShade.z > roofShade.x);
     // ---- B: the open ground is not pale, the route reads in the moon alone, the deepest dark is not below L* 12
     const float3 groundB = Seen(set, 1, b, paving, up, 1.0f);
     const float3 groundCast = Seen(set, 1, b, paving, up, 1.0f - set.shadowStrength); // in the shadow of a house
@@ -1079,19 +1120,19 @@ void TestLook()
     std::printf("  look B: ground L* %.1f, ground in a shadow L* %.1f, roof in a shadow L* %.1f, roof wall in the dark "
                 "L* %.1f\n",
                 Show(LStar(groundB)), Show(LStar(groundCast)), Show(LStar(roofCast)), Show(LStar(roofWall)));
-    // lit by the moon: a value of its own, not pale
-    CHECK(LStar(groundB) >= 50.0f && LStar(groundB) <= 64.0f);
-    // the route reads in a shadow, with lamps_b = 0, and the shadow still shows
-    CHECK(LStar(groundCast) >= 33.0f && LStar(groundB) > LStar(groundCast) + 10.0f);
+    // lit by the moon: a mid value of its own, not pale (the key frame's moonlit stone #506294 is L* 41), and blue
+    CHECK(LStar(groundB) >= 28.0f && LStar(groundB) <= 45.0f && groundB.z > groundB.x);
+    // a shadow still shows, and is a deep blue, not black (the key frame's darks #1B273A, L* 15)
+    CHECK(LStar(groundCast) >= 15.0f && LStar(groundB) > LStar(groundCast) + 10.0f && groundCast.z > groundCast.x);
     // 6.10: the deepest dark of B
     CHECK(LStar(roofCast) >= 14.0f && LStar(roofWall) >= 11.0f);
-    // ---- the distance of A: lavender and pale. The horizon of the town (LIGHT of tools/map/dlt.py: 0.99,
-    // 0.80, 0.62, fog 0.0020) over a lit hillside; what is seen at 250 m is bluer and paler than the same hillside near
+    // ---- the distance of A: lavender and pale. The horizon and the fog of the town file over a lit hillside; what is
+    // seen at 250 m is bluer and paler than the same hillside near
     const float3 hill(0.55f, 0.38f, 0.22f);
-    const float3 horizonA(0.99f, 0.80f, 0.62f);
-    const float3 hillNear = SeenFar(set, 0, horizonA, 0.0020f, 0.0f, hill);
-    const float3 hillMiddle = SeenFar(set, 0, horizonA, 0.0020f, 130.0f, hill);
-    const float3 hillFar = SeenFar(set, 0, horizonA, 0.0020f, 250.0f, hill);
+    const float3 horizonA = Srgb3(la.horizon);
+    const float3 hillNear = SeenFar(set, 0, horizonA, la.fog, 0.0f, hill);
+    const float3 hillMiddle = SeenFar(set, 0, horizonA, la.fog, 130.0f, hill);
+    const float3 hillFar = SeenFar(set, 0, horizonA, la.fog, 250.0f, hill);
     std::printf("  far A: hillside near blue/red %.2f chroma %.2f, at 130 m %.2f %.2f, at 250 m %.2f %.2f (L* %.0f)\n",
                 Show(hillNear.z / hillNear.x), Show(Chroma(hillNear)), Show(hillMiddle.z / hillMiddle.x),
                 Show(Chroma(hillMiddle)), Show(hillFar.z / hillFar.x), Show(Chroma(hillFar)), Show(LStar(hillFar)));
@@ -1108,7 +1149,7 @@ void TestLook()
     const float3 skyHorizon =
         SoftShoulder(StyleGrade(StyleSky(horizonLin, 0.0f, styleA) * set.exposure, styleA, 0.0f, 0.0f), set.knee);
     const float3 oldSky = SoftShoulder(StyleGrade(horizonLin * set.exposure, styleA, 0.0f, 0.0f), set.knee);
-    const float3 hillsLimit = SeenFar(set, 0, horizonA, 0.0020f, 3000.0f, hill);
+    const float3 hillsLimit = SeenFar(set, 0, horizonA, la.fog, 3000.0f, hill);
     std::printf("  sky A at the horizon blue/red %.2f (it was %.2f), the far land at 3 km %.2f\n",
                 Show(skyHorizon.z / skyHorizon.x), Show(oldSky.z / oldSky.x), Show(hillsLimit.z / hillsLimit.x));
     CHECK(Near3(skyHorizon, hillsLimit, 0.01f));                       // no band between the sky and the hills
@@ -1132,11 +1173,11 @@ void TestLook()
     CHECK(seaHorizon.z / seaHorizon.x > 1.5f * (oldSea.z / oldSea.x)); // and it is not the old orange
     // the same for B, which has its own horizon and a thicker fog
     const StyleParams styleB = StyleOf(set, 1);
-    const float3 horizonB(0.45f, 0.49f, 0.56f);
+    const float3 horizonB = Srgb3(lb.horizon);
     const float3 horizonBLin(Linear(horizonB.x), Linear(horizonB.y), Linear(horizonB.z));
     const float3 skyHorizonB =
         SoftShoulder(StyleGrade(StyleSky(horizonBLin, 0.0f, styleB) * set.exposure, styleB, 0.0f, 0.0f), set.knee);
-    CHECK(Near3(skyHorizonB, SeenFar(set, 1, horizonB, 0.0036f, 3000.0f, float3(0.3f, 0.3f, 0.3f)), 0.01f));
+    CHECK(Near3(skyHorizonB, SeenFar(set, 1, horizonB, lb.fog, 3000.0f, float3(0.3f, 0.3f, 0.3f)), 0.01f));
     const float3 seaHorizonB =
         SoftShoulder(StyleGrade(StyleWaterSky(horizonBLin, float3(0.2f, 0.22f, 0.3f), 0.0f, styleB) * set.exposure,
                                 styleB, 0.0f, 0.0f),
@@ -1888,9 +1929,16 @@ void TestRainWet()
     }();
     const dl::RainWet w = dl::MakeWet(shippedRain, 1, false);
     const StyleParams style = StyleOf(set, 1);
-    const float3 toLight = normalize(float3(-0.30f, 0.80f, -0.52f));
-    const float3 lightColor(0.92f * set.sunB, 0.98f * set.sunB, 1.10f * set.sunB);
-    const float3 shade(0.30f, 0.33f, 0.43f);
+    const dl::town::TownData* town = ShippedTown();
+    CHECK(town != nullptr);
+    if (town == nullptr)
+    {
+        return;
+    }
+    const dl::town::Light& lb = town->lights[1]; // the moon of B as the game makes it (app/Gpu.cpp)
+    const float3 toLight = normalize(Srgb3(lb.toLight));
+    const float3 lightColor = Linear3(lb.color) * set.sunB;
+    const float3 shade = Linear3(lb.shade);
     const float3 none(0, 0, 0);
     // B with `wetValue` (0: dry): the albedo darkened, the sky reflected, as shaders/models.hlsl PSMain does
     const auto seenB = [&](const float3& albedoSrgb, const float3& n, float sun, float wetValue)
@@ -1904,8 +1952,8 @@ void TestRainWet()
                          RainReflect(skyLight, wetness);
         return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee);
     };
-    const float3 paving(0.553f, 0.533f, 0.498f);
-    const float3 roofB(0.361f, 0.235f, 0.224f);
+    const float3 paving = TownColour(*town, "rubble", 1); // the materials of TestLook
+    const float3 roofB = TownColour(*town, "pot", 1);
     const float3 up(0, 1, 0);
     const float3 side(0, 0, 1);
     const float groundDry = LStar(seenB(paving, up, 1.0f, 0.0f));
@@ -1917,13 +1965,13 @@ void TestRainWet()
                 "dark %.1f\n",
                 Show(groundWet), Show(groundDry), Show(castWet), Show(roofCastWet), Show(roofWallWet));
     CHECK(w.wet > 0.9f);
-    CHECK(groundWet < groundDry && groundWet >= 50.0f &&
-          groundWet <= 64.0f);                           // wet stone is darker, and still not pale or dark
-    CHECK(castWet >= 33.0f);                             // the route reads in a shadow with the rain on (6.10, rule 4)
+    CHECK(groundWet < groundDry && groundWet >= 28.0f &&
+          groundWet <= 45.0f);                           // wet stone is darker, and still not pale or dark (TestLook)
+    CHECK(castWet >= 15.0f);                             // a shadow with the rain on is a deep blue, not black
     CHECK(roofCastWet >= 14.0f && roofWallWet >= 11.0f); // and the deepest dark is not below L* 12
     // the horizon of B in the rain: the sky, the far land and the sea are one colour (they all lean to the same
     // overcast)
-    const float3 horizonB(0.45f, 0.49f, 0.56f);
+    const float3 horizonB = Srgb3(lb.horizon);
     const float3 horizonLin(Linear(horizonB.x), Linear(horizonB.y), Linear(horizonB.z));
     const auto graded = [&](const float3& c)
     { return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee); };

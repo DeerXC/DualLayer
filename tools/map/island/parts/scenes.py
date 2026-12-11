@@ -709,10 +709,10 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40):
 
 
 def scene_lamps(finds):
-    """The lights of the scenes, as the town file has them: (x, y, z, range, colour, intensity, flicker, moments)."""
+    """The lights of the scenes, as the town file has them: (x, y, z, range, intensity, flicker, moments); their colour is the palette's accent."""
     out = []
     for f in finds:
         if f.prop in LIT:
             h, r, i = LIT[f.prop]
-            out.append((f.xy[0], f.xy[1], f.z + h, r, WARM, i, 0.12, f.moments))
+            out.append((f.xy[0], f.xy[1], f.z + h, r, i, 0.12, f.moments))
     return out

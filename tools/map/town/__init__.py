@@ -15,7 +15,7 @@ from island import finds
 from island.parts import church, edges, lighthouse, looks, prepare, q1, q2, q4, scenes
 
 from . import art, png
-from .materials import Materials
+from .materials import Materials, accent, light_of
 from .places import places_of, streets_of
 from .plan import plan_of
 
@@ -112,6 +112,9 @@ def make_town():
     t, blds = world.build_world()
     sh = world.shared(t, blds)
     out = dlt.TownFile(sea=-0.2)                                       # the game's sea lies 0.2 m under the water of the harbour: no two planes at one height
+    for w in ("A", "B"):                                               # the light of each moment from its palette (island/palette.py)
+        l = light_of(w)
+        out.light[w] = (dlt.TO_LIGHT[w], l["sun"], l["shade"], l["sky_top"], l["horizon"], l["bounce"], l["fog"], l["mist"])
     mats = Materials(out)
     soup = Soup()
     cols, role, kcell = G.colours(t, sh.paved, sh.stairm)              # the ground: terrain of both moments, level cells merged
@@ -129,7 +132,7 @@ def make_town():
     V[flip] = V[flip][:, [0, 2, 1]]
     out.add_triangles(V, moments, kinds, ids)
     fs = finds.all_finds()
-    out.lamps = [(x, z, y, r, c, i, f, MOMENT[m]) for (x, y, z, r, c, i, f, m) in q1.town_lamps() + scenes.scene_lamps(fs)]
+    out.lamps = [(x, z, y, r, accent("A" if m == "A" else "B"), i, f, MOMENT[m]) for (x, y, z, r, i, f, m) in q1.town_lamps() + scenes.scene_lamps(fs)]   # every lamp the warm accent of its moment (palette)
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)

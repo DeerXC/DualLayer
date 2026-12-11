@@ -279,16 +279,15 @@ def grips():
 
 
 def town_lamps():
-    """Lights of the town as (x, y, z, range, colour, intensity, flicker, moment): the street lamps of both moments, the strings of the fair (A), the office."""
-    warm = (1.0, 0.76, 0.46)
+    """Lights of the town as (x, y, z, range, intensity, flicker, moment) (their colour is the warm accent of the palette, island/palette.py): the street lamps of both moments, the strings of the fair (A), the office."""
     out = []
     for x, y in harbour.lamp_spots():                                 # the lamps of the quay stand in both moments: the light in their lantern (not in B's broken one)
         lit = 'A' if x in spec.QUAY_LAMPS['dark_b'] else 'AB'
-        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, warm, 18.0, 0.05, lit))
+        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, 18.0, 0.05, lit))
     for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # A: the strings of fair lights over the quay
-        out.append((x, yf(x) + 5.0, 4.4, 14.0, warm, 18.0, 0.08, 'A'))
+        out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08, 'A'))
     xm = 0.5 * (O['x0'] + O['x1'])
-    out.append((xm, O['y0'] + 3.0, QUAY_Z + 2.2, 10.0, warm, 12.0, 0.05, 'A'))                  # A: a lamp on the ground floor
-    out.append((xm - 1.0, O['y0'] + 3.0, SILL_Z + 1.4, 10.0, warm, 14.0, 0.05, 'B'))             # B: a lit window upstairs: someone is still here
-    out.append((spec.HUT['c'][0] + 3.5, spec.HUT['c'][1] + 0.5, 2.6, 12.0, warm, 14.0, 0.05, 'B'))      # B: a lamp at the hut of the lock keeper
+    out.append((xm, O['y0'] + 3.0, QUAY_Z + 2.2, 10.0, 12.0, 0.05, 'A'))                  # A: a lamp on the ground floor
+    out.append((xm - 1.0, O['y0'] + 3.0, SILL_Z + 1.4, 10.0, 14.0, 0.05, 'B'))             # B: a lit window upstairs: someone is still here
+    out.append((spec.HUT['c'][0] + 3.5, spec.HUT['c'][1] + 0.5, 2.6, 12.0, 14.0, 0.05, 'B'))      # B: a lamp at the hut of the lock keeper
     return out

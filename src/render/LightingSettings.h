@@ -132,14 +132,15 @@ struct StyleLook
 /// to a hue, extra fog far away), its contrast a little higher; the distance of B has no far fog and leans to the
 /// hue of its horizon. S3 (cooler): the shade of A is bluer (the cool fill 1.50 where it was 1.26, the darks 1.28 and
 /// 0.80 of the way where they were 1.18 and 0.70): the blue over red of the shadow of a wall is 1.5 where it was 1.0,
-/// and the sunny wall, the ground and the sun are not changed (TestLook).
+/// and the sunny wall, the ground and the sun are not changed (TestLook). 2026-12-11 (6.10, the palette): the cool fill
+/// and the tones are white: the hue of a moment is its palette (tools/map/island/palette.py), the grade moves none.
 inline StyleLook StyleLookOf(int layer)
 {
     if (layer == 0)
     {
-        return StyleLook{{0.72f, 0.95f, 1.50f},
-                         {0.88f, 0.97f, 1.28f},
-                         {1.06f, 1.00f, 0.90f},
+        return StyleLook{{1.00f, 1.00f, 1.00f},
+                         {1.00f, 1.00f, 1.00f},
+                         {1.00f, 1.00f, 1.00f},
                          0.80f,
                          0.45f,
                          {0.46f, 0.38f, 0.56f},
@@ -150,9 +151,9 @@ inline StyleLook StyleLookOf(int layer)
                          0.50f,
                          0.70f};
     }
-    return StyleLook{{0.96f, 0.95f, 1.20f},
-                     {1.02f, 0.98f, 1.16f},
-                     {0.99f, 1.00f, 1.04f},
+    return StyleLook{{1.00f, 1.00f, 1.00f},
+                     {1.00f, 1.00f, 1.00f},
+                     {1.00f, 1.00f, 1.00f},
                      0.70f,
                      0.40f,
                      {0.46f, 0.63f, 0.90f},

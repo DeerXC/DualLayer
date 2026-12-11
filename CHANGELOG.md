@@ -101,6 +101,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The lantern's light: halos as glow in the air, a breathing flame** (2026-12-10, ARCHITECTURE "Halos", DESIGN 6.7)
 - **Glints and lamp streaks on the water, a low moon for the sea of B** (2026-12-11, ARCHITECTURE "Glow on the water", DESIGN 6.6)
 - **Documents brought up to date; the look to be changed from the root, the camera to frame views, the traveller drawn toward anime** (2026-12-11, DESIGN 3.7, 6.7, 6.10, 12, 14)
+- **Scene colour from a palette of each moment: light and materials from the key frame, one warm accent, the grade without hue** (2026-12-11, DESIGN 6.4, 6.9, 6.10, `tools/map/island/palette.py`, town file version 15)
 
 ### Why
 

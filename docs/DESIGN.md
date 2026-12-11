@@ -207,14 +207,14 @@ Stone in uneven courses, pale raw timber and black tarred timber, lime wash, ter
 - The route and every interaction read in moonlight alone. **Gold means use.**
 - One sky shader: bands of colour; a thin high layer of painted cloud; soft flat banks round the horizon with a billowing top, shaped by noise and lit softly from a bright top to a shaded foot with a rim toward the light (gold in A, silver in B), a far bank pale in the haze and a near one over it (round puffs lit as balls were tried and read as heavy and strange); in B the stars, a rare falling star and the Milky Way, a clumped band with a lane of dust (a small island has no town glow; the moon that would pale it is kept for reading the ground, a licence taken on purpose). Haze tints toward the light.
 
-The numbers are in `[lighting]` of the config.
+The colours of the light are the palette of each moment (6.10, `tools/map/island/palette.py`); the strengths are in `[lighting]` of the config.
 
 ### 6.4 The same island at two moments
 
 | | A: the evening | B: the present |
 |---|---|---|
-| Light | low sun, peach light, lavender shade | moonlight, silver-blue light, indigo shade |
-| Sky | blue overhead, pink and violet lower, gold at the horizon; sunset clouds | deep indigo, stars, tall clouds lit silver from the side |
+| Light | low sun, pink-magenta light, violet shade (the key frame, 2026-12-11) | moonlight, silver-blue light, indigo shade |
+| Sky | violet overhead, rose-pink at the horizon, gold only at the sun; sunset clouds | deep indigo, stars, tall clouds lit silver from the side |
 | Weather | still air, long swell | just after the rain: wet stone mirroring lamps, a calm sea mirroring the sky, a rare light shower |
 | Surfaces | dry stone, bunting, stalls | grey wood, rust, roof damage, tide line |
 | People | at stalls and doors | a few on the heights, twelve years older |
@@ -255,7 +255,7 @@ One picture at the final look before content grows: the quay in B at the first f
 
 - **Edited:** nothing modern (air conditioners, dishes, cars, plastic chairs, signs); fewer and larger parts than the real thing.
 - **Shapes a little exaggerated:** houses a little taller and narrower than real ones, verticals not ruled, corners softened, ridges and eaves that sag a little, as in a picture book.
-- **Colour:** washes of ochre, terracotta red, salmon, peach, pale green and cream, one to a house, chosen together for the light of A; painted frames, string courses and corner bands in white or a second colour; green shutters on most houses; strong colour also in boats, awnings and lamp glass. Value before colour: walls lightest, stone and ground in the middle, openings and roofs darkest. A wall is a little darker at its foot than at its top, as in a painted backdrop.
+- **Colour:** washes of ochre, terracotta red, salmon, peach, pale green and cream, one to a house, chosen together for the light of A; painted frames, string courses and corner bands in white or a second colour; green shutters on most houses; colour also in boats and awnings. Every colour is then fitted to the palette of its moment (6.10): it keeps its value and, a little nearer the moment's few hues, its hue, and its chroma is capped, so a green shutter or a red boat still reads as one but agrees with the light; only lamp glass keeps a strong colour, the warm accent. Value before colour: walls lightest, stone and ground in the middle, openings and roofs darkest. A wall is a little darker at its foot than at its top, as in a painted backdrop.
 - **Detail where the eye is:** doors, shutters, flower boxes, lamps and awnings at eye level; plainer upward.
 - **Life:** geraniums in window boxes, bougainvillea, laundry, striped awnings, nets and boats.
 - One stone family (a warm grey), slate and terracotta for the roofs, B derived from A per material.
@@ -280,7 +280,7 @@ The target is a dreamy, open feeling, the melancholic beauty (凄美) of Japanes
 **From the root, not from the grade (decided 2026-12-11).** With all of the above the frames still read as ordinary. Compared with the references: the sky is small and flat, the figure big and central with the camera close, the values flat (no dark foreground against a bright horizon), no layered haze, local colours saturated and unrelated (a red boat, green shutters, orange blocks), lamp reflections soft pools that smear together. Mocks that only graded the frames (desaturated, crushed, split-toned, a pulled-back camera) were rejected: a grade maps each pixel's colour and cannot make unrelated colours agree, so it reads either too vivid or too dark. The look is changed where it is made, in this order, each step judged on a picture first:
 
 1. **A target key frame** of the pier and the cliff view, in A and B, painted or generated: it fixes the palette, the value plan and the light before any code.
-2. **Scene colour from a palette of the moment:** the colours of materials and the light are chosen together, few hues to a moment, one warm accent; no saturated local colour pulled down afterwards.
+2. **Scene colour from a palette of the moment:** the colours of materials and the light are chosen together, few hues to a moment, one warm accent; no saturated local colour pulled down afterwards. Built 2026-12-11 (chosen with the author: one palette a moment, not a district; A taken all the way to the key frame's pink and violet; local colours keep their hue, muted): `tools/map/island/palette.py` holds the light (a key-frame colour over a reference wall, at a brightness of its own) and how a material is fitted (OKLab: value kept, hue pulled toward the moment's hues, chroma capped, darks turned to deep blue-violet, what shines turned to the accent), applied where every colour becomes a material of the town file, so no source of colour is written twice. The grade moves no hue any more.
 3. **The sky as the big lit shape** and the main light of the frame: half the frame or more at the views that matter, lit clouds in A, a dense sky in B.
 4. **Small, sharp lamp reflections** on wet stone and water instead of soft pools.
 5. **The value plan in the light:** a dark foreground against a bright horizon, and layered haze or mist between the planes.
@@ -603,6 +603,6 @@ The section number is kept so that references to 14 stay right.
 - **The clamber and the tiled roofs:** how the clamber looks and feels; tiled roofs can still be stood on (KI-43).
 - **The switch effect:** played, the ripple feels abrupt and ordinary; it is the one effect seen a hundred times, so it should be the most striking. Ideas: a sphere that grows in the world from the lantern (by depth, not a flat ring on the screen), the twelve years seen at its front (timber greying, plants growing), a flare of the flame, a short sound. The sweep of the ending (5.4) is the same effect at a larger scale.
 - **The lantern in A (2026-12-10, 6.7):** at sunset the lantern does not yet read as the small warm spark the author asked for; a brighter glass and a stronger halo in A changed nothing visible at the stair. To try: a larger heart in A only, or a warm rim it casts on the hand and the sleeve.
-- **The look from the root (2026-12-11, 6.10):** the steps of 6.10 in order, from the target key frame. Also: the cost of each effect on the tested laptop.
+- **The look from the root (2026-12-11, 6.10):** the steps of 6.10 in order, from the target key frame; steps 1 and 2 are done. Left by step 2, for the steps after it: the sky of B reads pale where the key frame is navy (the sky is mostly its horizon colour and moonlit banks); the lantern's pool lights the stone near it one flat orange; the moonlit route is darker than 6.3 asked (a ground in a house's shadow at L* 17, the key frame's darks at 15), to be weighed with the sky as the main light; the grade's cool fill and tones, now white, are still in the code. Also: the cost of each effect on the tested laptop.
 - **The camera (2026-12-11, 3.7):** where the camera frames a shot by itself (overlooks, landmarks, lanes, the opening), how it cuts or eases to it and back, and how the player keeps control; to be designed with the author on pictures before code.
 - **B is thinner than A:** fewer ways and loops of its own.

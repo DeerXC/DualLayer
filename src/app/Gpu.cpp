@@ -31,14 +31,10 @@ void ApplyTownThemes(Models& models, const town::TownData& town)
         t.clear = lin(l.horizon);
         t.fogDensity = l.fog;
         t.gradientSky = true;
-        // The procedural sky is deliberately less saturated than the model preview.
-        const float aZenith[3] = {0.38f, 0.54f, 0.86f};
-        t.zenith = lin(i == 0 ? aZenith : l.skyTop);
-        const float warmBounce[3] = {0.29f, 0.22f, 0.18f};
-        const float coolBounce[3] = {0.21f, 0.22f, 0.24f}; // the ground of B is weathered stone: it bounces a grey, not a blue
-        t.groundFill = lin(i == 0 ? warmBounce : coolBounce);
+        t.zenith = lin(l.skyTop);
+        t.groundFill = lin(l.bounce);
         t.mistBase = town.sea + 2.0f;
-        t.mistDensity = i == 0 ? 0.0018f : 0.0036f;
+        t.mistDensity = l.mist;
         t.tint = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f); // the town has its own colours: no stone tint
         t.weathering = 0.0f;
     }

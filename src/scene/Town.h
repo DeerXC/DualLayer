@@ -41,7 +41,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 14;
+inline constexpr std::uint32_t kVersion = 15;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
@@ -65,7 +65,9 @@ struct Light
     float shade[3];
     float skyTop[3];
     float horizon[3];
+    float bounce[3];     ///< the light the ground throws back up (version 15)
     float fog = 0.0f;
+    float mist = 0.0f;   ///< the density of the mist low over the sea (version 15)
 };
 
 struct Material
@@ -363,7 +365,8 @@ class TownData
         for (Light& l : lights)
         {
             ok = ok && r.Floats(l.toLight, 3) && r.Floats(l.color, 3) && r.Floats(l.shade, 3) &&
-                 r.Floats(l.skyTop, 3) && r.Floats(l.horizon, 3) && r.F32(l.fog);
+                 r.Floats(l.skyTop, 3) && r.Floats(l.horizon, 3) && r.Floats(l.bounce, 3) && r.F32(l.fog) &&
+                 r.F32(l.mist);
         }
         std::uint32_t n = 0;
         ok = ok && r.U32(n) && n < 1024u;

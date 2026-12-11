@@ -102,7 +102,8 @@ The model shader lights a surface with sky light, the sun or moon with its shado
 
 - **Shadow:** one 2048² depth texture from the light, an orthographic box that follows the camera snapped to the texel grid so shadows do not crawl.
 - **Lamps:** `SelectLamps` picks the 32 nearest that matter each frame, with flicker.
-- **Style:** hard sun tones, cool fill, cloud shadows, rim, haze and a colour grade per moment; L cycles debug views.
+- **Style:** hard sun tones, cloud shadows, rim, haze and a grade per moment (contrast, saturation, vignette; its cool fill and tones are white since the palette); L cycles debug views.
+- **The palette** (`tools/map/island/palette.py`, `tools/map/town/materials.py` `fit`, `lit_colour`, `light_of`, DESIGN 6.10): the colours are chosen before the game, where every colour of the generator, the things and the hand-made art becomes a material of the town file. A colour is taken into OKLab, where lightness, chroma and hue are apart and equal steps look equal: its lightness is kept (in B a share of it), its hue pulled part of the way toward the nearest hue of the moment, its chroma capped, and under a lightness it is mixed in the a, b plane toward the moment's deep blue-violet, so nothing is a warm black. What shines keeps its lightness and takes the moment's one warm accent, as the lamps' light does. The light of a moment (sun or moon, sky light, the bounce of the ground, the zenith, the horizon and fog, the mist: town file version 15) is a key-frame colour divided by a reference wall, scaled to a luminance of its own, so the palette sets the hue and the strengths stay where `TestLook` holds them. `TestLook` reads the light and its materials from `data/town.dlt`; `tools/map/tests/test_palette.py` holds every material of the file to the palette.
 
 ## Passes over the picture
 
@@ -177,7 +178,7 @@ Not built yet: the trim sheet (colour by a first UV set, through the colour text
 | `island/lots.py`, `world.py`, `finds.py` | houses along the lanes; the island built once; the table of finds |
 | `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour, the questions (`q1.py`, `q2.py`, `church.py`, `q4.py`), ruins, roofs, props; `looks.py`: what a thing is drawn as and called on the screen |
 | `island/checks.py`, `sight.py` | the checks of the plan; rays over the ground and the buildings |
-| `town/` | the island turned into the town of the game: materials, places, the map plan |
+| `town/` | the island turned into the town of the game: materials fitted to the palette (`island/palette.py`), places, the map plan |
 | `dlt.py` | writes `data/town.dlt`, and reads it back with the rules of the game's parser |
 | `preview/` | a software renderer for studies of shape and sight (not the game) |
 | `lint.py` | fails on code that nothing reads |
