@@ -206,15 +206,16 @@ PIER_LEN = 12.5                                         # the pier is 12.5 m: it
                                                         # reads as one water and the mole is not reached from the pier
 # The lock keeper's hut (solids/hut.py; art/harbour/hut.py): a room that is walked, square to the axes, its south wall toward the gate, in its frame (u east
 # from its middle, v north from the outer face of its south wall, heights over its floor). `floor` over the sea (0.6 m over the quay, two steps of `step`
-# at the door), walls `wall` thick and `wall_h` tall, faced with rubble up to `plinth` over the floor; the door in the east wall from v door[0] to door[1],
+# at the door), walls `wall` thick and `wall_h` tall, on a plinth of rubble up to `plinth` over the floor; the door in the east wall from v door[0] to door[1],
 # `door_h` tall, the lamp over it at v `lamp`[0], `lamp`[1] out from the wall and `lamp`[2] over the floor (lit in B: q1.town_lamps);
 # the hip roof rises `rise` over the eave to a ridge along u, `ridge` each side of the middle, and overhangs every wall by `eave`. Windows (u or v of the
 # middle, width; sill and top over the floor): two in the south wall, one in the east wall by the door, toward the pier (DESIGN 10.6). In the room, blocks
 # that stop the body (u0, u1, v0, v1, top): his bed along the west wall and the stove in the north-east corner; the table is a prop (finds 'hut supper').
+# B: `storm`, the storm's line on its outer walls over the quay, the line of the row and the office (the same night, the same sea; inside: HUT_BOX tide).
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0, plinth=0.5, step=dict(out=0.9, rise=0.3, pad=0.1),
            door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=1.4, ridge=1.0, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
-           bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8))
+           bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8), storm=1.25)
 # P3: his box of papers, in the frame of the hut (u east, v north from its south wall; heights over its floor). The storm's sea stood `tide` over the floor: his table
 # (and the box on it) below that line, the high shelf on the north wall above it; the shelf is as high as the body can still put a box on (Carry.h kBigReachUp 1.5)
 HUT_BOX = dict(table=(0.4, 2.2), table_h=0.74, shelf=(-1.0, 3.75), shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0, drowned=(1.0, 3.85), half=(0.25, 0.15, 0.18))

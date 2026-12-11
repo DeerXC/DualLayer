@@ -1,13 +1,16 @@
-"""The lock keeper's hut (DESIGN 8.1 P3, 8.2; island/solids/hut.py), beside the sea gate: one room of lime-washed walls on a rubble plinth under a hip roof
-of terracotta, its door on the east side up two steps, a window by the door toward the pier and two toward the gate, green shutters as on the quay row.
+"""The lock keeper's hut (DESIGN 8.1 P3, 8.2; island/solids/hut.py), beside the sea gate: one room of lime-washed walls on a plinth of rubble under a hip
+roof, its door on the east side up two steps, a window by the door toward the pier and two toward the gate. A plain volume (DESIGN 6.12): the walls one
+colour, the roof four smooth slopes of one middle value, the windows a hole with a stone sill, flat plank shutters of a muted colour on the two south ones;
+the detail is at the door, at the eye's height (its frame, the step, the lamp).
 Inside, the room of a man who lives alone at his work: his bed along the west wall, the stove and its flue in the north-east corner, the tide table
 over the bed, a coil of rope and his oilskin on pegs, the high shelf on the north wall (P3); his table and supper are a prop of the finds.
 
 In A the fair is on: the door stands open, the shutters are folded back, the lamp hangs unlit from the tie beam, the kettle is on the stove. In B twelve
-years after the storm, the storm's sea stood `HUT_BOX tide` over the floor inside and out, and every thing obeys that line (DESIGN 3.9): what stood
-under it is salted or gone (the bed's mattress, the oilskin that hung to the floor, the kettle; the stove rusted, the floor stained), what hung over it
-is still there, grey (the tide table, the rope, the shelf). The roof still stands, as P3 needs. He is still here: a lamp burns on the sill of the window
-by the door and the lamp over the door is lit (q1.town_lamps), so the windows shine past the heap from the pier (DESIGN 10.6).
+years after the storm, the storm's sea stood `HUT_BOX tide` over the floor inside, and every thing obeys that line (DESIGN 3.9): what stood under it is
+salted or gone (the bed's mattress, the oilskin that hung to the floor, the kettle; the stove rusted, the floor stained), what hung over it is still
+there, grey (the tide table, the rope, the shelf). Outside its line is the harbour's (spec.HUT storm over the quay), the line of every wall of the row.
+The roof still stands, as P3 needs. He is still here: a lamp burns on the sill of the window by the door and the lamp over the door is lit
+(q1.town_lamps), so the windows shine past the heap from the pier (DESIGN 10.6).
 
 The walls are the plan's, hollow; the floor, the steps, the bed and the stove stand on the blocks of island/solids/hut.py, the same blocks the generator
 keeps as the colliders, and the numbers are spec.HUT itself. What is only drawn stands against a wall or out of reach.
@@ -21,17 +24,20 @@ from island import spec
 from island.solids import hut as HS
 
 import kit
-import parts as P
 
 H = spec.HUT
 BOX = spec.HUT_BOX
 PAD = spec.QUAY_Z
 FLOOR, EAVE, HALF, W = HS.FLOOR, HS.EAVE, HS.HALF, HS.WALL
 D = H["d"]
-TIDE = FLOOR + BOX["tide"]                                       # the storm's line, the same inside and out (P3)
-WASH = {"A": (0.89, 0.87, 0.80), "B": (0.70, 0.70, 0.66)}       # lime white with a cool touch; in B greyed by twelve winters
-RUBBLE = (0.56, 0.52, 0.46)
-RUBBLE_DARK = (0.42, 0.39, 0.35)
+TIDE = FLOOR + BOX["tide"]                                       # the storm's line inside (P3)
+TIDE_OUT = PAD + H["storm"]                                      # and outside, the harbour's: the floor stands over the quay, the room filled higher
+WASH = {"A": (0.82, 0.74, 0.64), "B": (0.70, 0.70, 0.66)}       # a warm lime of a middle value (the light gives the hue, 6.10); in B greyed by twelve winters
+RUBBLE = {"A": (0.56, 0.52, 0.46), "B": (0.46, 0.43, 0.38)}     # the plinth; in B under the line, stained
+ROOF = {"A": (0.68, 0.45, 0.35), "B": (0.58, 0.45, 0.39)}       # terracotta of a middle value, one mass (6.12); in B weathered
+ROOF_UNDER = (0.58, 0.42, 0.34)                                  # the underside of the eave, a little darker than the slopes, not the darkest thing
+RIDGE = (0.74, 0.54, 0.44)                                       # the ridge's caps, a little lighter: the one line on the roof
+SHUTTER = {"A": (0.52, 0.58, 0.55), "B": (0.50, 0.52, 0.50)}    # a grey sage near the wall's value (6.12: muted, not the row's green)
 TIMBER = (0.46, 0.35, 0.25)
 TIMBER_B = (0.30, 0.27, 0.24)                                    # the floor and the bed of B, soaked and dried twelve years
 RUST = (0.36, 0.20, 0.12)
@@ -59,10 +65,11 @@ def openings(name):
 
 
 def materials(M, moment):
-    """The hut's own: its wash, the rubble of the plinth, timber dry or soaked, rust, cloth, paper and the lit glass of B."""
+    """The hut's own: its wash, the plinth, the roof, the shutters, timber dry or soaked, rust, cloth, paper and the lit glass of B."""
     s = moment
-    return dict(M, wash=kit.flat("wash_hut_" + s, WASH[s]),
-                rubble=kit.flat("rubble_hut_" + s, RUBBLE), rubble_dark=kit.flat("rubble_hut_dark_" + s, RUBBLE_DARK),
+    return dict(M, wash=kit.flat("wash_hut_" + s, WASH[s]), rubble=kit.flat("rubble_hut_" + s, RUBBLE[s]),
+                roof=kit.flat("tile_hut_" + s, ROOF[s]), roof_under=kit.flat("roof_under_hut", ROOF_UNDER, both=True), ridge=kit.flat("tile_hut_ridge", RIDGE),
+                shutter=kit.flat("shutter_hut_" + s, SHUTTER[s]),
                 timber=kit.flat("timber_hut_" + s, TIMBER if s == "A" else TIMBER_B), rust=kit.flat("iron_hut_rust_" + s, RUST),
                 blanket=kit.flat("cloth_hut_blanket", BLANKET), oilskin=kit.flat("cloth_hut_oilskin", OILSKIN),
                 chart=kit.flat("cloth_hut_chart_" + s, CHART[s]), rope_b=kit.flat("rope_hut_" + s, ROPE_B),
@@ -88,59 +95,59 @@ def walls(Mm, moment, reveal):
         kit.cut_block("hut_%s_%s" % (name, moment), Mm["wash"], F[name], -half, half, 0.0, W, z0, EAVE, cuts, moment=moment)
 
 
-def plinth(b, Mm, rng, half, door):
-    """The rubble facing of a wall from the quay to `plinth` over the floor: courses of rough stones, each a little proud and turned, round the door."""
+def plinth(b, Mm, half, door):
+    """The plinth: one block a little proud of the wall from the quay to `plinth` over the floor, broken by the door (6.12: a plain band, not stones)."""
     top = FLOOR + H["plinth"]
-    z = PAD - 0.05
-    while z < top - 0.05:
-        tall = rng.uniform(0.16, 0.26)
-        u = -half + rng.uniform(-0.1, 0.0)
-        while u < half:
-            long_ = rng.uniform(0.22, 0.48)
-            u1 = min(u + long_, half)
-            if not (door and door[0] - 0.05 < (u + u1) / 2 < door[1] + 0.05):
-                out = rng.uniform(0.02, 0.06)
-                m = Matrix.Translation(((u + u1) / 2, -out / 2 + 0.01, z + tall / 2)) @ Matrix.Rotation(rng.uniform(-0.06, 0.06), 4, "Y")
-                b.cube(Mm["rubble_dark"] if rng.random() < 0.35 else Mm["rubble"], m, (u1 - u - 0.025, out + 0.02, tall - 0.025))
-            u = u1
-        z += tall
-    for a, c in ([(-half - 0.02, door[0]), (door[1], half + 0.02)] if door else [(-half - 0.02, half + 0.02)]):
-        b.box(Mm["stone"], a, c, -0.08, 0.0, top, top + 0.06)                                    # a coping of flat stones over it, not across the door
+    for a, c in ([(-half - 0.05, door[0]), (door[1], half + 0.05)] if door else [(-half - 0.05, half + 0.05)]):
+        b.box(Mm["rubble"], a, c, -0.05, 0.0, PAD - 0.05, top)
 
 
-def faces(Mm, moment, rng, reveal, frame_w):
-    """Each wall's face: the plinth, the windows with their shutters, the storm's line and the fallen patches of wash in B, the lamp and step at the door."""
+def window(b, Mm, u, z, w, h, reveal, state):
+    """A window: its glass at the back of the hole parted in four by a plain casing, a stone sill, and two flat plank leaves (`state` 'open' folded back
+    on the wall, 'shut' in the hole, or None)."""
+    b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
+    b.box(Mm["casing"], u - 0.03, u + 0.03, reveal - 0.06, reveal - 0.02, z, z + h)
+    b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.6 - 0.03, z + h * 0.6 + 0.03)
+    b.box(Mm["stone"], u - w / 2 - 0.08, u + w / 2 + 0.08, -0.07, reveal, z - 0.07, z)
+    for side in (-1, 1):
+        if state == "open":
+            b.box(Mm["shutter"], *sorted((u + side * w / 2, u + side * w)), -0.05, -0.01, z, z + h)
+        elif state == "shut":
+            b.box(Mm["shutter"], *sorted((u, u + side * w / 2)), reveal - 0.12, reveal - 0.08, z, z + h)
+
+
+def door_lamp(b, Mm, u, g):
+    """The lamp over the door: a straight iron arm out of the wall and the lantern under its end, its globe at g (the light of q1.town_lamps)."""
+    out = H["lamp"][1]
+    b.box(Mm["iron"], u - 0.02, u + 0.02, -out, 0.0, g + 0.2, g + 0.24)
+    b.tube(Mm["iron"], (u, -out, g - 0.1), (u, -out, g + 0.2), 0.12, n=6, r2=0.07)
+    b.sphere(Mm["paint"], (u, -out, g), 0.08)
+
+
+def faces(Mm, moment, rng, reveal):
+    """Each wall's face: the plinth, the windows (shutters on the south ones only: the east one, lit in B, stays clear), the storm's line in B, and
+    at the door its frame, sill, step, lamp and leaf."""
     for name, frame in frames().items():
         b = kit.Builder(frame)
         half = HALF if name in ("south", "north") else D / 2
         wins, door = openings(name)
-        plinth(b, Mm, random.Random(rng.random()), half, door)
+        plinth(b, Mm, half, door)
         for k, (u, z, h, w) in enumerate(wins):
-            lit = moment == "B"
-            if moment == "A":
-                state = "open"
+            if name == "east":
+                state = None
             else:
-                state = "open" if name == "east" else ("shut" if k == 0 else None)       # the window by the door stays open: his light is seen
-            kit.window(b, dict(Mm, glass=Mm["lit"]) if lit else Mm, u, z, w, h, reveal, frame_w, state, rng)
+                state = "open" if moment == "A" else ("shut" if k == 0 else None)     # B: one shut, one gone
+            window(b, dict(Mm, glass=Mm["lit"]) if moment == "B" else Mm, u, z, w, h, reveal, state)
         if moment == "B":
             spans = [(-half, door[0]), (door[1], half)] if door else [(-half, half)]
-            for a, c in spans:                                                                     # under the line the wash is stained, its top ragged where the sea stood
+            for a, c in spans:                                                                     # over the plinth a band of damp, its top a little uneven
                 u = a
                 while u < c - 1e-3:
-                    u1 = min(u + rng.uniform(0.25, 0.6), c)
-                    t = TIDE + rng.uniform(-0.05, 0.04)
-                    b.box(Mm["tide"], u, u1, -0.004, 0.0, FLOOR + H["plinth"] + 0.06, t - 0.02)
+                    u1 = min(u + rng.uniform(0.6, 1.2), c)
+                    t = TIDE_OUT + rng.uniform(-0.03, 0.03)
+                    b.box(Mm["tide"], u, u1, -0.004, 0.0, FLOOR + H["plinth"], t - 0.02)
                     b.box(Mm["base_tide"], u, u1, -0.006, 0.0, t - 0.02, t)
                     u = u1
-            for _ in range(3):                                                                     # where the wash has fallen, the rubble under it
-                pu, pz = rng.uniform(-half + 0.4, half - 0.9), rng.uniform(TIDE + 0.2, EAVE - 0.9)
-                if not any(abs(pu + 0.25 - u) < w / 2 + 0.5 for (u, _z, _h, w) in wins) and not (door and door[0] - 0.6 < pu < door[1] + 0.2):
-                    ring = [(pu + 0.25 + math.cos(a) * rng.uniform(0.18, 0.32), pz + 0.2 + math.sin(a) * rng.uniform(0.14, 0.24)) for a in (i * math.pi / 4 for i in range(8))]
-                    for p0, p1 in zip(ring, ring[1:] + ring[:1]):                                  # the bare patch, a ragged shape of bare rubble
-                        b.quad(Mm["rubble_dark"], [(pu + 0.25, -0.003, pz + 0.2), (p0[0], -0.003, p0[1]), (p1[0], -0.003, p1[1])])
-                    for _k in range(4):                                                            # stones in it
-                        su, sz = pu + rng.uniform(0.05, 0.3), pz + rng.uniform(0.05, 0.25)
-                        b.box(Mm["rubble"], su, su + rng.uniform(0.1, 0.18), -0.008, 0.0, sz, sz + rng.uniform(0.06, 0.12))
         if door:
             s = H["step"]
             d0, d1 = door
@@ -151,7 +158,7 @@ def faces(Mm, moment, rng, reveal, frame_w):
             for (u0, u1, zz0, zz1) in ((d0 - 0.14, d0, FLOOR, top), (d1, d1 + 0.14, FLOOR, top), (d0 - 0.14, d1 + 0.14, top, top + 0.14)):
                 b.box(Mm["paint"], u0, u1, -0.008, 0.0, zz0, zz1)
             lv, _out, lz = H["lamp"]
-            kit.wall_lamp(b, Mm, lv - D / 2, FLOOR + lz + 0.78)                                    # its globe at the light of q1.town_lamps
+            door_lamp(b, Mm, lv - D / 2, FLOOR + lz)
             if moment == "A":                                                                      # the door open, swung in against the north jamb
                 leaf = Matrix.Translation((d1 - 0.03, W + (d1 - d0) / 2 - 0.02, FLOOR + H["door_h"] / 2)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
                 b.cube(Mm["door"], leaf, (d1 - d0 - 0.04, 0.05, H["door_h"] - 0.04))
@@ -164,49 +171,25 @@ def faces(Mm, moment, rng, reveal, frame_w):
 
 
 # ---------------------------------------------------------------------------------------------------- the roof
-def roof(b, Mm, moment, rng):
-    """The hip roof on the plan's faces (HS.hut_roof): a board under each face, rows of half-round tiles running down it to the eave or the hip, caps along
-    the ridge and the four hips. In B a few tiles have slipped or gone; the roof still keeps the room dry."""
+def roof(b, Mm):
+    """The hip roof on the plan's faces (HS.hut_roof) as one soft mass (6.12): the four slopes a little over the plan's, the underside of the eave, the
+    edge of the eave all round, a cap along the ridge; the tie beams across the room under it. No tiles: the eye never comes near this roof."""
+    t = 0.08                                                       # how far the slopes stand over the plan's faces
+    lift = Vector((0, 0, t))
     slopes, ends = HS.hut_roof()
     for f in list(slopes) + list(ends):
-        b.quad(Mm["roof_under"], [Vector(p) - Vector((0, 0, 0.01)) for p in f])
-    o, r, rise = H["eave"], H["ridge"], H["rise"]
-    ex, ey = HALF + o, D / 2 + o                                   # the eave's half sizes about the middle
-    cx, cy = HS.x(0.0), HS.y(D / 2)
-    tile = 0.21
-    missing = 0.06 if moment == "B" else 0.0
-
-    def row(a, c, k):
-        if not P.kept(rng, missing):
-            return
-        lift = Vector((0, 0, 0.03 if k % 2 == 0 else 0.07))
-        b.tube(Mm["tile"] if k % 2 == 0 else Mm["tile_b"], Vector(a) + lift, Vector(c) + lift, tile * (0.62 if k % 2 == 0 else 0.55), n=6)
-
-    n = int(2 * ex / tile)
-    for k in range(n):                                             # the south and north slopes: rows along y up to the ridge or the hip
-        u = -ex + (k + 0.5) * 2 * ex / n
-        t = 1.0 if abs(u) <= r else (ex - abs(u)) / (ex - r)       # how far up the slope the hip lets the row run
-        if t <= 0.05:
-            continue
-        for s in (-1, 1):
-            a = (cx + u, cy + s * ey, EAVE)
-            c = (cx + u, cy + s * (ey - t * ey), EAVE + t * rise)
-            row(a, c, k)
-    n = int(2 * ey / tile)
-    for k in range(n):                                             # the east and west ends: rows along x up to the hips
-        v = -ey + (k + 0.5) * 2 * ey / n
-        t = (ey - abs(v)) / ey
-        if t <= 0.05:
-            continue
-        for s in (-1, 1):
-            a = (cx + s * ex, cy + v, EAVE)
-            c = (cx + s * (ex - t * (ex - r)), cy + v, EAVE + t * rise)
-            row(a, c, k)
-    top = EAVE + rise + 0.1
-    b.tube(Mm["tile_b"], (cx - r - 0.05, cy, top), (cx + r + 0.05, cy, top), 0.12, n=7)                                  # the ridge
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            b.tube(Mm["tile_b"], (cx + sx * ex, cy + sy * ey, EAVE + 0.08), (cx + sx * r, cy, top), 0.1, n=6)             # the hips
+        b.quad(Mm["roof"], [Vector(p) + lift for p in f])
+        b.quad(Mm["roof_under"], [Vector(p) - Vector((0, 0, 0.01)) for p in reversed(f)])
+    sw, se, re_, rw = slopes[0]
+    ne, nw = slopes[1][0], slopes[1][1]
+    ring = [sw, se, ne, nw]                                        # the eave's corners, counter-clockwise from above: each edge's face looks out
+    for p, q in zip(ring, ring[1:] + ring[:1]):
+        p, q = Vector(p), Vector(q)
+        b.quad(Mm["roof"], [p - Vector((0, 0, 0.01)), q - Vector((0, 0, 0.01)), q + lift, p + lift])
+    cy, top = HS.y(D / 2), EAVE + H["rise"] + t
+    r = H["ridge"]
+    b.box(Mm["ridge"], HS.x(-r - 0.1), HS.x(r + 0.1), cy - 0.09, cy + 0.09, top - 0.06, top + 0.07)
+    cx = HS.x(0.0)
     for s in (-1, 1):                                              # a tie beam across the room under the roof, from wall to wall
         b.box(Mm["timber"], cx + s * 0.9 - 0.08, cx + s * 0.9 + 0.08, HS.y(W), HS.y(D - W), EAVE - 0.22, EAVE - 0.04)
 
@@ -295,14 +278,14 @@ def room(b, Mm, moment, rng):
 
 
 def build(M, reveal, frame_w):
-    """Both moments of the hut."""
+    """Both moments of the hut (`frame_w`, the row's painted window frame, is not used: the hut's windows have none, 6.12)."""
     rng = random.Random(71)
     for moment in ("A", "B"):
         Mm = materials(M, moment)
         walls(Mm, moment, reveal)
-        faces(Mm, moment, random.Random(rng.random()), reveal, frame_w)
+        faces(Mm, moment, random.Random(rng.random()), reveal)
         b = kit.Builder(Matrix.Identity(4))
-        roof(b, Mm, moment, random.Random(73))
+        roof(b, Mm)
         flue(b, Mm, moment)
         room(b, Mm, moment, random.Random(79))
         b.objects("hut_" + moment, moment=moment)

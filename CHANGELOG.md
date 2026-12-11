@@ -110,6 +110,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The lock keeper's hut by hand: its solids from spec.HUT (a true hip roof, a bed and a stove, a window by the door toward the pier), lime wash on rubble, a lived-in room that keeps P3's tide line** (2026-12-11, DESIGN 8.1, `island/solids/hut.py`, `art/harbour/hut.py`)
 - **Documents cut to the decisions: buildings as plain volumes after the key frame, one palette a moment for every district, pieces judged in the game's picture, the open points as an ordered list** (2026-12-11, DESIGN 3.7, 6.5, 6.7-6.10, 6.12, 12, 14)
 - **Blender's copy of the game's light removed: materials are one unlit colour, a piece is judged by its game shots in A and B (`harbour.ps1 -Shots`, `tools/shots.py`, `spec.ART` views)** (2026-12-11, DESIGN 6.9, 14, docs/BUILD.md)
+- **The lock keeper's hut simplified to plain volumes: a smooth hip roof of a middle value, a warm wall, windows with a sill and a casing, flat muted shutters, a plain plinth; its outside storm line the row's 1.25 m** (2026-12-11, DESIGN 6.12, 8.1, `art/harbour/hut.py`)
 
 ### Why
 

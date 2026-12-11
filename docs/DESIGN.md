@@ -285,7 +285,7 @@ The target is a dreamy, open feeling, the melancholic beauty (凄美) of Japanes
 - **Detail where the eye is:** a door, a lamp, a pot, a net at eye level; plainer upward, plainest far away.
 - **No ink line** (6.10): a volume is told from the one behind it by its value, its colour and the haze between them.
 
-Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature. The quay row, the office and the lock keeper's hut were made before this decision and are to be simplified to it (14). The generator's houses beyond the harbour still follow an older grammar (`parts/procida.py`, `spec.PROCIDA`, `lots.terraces`, `lots.arches`): they are blockout and colliders, and that grammar goes as they move into `island/solids/`.
+Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature. The quay row and the office were made before this decision and are to be simplified to it (14); the lock keeper's hut is (2026-12-11). The generator's houses beyond the harbour still follow an older grammar (`parts/procida.py`, `spec.PROCIDA`, `lots.terraces`, `lots.arches`): they are blockout and colliders, and that grammar goes as they move into `island/solids/`.
 
 ## 7. The map
 
@@ -426,7 +426,7 @@ Each P station uses a rule the island has already shown: pale stubs and black pi
 
 **The first minute** (10.6): the boatman's line, the first notebook page, the heap that closes the quay, and the lit window of the lock keeper's hut are the four things that say what to do without a marker.
 
-**The lock keeper's hut (made by hand 2026-12-11, `island/solids/hut.py`, `art/harbour/hut.py`):** one room on a rubble plinth under a hip roof. The window by the door in the east wall faces the pier: it is the lit window of the first minute. Inside, a room lived in (bed, stove, tide table, rope, oilskin), each thing kept or lost by P3's own line: what hung over it is still there in B, what stood under it is gone or stained, so the room teaches the sea's rule before the box is moved. Made before 6.12 was simplified; it is the first piece to be simplified (14).
+**The lock keeper's hut (made by hand 2026-12-11, `island/solids/hut.py`, `art/harbour/hut.py`):** one room on a rubble plinth under a hip roof. The window by the door in the east wall faces the pier: it is the lit window of the first minute. Inside, a room lived in (bed, stove, tide table, rope, oilskin), each thing kept or lost by P3's own line: what hung over it is still there in B, what stood under it is gone or stained, so the room teaches the sea's rule before the box is moved. Simplified to 6.12 (2026-12-11): one wall colour, a smooth hip roof, flat muted shutters on the south windows only, so the lit east window stays clear. In B the storm's line outside is the harbour's, 1.25 m over the quay as on the row (`spec.HUT storm`); inside it stands 1.0 m over the floor, which is 0.6 m over the quay: the line that P3 is about.
 
 ### 8.2 Q1. Why did the Alba sink?
 
@@ -585,7 +585,7 @@ Decided points live in their sections; this list holds only what is still to dec
 
 1. *Done 2026-12-11:* Blender's copy of the light is gone (6.9); a piece is judged by its game shots in both moments (`harbour.ps1 -Shots`, [Build](BUILD.md)).
 2. **The ink-line code goes** (6.10): `[lines]` and its pass, off since 2026-12-10.
-3. **The hand-made harbour simplified to 6.12:** the lock keeper's hut first, then the office and the quay row. With the hut: whether its storm line outside stays at its line inside (2.6 m over the sea) or comes down to the row's (2.25 m).
+3. **The hand-made harbour simplified to 6.12:** the office, then the quay row (the hut is done, 8.1); their storm line (`TIDE` in `office.py`, `second.py`, `look.py`) to read the hut's `spec.HUT storm` or one shared key.
 4. **The night sky:** the stars and the Milky Way are not dimmed near the moon, so B has three bright things at once; how they share the night, on a picture.
 5. **Far softness and a fine grain** over the picture, each measured on the tested laptop.
 6. **The lantern in A** does not read as the small warm spark asked for; to try: a larger heart in A only, or a warm rim on the hand and sleeve.
