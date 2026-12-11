@@ -145,6 +145,15 @@ def broken_wall(b, M, u0, u1, v0, v1, top, rng, dip=DIP, step=0.45):
         b.box(M["rubble"], box[0] + 0.01, box[1] - 0.01, box[2] + 0.01, box[3] - 0.01, t - 0.06, t)
 
 
+def storm_line(M, frame, name, spans, foot):
+    """B: the storm's line on a front that stands in B, from `foot` (the top of its base) to the harbour's line over the quay (6.12), for each (u0, u1)
+    of `spans`; an object of B of its own, so a building drawn once for both moments keeps it in B only."""
+    b = kit.Builder(frame)
+    for (u0, u1) in spans:
+        b.box(M["base_tide"], u0, u1, -0.034, -0.03, foot, PAD + STORM)
+    b.objects(name + "_storm", moment="B")
+
+
 # ---------------------------------------------------------------------------------------------------- the houses of the walked roofs
 def walked_house(M, H, reveal, frame_w, win_w):
     """A house whose roof is a way: two floors, an arch on the quay as deep as the plan's with its doors at the back, windows (or doors onto a balcony) on
@@ -211,6 +220,8 @@ def walked_house(M, H, reveal, frame_w, win_w):
     if H.vine is not None:
         kit.bougainvillea(b, M, H.vine, 0.0, PAD, top - 0.4, rng, spread=0.8)
     b.objects(H.name, smooth=("leaf", "leaf_dark", "geranium", "bougainvillea"), moment=moment)
+    if "B" in moment:
+        storm_line(M, H.frame, H.name, ((-w / 2, -r), (r, w / 2)), PAD + 0.9)
 
 
 def corner_ruin(M, H):
@@ -246,7 +257,7 @@ def corner_ruin(M, H):
     b.box(M["wash"], -h, h, back, d, FOOT, ledge - 0.06)                                                 # the back wall: its head is walked, so level
     b.box(M["rubble"], -h, h, back, d, ledge - 0.06, ledge)
     for (u0, u1) in ((-h - 0.004, -h), (h, h + 0.004)):                                                 # the damp under the storm's line on the side walls
-        b.box(M["base_tide"], u0, u1, 0.0, d, PAD - 0.1, PAD + STORM)
+        b.box(M["base_tide"], u0, u1, 0.0, d, PAD + 0.9, PAD + STORM)
     for v in steps(0.6, v1 - 0.6, 0.6):                                                                  # the stubs of the fallen floor's joists, where a wall
         for edge, s in ((-h + t, 1), (h - t, -1)):                                                       # stands to hold them and the slope is under them
             if on(v) < z1 - 0.6 and (s > 0 or v > sv):
@@ -304,6 +315,8 @@ def shed(M, S):
         if abs(u) > r + 0.3 or z > spring + r + 0.7:
             b.box(M["stone"], u, u + rng.uniform(0.25, 0.5), -0.01, 0.0, z, z + rng.uniform(0.15, 0.3))
     b.objects(S.name, moment=moment)
+    if "B" in moment:
+        storm_line(M, S.frame, S.name, ((-w / 2, -r - 0.1), (r + 0.1, w / 2)), PAD + 0.7)
 
 
 def middle_shed_ruin(M, S):
@@ -340,7 +353,9 @@ def middle_shed_ruin(M, S):
         u, v = -1.4 + k * 0.35 + rng.uniform(-0.1, 0.1), 0.9 + rng.uniform(-0.2, 0.3)
         m = Matrix.Translation((u, v, height(u, v) + 0.05)) @ Matrix.Rotation(rng.uniform(-0.5, 0.5) + 1.5, 4, "Z")
         b.cube(M["trim"], m, (rng.uniform(1.2, 2.2), 0.15, 0.04))
+    b.box(M["base_tide"], h, h + 0.004, 0.0, d, PAD + 0.9, PAD + STORM)                                # the storm's line on the end that stands
     b.objects(S.name + "_ruin", moment="B")
+    storm_line(M, S.frame, S.name + "_ruin", ((fall, h),), PAD + 0.9)
 
 
 def east_shed_ruin(M, S):
