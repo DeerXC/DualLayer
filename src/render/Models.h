@@ -164,7 +164,7 @@ class Models
     }
 
     /// The views of the light (key L): 0 everything, 1 no shadows, 2 no lamps, 3 only the shadow of the sun, 4 only the
-    /// lamps, 5 plain (the light without its style: the bands, the cool fill, the clouds, the rim, the rings of the
+    /// lamps, 5 plain (the light without its style: the bands, the clouds, the rim, the rings of the
     /// lamps, the shafts and the grade are left out).
     static constexpr int kDebugViewPlain = 5;
     static constexpr int kDebugViewCount = 6;

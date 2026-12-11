@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 15): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 16): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -9,8 +9,8 @@ Little-endian, every number a float32 unless said otherwise:
 
     magic (8 bytes) "DLTOWN" 0 0, version (u32)
     sea level, spawn x, y, z, yaw, pitch; the moment of the start (u8: 0 A, 1 B)
-    2 lights (A, B): to the light (3), its colour (3), the shade (3), the sky top (3), the horizon (3), the bounce of the ground (3, version 15), the fog density, the mist
-    density (version 15)
+    2 lights (A, B): to the light (3), its colour (3), the sky top (3), the horizon (3), the bounce of the ground (3, version 15), the fog density, the mist
+    density (version 15); the shade is not in the file since version 16: the game lights it with the sky (src/render/LightingSettings.h SkyLightOf)
     materials (u32): name (u8 length, bytes), colour in A (3), in B (3), shines in A (u8), in B (u8)
     places (u32): name, x, y, z
     streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-3 the moments the way is open in, 1 A, 2 B, 3 both), width, point count (u16), the points (x, y, z)
@@ -41,7 +41,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 15
+VERSION = 16
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 A, B, BOTH = 1, 2, 3
@@ -75,8 +75,8 @@ def sun_toward(elevation_deg, horizontal):
 
 TO_LIGHT = {"A": sun_toward(A_SUN_ELEVATION, A_SUN_FROM), "B": (-0.30, 0.80, -0.52)}
 
-# the light of a file that is not the island's (the tests of the format): plain white light and grey shade; the island's comes from its palette
-PLAIN_LIGHT = {w: (TO_LIGHT[w], (1.0, 1.0, 1.0), (0.3, 0.3, 0.3), (0.3, 0.4, 0.6), (0.6, 0.6, 0.6), (0.2, 0.2, 0.2), 0.002, 0.002) for w in ("A", "B")}
+# the light of a file that is not the island's (the tests of the format): plain white light and a grey-blue sky; the island's comes from its palette
+PLAIN_LIGHT = {w: (TO_LIGHT[w], (1.0, 1.0, 1.0), (0.3, 0.4, 0.6), (0.6, 0.6, 0.6), (0.2, 0.2, 0.2), 0.002, 0.002) for w in ("A", "B")}
 
 
 class DltError(ValueError):
@@ -102,7 +102,7 @@ class TownFile:
         self.yaw = 0.0
         self.pitch = 0.0
         self.start = 0
-        self.light = dict(PLAIN_LIGHT)    # w: (to the light, its colour, shade, sky top, horizon, bounce, fog, mist)
+        self.light = dict(PLAIN_LIGHT)    # w: (to the light, its colour, sky top, horizon, bounce, fog, mist)
         self.materials = []          # (name, a, b, shines a, shines b)
         self.index = {}
         self.places = []             # (name, x, y, z)
@@ -145,8 +145,8 @@ class TownFile:
         out = bytearray(MAGIC + struct.pack("<I", VERSION))
         out += struct.pack("<6fB", self.sea, *self.spawn, self.yaw, self.pitch, self.start)
         for w in ("A", "B"):
-            to_light, light, shade, sky, horizon, bounce, fog, mist = self.light[w]
-            out += struct.pack("<20f", *to_light, *light, *shade, *sky, *horizon, *bounce, fog, mist)
+            to_light, light, sky, horizon, bounce, fog, mist = self.light[w]
+            out += struct.pack("<17f", *to_light, *light, *sky, *horizon, *bounce, fog, mist)
         out += struct.pack("<I", len(self.materials))
         for name, a, b, sa, sb in self.materials:
             out += _name(name) + struct.pack("<6f2B", *a, *b, int(sa), int(sb))
@@ -249,7 +249,7 @@ def read(path_or_bytes):
     if start > 1:
         raise DltError("the start moment is %d" % start)
     for _ in range(2):
-        r.unpack("<20f")
+        r.unpack("<17f")
     out = dict(sea=sea, spawn=(sx, sy, sz), yaw=yaw, pitch=pitch, start=start)
     n = r.unpack("<I")[0]
     if n >= MAX_MATERIALS:

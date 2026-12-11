@@ -1,8 +1,8 @@
 // lighting.hlsli - the maths of the light that needs no texture and no constant buffer: the fall-off of a lamp, the shading of one
 //                  lamp, the shoulder that bends a light that is too bright, the fade at the edge of the shadow map, the glow of a
 //                  lamp in the air and the haze toward the sun; and, since the style of the light (docs/DESIGN.md 6.3 and 6.10), the hard steps
-//                  of the sun, the cool fill of a shadow, the shadows of the clouds, the rim of an edge, the rings and the colour of a
-//                  lamp, the grade of the picture (split tone, saturation, vignette) and the phase of the light shafts.
+//                  of the sun, the shadows of the clouds, the rim of an edge, the rings and the colour of a lamp, the grade of the
+//                  picture (contrast, saturation, vignette) and the phase of the light shafts.
 // Why a file of its own: this is written in the part of HLSL that is also C++ (no swizzles, no out parameters, no textures), so
 //                  tests/test_lighting.cpp includes it through a stand-in for the vector types (tests/hlsl_shim.h) and checks the
 //                  numbers with the compiler of the tests: the shader file itself cannot be run without a GPU.
@@ -132,10 +132,10 @@ float3 SunScatter(float3 sun, float cosine, float amount)
 
 // ---- the style of the light --------------------------------------------------------------------------------------------------
 // The light of the town is not photographic. The sun falls on a face in hard steps (the faces of a low-poly town read as separate
-// planes, and a flat fill in three tones is the look of docs/DESIGN.md 6.10), the sun-less side of everything takes a cool fill against
-// the warm light, clouds drift their shadows over the stone, an edge
+// planes, and a flat fill in three tones is the look of docs/DESIGN.md 6.10), the sun-less side of everything is lit by the sky
+// (render/LightingSettings.h SkyLightOf), clouds drift their shadows over the stone, an edge
 // that faces the light has a rim, a lamp lights its pool in rings, rays of light stand in the air, and the picture is graded (the
-// darks leaning one way, the lights the other, a little more colour, a soft dark corner). Every amount below is 0 .. 1 and 0 is the
+// contrast, a little more colour, a soft dark corner; no hue is moved: that is the palette's). Every amount below is 0 .. 1 and 0 is the
 // plain light that was before: the master `style` and the debug view "plain" of the game (key L) set all of them to 0.
 
 struct StyleParams
@@ -145,12 +145,6 @@ struct StyleParams
     float saturation; // 1 = as it is; the grade (StyleGrade)
     float vignette;   // 0 .. 1: how much darker the corners of the picture are
     float contrast;   // 1 = as it is: the light is raised to this power round the middle grey (StyleGrade)
-    float3 cool;      // what the sky light is multiplied by where the sun does not reach (a colour with a mean near 1)
-    float coolAmount; // 0 .. 1: how far toward `cool`
-    float3 low;       // the grade of the darks (a multiplier)
-    float lowAmount;
-    float3 high;      // the grade of the lights (a multiplier)
-    float highAmount;
     float cloud;      // 0 .. 1: how much of the sun a cloud takes (CloudShade)
     float lampRings;  // 0 .. 1: the rings and the warmth of a lamp (LampShadeStyled)
     float shaft;      // the strength of the light shafts; 0: none
@@ -368,7 +362,7 @@ float StyleFog(float fog, float metres, StyleParams s)
 }
 
 // What a surface looks like in the style: the light that is the sum of the plain one (the sky light, the sun in hard steps, the highlight, the
-// glow of the surface and the lamps), the cool fill of the shadow and the rim. `sun`: what the shadow and the clouds leave of the sun (0 ..
+// glow of the surface and the lamps) and the rim. `sun`: what the shadow and the clouds leave of the sun (0 ..
 // 1); `shine`: the highlight (already with its strength); `glow`: the light of its own; `lampDiffuse` and `lampSpecular`: the lamps
 // (LampShadeStyled); `rimScale`: 1 for the things that keep their own colour, less for the stone of the city.
 float3 StyleShade(float3 albedo, float3 n, float3 l, float3 v, float3 skyLight, float3 lightColor, float sun, float shine, float glow,
@@ -376,9 +370,7 @@ float3 StyleShade(float3 albedo, float3 n, float3 l, float3 v, float3 skyLight, 
 {
     const float diffuse = saturate(dot(n, l));
     const float litAmount = ToonRampEdge(diffuse, s.toon, s.toonEdge, s.toonSteps) * sun;
-    // the sky light of a surface that the sun does not reach leans toward the cool colour
-    const float3 sky = skyLight * lerp(float3(1.0f, 1.0f, 1.0f), s.cool, (1.0f - litAmount) * s.coolAmount);
-    const float3 plain = albedo * sky + albedo * lightColor * litAmount + lightColor * (shine * sun) + albedo * glow +
+    const float3 plain = albedo * skyLight + albedo * lightColor * litAmount + lightColor * (shine * sun) + albedo * glow +
                          albedo * lampDiffuse + lampSpecular;
     const float rim = RimTerm(saturate(dot(n, v)), diffuse, n.y) * s.rim * rimScale * (0.4f + 0.6f * sun);
     return plain + lightColor * rim;
@@ -392,18 +384,12 @@ float3 StyleContrast(float3 c, float contrast)
     return float3(pow(max(c.x, 0.0f) / k, contrast) * k, pow(max(c.y, 0.0f) / k, contrast) * k, pow(max(c.z, 0.0f) / k, contrast) * k);
 }
 
-// The grade of the picture: the contrast, the darks multiplied toward `low`, the lights toward `high` (by the luminance), the colour pushed away from
-// grey by `saturation`, and the corners darkened by `vignette` (ndcX and ndcY: the place on the screen, -1 .. 1). With the defaults
+// The grade of the picture: the contrast, the colour pushed away from grey by `saturation`, and the corners darkened by `vignette` (ndcX and ndcY: the place on the screen, -1 .. 1). With the defaults
 // of a plain light (amounts 0, saturation 1, vignette 0) the colour is returned as it is.
 float3 StyleGrade(float3 c0, StyleParams s, float ndcX, float ndcY)
 {
     const float3 grey = float3(0.2126f, 0.7152f, 0.0722f);
-    const float3 c = StyleContrast(c0, s.contrast);
-    const float lum = dot(c, grey);
-    const float lowWeight = 1.0f - smoothstep(0.0f, 0.30f, lum);
-    const float highWeight = smoothstep(0.30f, 1.1f, lum);
-    float3 g = c * lerp(float3(1.0f, 1.0f, 1.0f), s.low, lowWeight * s.lowAmount);
-    g = g * lerp(float3(1.0f, 1.0f, 1.0f), s.high, highWeight * s.highAmount);
+    float3 g = StyleContrast(c0, s.contrast);
     const float after = dot(g, grey);
     g = lerp(float3(after, after, after), g, s.saturation);
     g = float3(max(g.x, 0.0f), max(g.y, 0.0f), max(g.z, 0.0f));

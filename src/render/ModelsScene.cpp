@@ -187,7 +187,6 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     const ShadowFit& fit = picture.fit;
     const Theme theme = ThemeOf(themeLayer);
     const float sunScale = themeLayer == 0 ? m_lighting.sunA : m_lighting.sunB;
-    const float skyScale = themeLayer == 0 ? m_lighting.ambientA : m_lighting.ambientB;
     FrameConstants frame{};
     XMStoreFloat4x4(&frame.viewProjection, picture.view * picture.projection);
     frame.eye = picture.eye;
@@ -197,9 +196,11 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     frame.lightColor =
         XMFLOAT3(theme.lightColor.x * sunScale, theme.lightColor.y * sunScale, theme.lightColor.z * sunScale);
     frame.lanternMode = mode;
-    frame.skyUp = XMFLOAT3(theme.sky.x * skyScale, theme.sky.y * skyScale, theme.sky.z * skyScale);
-    frame.skyDown = XMFLOAT3(theme.sky.x * kSkyDownScale * skyScale, theme.sky.y * kSkyDownScale * skyScale,
-                             theme.sky.z * kSkyDownScale * skyScale);
+    // the sky light of a theme without a sky of its own (the test map): its one colour, less on what looks down
+    frame.skyUp = theme.sky;
+    frame.skyDown = XMFLOAT3(theme.sky.x * kSkyDownScale, theme.sky.y * kSkyDownScale, theme.sky.z * kSkyDownScale);
+    frame.skyBand = XMFLOAT4(themeLayer == 0 ? m_lighting.skyBandA : m_lighting.skyBandB,
+                             themeLayer == 0 ? m_lighting.skyCloudLightA : m_lighting.skyCloudLightB, 0.0f, 0.0f);
     frame.fogColor = theme.clear; // the fog is the colour of the sky behind it: what is far melts into the background
     frame.fogDensity = theme.fogDensity;
     frame.tint = theme.tint;
@@ -207,8 +208,13 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     frame.lantern = m_lantern;
     if (m_townAtmosphere && theme.gradientSky)
     {
-        frame.skyDown =
-            XMFLOAT3(theme.groundFill.x * skyScale, theme.groundFill.y * skyScale, theme.groundFill.z * skyScale);
+        // the town: the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.3, 6.10)
+        const float zenith[3] = {theme.zenith.x, theme.zenith.y, theme.zenith.z};
+        const float bounce[3] = {theme.groundFill.x, theme.groundFill.y, theme.groundFill.z};
+        const SkyLightColours sky =
+            SkyLightOf(zenith, bounce, themeLayer == 0 ? m_lighting.skyLightA : m_lighting.skyLightB);
+        frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
+        frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
         frame.skyRight = XMFLOAT4(right.x, right.y, right.z, theme.mistDensity);
         frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, theme.mistBase);
         frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, themeLayer == 0 ? 1.0f : 0.42f);
@@ -234,9 +240,6 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     // the style of the light of this theme (render/LightingSettings.h); the debug view "plain" leaves it out
     const StyleConstants style = MakeStyle(m_lighting, themeLayer, m_debugView == kDebugViewPlain);
     std::memcpy(&frame.grade2, style.grade2, sizeof(style.grade2));
-    std::memcpy(&frame.styleCool, style.cool, sizeof(style.cool));
-    std::memcpy(&frame.styleLow, style.low, sizeof(style.low));
-    std::memcpy(&frame.styleHigh, style.high, sizeof(style.high));
     std::memcpy(&frame.styleLight, style.light, sizeof(style.light));
     std::memcpy(&frame.styleFar, style.hazeTint, sizeof(style.hazeTint));
     std::memcpy(&frame.styleMisc, style.misc, sizeof(style.misc));

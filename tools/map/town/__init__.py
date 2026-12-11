@@ -114,7 +114,7 @@ def make_town():
     out = dlt.TownFile(sea=-0.2)                                       # the game's sea lies 0.2 m under the water of the harbour: no two planes at one height
     for w in ("A", "B"):                                               # the light of each moment from its palette (island/palette.py)
         l = light_of(w)
-        out.light[w] = (dlt.TO_LIGHT[w], l["sun"], l["shade"], l["sky_top"], l["horizon"], l["bounce"], l["fog"], l["mist"])
+        out.light[w] = (dlt.TO_LIGHT[w], l["sun"], l["sky_top"], l["horizon"], l["bounce"], l["fog"], l["mist"])
     mats = Materials(out)
     soup = Soup()
     cols, role, kcell = G.colours(t, sh.paved, sh.stairm)              # the ground: terrain of both moments, level cells merged

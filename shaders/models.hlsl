@@ -34,9 +34,9 @@
 //          sum is bent by a soft shoulder (lighting.hlsli SoftShoulder) so that no lamp turns a wall into a white patch. A haze is
 //          scattered toward the sun. The glow of each lit lamp in the air (kMatHalo) is added, as far as the first surface.
 // Style:   the light is not photographic (lighting.hlsli, "the style of the light"; docs/DESIGN.md 6.3 and 6.10): the sun falls in hard steps, the
-//          sun-less side takes a cool fill, clouds drift their shadows over the town, an edge has a rim, a lamp has rings and a warm
+//          sun-less side is lit by the zenith of the sky as it is drawn (SkyLightOf), clouds drift their shadows over the town, an edge has a rim, a lamp has rings and a warm
 //          edge, rays of light stand in the air (LightShafts: a march along the ray of sight through the shadow map), and the picture is
-//          graded (split tone, colour, a soft dark corner); the stone is painted with soft blotches and is damp near the water; the far
+//          graded (contrast, colour, a soft dark corner); the stone is painted with soft blotches and is damp near the water; the far
 //          haze leans to a colour and the far distance has more fog (StyleFarFog). In the rain of B (docs/DESIGN.md 6.11, rain.hlsli) the
 //          stone is wet (darker, a sheen, the sky reflected) and the sky is overcast: styleMore.z and .w. All of it comes from the eight registers at the end of
 //          cbuffer Frame (gradeParams2 and the seven after it), set by
@@ -78,12 +78,6 @@ StyleParams Style()
     s.saturation = gradeParams2.z;
     s.vignette = gradeParams2.w;
     s.contrast = styleMisc.z;
-    s.cool = styleCool.rgb;
-    s.coolAmount = styleCool.a;
-    s.low = styleLow.rgb;
-    s.lowAmount = styleLow.a;
-    s.high = styleHigh.rgb;
-    s.highAmount = styleHigh.a;
     s.cloud = styleLight.x;
     s.lampRings = styleLight.y;
     s.shaft = styleLight.z;
@@ -220,9 +214,12 @@ float3 LightShafts(float3 dir, float metres, float2 pixel)
     return lightColor * amount;
 }
 
+// The bands of the sky by the sine of the height of a ray: the horizon colour (fogColor) at the horizon, the zenith colour from the height
+// skyBand.x up ([lighting] sky_band_a, sky_band_b: low for a sky that is mostly its zenith, the dense navy of B), and below the horizon
+// the haze a little darker.
 float3 SkyGradient(float altitude)
 {
-    const float up = smoothstep(0.0, 0.78, altitude);
+    const float up = smoothstep(0.0, skyBand.x, altitude);
     const float down = smoothstep(0.02, 0.75, -altitude);
     return lerp(lerp(fogColor, skyZenith.rgb, up), fogColor * 0.62, down);
 }
@@ -247,7 +244,9 @@ float3 SkyContent(float3 ray, float pixel)
     // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: a thin
     // high layer, then the banks over the horizon, the far one pale in the haze and the near one taller over it
     const float3 shade = lerp(skyZenith.rgb, fogColor, 0.35) * 0.85;
-    const float3 sunlit = lightColor * 0.95 + fogColor * 0.15;
+    // how much of the sun or the moon the high clouds take (skyBand.y, [lighting] sky_cloud_light_a, _b): in B little, so that over the town
+    // they stay dark streaks of the navy and the sky is not paler than the key frame (6.10); the banks low over the sea keep their silver
+    const float3 sunlit = lightColor * (0.95 * skyBand.y) + fogColor * 0.15;
     const float cover = SkyCloudCover(ray, time) * 0.55;
     float hidden = cover;
     if (skyClouds > 0.0)
@@ -862,7 +861,7 @@ float4 PSMain(VSOut input) : SV_Target
     // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side. The city has less rim than what keeps its own colour.
     const float rimScale = input.tone.a > 0.5 ? styleToon.w : 1.0;
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, input.knobs.w, lamps.diffuse, lamps.specular, rimScale, style);
-    shaded += RainReflect(skyLight, wetness);
+    shaded += RainReflect(skyZenith.rgb * (open * occlusion), wetness); // the sky as drawn, where the face sees it
     if (view == 4)
     {
         shaded = albedo * lamps.diffuse + lamps.specular;
@@ -956,11 +955,9 @@ float4 PSCharacter(VSOut input, bool front : SV_IsFrontFace) : SV_Target
     const LampSum lamps = LampsAt(input.worldPosition, n, v, 0.0, 1.0, 0.0);
     // the town's light with no shine, no glow and none of the town's rim (rimScale 0) ...
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, 0.0, 0.0, lamps.diffuse, lamps.specular, 0.0, style);
-    // ... the sky's own colour in the shade, whatever the colour of the garment (the same lit amount and cooled sky as
-    // StyleShade) ...
+    // ... the sky's own colour in the shade, whatever the colour of the garment (the same lit amount as StyleShade) ...
     const float litAmount = ToonRampEdge(saturate(ndl), style.toon, style.toonEdge, style.toonSteps) * sun;
-    const float3 coolSky = skyLight * lerp(float3(1.0, 1.0, 1.0), style.cool, (1.0 - litAmount) * style.coolAmount);
-    shaded += CharacterSkyFill(coolSky, litAmount, styleCharacter.y);
+    shaded += CharacterSkyFill(skyLight, litAmount, styleCharacter.y);
     // ... and the character's rim, in the colour of the sun and not where its shadow falls
     shaded += lightColor * (CharacterRim(ndv, ndl, styleArt.z, ndvWidth * 1.5) * styleArt.y * sun);
     if (view == 4)

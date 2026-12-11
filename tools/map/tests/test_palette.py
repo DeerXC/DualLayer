@@ -49,7 +49,7 @@ class TestLight(unittest.TestCase):
         lum = np.array([0.2126, 0.7152, 0.0722])
         for w in "AB":
             light = mats.light_of(w)
-            for key in ("sun", "shade"):
+            for key in ("sun", "bounce"):
                 lit = wall * mats.to_linear(light[key])
                 hexc, level = P.LIGHT[w][key]
                 self.assertLess(hue_gap(mats.to_lch(mats.to_srgb(lit))[2], mats.to_lch(mats.hex_colour(hexc))[2]), 3.0, (w, key))

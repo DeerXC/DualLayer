@@ -1,7 +1,7 @@
 // frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
 //               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
 //               (shaders/rain_drops.hlsl, shaders/rain.hlsl), so that they cannot disagree about a register.
-// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 624 and 1040 bytes),
+// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 592 and 1040 bytes),
 //               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
 // Needs:        shaders/common.hlsli first (the matrices are row-major).
 #ifndef DL_FRAME_HLSLI
@@ -20,7 +20,7 @@ cbuffer Frame : register(b0)
     float ambient;  // 1 = the sky light as the theme says
     float3 lightColor;
     float lanternMode; // 0: none; 1: B, the inside of the circle of the lantern is not drawn; 2: A, only its inside is
-    float3 skyUp; // the sky light on a surface that looks up
+    float3 skyUp; // the sky light on a surface that looks up (the zenith of the sky: render/LightingSettings.h SkyLightOf)
     float stars;     // 0 .. 2: the stars and the falling stars of the sky (shaders/sky.hlsli): 0 in A
     float3 skyDown; // the ground light on a surface that looks down
     float skyClouds; // 0 .. 1: the painted clouds of the sky (shaders/sky.hlsli)
@@ -37,9 +37,9 @@ cbuffer Frame : register(b0)
     float4 shadowParams;    // x: one texel of the map (uv), y: depth bias (0 .. 1 along the light), z: normal offset (metres), w: strength (0: no shadow)
     float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: sun scatter
     float4 gradeParams2;    // x: sun in bands (0 .. 1), y: rim strength, z: saturation, w: vignette
-    float4 styleCool;       // rgb: what the sky light of an unlit surface is multiplied by, a: how far
-    float4 styleLow;        // rgb: the grade of the darks, a: how much
-    float4 styleHigh;       // rgb: the grade of the lights, a: how much
+    float4 skyBand;         // x: the sine of the height at which the sky has turned from its horizon colour to its zenith
+                            // ([lighting] sky_band_a, sky_band_b), y: how much of the sun or the moon the high clouds take
+                            // (sky_cloud_light_a, _b), zw: unused
     float4 styleLight;      // x: the shadow of the clouds, y: the rings of a lamp, z: strength of the light shafts, w: their samples
     float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)

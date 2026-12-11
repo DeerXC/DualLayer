@@ -27,7 +27,7 @@ void ApplyTownThemes(Models& models, const town::TownData& town)
         Models::Theme& t = themes[i];
         t.toLight = DirectX::XMFLOAT3(l.toLight[0], l.toLight[1], l.toLight[2]);
         t.lightColor = lin(l.color);
-        t.sky = lin(l.shade);
+        t.sky = lin(l.skyTop); // (the town's shade is lit by its sky: render/LightingSettings.h SkyLightOf)
         t.clear = lin(l.horizon);
         t.fogDensity = l.fog;
         t.gradientSky = true;

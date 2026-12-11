@@ -3,9 +3,10 @@ target key frame (build/art/concept/keyframe/, 2026-12-11), so that one moment h
 
 Two halves, both read by the exporter (tools/map/town):
 
-- `LIGHT`: the colours of the light that the town file carries (src/scene/Town.h Light). A light is a key-frame colour seen on the reference wall, divided by that wall's
-  colour (what is left is the light that turns the wall into the key frame's colour), then scaled to a brightness of its own: the palette sets the hue, the brightness stays
-  where the tests of the look hold it (tests/test_style.cpp TestLook).
+- `LIGHT`: the colours of the light that the town file carries (src/scene/Town.h Light). The sun and the bounce are a key-frame colour seen on the reference wall, divided by
+  that wall's colour (what is left is the light that turns the wall into the key frame's colour), then scaled to a brightness of its own: the palette sets the hue, the
+  brightness stays where the tests of the look hold it (tests/test_style.cpp TestLook). The sky's two colours are drawn as they are, and they also light the shade (6.10 step
+  3: the game takes a part of them, [lighting] sky_light_a/b), so the shade has no colour of its own here.
 - `ALBEDO`: how a colour of a material is fitted to the moment, in OKLab (a space where equal steps look equal, so lightness, chroma and hue can be moved apart): its lightness
   is kept (value before colour, 6.9), its hue is pulled part of the way to the nearest hue of the moment, its chroma is capped, and a dark is pulled to the moment's deep
   blue-violet so that nothing is black (6.10). What shines (lamp glass, lit windows) keeps its lightness and takes `ACCENT`, the one warm hue.
@@ -17,17 +18,16 @@ REFERENCE_WALL = "#E6D2BE"     # the pale lime wash the key-frame colours are re
 LIGHT = {
     "A": dict(
         sun=("#EB88B4", 0.45),         # lit walls, pink-magenta under the low sun; dimmer than the sun before the palette (0.78), so a lit wall is a mid value as in the key frame
-        shade=("#794CA1", 0.11),       # the violet of a wall in shade: the light of the sky alone
-        bounce=("#794CA1", 0.045),     # the light the ground throws back up: violet, as the shade (the sun's pink read as maroon in the shade)
-        sky_top="#8F69DA",             # the sky overhead (the zenith of the sky shader)
-        horizon="#FABFC0",             # the brightest band of the sky, and the colour of the fog
+        bounce=("#794CA1", 0.038),     # the light the ground throws back up: the violet of the key frame's shade (the sun's pink read as maroon in the shade)
+        sky_top="#8F69DA",             # the sky overhead (the zenith of the sky shader); with a part of the horizon it lights the shade, the key frame's violet #794CA1
+        horizon="#DCA3A4",             # the brightest band of the sky, and the colour of the fog: the key frame's #FABFC0 at its hue, darker (lum 0.44), so that
+                                       # after the grade's contrast the band is L* about 75 and not white (6.10 step 3, the value plan)
         fog=0.0020, mist=0.0018),      # densities per metre: the fog of distance, the mist low over the sea
     "B": dict(
         sun=("#9AA8CC", 0.95),         # the moon: lit walls silver-blue
-        shade=("#3F4D70", 0.18),       # the shade of a moonlit wall: a deep blue
-        bounce=("#506294", 0.060),     # the wet stone throws back a little of the moon
+        bounce=("#506294", 0.072),     # the wet stone throws back a little of the moon
         sky_top="#13325E",             # deep navy overhead
-        horizon="#2A4170",             # the band above the sea and the fog: navy (the sky is mostly this colour below 50 degrees, so it is the sky of the frame)
+        horizon="#2A4170",             # the band above the sea and the fog: navy (the sky turns to sky_top low, [lighting] sky_band_b)
         fog=0.0036, mist=0.0036),
 }
 

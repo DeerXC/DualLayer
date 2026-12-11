@@ -10,13 +10,13 @@
 //      clouds (the range, the amount, the
 //      drift, the share of the sky they cover, the same value along a ray of light), the rim (none on a floor, none
 //      seen squarely, more at the edge), the rim of a character (its band, its side, its soft edge)
-//   3. a surface: the plain sum when the style is 0; the cool fill on the shadow side only; the rim of the stone is a
+//   3. a surface: the plain sum when the style is 0; the sky light from the sky's zenith (SkyLightOf); the rim of the stone is a
 //      third of the rim of the rest; the painted stone (identity at 0, a bounded change, damp darker and cooler); the
 //      haze (nothing near)
 //   4. the grade: identity when neutral, the contrast keeps the middle grey, the corners, no negative colour, the
 //      saturation
 //   5. the settings: the defaults, nonsense pulled in, the keys of the config, MakeStyle (plain = zeros, the master,
-//      the shafts need the shadows, A and B differ), and the looks (cool and tones keep the brightness)
+//      the shafts need the shadows, A and B differ), and the looks
 //   7. the ink lines of docs/DESIGN.md 6.1 and 6.2 (S2): shaders/lines.hlsli on a depth buffer that the test makes (a house, a
 //      crate, a pole, a ramp): no line on a plane or inside a face, the outline on the near side only, an inner edge
 //      for a turn of 50 degrees and not for 20, the fade, the width, the colour; and the settings, the registers and
@@ -102,9 +102,6 @@ StyleParams Neutral()
     StyleParams s{};
     s.saturation = 1.0f;
     s.contrast = 1.0f;
-    s.cool = float3(1.0f, 1.0f, 1.0f);
-    s.low = float3(1.0f, 1.0f, 1.0f);
-    s.high = float3(1.0f, 1.0f, 1.0f);
     s.farTint = float3(1.0f, 1.0f, 1.0f);
     s.shaftSteps = 8.0f;
     s.toonSteps = kSteps; // the shape of the steps (inert while toon is 0)
@@ -121,12 +118,6 @@ StyleParams StyleOf(const dl::LightingSettings& set, int layer)
     s.saturation = c.grade2[2];
     s.vignette = c.grade2[3];
     s.contrast = c.misc[2];
-    s.cool = float3(c.cool[0], c.cool[1], c.cool[2]);
-    s.coolAmount = c.cool[3];
-    s.low = float3(c.low[0], c.low[1], c.low[2]);
-    s.lowAmount = c.low[3];
-    s.high = float3(c.high[0], c.high[1], c.high[2]);
-    s.highAmount = c.high[3];
     s.cloud = c.light[0];
     s.lampRings = c.light[1];
     s.shaft = c.light[2];
@@ -394,21 +385,13 @@ void TestSurface()
                                   float3(0.0f, 0.0f, 0.02f), 1.0f, Neutral());
     CHECK(Near3(got, plainSum, 1.0e-5f));
 
-    // the cool fill: only where the sun does not reach
-    StyleParams cool = Neutral();
-    cool.cool = float3(0.8f, 0.92f, 1.28f);
-    cool.coolAmount = 1.0f;
-    const float3 lit =
-        StyleShade(albedo, n, n, v, sky, none, 1.0f, 0.0f, 0.0f, none, none, 1.0f, cool); // the sun squarely on it
-    const float3 litPlain = StyleShade(albedo, n, n, v, sky, none, 1.0f, 0.0f, 0.0f, none, none, 1.0f, Neutral());
-    CHECK(Near3(lit, litPlain, 1.0e-6f)); // a face in the sun is untouched
-    const float3 shade = StyleShade(albedo, n, toSun, v, sky, none, 0.0f, 0.0f, 0.0f, none, none, 1.0f, cool);
-    const float3 shadePlain = StyleShade(albedo, n, toSun, v, sky, none, 0.0f, 0.0f, 0.0f, none, none, 1.0f, Neutral());
-    CHECK(shade.z / shade.x > 1.4f * shadePlain.z / shadePlain.x); // the shadow leans blue
-    const float3 back =
-        StyleShade(albedo, float3(0, -1, 0), toSun, v, sky, none, 1.0f, 0.0f, 0.0f, none, none, 1.0f, cool);
-    CHECK(back.z / back.x >
-          1.4f * (albedo.z * sky.z) / (albedo.x * sky.x)); // so does a face that looks away from the sun
+    // the sky light (6.3, 6.10): the shade takes the sky's zenith as it is, times the strength (no fill of its own);
+    // the bounce from below keeps its own level
+    const float3 shade = StyleShade(albedo, n, toSun, v, sky, none, 0.0f, 0.0f, 0.0f, none, none, 1.0f, Neutral());
+    CHECK(Near3(shade, albedo * sky, 1.0e-6f)); // no sun: the sky light alone
+    const float zenith[3] = {0.2f, 0.1f, 0.6f}, bounce[3] = {0.03f, 0.02f, 0.04f};
+    const dl::SkyLightColours fromSky = dl::SkyLightOf(zenith, bounce, 0.5f);
+    CHECK(Near(fromSky.up[2], 0.3f, 1.0e-6f) && Near(fromSky.up[0], 0.1f, 1.0e-6f) && Near(fromSky.down[1], 0.02f, 1.0e-6f));
     // the bands change what a tilted face gets of the sun, not a face squarely in it
     StyleParams bands = Neutral();
     bands.toon = 1.0f;
@@ -643,21 +626,6 @@ void TestGrade()
     }
     CHECK(nonNegative);
 
-    // the tones: the darks lean toward `low`, the lights toward `high`
-    StyleParams tones = Neutral();
-    tones.low = float3(0.8f, 0.9f, 1.3f);
-    tones.lowAmount = 1.0f;
-    tones.high = float3(1.2f, 1.0f, 0.7f);
-    tones.highAmount = 1.0f;
-    const float3 dark = StyleGrade(float3(0.03f, 0.03f, 0.03f), tones, 0, 0);
-    const float3 bright = StyleGrade(float3(0.9f, 0.9f, 0.9f), tones, 0, 0);
-    CHECK(dark.z > dark.x && bright.x > bright.z);
-    const float3 middle = StyleGrade(float3(0.70f, 0.70f, 0.70f), tones, 0, 0);
-    CHECK(Near(middle.x / middle.z, (1.0f + 0.5f * 0.2f) / (1.0f - 0.5f * 0.3f),
-               0.001f)); // at 0.7 half the lights, none of the darks
-    const float3 between = StyleGrade(float3(0.30f, 0.30f, 0.30f), tones, 0, 0);
-    CHECK(Near(between.x, between.z, 1.0e-6f)); // at 0.30 the darks have ended and the lights not begun
-
     CHECK(Near(ShaftPhase(-1.0f), 0.04f, 1.0e-6f) && Near(ShaftPhase(0.0f), 0.04f, 1.0e-6f) &&
           Near(ShaftPhase(1.0f), 1.0f, 1.0e-6f));
     CHECK(ShaftPhase(0.9f) > 5.0f * ShaftPhase(0.3f)); // the shafts are a thing of the view toward the light
@@ -692,16 +660,12 @@ void TestLastPass()
     for (int layer = 0; layer < 2; ++layer)
     {
         const dl::StyleConstants style = dl::MakeStyle(s, layer, false);
-        const float(*m)[4] = &g.moment[layer * 4];
+        const float(*m)[4] = &g.moment[layer * 2];
         same = same && m[0][0] == 1.3f && m[0][1] == 0.7f && m[0][2] == style.misc[2] && m[0][3] == style.grade2[2];
         same = same && m[1][0] == style.grade2[3] && m[1][1] == style.more[1];
-        for (int i = 0; i < 4; ++i)
-        {
-            same = same && m[2][i] == style.low[i] && m[3][i] == style.high[i];
-        }
     }
     CHECK(same);
-    CHECK(g.moment[0][2] != g.moment[4][2] || g.moment[2][0] != g.moment[6][0]); // A and B are graded apart
+    CHECK(g.moment[0][2] != g.moment[2][2] || g.moment[1][0] != g.moment[3][0]); // A and B are graded apart
     CHECK(g.screen[0] > 0.0f && g.screen[0] < 1.0f / 255.0f);                     // the dither is under a step
 
     // the plain view (key L): no style, so the grade is the exposure and the shoulder alone
@@ -709,9 +673,8 @@ void TestLastPass()
     bool flat = true;
     for (int layer = 0; layer < 2; ++layer)
     {
-        const float(*m)[4] = &plain.moment[layer * 4];
-        flat = flat && m[0][2] == 1.0f && m[0][3] == 1.0f && m[1][0] == 0.0f && m[1][1] == 0.0f && m[2][3] == 0.0f &&
-               m[3][3] == 0.0f;
+        const float(*m)[4] = &plain.moment[layer * 2];
+        flat = flat && m[0][2] == 1.0f && m[0][3] == 1.0f && m[1][0] == 0.0f && m[1][1] == 0.0f;
     }
     CHECK(flat);
 
@@ -720,7 +683,7 @@ void TestLastPass()
     wild.exposure = 50.0f;
     wild.knee = -1.0f;
     const dl::GradeConstants w = dl::MakeGrade(wild, false);
-    CHECK(w.moment[0][0] == 4.0f && w.moment[4][1] == 0.3f);
+    CHECK(w.moment[0][0] == 4.0f && w.moment[2][1] == 0.3f);
 }
 
 // The numbers of the bloom (render/BloomSettings.h): read from [bloom], pulled into range, off in the plain view, and a strength
@@ -763,11 +726,11 @@ void TestBloom()
 void TestSettings()
 {
     const dl::LightingSettings d;
-    CHECK(d.style == 1.0f && d.shafts && d.shaftSteps >= 4 && d.shaftSteps <= 32 && d.toon > 0.0f && d.cool > 0.0f);
+    CHECK(d.style == 1.0f && d.shafts && d.shaftSteps >= 4 && d.shaftSteps <= 32 && d.toon > 0.0f);
     CHECK(d.toon == 1.0f && d.toonEdge == 1.5f); // 6.10: hard steps, an edge of a pixel and a half
     CHECK(d.farFog == 1.0f && d.haze == 0.85f);  // S3: the far fog of the look in full, the haze leaning far
-    // S3c: the dusk of A: lamps lit and a darker shade (ambient_a is held at 0.8 or more by TestLook)
-    CHECK(d.lampsA == 0.75f && d.ambientA == 0.85f && d.ambientA >= 0.8f && d.lampsA < d.lampsB);
+    // S3c: the dusk of A: lamps lit; 6.10 step 3: the shade lit by a part of the sky, not all of it
+    CHECK(d.lampsA == 0.75f && d.lampsA < d.lampsB && d.skyLightA > 0.0f && d.skyLightA < 1.0f);
     CHECK(d.highlight == 1.0f); // the pull of a very bright light to grey is used as the look has it
 
     dl::LightingSettings bad;
@@ -810,8 +773,7 @@ void TestSettings()
     // MakeStyle
     const dl::StyleConstants plain = dl::MakeStyle(d, 0, true);
     CHECK(plain.grade2[0] == 0.0f && plain.grade2[1] == 0.0f && plain.grade2[2] == 1.0f && plain.grade2[3] == 0.0f);
-    CHECK(plain.cool[3] == 0.0f && plain.low[3] == 0.0f && plain.high[3] == 0.0f && plain.light[0] == 0.0f &&
-          plain.light[1] == 0.0f);
+    CHECK(plain.light[0] == 0.0f && plain.light[1] == 0.0f);
     CHECK(plain.light[2] == 0.0f && plain.hazeTint[3] == 0.0f && plain.misc[0] == 0.0f && plain.misc[1] == 0.0f &&
           plain.misc[2] == 1.0f);
     CHECK(plain.misc[3] == 0.0f && plain.more[0] == 0.0f && plain.more[1] == 0.0f);
@@ -820,7 +782,7 @@ void TestSettings()
     dl::LightingSettings off;
     off.style = 0.0f;
     const dl::StyleConstants master0 = dl::MakeStyle(off, 1, false);
-    CHECK(master0.grade2[2] == 1.0f && master0.misc[2] == 1.0f && master0.light[2] == 0.0f && master0.cool[3] == 0.0f);
+    CHECK(master0.grade2[2] == 1.0f && master0.misc[2] == 1.0f && master0.light[2] == 0.0f);
     CHECK(master0.misc[3] == 0.0f && master0.more[0] == 0.0f && master0.more[1] == 0.0f);
     const dl::StyleConstants a = dl::MakeStyle(d, 0, false);
     const dl::StyleConstants b = dl::MakeStyle(d, 1, false);
@@ -859,18 +821,10 @@ void TestSettings()
     const dl::StyleConstants s = dl::MakeStyle(nonsense, 0, false);
     CHECK(std::isfinite(s.grade2[0]) && s.light[3] >= 4.0f && s.light[3] <= 32.0f);
 
-    // the grade moves no hue (6.10, "From the root" step 2): the colour of a moment is its palette, the light and the
-    // materials chosen together (tools/map/island/palette.py), so the cool fill and the tones of the darks and the lights
-    // are white. (Until 2026-12-11 they leaned the shade blue and the lights gold over local colours that did not agree.)
+    // the look of each moment (the grade moves no hue: 6.10, the colour of a moment is its palette and the shade the sky's)
     for (int layer = 0; layer < 2; ++layer)
     {
         const dl::StyleLook look = dl::StyleLookOf(layer);
-        bool white = true;
-        for (int i = 0; i < 3; ++i)
-        {
-            white = white && look.cool[i] == 1.0f && look.low[i] == 1.0f && look.high[i] == 1.0f;
-        }
-        CHECK(white);
         // a cool hue to lean to (only the hue counts)
         CHECK(look.hazeTint[2] > look.hazeTint[0] && look.hazeTint[0] > 0.0f);
         CHECK(look.farFog >= 0.0f && look.farFog <= 1.0f);
@@ -883,15 +837,16 @@ void TestSettings()
 // ---- 6. the look of docs/DESIGN.md 6.1 and 6.2
 // What a flat, unshadowed face looks like on the screen: the path of PSMain for one pixel without the shadow map, the
 // clouds, the lamps, the fog and the painted blotches. The light of the moment is the LIGHT of the town file
-// (tools/map/dlt.py: the direction to the light, its colour, the shade) and the albedos are those of the old
-// palette of the model (B aged by 0.65); KEEP IN SYNC with the light. The ground light under a face is taken
-// as 0.55 of the shade (the game takes it from the theme): it only matters for the faces that look sideways.
+// (tools/map/dlt.py: the direction to the light, its colour, the sky's zenith, the bounce) and the albedos
+// are those of the old palette of the model (B aged by 0.65); KEEP IN SYNC with the light. The sky light is made as
+// the game makes it (SkyLightOn).
 // Returns the linear colour.
 struct Moment
 {
     float3 toLight;
     float3 lightColor;
-    float3 shade;
+    float3 zenith;  // the sky overhead, linear: it lights the shade (SkyLightOf)
+    float3 bounce;
 };
 
 float Linear(float s)
@@ -912,6 +867,16 @@ float LStar(const float3& c)
     return 116.0f * f - 16.0f;
 }
 
+// The sky light on a face of normal `n` in moment `layer`, as the game makes it (render/ModelsScene.cpp MakeFrame:
+// SkyLightOf of the sky's zenith, then shaders/models.hlsl: blended by the height of the normal).
+float3 SkyLightOn(const dl::LightingSettings& set, int layer, const Moment& m, const float3& n)
+{
+    const float zenith[3] = {m.zenith.x, m.zenith.y, m.zenith.z};
+    const float bounce[3] = {m.bounce.x, m.bounce.y, m.bounce.z};
+    const dl::SkyLightColours c = dl::SkyLightOf(zenith, bounce, layer == 0 ? set.skyLightA : set.skyLightB);
+    return lerp(float3(c.down[0], c.down[1], c.down[2]), float3(c.up[0], c.up[1], c.up[2]), n.y * 0.5f + 0.5f);
+}
+
 // `sun`: what the shadow leaves of the sun (1 lit, 0.15 in a cast shadow, 0 for a face that no sun can reach)
 float3 Seen(const dl::LightingSettings& set, int layer, const Moment& m, const float3& albedoSrgb, const float3& n,
             float sun)
@@ -919,9 +884,7 @@ float3 Seen(const dl::LightingSettings& set, int layer, const Moment& m, const f
     const StyleParams style = StyleOf(set, layer);
     const float3 albedo(Linear(albedoSrgb.x), Linear(albedoSrgb.y), Linear(albedoSrgb.z));
     const float sunScale = layer == 0 ? set.sunA : set.sunB;
-    const float ambient = layer == 0 ? set.ambientA : set.ambientB;
-    const float3 skyDown = m.shade * 0.55f;
-    const float3 skyLight = lerp(skyDown, m.shade, n.y * 0.5f + 0.5f) * ambient;
+    const float3 skyLight = SkyLightOn(set, layer, m, n);
     const float3 l = normalize(m.toLight);
     const float3 none(0, 0, 0);
     const float3 c =
@@ -1068,8 +1031,8 @@ void TestLook()
     // the light of each moment as the game makes it (app/Gpu.cpp ApplyTownThemes: the file's sRGB to linear)
     const dl::town::Light& la = town->lights[0];
     const dl::town::Light& lb = town->lights[1];
-    const Moment a{Srgb3(la.toLight), Linear3(la.color), Linear3(la.shade)};
-    const Moment b{Srgb3(lb.toLight), Linear3(lb.color), Linear3(lb.shade)};
+    const Moment a{Srgb3(la.toLight), Linear3(la.color), Linear3(la.skyTop), Linear3(la.bounce)};
+    const Moment b{Srgb3(lb.toLight), Linear3(lb.color), Linear3(lb.skyTop), Linear3(lb.bounce)};
     // the sun of A in the file is the sun of the model: 14 degrees over the horizon (6.10, S3b)
     float modelElevation = 0.0f;
     const bool haveModel = ModelSunElevation(modelElevation);
@@ -1197,8 +1160,6 @@ void TestHighlight()
     StyleParams look = Neutral();
     look.saturation = 1.12f;
     look.contrast = 1.14f;
-    look.high = float3(1.06f, 1.0f, 0.90f);
-    look.highAmount = 0.45f;
     StyleParams off = look;
     off.highlight = 0.0f;
     StyleParams on = look;
@@ -1891,7 +1852,7 @@ void TestRainWet()
     CHECK(RainDarken(stone, 0.5f).x < stone.x && RainDarken(stone, 0.5f).x > wet.x &&
           Near3(RainDarken(stone, 2.0f), wet, 0.0f));
     const float3 sky(0.30f, 0.27f, 0.40f);
-    CHECK(Near3(RainReflect(sky, 0.0f), float3(0, 0, 0), 0.0f) && Near3(RainReflect(sky, 1.0f), sky * 0.05f, 1.0e-6f) &&
+    CHECK(Near3(RainReflect(sky, 0.0f), float3(0, 0, 0), 0.0f) && Near3(RainReflect(sky, 1.0f), sky * 0.3f, 1.0e-6f) &&
           RainReflect(sky, 0.5f).z < RainReflect(sky, 1.0f).z);
     CHECK(RainSheenStrength(0.0f, 0.0f) == 0.0f && RainSheenStrength(0.7f, 0.0f) == 0.7f &&
           Near(RainSheenStrength(0.0f, 1.0f), 0.45f, 1.0e-6f) &&
@@ -1938,18 +1899,17 @@ void TestRainWet()
     const dl::town::Light& lb = town->lights[1]; // the moon of B as the game makes it (app/Gpu.cpp)
     const float3 toLight = normalize(Srgb3(lb.toLight));
     const float3 lightColor = Linear3(lb.color) * set.sunB;
-    const float3 shade = Linear3(lb.shade);
+    const Moment mb{toLight, Linear3(lb.color), Linear3(lb.skyTop), Linear3(lb.bounce)};
     const float3 none(0, 0, 0);
     // B with `wetValue` (0: dry): the albedo darkened, the sky reflected, as shaders/models.hlsl PSMain does
     const auto seenB = [&](const float3& albedoSrgb, const float3& n, float sun, float wetValue)
     {
         const float3 albedo0(Linear(albedoSrgb.x), Linear(albedoSrgb.y), Linear(albedoSrgb.z));
         const float wetness = RainWetness(n.y, wetValue);
-        const float3 skyDown = shade * 0.55f;
-        const float3 skyLight = lerp(skyDown, shade, n.y * 0.5f + 0.5f) * set.ambientB;
+        const float3 skyLight = SkyLightOn(set, 1, mb, n);
         const float3 c = StyleShade(RainDarken(albedo0, wetness), n, toLight, n, skyLight, lightColor, sun, 0.0f, 0.0f,
                                     none, none, 1.0f, style) +
-                         RainReflect(skyLight, wetness);
+                         RainReflect(mb.zenith, wetness);
         return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee);
     };
     const float3 paving = TownColour(*town, "rubble", 1); // the materials of TestLook
