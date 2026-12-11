@@ -159,9 +159,9 @@ def art_of(out, mats):
         side, filled, mb = art.budget(sides)
         print("art: occlusion map %d x %d for %d pieces, %.0f%% filled, %.1f MB on the GPU (budget %d a side)" % (
             side, side, len(sides), 100 * filled, mb, spec.ART_MAP["side"]))
-    for m in meshes:
-        material = int(mats.many([m.role], [m.albedo])[0])
-        out.art.append((m.moment, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), material, to_game(m.positions), to_game(m.normals), m.uvs,
+    materials = mats.many([m.role for m in meshes], [m.albedo for m in meshes]) if meshes else []    # one material for each role and colour, shared by every piece
+    for m, material in zip(meshes, materials):
+        out.art.append((m.moment, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
                         m.indices[:, [0, 2, 1]]))          # the swap of y and z mirrors: a triangle wound the other way faces the same side
     if any(m.mapped for m in meshes):
         path = ROOT / "build" / "art" / dlt.ART_MAP
