@@ -7,11 +7,11 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 ### Made
 
 - **The switch and the lantern.** Two complete moments with a moment mask on every polygon; Tab with a ripple between two off-screen pictures; a refused switch into solids or water; the lantern's circle that keeps a sphere of A in B, for drawing and for collision.
-- **The walking body.** Three balls against a triangle grid; step up of 0.45 m, the clamber onto ledges up to 2.0 m, coyote time and a jump buffer; a cloaked figure of about 6,500 triangles built on the CPU each frame from a pose.
-- **Light and look.** Sun and moon shadows snapped to texels, 32 point lamps a frame, a hand-painted lighting style, ink lines from depth, rain in B placed in the world and sheltered by the moon's shadow map, a GPU timer.
+- **The walking body.** Three balls against a triangle grid; step up of 0.45 m, the clamber onto ledges up to 2.0 m, coyote time and a jump buffer; the traveller, a VRoid character skinned on the GPU, moved by clips at three paces with states and foot IK.
+- **Light and look.** Sun and moon shadows snapped to texels, 32 point lamps a frame, a hand-painted lighting style, a float picture graded in one last pass with bloom, lamp halos and glints on the water, rain in B placed in the world and sheltered by the moon's shadow map, a GPU timer.
 - **The rules of the world.** Things that are opened, pushed, taken, given and read, with their trace in B; the ledger of twelve years as a table; the notebook; the embers and H as help; the map on two sheets of tracing paper; device-loss recovery.
 - **The island.** One generator in Python (`tools/dlmap.py`): ground as a height field with terraces, ways drawn by hand, houses in lots, every district as floors at several heights (map v5), about 130 things to find. Questions 1 to 3 are built as acts in A, and the cellar of question 4.
-- **Proof without a GPU.** 29 C++ logic tests and the Python tests of the map tool; a route solver that plays the island with two bodies at every stage; every stair walked by the real body; `tools/check.ps1` for tests, builds, a scripted play and a repository check.
+- **Proof without a GPU.** 33 C++ logic tests and the Python tests of the map tool; a route solver that plays the island with two bodies at every stage; every stair walked by the real body; `tools/check.ps1` for tests, builds, a scripted play and a repository check.
 
 - **The switch belongs to the lantern** (2026-12-06)
 - **Big things and slots** (2026-12-06)
@@ -20,6 +20,29 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **P3, the box above the tide line** (2026-12-06)
 - **A face for Japanese** (2026-12-06, KI-40 in part)
 - **Japanese text** (2026-12-06, closes KI-40)
+- **Nothing hangs in the air: a rule of the plan** (2026-12-06, DESIGN 7.10)
+- **What floated in the harbour** (2026-12-06)
+- **Lamps, the crane and the crates of the quay** (2026-12-06)
+- **Foam at the shore** (2026-12-06, DESIGN 6.6)
+- **Built pieces of parapet** (2026-12-06)
+- **Cheeks that follow the stair** (2026-12-06)
+- **Nets that hang** (2026-12-06)
+- **Dressed stone on the quay and the mole** (2026-12-06)
+- **Boats with hulls** (2026-12-06)
+- **Nothing floats on the mole** (2026-12-06)
+- **The open sea behind the harbour** (2026-12-06, DESIGN 7)
+- **The long swell of A, the calm of B** (2026-12-06, DESIGN 6.6, 6.5)
+- **The town in the water** (2026-12-06, DESIGN 6.6)
+- **Soft banks instead of balls** (2026-12-06, DESIGN 6.3)
+- **The sea mirrors the sky** (2026-12-06, DESIGN 6.6)
+- **Cumulus and the Milky Way** (2026-12-06, DESIGN 6.3)
+- **Clouds and stars** (2026-12-06, DESIGN 6.3)
+- **The look of the two moments** (2026-12-06, DESIGN 6.4, 6.11)
+- **The figure at the pier end** (2026-12-06)
+- **Looks of every thing** (2026-12-06)
+- **Looks and names of things** (2026-12-06)
+- **The first minute** (2026-12-06, DESIGN 10.6)
+- **The lantern rule in the solver** (2026-12-06, closes KI-50)
 - **Portofino, stylised** (2026-12-07, DESIGN 6.9, 6.12)
 - **A hand-made near town** (2026-12-07, DESIGN 6.9, ARCHITECTURE, Hand-made art)
 - **One basin: a shorter pier, a gangway to the mole** (2026-12-07)
@@ -29,6 +52,23 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **A quay level to its edge** (2026-12-07)
 - **The grip** (2026-12-07, DESIGN 3.7 and 7.4)
 - **T2 on a landing** (2026-12-07, DESIGN 8.1)
+- **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
+- **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
+- **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)
+- **A measure of the town's cost** (2026-12-07)
+- **The town's batch in squares** (2026-12-07)
+- **A budget for the occlusion map** (2026-12-07, ARCHITECTURE, Hand-made art)
+- **No copy of the batch on the CPU** (2026-12-07)
+- **The second street in A and B** (2026-12-07, ARCHITECTURE, Hand-made art)
+- **The art along the quay row** (2026-12-07, ARCHITECTURE, Hand-made art)
+- **Occlusion and own normals for the art** (2026-12-07, ARCHITECTURE, Hand-made art)
+- **The slice's art in the game** (2026-12-07, ARCHITECTURE, Hand-made art)
+- **The quay row over its lanes** (2026-12-07, DESIGN 6.12)
+- **Ink on silhouettes, a paler wash** (2026-12-07, DESIGN 6.10, 6.12)
+- **The style frame: the quay row of Procida** (2026-12-07, DESIGN 6.12)
+- **One prototype: Procida** (2026-12-07, DESIGN 6.9, 6.12)
+- **A pier of timber** (2026-12-07)
+- **Tie beams for the nests** (2026-12-07)
 - **Crates pushed by hand** (2026-12-08, DESIGN 3.6, 8.3)
 - **The sea gate by hand** (2026-12-08, DESIGN 8.1, Q1)
 - **The quay row aged in B, the sea stair's lamp dark** (2026-12-08, DESIGN 6.12)
@@ -56,50 +96,11 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Character light fitted to the town: muted texture colour, the sky's colour in the shade, a soft terminator, lamps without rings on the body** (2026-12-10, DESIGN 6.7, ARCHITECTURE Skinned characters, [lighting] character_*)
 - **A contact shadow under the traveller's feet** (2026-12-10, DESIGN 6.7, ARCHITECTURE Skinned characters, [lighting] character_contact_*)
 - **The town without ink lines; the style aims at air, light and colour** (2026-12-10, DESIGN 6.10, 6.12, 14, [lines] amount)
-- **One shape for the office** (2026-12-07, ARCHITECTURE, Hand-made art)
-- **A parts library for the hand-made fronts** (2026-12-07, ARCHITECTURE, Hand-made art)
-- **One map per piece** (2026-12-07, ARCHITECTURE, Hand-made art)
-- **A measure of the town's cost** (2026-12-07)
-- **The town's batch in squares** (2026-12-07)
-- **A budget for the occlusion map** (2026-12-07, ARCHITECTURE, Hand-made art)
-- **No copy of the batch on the CPU** (2026-12-07)
-- **The second street in A and B** (2026-12-07, ARCHITECTURE, Hand-made art)
-- **The art along the quay row** (2026-12-07, ARCHITECTURE, Hand-made art)
-- **Occlusion and own normals for the art** (2026-12-07, ARCHITECTURE, Hand-made art)
-- **The slice's art in the game** (2026-12-07, ARCHITECTURE, Hand-made art)
-- **The quay row over its lanes** (2026-12-07, DESIGN 6.12)
-- **Ink on silhouettes, a paler wash** (2026-12-07, DESIGN 6.10, 6.12)
-- **The style frame: the quay row of Procida** (2026-12-07, DESIGN 6.12)
-- **One prototype: Procida** (2026-12-07, DESIGN 6.9, 6.12)
-- **A pier of timber** (2026-12-07)
-- **Tie beams for the nests** (2026-12-07)
-- **Nothing hangs in the air: a rule of the plan** (2026-12-06, DESIGN 7.10)
-- **What floated in the harbour** (2026-12-06)
-- **Lamps, the crane and the crates of the quay** (2026-12-06)
-- **Foam at the shore** (2026-12-06, DESIGN 6.6)
-- **Built pieces of parapet** (2026-12-06)
-- **Cheeks that follow the stair** (2026-12-06)
-- **Nets that hang** (2026-12-06)
-- **Dressed stone on the quay and the mole** (2026-12-06)
-- **Boats with hulls** (2026-12-06)
-- **Nothing floats on the mole** (2026-12-06)
-- **The open sea behind the harbour** (2026-12-06, DESIGN 7)
-- **The long swell of A, the calm of B** (2026-12-06, DESIGN 6.6, 6.5)
-- **The town in the water** (2026-12-06, DESIGN 6.6)
-- **Soft banks instead of balls** (2026-12-06, DESIGN 6.3)
-- **The sea mirrors the sky** (2026-12-06, DESIGN 6.6)
-- **Cumulus and the Milky Way** (2026-12-06, DESIGN 6.3)
-- **Clouds and stars** (2026-12-06, DESIGN 6.3)
-- **The look of the two moments** (2026-12-06, DESIGN 6.4, 6.11)
-- **The figure at the pier end** (2026-12-06)
-- **Looks of every thing** (2026-12-06)
-- **Looks and names of things** (2026-12-06)
-- **The first minute** (2026-12-06, DESIGN 10.6)
-- **The lantern rule in the solver** (2026-12-06, closes KI-50)
 - **A float picture graded in one last pass** (2026-12-10, ARCHITECTURE "The last pass", DESIGN 14)
 - **Bloom** (2026-12-10, ARCHITECTURE "Bloom", `[bloom]`, DESIGN 6.10)
 - **The lantern's light: halos as glow in the air, a breathing flame** (2026-12-10, ARCHITECTURE "Halos", DESIGN 6.7)
 - **Glints and lamp streaks on the water, a low moon for the sea of B** (2026-12-11, ARCHITECTURE "Glow on the water", DESIGN 6.6)
+- **Documents brought up to date; the look to be changed from the root, the camera to frame views, the traveller drawn toward anime** (2026-12-11, DESIGN 3.7, 6.7, 6.10, 12, 14)
 
 ### Why
 
@@ -109,7 +110,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 
 ### Next
 
-- [Design](docs/DESIGN.md) 12: the people, sounds, the short ending of Q1; then an uncoached play of the harbour slice.
+- [Design](docs/DESIGN.md) 12: the look from the root (a target key frame first), the people, sounds, the short ending of Q1; then an uncoached play of the harbour slice.
 
 ### Risk
 
@@ -140,7 +141,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 | ID | Symptom | Plan |
 |---|---|---|
 | KI-29 | The feel of the body and the figure are tuned from the author's play only. | Tune `[player]` after an uncoached play (E-38 in [Build](docs/BUILD.md)). |
-| KI-23 | The rain's last pass (sea, halos, rills) has not been judged by eye since B became the clear night after the rain. | Play E-37 and tune `[rain]`. |
+| KI-23 | The rain's last pass (sea, rills) has not been judged by eye since B became the clear night after the rain. | Play E-37 and tune `[rain]`. |
 | KI-17 | Shadows, lamps, the first frame and the map are tuned from the author's play only. | Play E-1, E-21, E-22 in an uncoached play and tune `[lighting]`. |
 | KI-19 | B is written by hand in the town file instead of computed by the ledger. | Big things on slots now follow the ledger (`Carry`); the props and things of B are still written by hand. Move them to slots where a puzzle needs it. |
 | KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |

@@ -17,9 +17,10 @@ How to build, run and test the game, and the map tool that writes its island.
 2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look.
 3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\` and `config\` next to it.
 4. Only after changing hand-made art (Blender 5.3): `.\tools\harbour.ps1 -Only office` (below, "Making a piece of the harbour"). The pieces and their maps are committed, so building the town needs no Blender.
-5. A refactor that should change no output: `python tools/same.py save` before it, `python tools/same.py check` after (the town file byte for byte, each piece's art triangle for triangle; `check build/art/preview` compares a preview export).
+5. The traveller (optional; without it a test figure stands in, `data/test/figure.dls`): save the VRoid character as `player.vrm` in the repository root and the Mixamo clips (FBX, In Place, Without Skin, 30 fps) in `D:\tools\mixamo\`, then `python tools/skin/cook.py player.vrm build/skin/player.dls`, `.\tools\blender.ps1 -Script tools/skin/clipdump.py -ScriptArgs build/skin/clips,D:\tools\mixamo` and `python tools/skin/clips.py build/skin/player.dls build/skin/clips build/skin/player.dla`. None of these files is committed.
+6. A refactor that should change no output: `python tools/same.py save` before it, `python tools/same.py check` after (the town file byte for byte, each piece's art triangle for triangle; `check build/art/preview` compares a preview export).
 
-Command line: `--adapter N` picks the N-th GPU listed in `logs/dual.log`; `--start X Y Z YAW PITCH` starts with the feet at X Y Z (the game's axes, y up) turned YAW and PITCH (radians), and `--layer A` starts in A: to look at a place, as the pictures shown for a gate are taken.
+Command line: `--adapter N` picks the N-th GPU listed in `logs/dual.log`; `--start X Y Z YAW PITCH` starts with the feet at X Y Z (the game's axes, y up) turned YAW and PITCH (radians), and `--layer A` starts in A: to look at a place, as the pictures shown for a gate are taken; `--shot FILE [N]` writes frame N (120) to FILE and quits; `--player-skin FILE` makes a cooked character the traveller in place of `[player] skin`; `--skin-test` stands the skinned test figure beside the start, `--skin-file FILE` a cooked character in its place; `--material-test` a checker cube and a cut-out leaf ahead of the start.
 
 Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` starts the Release game at three fixed views in both moments and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 15 s a view; do not touch the keyboard or the mouse). Judge a change of the renderer by its numbers before and after; the frame rate in a window is the panel's.
 
@@ -32,6 +33,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | `python tools/run_tests.py` | every test with g++ or clang++, on any system; `python tools/run_tests.py town` for one |
 | `.\tests\run_tests.ps1` | the same tests with MSVC, in a Developer PowerShell; `-Only town` for one, `-Changed` for what the uncommitted changes can reach |
 | `python -m unittest discover -s tools/map/tests` | the Python tests of the map tool |
+| `python -m unittest discover -s tools/skin/tests` | the Python tests of the character cooker and the retarget |
 | `.\tools\check.ps1` | everything before a milestone: the town file, the tests, a full Debug and Release build, a 35 s scripted play of the game (keyboard and mouse must stay untouched), the map checks and a repository check. `-Quick` runs only what a change can reach |
 
 `route` is the slowest test (up to a minute): a solver plays the island with the step, the jump, the clamber and the switch, and reports any way round an act.
@@ -59,7 +61,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 
 ## Configuration
 
-`config/default.ini` holds every tunable value, with its unit and range in a comment beside it. It is read at start and on F5; a missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees. `[text] language` (ja or en) is read at start only, not on F5.
+`config/default.ini` holds every tunable value, with its unit and range in a comment beside it. It is read at start and on F5 (`[motion]`, `[player] skin` and `[render] batch_cell` at start only); a missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees. `[text] language` (ja or en) is read at start only, not on F5.
 
 ## Checked by eye
 

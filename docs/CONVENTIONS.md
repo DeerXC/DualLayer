@@ -23,13 +23,13 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 | Feature level | 11_0 minimum, 11_1 when present | `Device` |
 | Colour | all lighting in linear space; config colours are linear; the back buffer is written through an sRGB view of a flip-model swap chain | `Device::CreateBackBufferView` |
 | Depth | `D32_FLOAT`, compare LESS, cleared to 1.0. Each depth texture is typeless with a depth view and a shader view, so passes can read it. Reverse-Z was not adopted: the scene is small; revisit if far objects flicker | `Device::BeginFrame` |
-| Mesh vertex | position + normal, 24 bytes, no UV yet; 32-bit indices | `MeshData.h` static_assert |
-| Static batch | the island is baked into world-space vertices (56 bytes), one buffer per moment, plus one for still water | `StaticBatch.h`, `TownData::BakeLayer` |
+| Mesh vertex | position + normal, 24 bytes; with a UV 32 bytes (`TexturedVertex`); a skinned vertex 40 bytes; 32-bit indices | `MeshData.h`, `SkinModel.h` static_assert |
+| Static batch | the island is baked into world-space vertices (64 bytes), one buffer per moment, plus one for still water | `StaticBatch.h`, `TownData::BakeLayer` |
 | Moments | a bit mask on every polygon and object: **A = 1, B = 2, both = 3**; index 0 (A) or 1 (B) in code. Each moment is always drawn with its own theme; themes never mix | `scene/SceneData.h`, `[layer_a]`, `[layer_b]` |
-| Ripple | during a switch each moment is drawn whole into its own sRGB picture with its own depth; the ripple shader only chooses between them. The circle is measured in screen heights | `Models::DrawRipple` |
+| Ripple | during a switch each moment is drawn whole into its own float picture (`R16G16B16A16_FLOAT`) with its own depth; the ripple shader only chooses between them. The circle is measured in screen heights | `Models::DrawRipple` |
 | Light | a lamp's colour times its strength (1 is the sun's light on a wall); falloff is inverse square times `saturate(1 - (d/r)^4)^2`; at most 32 lamps per moment | `lighting.hlsli`, `Lights.h` |
 | Shadow map | 2048², an orthographic box of radius 60 m ahead of the camera, snapped to texels; 3 x 3 comparison taps, depth bias and normal offset | `ShadowMath.h` |
-| Soft shoulder | exposure, then `SoftShoulder` (knee 0.78) bends colours above 1 toward 1 and keeps their hue, so the sRGB view never clips | `lighting.hlsli` |
+| Soft shoulder | exposure, then `SoftShoulder` (knee 0.78) bends colours above 1 toward 1 and keeps their hue, so the sRGB view never clips; applied in the last pass | `lighting.hlsli`, `post.hlsl` |
 | Glow | `SceneObject::glow` adds albedo × glow: 0 ordinary, about 0.3 traces, about 1 lamps and the lantern | `models.hlsl` |
 | Material codes | `checker`: 0 plain, 1 checker, 2 still water, 3 running water, 4 sea, 5 wet band, 6 foam, 7 halo. 2 to 6 are drawn in the water pass, where glow means opacity | `scene/SceneData.h` |
 | Far plane | 300 m; the sea is sized by `town::kViewDistance`, which must not be smaller | `static_assert` in `TownSession.cpp` |
