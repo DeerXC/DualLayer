@@ -49,7 +49,7 @@ Told by objects and short lines of the island's people, in Japanese, without exp
 
 ### 3.1 The switch
 
-Tab switches the whole world. **It works only while the lantern is in the hand or the traveller stands in its circle:** the switch belongs to the lantern. A switch into something solid or into water is refused: the ripple turns back and the flame dips. **It works only with the feet on the ground** (decided 2026-12-06): a switch in a jump would carry the body over a gap of the other moment, and every place that only B reaches would leak to a floor of A within a running jump of it.
+Tab switches the whole world. **It works only while the lantern is in the hand or the traveller stands in its circle:** the switch belongs to the lantern. A switch into something solid or into water is refused: the ripple turns back and the flame dips. **It works only with the feet on the ground:** a switch in a jump would carry the body over a gap of the other moment, and every place that only B reaches would leak to a floor of A within a running jump of it.
 
 Because a big thing takes both hands (3.6), the lantern is set down to carry it, and the traveller must come back to the lantern to see what twelve years made of the work. Going far in one moment is a choice with a way back to plan.
 
@@ -90,7 +90,7 @@ A trace is a result in B: a gate rusted open, a boat at her berth, a lit window.
 | Object | Rule |
 |---|---|
 | Wall or floor of one moment | made by people in A (timber, a plank), or left by the ruin in B (rubble, a fallen tree) |
-| Crate, stone block | gripped with E in A by a face and moved by hand any way on the ground, the body keeping its hold and facing (quickest pushed ahead, slower sideways or pulled); it never turns; heavy: it gathers speed, and stays on level ground (a tread or an edge stops it: never up a stair); what B keeps of it (a crate's stone; a box rots) stands wherever A left it, and is not gripped in B; near its goal it settles onto it and the act is done, pulled off it undone; a pull gets it out of any corner (`scene/Shove.h`) |
+| Crate, stone block | gripped with E in A by a face and moved by hand on the ground; it never turns and stays on level ground (never up a stair); B keeps its stone where A left it, not gripped in B; near its goal it settles onto it and the act is done (`scene/Shove.h`) |
 | Timber, rope, paper | raw rots in the open; tarred or under a roof lasts |
 | Gate, winch, lever | works in A; stuck in B as A left it |
 | Person | a thing of A; takes the one thing his trouble needs, refuses the rest |
@@ -107,13 +107,13 @@ Not used: free physics, throwing, timers, combat, dialogue choices, an inventory
 - **The grip.** The one place a jump matters: a ledge whose edge is marked (pale worn stone, iron rings) is caught by jumping into it, up to 3.0 m over where the jump began. The body hangs a moment, then pulls itself up (about 1.1 s). An unmarked ledge over 2.0 m stays closed, to the jump as well; the mark is the promise, so it is only put where a way is meant.
 - **Roofs.** Flat roofs and planks are walked; tiled roofs are not.
 - **Stairs** are walked without a jump (steps up to 0.45 m); the view eases over them.
-- **The camera (decided with the author 2026-12-11).** It follows the practice of mature third-person and Japanese animated action games, not the painted key frames (those are views: from a low far eye the figure is a few pixels). The follow camera is 4.0 m behind at 55 degrees, a little above the head looking slightly down, the head a little under the middle of the frame; the pitch is the mouse's alone. Where a wall pulls it in, it swings up and widens toward 70 degrees, so the figure stays whole instead of being cut at the hips (`scene/FollowCamera.h`). The head sits low because the orbit centre is lifted over it, not by a lens with a shifted centre: several passes rebuild their rays from a centred lens. At an overlook (7.6), at the opening (5.1) and when a landmark first comes into view (7.8) the camera frames a shot by itself, easing in and out over a second or two, and any turn of the mouse hands the view back at once; walking is never taken away. A shot is data of the town file, an eye and the point it looks at (`spec.SHOTS`); the first is the ending of Q1 (8.2, `scene/FramedShot.h`). The first frame shows the lighthouse's shaft; the whole tower is for the framed shot of the opening.
+- **The camera.** It follows the practice of mature third-person and Japanese animated action games. The follow camera is 4.0 m behind at 55 degrees, a little above the head looking slightly down, the head a little under the middle of the frame; the pitch is the mouse's alone. Where a wall pulls it in, it swings up and widens toward 70 degrees, so the figure stays whole instead of being cut at the hips (`scene/FollowCamera.h`). At an overlook (7.6), at the opening (5.1) and when a landmark first comes into view (7.8) the camera frames a shot by itself, easing in and out over a second or two, and any turn of the mouse hands the view back at once; walking is never taken away. A shot is data of the town file, an eye and the point it looks at (`spec.SHOTS`); the first is the ending of Q1 (8.2, `scene/FramedShot.h`). The first frame shows the lighthouse's shaft; the whole tower is for the framed shot of the opening.
 
 The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 
 ### 3.8 The lens
 
-Not used (2026-12-08): seeing the other moment without going there would undo the walk back to the lantern (3.1).
+Not used: seeing the other moment without going there would undo the walk back to the lantern (3.1).
 
 ### 3.9 What twelve years do
 
@@ -136,14 +136,14 @@ The table is data (`scene/Ledger.h`); the first matching row decides from five f
 The verb of the game between the questions. In A the player puts a big thing on a slot; Tab (back at the lantern) shows what twelve years made of it; the ledger decides. The puzzle is the prediction: which thing, on which slot, lasts and becomes a way, a step or a tree.
 
 - **A slot** is a marked place with its facts (soil, sun, roof, wall, sea) and what it can join (a gap between roofs, a sill, a bed of earth). Slots and their facts are data of the map, never code.
-- **Two or more candidates** compete at each puzzle: a pale raw plank and a black tarred one; a pot in the shade and the sunny step by a door; a shelf above the tide line and the quay below it. The world has already taught the difference (9.3).
+- **Two or more candidates** compete at each puzzle: a pale raw plank and a black tarred one; a pot in the shade and the sunny step by a door; a shelf above the tide line and the quay below it. The world has already taught the difference (10.7).
 - **A wrong choice is a trace, not a fail:** rusted nails and a stain where the raw plank was. The player picks the thing up again in A and tries again.
 - **What it gives** is always something of the island: a way to a roof, a clue of a question, a story. Never a counter.
 - **The knowledge lock holds:** every slot can be used from the start; only knowing the rule is missing.
 
 ### 3.11 People and talk
 
-Decided 2026-12-08. A person speaks when E is pressed at him; there are no choices, E only moves on (1.1).
+A person speaks when E is pressed at him; there are no choices, E only moves on (1.1).
 
 - **What he says** is the first of his entries whose conditions hold: the moment, the acts done, the lines the notebook has, the thing in the hands. An entry is a few lines said in turn; its last is said again after that. The entries are data of the map, never code.
 - **He tells his trouble, never the remedy** (2.10). The proof is shown by holding it while he is spoken to: the one thing his trouble needs is taken (the give of 3.6), anything else is refused in his own words, and nothing is lost.
@@ -204,8 +204,8 @@ Stone in uneven courses, pale raw timber and black tarred timber, lime wash, ter
 
 - Sun (A) and moon (B) cast shadows; lamps are point lights without shadows. Shadows take the sky's colour, never black: the shade is lit by the zenith of the sky as it is drawn, a part of its colour and brightness (6.10 step 3), so a change of the sky changes the shade with it.
 - The dark lighthouse is the one unlit lamp of A.
-- The route and every interaction read in moonlight alone (decided with the author 2026-12-11: a ground in a house's shadow in B at L* 22 or more, though the key frame's darks are 15; lowered to about 19 with the value plan of 6.10 step 5, to balance a darker moon; the sky light of B is far stronger than its dark navy would give, a licence like the moon's). **Gold means use.**
-- One sky shader: bands of colour; a thin high layer of painted cloud; soft flat banks round the horizon with a billowing top, shaped by noise and lit softly from a bright top to a shaded foot with a rim toward the light (gold in A, silver in B), a far bank pale in the haze and a near one over it (round puffs lit as balls were tried and read as heavy and strange); in B the stars, a rare falling star and the Milky Way, a clumped band with a lane of dust (a small island has no town glow; the moon that would pale it is kept for reading the ground, a licence taken on purpose). Haze tints toward the light.
+- The route and every interaction read in moonlight alone (a ground in shade in B at about L* 19). **Gold means use.**
+- One sky shader: bands of colour; a thin high layer of painted cloud; soft flat banks round the horizon with a billowing top, shaped by noise and lit softly from a bright top to a shaded foot with a rim toward the light (gold in A, silver in B), a far bank pale in the haze and a near one over it; in B the stars, a rare falling star and the Milky Way, a clumped band with a lane of dust (a small island has no town glow; the moon that would pale it is kept for reading the ground, a licence taken on purpose). Haze tints toward the light.
 
 The colours of the light are the palette of each moment (6.10, `tools/map/island/palette.py`); the strengths are in `[lighting]` of the config.
 
@@ -213,7 +213,7 @@ The colours of the light are the palette of each moment (6.10, `tools/map/island
 
 | | A: the evening | B: the present |
 |---|---|---|
-| Light | low sun, pink-magenta light, violet shade (the key frame, 2026-12-11) | moonlight, silver-blue light, indigo shade |
+| Light | low sun, pink-magenta light, violet shade (the key frame) | moonlight, silver-blue light, indigo shade |
 | Sky | violet overhead, rose-pink at the horizon, gold only at the sun; sunset clouds | deep indigo, stars, tall clouds lit silver from the side |
 | Weather | still air, long swell | just after the rain: wet stone mirroring lamps, a calm sea mirroring the sky, a rare light shower |
 | Surfaces | dry stone, bunting, stalls | grey wood, rust, roof damage, tide line |
@@ -227,66 +227,63 @@ One palette a moment for the whole island (6.10); a district is told by its form
 
 ### 6.6 Water
 
-One stylised water for sea and puddles: depth colour, reflection at shallow angles, restrained foam. Warm and clear in A; dark, reflecting sky and lamps in B. The sea is a mirror of the whole sky of the picture, its clouds, banks, stars and Milky Way included. In A a long swell from the open sea runs under a fine chop that breaks the mirror into streaks; in B the sea is calm and keeps only a little chop, enough to draw the lamps out into streaks. Waves too short for the pixels they cover fade out, so the far sea does not flicker. All water mirrors what of the town, the boats and the people is on the screen (screen-space reflections: a ray from each pixel of the water, walked through a copy of the picture and its depth), and falls back to the sky where the ray leaves the screen. Chosen over a second drawing of the scene (too costly) and over a reflection of the sea plane alone (it would not follow waves or water at other heights). The same copy of the depth tells how deep the sea is under each pixel, and the sea breaks into a thin line of foam where it is shallow: at the foot of a wall, on a beach, round a hull (`ShoreFoam`), with nothing drawn for it on the map. The light glitters on the water as a band of sparks over a soft sheen, not a single disc: the sun on the swell of A, the moon on the calm of B, where the moon is lowered for the water alone so its silver path runs to the horizon as in a painted night; the lamps are drawn out into warm streaks, strong in B, faint in A where the sun leads (chosen on a picture, 2026-12-11; `WaterGlow`), narrow and broken by the ripples into bands, dots far away (6.10 step 4). Reflection probes, for what is off the screen, come once the map is frozen.
+One stylised water for sea and puddles: depth colour, reflection at shallow angles, restrained foam. Warm and clear in A; dark, reflecting sky and lamps in B. The sea is a mirror of the whole sky of the picture, its clouds, banks, stars and Milky Way included. In A a long swell from the open sea runs under a fine chop that breaks the mirror into streaks; in B the sea is calm and keeps only a little chop, enough to draw the lamps out into streaks. Waves too short for the pixels they cover fade out, so the far sea does not flicker. All water mirrors what of the town, the boats and the people is on the screen and falls back to the sky elsewhere (screen-space reflections, [Architecture](ARCHITECTURE.md) "Passes over the picture"; chosen over a second drawing of the scene, too costly, and a reflection of the sea plane alone, which would not follow waves). The sea breaks into a thin line of foam where it is shallow: at the foot of a wall, on a beach, round a hull (`ShoreFoam`), with nothing drawn for it on the map. The light glitters on the water as a band of sparks over a soft sheen: the sun on the swell of A, the moon on the calm of B, lowered for the water alone so its silver path runs to the horizon as in a painted night; the lamps are drawn out into warm streaks, strong in B, faint in A (6.10 step 4). Reflection probes, for what is off the screen, come once the map is frozen.
 
 ### 6.7 Character and lantern
 
-**The traveller (decided 2026-12-08; look 2026-12-11).** A youth of about sixteen to twenty, left neither boy nor girl, who was a child on the island on the night of the storm and left after it; the boatman brings them back. This is never told, only worn: a mark of the island on the clothes (its knit pattern, the red band of the lighthouse) and the brass lantern of that evening's fair. The figure is a VRoid character drawn toward Japanese animation: clean shapes, a readable face and hair. Its clothes are to be designed with the author (14): arms and legs readable in every act, a back worth looking at (the camera sees it all game), muted colours of the island, nothing pure white or black, the lantern always the brightest thing on the figure; gentle and private, never a villain.
+**The traveller.** A youth of about sixteen to twenty, left neither boy nor girl, who was a child on the island on the night of the storm and left after it; the boatman brings them back. This is never told, only worn: a mark of the island on the clothes (its knit pattern, the red band of the lighthouse) and the brass lantern of that evening's fair. The figure is a VRoid character drawn toward Japanese animation: clean shapes, a readable face and hair. Its clothes are to be designed with the author (14): arms and legs readable in every act, a back worth looking at (the camera sees it all game), muted colours of the island, nothing pure white or black, the lantern always the brightest thing on the figure; gentle and private, never a villain.
 
 The people of the island are drawn in the same hand: simple forms that read at a distance, one colour to a garment, a silhouette that says what each does (the lock keeper's long coat and cap, the fisherman's apron, the child's short cloak).
 
-**The model (decided 2026-12-10).** Made in VRoid; its humanoid skeleton and skin weights are kept and read as they are (`tools/skin/cook.py`), skinned on the GPU. What is added in Blender (the lantern, a garment) is bound to the bones it sits on. The people follow once the traveller's pipeline is settled.
+**The model.** Made in VRoid; its humanoid skeleton and skin weights are kept and read as they are (`tools/skin/cook.py`), skinned on the GPU. What is added in Blender (the lantern, a garment) is bound to the bones it sits on. The people follow once the traveller's pipeline is settled.
 
-**Lit as the island (decided 2026-12-10).** A character takes the town's light (the sun in the same steps, the sky, lamps, fog and grade), so it never looks pasted on. Its texture colours are muted toward their own grey, so the light of the moment says the hue; its shade takes the sky's colour; the edge of light and shade is a soft band; the face is lit as a ball, so its shadow is one soft shape; a thin rim toward the sun parts it from the wall behind; a lamp lights it smoothly, without the ground's painted rings; a small soft round shadow at its feet keeps it on the ground ([Architecture](ARCHITECTURE.md), Skinned characters). A face shadow from a painted map, a hair highlight and a thin outline of its own are open (14).
+**Lit as the island.** A character takes the town's light, its hue said by the moment and its shade the sky's colour, so it never looks pasted on ([Architecture](ARCHITECTURE.md), Skinned characters); a face shadow, a hair highlight and an outline are open (14).
 
-**The lantern's light (decided 2026-12-10).** The lantern is the warm heart of every frame, drawn as light, never as a sticker: its glow is the light the air scatters toward the eye, summed along each ray up to the first surface, so what stands in front keeps its own colour and the glow has no edge; a small bright heart that the bloom spreads. The glass glows brighter than the walls it lights, and the flame breathes slowly: glass, light and glow rise and fall together. In A it should read as a small warm spark; it does not yet (14).
+**The lantern's light.** The lantern is the warm heart of every frame, drawn as light, never as a sticker: its glow is the light the air scatters toward the eye, summed along each ray up to the first surface, so what stands in front keeps its own colour and the glow has no edge; a small bright heart that the bloom spreads. The glass glows brighter than the walls it lights, and the flame breathes slowly: glass, light and glow rise and fall together. In A it should read as a small warm spark (14).
 
-**Motion in layers (decided 2026-12-10).** A small set of clips (stand, walk, jog, sprint, jump, fall) from Mixamo, retargeted offline and blended by speed, each pace (3.7) showing its own clip; over them layers worked out each frame, each a small function: the feet on the step (two-bone IK), the head toward a person, the lean into a turn, the hands on a thing carried or pushed. What a clip cannot know is always a layer, never a second clip. Hair and loose cloth on lagging bones are not built (14). Mixamo's files stay outside the repository.
+**Motion in layers.** A small set of clips from Mixamo (outside the repository), blended by speed; over them small functions worked out each frame (the feet on the step, the head toward a person, the hands on a thing). What a clip cannot know is always a layer, never a second clip. Hair and cloth on lagging bones are open (14).
 
 ### 6.8 First playable art pass
 
-Not used: the first picture at the final look is item 4 of the order of work (12).
+Not used.
 
 ### 6.9 One style for the whole island
 
-**A Mediterranean harbour, stylised (2026-12-07; simplified toward the key frame 2026-12-11).** One unbroken row of tall narrow houses round the water under a green hill of pines and cypresses, a bell tower over the roofs, a church and a lighthouse on the heights. The real towns (Portofino first) are a starting point, never copied:
+**A Mediterranean harbour, stylised.** One unbroken row of tall narrow houses round the water under a green hill of pines and cypresses, a bell tower over the roofs, a church and a lighthouse on the heights. The real towns (Portofino first) are a starting point, never copied:
 
 - **Edited:** nothing modern; fewer and larger parts than the real thing; shapes a little exaggerated (taller, narrower, verticals not ruled, ridges and eaves that sag a little), as in a picture book.
 - **Colour from the light, not from the wall** (6.10): every material is fitted to the palette of its moment, keeping its value; walls differ from house to house by value more than by hue. Value before colour: walls lightest, stone and ground in the middle, openings and roofs darkest, darks never black. Only what shines keeps a strong colour, the warm accent.
-- **Detail where the eye is:** doors, a lamp, a pot by a door, a net at eye level; plainer upward (6.12).
+- **Detail where the eye is:** doors, a lamp, a pot by a door, a net at eye level; plainer upward, plainest far away.
 - One stone family (a warm grey), terracotta for the roofs; B derived from A per material.
 
-**Hand-made near town (decided 2026-12-07).** The generator is the blockout, the collision and the far town; the near town is modelled in Blender and cooked into the town file ([Architecture](ARCHITECTURE.md), Hand-made art; how a piece is made: [Build](BUILD.md)). A piece is judged in the game's own picture (`--shot`, both moments), not in Blender (decided 2026-12-11: Blender's copy of the game's light drifted from the shaders and showed neither the palette nor B).
+**Hand-made near town.** The near town is modelled in Blender ([Architecture](ARCHITECTURE.md), Hand-made art; how a piece is made: [Build](BUILD.md)). A piece is judged in the game's own picture, both moments, not in Blender: Blender's copy of the game's light drifted from the shaders and showed neither the palette nor B.
 
 ### 6.10 Look development
 
-The target is a dreamy, open feeling, the melancholic beauty (凄美) of Japanese animated films and painted game key art: plain forms that glow in air. **No ink lines** (2026-12-10): forms part by value, by warm against cool and by the rim of the light behind them; the far land melts into the haze. **Readability is never traded for mood:** the L key shows the same light without the style; the route reads in moonlight alone (6.3). Over the picture: a soft bloom round bright lights, lamp halos as glow in the air, glints and lamp streaks on the water (built 2026-12-10/11).
+The target is a dreamy, open feeling, the melancholic beauty (凄美) of Japanese animated films and painted game key art: plain forms that glow in air. **No ink lines:** forms part by value, by warm against cool and by the rim of the light behind them; the far land melts into the haze. **Readability is never traded for mood:** the L key shows the same light without the style; the route reads in moonlight alone (6.3). Over the picture: a soft bloom round bright lights, lamp halos as glow in the air, glints and lamp streaks on the water.
 
-**The look from the root (decided 2026-12-11).** Grading finished frames was tried and rejected: a grade maps each pixel's colour and cannot make unrelated colours agree. The look is made where it starts, in six steps, each chosen on a picture (all built 2026-12-11):
+**The look from the root.** Grading finished frames was tried and rejected: a grade maps each pixel's colour and cannot make unrelated colours agree. The look is made where it starts, in steps, each chosen on a picture:
 
 1. **A target key frame** of the pier and the cliff view, A and B (`build/art/concept/keyframe`, not in the repository): the reference for palette, values and light.
-2. **Scene colour from one palette a moment:** A violet, pink and peach (pink-magenta light, violet shade); B indigo, cobalt and silver-blue; one small warm accent, the lamps and the lantern (the windows of B take no warm glow, decided by the author). Light and materials come from it together (`tools/map/island/palette.py`, applied where a colour becomes a material of the town file: value kept, hue pulled toward the moment's hues, chroma capped, darks turned to deep blue-violet); the grade moves no hue.
+2. **Scene colour from one palette a moment:** A violet, pink and peach (pink-magenta light, violet shade); B indigo, cobalt and silver-blue; one small warm accent, the lamps and the lantern (the windows of B take no warm glow, decided by the author). Light and materials come from it together (`tools/map/island/palette.py`; how, in [Architecture](ARCHITECTURE.md) "The palette"); the grade moves no hue.
 3. **The sky as the main light:** the shade is lit by the sky's zenith as drawn (`[lighting] sky_light_a`, `sky_light_b`), so its hue is the sky's; in B the sky turns to navy low and only the moonlit banks over the sea are a pale band.
 4. **Small sharp lamp reflections:** a lamp's pool reaches only its foot (`lamp_pool`); its image on water and wet stone is narrow and broken by ripples into bands, dots far away (`wet_lamps`).
 5. **The value plan in the light:** a dark near town against a bright horizon, the planes parted by a thick haze of distance and a low mist over the harbour, lit by the moon in B (`sun_a`, `sun_b`, palette `fog`, `mist`, `mist_from`, `mist_depth`); the lantern lights little of what is near it.
-6. **The camera** that frames the views (3.7): the follow camera is built; the framed shots wait for the finished map (14).
 
 ### 6.11 The weather of B
 
-**After the rain (decided 2026-12-06).** The references wanted a starry night over a mirror sea, and the rain hid both. B now begins just after the rain: the sky has cleared, the stone is still wet and mirrors the lamps, and only a few drops of a passing shower fall (`[rain]`: density 0.15, overcast 0.1). The moon is never hidden long. Rain is sheltered by the moon's shadow map; the lantern's circle is dry. Weather never changes a solid or a rule.
+**After the rain.** B begins just after the rain, as the references wanted a starry night over a mirror sea: the sky has cleared, the stone is still wet and mirrors the lamps, and only a few drops of a passing shower fall (`[rain]`). The moon is never hidden long. Rain is sheltered by the moon's shadow map; the lantern's circle is dry. Weather never changes a solid or a rule.
 
 ### 6.12 Buildings as volumes
 
-**Plain volumes, as in the key frame (decided 2026-12-11).** Compared in the game with the key frames, the hand-made houses carried more trim than the reference (frames, bands, cornices, striped awnings, dark green shutters, crisp tile ridges) and read busy and heavy. A building is now:
+**Plain volumes, as in the key frame,** since more trim than the reference read busy and heavy. A building is:
 
 - **A tall plain block,** 4 to 7 m wide and four to six storeys on the harbour row, sharing its side walls; heights change from house to house. Relief of 8 cm or more is geometry, flatter is painted, and little is painted.
-- **Few openings, quiet trim** (balanced 2026-12-11 on the office: cutting all trim left the hut too bare): windows on a loose grid with a sill and a plain frame; quoins, one band and a low cornice may stay, painted a step lighter than the wall, so they read near and melt into the block from afar (less contrast of value, not less detail); no striped awnings, no string course at every floor.
-- **One contrast of hue:** the doors, shutters and a sign (and a shop's awning, of one colour), at the eye's height and about a tenth of the building, take a colour across from the wall (the office: grey teal on ochre; on the row a cool grey blue, sage or teal on a warm wall, a rust or ochre on a cool one); its value stays near the wall's, about 0.2 under it. Each house of a row may take its own wall and its own contrast hue; the row stays one family because the walls part by value and the hues come from a few. The palette lets this one role keep a little more chroma (`palette.py` `chroma_of` trim, A only). B keeps its general cap: tried on the office and the row at 0.05 and 0.08 (2026-12-11), the hues of B changed by a few levels at most, because the moon's blue light and B's low values decide the colour of the night, not the cap; B reads by value. Balconies and outside stairs where a way or a story needs them: a stair belongs to a house or a wall, never stands alone on a slope.
+- **Few openings, quiet trim:** windows on a loose grid with a sill and a plain frame; quoins, one band and a low cornice may stay, painted a step lighter than the wall, so they read near and melt into the block from afar (less contrast of value, not less detail); no striped awnings, no string course at every floor.
+- **One contrast of hue:** the doors, shutters and a sign (and a shop's awning, of one colour), at the eye's height and about a tenth of the building, take a colour across from the wall (the office: grey teal on ochre; on the row a cool grey blue, sage or teal on a warm wall, a rust or ochre on a cool one); its value stays near the wall's, about 0.2 under it. Each house of a row may take its own wall and its own contrast hue; the row stays one family because the walls part by value and the hues come from a few. The palette lets this one role keep a little more chroma (`palette.py` `chroma_of` trim, A only). B keeps the general cap; B reads by value. Balconies and outside stairs where a way or a story needs them: a stair belongs to a house or a wall, never stands alone on a slope.
 - **Roofs as soft shapes:** low-pitched terracotta read as one mass of a middle value, never the darkest thing in the frame; tiles only where the eye is close. A pitched roof is not walked (3.7).
-- **Detail where the eye is:** a door, a lamp, a pot, a net at eye level; plainer upward, plainest far away.
-- **No ink line** (6.10): a volume is told from the one behind it by its value, its colour and the haze between them.
 
-Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature. The lock keeper's hut, the harbour office and the quay row (its houses, the houses on its arches, the walked houses and the sheds) are simplified to it (2026-12-11); the trim's tone is the wall a fixed step toward white (`kit.lighter`), and they share one window (`kit.window`). The storm's line of B on their outer walls is one number for the harbour (`spec.ART harbour storm`, 1.25 m over the quay), on the corner house's ruin too: the sea never reached its first floor. The generator's houses beyond the harbour still follow an older grammar (`parts/procida.py`, `spec.PROCIDA`, `lots.terraces`, `lots.arches`): they are blockout and colliders, and that grammar goes as they move into `island/solids/`.
+Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature. The trim's tone is the wall a fixed step toward white (`kit.lighter`), and the harbour's houses share one window (`kit.window`). The storm's line of B on their outer walls is one number for the harbour (`spec.ART harbour storm`, 1.25 m over the quay). The generator's houses beyond the harbour still follow an older grammar (`parts/procida.py`), which goes as they move into `island/solids/`.
 
 ## 7. The map
 
@@ -425,11 +422,9 @@ The harbour is the first thing made to be played and the portfolio build: 10 to 
 
 Each P station uses a rule the island has already shown: pale stubs and black piles stand all over the quay (what lasts), the tide line is on every wall (the sea), and the woman says her mother's tree grew by a sunny door (growth). Q1 has more clues than it needs (T2, T3, P1, P3 and the people of A), so a player who misses a station still finds the answer.
 
-**The quay row (simplified to 6.12 2026-12-11, `art/harbour/look.py`, `art/harbour/second.py`):** each house keeps its own wall and takes its own contrast hue for its doors, shutters, sign and awning; trim of the wall's tone, one band, a low cornice and a smooth roof, so the row reads calm from the pier and detailed at the doors. What the stations use is unchanged: the walked roofs and their parapets, the sheds' roofs and the ramps of B stand where the plan has them.
+**The quay row** (6.12, `art/harbour/look.py`, `art/harbour/second.py`): what the stations use stands where the plan has it, the walked roofs and their parapets, the sheds' roofs and the ramps of B.
 
-**The first minute** (10.6): the boatman's line, the first notebook page, the heap that closes the quay, and the lit window of the lock keeper's hut are the four things that say what to do without a marker.
-
-**The lock keeper's hut (made by hand 2026-12-11, `island/solids/hut.py`, `art/harbour/hut.py`):** one room on a rubble plinth under a hip roof. The window by the door in the east wall faces the pier: it is the lit window of the first minute. Inside, a room lived in (bed, stove, tide table, rope, oilskin), each thing kept or lost by P3's own line: what hung over it is still there in B, what stood under it is gone or stained, so the room teaches the sea's rule before the box is moved. Simplified to 6.12 (2026-12-11): one wall colour, a smooth hip roof; quoins and the frames of the windows and the door of the wall's tone, a grey blue on the shutters of the south windows and the door, so the lit east window stays clear. In B the storm's line outside is the harbour's, 1.25 m over the quay as on the row (`spec.ART harbour storm`); inside it stands 1.0 m over the floor, which is 0.6 m over the quay: the line that P3 is about.
+**The lock keeper's hut** (`island/solids/hut.py`, `art/harbour/hut.py`): one room on a rubble plinth under a hip roof. The window by the door in the east wall faces the pier: it is the lit window of the first minute (10.6). Inside, a room lived in (bed, stove, tide table, rope, oilskin), each thing kept or lost by P3's own line: what hung over it is still there in B, what stood under it is gone or stained, so the room teaches the sea's rule before the box is moved. Inside, the storm's line of B stands 1.0 m over the floor, which is 0.6 m over the quay: the line that P3 is about.
 
 ### 8.2 Q1. Why did the Alba sink?
 
@@ -440,7 +435,7 @@ Each P station uses a rule the island has already shown: pale stubs and black pi
 | Act in A | take the crew list from the office desk and give it to the lock keeper; he reads 「ミラ……？」 and opens the gate |
 | First plan | turn the winch: he stops the traveller |
 | B after | the gate rusted open, the Alba at her berth, the two south windows of his hut lit beside the east one (lit from the start, 10.6): he is at home |
-| The ending | a second after his line (`[camera] ending_wait`) the world turns to B by itself, the one switch the lantern does not give (as the sweep of 5.4), and a framed shot (3.7) eases out over the basin to the gate, the Alba and the hut, holds and hands back: about 8 s (`shot_ease`, `ending_hold`); a turn of the mouse ends it, walking is never taken away (decided with the author 2026-12-11) |
+| The ending | a second after his line (`[camera] ending_wait`) the world turns to B by itself, the one switch the lantern does not give (as the sweep of 5.4), and a framed shot (3.7) eases out over the basin to the gate, the Alba and the hut, holds and hands back: about 8 s (`shot_ease`, `ending_hold`); a turn of the mouse ends it, walking is never taken away |
 
 ### 8.3 Q2. Why could nobody get up?
 
@@ -476,7 +471,7 @@ Q3 is made last and is the first question to cut (8.7).
 
 ### 8.6 Small favours
 
-Optional, each in one place: a boat hauled above the tide line, washing taken in under a roof. Made after the four questions. The olive seed became station P2 of the harbour slice (8.1).
+Optional, each in one place: a boat hauled above the tide line, washing taken in under a roof. Made after the four questions.
 
 ### 8.7 The budget
 
@@ -550,8 +545,7 @@ A: the fair ending, gulls, music fading, a long swell. B: rain on stone and timb
 | Item | Value |
 |---|---|
 | Required horizontal gap | none (optional ways up to 2.5 m) |
-| Step / clamber | 0.45 m / 2.0 m with a top 0.5 m deep |
-| Closed | over 2.6 m or no top, or wider than the furthest jump plus 0.5 m |
+| Closed gap | wider than the furthest jump plus 0.5 m (heights: 7.4) |
 | Switch in the air | never required |
 | A miss costs | a stair back or a wet step |
 | Slopes | streets 24 degrees, ramps 27, stairs 32 |
@@ -560,12 +554,10 @@ The body's numbers are in `config/default.ini`; the furthest jump is measured by
 
 ## 12. Order of work
 
-Done: the island on paper with its checks, blocked out whole with every place reached by the solver and the real body; the switch tied to the lantern, big things on slots and the ledger in the game with P1 to P3, the first minute and Japanese text (2026-12-06); the hand-made harbour: the quay row, the office, the sea gate and the heap (2026-12-07), the lock keeper's hut (2026-12-11); crates gripped and moved by hand; Debug and Release builds with MSVC, timed on the tested laptop (2026-12-08); the traveller as a VRoid character skinned on the GPU with clips, states and foot IK, its light and contact shadow; the float picture with one last grade, bloom, lamp halos and glints on the water (2026-12-10/11); the look from the root and the follow camera (2026-12-11).
+Next, each step judged on a picture or played before the next (what is done: [Changelog](../CHANGELOG.md)):
 
-Next (decided 2026-12-11; reordered by the author the same day: the slice is the body of the portfolio, so it is made whole and playable before the rest of the look), each step judged on a picture or played before the next:
-
-1. **The harbour slice** (8.1): its steps in the order of 14 "The harbour slice".
-2. **The look** (6.10): what is left, in the order of 14.
+1. **The harbour slice** (8.1), in the order of 14.
+2. **The look** (6.10), in the order of 14.
 3. **The people** (6.7, 9): the traveller's clothes and calmer motion; the people of the island modelled and moving, turning, gesturing and speaking in their own voice; the push pose.
 4. **Sounds** (10.8): the switch, a refusal, a placed thing, a found clue.
 5. **The first picture at the final look on the quay:** the quay in B at the first frame, the first page of the portfolio.
@@ -586,34 +578,30 @@ The section number is kept so that references to 14 stay right.
 
 Decided points live in their sections; this list holds only what is still to decide or to build.
 
-**The harbour slice, in this order** (decided with the author 2026-12-11, before the rest of the look; each step a session of its own, judged on a picture or a paper check before code):
+**The harbour slice, in this order** (before the rest of the look; each step a session of its own, judged on a picture or a paper check before code):
 
-1. **The stations read and Q1 ends:** built 2026-12-11 (P1's planks apart, T3's broken end from the ledger, T2's grip and stone, the ending of Q1 with its framed shot and lit windows), accepted by the author on the picture 2026-12-11. Found by a walk of game shots without markers and left open: the lighthouse of the first frame reads pale, not dark; the Alba's mast is not read from the quay or the gate (the author's call); the gate raised still reads as shut (its bars come down to the water); the lock keeper reads as a statue and the woman of P2 is faint (step 2); the hut's room not judged from inside (step 3); the line of A stays on the screen into the ending's B.
+1. **The stations read and Q1 ends:** built. Found by a walk of game shots without markers and left open: the lighthouse of the first frame reads pale, not dark; the Alba's mast is not read from the quay or the gate (the author's call); the gate raised still reads as shut (its bars come down to the water); the lock keeper reads as a statue and the woman of P2 is faint (step 2); the hut's room not judged from inside (step 3); the line of A stays on the screen into the ending's B.
 2. **The people of the slice and their talk** (3.11, 6.7): the lock keeper, the woman of the quay and the boatman; talk by entries with conditions and a card over the head, in place of one baked line each.
 3. **The rooms of the rewards:** the office (its ground floor and the upper room of T2) and the net loft of P1 made by hand as small scenes, each clue the focus of its room; the hut's room is the model.
 4. **The ground of the quay:** paving laid by hand where the eye is (worn paths, kerbs, bollards, a gutter), puddles and the storm's wrack in B; fewer ground triangles away from the ways (KI-47).
 
-**The look, in this order** (decided with the author 2026-12-11: each point is a step of its own, judged on a picture of the game before it is built):
+**The look, in this order** (each point a step of its own, judged on a picture of the game before it is built):
 
-1. *Done 2026-12-11:* Blender's copy of the light is gone (6.9); a piece is judged by its game shots in both moments (`harbour.ps1 -Shots`, [Build](BUILD.md)).
-2. **The ink-line code goes** (6.10): `[lines]` and its pass, off since 2026-12-10.
-3. *Done 2026-12-11:* the hand-made harbour is simplified to 6.12: the hut (with quiet trim and a grey blue), the office and the quay row; B keeps the general chroma cap for trim; the corner ruin's storm line is the harbour's (6.12, 8.1).
-4. **The night sky:** the stars and the Milky Way are not dimmed near the moon, so B has three bright things at once; how they share the night, on a picture.
-5. **Far softness and a fine grain** over the picture, each measured on the tested laptop.
-6. **The lantern in A** does not read as the small warm spark asked for; to try: a larger heart in A only, or a warm rim on the hand and sleeve.
-7. **The switch effect:** played, the ripple feels abrupt and ordinary, though it is seen a hundred times. Ideas: a sphere growing in the world from the lantern, the twelve years seen at its front, a flare of the flame, a short sound; the sweep of the ending (5.4) is the same effect larger.
-8. **The traveller** (6.7): its clothes, designed with the author; then on a picture, its face shadow from a painted map, a hair highlight, a thin tinted outline of its own or none; calmer motion; hair and cloth on lagging bones.
-9. **The framed shots** (3.7), after the map is finished (decided by the author 2026-12-11; the code is built with the ending of Q1): which overlooks and landmarks get one, chosen place by place on a picture. The pale low town at the bottom of the cliff view belongs to that shot.
+1. **The ink-line code goes** (6.10): `[lines]` and its pass, off.
+2. **The night sky:** the stars and the Milky Way are not dimmed near the moon, so B has three bright things at once; how they share the night, on a picture.
+3. **Far softness and a fine grain** over the picture, each measured on the tested laptop.
+4. **The lantern in A** does not yet read as a small warm spark (6.7).
+5. **The switch effect:** played, the ripple feels abrupt and ordinary, though it is seen a hundred times. Ideas: a sphere growing in the world from the lantern, the twelve years seen at its front, a flare of the flame, a short sound; the sweep of the ending (5.4) is the same effect larger.
+6. **The traveller** (6.7): its clothes with the author, then its face, hair, outline and motion on a picture.
+7. **The framed shots** (3.7), after the map is finished (the code is built with the ending of Q1): which overlooks and landmarks get one, chosen place by place on a picture. The pale low town at the bottom of the cliff view belongs to that shot.
 
 Left of the look and measured, not yet a step: the cliff view of A keeps the horizon at L* 82 with the sun in frame, above the key frame; the cost of each effect on the tested laptop.
 
 **The game:**
 
-- **Play (decided 2026-12-06).** Played, the island had four faults: no idea what to do on arrival, nothing to do with the hands, a switch with no tension, places that feel empty. The answer: the harbour slice (8.1), preparing the future (3.10), the switch tied to the lantern (3.1). Still to learn: how many P stations the slice needs, from an uncoached play.
+- **Play:** how many P stations the slice needs, from an uncoached play.
 - **The finale:** the held act, its cost, the ending and the morning walk are not built.
-- **The people (6.7, 3.11):** they still stand as baked figures with one line each; talk by entries with conditions and a card over the head is not built.
-- **Things as their look:** every thing is drawn as its look (`island/parts/looks.py`); the look of the town itself is item 3 above.
 - **Japanese text:** every line has a Japanese draft (`data/text_ja.tsv`); the author still corrects the wording.
-- **B from A:** B is still written by hand in the town file instead of computed by the ledger (KI-19).
-- **The clamber and the tiled roofs:** how the clamber looks and feels; tiled roofs can still be stood on (KI-43).
+- **B from A:** KI-19.
+- **The clamber and the tiled roofs:** how the clamber looks and feels; tiled roofs (KI-43).
 - **B is thinner than A:** fewer ways and loops of its own.

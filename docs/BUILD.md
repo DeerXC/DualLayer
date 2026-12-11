@@ -16,7 +16,7 @@ How to build, run and test the game, and the map tool that writes its island.
 1. Once after a clone: `python tools/dlmap.py build`. It writes `data/town.dlt`, the island of the game (about 5 s). The file is built, not kept in git; without it the game says so and stops.
 2. Open `DualLayer.slnx`, choose `Debug | x64`, press F5. Click into the window for mouse look.
 3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\` and `config\` next to it.
-4. Only after changing hand-made art (Blender 5.3): `.\tools\harbour.ps1 -Only office` (below, "Making a piece of the harbour"). The pieces and their maps are committed, so building the town needs no Blender.
+4. Only after changing hand-made art (Blender 5.3): see "Making a piece of the harbour" below. The pieces and their maps are committed, so building the town needs no Blender.
 5. The traveller (optional; without it a test figure stands in, `data/test/figure.dls`): save the VRoid character as `player.vrm` in the repository root and the Mixamo clips (FBX, In Place, Without Skin, 30 fps) in `D:\tools\mixamo\`, then `python tools/skin/cook.py player.vrm build/skin/player.dls`, `.\tools\blender.ps1 -Script tools/skin/clipdump.py -ScriptArgs build/skin/clips,D:\tools\mixamo` and `python tools/skin/clips.py build/skin/player.dls build/skin/clips build/skin/player.dla`. None of these files is committed.
 6. A refactor that should change no output: `python tools/same.py save` before it, `python tools/same.py check` after (the town file byte for byte, each piece's art triangle for triangle; `check build/art/preview` compares a preview export).
 
@@ -31,12 +31,12 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Command | Runs |
 |---|---|
 | `python tools/run_tests.py` | every test with g++ or clang++, on any system; `python tools/run_tests.py town` for one |
-| `.\tests\run_tests.ps1` | the same tests with MSVC, in a Developer PowerShell; `-Only town` for one, `-Changed` for what the uncommitted changes can reach |
+| `.\tests\run_tests.ps1` | the same tests with MSVC, from a plain PowerShell (it enters the Visual Studio environment itself); `-Only town` for one, `-Changed` for what the uncommitted changes can reach, `-Quiet` for one line per passing test |
 | `python -m unittest discover -s tools/map/tests` | the Python tests of the map tool |
 | `python -m unittest discover -s tools/skin/tests` | the Python tests of the character cooker and the retarget |
 | `.\tools\check.ps1` | everything before a milestone: the town file, the tests, a full Debug and Release build, a 35 s scripted play of the game (keyboard and mouse must stay untouched), the map checks and a repository check. `-Quick` runs only what a change can reach |
 
-`route` is the slowest test (up to a minute): a solver plays the island with the step, the jump, the clamber and the switch, and reports any way round an act.
+`route` is the slowest test: a solver plays the island with the step, the jump, the clamber and the switch, and reports any way round an act.
 
 ## Keys
 
@@ -45,8 +45,8 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | W A S D, mouse | walk, turn the camera |
 | Ctrl | walk or jog (press once to change; jog is the usual pace) |
 | Shift | sprint |
-| Space | jump. Walking into a ledge up to 2.0 m high climbs it (no key) |
-| Tab | switch between A (the past) and B (the present), with the lantern in the hand or inside its circle, feet on the ground; a switch into something solid, in the air, or with the lantern left behind, is refused |
+| Space | jump |
+| Tab | switch between A (the past) and B (the present), with the lantern in the hand or inside its circle and the feet on the ground (DESIGN 3.1) |
 | E | use what the prompt names: open, push, take, give, read, carry or place (a big thing, in A, on a slot); else set the lantern down (in A) or take it up. With `[lantern] recall = true`, E also calls a lantern back from 8 m or more |
 | J | notebook |
 | M | map (Tab turns the other sheet up, E places a marker) |
@@ -76,18 +76,18 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 | E-22 | Shadows | walk the quay in A and B, turn slowly | long low shadows in A, short steep ones in B; no crawling or shimmer |
 | E-37 | Rain | in B look at the sea, walk past walls, Tab | drops fixed in the world, dry under roofs and in the lantern circle, rain GPU time under 0.4 ms |
 | E-38 | Body | walk, sprint, stop, jump, drop off a roof | weight without float; one jump height; a long fall costs a short recovery |
-| E-39 | T2 crate | in A push the crate down the slip, Tab, climb in B | the stone left by the crate is the step up to the office's upper door |
+| E-39 | T2 crate | in A push the crate along the quay to the front of the landing, Tab, climb in B | the stone left by the crate is the step up to the office's upper door |
 | E-40 | Clamber | walk into ledges and walls of several heights | ledges up to 2.0 m are climbed; walls of 2.6 m or more and the heap are not |
+| E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
 | E-43 | Lantern and Tab | in A put the lantern down, Tab inside its circle, Tab back, walk 10 m away, Tab | inside the circle Tab works; away from it the ripple turns back and THE LANTERN IS BACK THERE shows; taken up, Tab works anywhere |
 | E-44 | Big things | in A, with the lantern in the hand, E at a big thing; walk to an empty slot, E; Tab beside the lantern | the lantern is set down first, CARRY then PLACE shows; off a slot NO PLACE FOR IT HERE; Tab is refused while carrying (PUT IT DOWN FIRST); in B the thing stands, or is gone, as the ledger says |
 | E-45 | P1 planks | in A lay the pale plank across the first two roofs, Tab at the lantern, go up the east shed in B; then the black one | the pale one leaves two stubs and the gap; the black one is walked to the net loft and the letter; Tab in a jump says FEET ON THE GROUND FIRST |
-| E-47 | P3 box | in A carry his box from the table in the hut to the high shelf, Tab at the lantern, look in the hut in B | the tide line on the inner walls; on the table a stain; on the shelf the box, his diary read in it |
 | E-46 | P2 olive | in A carry the pot from the shaded step to the sunny step by her door, Tab at the lantern, climb the tree in B | in the shade nothing grows; in the sun an olive with a limb and a crown; her line is read in the crown |
-| E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
-| E-51 | Looks of all | walk the slice in A and B: the chalk drawings, the names in the crypt, the gold wheel, the stone block, the planks and the olive pot carried | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes, planks with grain; a carried big thing keeps its look in hand, in its slot and in B |
-| E-50 | Looks | in A look at the crate by the office, the crew list on its desk, the last bollard of the pier; stand at each | a crate of planks and battens, a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
-| E-49 | First minute | start the game and wait | in B on the pier the boatman's line shows, the notebook mark appears; past the heap the hut's windows are lit |
+| E-47 | P3 box | in A carry his box from the table in the hut to the high shelf, Tab at the lantern, look in the hut in B | the tide line on the inner walls; on the table a stain; on the shelf the box, his diary read in it |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
+| E-49 | First minute | start the game and wait | in B on the pier the boatman's line shows, the notebook mark appears; past the heap the hut's east window is lit |
+| E-50 | Looks | in A look at the crate by the office, the crew list on its desk, the last bollard of the pier; stand at each | a crate of planks and battens, a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
+| E-51 | Looks of all | walk the slice in A and B: the chalk drawings, the names in the crypt, the gold wheel, the stone block, the planks and the olive pot carried | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes, planks with grain; a carried big thing keeps its look in hand, in its slot and in B |
 
 ## The map tool
 
@@ -117,6 +117,6 @@ A hand-made building or prop, from nothing to the game. Each gate is the author'
 | 4. Bake | `.\tools\harbour.ps1 -Only NAME`: the blockout again if the plan is newer, the bake, the town file, `dlmap check`, the tests `route,town,things,slice,firstminute` | all green |
 | 5. In the game | `dlmap play` or `--start X Y Z YAW PITCH --layer A`; the cost with `.\tools\perf.ps1 -Only first` | the author has walked it |
 
-A piece is judged only in the game's picture, never in a Blender render (DESIGN 6.9); the game draws only baked pieces, so `-Shots` bakes first (`git restore` the piece if it is not liked). `-Preview` exports without occlusion into `build/art/preview` in seconds: a check that the script runs, and what `same.py check build/art/preview` compares. `python tools/shots.py NAME --start X Y Z YAW [PITCH]` shoots one other view. `.\tools\harbour.ps1 -Checks` runs step 4 without Blender, after a change of the plan alone. `tools/blender.ps1` stops background Blenders a run left hanging, gives up after 20 min, shows only the scripts' lines (the full log is `build/art/blender.log`) and exits non-zero on a script error; a bake takes about 15 s for one building, 40 s for all, on the GPU (OptiX, else the CPU). A refactor that should change no output: `python tools/same.py save` before, `check` after.
+The game draws only baked pieces, so `-Shots` bakes first (`git restore` the piece if it is not liked). `-Preview` exports without occlusion into `build/art/preview` in seconds: a check that the script runs, and what `same.py check build/art/preview` compares. `python tools/shots.py NAME --start X Y Z YAW [PITCH]` shoots one other view. `.\tools\harbour.ps1 -Checks` runs step 4 without Blender, after a change of the plan alone. `tools/blender.ps1` clears hung background Blenders, times out and shows only the scripts' lines (the full log is `build/art/blender.log`).
 
 Conventions of the Blender side are in [Conventions](CONVENTIONS.md), Hand-made art.

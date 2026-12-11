@@ -39,8 +39,8 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 
 | Item | Rule | Where |
 |---|---|---|
-| Body | three balls of radius 0.35 m at the feet, waist and eye (1.55 m); the camera orbits the head 4.0 m behind at 55 degrees, swung up and widened when a wall pulls it in (`[camera]`, `scene/FollowCamera.h`), or is the eye with `[player] third_person = false` | `scene/Player.h` |
-| Feel | walk, sprint, jump, gravity, coyote time and the clamber are set in `[player]`; the code defaults are at the top of `Player.h`; the furthest jump is measured by `tests/test_player.cpp` and held by `tests/reach.h` | `config/default.ini` |
+| Body | three balls of radius 0.35 m at the feet, waist and eye (1.55 m); the camera follows behind (`[camera]`, `scene/FollowCamera.h`), or is the eye with `[player] third_person = false` | `scene/Player.h` |
+| Feel | walk, sprint, jump, gravity, coyote time and the clamber are set in `[player]`; the code defaults are at the top of `Player.h` | `config/default.ini` |
 | Steps | a frame is cut into moves shorter than 0.7 of the radius, and a frame over 0.1 s counts as 0.1 s, so nothing is passed through | `Player::Update` |
 | Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide | `Player::kGroundFacing` |
 | Stairs | a step up to 0.45 m is walked; a stair is stood on as the ramp under its noses | `[player] step_height` |
@@ -70,4 +70,4 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 | Sides | one side for a closed mesh; both (glTF doubleSided) for a sheet: cloth, an awning, the underside of an eave | `tools/art/export.py` |
 | Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, trim, wood, iron, cloth, foliage, glass, lit) is the start of its name | `art/harbour/kit.py` |
 | Occlusion | only the materials of `kit.MAPPED` (walls, eave undersides, steps, doors) take the map; small boxes are finer than its pixels | `kit.MAPPED` |
-| Judged as the game shows it | a material is one colour (`kit.flat`), shown unlit in Blender; the game fits it to the palette of each moment (`tools/map/town/materials.py` `fit`) and lights it, so a piece is judged only in the game's picture: `harbour.ps1 -Only NAME -Shots` bakes it and shoots its views (`spec.ART` `views`) in A and B (DESIGN 6.9) | `tools/shots.py` |
+| Judged as the game shows it | one unlit colour (`kit.flat`), fitted by `materials.py` `fit` (DESIGN 6.9) | `tools/shots.py` |
