@@ -9,6 +9,7 @@ A part here is (shape, (u, v, w), (su, sv, sw), yaw, tilt, colour, glow) in the 
 yaw turns the part round w, tilt round its own u. in_game() turns them into the game's axes (x, up, z) for the town file (tools/map/dlt.py, version 10).
 """
 from .blocks import tone
+from .houses import LIT_WINDOW
 from ..mesh import P
 
 CUBE, SPHERE, CYLINDER = 0, 1, 2      # src/scene/SceneData.h ShapeKind (a cylinder stands along w: its size is (across, across, height))
@@ -440,6 +441,12 @@ def ballast(h):
     return out
 
 
+def lit_pane(h):
+    """A window lit from inside (B after the gate, q1.lit_south_windows): a pane of the warm light of a lit window, glowing, the size of its box."""
+    hu, hv, hw = h
+    return [(CUBE, (0.0, 0.0, 0.0), (2 * hu, 2 * hv, 2 * hw), 0.0, 0.0, LIT_WINDOW, 1.0)]
+
+
 def apple_crate(h):
     """A crate of the fair, its top row of apples showing over the boards."""
     hu, hv, hw = h
@@ -539,7 +546,7 @@ def papers_box(h):
 LOOKS = {'crate': crate, 'crew list': crew_list, 'carving': carving, 'plaque': plaque, 'name board': name_board, 'book stand': book_stand,
          'logbook': book_shut((0.28, 0.20, 0.14)), 'diary': book_shut((0.22, 0.26, 0.20), 0.16, 0.22, strap=True), 'letter': letter, 'stub': stub, 'note': note,
          'rope': rope, 'den': den, 'paper lantern': paper_lantern, 'hatch': hatch, 'portcullis': portcullis, 'weight': weight, 'chain': chain, 'keeper': keeper, 'mast': mast, 'hull': hull,
-         'cabin': cabin, 'stone block': stone_block, 'ballast': ballast, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
+         'cabin': cabin, 'stone block': stone_block, 'ballast': ballast, 'lit pane': lit_pane, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
          'cleat': cleat, 'wheel': wheel, 'cap stone': cap_stone, 'plank raw': plank((0.74, 0.62, 0.46), (0.56, 0.44, 0.30)),
          'plank tarred': plank((0.10, 0.09, 0.08), (0.20, 0.18, 0.16)), 'olive pot': olive_pot, 'papers box': papers_box, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
 

@@ -18,7 +18,9 @@
 //            nothing else of the stone path of the shader applies. BakeWater gives the water of A.
 // Art:       version 13: the meshes of the hand-made town (docs/ARCHITECTURE.md, Hand-made art), each with its own normals and the place of each vertex in
 //            the occlusion map (kArtMap, beside the file), drawn in the same batch (BakeLayer), never solid (their colliders are).
-// Grips:     version 14: the marked ledges (docs/DESIGN.md 3.7, scene/Moments.h Grip), the last section of the file.
+// Grips:     version 14: the marked ledges (docs/DESIGN.md 3.7, scene/Moments.h Grip).
+// Shots:     version 17: the framed shots (docs/DESIGN.md 3.7, scene/FramedShot.h): an eye and the point it looks at, by name; the last
+//            section of the file.
 // Solid:     BuildMesh gives the TriMesh of one moment: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
@@ -41,12 +43,16 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 16;
+inline constexpr std::uint32_t kVersion = 17;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
 /// (docs/DESIGN.md 10.6; tools/map/island/finds.py; tests/test_firstminute.cpp holds the town file to it).
 inline constexpr char kFirstVoice[] = "boatman";
+/// The thing whose doing ends the first question, and the framed shot of its ending (docs/DESIGN.md 8.1, 8.2): the lock
+/// keeper opens the sea gate; the world turns to B and the camera frames the gate and the Alba at her berth.
+inline constexpr char kFirstEnding[] = "sea gate";
+inline constexpr char kFirstEndingShot[] = "the gate opened";
 inline constexpr std::uint8_t kMaxParts = 32; ///< the parts of the look of one box (tools/map/dlt.py MAX_PARTS)
 
 enum class Kind : std::uint8_t
@@ -169,6 +175,14 @@ struct BigDef
 };
 
 /// A place from which the town is seen far: standing there reveals the map round it (scene/MapMemory.h).
+/// A framed shot (version 17): where the camera stands and the point it looks at.
+struct Shot
+{
+    std::string name;
+    Vec3 eye{};
+    Vec3 at{};
+};
+
 struct Overlook
 {
     std::string name;
@@ -299,6 +313,20 @@ class TownData
     std::vector<BigDef> bigs;          ///< the big things, each on its home slot at the start
     std::vector<ArtMesh> art;          ///< the meshes of the hand-made town (version 13)
     std::vector<Grip> grips;           ///< the marked ledges that a jump catches (version 14)
+    std::vector<Shot> shots;           ///< the framed shots (version 17)
+
+    /// The shot of this name, or null.
+    const Shot* FindShot(const char* name) const
+    {
+        for (const Shot& s : shots)
+        {
+            if (s.name == name)
+            {
+                return &s;
+            }
+        }
+        return nullptr;
+    }
 
     /// True when an art mesh takes the occlusion map (kArtMap): the game then loads it.
     bool NeedsArtMap() const
@@ -483,7 +511,7 @@ class TownData
                 }
             }
         }
-        ok = ok && ParseSlots(r) && ParseArt(r) && ParseGrips(r);
+        ok = ok && ParseSlots(r) && ParseArt(r) && ParseGrips(r) && ParseShots(r);
         for (const ThingDef& t : things)
         {
             bool found = t.after.empty();
@@ -628,6 +656,29 @@ class TownData
             const float dz = g.b.z - g.a.z;
             ok = ok && dx * dx + dz * dz >= 0.04f;
             grips.push_back(g);
+        }
+        return ok;
+    }
+
+    /// The framed shots (version 17): fewer than 64, each a name, an eye and the point it looks at, finite and at least
+    /// 1 m apart.
+    template <class Reader>
+    bool ParseShots(Reader& r)
+    {
+        std::uint32_t n = 0;
+        bool ok = r.U32(n) && n < 64u;
+        shots.reserve(ok ? n : 0u);
+        for (std::uint32_t i = 0; ok && i < n; ++i)
+        {
+            Shot s;
+            ok = r.Name(s.name) && r.F32(s.eye.x) && r.F32(s.eye.y) && r.F32(s.eye.z) && r.F32(s.at.x) && r.F32(s.at.y) &&
+                 r.F32(s.at.z) && std::isfinite(s.eye.x) && std::isfinite(s.eye.y) && std::isfinite(s.eye.z) &&
+                 std::isfinite(s.at.x) && std::isfinite(s.at.y) && std::isfinite(s.at.z);
+            const float dx = s.at.x - s.eye.x;
+            const float dy = s.at.y - s.eye.y;
+            const float dz = s.at.z - s.eye.z;
+            ok = ok && dx * dx + dy * dy + dz * dz >= 1.0f;
+            shots.push_back(s);
         }
         return ok;
     }

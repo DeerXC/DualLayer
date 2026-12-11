@@ -373,6 +373,10 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_things.ApplyTo(m_moments);
     m_things.ApplyTo(m_plain);
     m_guidance.Init(m_town, ReadGuidanceSettings(m_config));
+    for (std::size_t k = 0; k < m_town.things.size(); ++k)
+    {
+        m_endingThing = m_town.things[k].name == town::kFirstEnding ? static_cast<int>(k) : m_endingThing;
+    }
     m_townLamps = town::TownLamps(m_town);
     m_memory.Init(m_town.plan, ReadMapRevealRadius(m_config));
     m_notebook.Open("Q1"); // the pictures of the first frame: the wreck of the Alba outside the sea gate, the dark lighthouse
@@ -463,6 +467,7 @@ int TownSession::Run()
         else
         {
             SwitchMoment(frame);
+            PlayEnding(frame);
             UpdateCamera(frame);
             m_gpu.models.Update(frame.dt);
             frame.solidLayer = m_guard.Refusing() ? m_guard.HeldLayer() : m_gpu.models.CollisionLayer();
@@ -490,6 +495,58 @@ int TownSession::Run()
         }
     }
     return 0;
+}
+
+void TownSession::SetDone(const std::string& name)
+{
+    if (m_things.Force(name, m_moments, m_traces) < 0)
+    {
+        DL_LOG_WARN("Main", "--done: the town has no thing %s to do", name.c_str());
+        return;
+    }
+    m_things.ApplyTo(m_plain);
+    DL_LOG_INFO("Main", "--done: %s is done in the past", name.c_str());
+}
+
+/// The ending of the first question (docs/DESIGN.md 8.2): a moment after the sea gate is opened (the lock keeper's line
+/// is read in A), the world turns to B by itself, the one switch the lantern does not give (as the sweep of the ending of
+/// the game, 5.4), and the camera frames the gate open, the Alba at her berth and the lit windows of his hut
+/// (town::kFirstEndingShot), then hands the view back. Walking is never taken away; a turn of the mouse ends the shot.
+void TownSession::PlayEnding(const Frame& frame)
+{
+    if (m_ended || m_endingThing < 0)
+    {
+        return;
+    }
+    if (m_endingWait < 0.0f)
+    {
+        if (m_things.Open(static_cast<std::size_t>(m_endingThing)))
+        {
+            m_endingWait = std::clamp(m_config.GetFloat("camera", "ending_wait", 1.0f), 0.0f, 10.0f);
+        }
+        return;
+    }
+    m_endingWait -= frame.dt;
+    if (m_endingWait > 0.0f)
+    {
+        return;
+    }
+    m_ended = true;
+    // still refused into something solid of B: then the world stays in A and only the camera frames the gate
+    if (m_gpu.models.CollisionLayer() == 0 && !m_gpu.models.LayerSwitching() &&
+        (!frame.walking || FitsInTown(m_player, m_moments, m_town, 1)) &&
+        m_guard.OnSwitchRequest(0, false, true) == LayerGuard::Action::Switch)
+    {
+        m_gpu.models.ToggleLayer();
+    }
+    const town::Shot* shot = m_town.FindShot(town::kFirstEndingShot);
+    if (shot != nullptr && frame.orbit)
+    {
+        const float ease = std::clamp(m_config.GetFloat("camera", "shot_ease", 1.5f), 0.1f, 5.0f);
+        const float hold = std::clamp(m_config.GetFloat("camera", "ending_hold", 5.0f), 0.0f, 30.0f);
+        m_shot.Start(LookAt(shot->eye, shot->at), ease, hold, ease);
+    }
+    DL_LOG_INFO("Stage", "the first question ends: the gate is open (%s)", shot != nullptr ? "framed" : "no shot in the town file");
 }
 
 void TownSession::SetShot(const std::string& path, int frames)
@@ -542,12 +599,21 @@ double TownSession::NextFrameSeconds()
 
 void TownSession::LookWithMouse()
 {
+    const bool framed = m_shot.Active();
+    if (framed) // under a framed shot the mouse turns the player's own view, and any turn hands that view back at once
+    {
+        m_camera.SetPose(m_followPose.eye, m_followPose.yaw, m_followPose.pitch);
+    }
     long mouseDx = 0;
     long mouseDy = 0;
     m_window.ConsumeMouseDelta(mouseDx, mouseDy);
     if (mouseDx == 0 && mouseDy == 0)
     {
         return;
+    }
+    if (framed)
+    {
+        m_shot.HandBack();
     }
     const float sensitivity =
         std::clamp(m_config.GetFloat("mouse", "sensitivity", kDefaultMouseSensitivity), 0.0002f, 0.02f);
@@ -1089,6 +1155,13 @@ void TownSession::PlaceEye(const Frame& frame)
         m_swing = 0.0f;
         m_fovDeg = s.fovDeg;
         m_camera.SetPose(eye, yaw, playerPitch);
+    }
+    if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
+    {
+        m_shot.Update(frame.dt);
+        m_followPose = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
+        const CameraPose view = m_shot.View(m_followPose);
+        m_camera.SetPose(view.eye, view.yaw, view.pitch);
     }
 }
 

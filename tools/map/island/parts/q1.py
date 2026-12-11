@@ -74,7 +74,7 @@ def things(walls):
         (1, B, 'boat', (ax, ay, deck - 0.8), (ahalf, a['width'] / 2, 0.8), 0.0, 'hull'),  # B after: the Alba at her berth, afloat, her deck 0.2 m over the quay
         (1, B, 'wood', (ax + 1.0, ay, deck + 2.6), (0.12, 0.12, 2.6), 0.0, 'mast'),
         (1, B, 'wood', (ax - ahalf + 3.0, ay, deck + 0.9), (1.1, 1.8, 0.9), 0.0, 'cabin'),
-        (1, B, 'mark', (ax + 3.5, ay, deck + 0.04), (0.14, 0.2, 0.04), 0.0, 'hatch')],
+        (1, B, 'mark', (ax + 3.5, ay, deck + 0.04), (0.14, 0.2, 0.04), 0.0, 'hatch')] + lit_south_windows(),
         text='THE LOCK KEEPER READS THE NAME. MIRA? HE OPENS THE GATE HIMSELF.|THE LOCK KEEPER STOPS YOU WITH A HAND. ORDERS FROM ABOVE: NOBODY PASSES TONIGHT.'))
     hx, hy, hz = prepare.hut_slot('shelf')                     # P3: in his box on the high shelf, there only while the box stands in B (Things.h `after` a big thing)
     floor = prepare.hut_frame()[1]
@@ -90,6 +90,16 @@ def things(walls):
     out.append(dict(name="alba's log", verb='read', handle=(ax + 3.5, ay, deck + 1.0), item='Q4', after='sea gate', boxes=[(0, B, 'mark', (ax + 3.5, ay, deck + 0.14), (0.05, 0.05, 0.02), 0.0, 'logbook')],
                     text='THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.'))      # there when the gate has been opened, with the Alba
     out += read_things(walls)
+    return out
+
+
+def lit_south_windows():
+    """B after the gate (DESIGN 8.2): the two south windows of the lock keeper's hut lit too, beside the east one that is lit from the start (10.6): he is
+    at home, waiting. A pane of light in each, just in front of the glass in its reveal (spec.HUT_LIT_PANE back from the outer face of the wall)."""
+    out = []
+    for wall, m, w, sill, top in HS.hut_windows():
+        if wall == 'south':
+            out.append((1, 'B', 'mark', (HS.x(m), HS.y(spec.HUT_LIT_PANE), 0.5 * (sill + top)), (w / 2, 0.01, (top - sill) / 2), 0.0, 'lit pane'))
     return out
 
 

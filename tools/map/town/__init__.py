@@ -146,6 +146,7 @@ def make_town():
     out.plan = plan_of(t, V, kinds, moments)
     art_of(out, mats)
     out.grips = [((float(a[0]), float(z), float(a[1])), (float(b[0]), float(b[1])), MOMENT[m]) for a, b, z, m in q1.grips()]   # island (x, y) to the game's (x, z)
+    out.shots = [(name, (sh['eye'][0], sh['eye'][2], sh['eye'][1]), (sh['at'][0], sh['at'][2], sh['at'][1])) for name, sh in spec.SHOTS.items()]   # island (x, y, z) to the game's (x, up, z)
     return out
 
 

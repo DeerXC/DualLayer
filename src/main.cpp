@@ -10,6 +10,8 @@
 //          --shot FILE [N]   time runs in fixed steps of 1/60 s; frame N (default 120) is written to FILE (PNG) and
 //                        the game closes: two shots before and after a change of the renderer are compared by
 //                        tools/same.py frame
+//          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it; the sea
+//                        gate also plays the ending of the first question)
 //          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
 //                        data/test/materials.ini (render/Material.h); with --start, anywhere in the town
 //          --skin-test   the skinned test figure (data/test/figure.dls, tools/skin/figure.py) swaying beside the
@@ -171,6 +173,13 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         if (!shot.empty())
         {
             session->SetShot(shot, shotFrames);
+        }
+        for (int i = 1; i + 1 < argc; ++i)
+        {
+            if (std::strcmp(argv[i], "--done") == 0)
+            {
+                session->SetDone(argv[i + 1]);
+            }
         }
         code = session->Run();
     }

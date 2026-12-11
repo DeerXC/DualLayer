@@ -449,6 +449,24 @@ class Things
         return Result::Opened;
     }
 
+    /// The thing of this name done in A without a hand on it (`--done`, to look at what B makes of it); its index, or -1
+    /// when there is no such thing or it cannot be opened.
+    int Force(const std::string& name, Moments& moments, Traces& traces)
+    {
+        for (std::size_t i = 0; m_town != nullptr && i < m_town->things.size(); ++i)
+        {
+            const Verb verb = m_town->things[i].verb;
+            if (m_town->things[i].name == name && verb != Verb::Read && verb != Verb::Push)
+            {
+                m_open[i] = true;
+                traces.Changed(static_cast<int>(i));
+                ApplyTo(moments);
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
+    }
+
     /// Every thing shut again, the hands empty (a restart).
     void Reset(Moments& moments, Traces& traces)
     {

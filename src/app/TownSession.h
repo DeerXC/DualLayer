@@ -38,6 +38,7 @@
 #include "render/MapView.h"
 #include "render/OverlayBatch.h"
 #include "scene/Camera.h"
+#include "scene/FramedShot.h"
 #include "scene/Carry.h"
 #include "scene/EyeFollow.h"
 #include "scene/Guidance.h"
@@ -78,6 +79,8 @@ class TownSession
     /// move with time, so two runs give the same picture only when time is the same; a refactor of the renderer is
     /// then checked by comparing two shots pixel by pixel (tools/same.py frame).
     void SetShot(const std::string& path, int frames);
+    /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
+    void SetDone(const std::string& name);
 
   private:
     /// What one frame knows: the time, the keys, and what they mean for the body.
@@ -129,6 +132,7 @@ class TownSession
     void BuildDrawTable(const Frame& frame);
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
+    void PlayEnding(const Frame& frame);
 
     Window& m_window;
     Gpu& m_gpu;
@@ -210,6 +214,13 @@ class TownSession
     std::int64_t m_last = 0;
     double m_fpsTimer = 0.0;
     std::string m_shotPath; ///< --shot: where the picture goes; empty in a normal run
+    // the ending of the first question (docs/DESIGN.md 8.2): the gate opened, the world turns to B by itself and the camera
+    // frames the gate and the Alba
+    int m_endingThing = -1;     ///< the thing whose doing ends it (town::kFirstEnding), -1 when the town has none
+    float m_endingWait = -1.0f; ///< UNITS: seconds until the turn to B; negative: not waiting
+    bool m_ended = false;       ///< it has played (once a run)
+    FramedShot m_shot;          ///< a shot the camera frames by itself (scene/FramedShot.h)
+    CameraPose m_followPose{};  ///< the follow camera's own pose of the last frame, under the shot
     int m_shotFrames = 0;   ///< --shot: frames to run before the picture
     int m_frameIndex = 0;   ///< frames drawn so far (only --shot counts them)
     int m_fpsFrames = 0;

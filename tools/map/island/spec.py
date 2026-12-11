@@ -207,6 +207,10 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
 CRATE = dict(head_x=10.3, stop_x=5.0, half=0.6, out=1.95)   # T2: the crate of A (the stone of B, 1.2 m) rides the old cradle from its head (in front of the
                                                         # cafe) to the stop in front of the landing; `out`: its middle from the wall, its face just past the landing
+HUT_LIT_PANE = 0.18                                     # Q1's ending: the panes of light in the hut's south windows, this far back from the wall's outer face
+                                                        # (in front of the glass, 0.22 m back in its reveal)
+SHOTS = {'the gate opened': dict(eye=(-4.0, -42.0, 9.0), at=(-26.5, -31.0, 2.5))}   # the framed shots (DESIGN 3.7; scene/FramedShot.h): the eye and the point it
+                                                        # looks at, island (x, y, z). Q1's ending: the gate, the Alba at her berth and the hut's lit windows
 PIER_GAP = 4.6                                           # T3: the last metres of the pier that B has lost (more than any jump)
 PIER_STUFF = dict(deck='raw timber', stringers='raw timber', bents='tarred timber')   # T3: what each part of the pier is made of (a name of src/scene/Ledger.h
                                                         # Name(Stuff)): the deck, the beams under its edges, and the bents (two piles and their braces every 3 m)

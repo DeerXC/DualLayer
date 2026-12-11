@@ -3,11 +3,14 @@
 //   g++ -std=c++20 -Wall -Wextra -I src tests/test_camera.cpp src/scene/Camera.cpp -o test_camera
 // The follow camera's framing (scene/FollowCamera.h): the head at 56 % of the frame from the top, and a camera pulled in
 // by a wall to 1.5 m that swings up and widens shows the figure whole, where without it the feet are out of the frame.
+// The framed shot (scene/FramedShot.h): it eases in and out without a jump, holds its pose, turns the short way round,
+// and a turn of the mouse hands the view back at once.
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1
 #include "check.h"
 #include "scene/Camera.h"
 #include "scene/EyeFollow.h"
 #include "scene/FollowCamera.h"
+#include "scene/FramedShot.h"
 
 #include <cmath>
 #include <cstdio>
@@ -323,6 +326,46 @@ void TestFollow()
 }
 } // namespace
 
+void TestFramedShot()
+{
+    using dl::CameraPose;
+    // LookAt: from the origin at a point 10 m along +Z and 10 m up: yaw 0, pitch 45 degrees
+    const CameraPose up = dl::LookAt({0.0f, 0.0f, 0.0f}, {0.0f, 10.0f, 10.0f});
+    CHECK(Near(up.yaw, 0.0f) && Near(up.pitch, 0.7854f));
+    // Mix turns the short way: from yaw 3.0 to -3.0 is 0.28 rad through pi, not 6 rad back through 0
+    const CameraPose a{{0.0f, 0.0f, 0.0f}, 3.0f, 0.0f};
+    const CameraPose b{{10.0f, 0.0f, 0.0f}, -3.0f, 0.0f};
+    const CameraPose half = dl::Mix(a, b, 0.5f);
+    CHECK(Near(half.eye.x, 5.0f) && Near(std::fabs(half.yaw), 3.1416f, 1e-2f));
+    // the shot: 1 s in, 2 s held, 1 s out; no weight before, the whole pose while held, back to the follow pose after
+    dl::FramedShot shot;
+    CHECK(!shot.Active() && Near(shot.Weight(), 0.0f));
+    shot.Start(b, 1.0f, 2.0f, 1.0f);
+    CHECK(shot.Active() && Near(shot.Weight(), 0.0f));
+    float last = 0.0f;
+    float biggestStep = 0.0f;
+    for (int i = 0; i < 20; ++i) // easing in: the weight only grows, in small steps (no jump at the start)
+    {
+        shot.Update(0.05f);
+        biggestStep = std::fmax(biggestStep, shot.Weight() - last);
+        CHECK(shot.Weight() >= last);
+        last = shot.Weight();
+    }
+    CHECK(Near(shot.Weight(), 1.0f) && biggestStep < 0.08f);
+    shot.Update(1.5f);
+    const CameraPose held = shot.View(a);
+    CHECK(Near(held.eye.x, 10.0f) && Near(std::remainder(held.yaw + 3.0f, 6.2831853f), 0.0f)); // -3.0 reached the short way (as 3.283)
+    shot.Update(1.0f); // into the ease out
+    CHECK(shot.Active() && shot.Weight() < 1.0f);
+    shot.Update(1.0f);
+    CHECK(!shot.Active() && Near(shot.View(a).eye.x, 0.0f));
+    // a turn of the mouse hands it back at once, held or not
+    shot.Start(b, 1.0f, 5.0f, 1.0f);
+    shot.Update(2.0f);
+    shot.HandBack();
+    CHECK(!shot.Active() && Near(shot.View(a).yaw, 3.0f));
+}
+
 int main()
 {
     TestStart();
@@ -332,6 +375,7 @@ int main()
     TestPoseAndSafety();
     TestEyeFollow();
     TestFollow();
+    TestFramedShot();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
