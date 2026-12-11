@@ -132,6 +132,31 @@ class IslandTest(unittest.TestCase):
         stands = [float(x.strip().rstrip('f')) for x in m.group(1).split(',')]
         self.assertAlmostEqual(stands[-1], spec.OLIVE['crown'])
 
+    def test_the_lost_end_of_the_pier_is_the_ledger_s(self):
+        """T3: the parts of the pier's lost end that B draws (spec.PIER_LOST_KEEPS) are exactly those whose stuff the first matching row of src/scene/Ledger.h
+        MakeTable leaves standing at the lost end's sites: the generator draws them, the ledger decides them."""
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+        text = open(os.path.join(root, "src", "scene", "Ledger.h"), encoding="utf-8").read()
+        body = text[text.index("t.rules = {"):text.index("t.trees = {")]
+        flag = {"0": 0, "kSoil": dlt.SOIL, "kSun": dlt.SUN, "kRoof": dlt.ROOF, "kWall": dlt.WALL, "kSea": dlt.SEA}
+        for name, expr in re.findall(r'constexpr Sites (k\w+) = ([\w |]+);', text[text.index("inline Table MakeTable()"):]):
+            flag[name] = sum(flag[f.strip()] for f in expr.split("|"))     # MakeTable's own names (kBad)
+        names = dict(re.findall(r'case Stuff::(\w+):\s*return "([^"]+)";', text))   # the enum name of a stuff -> its name (Ledger.h Name)
+
+        def sites(expr):
+            return sum(flag[f.strip()] for f in expr.split("|"))
+        rules = [(names[m[0]], sites(m[1]), sites(m[2]), m[3]) for m in re.findall(r'\{Stuff::(\w+), ([\w |]+), ([\w |]+), Becomes::(\w+)\}', body)]
+        self.assertGreater(len(rules), 10)
+        at = dlt.SUN | dlt.SEA                  # the lost end's place: in the open, under the storm's sea
+
+        def stands(stuff):
+            for s, need, forbid, becomes in rules:
+                if s == stuff and at & need == need and at & forbid == 0:
+                    return becomes == "Stands"
+            return True                         # no row: as it was
+        for part, stuff in spec.PIER_STUFF.items():
+            self.assertEqual(part in spec.PIER_LOST_KEEPS, stands(stuff), part)
+
     def test_the_sea_of_the_p3_slots_is_the_tide_line(self):
         """P3: a slot of the hut has the fact 'sea' exactly when it lies under the line the storm's sea left inside (spec.HUT_BOX['tide'] over the floor), and the shelf
         is no higher over the floor than a big thing can be put (src/scene/Carry.h kBigReachUp)."""

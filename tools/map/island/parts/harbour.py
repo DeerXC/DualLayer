@@ -56,26 +56,33 @@ def pier_and_harbour(mesh, moment, skip_bollards=()):
     `skip_bollards`: the x of the bollards that art draws (spec.ART)."""
     x0 = spec.PIER_X
     yface = yf(x0)
-    L = spec.PIER_LEN if moment == 'A' else spec.PIER_LEN - spec.PIER_GAP
+
+    def length(part):
+        """How far the part runs from the quay in this moment: all of the pier in A; in B the lost end (spec.PIER_GAP) keeps only the parts the ledger keeps (T3)."""
+        kept = moment == 'A' or part in spec.PIER_LOST_KEEPS
+        return spec.PIER_LEN if kept else spec.PIER_LEN - spec.PIER_GAP
+
+    def colour(part, k=1.0):
+        """The look follows the stuff (spec.PIER_STUFF): raw timber pale, tarred timber black."""
+        return tone({'raw timber': P['wood'], 'tarred timber': TAR}[spec.PIER_STUFF[part]], k)
+
+    L = length('deck')
     with mesh.part('wood'):
-        mesh.box((x0, yface - L / 2 - 0.2, 0.94), (2.4, L, 0.12), 0, P['wood'])                       # the deck is one slab, its top the level of the quay
+        mesh.box((x0, yface - L / 2 - 0.2, 0.94), (2.4, L, 0.12), 0, colour('deck'))                       # the deck is one slab, its top the level of the quay
     with mesh.part('wood', False):
         for k in range(int(L / 0.45)):                                                                   # the joints of the planks
             y = yface - k * 0.45 - 0.2
             mesh.quad((x0 - 1.2, y, 1.003), (x0 + 1.2, y, 1.003), (x0 + 1.2, y - 0.04, 1.003), (x0 - 1.2, y - 0.04, 1.003), tuple(np.array(P['wood']) * 0.6))
         rng = np.random.default_rng(42)
-        for sx in (-1.1, 1.1):                                                                           # a stringer under each edge of the deck, on the heads of the piles
-            mesh.box((x0 + sx, yface - L / 2 - 0.2, 0.8), (0.14, L, 0.16), 0, tone(TAR, 1.3))
-        for k in range(0, int(L / 3.0) + 1):                                                             # a bent every 3 m: two round piles and a cross of braces between them
+        Ls = length('stringers')
+        for sx in (-1.1, 1.1):                                                                           # a beam under each edge of the deck, on the heads of the piles
+            mesh.box((x0 + sx, yface - Ls / 2 - 0.2, 0.8), (0.14, Ls, 0.16), 0, colour('stringers', 0.7))
+        for k in range(0, int(length('bents') / 3.0) + 1):                                               # a bent every 3 m: two round piles and a cross of braces between them
             y = yface - k * 3.0
             for sx in (-1.1, 1.1):
-                timber_pile(mesh, x0 + sx, y, -1.5, 0.88, 0.15, TAR, rng)
+                timber_pile(mesh, x0 + sx, y, -1.5, 0.88, 0.15, colour('bents'), rng)
             for s in (-1.0, 1.0):
-                mesh.tube((x0 - 1.1 * s, y, 0.7), (x0 + 1.1 * s, y, 0.15), 0.05, 0.05, tone(TAR, 1.2), n=5)
-        if moment == 'B':      # the broken end: two stumps and a plank hanging
-            timber_pile(mesh, x0 + 0.9, yface - L - 0.5, -1.5, 1.0, 0.15, TAR, rng, broken=True)
-            timber_pile(mesh, x0 - 0.8, yface - L - 1.6, -1.5, 0.7, 0.15, TAR, rng, broken=True)
-            mesh.box((x0, yface - L + 0.2, 0.7), (2.0, 0.6, 0.1), 0, P['wood'], tilt=(0.0, 0.5))
+                mesh.tube((x0 - 1.1 * s, y, 0.7), (x0 + 1.1 * s, y, 0.15), 0.05, 0.05, colour('bents', 1.2), n=5)
     with mesh.part('iron', False):
         for x in np.arange(-20, 44, 6.5):      # bollards along the quay, but those that art draws (spec.ART)
             if float(x) not in skip_bollards:

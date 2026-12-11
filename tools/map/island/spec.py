@@ -208,6 +208,10 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
 CRATE = dict(head_x=10.3, stop_x=5.0, half=0.6, out=1.95)   # T2: the crate of A (the stone of B, 1.2 m) rides the old cradle from its head (in front of the
                                                         # cafe) to the stop in front of the landing; `out`: its middle from the wall, its face just past the landing
 PIER_GAP = 4.6                                           # T3: the last metres of the pier that B has lost (more than any jump)
+PIER_STUFF = dict(deck='raw timber', stringers='raw timber', bents='tarred timber')   # T3: what each part of the pier is made of (a name of src/scene/Ledger.h
+                                                        # Name(Stuff)): the deck, the beams under its edges, and the bents (two piles and their braces every 3 m)
+PIER_LOST_KEEPS = ('bents',)                            # the parts of the lost end that B still has: what the ledger keeps of their stuff in the open under the
+                                                        # storm's sea (tarred timber stands, raw timber is gone; tests/test_island.py holds this to the rows of Ledger.h)
 PIER_LEN = 12.5                                         # the pier is 12.5 m: its end in A is 4.4 m short of the mole, more than any jump, so that the basin
                                                         # reads as one water and the mole is not reached from the pier
 # The lock keeper's hut (solids/hut.py; art/harbour/hut.py): a room that is walked, square to the axes, its south wall toward the gate, in its frame (u east
