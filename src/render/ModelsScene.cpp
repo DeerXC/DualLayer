@@ -261,10 +261,12 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     frame.stars = themeLayer == 1 ? m_lighting.starsB : 0.0f;
     frame.skyClouds = themeLayer == 0 ? m_lighting.skyCloudsA : m_lighting.skyCloudsB;
     // the sea (6.6): the long swell of A, the calm of B
-    frame.sea = XMFLOAT4(themeLayer == 0 ? m_lighting.seaA : m_lighting.seaB, 0.0f, 0.0f, 0.0f);
     // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
     // a bare glitter of the light where it really is, without the streaks and without the lowered moon
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
+    // the sea (6.6): the long swell of A, the calm of B; and the lamps in the wet stone of B (6.10 step 4)
+    frame.sea = XMFLOAT4(themeLayer == 0 ? m_lighting.seaA : m_lighting.seaB,
+                         plainWater || themeLayer == 0 ? 0.0f : m_lighting.wetLamps, 0.0f, 0.0f);
     frame.water = XMFLOAT4(themeLayer == 0 ? m_lighting.glintA : m_lighting.glintB,
                            plainWater ? 0.0f : (themeLayer == 0 ? m_lighting.waterLampsA : m_lighting.waterLampsB),
                            plainWater || themeLayer == 0 ? 0.0f : m_lighting.waterMoon, m_lighting.glintSpread);
@@ -355,6 +357,8 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     }
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);
+    // the pool of a lamp reaches a part of its range (6.10 step 4); the plain view (key L) keeps the whole range
+    constants.count[1] = (m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f)) ? 1.0f : m_lighting.lampPool;
     std::memcpy(constants.pos, lamps.pos, sizeof(constants.pos));
     std::memcpy(constants.tint, lamps.color, sizeof(constants.tint));
     D3D11_MAPPED_SUBRESOURCE mapped{};

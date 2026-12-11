@@ -62,6 +62,8 @@ struct LightingSettings
     float waterLampsA = 0.3f; ///< 0 .. 8: the streaks of the lamps on the water of A (reflect.hlsli LampStreak)
     float waterLampsB = 1.5f; ///< 0 .. 8: ... and of B
     float waterMoon = 0.15f;  ///< 0 .. 1: the height of the moon for the water of B, a sine; 0: the moon of the sky
+    float wetLamps = 0.5f;    ///< 0 .. 8: the short sharp images of the lamps in the wet stone of B (6.10 step 4); A is dry
+    float lampPool = 0.45f;   ///< 0.1 .. 1: the part of its range a lamp's pool of light reaches (1: the whole range, the old wide pools)
     float glintSpread = 0.03f; ///< 0.001 .. 0.2: how wide the glitter of the sun or the moon spreads, a slope variance
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
@@ -225,6 +227,8 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.waterLampsA = LightingClamp(in.waterLampsA, 0.0f, 8.0f, d.waterLampsA);
     s.waterLampsB = LightingClamp(in.waterLampsB, 0.0f, 8.0f, d.waterLampsB);
     s.waterMoon = LightingClamp(in.waterMoon, 0.0f, 1.0f, d.waterMoon);
+    s.wetLamps = LightingClamp(in.wetLamps, 0.0f, 8.0f, d.wetLamps);
+    s.lampPool = LightingClamp(in.lampPool, 0.1f, 1.0f, d.lampPool);
     s.glintSpread = LightingClamp(in.glintSpread, 0.001f, 0.2f, d.glintSpread);
     s.exposure = LightingClamp(in.exposure, 0.1f, 4.0f, d.exposure);
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
@@ -306,6 +310,8 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.waterLampsA = c.GetFloat("lighting", "water_lamps_a", d.waterLampsA);
     s.waterLampsB = c.GetFloat("lighting", "water_lamps_b", d.waterLampsB);
     s.waterMoon = c.GetFloat("lighting", "water_moon", d.waterMoon);
+    s.wetLamps = c.GetFloat("lighting", "wet_lamps", d.wetLamps);
+    s.lampPool = c.GetFloat("lighting", "lamp_pool", d.lampPool);
     s.glintSpread = c.GetFloat("lighting", "glint_spread", d.glintSpread);
     s.exposure = c.GetFloat("lighting", "exposure", d.exposure);
     s.knee = c.GetFloat("lighting", "knee", d.knee);

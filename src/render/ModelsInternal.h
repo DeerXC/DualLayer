@@ -121,7 +121,7 @@ struct RippleConstants
 // KEEP IN SYNC: cbuffer Lamps in shaders/models.hlsl and kMaxLamps in render/Lights.h.
 struct LampConstants
 {
-    float count[4];           // x: how many lamps are on
+    float count[4];           // x: how many lamps are on, y: the part of its range a lamp's pool reaches
     float pos[kMaxLamps][4];  // xyz: where (world), w: range (metres)
     float tint[kMaxLamps][4]; // rgb: colour times strength (linear)
 };

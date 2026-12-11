@@ -44,7 +44,8 @@ cbuffer Frame : register(b0)
     float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
     float4 styleMore;       // x: the extra fog of the far distance, y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky
-    float4 seaParams;       // x: the waves of the sea (models.hlsl SeaWaves: 0 a mirror, 1 the long swell of A), yzw: unused
+    float4 seaParams;       // x: the waves of the sea (models.hlsl SeaWaves: 0 a mirror, 1 the long swell of A), y: the streaks of the
+                            // lamps on wet stone ([lighting] wet_lamps; 0 in A, which is dry), zw: unused
     float4 styleToon;       // x, y: the cosines of the two steps of the sun, z: the part of the sun between them, w: the rim of the city ([lighting] toon_low ..)
     float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun), y: the rim of a character
                             // (character_rim), z: its width as a cosine to the eye (character_rim_width), w: unused
@@ -60,7 +61,7 @@ cbuffer Frame : register(b0)
 
 cbuffer Lamps : register(b2)
 {
-    float4 lampCount;           // x: how many of the lamps below are on
+    float4 lampCount;           // x: how many of the lamps below are on, y: the part of its range a lamp's pool reaches ([lighting] lamp_pool)
     float4 lampPos[MAX_LAMPS];  // xyz: where (world), w: its range (metres)
     float4 lampTint[MAX_LAMPS]; // rgb: its colour times its strength (linear)
 };

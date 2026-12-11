@@ -138,6 +138,8 @@ int LitLampCount()
 
 // Every lamp of the moment on a surface (lighting.hlsli LampShadeStyled, added up); `rings` 0 .. 1: how much of the painted rings
 // and the warmth of a pool the light has (the town: [lighting] lamp_rings; a character: none). (Not called Lamps: that is the name of the buffer.)
+// The pool of a lamp reaches lampCount.y of its range ([lighting] lamp_pool, 6.10 step 4): warmth at its foot, not wide soft pools that
+// run into one another; its glass, its halo and its streaks keep the whole range.
 LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power, float rings)
 {
     LampSum sum;
@@ -147,7 +149,7 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power, float ri
     [loop]
     for (int i = 0; i < count; ++i)
     {
-        const LampLight one = LampShadeStyled(p, n, v, lampPos[i].xyz, lampPos[i].w, lampTint[i].xyz, shine, power, rings);
+        const LampLight one = LampShadeStyled(p, n, v, lampPos[i].xyz, lampPos[i].w * lampCount.y, lampTint[i].xyz, shine, power, rings);
         sum.diffuse += one.diffuse;
         sum.specular += one.specular;
     }
@@ -544,6 +546,40 @@ float4 MarchReflection(float3 p, float3 r)
 #define GLINT_BRIGHT 3.0  // a spark of the sun at glint 1: three times the sun's own light, so the bloom catches it (the flare)
 #define STREAK_BRIGHT 4.0 // a lamp's streak at water_lamps 1: about as bright as the lamp's glass seen in the water
 #define GLINT_CELL 0.15   // UNITS: metres: the smallest cell of the surface that flashes on its own
+#define STREAK_BAND 0.3   // UNITS: metres: the least depth of a band of ripples that breaks a streak (StreakBreak)
+
+// How much of a lamp's streak is left at `metres` from the eye (6.10 step 4): the image of a lamp in water or wet stone is broken by
+// ripples into bands across the view, a little bright patch, then a dark gap; far away a band is a few pixels deep (`footprint`
+// metres a pixel), so the streak is a column of dots, as in the key frame. `drift` moves the bands toward the eye (water), 0 for stone.
+float StreakBreak(float metres, float footprint, float drift)
+{
+    const float band = max(STREAK_BAND, footprint * 3.0);
+    const float t = metres / band + drift;
+    const float k = floor(t);
+    const float lit = step(0.4, Hash1(float2(k, 7.0)));            // about three bands in five are lit
+    const float inside = smoothstep(0.0, 0.25, frac(t)) * smoothstep(1.0, 0.75, frac(t)); // a soft edge to each band
+    return lit * inside;
+}
+
+// The images of the lit lamps along the reflected ray `r` from p (reflect.hlsli LampStreak), each `across` radians wide and `along`
+// long, broken by StreakBreak: what water and wet stone add of the lamps. A lamp far beyond its own light is left out.
+float3 LampStreaksAt(float3 p, float3 r, float across, float along, float footprint, float drift)
+{
+    float3 streaks = float3(0.0, 0.0, 0.0);
+    const int count = LitLampCount();
+    [loop]
+    for (int i = 0; i < count; ++i)
+    {
+        const float3 toLamp = lampPos[i].xyz - p;
+        const float metres = length(toLamp);
+        const float reach = saturate(1.0 - metres / (lampPos[i].w * 4.0));
+        if (reach > 0.0)
+        {
+            streaks += lampTint[i].xyz * (LampStreak(r, toLamp / metres, across, along) * reach);
+        }
+    }
+    return streaks * StreakBreak(length(p - eye), footprint, drift);
+}
 
 // The glow of the light on water at p (reflect.hlsli, DESIGN 6.6 and 6.10): the glitter of the sun or the moon, sparks over a soft
 // sheen along its path, and on lying water the streaks of the lit lamps. `nn` is the normal with its waves, `r` the reflected ray,
@@ -569,19 +605,7 @@ float3 WaterGlow(float3 p, float3 nn, float3 v, float3 r, float3 l, float footpr
     if (lying && waterGlow.y > 0.0)
     {
         const float along = STREAK_ALONG * (0.4 + chop);
-        float3 streaks = float3(0.0, 0.0, 0.0);
-        const int count = LitLampCount();
-        [loop]
-        for (int i = 0; i < count; ++i)
-        {
-            const float3 toLamp = lampPos[i].xyz - p;
-            const float metres = length(toLamp);
-            const float reach = saturate(1.0 - metres / (lampPos[i].w * 4.0)); // a lamp far beyond its own light is left out
-            if (reach > 0.0)
-            {
-                streaks += lampTint[i].xyz * (LampStreak(r, toLamp / metres, STREAK_ACROSS, along) * reach);
-            }
-        }
+        const float3 streaks = LampStreaksAt(p, r, STREAK_ACROSS, along, footprint, time * 0.6);
         glow += streaks * (STREAK_BRIGHT * waterGlow.y * lerp(0.25, 1.0, fresnel));
     }
     return glow;
@@ -862,6 +886,16 @@ float4 PSMain(VSOut input) : SV_Target
     const float rimScale = input.tone.a > 0.5 ? styleToon.w : 1.0;
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, input.knobs.w, lamps.diffuse, lamps.specular, rimScale, style);
     shaded += RainReflect(skyZenith.rgb * (open * occlusion), wetness); // the sky as drawn, where the face sees it
+    // the lamps seen in wet stone that lies flat (6.10 step 4): short, sharp, broken images instead of a soft pool (seaParams.y,
+    // [lighting] wet_lamps; 0 in A and in the plain view)
+    const float lyingWet = wetness * smoothstep(0.7, 0.95, n.y) * seaParams.y;
+    if (lyingWet > 0.0 && view != 2)
+    {
+        const float3 r = reflect(-v, n);
+        const float footprint = length(fwidth(input.worldPosition));
+        shaded += LampStreaksAt(input.worldPosition, r, STONE_STREAK_ACROSS, STONE_STREAK_ALONG, footprint, 0.0) *
+                  (STREAK_BRIGHT * lyingWet * occlusion);
+    }
     if (view == 4)
     {
         shaded = albedo * lamps.diffuse + lamps.specular;

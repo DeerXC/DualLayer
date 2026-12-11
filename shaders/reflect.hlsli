@@ -85,8 +85,10 @@ float ShoreFoam(float depth, float wobble, float t)
 // slope distribution of the ripples, Beckmann's), GlintSpark lights a hashed cell of the surface with that likelihood. A lamp is
 // a point near the water: its image is drawn out into a streak (LampStreak), long up and down the screen, narrow across it.
 #define GLINT_SHEEN 0.12f     // the share of the glitter that is a soft sheen under the sparks (so the path reads from far away)
-#define STREAK_ACROSS 0.035f  // UNITS: radians: half the width of a lamp's streak, sideways
+#define STREAK_ACROSS 0.015f  // UNITS: radians: half the width of a lamp's streak, sideways (0.035 before 6.10 step 4: soft wide smears)
 #define STREAK_ALONG 0.10f    // its half length up and down, as a difference of the sine of the height, for a sea of chop 1
+#define STONE_STREAK_ACROSS 0.010f // the same on wet stone (models.hlsl PSMain): narrower ...
+#define STONE_STREAK_ALONG 0.05f   // ... and shorter than on water: a short sharp image of the lamp, not a pool
 
 // The direction the water takes for its light: `l` (unit, toward the sun or the moon) as it is when `lift` is 0, else turned down
 // to the height whose sine is `lift`, along the same compass bearing. Why: the moon of B stands 53 degrees up, and the water
