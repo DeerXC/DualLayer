@@ -113,6 +113,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The lock keeper's hut simplified to plain volumes: a smooth hip roof of a middle value, a warm wall, windows with a sill and a casing, flat muted shutters, a plain plinth; its outside storm line the row's 1.25 m** (2026-12-11, DESIGN 6.12, 8.1, `art/harbour/hut.py`)
 - **The harbour office simplified: a smooth roof, trim a step lighter than the wall, grey teal doors and shutters as the one contrast of hue (palette role trim); one storm line for the harbour** (2026-12-11, DESIGN 6.12, `art/harbour/office.py`, `palette.py` chroma_of, `spec.ART harbour storm`)
 - **The quay row simplified (the row, the houses on the arches, the walked houses and the sheds): trim of the wall's tone, one band, smooth roofs, each house its own contrast of hue, plain awnings; the office's window shared through the kit** (2026-12-11, DESIGN 6.12, 8.1, `art/harbour/look.py`, `second.py`, `kit.py`)
+- **The look's item 3 closed: the hut gets quiet trim of the wall's tone and a grey blue at its shutters and door; B keeps the general chroma cap for trim (0.05 and 0.08 tried, a few levels at most); the corner ruin's storm line is the harbour's** (2026-12-11, DESIGN 6.12, 8.1, 14, `art/harbour/hut.py`, `second.py`)
 
 ### Why
 
