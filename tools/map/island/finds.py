@@ -83,7 +83,7 @@ def harbour():
     a(F('fair crowd', 'person', *q(-14.0, 1.2), 1.0, 'A', 'two women at the rail, watching the shut gate', prop='person', coat='woman', facing=3.14, read='TWO WOMEN: THE GATE IS SHUT AND THE BOATS ARE WAITING. THE ORDER CAME FROM ABOVE, THEY SAY.'))
     a(F('quay barrels', 'story', *q(36.2, 5.8), 1.0, 'AB', 'barrels of the fair (A); the same barrels, burst and white with salt (B)', prop='barrels'))
     a(F('quay pots', 'story', *q(-19.0, 5.6), 1.0, 'B', 'a quay garden: pots of herbs and a cat, kept by the people who stayed', prop='planters', wild=True))
-    a(F('what lasts', 'story', 9.2, -31.0, 1.0, 'B', 'black piles stand, pale posts are stubs: what lasts (9.3)', prop='pile_marks'))
+    a(F('what lasts', 'story', 9.2, -31.0, 1.0, 'B', 'black piles stand, pale posts are stubs: what lasts (10.7)', prop='pile_marks'))
     # ---- the west quay: the lock keeper, the gate, the hut
     a(F('waiting boats', 'story', *q(-16.0, 1.6), 1.0, 'AB', "A: the fair's boats waiting inside the shut gate; B: their rings, empty", prop='rings'))
     a(F('hut supper', 'story', -27.0, -23.0, 1.6, 'A', "the lock keeper's supper on the table, Mira's chair pulled out", prop='table_supper', plates=2))
@@ -111,7 +111,7 @@ def harbour():
     a(F('corner ruin', 'way', -4.95, -19.5, 2.7, 'B', 'the corner house fell in: its rubble climbs to the first floor, its back wall to the lane'))
     # ---- the sheds and the roof by the sea stair: the roofs are the second street
     a(F('crates', 'way', 29.0, -21.3, 2.5, 'A', "the fair's crates, stacked to the roof of the second shed: the ladder of A"))
-    a(F('crate marks', 'story', 30.4, -21.4, 1.0, 'B', 'pale stubs and rope ends where the crates stood: raw timber is gone in B (9.3)', prop='stubs'))
+    a(F('crate marks', 'story', 30.4, -21.4, 1.0, 'B', 'pale stubs and rope ends where the crates stood: raw timber is gone in B (10.7)', prop='stubs'))
     a(F('planks', 'act', 30.9, -24.2, 1.0, 'A', 'two planks on the quay, one pale, one tarred black, and a slot across the roofs of the first two sheds (P1, parts/prepare.py)'))
     a(F('plank bridge', 'way', 30.0, -18.6, 5.3, 'B', 'the roof of the second shed fell in; the tarred plank laid in A still spans the gap to the loft', after='plank'))
     a(F('mira letter', 'clue', 25.9, -14.8, 5.3, 'B', "a letter under the nets, never opened: the loft was cut off when the second shed fell", 'Q1', after='plank',
@@ -178,7 +178,7 @@ def church():
     d = 'church'
     a(F('steps note', 'clue', -34.0, -2.3, 24.6, 'A', 'a note on the foot of the fair\'s timber steps: the rope of the bell is borrowed for the fair', 'Q3',
         look='note', read='A NOTE ON THE FIRST STEP: BELL ROPE BORROWED FOR THE FAIR. IT GOES BACK TOMORROW.', district=d))
-    a(F('steps stubs', 'story', -35.3, -1.0, 24.6, 'B', 'pale stubs where the fair\'s timber steps stood: raw timber is gone in B (9.3)', district=d))
+    a(F('steps stubs', 'story', -35.3, -1.0, 24.6, 'B', 'pale stubs where the fair\'s timber steps stood: raw timber is gone in B (10.7)', district=d))
     a(F('tarred rope', 'clue', -35.6, 4.7, 24.6, 'B', 'a thick tarred rope hangs from the porch roof and lies across the square: it has lasted twelve years', 'Q3',
         look='rope', read='A THICK TARRED ROPE HANGS FROM THE PORCH ROOF AND LIES ACROSS THE SQUARE. TWELVE YEARS, AND IT HAS NOT ROTTED.', district=d))
     a(F('porch roof', 'view', -37.4, 3.4, 28.2, 'A', 'the porch roof: the whole church square and the harbour below', district=d))

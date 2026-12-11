@@ -293,7 +293,7 @@ def barrels(mesh, x, y, z, moment, rng, **_):
 
 
 def pile_marks(mesh, x, y, z, moment, rng, **_):
-    """What lasts (DESIGN 9.3): four tarred piles of the old pier standing 1.2 m over the deck, worn round at the head, one with a hoop and a line still wound on it; and two posts
+    """What lasts (DESIGN 10.7): four tarred piles of the old pier standing 1.2 m over the deck, worn round at the head, one with a hoop and a line still wound on it; and two posts
     of pale raw wood beside them rotted down to splintered stubs."""
     with mesh.part('iron', False):
         for k in range(4):

@@ -13,7 +13,7 @@ from .boats import moored, wreck
 yf = T.quay_face
 
 STONE_B = tuple(np.array(P['stone']) * 0.9)
-TAR = (0.17, 0.14, 0.12)            # tarred timber: the piles of the pier, what lasts in the sea (DESIGN 9.3)
+TAR = (0.17, 0.14, 0.12)            # tarred timber: the piles of the pier, what lasts in the sea (DESIGN 10.7)
 
 
 def gangway(mesh, moment, rng):
