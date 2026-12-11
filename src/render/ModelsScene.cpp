@@ -404,7 +404,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
     {
         if ((object.layerMask & picture.layerBit) == 0)
         {
-            continue; // not on the layer we are drawing
+            continue; // not on the layer being drawn
         }
         if (scene::IsWaterMaterial(object.checker))
         {

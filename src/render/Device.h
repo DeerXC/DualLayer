@@ -1,6 +1,6 @@
 // Device.h - DXGI adapter choice, D3D11 device + immediate context, flip-model swap chain, back-buffer view.
 // Owns:      factory, device, context, swap chain, back-buffer RTV, debug interfaces.
-// Colour:    the swap chain is R8G8B8A8_UNORM; we render through an R8G8B8A8_UNORM_SRGB view, so shaders output LINEAR
+// Colour:    the swap chain is R8G8B8A8_UNORM; the frame is drawn through an R8G8B8A8_UNORM_SRGB view, so shaders output LINEAR
 //            colour and the hardware writes sRGB (see docs/CONVENTIONS.md).
 // Adapters:  listed in "high performance first" order (IDXGIFactory6). On a laptop with two GPUs the first hardware
 //            adapter is the discrete one. Choose another with --adapter N or [render] adapter = N.

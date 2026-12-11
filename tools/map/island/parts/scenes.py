@@ -168,7 +168,7 @@ def washing_line(mesh, x, y, z, moment, rng, ends=None, length=2.6, **_):
 
 
 def nets_hung(mesh, x, y, z, moment, rng, ends=None, span=3.0, **_):
-    """Nets hung to dry from wall to wall across a lane: two curtains you duck under, each tied by a hook on each wall."""
+    """Nets hung to dry from wall to wall across a lane: two curtains a body ducks under, each tied by a hook on each wall."""
     if ends is None:
         return
     (ax_, ay_, nx1, ny1), (bx_, by_, nx2, ny2) = ends

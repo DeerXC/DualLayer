@@ -698,7 +698,7 @@ void TestFogStart()
               CountColour(batch, 0.60f, 0.48f, 0.30f, 0.72f) == 0 &&
               CountColour(batch, 0.38f, 0.52f, 0.62f, 0.62f) == 0 &&
               CountColour(batch, 0.52f, 0.44f, 0.34f, 0.50f) == 0);
-        // the fog is over the whole town, corner to corner: every point of the plan we try is fog (its hue), and the
+        // the fog is over the whole town, corner to corner: every point of the plan tried is fog (its hue), and the
         // paper has no hole
         for (const auto& [x, z] : {std::pair<float, float>{-70.0f, -60.0f},
                                    {70.0f, 50.0f},
