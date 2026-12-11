@@ -400,6 +400,7 @@ Decided with the author 2026-12-11, after a survey of the ground in game shots: 
 
 - **Cliffs are rock faces of their own,** built from lines of equal height, with smooth tops; the height field keeps only the walkable ground and the gentle slopes. A cliff drawn in a grid of 0.5 m cells is a sheet of thin stretched triangles with a saw-tooth top.
 - **The colour of the ground is broad flat fields:** one colour for each kind of ground (grass, scrub, rock, terrace wall, sand, paving), changing only slowly with the height and the district, as the flat masses of a painted background. Colour noise from cell to cell read as a patchwork that hid the paths.
+- **The ground meets the built edges cleanly** (the author's gaps beside the harbour's road, 2026-12-11): the quay's ground is level out under its 1 m coping, so the half-metre cells that fall to the sea lie under the coping and behind its stone (they showed as a saw-tooth inland of it); the cut of a house no longer leaves a slot beside a way that passes closer than its margin: the strip is filled to 0.2 m under the way (the treads of a stair stay clear), never nearer than 1.5 m to the house's eave (a roof is never made a floor), and a drop deeper than 3 m is kept for a wall or a foot of its own.
 - **The numbers of the ground** are data in `tools/map/island/land.py`; `terrain.py` makes the height field from them in three stages: the rock, the terraces, the sea bed.
 
 ## 8. The four questions
@@ -613,6 +614,8 @@ Left of the look and measured, not yet a step: the cliff view of A keeps the hor
 4. **Terrace walls** as built dry-stone walls with a cap, in place of risers of the height field.
 5. **Cliffs** as rock faces of their own.
 6. **Where the ground meets a house:** a plinth or a soft foot in place of jagged wedges of rock.
+
+*Done 2026-12-11, outside the list:* the gaps beside the harbour's road (7.13). Left: the deep drop between the mule road and the back of the west quay house (neither the slot nor a slope looked right to the author: a wall or a foot, on a picture); at the head of the sea stair the warehouse lane crosses while the stair still climbs, so the lane stands up to 0.4 m over the treads beside them (a landing, or the lane at the square's height: a change of the net).
 
 **The game:**
 

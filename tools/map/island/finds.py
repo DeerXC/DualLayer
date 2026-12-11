@@ -159,7 +159,7 @@ def market():
     a(F('hall table', 'story', 10.0, 0.6, 15.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", prop='table_supper', plates=3, district=d))
     a(F('hall pigeons', 'story', 9.5, 0.6, 15.6, 'B', 'pigeons in the rafters, a table gone to splinters', prop='nest', lift=spec.HALL_UPPER['wall'], along=math.pi / 2, district=d))   # on the first tie beam (landmarks.market_hall)
     a(F('hall clock', 'landmark', 15.0, 2.2, 15.6, 'AB', 'the clock of the hall, stopped (B)', district=d))
-    a(F('hall shrine', 'story', 10.5, 5.3, 15.5, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
+    a(F('hall shrine', 'story', 14.0, 5.2, 17.0, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
     a(F('lemon tree', 'story', 29.5, 5.0, 13.5, 'B', 'a lemon tree grown through the roof of a house, fruit on it', prop='lemon_tree', district=d))
     a(F('chalk 2', 'mark', 23.5, 5.0, 16.0, 'AB', "the child's second mark: the same house, now with a boat", 'Q4', look='chalk 2', read='CHALK: THE SAME LITTLE HOUSE, AND NOW A BOAT BESIDE IT. THE CHILD WAS HERE.', district=d))
     a(F('orchard ladders', 'story', 39.6, -7.0, 7.7, 'A', "olive pickers' ladders and baskets", prop='ladders_baskets', district=d))

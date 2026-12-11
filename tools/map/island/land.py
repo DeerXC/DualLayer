@@ -10,6 +10,9 @@ BOX = (-85.0, 80.0, -70.0, 70.0)          # x0, x1, y0, y1
 QUAY_X = (-22.0, 44.0)                    # the quay's front runs from x to x
 QUAY_FACE = dict(y=-26.0, bow=0.0035, at=11.0)     # its y at x: y - bow * (x - at)^2
 QUAY_POINTS = 23
+# how far in front of the face the quay's ground is level (carve.run): under the coping, whose stone face stands 0.8 m out (spec.QUAY_STONE), so the half-metre cells that
+# fall to the sea lie under the coping and behind its stone, not as a saw-tooth dip inland of it; `gap` where no coping is (the pier, the slipway: spec.QUAY_STONE gaps)
+QUAY_LEVEL = dict(out=0.55, gap=0.25)
 COAST = [(48, -31), (54, -29), (58, -25), (60, -18), (55, -12), (56, -6), (62, -2), (65, 6), (63, 16), (57, 26), (48, 34), (38, 41), (26, 47), (12, 52),
          (0, 54), (-12, 53), (-24, 49), (-38, 42), (-50, 32), (-60, 20), (-67, 8), (-70, -2), (-66, -12), (-58, -18), (-48, -22), (-38, -26), (-30, -29)]
 
@@ -51,3 +54,10 @@ STEEP_TERRACE = dict(lo=28.0, hi=56.0, rise=1.7, above=3.0, blur=2.0, grow=2.0, 
 
 # --- the sea bed: falls from the coast, level below FLOOR (the town file draws it as one plane)
 SEA = dict(floor=-4.0, top=-1.0, fall=0.5, curve=0.04, land_min=0.05)
+
+# --- the cut of a house: the ground is made level at its door inside the footprint and eased back to the slope over `margin` m round it (world.build_world)
+HOUSE_CUT = dict(margin=1.4, reach=2.5)
+# where a way passes a house closer than that margin, the cut dug a slot between the way's edge and the wall, metres under the way; ground within `way` m of the edge
+# of a way and within the margin of a house is filled back up to `under` m under the way's height, and never higher than `eave` m under the eave of that house: a way
+# that looks down on a roof keeps a drop to it; a drop deeper than `deep` m is kept too (carve.fill_beside)
+BESIDE = dict(way=1.5, under=0.2, eave=1.5, deep=3.0)

@@ -5,7 +5,7 @@ import numpy as np
 from shapely.geometry import Point
 from shapely.geometry import box as sbox
 
-from . import finds, terrain as T, spec, carve, lots, sight, ground, mesh as M
+from . import finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
 from .parts import church, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, underground
 
 
@@ -19,7 +19,8 @@ def build_world():
     lots.terraces(t, blds)                                                     # the terraces of the houses of the grammar (DESIGN 6.12)
     t['arches'] = lots.arches(t, blds)                                         # the row as one mass over the lanes from the quay (DESIGN 6.12)
     for b in blds:                                                            # each house is cut into the slope, level at its door
-        T.flatten_poly(t, b['poly'], b['pad'], 1.4, 2.5, keep=t['lane'])
+        T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=t['lane'])
+    carve.fill_beside(t, blds)                         # the slots those cuts left between a way and a wall, filled to the way
     lx, ly = spec.LIGHTHOUSE
     T.flatten_poly(t, Point(lx, ly).buffer(spec.LIGHT['pad_r']), spec.LIGHT['floor'], 2.0)        # the crag is cut level at the door of the tower
     court = spec.HALL_UPPER['stair']                                          # the court before the door of the upper hall, level with its floor

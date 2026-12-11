@@ -91,6 +91,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The storm's line of B on every standing front of the second street: the walked house and the first shed of both moments, the standing end of the second shed's ruin; the ruins' band 0.9 to 1.25 m over the quay as on the row** (2026-12-11, DESIGN 6.12, `art/harbour/second.py` storm_line)
 - **The harbour slice step 1: P1's planks apart, T3's lost end as the ledger leaves it (tarred bents stand), T2's grip with larger rings and the crate's stone, the ending of Q1 (the turn to B, a framed shot from the town file, version 17, and his south windows lit)** (2026-12-11, DESIGN 8.1, 8.2, 3.7, 14, `scene/FramedShot.h`)
 - **The ground's numbers moved out of the code into `island/land.py`; the height field is made in three named stages; the town file is byte for byte the same** (2026-12-11, DESIGN 7.13, 14)
+- **Gaps beside the harbour's road closed: the quay's ground level out under its coping (no saw-tooth at the sea edge), the slots that a house's cut left beside a way filled to just under it; the hall shrine on the lane wall that stays** (2026-12-11, DESIGN 7.13, `island/land.py` QUAY_LEVEL, BESIDE)
 
 ## m1-models (done, 2026-11-17)
 

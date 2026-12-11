@@ -1,10 +1,10 @@
 """Cutting the ways into the ground: each way gets a profile (its ends pinned, its grade held) and the ground round it follows."""
 import numpy as np
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import distance_transform_edt, gaussian_filter1d
 from scipy.spatial import cKDTree
 from shapely import contains_xy
 
-from . import terrain as T, ways as Wy, spec
+from . import land as L, terrain as T, ways as Wy, spec
 from .geo import densify, resample, smooth_line, length_along
 
 
@@ -130,7 +130,10 @@ def run():
     T.flatten_poly(t, Wy.HALL, spec.SQUARE_Z, 1.6)
     T.flatten_poly(t, Wy.CHURCH_SQ, spec.CHURCH_Z, 2.5)
     face = T.quay_face(T.GX)
-    quay = (T.GX >= -24) & (T.GX <= 45.5) & (T.GY >= face - 0.25) & (T.GY <= face + 7.0)
+    out = np.full(T.GX.shape, L.QUAY_LEVEL['out'])
+    for g0, g1 in spec.QUAY_STONE['gaps']:
+        out[(T.GX >= g0) & (T.GX <= g1)] = L.QUAY_LEVEL['gap']
+    quay = (T.GX >= -24) & (T.GX <= 45.5) & (T.GY >= face - out) & (T.GY <= face + 7.0)
     H[:] = np.where(quay, spec.QUAY_Z, H)
     t['quay'] = quay
     # the foot of a stair that rises from the quay stands on the quay: the quay is raised under it (a platform of the quay's own stone, a step and a half deep) instead of being fixed
@@ -152,3 +155,40 @@ def run():
     t['ways'] = list(carved.values())
     t['protect'] = protect
     return t
+
+
+def fill_beside(t, blds):
+    """Fill the slots that the cuts of the houses dug beside the ways (land.BESIDE): a cell within BESIDE['way'] m of a way's edge and within HOUSE_CUT['margin'] m of a
+    footprint (outside it) is raised to BESIDE['under'] m under the way's height there (never lowered). A house is cut level at its door and the cut eases out round it; the
+    way beside it is kept, so where the two are closer than the cut's margin a strip of ground between them was left metres under the way, a slot along the road. The fill
+    stays a little under the way, so that the treads of a stair stand clear over it, and never comes nearer than BESIDE['eave'] m under the eave of a house within the
+    margin: where the way looks down on a roof, ground up to the way would bury the roof's edge and make the roof a floor (DESIGN 3.4). A drop deeper than BESIDE['deep'] m is not a slot but a
+    height between the way and the house, kept for a wall or a foot of the house of its own (DESIGN 14, the ground). The ways laid over things rather than cut
+    into the ground (`nocarve`: the pier, the roofs of the sheds) and those under the rock are not filled to."""
+    H = t['Hc']
+    house = np.zeros(H.shape, bool)
+    eave = np.full(H.shape, -1e9)                                     # the highest eave of the houses within the margin of each cell
+    for b in blds:
+        win = T.window(b['poly'].buffer(L.HOUSE_CUT['margin']).bounds)
+        house[win] |= contains_xy(b['poly'], T.GX[win], T.GY[win])
+        near = contains_xy(b['poly'].buffer(L.HOUSE_CUT['margin']), T.GX[win], T.GY[win])
+        eave[win] = np.where(near, np.maximum(eave[win], b['eave']), eave[win])
+    near_house = ~house & (distance_transform_edt(~house) * T.RES <= L.HOUSE_CUT['margin'])
+    free = t['land'] & ~t['lane'] & near_house
+    for w in t['ways']:
+        if w.get('nocarve') or w.get('underground'):
+            continue
+        p, z = w['p'], w['z']
+        half = w['w'] / 2; reach = half + L.BESIDE['way']
+        win = T.window((p[:, 0].min() - reach, p[:, 1].min() - reach, p[:, 0].max() + reach, p[:, 1].max() + reach))
+        gx = T.GX[win]; gy = T.GY[win]
+        dist, idx = cKDTree(p).query(np.c_[gx.ravel(), gy.ravel()])
+        strip = free[win] & (dist.reshape(gx.shape) <= reach)
+        if not strip.any():
+            continue
+        zc = interpolated_height(p, z, np.c_[gx[strip], gy[strip]], idx.reshape(gx.shape)[strip]) - L.BESIDE['under']
+        sub = H[win]
+        zc = np.minimum(zc, eave[win][strip] - L.BESIDE['eave'])
+        shallow = zc - sub[strip] <= L.BESIDE['deep']
+        sub[strip] = np.where(shallow, np.maximum(sub[strip], zc), sub[strip])
+        H[win] = sub
