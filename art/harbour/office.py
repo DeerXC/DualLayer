@@ -105,51 +105,11 @@ def stair(b, Mm, rng, moment, xm):
 
 
 def materials(M, moment):
-    """The office's own: its wash, the trim a step lighter (painted as the wall: wash_), the teal of the doors and shutters, the plinth, the roof."""
+    """The office's own: its wash, the tone a step lighter (painted as the wall: wash_), the teal of the doors and shutters, the plinth, the roof."""
     s = moment
     return dict(M, wash=kit.flat("wash_office_" + s, WASH[s]), tone=kit.flat("wash_office_tone_" + s, TONE[s]), trim=kit.flat("trim_office_" + s, TRIM[s]),
                 base=kit.flat("base_office_" + s, M["base_colour"]), roof=kit.flat("tile_office_" + s, ROOF[s]),
                 roof_under=kit.flat("roof_under_office", ROOF_UNDER, both=True), ridge=kit.flat("tile_office_ridge", RIDGE))
-
-
-def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False):
-    """A window: its glass at the back of the hole parted by a plain casing cross, a stone sill, a flat frame of the trim's tone (no cornice over it, 6.12),
-    and two louvred leaves of the teal (`state` 'open' folded back on the wall, 'shut' in the hole, or None); a box of geraniums under it when `box`."""
-    b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
-    b.box(Mm["casing"], u - 0.025, u + 0.025, reveal - 0.06, reveal - 0.02, z, z + h)
-    b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.64, z + h * 0.64 + 0.045)
-    b.box(Mm["stone"], u - w / 2 - 0.09, u + w / 2 + 0.09, -0.08, reveal, z - 0.07, z)
-    for (u0, u1, z0, z1) in ((u - w / 2 - frame, u - w / 2, z, z + h + frame), (u + w / 2, u + w / 2 + frame, z, z + h + frame), (u - w / 2, u + w / 2, z + h, z + h + frame)):
-        b.box(Mm["tone"], u0, u1, -0.006, 0.0, z0, z1)
-    lw = w / 2
-    for side in (-1, 1):
-        if state == "shut":                                                                    # in the hole, closing on the middle
-            hinge, out, turn = Vector((u + side * lw, reveal - 0.10, z)), -side, 0.0
-        elif state == "open":                                                                  # folded back on the wall, not quite flat on it
-            hinge, out, turn = Vector((u + side * (lw + frame), -0.015, z)), side, math.radians(rng.uniform(4.0, 16.0))
-        else:
-            continue
-        leaf = Matrix.Translation(hinge) @ Matrix.Rotation(-out * turn, 4, "Z")
-
-        def part(a0, a1, z0, z1, tilt=None):
-            """A piece of the leaf from a0 to a1 metres out from the hinge."""
-            m = leaf @ Matrix.Translation((out * (a0 + a1) / 2, -0.02, (z0 + z1) / 2))
-            if tilt is not None:
-                m = m @ Matrix.Rotation(tilt, 4, "X")
-            b.cube(Mm["trim"], m, (a1 - a0, 0.035, z1 - z0))
-        part(0.0, lw, 0.0, 0.06); part(0.0, lw, h - 0.06, h); part(0.0, 0.06, 0.0, h); part(lw - 0.06, lw, 0.0, h)
-        for k in range(10):                                                                    # the louvres, fewer and broader than the row's
-            zz = 0.08 + k * (h - 0.16) / 9
-            part(0.06, lw - 0.06, zz, zz + 0.08, math.radians(-38))
-    if box:
-        b.box(Mm["pot"], u - 0.52, u + 0.52, -0.34, -0.06, z - 0.03, z + 0.19)
-        for k in range(20):
-            a = k * 2.399
-            pu = u - 0.44 + (k / 19) * 0.88 + rng.uniform(-0.03, 0.03)
-            pv = -0.21 + 0.09 * math.sin(a)
-            b.sphere(Mm["leaf"], (pu, pv, z + 0.24 + 0.06 * math.cos(a * 1.3)), rng.uniform(0.07, 0.11))
-            if k % 2 == 0:
-                b.sphere(Mm["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
 
 
 def roof(b, Mm):
@@ -211,7 +171,7 @@ def build(M, reveal, frame_w):
                     state, box = "open", (name == "south" and z < PAD + 2.0)
                 else:
                     state, box = (None if (k + len(name)) % 4 == 0 else "shut"), False
-                window(b, Mm, u, z, 1.0, h, reveal, 0.08, state, rng, box=box)
+                kit.window(b, Mm, u, z, 1.0, h, reveal, 0.08, state, rng, box=box)
             spans = [(-half, gd[0]), (gd[1], half)] if name == "south" else [(-half, half)]
             for (a, c) in spans:
                 b.box(Mm["base"], a, c, -0.03, 0.0, z0 + 0.3, PAD + 0.9)

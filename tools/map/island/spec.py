@@ -128,6 +128,8 @@ QUAY_Z = 1.0
 # quay at x -8.3, 0.5 m off the corner house's wall: the plan's touch) and its top in the lane, 10.9 m up the normal of the row there (7.7 degrees west of north), so that it runs square to the houses and through
 # the middle of their arch (it ran due north, 7 degrees across the arch, its foot 1.5 m out on the quay); w its width
 PASSAGE_W = dict(foot=(-8.3, -20.604), top=(-9.759, -9.802), w=2.4)
+# the quay row's views, shared by its three pieces (row, lanes, second): its west end with the corner house, the middle by the sea stair, the sheds and the east end
+QUAY_VIEWS = (('west', (-10.0, 1.0, -26.0, -0.35, 0.25)), ('middle', (8.0, 1.0, -25.0, 0.45, 0.2)), ('east', (34.0, 1.0, -27.0, 0.5, 0.2)), ('first', ()))
 # The pieces of hand-made art (docs/ARCHITECTURE.md, Hand-made art) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
 # the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws
@@ -140,7 +142,8 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                         arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office', 'gate', 'hut'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
                         views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())),
-                                   office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ()))),
+                                   office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ())),
+                                   row=QUAY_VIEWS, lanes=QUAY_VIEWS, second=QUAY_VIEWS),
                         storm=1.25))     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py

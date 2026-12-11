@@ -14,13 +14,15 @@ import random
 
 from mathutils import Matrix
 
+from island import spec
+
 import kit
 import plan
 
 PAD = plan.QUAY_Z
 FOOT = 0.4                         # the foot of the walls, in the ground under the quay (the plan's ruins start their boxes there too)
 DIP = 0.3                          # how far a broken wall top may fall under its solid
-TIDE = 1.25                        # the storm's line on the walls of the corner house, over its first floor (the supper table stands under it)
+STORM = spec.ART["harbour"]["storm"]   # the storm's line, the harbour's: on the walls of the corner house it stands this far over its first floor (the supper table under it)
 
 RUBBLE = (0.62, 0.58, 0.52)
 RUBBLE_DARK = (0.48, 0.44, 0.40)
@@ -39,8 +41,8 @@ def jitter(u, v, amp, seed=0.0):
 class Building:
     """One building of the quay row: its frame from x0, x1 (lots.QUAY_ROW) and the y of its front-centre (lots.quay_frame), square to the curve of the quay."""
 
-    def __init__(self, name, tag, p, depth, wash, seed):
-        self.name, self.tag, self.wash, self.seed = name, tag, wash, seed
+    def __init__(self, name, tag, p, depth, wash, trim, seed):
+        self.name, self.tag, self.wash, self.trim, self.seed = name, tag, wash, trim, seed
         self.w, self.d = p["x1"] - p["x0"], depth
         xm = (p["x0"] + p["x1"]) / 2
         self.angle = math.atan(-0.007 * (xm - 11.0))
@@ -50,18 +52,19 @@ class Building:
 class Walked(Building):
     """A house of two floors whose roof terrace is a way (plan.ROOF_HOUSES): `balcony` puts doors onto a balcony across its first floor."""
 
-    def __init__(self, name, tag, wash, seed, balcony=False, vine=None):
+    def __init__(self, name, tag, wash, trim, seed, balcony=False, vine=None):
         p = plan.ROOF_HOUSES[tag]
-        super().__init__(name, tag, p, plan.HOUSE_D, wash, seed)
+        super().__init__(name, tag, p, plan.HOUSE_D, wash, trim, seed)
         self.roof, self.storeys = p["roof"], p["storeys"]
         self.balcony, self.vine = balcony, vine
 
 
-WALKED = [Walked("corner", "corner", (0.86, 0.74, 0.56), 61), Walked("sea_roof", "sea_roof", (0.70, 0.80, 0.74), 67, balcony=True, vine=1.7)]
-SHEDS = [Building("shed1", "shed1", plan.SHEDS["shed1"], plan.SHED_D, (0.80, 0.66, 0.48), 71),
-         Building("shed2", "shed2", plan.SHEDS["shed2"], plan.SHED_D, (0.66, 0.70, 0.66), 73),
-         Building("shed3", "shed3", plan.SHEDS["shed3"], plan.SHED_D, (0.84, 0.64, 0.56), 79)]
-SHED_DOOR = {"shed1": (0.36, 0.50, 0.42), "shed2": (0.30, 0.25, 0.21), "shed3": (0.40, 0.50, 0.56)}
+# each with its wall and its one contrast of hue (DESIGN 6.12; the rule of look.HOUSES: across the wheel from the wall, about 0.2 under it in value)
+WALKED = [Walked("corner", "corner", (0.86, 0.74, 0.56), (0.48, 0.58, 0.68), 61),
+          Walked("sea_roof", "sea_roof", (0.70, 0.80, 0.74), (0.80, 0.60, 0.36), 67, balcony=True, vine=1.7)]
+SHEDS = [Building("shed1", "shed1", plan.SHEDS["shed1"], plan.SHED_D, (0.80, 0.66, 0.48), (0.42, 0.52, 0.60), 71),
+         Building("shed2", "shed2", plan.SHEDS["shed2"], plan.SHED_D, (0.66, 0.70, 0.66), (0.66, 0.42, 0.34), 73),
+         Building("shed3", "shed3", plan.SHEDS["shed3"], plan.SHED_D, (0.84, 0.64, 0.56), (0.36, 0.54, 0.54), 79)]
 MOMENT = {"corner": "A", "sea_roof": "AB", "shed1": "AB", "shed2": "A", "shed3": "A"}       # the fallen ones (spec.FALLEN_B) stand in A only
 
 
@@ -73,9 +76,10 @@ def materials(M, base):
 
 
 def own(M, B):
-    """The house's own wash and base over the street's materials."""
-    return dict(M, wash=kit.flat("wash_" + B.name, B.wash),
-                base=kit.flat("base_" + B.name, M["base_colour"]))
+    """The building's own over the street's materials (6.12): its wash, the tone of its trim a step lighter (painted as the wall: wash_), its one contrast
+    of hue (the palette's role trim) and its base. One colour for both moments: a building of both is one object, and the palette fits B from it."""
+    return dict(M, wash=kit.flat("wash_" + B.name, B.wash), tone=kit.flat("wash_tone_" + B.name, kit.lighter(B.wash)),
+                trim=kit.flat("trim_" + B.name, B.trim), base=kit.flat("base_" + B.name, M["base_colour"]))
 
 
 # ---------------------------------------------------------------------------------------------------- surfaces of rubble
@@ -144,8 +148,8 @@ def broken_wall(b, M, u0, u1, v0, v1, top, rng, dip=DIP, step=0.45):
 # ---------------------------------------------------------------------------------------------------- the houses of the walked roofs
 def walked_house(M, H, reveal, frame_w, win_w):
     """A house whose roof is a way: two floors, an arch on the quay as deep as the plan's with its doors at the back, windows (or doors onto a balcony) on
-    the first floor, a cornice, and on the roof the plan's terrace: cotto tiles, a parapet on the front and the sides on the line of the walls, a round
-    coping, none on the back (the lane)."""
+    the first floor, a low cornice, and on the roof the plan's terrace: cotto tiles, a parapet on the front and the sides on the line of the walls, a round
+    coping, none on the back (the lane). Its trim is of the wall's tone, its doors and shutters of its contrast of hue (6.12)."""
     rng = random.Random(H.seed)
     M = own(M, H)
     w, d, top = H.w, H.d, H.roof
@@ -170,26 +174,25 @@ def walked_house(M, H, reveal, frame_w, win_w):
     if H.balcony:
         kit.balcony(b, M, -w / 2 + 0.35, w / 2 - 0.35, PAD + gh, rng=rng)
     dv = A["depth"]                                                                                      # the doors at the back of the arch, a fanlight over them
-    b.box(M["door"], -r, r, dv - 0.06, dv, PAD - 0.02, spring)
+    b.box(M["trim"], -r, r, dv - 0.06, dv, PAD - 0.02, spring)
     for s in (-1, 1):
         for z0, z1 in ((PAD + 0.15, PAD + 0.95), (PAD + 1.1, spring - 0.12)):
-            b.box(M["door"], min(s * 0.08, s * (r - 0.1)), max(s * 0.08, s * (r - 0.1)), dv - 0.09, dv - 0.06, z0, z1)
+            b.box(M["trim"], min(s * 0.08, s * (r - 0.1)), max(s * 0.08, s * (r - 0.1)), dv - 0.09, dv - 0.06, z0, z1)
     b.box(M["glass"], -r, r, dv - 0.05, dv - 0.02, spring, spring + r)
     for k in range(7):
         a = math.pi * k / 6
         b.tube(M["iron"], (0.0, dv - 0.08, spring), (r * 0.95 * math.cos(a), dv - 0.08, spring + r * 0.95 * math.sin(a)), 0.012, n=4)
-    b.box(M["paint"], -r, r, dv - 0.1, dv - 0.05, spring - 0.06, spring)
-    kit.arch_ring(b, M, 0.0, 2 * r, spring, rng, foot=PAD + 0.9)
+    b.box(M["tone"], -r, r, dv - 0.1, dv - 0.05, spring - 0.06, spring)
+    kit.arch_ring(b, dict(M, paint=M["tone"]), 0.0, 2 * r, spring, rng, foot=PAD + 0.9)
     b.box(M["stone"], -r - 0.05, r + 0.05, -0.2, dv, PAD - 0.05, PAD + 0.02)                           # a worn stone sill through the arch
     b.box(M["base"], -w / 2, w / 2, -0.03, 0.0, FOOT + 0.3, PAD + 0.9)
-    for f in range(1, H.storeys):
-        z = PAD + f * gh - 0.12
-        b.box(M["paint"], -w / 2, w / 2, -0.02, 0.0, z, z + 0.22)
-    kit.cornice(b, M, w + 0.02, top, steps=((0.05, 0.08), (0.10, 0.06), (0.15, 0.05)))
+    z = PAD + gh - 0.12                                                                                  # one band, over the ground floor
+    b.box(M["tone"], -w / 2, w / 2, -0.02, 0.0, z, z + 0.22)
+    kit.cornice(b, dict(M, paint=M["tone"]), w + 0.02, top, steps=((0.05, 0.08), (0.10, 0.06)))
     z, k = PAD + 0.9, 0
     while z < top - 0.5:                                                                                 # quoins on the free east corner
         reach = 0.4 if k % 2 == 0 else 0.26
-        b.box(M["paint"], w / 2 - reach, w / 2, -0.012, 0.0, z, z + 0.36)
+        b.box(M["tone"], w / 2 - reach, w / 2, -0.012, 0.0, z, z + 0.36)
         z += 0.4
         k += 1
     P = plan.WALK_PARAPET                                                                                # the plan's terrace: parapets on the edge's line
@@ -197,9 +200,9 @@ def walked_house(M, H, reveal, frame_w, win_w):
     for (u0, u1, v0, v1) in ((-w / 2 - t / 2, w / 2 + t / 2, -t / 2, t / 2), (-w / 2 - t / 2, -w / 2 + t / 2, 0.0, d), (w / 2 - t / 2, w / 2 + t / 2, 0.0, d)):
         b.box(M["wash"], u0, u1, v0, v1, top, top + ph)
     for a, c in (((-w / 2, 0.0), (w / 2, 0.0)), ((-w / 2, 0.0), (-w / 2, d)), ((w / 2, 0.0), (w / 2, d))):
-        b.tube(M["paint"], (*a, top + ph), (*c, top + ph), P["coping"], n=8)
+        b.tube(M["tone"], (*a, top + ph), (*c, top + ph), P["coping"], n=8)
     for s in (-1, 1):
-        b.sphere(M["paint"], (s * w / 2, 0.0, top + ph), P["coping"] * 1.02)
+        b.sphere(M["tone"], (s * w / 2, 0.0, top + ph), P["coping"] * 1.02)
     b.box(M["terrace"], -w / 2 + t / 2, w / 2 - t / 2, t / 2, d, top, top + 0.012)
     kit.downpipe(b, M, w / 2 - 0.22, top + 0.3, foot=PAD)
     kit.wall_lamp(b, M, -r - 0.45, PAD + 3.0)
@@ -243,8 +246,8 @@ def corner_ruin(M, H):
     b.box(M["wash"], -h, h, back, d, FOOT, ledge - 0.06)                                                 # the back wall: its head is walked, so level
     b.box(M["rubble"], -h, h, back, d, ledge - 0.06, ledge)
     for (u0, u1, va, vb) in ((-h + t, -h + t + 0.01, v1, back), (h - t - 0.01, h - t, max(sv, v1), back), (-h + t, h - t, back - 0.01, back)):
-        b.box(M["base_tide"], u0, u1, va, vb, z1, z1 + TIDE)                                            # the damp under the storm's line on the room's walls
-        b.box(M["paint"], u0 - 0.002, u1 + 0.002, va, vb, z1 + TIDE, z1 + TIDE + 0.04)
+        b.box(M["base_tide"], u0, u1, va, vb, z1, z1 + STORM)                                           # the damp under the storm's line on the room's walls
+        b.box(M["tone"], u0 - 0.002, u1 + 0.002, va, vb, z1 + STORM, z1 + STORM + 0.04)
     for v in steps(0.6, v1 - 0.6, 0.6):                                                                  # the stubs of the fallen floor's joists, where a wall
         for edge, s in ((-h + t, 1), (h - t, -1)):                                                       # stands to hold them and the slope is under them
             if on(v) < z1 - 0.6 and (s > 0 or v > sv):
@@ -254,20 +257,20 @@ def corner_ruin(M, H):
     v = v0 + 1.0                                                                                         # a piece of the parapet with its coping, at the foot of the slope
     m = Matrix.Translation((-0.4, v, height(-0.4, v) + 0.12)) @ Matrix.Rotation(0.5, 4, "Z") @ Matrix.Rotation(0.25, 4, "Y")
     b.cube(M["wash"], m, (1.0, 0.22, 0.45))
-    b.cube(M["paint"], m @ Matrix.Translation((0.0, 0.0, 0.25)), (1.0, 0.2, 0.08))
-    v = v0 + 3.4                                                                                         # a green shutter, flat on the slope
+    b.cube(M["tone"], m @ Matrix.Translation((0.0, 0.0, 0.25)), (1.0, 0.2, 0.08))
+    v = v0 + 3.4                                                                                         # a shutter, flat on the slope
     m = Matrix.Translation((0.5, v, height(0.5, v) + 0.06)) @ Matrix.Rotation(-0.7, 4, "Z") @ Matrix.Rotation(math.atan((z1 - PAD) / (v1 - v0)), 4, "X")
-    b.cube(M["shutter_b"], m, (0.45, 1.3, 0.04))
+    b.cube(M["trim"], m, (0.45, 1.3, 0.04))
     b.objects(H.name + "_ruin", moment="B")
 
 
 # ---------------------------------------------------------------------------------------------------- the boat sheds
 def shed(M, S):
     """A boat shed in A (and the first in both): a wide arch of plank doors for the boats with a stone ring, a stone band along the edge of the roof
-    flush with it (the roof is walked from shed to shed and has no parapet), the screed of the roof, spouts, a lamp, a mooring ring and a coil of rope."""
+    flush with it (the roof is walked from shed to shed and has no parapet), the screed of the roof, spouts, a lamp, a mooring ring and a coil of rope.
+    The doors and the board over them are its contrast of hue (6.12)."""
     rng = random.Random(S.seed)
     M = own(M, S)
-    door = kit.flat("store_door_" + S.name, SHED_DOOR[S.name])
     w, d, top = S.w, S.d, plan.SHEDROOF_Z
     aw = min(2.8, w - 2.0)
     r = aw / 2
@@ -275,7 +278,7 @@ def shed(M, S):
     moment = MOMENT[S.tag]
     kit.cut_block(S.name + "_body", M["wash"], S.frame, -w / 2, w / 2, 0.0, d, FOOT, top, kit.arch_cuts(0.0, aw, spring, FOOT - 0.5, -0.5, 0.35), moment=moment)
     b = kit.Builder(S.frame)
-    kit.plank_doors(b, M, door, -r, r, 0.30, PAD, spring + r, rng)
+    kit.plank_doors(b, M, M["trim"], -r, r, 0.30, PAD, spring + r, rng)
     kit.arch_ring(b, dict(M, paint=M["stone"]), 0.0, aw, spring, rng, foot=PAD)
     b.box(M["stone"], -r - 0.1, r + 0.1, -0.22, 0.32, PAD - 0.05, PAD + 0.03)
     b.box(M["base"], -w / 2, w / 2, -0.03, 0.0, FOOT + 0.3, PAD + 0.7)
@@ -286,7 +289,7 @@ def shed(M, S):
     for s in (-1, 1):
         u = s * (w / 2 - 0.55)
         b.tube(M["pot"], (u, 0.1, top - 0.12), (u, -0.45, top - 0.2), 0.06, n=6)
-    b.box(M["paint"], -0.5, 0.5, -0.02, 0.0, spring + r + 0.25, spring + r + 0.6)                      # a board over the arch for the owner's name
+    b.box(M["trim"], -0.5, 0.5, -0.02, 0.0, spring + r + 0.25, spring + r + 0.6)                       # a board over the arch for the owner's name
     kit.wall_lamp(b, M, -r - 0.55, PAD + 3.0)
     cu, cz = r + 0.45, PAD + 0.95                                                                        # an iron ring to moor to, beside the doors
     pts = [(cu + 0.11 * math.cos(2 * math.pi * k / 10), -0.05, cz + 0.11 * math.sin(2 * math.pi * k / 10)) for k in range(11)]
@@ -334,11 +337,10 @@ def middle_shed_ruin(M, S):
         u, v = rng.uniform(-h + 0.9, fall - 0.7), rng.uniform(1.0, d - 1.0)
         m = Matrix.Translation((u, v, height(u, v) + 0.1)) @ Matrix.Rotation(rng.uniform(0, math.pi), 4, "Z") @ Matrix.Rotation(rng.uniform(0.2, 0.5), 4, "X")
         b.cube(M["terrace_screed"], m, (rng.uniform(0.8, 1.4), rng.uniform(0.6, 1.1), 0.12))
-    door = kit.flat("store_door_" + S.name + "_b", SHED_DOOR[S.name])
     for k in range(4):                                                                                   # planks of the doors, thrown over the front wall
         u, v = -1.4 + k * 0.35 + rng.uniform(-0.1, 0.1), 0.9 + rng.uniform(-0.2, 0.3)
         m = Matrix.Translation((u, v, height(u, v) + 0.05)) @ Matrix.Rotation(rng.uniform(-0.5, 0.5) + 1.5, 4, "Z")
-        b.cube(door, m, (rng.uniform(1.2, 2.2), 0.15, 0.04))
+        b.cube(M["trim"], m, (rng.uniform(1.2, 2.2), 0.15, 0.04))
     b.objects(S.name + "_ruin", moment="B")
 
 
@@ -371,9 +373,8 @@ def east_shed_ruin(M, S):
     stones(b, M, rng, 16, (u0 + 0.2, u1 - 0.2), (r["v0"] + 0.3, r["v1"]), height)
     timbers(b, M, rng, 6, (u0 + 0.2, u1 - 0.2), (r["v0"] + 0.6, r["v1"]), height, 0.14)
     stones(b, M, rng, 8, (-h + t + 0.2, u0 - t - 0.2), (0.3, r["v1"] - 0.3), lambda u, v: PAD, (0.15, 0.35))
-    door = kit.flat("store_door_" + S.name + "_b", SHED_DOOR[S.name])
     m = Matrix.Translation((-1.3, -0.6, PAD + 0.03)) @ Matrix.Rotation(0.3, 4, "Z")                     # a leaf of its doors, flat on the quay
-    b.cube(door, m, (1.3, 2.4, 0.05))
+    b.cube(M["trim"], m, (1.3, 2.4, 0.05))
     b.objects(S.name + "_ruin", moment="B")
 
 
@@ -483,10 +484,10 @@ def heap(M):
         w = slab @ Matrix.Translation((0.01, 0.0, 1.7))
         if front.get(k) == "window":                                                                     # a window of it, frame and glass
             for (dy, dz, sy, sz) in ((0.0, 0.55, 0.62, 0.07), (0.0, -0.55, 0.62, 0.07), (0.28, 0.0, 0.07, 1.15), (-0.28, 0.0, 0.07, 1.15)):
-                b.cube(M["paint"], w @ Matrix.Translation((0.0, dy, dz)), (0.05, sy, sz))
+                b.cube(M["tone"], w @ Matrix.Translation((0.0, dy, dz)), (0.05, sy, sz))
             b.cube(M["glass"], w, (0.02, 0.5, 1.04))
         elif front.get(k) == "shutter":                                                                  # a shutter left on one hinge
-            b.cube(M["shutter_b"], w @ Matrix.Translation((0.04, 0.1, -0.2)) @ Matrix.Rotation(0.35, 4, "X"), (0.04, 0.42, 1.1))
+            b.cube(M["trim"], w @ Matrix.Translation((0.04, 0.1, -0.2)) @ Matrix.Rotation(0.35, 4, "X"), (0.04, 0.42, 1.1))
     for k in range(3):                                                                                   # the sea end: a boat's hull side, its planks and ribs
         a, c, y, h, zt = rows[k]
         for j in range(3):

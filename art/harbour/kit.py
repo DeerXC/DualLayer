@@ -44,6 +44,14 @@ def flat(name, colour, both=False):
     return m
 
 
+TONE_STEP = 0.35                   # how far the trim's tone lies from a wall toward white: a step lighter, so it reads near and melts in from afar (DESIGN 6.12)
+
+
+def lighter(colour, step=TONE_STEP):
+    """The tone of a wall's trim (quoins, bands, cornice, frames): the wall's colour `step` of the way to white, its hue kept."""
+    return tuple(c + (1.0 - c) * step for c in colour)
+
+
 # ---------------------------------------------------------------------------------------------------- the builder
 class Builder:
     """Boxes, quads, tubes and spheres into one bmesh per material, then one object per material in the frame of the house."""
@@ -161,79 +169,45 @@ def wall_lamp(b, M, u, g):
 
 
 # ---------------------------------------------------------------------------------------------------- parts
-def window(b, M, x, z, w, h, reveal, frame, shutters, rng, box=False):
-    """A window: its glass and casing at the back of the hole, a stone sill, a painted frame with a little cornice over it, two louvred shutters (`shutters`:
-    'open' folded back on the wall, a little off it, 'shut', or None), and a box of geraniums."""
-    b.box(M["glass"], x - w / 2, x + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
-    b.box(M["casing"], x - 0.025, x + 0.025, reveal - 0.06, reveal - 0.02, z, z + h)
-    b.box(M["casing"], x - w / 2, x + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.64, z + h * 0.64 + 0.045)
-    for (u0, u1, z0, z1) in ((x - w / 2, x - w / 2 + 0.05, z, z + h), (x + w / 2 - 0.05, x + w / 2, z, z + h), (x - w / 2, x + w / 2, z + h - 0.05, z + h)):
-        b.box(M["casing"], u0, u1, reveal - 0.06, reveal - 0.02, z0, z1)
-    b.box(M["stone"], x - w / 2 - 0.09, x + w / 2 + 0.09, -0.08, reveal, z - 0.07, z)
-    for (u0, u1, z0, z1) in ((x - w / 2 - frame, x - w / 2, z - frame, z + h + frame), (x + w / 2, x + w / 2 + frame, z - frame, z + h + frame),
-                             (x - w / 2, x + w / 2, z + h, z + h + frame), (x - w / 2, x + w / 2, z - frame, z)):
-        b.box(M["paint"], u0, u1, -0.006, 0.0, z0, z1)
-    top = z + h + frame
-    b.box(M["paint"], x - w / 2 - frame - 0.07, x + w / 2 + frame + 0.07, -0.08, 0.0, top, top + 0.06)          # a cornice of two steps
-    b.box(M["paint"], x - w / 2 - frame - 0.03, x + w / 2 + frame + 0.03, -0.05, 0.0, top + 0.06, top + 0.11)
-    if shutters:
-        for side in (-1, 1):
-            if shutters == "shut":                                                                             # in the hole, closing on the middle
-                hinge, out, turn = Vector((x + side * w / 2, reveal - 0.10, z)), -side, 0.0
-            else:                                                                                              # folded back on the wall, not quite flat on it
-                hinge, out, turn = Vector((x + side * (w / 2 + frame), -0.015, z)), side, math.radians(rng.uniform(4.0, 22.0))
-            leaf = Matrix.Translation(hinge) @ Matrix.Rotation(-out * turn, 4, "Z")
-            mat = M["shutter_b"] if rng.random() < 0.3 else M["shutter"]
+def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False):
+    """A window (DESIGN 6.12): its glass at the back of the hole parted by a plain casing cross, a stone sill, a flat frame of the wall's tone (Mm["tone"], no
+    cornice over it), and two louvred leaves of the house's one contrast of hue (Mm["trim"]; `state` 'open' folded back on the wall, 'shut' in the hole, or
+    None); a box of geraniums under it when `box`."""
+    b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
+    b.box(Mm["casing"], u - 0.025, u + 0.025, reveal - 0.06, reveal - 0.02, z, z + h)
+    b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.64, z + h * 0.64 + 0.045)
+    b.box(Mm["stone"], u - w / 2 - 0.09, u + w / 2 + 0.09, -0.08, reveal, z - 0.07, z)
+    for (u0, u1, z0, z1) in ((u - w / 2 - frame, u - w / 2, z, z + h + frame), (u + w / 2, u + w / 2 + frame, z, z + h + frame), (u - w / 2, u + w / 2, z + h, z + h + frame)):
+        b.box(Mm["tone"], u0, u1, -0.006, 0.0, z0, z1)
+    lw = w / 2
+    for side in (-1, 1):
+        if state == "shut":                                                                    # in the hole, closing on the middle
+            hinge, out, turn = Vector((u + side * lw, reveal - 0.10, z)), -side, 0.0
+        elif state == "open":                                                                  # folded back on the wall, not quite flat on it
+            hinge, out, turn = Vector((u + side * (lw + frame), -0.015, z)), side, math.radians(rng.uniform(4.0, 16.0))
+        else:
+            continue
+        leaf = Matrix.Translation(hinge) @ Matrix.Rotation(-out * turn, 4, "Z")
 
-            def part(a0, a1, z0, z1, tilt=None):
-                """A piece of the leaf from a0 to a1 metres out from the hinge."""
-                m = leaf @ Matrix.Translation((out * (a0 + a1) / 2, -0.02, (z0 + z1) / 2))
-                if tilt is not None:
-                    m = m @ Matrix.Rotation(tilt, 4, "X")
-                b.cube(mat, m, (a1 - a0, 0.035, z1 - z0))
-            lw = w / 2
-            part(0.0, lw, 0.0, 0.06); part(0.0, lw, h - 0.06, h); part(0.0, 0.06, 0.0, h); part(lw - 0.06, lw, 0.0, h)
-            part(0.0, lw, h * 0.5 - 0.03, h * 0.5 + 0.03)
-            for k in range(16):                                                                                # the louvres
-                zz = 0.08 + k * (h - 0.16) / 15
-                if abs(zz + 0.027 - h * 0.5) > 0.06:
-                    part(0.06, lw - 0.06, zz, zz + 0.055, math.radians(-38))
+        def part(a0, a1, z0, z1, tilt=None):
+            """A piece of the leaf from a0 to a1 metres out from the hinge."""
+            m = leaf @ Matrix.Translation((out * (a0 + a1) / 2, -0.02, (z0 + z1) / 2))
+            if tilt is not None:
+                m = m @ Matrix.Rotation(tilt, 4, "X")
+            b.cube(Mm["trim"], m, (a1 - a0, 0.035, z1 - z0))
+        part(0.0, lw, 0.0, 0.06); part(0.0, lw, h - 0.06, h); part(0.0, 0.06, 0.0, h); part(lw - 0.06, lw, 0.0, h)
+        for k in range(10):                                                                    # the louvres, few and broad: they read at the eye, not from afar
+            zz = 0.08 + k * (h - 0.16) / 9
+            part(0.06, lw - 0.06, zz, zz + 0.08, math.radians(-38))
     if box:
-        b.box(M["pot"], x - 0.52, x + 0.52, -0.34, -0.06, z - 0.03, z + 0.19)
-        for k in range(24):
+        b.box(Mm["pot"], u - 0.52, u + 0.52, -0.34, -0.06, z - 0.03, z + 0.19)
+        for k in range(20):
             a = k * 2.399
-            pu = x - 0.44 + (k / 23) * 0.88 + rng.uniform(-0.03, 0.03)
+            pu = u - 0.44 + (k / 19) * 0.88 + rng.uniform(-0.03, 0.03)
             pv = -0.21 + 0.09 * math.sin(a)
-            b.sphere(M["leaf"], (pu, pv, z + 0.24 + 0.06 * math.cos(a * 1.3)), rng.uniform(0.07, 0.11))
+            b.sphere(Mm["leaf"], (pu, pv, z + 0.24 + 0.06 * math.cos(a * 1.3)), rng.uniform(0.07, 0.11))
             if k % 2 == 0:
-                b.sphere(M["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
-        for k in range(6):                                                                                     # a few trailing down the front of the box
-            pu = x - 0.4 + k * 0.16
-            b.sphere(M["leaf"], (pu, -0.36, z - 0.05 - 0.06 * (k % 3)), 0.06)
-
-
-def roof(b, M, w, d, h, pitch, overhang, sag, rng, tile=0.21, centre=0.0):
-    """A low-pitched roof of half-round tiles, its ridge along the front: a board under each slope, rows of tiles running down it with their ends showing at the
-    eave, a row of ridge tiles; the ridge and the eaves sag a little in the middle."""
-    rise = (d / 2 + overhang) * math.tan(pitch)
-    n = int(w / tile)
-    for v_edge in (-overhang, d + overhang):
-        dirv = 1.0 if v_edge < 0 else -1.0
-        for k in range(n):
-            u = centre - w / 2 + (k + 0.5) * w / n
-            s = sag * math.sin(math.pi * (k + 0.5) / n)
-            a = Vector((u, v_edge, h - s * 0.4))
-            r_ = Vector((u, d / 2, h + rise - s))
-            b.quad(M["roof_under"], [(u - w / n / 2, v_edge, h - s * 0.4 - 0.01), (u + w / n / 2, v_edge, h - s * 0.4 - 0.01),
-                                    (u + w / n / 2, d / 2, h + rise - s - 0.01), (u - w / n / 2, d / 2, h + rise - s - 0.01)])
-            if k % 2 == 0:                                                                                     # the tiles that lie hollow side up, then the caps over the joints
-                b.tube(M["tile"], a + Vector((0, -0.02 * dirv, 0.03)), r_ + Vector((0, 0, 0.03)), w / n * 0.62, n=6)
-            else:
-                b.tube(M["tile_b"], a + Vector((0, -0.04 * dirv, 0.07)), r_ + Vector((0, 0, 0.08)), w / n * 0.55, n=6)
-    for k in range(n):
-        u0 = centre - w / 2 + k * w / n
-        s = sag * math.sin(math.pi * (k + 0.5) / n)
-        b.tube(M["tile_b"], (u0 - 0.02, d / 2, h + rise - s + 0.1), (u0 + w / n + 0.02, d / 2, h + rise - s + 0.1), 0.13, n=7)
+                b.sphere(Mm["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
 
 
 def cornice(b, M, w, h, steps=((0.10, 0.10), (0.18, 0.08), (0.26, 0.08), (0.34, 0.06)), centre=0.0):

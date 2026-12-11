@@ -112,6 +112,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Blender's copy of the game's light removed: materials are one unlit colour, a piece is judged by its game shots in A and B (`harbour.ps1 -Shots`, `tools/shots.py`, `spec.ART` views)** (2026-12-11, DESIGN 6.9, 14, docs/BUILD.md)
 - **The lock keeper's hut simplified to plain volumes: a smooth hip roof of a middle value, a warm wall, windows with a sill and a casing, flat muted shutters, a plain plinth; its outside storm line the row's 1.25 m** (2026-12-11, DESIGN 6.12, 8.1, `art/harbour/hut.py`)
 - **The harbour office simplified: a smooth roof, trim a step lighter than the wall, grey teal doors and shutters as the one contrast of hue (palette role trim); one storm line for the harbour** (2026-12-11, DESIGN 6.12, `art/harbour/office.py`, `palette.py` chroma_of, `spec.ART harbour storm`)
+- **The quay row simplified (the row, the houses on the arches, the walked houses and the sheds): trim of the wall's tone, one band, smooth roofs, each house its own contrast of hue, plain awnings; the office's window shared through the kit** (2026-12-11, DESIGN 6.12, 8.1, `art/harbour/look.py`, `second.py`, `kit.py`)
 
 ### Why
 

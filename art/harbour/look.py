@@ -13,7 +13,7 @@ import random
 import sys
 
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "map"))   # island.spec, island.solids (last: tools/map has a plan of its own)
@@ -31,16 +31,17 @@ PITCH = math.radians(20.0)
 OVERHANG = 0.55                    # the eave, front and back
 WIN_W = 0.92
 REVEAL = 0.22                      # how far a window lies back in the wall
-FRAME = 0.15                       # the painted frame round a window
+FRAME = 0.08                       # the flat frame round a window, of the wall's tone (6.12)
 JITTER = 0.025                     # how far a window may stand off its grid: hand-built, not printed
 
 
 class House:
     """One building of the row: where it stands (x0, x1 of lots.QUAY_ROW; the front-centre and turn of lots.quay_frame, plan.HOUSES[tag]), its floors, its
-    colours and what is on it. `ground` is 'shop' (one arch in the middle under an awning) or 'store' (a wide arch of plank doors to one side and a small
-    door). `vine`: where a bougainvillea climbs the front (u), `laundry`: the floor whose windows a line of washing hangs across."""
+    colours and what is on it. `wash` is the wall, `trim` its one contrast of hue (doors, shutters, sign, awning: DESIGN 6.12). `ground` is 'shop' (one
+    arch in the middle under an awning) or 'store' (a wide arch of plank doors to one side and a small door). `vine`: where a bougainvillea climbs the
+    front (u), `laundry`: the floor whose windows a line of washing hangs across."""
 
-    def __init__(self, name, tag, ground_h, upper, win, wash, ground, seed, balcony_floor=None, west_pad=0.0, chimney_u=1.0, vine=None, laundry=None):
+    def __init__(self, name, tag, ground_h, upper, win, wash, trim, ground, seed, balcony_floor=None, west_pad=0.0, chimney_u=1.0, vine=None, laundry=None):
         p = plan.HOUSES[tag]
         x0, x1, front_y, plan_eave = p["x0"], p["x1"], p["front_y"], p["eave"]
         self.name, self.tag, self.x0, self.x1 = name, tag, x0, x1
@@ -53,7 +54,7 @@ class House:
         self.storey = math.ceil((plan_eave - ground_h) / upper * 100) / 100       # the floors share what the plan's eave leaves over the ground floor
         self.h = ground_h + upper * self.storey                # the eave over the quay: the plan's or a hair over it, never under (lots.clear_roofs)
         self.sill, self.win_h = win                            # a window's sill over its floor and its height: they fit the storey with its band and cornice
-        self.wash, self.ground, self.seed = wash, ground, seed
+        self.wash, self.trim, self.ground, self.seed = wash, trim, ground, seed
         self.balcony_floor = balcony_floor                     # the floor whose windows are doors onto one balcony across the front
         self.west_pad = west_pad                               # how far the wall runs on to the west, into the shared wall with the next house
         self.chimney_u = chimney_u
@@ -64,12 +65,13 @@ class House:
 
 # A house's storey is what the plan's eave (plan.HOUSES) leaves over its ground floor: under that eave a body could jump from the slope behind onto the
 # roof, so the modelled eave is the plan's or a hair over it. West to east: the shop of the west end, the boat store, the cafe by the pier, the boat store
-# by the slipway. Neighbours are told apart by value as much as by hue: under the low warm sun of A every warm wash leans orange.
+# by the slipway. Neighbours are told apart by value more than by hue (the palette pulls the hues together, 6.10). Each trim lies across the wheel from its
+# wall (a cool grey blue, sage or teal on a warm wall, a rust on the cool one) and about 0.2 under it in value, so it reads at the eye and not from afar.
 HOUSES = [
-    House("west", "quay_west", 3.7, 4, (0.80, 1.50), (0.94, 0.83, 0.58), "shop", 17, vine=2.5, laundry=2),
-    House("store", "quay_store", 4.0, 3, (0.72, 1.40), (0.80, 0.47, 0.42), "store", 23, balcony_floor=0, west_pad=0.5, chimney_u=-1.2),
-    House("pier", "quay_pier", 3.7, 2, (0.80, 1.45), (0.66, 0.77, 0.84), "shop", 29, balcony_floor=1, chimney_u=-1.4),
-    House("east", "quay_east", 3.6, 1, (0.80, 1.40), (0.92, 0.70, 0.62), "store", 37, vine=0.95, chimney_u=1.6),
+    House("west", "quay_west", 3.7, 4, (0.80, 1.50), (0.94, 0.83, 0.58), (0.52, 0.63, 0.72), "shop", 17, vine=2.5, laundry=2),
+    House("store", "quay_store", 4.0, 3, (0.72, 1.40), (0.80, 0.47, 0.42), (0.36, 0.44, 0.36), "store", 23, balcony_floor=0, west_pad=0.5, chimney_u=-1.2),
+    House("pier", "quay_pier", 3.7, 2, (0.80, 1.45), (0.66, 0.77, 0.84), (0.64, 0.46, 0.40), "shop", 29, balcony_floor=1, chimney_u=-1.4),
+    House("east", "quay_east", 3.6, 1, (0.80, 1.40), (0.92, 0.70, 0.62), (0.36, 0.58, 0.56), "store", 37, vine=0.95, chimney_u=1.6),
 ]
 STEP_RISE = 0.17                   # a step of the stair of passage_w (its run is the plan's: the treads lie on the way's slope)
 
@@ -103,14 +105,11 @@ HOUSES[2].joined[1] = ARCHES[1].top - PAD                  # store's west end
 HOUSES[3].joined[-1] = ARCHES[2].top - PAD
 
 # ---------------------------------------------------------------------------------------------------- the palette (sRGB), DESIGN 6.9
-PAINT = (0.93, 0.89, 0.80)         # the painted frames and bands, a warm lime white
+PAINT = (0.93, 0.89, 0.80)         # a warm lime white: the casing of a window, the glass of a lantern
 BASE = (0.64, 0.54, 0.44)
 BARE_LIME = (0.74, 0.71, 0.66)        # B: the grey a wash fades toward
-TIDE = 1.25                          # B: the storm's line over the quay (second.TIDE, office.TIDE: the same night, the same sea)
-SHUTTER = (0.26, 0.66, 0.38)
-SHUTTER_FADED = (0.38, 0.68, 0.48)
+STORM = spec.ART["harbour"]["storm"]  # B: the storm's line over the quay, the harbour's (the same night, the same sea)
 DOOR = (0.22, 0.27, 0.22)
-STORE_DOOR = (0.40, 0.50, 0.56)    # the boat store's planks, a sea-faded blue
 GLASS = (0.10, 0.12, 0.15)
 STONE = (0.74, 0.70, 0.63)
 ROPE = (0.78, 0.68, 0.50)
@@ -124,7 +123,6 @@ TILE = (0.66, 0.36, 0.24)
 TILE_DARK = (0.52, 0.28, 0.20)
 IRON = (0.08, 0.08, 0.09)
 IRON_GREY = (0.34, 0.33, 0.31)
-AWNING = ((0.20, 0.40, 0.30), (0.92, 0.89, 0.80))
 GERANIUM = (0.80, 0.14, 0.17)
 BOUGAINVILLEA = (0.74, 0.16, 0.48)
 LEAF = (0.24, 0.40, 0.18)
@@ -136,11 +134,10 @@ CLOTHS = {"cloth_white": (0.92, 0.91, 0.88), "cloth_blue": (0.34, 0.48, 0.66), "
 
 def materials():
     """The materials the houses share; each house adds its own wash and base (house_materials)."""
-    M = dict(paint=kit.flat("paint", PAINT), casing=kit.flat("casing", PAINT), shutter=kit.flat("shutter", SHUTTER),
-             shutter_b=kit.flat("shutter_b", SHUTTER_FADED), door=kit.flat("door", DOOR), store_door=kit.flat("store_door", STORE_DOOR),
+    M = dict(paint=kit.flat("paint", PAINT), casing=kit.flat("casing", PAINT), door=kit.flat("door", DOOR),
              glass=kit.flat("glass", GLASS), stone=kit.flat("stone", STONE), tile=kit.flat("tile", TILE),
              tile_b=kit.flat("tile_b", TILE_DARK), roof_under=kit.flat("roof_under", TILE_DARK, both=True), pot=kit.flat("pot", POT),
-             iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY), awning=kit.flat("awning", [(x + y) / 2 for x, y in zip(AWNING[0], AWNING[1])], both=True),
+             iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY),
              geranium=kit.flat("geranium", GERANIUM), bougainvillea=kit.flat("bougainvillea", BOUGAINVILLEA),
              step=kit.flat("step", STEP), step_nose=kit.flat("step_nose", STEP_NOSE),
              rope=kit.flat("rope", ROPE), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), crate=kit.flat("crate", CRATE),
@@ -158,9 +155,15 @@ def faded(colour):
 
 
 def house_materials(M, house, moment="A"):
-    wash = house.wash if moment == "A" else faded(house.wash)
-    return dict(M, wash=kit.flat("wash_%s_%s" % (house.name, moment), wash),
-                base=kit.flat("base_%s_%s" % (house.name, moment), BASE if moment == "A" else faded(BASE)))
+    """A house's own (6.12): its wash, the tone of its trim a step lighter (painted as the wall: wash_), its one contrast of hue for the doors, shutters,
+    sign and awning (the palette's role trim), its base, and the roof of the harbour (office.py's: one terracotta of a middle value, a lighter ridge)."""
+    def of(colour):
+        return colour if moment == "A" else faded(colour)
+    key = "%s_%s" % (house.name, moment)
+    return dict(M, wash=kit.flat("wash_" + key, of(house.wash)), tone=kit.flat("wash_tone_" + key, kit.lighter(of(house.wash))),
+                trim=kit.flat("trim_" + key, of(house.trim)), awning=kit.flat("trim_awning_" + key, of(house.trim), both=True),
+                base=kit.flat("base_" + key, of(BASE)), roof=kit.flat("tile_" + key, office.ROOF[moment]),
+                roof_under=kit.flat("roof_under_row", office.ROOF_UNDER, both=True), ridge=kit.flat("tile_row_ridge", office.RIDGE))
 
 
 # ---------------------------------------------------------------------------------------------------- the openings of a front
@@ -192,18 +195,19 @@ def body(M, house, windows, arches, doors, moment):
 
 
 def shop_front(b, M, house, arches, rng, moment="A"):
-    """The arch of a shop: its doors of panels at the back, an awning over it and a lamp beside it. In B the cloth is gone: its iron arms stay."""
+    """The arch of a shop: its doors of panels at the back, an awning of one colour over it (the house's trim, no stripes: 6.12) and a lamp beside it. In
+    B the cloth is gone: its iron arms stay."""
     cu, w, spring = arches[0]
     r = w / 2
     g = house.ground_h
-    b.box(M["door"], cu - r, cu + r, 0.42, 0.48, 0.0, spring + r)
-    b.box(M["paint"], cu - 0.03, cu + 0.03, 0.38, 0.42, 0.0, spring)
+    b.box(M["trim"], cu - r, cu + r, 0.42, 0.48, 0.0, spring + r)
+    b.box(M["tone"], cu - 0.03, cu + 0.03, 0.38, 0.42, 0.0, spring)
     for s in (-1, 1):                                                                               # two leaves of three raised panels each
         u0, u1 = (cu + 0.12, cu + r - 0.12) if s > 0 else (cu - r + 0.12, cu - 0.12)
         for z0, z1 in ((0.15, 0.75), (0.9, 1.5), (1.65, spring - 0.1)):
-            b.box(M["door"], u0, u1, 0.37, 0.42, z0, z1)
+            b.box(M["trim"], u0, u1, 0.37, 0.42, z0, z1)
         b.sphere(M["iron"], (cu + s * 0.1, 0.36, 1.05), 0.035)
-    kit.arch_ring(b, M, cu, w, spring, rng)
+    kit.arch_ring(b, dict(M, paint=M["tone"]), cu, w, spring, rng)
     b.box(M["stone"], -house.w / 2 + 0.35, -house.w / 2 + 0.85, -0.03, 0.0, 1.55, 1.85)            # a plaque by the arch
     aw0, aw1 = g - 0.25, g - 0.85
     for k in range(10 if moment == "A" else 0):                                                     # the awning, a little bellied
@@ -211,26 +215,25 @@ def shop_front(b, M, house, arches, rng, moment="A"):
         sag0, sag1 = 0.06 * math.sin(math.pi * t0), 0.06 * math.sin(math.pi * t1)
         b.quad(M["awning"], [(cu - r - 0.3, -1.5 * t0, aw0 + (aw1 - aw0) * t0 - sag0), (cu + r + 0.3, -1.5 * t0, aw0 + (aw1 - aw0) * t0 - sag0),
                              (cu + r + 0.3, -1.5 * t1, aw0 + (aw1 - aw0) * t1 - sag1), (cu - r - 0.3, -1.5 * t1, aw0 + (aw1 - aw0) * t1 - sag1)])
-    du = (w + 0.6) / 12
-    for k in range(12 if moment == "A" else 0):                                                     # its valance, cut in scallops
-        u = cu - r - 0.3 + du * k
-        b.quad(M["awning"], [(u, -1.5, aw1), (u + du, -1.5, aw1), (u + du, -1.5, aw1 - 0.18), (u + du / 2, -1.5, aw1 - 0.26), (u, -1.5, aw1 - 0.18)])
+    if moment == "A":                                                                               # its valance, a plain hem
+        b.quad(M["awning"], [(cu - r - 0.3, -1.5, aw1), (cu + r + 0.3, -1.5, aw1), (cu + r + 0.3, -1.5, aw1 - 0.2), (cu - r - 0.3, -1.5, aw1 - 0.2)])
     for s in (-1, 1):
         b.tube(M["iron"], (cu + s * (r + 0.3), -1.5, aw1), (cu + s * (r + 0.3), 0.0, aw0 + 0.1), 0.012, n=5)
     kit.wall_lamp(b, M, house.w / 2 - 0.6, g)
 
 
 def store_front(b, M, house, arches, doors, rng, moment="A"):
-    """The boat store: plank doors at the back of a wide arch, a stone sill for the slip of the boats, a small door with a stone frame and pots beside it."""
+    """The boat store: plank doors of the trim at the back of a wide arch, a stone sill for the slip of the boats, a small door with a stone frame, pots
+    beside it and a board of the trim over the arch."""
     cu, w, spring = arches[0]
     r = w / 2
-    kit.plank_doors(b, M, M["store_door"], cu - r, cu + r, 0.40, 0.0, spring + r, rng)
-    kit.arch_ring(b, M, cu, w, spring, rng)
+    kit.plank_doors(b, M, M["trim"], cu - r, cu + r, 0.40, 0.0, spring + r, rng)
+    kit.arch_ring(b, dict(M, paint=M["tone"]), cu, w, spring, rng)
     b.box(M["stone"], cu - r - 0.1, cu + r + 0.1, -0.25, 0.4, -0.05, 0.04)
     du, dw, dh = doors[0]
-    b.box(M["door"], du - dw / 2, du + dw / 2, 0.34, 0.40, 0.0, dh)
+    b.box(M["trim"], du - dw / 2, du + dw / 2, 0.34, 0.40, 0.0, dh)
     for z0, z1 in ((0.2, 1.0), (1.15, dh - 0.15)):
-        b.box(M["door"], du - dw / 2 + 0.1, du + dw / 2 - 0.1, 0.31, 0.34, z0, z1)
+        b.box(M["trim"], du - dw / 2 + 0.1, du + dw / 2 - 0.1, 0.31, 0.34, z0, z1)
     for (u0, u1, z0, z1) in ((du - dw / 2 - 0.16, du - dw / 2, 0.0, dh + 0.16), (du + dw / 2, du + dw / 2 + 0.16, 0.0, dh + 0.16),
                              (du - dw / 2, du + dw / 2, dh, dh + 0.16)):
         b.box(M["stone"], u0, u1, -0.04, 0.0, z0, z1)
@@ -238,31 +241,55 @@ def store_front(b, M, house, arches, doors, rng, moment="A"):
     if moment == "A":
         kit.potted(b, M, du - dw / 2 - 0.45, -0.35, 0.0, rng, 0.24, None)
         kit.potted(b, M, du + dw / 2 + 0.35, -0.3, 0.0, rng, 0.18)
-    b.box(M["paint"], cu - r - 0.2, cu + r + 0.2, -0.02, 0.0, spring + r + 0.45, spring + r + 0.85)   # a painted board over the arch, for the store's name
+    b.box(M["trim"], cu - r - 0.2, cu + r + 0.2, -0.02, 0.0, spring + r + 0.45, spring + r + 0.85)    # a board over the arch, for the store's name
     kit.wall_lamp(b, M, cu + r + 0.5, house.ground_h)
 
 
 def bands(b, M, house):
-    """Painted bands: the base, a band at each floor and the stepped cornice, from end to end of the wall (up to the next house's wall, so that the row reads
-    as one mass); quoins only where a corner is free: on a shared wall none, or only above the lower neighbour's eave."""
+    """The trim of a front, of the wall's tone (6.12): the base, one band over the ground floor and a low cornice of two steps, from end to end of the wall
+    (up to the next house's wall, so that the row reads as one mass); quoins only where a corner is free: on a shared wall none, or only above the lower
+    neighbour's eave."""
     u0, u1, h = house.u0, house.u1, house.h
     b.box(M["base"], u0, u1, -0.03, 0.0, -0.3, 0.9)
-    for f in range(house.upper + 1):
-        z = house.ground_h + f * house.storey - 0.12
-        b.box(M["paint"], u0, u1, -0.02, 0.0, z, z + 0.22)
+    z = house.ground_h - 0.12
+    b.box(M["tone"], u0, u1, -0.02, 0.0, z, z + 0.22)
     for s, edge in ((-1, u0), (1, u1)):
         z, k = max(0.9, house.joined[s] + 0.3 if house.joined[s] else 0.9), 0
         while z < h - 0.6:                                                                          # quoins, long and short in turn
             reach = 0.42 if k % 2 == 0 else 0.28
-            b.box(M["paint"], min(edge, edge - s * reach), max(edge, edge - s * reach), -0.012, 0.0, z, z + 0.38)
+            b.box(M["tone"], min(edge, edge - s * reach), max(edge, edge - s * reach), -0.012, 0.0, z, z + 0.38)
             z += 0.42
             k += 1
-    kit.cornice(b, M, u1 - u0 + 0.02, h, centre=(u0 + u1) / 2)
+    kit.cornice(b, dict(M, paint=M["tone"]), u1 - u0 + 0.02, h, steps=((0.06, 0.10), (0.14, 0.08)), centre=(u0 + u1) / 2)
+
+
+def roof(b, M, u0, u1, h):
+    """The roof of a house as one soft mass (6.12): two slopes with the ridge along the front, each a slab over its underside with its edges all round,
+    a lighter cap along the ridge, and the gables under it of the wall. No tiles: the row's roofs are seen from the quay edge on, or from far."""
+    w, centre, t = u1 - u0 + 0.12, (u0 + u1) / 2, 0.10                   # t: how far a slope stands over its underside
+    a, c = centre - w / 2, centre + w / 2
+    slope = math.tan(PITCH)
+    rise = (D / 2 + OVERHANG) * slope
+    lift, drop = Vector((0, 0, t)), Vector((0, 0, 0.01))
+    for v_edge in (-OVERHANG, D + OVERHANG):
+        f = [Vector((a, v_edge, h)), Vector((c, v_edge, h)), Vector((c, D / 2, h + rise)), Vector((a, D / 2, h + rise))]
+        if v_edge > 0:
+            f.reverse()                                                    # counter-clockwise from above, so the top looks up
+        b.quad(M["roof"], [p + lift for p in f])
+        b.quad(M["roof_under"], [p - drop for p in reversed(f)])
+        for p, q in zip(f, f[1:] + f[:1]):                                 # each edge's face looks out
+            b.quad(M["roof"], [p - drop, q - drop, q + lift, p + lift])
+    top = h + rise + t
+    b.box(M["ridge"], a - 0.05, c + 0.05, D / 2 - 0.12, D / 2 + 0.12, top - 0.06, top + 0.08)
+    e = OVERHANG * slope                                                   # the gables: the wall from the eave's height up under the slopes
+    for u, s in ((u0, -1), (u1, 1)):
+        for pts in ([(u, 0.0, h), (u, D, h), (u, D, h + e), (u, 0.0, h + e)], [(u, 0.0, h + e), (u, D, h + e), (u, D / 2, h + rise), (u, D / 2, h + rise)]):
+            b.quad(M["wash"], pts if s > 0 else pts[::-1])                 # in this order a face looks to +u
 
 
 def build_house(M, house):
-    """A house of the row in both moments. B (twelve years after the storm, the house shut): the wash faded, the storm's line along the base, the
-    shutters shut or gone, no flowers, no vine, no laundry, the awning's cloth gone. The same rng draws the same openings and cornice in both."""
+    """A house of the row in both moments. B (twelve years after the storm, the house shut): the wash and the trim faded, the storm's line along the base,
+    the shutters shut or gone, no flowers, no vine, no laundry, the awning's cloth gone. The same rng draws the same openings in both."""
     for moment in ("A", "B"):
         rng = random.Random(house.seed)
         Mm = house_materials(M, house, moment)
@@ -283,12 +310,12 @@ def build_house(M, house):
             store_front(b, Mm, house, arches, doors, rng, moment)
         bands(b, Mm, house)
         if moment == "B":
-            b.box(Mm["base_tide"], house.u0, house.u1, -0.034, -0.03, 0.9, TIDE)                             # the storm's line, darker under it
+            b.box(Mm["base_tide"], house.u0, house.u1, -0.034, -0.03, 0.9, STORM)                            # the storm's line, darker under it
         h = house.h
-        kit.roof(b, Mm, house.u1 - house.u0 + 0.12, D, h, PITCH, OVERHANG, 0.07, rng, centre=(house.u0 + house.u1) / 2)
+        roof(b, Mm, house.u0, house.u1, h)
         cu = house.chimney_u
-        b.box(Mm["paint"], cu - 0.3, cu + 0.3, D * 0.6, D * 0.6 + 0.5, h, h + 2.5)                       # a chimney with a little roof of its own
-        b.box(Mm["tile_b"], cu - 0.4, cu + 0.4, D * 0.6 - 0.1, D * 0.6 + 0.6, h + 2.5, h + 2.58)
+        b.box(Mm["tone"], cu - 0.3, cu + 0.3, D * 0.6, D * 0.6 + 0.5, h, h + 2.5)                        # a chimney with a little roof of its own
+        b.box(Mm["ridge"], cu - 0.4, cu + 0.4, D * 0.6 - 0.1, D * 0.6 + 0.6, h + 2.5, h + 2.58)
         if house.joined[-1]:
             kit.downpipe(b, Mm, house.u0 + 0.06, h)                                                   # on the line of the shared wall: it hides the joint
         else:
@@ -306,13 +333,14 @@ def crown_line(A, side):
 
 
 def build_arch(M, A):
-    """A house on an arch over a lane (DESIGN 6.12): a block between its neighbours, the barrel vault through it, a painted ring and jambs of stone, a
-    string course over the crown, quoins on a corner that stands free over a lower neighbour, a terrace on top behind a parapet on the front, the back and
+    """A house on an arch over a lane (DESIGN 6.12): a block between its neighbours, the barrel vault through it, a ring of the wall's tone and jambs of
+    stone, a string course over the crown, quoins on a corner that stands free over a lower neighbour, a terrace on top behind a parapet on the front, the back and
     each side whose neighbour is lower than the top, pots on the parapet and a lantern hung in the vault. On a side whose neighbour is lower than the crown the
     block stands out over that roof as a pier (plan.ARCHES sides), from the neighbour's eave up, so it never lies in the plane of the neighbour's front. Heights over
     the sea (its frame is at 0)."""
     rng = random.Random(A.seed)
-    M = dict(M, wash=kit.flat("wash_" + A.way, A.wash), base=kit.flat("base_" + A.way, BASE))
+    tone = kit.flat("wash_tone_" + A.way, kit.lighter(A.wash))                                          # its trim, a step lighter than its wall
+    M = dict(M, wash=kit.flat("wash_" + A.way, A.wash), base=kit.flat("base_" + A.way, BASE), tone=tone)
     (w, hw), r, d, spring, top = (A.hw[-1], A.hw[1]), A.r, A.d, A.spring, A.top
     inner = r + plan.ARCH_OVERLAP                                                                      # the block between the neighbours' walls
     kit.cut_block(A.way + "_body", M["wash"], A.frame, -inner, inner, 0.0, d, plan.ARCH_ZBOT, top, kit.arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5),
@@ -324,22 +352,22 @@ def build_arch(M, A):
             b.box(M["wash"], u0, u1, -0.03, d, A.eaves[side], top)             # a hair proud of the front, over a walked roof's parapet
     wide = {side: A.hw[side] if crown_line(A, side) else inner for side in (-1, 1)}
     foot = PAD                                                                                         # the arch opens on the quay
-    kit.arch_ring(b, M, 0.0, A.gap, spring, rng, foot=foot + 1.2)
+    kit.arch_ring(b, dict(M, paint=tone), 0.0, A.gap, spring, rng, foot=foot + 1.2)
     for s_ in (-1, 1):                                                                                 # the jambs' foot of stone, where the lane wears them
         b.box(M["stone"], s_ * r - (0.3 if s_ > 0 else 0), s_ * r + (0.3 if s_ < 0 else 0), -0.03, 0.0, foot - 0.2, foot + 1.2)
     b.box(M["base"], -inner, inner, -0.03, 0.0, plan.ARCH_ZBOT, foot + 0.9)
     crown = spring + r
     if crown + 0.5 < top - 0.15:
-        b.box(M["paint"], -wide[-1], wide[1], -0.02, 0.0, crown + 0.32, crown + 0.5)                             # a string course over the crown, where there is room
+        b.box(tone, -wide[-1], wide[1], -0.02, 0.0, crown + 0.32, crown + 0.5)                             # a string course over the crown, where there is room
     for side in (-1, 1):
         z, k = A.eaves[side] + 0.3, 0
         while z < top - 0.4:                                                                           # quoins on a corner over a lower neighbour
             reach = 0.38 if k % 2 == 0 else 0.25
             edge = side * A.hw[side]
-            b.box(M["paint"], min(edge, edge - side * reach), max(edge, edge - side * reach), -0.012, 0.0, z, z + 0.36)
+            b.box(tone, min(edge, edge - side * reach), max(edge, edge - side * reach), -0.012, 0.0, z, z + 0.36)
             z += 0.4
             k += 1
-    kit.cornice(b, M, w + hw, top, steps=((0.08, 0.08), (0.14, 0.06), (0.20, 0.06)), centre=(hw - w) / 2)
+    kit.cornice(b, dict(M, paint=tone), w + hw, top, steps=((0.06, 0.10), (0.14, 0.08)), centre=(hw - w) / 2)
     par, ph = 0.2, 0.85                                                                                # the terrace: against a taller neighbour's wall no parapet
     walls = [(-w, hw, 0.0, par), (-w, hw, d - par, d)]
     walls += [(hw - par, hw, 0.0, d) if side > 0 else (-w, -w + par, 0.0, d) for side in (-1, 1) if A.eaves[side] < top]
