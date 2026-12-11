@@ -105,6 +105,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The sky as the main light: the shade lit by the sky's zenith, a denser navy sky in B, a darker horizon in A, the grade's white tints removed** (2026-12-11, DESIGN 6.3, 6.10, `render/LightingSettings.h` `SkyLightOf`, town file version 16)
 - **Small sharp lamp reflections: pools at the lamp's foot, narrow broken images on water and wet stone** (2026-12-11, DESIGN 6.6, 6.10, `[lighting] lamp_pool`, `wet_lamps`)
 - **The value plan in the light: a darker near town, a thick haze of distance and a low moonlit mist over the harbour, a weaker lantern on near stone** (2026-12-11, DESIGN 6.3, 6.10, `[lighting] mist_from`, `mist_depth`, `mist_light_a/b`, palette `fog`, `mist`)
+- **The camera's rules chosen on mock framings:** follow camera 4.0 m, 55 degrees, slightly down, rising when pulled in; framed shots at overlooks, the opening and landmarks, eased, the mouse hands back (2026-12-11, DESIGN 3.7)
 
 ### Why
 
