@@ -124,7 +124,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 
 ### Next
 
-- [Design](docs/DESIGN.md) 14: the look in order (Blender's copy of the light and the ink-line code removed, the harbour simplified to 6.12, the night sky, softness and grain, the lantern in A, the switch, the traveller); then the people, sounds and the short ending of Q1 (12), and an uncoached play of the slice.
+- [Design](docs/DESIGN.md) 12 and 14: the harbour slice first (the stations and the short ending of Q1, the people and their talk, the rooms of the rewards, the ground of the quay), then the rest of the look, the people, sounds, and an uncoached play of the slice.
 
 ### Risk
 

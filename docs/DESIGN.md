@@ -561,12 +561,13 @@ The body's numbers are in `config/default.ini`; the furthest jump is measured by
 
 Done: the island on paper with its checks, blocked out whole with every place reached by the solver and the real body; the switch tied to the lantern, big things on slots and the ledger in the game with P1 to P3, the first minute and Japanese text (2026-12-06); the hand-made harbour: the quay row, the office, the sea gate and the heap (2026-12-07), the lock keeper's hut (2026-12-11); crates gripped and moved by hand; Debug and Release builds with MSVC, timed on the tested laptop (2026-12-08); the traveller as a VRoid character skinned on the GPU with clips, states and foot IK, its light and contact shadow; the float picture with one last grade, bloom, lamp halos and glints on the water (2026-12-10/11); the look from the root and the follow camera (2026-12-11).
 
-Next (decided 2026-12-11), the look first, then the harbour slice (8.1), each step judged on a picture or played before the next:
+Next (decided 2026-12-11; reordered by the author the same day: the slice is the body of the portfolio, so it is made whole and playable before the rest of the look), each step judged on a picture or played before the next:
 
-1. **The look** (6.10, done to its step 6 on 2026-12-11; the follow camera built): what is left, in the order of 14, with the harbour simplified to 6.12.
-2. **The people** (6.7, 9): the traveller's clothes and calmer motion; the people of the island modelled and moving, turning, gesturing and speaking in their own voice; the push pose.
-3. **Sounds** (10.8): the switch, a refusal, a placed thing, a found clue.
-4. **The short ending of Q1**, and the first picture at the final look on the quay: the quay in B at the first frame, the first page of the portfolio.
+1. **The harbour slice** (8.1): its steps in the order of 14 "The harbour slice".
+2. **The look** (6.10): what is left, in the order of 14.
+3. **The people** (6.7, 9): the traveller's clothes and calmer motion; the people of the island modelled and moving, turning, gesturing and speaking in their own voice; the push pose.
+4. **Sounds** (10.8): the switch, a refusal, a placed thing, a found clue.
+5. **The first picture at the final look on the quay:** the quay in B at the first frame, the first page of the portfolio.
 
 Then a new player plays the slice uncoached, and only then: Q2 (the market by hand), the finale, Q3, the look of the other districts, the films.
 
@@ -583,6 +584,13 @@ The section number is kept so that references to 14 stay right.
 ## 14. Open
 
 Decided points live in their sections; this list holds only what is still to decide or to build.
+
+**The harbour slice, in this order** (decided with the author 2026-12-11, before the rest of the look; each step a session of its own, judged on a picture or a paper check before code):
+
+1. **The stations read and Q1 ends:** walk T0 to T3, P1 to P3 and Q1 as a new player, without markers, and list what does not say what to do (10.6); the short ending of Q1 (the gate opens, B after: the Alba at her berth, a lamp in his window); the station props of B from the ledger where a station needs it (KI-19).
+2. **The people of the slice and their talk** (3.11, 6.7): the lock keeper, the woman of the quay and the boatman; talk by entries with conditions and a card over the head, in place of one baked line each.
+3. **The rooms of the rewards:** the office (its ground floor and the upper room of T2) and the net loft of P1 made by hand as small scenes, each clue the focus of its room; the hut's room is the model.
+4. **The ground of the quay:** paving laid by hand where the eye is (worn paths, kerbs, bollards, a gutter), puddles and the storm's wrack in B; fewer ground triangles away from the ways (KI-47).
 
 **The look, in this order** (decided with the author 2026-12-11: each point is a step of its own, judged on a picture of the game before it is built):
 
