@@ -1,7 +1,8 @@
 """The lock keeper's hut (DESIGN 8.1 P3, 8.2; island/solids/hut.py), beside the sea gate: one room of lime-washed walls on a plinth of rubble under a hip
 roof, its door on the east side up two steps, a window by the door toward the pier and two toward the gate. A plain volume (DESIGN 6.12): the walls one
-colour, the roof four smooth slopes of one middle value, the windows a hole with a stone sill, flat plank shutters of a muted colour on the two south ones;
-the detail is at the door, at the eye's height (its frame, the step, the lamp).
+colour, the roof four smooth slopes of one middle value, the windows a hole with a stone sill; quiet trim of the wall's tone a step lighter (quoins, the
+frames of the windows and the door), and one contrast of hue, a grey blue, on the shutters of the two south windows and the door; the detail is at the
+door, at the eye's height (its frame, the step, the lamp).
 Inside, the room of a man who lives alone at his work: his bed along the west wall, the stove and its flue in the north-east corner, the tide table
 over the bed, a coil of rope and his oilskin on pegs, the high shelf on the north wall (P3); his table and supper are a prop of the finds.
 
@@ -37,7 +38,10 @@ RUBBLE = {"A": (0.56, 0.52, 0.46), "B": (0.46, 0.43, 0.38)}     # the plinth; in
 ROOF = {"A": (0.68, 0.45, 0.35), "B": (0.58, 0.45, 0.39)}       # terracotta of a middle value, one mass (6.12); in B weathered
 ROOF_UNDER = (0.58, 0.42, 0.34)                                  # the underside of the eave, a little darker than the slopes, not the darkest thing
 RIDGE = (0.74, 0.54, 0.44)                                       # the ridge's caps, a little lighter: the one line on the roof
-SHUTTER = {"A": (0.52, 0.58, 0.55), "B": (0.50, 0.52, 0.50)}    # a grey sage near the wall's value (6.12: muted, not the row's green)
+TRIM = (0.42, 0.54, 0.62)                                        # the one contrast of hue: a grey blue across from the warm lime, about 0.2 under its value (6.12);
+                                                                 # one colour for both moments, as on the row: the palette fits B from it
+FRAME = 0.08                                                     # the flat frame round a window, of the wall's tone
+QUOIN = (0.36, 0.22, 0.30)                                       # the quoins: the long and the short reach from a corner, the height of one
 TIMBER = (0.46, 0.35, 0.25)
 TIMBER_B = (0.30, 0.27, 0.24)                                    # the floor and the bed of B, soaked and dried twelve years
 RUST = (0.36, 0.20, 0.12)
@@ -65,11 +69,11 @@ def openings(name):
 
 
 def materials(M, moment):
-    """The hut's own: its wash, the plinth, the roof, the shutters, timber dry or soaked, rust, cloth, paper and the lit glass of B."""
+    """The hut's own: its wash and the tone of its trim (painted as the wall: wash_), the plinth, the roof, the contrast of hue (trim_), timber dry or soaked, rust, cloth, paper and the lit glass of B."""
     s = moment
-    return dict(M, wash=kit.flat("wash_hut_" + s, WASH[s]), rubble=kit.flat("rubble_hut_" + s, RUBBLE[s]),
+    return dict(M, wash=kit.flat("wash_hut_" + s, WASH[s]), tone=kit.flat("wash_hut_tone_" + s, kit.lighter(WASH[s])), rubble=kit.flat("rubble_hut_" + s, RUBBLE[s]),
                 roof=kit.flat("tile_hut_" + s, ROOF[s]), roof_under=kit.flat("roof_under_hut", ROOF_UNDER, both=True), ridge=kit.flat("tile_hut_ridge", RIDGE),
-                shutter=kit.flat("shutter_hut_" + s, SHUTTER[s]),
+                trim=kit.flat("trim_hut_" + s, TRIM),
                 timber=kit.flat("timber_hut_" + s, TIMBER if s == "A" else TIMBER_B), rust=kit.flat("iron_hut_rust_" + s, RUST),
                 blanket=kit.flat("cloth_hut_blanket", BLANKET), oilskin=kit.flat("cloth_hut_oilskin", OILSKIN),
                 chart=kit.flat("cloth_hut_chart_" + s, CHART[s]), rope_b=kit.flat("rope_hut_" + s, ROPE_B),
@@ -103,17 +107,19 @@ def plinth(b, Mm, half, door):
 
 
 def window(b, Mm, u, z, w, h, reveal, state):
-    """A window: its glass at the back of the hole parted in four by a plain casing, a stone sill, and two flat plank leaves (`state` 'open' folded back
-    on the wall, 'shut' in the hole, or None)."""
+    """A window: its glass at the back of the hole parted in four by a plain casing, a stone sill, a flat frame of the wall's tone, and two flat plank
+    leaves (`state` 'open' folded back on the wall, 'shut' in the hole, or None)."""
     b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
     b.box(Mm["casing"], u - 0.03, u + 0.03, reveal - 0.06, reveal - 0.02, z, z + h)
     b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.6 - 0.03, z + h * 0.6 + 0.03)
     b.box(Mm["stone"], u - w / 2 - 0.08, u + w / 2 + 0.08, -0.07, reveal, z - 0.07, z)
+    for (u0, u1, z0, z1) in ((u - w / 2 - FRAME, u - w / 2, z, z + h), (u + w / 2, u + w / 2 + FRAME, z, z + h), (u - w / 2 - FRAME, u + w / 2 + FRAME, z + h, z + h + FRAME)):
+        b.box(Mm["tone"], u0, u1, -0.008, 0.0, z0, z1)
     for side in (-1, 1):
         if state == "open":
-            b.box(Mm["shutter"], *sorted((u + side * w / 2, u + side * w)), -0.05, -0.01, z, z + h)
+            b.box(Mm["trim"], *sorted((u + side * (w / 2 + FRAME), u + side * (w + FRAME))), -0.05, -0.01, z, z + h)
         elif state == "shut":
-            b.box(Mm["shutter"], *sorted((u, u + side * w / 2)), reveal - 0.12, reveal - 0.08, z, z + h)
+            b.box(Mm["trim"], *sorted((u, u + side * w / 2)), reveal - 0.12, reveal - 0.08, z, z + h)
 
 
 def door_lamp(b, Mm, u, g):
@@ -125,8 +131,8 @@ def door_lamp(b, Mm, u, g):
 
 
 def faces(Mm, moment, rng, reveal):
-    """Each wall's face: the plinth, the windows (shutters on the south ones only: the east one, lit in B, stays clear), the storm's line in B, and
-    at the door its frame, sill, step, lamp and leaf."""
+    """Each wall's face: the plinth, the windows (shutters on the south ones only: the east one, lit in B, stays clear), the quoins at its two corners,
+    the storm's line in B, and at the door its frame, sill, step, lamp and leaf."""
     for name, frame in frames().items():
         b = kit.Builder(frame)
         half = HALF if name in ("south", "north") else D / 2
@@ -138,6 +144,13 @@ def faces(Mm, moment, rng, reveal):
             else:
                 state = "open" if moment == "A" else ("shut" if k == 0 else None)     # B: one shut, one gone
             window(b, dict(Mm, glass=Mm["lit"]) if moment == "B" else Mm, u, z, w, h, reveal, state)
+        for s in (-1, 1):                                                                          # the quoins, long and short in turn, plinth to eave
+            z, k = FLOOR + H["plinth"] + 0.04, 0
+            while z + QUOIN[2] < EAVE - 0.1:
+                reach = QUOIN[k % 2]
+                b.box(Mm["tone"], min(s * half, s * (half - reach)), max(s * half, s * (half - reach)), -0.012, 0.0, z, z + QUOIN[2])
+                z += QUOIN[2] + 0.04
+                k += 1
         if moment == "B":
             spans = [(-half, door[0]), (door[1], half)] if door else [(-half, half)]
             for a, c in spans:                                                                     # over the plinth a band of damp, its top a little uneven
@@ -156,12 +169,12 @@ def faces(Mm, moment, rng, reveal):
             b.box(Mm["stone"], d0 - 0.05, d1 + 0.05, -0.04, W, FLOOR - 0.04, FLOOR + 0.01)                              # the worn sill of the door
             top = FLOOR + H["door_h"]
             for (u0, u1, zz0, zz1) in ((d0 - 0.14, d0, FLOOR, top), (d1, d1 + 0.14, FLOOR, top), (d0 - 0.14, d1 + 0.14, top, top + 0.14)):
-                b.box(Mm["paint"], u0, u1, -0.008, 0.0, zz0, zz1)
+                b.box(Mm["tone"], u0, u1, -0.008, 0.0, zz0, zz1)
             lv, _out, lz = H["lamp"]
             door_lamp(b, Mm, lv - D / 2, FLOOR + lz)
             if moment == "A":                                                                      # the door open, swung in against the north jamb
                 leaf = Matrix.Translation((d1 - 0.03, W + (d1 - d0) / 2 - 0.02, FLOOR + H["door_h"] / 2)) @ Matrix.Rotation(math.pi / 2, 4, "Z")
-                b.cube(Mm["door"], leaf, (d1 - d0 - 0.04, 0.05, H["door_h"] - 0.04))
+                b.cube(Mm["trim"], leaf, (d1 - d0 - 0.04, 0.05, H["door_h"] - 0.04))
             else:                                                                                  # ajar, its paint gone, hanging a little
                 turn, L = 0.9, d1 - d0 - 0.06                                                     # swung in from its hinge on the north jamb
                 leaf = (Matrix.Translation((d1 - math.cos(turn) * L / 2, W + 0.03 + math.sin(turn) * L / 2, FLOOR + H["door_h"] / 2 - 0.02))
@@ -278,7 +291,7 @@ def room(b, Mm, moment, rng):
 
 
 def build(M, reveal, frame_w):
-    """Both moments of the hut (`frame_w`, the row's painted window frame, is not used: the hut's windows have none, 6.12)."""
+    """Both moments of the hut (`frame_w`, the row's painted window frame, is not used: the hut's frames are its own, of the wall's tone)."""
     rng = random.Random(71)
     for moment in ("A", "B"):
         Mm = materials(M, moment)
