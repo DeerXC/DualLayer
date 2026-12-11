@@ -108,6 +108,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The camera's rules chosen on mock framings:** follow camera 4.0 m, 55 degrees, slightly down, rising when pulled in; framed shots at overlooks, the opening and landmarks, eased, the mouse hands back (2026-12-11, DESIGN 3.7)
 - **The follow camera: 4.0 m, 55 degrees, the head under the centre by a lifted orbit centre, swung up and widened toward 70 where a wall pulls it in** (2026-12-11, DESIGN 3.7, `scene/FollowCamera.h`, `[camera]`)
 - **The lock keeper's hut by hand: its solids from spec.HUT (a true hip roof, a bed and a stove, a window by the door toward the pier), lime wash on rubble, a lived-in room that keeps P3's tide line** (2026-12-11, DESIGN 8.1, `island/solids/hut.py`, `art/harbour/hut.py`)
+- **Documents cut to the decisions: buildings as plain volumes after the key frame, one palette a moment for every district, pieces judged in the game's picture, the open points as an ordered list** (2026-12-11, DESIGN 3.7, 6.5, 6.7-6.10, 6.12, 12, 14)
 
 ### Why
 
@@ -117,7 +118,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 
 ### Next
 
-- [Design](docs/DESIGN.md) 12: the look from the root (a target key frame first), the people, sounds, the short ending of Q1; then an uncoached play of the harbour slice.
+- [Design](docs/DESIGN.md) 14: the look in order (Blender's copy of the light and the ink-line code removed, the harbour simplified to 6.12, the night sky, softness and grain, the lantern in A, the switch, the traveller); then the people, sounds and the short ending of Q1 (12), and an uncoached play of the slice.
 
 ### Risk
 
