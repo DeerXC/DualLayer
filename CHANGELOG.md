@@ -115,6 +115,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The quay row simplified (the row, the houses on the arches, the walked houses and the sheds): trim of the wall's tone, one band, smooth roofs, each house its own contrast of hue, plain awnings; the office's window shared through the kit** (2026-12-11, DESIGN 6.12, 8.1, `art/harbour/look.py`, `second.py`, `kit.py`)
 - **The look's item 3 closed: the hut gets quiet trim of the wall's tone and a grey blue at its shutters and door; B keeps the general chroma cap for trim (0.05 and 0.08 tried, a few levels at most); the corner ruin's storm line is the harbour's** (2026-12-11, DESIGN 6.12, 8.1, 14, `art/harbour/hut.py`, `second.py`)
 - **The storm's line of B on every standing front of the second street: the walked house and the first shed of both moments, the standing end of the second shed's ruin; the ruins' band 0.9 to 1.25 m over the quay as on the row** (2026-12-11, DESIGN 6.12, `art/harbour/second.py` storm_line)
+- **The harbour slice step 1: P1's planks apart, T3's lost end as the ledger leaves it (tarred bents stand), T2's grip with larger rings and the crate's stone, the ending of Q1 (the turn to B, a framed shot from the town file, version 17, and his south windows lit)** (2026-12-11, DESIGN 8.1, 8.2, 3.7, 14, `scene/FramedShot.h`)
 
 ### Why
 
@@ -157,7 +158,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 | KI-29 | The feel of the body and the figure are tuned from the author's play only. | Tune `[player]` after an uncoached play (E-38 in [Build](docs/BUILD.md)). |
 | KI-23 | The rain's last pass (sea, rills) has not been judged by eye since B became the clear night after the rain. | Play E-37 and tune `[rain]`. |
 | KI-17 | Shadows, lamps, the first frame and the map are tuned from the author's play only. | Play E-1, E-21, E-22 in an uncoached play and tune `[lighting]`. |
-| KI-19 | B is written by hand in the town file instead of computed by the ledger. | Big things on slots now follow the ledger (`Carry`); the props and things of B are still written by hand. Move them to slots where a puzzle needs it. |
+| KI-19 | B is written by hand in the town file instead of computed by the ledger. | Big things on slots now follow the ledger (`Carry`); the lost end of the pier (T3) is drawn by the stuff of its parts and held to the ledger by a test of the map tool; the other props and things of B are still written by hand. Move them where a puzzle needs it. |
 | KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |
 | KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
