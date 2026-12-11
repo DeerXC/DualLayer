@@ -52,7 +52,7 @@ def things(walls):
     stop = (*crate_xy(spec.CRATE['stop_x']), HEAD)
     head = (*crate_xy(spec.CRATE['head_x']), HEAD)                   # pushed by hand along the quay to the stop
     out = [dict(name='crate', verb='push', handle=(head[0], head[1], QUAY_Z + 1.0), item='', after='', text='THE CRATE RIDES THE OLD CRADLE ALONG THE QUAY.',
-                boxes=[(0, A, 'crate', head, half, 0.0, 'crate'), (0, B, 'stone', head, half, 0.0), (1, A, 'crate', stop, half, 0.0, 'crate'), (1, B, 'stone', stop, half, 0.0)])]
+                boxes=[(0, A, 'crate', head, half, 0.0, 'crate'), (0, B, 'stone', head, half, 0.0, 'ballast'), (1, A, 'crate', stop, half, 0.0, 'crate'), (1, B, 'stone', stop, half, 0.0, 'ballast')])]
     d0, d1, y0, y1 = O['desk']
     paper = (0.5 * (d0 + d1), O['y0'] + 0.5 * (y0 + y1), QUAY_Z + O['desk_h'] + 0.03)
     out.append(dict(name='crew list', verb='take', handle=(paper[0], paper[1], QUAY_Z + 1.0), item='crew list', after='',

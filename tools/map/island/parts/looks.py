@@ -419,6 +419,27 @@ def stone_block(h):
     return out
 
 
+def ballast(h):
+    """The stone of the ballast crate in B (DESIGN 3.9, a heap: the box has rotted, the stone stays): rubble packed in the crate's shape, its stones of a few
+    tones, and the crate's two iron bands, rusted, still round it, so that it reads as what was left of the crate of A. The whole look lies inside the box (it is solid)."""
+    hu, hv, hw = h
+    out = [(CUBE, (0.0, 0.0, 0.0), (2 * hu - 0.1, 2 * hv - 0.1, 2 * hw - 0.1), 0.0, 0.0, (0.40, 0.38, 0.35), 0.0)]   # the packed core, dark between the stones
+    tones = ((0.74, 0.70, 0.62), (0.62, 0.60, 0.56), (0.80, 0.76, 0.66), (0.56, 0.52, 0.47))
+    k = 0
+    for w in (-0.72, -0.24, 0.24, 0.72):                                # four courses of four stones of uneven size, each a little turned; a turned stone's
+        for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):             # corner stays inside the bands (at most 0.75 of the half, turned 0.2)
+            size = (hu * (0.75 - 0.10 * (k % 3)), hv * (0.72 - 0.08 * (k % 2)), hw * (0.42 - 0.06 * ((k + 1) % 3)))
+            lift = 0.04 * ((k * 5) % 3 - 1)
+            out.append((CUBE, (su * hu * 0.5, sv * hv * 0.5, w * hw + lift), size, 0.1 * ((k * 7) % 5 - 2), 0.0, tones[k % 4], 0.0))
+            k += 1
+    rust = (0.62, 0.30, 0.12)                                           # a warm rust, so that it still reads as iron under the moon
+    for w in (-0.48, 0.48):                                             # the two iron bands round it, on the four faces, outside every stone
+        for su in (-1, 1):
+            out.append((CUBE, (su * (hu - 0.015), 0.0, w * hw), (0.03, 2 * hv, 0.09), 0.0, 0.0, rust, 0.0))
+            out.append((CUBE, (0.0, su * (hv - 0.015), w * hw), (2 * hu, 0.03, 0.09), 0.0, 0.0, rust, 0.0))
+    return out
+
+
 def apple_crate(h):
     """A crate of the fair, its top row of apples showing over the boards."""
     hu, hv, hw = h
@@ -518,7 +539,7 @@ def papers_box(h):
 LOOKS = {'crate': crate, 'crew list': crew_list, 'carving': carving, 'plaque': plaque, 'name board': name_board, 'book stand': book_stand,
          'logbook': book_shut((0.28, 0.20, 0.14)), 'diary': book_shut((0.22, 0.26, 0.20), 0.16, 0.22, strap=True), 'letter': letter, 'stub': stub, 'note': note,
          'rope': rope, 'den': den, 'paper lantern': paper_lantern, 'hatch': hatch, 'portcullis': portcullis, 'weight': weight, 'chain': chain, 'keeper': keeper, 'mast': mast, 'hull': hull,
-         'cabin': cabin, 'stone block': stone_block, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
+         'cabin': cabin, 'stone block': stone_block, 'ballast': ballast, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
          'cleat': cleat, 'wheel': wheel, 'cap stone': cap_stone, 'plank raw': plank((0.74, 0.62, 0.46), (0.56, 0.44, 0.30)),
          'plank tarred': plank((0.10, 0.09, 0.08), (0.20, 0.18, 0.16)), 'olive pot': olive_pot, 'papers box': papers_box, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
 
