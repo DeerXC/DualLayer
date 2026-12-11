@@ -104,7 +104,7 @@ def first_frame():
     """(yaw, pitch) of the first frame: between the bearing of the wreck and that of the lighthouse, looking a little up (docs/DESIGN.md 10.6)."""
     sx, sy, _sz = spec.FIRST_FRAME
     (lx, ly), (wx, wy) = spec.LIGHTHOUSE, spec.WRECK_XY
-    return 0.5 * (math.atan2(wx - sx, wy - sy) + math.atan2(lx - sx, ly - sy)), 0.36
+    return 0.5 * (math.atan2(wx - sx, wy - sy) + math.atan2(lx - sx, ly - sy)), spec.FIRST_FRAME_PITCH
 
 
 def make_town():

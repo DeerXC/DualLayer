@@ -175,6 +175,7 @@
     <ClInclude Include="src\scene\Notebook.h" />
     <ClInclude Include="src\scene\Camera.h" />
     <ClInclude Include="src\scene\Player.h" />
+    <ClInclude Include="src\scene\FollowCamera.h" />
     <ClInclude Include="src\scene\TownPlayer.h" />
     <ClInclude Include="src\scene\Moments.h" />
     <ClInclude Include="src\scene\Prompts.h" />

@@ -1,4 +1,4 @@
-// test_firstminute.cpp - the first minute of the game, proved on the harbour (no window, no GPU). Reads data/town.dlt
+﻿// test_firstminute.cpp - the first minute of the game, proved on the harbour (no window, no GPU). Reads data/town.dlt
 // (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_firstminute.cpp -o test_firstminute
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only firstminute
@@ -6,9 +6,9 @@
 // dark lighthouse at the top of the island, in sight from the first frame, with the mast of the Alba outside the sea gate and the heap
 // of wreck across the quay (T0). There is no marker: nothing is "the next thing to do" (3.4); the embers of the lantern help only after 30 s
 // without progress (10.3). What is checked:
-//   1. the rays: from the camera of the first frame, and from the eye, the top of the lighthouse and the mast of the wreck are seen
+//   1. the rays: from the camera of the first frame, and from the eye, the shaft of the lighthouse and the mast of the wreck are seen
 //      (nothing of the town in the way) in B, where the game starts, and the lighthouse in A too; the heap is seen in B
-//   2. the first frame: the lighthouse, the mast and the heap are inside the picture for the lens of the game (70 degrees) on the screens
+//   2. the first frame: the shaft of the lighthouse (inside the frame), the mast and the heap (8 % in from its edge) are inside the picture for the lens of the game ([camera] fov_deg) on the screens
 //      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
 //   3. the help: for the first 20 s the embers stand upright and calm; the goal is a mark to read that is there from the start (never an act,
 //      never the Alba's log, which comes after the gate); stuck for two minutes the embers lean toward it; the prompt of TAB is offered after
@@ -20,6 +20,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "scene/FollowCamera.h"
 #include "scene/Guidance.h"
 #include "scene/Prompts.h"
 #include "scene/Things.h"
@@ -98,28 +99,41 @@ bool Blocked(const town::TriMesh& mesh, const Vec3& from, const Vec3& to)
     return hit;
 }
 
-/// The camera of the first frame: the pivot over the body, and the camera behind it along the view, as far as nothing
-/// is in the way (app/TownSession.cpp PlaceEye).
+/// The camera of the first frame: the follow camera settled, as app/TownSession.cpp PlaceEye places it with the numbers of
+/// [camera] (scene/FollowCamera.h): the orbit centre over the pivot, the boom swung up and the lens widened as far as a
+/// wall pulls it in, the camera behind the centre as far as nothing is in the way.
 struct View
 {
     Vec3 eye;    ///< the eye of the body
+    Vec3 pivot;  ///< the middle of the head, which the camera orbits
     Vec3 camera; ///< the camera
     float yaw = 0.0f;
-    float pitch = 0.0f;
+    float pitch = 0.0f;  ///< the camera's own pitch (the player's, swung down when pulled in)
+    float fov = 55.0f;   ///< UNITS: degrees, vertical: the lens of this view
 };
 
 View FirstFrame(const Meshes& m)
 {
     const town::TownData& t = Town();
+    const dl::follow::Settings s;
     View v;
     v.yaw = t.spawnYaw;
-    v.pitch = std::clamp(t.spawnPitch, -0.90f, 0.38f);
+    const float playerPitch = std::clamp(t.spawnPitch, s.pitchMin, s.pitchMax);
     v.eye = {t.spawn.x, t.spawn.y + dl::Player().GetSettings().eyeHeight, t.spawn.z};
-    const Vec3 pivot{v.eye.x, v.eye.y - 0.20f, v.eye.z};
-    const float cp = std::cos(v.pitch);
-    const Vec3 forward{std::sin(v.yaw) * cp, std::sin(v.pitch), std::cos(v.yaw) * cp};
-    const float clear = town::CameraClearDistance(m.moments, pivot, forward, 3.8f, t.startLayer, false);
-    v.camera = town::Along(pivot, forward, -clear);
+    v.pivot = {v.eye.x, v.eye.y - s.pivotDrop, v.eye.z};
+    const Vec3 level{v.pivot.x, v.pivot.y + dl::follow::Lift(s, s.distance, s.fovDeg), v.pivot.z};
+    const float pull = dl::follow::Pull(
+        s, town::CameraClearDistance(m.moments, level, dl::follow::Forward(v.yaw, playerPitch), s.distance, t.startLayer, false));
+    v.fov = dl::follow::FovDeg(s, pull);
+    v.pitch = dl::follow::ViewPitch(s, playerPitch, pull);
+    const Vec3 forward = dl::follow::Forward(v.yaw, v.pitch);
+    float boom = s.distance;
+    for (int pass = 0; pass < 2; ++pass) // the lift follows the boom, the boom the lift: twice is settled to a millimetre
+    {
+        const Vec3 centre{v.pivot.x, v.pivot.y + dl::follow::Lift(s, boom, v.fov), v.pivot.z};
+        boom = town::CameraClearDistance(m.moments, centre, forward, s.distance, t.startLayer, false);
+        v.camera = town::Along(centre, forward, -boom);
+    }
     return v;
 }
 
@@ -152,11 +166,13 @@ Vec3 Toward(const Vec3& from, const Vec3& p, float by)
     return {p.x + d.x / length * by, p.y + d.y / length * by, p.z + d.z / length * by};
 }
 
-/// A point on the south face of the shaft of the lighthouse, 0.1 m out from it, under its gallery (tools/map/island/spec.py LIGHTHOUSE and LIGHT): the shaft is what the first frame
-/// shows. (The lantern at the top is hidden from the harbour below by its own gallery: from 46 degrees the line to its tip passes through the glass.)
-Vec3 LighthouseTop()
+/// A point on the south face of the shaft of the lighthouse, 0.1 m out from it, the highest that the follow camera's 55 degrees shows over the roofs
+/// (tools/map/island/spec.py LIGHTHOUSE and LIGHT: the door at 34 m, the lamp room at 52.4 m): the shaft is what the first frame shows. (The
+/// lantern at the top is hidden from the harbour below by its own gallery; the whole tower, near the top edge, is for the framed shot of the
+/// opening, docs/DESIGN.md 3.7, decided with the author 2026-12-11.)
+Vec3 LighthouseShaft()
 {
-    return {-4.0f, 50.5f, 14.0f - 3.2f};
+    return {-4.0f, 43.5f, 14.0f - 3.2f};
 }
 
 /// The mast of the Alba: the tall thin box of B that stands outside the sea gate before Q1.
@@ -209,10 +225,10 @@ void TestRays()
                 static_cast<double>(v.pitch), static_cast<double>(v.eye.x), static_cast<double>(v.eye.y),
                 static_cast<double>(v.eye.z), static_cast<double>(v.camera.x), static_cast<double>(v.camera.y),
                 static_cast<double>(v.camera.z));
-    const Vec3 lighthouse = LighthouseTop();
+    const Vec3 lighthouse = LighthouseShaft();
     const Vec3 mast = MastTop();
     const Vec3 heap = HeapMiddle();
-    CHECK(lighthouse.y > 50.0f && mast.y > 4.0f && heap.y > 2.0f);
+    CHECK(lighthouse.y > 40.0f && mast.y > 4.0f && heap.y > 2.0f);
     for (const town::TriMesh* mesh : {&m.a, &m.b})
     {
         CHECK(!Blocked(*mesh, v.camera, Toward(v.camera, lighthouse, 0.2f)) && !Blocked(*mesh, v.eye, Toward(v.eye, lighthouse, 0.2f)));
@@ -229,20 +245,24 @@ void TestFirstFrame()
     CHECK(t.spawnYaw < 0.0f && t.spawnYaw > -1.8f && t.spawnPitch > 0.05f && t.spawnPitch < 0.38f);
     // the figure is drawn only when the camera stands 0.85 m or more behind the body (app/TownSession.cpp
     // BuildDrawTable): the first frame shows the child
-    const Vec3 back = tri::Sub(v.camera, Vec3{v.eye.x, v.eye.y - 0.20f, v.eye.z});
+    const Vec3 back = tri::Sub(v.camera, v.pivot);
     const float boom = std::sqrt(tri::Dot(back, back));
     CHECK(boom >= 0.85f);
-    const Vec3 wanted[3] = {LighthouseTop(), MastTop(), HeapMiddle()};
+    const Vec3 wanted[3] = {LighthouseShaft(), MastTop(), HeapMiddle()};
     float worst = 0.0f;
     int outside = 0;
-    for (const auto& [fov, aspect] : {std::pair<float, float>{70.0f, 16.0f / 9.0f}, {70.0f, 16.0f / 10.0f}, {90.0f, 16.0f / 9.0f},
+    for (const auto& [fov, aspect] : {std::pair<float, float>{v.fov, 16.0f / 9.0f}, {v.fov, 16.0f / 10.0f}, {90.0f, 16.0f / 9.0f},
                                        {90.0f, 16.0f / 10.0f}, {90.0f, 4.0f / 3.0f}})
     {
-        for (const Vec3& p : wanted)
+        for (int k = 0; k < 3; ++k)
         {
+            const Vec3& p = wanted[k];
+            // a margin of 8 % of the half, but the shaft of the lighthouse only inside the frame: over the roofs it is seen just
+            // under the top edge
+            const float edge = k == 0 ? 1.0f : 0.92f;
             float x = 0.0f;
             float y = 0.0f;
-            const bool in = Project(v, p, fov, aspect, x, y) && std::fabs(x) <= 0.92f && std::fabs(y) <= 0.92f;
+            const bool in = Project(v, p, fov, aspect, x, y) && std::fabs(x) <= edge && std::fabs(y) <= edge;
             if (!in)
             {
                 std::printf("  outside: lens %.0f aspect %.2f point %.1f %.1f %.1f (%.2f %.2f)\n", static_cast<double>(fov),
@@ -388,7 +408,7 @@ void TestFirstVoice()
     CHECK(!Blocked(m.b, v.eye, Toward(v.eye, window, 0.1f)) && !Blocked(m.b, v.camera, Toward(v.camera, window, 0.1f)));
     float x = 0.0f;
     float y = 0.0f;
-    CHECK(Project(v, window, 70.0f, 16.0f / 9.0f, x, y) && std::fabs(x) <= 0.92f && std::fabs(y) <= 0.92f);
+    CHECK(Project(v, window, v.fov, 16.0f / 9.0f, x, y) && std::fabs(x) <= 0.92f && std::fabs(y) <= 0.92f);
     std::printf("  the boatman %.1f m from the start; the hut window at %.1f %.1f %.1f, in the picture at %.2f %.2f\n",
                 static_cast<double>(std::sqrt(dx * dx + dz * dz)), static_cast<double>(window.x),
                 static_cast<double>(window.y), static_cast<double>(window.z), static_cast<double>(x),

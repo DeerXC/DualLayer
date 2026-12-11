@@ -106,6 +106,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Small sharp lamp reflections: pools at the lamp's foot, narrow broken images on water and wet stone** (2026-12-11, DESIGN 6.6, 6.10, `[lighting] lamp_pool`, `wet_lamps`)
 - **The value plan in the light: a darker near town, a thick haze of distance and a low moonlit mist over the harbour, a weaker lantern on near stone** (2026-12-11, DESIGN 6.3, 6.10, `[lighting] mist_from`, `mist_depth`, `mist_light_a/b`, palette `fog`, `mist`)
 - **The camera's rules chosen on mock framings:** follow camera 4.0 m, 55 degrees, slightly down, rising when pulled in; framed shots at overlooks, the opening and landmarks, eased, the mouse hands back (2026-12-11, DESIGN 3.7)
+- **The follow camera: 4.0 m, 55 degrees, the head under the centre by a lifted orbit centre, swung up and widened toward 70 where a wall pulls it in** (2026-12-11, DESIGN 3.7, `scene/FollowCamera.h`, `[camera]`)
 
 ### Why
 

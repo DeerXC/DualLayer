@@ -1,10 +1,13 @@
 // test_camera.cpp - tests of the camera maths and of the height at which the third-person camera holds its eye (no
 // window, no GPU).
 //   g++ -std=c++20 -Wall -Wextra -I src tests/test_camera.cpp src/scene/Camera.cpp -o test_camera
+// The follow camera's framing (scene/FollowCamera.h): the head at 56 % of the frame from the top, and a camera pulled in
+// by a wall to 1.5 m that swings up and widens shows the figure whole, where without it the feet are out of the frame.
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1
 #include "check.h"
 #include "scene/Camera.h"
 #include "scene/EyeFollow.h"
+#include "scene/FollowCamera.h"
 
 #include <cmath>
 #include <cstdio>
@@ -268,6 +271,56 @@ void TestEyeFollow()
         CHECK(Near(e.Held(), 30.0f, 1e-5f));
     }
 }
+/// Where `p` is in the picture of a follow camera `boom` metres from its centre (lifted over `pivot`), as a part of the
+/// frame's height from the top (0 top, 1 bottom). The camera looks along yaw 0.
+float FromTop(const dl::follow::Settings& s, const dl::Vec3& pivot, float pitch, float boom, float fovDeg, const dl::Vec3& p)
+{
+    const dl::Vec3 f = dl::follow::Forward(0.0f, pitch);
+    const dl::Vec3 u{0.0f, std::cos(pitch), -std::sin(pitch)}; // up in the picture, for yaw 0
+    const float lift = dl::follow::Lift(s, boom, fovDeg);
+    const dl::Vec3 camera{pivot.x - f.x * boom, pivot.y + lift - f.y * boom, pivot.z - f.z * boom};
+    const dl::Vec3 d{p.x - camera.x, p.y - camera.y, p.z - camera.z};
+    const float depth = d.x * f.x + d.y * f.y + d.z * f.z;
+    const float up = d.x * u.x + d.y * u.y + d.z * u.z;
+    const float y = up / depth / std::tan(0.5f * fovDeg * 0.017453292f); // -1 bottom .. 1 top
+    return 0.5f - 0.5f * y;
+}
+
+void TestFollow()
+{
+    using namespace dl;
+    const follow::Settings s;
+    const Vec3 pivot{0.0f, 1.35f, 0.0f}; // the middle of the head over feet at 0 (eye 1.55, pivot 0.20 under it)
+    const Vec3 feet{0.0f, 0.0f, 0.0f};
+    {
+        // nothing in the way: 4.0 m, 55 degrees, the head at 56 % of the frame from the top at the resting pitch
+        CHECK(Near(follow::Pull(s, s.distance), 0.0f) && Near(follow::FovDeg(s, 0.0f), 55.0f));
+        CHECK(Near(follow::ViewPitch(s, -0.15f, 0.0f), -0.15f));
+        const float head = FromTop(s, pivot, -0.15f, s.distance, s.fovDeg, pivot);
+        std::printf("  the head at %.3f of the frame from the top\n", static_cast<double>(head));
+        CHECK(Near(head, 0.56f, 0.01f));
+        CHECK(FromTop(s, pivot, -0.15f, s.distance, s.fovDeg, feet) < 1.0f);
+    }
+    {
+        // a wall pulls the camera in to 1.5 m: swung up and widened, the figure is whole; held level at 55 degrees, the
+        // feet would be out of the frame (the figure cut at the hips at the cliff view, 2026-12-11)
+        const float boom = 1.5f;
+        const float pull = follow::Pull(s, boom);
+        const float fov = follow::FovDeg(s, pull);
+        const float pitch = follow::ViewPitch(s, -0.15f, pull);
+        CHECK(fov > s.fovDeg && fov < s.pulledFovDeg && pitch < -0.15f);
+        const float feetAt = FromTop(s, pivot, pitch, boom, fov, feet);
+        const float headTop = FromTop(s, pivot, pitch, boom, fov, Vec3{0.0f, 1.62f, 0.0f});
+        const float levelFeet = FromTop(s, pivot, -0.15f, boom, s.fovDeg, feet);
+        std::printf("  pulled to 1.5 m: lens %.1f, pitch %.2f, head top %.2f, feet %.2f (level: %.2f)\n",
+                    static_cast<double>(fov), static_cast<double>(pitch), static_cast<double>(headTop),
+                    static_cast<double>(feetAt), static_cast<double>(levelFeet));
+        CHECK(headTop > 0.0f && feetAt < 1.0f && levelFeet > 1.0f);
+        // pulled all the way in, the swing and the lens are whole and the pitch is never under the lowest
+        CHECK(Near(follow::FovDeg(s, follow::Pull(s, 0.0f)), s.pulledFovDeg));
+        CHECK(Near(follow::ViewPitch(s, s.pitchMin, 1.0f), s.pitchMin));
+    }
+}
 } // namespace
 
 int main()
@@ -278,6 +331,7 @@ int main()
     TestPitch();
     TestPoseAndSafety();
     TestEyeFollow();
+    TestFollow();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -39,7 +39,7 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 
 | Item | Rule | Where |
 |---|---|---|
-| Body | three balls of radius 0.35 m at the feet, waist and eye (1.55 m); the camera orbits the eye 3.8 m behind (`[camera]`), or is the eye with `[player] third_person = false` | `scene/Player.h` |
+| Body | three balls of radius 0.35 m at the feet, waist and eye (1.55 m); the camera orbits the head 4.0 m behind at 55 degrees, swung up and widened when a wall pulls it in (`[camera]`, `scene/FollowCamera.h`), or is the eye with `[player] third_person = false` | `scene/Player.h` |
 | Feel | walk, sprint, jump, gravity, coyote time and the clamber are set in `[player]`; the code defaults are at the top of `Player.h`; the furthest jump is measured by `tests/test_player.cpp` and held by `tests/reach.h` | `config/default.ini` |
 | Steps | a frame is cut into moves shorter than 0.7 of the radius, and a frame over 0.1 s counts as 0.1 s, so nothing is passed through | `Player::Update` |
 | Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide | `Player::kGroundFacing` |

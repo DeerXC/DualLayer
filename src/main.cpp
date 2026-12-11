@@ -83,16 +83,18 @@ std::string ParseShotArg(int argc, char** argv, int& frames)
 }
 
 /// --start and --layer: a start of the town's own replaced (to look at a place of the town; the town file is not changed).
-void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town)
+/// The pitch is optional: without it the start looks at [camera] pitch, a little down (docs/DESIGN.md 3.7).
+void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town, float defaultPitch)
 {
     for (int i = 1; i < argc; ++i)
     {
-        if (std::strcmp(argv[i], "--start") == 0 && i + 5 < argc)
+        if (std::strcmp(argv[i], "--start") == 0 && i + 4 < argc)
         {
             town.spawn = {static_cast<float>(std::atof(argv[i + 1])), static_cast<float>(std::atof(argv[i + 2])),
                           static_cast<float>(std::atof(argv[i + 3]))};
             town.spawnYaw = static_cast<float>(std::atof(argv[i + 4]));
-            town.spawnPitch = static_cast<float>(std::atof(argv[i + 5]));
+            const bool pitchGiven = i + 5 < argc && std::strncmp(argv[i + 5], "--", 2) != 0;
+            town.spawnPitch = pitchGiven ? static_cast<float>(std::atof(argv[i + 5])) : defaultPitch;
             DL_LOG_INFO("Main", "start from the command line: %.2f %.2f %.2f, yaw %.2f, pitch %.2f", town.spawn.x,
                         town.spawn.y, town.spawn.z, town.spawnYaw, town.spawnPitch);
         }
@@ -138,7 +140,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     }
     DL_LOG_INFO("Main", "town: %zu polygons, %zu materials, %zu places, %zu things", town.polygons.size(),
                 town.materials.size(), town.places.size(), town.things.size());
-    ApplyStartArgs(argc, argv, town);
+    ApplyStartArgs(argc, argv, town, config.GetFloat("camera", "pitch", -0.15f));
         
     dl::Gpu gpu(town);
     for (int i = 1; i < argc; ++i)

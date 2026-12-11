@@ -8,6 +8,7 @@
 #include "render/Hud.h"
 #include "render/Image.h"
 #include "render/Projection.h"
+#include "scene/FollowCamera.h"
 #include "scene/Lamps.h"
 #include "scene/Prompts.h"
 #include "scene/TownEffects.h"
@@ -68,6 +69,23 @@ std::int64_t CounterFrequency()
 /// True when the body fits in `layer` of the town (with the circle of the lantern): none of its three balls overlaps a
 /// surface (a hair less than its radius, so that standing on a floor fits) and its feet are not under the water of that
 /// layer.
+/// The follow camera's numbers from [camera] (docs/DESIGN.md 3.7), each kept in a range that still frames the figure.
+follow::Settings FollowSettingsFrom(const Config& config)
+{
+    follow::Settings s;
+    s.distance = std::clamp(config.GetFloat("camera", "orbit_distance", s.distance), 2.0f, 6.0f);
+    s.fovDeg = std::clamp(config.GetFloat("camera", "fov_deg", s.fovDeg), kMinFovYDegrees, kMaxFovYDegrees);
+    s.pivotDrop = std::clamp(config.GetFloat("camera", "pivot_drop", s.pivotDrop), 0.0f, 0.6f);
+    s.headBelow = std::clamp(config.GetFloat("camera", "head_below", s.headBelow), -0.2f, 0.2f);
+    s.pulledFovDeg =
+        std::clamp(config.GetFloat("camera", "pulled_fov_deg", s.pulledFovDeg), kMinFovYDegrees, kMaxFovYDegrees);
+    s.pulledRise = std::clamp(config.GetFloat("camera", "pulled_rise", s.pulledRise), 0.0f, 1.2f);
+    s.pullEase = std::clamp(config.GetFloat("camera", "pull_ease", s.pullEase), 0.5f, 30.0f);
+    s.pitchMin = std::clamp(config.GetFloat("camera", "pitch_min", s.pitchMin), -1.5f, 0.0f);
+    s.pitchMax = std::clamp(config.GetFloat("camera", "pitch_max", s.pitchMax), 0.0f, 1.5f);
+    return s;
+}
+
 bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int layer)
 {
     const float r = player.GetSettings().radius;
@@ -1037,21 +1055,40 @@ void TownSession::PlaceEye(const Frame& frame)
     m_landDip *= std::exp(-kLandDipReturn * frame.dt);
     Vec3 eye = m_player.Eye();
     eye.y = m_eyeFollow.Update(eye.y, m_player.Grounded(), frame.dt) - m_landDip;
+    const follow::Settings s = FollowSettingsFrom(m_config);
+    // the camera holds the pitch it looks at; the player's own pitch is that plus the swing of the last frame, so the
+    // mouse keeps turning what the player turned and the swing never piles up
+    const float playerPitch = std::clamp(m_camera.Pitch() + m_swing, s.pitchMin, s.pitchMax);
+    const float yaw = m_camera.Yaw();
     if (frame.orbit)
     {
-        const float pitch = std::clamp(m_camera.Pitch(), -0.90f, 0.38f);
-        const float reach = std::clamp(m_config.GetFloat("camera", "orbit_distance", 3.8f), 2.0f, 6.0f);
-        eye.y -= 0.20f;
-        m_camera.SetPose(eye, m_camera.Yaw(), pitch);
-        const Vec3 direction = m_camera.Forward();
-        const float clear = town::CameraClearDistance(m_moments, eye, direction, reach, frame.solidLayer,
-                                                      m_gpu.models.LayerSwitching());
+        const bool both = m_gpu.models.LayerSwitching();
+        const Vec3 pivot{eye.x, eye.y - s.pivotDrop, eye.z};
+        // how far the wall pulls the camera in along the player's own view, eased: the swing and the lens follow it
+        // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never
+        // changes the measure that made it swing.
+        const Vec3 level{pivot.x, pivot.y + follow::Lift(s, s.distance, s.fovDeg), pivot.z};
+        const float levelClear = town::CameraClearDistance(m_moments, level, follow::Forward(yaw, playerPitch),
+                                                           s.distance, frame.solidLayer, both);
+        m_pull += (follow::Pull(s, levelClear) - m_pull) * (1.0f - std::exp(-s.pullEase * frame.dt));
+        m_fovDeg = follow::FovDeg(s, m_pull);
+        const float viewPitch = follow::ViewPitch(s, playerPitch, m_pull);
+        m_swing = playerPitch - viewPitch;
+        // the orbit centre is lifted over the pivot so the head sits under the centre of the frame (the boom of the
+        // last frame: the lift is a few centimetres, a frame late is not seen)
+        const Vec3 centre{pivot.x, pivot.y + follow::Lift(s, m_boom, m_fovDeg), pivot.z};
+        const Vec3 direction = follow::Forward(yaw, viewPitch);
+        const float clear =
+            town::CameraClearDistance(m_moments, centre, direction, s.distance, frame.solidLayer, both);
         m_boom = (std::min)(clear, m_boom + 10.0f * frame.dt);
-        m_camera.SetPose(town::Along(eye, direction, -m_boom), m_camera.Yaw(), pitch);
+        m_camera.SetPose(town::Along(centre, direction, -m_boom), yaw, viewPitch);
     }
     else
     {
-        m_camera.SetPose(eye, m_camera.Yaw(), m_camera.Pitch());
+        m_pull = 0.0f;
+        m_swing = 0.0f;
+        m_fovDeg = s.fovDeg;
+        m_camera.SetPose(eye, yaw, playerPitch);
     }
 }
 
@@ -1221,7 +1258,7 @@ void TownSession::Render(const Frame& frame)
         {
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Opaque.Models");
             m_gpu.models.Draw(m_gpu.device->GetContext(), view,
-                              MakeProjection(aspect, m_config.GetFloat("camera", "fov_deg", kDefaultFovYDegrees)),
+                              MakeProjection(aspect, m_fovDeg),
                               DirectX::XMFLOAT3(pos.x, pos.y, pos.z));
         }
         {

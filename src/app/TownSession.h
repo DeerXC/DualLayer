@@ -21,7 +21,7 @@
 // Switch:   a switch that would put the body inside something, or under the water of the other moment, is refused: the
 //           ripple opens a little and turns back (scene/LayerGuard.h), and the old moment stays solid meanwhile.
 // Camera:   third person by default ([player] third_person): the camera orbits behind the body and is pulled in by the
-//           walls (town::CameraClearDistance). It does not follow a jump exactly: the eye lags while the body rises and
+//           walls (town::CameraClearDistance); pulled in, it swings up and widens its lens (scene/FollowCamera.h). It does not follow a jump exactly: the eye lags while the body rises and
 //           falls (scene/EyeFollow.h), so that a jump has height in the picture. A landing lowers the eye for a moment
 //           by the length of the fall ([camera] land_dip). The
 //           first frame looks where the town file says (spawn yaw and pitch): the heap of the quay, the mast of the
@@ -173,6 +173,9 @@ class TownSession
     float m_gaitSpeed = 0.0f; ///< UNITS: m/s, the speed on the ground that the traveller runs at (smoothed)
     float m_skinSpeed = 0.0f; ///< UNITS: m/s, the speed the cooked traveller's gaits are weighed at: m_gaitSpeed, held in the air
     float m_boom = 0.0f; ///< UNITS: metres, how far the camera is behind the body now
+    float m_pull = 0.0f;   ///< 0 .. 1: how far a wall pulls the camera in, eased (scene/FollowCamera.h)
+    float m_swing = 0.0f;  ///< UNITS: radians the camera looks further down than the player for the pull
+    float m_fovDeg = 55.0f; ///< UNITS: degrees, the vertical lens of this frame ([camera] fov_deg, wider when pulled in)
 
     // ---- the first lesson and the clocks
     int m_lightView = 0; ///< what the picture shows of the light: 0 everything .. 4 only the lamps, 5 plain (key L)

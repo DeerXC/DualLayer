@@ -14,6 +14,7 @@ PIER_X = 9.2
 SEA_GATE_X = -27.0
 WRECK_XY = (-42.0, -34.0)
 FIRST_FRAME = (9.2, -32.6, 2.65)   # the eye on the pier, 1.5 m from its broken end in B, turned back to the town
+FIRST_FRAME_PITCH = 0.36          # radians, looking up a little: the figure whole and the shaft of the lighthouse in the follow camera's 55 degrees (0.45 brought the whole tower in, but sank the camera behind the deck; docs/DESIGN.md 3.7)
 START_QUAY = (14.0, -23.0)         # the quay near the start, where the route solver begins
 
 COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2))   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)
