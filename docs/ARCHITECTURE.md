@@ -11,7 +11,7 @@ The code as built: one program that loads the island as data and walks a body th
 | `config/` | `default.ini`, every tunable value |
 | `data/` | `town.dlt`, the island as data, written by the map tool (not in git); `text_ja.tsv`, the Japanese lines; `test/`, the skinned test figure and its materials |
 | `tests/` | the logic tests, one program per file |
-| `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `perf.ps1` |
+| `tools/` | `dlmap.py` and `map/` (the map tool), `skin/` (the character and clip cookers), `art/` (the Blender scripts of the hand-made art), `font/`, `check.ps1`, `run_tests.py`, `affected_tests.py`, `harbour.ps1`, `blender.ps1`, `same.py`, `shots.py`, `perf.ps1` |
 | `art/` | the sources of the hand-made art, written by script |
 | `third_party/` | `shinonome`, the 12-dot Japanese font the overlay's glyphs are baked from |
 
@@ -155,6 +155,7 @@ The generator is the blockout, the collision and the far town; the near town is 
 dlmap export-area harbour     the town as built, as .glb: the reference layer modelled over (town/area.py)
 art/harbour/look.py           the source of every piece, written with bpy on the plan's numbers; no .blend is kept
 tools/art/export.py           in Blender: checks the conventions, unwraps the mapped meshes, bakes occlusion, writes PIECE.glb + PIECE_ao.png
+tools/shots.py                the piece as the game draws it: the Release exe's --shot from its views (spec.ART views), A and B, on one sheet
 town/art.py                   without Blender: reads the pieces, turns the axes and the winding, packs the maps into the town's one map
 dlt.py, scene/Town.h          the town file (version 13): the art meshes and the colliders
 ```
@@ -163,6 +164,7 @@ dlt.py, scene/Town.h          the town file (version 13): the art meshes and the
 - **What the plan keeps.** `spec.ART` names what each area's art replaces (houses by tag, arches, flights, pieces, bollards and lamps by x) and its box (`area`). The plan keeps their footprint, ground cut, sight lines and reach rule; their solids become colliders. Numbers the generator computes rather than spec holds (the houses of the row, the arches, the heap) are copied in `art/harbour/plan.py`, which `test_art` holds to the plan, until those buildings move into `solids/`.
 - **Occlusion.** Each piece has its own map, baked with Cycles at about 3 cm a pixel (`spec.ART_MAP texel`), one pass per moment with only what stands in it visible, grown 16 pixels so small mips do not mix in empty space. The cooker packs the maps into one (`data/town_ao.png`, squares of powers of two in a quadtree), never more than 8192 a side; the harbour fills 88% of 4096. The art's meshes share one material for each role and colour (a material per mesh ran past the file's 1024). Vertex colours were tried first: a wall of a few large triangles took the dark of its window corners over its whole face.
 - **In the game.** The art meshes go into the static batch of their moments (no draw call of their own) with their own normals and their place in the map; every other vertex has -1 there. The map is read through WIC (`render/Image.cpp`), uploaded as `R8_UNORM` with mips, sampled anisotropic (t5, s2). Occlusion scales the sky light and the lamps; the sun takes 35% of it (`[lighting] occlusion_sun`). Without a map a white 1x1 stands in.
+- **Judged in the game.** Blender keeps no copy of the game's light: a copy of the shader in Eevee drifted from the shaders and showed neither the palette nor B (DESIGN 6.9). A material in Blender is its one colour, unlit; the look of a piece is the game's own frame of its baked art.
 - **Proven unchanged.** The `.glb` and maps are committed and hashed into the town's source, so the town builds without Blender. `test_art` (Python) holds the pieces' moments, roles, normals and box; `test_town` holds colliders solid and not drawn, art drawn and not solid; `tools/same.py` proves a refactor changed neither the town file nor any piece.
 
 Not built yet: the trim sheet (colour by a first UV set, through the colour textures of Materials).

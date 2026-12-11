@@ -61,12 +61,12 @@ def openings(name):
 def materials(M, moment):
     """The hut's own: its wash, the rubble of the plinth, timber dry or soaked, rust, cloth, paper and the lit glass of B."""
     s = moment
-    return dict(M, wash=kit.plaster("wash_hut_" + s, WASH[s], seed=2.7 if s == "A" else 2.9),
-                rubble=kit.flat("rubble_hut_" + s, RUBBLE, 0.25, 4.0), rubble_dark=kit.flat("rubble_hut_dark_" + s, RUBBLE_DARK, 0.2, 5.0),
-                timber=kit.flat("timber_hut_" + s, TIMBER if s == "A" else TIMBER_B, 0.15, 6.0), rust=kit.flat("iron_hut_rust_" + s, RUST, 0.2, 8.0),
-                blanket=kit.flat("cloth_hut_blanket", BLANKET, 0.1, 5.0), oilskin=kit.flat("cloth_hut_oilskin", OILSKIN, 0.12, 4.0),
-                chart=kit.flat("cloth_hut_chart_" + s, CHART[s], 0.06), rope_b=kit.flat("rope_hut_" + s, ROPE_B, 0.1, 8.0),
-                lit=kit.flat("lamp_glass_hut", LAMP_LIT), tide=kit.flat("base_hut_tide_" + s, (0.50, 0.50, 0.47), 0.15, 2.0))
+    return dict(M, wash=kit.flat("wash_hut_" + s, WASH[s]),
+                rubble=kit.flat("rubble_hut_" + s, RUBBLE), rubble_dark=kit.flat("rubble_hut_dark_" + s, RUBBLE_DARK),
+                timber=kit.flat("timber_hut_" + s, TIMBER if s == "A" else TIMBER_B), rust=kit.flat("iron_hut_rust_" + s, RUST),
+                blanket=kit.flat("cloth_hut_blanket", BLANKET), oilskin=kit.flat("cloth_hut_oilskin", OILSKIN),
+                chart=kit.flat("cloth_hut_chart_" + s, CHART[s]), rope_b=kit.flat("rope_hut_" + s, ROPE_B),
+                lit=kit.flat("lamp_glass_hut", LAMP_LIT), tide=kit.flat("base_hut_tide_" + s, (0.50, 0.50, 0.47)))
 
 
 # ---------------------------------------------------------------------------------------------------- the walls

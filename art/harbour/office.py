@@ -107,7 +107,7 @@ def build(M, reveal, frame_w):
     up_top = sill + O["upper_h"]
     front_windows = [(x - xm, z, h) for (x, z, h) in O["windows"]]
     la, lb = O["landing"]["x"][0] - xm, O["landing"]["x"][1] - xm
-    grip = kit.flat("stone_grip", (0.90, 0.88, 0.82), 0.03)                                               # the one look of a grip on the island
+    grip = kit.flat("stone_grip", (0.90, 0.88, 0.82))                                               # the one look of a grip on the island
     pitch, ov = math.radians(O["pitch"]), O["eave_out"]
     rise = (d / 2) * math.tan(pitch)
 
@@ -116,8 +116,8 @@ def build(M, reveal, frame_w):
 
     for moment in ("A", "B"):
         rng = random.Random(83 if moment == "A" else 89)
-        wash = kit.plaster("wash_office_" + moment, WASH[moment], seed=8.3 if moment == "A" else 8.9)
-        Mm = dict(M, wash=wash, base=kit.plaster("base_office_" + moment, M["base_colour"], seed=4.1, streaks=False))
+        wash = kit.flat("wash_office_" + moment, WASH[moment])
+        Mm = dict(M, wash=wash, base=kit.flat("base_office_" + moment, M["base_colour"]))
         # ---- the walls: the plan's, hollow, the two doors cut through the front and the windows cut into every wall
         cuts = [(Matrix.Translation(((gd[0] + gd[1]) / 2, W / 2, (z0 - 0.2 + door_top) / 2)) @ Matrix.Diagonal((gd[1] - gd[0], W + 1.0, door_top - z0 + 0.2, 1)), 0.0),
                 (Matrix.Translation(((ud[0] + ud[1]) / 2, W / 2, (sill + up_top) / 2)) @ Matrix.Diagonal((ud[1] - ud[0], W + 1.0, up_top - sill, 1)), 0.0)]
@@ -212,10 +212,10 @@ def build(M, reveal, frame_w):
         b.box(Mm["crate_b"], x_in[0], x_in[1], y_in[0], y_in[1], sill - 0.004, sill + 0.004)
         back = d - W
         if moment == "A":
-            b.box(kit.flat("office_chart", (0.86, 0.82, 0.70), 0.05), -1.6, 0.6, back - 0.012, back, PAD + 1.5, PAD + 2.6)   # the chart of the harbour
+            b.box(kit.flat("office_chart", (0.86, 0.82, 0.70)), -1.6, 0.6, back - 0.012, back, PAD + 1.5, PAD + 2.6)   # the chart of the harbour
             b.box(Mm["door"], -1.65, 0.65, back - 0.008, back, PAD + 1.45, PAD + 2.65)
         else:
             for (a, c, zz0, zz1) in ((x_in[0], x_in[1], y_in[0], y_in[0] + 0.01), (x_in[0], x_in[1], back - 0.01, back)):   # the line inside, on the long walls
                 b.box(Mm["base_tide"], a, c, zz0, zz1, PAD + 0.02, PAD + TIDE)
-            b.box(kit.flat("office_chart_b", (0.62, 0.58, 0.48), 0.12), -1.6, -0.3, back - 0.012, back, PAD + 1.6, PAD + 2.5)   # what is left of the chart
+            b.box(kit.flat("office_chart_b", (0.62, 0.58, 0.48)), -1.6, -0.3, back - 0.012, back, PAD + 1.6, PAD + 2.5)   # what is left of the chart
         b.objects("office_front_" + moment, smooth=("leaf", "geranium"), moment=moment)

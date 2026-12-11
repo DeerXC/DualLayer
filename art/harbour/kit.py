@@ -10,8 +10,6 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
-import gamelight as GL
-
 
 # ---------------------------------------------------------------------------------------------------- materials
 # the materials whose faces take the occlusion map (tools/art/export.py): the large faces, where a darker foot, reveal or eave shows: walls, the undersides
@@ -27,61 +25,22 @@ def sides(m, both):
     m["occlusion"] = m.name.startswith(MAPPED)
 
 
-def plaster(name, colour, seed=0.0, foot=True, streaks=True):
-    """Lime wash, all in the colour (what a texture can carry): a large and a small mottle, rain streaks under the sills, darker at the foot, lighter at the top."""
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    N = GL.Nodes(m.node_tree)
-    co = N.new("ShaderNodeTexCoord").outputs["Object"]
-    co = N.vmath("ADD", co, (seed * 13.1, seed * 7.7, 0.0))
-    big = N.new("ShaderNodeTexNoise", Vector=co, Scale=0.45, Detail=3.0).outputs["Fac"]
-    small = N.new("ShaderNodeTexNoise", Vector=co, Scale=5.0, Detail=2.0).outputs["Fac"]
-    base = GL.lin(colour)
-    c = N.mix(big, tuple(v * 0.90 for v in base), tuple(min(1.0, v * 1.07) for v in base))
-    c = N.vmath("MULTIPLY", c, N.mix(small, (0.965, 0.965, 0.965), (1.03, 1.03, 1.03)))
-    sep = N.new("ShaderNodeSeparateXYZ", Vector=N.new("ShaderNodeTexCoord").outputs["Object"])
-    z = sep.outputs["Z"]
-    if streaks:                                                                   # long thin stains, running down
-        st = N.new("ShaderNodeTexNoise", Vector=N.vmath("MULTIPLY", co, (7.0, 7.0, 0.35)), Scale=1.0, Detail=1.0).outputs["Fac"]
-        dark = N.math("MULTIPLY", N.smooth(st, 0.55, 0.75), 0.08)
-        c = N.scale(c, N.math("SUBTRACT", 1.0, dark))
-    if foot:
-        c = N.scale(c, N.new("ShaderNodeMapRange", Value=z, **{"From Min": -0.3, "From Max": 3.0, "To Min": 0.74, "To Max": 1.0}).outputs["Result"])
-        c = N.scale(c, N.new("ShaderNodeMapRange", Value=z, **{"From Min": 6.0, "From Max": 16.0, "To Min": 1.0, "To Max": 1.05}).outputs["Result"])
-    GL.finish(m, c)
-    sides(m, False)
-    m["albedo"] = list(colour)                     # the colour the game is given (sRGB) until the textures carry the variation (docs/ARCHITECTURE.md, Hand-made art)
-    return m
+def lin(c):
+    """sRGB (3) to linear, for Blender's own view of a material."""
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
 
 
-def flat(name, colour, vary=0.0, scale=3.0, both=False):
-    """A colour, varied a little by a noise (paint, wood, stone, tiles); `both`: a thin surface seen from both sides (cloth, the underside of an eave)."""
+def flat(name, colour, both=False):
+    """A material of one colour: the game takes it as "albedo" (sRGB, written into the glTF extras by tools/art/export.py) and fits it to the palette of
+    each moment (tools/map/town/materials.py); Blender's own shader shows the same colour, unlit by the game's light (DESIGN 6.9: a piece is judged in
+    the game). `both`: a thin surface seen from both sides (cloth, the underside of an eave)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    N = GL.Nodes(m.node_tree)
-    base = GL.lin(colour)
-    if vary:
-        n = N.new("ShaderNodeTexNoise", Vector=N.new("ShaderNodeTexCoord").outputs["Object"], Scale=scale, Detail=2.0).outputs["Fac"]
-        c = N.mix(n, tuple(v * (1 - vary) for v in base), tuple(min(1.0, v * (1 + vary)) for v in base))
-    else:
-        rgb = N.new("ShaderNodeRGB"); rgb.outputs[0].default_value = (*base, 1.0)
-        c = rgb.outputs[0]
-    GL.finish(m, c)
+    shader = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    shader.inputs["Base Color"].default_value = (*lin(colour), 1.0)
+    m.diffuse_color = (*lin(colour), 1.0)                                      # the colour of the solid view
     sides(m, both)
     m["albedo"] = list(colour)
-    return m
-
-
-def stripes(name, a, b, width, both=True):
-    """Stripes across x of the object, `width` metres each (an awning: a sheet, seen from both sides)."""
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    N = GL.Nodes(m.node_tree)
-    x = N.new("ShaderNodeSeparateXYZ", Vector=N.new("ShaderNodeTexCoord").outputs["Object"]).outputs["X"]
-    band = N.math("GREATER_THAN", N.math("PINGPONG", N.math("DIVIDE", x, width), 1.0), 0.5)
-    GL.finish(m, N.mix(band, GL.lin(a), GL.lin(b)))
-    sides(m, both)
-    m["albedo"] = [(x + y) / 2 for x, y in zip(a, b)]
     return m
 
 

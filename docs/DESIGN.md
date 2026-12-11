@@ -583,7 +583,7 @@ Decided points live in their sections; this list holds only what is still to dec
 
 **The look, in this order** (decided with the author 2026-12-11: each point is a step of its own, judged on a picture of the game before it is built):
 
-1. **Blender's copy of the light goes** (6.9): `art/harbour/gamelight.py`'s copy of the shader and the views of `look.py` are removed; a piece is judged by `--shot` in both moments.
+1. *Done 2026-12-11:* Blender's copy of the light is gone (6.9); a piece is judged by its game shots in both moments (`harbour.ps1 -Shots`, [Build](BUILD.md)).
 2. **The ink-line code goes** (6.10): `[lines]` and its pass, off since 2026-12-10.
 3. **The hand-made harbour simplified to 6.12:** the lock keeper's hut first, then the office and the quay row. With the hut: whether its storm line outside stays at its line inside (2.6 m over the sea) or comes down to the row's (2.25 m).
 4. **The night sky:** the stars and the Milky Way are not dimmed near the moon, so B has three bright things at once; how they share the night, on a picture.

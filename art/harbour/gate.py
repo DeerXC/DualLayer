@@ -29,8 +29,8 @@ COURSE = 0.45                                                    # the height of
 
 def materials(M):
     """The stone and iron of the gate over the harbour's: the weed of the batter, rust for B, rust run down the stone."""
-    return dict(M, stone_dark=kit.flat("stone_dark", STONE_DARK, 0.12, 5.0), stone_weed=kit.flat("stone_weed", WEED, 0.2, 6.0),
-                iron_rust=kit.flat("iron_rust", RUST, 0.2, 8.0), stone_rust=kit.flat("stone_rust", (0.48, 0.36, 0.28), 0.15, 4.0))
+    return dict(M, stone_dark=kit.flat("stone_dark", STONE_DARK), stone_weed=kit.flat("stone_weed", WEED),
+                iron_rust=kit.flat("iron_rust", RUST), stone_rust=kit.flat("stone_rust", (0.48, 0.36, 0.28)))
 
 
 def ashlar(b, mat, blk, rng, proud=0.025):

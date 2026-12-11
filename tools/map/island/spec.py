@@ -132,11 +132,14 @@ PASSAGE_W = dict(foot=(-8.3, -20.604), top=(-9.759, -9.802), w=2.4)
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
 # the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws
 # (the heap of B, q1.heap; the harbour office, q1.office); `bollards`, `lamps`: x of the props of
-# the quay whose posts go (a lamp's light stays); `baked`: the folder of its pieces, each a .glb and its occlusion map (tools/art/export.py, art.baked).
+# the quay whose posts go (a lamp's light stays); `baked`: the folder of its pieces, each a .glb and its occlusion map (tools/art/export.py, art.baked);
+# `views`: where a piece is looked at in the game (tools/shots.py, DESIGN 6.9), each a name and the game's --start: feet x, height, island y (the game's z), yaw
+# (0 looks along +y, pi/2 along +x), an optional pitch; an empty start is the town's own first frame.
 ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.0), houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
                         arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office', 'gate', 'hut'),
-                        bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0)))
+                        bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
+                        views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())))))
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 64 MB as R8, 85 MB with its mips on the

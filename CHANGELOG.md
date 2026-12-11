@@ -109,6 +109,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The follow camera: 4.0 m, 55 degrees, the head under the centre by a lifted orbit centre, swung up and widened toward 70 where a wall pulls it in** (2026-12-11, DESIGN 3.7, `scene/FollowCamera.h`, `[camera]`)
 - **The lock keeper's hut by hand: its solids from spec.HUT (a true hip roof, a bed and a stove, a window by the door toward the pier), lime wash on rubble, a lived-in room that keeps P3's tide line** (2026-12-11, DESIGN 8.1, `island/solids/hut.py`, `art/harbour/hut.py`)
 - **Documents cut to the decisions: buildings as plain volumes after the key frame, one palette a moment for every district, pieces judged in the game's picture, the open points as an ordered list** (2026-12-11, DESIGN 3.7, 6.5, 6.7-6.10, 6.12, 12, 14)
+- **Blender's copy of the game's light removed: materials are one unlit colour, a piece is judged by its game shots in A and B (`harbour.ps1 -Shots`, `tools/shots.py`, `spec.ART` views)** (2026-12-11, DESIGN 6.9, 14, docs/BUILD.md)
 
 ### Why
 

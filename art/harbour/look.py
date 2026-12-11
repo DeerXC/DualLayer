@@ -1,8 +1,8 @@
 """The art of the harbour (docs/ARCHITECTURE.md, Hand-made art): the houses of the quay row by the prototype (DESIGN 6.9, 6.12), the houses on arches over its lanes, the stair
-of passage_w and the props of the quay, set in the blockout of the town, under the light of the game in A (gamelight.py), seen from the first frame and
-from the quay. It began as the look test of the slice (the west end) and grew along the quay in the same way.
+of passage_w and the props of the quay. It began as the look test of the slice (the west end) and grew along the quay in the same way.
 
-    blender -b --python art/harbour/look.py -- BLOCKOUT.glb OUT.png [A|B [OUT.blend]]
+tools/art/export.py imports this file and runs build_art() into an empty scene; a piece is looked at in the game's own picture, not in Blender (DESIGN 6.9:
+`tools/harbour.ps1 -Only hut -Shots`, docs/BUILD.md "Making a piece of the harbour").
 
 Each house stands where the plan puts its building of the quay row (plan.py holds the plan's numbers, checked against the plan by test_art). Blender's
 axes are the island's (town/area.py). The parts are the kit's (kit.py); this file chooses them and their numbers, one House for each building.
@@ -12,14 +12,12 @@ import os
 import random
 import sys
 
-import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "map"))   # island.spec, island.solids (last: tools/map has a plan of its own)
-import gamelight as GL      # noqa: E402  (the folder of this script is only on the path from here)
-import kit                  # noqa: E402
+import kit                  # noqa: E402  (the folder of this script is only on the path from here)
 import plan                 # noqa: E402
 import gate                 # noqa: E402
 import hut                  # noqa: E402
@@ -138,19 +136,19 @@ CLOTHS = {"cloth_white": (0.92, 0.91, 0.88), "cloth_blue": (0.34, 0.48, 0.66), "
 
 def materials():
     """The materials the houses share; each house adds its own wash and base (house_materials)."""
-    M = dict(paint=kit.flat("paint", PAINT, 0.04), casing=kit.flat("casing", PAINT), shutter=kit.flat("shutter", SHUTTER, 0.07),
-             shutter_b=kit.flat("shutter_b", SHUTTER_FADED, 0.07), door=kit.flat("door", DOOR, 0.10, 6.0), store_door=kit.flat("store_door", STORE_DOOR, 0.12, 5.0),
-             glass=kit.flat("glass", GLASS), stone=kit.flat("stone", STONE, 0.10, 6.0), tile=kit.flat("tile", TILE, 0.16, 2.5),
-             tile_b=kit.flat("tile_b", TILE_DARK, 0.16, 2.5), roof_under=kit.flat("roof_under", TILE_DARK, both=True), pot=kit.flat("pot", POT, 0.08),
-             iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY), awning=kit.stripes("awning", AWNING[0], AWNING[1], 0.25),
-             geranium=kit.flat("geranium", GERANIUM, 0.15, 9.0), bougainvillea=kit.flat("bougainvillea", BOUGAINVILLEA, 0.15, 5.0),
-             step=kit.flat("step", STEP, 0.12, 3.0), step_nose=kit.flat("step_nose", STEP_NOSE, 0.1, 6.0),
-             rope=kit.flat("rope", ROPE, 0.1, 8.0), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), crate=kit.flat("crate", CRATE, 0.12, 7.0),
-             crate_b=kit.flat("crate_b", CRATE_B, 0.12, 7.0), net=kit.flat("net", NET, 0.2, 6.0), float=kit.flat("float", FLOAT, 0.1), bench=kit.flat("bench", BENCH, 0.08),
-             leaf=kit.flat("leaf", LEAF, 0.2, 9.0), leaf_dark=kit.flat("leaf_dark", LEAF_DARK, 0.25, 4.0), trunk=kit.flat("trunk", TRUNK),
-             base_tide=kit.flat("base_tide", second.TIDE_MARK, 0.15, 2.0))
+    M = dict(paint=kit.flat("paint", PAINT), casing=kit.flat("casing", PAINT), shutter=kit.flat("shutter", SHUTTER),
+             shutter_b=kit.flat("shutter_b", SHUTTER_FADED), door=kit.flat("door", DOOR), store_door=kit.flat("store_door", STORE_DOOR),
+             glass=kit.flat("glass", GLASS), stone=kit.flat("stone", STONE), tile=kit.flat("tile", TILE),
+             tile_b=kit.flat("tile_b", TILE_DARK), roof_under=kit.flat("roof_under", TILE_DARK, both=True), pot=kit.flat("pot", POT),
+             iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY), awning=kit.flat("awning", [(x + y) / 2 for x, y in zip(AWNING[0], AWNING[1])], both=True),
+             geranium=kit.flat("geranium", GERANIUM), bougainvillea=kit.flat("bougainvillea", BOUGAINVILLEA),
+             step=kit.flat("step", STEP), step_nose=kit.flat("step_nose", STEP_NOSE),
+             rope=kit.flat("rope", ROPE), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), crate=kit.flat("crate", CRATE),
+             crate_b=kit.flat("crate_b", CRATE_B), net=kit.flat("net", NET), float=kit.flat("float", FLOAT), bench=kit.flat("bench", BENCH),
+             leaf=kit.flat("leaf", LEAF), leaf_dark=kit.flat("leaf_dark", LEAF_DARK), trunk=kit.flat("trunk", TRUNK),
+             base_tide=kit.flat("base_tide", second.TIDE_MARK))
     for name, colour in CLOTHS.items():
-        M[name] = kit.flat(name, colour, 0.05, both=True)
+        M[name] = kit.flat(name, colour, both=True)
     return M
 
 
@@ -161,8 +159,8 @@ def faded(colour):
 
 def house_materials(M, house, moment="A"):
     wash = house.wash if moment == "A" else faded(house.wash)
-    return dict(M, wash=kit.plaster("wash_%s_%s" % (house.name, moment), wash, seed=house.seed * 0.37),
-                base=kit.plaster("base_%s_%s" % (house.name, moment), BASE if moment == "A" else faded(BASE), seed=house.seed * 0.53, streaks=False))
+    return dict(M, wash=kit.flat("wash_%s_%s" % (house.name, moment), wash),
+                base=kit.flat("base_%s_%s" % (house.name, moment), BASE if moment == "A" else faded(BASE)))
 
 
 # ---------------------------------------------------------------------------------------------------- the openings of a front
@@ -314,7 +312,7 @@ def build_arch(M, A):
     block stands out over that roof as a pier (plan.ARCHES sides), from the neighbour's eave up, so it never lies in the plane of the neighbour's front. Heights over
     the sea (its frame is at 0)."""
     rng = random.Random(A.seed)
-    M = dict(M, wash=kit.plaster("wash_" + A.way, A.wash, seed=A.seed * 0.13), base=kit.plaster("base_" + A.way, BASE, seed=A.seed * 0.17, streaks=False))
+    M = dict(M, wash=kit.flat("wash_" + A.way, A.wash), base=kit.flat("base_" + A.way, BASE))
     (w, hw), r, d, spring, top = (A.hw[-1], A.hw[1]), A.r, A.d, A.spring, A.top
     inner = r + plan.ARCH_OVERLAP                                                                      # the block between the neighbours' walls
     kit.cut_block(A.way + "_body", M["wash"], A.frame, -inner, inner, 0.0, d, plan.ARCH_ZBOT, top, kit.arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5),
@@ -441,83 +439,6 @@ def build_quay(M):
     now.objects("quay_b", moment="B")
 
 
-def clear_blockout_props(blockout):
-    """Takes out the blockout's bollards and lamps of the quay that the art replaces."""
-    spots = [(x, y, 0.4, 0.8) for kind, x, y, _ in quay_props() if kind == "bollard"]
-    spots += [(x, y, 0.35, plan.LAMP_H + 1.0) for kind, x, y, _ in quay_props() if kind == "lamp"]
-    for ob in blockout:
-        me = ob.data
-        bm = bmesh.new(); bm.from_mesh(me)
-        kill = []
-        for f in bm.faces:
-            w = ob.matrix_world @ f.calc_center_median()
-            if any(math.hypot(w.x - x, w.y - y) < r and PAD + 0.01 < w.z < PAD + h for x, y, r, h in spots):
-                kill.append(f)
-        bmesh.ops.delete(bm, geom=kill, context="FACES")
-        bm.to_mesh(me); bm.free()
-
-
-def clear_blockout_arches(blockout):
-    """Takes out the blockout under the houses on the arches and the treads of passage_w (its ground and its ribbon), which the art replaces."""
-    P = plan.PASSAGE
-    frame, run = passage_frame()
-    into = frame.inverted()
-    for ob in blockout:
-        me = ob.data
-        bm = bmesh.new(); bm.from_mesh(me)
-        kill = []
-        for f in bm.faces:
-            w = ob.matrix_world @ f.calc_center_median()
-            if any(-A.hw[-1] - 0.1 < c.x < A.hw[1] + 0.1 and -1.2 < c.y < A.d + 0.3 and c.z > PAD + 0.4 for A in ARCHES for c in [A.frame.inverted() @ w]):
-                kill.append(f)
-                continue
-            s = into @ w                                                                               # in the stair's frame
-            if abs(s.x) < P["width"] / 2 + 0.05 and -0.2 < s.y < run:
-                ramp = P["z0"] + (P["z1"] - P["z0"]) * s.y / run
-                if w.z < ramp + 0.6 and (ob.matrix_world.to_3x3() @ f.normal).z > 0.5:
-                    kill.append(f)
-        bmesh.ops.delete(bm, geom=kill, context="FACES")
-        bm.to_mesh(me); bm.free()
-
-
-def blockout_material():
-    """The blockout in the colours the town file gave it (its vertex colours, linear), under the same light."""
-    m = bpy.data.materials.new("blockout")
-    m.use_nodes = True
-    attr = m.node_tree.nodes.new("ShaderNodeVertexColor")
-    attr.layer_name = "Color"
-    GL.finish(m, attr.outputs["Color"])
-    return m
-
-
-# closer looks from the quay, three quarters to the houses: the west end and its arch, the cafe and the arch of seastair, the east store and the arch of
-# eaststair, the corner house, the sheds (the first frame's camera is the blockout's); in B the corner house and the sheds, and the roofs of the sheds
-VIEWS = dict(A=[("_near", (-3.5, -43.0, 2.2), (-13.0, -21.0, 7.5)), ("_pier", (3.0, -37.0, 2.2), (12.5, -18.5, 6.5)), ("_east", (36.0, -38.0, 2.2), (44.5, -21.0, 5.0)),
-                ("_corner", (2.5, -33.0, 2.2), (-5.0, -17.0, 5.0)), ("_sheds", (22.0, -36.0, 2.6), (31.0, -18.0, 4.0)),
-                ("_hut", (-19.5, -29.5, 2.8), (-27.0, -23.5, 3.0)), ("_hutin", (-23.9, -23.0, 3.0), (-29.0, -23.6, 2.3))],
-             B=[("_corner", (-0.5, -25.0, 9.5), (-5.0, -16.5, 4.5)), ("_sheds", (22.0, -36.0, 2.6), (31.0, -18.0, 4.0)),
-                ("_roofs", (27.0, -29.0, 10.5), (32.5, -18.0, 4.0)), ("_hut", (-19.5, -29.5, 2.8), (-27.0, -23.5, 3.0)),
-                ("_hutin", (-23.9, -23.0, 3.0), (-29.0, -23.6, 2.3)), ("_hutpier", (9.2, -32.6, 2.65), (-25.5, -24.0, 3.0))])
-
-
-def render(out_png, moment):
-    sc = bpy.context.scene
-    GL.scene(sc)
-    sc.render.resolution_x, sc.render.resolution_y = 1600, 900
-    views = [(next(o for o in sc.objects if o.type == "CAMERA"), "")] if moment == "A" else []
-    for suffix, at, to in VIEWS[moment]:
-        cam = bpy.data.objects.new(suffix, bpy.data.cameras.new(suffix))
-        cam.data.lens = 26
-        sc.collection.objects.link(cam)
-        cam.location = at
-        cam.rotation_euler = (Vector(to) - cam.location).to_track_quat("-Z", "Y").to_euler()
-        views.append((cam, suffix))
-    for cam, suffix in views:
-        sc.camera = cam
-        sc.render.filepath = out_png.replace(".png", suffix + ".png")
-        bpy.ops.render.render(write_still=True)
-
-
 # The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for
 # (--only), so a change to one building bakes that building. Every piece stands in the scene while one is baked: they occlude each other.
 PIECES = ("row", "lanes", "quay", "second", "office", "gate", "hut")
@@ -541,32 +462,3 @@ def build_art():
     piece("gate", lambda: gate.build(M))
     piece("hut", lambda: hut.build(second.materials(M, BASE), REVEAL, FRAME))
 
-
-def main():
-    args = sys.argv[sys.argv.index("--") + 1:]
-    blockout, out_png = os.path.abspath(args[0]), os.path.abspath(args[1])
-    moment = args[2] if len(args) > 2 else "A"
-    other = "_B" if moment == "A" else "_A"
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=blockout)
-    mb = blockout_material()
-    for ob in list(bpy.context.scene.objects):
-        name = ob.name.split(".")[0]
-        if ob.type == "MESH" and (name.endswith(other) or name.startswith("collider")):   # one moment at a time; the colliders are what the art replaces
-            bpy.data.objects.remove(ob)
-        elif ob.type == "MESH":
-            ob.data.materials.clear(); ob.data.materials.append(mb)
-    blockout = [ob for ob in bpy.context.scene.objects if ob.type == "MESH"]
-    clear_blockout_arches(blockout)
-    clear_blockout_props(blockout)
-    build_art()
-    for ob in list(bpy.context.scene.objects):                       # the art of the other moment
-        if ob.get("moment") == {"A": "B", "B": "A"}[moment]:
-            bpy.data.objects.remove(ob)
-    render(out_png.replace(".png", "_b.png") if moment == "B" else out_png, moment)
-    if len(args) > 3:
-        bpy.ops.wm.save_as_mainfile(filepath=args[3])
-
-
-if __name__ == "__main__":       # run by Blender as the script; imported by tools/art/export.py
-    main()

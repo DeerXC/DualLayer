@@ -2,17 +2,19 @@
 harbour.ps1 - one command for a change to a hand-made piece of the harbour (docs/BUILD.md, "Making a piece of the harbour"): the blockout when the
 plan is newer than it, the piece in Blender, then the town file and the checks that hold the play of the harbour.
 
-    .\tools\harbour.ps1 -Only office -Preview   # look: the blockout if stale, the piece without occlusion into build/art/preview (seconds)
+    .\tools\harbour.ps1 -Only office -Preview   # the blockout if stale, the piece without occlusion into build/art/preview (seconds: does the script run)
     .\tools\harbour.ps1 -Only office            # bake: the piece into art/harbour_baked, the town file, dlmap check and the harbour's tests
+    .\tools\harbour.ps1 -Only office -Shots     # the bake, then the piece as the game shows it in A and B (tools/shots.py: build/art/office/shots.jpg)
     .\tools\harbour.ps1 -Checks                 # no Blender: the town file, dlmap check and the harbour's tests (after a change of the plan)
 
 Each step prints one line; the first failure stops the rest and sets the exit code. The steps are the same commands a person would type, so a failed
-one can be run again on its own.
+one can be run again on its own. A piece is judged in the game's picture, never in Blender (DESIGN 6.9): the game draws only baked pieces, so -Shots bakes.
 #>
 param(
     [string[]]$Only = @(),
     [switch]$Preview,
     [switch]$Checks,
+    [switch]$Shots,
     [string[]]$Tests = @("route", "town", "things", "slice", "firstminute")
 )
 $ErrorActionPreference = "Stop"
@@ -44,7 +46,7 @@ if (-not $Checks) {
     if ($Preview) { $blenderArgs.Preview = $true }
     Step ("Blender " + ($(if ($Preview) { "preview" } else { "bake" })) + " of " + ($Only -join ",")) { & "$PSScriptRoot\blender.ps1" @blenderArgs }
     if ($Preview) {
-        Write-Host "harbour: preview in build/art/preview; look at it, then run without -Preview to bake" -ForegroundColor Cyan
+        Write-Host "harbour: preview in build/art/preview (the game draws only baked pieces: -Shots bakes and shows it)" -ForegroundColor Cyan
         exit 0
     }
 }
@@ -52,4 +54,9 @@ if (-not $Checks) {
 Step "town file" { python tools/dlmap.py build }
 Step "dlmap check" { python tools/dlmap.py check *> build/harbour_check.log; if ($LASTEXITCODE -ne 0) { Get-Content build/harbour_check.log | Select-Object -Last 30 } }
 Step ("tests " + ($Tests -join ",")) { & "$root\tests\run_tests.ps1" -Quiet -Only ($Tests -join ",") }
+if ($Shots) {
+    foreach ($piece in ($Only | ForEach-Object { $_ -split ',' })) {
+        Step "game shots of $piece" { python tools/shots.py $piece }
+    }
+}
 Write-Host ("harbour: all OK after {0:N0} s; commit the piece's .glb and map with its source" -f $watch.Elapsed.TotalSeconds) -ForegroundColor Green

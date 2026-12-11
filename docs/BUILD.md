@@ -112,11 +112,11 @@ A hand-made building or prop, from nothing to the game. Each gate is the author'
 | Step | Do | Gate |
 |---|---|---|
 | 1. Paper | its numbers in `spec.py` (one dict for the building); its solids in `island/solids/NAME.py` from the parts (`solids/parts.py`); the generator emits them as colliders | `dlmap check` and `route` green; the paper plan (`dlmap plan`) read |
-| 2. Picture | a render of the idea over the blockout (`.\tools\harbour.ps1 -Only NAME -Preview` once the look script draws a first pass) | the author likes it |
-| 3. Art | `art/harbour/NAME.py` on the same parts (`art/harbour/parts.py`), both moments; look with `-Preview` | the author likes A and B |
+| 2. Picture | a first pass of the look script, seen in the game: `.\tools\harbour.ps1 -Only NAME -Shots` (the bake, then `tools/shots.py`: the piece's views of `spec.ART` `views` in A and B on one sheet, `build/art/NAME/shots.jpg`) | the author likes it |
+| 3. Art | `art/harbour/NAME.py` on the same parts (`art/harbour/parts.py`), both moments; look with `-Shots` | the author likes A and B |
 | 4. Bake | `.\tools\harbour.ps1 -Only NAME`: the blockout again if the plan is newer, the bake, the town file, `dlmap check`, the tests `route,town,things,slice,firstminute` | all green |
 | 5. In the game | `dlmap play` or `--start X Y Z YAW PITCH --layer A`; the cost with `.\tools\perf.ps1 -Only first` | the author has walked it |
 
-`.\tools\harbour.ps1 -Checks` runs step 4 without Blender, after a change of the plan alone. `tools/blender.ps1` stops background Blenders a run left hanging, gives up after 20 min, shows only the scripts' lines (the full log is `build/art/blender.log`) and exits non-zero on a script error; a bake takes about 15 s for one building, 40 s for all, on the GPU (OptiX, else the CPU). A refactor that should change no output: `python tools/same.py save` before, `check` after.
+A piece is judged only in the game's picture, never in a Blender render (DESIGN 6.9); the game draws only baked pieces, so `-Shots` bakes first (`git restore` the piece if it is not liked). `-Preview` exports without occlusion into `build/art/preview` in seconds: a check that the script runs, and what `same.py check build/art/preview` compares. `python tools/shots.py NAME --start X Y Z YAW [PITCH]` shoots one other view. `.\tools\harbour.ps1 -Checks` runs step 4 without Blender, after a change of the plan alone. `tools/blender.ps1` stops background Blenders a run left hanging, gives up after 20 min, shows only the scripts' lines (the full log is `build/art/blender.log`) and exits non-zero on a script error; a bake takes about 15 s for one building, 40 s for all, on the GPU (OptiX, else the CPU). A refactor that should change no output: `python tools/same.py save` before, `check` after.
 
 Conventions of the Blender side are in [Conventions](CONVENTIONS.md), Hand-made art.

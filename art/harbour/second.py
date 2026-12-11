@@ -67,15 +67,15 @@ MOMENT = {"corner": "A", "sea_roof": "AB", "shed1": "AB", "shed2": "A", "shed3":
 
 def materials(M, base):
     """The materials of the second street over the row's: rubble, timber, the terrace's tiles, the sheds' screed, the damp under the tide line."""
-    return dict(M, rubble=kit.flat("rubble", RUBBLE, 0.25, 4.0), rubble_dark=kit.flat("rubble_dark", RUBBLE_DARK, 0.2, 5.0),
-                timber=kit.flat("timber", TIMBER, 0.15, 6.0), terrace=kit.flat("terrace", TERRACE, 0.12, 3.0),
-                terrace_screed=kit.flat("terrace_screed", SCREED, 0.1, 2.0), base_tide=kit.flat("base_tide", TIDE_MARK, 0.15, 2.0), base_colour=base)
+    return dict(M, rubble=kit.flat("rubble", RUBBLE), rubble_dark=kit.flat("rubble_dark", RUBBLE_DARK),
+                timber=kit.flat("timber", TIMBER), terrace=kit.flat("terrace", TERRACE),
+                terrace_screed=kit.flat("terrace_screed", SCREED), base_tide=kit.flat("base_tide", TIDE_MARK), base_colour=base)
 
 
 def own(M, B):
     """The house's own wash and base over the street's materials."""
-    return dict(M, wash=kit.plaster("wash_" + B.name, B.wash, seed=B.seed * 0.37),
-                base=kit.plaster("base_" + B.name, M["base_colour"], seed=B.seed * 0.53, streaks=False))
+    return dict(M, wash=kit.flat("wash_" + B.name, B.wash),
+                base=kit.flat("base_" + B.name, M["base_colour"]))
 
 
 # ---------------------------------------------------------------------------------------------------- surfaces of rubble
@@ -267,7 +267,7 @@ def shed(M, S):
     flush with it (the roof is walked from shed to shed and has no parapet), the screed of the roof, spouts, a lamp, a mooring ring and a coil of rope."""
     rng = random.Random(S.seed)
     M = own(M, S)
-    door = kit.flat("store_door_" + S.name, SHED_DOOR[S.name], 0.12, 5.0)
+    door = kit.flat("store_door_" + S.name, SHED_DOOR[S.name])
     w, d, top = S.w, S.d, plan.SHEDROOF_Z
     aw = min(2.8, w - 2.0)
     r = aw / 2
@@ -334,7 +334,7 @@ def middle_shed_ruin(M, S):
         u, v = rng.uniform(-h + 0.9, fall - 0.7), rng.uniform(1.0, d - 1.0)
         m = Matrix.Translation((u, v, height(u, v) + 0.1)) @ Matrix.Rotation(rng.uniform(0, math.pi), 4, "Z") @ Matrix.Rotation(rng.uniform(0.2, 0.5), 4, "X")
         b.cube(M["terrace_screed"], m, (rng.uniform(0.8, 1.4), rng.uniform(0.6, 1.1), 0.12))
-    door = kit.flat("store_door_" + S.name + "_b", SHED_DOOR[S.name], 0.12, 5.0)
+    door = kit.flat("store_door_" + S.name + "_b", SHED_DOOR[S.name])
     for k in range(4):                                                                                   # planks of the doors, thrown over the front wall
         u, v = -1.4 + k * 0.35 + rng.uniform(-0.1, 0.1), 0.9 + rng.uniform(-0.2, 0.3)
         m = Matrix.Translation((u, v, height(u, v) + 0.05)) @ Matrix.Rotation(rng.uniform(-0.5, 0.5) + 1.5, 4, "Z")
@@ -371,7 +371,7 @@ def east_shed_ruin(M, S):
     stones(b, M, rng, 16, (u0 + 0.2, u1 - 0.2), (r["v0"] + 0.3, r["v1"]), height)
     timbers(b, M, rng, 6, (u0 + 0.2, u1 - 0.2), (r["v0"] + 0.6, r["v1"]), height, 0.14)
     stones(b, M, rng, 8, (-h + t + 0.2, u0 - t - 0.2), (0.3, r["v1"] - 0.3), lambda u, v: PAD, (0.15, 0.35))
-    door = kit.flat("store_door_" + S.name + "_b", SHED_DOOR[S.name], 0.12, 5.0)
+    door = kit.flat("store_door_" + S.name + "_b", SHED_DOOR[S.name])
     m = Matrix.Translation((-1.3, -0.6, PAD + 0.03)) @ Matrix.Rotation(0.3, 4, "Z")                     # a leaf of its doors, flat on the quay
     b.cube(door, m, (1.3, 2.4, 0.05))
     b.objects(S.name + "_ruin", moment="B")
@@ -435,8 +435,8 @@ def heap(M):
     sea side the planks and ribs of a boat's hull and a mast laid along the top. Nothing stands more than a hand over the solid, nothing outside it."""
     rng = random.Random(613)
     M = own(M, WALKED[0])
-    boat = kit.flat("heap_boat", (0.24, 0.40, 0.52), 0.12, 5.0)
-    strake = kit.flat("heap_strake", (0.70, 0.28, 0.20), 0.1, 5.0)
+    boat = kit.flat("heap_boat", (0.24, 0.40, 0.52))
+    strake = kit.flat("heap_strake", (0.70, 0.28, 0.20))
     b = kit.Builder(Matrix.Identity(4))
     rows = plan.HEAP_ROWS
     tops = []
