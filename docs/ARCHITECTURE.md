@@ -174,7 +174,7 @@ Not built yet: the trim sheet (colour by a first UV set, through the colour text
 
 | Module | Job |
 |---|---|
-| `island/spec.py`, `terrain.py` | shared numbers; the ground as one height field with terraces |
+| `island/spec.py`, `land.py`, `terrain.py` | shared numbers; the numbers of the ground; the ground as one height field, made in stages (the rock, the terraces, the sea bed) |
 | `island/ways.py`, `carve.py`, `net.py` | the ways drawn by hand, cut into the ground; the net as a graph in two moments (reach, loops, dead ends) |
 | `island/lots.py`, `world.py`, `finds.py` | houses along the lanes; the island built once; the table of finds |
 | `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour, the questions (`q1.py`, `q2.py`, `church.py`, `q4.py`), ruins, roofs, props; `looks.py`: what a thing is drawn as and called on the screen |

@@ -394,6 +394,14 @@ A district is a set of floors at several heights joined by the heights of 7.4, a
 | The church porch | the fair's timber steps to the roof; the rope tied to the cleat | the steps rotted; the tarred rope still hangs |
 | The bell stair cellar | the crates stacked in the doorway; the child hidden | the floor fallen; the lantern's circle holds it |
 
+### 7.13 The ground
+
+Decided with the author 2026-12-11, after a survey of the ground in game shots: the ground is upgraded for its look; the triangle count is not a goal (the ground's 70,000 triangles cost about 0.2 ms of the GPU), and every way, place and height that the plan and the tests hold stays where it is.
+
+- **Cliffs are rock faces of their own,** built from lines of equal height, with smooth tops; the height field keeps only the walkable ground and the gentle slopes. A cliff drawn in a grid of 0.5 m cells is a sheet of thin stretched triangles with a saw-tooth top.
+- **The colour of the ground is broad flat fields:** one colour for each kind of ground (grass, scrub, rock, terrace wall, sand, paving), changing only slowly with the height and the district, as the flat masses of a painted background. Colour noise from cell to cell read as a patchwork that hid the paths.
+- **The numbers of the ground** are data in `tools/map/island/land.py`; `terrain.py` makes the height field from them in three stages: the rock, the terraces, the sea bed.
+
 ## 8. The four questions
 
 Each question: the picture in B that asks it, its clues, the act in A, the first plan that fails, and what B shows after.
@@ -596,6 +604,15 @@ Decided points live in their sections; this list holds only what is still to dec
 7. **The framed shots** (3.7), after the map is finished (the code is built with the ending of Q1): which overlooks and landmarks get one, chosen place by place on a picture. The pale low town at the bottom of the cliff view belongs to that shot.
 
 Left of the look and measured, not yet a step: the cliff view of A keeps the horizon at L* 82 with the sun in frame, above the key frame; the cost of each effect on the tested laptop.
+
+**The ground, in this order** (7.13, decided with the author 2026-12-11; each step a commit, a change of the look judged on game shots old against new before it is committed):
+
+1. *Done 2026-12-11:* the numbers of the ground out of the code into `land.py`, the height field made in named stages (the town file byte for byte the same).
+2. **A mesh that follows the ground:** fewer triangles where the ground is plain, without cracks between cells of different sizes (KI-47).
+3. **Broad flat colours** in place of the colour noise of each cell.
+4. **Terrace walls** as built dry-stone walls with a cap, in place of risers of the height field.
+5. **Cliffs** as rock faces of their own.
+6. **Where the ground meets a house:** a plinth or a soft foot in place of jagged wedges of rock.
 
 **The game:**
 
