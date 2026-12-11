@@ -37,18 +37,25 @@ struct LightingSettings
     bool pointLights = true;
     float lampsA = 0.75f; ///< the street lamps in A: lit at dusk, read against the shade of the low sun
     float lampsB = 1.0f;  ///< the street lamps in B: the only light but the moon
-    float lantern = 1.2f; ///< the lantern of the traveller (and the lit lamps of the mast and the bells)
+    float lantern = 0.35f; ///< the lantern of the traveller (and the lit lamps of the mast and the bells) on what is near (6.10 step 5)
     float lanternGlass = 2.0f; ///< the light of the lantern's glass (scene/LanternModel.h kLanternGlassGlow)
     // ---- the sun, the sky and the air
-    float sunA = 1.0f;        ///< the light of the sun of A
-    float sunB = 0.8f;        ///< the light of the moon of B
+    float sunA = 0.7f;        ///< the light of the sun of A
+    float sunB = 0.5f;        ///< the light of the moon of B
     // The sky light (docs/DESIGN.md 6.3, 6.10): what lights a surface the sun or the moon does not reach is the sky as it
     // is drawn, the colour and the brightness of its zenith (SkyLightOf), times this part. A brighter or bluer sky gives a
     // brighter or bluer shade; nothing else gives the shade its colour.
-    float skyLightA = 0.45f;  ///< 0 .. 16: the part of the sky of A that lights the shade
-    float skyLightB = 12.0f;  ///< 0 .. 16: ... of B: more than all of it, a licence so the route reads in the moon (6.3)
+    float skyLightA = 0.38f;  ///< 0 .. 16: the part of the sky of A that lights the shade
+    float skyLightB = 9.5f;   ///< 0 .. 16: ... of B: more than all of it, a licence so the route reads in the moon (6.3)
     float skyBandA = 0.78f;   ///< 0.05 .. 1: the sine of the height at which the sky of A has turned from horizon to zenith
     float skyBandB = 0.35f;   ///< ... of B (low: the dense navy reaches down to a band over the sea)
+    // The mist low over the harbour (6.10 step 5): it lies from the sea up to `mistFrom` metres and thins away over the
+    // next `mistDepth` metres, so the low town goes pale toward the colour of the sky and the heights stay clear. Its
+    // density is the palette's (tools/map/island/palette.py mist).
+    float mistFrom = 2.0f;    ///< UNITS: metres over the sea: 0 .. 20, the height up to which the mist is whole
+    float mistDepth = 10.0f;  ///< UNITS: metres: 1 .. 60, the height over which it thins to nothing
+    float mistLightA = 0.0f;  ///< 0 .. 1: the part of the sun the mist of A scatters toward the eye (its fog is already the bright horizon)
+    float mistLightB = 0.20f; ///< ... of the moon in B: the mist is moonlit, paler than the navy horizon it would take alone
     float skyCloudLightA = 1.0f;  ///< 0 .. 1: how much of the sun the high clouds of A take
     float skyCloudLightB = 0.15f; ///< ... of the moon in B: dark streaks over the town, not pale masses
     float sunScatter = 0.5f;  ///< how much of the light of the sun the fog scatters toward the sun: a haze round it
@@ -214,6 +221,10 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.skyLightB = LightingClamp(in.skyLightB, 0.0f, 16.0f, d.skyLightB);
     s.skyBandA = LightingClamp(in.skyBandA, 0.05f, 1.0f, d.skyBandA);
     s.skyBandB = LightingClamp(in.skyBandB, 0.05f, 1.0f, d.skyBandB);
+    s.mistFrom = LightingClamp(in.mistFrom, 0.0f, 20.0f, d.mistFrom);
+    s.mistDepth = LightingClamp(in.mistDepth, 1.0f, 60.0f, d.mistDepth);
+    s.mistLightA = LightingClamp(in.mistLightA, 0.0f, 1.0f, d.mistLightA);
+    s.mistLightB = LightingClamp(in.mistLightB, 0.0f, 1.0f, d.mistLightB);
     s.skyCloudLightA = LightingClamp(in.skyCloudLightA, 0.0f, 1.0f, d.skyCloudLightA);
     s.skyCloudLightB = LightingClamp(in.skyCloudLightB, 0.0f, 1.0f, d.skyCloudLightB);
     s.sunScatter = LightingClamp(in.sunScatter, 0.0f, 2.0f, d.sunScatter);
@@ -297,6 +308,10 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.skyLightB = c.GetFloat("lighting", "sky_light_b", d.skyLightB);
     s.skyBandA = c.GetFloat("lighting", "sky_band_a", d.skyBandA);
     s.skyBandB = c.GetFloat("lighting", "sky_band_b", d.skyBandB);
+    s.mistFrom = c.GetFloat("lighting", "mist_from", d.mistFrom);
+    s.mistDepth = c.GetFloat("lighting", "mist_depth", d.mistDepth);
+    s.mistLightA = c.GetFloat("lighting", "mist_light_a", d.mistLightA);
+    s.mistLightB = c.GetFloat("lighting", "mist_light_b", d.mistLightB);
     s.skyCloudLightA = c.GetFloat("lighting", "sky_cloud_light_a", d.skyCloudLightA);
     s.skyCloudLightB = c.GetFloat("lighting", "sky_cloud_light_b", d.skyCloudLightB);
     s.sunScatter = c.GetFloat("lighting", "sun_scatter", d.sunScatter);

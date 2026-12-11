@@ -200,7 +200,8 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     frame.skyUp = theme.sky;
     frame.skyDown = XMFLOAT3(theme.sky.x * kSkyDownScale, theme.sky.y * kSkyDownScale, theme.sky.z * kSkyDownScale);
     frame.skyBand = XMFLOAT4(themeLayer == 0 ? m_lighting.skyBandA : m_lighting.skyBandB,
-                             themeLayer == 0 ? m_lighting.skyCloudLightA : m_lighting.skyCloudLightB, 0.0f, 0.0f);
+                             themeLayer == 0 ? m_lighting.skyCloudLightA : m_lighting.skyCloudLightB, m_lighting.mistDepth,
+                             themeLayer == 0 ? m_lighting.mistLightA : m_lighting.mistLightB);
     frame.fogColor = theme.clear; // the fog is the colour of the sky behind it: what is far melts into the background
     frame.fogDensity = theme.fogDensity;
     frame.tint = theme.tint;
@@ -216,7 +217,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
         frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
         frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
         frame.skyRight = XMFLOAT4(right.x, right.y, right.z, theme.mistDensity);
-        frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, theme.mistBase);
+        frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, theme.mistBase + m_lighting.mistFrom);
         frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, themeLayer == 0 ? 1.0f : 0.42f);
         frame.skyZenith = XMFLOAT4(theme.zenith.x, theme.zenith.y, theme.zenith.z, 1.0f);
     }

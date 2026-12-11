@@ -33,7 +33,7 @@ void ApplyTownThemes(Models& models, const town::TownData& town)
         t.gradientSky = true;
         t.zenith = lin(l.skyTop);
         t.groundFill = lin(l.bounce);
-        t.mistBase = town.sea + 2.0f;
+        t.mistBase = town.sea; // the mist lies [lighting] mist_from over it
         t.mistDensity = l.mist;
         t.tint = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f); // the town has its own colours: no stone tint
         t.weathering = 0.0f;

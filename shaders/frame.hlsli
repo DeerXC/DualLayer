@@ -39,7 +39,8 @@ cbuffer Frame : register(b0)
     float4 gradeParams2;    // x: sun in bands (0 .. 1), y: rim strength, z: saturation, w: vignette
     float4 skyBand;         // x: the sine of the height at which the sky has turned from its horizon colour to its zenith
                             // ([lighting] sky_band_a, sky_band_b), y: how much of the sun or the moon the high clouds take
-                            // (sky_cloud_light_a, _b), zw: unused
+                            // (sky_cloud_light_a, _b), z: the metres over which the low mist thins
+                            // ([lighting] mist_depth), w: the part of the sun or the moon the mist scatters (mist_light_a, _b)
     float4 styleLight;      // x: the shadow of the clouds, y: the rings of a lamp, z: strength of the light shafts, w: their samples
     float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)

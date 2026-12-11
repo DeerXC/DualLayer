@@ -100,7 +100,7 @@ class Models
             DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f); ///< the stone of the city in this layer: multiplies its albedo
         DirectX::XMFLOAT3 zenith{};              ///< linear sky colour overhead
         DirectX::XMFLOAT3 groundFill{};          ///< linear bounce from the ground
-        float mistBase = 0.0f;                   ///< UNITS: metres, world height at which low mist starts to thin
+        float mistBase = 0.0f;                   ///< UNITS: metres, the world height of the sea, under the low mist
         float mistDensity = 0.0f;                ///< UNITS: 1 / metres, additional low mist
         bool gradientSky = false;                ///< town only; the legacy test map retains its solid backdrop
         float weathering =

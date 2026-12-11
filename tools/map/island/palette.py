@@ -22,13 +22,14 @@ LIGHT = {
         sky_top="#8F69DA",             # the sky overhead (the zenith of the sky shader); with a part of the horizon it lights the shade, the key frame's violet #794CA1
         horizon="#DCA3A4",             # the brightest band of the sky, and the colour of the fog: the key frame's #FABFC0 at its hue, darker (lum 0.44), so that
                                        # after the grade's contrast the band is L* about 75 and not white (6.10 step 3, the value plan)
-        fog=0.0020, mist=0.0018),      # densities per metre: the fog of distance, the mist low over the sea
+        fog=0.0080, mist=0.0120),      # densities per metre: the fog of distance, the mist low over the sea ([lighting] mist_from, mist_depth); thick, so that
+                                       # what is far takes the bright horizon and the planes part by value (6.10 step 5; it was 0.0020, 0.0018)
     "B": dict(
         sun=("#9AA8CC", 0.95),         # the moon: lit walls silver-blue
         bounce=("#506294", 0.072),     # the wet stone throws back a little of the moon
         sky_top="#13325E",             # deep navy overhead
         horizon="#2A4170",             # the band above the sea and the fog: navy (the sky turns to sky_top low, [lighting] sky_band_b)
-        fog=0.0036, mist=0.0036),
+        fog=0.0100, mist=0.0160),      # (it was 0.0036, 0.0036); the mist of B is lit by the moon ([lighting] mist_light_b)
 }
 
 # --- the colours of materials. Hues in degrees of OKLab (atan2(b, a)); chroma in OKLab units (0 grey, about 0.3 the most a screen shows).

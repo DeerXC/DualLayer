@@ -1071,8 +1071,10 @@ void TestLook()
     CHECK(wallLit.x > wallLit.z && wallLit.z > wallLit.y);
     CHECK(wallShade.z / wallShade.x > 1.30f && wallShade.z / wallShade.x < 2.0f);
     // the values of the picture the author accepted (2026-12-11; the light read from the town file and made linear as
-    // the game does: before, this test took the file's sRGB numbers for linear light and its L* were not the game's)
-    CHECK(LStar(wallLit) > 52.0f && LStar(wallLit) < 66.0f && LStar(groundLit) > 38.0f && LStar(groundLit) < 52.0f);
+    // the game does: before, this test took the file's sRGB numbers for linear light and its L* were not the game's).
+    // The value plan (6.10 step 5, with the author): the near town of A toward the key frame's dark foreground, the sunny
+    // wall a mid value under 56 (it was 52 .. 66), the haze lifting what is far toward the bright horizon
+    CHECK(LStar(wallLit) > 44.0f && LStar(wallLit) < 56.0f && LStar(groundLit) > 32.0f && LStar(groundLit) < 46.0f);
     // and the darks are not black: the deepest leans to blue-violet
     CHECK(LStar(wallShade) >= 15.0f && LStar(roofShade) >= 8.0f && roofShade.z > roofShade.x);
     // ---- B: the open ground is not pale, the route reads in the moon alone, the deepest dark is not below L* 12

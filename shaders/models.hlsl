@@ -168,7 +168,7 @@ float2 NdcOf(float3 worldPos)
 
 float LowMist(float y)
 {
-    return 1.0 - smoothstep(skyUpRay.w, skyUpRay.w + 19.0, y);
+    return 1.0 - smoothstep(skyUpRay.w, skyUpRay.w + skyBand.z, y);
 }
 
 #define SHAFT_REACH 48.0 // UNITS: metres: how far along the ray of sight the light shafts are looked for (the shadow map is 60 m round)
@@ -298,7 +298,9 @@ float SceneFog(float3 worldPos, out float3 colour)
         const float low = (LowMist(lerp(eye.y, worldPos.y, 1.0 / 6.0)) + LowMist(lerp(eye.y, worldPos.y, 0.5)) +
                            LowMist(lerp(eye.y, worldPos.y, 5.0 / 6.0))) / 3.0;
         density += low * skyRight.w;
-        colour = lerp(SkyGradient(offset.y / max(metres, 1.0e-4)), fogColor, low * 0.45);
+        // the mist is lit: it scatters a part of the sun or the moon toward the eye (skyBand.w), so the low harbour of B goes a
+        // moonlit grey-blue and not the dark navy of its horizon (6.10 step 5)
+        colour = lerp(SkyGradient(offset.y / max(metres, 1.0e-4)), fogColor, low * 0.45) + lightColor * (skyBand.w * low);
     }
     // the light of the sun scattered by the haze: the fog glows toward the sun
     colour += SunScatter(lightColor, dot(offset / max(metres, 1.0e-4), toLight), gradeParams.w);
