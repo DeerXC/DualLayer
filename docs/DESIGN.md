@@ -280,12 +280,13 @@ The target is a dreamy, open feeling, the melancholic beauty (凄美) of Japanes
 **Plain volumes, as in the key frame (decided 2026-12-11).** Compared in the game with the key frames, the hand-made houses carried more trim than the reference (frames, bands, cornices, striped awnings, dark green shutters, crisp tile ridges) and read busy and heavy. A building is now:
 
 - **A tall plain block,** 4 to 7 m wide and four to six storeys on the harbour row, sharing its side walls; heights change from house to house. Relief of 8 cm or more is geometry, flatter is painted, and little is painted.
-- **Few openings, little trim:** windows on a loose grid with a sill, a plain painted frame at most; shutters on some, in the palette's muted colour, not a strong green; no striped awnings, no string course at every floor. Balconies and outside stairs where a way or a story needs them: a stair belongs to a house or a wall, never stands alone on a slope.
+- **Few openings, quiet trim** (balanced 2026-12-11 on the office: cutting all trim left the hut too bare): windows on a loose grid with a sill and a plain frame; quoins, one band and a low cornice may stay, painted a step lighter than the wall, so they read near and melt into the block from afar (less contrast of value, not less detail); no striped awnings, no string course at every floor.
+- **One contrast of hue:** the doors, shutters and a sign, at the eye's height and about a tenth of the building, take a colour across from the wall (the office: grey teal on ochre); its value stays near the wall's. The palette lets this one role keep a little more chroma (`palette.py` `chroma_of` trim, A only). Balconies and outside stairs where a way or a story needs them: a stair belongs to a house or a wall, never stands alone on a slope.
 - **Roofs as soft shapes:** low-pitched terracotta read as one mass of a middle value, never the darkest thing in the frame; tiles only where the eye is close. A pitched roof is not walked (3.7).
 - **Detail where the eye is:** a door, a lamp, a pot, a net at eye level; plainer upward, plainest far away.
 - **No ink line** (6.10): a volume is told from the one behind it by its value, its colour and the haze between them.
 
-Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature. The quay row and the office were made before this decision and are to be simplified to it (14); the lock keeper's hut is (2026-12-11). The generator's houses beyond the harbour still follow an older grammar (`parts/procida.py`, `spec.PROCIDA`, `lots.terraces`, `lots.arches`): they are blockout and colliders, and that grammar goes as they move into `island/solids/`.
+Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature. The quay row was made before this decision and is to be simplified to it (14); the lock keeper's hut and the harbour office are (2026-12-11). The storm's line of B on their outer walls is one number for the harbour (`spec.ART harbour storm`, 1.25 m over the quay). The generator's houses beyond the harbour still follow an older grammar (`parts/procida.py`, `spec.PROCIDA`, `lots.terraces`, `lots.arches`): they are blockout and colliders, and that grammar goes as they move into `island/solids/`.
 
 ## 7. The map
 
@@ -426,7 +427,7 @@ Each P station uses a rule the island has already shown: pale stubs and black pi
 
 **The first minute** (10.6): the boatman's line, the first notebook page, the heap that closes the quay, and the lit window of the lock keeper's hut are the four things that say what to do without a marker.
 
-**The lock keeper's hut (made by hand 2026-12-11, `island/solids/hut.py`, `art/harbour/hut.py`):** one room on a rubble plinth under a hip roof. The window by the door in the east wall faces the pier: it is the lit window of the first minute. Inside, a room lived in (bed, stove, tide table, rope, oilskin), each thing kept or lost by P3's own line: what hung over it is still there in B, what stood under it is gone or stained, so the room teaches the sea's rule before the box is moved. Simplified to 6.12 (2026-12-11): one wall colour, a smooth hip roof, flat muted shutters on the south windows only, so the lit east window stays clear. In B the storm's line outside is the harbour's, 1.25 m over the quay as on the row (`spec.HUT storm`); inside it stands 1.0 m over the floor, which is 0.6 m over the quay: the line that P3 is about.
+**The lock keeper's hut (made by hand 2026-12-11, `island/solids/hut.py`, `art/harbour/hut.py`):** one room on a rubble plinth under a hip roof. The window by the door in the east wall faces the pier: it is the lit window of the first minute. Inside, a room lived in (bed, stove, tide table, rope, oilskin), each thing kept or lost by P3's own line: what hung over it is still there in B, what stood under it is gone or stained, so the room teaches the sea's rule before the box is moved. Simplified to 6.12 (2026-12-11): one wall colour, a smooth hip roof, flat muted shutters on the south windows only, so the lit east window stays clear. In B the storm's line outside is the harbour's, 1.25 m over the quay as on the row (`spec.ART harbour storm`); inside it stands 1.0 m over the floor, which is 0.6 m over the quay: the line that P3 is about.
 
 ### 8.2 Q1. Why did the Alba sink?
 
@@ -585,7 +586,7 @@ Decided points live in their sections; this list holds only what is still to dec
 
 1. *Done 2026-12-11:* Blender's copy of the light is gone (6.9); a piece is judged by its game shots in both moments (`harbour.ps1 -Shots`, [Build](BUILD.md)).
 2. **The ink-line code goes** (6.10): `[lines]` and its pass, off since 2026-12-10.
-3. **The hand-made harbour simplified to 6.12:** the office, then the quay row (the hut is done, 8.1); their storm line (`TIDE` in `office.py`, `second.py`, `look.py`) to read the hut's `spec.HUT storm` or one shared key.
+3. **The hand-made harbour simplified to 6.12:** the quay row (the hut and the office are done, 8.1, 6.12); its storm line (`TIDE` in `second.py`, `look.py`) to read `spec.ART harbour storm`. Then, by the same balance, see whether the hut wants a little of its trim back, and whether B's teal (A's contrast of hue, gone under B's chroma cap 0.02) needs a cap of its own.
 4. **The night sky:** the stars and the Milky Way are not dimmed near the moon, so B has three bright things at once; how they share the night, on a picture.
 5. **Far softness and a fine grain** over the picture, each measured on the tested laptop.
 6. **The lantern in A** does not read as the small warm spark asked for; to try: a larger heart in A only, or a warm rim on the hand and sleeve.

@@ -139,7 +139,9 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                                                                     'shed2', 'shed3'),
                         arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office', 'gate', 'hut'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
-                        views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())))))
+                        views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())),
+                                   office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ()))),
+                        storm=1.25))     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 64 MB as R8, 85 MB with its mips on the
@@ -211,11 +213,11 @@ PIER_LEN = 12.5                                         # the pier is 12.5 m: it
 # the hip roof rises `rise` over the eave to a ridge along u, `ridge` each side of the middle, and overhangs every wall by `eave`. Windows (u or v of the
 # middle, width; sill and top over the floor): two in the south wall, one in the east wall by the door, toward the pier (DESIGN 10.6). In the room, blocks
 # that stop the body (u0, u1, v0, v1, top): his bed along the west wall and the stove in the north-east corner; the table is a prop (finds 'hut supper').
-# B: `storm`, the storm's line on its outer walls over the quay, the line of the row and the office (the same night, the same sea; inside: HUT_BOX tide).
+# B: outside, the storm's line is the harbour's (ART harbour storm); inside it is HUT_BOX tide.
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0, plinth=0.5, step=dict(out=0.9, rise=0.3, pad=0.1),
            door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=1.4, ridge=1.0, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
-           bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8), storm=1.25)
+           bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8))
 # P3: his box of papers, in the frame of the hut (u east, v north from its south wall; heights over its floor). The storm's sea stood `tide` over the floor: his table
 # (and the box on it) below that line, the high shelf on the north wall above it; the shelf is as high as the body can still put a box on (Carry.h kBigReachUp 1.5)
 HUT_BOX = dict(table=(0.4, 2.2), table_h=0.74, shelf=(-1.0, 3.75), shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0, drowned=(1.0, 3.85), half=(0.25, 0.15, 0.18))

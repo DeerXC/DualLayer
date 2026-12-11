@@ -8,7 +8,7 @@ over the bed, a coil of rope and his oilskin on pegs, the high shelf on the nort
 In A the fair is on: the door stands open, the shutters are folded back, the lamp hangs unlit from the tie beam, the kettle is on the stove. In B twelve
 years after the storm, the storm's sea stood `HUT_BOX tide` over the floor inside, and every thing obeys that line (DESIGN 3.9): what stood under it is
 salted or gone (the bed's mattress, the oilskin that hung to the floor, the kettle; the stove rusted, the floor stained), what hung over it is still
-there, grey (the tide table, the rope, the shelf). Outside its line is the harbour's (spec.HUT storm over the quay), the line of every wall of the row.
+there, grey (the tide table, the rope, the shelf). Outside its line is the harbour's (spec.ART harbour storm, over the quay), the line of every wall of the row.
 The roof still stands, as P3 needs. He is still here: a lamp burns on the sill of the window by the door and the lamp over the door is lit
 (q1.town_lamps), so the windows shine past the heap from the pier (DESIGN 10.6).
 
@@ -31,7 +31,7 @@ PAD = spec.QUAY_Z
 FLOOR, EAVE, HALF, W = HS.FLOOR, HS.EAVE, HS.HALF, HS.WALL
 D = H["d"]
 TIDE = FLOOR + BOX["tide"]                                       # the storm's line inside (P3)
-TIDE_OUT = PAD + H["storm"]                                      # and outside, the harbour's: the floor stands over the quay, the room filled higher
+TIDE_OUT = PAD + spec.ART["harbour"]["storm"]                                    # and outside, the harbour's: the floor stands over the quay, the room filled higher
 WASH = {"A": (0.82, 0.74, 0.64), "B": (0.70, 0.70, 0.66)}       # a warm lime of a middle value (the light gives the hue, 6.10); in B greyed by twelve winters
 RUBBLE = {"A": (0.56, 0.52, 0.46), "B": (0.46, 0.43, 0.38)}     # the plinth; in B under the line, stained
 ROOF = {"A": (0.68, 0.45, 0.35), "B": (0.58, 0.45, 0.39)}       # terracotta of a middle value, one mass (6.12); in B weathered

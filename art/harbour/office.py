@@ -1,10 +1,14 @@
-"""The harbour office (DESIGN 8.1, T2; island/parts/q1.py office), the one civic building of the quay: a pale ochre block of two floors under a tiled roof
-whose ridge runs along the quay, painted bands and quoins, its door on the quay and, 4.0 m up, the loading door of the upper room on a stone landing under a
-tiled hood. The landing's edge is the island's grip (DESIGN 3.7): pale worn stone with two iron rings under it. In A the fair is on: the door stands open,
-the upper door is barred with planks, the shutters are folded back, and a stone stair hangs on the front up to the landing, its foot shut by an iron gate
-and screen. In B the office has been shut for twelve years: the stair has fallen (stubs of its upper treads in the wall, the scar of the rest, slabs on
-the quay), the storm's line is on its walls inside and out, the door and a beam lie across its doorway, the upper door is open with one leaf swung back,
-the shutters are closed or gone.
+"""The harbour office (DESIGN 8.1, T2; island/parts/q1.py office), the one civic building of the quay: a warm ochre block of two floors under a roof whose
+ridge runs along the quay, its door on the quay and, 4.0 m up, the loading door of the upper room on a stone landing under a tiled hood. The landing's edge
+is the island's grip (DESIGN 3.7): pale worn stone with two iron rings under it. In A the fair is on: the door stands open, the upper door is barred with
+planks, the shutters are folded back, and a stone stair hangs on the front up to the landing, its foot shut by an iron gate and screen. In B the office
+has been shut for twelve years: the stair has fallen (stubs of its upper treads in the wall, the scar of the rest, slabs on the quay), the storm's line is
+on its walls inside and out, the door and a beam lie across its doorway, the upper door is open with one leaf swung back, the shutters are closed or gone.
+
+Its look follows DESIGN 6.12: the trim is kept but painted a step lighter than the wall (the quoins, a band at the upper floor, a cornice of two steps, the
+frames of the doors and windows), so it reads near and melts into the block from afar; the one contrast of hue is the grey teal of the doors, the shutters
+and the sign, at the eye's height; the roof is two smooth slopes of a middle value with an edge and a lighter ridge cap. The tiled hood, the landing and
+the stair keep their detail: the player stands on and under them.
 
 The plan's solids stay the colliders (world.objects keeps them under the art): the walls are the plan's walls, 0.4 m thick, so the rooms are hollow and
 walked; the landing, its corbels, the treads, the doors, the floor of the upper room and the desk stand on the solids of island/solids/office.py, the
@@ -13,7 +17,7 @@ same blocks the generator emits as the colliders, and the numbers are spec.OFFIC
 import math
 import random
 
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from island import spec
 from island.solids import office as OS
@@ -24,8 +28,13 @@ import parts as P
 
 O = spec.OFFICE
 PAD = spec.QUAY_Z
-WASH = {"A": (0.93, 0.79, 0.54), "B": (0.76, 0.70, 0.60)}       # a warm ochre; in B faded and greyed by twelve winters
-TIDE = 1.25                                                       # the storm's line over the quay (second.TIDE: the same night, the same sea)
+TIDE = spec.ART["harbour"]["storm"]                               # the storm's line over the quay, the harbour's (the hut's, the row's)
+WASH = {"A": (0.84, 0.70, 0.50), "B": (0.70, 0.66, 0.58)}       # a warm ochre of a middle value (the light gives the hue, 6.10); in B greyed by twelve winters
+TONE = {"A": (0.90, 0.80, 0.64), "B": (0.76, 0.73, 0.66)}       # the trim: the wall a step lighter, painted the same way (6.12)
+TRIM = {"A": (0.34, 0.56, 0.52), "B": (0.40, 0.47, 0.47)}       # the one contrast of hue: a grey teal across from the ochre, at the doors and shutters (palette chroma_of trim)
+ROOF = {"A": (0.68, 0.45, 0.35), "B": (0.58, 0.45, 0.39)}       # terracotta of a middle value, one mass (6.12), as the hut's; in B weathered
+ROOF_UNDER = (0.58, 0.42, 0.34)                                  # the underside of the eave, a little darker than the slopes, not the darkest thing
+RIDGE = (0.74, 0.54, 0.44)                                       # the ridge's cap, a little lighter: the one line on the roof
 
 
 def frames():
@@ -95,8 +104,74 @@ def stair(b, Mm, rng, moment, xm):
         P.lock(b, Mm, foot, PAD)
 
 
+def materials(M, moment):
+    """The office's own: its wash, the trim a step lighter (painted as the wall: wash_), the teal of the doors and shutters, the plinth, the roof."""
+    s = moment
+    return dict(M, wash=kit.flat("wash_office_" + s, WASH[s]), tone=kit.flat("wash_office_tone_" + s, TONE[s]), trim=kit.flat("trim_office_" + s, TRIM[s]),
+                base=kit.flat("base_office_" + s, M["base_colour"]), roof=kit.flat("tile_office_" + s, ROOF[s]),
+                roof_under=kit.flat("roof_under_office", ROOF_UNDER, both=True), ridge=kit.flat("tile_office_ridge", RIDGE))
+
+
+def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False):
+    """A window: its glass at the back of the hole parted by a plain casing cross, a stone sill, a flat frame of the trim's tone (no cornice over it, 6.12),
+    and two louvred leaves of the teal (`state` 'open' folded back on the wall, 'shut' in the hole, or None); a box of geraniums under it when `box`."""
+    b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
+    b.box(Mm["casing"], u - 0.025, u + 0.025, reveal - 0.06, reveal - 0.02, z, z + h)
+    b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.64, z + h * 0.64 + 0.045)
+    b.box(Mm["stone"], u - w / 2 - 0.09, u + w / 2 + 0.09, -0.08, reveal, z - 0.07, z)
+    for (u0, u1, z0, z1) in ((u - w / 2 - frame, u - w / 2, z, z + h + frame), (u + w / 2, u + w / 2 + frame, z, z + h + frame), (u - w / 2, u + w / 2, z + h, z + h + frame)):
+        b.box(Mm["tone"], u0, u1, -0.006, 0.0, z0, z1)
+    lw = w / 2
+    for side in (-1, 1):
+        if state == "shut":                                                                    # in the hole, closing on the middle
+            hinge, out, turn = Vector((u + side * lw, reveal - 0.10, z)), -side, 0.0
+        elif state == "open":                                                                  # folded back on the wall, not quite flat on it
+            hinge, out, turn = Vector((u + side * (lw + frame), -0.015, z)), side, math.radians(rng.uniform(4.0, 16.0))
+        else:
+            continue
+        leaf = Matrix.Translation(hinge) @ Matrix.Rotation(-out * turn, 4, "Z")
+
+        def part(a0, a1, z0, z1, tilt=None):
+            """A piece of the leaf from a0 to a1 metres out from the hinge."""
+            m = leaf @ Matrix.Translation((out * (a0 + a1) / 2, -0.02, (z0 + z1) / 2))
+            if tilt is not None:
+                m = m @ Matrix.Rotation(tilt, 4, "X")
+            b.cube(Mm["trim"], m, (a1 - a0, 0.035, z1 - z0))
+        part(0.0, lw, 0.0, 0.06); part(0.0, lw, h - 0.06, h); part(0.0, 0.06, 0.0, h); part(lw - 0.06, lw, 0.0, h)
+        for k in range(10):                                                                    # the louvres, fewer and broader than the row's
+            zz = 0.08 + k * (h - 0.16) / 9
+            part(0.06, lw - 0.06, zz, zz + 0.08, math.radians(-38))
+    if box:
+        b.box(Mm["pot"], u - 0.52, u + 0.52, -0.34, -0.06, z - 0.03, z + 0.19)
+        for k in range(20):
+            a = k * 2.399
+            pu = u - 0.44 + (k / 19) * 0.88 + rng.uniform(-0.03, 0.03)
+            pv = -0.21 + 0.09 * math.sin(a)
+            b.sphere(Mm["leaf"], (pu, pv, z + 0.24 + 0.06 * math.cos(a * 1.3)), rng.uniform(0.07, 0.11))
+            if k % 2 == 0:
+                b.sphere(Mm["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
+
+
+def roof(b, Mm):
+    """The roof on the plan's slopes (OS.roof) as one soft mass (6.12): each slope a slab a little over the plan's, its underside and its edges all round,
+    a lighter cap along the ridge. No tiles: the eye sees this roof only from the quay, edge on, or from far."""
+    t = 0.10                                                       # how far the slopes stand over the plan's faces
+    lift, drop = Vector((0, 0, t)), Vector((0, 0, 0.01))
+    slopes, _gables = OS.roof()
+    for f in slopes:
+        f = [Vector(p) for p in f]
+        b.quad(Mm["roof"], [p + lift for p in f])
+        b.quad(Mm["roof_under"], [p - drop for p in reversed(f)])
+        for p, q in zip(f, f[1:] + f[:1]):                         # counter-clockwise from above: each edge's face looks out
+            b.quad(Mm["roof"], [p - drop, q - drop, q + lift, p + lift])
+    x0, x1, ov = O["x0"], O["x1"], O["eave_out"]
+    ym = O["y0"] + O["depth"] / 2
+    top = slopes[0][2][2] + t
+    b.box(Mm["ridge"], x0 - ov - 0.05, x1 + ov + 0.05, ym - 0.12, ym + 0.12, top - 0.06, top + 0.08)
+
+
 def build(M, reveal, frame_w):
-    """Both moments of the office."""
+    """Both moments of the office (`frame_w`, the row's painted window frame, is not used: the office's frames are its own, of the wall's tone)."""
     F = frames()
     w, d, W = O["x1"] - O["x0"], O["depth"], O["wall"]
     hw, xm = w / 2, (O["x0"] + O["x1"]) / 2
@@ -108,16 +183,15 @@ def build(M, reveal, frame_w):
     front_windows = [(x - xm, z, h) for (x, z, h) in O["windows"]]
     la, lb = O["landing"]["x"][0] - xm, O["landing"]["x"][1] - xm
     grip = kit.flat("stone_grip", (0.90, 0.88, 0.82))                                               # the one look of a grip on the island
-    pitch, ov = math.radians(O["pitch"]), O["eave_out"]
-    rise = (d / 2) * math.tan(pitch)
+    rise = (d / 2) * math.tan(math.radians(O["pitch"]))
 
     def win_cut(u, z, h):
         return (Matrix.Translation((u, (reveal - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((1.0, reveal + 0.5, h, 1)), 0.0)
 
     for moment in ("A", "B"):
         rng = random.Random(83 if moment == "A" else 89)
-        wash = kit.flat("wash_office_" + moment, WASH[moment])
-        Mm = dict(M, wash=wash, base=kit.flat("base_office_" + moment, M["base_colour"]))
+        Mm = materials(M, moment)
+        wash = Mm["wash"]
         # ---- the walls: the plan's, hollow, the two doors cut through the front and the windows cut into every wall
         cuts = [(Matrix.Translation(((gd[0] + gd[1]) / 2, W / 2, (z0 - 0.2 + door_top) / 2)) @ Matrix.Diagonal((gd[1] - gd[0], W + 1.0, door_top - z0 + 0.2, 1)), 0.0),
                 (Matrix.Translation(((ud[0] + ud[1]) / 2, W / 2, (sill + up_top) / 2)) @ Matrix.Diagonal((ud[1] - ud[0], W + 1.0, up_top - sill, 1)), 0.0)]
@@ -127,7 +201,7 @@ def build(M, reveal, frame_w):
         for name in ("east", "west"):
             kit.cut_block("office_%s_%s" % (name, moment), wash, F[name], -d / 2 + W, d / 2 - W, 0.0, W, z0, eave,
                           [win_cut(*wn) for wn in side_windows(name)], moment=moment)
-        # ---- each wall's face: windows, the base, a band at the upper floor, the cornice, quoins at the corners
+        # ---- each wall's face: windows, the base, and the trim of the wall's tone: a band at the upper floor, the cornice, quoins at the corners
         for name, frame in F.items():
             b = kit.Builder(frame)
             half = hw if name in ("south", "north") else d / 2
@@ -137,7 +211,7 @@ def build(M, reveal, frame_w):
                     state, box = "open", (name == "south" and z < PAD + 2.0)
                 else:
                     state, box = (None if (k + len(name)) % 4 == 0 else "shut"), False
-                kit.window(b, Mm, u, z, 1.0, h, reveal, frame_w, state, rng, box=box)
+                window(b, Mm, u, z, 1.0, h, reveal, 0.08, state, rng, box=box)
             spans = [(-half, gd[0]), (gd[1], half)] if name == "south" else [(-half, half)]
             for (a, c) in spans:
                 b.box(Mm["base"], a, c, -0.03, 0.0, z0 + 0.3, PAD + 0.9)
@@ -145,14 +219,14 @@ def build(M, reveal, frame_w):
                     b.box(Mm["base_tide"], a, c, -0.034, -0.03, PAD + 0.9, PAD + TIDE)
             bands = [(-half, la)] if name == "south" else [(-half, half)]                                     # (on the front it stops at the landing)
             for (a, c) in bands:
-                b.box(Mm["paint"], a, c, -0.02, 0.0, sill - 0.32, sill - 0.12)
+                b.box(Mm["tone"], a, c, -0.02, 0.0, sill - 0.32, sill - 0.12)
             if name in ("south", "north"):
-                kit.cornice(b, Mm, w + 0.02, eave, steps=((0.05, 0.08), (0.10, 0.06), (0.15, 0.05)))
+                kit.cornice(b, dict(Mm, paint=Mm["tone"]), w + 0.02, eave, steps=((0.06, 0.10), (0.14, 0.08)))
             for s in (-1, 1):
                 z, k = PAD + 0.9, 0
                 while z < eave - 0.5:
                     reach = 0.42 if k % 2 == 0 else 0.26
-                    b.box(Mm["paint"], min(s * half, s * (half - reach)), max(s * half, s * (half - reach)), -0.012, 0.0, z, z + 0.36)
+                    b.box(Mm["tone"], min(s * half, s * (half - reach)), max(s * half, s * (half - reach)), -0.012, 0.0, z, z + 0.36)
                     z += 0.4
                     k += 1
             b.objects("office_%s_face_%s" % (name, moment), smooth=("leaf", "geranium"), moment=moment)
@@ -163,39 +237,38 @@ def build(M, reveal, frame_w):
                 u = s * (hw - W) if inner else s * hw
                 pts = [(u, 0.0, eave), (u, d, eave), (u, d / 2, eave + rise), (u, d / 2, eave + rise)]   # in this order a face looks to +u
                 b.quad(wash, pts if (s > 0) != inner else pts[::-1])
+        r = kit.Builder(Matrix.Identity(4))
+        roof(r, Mm)
+        r.objects("office_roof_" + moment, moment=moment)
         b.objects("office_gables_" + moment, moment=moment)
-        if moment == "A":
-            r = kit.Builder(F["south"])
-            kit.roof(r, M, w + 2 * ov, d, eave, pitch, ov, 0.04, random.Random(97))
-            r.objects("office_roof")
         # ---- the front: the doors, the landing and its hood, the stair (A) or what is left of it (B), the sign, the lamp
         b = kit.Builder(F["south"])
         b.box(Mm["stone"], ud[0] - 0.05, ud[1] + 0.05, -0.02, W, sill - 0.03, sill + 0.005)                  # the worn threshold of the upper door
         b.box(Mm["stone"], gd[0] - 0.05, gd[1] + 0.05, -0.12, W, PAD - 0.05, PAD + 0.02)                 # and the worn step of the door
-        for (a, c, z_, top) in ((gd[0], gd[1], PAD, door_top), (ud[0], ud[1], sill, up_top)):            # painted surrounds
+        for (a, c, z_, top) in ((gd[0], gd[1], PAD, door_top), (ud[0], ud[1], sill, up_top)):            # surrounds of the wall's tone
             for (u0, u1, zz0, zz1) in ((a - 0.16, a, z_, top), (c, c + 0.16, z_, top), (a - 0.16, c + 0.16, top, top + 0.16)):
-                b.box(Mm["paint"], u0, u1, -0.008, 0.0, zz0, zz1)
+                b.box(Mm["tone"], u0, u1, -0.008, 0.0, zz0, zz1)
         landing(b, Mm, grip, xm, sill)
         stair(b, Mm, rng, moment, xm)
         g0, g1 = gd[0] - 0.25, gd[1] + 0.25                                                               # the sign over the door
         sign = Matrix.Translation(((g0 + g1) / 2, -0.04, door_top + 0.42))
         if moment == "B":
             sign = sign @ Matrix.Rotation(0.12, 4, "Y")                                                   # hanging on one nail
-        b.cube(Mm["paint"] if moment == "A" else Mm["casing"], sign, (g1 - g0, 0.04, 0.36))
-        b.cube(Mm["door"], sign @ Matrix.Translation((0.0, -0.022, 0.0)), (g1 - g0 - 0.16, 0.01, 0.2))
+        b.cube(Mm["trim"], sign, (g1 - g0, 0.04, 0.36))                                                  # the teal board, its lettered panel in the wall's tone
+        b.cube(Mm["tone"], sign @ Matrix.Translation((0.0, -0.022, 0.0)), (g1 - g0 - 0.16, 0.01, 0.2))
         kit.wall_lamp(b, Mm, gd[0] - 0.3, PAD + 3.0)
         if moment == "A":
             # the door open, its leaf swung in against the west jamb; the upper door barred with planks inside its hole
-            kit.plank_doors(b, Mm, Mm["door"], ud[0] + 0.02, ud[1] - 0.02, 0.1, sill + 0.01, up_top - 0.02, rng)
+            kit.plank_doors(b, Mm, Mm["trim"], ud[0] + 0.02, ud[1] - 0.02, 0.1, sill + 0.01, up_top - 0.02, rng)
             leaf = Matrix.Translation((gd[0] + 0.03, W + (gd[1] - gd[0]) / 2, PAD + O["door_h"] / 2 - 0.01))
-            b.cube(Mm["door"], leaf, (0.05, gd[1] - gd[0] - 0.04, O["door_h"] - 0.04))
+            b.cube(Mm["trim"], leaf, (0.05, gd[1] - gd[0] - 0.04, O["door_h"] - 0.04))
         else:
             # the door and a beam fallen across the doorway, inside the plan's block of them; the upper door open, one leaf hanging
             leaf = Matrix.Translation(((gd[0] + gd[1]) / 2, -0.1, PAD + O["door_h"] / 2 - 0.03)) @ Matrix.Rotation(-0.2, 4, "X")
-            b.cube(Mm["door"], leaf, (gd[1] - gd[0] - 0.12, 0.05, O["door_h"] - 0.1))
+            b.cube(Mm["trim"], leaf, (gd[1] - gd[0] - 0.12, 0.05, O["door_h"] - 0.1))
             b.tube(Mm["timber"], (gd[0] + 0.12, -0.28, PAD + 0.14), (gd[1] - 0.12, 0.0, door_top - 0.25), 0.1, n=6)
             hang = Matrix.Translation((ud[0] - 0.35, -0.05, sill + O["upper_h"] / 2)) @ Matrix.Rotation(0.1, 4, "Y")   # swung back on the wall beside the hole
-            b.cube(Mm["door"], hang, (0.6, 0.04, O["upper_h"] - 0.3))
+            b.cube(Mm["trim"], hang, (0.6, 0.04, O["upper_h"] - 0.3))
         # ---- inside: the floor of planks, the desk, the floor of the upper room on its beams, what hangs on the walls
         x_in, y_in = (-hw + W, hw - W), (W, d - W)
         u = x_in[0]
