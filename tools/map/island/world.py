@@ -64,7 +64,7 @@ def shared(t, blds):
 
 
 RUIN_B = dict(corner=ruins.corner_house_b, shed2=ruins.middle_shed_b, shed3=ruins.east_shed_b)     # spec.FALLEN_B: what each is in B
-HERO = ('hall', 'office', 'cottage')       # built by hand (landmarks.market_hall, q1.office, q4.cottage)
+HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, q1.office, q1.hut, q4.cottage)
 
 
 def art_replaces(key):
@@ -92,9 +92,6 @@ def objects(t, blds, moment, sh):
                     houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
         elif ruin:
             ruin(m, b, rng)
-        elif b['kind'] == 'hut':
-            q1.hut_room(m, b, moment, rng)
-            prepare.hut_shelf(m, moment)
         else:
             houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
     for a in t['arches']:                                                     # the row as one mass over its lanes; what leant on a house that fell in B is gone with it
@@ -121,6 +118,13 @@ def objects(t, blds, moment, sh):
             q1.office(m, moment, np.random.default_rng(5))
     else:
         q1.office(m, moment, np.random.default_rng(5))
+    if 'hut' in art_replaces('pieces'):
+        with m.collider():
+            q1.hut(m, moment, np.random.default_rng(6))
+            prepare.hut_shelf(m, moment)
+    else:
+        q1.hut(m, moment, np.random.default_rng(6))
+        prepare.hut_shelf(m, moment)
     q1.hut_and_winch(m)
     if moment == 'B':
         if 'heap' in art_replaces('pieces'):

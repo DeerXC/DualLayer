@@ -70,7 +70,8 @@ def hut_shelf(mesh, moment):
     H = spec.HUT_BOX
     su, sv = H['shelf_size']
     u, _v = H['shelf']
-    wall = f.d - 0.4                                                                                           # the inner face of the north wall (hut_room: walls 0.4 m)
+    W = spec.HUT['wall']
+    wall = f.d - W                                                                                             # the inner face of the north wall
     top = floor + H['shelf_h']
     wood = tone(P['wood'], 0.7 if moment == 'A' else 0.45)
     with mesh.part('wood', False):
@@ -79,14 +80,15 @@ def hut_shelf(mesh, moment):
             f.box(mesh, u + e * (su / 2 - 0.1) - 0.03, u + e * (su / 2 - 0.1) + 0.03, wall - 0.06, wall, top - 0.4, top - 0.06, wood)   # ... on two brackets
     if moment == 'B':
         line = floor + H['tide']
-        h = f.w / 2 - 0.4
+        h = f.w / 2 - W
+        d0, d1 = spec.HUT['door']
         band = (0.3, 0.33, 0.32)
         with mesh.part('plaster', False):
-            f.box(mesh, -h, h, 0.4, 0.42, line - 0.04, line, band)                                         # south
+            f.box(mesh, -h, h, W, W + 0.02, line - 0.04, line, band)                                       # south
             f.box(mesh, -h, h, wall - 0.02, wall, line - 0.04, line, band)                                 # north
-            f.box(mesh, -h, -h + 0.02, 0.4, wall, line - 0.04, line, band)                                 # west
-            f.box(mesh, h - 0.02, h, 0.4, 1.6, line - 0.04, line, band)                                    # east, on both sides of the door
-            f.box(mesh, h - 0.02, h, 2.8, wall, line - 0.04, line, band)
+            f.box(mesh, -h, -h + 0.02, W, wall, line - 0.04, line, band)                                   # west
+            f.box(mesh, h - 0.02, h, W, d0, line - 0.04, line, band)                                       # east, on both sides of the door
+            f.box(mesh, h - 0.02, h, d1, wall, line - 0.04, line, band)
 
 
 def slots_and_bigs():

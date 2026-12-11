@@ -16,6 +16,7 @@ from shapely.strtree import STRtree
 
 from . import terrain as T, spec
 from .geo import cross2, frame
+from .solids import hut as HS
 
 yf = T.quay_face
 
@@ -195,7 +196,7 @@ def named_buildings():
     blds.append(B('office', (0.5 * (o['x0'] + o['x1']), o['y0'] + o['depth'] / 2), o['x1'] - o['x0'], o['depth'], (1, 0), (0, -1), spec.QUAY_Z, spec.QUAY_Z + o['height'],
                   roof='gable', ridge='along', row='quay'))
     h = spec.HUT
-    blds.append(B('hut', h['c'], h['w'], h['d'], (1, 0), (0, -1), 1.6, 1.6 + 6.4, roof='hip', row='gate'))
+    blds.append(B('hut', h['c'], h['w'], h['d'], (1, 0), (0, -1), h['floor'], HS.top(), roof='hip', row='gate'))
     h = spec.HALL
     blds.append(B('hall', h['c'], h['w'], h['d'], (1, 0), (0, -1), spec.SQUARE_Z, spec.HALL_UPPER['floor'] + spec.HALL_UPPER['wall'], roof='gable', row='market', arch=True))
     c = spec.CHURCH

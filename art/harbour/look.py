@@ -22,6 +22,7 @@ import gamelight as GL      # noqa: E402  (the folder of this script is only on 
 import kit                  # noqa: E402
 import plan                 # noqa: E402
 import gate                 # noqa: E402
+import hut                  # noqa: E402
 import office               # noqa: E402
 import second               # noqa: E402
 from island import spec     # noqa: E402
@@ -492,9 +493,11 @@ def blockout_material():
 # closer looks from the quay, three quarters to the houses: the west end and its arch, the cafe and the arch of seastair, the east store and the arch of
 # eaststair, the corner house, the sheds (the first frame's camera is the blockout's); in B the corner house and the sheds, and the roofs of the sheds
 VIEWS = dict(A=[("_near", (-3.5, -43.0, 2.2), (-13.0, -21.0, 7.5)), ("_pier", (3.0, -37.0, 2.2), (12.5, -18.5, 6.5)), ("_east", (36.0, -38.0, 2.2), (44.5, -21.0, 5.0)),
-                ("_corner", (2.5, -33.0, 2.2), (-5.0, -17.0, 5.0)), ("_sheds", (22.0, -36.0, 2.6), (31.0, -18.0, 4.0))],
+                ("_corner", (2.5, -33.0, 2.2), (-5.0, -17.0, 5.0)), ("_sheds", (22.0, -36.0, 2.6), (31.0, -18.0, 4.0)),
+                ("_hut", (-19.5, -29.5, 2.8), (-27.0, -23.5, 3.0)), ("_hutin", (-23.9, -23.0, 3.0), (-29.0, -23.6, 2.3))],
              B=[("_corner", (-0.5, -25.0, 9.5), (-5.0, -16.5, 4.5)), ("_sheds", (22.0, -36.0, 2.6), (31.0, -18.0, 4.0)),
-                ("_roofs", (27.0, -29.0, 10.5), (32.5, -18.0, 4.0))])
+                ("_roofs", (27.0, -29.0, 10.5), (32.5, -18.0, 4.0)), ("_hut", (-19.5, -29.5, 2.8), (-27.0, -23.5, 3.0)),
+                ("_hutin", (-23.9, -23.0, 3.0), (-29.0, -23.6, 2.3)), ("_hutpier", (9.2, -32.6, 2.65), (-25.5, -24.0, 3.0))])
 
 
 def render(out_png, moment):
@@ -517,7 +520,7 @@ def render(out_png, moment):
 
 # The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for
 # (--only), so a change to one building bakes that building. Every piece stands in the scene while one is baked: they occlude each other.
-PIECES = ("row", "lanes", "quay", "second", "office", "gate")
+PIECES = ("row", "lanes", "quay", "second", "office", "gate", "hut")
 
 
 def build_art():
@@ -536,6 +539,7 @@ def build_art():
     piece("second", lambda: second.build(M, BASE, REVEAL, FRAME, WIN_W))
     piece("office", lambda: office.build(second.materials(M, BASE), REVEAL, FRAME))
     piece("gate", lambda: gate.build(M))
+    piece("hut", lambda: hut.build(second.materials(M, BASE), REVEAL, FRAME))
 
 
 def main():

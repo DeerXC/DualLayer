@@ -332,8 +332,9 @@ void TestFirstLesson()
     CHECK(t.startLayer == 1); // the game starts in the present: the heap is the first thing seen
 }
 
-/// The lit windows of the lock keeper's hut: the middle of the polygons of B alone that shine, in the front wall of the hut
-/// (more than 1.5 m south of the slot on his table, within 4 m of it), the side that faces the pier. {} when there are none.
+/// The lit window of the lock keeper's hut by his door: the middle of the vertices of B alone that shine in the east wall of the hut
+/// (more than 1.75 m east of the slot on his table, past the lamp on the inner sill; within 3 m of it along the wall), the wall that
+/// faces the pier, in the plan's polygons or the hand-made art. {} when there are none.
 Vec3 HutWindow()
 {
     const town::TownData& t = Town();
@@ -349,18 +350,30 @@ Vec3 HutWindow()
     }
     Vec3 sum{};
     int n = 0;
+    const auto add = [&](const Vec3& v) {
+        const float dx = v.x - table.x;
+        if (dx > 1.75f && dx < 4.0f && std::fabs(v.z - table.z) < 3.0f)
+        {
+            sum = {sum.x + v.x, sum.y + v.y, sum.z + v.z};
+            ++n;
+        }
+    };
     for (const town::Polygon& p : t.polygons)
     {
         if (!found || p.worlds != 2u || !t.materials[p.material].shinesB)
         {
             continue;
         }
-        const Vec3& v = t.vertices[p.first];
-        const float dx = v.x - table.x;
-        if (std::fabs(dx) < 4.0f && v.z < table.z - 1.5f && v.z > table.z - 4.0f)
+        add(t.vertices[p.first]);
+    }
+    for (const town::ArtMesh& m : t.art)
+    {
+        if (found && m.worlds == 2u && t.materials[m.material].shinesB)
         {
-            sum = {sum.x + v.x, sum.y + v.y, sum.z + v.z};
-            ++n;
+            for (const town::ArtVertex& v : m.vertices)
+            {
+                add(v.position);
+            }
         }
     }
     return n > 0 ? Vec3{sum.x / static_cast<float>(n), sum.y / static_cast<float>(n), sum.z / static_cast<float>(n)} : Vec3{};
@@ -405,7 +418,9 @@ void TestFirstVoice()
     // the lit window of his hut: seen past the heap from the eye and the camera of the first frame, and in the picture
     const Vec3 window = HutWindow();
     CHECK(window.y > 1.0f);
-    CHECK(!Blocked(m.b, v.eye, Toward(v.eye, window, 0.1f)) && !Blocked(m.b, v.camera, Toward(v.camera, window, 0.1f)));
+    // the glass of the art lies back in its reveal (0.22 m), behind the face of the plan's wall, which has no window holes:
+    // the line is measured to the face of the opening, 0.35 m short of the glass
+    CHECK(!Blocked(m.b, v.eye, Toward(v.eye, window, 0.35f)) && !Blocked(m.b, v.camera, Toward(v.camera, window, 0.35f)));
     float x = 0.0f;
     float y = 0.0f;
     CHECK(Project(v, window, v.fov, 16.0f / 9.0f, x, y) && std::fabs(x) <= 0.92f && std::fabs(y) <= 0.92f);

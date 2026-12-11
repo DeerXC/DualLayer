@@ -107,6 +107,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The value plan in the light: a darker near town, a thick haze of distance and a low moonlit mist over the harbour, a weaker lantern on near stone** (2026-12-11, DESIGN 6.3, 6.10, `[lighting] mist_from`, `mist_depth`, `mist_light_a/b`, palette `fog`, `mist`)
 - **The camera's rules chosen on mock framings:** follow camera 4.0 m, 55 degrees, slightly down, rising when pulled in; framed shots at overlooks, the opening and landmarks, eased, the mouse hands back (2026-12-11, DESIGN 3.7)
 - **The follow camera: 4.0 m, 55 degrees, the head under the centre by a lifted orbit centre, swung up and widened toward 70 where a wall pulls it in** (2026-12-11, DESIGN 3.7, `scene/FollowCamera.h`, `[camera]`)
+- **The lock keeper's hut by hand: its solids from spec.HUT (a true hip roof, a bed and a stove, a window by the door toward the pier), lime wash on rubble, a lived-in room that keeps P3's tide line** (2026-12-11, DESIGN 8.1, `island/solids/hut.py`, `art/harbour/hut.py`)
 
 ### Why
 

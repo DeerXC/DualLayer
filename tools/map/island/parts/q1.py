@@ -12,10 +12,10 @@ import math
 import numpy as np
 
 from .. import finds, terrain as T, spec
-from ..solids import gate as GS, office as OS
+from ..solids import gate as GS, hut as HS, office as OS
 from ..mesh import P, plaster
 from . import harbour, looks, prepare, scenes
-from .blocks import Frame, centre_half, emit_block
+from .blocks import centre_half, emit_block
 from .houses import KIND_PLASTER
 from .houses import windows, drawn, LIT_WINDOW
 
@@ -225,41 +225,39 @@ def office(mesh, moment, rng):
         windows(mesh, a_, b_, np.array(n_), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=O['sill'], upper_h=O['sill'])
 
 
-def hut_room(mesh, b, moment, rng):
-    """The lock keeper's hut (docs/DESIGN.md 8.2, 9.2) as a room that is walked: a floor 0.6 m over the quay with a step at its door on the east side, walls over 2.6 m, a hip roof. His
-    supper on the table (A) and his shelf of drowned things (B) are scenes of the table of finds."""
-    f = Frame(b)
-    h = b['w'] / 2
-    z0 = b['pad']; z1 = z0 + 3.0
+def hut(mesh, moment, rng):
+    """The lock keeper's hut (docs/DESIGN.md 8.1 P3, 8.2): its solids (solids/hut.py: the walls with the door in the east one, the floor 0.6 m over the
+    quay, the two steps at the door, his bed and stove, the hip roof) as its colliders, in the plan's colours, and the windows the plan paints. B: his
+    windows are lit, seen past the heap from the pier (10.6). His supper on the table (A) and his shelf of drowned things (B) are scenes of the finds."""
     col = plaster(KIND_PLASTER['hut'], rng)
     col = col if moment == 'A' else tuple(np.array(col) * 0.62)
-    door = (1.6, 2.8)
     with mesh.part('plaster'):
-        f.box(mesh, -h, h, 0.0, b['d'], 0.4, z0, col)                                                  # the floor, down to the ground
-        f.box(mesh, -h, h, 0.0, 0.4, z0, z1, col)                                                      # south
-        f.box(mesh, -h, h, b['d'] - 0.4, b['d'], z0, z1, col)                                          # north
-        f.box(mesh, -h, -h + 0.4, 0.4, b['d'] - 0.4, z0, z1, col)                                      # west
-        f.box(mesh, h - 0.4, h, 0.4, door[0], z0, z1, col)                                             # east, with the door between
-        f.box(mesh, h - 0.4, h, door[1], b['d'] - 0.4, z0, z1, col)
-        f.box(mesh, h - 0.4, h, door[0], door[1], z0 + 2.2, z1, col)
+        for b in HS.hut_walls():
+            emit_block(mesh, b, col)
+    with mesh.part('wood'):
+        emit_block(mesh, HS.hut_floor(), col)
     with mesh.part('stone'):
-        f.box(mesh, h, h + 0.9, door[0] - 0.1, door[1] + 0.1, 0.4, z0 - 0.3, tuple(np.array(P['stone']) * 0.9))     # the step at the door: 0.3 m, then 0.3 m
+        for b in HS.steps():
+            emit_block(mesh, b, tuple(np.array(P['stone']) * 0.9))
+    with mesh.part('wood'):
+        for b in HS.furniture():
+            emit_block(mesh, b, tuple(np.array(P['wood']) * 0.7) if b.what == 'bed' else IRON)
+    rc = P['roof'][3] if moment == 'A' else tuple(np.array(P['roof'][3]) * 0.6)
+    slopes, ends = HS.hut_roof()
     with mesh.part('roof'):
-        rc = P['roof'][3]
-        r0, r1 = f.pt(-1.0, b['d'] / 2), f.pt(1.0, b['d'] / 2)
-        e0 = [f.pt(-h - 0.4, -0.4), f.pt(h + 0.4, -0.4), f.pt(h + 0.4, b['d'] + 0.4), f.pt(-h - 0.4, b['d'] + 0.4)]
-        hh = 1.4
-        for i in range(4):
-            a, c2 = e0[i], e0[(i + 1) % 4]
-            mid = (a + c2) / 2
-            tgt = r0 if np.linalg.norm(mid - r0) < np.linalg.norm(mid - r1) else r1
-            mesh.tri((*a, z1), (*c2, z1), (*tgt, z1 + hh), rc if moment == 'A' else tuple(np.array(rc) * 0.6), 0, 0.9)
-    lit = moment == 'B'                                                                                # B: his windows are lit, seen past the heap from the pier (10.6)
-    with mesh.part('glass', False):
-        for u in (-1.2, 1.0):
-            p = f.pt(u, -0.02)
-            mesh.quad((p[0] - 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 2.1), (p[0] - 0.4, p[1], z0 + 2.1),
-                      LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2, 0.0 if lit else 0.3)
+        for q in slopes:
+            mesh.quad(*q, rc, 0, 0.9)
+        for t in ends:
+            mesh.tri(*t, rc, 0, 0.9)
+    lit = moment == 'B'
+    glass = (LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2, 0.0 if lit else 0.3)
+    for wall, m, w, z0, z1 in HS.hut_windows():
+        if wall == 'south':
+            yy = HS.y(0.0) - 0.02
+            drawn(mesh, 'glass', (HS.x(m - w / 2), yy, z0), (HS.x(m + w / 2), yy, z0), (HS.x(m + w / 2), yy, z1), (HS.x(m - w / 2), yy, z1), *glass)
+        else:
+            xx = HS.x(HS.HALF) + 0.02
+            drawn(mesh, 'glass', (xx, HS.y(m - w / 2), z0), (xx, HS.y(m + w / 2), z0), (xx, HS.y(m + w / 2), z1), (xx, HS.y(m - w / 2), z1), *glass)
 
 
 def hut_and_winch(mesh):
@@ -289,5 +287,5 @@ def town_lamps():
     xm = 0.5 * (O['x0'] + O['x1'])
     out.append((xm, O['y0'] + 3.0, QUAY_Z + 2.2, 10.0, 12.0, 0.05, 'A'))                  # A: a lamp on the ground floor
     out.append((xm - 1.0, O['y0'] + 3.0, SILL_Z + 1.4, 10.0, 14.0, 0.05, 'B'))             # B: a lit window upstairs: someone is still here
-    out.append((spec.HUT['c'][0] + 3.5, spec.HUT['c'][1] + 0.5, 2.6, 12.0, 14.0, 0.05, 'B'))      # B: a lamp at the hut of the lock keeper
+    out.append((*HS.lamp(), 12.0, 14.0, 0.05, 'B'))                                       # B: the lamp over the lock keeper's door
     return out

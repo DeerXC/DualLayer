@@ -442,6 +442,8 @@ Each P station uses a rule the island has already shown: pale stubs and black pi
 
 **The first minute** (10.6): the boatman's line, the first notebook page, the heap that closes the quay, and the lit window of the lock keeper's hut are the four things that say what to do without a marker.
 
+**The lock keeper's hut (made by hand 2026-12-11, `island/solids/hut.py`, `art/harbour/hut.py`):** lime wash on a rubble plinth under a terracotta hip roof, the quay row's family made plainer, so that it reads as a dwelling and not as part of the gate. The window by the door in the east wall faces the pier: it is the lit window of the first minute (the south windows face the gate, away from the first frame). Inside, a room lived in (bed, stove, tide table, rope, oilskin), each thing kept or lost by P3's own line: what hung over it is still there in B, what stood or hung under it is gone or stained, so the room teaches the sea's rule before the box is moved. Outside the line is drawn at the same height as inside (the sea at the harbour mouth stood higher than along the quay).
+
 ### 8.2 Q1. Why did the Alba sink?
 
 | | |
@@ -570,7 +572,7 @@ The body's numbers are in `config/default.ini`; the furthest jump is measured by
 
 ## 12. Order of work
 
-Done: the island on paper with its checks, blocked out whole with every place reached by the solver and the real body; the switch tied to the lantern, big things on slots and the ledger in the game with P1 to P3, the first minute and Japanese text (2026-12-06); the hand-made harbour: the quay row, the office, the sea gate and the heap (2026-12-07); crates gripped and moved by hand; Debug and Release builds with MSVC, timed on the tested laptop (2026-12-08); the traveller as a VRoid character skinned on the GPU with clips, states and foot IK, its light and contact shadow; the float picture with one last grade, bloom, lamp halos and glints on the water (2026-12-10/11).
+Done: the island on paper with its checks, blocked out whole with every place reached by the solver and the real body; the switch tied to the lantern, big things on slots and the ledger in the game with P1 to P3, the first minute and Japanese text (2026-12-06); the hand-made harbour: the quay row, the office, the sea gate and the heap (2026-12-07), the lock keeper's hut (2026-12-11); crates gripped and moved by hand; Debug and Release builds with MSVC, timed on the tested laptop (2026-12-08); the traveller as a VRoid character skinned on the GPU with clips, states and foot IK, its light and contact shadow; the float picture with one last grade, bloom, lamp halos and glints on the water (2026-12-10/11).
 
 Next (decided 2026-12-11), the look first, then the harbour slice (8.1), each step judged on a picture or played before the next:
 

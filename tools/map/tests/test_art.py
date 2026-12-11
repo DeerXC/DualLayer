@@ -36,7 +36,7 @@ class ArtTest(unittest.TestCase):
 
     def test_counts_and_moments(self):
         n = sum(len(m.indices) for m in self.piece)
-        self.assertTrue(40000 < n < 200000, n)                                    # twelve buildings, three ruins and the quay: no runaway subdivision
+        self.assertTrue(40000 < n < 250000, n)                                    # twelve buildings, three ruins, the quay and the hut: no runaway subdivision
         moments = {m.moment for m in self.piece}
         self.assertTrue(moments <= {dlt.A, dlt.B, dlt.BOTH})
         self.assertIn(dlt.A, moments)                                           # the arch and the stair are of A only
@@ -161,7 +161,7 @@ class ArtTest(unittest.TestCase):
             self.assertTrue(np.allclose(a["eaves"], b["eaves"], atol=0.002), (way, b["eaves"]))
             self.assertEqual(a["sides"], b["sides"], way)
             self.assertEqual(a["a_only"], not b["b"], way)
-        self.assertEqual(piece["pieces"], ("heap", "office", "gate"))
+        self.assertEqual(piece["pieces"], ("heap", "office", "gate", "hut"))
         rows, _posts = q1.heap_rows()
         self.assertEqual(len(P.HEAP_ROWS), len(rows))
         for got, r in zip(P.HEAP_ROWS, rows):
