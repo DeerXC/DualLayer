@@ -56,16 +56,22 @@ def _turn(h, to, amount):
     return (h + amount * d) % 360.0
 
 
-def fit(colour, moment, own=False):
+def chroma_cap(moment, role=None):
+    """The most chroma a material of `role` keeps in `moment` (palette ALBEDO chroma, or its role's own in chroma_of)."""
+    p = P.ALBEDO[moment]
+    return p.get("chroma_of", {}).get(role, p["chroma"])
+
+
+def fit(colour, moment, own=False, role=None):
     """A colour of A (sRGB) as a material of `moment`, after island/palette.py ALBEDO: the lightness kept (in B a share of it, unless the colour is B's own, `own`), the
-    hue pulled toward the moment's nearest hue, the chroma capped, a dark mixed toward the moment's deep blue-violet."""
+    hue pulled toward the moment's nearest hue, the chroma capped (by its role's cap), a dark mixed toward the moment's deep blue-violet."""
     p = P.ALBEDO[moment]
     L, C, h = to_lch(colour)
     if not own:
         L *= p.get("lightness", 1.0)
     near = min(p["hues"], key=lambda t: abs((t - h + 180.0) % 360.0 - 180.0))
     h = _turn(h, near, p["pull"])
-    C = min(C, p["chroma"])
+    C = min(C, chroma_cap(moment, role))
     a, b = C * math.cos(math.radians(h)), C * math.sin(math.radians(h))
     dark_l, dark_h, dark_c = p["dark"]
     if L < dark_l:                               # mixed (in the a, b plane, so no hue is crossed on the way) toward the moment's dark: 0 at the edge of the darks, all of it at black
@@ -119,15 +125,15 @@ class Materials:
             n = self.count[role] = self.count.get(role, 0) + 1
             a = tuple(float(c) for c in np.clip(row[1:] * step, 0, 1))
             lit = role == "lit"
-            made.append(self.out.add_material("%s %d" % (role, n), *self.pair(a, None, lit)))
+            made.append(self.out.add_material("%s %d" % (role, n), *self.pair(a, None, lit, role)))
         return np.asarray(made, np.uint16)[inv.reshape(-1)]
 
     @staticmethod
-    def pair(a, b, lit=False):
+    def pair(a, b, lit=False, role=None):
         """The colours of A and B and whether each shines: what shines takes the warm accent; everything else is fitted to the palette of its moment."""
         if lit:
             return lit_colour(a, "A"), lit_colour(b or a, "B"), True, True
-        return fit(a, "A"), fit(b, "B", own=True) if b else fit(a, "B"), False, False
+        return fit(a, "A", role=role), fit(b, "B", own=True, role=role) if b else fit(a, "B", role=role), False, False
 
     def plain(self, name, a, b=None):
         return self.out.add_material(name, *self.pair(a, b))

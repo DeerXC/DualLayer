@@ -8,7 +8,7 @@ from contextlib import contextmanager
 import numpy as np
 
 # what a triangle is made of: the exporter makes a material of each role and colour (the names that start like the game's painted materials are painted by the game)
-ROLES = ['plaster', 'roof', 'stone', 'paving', 'rock', 'grass', 'sand', 'debris', 'wood', 'iron', 'glass', 'shutter', 'cloth', 'foliage', 'lit']
+ROLES = ['plaster', 'roof', 'stone', 'paving', 'rock', 'grass', 'sand', 'debris', 'wood', 'iron', 'glass', 'shutter', 'cloth', 'foliage', 'lit', 'trim']
 ROLE_ID = {r: i for i, r in enumerate(ROLES)}
 COLLIDER = 2               # the solid flag of a triangle that is solid and never drawn (Mesh.collider)
 COLOUR_STEP = 0.04          # colours are rounded to this when they become materials (a few hundred in the town)

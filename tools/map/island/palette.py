@@ -8,7 +8,7 @@ Two halves, both read by the exporter (tools/map/town):
   brightness stays where the tests of the look hold it (tests/test_style.cpp TestLook). The sky's two colours are drawn as they are, and they also light the shade (6.10 step
   3: the game takes a part of them, [lighting] sky_light_a/b), so the shade has no colour of its own here.
 - `ALBEDO`: how a colour of a material is fitted to the moment, in OKLab (a space where equal steps look equal, so lightness, chroma and hue can be moved apart): its lightness
-  is kept (value before colour, 6.9), its hue is pulled part of the way to the nearest hue of the moment, its chroma is capped, and a dark is pulled to the moment's deep
+  is kept (value before colour, 6.9), its hue is pulled part of the way to the nearest hue of the moment, its chroma is capped (a role of `chroma_of` a little higher), and a dark is pulled to the moment's deep
   blue-violet so that nothing is black (6.10). What shines (lamp glass, lit windows) keeps its lightness and takes `ACCENT`, the one warm hue.
 """
 
@@ -38,6 +38,7 @@ ALBEDO = {
         hues=(15.0, 60.0, 140.0, 300.0),   # rose (terracotta, salmon), peach and ochre, sage (shutters, leaves), violet (slate, far stone)
         pull=0.4,                          # how far a hue moves toward the nearest of them (0 kept, 1 snapped): the shutters stay green, a little nearer the family
         chroma=0.050,                      # the most chroma a material keeps: the light of the moment says the hue, not the paint
+        chroma_of=dict(trim=0.080),        # a role allowed more: the trim (doors, shutters at the eye), the one contrast of hue on a building (6.12), about a tenth of it
         dark=(0.42, 283.0, 0.035)),        # under this lightness a colour is mixed toward this hue at this chroma, all the way at black: the deep blue-violet of #27254E, never a warm black
     "B": dict(
         hues=(75.0, 265.0),                # what is left of the warm washes after twelve winters, and the blue of the night

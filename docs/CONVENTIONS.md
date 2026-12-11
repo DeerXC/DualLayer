@@ -67,6 +67,6 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 | Moments | each object carries `moment` = `A`, `B` or `AB` (a collection of that name, and the node's glTF extras) | `tools/art/export.py` |
 | Collision | none in the art: the plan's solids of what a piece replaces are the colliders; `COL_*` boxes only for a piece whose shape leaves the plan's | `spec.ART` |
 | Sides | one side for a closed mesh; both (glTF doubleSided) for a sheet: cloth, an awning, the underside of an eave | `tools/art/export.py` |
-| Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, wood, iron, cloth, foliage, glass, lit) is the start of its name | `art/harbour/kit.py` |
+| Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, trim, wood, iron, cloth, foliage, glass, lit) is the start of its name | `art/harbour/kit.py` |
 | Occlusion | only the materials of `kit.MAPPED` (walls, eave undersides, steps, doors) take the map; small boxes are finer than its pixels | `kit.MAPPED` |
 | Judged as the game shows it | a material is one colour (`kit.flat`), shown unlit in Blender; the game fits it to the palette of each moment (`tools/map/town/materials.py` `fit`) and lights it, so a piece is judged only in the game's picture: `harbour.ps1 -Only NAME -Shots` bakes it and shoots its views (`spec.ART` `views`) in A and B (DESIGN 6.9) | `tools/shots.py` |

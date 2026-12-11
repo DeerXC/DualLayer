@@ -72,7 +72,7 @@ class TestTownFile(unittest.TestCase):
                 continue
             for w, (c, shines) in both.items():
                 if not shines:
-                    self.assertLessEqual(mats.to_lch(c)[1], P.ALBEDO[w]["chroma"] + ROUNDING, (name, w, c))
+                    self.assertLessEqual(mats.to_lch(c)[1], mats.chroma_cap(w, name.split(" ")[0]) + ROUNDING, (name, w, c))
 
     def test_darks_are_not_black(self):
         for name, both in self.materials():
