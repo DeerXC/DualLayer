@@ -57,7 +57,7 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 | windows.h | it defines `min`, `max`, `near` and `far` as macros: define `NOMINMAX` before the first include, prefer `std::clamp`, never name a variable `near` or `far` | `GpuTimer.h`, `Projection.h` |
 | Map numbers | places, heights, ways and the positions of the questions are data in `tools/map/island/` (`ways.py`, `spec.py`, `finds.py`); generators and checks read them and hold none of their own | `tools/map/island/` |
 | Files | UTF-8 without BOM, LF line ends | `.gitattributes`, `.editorconfig` |
-| Voice | documents, comments, docstrings and commit messages are a neutral record in the third person: they name who acts (the player, the traveller, the body, the author, the game) and never address a reader as "you" nor speak as "we"; the words a person of the island says in the game are speech and keep their own voice | every text file |
+| Voice | documents, comments, docstrings and commit messages are a neutral record in the third person: they name who acts (the player, the traveller, the body, the author, the game) and never address the reader in the second person nor speak in the first person plural; the words a person of the island says in the game are speech and keep their own voice | every text file |
 
 ## Hand-made art
 
