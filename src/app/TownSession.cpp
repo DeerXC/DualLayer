@@ -289,8 +289,14 @@ void TownSession::SetShot(const std::string& path, int frames)
 
 bool TownSession::RecoverDevice(bool resetTest)
 {
-    DL_LOG_WARN("Main", "%s",
-                resetTest ? "F9: the GPU objects are made again (test)" : "the device is lost: making it again");
+    if (resetTest)
+    {
+        DL_LOG_INFO("Main", "F9: the GPU objects are made again (test)"); // asked for: not a warning (tools/check.ps1 counts those)
+    }
+    else
+    {
+        DL_LOG_WARN("Main", "the device is lost: making it again");
+    }
     ++m_recoveries;
     if (m_recoveries > kMaxRecoveries || !m_gpu.Recover(m_window, m_config, m_adapter))
     {
