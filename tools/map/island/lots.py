@@ -203,8 +203,8 @@ def named_buildings():
     h = spec.HALL
     blds.append(B('hall', h['c'], h['w'], h['d'], (1, 0), (0, -1), spec.SQUARE_Z, spec.HALL_UPPER['floor'] + spec.HALL_UPPER['wall'], roof='gable', row='market', arch=True))
     c = spec.CHURCH
-    blds.append(B('church', c['c'], c['w'], c['d'], (1, 0), (1, 0), 24.4, 24.4 + 8.0, roof='gable', row='church', ridge='along'))
-    blds.append(B('tower', spec.BELL_TOWER, spec.TOWER['w'], spec.TOWER['w'], (1, 0), (0, -1), 24.4, 24.4 + 18.0, roof='spire', row='church'))
+    blds.append(B('church', c['c'], c['w'], c['d'], (1, 0), (1, 0), spec.CHURCH_FLOOR, spec.CHURCH_FLOOR + spec.CHURCH_EAVE, roof='gable', row='church', ridge='along'))
+    blds.append(B('tower', spec.BELL_TOWER, spec.TOWER['w'], spec.TOWER['w'], (1, 0), (0, -1), spec.CHURCH_FLOOR, spec.CHURCH_FLOOR + spec.TOWER['top'], roof='spire', row='church'))
     c = spec.COTTAGE
     blds.append(B('cottage', c['c'], c['w'], c['d'], (1, 0), (0, 1), spec.COTTAGE_PAD, spec.COTTAGE_PAD + 3.0, roof='shed', row='summit'))      # (its roof rises 1.5 m: the sight lines count it as a shed)
     return blds

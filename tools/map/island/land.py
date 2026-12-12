@@ -94,7 +94,7 @@ CLIFF = dict(limit=53.0, edge=35.0, blur=1.0, drop=2.0, cells=8, above=0.2, way=
              bed=1.1, dip=0.04, seam=0.18, recess=0.08, simplify=0.05, flat=0.05,
              tone=dict(beds=(1.08, 0.8), seam=0.42))
 
-# --- dry-stone terraces (the macere of the Cinque Terre): (polygon, the rise of one terrace); the steps follow the slope, their walls are the risers
+# --- dry-stone terraces (the macere of the Cinque Terre): (polygon, the rise of one terrace); the steps follow the slope; a step is a built dry-stone wall where its tread is wide enough (TERRACE_WALL below)
 TERRACES = [
     ([(34, -4), (46, -8), (54, 0), (55, 14), (48, 22), (38, 22), (36, 12)], 1.5),                                  # the olive terraces on the east slope
     ([(-20, 39), (-6, 40.5), (14, 40), (26, 37), (32, 33), (28, 43), (12, 47), (-6, 47), (-20, 45)], 1.4),          # the gardens of the north face

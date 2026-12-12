@@ -113,7 +113,7 @@ CRYPT_Z = 15.0           # the floor of the crypt, 9.4 m under the floor of the 
 WALL_DEPTH_MAX = 5.5     # the walls of a building go down at most this far under its floor
 
 # --- the bell tower (Q3, docs/DESIGN.md 8.4): hollow, with a stair of landings round the wall up to the belfry
-TOWER = dict(w=5.0, wall=0.5, door=(-37.6, -36.4), door_h=2.4, landing=1.0, rise=1.3, flights=10, stair_w=1.0, belfry=(37.8, 41.2))
+TOWER = dict(w=5.0, top=18.0, wall=0.5, door=(-37.6, -36.4), door_h=2.4, landing=1.0, rise=1.3, flights=10, stair_w=1.0, belfry=(37.8, 41.2))
 PORCH = dict(x0=-39.0, x1=-36.0, y0=1.6, y1=5.6, pier=0.6, roof_top=28.2, roof_thick=0.5)    # in front of the door of the church, on the square: a flat roof 3.6 m up
 PORCH_STEPS = dict(x=-35.3, y0=-2.6, y1=3.3, w=1.4, z0=24.6)                                   # the fair's timber steps up the east side of the porch to its roof (A)
 
@@ -173,6 +173,8 @@ BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of 
 WATER_Z = 0.0                      # the water of the harbour (town/__init__.py sea(); the game's sea plane lies 0.2 m under it)
 SQUARE_Z = 8.3
 CHURCH_Z = 24.6
+CHURCH_FLOOR = 24.4                # the foot of the church and the bell tower, 0.2 m under the square (CHURCH_Z): their walls go into its paving
+CHURCH_EAVE = 8.0                  # UNITS: metres over CHURCH_FLOOR: the church's eave; the bell tower's top is TOWER['top']
 SHEDROOF_Z = 5.3
 
 # --- the mole that closes the harbour (control points of a spline)
