@@ -41,9 +41,9 @@ def build_world():
 
 def wall_faces(blds, plan):
     """The outlines of everything that has a vertical face a thing can hang on: the buildings (their footprints), and each wall and each cheek of the plan of stairs and walls (a thin
-    rectangle, 0.3 m thick: its two long faces are faces), and the walls of the cellar under the bell stair."""
+    rectangle, 0.3 m thick: its two long faces are faces), the walls of the cellar under the bell stair, and the piece of the cemetery wall that holds the grave candles."""
     from shapely.geometry import Polygon
-    out = [b['poly'] for b in blds] + q4.cellar_faces()
+    out = [b['poly'] for b in blds] + q4.cellar_faces() + [edges.grave_wall_plan()]
     for item in plan:
         if item[0] not in ('wall', 'cheek'):
             continue
@@ -153,7 +153,7 @@ def objects(t, blds, moment, sh):
     harbour.quay_stone(m, np.random.default_rng(40))
     harbour.lamps(m, moment, skip=art_replaces('lamps'))
     planting.trees(m, t, np.random.default_rng(14), blds)
-    planting.olives(m, t, np.random.default_rng(17), blds)
+    planting.olives(m, t, 17, blds)
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     edges.emit(m, t, moment)

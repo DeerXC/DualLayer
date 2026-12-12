@@ -42,25 +42,30 @@ SLOPE = dict(centre=(-4.0, 6.0), blur=8, power=0.9,
 # a ridge is raised along its line and a gully cut along its own: (the line's points, metres of lift or cut on the line, `reach` metres from the line where it ends)
 # the ridges stop where the town begins (a lift of 8 to 15 m laid beside ways drawn for the old ground stood as a blank wall, judged on game shots 2026-12-12); over the town
 # the summit is the crag on the old rise. A district drawn again with its ground (DESIGN 14 The ground step 8) has its own lower lines: the north lanes lie in one bowl
-# to the north landing between a ridge at each end; the summit stands over a notch at the saddle, raised by the crag (both chosen on paper 2026-12-12)
+# to the north landing between a ridge at each end; the summit stands over a notch at the saddle, raised by the crag; the church headland is a citadel rock with a cove
+# cut 14 m on three sides (all chosen on paper 2026-12-12)
 RIDGES = [
-    ([(-68, -1), (-52, 6), (-44, 7)], 15.3, 15.4),                                   # the main ridge, west: the west cape to the church headland, ending before the church square
+    ([(-70, -2), (-63, 2)], 15.3, 12.0),                                             # the main ridge, west: on the west cape only (run on to the headland, its end lifted the cemetery path 5 m)
     ([(38, 28), (48, 30), (58, 24)], 15.3, 15.4),                                    # the main ridge, east: past the north lanes to the north-east cape
-    ([(-40, 6), (-42, -8), (-48, -18)], 9.2, 11.2),                                  # spur south-west: the headland west of the harbour
+    ([(-43, -9), (-46, -14), (-48, -18)], 9.2, 9.0),                                 # spur south-west: west of the harbour, from below the mule road's hairpin, not under the church
     ([(40, 18), (54, 6), (63, 2)], 9.2, 11.2),                                       # spur east: the olive cape
-    ([(-46, 14), (-58, 20), (-64, 14)], 7.7, 9.8),                                   # spur north-west
     ([(-22, 22), (-28, 34), (-32, 46)], 7.0, 9.0),                                   # the north lanes, west: past the lookout at the end of the upper lane to the north-west point
     ([(20, 20), (29, 30), (38, 28)], 6.0, 10.0),                                     # the north lanes, east: the summit's shoulder to the main ridge, the lower lane over its col
 ]
 NOTCH = ([(-22, 22), (-21, 15), (-21.5, 9)], 16.0, 13.0)       # the notch at the saddle (DESIGN 14 The ground step 8): west of the lighthouse road, its east flank down to the road
                                                                 # (10 m of reach left a fin of rock between them)
+# the coves round the church headland, the citadel rock (DESIGN 14 The ground step 8): plain V's with no tiers
+COVES = [
+    ([(-52, 40), (-51, 31), (-50, 24)], 14.0, 9.0),              # north: from the north sea up toward the cemetery's north wall, clear of the cellar's mound
+    ([(-56, -20), (-52, -11), (-49, -4)], 14.0, 9.0),            # south-west: from the south sea up under the church's west end, west of the spur
+    ([(-58, -3), (-63, -7), (-69, -9)], 14.0, 8.0),              # west: under the cave stair, off the church
+]
 GULLIES = [
     ([(-24, -2), (-30, -16), (-36, -26)], 10.8, 7.8),            # between the town and the west headland
     ([(34, 10), (44, -6), (52, -16)], 8.1, 6.5),                 # between the town and the olive slope
-    ([(-50, 0), (-62, -6), (-68, -8)], 8.1, 6.5),                # the west cove under the cave stair
     ([(3, 22), (3, 36), (5, 52)], 7.5, 17.0),                    # the north lanes' bowl: its floor the cliff path to the north landing
     NOTCH,
-]
+] + COVES
 # the profile across a line is (1 - distance / reach) ^ power: a ridge's power over 1 gives a narrow crest with long flanks, a gully's under 1 a V with a sharp floor
 SKELETON = dict(blur=2.5, ridge_power=1.6, gully_power=0.8, coast=4.0)     # blur of the base (cells); the skeleton grows in over `coast` m from the shore
 CRAG = dict(centre=(-4.0, 14.0), radius=14.0, lift=18.0, power=0.7)        # the summit crag, the island's landmark: it alone raises the summit 6 m (DESIGN 14 The ground step 8)
@@ -68,12 +73,14 @@ CRAG = dict(centre=(-4.0, 14.0), radius=14.0, lift=18.0, power=0.7)        # the
 # line (carve.profile), so a way stays where the skeleton is faded out; the tiers stand further off (a riser is a wall of earth), the strata nearer (they are only 0.35 m)
 KEEP_WAYS = dict(skeleton=(2.5, 8.0), tiers=(4.0, 10.0), strata=(2.0, 6.0))
 # the ways drawn again with the skeleton (DESIGN 14 The ground step 8): the lanes along its lines of equal height, the stairs down its fall line, so the skeleton
-# is not faded out under them (the tiers and the strata still are)
-WITH_SKELETON = ('northlow', 'northup', 'st_lanes_e', 'st_lanes_w', 'fallenhouse', 'keeperstair', 'cliffpath_n', 'lighthouseroad', 'keeperpath')
+# is not faded out under them (the tiers and the strata still are); on the church headland not the church road (the notch's flank is beside it) nor the bell stair (the cellar's mound)
+WITH_SKELETON = ('northlow', 'northup', 'st_lanes_e', 'st_lanes_w', 'fallenhouse', 'keeperstair', 'cliffpath_n', 'lighthouseroad', 'keeperpath',
+                 'cemetery', 'cliffstair_w', 'upperarch_s')
 # tiers: the hillside as a few big level tops with steep risers `rise` m apart, the riser `wall` m wide in plan; not in the terrace fields (grown by `fields` m), only above `low`..`high` m
 TIERS = dict(rise=5.0, wall=1.6, blur=4.0, min_slope=0.05, fields=2.0, low=3.0, high=6.0)
-# lines with no tiers within their reach, faded in over `TIER_FADE` m past it: the notch is a plain V of rock (its 5 m tiers read as boxes and blades on game shots, 2026-12-12)
-TIER_FREE = [(NOTCH[0], NOTCH[2])]
+# lines with no tiers within their reach, faded in over `TIER_FADE` m past it: the notch and the coves are plain V's of rock (the notch's 5 m tiers read as boxes and blades
+# on game shots, 2026-12-12)
+TIER_FREE = [(NOTCH[0], NOTCH[2])] + [(line, reach) for line, cut, reach in COVES]
 TIER_FADE = 3.0
 # strata on the rock: horizontal beds `bed` m thick, dipping `dip` m per metre to the east, as a saw-tooth `amount` m deep on faces whose slope runs from `steep` (no beds) to full beds
 STRATA = dict(bed=1.1, dip=0.04, amount=0.35, blur=1.0, steep=(0.9, 1.6))

@@ -196,8 +196,8 @@ def church():
     a(F('mule shrine', 'story', -35.5, -6.4, 19.0, 'AB', 'a shrine in the wall at the turn of the mule road: a candle, a ribbon, a coin', prop='shrine', district=d))
     a(F('road lemon', 'story', -19.7, 2.7, 23.19, 'B', 'a lemon tree grown out of a wall of the church road, fruit on it', prop='lemon_tree', district=d))
     a(F('road bench', 'story', -23.7, 6.4, 24.5, 'AB', 'a bench at the last bend before the square, facing the sea', prop='bench', district=d))
-    a(F('grave candles', 'story', -50.6, 12.6, 19.3, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
-    a(F('cemetery view', 'view', -51.6, 13.3, 19.1, 'AB', 'the cemetery wall: the sunset side (overlook 5)', district=d))
+    a(F('grave candles', 'story', -54.7, 10.3, 18.1, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
+    a(F('cemetery view', 'view', -51.6, 13.3, 19.76, 'AB', 'the cemetery wall: the sunset side (overlook 5)', district=d))
     a(F('cliff stair view', 'view', -60.6, 1.5, 14.4, 'AB', 'half way down the cliff stair: the sea, the caves below, the swell on the rocks', district=d))
     a(F('cave gulls', 'story', -61.2, -4.8, 10.04, 'AB', 'gulls on the ledge by the cave mouth', prop='nest', district=d))
     a(F('cave mouth', 'view', -64.1, -9.8, 1.9, 'B', 'the mouth of the sea caves: the open sea, the cliff stair above, the dark going in', district=d))
@@ -238,7 +238,7 @@ def summit():
         look='chalk 5', read='CHALK ON THE WALL OF THE STAIR: AN ARROW POINTING DOWN, AND A SMALL LIGHT. THE TRAIL OF THE CHILD ENDS HERE.', district=d))
     a(F('chalk 3', 'mark', -33.9, 9.5, 24.6, 'AB', "the child's third mark, on the bell tower's wall over the church square: the same house with a tower now", 'Q4',
         look='chalk 3', read='CHALK: THE LITTLE HOUSE, A BOAT, AND NOW A TOWER. THE CHILD WALKED THIS WAY.', district=d))
-    a(F('chalk 4', 'mark', -49.2, 14.1, 20.3, 'AB', "the child's fourth mark, on the cemetery wall: the tower with a stair and a small crossed-out door", 'Q4',
+    a(F('chalk 4', 'mark', -53.8, 10.9, 17.8, 'AB', "the child's fourth mark, on the cemetery wall: the tower with a stair and a small crossed-out door", 'Q4',
         look='chalk 4', read='CHALK ON THE CEMETERY WALL: THE TOWER, A STAIR, A DOOR CROSSED OUT. THE CHILD WAS LOOKING FOR A WAY IN.', district=d))
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'

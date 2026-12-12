@@ -3,7 +3,7 @@
 import math
 import numpy as np
 import shapely
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
@@ -11,8 +11,18 @@ from .. import terrain as T, spec
 from ..mesh import P
 from .blocks import stair_dressing
 
+def grave_wall_plan():
+    """The outline in plan of the piece of wall that holds the grave candles (spec.GRAVE_WALL), a face for the props to hang on."""
+    g = spec.GRAVE_WALL
+    u = np.array([math.cos(g['ang']), math.sin(g['ang'])]) * g['size'][0] / 2
+    n = np.array([-math.sin(g['ang']), math.cos(g['ang'])]) * g['size'][1] / 2
+    c = np.array(g['c'])
+    return Polygon([tuple(c + u + n), tuple(c + u - n), tuple(c - u - n), tuple(c - u + n)])
+
+
 def cemetery(mesh, H, rng, t):
-    """A low wall round the graves, in short pieces that follow the ground and stop at the cliff; sixteen headstones."""
+    """A low wall round the graves, in short pieces that follow the ground and stop at the cliff; sixteen headstones; the piece at the turn of the path that holds the
+    grave candles, its top over the path (the path's height at its nearest point), its foot under the lower of the path and the ground."""
     wall = tuple(np.array(P['stone']) * 0.95)
     wz = unary_union([LineString(w['p']).buffer(w['w'] / 2 + 0.9) for w in t['ways'] if not w.get('underground')])
     shapely.prepare(wz)
@@ -33,6 +43,11 @@ def cemetery(mesh, H, rng, t):
             x = -61 + (k % 4) * 2.6 + rng.uniform(-0.3, 0.3); y = 1.5 + (k // 4) * 2.6 + rng.uniform(-0.3, 0.3)
             if on_land(x, y):
                 mesh.box((x, y, T.height_at(H, x, y) + 0.5), (0.6, 0.15, 1.0), 0, tuple(np.array(P['stone']) * 1.05))
+        g = spec.GRAVE_WALL
+        path = next(w for w in t['ways'] if w['id'] == 'cemetery')
+        pz = float(path['z'][int(np.argmin(np.hypot(*(np.asarray(path['p']) - g['c']).T)))])
+        z0 = min(pz, T.height_at(H, *g['c'])) - 0.2
+        mesh.box((g['c'][0], g['c'][1], 0.5 * (z0 + pz + g['top'])), (g['size'][0], g['size'][1], pz + g['top'] - z0), g['ang'], wall)
 
 
 def north_landing(mesh):

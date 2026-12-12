@@ -52,7 +52,8 @@ CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0)
 HOUSE_SEED = 1
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
-VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0)]       # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
+VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
+         ((-31.0, 5.0), LIGHTHOUSE, 3.0)]       # the church square to the lighthouse (DESIGN 14 The ground step 8; a fill house stood in it)
 
 # --- the second street (docs/DESIGN.md 14, map v5): roofs that are walked, the ruins of B, the crate ladder of A, the gangway to the mole
 CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3, ledge=1.7)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
@@ -123,6 +124,11 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['revs'] * LIGHT['rise_rev']               # t
 
 # --- the keeper's cottage (the child's room, 8.5) and the bell stair with the crawl space under it (8.5, 5.2)
 COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 14 The ground step 8): 4 m hid the lighthouse from the hall lane
+# a piece of the cemetery wall at the turn of its path, where the grave candles stand (a find): the bank wall of the path that held them went with the bank when the
+# headland was drawn again (DESIGN 14 The ground step 8). On the inner side of the turn, 1.3 m under overlook o5 and 3 m from it: its top stays under the view
+# to the sea, and it is off the camera's arm (4 m behind the head) at o5: 2.4 m east of o5 it filled a quarter of the frame there. Its centre, the angle of its
+# length, its length and thickness in plan, its top over the path (over the chalk mark drawn on it at a child's hand, 1.1 m)
+GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
 BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18.1), door=1.6, room=(-41.6, -38.4, 18.6, 22.2), crates=(21.3, 22.2), roof=25.0)
 
 # --- heights of the levels

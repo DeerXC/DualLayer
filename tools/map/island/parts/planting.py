@@ -35,14 +35,18 @@ def clear_of(t, blds):
     return foot
 
 
-def olives(mesh, t, rng, blds, spacing=3.4):
-    """Olive trees in rows on the treads of the terraces (not on their walls), a little off the grid, as they are planted."""
+def olives(mesh, t, seed, blds, spacing=3.4):
+    """Olive trees in rows on the treads of the terraces (not on their walls), a little off the grid, as they are planted.
+
+    Each place of the grid draws from a random generator of its own, seeded by its row and column: with one generator for all, a draw skipped on one
+    terrace moved every olive after it, so a change of the ground anywhere moved them all (a crown was left in the air on the olive terraces)."""
     H = t['Hc']
     foot = clear_of(t, blds)
     gy, gx = np.gradient(H, T.RES)
     slope = np.degrees(np.arctan(np.hypot(gx, gy)))
-    for x in np.arange(T.X0, T.X1, spacing):
-        for y in np.arange(T.Y0, T.Y1, spacing):
+    for i, x in enumerate(np.arange(T.X0, T.X1, spacing)):
+        for j, y in enumerate(np.arange(T.Y0, T.Y1, spacing)):
+            rng = np.random.default_rng([seed, i, j])
             px, py = x + rng.uniform(-0.6, 0.6), y + rng.uniform(-0.6, 0.6)
             iy, ix = T.cell(px, py)
             if not (0 <= iy < T.NY and 0 <= ix < T.NX) or not t['terraced'][iy, ix] or slope[iy, ix] > 14 or t['lane'][iy, ix]:
@@ -79,10 +83,11 @@ def trees(mesh, t, rng, blds):
             with mesh.part('foliage', False):
                 mesh.blob(np.array([x, y, z + h * 0.62]), h * 0.30, 0.85, P['pine'], rng, colvar=0.1)
     cx, cy = spec.CHURCH_SQUARE
+    views = unary_union([LineString([a, b]).buffer(r) for a, b, r in spec.VIEWS])     # the lines of sight that the houses keep off (spec.VIEWS), the cypresses too
     for k in range(26):      # cypress round the church and the cemetery
         x = rng.uniform(-64, -50) if k < 16 else cx + 10.5 * math.cos(rng.uniform(0, 6.28))
         y = rng.uniform(-2, 14) if k < 16 else cy + 10.5 * math.sin(rng.uniform(0, 6.28))
-        if foot.contains(Point(x, y)):
+        if foot.contains(Point(x, y)) or views.contains(Point(x, y)):
             continue
         z = T.height_at(H, x, y)
         if z < 5:

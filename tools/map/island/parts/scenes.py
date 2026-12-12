@@ -502,9 +502,11 @@ def signpost(mesh, x, y, z, moment, rng, **_):
     box(mesh, 'wood', x + 0.45, y, z + 1.4, 0.7, 0.05, 0.4, tone(P['wood'], 0.7), solid=False, ang=0.4)
 
 
-def gate(mesh, x, y, z, moment, rng, **_):
+def gate(mesh, x, y, z, moment, rng, floor_at=None, **_):
+    """A gate of two posts, open (A) or off its hinges (B). Each post stands on the floor under itself: the orchard gate stands at a terrace's edge, its posts 0.66 m apart in height
+    (from one floor for both, one post hung in the air, held only by an olive that happened to touch it)."""
     for sx in (-0.7, 0.7):
-        post(mesh, 'wood', x + sx, y, z, 1.4, 0.07, tone(P['wood'], 0.8))
+        post(mesh, 'wood', x + sx, y, floor_at(x + sx, y) if floor_at else z, 1.4, 0.07, tone(P['wood'], 0.8))
     if moment == 'A':
         box(mesh, 'wood', x - 0.7, y - 0.4, z + 0.3, 0.06, 0.8, 0.9, tone(P['wood'], 0.9), solid=False)
     else:
