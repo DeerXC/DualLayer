@@ -88,6 +88,8 @@ class TownSession
     void SetMeasure(double seconds);
     /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
     void SetDone(const std::string& name);
+    /// --reset-key: F9 makes every GPU object again, as [debug] device_reset_key = 1 does (tools/check.ps1 tests it).
+    void AllowResetKey() { m_resetKeyAllowed = true; }
 
   private:
     /// What one frame knows: the time, the keys, and what they mean for the body.
@@ -254,6 +256,7 @@ class TownSession
     bool m_zoomOutDown = false;
     bool m_centreDown = false;
     bool m_deviceResetDown = false;
+    bool m_resetKeyAllowed = false; // --reset-key
 };
 
 } // namespace dl

@@ -4,6 +4,9 @@
 #include <cstdarg>
 #include <cstdio>
 #include <deque>
+#if defined(_WIN32)
+#include <share.h>
+#endif
 
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
@@ -62,10 +65,9 @@ bool OpenFile(const char* path)
 {
     Close();
 #if defined(_WIN32)
-    if (fopen_s(&S().file, path, "w") != 0)
-    {
-        S().file = nullptr;
-    }
+    // WHY _fsopen and not fopen_s: a file of fopen_s is shared with nobody, so a script (tools/check.ps1) or an editor
+    // could not read the log while the game runs. Others may read it; only the game writes.
+    S().file = _fsopen(path, "w", _SH_DENYWR);
 #else
     S().file = std::fopen(path, "w");
 #endif

@@ -1,13 +1,13 @@
-// Models.h - the scene of M1 and M2: a cube, a sphere, a cylinder and a torus standing on a checkered floor, lit by one
-//            light, split into two layers (A and B) that look like two different worlds.
-// Owns:      the shaders, the input layout, the constant buffers, the render states, the vertex / index buffers of the
-//            four shapes, the look (theme) of each layer, and the ripple that switches between the layers. The shapes
-//            come from MeshData (CPU, tested without a window); this class only puts them on the GPU.
+// Models.h - the renderer of the town: its two moments (A and B) baked into static batches, the things, the
+//            traveller, the water, the sky and the passes over the picture (bloom, grade, rain, the ripple).
+// Owns:      the shaders, the input layouts, the constant buffers, the render states, the GPU meshes and textures,
+//            the look (theme) of each moment, and the ripple that switches between them. Meshes are made on the CPU
+//            (MeshData, the town file; tested without a window); this class only puts them on the GPU.
 // Shader:    compiled at run time from shaders/models.hlsl and shaders/ripple.hlsl (working directory = the project
 //            folder).
 // Depth:     Draw needs the depth buffer to be bound (Device::BeginFrame does it) and tests against it. State: Draw
 //            puts back every state it changes (render targets, viewport, rasterizer, depth, blend, input assembler,
-//            shaders, and every slot the passes use: b0-b4, t0-t6, s0-s3; render/StateGuard.h), so the code that
+//            shaders, and every slot the passes use: b0-b6, t0-t7, s0-s3; render/StateGuard.h), so the code that
 //            draws before or after it does not notice that it ran.
 // Layers:    every object carries a mask (A = 1, B = 2, both = 3). When one layer is on the screen, only its objects
 //            are drawn, into the float picture that the last pass grades onto the screen (render/ModelsPost.cpp). ToggleLayer starts a ripple (LayerRipple.h): for about a second

@@ -23,6 +23,7 @@
 //                        pass, the draws and the triangles. The window is never shown, as with --shots
 //          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it; the sea
 //                        gate also plays the ending of the first question)
+//          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.ps1 presses it)
 //          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
 //                        data/test/materials.ini (render/Material.h); with --start, anywhere in the town
 //          --skin-test   the skinned test figure (data/test/figure.dls, tools/skin/figure.py) swaying beside the
@@ -328,6 +329,13 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
             if (std::strcmp(argv[i], "--done") == 0)
             {
                 session->SetDone(argv[i + 1]);
+            }
+        }
+        for (int i = 1; i < argc; ++i)
+        {
+            if (std::strcmp(argv[i], "--reset-key") == 0)
+            {
+                session->AllowResetKey();
             }
         }
         code = session->Run();

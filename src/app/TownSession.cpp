@@ -67,9 +67,6 @@ std::int64_t CounterFrequency()
     return value.QuadPart;
 }
 
-/// True when the body fits in `layer` of the town (with the circle of the lantern): none of its three balls overlaps a
-/// surface (a hair less than its radius, so that standing on a floor fits) and its feet are not under the water of that
-/// layer.
 /// The follow camera's numbers from [camera] (docs/DESIGN.md 3.7), each kept in a range that still frames the figure.
 follow::Settings FollowSettingsFrom(const Config& config)
 {
@@ -87,6 +84,9 @@ follow::Settings FollowSettingsFrom(const Config& config)
     return s;
 }
 
+/// True when the body fits in `layer` of the town (with the circle of the lantern): none of its three balls overlaps a
+/// surface (a hair less than its radius, so that standing on a floor fits) and its feet are not under the water of that
+/// layer.
 bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int layer)
 {
     const float r = player.GetSettings().radius;
@@ -423,7 +423,7 @@ int TownSession::Run()
     {
         Frame frame;
         frame.focused = GetForegroundWindow() == m_window.Handle();
-        const bool resetTest = m_config.GetBool("debug", "device_reset_key", false) &&
+        const bool resetTest = (m_resetKeyAllowed || m_config.GetBool("debug", "device_reset_key", false)) &&
                                input::PressedOnce(VK_F9, m_deviceResetDown, frame.focused);
         if (m_gpu.device->Lost() || resetTest)
         {
@@ -439,7 +439,15 @@ int TownSession::Run()
         }
         if (m_window.ConsumeResized())
         {
-            m_gpu.device->Resize(m_window.Width(), m_window.Height());
+            // a failed resize leaves no back buffer to draw into: the GPU objects are made again at the new size
+            if (!m_gpu.device->Resize(m_window.Width(), m_window.Height()))
+            {
+                if (!RecoverDevice(false))
+                {
+                    return 1;
+                }
+                continue;
+            }
         }
         if (m_window.IsMinimized())
         {

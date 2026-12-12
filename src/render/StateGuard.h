@@ -21,8 +21,8 @@ namespace dl
 class StateGuard
 {
   public:
-    static constexpr UINT kConstantSlots = 6; ///< b0 .. b5, vertex and pixel shader
-    static constexpr UINT kTextureSlots = 7;  ///< t0 .. t6, pixel shader
+    static constexpr UINT kConstantSlots = 7; ///< b0 .. b6, vertex and pixel shader (b6: the ground)
+    static constexpr UINT kTextureSlots = 8;  ///< t0 .. t7, pixel shader (t7: the ground map)
     static constexpr UINT kSamplerSlots = 4;  ///< s0 .. s3, pixel shader
 
     explicit StateGuard(ID3D11DeviceContext* context);

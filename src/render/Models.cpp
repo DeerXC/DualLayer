@@ -126,6 +126,18 @@ void Models::Shutdown()
     m_pictureWidth = 0;
     m_pictureHeight = 0;
     m_gradeBuffer.Reset();
+    m_gradePixelShader.Reset();
+    m_bloomPrefilterShader.Reset();
+    m_bloomDownShader.Reset();
+    m_bloomUpShader.Reset();
+    // The copies for the reflections are made again only when the picture changes size: kept over a recovery, the
+    // water would copy the new device's picture into the old device's textures.
+    m_reflectColour.Reset();
+    m_reflectColourView.Reset();
+    m_reflectDepth.Reset();
+    m_reflectDepthView.Reset();
+    m_waterBlend.Reset();
+    m_waterDepth.Reset();
     for (BloomLevel& level : m_bloomLevels)
     {
         level = BloomLevel{};

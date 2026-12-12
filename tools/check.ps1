@@ -10,9 +10,9 @@
 # Run it from any PowerShell in any folder: it finds the project and the Visual Studio build tools by itself.
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
 #         is the one just built   4 the game: it starts on the pier of the harbour, walks, jumps, switches walking / flying,
-#         switches layers (also during a resize), turns collision off and on, closes; its title bar and a fresh log are read
+#         switches layers (also during a resize), turns collision off and on, makes every GPU object again (F9), closes; its title bar and a fresh log are read
 #         5 repository safety   6 commit / push (only on request; every git command has a time limit)
-# Step 4 presses keys in the game window for about 35 seconds: do not touch the keyboard or the mouse until it says it is done.
+# Step 4 presses keys in the game window for about 40 seconds: do not touch the keyboard or the mouse until it says it is done.
 # WHY a full rebuild by default: an unzipped file can carry an old time stamp; msbuild then keeps the old exe, and the game
 #         run tests the previous version (it happened on 2026-11-21). -Fast skips the rebuild; the time check still runs.
 # Output:  a table at the end; the exit code is 0 only when nothing failed.
@@ -307,7 +307,7 @@ elseif (-not (Test-Path $exe)) { Add-Result "game" "SKIP" "no Debug build found"
 else
 {
     Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
-    $proc = Start-Process -FilePath $exe -WorkingDirectory $root -PassThru
+    $proc = Start-Process -FilePath $exe -ArgumentList "--reset-key" -WorkingDirectory $root -PassThru
     try
     {
         $gotWindow = $false
@@ -413,6 +413,19 @@ else
                     $okCollide = Wait-Title $proc "collide" 3
                     Add-Result "N -> collide (Q-14)" (Verdict $okCollide) $(if ($okCollide) { "the title bar says collide" } else { "the title bar says: " + (Get-Title $proc) })
                     Start-Sleep -Milliseconds 1500
+                    # ---- F9 (--reset-key): every GPU object is made again, as after a lost device. A resource kept from the old device
+                    # once kept it alive, and the new swap chain was refused (2026-12-13).
+                    [void][DlWin32]::SetForegroundWindow($hwnd)
+                    Start-Sleep -Milliseconds 500
+                    Press-Key 0x78
+                    $recovered = $false
+                    for ($w = 0; $w -lt 20 -and -not $recovered; $w++)
+                    {
+                        Start-Sleep -Milliseconds 500
+                        $recovered = [bool](Select-String -Path $logPath -Pattern "\] recovered \(" -Quiet -ErrorAction SilentlyContinue)
+                    }
+                    Start-Sleep -Milliseconds 1500
+                    Add-Result "F9 -> device made again" (Verdict ($recovered -and -not $proc.HasExited -and ((Get-Title $proc) -like "*layer*"))) "the log says recovered and the game still draws"
                 }
             }
             if (-not $proc.HasExited)
