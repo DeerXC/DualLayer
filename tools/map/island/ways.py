@@ -106,9 +106,9 @@ def ways():
           'the fallen house of the market (it stands in A across its way)', hints=SLICE_HINTS['m_ruin']),
         W('muleroad', 'ramp', 2.8, [(-14, -10.5), (-22, -11.6), (-30, -12.0), (-36.5, -10.2), (-39.2, -6.6), (-35.8, -4.7), (-29.0, -4.9), (-22, -2.0)], 'AB', on('lowlane'), 20.8, 'the mule road'),
         W('churchroad', 'street', 3.0, [(-22, -2.0), (-19.5, 1.0), (-20.5, 4.5), (-23.5, 6.5), (-25.9, 4.6)], 'AB', on('muleroad'), CHURCH_Z, 'the church road', je=['churchsq']),
-        # --- the summit
-        W('lighthouseroad', 'ramp', 2.6, [(6.0, 4.6), (-3, 6.5), (-11, 11), (-11, 17), (-6, 22), (2, 22.5), (5, 17), (spec.LIGHTHOUSE_DOOR[0] + 1.6, 14.4), spec.LIGHTHOUSE_DOOR], 'AB', on('halllane'), spec.LIGHT['floor'], 'the lighthouse road'),
-        W('keeperpath', 'stair', 2.0, [(4.9, 16.6), (5.3, 13.6), (5.5, 11.6)], 'AB', on('lighthouseroad'), spec.COTTAGE_PAD, "the keeper's path to the cottage"),
+        # --- the summit (DESIGN 14 The ground step 8): the road one bend round the east of the raised summit, on the skeleton; the keeper's path leaves its east leg and runs down outside it to the cottage
+        W('lighthouseroad', 'ramp', 2.6, [(6.0, 4.6), (-3, 6.5), (-11, 11), (-12, 18), (-6, 23), (2, 23.5), (8.5, 19.5), (7.0, 16.5), (spec.LIGHTHOUSE_DOOR[0] + 1.6, 14.2), spec.LIGHTHOUSE_DOOR], 'AB', on('halllane'), spec.LIGHT['floor'], 'the lighthouse road'),
+        W('keeperpath', 'stair', 2.0, [(9.0, 18.0), (9.6, 14.5), (8.0, 12.2), (5.5, 11.6)], 'AB', on('lighthouseroad'), spec.COTTAGE_PAD, "the keeper's path to the cottage"),
         # --- the olive terraces and the north lanes: houses on the seaward side, gardens and walls on the hill side
         W('olive', 'path', 1.8, [(38.0, 5.0), (44, 8.5), (47, 14), (43, 18), (37.6, 20.0)], 'AB', on('halllane'), None, 'the olive terraces'),
         W('masonwall', 'stair', 2.0, [(46.0, 12.0), (51.0, 12.5)], 'AB', on('olive'), 6.7, "the mason's wall"),       # its end held: the ground there fell 1.5 m with the relief

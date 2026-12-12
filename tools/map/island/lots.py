@@ -36,7 +36,7 @@ LOTS = {'lowlane': ((+1,), 0.15), 'halllane': ((+1, -1), 0.2), 'northlow': ((-1,
         'muleroad': ((+1, -1), 0.2), 'churchroad': ((+1, -1), 0.2)}
 # zones in which houses fill the gaps between the lanes: (polygon, chance); none on the north face, which is the lanes' gardens
 FILL_ZONES = [(Polygon([(-34, -12), (-34, 3), (-22, 7.8), (-14, 6), (-8, -1), (-12, -8), (-20, -14)]), 1.0),
-              (Polygon([(-62, -4), (-62, 16), (-46, 24), (-28, 24), (-22, 12), (-24, -2), (-46, -8)]), 1.0),
+              (Polygon([(-62, -4), (-62, 16), (-46, 24), (-31, 24), (-28, 12), (-27, -2), (-46, -8)]), 1.0),     # the saddle, off the notch
               (Polygon([(-50, -20), (-24, -20), (-22, -8), (-32, -4), (-48, -6)]), 0.7),
               (Polygon([(30, -12), (52, -12), (50, -2), (38, 2), (30, 0)]), 0.6),
               (Polygon([(8, 6), (36, 4), (40, 12), (30, 19), (14, 17), (8, 12)]), 1.0)]           # the borgo over the hall lane
@@ -319,21 +319,27 @@ def too_steep(t, poly):
     return h.size == 0 or float(h.max()) - float(h.min()) > MAX_DROP
 
 
-def fill(t, obst, rng, blds):
-    """Houses in the gaps of the fill zones, turned to the nearest street."""
-    R = lambda a, b: float(rng.uniform(a, b))
+def fill(t, obst, rng_of, blds):
+    """Houses in the gaps of the fill zones, turned to the nearest street. Each zone places its houses with a random generator of its own (`rng_of(k)` for zone k):
+    with one for all, a zone drawn again moved the houses of every zone after it."""
     H = t['Hc']
     streets = [w for w in t['ways'] if w['kind'] in ('street', 'ramp') and w['id'] not in NO_FILL_WAYS and not w.get('underground')]
     kd = cKDTree(np.vstack([w['p'][::2] for w in streets]))
     owner = np.concatenate([[k] * len(w['p'][::2]) for k, w in enumerate(streets)])
+    for k, (zone, prob) in enumerate(FILL_ZONES):
+        fill_zone(t, H, zone, prob, streets, kd, owner, obst, rng_of(k), blds)
+
+
+def fill_zone(t, H, zone, prob, streets, kd, owner, obst, rng, blds):
+    """The houses of one fill zone: candidate places on a jittered 1.7 m grid, tried in a random order."""
+    R = lambda a, b: float(rng.uniform(a, b))
     cands = []
-    for poly, prob in FILL_ZONES:
-        minx, miny, maxx, maxy = poly.bounds
-        for x in np.arange(minx, maxx, 1.7):
-            for y in np.arange(miny, maxy, 1.7):
-                q = Point(x + R(-0.8, 0.8), y + R(-0.8, 0.8))
-                if poly.contains(q) and rng.random() < prob:
-                    cands.append((q.x, q.y))
+    minx, miny, maxx, maxy = zone.bounds
+    for x in np.arange(minx, maxx, 1.7):
+        for y in np.arange(miny, maxy, 1.7):
+            q = Point(x + R(-0.8, 0.8), y + R(-0.8, 0.8))
+            if zone.contains(q) and rng.random() < prob:
+                cands.append((q.x, q.y))
     rng.shuffle(cands)
     for (x, y) in cands:
         iy, ix = T.cell(x, y)
@@ -359,7 +365,7 @@ def fill(t, obst, rng, blds):
 
 def build(t):
     """All buildings of the island, on the lanes of t['ways']. Each side of a lane, and the fill, draws from a random generator of its own, seeded by its name:
-    with one generator for all, a lane drawn again moved every house placed after it on the island."""
+    and each fill zone (fill): with one generator for all, a lane drawn again moved every house placed after it on the island."""
     def rng(name):
         return np.random.default_rng([spec.HOUSE_SEED, zlib.crc32(name.encode())])
     blds = named_buildings() + stall_houses(t)
@@ -374,5 +380,5 @@ def build(t):
     for wid, (sides, gap_p) in LOTS.items():
         for side in sides:
             lane_lots(t, by[wid], side, gap_p, obst, rng('%s %d' % (wid, side)), blds)
-    fill(t, obst, rng('fill'), blds)
+    fill(t, obst, lambda k: rng('fill %d' % k), blds)
     return blds

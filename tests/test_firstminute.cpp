@@ -167,12 +167,12 @@ Vec3 Toward(const Vec3& from, const Vec3& p, float by)
 }
 
 /// A point on the south face of the shaft of the lighthouse, 0.1 m out from it, the highest that the follow camera's 55 degrees shows over the roofs
-/// (tools/map/island/spec.py LIGHTHOUSE and LIGHT: the door at 34 m, the lamp room at 52.4 m): the shaft is what the first frame shows. (The
+/// (tools/map/island/spec.py LIGHTHOUSE and LIGHT: the door at 40 m, the lamp room at 58.4 m; the point 5 m over the door, where the shaft is 3.73 m round its axis): the shaft is what the first frame shows. (The
 /// lantern at the top is hidden from the harbour below by its own gallery; the whole tower, near the top edge, is for the framed shot of the
 /// opening, docs/DESIGN.md 3.7, decided with the author 2026-12-11.)
 Vec3 LighthouseShaft()
 {
-    return {-4.0f, 43.5f, 14.0f - 3.2f};
+    return {-4.0f, 45.0f, 14.0f - 3.83f};
 }
 
 /// The mast of the Alba: the tall thin box of B that stands outside the sea gate before Q1.

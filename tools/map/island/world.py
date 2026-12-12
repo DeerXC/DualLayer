@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 from shapely.geometry import Point
 from shapely.geometry import box as sbox
+from shapely import contains_xy
 
 from . import finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
 from .parts import church, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, underground
@@ -22,7 +23,11 @@ def build_world():
         T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=t['lane'])
     carve.fill_beside(t, blds)                         # the slots those cuts left between a way and a wall, filled to the way
     lx, ly = spec.LIGHTHOUSE
-    T.flatten_poly(t, Point(lx, ly).buffer(spec.LIGHT['pad_r']), spec.LIGHT['floor'], 2.0)        # the crag is cut level at the door of the tower
+    pad = Point(lx, ly).buffer(spec.LIGHT['pad_r'])                         # the crag is cut level inside the terrace wall of the tower (spec.LIGHT); the road below it keeps its ground
+    before = t['Hc'].copy()
+    T.flatten_poly(t, pad, spec.LIGHT['floor'], 2.0, keep=t['lane'])
+    outside = ~contains_xy(pad, T.GX, T.GY)                                  # past the wall the ground is only cut down to the floor, never filled: the wall is the edge
+    t['Hc'][:] = np.where(outside, np.minimum(t['Hc'], before), t['Hc'])
     court = spec.HALL_UPPER['stair']                                          # the court before the door of the upper hall, level with its floor
     T.flatten_poly(t, sbox(court[0] - 1.6, spec.HALL['c'][1] + spec.HALL['d'] / 2, court[0] + 1.6, court[2] - 0.3), spec.HALL_UPPER['floor'], 0.8, keep=t['lane'])
     for poly, top in roofs.orchard_footprints():                              # the terraces of the orchard stand on ground cut down under them

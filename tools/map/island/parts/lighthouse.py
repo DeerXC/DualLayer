@@ -70,6 +70,9 @@ def shell(mesh, moment):
                       (x + ro * math.cos(a), y + ro * math.sin(a), f + 2.4), (x + ri * math.cos(a), y + ri * math.sin(a), f + 2.4), STONE, 0, 0.8)
         mesh.cyl((x, y), L['core'], L['core'], f - 1.0, spec.LIGHT_TOP + 0.2, tone(STONE, 0.95), n=14, k=0.8, capcol=tone(STONE, 1.05))       # the newel
         mesh.cyl((x, y), L['r0'] + 0.5, L['r0'] + 0.3, f - 3.0, f - 1.0, tone(STONE, 0.8), n=20, k=0.8)                                  # the foot of the rock
+        rb, drop = L['base']                                                     # the terrace wall: battered rubble stone, a dressed coping flush with the floor
+        mesh.cyl((x, y), rb, L['pad_r'], f - drop, f - 0.35, tone(STONE, 0.72), n=28, k=0.9, cap=False)
+        mesh.cyl((x, y), L['pad_r'] + 0.06, L['pad_r'] + 0.06, f - 0.35, f - 0.02, tone(STONE, 1.05), n=28, k=0.7, cap=False)
 
 
 def helix_stair(mesh):

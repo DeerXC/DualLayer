@@ -1228,7 +1228,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
 
     // stage 6 (Q4, docs/DESIGN.md 8.5, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act); the cellar under the bell stair is behind the
     // crates in A and a pit under a floor of A in B: the lantern set down on the landing holds that floor in B, and the body gets in
-    const Vec3 lampRoom{-1.32f, 52.4f, 14.0f}; // the lamp room, at the door to the gallery (tools/map/island/spec.py LIGHT)
+    const Vec3 lampRoom{-1.32f, 58.4f, 14.0f}; // the lamp room, at the door to the gallery (tools/map/island/spec.py LIGHT)
     TALLY(s.Reached(lampRoom, 1.2f, 0) && s.Reached(lampRoom, 1.2f, 1));
     const Vec3 spot = LanternSpotOf("lantern at the cellar");        // on the floor of the cellar, a step from the crates at its back
     const Vec3 landing{spot.x, spot.y, spot.z - 3.3f};              // the landing at the foot of the bell stair, outside the door

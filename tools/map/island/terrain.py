@@ -131,7 +131,7 @@ def skeleton():
 
 
 def tiers(H, keep):
-    """Short Hike tiers: the hillside as a few big level tops with steep risers, away from the ways (`keep`: 0 near a way, 1 far) and the terrace fields."""
+    """Short Hike tiers: the hillside as a few big level tops with steep risers, away from the ways (`keep`: 0 near a way, 1 far), the terrace fields and the lines of land.TIER_FREE."""
     t = L.TIERS
     fields = np.zeros(H.shape, bool)
     for pts, _rise in L.TERRACES:
@@ -143,6 +143,8 @@ def tiers(H, keep):
     run = t['rise'] / np.maximum(np.hypot(gx, gy), t['min_slope'])     # the width of one tier in plan
     edge = smooth(run - t['wall'], run, frac * run)                     # 0 on the top, rising to 1 across the riser
     w = keep * ~fields * smooth(t['low'], t['high'], soft)
+    for pts, reach in L.TIER_FREE:
+        w = w * smooth(reach, reach + L.TIER_FADE, line_distance(pts))
     return H * (1 - w) + (k + edge) * t['rise'] * w
 
 
