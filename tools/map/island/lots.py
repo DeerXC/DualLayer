@@ -282,7 +282,7 @@ def lane_lots(t, w, side, gap_p, obst, rng, blds):
             poly = Polygon(frame(c, tl, D, tangent))
             iy, ix = T.cell(*c)
             if (t['land'][iy, ix] and pad > 1.5 and not obst.hits(poly, w['id']) and not poly.intersects(own)
-                    and abs(T.height_at(H, *(c + up * D / 2)) - pad) < 9.5 and not too_steep(t, poly)):
+                    and abs(T.height_at(H, *(c + up * D / 2)) - pad) < 9.5 and not not_buildable(t, poly)):
                 placed = (c, poly, D)
             else:
                 D -= 0.5
@@ -297,10 +297,6 @@ def lane_lots(t, w, side, gap_p, obst, rng, blds):
         s += tl + (R(2.2, 3.4) if rng.random() < gap_p else R(0, 0.5))
 
 
-MAX_DROP = 99.0          # a house is not put where the ground round it differs by more than this. It is OFF (99 m): with 3 m only 8 of 29 houses of the plan stand, because the island is steep almost
-                         # everywhere, and the walls of the others go down to the ground instead (houses.wall_foot: retaining walls). Kept so that a limit can be tried (see CHANGELOG 2026-12-05).
-
-
 def over_a_tunnel(t, poly):
     """True when the footprint lies over a tunnel (the mask of the cells cut out of the ground, `t['hole']`, is not yet made when the houses are, so the tunnel is asked for by its line):
     a wall that goes down to the ground beside a tunnel would close it (a house on the cliff over the cave stair closed the way to the crypt)."""
@@ -309,16 +305,15 @@ def over_a_tunnel(t, poly):
     return bool(poly.buffer(1.5).intersects(LineString(lp).buffer(underground.WIDTH / 2 + underground.WALL + 0.5)))
 
 
-def too_steep(t, poly):
-    """True when the site is not built on: over a tunnel, or the ground within 1.2 m of the footprint differs by more than MAX_DROP."""
+def not_buildable(t, poly):
+    """True when the site is not built on: over a tunnel, or with no ground within 1.2 m of the footprint. However steep the ground is, a house stands: its walls go
+    down to the ground (houses.wall_foot, the retaining walls of a hill town); a limit of 3 m of drop left only 8 of 29 houses of the plan standing (2026-12-05)."""
     if over_a_tunnel(t, poly):
         return True
-    gm = T.ground_min(t['Hc'], poly, reach=1.2)
-    if gm is None:
+    if T.ground_min(t['Hc'], poly, reach=1.2) is None:
         return True
     win = T.window(poly.buffer(1.4).bounds)
-    h = t['Hc'][win][contains_xy(poly.buffer(1.2), T.GX[win], T.GY[win])]
-    return h.size == 0 or float(h.max()) - float(h.min()) > MAX_DROP
+    return not contains_xy(poly.buffer(1.2), T.GX[win], T.GY[win]).any()
 
 
 def fill(t, obst, blds):
@@ -363,7 +358,7 @@ def fill_house(t, H, x, y, streets, kd, owner, obst, rng, blds):
     if obst.hits(poly):
         return
     pad = float(w['z'][j])
-    if abs(T.height_at(H, x, y) - pad) > 4.5 or pad < 1.5 or too_steep(t, poly):
+    if abs(T.height_at(H, x, y) - pad) > 4.5 or pad < 1.5 or not_buildable(t, poly):
         return
     blds.append(B('house', (x, y), tl, D, tv, front, pad, pad + float(rng.choice([6.0, 6.0, 9.0])), roof=str(rng.choice(HOUSE_ROOFS[1:])), row='fill'))
     obst.add(poly.buffer(0.4))
