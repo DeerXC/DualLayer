@@ -2,7 +2,7 @@
 
 `dlmap check` runs it over the Python of the map tool and fails on any of:
 
-    dead function    a function or class that no code names, in any file of the tool (a name in DISPATCHED is called by name from a string and is exempt)
+    dead function    a function or class that no code names, in any file of the tool
     unused import    an import that its file never uses
     unused constant  a name assigned at the top of a file that no file reads
     unused local     a plain assignment inside a function whose name is never read there, or a tuple assignment none of whose names is read (a name that begins with _ is meant to be unused)
@@ -15,8 +15,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DISPATCHED = ("scene_",)            # puzzle_view.PuzzleTown.scene_<key>, called with getattr(self, "scene_" + key)
-ENTRIES = ("run", "run_views", "run_scenes", "run_check")
+ENTRIES = ("run",)                  # the entry of a module (carve, checks, sight, plan), called from outside the tool too
 
 
 def _files(paths):
@@ -48,7 +47,7 @@ def lint(paths=None):
                 tops[n.name].append(name)
         for n in ast.walk(t):
             if isinstance(n, (ast.FunctionDef, ast.ClassDef)):
-                if read[n.name] == 0 and not n.name.startswith("__") and n.name not in ENTRIES and not n.name.startswith(DISPATCHED):
+                if read[n.name] == 0 and not n.name.startswith("__") and n.name not in ENTRIES:
                     bad.append("%s:%d: dead function or class %s" % (name, n.lineno, n.name))
             if isinstance(n, ast.FunctionDef):
                 stores, loads, unpacks = {}, set(), []

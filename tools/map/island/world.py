@@ -17,7 +17,7 @@ def build_world():
     paved, stairm = ground.way_masks(t)
     t['paved'] = paved; t['stairm'] = stairm; t['lane'] = paved | stairm      # the ground of the ways: a house never changes it
     blds = lots.build(t)
-    t['raised_eaves'] = lots.clear_roofs(t, blds)                                # a roof that the ground meets is raised: no tiled roof is a stair (DESIGN 2, principle 3)
+    lots.clear_roofs(t, blds)                                                   # a roof that the ground meets is raised: no tiled roof is a stair (DESIGN 2, principle 3)
     lots.terraces(t, blds)                                                     # the terraces of the houses of the grammar (DESIGN 6.12)
     t['arches'] = lots.arches(t, blds)                                         # the row as one mass over the lanes from the quay (DESIGN 6.12)
     for b in blds:                                                            # a building with a room or an art of its own is cut into the slope, level at its door;

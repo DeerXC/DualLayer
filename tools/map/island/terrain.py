@@ -226,7 +226,7 @@ def ground():
     H = rock(land, d_in, ways, way_distance(skip=L.WITH_SKELETON))
     H, terraced, steps = terraced_slopes(H, land, ways)
     H = sea_bed(H, land, d_out)
-    return dict(H=H, Hc=H, land=land, poly=poly, d_in=d_in, d_out=d_out, terraced=terraced, steps=steps, uncut=H.copy())
+    return dict(Hc=H, land=land, d_out=d_out, terraced=terraced, steps=steps, uncut=H.copy())   # Hc: the ground as the ways and houses cut it (from here on); uncut: as made
 
 
 # ---------------------------------------------------------------------------------------------------- levelling
