@@ -102,12 +102,33 @@ class IslandTest(unittest.TestCase):
     def test_no_way_crosses_another_without_a_join(self):
         self.assertEqual(ways.crossings(self.t["ways"]), [])
 
-    def test_the_level_ground_is_merged(self):
-        """Level cells of one height are drawn as rectangles: the ground has fewer triangles than two per cell."""
+    def test_the_plain_ground_is_merged(self):
+        """Plain ground is drawn in larger squares: the ground has fewer triangles than two per cell."""
         from island import ground
         V, _cell = ground.triangles(self.t)
         cells = int((self.t["d_out"] < ground.RING).sum())
         self.assertLess(len(V), 0.92 * 2 * cells)
+
+    def test_the_ground_has_no_crack(self):
+        """Every edge of the ground's mesh is shared by two triangles, but those on the outline of the drawn cells: a crack between squares of two sizes, or a
+        vertex in the middle of another triangle's edge (a T-junction), leaves an edge used once inside the land."""
+        from island import ground
+        V, _cell = ground.triangles(self.t)
+        q = np.rint((V[:, :, :2] - np.array([terrain.X0, terrain.Y0])) / terrain.RES).astype(np.int64)     # (i, j) of each corner on the grid
+        n = terrain.NX * terrain.NY
+        vid = q[:, :, 1] * terrain.NX + q[:, :, 0]
+        edges = np.sort(np.concatenate([vid[:, [0, 1]], vid[:, [1, 2]], vid[:, [2, 0]]]), axis=1)
+        keys, uses = np.unique(edges[:, 0] * n + edges[:, 1], return_counts=True)
+        self.assertLessEqual(uses.max(), 2)
+        a, b = np.divmod(keys[uses == 1], n)
+        (ja, ia), (jb, ib) = np.divmod(a, terrain.NX), np.divmod(b, terrain.NX)
+        drawn = np.pad((self.t["d_out"] < ground.RING)[:-1, :-1] & ~self.t["hole"][:-1, :-1], 1)     # padded: a cell off the grid is not drawn
+        # the two cells on either side of the middle of each edge used once (half a cell along its normal): exactly one of them is drawn
+        mj, mi = (ja + jb) / 2, (ia + ib) / 2
+        nj, ni = (ib - ia) / np.hypot(ib - ia, jb - ja), -(jb - ja) / np.hypot(ib - ia, jb - ja)
+        left = drawn[np.floor(mj + nj / 2).astype(int) + 1, np.floor(mi + ni / 2).astype(int) + 1]
+        right = drawn[np.floor(mj - nj / 2).astype(int) + 1, np.floor(mi - ni / 2).astype(int) + 1]
+        self.assertEqual(int((left == right).sum()), 0)
 
     def test_the_scripted_walk_stays_on_the_pier(self):
         """tools/check.ps1 holds W and D together for 0.8 s (about 3.5 m) from the start, which is on a pier 2.4 m wide with the sea on both sides. The walk is along the pier,

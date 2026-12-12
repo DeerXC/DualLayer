@@ -127,3 +127,12 @@ BRUSH_WAVE = 0.8           # metres: the size of the lumps of that noise
 BLEND = 0.04               # metres: the width of the blend across an edge, a crisp line (a hard 0.5 m edge read as blocks, a 0.5 m blend as smeared)
 GREYER = (8.0, 30.0)       # metres of height: the grass is warm under the first and greyer over the second (palette.GROUND grass, grass_high)
 SCRUB = dict(size=10.0, share=0.7)    # patches of scrub on the grass: their size in metres, how much of the scrub colour at the middle of one
+
+# --- the mesh of the ground (DESIGN 14 The ground step 4, island/ground.py triangles): squares of the grid of heights merged where the ground is plain, in a
+# restricted quadtree (no square beside one less than half its size) whose edges are stitched at their midpoints, so no crack opens between squares of two sizes
+MESH = dict(
+    error=0.02,            # metres: how far the mesh may lie above or below the height field on land; the finds and props stand on the height field
+    sea_error=0.3,         # metres: the same under the water, where the whole square lies deeper than `sea_under`; the bed is seen only through the sea
+    sea_under=-1.0,        # metres of height
+    top=32,                # cells: the side of the largest square (16 m), a power of two
+)

@@ -4,8 +4,10 @@ The colour of the ground is not in its triangles. The generator writes a map of 
 paving, the stone of a stair, the quay) at land.GROUND['texel'] metres a texel into the town file, and the terrain's shader draws each kind's colour and cuts the edges
 between kinds like a brush (shaders/models.hlsl GroundAlbedo). A colour for each triangle made every edge between two kinds the staircase of the 0.5 m cells.
 
-A cell is two triangles split along its shorter diagonal. Level cells of one height (the quay, the squares, the roofs of the terraces, the sea bed) are merged into
-rectangles, so the ground costs a fraction of its cells: the ground of the island is about half level.
+The triangles follow the ground (docs/DESIGN.md 14 The ground step 4): a quadtree over the grid of heights keeps a square of 2, 4 ... land.MESH['top'] cells
+whole where every point of the grid in it lies within land.MESH['error'] of two triangles across its corners, and splits it into four where not. No square lies
+beside one less than half its size (a restricted quadtree), and a square beside smaller ones takes the midpoints of those sides and is drawn as a fan from its
+centre, so every edge is shared by exactly two triangles: no crack, and no vertex in the middle of another triangle's edge (a T-junction).
 """
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
@@ -101,51 +103,156 @@ def brushes(kinds):
     return np.rint(out * 100).astype(np.uint8)
 
 
-def _greedy_rects(mask, key):
-    """Rectangles (i0, i1, j0, j1) covering mask, each of one key: runs along x, then grown along y while the run below is the same."""
-    ny, nx = mask.shape
-    used = ~mask.copy()
-    rects = []
-    for j in range(ny):
-        i = 0
-        row_used = used[j]
-        while i < nx:
-            if row_used[i]:
-                i += 1; continue
-            k = key[j, i]; i1 = i
-            while i1 + 1 < nx and not row_used[i1 + 1] and key[j, i1 + 1] == k:
-                i1 += 1
-            j1 = j
-            while j1 + 1 < ny and not used[j1 + 1, i:i1 + 1].any() and (key[j1 + 1, i:i1 + 1] == k).all():
-                j1 += 1
-            used[j:j1 + 1, i:i1 + 1] = True
-            rects.append((i, i1, j, j1))
-            i = i1 + 1
-    return rects
+def _surface(corners, s):
+    """The heights of the two triangles across the corners (a, b, c, d) of a square of s cells at its (s + 1) x (s + 1) points of the grid, [v, u], split along the
+    diagonal over which the height changes less (as a single cell is)."""
+    a, b, c, d = corners                                       # at (u, v) = (0, 0), (1, 0), (1, 1), (0, 1): u along x, v along y
+    u = np.arange(s + 1)[None, :] / s; v = np.arange(s + 1)[:, None] / s
+    if abs(a - c) < abs(b - d):                                # the diagonal a-c
+        return np.where(u >= v, a + (b - a) * u + (c - b) * v, a + (c - d) * u + (d - a) * v)
+    return np.where(u + v <= 1, a + (b - a) * u + (d - a) * v, c + (d - c) * (1 - u) + (b - c) * (1 - v))
+
+
+def _allowed(P):
+    """The error allowed for a square whose points of the grid have the heights P: land.MESH error, or sea_error when all of them lie under sea_under."""
+    m = L.MESH
+    return m['sea_error'] if P.max() < m['sea_under'] else m['error']
+
+
+def _plain(H, drawn, j, i, s):
+    """True when the square of s cells whose first cell is [j, i] is drawn whole and its two triangles are within the error allowed of every point of the grid in it."""
+    if j + s > drawn.shape[0] or i + s > drawn.shape[1] or not drawn[j:j + s, i:i + s].all():
+        return False
+    P = H[j:j + s + 1, i:i + s + 1]
+    return np.abs(P - _surface((P[0, 0], P[0, s], P[s, s], P[s, 0]), s)).max() <= _allowed(P)
+
+
+def _split(H, drawn, j, i, s, out):
+    """The squares (j, i, s) of the quadtree under the square at [j, i] of s cells, added to out: kept whole when plain, else split into four."""
+    if j >= drawn.shape[0] or i >= drawn.shape[1]:
+        return
+    if s == 1:
+        if drawn[j, i]:
+            out.append((j, i, 1))
+        return
+    if _plain(H, drawn, j, i, s):
+        out.append((j, i, s))
+        return
+    h = s // 2
+    for dj, di in ((0, 0), (0, h), (h, 0), (h, h)):
+        _split(H, drawn, j + dj, i + di, h, out)
+
+
+def _sizes(squares, shape):
+    """The side of the square that holds each cell, 0 where none does."""
+    size = np.zeros(shape, np.int32)
+    for j, i, s in squares:
+        size[j:j + s, i:i + s] = s
+    return size
+
+
+def _beside(size, j, i, s):
+    """The sizes of the squares along each side of the square (south, east, north, west) outside it: an array of s, or None at the edge of the grid."""
+    ny, nx = size.shape
+    return (size[j - 1, i:i + s] if j > 0 else None, size[j:j + s, i + s] if i + s < nx else None,
+            size[j + s, i:i + s] if j + s < ny else None, size[j:j + s, i - 1] if i > 0 else None)
+
+
+def _smaller_beside(size, j, i, s, than):
+    """For each side (south, east, north, west): whether a square smaller than `than` cells lies beside it."""
+    return [r is not None and ((r > 0) & (r < than)).any() for r in _beside(size, j, i, s)]
+
+
+def _balance(squares, shape):
+    """Split every square that lies beside one less than half its size, until none does (the restricted quadtree). (squares, the size map of _sizes)"""
+    while True:
+        size = _sizes(squares, shape)
+        out, changed = [], False
+        for j, i, s in squares:
+            if s > 1 and any(_smaller_beside(size, j, i, s, s // 2)):
+                h = s // 2
+                out += [(j, i, h), (j, i + h, h), (j + h, i, h), (j + h, i + h, h)]
+                changed = True
+            else:
+                out.append((j, i, s))
+        squares = out
+        if not changed:
+            return squares, size
+
+
+def _fan(j, i, s, finer):
+    """The triangles of a square beside smaller ones, as points of the grid (j, i): a fan from its centre over its corners and the midpoints of the sides in
+    `finer`, anticlockwise seen from above."""
+    h = s // 2
+    corners = ((j, i), (j, i + s), (j + s, i + s), (j + s, i))
+    mids = ((j, i + h), (j + h, i + s), (j + s, i + h), (j + h, i))
+    ring = []
+    for k in range(4):
+        ring.append(corners[k])
+        if finer[k]:
+            ring.append(mids[k])
+    centre = (j + h, i + h)
+    return [(centre, ring[k], ring[(k + 1) % len(ring)]) for k in range(len(ring))]
+
+
+def _fan_error(H, j, i, s, tris):
+    """The largest difference between the fan of a square and the points of the grid in it."""
+    P = H[j:j + s + 1, i:i + s + 1]
+    vv, uu = np.mgrid[0:s + 1, 0:s + 1].astype(float)
+    worst = 0.0
+    for tri in tris:
+        (v0, u0), (v1, u1), (v2, u2) = [(p[0] - j, p[1] - i) for p in tri]
+        det = (v1 - v0) * (u2 - u0) - (u1 - u0) * (v2 - v0)
+        b1 = ((vv - v0) * (u2 - u0) - (uu - u0) * (v2 - v0)) / det
+        b2 = ((v1 - v0) * (uu - u0) - (u1 - u0) * (vv - v0)) / det
+        inside = (b1 >= -1e-9) & (b2 >= -1e-9) & (b1 + b2 <= 1 + 1e-9)
+        z = P[v0, u0] + b1 * (P[v1, u1] - P[v0, u0]) + b2 * (P[v2, u2] - P[v0, u0])
+        worst = max(worst, float(np.abs(z - P)[inside].max()))
+    return worst
+
+
+def squares(t):
+    """The squares (j, i, s) of the mesh and, for each, its triangles as points of the grid. A fan is not the two triangles that _plain checked, so a square whose
+    fan strays further than the error allowed is split and the quadtree balanced again, until none does."""
+    H = t['Hc']
+    drawn = (t['d_out'] < RING)[:-1, :-1] & ~t['hole'][:-1, :-1]     # (a cell is taken out when its first corner is: the mouth of the cave, the stairwell of the crypt)
+    top = L.MESH['top']
+    out = []
+    for j in range(0, drawn.shape[0], top):
+        for i in range(0, drawn.shape[1], top):
+            _split(H, drawn, j, i, top, out)
+    while True:
+        out, size = _balance(out, drawn.shape)
+        kept, tris, again = [], [], False
+        for j, i, s in out:
+            finer = _smaller_beside(size, j, i, s, s)
+            if not any(finer):
+                a, b, c, d = (j, i), (j, i + s), (j + s, i + s), (j + s, i)
+                if abs(H[a] - H[c]) < abs(H[b] - H[d]):               # along the diagonal over which the height changes less
+                    tris.append([(a, b, c), (a, c, d)])
+                else:
+                    tris.append([(a, b, d), (b, c, d)])
+                kept.append((j, i, s))
+                continue
+            fan = _fan(j, i, s, finer)
+            if _fan_error(H, j, i, s, fan) > _allowed(H[j:j + s + 1, i:i + s + 1]):
+                h = s // 2
+                for dj, di in ((0, 0), (0, h), (h, 0), (h, h)):
+                    _split(H, drawn, j + dj, i + di, h, kept)
+                again = True
+                continue
+            tris.append(fan)
+            kept.append((j, i, s))
+        out = kept
+        if not again:
+            return out, tris
 
 
 def triangles(t):
-    """The ground as triangles for the cells within RING of land: (V, the cell of each triangle). Level cells of one height are merged."""
+    """The ground as triangles for the cells within RING of land: (V, the first cell of the square that holds each triangle). Plain ground is drawn in larger squares."""
     H = t['Hc']
-    near = (t['d_out'] < RING)[:-1, :-1] & ~t['hole'][:-1, :-1]      # (a cell is taken out when its first corner is: the mouth of the cave, the stairwell of the crypt)
-    z00 = H[:-1, :-1]; z10 = H[:-1, 1:]; z11 = H[1:, 1:]; z01 = H[1:, :-1]
-    level = near & (np.maximum.reduce([z00, z10, z11, z01]) - np.minimum.reduce([z00, z10, z11, z01]) < 1e-4)
-    key = np.rint(z00 * 50).astype(np.int64)                         # one key per height (2 cm)
-    V, cell = [], []
-    for (i0, i1, j0, j1) in _greedy_rects(level, np.where(level, key, -1)):
-        x0 = T.X0 + i0 * T.RES; x1 = T.X0 + (i1 + 1) * T.RES; y0 = T.Y0 + j0 * T.RES; y1 = T.Y0 + (j1 + 1) * T.RES
-        z = float(H[j0, i0])
-        a, b, c, d = (x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)
-        for tri in ((a, b, c), (a, c, d)):
-            V.append(tri); cell.append(j0 * T.NX + i0)
-    iy, ix = np.nonzero(near & ~level)
-    za = H[iy, ix]; zb = H[iy, ix + 1]; zc = H[iy + 1, ix + 1]; zd = H[iy + 1, ix]
-    x0 = T.X0 + ix * T.RES; y0 = T.Y0 + iy * T.RES; x1 = x0 + T.RES; y1 = y0 + T.RES
-    A = np.stack([x0, y0, za], 1); Bq = np.stack([x1, y0, zb], 1); Cq = np.stack([x1, y1, zc], 1); D = np.stack([x0, y1, zd], 1)
-    split = np.abs(za - zc) < np.abs(zb - zd)
-    t1 = np.where(split[:, None, None], np.stack([A, Bq, Cq], 1), np.stack([A, Bq, D], 1))
-    t2 = np.where(split[:, None, None], np.stack([A, Cq, D], 1), np.stack([Bq, Cq, D], 1))
-    flat_v = np.array(V, np.float32).reshape(-1, 3, 3)
-    V_all = np.concatenate([flat_v, t1.astype(np.float32), t2.astype(np.float32)])
-    cell_all = np.concatenate([np.array(cell, np.int64), iy * T.NX + ix, iy * T.NX + ix])
-    return V_all, cell_all
+    sq, tris = squares(t)
+    P = np.array([p for fan in tris for tri in fan for p in tri], np.int64).reshape(-1, 3, 2)     # (j, i) of each corner of each triangle
+    V = np.stack([T.X0 + P[..., 1] * T.RES, T.Y0 + P[..., 0] * T.RES, H[P[..., 0], P[..., 1]]], -1).astype(np.float32)
+    cell = np.repeat([j * T.NX + i for j, i, _s in sq], [len(fan) for fan in tris])
+    return V, cell
