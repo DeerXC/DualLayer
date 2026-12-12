@@ -400,6 +400,12 @@ Decided with the author 2026-12-11, after a survey of the ground in game shots: 
 
 - **Cliffs are rock faces of their own,** built from lines of equal height, with smooth tops; the height field keeps only the walkable ground and the gentle slopes. A cliff drawn in a grid of 0.5 m cells is a sheet of thin stretched triangles with a saw-tooth top.
 - **The colour of the ground is broad flat fields:** one colour for each kind of ground (grass, scrub, rock, terrace wall, sand, paving), changing only slowly with the height and the district, as the flat masses of a painted background. Colour noise from cell to cell read as a patchwork that hid the paths.
+- **The kinds of ground are a control map read by the terrain's shader** (decided with the author 2026-12-12 on a paper preview of the olive path and the east stair, edges hard, brush and soft side by side): a colour per triangle made every edge between two kinds the staircase of the 0.5 m cells. The generator writes a map of the kinds over the island, 0.25 m a texel, from the ways, the squares, the quay, the terraces, the slope and the height; the shader draws each kind's colour and cuts the edges, so the colour no longer depends on the mesh.
+  - **Edges like a brush:** a crisp line (a few centimetres of blend) along the map's filtered edge, moved by a little noise in world space: about 0.3 m on an earth path, less on paving and least on a stair or the quay. A hard 0.5 m edge read as blocks, a 0.5 m soft blend as smeared.
+  - **Paths:** paving in the town and on the quay; outside the town a way of earth, a little narrower than the way and looser at its edge (the olive path, the shore, the mule and lighthouse roads); stairs of stone.
+  - **Slow variation only:** the grass warm low and greyer high (by the height), with faint patches of scrub of 8 to 20 m; no variation from cell to cell. Each kind has one colour in A and one in B from the palette (`palette.py`).
+- **Built edges of the ground:** a terrace's riser is a dry-stone wall that follows a line of equal height, with a pale cap and a shaded foot; a house stands on a stone plinth of about 0.6 m, in place of the wedges of rock that the cut left (both kept by the author 2026-12-12 on the same previews).
+- **The relief is not yet decided:** the author found today's rise and fall, a stylised version (smooth grass, rock as large flat facets) and eroded versions (droplet erosion, spurs and gullies, colour following the form) all false: the big shapes read as a lump, the scale as a model, the cliffs not as rock. The plan's ways, shelves and heights stay; a change of the big forms within them is open (14, The ground).
 - **The ground meets the built edges cleanly** (the author's gaps beside the harbour's road, 2026-12-11): the quay's ground is level out under its 1 m coping, so the half-metre cells that fall to the sea lie under the coping and behind its stone (they showed as a saw-tooth inland of it); the cut of a house no longer leaves a slot beside a way that passes closer than its margin: the strip is filled to 0.2 m under the way (the treads of a stair stay clear), never nearer than 1.5 m to the house's eave (a roof is never made a floor), and a drop deeper than 3 m is kept for a wall or a foot of its own.
 - **The numbers of the ground** are data in `tools/map/island/land.py`; `terrain.py` makes the height field from them in three stages: the rock, the terraces, the sea bed.
 
@@ -609,11 +615,12 @@ Left of the look and measured, not yet a step: the cliff view of A keeps the hor
 **The ground, in this order** (7.13, decided with the author 2026-12-11; each step a commit, a change of the look judged on game shots old against new before it is committed):
 
 1. *Done 2026-12-11:* the numbers of the ground out of the code into `land.py`, the height field made in named stages (the town file byte for byte the same).
-2. **A mesh that follows the ground:** fewer triangles where the ground is plain, without cracks between cells of different sizes (KI-47).
-3. **Broad flat colours** in place of the colour noise of each cell.
-4. **Terrace walls** as built dry-stone walls with a cap, in place of risers of the height field.
-5. **Cliffs** as rock faces of their own.
-6. **Where the ground meets a house:** a plinth or a soft foot in place of jagged wedges of rock.
+2. **The ground's control map** (7.13): the map of kinds in the town file and the terrain's shader, brush edges, A and B colours of each kind; judged on game shots old against new.
+3. **The relief:** big forms that read as a real hillside and cliff within the plan's ways and heights, found on pictures with the author before any code.
+4. **A mesh that follows the ground:** fewer triangles where the ground is plain, without cracks between cells of different sizes (KI-47); free of the colour since the control map.
+5. **Terrace walls** as built dry-stone walls with a cap, in place of risers of the height field.
+6. **Cliffs** as rock faces of their own (with the relief of step 3).
+7. **Where the ground meets a house:** a stone plinth in place of jagged wedges of rock.
 
 *Done 2026-12-11, outside the list:* the gaps beside the harbour's road (7.13). Left: the deep drop between the mule road and the back of the west quay house (neither the slot nor a slope looked right to the author: a wall or a foot, on a picture); at the head of the sea stair the warehouse lane crosses while the stair still climbs, so the lane stands up to 0.4 m over the treads beside them (a landing, or the lane at the square's height: a change of the net).
 

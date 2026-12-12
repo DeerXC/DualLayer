@@ -92,6 +92,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The harbour slice step 1: P1's planks apart, T3's lost end as the ledger leaves it (tarred bents stand), T2's grip with larger rings and the crate's stone, the ending of Q1 (the turn to B, a framed shot from the town file, version 17, and his south windows lit)** (2026-12-11, DESIGN 8.1, 8.2, 3.7, 14, `scene/FramedShot.h`)
 - **The ground's numbers moved out of the code into `island/land.py`; the height field is made in three named stages; the town file is byte for byte the same** (2026-12-11, DESIGN 7.13, 14)
 - **Gaps beside the harbour's road closed: the quay's ground level out under its coping (no saw-tooth at the sea edge), the slots that a house's cut left beside a way filled to just under it; the hall shrine on the lane wall that stays** (2026-12-11, DESIGN 7.13, `island/land.py` QUAY_LEVEL, BESIDE)
+- **The ground's colour decided as a control map in the terrain's shader, with brush edges; paths, slow variation, terrace walls and plinths chosen on paper previews; the relief left open** (2026-12-12, DESIGN 7.13, 14 The ground)
 
 ## m1-models (done, 2026-11-17)
 
