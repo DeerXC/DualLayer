@@ -214,7 +214,7 @@ def slice_plan():
     P += cp; E += ce
     acts += church_acts()
     districts = {H: rect(-31, -47, 58, -8), M: rect(-11, -12, 46, 9), 'church': rect(-70, -14, -22, 16)}
-    return Plan(P, E, acts, place_finds(P), ('pier', 'B'), districts)
+    return Plan(P, E, acts, place_finds(P, island_finds.settle(island_finds.all_finds(), island, _blds)), ('pier', 'B'), districts)
 
 
 def unary_all(polys):
@@ -225,10 +225,11 @@ def unary_all(polys):
 PLANNED = ('harbour', 'market', 'church')
 
 
-def place_finds(P):
-    """Each find on the platform that holds its point at its height (the nearest in height among those that hold it, in a moment of the find)."""
+def place_finds(P, fs):
+    """Each find on the platform that holds its point at its height (the nearest in height among those that hold it, in a moment of the find). `fs`: the table of finds at the
+    places of its rows, each at the height of what holds it (finds.settle)."""
     out = []
-    for f in island_finds.all_finds():
+    for f in fs:
         if f.district not in PLANNED:                                       # the summit and the north lanes are not yet on the paper plan
             continue
         best = None

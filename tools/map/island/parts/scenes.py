@@ -676,8 +676,8 @@ def LineString_dist(a, b, x, y):
 def dress(mesh, finds, moment, ground, walls=(), seed=40):
     """Every scene of the moment, each with its own generator, so that a change to one leaves the others as they were.
 
-    A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z_hint)` is (x, y, z) of the nearest floor of the
-    world (within 1.6 m of the place of the table, within 1.6 m under and 1.0 m over its height); `walls` are the outlines of the buildings. A prop that has nothing to be held by is not made,
+    A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z)` is (x, y, z) of the nearest floor of the
+    world (within 1.6 m of the place of the table, within spec.FIND_REACH of the height of what holds it, finds.settle); `walls` are the outlines of the buildings. A prop that has nothing to be held by is not made,
     and the name goes into the list that is returned, which the checks hold empty: a prop in the air or in the ground was the fault of 24 of 83, and a niche or a row of hooks 2 to 5 m
     from the nearest wall, in the air, was most of what the author saw (the table of finds gave the place in the lane, and a lane has no wall at its centre).
     """
@@ -706,16 +706,23 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40):
                 continue
             args['ends'] = ends
         mesh.mark('prop', f.id, x, y, z)
-        args['floor_at'] = lambda px, py, z=z: (ground(px, py, z) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
+        args['floor_at'] = lambda px, py, z=z: (ground(px, py, z, **spec.SCENE_FLOOR) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
         BUILDERS[f.prop](mesh, x, y, z, moment, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
     return homeless
 
 
-def scene_lamps(finds):
-    """The lights of the scenes, as the town file has them: (x, y, z, range, intensity, flicker, moments); their colour is the palette's accent."""
+def scene_lamps(finds, marks):
+    """The lights of the scenes, as the town file has them: (x, y, z, range, intensity, flicker, moments); their colour is the palette's accent. A light is where its scene was
+    put (`marks`, world.Shared.marks: the props as dress mounted them, in the first moment of the find), not at the place of the table: a candle on a wall is lit on that wall."""
+    at = {}
+    for moment in 'AB':
+        for kind, key, x, y, z in marks[moment]:
+            if kind == 'prop':
+                at.setdefault((key, moment), (x, y, z))
     out = []
     for f in finds:
         if f.prop in LIT:
+            x, y, z = next(at[(f.id, m)] for m in f.moments if (f.id, m) in at)
             h, r, i = LIT[f.prop]
-            out.append((f.xy[0], f.xy[1], f.z + h, r, i, 0.12, f.moments))
+            out.append((x, y, z + h, r, i, 0.12, f.moments))
     return out

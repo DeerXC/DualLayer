@@ -140,7 +140,7 @@ def build_town(args):
     summary = dlt.read(path)
     if path == TOWN_FILE:
         from town import slice_csv
-        slice_csv.write(os.path.join(os.path.dirname(path), "slice.csv"))
+        slice_csv.write(os.path.join(os.path.dirname(path), "slice.csv"), town.finds)
         with open(TOWN_SOURCE, "w", encoding="utf-8", newline="\n") as f:
             f.write(source_hash() + "\n")
     print("%s: %d polygons (%d terrain, %d water), %d materials, %d places, %d lamps, %d thing(s), %.2f MB, in %.1f s" % (

@@ -15,7 +15,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
 import town  # noqa: E402
-from island import checks, lots, spec, terrain, ways, world  # noqa: E402
+from island import checks, finds, lots, spec, terrain, ways, world  # noqa: E402
 
 
 class IslandTest(unittest.TestCase):
@@ -81,6 +81,23 @@ class IslandTest(unittest.TestCase):
         a, b = far(self.t), far(t2)
         self.assertGreater(len(a), 0)
         self.assertTrue(np.array_equal(a, b))
+
+    def test_a_find_goes_with_its_ground(self):
+        """Raising the ground under one find by more than spec.FIND_REACH raises the find and its prop with it (finds.settle, DESIGN 7.10): a height written in the table would
+        leave the well a step under the ground, with no floor to stand on."""
+        f = next(f for f in self.t["finds"] if f.id == "well court")
+        lift = 0.8
+        t2 = dict(self.t)
+        t2["Hc"] = self.t["Hc"].copy()
+        t2["Hc"][(np.abs(terrain.GX - f.xy[0]) < 4) & (np.abs(terrain.GY - f.xy[1]) < 4)] += lift
+        t2["finds"] = finds.placed(t2, self.blds)
+        g = next(g for g in t2["finds"] if g.id == f.id)
+        self.assertAlmostEqual(g.z, f.z + lift, places=2)
+        sh = world.shared(t2, self.blds)
+        world.objects(t2, self.blds, "A", sh)
+        self.assertNotIn(f.id, sh.homeless["A"])
+        z = next(m[4] for m in sh.marks["A"] if m[0] == "prop" and m[1] == f.id)
+        self.assertAlmostEqual(z, g.z, delta=spec.FIND_REACH)
 
     def test_no_way_crosses_another_without_a_join(self):
         self.assertEqual(ways.crossings(self.t["ways"]), [])

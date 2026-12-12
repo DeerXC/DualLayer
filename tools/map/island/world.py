@@ -37,6 +37,7 @@ def build_world():
     T.flatten_poly(t, sbox(mouth['p'][0][0] - 2.4, mouth['p'][0][1] - 3.0, mouth['p'][0][0] + 1.6, mouth['p'][0][1] + 0.1), float(mouth['z'][0]), 0.6, keep=t['lane'])
     t['hole'] = underground.holes(t) | q4.cellar_holes(t)                                           # what the tunnel and the crypt cut out of the ground
     sight.place_overlooks(t, blds)
+    t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
     return t, blds
 
 
@@ -172,21 +173,21 @@ def objects(t, blds, moment, sh):
     edges.north_landing(m)
     edges.caves(m)
     idx = m.floor_index()                                                     # what has been built is what a prop can stand on
-    def ground(x, y, zh):
-        """The floor under a prop: where the table puts it, or the nearest within 1.6 m of it (a prop is moved to a floor, never left in the air), at the height of the floor that the table
-        means (within 1.6 m under and 1.0 m over its height). Returns (x, y, z) or None."""
+    def ground(x, y, zh, below=spec.FIND_REACH, above=spec.FIND_REACH):
+        """The floor under a prop: where the table puts it, or the nearest within 1.6 m of it (a prop is moved to a floor, never left in the air), at the height of what holds it
+        (finds.settle) within spec.FIND_REACH (`below` and `above`: another window). Returns (x, y, z) or None."""
         for r in (0.0, 0.4, 0.8, 1.2, 1.6):
             for ang in (np.linspace(0.0, 2 * np.pi, 8, endpoint=False) if r else (0.0,)):
                 px, py = x + r * np.cos(ang), y + r * np.sin(ang)
-                s = M.Mesh.floor_under(idx, px, py, zh, below=1.6, above=1.0)
+                s = M.Mesh.floor_under(idx, px, py, zh, below=below, above=above)
                 iy_, ix_ = T.cell(px, py)
                 g = T.height_at(H, px, py) if 0 <= ix_ < T.NX and 0 <= iy_ < T.NY and t['land'][iy_, ix_] else None   # the drawn ground there, not the height of its cell (at a terrace's edge they part by metres)
-                if g is not None and zh - 1.6 <= g <= zh + 1.0 and (s is None or g > s):
+                if g is not None and zh - below <= g <= zh + above and (s is None or g > s):
                     s = g
                 if s is not None:
                     return px, py, s
         return None
     walls = wall_faces(blds, sh.plan)                                           # the faces that a prop may hang on or span between: the buildings, the walls that hold the roads and the cheeks of the stairs
-    sh.homeless[moment] = scenes.dress(m, finds.beside_ways(finds.all_finds(), t), moment, ground, walls)
+    sh.homeless[moment] = scenes.dress(m, t['finds'], moment, ground, walls)
     sh.marks[moment] = m.marks
     return m.arrays()

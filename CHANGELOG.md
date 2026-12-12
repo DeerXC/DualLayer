@@ -103,6 +103,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **A body standing on a slope stays where it is: ground pushes a body on the ground straight up, by depth / n.y** (2026-12-12, `src/scene/Player.h` ResolveBody, `tests/test_player.cpp` 12)
 - **Every random draw of the island seeded by what it makes: houses by their place, fill and plants by their grid cell, cypresses and rubble by name; one re-roll of house looks, falls in B and trees; a line of sight from o3 to the church** (2026-12-12, DESIGN 7.10, `island/geo.py` seeded, `tests/test_island.py`)
 - **What moved: `dlmap build` keeps a snapshot of the island and prints, by district, what moved since the build before; `dlmap moved` lists every house, plant, find and prop added, removed or moved, and the 4 m cells drawn differently** (2026-12-12, DESIGN 7.10, `tools/map/moved.py`)
+- **Every find stands on what holds it: the floor of the plan under its place, or a floor it names (a roof, the mole, the upper hall, the crypt); no height in the table of finds; 49 finds moved, 21 by 0.3 m or more, and the hall shrine 0.35 m** (2026-12-12, DESIGN 7.10, `tools/map/island/finds.py` settle)
 
 ## m1-models (done, 2026-11-17)
 

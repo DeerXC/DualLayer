@@ -12,7 +12,6 @@ import numpy as np
 import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
-from island import finds
 from island.parts import church, edges, lighthouse, looks, prepare, q1, q2, q4, scenes
 
 from . import art, png
@@ -80,7 +79,7 @@ def things_of(t, blds, mats):
     """The things of the town in the game's coordinates: the first question, the marks of the table of finds, the second question and the small favour."""
     out = []
     walls = world.wall_faces(blds, world.shared(t, blds).plan)          # the faces a drawn mark is put on
-    for th in q1.things(walls) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
+    for th in q1.things(walls, t["finds"]) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
         boxes = [(state, MOMENT[moment], mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
                  for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the name of the look (island/parts/looks.py)
         h = th["handle"]
@@ -136,8 +135,9 @@ def make_town(record=None):
     flip = np.isin(kinds, (dlt.TERRAIN, dlt.WATER)) & (n[:, 1] < 0)        # the ground and the water are drawn from above: their front faces up
     V[flip] = V[flip][:, [0, 2, 1]]
     out.add_triangles(V, moments, kinds, ids)
-    fs = finds.all_finds()
-    out.lamps = [(x, z, y, r, accent("A" if m == "A" else "B"), i, f, MOMENT[m]) for (x, y, z, r, i, f, m) in q1.town_lamps() + scenes.scene_lamps(fs)]   # every lamp the warm accent of its moment (palette)
+    fs = t["finds"]
+    out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
+    out.lamps = [(x, z, y, r, accent("A" if m == "A" else "B"), i, f, MOMENT[m]) for (x, y, z, r, i, f, m) in q1.town_lamps() + scenes.scene_lamps(fs, sh.marks)]   # every lamp the warm accent of its moment (palette)
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)

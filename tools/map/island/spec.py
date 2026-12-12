@@ -180,6 +180,8 @@ MOLE = [(-27.0, -39.0), (-20, -42.5), (-8, -44.5), (6, -45.0), (20, -44.5), (34,
 MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen over it from the quay and the pier (it was 2.3 and hid the sea);
                                    # 0.6 m over the rocks of the east cove, a clear clamber (1.5 was 0.50 m: neither a step nor a clamber)
 MOLE_FOOT = -1.3                   # its foot in the water
+FIND_REACH = 0.3                   # a prop is put on the drawn floor within this of the height of what holds it (finds.settle): over it, it finds no floor and the build stops
+SCENE_FLOOR = dict(below=1.6, above=1.0)   # the floor under another point of a scene on a slope (scenes.dress floor_at): within this under and over the floor of the scene
 MOLE_WIDTH = 3.6
 # the parapet on its sea side, in pieces with the sea open between them: `run` of every `every` of the 60 segments of the mole carry a
 # piece, counted from `phase` (2 puts a piece at x -9, where the gulls of B nest in it); each piece under a coping `cap` thick (inside
@@ -253,7 +255,7 @@ SEA_GATE = dict(pier=dict(half=1.2, base=-0.6, top=7.0, batter=1.2), cap=dict(ov
                 # eye to the top of the Alba's mast in B (7.5 m where it crosses the gate: tests/test_firstminute.cpp)
                 portcullis=dict(half=0.15, gap=0.1, z=(-0.6, 5.0), lift=4.4),
                 weight=dict(half=(0.35, 0.25, 0.6), top=6.6), age=dict(b="rusted"))
-ALBA = dict(x0=-23.5, x1=-13.5, width=3.6)               # her berth along the west quay once the gate is open (B), her deck 0.2 m over the quay
+ALBA = dict(x0=-23.5, x1=-13.5, width=3.6, deck=0.2)               # her berth along the west quay once the gate is open (B), her deck 0.2 m over the quay
 
 # --- overlooks (DESIGN 7.6): where to look for the place, what it must show, where it faces
 # mode 'line': along y at the ground's height; 'quayline': along the quay face at a fixed z; 'way': along a way
@@ -302,3 +304,10 @@ def hall_bounds():
     """(minx, miny, maxx, maxy) of the market hall's footprint."""
     (cx, cy), w, d = HALL['c'], HALL['w'], HALL['d']
     return tuple(round(v, 6) for v in (cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2))
+
+
+# the floors that a find of the table names with `on` (finds.settle, DESIGN 7.10): the ones that are not the floor of the plan under its place
+FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, alba_deck=QUAY_Z + ALBA['deck'], office_upper=QUAY_Z + OFFICE['sill'], corner_upper=CORNER['floor1'], crate=CRATES[0]['top'],
+              olive_step=QUAY_Z + OLIVE['step'][2], olive_crown=QUAY_Z + OLIVE['step'][2] + OLIVE['crown'], hall_upper=HALL_UPPER['floor'], crypt=CRYPT_Z,
+              porch_roof=PORCH['roof_top'], belfry=TOWER['belfry'][0], bell_cellar=BELLSTAIR['floor'], lamp_room=LIGHT_TOP,
+              **{f'orchard{k + 1}': o['top'] for k, o in enumerate(ORCHARD)})

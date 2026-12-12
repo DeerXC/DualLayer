@@ -11,7 +11,7 @@ Everything here is in island coordinates (x east, y north, z up); the exporter t
 import math
 import numpy as np
 
-from .. import finds, terrain as T, spec
+from .. import terrain as T, spec
 from ..solids import gate as GS, hut as HS, office as OS
 from ..mesh import P, plaster
 from . import harbour, looks, prepare, scenes
@@ -42,9 +42,9 @@ def alba_centre():
     return (x, yf(x) - harbour.coping_front() - a['width'] / 2 - 0.1)
 
 
-def things(walls):
+def things(walls, finds_):
     """The things that change, as dicts: name, verb, handle, boxes (state, moment, material, centre, half, yaw, and the name of a look of island/parts/looks.py: what is drawn in its place), item, after, text.
-    `walls`: the faces a drawn mark is put on (world.wall_faces)."""
+    `walls`: the faces a drawn mark is put on (world.wall_faces); `finds_` the table of finds as the island holds it (t['finds'], each at the height of its floor)."""
     A, B = 'A', 'B'
     both = 'AB'
     h = spec.CRATE['half']
@@ -62,7 +62,7 @@ def things(walls):
     a = spec.ALBA
     ax, ay = alba_centre()
     ahalf = 0.5 * (a['x1'] - a['x0'])
-    deck = QUAY_Z + 0.2
+    deck = QUAY_Z + a['deck']
     wreck = (*spec.WRECK_XY, 0.0)
     moving = [(state, both, 'iron', *centre_half(b), 0.0, b.what) for state in (0, 1)
               for b in [GS.portcullis_at(state == 1)] + GS.weights(state == 1) + GS.chains(state == 1)]   # the portcullis down, its weights high; lifted, the weights dropped; their chains (rusted in B)
@@ -89,7 +89,7 @@ def things(walls):
                     text='CARVED ON THE LAST BOLLARD: DONT TELL FATHER. MIRA.'))       # a mark of A: in B it is read inside the circle of the lantern
     out.append(dict(name="alba's log", verb='read', handle=(ax + 3.5, ay, deck + 1.0), item='Q4', after='sea gate', boxes=[(0, B, 'mark', (ax + 3.5, ay, deck + 0.14), (0.05, 0.05, 0.02), 0.0, 'logbook')],
                     text='THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.'))      # there when the gate has been opened, with the Alba
-    out += read_things(walls)
+    out += read_things(walls, finds_)
     return out
 
 
@@ -103,14 +103,14 @@ def lit_south_windows():
     return out
 
 
-def read_things(walls):
+def read_things(walls, finds_):
     """The marks of the table of finds (island/finds.py) that are read: a clue, a reward or a mark of the child with a line of its own, as things of the town file.
 
     A mark with a look (its `look`, island/parts/looks.py MOUNTS) is held as a prop is: a drawing on the face of the nearest of `walls` (world.wall_faces) within looks.WALL_REACH,
     turned to the reader (inside a room, on the inner face of its wall), at the height of a child's hand; a thing that lies or stands on the floor of its place. A drawing with no wall in reach stops the build, as a prop with nothing
     to hold it does. The handle stays where the table puts it: in front of the wall, where the body stands to read."""
     out = []
-    for f in finds.all_finds():
+    for f in finds_:
         if not f.read:
             continue
         x, y = f.xy

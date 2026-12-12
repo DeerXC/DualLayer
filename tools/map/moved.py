@@ -54,8 +54,7 @@ def house_look(b):
 def take(t, blds, sh, objects_a, objects_b, ground_v, source=""):
     """The snapshot of the island (a dict that json writes): `sh` is world.Shared after world.objects of both moments, objects_a and objects_b what they returned,
     ground_v the triangles of the ground."""
-    from island import finds
-    fs = finds.beside_ways(finds.all_finds(), t)
+    fs = t["finds"]
     things = []                                                               # [kind, key, row, x, y, z, look]
     for b in blds:
         things.append(["house", b.get("tag") or "", b.get("row", ""), b["c"][0], b["c"][1], b["pad"], house_look(b)])

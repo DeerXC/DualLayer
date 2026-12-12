@@ -59,7 +59,7 @@ def run(t, blds):
     homeless = sorted(set(sh_.homeless['A']) | set(sh_.homeless['B']))
     add('every prop of the table of finds has a floor under it (none in the air or in the ground)', not homeless, ', '.join(homeless))
     add('every drawn piece touches something (nothing hangs in the air)', not afloat_, '; '.join(afloat_))
-    placed = finds.beside_ways(finds.all_finds(), t)                         # (the table as it is built: what stands on a way was moved off it)
+    placed = t['finds']                                                      # (the table as it is built: what stands on a way was moved off it)
     onway = []
     for f in placed:
         if f.prop not in finds.SOLID_PROPS or f.args.get('against_wall'):
