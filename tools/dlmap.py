@@ -1,7 +1,8 @@
 """dlmap.py - the one entry of the map tool of DualLayer (docs/BUILD.md, The map tool).
 
     python tools/dlmap.py check               the paper gate on the island (docs/DESIGN.md 7.10), the lint and the town file (about 10 s)
-    python tools/dlmap.py build               the town of the game, data/town.dlt, made from the island and read back by the rules of the game's parser
+    python tools/dlmap.py build               the town of the game, data/town.dlt, made from the island and read back by the rules of the game's parser; prints what moved since the build before
+    python tools/dlmap.py moved               lists what moved on the island between the last two builds, by district (tools/map/moved.py)
     python tools/dlmap.py play                builds it when the plan changed since, and starts the game on it (build/x64/Release, else Debug)
     python tools/dlmap.py plan                the net of ways in A and in B (build/dlmap/net_AB.png)
     python tools/dlmap.py numbers             the numbers and tables that docs/DESIGN.md quotes, measured on the island
@@ -25,6 +26,7 @@ REPO = os.path.dirname(TOOLS)
 MAP = os.path.join(TOOLS, "map")
 CACHE = os.path.join(REPO, "build", "dlmap")
 TOWN_FILE = os.path.join(REPO, "data", "town.dlt")
+MOVED_DIR = os.path.join(REPO, "build", "moved")   # the snapshots of the last two builds of data/town.dlt (moved.py)
 TOWN_SOURCE = os.path.join(REPO, "data", "town.source")     # the hash of the plan that data/town.dlt was built from (one line beside it)
 # Neither file is in git: the town is built from the plan (it is to the plan what an exe is to the source). A fresh clone runs
 # `python tools/dlmap.py build` once (tools/check.ps1 does it when the town is missing or older than the plan).
@@ -34,7 +36,7 @@ sys.path.insert(0, MAP)
 
 import lint as lint_  # noqa: E402
 
-NOT_THE_TOWN = ("lint.py", "checks.py", "area.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
+NOT_THE_TOWN = ("lint.py", "checks.py", "area.py", "moved.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
 
 
 def source_hash():
@@ -130,8 +132,9 @@ def build_town(args):
     import dlt
     import town as town_
     t = time.time()
-    town = town_.make_town()
     path = args.out or TOWN_FILE
+    snap = {} if path == TOWN_FILE else None                    # only the town of the game is compared with the one before it
+    town = town_.make_town(snap)
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     size = town.write(path)
     summary = dlt.read(path)
@@ -143,6 +146,11 @@ def build_town(args):
     print("%s: %d polygons (%d terrain, %d water), %d materials, %d places, %d lamps, %d thing(s), %.2f MB, in %.1f s" % (
         os.path.relpath(path, REPO), summary["polygons"], summary["kinds"][dlt.TERRAIN], summary["kinds"][dlt.WATER], len(summary["materials"]), len(summary["places"]), summary["lamps"],
         len(summary["things"]), size / 1e6, time.time() - t))
+    if snap is not None:
+        import moved
+        snap["source"] = source_hash()
+        old = moved.save(snap, MOVED_DIR)
+        print(moved.summary(old, snap) if old else "moved since the last build: no build before this one to compare with (build/moved)")
     return summary
 
 
@@ -151,6 +159,19 @@ def cmd_build(args):
         print("data/town.dlt is built from the plan as it is")
         return 0
     build_town(args)
+    return 0
+
+
+def cmd_moved(args):
+    """Every thing that moved and every cell drawn differently between the last two builds of data/town.dlt, by district."""
+    import moved
+    last, before = os.path.join(MOVED_DIR, "last.json"), os.path.join(MOVED_DIR, "before.json")
+    if not os.path.isfile(before):
+        print("moved: two builds are needed (python tools/dlmap.py build, twice); build/moved has %s" % ("one" if os.path.isfile(last) else "none"))
+        return 1
+    old, new = moved.load(before), moved.load(last)
+    print("from the build of %s to the build of %s:" % (old["source"], new["source"]))
+    print("\n".join(moved.listing(old, new)))
     return 0
 
 
@@ -238,6 +259,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="dlmap", description="the map tool of DualLayer", epilog=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("check", help="the paper gate on the island, the lint and the town file").set_defaults(fn=cmd_check)
+    sub.add_parser("moved", help="what moved on the island between the last two builds, by district").set_defaults(fn=cmd_moved)
     sub.add_parser("numbers", help="the numbers and tables that docs/DESIGN.md quotes").set_defaults(fn=cmd_numbers)
     sub.add_parser("plan", help="the net of ways in A and in B").set_defaults(fn=cmd_plan)
     p = sub.add_parser("shot", help="pictures of the island from named places (a study)")

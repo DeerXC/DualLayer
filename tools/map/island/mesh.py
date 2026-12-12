@@ -21,6 +21,11 @@ class Mesh:
     def __init__(self):
         self.V = []; self.C = []; self.E = []; self.K = []; self.S = []; self.R = []; self.X = []
         self.role = 'plaster'; self.solid = True; self.hidden = False
+        self.marks = []             # (kind, key, x, y, z) of the things that have a name of their own (a tree, a prop): what tools/map/moved.py compares between two builds
+
+    def mark(self, kind, key, x, y, z):
+        """Notes that the thing `key` of `kind` was made at (x, y, z). It draws nothing."""
+        self.marks.append((kind, str(key), float(x), float(y), float(z)))
 
     def floor_index(self, cell=1.0):
         """An index of the floors made so far, for `floor_under`: the solid triangles that face up (a normal within 60 degrees of straight up), by the cells of `cell` metres that their

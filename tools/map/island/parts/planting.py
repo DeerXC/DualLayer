@@ -40,6 +40,7 @@ def olives(mesh, t, seed, blds, spacing=3.4):
             if foot.contains(Point(px, py)):
                 continue
             z = float(H[iy, ix]); h = rng.uniform(2.4, 3.4)
+            mesh.mark('olive', '%d %d' % (i, j), px, py, z)
             with mesh.part('wood', False):
                 mesh.cyl((px, py), 0.16, 0.11, z - 0.1, z + h * 0.62, (0.36, 0.30, 0.24), n=5)      # into the crown: its foot is a face of the blob, not a point
             with mesh.part('foliage', False):
@@ -52,12 +53,13 @@ SHRUB_CELL = 9.0                     # the grid of the scrub's colonies (m): one
 
 def grid_places(seed, kind, cell, jitter, bounds=(T.X0, T.Y0, T.X1, T.Y1)):
     """The places of one kind of plant: a point near the middle of each cell of a grid of the island, each with a random generator of its own, seeded by the
-    kind and the cell (geo.seeded), which draws the point first and then the plant. So a plant comes and goes with its own ground, and no other moves (DESIGN 7.10)."""
+    kind and the cell (geo.seeded), which draws the point first and then the plant. So a plant comes and goes with its own ground, and no other moves (DESIGN 7.10).
+    Yields the name of the cell ('i j'), the point and the generator."""
     x0, y0, x1, y1 = bounds
     for i in range(int((x1 - x0) // cell)):
         for j in range(int((y1 - y0) // cell)):
             rng = seeded(seed, kind, i, j)
-            yield x0 + (i + 0.5) * cell + rng.uniform(-jitter, jitter), y0 + (j + 0.5) * cell + rng.uniform(-jitter, jitter), rng
+            yield '%d %d' % (i, j), x0 + (i + 0.5) * cell + rng.uniform(-jitter, jitter), y0 + (j + 0.5) * cell + rng.uniform(-jitter, jitter), rng
 
 
 def trees(mesh, t, seed, blds):
@@ -70,13 +72,14 @@ def trees(mesh, t, seed, blds):
     ok = t['land'] & (H > 1.5) & ~t['paved'] & ~t['stairm']
     lx, ly = spec.LIGHTHOUSE
     views = unary_union([LineString([a, b]).buffer(r) for a, b, r in spec.VIEWS])     # the lines of sight that the houses keep off (spec.VIEWS), the trees too
-    for (x, y, rng) in grid_places(seed, 'pine', PINE_CELL, 0.8):      # pines on the summit shoulder
+    for (key, x, y, rng) in grid_places(seed, 'pine', PINE_CELL, 0.8):      # pines on the summit shoulder
         iy, ix = T.cell(x, y)
         if not (0 <= iy < T.NY and 0 <= ix < T.NX) or not ok[iy, ix] or H[iy, ix] <= 18 or slope[iy, ix] >= 28 or rng.random() >= PINE_KEEP:
             continue
         if foot.contains(Point(x, y)) or views.contains(Point(x, y)) or (x - lx) ** 2 + (y - ly) ** 2 < 36:
             continue
         z = T.height_at(H, x, y); h = rng.uniform(4.5, 7.5)
+        mesh.mark('pine', key, x, y, z)
         with mesh.part('wood', False):
             mesh.cyl((x, y), 0.18, 0.12, z - 0.2, z + h * 0.45, (0.3, 0.22, 0.18), n=6)
             with mesh.part('foliage', False):
@@ -91,6 +94,7 @@ def trees(mesh, t, seed, blds):
         z = T.height_at(H, x, y)
         if z < 5:
             continue
+        mesh.mark('cypress', k, x, y, z)
         with mesh.part('foliage', False):
             mesh.cone((x, y), 0.9, z - 0.2, z + rng.uniform(5.5, 8.0), P['cypress'], n=7, k=0.9)
     shrubs(mesh, t, seed, foot, ok, slope)
@@ -163,6 +167,7 @@ def shrubs(mesh, t, seed, foot, ok, slope):
                 z = T.height_at(H, x, y)
                 if z < 2.5:
                     continue
+                mesh.mark('shrubs', '%d %d' % (i, j), x, y, z)
                 col = kinds[int(rng.integers(0, len(kinds)))]
                 r0 = rng.uniform(0.55, 0.95)
                 mesh.blob(np.array([x, y, z + r0 * 0.3]), r0, 0.62, col, rng, colvar=0.12)

@@ -705,6 +705,7 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40):
                 homeless.append(f.id + ' (no two walls)')
                 continue
             args['ends'] = ends
+        mesh.mark('prop', f.id, x, y, z)
         args['floor_at'] = lambda px, py, z=z: (ground(px, py, z) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
         BUILDERS[f.prop](mesh, x, y, z, moment, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
     return homeless

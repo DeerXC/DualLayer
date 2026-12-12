@@ -95,7 +95,8 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 
 | Command | Does |
 |---|---|
-| `build [--if-stale]` | writes `data/town.dlt` and reads it back by the rules of the game's parser |
+| `build [--if-stale]` | writes `data/town.dlt` and reads it back by the rules of the game's parser; prints, by district, what moved since the build before |
+| `moved` | lists what moved between the last two builds: each house, plant, find and prop added, removed or moved by 1 cm or more, and the 4 m cells drawn differently, by district (`tools/map/moved.py`, snapshots in `build/moved/`) |
 | `check` | the checks of the plan (reach, joins, grades, sight lines, loops, dead ends), the lint, and that the town file matches the plan |
 | `play` | builds the town if needed and starts the game on it |
 | `shot [NAME]` | software-rendered pictures of the island from named places, into `build/dlmap/` (`shot list` names them) |
@@ -103,7 +104,7 @@ What the tests cannot see. Play in Debug after a change that touches the row.
 | `numbers` | the measured sizes of the island and its net |
 | `export-area NAME [X0 Y0 X1 Y1]` | the blockout of an area (the island's axes; an area of `spec.ART` knows its own box) as glTF, `build/art/NAME_blockout.glb`, to model the hand-made town over in Blender ([Architecture](ARCHITECTURE.md), Hand-made art) |
 
-A day of map work: edit the plan (`tools/map/island/ways.py`, `spec.py`, `lots.py`, `parts/`), then `dlmap check`, `dlmap shot firstB`, `dlmap play`, and run the `route` test before a push.
+A day of map work: edit the plan (`tools/map/island/ways.py`, `spec.py`, `lots.py`, `parts/`), then `dlmap build` (its last line says what moved, and where), `dlmap check`, `dlmap shot firstB`, `dlmap play`, and run the `route` test before a push.
 
 ## Making a piece of the harbour
 

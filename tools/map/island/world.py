@@ -64,10 +64,11 @@ class Shared:
     stairm: np.ndarray
     plan: list          # stairs and walls (edges.plan_stairs_walls)
     homeless: dict = None   # the props that found no floor under them in a moment (scenes.dress): the checks hold it empty
+    marks: dict = None      # the named things made in each moment (Mesh.mark): what tools/map/moved.py compares between two builds
 
 
 def shared(t, blds):
-    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), {'A': [], 'B': []})
+    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), {'A': [], 'B': []}, {'A': [], 'B': []})
 
 
 RUIN_B = dict(corner=ruins.corner_house_b, shed2=ruins.middle_shed_b, shed3=ruins.east_shed_b)     # spec.FALLEN_B: what each is in B
@@ -187,4 +188,5 @@ def objects(t, blds, moment, sh):
         return None
     walls = wall_faces(blds, sh.plan)                                           # the faces that a prop may hang on or span between: the buildings, the walls that hold the roads and the cheeks of the stairs
     sh.homeless[moment] = scenes.dress(m, finds.beside_ways(finds.all_finds(), t), moment, ground, walls)
+    sh.marks[moment] = m.marks
     return m.arrays()

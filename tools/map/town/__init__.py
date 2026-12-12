@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 import dlt
+import moved
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
 from island import finds
 from island.parts import church, edges, lighthouse, looks, prepare, q1, q2, q4, scenes
@@ -107,8 +108,8 @@ def first_frame():
     return 0.5 * (math.atan2(wx - sx, wy - sy) + math.atan2(lx - sx, ly - sy)), spec.FIRST_FRAME_PITCH
 
 
-def make_town():
-    """The `dlt.TownFile` of the island."""
+def make_town(record=None):
+    """The `dlt.TownFile` of the island. A dict given as `record` receives the snapshot of the island that moved.py compares between two builds."""
     t, blds = world.build_world()
     sh = world.shared(t, blds)
     out = dlt.TownFile(sea=-0.2)                                       # the game's sea lies 0.2 m under the water of the harbour: no two planes at one height
@@ -121,7 +122,10 @@ def make_town():
     ground = mats.plain("ground", hex_colour(P.GROUND["grass"]))       # the map of the kinds (ground_of), the material's only where a town has none
     soup.add(gv, np.full(len(gv), ground, np.uint16), dlt.TERRAIN, dlt.BOTH)
     out.ground = ground_of(t)
-    (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(world.objects(t, blds, "A", sh), world.objects(t, blds, "B", sh))
+    objects_a, objects_b = world.objects(t, blds, "A", sh), world.objects(t, blds, "B", sh)
+    if record is not None:
+        record.update(moved.take(t, blds, sh, objects_a, objects_b, gv))
+    (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(objects_a, objects_b)
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY), omask)
     sea(t, mats, soup)
     V, ids, kinds, moments = soup.arrays()
