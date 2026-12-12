@@ -31,7 +31,7 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 | Shadow map | 2048², an orthographic box of radius 60 m ahead of the camera, snapped to texels; 3 x 3 comparison taps, depth bias and normal offset | `ShadowMath.h` |
 | Soft shoulder | exposure, then `SoftShoulder` (knee 0.78) bends colours above 1 toward 1 and keeps their hue, so the sRGB view never clips; applied in the last pass | `lighting.hlsli`, `post.hlsl` |
 | Glow | `SceneObject::glow` adds albedo × glow: 0 ordinary, about 0.3 traces, about 1 lamps and the lantern | `models.hlsl` |
-| Material codes | `checker`: 0 plain, 1 checker, 2 still water, 3 running water, 4 sea, 5 wet band, 6 foam, 7 halo. 2 to 6 are drawn in the water pass, where glow means opacity | `scene/SceneData.h` |
+| Material codes | `checker`: -1 the ground (its colour from the map of its kinds), 0 plain, 1 checker, 2 still water, 3 running water, 4 sea, 5 wet band, 6 foam, 7 halo. 2 to 6 are drawn in the water pass, where glow means opacity | `scene/SceneData.h` |
 | Far plane | 300 m; the sea is sized by `town::kViewDistance`, which must not be smaller | `static_assert` in `TownSession.cpp` |
 | Overlay | screen pixels, (0, 0) top left, +y down; sRGB colours with alpha; drawn last, no depth | `OverlayBatch.h` |
 
@@ -66,8 +66,8 @@ Decided once, used everywhere. The code itself is described in [Architecture](AR
 | Axes | metres, Blender's Z up; the cooker turns the file's (x, y, z) into the island's (x, -z, y) and turns each triangle's order, as the swap is a mirror | `town/art.py` |
 | Kit | a grid of 0.25 m, storeys of about 3.0 m (the plan's eave over its storeys), walls 0.4 m, bevels of 3 to 8 cm with weighted normals, the pivot at the foot of the front face | `art/harbour/kit.py` |
 | Moments | each object carries `moment` = `A`, `B` or `AB` (a collection of that name, and the node's glTF extras) | `tools/art/export.py` |
-| Collision | none in the art: the plan's solids of what a piece replaces are the colliders; `COL_*` boxes only for a piece whose shape leaves the plan's | `spec.ART` |
+| Collision | none in the art: the plan's solids of what a piece replaces are the colliders | `spec.ART` |
 | Sides | one side for a closed mesh; both (glTF doubleSided) for a sheet: cloth, an awning, the underside of an eave | `tools/art/export.py` |
-| Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, trim, wood, iron, cloth, foliage, glass, lit) is the start of its name | `art/harbour/kit.py` |
-| Occlusion | only the materials of `kit.MAPPED` (walls, eave undersides, steps, doors) take the map; small boxes are finer than its pixels | `kit.MAPPED` |
+| Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, trim, wood, iron, cloth, foliage, glass, lit) follows from the start of its name (`ROLE_OF`) | `tools/map/town/art.py` |
+| Occlusion | only the materials of `kit.MAPPED` (walls, eave undersides, steps, doors, rubble, terrace) take the map; small boxes are finer than its pixels | `kit.MAPPED` |
 | Judged as the game shows it | one unlit colour (`kit.flat`), fitted by `materials.py` `fit` (DESIGN 6.9) | `tools/shots.py` |

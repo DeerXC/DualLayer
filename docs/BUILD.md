@@ -22,7 +22,7 @@ How to build, run and test the game, and the map tool that writes its island.
 
 Command line: `--adapter N` picks the N-th GPU listed in `logs/dual.log`; `--start X Y Z YAW [PITCH]` starts with the feet at X Y Z (the game's axes, y up) turned YAW and PITCH (radians; left out, `[camera] pitch`), and `--layer A` starts in A: to look at a place, as the pictures shown for a gate are taken; `--shot FILE [N]` writes frame N (120) to FILE and quits, `--shots LIST` writes the shots of a list file in one run (the lines in the args comment of `src/main.cpp`), `--perf LIST OUT` measures the views of a list file in one run (`tools/perf.ps1`), none of them showing the window; `--player-skin FILE` makes a cooked character the traveller in place of `[player] skin`; `--skin-test` stands the skinned test figure beside the start, `--skin-file FILE` a cooked character in its place; `--material-test` a checker cube and a cut-out leaf ahead of the start.
 
-Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game once with its window hidden (`--perf`) at three fixed views in both moments and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and the focus stay free). Judge a change of the renderer by its numbers before and after; the frame rate in a window is the panel's.
+Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game once with its window hidden (`--perf`) at three fixed views in both moments and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and the focus stay free). A change of the renderer is judged by its numbers before and after; the frame rate in a window is the panel's.
 
 ## Tests
 
@@ -61,11 +61,11 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 
 ## Configuration
 
-`config/default.ini` holds every tunable value, with its unit and range in a comment beside it. It is read at start and on F5 (`[motion]`, `[player] skin` and `[render] batch_cell` at start only); a missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees. `[text] language` (ja or en) is read at start only, not on F5.
+`config/default.ini` holds the tunable values (a few debug keys and the built-in themes `[layer_a]`, `[layer_b]` and `[ripple]` are read when present), with its unit and range in a comment beside it. It is read at start and on F5 (`[motion]`, `[player] skin` and `[render] batch_cell` at start only); a missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees. `[text] language` (ja or en) is read at start only, not on F5.
 
 ## Checked by eye
 
-What the tests cannot see. Play in Debug after a change that touches the row.
+What the tests cannot see: played in Debug after a change that touches the row.
 
 | No. | Area | Do | Expected |
 |---|---|---|---|

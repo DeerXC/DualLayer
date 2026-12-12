@@ -127,7 +127,7 @@ A model drawn with a material is a textured shape (`TexturedVertex`: place, norm
 
 - **Colour textures** (`render/TextureCache`): read through WIC once per file (the key folds slashes and case, as Windows does), uploaded as `R8G8B8A8_UNORM_SRGB` with a full chain of mips made by `GenerateMips`, which on an sRGB texture averages in linear light. Sampled wrapped and anisotropic (t6, s3). A material without a texture samples a white texel.
 - **The pass** (`ModelsMaterials.cpp`): after the objects, material by material: its raster (culling off when two-sided), its cbuffer (b4: factor, cutoff, the face's sphere) and its texture are set once, then its models are drawn. `PSTextured` multiplies the colour by the texture, clips a cutout texel below the cutoff, turns the normal of a back face round, and shades as `PSMain`. In the shadow pass an opaque material draws depth only; a cutout one runs `PSCutoutShadow`, so a leaf casts the shadow of the leaf. A material's `shading` (town, character, face) picks the pixel shader of the picture: town is `PSTextured`, the other two `PSCharacter` (Skinned characters).
-- **Test:** `--material-test` places a checker cube and a cut-out leaf in front of the start (`data/test/materials.ini`, textures from `tools/test_textures.py`); without it nothing is drawn with a material, and `tools/same.py frame` proves the town unchanged.
+- **Test:** `--material-test` places a checker cube and a cut-out leaf in front of the start (`data/test/materials.ini`, textures from `tools/test_textures.py`); without it the town draws no test object, and `tools/same.py frame` proves the town unchanged.
 
 ## Skinned characters
 
@@ -170,7 +170,7 @@ Not built yet: the trim sheet (colour by a first UV set, through the colour text
 
 ## The map tool
 
-`tools/dlmap.py` is the one entry. It is Python with NumPy and is not part of the game: the game only reads the file it writes.
+`tools/dlmap.py` is the one entry. It is Python (NumPy, SciPy, Shapely, scikit-image, NetworkX; `tools/map/requirements.txt`) and is not part of the game: the game only reads the file it writes.
 
 | Module | Job |
 |---|---|
@@ -178,7 +178,10 @@ Not built yet: the trim sheet (colour by a first UV set, through the colour text
 | `island/ways.py`, `carve.py`, `net.py` | the ways drawn by hand, cut into the ground; the net as a graph in two moments (reach, loops, dead ends) |
 | `island/lots.py`, `world.py`, `finds.py` | houses along the lanes; the island built once; the table of finds |
 | `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour, the questions (`q1.py`, `q2.py`, `church.py`, `q4.py`), ruins, roofs, props; `looks.py`: what a thing is drawn as and called on the screen |
+| `island/ground.py`, `mesh.py`, `geo.py` | the ground's mesh (a restricted quadtree) and its control map of kinds; meshes of the solids; shared geometry |
+| `island/solids/`, `afloat.py` | solids written once for the generator and the art; the check that nothing hangs in the air |
 | `island/checks.py`, `sight.py` | the checks of the plan; rays over the ground and the buildings |
+| `plan/` | the paper plan of platforms, its checks and drawings (`python tools/map/plan`) |
 | `town/` | the island turned into the town of the game: materials fitted to the palette (`island/palette.py`), places, the map plan |
 | `dlt.py` | writes `data/town.dlt`, and reads it back with the rules of the game's parser |
 | `preview/` | a software renderer for studies of shape and sight (not the game) |
