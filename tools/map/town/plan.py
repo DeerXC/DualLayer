@@ -10,9 +10,10 @@ from island import spec, terrain as T
 FLOOR_WAYS = ("pier", "slip", "shedroof", "church_in", "hallin")      # the ways whose floor is a solid (a deck, a roof, a room): they are streets on the plan, though a solid is a building
 
 
-def plan_of(t, V, kinds, moments, cell=1.0, box=(-80.0, -70.0, 80.0, 60.0)):
+def plan_of(t, V, kinds, moments, rock, cell=1.0, box=(-80.0, -70.0, 80.0, 60.0)):
     """The plan of both moments for the map (M): a class for each cell. Water is the sea, a cliff is ground steeper than 53 degrees, a building is a solid with a face that looks up; the pier, the slip, the roofs of the sheds and the rooms
-    that are ways are streets in the moments they are open in (the pier as far as B has it). The highest surface of a cell decides, but for those."""
+    that are ways are streets in the moments they are open in (the pier as far as B has it). The highest surface of a cell decides, but for those. The faces of
+    the cliffs (`rock`, a flag for each triangle: parts/cliffs.py) are solids, but are the ground's: their cells are read from the height field as the ground's are."""
     x0, z0, x1, z1 = box
     nx, nz = int(math.ceil((x1 - x0) / cell)), int(math.ceil((z1 - z0) / cell))
     sheets = [np.zeros((nz, nx), np.uint8), np.zeros((nz, nx), np.uint8)]
@@ -28,7 +29,7 @@ def plan_of(t, V, kinds, moments, cell=1.0, box=(-80.0, -70.0, 80.0, 60.0)):
     n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
     ln = np.linalg.norm(n, axis=1)
     ny = np.abs(n[:, 1]) / np.maximum(ln, 1e-12)
-    solid = np.isin(kinds, (dlt.SOLID, dlt.COLLIDER)) & (ny > 0.25) & (ln > 1e-9)       # a collider is the solid of a piece that art draws
+    solid = np.isin(kinds, (dlt.SOLID, dlt.COLLIDER)) & (ny > 0.25) & (ln > 1e-9) & ~rock       # a collider is the solid of a piece that art draws
     order = np.argsort(V[:, :, 1].mean(axis=1), kind="stable")                         # the highest surface of a cell is the one the map shows
     for i in order[solid[order]]:
         p = V[i][:, [0, 2]]

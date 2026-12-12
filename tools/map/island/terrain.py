@@ -1,7 +1,7 @@
 """The ground: one height field of land.RES cells, from the coast to the summit, and the tools that shape it (levelling, terraces).
 
 The numbers are in land.py; this is the code. The ground is made in three stages (`ground`): the rock (the coast, the rise inland, the shelves of the districts,
-the relief of ridges, gullies, tiers and strata), the terraces (dry-stone steps on the cultivated slopes and on the hillside between gentle ground and cliff), and the sea bed.
+the relief of ridges, gullies and tiers; the beds of the rock are drawn on the faces of the cliffs, parts/cliffs.py), the terraces (dry-stone steps on the cultivated slopes and on the hillside between gentle ground and cliff), and the sea bed.
 The ways, the squares and the buildings are cut into it afterwards (carve.py, world.py).
 """
 import numpy as np
@@ -149,18 +149,9 @@ def tiers(H, keep):
     return H * (1 - w) + (k + edge) * t['rise'] * w
 
 
-def strata(H, keep):
-    """Beds of rock on the steep faces: a saw-tooth of horizontal ledges that dip a little to the east (`keep`: 0 near a way, 1 far)."""
-    s = L.STRATA
-    gy, gx = np.gradient(gaussian_filter(H, s['blur']), RES)
-    steep = smooth(*s['steep'], np.hypot(gx, gy))
-    bed = (H + s['dip'] * GX) / s['bed']
-    return H + s['amount'] * (bed - np.floor(bed) - 0.5) * steep * keep
-
-
 def rock(land, d_in, ways, ways_old):
     """Stage 1, the rock: the rise inland from the coast, under the top that the shelves allow, blurred into large forms (no noise); then the skeleton of ridges and
-    gullies grown in from the shore, the tiers and the strata, each faded out near a planned way (`ways`: metres to the nearest one; the skeleton only near
+    gullies grown in from the shore and the tiers, each faded out near a planned way (`ways`: metres to the nearest one; the skeleton only near
     `ways_old`, the ways not yet drawn again with it, land.WITH_SKELETON)."""
     f, keep = L.SHELF_FIT, L.KEEP_WAYS
     rbf = RBFInterpolator(np.array([c[:2] for c in L.SHELVES]), np.array([c[2] for c in L.SHELVES], float), kernel='thin_plate_spline', smoothing=f['smoothing'])
@@ -169,7 +160,6 @@ def rock(land, d_in, ways, ways_old):
     H = gaussian_filter(np.where(land, np.maximum(H, 0.0), 0.0), L.SKELETON['blur'])
     H = H + skeleton() * smooth(*keep['skeleton'], ways_old) * smooth(0.0, L.SKELETON['coast'], d_in)
     H = tiers(H, smooth(*keep['tiers'], ways))
-    H = strata(H, smooth(*keep['strata'], ways))
     return np.where(land, H, 0.0)
 
 

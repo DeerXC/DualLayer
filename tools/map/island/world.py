@@ -8,7 +8,7 @@ from shapely import contains_xy
 
 from .geo import place, seeded
 from . import finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import church, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, terraces, underground
+from .parts import church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, terraces, underground
 
 
 def build_world():
@@ -38,6 +38,7 @@ def build_world():
     t['hole'] = underground.holes(t) | q4.cellar_holes(t)                                           # what the tunnel and the crypt cut out of the ground
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = terraces.slide(t, t['terrace_walls'])                         # pulled into them (ground.triangles)
+    t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
     sight.place_overlooks(t, blds)
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
     return t, blds
@@ -170,6 +171,7 @@ def objects(t, blds, moment, sh):
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     terraces.terrace_walls(m, t['terrace_walls'])
+    cliffs.rock_faces(m, t['cliffs'])
     edges.emit(m, t, moment)
     edges.benches(m, t)
     edges.shed_extras(m)

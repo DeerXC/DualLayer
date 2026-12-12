@@ -128,10 +128,12 @@ def make_town(record=None):
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY), omask)
     sea(t, mats, soup)
     V, ids, kinds, moments = soup.arrays()
+    rock = np.zeros(len(V), bool)                                      # the faces of the cliffs (parts/cliffs.py): a cliff on the map, not a building
+    rock[len(gv):len(gv) + len(ov)] = orole == M.ROLE_ID["rock"]
     V = to_game(V).astype(np.float32)
     n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
     keep = np.linalg.norm(n, axis=1) > 1e-9
-    V, ids, kinds, moments, n = V[keep], ids[keep], kinds[keep], moments[keep], n[keep]
+    V, ids, kinds, moments, n, rock = V[keep], ids[keep], kinds[keep], moments[keep], n[keep], rock[keep]
     flip = np.isin(kinds, (dlt.TERRAIN, dlt.WATER)) & (n[:, 1] < 0)        # the ground and the water are drawn from above: their front faces up
     V[flip] = V[flip][:, [0, 2, 1]]
     out.add_triangles(V, moments, kinds, ids)
@@ -148,7 +150,7 @@ def make_town(record=None):
     out.spawn = (sx, spec.QUAY_Z + 0.05, sy)
     out.yaw, out.pitch = first_frame()
     out.start = 1                                                      # the game starts in B (docs/DESIGN.md 10.6)
-    out.plan = plan_of(t, V, kinds, moments)
+    out.plan = plan_of(t, V, kinds, moments, rock)
     art_of(out, mats)
     out.grips = [((float(a[0]), float(z), float(a[1])), (float(b[0]), float(b[1])), MOMENT[m]) for a, b, z, m in q1.grips()]   # island (x, y) to the game's (x, z)
     out.shots = [(name, (sh['eye'][0], sh['eye'][2], sh['eye'][1]), (sh['at'][0], sh['at'][2], sh['at'][1])) for name, sh in spec.SHOTS.items()]   # island (x, y, z) to the game's (x, up, z)

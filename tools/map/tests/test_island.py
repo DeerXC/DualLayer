@@ -110,26 +110,33 @@ class IslandTest(unittest.TestCase):
         self.assertLess(len(V), 0.92 * 2 * cells)
 
     def test_the_ground_has_no_crack(self):
-        """Every edge of the ground's mesh is shared by two triangles, but those on the outline of the drawn cells: a crack between squares of two sizes, or a
-        vertex in the middle of another triangle's edge (a T-junction), leaves an edge used once inside the land. Read on the grid before the vertices beside the walls
-        of the terraces are pulled into them (terraces.slide: the pull moves a vertex in plan and keeps its triangles)."""
+        """Every edge of the ground's mesh and of the rock faces of the cliffs is shared by two triangles, but those on the outline of the drawn cells: a crack
+        between squares of two sizes, a vertex in the middle of another triangle's edge (a T-junction), or a seam between the ground and a face that the body could
+        fall through leaves an edge used once inside the land. The corners are welded by their place to the millimetre (the ground and a face share points that
+        are not points of the grid: where a line of a bed meets the outline of a cliff). Read before the vertices beside the walls of the terraces are pulled
+        into them (terraces.slide: the pull moves a vertex in plan and keeps its triangles)."""
         from island import ground
         V, _cell = ground.triangles({k: v for k, v in self.t.items() if k != "slide"})
-        q = np.rint((V[:, :, :2] - np.array([terrain.X0, terrain.Y0])) / terrain.RES).astype(np.int64)     # (i, j) of each corner on the grid
-        n = terrain.NX * terrain.NY
-        vid = q[:, :, 1] * terrain.NX + q[:, :, 0]
+        rock = self.t["cliffs"]["tris"]
+        self.assertGreater(len(rock), 0)
+        q = np.rint(np.concatenate([V, rock.astype(np.float32)]).astype(np.float64).reshape(-1, 3) * 1000).astype(np.int64)
+        points, vid = np.unique(q, axis=0, return_inverse=True)
+        vid = vid.reshape(-1, 3)
+        n = len(points)
         edges = np.sort(np.concatenate([vid[:, [0, 1]], vid[:, [1, 2]], vid[:, [2, 0]]]), axis=1)
         keys, uses = np.unique(edges[:, 0] * n + edges[:, 1], return_counts=True)
         self.assertLessEqual(uses.max(), 2)
         a, b = np.divmod(keys[uses == 1], n)
-        (ja, ia), (jb, ib) = np.divmod(a, terrain.NX), np.divmod(b, terrain.NX)
-        drawn = np.pad((self.t["d_out"] < ground.RING)[:-1, :-1] & ~self.t["hole"][:-1, :-1], 1)     # padded: a cell off the grid is not drawn
-        # the two cells on either side of the middle of each edge used once (half a cell along its normal): exactly one of them is drawn
-        mj, mi = (ja + jb) / 2, (ia + ib) / 2
-        nj, ni = (ib - ia) / np.hypot(ib - ia, jb - ja), -(jb - ja) / np.hypot(ib - ia, jb - ja)
-        left = drawn[np.floor(mj + nj / 2).astype(int) + 1, np.floor(mi + ni / 2).astype(int) + 1]
-        right = drawn[np.floor(mj - nj / 2).astype(int) + 1, np.floor(mi - ni / 2).astype(int) + 1]
-        self.assertEqual(int((left == right).sum()), 0)
+        pa, pb = points[a][:, :2] / 1000.0, points[b][:, :2] / 1000.0
+        self.assertTrue((np.hypot(*(pb - pa).T) > 0).all())
+        drawn = np.pad(((self.t["d_out"] < ground.RING)[:-1, :-1] & ~self.t["hole"][:-1, :-1]) | self.t["cliffs"]["cells"], 1)    # padded: off the grid is not drawn
+        # the two sides of the middle of each edge used once (a quarter of a cell along its normal): exactly one of them is drawn
+        d = (pb - pa) / np.hypot(*(pb - pa).T)[:, None]
+        mid, nrm = (pa + pb) / 2, np.stack([-d[:, 1], d[:, 0]], 1) * terrain.RES / 2
+
+        def drawn_at(p):
+            return drawn[np.floor((p[:, 1] - terrain.Y0) / terrain.RES).astype(int) + 1, np.floor((p[:, 0] - terrain.X0) / terrain.RES).astype(int) + 1]
+        self.assertEqual(int((drawn_at(mid + nrm) == drawn_at(mid - nrm)).sum()), 0)
 
     def test_the_scripted_walk_stays_on_the_pier(self):
         """tools/check.ps1 holds W and D together for 0.8 s (about 3.5 m) from the start, which is on a pier 2.4 m wide with the sea on both sides. The walk is along the pier,

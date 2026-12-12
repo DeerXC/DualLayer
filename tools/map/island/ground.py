@@ -10,7 +10,7 @@ beside one less than half its size (a restricted quadtree), and a square beside 
 centre, so every edge is shared by exactly two triangles: no crack, and no vertex in the middle of another triangle's edge (a T-junction).
 """
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, map_coordinates
 from shapely import contains_xy
 from shapely.geometry import LineString, Point, box
 
@@ -119,15 +119,16 @@ def _allowed(P):
     return m['sea_error'] if P.max() < m['sea_under'] else m['error']
 
 
-def _plain(H, drawn, j, i, s):
-    """True when the square of s cells whose first cell is [j, i] is drawn whole and its two triangles are within the error allowed of every point of the grid in it."""
-    if j + s > drawn.shape[0] or i + s > drawn.shape[1] or not drawn[j:j + s, i:i + s].all():
+def _plain(H, whole, j, i, s):
+    """True when the square of s cells whose first cell is [j, i] may be drawn whole (`whole`: the cells that may be in a square larger than one cell) and its
+    two triangles are within the error allowed of every point of the grid in it."""
+    if j + s > whole.shape[0] or i + s > whole.shape[1] or not whole[j:j + s, i:i + s].all():
         return False
     P = H[j:j + s + 1, i:i + s + 1]
     return np.abs(P - _surface((P[0, 0], P[0, s], P[s, s], P[s, 0]), s)).max() <= _allowed(P)
 
 
-def _split(H, drawn, j, i, s, out):
+def _split(H, drawn, whole, j, i, s, out):
     """The squares (j, i, s) of the quadtree under the square at [j, i] of s cells, added to out: kept whole when plain, else split into four."""
     if j >= drawn.shape[0] or i >= drawn.shape[1]:
         return
@@ -135,12 +136,12 @@ def _split(H, drawn, j, i, s, out):
         if drawn[j, i]:
             out.append((j, i, 1))
         return
-    if _plain(H, drawn, j, i, s):
+    if _plain(H, whole, j, i, s):
         out.append((j, i, s))
         return
     h = s // 2
     for dj, di in ((0, 0), (0, h), (h, 0), (h, h)):
-        _split(H, drawn, j + dj, i + di, h, out)
+        _split(H, drawn, whole, j + dj, i + di, h, out)
 
 
 def _sizes(squares, shape):
@@ -216,11 +217,14 @@ def squares(t):
     fan strays further than the error allowed is split and the quadtree balanced again, until none does."""
     H = t['Hc']
     drawn = (t['d_out'] < RING)[:-1, :-1] & ~t['hole'][:-1, :-1]     # (a cell is taken out when its first corner is: the mouth of the cave, the stairwell of the crypt)
+    rock = t['cliffs']['cells'] if 'cliffs' in t else np.zeros(drawn.shape, bool)
+    drawn &= ~rock                                                     # the cliffs are faces of their own (parts/cliffs.py)
+    whole = drawn & ~binary_dilation(rock, np.ones((3, 3), bool))     # a cell beside a cliff is a square of its own: the face shares its edges, and their points
     top = L.MESH['top']
     out = []
     for j in range(0, drawn.shape[0], top):
         for i in range(0, drawn.shape[1], top):
-            _split(H, drawn, j, i, top, out)
+            _split(H, drawn, whole, j, i, top, out)
     while True:
         out, size = _balance(out, drawn.shape)
         kept, tris, again = [], [], False
@@ -238,7 +242,7 @@ def squares(t):
             if _fan_error(H, j, i, s, fan) > _allowed(H[j:j + s + 1, i:i + s + 1]):
                 h = s // 2
                 for dj, di in ((0, 0), (0, h), (h, 0), (h, h)):
-                    _split(H, drawn, j + dj, i + di, h, kept)
+                    _split(H, drawn, whole, j + dj, i + di, h, kept)
                 again = True
                 continue
             tris.append(fan)
@@ -249,12 +253,35 @@ def squares(t):
 
 
 def triangles(t):
-    """The ground as triangles for the cells within RING of land: (V, the first cell of the square that holds each triangle). Plain ground is drawn in larger squares;
-    a vertex beside a wall of a terrace is moved in plan into the wall (t['slide'])."""
+    """The ground as triangles for the cells within RING of land, but the cliffs: (V, the first cell of the square that holds each triangle). Plain ground is
+    drawn in larger squares; a vertex beside a wall of a terrace is moved in plan into the wall (t['slide']); a triangle with an edge on the outline of a cliff is
+    split at the points of the rock face on that edge (`split`)."""
     H = t['Hc']
     sq, tris = squares(t)
     P = np.array([p for fan in tris for tri in fan for p in tri], np.int64).reshape(-1, 3, 2)     # (j, i) of each corner of each triangle
     DX, DY = t.get('slide', (np.zeros(H.shape), np.zeros(H.shape)))         # the vertices pulled into the walls of the terraces (parts/terraces.slide)
-    V = np.stack([T.X0 + P[..., 1] * T.RES + DX[P[..., 0], P[..., 1]], T.Y0 + P[..., 0] * T.RES + DY[P[..., 0], P[..., 1]], H[P[..., 0], P[..., 1]]], -1).astype(np.float32)
+    V = np.stack([T.X0 + P[..., 1] * T.RES + DX[P[..., 0], P[..., 1]], T.Y0 + P[..., 0] * T.RES + DY[P[..., 0], P[..., 1]], H[P[..., 0], P[..., 1]]], -1)
     cell = np.repeat([j * T.NX + i for j, i, _s in sq], [len(fan) for fan in tris])
-    return V, cell
+    if 'cliffs' in t and t['cliffs']['cuts']:
+        V, cell = split(V, cell, P[..., 0] * T.NX + P[..., 1], t['cliffs']['cuts'])
+    return V.astype(np.float32), cell
+
+
+def split(V, cell, ids, cuts):
+    """The triangles with an edge in `cuts` (an edge on the outline of a cliff, by the numbers of its two points of the grid) as a fan from their middle over
+    their corners and the points of the face on those edges, so that the ground and the face share every vertex (no T-junction, parts/cliffs.py). The middle of
+    a flat triangle lies on it: the ground's surface is not changed. (V, cell)"""
+    keys = [np.minimum(ids[:, a], ids[:, b]) * (T.NX * T.NY) + np.maximum(ids[:, a], ids[:, b]) for a, b in ((0, 1), (1, 2), (2, 0))]
+    want = np.array([a * (T.NX * T.NY) + b for a, b in cuts], np.int64)
+    hit = np.isin(keys[0], want) | np.isin(keys[1], want) | np.isin(keys[2], want)
+    out_v, out_c = [V[~hit]], [cell[~hit]]
+    for k in np.flatnonzero(hit):
+        ring = []
+        for e, (a, b) in enumerate(((0, 1), (1, 2), (2, 0))):
+            ring.append(V[k, a])
+            pts = cuts.get((min(ids[k, a], ids[k, b]), max(ids[k, a], ids[k, b])), [])
+            ring += sorted((np.asarray(q) for q in pts), key=lambda q: np.hypot(*(q[:2] - V[k, a, :2])))
+        mid = V[k].mean(0)
+        out_v.append(np.array([(mid, ring[n], ring[(n + 1) % len(ring)]) for n in range(len(ring))]))
+        out_c.append(np.full(len(ring), cell[k]))
+    return np.concatenate(out_v), np.concatenate(out_c)

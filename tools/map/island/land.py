@@ -69,11 +69,11 @@ GULLIES = [
 # the profile across a line is (1 - distance / reach) ^ power: a ridge's power over 1 gives a narrow crest with long flanks, a gully's under 1 a V with a sharp floor
 SKELETON = dict(blur=2.5, ridge_power=1.6, gully_power=0.8, coast=4.0)     # blur of the base (cells); the skeleton grows in over `coast` m from the shore
 CRAG = dict(centre=(-4.0, 14.0), radius=14.0, lift=18.0, power=0.7)        # the summit crag, the island's landmark: it alone raises the summit 6 m (DESIGN 14 The ground step 8)
-# the skeleton, the tiers and the strata fade out near a planned way (ways.py): none within `near` m of one, all past `far` m (near, far); a way's own heights follow the ground under its
-# line (carve.profile), so a way stays where the skeleton is faded out; the tiers stand further off (a riser is a wall of earth), the strata nearer (they are only 0.35 m)
-KEEP_WAYS = dict(skeleton=(2.5, 8.0), tiers=(4.0, 10.0), strata=(2.0, 6.0))
+# the skeleton and the tiers fade out near a planned way (ways.py): none within `near` m of one, all past `far` m (near, far); a way's own heights follow the ground under its
+# line (carve.profile), so a way stays where the skeleton is faded out; the tiers stand further off (a riser is a wall of earth)
+KEEP_WAYS = dict(skeleton=(2.5, 8.0), tiers=(4.0, 10.0))
 # the ways drawn again with the skeleton (DESIGN 14 The ground step 8): the lanes along its lines of equal height, the stairs down its fall line, so the skeleton
-# is not faded out under them (the tiers and the strata still are); on the church headland not the church road (the notch's flank is beside it) nor the bell stair (the cellar's mound)
+# is not faded out under them (the tiers still are); on the church headland not the church road (the notch's flank is beside it) nor the bell stair (the cellar's mound)
 WITH_SKELETON = ('northlow', 'northup', 'st_lanes_e', 'st_lanes_w', 'fallenhouse', 'keeperstair', 'cliffpath_n', 'lighthouseroad', 'keeperpath',
                  'cemetery', 'cliffstair_w', 'upperarch_s')
 # tiers: the hillside as a few big level tops with steep risers `rise` m apart, the riser `wall` m wide in plan; not in the terrace fields (grown by `fields` m), only above `low`..`high` m
@@ -82,8 +82,17 @@ TIERS = dict(rise=5.0, wall=1.6, blur=4.0, min_slope=0.05, fields=2.0, low=3.0, 
 # on game shots, 2026-12-12)
 TIER_FREE = [(NOTCH[0], NOTCH[2])] + [(line, reach) for line, cut, reach in COVES]
 TIER_FADE = 3.0
-# strata on the rock: horizontal beds `bed` m thick, dipping `dip` m per metre to the east, as a saw-tooth `amount` m deep on faces whose slope runs from `steep` (no beds) to full beds
-STRATA = dict(bed=1.1, dip=0.04, amount=0.35, blur=1.0, steep=(0.9, 1.6))
+
+# --- the cliffs (DESIGN 7.13, 14 The ground step 6, parts/cliffs.py): faces of rock of their own, not cells of the drawn ground. A cliff is a group of cells
+# steeper than `limit` degrees (the slope where the body cannot stand and the map draws a cliff, town/plan.py), grown over the ground steeper than `edge` degrees
+# when smoothed by `blur` cells (where the ground's map draws rock, GROUND rock_slope); it falls at least `drop` m and holds at least `cells` cells over the limit;
+# it stays `above` m over the sea, `way` m from a way and `house` m from a house (DESIGN 14 The ground step 7). Its face is beds `bed` m thick, dipping `dip`
+# m per metre to the east, each with a seam `seam` m high at its foot whose top is set back `recess` m into the rock where it is steeper than `limit`; the lines of the beds are simplified
+# within `simplify`; a level triangle larger than `flat` m^2 (across a bend of a line) is split at its middle. Tones of the rock colour (mesh.P): the beds in
+# turn, and the seam.
+CLIFF = dict(limit=53.0, edge=35.0, blur=1.0, drop=2.0, cells=8, above=0.2, way=0.5, house=1.4,
+             bed=1.1, dip=0.04, seam=0.18, recess=0.08, simplify=0.05, flat=0.05,
+             tone=dict(beds=(1.08, 0.8), seam=0.42))
 
 # --- dry-stone terraces (the macere of the Cinque Terre): (polygon, the rise of one terrace); the steps follow the slope, their walls are the risers
 TERRACES = [
