@@ -10,12 +10,12 @@ from pathlib import Path
 import numpy as np
 
 import dlt
-from island import ground as G, mesh as M, spec, terrain as T, world
+from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
 from island import finds
 from island.parts import church, edges, lighthouse, looks, prepare, q1, q2, q4, scenes
 
 from . import art, png
-from .materials import Materials, accent, light_of
+from .materials import Materials, accent, fit, hex_colour, light_of
 from .places import places_of, streets_of
 from .plan import plan_of
 
@@ -117,9 +117,10 @@ def make_town():
         out.light[w] = (dlt.TO_LIGHT[w], l["sun"], l["sky_top"], l["horizon"], l["bounce"], l["fog"], l["mist"])
     mats = Materials(out)
     soup = Soup()
-    cols, role, kcell = G.colours(t, sh.paved, sh.stairm)              # the ground: terrain of both moments, level cells merged
-    gv, gc, gr, _gk, _cell = G.triangles(t, cols, role, kcell)
-    soup.add(gv, mats.many(gr, gc), dlt.TERRAIN, dlt.BOTH)
+    gv, _cell = G.triangles(t)                                         # the ground: terrain of both moments, level cells merged, one material: its colour is
+    ground = mats.plain("ground", hex_colour(P.GROUND["grass"]))       # the map of the kinds (ground_of), the material's only where a town has none
+    soup.add(gv, np.full(len(gv), ground, np.uint16), dlt.TERRAIN, dlt.BOTH)
+    out.ground = ground_of(t)
     (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(world.objects(t, blds, "A", sh), world.objects(t, blds, "B", sh))
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY), omask)
     sea(t, mats, soup)
@@ -148,6 +149,17 @@ def make_town():
     out.grips = [((float(a[0]), float(z), float(a[1])), (float(b[0]), float(b[1])), MOMENT[m]) for a, b, z, m in q1.grips()]   # island (x, y) to the game's (x, z)
     out.shots = [(name, (sh['eye'][0], sh['eye'][2], sh['eye'][1]), (sh['at'][0], sh['at'][2], sh['at'][1])) for name, sh in spec.SHOTS.items()]   # island (x, y, z) to the game's (x, up, z)
     return out
+
+
+def ground_of(t):
+    """The map of the kinds of ground and how the terrain's shader draws it (dlt.TownFile.ground, docs/DESIGN.md 7.13): the colour of each kind fitted to each
+    moment as a material is, the numbers of land.py, and for each texel its kind and its brush. The map lies over land.BOX; the island's y is the game's z."""
+    names = L.GROUND["kinds"] + ("grass_high", "scrub")
+    col_a = [fit(hex_colour(P.GROUND[n]), "A") for n in names]
+    col_b = [fit(hex_colour(P.GROUND[n]), "B") for n in names]
+    slow = (*L.GREYER, L.SCRUB["size"], L.SCRUB["share"], L.BRUSH_WAVE, L.BLEND)
+    kinds = G.kinds(t)
+    return (L.GROUND["texel"], T.X0, T.Y0, col_a, col_b, slow, np.stack([kinds, G.brushes(kinds)], axis=-1))
 
 
 def art_of(out, mats):

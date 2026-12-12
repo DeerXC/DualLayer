@@ -1,4 +1,4 @@
-"""The ground of the island as data: its grid, its coast, the shelves of the districts, the texture of the rock and the terraces (docs/DESIGN.md 7.2).
+"""The ground of the island as data: its grid, its coast, the shelves of the districts, the texture of the rock, the terraces (docs/DESIGN.md 7.2) and its kinds (7.13).
 
 terrain.py is the code that turns these numbers into a height field; nothing here is computed. Lengths are metres, x east, y north, z up.
 """
@@ -61,3 +61,25 @@ HOUSE_CUT = dict(margin=1.4, reach=2.5)
 # of a way and within the margin of a house is filled back up to `under` m under the way's height, and never higher than `eave` m under the eave of that house: a way
 # that looks down on a roof keeps a drop to it; a drop deeper than `deep` m is kept too (carve.fill_beside)
 BESIDE = dict(way=1.5, under=0.2, eave=1.5, deep=3.0)
+
+# --- the kinds of ground (DESIGN 7.13): a map of TEXEL m over BOX, written into the town file and read by the terrain's shader, which draws each kind's colour
+# (palette.GROUND) and cuts the edges between kinds like a brush. The order of KINDS is the number of a kind in the map.
+GROUND = dict(
+    texel=0.25,
+    kinds=('grass', 'rock', 'wall', 'sand', 'earth', 'paving', 'stair', 'quay'),
+    rock_slope=35.0,       # degrees: rock where the ground, smoothed over `slope_blur` m, is steeper
+    slope_blur=1.5,        # metres, the sigma of that smoothing: rock and grass change over metres, not from cell to cell
+    wall_slope=45.0,       # degrees: on a terrace, ground steeper than this (not smoothed) is the riser, a dry-stone wall
+    sand_under=0.9,        # metres of height: sand and tide rock under it
+    pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
+    earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side
+    # the ways outside the town, of earth (the olive path, the shore, the mule and lighthouse roads and the paths to the cliffs); every other way is paved
+    earth=('olive', 'fallenhouse', 'eastshore', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin'),
+)
+# how the shader draws the map (written into the town file with it, src/render/GroundMap.h)
+BRUSH = dict(grass=0.3, rock=0.3, wall=0.1, sand=0.3, earth=0.3, paving=0.12, stair=0.04, quay=0.04)   # metres: how far a little noise moves the edge of a
+#                                                                                                       kind; an edge takes the smaller of its two kinds (ground.brushes)
+BRUSH_WAVE = 0.8           # metres: the size of the lumps of that noise
+BLEND = 0.04               # metres: the width of the blend across an edge, a crisp line (a hard 0.5 m edge read as blocks, a 0.5 m blend as smeared)
+GREYER = (8.0, 30.0)       # metres of height: the grass is warm under the first and greyer over the second (palette.GROUND grass, grass_high)
+SCRUB = dict(size=10.0, share=0.7)    # patches of scrub on the grass: their size in metres, how much of the scrub colour at the middle of one

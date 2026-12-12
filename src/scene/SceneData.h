@@ -29,9 +29,10 @@ inline constexpr unsigned kLayerBoth = kLayerA | kLayerB;
 inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of the ring to the middle of the tube
 inline constexpr float kTorusMinor = 0.3f; // UNITS: metres, the radius of the tube
 
-// Materials: `checker` also says how a surface is drawn (shaders/models.hlsl). 0 a plain surface, 1 the checkered
-// floor; from 2 on, water, drawn after everything else and seen through (render/Models.cpp): its `glow` is then how
+// Materials: `checker` also says how a surface is drawn (shaders/models.hlsl). -1 the ground (kMatGround), 0 a plain
+// surface, 1 the checkered floor; from 2 on, water, drawn after everything else and seen through (render/Models.cpp): its `glow` is then how
 // opaque it is.
+inline constexpr float kMatGround = -1.0f; ///< the ground: its colour from the map of its kinds (render/GroundMap.h), not its own
 inline constexpr float kMatWater = 2.0f; ///< still water: pools, locks, the canal, the well (small waves)
 inline constexpr float kMatFlow =
     3.0f; ///< running and falling water: the channel, spouts, waterfalls (streaks, white water)

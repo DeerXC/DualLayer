@@ -314,6 +314,10 @@ void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, con
     ID3D11SamplerState* artSampler = m_artSampler.Get();
     context->PSSetShaderResources(5, 1, &artMap);
     context->PSSetSamplers(2, 1, &artSampler);
+    ID3D11ShaderResourceView* groundMap = m_groundMap.Get(); // the kinds of ground and their colours (t7, b6)
+    ID3D11Buffer* groundBuffer = m_groundBuffer.Get();
+    context->PSSetShaderResources(7, 1, &groundMap);
+    context->PSSetConstantBuffers(6, 1, &groundBuffer);
     if (batch.cells.empty())
     {
         context->DrawIndexed(batch.indexCount, 0, 0);

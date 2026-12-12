@@ -132,6 +132,7 @@
     <ClInclude Include="src\render\GpuDebug.h" />
     <ClInclude Include="src\render\GpuTimer.h" />
     <ClInclude Include="src\render\Hud.h" />
+    <ClInclude Include="src\render\GroundMap.h" />
     <ClInclude Include="src\render\Image.h" />
     <ClInclude Include="src\render\LayerRipple.h" />
     <ClInclude Include="src\render\LightingSettings.h" />

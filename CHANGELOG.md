@@ -94,6 +94,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Gaps beside the harbour's road closed: the quay's ground level out under its coping (no saw-tooth at the sea edge), the slots that a house's cut left beside a way filled to just under it; the hall shrine on the lane wall that stays** (2026-12-11, DESIGN 7.13, `island/land.py` QUAY_LEVEL, BESIDE)
 - **The ground's colour decided as a control map in the terrain's shader, with brush edges; paths, slow variation, terrace walls and plinths chosen on paper previews; the relief left open** (2026-12-12, DESIGN 7.13, 14 The ground)
 - **The relief's direction chosen on paper previews: a hand-placed skeleton of ridge and gully lines, tiers, strata on the rock, exaggerated** (2026-12-12, DESIGN 7.13, 14)
+- **The ground's control map: the kinds of ground at 0.25 m in the town file (version 18), drawn in the terrain's shader with brush edges, A and B colours per kind, scrub patches and greyer grass high; the per-cell colour noise and its materials removed** (2026-12-12, DESIGN 7.13, `island/ground.py`, `render/GroundMap.h`)
 
 ## m1-models (done, 2026-11-17)
 

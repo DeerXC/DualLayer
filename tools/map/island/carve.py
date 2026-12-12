@@ -122,6 +122,16 @@ def cut(t, w, protect, done):
     done[win] |= dist <= half + 0.2
 
 
+def quay_at(x, y):
+    """True at the points (arrays x, y) of the quay's level ground: from its face (and `out` in front of it, land.QUAY_LEVEL) to 7 m inland. The map of the kinds of
+    ground takes the quay from here too (ground.kinds)."""
+    face = T.quay_face(x)
+    out = np.full(np.shape(x), L.QUAY_LEVEL['out'])
+    for g0, g1 in spec.QUAY_STONE['gaps']:
+        out[(x >= g0) & (x <= g1)] = L.QUAY_LEVEL['gap']
+    return (x >= -24) & (x <= 45.5) & (y >= face - out) & (y <= face + 7.0)
+
+
 def run():
     """The ground with every way cut into it: t['ways'] in the order of ways.ways()."""
     t = T.ground()
@@ -129,11 +139,7 @@ def run():
     T.flatten_poly(t, Wy.SQUARE, spec.SQUARE_Z, 1.8)             # ground made level first
     T.flatten_poly(t, Wy.HALL, spec.SQUARE_Z, 1.6)
     T.flatten_poly(t, Wy.CHURCH_SQ, spec.CHURCH_Z, 2.5)
-    face = T.quay_face(T.GX)
-    out = np.full(T.GX.shape, L.QUAY_LEVEL['out'])
-    for g0, g1 in spec.QUAY_STONE['gaps']:
-        out[(T.GX >= g0) & (T.GX <= g1)] = L.QUAY_LEVEL['gap']
-    quay = (T.GX >= -24) & (T.GX <= 45.5) & (T.GY >= face - out) & (T.GY <= face + 7.0)
+    quay = quay_at(T.GX, T.GY)
     H[:] = np.where(quay, spec.QUAY_Z, H)
     t['quay'] = quay
     # the foot of a stair that rises from the quay stands on the quay: the quay is raised under it (a platform of the quay's own stone, a step and a half deep) instead of being fixed

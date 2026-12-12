@@ -155,6 +155,8 @@ void Models::Shutdown()
     m_sampler.Reset();
     m_artMap.Reset();
     m_artSampler.Reset();
+    m_groundMap.Reset();
+    m_groundBuffer.Reset();
     m_colourSampler.Reset();
     m_materialModels.clear();
     m_skinnedModels.clear();

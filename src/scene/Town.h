@@ -19,13 +19,15 @@
 // Art:       version 13: the meshes of the hand-made town (docs/ARCHITECTURE.md, Hand-made art), each with its own normals and the place of each vertex in
 //            the occlusion map (kArtMap, beside the file), drawn in the same batch (BakeLayer), never solid (their colliders are).
 // Grips:     version 14: the marked ledges (docs/DESIGN.md 3.7, scene/Moments.h Grip).
-// Shots:     version 17: the framed shots (docs/DESIGN.md 3.7, scene/FramedShot.h): an eye and the point it looks at, by name; the last
-//            section of the file.
+// Shots:     version 17: the framed shots (docs/DESIGN.md 3.7, scene/FramedShot.h): an eye and the point it looks at, by name.
+// Ground:    version 18: the map of the kinds of ground (docs/DESIGN.md 7.13, render/GroundMap.h), the last section of the file.
+//            The terrain then takes its colour from it in the shader (BakeLayer marks its vertices kMatGround), not from its material.
 // Solid:     BuildMesh gives the TriMesh of one moment: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
 
+#include "render/GroundMap.h"
 #include "render/StaticBatch.h"
 #include "scene/Ledger.h"
 #include "scene/Moments.h"
@@ -43,7 +45,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 17;
+inline constexpr std::uint32_t kVersion = 18;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
@@ -314,6 +316,7 @@ class TownData
     std::vector<ArtMesh> art;          ///< the meshes of the hand-made town (version 13)
     std::vector<Grip> grips;           ///< the marked ledges that a jump catches (version 14)
     std::vector<Shot> shots;           ///< the framed shots (version 17)
+    GroundMap ground;                  ///< the map of the kinds of ground (version 18; not Valid when the town has none)
 
     /// The shot of this name, or null.
     const Shot* FindShot(const char* name) const
@@ -511,7 +514,7 @@ class TownData
                 }
             }
         }
-        ok = ok && ParseSlots(r) && ParseArt(r) && ParseGrips(r) && ParseShots(r);
+        ok = ok && ParseSlots(r) && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r);
         for (const ThingDef& t : things)
         {
             bool found = t.after.empty();
@@ -683,6 +686,53 @@ class TownData
         return ok;
     }
 
+    /// The map of the kinds of ground (version 18): kGroundKinds kinds over at most 2048 x 2048 texels, every number finite
+    /// and every texel a kind; or none (no kinds, no texels, the numbers read and left).
+    template <class Reader>
+    bool ParseGround(Reader& r)
+    {
+        std::uint16_t nx = 0;
+        std::uint16_t nz = 0;
+        std::uint8_t count = 0;
+        bool ok = r.F32(ground.texel) && r.F32(ground.x0) && r.F32(ground.z0) && r.U16(nx) && r.U16(nz) && r.U8(count);
+        const bool none = count == 0 && nx == 0 && nz == 0;
+        ok = ok && (none || (count == kGroundKinds && nx > 0 && nz > 0 && nx <= 2048 && nz <= 2048 && ground.texel > 0.0f));
+        // in the file's order: the colour in A and in B of each kind, then of the grass high and of the scrub; then the six
+        // numbers of the slow variation and of the brush
+        float numbers[6 * kGroundColours + 6] = {};
+        ok = ok && r.Floats(numbers, none ? 18 : 6 * kGroundColours + 6);
+        for (float v : numbers)
+        {
+            ok = ok && std::isfinite(v);
+        }
+        if (!ok || none)
+        {
+            ground = GroundMap{};
+            return ok;
+        }
+        const float* at = numbers;
+        for (int k = 0; k < kGroundColours; ++k, at += 6)
+        {
+            std::memcpy(ground.colour[0][k], at, sizeof(float) * 3);
+            std::memcpy(ground.colour[1][k], at + 3, sizeof(float) * 3);
+        }
+        ground.greyFrom = at[0];
+        ground.greyTo = at[1];
+        ground.scrubSize = at[2];
+        ground.scrubShare = at[3];
+        ground.brushWave = at[4];
+        ground.blend = at[5];
+        ground.nx = nx;
+        ground.nz = nz;
+        ground.texels.resize(2u * static_cast<std::size_t>(nx) * nz);
+        ok = r.Bytes(ground.texels.data(), ground.texels.size());
+        for (std::size_t i = 0; ok && i < ground.texels.size(); i += 2)
+        {
+            ok = ground.texels[i] < kGroundKinds; // (the brush, the second byte, may be any number of centimetres)
+        }
+        return ok;
+    }
+
     /// The stuff whose ledger name is `name`; false when there is none.
     static bool StuffOf(const std::string& name, ledger::Stuff& out)
     {
@@ -747,8 +797,8 @@ class TownData
     /// painted without a change here.
     static bool Painted(const std::string& name)
     {
-        static const char* const kPrefixes[] = {"stone", "rock",    "paving", "sand",  "plaster",
-                                                "roof",  "chimney", "grass",  "field", "debris"};
+        static const char* const kPrefixes[] = {"stone", "rock",  "paving", "sand",   "plaster", "roof",
+                                                "chimney", "grass", "field", "debris", "ground"};
         for (const char* prefix : kPrefixes)
         {
             if (name.rfind(prefix, 0) == 0)
@@ -1113,6 +1163,10 @@ class TownData
         const float colour[4] = {batch_detail::SrgbToLinear(srgb[0]), batch_detail::SrgbToLinear(srgb[1]),
                                  batch_detail::SrgbToLinear(srgb[2]), (!water && Painted(m.name)) ? 1.0f : 0.0f};
         float params[4] = {0.0f, 0.04f, 8.0f, shines ? 0.9f : 0.0f};
+        if (p.kind == Kind::Terrain && ground.Valid())
+        {
+            params[0] = scene::kMatGround; // its colour from the map of the kinds of ground (render/GroundMap.h)
+        }
         if (water)
         {
             params[0] = scene::kMatWater;

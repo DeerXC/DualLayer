@@ -56,10 +56,9 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(ways.crossings(self.t["ways"]), [])
 
     def test_the_level_ground_is_merged(self):
-        """Level cells of one material are drawn as rectangles: the ground has fewer triangles than two per cell."""
+        """Level cells of one height are drawn as rectangles: the ground has fewer triangles than two per cell."""
         from island import ground
-        cols, role, kcell = ground.colours(self.t, self.t["paved"], self.t["stairm"])
-        V, *_ = ground.triangles(self.t, cols, role, kcell)
+        V, _cell = ground.triangles(self.t)
         cells = int((self.t["d_out"] < ground.RING).sum())
         self.assertLess(len(V), 0.92 * 2 * cells)
 

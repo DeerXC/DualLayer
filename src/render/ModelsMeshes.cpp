@@ -167,6 +167,75 @@ bool Models::CreateArtMap(const std::uint8_t* grey, UINT width, UINT height)
     return true;
 }
 
+void Models::SetGround(const GroundMap& ground)
+{
+    m_groundMap.Reset();
+    m_groundBuffer.Reset();
+    if (!m_device || !ground.Valid())
+    {
+        return;
+    }
+    // the kinds and the brushes: R8G8_UINT, read with Load as whole numbers. Never filtered: between kind 2 and kind 4 a
+    // filter would give 3, a kind that is not there; the shader weighs the four texels round a point itself.
+    D3D11_TEXTURE2D_DESC desc{};
+    desc.Width = static_cast<UINT>(ground.nx);
+    desc.Height = static_cast<UINT>(ground.nz);
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R8G8_UINT;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_IMMUTABLE;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    D3D11_SUBRESOURCE_DATA data{};
+    data.pSysMem = ground.texels.data();
+    data.SysMemPitch = 2u * static_cast<UINT>(ground.nx); // two bytes a texel; row 0 is the south row of the map (z0)
+    ComPtr<ID3D11Texture2D> texture;
+    HRESULT hr = m_device->CreateTexture2D(&desc, &data, &texture);
+    ComPtr<ID3D11ShaderResourceView> view;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateShaderResourceView(texture.Get(), nullptr, &view);
+    }
+    // the colours (linear, as the vertex colours are) and the numbers, once
+    GroundConstants constants{};
+    for (int moment = 0; moment < 2; ++moment)
+    {
+        for (int k = 0; k < kGroundColours; ++k)
+        {
+            const float* srgb = ground.colour[moment][k];
+            constants.colour[moment][k] =
+                XMFLOAT4(batch_detail::SrgbToLinear(srgb[0]), batch_detail::SrgbToLinear(srgb[1]),
+                         batch_detail::SrgbToLinear(srgb[2]), 0.0f);
+        }
+    }
+    constants.place = XMFLOAT4(ground.x0, ground.z0, 1.0f / ground.texel, ground.texel);
+    constants.size = XMFLOAT4(static_cast<float>(ground.nx), static_cast<float>(ground.nz), ground.blend, ground.brushWave);
+    constants.slow = XMFLOAT4(ground.greyFrom, ground.greyTo, ground.scrubSize, ground.scrubShare);
+    D3D11_BUFFER_DESC cb{};
+    cb.ByteWidth = sizeof(GroundConstants);
+    cb.Usage = D3D11_USAGE_IMMUTABLE;
+    cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    D3D11_SUBRESOURCE_DATA cbData{};
+    cbData.pSysMem = &constants;
+    ComPtr<ID3D11Buffer> buffer;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateBuffer(&cb, &cbData, &buffer);
+    }
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Models", "the map of the ground (%d x %d) could not be made (0x%08X)", ground.nx, ground.nz,
+                     static_cast<unsigned>(hr));
+        return;
+    }
+    SetDebugName(texture.Get(), "Models.Ground.Map");
+    SetDebugName(buffer.Get(), "Models.Ground.CB");
+    m_groundMap = view;
+    m_groundBuffer = buffer;
+    DL_LOG_INFO("Models", "map of the ground: %d x %d texels of %.2f m, %.1f MB", ground.nx, ground.nz,
+                static_cast<double>(ground.texel), static_cast<double>(ground.texels.size()) / (1024.0 * 1024.0));
+}
+
 // One baked mesh into an immutable vertex and index buffer. An empty mesh leaves `target` empty (not an error).
 bool Models::UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* vertexName, const char* indexName)
 {

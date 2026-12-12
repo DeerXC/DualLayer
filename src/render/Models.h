@@ -63,6 +63,7 @@
 #include "render/RainSettings.h"
 #include "render/ShadowMath.h"
 #include "render/SkinModel.h"
+#include "render/GroundMap.h"
 #include "render/Image.h"
 #include "render/StaticBatch.h"
 #include "render/TextureCache.h"
@@ -230,6 +231,12 @@ class Models
     /// and read as a value (linear, not sRGB), with mipmaps made on the GPU. An empty image (none, or it could not be
     /// read) leaves a white map: no occlusion. Call it after Init, again after a lost device.
     void SetArtMap(const Image& image);
+
+    /// The map of the kinds of ground (render/GroundMap.h, docs/DESIGN.md 7.13): its kinds and brushes as a texture of
+    /// two bytes a texel read as integers (t7), its colours and numbers as a constant buffer (b6); the terrain of the batch reads
+    /// them (shaders/models.hlsl GroundAlbedo). A town without one leaves neither. Call it after Init, again after a
+    /// lost device.
+    void SetGround(const GroundMap& ground);
 
     /// A material for SetMaterialModels: its base colour texture is read now (once per file: render/TextureCache.h;
     /// a missing file is logged and drawn white). Returns its number. Call it after Init, again after a lost device.
@@ -455,6 +462,8 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped
     bool CreateArtMap(const std::uint8_t* grey, UINT width, UINT height); // one byte a texel
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_groundMap; // t7 of the batch: the kinds of ground and brushes (none: no map)
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_groundBuffer;          // b6 of the batch: their colours and numbers
     TextureCache m_textures;                                     // the colour textures of materials, each file once
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_colourSampler; // s3: the colour textures, wrapped, anisotropic
     /// A material as drawn: what the file said and its texture.

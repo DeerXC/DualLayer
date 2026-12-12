@@ -50,3 +50,13 @@ ALBEDO = {
 
 # the one warm accent of each moment: lamp glass, lit windows and the lamps' light (6.2: lamp glass is the warmest thing in any view)
 ACCENT = {"A": "#FDCE7A", "B": "#F7B470"}
+
+# --- the colours of the kinds of ground in A (DESIGN 7.13, land.GROUND kinds), each fitted to both moments as a material is (tools/map/town/materials.py fit) and
+# written into the town file with the map of the kinds. grass_high is the grass high on the island (greyer, land.GREYER), scrub its patches (land.SCRUB).
+# Their values step evenly, so that each reads apart in B without colour (DESIGN 2.11): scrub, grass, earth, paving, from dark to light (luminance after the fit, A
+# 0.32, 0.52, 0.61, 0.67; B 0.23, 0.38, 0.45, 0.50; the scrub a large step under the grass: a smaller one did not show under the light of either moment). The earth of the paths outside the town (chosen 2026-12-12) is of A's ochre hue.
+GROUND = dict(
+    grass="#84894A", grass_high="#87876A", scrub="#425A2A",
+    rock="#9E8570", wall="#B0A38C", sand="#8C8075",
+    earth="#B8976E", paving="#C2A885", stair="#D6C7AB", quay="#CCB899",
+)

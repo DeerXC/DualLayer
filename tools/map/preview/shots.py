@@ -6,7 +6,7 @@ import time
 import numpy as np
 from PIL import Image
 
-from island import ground as G, mesh as M, spec, world
+from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
 from island.parts import church, lighthouse, looks, q1, q2, q4, underground
 from town.materials import THING_COLOURS, Materials
 from . import render
@@ -50,13 +50,26 @@ def look_parts(m, c, half, yaw, name):
             m.box(at, (su, sv, sw), yaw + pyaw, col, tilt=(0.0, -tilt) if tilt else None)
 
 
+def ground_colours(t, cell):
+    """The colour in A of each triangle of the ground, from the kind of the map (ground.kinds) at the middle of its cell: the game draws the kinds in its shader with
+    brush edges; the preview takes one colour a cell."""
+    names = L.GROUND['kinds']
+    rgb = np.array([[int(P.GROUND[n][i:i + 2], 16) / 255.0 for i in (1, 3, 5)] for n in names], np.float32)
+    kinds = G.kinds(t)
+    iy, ix = np.divmod(cell, T.NX)
+    s = L.GROUND['texel']
+    ky = np.clip(((iy + 0.5) * T.RES / s).astype(int), 0, kinds.shape[0] - 1); kx = np.clip(((ix + 0.5) * T.RES / s).astype(int), 0, kinds.shape[1] - 1)
+    return rgb[kinds[ky, kx]]
+
+
 def get_scene(t, blds, moment, state=None):
     """The rendered scene of one moment, with its shadow map (kept for the next picture). `state`: the state of the things drawn (None: not drawn)."""
     key = (moment, state)
     if key not in _scenes:
         sh = world.shared(t, blds)
-        cols, role, kcell = G.colours(t, sh.paved, sh.stairm)
-        V, C, _R, K, _cell = G.triangles(t, cols, role, kcell)
+        V, cell = G.triangles(t)
+        C = ground_colours(t, cell)
+        K = np.ones(len(V), np.float32)
         zero = np.zeros(len(V), np.float32)
         ov = world.objects(t, blds, moment, sh)
         parts = [ov[:5]] + ([thing_triangles(t, blds, moment, state)[:5]] if state is not None else [])

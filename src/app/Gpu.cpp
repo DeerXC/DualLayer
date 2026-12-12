@@ -216,6 +216,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         DL_LOG_ERROR("Gpu", "%s: the hand-made town is drawn without its occlusion", error.c_str());
     }
     models.SetArtMap(artMap);
+    models.SetGround(town.ground); // the colours of the ground (docs/DESIGN.md 7.13)
     if (materialTest)
     {
         AddMaterialTest(models, town);
