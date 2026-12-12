@@ -7,9 +7,10 @@ from shapely.geometry import LineString, Point
 from scipy.ndimage import gaussian_filter
 from shapely.ops import unary_union
 
-from .. import terrain as T, spec
+from .. import land as L, terrain as T, spec
 from ..geo import seeded
 from ..mesh import P
+from . import terraces
 
 def clear_of(t, blds):
     """Where nothing grows: the houses, the ways, the squares of the church and the lighthouse, the benches (a prepared shape)."""
@@ -28,6 +29,7 @@ def olives(mesh, t, seed, blds, spacing=3.4):
     terrace moved every olive after it, so a change of the ground anywhere moved them all (a crown was left in the air on the olive terraces)."""
     H = t['Hc']
     foot = clear_of(t, blds)
+    walls = terraces.near(t['terrace_walls'], L.TERRACE_WALL['olive'])          # nor in a wall of the terraces, nor against its face
     gy, gx = np.gradient(H, T.RES)
     slope = np.degrees(np.arctan(np.hypot(gx, gy)))
     for i, x in enumerate(np.arange(T.X0, T.X1, spacing)):
@@ -37,7 +39,7 @@ def olives(mesh, t, seed, blds, spacing=3.4):
             iy, ix = T.cell(px, py)
             if not (0 <= iy < T.NY and 0 <= ix < T.NX) or not t['terraced'][iy, ix] or slope[iy, ix] > 14 or t['lane'][iy, ix]:
                 continue
-            if foot.contains(Point(px, py)):
+            if foot.contains(Point(px, py)) or walls.contains(Point(px, py)):
                 continue
             z = float(H[iy, ix]); h = rng.uniform(2.4, 3.4)
             mesh.mark('olive', '%d %d' % (i, j), px, py, z)

@@ -111,9 +111,10 @@ class IslandTest(unittest.TestCase):
 
     def test_the_ground_has_no_crack(self):
         """Every edge of the ground's mesh is shared by two triangles, but those on the outline of the drawn cells: a crack between squares of two sizes, or a
-        vertex in the middle of another triangle's edge (a T-junction), leaves an edge used once inside the land."""
+        vertex in the middle of another triangle's edge (a T-junction), leaves an edge used once inside the land. Read on the grid before the vertices beside the walls
+        of the terraces are pulled into them (terraces.slide: the pull moves a vertex in plan and keeps its triangles)."""
         from island import ground
-        V, _cell = ground.triangles(self.t)
+        V, _cell = ground.triangles({k: v for k, v in self.t.items() if k != "slide"})
         q = np.rint((V[:, :, :2] - np.array([terrain.X0, terrain.Y0])) / terrain.RES).astype(np.int64)     # (i, j) of each corner on the grid
         n = terrain.NX * terrain.NY
         vid = q[:, :, 1] * terrain.NX + q[:, :, 0]

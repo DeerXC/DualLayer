@@ -249,10 +249,12 @@ def squares(t):
 
 
 def triangles(t):
-    """The ground as triangles for the cells within RING of land: (V, the first cell of the square that holds each triangle). Plain ground is drawn in larger squares."""
+    """The ground as triangles for the cells within RING of land: (V, the first cell of the square that holds each triangle). Plain ground is drawn in larger squares;
+    a vertex beside a wall of a terrace is moved in plan into the wall (t['slide'])."""
     H = t['Hc']
     sq, tris = squares(t)
     P = np.array([p for fan in tris for tri in fan for p in tri], np.int64).reshape(-1, 3, 2)     # (j, i) of each corner of each triangle
-    V = np.stack([T.X0 + P[..., 1] * T.RES, T.Y0 + P[..., 0] * T.RES, H[P[..., 0], P[..., 1]]], -1).astype(np.float32)
+    DX, DY = t.get('slide', (np.zeros(H.shape), np.zeros(H.shape)))         # the vertices pulled into the walls of the terraces (parts/terraces.slide)
+    V = np.stack([T.X0 + P[..., 1] * T.RES + DX[P[..., 0], P[..., 1]], T.Y0 + P[..., 0] * T.RES + DY[P[..., 0], P[..., 1]], H[P[..., 0], P[..., 1]]], -1).astype(np.float32)
     cell = np.repeat([j * T.NX + i for j, i, _s in sq], [len(fan) for fan in tris])
     return V, cell

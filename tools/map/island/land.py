@@ -92,7 +92,21 @@ TERRACES = [
     ([(-62, 15), (-56, 15), (-44, 17), (-38, 24), (-30, 36), (-38, 40), (-50, 31), (-60, 21)], 1.5),               # the vineyard under the cemetery
     ([(-8, 20), (-2, 26), (14, 27), (22, 22), (16, 16), (6, 24), (-4, 22)], 1.2),                                  # the keeper's gardens over the upper lane
 ]
-TERRACE = dict(above=3.0, blur=2.0, wall=0.35, lift=0.15, min_slope=0.05, fade=3.0)   # only over `above` m; the riser's width in plan; the tread's lift; fade in from the field's edge
+TERRACE = dict(above=3.0, blur=2.0, lift=0.15, fade=3.0)   # only over `above` m; the blur (cells) of the ground whose lines of equal height the steps follow; the tread's lift; fade in from the field's edge
+# the step from one tread to the next is a built dry-stone wall (DESIGN 7.13, 14 The ground step 5, parts/terraces.py), not a riser of the height field: its line is the step's
+# line of equal height. Metres. `front`, `back`: the face at its top and the back of the wall from that line (the ground's step lies between them: `slide`); `batter`: how far the face
+# leans back for a metre of height; `foot`: how far the face goes under the lower tread; `shade`: the shaded band at its foot; the cap is `cap` over the upper tread, `cap_thick` thick,
+# `overhang` past the face. A wall stands where the step, read at the point of the grid nearest to `tread` m to each side of its line (half a cell's diagonal and a little: a point
+# on that side), is at least `low` high (a ledge, DESIGN 7.4) and is still as the terraces left
+# it (within `uncut`: a way's cut or a house's eases the step into a slope, where a wall would stand on nothing), `way` from the edge of a way and `house` from a house; its line
+# is simplified within `simplify`, sampled every `every` m and kept in pieces of at least `length`.
+TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.1, cap_thick=0.14, overhang=0.05, low=0.45, way=1.0, house=0.5,
+                    tread=0.36, uncut=0.05, simplify=0.05, every=1.0, length=1.5,
+                    # the ground's vertices within `slide` m of a wall are pulled in plan to its face or its back, so the step of the ground lies inside the wall: the
+                    # grid of 0.5 m puts the step anywhere within 0.71 m of the line (a cell's diagonal); on a level tread the pull changes no height that is seen
+                    slide=0.75,
+                    olive=0.8,                    # an olive's trunk stands at least this far from the line of a wall (planting.olives): clear of its face and its cap
+                    tone=dict(face=0.9, cap=1.15, shade=0.7))     # of the stone colour (mesh.P): the face, the pale cap, the shaded foot
 # the hillside between gentle ground and cliff (too steep to walk or build on, too gentle to be a cliff) is stepped too, except beside a way
 STEEP_TERRACE = dict(lo=28.0, hi=56.0, rise=1.7, above=3.0, blur=2.0, grow=2.0, road_reach=3.5)
 

@@ -6,10 +6,11 @@ The ways, the squares and the buildings are cut into it afterwards (carve.py, wo
 """
 import numpy as np
 from scipy.interpolate import RBFInterpolator
-from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from shapely import contains_xy, distance, points
 from shapely.geometry import LineString, Polygon
 from skimage.draw import polygon as skpoly
+from skimage.measure import find_contours
 
 from . import land as L
 from .geo import chaikin
@@ -173,26 +174,36 @@ def rock(land, d_in, ways, ways_old):
 
 
 def terrace(H, mask, rise):
-    """Step the ground inside mask into terraces of `rise` metres: each tread is level, each riser is a wall TERRACE['wall'] m wide (in plan) at its outer edge."""
+    """Step the ground inside mask into terraces of `rise` metres: each tread is level, and the step from one to the next lies on a line of equal height of the
+    blurred ground, where a dry-stone wall is built (parts/terraces.py, DESIGN 7.13). (H, the lines of the steps: (points (N, 2) of x, y with the higher tread on the left, the rise).)"""
     c = L.TERRACE
     soft = gaussian_filter(H, c['blur'])
-    k = np.floor(soft / rise)
-    frac = soft / rise - k
-    gy, gx = np.gradient(soft, RES)
-    run = rise / np.maximum(np.hypot(gx, gy), c['min_slope'])         # the width of one terrace in plan
-    edge = np.clip((frac * run - (run - c['wall'])) / c['wall'], 0.0, 1.0)     # 0 on the tread, rising to 1 across the wall
-    stepped = (k + edge) * rise + c['lift']
+    stepped = np.floor(soft / rise) * rise + c['lift']
     w = gaussian_filter(mask.astype(float), c['fade']) * mask          # fade in from the edge of the field
-    return H * (1 - w) + np.where(mask, stepped, H) * w
+    lines = []
+    if mask.any():
+        for k in range(int(np.floor(soft[mask].min() / rise)) + 1, int(np.floor(soft[mask].max() / rise)) + 1):
+            for rc in find_contours(soft, k * rise, mask=mask):        # (row, col) of the grid; a step is where `stepped` changes, so on this line
+                if len(rc) < 2:
+                    continue
+                pts = np.stack([X0 + rc[:, 1] * RES, Y0 + rc[:, 0] * RES], 1)
+                a, b = pts[0], pts[min(4, len(pts) - 1)]
+                left = (a + b) / 2 + np.array([a[1] - b[1], b[0] - a[0]]) / max(np.hypot(*(b - a)), 1e-9) * RES
+                if map_coordinates(soft, [[(left[1] - Y0) / RES], [(left[0] - X0) / RES]], order=1)[0] < k * rise:     # the higher tread on the left
+                    pts = pts[::-1]
+                lines.append((pts, rise))
+    return H * (1 - w) + np.where(mask, stepped, H) * w, lines
 
 
 def terraced_slopes(H, land, ways):
-    """Stage 2, the terraces: the fields of land.TERRACES, then the hillside of a middling slope. (H, the mask of the terraced cells.)"""
+    """Stage 2, the terraces: the fields of land.TERRACES, then the hillside of a middling slope. (H, the mask of the terraced cells, the lines of their steps.)"""
     terraced = np.zeros(H.shape, bool)
+    steps = []
     for pts, rise in L.TERRACES:
         m = inside(Polygon(pts)) & land & (H > L.TERRACE['above'])
-        H = terrace(H, m, rise)
+        H, lines = terrace(H, m, rise)
         terraced |= m
+        steps += lines
     # The hillside is made into what a hill town is built on: ledges and cliffs, not a slope of 30 to 55 degrees. Where the base ground falls at a middling angle (too steep to walk or to
     # build on, too gentle to be a cliff) it is stepped into terraces (a level tread and a riser that is a wall), which leaves the cliffs and the gentle ground as they were.
     # (More than half of the land was in that middle before: it is what made the ground look like wax, and what the roads were cut across.)
@@ -203,9 +214,9 @@ def terraced_slopes(H, land, ways):
     middle = land & (sl > s['lo']) & (sl < s['hi']) & (soft > s['above']) & ~terraced
     middle = gaussian_filter(middle.astype(float), s['grow']) > 0.5
     middle &= ways >= s['road_reach']          # the ground beside a road is left as it was: a road that was laid on a smooth slope would run along the foot of a new cliff
-    H = terrace(H, middle & land, s['rise'])
+    H, lines = terrace(H, middle & land, s['rise'])
     terraced |= middle & land
-    return H, terraced
+    return H, terraced, steps + lines
 
 
 def sea_bed(H, land, d_out):
@@ -215,16 +226,17 @@ def sea_bed(H, land, d_out):
 
 
 def ground():
-    """The ground before any way is cut into it: H (heights), land, the coast polygon, the distances to the coast, the terrace mask."""
+    """The ground before any way is cut into it: H (heights), land, the coast polygon, the distances to the coast, the terrace mask, the lines of the terraces' steps,
+    and a copy of H that the ways and the houses do not cut (`uncut`: where the ground is still as the terraces left it)."""
     poly = coast_polygon()
     land = mask_from(poly)
     d_in = distance_transform_edt(land) * RES
     d_out = distance_transform_edt(~land) * RES
     ways = way_distance()
     H = rock(land, d_in, ways, way_distance(skip=L.WITH_SKELETON))
-    H, terraced = terraced_slopes(H, land, ways)
+    H, terraced, steps = terraced_slopes(H, land, ways)
     H = sea_bed(H, land, d_out)
-    return dict(H=H, Hc=H, land=land, poly=poly, d_in=d_in, d_out=d_out, terraced=terraced)
+    return dict(H=H, Hc=H, land=land, poly=poly, d_in=d_in, d_out=d_out, terraced=terraced, steps=steps, uncut=H.copy())
 
 
 # ---------------------------------------------------------------------------------------------------- levelling

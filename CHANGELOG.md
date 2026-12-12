@@ -106,6 +106,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Every find stands on what holds it: the floor of the plan under its place, or a floor it names (a roof, the mole, the upper hall, the crypt); no height in the table of finds; 49 finds moved, 21 by 0.3 m or more, and the hall shrine 0.35 m** (2026-12-12, DESIGN 7.10, `tools/map/island/finds.py` settle)
 - **A mesh that follows the ground: a restricted quadtree of squares merged within 2 cm on land and 0.3 m on the deep sea bed, edges stitched at their midpoints; no crack or T-junction (4,693 edges before), 66k triangles as before; a test that no edge inside the land is used once** (2026-12-12, DESIGN 14 The ground step 4, `island/ground.py`, `island/land.py` MESH)
 - **The cost measured with the window hidden: --perf LIST OUT, used by `tools/perf.ps1`, one run for every view, paced to the panel; GPU times and memory equal to those of the shown window** (2026-12-13, `src/main.cpp`, `tools/perf.ps1`, docs/BUILD.md)
+- **Terrace walls: the steps of the terraces built as dry-stone walls with a pale cap and a shaded foot, 363 m in 84 pieces, the ground's vertices of each step pulled into its wall; the capes' tiers stay rock** (2026-12-13, DESIGN 7.13, 14 The ground step 5, `island/parts/terraces.py`, `island/land.py` TERRACE_WALL)
 
 ## m1-models (done, 2026-11-17)
 
@@ -127,7 +128,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 | KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |
 | KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
-| KI-47 | The ground is about 66,000 triangles; each moment's batch about 128,000. The mesh is merged and crack-free (DESIGN 14 The ground step 4), but the ground is rough at 0.5 m: half the full-detail cells are cliffs and strata. | Measure again after The ground steps 5 and 6 take the risers and cliffs out of the height field. |
+| KI-47 | The ground is about 66,000 triangles; each moment's batch about 133,000. The mesh is merged and crack-free (DESIGN 14 The ground step 4), but the ground is rough at 0.5 m: half the full-detail cells are cliffs and strata. The terrace walls (step 5) keep the step in the height field under them and saved none. | Measure again after The ground step 6 takes the cliffs out of the height field. |
 | KI-49 | In A at the stall stair portal, Tab can put the body inside the fill of B: `PushOut` only moves a ball out of a surface it touches. | A test for a point inside a closed solid in the layer guard. |
 | KI-10 | A fall returns to the last place stood still, which may be just before a jump that keeps failing. | Decide from play. |
 | KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
