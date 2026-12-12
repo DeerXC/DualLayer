@@ -189,7 +189,7 @@ Not built yet: the trim sheet (colour by a first UV set, through the colour text
 
 ## Tests
 
-Each file in `tests/` is its own program; `tests/run_tests.ps1` builds them with MSVC and `tools/run_tests.py` with g++ from the command in each file's header. None needs a window or a GPU. `test_route.cpp` plays the island with a solver (walk, jump, clamber, switch) in stages (nothing done, each act done) with two bodies, the intended one and a maximal one, and reports any way round an act.
+Each file in `tests/` is its own program; `tests/run_tests.ps1` builds and runs them side by side with MSVC (one step a core, the slow route first) and `tools/run_tests.py` with g++ from the command in each file's header. None needs a window or a GPU. `test_route.cpp` plays the island with a solver (walk, jump, clamber, switch) in stages (nothing done, each act done) with two bodies, the intended one and a maximal one, and reports any way round an act.
 
 ## Debugging
 

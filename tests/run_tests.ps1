@@ -91,7 +91,7 @@ $tests = @(
     @{ Name = "things";    Sources = @("tests\test_things.cpp");                                                             Flags = @("/O2") },
     @{ Name = "slice";     Sources = @("tests\test_slice.cpp");                                                              Flags = @("/O2") },
     @{ Name = "walk";      Sources = @("tests\test_walk.cpp");                                                               Flags = @("/O2") },
-    @{ Name = "route";     Sources = @("tests\test_route.cpp");                                                              Flags = @("/O2") },
+    @{ Name = "route";     Sources = @("tests\test_route.cpp");                                                              Flags = @("/O2"); Slow = $true },
     @{ Name = "clamber";   Sources = @("tests\test_clamber.cpp");                                                            Flags = @("/O2") },
     @{ Name = "notebook";  Sources = @("tests\test_notebook.cpp");                                                           Flags = @("/O2") },
     @{ Name = "text";      Sources = @("tests\test_text.cpp");                                                               Flags = @("/WX") }
@@ -119,26 +119,105 @@ function Build-One($entry, [string]$exe)
     return $code
 }
 
+# ---- the tests, built and run side by side
+# WHY in parallel: one after the other the 33 tests took about 290 s, nearly all of it the compiler on one core. Each test is
+# its own program that reads files and writes none (data/town.dlt, the shaders), so they cannot disturb each other; each is
+# compiled into its own folder of objects (build\tests\NAME\), because two tests compile the same .cpp (Config.cpp) and one
+# folder would let them overwrite each other's object. A test is two steps, build then run; at most one step a logical core
+# runs at a time. The output of each step goes to a file of the test's folder and is printed in the order of the table
+# once all are done, so the report reads the same as before.
+$picked = @($tests | Where-Object {
+        ($Only.Count -eq 0 -or $Only -contains $_.Name) -and ($null -eq $selected -or $selected -contains $_.Name) })
+# a test marked Slow (route: about 150 s, half of all the others together) is started first, or the rest would wait for it
+$order = @($picked | Where-Object { $_.Slow }) + @($picked | Where-Object { -not $_.Slow })
+$cl = (Get-Command cl).Source
+$slots = [Math]::Max(1, [Environment]::ProcessorCount)
+$here_ = (Get-Location).Path
+$state = @{}       # name -> @{ Step = "wait" | "build" | "run" | "done"; Proc; BuildCode; RunCode }
+foreach ($t in $picked)
+{
+    foreach ($s in $t.Sources)
+    {
+        if (-not (Test-Path $s)) { Write-Host "missing source: $s" -ForegroundColor Red; exit 2 }
+    }
+    $dir = "build\tests\" + $t.Name
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $state[$t.Name] = @{ Step = "wait"; Proc = $null; BuildCode = $null; RunCode = $null; Dir = $dir }
+}
+function Start-Step($t, [string]$step)
+{
+    $st = $state[$t.Name]
+    $exe = "build\tests\test_" + $t.Name + ".exe"
+    if ($step -eq "build")
+    {
+        $args_ = @("/nologo", "/std:c++20", "/EHsc", "/W4") + @($t.Flags) + @("/I", "src", ("/Fo:" + $st.Dir + "\"), ("/Fe:" + $exe)) + @($t.Sources)
+        $st.Proc = Start-Process -FilePath $cl -ArgumentList $args_ -NoNewWindow -PassThru -WorkingDirectory $here_ `
+            -RedirectStandardOutput ($st.Dir + "\build.txt") -RedirectStandardError ($st.Dir + "\build_err.txt")
+    }
+    else
+    {
+        $st.Proc = Start-Process -FilePath (Resolve-Path $exe).Path -NoNewWindow -PassThru -WorkingDirectory $here_ `
+            -RedirectStandardOutput ($st.Dir + "\run.txt") -RedirectStandardError ($st.Dir + "\run_err.txt")
+    }
+    $null = $st.Proc.Handle   # WHY: a Process from Start-Process forgets its exit code unless its handle was taken while it ran
+    $st.Step = $step
+}
+while (@($state.Values | Where-Object { $_.Step -ne "done" }).Count -gt 0)
+{
+    foreach ($t in $picked)                                         # a step that ended: record it, and run the test that built
+    {
+        $st = $state[$t.Name]
+        if (($st.Step -eq "build" -or $st.Step -eq "run") -and $st.Proc.HasExited)
+        {
+            $st.Proc.WaitForExit()
+            $code = [int]$st.Proc.ExitCode
+            if ($st.Step -eq "build")
+            {
+                $st.BuildCode = $code
+                $st.Step = if ($code -eq 0) { "built" } else { "done" }
+            }
+            else
+            {
+                $st.RunCode = $code
+                $st.Step = "done"
+            }
+        }
+    }
+    $busy = @($state.Values | Where-Object { $_.Step -eq "build" -or $_.Step -eq "run" }).Count
+    foreach ($t in $order)                                          # free slots: a built test runs before a new one is built
+    {
+        if ($busy -ge $slots) { break }
+        if ($state[$t.Name].Step -eq "built") { Start-Step $t "run"; $busy++ }
+    }
+    foreach ($t in $order)
+    {
+        if ($busy -ge $slots) { break }
+        if ($state[$t.Name].Step -eq "wait") { Start-Step $t "build"; $busy++ }
+    }
+    Start-Sleep -Milliseconds 100
+}
+
 $ran = 0
 $failed = @()
 $firstCode = 0
-foreach ($t in $tests)
+foreach ($t in $picked)
 {
-    if ($Only.Count -gt 0 -and $Only -notcontains $t.Name) { continue }
-    if ($null -ne $selected -and $selected -notcontains $t.Name) { continue }
-    $exe = "build\tests\test_" + $t.Name + ".exe"
-    if (-not $Quiet) { Write-Host ("== test " + $t.Name) -ForegroundColor Cyan }
+    $st = $state[$t.Name]
     $ran++
-    $code = Build-One $t $exe
-    if ($code -ne 0)
+    if (-not $Quiet) { Write-Host ("== test " + $t.Name) -ForegroundColor Cyan }
+    $built = @(Get-Content ($st.Dir + "\build.txt"), ($st.Dir + "\build_err.txt") -Encoding UTF8 -ErrorAction SilentlyContinue)   # cl writes UTF-8 into a file
+    # quiet: a clean build says nothing (cl prints the names of its sources); a warning or an error is shown
+    $shown = if ($Quiet -and $st.BuildCode -eq 0) { @($built | Where-Object { "$_" -match "warning|error" }) } else { $built }
+    $shown | ForEach-Object { Write-Host "$_" }
+    if ($st.BuildCode -ne 0)
     {
         Write-Host ("test " + $t.Name + ": the build failed") -ForegroundColor Red
         $failed += $t.Name
-        if ($firstCode -eq 0) { $firstCode = $code }
+        if ($firstCode -eq 0) { $firstCode = $st.BuildCode }
         continue
     }
-    $out = & ".\$exe" 2>&1
-    $code = [int]$LASTEXITCODE
+    $out = @(Get-Content ($st.Dir + "\run.txt"), ($st.Dir + "\run_err.txt") -Encoding UTF8 -ErrorAction SilentlyContinue)   # cl writes UTF-8 into a file
+    $code = $st.RunCode
     if ($Quiet -and $code -eq 0)
     {
         $line = @($out | Where-Object { "$_" -match $verdict } | Select-Object -Last 1)
