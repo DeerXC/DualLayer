@@ -72,24 +72,35 @@ def floating(arrays, H, area):
     cen = tri.mean(axis=1)
     label = pieces(tri)
     label[solid] = -1                                  # a solid is what holds, never what is held
+    # WHY sorted: each piece looks only at the triangles whose box meets its own. Sorted by the box's west side, those lie in one run of the
+    # list, found by a binary search (no triangle is wider than `wide`), instead of a test of every triangle of the island for every piece.
+    by_x = np.argsort(lo[:, 0], kind='stable')
+    lo_x = lo[by_x, 0]
+    wide = float((hi[:, 0] - lo[:, 0]).max()) if len(tri) else 0.0
+    order = np.argsort(label, kind='stable')           # the triangles of each piece side by side
+    keys, first = np.unique(label[order], return_index=True)
     out = []
-    for k in np.unique(label[label >= 0]):
-        mine = label == k
-        c = cen[mine].mean(axis=0)
+    for k, start, end in zip(keys, first, list(first[1:]) + [len(order)]):
+        if k < 0:
+            continue
+        own = order[start:end]                         # the triangles of this piece
+        c = cen[own].mean(axis=0)
         if not (x0 <= c[0] <= x1 and y0 <= c[1] <= y1):
             continue
-        pts = np.vstack([tri[mine].reshape(-1, 3), cen[mine]])
+        pts = np.vstack([tri[own].reshape(-1, 3), cen[own]])
         low = pts[pts[:, 2].argmin()]
         if low[2] < spec.WATER_Z + 0.05:
             continue                                   # in the water
-        ground = np.array([T.height_at(H, px, py) for px, py, _ in pts[:: max(1, len(pts) // 24)]])
-        if (pts[:: max(1, len(pts) // 24), 2] - ground <= REACH).any():
+        some = pts[:: max(1, len(pts) // 24)]
+        if (some[:, 2] - T.sample(H, some[:, 0], some[:, 1]) <= REACH).any():
             continue                                   # on the ground (or in it)
         plo, phi = pts.min(axis=0) - REACH, pts.max(axis=0) + REACH
-        other = (~mine) & (hi >= plo).all(axis=1) & (lo <= phi).all(axis=1)
+        near_x = by_x[np.searchsorted(lo_x, plo[0] - wide):np.searchsorted(lo_x, phi[0], side='right')]
+        near_x = near_x[(hi[near_x] >= plo).all(axis=1) & (lo[near_x] <= phi).all(axis=1)]
+        other = np.sort(near_x[label[near_x] != k])    # in the order of the list, as before
         A, B, C = tri[other, 0], tri[other, 1], tri[other, 2]
-        if len(A) and (min(distance_to(p, A, B, C).min() for p in pts) <= REACH
-                       or any(crosses(t[i], t[(i + 1) % 3], A, B, C) for t in tri[mine] for i in range(3))):
+        if len(A) and (any(distance_to(p, A, B, C).min() <= REACH for p in pts)     # stops at the first point that touches
+                       or any(crosses(t[i], t[(i + 1) % 3], A, B, C) for t in tri[own] for i in range(3))):
             continue
-        out.append((float(low[0]), float(low[1]), float(low[2]), int(mine.sum())))
+        out.append((float(low[0]), float(low[1]), float(low[2]), len(own)))
     return out

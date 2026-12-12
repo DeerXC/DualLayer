@@ -238,9 +238,9 @@ def cmd_check(args):
     lines, bad = checks.report(results)
     print("\n".join(lines))
     row("island", ["%s %s" % (n, d) for n, ok, d in results if not ok and n not in checks.KNOWN_OPEN], len(results),
-        "the paper gate of DESIGN 7.10; %d open (DESIGN 14); %s" % (sum(1 for _, ok, _d in results if not ok) - bad, info["coverage"]))
+        "the paper gate of DESIGN 7.10; %d known open; %s" % (sum(1 for _, ok, _d in results if not ok) - bad, info["coverage"]))
     from plan import checks as plan_checks, harbour as plan_harbour
-    pres, pinfo = plan_checks.run(plan_harbour.slice_plan())
+    pres, pinfo = plan_checks.run(plan_harbour.slice_plan((t, blds)))
     row("slice plan", ["%s %s" % (n_, d_) for n_, ok, d_ in pres if not ok], len(pres),
         "the paper plan of the harbour and the market (docs/DESIGN.md 7.12): %d things to find, %d loops" % (pinfo["harbour: things to find"] + pinfo["market: things to find"], pinfo["loops"]))
     bad_lint = lint_.lint(LINTED)

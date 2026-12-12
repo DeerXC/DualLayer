@@ -48,8 +48,9 @@ def ramp_z(b, u0, u1, v0, v1, z0, z1):
     return ([tuple(f.pt(0.5 * (u0 + u1), v0)), tuple(f.pt(0.5 * (u0 + u1), v1))], [z0, z1])
 
 
-def slice_plan():
-    """The plan of the slice, made from the numbers and shapes of the game."""
+def slice_plan(made=None):
+    """The plan of the slice, made from the numbers and shapes of the game. `made`: the island and its buildings of world.build_world, when the caller
+    has them already (dlmap check), so the island is not built twice."""
     blds = lots.named_buildings()
     tag = {b['tag']: b for b in blds if b.get('tag')}
     kind = {}
@@ -209,7 +210,7 @@ def slice_plan():
             Act('crew list', 'office_g', 'take the crew list of the Alba from the desk (Q1)'),
             Act('gate', 'quay_w', 'give the crew list to the lock keeper; he opens the gate himself (Q1)', ('crew list',), 'Q1'),
             Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair (Q2)", answers='Q2')]
-    island, _blds = world.build_world()                                       # the church district reads the ways and the tunnel of the built island
+    island, _blds = made or world.build_world()                               # the church district reads the ways and the tunnel of the built island
     cp, ce = church_platforms(island)
     P += cp; E += ce
     acts += church_acts()
