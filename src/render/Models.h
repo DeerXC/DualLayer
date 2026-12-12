@@ -321,6 +321,15 @@ class Models
     bool UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* vertexName, const char* indexName);
     bool CreateGpuMesh(Shape shape, const MeshData& data);
     bool CreateStates();
+    /// A texture of `format` that one pass draws into and a later pass reads: the texture, its render-target view and
+    /// its shader view, both of the whole texture. The HRESULT of the first call that fails (the caller logs it).
+    HRESULT CreateColorTarget(UINT width, UINT height, DXGI_FORMAT format,
+                              Microsoft::WRL::ComPtr<ID3D11Texture2D>& texture,
+                              Microsoft::WRL::ComPtr<ID3D11RenderTargetView>& renderView,
+                              Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& shaderView) const;
+    /// One triangle over the bound target, drawn with `pixelShader` (the sky, the rain rings, the ripple, the bloom
+    /// and the grade). The caller sets the targets, the viewport, the blend and what the shader reads.
+    void DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pixelShader);
     bool CreateShadowMap(int size);
     void ReleaseShadowMap();
     void DrawObject(ID3D11DeviceContext* context, const scene::SceneObject& object, int& drawCounter);

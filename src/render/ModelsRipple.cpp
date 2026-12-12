@@ -63,28 +63,14 @@ bool Models::EnsureLayerTargets(UINT width, UINT height)
     {
         LayerTarget& target = fresh[i];
         // colour: the float picture before the grade (kPictureFormat); the last pass grades the two put together
-        D3D11_TEXTURE2D_DESC desc{};
-        desc.Width = width;
-        desc.Height = height;
-        desc.MipLevels = 1;
-        desc.ArraySize = 1;
-        desc.Format = kPictureFormat;
-        desc.SampleDesc.Count = 1;
-        desc.Usage = D3D11_USAGE_DEFAULT;
-        desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-        HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &target.color);
-        if (SUCCEEDED(hr))
-        {
-            hr = m_device->CreateRenderTargetView(target.color.Get(), nullptr, &target.renderView);
-        }
-        if (SUCCEEDED(hr))
-        {
-            hr = m_device->CreateShaderResourceView(target.color.Get(), nullptr, &target.shaderView);
-        }
+        HRESULT hr =
+            CreateColorTarget(width, height, kPictureFormat, target.color, target.renderView, target.shaderView);
         if (SUCCEEDED(hr))
         {
             // the same depth as Device (D32_FLOAT, docs/CONVENTIONS.md), typeless so that the halos and the rain can
-            // read it
+            // read it; the size and the rest of the description are those of the colour
+            D3D11_TEXTURE2D_DESC desc{};
+            target.color->GetDesc(&desc);
             desc.Format = DXGI_FORMAT_R32_TYPELESS;
             desc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
             hr = m_device->CreateTexture2D(&desc, nullptr, &target.depth);
@@ -193,20 +179,14 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     std::memcpy(mapped.pData, &ripple, sizeof(ripple));
     context->Unmap(m_rippleBuffer.Get(), 0);
 
-    context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
-    context->RSSetState(m_noCullState.Get());
-    context->IASetInputLayout(nullptr); // the vertex shader makes its own positions from SV_VertexID
-    context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    context->VSSetShader(m_rippleVertexShader.Get(), nullptr, 0);
-    context->PSSetShader(m_ripplePixelShader.Get(), nullptr, 0);
     ID3D11Buffer* constants[1] = {m_rippleBuffer.Get()};
     context->PSSetConstantBuffers(0, 1, constants);
     ID3D11ShaderResourceView* pictures[2] = {m_targets[0].shaderView.Get(), m_targets[1].shaderView.Get()};
     context->PSSetShaderResources(0, 2, pictures);
     ID3D11SamplerState* sampler = m_sampler.Get();
     context->PSSetSamplers(0, 1, &sampler);
-    context->Draw(3, 0);
+    DrawFullScreen(context, m_ripplePixelShader.Get());
 
     // the pictures must not stay bound: next frame they are drawn into again
     ID3D11ShaderResourceView* none[2] = {};

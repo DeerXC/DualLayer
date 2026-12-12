@@ -367,12 +367,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
 // layer, never to the local lantern patch.
 void Models::DrawSky(ID3D11DeviceContext* context)
 {
-    context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
-    context->RSSetState(m_noCullState.Get());
-    context->IASetInputLayout(nullptr);
-    context->VSSetShader(m_rippleVertexShader.Get(), nullptr, 0); // SV_VertexID fullscreen triangle
-    context->PSSetShader(m_skyPixelShader.Get(), nullptr, 0);
-    context->Draw(3, 0);
+    DrawFullScreen(context, m_skyPixelShader.Get());
     ++m_drawCalls;
     BindScenePipeline(context);
 }

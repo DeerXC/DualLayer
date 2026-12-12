@@ -57,24 +57,8 @@ bool Models::EnsurePicture(UINT width, UINT height)
         return true;
     }
     LayerTarget fresh;
-    D3D11_TEXTURE2D_DESC desc{};
-    desc.Width = width;
-    desc.Height = height;
-    desc.MipLevels = 1;
-    desc.ArraySize = 1;
-    desc.Format = kPictureFormat;
-    desc.SampleDesc.Count = 1;
-    desc.Usage = D3D11_USAGE_DEFAULT;
-    desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-    HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &fresh.color);
-    if (SUCCEEDED(hr))
-    {
-        hr = m_device->CreateRenderTargetView(fresh.color.Get(), nullptr, &fresh.renderView);
-    }
-    if (SUCCEEDED(hr))
-    {
-        hr = m_device->CreateShaderResourceView(fresh.color.Get(), nullptr, &fresh.shaderView);
-    }
+    const HRESULT hr =
+        CreateColorTarget(width, height, kPictureFormat, fresh.color, fresh.renderView, fresh.shaderView);
     if (FAILED(hr))
     {
         DL_LOG_ERROR("Models", "the picture before the grade (%u x %u) could not be made (0x%08X)", width, height,
@@ -111,24 +95,8 @@ bool Models::EnsureBloomLevels(UINT width, UINT height)
         BloomLevel& level = fresh[i];
         level.width = w;
         level.height = h;
-        D3D11_TEXTURE2D_DESC desc{};
-        desc.Width = w;
-        desc.Height = h;
-        desc.MipLevels = 1;
-        desc.ArraySize = 1;
-        desc.Format = DXGI_FORMAT_R11G11B10_FLOAT;
-        desc.SampleDesc.Count = 1;
-        desc.Usage = D3D11_USAGE_DEFAULT;
-        desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-        HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &level.color);
-        if (SUCCEEDED(hr))
-        {
-            hr = m_device->CreateRenderTargetView(level.color.Get(), nullptr, &level.renderView);
-        }
-        if (SUCCEEDED(hr))
-        {
-            hr = m_device->CreateShaderResourceView(level.color.Get(), nullptr, &level.shaderView);
-        }
+        const HRESULT hr =
+            CreateColorTarget(w, h, DXGI_FORMAT_R11G11B10_FLOAT, level.color, level.renderView, level.shaderView);
         if (FAILED(hr))
         {
             DL_LOG_ERROR("Models", "the levels of the bloom (%u x %u) could not be made (0x%08X): no bloom", width,
@@ -168,11 +136,6 @@ bool Models::DrawBloom(ID3D11DeviceContext* context)
         return false;
     }
 
-    context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
-    context->RSSetState(m_noCullState.Get());
-    context->IASetInputLayout(nullptr); // one triangle over the target from SV_VertexID (ripple.hlsl VSMain)
-    context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    context->VSSetShader(m_rippleVertexShader.Get(), nullptr, 0);
     ID3D11Buffer* constantBuffers[1] = {m_bloomBuffer.Get()};
     context->PSSetConstantBuffers(1, 1, constantBuffers);
     ID3D11SamplerState* sampler = m_sampler.Get();
@@ -192,8 +155,7 @@ bool Models::DrawBloom(ID3D11DeviceContext* context)
         context->RSSetViewports(1, &viewport);
         ID3D11ShaderResourceView* sources[2] = {picture, level};
         context->PSSetShaderResources(0, 2, sources);
-        context->PSSetShader(shader, nullptr, 0);
-        context->Draw(3, 0);
+        DrawFullScreen(context, shader);
     };
     // down: what glows into half the picture, then each level into the next, written whole (no blending)
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
@@ -229,13 +191,7 @@ void Models::DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* scr
     // the picture is read, so it must not stay bound as the target; the screen has no depth test here
     context->OMSetRenderTargets(1, &screen, nullptr);
     context->RSSetViewports(1, &viewport);
-    context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
-    context->RSSetState(m_noCullState.Get());
-    context->IASetInputLayout(nullptr); // one triangle over the screen from SV_VertexID (ripple.hlsl VSMain)
-    context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    context->VSSetShader(m_rippleVertexShader.Get(), nullptr, 0);
-    context->PSSetShader(m_gradePixelShader.Get(), nullptr, 0);
     ID3D11Buffer* constants[2] = {m_gradeBuffer.Get(), m_bloomBuffer.Get()};
     context->PSSetConstantBuffers(0, 2, constants);
     ID3D11SamplerState* sampler = m_sampler.Get();
@@ -244,7 +200,7 @@ void Models::DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* scr
     ID3D11ShaderResourceView* sources[2] = {m_picture.shaderView.Get(),
                                             bloom ? m_bloomLevels[0].shaderView.Get() : nullptr};
     context->PSSetShaderResources(0, 2, sources);
-    context->Draw(3, 0);
+    DrawFullScreen(context, m_gradePixelShader.Get());
     // the picture and the level are drawn into again next frame: they must not stay bound for reading
     ID3D11ShaderResourceView* none[2] = {};
     context->PSSetShaderResources(0, 2, none);

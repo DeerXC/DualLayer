@@ -207,17 +207,11 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
             ID3D11RenderTargetView* colour = target.Get();
             context->OMSetRenderTargets(1, &colour, nullptr);
             context->OMSetBlendState(m_rainBlend.Get(), nullptr, 0xffffffff);
-            context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
-            context->RSSetState(m_noCullState.Get());
-            context->IASetInputLayout(nullptr); // the vertex shader makes its positions from SV_VertexID
-            context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-            context->VSSetShader(m_rippleVertexShader.Get(), nullptr, 0);
-            context->PSSetShader(m_rainPixelShader.Get(), nullptr, 0);
             ID3D11Buffer* ringConstants = m_rainBuffer.Get();
             context->PSSetConstantBuffers(
                 3, 1, &ringConstants); // b0 to b2 stay as the scene left them: the frame, the shadow
             context->PSSetShaderResources(1, 1, &depthRead); // t0 is the shadow map of the scene: left alone
-            context->Draw(3, 0);
+            DrawFullScreen(context, m_rainPixelShader.Get());
             ID3D11ShaderResourceView* none[1] = {}; // the depth must not stay bound for reading: it is written again
             context->PSSetShaderResources(1, 1, none);
             context->OMSetRenderTargets(1, &colour, depthView.Get());

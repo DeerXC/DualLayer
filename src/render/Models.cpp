@@ -365,6 +365,47 @@ bool Models::CreateStates()
     return true;
 }
 
+// Why one function: the picture of the frame, the levels of the bloom and the two pictures of the ripple are all made
+// the same way; written once, they cannot drift apart (a missing bind flag would fail only at the pass that reads).
+HRESULT Models::CreateColorTarget(UINT width, UINT height, DXGI_FORMAT format, ComPtr<ID3D11Texture2D>& texture,
+                                  ComPtr<ID3D11RenderTargetView>& renderView,
+                                  ComPtr<ID3D11ShaderResourceView>& shaderView) const
+{
+    D3D11_TEXTURE2D_DESC desc{};
+    desc.Width = width;
+    desc.Height = height;
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = format;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &texture);
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateRenderTargetView(texture.Get(), nullptr, &renderView);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateShaderResourceView(texture.Get(), nullptr, &shaderView);
+    }
+    return hr;
+}
+
+// Why one function: five passes draw one triangle over the target with the same state (no depth, no culling, no vertex
+// buffer, ripple.hlsl VSMain); only the pixel shader and what it reads differ. Nothing is saved or put back: the
+// StateGuard of Draw restores the state of the caller, and the passes after a full-screen one bind their own.
+void Models::DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pixelShader)
+{
+    context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
+    context->RSSetState(m_noCullState.Get()); // its winding can never make the triangle disappear
+    context->IASetInputLayout(nullptr);       // the vertex shader makes the three corners from SV_VertexID
+    context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    context->VSSetShader(m_rippleVertexShader.Get(), nullptr, 0);
+    context->PSSetShader(pixelShader, nullptr, 0);
+    context->Draw(3, 0);
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // the ripple
 // ---------------------------------------------------------------------------------------------------------------------
