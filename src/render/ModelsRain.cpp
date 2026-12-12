@@ -195,7 +195,7 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
         }
     }
 
-    // ---- the rings on the ground: a pass over the depth, as the ink lines are
+    // ---- the rings on the ground: a pass over the depth
     if (ringsReady && depthRead != nullptr)
     {
         const RainRingConstants constants = MakeRainRings(m_rain, layer, plain, rv);

@@ -34,18 +34,14 @@
 //            light every surface, the sum is bent by a soft shoulder, and the halos (kMatHalo objects) are added over
 //            the lit lamps. All of it is set by LightingSettings ([lighting] in the config); a shadow map that cannot
 //            be made switches the shadows off and the rest goes on.
-// Lines:     over everything opaque of a picture and under its water, DrawLines lays the ink of the look
-//            (docs/DESIGN.md 6.10): one full-screen pass that reads the depth buffer of the picture (shaders/lines.hlsl
-//            and lines.hlsli), set by LineSettings ([lines] in the config). The plain view (key L) has none. A pass
-//            that cannot be made is not an error: the log says so and the picture has no lines.
 // Rain:      B has the last drops of a passing shower and A has none (docs/DESIGN.md 6.11): after everything else of the picture of B,
 //            DrawRain draws the drops (thousands of quads that live in the world, depth tested:
 //            shaders/rain_drops.hlsl) and small rings on the ground (a pass over the depth: shaders/rain.hlsl), set by
 //            RainSettings ([rain] in the config); the stone of B is wet, its sky overcast and its fog thicker (the
 //            registers styleMore.z and .w of cbuffer Frame). The plain view (key L) has none. A pass that cannot be
 //            made is not an error: the log says so.
-// Timer:     a GpuTimer (render/GpuTimer.h), when one is given, measures the shadow pass, the scene, the lines, the
-//            rain and the HUD.
+// Timer:     a GpuTimer (render/GpuTimer.h), when one is given, measures the shadow pass, the scene, the rain and
+//            the HUD.
 // Keys:      app/TownSession.cpp reads the keyboard (app/Input.h; the focus rules live there) and calls
 //            ToggleWireframe / CycleDetail / ToggleLayer.
 // Threading: main thread only.
@@ -57,7 +53,6 @@
 #include "render/LayerRipple.h"
 #include "render/LightingSettings.h"
 #include "render/Lights.h"
-#include "render/LineSettings.h"
 #include "render/Material.h"
 #include "render/MeshData.h"
 #include "render/RainSettings.h"
@@ -119,8 +114,7 @@ class Models
     void LoadThemes(const Config& config);
 
     /// Reads [lighting] from the config (render/LightingSettings.h) and applies it: the shadow map is made again when
-    /// its size changed. [lines] (render/LineSettings.h) is read with it. Call it after Init and again when F5 reloads
-    /// the config.
+    /// its size changed. Call it after Init and again when F5 reloads the config.
     void LoadLighting(const Config& config);
     /// F5: compiles every shader of shaders/ again and uses the new ones. All or nothing: when one does not compile,
     /// the log has the compiler's message, every old shader stays and the result is false.
@@ -328,7 +322,7 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderView;
         Microsoft::WRL::ComPtr<ID3D11Texture2D> depth;
         Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthView;
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> depthShaderView; ///< the depth as a texture (the ink lines)
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> depthShaderView; ///< the depth as a texture (halos, rain)
     };
 
     bool CreateMeshes(int segments);
@@ -354,13 +348,8 @@ class Models
     /// bloom of DrawBloom when `bloom`.
     void DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* screen, const D3D11_VIEWPORT& viewport,
                    bool bloom);
-    bool CreateLineResources();
-    /// The ink lines of the look over the picture that is bound (render target and depth buffer), for the moment
-    /// `layer`. The depth buffer must be a typeless depth texture that can be read (Device.cpp and EnsureLayerTargets
-    /// make them so). Nothing is drawn and nothing is changed when the lines are off, in the plain view, or when the
-    /// depth cannot be read; the bound state is put back like BindScenePipeline leaves it.
-    void DrawLines(ID3D11DeviceContext* context, int layer, const DirectX::XMMATRIX& projection);
-    /// The shader view of a depth texture of a picture (nullptr when it cannot be read in a shader).
+    /// The shader view of a depth texture of a picture (nullptr when it cannot be read in a shader). The depth buffer
+    /// must be a typeless depth texture that can be read (Device.cpp and EnsureLayerTargets make them so).
     ID3D11ShaderResourceView* DepthViewOf(ID3D11Resource* depth);
     /// Copies the picture that is bound and its depth for the water to reflect (shaders/reflect.hlsli) and binds the
     /// copies to t3 and t4 (s1 the sampler). The bound picture is read as it is, so this comes after everything opaque
@@ -432,7 +421,6 @@ class Models
     std::vector<const scene::SceneObject*> m_halos;               // the halos of a frame (reused)
     // ---- light
     LightingSettings m_lighting;
-    LineSettings m_lines;
     RainSettings m_rain;
     GpuTimer* m_timer = nullptr;           // BORROWED: see SetTimer
     std::vector<PointLight> m_fixedLamps;  // the lamps of the town
@@ -523,14 +511,10 @@ class Models
     bool m_wireframe = false;
     float m_time = 0.0f; // seconds since the start (always runs): the waves of the water
 
-    // ---- the ink lines
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_linePixelShader;
-    Microsoft::WRL::ComPtr<ID3D11Buffer> m_lineBuffer;
-    Microsoft::WRL::ComPtr<ID3D11BlendState> m_lineBlend; // result = source.rgb + picture * (1 - source.a)
+    // ---- the depth of the screen read in a shader (DepthViewOf: the halos and the rain)
     Microsoft::WRL::ComPtr<ID3D11Resource> m_screenDepth; // the depth texture that m_screenDepthView belongs to
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_screenDepthView;
-    bool m_lineDepthWarned = false; // the log says once that the depth cannot be read
-    bool m_haloDepthWarned = false; // ... and for the halos
+    bool m_haloDepthWarned = false; // the log says once that the depth cannot be read for the halos
     // ---- the copies of the picture and its depth that the water reflects (CopyForReflection)
     Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectColour;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectColourView;

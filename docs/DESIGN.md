@@ -622,13 +622,12 @@ Decided points live in their sections; this list holds only what is still to dec
 
 **The look, in this order** (each point a step of its own, judged on a picture of the game before it is built):
 
-1. **The ink-line code goes** (6.10): `[lines]` and its pass, off.
-2. **The night sky:** the stars and the Milky Way are not dimmed near the moon, so B has three bright things at once; how they share the night, on a picture.
-3. **Far softness and a fine grain** over the picture, each measured on the tested laptop.
-4. **The lantern in A** does not yet read as a small warm spark (6.7).
-5. **The switch effect:** played, the ripple feels abrupt and ordinary, though it is seen a hundred times. Ideas: a sphere growing in the world from the lantern, the twelve years seen at its front, a flare of the flame, a short sound; the sweep of the ending (5.4) is the same effect larger.
-6. **The traveller** (6.7): its clothes with the author, then its face, hair, outline and motion on a picture.
-7. **The framed shots** (3.7), after the map is finished (the code is built with the ending of Q1): which overlooks and landmarks get one, chosen place by place on a picture. The pale low town at the bottom of the cliff view belongs to that shot.
+1. **The night sky:** the stars and the Milky Way are not dimmed near the moon, so B has three bright things at once; how they share the night, on a picture.
+2. **Far softness and a fine grain** over the picture, each measured on the tested laptop.
+3. **The lantern in A** does not yet read as a small warm spark (6.7).
+4. **The switch effect:** played, the ripple feels abrupt and ordinary, though it is seen a hundred times. Ideas: a sphere growing in the world from the lantern, the twelve years seen at its front, a flare of the flame, a short sound; the sweep of the ending (5.4) is the same effect larger.
+5. **The traveller** (6.7): its clothes with the author, then its face, hair, outline and motion on a picture.
+6. **The framed shots** (3.7), after the map is finished (the code is built with the ending of Q1): which overlooks and landmarks get one, chosen place by place on a picture. The pale low town at the bottom of the cliff view belongs to that shot.
 
 Left of the look and measured, not yet a step: the cliff view of A keeps the horizon at L* 82 with the sun in frame, above the key frame; the cost of each effect on the tested laptop.
 

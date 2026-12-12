@@ -110,6 +110,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Cliffs as rock faces of their own: 26 cliffs built from lines of equal height in beds of 1.1 m with a set-back seam, sharing every vertex with the ground; the strata leave the height field** (2026-12-13, DESIGN 7.13, 14 The ground step 6, `island/parts/cliffs.py`, `island/land.py` CLIFF; closes KI-47: the ground 60.8k triangles and the faces 14.6k, measured at +0.03 to +0.05 ms of GPU, and 7.13 holds the count not a goal)
 - **Plinths: the houses of the plan no longer cut the ground round them and stand on a stone plinth of 0.6 m all round, the 9 over a drop of more than 2.5 m on a foot of rock in beds; a check that every plinth meets the ground** (2026-12-13, DESIGN 7.13, 14 The ground step 7, `island/parts/houses.py` plinth_line, `island/land.py` PLINTH)
 - **A lost device recovers again: every GPU object of the renderer is released before the device is made again, Draw puts back the ground's slots t7 and b6, a failed resize makes the device again; the game check presses F9 (`--reset-key`)** (2026-12-13, ARCHITECTURE Device recovery, `tools/check.ps1`)
+- **The ink-line pass removed: its shaders, settings, pass, timer slot and tests; the depth view stays for the halos and the rain; the pictures equal pixel for pixel** (2026-12-13, DESIGN 6.10)
 
 ## m1-models (done, 2026-11-17)
 

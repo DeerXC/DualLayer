@@ -14,7 +14,7 @@
 # WHY one hidden run: a game started per view showed its window and took the screen and the focus (and the author's keys
 #   moved the view) for the whole measure. With --perf the window is never shown. A hidden window's Present does not wait
 #   for the panel, so --perf waits for it itself (TownSession::SetMeasure): the GPU is loaded as in a shown window, and
-#   its times compare with the lines of build/perf.log written before --perf (same views, same columns; the GPU memory is
+#   its times compare with the lines of build/perf.log written before --perf (same views and columns, but for the lines column of the ink lines before 2026-12-13; the GPU memory is
 #   the same counter, read by the game instead of by this script).
 param(
     [switch]$Build,
@@ -118,7 +118,6 @@ function Measure-View([string]$name, [string]$layer)
         Gpu = & $num 'gpu (\d+\.\d+) ms'
         Shadow = & $num 'shadow (\d+\.\d+)'
         Scene = & $num 'scene (\d+\.\d+)'
-        Lines = & $num 'lines (\d+\.\d+)'
         Water = & $num 'water (\d+\.\d+)'
         Post = & $num 'post (\d+\.\d+)'
         Draws = & $num '(\d+) draws'
@@ -137,7 +136,7 @@ foreach ($view in $views)
         if (-not $r) { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $layer) -ForegroundColor Red; continue }
         $rows += [pscustomobject]@{
             View = $view.Name; Layer = $layer
-            "GPU ms" = $r.Gpu; Shadow = $r.Shadow; Lines = $r.Lines; Water = $r.Water; Post = $r.Post
+            "GPU ms" = $r.Gpu; Shadow = $r.Shadow; Water = $r.Water; Post = $r.Post
             Draws = $r.Draws; Triangles = $r.Triangles
             "GPU MB" = if ($null -ne $r.GpuMB) { [math]::Round($r.GpuMB) } else { "n/a" }
             "Private MB" = [math]::Round($r.PrivateMB)

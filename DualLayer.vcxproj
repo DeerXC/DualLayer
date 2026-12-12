@@ -96,7 +96,6 @@
     <ClCompile Include="src\render\Image.cpp" />
     <ClCompile Include="src\render\MeshData.cpp" />
     <ClCompile Include="src\render\Models.cpp" />
-    <ClCompile Include="src\render\ModelsLines.cpp" />
     <ClCompile Include="src\render\ModelsMeshes.cpp" />
     <ClCompile Include="src\render\ModelsRain.cpp" />
     <ClCompile Include="src\render\ModelsPost.cpp" />
@@ -138,7 +137,6 @@
     <ClInclude Include="src\render\LightingSettings.h" />
     <ClInclude Include="src\render\BloomSettings.h" />
     <ClInclude Include="src\render\Grade.h" />
-    <ClInclude Include="src\render\LineSettings.h" />
     <ClInclude Include="src\render\Lights.h" />
     <ClInclude Include="src\render\MapView.h" />
     <ClInclude Include="src\render\MeshData.h" />
@@ -192,9 +190,6 @@
     <!-- shaders are compiled at run time by the game (hot reload comes later): VS must NOT compile them -->
     <None Include="shaders\common.hlsli" />
     <None Include="shaders\lighting.hlsli" />
-    <None Include="shaders\lines.hlsl" />
-    <None Include="shaders\lines.hlsli" />
-    <None Include="shaders\lines_blend.hlsli" />
     <None Include="shaders\models.hlsl" />
     <None Include="shaders\overlay.hlsl" />
     <None Include="shaders\frame.hlsli" />

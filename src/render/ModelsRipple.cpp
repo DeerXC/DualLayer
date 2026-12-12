@@ -83,7 +83,8 @@ bool Models::EnsureLayerTargets(UINT width, UINT height)
         }
         if (SUCCEEDED(hr))
         {
-            // the same depth as Device (D32_FLOAT, docs/CONVENTIONS.md), typeless so that the ink lines can read it
+            // the same depth as Device (D32_FLOAT, docs/CONVENTIONS.md), typeless so that the halos and the rain can
+            // read it
             desc.Format = DXGI_FORMAT_R32_TYPELESS;
             desc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
             hr = m_device->CreateTexture2D(&desc, nullptr, &target.depth);

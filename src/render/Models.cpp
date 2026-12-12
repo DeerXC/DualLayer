@@ -35,14 +35,13 @@ bool Models::Init(ID3D11Device* device, int segments)
     m_segments = std::clamp(segments, 6, 128);
     m_themes = DefaultThemes();      // LoadThemes may change them from the config afterwards
     m_lighting = LightingSettings{}; // LoadLighting may change them from the config afterwards
-    m_lines = LineSettings{};
     m_rain = RainSettings{};
     m_ripple.SetSeconds(kDefaultRippleSeconds);
     m_rippleWidth = kDefaultRippleWidth;
     m_rippleDistortion = kDefaultRippleDistortion;
     m_rippleCenter = XMFLOAT2(0.5f, 0.5f);
-    // every shader (render/ModelsShaders.cpp); the scene and the ripple must be there, the lines and the rain may be
-    // missing (their passes are then off: CreateLineResources, CreateRainResources)
+    // every shader (render/ModelsShaders.cpp); the scene and the ripple must be there, the rain may be missing (its
+    // passes are then off: CreateRainResources)
     ShaderSet shaders;
     BuildShaders(shaders);
     if (!shaders.sceneVS || !shaders.scenePS || !shaders.sceneLayout || !shaders.batchVS || !shaders.batchLayout ||
@@ -86,9 +85,7 @@ bool Models::Init(ID3D11Device* device, int segments)
         Shutdown();
         return false;
     }
-    // the ink lines: a pass that cannot be made is not an error either: the log says so and the picture has no lines
-    CreateLineResources();
-    // the rain of B: the same
+    // the rain of B: a pass that cannot be made is not an error either: the log says so and the picture has no rain
     CreateRainResources();
     // the shadow map: a map that cannot be made is not an error, the shadows are off and the log says so
     if (m_lighting.shadows && !CreateShadowMap(m_lighting.shadowSize))
@@ -152,9 +149,6 @@ void Models::Shutdown()
     m_lampBuffer.Reset();
     m_screenDepthView.Reset();
     m_screenDepth.Reset();
-    m_lineBlend.Reset();
-    m_lineBuffer.Reset();
-    m_linePixelShader.Reset();
     m_rainBlend.Reset();
     m_rainBuffer.Reset();
     m_rainPixelShader.Reset();
@@ -419,7 +413,6 @@ void Models::LoadThemes(const Config& config)
 void Models::LoadLighting(const Config& config)
 {
     SetLighting(ReadLightingSettings(config));
-    m_lines = ReadLineSettings(config);
     m_rain = ReadRainSettings(config);
     m_bloom = ReadBloomSettings(config);
     DL_LOG_INFO("Models", "lighting: shadows %s %d (radius %.0f m), lamps %s, exposure %.2f, knee %.2f",

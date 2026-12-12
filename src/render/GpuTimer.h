@@ -1,8 +1,8 @@
 // GpuTimer.h - how long the GPU takes for the parts of a frame, read from timestamp queries.
 // Why:       the title bar shows the time of a frame, and a frame that sits at the same 5.6 ms for 14 draws and for 202
 //            says that the frame rate is capped, not what the GPU spends. A timestamp before and after a part of the
-//            work says what that part costs (the shadow pass, the scene, the ink lines, the rain, the HUD), so that a
-//            new pass is judged against a number.
+//            work says what that part costs (the shadow pass, the scene, the rain, the HUD), so that a new pass is
+//            judged against a number.
 // Use:       BeginFrame before the first command of the frame, Begin / End round a part (or a GpuScope), EndFrame after
 //            the last command and before Present, Collect once after it. A part that is begun and ended more than once
 //            in a frame adds up (the ripple draws the scene twice). Ms(part) is the mean of the last frames, 0 until
@@ -39,8 +39,7 @@ class GpuTimer
     {
         kFrame = 0, ///< from BeginFrame to EndFrame: all the work of the frame on the GPU (not the wait of Present)
         kShadow,    ///< the shadow pass
-        kScene,     ///< the picture: sky, town, objects, water, halos (the lines and the rain are inside it)
-        kLines,     ///< the ink lines
+        kScene,     ///< the picture: sky, town, objects, water, halos (the rain is inside it)
         kRain,      ///< the rain
         kWater,     ///< the water: the copy of the picture it reflects and its march (inside kScene)
         kHud,       ///< the overlay

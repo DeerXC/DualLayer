@@ -1428,11 +1428,11 @@ void TownSession::UpdateTitle(const Frame& frame)
     {
         const GpuTimer& t = m_gpu.timer;
         swprintf_s(gpuText,
-                   L" | gpu %.2f ms (shadow %.2f scene %.2f lines %.2f water %.2f rain %.2f post %.2f hud %.2f)",
+                   L" | gpu %.2f ms (shadow %.2f scene %.2f water %.2f rain %.2f post %.2f hud %.2f)",
                    static_cast<double>(t.Ms(GpuTimer::kFrame)), static_cast<double>(t.Ms(GpuTimer::kShadow)),
-                   static_cast<double>(t.Ms(GpuTimer::kScene)), static_cast<double>(t.Ms(GpuTimer::kLines)),
-                   static_cast<double>(t.Ms(GpuTimer::kWater)), static_cast<double>(t.Ms(GpuTimer::kRain)),
-                   static_cast<double>(t.Ms(GpuTimer::kPost)), static_cast<double>(t.Ms(GpuTimer::kHud)));
+                   static_cast<double>(t.Ms(GpuTimer::kScene)), static_cast<double>(t.Ms(GpuTimer::kWater)),
+                   static_cast<double>(t.Ms(GpuTimer::kRain)), static_cast<double>(t.Ms(GpuTimer::kPost)),
+                   static_cast<double>(t.Ms(GpuTimer::kHud)));
     }
     else
     {

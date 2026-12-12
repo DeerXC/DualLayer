@@ -7,9 +7,8 @@
 //          ModelsShaders.cpp  every shader: made at Init and again by F5
 //          ModelsMeshes.cpp   the shapes, the figure, the baked town and its occlusion map on the GPU
 //          ModelsScene.cpp    one picture of a moment: its frame constants, the lamps, the sky, the batch, the objects
-//                             and the halos, in the order of DrawObjects
+//                             and the halos, in the order of DrawObjects; the depth read in a shader (DepthViewOf)
 //          ModelsShadow.cpp   the shadow map and the pass that draws into it
-//          ModelsLines.cpp    the ink lines
 //          ModelsWater.cpp    the copies that the water reflects and the water pass
 //          ModelsRain.cpp     the rain of B
 //          ModelsRipple.cpp   the two off-screen pictures and the circle of the switch
@@ -36,7 +35,6 @@ constexpr char kPostShaderPath[] = "shaders/post.hlsl";
 /// The pictures of the scene before the grade (render/ModelsPost.cpp and the two of the ripple): half floats, so a light
 /// may be several times 1 and the darks keep their steps; alpha carries the moment whose grade a pixel takes.
 constexpr DXGI_FORMAT kPictureFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
-constexpr char kLinesShaderPath[] = "shaders/lines.hlsl";
 constexpr char kRainShaderPath[] = "shaders/rain.hlsl";
 constexpr char kRainDropsShaderPath[] = "shaders/rain_drops.hlsl";
 inline constexpr int kDetailLevels[] = {8, 16, 32, 64};
@@ -213,7 +211,6 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomPrefilterPS; // post.hlsl PSBloomPrefilter: what glows, at half size
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomDownPS;      // post.hlsl PSBloomDown
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomUpPS;        // post.hlsl PSBloomUp
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> linesPS;       // lines.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> ringsPS;       // rain.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> dropsPS;       // rain_drops.hlsl PSMain

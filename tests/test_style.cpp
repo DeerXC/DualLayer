@@ -17,10 +17,6 @@
 //      saturation
 //   5. the settings: the defaults, nonsense pulled in, the keys of the config, MakeStyle (plain = zeros, the master,
 //      the shafts need the shadows, A and B differ), and the looks
-//   7. the ink lines of docs/DESIGN.md 6.1 and 6.2 (S2): shaders/lines.hlsli on a depth buffer that the test makes (a house, a
-//      crate, a pole, a ramp): no line on a plane or inside a face, the outline on the near side only, an inner edge
-//      for a turn of 50 degrees and not for 20, the fade, the width, the colour; and the settings, the registers and
-//      the shipped file
 //   9. a very bright light (a lamp or the lantern on a pale ground) is pulled toward the grey of its own brightness by
 //      StyleGrade, so that it is not one flat orange whatever its brightness
 //   6. the look of docs/DESIGN.md 6.1 and 6.2, with the settings that config/default.ini really has: A in three tones (sunny
@@ -31,10 +27,10 @@
 //      the plain view; the sky that the water reflects is the sky of the picture (StyleWaterSky): the sea meets the
 //      horizon in its colour
 //  10. the rain of B (6.11): shaders/rain.hlsli as C++ (the drops that live in the world: their number, place, fall and
-//      thickness on the screen, the light of the lamps, the shelter of the moon; the rings; the dry circle; the wet
-//      look; the sky under cloud; the light of a lamp on a drop within a few metres, far rain going into the fog, the
-//      rain thinned from the air), the keys of [rain], the registers of the two passes and the look of B in the rain
-//      against the numbers of 6.10 (the ground, the shadow, the deepest dark, the horizon)
+//      thickness on the screen, the light of the lamps, the shelter of the moon; the depth of view of the rings; the
+//      rings; the dry circle; the wet look; the sky under cloud; the light of a lamp on a drop within a few metres, far
+//      rain going into the fog, the rain thinned from the air), the keys of [rain], the registers of the two passes and
+//      the look of B in the rain against the numbers of 6.10 (the ground, the shadow, the deepest dark, the horizon)
 //  11. the sea, the halos and the water that runs downhill in the rain (6.11): no glint of the moon and fewer white
 //      crests far away under cloud (A is as it was), the halos 30% stronger in the wet, and the rills (which slopes
 //      carry them, which way they run, the pattern that runs, the key and the register)
@@ -53,7 +49,6 @@
 #include "render/BloomSettings.h"
 #include "render/Grade.h"
 #include "render/LightingSettings.h"
-#include "render/LineSettings.h"
 #include "render/Planes.h"
 #include "render/RainSettings.h"
 #include "scene/Town.h"
@@ -72,8 +67,6 @@
 #include "hlsl_shim.h"
 
 #include "../shaders/lighting.hlsli"
-#include "../shaders/lines.hlsli"
-#include "../shaders/lines_blend.hlsli"
 #include "../shaders/rain.hlsli"
 #include "../shaders/sky.hlsli"
 #include "../shaders/reflect.hlsli"
@@ -1713,6 +1706,26 @@ void TestRainMaths()
           Near(RainDry(0.0f, 0.0f, 3.5f + 0.6f, 0.0f, 0.0f, 0.0f, 3.5f, 1.2f), 0.5f,
                1.0e-3f)); // the edge is soft and a sphere
 
+    // ---- the depth of view of what a pixel shows, as the pass of the rings reads it from the depth buffer
+    const float nearZ = 0.1f;
+    const float farZ = 600.0f;
+    CHECK(Near(InverseViewDepth(0.0f, nearZ, farZ), 10.0f, 1.0e-4f) &&
+          Near(InverseViewDepth(1.0f, nearZ, farZ), 1.0f / 600.0f, 1.0e-6f));
+    bool depthMatches = true;
+    bool depthFalling = true;
+    float lastDepth = 1.0e9f;
+    for (int z = 1; z <= 400; z += 3)
+    {
+        const double zd = static_cast<double>(z);
+        const float d = static_cast<float>(600.0 * (zd - 0.1) / (599.9 * zd)); // the projection of a point at depth z
+        const float w = InverseViewDepth(d, nearZ, farZ);
+        depthMatches = depthMatches && std::fabs(w * static_cast<float>(zd) - 1.0f) < 2.0e-3f;
+        depthFalling = depthFalling && w < lastDepth;
+        lastDepth = w;
+    }
+    // 1 / z from the depth buffer, to 0.2%, up to 400 m; it falls with the distance
+    CHECK(depthMatches && depthFalling);
+
     // ---- the rings on the ground
     bool noRing = true;
     bool ringBounded = true;
@@ -2524,475 +2537,6 @@ void TestRainSettings()
     CHECK(dl::MakeRainRings(d, 1, false, tall).clock[3] < cb.clock[3]); // a pixel is smaller on a taller screen
 }
 
-// ---- 7. the ink lines of docs/DESIGN.md 6.1 and 6.2 (S2)
-// A scene of boxes, a ground, a ramp and a far wall is cast ray by ray into a depth buffer the way the game's
-// projection makes it (D3D depth, near 0.1 m, far 600 m, 60 degrees of height, a camera 1.7 m over the ground looking
-// along +z), and the functions of shaders/lines.hlsli run over it as the line pass will: one pixel and its four
-// neighbours. What is checked is what the lines must be and not what they happen to be: a plane has no line at any
-// distance or slant, a face has none inside, an outline is on the near side only, a turn of 50 degrees or more has an
-// inner edge and a turn of 20 degrees has none.
-struct LineBox
-{
-    double x0, x1, y0, y1, z0, z1;
-};
-
-struct LineScene
-{
-    static constexpr int kW = 640;
-    static constexpr int kH = 360;
-    static constexpr double kNear = 0.1;
-    static constexpr double kFar = 600.0;
-    static constexpr double kEye = 1.7;
-    static constexpr double kPi = 3.14159265358979;
-    double tanY = std::tan(30.0 * kPi / 180.0);
-    double tanX = tanY * kW / kH;
-    std::vector<LineBox> boxes;
-    double wallZ = 300.0; ///< a wall across the whole view at this depth (it stands 50 m high)
-    double rampZ = -1.0;  ///< the ground is a ramp from this depth on, rising at rampDegrees (< 0: flat)
-    double rampDegrees = 0.0;
-    std::vector<float> depth;
-    std::vector<float3> edge; ///< x: outline, y: inner edge, z: depth of view, as LineEdge returns them
-
-    // the depth of view of what the ray (sx, sy, 1) meets first, or -1 for the sky
-    double Cast(double sx, double sy) const
-    {
-        double best = 1.0e30;
-        const double ramp = std::tan(rampDegrees * kPi / 180.0);
-        if (sy < 0.0)
-        {
-            const double t = -kEye / sy;
-            if (rampZ < 0.0 || t <= rampZ)
-            {
-                best = std::min(best, t);
-            }
-        }
-        if (rampZ > 0.0 && std::fabs(sy - ramp) > 1.0e-12)
-        {
-            const double t = (-rampZ * ramp - kEye) / (sy - ramp); // the ray meets y = (z - rampZ) * ramp
-            if (t > rampZ)
-            {
-                best = std::min(best, t);
-            }
-        }
-        for (const LineBox& b : boxes)
-        {
-            const double o[3] = {0.0, kEye, 0.0};
-            const double d[3] = {sx, sy, 1.0};
-            const double lo[3] = {b.x0, b.y0, b.z0};
-            const double hi[3] = {b.x1, b.y1, b.z1};
-            double tmin = 0.0;
-            double tmax = 1.0e30;
-            bool hit = true;
-            for (int a = 0; a < 3; ++a)
-            {
-                if (std::fabs(d[a]) < 1.0e-12)
-                {
-                    hit = hit && o[a] >= lo[a] && o[a] <= hi[a];
-                    continue;
-                }
-                double t1 = (lo[a] - o[a]) / d[a];
-                double t2 = (hi[a] - o[a]) / d[a];
-                if (t1 > t2)
-                {
-                    std::swap(t1, t2);
-                }
-                tmin = std::max(tmin, t1);
-                tmax = std::min(tmax, t2);
-            }
-            if (hit && tmin <= tmax && tmin > 0.0)
-            {
-                best = std::min(best, tmin);
-            }
-        }
-        if (kEye + sy * wallZ < 50.0)
-        {
-            best = std::min(best, wallZ);
-        }
-        return best >= 1.0e29 ? -1.0 : best;
-    }
-
-    // the depth buffer, then the edge at every pixel but the ones on the border of the picture
-    void Run(float silhouetteLevel, float creaseDegrees)
-    {
-        const std::size_t count = static_cast<std::size_t>(kW) * static_cast<std::size_t>(kH);
-        depth.assign(count, 1.0f);
-        edge.assign(count, float3());
-        for (int y = 0; y < kH; ++y)
-        {
-            for (int x = 0; x < kW; ++x)
-            {
-                const double t = Cast(Sx(x), Sy(y));
-                if (t > 0.0)
-                {
-                    // the depth buffer value of a point at depth of view t, as the projection makes it
-                    depth[Index(x, y)] = static_cast<float>(kFar * (t - kNear) / ((kFar - kNear) * t));
-                }
-            }
-        }
-        const float slope = PixelSlope(static_cast<float>(1.0 / tanY), static_cast<float>(kH));
-        const float turnLo = 1.0f - std::cos(creaseDegrees * 3.14159265f / 180.0f);
-        const float turnHi = 1.0f - std::cos((creaseDegrees + 15.0f) * 3.14159265f / 180.0f);
-        for (int y = 1; y < kH - 1; ++y)
-        {
-            for (int x = 1; x < kW - 1; ++x)
-            {
-                edge[Index(x, y)] =
-                    LineEdge(static_cast<float>(Sx(x)), static_cast<float>(Sy(y)), slope, W(x, y), W(x - 1, y),
-                             W(x + 1, y), W(x, y - 1), W(x, y + 1), silhouetteLevel, turnLo, turnHi, 0.08f);
-            }
-        }
-    }
-
-    double Sx(int x) const
-    {
-        return (2.0 * (x + 0.5) / kW - 1.0) * tanX;
-    }
-    double Sy(int y) const
-    {
-        return (1.0 - 2.0 * (y + 0.5) / kH) * tanY;
-    }
-    static std::size_t Index(int x, int y)
-    {
-        return static_cast<std::size_t>(y) * static_cast<std::size_t>(kW) + static_cast<std::size_t>(x);
-    }
-    float W(int x, int y) const
-    {
-        return InverseViewDepth(depth[Index(x, y)], static_cast<float>(kNear), static_cast<float>(kFar));
-    }
-    const float3& At(int x, int y) const
-    {
-        return edge[Index(x, y)];
-    }
-    // the pixel column and row of the point (X, Y) of the wall of boxes at depth Z
-    int Col(double X, double Z) const
-    {
-        return static_cast<int>((X / Z / tanX + 1.0) * 0.5 * kW);
-    }
-    int Row(double Y, double Z) const
-    {
-        return static_cast<int>((1.0 - (Y - kEye) / Z / tanY) * 0.5 * kH);
-    }
-    // the largest outline and inner edge over a block of pixels (inclusive)
-    void Largest(int x0, int y0, int x1, int y1, float& outline, float& crease) const
-    {
-        outline = 0.0f;
-        crease = 0.0f;
-        for (int y = y0; y <= y1; ++y)
-        {
-            for (int x = x0; x <= x1; ++x)
-            {
-                outline = std::max(outline, At(x, y).x);
-                crease = std::max(crease, At(x, y).y);
-            }
-        }
-    }
-};
-
-float LuminanceOf(const float3& c)
-{
-    return 0.2126f * c.x + 0.7152f * c.y + 0.0722f * c.z;
-}
-
-// The pass of shaders/lines.hlsl for one pixel, written again in C++: the registers that MakeLines gives, the depth of
-// a scene, the square of pixels round the pixel and the largest coverage in it. KEEP IN SYNC with the pixel shader.
-float PassCoverage(const LineScene& scene, const dl::LineConstants& c, int px, int py)
-{
-    const float widest = std::max(c.width[0], c.width[1]);
-    const int reach = static_cast<int>(std::min(std::max(std::ceil(0.5f * widest + 0.5f) - 1.0f, 1.0f), 4.0f));
-    const auto inverseDepth = [&](int x, int y)
-    {
-        const int cx = std::clamp(x, 0, LineScene::kW - 1);
-        const int cy = std::clamp(y, 0, LineScene::kH - 1);
-        return InverseViewDepth(scene.depth[LineScene::Index(cx, cy)], c.depth[0], c.depth[1]);
-    };
-    float coverage = 0.0f;
-    for (int j = -reach; j <= reach; ++j)
-    {
-        for (int i = -reach; i <= reach; ++i)
-        {
-            const int x = px + i;
-            const int y = py + j;
-            if (x < 1 || y < 1 || x > LineScene::kW - 2 || y > LineScene::kH - 2)
-            {
-                continue; // no line on the outermost row and column
-            }
-            const float sx =
-                ((static_cast<float>(x) + 0.5f) / static_cast<float>(LineScene::kW) * 2.0f - 1.0f) * c.width[2];
-            const float sy =
-                (1.0f - (static_cast<float>(y) + 0.5f) / static_cast<float>(LineScene::kH) * 2.0f) * c.width[3];
-            const float3 e = LineEdge(sx, sy, c.depth[2], inverseDepth(x, y), inverseDepth(x - 1, y),
-                                      inverseDepth(x + 1, y), inverseDepth(x, y - 1), inverseDepth(x, y + 1),
-                                      c.levels[0], c.levels[1], c.levels[2], c.depth[3]);
-            if (e.x > 0.0f || e.y > 0.0f)
-            {
-                const float dist = std::sqrt(static_cast<float>(i * i + j * j));
-                coverage =
-                    std::max(coverage, LineCoverage(e, dist, c.width[0], c.width[1], c.fade[0], c.fade[1], c.fade[2]));
-            }
-        }
-    }
-    return coverage;
-}
-
-void TestLines()
-{
-    // ---- the depth and the pixel
-    const float nearZ = 0.1f;
-    const float farZ = 600.0f;
-    CHECK(Near(InverseViewDepth(0.0f, nearZ, farZ), 10.0f, 1.0e-4f) &&
-          Near(InverseViewDepth(1.0f, nearZ, farZ), 1.0f / 600.0f, 1.0e-6f));
-    bool matches = true;
-    bool falling = true;
-    float last = 1.0e9f;
-    for (int z = 1; z <= 400; z += 3)
-    {
-        const double zd = static_cast<double>(z);
-        const float d = static_cast<float>(600.0 * (zd - 0.1) / (599.9 * zd)); // the projection of a point at depth z
-        const float w = InverseViewDepth(d, nearZ, farZ);
-        matches = matches && std::fabs(w * static_cast<float>(zd) - 1.0f) < 2.0e-3f;
-        falling = falling && w < last;
-        last = w;
-    }
-    CHECK(matches && falling); // 1 / z from the depth buffer, to 0.2%, up to 400 m; it falls with the distance
-    CHECK(Near(PixelSlope(2.0f, 1000.0f), 0.001f, 1.0e-9f));
-
-    // ---- a scene of boxes: a house, a crate, a pole, a far wall
-    static LineScene a;
-    a.boxes = {{-2, 2, 0, 3, 18, 22}, {4, 6, 0, 1.2, 10, 12}, {-6, -5.9, 0, 4, 14, 14.1}};
-    a.Run(6.0f, 30.0f);
-    float outline = 0.0f;
-    float crease = 0.0f;
-    // a plane has no line, at any distance or slant: the ground from 3 m to the far wall, on the left of the view
-    a.Largest(1, 182, 120, 358, outline, crease);
-    CHECK(outline < 0.01f && crease < 0.01f);
-    // the face of the house and of the crate have none inside
-    a.Largest(a.Col(-1.5, 18), a.Row(2.6, 18), a.Col(1.5, 18), a.Row(0.4, 18), outline, crease);
-    CHECK(outline < 0.01f && crease < 0.01f);
-    a.Largest(a.Col(4.2, 10), a.Row(1.1, 10) + 1, a.Col(5.8, 10), a.Row(0.1, 10) - 1, outline, crease);
-    CHECK(outline < 0.01f && crease < 0.01f);
-    // the outline of the house against the far wall: on the pixel of the house, never on the one of the wall beside it
-    bool leftNear = true;
-    bool leftOnce = true;
-    bool rightNear = true;
-    bool rightOnce = true;
-    const int xl = a.Col(-2.0, 18);
-    const int xr = a.Col(2.0, 18);
-    for (int y = a.Row(2.8, 18); y <= a.Row(0.4, 18); ++y)
-    {
-        leftNear = leftNear && a.At(xl, y).x > 0.99f && a.At(xl, y).z < 20.0f;
-        leftOnce = leftOnce && a.At(xl - 1, y).x < 0.01f && a.At(xl + 1, y).x < 0.01f && a.At(xl - 1, y).y < 0.01f;
-        rightNear = rightNear && a.At(xr, y).x > 0.99f && a.At(xr, y).z < 20.0f;
-        rightOnce = rightOnce && a.At(xr - 1, y).x < 0.01f && a.At(xr + 1, y).x < 0.01f && a.At(xr + 1, y).y < 0.01f;
-    }
-    CHECK(leftNear && leftOnce && rightNear && rightOnce);
-    const int xm = a.Col(0.0, 18);
-    const int yTop = a.Row(3.0, 18);
-    // the roof line, one pixel
-    CHECK(a.At(xm, yTop).x > 0.99f && a.At(xm, yTop - 1).x < 0.01f && a.At(xm, yTop + 1).x < 0.01f);
-    // the foot of the house, where the wall meets the ground (a turn of 90 degrees), has an inner edge within a pixel
-    const int yFoot = a.Row(0.0, 18);
-    float footEdge = 0.0f;
-    for (int y = yFoot - 1; y <= yFoot + 1; ++y)
-    {
-        footEdge = std::max(footEdge, a.At(xm, y).y);
-    }
-    CHECK(footEdge > 0.99f);
-    // the crate seen from above at a slant: the edge of its top and the foot of its face, and nothing on its face
-    const int xc = a.Col(5.0, 10);
-    float topEdge = 0.0f;
-    float crateFoot = 0.0f;
-    for (int y = a.Row(1.2, 10) - 4; y <= a.Row(1.2, 10) + 4; ++y)
-    {
-        topEdge = std::max(topEdge, std::max(a.At(xc, y).x, a.At(xc, y).y));
-    }
-    for (int y = a.Row(0.0, 10) - 1; y <= a.Row(0.0, 10) + 1; ++y)
-    {
-        crateFoot = std::max(crateFoot, a.At(xc, y).y);
-    }
-    CHECK(topEdge > 0.99f && crateFoot > 0.99f);
-    // a pole of 10 cm at 14 m is two pixels wide: both of its sides are outlines
-    const int yp = a.Row(2.5, 14);
-    const int xp = a.Col(-5.95, 14);
-    float pole = 0.0f;
-    for (int x = xp - 4; x <= xp + 4; ++x)
-    {
-        pole = std::max(pole, a.At(x, yp).x);
-    }
-    CHECK(pole > 0.99f);
-    // the depth to which the lines are made: the pixel of the outline knows its depth of view (for the fade)
-    CHECK(Near(a.At(xl, a.Row(1.5, 18)).z, 18.0f, 0.5f));
-
-    // ---- a change of slope in the ground: 12 and 20 degrees (the facets of the terrain) draw nothing, 50 and more do
-    const double turns[] = {12.0, 20.0, 50.0, 60.0, 80.0};
-    const bool wanted[] = {false, false, true, true, true};
-    bool turnsRight = true;
-    float half = 0.0f;
-    for (int i = 0; i < 5; ++i)
-    {
-        static LineScene r;
-        r.boxes.clear();
-        r.wallZ = 1.0e6;
-        r.rampZ = 25.0;
-        r.rampDegrees = turns[i];
-        r.Run(6.0f, 30.0f);
-        const int join = r.Row(0.0, 25.0);
-        float atJoin = 0.0f;
-        for (int y = join - 3; y <= join + 3; ++y)
-        {
-            for (int x = 300; x < 340; ++x)
-            {
-                atJoin = std::max(atJoin, r.At(x, y).y);
-            }
-        }
-        float onRamp = 0.0f;
-        float unused = 0.0f;
-        r.Largest(300, std::max(1, join - 40), 339, join - 6, unused, onRamp); // the ramp itself is a plane
-        turnsRight = turnsRight && onRamp < 0.01f && (wanted[i] ? atJoin > 0.85f : atJoin < 0.01f);
-        if (i == 2)
-        {
-            half = atJoin;
-        }
-    }
-    CHECK(turnsRight);
-    // 50 degrees is (nearly) full: the start of 30 degrees is for a turn that is seen across two pixels
-    CHECK(half > 0.85f && half <= 1.0f);
-
-    // ---- the distance: the inner edges fade out, the outlines thin
-    CHECK(LineCreaseFade(10.0f, 40.0f, 80.0f) == 1.0f && LineCreaseFade(80.0f, 40.0f, 80.0f) == 0.0f);
-    CHECK(LineCreaseFade(60.0f, 40.0f, 80.0f) > 0.0f && LineCreaseFade(60.0f, 40.0f, 80.0f) < 1.0f);
-    CHECK(LineSilhouetteFade(50.0f, 80.0f, 0.5f) == 1.0f &&
-          Near(LineSilhouetteFade(400.0f, 80.0f, 0.5f), 0.5f, 1.0e-6f));
-    // never thinner than far_alpha
-    CHECK(LineSilhouetteFade(1000.0f, 80.0f, 0.5f) == LineSilhouetteFade(400.0f, 80.0f, 0.5f));
-
-    // ---- the width of a line: a pixel in the middle of a line is full, the ones beside it have what its width leaves
-    CHECK(InkReach(0.0f, 1.0f) == 1.0f && InkReach(1.0f, 1.0f) == 0.0f && Near(InkReach(1.0f, 2.0f), 0.5f, 1.0e-6f));
-    CHECK(InkReach(1.0f, 3.0f) == 1.0f && InkReach(2.0f, 3.0f) == 0.0f); // a width of 3: the pixel and one on each side
-    const float3 anOutline(1.0f, 0.0f, 18.0f);
-    const float3 anInner(0.0f, 1.0f, 18.0f);
-    // the outline is wider than the inner edge
-    CHECK(Near(LineCoverage(anOutline, 1.0f, 2.0f, 1.2f, 40.0f, 80.0f, 0.5f), 0.5f, 1.0e-6f));
-    CHECK(Near(LineCoverage(anInner, 1.0f, 2.0f, 1.2f, 40.0f, 80.0f, 0.5f), 0.1f, 1.0e-6f));
-    CHECK(LineCoverage(float3(0.0f, 0.0f, 18.0f), 0.0f, 2.0f, 1.2f, 40.0f, 80.0f, 0.5f) == 0.0f);
-    // far away the outline is thin and the inner edge is gone
-    CHECK(Near(LineCoverage(float3(1.0f, 0.0f, 3000.0f), 0.0f, 2.0f, 1.2f, 40.0f, 80.0f, 0.5f), 0.5f, 1.0e-6f));
-    CHECK(LineCoverage(float3(0.0f, 1.0f, 3000.0f), 0.0f, 2.0f, 1.2f, 40.0f, 80.0f, 0.5f) == 0.0f);
-
-    // ---- the colour: the line is a dark of the local colour and not black
-    const float3 warmLine(0.027f, 0.016f, 0.011f); // A, linear
-    const float3 sunnyWall(0.90f, 0.60f, 0.30f);
-    const float3 ink = InkColor(warmLine, sunnyWall, 0.35f);
-    CHECK(LuminanceOf(ink) < 0.5f * LuminanceOf(sunnyWall) && ink.x > ink.z);
-    CHECK(LuminanceOf(ink) > LuminanceOf(warmLine)); // a dark of the local colour, not the colour of the line itself
-    CHECK(Near3(InkColor(warmLine, sunnyWall, 0.0f), warmLine, 1.0e-6f));
-    CHECK(Near3(LineComposite(sunnyWall, 0.0f, warmLine, 0.35f, 1.0f), sunnyWall, 1.0e-6f));
-    CHECK(Near3(LineComposite(sunnyWall, 1.0f, warmLine, 0.35f, 1.0f), ink, 1.0e-6f));
-    CHECK(Near3(LineComposite(sunnyWall, 1.0f, warmLine, 0.35f, 0.0f), sunnyWall, 1.0e-6f)); // amount 0: no line
-    const float3 half50 = LineComposite(sunnyWall, 0.5f, warmLine, 0.35f, 1.0f);
-    CHECK(Near3(half50, lerp(sunnyWall, ink, 0.5f), 1.0e-6f));
-    // the blend of the pass (source.rgb + picture * (1 - source.a)) is the same line, for any picture, coverage, master
-    const float3 pictures[] = {float3(0.9f, 0.6f, 0.3f), float3(0.05f, 0.08f, 0.2f), float3(0.0f, 0.0f, 0.0f),
-                               float3(1.0f, 1.0f, 1.0f)};
-    const float coverages[] = {0.0f, 0.1f, 0.5f, 1.0f};
-    const float masters[] = {0.0f, 0.6f, 1.0f};
-    bool blendIsLine = true;
-    bool blendBounded = true;
-    for (const float3& picture : pictures)
-    {
-        for (const float cover : coverages)
-        {
-            for (const float master : masters)
-            {
-                const float3 got = LineBlendColor(cover, warmLine, 0.35f, master) +
-                                   picture * (1.0f - LineBlendAlpha(cover, 0.35f, master));
-                const float3 want = LineComposite(picture, cover, warmLine, 0.35f, master);
-                blendIsLine = blendIsLine && Near3(got, want, 1.0e-6f);
-                const float alpha = LineBlendAlpha(cover, 0.35f, master);
-                const float3 drawn = LineBlendColor(cover, warmLine, 0.35f, master);
-                blendBounded = blendBounded && alpha >= 0.0f && alpha <= 1.0f && drawn.x >= 0.0f;
-            }
-        }
-    }
-    CHECK(blendIsLine && blendBounded);
-    // no line: no change
-    CHECK(LineBlendAlpha(0.0f, 0.35f, 1.0f) == 0.0f && LineBlendColor(0.0f, warmLine, 0.35f, 1.0f).x == 0.0f);
-
-    // ---- the settings
-    const dl::LineSettings d{};
-    // off by default since 2026-12-10 (docs/DESIGN.md 6.10: the town has no outline); the pass and its maths are kept
-    CHECK(d.amount == 0.0f && d.width == 2.0f && d.creaseWidth == 0.8f && d.silhouette == 10.0f && d.crease == 55.0f);
-    CHECK(d.fadeNear == 18.0f && d.fadeFar == 45.0f && d.farAlpha == 0.3f && d.local == 0.55f);
-    dl::LineSettings bad;
-    bad.amount = 7.0f;
-    bad.width = 0.0f;
-    bad.creaseWidth = std::nanf("");
-    bad.silhouette = -3.0f;
-    bad.crease = 500.0f;
-    bad.fadeNear = 300.0f;
-    bad.fadeFar = 100.0f;
-    bad.farAlpha = -1.0f;
-    bad.local = 2.0f;
-    const dl::LineSettings fixed = dl::Sanitize(bad);
-    CHECK(fixed.amount == 1.0f && fixed.width == 0.5f && fixed.creaseWidth == d.creaseWidth);
-    CHECK(fixed.silhouette == 2.0f);
-    CHECK(fixed.crease == 80.0f && fixed.fadeNear == 300.0f && fixed.fadeFar >= fixed.fadeNear + 5.0f);
-    CHECK(fixed.farAlpha == 0.0f && fixed.local == 1.0f);
-    dl::Config c;
-    c.ParseString("[lines]\nwidth = 3\ncrease = 42\nfade_far = 120\nlocal = abc\n");
-    const dl::LineSettings r = dl::ReadLineSettings(c);
-    CHECK(r.width == 3.0f && r.crease == 42.0f && r.fadeFar == 120.0f && r.local == d.local && r.amount == d.amount);
-    // the shipped file says what the code defaults to: a number changed in one and not in the other would be a surprise
-    dl::Config shipped;
-    if (ShippedConfig(shipped))
-    {
-        const dl::LineSettings f = dl::ReadLineSettings(shipped);
-        const float e = 1.0e-6f;
-        CHECK(Near(f.amount, d.amount, e) && Near(f.width, d.width, e) && Near(f.creaseWidth, d.creaseWidth, e));
-        CHECK(Near(f.silhouette, d.silhouette, e) && Near(f.crease, d.crease, e) && Near(f.fadeNear, d.fadeNear, e));
-        CHECK(Near(f.fadeFar, d.fadeFar, e) && Near(f.farAlpha, d.farAlpha, e) && Near(f.local, d.local, e));
-    }
-    // the registers
-    const dl::LineConstants a1 = dl::MakeLines(d, 0, 1.0f, 1.0f / static_cast<float>(a.tanY), 1080.0f, 0.1f, 600.0f);
-    const dl::LineConstants b1 = dl::MakeLines(d, 1, 1.0f, 1.0f / static_cast<float>(a.tanY), 1080.0f, 0.1f, 600.0f);
-    CHECK(a1.ink[0] > a1.ink[2] && b1.ink[2] > b1.ink[0]);              // A warm brown-black, B indigo-black
-    CHECK(a1.ink[0] < 0.05f && a1.ink[1] < 0.05f && b1.ink[2] < 0.05f); // and dark, in linear light
-    CHECK(Near(a1.depth[2], 2.0f * static_cast<float>(a.tanY) / 1080.0f, 1.0e-9f));
-    CHECK(a1.depth[0] == 0.1f && a1.depth[1] == 600.0f);
-    // the view ray of a pixel: tan of half the field of view up (from the projection) and across (wider on a wide one)
-    CHECK(Near(a1.width[3], static_cast<float>(a.tanY), 1.0e-6f) && Near(a1.width[2], a1.width[3], 1.0e-6f));
-    const float p11 = 1.0f / static_cast<float>(a.tanY);
-    const dl::LineConstants wide = dl::MakeLines(d, 0, 1.0f, p11, 900.0f, 0.1f, 300.0f, p11 * 900.0f / 1600.0f);
-    CHECK(Near(wide.width[2], static_cast<float>(a.tanY) * 1600.0f / 900.0f, 1.0e-5f) && wide.depth[1] == 300.0f);
-    CHECK(Near(wide.width[3], static_cast<float>(a.tanY), 1.0e-6f)); // up is the same on any screen
-    CHECK(Near(a1.levels[1], 1.0f - std::cos(55.0f * 3.14159265f / 180.0f), 1.0e-6f) && a1.levels[2] > a1.levels[1]);
-    CHECK(a1.levels[0] == 10.0f && a1.levels[3] == d.amount && a1.width[0] == 2.0f && Near(a1.width[1], 0.8f, 1.0e-6f));
-    // the plain view (style master 0): no line
-    CHECK(dl::MakeLines(d, 0, 0.0f, 1.0f, 1080.0f, 0.1f, 600.0f).levels[3] == 0.0f);
-    const dl::LineConstants tall = dl::MakeLines(d, 0, 1.0f, 1.0f, 2160.0f, 0.1f, 600.0f);
-    const dl::LineConstants small = dl::MakeLines(d, 0, 1.0f, 1.0f, 540.0f, 0.1f, 600.0f);
-    // pixels scale with the height of the picture, and never go below the setting
-    CHECK(Near(tall.width[0], 4.0f, 1.0e-6f) && Near(small.width[0], 2.0f, 1.0e-6f));
-    const dl::LineConstants shy = dl::MakeLines(d, 0, 1.0f, 1.0f, 1600.0f, 0.1f, 600.0f);
-    CHECK(Near(shy.width[0], 2.0f * 1600.0f / 1080.0f, 1.0e-5f)); // 2560 x 1600 of the laptop
-    // ---- the pass, with the registers of MakeLines, on the scene of the house: the line is on the pixel of the edge
-    // and one pixel to each side of it (a width of 2), nowhere else, and nothing on a face or on the ground
-    const float tanX = static_cast<float>(a.tanX);
-    const dl::LineConstants pass =
-        dl::MakeLines(d, 0, 1.0f, p11, static_cast<float>(LineScene::kH), static_cast<float>(LineScene::kNear),
-                      static_cast<float>(LineScene::kFar), 1.0f / tanX);
-    const int yMid = a.Row(1.5, 18);
-    CHECK(Near(PassCoverage(a, pass, xl, yMid), 1.0f, 1.0e-6f));
-    CHECK(Near(PassCoverage(a, pass, xl - 1, yMid), 0.5f, 1.0e-6f) &&
-          Near(PassCoverage(a, pass, xl + 1, yMid), 0.5f, 1.0e-6f));
-    CHECK(PassCoverage(a, pass, xl - 2, yMid) == 0.0f && PassCoverage(a, pass, xl + 2, yMid) == 0.0f);
-    CHECK(PassCoverage(a, pass, a.Col(0.0, 18), yMid) == 0.0f); // the face of the house
-    CHECK(PassCoverage(a, pass, 40, 300) == 0.0f);              // the ground
-    // a screen of another height and shape gives the same lines, in its own pixels
-    const dl::LineConstants other = dl::MakeLines(d, 0, 1.0f, p11, 1440.0f, 0.1f, 600.0f, 1.0f / tanX);
-    CHECK(Near(other.depth[2], 2.0f / (p11 * 1440.0f), 1.0e-9f));
-    CHECK(Near(other.width[0], 2.0f * 1440.0f / 1080.0f, 1.0e-5f));
-}
-
 } // namespace
 
 void TestSky()
@@ -3209,7 +2753,6 @@ int main()
     TestRainWet();
     TestRainWater();
     TestRainSettings();
-    TestLines();
     TestSky();
     TestReflect();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

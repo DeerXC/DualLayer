@@ -66,6 +66,15 @@ float RainGround(float cosUp)
     return smoothstep(0.70f, 0.90f, cosUp);
 }
 
+// The inverse depth (1 / z, 1 / metres) of a depth buffer value d: the pass of the rings (shaders/rain.hlsl) reads how far
+// away what a pixel shows is. Depth buffer values are D3D ones (0 at the near plane, 1 at the far, not reversed, as
+// Projection.h).
+float InverseViewDepth(float d, float nearZ, float farZ)
+{
+    const float a = 1.0f / nearZ;
+    return a - d * (a - 1.0f / farZ);
+}
+
 // How far the rings reach: all of them to 0.55 of `reach` metres, none from `reach`.
 float RainRingReach(float metres, float reach)
 {

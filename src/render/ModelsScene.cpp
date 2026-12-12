@@ -116,9 +116,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
         DrawSky(context);
     }
     DrawOpaque(context, picture);
-    // ---- the ink lines (6.10): over everything opaque of this picture, under the water (which is blended over them)
-    DrawLines(context, layer, projection); // ModelsLines.cpp
-    DrawWater(context, picture);           // ModelsWater.cpp
+    DrawWater(context, picture); // ModelsWater.cpp
     DrawHalos(context);
     // ---- the rain of B (6.11): over everything of the picture, the water and the halos too. The frame buffer is
     // written again with the frame of B (the circle of the lantern may have left that of A in it): the drops read its
@@ -426,6 +424,49 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
     DrawSkinnedModels(context, picture, false, m_drawCalls);  // ModelsSkinned.cpp
 }
 
+// The shader view of the depth texture of a picture: the two ripple pictures have theirs; the one of the screen (the
+// depth of Device) is made the first time and kept while that texture lives. nullptr when it cannot be read. The halos
+// (DrawHalos) and the rings of the rain (ModelsRain.cpp) read the depth through it.
+ID3D11ShaderResourceView* Models::DepthViewOf(ID3D11Resource* depth)
+{
+    for (const LayerTarget& target : m_targets)
+    {
+        if (target.depth.Get() == depth && target.depthShaderView)
+        {
+            return target.depthShaderView.Get();
+        }
+    }
+    if (m_screenDepth.Get() == depth && m_screenDepthView)
+    {
+        return m_screenDepthView.Get();
+    }
+    m_screenDepthView.Reset();
+    m_screenDepth.Reset();
+    ComPtr<ID3D11Texture2D> texture;
+    if (FAILED(depth->QueryInterface(IID_PPV_ARGS(&texture))))
+    {
+        return nullptr;
+    }
+    D3D11_TEXTURE2D_DESC desc{};
+    texture->GetDesc(&desc);
+    if (desc.Format != DXGI_FORMAT_R32_TYPELESS || (desc.BindFlags & D3D11_BIND_SHADER_RESOURCE) == 0)
+    {
+        return nullptr; // a depth buffer of another kind (Device.cpp makes the one of the screen typeless and readable)
+    }
+    D3D11_SHADER_RESOURCE_VIEW_DESC read{};
+    read.Format = DXGI_FORMAT_R32_FLOAT;
+    read.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    read.Texture2D.MostDetailedMip = 0;
+    read.Texture2D.MipLevels = 1;
+    if (FAILED(m_device->CreateShaderResourceView(depth, &read, &m_screenDepthView)))
+    {
+        return nullptr;
+    }
+    m_screenDepth = depth;
+    SetDebugName(m_screenDepthView.Get(), "Models.ScreenDepth.SRV");
+    return m_screenDepthView.Get();
+}
+
 // The halos (sorted out by DrawOpaque): the glow of each lamp in the air, added over everything. A halo ends its glow at the
 // first surface itself (shaders/models.hlsl HaloPS), so it reads the depth of the picture: the depth cannot be read while
 // it is bound for writing, so the picture is bound without it for this pass, and no depth test is needed. Back faces only.
@@ -444,7 +485,7 @@ void Models::DrawHalos(ID3D11DeviceContext* context)
     }
     ComPtr<ID3D11Resource> depthResource;
     depthView->GetResource(&depthResource);
-    ID3D11ShaderResourceView* depthRead = DepthViewOf(depthResource.Get()); // ModelsLines.cpp
+    ID3D11ShaderResourceView* depthRead = DepthViewOf(depthResource.Get());
     if (depthRead == nullptr)
     {
         if (!m_haloDepthWarned)
