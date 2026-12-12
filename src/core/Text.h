@@ -75,10 +75,6 @@ class Table
     {
         m_on = on;
     }
-    bool InUse() const
-    {
-        return m_on;
-    }
 
     /// The line `en` in the language of the screen.
     const char* Say(const char* en) const

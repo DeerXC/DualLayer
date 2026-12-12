@@ -19,7 +19,6 @@ enum class Level
 };
 
 void SetMinLevel(Level level);
-Level MinLevel();
 
 /// Opens (truncates) the log file. Returns false if it cannot be opened; logging then continues without a file.
 bool OpenFile(const char* path);

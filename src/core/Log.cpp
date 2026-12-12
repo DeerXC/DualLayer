@@ -56,11 +56,6 @@ void SetMinLevel(Level level)
     S().minLevel = level;
 }
 
-Level MinLevel()
-{
-    return S().minLevel;
-}
-
 bool OpenFile(const char* path)
 {
     Close();
