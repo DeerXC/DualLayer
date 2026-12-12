@@ -174,7 +174,7 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (FAILED(context->Map(m_rippleBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
     {
-        return true; // the pictures were drawn; the StateGuard of Draw puts the state back
+        return false; // the frame's picture is bound again and still only cleared: Draw shows the target layer instead
     }
     std::memcpy(mapped.pData, &ripple, sizeof(ripple));
     context->Unmap(m_rippleBuffer.Get(), 0);

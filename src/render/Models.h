@@ -401,8 +401,8 @@ class Models
     void RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow);
     bool CreateSkinResources();
     void DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
-    /// Both layers into the two off-screen pictures, then the circle onto the back buffer. False (and nothing changed)
-    /// if the pictures cannot be made: Draw then shows the layer without a ripple.
+    /// Both layers into the two off-screen pictures, then the circle onto the back buffer. False if the pictures cannot
+    /// be made or the circle's constants cannot be written: Draw then shows the layer without a ripple.
     bool DrawRipple(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
                     const DirectX::XMFLOAT3& eye);
 
