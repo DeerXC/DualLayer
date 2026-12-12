@@ -108,6 +108,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The cost measured with the window hidden: --perf LIST OUT, used by `tools/perf.ps1`, one run for every view, paced to the panel; GPU times and memory equal to those of the shown window** (2026-12-13, `src/main.cpp`, `tools/perf.ps1`, docs/BUILD.md)
 - **Terrace walls: the steps of the terraces built as dry-stone walls with a pale cap and a shaded foot, 363 m in 84 pieces, the ground's vertices of each step pulled into its wall; the capes' tiers stay rock** (2026-12-13, DESIGN 7.13, 14 The ground step 5, `island/parts/terraces.py`, `island/land.py` TERRACE_WALL)
 - **Cliffs as rock faces of their own: 26 cliffs built from lines of equal height in beds of 1.1 m with a set-back seam, sharing every vertex with the ground; the strata leave the height field** (2026-12-13, DESIGN 7.13, 14 The ground step 6, `island/parts/cliffs.py`, `island/land.py` CLIFF; closes KI-47: the ground 60.8k triangles and the faces 14.6k, measured at +0.03 to +0.05 ms of GPU, and 7.13 holds the count not a goal)
+- **Plinths: the houses of the plan no longer cut the ground round them and stand on a stone plinth of 0.6 m all round, the 9 over a drop of more than 2.5 m on a foot of rock in beds; a check that every plinth meets the ground** (2026-12-13, DESIGN 7.13, 14 The ground step 7, `island/parts/houses.py` plinth_line, `island/land.py` PLINTH)
 
 ## m1-models (done, 2026-11-17)
 

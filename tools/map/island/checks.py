@@ -94,23 +94,24 @@ def run(t, blds):
                 continue
             break
     add('every wall meets the ground on all its sides (no house hangs over a drop)', not hang, ', '.join(hang))
-    plinth_gap = []                                                      # the plinth of a front wall goes into the ground in front of it, all along (houses.plinth): no band hangs in the air
-    for b_ in blds:
-        if b_['kind'] in ('tower', 'hall', 'church', 'office', 'hut', 'cottage', 'shed'):
+    plinth_gap = []                                                      # the plinth of a house of the plan meets the ground all round it (houses.plinth_line, DESIGN 7.13):
+    for b_ in blds:                                                      # its face goes under the ground and its top stands over it, everywhere along it
+        if not b_.get('plinth'):
             continue
-        for (a_, bb_, nrm_, dot_) in houses.faces_of(b_):
-            if dot_ <= 0.7:
-                continue
-            for s_ in np.linspace(0.0, 1.0, 9):
-                q_ = a_ + (bb_ - a_) * s_ + nrm_ * 0.16
+        zbot_ = houses.wall_foot(t['Hc'], b_, t.get('hole'))
+        for (w0_, f0_, w1_, f1_, g0_, g1_, t0_, t1_, _d) in houses.plinth_line(t['Hc'], b_, zbot_):
+            for s_ in np.linspace(0.0, 1.0, 6):
+                q_ = f0_ + (f1_ - f0_) * s_
                 iy_, ix_ = T.cell(q_[0], q_[1])
-                if not (0 <= ix_ < T.NX and 0 <= iy_ < T.NY and t['land'][iy_, ix_]):
+                if not (0 <= ix_ < T.NX and 0 <= iy_ < T.NY and t['land'][iy_, ix_]) or t['hole'][iy_, ix_]:
                     continue
-                g_ = float(t['Hc'][iy_, ix_])
-                foot_ = min(g_, b_['pad']) - 0.1                              # (the same rule as houses.plinth: the foot of the piece)
-                if foot_ - g_ > 0.0:
+                g_ = float(T.height_at(t['Hc'], q_[0], q_[1]))
+                if g_ - zbot_ < 0.1 or t0_ + (t1_ - t0_) * s_ - g_ < 0.3:
                     plinth_gap.append('%s at %.0f,%.0f' % (b_['kind'], b_['c'][0], b_['c'][1])); break
-    add('every plinth goes into the ground in front of its wall (no band hangs on a wall)', not plinth_gap, ', '.join(plinth_gap))
+            else:
+                continue
+            break
+    add('every plinth meets the ground all round its house (its face goes under the ground, its top stands over it)', not plinth_gap, ', '.join(plinth_gap))
     on_way = [b['row'] for b in blds if b['row'] not in ('quay', 'gate', 'market', 'church', 'summit') and lots.on_a_way(b, t['ways'])]
     add('no house stands on a way', not on_way, ', '.join(on_way))
     gaps = [abs(a['z'][i] - b['z'][j]) for a, b, i, j in join_pairs(t, r['joins'])]

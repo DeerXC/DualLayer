@@ -5,7 +5,7 @@ The order of the draws from the generator is part of the look: a change that mov
 import math
 import numpy as np
 
-from .. import terrain as T
+from .. import land, terrain as T
 from ..geo import frame
 from .. import spec
 from ..mesh import P, plaster
@@ -59,7 +59,8 @@ def drawn_box(mesh, role, c, size, ang, col, topcol=None, e=0.0, k=0.5):
 
 
 def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay=2.0, ground_h=3.0, upper_h=3.0, shutter=None, wp=1.0):
-    """Windows on one wall from corner A to corner B_ (xy), outward normal nrm; with `door` a door in one bay of the ground floor."""
+    """Windows on one wall from corner A to corner B_ (xy), outward normal nrm; with `door` a door in one bay of the ground floor. Returns the middle of the door (xy), or None."""
+    door_at = None
     A = np.array(A); B_ = np.array(B_); L = np.linalg.norm(B_ - A)
     u = (B_ - A) / L
     nb = max(1, int((L - 0.8) / bay))
@@ -74,6 +75,7 @@ def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay=2.0, ground_h=3
             if s == 0 and k == doorbay:
                 p0 = c - u * 0.55 + nrm * 0.04; p1 = c + u * 0.55 + nrm * 0.04
                 drawn(mesh, 'wood', (*p0, zb), (*p1, zb), (*p1, zb + 2.15), (*p0, zb + 2.15), tuple(np.array(P['wood']) * rng.uniform(0.7, 1.2)), 0, 0.3)
+                door_at = c
                 continue
             if rng.random() > wp:
                 continue
@@ -98,6 +100,7 @@ def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay=2.0, ground_h=3
                     drawn(mesh, 'shutter', (*q0, wz), (*q1, wz), (*q1, wz + 2 * hh), (*q0, wz + 2 * hh), shutter, 0, 0.3)
             sc0 = c - u * (hw + 0.1) + nrm * 0.12; sc1 = c + u * (hw + 0.1) + nrm * 0.12      # sill
             drawn(mesh, 'stone', (*(sc0 - nrm * 0.07), wz - 0.05), (*(sc1 - nrm * 0.07), wz - 0.05), (*sc1, wz - 0.05), (*sc0, wz - 0.05), sill_col, 0, 0.3)
+    return door_at
 
 
 def tower(mesh, b, cs, col, eave):
@@ -164,29 +167,86 @@ def roof_ends(b, ov=0.28):
     return [np.array(c) + (np.array(c) - ctr) / np.linalg.norm(np.array(c) - ctr) * ov for c in corners(b)]
 
 
-def plinth(mesh, H, a, b, nrm, pad, col, h=0.56, out=0.16, step=0.5):
-    """The plinth of a front wall: a band of stone that runs from the ground in front of the wall up to `h` over the floor, as one surface that follows the ground. It is not a box at the
-    height of the floor: on a slope the ground in front of a house falls away from its floor (the street is lower than the floor on the low side), and a box at `pad` hangs in the air with
-    a gap under it (22 of 29 houses, up to 6 m: the thin box that the author saw on the wall of a house, floating). The band is cut every `step` metres along the wall, each piece going from
-    the ground at its two ends to `pad + h`; where the ground is above the floor the piece is the 0.56 m band as before (it is the ground that is higher).
-    A drawn thing (not stood on): the wall under it is solid already."""
-    L = float(np.linalg.norm(b - a))
-    if L < 0.05:
-        return
-    u = (b - a) / L
-    n = max(1, int(math.ceil(L / step)))
-    top = pad + h
-    for k in range(n):
-        s0, s1 = L * k / n, L * (k + 1) / n
-        p0 = a + u * s0; p1 = a + u * s1
-        q0 = p0 + nrm * out; q1 = p1 + nrm * out
-        g0 = float(T.height_at(H, q0[0], q0[1])); g1 = float(T.height_at(H, q1[0], q1[1]))
-        z0 = min(g0, pad) - 0.1; z1 = min(g1, pad) - 0.1                       # the foot of the piece: into the ground in front of the wall
-        with mesh.part('stone', False):
-            f0 = p0 + nrm * 0.02; f1 = p1 + nrm * 0.02
-            mesh.quad((*f0, z0), (*f1, z1), (*f1, top), (*f0, top), col, 0, 0.7)                 # the face on the wall (the wall is behind it)
-            mesh.quad((*f0, top), (*f1, top), (*q1, top), (*q0, top), tone(col, 1.15), 0, 0.7)   # the top ledge, out
-            mesh.quad((*q0, z0), (*q1, z1), (*q1, top - 0.05), (*q0, top - 0.05), col, 0, 0.7)    # the front, from the ground up to under the ledge
+def plinth_line(H, b, zbot, door=None):
+    """The stone plinth round a house of the plan (DESIGN 7.13, 14 The ground step 7; the numbers in land.PLINTH), as segments of `step` m along each wall:
+    (wall0, face0, wall1, face1, ground0, ground1, top0, top1, door). The face stands `out` m outside the wall, from the foot of the walls (under the lowest ground
+    near the house, so it always goes into the ground: no gap) up to `height` m over the floor or over the ground in front of it, whichever is higher; the house
+    no longer cuts the ground round it (world.on_plinth), so the plinth is what meets the ground, at whatever height the ground lies. Each wall's face is longer
+    than the wall by `out` at both ends, so the faces of two walls meet at the corner. `door` (the middle of the door, xy): the segments within `door` m of it stop
+    at the floor, a step in front of the door."""
+    p = land.PLINTH
+    pad, out, h = b['pad'], p['out'], p['height']
+    segs = []
+    for (a, bb, nrm, _dot) in faces_of(b):
+        n_ = max(1, int(math.ceil(float(np.linalg.norm(bb - a)) / p['step'])))
+        u = (bb - a) / np.linalg.norm(bb - a)
+        fa, fb = a + nrm * out - u * out, bb + nrm * out + u * out
+        pts = []
+        for k in range(n_ + 1):
+            f = k / n_
+            wall, face = a + (bb - a) * f, fa + (fb - fa) * f
+            g = float(T.height_at(H, face[0], face[1]))
+            hi = max(float(T.height_at(H, *(fa + (fb - fa) * min(1.0, max(0.0, f + e / n_))))) for e in np.linspace(-1.0, 1.0, 9))
+            top = max(pad, hi) + h                                          # over the highest ground of the segments to each side: between two points the ground may
+                                                                            # rise over a straight top (the slope of a way's cut beside a house)
+            pts.append((wall, face, g, top))
+        for k in range(n_):
+            (w0, f0, g0, t0), (w1, f1, g1, t1) = pts[k], pts[k + 1]
+            at_door = door is not None and np.linalg.norm((w0 + w1) / 2 - door) < p['door']
+            if at_door:
+                t0 = t1 = pad
+            segs.append((w0, f0, w1, f1, g0, g1, t0, t1, at_door))
+    return segs
+
+
+def plinth(mesh, H, b, zbot, door=None):
+    """Draws the plinth of plinth_line: a face, the ledge from its top back to the wall and a cheek where the top steps (at the door); and where the ground lies
+    more than `deep` under the floor, a foot of rock in front of it, from the foot of the walls up to `deep` under the floor, `rock_out` m out at its top and
+    leaning out `rock_batter` m for a metre down, in the beds of the cliffs (land.CLIFF): the house stands on an outcrop, not on a stone wall of 10 to 19 m.
+    Drawn things (not stood on): the wall behind them is solid already."""
+    p = land.PLINTH
+    stone = tuple(np.array(P['stone']) * p['tone']['face'])
+    ledge = tone(stone, p['tone']['top'] / p['tone']['face'])
+    segs = plinth_line(H, b, zbot, door)
+    with mesh.part('stone', False):
+        for k, (w0, f0, w1, f1, g0, g1, t0, t1, _d) in enumerate(segs):
+            mesh.quad((*f0, zbot), (*f1, zbot), (*f1, t1), (*f0, t0), stone, 0, 0.7)
+            mesh.quad((*f0, t0), (*f1, t1), (*w1, t1), (*w0, t0), ledge, 0, 0.7)
+            nxt = segs[(k + 1) % len(segs)]
+            if np.allclose(nxt[0], w1) and abs(nxt[6] - t1) > 1e-3:              # the top steps here (the door): a cheek closes it
+                lo, hi = min(t1, nxt[6]), max(t1, nxt[6])
+                mesh.quad((*w1, lo), (*f1, lo), (*f1, hi), (*w1, hi), stone, 0, 0.7)
+                mesh.quad((*f1, lo), (*w1, lo), (*w1, hi), (*f1, hi), stone, 0, 0.7)
+    pad, ro, bed = b['pad'], p['rock_out'], land.CLIFF['bed']
+    beds = [tone(P['rock'], k) for k in land.CLIFF['tone']['beds']]
+    with mesh.part('rock', False):
+        for (a, bb, nrm, _dot) in faces_of(b):
+            n_ = max(1, int(math.ceil(float(np.linalg.norm(bb - a)) / p['step'])))
+            u = (bb - a) / np.linalg.norm(bb - a)
+            sa, sb = a + nrm * p['out'] - u * p['out'], bb + nrm * p['out'] + u * p['out']
+            col = []
+            for k in range(n_ + 1):
+                f = k / n_
+                s_ = sa + (sb - sa) * f
+                g = float(T.height_at(H, *(a + (bb - a) * f + nrm * ro)))
+                col.append((a + (bb - a) * f, f, pad - p['deep'] if g < pad - p['deep'] else g - 0.2, s_))   # the rock's top: `deep` under the floor; under the ground where the drop is less
+            def at(k, z, top):                                                 # the face's point of column k at height z: further out the lower it is (a batter)
+                w, f, _t, _s = col[k]
+                o = min(ro + p['rock_batter'] * (top - z), p['rock_max'])     # never past the reach of wall_foot: its foot stays under the ground
+                return (*(w + nrm * o + u * o * (2 * f - 1)), z)
+            for k in range(n_):
+                (w0, f0, t0, s0), (w1, f1, t1, s1) = col[k], col[k + 1]
+                if t0 < pad - p['deep'] and t1 < pad - p['deep']:            # under the ground at both ends: no drop here
+                    continue
+                mesh.quad((*s0, t0), (*s1, t1), at(k + 1, t1, t1), at(k, t0, t0), tone(P['rock'], 1.15), 0, 0.9)     # its top, back to the plinth
+                m = 0
+                while True:                                                    # in beds of land.CLIFF's thickness, lighter and darker in turn, down to the foot of the walls
+                    z0a, z1a = t0 - m * bed, t1 - m * bed
+                    if min(z0a, z1a) <= zbot:
+                        break
+                    z0b, z1b = max(zbot, z0a - bed), max(zbot, z1a - bed)
+                    mesh.quad(at(k, z0b, t0), at(k + 1, z1b, t1), at(k + 1, z1a, t1), at(k, z0a, t0), beds[m % 2], 0, 0.9)
+                    m += 1
 
 
 def wall_foot(H, b, hole=None):
@@ -311,16 +371,18 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
     if b['kind'] == 'church':
         church_walls(mesh, faces, moment, pad)
     else:
+        door = None
         for (a, bb, nrm, dot) in faces:
             if dot > 0.7:
-                windows(mesh, a, bb, nrm, pad, sto, rng, lit_p, True, ground_h=ground_h, upper_h=ground_h, shutter=shut)
+                door = windows(mesh, a, bb, nrm, pad, sto, rng, lit_p, True, ground_h=ground_h, upper_h=ground_h, shutter=shut)
             elif abs(dot) < 0.3:
                 windows(mesh, a, bb, nrm, pad, sto, rng, lit_p * 0.5, False, bay=2.4, ground_h=ground_h, upper_h=ground_h, shutter=shut, wp=0.55)
-    for (a, bb, nrm, dot) in faces:      # plinth, floor bands and cornice on the front
+    if b.get('plinth'):                                                         # the stone plinth all round, and over a drop a foot of rock (DESIGN 7.13)
+        plinth(mesh, H, b, zbot, door)
+    for (a, bb, nrm, dot) in faces:      # floor bands and cornice on the front
         if dot > 0.7 and b['kind'] not in ('shed', 'church'):
             m = (a + bb) / 2; Lw = np.linalg.norm(bb - a); angf = math.atan2(*(bb - a)[::-1])
             lightc = tuple(np.clip(np.array(col) * 1.08 + 0.03, 0, 1))
-            plinth(mesh, H, a, bb, nrm, pad, tuple(np.array(P['stone']) * 0.88))
             for s_ in range(1, sto):
                 drawn_box(mesh, 'plaster', (m[0] + nrm[0] * 0.08, m[1] + nrm[1] * 0.08, pad + s_ * ground_h), (Lw + 0.02, 0.18, 0.16), angf, lightc)
             drawn_box(mesh, 'plaster', (m[0] + nrm[0] * 0.18, m[1] + nrm[1] * 0.18, eave - 0.12), (Lw + 0.3, 0.42, 0.26), angf, lightc)

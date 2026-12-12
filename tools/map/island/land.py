@@ -122,8 +122,16 @@ STEEP_TERRACE = dict(lo=28.0, hi=56.0, rise=1.7, above=3.0, blur=2.0, grow=2.0, 
 # --- the sea bed: falls from the coast, level below FLOOR (the town file draws it as one plane)
 SEA = dict(floor=-4.0, top=-1.0, fall=0.5, curve=0.04, land_min=0.05)
 
-# --- the cut of a house: the ground is made level at its door inside the footprint and eased back to the slope over `margin` m round it (world.build_world)
+# --- the cut of a house: the ground is made level at its door inside the footprint and eased back to the slope over `margin` m round it (world.build_world);
+# only the buildings with a room or an art of their own are cut so (world.on_plinth): a house of the plan stands on a plinth and leaves the ground as it is
 HOUSE_CUT = dict(margin=1.4, reach=2.5)
+# --- the stone plinth of a house of the plan (DESIGN 7.13, 14 The ground step 7, houses.plinth_line): its face `out` m outside the walls, from the foot of the
+# walls up to `height` m over the floor, or over the ground where the ground is higher; cut every `step` m along a wall. At the door it stops at the floor, a
+# step of `door` m to each side of the door's middle. Where the ground lies more than `deep` m under the floor the house stands over a drop, on a foot of rock
+# up to `deep` m under the floor, `rock_out` m out at its top and leaning out `rock_batter` m for a metre down, at most `rock_max` m out (under 1.2 m, the reach of houses.wall_foot, so its foot is
+# under the ground) (houses.plinth). Tones of the stone colour (mesh.P).
+PLINTH = dict(height=0.6, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35, rock_batter=0.08, rock_max=1.0,
+              tone=dict(face=0.62, top=0.75))
 # where a way passes a house closer than that margin, the cut dug a slot between the way's edge and the wall, metres under the way; ground within `way` m of the edge
 # of a way and within the margin of a house is filled back up to `under` m under the way's height, and never higher than `eave` m under the eave of that house: a way
 # that looks down on a roof keeps a drop to it; a drop deeper than `deep` m is kept too (carve.fill_beside)

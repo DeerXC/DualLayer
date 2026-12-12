@@ -20,8 +20,10 @@ def build_world():
     t['raised_eaves'] = lots.clear_roofs(t, blds)                                # a roof that the ground meets is raised: no tiled roof is a stair (DESIGN 3.4)
     lots.terraces(t, blds)                                                     # the terraces of the houses of the grammar (DESIGN 6.12)
     t['arches'] = lots.arches(t, blds)                                         # the row as one mass over the lanes from the quay (DESIGN 6.12)
-    for b in blds:                                                            # each house is cut into the slope, level at its door
-        T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=t['lane'])
+    for b in blds:                                                            # a building with a room or an art of its own is cut into the slope, level at its door;
+        b['plinth'] = on_plinth(b)                                             # a house of the plan leaves the ground as it is and stands on a plinth (DESIGN 7.13)
+        if not b['plinth']:
+            T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=t['lane'])
     carve.fill_beside(t, blds)                         # the slots those cuts left between a way and a wall, filled to the way
     lx, ly = spec.LIGHTHOUSE
     pad = Point(lx, ly).buffer(spec.LIGHT['pad_r'])                         # the crag is cut level inside the terrace wall of the tower (spec.LIGHT); the road below it keeps its ground
@@ -42,6 +44,14 @@ def build_world():
     sight.place_overlooks(t, blds)
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
     return t, blds
+
+
+def on_plinth(b):
+    """Whether a building stands on a stone plinth that meets the ground as it lies (DESIGN 7.13, 14 The ground step 7): a house or shed of the plan. Not the
+    buildings built by hand (HERO: rooms the body enters), the church and its tower (the church is a room; both stand on the level square) and the houses drawn by
+    a piece of art (spec.ART: the art was modelled on the ground as it was cut). The cut eased the ground to the floor over 1.4 m round a house, which left
+    wedges of rock 0.5 to 16 m high at its foot (two thirds of that ring steeper than 35 degrees)."""
+    return b['kind'] in ('house', 'shed') and b.get('tag') not in art_replaces('houses')
 
 
 def wall_faces(blds, plan):
