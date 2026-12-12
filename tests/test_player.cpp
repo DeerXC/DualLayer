@@ -31,6 +31,7 @@
 //      jumps by, and not far less
 //  11. LANDING: a fall of more than 2.6 m leaves a recovery (slow, no sprint) and a full jump does not;
 //      every landing leaves a LandWeight that dies away (there is no climb)
+//  12. STANDING ON A SLOPE: standing still on 20, 30 and 50 degrees for 10 s moves the feet by less than 1 cm
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -1091,6 +1092,39 @@ void TestJumpReach()
     CHECK(dl::reach::JumpReach(s, s.jumpHeight + 0.1f) == 0.0f);
 }
 
+/// Stands on a ramp of `degrees` (along +Z) for `seconds` without keys; returns how far the feet moved on the ground
+/// (metres) and whether the body still stands.
+float SlopeDrift(float degrees, float seconds, bool& grounded)
+{
+    Room room;
+    room.Box(0.0f, kFloor - 0.1f, kRowZ, 24.0f, 0.2f, 24.0f);
+    const float run = 8.0f;
+    const float rise = run * std::tan(degrees * 3.14159265f / 180.0f);
+    room.Ramp(-2.0f, 2.0f, 0.0f, kFloor, run, kFloor + rise);
+    room.Build();
+    World w(&room);
+    w.PlaceFeet({0.0f, kFloor + 0.5f * rise + 0.05f, 0.5f * run});
+    w.Run(0.5f); // settle on the slope
+    const Vec3 a = w.player.Feet();
+    w.Run(seconds);
+    const Vec3 b = w.player.Feet();
+    grounded = w.player.Grounded();
+    return std::sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z));
+}
+
+/// 12. STANDING ON A SLOPE: a body that stands still on a slope it can stand on does not creep down it (the push of
+///     the ground is straight up and there is no gravity while it stands): less than 1 cm in 10 s.
+void TestStandOnSlope()
+{
+    for (float degrees : {20.0f, 30.0f, 50.0f})
+    {
+        bool grounded = false;
+        const float drift = SlopeDrift(degrees, 10.0f, grounded);
+        std::printf("  standing on %.0f degrees for 10 s: drift %.4f m\n", degrees, drift);
+        CHECK(grounded && drift < 0.01f);
+    }
+}
+
 } // namespace
 
 int main()
@@ -1107,6 +1141,7 @@ int main()
     TestLanding();
     TestRandomRun();
     TestBadInput();
+    TestStandOnSlope();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

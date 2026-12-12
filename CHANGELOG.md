@@ -100,6 +100,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The summit drawn again with its ground: a notch at the saddle, the summit 6 m higher by the crag (lighthouse floor 40 m, cottage 34.8 m), the road a bend longer round the east, the keeper's path outside it, the tower on a stone terrace wall, the notch without tiers; one random generator per fill zone** (2026-12-12, DESIGN 7.13, 14 The ground step 8, `island/land.py`, `island/ways.py`)
 - **The church headland drawn again as a citadel rock: coves cut 14 m on three sides, the main ridge on the west cape only, the north-west spur gone; a view corridor from the square to the lighthouse; a wall of their own for the grave candles; one random generator per olive; each gate post on its own floor** (2026-12-12, DESIGN 7.13, 14 The ground step 8, `island/land.py`, `island/spec.py`)
 - **Game shots in one run with the window hidden: --shots LIST, used by `tools/shots.py` and `same.py frame`; pictures equal to --shot pixel for pixel** (2026-12-12, `src/main.cpp`, docs/BUILD.md)
+- **A body standing on a slope stays where it is: ground pushes a body on the ground straight up, by depth / n.y** (2026-12-12, `src/scene/Player.h` ResolveBody, `tests/test_player.cpp` 12)
 
 ## m1-models (done, 2026-11-17)
 

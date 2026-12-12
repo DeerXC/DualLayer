@@ -23,12 +23,13 @@
 //            There is no wall climbing; a ledge that is high enough is clambered onto (see Clamber), and a marked
 //            ledge is caught by a jump (see Grip).
 // Method:    per small step: the speed on the ground moves toward the wish of the keys; gravity; jump; move; push the
-//            three balls out of the solid. The direction of the push is the normal of what was hit: the part of the
-//            speed that goes into it is removed and the rest stays, so a floor ends a fall and a slope that is too
-//            steep turns the fall into a slide. The walk is taken away only by pushes that are not ground
-//            (AddWallPush): a ramp keeps the walk, a wall takes the part into it, also when the floor pushes in the
-//            same step. Then a probe a few centimetres below the feet tells whether the body stands on something (the
-//            surface must face up: a slope limit of about 53 degrees).
+//            three balls out of the solid. A body that stood is pushed straight up by ground (so it does not creep
+//            down a slope it stands on); anything else, and a body in the air, is pushed along the normal of what was
+//            hit. The part of the speed that goes into the push is removed and the rest stays, so a floor ends a fall
+//            and a slope that is too steep turns the fall into a slide. The walk is taken away only by pushes that are
+//            not ground (AddWallPush): a ramp keeps the walk, a wall takes the part into it, also when the floor pushes
+//            in the same step. Then a probe a few centimetres below the feet tells whether the body stands on
+//            something (the surface must face up: a slope limit of about 53 degrees).
 // Snap:      a body that stood in the last step and did not jump is kept on the ground when the ground drops away by at
 //            most kSnapDown in one step (walking down a ramp or off a low step), so that it does not fly off in small
 //            hops: that was the shaking of the camera on the way down. The reach of the snap is the larger of
@@ -545,8 +546,13 @@ class Player
 
     /// Pushes the three balls out of the solids of `layer`; each push moves the whole body. A few rounds, because a
     /// push of one ball can put another one into something. `wall`: add the wall part of every push to m_wallX /
-    /// m_wallZ.
-    void ResolveBody(int layer, bool wall)
+    /// m_wallZ. `upright` (a body on the ground, not in the air): ground (a push that faces up by at least
+    /// kGroundFacing) pushes straight up, by depth / n.y: that is the height that takes a ball of depth `depth` along
+    /// the normal n out of a plane, with no move along the slope. A push along n would move the feet down the slope by
+    /// depth * n.y * sin(angle) every step (a standing body slid). A wall or a slope that is too steep still pushes
+    /// along its normal (a slide). A body in the air always takes the push along the normal: it lands as before, and
+    /// the round edge of a ledge it only grazes still pushes it off (the reach of the jump, tests/reach.h).
+    void ResolveBody(int layer, bool wall, bool upright)
     {
         for (int round = 0; round < 8; ++round)
         {
@@ -561,9 +567,20 @@ class Player
                     {
                         AddWallPush(centre, layer);
                     }
-                    m_feet.x += r.position.x - centre.x;
-                    m_feet.y += r.position.y - centre.y;
-                    m_feet.z += r.position.z - centre.z;
+                    const float px = r.position.x - centre.x;
+                    const float py = r.position.y - centre.y;
+                    const float pz = r.position.z - centre.z;
+                    const float depth2 = px * px + py * py + pz * pz;
+                    if (upright && py > 0.0f && py * py > kGroundFacing * kGroundFacing * depth2)
+                    {
+                        m_feet.y += depth2 / py; // depth / n.y, with n.y = py / depth
+                    }
+                    else
+                    {
+                        m_feet.x += px;
+                        m_feet.y += py;
+                        m_feet.z += pz;
+                    }
                     any = true;
                 }
             }
@@ -605,7 +622,7 @@ class Player
             m_feet.y = before.y - down;
             if (StandsOnSomething(layer))
             {
-                ResolveBody(layer, false); // settle on it: the probe found it a few centimetres below
+                ResolveBody(layer, false, true); // settle on it: the probe found it a few centimetres below
                 if (StandsOnSomething(layer) && m_feet.y < before.y)
                 {
                     return true;
@@ -664,7 +681,7 @@ class Player
         }
         m_feet = {start.x, lip + 0.002f, start.z};
         const float raised = m_feet.y;
-        ResolveBody(layer, false);
+        ResolveBody(layer, false, true);
         if (m_feet.y < raised - 0.01f)
         {
             m_feet = blocked; // no room over the step
@@ -672,7 +689,7 @@ class Player
         }
         m_feet.x += dx;
         m_feet.z += dz;
-        ResolveBody(layer, false);
+        ResolveBody(layer, false, true);
         const float gained = (m_feet.x - start.x) * ux + (m_feet.z - start.z) * uz;
         const float wanted = made + 0.25f * along < 0.95f * along ? made + 0.25f * along : 0.95f * along;
         if (m_feet.y < start.y + 0.01f || gained < wanted) // further than the plain move, or nearly all the way
@@ -862,7 +879,7 @@ class Player
             }
         }
         m_feet = {start.x + ux * endAt, top + 0.002f, start.z + uz * endAt};
-        ResolveBody(layer, false);
+        ResolveBody(layer, false, false);
         const Vec3 target = m_feet;
         m_feet = saved;
         m_clFrom = m_feet;
@@ -968,7 +985,7 @@ class Player
         const Vec3 moved = m_feet;
         m_wallX = 0.0f;
         m_wallZ = 0.0f;
-        ResolveBody(layer, true);
+        ResolveBody(layer, true, stood && !jumpedNow); // on the ground: its push is straight up
 
         // the push points away from what was hit: take the part of the speed that goes into it away (a floor ends a
         // fall, a ceiling ends a rise, a slope turns the fall into a slide)
