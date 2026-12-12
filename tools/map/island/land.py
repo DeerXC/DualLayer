@@ -12,7 +12,9 @@ QUAY_FACE = dict(y=-26.0, bow=0.0035, at=11.0)     # its y at x: y - bow * (x - 
 QUAY_POINTS = 23
 # how far in front of the face the quay's ground is level (carve.run): under the coping, whose stone face stands 0.8 m out (spec.QUAY_STONE), so the half-metre cells that
 # fall to the sea lie under the coping and behind its stone, not as a saw-tooth dip inland of it; `gap` where no coping is (the pier, the slipway: spec.QUAY_STONE gaps)
-QUAY_LEVEL = dict(out=0.55, gap=0.25)
+QUAY_LEVEL = dict(out=0.55, gap=0.25, x=(-24.0, 45.5), inland=7.0)    # ... and level from x to x (past the front's ends) and `inland` m back from the face
+# the foot of a stair that rises from the quay (`ways`): the quay is raised under it `side` m to each side of the stair and from `back` m before its first point
+QUAY_STAIR_FOOT = dict(ways=('seastair', 'passage_w'), side=0.6, back=0.1)
 COAST = [(48, -31), (54, -29), (58, -25), (60, -18), (55, -12), (56, -6), (62, -2), (65, 6), (63, 16), (57, 26), (48, 34), (38, 41), (26, 47), (12, 52),
          (0, 54), (-12, 53), (-24, 49), (-38, 42), (-50, 32), (-60, 20), (-67, 8), (-70, -2), (-66, -12), (-58, -18), (-48, -22), (-38, -26), (-30, -29)]
 
@@ -136,6 +138,15 @@ PLINTH = dict(height=0.6, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35,
 # of a way and within the margin of a house is filled back up to `under` m under the way's height, and never higher than `eave` m under the eave of that house: a way
 # that looks down on a roof keeps a drop to it; a drop deeper than `deep` m is kept too (carve.fill_beside)
 BESIDE = dict(way=1.5, under=0.2, eave=1.5, deep=3.0)
+# --- the cut of a way (carve.cut, carve.profile): a shoulder `street` m wide beside a street or a ramp, `other` m beside the rest, eased back to the ground; a
+# corridor `corridor` m past its edge that a later way's shoulder does not change. Its heights: the ground under its line blurred over `blur` m, each pinned end
+# pulling it over `pull` m (at most half the way), each hint over `hint` m
+WAY_CUT = dict(street=2.6, other=1.7, corridor=0.2, blur=3.0, pull=12.0, hint=7.0)
+# the squares made level before the ways, each eased back to the ground over its margin in metres (carve.run)
+SQUARE_EASE = dict(square=1.8, hall=1.6, church=2.5)
+# --- paving in the map of the kinds (ground.py) besides the ways and the quay: the market square as a box (x0, y0, x1, y1), the church square as a circle
+PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
+SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
 
 # --- the kinds of ground (DESIGN 7.13): a map of TEXEL m over BOX, written into the town file and read by the terrain's shader, which draws each kind's colour
 # (palette.GROUND) and cuts the edges between kinds like a brush. The order of KINDS is the number of a kind in the map.

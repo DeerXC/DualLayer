@@ -63,14 +63,14 @@ def profile(t, d, carved):
         climb = np.clip(s_, 0.0, lo) + np.clip(s_ - hi, 0.0, None)
         z = z0 + (z1 - z0) * climb / climb[-1]
     else:
-        z = gaussian_filter1d(zt, 3.0 / ds, mode='nearest')
-        lam = min(12.0, 0.5 * s_[-1])                                     # each pinned end pulls the ground's own profile to its height over this length, with a smooth fall-off
+        z = gaussian_filter1d(zt, L.WAY_CUT['blur'] / ds, mode='nearest')
+        lam = min(L.WAY_CUT['pull'], 0.5 * s_[-1])                                     # each pinned end pulls the ground's own profile to its height over this length, with a smooth fall-off
         f0 = 1.0 - (lambda u: 3 * u * u - 2 * u ** 3)(np.clip(s_ / lam, 0.0, 1.0))
         f1 = 1.0 - (lambda u: 3 * u * u - 2 * u ** 3)(np.clip((s_[-1] - s_) / lam, 0.0, 1.0))
         z = z + (0.0 if zs is None else (zs - z[0])) * f0 + (0.0 if ze is None else (ze - z[-1])) * f1
         for (hx, hy, hz) in d.get('hints', []):
             j = int(np.argmin(np.hypot(p[:, 0] - hx, p[:, 1] - hy)))
-            z = z + (hz - z[j]) * np.exp(-np.abs(s_ - s_[j]) / 7.0)
+            z = z + (hz - z[j]) * np.exp(-np.abs(s_ - s_[j]) / L.WAY_CUT['hint'])
         if zs is not None and ze is not None and not d.get('hints'):          # a road pinned at both ends and with no hint goes one way only: no rise over its end and fall back
             z = np.clip(z, min(zs, ze), max(zs, ze))
             z = np.maximum.accumulate(z) if ze >= zs else np.minimum.accumulate(z)
@@ -107,7 +107,7 @@ def cut(t, w, protect, done):
     (`done`: their corridors), so a way does not undermine the lane beside it."""
     H = t['Hc']; p, z = w['p'], w['z']
     half = w['w'] / 2
-    sh = 2.6 if w['kind'] in ('street', 'ramp') else 1.7
+    sh = L.WAY_CUT['street'] if w['kind'] in ('street', 'ramp') else L.WAY_CUT['other']
     mn = p.min(0) - half - sh - 1; mx = p.max(0) + half + sh + 1
     win = T.window((mn[0], mn[1], mx[0], mx[1]))
     gx = T.GX[win]; gy = T.GY[win]
@@ -119,35 +119,36 @@ def cut(t, w, protect, done):
     ok = t['land'][win] & ~protect[win] & ~(done[win] & (dist > half))
     zc = interpolated_height(p, z, np.c_[gx.ravel(), gy.ravel()], idx.ravel()).reshape(gx.shape)
     H[win] = np.where(ok, sub * (1 - wgt) + zc * wgt, sub)
-    done[win] |= dist <= half + 0.2
+    done[win] |= dist <= half + L.WAY_CUT['corridor']
 
 
 def quay_at(x, y):
-    """True at the points (arrays x, y) of the quay's level ground: from its face (and `out` in front of it, land.QUAY_LEVEL) to 7 m inland. The map of the kinds of
+    """True at the points (arrays x, y) of the quay's level ground: from its face (and `out` in front of it, land.QUAY_LEVEL) to `inland` m inland. The map of the kinds of
     ground takes the quay from here too (ground.kinds)."""
     face = T.quay_face(x)
     out = np.full(np.shape(x), L.QUAY_LEVEL['out'])
     for g0, g1 in spec.QUAY_STONE['gaps']:
         out[(x >= g0) & (x <= g1)] = L.QUAY_LEVEL['gap']
-    return (x >= -24) & (x <= 45.5) & (y >= face - out) & (y <= face + 7.0)
+    (qx0, qx1), inland = L.QUAY_LEVEL['x'], L.QUAY_LEVEL['inland']
+    return (x >= qx0) & (x <= qx1) & (y >= face - out) & (y <= face + inland)
 
 
 def run():
     """The ground with every way cut into it: t['ways'] in the order of ways.ways()."""
     t = T.ground()
     H = t['Hc']
-    T.flatten_poly(t, Wy.SQUARE, spec.SQUARE_Z, 1.8)             # ground made level first
-    T.flatten_poly(t, Wy.HALL, spec.SQUARE_Z, 1.6)
-    T.flatten_poly(t, Wy.CHURCH_SQ, spec.CHURCH_Z, 2.5)
+    T.flatten_poly(t, Wy.SQUARE, spec.SQUARE_Z, L.SQUARE_EASE['square'])             # ground made level first
+    T.flatten_poly(t, Wy.HALL, spec.SQUARE_Z, L.SQUARE_EASE['hall'])
+    T.flatten_poly(t, Wy.CHURCH_SQ, spec.CHURCH_Z, L.SQUARE_EASE['church'])
     quay = quay_at(T.GX, T.GY)
     H[:] = np.where(quay, spec.QUAY_Z, H)
     t['quay'] = quay
     # the foot of a stair that rises from the quay stands on the quay: the quay is raised under it (a platform of the quay's own stone, a step and a half deep) instead of being fixed
     # at the height of the sea quay, which would leave the stair floating over it. The stairs that start on the quay are those whose first point is on it.
     for d0 in Wy.ways():
-        if d0['id'] in ('seastair', 'passage_w'):
+        if d0['id'] in L.QUAY_STAIR_FOOT['ways']:
             x0, y0 = d0['pts'][0]
-            quay = quay & ~((np.abs(T.GX - x0) <= d0['w'] / 2 + 0.6) & (T.GY >= y0 - 0.1))
+            quay = quay & ~((np.abs(T.GX - x0) <= d0['w'] / 2 + L.QUAY_STAIR_FOOT['side']) & (T.GY >= y0 - L.QUAY_STAIR_FOOT['back']))
     protect = quay.copy()
     for poly in (Wy.SQUARE, Wy.HALL, Wy.CHURCH_SQ):
         protect |= contains_xy(poly.buffer(0.2), T.GX, T.GY)

@@ -16,9 +16,9 @@ from shapely.geometry import LineString, Point, box
 
 from . import carve, land as L, terrain as T
 
-SQUARE_PAVED = box(3.5, -9.2, 26.5, -3.2)                 # the market square, paved
-CHURCH_PAVED = ((-33.0, 4.0), 7.5)                         # the church square, paved: centre, radius
-RING = 5.5                                                 # the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
+SQUARE_PAVED = box(*L.PAVED['square'])                     # the market square, paved
+CHURCH_PAVED = L.PAVED['church']                           # the church square, paved: centre, radius
+RING = L.SEA_RING                                          # the ground is drawn this far out from the coast
 KIND = {k: i for i, k in enumerate(L.GROUND['kinds'])}    # the number of each kind in the map
 
 
