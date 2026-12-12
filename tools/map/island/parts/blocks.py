@@ -1,4 +1,4 @@
-"""Solid pieces on the ground that the plan of map v5 asks for, in a frame that follows a building (or the quay): boxes and ramps given as (u, v) from its front.
+"""Solid pieces on the ground that the plan asks for, in a frame that follows a building (or the quay): boxes and ramps given as (u, v) from its front.
 
 A building's frame: u along its tangent (to the east on the quay), v along its normal from the front (the quay side) toward the back (the lane side), z up. Every piece is
 solid (the body stands on its top and is stopped by its sides) unless it is made inside `mesh.part(role, False)`.

@@ -13,7 +13,7 @@
 //            feet stand inside its circle (LetsSwitch). Set down and left behind, it has to be walked back to.
 // Traces:    a thing changed in A is marked in B by a faint glow of the colour of the lantern (never gold: gold means
 //            use), which comes up over kTraceRise seconds after the change and then stays (Traces). The things that
-//            change in A come with the puzzles of the town (docs/DESIGN.md 12, step 4); the record is here so that
+//            change in A come with the puzzles of the town (docs/DESIGN.md 3.5); the record is here so that
 //            every one of them uses the same rule.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_lantern.cpp).
 // UNITS: metres, seconds. Space: left-handed, +Y up.

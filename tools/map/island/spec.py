@@ -53,10 +53,10 @@ HOUSE_SEED = 1
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
-         ((-31.0, 5.0), LIGHTHOUSE, 3.0),       # the church square to the lighthouse (DESIGN 14 The ground step 8; a fill house stood in it)
+         ((-31.0, 5.0), LIGHTHOUSE, 3.0),       # the church square to the lighthouse (DESIGN 7.13; a fill house stood in it)
          ((-4.5, 23.0), (-46.5, 5.0), 3.0)]     # the top of the lighthouse road (overlook 3) to the middle of the church (DESIGN 7.10; a fill house and a cypress of the re-roll stood in it)
 
-# --- the second street (docs/DESIGN.md 14, map v5): roofs that are walked, the ruins of B, the crate ladder of A, the gangway to the mole
+# --- the second street (docs/DESIGN.md 7.5, 7.12): roofs that are walked, the ruins of B, the crate ladder of A, the gangway to the mole
 CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3, ledge=1.7)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
 SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house beside the sea stair: a roof terrace level with the lane
 FALLEN_B = ('corner', 'shed2', 'shed3')            # the buildings of the quay row the storm brought down in B, by tag (parts/ruins.py): what leans on them is gone too
@@ -120,13 +120,13 @@ PORCH_STEPS = dict(x=-35.3, y0=-2.6, y1=3.3, w=1.4, z0=24.6)                    
 # --- the lighthouse (Q4, docs/DESIGN.md 8.5, 5.2): hollow, a stair that winds round a central column up to the lamp room, a gallery outside it
 LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, core=0.9, stair_r=1.65, stair_w=1.4, revs=4, rise_rev=4.6, door_deg=0.0, start_deg=70.0, gallery_r=3.7, pad_r=5.0, base=(5.15, 21.0))
 LIGHT_TOP = LIGHT['floor'] + LIGHT['revs'] * LIGHT['rise_rev']               # the floor of the lamp room, 18.4 m over the door
-# the tower stands on a walled round terrace, `pad_r` m across at the floor, its wall battered out to base[0] m at base[1] m under the floor (DESIGN 14 The ground step 8):
+# the tower stands on a walled round terrace, `pad_r` m across at the floor, its wall battered out to base[0] m at base[1] m under the floor (DESIGN 7.13):
 # the road passes 1 m from the tower's foot and 18 m under it, and a pad cut level in the crag stood there as a bare drum of rock
 
 # --- the keeper's cottage (the child's room, 8.5) and the bell stair with the crawl space under it (8.5, 5.2)
-COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 14 The ground step 8): 4 m hid the lighthouse from the hall lane
+COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid the lighthouse from the hall lane
 # a piece of the cemetery wall at the turn of its path, where the grave candles stand (a find): the bank wall of the path that held them went with the bank when the
-# headland was drawn again (DESIGN 14 The ground step 8). On the inner side of the turn, 1.3 m under overlook o5 and 3 m from it: its top stays under the view
+# headland was drawn again (DESIGN 7.13). On the inner side of the turn, 1.3 m under overlook o5 and 3 m from it: its top stays under the view
 # to the sea, and it is off the camera's arm (4 m behind the head) at o5: 2.4 m east of o5 it filled a quarter of the frame there. Its centre, the angle of its
 # length, its length and thickness in plan, its top over the path (over the chalk mark drawn on it at a child's hand, 1.1 m)
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)

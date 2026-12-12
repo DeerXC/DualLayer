@@ -1,4 +1,4 @@
-"""The second street of the harbour (docs/DESIGN.md 14, map v5): what stands on the roofs and between the levels, as solids the body climbs.
+"""The second street of the harbour (docs/DESIGN.md 7.5, 7.12): what stands on the roofs and between the levels, as solids the body climbs.
 
     crate_ladder   A: the fair's crates stacked from the quay to the roof of the second shed (each 1.5 m over the last: the clamber)
     net_poles      both: tarred poles hung with nets round the back and the west of the roof of the first shed (P1)

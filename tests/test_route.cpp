@@ -1,4 +1,4 @@
-// test_route.cpp - the harbour of slice a played through by a solver (docs/DESIGN.md 3.4, 7.4, 8.1, 8.2 and 11): what is open from the start,
+// test_route.cpp - the harbour slice played through by a solver (docs/DESIGN.md 3.4, 7.4, 8.1, 8.2 and 11): what is open from the start,
 // what each act opens, and what no body can get past. Reads data/town.dlt (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_route.cpp -o test_route
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only route
@@ -988,7 +988,7 @@ Vec3 PlaceOf(const char* contains)
     return {};
 }
 
-/// The table of finds (data/slice.csv, tools/map/island/finds.py): each is reached, in each moment it is in, once what it needs is done (map v5: nothing of the second street
+/// The table of finds (data/slice.csv, tools/map/island/finds.py): each is reached, in each moment it is in, once what it needs is done (nothing of the second street
 /// is a place that the plan has and the body cannot get to).
 struct Find
 {

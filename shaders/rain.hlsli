@@ -316,7 +316,7 @@ float RainMoonGlow(float overcast)
     return 1.0f + 0.6f * saturate(overcast);
 }
 
-// ---- the sea and the lamps in the rain, and the water that runs downhill (docs/DESIGN.md 6.11, R3) -------------------------------------
+// ---- the sea and the lamps in the rain, and the water that runs downhill (docs/DESIGN.md 6.11) -------------------------------------
 // The glint of the sun or the moon on water. Under cloud there is none: 1 in the clear (an overcast of 0: A, and the plain view), 0 from 0.4 (the
 // overcast of B in the rain is 0.6). The sky of B in the rain has no moon disc (RainMoonCore), so the water must not show one: at 0.16, which the
 // first version left at 0.6, a few hundred dashes of it were still on the sea from the air (75% of the 834 small bright marks measured on the

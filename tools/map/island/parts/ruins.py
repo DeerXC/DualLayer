@@ -1,4 +1,4 @@
-"""What the storm did, in B, to two houses of the harbour (docs/DESIGN.md 14, map v5): a way that only B has.
+"""What the storm did, in B, to two houses of the harbour (docs/DESIGN.md 7.5, 7.12): a way that only B has.
 
     corner house   A: a roof terrace level with the lane (houses.house, a walkable flat roof). B: its south half has fallen: a ramp of rubble from the quay to the first
                    floor (4.3 m), the north half open to the sky with its back wall standing 1.7 m over the floor (a ledge, and the lane is 1.35 m over that).

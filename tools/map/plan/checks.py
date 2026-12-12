@@ -1,4 +1,4 @@
-"""The paper gate on a plan of platforms (docs/DESIGN.md 7.10 and the measures of the proposal of map v5).
+"""The paper gate on a plan of platforms (docs/DESIGN.md 7.10).
 
     contacts(plan)     the joins that the outlines make, classified by the heights of 7.4
     ways_graph(plan)   every way between platforms: (a, b, kind, moments, after), the drops one way only

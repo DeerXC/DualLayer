@@ -1,4 +1,4 @@
-"""python tools/map/plan [check | draw] [--out DIR]: the paper gate of the proposal of map v5 (docs/DESIGN.md 14) and its pictures.
+"""python tools/map/plan [check | draw] [--out DIR]: the paper gate of the plan (docs/DESIGN.md 7.10) and its pictures.
 
     check   the checks of the plan of the slice (the harbour and the market) and its measures; exit code 1 when one fails
     draw    the plan in A and in B and five sections, into build/plan (or --out)

@@ -168,7 +168,7 @@ def fill_beside(t, blds):
     footprint (outside it) is raised to BESIDE['under'] m under the way's height there (never lowered). A house is cut level at its door and the cut eases out round it; the
     way beside it is kept, so where the two are closer than the cut's margin a strip of ground between them was left metres under the way, a slot along the road. The fill
     stays a little under the way, so that the treads of a stair stand clear over it, and never comes nearer than BESIDE['eave'] m under the eave of a house within the
-    margin: where the way looks down on a roof, ground up to the way would bury the roof's edge and make the roof a floor (DESIGN 3.4). A drop deeper than BESIDE['deep'] m is not a slot but a
+    margin: where the way looks down on a roof, ground up to the way would bury the roof's edge and make the roof a floor (DESIGN 2, principle 3). A drop deeper than BESIDE['deep'] m is not a slot but a
     height between the way and the house, kept for a wall or a foot of the house of its own (DESIGN 14, the ground). The ways laid over things rather than cut
     into the ground (`nocarve`: the pier, the roofs of the sheds) and those under the rock are not filled to."""
     H = t['Hc']

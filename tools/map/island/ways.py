@@ -9,7 +9,7 @@ A way is a dict: id, kind, width, its line (points of the plan), the moments it 
     underground: walked under the rock (the caves to the crypt)
 The order of WAYS is the order of carving: a way is pinned only on ways before it.
 
-The town of the plan (prototypes in DESIGN 7.1): the harbour front of Corricella with the sea stair as its axis; the borgo above the market, its lane behind the
+The town of the plan (after real harbour towns, stylised: DESIGN 6.9): the harbour front of Corricella with the sea stair as its axis; the borgo above the market, its lane behind the
 market hall; the north lanes of Manarola, houses on the seaward side and dry-stone walls and gardens on the hill side, so that the lighthouse stands over every
 lane; the church headland of Terra Murata reached by the mule road; the summit and its road; the shore all round.
 """
@@ -33,7 +33,7 @@ SLICE_HINTS = dict(
     m_ruin=[(0.6, -8.3, 8.117), (-0.1, -4.5, 10.438), (0.3, -0.6, 12.549)],
 )
 
-# The north lanes are drawn with their ground (DESIGN 14 The ground step 8, option A, 2026-12-12): each lane runs along a line of equal height of the bowl
+# The north lanes are drawn with their ground (DESIGN 7.13, option A, 2026-12-12): each lane runs along a line of equal height of the bowl
 # (land.GULLIES), found once on the ground before the ways are carved and kept here as fixed points; the west end of the upper lane stays on the arch lane, the east
 # ends where they were. The stairs cross between them at a grade of about 0.5. Hints hold a lane at its level every third point.
 NORTH_LEVEL = dict(up=20.3, low=13.8)
@@ -106,7 +106,7 @@ def ways():
           'the fallen house of the market (it stands in A across its way)', hints=SLICE_HINTS['m_ruin']),
         W('muleroad', 'ramp', 2.8, [(-14, -10.5), (-22, -11.6), (-30, -12.0), (-36.5, -10.2), (-39.2, -6.6), (-35.8, -4.7), (-29.0, -4.9), (-22, -2.0)], 'AB', on('lowlane'), 20.8, 'the mule road'),
         W('churchroad', 'street', 3.0, [(-22, -2.0), (-19.5, 1.0), (-20.5, 4.5), (-23.5, 6.5), (-25.9, 4.6)], 'AB', on('muleroad'), CHURCH_Z, 'the church road', je=['churchsq']),
-        # --- the summit (DESIGN 14 The ground step 8): the road one bend round the east of the raised summit, on the skeleton; the keeper's path leaves its east leg and runs down outside it to the cottage
+        # --- the summit (DESIGN 7.13): the road one bend round the east of the raised summit, on the skeleton; the keeper's path leaves its east leg and runs down outside it to the cottage
         W('lighthouseroad', 'ramp', 2.6, [(6.0, 4.6), (-3, 6.5), (-11, 11), (-12, 18), (-6, 23), (2, 23.5), (8.5, 19.5), (7.0, 16.5), (spec.LIGHTHOUSE_DOOR[0] + 1.6, 14.2), spec.LIGHTHOUSE_DOOR], 'AB', on('halllane'), spec.LIGHT['floor'], 'the lighthouse road'),
         W('keeperpath', 'stair', 2.0, [(9.0, 18.0), (9.6, 14.5), (8.0, 12.2), (5.5, 11.6)], 'AB', on('lighthouseroad'), spec.COTTAGE_PAD, "the keeper's path to the cottage"),
         # --- the olive terraces and the north lanes: houses on the seaward side, gardens and walls on the hill side

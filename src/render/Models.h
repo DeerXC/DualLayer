@@ -38,7 +38,7 @@
 //            (docs/DESIGN.md 6.10): one full-screen pass that reads the depth buffer of the picture (shaders/lines.hlsl
 //            and lines.hlsli), set by LineSettings ([lines] in the config). The plain view (key L) has none. A pass
 //            that cannot be made is not an error: the log says so and the picture has no lines.
-// Rain:      B has a fine steady rain and A has none (docs/DESIGN.md 6.11): after everything else of the picture of B,
+// Rain:      B has the last drops of a passing shower and A has none (docs/DESIGN.md 6.11): after everything else of the picture of B,
 //            DrawRain draws the drops (thousands of quads that live in the world, depth tested:
 //            shaders/rain_drops.hlsl) and small rings on the ground (a pass over the depth: shaders/rain.hlsl), set by
 //            RainSettings ([rain] in the config); the stone of B is wet, its sky overcast and its fog thicker (the

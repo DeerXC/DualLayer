@@ -83,7 +83,7 @@ def plan_picture(plan, path):
     leg += [Line2D([0], [0], marker=m, color='w', mfc=c, mec='#222', ms=8, label=k) for k, (m, c) in EDGE_MARK.items()]
     leg += [Line2D([0], [0], marker='o', color='w', mfc=c, mec='#111', ms=8, label='find: ' + k) for k, c in FIND_COLOUR.items()]
     fig.legend(handles=leg, loc='lower center', ncol=7, fontsize=9, frameon=False)
-    fig.suptitle('DualLayer map v5 (proposal): the harbour and the market as platforms', fontsize=15)
+    fig.suptitle('DualLayer plan: the harbour and the market as platforms', fontsize=15)
     fig.tight_layout(rect=(0, 0.05, 1, 0.98))
     fig.savefig(path); plt.close(fig)
 

@@ -168,7 +168,7 @@ def roof_ends(b, ov=0.28):
 
 
 def plinth_line(H, b, zbot, door=None):
-    """The stone plinth round a house of the plan (DESIGN 7.13, 14 The ground step 7; the numbers in land.PLINTH), as segments of `step` m along each wall:
+    """The stone plinth round a house of the plan (DESIGN 7.13; the numbers in land.PLINTH), as segments of `step` m along each wall:
     (wall0, face0, wall1, face1, ground0, ground1, top0, top1, door). The face stands `out` m outside the wall, from the foot of the walls (under the lowest ground
     near the house, so it always goes into the ground: no gap) up to `height` m over the floor or over the ground in front of it, whichever is higher; the house
     no longer cuts the ground round it (world.on_plinth), so the plinth is what meets the ground, at whatever height the ground lies. Each wall's face is longer

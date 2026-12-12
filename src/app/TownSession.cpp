@@ -405,7 +405,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     if (m_town.startLayer == 1)
     {
         m_gpu.models
-            .ToggleLayer(); // the game opens in the present (docs/DESIGN.md 3.4): the first ripple goes from A to B
+            .ToggleLayer(); // the game opens in the present (docs/DESIGN.md 1): the first ripple goes from A to B
     }
     m_safe = m_town.spawn;
     m_eyeFollow.Reset(m_player.Eye().y);

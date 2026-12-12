@@ -4,7 +4,7 @@ The colour of the ground is not in its triangles. The generator writes a map of 
 paving, the stone of a stair, the quay) at land.GROUND['texel'] metres a texel into the town file, and the terrain's shader draws each kind's colour and cuts the edges
 between kinds like a brush (shaders/models.hlsl GroundAlbedo). A colour for each triangle made every edge between two kinds the staircase of the 0.5 m cells.
 
-The triangles follow the ground (docs/DESIGN.md 14 The ground step 4): a quadtree over the grid of heights keeps a square of 2, 4 ... land.MESH['top'] cells
+The triangles follow the ground (docs/DESIGN.md 7.13): a quadtree over the grid of heights keeps a square of 2, 4 ... land.MESH['top'] cells
 whole where every point of the grid in it lies within land.MESH['error'] of two triangles across its corners, and splits it into four where not. No square lies
 beside one less than half its size (a restricted quadtree), and a square beside smaller ones takes the midpoints of those sides and is drawn as a fan from its
 centre, so every edge is shared by exactly two triangles: no crack, and no vertex in the middle of another triangle's edge (a T-junction).

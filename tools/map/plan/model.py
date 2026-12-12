@@ -1,4 +1,4 @@
-"""The island as platforms and the edges between them (docs/DESIGN.md 7.4, 14: the proposal of map v5).
+"""The island as platforms and the edges between them (docs/DESIGN.md 7.4, 7.12).
 
 A platform is a level or sloped floor that the body stands on: a quay, a lane, a stair, a roof, a room, a rock. An edge says how two platforms are joined, by the
 heights of 7.4 or by a thing (a stair, a ladder, a plank, rubble). Every platform and every thing says in which moments it exists; some exist only once an act has

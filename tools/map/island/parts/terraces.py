@@ -1,4 +1,4 @@
-"""The walls of the terraces (docs/DESIGN.md 7.13, 14 The ground step 5): each step of a terrace is a built dry-stone wall along its line of equal height, with a pale cap and
+"""The walls of the terraces (docs/DESIGN.md 7.13): each step of a terrace is a built dry-stone wall along its line of equal height, with a pale cap and
 a shaded foot, standing on the lower tread and holding the upper one. The height field keeps the level treads and a step between them (terrain.terrace); the wall is a
 solid built over that step, so the body stands on its cap and climbs it as a ledge (DESIGN 7.4).
 

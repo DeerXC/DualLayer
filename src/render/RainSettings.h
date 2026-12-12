@@ -52,7 +52,7 @@ struct RainSettings
     float thinTo = 45.0f;   ///< 1 .. 400: UNITS: metres: from this high it keeps `thinKeep` of it
     float thinKeep = 0.12f; ///< 0 .. 1: the share of the drops kept from high up (1: the rain is not thinned)
 
-    // running water (6.11, R3)
+    // running water (6.11)
     float rills = 1.0f; ///< 0 .. 2: how much of the water that runs downhill on a slope is drawn (0: none)
 };
 

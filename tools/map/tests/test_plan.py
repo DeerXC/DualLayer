@@ -1,4 +1,4 @@
-"""Tests of the paper plan of map v5 (tools/map/plan), from the project root:  python -m unittest discover -s tools/map/tests
+"""Tests of the paper plan (tools/map/plan), from the project root:  python -m unittest discover -s tools/map/tests
 
 They hold the paper gate of the slice and the lessons of the harbour that the plan must keep (docs/DESIGN.md 8.1, 8.2): the heap shuts the west quay in B, the upper
 room of the office is reached in B only by the stone, the end of the pier only by the lantern, the Alba's deck only after the gate.

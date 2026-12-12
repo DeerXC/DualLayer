@@ -1,4 +1,4 @@
-"""What there is to find in the harbour and the market (docs/DESIGN.md 7.7, 9): the content of the slice of map v5, as one table.
+"""What there is to find in the harbour and the market (docs/DESIGN.md 7.7, 9): the content of the harbour slice, as one table.
 
 One row is one thing in one place, in the moments it is in. Its kind says how the game shows it:
     story     a scene made of props, with no text (9: nothing is told by text but the lines of the people, the marks they made and the notebook)

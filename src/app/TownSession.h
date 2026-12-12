@@ -10,7 +10,7 @@
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc gives it back, a second Esc quits),
 //           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space jumps (one height, and no climb), Tab switches the moment (A, the past <-> B, the present), E opens a thing of the past or
 //           sets the lantern down / takes it up, H asks the lantern for more help (docs/DESIGN.md 10.3), L looks at the
-//           light in parts (everything, no shadows, no lamps, only the shadow of the sun, only the lamps:
+//           light in parts (everything, no shadows, no lamps, only the shadow of the sun, only the lamps, plain:
 //           docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
 //           level of detail, Q / E down / up (flying). F9 (only with [debug] device_reset_key = 1) throws the GPU

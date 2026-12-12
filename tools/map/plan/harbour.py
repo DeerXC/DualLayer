@@ -1,4 +1,4 @@
-"""The harbour and the market as platforms (map v5, docs/DESIGN.md 14): the slice of the island that is built at the density of the design.
+"""The harbour and the market as platforms (docs/DESIGN.md 7.12): the slice of the island that is built at the density of the design.
 
 The plan reads the numbers of the game (tools/map/island: spec, lots, finds) and the shapes of its buildings, so that what is checked on paper is what is built; the game's own tests
 (tests/test_slice.cpp, test_route.cpp) then stand a real body on it. What the plan adds is the design: which floors there are in which moment, what an act makes, how floors join.

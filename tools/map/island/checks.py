@@ -1,6 +1,6 @@
 """The paper gate (docs/DESIGN.md 7.10) on the built island: the net as a graph in two moments, the grades, the joins, the sight lines.
 
-Each check is (name, ok, detail). KNOWN_OPEN names the checks that DESIGN 14 lists as not yet met: they are reported and do not fail the gate.
+Each check is (name, ok, detail). KNOWN_OPEN names the checks known not to be met yet: they are reported and do not fail the gate.
 """
 import math
 import numpy as np
@@ -72,7 +72,7 @@ def run(t, blds):
             if abs(float(w['z'][i_]) - f.z) <= 1.0 and d_[i_] < w['w'] / 2 + 0.3:
                 onway.append(f.id + ' on ' + w['id'])
     add('no solid prop stands on a way (a bench on a stair closes it)', not onway, ', '.join(onway))
-    hang = []                                                            # a wall must meet the ground on every side: no house hangs over a drop (docs/DESIGN.md 3.4)
+    hang = []                                                            # a wall must meet the ground on every side: no house hangs over a drop (docs/DESIGN.md 7.10)
     for b_ in blds:
         if b_['kind'] in ('tower', 'hall', 'church', 'office', 'hut', 'cottage'):
             continue

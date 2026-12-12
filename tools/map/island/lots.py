@@ -93,7 +93,7 @@ ROOF_MARGIN = 2.2       # UNITS: metres: a roof over the walkable ground near it
 
 
 def clear_roofs(t, blds, margin=ROOF_MARGIN, reach=1.2):
-    """No roof that is a tiled roof can be reached from the ground (docs/DESIGN.md 3.4, 7.1: what reads as not reachable is not): the eave of a house is at least `margin` metres over the
+    """No roof that is a tiled roof can be reached from the ground (docs/DESIGN.md 2, principle 3, 7.1: what reads as not reachable is not): the eave of a house is at least `margin` metres over the
     highest walkable ground within `reach` metres of its outline (the ground and the ways), which is more than a body steps (1.35 m) and clambers (2.0 m). A house cut into a hill, whose
     uphill street meets its roof, is made higher on that side, as the houses of such a town are, instead of being a stair to its roof. A house of the grammar of the prototype
     (DESIGN 6.12) has terraces, which a body could land on from higher ground, not slide off: for it the reach is that of a running jump (spec.PROCIDA reach). The flat roofs that are

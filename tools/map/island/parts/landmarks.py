@@ -7,7 +7,7 @@ from .. import spec
 from ..mesh import P, plaster
 
 def market_hall(mesh, rng, t):
-    """The market hall (docs/DESIGN.md 14, map v5): a tall arcade on the square with a short passage that is a dead end (the way `hallin`), over it the upper hall with its loggia on
+    """The market hall (docs/DESIGN.md 7.5, 7.12): a tall arcade on the square with a short passage that is a dead end (the way `hallin`), over it the upper hall with its loggia on
     the square, its door on an outside stair from the hall lane, a gable roof and the clock turret. The upper floor is a floor of the second street: the body climbs the parapet of
     the loggia from nowhere (it is 0.95 m, a ledge) and drops from it to the square (a fall of 7.7 m costs a recovery, no more)."""
     (cx, cy), w, d = spec.HALL['c'], spec.HALL['w'], spec.HALL['d']

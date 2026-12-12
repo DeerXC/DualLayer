@@ -1,4 +1,4 @@
-"""The church district as platforms (map v5, docs/DESIGN.md 7.12, 8.4): the third slice, made from the numbers and shapes of the game like the harbour and the market.
+"""The church district as platforms (docs/DESIGN.md 7.12, 8.4): the third slice, made from the numbers and shapes of the game like the harbour and the market.
 
 It reaches the harbour by the mule road and the church road (the ways of the island, read from the built world), and holds: the church square with the nave, the porch and its roof
 (reached by the fair's timber steps of A, which are stubs in B), the bell tower with its stair of landings up to the belfry, the cemetery path, the cliff stair, and the way under the

@@ -35,7 +35,7 @@
 //      look; the sky under cloud; the light of a lamp on a drop within a few metres, far rain going into the fog, the
 //      rain thinned from the air), the keys of [rain], the registers of the two passes and the look of B in the rain
 //      against the numbers of 6.10 (the ground, the shadow, the deepest dark, the horizon)
-//  11. the sea, the halos and the water that runs downhill in the rain (6.11, R3): no glint of the moon and fewer white
+//  11. the sea, the halos and the water that runs downhill in the rain (6.11): no glint of the moon and fewer white
 //      crests far away under cloud (A is as it was), the halos 30% stronger in the wet, and the rills (which slopes
 //      carry them, which way they run, the pattern that runs, the key and the register)
 //  12. the sky of the look (6.3, 6.11): shaders/sky.hlsli as C++: no cloud and no star under the horizon, the clouds
@@ -1224,7 +1224,7 @@ void TestHighlight()
     CHECK(hi.x <= 1.0f && hi.y <= 1.0f && hi.z <= 1.0f && lo.z > 0.0f); // and nothing is out of range
 }
 
-// ---- 10. the rain of B (docs/DESIGN.md 6.3) shaders/rain.hlsli run as C++: the drops that live in the world (their
+// ---- 10. the rain of B (docs/DESIGN.md 6.11) shaders/rain.hlsli run as C++: the drops that live in the world (their
 // number, their place in a box that follows the camera, the fall, the thickness on the screen, the light of the lamps,
 // the shelter of the moon), the rings, the dry circle, the wet look and the sky under cloud; src/render/RainSettings.h:
 // the keys of [rain], the registers of the two passes and the numbers of the wet look; and the look of B in the rain
@@ -1949,7 +1949,7 @@ void TestRainWet()
     (void)rain;
 }
 
-// ---- 11. the sea, the halos and the water that runs downhill in the rain (docs/DESIGN.md 6.3, R3) shaders/rain.hlsli
+// ---- 11. the sea, the halos and the water that runs downhill in the rain (docs/DESIGN.md 6.11) shaders/rain.hlsli
 // as C++: the glint of the moon and the white crests of the sea under cloud, the halos of the lamps in wet air, and the
 // rills: where a slope carries water, which way it runs, and the pattern that runs.
 void TestRainWater()

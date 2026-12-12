@@ -41,7 +41,7 @@ SLOPE = dict(centre=(-4.0, 6.0), blur=8, power=0.9,
 # --- the relief (DESIGN 7.13): the rise and the shelves are blurred into a few large forms, then shaped by a hand-placed skeleton of lines, exaggerated as in A Short Hike
 # a ridge is raised along its line and a gully cut along its own: (the line's points, metres of lift or cut on the line, `reach` metres from the line where it ends)
 # the ridges stop where the town begins (a lift of 8 to 15 m laid beside ways drawn for the old ground stood as a blank wall, judged on game shots 2026-12-12); over the town
-# the summit is the crag on the old rise. A district drawn again with its ground (DESIGN 14 The ground step 8) has its own lower lines: the north lanes lie in one bowl
+# the summit is the crag on the old rise. A district drawn again with its ground (DESIGN 7.13) has its own lower lines: the north lanes lie in one bowl
 # to the north landing between a ridge at each end; the summit stands over a notch at the saddle, raised by the crag; the church headland is a citadel rock with a cove
 # cut 14 m on three sides (all chosen on paper 2026-12-12)
 RIDGES = [
@@ -52,9 +52,9 @@ RIDGES = [
     ([(-22, 22), (-28, 34), (-32, 46)], 7.0, 9.0),                                   # the north lanes, west: past the lookout at the end of the upper lane to the north-west point
     ([(20, 20), (29, 30), (38, 28)], 6.0, 10.0),                                     # the north lanes, east: the summit's shoulder to the main ridge, the lower lane over its col
 ]
-NOTCH = ([(-22, 22), (-21, 15), (-21.5, 9)], 16.0, 13.0)       # the notch at the saddle (DESIGN 14 The ground step 8): west of the lighthouse road, its east flank down to the road
+NOTCH = ([(-22, 22), (-21, 15), (-21.5, 9)], 16.0, 13.0)       # the notch at the saddle (DESIGN 7.13): west of the lighthouse road, its east flank down to the road
                                                                 # (10 m of reach left a fin of rock between them)
-# the coves round the church headland, the citadel rock (DESIGN 14 The ground step 8): plain V's with no tiers
+# the coves round the church headland, the citadel rock (DESIGN 7.13): plain V's with no tiers
 COVES = [
     ([(-52, 40), (-51, 31), (-50, 24)], 14.0, 9.0),              # north: from the north sea up toward the cemetery's north wall, clear of the cellar's mound
     ([(-56, -20), (-52, -11), (-49, -4)], 14.0, 9.0),            # south-west: from the south sea up under the church's west end, west of the spur
@@ -68,11 +68,11 @@ GULLIES = [
 ] + COVES
 # the profile across a line is (1 - distance / reach) ^ power: a ridge's power over 1 gives a narrow crest with long flanks, a gully's under 1 a V with a sharp floor
 SKELETON = dict(blur=2.5, ridge_power=1.6, gully_power=0.8, coast=4.0)     # blur of the base (cells); the skeleton grows in over `coast` m from the shore
-CRAG = dict(centre=(-4.0, 14.0), radius=14.0, lift=18.0, power=0.7)        # the summit crag, the island's landmark: it alone raises the summit 6 m (DESIGN 14 The ground step 8)
+CRAG = dict(centre=(-4.0, 14.0), radius=14.0, lift=18.0, power=0.7)        # the summit crag, the island's landmark: it alone raises the summit 6 m (DESIGN 7.13)
 # the skeleton and the tiers fade out near a planned way (ways.py): none within `near` m of one, all past `far` m (near, far); a way's own heights follow the ground under its
 # line (carve.profile), so a way stays where the skeleton is faded out; the tiers stand further off (a riser is a wall of earth)
 KEEP_WAYS = dict(skeleton=(2.5, 8.0), tiers=(4.0, 10.0))
-# the ways drawn again with the skeleton (DESIGN 14 The ground step 8): the lanes along its lines of equal height, the stairs down its fall line, so the skeleton
+# the ways drawn again with the skeleton (DESIGN 7.13): the lanes along its lines of equal height, the stairs down its fall line, so the skeleton
 # is not faded out under them (the tiers still are); on the church headland not the church road (the notch's flank is beside it) nor the bell stair (the cellar's mound)
 WITH_SKELETON = ('northlow', 'northup', 'st_lanes_e', 'st_lanes_w', 'fallenhouse', 'keeperstair', 'cliffpath_n', 'lighthouseroad', 'keeperpath',
                  'cemetery', 'cliffstair_w', 'upperarch_s')
@@ -83,10 +83,10 @@ TIERS = dict(rise=5.0, wall=1.6, blur=4.0, min_slope=0.05, fields=2.0, low=3.0, 
 TIER_FREE = [(NOTCH[0], NOTCH[2])] + [(line, reach) for line, cut, reach in COVES]
 TIER_FADE = 3.0
 
-# --- the cliffs (DESIGN 7.13, 14 The ground step 6, parts/cliffs.py): faces of rock of their own, not cells of the drawn ground. A cliff is a group of cells
+# --- the cliffs (DESIGN 7.13, parts/cliffs.py): faces of rock of their own, not cells of the drawn ground. A cliff is a group of cells
 # steeper than `limit` degrees (the slope where the body cannot stand and the map draws a cliff, town/plan.py), grown over the ground steeper than `edge` degrees
 # when smoothed by `blur` cells (where the ground's map draws rock, GROUND rock_slope); it falls at least `drop` m and holds at least `cells` cells over the limit;
-# it stays `above` m over the sea, `way` m from a way and `house` m from a house (DESIGN 14 The ground step 7). Its face is beds `bed` m thick, dipping `dip`
+# it stays `above` m over the sea, `way` m from a way and `house` m from a house (DESIGN 7.13). Its face is beds `bed` m thick, dipping `dip`
 # m per metre to the east, each with a seam `seam` m high at its foot whose top is set back `recess` m into the rock where it is steeper than `limit`; the lines of the beds are simplified
 # within `simplify`; a level triangle larger than `flat` m^2 (across a bend of a line) is split at its middle. Tones of the rock colour (mesh.P): the beds in
 # turn, and the seam.
@@ -102,7 +102,7 @@ TERRACES = [
     ([(-8, 20), (-2, 26), (14, 27), (22, 22), (16, 16), (6, 24), (-4, 22)], 1.2),                                  # the keeper's gardens over the upper lane
 ]
 TERRACE = dict(above=3.0, blur=2.0, lift=0.15, fade=3.0)   # only over `above` m; the blur (cells) of the ground whose lines of equal height the steps follow; the tread's lift; fade in from the field's edge
-# the step from one tread to the next is a built dry-stone wall (DESIGN 7.13, 14 The ground step 5, parts/terraces.py), not a riser of the height field: its line is the step's
+# the step from one tread to the next is a built dry-stone wall (DESIGN 7.13, parts/terraces.py), not a riser of the height field: its line is the step's
 # line of equal height. Metres. `front`, `back`: the face at its top and the back of the wall from that line (the ground's step lies between them: `slide`); `batter`: how far the face
 # leans back for a metre of height; `foot`: how far the face goes under the lower tread; `shade`: the shaded band at its foot; the cap is `cap` over the upper tread, `cap_thick` thick,
 # `overhang` past the face. A wall stands where the step, read at the point of the grid nearest to `tread` m to each side of its line (half a cell's diagonal and a little: a point
@@ -125,7 +125,7 @@ SEA = dict(floor=-4.0, top=-1.0, fall=0.5, curve=0.04, land_min=0.05)
 # --- the cut of a house: the ground is made level at its door inside the footprint and eased back to the slope over `margin` m round it (world.build_world);
 # only the buildings with a room or an art of their own are cut so (world.on_plinth): a house of the plan stands on a plinth and leaves the ground as it is
 HOUSE_CUT = dict(margin=1.4, reach=2.5)
-# --- the stone plinth of a house of the plan (DESIGN 7.13, 14 The ground step 7, houses.plinth_line): its face `out` m outside the walls, from the foot of the
+# --- the stone plinth of a house of the plan (DESIGN 7.13, houses.plinth_line): its face `out` m outside the walls, from the foot of the
 # walls up to `height` m over the floor, or over the ground where the ground is higher; cut every `step` m along a wall. At the door it stops at the floor, a
 # step of `door` m to each side of the door's middle. Where the ground lies more than `deep` m under the floor the house stands over a drop, on a foot of rock
 # up to `deep` m under the floor, `rock_out` m out at its top and leaning out `rock_batter` m for a metre down, at most `rock_max` m out (under 1.2 m, the reach of houses.wall_foot, so its foot is
@@ -159,7 +159,7 @@ BLEND = 0.04               # metres: the width of the blend across an edge, a cr
 GREYER = (8.0, 30.0)       # metres of height: the grass is warm under the first and greyer over the second (palette.GROUND grass, grass_high)
 SCRUB = dict(size=10.0, share=0.7)    # patches of scrub on the grass: their size in metres, how much of the scrub colour at the middle of one
 
-# --- the mesh of the ground (DESIGN 14 The ground step 4, island/ground.py triangles): squares of the grid of heights merged where the ground is plain, in a
+# --- the mesh of the ground (DESIGN 7.13, island/ground.py triangles): squares of the grid of heights merged where the ground is plain, in a
 # restricted quadtree (no square beside one less than half its size) whose edges are stitched at their midpoints, so no crack opens between squares of two sizes
 MESH = dict(
     error=0.02,            # metres: how far the mesh may lie above or below the height field on land; the finds and props stand on the height field

@@ -1,4 +1,4 @@
-// Town.h - the town, loaded as data (docs/DESIGN.md 7.1 and 12, step 2).
+// Town.h - the town, loaded as data (docs/DESIGN.md 7.1, 7.10).
 // File:      data/town.dlt, written by `python tools/dlmap.py build` (tools/map/dlt.py describes the format and has a
 //            reader with the rules of Parse): the lights of both moments, the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
