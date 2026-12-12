@@ -1,4 +1,4 @@
-"""The ground of the island as data: its grid, its coast, the shelves of the districts, the texture of the rock, the terraces (docs/DESIGN.md 7.2) and its kinds (7.13).
+"""The ground of the island as data: its grid, its coast, the shelves of the districts, the relief, the terraces (docs/DESIGN.md 7.2) and its kinds (7.13).
 
 terrain.py is the code that turns these numbers into a height field; nothing here is computed. Lengths are metres, x east, y north, z up.
 """
@@ -38,8 +38,35 @@ SLOPE = dict(centre=(-4.0, 6.0), blur=8, power=0.9,
              angle=(-3.141592653589793, -2.4, -1.8, -1.2, -0.5, 0.0, 0.7, 1.4, 2.2, 3.0, 3.141592653589793),
              rise=(2.4, 1.2, 0.9, 0.9, 1.0, 1.0, 1.3, 2.6, 2.6, 2.4, 2.4))
 
-# --- the texture of the rock: fractal noise, stronger where the ground is steep, faded out near the sea; then one blur over all
-ROCK = dict(seed=7, octaves=3, base=10, slope_blur=1.5, steep=1.2, amount=0.3, steep_amount=1.6, fade=3.0, blur=1.3)
+# --- the relief (DESIGN 7.13): the rise and the shelves are blurred into a few large forms, then shaped by a hand-placed skeleton of lines, exaggerated as in A Short Hike
+# a ridge is raised along its line and a gully cut along its own: (the line's points, metres of lift or cut on the line, `reach` metres from the line where it ends)
+# the ridges stop where the town begins (between the church square and the north lanes no ground is more than about 10 m from a way, too near for a lift of 8 to 15 m:
+# it stood beside the lanes as a blank wall, judged on game shots 2026-12-12); over the town the summit is the crag on the old rise
+RIDGES = [
+    ([(-68, -1), (-52, 6), (-44, 7)], 15.3, 15.4),                                   # the main ridge, west: the west cape to the church headland, ending before the church square
+    ([(38, 28), (48, 30), (58, 24)], 15.3, 15.4),                                    # the main ridge, east: past the north lanes to the north-east cape
+    ([(-7.5, 42), (-8, 46), (-8, 53)], 10.7, 11.2),                                  # spur north, past the north lanes to the north landing
+    ([(-40, 6), (-42, -8), (-48, -18)], 9.2, 11.2),                                  # spur south-west: the headland west of the harbour
+    ([(40, 18), (54, 6), (63, 2)], 9.2, 11.2),                                       # spur east: the olive cape
+    ([(-46, 14), (-58, 20), (-64, 14)], 7.7, 9.8),                                   # spur north-west
+]
+GULLIES = [
+    ([(-24, -2), (-30, -16), (-36, -26)], 10.8, 7.8),            # between the town and the west headland
+    ([(-22, 26), (-28, 40), (-32, 46)], 10.8, 7.8),              # north-west
+    ([(20, 32), (28, 40), (34, 44)], 9.5, 6.5),                  # north-east
+    ([(34, 10), (44, -6), (52, -16)], 8.1, 6.5),                 # between the town and the olive slope
+    ([(-50, 0), (-62, -6), (-68, -8)], 8.1, 6.5),                # the west cove under the cave stair
+]
+# the profile across a line is (1 - distance / reach) ^ power: a ridge's power over 1 gives a narrow crest with long flanks, a gully's under 1 a V with a sharp floor
+SKELETON = dict(blur=2.5, ridge_power=1.6, gully_power=0.8, coast=4.0)     # blur of the base (cells); the skeleton grows in over `coast` m from the shore
+CRAG = dict(centre=(-4.0, 14.0), radius=9.0, lift=6.0, power=0.7)          # the summit crag, the island's landmark, on top of the ridge
+# the skeleton, the tiers and the strata fade out near a planned way (ways.py): none within `near` m of one, all past `far` m (near, far); a way's own heights follow the ground under its
+# line (carve.profile), so a way stays where the skeleton is faded out; the tiers stand further off (a riser is a wall of earth), the strata nearer (they are only 0.35 m)
+KEEP_WAYS = dict(skeleton=(2.5, 8.0), tiers=(4.0, 10.0), strata=(2.0, 6.0))
+# tiers: the hillside as a few big level tops with steep risers `rise` m apart, the riser `wall` m wide in plan; not in the terrace fields (grown by `fields` m), only above `low`..`high` m
+TIERS = dict(rise=5.0, wall=1.6, blur=4.0, min_slope=0.05, fields=2.0, low=3.0, high=6.0)
+# strata on the rock: horizontal beds `bed` m thick, dipping `dip` m per metre to the east, as a saw-tooth `amount` m deep on faces whose slope runs from `steep` (no beds) to full beds
+STRATA = dict(bed=1.1, dip=0.04, amount=0.35, blur=1.0, steep=(0.9, 1.6))
 
 # --- dry-stone terraces (the macere of the Cinque Terre): (polygon, the rise of one terrace); the steps follow the slope, their walls are the risers
 TERRACES = [

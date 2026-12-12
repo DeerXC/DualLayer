@@ -21,6 +21,19 @@ from .spec import QUAY_Z, SQUARE_Z, CHURCH_Z, SHEDROOF_Z
 
 yf = T.quay_face
 
+# The harbour slice keeps the heights it was built and tested on (DESIGN 7.13, 2026-12-12): its lanes and the market ruin's path are held by hints at every way that
+# meets them and every 5 m between, solved so that the way passes within 0.12 m of its height on the ground before the relief and within 1 mm at the joins (the arches
+# and stairs of the hand-made harbour are built to those heights); every other way follows the ground under its line.
+SLICE_HINTS = dict(
+    lowlane=[(-13.0, -11.7, 6.406), (-9.6, -10.9, 6.364), (-6.7, -10.4, 6.863), (-4.2, -10.0, 7.61), (-1.2, -9.8, 8.044), (1.2, -9.6, 8.169), (5.7, -9.5, 7.712),
+             (10.7, -9.7, 7.456), (15.2, -9.9, 7.629), (20.2, -10.2, 6.895), (24.7, -10.4, 6.933), (29.6, -10.6, 7.072), (34.6, -10.5, 6.718), (38.6, -10.3, 6.156),
+             (42.1, -10.0, 5.81)],
+    halllane=[(-7.7, -4.3, 11.665), (-3.8, -1.9, 12.784), (0.0, 0.5, 13.737), (3.0, 2.3, 14.083), (6.1, 3.9, 14.85), (10.7, 5.8, 16.301), (15.7, 6.6, 17.39),
+              (20.2, 6.7, 16.926), (25.2, 6.2, 15.249), (30.1, 5.4, 13.855), (32.6, 4.9, 13.198), (35.1, 4.6, 12.431), (37.5, 4.2, 12.409)],
+    m_ruin=[(0.6, -8.3, 8.117), (-0.1, -4.5, 10.438), (0.3, -0.6, 12.549)],
+)
+
+
 # places that are fixed before any way is cut
 HALL = box(*spec.hall_bounds())
 SQUARE = box(3.5, -9.2, 26.5, -3.4)
@@ -60,7 +73,8 @@ def ways():
         W('churchsq_n', 'street', 3.0, [(-33.0, 4.0), (-33.0, 10.8)], 'AB', CHURCH_Z, CHURCH_Z, 'the church square, north side', flat=CHURCH_Z, nocarve=True, plaza=True, js=['churchsq']),
         W('church_in', 'street', 3.0, [(-38.2, 4.0), (-45.0, 4.0)], 'AB', CHURCH_Z, CHURCH_Z, 'the church inside', flat=CHURCH_Z, nocarve=True, js=['churchsq']),
         # --- the warehouse lane over the harbour, and the stairs to it
-        W('lowlane', 'street', 3.0, [(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6)) for x in np.arange(-14, 45, 4.0)], 'AB', 6.8, 5.8, 'the warehouse lane', hints=[(15, -9.9, 7.5)]),
+        W('lowlane', 'street', 3.0, [(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6)) for x in np.arange(-14, 45, 4.0)], 'AB', 6.8, 5.8, 'the warehouse lane',
+          hints=SLICE_HINTS['lowlane']),
         W('seastair', 'stair', 5.0, [(15, yf(15) + 5.2), (15, -9.0)], 'AB', QUAY_Z, SQUARE_Z, 'the sea stair', js=['quay_e'], je=['square'], jx=['lowlane']),
         W('passage_w', 'stair', spec.PASSAGE_W['w'], [spec.PASSAGE_W['foot'], spec.PASSAGE_W['top']], 'A', QUAY_Z, on('lowlane'), 'the net-loft passage (its foot is under the heap in B)', js=['heap']),
         W('eaststair', 'stair', 2.6, [(42.0, -22.4), (42.0, -10.0)], 'AB', QUAY_Z, on('lowlane'), 'the east stair', js=['quay_e']),
@@ -68,13 +82,13 @@ def ways():
         W('rooflink', 'stair', 1.8, [(35.5, -11.4), (35.5, -15.5)], 'AB', on('lowlane'), SHEDROOF_Z, 'the little stair down to the shed roofs', je=['shedroof']),
         # --- the borgo: the hall lane behind the market hall, and the stairs up to it
         W('halllane', 'street', 2.6, [(-9.5, -5.0), (-3.0, -1.6), (3.5, 1.2), (7.5, 5.2), (12.0, 7.0), (20.0, 7.2), (27.0, 5.6), (32.0, 3.8), (37.5, 5.0)],
-          'AB', None, None, 'the hall lane, behind the market hall'),
+          'AB', None, None, 'the hall lane, behind the market hall', hints=SLICE_HINTS['halllane']),
         W('st_west', 'stair', 2.0, [(-4.0, -10.0), (-7.9, -3.9)], 'AB', on('lowlane'), on('halllane'), 'the west steps'),
         W('st_east', 'stair', 2.2, [(34.5, -10.6), (35.0, 4.2)], 'AB', on('lowlane'), on('halllane'), 'the steps of the sheds'),
         W('stallstair', 'stair', 2.6, spec.STALLSTAIR, 'A', SQUARE_Z, on('halllane'), 'the stall stair (buried in B until Q2)', js=['square'],
           landing=spec.STALL['landing']),
         W('m_ruin', 'path', 2.2, [(1.0, -9.2), (0.5, -7.0), (-0.9, -5.2), (0.7, -3.3), (0.1, -1.4), (0.2, 0.4)], 'B', on('lowlane'), on('halllane'),
-          'the fallen house of the market (it stands in A across its way)'),
+          'the fallen house of the market (it stands in A across its way)', hints=SLICE_HINTS['m_ruin']),
         W('muleroad', 'ramp', 2.8, [(-14, -10.5), (-22, -11.6), (-30, -12.0), (-36.5, -10.2), (-39.2, -6.6), (-35.8, -4.7), (-29.0, -4.9), (-22, -2.0)], 'AB', on('lowlane'), 20.8, 'the mule road'),
         W('churchroad', 'street', 3.0, [(-22, -2.0), (-19.5, 1.0), (-20.5, 4.5), (-23.5, 6.5), (-25.9, 4.6)], 'AB', on('muleroad'), CHURCH_Z, 'the church road', je=['churchsq']),
         # --- the summit
@@ -82,7 +96,7 @@ def ways():
         W('keeperpath', 'stair', 2.0, [(4.9, 16.6), (5.3, 13.6), (5.5, 11.6)], 'AB', on('lighthouseroad'), spec.COTTAGE_PAD, "the keeper's path to the cottage"),
         # --- the olive terraces and the north lanes: houses on the seaward side, gardens and walls on the hill side
         W('olive', 'path', 1.8, [(38.0, 5.0), (44, 8.5), (47, 14), (43, 18), (37.6, 20.0)], 'AB', on('halllane'), None, 'the olive terraces'),
-        W('masonwall', 'stair', 2.0, [(46.0, 12.0), (51.0, 12.5)], 'AB', on('olive'), None, "the mason's wall"),
+        W('masonwall', 'stair', 2.0, [(46.0, 12.0), (51.0, 12.5)], 'AB', on('olive'), 6.7, "the mason's wall"),       # its end held: the ground there fell 1.5 m with the relief
         W('northlow', 'street', 2.6, [(37.6, 20.0), (35.0, 25.0), (30.5, 30.0), (24.0, 34.2), (15.0, 37.2), (5.0, 38.4), (-6.0, 38.6), (-15.0, 38.2), (-21.0, 37.4)],
           'AB', on('olive'), None, 'the lower north lane', hints=[(22.8, 34.8, 15.5), (-2.0, 38.6, 16.2)]),
         W('northup', 'street', 2.6, [(-33.5, 30.0), (-27.0, 32.0), (-19.0, 33.0), (-10.0, 33.2), (-1.0, 32.8), (7.0, 31.4), (14.0, 28.6), (20.0, 24.8), (24.0, 22.6)],

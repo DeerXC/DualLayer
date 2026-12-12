@@ -1,14 +1,14 @@
 """The ground: one height field of land.RES cells, from the coast to the summit, and the tools that shape it (levelling, terraces).
 
 The numbers are in land.py; this is the code. The ground is made in three stages (`ground`): the rock (the coast, the rise inland, the shelves of the districts,
-the texture of the stone), the terraces (dry-stone steps on the cultivated slopes and on the hillside between gentle ground and cliff), and the sea bed.
+the relief of ridges, gullies, tiers and strata), the terraces (dry-stone steps on the cultivated slopes and on the hillside between gentle ground and cliff), and the sea bed.
 The ways, the squares and the buildings are cut into it afterwards (carve.py, world.py).
 """
 import numpy as np
 from scipy.interpolate import RBFInterpolator
-from scipy.ndimage import distance_transform_edt, gaussian_filter, zoom
-from shapely import contains_xy
-from shapely.geometry import Polygon
+from scipy.ndimage import distance_transform_edt, gaussian_filter
+from shapely import contains_xy, distance, points
+from shapely.geometry import LineString, Polygon
 from skimage.draw import polygon as skpoly
 
 from . import land as L
@@ -77,18 +77,6 @@ def mask_from(poly):
     return m
 
 
-def fbm(shape, seed, octaves=4, base=14):
-    """Fractal noise of the grid's shape, about -1 to 1."""
-    rng = np.random.default_rng(seed)
-    out = np.zeros(shape); amp = 1.0; tot = 0.0
-    for o in range(octaves):
-        n = max(2, int(base * 2 ** o))
-        small = rng.standard_normal((n, int(n * shape[1] / shape[0]) + 2))
-        out += amp * zoom(small, (shape[0] / small.shape[0], shape[1] / small.shape[1]), order=3)[:shape[0], :shape[1]]
-        tot += amp; amp *= 0.5
-    return out / tot
-
-
 def slope_factor(land):
     """Metres of height per metre inland from the nearest coast: cliffs north and west, gentle south and east."""
     s = L.SLOPE
@@ -97,17 +85,86 @@ def slope_factor(land):
     return gaussian_filter(np.interp(ang, np.array(s['angle']), np.array(s['rise'])), s['blur'])
 
 
-def rock(land, d_in):
-    """Stage 1, the rock: the rise inland from the coast, under the top that the shelves allow, with the texture of the stone (stronger where the ground is steep)."""
-    f, r = L.SHELF_FIT, L.ROCK
+def smooth(e0, e1, x):
+    """0 below e0, 1 above e1, a smooth S between (the smoothstep of a shader)."""
+    k = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+    return k * k * (3 - 2 * k)
+
+
+def way_distance():
+    """Metres from every cell to the nearest planned way (the lines of ways.py, drawn by hand: this is before they are carved)."""
+    from . import ways as Wy
+    pts = []
+    for d in Wy.ways():
+        p = np.asarray(d['pts'], float)
+        n = max(2, int(np.ceil(np.hypot(*np.diff(p, axis=0).T).sum() / 0.5)))
+        s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+        t_ = np.linspace(0, s_[-1], n)
+        pts.append(np.c_[np.interp(t_, s_, p[:, 0]), np.interp(t_, s_, p[:, 1])])
+    pts = np.concatenate(pts)
+    m = np.zeros(GX.shape, bool)
+    ix = np.clip(np.rint((pts[:, 0] - X0) / RES).astype(int), 0, NX - 1)
+    iy = np.clip(np.rint((pts[:, 1] - Y0) / RES).astype(int), 0, NY - 1)
+    m[iy, ix] = True
+    return distance_transform_edt(~m) * RES
+
+
+def line_distance(pts):
+    """Metres from every cell to a polyline."""
+    return distance(LineString(pts), points(GX.ravel(), GY.ravel())).reshape(GX.shape)
+
+
+def skeleton():
+    """The lift of the ridges and the crag minus the cut of the gullies, in metres (DESIGN 7.13): where lines overlap, the strongest one counts."""
+    k = L.SKELETON
+    lift = np.zeros(GX.shape)
+    for pts, top, reach in L.RIDGES:
+        lift = np.maximum(lift, top * np.clip(1 - line_distance(pts) / reach, 0, 1) ** k['ridge_power'])
+    cut = np.zeros(GX.shape)
+    for pts, depth, reach in L.GULLIES:
+        cut = np.maximum(cut, depth * np.clip(1 - line_distance(pts) / reach, 0, 1) ** k['gully_power'])
+    c = L.CRAG
+    crag = c['lift'] * np.clip(1 - np.hypot(GX - c['centre'][0], GY - c['centre'][1]) / c['radius'], 0, 1) ** c['power']
+    return lift + crag - cut
+
+
+def tiers(H, keep):
+    """Short Hike tiers: the hillside as a few big level tops with steep risers, away from the ways (`keep`: 0 near a way, 1 far) and the terrace fields."""
+    t = L.TIERS
+    fields = np.zeros(H.shape, bool)
+    for pts, _rise in L.TERRACES:
+        fields |= inside(Polygon(pts), t['fields'])
+    soft = gaussian_filter(H, t['blur'])
+    k = np.floor(soft / t['rise'])
+    frac = soft / t['rise'] - k
+    gy, gx = np.gradient(soft, RES)
+    run = t['rise'] / np.maximum(np.hypot(gx, gy), t['min_slope'])     # the width of one tier in plan
+    edge = smooth(run - t['wall'], run, frac * run)                     # 0 on the top, rising to 1 across the riser
+    w = keep * ~fields * smooth(t['low'], t['high'], soft)
+    return H * (1 - w) + (k + edge) * t['rise'] * w
+
+
+def strata(H, keep):
+    """Beds of rock on the steep faces: a saw-tooth of horizontal ledges that dip a little to the east (`keep`: 0 near a way, 1 far)."""
+    s = L.STRATA
+    gy, gx = np.gradient(gaussian_filter(H, s['blur']), RES)
+    steep = smooth(*s['steep'], np.hypot(gx, gy))
+    bed = (H + s['dip'] * GX) / s['bed']
+    return H + s['amount'] * (bed - np.floor(bed) - 0.5) * steep * keep
+
+
+def rock(land, d_in, ways):
+    """Stage 1, the rock: the rise inland from the coast, under the top that the shelves allow, blurred into large forms (no noise); then the skeleton of ridges and
+    gullies grown in from the shore, the tiers and the strata, each faded out near a planned way (`ways`: metres to the nearest one)."""
+    f, keep = L.SHELF_FIT, L.KEEP_WAYS
     rbf = RBFInterpolator(np.array([c[:2] for c in L.SHELVES]), np.array([c[2] for c in L.SHELVES], float), kernel='thin_plate_spline', smoothing=f['smoothing'])
     top = np.clip(rbf(np.stack([GX.ravel(), GY.ravel()], 1)).reshape(GX.shape), f['low'], f['high'])
     H = np.minimum(slope_factor(land) * np.power(d_in, L.SLOPE['power']), top)
-    H = np.where(land, np.maximum(H, 0.0), 0.0)
-    gy, gx = np.gradient(gaussian_filter(H, r['slope_blur']), RES)
-    steep = np.clip(np.hypot(gx, gy) / r['steep'], 0, 1)
-    H = H + np.where(land, fbm(H.shape, r['seed'], r['octaves'], r['base']) * (r['amount'] + r['steep_amount'] * steep) * np.clip(H / r['fade'], 0, 1), 0)
-    return gaussian_filter(H, r['blur'])
+    H = gaussian_filter(np.where(land, np.maximum(H, 0.0), 0.0), L.SKELETON['blur'])
+    H = H + skeleton() * smooth(*keep['skeleton'], ways) * smooth(0.0, L.SKELETON['coast'], d_in)
+    H = tiers(H, smooth(*keep['tiers'], ways))
+    H = strata(H, smooth(*keep['strata'], ways))
+    return np.where(land, H, 0.0)
 
 
 def terrace(H, mask, rise):
@@ -124,25 +181,7 @@ def terrace(H, mask, rise):
     return H * (1 - w) + np.where(mask, stepped, H) * w
 
 
-def road_corridor(land, reach):
-    """The cells within `reach` metres of a planned way (the lines of ways.py, drawn by hand: this is before they are carved), where the base ground is not terraced."""
-    from . import ways as Wy
-    pts = []
-    for d in Wy.ways():
-        p = np.asarray(d['pts'], float)
-        n = max(2, int(np.ceil(np.hypot(*np.diff(p, axis=0).T).sum() / 0.5)))
-        s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
-        t_ = np.linspace(0, s_[-1], n)
-        pts.append(np.c_[np.interp(t_, s_, p[:, 0]), np.interp(t_, s_, p[:, 1])])
-    pts = np.concatenate(pts)
-    m = np.zeros(land.shape, bool)
-    ix = np.clip(np.rint((pts[:, 0] - X0) / RES).astype(int), 0, land.shape[1] - 1)
-    iy = np.clip(np.rint((pts[:, 1] - Y0) / RES).astype(int), 0, land.shape[0] - 1)
-    m[iy, ix] = True
-    return distance_transform_edt(~m) * RES < reach
-
-
-def terraced_slopes(H, land):
+def terraced_slopes(H, land, ways):
     """Stage 2, the terraces: the fields of land.TERRACES, then the hillside of a middling slope. (H, the mask of the terraced cells.)"""
     terraced = np.zeros(H.shape, bool)
     for pts, rise in L.TERRACES:
@@ -158,7 +197,7 @@ def terraced_slopes(H, land):
     sl = np.degrees(np.arctan(np.hypot(gx_, gy_)))
     middle = land & (sl > s['lo']) & (sl < s['hi']) & (soft > s['above']) & ~terraced
     middle = gaussian_filter(middle.astype(float), s['grow']) > 0.5
-    middle &= ~road_corridor(land, s['road_reach'])          # the ground beside a road is left as it was: a road that was laid on a smooth slope would run along the foot of a new cliff
+    middle &= ways >= s['road_reach']          # the ground beside a road is left as it was: a road that was laid on a smooth slope would run along the foot of a new cliff
     H = terrace(H, middle & land, s['rise'])
     terraced |= middle & land
     return H, terraced
@@ -176,8 +215,9 @@ def ground():
     land = mask_from(poly)
     d_in = distance_transform_edt(land) * RES
     d_out = distance_transform_edt(~land) * RES
-    H = rock(land, d_in)
-    H, terraced = terraced_slopes(H, land)
+    ways = way_distance()
+    H = rock(land, d_in, ways)
+    H, terraced = terraced_slopes(H, land, ways)
     H = sea_bed(H, land, d_out)
     return dict(H=H, Hc=H, land=land, poly=poly, d_in=d_in, d_out=d_out, terraced=terraced)
 

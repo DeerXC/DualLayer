@@ -236,22 +236,22 @@ def summit():
         after='lantern at the cellar', district=d))
     a(F('chalk 5', 'mark', B['x'], 16.2, B['floor'] + 0.6, 'AB', "the child's last chalk mark, on the wall of the bell stair: an arrow pointing down", 'Q4',
         look='chalk 5', read='CHALK ON THE WALL OF THE STAIR: AN ARROW POINTING DOWN, AND A SMALL LIGHT. THE TRAIL OF THE CHILD ENDS HERE.', district=d))
-    a(F('chalk 3', 'mark', -28.5, 10.3, 24.6, 'AB', "the child's third mark, on the wall of the church square: the same house with a tower now", 'Q4',
+    a(F('chalk 3', 'mark', -33.9, 9.5, 24.6, 'AB', "the child's third mark, on the bell tower's wall over the church square: the same house with a tower now", 'Q4',
         look='chalk 3', read='CHALK: THE LITTLE HOUSE, A BOAT, AND NOW A TOWER. THE CHILD WALKED THIS WAY.', district=d))
     a(F('chalk 4', 'mark', -49.2, 14.1, 20.3, 'AB', "the child's fourth mark, on the cemetery wall: the tower with a stair and a small crossed-out door", 'Q4',
         look='chalk 4', read='CHALK ON THE CEMETERY WALL: THE TOWER, A STAIR, A DOOR CROSSED OUT. THE CHILD WAS LOOKING FOR A WAY IN.', district=d))
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'
     a(F('lane washing', 'story', 35.4, 24.3, 13.8, 'A', 'washing hung across the lower north lane in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
-    a(F('lane posts', 'story', 17.6, 36.5, 14.1, 'B', 'the posts of the washing lines and the child\'s chalk marks on the wall (B)', prop='hooks_row', up=0.8, band=0.4, district=d))
-    a(F('lane shrine', 'story', 5.7, 37.4, 14.9, 'AB', 'a niche with a saint in the wall of the lower lane: a candle (A), a candle newly lit (B)', prop='shrine', district=d))
-    a(F('north lane lamp', 'story', 18.5, 36.3, 14.2, 'B', 'a lamp on a doorstep of the lower lane: someone stayed', prop='lamp_stand', district=d))
+    a(F('lane posts', 'story', 17.6, 36.5, 16.0, 'B', 'the posts of the washing lines and the child\'s chalk marks on the wall (B)', prop='hooks_row', up=0.8, band=0.4, district=d))
+    a(F('lane shrine', 'story', 5.7, 38.8, 15.8, 'AB', 'a niche with a saint in the wall of the lower lane: a candle (A), a candle newly lit (B)', prop='shrine', district=d))
+    a(F('north lane lamp', 'story', 18.5, 36.3, 15.9, 'B', 'a lamp on a doorstep of the lower lane: someone stayed', prop='lamp_stand', district=d))
     a(F('well court', 'story', -3.7, 31.0, 21.3, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
     a(F('well woman', 'person', -2.0, 32.4, 21.0, 'A', 'a woman at the well, filling a jar for the night', prop='person', coat='woman', facing=3.5, read='THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.', district=d))
     a(F('well bench', 'story', -1.2, 31.2, 21.3, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
     a(F('fallen rubble', 'story', -16.1, 35.2, 17.7, 'B', 'the rubble of the fallen house, a child\'s toy boat on a stone', prop='stone_pile', district=d))
     a(F('arch washing', 'story', -17.0, -10.9, 8.3, 'A', 'nets hung across the mule road below the bend, from wall to wall, to duck under', prop='nets_hung', span=3.0, district=d))
-    a(F('keeper bench', 'story', -13.8, 26.5, 22.3, 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', district=d))
+    a(F('keeper bench', 'story', -13.8, 26.5, 24.2, 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', district=d))
     a(F('north landing view', 'view', 4.3, 49.5, 2.0, 'AB', 'the north landing: the whole north cliff in one view, the sea beyond', district=d))
     a(F('landing boat', 'story', 6.0, 51.2, 2.0, 'B', "the keeper's boat, hauled up at the north landing: its ribs", prop='boat_ribs', district=d))
     return f

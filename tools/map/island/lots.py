@@ -23,12 +23,13 @@ yf = T.quay_face
 # harbour frontage: (x0, x1, kind, storeys, roof, options). Options: eave (the roof is level with something: the lane, the roofs of the sheds), walk (the flat roof is walked and
 # has no parapet on the lane side), tag (the builder of the second street finds the building by it, ruins.py and roofs.py)
 C, SR = spec.CORNER, spec.SEA_ROOF
-QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', dict(tag='quay_west')), (-14.6, -9.6, 'warehouse', 3, 'gable', dict(tag='quay_store')),
+QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', dict(eave=15.47, tag='quay_west')), (-14.6, -9.6, 'warehouse', 3, 'gable', dict(eave=12.7, tag='quay_store')),
             (C['x0'], C['x1'], 'house', 3, 'flat', dict(eave=C['roof'], walk=True, tag='corner')),
             (6.5, 12.2, 'house', 3, 'gable', dict(tag='quay_pier')), (SR['x0'], SR['x1'], 'house', 3, 'flat', dict(eave=SR['roof'], walk=True, tag='sea_roof')),
             (spec.SHEDS[0][0], spec.SHEDS[0][1], 'shed', 1, 'flat', dict(tag='shed1')), (spec.SHEDS[1][0], spec.SHEDS[1][1], 'shed', 1, 'flat', dict(tag='shed2')),
             (spec.SHEDS[2][0], spec.SHEDS[2][1], 'shed', 1, 'flat', dict(tag='shed3')),
             (44.0, 49.5, 'house', 2, 'gable', dict(tag='quay_east'))]
+# (the eaves of quay_west and quay_store are those their hand-made pieces were built to, spec.ART: clear_roofs had raised them over the ground behind them, which the relief moved)
 QUAY_ROW_EAVE = {1: 4.3, 2: 6.8, 3: 10.0}
 # the lanes that have lots, and on which side: +1 the hill side, -1 the sea side; the chance of a gap after a house (a window onto the sea)
 LOTS = {'lowlane': ((+1,), 0.15), 'halllane': ((+1, -1), 0.2), 'northlow': ((-1,), 0.3), 'northup': ((-1,), 0.3),
@@ -98,7 +99,7 @@ def clear_roofs(t, blds, margin=ROOF_MARGIN, reach=1.2):
     """
     raised = []
     for b in blds:
-        if b.get('walk') or b['kind'] in ('tower', 'hall', 'church', 'office', 'hut', 'shed', 'lighthouse', 'cottage'):
+        if b.get('walk') or b['kind'] in ('tower', 'hall', 'church', 'office', 'hut', 'shed', 'lighthouse', 'cottage') or b.get('tag') in spec.ART['harbour']['houses']:
             continue
         top = walk_top(t, b['poly'], spec.PROCIDA['reach'] if b.get('grammar') == 'procida' else reach)
         if top is not None and b['eave'] < top + margin and b['eave'] > top - 3.0:
