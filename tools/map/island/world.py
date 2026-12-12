@@ -28,15 +28,19 @@ def build_world():
     lx, ly = spec.LIGHTHOUSE
     pad = Point(lx, ly).buffer(spec.LIGHT['pad_r'])                         # the crag is cut level inside the terrace wall of the tower (spec.LIGHT); the road below it keeps its ground
     before = t['Hc'].copy()
-    T.flatten_poly(t, pad, spec.LIGHT['floor'], 2.0, keep=t['lane'])
+    T.flatten_poly(t, pad, spec.LIGHT['floor'], L.LEVEL['lighthouse_ease'], keep=t['lane'])
     outside = ~contains_xy(pad, T.GX, T.GY)                                  # past the wall the ground is only cut down to the floor, never filled: the wall is the edge
     t['Hc'][:] = np.where(outside, np.minimum(t['Hc'], before), t['Hc'])
     court = spec.HALL_UPPER['stair']                                          # the court before the door of the upper hall, level with its floor
-    T.flatten_poly(t, sbox(court[0] - 1.6, spec.HALL['c'][1] + spec.HALL['d'] / 2, court[0] + 1.6, court[2] - 0.3), spec.HALL_UPPER['floor'], 0.8, keep=t['lane'])
+    side = L.LEVEL['court_side']
+    T.flatten_poly(t, sbox(court[0] - side, spec.HALL['c'][1] + spec.HALL['d'] / 2, court[0] + side, court[2] - L.LEVEL['court_short']), spec.HALL_UPPER['floor'],
+                   L.LEVEL['court_ease'], keep=t['lane'])
     for poly, top in roofs.orchard_footprints():                              # the terraces of the orchard stand on ground cut down under them
-        T.flatten_poly(t, poly, top - 1.2, 0.5, keep=t['lane'])
+        T.flatten_poly(t, poly, top - L.LEVEL['orchard_under'], L.LEVEL['orchard_ease'], keep=t['lane'])
     mouth = next(x for x in t['ways'] if x['id'] == 'caveramp')                 # the landing before the mouth of the cave is level, at the height where the cliff stair meets the cave
-    T.flatten_poly(t, sbox(mouth['p'][0][0] - 2.4, mouth['p'][0][1] - 3.0, mouth['p'][0][0] + 1.6, mouth['p'][0][1] + 0.1), float(mouth['z'][0]), 0.6, keep=t['lane'])
+    mx, my = mouth['p'][0]
+    T.flatten_poly(t, sbox(mx - L.LEVEL['cave_west'], my - L.LEVEL['cave_south'], mx + L.LEVEL['cave_east'], my + L.LEVEL['cave_north']), float(mouth['z'][0]),
+                   L.LEVEL['cave_ease'], keep=t['lane'])
     t['hole'] = underground.holes(t) | q4.cellar_holes(t)                                           # what the tunnel and the crypt cut out of the ground
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = terraces.slide(t, t['terrace_walls'])                         # pulled into them (ground.triangles)

@@ -146,6 +146,11 @@ WAY_CUT = dict(street=2.6, other=1.7, corridor=0.2, blur=3.0, pull=12.0, hint=7.
 SQUARE_EASE = dict(square=1.8, hall=1.6, church=2.5)
 # --- paving in the map of the kinds (ground.py) besides the ways and the quay: the market square as a box (x0, y0, x1, y1), the church square as a circle
 PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
+# --- places made level after the houses (world.build_world), each eased back to the ground over `ease` m: the tower's pad; the court before the upper hall's
+# door (`side` m each side of its stair, to `short` m before the stair's top); the orchard's terraces cut `under` m under their tops; the landing before the cave's
+# mouth (`west`, `south`, `east`, `north` m round the first point of its ramp)
+LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5,
+             cave_west=2.4, cave_south=3.0, cave_east=1.6, cave_north=0.1, cave_ease=0.6)
 SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
 
 # --- the kinds of ground (DESIGN 7.13): a map of TEXEL m over BOX, written into the town file and read by the terrain's shader, which draws each kind's colour
