@@ -79,6 +79,13 @@ class TownSession
     /// move with time, so two runs give the same picture only when time is the same; a refactor of the renderer is
     /// then checked by comparing two shots pixel by pixel (tools/same.py frame).
     void SetShot(const std::string& path, int frames);
+    /// --perf (main.cpp): the session ends after `seconds` of the clock (the time runs as in a normal run), so that the
+    /// GPU timer and the title bar have settled on the view; main.cpp then reads them. Every frame waits for the next
+    /// composition of the desktop (DwmFlush). WHY: the window of --perf is never shown, and the Present of a hidden
+    /// window does not wait for the panel, so the frames run as fast as the GPU can (420 to 690 a second on the tested
+    /// laptop) and the GPU, never idle, times its passes some per cent slower than in the shown window of a normal
+    /// run. Paced to the panel (180 a second there) the GPU times match those of the shown window.
+    void SetMeasure(double seconds);
     /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
     void SetDone(const std::string& name);
 
@@ -224,6 +231,8 @@ class TownSession
     int m_shotFrames = 0;   ///< --shot: frames to run before the picture
     int m_frameIndex = 0;   ///< frames drawn so far (only --shot counts them)
     int m_fpsFrames = 0;
+    double m_measureSeconds = 0.0; ///< --perf: the session ends after this much time; 0 in a normal run
+    double m_measured = 0.0;       ///< UNITS: seconds run so far (only --perf counts them)
 
     // ---- the memory of the keys (a press is the edge of a key that is down)
     bool m_wireDown = false;

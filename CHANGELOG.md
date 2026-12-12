@@ -105,6 +105,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **What moved: `dlmap build` keeps a snapshot of the island and prints, by district, what moved since the build before; `dlmap moved` lists every house, plant, find and prop added, removed or moved, and the 4 m cells drawn differently** (2026-12-12, DESIGN 7.10, `tools/map/moved.py`)
 - **Every find stands on what holds it: the floor of the plan under its place, or a floor it names (a roof, the mole, the upper hall, the crypt); no height in the table of finds; 49 finds moved, 21 by 0.3 m or more, and the hall shrine 0.35 m** (2026-12-12, DESIGN 7.10, `tools/map/island/finds.py` settle)
 - **A mesh that follows the ground: a restricted quadtree of squares merged within 2 cm on land and 0.3 m on the deep sea bed, edges stitched at their midpoints; no crack or T-junction (4,693 edges before), 66k triangles as before; a test that no edge inside the land is used once** (2026-12-12, DESIGN 14 The ground step 4, `island/ground.py`, `island/land.py` MESH)
+- **The cost measured with the window hidden: --perf LIST OUT, used by `tools/perf.ps1`, one run for every view, paced to the panel; GPU times and memory equal to those of the shown window** (2026-12-13, `src/main.cpp`, `tools/perf.ps1`, docs/BUILD.md)
 
 ## m1-models (done, 2026-11-17)
 

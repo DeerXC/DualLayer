@@ -8,9 +8,14 @@
 # WHY the GPU time and not the FPS: in a window the swap chain (flip model, no tearing) waits for the panel, so the frame
 #   rate is the refresh rate (180 on the tested laptop) whatever the GPU spends. The title bar's "gpu" is read from
 #   timestamp queries (render/GpuTimer.h).
-# How: each view starts the game with --start and --layer (src/main.cpp), waits for the timer to settle, reads the title
-#   bar three times and keeps the last, reads the GPU memory of the process (the "GPU Process Memory" counter of Windows),
-#   then closes the game. Do not touch the keyboard or the mouse while it runs (about 15 s a view).
+# How: one run of the game with --perf LIST OUT (src/main.cpp): every view in its moment on GPU objects of its own, $Settle
+#   seconds each, then the game writes a line per view: the GPU memory ("GPU Process Memory" counter of Windows), the
+#   private memory and the title bar. About 9 s a view.
+# WHY one hidden run: a game started per view showed its window and took the screen and the focus (and the author's keys
+#   moved the view) for the whole measure. With --perf the window is never shown. A hidden window's Present does not wait
+#   for the panel, so --perf waits for it itself (TownSession::SetMeasure): the GPU is loaded as in a shown window, and
+#   its times compare with the lines of build/perf.log written before --perf (same views, same columns; the GPU memory is
+#   the same counter, read by the game instead of by this script).
 param(
     [switch]$Build,
     [string[]]$Only = @(),
@@ -49,30 +54,66 @@ if ($Build)
 $exe = Join-Path $root "build\x64\Release\DualLayer.exe"
 if (-not (Test-Path $exe)) { Write-Host "no Release exe: run with -Build" -ForegroundColor Red; exit 1 }
 
-function Measure-View([string]$start, [string]$layer)
+# WHY CreateProcess with STARTF_FORCEOFFFEEDBACK (as tools/shots.py): Windows shows the busy pointer while a started
+#   program has not yet shown a window, and this one shows none. Start-Process cannot set the flag.
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class PerfLaunch
 {
-    $gameArgs = @("--layer", $layer)
-    if ($start) { $gameArgs += "--start"; $gameArgs += ($start -split ' ') }
-    $before = @(Get-Process DualLayer -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
-    Start-Process -FilePath $exe -ArgumentList $gameArgs -WorkingDirectory $root | Out-Null
-    Start-Sleep -Seconds $Settle
-    $proc = Get-Process DualLayer -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id } | Select-Object -First 1
-    if (-not $proc) { return $null }
-    $title = ""
-    for ($i = 0; $i -lt 3; $i++) { $proc.Refresh(); $title = $proc.MainWindowTitle; Start-Sleep -Milliseconds 600 }
-    $gpuMb = $null
-    try
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct StartupInfo
     {
-        $c = Get-Counter "\GPU Process Memory(pid_$($proc.Id)*)\Dedicated Usage" -ErrorAction Stop
-        $gpuMb = (($c.CounterSamples | Measure-Object CookedValue -Sum).Sum) / 1MB
+        public int cb; public string reserved, desktop, title;
+        public int x, y, xSize, ySize, xChars, yChars, fill, flags;
+        public short show, reserved2; public IntPtr reserved3, stdIn, stdOut, stdErr;
     }
-    catch {}
-    $proc.Refresh()
-    $privateMb = $proc.PrivateMemorySize64 / 1MB
-    $proc.CloseMainWindow() | Out-Null
-    if (-not $proc.WaitForExit(5000)) { $proc.Kill() }
-    $inv = [System.Globalization.CultureInfo]::InvariantCulture
+    [StructLayout(LayoutKind.Sequential)]
+    struct ProcessInfo { public IntPtr process, thread; public int processId, threadId; }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool CreateProcessW(string app, string commandLine, IntPtr pa, IntPtr ta, bool inherit, int flags,
+        IntPtr env, string dir, ref StartupInfo si, out ProcessInfo pi);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    /// Starts the program without the busy pointer; returns its process id, 0 when it could not start.
+    public static int Start(string exe, string commandLine, string dir)
+    {
+        var si = new StartupInfo(); si.cb = Marshal.SizeOf(si); si.flags = 0x80; // STARTF_FORCEOFFFEEDBACK
+        ProcessInfo pi;
+        if (!CreateProcessW(exe, commandLine, IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, dir, ref si, out pi)) return 0;
+        CloseHandle(pi.thread); CloseHandle(pi.process);
+        return pi.processId;
+    }
+}
+"@
+
+# the list of --perf: NAME A|B SECONDS [X Y Z YAW PITCH], one line per view and moment
+$list = Join-Path $root "build\perf_list.txt"
+$outFile = Join-Path $root "build\perf_out.txt"
+New-Item -ItemType Directory -Force -Path (Join-Path $root "build") | Out-Null
+$lines = foreach ($view in $views) { foreach ($layer in "A", "B") { ("{0} {1} {2} {3}" -f $view.Name, $layer, $Settle, $view.Start).TrimEnd() } }
+Set-Content -Path $list -Value $lines -Encoding ascii
+Remove-Item $outFile -ErrorAction SilentlyContinue
+Write-Host ("  {0} views, {1} s each, the window hidden ..." -f $lines.Count, $Settle)
+$gameId = [PerfLaunch]::Start($exe, ('"{0}" --perf "{1}" "{2}"' -f $exe, $list, $outFile), $root)
+$game = if ($gameId) { Get-Process -Id $gameId -ErrorAction SilentlyContinue }
+if ($game -and -not $game.WaitForExit(1000 * (60 + 4 * $Settle * $lines.Count))) { $game.Kill(); Write-Host "    the game did not finish: killed" -ForegroundColor Red }
+
+# a line of OUT: NAME LAYER GPU_MB PRIVATE_MB TITLE (GPU_MB -1: the counter could not be read)
+$inv = [System.Globalization.CultureInfo]::InvariantCulture
+$measured = @{}
+foreach ($line in @(Get-Content $outFile -ErrorAction SilentlyContinue))
+{
+    $f = $line -split ' ', 5
+    if ($f.Count -eq 5) { $measured["$($f[0]) $($f[1])"] = $f }
+}
+
+function Measure-View([string]$name, [string]$layer)
+{
+    $f = $measured["$name $layer"]
+    if (-not $f) { return $null }
+    $title = $f[4]
     $num = { param($pattern) $m = [regex]::Match($title, $pattern); if ($m.Success) { [double]::Parse($m.Groups[1].Value, $inv) } else { $null } }
+    $gpuMb = [double]::Parse($f[2], $inv)
     return [pscustomobject]@{
         Gpu = & $num 'gpu (\d+\.\d+) ms'
         Shadow = & $num 'shadow (\d+\.\d+)'
@@ -82,8 +123,8 @@ function Measure-View([string]$start, [string]$layer)
         Post = & $num 'post (\d+\.\d+)'
         Draws = & $num '(\d+) draws'
         Triangles = & $num '(\d+) triangles'
-        GpuMB = $gpuMb
-        PrivateMB = $privateMb
+        GpuMB = if ($gpuMb -ge 0) { $gpuMb } else { $null }
+        PrivateMB = [double]::Parse($f[3], $inv)
     }
 }
 
@@ -92,9 +133,8 @@ foreach ($view in $views)
 {
     foreach ($layer in "A", "B")
     {
-        Write-Host ("  {0} {1} ..." -f $view.Name, $layer)
-        $r = Measure-View $view.Start $layer
-        if (-not $r) { Write-Host "    the game did not start (logs\dual.log)" -ForegroundColor Red; continue }
+        $r = Measure-View $view.Name $layer
+        if (-not $r) { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $layer) -ForegroundColor Red; continue }
         $rows += [pscustomobject]@{
             View = $view.Name; Layer = $layer
             "GPU ms" = $r.Gpu; Shadow = $r.Shadow; Lines = $r.Lines; Water = $r.Water; Post = $r.Post
@@ -114,5 +154,4 @@ $commit = (& git rev-parse --short HEAD 2>$null)
 $head = "== perf {0} {1} at {2}{3}" -f (Get-Date -Format "yyyy-MM-dd HH:mm"), $env:COMPUTERNAME, $commit, $(if ($Label) { " ($Label)" } else { "" })
 $report = @($head, $table) + $batch
 $report | ForEach-Object { Write-Host $_ }
-New-Item -ItemType Directory -Force -Path (Join-Path $root "build") | Out-Null
 Add-Content -Path (Join-Path $root "build\perf.log") -Value ($report + "")

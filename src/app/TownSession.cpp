@@ -16,6 +16,7 @@
 #include "scene/Words.h"
 
 #include <DirectXMath.h>
+#include <dwmapi.h>
 
 #include <algorithm>
 #include <cmath>
@@ -493,8 +494,17 @@ int TownSession::Run()
         {
             return 0; // the shot is written (Render): the session ends
         }
+        if (m_measureSeconds > 0.0 && (m_measured += frame.seconds) >= m_measureSeconds)
+        {
+            return 0; // --perf: the view has settled (main.cpp reads the timer)
+        }
     }
     return 0;
+}
+
+void TownSession::SetMeasure(double seconds)
+{
+    m_measureSeconds = std::max(0.5, seconds);
 }
 
 void TownSession::SetDone(const std::string& name)
@@ -1383,6 +1393,10 @@ void TownSession::Render(const Frame& frame)
         ++m_frameIndex; // past the count: Run ends the session after this frame
     }
     m_gpu.device->EndFrame();
+    if (m_measureSeconds > 0.0)
+    {
+        DwmFlush(); // --perf: wait for the panel as a shown window does (SetMeasure)
+    }
     m_gpu.timer.Collect(context);
 }
 

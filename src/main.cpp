@@ -15,6 +15,12 @@
 //                        drawn by GPU objects made for it alone, so its picture is that of --shot. With either
 //                        option the window is never shown: the shots of tools/shots.py and tools/same.py do not take
 //                        the screen or the focus while the author works
+//          --perf LIST OUT   the cost of views in one hidden run (tools/perf.ps1): LIST is a text file of lines
+//                        `NAME A|B SECONDS [X Y Z YAW [PITCH]]`; each view runs on GPU objects of its own for SECONDS
+//                        of the clock (time runs as in a normal run, each frame waits for the panel as a shown window
+//                        does: TownSession::SetMeasure), then one line is added to OUT: NAME, the moment, the GPU memory
+//                        and the private memory of the process (MB) and the title bar, which holds the GPU time per
+//                        pass, the draws and the triangles. The window is never shown, as with --shots
 //          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it; the sea
 //                        gate also plays the ending of the first question)
 //          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
@@ -31,6 +37,9 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <pdh.h>
+#include <pdhmsg.h>
+#include <psapi.h>
 
 #include "app/AppConfig.h"
 #include "app/Gpu.h"
@@ -74,18 +83,66 @@ int ParseAdapterArg(int argc, char** argv)
     return -2;
 }
 
-/// One picture of a shot run (--shot, --shots): where it goes, after how many frames, and from where.
+/// One picture of a shot run (--shot, --shots) or one view of a cost run (--perf): where it goes (the view's name for
+/// --perf), after how many frames or seconds, and from where.
 struct Shot
 {
     std::string path;
     int frames = 120;
+    double seconds = 0.0;   ///< --perf: how long the view runs before it is measured; 0 for a picture
     int layer = -1;         ///< 0 A, 1 B; -1: as --layer or the town says
     int startCount = 0;     ///< how many numbers of `start` were given: 0 (the start of --start or the town), 4 or 5
     float start[5] = {};    ///< feet x y z (metres), yaw, pitch (radians), as --start
 };
 
-/// --shot FILE [N] and --shots LIST: the shots of this run, none in a normal run. A line of LIST that cannot be read
-/// is said in the log and left out.
+/// The lines of a --shots or --perf LIST: `FILE A|B N [X Y Z YAW [PITCH]]`, N the frames of a shot or the seconds of
+/// a measure. A line that cannot be read is said in the log and left out.
+void ReadRunList(const char* path, const char* option, bool measure, std::vector<Shot>& shots)
+{
+    std::ifstream list(path);
+    if (!list)
+    {
+        DL_LOG_ERROR("Main", "%s: %s cannot be read", option, path);
+    }
+    std::string line;
+    while (std::getline(list, line))
+    {
+        std::istringstream words(line);
+        Shot shot;
+        std::string layer;
+        double count = 0.0;
+        if (!(words >> shot.path) || shot.path[0] == '#')
+        {
+            continue; // an empty line, or a note
+        }
+        if (!(words >> layer >> count) || (layer != "A" && layer != "B"))
+        {
+            DL_LOG_ERROR("Main", "%s: not NAME A|B N [X Y Z YAW [PITCH]]: %s", option, line.c_str());
+            continue;
+        }
+        shot.layer = layer == "A" ? 0 : 1;
+        if (measure)
+        {
+            shot.seconds = count;
+        }
+        else
+        {
+            shot.frames = static_cast<int>(count);
+        }
+        while (shot.startCount < 5 && words >> shot.start[shot.startCount])
+        {
+            ++shot.startCount;
+        }
+        if (shot.startCount != 0 && shot.startCount != 4 && shot.startCount != 5)
+        {
+            DL_LOG_ERROR("Main", "%s: a start takes 4 or 5 numbers: %s", option, line.c_str());
+            continue;
+        }
+        shots.push_back(shot);
+    }
+}
+
+/// --shot FILE [N], --shots LIST and --perf LIST OUT: the shots and measures of this run, none in a normal run.
 std::vector<Shot> ParseShotArgs(int argc, char** argv)
 {
     std::vector<Shot> shots;
@@ -103,41 +160,88 @@ std::vector<Shot> ParseShotArgs(int argc, char** argv)
         }
         if (std::strcmp(argv[i], "--shots") == 0)
         {
-            std::ifstream list(argv[i + 1]);
-            if (!list)
-            {
-                DL_LOG_ERROR("Main", "--shots: %s cannot be read", argv[i + 1]);
-            }
-            std::string line;
-            while (std::getline(list, line))
-            {
-                std::istringstream words(line);
-                Shot shot;
-                std::string layer;
-                if (!(words >> shot.path) || shot.path[0] == '#')
-                {
-                    continue; // an empty line, or a note
-                }
-                if (!(words >> layer >> shot.frames) || (layer != "A" && layer != "B"))
-                {
-                    DL_LOG_ERROR("Main", "--shots: not FILE A|B N [X Y Z YAW [PITCH]]: %s", line.c_str());
-                    continue;
-                }
-                shot.layer = layer == "A" ? 0 : 1;
-                while (shot.startCount < 5 && words >> shot.start[shot.startCount])
-                {
-                    ++shot.startCount;
-                }
-                if (shot.startCount != 0 && shot.startCount != 4 && shot.startCount != 5)
-                {
-                    DL_LOG_ERROR("Main", "--shots: a start takes 4 or 5 numbers: %s", line.c_str());
-                    continue;
-                }
-                shots.push_back(shot);
-            }
+            ReadRunList(argv[i + 1], "--shots", false, shots);
+        }
+        if (std::strcmp(argv[i], "--perf") == 0)
+        {
+            ReadRunList(argv[i + 1], "--perf", true, shots);
         }
     }
     return shots;
+}
+
+/// The OUT of `--perf LIST OUT`, or null.
+const char* ParsePerfOut(int argc, char** argv)
+{
+    for (int i = 1; i + 2 < argc; ++i)
+    {
+        if (std::strcmp(argv[i], "--perf") == 0)
+        {
+            return argv[i + 2];
+        }
+    }
+    return nullptr;
+}
+
+/// The GPU memory of this process in MB: the "Dedicated Usage" of Windows' "GPU Process Memory" counter, summed over
+/// its adapters (as Task Manager shows it); -1 when the counter cannot be read. WHY this counter and not DXGI's
+/// QueryVideoMemoryInfo: tools/perf.ps1 read this counter from outside before --perf, and DXGI's CurrentUsage of the
+/// same adapter is some MB lower, so the old lines of build/perf.log would no longer compare.
+double GpuProcessMemoryMb()
+{
+    PDH_HQUERY query = nullptr;
+    if (PdhOpenQueryW(nullptr, 0, &query) != ERROR_SUCCESS)
+    {
+        return -1.0;
+    }
+    wchar_t path[96];
+    swprintf_s(path, L"\\GPU Process Memory(pid_%lu_*)\\Dedicated Usage", GetCurrentProcessId());
+    double bytes = -1.0;
+    PDH_HCOUNTER counter = nullptr;
+    DWORD size = 0;
+    DWORD count = 0;
+    if (PdhAddEnglishCounterW(query, path, 0, &counter) == ERROR_SUCCESS &&
+        PdhCollectQueryData(query) == ERROR_SUCCESS &&
+        PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &size, &count, nullptr) == PDH_MORE_DATA)
+    {
+        // one item per adapter the process has memory on; the array's size is in bytes (the names follow the items)
+        std::vector<unsigned char> buffer(size);
+        auto* items = reinterpret_cast<PDH_FMT_COUNTERVALUE_ITEM_W*>(buffer.data());
+        if (PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, &size, &count, items) == ERROR_SUCCESS)
+        {
+            bytes = 0.0;
+            for (DWORD k = 0; k < count; ++k)
+            {
+                bytes += items[k].FmtValue.doubleValue;
+            }
+        }
+    }
+    PdhCloseQuery(query);
+    return bytes < 0.0 ? -1.0 : bytes / (1024.0 * 1024.0);
+}
+
+/// One line of --perf OUT for the view just run: name, moment, the GPU memory of the process (GpuProcessMemoryMb),
+/// its private memory (MB) and the title bar (GPU time per pass, draws, triangles).
+void WriteMeasure(const char* outPath, const Shot& shot, dl::Window& window)
+{
+    const double gpuMb = GpuProcessMemoryMb();
+    PROCESS_MEMORY_COUNTERS_EX process{};
+    process.cb = sizeof(process);
+    GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&process), sizeof(process));
+    const double privateMb = static_cast<double>(process.PrivateUsage) / (1024.0 * 1024.0);
+
+    wchar_t title[640] = {};
+    GetWindowTextW(window.Handle(), title, 640);
+    char titleUtf8[1280] = {};
+    WideCharToMultiByte(CP_UTF8, 0, title, -1, titleUtf8, static_cast<int>(sizeof(titleUtf8)), nullptr, nullptr);
+
+    std::ofstream out(outPath, std::ios::app);
+    out << shot.path << ' ' << (shot.layer == 0 ? 'A' : 'B') << ' ' << gpuMb << ' ' << privateMb << ' ' << titleUtf8
+        << '\n';
+    if (!out)
+    {
+        DL_LOG_ERROR("Main", "--perf: %s cannot be written", outPath);
+    }
 }
 
 /// The start of one shot over the town's (as --start and --layer change it: ApplyStartArgs).
@@ -182,7 +286,7 @@ void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town, float defau
 /// exit code. WHY new GPU objects for every shot: the renderer and the traveller's clips remember time, the ripple of
 /// the layer and the last pose; made again, a shot of a batch starts from the same nothing as a run of its own.
 int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adapter, const dl::town::TownData& town,
-            int argc, char** argv, const Shot* shot)
+            int argc, char** argv, const Shot* shot, const char* perfOut)
 {
     dl::Gpu gpu(town);
     for (int i = 1; i < argc; ++i)
@@ -211,7 +315,11 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     int code = 0;
     {
         const auto session = std::make_unique<dl::TownSession>(window, gpu, config, camera, adapter, town);
-        if (shot != nullptr)
+        if (shot != nullptr && shot->seconds > 0.0)
+        {
+            session->SetMeasure(shot->seconds);
+        }
+        else if (shot != nullptr)
         {
             session->SetShot(shot->path, shot->frames);
         }
@@ -223,6 +331,10 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
             }
         }
         code = session->Run();
+        if (code == 0 && shot != nullptr && shot->seconds > 0.0 && perfOut != nullptr)
+        {
+            WriteMeasure(perfOut, *shot, window); // before Shutdown: the view's GPU objects are still alive
+        }
     }
     gpu.Shutdown(); // models, overlay, then the device (which reports whatever is still alive as a leak)
     return code;
@@ -238,6 +350,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     dl::Camera camera;
     dl::LoadConfig(config, camera);
     const std::vector<Shot> shots = ParseShotArgs(argc, argv);
+    const char* perfOut = ParsePerfOut(argc, argv);
 
     dl::Window window;
     if (!window.Create(instance, L"DualLayer", config.GetInt("window", "width", 1600),
@@ -273,7 +386,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     int code = 0;
     if (shots.empty())
     {
-        code = RunTown(window, config, camera, adapter, town, argc, argv, nullptr);
+        code = RunTown(window, config, camera, adapter, town, argc, argv, nullptr, nullptr);
     }
     // every shot from the same start as a run of its own: the town's start (after --start and --layer), the config
     // and the camera as read, the shot's own start over them
@@ -291,7 +404,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         dl::Config shotConfig = config;
         dl::Camera shotCamera = camera;
         DL_LOG_INFO("Main", "shot %zu of %zu: %s", k + 1, shots.size(), shots[k].path.c_str());
-        code = RunTown(window, shotConfig, shotCamera, adapter, town, argc, argv, &shots[k]);
+        code = RunTown(window, shotConfig, shotCamera, adapter, town, argc, argv, &shots[k], perfOut);
     }
     DL_LOG_INFO("Main", "shutdown");
     dl::log::Close();
