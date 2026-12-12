@@ -26,8 +26,10 @@ class Window
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
 
-    /// Sets DPI awareness, registers the class and creates the window with the given CLIENT size.
-    bool Create(HINSTANCE instance, const wchar_t* title, int clientWidth, int clientHeight);
+    /// Sets DPI awareness, registers the class and creates the window with the given CLIENT size. `shown` false keeps
+    /// it hidden (the shots of main.cpp): the swap chain still draws into it, nothing comes to the screen and the
+    /// window the user works in keeps the focus.
+    bool Create(HINSTANCE instance, const wchar_t* title, int clientWidth, int clientHeight, bool shown = true);
     /// Dispatches pending messages. Returns false once the window was closed.
     bool PumpMessages();
     void SetTitle(const wchar_t* title);

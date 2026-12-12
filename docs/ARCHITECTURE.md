@@ -155,7 +155,7 @@ The generator is the blockout, the collision and the far town; the near town is 
 dlmap export-area harbour     the town as built, as .glb: the reference layer modelled over (town/area.py)
 art/harbour/look.py           the source of every piece, written with bpy on the plan's numbers; no .blend is kept
 tools/art/export.py           in Blender: checks the conventions, unwraps the mapped meshes, bakes occlusion, writes PIECE.glb + PIECE_ao.png
-tools/shots.py                the piece as the game draws it: the Release exe's --shot from its views (spec.ART views), A and B, on one sheet
+tools/shots.py                the piece as the game draws it: the Release exe's --shots from its views (spec.ART views), A and B, on one sheet
 town/art.py                   without Blender: reads the pieces, turns the axes and the winding, packs the maps into the town's one map
 dlt.py, scene/Town.h          the town file: the art meshes and the colliders
 ```

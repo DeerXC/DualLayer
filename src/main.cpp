@@ -10,6 +10,11 @@
 //          --shot FILE [N]   time runs in fixed steps of 1/60 s; frame N (default 120) is written to FILE (PNG) and
 //                        the game closes: two shots before and after a change of the renderer are compared by
 //                        tools/same.py frame
+//          --shots LIST  many shots in one run: LIST is a text file of lines `FILE A|B N [X Y Z YAW [PITCH]]` (FILE
+//                        without spaces; the numbers of --start, without them the town's start; # starts a note). The town is read once; each shot is
+//                        drawn by GPU objects made for it alone, so its picture is that of --shot. With either
+//                        option the window is never shown: the shots of tools/shots.py and tools/same.py do not take
+//                        the screen or the focus while the author works
 //          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it; the sea
 //                        gate also plays the ending of the first question)
 //          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
@@ -38,8 +43,11 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <string>
+#include <vector>
 
 // WHY these two exported variables: on a laptop with two GPUs they ask the NVIDIA / AMD driver to run this program on
 // the fast GPU. Device::Init also chooses the adapter itself (the log lists them); this is a second safety. They must
@@ -66,22 +74,85 @@ int ParseAdapterArg(int argc, char** argv)
     return -2;
 }
 
-/// --shot FILE [N]: the file, empty when not given; `frames` is N.
-std::string ParseShotArg(int argc, char** argv, int& frames)
+/// One picture of a shot run (--shot, --shots): where it goes, after how many frames, and from where.
+struct Shot
 {
-    frames = 120;
+    std::string path;
+    int frames = 120;
+    int layer = -1;         ///< 0 A, 1 B; -1: as --layer or the town says
+    int startCount = 0;     ///< how many numbers of `start` were given: 0 (the start of --start or the town), 4 or 5
+    float start[5] = {};    ///< feet x y z (metres), yaw, pitch (radians), as --start
+};
+
+/// --shot FILE [N] and --shots LIST: the shots of this run, none in a normal run. A line of LIST that cannot be read
+/// is said in the log and left out.
+std::vector<Shot> ParseShotArgs(int argc, char** argv)
+{
+    std::vector<Shot> shots;
     for (int i = 1; i + 1 < argc; ++i)
     {
         if (std::strcmp(argv[i], "--shot") == 0)
         {
+            Shot shot;
+            shot.path = argv[i + 1];
             if (i + 2 < argc && argv[i + 2][0] != '-')
             {
-                frames = std::atoi(argv[i + 2]);
+                shot.frames = std::atoi(argv[i + 2]);
             }
-            return argv[i + 1];
+            shots.push_back(shot);
+        }
+        if (std::strcmp(argv[i], "--shots") == 0)
+        {
+            std::ifstream list(argv[i + 1]);
+            if (!list)
+            {
+                DL_LOG_ERROR("Main", "--shots: %s cannot be read", argv[i + 1]);
+            }
+            std::string line;
+            while (std::getline(list, line))
+            {
+                std::istringstream words(line);
+                Shot shot;
+                std::string layer;
+                if (!(words >> shot.path) || shot.path[0] == '#')
+                {
+                    continue; // an empty line, or a note
+                }
+                if (!(words >> layer >> shot.frames) || (layer != "A" && layer != "B"))
+                {
+                    DL_LOG_ERROR("Main", "--shots: not FILE A|B N [X Y Z YAW [PITCH]]: %s", line.c_str());
+                    continue;
+                }
+                shot.layer = layer == "A" ? 0 : 1;
+                while (shot.startCount < 5 && words >> shot.start[shot.startCount])
+                {
+                    ++shot.startCount;
+                }
+                if (shot.startCount != 0 && shot.startCount != 4 && shot.startCount != 5)
+                {
+                    DL_LOG_ERROR("Main", "--shots: a start takes 4 or 5 numbers: %s", line.c_str());
+                    continue;
+                }
+                shots.push_back(shot);
+            }
         }
     }
-    return {};
+    return shots;
+}
+
+/// The start of one shot over the town's (as --start and --layer change it: ApplyStartArgs).
+void ApplyShotStart(const Shot& shot, dl::town::TownData& town, float defaultPitch)
+{
+    if (shot.startCount >= 4)
+    {
+        town.spawn = {shot.start[0], shot.start[1], shot.start[2]};
+        town.spawnYaw = shot.start[3];
+        town.spawnPitch = shot.startCount == 5 ? shot.start[4] : defaultPitch;
+    }
+    if (shot.layer >= 0)
+    {
+        town.startLayer = shot.layer;
+    }
 }
 
 /// --start and --layer: a start of the town's own replaced (to look at a place of the town; the town file is not changed).
@@ -107,43 +178,12 @@ void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town, float defau
     }
 }
 
-int RunApp(HINSTANCE instance, int argc, char** argv)
+/// The town on GPU objects of its own: the game until its window closes, or one shot (`shot` not null). Returns the
+/// exit code. WHY new GPU objects for every shot: the renderer and the traveller's clips remember time, the ripple of
+/// the layer and the last pose; made again, a shot of a batch starts from the same nothing as a run of its own.
+int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adapter, const dl::town::TownData& town,
+            int argc, char** argv, const Shot* shot)
 {
-    CreateDirectoryA("logs", nullptr);
-    dl::log::OpenFile("logs/dual.log");
-    DL_LOG_INFO("Main", "start");
-
-    dl::Config config;
-    dl::Camera camera;
-    dl::LoadConfig(config, camera);
-
-    dl::Window window;
-    if (!window.Create(instance, L"DualLayer", config.GetInt("window", "width", 1600),
-                       config.GetInt("window", "height", 900)))
-    {
-        return 1;
-    }
-
-    int adapter = config.GetInt("render", "adapter", -1);
-    const int adapterArg = ParseAdapterArg(argc, argv);
-    if (adapterArg != -2)
-    {
-        adapter = adapterArg;
-    }
-
-    static dl::town::TownData town; // WHY static: a few MB, kept for the whole run
-    std::string error;
-    if (!town.Load(dl::town::kPath, error))
-    {
-        DL_LOG_ERROR("Main", "the town could not be loaded: %s", error.c_str());
-        MessageBoxA(window.Handle(), "The town could not be loaded. See logs/dual.log", "DualLayer",
-                    MB_OK | MB_ICONERROR);
-        return 1;
-    }
-    DL_LOG_INFO("Main", "town: %zu polygons, %zu materials, %zu places, %zu things", town.polygons.size(),
-                town.materials.size(), town.places.size(), town.things.size());
-    ApplyStartArgs(argc, argv, town, config.GetFloat("camera", "pitch", -0.15f));
-        
     dl::Gpu gpu(town);
     for (int i = 1; i < argc; ++i)
     {
@@ -161,18 +201,19 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     }
     if (!gpu.Init(window, config, adapter))
     {
-        MessageBoxA(window.Handle(), "Initialisation failed. See logs/dual.log", "DualLayer", MB_OK | MB_ICONERROR);
+        if (shot == nullptr) // a shot run has nobody at the screen to press OK: the log alone says it
+        {
+            MessageBoxA(window.Handle(), "Initialisation failed. See logs/dual.log", "DualLayer", MB_OK | MB_ICONERROR);
+        }
         gpu.Shutdown();
         return 1;
     }
     int code = 0;
     {
         const auto session = std::make_unique<dl::TownSession>(window, gpu, config, camera, adapter, town);
-        int shotFrames = 0;
-        const std::string shot = ParseShotArg(argc, argv, shotFrames);
-        if (!shot.empty())
+        if (shot != nullptr)
         {
-            session->SetShot(shot, shotFrames);
+            session->SetShot(shot->path, shot->frames);
         }
         for (int i = 1; i + 1 < argc; ++i)
         {
@@ -183,8 +224,76 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         }
         code = session->Run();
     }
-    DL_LOG_INFO("Main", "shutdown");
     gpu.Shutdown(); // models, overlay, then the device (which reports whatever is still alive as a leak)
+    return code;
+}
+
+int RunApp(HINSTANCE instance, int argc, char** argv)
+{
+    CreateDirectoryA("logs", nullptr);
+    dl::log::OpenFile("logs/dual.log");
+    DL_LOG_INFO("Main", "start");
+
+    dl::Config config;
+    dl::Camera camera;
+    dl::LoadConfig(config, camera);
+    const std::vector<Shot> shots = ParseShotArgs(argc, argv);
+
+    dl::Window window;
+    if (!window.Create(instance, L"DualLayer", config.GetInt("window", "width", 1600),
+                       config.GetInt("window", "height", 900), shots.empty()))
+    {
+        return 1;
+    }
+
+    int adapter = config.GetInt("render", "adapter", -1);
+    const int adapterArg = ParseAdapterArg(argc, argv);
+    if (adapterArg != -2)
+    {
+        adapter = adapterArg;
+    }
+
+    static dl::town::TownData town; // WHY static: a few MB, kept for the whole run
+    std::string error;
+    if (!town.Load(dl::town::kPath, error))
+    {
+        DL_LOG_ERROR("Main", "the town could not be loaded: %s", error.c_str());
+        if (shots.empty())
+        {
+            MessageBoxA(window.Handle(), "The town could not be loaded. See logs/dual.log", "DualLayer",
+                        MB_OK | MB_ICONERROR);
+        }
+        return 1;
+    }
+    DL_LOG_INFO("Main", "town: %zu polygons, %zu materials, %zu places, %zu things", town.polygons.size(),
+                town.materials.size(), town.places.size(), town.things.size());
+    const float defaultPitch = config.GetFloat("camera", "pitch", -0.15f);
+    ApplyStartArgs(argc, argv, town, defaultPitch);
+
+    int code = 0;
+    if (shots.empty())
+    {
+        code = RunTown(window, config, camera, adapter, town, argc, argv, nullptr);
+    }
+    // every shot from the same start as a run of its own: the town's start (after --start and --layer), the config
+    // and the camera as read, the shot's own start over them
+    const dl::Vec3 spawn = town.spawn;
+    const float spawnYaw = town.spawnYaw;
+    const float spawnPitch = town.spawnPitch;
+    const int startLayer = town.startLayer;
+    for (std::size_t k = 0; k < shots.size() && code == 0; ++k)
+    {
+        town.spawn = spawn;
+        town.spawnYaw = spawnYaw;
+        town.spawnPitch = spawnPitch;
+        town.startLayer = startLayer;
+        ApplyShotStart(shots[k], town, defaultPitch);
+        dl::Config shotConfig = config;
+        dl::Camera shotCamera = camera;
+        DL_LOG_INFO("Main", "shot %zu of %zu: %s", k + 1, shots.size(), shots[k].path.c_str());
+        code = RunTown(window, shotConfig, shotCamera, adapter, town, argc, argv, &shots[k]);
+    }
+    DL_LOG_INFO("Main", "shutdown");
     dl::log::Close();
     return code;
 }

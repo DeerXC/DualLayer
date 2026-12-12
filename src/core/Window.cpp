@@ -21,7 +21,7 @@ Window::~Window()
     }
 }
 
-bool Window::Create(HINSTANCE instance, const wchar_t* title, int clientWidth, int clientHeight)
+bool Window::Create(HINSTANCE instance, const wchar_t* title, int clientWidth, int clientHeight, bool shown)
 {
     // WHY: without this Windows scales the whole window bitmap at 125 / 150 % and the picture is blurry.
     // It must be called before any window exists. Failure (already set, or an old Windows) is not fatal.
@@ -71,8 +71,12 @@ bool Window::Create(HINSTANCE instance, const wchar_t* title, int clientWidth, i
     GetClientRect(m_hwnd, &client);
     m_width = client.right - client.left;
     m_height = client.bottom - client.top;
-    ShowWindow(m_hwnd, SW_SHOW);
-    DL_LOG_INFO("Window", "created: client %d x %d physical px, DPI %u", m_width, m_height, GetDpiForWindow(m_hwnd));
+    if (shown)
+    {
+        ShowWindow(m_hwnd, SW_SHOW);
+    }
+    DL_LOG_INFO("Window", "created: client %d x %d physical px, DPI %u%s", m_width, m_height, GetDpiForWindow(m_hwnd),
+                shown ? "" : ", hidden");
     return true;
 }
 

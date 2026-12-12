@@ -3,7 +3,7 @@
     python tools/same.py save                 # before the change: keep data/town.dlt and every art/*_baked/*.glb in build/same
     python tools/same.py check [DIR ...]      # after it: the town file against the kept one, and each .glb of DIR (default: the art/*_baked
                                               # folders) against the kept .glb of the same name
-    python tools/same.py frame save           # before a change of the renderer: the Release exe draws fixed views (--shot, src/main.cpp)
+    python tools/same.py frame save           # before a change of the renderer: the Release exe draws fixed views (tools/shots.py game_shots)
     python tools/same.py frame check          # after it: the same views again, pixel for pixel against the kept pictures
 
 The art is compared as a set of triangles for each moment, role, colour and sides, not in the file's order: Blender's order of objects and of the
@@ -11,14 +11,13 @@ triangles of a cap is not stable, while the triangles themselves must be equal (
 least corner, never reflected), so a face that flips is a difference. A preview export (no texture coordinates) compares with a baked one: only the
 positions are compared.
 
-A frame is the picture of the game at frame 120 of a run whose time goes in fixed steps (--shot), at the views of tools/perf.ps1 in both moments. The
+A frame is the picture of the game at frame 120 of a run whose time goes in fixed steps (--shots), at the views of tools/perf.ps1 in both moments. The
 GPU draws the same commands to the same bytes on the same machine and driver, so a refactor of the renderer must give a difference of 0; the check
 prints the largest difference of a channel and how many pixels differ. What a view does not show (the ripple of a switch, the circle of the lantern)
 is not covered.
 """
 import filecmp
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -90,29 +89,23 @@ def check(dirs):
     return ok
 
 
-EXE = ROOT / "build" / "x64" / "Release" / "DualLayer.exe"
-SHOT_FRAMES = "120"
 # name, --start (feet x y z, yaw, pitch); the same views as tools/perf.ps1, each in A and in B
 VIEWS = [("first", []), ("lighthouse", "1.4 37.3 14 3.18 -0.35".split()), ("church", "-33 24.8 4 1.79 -0.15".split())]
 
 
 def shoot(folder):
     """Draws every view in both moments into folder/frame_<view>_<A|B>.png; False when a picture is missing."""
+    from shots import EXE, game_shots
+
     if not EXE.is_file():
         print("same: no Release exe (%s): build Release first" % EXE)
         return False
     folder.mkdir(parents=True, exist_ok=True)
-    ok = True
-    for name, start in VIEWS:
-        for layer in ("A", "B"):
-            out = folder / ("frame_%s_%s.png" % (name, layer))
-            out.unlink(missing_ok=True)
-            args = [str(EXE), "--layer", layer, "--shot", str(out), SHOT_FRAMES] + (["--start"] + start if start else [])
-            subprocess.run(args, cwd=ROOT, timeout=120)
-            if not out.is_file():
-                print("DIFF: %s was not written (logs/dual.log says why)" % out.name)
-                ok = False
-    return ok
+    jobs = [(folder / ("frame_%s_%s.png" % (name, layer)), layer, start) for name, start in VIEWS for layer in ("A", "B")]
+    missing = game_shots(jobs, folder / "frames.txt")
+    for out in missing:
+        print("DIFF: %s was not written (logs/dual.log says why)" % out.name)
+    return not missing
 
 
 def frame_check():

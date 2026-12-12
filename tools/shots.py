@@ -1,11 +1,14 @@
 """shots.py - a piece of the hand-made art as the game shows it (DESIGN 6.9, docs/BUILD.md "Making a piece of the harbour"): the Release exe draws each
-view of the piece in both moments (--shot), and the pictures are laid out as one sheet, a row for each view, A on the left and B on the right.
+view of the piece in both moments, and the pictures are laid out as one sheet, a row for each view, A on the left and B on the right.
 
     python tools/shots.py hut                              # the views of spec.ART ... views["hut"]
     python tools/shots.py hut --start -21 2.6 -27 -0.98    # one view from this start instead (feet x, height, island y, yaw, [pitch])
 
 The pictures and the sheet go to build/art/PIECE/ (shot_VIEW_A.png, shot_VIEW_B.png, shots.jpg). The exe draws data/town.dlt, so the piece is baked
 first (tools/harbour.ps1 -Only PIECE -Shots does both). Frame 120 of a run in fixed steps: the body has landed and the camera has settled.
+
+All the pictures come from one run of the exe (--shots, src/main.cpp), whose window is never shown: the author keeps the screen and the focus while it
+draws. tools/same.py frame shoots through game_shots too.
 """
 import argparse
 import subprocess
@@ -30,14 +33,19 @@ def views_of(piece):
     raise SystemExit("shots: %s has no views in spec.ART (give --start)" % piece)
 
 
-def shoot(start, out, layer):
-    """One picture of the game; False when the exe wrote none (logs/dual.log says why)."""
-    out.unlink(missing_ok=True)
-    args = [str(EXE), "--layer", layer, "--shot", str(out), FRAMES]
-    if start:
-        args += ["--start"] + ["%g" % v for v in start]
-    subprocess.run(args, cwd=ROOT, timeout=120)
-    return out.is_file()
+def game_shots(jobs, listing):
+    """Draws [(out, layer, start)] in one run of the exe (--shots, the list written to `listing`); a start is the numbers of --start, empty for
+    the town's own. Returns the outs the exe did not write (logs/dual.log says why)."""
+    lines = []
+    for out, layer, start in jobs:
+        out.unlink(missing_ok=True)
+        lines.append(" ".join([str(out), layer, FRAMES] + ["%g" % float(v) for v in start]))
+    listing.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # WHY STARTF_FORCEOFFFEEDBACK: Windows shows the busy pointer while a started program has not yet shown a window, and this one shows none
+    startup = subprocess.STARTUPINFO()
+    startup.dwFlags |= 0x80  # STARTF_FORCEOFFFEEDBACK
+    subprocess.run([str(EXE), "--shots", str(listing)], cwd=ROOT, timeout=60 + 30 * len(jobs), startupinfo=startup)
+    return [out for out, _, _ in jobs if not out.is_file()]
 
 
 def sheet(rows, out):
@@ -71,15 +79,15 @@ def main():
     views = [("start", tuple(a.start))] if a.start else views_of(a.piece)
     folder = ROOT / "build" / "art" / a.piece
     folder.mkdir(parents=True, exist_ok=True)
-    rows, ok = [], True
+    rows, jobs = [], []
     for name, start in views:
         paths = [folder / ("shot_%s_%s.png" % (name, layer)) for layer in ("A", "B")]
-        for path, layer in zip(paths, ("A", "B")):
-            if not shoot(start, path, layer):
-                print("shots: %s was not written (logs/dual.log says why)" % path.name)
-                ok = False
+        jobs += [(path, layer, start) for path, layer in zip(paths, ("A", "B"))]
         rows.append((name, paths))
-    if not ok:
+    missing = game_shots(jobs, folder / "shots.txt")
+    for path in missing:
+        print("shots: %s was not written (logs/dual.log says why)" % path.name)
+    if missing:
         return 1
     out = folder / "shots.jpg"
     sheet(rows, out)
