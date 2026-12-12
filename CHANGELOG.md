@@ -111,6 +111,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Plinths: the houses of the plan no longer cut the ground round them and stand on a stone plinth of 0.6 m all round, the 9 over a drop of more than 2.5 m on a foot of rock in beds; a check that every plinth meets the ground** (2026-12-13, DESIGN 7.13, 14 The ground step 7, `island/parts/houses.py` plinth_line, `island/land.py` PLINTH)
 - **A lost device recovers again: every GPU object of the renderer is released before the device is made again, Draw puts back the ground's slots t7 and b6, a failed resize makes the device again; the game check presses F9 (`--reset-key`)** (2026-12-13, ARCHITECTURE Device recovery, `tools/check.ps1`)
 - **The ink-line pass removed: its shaders, settings, pass, timer slot and tests; the depth view stays for the halos and the rain; the pictures equal pixel for pixel** (2026-12-13, DESIGN 6.10)
+- **Faster checks: `dlmap check` 38 s to 10 s (a sorted search for what floats), the logic tests side by side 290 s to 156 s; dead renderer paths, themes and map keys removed; TownSession, Town.h and Player.h split by job** (2026-12-13, docs/ARCHITECTURE.md, `tests/run_tests.ps1`)
 
 ## m1-models (done, 2026-11-17)
 
