@@ -6,6 +6,7 @@ from shapely.geometry import Point
 from shapely.geometry import box as sbox
 from shapely import contains_xy
 
+from .geo import place, seeded
 from . import finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
 from .parts import church, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, underground
 
@@ -78,28 +79,36 @@ def art_replaces(key):
     return {x for piece in spec.ART.values() for x in piece[key]}
 
 
-def objects(t, blds, moment, sh):
-    """The things standing on the ground in one moment, as arrays (Mesh.arrays). Each part has its own seeded generator, so a change to one leaves the rest as it was."""
-    H = t['Hc']
-    m = M.Mesh()
-    lit_p = 0.10 if moment == 'A' else 0.17
-    tagged = {b['tag']: b for b in blds if b.get('tag')}
-    art_houses, art_arches = art_replaces('houses'), art_replaces('arches')
-    for i, b in enumerate(blds):
+def draw_houses(m, t, blds, moment, lit_p):
+    """The houses of the plan into m (not the ones built by hand, HERO). Each draws from random generators of its own, seeded by its place (geo.seeded, DESIGN 7.10):
+    with 1000 + its index in blds, one fill house fewer gave every house after it a new look."""
+    art_houses = art_replaces('houses')
+    for b in blds:
         if b['kind'] in HERO:
             continue
-        rng = np.random.default_rng(1000 + i)
+        rng = seeded(spec.HOUSE_SEED, 'look', place(b['c']))                  # by the place of the house, not its index in blds: one house fewer re-rolls no other
+        rr = seeded(spec.HOUSE_SEED, 'fall', place(b['c'])).random()           # whether it fell in B (houses.house), a stream of its own
         ruin = RUIN_B.get(b.get('tag')) if moment == 'B' else None
         if b.get('tag') in art_houses:                                         # drawn by its art (in both moments): only its solid is kept, as the collider
             with m.collider():
                 if ruin:
                     ruin(m, b, rng)
                 else:
-                    houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
+                    houses.house(m, b, t, moment, rng, lit_p, rr)
         elif ruin:
             ruin(m, b, rng)
         else:
-            houses.house(m, b, t, moment, rng, lit_p, np.random.default_rng(9000 + i).random())
+            houses.house(m, b, t, moment, rng, lit_p, rr)
+
+
+def objects(t, blds, moment, sh):
+    """The things standing on the ground in one moment, as arrays (Mesh.arrays). Each part has its own seeded generator, so a change to one leaves the rest as it was."""
+    H = t['Hc']
+    m = M.Mesh()
+    lit_p = 0.10 if moment == 'A' else 0.17
+    tagged = {b['tag']: b for b in blds if b.get('tag')}
+    art_arches = art_replaces('arches')
+    draw_houses(m, t, blds, moment, lit_p)
     for a in t['arches']:                                                     # the row as one mass over its lanes; what leant on a house that fell in B is gone with it
         if moment == 'A' or a['b']:
             if a.get('way') in art_arches:
@@ -152,7 +161,7 @@ def objects(t, blds, moment, sh):
     harbour.boats(m, moment)
     harbour.quay_stone(m, np.random.default_rng(40))
     harbour.lamps(m, moment, skip=art_replaces('lamps'))
-    planting.trees(m, t, np.random.default_rng(14), blds)
+    planting.trees(m, t, 14, blds)
     planting.olives(m, t, 17, blds)
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))

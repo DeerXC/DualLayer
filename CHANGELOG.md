@@ -101,6 +101,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The church headland drawn again as a citadel rock: coves cut 14 m on three sides, the main ridge on the west cape only, the north-west spur gone; a view corridor from the square to the lighthouse; a wall of their own for the grave candles; one random generator per olive; each gate post on its own floor** (2026-12-12, DESIGN 7.13, 14 The ground step 8, `island/land.py`, `island/spec.py`)
 - **Game shots in one run with the window hidden: --shots LIST, used by `tools/shots.py` and `same.py frame`; pictures equal to --shot pixel for pixel** (2026-12-12, `src/main.cpp`, docs/BUILD.md)
 - **A body standing on a slope stays where it is: ground pushes a body on the ground straight up, by depth / n.y** (2026-12-12, `src/scene/Player.h` ResolveBody, `tests/test_player.cpp` 12)
+- **Every random draw of the island seeded by what it makes: houses by their place, fill and plants by their grid cell, cypresses and rubble by name; one re-roll of house looks, falls in B and trees; a line of sight from o3 to the church** (2026-12-12, DESIGN 7.10, `island/geo.py` seeded, `tests/test_island.py`)
 
 ## m1-models (done, 2026-11-17)
 

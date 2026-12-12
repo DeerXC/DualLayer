@@ -8,6 +8,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 from .. import terrain as T, spec
+from ..geo import seeded
 from ..mesh import P
 from .blocks import stair_dressing
 
@@ -253,10 +254,11 @@ def emit(mesh, t, moment):
             mesh.box((p[0], p[1], z + 0.5 * (HEIGHT - 0.6)), (LENGTH, w['w'] + 1.2, HEIGHT + 0.6), ang, col)
         if kind == 'rubble':
             with mesh.part('wood', False):
-                rng = np.random.default_rng(len(w['id']) * 7 + i)
-                for _ in range(12):
-                    q = p + rng.uniform(-1, 1, 2) * np.array([0.7, w['w'] / 2 + 1.0])
-                    mesh.box((q[0], q[1], z + HEIGHT + rng.uniform(-0.3, 0.4)), (rng.uniform(1.2, 3.0), 0.2, 0.2), rng.uniform(0, math.pi), P['wood'], tilt=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4)))
+                rng = seeded('rubble', w['id'])                           # by its way (a key of the length of the id was shared by other ways)
+                along, across = np.array([math.cos(ang), math.sin(ang)]), np.array([-math.sin(ang), math.cos(ang)])
+                for _ in range(12):                                         # timbers over the heap, each through its top (none in the air past its edge)
+                    q = p + along * rng.uniform(-0.6, 0.6) * LENGTH / 2 + across * rng.uniform(-1, 1) * (w['w'] / 2 + 0.3)
+                    mesh.box((q[0], q[1], z + HEIGHT + rng.uniform(-0.3, 0.0)), (rng.uniform(1.2, 3.0), 0.2, 0.2), rng.uniform(0, math.pi), P['wood'], tilt=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4)))
 
 
 def fallen_house(mesh, w, moment):

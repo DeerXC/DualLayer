@@ -1,4 +1,6 @@
 """Small helpers on points and polylines in the plan (x east, y north)."""
+import zlib
+
 import numpy as np
 from scipy.interpolate import splprep, splev
 
@@ -65,3 +67,15 @@ def frame(c, w, d, t):
     """The four corners of a rectangle with centre c, width w along the unit vector t and depth d along its left normal."""
     c = np.asarray(c, float); t = np.asarray(t, float); n = np.array([-t[1], t[0]])
     return [c - t * w / 2 - n * d / 2, c + t * w / 2 - n * d / 2, c + t * w / 2 + n * d / 2, c - t * w / 2 + n * d / 2]
+
+
+def seeded(*key):
+    """A random generator of its own for one thing, seeded by what the thing is (DESIGN 7.10): a name, a place ('%.1f %.1f'), a grid cell, a find id; never its index
+    in a list and never a generator shared with other things, so that a change of the ground or of one house moves only what it touches. Names and places become their
+    crc32, whole numbers (a grid cell, a seed of spec) stay as they are."""
+    return np.random.default_rng([k if isinstance(k, (int, np.integer)) else zlib.crc32(str(k).encode()) for k in key])
+
+
+def place(c):
+    """The name of a place of the plan, to seed by (`seeded`): its x and y to a tenth of a metre."""
+    return '%.1f %.1f' % (c[0], c[1])

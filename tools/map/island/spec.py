@@ -53,7 +53,8 @@ HOUSE_SEED = 1
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
-         ((-31.0, 5.0), LIGHTHOUSE, 3.0)]       # the church square to the lighthouse (DESIGN 14 The ground step 8; a fill house stood in it)
+         ((-31.0, 5.0), LIGHTHOUSE, 3.0),       # the church square to the lighthouse (DESIGN 14 The ground step 8; a fill house stood in it)
+         ((-4.5, 23.0), (-46.5, 5.0), 3.0)]     # the top of the lighthouse road (overlook 3) to the middle of the church (DESIGN 7.10; a fill house and a cypress of the re-roll stood in it)
 
 # --- the second street (docs/DESIGN.md 14, map v5): roofs that are walked, the ruins of B, the crate ladder of A, the gangway to the mole
 CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3, ledge=1.7)    # the corner house: A a roof terrace level with the lane; B its south half has fallen

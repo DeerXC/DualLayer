@@ -2,7 +2,8 @@
 
 Where houses stand is a choice of the plan (docs/DESIGN.md 7.1, 7.2): along the warehouse lane on the hill side, as at Corricella; along the north lanes on the sea side
 only, so that the hill side of those lanes is gardens and walls and the lighthouse stands over them (Manarola); on both sides of the roads of
-the headland. All random draws come from one generator seeded in spec, so the same plan gives the same houses; no house stands on a way.
+the headland. Every random draw is seeded by what it makes (geo.seeded, DESIGN 7.10), so the same plan gives the same houses and a change moves only what it touches; no house
+stands on a way.
 """
 import math
 import zlib
@@ -15,7 +16,7 @@ from shapely.geometry import box as sbox
 from shapely.strtree import STRtree
 
 from . import terrain as T, spec
-from .geo import cross2, frame
+from .geo import cross2, frame, place, seeded
 from .solids import hut as HS
 
 yf = T.quay_face
@@ -42,6 +43,7 @@ FILL_ZONES = [(Polygon([(-34, -12), (-34, 3), (-22, 7.8), (-14, 6), (-8, -1), (-
               (Polygon([(8, 6), (36, 4), (40, 12), (30, 19), (14, 17), (8, 12)]), 1.0)]           # the borgo over the hall lane
 NOT_LOT_WAYS = {'shedroof', 'rooflink'}                     # roofs are not lanes
 NO_FILL_WAYS = {'lighthouseroad', 'shedroof', 'quay_w', 'quay_e', 'heap', 'square', 'hallin', 'churchsq', 'churchsq_n', 'church_in', 'pier', 'slip'}
+FILL_CELL = 1.7                                             # the grid of the fill's candidate places (m)
 HOUSE_ROOFS = ['gable', 'gable', 'gable', 'flat', 'flat', 'shed', 'hip']
 
 
@@ -122,7 +124,7 @@ def terraces(t, blds):
     for b in blds:
         if b.get('grammar') != 'procida' or not terrace_fits(t, b):
             continue
-        rng = np.random.default_rng([G['seed'], zlib.crc32(('%.1f %.1f' % b['c']).encode())])      # by the place of the house: a new house moves no other
+        rng = seeded(G['seed'], place(b['c']))      # by the place of the house: a new house moves no other
         gh = (b['eave'] - b['pad']) / b['storeys']
         need = walk_top(t, b['poly'], G['reach'])
         walk = bool(b.get('walk'))
@@ -319,55 +321,60 @@ def too_steep(t, poly):
     return h.size == 0 or float(h.max()) - float(h.min()) > MAX_DROP
 
 
-def fill(t, obst, rng_of, blds):
-    """Houses in the gaps of the fill zones, turned to the nearest street. Each zone places its houses with a random generator of its own (`rng_of(k)` for zone k):
-    with one for all, a zone drawn again moved the houses of every zone after it."""
+def fill(t, obst, blds):
+    """Houses in the gaps of the fill zones, turned to the nearest street. The candidates are the cells of one 1.7 m grid of the island inside a zone, and each cell
+    draws from a random generator of its own, seeded by the cell (geo.seeded): its jitter, whether it is a candidate, its priority and the size and roof of its house.
+    The candidates of all zones are tried in the order of their priority. With one generator for a zone, and its candidates shuffled, a street drawn again moved
+    every fill house after it, and a zone drawn again every zone after it."""
     H = t['Hc']
     streets = [w for w in t['ways'] if w['kind'] in ('street', 'ramp') and w['id'] not in NO_FILL_WAYS and not w.get('underground')]
     kd = cKDTree(np.vstack([w['p'][::2] for w in streets]))
     owner = np.concatenate([[k] * len(w['p'][::2]) for k, w in enumerate(streets)])
-    for k, (zone, prob) in enumerate(FILL_ZONES):
-        fill_zone(t, H, zone, prob, streets, kd, owner, obst, rng_of(k), blds)
+    cands, seen = [], set()
+    for zone, prob in FILL_ZONES:
+        minx, miny, maxx, maxy = zone.bounds
+        for i in range(math.floor(minx / FILL_CELL), math.ceil(maxx / FILL_CELL)):
+            for j in range(math.floor(miny / FILL_CELL), math.ceil(maxy / FILL_CELL)):
+                if (i, j) in seen:                          # a cell of two zones is tried once
+                    continue
+                rng = seeded(spec.HOUSE_SEED, 'fill', '%d %d' % (i, j))
+                q = Point((i + 0.5) * FILL_CELL + rng.uniform(-0.8, 0.8), (j + 0.5) * FILL_CELL + rng.uniform(-0.8, 0.8))
+                if zone.contains(q) and rng.random() < prob:
+                    cands.append((rng.random(), q.x, q.y, rng)); seen.add((i, j))
+    for _, x, y, rng in sorted(cands, key=lambda c: c[0]):
+        fill_house(t, H, x, y, streets, kd, owner, obst, rng, blds)
 
 
-def fill_zone(t, H, zone, prob, streets, kd, owner, obst, rng, blds):
-    """The houses of one fill zone: candidate places on a jittered 1.7 m grid, tried in a random order."""
+def fill_house(t, H, x, y, streets, kd, owner, obst, rng, blds):
+    """The fill house of one candidate place, if one fits there: as deep as its street allows, turned to it."""
     R = lambda a, b: float(rng.uniform(a, b))
-    cands = []
-    minx, miny, maxx, maxy = zone.bounds
-    for x in np.arange(minx, maxx, 1.7):
-        for y in np.arange(miny, maxy, 1.7):
-            q = Point(x + R(-0.8, 0.8), y + R(-0.8, 0.8))
-            if zone.contains(q) and rng.random() < prob:
-                cands.append((q.x, q.y))
-    rng.shuffle(cands)
-    for (x, y) in cands:
-        iy, ix = T.cell(x, y)
-        if not t['land'][iy, ix]:
-            continue
-        d, i = kd.query([x, y])
-        if d < 4.0 or d > 11:
-            continue
-        w = streets[owner[i]]
-        j = int(np.argmin(np.hypot(*(w['p'] - np.array([x, y])).T)))
-        tv = w['p'][min(len(w['p']) - 1, j + 4)] - w['p'][max(0, j - 4)]; tv /= np.linalg.norm(tv)
-        front = w['p'][j] - np.array([x, y]); front /= np.linalg.norm(front)
-        tl = R(4.6, 6.6); D = R(4.6, 6.2)
-        poly = Polygon(frame((x, y), tl, D, tv))
-        if obst.hits(poly):
-            continue
-        pad = float(w['z'][j])
-        if abs(T.height_at(H, x, y) - pad) > 4.5 or pad < 1.5 or too_steep(t, poly):
-            continue
-        blds.append(B('house', (x, y), tl, D, tv, front, pad, pad + float(rng.choice([6.0, 6.0, 9.0])), roof=str(rng.choice(HOUSE_ROOFS[1:])), row='fill'))
-        obst.add(poly.buffer(0.4))
+    iy, ix = T.cell(x, y)
+    if not t['land'][iy, ix]:
+        return
+    d, i = kd.query([x, y])
+    if d < 4.0 or d > 11:
+        return
+    w = streets[owner[i]]
+    j = int(np.argmin(np.hypot(*(w['p'] - np.array([x, y])).T)))
+    tv = w['p'][min(len(w['p']) - 1, j + 4)] - w['p'][max(0, j - 4)]; tv /= np.linalg.norm(tv)
+    front = w['p'][j] - np.array([x, y]); front /= np.linalg.norm(front)
+    tl = R(4.6, 6.6); D = R(4.6, 6.2)
+    poly = Polygon(frame((x, y), tl, D, tv))
+    if obst.hits(poly):
+        return
+    pad = float(w['z'][j])
+    if abs(T.height_at(H, x, y) - pad) > 4.5 or pad < 1.5 or too_steep(t, poly):
+        return
+    blds.append(B('house', (x, y), tl, D, tv, front, pad, pad + float(rng.choice([6.0, 6.0, 9.0])), roof=str(rng.choice(HOUSE_ROOFS[1:])), row='fill'))
+    obst.add(poly.buffer(0.4))
 
 
 def build(t):
-    """All buildings of the island, on the lanes of t['ways']. Each side of a lane, and the fill, draws from a random generator of its own, seeded by its name:
-    and each fill zone (fill): with one generator for all, a lane drawn again moved every house placed after it on the island."""
+    """All buildings of the island, on the lanes of t['ways']. Each side of a lane draws from a random generator of its own, seeded by its name (a row is one thing:
+    its lots are packed in order, each against the one before), and each cell of the fill its own (`fill`): with one generator for all, a lane drawn again moved
+    every house placed after it on the island."""
     def rng(name):
-        return np.random.default_rng([spec.HOUSE_SEED, zlib.crc32(name.encode())])
+        return seeded(spec.HOUSE_SEED, name)
     blds = named_buildings() + stall_houses(t)
     keep = [box(3.5, -9.0, 26.5, -3.5), Point(*spec.LIGHTHOUSE).buffer(spec.LIGHTHOUSE_CRAG_R), Point(*spec.CHURCH_SQUARE).buffer(spec.CHURCH_SQUARE_R)]
     keep += [LineString([a, b]).buffer(r) for a, b, r in spec.VIEWS]
@@ -380,5 +387,5 @@ def build(t):
     for wid, (sides, gap_p) in LOTS.items():
         for side in sides:
             lane_lots(t, by[wid], side, gap_p, obst, rng('%s %d' % (wid, side)), blds)
-    fill(t, obst, lambda k: rng('fill %d' % k), blds)
+    fill(t, obst, blds)
     return blds

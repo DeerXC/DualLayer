@@ -52,6 +52,36 @@ class IslandTest(unittest.TestCase):
         self.assertGreater(int((mask == dlt.A).sum()), 100)
         self.assertGreater(int((mask == dlt.B).sum()), 100)
 
+    def test_a_house_draws_the_same_without_another(self):
+        """Every random draw is seeded by what it makes (DESIGN 7.10): each house drawn alone is the same as in the row with one fill house fewer."""
+        fill = [b for b in self.blds if b.get("row") == "fill"]
+        rest = [b for b in self.blds if b is not fill[0]]
+        lit_p = 0.17
+
+        def drawn(bs):
+            m = world.M.Mesh()
+            world.draw_houses(m, self.t, bs, "B", lit_p)
+            return m.arrays()[0]
+        alone = np.concatenate([drawn([b]) for b in rest if b["kind"] not in world.HERO])
+        self.assertTrue(np.array_equal(drawn(rest), alone))
+
+    def test_the_trees_far_from_a_change_of_the_ground_stay(self):
+        """Raising the ground of one patch on the summit shoulder moves no tree or shrub 20 m or more from it (each draws from a generator of its own place)."""
+        px, py = spec.LIGHTHOUSE[0], spec.LIGHTHOUSE[1] - 15.0
+        t2 = dict(self.t)
+        t2["Hc"] = self.t["Hc"].copy()
+        t2["Hc"][(np.abs(terrain.GX - px) < 4) & (np.abs(terrain.GY - py) < 4)] += 3.0
+
+        def far(t):
+            m = world.M.Mesh()
+            world.planting.trees(m, t, 14, self.blds)
+            v = m.arrays()[0].reshape(-1, 9)                                # a triangle a row
+            c = (v[:, 0:3] + v[:, 3:6] + v[:, 6:9]) / 3
+            return np.unique(np.round(v[np.hypot(c[:, 0] - px, c[:, 1] - py) > 20.0], 4), axis=0)
+        a, b = far(self.t), far(t2)
+        self.assertGreater(len(a), 0)
+        self.assertTrue(np.array_equal(a, b))
+
     def test_no_way_crosses_another_without_a_join(self):
         self.assertEqual(ways.crossings(self.t["ways"]), [])
 
