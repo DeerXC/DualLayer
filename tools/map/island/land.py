@@ -40,22 +40,23 @@ SLOPE = dict(centre=(-4.0, 6.0), blur=8, power=0.9,
 
 # --- the relief (DESIGN 7.13): the rise and the shelves are blurred into a few large forms, then shaped by a hand-placed skeleton of lines, exaggerated as in A Short Hike
 # a ridge is raised along its line and a gully cut along its own: (the line's points, metres of lift or cut on the line, `reach` metres from the line where it ends)
-# the ridges stop where the town begins (between the church square and the north lanes no ground is more than about 10 m from a way, too near for a lift of 8 to 15 m:
-# it stood beside the lanes as a blank wall, judged on game shots 2026-12-12); over the town the summit is the crag on the old rise
+# the ridges stop where the town begins (a lift of 8 to 15 m laid beside ways drawn for the old ground stood as a blank wall, judged on game shots 2026-12-12); over the town
+# the summit is the crag on the old rise. A district drawn again with its ground (DESIGN 14 The ground step 8) has its own lower lines: the north lanes lie in one bowl
+# to the north landing between a ridge at each end (chosen on paper 2026-12-12)
 RIDGES = [
     ([(-68, -1), (-52, 6), (-44, 7)], 15.3, 15.4),                                   # the main ridge, west: the west cape to the church headland, ending before the church square
     ([(38, 28), (48, 30), (58, 24)], 15.3, 15.4),                                    # the main ridge, east: past the north lanes to the north-east cape
-    ([(-7.5, 42), (-8, 46), (-8, 53)], 10.7, 11.2),                                  # spur north, past the north lanes to the north landing
     ([(-40, 6), (-42, -8), (-48, -18)], 9.2, 11.2),                                  # spur south-west: the headland west of the harbour
     ([(40, 18), (54, 6), (63, 2)], 9.2, 11.2),                                       # spur east: the olive cape
     ([(-46, 14), (-58, 20), (-64, 14)], 7.7, 9.8),                                   # spur north-west
+    ([(-22, 22), (-28, 34), (-32, 46)], 7.0, 9.0),                                   # the north lanes, west: past the lookout at the end of the upper lane to the north-west point
+    ([(20, 20), (29, 30), (38, 28)], 6.0, 10.0),                                     # the north lanes, east: the summit's shoulder to the main ridge, the lower lane over its col
 ]
 GULLIES = [
     ([(-24, -2), (-30, -16), (-36, -26)], 10.8, 7.8),            # between the town and the west headland
-    ([(-22, 26), (-28, 40), (-32, 46)], 10.8, 7.8),              # north-west
-    ([(20, 32), (28, 40), (34, 44)], 9.5, 6.5),                  # north-east
     ([(34, 10), (44, -6), (52, -16)], 8.1, 6.5),                 # between the town and the olive slope
     ([(-50, 0), (-62, -6), (-68, -8)], 8.1, 6.5),                # the west cove under the cave stair
+    ([(3, 22), (3, 36), (5, 52)], 7.5, 17.0),                    # the north lanes' bowl: its floor the cliff path to the north landing
 ]
 # the profile across a line is (1 - distance / reach) ^ power: a ridge's power over 1 gives a narrow crest with long flanks, a gully's under 1 a V with a sharp floor
 SKELETON = dict(blur=2.5, ridge_power=1.6, gully_power=0.8, coast=4.0)     # blur of the base (cells); the skeleton grows in over `coast` m from the shore
@@ -63,6 +64,9 @@ CRAG = dict(centre=(-4.0, 14.0), radius=9.0, lift=6.0, power=0.7)          # the
 # the skeleton, the tiers and the strata fade out near a planned way (ways.py): none within `near` m of one, all past `far` m (near, far); a way's own heights follow the ground under its
 # line (carve.profile), so a way stays where the skeleton is faded out; the tiers stand further off (a riser is a wall of earth), the strata nearer (they are only 0.35 m)
 KEEP_WAYS = dict(skeleton=(2.5, 8.0), tiers=(4.0, 10.0), strata=(2.0, 6.0))
+# the ways drawn again with the skeleton (DESIGN 14 The ground step 8): the lanes along its lines of equal height, the stairs down its fall line, so the skeleton
+# is not faded out under them (the tiers and the strata still are)
+WITH_SKELETON = ('northlow', 'northup', 'st_lanes_e', 'st_lanes_w', 'fallenhouse', 'keeperstair', 'cliffpath_n')
 # tiers: the hillside as a few big level tops with steep risers `rise` m apart, the riser `wall` m wide in plan; not in the terrace fields (grown by `fields` m), only above `low`..`high` m
 TIERS = dict(rise=5.0, wall=1.6, blur=4.0, min_slope=0.05, fields=2.0, low=3.0, high=6.0)
 # strata on the rock: horizontal beds `bed` m thick, dipping `dip` m per metre to the east, as a saw-tooth `amount` m deep on faces whose slope runs from `steep` (no beds) to full beds

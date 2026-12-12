@@ -358,8 +358,10 @@ def fill(t, obst, rng, blds):
 
 
 def build(t):
-    """All buildings of the island, on the lanes of t['ways']."""
-    rng = np.random.default_rng(spec.HOUSE_SEED)
+    """All buildings of the island, on the lanes of t['ways']. Each side of a lane, and the fill, draws from a random generator of its own, seeded by its name:
+    with one generator for all, a lane drawn again moved every house placed after it on the island."""
+    def rng(name):
+        return np.random.default_rng([spec.HOUSE_SEED, zlib.crc32(name.encode())])
     blds = named_buildings() + stall_houses(t)
     keep = [box(3.5, -9.0, 26.5, -3.5), Point(*spec.LIGHTHOUSE).buffer(spec.LIGHTHOUSE_CRAG_R), Point(*spec.CHURCH_SQUARE).buffer(spec.CHURCH_SQUARE_R)]
     keep += [LineString([a, b]).buffer(r) for a, b, r in spec.VIEWS]
@@ -371,6 +373,6 @@ def build(t):
     by = {w['id']: w for w in t['ways']}
     for wid, (sides, gap_p) in LOTS.items():
         for side in sides:
-            lane_lots(t, by[wid], side, gap_p, obst, rng, blds)
-    fill(t, obst, rng, blds)
+            lane_lots(t, by[wid], side, gap_p, obst, rng('%s %d' % (wid, side)), blds)
+    fill(t, obst, rng('fill'), blds)
     return blds

@@ -33,6 +33,21 @@ SLICE_HINTS = dict(
     m_ruin=[(0.6, -8.3, 8.117), (-0.1, -4.5, 10.438), (0.3, -0.6, 12.549)],
 )
 
+# The north lanes are drawn with their ground (DESIGN 14 The ground step 8, option A, 2026-12-12): each lane runs along a line of equal height of the bowl
+# (land.GULLIES), found once on the ground before the ways are carved and kept here as fixed points; the west end of the upper lane stays on the arch lane, the east
+# ends where they were. The stairs cross between them at a grade of about 0.5. Hints hold a lane at its level every third point.
+NORTH_LEVEL = dict(up=20.3, low=13.8)
+NORTH_UP = [(-33.5, 30.0), (-30.0, 34.1), (-28.0, 35.2), (-24.0, 35.6), (-12.0, 32.7), (-10.0, 32.7), (-6.0, 31.5), (-4.0, 31.7), (12.0, 28.2), (20.0, 29.6),
+            (22.0, 28.7), (24.0, 22.6)]
+NORTH_LOW = [(37.6, 20.0), (35.0, 25.0), (29.0, 35.2), (19.0, 36.7), (9.0, 35.1), (-1.0, 36.8), (-11.0, 37.2), (-21.0, 40.0)]
+
+
+def lane_hints(pts, level, free=8.0):
+    """Hints that hold a north lane at its level: every third point, none within `free` m of either end, where the lane meets another way and rises or falls
+    to it (the arch lane comes down to the upper lane at its own grade: a hint 6.5 m from the join left the lane 0.4 m under the ground there)."""
+    ends = [np.array(pts[0]), np.array(pts[-1])]
+    return [(x, y, NORTH_LEVEL[level]) for x, y in pts[2:-2:3] if min(np.hypot(*(np.array((x, y)) - e)) for e in ends) > free]
+
 
 # places that are fixed before any way is cut
 HALL = box(*spec.hall_bounds())
@@ -97,15 +112,13 @@ def ways():
         # --- the olive terraces and the north lanes: houses on the seaward side, gardens and walls on the hill side
         W('olive', 'path', 1.8, [(38.0, 5.0), (44, 8.5), (47, 14), (43, 18), (37.6, 20.0)], 'AB', on('halllane'), None, 'the olive terraces'),
         W('masonwall', 'stair', 2.0, [(46.0, 12.0), (51.0, 12.5)], 'AB', on('olive'), 6.7, "the mason's wall"),       # its end held: the ground there fell 1.5 m with the relief
-        W('northlow', 'street', 2.6, [(37.6, 20.0), (35.0, 25.0), (30.5, 30.0), (24.0, 34.2), (15.0, 37.2), (5.0, 38.4), (-6.0, 38.6), (-15.0, 38.2), (-21.0, 37.4)],
-          'AB', on('olive'), None, 'the lower north lane', hints=[(22.8, 34.8, 15.5), (-2.0, 38.6, 16.2)]),
-        W('northup', 'street', 2.6, [(-33.5, 30.0), (-27.0, 32.0), (-19.0, 33.0), (-10.0, 33.2), (-1.0, 32.8), (7.0, 31.4), (14.0, 28.6), (20.0, 24.8), (24.0, 22.6)],
-          'AB', None, None, 'the upper north lane', hints=[(17.6, 27.2, 20.0), (5.0, 31.6, 20.0)]),
-        W('st_lanes_e', 'stair', 2.0, [(22.8, 34.8), (17.6, 27.2)], 'AB', on('northlow'), on('northup'), 'the steps of the well'),
-        W('st_lanes_w', 'stair', 2.0, [(-2.0, 38.6), (5.0, 31.6)], 'AB', on('northlow'), on('northup'), 'the steps to the lighthouse'),
-        W('fallenhouse', 'path', 2.2, [(-11.0, 38.4), (-13.5, 35.8), (-18.0, 35.0), (-22.5, 33.0)], 'B', on('northlow'), on('northup'), 'the fallen house (it stands in A)'),
-        W('keeperstair', 'stair', 1.8, [(-9, 33.2), (-14, 27), (-12.4, 22.6), (-10.9, 20.6)], 'A', on('northup'), on('lighthouseroad'), "the keeper's timber stair (rotted in B)"),
-        W('cliffpath_n', 'stair', 2.0, [(10.0, 38.0), (15.5, 41.5), (16.5, 45.5), (11.0, 48.5), (4.2, 49.5)], 'AB', on('northlow'), 2.0, 'the cliff path to the north landing'),
+        W('northlow', 'street', 2.6, NORTH_LOW, 'AB', on('olive'), None, 'the lower north lane', hints=lane_hints(NORTH_LOW, 'low')),
+        W('northup', 'street', 2.6, NORTH_UP, 'AB', None, None, 'the upper north lane', hints=lane_hints(NORTH_UP, 'up')),
+        W('st_lanes_e', 'stair', 2.0, [(27.0, 35.45), (17.0, 33.0), (16.0, 28.9)], 'AB', on('northlow'), on('northup'), 'the steps of the well'),
+        W('st_lanes_w', 'stair', 2.0, [(1.4, 36.4), (11.9, 28.2)], 'AB', on('northlow'), on('northup'), 'the steps to the lighthouse'),
+        W('fallenhouse', 'path', 2.2, [(-21.0, 40.0), (-25.5, 41.6), (-28.6, 38.8), (-27.5, 35.5)], 'B', on('northlow'), on('northup'), 'the fallen house (it stands in A)'),
+        W('keeperstair', 'stair', 1.8, [(-9.2, 32.5), (-14, 27), (-12.4, 22.6), (-10.9, 20.6)], 'A', on('northup'), on('lighthouseroad'), "the keeper's timber stair (rotted in B)"),
+        W('cliffpath_n', 'stair', 2.0, [(10.4, 35.3), (15.5, 41.5), (16.5, 45.5), (11.0, 48.5), (4.2, 49.5)], 'AB', on('northlow'), 2.0, 'the cliff path to the north landing'),
         # --- the church headland
         W('cemetery', 'street', 2.2, [(-33.0, 10.8), (-33.4, 13.2), (-38.0, 14.4), (-47, 13.8), (-56, 11.5), (-57.5, 5.5), (-55, 1.5)], 'AB', CHURCH_Z, None, 'the cemetery garden path', js=['churchsq_n']),
         W('bellstair', 'stair', spec.BELLSTAIR['w'], [(spec.BELLSTAIR['x'], spec.BELLSTAIR['y0']), (spec.BELLSTAIR['x'], spec.BELLSTAIR['landing'][1] - 0.4)], 'AB', on('cemetery'), spec.BELLSTAIR['floor'],

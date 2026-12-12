@@ -96,6 +96,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The relief's direction chosen on paper previews: a hand-placed skeleton of ridge and gully lines, tiers, strata on the rock, exaggerated** (2026-12-12, DESIGN 7.13, 14)
 - **The ground's control map: the kinds of ground at 0.25 m in the town file (version 18), drawn in the terrain's shader with brush edges, A and B colours per kind, scrub patches and greyer grass high; the per-cell colour noise and its materials removed** (2026-12-12, DESIGN 7.13, `island/ground.py`, `render/GroundMap.h`)
 - **The relief: a skeleton of ridges and gullies on the capes, off the town, 5 m tiers and strata, exaggerated, with no noise; the town on the smoothed ground, the harbour slice held at its heights** (2026-12-12, DESIGN 7.13, 14, `island/land.py`, `island/terrain.py`, `island/ways.py` SLICE_HINTS)
+- **The north lanes drawn again with their ground: one bowl to the north landing, ridges at both ends, the lanes on its lines of equal height; one random generator per lane side for the houses** (2026-12-12, DESIGN 7.13, 14 The ground step 8, `island/land.py`, `island/ways.py`)
 
 ## m1-models (done, 2026-11-17)
 

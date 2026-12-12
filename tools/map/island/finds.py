@@ -242,18 +242,18 @@ def summit():
         look='chalk 4', read='CHALK ON THE CEMETERY WALL: THE TOWER, A STAIR, A DOOR CROSSED OUT. THE CHILD WAS LOOKING FOR A WAY IN.', district=d))
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'
-    a(F('lane washing', 'story', 35.4, 24.3, 13.8, 'A', 'washing hung across the lower north lane in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
-    a(F('lane posts', 'story', 17.6, 36.5, 16.0, 'B', 'the posts of the washing lines and the child\'s chalk marks on the wall (B)', prop='hooks_row', up=0.8, band=0.4, district=d))
-    a(F('lane shrine', 'story', 5.7, 38.8, 15.8, 'AB', 'a niche with a saint in the wall of the lower lane: a candle (A), a candle newly lit (B)', prop='shrine', district=d))
-    a(F('north lane lamp', 'story', 18.5, 36.3, 15.9, 'B', 'a lamp on a doorstep of the lower lane: someone stayed', prop='lamp_stand', district=d))
-    a(F('well court', 'story', -3.7, 31.0, 21.3, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
-    a(F('well woman', 'person', -2.0, 32.4, 21.0, 'A', 'a woman at the well, filling a jar for the night', prop='person', coat='woman', facing=3.5, read='THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.', district=d))
-    a(F('well bench', 'story', -1.2, 31.2, 21.3, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
-    a(F('fallen rubble', 'story', -16.1, 35.2, 17.7, 'B', 'the rubble of the fallen house, a child\'s toy boat on a stone', prop='stone_pile', district=d))
+    a(F('lane washing', 'story', 36.1, 24.5, 15.1, 'A', 'washing hung across the lower north lane in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
+    a(F('lane posts', 'story', 20.0, 37.5, 14.1, 'B', 'the posts of the washing lines and the child\'s chalk marks on the wall (B)', prop='hooks_row', up=0.8, band=0.4, district=d))
+    a(F('lane shrine', 'story', 6.1, 36.4, 12.5, 'AB', 'a niche with a saint in the wall of the lower lane: a candle (A), a candle newly lit (B)', prop='shrine', district=d))
+    a(F('north lane lamp', 'story', 19.6, 36.4, 14.1, 'B', 'a lamp on a doorstep of the lower lane: someone stayed', prop='lamp_stand', district=d))
+    a(F('well court', 'story', 8.6, 27.6, 19.3, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
+    a(F('well woman', 'person', 10.0, 28.5, 19.4, 'A', 'a woman at the well, filling a jar for the night', prop='person', coat='woman', facing=4.1, read='THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.', district=d))
+    a(F('well bench', 'story', 7.2, 27.9, 19.4, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
+    a(F('fallen rubble', 'story', -26.0, 41.4, 17.3, 'B', 'the rubble of the fallen house, a child\'s toy boat on a stone', prop='stone_pile', district=d))
     a(F('arch washing', 'story', -17.0, -10.9, 8.3, 'A', 'nets hung across the mule road below the bend, from wall to wall, to duck under', prop='nets_hung', span=3.0, district=d))
-    a(F('keeper bench', 'story', -13.8, 26.5, 24.2, 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', district=d))
+    a(F('keeper bench', 'story', -13.7, 26.2, 23.9, 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', district=d))
     a(F('north landing view', 'view', 4.3, 49.5, 2.0, 'AB', 'the north landing: the whole north cliff in one view, the sea beyond', district=d))
-    a(F('landing boat', 'story', 6.0, 51.2, 2.0, 'B', "the keeper's boat, hauled up at the north landing: its ribs", prop='boat_ribs', district=d))
+    a(F('landing boat', 'story', 6.1, 51.2, 1.8, 'B', "the keeper's boat, hauled up at the north landing: its ribs", prop='boat_ribs', district=d))
     return f
 
 

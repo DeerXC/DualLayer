@@ -91,11 +91,13 @@ def smooth(e0, e1, x):
     return k * k * (3 - 2 * k)
 
 
-def way_distance():
-    """Metres from every cell to the nearest planned way (the lines of ways.py, drawn by hand: this is before they are carved)."""
+def way_distance(skip=()):
+    """Metres from every cell to the nearest planned way (the lines of ways.py, drawn by hand: this is before they are carved), the ways in `skip` left out."""
     from . import ways as Wy
     pts = []
     for d in Wy.ways():
+        if d['id'] in skip:
+            continue
         p = np.asarray(d['pts'], float)
         n = max(2, int(np.ceil(np.hypot(*np.diff(p, axis=0).T).sum() / 0.5)))
         s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
@@ -153,15 +155,16 @@ def strata(H, keep):
     return H + s['amount'] * (bed - np.floor(bed) - 0.5) * steep * keep
 
 
-def rock(land, d_in, ways):
+def rock(land, d_in, ways, ways_old):
     """Stage 1, the rock: the rise inland from the coast, under the top that the shelves allow, blurred into large forms (no noise); then the skeleton of ridges and
-    gullies grown in from the shore, the tiers and the strata, each faded out near a planned way (`ways`: metres to the nearest one)."""
+    gullies grown in from the shore, the tiers and the strata, each faded out near a planned way (`ways`: metres to the nearest one; the skeleton only near
+    `ways_old`, the ways not yet drawn again with it, land.WITH_SKELETON)."""
     f, keep = L.SHELF_FIT, L.KEEP_WAYS
     rbf = RBFInterpolator(np.array([c[:2] for c in L.SHELVES]), np.array([c[2] for c in L.SHELVES], float), kernel='thin_plate_spline', smoothing=f['smoothing'])
     top = np.clip(rbf(np.stack([GX.ravel(), GY.ravel()], 1)).reshape(GX.shape), f['low'], f['high'])
     H = np.minimum(slope_factor(land) * np.power(d_in, L.SLOPE['power']), top)
     H = gaussian_filter(np.where(land, np.maximum(H, 0.0), 0.0), L.SKELETON['blur'])
-    H = H + skeleton() * smooth(*keep['skeleton'], ways) * smooth(0.0, L.SKELETON['coast'], d_in)
+    H = H + skeleton() * smooth(*keep['skeleton'], ways_old) * smooth(0.0, L.SKELETON['coast'], d_in)
     H = tiers(H, smooth(*keep['tiers'], ways))
     H = strata(H, smooth(*keep['strata'], ways))
     return np.where(land, H, 0.0)
@@ -216,7 +219,7 @@ def ground():
     d_in = distance_transform_edt(land) * RES
     d_out = distance_transform_edt(~land) * RES
     ways = way_distance()
-    H = rock(land, d_in, ways)
+    H = rock(land, d_in, ways, way_distance(skip=L.WITH_SKELETON))
     H, terraced = terraced_slopes(H, land, ways)
     H = sea_bed(H, land, d_out)
     return dict(H=H, Hc=H, land=land, poly=poly, d_in=d_in, d_out=d_out, terraced=terraced)
