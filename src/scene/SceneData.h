@@ -30,8 +30,8 @@ inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of 
 inline constexpr float kTorusMinor = 0.3f; // UNITS: metres, the radius of the tube
 
 // Materials: `checker` also says how a surface is drawn (shaders/models.hlsl). -1 the ground (kMatGround), 0 a plain
-// surface, 1 the checkered floor; from 2 on, water, drawn after everything else and seen through (render/Models.cpp): its `glow` is then how
-// opaque it is.
+// surface, 1 unused (the code of a removed floor; the numbers after it are kept); from 2 on, water, drawn after everything
+// else and seen through (render/Models.cpp): its `glow` is then how opaque it is.
 inline constexpr float kMatGround = -1.0f; ///< the ground: its colour from the map of its kinds (render/GroundMap.h), not its own
 inline constexpr float kMatWater = 2.0f; ///< still water: pools, locks, the canal, the well (small waves)
 inline constexpr float kMatFlow =
@@ -60,7 +60,7 @@ struct SceneObject
     float scale[3];    // UNITS: metres: a shape is 1 metre big (a sphere: across), this stretches it
     float tilt;        // radians, round X, before the turn
     float colorSrgb[3];
-    float checker; // 1 = the checkered floor; 2 .. 6 = water (kMatWater ..)
+    float checker; // the material code: -1 the ground, 0 plain, 2 .. 6 water (kMatWater ..), 7 a halo
     float shineStrength;
     float shininess;
     unsigned layerMask = kLayerBoth; // which moments have this object (not written = both)

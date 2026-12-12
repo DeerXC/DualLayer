@@ -27,11 +27,9 @@ void ApplyTownThemes(Models& models, const town::TownData& town)
         Models::Theme& t = themes[i];
         t.toLight = DirectX::XMFLOAT3(l.toLight[0], l.toLight[1], l.toLight[2]);
         t.lightColor = lin(l.color);
-        t.sky = lin(l.skyTop); // (the town's shade is lit by its sky: render/LightingSettings.h SkyLightOf)
         t.clear = lin(l.horizon);
         t.fogDensity = l.fog;
-        t.gradientSky = true;
-        t.zenith = lin(l.skyTop);
+        t.zenith = lin(l.skyTop); // (the town's shade is lit by its sky: render/LightingSettings.h SkyLightOf)
         t.groundFill = lin(l.bounce);
         t.mistBase = town.sea; // the mist lies [lighting] mist_from over it
         t.mistDensity = l.mist;
@@ -186,7 +184,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     }
     timer.Init(device->GetDevice()); // a device without timestamp queries is not an error: the title bar says gpu n/a
     models.SetTimer(&timer);
-    models.LoadThemes(config);   // the looks of the layers: built in, [layer_a] / [layer_b] in the config change them
+    models.LoadRipple(config);   // the ripple between the moments: [ripple] in the config
     models.LoadLighting(config); // the shadows, the lamps, the exposure: [lighting] in the config
     models.SetStaticLamps(
         town::TownLamps(town)); // the street lamps of the town: the renderer chooses the nearest ones every frame

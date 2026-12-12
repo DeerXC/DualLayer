@@ -33,7 +33,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     }
     m_device = device;
     m_segments = std::clamp(segments, 6, 128);
-    m_themes = DefaultThemes();      // LoadThemes may change them from the config afterwards
+    m_themes = {};                   // the town gives its own afterwards (app/Gpu.cpp ApplyTownThemes)
     m_lighting = LightingSettings{}; // LoadLighting may change them from the config afterwards
     m_rain = RainSettings{};
     m_ripple.SetSeconds(kDefaultRippleSeconds);
@@ -366,48 +366,18 @@ bool Models::CreateStates()
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// the look of the layers and the ripple
+// the ripple
 // ---------------------------------------------------------------------------------------------------------------------
 
-void Models::LoadThemes(const Config& config)
+void Models::LoadRipple(const Config& config)
 {
-    m_townAtmosphere = config.GetBool("render", "town_atmosphere", true);
-    static const char* const kSections[2] = {"layer_a", "layer_b"};
-    const std::array<Theme, 2> defaults = DefaultThemes();
-    for (std::size_t i = 0; i < 2; ++i)
-    {
-        const char* s = kSections[i];
-        const Theme& d = defaults[i];
-        Theme& t = m_themes[i];
-        t.toLight = XMFLOAT3(config.GetFloat(s, "light_x", d.toLight.x), config.GetFloat(s, "light_y", d.toLight.y),
-                             config.GetFloat(s, "light_z", d.toLight.z));
-        t.lightColor =
-            XMFLOAT3(config.GetFloat(s, "light_r", d.lightColor.x), config.GetFloat(s, "light_g", d.lightColor.y),
-                     config.GetFloat(s, "light_b", d.lightColor.z));
-        t.sky = XMFLOAT3(config.GetFloat(s, "sky_r", d.sky.x), config.GetFloat(s, "sky_g", d.sky.y),
-                         config.GetFloat(s, "sky_b", d.sky.z));
-        t.clear = XMFLOAT3(config.GetFloat(s, "clear_r", d.clear.x), config.GetFloat(s, "clear_g", d.clear.y),
-                           config.GetFloat(s, "clear_b", d.clear.z));
-        t.fogDensity = std::clamp(config.GetFloat(s, "fog_density", d.fogDensity), 0.0f, 0.2f);
-        t.tint = XMFLOAT3(std::clamp(config.GetFloat(s, "tint_r", d.tint.x), 0.0f, 4.0f),
-                          std::clamp(config.GetFloat(s, "tint_g", d.tint.y), 0.0f, 4.0f),
-                          std::clamp(config.GetFloat(s, "tint_b", d.tint.z), 0.0f, 4.0f));
-        t.weathering = std::clamp(config.GetFloat(s, "weathering", d.weathering), 0.0f, 1.0f);
-        // a light with no direction cannot be normalised: keep the built-in one
-        const float length2 = t.toLight.x * t.toLight.x + t.toLight.y * t.toLight.y + t.toLight.z * t.toLight.z;
-        if (!(length2 > 1.0e-6f))
-        {
-            DL_LOG_WARN("Models", "[%s] light_x/y/z is a zero vector: using the built-in direction", s);
-            t.toLight = d.toLight;
-        }
-    }
     // the ripple: a value that makes no sense is pulled back into a range that works
     m_ripple.SetSeconds(config.GetFloat("ripple", "seconds", kDefaultRippleSeconds));
     m_rippleWidth = std::clamp(config.GetFloat("ripple", "width", kDefaultRippleWidth), 0.005f, 0.5f);
     m_rippleDistortion = std::clamp(config.GetFloat("ripple", "distortion", kDefaultRippleDistortion), 0.0f, 0.1f);
     m_rippleCenter = XMFLOAT2(std::clamp(config.GetFloat("ripple", "center_x", 0.5f), 0.0f, 1.0f),
                               std::clamp(config.GetFloat("ripple", "center_y", 0.5f), 0.0f, 1.0f));
-    DL_LOG_INFO("Models", "layer themes loaded, ripple %.2f s", m_ripple.Seconds());
+    DL_LOG_INFO("Models", "ripple %.2f s", m_ripple.Seconds());
 }
 
 void Models::LoadLighting(const Config& config)
@@ -563,7 +533,7 @@ int Models::VisibleModelCount() const
     int count = 0;
     for (const SceneObject& object : Objects())
     {
-        if ((object.layerMask & layerBit) != 0 && object.checker < 0.5f) // (the floor is not a "model")
+        if ((object.layerMask & layerBit) != 0 && object.checker < 0.5f) // (water and halos are not "models")
         {
             ++count;
         }

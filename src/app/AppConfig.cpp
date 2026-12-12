@@ -10,8 +10,6 @@ namespace dl
 namespace
 {
 
-constexpr float kDefaultBodyRadius =
-    0.35f; // UNITS: metres, the ball of the camera. TUNE: [collision] radius, 0.05 .. 1
 constexpr float kDefaultRevealRadius = 15.0f; // UNITS: metres. TUNE: [map] reveal_radius, 6 .. 40
 
 log::Level ParseLevel(const std::string& text)
@@ -52,7 +50,7 @@ void LoadConfig(Config& config, Camera& camera)
 void ApplyPlayerConfig(const Config& config, Player& player)
 {
     Player::Settings settings; // the defaults live in Player.h
-    settings.radius = config.GetFloat("collision", "radius", kDefaultBodyRadius);
+    settings.radius = config.GetFloat("collision", "radius", settings.radius);
     settings.eyeHeight = config.GetFloat("player", "eye_height", settings.eyeHeight);
     settings.sprintMultiplier = config.GetFloat("player", "sprint_multiplier", settings.sprintMultiplier);
     settings.walkSpeed = config.GetFloat("player", "walk_speed", settings.walkSpeed);

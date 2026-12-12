@@ -88,8 +88,6 @@ class Models
         DirectX::XMFLOAT3 toLight =
             DirectX::XMFLOAT3(0.0f, 1.0f, 0.0f); ///< from a surface TO the light (made unit length when drawn)
         DirectX::XMFLOAT3 lightColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f); ///< colour of the light
-        DirectX::XMFLOAT3 sky =
-            DirectX::XMFLOAT3(0.1f, 0.1f, 0.1f); ///< colour of the sky light on a surface that looks up
         DirectX::XMFLOAT3 clear = DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f); ///< the background, and the colour of the fog
         float fogDensity = 0.0f; ///< UNITS: 1 / metres: the part of the light lost per metre
         DirectX::XMFLOAT3 tint =
@@ -98,7 +96,6 @@ class Models
         DirectX::XMFLOAT3 groundFill{};          ///< linear bounce from the ground
         float mistBase = 0.0f;                   ///< UNITS: metres, the world height of the sea, under the low mist
         float mistDensity = 0.0f;                ///< UNITS: 1 / metres, additional low mist
-        bool gradientSky = false;                ///< town only; the legacy test map retains its solid backdrop
         float weathering =
             0.0f; ///< 0 .. 1: how uneven the stone blocks are and how much moss grows on surfaces that look up
     };
@@ -109,9 +106,9 @@ class Models
     bool Init(ID3D11Device* device, int segments);
     void Shutdown();
 
-    /// Reads [layer_a], [layer_b] and [ripple] from the config. A missing key keeps the built-in value, so the program
-    /// works without any of them. Call it after Init and again when F5 reloads the config.
-    void LoadThemes(const Config& config);
+    /// Reads [ripple] from the config. A missing key keeps the built-in value, so the program works without it. Call it
+    /// after Init and again when F5 reloads the config.
+    void LoadRipple(const Config& config);
 
     /// Reads [lighting] from the config (render/LightingSettings.h) and applies it: the shadow map is made again when
     /// its size changed. Call it after Init and again when F5 reloads the config.
@@ -135,10 +132,6 @@ class Models
     void SetCameraClearance(float metres)
     {
         m_clearance = metres > 0.0f ? metres : 0.0f;
-    }
-    const RainSettings& Rain() const
-    {
-        return m_rain;
     }
     const LightingSettings& Lighting() const
     {
@@ -254,8 +247,7 @@ class Models
     void SetSkinnedPose(int index, const DirectX::XMFLOAT3& position, float yaw, unsigned layerMask,
                         const std::vector<Affine>& skin);
 
-    /// The looks of both layers at once (the town of the model brings its own: scene/Town.h). LoadThemes sets them from
-    /// the config again.
+    /// The looks of both layers at once (the town brings its own: scene/Town.h, set by app/Gpu.cpp ApplyTownThemes).
     void SetThemes(const Theme& layerA, const Theme& layerB)
     {
         m_themes[0] = layerA;
@@ -443,7 +435,7 @@ class Models
     int m_drawCalls = 0;
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
-    std::array<Theme, 2> m_themes; // [0] = layer A, [1] = layer B (set by Init, changed by LoadThemes)
+    std::array<Theme, 2> m_themes; // [0] = layer A, [1] = layer B (set by SetThemes)
     DirectX::XMFLOAT4 m_lantern = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the circle of the lantern; w 0: none
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
     std::array<GpuMesh, 2> m_waterBatch;
@@ -536,7 +528,6 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rippleVertexShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_ripplePixelShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_skyPixelShader;
-    bool m_townAtmosphere = true;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rippleBuffer;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_noCullState;

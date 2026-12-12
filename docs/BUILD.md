@@ -61,7 +61,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 
 ## Configuration
 
-`config/default.ini` holds the tunable values (a few debug keys and the built-in themes `[layer_a]`, `[layer_b]` and `[ripple]` are read when present), with its unit and range in a comment beside it. It is read at start and on F5 (`[motion]`, `[player] skin` and `[render] batch_cell` at start only); a missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees. `[text] language` (ja or en) is read at start only, not on F5.
+`config/default.ini` holds the tunable values (a few debug keys and `[ripple]` are read when present), with its unit and range in a comment beside it. It is read at start and on F5 (`[motion]`, `[player] skin` and `[render] batch_cell` at start only); a missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees. `[text] language` (ja or en) is read at start only, not on F5.
 
 ## Checked by eye
 

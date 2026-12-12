@@ -111,10 +111,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     {
         return;
     }
-    if (m_townAtmosphere && ThemeOf(layer).gradientSky)
-    {
-        DrawSky(context);
-    }
+    DrawSky(context);
     DrawOpaque(context, picture);
     DrawWater(context, picture); // ModelsWater.cpp
     DrawHalos(context);
@@ -194,9 +191,6 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     frame.lightColor =
         XMFLOAT3(theme.lightColor.x * sunScale, theme.lightColor.y * sunScale, theme.lightColor.z * sunScale);
     frame.lanternMode = mode;
-    // the sky light of a theme without a sky of its own (the test map): its one colour, less on what looks down
-    frame.skyUp = theme.sky;
-    frame.skyDown = XMFLOAT3(theme.sky.x * kSkyDownScale, theme.sky.y * kSkyDownScale, theme.sky.z * kSkyDownScale);
     frame.skyBand = XMFLOAT4(themeLayer == 0 ? m_lighting.skyBandA : m_lighting.skyBandB,
                              themeLayer == 0 ? m_lighting.skyCloudLightA : m_lighting.skyCloudLightB, m_lighting.mistDepth,
                              themeLayer == 0 ? m_lighting.mistLightA : m_lighting.mistLightB);
@@ -205,20 +199,17 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     frame.tint = theme.tint;
     frame.weathering = theme.weathering;
     frame.lantern = m_lantern;
-    if (m_townAtmosphere && theme.gradientSky)
-    {
-        // the town: the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.3, 6.10)
-        const float zenith[3] = {theme.zenith.x, theme.zenith.y, theme.zenith.z};
-        const float bounce[3] = {theme.groundFill.x, theme.groundFill.y, theme.groundFill.z};
-        const SkyLightColours sky =
-            SkyLightOf(zenith, bounce, themeLayer == 0 ? m_lighting.skyLightA : m_lighting.skyLightB);
-        frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
-        frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
-        frame.skyRight = XMFLOAT4(right.x, right.y, right.z, theme.mistDensity);
-        frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, theme.mistBase + m_lighting.mistFrom);
-        frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, themeLayer == 0 ? 1.0f : 0.42f);
-        frame.skyZenith = XMFLOAT4(theme.zenith.x, theme.zenith.y, theme.zenith.z, 1.0f);
-    }
+    // the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.3, 6.10)
+    const float zenith[3] = {theme.zenith.x, theme.zenith.y, theme.zenith.z};
+    const float bounce[3] = {theme.groundFill.x, theme.groundFill.y, theme.groundFill.z};
+    const SkyLightColours sky =
+        SkyLightOf(zenith, bounce, themeLayer == 0 ? m_lighting.skyLightA : m_lighting.skyLightB);
+    frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
+    frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
+    frame.skyRight = XMFLOAT4(right.x, right.y, right.z, theme.mistDensity);
+    frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, theme.mistBase + m_lighting.mistFrom);
+    frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, themeLayer == 0 ? 1.0f : 0.42f);
+    frame.skyZenith = XMFLOAT4(theme.zenith.x, theme.zenith.y, theme.zenith.z, 0.0f);
     // the shadow: only in the moment drawn on its own and in the part of B that is B (mode 2, the circle of the
     // lantern, shows A)
     const float texel = 1.0f / static_cast<float>(m_shadowSize > 0 ? m_shadowSize : 1);

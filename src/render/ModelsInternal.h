@@ -66,7 +66,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 skyRight;        // xyz: camera right / projection x scale; w: additional near-ground fog density
     DirectX::XMFLOAT4 skyUpRay;        // xyz: camera up / projection y scale; w: the height up to which the low mist is whole
     DirectX::XMFLOAT4 skyForward;      // xyz: camera forward; w: solar / lunar halo weight
-    DirectX::XMFLOAT4 skyZenith;       // rgb: linear colour; w: gradient enabled
+    DirectX::XMFLOAT4 skyZenith;       // rgb: linear colour; w: unused
     DirectX::XMFLOAT4X4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
     DirectX::XMFLOAT4 shadow;    // x: one texel of the map (uv), y: depth bias, z: normal offset (metres), w: strength (0: none)
     DirectX::XMFLOAT4 grade;     // x: exposure, y: knee of the shoulder, z: debug view, w: sun scatter
@@ -102,7 +102,7 @@ struct ObjectConstants
     DirectX::XMFLOAT4X4 world;
     DirectX::XMFLOAT4X4 normalMatrix; // inverse transpose of the 3x3 of `world`
     DirectX::XMFLOAT4 color;  // rgb: linear albedo; a: 1 = part of the city (takes the tint and the weathering of the layer)
-    DirectX::XMFLOAT4 params; // x: checkered floor, y: shine strength, z: shininess, w: glow (its own light)
+    DirectX::XMFLOAT4 params; // x: the material code (scene/SceneData.h), y: shine strength, z: shininess, w: glow (its own light)
 };
 
 // KEEP IN SYNC: cbuffer Material in shaders/models.hlsl (field for field).
@@ -140,10 +140,6 @@ static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of
 static_assert(sizeof(RippleConstants) == 48, "cbuffer Ripple is 3 registers of 16 bytes");
 static_assert(sizeof(MaterialConstants) == 48, "cbuffer Material is 3 registers of 16 bytes");
 
-// ---- the look of the layers (M2). The built-in values; [layer_a] / [layer_b] in config/default.ini change them.
-// A is a warm world (a low red sun), B is a cool world (a blue moon from the other side). All colours are linear.
-constexpr float kSkyDownScale = 0.28f; // the ground light is this part of the sky light (the same ratio as in M1)
-
 // ---- the ripple (M2). The built-in values; [ripple] in config/default.ini changes them.
 constexpr float kDefaultRippleSeconds = 0.9f;      // UNITS: seconds for the circle to cover the screen
 constexpr float kDefaultRippleWidth = 0.07f;       // UNITS: screen heights
@@ -151,31 +147,6 @@ constexpr float kDefaultRippleDistortion = 0.012f; // UNITS: uv (a part of the s
 constexpr float kRippleGlow = 0.5f;                // the ring adds this much of the light colour of the layer it opens
 constexpr float kRippleOvershoot =
     1.5f; // the circle grows this many ring widths past the corner, so the ring leaves the screen
-
-/// The built-in looks of the two moments, used until the town gives its own (ApplyTownThemes in app/Gpu.cpp). A, the
-/// whole city: a low evening sun, warm sandstone, a light haze, a bright sky behind it. B, the city after the storm: a
-/// cold light from above, wet dark stone with moss on what looks up, a thick fog that hides what is far. They differ in
-/// every channel at once, so that a single glance tells them apart.
-inline std::array<Models::Theme, 2> DefaultThemes()
-{
-    Models::Theme a;
-    a.toLight = DirectX::XMFLOAT3(-0.60f, 0.45f, -0.65f); // a low sun, left of and behind the camera at the start: long shadows
-    a.lightColor = DirectX::XMFLOAT3(1.45f, 1.05f, 0.70f);
-    a.sky = DirectX::XMFLOAT3(0.24f, 0.16f, 0.12f);
-    a.clear = DirectX::XMFLOAT3(0.42f, 0.22f, 0.10f); // an evening sky
-    a.fogDensity = 0.006f;
-    a.tint = DirectX::XMFLOAT3(1.25f, 1.00f, 0.74f); // sandstone
-    a.weathering = 0.15f;
-    Models::Theme b;
-    b.toLight = DirectX::XMFLOAT3(0.20f, 0.95f, -0.25f); // a grey light from high above: short shadows
-    b.lightColor = DirectX::XMFLOAT3(0.55f, 0.68f, 0.85f);
-    b.sky = DirectX::XMFLOAT3(0.10f, 0.14f, 0.20f);
-    b.clear = DirectX::XMFLOAT3(0.045f, 0.065f, 0.09f); // a storm
-    b.fogDensity = 0.022f;
-    b.tint = DirectX::XMFLOAT3(0.62f, 0.70f, 0.78f); // wet dark stone
-    b.weathering = 0.85f;
-    return {{a, b}};
-}
 
 /// What the passes of one picture share (Models::DrawObjects): made by BeginPicture, read by every pass; only the shadow
 /// pass changes it (shadowOn).

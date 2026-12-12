@@ -36,8 +36,6 @@ constexpr float kDefaultLandDip =
     // land_dip, 0 = off
     0.035f;
 constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. TUNE: [camera] land_dip_max
-constexpr float kDefaultBodyRadius =
-    0.35f;                              // UNITS: metres, the ball of the camera. TUNE: [collision] radius, 0.05 .. 1
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
 constexpr float kWordsSeconds = 7.0f;   // UNITS: seconds a line read or heard stays on the screen (the last second fades)
 constexpr float kSwitchOfferSeconds =
@@ -594,7 +592,7 @@ bool TownSession::RecoverDevice(bool resetTest)
 void TownSession::ReloadConfig()
 {
     LoadConfig(m_config, m_camera);
-    m_gpu.models.LoadThemes(m_config);
+    m_gpu.models.LoadRipple(m_config);
     m_gpu.models.LoadLighting(m_config);
     m_gpu.models.ReloadShaders(); // a shader that does not compile keeps the old ones (the log says why)
     m_gpu.overlay.ReloadShaders(m_gpu.device->GetDevice());
@@ -1187,7 +1185,8 @@ void TownSession::PushFlyingCamera(const Frame& frame)
 {
     // flying with collision: the camera is a ball pushed out of the town
     Vec3 c = m_camera.Position();
-    const float radius = std::clamp(m_config.GetFloat("collision", "radius", kDefaultBodyRadius), 0.05f, 1.0f);
+    // the same ball as the walking body: [collision] radius, its default in scene/Player.h
+    const float radius = std::clamp(m_config.GetFloat("collision", "radius", Player::Settings{}.radius), 0.05f, 1.0f);
     if (m_moments.PushOut(c, radius, frame.solidLayer) > 0.0f)
     {
         m_camera.SetPose(c, m_camera.Yaw(), m_camera.Pitch());

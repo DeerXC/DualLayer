@@ -3,11 +3,11 @@
 // StateGuard.h - puts back, when it goes out of scope, every pipeline state that Models::Draw changes.
 // Used by: render/Models.cpp (Draw). The list of what it saves is the list of what the passes of Models touch: a pass
 //          that binds a new slot raises the count below (render/Models.h "State").
-// Slots:   the passes use the constant buffers b0 to b5 of both stages (b3: the drops of the rain, b4: a material, b5:
-//          the joint palette of a skinned model), the
-//          textures t0 to t6 of the pixel shader (t0 the shadow map or the first ripple picture, t1 a depth or the
-//          second picture, t3 and t4 the copies the water reflects, t5 the occlusion map of the town, t6 the base colour
-//          of a material) and the samplers s0 to s3 (s3: the colour textures, wrapped).
+// Slots:   the passes use the constant buffers b0 to b6 of both stages (b3: the drops of the rain, b4: a material, b5:
+//          the joint palette of a skinned model, b6: the ground), the textures t0 to t7 of the pixel shader (t0 the
+//          shadow map or the first ripple picture, t1 a depth or the second picture, t3 and t4 the copies the water
+//          reflects, t5 the occlusion map of the town, t6 the base colour of a material, t7 the ground map) and the
+//          samplers s0 to s3 (s3: the colour textures, wrapped).
 #include <d3d11_1.h>
 #include <wrl/client.h>
 

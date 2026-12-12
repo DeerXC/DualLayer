@@ -258,13 +258,6 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power, float ri
     return sum;
 }
 
-// The place of a point of the world on the screen, -1 .. 1 (for the dark corner of the grade).
-float2 NdcOf(float3 worldPos)
-{
-    const float4 clip = mul(float4(worldPos, 1.0), viewProjection);
-    return clip.xy / max(clip.w, 1.0e-4);
-}
-
 // No colour is graded here: every shader writes its light as it is (linear, it may be far over 1) into the float picture, with the
 // moment whose grade it takes (gradeMoment.x) in alpha, and the last pass grades the whole picture (shaders/post.hlsl, DESIGN 6.10).
 
@@ -311,7 +304,7 @@ float3 LightShafts(float3 dir, float metres, float2 pixel)
         {
             passed = shadowMap.SampleCmpLevelZero(shadowSampler, uv, lp.z - shadowParams.y);
         }
-        const float air = (skyZenith.w > 0.5) ? lerp(0.35, 1.0, LowMist(p.y)) : 1.0;
+        const float air = lerp(0.35, 1.0, LowMist(p.y));
         sum += lerp(1.0, passed, fade) * air;
     }
     const float amount = strength * ShaftPhase(dot(dir, toLight)) * ShaftEdge(sum / (float)steps) * (reach / SHAFT_REACH);
@@ -392,18 +385,14 @@ float SceneFog(float3 worldPos, out float3 colour)
 {
     const float3 offset = worldPos - eye;
     const float metres = length(offset);
+    // Three midpoint samples avoid making a tall object fully fogged just because its foot is low.
+    const float low = (LowMist(lerp(eye.y, worldPos.y, 1.0 / 6.0)) + LowMist(lerp(eye.y, worldPos.y, 0.5)) +
+                       LowMist(lerp(eye.y, worldPos.y, 5.0 / 6.0))) / 3.0;
     float density = fogDensity;
-    colour = fogColor;
-    if (skyZenith.w > 0.5)
-    {
-        // Three midpoint samples avoid making a tall object fully fogged just because its foot is low.
-        const float low = (LowMist(lerp(eye.y, worldPos.y, 1.0 / 6.0)) + LowMist(lerp(eye.y, worldPos.y, 0.5)) +
-                           LowMist(lerp(eye.y, worldPos.y, 5.0 / 6.0))) / 3.0;
-        density += low * skyRight.w;
-        // the mist is lit: it scatters a part of the sun or the moon toward the eye (skyBand.w), so the low harbour of B goes a
-        // moonlit grey-blue and not the dark navy of its horizon (6.10 step 5)
-        colour = lerp(SkyGradient(offset.y / max(metres, 1.0e-4)), fogColor, low * 0.45) + lightColor * (skyBand.w * low);
-    }
+    density += low * skyRight.w;
+    // the mist is lit: it scatters a part of the sun or the moon toward the eye (skyBand.w), so the low harbour of B goes a
+    // moonlit grey-blue and not the dark navy of its horizon (6.10 step 5)
+    colour = lerp(SkyGradient(offset.y / max(metres, 1.0e-4)), fogColor, low * 0.45) + lightColor * (skyBand.w * low);
     // the light of the sun scattered by the haze: the fog glows toward the sun
     colour += SunScatter(lightColor, dot(offset / max(metres, 1.0e-4), toLight), gradeParams.w);
     return 1.0 - exp(-metres * density);
@@ -414,7 +403,7 @@ cbuffer Object : register(b1)
     float4x4 world;
     float4x4 normalMatrix; // the inverse transpose of the 3x3 of `world`: it keeps a normal at a right angle to the surface of a stretched object
     float4 color;          // rgb: linear albedo; a: 1 = part of the city (tint and weathering), 0 = keeps its own colour
-    float4 params;         // x: 1 = a checkered floor, y: strength of the shine, z: how sharp the shine is, w: glow
+    float4 params;         // x: the material code (scene/SceneData.h), y: strength of the shine, z: how sharp the shine is, w: glow
 };
 
 struct VSIn
@@ -445,7 +434,7 @@ struct VSOut
     float3 worldPosition : TEXCOORD0;
     float3 worldNormal : TEXCOORD1;
     float4 tone : TEXCOORD2;  // the colour (a: the city flag)
-    float4 knobs : TEXCOORD3; // checker, shine strength, shininess, glow
+    float4 knobs : TEXCOORD3; // material code, shine strength, shininess, glow
     float2 uv : TEXCOORD4;    // in the occlusion map; -1: none
     float2 colourUv : TEXCOORD5; // in the base colour texture of a material (VSTextured); 0 elsewhere
 };
@@ -929,18 +918,6 @@ float4 PSMain(VSOut input) : SV_Target
     {
         albedo = GroundAlbedo(input.worldPosition, groundPixel);
     }
-    if (input.knobs.x > 0.5)
-    {
-        // a floor of one-metre tiles: every second tile is darker, and a thin lighter line runs along the edge of the tiles
-        const float2 p = input.worldPosition.xz;
-        const float tile = fmod(abs(floor(p.x) + floor(p.y)), 2.0);
-        albedo *= lerp(0.55, 1.0, tile);
-        const float2 edge = min(frac(p), 1.0 - frac(p));
-        const float2 width = max(fwidth(p), float2(1.0e-4, 1.0e-4));
-        // (not called "line": that is a reserved word of HLSL and fxc refuses it)
-        const float gridLine = 1.0 - saturate(min(edge.x / (width.x * 1.5), edge.y / (width.y * 1.5)));
-        albedo = lerp(albedo, albedo * 2.2, gridLine * 0.35);
-    }
 
     // the city: the stone of this layer, in blocks of about 0.7 m that are a little uneven, with moss on what looks up
     if (input.tone.a > 0.5)
@@ -957,7 +934,7 @@ float4 PSMain(VSOut input) : SV_Target
     style.toonEdge = ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5);
     if (input.tone.a > 0.5)
     {
-        const float nearWater = (skyZenith.w > 0.5) ? LowMist(input.worldPosition.y) : 0.0;
+        const float nearWater = LowMist(input.worldPosition.y);
         albedo = PaintAlbedo(albedo, input.worldPosition, n, nearWater, style);
     }
 

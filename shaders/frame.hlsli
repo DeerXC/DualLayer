@@ -32,7 +32,7 @@ cbuffer Frame : register(b0)
     float4 skyRight;  // xyz: perspective-scaled camera right; w: extra low-mist density
     float4 skyUpRay;  // xyz: perspective-scaled camera up; w: low-mist base
     float4 skyForward; // xyz: camera forward; w: halo weight
-    float4 skyZenith; // rgb: linear zenith; w: gradient enabled
+    float4 skyZenith; // rgb: linear zenith; w: unused
     float4x4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
     float4 shadowParams;    // x: one texel of the map (uv), y: depth bias (0 .. 1 along the light), z: normal offset (metres), w: strength (0: no shadow)
     float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: sun scatter
