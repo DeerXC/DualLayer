@@ -4,7 +4,7 @@
 // Vertex:    the world position and the world normal (already transformed), the linear colour with the "city" flag in
 //            alpha, and the parameters of the model shader (checker, shine strength, shininess, glow): what the
 //            per-object constant buffer would have carried. So the model shader treats a baked polygon exactly as an
-//            object drawn alone. Then the place in the occlusion map of the hand-made town (scene/Town.h AddArt): -1 for
+//            object drawn alone. Then the place in the occlusion map of the hand-made town (scene/TownBake.h AddArt): -1 for
 //            everything else, which the shader reads as no occlusion.
 // Cells:     the triangles of a batch are sorted by the square of the ground their centre lies in (SortIntoCells), and
 //            each square keeps its range of indices and the box round its triangles. The batch is still one vertex and

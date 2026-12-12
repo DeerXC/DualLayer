@@ -87,6 +87,9 @@
     <ClCompile Include="src\app\AppConfig.cpp" />
     <ClCompile Include="src\app\Gpu.cpp" />
     <ClCompile Include="src\app\TownSession.cpp" />
+    <ClCompile Include="src\app\TownSessionDraw.cpp" />
+    <ClCompile Include="src\app\TownSessionMap.cpp" />
+    <ClCompile Include="src\app\TownRules.cpp" />
     <ClCompile Include="src\core\Assert.cpp" />
     <ClCompile Include="src\core\Config.cpp" />
     <ClCompile Include="src\core\Log.cpp" />
@@ -122,6 +125,7 @@
     <ClInclude Include="src\app\Gpu.h" />
     <ClInclude Include="src\app\Input.h" />
     <ClInclude Include="src\app\TownSession.h" />
+    <ClInclude Include="src\app\TownRules.h" />
     <ClInclude Include="src\core\Assert.h" />
     <ClInclude Include="src\core\Config.h" />
     <ClInclude Include="src\core\Log.h" />
@@ -174,6 +178,7 @@
     <ClInclude Include="src\scene\Notebook.h" />
     <ClInclude Include="src\scene\Camera.h" />
     <ClInclude Include="src\scene\Player.h" />
+    <ClInclude Include="src\scene\PlayerLedges.h" />
     <ClInclude Include="src\scene\FollowCamera.h" />
     <ClInclude Include="src\scene\TownPlayer.h" />
     <ClInclude Include="src\scene\Moments.h" />
@@ -181,6 +186,9 @@
     <ClInclude Include="src\scene\Things.h" />
     <ClInclude Include="src\scene\TriMath.h" />
     <ClInclude Include="src\scene\Town.h" />
+    <ClInclude Include="src\scene\TownBake.h" />
+    <ClInclude Include="src\scene\TownFile.h" />
+    <ClInclude Include="src\scene\TownTypes.h" />
     <ClInclude Include="src\scene\TownEffects.h" />
     <ClInclude Include="src\scene\TriMesh.h" />
     <ClInclude Include="src\scene\SceneData.h" />

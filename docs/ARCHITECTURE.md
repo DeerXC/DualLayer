@@ -48,12 +48,13 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 
 | Module | Job |
 |---|---|
-| `app/TownSession` | the frame loop, in steps of about 20 lines |
+| `app/TownSession` | the frame loop, in steps of about 20 lines; `TownSessionMap.cpp` the map and the notebook, `TownSessionDraw.cpp` the draw table, the render and the title bar |
+| `app/TownRules` | the rules the session calls: what E does, the one key prompt, whether the body fits in a moment, the follow camera's numbers |
 | `app/Gpu` | every GPU object, made and lost together |
-| `scene/Town.h` | reads `data/town.dlt`; bakes the drawn polygons; builds the solid of each moment |
+| `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of each moment |
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
 | `scene/Moments.h` | the solid of both moments combined with the lantern's circle |
-| `scene/Player.h` | the walking body: three paces (walk, jog, sprint), jump, step up, clamber, grip, landing |
+| `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up, clamber, grip |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low by an orbit centre lifted over it, not by a lens with a shifted centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
 | `scene/Lamps.h` | the lamps of the town and the lantern as the renderer wants them; their halos |
@@ -156,7 +157,7 @@ art/harbour/look.py           the source of every piece, written with bpy on the
 tools/art/export.py           in Blender: checks the conventions, unwraps the mapped meshes, bakes occlusion, writes PIECE.glb + PIECE_ao.png
 tools/shots.py                the piece as the game draws it: the Release exe's --shots from its views (spec.ART views), A and B, on one sheet
 town/art.py                   without Blender: reads the pieces, turns the axes and the winding, packs the maps into the town's one map
-dlt.py, scene/Town.h          the town file: the art meshes and the colliders
+dlt.py, scene/TownFile.h      the town file: the art meshes and the colliders
 ```
 
 - **One shape, two users.** A hand-made building has its solids written once, in `tools/map/island/solids/` (`office.py` first). A module there turns spec's numbers into blocks (role, what, extent) and imports nothing but spec, so the generator (which emits them as `Kind::Collider`) and the look script (which draws stone and timber on them) read the same shape. What recurs on fronts is a part (`solids/parts.py` for the blocks that are walked on or stop the body, `art/harbour/parts.py` for its drawing, both from one dict in spec). B is a part's `age`: "fallen" leaves no solid and draws the scar, the stubs and the debris; `missing` is a share of small pieces gone.

@@ -14,7 +14,7 @@
 //   6. the streets (the ways of the island, tools/map/island/layout.py): each ends at two places of the town; the real
 //      body walks along each without a jump in the moments it is open in and is stopped on it in the others
 //   7. the water: under a water of A is in the water, the same place in B is not
-//   8. the step up of the body (src/scene/Player.h StepUp): a stair of risers of 0.19 m is walked up and down without a
+//   8. the step up of the body (src/scene/PlayerLedges.h StepUp): a stair of risers of 0.19 m is walked up and down without a
 //      jump and at the pace of the level, and what is shown rises smoothly (no frame lifts the eye by more than
 //      0.1 m); a ledge of 0.40 m is a step, of 0.60 to 2.0 m a clamber, of 2.3 m a wall; no step where a beam leaves no room
 //      over it, none onto a bank too steep to stand on; a wall beside a ramp never lifts the body off the ramp
@@ -183,7 +183,7 @@ void TestDrawn()
         CHECK(drawn.indices.size() > 5000 * 3 && drawn.indices.size() % 3 == 0);
         CHECK(water.indices.size() > 0); // the sea is water in both moments
         // the front of every triangle faces along its normal (the static batch culls back faces). The art meshes come
-        // last (Town.h BakeLayer) with their own smooth normals: there the three normals together are the measure, and a
+        // last (TownBake.h BakeLayer) with their own smooth normals: there the three normals together are the measure, and a
         // few slivers of the booleans may lean the other way
         std::size_t artIndices = 0;
         for (const town::ArtMesh& m : t.art)
@@ -624,7 +624,7 @@ void TestStepUp()
 
 } // namespace
 
-/// The ground is lit as a surface and not as a heap of triangles (Town.h SmoothNormals: a smoothing group with a crease angle of 55 degrees). Looked at through BakeLayer, the batch of the
+/// The ground is lit as a surface and not as a heap of triangles (TownBake.h SmoothNormals: a smoothing group with a crease angle of 55 degrees). Looked at through BakeLayer, the batch of the
 /// game: (1) every normal is of unit length and faces up; (2) where the ground is gentle the normals of the vertices of neighbouring triangles that meet at one place are the same (a hill is
 /// one surface: before, 29% of the faces of the island were more than 15 degrees from their neighbour and each was lit alone); (3) where two faces are more than 55 degrees apart
 /// (a cliff, a cutting, the edge of a terrace) the two normals at that place are not the same (the crease stays sharp).

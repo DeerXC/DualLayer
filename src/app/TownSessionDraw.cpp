@@ -1,0 +1,288 @@
+// TownSessionDraw.cpp - TownSession: the picture of a frame and the title bar: the table of the objects drawn, the
+// render with its overlay (the dot, the prompt, the words, the map) and the status line in the title.
+#include "app/TownSession.h"
+
+#include "app/TownRules.h"
+#include "core/Log.h"
+#include "render/GpuDebug.h"
+#include "render/Hud.h"
+#include "render/Image.h"
+#include "render/Projection.h"
+#include "scene/Lamps.h"
+#include "scene/Prompts.h"
+#include "scene/TownEffects.h"
+
+#include <DirectXMath.h>
+#include <dwmapi.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace dl
+{
+
+namespace
+{
+
+constexpr float kSwitchOfferSeconds =
+    8.0f; // UNITS: seconds of walking before TAB is offered to a player who has not switched
+constexpr float kMapOfferSeconds =
+    40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
+constexpr float kMarkerHeight = 16.0f; // UNITS: metres: a marker stands in the world as a column of light this tall
+
+} // namespace
+
+void TownSession::BuildDrawTable(const Frame& frame)
+{
+    // what is drawn one by one: the town is in the static batch; here the sea, the lantern, the things, the ring of a
+    // return, the markers, the guidance and the avatar
+    scene::SceneObject* table = m_drawTable.data();
+    int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
+    const town::Flame setDownFlame = m_guidance.FlameFrom(m_lantern.At());
+    drawn = m_lantern.AddDraw(table, drawn, kDrawCapacity, &setDownFlame, m_clock,
+                              m_gpu.models.Lighting().lanternGlass);
+    const Vec3 cameraAt = m_camera.Position();
+    drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt); // looks near, boxes far
+    drawn = m_carry.AddDraw(table, drawn, kDrawCapacity, m_player.Feet(),
+                            Vec3{std::sin(m_avatarYaw), 0.0f, std::cos(m_avatarYaw)}); // the way the figure faces
+    const town::Circle circle = m_moments.GetCircle();
+    m_gpu.models.SetLantern(DirectX::XMFLOAT3(circle.centre.x, circle.centre.y, circle.centre.z), circle.radius);
+    drawn = town::AddRespawnRing(m_respawn.at, m_respawn.since, table, drawn, kDrawCapacity);
+    // how high the camera is over the ground below it: the rain is thinned from the air (docs/DESIGN.md 6.11)
+    {
+        const Vec3 at = m_camera.Position();
+        float groundY = 0.0f;
+        const bool found = m_moments.FloorAt(at.x, at.z, at.y + 1.0f, -40.0f, m_gpu.models.CollisionLayer(), groundY);
+        m_gpu.models.SetCameraClearance(RainClearance(at.y, found, groundY, m_town.sea)); // over the floor, or the sea
+    }
+    for (int k = 0; k < m_memory.MarkerCount() && drawn < kDrawCapacity; ++k)
+    {
+        const town::MapMarker& mk = m_memory.Marker(k); // a thin column of light, in both moments
+        scene::SceneObject o{};
+        o.shape = scene::ShapeKind::Cube;
+        o.position[0] = mk.x;
+        o.position[1] = mk.y + 0.5f * kMarkerHeight;
+        o.position[2] = mk.z;
+        o.scale[0] = o.scale[2] = 0.18f;
+        o.scale[1] = kMarkerHeight;
+        o.colorSrgb[0] = 0.62f;
+        o.colorSrgb[1] = 0.90f;
+        o.colorSrgb[2] = 1.0f;
+        o.glow = 1.3f;
+        o.layerMask = scene::kLayerBoth;
+        table[drawn++] = o;
+    }
+    // the beam of H starts at a fixed place ahead of the right shoulder
+    const float sy = std::sin(m_avatarYaw);
+    const float cy = std::cos(m_avatarYaw);
+    const Vec3 feet = m_player.Feet();
+    Vec3 lanternAt{feet.x, feet.y + 1.2f,
+                   feet.z}; // where the light of the lantern is: in the hand, else over the feet (first person)
+    const Vec3 hand{feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
+    drawn = m_guidance.AddDraw(table, drawn, kDrawCapacity, m_clock, hand);
+    bool skinShown = false; // the cooked traveller is seen (third person)
+    if (frame.orbit)
+    {
+        const float travel = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
+        const float walkSpeed = m_player.GetSettings().walkSpeed;
+        // Use actual travel rather than requested velocity, so pushing into a wall does not animate a run.
+        const float moved = frame.dt > 0.0f && travel <= 2.0f * walkSpeed * frame.dt ? travel : 0.0f;
+        // the speed on the ground that the legs run at, smoothed
+        const float speedNow = frame.dt > 0.0f && m_player.Grounded() ? moved / frame.dt : 0.0f;
+        m_gaitSpeed += (speedNow - m_gaitSpeed) * (1.0f - std::exp(-14.0f * frame.dt));
+        // with clips: the clips move on by the same metres on the ground (none in the air); the speed the
+        // gaits are weighed at is held in the air, so a landing comes down in the stride it left with
+        if (m_gpu.playerSkinIndex >= 0)
+        {
+            const Player::Settings& pace = m_player.GetSettings();
+            m_skinSpeed = m_player.Grounded() ? m_gaitSpeed : m_skinSpeed;
+            Gpu::PlayerMotion motion;
+            motion.speed = m_skinSpeed;
+            motion.moved = m_player.Grounded() ? moved : 0.0f;
+            motion.dt = frame.dt;
+            motion.paces = {pace.strollSpeed, pace.walkSpeed, pace.walkSpeed * pace.sprintMultiplier};
+            motion.grounded = m_player.Grounded();
+            motion.jumping = m_player.Jumping();
+            motion.clambering = m_player.Clambering();
+            motion.verticalSpeed = m_player.VerticalSpeed();
+            motion.landWeight = m_player.LandWeight();
+            motion.feet = feet;
+            motion.yaw = m_avatarYaw;
+            const int layer = m_gpu.models.CollisionLayer();
+            motion.floor = [this, layer](float x, float z, float yTop, float yBottom, float& y) {
+                return m_moments.FloorAt(x, z, yTop, yBottom, layer, y);
+            };
+            m_gpu.AnimatePlayerSkin(motion);
+        }
+        if (m_boom >= 0.85f && m_gpu.playerSkinIndex >= 0)
+        {
+            // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below); here only the lantern, hung
+            // from its right hand, swaying a little and trailing back the faster the body runs, up to its sprint
+            skinShown = true;
+            if (m_lantern.Carried())
+            {
+                const Vec3 hook = m_gpu.PlayerGrip(feet, m_avatarYaw);
+                const Player::Settings& pace = m_player.GetSettings();
+                const float sprint = pace.walkSpeed * pace.sprintMultiplier;
+                const float tilt = 0.10f * std::clamp(m_gaitSpeed / sprint, 0.0f, 1.0f) +
+                                   0.03f * std::sin(m_clock * 1.7f);
+                Vec3 flameBase{};
+                const int before = drawn;
+                drawn = town::AddLanternModel(table, drawn, kDrawCapacity, hook, m_avatarYaw, tilt, m_clock,
+                                              &flameBase, &lanternAt, m_gpu.models.Lighting().lanternGlass);
+                if (drawn != before)
+                {
+                    drawn = town::AddFlame(table, drawn, kDrawCapacity, flameBase, m_guidance.FlameFrom(feet), m_clock);
+                }
+            }
+        }
+    }
+    m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
+    // the light: the lantern goes to the renderer, and a soft glow is drawn round every lamp near
+    town::MovingLamps(m_lantern, lanternAt, m_movingLamps);
+    m_gpu.models.SetMovingLamps(m_movingLamps);
+    const LightingSettings& light = m_gpu.models.Lighting();
+    if (light.halos)
+    {
+        const Vec3 at = m_camera.Position();
+        const float eyeAt[3] = {at.x, at.y, at.z};
+        drawn = town::AddHalos(m_townLamps, m_movingLamps, eyeAt, light.haloA, light.haloB, light.haloCore,
+                               m_gpu.models.Time(), table,
+                               drawn, kDrawCapacity);
+    }
+    if (drawn >= kDrawCapacity && !m_tableFullTold)
+    {
+        // what comes last (the figure, the halos) is left out: say so once, not silently
+        DL_LOG_WARN("Main", "the draw table is full (%d objects): what is added last is not drawn", kDrawCapacity);
+        m_tableFullTold = true;
+    }
+    m_gpu.models.SetObjects(table, drawn);
+    m_gpu.AnimateSkinTest(m_gpu.models.Time()); // --skin-test only: the test figure's pose for this frame
+}
+
+void TownSession::Render(const Frame& frame)
+{
+    const Vec3 pos = m_camera.Position();
+    const Vec3 body = frame.walking ? m_player.Eye() : pos;
+    const Vec3 dir = m_camera.Forward();
+    const DirectX::XMMATRIX view = DirectX::XMMatrixLookToLH(DirectX::XMVectorSet(pos.x, pos.y, pos.z, 1.0f),
+                                                             DirectX::XMVectorSet(dir.x, dir.y, dir.z, 0.0f),
+                                                             DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
+    float clear[4] = {};
+    m_gpu.models.ClearColor(clear);
+    ID3D11DeviceContext* context = m_gpu.device->GetContext();
+    m_gpu.timer.BeginFrame(context); // the GPU time of the parts of the frame, read some frames later (the title bar)
+    {
+        GpuEvent frameEvent(m_gpu.device->GetAnnotation(), L"Frame");
+        m_gpu.device->BeginFrame(clear);
+        const float aspect = static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height());
+        {
+            GpuEvent pass(m_gpu.device->GetAnnotation(), L"Opaque.Models");
+            m_gpu.models.Draw(m_gpu.device->GetContext(), view,
+                              MakeProjection(aspect, m_fovDeg),
+                              DirectX::XMFLOAT3(pos.x, pos.y, pos.z));
+        }
+        {
+            char status[160];
+            std::snprintf(status, sizeof(status), "%s", m_town.NearestPlace(body.x, body.z));
+            const bool active = frame.walking && m_sinking < 0.0f && !m_mapOpen && !m_bookOpen;
+            const bool offerSwitch = m_switches == 0 && m_walkSeconds >= kSwitchOfferSeconds;
+            const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
+            const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_lantern, m_player, m_moments,
+                                                      m_gpu.models.CollisionLayer(), active, offerSwitch, offerMap,
+                                                      m_config.GetBool("lantern", "recall", false), m_carry, m_shove.Holding());
+            const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
+            BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
+                     !frame.orbit && !m_mapOpen && !m_bookOpen);
+            if (!m_mapOpen)
+            {
+                AddWords(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_things.Held().c_str(), m_words.c_str(),
+                         std::min(1.0f, m_wordsLeft), m_notebook.AnyUnread());
+            }
+            if (m_bookOpen)
+            {
+                AddNotebook(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_notebook);
+            }
+            if (m_mapOpen)
+            {
+                const MapScene scene = MakeMapScene(frame);
+                BuildMap(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), scene,
+                         ComputeMapFrame(m_gpu.device->Width(), m_gpu.device->Height(), scene), &m_mapCache);
+            }
+            GpuEvent pass(m_gpu.device->GetAnnotation(), L"Overlay");
+            const GpuScope hudTime(&m_gpu.timer, context, GpuTimer::kHud);
+            m_gpu.overlay.Draw(m_gpu.device->GetContext(), *m_hud, m_gpu.device->Width(), m_gpu.device->Height());
+        }
+    }
+    m_gpu.timer.EndFrame(context);
+    if (!m_shotPath.empty() && ++m_frameIndex == m_shotFrames)
+    {
+        // before Present: a flip-model swap chain does not keep the back buffer after it
+        Image shot;
+        std::string error;
+        if (m_gpu.device->ReadBackBuffer(shot) && WriteImage(m_shotPath.c_str(), shot, error))
+        {
+            DL_LOG_INFO("Main", "--shot: frame %d written to %s", m_frameIndex, m_shotPath.c_str());
+        }
+        else
+        {
+            DL_LOG_ERROR("Main", "--shot: the frame was not written: %s", error.empty() ? "the back buffer could not be read" : error.c_str());
+        }
+        ++m_frameIndex; // past the count: Run ends the session after this frame
+    }
+    m_gpu.device->EndFrame();
+    if (m_measureSeconds > 0.0)
+    {
+        DwmFlush(); // --perf: wait for the panel as a shown window does (SetMeasure)
+    }
+    m_gpu.timer.Collect(context);
+}
+
+void TownSession::UpdateTitle(const Frame& frame)
+{
+    m_fpsTimer += frame.seconds;
+    ++m_fpsFrames;
+    if (m_fpsTimer < 0.5)
+    {
+        return;
+    }
+    // The title bar: adapter, size, speed, where the body is, the mode and the progress. tools/check.ps1 reads it, so
+    // the words "layer", "walk", "fly", "noclip" and "quay" are part of the contract.
+    const Vec3 body = frame.walking ? m_player.Eye() : m_camera.Position();
+    const wchar_t* mode = m_collide ? (m_walk ? L"collide | walk" : L"collide | fly") : L"noclip";
+    // the GPU time of the frame and of its parts (render/GpuTimer.h), right after the frame time: a frame time that
+    // does not move with the work is a cap, and this says what the GPU spends. None of the words that check.ps1 reads
+    // is in it.
+    wchar_t gpuText[128];
+    if (m_gpu.timer.Valid())
+    {
+        const GpuTimer& t = m_gpu.timer;
+        swprintf_s(gpuText,
+                   L" | gpu %.2f ms (shadow %.2f scene %.2f water %.2f rain %.2f post %.2f hud %.2f)",
+                   static_cast<double>(t.Ms(GpuTimer::kFrame)), static_cast<double>(t.Ms(GpuTimer::kShadow)),
+                   static_cast<double>(t.Ms(GpuTimer::kScene)), static_cast<double>(t.Ms(GpuTimer::kWater)),
+                   static_cast<double>(t.Ms(GpuTimer::kRain)), static_cast<double>(t.Ms(GpuTimer::kPost)),
+                   static_cast<double>(t.Ms(GpuTimer::kHud)));
+    }
+    else
+    {
+        swprintf_s(gpuText, L" | gpu n/a");
+    }
+    wchar_t title[640];
+    swprintf_s(title,
+               L"DualLayer | %s | %d x %d | %.1f FPS (%.2f ms)%s | body %.1f %.1f %.1f | %s | %s | town: %hs | "
+               L"holding %hs | notebook %d page(s) | falls %d | light %hs%s%s%s",
+               m_gpu.device->AdapterName().c_str(), m_gpu.device->Width(), m_gpu.device->Height(),
+               static_cast<double>(m_fpsFrames) / m_fpsTimer, 1000.0 * m_fpsTimer / static_cast<double>(m_fpsFrames),
+               gpuText, static_cast<double>(body.x), static_cast<double>(body.y), static_cast<double>(body.z),
+               m_gpu.models.StatusLine().c_str(), mode, m_town.NearestPlace(body.x, body.z),
+               m_things.Held().empty() ? "nothing" : m_things.Held().c_str(), m_notebook.OpenPages(), m_falls,
+               kLightViewNames[m_lightView], m_mapOpen ? L" | map" : L"", m_bookOpen ? L" | notebook" : L"",
+               m_window.MouseCaptured() ? L"" : (m_mapOpen ? L"" : L" | click for mouse look"));
+    m_window.SetTitle(title);
+    m_fpsTimer = 0.0;
+    m_fpsFrames = 0;
+}
+
+} // namespace dl

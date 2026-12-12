@@ -1,0 +1,484 @@
+// TownFile.h - TownData reads data/town.dlt (scene/Town.h): Load and Parse, the Parse* of the sections that later
+// versions added, and the Reader of the bytes that refuses a file cut short. Part of scene/Town.h, which includes
+// it at its end; the doc comments are on the declarations in the class. The Parse* templates name their parameter
+// R here: outside the class the name Reader means the member struct, and the definition would not match its
+// declaration (MSVC C2244).
+#pragma once
+
+#include "scene/Town.h"
+
+#include <cstring>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace dl::town
+{
+
+struct TownData::Reader
+{
+    const unsigned char* data;
+    std::size_t size;
+    std::size_t at = 0;
+
+    bool Bytes(void* out, std::size_t n)
+    {
+        if (size - at < n)
+        {
+            return false;
+        }
+        std::memcpy(out, data + at, n);
+        at += n;
+        return true;
+    }
+    bool U8(std::uint8_t& v)
+    {
+        return Bytes(&v, 1);
+    }
+    bool U16(std::uint16_t& v)
+    {
+        unsigned char b[2];
+        if (!Bytes(b, 2))
+        {
+            return false;
+        }
+        v = static_cast<std::uint16_t>(b[0] | (b[1] << 8));
+        return true;
+    }
+    bool U32(std::uint32_t& v)
+    {
+        unsigned char b[4];
+        if (!Bytes(b, 4))
+        {
+            return false;
+        }
+        v = static_cast<std::uint32_t>(b[0]) | (static_cast<std::uint32_t>(b[1]) << 8) |
+            (static_cast<std::uint32_t>(b[2]) << 16) | (static_cast<std::uint32_t>(b[3]) << 24);
+        return true;
+    }
+    bool F32(float& v)
+    {
+        std::uint32_t u = 0;
+        if (!U32(u))
+        {
+            return false;
+        }
+        std::memcpy(&v, &u, 4); // WHY memcpy: the bits of a little-endian float32, without breaking aliasing
+        return true;
+    }
+    bool Floats(float* v, int n)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            if (!F32(v[i]))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+    bool Name(std::string& s)
+    {
+        std::uint8_t n = 0;
+        if (!U8(n) || size - at < n)
+        {
+            return false;
+        }
+        s.assign(reinterpret_cast<const char*>(data + at), n);
+        at += n;
+        return true;
+    }
+    std::size_t Left() const
+    {
+        return size - at;
+    }
+};
+
+inline bool TownData::Load(const char* path, std::string& error)
+{
+    std::ifstream in(path, std::ios::binary);
+    if (!in)
+    {
+        error = std::string("cannot open ") + path + " (make it with: python tools/dlmap.py build)";
+        return false;
+    }
+    // WHY one read and not an iterator over the stream: the town file is 3 MB, and a Debug build of the standard
+    // library checks every step of an iterator (seconds at the start of the game)
+    in.seekg(0, std::ios::end);
+    const std::streamoff size = in.tellg();
+    in.seekg(0, std::ios::beg);
+    if (size < 0 || !in)
+    {
+        error = std::string("cannot read ") + path;
+        return false;
+    }
+    std::vector<unsigned char> bytes(static_cast<std::size_t>(size));
+    if (size > 0 && !in.read(reinterpret_cast<char*>(bytes.data()), size))
+    {
+        error = std::string("cannot read ") + path;
+        return false;
+    }
+    return Parse(bytes.data(), bytes.size(), error);
+}
+
+inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::string& error)
+{
+    *this = TownData{};
+    Reader r{data, size};
+    char magic[8] = {};
+    if (!r.Bytes(magic, 8) || std::memcmp(magic, "DLTOWN\0\0", 8) != 0)
+    {
+        error = "not a town file";
+        return false;
+    }
+    std::uint32_t version = 0;
+    if (!r.U32(version) || version != kVersion)
+    {
+        error = "a town file of another version (export it again)";
+        return false;
+    }
+    std::uint8_t start = 0;
+    bool ok = r.F32(sea) && r.F32(spawn.x) && r.F32(spawn.y) && r.F32(spawn.z) && r.F32(spawnYaw) &&
+              r.F32(spawnPitch) && r.U8(start) && start <= 1;
+    startLayer = start;
+    for (Light& l : lights)
+    {
+        ok = ok && r.Floats(l.toLight, 3) && r.Floats(l.color, 3) &&
+             r.Floats(l.skyTop, 3) && r.Floats(l.horizon, 3) && r.Floats(l.bounce, 3) && r.F32(l.fog) &&
+             r.F32(l.mist);
+    }
+    std::uint32_t n = 0;
+    ok = ok && r.U32(n) && n < 1024u;
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Material m;
+        std::uint8_t shinesA = 0;
+        std::uint8_t shinesB = 0;
+        ok = r.Name(m.name) && r.Floats(m.a, 3) && r.Floats(m.b, 3) && r.U8(shinesA) && r.U8(shinesB);
+        m.shinesA = shinesA != 0;
+        m.shinesB = shinesB != 0;
+        materials.push_back(m);
+    }
+    ok = ok && r.U32(n) && n < 1024u;
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Place p;
+        ok = r.Name(p.name) && r.F32(p.at.x) && r.F32(p.at.y) && r.F32(p.at.z);
+        places.push_back(p);
+    }
+    ok = ok && r.U32(n) && n < 1024u;
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Street st;
+        std::uint16_t points = 0;
+        ok = r.Name(st.name) && r.U8(st.kind) && r.F32(st.width) && r.U16(points) && points >= 2;
+        for (std::uint16_t k = 0; ok && k < points; ++k)
+        {
+            Vec3 v{};
+            ok = r.F32(v.x) && r.F32(v.y) && r.F32(v.z);
+            st.line.push_back(v);
+        }
+        streets.push_back(st);
+    }
+    ok = ok && r.U32(n) && n < 4000000u;
+    polygons.reserve(ok ? n : 0u);
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Polygon p;
+        std::uint8_t kind = 0;
+        ok = r.U8(p.worlds) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 4 && p.worlds >= 1 &&
+             p.worlds <= 3 && p.count >= 3 && p.material < materials.size();
+        p.kind = static_cast<Kind>(kind);
+        p.first = static_cast<std::uint32_t>(vertices.size());
+        for (int k = 0; ok && k < p.count; ++k)
+        {
+            Vec3 v{};
+            ok = r.F32(v.x) && r.F32(v.y) && r.F32(v.z) && std::isfinite(v.x) && std::isfinite(v.y) &&
+                 std::isfinite(v.z);
+            vertices.push_back(v);
+        }
+        if (ok && p.kind == Kind::Water)
+        {
+            waters.push_back(static_cast<std::uint32_t>(polygons.size()));
+        }
+        polygons.push_back(p);
+    }
+    ok = ok && r.U32(n) && n < 64u;
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        ThingDef t;
+        std::uint16_t boxes = 0;
+        std::uint8_t verb = 0;
+        ok = r.Name(t.name) && r.U8(verb) && verb < kVerbCount && r.Name(t.item) && r.Name(t.after) &&
+             r.Name(t.text) && r.Name(t.label) && !t.label.empty() && r.F32(t.handle.x) && r.F32(t.handle.y) && r.F32(t.handle.z) && r.U16(boxes) && boxes >= 1 &&
+             (verb != static_cast<std::uint8_t>(Verb::Take) || !t.item.empty()) &&
+             (verb != static_cast<std::uint8_t>(Verb::Give) || !t.item.empty());
+        for (std::uint16_t k = 0; ok && k < boxes; ++k)
+        {
+            ThingBox b;
+            ok = r.U8(b.state) && r.U8(b.worlds) && r.U16(b.material) && r.F32(b.centre.x) && r.F32(b.centre.y) &&
+                 r.F32(b.centre.z) && r.F32(b.half.x) && r.F32(b.half.y) && r.F32(b.half.z) && r.F32(b.yaw) &&
+                 b.state <= 1 && b.worlds >= 1 && b.worlds <= 3 && b.material < materials.size() &&
+                 b.half.x > 0.0f && b.half.y > 0.0f && b.half.z > 0.0f && ReadParts(r, b.parts);
+            t.boxes.push_back(b);
+        }
+        t.verb = static_cast<Verb>(verb);
+        things.push_back(t);
+    }
+    ok = ok && r.U32(n) && n < 64u;
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Overlook o;
+        ok =
+            r.Name(o.name) && r.F32(o.at.x) && r.F32(o.at.y) && r.F32(o.at.z) && r.F32(o.radius) && o.radius > 0.0f;
+        overlooks.push_back(o);
+    }
+    ok = ok && r.U32(n) && n < 4096u;
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Lamp lamp;
+        ok = r.F32(lamp.at.x) && r.F32(lamp.at.y) && r.F32(lamp.at.z) && r.F32(lamp.range) &&
+             r.Floats(lamp.color, 3) && r.F32(lamp.intensity) && r.F32(lamp.flicker) && r.U8(lamp.worlds) &&
+             lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.worlds >= 1 && lamp.worlds <= 3 &&
+             std::isfinite(lamp.at.x) && std::isfinite(lamp.at.y) && std::isfinite(lamp.at.z);
+        lamps.push_back(lamp);
+    }
+    std::uint16_t pnx = 0;
+    std::uint16_t pnz = 0;
+    ok = ok && r.F32(plan.cell) && r.F32(plan.x0) && r.F32(plan.z0) && r.U16(pnx) && r.U16(pnz) &&
+         plan.cell > 0.0f && pnx > 0 && pnz > 0 && pnx <= 1024 && pnz <= 1024;
+    if (ok)
+    {
+        plan.nx = pnx;
+        plan.nz = pnz;
+        const std::size_t cells = static_cast<std::size_t>(pnx) * static_cast<std::size_t>(pnz);
+        for (int w = 0; w < 2 && ok; ++w)
+        {
+            plan.sheet[w].resize(cells);
+            ok = r.Bytes(plan.sheet[w].data(), cells);
+            for (std::size_t k = 0; ok && k < cells; ++k)
+            {
+                ok = plan.sheet[w][k] < kPlanClassCount;
+            }
+        }
+    }
+    ok = ok && ParseSlots(r) && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r);
+    for (const ThingDef& t : things)
+    {
+        bool found = t.after.empty();
+        for (const ThingDef& u : things)
+        {
+            found = found || u.name == t.after;
+        }
+        for (const BigDef& b : bigs)
+        {
+            found = found || b.name == t.after;
+        }
+        ok = ok && found; // what a thing comes after is a thing or a big thing of the town (read last: the big things
+                          // are at the end of the file)
+    }
+    if (!ok)
+    {
+        error = "the town file is cut short or damaged";
+        *this = TownData{};
+        return false;
+    }
+    if (r.Left() != 0)
+    {
+        error = "the town file has bytes after its end";
+        *this = TownData{};
+        return false;
+    }
+    return true;
+}
+
+template <class R>
+bool TownData::ReadParts(R& r, std::vector<ThingPart>& parts)
+{
+    std::uint8_t n = 0;
+    bool ok = r.U8(n) && n <= kMaxParts;
+    for (std::uint8_t q = 0; ok && q < n; ++q)
+    {
+        ThingPart p;
+        ok = r.U8(p.shape) && r.F32(p.at.x) && r.F32(p.at.y) && r.F32(p.at.z) && r.F32(p.size.x) && r.F32(p.size.y) &&
+             r.F32(p.size.z) && r.F32(p.yaw) && r.F32(p.tilt) && r.Floats(p.colour, 3) && r.F32(p.glow) && p.shape <= 2 &&
+             p.size.x > 0.0f && p.size.y > 0.0f && p.size.z > 0.0f && std::isfinite(p.at.x) && std::isfinite(p.at.y) &&
+             std::isfinite(p.at.z) && std::isfinite(p.yaw) && std::isfinite(p.tilt) && std::isfinite(p.glow);
+        parts.push_back(p);
+    }
+    return ok;
+}
+
+template <class R>
+bool TownData::ParseSlots(R& r)
+{
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 256u;
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        SlotDef s;
+        std::uint8_t spans = 0;
+        ok = r.Name(s.name) && r.F32(s.at.x) && r.F32(s.at.y) && r.F32(s.at.z) && r.F32(s.yaw) && r.U8(s.sites) &&
+             r.U8(spans) && (s.sites & ~ledger::kAllSites) == 0 && spans <= 1 && std::isfinite(s.at.x) &&
+             std::isfinite(s.at.y) && std::isfinite(s.at.z);
+        s.spans = spans != 0;
+        slots.push_back(s);
+    }
+    ok = ok && r.U32(n) && n < 64u;
+    std::vector<bool> used(slots.size(), false);
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        BigDef b;
+        std::string stuff;
+        std::uint16_t home = 0;
+        ok = r.Name(b.name) && r.Name(stuff) && r.U16(b.material) && r.F32(b.half.x) && r.F32(b.half.y) &&
+             r.F32(b.half.z) && r.U16(home) && b.material < materials.size() && b.half.x > 0.0f &&
+             b.half.y > 0.0f && b.half.z > 0.0f && home < slots.size() && !used[home] && ReadParts(r, b.parts);
+        ok = ok && StuffOf(stuff, b.stuff);
+        if (ok)
+        {
+            used[home] = true;
+            b.home = home;
+        }
+        bigs.push_back(b);
+    }
+    return ok;
+}
+
+template <class R>
+bool TownData::ParseArt(R& r)
+{
+    constexpr std::uint32_t kMaxVertices = 1u << 20;
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 4096u;
+    art.reserve(ok ? n : 0u);
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        ArtMesh m;
+        std::uint32_t nv = 0;
+        ok = r.U8(m.worlds) && r.U8(m.flags) && r.U16(m.material) && r.U32(nv) && m.worlds >= 1 && m.worlds <= 3 &&
+             (m.flags & ~(ArtMesh::kBothSides | ArtMesh::kMapped)) == 0 && m.material < materials.size() && nv >= 3 &&
+             nv <= kMaxVertices && r.Left() >= static_cast<std::size_t>(nv) * 32u;
+        m.vertices.resize(ok ? nv : 0u);
+        for (ArtVertex& v : m.vertices)
+        {
+            ok = ok && r.F32(v.position.x) && r.F32(v.position.y) && r.F32(v.position.z) && r.F32(v.normal.x) &&
+                 r.F32(v.normal.y) && r.F32(v.normal.z) && r.Floats(v.uv, 2) && std::isfinite(v.position.x) &&
+                 std::isfinite(v.position.y) && std::isfinite(v.position.z) && std::isfinite(v.normal.x) &&
+                 std::isfinite(v.normal.y) && std::isfinite(v.normal.z) && v.uv[0] >= 0.0f && v.uv[0] <= 1.0f &&
+                 v.uv[1] >= 0.0f && v.uv[1] <= 1.0f;
+        }
+        std::uint32_t ni = 0;
+        ok = ok && r.U32(ni) && ni > 0 && ni % 3 == 0 && ni <= 3u * kMaxVertices &&
+             r.Left() >= static_cast<std::size_t>(ni) * 4u;
+        m.indices.resize(ok ? ni : 0u);
+        for (std::uint32_t& index : m.indices)
+        {
+            ok = ok && r.U32(index) && index < nv;
+        }
+        art.push_back(std::move(m));
+    }
+    return ok;
+}
+
+template <class R>
+bool TownData::ParseGrips(R& r)
+{
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 256u;
+    grips.reserve(ok ? n : 0u);
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Grip g;
+        ok = r.F32(g.a.x) && r.F32(g.a.y) && r.F32(g.a.z) && r.F32(g.b.x) && r.F32(g.b.z) && r.U8(g.worlds) &&
+             g.worlds >= 1 && g.worlds <= 3 && std::isfinite(g.a.x) && std::isfinite(g.a.y) && std::isfinite(g.a.z) &&
+             std::isfinite(g.b.x) && std::isfinite(g.b.z);
+        g.b.y = g.a.y;
+        const float dx = g.b.x - g.a.x;
+        const float dz = g.b.z - g.a.z;
+        ok = ok && dx * dx + dz * dz >= 0.04f;
+        grips.push_back(g);
+    }
+    return ok;
+}
+
+template <class R>
+bool TownData::ParseShots(R& r)
+{
+    std::uint32_t n = 0;
+    bool ok = r.U32(n) && n < 64u;
+    shots.reserve(ok ? n : 0u);
+    for (std::uint32_t i = 0; ok && i < n; ++i)
+    {
+        Shot s;
+        ok = r.Name(s.name) && r.F32(s.eye.x) && r.F32(s.eye.y) && r.F32(s.eye.z) && r.F32(s.at.x) && r.F32(s.at.y) &&
+             r.F32(s.at.z) && std::isfinite(s.eye.x) && std::isfinite(s.eye.y) && std::isfinite(s.eye.z) &&
+             std::isfinite(s.at.x) && std::isfinite(s.at.y) && std::isfinite(s.at.z);
+        const float dx = s.at.x - s.eye.x;
+        const float dy = s.at.y - s.eye.y;
+        const float dz = s.at.z - s.eye.z;
+        ok = ok && dx * dx + dy * dy + dz * dz >= 1.0f;
+        shots.push_back(s);
+    }
+    return ok;
+}
+
+template <class R>
+bool TownData::ParseGround(R& r)
+{
+    std::uint16_t nx = 0;
+    std::uint16_t nz = 0;
+    std::uint8_t count = 0;
+    bool ok = r.F32(ground.texel) && r.F32(ground.x0) && r.F32(ground.z0) && r.U16(nx) && r.U16(nz) && r.U8(count);
+    const bool none = count == 0 && nx == 0 && nz == 0;
+    ok = ok && (none || (count == kGroundKinds && nx > 0 && nz > 0 && nx <= 2048 && nz <= 2048 && ground.texel > 0.0f));
+    // in the file's order: the colour in A and in B of each kind, then of the grass high and of the scrub; then the six
+    // numbers of the slow variation and of the brush
+    float numbers[6 * kGroundColours + 6] = {};
+    ok = ok && r.Floats(numbers, none ? 18 : 6 * kGroundColours + 6);
+    for (float v : numbers)
+    {
+        ok = ok && std::isfinite(v);
+    }
+    if (!ok || none)
+    {
+        ground = GroundMap{};
+        return ok;
+    }
+    const float* at = numbers;
+    for (int k = 0; k < kGroundColours; ++k, at += 6)
+    {
+        std::memcpy(ground.colour[0][k], at, sizeof(float) * 3);
+        std::memcpy(ground.colour[1][k], at + 3, sizeof(float) * 3);
+    }
+    ground.greyFrom = at[0];
+    ground.greyTo = at[1];
+    ground.scrubSize = at[2];
+    ground.scrubShare = at[3];
+    ground.brushWave = at[4];
+    ground.blend = at[5];
+    ground.nx = nx;
+    ground.nz = nz;
+    ground.texels.resize(2u * static_cast<std::size_t>(nx) * nz);
+    ok = r.Bytes(ground.texels.data(), ground.texels.size());
+    for (std::size_t i = 0; ok && i < ground.texels.size(); i += 2)
+    {
+        ok = ground.texels[i] < kGroundKinds; // (the brush, the second byte, may be any number of centimetres)
+    }
+    return ok;
+}
+
+inline bool TownData::StuffOf(const std::string& name, ledger::Stuff& out)
+{
+    for (int k = 0; k < ledger::kStuffCount; ++k)
+    {
+        if (name == ledger::Name(static_cast<ledger::Stuff>(k)))
+        {
+            out = static_cast<ledger::Stuff>(k);
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace dl::town

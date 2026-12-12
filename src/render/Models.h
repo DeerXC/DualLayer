@@ -210,7 +210,7 @@ class Models
     /// does both). False when it could not be made.
     bool SetStaticTown(int layer, BatchMesh mesh, float cellSize);
 
-    /// Water that does not move, baked by its owner (scene/Town.h BakeWater), of `layer`: drawn in the water pass,
+    /// Water that does not move, baked by its owner (scene/TownBake.h BakeWater), of `layer`: drawn in the water pass,
     /// blended over what is behind it. After Init, as SetStaticTown.
     bool SetStaticWater(int layer, const BatchMesh& mesh);
 

@@ -30,6 +30,9 @@
 //           status line. Lost device: Present reports it, the loop builds device and models again (Gpu::Recover); the
 //           moment, the town and the camera stay as they were. After kMaxRecoveries tries the session says so and ends.
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.
+// Files:    TownSession.cpp (the start, the loop, the keys, the switch, the camera, the body), TownSessionMap.cpp
+//           (the map and the notebook), TownSessionDraw.cpp (the draw table, the render, the title bar); the free
+//           rules of the town in app/TownRules.h.
 #pragma once
 
 #include "app/Gpu.h"
@@ -62,6 +65,9 @@
 
 namespace dl
 {
+
+constexpr const char* kLightViewNames[Models::kDebugViewCount] = {"full",  "no shadow", "no lamps", "shadow",
+                                                                  "lamps", "plain"}; // key L: what the picture shows
 
 class TownSession
 {
