@@ -14,6 +14,8 @@ import os
 import random
 import sys
 
+import numpy as np
+
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,6 +25,7 @@ sys.path.append(os.path.join(HERE, "..", "..", "tools", "map"))         # island
 import kit                  # noqa: E402
 import office               # noqa: E402
 import plan                 # noqa: E402
+import hall                 # noqa: E402
 from island import spec     # noqa: E402
 
 REVEAL = 0.22                      # how far a window lies back in the wall (the harbour's)
@@ -34,18 +37,17 @@ DOOR_H = 2.15
 
 
 class PlanHouse:
-    """A house of the plan (plan.HOUSES[tag]) and its look: `wash` the wall, `trim` its one contrast of hue (door, shutters: DESIGN 6.12), `openings`
+    """A house of the plan (`p`: its numbers in plan.py, named `tag`) and its look, built in `moments`: `wash` the wall, `trim` its one contrast of hue (door, shutters: DESIGN 6.12), `openings`
     a list of (face, kind, u, level) with kind 'window', 'door' or 'store' (a wide door of planks), level the floor over the pad it opens from (0: the pad)
     or 'square' (the threshold on the market square, spec.SQUARE_Z); `boxes`: the windows that carry a box of geraniums in A (their index in `openings`);
     `lamp`: (face, u, level) of a lantern on an iron arm over a door of that level."""
 
-    def __init__(self, tag, wash, trim, seed, openings, boxes=(), lamp=None):
-        p = plan.HOUSES[tag]
-        self.tag, self.wash, self.trim, self.seed = tag, wash, trim, seed
+    def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, moments=("A", "B")):
+        self.tag, self.wash, self.trim, self.seed, self.moments = tag, wash, trim, seed, moments
         self.openings, self.boxes, self.lamp = openings, boxes, lamp
         self.w, self.d = p["w"], p["d"]
         self.foot, self.pad, self.eave, self.ridge, self.over = p["foot"], p["pad"], p["eave"], p["ridge"], p["over"]
-        self.chimney = p["chimney"]
+        self.chimney = p["chimney"]                                       # None: the plan's has none
         self.storey = (self.eave - self.pad) / 2                         # two floors over the pad share what the plan's eave leaves
         self.frame = Matrix.Translation((*p["front"], 0.0)) @ Matrix.Rotation(p["turn"], 4, "Z")
         self.u0, self.u1 = -self.w / 2, self.w / 2
@@ -64,12 +66,25 @@ class PlanHouse:
 
 # the stall stair's west house (DESIGN 8.3): its front along the stair with the door at the pad, its south end on the square with the store of a stall
 # keeper at the foot, at its east corner (west of it the ground rises toward the hall lane); a warm rose lime, the doors and shutters a sage across from it, about 0.2 under it in value
-STALL_W = PlanHouse("stall_w", (0.88, 0.70, 0.58), (0.50, 0.60, 0.50), 53,
+STALL_W = PlanHouse("stall_w", plan.HOUSES["stall_w"], (0.88, 0.70, 0.58), (0.50, 0.60, 0.50), 53,
                     [("front", "door", 1.0, 0), ("front", "window", -1.6, 0), ("front", "window", -1.6, 1), ("front", "window", 1.0, 1),
                      ("end0", "store", 0.85, "square"), ("end0", "window", 0.0, 0), ("end0", "window", 0.0, 1),
                      ("end1", "window", 0.0, 1), ("back", "window", -1.4, 1), ("back", "window", 1.4, 1)],
                     boxes=(1,), lamp=("end0", -0.2, "square"))
-HOUSES = [STALL_W]
+# the stall stair's east house: its front along the stair (west), the door at the pad; its south end toward the square, its back on the orchard; a pale
+# ochre lime, the doors and shutters a cool grey blue (6.12: a cool trim on a warm wall)
+STALL_E = PlanHouse("stall_e", plan.HOUSES["stall_e"], (0.92, 0.82, 0.62), (0.50, 0.58, 0.68), 59,
+                    [("front", "door", -1.0, 0), ("front", "window", 1.6, 0), ("front", "window", 1.6, 1), ("front", "window", -1.0, 1),
+                     ("end1", "window", 0.0, 0), ("end1", "window", 0.0, 1), ("end0", "window", 0.0, 1),
+                     ("back", "window", -1.4, 1), ("back", "window", 1.4, 1)],
+                    boxes=(2,))
+# the fallen house of the market in A (DESIGN 7.12): a narrow house of two floors across the way that its rubble makes in B, its door on the south end
+# toward the square; a warm sand lime, a rust trim (the warm one of the row, on a sand wall a step from the stall houses)
+FALLEN_A = PlanHouse("fallen", plan.FALLEN, (0.90, 0.78, 0.60), (0.62, 0.40, 0.30), 61,
+                     [("end1", "door", 0.0, 0), ("front", "window", -0.9, 0), ("front", "window", 0.9, 1), ("end1", "window", 0.0, 1),
+                      ("back", "window", 0.0, 1), ("end0", "window", 0.0, 1)],
+                     boxes=(1,), moments=("A",))
+HOUSES = [STALL_W, STALL_E]
 
 
 def materials(house, moment):
@@ -167,6 +182,8 @@ def roof(b, Mm, house):
         for pts in ([(u, 0.0, h), (u, d, h), (u, d, h + e), (u, 0.0, h + e)], [(u, 0.0, h + e), (u, d, h + e), (u, d / 2, h + rise), (u, d / 2, h + rise)]):
             b.quad(Mm["wash"], pts if s > 0 else pts[::-1])                # in this order a face looks to +u
     ch = house.chimney
+    if ch is None:
+        return
     half = ch["side"] / 2
     b.box(Mm["tone"], ch["u"] - half, ch["u"] + half, ch["v"] - half, ch["v"] + half, h, ch["top"] - 0.08)
     b.box(Mm["ridge"], ch["u"] - half - 0.08, ch["u"] + half + 0.08, ch["v"] - half - 0.08, ch["v"] + half + 0.08, ch["top"] - 0.08, ch["top"])
@@ -175,7 +192,7 @@ def roof(b, Mm, house):
 def build_house(house):
     """A house in both moments. B (twelve years on, the house shut, DESIGN 3.9): the wash, the trim and the doors faded, the shutters shut or gone (timber in
     the open), no flowers; the roof weathered. The same rng draws the same openings in both."""
-    for moment in ("A", "B"):
+    for moment in house.moments:
         rng = random.Random(house.seed)
         Mm = materials(house, moment)
         placed = body(Mm, house, moment, rng)
@@ -204,7 +221,39 @@ def build_house(house):
         top.objects("%s_roof_%s" % (house.tag, moment), moment=moment)
 
 
-PIECES = tuple(house.tag for house in HOUSES)
+def build_fallen_b():
+    """The fallen house in B (DESIGN 7.12): it slid down the slope; the stumps of its side walls line the way, each where the plan's solid stands
+    (edges.fallen_house), its top broken in steps, and its rubble lies on the way, low, stones of its wall, shards of its roof. Nothing of timber is left
+    (DESIGN 3.9, Rot)."""
+    F, f = plan.FALLEN, spec.FALLEN_HOUSE
+    h = FALLEN_A
+    Mm = materials(h, "B")
+    b = kit.Builder(h.frame)
+    L, mid = F["w"], F["d"] / 2
+    rng = random.Random(67)
+    for sg in (-1, 1):                                                   # sg +1: the west side (the front, v < mid)
+        v = mid - sg * (F["way_w"] / 2 + f["stump"])
+        for k in range(4):
+            u = L / 2 - (k + 0.5) * L / 4                                 # the way runs to -u (north): its stumps from the south end
+            zz = F["stumps"][k]
+            top = zz + f["stumps"][(k + (sg > 0)) % 2]
+            a, c = u - (L / 4 - 0.2) / 2, u + (L / 4 - 0.2) / 2
+            b.box(Mm["wash"], a, c, v - f["stump"] / 2, v + f["stump"] / 2, zz - 0.6, top - 0.25)
+            cut = rng.uniform(0.25, 0.55)                                 # the broken top: two courses stepping down
+            b.box(Mm["stone"], a, a + (c - a) * cut, v - f["stump"] / 2, v + f["stump"] / 2, top - 0.25, top)
+            b.box(Mm["stone"], a + (c - a) * cut, c, v - f["stump"] / 2 + 0.03, v + f["stump"] / 2 - 0.03, top - 0.25, top - 0.12)
+    for _ in range(46):                                                   # the rubble on the way, low enough to walk over as drawn
+        u = rng.uniform(-L / 2, L / 2)
+        v = mid + rng.uniform(-F["way_w"] / 2, F["way_w"] / 2)
+        z = np.interp(L / 2 - u, (0.0, L), (F["stumps"][0], F["stumps"][-1]))
+        s = rng.uniform(0.12, 0.28)
+        mat = Mm["roof"] if rng.random() < 0.3 else (Mm["stone"] if rng.random() < 0.5 else Mm["wash"])
+        b.cube(mat, Matrix.Translation((u, v, z + s * 0.2)) @ Matrix.Rotation(rng.uniform(0, math.pi), 4, "Z") @ Matrix.Rotation(rng.uniform(-0.3, 0.3), 4, "X"),
+               (s, s * rng.uniform(0.6, 1.0), s * 0.45))
+    b.objects("fallen_B", moment="B")
+
+
+PIECES = tuple(house.tag for house in HOUSES) + ("hall", "fallen")
 
 
 def build_art():
@@ -219,3 +268,5 @@ def build_art():
                 ob["piece"] = name
     for house in HOUSES:
         piece(house.tag, lambda house=house: build_house(house))
+    piece("hall", hall.build)
+    piece("fallen", lambda: (build_house(FALLEN_A), build_fallen_b()))

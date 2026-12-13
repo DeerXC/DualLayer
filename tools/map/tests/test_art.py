@@ -184,14 +184,17 @@ class ArtTest(unittest.TestCase):
 
     def test_market_plan_copies(self):
         """The market's houses stand where the plan puts them: the frame of the front, the size, the foot, the pad and the eave, and the roof and the chimney
-        the generator draws for them (their collider): a ridge or a chimney of the art off the collider's would show the body standing in the air."""
+        the generator draws for them (their collider): a ridge or a chimney of the art off the collider's would show the body standing in the air. The
+        fallen house stands where edges.fallen_house puts it, and the hall's stair reaches the lane where landmarks.hall_stair does."""
         P, piece = art_plan("market"), spec.ART["market"]
         t, blds = world.build_world()
         tagged = {b["tag"]: b for b in blds if b.get("tag")}
         self.assertEqual(set(P.HOUSES), set(piece["houses"]))
+        self.assertEqual(set(piece["pieces"]), {"hall", P.FALLEN["way"]})
         for tag, h in P.HOUSES.items():
             b = tagged[tag]
-            front, along = np.array(b["front"]), np.array(b["t"])
+            front = np.array(b["front"])
+            along = np.array([-front[1], front[0]])                                 # the frame's u: the front turned a quarter left, v goes in
             middle = np.array(b["c"]) + front * b["d"] / 2
             self.assertTrue(np.allclose(h["front"], middle, atol=0.002), (tag, middle))
             self.assertAlmostEqual(h["turn"], np.arctan2(along[1], along[0]), delta=1e-4, msg=tag)
@@ -207,10 +210,35 @@ class ArtTest(unittest.TestCase):
             roles = np.repeat(roles, 3) if len(roles) * 3 == len(V) else roles
             self.assertAlmostEqual(h["ridge"], V[roles == M.ROLE_ID["roof"]][:, 2].max(), delta=0.01, msg=tag)
             high = V[(roles == M.ROLE_ID["plaster"]) & (V[:, 2] > h["ridge"] + 0.05)]           # the chimney: the only plaster over the ridge
+            if h["chimney"] is None:
+                self.assertEqual(len(high), 0, tag)
+                continue
             self.assertAlmostEqual(h["chimney"]["top"], high[:, 2].max(), delta=0.01, msg=tag)
             q = high[:, :2].mean(0) - np.array(h["front"])
             self.assertAlmostEqual(h["chimney"]["u"], q @ along, delta=0.05, msg=tag)
             self.assertAlmostEqual(h["chimney"]["v"], -(q @ front), delta=0.05, msg=tag)
+        F, f = P.FALLEN, spec.FALLEN_HOUSE
+        way = next(w for w in t["ways"] if w["id"] == F["way"])
+        p, z = way["p"], way["z"]
+        i0, i1 = int(0.3 * len(p)), int(0.7 * len(p))
+        L = float(np.linalg.norm(p[i1] - p[i0]))
+        u = (p[i1] - p[i0]) / L
+        n = np.array([-u[1], u[0]])
+        self.assertAlmostEqual(F["w"], L, delta=0.002)
+        self.assertAlmostEqual(F["d"], way["w"] + f["over"], delta=0.002)
+        self.assertEqual(F["way_w"], way["w"])
+        self.assertTrue(np.allclose(F["front"], 0.5 * (p[i0] + p[i1]) + n * F["d"] / 2, atol=0.002))
+        along = np.array([-n[1], n[0]])                                            # the front faces n (west); u is it turned a quarter left
+        self.assertAlmostEqual(F["turn"], np.arctan2(along[1], along[0]), delta=1e-4)
+        self.assertAlmostEqual(F["foot"], z[i0] - 0.5, delta=0.002)
+        self.assertAlmostEqual(F["pad"], z[i0], delta=0.002)
+        self.assertAlmostEqual(F["eave"], z[i1] + f["eave"], delta=0.002)
+        self.assertAlmostEqual(F["ridge"], z[i1] + f["eave"] + f["rise"], delta=0.002)
+        self.assertEqual(F["over"], f["eave_over"])
+        self.assertTrue(np.allclose(F["stumps"], [np.interp(k / 3.0, (0, 1), (z[i0], z[i1])) for k in range(4)], atol=0.002))
+        lane = next(w for w in t["ways"] if w["id"] == "halllane")
+        x, _ya, yb = spec.HALL_UPPER["stair"]
+        self.assertAlmostEqual(P.HALL_LANE_Z, float(lane["z"][int(np.argmin(np.hypot(*(lane["p"] - np.array([x, yb])).T)))]), delta=0.002)
 
     def test_collider_mode(self):
         m = M.Mesh()
