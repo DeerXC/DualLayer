@@ -171,7 +171,7 @@ def objects(t, blds, moment, sh):
         else:
             q1.heap(m)
     else:
-        fair.fair_things(m, H)
+        fair.fair_things(m, H, art_stalls='stalls' in art_replaces('pieces'))
     if 'hall' in art_replaces('pieces'):
         with m.collider():
             landmarks.market_hall(m, np.random.default_rng(4), t)
