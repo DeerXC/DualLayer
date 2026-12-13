@@ -5,6 +5,7 @@ import numpy as np
 from shapely.geometry import Point
 from shapely.geometry import box as sbox
 from shapely import contains_xy
+from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
@@ -25,7 +26,8 @@ def build_world():
         if not b['plinth']:
             T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=t['lane'])
     carve.fill_beside(t, blds)                         # the slots those cuts left between a way and a wall, filled to the way
-    t['detail'] = T.detail(t, [b['poly'] for b in blds], in_art_ground)          # the relief under the skeleton's scale, off the ways and houses (DESIGN 7.13)
+    t['footprint'] = contains_xy(unary_union([b['poly'] for b in blds]), T.GX, T.GY)   # the cells under a house: the relief and the beds keep off them
+    t['detail'] = T.detail(t, in_art_ground)                                    # the relief under the skeleton's scale, off the ways and houses (DESIGN 7.13)
     lx, ly = spec.LIGHTHOUSE
     pad = Point(lx, ly).buffer(spec.LIGHT['pad_r'])                         # the crag is cut level inside the terrace wall of the tower (spec.LIGHT); the road below it keeps its ground
     before = t['Hc'].copy()

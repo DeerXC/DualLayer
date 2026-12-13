@@ -123,6 +123,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Rock in beds everywhere it is drawn: the cliffs' faces and the ground the map of the kinds draws as rock cut on beds thin or thick by chance, leaning back and overhanging in turn, bending with a slow wave, drawn over the plan's surface as collider (steep rock only); the market keeps its Blender rock, which read better there** (2026-12-13, DESIGN 7.13, `island/parts/beds.py`)
 - **The detail of the slopes: a swell on the gentle open ground off the ways and houses, and boulders at the foot of the rock** (2026-12-13, DESIGN 7.13, `terrain.detail`, `island/parts/boulders.py`)
 - **The mountain paths: no box walls on the hill ways but at a shrine, a kerb of dry stones where the ground falls, pebbles beside the tread** (2026-12-13, DESIGN 7.13, `island/parts/edges.py` path_edges)
+- **The whole-map check of the terrain: the ground beside the ways and houses drawn by the shader, the beds growing out from 1 to 2.5 m off them; the market's ground baked again** (2026-12-13, DESIGN 7.13 and 14, `beds.built_clear`)
 
 ## m1-models (done, 2026-11-17)
 

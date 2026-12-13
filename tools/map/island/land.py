@@ -101,11 +101,12 @@ CLIFF = dict(limit=53.0, edge=35.0, blur=1.0, drop=2.0, cells=8, above=0.2, way=
 # deviation) over about `wave_size` m. A bed stands out by `proud` m at most (a leaning bed, an overhanging one, and up to the third of chance), losing `lean`
 # of it across the bed; `centre` of its most is taken off (a bed about the plan's surface: the camera keeps 0.2 m off the collider); a seam is `recess` m
 # back; a ledge is `ledge` m of level. The push is along the ground's normal blurred over `normal_blur` m; it grows in over `rim` m from the rock's outline,
-# and with the slope from none at `gentle`[0] degrees to all at `gentle`[1] (gentle rock is plain).
+# and with the slope from none at `gentle`[0] degrees to all at `gentle`[1] (gentle rock is plain), and from none `way` and `house`[0] m off a way's or a
+# house's cells (the ground there is drawn by the shader, not as beds) to all at `way` and `house`[1] m.
 # Tones of the rock colour (mesh.P): the beds (each bed one of them, by chance), the seams and ledges.
 BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), thin_share=0.45, wave=0.5, wave_size=10.0, proud=(0.42, 0.28, 0.08),
             lean=0.8, recess=0.14, ledge=0.05,
-            normal_blur=0.75, centre=0.65, rim=0.6, gentle=(35.0, 50.0), tone=dict(beds=(1.12, 0.84, 0.98), ledge=0.5))
+            normal_blur=0.75, centre=0.65, rim=0.6, gentle=(35.0, 50.0), way=(1.0, 2.5), house=(1.0, 2.0), tone=dict(beds=(1.12, 0.84, 0.98), ledge=0.5))
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
 # to) metres off the ways, the houses, the terraces, the areas of art and the ways underground, over (from, to) metres of height at the shore, and out over

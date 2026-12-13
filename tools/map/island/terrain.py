@@ -237,7 +237,12 @@ def slope_of(H):
     return np.degrees(np.arctan(np.hypot(gx, gy)))
 
 
-def detail(t, houses, art):
+def off(mask, fade):
+    """0 on the grid's mask, 1 beyond `fade` (from, to) metres of it, a smooth S between (the detail and the beds keep off what is built with it)."""
+    return smooth(*fade, distance_transform_edt(~mask) * RES) if mask.any() else np.ones(mask.shape)
+
+
+def detail(t, art):
     """The relief under the skeleton's scale (DESIGN 7.13, the detail of the slopes), added to t['Hc'] once the ways are cut and the houses stand: a swell
     of the ground of about land.DETAIL waves (each a size in metres and a height, one standard deviation of smooth noise), on the gentle ground only (faded
     out from `gentle` degrees of the ground's slope, blurred over a metre): on steeper ground it made new rock, whose cells the beds cut into facets, and
@@ -245,7 +250,7 @@ def detail(t, houses, art):
     smooth at every scale under about 5 m, and the quadtree kept them as large flat squares.
 
     It fades out where the plan holds the ground: in from `way` m (from, to) off the cells of a way (paved, a stair, a square, the quay), `house` m off a
-    house (`houses`: their footprints), `terrace` m off a field of terraces (the treads keep their level), `art` m off an area whose ground a piece of art was
+    house (t['footprint']), `terrace` m off a field of terraces (the treads keep their level), `art` m off an area whose ground a piece of art was
     modelled on (`art`: for points (n, 2), whether they lie in one), `under` m off a way underground (the ground over the tunnel), and over `shore` m of
     height at the coast. So every way, square and house keeps its height; the finds are placed on the ground afterwards."""
     d = L.DETAIL
@@ -256,14 +261,9 @@ def detail(t, houses, art):
         w = gaussian_filter(rng.standard_normal(H.shape), size / RES)
         field += w / w.std() * height
 
-    def off(mask, fade):
-        """0 on the mask, 1 beyond `fade` (from, to) metres of it, a smooth S between."""
-        return smooth(*fade, distance_transform_edt(~mask) * RES) if mask.any() else np.ones(H.shape)
-
     from shapely.ops import unary_union
-    footprints = unary_union(houses)
     under = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways'] if w.get('underground')])
-    weight = (off(t['lane'] | t['quay'], d['way']) * off(contains_xy(footprints, GX, GY), d['house']) * off(t['terraced'], d['terrace']) *
+    weight = (off(t['lane'] | t['quay'], d['way']) * off(t['footprint'], d['house']) * off(t['terraced'], d['terrace']) *
               off(art(np.stack([GX.ravel(), GY.ravel()], 1)).reshape(H.shape), d['art']) * off(contains_xy(under, GX, GY), d['under']) *
               smooth(*d['shore'], H) * t['land'] * (1.0 - smooth(*d['gentle'], slope_of(gaussian_filter(H, 1.0 / RES)))))
     H += field * weight

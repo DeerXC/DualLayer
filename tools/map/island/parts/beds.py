@@ -181,22 +181,24 @@ def normal(p, H):
     return n / np.linalg.norm(n, axis=1, keepdims=True), slope
 
 
-def push(p, lev, outline, H):
+def push(p, lev, outline, H, clear=None):
     """How far each point p (n, 3) of the drawn rock moves: (n, 3) the offsets, along the ground's normal by the push of its level, grown in from the rock's
-    outline (`outline`: the points on it, (n,) bool)."""
+    outline (`outline`: the points on it, (n,) bool) and by `clear` (a grid of 0 to 1: built_clear)."""
     b = L.BEDS
     n, slope = normal(p, H)
     br = breaks()
     d = np.interp(lev, br[:, 0], br[:, 1]) * steep(slope)
+    if clear is not None:
+        d *= at_grid(clear, p[:, 0], p[:, 1])
     if outline.any():
         dist, _ = cKDTree(p[outline]).query(p)
         d *= T.smooth(0.0, b['rim'], dist)
     return n * d[:, None]
 
 
-def bedded(ground, rocky, faces, H, art=None):
+def bedded(ground, rocky, faces, H, art=None, clear=None):
     """The rock as drawn, and the drawn ground that meets it. `ground`: the ground's triangles (n, 3, 3); `rocky`: those the rock draws (a mask); `faces`: the
-    rock faces of the cliffs (m, 3, 3); `art`: for points, whether an area of art draws the rock there itself (left out here). Returns (rock triangles, their
+    rock faces of the cliffs (m, 3, 3); `art`: for points, whether an area of art draws the rock there itself (left out here); `clear`: push. Returns (rock triangles, their
     colours, the ground's other triangles), the ground's triangles that have an edge on the rock's outline split at the rock's points on it, so the two share
     every vertex (no T-junction)."""
     art = (lambda pts: np.zeros(len(pts), bool)) if art is None else art
@@ -211,12 +213,21 @@ def bedded(ground, rocky, faces, H, art=None):
     edge = rim(tris)
     p = tris.reshape(-1, 3)
     on = np.array([k in edge for k in keys(p)])
-    moved = (p + push(p, lev.reshape(-1), on, H)).reshape(-1, 3, 3)
+    moved = (p + push(p, lev.reshape(-1), on, H, clear)).reshape(-1, 3, 3)
     nrm = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     colour = band_colour(lev.mean(1), np.degrees(np.arccos(np.clip(np.abs(nrm[:, 2]) / np.linalg.norm(nrm, axis=1), 0.0, 1.0))))
     keep = np.linalg.norm(np.cross(moved[:, 1] - moved[:, 0], moved[:, 2] - moved[:, 0]), axis=1) > SLIVER
     _u, first = np.unique(np.round(p[on], 5), axis=0, return_index=True)          # each point of the outline once (two a hair apart are one)
     return moved[keep], colour[keep], tee(ground[~rocky].astype(np.float64), p[on][first])
+
+
+def built_clear(t):
+    """A grid of how far the beds may stand out: 0 on a way's cells (paved, a stair, a square, the quay) and a house's, all beyond BEDS `way` and `house` m
+    (from, to) of them. Beds standing out at full beside a way or a wall stood as spikes and slabs at the path's edge, through a plinth and over the
+    hand-made rock of the slipway (the whole-map check, 2026-12-13). Where it is 0 the ground is not drawn as beds at all but by the terrain's shader (island_rock): drawn flat on the plan's
+    surface the beds still showed the ground's cells as plates, where the shader's smooth normals had shown a bank."""
+    b = L.BEDS
+    return T.off(t['lane'] | t['quay'], b['way']) * T.off(t['footprint'], b['house'])
 
 
 def island_rock(t, gv, kinds, art):
@@ -226,8 +237,10 @@ def island_rock(t, gv, kinds, art):
     (world.in_art_ground): the beds leave it out."""
     gv = np.asarray(gv, np.float64)
     rocky = G.drawn_as_rock(kinds, gv)
-    rocky &= art(gv.mean(axis=1)) | (steep(normal(gv.reshape(-1, 3), t['Hc'])[1]).reshape(-1, 3) > 0).any(1)    # gentle rock: ground, drawn by the shader
-    rock, colour, ground = bedded(gv, rocky, np.asarray(t['cliffs']['tris'], np.float64), t['Hc'], art)
+    clear = built_clear(t)
+    p = gv.reshape(-1, 3)
+    rocky &= art(gv.mean(axis=1)) | ((steep(normal(p, t['Hc'])[1]) * at_grid(clear, p[:, 0], p[:, 1])).reshape(-1, 3) > 0).any(1)  # gentle rock and the rock
+    rock, colour, ground = bedded(gv, rocky, np.asarray(t['cliffs']['tris'], np.float64), t['Hc'], art, clear)          # beside a way: ground, by the shader
     keep = np.linalg.norm(np.cross(ground[:, 1] - ground[:, 0], ground[:, 2] - ground[:, 0]), axis=1) > SLIVER      # a fan over points in a line has
     return rocky, rock, colour, ground[keep]                                                                     # some with no area
 
