@@ -15,7 +15,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import dlt                                   # noqa: E402
-from island import land as L, lots, mesh as M, spec, world            # noqa: E402
+from island import lots, mesh as M, spec, world            # noqa: E402
 from island.geo import place, seeded         # noqa: E402
 from island.parts import harbour, houses, q1         # noqa: E402
 from town import art, ROOT, to_game          # noqa: E402
@@ -246,14 +246,13 @@ class ArtTest(unittest.TestCase):
         self.assertAlmostEqual(P.HALL_LANE_Z, float(lane["z"][int(np.argmin(np.hypot(*(lane["p"] - np.array([x, yb])).T)))]), delta=0.002)
 
     def test_art_ground_is_the_plans(self):
-        """The ground the art draws lies on the ground the body walks on (spec.ART ground, DESIGN 7.13): the art's triangles are the plan's gentle ones in the area (the steep ones it draws as rock),
-        every corner within 1 mm, so no foot floats or sinks and no seam opens where the terrain outside meets it."""
+        """The ground the art draws lies on the ground the body walks on (spec.ART ground, DESIGN 7.13): the art's triangles are the plan's gentle ones in the area (those
+        ground.drawn_as_rock picks it draws as rock), every corner within 1 mm, so no foot floats or sinks and no seam opens where the terrain outside meets it."""
         from island import ground as G
         t, _blds = world.build_world()
         gv, _cell = G.triangles(t)
         under = gv[world.in_art_ground(gv.mean(axis=1))]
-        n = np.cross(under[:, 1] - under[:, 0], under[:, 2] - under[:, 0])
-        under = under[np.abs(n[:, 2]) >= np.cos(np.radians(L.CLIFF["edge"])) * np.linalg.norm(n, axis=1)]     # the steep ground is drawn as rock
+        under = under[~G.drawn_as_rock(G.kinds(t), under)]
         drawn = [m for area in spec.ART.values() if area["ground"] for _n, meshes, _ao in art.baked(ROOT / area["baked"]) for m in meshes
                  if m.role == M.ROLE_ID["grass"]]
         tris = np.concatenate([m.positions[m.indices] for m in drawn])

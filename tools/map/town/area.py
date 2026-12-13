@@ -2,7 +2,8 @@
 
 What it holds, from the town that `dlmap build` writes (a dlt.TownFile, so what is exported is what the game loads):
     the triangles whose middle lies in the area, one mesh for each kind and moment ("solid_AB", "terrain_AB", "overlay_A", ...), coloured by their material in A;
-    the ground and the rock faces that the art draws (spec.ART ground), colliders, as meshes of their own ("ground_AB", "rock_AB");
+    the ground and the rock faces that the art draws (spec.ART ground), colliders, as meshes of their own: the gentle ground ("ground_AB"), the ground it
+        draws as rock (island/ground.py drawn_as_rock: "steep_AB") and the rock faces ("rock_AB");
     the ways that pass through it as flat ribbons 3 cm over their line ("way_<name>"), the ground a body walks on;
     a camera at the eye of the first frame, turned as the game turns it ("first_frame").
 
@@ -17,6 +18,7 @@ import struct
 import numpy as np
 
 from dlt import BOTH, COLLIDER, OVERLAY, SOLID, TERRAIN, WATER
+from island import ground as G
 
 KIND_NAMES = {SOLID: "solid", TERRAIN: "terrain", OVERLAY: "overlay", WATER: "water", COLLIDER: "collider"}
 MOMENT_NAMES = {1: "A", 2: "B", BOTH: "AB"}
@@ -129,7 +131,9 @@ def export(town, x0, y0, x1, y1):
     names = [m[0] for m in town.materials]
     ground = np.array([n == "ground" for n in names])[heads[:, 2]]
     rock = np.array([n.startswith("rock ") for n in names])[heads[:, 2]]
-    for own, oname in ((ground, "ground"), (rock, "rock")):              # the ground and the rock faces that the art draws (spec.ART ground): meshes of their own
+    steep = np.zeros(len(tris), bool)                                    # the ground the art draws as rock: by the map of the kinds, in the island's axes
+    steep[ground] = G.drawn_as_rock(town.ground[6][..., 0], tris[ground][:, :, [0, 2, 1]])
+    for own, oname in ((ground & ~steep, "ground"), (steep, "steep"), (rock, "rock")):   # what the art draws (spec.ART ground): meshes of their own
         for moment, mname in MOMENT_NAMES.items():
             pick = inside & own & (heads[:, 1] == COLLIDER) & (heads[:, 0] == moment)
             if pick.any():

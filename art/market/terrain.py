@@ -5,8 +5,13 @@ The ground: the generator's gentle triangles of the area, taken from the blockou
 terrain (town art_ground), so the terrain's shader draws them with the map of the kinds, the paths and the brush edges, as everywhere else; a vertex on the
 area's edge is the same number as its neighbour's outside, so the smooth normals and the colours run on across it. They are the base the art changes.
 
-The rock: the rock faces of the area and its ground steeper than a cliff's edge (land.CLIFF edge, where the map draws rock) cut into beds about 0.9 m deep that dip a little to the east (DESIGN 7.13 strata), each bed pushed out level from the
-face, thin and thick beds in turn, so the cliff reads as stacked limestone with a ledge at every bed, lighter and darker beds; B greyer and darker.
+The rock: the rock faces of the area and the ground it draws as rock (island/ground.py drawn_as_rock: where the map of the kinds draws rock, or steeper
+than a cliff's edge), cut on the planes of the generator's own beds (land.CLIFF bed, dip, seam: DESIGN 7.13 strata, the same lines as its cliffs outside the
+area). Each bed stands out along its face's normal (on a cliff level, a lit ledge on top; on a slope of 30 degrees mostly up, a step) and the seam at its
+foot is set back into the rock. Beds pushed out evenly stay parallel to the face and take the same light (in A's low sun a whole cliff read as one smooth
+plane), so one bed leans back and the next overhangs: side by side they are lit differently. Lighter and darker beds; B greyer and darker. Where the rock
+meets the ground (the edge of the rock's mesh) nothing is pushed, so no bed stands up out of the ground as a plate. Faces of a band that lie in one plane
+are merged first (dissolve), so the beds cost about what the old cut did.
 """
 import json
 import math
@@ -24,12 +29,12 @@ from island import land
 
 ROOT = Path(__file__).resolve().parents[2]
 BLOCKOUT = ROOT / "build" / "art" / "market_blockout.glb"      # tools/harbour.ps1 -Area market writes it before the art is built
-BED = 0.9                          # the depth of a bed of the rock
-DIP = math.radians(4.0)            # the beds fall to the east by this much
-PROUD = (0.04, 0.16, 0.03)         # how far a bed stands out of the plan's face: a thin bed, a thick bed (they alternate), and a little of chance
+CLIFF = land.CLIFF                 # the beds of the generator's cliffs: `bed` m deep, falling `dip` m a metre to the east, a seam `seam` m high at the foot
+PROUD = (0.30, 0.20, 0.04)         # how far a bed stands out of the plan's face at its most: a leaning bed, an overhanging bed (they alternate), and a little of chance
+LEAN = 0.8                         # the share of that lost across the bed: a leaning bed at its top, an overhanging one at its foot, so beds side by side face the light differently
+FLAT = math.radians(4.0)           # faces of one band whose planes differ by less than this are merged before the beds are pushed out
 ROCK = ((0.86, 0.80, 0.68), (0.54, 0.49, 0.42), (0.74, 0.67, 0.55))      # the beds: pale limestone, a dark bed, a warm middle one
-LEDGE = (0.30, 0.28, 0.25)         # the faces between two beds (the ledges' fronts and undersides)
-STEEP = math.cos(math.radians(land.CLIFF["edge"]))     # ground steeper than the edge of a cliff (where the map draws rock) is rock: a normal's z under this
+LEDGE = (0.30, 0.28, 0.25)         # the seams and the faces between two beds (the ledges' fronts and undersides)
 
 
 def blockout_tris(name):
@@ -74,61 +79,74 @@ def from_tris(tris):
     return bm
 
 
-def steep(tris):
-    """Which triangles (n, 3, 3) are steeper than the edge of a cliff."""
-    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
-    return np.abs(n[:, 2]) < STEEP * np.linalg.norm(n, axis=1)
-
-
 def ground():
-    """The gentle ground of the area, as the generator made it: one mesh in both moments, drawn as terrain; the steep ground is the rock's."""
+    """The gentle ground of the area, as the generator made it: one mesh in both moments, drawn as terrain; the rest is the rock's."""
     tris = blockout_tris("ground_AB")
-    tris = tris[~steep(tris)]
     objects("ground", from_tris(tris), [kit.flat("ground_market", (0.5, 0.5, 0.4))], "AB")
     print("terrain: ground %d triangles" % len(tris))
 
 
 def level(c):
-    """The height of a point measured across the beds: the beds' planes are level(c) = k BED, falling to the east by DIP."""
-    return c.z + c.x * math.tan(DIP)
+    """The height of a point measured across the beds, as the generator's cliffs measure it (parts/cliffs.py): a bed's foot is at level k bed."""
+    return c.z + CLIFF["dip"] * c.x
+
+
+def band(c):
+    """The band a point lies in: (k, True) in the seam at the foot of bed k, (k, False) in the bed above it."""
+    k = math.floor(level(c) / CLIFF["bed"])
+    return k, level(c) - k * CLIFF["bed"] < CLIFF["seam"]
+
+
+def key(c):
+    """A point to the 0.1 mm, to know a vertex again after the extrusion has copied it."""
+    return (round(c.x, 4), round(c.y, 4), round(c.z, 4))
+
+
+def profile(k, c):
+    """The share of its most by which bed k stands out at point c: an even bed leans back (all at its foot, 1 - LEAN at its top), an odd bed overhangs."""
+    t = min(1.0, max(0.0, (level(c) - k * CLIFF["bed"] - CLIFF["seam"]) / (CLIFF["bed"] - CLIFF["seam"])))     # 0 at the bed's foot, 1 at its top
+    return 1.0 - LEAN * (t if k % 2 == 0 else 1.0 - t)
 
 
 def rock(moment):
-    """The rock faces of the area in one moment: cut on the beds' planes, each bed's faces pushed out along their normal by the bed's own amount, the
-    sides that the push opens between two beds left as the ledges."""
-    g = blockout_tris("ground_AB")
-    tris = np.concatenate([blockout_tris("rock_AB"), g[steep(g)]])                 # the rock faces and the steep ground
+    """The rock faces of the area in one moment: cut on the planes of the beds and of their seams, each band's faces pushed out along their normal (a bed
+    by its own amount, a seam back into the rock), the sides that the push opens between two bands left as the ledges."""
+    tris = np.concatenate([blockout_tris("rock_AB"), blockout_tris("steep_AB")])
     bm = from_tris(tris)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    beds = 0
-    if bm.verts:
-        lo, hi = min(level(v.co) for v in bm.verts), max(level(v.co) for v in bm.verts)
-        no = Vector((math.sin(DIP), 0.0, math.cos(DIP)))                         # the normal of z + x tan(dip) = k BED
-        for k in range(int(math.floor(lo / BED)) + 1, int(math.floor(hi / BED)) + 1):
-            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=Vector((0.0, 0.0, k * BED)), plane_no=no, dist=1e-4)
-        by_bed = {}
-        for f in bm.faces:
-            by_bed.setdefault(int(math.floor(level(f.calc_center_median()) / BED)), []).append(f)
-        rng = random.Random(107)
-        for k, faces in sorted(by_bed.items()):
-            proud = PROUD[k % 2] + rng.uniform(0.0, PROUD[2])
-            region = bmesh.ops.extrude_face_region(bm, geom=faces)
-            tops = [e for e in region["geom"] if isinstance(e, bmesh.types.BMFace)]
-            push = {}
-            for f in tops:
-                for v in f.verts:
-                    push[v] = push.get(v, Vector()) + f.normal * f.calc_area()
-            for v, n in push.items():
-                n = Vector((n.x, n.y, 0.0))                                         # out level: a bed's top shows as a lit ledge, its foot as a shade
-                if n.length > 1e-9:
-                    v.co += n.normalized() * proud
-            for f in tops:
-                f.material_index = 1 + k % len(ROCK)                               # the sides the extrusion made keep index 0: the ledges
-        beds = len(by_bed)
+    no = Vector((CLIFF["dip"], 0.0, 1.0)).normalized()                            # the normal of the planes z + dip x = constant
+    lo, hi = min(level(v.co) for v in bm.verts), max(level(v.co) for v in bm.verts)
+    for k in range(int(math.floor(lo / CLIFF["bed"])), int(math.floor(hi / CLIFF["bed"])) + 1):
+        for z in (k * CLIFF["bed"], k * CLIFF["bed"] + CLIFF["seam"]):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=Vector((0.0, 0.0, z)), plane_no=no, dist=1e-4)
+    for f in bm.faces:                                                            # a seam and the beds on both sides of it differ, so no merge crosses a band
+        k, seam = band(f.calc_center_median())
+        f.material_index = 0 if seam else 1 + k % len(ROCK)
+    bmesh.ops.dissolve_limit(bm, angle_limit=FLAT, use_dissolve_boundaries=False, verts=bm.verts[:], edges=bm.edges[:], delimit={"MATERIAL"})
+    rim = {key(v.co) for e in bm.edges if e.is_boundary for v in e.verts}     # where the rock meets the ground: stays on the plan's face
+    bands = {}
+    for f in bm.faces:
+        bands.setdefault(band(f.calc_center_median()), []).append(f)
+    rng = random.Random(107)
+    for (k, seam), faces in sorted(bands.items()):
+        most = PROUD[k % 2] + rng.uniform(0.0, PROUD[2])
+        for f in faces:
+            f.material_index = 0                                                  # the sides the extrusion makes copy it: the ledges
+        region = bmesh.ops.extrude_face_region(bm, geom=faces)
+        tops = [e for e in region["geom"] if isinstance(e, bmesh.types.BMFace)]
+        push = {}
+        for f in tops:
+            for v in f.verts:
+                push[v] = push.get(v, Vector()) + f.normal * f.calc_area()
+        for v, n in push.items():
+            if n.length > 1e-9 and key(v.co) not in rim:
+                v.co += n.normalized() * (-CLIFF["recess"] if seam else most * profile(k, v.co))   # on a cliff out level, on a slope mostly up (a step)
+        for f in tops:
+            f.material_index = 0 if seam else 1 + k % len(ROCK)
     mats = [kit.flat("rock_ledge_" + moment, LEDGE if moment == "A" else kit.faded(LEDGE))]
     mats += [kit.flat("rock_bed%d_%s" % (k, moment), c if moment == "A" else kit.faded(c)) for k, c in enumerate(ROCK)]
     objects("rock_" + moment, bm, mats, moment)
-    print("terrain: rock %s %d triangles, %d beds" % (moment, len(tris), beds))
+    print("terrain: rock %s %d triangles of the plan, %d bands" % (moment, len(tris), len(bands)))
 
 
 def build_ground():
