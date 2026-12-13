@@ -6,11 +6,13 @@ plan is newer than it, the piece in Blender, then the town file and the checks t
     .\tools\harbour.ps1 -Only office            # bake: the piece into art/harbour_baked, the town file, dlmap check and the harbour's tests
     .\tools\harbour.ps1 -Only office -Shots     # the bake, then the piece as the game shows it in A and B (tools/shots.py: build/art/office/shots.jpg)
     .\tools\harbour.ps1 -Checks                 # no Blender: the town file, dlmap check and the harbour's tests (after a change of the plan)
+    .\tools\harbour.ps1 -Area market -Only stall_w -Shots   # a piece of another area of spec.ART: art/AREA/look.py into art/AREA_baked
 
 Each step prints one line; the first failure stops the rest and sets the exit code. The steps are the same commands a person would type, so a failed
 one can be run again on its own. A piece is judged in the game's picture, never in Blender (DESIGN 6.9): the game draws only baked pieces, so -Shots bakes.
 #>
 param(
+    [string]$Area = "harbour",
     [string[]]$Only = @(),
     [switch]$Preview,
     [switch]$Checks,
@@ -37,12 +39,12 @@ function Step([string]$name, [scriptblock]$run)
 if (-not $Checks) {
     if ($Only.Count -eq 0) { throw "harbour.ps1: name the piece (-Only office), or run -Checks" }
     # the blockout is what the piece is modelled over: export it again when any file of the plan is newer than it
-    $blockout = Join-Path $root "build/art/harbour_blockout.glb"
+    $blockout = Join-Path $root "build/art/${Area}_blockout.glb"
     $newest = Get-ChildItem tools/map -Recurse -Filter *.py | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not (Test-Path $blockout) -or (Get-Item $blockout).LastWriteTime -lt $newest.LastWriteTime) {
-        Step "blockout (the plan changed: $($newest.Name))" { python tools/dlmap.py export-area harbour }
+        Step "blockout (the plan changed: $($newest.Name))" { python tools/dlmap.py export-area $Area }
     }
-    $blenderArgs = @{ Only = $Only }
+    $blenderArgs = @{ Area = $Area; Only = $Only }
     if ($Preview) { $blenderArgs.Preview = $true }
     Step ("Blender " + ($(if ($Preview) { "preview" } else { "bake" })) + " of " + ($Only -join ",")) { & "$PSScriptRoot\blender.ps1" @blenderArgs }
     if ($Preview) {
