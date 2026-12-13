@@ -112,6 +112,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **A lost device recovers again: every GPU object of the renderer is released before the device is made again, Draw puts back the ground's slots t7 and b6, a failed resize makes the device again; the game check presses F9 (`--reset-key`)** (2026-12-13, ARCHITECTURE Device recovery, `tools/check.ps1`)
 - **The ink-line pass removed: its shaders, settings, pass, timer slot and tests; the depth view stays for the halos and the rain; the pictures equal pixel for pixel** (2026-12-13, DESIGN 6.10)
 - **Faster checks: `dlmap check` 38 s to 10 s (a sorted search for what floats), the logic tests side by side 290 s to 156 s; dead renderer paths, themes and map keys removed; TownSession, Town.h and Player.h split by job** (2026-12-13, docs/ARCHITECTURE.md, `tests/run_tests.ps1`)
+- **The lighthouse in grey weathered stone, so it reads unlit at night from the first frame** (2026-12-13, DESIGN 6.3, `tools/map/island/parts/lighthouse.py`)
 
 ## m1-models (done, 2026-11-17)
 

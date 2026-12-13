@@ -12,7 +12,7 @@ from .. import spec
 from ..mesh import P
 from .blocks import prism_along, tone
 
-STONE = (0.88, 0.84, 0.76)
+STONE = (0.58, 0.56, 0.52)   # grey weathered stone: a white tower glowed against the night sky (DESIGN 6.3)
 BAND = (0.78, 0.40, 0.30)
 N = 18                       # sides of the tower (one side is the door: 1.46 m)
 

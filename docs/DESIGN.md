@@ -203,7 +203,7 @@ Stone in uneven courses, pale raw timber and black tarred timber, lime wash, ter
 ### 6.3 Light, sky and distance
 
 - Sun (A) and moon (B) cast shadows; lamps are point lights without shadows. Shadows take the sky's colour, never black: the shade is lit by the zenith of the sky as it is drawn, a part of its colour and brightness (6.10 step 3), so a change of the sky changes the shade with it.
-- The dark lighthouse is the one unlit lamp of A.
+- The dark lighthouse is the one unlit lamp of A. Its tower is grey weathered stone: a white one read pale, nearly lit, against the night sky of the first frame (chosen on a sheet of three stones, 2026-12-13).
 - The route and every interaction read in moonlight alone (a ground in shade in B at about L* 19). **Gold means use.**
 - One sky shader: bands of colour; a thin high layer of painted cloud; soft flat banks round the horizon with a billowing top, shaped by noise and lit softly from a bright top to a shaded foot with a rim toward the light (gold in A, silver in B), a far bank pale in the haze and a near one over it; in B the stars, a rare falling star and the Milky Way, a clumped band with a lane of dust (a small island has no town glow; the moon that would pale it is kept for reading the ground, a licence taken on purpose). Haze tints toward the light.
 
