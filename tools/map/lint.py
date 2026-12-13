@@ -7,7 +7,7 @@
     unused constant  a name assigned at the top of a file that no file reads
     unused local     a plain assignment inside a function whose name is never read there, or a tuple assignment none of whose names is read (a name that begins with _ is meant to be unused)
     dead branch      `if False:`, `if True:`, `x if False else y`, `x if True else y`
-    twin             the same name defined at the top of two files (a `run` is the entry of its file and may repeat)
+    twin             the same name defined at the top of two files (a `run` or a `main` is the entry of its file and may repeat)
 """
 import ast
 import collections
@@ -15,7 +15,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ENTRIES = ("run",)                  # the entry of a module (carve, checks, sight, plan), called from outside the tool too
+ENTRIES = ("run", "main")          # the entry of a module (carve, checks, sight, plan), called from outside the tool too, and of a script (dlmap, shots)
 
 
 def _files(paths):

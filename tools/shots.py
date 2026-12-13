@@ -2,6 +2,7 @@
 view of the piece in both moments, and the pictures are laid out as one sheet, a row for each view, A on the left and B on the right.
 
     python tools/shots.py hut                              # the views of spec.ART ... views["hut"]
+    python tools/shots.py terrain                          # a study of the whole map (spec.STUDY_VIEWS)
     python tools/shots.py hut --start -21 2.6 -27 -0.98    # one view from this start instead (feet x, height, island y, yaw, [pitch])
 
 The pictures and the sheet go to build/art/PIECE/ (shot_VIEW_A.png, shot_VIEW_B.png, shots.jpg). The exe draws data/town.dlt, so the piece is baked
@@ -26,11 +27,14 @@ from island import spec  # noqa: E402
 
 
 def views_of(piece):
-    """[(name, start)] of a piece from spec.ART; a start is the numbers of --start, empty for the town's own first frame."""
+    """[(name, start)] of a piece from spec.ART, or of a study of the whole map from spec.STUDY_VIEWS; a start is the numbers of --start, empty for
+    the town's own first frame."""
     for area in spec.ART.values():
         if piece in area.get("views", {}):
             return list(area["views"][piece])
-    raise SystemExit("shots: %s has no views in spec.ART (give --start)" % piece)
+    if piece in spec.STUDY_VIEWS:
+        return list(spec.STUDY_VIEWS[piece])
+    raise SystemExit("shots: %s has no views in spec.ART or spec.STUDY_VIEWS (give --start)" % piece)
 
 
 def game_shots(jobs, listing):

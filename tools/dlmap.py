@@ -31,7 +31,7 @@ TOWN_SOURCE = os.path.join(REPO, "data", "town.source")     # the hash of the pl
 # Neither file is in git: the town is built from the plan (it is to the plan what an exe is to the source). A fresh clone runs
 # `python tools/dlmap.py build` once (tools/check.ps1 does it when the town is missing or older than the plan).
 TOWN_DIRS = ("", "island", os.path.join("island", "parts"), os.path.join("island", "solids"), "town")      # the folders of the tool whose files decide what the town is
-LINTED = [os.path.join(MAP, d) for d in TOWN_DIRS] + [os.path.join(MAP, "preview"), os.path.join(MAP, "plan"), os.path.join(TOOLS, "dlmap.py")]
+LINTED = [os.path.join(MAP, d) for d in TOWN_DIRS] + [os.path.join(MAP, "preview"), os.path.join(MAP, "plan"), os.path.join(TOOLS, "dlmap.py"), os.path.join(TOOLS, "shots.py")]   # shots.py reads the views of the spec
 sys.path.insert(0, MAP)
 
 import lint as lint_  # noqa: E402

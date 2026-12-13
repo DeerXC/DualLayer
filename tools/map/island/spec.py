@@ -185,6 +185,18 @@ MARKET_VIEWS = (('arrival', (15.0, 8.6, -9.0, 0.0, 0.05)), ('hall', (17.0, 2.0, 
                 ('west_steps', (-7.4, 11.2, -4.8, 1.45, -0.15)), ('east', (25.0, 8.6, -8.4, 1.4, 0.05)), ('fallen', (3.5, 8.6, -8.0, -0.6, 0.05)),
                 ('orchard', (34.6, 7.5, -9.0, 0.6, 0.1)))
 QUAY_VIEWS = (('west', (-10.0, 1.0, -26.0, -0.35, 0.25)), ('middle', (8.0, 1.0, -25.0, 0.45, 0.2)), ('east', (34.0, 1.0, -27.0, 0.5, 0.2)), ('first', ()))
+# the ground of the whole island (DESIGN 7.13), looked at from its ways: each stands on a way, and the rock that no cliff covers, the cliffs and the earth ways
+# lie 15 to 35 m ahead (a third-person camera shows a high thing from a distance, not by looking up). The olive path up its terraces; the mule road west to
+# its hairpin; the lighthouse road at its first bend, the crag on the right; the keeper's path from the road's top, down over the town; the north cliff
+# path from the landing, up the bowl; the north-east cape from the olive path's end; the church headland from the mule road; the west cape from the
+# cave stair; the hill from the east shore (from the pier's end the quay row hides it); the market's slopes from the orchard (from the square or the
+# head of the steps of the sheds a house or the hall fills the frame)
+TERRAIN_VIEWS = (('olive', (39.0, 12.4, 5.6, 0.95, 0.0)), ('mule', (-22.0, 11.1, -11.6, -1.47, 0.05)), ('lightroad', (-3.0, 19.2, 6.5, -1.06, 0.1)),
+                 ('keeper', (8.5, 38.6, 19.5, -2.94, -0.3)), ('cliffpath', (6.0, 3.1, 50.0, 2.7, 0.2)), ('cape_ne', (37.6, 13.5, 20.0, 1.1, -0.1)),
+                 ('headland', (-30.0, 14.3, -12.0, -0.96, 0.15)), ('cape_w', (-54.0, 16.8, -3.0, -1.45, -0.1)), ('shore_e', (52.5, 4.2, -5.5, -0.9, 0.2)),
+                 ('market', (34.6, 7.7, -9.0, -0.3, 0.15)))
+# views that belong to no piece of art (tools/shots.py NAME): a study of the whole map
+STUDY_VIEWS = dict(terrain=TERRAIN_VIEWS)
 # The pieces of hand-made art (docs/ARCHITECTURE.md, Hand-made art) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
 # the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws
