@@ -143,7 +143,11 @@ def objects(t, blds, moment, sh):
     roofs.loft(m, shed, moment, np.random.default_rng(31))
     roofs.net_poles(m, shed, moment, np.random.default_rng(32))
     prepare.olive_steps(m)
-    roofs.orchard(m, np.random.default_rng(32))
+    if 'orchard' in art_replaces('pieces'):
+        with m.collider():
+            roofs.orchard(m, np.random.default_rng(32))
+    else:
+        roofs.orchard(m, np.random.default_rng(32))
     if moment == 'A':
         roofs.crate_ladder(m, tagged['shed2'], np.random.default_rng(33))
         roofs.net_rack(m, shed, np.random.default_rng(33))
