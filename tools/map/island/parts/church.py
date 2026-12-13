@@ -16,22 +16,25 @@ import numpy as np
 from .. import spec
 from ..mesh import P
 from . import tower
-from .blocks import tone
+from ..solids import church as CH
+from .blocks import emit_block, tone
 
 STONE = tuple(np.array(P['stone']) * 0.92)
 TIMBER = tuple(np.array(P['wood']) * 0.85)
 PALE = (0.80, 0.74, 0.62)
 
 
-def church_static(mesh, t, blds, moment):
-    """The porch, the steps (or their stubs), the tower inside."""
+def porch(mesh, moment):
+    """The porch (solids/church.py) and the fair's steps up to its roof (A), or their stubs (B). Under the hand-made art (spec.ART church pieces
+    'porch') it is the art's collider."""
     p = spec.PORCH
-    z0 = 24.6
+    z0 = CH.PORCH_FOOT
     top = p['roof_top']
     with mesh.part('stone'):
-        for (cx, cy) in ((p['x0'] + 0.45, p['y0'] + 0.45), (p['x1'] - 0.45, p['y0'] + 0.45), (p['x0'] + 0.45, p['y1'] - 0.45), (p['x1'] - 0.45, p['y1'] - 0.45)):     # four columns (the wall of the church is the fifth side)
-            mesh.box((cx, cy, 0.5 * (z0 - 0.4 + top - p['roof_thick'])), (p['pier'], p['pier'], top - p['roof_thick'] - z0 + 0.4), 0.0, STONE)
-        mesh.box((0.5 * (p['x0'] - 0.2 + p['x1']), 0.5 * (p['y0'] + p['y1']), top - p['roof_thick'] / 2), (p['x1'] - p['x0'] + 0.2, p['y1'] - p['y0'], p['roof_thick']), 0.0, STONE, tone(P['stone'], 1.05))
+        for bl in CH.porch_piers():                                                    # four piers (the wall of the church is the fifth side)
+            emit_block(mesh, bl, STONE)
+        r = CH.porch_roof()
+        mesh.box((0.5 * (r.x0 + r.x1), 0.5 * (r.y0 + r.y1), 0.5 * (r.z0 + r.z1)), (r.x1 - r.x0, r.y1 - r.y0, r.z1 - r.z0), 0.0, STONE, tone(P['stone'], 1.05))
     s = spec.PORCH_STEPS
     if moment == 'A':
         with mesh.part('wood'):
@@ -49,6 +52,10 @@ def church_static(mesh, t, blds, moment):
                 y = s['y0'] + (s['y1'] - s['y0']) * (k + 0.5) / 4
                 for sx in (-0.6, 0.6):
                     mesh.cyl((s['x'] + sx, y), 0.09, 0.08, s['z0'] - 0.2, s['z0'] + 0.3, PALE, n=6)
+
+
+def church_static(mesh, t, blds, moment):
+    """Inside the bell tower: its floor, its stair, its belfry and its bell (parts/tower.py)."""
     b = next(x for x in blds if x['kind'] == 'tower')
     tower.floor(mesh, b)
     tower.stair(mesh, b)

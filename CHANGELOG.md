@@ -129,6 +129,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The market hall's solids in `island/solids/hall.py` (the town byte for byte as before), and its upper hall as the fair committee's room: cupboard of ledgers, trestle of bunting, bench under the notices (colliders), A and B; the gables closed inside** (2026-12-14, DESIGN 6.12, `art/market/hall.py` room)
 - **The keeper's cottage on the summit by hand (new art area `summit`): its solids in `island/solids/cottage.py` (colliders), the child's room with the chalk map, A and B; in B the south slope fallen inside, the gables standing; the loft and the cottage at a coarser occlusion texel, the town's map back to 4096.** 2026-12-14, DESIGN 6.12, 8.5
 - **The lighthouse by hand over the generator's tower (its collider): stone courses, the red band, corbels, oak treads with a rope rail, the lamp room's lens and lectern, a copper roof; in B rust, broken panes, the door fallen, gulls on the gallery.** 2026-12-14, DESIGN 6.12, 14
+- **The church and its porch by hand (new art area `church`): the nave's walls and the porch in `island/solids/church.py` (the town byte for byte as before), lancets, the rose, a painted niche and trusses inside; A garlands, B candles in the windows and a lamp by the door.** 2026-12-14, DESIGN 6.12
 
 ## m1-models (done, 2026-11-17)
 

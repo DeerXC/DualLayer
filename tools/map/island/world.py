@@ -151,6 +151,11 @@ def objects(t, blds, moment, sh):
             else:
                 procida.lane_arch(m, a)
     q2.portal_static(m, t, moment)
+    if 'porch' in art_replaces('pieces'):
+        with m.collider():
+            church.porch(m, moment)
+    else:
+        church.porch(m, moment)
     church.church_static(m, t, blds, moment)
     underground.tunnel(m, t, moment)
     underground.crypt(m, t, moment)

@@ -9,7 +9,8 @@ from .. import land, terrain as T
 from ..geo import frame
 from .. import spec
 from ..mesh import P, plaster
-from .blocks import tone
+from ..solids import church as CH
+from .blocks import emit_block, tone
 from . import procida
 from .tower import tower_shell
 
@@ -148,22 +149,12 @@ def church_walls(mesh, faces, moment, pad):
 
 
 def church_shell(mesh, b, zbot, eave, col):
-    """The walls of the church with the door in the wall that faces the square, and a floor: the nave is a room (the way `church_in`)."""
-    (cx, cy), w, d = b['c'], b['w'], b['d']
-    x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - d / 2, cy + d / 2
-    th = spec.CHURCH['wall']
-    da, db, dh = spec.CHURCH_DOOR
-
-    def wall(xa, xb, ya, yb, za, zt):
-        mesh.box((0.5 * (xa + xb), 0.5 * (ya + yb), 0.5 * (za + zt)), (xb - xa, yb - ya, zt - za), 0.0, col)
-    wall(x0, x0 + th, y0, y1, zbot, eave)
-    wall(x0 + th, x1 - th, y0, y0 + th, zbot, eave)
-    wall(x0 + th, x1 - th, y1 - th, y1, zbot, eave)
-    wall(x1 - th, x1, y0, da, zbot, eave)
-    wall(x1 - th, x1, db, y1, zbot, eave)
-    wall(x1 - th, x1, da, db, b['pad'] + dh, eave)
+    """The walls of the church with the door in the wall that faces the square, and a floor: the nave is a room (the way `church_in`); its solids are
+    island/solids/church.py's."""
+    for bl in CH.nave_walls(zbot, b['pad'], eave):
+        emit_block(mesh, bl, col)
     with mesh.part('paving'):
-        mesh.box((cx, cy, b['pad'] + 0.01), (w - 2 * th, d - 2 * th, 0.02), 0.0, (0.70, 0.64, 0.56))
+        emit_block(mesh, CH.nave_floor(b['pad']), (0.70, 0.64, 0.56))
 
 
 def roof_ends(b, ov):
