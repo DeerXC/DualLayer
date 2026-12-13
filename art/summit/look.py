@@ -12,8 +12,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "harbour"))                 # the ki
 sys.path.insert(0, HERE)
 sys.path.append(os.path.join(HERE, "..", "..", "tools", "map"))         # island.spec and island.solids (last: tools/map has a plan of its own)
 import cottage              # noqa: E402
+import lighthouse           # noqa: E402
 
-PIECES = ("cottage",)
+PIECES = ("cottage", "lighthouse")
 
 
 def build_art():
@@ -27,3 +28,4 @@ def build_art():
             if ob not in before:
                 ob["piece"] = name
     piece("cottage", cottage.build)
+    piece("lighthouse", lighthouse.build)

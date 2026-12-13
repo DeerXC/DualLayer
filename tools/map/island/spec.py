@@ -229,14 +229,17 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                        views=dict(stall_w=(('near', (21.5, 8.6, -5.5, 1.2, 0.15)),) + MARKET_VIEWS,
                                   hall=(('upper', (14.0, 16.0, -0.4, 1.42, 0.1)), ('upper_w', (19.5, 16.0, -0.9, -1.0, 0.1)), ('front', (15.0, 8.6, -8.8, 0.0, 0.3))))),
            # the summit (DESIGN 7.2, Q4): the keeper's cottage, then the lighthouse; the art does not draw its ground
-           summit=dict(baked='art/summit_baked', area=(-12.0, 2.0, 14.0, 24.0), ground=False, houses=(), arches=(), flights=(), pieces=('cottage',), bollards=(),
+           summit=dict(baked='art/summit_baked', area=(-12.0, 2.0, 14.0, 24.0), ground=False, houses=(), arches=(), flights=(), pieces=('cottage', 'lighthouse'), bollards=(),
                        lamps=(), views=dict(cottage=(('road', (6.0, 39.0, 15.5, 3.0, -0.25)), ('in', (3.9, 34.8, 9.8, 2.6, 0.3)),
-                                                     ('in_w', (7.3, 34.8, 8.0, -1.29, 0.15))))))
+                                                     ('in_w', (7.3, 34.8, 8.0, -1.29, 0.15))),
+                                      lighthouse=(('road', (9.0, 38.9, 18.0, -1.87, 0.3)), ('ground', (-2.2, 40.0, 12.0, -0.73, 0.45)),
+                                                  ('lamp', (-4.55, 58.4, 15.5, -2.52, 0.1)),
+                                                  ('gallery', (-1.0, 58.4, 14.0, -1.57, 0.15))))))
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 64 MB as R8, 85 MB with its mips on the
 # GPU; the next power of two, four times that, is refused: a coarser texel or a compressed map instead)
-ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06), piece_sides=(256, 4096), side=8192)   # the market's
+ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16), piece_sides=(256, 4096), side=8192)   # the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 4096 a side (the cottage at the harbour's texel took it to 8192, 85 MB)
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping

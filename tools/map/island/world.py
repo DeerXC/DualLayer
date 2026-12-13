@@ -196,7 +196,11 @@ def objects(t, blds, moment, sh):
             landmarks.market_hall(m, np.random.default_rng(4), t, moment)
     else:
         landmarks.market_hall(m, np.random.default_rng(4), t, moment)
-    lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
+    if 'lighthouse' in art_replaces('pieces'):
+        with m.collider():
+            lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
+    else:
+        lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
     if 'cottage' in art_replaces('pieces'):
         with m.collider():
             q4.cottage(m, moment)

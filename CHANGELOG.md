@@ -128,6 +128,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The net loft of P1 by hand: tarred boards on the first shed's roof, nets on hooks, the mending bench and the basket of floats (colliders), the fair's nets across the door in A; in B the nets fallen round Mira's letter, the door half open; boards take the occlusion map; a place on the map** (2026-12-14, DESIGN 8.1, 14, `art/harbour/loft.py`, `island/parts/roofs.py` loft)
 - **The market hall's solids in `island/solids/hall.py` (the town byte for byte as before), and its upper hall as the fair committee's room: cupboard of ledgers, trestle of bunting, bench under the notices (colliders), A and B; the gables closed inside** (2026-12-14, DESIGN 6.12, `art/market/hall.py` room)
 - **The keeper's cottage on the summit by hand (new art area `summit`): its solids in `island/solids/cottage.py` (colliders), the child's room with the chalk map, A and B; in B the south slope fallen inside, the gables standing; the loft and the cottage at a coarser occlusion texel, the town's map back to 4096.** 2026-12-14, DESIGN 6.12, 8.5
+- **The lighthouse by hand over the generator's tower (its collider): stone courses, the red band, corbels, oak treads with a rope rail, the lamp room's lens and lectern, a copper roof; in B rust, broken panes, the door fallen, gulls on the gallery.** 2026-12-14, DESIGN 6.12, 14
 
 ## m1-models (done, 2026-11-17)
 
