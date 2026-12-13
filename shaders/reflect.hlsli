@@ -1,7 +1,7 @@
 // reflect.hlsli - the arithmetic of the reflections in the water (docs/DESIGN.md 6.6): screen-space reflections, and the foam of the shore
 //                 read from the same copy of the depth (ShoreFoam, at the end). The water is drawn
 //                 after everything opaque; before it, the picture and its depth are copied (render/ModelsWater.cpp, CopyForReflection),
-//                 and the water walks its reflected ray through that copy (models.hlsl, MarchReflection). What the ray meets
+//                 and the water walks its reflected ray through that copy (water.hlsli, MarchReflection). What the ray meets
 //                 in the copy is what the water shows; where it meets nothing on the screen, the water keeps its sky.
 // Why:            a second drawing of the town seen from under the water cost too much, and a plane of the sea alone
 //                 (screen-space planar reflections) would not follow waves or water at other heights. A ray from each pixel
@@ -79,7 +79,7 @@ float ShoreFoam(float depth, float wobble, float t)
 }
 
 // ---- The glow on the water (DESIGN 6.6, 6.10): the glitter of the sun or the moon, and the streaks of the lamps.
-// The waves drawn in the normal (models.hlsl SeaWaves) are only the long ones; the water is also covered in ripples far smaller
+// The waves drawn in the normal (water.hlsli SeaWaves) are only the long ones; the water is also covered in ripples far smaller
 // than a pixel. Each tiny facet of them is a mirror tilted a little, and the sun is seen in the water wherever a facet is tilted
 // just so. So the light is not one sharp disc but a band of sparks: GlintPath is how likely a facet here is tilted that way (a
 // slope distribution of the ripples, Beckmann's), GlintSpark lights a hashed cell of the surface with that likelihood. A lamp is

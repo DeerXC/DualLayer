@@ -359,7 +359,7 @@ void TestShadowFit()
 }
 
 // ---- 3b. the shadow chain on a toy scene: the matrix, a depth map drawn by a small software rasteriser, the lookup of
-// shaders/models.hlsl ShadowAt
+// shaders/scenelight.hlsli ShadowAt
 
 struct Tri
 {
@@ -434,7 +434,7 @@ std::vector<float> DrawDepth(const dl::ShadowFit& fit, const std::vector<Tri>& t
     return depth;
 }
 
-/// shaders/models.hlsl ShadowAt for a surface at `pos` with the unit normal `n` and the unit direction to the light
+/// shaders/scenelight.hlsli ShadowAt for a surface at `pos` with the unit normal `n` and the unit direction to the light
 /// `l`: 1 lit, 0 in the shadow (strength 1; 3 x 3 taps of the nearest texel instead of the bilinear comparison: a
 /// little harder than the GPU).
 float ShadowLookup(const dl::ShadowFit& fit, const std::vector<float>& depth, int size, const dl::LightingSettings& set,

@@ -97,7 +97,7 @@ inline void MovingLamps(const Lantern& lantern, const Vec3& hand, std::vector<Po
     out.push_back(l);
 }
 
-/// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/models.hlsl
+/// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/atmosphere.hlsli
 /// HaloPS) for each of the nearest lamps within kHaloReach of `eye`, once for every moment it shines in: A with
 /// `strengthA`, B with `strengthB` (0 or less: none in that moment). Returns the new count.
 inline int AddHalos(const std::vector<PointLight>& fixed, const std::vector<PointLight>& moving, const float eye[3],

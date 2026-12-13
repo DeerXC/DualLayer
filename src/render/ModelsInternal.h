@@ -87,7 +87,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 water;          // x: glints of the sun or moon, y: streaks of the lamps, z: the moon's height for the water (0: the sky's), w: the glitter's spread
 };
 
-// KEEP IN SYNC: cbuffer Ground in shaders/models.hlsl (field for field). Written once when the town is loaded (SetGround).
+// KEEP IN SYNC: cbuffer Ground in shaders/ground.hlsli (field for field). Written once when the town is loaded (SetGround).
 struct GroundConstants
 {
     DirectX::XMFLOAT4 colour[2][kGroundColours]; // [moment][kind] rgb: linear colour; w: unused
@@ -95,7 +95,7 @@ struct GroundConstants
     DirectX::XMFLOAT4 size;                      // nx, nz (texels), the blend across an edge, the size of the brush's noise (metres)
     DirectX::XMFLOAT4 slow;                      // the height where the grass greys from, to, the size of a patch of scrub (metres), its share
 };
-static_assert(sizeof(GroundConstants) == 368, "cbuffer Ground of shaders/models.hlsl is 368 bytes");
+static_assert(sizeof(GroundConstants) == 368, "cbuffer Ground of shaders/ground.hlsli is 368 bytes");
 
 struct ObjectConstants
 {

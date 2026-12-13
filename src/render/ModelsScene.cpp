@@ -454,7 +454,7 @@ ID3D11ShaderResourceView* Models::DepthViewOf(ID3D11Resource* depth)
 }
 
 // The halos (sorted out by DrawOpaque): the glow of each lamp in the air, added over everything. A halo ends its glow at the
-// first surface itself (shaders/models.hlsl HaloPS), so it reads the depth of the picture: the depth cannot be read while
+// first surface itself (shaders/atmosphere.hlsli HaloPS), so it reads the depth of the picture: the depth cannot be read while
 // it is bound for writing, so the picture is bound without it for this pass, and no depth test is needed. Back faces only.
 void Models::DrawHalos(ID3D11DeviceContext* context)
 {

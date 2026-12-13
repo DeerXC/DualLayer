@@ -5,7 +5,7 @@
 //          brushes), read by scene/Town.h, uploaded by render/ModelsMeshes.cpp SetGround: two bytes a texel, the number
 //          of its kind and how far noise may move an edge there (its brush, in centimetres: the smallest of the kinds near
 //          it), and for each kind a colour in A and in B.
-// Drawn:   shaders/models.hlsl GroundAlbedo reads the four texels round a point (Load: a kind is a number, and the mean of
+// Drawn:   shaders/ground.hlsli GroundAlbedo reads the four texels round a point (Load: a kind is a number, and the mean of
 //          two numbers is a third kind, so the texture is never filtered) at a point moved by noise as far as the brush
 //          there, weighs each kind as a bilinear filter would, and cuts a crisp line where the two heaviest kinds weigh
 //          the same: the colour no longer depends on the mesh.

@@ -15,7 +15,7 @@
 // Stars:      a grid of cells on the ray; a cell holds a star or not by a hash, at a place and a brightness of its own hash; it twinkles.
 // Falling:    the time is cut into periods; a period holds a falling star or not by a hash, with its own start and way across the sky.
 // Pure:       every function takes what it needs (the time, the size of a pixel on the sphere of rays): tests/test_style.cpp runs them as C++
-//             through tests/hlsl_shim.h. The registers are read in shaders/models.hlsl (AtmosphereColour).
+//             through tests/hlsl_shim.h. The registers are read in shaders/atmosphere.hlsli (AtmosphereColour).
 // Needs:      shaders/lighting.hlsli first (CloudNoise).
 #ifndef DL_SKY_HLSLI
 #define DL_SKY_HLSLI

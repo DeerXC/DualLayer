@@ -45,7 +45,7 @@ cbuffer Frame : register(b0)
     float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
     float4 styleMore;       // x: the extra fog of the far distance, y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky
-    float4 seaParams;       // x: the waves of the sea (models.hlsl SeaWaves: 0 a mirror, 1 the long swell of A), y: the streaks of the
+    float4 seaParams;       // x: the waves of the sea (water.hlsli SeaWaves: 0 a mirror, 1 the long swell of A), y: the streaks of the
                             // lamps on wet stone ([lighting] wet_lamps; 0 in A, which is dry), zw: unused
     float4 styleToon;       // x, y: the cosines of the two steps of the sun, z: the part of the sun between them, w: the rim of the city ([lighting] toon_low ..)
     float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun), y: the rim of a character
@@ -57,7 +57,7 @@ cbuffer Frame : register(b0)
     float4 contactShape;    // x: its strength, y: its soft edge, z: its stretch away from the sun, w: the height it fades over ([lighting] character_contact_*)
     float4 gradeMoment;     // x: the moment whose grade the last pass gives what is drawn now (0 A, 1 B), written to alpha (shaders/post.hlsl); yzw: unused
     float4 waterGlow;       // x: the glints of the sun or the moon on the water, y: the streaks of the lamps on it, z: the height of the moon for the
-                            // water, a sine (0: the sky's own), w: the spread of the glitter, a slope variance ([lighting] glint_a .., models.hlsl WaterPS)
+                            // water, a sine (0: the sky's own), w: the spread of the glitter, a slope variance ([lighting] glint_a .., water.hlsli WaterPS)
 };
 
 cbuffer Lamps : register(b2)

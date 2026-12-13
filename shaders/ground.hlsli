@@ -1,0 +1,108 @@
+// ground.hlsli - the colour of the terrain from the map of the kinds of ground (docs/DESIGN.md 7.13): cbuffer Ground (b6) and the
+//                map (t7) that render/ModelsMeshes.cpp SetGround writes (render/GroundMap.h), read four texels at a time (GroundAround)
+//                and moved by a brush of noise (GroundAlbedo). Part of shaders/models.hlsl, which includes it; PSMain calls
+//                GroundAlbedo for the terrain (knobs.x -1, scene/SceneData.h kMatGround).
+// KEEP IN SYNC:  cbuffer Ground with struct GroundConstants in src/render/ModelsInternal.h (field for field, 368 bytes).
+// Needs:         shaders/lighting.hlsli (CloudNoise) and shaders/frame.hlsli (gradeMoment) first.
+#ifndef DL_GROUND_HLSLI
+#define DL_GROUND_HLSLI
+
+cbuffer Ground : register(b6)
+{
+    float4 groundColour[20]; // [moment * 10 + kind]: rgb the linear colour (the 8 kinds, then the grass high and the scrub); w unused
+    float4 groundPlace;      // x0, z0 of the map, 1 / texel, texel (metres)
+    float4 groundSize;       // nx, nz (texels), the width of the blend across an edge, the size of the lumps of the brush's noise (metres)
+    float4 groundSlow;       // the height where the grass greys from, to, the size of a patch of scrub (metres), its share
+};
+Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the brush may move an edge there (centimetres)
+
+#define GROUND_KINDS 8
+#define GROUND_GRASS 0
+#define GROUND_GRASS_HIGH 8
+#define GROUND_SCRUB 9
+
+// The texel (i, j) of the map (row 0 the south row), clamped to the map.
+uint2 GroundTexel(int2 ij)
+{
+    return groundMap.Load(int3(clamp(ij, int2(0, 0), int2(groundSize.xy) - 1), 0));
+}
+
+// The four texels round the point p (x, z), each with its bilinear weight: the brush there in metres (their weighted mean),
+// and the two kinds that weigh most, with their weights. The kinds are weighed one by one instead of filtering the texture:
+// the mean of kind 2 and kind 4 would be kind 3, which is not there.
+void GroundAround(float2 p, out float brush, out uint first, out float firstWeight, out uint second, out float secondWeight)
+{
+    const float2 t = (p - groundPlace.xy) * groundPlace.z - 0.5; // in texels, 0 at the centre of the first
+    const int2 i = (int2)floor(t);
+    const float2 f = t - floor(t);
+    const uint2 texel[4] = {GroundTexel(i), GroundTexel(i + int2(1, 0)), GroundTexel(i + int2(0, 1)), GroundTexel(i + int2(1, 1))};
+    const float w[4] = {(1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y};
+    float weight[GROUND_KINDS] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    brush = 0.0;
+    [unroll] for (int k = 0; k < 4; ++k)
+    {
+        weight[texel[k].x] += w[k];
+        brush += w[k] * 0.01 * (float)texel[k].y;
+    }
+    first = 0;
+    firstWeight = -1.0;
+    second = 0;
+    secondWeight = -1.0;
+    [unroll] for (uint n = 0; n < GROUND_KINDS; ++n)
+    {
+        if (weight[n] > firstWeight)
+        {
+            second = first;
+            secondWeight = firstWeight;
+            first = n;
+            firstWeight = weight[n];
+        }
+        else if (weight[n] > secondWeight)
+        {
+            second = n;
+            secondWeight = weight[n];
+        }
+    }
+}
+
+// The colour of a kind at a point in `moment` (0 A, 1 B). Only the grass changes, and slowly: warm low and greyer high (by
+// the height), with patches of scrub of about 10 m; nothing changes from cell to cell.
+float3 GroundKindColour(uint kind, float3 position, uint moment)
+{
+    const uint base = moment * 10;
+    float3 colour = groundColour[base + kind].rgb;
+    if (kind == GROUND_GRASS)
+    {
+        colour = lerp(colour, groundColour[base + GROUND_GRASS_HIGH].rgb, smoothstep(groundSlow.x, groundSlow.y, position.y));
+        const float2 s = position.xz / groundSlow.z;
+        const float patch = 0.65 * CloudNoise(s.x, s.y) + 0.35 * CloudNoise(s.x * 2.0 + 17.0, s.y * 2.0 + 31.0);
+        colour = lerp(colour, groundColour[base + GROUND_SCRUB].rgb, smoothstep(0.3, 0.7, patch) * groundSlow.w);
+    }
+    return colour;
+}
+
+// The colour of the ground at a point (DESIGN 7.13, edges like a brush): the point is moved by smooth noise in world space,
+// as far as the brush there, and the map is read where it lands; the edge is where the two heaviest kinds weigh the same,
+// a crisp blend `groundSize.z` wide (or a pixel, `pixel` metres, when that is wider: no stair-step of pixels).
+float3 GroundAlbedo(float3 position, float pixel)
+{
+    const uint moment = gradeMoment.x > 0.5 ? 1 : 0;
+    float brush;
+    uint first, second;
+    float firstWeight, secondWeight;
+    GroundAround(position.xz, brush, first, firstWeight, second, secondWeight);
+    // two sizes of lumps, the second a third of the first and half as strong: -1 .. 1 on each axis
+    const float2 n = position.xz / groundSize.w;
+    const float2 wobble = float2(CloudNoise(n.x, n.y) + 0.5 * CloudNoise(n.x * 3.0 + 5.2, n.y * 3.0 + 1.3),
+                                 CloudNoise(n.x + 41.7, n.y + 12.9) + 0.5 * CloudNoise(n.x * 3.0 + 23.1, n.y * 3.0 + 7.7)) /
+                              1.5 * 2.0 - 1.0;
+    float unused;
+    GroundAround(position.xz + wobble * brush, unused, first, firstWeight, second, secondWeight);
+    // across a straight edge the difference of the two weights grows by 2 over one texel, so half of it times the texel is
+    // the distance to the edge in metres (0 on it)
+    const float distance = 0.5 * (firstWeight - secondWeight) * groundPlace.w;
+    const float t = saturate(0.5 + distance / max(groundSize.z, pixel));
+    return lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
+}
+
+#endif

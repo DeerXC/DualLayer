@@ -1,0 +1,178 @@
+// atmosphere.hlsli - the air between the eye and a surface, and the sky behind it: the low mist (LowMist), the light shafts (a march
+//                    through the shadow map: LightShafts), the colour of the sky on a ray (SkyGradient, AtmosphereColour, SkyContent,
+//                    which the sky and the sea read), the fog (SceneFog), the glow of a lit lamp in the air (HaloPS) and all of it
+//                    over a shaded point (ThroughAir). The clouds and the stars themselves are in shaders/sky.hlsli. Part of
+//                    shaders/models.hlsl, which includes it after cbuffer Object, struct VSOut and the depth of the picture (t4,
+//                    SceneDepthAt): HaloPS reads them.
+// Needs:             shaders/lighting.hlsli, rain.hlsli, frame.hlsli, sky.hlsli, reflect.hlsli and scenelight.hlsli (Style) first.
+#ifndef DL_ATMOSPHERE_HLSLI
+#define DL_ATMOSPHERE_HLSLI
+
+float LowMist(float y)
+{
+    return 1.0 - smoothstep(skyUpRay.w, skyUpRay.w + skyBand.z, y);
+}
+
+#define SHAFT_REACH 48.0 // UNITS: metres: how far along the ray of sight the light shafts are looked for (the shadow map is 60 m round)
+
+// A number 0 .. 1 that differs from pixel to pixel (interleaved gradient noise): it moves the samples along a ray, so that the steps of
+// the march do not show as bands.
+float PixelNoise(float2 pixel)
+{
+    return frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
+}
+
+// The light of the sun (or the moon) that the air scatters toward the eye along a ray of sight: the ray is walked in `steps` samples from
+// the eye for `metres` (at most SHAFT_REACH), and each sample counts the light that the shadow map lets through at that point of the air.
+// Only a ray that crosses the edge of a shadow shows a shaft (lighting.hlsli ShaftEdge): the rays through the gaps between the buildings;
+// a ray that is all in the light is left to the fog. The air is thicker near the sea (LowMist). Points outside the shadow map count as lit. 0 when the style has no shafts, when there is no shadow map (the lantern's circle) or for
+// the debug views that show the light in parts.
+float3 LightShafts(float3 dir, float metres, float2 pixel)
+{
+    const float strength = styleLight.z;
+    const bool partView = (gradeParams.z > 0.5 && gradeParams.z < 1.5) || gradeParams.z > 2.5; // the views 1, 3, 4, 5 show no shafts
+    if (strength <= 0.0 || shadowParams.w <= 0.0 || partView)
+    {
+        return float3(0.0, 0.0, 0.0);
+    }
+    const int steps = clamp((int)(styleLight.w + 0.5), 1, 32);
+    const float reach = min(metres, SHAFT_REACH);
+    const float jitter = PixelNoise(pixel);
+    float sum = 0.0;
+    [loop]
+    for (int i = 0; i < steps; ++i)
+    {
+        const float3 p = eye + dir * (reach * ((float)i + jitter) / (float)steps);
+        const float4 lp = mul(float4(p, 1.0), lightViewProj);
+        const float2 uv = lp.xy * float2(0.5, -0.5) + float2(0.5, 0.5);
+        const float fade = ShadowEdgeFade(uv.x, uv.y);
+        float passed = 1.0;
+        if (fade > 0.0 && lp.z < 1.0 && lp.z > 0.0)
+        {
+            passed = shadowMap.SampleCmpLevelZero(shadowSampler, uv, lp.z - shadowParams.y);
+        }
+        const float air = lerp(0.35, 1.0, LowMist(p.y));
+        sum += lerp(1.0, passed, fade) * air;
+    }
+    const float amount = strength * ShaftPhase(dot(dir, toLight)) * ShaftEdge(sum / (float)steps) * (reach / SHAFT_REACH);
+    return lightColor * amount;
+}
+
+// The bands of the sky by the sine of the height of a ray: the horizon colour (fogColor) at the horizon, the zenith colour from the height
+// skyBand.x up ([lighting] sky_band_a, sky_band_b: low for a sky that is mostly its zenith, the dense navy of B), and below the horizon
+// the haze a little darker.
+float3 SkyGradient(float altitude)
+{
+    const float up = smoothstep(0.0, skyBand.x, altitude);
+    const float down = smoothstep(0.02, 0.75, -altitude);
+    return lerp(lerp(fogColor, skyZenith.rgb, up), fogColor * 0.62, down);
+}
+
+float3 AtmosphereColour(float3 ray)
+{
+    const float alignment = saturate(dot(ray, toLight));
+    // Broad glow and a soft bright core; no noise or sky textures.
+    // in the rain of B (6.11) the moon is behind cloud: a soft glow and no disc (styleMore.w is 0 in A and in the plain view)
+    const float halo = pow(alignment, 20.0) * 0.23 * RainMoonGlow(styleMore.w) + pow(alignment, 220.0) * 0.37 * RainMoonCore(styleMore.w);
+    // the horizon of the sky has the hue that the far land fades to (StyleSky, 6.10 S3c): no band of the colour of the model over the pale hills
+    const float3 gradient = RainOvercast(StyleSky(SkyGradient(ray.y), ray.y, Style()), styleMore.w);
+    return gradient + lightColor * (skyForward.w * halo * smoothstep(-0.02, 0.10, ray.y));
+}
+
+// The sky on the ray `ray` (linear colour, before the shafts and the grade): the gradient and the halo, the clouds and the banks, and in B the
+// stars and the Milky Way. `pixel` is the size of a pixel on the sphere of rays (a star is a pixel or two at any resolution). Read by the sky
+// and by the sea, which mirrors it (WaterPS).
+float3 SkyContent(float3 ray, float pixel)
+{
+    float3 sky = AtmosphereColour(ray);
+    // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: a thin
+    // high layer, then the banks over the horizon, the far one pale in the haze and the near one taller over it
+    const float3 shade = lerp(skyZenith.rgb, fogColor, 0.35) * 0.85;
+    // how much of the sun or the moon the high clouds take (skyBand.y, [lighting] sky_cloud_light_a, _b): in B little, so that over the town
+    // they stay dark streaks of the navy and the sky is not paler than the key frame (6.10); the banks low over the sea keep their silver
+    const float3 sunlit = lightColor * (0.95 * skyBand.y) + fogColor * 0.15;
+    const float cover = SkyCloudCover(ray, time) * 0.55;
+    float hidden = cover;
+    if (skyClouds > 0.0)
+    {
+        if (cover > 0.0)
+        {
+            const float glow = pow(saturate(dot(ray, toLight)), 6.0);
+            sky = SkyCloudPaint(sky, ray, cover, SkyCloudLight(ray, toLight, time), sunlit, shade, fogColor, glow, skyClouds);
+        }
+        const float3 farBank = SkyBank(ray, toLight, 8.0, 0.13, 0.0);
+        const float3 bankShade = lerp(skyZenith.rgb, fogColor, 0.5) * 0.6;
+        const float3 bankLit = lightColor * 1.25 + fogColor * 0.25;
+        sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, fogColor, 0.3, skyClouds);
+        const float3 nearBank = SkyBank(ray, toLight, 4.5, 0.24, 17.0);
+        sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, fogColor, 0.05, skyClouds);
+        hidden = max(cover, max(farBank.x, nearBank.x)) * skyClouds;
+    }
+    // the stars, the Milky Way and a falling star of the clear night of B (none in A: `stars` is 0), behind the clouds, gone under an
+    // overcast sky
+    if (stars > 0.0)
+    {
+        const float open = (1.0 - hidden) * (1.0 - styleMore.w) * stars;
+        sky += (float3(0.82, 0.88, 1.0) * (SkyStars(ray, pixel, time) + SkyFallingStar(ray, pixel, time)) + SkyMilkyWay(ray, pixel, time)) * open;
+    }
+    return sky;
+}
+
+float SceneFog(float3 worldPos, out float3 colour)
+{
+    const float3 offset = worldPos - eye;
+    const float metres = length(offset);
+    // Three midpoint samples avoid making a tall object fully fogged just because its foot is low.
+    const float low = (LowMist(lerp(eye.y, worldPos.y, 1.0 / 6.0)) + LowMist(lerp(eye.y, worldPos.y, 0.5)) +
+                       LowMist(lerp(eye.y, worldPos.y, 5.0 / 6.0))) / 3.0;
+    float density = fogDensity;
+    density += low * skyRight.w;
+    // the mist is lit: it scatters a part of the sun or the moon toward the eye (skyBand.w), so the low harbour of B goes a
+    // moonlit grey-blue and not the dark navy of its horizon (6.10 step 5)
+    colour = lerp(SkyGradient(offset.y / max(metres, 1.0e-4)), fogColor, low * 0.45) + lightColor * (skyBand.w * low);
+    // the light of the sun scattered by the haze: the fog glows toward the sun
+    colour += SunScatter(lightColor, dot(offset / max(metres, 1.0e-4), toLight), gradeParams.w);
+    return 1.0 - exp(-metres * density);
+}
+
+// The glow of a lit lamp in the air (DESIGN 6.10): drawn on the back faces of a sphere round the lamp (so each pixel once, the eye
+// outside or inside it), with the depth of the picture bound at t4 instead of as the depth buffer (render/ModelsScene.cpp DrawHalos).
+// HaloScatter sums the light the air scatters along the ray up to the first surface, so a post, a wall or the traveller in front of
+// the lamp is never covered; `core` (knobs.y) metres more let the lamp's own glass and frame not hide its heart. It fades to 0 at the
+// sphere's rim, is added to the picture (the blend state adds) and lost in the fog like everything far away. knobs.w is its strength.
+float4 HaloPS(VSOut input)
+{
+    const float3 centre = world[3].xyz;                // row vectors: the last row of the world matrix is the place
+    const float radius = 0.5 * length(world[0].xyz);  // the sphere is 1 m across before its scale
+    const float3 ray = normalize(input.worldPosition - eye);
+    const float3 toLamp = centre - eye;
+    const float along = dot(toLamp, ray);
+    const float across2 = max(dot(toLamp, toLamp) - along * along, 0.0);
+    // the depth buffer holds depth along the camera's forward axis: divided by the cosine of the ray to it, a distance along the ray
+    const float depth = SceneDepthAt(input.position.xy);
+    const float end = depth / max(dot(ray, skyForward.xyz), 1.0e-3) + input.knobs.y;
+    const float edge = saturate(1.0 - across2 / (radius * radius));
+    float3 haze;
+    const float fog = SceneFog(centre, haze);
+    // wet air holds light: the glow is stronger in the rain (styleMore.z is the wet look of B, 0 in A and in the plain view)
+    const float strength = input.knobs.w * RainHaloBoost(styleMore.z) * (1.0 - fog);
+    return float4(input.tone.rgb * (strength * HaloScatter(along, across2, end, input.knobs.y) * edge * edge), 1.0);
+}
+
+// The air between the eye and a lit point, then the grade: fog (what is far melts into the background; a thing that
+// glows, `glow` 0 .. 1, is seen through more of it, as a lamp in the mist), overcast like the sky in rain (6.11), the
+// light shafts of the air in front of the fog. The grade comes in the last pass (shaders/post.hlsl). `pixel`: SV_Position.xy (the
+// noise of the shafts).
+float3 ThroughAir(float3 shaded, float3 worldPos, float glow, float2 pixel, StyleParams style)
+{
+    float3 haze;
+    const float fogOfModel = SceneFog(worldPos, haze);
+    const float3 offset = worldPos - eye;
+    const float metres = length(offset);
+    haze = RainOvercast(StyleHaze(haze, metres, style), styleMore.w);
+    const float fog = StyleFog(fogOfModel, metres, style) * (1.0 - 0.75 * saturate(glow));
+    const float3 shafts = LightShafts(offset / max(metres, 1.0e-4), metres, pixel) * (1.0 - fog);
+    return lerp(shaded, haze, fog) + shafts;
+}
+
+#endif

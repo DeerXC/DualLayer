@@ -1,0 +1,96 @@
+// scenelight.hlsli - the light of a surface as the registers of the frame set it: the style of this frame (Style), the shadow of the
+//                    sun or the moon from the shadow map (ShadowAt) and the lamps of the moment (LampsAt). The maths of each is in
+//                    shaders/lighting.hlsli, which has no buffer and runs as C++ in the tests; this file reads cbuffer Frame, cbuffer
+//                    Lamps and the shadow map (shaders/frame.hlsli) and hands their numbers to it. Part of shaders/models.hlsl.
+// Needs:             shaders/lighting.hlsli and shaders/frame.hlsli first.
+#ifndef DL_SCENELIGHT_HLSLI
+#define DL_SCENELIGHT_HLSLI
+
+// The style of the light of this frame (lighting.hlsli StyleParams), from the registers of cbuffer Frame.
+StyleParams Style()
+{
+    StyleParams s;
+    s.toon = gradeParams2.x;
+    s.rim = gradeParams2.y;
+    s.saturation = gradeParams2.z;
+    s.vignette = gradeParams2.w;
+    s.contrast = styleMisc.z;
+    s.cloud = styleLight.x;
+    s.lampRings = styleLight.y;
+    s.shaft = styleLight.z;
+    s.shaftSteps = styleLight.w;
+    s.wash = styleMisc.x;
+    s.damp = styleMisc.y;
+    s.farTint = styleFar.rgb;
+    s.farAmount = styleFar.a;
+    s.farFog = styleMore.x;
+    s.toonSteps = styleToon.xyz;
+    s.highlight = styleMore.y;
+    s.toonEdge = 0.0; // PSMain sets it from the change of the cosine over a pixel
+    return s;
+}
+
+// What the sun or the moon leaves of a surface: 1 lit, down to 1 - strength in a shadow. `ndl`: how squarely the light falls on it.
+float ShadowAt(float3 worldPos, float3 n, float ndl)
+{
+    if (shadowParams.w <= 0.0)
+    {
+        return 1.0;
+    }
+    // the surface is moved along its normal (more where the light grazes it) before it is compared with the map: no acne
+    const float3 p = worldPos + n * (shadowParams.z * (1.5 - ndl));
+    const float4 lp = mul(float4(p, 1.0), lightViewProj);
+    const float2 uv = lp.xy * float2(0.5, -0.5) + float2(0.5, 0.5);
+    const float fade = ShadowEdgeFade(uv.x, uv.y);
+    if (fade <= 0.0 || lp.z >= 1.0 || lp.z <= 0.0)
+    {
+        return 1.0;
+    }
+    const float z = lp.z - shadowParams.y;
+    float sum = 0.0;
+    [unroll]
+    for (int j = -1; j <= 1; ++j)
+    {
+        [unroll]
+        for (int i = -1; i <= 1; ++i)
+        {
+            sum += shadowMap.SampleCmpLevelZero(shadowSampler, uv + float2(i, j) * shadowParams.x, z);
+        }
+    }
+    const float lightAmount = lerp(1.0, sum / 9.0, fade);
+    return 1.0 - shadowParams.w * (1.0 - lightAmount);
+}
+
+struct LampSum
+{
+    float3 diffuse;
+    float3 specular;
+};
+
+// How many lamps of the moment are lit in this frame: none in the debug view without lamps (gradeParams.z 2).
+int LitLampCount()
+{
+    return (gradeParams.z > 1.5 && gradeParams.z < 2.5) ? 0 : (int)lampCount.x;
+}
+
+// Every lamp of the moment on a surface (lighting.hlsli LampShadeStyled, added up); `rings` 0 .. 1: how much of the painted rings
+// and the warmth of a pool the light has (the town: [lighting] lamp_rings; a character: none). (Not called Lamps: that is the name of the buffer.)
+// The pool of a lamp reaches lampCount.y of its range ([lighting] lamp_pool, 6.10 step 4): warmth at its foot, not wide soft pools that
+// run into one another; its glass, its halo and its streaks keep the whole range.
+LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power, float rings)
+{
+    LampSum sum;
+    sum.diffuse = float3(0.0, 0.0, 0.0);
+    sum.specular = float3(0.0, 0.0, 0.0);
+    const int count = LitLampCount();
+    [loop]
+    for (int i = 0; i < count; ++i)
+    {
+        const LampLight one = LampShadeStyled(p, n, v, lampPos[i].xyz, lampPos[i].w * lampCount.y, lampTint[i].xyz, shine, power, rings);
+        sum.diffuse += one.diffuse;
+        sum.specular += one.specular;
+    }
+    return sum;
+}
+
+#endif

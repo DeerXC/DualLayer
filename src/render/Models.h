@@ -221,7 +221,7 @@ class Models
 
     /// The map of the kinds of ground (render/GroundMap.h, docs/DESIGN.md 7.13): its kinds and brushes as a texture of
     /// two bytes a texel read as integers (t7), its colours and numbers as a constant buffer (b6); the terrain of the batch reads
-    /// them (shaders/models.hlsl GroundAlbedo). A town without one leaves neither. Call it after Init, again after a
+    /// them (shaders/ground.hlsli GroundAlbedo). A town without one leaves neither. Call it after Init, again after a
     /// lost device.
     void SetGround(const GroundMap& ground);
 

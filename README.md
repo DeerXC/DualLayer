@@ -39,7 +39,7 @@ Requirements, build steps, keys, configuration and tests are in [docs/BUILD.md](
 | The causal rule | src/scene/Things.h, src/scene/Lantern.h, src/scene/Ledger.h |
 | Collision and the walking body | src/scene/TriMesh.h, src/scene/Moments.h, src/scene/Player.h, src/scene/PlayerLedges.h |
 | The skinned traveller | src/render/SkinModel.h, src/render/ClipStates.h, src/render/FootIk.h, tools/skin/cook.py |
-| Light and shadows | shaders/lighting.hlsli, src/render/ShadowMath.h, src/render/Lights.h |
+| Light and shadows | shaders/lighting.hlsli, shaders/scenelight.hlsli, src/render/ShadowMath.h, src/render/Lights.h |
 | Route proof | tests/test\_route.cpp |
 | The map tool (Python) | tools/dlmap.py, tools/map/island/ (the island as data and as a world), tools/map/town/ (the map file) |
 

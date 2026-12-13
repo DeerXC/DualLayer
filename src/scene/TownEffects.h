@@ -1,7 +1,7 @@
 // TownEffects.h - the two effects of the town loop that are drawn as objects: the sea round the eye and the ring that
 // marks a return after a fall.
 // Sea:       one flat plane per layer, centred under the eye and wider than the far plane, so the horizon is never an
-//            edge. It moves in steps of kSeaSnap, so the pattern of the waves (shaders/models.hlsl, scene::kMatSea)
+//            edge. It moves in steps of kSeaSnap, so the pattern of the waves (shaders/water.hlsli, scene::kMatSea)
 //            does not slide.
 // Ring:      a flat torus that spreads on the floor for kRespawnRingSeconds after the body came back to the last place
 //            it stood on.

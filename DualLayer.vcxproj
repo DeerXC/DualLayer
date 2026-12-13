@@ -203,6 +203,10 @@
     <None Include="shaders\common.hlsli" />
     <None Include="shaders\lighting.hlsli" />
     <None Include="shaders\models.hlsl" />
+    <None Include="shaders\ground.hlsli" />
+    <None Include="shaders\scenelight.hlsli" />
+    <None Include="shaders\atmosphere.hlsli" />
+    <None Include="shaders\water.hlsli" />
     <None Include="shaders\overlay.hlsl" />
     <None Include="shaders\frame.hlsli" />
     <None Include="shaders\rain.hlsl" />
