@@ -45,11 +45,11 @@ def resolve(pin, carved, p_end):
 
 
 def profile(t, d, carved):
-    """The line of a way every 0.5 m and its height there."""
+    """The line of a way every land.WAY_STEP m and its height there."""
     p = np.array(d['pts'], float)
     if d['kind'] != 'stair' and d.get('flat') is None and len(p) >= 4:
         p = smooth_line(p, 0.6)
-    p = resample(densify(p, 0.5), 0.5)                              # equal steps of 0.5 m along the line: a grade is metres of height per metre of line
+    p = resample(densify(p, L.WAY_STEP), L.WAY_STEP)                # equal steps along the line: a grade is metres of height per metre of line
     n = len(p); ds = float(length_along(p)[-1] / max(n - 1, 1))
     zs = resolve(d.get('zs'), carved, p[0]); ze = resolve(d.get('ze'), carved, p[-1])
     s_ = length_along(p)

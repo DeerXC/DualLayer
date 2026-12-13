@@ -58,12 +58,15 @@ def drawn_box(mesh, role, c, size, ang, col, topcol=None, e=0.0, k=0.5):
         mesh.box(c, size, ang, col, topcol, e, k)
 
 
-def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay=2.0, ground_h=3.0, upper_h=3.0, shutter=None, wp=1.0):
-    """Windows on one wall from corner A to corner B_ (xy), outward normal nrm; with `door` a door in one bay of the ground floor. Returns the middle of the door (xy), or None."""
+def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay, ground_h, upper_h, shutter=None, wp=1.0):
+    """Windows on one wall from corner A to corner B_ (xy), outward normal nrm, one in each bay `bay` m wide, each by chance `wp`; with `door` a door in one bay of the
+    ground floor. Returns the middle of the door (xy), or None. The sizes in spec.HOUSE window, door; the frame, lintel, sill and shutters round a window and how far
+    each stands out of the wall are drawing details."""
+    W, Dr = spec.HOUSE['window'], spec.HOUSE['door']
     door_at = None
     A = np.array(A); B_ = np.array(B_); L = np.linalg.norm(B_ - A)
     u = (B_ - A) / L
-    nb = max(1, int((L - 0.8) / bay))
+    nb = max(1, int((L - W['ends']) / bay))
     off = (L - nb * bay) / 2 + bay / 2
     doorbay = rng.integers(0, nb) if door else -1
     frame = tuple(np.array(P['stone']) * 1.1)
@@ -73,14 +76,14 @@ def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay=2.0, ground_h=3
         for k in range(nb):
             c = A + u * (off + k * bay)
             if s == 0 and k == doorbay:
-                p0 = c - u * 0.55 + nrm * 0.04; p1 = c + u * 0.55 + nrm * 0.04
-                drawn(mesh, 'wood', (*p0, zb), (*p1, zb), (*p1, zb + 2.15), (*p0, zb + 2.15), tuple(np.array(P['wood']) * rng.uniform(0.7, 1.2)), 0, 0.3)
+                p0 = c - u * Dr['half'] + nrm * 0.04; p1 = c + u * Dr['half'] + nrm * 0.04
+                drawn(mesh, 'wood', (*p0, zb), (*p1, zb), (*p1, zb + Dr['h']), (*p0, zb + Dr['h']), tuple(np.array(P['wood']) * rng.uniform(0.7, 1.2)), 0, 0.3)
                 door_at = c
                 continue
             if rng.random() > wp:
                 continue
-            wz = zb + 0.9 + (0.3 if s > 0 else 0.4)
-            hw, hh = 0.42, 0.62
+            wz = zb + W['sill'] + (W['lift'][1] if s > 0 else W['lift'][0])
+            hw, hh = W['half_w'], W['half_h']
             lit = rng.random() < lit_p
             f0 = c - u * (hw + 0.09) + nrm * 0.035; f1 = c + u * (hw + 0.09) + nrm * 0.035
             drawn(mesh, 'stone', (*f0, wz - 0.08), (*f1, wz - 0.08), (*f1, wz + 2 * hh + 0.12), (*f0, wz + 2 * hh + 0.12), frame, 0, 0.3)
@@ -94,7 +97,7 @@ def windows(mesh, A, B_, nrm, z0, storeys, rng, lit_p, door, bay=2.0, ground_h=3
                 drawn(mesh, 'stone', (*m0, wz), (*m1, wz), (*m1, wz + 2 * hh), (*m0, wz + 2 * hh), frame, 0, 0.3)
             l0 = c - u * (hw + 0.2) + nrm * 0.12; l1 = c + u * (hw + 0.2) + nrm * 0.12      # lintel
             drawn(mesh, 'stone', (*(l0 - nrm * 0.09), wz + 2 * hh + 0.12), (*(l1 - nrm * 0.09), wz + 2 * hh + 0.12), (*l1, wz + 2 * hh + 0.12), (*l0, wz + 2 * hh + 0.12), frame, 0, 0.3)
-            if shutter is not None and rng.random() < 0.8:
+            if shutter is not None and rng.random() < W['shutter']:
                 for sgn in (-1, 1):
                     q0 = c + u * sgn * (hw + 0.02) + nrm * 0.06; q1 = c + u * sgn * (hw + 0.30) + nrm * 0.06
                     drawn(mesh, 'shutter', (*q0, wz), (*q1, wz), (*q1, wz + 2 * hh), (*q0, wz + 2 * hh), shutter, 0, 0.3)
@@ -108,8 +111,9 @@ def tower(mesh, b, cs, col, eave):
     tx, ty = b['t']; ctr = np.array(b['c']); w_, d_ = b['w'], b['d']
     ang = math.atan2(ty, tx)
     drawn_box(mesh, 'plaster', (ctr[0], ctr[1], eave + 0.15), (w_ + 0.5, d_ + 0.5, 0.35), ang, tuple(np.array(col) * 0.9))
+    sp = spec.SPIRE
     with mesh.part('roof'):
-        mesh.cone(ctr, w_ * 0.78, eave + 0.3, eave + 8.2, P['slate'], n=4, k=0.5)
+        mesh.cone(ctr, w_ * sp['r'], eave + sp['foot'], eave + sp['top'], P['slate'], n=4, k=0.5)
     drawn_box(mesh, 'iron', (ctr[0], ctr[1], eave + 8.9), (0.12, 0.12, 1.6), 0, P['dark'])
     drawn_box(mesh, 'iron', (ctr[0], ctr[1], eave + 9.2), (0.9, 0.12, 0.12), 0, P['dark'])
 
@@ -117,37 +121,38 @@ def tower(mesh, b, cs, col, eave):
 def church_walls(mesh, faces, moment, pad):
     """The church: a tall arched door and a rose window on the front, tall narrow lights on the sides."""
     frame = tuple(np.array(P['stone']) * 1.1)
+    zr, rr, nr = spec.CHURCH_WINDOWS['rose']
+    fr, sd = spec.CHURCH_WINDOWS['front'], spec.CHURCH_WINDOWS['side']
     for (a, bb, nrm, dot) in faces:
         m = (a + bb) / 2; u_ = (bb - a) / np.linalg.norm(bb - a); Lw = float(np.linalg.norm(bb - a))
         if dot > 0.7:
-            c0 = (m[0] + nrm[0] * 0.07, m[1] + nrm[1] * 0.07, pad + 6.2)
-            rose = lambda ang: (m[0] + nrm[0] * 0.07 + u_[0] * 1.1 * math.cos(ang), m[1] + nrm[1] * 0.07 + u_[1] * 1.1 * math.cos(ang), pad + 6.2 + 1.1 * math.sin(ang))
+            c0 = (m[0] + nrm[0] * 0.07, m[1] + nrm[1] * 0.07, pad + zr)
+            rose = lambda ang: (m[0] + nrm[0] * 0.07 + u_[0] * rr * math.cos(ang), m[1] + nrm[1] * 0.07 + u_[1] * rr * math.cos(ang), pad + zr + rr * math.sin(ang))
             lit_rose = moment == 'B'
             with mesh.part('glass', False):
-                for k in range(12):
-                    mesh.tri(c0, rose(2 * math.pi * k / 12), rose(2 * math.pi * (k + 1) / 12), LIT_WINDOW if lit_rose else P['glass'], 1.0 if lit_rose else 0.0, 0.2)
+                for k in range(nr):
+                    mesh.tri(c0, rose(2 * math.pi * k / nr), rose(2 * math.pi * (k + 1) / nr), LIT_WINDOW if lit_rose else P['glass'], 1.0 if lit_rose else 0.0, 0.2)
+            z0, z1 = fr['z']
             for sg in (-1, 1):
-                c = m + u_ * sg * 2.6; p0 = c - u_ * 0.25 + nrm * 0.06; p1 = c + u_ * 0.25 + nrm * 0.06
+                c = m + u_ * sg * fr['off']; p0 = c - u_ * fr['half'] + nrm * 0.06; p1 = c + u_ * fr['half'] + nrm * 0.06
                 lit = moment == 'B' and sg > 0
-                drawn(mesh, 'glass', (*p0, pad + 2.2), (*p1, pad + 2.2), (*p1, pad + 5.4), (*p0, pad + 5.4), LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2)
+                drawn(mesh, 'glass', (*p0, pad + z0), (*p1, pad + z0), (*p1, pad + z1), (*p0, pad + z1), LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2)
         elif abs(dot) < 0.3:
-            nb = max(2, int((Lw - 1.5) / 2.6))
+            nb = max(sd['least'], int((Lw - 1.5) / sd['every']))         # 0.75 m of wall left at each end
+            z0, z1 = sd['z']
             for k in range(nb):
-                c = a + u_ * (0.75 + (k + 0.5) * (Lw - 1.5) / nb); p0 = c - u_ * 0.3 + nrm * 0.06; p1 = c + u_ * 0.3 + nrm * 0.06
-                drawn(mesh, 'stone', (*(p0 - u_ * 0.1), pad + 2.2), (*(p1 + u_ * 0.1), pad + 2.2), (*(p1 + u_ * 0.1), pad + 6.5), (*(p0 - u_ * 0.1), pad + 6.5), frame, 0, 0.3)
+                c = a + u_ * (0.75 + (k + 0.5) * (Lw - 1.5) / nb); p0 = c - u_ * sd['half'] + nrm * 0.06; p1 = c + u_ * sd['half'] + nrm * 0.06
+                drawn(mesh, 'stone', (*(p0 - u_ * 0.1), pad + 2.2), (*(p1 + u_ * 0.1), pad + 2.2), (*(p1 + u_ * 0.1), pad + 6.5), (*(p0 - u_ * 0.1), pad + 6.5), frame, 0, 0.3)   # its frame
                 lit = moment == 'B' and k % 2 == 0
-                drawn(mesh, 'glass', (*p0, pad + 2.3), (*p1, pad + 2.3), (*p1, pad + 6.4), (*p0, pad + 6.4), LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2)
-
-
-CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: from y to y, its height
+                drawn(mesh, 'glass', (*p0, pad + z0), (*p1, pad + z0), (*p1, pad + z1), (*p0, pad + z1), LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2)
 
 
 def church_shell(mesh, b, zbot, eave, col):
     """The walls of the church with the door in the wall that faces the square, and a floor: the nave is a room (the way `church_in`)."""
     (cx, cy), w, d = b['c'], b['w'], b['d']
     x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - d / 2, cy + d / 2
-    th = 0.5
-    da, db, dh = CHURCH_DOOR
+    th = spec.CHURCH['wall']
+    da, db, dh = spec.CHURCH_DOOR
 
     def wall(xa, xb, ya, yb, za, zt):
         mesh.box((0.5 * (xa + xb), 0.5 * (ya + yb), 0.5 * (za + zt)), (xb - xa, yb - ya, zt - za), 0.0, col)
@@ -161,7 +166,7 @@ def church_shell(mesh, b, zbot, eave, col):
         mesh.box((cx, cy, b['pad'] + 0.01), (w - 2 * th, d - 2 * th, 0.02), 0.0, (0.70, 0.64, 0.56))
 
 
-def roof_ends(b, ov=0.28):
+def roof_ends(b, ov):
     """The eave corners of a roof, a little beyond the walls."""
     ctr = np.array(b['c'])
     return [np.array(c) + (np.array(c) - ctr) / np.linalg.norm(np.array(c) - ctr) * ov for c in corners(b)]
@@ -250,12 +255,12 @@ def plinth(mesh, H, b, zbot, door=None):
 
 
 def wall_foot(H, b, hole=None):
-    """The height of the foot of the walls of a building: under the lowest ground within 1.2 m of its outline, and under its floor. A wall is an edge that must meet the ground on all its
+    """The height of the foot of the walls of a building: under the lowest ground within spec.WALL_FOOT reach of its outline, and under its floor. A wall is an edge that must meet the ground on all its
     sides: a house cut into a slope stands on the high side and, on the low side, on a wall that goes down to the ground (the retaining walls of every hill town), however far that is.
     The only exceptions are the buildings that have something under them on purpose: the church (its crypt, `spec.CRYPT_Z`), which is limited to `spec.WALL_DEPTH_MAX`.
     A wall that stopped short of the ground (4.8 m short, at the worst) was 5 houses of 32 and is what the author saw as a house hanging over a drop."""
-    gm = T.ground_min(H, b['poly'], reach=1.2, hole=hole)
-    foot = (b['pad'] if gm is None else min(gm, b['pad'])) - 0.3
+    gm = T.ground_min(H, b['poly'], reach=spec.WALL_FOOT['reach'], hole=hole)
+    foot = (b['pad'] if gm is None else min(gm, b['pad'])) - spec.WALL_FOOT['under']
     if b['kind'] == 'church':
         foot = max(foot, b['pad'] - spec.WALL_DEPTH_MAX)
     return foot
@@ -281,14 +286,16 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
     rcol = P['roof'][rng.integers(0, len(P['roof']))]
     if b['kind'] == 'shed':
         roof = 'flat'
-    ruined = (moment == 'B') and (rr < 0.22) and b['kind'] == 'house'
+    S = spec.HOUSE
+    Rf = S['roof']
+    ruined = (moment == 'B') and (rr < Rf['ruined']) and b['kind'] == 'house'
     if b['kind'] == 'church':
         church_shell(mesh, b, zbot, eave, col)
     elif b['kind'] == 'tower':
         tower_shell(mesh, b, zbot, eave, col)
     else:
         mesh.prism([(c[0], c[1]) for c in cs], zbot, eave, col, col, 0.8, top=False)      # walls
-    ov = 0.28
+    ov = Rf['over']
     t_ = np.array([tx, ty]); n_ = np.array([-ty, tx])
     w_, d_ = b['w'], b['d']
     if b['kind'] == 'tower':
@@ -302,22 +309,24 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
                     continue
                 a, bb = np.array(cs[i]), np.array(cs[(i + 1) % 4])
                 m = (a + bb) / 2; L = np.linalg.norm(bb - a)
-                mesh.box((m[0], m[1], eave + 0.35), (L, 0.22, 0.7), math.atan2(*(bb - a)[::-1]), col)
-        if rng.random() < 0.35 and b['w'] > 4 and not b.get('walk'):      # roof-terrace pergola or water tank
-            p = ctr + t_ * rng.uniform(-1, 1) + n_ * rng.uniform(-1, 1)
+                mesh.box((m[0], m[1], eave + S['parapet']['h'] / 2), (L, S['parapet']['thick'], S['parapet']['h']), math.atan2(*(bb - a)[::-1]), col)
+        pg = S['pergola']
+        if rng.random() < pg['p'] and b['w'] > pg['wider'] and not b.get('walk'):      # roof-terrace pergola or water tank
+            p = ctr + t_ * rng.uniform(-pg['shift'], pg['shift']) + n_ * rng.uniform(-pg['shift'], pg['shift'])
             drawn_box(mesh, 'wood', (p[0], p[1], eave + 0.7), (0.9, 0.9, 1.0), ang, P['wood'])
             for su in (-0.38, 0.38):                                                          # on four legs down to the roof
                 for sv in (-0.38, 0.38):
                     q = p + t_ * su + n_ * sv
                     drawn_box(mesh, 'wood', (q[0], q[1], eave + 0.1), (0.08, 0.08, 0.2), ang, tone(P['wood'], 0.7))
     elif roof in ('gable', 'hip', 'shed'):
-        along = b.get('ridge') == 'along' or (roof == 'gable' and w_ >= d_ * 0.9 and rng.random() < 0.8) or (roof == 'gable' and d_ > w_ * 1.1 and rng.random() < 0.1)
-        if b['kind'] == 'house' and w_ < 5.0 and rng.random() < 0.5:
+        (wide, p_wide), (deep, p_deep), (narrow, p_narrow) = Rf['along'], Rf['across'], Rf['narrow']
+        along = b.get('ridge') == 'along' or (roof == 'gable' and w_ >= d_ * wide and rng.random() < p_wide) or (roof == 'gable' and d_ > w_ * deep and rng.random() < p_deep)
+        if b['kind'] == 'house' and w_ < narrow and rng.random() < p_narrow:
             along = False
-        pitch = math.radians(rng.uniform(22, 30))
+        pitch = math.radians(rng.uniform(*Rf['pitch']))
         with mesh.part('roof'):
             if roof == 'hip' or b['kind'] == 'hut':
-                hh = min(w_, d_) / 2 * math.tan(pitch) * 0.9
+                hh = min(w_, d_) / 2 * math.tan(pitch) * Rf['hip']
                 r_len = max(0.0, abs(w_ - d_) / 2)      # a hipped roof with a short ridge
                 ax = t_ if w_ >= d_ else n_
                 r0 = ctr - ax * r_len; r1 = ctr + ax * r_len
@@ -329,7 +338,7 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
                     mesh.tri((*a, eave), (*bb, eave), (*tgt, eave + hh), rcol, 0, 0.9)
             elif roof == 'shed':
                 e0 = roof_ends(b, ov)
-                hz = d_ * 0.35
+                hz = d_ * Rf['shed']
                 f = np.array(b['front'])      # the high side is the back, away from the street
                 hz_ = [(hz if (np.array(c) - ctr) @ f < 0 else 0.0) for c in e0]
                 mesh.quad(*[(e0[i][0], e0[i][1], eave + hz_[i]) for i in range(4)], rcol, 0, 0.9)
@@ -352,21 +361,23 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
                 else:      # B: one side of the roof gone, the rafters black against the sky
                     mesh.quad((*A0, eave), (*A1, eave), (*R1, eave + hh), (*R0, eave + hh), rcol, 0, 0.9)
                     with mesh.part('wood', False):
-                        for k in range(5):
-                            s_ = -L + (k + 0.5) * (2 * L / 5)
+                        for k in range(Rf['rafters']):
+                            s_ = -L + (k + 0.5) * (2 * L / Rf['rafters'])
                             p0 = ctr + ax_ * s_ + cr * e; p1 = ctr + ax_ * s_
                             mesh.box(((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, eave + hh / 2), (0.12, 0.12, 0.12), 0, P['dark'])
                 with mesh.part('plaster'):
                     for sg in (-1, 1):      # gable ends in the wall colour
                         a = ctr + ax_ * L * sg - cr * half; bb = ctr + ax_ * L * sg + cr * half; r = ctr + ax_ * L * sg
                         mesh.tri((*a, eave), (*bb, eave), (*r, eave + half * math.tan(pitch)), col, 0, 0.8)
-                    if rng.random() < 0.6:      # chimney
-                        p = ctr + ax_ * rng.uniform(-L * 0.6, L * 0.6) + cr * rng.uniform(-0.3, 0.3)
-                        mesh.box((p[0], p[1], eave + hh + 0.5), (0.55, 0.55, 1.4), ang, tuple(np.array(col) * 0.85), tuple(np.array(P['dark'])))
+                    ch = S['chimney']
+                    if rng.random() < ch['p']:      # chimney
+                        p = ctr + ax_ * rng.uniform(-L * ch['along'], L * ch['along']) + cr * rng.uniform(-ch['across'], ch['across'])
+                        mesh.box((p[0], p[1], eave + hh + ch['over']), (ch['side'], ch['side'], ch['h']), ang, tuple(np.array(col) * 0.85), tuple(np.array(P['dark'])))
     f = np.array(b['front'])
     sto = b['storeys']
     ground_h = (eave - pad) / sto
-    shut = SHUTTER[rng.integers(0, len(SHUTTER))] if rng.random() < 0.8 else None
+    W = S['window']
+    shut = SHUTTER[rng.integers(0, len(SHUTTER))] if rng.random() < W['shutters'] else None
     faces = faces_of(b)
     if b['kind'] == 'church':
         church_walls(mesh, faces, moment, pad)
@@ -374,9 +385,9 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
         door = None
         for (a, bb, nrm, dot) in faces:
             if dot > 0.7:
-                door = windows(mesh, a, bb, nrm, pad, sto, rng, lit_p, True, ground_h=ground_h, upper_h=ground_h, shutter=shut)
+                door = windows(mesh, a, bb, nrm, pad, sto, rng, lit_p, True, bay=W['bay'], ground_h=ground_h, upper_h=ground_h, shutter=shut)
             elif abs(dot) < 0.3:
-                windows(mesh, a, bb, nrm, pad, sto, rng, lit_p * 0.5, False, bay=2.4, ground_h=ground_h, upper_h=ground_h, shutter=shut, wp=0.55)
+                windows(mesh, a, bb, nrm, pad, sto, rng, lit_p * W['side_lit'], False, bay=W['side_bay'], ground_h=ground_h, upper_h=ground_h, shutter=shut, wp=W['side'])
     if b.get('plinth'):                                                         # the stone plinth all round, and over a drop a foot of rock (DESIGN 7.13)
         plinth(mesh, H, b, zbot, door)
     for (a, bb, nrm, dot) in faces:      # floor bands and cornice on the front
@@ -386,9 +397,11 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
             for s_ in range(1, sto):
                 drawn_box(mesh, 'plaster', (m[0] + nrm[0] * 0.08, m[1] + nrm[1] * 0.08, pad + s_ * ground_h), (Lw + 0.02, 0.18, 0.16), angf, lightc)
             drawn_box(mesh, 'plaster', (m[0] + nrm[0] * 0.18, m[1] + nrm[1] * 0.18, eave - 0.12), (Lw + 0.3, 0.42, 0.26), angf, lightc)
-    if b['kind'] == 'house' and sto >= 2 and rng.random() < 0.28 and w_ > 4.8:      # a balcony on the front of some houses
+    bc = S['balcony']
+    if b['kind'] == 'house' and sto >= 2 and rng.random() < bc['p'] and w_ > bc['wider']:      # a balcony on the front of some houses
         a, bb, nrm, _ = max(faces, key=lambda x: x[3])
         m = (a + bb) / 2
         z = pad + ground_h + 0.05
-        drawn_box(mesh, 'stone', (m[0] + nrm[0] * 0.55, m[1] + nrm[1] * 0.55, z), (min(2.8, w_ - 1.5), 1.0, 0.12), math.atan2(ty, tx), P['stone'])
-        drawn_box(mesh, 'iron', (m[0] + nrm[0] * 1.0, m[1] + nrm[1] * 1.0, z + 0.55), (min(2.8, w_ - 1.5), 0.06, 1.0), math.atan2(ty, tx), tuple(np.array(P['dark']) * 1.5))
+        length = min(bc['width'], w_ - bc['margin'])
+        drawn_box(mesh, 'stone', (m[0] + nrm[0] * 0.55, m[1] + nrm[1] * 0.55, z), (length, 1.0, 0.12), math.atan2(ty, tx), P['stone'])         # a slab 1 m deep
+        drawn_box(mesh, 'iron', (m[0] + nrm[0] * 1.0, m[1] + nrm[1] * 1.0, z + 0.55), (length, 0.06, 1.0), math.atan2(ty, tx), tuple(np.array(P['dark']) * 1.5))   # a rail 1 m high on its edge

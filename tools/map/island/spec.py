@@ -46,10 +46,44 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                               join=1.0),       # a gap of no more than this between two houses of the grammar, with no lane in it, is closed by a shared wall
                shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
 TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's): what a nest under a roof sits on
-CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0)
+CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0, wall=0.5)     # UNITS: metres; `wall`: the thickness of its walls (houses.church_shell)
+CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: from y to y, its height
+# its windows (houses.church_walls), heights over its floor: the rose over the door (the height of its middle, its radius, its segments); two lights in the front
+# `off` m to each side of the door, from `z` to `z`; on the sides lights every `every` m at the least (but no fewer than `least`), their glass from `z` to `z`
+CHURCH_WINDOWS = dict(rose=(6.2, 1.1, 12), front=dict(off=2.6, half=0.25, z=(2.2, 5.4)), side=dict(every=2.6, least=2, half=0.3, z=(2.3, 6.4)))
+SPIRE = dict(r=0.78, foot=0.3, top=8.2)    # the stone spire of the bell tower (houses.tower): its radius as a share of the tower's side; its foot and its tip over the eave
 
 # --- the seed of the houses in the lots (lots.py)
 HOUSE_SEED = 1
+# --- the houses (lots.py) and how a house of the plan is drawn (parts/houses.py). UNITS: metres, chances 0 to 1.
+QUAY_HOUSE = dict(depth=8.5, shed=7.0,              # the depth of a house of the quay row and of a boat shed
+                  eave={1: 4.3, 2: 6.8, 3: 10.0})   # the eave over the quay of a house of the row by its storeys, where lots.QUAY_ROW names none
+# no tiled roof can be reached from the ground (DESIGN 2, principle 3, 7.1; lots.clear_roofs): its eave is at least `margin` over the highest walkable ground within
+# `reach` of its outline, more than a body steps (1.35 m) and clambers (2.0 m); a house whose eave lies more than `below` under that ground is left as it is
+ROOF_CLEAR = dict(margin=2.2, reach=1.2, below=3.0)
+HOUSE = dict(storey=3.0,                                  # the height of a storey: a house has (eave - floor) / storey of them, at least one (lots.B)
+             window=dict(bay=2.0, side_bay=2.4,           # one window in each bay of a wall, `bay` wide on the front, `side_bay` on a side wall
+                         ends=0.8,                        # the length of wall at the ends left out of the bays
+                         half_w=0.42, half_h=0.62,        # the half width and half height of a window
+                         sill=0.9, lift=(0.4, 0.3),       # its sill: `sill` and `lift` over the floor (the ground floor, an upper floor)
+                         side=0.55, side_lit=0.5,         # the chance of a window in a bay of a side wall; a side window is lit at this share of the front's chance
+                         shutters=0.8, shutter=0.8),      # the chance that a house has shutters, and that one of its windows has them
+             door=dict(half=0.55, h=2.15),                # the half width and the height of a door
+             roof=dict(over=0.28,                         # how far a roof reaches past the walls
+                       pitch=(22.0, 30.0),                # degrees, drawn between the two
+                       hip=0.9,                           # a hipped roof is this share of a gable's height
+                       shed=0.35,                         # a shed roof rises this share of the depth of the house, to its back
+                       along=(0.9, 0.8),                  # a gable's ridge runs along the front by the chance (second) where the front is at least the share (first) of the depth,
+                       across=(1.1, 0.1),                 # ... and by the chance where the depth is more than the share of the front
+                       narrow=(5.0, 0.5),                 # a house with a front under this many metres turns its ridge across by the chance
+                       ruined=0.22,                       # B: the share of the houses that have lost one side of a gable roof
+                       rafters=5),                        # ... and the rafters left black against the sky
+             parapet=dict(h=0.7, thick=0.22),             # round a flat roof
+             pergola=dict(p=0.35, wider=4.0, shift=1.0),  # a pergola or a water tank on some flat roofs wider than `wider`, up to `shift` from the middle each way
+             chimney=dict(p=0.6, along=0.6, across=0.3, side=0.55, h=1.4, over=0.5),   # on some gable roofs: its place within `along` of the half length of the ridge and
+                                                                                       # `across` of it; its side and height; its middle `over` over the ridge
+             balcony=dict(p=0.28, wider=4.8, width=2.8, margin=1.5))   # on the front of some houses of two storeys or more wider than `wider`: `width` long, but
+                                                                       # `margin` shorter than the front
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
@@ -101,7 +135,8 @@ STALL = dict(s=5.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_t
              # s, round the portal (a heavy thing is pushed on the level only, src/scene/Things.h); `under`: where the block and the crate of apples stand under the lintel,
              # along the stair from its middle (its front half: behind it the stair narrows between the houses, edges.plan_stairs_walls); `back`: how far in front of
              # that the mason has set down his block and the fair its crate, on the landing: each is pushed straight in
-             houses=(5.7, 11.7), west_d=3.5, east_d=2.4)       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths
+             houses=(5.7, 11.7), west_d=3.5, east_d=2.4,       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths,
+             house_gap=0.3, house_eave=6.2)                    # how far from the stair's edge they stand, their eave over the stair
 
 # --- P2 (DESIGN 8.1): the woman's pot with an olive seed, at the roof house by the sea stair; (u, v) in the frame of that house (lots.quay_frame). The pot stands on one of two
 # stone steps by her house (step: its size along u and v, its height): one in the shade at its west end, one in the sun by her door. Only the sun makes it a tree (Ledger.h)
@@ -111,6 +146,7 @@ OLIVE = dict(x=20.3, shade=(-1.9, -0.7), sun=(0.9, -1.8), woman=(2.0, -1.2), ste
 CRYPT_Z = 15.0           # the floor of the crypt, 9.4 m under the floor of the nave: a hall at the end of the cave stair, under the headland
 
 WALL_DEPTH_MAX = 5.5     # the walls of a building go down at most this far under its floor
+WALL_FOOT = dict(reach=1.2, under=0.3)    # the foot of the walls of a building is `under` m under the lowest ground within `reach` m of its outline (houses.wall_foot)
 
 # --- the bell tower (Q3, docs/DESIGN.md 8.4): hollow, with a stair of landings round the wall up to the belfry
 TOWER = dict(w=5.0, top=18.0, wall=0.5, door=(-37.6, -36.4), door_h=2.4, landing=1.0, rise=1.3, flights=10, stair_w=1.0, belfry=(37.8, 41.2))

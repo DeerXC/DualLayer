@@ -10,6 +10,7 @@ BOX = (-85.0, 80.0, -70.0, 70.0)          # x0, x1, y0, y1
 QUAY_X = (-22.0, 44.0)                    # the quay's front runs from x to x
 QUAY_FACE = dict(y=-26.0, bow=0.0035, at=11.0)     # its y at x: y - bow * (x - at)^2
 QUAY_POINTS = 23
+QUAY_DEPTH = 6.7                          # metres from the face back to the quay's back edge: the line of the quay row's fronts (lots.quay_frame)
 # how far in front of the face the quay's ground is level (carve.run): under the coping, whose stone face stands 0.8 m out (spec.QUAY_STONE), so the half-metre cells that
 # fall to the sea lie under the coping and behind its stone, not as a saw-tooth dip inland of it; `gap` where no coping is (the pier, the slipway: spec.QUAY_STONE gaps)
 QUAY_LEVEL = dict(out=0.55, gap=0.25, x=(-24.0, 45.5), inland=7.0)    # ... and level from x to x (past the front's ends) and `inland` m back from the face
@@ -142,6 +143,7 @@ BESIDE = dict(way=1.5, under=0.2, eave=1.5, deep=3.0)
 # corridor `corridor` m past its edge that a later way's shoulder does not change. Its heights: the ground under its line blurred over `blur` m, each pinned end
 # pulling it over `pull` m (at most half the way), each hint over `hint` m
 WAY_CUT = dict(street=2.6, other=1.7, corridor=0.2, blur=3.0, pull=12.0, hint=7.0)
+WAY_STEP = 0.5             # metres: a way's line is sampled at this step (carve.profile), so its point i lies i * WAY_STEP along it (lots.lane_lots, lots.stall_houses)
 # the squares made level before the ways, each eased back to the ground over its margin in metres (carve.run)
 SQUARE_EASE = dict(square=1.8, hall=1.6, church=2.5)
 # --- paving in the map of the kinds (ground.py) besides the ways and the quay: the market square as a box (x0, y0, x1, y1), the church square as a circle
@@ -152,6 +154,39 @@ PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
 LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5,
              cave_west=2.4, cave_south=3.0, cave_east=1.6, cave_north=0.1, cave_ease=0.6)
 SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
+
+# --- the lots (lots.py; DESIGN 7.1, 7.2): where the houses that the plan does not name stand. Metres.
+# the lanes that have lots, and on which side: +1 the hill side, -1 the sea side; the chance of a gap after a house (a window onto the sea)
+LOT_LANES = {'lowlane': ((+1,), 0.15), 'halllane': ((+1, -1), 0.2), 'northlow': ((-1,), 0.3), 'northup': ((-1,), 0.3),
+             'muleroad': ((+1, -1), 0.2), 'churchroad': ((+1, -1), 0.2)}
+# houses side by side along one side of a lane (lots.lane_lots), from `start` m along it to `end` m before its end. A lot is `width` m along the lane
+# (drawn between the two); a lot shorter than `least` across a bend is passed by `skip` m. The hill side is the higher of the ground `probe` m to each side of the lot's
+# middle. A house stands `front` m back from the lane's edge and is `depth` m deep (drawn), but `clear` short of the first way or house within `free` m behind it
+# (looked for every `free_step` m, at these shares of the lot's length from its middle: `free_at`); where it does not fit it is made `shrink` m shallower, down to
+# `least_depth`; where none fits, the next lot is tried `miss` m on. No house has its floor under `low` m (the quay row stands on the quay), nor ground more than `back` m over
+# or under its floor at its back. Its eave: under an upper lane within `near` m and more than `over` m over its floor, `under` m under that lane, kept between `eave`
+# over the floor; else one of `eaves` over the floor. Later houses keep `apart` m from it; after it comes a gap of `gap` m (with the lane's chance) or else `close` m.
+LOT = dict(start=2.0, end=6.0, width=(4.4, 7.4), least=3.0, skip=1.0, probe=5.0, front=0.35, depth=(6.0, 7.3), clear=0.15, free=9.0, free_step=0.25,
+           free_at=(-0.4, 0.0, 0.4), shrink=0.5, least_depth=4.3, miss=1.2, low=1.5, back=9.5, near=14.0, over=2.0, under=0.1, eave=(5.8, 9.6),
+           eaves=(5.8, 6.4, 7.0, 9.0), apart=0.35, gap=(2.2, 3.4), close=(0.0, 0.5),
+           corridor=0.25,          # what a house may not touch of a way: the way and this much past its edge (lots.build)
+           check=0.2,              # ... and what the check that no house stands on a way counts (lots.on_a_way), a little less
+           tunnel=(1.5, 0.5))      # no house within the first of the tunnel's walls and the second past them (lots.over_a_tunnel)
+# the roofs of the houses of the lots, drawn from this list: its repeats are the odds (the fill houses draw from it less its first gable)
+LOT_ROOFS = ('gable', 'gable', 'gable', 'flat', 'flat', 'shed', 'hip')
+# zones in which houses fill the gaps between the lanes: (polygon, chance); none on the north face, which is the lanes' gardens
+FILL_ZONES = [([(-34, -12), (-34, 3), (-22, 7.8), (-14, 6), (-8, -1), (-12, -8), (-20, -14)], 1.0),
+              ([(-62, -4), (-62, 16), (-46, 24), (-31, 24), (-28, 12), (-27, -2), (-46, -8)], 1.0),     # the saddle, off the notch
+              ([(-50, -20), (-24, -20), (-22, -8), (-32, -4), (-48, -6)], 0.7),
+              ([(30, -12), (52, -12), (50, -2), (38, 2), (30, 0)], 0.6),
+              ([(8, 6), (36, 4), (40, 12), (30, 19), (14, 17), (8, 12)], 1.0)]           # the borgo over the hall lane
+# a fill house (lots.fill): its place is the middle of a cell of a grid of `cell` m, moved up to `jitter` m each way; it stands only `street` m (from, to) from the nearest
+# street, `width` by `depth` m (drawn), with the ground at its middle within `drop` m of its floor (the street's height); its eave one of `eaves` over the floor;
+# later houses keep `apart` m from it
+FILL = dict(cell=1.7, jitter=0.8, street=(4.0, 11.0), width=(4.6, 6.6), depth=(4.6, 6.2), drop=4.5, eaves=(6.0, 6.0, 9.0), apart=0.4)
+# what the lots keep clear (lots.build): the market square (x0, y0, x1, y1); the bell stair's cellar and `bellstair` m round its room (west, south of the stair's foot,
+# east, north); `orchard` m round the orchard's terraces; `named` m round the buildings the plan names
+LOT_KEEP = dict(square=(3.5, -9.0, 26.5, -3.5), bellstair=(1.5, 1.0, 1.5, 1.5), orchard=0.5, named=0.5)
 
 # --- the kinds of ground (DESIGN 7.13): a map of TEXEL m over BOX, written into the town file and read by the terrain's shader, which draws each kind's colour
 # (palette.GROUND) and cuts the edges between kinds like a brush. The order of KINDS is the number of a kind in the map.
