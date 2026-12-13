@@ -7,10 +7,11 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
-from .. import terrain as T, spec
+from .. import land, terrain as T, spec
 from ..geo import seeded
 from ..mesh import P
 from .blocks import stair_dressing
+from .boulders import stone as broken_stone
 
 def grave_wall_plan():
     """The outline in plan of the piece of wall that holds the grave candles (spec.GRAVE_WALL), a face for the props to hang on."""
@@ -98,6 +99,7 @@ def plan_stairs_walls(t, blds):
     ways = t['ways']
     lane_boxes = [LineString(w['p']).buffer(w['w'] / 2 + 0.2) for w in ways]
     lane_tree = STRtree(lane_boxes)
+    shrines = [f.xy for f in t.get('finds', ()) if f.prop == 'shrine']
     out = []
     for w in ways:                 # stairs: one solid each (blocks.stair_solid), narrowed where a house is near; the cheek walls beside it
         if w['kind'] != 'stair' or w.get('underground'):
@@ -140,9 +142,12 @@ def plan_stairs_walls(t, blds):
                     out.append(('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 0.94 + 0.05 * (round(s_ / 1.2) % 3),
                                 (z[i] + 0.85, z[j] + 0.85)))   # the top at each end: a cheek follows the slope of its flight, as a wall beside a stair is built
             s_ += 1.2
-    for w in ways:                 # walls beside the lanes
+    for w in ways:                 # walls beside the lanes; beside a path of the hills, a kerb or loose stones (path_edges)
         if w['kind'] == 'stair' or w.get('flat') is not None or w.get('plaza') or w.get('underground') or w.get('nocarve'):
             continue
+        hill = w['id'] in land.PATH_EDGE['ways']
+        if hill:
+            out += path_edges(t, w, foot, ways, lane_boxes, lane_tree)
         p, z = w['p'], w['z']
         step = 3
         along = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
@@ -166,6 +171,8 @@ def plan_stairs_walls(t, blds):
                 if not (0 <= ix_ < T.NX and 0 <= iy_ < T.NY) or not t['land'][iy_, ix_]:
                     continue
                 terr = T.height_at(H, q[0], q[1])
+                if hill and not any(np.hypot(q[0] - x, q[1] - y) < land.PATH_EDGE['shrine'] for x, y in shrines):
+                    continue                                                       # a path of the hills keeps a wall only where a shrine is set in it
                 if terr > zc + 0.35:
                     top = min(terr + 0.1, zc + 1.7); bot = zc - 0.3
                 elif terr < zc - 0.5:
@@ -173,6 +180,57 @@ def plan_stairs_walls(t, blds):
                 else:
                     continue
                 out.append(('wall', (q[0], q[1], (top + bot) / 2), (L + 0.1, 0.32, top - bot), math.atan2(tv[1], tv[0]), 1.0))
+    return out
+
+
+def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
+    """The edges of a path of the hills (DESIGN 7.13, the mountain paths; land.PATH_EDGE): no wall, but where a shrine is set in one (`shrine` m, the turn of
+    the mule road: plan_stairs_walls keeps that piece). Its uphill side is the ground's own cut, drawn in beds where it is steep (parts/beds.py): the box walls
+    of the lanes, up to 1.7 m high every 1.5 m, stood there as slabs. Where the ground falls `fall` m or more within `reach` m of its edge, a kerb of dry
+    stones of uneven size and spacing along the edge (`gap`, `miss`), on the way's level (radius `kerb`); elsewhere a loose stone (radius loose[1]) by chance
+    loose[0] for each `step` m and side, on the ground clear of the tread (`off`). Each is a broken stone (boulders.stone: `rough`, `flat`, `sink`), the kerb's solid. Stones of boxes read as crates and posts, and a
+    kerb that went down to the fallen ground stood a metre high from below; a kerb of even stones read as a chain of beads (game shots). A list of ('stone', (x, y, z), radius, seed, solid)."""
+    e = land.PATH_EDGE
+    H = t['Hc']
+    p, z = w['p'], w['z']
+    along = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    rng = seeded('path edge', w['id'])
+    out = []
+
+    def clear(q, r):
+        """Whether a stone at q (reaching r m) keeps off the houses, the other ways, the way's own other legs (a hairpin) and the sea."""
+        pt = Point(*q)
+        if foot.contains(pt) or any(ways[k] is not w and lane_boxes[k].intersects(pt.buffer(r)) for k in lane_tree.query(pt.buffer(r))):
+            return False
+        far = np.abs(along - along[i]) > 3.0
+        if far.any() and (np.hypot(*(p[far] - q).T) < w['w'] / 2 + r).any():
+            return False
+        iy_, ix_ = T.cell(q[0], q[1])
+        return 0 <= ix_ < T.NX and 0 <= iy_ < T.NY and bool(t['land'][iy_, ix_])
+
+    s = 0.0
+    while s < along[-1]:
+        i = min(int(np.searchsorted(along, s)), len(p) - 1)
+        j = min(i + 1, len(p) - 1)
+        tv = p[j] - p[max(j - 1, 0)]
+        u = tv / max(np.linalg.norm(tv), 1e-9)
+        nrm = np.array([-u[1], u[0]])
+        zc = float(z[i])
+        kerb = False
+        for sg in (-1, 1):
+            edge = p[i] + nrm * sg * w['w'] / 2
+            if zc - float(T.height_at(H, *(edge + nrm * sg * e['reach']))) >= e['fall']:
+                kerb = True
+                r = rng.uniform(*e['kerb'])
+                q = edge + nrm * sg * (r * 0.8 + e['out'])
+                if rng.random() >= e['miss'] and clear(q, r):
+                    out.append(('stone', (q[0], q[1], zc), r, int(rng.integers(1 << 30)), True))     # on the way's level: the ground past it falls
+            elif rng.random() < e['loose'][0]:
+                r = rng.uniform(*e['loose'][1])
+                q = edge + nrm * sg * (r + rng.uniform(*e['off'])) + u * rng.uniform(-0.4, 0.4) * e['step']
+                if clear(q, r):
+                    out.append(('stone', (q[0], q[1], float(T.height_at(H, *q))), r, int(rng.integers(1 << 30)), False))
+        s += rng.uniform(*e['gap']) if kerb else e['step']
     return out
 
 
@@ -188,6 +246,13 @@ def emit_stairs_walls(mesh, plan, H, skip=()):
                 continue
             with mesh.part('stone', False):
                 stair_dressing(mesh, p, z, width, lambda x, y: T.height_at(H, x, y), col=stone, topcol=tread, clip=lambda i, clip=clip: clip[min(i, len(clip) - 1)])
+            continue
+        if item[0] == 'stone':                                                     # a path of the hills: dry stones, the kerb solid, the loose ones drawn only
+            _, at, r, seed, solid = item
+            e = land.PATH_EDGE
+            rng = np.random.default_rng(seed)
+            with mesh.part('stone', solid):
+                broken_stone(mesh, at, r, rng, e['rough'], e['flat'], e['sink'], tuple(np.array(P['rock']) * rng.uniform(*e['tone'])))
             continue
         kind, c, size, ang, tone = item[:5]
         if kind == 'cheek':

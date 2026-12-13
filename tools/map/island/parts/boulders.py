@@ -65,12 +65,18 @@ def boulder_meshes(mesh, stones):
     with mesh.part('rock', True):
         for x, y, z, r, seed in stones:
             rng = np.random.default_rng(seed)
-            v = ICO_V * (1.0 + rng.uniform(-b['rough'], b['rough'], (len(ICO_V), 1)))
-            v[:, 2] *= b['flat']
-            a = rng.uniform(0, 2 * np.pi)
-            c, s_ = np.cos(a), np.sin(a)
-            v = v @ np.array([[c, s_, 0], [-s_, c, 0], [0, 0, 1]])
-            v = v * r + (x, y, z + r * b['flat'] * (1.0 - 2.0 * b['sink']))     # its foot `sink` of its height under the ground
-            col = tone(P['rock'], rng.uniform(*b['tone']))
-            for f in ICO_F:
-                mesh.tri(tuple(v[f[0]]), tuple(v[f[1]]), tuple(v[f[2]]), col)
+            stone(mesh, (x, y, z), r, rng, b['rough'], b['flat'], b['sink'], tone(P['rock'], rng.uniform(*b['tone'])))
+
+
+def stone(mesh, at, r, rng, rough, flat, sink, col):
+    """One broken stone into the open part of `mesh`: an icosahedron of radius r with its corners drawn in or out by up to `rough`, flattened to `flat` of its
+    height, turned by chance, its foot `sink` of its height under `at` (x, y, the ground's z). The dry stones of the paths' edges are the same (parts/edges.py)."""
+    v = ICO_V * (1.0 + rng.uniform(-rough, rough, (len(ICO_V), 1)))
+    v[:, 2] *= flat
+    a = rng.uniform(0, 2 * np.pi)
+    c, s_ = np.cos(a), np.sin(a)
+    v = v @ np.array([[c, s_, 0], [-s_, c, 0], [0, 0, 1]])
+    x, y, z = at
+    v = v * r + (x, y, z + r * flat * (1.0 - 2.0 * sink))
+    for f in ICO_F:
+        mesh.tri(tuple(v[f[0]]), tuple(v[f[1]]), tuple(v[f[2]]), col)
