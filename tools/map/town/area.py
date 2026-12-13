@@ -2,6 +2,7 @@
 
 What it holds, from the town that `dlmap build` writes (a dlt.TownFile, so what is exported is what the game loads):
     the triangles whose middle lies in the area, one mesh for each kind and moment ("solid_AB", "terrain_AB", "overlay_A", ...), coloured by their material in A;
+    the ground and the rock faces that the art draws (spec.ART ground), colliders, as meshes of their own ("ground_AB", "rock_AB");
     the ways that pass through it as flat ribbons 3 cm over their line ("way_<name>"), the ground a body walks on;
     a camera at the eye of the first frame, turned as the game turns it ("first_frame").
 
@@ -125,9 +126,19 @@ def export(town, x0, y0, x1, y1):
     mid = tris.mean(axis=1)
     inside = (mid[:, 0] >= x0) & (mid[:, 0] <= x1) & (mid[:, 2] >= y0) & (mid[:, 2] <= y1)
     colour_a = np.array([linear(m[1]) for m in town.materials], np.float32)
+    names = [m[0] for m in town.materials]
+    ground = np.array([n == "ground" for n in names])[heads[:, 2]]
+    rock = np.array([n.startswith("rock ") for n in names])[heads[:, 2]]
+    for own, oname in ((ground, "ground"), (rock, "rock")):              # the ground and the rock faces that the art draws (spec.ART ground): meshes of their own
+        for moment, mname in MOMENT_NAMES.items():
+            pick = inside & own & (heads[:, 1] == COLLIDER) & (heads[:, 0] == moment)
+            if pick.any():
+                name = "%s_%s" % (oname, mname)
+                glb.add_mesh(name, to_gltf(tris[pick]), colour_a[heads[pick, 2]])
+                summary[name] = int(pick.sum())
     for kind, kname in KIND_NAMES.items():
         for moment, mname in MOMENT_NAMES.items():
-            pick = inside & (heads[:, 1] == kind) & (heads[:, 0] == moment)
+            pick = inside & (heads[:, 1] == kind) & (heads[:, 0] == moment) & ~((kind == COLLIDER) & (ground | rock))
             if pick.any():
                 name = "%s_%s" % (kname, mname)
                 glb.add_mesh(name, to_gltf(tris[pick]), colour_a[heads[pick, 2]])

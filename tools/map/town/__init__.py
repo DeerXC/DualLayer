@@ -119,7 +119,7 @@ def make_town(record=None):
     soup = Soup()
     gv, _cell = G.triangles(t)                                         # the ground: terrain of both moments, level cells merged, one material: its colour is
     ground = mats.plain("ground", hex_colour(P.GROUND["grass"]))       # the map of the kinds (ground_of), the material's only where a town has none
-    soup.add(gv, np.full(len(gv), ground, np.uint16), dlt.TERRAIN, dlt.BOTH)
+    soup.add(gv, np.full(len(gv), ground, np.uint16), np.where(world.in_art_ground(gv.mean(axis=1)), dlt.COLLIDER, dlt.TERRAIN), dlt.BOTH)  # the art's ground: a collider
     out.ground = ground_of(t)
     objects_a, objects_b = world.objects(t, blds, "A", sh), world.objects(t, blds, "B", sh)
     if record is not None:
@@ -127,6 +127,7 @@ def make_town(record=None):
     (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(objects_a, objects_b)
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY), omask)
     sea(t, mats, soup)
+    art_ground(soup, ground)                                           # drawn instead of the ground under the art, through its shader (DESIGN 7.13)
     V, ids, kinds, moments = soup.arrays()
     rock = np.zeros(len(V), bool)                                      # the faces of the cliffs (parts/cliffs.py): a cliff on the map, not a building
     rock[len(gv):len(gv) + len(ov)] = orole == M.ROLE_ID["rock"]
@@ -168,11 +169,23 @@ def ground_of(t):
     return (L.GROUND["texel"], T.X0, T.Y0, col_a, col_b, slow, np.stack([kinds, G.brushes(kinds)], axis=-1))
 
 
+def art_ground(soup, ground):
+    """The ground of the areas whose ground the art draws (spec.ART ground): the meshes of role grass of their pieces, added as terrain of the material
+    `ground`, so the terrain's shader draws them with the map of the kinds as it draws the generator's ground (DESIGN 7.13); art_of leaves them out."""
+    for area in spec.ART.values():
+        for _name, meshes, _ao in art.baked(ROOT / area["baked"]):
+            for m in meshes:
+                if m.role == M.ROLE_ID["grass"]:
+                    tris = m.positions[m.indices]
+                    soup.add(tris, np.full(len(tris), ground, np.uint16), dlt.TERRAIN, m.moment)
+
+
 def art_of(out, mats):
     """The art meshes of every area of spec.ART (docs/ARCHITECTURE.md, Hand-made art): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
     maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.png for `dlt.write` to put beside the town file."""
     pieces = [p for area in spec.ART.values() for p in art.baked(ROOT / area["baked"])]
     rows, meshes = art.atlas(pieces)
+    meshes = [m for m in meshes if m.role != M.ROLE_ID["grass"]]            # the art's ground is terrain (art_ground)
     sides = [png.read_grey(ao).shape[0] for _n, _m, ao in pieces if ao is not None]
     if sides:
         side, filled, mb = art.budget(sides)

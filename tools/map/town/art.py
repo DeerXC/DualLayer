@@ -30,7 +30,8 @@ ROLE_OF = (("wash", "plaster"), ("base", "plaster"), ("tile", "roof"), ("roof", 
            ("paint", "shutter"), ("casing", "shutter"), ("shutter", "shutter"), ("trim", "trim"), ("glass", "glass"), ("lamp_glass", "lit"),
            ("iron", "iron"), ("door", "wood"), ("store_door", "wood"), ("crate", "wood"), ("timber", "wood"), ("heap_", "wood"), ("office_", "cloth"), ("bench", "wood"), ("trunk", "wood"),
            ("awning", "cloth"), ("cloth", "cloth"), ("rope", "cloth"), ("net", "cloth"), ("float", "cloth"),
-           ("leaf", "foliage"), ("geranium", "foliage"), ("bougainvillea", "foliage"))
+           ("leaf", "foliage"), ("geranium", "foliage"), ("bougainvillea", "foliage"),
+           ("ground", "grass"), ("rock", "rock"))                                         # the art's ground: drawn as terrain (town art_ground), not as art
 MOMENTS = {"A": dlt.A, "B": dlt.B, "AB": dlt.BOTH}
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 TYPES = {5121: "<u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}

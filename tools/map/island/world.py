@@ -98,6 +98,17 @@ def art_replaces(key):
     return {x for piece in spec.ART.values() for x in piece[key]}
 
 
+def in_art_ground(points):
+    """For each point (n, 2 or 3; x and y are the island's) whether it lies in an area whose ground the art draws (spec.ART ground, DESIGN 7.13)."""
+    p = np.asarray(points, float)
+    out = np.zeros(len(p), bool)
+    for area in spec.ART.values():
+        if area['ground']:
+            x0, y0, x1, y1 = area['area']
+            out |= (p[:, 0] >= x0) & (p[:, 0] <= x1) & (p[:, 1] >= y0) & (p[:, 1] <= y1)
+    return out
+
+
 def draw_houses(m, t, blds, moment, lit_p):
     """The houses of the plan into m (not the ones built by hand, HERO). Each draws from random generators of its own, seeded by its place (geo.seeded, DESIGN 7.10):
     with 1000 + its index in blds, one fill house fewer gave every house after it a new look."""
@@ -193,7 +204,10 @@ def objects(t, blds, moment, sh):
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     terraces.terrace_walls(m, t['terrace_walls'])
-    cliffs.rock_faces(m, t['cliffs'])
+    art_rock = in_art_ground(np.asarray(t['cliffs']['tris']).mean(axis=1))      # the rock faces of an area whose ground the art draws: colliders
+    cliffs.rock_faces(m, t['cliffs'], ~art_rock)
+    with m.collider():
+        cliffs.rock_faces(m, t['cliffs'], art_rock)
     edges.emit(m, t, moment, art=art_replaces('pieces'))
     edges.benches(m, t)
     edges.shed_extras(m)

@@ -223,8 +223,11 @@ def recess(tris, cuts, edge, gx, gy):
     return p.reshape(-1, 3, 3)
 
 
-def rock_faces(mesh, cliffs):
-    """The faces as solids of role rock, in both moments: the body stands where they are gentle enough, and is stopped where they are not."""
+def rock_faces(mesh, cliffs, pick):
+    """The faces as solids of role rock, in both moments: the body stands where they are gentle enough, and is stopped where they are not. `pick`: which
+    of the faces (a mask)."""
     with mesh.part('rock', True):
-        for tri, col in zip(cliffs['tris'], cliffs['colour']):
+        for tri, col, on in zip(cliffs['tris'], cliffs['colour'], pick):
+            if not on:
+                continue
             mesh.tri(tuple(map(float, tri[0])), tuple(map(float, tri[1])), tuple(map(float, tri[2])), tuple(map(float, col)))

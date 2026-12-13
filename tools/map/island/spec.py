@@ -188,11 +188,12 @@ QUAY_VIEWS = (('west', (-10.0, 1.0, -26.0, -0.35, 0.25)), ('middle', (8.0, 1.0, 
 # The pieces of hand-made art (docs/ARCHITECTURE.md, Hand-made art) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
 # the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws
-# (the heap of B, q1.heap; the harbour office, q1.office); `bollards`, `lamps`: x of the props of
+# (the heap of B, q1.heap; the harbour office, q1.office); `ground`: the art draws the ground of its area too (DESIGN 7.13: the ground's triangles and
+# the rock faces whose middle lies in it become colliders, and the art's ground is drawn by the terrain's shader); `bollards`, `lamps`: x of the props of
 # the quay whose posts go (a lamp's light stays); `baked`: the folder of its pieces, each a .glb and its occlusion map (tools/art/export.py, art.baked);
 # `views`: where a piece is looked at in the game (tools/shots.py, DESIGN 6.9), each a name and the game's --start: feet x, height, island y (the game's z), yaw
 # (0 looks along +y, pi/2 along +x), an optional pitch; an empty start is the town's own first frame.
-ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.0), houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
+ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.0), ground=False, houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
                         arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office', 'gate', 'hut'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
@@ -201,7 +202,7 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                    row=QUAY_VIEWS, lanes=QUAY_VIEWS, second=QUAY_VIEWS),
                         storm=1.25),     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
            # the market (DESIGN 7.2), the trial of the look made in Blender: its area starts where the harbour's ends (the square's south strip is the harbour's)
-           market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), houses=('stall_w', 'stall_e'), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard', 'stalls'), bollards=(), lamps=(),
+           market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=False, houses=('stall_w', 'stall_e'), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard', 'stalls'), bollards=(), lamps=(),
                        views=dict(stall_w=(('near', (21.5, 8.6, -5.5, 1.2, 0.15)),) + MARKET_VIEWS)))
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
