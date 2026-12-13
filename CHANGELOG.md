@@ -133,6 +133,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The bell tower by hand: its walls in `island/solids/tower.py` (the town byte for byte as before), dressed stone, belfry arches, a tiled pyramid and cross; inside oak steps round the well, the bell on its headstock (A bronze, B green).** 2026-12-14, DESIGN 6.12
 - **The crypt and the bell stair's cellar by hand over their boxes (their numbers moved into spec: `CRYPT_HALL`, `BELLSTAIR` wall; the town byte for byte): a ribbed vault and the names of B; the crates of A and the pit of B.** 2026-12-14, DESIGN 6.12
 - **The fifteen plain houses in the kit (new art area `houses`: the hall lane, the north lanes, the mule road, the fill), their look by a rule, the market's house parts shared in `art/harbour/planhouse.py`; every building of the plan now drawn by art or by hand.** 2026-12-14, DESIGN 6.12
+- **The town's occlusion map in BC4 (43 MB on the GPU, was 85 MB), its mips made on the CPU; the church's lamp of B by its door moved from a literal in the air into the art's lantern (`solids/church.py` DOOR_LAMP).** 2026-12-14, DESIGN 14
 
 ## m1-models (done, 2026-11-17)
 

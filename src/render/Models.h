@@ -450,7 +450,7 @@ class Models
     std::array<GpuMesh, 2> m_waterBatch;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped
-    bool CreateArtMap(const std::uint8_t* grey, UINT width, UINT height); // one byte a texel
+    bool CreateArtMap(const std::uint8_t* grey, UINT width, UINT height); // one byte a texel in; BC4 with its mips out
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_groundMap; // t7 of the batch: the kinds of ground and brushes (none: no map)
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_groundBuffer;          // b6 of the batch: their colours and numbers
     TextureCache m_textures;                                     // the colour textures of materials, each file once

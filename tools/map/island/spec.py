@@ -254,8 +254,8 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                   cellar=(('landing', (-40.0, 22.9, 17.2, 0.0, 0.5)),))))
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
-# packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 64 MB as R8, 85 MB with its mips on the
-# GPU; the next power of two, four times that, is refused: a coarser texel or a compressed map instead)
+# packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 32 MB compressed to BC4, 43 MB with its
+# mips on the GPU; the next power of two, four times that, is refused: a coarser texel instead)
 ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.065, porch=0.065, tower=0.065, belfry=0.065, crypt=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192)   # the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 4096 a side (the cottage at the harbour's texel took it to 8192, 85 MB)

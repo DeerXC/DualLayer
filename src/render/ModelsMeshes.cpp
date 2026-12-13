@@ -112,8 +112,8 @@ void Models::SetArtMap(const Image& image)
     {
         return;
     }
-    // The map is grey: only the red channel is kept, a quarter of the memory of RGBA (4096 x 4096 is 16 MB, 21 MB with
-    // its mips, against 85 MB).
+    // The map is grey: only the red channel is kept, then compressed to BC4 (CreateArtMap): 8192 x 8192 is 32 MB, 43 MB
+    // with its mips, against 85 MB as R8 and 341 MB as RGBA.
     std::vector<std::uint8_t> grey(static_cast<std::size_t>(image.width) * image.height);
     for (std::size_t i = 0; i < grey.size(); ++i)
     {
@@ -126,24 +126,132 @@ void Models::SetArtMap(const Image& image)
     }
 }
 
-// The occlusion map as a texture with a full chain of mipmaps, made by the GPU from the first level (GenerateMips: the
-// texture must also be a render target, which R8_UNORM may be on every feature level 10 card). UNORM, not _SRGB: the map
-// holds values, not colours, and is read as they are.
+namespace
+{
+// One 4 x 4 block of BC4 (8 bytes): the block's highest and lowest value, then a 3-bit index per texel (row by row, from
+// the lowest bit) into the eight values the GPU spreads between them. With the highest first (red0 > red1) index 0 is the
+// highest, 1 the lowest and 2 to 7 the six between, from the highest down: index 2 is (6 hi + lo) / 7.
+void EncodeBc4Block(const std::uint8_t texels[16], std::uint8_t out[8])
+{
+    std::uint8_t lo = 255;
+    std::uint8_t hi = 0;
+    for (int i = 0; i < 16; ++i)
+    {
+        lo = std::min(lo, texels[i]);
+        hi = std::max(hi, texels[i]);
+    }
+    out[0] = hi;
+    out[1] = lo;
+    std::uint64_t bits = 0;
+    if (hi > lo)
+    {
+        const int range = hi - lo;
+        for (int i = 0; i < 16; ++i)
+        {
+            const int step = ((texels[i] - lo) * 7 + range / 2) / range; // 0 the lowest .. 7 the highest, the nearest
+            const int index = step == 7 ? 0 : step == 0 ? 1 : 8 - step;
+            bits |= static_cast<std::uint64_t>(index) << (3 * i);
+        }
+    }
+    for (int k = 0; k < 6; ++k)
+    {
+        out[2 + k] = static_cast<std::uint8_t>(bits >> (8 * k));
+    }
+}
+
+// A level of the map as BC4: blocks of 4 x 4 row by row; a level smaller than a block repeats its edge texels.
+std::vector<std::uint8_t> EncodeBc4(const std::vector<std::uint8_t>& grey, UINT width, UINT height)
+{
+    const UINT bw = (width + 3) / 4;
+    const UINT bh = (height + 3) / 4;
+    std::vector<std::uint8_t> out(static_cast<std::size_t>(bw) * bh * 8);
+    std::uint8_t texels[16];
+    for (UINT by = 0; by < bh; ++by)
+    {
+        for (UINT bx = 0; bx < bw; ++bx)
+        {
+            for (UINT y = 0; y < 4; ++y)
+            {
+                for (UINT x = 0; x < 4; ++x)
+                {
+                    const UINT px = std::min(bx * 4 + x, width - 1);
+                    const UINT py = std::min(by * 4 + y, height - 1);
+                    texels[y * 4 + x] = grey[static_cast<std::size_t>(py) * width + px];
+                }
+            }
+            EncodeBc4Block(texels, &out[(static_cast<std::size_t>(by) * bw + bx) * 8]);
+        }
+    }
+    return out;
+}
+
+// The next level of the mip chain: each texel the mean of the 2 x 2 under it (an edge of odd length repeats its last).
+std::vector<std::uint8_t> HalveGrey(const std::vector<std::uint8_t>& grey, UINT width, UINT height, UINT nw, UINT nh)
+{
+    std::vector<std::uint8_t> out(static_cast<std::size_t>(nw) * nh);
+    for (UINT y = 0; y < nh; ++y)
+    {
+        for (UINT x = 0; x < nw; ++x)
+        {
+            const UINT x0 = std::min(x * 2, width - 1);
+            const UINT x1 = std::min(x * 2 + 1, width - 1);
+            const UINT y0 = std::min(y * 2, height - 1);
+            const UINT y1 = std::min(y * 2 + 1, height - 1);
+            const unsigned sum = grey[static_cast<std::size_t>(y0) * width + x0] + grey[static_cast<std::size_t>(y0) * width + x1] +
+                                 grey[static_cast<std::size_t>(y1) * width + x0] + grey[static_cast<std::size_t>(y1) * width + x1];
+            out[static_cast<std::size_t>(y) * nw + x] = static_cast<std::uint8_t>((sum + 2) / 4);
+        }
+    }
+    return out;
+}
+} // namespace
+
+// The occlusion map as a texture with a full chain of mipmaps. A map of whole 4 x 4 blocks is compressed to BC4 (one
+// channel, 8 bytes a block: half a byte a texel, half of R8_UNORM): the GPU cannot make the mips of a compressed texture
+// (GenerateMips needs a render target), so they are made here, each the mean of the level over it, and each encoded.
+// UNORM, not _SRGB: the map holds values, not colours, and is read as they are. Anything else (the 1 x 1 white of no
+// map) stays one level of R8_UNORM.
 bool Models::CreateArtMap(const std::uint8_t* grey, UINT width, UINT height)
 {
     m_artMap.Reset();
+    const bool blocks = width % 4 == 0 && height % 4 == 0;
+    std::vector<std::vector<std::uint8_t>> levels; // the data of each level, in the texture's format
+    std::vector<D3D11_SUBRESOURCE_DATA> data;
+    if (blocks)
+    {
+        std::vector<std::uint8_t> level(grey, grey + static_cast<std::size_t>(width) * height);
+        UINT w = width;
+        UINT h = height;
+        while (true)
+        {
+            levels.push_back(EncodeBc4(level, w, h));
+            data.push_back({levels.back().data(), ((w + 3) / 4) * 8, 0});
+            if (w == 1 && h == 1)
+            {
+                break;
+            }
+            const UINT nw = std::max(1u, w / 2);
+            const UINT nh = std::max(1u, h / 2);
+            level = HalveGrey(level, w, h, nw, nh);
+            w = nw;
+            h = nh;
+        }
+    }
+    else
+    {
+        data.push_back({grey, width, 0});
+    }
     D3D11_TEXTURE2D_DESC desc{};
     desc.Width = width;
     desc.Height = height;
-    desc.MipLevels = 0; // all of them, down to 1 x 1
+    desc.MipLevels = static_cast<UINT>(data.size());
     desc.ArraySize = 1;
-    desc.Format = DXGI_FORMAT_R8_UNORM;
+    desc.Format = blocks ? DXGI_FORMAT_BC4_UNORM : DXGI_FORMAT_R8_UNORM;
     desc.SampleDesc.Count = 1;
-    desc.Usage = D3D11_USAGE_DEFAULT;
-    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
-    desc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
+    desc.Usage = D3D11_USAGE_IMMUTABLE;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
     ComPtr<ID3D11Texture2D> texture;
-    HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &texture);
+    HRESULT hr = m_device->CreateTexture2D(&desc, data.data(), &texture);
     ComPtr<ID3D11ShaderResourceView> view;
     if (SUCCEEDED(hr))
     {
@@ -155,15 +263,11 @@ bool Models::CreateArtMap(const std::uint8_t* grey, UINT width, UINT height)
                      static_cast<unsigned>(hr));
         return false;
     }
-    ComPtr<ID3D11DeviceContext> context;
-    m_device->GetImmediateContext(&context);
-    context->UpdateSubresource(texture.Get(), 0, nullptr, grey, width, 0); // the first level; the rest from it
-    context->GenerateMips(view.Get());
     SetDebugName(texture.Get(), "Models.Art.Map");
     m_artMap = view;
-    // one byte a texel and a third more for the mips (the budget of tools/map/island/spec.py ART_MAP)
-    DL_LOG_INFO("Models", "occlusion map: %u x %u, %.1f MB with its mips", width, height,
-                static_cast<double>(width) * height * 4.0 / 3.0 / (1024.0 * 1024.0));
+    // half a byte a texel in BC4 and a third more for the mips (the budget of tools/map/island/spec.py ART_MAP)
+    DL_LOG_INFO("Models", "occlusion map: %u x %u, %s, %.1f MB with its mips", width, height, blocks ? "BC4" : "R8",
+                static_cast<double>(width) * height * (blocks ? 0.5 : 1.0) * 4.0 / 3.0 / (1024.0 * 1024.0));
     return true;
 }
 

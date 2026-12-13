@@ -653,7 +653,7 @@ Left of the look and measured, not yet a step: the cliff view of A keeps the hor
 
 **The buildings of the whole map** (handed over 2026-12-13; each a room of a clue first, judged on game shots): built the office, the net loft, the hall's upper room, the keeper's cottage, the lighthouse, the church with its porch, the bell tower, the crypt and the bell stair's cellar. Left:
 
-- **The town's occlusion map outgrew 4096 a side** with the church: 8192 (85 MB on the GPU, within its budget); a compressed map (BC4, a quarter of the memory) brings it back under 4096's cost.
+- **The town's occlusion map outgrew 4096 a side** with the church: 8192, now compressed to BC4 at load (`render/ModelsMeshes.cpp` CreateArtMap: the mips made on the CPU, since the GPU cannot make those of a compressed texture), 43 MB on the GPU against 85 MB as R8, 0.36 s of the Release load with the PNG's reading; the frame's time is unchanged. A map built compressed by the tools would take that time off the load.
 - **Rooms of B lit by the lantern** wash out where they are small (the loft, the cottage): the glow's reach in a room.
 - **The lighthouse's stair windows** are drawn on its wall, not cut through it: the 'stair view' looks at glass.
 - **Tall things on the square and the summit** (the bell tower, the lighthouse) cannot be framed whole from a body's view near them (the camera's tilt is limited): they are judged from far, and from inside the bell tower's well is near black in B outside the lantern's circle.
