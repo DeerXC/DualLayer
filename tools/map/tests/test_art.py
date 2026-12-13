@@ -183,6 +183,54 @@ class ArtTest(unittest.TestCase):
         self.assertAlmostEqual(P.PASSAGE["z0"], way["z"][0], delta=0.01)
         self.assertAlmostEqual(P.PASSAGE["z1"], way["z"][-1], delta=0.01)
 
+    def assert_house_copy(self, t, b, h, tag):
+        """A copy of a house of the plan (art/AREA/plan.py) against the house as built: the frame of the front, the size, the foot, the pad and the eave,
+        and the roof and the chimney the generator draws for it (its collider): a ridge or a chimney of the art off the collider's would show the body
+        standing in the air."""
+        front = np.array(b["front"])
+        along = np.array([-front[1], front[0]])                                 # the frame's u: the front turned a quarter left, v goes in
+        middle = np.array(b["c"]) + front * b["d"] / 2
+        self.assertTrue(np.allclose(h["front"], middle, atol=0.002), (tag, middle))
+        self.assertAlmostEqual(h["turn"], np.arctan2(along[1], along[0]), delta=1e-4, msg=tag)
+        self.assertEqual((round(h["w"], 3), round(h["d"], 3)), (round(b["w"], 3), round(b["d"], 3)), tag)
+        self.assertAlmostEqual(h["foot"], houses.wall_foot(t["Hc"], b, t.get("hole")), delta=0.002, msg=tag)
+        self.assertAlmostEqual(h["pad"], b["pad"], delta=0.002, msg=tag)
+        self.assertAlmostEqual(h["eave"], b["eave"], delta=0.002, msg=tag)
+        self.assertEqual(h["over"], spec.HOUSE["roof"]["over"], tag)
+        m = M.Mesh()
+        rr = seeded(spec.HOUSE_SEED, "fall", place(b["c"])).random()
+        houses.house(m, b, t, "A", seeded(spec.HOUSE_SEED, "look", place(b["c"])), 0.1, rr)
+        V, roles = m.arrays()[0].reshape(-1, 3), np.asarray(m.arrays()[5])
+        roles = np.repeat(roles, 3) if len(roles) * 3 == len(V) else roles
+        roof = V[roles == M.ROLE_ID["roof"]]
+        ridge = roof[:, 2].max() if len(roof) else b["eave"]                    # a flat roof has no tile: its top is the eave
+        self.assertAlmostEqual(h["ridge"], ridge, delta=0.01, msg=tag)
+        if "roof" in h:                                                         # the plain houses: the kind, the ridge's way, the floors, the fall in B
+            self.assertEqual(h["roof"], b["roof"], tag)
+            self.assertEqual(h["storeys"], b["storeys"], tag)
+            self.assertEqual(h["ruin_b"], rr < spec.HOUSE["roof"]["ruined"], tag)
+            if h["roof"] in ("gable", "hip"):
+                q = roof[roof[:, 2] > ridge - 0.02][:, :2] - np.array(h["front"])
+                self.assertEqual(h["along"], bool(np.ptp(q @ along) >= np.ptp(q @ front)), tag)
+        high = V[(roles == M.ROLE_ID["plaster"]) & (V[:, 2] > max(h["ridge"], h["eave"] + spec.HOUSE["parapet"]["h"]) + 0.05)]  # the chimney: the only plaster over the top
+        if h["chimney"] is None:
+            self.assertEqual(len(high), 0, tag)
+            return
+        self.assertAlmostEqual(h["chimney"]["top"], high[:, 2].max(), delta=0.01, msg=tag)
+        q = high[:, :2].mean(0) - np.array(h["front"])
+        self.assertAlmostEqual(h["chimney"]["u"], q @ along, delta=0.05, msg=tag)
+        self.assertAlmostEqual(h["chimney"]["v"], -(q @ front), delta=0.05, msg=tag)
+
+    def test_plain_house_copies(self):
+        """The plain houses (art/houses) stand where the plan puts them, each one of the plan's plain rows (lots.PLAIN_ROWS), all of them drawn."""
+        P, piece = art_plan("houses"), spec.ART["houses"]
+        t, blds = world.build_world()
+        plain = {b["tag"]: b for b in blds if b["row"] in lots.PLAIN_ROWS}
+        self.assertEqual(set(P.HOUSES), set(plain))
+        self.assertEqual(set(P.HOUSES), set(piece["houses"]))
+        for tag, h in P.HOUSES.items():
+            self.assert_house_copy(t, plain[tag], h, tag)
+
     def test_market_plan_copies(self):
         """The market's houses stand where the plan puts them: the frame of the front, the size, the foot, the pad and the eave, and the roof and the chimney
         the generator draws for them (their collider): a ridge or a chimney of the art off the collider's would show the body standing in the air. The
@@ -193,31 +241,7 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(set(P.HOUSES), set(piece["houses"]))
         self.assertEqual(set(piece["pieces"]), {"hall", P.FALLEN["way"], "orchard", "stalls"})
         for tag, h in P.HOUSES.items():
-            b = tagged[tag]
-            front = np.array(b["front"])
-            along = np.array([-front[1], front[0]])                                 # the frame's u: the front turned a quarter left, v goes in
-            middle = np.array(b["c"]) + front * b["d"] / 2
-            self.assertTrue(np.allclose(h["front"], middle, atol=0.002), (tag, middle))
-            self.assertAlmostEqual(h["turn"], np.arctan2(along[1], along[0]), delta=1e-4, msg=tag)
-            self.assertEqual((h["w"], h["d"]), (round(b["w"], 3), round(b["d"], 3)), tag)
-            self.assertAlmostEqual(h["foot"], houses.wall_foot(t["Hc"], b, t.get("hole")), delta=0.002, msg=tag)
-            self.assertAlmostEqual(h["pad"], b["pad"], delta=0.002, msg=tag)
-            self.assertAlmostEqual(h["eave"], b["eave"], delta=0.002, msg=tag)
-            self.assertEqual(h["over"], spec.HOUSE["roof"]["over"], tag)
-            m = M.Mesh()
-            rr = seeded(spec.HOUSE_SEED, "fall", place(b["c"])).random()
-            houses.house(m, b, t, "A", seeded(spec.HOUSE_SEED, "look", place(b["c"])), 0.1, rr)
-            V, roles = m.arrays()[0].reshape(-1, 3), np.asarray(m.arrays()[5])
-            roles = np.repeat(roles, 3) if len(roles) * 3 == len(V) else roles
-            self.assertAlmostEqual(h["ridge"], V[roles == M.ROLE_ID["roof"]][:, 2].max(), delta=0.01, msg=tag)
-            high = V[(roles == M.ROLE_ID["plaster"]) & (V[:, 2] > h["ridge"] + 0.05)]           # the chimney: the only plaster over the ridge
-            if h["chimney"] is None:
-                self.assertEqual(len(high), 0, tag)
-                continue
-            self.assertAlmostEqual(h["chimney"]["top"], high[:, 2].max(), delta=0.01, msg=tag)
-            q = high[:, :2].mean(0) - np.array(h["front"])
-            self.assertAlmostEqual(h["chimney"]["u"], q @ along, delta=0.05, msg=tag)
-            self.assertAlmostEqual(h["chimney"]["v"], -(q @ front), delta=0.05, msg=tag)
+            self.assert_house_copy(t, tagged[tag], h, tag)
         F, f = P.FALLEN, spec.FALLEN_HOUSE
         way = next(w for w in t["ways"] if w["id"] == F["way"])
         p, z = way["p"], way["z"]

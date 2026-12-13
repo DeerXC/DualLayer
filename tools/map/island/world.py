@@ -58,8 +58,10 @@ def on_plinth(b):
     """Whether a building stands on a stone plinth that meets the ground as it lies (DESIGN 7.13): a house or shed of the plan. Not the
     buildings built by hand (HERO: rooms the body enters), the church and its tower (the church is a room; both stand on the level square) and the houses drawn by
     a piece of art (spec.ART: the art was modelled on the ground as it was cut). The cut eased the ground to the floor over 1.4 m round a house, which left
-    wedges of rock 0.5 to 16 m high at its foot (two thirds of that ring steeper than 35 degrees)."""
-    return b['kind'] in ('house', 'shed') and b.get('tag') not in art_replaces('houses')
+    wedges of rock 0.5 to 16 m high at its foot (two thirds of that ring steeper than 35 degrees). An area whose art stands on the plinth (spec.ART `plinth`:
+    the plain houses, their walls down to the lowest ground round them) keeps its houses on it."""
+    cut = {x for area in spec.ART.values() if not area.get('plinth') for x in area['houses']}
+    return b['kind'] in ('house', 'shed') and b.get('tag') not in cut
 
 
 def wall_faces(blds, plan):

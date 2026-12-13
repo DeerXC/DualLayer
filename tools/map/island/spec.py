@@ -236,6 +236,11 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                       lighthouse=(('road', (9.0, 38.9, 18.0, -1.87, 0.3)), ('ground', (-2.2, 40.0, 12.0, -0.73, 0.45)),
                                                   ('lamp', (-4.55, 58.4, 15.5, -2.52, 0.1)),
                                                   ('gallery', (-1.0, 58.4, 14.0, -1.57, 0.15))))),
+           # the plain houses of the plan (DESIGN 6.12): the lot houses of the hall lane and the north lanes, the mule road's, the fill houses (art/houses);
+           # `plinth`: they stand on the plan's plinth over the ground as it lies (world.on_plinth), their walls down to the lowest ground round them
+           houses=dict(baked='art/houses_baked', area=(-70.0, -30.0, 60.0, 50.0), ground=False, plinth=True, houses=('fill1', 'fill2', 'fill3', 'fill4', 'halllane1', 'halllane2', 'halllane3', 'halllane4', 'muleroad1', 'muleroad2', 'northlow1', 'northlow2', 'northlow3', 'northlow4', 'northlow5'), arches=(), flights=(), pieces=(),
+                       bollards=(), lamps=(),
+                       views=dict(fill1=(('street', (-51.45, 19.40, 13.37, -2.285, 0.01)),), fill2=(('street', (-33.86, 20.07, -4.98, -2.239, -0.09)),), fill3=(('street', (-9.39, 5.57, -12.50, -0.185, 0.64)),), fill4=(('street', (35.86, 6.49, -10.50, 1.580, 0.19)),), halllane1=(('street', (0.72, 8.24, -8.56, -0.698, 0.56)),), halllane2=(('street', (8.02, 15.54, 4.81, 1.214, 0.38)),), halllane3=(('street', (34.96, 12.45, 2.97, -1.131, 0.44)),), halllane4=(('street', (34.74, 9.67, -3.57, -0.065, 0.46)),), muleroad1=(('street', (-22.32, 1.00, -26.59, -0.209, 0.67)),), muleroad2=(('street', (-8.90, 7.21, -10.75, -1.442, 0.26)),), northlow1=(('street', (-25.05, 21.32, 35.65, 1.090, -0.38)),), northlow2=(('street', (-11.83, 22.57, 29.49, 0.459, -0.47)),), northlow3=(('street', (11.32, 19.89, 28.66, -0.410, -0.36)),), northlow4=(('street', (30.17, 14.78, 33.23, -1.092, 0.13)),), northlow5=(('street', (41.95, 10.75, 19.13, -0.938, 0.60)),))),
            # the church square (DESIGN 7.2, 8.4, Q3): the church (the plan's house tagged 'church') and its porch, then the tower; the art does not
            # draw its ground
            church=dict(baked='art/church_baked', area=(-60.0, -6.0, -28.0, 24.0), ground=False, houses=('church', 'tower'), arches=(), flights=(),
@@ -251,7 +256,7 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 64 MB as R8, 85 MB with its mips on the
 # GPU; the next power of two, four times that, is refused: a coarser texel or a compressed map instead)
-ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.065, porch=0.065, tower=0.065, belfry=0.065, crypt=0.065, cellar=0.065), piece_sides=(256, 4096), side=8192)   # the market's
+ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.065, porch=0.065, tower=0.065, belfry=0.065, crypt=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192)   # the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 4096 a side (the cottage at the harbour's texel took it to 8192, 85 MB)
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping

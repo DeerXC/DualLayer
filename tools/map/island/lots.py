@@ -382,4 +382,11 @@ def build(t):
         for side in sides:
             lane_lots(t, by[wid], side, gap_p, obst, rng('%s %d' % (wid, side)), blds)
     fill(t, obst, blds)
+    for row in PLAIN_ROWS:                                                     # the plain houses get a name, for the art that draws them (spec.ART houses)
+        mine = sorted((b for b in blds if b['row'] == row and not b.get('tag')), key=lambda b: (round(b['c'][0], 1), round(b['c'][1], 1)))
+        for k, b in enumerate(mine):
+            b['tag'] = '%s%d' % (row, k + 1)
     return blds
+
+
+PLAIN_ROWS = ('halllane', 'northlow', 'muleroad', 'fill')   # the rows of plain lot and fill houses: named west to east, 'halllane1' the first

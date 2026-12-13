@@ -8,7 +8,7 @@ background Blenders an earlier run left hanging (one of them made every later st
     .\tools\blender.ps1 -Script path\to\script.py -ScriptArgs a,b   # any script, as blender -b --python script -- a b
 
 Blender is $env:BLENDER or D:\tools\blender-5.3.0-windows-x64\blender.exe. A Blender with a window (one the author has open) is never stopped: only
-those started with -b. The export needs the area's blockout (python tools/dlmap.py export-area, docs/BUILD.md step 4) unless -Preview.
+those started with -b. The export needs the area's blockout (python tools/dlmap.py export-area, docs/BUILD.md step 4) unless -Preview; a new area's first bake goes without it, since the blockout is made from a town that has the area's pieces.
 #>
 param(
     [string]$Area = "harbour",
@@ -35,7 +35,9 @@ if ($Script) {
     $argv = @("-b", "--python-exit-code", "1", "--python", $Script, "--") + $ScriptArgs
 } else {
     $dir = if ($Out) { $Out } elseif ($Preview) { "build/art/preview" } else { "art/${Area}_baked" }
-    $argv = @("-b", "--python-exit-code", "1", "--python", "tools/art/export.py", "--", "art/$Area/look.py", $dir, "build/art/${Area}_blockout.glb")
+    $argv = @("-b", "--python-exit-code", "1", "--python", "tools/art/export.py", "--", "art/$Area/look.py", $dir)
+    if (Test-Path (Join-Path $root "build/art/${Area}_blockout.glb")) { $argv += "build/art/${Area}_blockout.glb" }
+    elseif (-not $Preview) { Write-Host "blender.ps1: no blockout of $Area yet: baked without the town (a new area's first bake; the town's blockout needs it)" }
     if ($Only.Count) { $argv += @("--only", (($Only | ForEach-Object { $_ -split ',' }) -join ',')) }
     if ($Preview) { $argv += "--preview" }
 }
