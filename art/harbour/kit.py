@@ -13,9 +13,9 @@ from mathutils import Matrix, Vector
 
 # ---------------------------------------------------------------------------------------------------- materials
 # the materials whose faces take the occlusion map (tools/art/export.py): the large faces, where a darker foot, reveal or eave shows: walls, the undersides
-# of the eaves, steps, doors. The many small boxes (tiles, painted frames, sills, louvres, leaves, iron) would fill the map with the margins of their islands
-# and are finer than its pixels; they do without it.
-MAPPED = ("wash", "base", "roof_under", "step", "door", "store_door", "rubble", "terrace")
+# of the eaves, steps, doors, walls and floors of boards. The many small boxes (tiles, painted frames, sills, louvres, leaves, iron) would fill the map
+# with the margins of their islands and are finer than its pixels; they do without it.
+MAPPED = ("wash", "base", "roof_under", "step", "door", "store_door", "rubble", "terrace", "boards")
 
 
 def sides(m, both):
@@ -329,6 +329,61 @@ def potted(b, M, u, v, z, rng, r=0.22, flower="geranium"):
         b.sphere(M["leaf"], (u + o.x, v + o.y, z + r * 2.0 + o.z), r * rng.uniform(0.35, 0.55), subdiv=1)
         if flower and rng.random() < 0.5:
             b.sphere(M[flower], (u + o.x * 1.2, v + o.y * 1.2, z + r * 2.1 + o.z * 1.2), r * 0.25, subdiv=1)
+
+
+def drape(b, mat, a, c, out, length, rng, folds=2.5, cols=8, rows=6, depth=0.07, fan=0.0):
+    """A cloth hung from the line a-c (points u, v, z) and falling `length` metres: a grid of `cols` x `rows` quads, gathered at the line and parted
+    into `folds` waves across it that deepen toward the foot (`depth` metres toward `out`, a unit (u, v) off the face it hangs on), the hem uneven, the
+    sides spread `fan` metres at the foot. One sheet; give it a material drawn from both sides and smooth it (Builder.objects smooth)."""
+    a, c = Vector(a), Vector(c)
+    o = Vector((out[0], out[1], 0.0))
+    side = (c - a).normalized()
+    phase = rng.uniform(0.0, math.pi)
+    hem = [rng.uniform(0.85, 1.0) for _ in range(cols + 1)]
+    grid = []
+    for r in range(rows + 1):
+        t = r / rows
+        row = []
+        for k in range(cols + 1):
+            s = k / cols
+            p = a.lerp(c, s) + side * fan * (s - 0.5) * t
+            wave = math.sin(phase + s * folds * 2.0 * math.pi)
+            p = p + o * (depth * wave * (0.25 + 0.75 * t) + 0.02 * t)
+            p.z -= length * t * hem[k]
+            row.append(p)
+        grid.append(row)
+    for r in range(rows):
+        for k in range(cols):
+            b.quad(mat, [grid[r][k], grid[r][k + 1], grid[r + 1][k + 1], grid[r + 1][k]])
+
+
+def pile(b, mat, cu, cv, z, ru, rv, h, rng, n=8, ridges=3.0):
+    """Cloth fallen in a heap on a floor at z: one surface over an ellipse `ru` x `rv` round (cu, cv), rising to `h` in its middle, folded in `ridges`
+    waves and lumped by chance, its rim on the floor. `n` rings of 12 points."""
+    lumps = [(rng.uniform(-ru, ru) * 0.6, rng.uniform(-rv, rv) * 0.6, rng.uniform(0.6, 1.0)) for _ in range(3)]
+    phase = rng.uniform(0.0, math.pi)
+
+    def height(x, y, t):
+        bump = max(l * math.exp(-((x - lx) ** 2 / (ru * ru) + (y - ly) ** 2 / (rv * rv)) * 4.0) for lx, ly, l in lumps)
+        fold = 0.18 * math.sin(phase + ridges * math.atan2(y, x) * 2.0) * t
+        return z + h * (1.0 - t * t) * (0.55 + 0.45 * bump + fold)
+    rings = []
+    for i in range(n + 1):
+        t = i / n
+        ring = []
+        for k in range(12):
+            ang = 2.0 * math.pi * k / 12
+            x, y = math.cos(ang) * ru * t, math.sin(ang) * rv * t
+            ring.append(Vector((cu + x, cv + y, height(x, y, t) if i < n else z)))
+        rings.append(ring)
+    top = Vector((cu, cv, height(0.0, 0.0, 0.0)))
+    for k in range(12):
+        bm = b.bm(mat)
+        bm.faces.new([bm.verts.new(top), bm.verts.new(rings[1][k]), bm.verts.new(rings[1][(k + 1) % 12])])
+    for i in range(1, n):
+        for k in range(12):
+            k1 = (k + 1) % 12
+            b.quad(mat, [rings[i][k], rings[i + 1][k], rings[i + 1][k1], rings[i][k1]])
 
 
 def plank_doors(b, M, mat, u0, u1, v, z0, z1, rng, width=0.16):

@@ -102,7 +102,10 @@ SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house
 FALLEN_B = ('corner', 'shed2', 'shed3')            # the buildings of the quay row the storm brought down in B, by tag (parts/ruins.py): what leans on them is gone too
 SHEDS = [(23.0, 28.0), (28.4, 33.4), (33.8, 38.6)]                  # the three boat sheds; the east one has fallen in B (a ramp from the quay to the roofs)
 EAST_SHED_RAMP = dict(v0=-3.6, v1=5.0, u0=0.0, u1=2.4)               # the ramp: from the quay (v is the depth into the shed from its front), the side of the shed it takes
-LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6))   # the net loft: a hut on the roof of the first shed (its frame), its door toward the roofs
+LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=2.2, thick=0.3, eave=0.3, roof=0.3,
+            bench=(-1.5, -1.12, 4.1, 5.8, 0.45), basket=(0.92, 1.48, 5.92, 6.48, 0.5))   # the net loft: a hut on the roof of the first shed (its
+# frame), its door toward the roofs: walls `thick`, the door `door_h` high, the roof `roof` thick reaching `eave` over the walls; inside, the mending bench
+# along the west wall and the basket of floats in the north-east corner (u0, u1, v0, v1, top over the roof), which stop the body (roofs.loft, art/harbour/loft.py)
 CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.5), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=4.0)]      # the ladder of A, in the frame of the second shed: the fair's crates stacked to its roof
 NET_RACK = dict(u0=2.0, u1=2.5, v0=-0.4, v1=7.2, gap=0.15, top=4.6)  # A only, in the frame of the first shed: the fair's nets on a rack of raw timber along the east edge of the first
                                                                      # roof, from the loft to the edge; it shuts that roof off from the second in A (4.6 m: not climbed, not reached from the
@@ -207,10 +210,11 @@ STUDY_VIEWS = dict(terrain=TERRAIN_VIEWS)
 # (0 looks along +y, pi/2 along +x), an optional pitch; an empty start is the town's own first frame.
 ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.0), ground=False, houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
-                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office', 'gate', 'hut'),
+                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office', 'gate', 'hut', 'loft'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
                         views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())),
                                    office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ()), ('ground', (1.6, 1.0, -13.4, -2.85)), ('upper', (4.8, 5.0, -18.2, -0.15, 0.2))),
+                                   loft=(('near', (24.29, 5.3, -19.11, 0.1, 0.1)), ('in', (25.15, 5.3, -15.58, 1.05, 0.0))),
                                    row=QUAY_VIEWS, lanes=QUAY_VIEWS, second=QUAY_VIEWS),
                         storm=1.25),     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
            # the market (DESIGN 7.2), the trial of the look made in Blender: its area starts where the harbour's ends (the square's south strip is the harbour's)

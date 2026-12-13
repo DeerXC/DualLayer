@@ -155,7 +155,11 @@ def objects(t, blds, moment, sh):
     underground.tunnel(m, t, moment)
     underground.crypt(m, t, moment)
     shed = tagged['shed1']
-    roofs.loft(m, shed, moment, np.random.default_rng(31))
+    if 'loft' in art_replaces('pieces'):
+        with m.collider():
+            roofs.loft(m, shed, moment)
+    else:
+        roofs.loft(m, shed, moment)
     roofs.net_poles(m, shed, moment, np.random.default_rng(32))
     prepare.olive_steps(m)
     if 'orchard' in art_replaces('pieces'):

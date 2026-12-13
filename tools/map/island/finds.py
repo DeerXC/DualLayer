@@ -121,7 +121,7 @@ def harbour():
     a(F('plank bridge', 'way', 30.0, -18.6, 'B', 'the roof of the second shed fell in; the tarred plank laid in A still spans the gap to the loft', on='roof:shed2', after='plank'))
     a(F('mira letter', 'clue', 25.9, -14.8, 'B', "a letter under the nets, never opened: the loft was cut off when the second shed fell", 'Q1', on='roof:shed1', after='plank',
         look='letter', read='A LETTER UNDER THE NETS, NEVER OPENED. FATHER, I SIGNED ON THE ALBA FOR ONE NIGHT. DONT BE ANGRY. BACK BY MORNING. MIRA.'))
-    a(F('loft nets', 'story', 25.1, -15.0, 'B', 'the rusted hooks and the tide line in the loft, shut off since the second shed fell', on='roof:shed1', prop='loft_dressing', after='plank'))
+    a(F('loft nets', 'story', 25.1, -15.0, 'B', 'the nets fallen from their rusted hooks in the loft, shut off since the second shed fell (art/harbour/loft.py)', on='roof:shed1', after='plank'))
     a(F('shed roofs view', 'view', 32.7, -19.0, 'AB', 'the whole harbour from the roofs of the sheds (overlook 2)', on='roof:shed2'))
     a(F('shed rope', 'story', 34.5, -17.0, 'AB', 'a coil of tarred rope (it lasts) beside a pale stub (rotted)', on='ground', prop='rope_coil'))
     a(F('east shed', 'way', 36.2, -20.5, 'B', 'the east shed fell in: its rubble is a ramp from the quay to the roofs', over=2.0))

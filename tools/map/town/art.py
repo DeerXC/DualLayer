@@ -28,7 +28,7 @@ from island import spec
 # the role of a material of the kit, by the start of its name (the first that matches)
 ROLE_OF = (("wash", "plaster"), ("base", "plaster"), ("tile", "roof"), ("roof", "roof"), ("pot", "roof"), ("step", "stone"), ("stone", "stone"), ("rubble", "stone"), ("terrace", "stone"),
            ("paint", "shutter"), ("casing", "shutter"), ("shutter", "shutter"), ("trim", "trim"), ("glass", "glass"), ("lamp_glass", "lit"),
-           ("iron", "iron"), ("door", "wood"), ("store_door", "wood"), ("crate", "wood"), ("timber", "wood"), ("heap_", "wood"), ("office_", "cloth"), ("bench", "wood"), ("trunk", "wood"),
+           ("iron", "iron"), ("door", "wood"), ("boards", "wood"), ("store_door", "wood"), ("crate", "wood"), ("timber", "wood"), ("heap_", "wood"), ("office_", "cloth"), ("bench", "wood"), ("trunk", "wood"),
            ("awning", "cloth"), ("cloth", "cloth"), ("rope", "cloth"), ("net", "cloth"), ("float", "cloth"),
            ("leaf", "foliage"), ("geranium", "foliage"), ("bougainvillea", "foliage"),
            ("ground", "grass"), ("rock", "rock"))                                         # the art's ground: drawn as terrain (town art_ground), not as art

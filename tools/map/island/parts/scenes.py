@@ -522,11 +522,6 @@ def ladders_baskets(mesh, x, y, z, moment, rng, wild=False, **_):
         post(mesh, 'wood', x + 0.5 * k, y + 0.6, z, 0.4, 0.22, (0.66, 0.54, 0.34) if not wild else (0.34, 0.44, 0.3), solid=False)
 
 
-def loft_dressing(mesh, x, y, z, moment, rng, **_):
-    box(mesh, 'wood', x, y, z, 0.9, 0.5, 0.4, tone(P['wood'], 0.8), solid=False)                     # a stool and a mending basket
-    post(mesh, 'wood', x + 1.0, y, z, 0.3, 0.2, (0.66, 0.54, 0.34))
-
-
 def well(mesh, x, y, z, moment, rng, **_):
     """A well in a court: a stone ring, a post and a beam, a bucket (A, on its rope: the rope is a line); dry in B, the bucket on the ground."""
     with mesh.part('stone', True):
@@ -615,8 +610,7 @@ BUILDERS = {k: v for k, v in dict(signpost=signpost, well=well, beehives=beehive
                                   paper_lanterns=paper_lanterns, nest=nest, ring_line=ring_line, mole_lamp=mole_lamp, stall=stall, barrels=barrels, pile_marks=pile_marks,
                                   rings=rings, shelf=shelf, lamp_stand=lamp_stand, rope_coil=rope_coil, brazier=brazier, cradle=cradle, cat_saucer=cat_saucer,
                                   boat_ribs=boat_ribs, skiff=skiff, bench=bench, trough=trough, stubs=stubs, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
-                                  shrine=shrine, lemon_tree=lemon_tree, ledger_desk=ledger_desk, sign=sign, gate=gate, ladders_baskets=ladders_baskets,
-                                  loft_dressing=loft_dressing).items()}
+                                  shrine=shrine, lemon_tree=lemon_tree, ledger_desk=ledger_desk, sign=sign, gate=gate, ladders_baskets=ladders_baskets).items()}
 
 # the scenes that carry a light, and the moments it shines in (the light of the moment of the scene): prop -> (height, range, intensity)
 LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.0, 6.0, 7.0), lamp_stand=(1.7, 9.0, 12.0), shrine=(1.3, 5.0, 6.0), brazier=(1.0, 9.0, 11.0), mole_lamp=(2.9, 12.0, 14.0))

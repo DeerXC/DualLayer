@@ -125,6 +125,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The mountain paths: no box walls on the hill ways but at a shrine, a kerb of dry stones where the ground falls, pebbles beside the tread** (2026-12-13, DESIGN 7.13, `island/parts/edges.py` path_edges)
 - **The whole-map check of the terrain: the ground beside the ways and houses drawn by the shader, the beds growing out from 1 to 2.5 m off them; the market's ground baked again** (2026-12-13, DESIGN 7.13 and 14, `beds.built_clear`)
 - **The harbour office's two rooms by hand: the ground floor of the crew list and the upper room of the office copy, A and B, their furniture as solids** (2026-12-13, DESIGN 8.1, `art/harbour/office.py` rooms)
+- **The net loft of P1 by hand: tarred boards on the first shed's roof, nets on hooks, the mending bench and the basket of floats (colliders), the fair's nets across the door in A; in B the nets fallen round Mira's letter, the door half open; boards take the occlusion map; a place on the map** (2026-12-14, DESIGN 8.1, 14, `art/harbour/loft.py`, `island/parts/roofs.py` loft)
 
 ## m1-models (done, 2026-11-17)
 

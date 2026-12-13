@@ -21,6 +21,7 @@ import kit                  # noqa: E402  (the folder of this script is only on 
 import plan                 # noqa: E402
 import gate                 # noqa: E402
 import hut                  # noqa: E402
+import loft                 # noqa: E402
 import office               # noqa: E402
 import second               # noqa: E402
 from island import spec     # noqa: E402
@@ -442,7 +443,7 @@ def build_quay(M):
 
 # The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for
 # (--only), so a change to one building bakes that building. Every piece stands in the scene while one is baked: they occlude each other.
-PIECES = ("row", "lanes", "quay", "second", "office", "gate", "hut")
+PIECES = ("row", "lanes", "quay", "second", "office", "gate", "hut", "loft")
 
 
 def build_art():
@@ -462,4 +463,5 @@ def build_art():
     piece("office", lambda: office.build(second.materials(M, BASE), REVEAL, FRAME))
     piece("gate", lambda: gate.build(M))
     piece("hut", lambda: hut.build(second.materials(M, BASE), REVEAL, FRAME))
+    piece("loft", lambda: loft.build(M))
 

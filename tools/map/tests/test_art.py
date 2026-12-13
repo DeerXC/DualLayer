@@ -162,7 +162,8 @@ class ArtTest(unittest.TestCase):
             self.assertTrue(np.allclose(a["eaves"], b["eaves"], atol=0.002), (way, b["eaves"]))
             self.assertEqual(a["sides"], b["sides"], way)
             self.assertEqual(a["a_only"], not b["b"], way)
-        self.assertEqual(piece["pieces"], ("heap", "office", "gate", "hut"))
+        self.assertEqual(piece["pieces"], ("heap", "office", "gate", "hut", "loft"))
+        self.assertEqual(P.LOFT, spec.LOFT)
         rows, _posts = q1.heap_rows()
         self.assertEqual(len(P.HEAP_ROWS), len(rows))
         for got, r in zip(P.HEAP_ROWS, rows):
