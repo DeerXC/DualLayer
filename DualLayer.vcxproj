@@ -143,6 +143,10 @@
     <ClInclude Include="src\render\Grade.h" />
     <ClInclude Include="src\render\Lights.h" />
     <ClInclude Include="src\render\MapView.h" />
+    <ClInclude Include="src\render\MapTypes.h" />
+    <ClInclude Include="src\render\MapPaint.h" />
+    <ClInclude Include="src\render\MapTerrain.h" />
+    <ClInclude Include="src\render\MapMarks.h" />
     <ClInclude Include="src\render\MeshData.h" />
     <ClInclude Include="src\render\Models.h" />
     <ClInclude Include="src\render\ModelsInternal.h" />

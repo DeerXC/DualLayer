@@ -71,7 +71,7 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 | `render/Lights.h`, `ShadowMath.h` | choosing 32 lamps a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/SkinModel`, `SkinClip`, `ClipStates`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber), the feet set on the ground |
-| `render/Overlay`, `Hud.h`, `MapView.h` | everything drawn over the picture: prompt, notebook, map |
+| `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink and the fog, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
 
 ## The two moments
