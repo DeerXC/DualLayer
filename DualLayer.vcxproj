@@ -124,6 +124,7 @@
     <ClInclude Include="src\app\AppConfig.h" />
     <ClInclude Include="src\app\Gpu.h" />
     <ClInclude Include="src\app\Input.h" />
+    <ClInclude Include="src\app\Script.h" />
     <ClInclude Include="src\app\TownSession.h" />
     <ClInclude Include="src\app\TownRules.h" />
     <ClInclude Include="src\core\Assert.h" />

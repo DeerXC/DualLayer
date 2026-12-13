@@ -94,7 +94,8 @@ $tests = @(
     @{ Name = "route";     Sources = @("tests\test_route.cpp");                                                              Flags = @("/O2"); Slow = $true },
     @{ Name = "clamber";   Sources = @("tests\test_clamber.cpp");                                                            Flags = @("/O2") },
     @{ Name = "notebook";  Sources = @("tests\test_notebook.cpp");                                                           Flags = @("/O2") },
-    @{ Name = "text";      Sources = @("tests\test_text.cpp");                                                               Flags = @("/WX") }
+    @{ Name = "text";      Sources = @("tests\test_text.cpp");                                                               Flags = @("/WX") },
+    @{ Name = "script";    Sources = @("tests\test_script.cpp");                                                             Flags = @("/WX") }
 )
 
 # Tools that are kept in the repository but are not part of the game: they are only BUILT, so that they cannot rot unseen.

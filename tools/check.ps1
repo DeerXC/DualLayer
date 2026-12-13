@@ -9,10 +9,10 @@
 #   runner runs every logic test at each push. data/town.dlt is built again (step 1b) whenever the map changed since it was built.
 # Run it from any PowerShell in any folder: it finds the project and the Visual Studio build tools by itself.
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
-#         is the one just built   4 the game: it starts on the pier of the harbour, walks, jumps, switches walking / flying,
-#         switches layers (also during a resize), turns collision off and on, makes every GPU object again (F9), closes; its title bar and a fresh log are read
+#         is the one just built   4 the game, played hidden: it starts on the pier of the harbour, walks, jumps, switches walking / flying,
+#         switches layers (also during a resize), turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read
 #         5 repository safety   6 commit / push (only on request; every git command has a time limit)
-# Step 4 presses keys in the game window for about 40 seconds: do not touch the keyboard or the mouse until it says it is done.
+# Step 4 plays the game hidden (--play, src/app/Script.h): no window comes up and no key is pressed, so the computer can be used meanwhile.
 # WHY a full rebuild by default: an unzipped file can carry an old time stamp; msbuild then keeps the old exe, and the game
 #         run tests the previous version (it happened on 2026-11-21). -Fast skips the rebuild; the time check still runs.
 # Output:  a table at the end; the exit code is 0 only when nothing failed.
@@ -220,79 +220,18 @@ elseif (Test-Path $exe)
     else { Add-Result "exe is current" "OK" ("built {0:HH:mm:ss}" -f $exeTime) }
 }
 
-# ---- 4. the game
-if (-not ([System.Management.Automation.PSTypeName]'DlWin32').Type)
-{
-    Add-Type -TypeDefinition @"
-using System;
-using System.Runtime.InteropServices;
-public static class DlWin32
-{
-    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-    [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int x, int y, int w, int h, bool repaint);
-    [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
-}
-"@
-}
-
-$heldKeys = @(0x57, 0x20) # W and Space: released in any case at the end of step 4
-
-function Press-Key([byte]$vk)
-{
-    [DlWin32]::keybd_event($vk, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds 120
-    [DlWin32]::keybd_event($vk, 0, 2, [UIntPtr]::Zero)
-}
-
-function Hold-Key([byte]$vk, [int]$milliseconds)
-{
-    [DlWin32]::keybd_event($vk, 0, 0, [UIntPtr]::Zero)
-    Start-Sleep -Milliseconds $milliseconds
-    [DlWin32]::keybd_event($vk, 0, 2, [UIntPtr]::Zero)
-}
-
-function Hold-Keys([byte[]]$vks, [int]$milliseconds)
-{
-    foreach ($vk in $vks) { [DlWin32]::keybd_event($vk, 0, 0, [UIntPtr]::Zero) }
-    Start-Sleep -Milliseconds $milliseconds
-    foreach ($vk in $vks) { [DlWin32]::keybd_event($vk, 0, 2, [UIntPtr]::Zero) }
-}
-
-function Get-Title($proc)
-{
-    $proc.Refresh()
-    return $proc.MainWindowTitle
-}
-
-# the walking body eye from the town title bar (legacy title reports camera), or $null
-function Get-BodyPos($proc)
-{
-    $m = [regex]::Match((Get-Title $proc), '(?:body|camera) (-?\d+\.\d) (-?\d+\.\d) (-?\d+\.\d)')
-    if (-not $m.Success) { return $null }
-    $inv = [System.Globalization.CultureInfo]::InvariantCulture
-    return @([double]::Parse($m.Groups[1].Value, $inv), [double]::Parse($m.Groups[2].Value, $inv), [double]::Parse($m.Groups[3].Value, $inv))
-}
-
-function Wait-Title($proc, [string]$text, [double]$seconds)
-{
-    $end = (Get-Date).AddSeconds($seconds)
-    while ((Get-Date) -lt $end)
-    {
-        if ($proc.HasExited) { return $false }
-        if ((Get-Title $proc) -like "*$text*") { return $true }
-        Start-Sleep -Milliseconds 250
-    }
-    return $false
-}
-
-# the town starts on the pier of the harbour: the eye at 1.0 + 0.05 + 1.55 m (tools/map/island/spec.py QUAY_Z, the spawn of
-# tools/map/town a hand over the deck, Player eye height). A place of the harbour is in the title bar: the nearest place of the start is
-# the end of the pier. The pier is 2.4 m wide and the sea is on both sides of it: the scripted walk must stay on its axis (see Hold-Keys below).
-
+# ---- 4. the game, played (src/app/Script.h)
+# WHY played and hidden: this step used to show the game, bring it to the front and press real keys (keybd_event); a key typed meanwhile
+# went into the test, and the test's keys into whatever had the focus. Now the game runs hidden with --play: its keys come from the
+# script below, time goes in fixed steps of 1/60 s (two runs walk the same metres), and each `report` writes the state (the text of the
+# title bar) to a file, which is read here. The computer stays free while it runs. Not covered: that a key counts only while the
+# window is in front (that is Windows' GetForegroundWindow, read in TownSession::Run).
+# The town starts on the pier of the harbour: the eye at 1.0 + 0.05 + 1.55 m (tools/map/island/spec.py QUAY_Z, the spawn of
+# tools/map/town a hand over the deck, Player eye height). A place of the harbour is in the state: the nearest place of the start is
+# the end of the pier. The pier is 2.4 m wide and the sea is on both sides of it: the scripted walk must stay on its axis (W and D).
 $standY = 2.60
 $quayPlaces = '(quay|pier|harbour office|boat sheds|slipway)'
-Write-Host "== 4. the game (do not touch the keyboard or the mouse)" -ForegroundColor Cyan
+Write-Host "== 4. the game, played in a hidden window (about 30 s; the computer stays free)" -ForegroundColor Cyan
 $jumpTried = $false
 $logPath = Join-Path $root "logs\dual.log"
 $smokeReason = "-SkipSmoke"
@@ -306,142 +245,130 @@ elseif (Failed) { Add-Result "game" "SKIP" "an earlier step failed" }
 elseif (-not (Test-Path $exe)) { Add-Result "game" "SKIP" "no Debug build found" }
 else
 {
-    Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
-    $proc = Start-Process -FilePath $exe -ArgumentList "--reset-key" -WorkingDirectory $root -PassThru
-    try
+    # Frames at 60 a second. A report comes at the end of its frame, after the keys of that frame: it is set a few frames before the next key.
+    # The waits are those the old run of real keys needed: a ripple of the switch lasts about 1.5 s.
+    $script = @"
+# tools/check.ps1 step 4 (written by it; src/app/Script.h)
+120 report start
+# W and D together for 0.8 s: about 3.4 m along the axis of the pier, back toward the quay. The start looks north-west (yaw -0.91, at the
+# wreck and the lighthouse), so W alone is north-west and D alone is north-east, and each leaves the 2.4 m of the pier within 2 m of walking
+# and drops into the sea (33 falls in the log of 2026-12-04); the two together are (-0.13, 0.99), the axis of the pier. tools/map/tests keeps this true.
+120 down W
+120 down D
+168 up W
+168 up D
+210 report walked
+# Space held for 0.6 s: the full jump (a tap is a small hop); the height is read from the log
+210 down SPACE
+246 up SPACE
+336 tap F
+366 report fly
+396 tap F
+426 report walk
+# the map opens over the frozen game; Tab inside it turns the other sheet to the top and must not switch the world
+486 tap M
+516 report map open
+516 tap TAB
+546 tap M
+594 report map closed
+600 tap TAB
+780 report tab to A
+810 tap TAB
+990 report tab to B
+# Tab, and again after 0.3 s: the ripple turns round and ends on B
+1080 tap TAB
+1098 tap TAB
+1260 report tab twice
+# Tab, and the window is resized during the ripple
+1290 tap TAB
+1305 resize 1000 700
+1460 report resized
+1470 tap TAB
+1650 tap N
+1680 report noclip
+1770 tap N
+1800 report collide
+# F9 (--reset-key): every GPU object is made again, as after a lost device. A resource kept from the old device once kept it alive,
+# and the new swap chain was refused (2026-12-13).
+1860 tap F9
+1980 report after F9
+2000 close
+"@
+    $playDir = Join-Path $root "build\check"
+    New-Item -ItemType Directory -Force -Path $playDir | Out-Null
+    $scriptPath = Join-Path $playDir "play.txt"
+    $reportPath = Join-Path $playDir "play_out.txt"
+    [IO.File]::WriteAllText($scriptPath, ($script -replace "`r`n", "`n"))
+    Remove-Item $logPath, $reportPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
+    $proc = Start-Process -FilePath $exe -ArgumentList "--reset-key", "--play", "`"$scriptPath`"", "`"$reportPath`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle # WHY: a Process from Start-Process forgets its exit code unless its handle was taken while it ran
+    if (-not $proc.WaitForExit(120000))
     {
-        $gotWindow = $false
-        for ($i = 0; $i -lt 40; $i++)
+        $proc.Kill(); [void]$proc.WaitForExit(5000) # WHY wait: a killed game still holds the log
+        Add-Result "game" "FAIL" "the played run did not end in 120 s; read logs\dual.log"
+    }
+    else
+    {
+        # the reports: "FRAME LABEL | state", the state as the title bar says it after "DualLayer | "
+        $state = @{}
+        if (Test-Path $reportPath)
         {
-            Start-Sleep -Milliseconds 250
-            if ($proc.HasExited) { break }
-            if ((Get-Title $proc) -like "*layer B*") { $gotWindow = $true; break } # the town starts in the present (docs/DESIGN.md 3.4)
+            foreach ($line in [IO.File]::ReadAllLines($reportPath))
+            {
+                $m = [regex]::Match($line, '^\d+ ([^|]+?) \| (.*)$')
+                if ($m.Success) { $state[$m.Groups[1].Value] = $m.Groups[2].Value }
+            }
         }
-        if (-not $gotWindow)
+        function Get-State([string]$label) { if ($state.ContainsKey($label)) { return $state[$label] } else { return "" } }
+        function Get-Body([string]$label)
         {
-            $state = "still running without a title"
-            if ($proc.HasExited) { $state = "exited with code " + $proc.ExitCode }
-            Add-Result "game starts" "FAIL" ("no window with 'layer B' in 10 s ({0}); read logs\dual.log" -f $state)
-            if (-not $proc.HasExited) { $proc.Kill(); [void]$proc.WaitForExit(5000) } # WHY wait: a killed game still holds the log
+            $m = [regex]::Match((Get-State $label), 'body (-?\d+\.\d) (-?\d+\.\d) (-?\d+\.\d)')
+            if (-not $m.Success) { return $null }
+            $inv = [System.Globalization.CultureInfo]::InvariantCulture
+            return @([double]::Parse($m.Groups[1].Value, $inv), [double]::Parse($m.Groups[2].Value, $inv), [double]::Parse($m.Groups[3].Value, $inv))
+        }
+        function Says([string]$label, [string]$text) { return (Get-State $label) -like "*$text*" }
+
+        if (-not $state.ContainsKey("start"))
+        {
+            Add-Result "game starts" "FAIL" ("no report of the start (exit code {0}); read logs\dual.log" -f $proc.ExitCode)
         }
         else
         {
-            $title = Get-Title $proc
-            if ($title -like "*NVIDIA*") { Add-Result "game starts (Q-1)" "OK" "NVIDIA adapter, layer B" }
-            else { Add-Result "game starts (Q-1)" "WARN" ("not the NVIDIA adapter? title: {0}" -f $title) }
-            Start-Sleep -Milliseconds 700
-            $p0 = Get-BodyPos $proc
-            $onTerrace = $p0 -and [Math]::Abs($p0[1] - $standY) -lt 0.25 -and ((Get-Title $proc) -match $quayPlaces)
-            Add-Result "starts on the pier" (Verdict $onTerrace) ("eye height {0}, the harbour in the title bar" -f $(if ($p0) { "{0:N2}" -f $p0[1] } else { "?" }))
-
-            # the keys only go to the game while its window is in front; otherwise they would land in another program
-            $hwnd = $proc.MainWindowHandle
-            [void][DlWin32]::SetForegroundWindow($hwnd)
-            Start-Sleep -Milliseconds 400
-            if ([DlWin32]::GetForegroundWindow() -ne $hwnd)
+            if ((Says "start" "NVIDIA") -and (Says "start" "layer B")) { Add-Result "game starts (Q-1)" "OK" "NVIDIA adapter, layer B" }
+            else { Add-Result "game starts (Q-1)" "WARN" ("not the NVIDIA adapter, or not in B? {0}" -f (Get-State "start")) }
+            $p0 = Get-Body "start"
+            $onPier = $p0 -and [Math]::Abs($p0[1] - $standY) -lt 0.25 -and ((Get-State "start") -match $quayPlaces)
+            Add-Result "starts on the pier" (Verdict $onPier) ("eye height {0}, the harbour in the state" -f $(if ($p0) { "{0:N2}" -f $p0[1] } else { "?" }))
+            Add-Result "walking is the default (Q-15)" (Verdict (Says "start" "| walk")) "the state says walk"
+            Add-Result "empty hands, a notebook (first minute)" (Verdict ((Says "start" "holding nothing") -and (Says "start" "notebook 2 page"))) "the state says holding nothing and two pages of the notebook"
+            Add-Result "light on (E-21)" (Verdict (Says "start" "light full")) "the state says light full (the shadows, the lamps and the shoulder are in the picture)"
+            $p1 = Get-Body "walked"
+            if ($p0 -and $p1)
             {
-                Add-Result "keys" "SKIP" "the game window is not in front; run it again and do not click elsewhere"
+                $ahead = [Math]::Sqrt(($p1[0] - $p0[0]) * ($p1[0] - $p0[0]) + ($p1[2] - $p0[2]) * ($p1[2] - $p0[2]))
+                $ok = ($ahead -gt 1.8) -and ([Math]::Abs($p1[1] - $standY) -lt 0.25)
+                Add-Result "W+D walks along the pier (Q-16)" (Verdict $ok) ("{0:N1} m walked, eye height {1:N2} m (about {2} standing)" -f $ahead, $p1[1], $standY)
             }
-            else
-            {
-                # ---- walking (Q-15 .. Q-18)
-                Add-Result "walking is the default (Q-15)" (Verdict ((Get-Title $proc) -like "*walk*")) "the title bar says walk"
-                Add-Result "empty hands, a notebook (first minute)" (Verdict (((Get-Title $proc) -like "*holding nothing*") -and ((Get-Title $proc) -like "*notebook 2 page*"))) "the title bar says holding nothing and two pages of the notebook"
-                Add-Result "light on (E-21)" (Verdict ((Get-Title $proc) -like "*light full*")) "the title bar says light full (the shadows, the lamps and the shoulder are in the picture)"
-                # W and D together for 0.8 s: about 3.5 m along the axis of the pier, back toward the quay. The start looks north-west (yaw -0.91, at the wreck and the
-                # lighthouse), so W alone is north-west and D alone is north-east, and each leaves the 2.4 m of the pier within 2 m of walking and drops into the sea (33 falls
-                # in the log of 2026-12-04); the two together are (-0.13, 0.99), the axis of the pier, 0.13 m of drift for each metre. tools/map/tests keeps this true.
-                Hold-Keys @(0x57, 0x44) 800
-                Start-Sleep -Milliseconds 700
-                $p1 = Get-BodyPos $proc
-                if ($p0 -and $p1)
-                {
-                    $ahead = [Math]::Sqrt(($p1[0] - $p0[0]) * ($p1[0] - $p0[0]) + ($p1[2] - $p0[2]) * ($p1[2] - $p0[2]))
-                    $ok = ($ahead -gt 1.8) -and ([Math]::Abs($p1[1] - $standY) -lt 0.25)
-                    Add-Result "W+D walks along the pier (Q-16)" (Verdict $ok) ("{0:N1} m walked, eye height {1:N2} m (about {2} standing)" -f $ahead, $p1[1], $standY)
-                }
-                else { Add-Result "W+D walks along the pier (Q-16)" "FAIL" "no body position in the title bar" }
-                Hold-Key 0x20 600    # Space held for 0.6 s: the full jump (a tap is a small hop); the height is read from the log
-                $jumpTried = $true
-                Start-Sleep -Milliseconds 1500
-                Press-Key 0x46       # F: flying
-                Add-Result "F -> fly (Q-18)" (Verdict (Wait-Title $proc "fly" 2)) "the title bar says fly"
-                Press-Key 0x46       # F: walking again
-                Add-Result "F -> walk (Q-18)" (Verdict (Wait-Title $proc "walk" 2)) "the title bar says walk"
-                Start-Sleep -Milliseconds 1000
-                # ---- the map
-                Press-Key 0x4D       # M: the map opens over the frozen game
-                Add-Result "M -> map opens" (Verdict (Wait-Title $proc "| map" 2)) "the title bar says map"
-                Press-Key 0x09       # Tab inside the map turns the other sheet to the top: it must not switch the world
-                Start-Sleep -Milliseconds 400
-                Press-Key 0x4D
-                Start-Sleep -Milliseconds 800
-                Add-Result "M -> map closes" (Verdict (-not ((Get-Title $proc) -like "*| map*") -and ((Get-Title $proc) -like "*layer B*"))) "the map is gone and Tab inside it did not switch the world (still layer B)"
-
-                # ---- layers
-                Press-Key 0x09
-                Add-Result "Tab -> layer A (Q-2)" (Verdict (Wait-Title $proc "layer A" 3)) "the title bar says layer A"
-                Start-Sleep -Milliseconds 1500
-                Press-Key 0x09
-                Add-Result "Tab -> layer B (Q-3)" (Verdict (Wait-Title $proc "layer B" 3)) "the title bar says layer B"
-                Start-Sleep -Milliseconds 1500
-                Press-Key 0x09       # Tab, and again after 0.3 s: the ripple turns round and ends on B
-                Start-Sleep -Milliseconds 300
-                Press-Key 0x09
-                Start-Sleep -Milliseconds 2000
-                Add-Result "Tab twice quickly (Q-4)" (Verdict ((Get-Title $proc) -like "*layer B*")) "the ripple turned round and the end is layer B"
-                Press-Key 0x09       # Tab, and the window is resized during the ripple
-                Start-Sleep -Milliseconds 250
-                [void][DlWin32]::MoveWindow($hwnd, 40, 40, 1000, 700, $true)
-                Start-Sleep -Milliseconds 2500
-                $alive = -not $proc.HasExited
-                Add-Result "resize during a ripple (Q-5)" (Verdict ($alive -and ((Get-Title $proc) -like "*layer A*"))) "no crash, the ripple finished on layer A"
-                if ($alive)
-                {
-                    Press-Key 0x09
-                    Start-Sleep -Milliseconds 2000
-                    # N: the key is read only while the window has the focus (GetAsyncKeyState, input::PressedOnce), and the resize of the step before moved the window: the focus is taken again.
-                    # The title is made every 0.5 s, so each wait is long and the second press comes after the first has been seen and a moment has passed (the other keys of this script do the
-                    # same). When one fails the whole title is printed: a failure that cannot say what the title was is a guess.
-                    [void][DlWin32]::SetForegroundWindow($hwnd)
-                    Start-Sleep -Milliseconds 500
-                    Press-Key 0x4E
-                    $okNoclip = Wait-Title $proc "noclip" 3
-                    Add-Result "N -> noclip (Q-14)" (Verdict $okNoclip) $(if ($okNoclip) { "the title bar says noclip" } else { "the title bar says: " + (Get-Title $proc) })
-                    Start-Sleep -Milliseconds 1500
-                    Press-Key 0x4E
-                    $okCollide = Wait-Title $proc "collide" 3
-                    Add-Result "N -> collide (Q-14)" (Verdict $okCollide) $(if ($okCollide) { "the title bar says collide" } else { "the title bar says: " + (Get-Title $proc) })
-                    Start-Sleep -Milliseconds 1500
-                    # ---- F9 (--reset-key): every GPU object is made again, as after a lost device. A resource kept from the old device
-                    # once kept it alive, and the new swap chain was refused (2026-12-13).
-                    [void][DlWin32]::SetForegroundWindow($hwnd)
-                    Start-Sleep -Milliseconds 500
-                    Press-Key 0x78
-                    $recovered = $false
-                    for ($w = 0; $w -lt 20 -and -not $recovered; $w++)
-                    {
-                        Start-Sleep -Milliseconds 500
-                        $recovered = [bool](Select-String -Path $logPath -Pattern "\] recovered \(" -Quiet -ErrorAction SilentlyContinue)
-                    }
-                    Start-Sleep -Milliseconds 1500
-                    Add-Result "F9 -> device made again" (Verdict ($recovered -and -not $proc.HasExited -and ((Get-Title $proc) -like "*layer*"))) "the log says recovered and the game still draws"
-                }
-            }
-            if (-not $proc.HasExited)
-            {
-                [void]$proc.CloseMainWindow()
-                if (-not $proc.WaitForExit(6000)) { $proc.Kill(); [void]$proc.WaitForExit(5000); Add-Result "game closes" "FAIL" "it did not close in 6 s" }
-                elseif ($proc.ExitCode -ne 0) { Add-Result "game closes" "FAIL" ("exit code {0}" -f $proc.ExitCode) }
-                else { Add-Result "game closes" "OK" "exit code 0" }
-            }
-            else { Add-Result "game closes" "FAIL" ("the game exited by itself with code {0}" -f $proc.ExitCode) }
+            else { Add-Result "W+D walks along the pier (Q-16)" "FAIL" "no body position in the reports" }
+            $jumpTried = $true
+            Add-Result "F -> fly (Q-18)" (Verdict (Says "fly" "| fly")) "the state says fly"
+            Add-Result "F -> walk (Q-18)" (Verdict (Says "walk" "| walk")) "the state says walk"
+            Add-Result "M -> map opens" (Verdict (Says "map open" "| map")) "the state says map"
+            Add-Result "M -> map closes" (Verdict ((-not (Says "map closed" "| map")) -and (Says "map closed" "layer B"))) "the map is gone and Tab inside it did not switch the world (still layer B)"
+            Add-Result "Tab -> layer A (Q-2)" (Verdict (Says "tab to A" "layer A")) "the state says layer A"
+            Add-Result "Tab -> layer B (Q-3)" (Verdict (Says "tab to B" "layer B")) "the state says layer B"
+            Add-Result "Tab twice quickly (Q-4)" (Verdict (Says "tab twice" "layer B")) "the ripple turned round and the end is layer B"
+            Add-Result "resize during a ripple (Q-5)" (Verdict ((Says "resized" "layer A") -and (Says "resized" "1000 x 700"))) "no crash, 1000 x 700, the ripple finished on layer A"
+            $noclip = Says "noclip" "noclip"
+            Add-Result "N -> noclip (Q-14)" (Verdict $noclip) $(if ($noclip) { "the state says noclip" } else { "the state says: " + (Get-State "noclip") })
+            $collide = Says "collide" "collide"
+            Add-Result "N -> collide (Q-14)" (Verdict $collide) $(if ($collide) { "the state says collide" } else { "the state says: " + (Get-State "collide") })
+            $recovered = [bool](Select-String -Path $logPath -Pattern "\] recovered \(" -Quiet -ErrorAction SilentlyContinue)
+            Add-Result "F9 -> device made again" (Verdict ($recovered -and (Says "after F9" "layer"))) "the log says recovered and the game still draws"
         }
-    }
-    finally
-    {
-        foreach ($k in $heldKeys) { [DlWin32]::keybd_event([byte]$k, 0, 2, [UIntPtr]::Zero) } # no key left down
-        if (-not $proc.HasExited) { try { $proc.Kill(); [void]$proc.WaitForExit(5000) } catch { } }
+        if ($proc.ExitCode -ne 0) { Add-Result "game closes" "FAIL" ("exit code {0}" -f $proc.ExitCode) }
+        else { Add-Result "game closes" "OK" "exit code 0" }
     }
 
     # what the game wrote about itself in this run
@@ -459,7 +386,7 @@ else
             Add-Result "log" "FAIL" ("{0} ERROR line(s) in logs\dual.log" -f $errs.Count)
         }
         elseif (-not $hasShutdown) { Add-Result "log" "FAIL" "no 'shutdown' line: the game did not end normally" }
-        elseif (-not $hasRipple) { Add-Result "log" "WARN" "no 'ripple pictures' line: the ripple did not run on the GPU (keys skipped?)" }
+        elseif (-not $hasRipple) { Add-Result "log" "WARN" "no 'ripple pictures' line: the ripple did not run on the GPU (the script's Tab not seen?)" }
         elseif ($warns.Count -gt 0) { Add-Result "log" "WARN" ("0 errors, {0} warning(s): read them in logs\dual.log" -f $warns.Count) }
         else { Add-Result "log" "OK" "0 errors, 0 warnings, the ripple pictures were made" }
         Add-Result "no fall in the prologue" (Verdict ($falls.Count -eq 0)) ("{0} fall(s) in the log" -f $falls.Count)

@@ -33,6 +33,11 @@ class Window
     /// Dispatches pending messages. Returns false once the window was closed.
     bool PumpMessages();
     void SetTitle(const wchar_t* title);
+    /// Makes the client area `w` x `h` physical pixels, as a drag of the frame does (a played run, app/Script.h);
+    /// the WM_SIZE it sends comes back through ConsumeResized. Works on a hidden window too.
+    void ResizeClient(int w, int h);
+    /// Closes the window as its close button does (a played run): PumpMessages then returns false.
+    void Close();
 
     HWND Handle() const
     {

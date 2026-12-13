@@ -24,6 +24,10 @@
 //          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it; the sea
 //                        gate also plays the ending of the first question)
 //          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.ps1 presses it)
+//          --play SCRIPT OUT   a played run (app/Script.h): the window is never shown, time runs in fixed steps of
+//                        1/60 s, the keys are the script's (the keyboard is not read) and its reports of the state go to
+//                        OUT, one line each; the script's last step closes the game. tools/check.ps1 plays the game so
+//                        while the author works
 //          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
 //                        data/test/materials.ini (render/Material.h); with --start, anywhere in the town
 //          --skin-test   the skinned test figure (data/test/figure.dls, tools/skin/figure.py) swaying beside the
@@ -184,6 +188,28 @@ const char* ParsePerfOut(int argc, char** argv)
     return nullptr;
 }
 
+/// `--play SCRIPT OUT`: the steps of SCRIPT into `steps` and OUT into `out`. False (and the log says why) when SCRIPT
+/// cannot be read; true with `out` null when the option is not given.
+bool ParsePlayArgs(int argc, char** argv, std::vector<dl::script::Step>& steps, const char*& out)
+{
+    out = nullptr;
+    for (int i = 1; i + 2 < argc; ++i)
+    {
+        if (std::strcmp(argv[i], "--play") == 0)
+        {
+            std::string error;
+            if (!dl::script::Load(argv[i + 1], steps, error))
+            {
+                DL_LOG_ERROR("Main", "--play %s: %s", argv[i + 1], error.c_str());
+                return false;
+            }
+            out = argv[i + 2];
+            DL_LOG_INFO("Main", "--play %s: %zu steps, the reports go to %s", argv[i + 1], steps.size(), out);
+        }
+    }
+    return true;
+}
+
 /// The GPU memory of this process in MB: the "Dedicated Usage" of Windows' "GPU Process Memory" counter, summed over
 /// its adapters (as Task Manager shows it); -1 when the counter cannot be read. WHY this counter and not DXGI's
 /// QueryVideoMemoryInfo: tools/perf.ps1 read this counter from outside before --perf, and DXGI's CurrentUsage of the
@@ -287,7 +313,8 @@ void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town, float defau
 /// exit code. WHY new GPU objects for every shot: the renderer and the traveller's clips remember time, the ripple of
 /// the layer and the last pose; made again, a shot of a batch starts from the same nothing as a run of its own.
 int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adapter, const dl::town::TownData& town,
-            int argc, char** argv, const Shot* shot, const char* perfOut)
+            int argc, char** argv, const Shot* shot, const char* perfOut, const std::vector<dl::script::Step>* play,
+            const char* playOut)
 {
     dl::Gpu gpu(town);
     for (int i = 1; i < argc; ++i)
@@ -306,7 +333,7 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     }
     if (!gpu.Init(window, config, adapter))
     {
-        if (shot == nullptr) // a shot run has nobody at the screen to press OK: the log alone says it
+        if (shot == nullptr && play == nullptr) // a shot or a played run has nobody at the screen to press OK: the log alone says it
         {
             MessageBoxA(window.Handle(), "Initialisation failed. See logs/dual.log", "DualLayer", MB_OK | MB_ICONERROR);
         }
@@ -338,7 +365,15 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
                 session->AllowResetKey();
             }
         }
-        code = session->Run();
+        if (play != nullptr && !session->SetPlay(*play, playOut))
+        {
+            DL_LOG_ERROR("Main", "--play: %s cannot be written", playOut);
+            code = 1;
+        }
+        if (code == 0)
+        {
+            code = session->Run();
+        }
         if (code == 0 && shot != nullptr && shot->seconds > 0.0 && perfOut != nullptr)
         {
             WriteMeasure(perfOut, *shot, window); // before Shutdown: the view's GPU objects are still alive
@@ -359,10 +394,17 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     dl::LoadConfig(config, camera);
     const std::vector<Shot> shots = ParseShotArgs(argc, argv);
     const char* perfOut = ParsePerfOut(argc, argv);
+    std::vector<dl::script::Step> play;
+    const char* playOut = nullptr;
+    if (!ParsePlayArgs(argc, argv, play, playOut))
+    {
+        dl::log::Close();
+        return 2;
+    }
 
     dl::Window window;
     if (!window.Create(instance, L"DualLayer", config.GetInt("window", "width", 1600),
-                       config.GetInt("window", "height", 900), shots.empty()))
+                       config.GetInt("window", "height", 900), shots.empty() && playOut == nullptr))
     {
         return 1;
     }
@@ -379,7 +421,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     if (!town.Load(dl::town::kPath, error))
     {
         DL_LOG_ERROR("Main", "the town could not be loaded: %s", error.c_str());
-        if (shots.empty())
+        if (shots.empty() && playOut == nullptr)
         {
             MessageBoxA(window.Handle(), "The town could not be loaded. See logs/dual.log", "DualLayer",
                         MB_OK | MB_ICONERROR);
@@ -394,7 +436,8 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     int code = 0;
     if (shots.empty())
     {
-        code = RunTown(window, config, camera, adapter, town, argc, argv, nullptr, nullptr);
+        code = RunTown(window, config, camera, adapter, town, argc, argv, nullptr, nullptr, playOut ? &play : nullptr,
+                       playOut);
     }
     // every shot from the same start as a run of its own: the town's start (after --start and --layer), the config
     // and the camera as read, the shot's own start over them
@@ -412,7 +455,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         dl::Config shotConfig = config;
         dl::Camera shotCamera = camera;
         DL_LOG_INFO("Main", "shot %zu of %zu: %s", k + 1, shots.size(), shots[k].path.c_str());
-        code = RunTown(window, shotConfig, shotCamera, adapter, town, argc, argv, &shots[k], perfOut);
+        code = RunTown(window, shotConfig, shotCamera, adapter, town, argc, argv, &shots[k], perfOut, nullptr, nullptr);
     }
     DL_LOG_INFO("Main", "shutdown");
     dl::log::Close();

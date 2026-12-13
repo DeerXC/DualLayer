@@ -49,6 +49,7 @@ A dependency only points down. Everything in `scene` and the pure parts of `rend
 | Module | Job |
 |---|---|
 | `app/TownSession` | the frame loop, in steps of about 20 lines; `TownSessionMap.cpp` the map and the notebook, `TownSessionDraw.cpp` the draw table, the render and the title bar |
+| `app/Script.h`, `Input.h` | the keyboard as the game reads it; the script of a played run (`--play`), whose keys take its place |
 | `app/TownRules` | the rules the session calls: what E does, the one key prompt, whether the body fits in a moment, the follow camera's numbers |
 | `app/Gpu` | every GPU object, made and lost together |
 | `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of each moment |

@@ -1,0 +1,203 @@
+// Script.h - the steps of a played run (--play SCRIPT OUT, main.cpp): keys pressed and let go, a resize, a report of
+// the state and the close, each at a frame of a run whose time goes in fixed steps of 1/60 s.
+// WHY: tools/check.ps1 used to start the game in a shown window, bring it to the front and press real keys; a key typed
+//      by the person at the computer went into the test, and the test's keys into whatever had the focus. A played run
+//      is hidden and reads its keys from the script (input::IsDown), so the computer stays free while it runs, and the
+//      fixed step makes two runs walk the same metres.
+// Format:  one step a line, `FRAME WHAT ...`; `#` starts a comment, empty lines are skipped:
+//            FRAME down KEY       the key goes down (held until an `up`)
+//            FRAME up KEY         the key comes up
+//            FRAME tap KEY        down at FRAME, up 6 frames (0.1 s) later
+//            FRAME resize W H     the client area of the window becomes W x H pixels
+//            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
+//            FRAME close          the window is closed as by its close button
+//          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, LEFT, RIGHT, UP, DOWN or F1 to F12.
+// Pure:    no Windows call; the key names become the virtual-key codes of winuser.h (tests/test_script.cpp).
+#pragma once
+
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace dl::script
+{
+
+/// How many frames a `tap` holds its key: 0.1 s, longer than one frame so that the game sees it down.
+inline constexpr int kTapFrames = 6;
+
+struct Step
+{
+    enum class Kind
+    {
+        Down,
+        Up,
+        Resize,
+        Report,
+        Close
+    };
+    int frame = 0;
+    Kind kind = Kind::Down;
+    int key = 0;       ///< Down, Up: the virtual-key code
+    int width = 0;     ///< Resize
+    int height = 0;    ///< Resize
+    std::string label; ///< Report
+};
+
+/// The virtual-key code of a key name (see the format above), or 0 for a name that is not known.
+inline int KeyCode(const std::string& name)
+{
+    if (name.size() == 1)
+    {
+        const char c = name[0];
+        if (c >= 'a' && c <= 'z')
+        {
+            return c - 'a' + 'A'; // the codes of the letters are their capitals
+        }
+        if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+        {
+            return c;
+        }
+        return 0;
+    }
+    struct Named
+    {
+        const char* name;
+        int code;
+    };
+    static const Named kNamed[] = {{"SPACE", 0x20}, {"TAB", 0x09},  {"SHIFT", 0x10}, {"CONTROL", 0x11},
+                                   {"LEFT", 0x25},  {"UP", 0x26},   {"RIGHT", 0x27}, {"DOWN", 0x28}};
+    for (const Named& n : kNamed)
+    {
+        if (name == n.name)
+        {
+            return n.code;
+        }
+    }
+    if (name.size() >= 2 && name[0] == 'F')
+    {
+        const int number = std::atoi(name.c_str() + 1);
+        if (number >= 1 && number <= 12 && name == "F" + std::to_string(number))
+        {
+            return 0x70 + number - 1; // VK_F1 is 0x70
+        }
+    }
+    return 0;
+}
+
+/// Reads the steps of `text` (the whole file), sorted by frame (steps of one frame keep their order). False, with the
+/// line in `error`, at the first line that cannot be read.
+inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string& error)
+{
+    steps.clear();
+    std::istringstream in(text);
+    std::string line;
+    int number = 0;
+    while (std::getline(in, line))
+    {
+        ++number;
+        const std::size_t hash = line.find('#');
+        if (hash != std::string::npos)
+        {
+            line.erase(hash);
+        }
+        std::istringstream words(line);
+        int frame = 0;
+        std::string what;
+        if (!(words >> frame))
+        {
+            if (line.find_first_not_of(" \t\r") == std::string::npos)
+            {
+                continue; // an empty line
+            }
+            error = "line " + std::to_string(number) + ": no frame";
+            return false;
+        }
+        if (frame < 0 || !(words >> what))
+        {
+            error = "line " + std::to_string(number) + ": a frame of 0 or more, then what happens";
+            return false;
+        }
+        Step step;
+        step.frame = frame;
+        if (what == "down" || what == "up" || what == "tap")
+        {
+            std::string name;
+            words >> name;
+            step.key = KeyCode(name);
+            if (step.key == 0)
+            {
+                error = "line " + std::to_string(number) + ": no key called '" + name + "'";
+                return false;
+            }
+            step.kind = what == "up" ? Step::Kind::Up : Step::Kind::Down;
+            steps.push_back(step);
+            if (what == "tap")
+            {
+                step.kind = Step::Kind::Up;
+                step.frame = frame + kTapFrames;
+                steps.push_back(step);
+            }
+        }
+        else if (what == "resize")
+        {
+            step.kind = Step::Kind::Resize;
+            if (!(words >> step.width >> step.height) || step.width < 64 || step.height < 64)
+            {
+                error = "line " + std::to_string(number) + ": resize W H, each 64 or more";
+                return false;
+            }
+            steps.push_back(step);
+        }
+        else if (what == "report")
+        {
+            step.kind = Step::Kind::Report;
+            std::getline(words >> std::ws, step.label);
+            while (!step.label.empty() && (step.label.back() == '\r' || step.label.back() == ' '))
+            {
+                step.label.pop_back();
+            }
+            if (step.label.empty())
+            {
+                error = "line " + std::to_string(number) + ": report LABEL";
+                return false;
+            }
+            steps.push_back(step);
+        }
+        else if (what == "close")
+        {
+            step.kind = Step::Kind::Close;
+            steps.push_back(step);
+        }
+        else
+        {
+            error = "line " + std::to_string(number) + ": nothing called '" + what + "'";
+            return false;
+        }
+    }
+    std::stable_sort(steps.begin(), steps.end(), [](const Step& a, const Step& b) { return a.frame < b.frame; });
+    if (steps.empty() || steps.back().kind != Step::Kind::Close)
+    {
+        error = "the last step must be a close: a played run that never closes never ends";
+        return false;
+    }
+    return true;
+}
+
+/// Reads the file `path` with Parse.
+inline bool Load(const std::string& path, std::vector<Step>& steps, std::string& error)
+{
+    std::ifstream file(path, std::ios::binary);
+    if (!file)
+    {
+        error = "cannot be read";
+        return false;
+    }
+    std::ostringstream all;
+    all << file.rdbuf();
+    return Parse(all.str(), steps, error);
+}
+
+} // namespace dl::script

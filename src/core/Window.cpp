@@ -100,6 +100,19 @@ void Window::SetTitle(const wchar_t* title)
     SetWindowTextW(m_hwnd, title);
 }
 
+void Window::ResizeClient(int w, int h)
+{
+    RECT rect{0, 0, w, h};
+    AdjustWindowRect(&rect, static_cast<DWORD>(GetWindowLongPtrW(m_hwnd, GWL_STYLE)), FALSE); // the size is the CLIENT size
+    SetWindowPos(m_hwnd, nullptr, 0, 0, rect.right - rect.left, rect.bottom - rect.top,
+                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE); // NOACTIVATE: a hidden window must not take the focus
+}
+
+void Window::Close()
+{
+    PostMessageW(m_hwnd, WM_CLOSE, 0, 0);
+}
+
 bool Window::ConsumeResized()
 {
     const bool r = m_resized;

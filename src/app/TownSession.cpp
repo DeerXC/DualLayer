@@ -135,7 +135,12 @@ int TownSession::Run()
     while (m_window.PumpMessages())
     {
         Frame frame;
-        frame.focused = GetForegroundWindow() == m_window.Handle();
+        if (!m_play.empty())
+        {
+            PlayInput(); // before any key is read: the script's keys of this frame
+        }
+        // a played run has no focus to ask for (its window is hidden): its keys are the script's alone
+        frame.focused = !m_play.empty() || GetForegroundWindow() == m_window.Handle();
         const bool resetTest = (m_resetKeyAllowed || m_config.GetBool("debug", "device_reset_key", false)) &&
                                input::PressedOnce(VK_F9, m_deviceResetDown, frame.focused);
         if (m_gpu.device->Lost() || resetTest)
@@ -168,9 +173,9 @@ int TownSession::Run()
             continue;
         }
         frame.seconds = NextFrameSeconds();
-        if (!m_shotPath.empty())
+        if (!m_shotPath.empty() || !m_play.empty())
         {
-            frame.seconds = kShotStepSeconds; // the same time in every run (SetShot)
+            frame.seconds = kShotStepSeconds; // the same time in every run (SetShot, SetPlay)
         }
         frame.dt = static_cast<float>(frame.seconds);
 
@@ -211,6 +216,11 @@ int TownSession::Run()
         BuildDrawTable(frame);
         Render(frame);
         UpdateTitle(frame);
+        if (!m_play.empty())
+        {
+            PlayReports(frame);
+            ++m_playFrame;
+        }
         if (!m_shotPath.empty() && m_frameIndex > m_shotFrames)
         {
             return 0; // the shot is written (Render): the session ends
@@ -221,6 +231,66 @@ int TownSession::Run()
         }
     }
     return 0;
+}
+
+TownSession::~TownSession()
+{
+    if (m_playOut != nullptr)
+    {
+        std::fclose(m_playOut);
+    }
+}
+
+bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& outPath)
+{
+    if (fopen_s(&m_playOut, outPath.c_str(), "wb") != 0 || m_playOut == nullptr)
+    {
+        m_playOut = nullptr;
+        return false;
+    }
+    m_play = std::move(steps);
+    input::SetPlayed();
+    return true;
+}
+
+void TownSession::PlayInput()
+{
+    for (; m_playInput < m_play.size() && m_play[m_playInput].frame <= m_playFrame; ++m_playInput)
+    {
+        const script::Step& step = m_play[m_playInput];
+        switch (step.kind)
+        {
+        case script::Step::Kind::Down:
+        case script::Step::Kind::Up:
+            input::SetPlayedKey(step.key, step.kind == script::Step::Kind::Down);
+            break;
+        case script::Step::Kind::Resize:
+            m_window.ResizeClient(step.width, step.height); // WM_SIZE now: the resize of this frame (ConsumeResized)
+            break;
+        case script::Step::Kind::Close:
+            m_window.Close(); // the next PumpMessages ends the loop, as the close button does
+            break;
+        case script::Step::Kind::Report:
+            break; // after the frame is drawn (PlayReports)
+        }
+    }
+}
+
+void TownSession::PlayReports(const Frame& frame)
+{
+    for (; m_playReport < m_play.size() && m_play[m_playReport].frame <= m_playFrame; ++m_playReport)
+    {
+        const script::Step& step = m_play[m_playReport];
+        if (step.kind != script::Step::Kind::Report)
+        {
+            continue;
+        }
+        const std::wstring state = StateText(frame, L"fixed step", L"");
+        std::string utf8(static_cast<std::size_t>(WideCharToMultiByte(CP_UTF8, 0, state.c_str(), -1, nullptr, 0, nullptr, nullptr)), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, state.c_str(), -1, utf8.data(), static_cast<int>(utf8.size()), nullptr, nullptr);
+        std::fprintf(m_playOut, "%d %s | %s\n", m_playFrame, step.label.c_str(), utf8.c_str());
+        std::fflush(m_playOut); // a run that crashes later still leaves what it saw
+    }
 }
 
 void TownSession::SetMeasure(double seconds)

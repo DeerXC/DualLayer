@@ -249,8 +249,6 @@ void TownSession::UpdateTitle(const Frame& frame)
     }
     // The title bar: adapter, size, speed, where the body is, the mode and the progress. tools/check.ps1 reads it, so
     // the words "layer", "walk", "fly", "noclip" and "quay" are part of the contract.
-    const Vec3 body = frame.walking ? m_player.Eye() : m_camera.Position();
-    const wchar_t* mode = m_collide ? (m_walk ? L"collide | walk" : L"collide | fly") : L"noclip";
     // the GPU time of the frame and of its parts (render/GpuTimer.h), right after the frame time: a frame time that
     // does not move with the work is a cap, and this says what the GPU spends. None of the words that check.ps1 reads
     // is in it.
@@ -269,20 +267,30 @@ void TownSession::UpdateTitle(const Frame& frame)
     {
         swprintf_s(gpuText, L" | gpu n/a");
     }
-    wchar_t title[640];
-    swprintf_s(title,
-               L"DualLayer | %s | %d x %d | %.1f FPS (%.2f ms)%s | body %.1f %.1f %.1f | %s | %s | town: %hs | "
+    wchar_t speed[64];
+    swprintf_s(speed, L"%.1f FPS (%.2f ms)", static_cast<double>(m_fpsFrames) / m_fpsTimer,
+               1000.0 * m_fpsTimer / static_cast<double>(m_fpsFrames));
+    const std::wstring title = L"DualLayer | " + StateText(frame, speed, gpuText);
+    m_window.SetTitle(title.c_str());
+    m_fpsTimer = 0.0;
+    m_fpsFrames = 0;
+}
+
+std::wstring TownSession::StateText(const Frame& frame, const wchar_t* speed, const wchar_t* gpuText) const
+{
+    const Vec3 body = frame.walking ? m_player.Eye() : m_camera.Position();
+    const wchar_t* mode = m_collide ? (m_walk ? L"collide | walk" : L"collide | fly") : L"noclip";
+    wchar_t text[640];
+    swprintf_s(text,
+               L"%s | %d x %d | %s%s | body %.1f %.1f %.1f | %s | %s | town: %hs | "
                L"holding %hs | notebook %d page(s) | falls %d | light %hs%s%s%s",
-               m_gpu.device->AdapterName().c_str(), m_gpu.device->Width(), m_gpu.device->Height(),
-               static_cast<double>(m_fpsFrames) / m_fpsTimer, 1000.0 * m_fpsTimer / static_cast<double>(m_fpsFrames),
-               gpuText, static_cast<double>(body.x), static_cast<double>(body.y), static_cast<double>(body.z),
+               m_gpu.device->AdapterName().c_str(), m_gpu.device->Width(), m_gpu.device->Height(), speed, gpuText,
+               static_cast<double>(body.x), static_cast<double>(body.y), static_cast<double>(body.z),
                m_gpu.models.StatusLine().c_str(), mode, m_town.NearestPlace(body.x, body.z),
                m_things.Held().empty() ? "nothing" : m_things.Held().c_str(), m_notebook.OpenPages(), m_falls,
                kLightViewNames[m_lightView], m_mapOpen ? L" | map" : L"", m_bookOpen ? L" | notebook" : L"",
                m_window.MouseCaptured() ? L"" : (m_mapOpen ? L"" : L" | click for mouse look"));
-    m_window.SetTitle(title);
-    m_fpsTimer = 0.0;
-    m_fpsFrames = 0;
+    return text;
 }
 
 } // namespace dl

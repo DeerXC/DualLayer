@@ -3,6 +3,8 @@
 // Focus:   every function takes `focused` or is called only when the window is in front, so that a key pressed in
 //          another program never moves the body.
 // Windows: this is the only place of the game loop that asks Windows for a key.
+// Played:  in a played run (--play, app/Script.h) the keys come from the script instead (SetPlayed, SetPlayedKey) and
+//          the keyboard of Windows is not read at all: a key typed by the person at the computer never reaches it.
 #pragma once
 
 #define WIN32_LEAN_AND_MEAN
@@ -14,9 +16,32 @@
 namespace dl::input
 {
 
+/// The keys of a played run: on, and which of the 256 virtual keys are down (TownSession sets them from the script).
+inline bool g_played = false;
+inline bool g_playedDown[256] = {};
+
+/// A played run reads its keys from the script from now on.
+inline void SetPlayed()
+{
+    g_played = true;
+}
+
+/// In a played run: the key goes down or comes up.
+inline void SetPlayedKey(int virtualKey, bool down)
+{
+    if (virtualKey > 0 && virtualKey < 256)
+    {
+        g_playedDown[virtualKey] = down;
+    }
+}
+
 /// True while the key is held down right now.
 inline bool IsDown(int virtualKey)
 {
+    if (g_played)
+    {
+        return virtualKey > 0 && virtualKey < 256 && g_playedDown[virtualKey];
+    }
     return (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 }
 

@@ -29,6 +29,8 @@
 // Overlay:  drawn last (render/Hud.h, render/MapView.h): a dot, the one prompt of the key that does something now, a
 //           status line. Lost device: Present reports it, the loop builds device and models again (Gpu::Recover); the
 //           moment, the town and the camera stay as they were. After kMaxRecoveries tries the session says so and ends.
+// Played:   --play (app/Script.h): the window stays hidden, time goes in fixed steps, the keys come from the script and
+//           its reports of the state go to a file (tools/check.ps1 step 4).
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.
 // Files:    TownSession.cpp (the start, the loop, the keys, the switch, the camera, the body), TownSessionMap.cpp
 //           (the map and the notebook), TownSessionDraw.cpp (the draw table, the render, the title bar); the free
@@ -36,6 +38,7 @@
 #pragma once
 
 #include "app/Gpu.h"
+#include "app/Script.h"
 #include "core/Config.h"
 #include "core/Window.h"
 #include "render/MapView.h"
@@ -59,6 +62,7 @@
 
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <memory>
 #include <string>
 #include <vector>
@@ -73,6 +77,7 @@ class TownSession
 {
   public:
     TownSession(Window& window, Gpu& gpu, Config& config, Camera& camera, int adapter, const town::TownData& town);
+    ~TownSession();
     TownSession(const TownSession&) = delete;
     TownSession& operator=(const TownSession&) = delete;
 
@@ -94,6 +99,10 @@ class TownSession
     void SetMeasure(double seconds);
     /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
     void SetDone(const std::string& name);
+    /// --play SCRIPT OUT (main.cpp): time goes in fixed steps of 1/60 s, as for a shot; the keys are the script's
+    /// (input::SetPlayed), each step happens at its frame, and each report writes the frame, its label and the state
+    /// (StateText) as one line of `outPath`. The script's last step closes the window. False if OUT cannot be written.
+    bool SetPlay(std::vector<script::Step> steps, const std::string& outPath);
     /// --reset-key: F9 makes every GPU object again, as [debug] device_reset_key = 1 does (tools/check.ps1 tests it).
     void AllowResetKey() { m_resetKeyAllowed = true; }
 
@@ -147,6 +156,13 @@ class TownSession
     void BuildDrawTable(const Frame& frame);
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
+    /// The state as the title bar says it after "DualLayer | ": adapter, size, `speed`, `gpuText`, the body, the
+    /// layer, the mode, the place, what is held, the notebook, the falls, the light. tools/check.ps1 reads it.
+    std::wstring StateText(const Frame& frame, const wchar_t* speed, const wchar_t* gpuText) const;
+    /// --play: the steps of the frame `m_playFrame` that come before the keys are read (keys, resize, close).
+    void PlayInput();
+    /// --play: the reports of the frame `m_playFrame`, after it is drawn.
+    void PlayReports(const Frame& frame);
     void PlayEnding(const Frame& frame);
 
     Window& m_window;
@@ -241,6 +257,11 @@ class TownSession
     int m_fpsFrames = 0;
     double m_measureSeconds = 0.0; ///< --perf: the session ends after this much time; 0 in a normal run
     double m_measured = 0.0;       ///< UNITS: seconds run so far (only --perf counts them)
+    std::vector<script::Step> m_play; ///< --play: the steps of the script, by frame; empty in a normal run
+    std::size_t m_playInput = 0;      ///< --play: the next step of PlayInput
+    std::size_t m_playReport = 0;     ///< --play: the next step of PlayReports
+    int m_playFrame = 0;              ///< --play: frames run so far
+    std::FILE* m_playOut = nullptr;   ///< --play: the file of the reports (closed in the destructor)
 
     // ---- the memory of the keys (a press is the edge of a key that is down)
     bool m_wireDown = false;
