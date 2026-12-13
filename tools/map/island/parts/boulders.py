@@ -1,0 +1,76 @@
+"""Boulders and scree at the foot of the rock (docs/DESIGN.md 7.13, the detail of the slopes): stones that fell from the rock lie on the grass below it, more and
+larger near it. Before, the grass met the rock at a clean line, as if the rock had never shed a stone.
+
+    places  where they lie: on grass within `reach` m of rock and at least `below` m under it, its size and `way` m off the ways, off the houses; one chance in each square of
+            `spacing` m, larger the nearer the rock
+    boulder_meshes  each as a broken stone: an icosahedron drawn out of true, flattened, turned, and sunk into the ground by a share of its size, a solid of role rock
+
+The numbers are land.BOULDERS.
+"""
+import numpy as np
+from scipy.ndimage import distance_transform_edt
+from shapely import contains_xy
+from shapely.ops import unary_union
+
+from .. import ground as G, land as L, terrain as T
+from ..mesh import P
+from .blocks import tone
+
+_T = (1 + 5 ** 0.5) / 2
+ICO_V = np.array([(-1, _T, 0), (1, _T, 0), (-1, -_T, 0), (1, -_T, 0), (0, -1, _T), (0, 1, _T), (0, -1, -_T), (0, 1, -_T), (_T, 0, -1), (_T, 0, 1),
+                  (-_T, 0, -1), (-_T, 0, 1)], float) / np.sqrt(1 + _T * _T)
+ICO_F = ((0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8), (3, 9, 4), (3, 4, 2),
+         (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1))
+
+
+def places(t, blds, kinds):
+    """The boulders: a list of (x, y, z, size, seed): z the ground under the middle, size the radius in metres, seed the stone's own chance."""
+    b = L.BOULDERS
+    s = L.GROUND['texel']
+    rock = kinds == G.KIND['rock']
+    dist, (iy, ix) = distance_transform_edt(~rock, return_indices=True)
+    dist = dist * s
+    XF, YF = G.texels()
+    way = distance_transform_edt(~t['lane']) * T.RES
+    houses = unary_union([x['poly'].buffer(b['house']) for x in blds])
+    rng = np.random.default_rng(b['seed'])
+    out = []
+    H = t['Hc']
+    for y in np.arange(T.Y0, T.Y1, b['spacing']):
+        for x in np.arange(T.X0, T.X1, b['spacing']):
+            px, py = x + rng.uniform(0, b['spacing']), y + rng.uniform(0, b['spacing'])
+            chance, size, seed = rng.random(), rng.uniform(*b['size']), int(rng.integers(1 << 30))
+            jx, jy = int((px - T.X0) / s), int((py - T.Y0) / s)
+            if not (0 <= jy < kinds.shape[0] and 0 <= jx < kinds.shape[1]) or kinds[jy, jx] != G.KIND['grass']:
+                continue
+            d = dist[jy, jx]
+            if d > b['reach'] or chance > b['share'] * (1.0 - d / b['reach']):
+                continue
+            cj, ci = T.cell(px, py)
+            r = size * (1.0 - 0.5 * d / b['reach'])
+            if not (0 <= cj < T.NY and 0 <= ci < T.NX) or not t['land'][cj, ci] or way[cj, ci] < b['way'] + r or contains_xy(houses, px, py):
+                continue     # (its own size and `way` m off a way: a stone of 0.8 m one metre off a way stood at its edge as a slab)
+            z = float(T.height_at(H, px, py))
+            above = float(T.height_at(H, XF[iy[jy, jx], ix[jy, jx]], YF[iy[jy, jx], ix[jy, jx]]))
+            if above - z < b['below']:
+                continue
+            out.append((float(px), float(py), z, r, seed))
+    return out
+
+
+def boulder_meshes(mesh, stones):
+    """Each boulder as a solid of role rock: an icosahedron with its corners drawn in or out by `rough`, flattened by `flat`, turned and sunk `sink` of
+    its size into the ground."""
+    b = L.BOULDERS
+    with mesh.part('rock', True):
+        for x, y, z, r, seed in stones:
+            rng = np.random.default_rng(seed)
+            v = ICO_V * (1.0 + rng.uniform(-b['rough'], b['rough'], (len(ICO_V), 1)))
+            v[:, 2] *= b['flat']
+            a = rng.uniform(0, 2 * np.pi)
+            c, s_ = np.cos(a), np.sin(a)
+            v = v @ np.array([[c, s_, 0], [-s_, c, 0], [0, 0, 1]])
+            v = v * r + (x, y, z + r * b['flat'] * (1.0 - 2.0 * b['sink']))     # its foot `sink` of its height under the ground
+            col = tone(P['rock'], rng.uniform(*b['tone']))
+            for f in ICO_F:
+                mesh.tri(tuple(v[f[0]]), tuple(v[f[1]]), tuple(v[f[2]]), col)

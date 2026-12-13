@@ -17,8 +17,9 @@ same light: a whole cliff read as one plane). A ledge is the `ledge` m of level 
 underside or the top of the bed, darker. A bed is pushed about the plan's surface, `centre` of its most taken off, so it stands out of the collider by about
 0.2 m at most: the camera keeps 0.2 m off the collider (src/scene/TownPlayer.h CameraClearDistance), and beds 0.4 m out came between it and the body; on
 the rock the body walks on, a foot sinks or floats by a few centimetres. The beds show on steep rock only (`gentle`: none under 35 degrees, all over 50):
-on gentle rock the levels cross the ground's cells at a slant and cut them into a saw of facets, so there the rock is plain, as the shader drew it, and a
-triangle of it is not cut at all (its edge with the beds is an outline of them, where nothing moves).
+on gentle rock the levels cross the ground's cells at a slant and cut them into a saw of facets, so a triangle of rock whose corners are all gentler than
+`gentle`[0] stays ground, drawn by the shader with the ground's smooth normals in the rock's colour (drawn as rock without beds, flat-shaded, the knobs of the
+slopes read as crumpled paper); its edge with the beds is an outline of them, where nothing moves.
 Where the rock meets the drawn ground (a point on the outline of the rock) nothing moves, and the push grows in over `rim` m from there, so no bed stands up
 out of the grass as a plate. The push is a function of a point's place, so two triangles that share a point move it the same way: no crack opens.
 
@@ -199,11 +200,9 @@ def bedded(ground, rocky, faces, H, art=None):
     colours, the ground's other triangles), the ground's triangles that have an edge on the rock's outline split at the rock's points on it, so the two share
     every vertex (no T-junction)."""
     art = (lambda pts: np.zeros(len(pts), bool)) if art is None else art
-    rock = ground[rocky & ~art(ground.mean(axis=1))]
-    plain = (steep(normal(rock.reshape(-1, 3), H)[1]).reshape(-1, 3) == 0).all(1)  # gentle rock: drawn plain, not cut (no bed shows on it)
-    plan = np.concatenate([rock[~plain], faces[~art(faces.mean(axis=1))]]).astype(np.float64)
+    plan = np.concatenate([ground[rocky & ~art(ground.mean(axis=1))], faces[~art(faces.mean(axis=1))]]).astype(np.float64)
     if not len(plan):
-        return rock, np.broadcast_to(np.array(P['rock']), (len(rock), 3)), ground[~rocky]
+        return np.zeros((0, 3, 3)), np.zeros((0, 3)), ground[~rocky]
     lev = level_of(plan)
     br = breaks()[:, 0]
     tris, lev = slice_levels(plan, lev, br[(br > lev.min()) & (br < lev.max())])
@@ -217,9 +216,7 @@ def bedded(ground, rocky, faces, H, art=None):
     colour = band_colour(lev.mean(1), np.degrees(np.arccos(np.clip(np.abs(nrm[:, 2]) / np.linalg.norm(nrm, axis=1), 0.0, 1.0))))
     keep = np.linalg.norm(np.cross(moved[:, 1] - moved[:, 0], moved[:, 2] - moved[:, 0]), axis=1) > SLIVER
     _u, first = np.unique(np.round(p[on], 5), axis=0, return_index=True)          # each point of the outline once (two a hair apart are one)
-    plain = tee(rock[plain], p[on][first])
-    return (np.concatenate([moved[keep], plain]), np.concatenate([colour[keep], np.broadcast_to(np.array(P['rock']), (len(plain), 3))]),
-            tee(ground[~rocky].astype(np.float64), p[on][first]))
+    return moved[keep], colour[keep], tee(ground[~rocky].astype(np.float64), p[on][first])
 
 
 def island_rock(t, gv, kinds, art):
@@ -229,6 +226,7 @@ def island_rock(t, gv, kinds, art):
     (world.in_art_ground): the beds leave it out."""
     gv = np.asarray(gv, np.float64)
     rocky = G.drawn_as_rock(kinds, gv)
+    rocky &= art(gv.mean(axis=1)) | (steep(normal(gv.reshape(-1, 3), t['Hc'])[1]).reshape(-1, 3) > 0).any(1)    # gentle rock: ground, drawn by the shader
     rock, colour, ground = bedded(gv, rocky, np.asarray(t['cliffs']['tris'], np.float64), t['Hc'], art)
     keep = np.linalg.norm(np.cross(ground[:, 1] - ground[:, 0], ground[:, 2] - ground[:, 0]), axis=1) > SLIVER      # a fan over points in a line has
     return rocky, rock, colour, ground[keep]                                                                     # some with no area

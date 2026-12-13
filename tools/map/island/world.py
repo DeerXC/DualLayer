@@ -8,7 +8,7 @@ from shapely import contains_xy
 
 from .geo import place, seeded
 from . import finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, terraces, underground
+from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, terraces, underground
 
 
 def build_world():
@@ -25,6 +25,7 @@ def build_world():
         if not b['plinth']:
             T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=t['lane'])
     carve.fill_beside(t, blds)                         # the slots those cuts left between a way and a wall, filled to the way
+    t['detail'] = T.detail(t, [b['poly'] for b in blds], in_art_ground)          # the relief under the skeleton's scale, off the ways and houses (DESIGN 7.13)
     lx, ly = spec.LIGHTHOUSE
     pad = Point(lx, ly).buffer(spec.LIGHT['pad_r'])                         # the crag is cut level inside the terrace wall of the tower (spec.LIGHT); the road below it keeps its ground
     before = t['Hc'].copy()
@@ -45,6 +46,7 @@ def build_world():
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = terraces.slide(t, t['terrace_walls'])                         # pulled into them (ground.triangles)
     t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
+    t['boulders'] = boulders.places(t, blds, ground.kinds(t))                   # stones fallen at the foot of the rock (DESIGN 7.13)
     sight.place_overlooks(t, blds)
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
     return t, blds
@@ -204,6 +206,7 @@ def objects(t, blds, moment, sh):
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     terraces.terrace_walls(m, t['terrace_walls'])
+    boulders.boulder_meshes(m, t['boulders'])
     cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the beds drawn over them are parts/beds.py's (town)
     edges.emit(m, t, moment, art=art_replaces('pieces'))
     edges.benches(m, t)

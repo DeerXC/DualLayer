@@ -1,8 +1,8 @@
 """The ground: one height field of land.RES cells, from the coast to the summit, and the tools that shape it (levelling, terraces).
 
 The numbers are in land.py; this is the code. The ground is made in three stages (`ground`): the rock (the coast, the rise inland, the shelves of the districts,
-the relief of ridges, gullies and tiers; the beds of the rock are drawn on the faces of the cliffs, parts/cliffs.py), the terraces (dry-stone steps on the cultivated slopes and on the hillside between gentle ground and cliff), and the sea bed.
-The ways, the squares and the buildings are cut into it afterwards (carve.py, world.py).
+the relief of ridges, gullies and tiers; the rock is drawn in beds, parts/beds.py), the terraces (dry-stone steps on the cultivated slopes and on the hillside between gentle ground and cliff), and the sea bed.
+The ways, the squares and the buildings are cut into it afterwards (carve.py, world.py), and then the detail of the slopes is added off them (`detail`).
 """
 import numpy as np
 from scipy.interpolate import RBFInterpolator
@@ -227,6 +227,47 @@ def ground():
     H, terraced, steps = terraced_slopes(H, land, ways)
     H = sea_bed(H, land, d_out)
     return dict(Hc=H, land=land, d_out=d_out, terraced=terraced, steps=steps, uncut=H.copy())   # Hc: the ground as the ways and houses cut it (from here on); uncut: as made
+
+
+# ---------------------------------------------------------------------------------------------------- the detail of the slopes
+
+def slope_of(H):
+    """Degrees of the slope of a height field at each point of the grid."""
+    gy, gx = np.gradient(H, RES)
+    return np.degrees(np.arctan(np.hypot(gx, gy)))
+
+
+def detail(t, houses, art):
+    """The relief under the skeleton's scale (DESIGN 7.13, the detail of the slopes), added to t['Hc'] once the ways are cut and the houses stand: a swell
+    of the ground of about land.DETAIL waves (each a size in metres and a height, one standard deviation of smooth noise), on the gentle ground only (faded
+    out from `gentle` degrees of the ground's slope, blurred over a metre): on steeper ground it made new rock, whose cells the beds cut into facets, and
+    knobs of rock made slabs beside the ways (game shots, 2026-12-13); the boulders (parts/boulders.py) are the rock in the grass. Before, the slopes were
+    smooth at every scale under about 5 m, and the quadtree kept them as large flat squares.
+
+    It fades out where the plan holds the ground: in from `way` m (from, to) off the cells of a way (paved, a stair, a square, the quay), `house` m off a
+    house (`houses`: their footprints), `terrace` m off a field of terraces (the treads keep their level), `art` m off an area whose ground a piece of art was
+    modelled on (`art`: for points (n, 2), whether they lie in one), `under` m off a way underground (the ground over the tunnel), and over `shore` m of
+    height at the coast. So every way, square and house keeps its height; the finds are placed on the ground afterwards."""
+    d = L.DETAIL
+    H = t['Hc']
+    rng = np.random.default_rng(d['seed'])
+    field = np.zeros(H.shape)
+    for size, height in d['waves']:
+        w = gaussian_filter(rng.standard_normal(H.shape), size / RES)
+        field += w / w.std() * height
+
+    def off(mask, fade):
+        """0 on the mask, 1 beyond `fade` (from, to) metres of it, a smooth S between."""
+        return smooth(*fade, distance_transform_edt(~mask) * RES) if mask.any() else np.ones(H.shape)
+
+    from shapely.ops import unary_union
+    footprints = unary_union(houses)
+    under = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways'] if w.get('underground')])
+    weight = (off(t['lane'] | t['quay'], d['way']) * off(contains_xy(footprints, GX, GY), d['house']) * off(t['terraced'], d['terrace']) *
+              off(art(np.stack([GX.ravel(), GY.ravel()], 1)).reshape(H.shape), d['art']) * off(contains_xy(under, GX, GY), d['under']) *
+              smooth(*d['shore'], H) * t['land'] * (1.0 - smooth(*d['gentle'], slope_of(gaussian_filter(H, 1.0 / RES)))))
+    H += field * weight
+    return weight
 
 
 # ---------------------------------------------------------------------------------------------------- levelling

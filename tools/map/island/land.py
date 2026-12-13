@@ -107,6 +107,18 @@ BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), th
             lean=0.8, recess=0.14, ledge=0.05,
             normal_blur=0.75, centre=0.65, rim=0.6, gentle=(35.0, 50.0), tone=dict(beds=(1.12, 0.84, 0.98), ledge=0.5))
 
+# --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
+# to) metres off the ways, the houses, the terraces, the areas of art and the ways underground, over (from, to) metres of height at the shore, and out over
+# (from, to) degrees of the ground's slope
+DETAIL = dict(seed=53, waves=((2.5, 0.15), (5.0, 0.35)), gentle=(20.0, 32.0),
+              way=(0.5, 2.5), house=(1.0, 2.0), terrace=(0.0, 1.0), art=(0.0, 2.0), under=(2.0, 4.0), shore=(0.3, 1.5))
+
+# --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
+# `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off a way's cells and `house` m off a house; a radius of `size` m (half at
+# `reach`), corners `rough` in or out, `flat` high, `sink` of its height under the ground; a tone of the rock's colour in `tone`
+BOULDERS = dict(seed=61, spacing=0.9, share=0.8, reach=3.0, below=0.15, way=1.5, house=0.8, size=(0.25, 0.65), rough=0.22, flat=0.7, sink=0.4,
+                tone=(0.82, 1.05))
+
 # --- dry-stone terraces (the macere of the Cinque Terre): (polygon, the rise of one terrace); the steps follow the slope; a step is a built dry-stone wall where its tread is wide enough (TERRACE_WALL below)
 TERRACES = [
     ([(34, -4), (46, -8), (54, 0), (55, 14), (48, 22), (38, 22), (36, 12)], 1.5),                                  # the olive terraces on the east slope
