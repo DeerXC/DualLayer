@@ -116,6 +116,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The game check played hidden: `--play SCRIPT OUT` runs the game in a hidden window in fixed steps with the keys of a script and writes its reports of the state; `tools/check.ps1` no longer takes the focus or presses real keys** (2026-12-13, `src/app/Script.h`, docs/BUILD.md)
 - **The market's look in Blender, first house: stall_w built from the harbour's kit on the plan's footprint, eave and roof (its solid the collider), A and B; the kit holds the palette and the fading of B; `harbour.ps1 -Area`** (2026-12-13, DESIGN 6.12, 12, `art/market/look.py`)
 - **The market's buildings in Blender: stall_e, the market hall (arcade, loggia, roof, clock turret, outside stair) and the fallen house (A whole, B stumps and rubble), each on its plan solid as the collider; the market's occlusion at a coarser texel, the town's map stays 4096** (2026-12-13, DESIGN 6.12, `art/market/`)
+- **The market's ground in Blender: the square paved in limestone slabs with a pale band from the sea stair to the hall's arch, the orchard's terraces faced in dry stone (their solids the collider); B greyer, slabs gone and lifted, stones fallen** (2026-12-13, DESIGN 7.13, `art/market/ground.py`)
 
 ## m1-models (done, 2026-11-17)
 

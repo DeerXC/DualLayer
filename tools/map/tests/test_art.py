@@ -190,7 +190,7 @@ class ArtTest(unittest.TestCase):
         t, blds = world.build_world()
         tagged = {b["tag"]: b for b in blds if b.get("tag")}
         self.assertEqual(set(P.HOUSES), set(piece["houses"]))
-        self.assertEqual(set(piece["pieces"]), {"hall", P.FALLEN["way"]})
+        self.assertEqual(set(piece["pieces"]), {"hall", P.FALLEN["way"], "orchard"})
         for tag, h in P.HOUSES.items():
             b = tagged[tag]
             front = np.array(b["front"])
