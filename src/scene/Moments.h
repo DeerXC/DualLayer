@@ -145,6 +145,7 @@ class Moments
             const Vec3 start = c;
             for (int round = 0; round < 2; ++round)
             {
+                const Vec3 before = c;
                 if (own != nullptr)
                 {
                     own->PushOut(c, r);
@@ -152,6 +153,10 @@ class Moments
                 for (const TriMesh* m : extra)
                 {
                     m->PushOut(c, r);
+                }
+                if (c.x == before.x && c.y == before.y && c.z == before.z)
+                {
+                    break; // WHY: nothing touched the ball; a second round would ask the same meshes the same question
                 }
             }
             const Vec3 moved = tri::Sub(c, start);
