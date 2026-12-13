@@ -465,6 +465,8 @@ Each P station uses a rule the island has already shown: pale stubs and black pi
 
 **The lock keeper's hut** (`island/solids/hut.py`, `art/harbour/hut.py`): one room on a rubble plinth under a hip roof. The window by the door in the east wall faces the pier: it is the lit window of the first minute (10.6). Inside, a room lived in (bed, stove, tide table, rope, oilskin), each thing kept or lost by P3's own line: what hung over it is still there in B, what stood under it is gone or stained, so the room teaches the sea's rule before the box is moved. Inside, the storm's line of B stands 1.0 m over the floor, which is 0.6 m over the quay: the line that P3 is about.
 
+**The harbour office** (`island/solids/office.py`, `art/harbour/office.py`): two rooms, each a small scene around its clue, with one warm lamp. The ground floor is entered from the quay in A: the desk with the crew list under the lit lamp, the stove with its kettle, the chart of the harbour, a tall shelf of ledgers, a lifebelt. In B its door lies fallen across the doorway; the storm's sea stood in the room, so the line runs round its four walls, the stove has rusted, the kettle and what stood on the low boards of the shelf are gone, the chair lies thrown over, and only the high boards keep their ledgers. The upper room is over the line and under the roof (3.9): what is in it is kept, grey and sound. The harbourmaster's table by the door holds the office copy and a lamp that someone still lights; the order book stands open in front of a press of charts; chests of records stand by the west wall. Only the boards inside the door that stood open twelve years have rotted, where the rain came in. The stove, the shelf, the table, the press and the chests stop the body (`spec.OFFICE` `ground_room`, `upper_room`); the way from each door to its clue stays clear.
+
 ### 8.2 Q1. Why did the Alba sink?
 
 | | |
@@ -621,7 +623,7 @@ Decided points live in their sections; this list holds only what is still to dec
 
 1. **The stations read and Q1 ends:** built. Found by a walk of game shots without markers and left open: the lighthouse of the first frame reads pale, not dark; the Alba's mast is not read from the quay or the gate (the author's call); the gate raised still reads as shut (its bars come down to the water); the lock keeper reads as a statue and the woman of P2 is faint (step 2); the hut's room not judged from inside (step 3); the line of A stays on the screen into the ending's B.
 2. **The people of the slice and their talk** (3.11, 6.7): the lock keeper, the woman of the quay and the boatman; talk by entries with conditions and a card over the head, in place of one baked line each.
-3. **The rooms of the rewards:** the office (its ground floor and the upper room of T2) and the net loft of P1 made by hand as small scenes, each clue the focus of its room; the hut's room is the model.
+3. **The rooms of the rewards:** the office (its ground floor and the upper room of T2) and the net loft of P1 made by hand as small scenes, each clue the focus of its room; the hut's room is the model. The office is built (8.1); left: the net loft.
 4. **The ground of the quay:** paving laid by hand where the eye is (worn paths, kerbs, bollards, a gutter), puddles and the storm's wrack in B; fewer ground triangles away from the ways.
 
 **The look, in this order** (each point a step of its own, judged on a picture of the game before it is built):

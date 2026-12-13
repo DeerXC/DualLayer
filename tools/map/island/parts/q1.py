@@ -82,7 +82,8 @@ def things(walls, finds_):
     out.append(dict(name="lock keeper's diary", verb='read', handle=(hx, hy, floor + 1.1), item='Q1', after='papers box', boxes=[(0, B, 'mark', (hx, hy, lid + 0.02), (0.12, 0.08, 0.02), 0.0, 'diary')],
                     text="THE LOCK KEEPERS DIARY: THE GATE WAS NOT OPENED THAT NIGHT. ORDERS FROM ABOVE. I DID NOT KNOW MIRA WAS ON THAT BOAT."))
     cx, cy = 0.5 * (O['x0'] + O['x1']) + 2.2, O['y0'] + 3.0
-    out.append(dict(name='office copy', verb='read', handle=(cx, cy, SILL_Z + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (cx, cy, SILL_Z + 0.2), (0.18, 0.25, 0.05), 0.0, 'crew list')],
+    on = SILL_Z + O['upper_room']['table'][4]                                # it lies on the harbourmaster's table
+    out.append(dict(name='office copy', verb='read', handle=(cx, cy, SILL_Z + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (cx, cy, on + 0.05), (0.18, 0.25, 0.05), 0.0, 'crew list')],
                     text='THE OFFICE COPY OF THE CREW LIST OF THE ALBA, KEPT DRY. THE LAST NAME, IN A GIRLS HAND: MIRA.'))
     px, py = pier_end()
     out.append(dict(name='carving', verb='read', handle=(px, py + 1.2, QUAY_Z + 1.0), item='Q1', after='', boxes=[(0, A, 'mark', (px, py, QUAY_Z - 0.05), (0.12, 0.1, 0.1), 0.0, 'carving')],
@@ -216,6 +217,9 @@ def office(mesh, moment, rng):
     with mesh.part('wood'):
         for b in OS.floors():
             emit_block(mesh, b, tuple(np.array(P['wood']) * shade.get(b.what, 1.0)))
+    for b in OS.rooms():                                                     # the stove, the shelf, the table, the press, the chests
+        with mesh.part(b.role):
+            emit_block(mesh, b, IRON if b.role == 'iron' else tuple(np.array(P['wood']) * 0.7))
     slopes, gables = OS.roof()
     rcol = P['roof'][1]
     with mesh.part('roof'):
@@ -294,8 +298,7 @@ def town_lamps():
         out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, 18.0, 0.05, lit))
     for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # A: the strings of fair lights over the quay
         out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08, 'A'))
-    xm = 0.5 * (O['x0'] + O['x1'])
-    out.append((xm, O['y0'] + 3.0, QUAY_Z + 2.2, 10.0, 12.0, 0.05, 'A'))                  # A: a lamp on the ground floor
-    out.append((xm - 1.0, O['y0'] + 3.0, SILL_Z + 1.4, 10.0, 14.0, 0.05, 'B'))             # B: a lit window upstairs: someone is still here
+    out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05, 'A'))                          # A: the lamp over the desk of the ground floor
+    out.append((*OS.room_lamp('upper_room'), 10.0, 14.0, 0.05, 'B'))                           # B: the lamp on the table upstairs: someone is still here
     out.append((*HS.lamp(), 12.0, 14.0, 0.05, 'B'))                                       # B: the lamp over the lock keeper's door
     return out

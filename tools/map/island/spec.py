@@ -210,7 +210,7 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                         arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office', 'gate', 'hut'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
                         views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())),
-                                   office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ())),
+                                   office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ()), ('ground', (1.6, 1.0, -13.4, -2.85)), ('upper', (4.8, 5.0, -18.2, -0.15, 0.2))),
                                    row=QUAY_VIEWS, lanes=QUAY_VIEWS, second=QUAY_VIEWS),
                         storm=1.25),     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
            # the market (DESIGN 7.2), the trial of the look made in Blender: its area starts where the harbour's ends (the square's south strip is the harbour's)
@@ -279,6 +279,14 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               # landing, so a fall from the roof lands on it, never on the landing
               hood=dict(x=(3.6, 6.2), out=1.9, z=2.7, pitch=20.0, t=0.12),
               desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9,     # x0, x1, depth from the south wall (y0, y1)
+              # the two rooms (DESIGN 8.1; solids/office.py rooms(), art/harbour/office.py): blocks that stop the body as (x from, to; depth from the front's
+              # face y0, from, to; top over the room's floor), and the one warm lamp of each as (x, depth, height over the floor; q1.town_lamps). The ground
+              # floor of A: the stove, a tall shelf on the west wall, the lamp lit over the desk of the crew list. The upper room (T2, the focus in B): the
+              # harbourmaster's table under the office copy (q1: the copy lies on its top), a press on the north wall behind the order book, two chests of
+              # records on the west wall, and a lamp lit on the table in B (someone still comes up here). The door of each to its reading place stays clear.
+              ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 3.4, 7.6, 2.2), lamp=(0.4, 2.3, 2.0)),
+              upper_room=dict(table=(3.0, 4.5, 2.75, 3.55, 0.76), press=(-0.85, 1.25, 7.6, 8.1, 1.9), chests=(-2.6, -1.95, 1.2, 2.7, 0.55),
+                              lamp=(4.25, 3.3, 0.98)),
               pitch=25.0, eave_out=0.3,                   # the roof: degrees, and how far it overhangs every wall
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
 CRATE = dict(head_x=10.3, stop_x=5.0, half=0.6, out=1.95)   # T2: the crate of A (the stone of B, 1.2 m) rides the old cradle from its head (in front of the

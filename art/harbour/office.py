@@ -11,8 +11,9 @@ and the sign, at the eye's height; the roof is two smooth slopes of a middle val
 the stair keep their detail: the player stands on and under them.
 
 The plan's solids stay the colliders (world.objects keeps them under the art): the walls are the plan's walls, 0.4 m thick, so the rooms are hollow and
-walked; the landing, its corbels, the treads, the doors, the floor of the upper room and the desk stand on the solids of island/solids/office.py, the
-same blocks the generator emits as the colliders, and the numbers are spec.OFFICE itself. What is only drawn stands against a wall or out of reach.
+walked; the landing, its corbels, the treads, the doors, the floor of the upper room, the desk and the furniture of the two rooms (rooms()) stand on the
+solids of island/solids/office.py, the same blocks the generator emits as the colliders, and the numbers are spec.OFFICE itself. What is only drawn
+(a chair, a lamp, the ledgers) is small or stands against a wall.
 """
 import math
 import random
@@ -35,6 +36,17 @@ TRIM = {"A": (0.34, 0.56, 0.52), "B": (0.40, 0.47, 0.47)}       # the one contra
 ROOF = {"A": (0.68, 0.45, 0.35), "B": (0.58, 0.45, 0.39)}       # terracotta of a middle value, one mass (6.12), as the hut's; in B weathered
 ROOF_UNDER = (0.58, 0.42, 0.34)                                  # the underside of the eave, a little darker than the slopes, not the darkest thing
 RIDGE = (0.74, 0.54, 0.44)                                       # the ridge's cap, a little lighter: the one line on the roof
+# the rooms (DESIGN 8.1, 3.9): the furniture warm in A, grey and sound in B (kept under the roof); boards rotted by the rain; rust; paper; the ledgers'
+# spines (faded in B); the lifebelt; the lit glass of the one lamp; the stove's ash
+WOOD_IN = {"A": (0.46, 0.35, 0.25), "B": (0.52, 0.50, 0.46)}
+ROT, RUST, ASH = (0.22, 0.19, 0.16), (0.36, 0.20, 0.12), (0.46, 0.45, 0.43)
+PAPER = {"A": (0.90, 0.86, 0.74), "B": (0.78, 0.74, 0.64)}
+CHART = {"A": (0.86, 0.82, 0.70), "B": (0.62, 0.58, 0.48)}           # the chart of the harbour on the north wall: its paper (the land) and its sea
+CHART_SEA = (0.56, 0.68, 0.72)
+DAMP = (0.60, 0.57, 0.50)                                         # B: the wall inside under the storm's line, a step darker than its wash
+SPINES = ((0.52, 0.20, 0.16), (0.24, 0.36, 0.30), (0.26, 0.32, 0.46), (0.60, 0.46, 0.26))
+BELT = ((0.78, 0.24, 0.18), (0.92, 0.90, 0.84))
+LIT = (0.98, 0.80, 0.50)
 
 
 def frames():
@@ -105,11 +117,18 @@ def stair(b, Mm, rng, moment, xm):
 
 
 def materials(M, moment):
-    """The office's own: its wash, the tone a step lighter (painted as the wall: wash_), the teal of the doors and shutters, the plinth, the roof."""
+    """The office's own: its wash, the tone a step lighter (painted as the wall: wash_), the teal of the doors and shutters, the plinth, the roof, and the
+    things of its two rooms."""
     s = moment
     return dict(M, wash=kit.flat("wash_office_" + s, WASH[s]), tone=kit.flat("wash_office_tone_" + s, TONE[s]), trim=kit.flat("trim_office_" + s, TRIM[s]),
                 base=kit.flat("base_office_" + s, M["base_colour"]), roof=kit.flat("tile_office_" + s, ROOF[s]),
-                roof_under=kit.flat("roof_under_office", ROOF_UNDER, both=True), ridge=kit.flat("tile_office_ridge", RIDGE))
+                roof_under=kit.flat("roof_under_office", ROOF_UNDER, both=True), ridge=kit.flat("tile_office_ridge", RIDGE),
+                wood_in=kit.flat("timber_office_in_" + s, WOOD_IN[s]), rot=kit.flat("timber_office_rot", ROT), rust=kit.flat("iron_office_rust", RUST),
+                ash=kit.flat("office_ash", ASH), chart=kit.flat("office_chart_" + s, CHART[s]), chart_sea=kit.flat("office_chart_sea", CHART_SEA),
+                damp=kit.flat("base_office_damp", DAMP), paper=kit.flat("office_paper_" + s, PAPER[s]), lit=kit.flat("lamp_glass_office", LIT),
+                spines=[kit.flat("office_spine_%d_%s" % (k, s), c if s == "A" else kit.faded(c)) for k, c in enumerate(SPINES)],
+                belt_red=kit.flat("office_belt_red_" + s, BELT[0] if s == "A" else kit.faded(BELT[0])),
+                belt_white=kit.flat("office_belt_white_" + s, BELT[1] if s == "A" else kit.faded(BELT[1])))
 
 
 def roof(b, Mm):
@@ -128,6 +147,202 @@ def roof(b, Mm):
     ym = O["y0"] + O["depth"] / 2
     top = slopes[0][2][2] + t
     b.box(Mm["ridge"], x0 - ov - 0.05, x1 + ov + 0.05, ym - 0.12, ym + 0.12, top - 0.06, top + 0.08)
+
+
+# ---------------------------------------------------------------------------------------------------- the two rooms
+def chair(b, mat, u, v, z, turn=0.0, fallen=False):
+    """A plain chair whose seat's middle is (u, v), on the floor z, its back to +v turned by `turn`; `fallen`: on its back on the floor."""
+    m = Matrix.Translation((u, v, z)) @ Matrix.Rotation(turn, 4, "Z")
+    if fallen:                                                                   # tipped over backward: the back on the floor, the legs in the air
+        m = m @ Matrix.Translation((0.0, 0.25, 0.0)) @ Matrix.Rotation(-math.pi / 2, 4, "X") @ Matrix.Translation((0.0, -0.25, 0.0))
+    for (a, c, z0, z1) in ((-0.2, -0.2, 0.0, 0.45), (0.17, -0.2, 0.0, 0.45), (-0.2, 0.17, 0.0, 0.92), (0.17, 0.17, 0.0, 0.92)):
+        b.cube(mat, m @ Matrix.Translation((a + 0.015, c + 0.015, (z0 + z1) / 2)), (0.035, 0.035, z1 - z0))
+    b.cube(mat, m @ Matrix.Translation((0.0, 0.0, 0.46)), (0.44, 0.42, 0.04))   # the seat
+    b.cube(mat, m @ Matrix.Translation((0.0, 0.2, 0.78)), (0.4, 0.03, 0.18))    # the back's rail
+
+
+def books(b, Mm, v0, v1, u0, u1, z, rng, fill=0.8):
+    """A row of ledgers standing on a board at z, along v from v0 over `fill` of the way to v1, u0 to u1 deep (a shelf on the west wall); Mm spines, faded in B."""
+    v = v0
+    while v < v0 + fill * (v1 - v0):
+        t, h = rng.uniform(0.05, 0.09), rng.uniform(0.24, 0.34)
+        b.box(rng.choice(Mm["spines"]), u0 + 0.03, u1 - rng.uniform(0.02, 0.08), v, v + t, z, z + h)
+        v += t + 0.006
+
+
+def spans(a, c, holes):
+    """The pieces of a to c that the holes (from, to) leave."""
+    out, at = [], a
+    for h0, h1 in sorted(holes):
+        if h1 > at and h0 < c:
+            if h0 > at:
+                out.append((at, h0))
+            at = max(at, h1)
+    return out + ([(at, c)] if at < c else [])
+
+
+def rooms(b, Mm, moment, xm):
+    """The ground floor and the upper room (DESIGN 8.1, 14 slice step 3) on their solids (OS.rooms, OS.floors), in the front's frame. Few large things, one warm
+    lamp, the clue the focus: the desk of the crew list under the lit lamp (A), the harbourmaster's table with the office copy and the lamp lit in B.
+    B by the ledger (3.9): the ground floor was under the storm's sea (the line on its four walls, the stove rusted, its kettle and what stood low carried
+    off, the chair thrown over); the upper room is over it and under the roof, so it is kept, grey and sound, but for the boards by the door left open
+    twelve years, which the rain has rotted."""
+    W, d, hw = O["wall"], O["depth"], (O["x1"] - O["x0"]) / 2
+    e0, e1, f0, back = -hw + W, hw - W, W, d - W                                  # the inner faces: west, east, south, north
+    sill = PAD + O["sill"]
+    ceil = sill - O["slab"]
+    eave = PAD + O["height"]
+    tide = PAD + TIDE
+    blk = {k.what: front(k, xm) for k in OS.floors() + OS.rooms()}
+    wood, timber = Mm["wood_in"], Mm["timber"]
+    iron = Mm["iron"] if moment == "A" else Mm["rust"]
+
+    # ---- the ground floor: planks, the beams of the ceiling
+    u = e0
+    while u < e1 - 1e-3:
+        b.box(timber, u + 0.004, min(u + 0.18, e1) - 0.004, f0, back, PAD - 0.01, PAD + 0.018)
+        u += 0.18
+    for uc in (-3.0, -1.0, 1.0, 3.0):                                             # the joists under the upper floor, along v
+        b.box(timber, uc - 0.09, uc + 0.09, f0, back, ceil - 0.2, ceil)
+    # the desk (the plan's): its top, a drawer front, its legs; the chair behind it
+    k0, k1, v0, v1, _, dz = blk["desk"]
+    b.box(Mm["door"], k0, k1, v0, v1, dz - 0.05, dz)
+    b.box(Mm["door"], k0 + 0.05, k1 - 0.05, v0 + 0.02, v1 - 0.02, dz - 0.25, dz - 0.05)
+    for (a, c) in ((k0 + 0.04, v0 + 0.04), (k1 - 0.1, v0 + 0.04), (k0 + 0.04, v1 - 0.1), (k1 - 0.1, v1 - 0.1)):
+        b.box(Mm["door"], a, a + 0.06, c, c + 0.06, PAD, dz - 0.25)
+    cu = (k0 + k1) / 2
+    if moment == "A":
+        chair(b, wood, cu + 0.2, v1 + 0.4, PAD + 0.018, turn=0.15)
+        b.box(Mm["spines"][0], k1 - 0.45, k1 - 0.1, v1 - 0.4, v1 - 0.12, dz, dz + 0.06)            # a ledger shut at the back of the desk
+    else:                                                                         # the sea threw it over; the desk's top is bare
+        chair(b, wood, cu - 0.3, v1 + 0.9, PAD + 0.018, turn=0.9, fallen=True)
+    # the stove (the plan's), its door, its legs, the flue up and through the east wall over the window; the kettle (A), ash spilled (B)
+    s0, s1, t0, t1, z0, z1 = blk["stove"]
+    b.box(iron, s0 + 0.03, s1 - 0.03, t0 + 0.03, t1 - 0.03, z0 + 0.14, z1 - 0.03)
+    b.box(iron, s0, s1, t0, t1, z1 - 0.04, z1)
+    for (a, c) in ((s0 + 0.05, t0 + 0.05), (s1 - 0.11, t0 + 0.05), (s0 + 0.05, t1 - 0.11), (s1 - 0.11, t1 - 0.11)):
+        b.box(iron, a, a + 0.06, c, c + 0.06, z0, z0 + 0.14)
+    b.box(Mm["iron_grey"] if moment == "A" else iron, s0 + 0.12, s1 - 0.12, t0 + 0.01, t0 + 0.03, z0 + 0.3, z0 + 0.62)
+    fu, fv, fz = s1 - 0.15, (t0 + t1) / 2, PAD + 2.75                           # at the back of the stove, toward the east wall
+    b.tube(iron, (fu, fv, z1), (fu, fv, fz + 0.07), 0.07, n=8)
+    b.tube(iron, (fu - 0.07, fv, fz), (e1, fv, fz), 0.07, n=8)
+    if moment == "A":
+        b.tube(Mm["iron_grey"], (s0 + 0.22, fv, z1), (s0 + 0.22, fv, z1 + 0.2), 0.11, n=10, r2=0.07)
+        b.tube(Mm["iron_grey"], (s0 + 0.22, fv - 0.08, z1 + 0.14), (s0 + 0.22, fv - 0.22, z1 + 0.2), 0.02, n=5)
+    else:
+        b.box(Mm["ash"], s0 + 0.05, s1 - 0.1, t0 - 0.35, t0, PAD + 0.018, PAD + 0.04)
+    # the tall shelf (the plan's) on the west wall: two sides, five boards; ledgers and boxes. B: what stood under the line is gone, the boards stained
+    h0, h1, g0, g1, z0, z1 = blk["shelf"]
+    for g in (g0, g1 - 0.04):
+        b.box(wood, h0, h1, g, g + 0.04, z0, z1)
+    for k, zz in enumerate((z0 + 0.1, z0 + 0.62, z0 + 1.14, z0 + 1.66, z1 - 0.03)):
+        drowned = moment == "B" and zz < tide
+        b.box(timber if drowned else wood, h0, h1, g0, g1, zz, zz + 0.03)
+        if drowned or zz > z1 - 0.1:
+            continue
+        r2 = random.Random(7 + k)
+        books(b, Mm, g0 + 0.05, g1 - 0.05, h0, h1, zz + 0.03, r2, fill=0.55)
+        b.box(Mm["crate"] if moment == "A" else wood, h0 + 0.03, h1 - 0.04, g1 - 0.9, g1 - 0.45, zz + 0.03, zz + 0.3)   # a box of papers
+    if moment == "B":
+        b.box(Mm["base_tide"], h1, h1 + 0.004, g0, g1, PAD + 0.02, tide)
+    # the chart of the harbour on the north wall between its windows (A); in B what is left of it, over the line; the lifebelt on the east wall
+    c0, c1, cz0, cz1 = -2.3, -0.7, PAD + 1.45, PAD + 2.55
+    if moment == "A":                                                            # the sea of the chart, the island's coast and the mole on it, the soundings
+        b.box(Mm["door"], c0 - 0.05, c1 + 0.05, back - 0.008, back, cz0 - 0.05, cz1 + 0.05)
+        b.box(Mm["chart"], c0, c1, back - 0.012, back - 0.008, cz0, cz1)
+        b.box(Mm["chart_sea"], c0 + 0.08, c1 - 0.08, back - 0.016, back - 0.012, cz0 + 0.08, cz1 - 0.08)
+        for (a, c, z0, z1) in ((c0 + 0.08, c0 + 0.7, cz1 - 0.45, cz1 - 0.08), (c0 + 0.7, c0 + 1.05, cz1 - 0.3, cz1 - 0.08), (c0 + 0.5, c0 + 0.58, cz0 + 0.45, cz1 - 0.45)):
+            b.box(Mm["chart"], a, c, back - 0.02, back - 0.016, z0, z1)
+        for k in range(5):
+            b.box(Mm["door"], c0 + 0.9 + 0.09 * k, c0 + 0.94 + 0.09 * k, back - 0.02, back - 0.016, cz0 + 0.25 + 0.07 * (k % 3), cz0 + 0.29 + 0.07 * (k % 3))
+    else:                                                                        # what is left of it: the frame and a torn upper corner
+        b.box(Mm["door"], c0 - 0.05, c1 + 0.05, back - 0.008, back, cz1 - 0.05, cz1 + 0.05)
+        b.box(Mm["chart"], c0, c0 + 0.9, back - 0.012, back - 0.008, cz0 + 0.4, cz1)
+    bv, bz, br = 3.05, PAD + 1.75, 0.3
+    for k in range(8):
+        a0, a1 = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
+        p = (e1 - 0.06, bv + br * math.cos(a0), bz + br * math.sin(a0))
+        q = (e1 - 0.06, bv + br * math.cos(a1), bz + br * math.sin(a1))
+        b.tube(Mm["belt_red"] if k % 2 == 0 else Mm["belt_white"], p, q, 0.06, n=6)
+    # the lamp hung over the desk: lit for the fair (A); dark in B
+    lx, ly, lz = OS.room_lamp("ground_room")
+    lu, lv = lx - xm, ly - O["y0"]
+    b.tube(Mm["iron"], (lu, lv, ceil - 0.2), (lu, lv, lz + 0.2), 0.01, n=4)
+    b.tube(Mm["iron"], (lu, lv, lz + 0.12), (lu, lv, lz + 0.22), 0.16, n=10, r2=0.04)
+    b.tube(Mm["lit"] if moment == "A" else Mm["glass"], (lu, lv, lz - 0.1), (lu, lv, lz + 0.12), 0.07, n=8, r2=0.05)
+    b.tube(Mm["iron"], (lu, lv, lz - 0.14), (lu, lv, lz - 0.1), 0.08, n=8)
+    if moment == "B":                                                             # the storm's line on the four walls inside, round the door and the windows
+        low = [(u_ - 0.5, u_ + 0.5) for (x_, z_, h_) in O["windows"] if z_ < PAD + O["sill"] for u_ in (x_ - xm,)]
+        south = spans(e0, e1, low + [(O["door"][0] - xm, O["door"][1] - xm)])
+        north = spans(e0, e1, [(-u_ - 0.5, -u_ + 0.5) for (u_, z_, h_) in side_windows("north") if z_ < sill])
+        east = spans(f0, back, [(u_ + d / 2 - 0.5, u_ + d / 2 + 0.5) for (u_, z_, h_) in side_windows("east") if z_ < sill])
+        for (a, c) in south:                                                      # the damp under it, a step darker, and the line itself on top
+            b.box(Mm["damp"], a, c, f0, f0 + 0.01, PAD + 0.02, tide - 0.04)
+            b.box(Mm["base_tide"], a, c, f0, f0 + 0.012, tide - 0.04, tide)
+        for (a, c) in north:
+            b.box(Mm["damp"], a, c, back - 0.01, back, PAD + 0.02, tide - 0.04)
+            b.box(Mm["base_tide"], a, c, back - 0.012, back, tide - 0.04, tide)
+        for (g, gg) in east:
+            b.box(Mm["damp"], e1 - 0.01, e1, g, gg, PAD + 0.02, tide - 0.04)
+            b.box(Mm["base_tide"], e1 - 0.012, e1, g, gg, tide - 0.04, tide)
+        b.box(Mm["damp"], e0, e0 + 0.01, f0, back, PAD + 0.02, tide - 0.04)
+        b.box(Mm["base_tide"], e0, e0 + 0.012, f0, back, tide - 0.04, tide)
+
+    # ---- the upper room: the floor of the plan on its planks, the tie beams and rafters under the roof
+    b.box(timber, *blk["upper floor"])
+    door = (O["upper"][0] - xm, O["upper"][1] - xm)
+    u = e0
+    while u < e1 - 1e-3:
+        uu = min(u + 0.2, e1)
+        if moment == "B" and uu > door[0] - 0.1 and u < door[1] + 0.1:           # by the door left open: the boards rotted where the rain came in
+            b.box(Mm["rot"], u + 0.004, uu - 0.004, f0, f0 + 1.3, sill - 0.01, sill + 0.006)
+            b.box(wood, u + 0.004, uu - 0.004, f0 + 1.3, back, sill - 0.004, sill + 0.006)
+        else:
+            b.box(wood, u + 0.004, uu - 0.004, f0, back, sill - 0.004, sill + 0.006)
+        u = uu
+    if moment == "B":
+        b.cube(Mm["rot"], Matrix.Translation(((door[0] + door[1]) / 2 - 0.2, f0 + 0.9, sill + 0.03)) @ Matrix.Rotation(0.5, 4, "Z") @ Matrix.Rotation(0.12, 4, "X"),
+               (0.18, 0.9, 0.025))                                                # a board broken loose
+    tanp, ov = math.tan(math.radians(O["pitch"])), O["eave_out"]
+    under = eave + (d / 2 + ov) * tanp - 0.06                                     # the roof's underside at the ridge (OS.roof), less a little
+    for uc in (-2.2, 2.2):                                                        # two tie beams across, at the eave
+        b.box(timber, uc - 0.1, uc + 0.1, f0, back, eave - 0.2, eave)
+    b.box(timber, e0, e1, d / 2 - 0.09, d / 2 + 0.09, under - 0.24, under)       # the ridge beam
+    uc = e0 + 0.3
+    while uc < e1:                                                                # the rafters of both slopes, under the roof's plane
+        for vv in (f0, back):
+            b.tube(timber, (uc, vv, eave + (f0 + ov) * tanp - 0.06), (uc, d / 2, under - 0.02), 0.06, n=4)
+        uc += 1.2
+    # the harbourmaster's table (the plan's) by the door: top, legs; his chair; the lamp on it, lit in B; papers in A (the copy of B is the game's)
+    a0, a1, c0, c1, z0, z1 = blk["table"]
+    b.box(wood, a0, a1, c0, c1, z1 - 0.05, z1)
+    for (a, c) in ((a0 + 0.04, c0 + 0.04), (a1 - 0.1, c0 + 0.04), (a0 + 0.04, c1 - 0.1), (a1 - 0.1, c1 - 0.1)):
+        b.box(wood, a, a + 0.06, c, c + 0.06, z0, z1 - 0.05)
+    chair(b, wood, (a0 + a1) / 2 - 0.3, c1 + 0.35, sill, turn=-0.1)
+    if moment == "A":
+        b.box(Mm["paper"], a0 + 0.3, a0 + 0.75, c0 + 0.15, c0 + 0.55, z1, z1 + 0.04)
+    lx, ly, lz = OS.room_lamp("upper_room")
+    lu, lv = lx - xm, ly - O["y0"]
+    b.tube(Mm["iron"], (lu, lv, z1), (lu, lv, z1 + 0.06), 0.08, n=8)
+    b.tube(Mm["lit"] if moment == "B" else Mm["glass"], (lu, lv, z1 + 0.06), (lu, lv, z1 + 0.3), 0.06, n=8, r2=0.045)
+    b.tube(Mm["iron"], (lu, lv, z1 + 0.3), (lu, lv, z1 + 0.36), 0.04, n=6, r2=0.015)
+    # the press (the plan's) on the north wall behind the order book's stand: its body, two doors, rolled charts on top
+    p0, p1, q0, q1, z0, z1 = blk["press"]
+    b.box(wood, p0, p1, q0, q1, z0, z1)
+    pm = (p0 + p1) / 2
+    for (a, c) in ((p0 + 0.06, pm - 0.02), (pm + 0.02, p1 - 0.06)):
+        b.box(Mm["door"], a, c, q0 - 0.015, q0, z0 + 0.15, z1 - 0.12)
+    for k in range(4):
+        rr = 0.05 + 0.01 * (k % 2)
+        b.tube(Mm["paper"], (p0 + 0.15 + 0.12 * k, q0 + 0.15, z1 + rr), (p0 + 0.85 + 0.12 * k, q1 - 0.15, z1 + rr), rr, n=6)
+    # the chests of records (the plan's) on the west wall, two side by side with their iron bands
+    h0, h1, g0, g1, z0, z1 = blk["chests"]
+    gm = (g0 + g1) / 2
+    for (a, c) in ((g0, gm - 0.04), (gm + 0.04, g1)):
+        b.box(wood, h0, h1, a, c, z0, z1 - 0.06)
+        b.box(Mm["door"], h0 - 0.01, h1 + 0.01, a - 0.01, c + 0.01, z1 - 0.06, z1)
+        for t in (a + 0.12, c - 0.16):
+            b.box(Mm["iron"], h0 - 0.012, h1 + 0.012, t, t + 0.04, z0 + 0.02, z1 - 0.06)
 
 
 def build(M, reveal, frame_w):
@@ -229,26 +444,7 @@ def build(M, reveal, frame_w):
             b.tube(Mm["timber"], (gd[0] + 0.12, -0.28, PAD + 0.14), (gd[1] - 0.12, 0.0, door_top - 0.25), 0.1, n=6)
             hang = Matrix.Translation((ud[0] - 0.35, -0.05, sill + O["upper_h"] / 2)) @ Matrix.Rotation(0.1, 4, "Y")   # swung back on the wall beside the hole
             b.cube(Mm["trim"], hang, (0.6, 0.04, O["upper_h"] - 0.3))
-        # ---- inside: the floor of planks, the desk, the floor of the upper room on its beams, what hangs on the walls
-        x_in, y_in = (-hw + W, hw - W), (W, d - W)
-        u = x_in[0]
-        while u < x_in[1] - 1e-3:
-            b.box(Mm["timber"] if int(u / 0.18) % 3 else Mm["crate_b"], u + 0.004, min(u + 0.18, x_in[1]) - 0.004, y_in[0], y_in[1], PAD - 0.01, PAD + 0.018)
-            u += 0.18
-        upper, _ground, desk = OS.floors()
-        k0, k1, v0, v1, _, dz = front(desk, xm)
-        b.box(Mm["door"], k0, k1, v0, v1, dz - 0.05, dz)                                                  # the desk: its top, a drawer front, its legs
-        b.box(Mm["door"], k0 + 0.05, k1 - 0.05, v0 + 0.02, v1 - 0.02, dz - 0.25, dz - 0.05)
-        for (a, c) in ((k0 + 0.04, v0 + 0.04), (k1 - 0.1, v0 + 0.04), (k0 + 0.04, v1 - 0.1), (k1 - 0.1, v1 - 0.1)):
-            b.box(Mm["door"], a, a + 0.06, c, c + 0.06, PAD, dz - 0.25)
-        b.box(Mm["timber"], *front(upper, xm))                                                            # the floor of the upper room, the solid's
-        b.box(Mm["crate_b"], x_in[0], x_in[1], y_in[0], y_in[1], sill - 0.004, sill + 0.004)
-        back = d - W
-        if moment == "A":
-            b.box(kit.flat("office_chart", (0.86, 0.82, 0.70)), -1.6, 0.6, back - 0.012, back, PAD + 1.5, PAD + 2.6)   # the chart of the harbour
-            b.box(Mm["door"], -1.65, 0.65, back - 0.008, back, PAD + 1.45, PAD + 2.65)
-        else:
-            for (a, c, zz0, zz1) in ((x_in[0], x_in[1], y_in[0], y_in[0] + 0.01), (x_in[0], x_in[1], back - 0.01, back)):   # the line inside, on the long walls
-                b.box(Mm["base_tide"], a, c, zz0, zz1, PAD + 0.02, PAD + TIDE)
-            b.box(kit.flat("office_chart_b", (0.62, 0.58, 0.48)), -1.6, -0.3, back - 0.012, back, PAD + 1.6, PAD + 2.5)   # what is left of the chart
         b.objects("office_front_" + moment, smooth=("leaf", "geranium"), moment=moment)
+        r = kit.Builder(F["south"])                                                                        # ---- inside: the two rooms
+        rooms(r, Mm, moment, xm)
+        r.objects("office_rooms_" + moment, moment=moment)

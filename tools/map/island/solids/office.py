@@ -1,5 +1,6 @@
 """The harbour office's solids (DESIGN 8.1, T2; spec.OFFICE): the walls with their two doors, the stone landing 4.0 m over the quay on its corbels, the
-stair of A hung on the front with its rail, gate and screen, the floors, the desk, what fills the doors in each moment, the hood and the roof.
+stair of A hung on the front with its rail, gate and screen, the floors, the desk, the furniture of the two rooms and their lamps, what fills the doors in each
+moment, the hood and the roof.
 
 parts/q1.py office emits them as the office's colliders; art/harbour/office.py draws on them. The front is the south wall, its outer face on y0, the
 back edge of the quay; "out" is toward the sea (-y).
@@ -71,6 +72,24 @@ def floors():
     return [Block("wood", "upper floor", x0 + WALL, x1 - WALL, y0 + WALL, y1 - WALL, SILL_Z - O["slab"], SILL_Z),
             Block("wood", "ground floor", x0 + WALL, x1 - WALL, y0 + WALL, y1 - WALL, QUAY_Z, QUAY_Z + 0.02),
             Block("wood", "desk", k0, k1, y0 + a, y0 + b, QUAY_Z, QUAY_Z + O["desk_h"])]
+
+
+def rooms():
+    """What stops the body in the two rooms (both moments; spec.OFFICE ground_room, upper_room): the stove and the tall shelf of the ground floor; the
+    harbourmaster's table, the press and the chests of the upper room. Each (x from, to; depth from the front, from, to; top over its room's floor)."""
+    y0 = O["y0"]
+    out = []
+    for room, floor, what in (("ground_room", QUAY_Z, ("stove", "shelf")), ("upper_room", SILL_Z, ("table", "press", "chests"))):
+        for name in what:
+            a, b, v0, v1, top = O[room][name]
+            out.append(Block("iron" if name == "stove" else "wood", name, a, b, y0 + v0, y0 + v1, floor, floor + top))
+    return out
+
+
+def room_lamp(room):
+    """The warm lamp of a room (spec.OFFICE `room`['lamp']): (x, y, z) of its flame."""
+    x, v, h = O[room]["lamp"]
+    return x, O["y0"] + v, (QUAY_Z if room == "ground_room" else SILL_Z) + h
 
 
 def doors(moment):

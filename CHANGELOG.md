@@ -124,6 +124,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The detail of the slopes: a swell on the gentle open ground off the ways and houses, and boulders at the foot of the rock** (2026-12-13, DESIGN 7.13, `terrain.detail`, `island/parts/boulders.py`)
 - **The mountain paths: no box walls on the hill ways but at a shrine, a kerb of dry stones where the ground falls, pebbles beside the tread** (2026-12-13, DESIGN 7.13, `island/parts/edges.py` path_edges)
 - **The whole-map check of the terrain: the ground beside the ways and houses drawn by the shader, the beds growing out from 1 to 2.5 m off them; the market's ground baked again** (2026-12-13, DESIGN 7.13 and 14, `beds.built_clear`)
+- **The harbour office's two rooms by hand: the ground floor of the crew list and the upper room of the office copy, A and B, their furniture as solids** (2026-12-13, DESIGN 8.1, `art/harbour/office.py` rooms)
 
 ## m1-models (done, 2026-11-17)
 

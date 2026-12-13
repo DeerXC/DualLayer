@@ -329,14 +329,6 @@ def shelf(mesh, x, y, z, moment, rng, **_):
         box(mesh, 'wood', x - 0.5 + 0.5 * k, y, z + 1.06, 0.2, 0.2, 0.2, col, solid=False)
 
 
-def stove(mesh, x, y, z, moment, rng, **_):
-    box(mesh, 'iron', x, y, z, 0.7, 0.6, 0.9, (0.2, 0.2, 0.22))
-    post(mesh, 'iron', x, y, z + 0.9, 1.4, 0.06, (0.2, 0.2, 0.22))
-    box(mesh, 'iron', x - 0.1, y, z + 0.9, 0.3, 0.3, 0.25, (0.62, 0.5, 0.3), solid=False)
-    if moment == 'A':
-        glow(mesh, x + 0.37, y, z + 0.4, 0.1, (1.0, 0.5, 0.2))
-
-
 def lamp_stand(mesh, x, y, z, moment, rng, **_):
     post(mesh, 'iron', x, y, z, 1.6, 0.05, P['dark'])
     glow(mesh, x, y, z + 1.6, 0.22)
@@ -621,13 +613,13 @@ def coffins(mesh, x, y, z, moment, rng, **_):
 
 BUILDERS = {k: v for k, v in dict(signpost=signpost, well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, chair=chair, candles=candles, coffins=coffins, person=person, table_supper=table_supper, planters=planters, washing_line=washing_line, nets_hung=nets_hung, hooks_row=hooks_row,
                                   paper_lanterns=paper_lanterns, nest=nest, ring_line=ring_line, mole_lamp=mole_lamp, stall=stall, barrels=barrels, pile_marks=pile_marks,
-                                  rings=rings, shelf=shelf, stove=stove, lamp_stand=lamp_stand, rope_coil=rope_coil, brazier=brazier, cradle=cradle, cat_saucer=cat_saucer,
+                                  rings=rings, shelf=shelf, lamp_stand=lamp_stand, rope_coil=rope_coil, brazier=brazier, cradle=cradle, cat_saucer=cat_saucer,
                                   boat_ribs=boat_ribs, skiff=skiff, bench=bench, trough=trough, stubs=stubs, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
                                   shrine=shrine, lemon_tree=lemon_tree, ledger_desk=ledger_desk, sign=sign, gate=gate, ladders_baskets=ladders_baskets,
                                   loft_dressing=loft_dressing).items()}
 
 # the scenes that carry a light, and the moments it shines in (the light of the moment of the scene): prop -> (height, range, intensity)
-LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.0, 6.0, 7.0), lamp_stand=(1.7, 9.0, 12.0), shrine=(1.3, 5.0, 6.0), brazier=(1.0, 9.0, 11.0), mole_lamp=(2.9, 12.0, 14.0), stove=(0.6, 6.0, 7.0))
+LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.0, 6.0, 7.0), lamp_stand=(1.7, 9.0, 12.0), shrine=(1.3, 5.0, 6.0), brazier=(1.0, 9.0, 11.0), mole_lamp=(2.9, 12.0, 14.0))
 
 
 # How a prop is held (the cure for things that float: where a prop is, is decided by what holds it, not by a number):
