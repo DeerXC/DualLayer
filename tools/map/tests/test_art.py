@@ -246,19 +246,22 @@ class ArtTest(unittest.TestCase):
         self.assertAlmostEqual(P.HALL_LANE_Z, float(lane["z"][int(np.argmin(np.hypot(*(lane["p"] - np.array([x, yb])).T)))]), delta=0.002)
 
     def test_art_ground_is_the_plans(self):
-        """The ground the art draws lies on the ground the body walks on (spec.ART ground, DESIGN 7.13): the art's triangles are the plan's gentle ones in the area (those
-        ground.drawn_as_rock picks it draws as rock), every corner within 1 mm, so no foot floats or sinks and no seam opens where the terrain outside meets it."""
+        """The ground the art draws lies on the ground the body walks on (spec.ART ground, DESIGN 7.13): the art's triangles are the plan's drawn ground in the area
+        (not the rock, which parts/beds.py draws), every corner within 1 mm, so no foot floats or sinks and no seam opens where the terrain outside meets it."""
         from island import ground as G
+        from island.parts import beds
         t, _blds = world.build_world()
         gv, _cell = G.triangles(t)
-        under = gv[world.in_art_ground(gv.mean(axis=1))]
-        under = under[~G.drawn_as_rock(G.kinds(t), under)]
+        _rocky, _rock, _colour, ground = beds.island_rock(t, gv, G.kinds(t), world.in_art_ground)
+        under = ground[world.in_art_ground(ground.mean(axis=1))]
         drawn = [m for area in spec.ART.values() if area["ground"] for _n, meshes, _ao in art.baked(ROOT / area["baked"]) for m in meshes
                  if m.role == M.ROLE_ID["grass"]]
         tris = np.concatenate([m.positions[m.indices] for m in drawn])
         self.assertEqual(len(tris), len(under))
-        key = lambda a: np.unique(np.round(np.asarray(a, np.float64).reshape(-1, 3), 3), axis=0)     # the corners, to the millimetre
-        np.testing.assert_array_equal(key(tris), key(under))
+        from scipy.spatial import cKDTree
+        art_p, plan_p = np.asarray(tris, np.float64).reshape(-1, 3), np.asarray(under, np.float64).reshape(-1, 3)
+        self.assertLess(cKDTree(art_p).query(plan_p)[0].max(), 1e-3)                  # every corner of each within a millimetre of one of the other's
+        self.assertLess(cKDTree(plan_p).query(art_p)[0].max(), 1e-3)                  # (rounded to the millimetre, 32 and 64 bits fell either side of a half)
 
     def test_collider_mode(self):
         m = M.Mesh()

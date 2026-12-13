@@ -91,16 +91,16 @@ def kinds(t):
 
 
 def drawn_as_rock(k, tris):
-    """Which triangles of the ground (n, 3, 3; the island's axes) an area of hand-made art draws as beds of rock (spec.ART ground, DESIGN 7.13): those whose
-    middle the map of the kinds `k` draws as rock (the slope smoothed over metres, so ground of 25 to 35 degrees beside a cliff too: left to the shader
-    it reads as a smooth slope of the rock's colour), and those steeper than a cliff's edge."""
+    """Which triangles of the ground (n, 3, 3; the island's axes) are drawn as beds of rock (parts/beds.py, DESIGN 7.13): those whose middle the map of the
+    kinds `k` draws as rock (the slope smoothed over metres, so ground of 25 to 35 degrees beside a cliff too: left to the shader it read as a smooth slope of
+    the rock's colour), and those of grass steeper than a cliff's edge. A way, a terrace's wall, the sand and the quay stay what the map draws them."""
     s = L.GROUND['texel']
     mid = tris.mean(axis=1)
     ix = np.clip(((mid[:, 0] - T.X0) / s).astype(int), 0, k.shape[1] - 1)
     iy = np.clip(((mid[:, 1] - T.Y0) / s).astype(int), 0, k.shape[0] - 1)
     n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     steep = np.abs(n[:, 2]) < np.cos(np.radians(L.CLIFF['edge'])) * np.linalg.norm(n, axis=1)
-    return (k[iy, ix] == KIND['rock']) | steep
+    return (k[iy, ix] == KIND['rock']) | (steep & (k[iy, ix] == KIND['grass']))
 
 
 def brushes(kinds):

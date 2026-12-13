@@ -89,13 +89,23 @@ TIER_FADE = 3.0
 # --- the cliffs (DESIGN 7.13, parts/cliffs.py): faces of rock of their own, not cells of the drawn ground. A cliff is a group of cells
 # steeper than `limit` degrees (the slope where the body cannot stand and the map draws a cliff, town/plan.py), grown over the ground steeper than `edge` degrees
 # when smoothed by `blur` cells (where the ground's map draws rock, GROUND rock_slope); it falls at least `drop` m and holds at least `cells` cells over the limit;
-# it stays `above` m over the sea, `way` m from a way and `house` m from a house (DESIGN 7.13). Its face is beds `bed` m thick, dipping `dip`
-# m per metre to the east, each with a seam `seam` m high at its foot whose top is set back `recess` m into the rock where it is steeper than `limit`; the lines of the beds are simplified
-# within `simplify`; a level triangle larger than `flat` m^2 (across a bend of a line) is split at its middle. Tones of the rock colour (mesh.P): the beds in
-# turn, and the seam.
+# it stays `above` m over the sea, `way` m from a way and `house` m from a house (DESIGN 7.13). The beds dip `dip` m per metre to the east, each with a seam
+# `seam` m high at its foot (BEDS below draws them); the lines of the beds on a face are simplified within `simplify`; a level triangle larger than `flat` m^2
+# (across a bend of a line) is split at its middle. The rock foot of a house (parts/houses.py) is laid in courses `bed` m thick, in the tones `tone` of the rock.
 CLIFF = dict(limit=53.0, edge=35.0, blur=1.0, drop=2.0, cells=8, above=0.2, way=0.5, house=1.4,
-             bed=1.1, dip=0.04, seam=0.18, recess=0.08, simplify=0.05, flat=0.05,
-             tone=dict(beds=(1.08, 0.8), seam=0.42))
+             bed=1.1, dip=0.04, seam=0.18, simplify=0.05, flat=0.05,
+             tone=dict(beds=(1.08, 0.8)))
+
+# --- the beds of the rock as drawn (DESIGN 7.13, parts/beds.py): the cliffs' faces and the ground drawn as rock, cut on the beds and pushed out of the plan's
+# surface (the collider). Beds `thin` or `thick` m (`thin_share` of them thin; each its own, from `seed`) between the levels `span`; the planes of the beds bend by a wave of `wave` m (one standard
+# deviation) over about `wave_size` m. A bed stands out by `proud` m at most (a leaning bed, an overhanging one, and up to the third of chance), losing `lean`
+# of it across the bed; `centre` of its most is taken off (a bed about the plan's surface: the camera keeps 0.2 m off the collider); a seam is `recess` m
+# back; a ledge is `ledge` m of level. The push is along the ground's normal blurred over `normal_blur` m; it grows in over `rim` m from the rock's outline,
+# and with the slope from none at `gentle`[0] degrees to all at `gentle`[1] (gentle rock is plain).
+# Tones of the rock colour (mesh.P): the beds (each bed one of them, by chance), the seams and ledges.
+BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), thin_share=0.45, wave=0.5, wave_size=10.0, proud=(0.42, 0.28, 0.08),
+            lean=0.8, recess=0.14, ledge=0.05,
+            normal_blur=0.75, centre=0.65, rim=0.6, gentle=(35.0, 50.0), tone=dict(beds=(1.12, 0.84, 0.98), ledge=0.5))
 
 # --- dry-stone terraces (the macere of the Cinque Terre): (polygon, the rise of one terrace); the steps follow the slope; a step is a built dry-stone wall where its tread is wide enough (TERRACE_WALL below)
 TERRACES = [

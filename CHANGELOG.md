@@ -120,6 +120,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The market's things in Blender: the fair's four stalls in A (counter, striped awning, fruit, stock; the generator's counters the collider), a fallen pole and board at two of their places and weeds in the paving in B, grass on the orchard's terraces** (2026-12-13, DESIGN 6.12, `art/market/props.py`)
 - **The art may draw an area's ground (spec.ART ground): the market's ground and rock are colliders, its gentle ground drawn by the art through the terrain's shader, its steep ground and rock faces as beds of limestone** (2026-12-13, DESIGN 7.13, `art/market/terrain.py`)
 - **The market's rock in A: the ground the map of the kinds draws as rock is bedded rock too (it read as smooth slopes of the rock's colour), cut on the generator's beds, one bed leaning back and the next overhanging, flush where it meets the ground; 28,348 triangles a moment (was 33,616)** (2026-12-13, DESIGN 7.13, `island/ground.py` drawn_as_rock, `art/market/terrain.py`)
+- **Rock in beds everywhere it is drawn: the cliffs' faces and the ground the map of the kinds draws as rock cut on beds thin or thick by chance, leaning back and overhanging in turn, bending with a slow wave, drawn over the plan's surface as collider (steep rock only); the market keeps its Blender rock, which read better there** (2026-12-13, DESIGN 7.13, `island/parts/beds.py`)
 
 ## m1-models (done, 2026-11-17)
 

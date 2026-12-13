@@ -1,27 +1,28 @@
 """The rock faces of the cliffs (docs/DESIGN.md 7.13): the ground's cliffs are not drawn in the grid of 0.5 m cells (a sheet of thin
-stretched triangles with a saw-tooth top), but as faces of their own, built from lines of equal height: beds of rock of land.CLIFF['bed'] that dip a little to
-the east, lighter and darker, each with a dark seam at its foot, set back into the rock. The height field keeps the cliffs (the plan, the finds, the tests read
-it); only the drawn ground leaves them out, and the face fills the hole it leaves, sharing every vertex of its edge.
+stretched triangles with a saw-tooth top), but as faces of their own, built from the lines of the beds (parts/beds.py). The height field keeps the cliffs (the
+plan, the finds, the tests read it); only the drawn ground leaves them out, and the face fills the hole it leaves, sharing every vertex of its edge. The faces
+are the plan's surface of the rock: colliders, not drawn; parts/beds.py draws the beds over them.
 
     region      the cells of the cliffs: steep ground of some height, off the ways, the houses, the terraces and the sea
     faces       the faces as triangles, and the points of their edge that lie on an edge of the ground (ground.triangles splits the ground there)
-    rock_faces  the faces as solids of role rock
+    rock_faces  the faces as colliders of role rock
 
-How a face is made: every line of equal height of a bed's foot and of its seam's top is drawn over the cells of the cliff (on the grid, each point of such a
-line lies on an edge of a cell, where the ground is a straight line, so its height is exact); the lines and the outline of the cells cut the cliff into bands,
-each band is triangulated (a constrained Delaunay triangulation keeps the lines as edges), and each point gets the height of the ground where it lies. So a
-triangle never crosses a bed: the faces are long facets along the beds, with no noise. The numbers are land.CLIFF.
+How a face is made: every line of a level of the beds (a bed's foot, its seam's top, the edges of its ledges: beds.breaks) is drawn over the cells of the cliff
+(on the grid, each point of such a line lies on an edge of a cell, where the ground is a straight line, so its height is exact); the lines and the outline of
+the cells cut the cliff into bands, each band is triangulated (a constrained Delaunay triangulation keeps the lines as edges), and each point gets the height
+of the ground where it lies. So a triangle never crosses a level of the beds, and the drawn rock finds the faces already cut. The numbers are land.CLIFF.
 """
 import numpy as np
 import shapely
 from scipy import ndimage as nd
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.spatial import cKDTree
+from scipy.ndimage import gaussian_filter
 from shapely.ops import unary_union
 from skimage.measure import find_contours
 
 from .. import land as L, terrain as T
 from ..mesh import P
-from .blocks import tone
+from . import beds
 
 
 def cell_corners(H):
@@ -113,28 +114,28 @@ def on_grid(x, y, H):
 
 
 def lines(H, R):
-    """The lines of equal height of the beds over the cells of R (the foot of each bed and the top of its seam), clipped to R, simplified within `simplify`."""
+    """The lines of the beds over the cells of R (the levels of beds.breaks: a bed's foot, its seam's top, the edges of its ledges), clipped to R, simplified
+    within `simplify`: the drawn rock is cut on the same levels (parts/beds.py), so it finds the face already cut."""
     c = L.CLIFF
     rows, cols = np.nonzero(R)
     j0, j1, i0, i1 = rows.min(), rows.max() + 2, cols.min(), cols.max() + 2
-    f = (H + c['dip'] * T.GX)[j0:j1, i0:i1]
+    f = beds.grid_level(H)[j0:j1, i0:i1]
+    at = beds.breaks()[:, 0]
     out = []
-    for k in range(int(np.floor(f.min() / c['bed'])), int(np.ceil(f.max() / c['bed'])) + 1):
-        for level in (k * c['bed'], k * c['bed'] + c['seam']):
-            for rc in find_contours(f, level):
-                if len(rc) >= 2:
-                    p = np.stack([T.X0 + (i0 + rc[:, 1]) * T.RES, T.Y0 + (j0 + rc[:, 0]) * T.RES], 1)
-                    out.append(shapely.LineString(p).simplify(c['simplify']))
+    for level in at[(at > f.min()) & (at < f.max())]:
+        for rc in find_contours(f, level):
+            if len(rc) >= 2:
+                p = np.stack([T.X0 + (i0 + rc[:, 1]) * T.RES, T.Y0 + (j0 + rc[:, 0]) * T.RES], 1)
+                out.append(shapely.LineString(p).simplify(c['simplify']))
     return out
 
 
 def faces(t, blds):
-    """The rock faces: dict of cells (the mask of region), tris (N, 3, 3) and colour (N, 3) of their triangles, and cuts: for each edge of the ground on the
-    outline of the cliffs, as the sorted pair of the numbers of its two points of the grid (j * NX + i), the points of the faces that lie inside it."""
-    c = L.CLIFF
+    """The rock faces: dict of cells (the mask of region), tris (N, 3, 3) of their triangles, and cuts: for each edge of the ground on the outline of the
+    cliffs, as the sorted pair of the numbers of its two points of the grid (j * NX + i), the points of the faces that lie inside it."""
     H = t['Hc']
     R = region(t, blds)
-    empty = dict(cells=R, tris=np.zeros((0, 3, 3)), colour=np.zeros((0, 3)), cuts={})
+    empty = dict(cells=R, tris=np.zeros((0, 3, 3)), cuts={})
     if not R.any():
         return empty
     j, i = np.nonzero(R)
@@ -143,25 +144,46 @@ def faces(t, blds):
     inside = shapely.intersection(shapely.MultiLineString(lines(H, R)), cells)
     bands = [p for p in shapely.get_parts(shapely.polygonize(shapely.get_parts(unary_union([inside, shapely.MultiLineString(list(edge))]))))
              if shapely.contains(cells, shapely.point_on_surface(p))]
-    rock = P['rock']
-    gy, gx = np.gradient(H, T.RES)
-    tris, colour = [], []
+    tris = []
     for band in bands:
-        x, y, z = on_grid(*shapely.get_coordinates(shapely.point_on_surface(band)).T, H)
-        level = (z + c['dip'] * x)[0] / c['bed']
-        k = int(np.floor(level))
-        col = tone(rock, c['tone']['seam'] if (level - k) * c['bed'] < c['seam'] else c['tone']['beds'][k % len(c['tone']['beds'])])
         tri = shapely.get_coordinates(shapely.get_parts(shapely.constrained_delaunay_triangles(band)).tolist()).reshape(-1, 4, 2)[:, :3]
         x, y, z = on_grid(tri[..., 0], tri[..., 1], H)
         tri = np.stack([x, y, z], -1)
         same = (tri[:, 0, :2] == tri[:, 1, :2]).all(1) | (tri[:, 1, :2] == tri[:, 2, :2]).all(1) | (tri[:, 2, :2] == tri[:, 0, :2]).all(1)
         tris.append(tri[~same])                                # (two points a hair apart that are one point of the grid: a sliver with no area)
-        colour.append(np.broadcast_to(col, (int((~same).sum()), 3)))
-    tris, colour = np.concatenate(tris), np.concatenate(colour)
+    tris = weld(np.concatenate(tris))
     cuts = cut_points(tris, R)
-    tris, colour = split_flats(tris, H, colour)
-    tris = recess(tris, cuts, edge, gx, gy)
-    return dict(cells=R, tris=tris, colour=colour, cuts=cuts)
+    return dict(cells=R, tris=split_flats(tris, H), cuts=cuts)
+
+
+WELD = 1.5e-3   # m: two points of the faces nearer than this are one (two lines of the beds that meet the outline almost together left slivers between them)
+
+
+def weld(tris):
+    """The triangles with every group of points nearer than WELD to each other made one point (the one on most lines of the grid, so a point on the outline
+    stays on it), and the triangles with no area left out (folded to a line by the weld, or three points in a line on the outline)."""
+    p = tris.reshape(-1, 3)
+    u, inv = np.unique(p, axis=0, return_inverse=True)
+    rep = np.arange(len(u))
+    for a, b in sorted(cKDTree(u[:, :2]).query_pairs(WELD)):
+        ra, rb = rep[a], rep[b]
+        while rep[ra] != ra:
+            ra = rep[ra]
+        while rep[rb] != rb:
+            rb = rep[rb]
+        if ra != rb:
+            grid = lambda k: int(np.abs((u[k, 0] - T.X0) / T.RES - np.rint((u[k, 0] - T.X0) / T.RES)) < SNAP) + int(np.abs((u[k, 1] - T.Y0) / T.RES - np.rint((u[k, 1] - T.Y0) / T.RES)) < SNAP)
+            keep, drop = (ra, rb) if grid(ra) >= grid(rb) else (rb, ra)
+            rep[drop] = keep
+    for k in range(len(rep)):
+        r = k
+        while rep[r] != r:
+            r = rep[r]
+        rep[k] = r
+    ids = rep[inv.reshape(-1)].reshape(-1, 3)
+    t = u[ids]
+    ok = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) > 1e-9          # (three points in a line: no area, nothing is left open)
+    return t[ok]
 
 
 def cut_points(tris, R):
@@ -188,46 +210,27 @@ def cut_points(tris, R):
     return {e: list(pts.values()) for e, pts in cuts.items()}
 
 
-def split_flats(tris, H, colour):
+def split_flats(tris, H):
     """A triangle whose three corners lie on one line of a bed is level (it cuts across a bend of the line): one larger than `flat` m^2 is split in three at its
-    middle, which takes the height of the ground there, so that no level shelf stands in a cliff for the body to climb. (tris, colour)"""
+    middle, which takes the height of the ground there, so that no level shelf stands in a cliff for the body to climb."""
     c = L.CLIFF
     z = tris[..., 2]
     e1, e2 = tris[:, 1, :2] - tris[:, 0, :2], tris[:, 2, :2] - tris[:, 0, :2]
     area = 0.5 * np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0])
     flat = (z.max(1) - z.min(1) < 1e-3) & (area > c['flat'])
     if not flat.any():
-        return tris, colour
+        return tris
     m = tris[flat].mean(1)
     _x, _y, mz = on_grid(m[:, 0] + 1e-4, m[:, 1] + 1e-4, H)        # (off the lines of the grid: the bilinear height)
     m[:, 2] = mz
     a, b, cc = tris[flat, 0], tris[flat, 1], tris[flat, 2]
-    new = np.concatenate([np.stack([a, b, m], 1), np.stack([b, cc, m], 1), np.stack([cc, a, m], 1)])
-    return np.concatenate([tris[~flat], new]), np.concatenate([colour[~flat], np.tile(colour[flat], (3, 1))])
+    return np.concatenate([tris[~flat], np.stack([a, b, m], 1), np.stack([b, cc, m], 1), np.stack([cc, a, m], 1)])
 
 
-def recess(tris, cuts, edge, gx, gy):
-    """The top of each seam set back `recess` m into the rock (uphill, level) where the rock is a cliff (faded in from `edge` to `limit` degrees), so that the bed
-    over it stands a little proud and casts a line of shadow. A point
-    on the outline of the cliffs (`cuts`, the ends of the segments of `edge`) stays where it is: it is a vertex of the ground."""
-    c = L.CLIFF
-    p = tris.reshape(-1, 3).copy()
-    level = (p[:, 2] + c['dip'] * p[:, 0] - c['seam']) / c['bed']
-    fixed = {(round(q[0], 6), round(q[1], 6)) for pts in cuts.values() for q in pts} | {(round(x, 6), round(y, 6)) for x, y in edge.reshape(-1, 2)}
-    sel = (np.abs(level - np.rint(level)) < 1e-6) & np.array([(round(x, 6), round(y, 6)) not in fixed for x, y in p[:, :2]])
-    u, v = (p[sel, 0] - T.X0) / T.RES, (p[sel, 1] - T.Y0) / T.RES
-    g = np.stack([map_coordinates(gx, [v, u], order=1), map_coordinates(gy, [v, u], order=1)], 1)
-    steep = np.degrees(np.arctan(np.linalg.norm(g, axis=1)))
-    k = T.smooth(c['edge'], c['limit'], steep)[:, None]          # only on the cliff itself: on gentler rock the push folded the face over its neighbours
-    p[sel, :2] += g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9) * c['recess'] * k
-    return p.reshape(-1, 3, 3)
-
-
-def rock_faces(mesh, cliffs, pick):
-    """The faces as solids of role rock, in both moments: the body stands where they are gentle enough, and is stopped where they are not. `pick`: which
-    of the faces (a mask)."""
-    with mesh.part('rock', True):
-        for tri, col, on in zip(cliffs['tris'], cliffs['colour'], pick):
-            if not on:
-                continue
-            mesh.tri(tuple(map(float, tri[0])), tuple(map(float, tri[1])), tuple(map(float, tri[2])), tuple(map(float, col)))
+def rock_faces(mesh, cliffs):
+    """The faces as colliders of role rock, in both moments: the body stands where they are gentle enough, and is stopped where they are not. They are not
+    drawn: the beds drawn over them are parts/beds.py's."""
+    col = tuple(map(float, P['rock']))
+    with mesh.collider(), mesh.part('rock', True):
+        for tri in cliffs['tris']:
+            mesh.tri(tuple(map(float, tri[0])), tuple(map(float, tri[1])), tuple(map(float, tri[2])), col)

@@ -204,10 +204,7 @@ def objects(t, blds, moment, sh):
     edges.cemetery(m, H, np.random.default_rng(15), t)
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     terraces.terrace_walls(m, t['terrace_walls'])
-    art_rock = in_art_ground(np.asarray(t['cliffs']['tris']).mean(axis=1))      # the rock faces of an area whose ground the art draws: colliders
-    cliffs.rock_faces(m, t['cliffs'], ~art_rock)
-    with m.collider():
-        cliffs.rock_faces(m, t['cliffs'], art_rock)
+    cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the beds drawn over them are parts/beds.py's (town)
     edges.emit(m, t, moment, art=art_replaces('pieces'))
     edges.benches(m, t)
     edges.shed_extras(m)

@@ -5,9 +5,9 @@ The ground: the generator's gentle triangles of the area, taken from the blockou
 terrain (town art_ground), so the terrain's shader draws them with the map of the kinds, the paths and the brush edges, as everywhere else; a vertex on the
 area's edge is the same number as its neighbour's outside, so the smooth normals and the colours run on across it. They are the base the art changes.
 
-The rock: the rock faces of the area and the ground it draws as rock (island/ground.py drawn_as_rock: where the map of the kinds draws rock, or steeper
-than a cliff's edge), cut on the planes of the generator's own beds (land.CLIFF bed, dip, seam: DESIGN 7.13 strata, the same lines as its cliffs outside the
-area). Each bed stands out along its face's normal (on a cliff level, a lit ledge on top; on a slope of 30 degrees mostly up, a step) and the seam at its
+The rock: the rock faces of the area and the ground it draws as rock (island/ground.py drawn_as_rock: where the map of the kinds draws rock, or grass steeper
+than a cliff's edge), cut on even beds of land.CLIFF bed, dip and seam (the island outside draws its rock in beds of its own, island/parts/beds.py: judged on
+game shots, they read worse here than these, 2026-12-13). Each bed stands out along its face's normal (on a cliff level, a lit ledge on top; on a slope of 30 degrees mostly up, a step) and the seam at its
 foot is set back into the rock. Beds pushed out evenly stay parallel to the face and take the same light (in A's low sun a whole cliff read as one smooth
 plane), so one bed leans back and the next overhangs: side by side they are lit differently. Lighter and darker beds; B greyer and darker. Where the rock
 meets the ground (the edge of the rock's mesh) nothing is pushed, so no bed stands up out of the ground as a plate. Faces of a band that lie in one plane
@@ -29,7 +29,8 @@ from island import land
 
 ROOT = Path(__file__).resolve().parents[2]
 BLOCKOUT = ROOT / "build" / "art" / "market_blockout.glb"      # tools/harbour.ps1 -Area market writes it before the art is built
-CLIFF = land.CLIFF                 # the beds of the generator's cliffs: `bed` m deep, falling `dip` m a metre to the east, a seam `seam` m high at the foot
+CLIFF = land.CLIFF                 # beds `bed` m deep, falling `dip` m a metre to the east, a seam `seam` m high at the foot (the island's beds are parts/beds.py's)
+RECESS = 0.08                      # how far a seam is set back into the rock
 PROUD = (0.30, 0.20, 0.04)         # how far a bed stands out of the plan's face at its most: a leaning bed, an overhanging bed (they alternate), and a little of chance
 LEAN = 0.8                         # the share of that lost across the bed: a leaning bed at its top, an overhanging one at its foot, so beds side by side face the light differently
 FLAT = math.radians(4.0)           # faces of one band whose planes differ by less than this are merged before the beds are pushed out
@@ -140,7 +141,7 @@ def rock(moment):
                 push[v] = push.get(v, Vector()) + f.normal * f.calc_area()
         for v, n in push.items():
             if n.length > 1e-9 and key(v.co) not in rim:
-                v.co += n.normalized() * (-CLIFF["recess"] if seam else most * profile(k, v.co))   # on a cliff out level, on a slope mostly up (a step)
+                v.co += n.normalized() * (-RECESS if seam else most * profile(k, v.co))   # on a cliff out level, on a slope mostly up (a step)
         for f in tops:
             f.material_index = 0 if seam else 1 + k % len(ROCK)
     mats = [kit.flat("rock_ledge_" + moment, LEDGE if moment == "A" else kit.faded(LEDGE))]
