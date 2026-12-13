@@ -105,6 +105,38 @@ class Builder:
         return out
 
 
+# ---------------------------------------------------------------------------------------------------- the palette (sRGB), DESIGN 6.9: shared by the areas of art
+PAINT = (0.93, 0.89, 0.80)         # a warm lime white: the casing of a window, the glass of a lantern
+BASE = (0.64, 0.54, 0.44)
+BARE_LIME = (0.74, 0.71, 0.66)        # B: the grey a wash fades toward
+DOOR = (0.22, 0.27, 0.22)
+GLASS = (0.10, 0.12, 0.15)
+STONE = (0.74, 0.70, 0.63)
+ROPE = (0.78, 0.68, 0.50)
+LAMP_GLASS = (0.98, 0.86, 0.55)    # lit in A
+CRATE, CRATE_B = (0.62, 0.48, 0.32), (0.44, 0.56, 0.62)
+NET, FLOAT = (0.46, 0.50, 0.44), (0.82, 0.52, 0.30)
+BENCH = (0.30, 0.42, 0.34)
+STEP = (0.66, 0.63, 0.58)          # the grey stone of the steps (the slipways of Portofino)
+STEP_NOSE = (0.76, 0.73, 0.67)     # their noses, worn paler
+TILE = (0.66, 0.36, 0.24)
+TILE_DARK = (0.52, 0.28, 0.20)
+IRON = (0.08, 0.08, 0.09)
+IRON_GREY = (0.34, 0.33, 0.31)
+GERANIUM = (0.80, 0.14, 0.17)
+BOUGAINVILLEA = (0.74, 0.16, 0.48)
+LEAF = (0.24, 0.40, 0.18)
+LEAF_DARK = (0.16, 0.30, 0.14)
+TRUNK = (0.32, 0.24, 0.17)
+POT = (0.70, 0.42, 0.28)
+CLOTHS = {"cloth_white": (0.92, 0.91, 0.88), "cloth_blue": (0.34, 0.48, 0.66), "cloth_rose": (0.86, 0.60, 0.58)}
+
+
+def faded(colour):
+    """A wash after twelve winters (B): half way to the grey of bare lime, a little darker."""
+    return tuple(0.92 * (0.5 * c + 0.5 * g) for c, g in zip(colour, BARE_LIME))
+
+
 # ---------------------------------------------------------------------------------------------------- walls and arches
 def arch_points(cu, spring, r, n=16):
     return [(cu + r * math.cos(a), spring + r * math.sin(a)) for a in (math.pi * k / n for k in range(n + 1))]
