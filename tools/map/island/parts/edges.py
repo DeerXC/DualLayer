@@ -233,9 +233,10 @@ def closed_in(w, moment):
     return moment not in w['open']
 
 
-def emit(mesh, t, moment):
+def emit(mesh, t, moment, art=()):
     """What closes each way in the moment it is not open in: rubble, a net from wall to wall, or (the fallen house) the house itself, standing in A over the way that its
-    rubble makes in B; and in B the stumps of its walls beside that way."""
+    rubble makes in B; and in B the stumps of its walls beside that way. A fallen house whose way is in `art` (spec.ART pieces) is drawn by its art: its solid stays,
+    as the collider."""
     for w in t['ways']:
         kind = BLOCK.get(w['id'])
         if kind is None:
@@ -245,7 +246,11 @@ def emit(mesh, t, moment):
         ang = math.atan2(d[1], d[0])
         z = float(w['z'][i])
         if kind == 'house':
-            fallen_house(mesh, w, moment)
+            if w['id'] in art:
+                with mesh.collider():
+                    fallen_house(mesh, w, moment)
+            else:
+                fallen_house(mesh, w, moment)
             continue
         if not closed_in(w, moment):
             continue

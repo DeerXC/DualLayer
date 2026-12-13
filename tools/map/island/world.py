@@ -168,7 +168,11 @@ def objects(t, blds, moment, sh):
             q1.heap(m)
     else:
         fair.fair_things(m, H)
-    landmarks.market_hall(m, np.random.default_rng(4), t)
+    if 'hall' in art_replaces('pieces'):
+        with m.collider():
+            landmarks.market_hall(m, np.random.default_rng(4), t)
+    else:
+        landmarks.market_hall(m, np.random.default_rng(4), t)
     lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
     q4.static(m, t, blds, moment)
     harbour.pier_and_harbour(m, moment, skip_bollards=art_replaces('bollards'))
@@ -186,7 +190,7 @@ def objects(t, blds, moment, sh):
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     terraces.terrace_walls(m, t['terrace_walls'])
     cliffs.rock_faces(m, t['cliffs'])
-    edges.emit(m, t, moment)
+    edges.emit(m, t, moment, art=art_replaces('pieces'))
     edges.benches(m, t)
     edges.shed_extras(m)
     edges.north_landing(m)
