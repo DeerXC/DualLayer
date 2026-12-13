@@ -131,6 +131,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The lighthouse by hand over the generator's tower (its collider): stone courses, the red band, corbels, oak treads with a rope rail, the lamp room's lens and lectern, a copper roof; in B rust, broken panes, the door fallen, gulls on the gallery.** 2026-12-14, DESIGN 6.12, 14
 - **The church and its porch by hand (new art area `church`): the nave's walls and the porch in `island/solids/church.py` (the town byte for byte as before), lancets, the rose, a painted niche and trusses inside; A garlands, B candles in the windows and a lamp by the door.** 2026-12-14, DESIGN 6.12
 - **The bell tower by hand: its walls in `island/solids/tower.py` (the town byte for byte as before), dressed stone, belfry arches, a tiled pyramid and cross; inside oak steps round the well, the bell on its headstock (A bronze, B green).** 2026-12-14, DESIGN 6.12
+- **The crypt and the bell stair's cellar by hand over their boxes (their numbers moved into spec: `CRYPT_HALL`, `BELLSTAIR` wall; the town byte for byte): a ribbed vault and the names of B; the crates of A and the pit of B.** 2026-12-14, DESIGN 6.12
 
 ## m1-models (done, 2026-11-17)
 

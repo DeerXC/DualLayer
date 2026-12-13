@@ -22,8 +22,8 @@ FLOOR = 0.9              # the floor slab is this deep under the way
 LAND = 2.2               # the level landing at a turn: this far on each side of the corner (more than the half width of the tunnel with its walls, 1.7 m: a mitre must not fold)
 TURN = 15.0              # a change of direction of more than this many degrees is a turn (a landing: even a gentle bend would fold the mitre of the walls)
 STONE = tuple(np.array(P['stone']) * 0.78)
-HALL = dict(x0=-47.0, x1=-41.0, y0=7.0, y1=10.4)           # the crypt: a level hall 6 m by 3.4 m at the end of the stair, floor at spec.CRYPT_Z
-DOOR = (-45.0, -43.0)                                      # the doorway of the stair in the south wall of the hall
+HALL = spec.CRYPT_HALL                                     # the crypt: a level hall at the end of the stair, floor at spec.CRYPT_Z
+DOOR = HALL['door']                                        # the doorway of the stair in the south wall of the hall
 WAYS = (('caveramp', 'cavestair'),)
 
 
@@ -83,11 +83,11 @@ def crypt(mesh, t, moment):
     h = HALL
     z = spec.CRYPT_Z
     cx, cy = 0.5 * (h['x0'] + h['x1']), 0.5 * (h['y0'] + h['y1'])
-    wh = HEIGHT + 0.6
+    wh = h['height'] + 0.6
     sx, sy = h['x1'] - h['x0'] + 2 * WALL, h['y1'] - h['y0'] + 2 * WALL
     with mesh.part('stone'):
         mesh.box((cx, cy, z - FLOOR / 2), (sx, sy, FLOOR), 0.0, STONE)
-        mesh.box((cx, cy, z + HEIGHT + CEIL / 2), (sx, sy, CEIL), 0.0, tone(STONE, 0.9))
+        mesh.box((cx, cy, z + h['height'] + CEIL / 2), (sx, sy, CEIL), 0.0, tone(STONE, 0.9))
         mesh.box((cx, h['y1'] + WALL / 2, z + wh / 2), (sx, WALL, wh), 0.0, STONE)                                            # north
         for xx in (h['x0'] - WALL / 2, h['x1'] + WALL / 2):                                                                  # west, east
             mesh.box((xx, cy, z + wh / 2), (WALL, h['y1'] - h['y0'], wh), 0.0, STONE)

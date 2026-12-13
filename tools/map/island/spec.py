@@ -160,6 +160,7 @@ OLIVE = dict(x=20.3, shade=(-1.9, -0.7), sun=(0.9, -1.8), woman=(2.0, -1.2), ste
              crown=2.4)       # the crown of the olive over its foot: the last place to stand of its tree in Ledger.h (tests/test_island.py holds them equal)
 
 CRYPT_Z = 15.0           # the floor of the crypt, 9.4 m under the floor of the nave: a hall at the end of the cave stair, under the headland
+CRYPT_HALL = dict(x0=-47.0, x1=-41.0, y0=7.0, y1=10.4, door=(-45.0, -43.0), height=2.6)   # the crypt: a level hall 6 m by 3.4 m at the end of the cave stair, its floor at CRYPT_Z; the stair's doorway (x) in its south wall; its ceiling
 
 WALL_DEPTH_MAX = 5.5     # the walls of a building go down at most this far under its floor
 WALL_FOOT = dict(reach=1.2, under=0.3)    # the foot of the walls of a building is `under` m under the lowest ground within `reach` m of its outline (houses.wall_foot)
@@ -182,7 +183,7 @@ COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid
 # to the sea, and it is off the camera's arm (4 m behind the head) at o5: 2.4 m east of o5 it filled a quarter of the frame there. Its centre, the angle of its
 # length, its length and thickness in plan, its top over the path (over the chalk mark drawn on it at a child's hand, 1.1 m)
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
-BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18.1), door=1.6, room=(-41.6, -38.4, 18.6, 22.2), crates=(21.3, 22.2), roof=25.0)
+BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18.1), door=1.6, room=(-41.6, -38.4, 18.6, 22.2), crates=(21.3, 22.2), roof=25.0, wall=0.5)
 
 # --- heights of the levels
 QUAY_Z = 1.0
@@ -237,18 +238,20 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                                   ('gallery', (-1.0, 58.4, 14.0, -1.57, 0.15))))),
            # the church square (DESIGN 7.2, 8.4, Q3): the church (the plan's house tagged 'church') and its porch, then the tower; the art does not
            # draw its ground
-           church=dict(baked='art/church_baked', area=(-60.0, -6.0, -28.0, 16.0), ground=False, houses=('church', 'tower'), arches=(), flights=(),
-                       pieces=('porch', 'belfry'), bollards=(), lamps=(),
+           church=dict(baked='art/church_baked', area=(-60.0, -6.0, -28.0, 24.0), ground=False, houses=('church', 'tower'), arches=(), flights=(),
+                       pieces=('porch', 'belfry', 'crypt', 'cellar'), bollards=(), lamps=(),
                        views=dict(church=(('square', (-31.0, 24.6, 3.0, -1.57, 0.3)), ('nave', (-44.5, 24.4, 4.0, -1.57, 0.15)),
                                           ('back', (-48.0, 24.4, 6.6, 1.57, 0.25))),
                                   porch=(('steps', (-33.2, 24.6, -3.5, -0.6, 0.25)),),
                                   tower=(('square', (-27.0, 24.6, 0.0, -0.81, 0.75)),),
-                                  belfry=(('well', (-37.0, 24.6, 9.5, 0.0, 1.0)), ('top', (-38.5, 37.6, 8.0, 0.785, 0.15))))))
+                                  belfry=(('well', (-37.0, 24.6, 9.5, 0.0, 1.0)), ('top', (-38.5, 37.6, 8.0, 0.785, 0.15))),
+                                  crypt=(('names', (-45.6, 15.0, 8.2, 0.56, 0.15)), ('hall', (-41.8, 15.0, 8.7, -1.57, 0.1))),
+                                  cellar=(('landing', (-40.0, 22.9, 17.2, 0.0, 0.5)),))))
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 64 MB as R8, 85 MB with its mips on the
 # GPU; the next power of two, four times that, is refused: a coarser texel or a compressed map instead)
-ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.065, porch=0.065, tower=0.065, belfry=0.065), piece_sides=(256, 4096), side=8192)   # the market's
+ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.065, porch=0.065, tower=0.065, belfry=0.065, crypt=0.065, cellar=0.065), piece_sides=(256, 4096), side=8192)   # the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 4096 a side (the cottage at the harbour's texel took it to 8192, 85 MB)
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping

@@ -162,7 +162,11 @@ def objects(t, blds, moment, sh):
     else:
         church.church_static(m, t, blds, moment)
     underground.tunnel(m, t, moment)
-    underground.crypt(m, t, moment)
+    if 'crypt' in art_replaces('pieces'):
+        with m.collider():
+            underground.crypt(m, t, moment)
+    else:
+        underground.crypt(m, t, moment)
     shed = tagged['shed1']
     if 'loft' in art_replaces('pieces'):
         with m.collider():
@@ -215,7 +219,11 @@ def objects(t, blds, moment, sh):
             q4.cottage(m, moment)
     else:
         q4.cottage(m, moment)
-    q4.cellar(m, moment)
+    if 'cellar' in art_replaces('pieces'):
+        with m.collider():
+            q4.cellar(m, moment)
+    else:
+        q4.cellar(m, moment)
     harbour.pier_and_harbour(m, moment, skip_bollards=art_replaces('bollards'))
     if 'gate' in art_replaces('pieces'):
         with m.collider():

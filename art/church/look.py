@@ -13,8 +13,9 @@ sys.path.insert(0, HERE)
 sys.path.append(os.path.join(HERE, "..", "..", "tools", "map"))         # island.spec and island.solids (last: tools/map has a plan of its own)
 import nave                 # noqa: E402
 import tower                # noqa: E402
+import under                # noqa: E402
 
-PIECES = ("church", "porch", "tower", "belfry")
+PIECES = ("church", "porch", "tower", "belfry", "crypt", "cellar")
 
 
 def build_art():
@@ -31,3 +32,5 @@ def build_art():
     piece("porch", nave.build_porch)
     piece("tower", tower.build_tower)
     piece("belfry", tower.build_belfry)
+    piece("crypt", under.build_crypt)
+    piece("cellar", under.build_cellar)

@@ -40,7 +40,7 @@ def cellar_faces():
     from shapely.geometry import box as rect
     B = spec.BELLSTAIR
     x0, x1, y0, y1 = B['room']
-    wall, fy0, door = 0.5, B['landing'][1], B['door']
+    wall, fy0, door = B['wall'], B['landing'][1], B['door']
     return [rect(x0 - wall, y1, x1 + wall, y1 + wall), rect(x0 - wall, fy0, x0, y1), rect(x1, fy0, x1 + wall, y1),
             rect(x0 - wall, fy0, B['x'] - door / 2, y0), rect(B['x'] + door / 2, fy0, x1 + wall, y0)]
 
@@ -59,7 +59,7 @@ def cellar(mesh, moment):
     cx, cy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
     wh = roof - (z - 0.9)
     zc = 0.5 * (roof + z - 0.9)
-    wall = 0.5
+    wall = B['wall']
     fy0 = B['landing'][1]                                                                                                  # the front wall, with the doorway, from here to the room
     b_box(mesh, (cx, y1 + wall / 2, zc), (x1 - x0 + 2 * wall, wall, wh), STONE)
     for xx in (x0 - wall / 2, x1 + wall / 2):
