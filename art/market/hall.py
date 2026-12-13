@@ -15,6 +15,7 @@ import kit
 import office
 import plan
 from island import spec
+from island.solids import hall as HS
 
 WASH = (0.90, 0.75, 0.54)          # a warm ochre lime, the market's largest wall
 TRIM = (0.40, 0.52, 0.54)          # a grey teal across from it (6.12), about 0.2 under it in value: the doors and the shutters
@@ -22,6 +23,12 @@ DIAL = (0.94, 0.90, 0.78)          # the clock's face (the generator's)
 REVEAL, FRAME = 0.22, 0.08
 WIN = (0.8, 2.8, 3.4)              # the tall windows of the arcade's piers: width, height, sill over the square (the generator's glass)
 WIN_U = (4.0, 5.6)                 # their middles each side of the arch
+CUPBOARD = (0.44, 0.32, 0.22)      # the committee's furniture: a dark walnut, under the wall's value; B faded under the roof, still sound (DESIGN 3.9)
+PLANK = (0.62, 0.50, 0.36)         # raw boards: the trestle, the bench's seat, the shelves
+PAPER = (0.90, 0.86, 0.74)         # the notices of the fair and the ledgers' pages
+FLAGS = ((0.78, 0.22, 0.20), (0.86, 0.66, 0.24), (0.30, 0.46, 0.68))   # the bunting: red, ochre, blue (the fair's, the one place they are bright)
+LEDGERS = ((0.46, 0.26, 0.22), (0.30, 0.36, 0.30), (0.50, 0.42, 0.30))  # the spines of the ledgers
+DROPPING = (0.86, 0.85, 0.80)      # B: what the pigeons in the rafters left
 
 
 def materials(moment):
@@ -36,7 +43,13 @@ def materials(moment):
                 trim=kit.flat("trim_" + key, of(TRIM)), door=kit.flat("door_" + key, of(TRIM)), base=kit.flat("base_" + key, of(kit.BASE)),
                 beam=kit.flat("timber_hall_beam", (0.30, 0.24, 0.18)), dial=kit.flat("paint_dial_" + key, of(DIAL)),
                 roof=kit.flat("tile_" + key, office.ROOF[moment]), roof_under=kit.flat("roof_under_market", office.ROOF_UNDER, both=True),
-                ridge=kit.flat("tile_market_ridge", office.RIDGE), slate=kit.flat("roof_slate_hall", (0.42, 0.44, 0.47)))
+                ridge=kit.flat("tile_market_ridge", office.RIDGE), slate=kit.flat("roof_slate_hall", (0.42, 0.44, 0.47)),
+                wood=kit.flat("boards_hall_" + moment, CUPBOARD if moment == "A" else kit.faded(CUPBOARD)),
+                plank=kit.flat("timber_hall_" + moment, PLANK if moment == "A" else kit.faded(PLANK)),
+                paper=kit.flat("cloth_hall_paper_" + moment, PAPER if moment == "A" else kit.faded(PAPER)),
+                rope=kit.flat("rope_hall", kit.ROPE), dropping=kit.flat("paint_hall_dropping", DROPPING),
+                **{"flag%d" % k: kit.flat("cloth_hall_flag%d_%s" % (k, moment), c if moment == "A" else kit.faded(c), both=True) for k, c in enumerate(FLAGS)},
+                **{"ledger%d" % k: kit.flat("cloth_hall_ledger%d_%s" % (k, moment), c if moment == "A" else kit.faded(c)) for k, c in enumerate(LEDGERS)})
 
 
 class Hall:
@@ -154,6 +167,8 @@ def roof(b, Mm, h):
     for u, s in ((-h.w / 2, -1), (h.w / 2, 1)):
         pts = [(u, 0.0, top), (u, d, top), (u, d, top + e), (u, d / 2, top + rise), (u, 0.0, top + e)]
         b.bm(Mm["wash"]).faces.new([b.bm(Mm["wash"]).verts.new(p) for p in (pts if s > 0 else pts[::-1])])
+        inner = [(u - s * 0.4, v, z) for (u, v, z) in pts]                     # and its face inside the upper hall, seen through the loggia
+        b.bm(Mm["wash"]).faces.new([b.bm(Mm["wash"]).verts.new(p) for p in (inner[::-1] if s > 0 else inner)])
     vt = h.cy + T["base"]
     half = T["side"] / 2
     z0, z1 = top + rise - 0.6, top + rise + T["h"] - 0.2
@@ -185,6 +200,86 @@ def roof(b, Mm, h):
         b.quad(Mm["stone"], [q0, q1, p1, p0])
 
 
+def room(b, Mm, h, moment, rng):
+    """The fair committee's upper hall (finds: its table and supper in A, the pigeons in the rafters of B): the cupboard of the ledgers, the trestle of
+    the fair's bunting with a coil of rope beside it, the bench along the back wall and the notices of the fair over it, each on its block of
+    island/solids/hall.py. B, twelve years under the roof: the cupboard and the bench kept and grey, the cupboard's doors hanging and ledgers fallen;
+    the trestle gone with the fair, a rag of bunting where it stood; the pigeons' droppings under their tie beam."""
+    f = h.floor
+    blocks = {bl.what: bl for bl in HS.committee_furniture(moment)}
+    cx, y0 = spec.HALL["c"][0], spec.HALL["c"][1] - h.d / 2
+
+    def local(bl):
+        return bl.x0 - cx, bl.x1 - cx, bl.y0 - y0, bl.y1 - y0, bl.z1 - f
+    u0, u1, v0, v1, top = local(blocks["cupboard"])                                    # the cupboard: a carcass, shelves of ledgers, two doors
+    b.box(Mm["wood"], u0, u1, v0 + 0.06, v1, f, f + top)
+    b.box(Mm["wood"], u0 - 0.04, u1 + 0.04, v0, v1 + 0.0, f + top - 0.08, f + top)
+    b.box(Mm["wood"], u0 + 0.05, u1 - 0.05, v0 + 0.0, v0 + 0.06, f, f + 0.12)        # its plinth
+    for k, z in enumerate((0.45, 0.95, 1.45)):
+        b.box(Mm["plank"], u0 + 0.06, u1 - 0.06, v0 + 0.01, v0 + 0.06, f + z - 0.03, f + z)
+        n = 9 if moment == "A" else 5
+        uu = u0 + 0.1
+        for j in range(n):                                                             # the ledgers standing on it, spines out
+            wdt = rng.uniform(0.05, 0.09)
+            hgt = rng.uniform(0.28, 0.4)
+            lean = moment == "B" and j == n - 1
+            b.box(Mm["ledger%d" % ((j + k) % 3)], uu, uu + (hgt if lean else wdt), v0 + 0.02, v0 + 0.08 + 0.1, f + z, f + z + (wdt if lean else hgt))
+            uu += wdt + 0.01
+    w = 0.5 * (u1 - u0) - 0.03
+    for s, turn in ((-1, 100 if moment == "A" else 120), (1, 0 if moment == "A" else 160)):   # the doors: A the left one open; B both, one sagging
+        hu = u0 + 0.02 if s < 0 else u1 - 0.02
+        a = math.radians(turn)
+        du, dv = (math.cos(a), -math.sin(a)) if s < 0 else (-math.cos(a), -math.sin(a))
+        sag = 0.12 if (moment == "B" and s > 0) else 0.0
+        p, q = (hu, v0 - 0.01), (hu + du * w, v0 - 0.01 + dv * w)
+        b.quad(Mm["wood"], [(p[0], p[1], f + 0.14), (q[0], q[1], f + 0.14 - sag), (q[0], q[1], f + top - 0.1 - sag), (p[0], p[1], f + top - 0.1)])
+        b.quad(Mm["wood"], [(p[0], p[1], f + top - 0.1), (q[0], q[1], f + top - 0.1 - sag), (q[0], q[1], f + 0.14 - sag), (p[0], p[1], f + 0.14)])
+    if moment == "B":                                                                  # two ledgers fallen out on the floor, open
+        for j, (lu, lv) in enumerate(((u0 + 0.15, v0 - 0.55), (u0 + 0.75, v0 - 0.4))):
+            b.box(Mm["ledger%d" % j], lu, lu + 0.5, lv, lv + 0.36, f + 0.01, f + 0.04)
+            b.box(Mm["paper"], lu + 0.02, lu + 0.48, lv + 0.02, lv + 0.34, f + 0.04, f + 0.05)
+    u0, u1, v0, v1, top = local(blocks["bench"])                                       # the bench along the back wall
+    b.box(Mm["plank"], u0, u1, v0, v1, f + top - 0.05, f + top)
+    for pu in (u0 + 0.1, u1 - 0.16):
+        if moment == "B" and pu > u0 + 0.5:
+            b.box(Mm["plank"], pu - 0.1, pu + 0.5, v0 - 0.3, v0 - 0.24, f, f + 0.06)    # a leg come off, lying by it
+            b.box(Mm["plank"], pu, pu + 0.06, v0 + 0.05, v1 - 0.05, f + top - 0.25, f + top - 0.05)
+            continue
+        b.box(Mm["plank"], pu, pu + 0.06, v0 + 0.05, v1 - 0.05, f, f + top - 0.05)
+    nu0, nu1 = u0 + 0.2, u1 - 0.2                                                      # the notice board of the fair over it
+    wall = h.d - 0.4
+    b.box(Mm["plank"], nu0 - 0.06, nu1 + 0.06, wall - 0.05, wall, f + 1.14, f + 2.16)        # its frame, and the board inside it
+    b.box(Mm["wood"], nu0, nu1, wall - 0.06, wall - 0.05, f + 1.2, f + 2.1)
+    for j in range(3 if moment == "A" else 2):                                           # the notices, B the two left half fallen
+        pu = nu0 + 0.15 + j * 0.6
+        hgt = 0.6 if moment == "A" else 0.32
+        b.box(Mm["paper"], pu, pu + 0.42, wall - 0.075, wall - 0.06, f + 2.0 - hgt, f + 2.0)
+    if "trestle" in blocks:                                                            # A: the trestle of the bunting, folded flags on it
+        u0, u1, v0, v1, top = local(blocks["trestle"])
+        b.box(Mm["plank"], u0, u1, v0, v1, f + top - 0.04, f + top)
+        for pu in (u0 + 0.2, u1 - 0.2):
+            for sv in (-1, 1):
+                b.tube(Mm["plank"], (pu, 0.5 * (v0 + v1), f + top - 0.04), (pu, 0.5 * (v0 + v1) + sv * 0.32, f), 0.03, n=4)
+        for j in range(3):                                                                # three heaps of flags folded on the board, one hanging over
+            kit.pile(b, Mm["flag%d" % j], u0 + 0.38 + 0.62 * j, 0.5 * (v0 + v1), f + top, 0.28, 0.3, 0.16, rng, n=4)
+        kit.drape(b, Mm["flag1"], (u0 + 0.75, v0, f + top + 0.02), (u0 + 1.25, v0, f + top + 0.02), (0.0, -1.0), 0.5, rng, folds=1.5, cols=5,
+                  rows=3, depth=0.05)
+        cu, cv = u1 + 0.45, 0.5 * (v0 + v1)                                            # a coil of rope on the floor beside it
+        for ring in range(4):
+            pts = [(cu + (0.3 - 0.03 * ring) * math.cos(2 * math.pi * k / 12), cv + (0.3 - 0.03 * ring) * math.sin(2 * math.pi * k / 12), f + 0.03 + 0.05 * ring)
+                   for k in range(13)]
+            for a, c in zip(pts, pts[1:]):
+                b.tube(Mm["rope"], a, c, 0.03, n=5)
+    else:                                                                              # B: a rag of the bunting where the trestle stood
+        tu0, tu1, tv0, tv1, _ = spec.HALL_UPPER["furniture"]["trestle"]
+        kit.pile(b, Mm["flag1"], tu0 + 0.9, 0.5 * (tv0 + tv1), f + 0.01, 0.45, 0.3, 0.12, rng, n=4)
+        pu = HS.column_xs()[0] - cx                                                    # under the pigeons' beam (finds 'hall pigeons'), what they left
+        for _ in range(7):
+            du, dv = rng.uniform(-0.3, 0.3), rng.uniform(2.0, h.d - 1.6)
+            r = rng.uniform(0.06, 0.12)
+            b.box(Mm["dropping"], pu + du - r, pu + du + r, dv - r, dv + r, f + 0.01, f + 0.016)
+
+
 def stair(b, Mm, h):
     """The outside stair from the upper hall's door up to the hall lane, in steps over the plan's wedge, between two cheek walls with a cap."""
     su, v0, v1 = h.stair
@@ -211,6 +306,7 @@ def build():
         b = kit.Builder(h.frame)
         arcade(b, Mm, h, moment, rng)
         loggia(b, Mm, h, moment)
+        room(b, Mm, h, moment, rng)
         roof(b, Mm, h)
         stair(b, Mm, h)
         b.objects("hall_" + moment, moment=moment)

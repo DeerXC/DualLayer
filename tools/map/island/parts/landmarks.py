@@ -5,8 +5,10 @@ import numpy as np
 
 from .. import spec
 from ..mesh import P, plaster
+from ..solids import hall as HS
+from .blocks import emit_block
 
-def market_hall(mesh, rng, t):
+def market_hall(mesh, rng, t, moment):
     """The market hall (docs/DESIGN.md 7.5, 7.12): a tall arcade on the square with a short passage that is a dead end (the way `hallin`), over it the upper hall with its loggia on
     the square, its door on an outside stair from the hall lane, a gable roof and the clock turret. The upper floor is a floor of the second street: the body climbs the parapet of
     the loggia from nowhere (it is 0.95 m, a ledge) and drops from it to the square (a fall of 7.7 m costs a recovery, no more)."""
@@ -14,34 +16,26 @@ def market_hall(mesh, rng, t):
     sq = spec.SQUARE_Z
     u = spec.HALL_UPPER
     floor, top = u['floor'], u['floor'] + u['wall']
-    z0 = sq - 0.4
     col = plaster((0.84, 0.70, 0.52), rng)
     stone = tuple(np.array(P['stone']) * 0.9)
     aw, ah = spec.HALL['arch']
     R, Tu = spec.HALL['roof'], spec.HALL['turret']
     x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - d / 2, cy + d / 2
     with mesh.part('plaster'):
-        mesh.box((cx - aw / 2 - (w / 2 - aw / 2) / 2, cy, (z0 + floor) / 2), (w / 2 - aw / 2, d, floor - z0), 0, col)             # the two piers of the arcade, from the walls to the arch ...
-        mesh.box((cx + aw / 2 + (w / 2 - aw / 2) / 2, cy, (z0 + floor) / 2), (w / 2 - aw / 2, d, floor - z0), 0, col)
-        mesh.box((cx, cy, (sq + ah + floor) / 2), (aw, d, floor - (sq + ah)), 0, col)                                               # ... and the lintel over the arch
-        d0, d1 = u['door']
-        for (a0, a1) in ((x0, d0), (d1, x1)):                                                                                       # the back wall of the upper hall, with its door
-            mesh.box((0.5 * (a0 + a1), y1 - 0.2, floor + u['wall'] / 2), (a1 - a0, 0.4, u['wall']), 0, col)
-        mesh.box((0.5 * (d0 + d1), y1 - 0.2, floor + 2.75), (d1 - d0, 0.4, u['wall'] - 2.3), 0, col)
-        for xx in (x0 + 0.2, x1 - 0.2):                                                                                             # the side walls
-            mesh.box((xx, cy, floor + u['wall'] / 2), (0.4, d, u['wall']), 0, col)
+        for b in HS.arcade() + HS.upper_walls():                                                                                    # the piers, the lintel, the upper walls
+            emit_block(mesh, b, col)
     with mesh.part('stone'):
-        mesh.box((cx, y0 + 0.15, floor + 0.475), (w, 0.3, 0.95), 0, stone)                                                          # the parapet of the loggia: a ledge
-        for k in range(5):                                                                                                          # its columns
-            mesh.box((x0 + 1.5 + k * (w - 3.0) / 4, y0 + 0.2, floor + u['wall'] / 2), (0.5, 0.5, u['wall']), 0, stone)
-        mesh.box((cx, y0 + 0.2, top - 0.15), (w, 0.5, 0.3), 0, stone)                                                              # the architrave
+        for b in HS.loggia():                                                                                                       # the parapet (a ledge), the columns, the architrave
+            emit_block(mesh, b, stone)
     with mesh.part('wood', False):
-        for k in range(5):                                                                                                          # the tie beams, from the architrave over each column to the back wall
-            mesh.box((x0 + 1.5 + k * (w - 3.0) / 4, 0.5 * (y0 + y1), top - spec.TIE / 2), (spec.TIE, y1 - y0 - 0.4, spec.TIE), 0, tuple(np.array(P['wood']) * 0.6))
+        for x in HS.column_xs():                                                                                                    # the tie beams, from the architrave over each column to the back wall
+            mesh.box((x, 0.5 * (y0 + y1), top - spec.TIE / 2), (spec.TIE, y1 - y0 - 0.4, spec.TIE), 0, tuple(np.array(P['wood']) * 0.6))
         for sg in (-1, 1):
             mesh.box((cx + sg * (aw / 2 + 0.1), y0 - 0.1, sq + ah / 2), (0.7, 0.4, ah), 0, stone)
     with mesh.part('wood'):
-        mesh.box((cx, y1 - 0.2, sq + ah / 2), (aw, 0.4, ah), 0, P['dark'])                                                         # the door at the back of the passage, shut
+        emit_block(mesh, HS.passage_door(), P['dark'])                                                                             # the door at the back of the passage, shut
+        for b in HS.committee_furniture(moment):                                                                                    # the committee's cupboard, trestle, bench
+            emit_block(mesh, b, tuple(np.array(P['wood']) * 0.7))
     with mesh.part('iron', False):
         for k in range(10):                                                                                                         # the arch: a half disc above the opening
             a0 = math.pi * k / 10; a1 = math.pi * (k + 1) / 10

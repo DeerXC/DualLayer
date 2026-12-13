@@ -193,9 +193,9 @@ def objects(t, blds, moment, sh):
         fair.fair_things(m, H, art_stalls='stalls' in art_replaces('pieces'))
     if 'hall' in art_replaces('pieces'):
         with m.collider():
-            landmarks.market_hall(m, np.random.default_rng(4), t)
+            landmarks.market_hall(m, np.random.default_rng(4), t, moment)
     else:
-        landmarks.market_hall(m, np.random.default_rng(4), t)
+        landmarks.market_hall(m, np.random.default_rng(4), t, moment)
     lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
     q4.static(m, t, blds, moment)
     harbour.pier_and_harbour(m, moment, skip_bollards=art_replaces('bollards'))

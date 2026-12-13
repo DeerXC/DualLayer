@@ -135,7 +135,10 @@ GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fa
 FAIR_BOATS = [(11.4, -30.5), (11.4, -35.3), (6.9, -35.0)]           # A: the fair's boats moored along the pier, bow to the sea (drawn, not stood on)
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
-HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0))     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
+HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
+                  # the fair committee's furniture (island/solids/hall.py committee_furniture): u0, u1 from the hall's middle along its front, v0, v1 in from its front,
+                  # top over the floor; clear of the door (u within 1.2 of 0) and of the committee's table of the finds (u -5, v 4)
+                  furniture=dict(cupboard=(1.6, 3.0, 5.25, 5.8, 2.1), trestle=(3.6, 5.6, 4.3, 5.1, 0.8), bench=(-3.4, -1.3, 5.35, 5.8, 0.45)))
 
 # --- the stall stair and its portal (Q2, docs/DESIGN.md 8.3): a stair of 2.6 m between the square and the hall lane, between two houses, with a stone portal at their front
 STALLSTAIR = [(27.4, -8.93), (30.0, 4.2)]   # its foot on the east end of the square, so that with its landing no flight is over the stair grade (GRADE_DEG)
@@ -219,7 +222,8 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                         storm=1.25),     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
            # the market (DESIGN 7.2), the trial of the look made in Blender: its area starts where the harbour's ends (the square's south strip is the harbour's)
            market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=True, houses=('stall_w', 'stall_e'), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard', 'stalls'), bollards=(), lamps=(),
-                       views=dict(stall_w=(('near', (21.5, 8.6, -5.5, 1.2, 0.15)),) + MARKET_VIEWS)))
+                       views=dict(stall_w=(('near', (21.5, 8.6, -5.5, 1.2, 0.15)),) + MARKET_VIEWS,
+                                  hall=(('upper', (14.0, 16.0, -0.4, 1.42, 0.1)), ('upper_w', (19.5, 16.0, -0.9, -1.0, 0.1)), ('front', (15.0, 8.6, -8.8, 0.0, 0.3))))))
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 64 MB as R8, 85 MB with its mips on the
