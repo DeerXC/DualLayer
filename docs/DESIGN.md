@@ -283,7 +283,7 @@ The target is a dreamy, open feeling, the melancholic beauty (凄美) of Japanes
 - **One contrast of hue:** the doors, shutters and a sign (and a shop's awning, of one colour), at the eye's height and about a tenth of the building, take a colour across from the wall (the office: grey teal on ochre; on the row a cool grey blue, sage or teal on a warm wall, a rust or ochre on a cool one); its value stays near the wall's, about 0.2 under it. Each house of a row may take its own wall and its own contrast hue; the row stays one family because the walls part by value and the hues come from a few. The palette lets this one role keep a little more chroma (`palette.py` `chroma_of` trim, A only). B keeps the general cap; B reads by value. Balconies and outside stairs where a way or a story needs them: a stair belongs to a house or a wall, never stands alone on a slope.
 - **Roofs as soft shapes:** low-pitched terracotta read as one mass of a middle value, never the darkest thing in the frame; tiles only where the eye is close. A pitched roof is not walked (3.7).
 
-Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature. The trim's tone is the wall a fixed step toward white (`kit.lighter`), and the harbour's houses share one window (`kit.window`). The storm's line of B on their outer walls is one number for the harbour (`spec.ART harbour storm`, 1.25 m over the quay). The generator's houses beyond the harbour still follow an older grammar (`parts/procida.py`), which goes as they move into `island/solids/`.
+Hero buildings (harbour office, sea gate, lighthouse) are made by hand; buildings of the questions get one hand-made feature. The trim's tone is the wall a fixed step toward white (`kit.lighter`), and the harbour's houses share one window (`kit.window`). The storm's line of B on their outer walls is one number for the harbour (`spec.ART harbour storm`, 1.25 m over the quay). The generator's houses beyond the harbour still follow an older grammar (`parts/procida.py`), which goes as they move into `island/solids/`. The market's houses are built in Blender from the same kit on the plan's footprint, eave and roof (`art/market/look.py`).
 
 ## 7. The map
 
@@ -597,7 +597,7 @@ Next, each step judged on a picture or played before the next (what is done: [Ch
 4. **Sounds** (10.8): the switch, a refusal, a placed thing, a found clue.
 5. **The first picture at the final look on the quay:** the quay in B at the first frame, the first page of the portfolio.
 
-Then a new player plays the slice uncoached, and only then: Q2 (the market by hand), the finale, Q3, the look of the other districts, the films.
+Then a new player plays the slice uncoached, and only then: Q2 (the market by hand), the finale, Q3, the look of the other districts, the films. The market's look was moved forward (2026-12-13) as the trial of the look made in Blender: the generator keeps the plan (ways, floors, colliders, finds, the route), the art draws the look from the harbour's kit; if it is better for the time spent, the other districts follow.
 
 | Grade | What is done | Use |
 |---|---|---|

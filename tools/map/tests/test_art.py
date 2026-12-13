@@ -16,13 +16,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import dlt                                   # noqa: E402
 from island import lots, mesh as M, spec, world            # noqa: E402
-from island.parts import harbour, q1         # noqa: E402
+from island.geo import place, seeded         # noqa: E402
+from island.parts import harbour, houses, q1         # noqa: E402
 from town import art, ROOT, to_game          # noqa: E402
 
 
-def art_plan():
-    """art/harbour/plan.py, loaded by its path (the art's folder is not a package)."""
-    spec_ = importlib.util.spec_from_file_location("art_plan", ROOT / "art" / "harbour" / "plan.py")
+def art_plan(area="harbour"):
+    """art/AREA/plan.py, loaded by its path (the art's folder is not a package)."""
+    spec_ = importlib.util.spec_from_file_location("art_plan_" + area, ROOT / "art" / area / "plan.py")
     module = importlib.util.module_from_spec(spec_)
     spec_.loader.exec_module(module)
     return module
@@ -180,6 +181,36 @@ class ArtTest(unittest.TestCase):
         way = next(w for w in t["ways"] if w["id"] == "passage_w")
         self.assertAlmostEqual(P.PASSAGE["z0"], way["z"][0], delta=0.01)
         self.assertAlmostEqual(P.PASSAGE["z1"], way["z"][-1], delta=0.01)
+
+    def test_market_plan_copies(self):
+        """The market's houses stand where the plan puts them: the frame of the front, the size, the foot, the pad and the eave, and the roof and the chimney
+        the generator draws for them (their collider): a ridge or a chimney of the art off the collider's would show the body standing in the air."""
+        P, piece = art_plan("market"), spec.ART["market"]
+        t, blds = world.build_world()
+        tagged = {b["tag"]: b for b in blds if b.get("tag")}
+        self.assertEqual(set(P.HOUSES), set(piece["houses"]))
+        for tag, h in P.HOUSES.items():
+            b = tagged[tag]
+            front, along = np.array(b["front"]), np.array(b["t"])
+            middle = np.array(b["c"]) + front * b["d"] / 2
+            self.assertTrue(np.allclose(h["front"], middle, atol=0.002), (tag, middle))
+            self.assertAlmostEqual(h["turn"], np.arctan2(along[1], along[0]), delta=1e-4, msg=tag)
+            self.assertEqual((h["w"], h["d"]), (round(b["w"], 3), round(b["d"], 3)), tag)
+            self.assertAlmostEqual(h["foot"], houses.wall_foot(t["Hc"], b, t.get("hole")), delta=0.002, msg=tag)
+            self.assertAlmostEqual(h["pad"], b["pad"], delta=0.002, msg=tag)
+            self.assertAlmostEqual(h["eave"], b["eave"], delta=0.002, msg=tag)
+            self.assertEqual(h["over"], spec.HOUSE["roof"]["over"], tag)
+            m = M.Mesh()
+            rr = seeded(spec.HOUSE_SEED, "fall", place(b["c"])).random()
+            houses.house(m, b, t, "A", seeded(spec.HOUSE_SEED, "look", place(b["c"])), 0.1, rr)
+            V, roles = m.arrays()[0].reshape(-1, 3), np.asarray(m.arrays()[5])
+            roles = np.repeat(roles, 3) if len(roles) * 3 == len(V) else roles
+            self.assertAlmostEqual(h["ridge"], V[roles == M.ROLE_ID["roof"]][:, 2].max(), delta=0.01, msg=tag)
+            high = V[(roles == M.ROLE_ID["plaster"]) & (V[:, 2] > h["ridge"] + 0.05)]           # the chimney: the only plaster over the ridge
+            self.assertAlmostEqual(h["chimney"]["top"], high[:, 2].max(), delta=0.01, msg=tag)
+            q = high[:, :2].mean(0) - np.array(h["front"])
+            self.assertAlmostEqual(h["chimney"]["u"], q @ along, delta=0.05, msg=tag)
+            self.assertAlmostEqual(h["chimney"]["v"], -(q @ front), delta=0.05, msg=tag)
 
     def test_collider_mode(self):
         m = M.Mesh()
