@@ -267,19 +267,21 @@ def fallen_house(mesh, w, moment):
     p, z = w['p'], w['z']
     i0, i1 = int(0.3 * len(p)), int(0.7 * len(p))
     a, b = p[i0], p[i1]; u = (b - a) / np.linalg.norm(b - a); n = np.array([-u[1], u[0]])
-    c = 0.5 * (a + b); L = float(np.linalg.norm(b - a)); wd = w['w'] + 0.4          # over the middle of the way, clear of the lanes it joins
+    F = spec.FALLEN_HOUSE
+    c = 0.5 * (a + b); L = float(np.linalg.norm(b - a)); wd = w['w'] + F['over']          # over the middle of the way, clear of the lanes it joins
     ang = math.atan2(u[1], u[0])
     z0 = float(z[i0]) - 0.5; z1 = float(z[i1])
     col = (0.86, 0.70, 0.52)
     if moment == 'A':
-        eave = z1 + 4.5
+        eave = z1 + F['eave']
         with mesh.part('plaster'):
             mesh.box((c[0], c[1], 0.5 * (z0 + eave)), (L, wd, eave - z0), ang, col)
         with mesh.part('roof'):
-            hh = 1.6
+            hh = F['rise']
             for sg in (-1, 1):
-                e0 = c - u * (L / 2 + 0.3) + n * sg * (wd / 2 + 0.3); e1 = c + u * (L / 2 + 0.3) + n * sg * (wd / 2 + 0.3)
-                r0 = c - u * (L / 2 + 0.3); r1 = c + u * (L / 2 + 0.3)
+                o = F['eave_over']
+                e0 = c - u * (L / 2 + o) + n * sg * (wd / 2 + o); e1 = c + u * (L / 2 + o) + n * sg * (wd / 2 + o)
+                r0 = c - u * (L / 2 + o); r1 = c + u * (L / 2 + o)
                 mesh.quad((*e0, eave), (*e1, eave), (*r1, eave + hh), (*r0, eave + hh), P['roof'][2])
         with mesh.part('wood', False):
             q = a - u * 0.6 + n * 0.0
@@ -289,10 +291,10 @@ def fallen_house(mesh, w, moment):
         for sg in (-1, 1):
             for k in range(4):
                 s0 = -L / 2 + (k + 0.5) * L / 4
-                q = c + u * s0 + n * sg * (w['w'] / 2 + 0.45)
-                h = 1.0 + 0.5 * ((k + (sg > 0)) % 2)
+                q = c + u * s0 + n * sg * (w['w'] / 2 + F['stump'])
+                h = F['stumps'][(k + (sg > 0)) % 2]
                 zz = float(np.interp(k / 3.0, (0, 1), (z[i0], z[i1])))
-                mesh.box((q[0], q[1], zz + h / 2 - 0.3), (L / 4 - 0.2, 0.45, h + 0.6), ang, tuple(np.array(col) * 0.8))
+                mesh.box((q[0], q[1], zz + h / 2 - 0.3), (L / 4 - 0.2, F['stump'], h + 0.6), ang, tuple(np.array(col) * 0.8))
 
 
 def tide(t):

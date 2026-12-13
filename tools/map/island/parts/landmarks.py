@@ -17,7 +17,8 @@ def market_hall(mesh, rng, t):
     z0 = sq - 0.4
     col = plaster((0.84, 0.70, 0.52), rng)
     stone = tuple(np.array(P['stone']) * 0.9)
-    aw, ah = 3.4, 4.0
+    aw, ah = spec.HALL['arch']
+    R, Tu = spec.HALL['roof'], spec.HALL['turret']
     x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - d / 2, cy + d / 2
     with mesh.part('plaster'):
         mesh.box((cx - aw / 2 - (w / 2 - aw / 2) / 2, cy, (z0 + floor) / 2), (w / 2 - aw / 2, d, floor - z0), 0, col)             # the two piers of the arcade, from the walls to the arch ...
@@ -46,20 +47,22 @@ def market_hall(mesh, rng, t):
             a0 = math.pi * k / 10; a1 = math.pi * (k + 1) / 10
             mesh.tri((cx, y0 - 0.02, sq + ah), (cx - aw / 2 * math.cos(a0), y0 - 0.02, sq + ah + aw / 2 * math.sin(a0)),
                      (cx - aw / 2 * math.cos(a1), y0 - 0.02, sq + ah + aw / 2 * math.sin(a1)), P['dark'], 0, 0.2)
-    rc = P['roof'][0]; hh = 2.6
+    rc = P['roof'][0]; hh = R['rise']
     with mesh.part('roof'):                                                                                                         # a gable roof, ridge along x
         for sg in (-1, 1):
-            mesh.quad((x0 - 0.4, cy + sg * (d / 2 + 0.5), top), (x1 + 0.4, cy + sg * (d / 2 + 0.5), top),
-                      (x1 + 0.4, cy, top + hh), (x0 - 0.4, cy, top + hh), tuple(np.array(rc) * (1.0 if sg < 0 else 0.95)), 0, 0.9)
+            mesh.quad((x0 - R['over_x'], cy + sg * (d / 2 + R['over_y']), top), (x1 + R['over_x'], cy + sg * (d / 2 + R['over_y']), top),
+                      (x1 + R['over_x'], cy, top + hh), (x0 - R['over_x'], cy, top + hh), tuple(np.array(rc) * (1.0 if sg < 0 else 0.95)), 0, 0.9)
     with mesh.part('plaster'):
         for sg in (-1, 1):
             mesh.tri((cx + sg * w / 2, y0, top), (cx + sg * w / 2, y1, top), (cx + sg * w / 2, cy, top + hh), col, 0, 0.8)
-        mesh.box((cx, cy - 0.2, top + hh + 1.1), (1.8, 1.8, 2.6), 0, col)                                                          # the clock turret
+        mesh.box((cx, cy + Tu['base'], top + hh + Tu['h'] / 2 - 0.2), (Tu['side'], Tu['side'], Tu['h']), 0, col)                                                          # the clock turret
     with mesh.part('roof'):
-        mesh.cone((cx, cy - 0.2), 1.5, top + hh + 2.4, top + hh + 4.6, P['slate'], n=4)
+        mesh.cone((cx, cy + Tu['base']), Tu['spire'][0], top + hh + Tu['h'] - 0.2, top + hh + Tu['h'] - 0.2 + Tu['spire'][1], P['slate'], n=4)
     with mesh.part('stone', False):
-        mesh.quad((cx - 0.5, cy - 1.12, top + hh + 0.9), (cx + 0.5, cy - 1.12, top + hh + 0.9), (cx + 0.5, cy - 1.12, top + hh + 1.9),
-                  (cx - 0.5, cy - 1.12, top + hh + 1.9), (0.94, 0.9, 0.78), 0, 0.2)
+        dw, dz0, dz1 = Tu['dial']
+        dy = cy + Tu['base'] - Tu['side'] / 2 - 0.02
+        mesh.quad((cx - dw / 2, dy, top + hh + dz0), (cx + dw / 2, dy, top + hh + dz0), (cx + dw / 2, dy, top + hh + dz1),
+                  (cx - dw / 2, dy, top + hh + dz1), (0.94, 0.9, 0.78), 0, 0.2)
     with mesh.part('glass', False):
         for sgx in (-1, 1):                                                                                                         # tall windows of the arcade's piers
             for k in range(2):

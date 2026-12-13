@@ -7,7 +7,11 @@ LIGHTHOUSE = (-4.0, 14.0)          # centre of the tower
 LIGHTHOUSE_CRAG_R = 5.5            # ground kept clear round it
 LIGHTHOUSE_DOOR = (1.4, 14.0)      # where the lighthouse road ends: the door in the east face of the tower
 BELL_TOWER = (-37.0, 9.5)
-HALL = dict(c=(15.0, -0.3), w=14.0, d=6.2)
+HALL = dict(c=(15.0, -0.3), w=14.0, d=6.2,
+            arch=(3.4, 4.0),                     # the arch of the arcade on the square: its width and the height of its springing over the square
+            roof=dict(rise=2.6, over_x=0.4, over_y=0.5),   # the gable roof, its ridge along x: its rise over the top of the walls, its overhang at the gables and the eaves
+            turret=dict(side=1.8, h=2.6, base=-0.2, spire=(1.5, 2.2), dial=(1.0, 0.9, 1.9)))   # the clock turret on the ridge (y off the middle), its spire
+                                                 # (radius at its foot, height), the clock's dial (its width, its foot and its top over the ridge)
 CHURCH_SQUARE = (-33.0, 4.0)
 CHURCH_SQUARE_R = 7.5
 PIER_X = 9.2
@@ -45,6 +49,8 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                                                # top is a run-up from which the maximal body jumps to the roofs east of the sea stair and into the net loft (route)
                               join=1.0),       # a gap of no more than this between two houses of the grammar, with no lane in it, is closed by a shared wall
                shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
+FALLEN_HOUSE = dict(over=0.4, eave=4.5, rise=1.6, eave_over=0.3, stump=0.45, stumps=(1.0, 1.5))   # the fallen house across a way (edges.fallen_house):
+# the footprint wider than the way, its eave over the higher end, the roof's rise and overhang; in B the stumps of its walls (their thickness, their two heights)
 TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's): what a nest under a roof sits on
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0, wall=0.5)     # UNITS: metres; `wall`: the thickness of its walls (houses.church_shell)
 CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: from y to y, its height
