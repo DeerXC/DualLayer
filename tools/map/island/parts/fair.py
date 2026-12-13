@@ -1,6 +1,8 @@
 """The fair of the evening of A: stalls on the market square, bunting, small lights along the quay, the fair's timber steps at the church porch, crates.
 """
+import contextlib
 import math
+
 import numpy as np
 
 from .. import terrain as T, spec
@@ -8,6 +10,7 @@ from ..mesh import P
 from .houses import drawn_box
 
 yf = T.quay_face
+
 
 FAIR_STRIPES = [(0.82, 0.22, 0.18), (0.95, 0.88, 0.70), (0.2, 0.42, 0.55), (0.92, 0.72, 0.22)]
 
@@ -33,14 +36,24 @@ def bunting(mesh, p0, p1, sag):
             mesh.tri((p[0] - u[0] * 0.25, p[1] - u[1] * 0.25, z), (p[0] + u[0] * 0.25, p[1] + u[1] * 0.25, z), (p[0], p[1], z - 0.55), FAIR_STRIPES[i % 4], 0, 0.7)
 
 
-def fair_things(mesh, H):
-    """A only: stalls, bunting, lights, crates, the fair's timber steps."""
-    k = 0
+def square_stalls():
+    """The places (x, y) of the fair's stalls on the market square: on a grid, a few left out, none on the hall's axis nor by the foot of the stall stair (x 27)."""
     rng = np.random.default_rng(12)
-    for x in np.arange(5.5, 25.5, 3.4):      # stalls on the market square
+    out = []
+    for x in np.arange(5.5, 25.5, 3.4):
         for y in (-8.2, -5.0):
-            if rng.random() < 0.3 or 11.5 < x < 18.5 or x > 24.0:      # (the foot of the stall stair is at x 27)
+            if rng.random() < 0.3 or 11.5 < x < 18.5 or x > 24.0:
                 continue
+            out.append((float(x), y))
+    return out
+
+
+def fair_things(mesh, H, art_stalls=False):
+    """A only: stalls, bunting, lights, crates, the fair's timber steps. `art_stalls`: the stalls of the square are drawn by art (spec.ART pieces
+    'stalls'): their solid counters stay, as the collider."""
+    k = 0
+    for x, y in square_stalls():                                  # stalls on the market square
+        with (mesh.collider() if art_stalls else contextlib.nullcontext()):
             z = spec.SQUARE_Z
             with mesh.part('wood'):
                 mesh.box((x, y, z + 0.55), (2.2, 1.2, 1.1), 0, P['wood'])
@@ -49,7 +62,7 @@ def fair_things(mesh, H):
                     mesh.quad((x - 1.1 + j * 0.55, y - 0.9, z + 2.3), (x - 1.1 + (j + 1) * 0.55, y - 0.9, z + 2.3), (x - 1.1 + (j + 1) * 0.55, y + 0.7, z + 2.8), (x - 1.1 + j * 0.55, y + 0.7, z + 2.8), FAIR_STRIPES[(j + k) % 4], 0, 0.7)
             for sx in (-1.0, 1.0):
                 drawn_box(mesh, 'wood', (x + sx, y - 0.8, z + 1.2), (0.08, 0.08, 2.3), 0, P['wood'])
-            k += 1
+        k += 1
     zc = T.height_at(H, *spec.CHURCH_SQUARE) + 6.2      # bunting across the church square and the sea stair
     for (p0, p1, sag) in (((-40, 8.5, zc + 1.0), (-27, 0, zc), 0.8), ((-40, 0.5, zc + 0.5), (-27, 7, zc + 0.6), 0.7), ((-36, 12, zc + 0.6), (-30, -2, zc), 0.6),
                           ((12.4, -19.5, 9.5), (17.6, -19.5, 9.3), 0.5), ((12.4, -14, 9.8), (17.6, -14, 9.6), 0.5), ((3, -9.5, 12.0), (26, -9.5, 12.0), 1.4),
