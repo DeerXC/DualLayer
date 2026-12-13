@@ -197,7 +197,12 @@ def objects(t, blds, moment, sh):
     else:
         landmarks.market_hall(m, np.random.default_rng(4), t, moment)
     lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
-    q4.static(m, t, blds, moment)
+    if 'cottage' in art_replaces('pieces'):
+        with m.collider():
+            q4.cottage(m, moment)
+    else:
+        q4.cottage(m, moment)
+    q4.cellar(m, moment)
     harbour.pier_and_harbour(m, moment, skip_bollards=art_replaces('bollards'))
     if 'gate' in art_replaces('pieces'):
         with m.collider():

@@ -16,7 +16,8 @@ from shapely.geometry import box as sbox
 
 from .. import spec, terrain as T
 from ..mesh import P
-from .blocks import Frame, tone
+from ..solids import cottage as CS
+from .blocks import emit_block, tone
 
 STONE = tuple(np.array(P['stone']) * 0.86)
 PLASTER = (0.90, 0.82, 0.66)
@@ -92,62 +93,36 @@ def cellar(mesh, moment):
                 mesh.box((x0 + 0.02, cy0 - 1.6 + 0.45 * k, z + 1.0 + 0.15 * (k % 2)), (0.02, 0.3, 0.3), 0.0, (0.88, 0.86, 0.8))
 
 
-def cottage(mesh, b, moment, rng):
-    """The keeper's cottage as a room that is walked (docs/DESIGN.md 8.5, 7.2)."""
-    f = Frame(b)
-    h = b['w'] / 2
-    z0 = b['pad']
-    z1 = z0 + spec.COTTAGE['wall']
+def cottage(mesh, moment):
+    """The keeper's cottage as a room that is walked (docs/DESIGN.md 8.5, 7.2): its solids (solids/cottage.py: the footing, the walls with the door
+    on the north, the child's bed and desk, the roof of the moment) in the plan's colours, the tie beams and the two windows the plan paints. Under the
+    hand-made art (spec.ART summit pieces 'cottage') they are its collider and art/summit/cottage.py draws it."""
     col = tuple(np.array(PLASTER) * (1.0 if moment == 'A' else 0.62))
-    door = (-0.7, 0.7)
-    D = b['d']
     with mesh.part('plaster'):
-        f.box(mesh, -h, h, 0.0, D, z0 - 1.2, z0, col)
-        f.box(mesh, -h, h, 0.0, 0.4, z0, z1, col)                                  # south (the back: the door is on the north)
-        f.box(mesh, -h, -h + 0.4, 0.4, D - 0.4, z0, z1, col)
-        f.box(mesh, h - 0.4, h, 0.4, D - 0.4, z0, z1, col)
-        for (a, c) in ((-h, door[0]), (door[1], h)):
-            f.box(mesh, a, c, D - 0.4, D, z0, z1, col)
-        f.box(mesh, door[0], door[1], D - 0.4, D, z0 + 2.3, z1, col)
-    with mesh.part('paving'):
-        f.box(mesh, -h + 0.4, h - 0.4, 0.4, D - 0.4, z0 - 0.05, z0, (0.6, 0.5, 0.4))
+        for b in CS.cottage_walls():
+            emit_block(mesh, b, col)
+    with mesh.part('wood'):
+        for b in CS.child_furniture(moment):
+            emit_block(mesh, b, tone(P['wood'], 0.8))
+    rc = P['roof'][1] if moment == 'A' else tone(P['roof'][1], 0.7)
     with mesh.part('roof'):
-        rc = P['roof'][1]
-        if moment == 'A':
-            hh = 1.5
-            e = [f.pt(-h - 0.4, -0.4), f.pt(h + 0.4, -0.4), f.pt(h + 0.4, D + 0.4), f.pt(-h - 0.4, D + 0.4)]
-            r0, r1 = f.pt(-h - 0.4, D / 2), f.pt(h + 0.4, D / 2)
-            mesh.quad((*e[0], z1), (*e[1], z1), (*r1, z1 + hh), (*r0, z1 + hh), rc, 0, 0.9)
-            mesh.quad((*e[2], z1), (*e[3], z1), (*r0, z1 + hh), (*r1, z1 + hh), tone(rc, 0.95), 0, 0.9)
-        else:                                                                       # B: one slope has come down; the other leans on the north wall
-            hh = 1.5
-            e = [f.pt(-h - 0.4, D / 2), f.pt(h + 0.4, D / 2), f.pt(h + 0.4, D + 0.4), f.pt(-h - 0.4, D + 0.4)]
-            mesh.quad((*e[3], z1 + 0.6), (*e[2], z1 + 0.6), (*e[1], z1 + hh), (*e[0], z1 + hh), tone(rc, 0.7), 0, 0.9)
+        for q in CS.cottage_roof(moment):
+            mesh.quad(*q, rc, 0, 0.9)
     with mesh.part('wood', False):                                                   # the tie beams, wall to wall on the tops of the side walls (in B one is under the sky)
-        for v in spec.COTTAGE['ties']:
-            f.box(mesh, -h, h, v - spec.TIE / 2, v + spec.TIE / 2, z1, z1 + spec.TIE, tone(P['wood'], 0.7 if moment == 'A' else 0.4))
-    # the child's room: a bed along the west wall, a desk, a chair, the chalk map on the south wall
-    with mesh.part('wood'):
-        f.box(mesh, -h + 0.5, -h + 1.9, 0.6, 2.0, z0, z0 + 0.45, tone(P['wood'], 0.8))
-    with mesh.part('cloth', False):
-        f.box(mesh, -h + 0.55, -h + 1.85, 0.65, 1.95, z0 + 0.45, z0 + 0.58, (0.5, 0.64, 0.7) if moment == 'A' else (0.3, 0.34, 0.38))
-    with mesh.part('wood'):
-        f.box(mesh, h - 1.5, h - 0.5, 0.6, 1.5, z0, z0 + 0.75, tone(P['wood'], 0.95))
-    with mesh.part('plaster', False):                                                                       # the chalk map: a board of dark slate on the wall, with marks in chalk
-        f.box(mesh, -0.8, 0.8, 0.4, 0.46, z0 + 1.0, z0 + 2.0, (0.2, 0.22, 0.22))
-        for k in range(6):
-            f.box(mesh, -0.6 + 0.22 * k, -0.4 + 0.22 * k + 0.1, 0.46, 0.49, z0 + 1.2 + 0.12 * (k % 3), z0 + 1.3 + 0.12 * (k % 3), (0.92, 0.9, 0.84))
+        for v in CS.ties():
+            emit_block(mesh, CS.cottage_box('wood', 'tie', -CS.HALF, CS.HALF, v - spec.TIE / 2, v + spec.TIE / 2, CS.EAVE, CS.EAVE + spec.TIE),
+                       tone(P['wood'], 0.7 if moment == 'A' else 0.4))
+    with mesh.part('plaster', False):                                                # the chalk map: a slate on the south wall, marks of chalk in A
+        u0, u1, z0, z1 = CS.chalk_board()
+        yw = CS.cottage_y(CS.WALL)
+        mesh.box((CS.cottage_x(0.5 * (u0 + u1)), yw + 0.03, 0.5 * (z0 + z1)), (u1 - u0, 0.06, z1 - z0), 0, (0.2, 0.22, 0.22))
+        if moment == 'A':
+            for k in range(6):
+                mesh.box((CS.cottage_x(u0 + 0.3 + 0.22 * k), yw + 0.07, z0 + 0.25 + 0.12 * (k % 3)), (0.12, 0.02, 0.08), 0, (0.92, 0.9, 0.84))
     with mesh.part('glass', False):
-        for u in (-1.5, 1.5):
-            p = f.pt(u, 0.38)
-            mesh.quad((p[0] - 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 1.0), (p[0] + 0.4, p[1], z0 + 2.1), (p[0] - 0.4, p[1], z0 + 2.1), P['glass'], 0, 0.2, 0.3)
-
-
-def static(mesh, t, blds, moment):
-    """The cottage room, the cellar of the bell stair, and what stands round them."""
-    cot = next(b for b in blds if b['kind'] == 'cottage')
-    cottage(mesh, cot, moment, np.random.default_rng(51))
-    cellar(mesh, moment)
+        yy = CS.cottage_y(0.0) - 0.02
+        for u, w, z0, z1 in CS.cottage_windows():
+            mesh.quad((CS.cottage_x(u - w / 2), yy, z0), (CS.cottage_x(u + w / 2), yy, z0), (CS.cottage_x(u + w / 2), yy, z1), (CS.cottage_x(u - w / 2), yy, z1), P['glass'], 0, 0.2, 0.3)
 
 
 def child_things(t, blds):
