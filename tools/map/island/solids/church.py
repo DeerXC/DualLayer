@@ -14,6 +14,7 @@ TH = C["wall"]
 DA, DB, DH = spec.CHURCH_DOOR
 P = spec.PORCH
 PORCH_FOOT = spec.CHURCH_Z                                  # the porch's piers stand on the square's paving
+DOOR_LAMP = (X1 - TH - 0.25, DB + 0.35, 1.6)                # B: the lamp by the door, on its hook inside the east wall: x, y and its foot over the floor
 
 
 def nave_walls(zbot, pad, eave):

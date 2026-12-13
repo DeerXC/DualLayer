@@ -245,12 +245,12 @@ def nave_inside(b, Mm, moment, rng):
                 swag(b, Mm, (xa, y, PAD + 2.1), (xb, y, PAD + 2.1), 0.45, rng)
         swag(b, Mm, (X1 - TH - 0.08, CH.DA - 0.3, PAD + CH.DH + 0.5), (X1 - TH - 0.08, CH.DB + 0.3, PAD + CH.DH + 0.5), 0.35, rng)
     else:                                                                      # the lamp by the door, on a hook in the wall inside
-        lx, ly = X1 - TH - 0.25, CH.DB + 0.35
-        b.tube(Mm["iron"], (X1 - TH, ly, PAD + 2.2), (lx, ly, PAD + 2.2), 0.015, n=4)
-        b.tube(Mm["iron"], (lx, ly, PAD + 2.2), (lx, ly, PAD + 1.95), 0.012, n=4)
-        b.box(Mm["iron"], lx - 0.1, lx + 0.1, ly - 0.1, ly + 0.1, PAD + 1.6, PAD + 1.63)
-        b.box(Mm["lit"], lx - 0.08, lx + 0.08, ly - 0.08, ly + 0.08, PAD + 1.63, PAD + 1.9)
-        b.box(Mm["iron"], lx - 0.1, lx + 0.1, ly - 0.1, ly + 0.1, PAD + 1.9, PAD + 1.95)
+        lx, ly, lz = CH.DOOR_LAMP                                              # where the plan lights it (parts/church.py)
+        b.tube(Mm["iron"], (X1 - TH, ly, PAD + lz + 0.6), (lx, ly, PAD + lz + 0.6), 0.015, n=4)
+        b.tube(Mm["iron"], (lx, ly, PAD + lz + 0.6), (lx, ly, PAD + lz + 0.35), 0.012, n=4)
+        b.box(Mm["iron"], lx - 0.1, lx + 0.1, ly - 0.1, ly + 0.1, PAD + lz, PAD + lz + 0.03)
+        b.box(Mm["lit"], lx - 0.08, lx + 0.08, ly - 0.08, ly + 0.08, PAD + lz + 0.03, PAD + lz + 0.3)
+        b.box(Mm["iron"], lx - 0.1, lx + 0.1, ly - 0.1, ly + 0.1, PAD + lz + 0.3, PAD + lz + 0.35)
 
 
 def swag(b, Mm, a, c, sag, rng, n=8):

@@ -104,7 +104,8 @@ def church_things(t, blds):
     after = [(1, 'AB', 'rope', (wx + 0.05, wy, zw + 0.0), (0.2, 0.2, 0.2), 0.0, 'rope coil'), (1, 'AB', 'rope', (wx + 0.2, wy + 0.5, zw - 0.9), (0.07, 0.07, 0.9), 0.0, 'rope drop'),
              (1, 'AB', 'rope', (wx + 0.4, wy + 0.5, 24.62), (0.3, 0.3, 0.06), 0.0, 'rope coil')]
     after += [(1, 'B', 'lamp', (x, y, spec.CHURCH_FLOOR + 1.0), (0.06, 0.06, 0.12)) for x, y in nave]                      # B: the church kept: candles lit in the nave
-    after += [(1, 'B', 'lamp', (-38.6, 4.0, 24.6 + 3.0), (0.1, 0.1, 0.15))]                                   # ... and a lamp at its door
+    lx, ly, lz = CH.DOOR_LAMP
+    after += [(1, 'B', 'lamp', (lx, ly, spec.CHURCH_FLOOR + lz + 0.165), (0.1, 0.1, 0.15))]                   # ... and the lamp by its door, in the art's lantern (art/church/nave.py)
     out.append(dict(name='bell wheel', verb='give', handle=(wx + 0.6, wy, zw), item='bell rope', after='',
                     boxes=[(0, 'AB', 'wheel', (wx, wy, zw), (0.08, 0.5, 0.5), 0.0, 'wheel')] + [(1, 'AB', 'wheel', (wx, wy, zw), (0.08, 0.5, 0.5), 0.0, 'wheel')] + after,
                     text='THE ROPE IS TIED TO THE GOLD WHEEL. THE BELL CAN RING.|THE GOLD WHEEL WANTS A ROPE.'))
