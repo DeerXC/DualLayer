@@ -12,8 +12,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "harbour"))                 # the ki
 sys.path.insert(0, HERE)
 sys.path.append(os.path.join(HERE, "..", "..", "tools", "map"))         # island.spec and island.solids (last: tools/map has a plan of its own)
 import nave                 # noqa: E402
+import tower                # noqa: E402
 
-PIECES = ("church", "porch")
+PIECES = ("church", "porch", "tower", "belfry")
 
 
 def build_art():
@@ -28,3 +29,5 @@ def build_art():
                 ob["piece"] = name
     piece("church", nave.build_church)
     piece("porch", nave.build_porch)
+    piece("tower", tower.build_tower)
+    piece("belfry", tower.build_belfry)

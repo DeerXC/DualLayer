@@ -156,7 +156,11 @@ def objects(t, blds, moment, sh):
             church.porch(m, moment)
     else:
         church.porch(m, moment)
-    church.church_static(m, t, blds, moment)
+    if 'belfry' in art_replaces('pieces'):
+        with m.collider():
+            church.church_static(m, t, blds, moment)
+    else:
+        church.church_static(m, t, blds, moment)
     underground.tunnel(m, t, moment)
     underground.crypt(m, t, moment)
     shed = tagged['shed1']

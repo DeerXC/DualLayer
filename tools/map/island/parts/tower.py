@@ -8,7 +8,8 @@ import numpy as np
 
 from .. import spec
 from ..mesh import P
-from .blocks import slab, tone
+from ..solids import tower as TS
+from .blocks import emit_block, slab, tone
 
 STONE = tuple(np.array(P['stone']) * 0.95)
 WOOD = tuple(np.array(P['wood']) * 0.75)
@@ -34,30 +35,10 @@ def landing_z(k):
 
 
 def tower_shell(mesh, b, zbot, eave, col):
-    """The walls of the tower: a door on the south face, and in the belfry two openings in each face. Solid."""
-    cx, cy = b['c']
-    w = b['w']; th = spec.TOWER['wall']
-    z_open0, z_open1 = spec.TOWER['belfry']
-    d0, d1 = spec.TOWER['door']
-    zd = 24.6 + spec.TOWER['door_h']
+    """The walls of the tower (island/solids/tower.py): a door on the south face, and in the belfry two openings in each face. Solid."""
     with mesh.part('plaster'):
-        def seg(x0, x1, y0, y1, z0, z1):
-            if x1 - x0 > 0.02 and y1 - y0 > 0.02 and z1 - z0 > 0.02:
-                mesh.box((0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)), (x1 - x0, y1 - y0, z1 - z0), 0.0, col)
-        xa, xb, ya, yb = cx - w / 2, cx + w / 2, cy - w / 2, cy + w / 2
-        # the south face: a door, and above it the wall up to the belfry
-        seg(xa, d0, ya, ya + th, zbot, z_open0); seg(d1, xb, ya, ya + th, zbot, z_open0); seg(d0, d1, ya, ya + th, zd, z_open0)
-        # the other three faces: whole up to the belfry
-        seg(xa, xb, yb - th, yb, zbot, z_open0)
-        seg(xa, xa + th, ya + th, yb - th, zbot, z_open0); seg(xb - th, xb, ya + th, yb - th, zbot, z_open0)
-        # the belfry: piers at the corners and between two openings of 1.2 m on each face, a band over them
-        piers = [(-w / 2, -w / 2 + 1.0), (-0.3, 0.3), (w / 2 - 1.0, w / 2)]
-        for (u0, u1) in piers:
-            seg(cx + u0, cx + u1, ya, ya + th, z_open0, z_open1); seg(cx + u0, cx + u1, yb - th, yb, z_open0, z_open1)
-            seg(xa, xa + th, cy + u0, cy + u1, z_open0, z_open1); seg(xb - th, xb, cy + u0, cy + u1, z_open0, z_open1)
-        seg(xa, xb, ya, ya + th, z_open1, eave); seg(xa, xb, yb - th, yb, z_open1, eave)
-        seg(xa, xa + th, ya + th, yb - th, z_open1, eave); seg(xb - th, xb, ya + th, yb - th, z_open1, eave)
-        seg(xa + th, xb - th, ya + th, yb - th, eave - 0.45, eave)                                  # the ceiling of the belfry, under the spire
+        for bl in TS.tower_walls(zbot, eave):
+            emit_block(mesh, bl, col)
 
 
 def stair(mesh, b):

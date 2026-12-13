@@ -55,7 +55,8 @@ def porch(mesh, moment):
 
 
 def church_static(mesh, t, blds, moment):
-    """Inside the bell tower: its floor, its stair, its belfry and its bell (parts/tower.py)."""
+    """Inside the bell tower: its floor, its stair, its belfry and its bell (parts/tower.py). Under the hand-made art (spec.ART church pieces
+    'belfry') it is the art's collider."""
     b = next(x for x in blds if x['kind'] == 'tower')
     tower.floor(mesh, b)
     tower.stair(mesh, b)
