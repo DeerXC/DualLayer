@@ -28,6 +28,7 @@ import plan                 # noqa: E402
 import hall                 # noqa: E402
 import ground               # noqa: E402
 import props                # noqa: E402
+import terrain              # noqa: E402
 from island import spec     # noqa: E402
 
 REVEAL = 0.22                      # how far a window lies back in the wall (the harbour's)
@@ -255,7 +256,7 @@ def build_fallen_b():
     b.objects("fallen_B", moment="B")
 
 
-PIECES = tuple(house.tag for house in HOUSES) + ("hall", "fallen", "square", "orchard", "stalls", "grass")
+PIECES = tuple(house.tag for house in HOUSES) + ("hall", "fallen", "square", "orchard", "stalls", "grass", "ground", "rock")
 
 
 def build_art():
@@ -276,3 +277,5 @@ def build_art():
     piece("orchard", ground.build_orchard)
     piece("stalls", props.build_stalls)
     piece("grass", props.build_grass)
+    piece("ground", terrain.build_ground)
+    piece("rock", terrain.build_rock)
