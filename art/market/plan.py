@@ -20,3 +20,7 @@ FALLEN = dict(way="m_ruin", front=(-1.23, -4.407), turn=-1.65669, w=3.961, d=2.6
 
 # the market hall (landmarks.market_hall): the height of the hall lane where its outside stair meets it (the stair runs from the upper floor up to it)
 HALL_LANE_Z = 17.194
+
+# the fair's stalls on the market square in A (fair.square_stalls): the middle of each counter (x, y); the counter is 2.2 m along x, 1.2 m deep and
+# 1.1 m high on the square's floor, its front to the south (the generator's counter stays as the collider)
+STALLS = ((5.5, -5.0), (19.1, -8.2), (19.1, -5.0), (22.5, -5.0))
