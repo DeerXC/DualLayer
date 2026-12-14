@@ -6,8 +6,8 @@ piece to three rules:
              wall that only the collider has hangs in the air for the eye. Two pieces that hold only each other are both in the air (a rule that asks each
              piece for one neighbour lets a line and its flags pass together). And a loose thing of wood, cloth or leaves does not stand on the roof of a house.
     hangs    a line (a rope, a wire, a row of flags) is held at both ends, and clears the heads on a way under it.
-    steps    a flight is straight, or turns only where it is level; its risers and goings are equal and within what a foot takes; its treads are as wide
-             from the first to the last and lie in no house.
+    steps    the risers of a flight are equal and its goings within what a foot takes; on a curve its treads meet edge to edge and keep a foot's hold at
+             their narrow side; they are as wide from the first to the last and lie in no house.
 `python tools/dlmap.py sense` prints the findings by rule; `python tools/dlmap.py check` fails on a finding of a rule of GATE.
 """
 import math
@@ -17,7 +17,6 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from shapely.geometry import Point
-from shapely.ops import unary_union
 from shapely import contains_xy
 
 from . import terrain as T
@@ -33,13 +32,12 @@ RULES = dict(
     light=('cloth', 'iron', 'rope', 'lit', 'net'),          # the roles a line is made of
     small=4.0,                   # a loose thing is no larger than this across
     roof=0.3,                    # on a roof: this far under the eave of the house it stands over, or higher
-    riser=(0.15, 0.19), going=(0.26, 0.40),                # what a foot takes
+    riser=(0.15, 0.19), going=(0.20, 0.65),                # what a foot takes (out of doors a long tread is a pace and a step, a mule path's; a short one is cut in a cliff)
+    landing=0.8, inner=0.15,     # a tread longer than `landing` is one; on a curve a tread keeps `inner` at its narrow side
     even=0.01,                   # risers and goings of one flight differ by no more than this
-    turn=2.0,                    # a tread turned more than this from the one before it is a winder
-    level=0.03,                  # a landing rises no more than this a metre
 )
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, ART = 0, 1, 2, 3, 4, 5      # the kinds of the town file's polygons, and the art's meshes
-GATE = ('air', 'line')                                                # the kinds of finding that fail the check (the others are open work: build/art/refit)
+GATE = ('air', 'line', 'steps')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
 
 
 def town_triangles(town, moment):
@@ -287,50 +285,39 @@ def hung_lines(tw, ways):
     return out
 
 
-def flights(t, blds, plan):
-    """Rule `steps`: for every flight of the plan (edges.plan_stairs_walls) what breaks the rule, as (way, findings); the numbers are those the treads are
-    drawn with (blocks.stair_dressing)."""
+def flights(t, blds, plan, drawn_by_art=()):
+    """Rule `steps`: for every flight of the plan that the generator draws (edges.plan_stairs_walls; `drawn_by_art`: the ways whose flight is a piece of
+    art, judged in its pictures) what breaks the rule, as (way, treads, length, rise, findings). It measures the treads that are drawn (blocks.flight_treads)."""
+    from .parts import blocks
     r = RULES
-    foot = unary_union([b['poly'] for b in blds])
     out = []
     for item in plan:
-        if item[0] != 'flight':
+        if item[0] != 'flight' or item[1] in drawn_by_art:
             continue
         _, wid, p, z, width, clip = item
-        d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
-        rise = abs(float(z[-1] - z[0]))
-        n = max(2, int(round(rise / 0.17)))
-        edge = np.linspace(0.0, d[-1], n + 1)
-        mid = 0.5 * (edge[:-1] + edge[1:])
-        seg = np.clip(np.searchsorted(d, mid), 1, len(p) - 1)
-        u = p[seg] - p[seg - 1]
-        head = np.degrees(np.arctan2(u[:, 1], u[:, 0]))
-        turn = np.abs((np.diff(head) + 180) % 360 - 180)
-        cx, cy = np.interp(mid, d, p[:, 0]), np.interp(mid, d, p[:, 1])
-        top = np.array([float(T.height_at(t['Hc'], x, y)) for x, y in zip(cx, cy)])
-        risers = np.abs(np.diff(top))
-        slope = np.abs(np.gradient(np.interp(mid, d, z), mid))
-        wide = np.array([sum(min(c, width / 2) for c in clip[min(i, len(clip) - 1)]) for i in seg])
-        going = d[-1] / n
+        tr = blocks.flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip)
+        a0, b0, a1, b1 = (np.array([x[k] for x in tr]) for k in range(4))
+        top = np.array([x[4] for x in tr])
+        mid = np.linalg.norm((a1 + b1) / 2 - (a0 + b0) / 2, axis=1)           # the going on the line, and at the two sides
+        side = np.minimum(np.linalg.norm(a1 - a0, axis=1), np.linalg.norm(b1 - b0, axis=1))
+        risers = np.diff(top)
+        steps = mid[mid < r['landing']]                                       # (a tread longer than that is a landing)
         found = []
-        winders = int(((turn > r['turn']) & (slope[1:] > r['level'])).sum())
-        if winders:
-            found.append('%d of %d treads turn on the climb (%.0f degrees in all, %.0f at most)' % (winders, n, turn.sum(), turn.max()))
-        if not r['going'][0] <= going <= r['going'][1]:
-            found.append('going %.2f m' % going)
+        if len(steps) and not (r['going'][0] <= steps.min() and steps.max() <= r['going'][1]):
+            found.append('goings %.2f to %.2f m' % (steps.min(), steps.max()))
+        if side.min() < r['inner']:
+            found.append('%d treads narrower than %.2f m at a side (the least %.2f)' % (int((side < r['inner']).sum()), r['inner'], side.min()))
         if len(risers) and (risers.max() - risers.min() > r['even'] or not r['riser'][0] <= np.median(risers) <= r['riser'][1]):
             found.append('risers %.2f to %.2f m (median %.2f)' % (risers.min(), risers.max(), np.median(risers)))
+        wide = np.linalg.norm(a0 - b0, axis=1)
         if wide.max() - wide.min() > 0.05:
             found.append('treads %.1f to %.1f m wide' % (wide.min(), wide.max()))
-        nrm = np.stack([-u[:, 1], u[:, 0]], 1) / np.maximum(np.linalg.norm(u, axis=1), 1e-9)[:, None]
-        inside = 0
-        for i in range(n):
-            left, right = (min(c, width / 2) for c in clip[min(int(seg[i]), len(clip) - 1)])
-            c = np.array([cx[i], cy[i]])
-            inside += bool(contains_xy(foot, *(c + nrm[i] * (left - 0.05))) or contains_xy(foot, *(c - nrm[i] * (right - 0.05))))
+        c = (a0 + b0 + a1 + b1) / 4
+        inside = sum(bool(contains_xy(b['poly'], *(c[k] + (q[k] - c[k]) * 0.95))) for k in range(len(tr)) for q in (a0, b0, a1, b1)
+                     for b in blds if b['eave'] > top[k] + 0.05)             # (a stair over a roof is on the house, not in it)
         if inside:
-            found.append('%d treads reach into a house' % inside)
-        out.append((wid, n, float(d[-1]), rise, found))
+            found.append('%d corners of treads reach into a house' % inside)
+        out.append((wid, len(tr), float(sum(mid)), float(top[-1] - top[0] + risers.mean() if len(risers) else 0.0), found))
     return out
 
 
@@ -341,7 +328,7 @@ def named(x, y, finds, reach=3.0):
     return ('%s, %s' % (best.id, best.district)) if d <= reach else best.district
 
 
-def findings(town, t, blds, plan, sea):
+def findings(town, t, blds, plan, sea, drawn_by_art=()):
     """The findings of the three rules in both moments, as lines of text, and their number by kind ('air', 'roof', 'line', 'steps')."""
     out, count = [], dict(air=0, roof=0, line=0, steps=0)
     for moment in 'AB':
@@ -363,7 +350,7 @@ def findings(town, t, blds, plan, sea):
             out.append('    %7.1f %7.1f %6.1f  %4.1f m long%s%s  (%s)' % (x, y, z, length, ', free at ' + ' and '.join(str(tuple(float(v) for v in f)) for f in free) if free else '',
                                                                        ', %.2f m over a way' % head if head is not None and head < tw.rules['line']['head'] else '', named(x, y, t['finds'])))
         count['air'] += len(air); count['roof'] += len(roof); count['line'] += len(bad)
-    fl = flights(t, blds, plan)
+    fl = flights(t, blds, plan, drawn_by_art)
     bad = [f for f in fl if f[4]]
     out.append('steps: %d flights, %d that break the rule' % (len(fl), len(bad)))
     for wid, n, length, rise, found in bad:

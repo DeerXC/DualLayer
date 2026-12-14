@@ -15,6 +15,10 @@ QUAY_DEPTH = 6.7                          # metres from the face back to the qua
 # fall to the sea lie under the coping and behind its stone, not as a saw-tooth dip inland of it; `gap` where no coping is (the pier, the slipway: spec.QUAY_STONE gaps)
 QUAY_LEVEL = dict(out=0.55, gap=0.25, x=(-24.0, 45.5), inland=7.0)    # ... and level from x to x (past the front's ends) and `inland` m back from the face
 # the foot of a stair that rises from the quay (`ways`): the quay is raised under it `side` m to each side of the stair and from `back` m before its first point
+# UNITS: metres: a flight as it is drawn (parts/blocks.py flight_treads): the riser it aims at (the rise is divided into whole risers nearest to it), the tread's top
+# over the ramp, the step the ground is read at along the line, the length the line's direction is taken over at a tread's edge, the going a tread keeps
+# at its narrow side on a curve, and how often the turn is spread to its neighbours at most to keep it
+STAIR = dict(riser=0.17, lift=0.02, sample=0.05, smooth=1.2, hold=0.2, passes=400, even=1.0, round=2.0, least=1.2, narrow=0.1)   # (`even`: the length the ground's pitch is evened over; `round`: the length a corner of the way's line is rounded over for the treads; `least`: the width a flight keeps on its sharpest turn, tried in steps of `narrow` a side)
 QUAY_STAIR_FOOT = dict(ways=('seastair', 'passage_w'), side=0.6, back=0.1)
 COAST = [(48, -31), (54, -29), (58, -25), (60, -18), (55, -12), (56, -6), (62, -2), (65, 6), (63, 16), (57, 26), (48, 34), (38, 41), (26, 47), (12, 52),
          (0, 54), (-12, 53), (-24, 49), (-38, 42), (-50, 32), (-60, 20), (-67, 8), (-70, -2), (-66, -12), (-58, -18), (-48, -22), (-38, -26), (-30, -29)]

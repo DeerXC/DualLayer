@@ -123,6 +123,7 @@ def plan_stairs_walls(t, blds):
             if sum(reach) < 1.4:                                                   # a stair that the houses would leave less than 1.4 m wide is not narrowed: a body is 0.7 m across, and the cheeks stand outside the clear way
                 reach = [half, half]
             clip.append(tuple(reach))
+        clip = [tuple(min(c[k] for c in clip) for k in (0, 1))] * len(clip)          # one width for the flight, its least: the treads and the cheeks keep one line
         out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip))
         s_ = 1.5      # cheek walls: they stop 1.5 m short of each end, where the ways that join the stair meet it
         while s_ < d[-1] - 1.5 and w['w'] >= 1.8:      # (a stair narrower than 1.8 m has none: two walls would leave a body no room beside the turns of a path)
@@ -248,7 +249,7 @@ def emit_stairs_walls(mesh, plan, H, skip=()):
             if wid in skip:
                 continue
             with mesh.part('stone', False):
-                stair_dressing(mesh, p, z, width, lambda x, y: T.height_at(H, x, y), col=stone, topcol=tread, clip=lambda i, clip=clip: clip[min(i, len(clip) - 1)])
+                stair_dressing(mesh, p, z, width, lambda x, y: T.surface(H, x, y), col=stone, topcol=tread, clip=clip)
             continue
         if item[0] == 'stone':                                                     # a path of the hills: dry stones, the kerb solid, the loose ones drawn only
             _, at, r, seed, solid = item

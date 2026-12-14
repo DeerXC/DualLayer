@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from .. import spec
+from .. import land as L, spec
 from ..mesh import P
 
 
@@ -152,42 +152,71 @@ def prism_along(mesh, p, z, l0, l1, zb, zt, col, topcol=None, k=0.8, caps=True, 
             q = ((*a, z[i] + zb), (*b, z[i] + zb), (*b, z[i] + zt), (*a, z[i] + zt))
             mesh.quad(*(q if sg > 0 else q[::-1]), col, 0, k)
 
-def stair_dressing(mesh, p, z, width, ground, riser=0.17, run=0.32, col=None, topcol=None, clip=None):
-    """The look of a flight of stairs over the ramp that the body walks (a body of 0.7 m cannot climb treads 0.3 m deep: it stands on the ground, which is a ramp, and the treads are drawn on it).
+def flight_treads(p, z, width, ground, clip=None):
+    """The treads of a flight along the line `p` (heights `z` at its ends), as (a0, b0, a1, b1, top, below) each: the corners of its lower edge (left,
+    right) and of its upper edge, the height of its top and of the tread before it. land.STAIR holds the numbers.
 
-    One mesh for the whole flight, not a box for each tread: the sawtooth section laid on the ground (`ground(x, y)` is the height of the ramp there), each tread level and 0.02 m over the ramp at
-    its middle, each riser from the one before; narrowed where `clip(i)` says that a house is near, so that nothing of it is inside a wall or covers a window. The body never touches it (it is
-    drawn, not solid): its top is the ramp's height to the millimetre, so that the feet are on the treads that are seen.
-    """
-    p = np.asarray(p, float); z = np.asarray(z, float)
+    The body walks the ground, a ramp (a body of 0.7 m cannot climb treads 0.3 m deep); the treads are drawn on it. Their edges are where the ground along
+    the line crosses a whole number of risers, so every riser is the same and a level stretch is one long tread, a landing. Each edge is square to the line
+    where it crosses it (the line's direction over `smooth` m), and two neighbours share it: on a curve the treads are wedges that meet, not rectangles
+    that gap and overlap. One width for the flight: `clip` (left, right for each point of p) at its least. Until 2026-12-14 a tread took its height from
+    the nearest cell of the ground (risers from 0 to 0.65 m in one flight), its width from the point of the line beside it, and its two edges from one
+    direction."""
+    S = L.STAIR
+    p = np.asarray(p, float)
+    if z[-1] < z[0]:                                                          # from the foot up, whichever way the line was drawn
+        p, clip = p[::-1], [(r, l) for l, r in clip[::-1]] if clip else None
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
-    z0, z1 = float(z[0]), float(z[-1])
-    rise = abs(z1 - z0)
-    n = max(2, int(round(rise / riser)))
-    sgn = 1.0 if z1 >= z0 else -1.0
+    fine = np.linspace(0.0, d[-1], max(2, int(d[-1] / S['sample']) + 1))       # the line the treads follow: the way's, its corners rounded over `round` m
+    k = max(1, int(S['round'] / S['sample'] / 2))                             # (a hairpin drawn as a point gave treads that turned on the spot)
+    box = np.ones(2 * k + 1) / (2 * k + 1)
+    p = np.stack([np.convolve(np.pad(np.interp(fine, d, p[:, c]), k, mode='reflect', reflect_type='odd'), box, mode='valid') for c in (0, 1)], 1)
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    at = lambda s: np.array([np.interp(s, d, p[:, 0]), np.interp(s, d, p[:, 1])])
+    s_ = np.linspace(0.0, d[-1], max(2, int(d[-1] / S['sample']) + 1))
+    up = np.array([float(ground(*at(s))) for s in s_])
+    k = max(1, int(S['even'] / S['sample'] / 2))                              # the pitch evened over `even` m, as a mason sets a flight on rough ground
+    up = np.convolve(np.pad(up, k, mode='reflect', reflect_type='odd'), np.ones(2 * k + 1) / (2 * k + 1), mode='valid')
+    up = np.maximum.accumulate(up - up[0]) + 1e-6 * s_                        # the climb along the line, never falling back
+    n = max(2, int(round(up[-1] / S['riser'])))
+    rr = up[-1] / n
+    edge = np.interp(np.arange(n + 1) * rr, up, s_)
+    left, right = (min(width / 2, min(c[k] for c in clip)) for k in (0, 1)) if clip else (width / 2, width / 2)
+    head = []
+    for s in edge:
+        u = at(min(s + S['smooth'] / 2, d[-1])) - at(max(s - S['smooth'] / 2, 0.0))
+        head.append(math.atan2(u[1], u[0]))
+    raw = np.unwrap(head)
+    while True:                                                               # a turn sharper than the narrow side allows is spread over the treads beside
+        head = raw.copy()                                                     # it (`passes` times at most); where that is not enough the flight is narrower,
+        most = (np.diff(edge) - S['hold']) / max(left, right)                 # down to `least`: the turn from one edge to the next that leaves `hold` of the
+        for _ in range(S['passes']):                                          # going at the narrow side
+            if (np.abs(np.diff(head)) <= most + 1e-9).all():
+                break
+            head[1:-1] = (head[:-2] + 2 * head[1:-1] + head[2:]) / 4
+        if (np.abs(np.diff(head)) <= most + 1e-9).all() or max(left, right) <= S['least'] / 2:
+            break
+        left, right = (max(S['least'] / 2, v - S['narrow']) if v == max(left, right) else v for v in (left, right))
+    ends = []
+    for s, h in zip(edge, head):
+        nrm = np.array([-math.sin(h), math.cos(h)])
+        ends.append((at(s) + nrm * left, at(s) - nrm * right))
+    z0 = float(ground(*p[0]))
+    out = []
+    for k in range(n):
+        top = z0 + rr * (k + 0.5) + S['lift']                          # level with the ramp at the tread's middle
+        out.append((*ends[k], *ends[k + 1], top, top - rr))
+    return out
+
+
+def stair_dressing(mesh, p, z, width, ground, col=None, topcol=None, clip=None):
+    """The look of a flight of stairs over the ramp that the body walks: its treads (`flight_treads`), each level with its riser from the one before. Drawn, not
+    solid: the body never touches it, and stands on the ramp at the height of the tread it is seen on."""
     col = col or (0.62, 0.58, 0.52)
     topcol = topcol or tuple(np.clip(np.array(col) * 1.1, 0, 1))
-    s_edge = np.linspace(0.0, d[-1], n + 1)
-    rr = rise / n
-    for k in range(n):
-        s0, s1 = s_edge[k], s_edge[k + 1]
-        sm = 0.5 * (s0 + s1)
-        i = int(np.clip(np.searchsorted(d, sm), 1, len(p) - 1))
-        u = p[i] - p[i - 1]; u = u / max(np.linalg.norm(u), 1e-9)
-        nrm = np.array([-u[1], u[0]])
-        left, right = clip(i) if clip else (width / 2, width / 2)
-        left = min(left, width / 2); right = min(right, width / 2)
-        c0 = np.array([np.interp(s0, d, p[:, 0]), np.interp(s0, d, p[:, 1])]); c1 = np.array([np.interp(s1, d, p[:, 0]), np.interp(s1, d, p[:, 1])])
-        a0, b0 = c0 + nrm * left, c0 - nrm * right
-        a1, b1 = c1 + nrm * left, c1 - nrm * right
-        zm = float(ground(*(0.5 * (c0 + c1))))                                                     # the ramp at the middle of the step: the tread is on it
-        zt = zm + 0.02
-        zp = zt - sgn * rr                                                                          # the level before this tread
+    for a0, b0, a1, b1, zt, zp in flight_treads(p, z, width, ground, clip):
         mesh.quad((*a0, zt), (*a1, zt), (*b1, zt), (*b0, zt), topcol, 0, 0.8)                        # the tread
-        if sgn > 0:
-            mesh.quad((*a0, zp), (*b0, zp), (*b0, zt), (*a0, zt), col, 0, 0.8)                       # the riser
-        else:
-            mesh.quad((*b0, zt), (*a0, zt), (*a0, zp), (*b0, zp), col, 0, 0.8)
+        mesh.quad((*a0, zp), (*b0, zp), (*b0, zt), (*a0, zt), col, 0, 0.8)                           # the riser
 
 
 def emit_block(mesh, b, col):
