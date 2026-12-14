@@ -386,7 +386,7 @@ def build(M, reveal, frame_w):
                     state, box = "open", (name == "south" and z < PAD + 2.0)
                 else:
                     state, box = (None if (k + len(name)) % 4 == 0 else "shut"), False
-                kit.window(b, Mm, u, z, 1.0, h, reveal, 0.08, state, rng, box=box)
+                kit.window(b, Mm, u, z, 1.0, h, reveal, 0.08, state, rng, box=box, ajar=(state == "open"))   # A: the office is at work, its windows stand open
             spans = [(-half, gd[0]), (gd[1], half)] if name == "south" else [(-half, half)]
             for (a, c) in spans:
                 b.box(Mm["base"], a, c, -0.03, 0.0, z0 + 0.3, PAD + 0.9)

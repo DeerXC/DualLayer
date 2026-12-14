@@ -201,13 +201,25 @@ def wall_lamp(b, M, u, g):
 
 
 # ---------------------------------------------------------------------------------------------------- parts
-def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False):
+AJAR = (55.0, 95.0)   # degrees: how far a leaf of an open window is swung into its room, each leaf its own
+
+
+def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False):
     """A window (DESIGN 6.12): its glass at the back of the hole parted by a plain casing cross, a stone sill, a flat frame of the wall's tone (Mm["tone"], no
     cornice over it), and two louvred leaves of the house's one contrast of hue (Mm["trim"]; `state` 'open' folded back on the wall, 'shut' in the hole, or
-    None); a box of geraniums under it when `box`."""
-    b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
-    b.box(Mm["casing"], u - 0.025, u + 0.025, reveal - 0.06, reveal - 0.02, z, z + h)
-    b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.64, z + h * 0.64 + 0.045)
+    None); a box of geraniums under it when `box`. `ajar`: the window of a room that is entered stands open (the wall's hole must be cut through): its
+    two glazed leaves are swung into the room on their hinges, each by its own angle, and the hole is air."""
+    if ajar:
+        for side in (-1, 1):
+            leaf = Matrix.Translation((u + side * w / 2, reveal, z)) @ Matrix.Rotation(-side * math.radians(rng.uniform(*AJAR)), 4, "Z")
+            for (a0, a1, z0, z1, mat, thick) in ((0.0, w / 2, 0.0, h, "glass", 0.012), (0.0, w / 2, 0.0, 0.045, "casing", 0.035), (0.0, w / 2, h - 0.045, h, "casing", 0.035),
+                                                 (0.0, 0.045, 0.0, h, "casing", 0.035), (w / 2 - 0.045, w / 2, 0.0, h, "casing", 0.035),
+                                                 (0.0, w / 2, h * 0.64, h * 0.64 + 0.04, "casing", 0.035)):
+                b.cube(Mm[mat], leaf @ Matrix.Translation((-side * (a0 + a1) / 2, 0.0, (z0 + z1) / 2)), (a1 - a0, thick, z1 - z0))
+    else:
+        b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
+        b.box(Mm["casing"], u - 0.025, u + 0.025, reveal - 0.06, reveal - 0.02, z, z + h)
+        b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.64, z + h * 0.64 + 0.045)
     b.box(Mm["stone"], u - w / 2 - 0.09, u + w / 2 + 0.09, -0.08, reveal, z - 0.07, z)
     for (u0, u1, z0, z1) in ((u - w / 2 - frame, u - w / 2, z, z + h + frame), (u + w / 2, u + w / 2 + frame, z, z + h + frame), (u - w / 2, u + w / 2, z + h, z + h + frame)):
         b.box(Mm["tone"], u0, u1, -0.006, 0.0, z0, z1)
