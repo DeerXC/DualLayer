@@ -88,11 +88,12 @@ class Shared:
     stairm: np.ndarray
     plan: list          # stairs and walls (edges.plan_stairs_walls)
     homeless: dict = None   # the props that found no floor under them in a moment (scenes.dress): the checks hold it empty
+    room_lamps: dict = None  # the lamps that hang in the rooms in a moment (scenes.room_lamps): the town's lights are read from it
     marks: dict = None      # the named things made in each moment (Mesh.mark): what tools/map/moved.py compares between two builds
 
 
 def shared(t, blds):
-    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), {'A': [], 'B': []}, {'A': [], 'B': []})
+    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless={'A': [], 'B': []}, room_lamps={'A': [], 'B': []}, marks={'A': [], 'B': []})
 
 
 RUIN_B = dict(corner=ruins.corner_house_b, shed2=ruins.middle_shed_b, shed3=ruins.east_shed_b)     # spec.FALLEN_B: what each is in B
@@ -270,5 +271,7 @@ def objects(t, blds, moment, sh, art=None):
     sh.homeless[moment] = scenes.dress(m, t['finds'], moment, ground, walls, faces=faces)
     if moment == 'A':
         sh.homeless[moment] += fair.hung(m, faces, ground)                    # the fair's bunting and bulbs, on what is drawn
+    sh.room_lamps[moment], none = scenes.room_lamps(m, t['finds'], faces, moment)
+    sh.homeless[moment] += [n for n in none if moment == 'A']                # (in B a room may have lost its ceiling, and its lamp with it)
     sh.marks[moment] = m.marks
     return m.arrays()

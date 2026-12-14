@@ -757,6 +757,51 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40, faces=None):
     return homeless
 
 
+def room_lamps(mesh, finds, faces, moment):
+    """The lamps of the rooms (spec.ROOM_LAMPS) in a moment: each a chain from the ceiling drawn over its place (a ray up: island/drawn.py), an iron cage
+    and its glass, lit or dark. ((x, y, z of the light, lit) for each that hangs, the names of those with no ceiling). The rooms had no lamp of their own:
+    a room 5 to 18 m from the nearest light read as a box (the author's review, 2026-12-14)."""
+    R = spec.ROOM_LAMPS
+    by = {f.id: f for f in finds}
+    hung, none = [], []
+    for name, at, (dx, dy), lit in R['rooms']:
+        f = by[at]
+        x, y, floor = f.xy[0] + dx, f.xy[1] + dy, f.z
+        up = faces.first((x, y, floor + 1.0), (0.0, 0.0, 1.0), R['reach'])
+        if up is None:
+            none.append('%s lamp (no ceiling)' % name)
+            continue
+        top = floor + 1.0 + up
+        z = min(floor + R['hang'], top - R['drop'])
+        if z < floor + R['clear']:
+            none.append('%s lamp (the ceiling is too low)' % name)
+            continue
+        with mesh.part('iron', False):
+            mesh.box((x, y, (z + 0.3 + top) / 2), (0.025, 0.025, top - z - 0.3), 0.0, P['dark'])          # the chain, from the ceiling
+            mesh.box((x, y, z + 0.29), (0.2, 0.2, 0.03), 0.0, P['dark'])                                   # the cage: a cap, a foot, four bars
+            mesh.box((x, y, z + 0.01), (0.16, 0.16, 0.03), 0.0, P['dark'])
+            for sx, sy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+                mesh.box((x + sx * 0.075, y + sy * 0.075, z + 0.15), (0.02, 0.02, 0.27), 0.0, P['dark'])
+        if moment in lit:
+            glow(mesh, x - 0.06, y - 0.06, z + 0.04, 0.12)
+        else:
+            box(mesh, 'glass', x - 0.06, y - 0.06, z + 0.04, 0.12, 0.12, 0.2, (0.3, 0.32, 0.34), solid=False)
+        hung.append((x, y, z + 0.14, moment in lit))
+    return hung, none
+
+
+def room_lights(hung):
+    """The lights of the rooms' lamps as the town file has them, from what hangs in each moment (world.Shared.room_lamps): (x, y, z, range, intensity,
+    flicker, moments), one for each lamp that burns."""
+    R = spec.ROOM_LAMPS
+    lit = {}
+    for moment in 'AB':
+        for x, y, z, on in hung[moment]:
+            if on:
+                lit[(x, y, z)] = lit.get((x, y, z), '') + moment
+    return [(x, y, z, R['range'], R['intensity'], 0.08, m) for (x, y, z), m in lit.items()]
+
+
 def scene_lamps(finds, marks):
     """The lights of the scenes, as the town file has them: (x, y, z, range, intensity, flicker, moments); their colour is the palette's accent. A light is where its scene was
     put (`marks`, world.Shared.marks: the props as dress mounted them, in the first moment of the find), not at the place of the table: a candle on a wall is lit on that wall."""

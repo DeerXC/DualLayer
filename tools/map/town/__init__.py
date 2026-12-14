@@ -147,7 +147,7 @@ def make_town(record=None):
     out.add_triangles(V, moments, kinds, ids)
     fs = t["finds"]
     out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
-    out.lamps = [(x, z, y, r, accent("A" if m == "A" else "B"), i, f, MOMENT[m]) for (x, y, z, r, i, f, m) in q1.town_lamps() + scenes.scene_lamps(fs, sh.marks)]   # every lamp the warm accent of its moment (palette)
+    out.lamps = [(x, z, y, r, accent("A" if m == "A" else "B"), i, f, MOMENT[m]) for (x, y, z, r, i, f, m) in q1.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of its moment (palette)
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)

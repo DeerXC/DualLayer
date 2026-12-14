@@ -138,6 +138,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Lines and hooks on what is drawn:** a mount finds the drawn wall by a ray (the art's included), a line's free end gets a post, the fair's lines are data; the audit's `stands` and `hangs` rules gate `dlmap check` in place of the one-neighbour rule (2026-12-14, DESIGN 7.10, `tools/map/island/drawn.py`, `spec.HANG`, `spec.FAIR_LINES`)
 - **Stairs a mason could build:** equal risers from the ground's own climb, treads that share their edges round a curve, one width a flight; the audit's `steps` rule gates `dlmap check` (2026-12-14, DESIGN 7.10, `parts/blocks.py flight_treads`, `land.STAIR`)
 - **Roof terraces that read as floors, benches only on level ground:** tile joints on the two walked terraces, an overlook's bench where the ground is level; the audit's `roof` rule gated, all four gated with none open (2026-12-14, DESIGN 7.10, `art/harbour/second.py`, `spec.BENCH`)
+- **A lamp in every room that is entered:** five lamps on chains hung from the drawn ceiling, lit in A, dark in B but the sanctuary's (2026-12-14, DESIGN 7.13 note on rooms, `spec.ROOM_LAMPS`, `parts/scenes.py room_lamps`)
 - **Rock and ground that do not read as a model:** the rock's value from the foot of a face to its top, streaks, a damp foot and grass on its ledges; a slow drift over the ground, a shade at the foot of rock and walls, a dark edge to an earth way (2026-12-14, DESIGN 7.13, `shaders/ground.hlsli`, `parts/beds.py foot_to_top`)
 
 ## m1-models (done, 2026-11-17)
