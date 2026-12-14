@@ -144,14 +144,24 @@ def two_walls(x, y, walls, reach=6.0):
     return (sn[:4], sn2[:4]) if sn2 is not None else None
 
 
-def washing_line(mesh, x, y, z, moment, rng, ends=None, length=2.6, **_):
-    """A line of washing from wall to wall: a rope between two hooks on the two faces (`ends`), the cloths hung along it, sagging a little."""
+def line_end(mesh, end, h, floor_at):
+    """What holds one end of a line at height h: an iron hook on the face of its wall, or a wooden post from the floor under it (span_ends)."""
+    ex, ey, nx, ny, is_post = end
+    if is_post:
+        zf = floor_at(ex, ey)
+        post(mesh, 'wood', ex, ey, zf, h + 0.12 - zf, 0.045, tone(P['wood'], 0.8))
+    else:
+        on_wall(mesh, 'iron', ex, ey, h - 0.04, (nx, ny), 0.06, 0.1, 0.08, P['dark'])
+
+
+def washing_line(mesh, x, y, z, moment, rng, ends=None, floor_at=None, **_):
+    """A line of washing from wall to wall, or between posts where there is no wall (`ends`, span_ends): a rope, the cloths hung along it, sagging a little."""
     if ends is None:
         return
-    (ax_, ay_, nx1, ny1), (bx_, by_, nx2, ny2) = ends
-    h = z + 2.3
-    on_wall(mesh, 'iron', ax_, ay_, h - 0.04, (nx1, ny1), 0.06, 0.1, 0.08, P['dark'])
-    on_wall(mesh, 'iron', bx_, by_, h - 0.04, (nx2, ny2), 0.06, 0.1, 0.08, P['dark'])
+    (ax_, ay_, nx1, ny1, _p1), (bx_, by_, nx2, ny2, _p2) = ends
+    h = z + spec.HANG['at']['washing_line']
+    for end in ends:
+        line_end(mesh, end, h, floor_at)
     n = 12
     pts = []
     for k in range(n + 1):
@@ -167,18 +177,21 @@ def washing_line(mesh, x, y, z, moment, rng, ends=None, length=2.6, **_):
             mesh.quad((px - ux * 0.2, py - uy * 0.2, pz), (px + ux * 0.2, py + uy * 0.2, pz), (px + ux * 0.17, py + uy * 0.17, pz - 0.6), (px - ux * 0.17, py - uy * 0.17, pz - 0.6), cols[(k // 3) % 4])
 
 
-def nets_hung(mesh, x, y, z, moment, rng, ends=None, span=3.0, **_):
-    """Nets hung to dry from wall to wall across a lane: two curtains a body ducks under, each tied by a hook on each wall."""
+def nets_hung(mesh, x, y, z, moment, rng, ends=None, floor_at=None, **_):
+    """Nets hung to dry across a lane: two curtains a body ducks under, each tied to a hook on a wall or to a post where there is none (`ends`, span_ends)."""
     if ends is None:
         return
-    (ax_, ay_, nx1, ny1), (bx_, by_, nx2, ny2) = ends
-    h = z + 2.5
+    (ax_, ay_, nx1, ny1, p1), (bx_, by_, nx2, ny2, p2) = ends
+    h = z + spec.HANG['at']['nets_hung']
+    ux, uy = bx_ - ax_, by_ - ay_
+    d = max(math.hypot(ux, uy), 1e-9)
+    sx, sy = -uy / d, ux / d                                           # across the line: the second curtain hangs 0.9 m beside the first
     for k in range(2):
         off = 0.9 * k
-        ax2, ay2 = ax_ - ny1 * off, ay_ + nx1 * off                 # along the wall
-        bx2, by2 = bx_ + ny2 * off, by_ - nx2 * off
-        on_wall(mesh, 'iron', ax2, ay2, h - 0.04, (nx1, ny1), 0.06, 0.1, 0.08, P['dark'])
-        on_wall(mesh, 'iron', bx2, by2, h - 0.04, (nx2, ny2), 0.06, 0.1, 0.08, P['dark'])
+        ax2, ay2 = ax_ + sx * off, ay_ + sy * off
+        bx2, by2 = bx_ + sx * off, by_ + sy * off
+        line_end(mesh, (ax2, ay2, nx1, ny1, p1), h, floor_at)
+        line_end(mesh, (bx2, by2, nx2, ny2, p2), h, floor_at)
         with mesh.part('cloth', False):
             mesh.quad((ax2 + nx1 * 0.1, ay2 + ny1 * 0.1, h), (bx2 + nx2 * 0.1, by2 + ny2 * 0.1, h), (bx2 + nx2 * 0.1, by2 + ny2 * 0.1, h - 0.65), (ax2 + nx1 * 0.1, ay2 + ny1 * 0.1, h - 0.65), (0.58, 0.52, 0.42))
 
@@ -459,8 +472,13 @@ def on_wall(mesh, role, x, y, z, nrm, w, d, h, col, solid=False, e=0.0):
         mesh.box((cx, cy, z + h / 2), (w, d, h), ang, col, e=e)
 
 
-def shrine(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
-    """A niche with a candle in a wall: a stone frame on the face of the wall, 0.7 m wide and 0.9 m high from 0.9 m over the floor, a dark recess in it, and the candle."""
+def shrine(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), pier=False, **_):
+    """A niche with a candle in a wall: a stone frame on the face of the wall, 0.7 m wide and 0.9 m high from 0.9 m over the floor, a dark recess in it, and the candle.
+    `pier`: no wall there is as high as it (dress): it is a wayside shrine on a stone pier of its own from the floor, under a small cap."""
+    if pier:
+        on_wall(mesh, 'stone', x, y, z, facing, 0.8, 0.3, 1.86, tone(P['stone'], 0.82), solid=True)
+        on_wall(mesh, 'stone', x - facing[0] * 0.05, y - facing[1] * 0.05, z + 1.86, facing, 0.94, 0.52, 0.1, tone(P['stone'], 0.95))
+        x, y = x + facing[0] * 0.3, y + facing[1] * 0.3
     on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.7, 0.14, 0.9, tone(P['stone'], 0.9))
     on_wall(mesh, 'plaster', x + facing[0] * 0.14, y + facing[1] * 0.14, z + 1.1, facing, 0.4, 0.04, 0.4, (0.2, 0.18, 0.2))
     glow(mesh, x + facing[0] * 0.2, y + facing[1] * 0.2, z + 1.15, 0.1, (1.0, 0.72, 0.4))
@@ -590,13 +608,19 @@ def chair(mesh, x, y, z, moment, rng, **_):
             box(mesh, 'wood', x + sx, y + sy, z, 0.05, 0.05, 0.4, tone(P['wood'], 0.8), solid=False)
 
 
-def candles(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), **_):
-    """Candles burned down to their dishes, in a row on a ledge on a wall (a stone ledge on the face, 0.15 m deep; the lights of the nave are the thing `bell wheel`)."""
+def candles(mesh, x, y, z, moment, rng, facing=(0.0, -1.0), pier=False, **_):
+    """Candles burned down to their dishes, in a row on a ledge on a wall (a stone ledge on the face, 0.15 m deep; the lights of the nave are the thing `bell wheel`).
+    `pier`: no wall there is as high as the ledge (dress): 'floor', the ledge is the top of a low stone bench from the floor; 'top', their floor is the top of
+    a wall: they stand on it."""
     ax, ay = -facing[1], facing[0]
-    on_wall(mesh, 'stone', x + ax * 0.7, y + ay * 0.7, z + 0.85, facing, 1.8, 0.2, 0.05, tone(P['stone'], 0.9))
+    up = 0.0 if pier == 'top' else 0.9                                  # on the top of a wall they stand on its stone, with no ledge
+    if pier == 'floor':
+        on_wall(mesh, 'stone', x + ax * 0.7, y + ay * 0.7, z, facing, 1.7, 0.18, 0.85, tone(P['stone'], 0.8))
+    if pier != 'top':
+        on_wall(mesh, 'stone', x + ax * 0.7, y + ay * 0.7, z + 0.85, facing, 1.8, 0.2, 0.05, tone(P['stone'], 0.9))
     for k in range(5):
         u = 0.35 * k
-        on_wall(mesh, 'plaster', x + ax * u, y + ay * u, z + 0.9, facing, 0.1, 0.1, 0.1 + 0.03 * (k % 3), (0.9, 0.88, 0.8))
+        on_wall(mesh, 'plaster', x + ax * u, y + ay * u, z + up, facing, 0.1, 0.1, 0.1 + 0.03 * (k % 3), (0.9, 0.88, 0.8))
 
 
 def coffins(mesh, x, y, z, moment, rng, **_):
@@ -623,6 +647,7 @@ LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.0, 6.0, 7.0), lamp_stand=(1.
 #   SPAN   hangs between two walls: washing, nets, a rope of lanterns: both ends are put on the faces of the two nearest walls on either side of the place, within 6 m
 #   FLOAT  lies on the water of the harbour (spec.WATER_Z): a boat
 STAND, WALL, SPAN, FLOAT = 'stand', 'wall', 'span', 'float'
+PIER = ('shrine', 'candles')       # what stands on a stone pier of its own where no wall is as high as it: a wayside shrine, a ledge of candles
 MOUNT = dict(shrine=WALL, sign=WALL, hooks_row=WALL, tally=WALL, candles=WALL, washing_line=SPAN, nets_hung=SPAN, skiff=FLOAT)
 
 
@@ -653,13 +678,33 @@ def snap_to_wall(x, y, walls, reach=1.5):
     return float(q.x), float(q.y), float(nrm[0]), float(nrm[1]), float(d)
 
 
+def span_ends(x, y, plan_ends, drawn, length):
+    """The two ends of a line hung at (x, y): each (x, y, nx, ny, post). An end is the drawn face of the wall the plan gives it (`drawn(end)`, None where
+    nothing is drawn at the line's height: a parapet, a wall the art draws elsewhere); an end without one is a post, and so is an end that the plan
+    puts farther than the line is long. With one wall the post stands `length` from it, across the way; with none two posts stand `length` apart about the place."""
+    a, b = plan_ends if plan_ends is not None else (None, None)
+    if a is not None and b is not None and math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5:
+        b = None                                                             # (the same wall twice: the plan found none across)
+    fa, fb = a and drawn(a), b and drawn(b)
+    if fa and fb and math.hypot(fa[0] - fb[0], fa[1] - fb[1]) <= 2.5 * length:
+        return (fa + (False,), fb + (False,))
+    one = fa or fb
+    if one:
+        ox, oy, nx, ny = one
+        return (one + (False,), (ox + nx * length, oy + ny * length, 0.0, 0.0, True))
+    ux, uy = ((b[0] - a[0], b[1] - a[1]) if a is not None and b is not None else (1.0, 0.0))
+    d = max(math.hypot(ux, uy), 1e-9)
+    ux, uy = ux / d * length / 2, uy / d * length / 2
+    return ((x - ux, y - uy, 0.0, 0.0, True), (x + ux, y + uy, 0.0, 0.0, True))
+
+
 def LineString_dist(a, b, x, y):
     ab = b - a
     t = np.clip(((np.array([x, y]) - a) @ ab) / max(ab @ ab, 1e-12), 0.0, 1.0)
     return float(np.hypot(*(a + ab * t - np.array([x, y]))))
 
 
-def dress(mesh, finds, moment, ground, walls=(), seed=40):
+def dress(mesh, finds, moment, ground, walls=(), seed=40, faces=None):
     """Every scene of the moment, each with its own generator, so that a change to one leaves the others as they were.
 
     A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z)` is (x, y, z) of the nearest floor of the
@@ -668,6 +713,15 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40):
     from the nearest wall, in the air, was most of what the author saw (the table of finds gave the place in the lane, and a lane has no wall at its centre).
     """
     homeless = []
+    hang = spec.HANG
+
+    def drawn(sn, h):
+        """The mount `sn` (x, y, nx, ny) at height h, on the face that is drawn there (drawn.Faces): the plan's outline is the collider's, and a
+        wall that a piece of art draws stands a little behind it. None when nothing is drawn there."""
+        if faces is None:
+            return sn[:4]
+        at = faces.on_wall(sn[0], sn[1], h, (sn[2], sn[3]), hang['out'], hang['reach'])
+        return None if at is None else (at[0], at[1], sn[2], sn[3])
     for f in finds:
         if not (f.prop and moment in f.moments):
             continue
@@ -680,17 +734,23 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40):
         args = dict(f.args)
         if how == WALL:
             sn = snap_to_wall(x, y, walls, reach=args.pop('reach', 1.6))
+            plan_sn = sn
+            sn = sn and drawn(sn, z + args.get('up', hang['at'].get(f.prop, 1.5)))
+            if sn is None and f.prop in PIER:                                # no wall as high as it: it stands on a pier of its own, against the low wall if there is one
+                low = plan_sn and drawn(plan_sn, z + hang['low'])
+                top = None if low else plan_sn and drawn(plan_sn, z - hang['low'])   # its floor is the top of the wall itself (the cemetery's): it stands on it
+                if top:
+                    sn = (top[0] - top[2] * hang['in'], top[1] - top[3] * hang['in'], top[2], top[3])
+                else:
+                    sn = low or (x, y) + (tuple(plan_sn[2:4]) if plan_sn else (0.0, -1.0))
+                args['pier'] = 'top' if top else 'floor'
             if sn is None:
                 homeless.append(f.id + ' (no wall)')
                 continue
             x, y = sn[0] + sn[2] * 0.03, sn[1] + sn[3] * 0.03
             args['facing'] = (sn[2], sn[3])                                  # the outward normal: the prop faces away from the wall
         elif how == SPAN:
-            ends = two_walls(x, y, walls)
-            if ends is None:
-                homeless.append(f.id + ' (no two walls)')
-                continue
-            args['ends'] = ends
+            args['ends'] = span_ends(x, y, two_walls(x, y, walls), lambda e: drawn(e, z + hang['at'][f.prop]), args.get('length', args.get('span', hang['span'])))
         mesh.mark('prop', f.id, x, y, z)
         args['floor_at'] = lambda px, py, z=z: (ground(px, py, z, **spec.SCENE_FLOOR) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
         BUILDERS[f.prop](mesh, x, y, z, moment, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop

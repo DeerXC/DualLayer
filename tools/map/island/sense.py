@@ -3,12 +3,12 @@
 It reads the town file as the game draws it (the generator's polygons and the art's meshes, tools/map/dlt.py) with the plan of the island, and holds every drawn
 piece to three rules:
     stands   what is drawn is carried, through what it touches, down to the ground or the water. A collider is never drawn, so it carries nothing: a hook on a
-             wall that only the collider has hangs in the air for the eye. Two pieces that hold only each other are both in the air (afloat.py asks each
-             piece for one neighbour, so a line and its flags passed it together). And a loose thing of wood, cloth or leaves does not stand on the roof of a house.
+             wall that only the collider has hangs in the air for the eye. Two pieces that hold only each other are both in the air (a rule that asks each
+             piece for one neighbour lets a line and its flags pass together). And a loose thing of wood, cloth or leaves does not stand on the roof of a house.
     hangs    a line (a rope, a wire, a row of flags) is held at both ends, and clears the heads on a way under it.
     steps    a flight is straight, or turns only where it is level; its risers and goings are equal and within what a foot takes; its treads are as wide
              from the first to the last and lie in no house.
-`python tools/dlmap.py sense` prints the findings by rule; checks.py holds the island to them.
+`python tools/dlmap.py sense` prints the findings by rule; `python tools/dlmap.py check` fails on a finding of a rule of GATE.
 """
 import math
 
@@ -20,14 +20,15 @@ from shapely.geometry import Point
 from shapely.ops import unary_union
 from shapely import contains_xy
 
-from . import afloat, terrain as T
+from . import terrain as T
 
 # UNITS: metres and degrees
 RULES = dict(
-    reach=afloat.REACH,          # nearer than this is touching
+    reach=0.15,                  # nearer than this is touching
     sample=0.1,                  # the points on a triangle that stand for it are this far apart
     cell=0.2,                    # the grid that finds which pieces may touch
-    line=dict(long=2.5, thin=5.0, end=0.4, head=2.1),      # a line: longer than `long`, `thin` times longer than wide; an end is its last `end`; it clears `head` over a way
+    line=dict(long=2.5, thin=5.0, end=1.0, head=1.8),      # a line: longer than `long`, `thin` times longer than wide; an end is its last `end` (a rail may run that far past its last post); it clears `head` over a way
+                                                           # (the nets of the lanes are ducked under, by the table of finds: a head, not a door's height)
     loose=('wood', 'cloth', 'foliage', 'debris', 'paper', 'crate', 'rope', 'plank', 'box', 'pot', 'slats'),   # the roles of what is put down, not built
     light=('cloth', 'iron', 'rope', 'lit', 'net'),          # the roles a line is made of
     small=4.0,                   # a loose thing is no larger than this across
@@ -38,6 +39,7 @@ RULES = dict(
     level=0.03,                  # a landing rises no more than this a metre
 )
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, ART = 0, 1, 2, 3, 4, 5      # the kinds of the town file's polygons, and the art's meshes
+GATE = ('air', 'line')                                                # the kinds of finding that fail the check (the others are open work: build/art/refit)
 
 
 def town_triangles(town, moment):
@@ -99,7 +101,13 @@ def pieces_of(tri, kind):
     drawn triangles that share corners, from 1."""
     label = np.full(len(tri), -1)
     drawn = np.where((kind == SOLID) | (kind == OVERLAY) | (kind == ART))[0]
-    label[drawn] = afloat.pieces(tri[drawn]) + 1
+    corners = np.round(tri[drawn].reshape(-1, 3), 3)                    # to a millimetre
+    _, vid = np.unique(corners, axis=0, return_inverse=True)
+    vid = vid.reshape(-1, 3)
+    n = len(drawn)
+    rows = np.repeat(np.arange(n), 3)                                   # a graph of triangles and corners: a triangle is joined to its three corners
+    graph = coo_matrix((np.ones(3 * n), (rows, n + vid.ravel())), shape=(n + vid.max() + 1,) * 2)
+    label[drawn] = connected_components(graph, directed=False)[1][:n] + 1
     return label
 
 
@@ -172,7 +180,7 @@ class Town:
         x, y = self.pts[:, 0], self.pts[:, 1]
         on = np.zeros(len(self.pts), bool)
         land = (x > T.X0) & (x < T.X1) & (y > T.Y0) & (y < T.Y1)
-        on[land] = self.pts[land, 2] - T.sample(H, x[land], y[land]) <= rules['reach']
+        on[land] = self.pts[land, 2] - T.surface(H, x[land], y[land]) <= rules['reach']
         self.grounded = np.zeros(self.n, bool); self.grounded[self.pt_piece[on]] = True      # on the ground, or in it
         tri_order = np.argsort(self.piece, kind='stable')
         self.tri_order = tri_order
@@ -264,7 +272,7 @@ def hung_lines(tw, ways):
         free = [tuple(np.round(c + vt[0] * (along.max() if side > 0 else along.min()), 1)) for side in (-1, 1) if not ends[side]]
         head = None
         for w in ways:
-            if w.get('underground'):
+            if w.get('underground') or any(tw.grounded[k] for k in g):          # (a rail on posts stands beside the way: only what hangs is asked for the heads)
                 continue
             d = np.hypot(p[:, None, 0] - w['p'][None, :, 0], p[:, None, 1] - w['p'][None, :, 1]) if len(p) * len(w['p']) < 4e6 else None
             if d is None:
@@ -334,8 +342,8 @@ def named(x, y, finds, reach=3.0):
 
 
 def findings(town, t, blds, plan, sea):
-    """The findings of the three rules in both moments, as lines of text, and their number."""
-    out, count = [], 0
+    """The findings of the three rules in both moments, as lines of text, and their number by kind ('air', 'roof', 'line', 'steps')."""
+    out, count = [], dict(air=0, roof=0, line=0, steps=0)
     for moment in 'AB':
         tw = Town(town, moment, sea, t['Hc'])
         air = sorted(in_the_air(tw), key=lambda g: -g[3])
@@ -354,10 +362,11 @@ def findings(town, t, blds, plan, sea):
         for x, y, z, length, free, head in bad:
             out.append('    %7.1f %7.1f %6.1f  %4.1f m long%s%s  (%s)' % (x, y, z, length, ', free at ' + ' and '.join(str(tuple(float(v) for v in f)) for f in free) if free else '',
                                                                        ', %.2f m over a way' % head if head is not None and head < tw.rules['line']['head'] else '', named(x, y, t['finds'])))
-        count += len(air) + len(roof) + len(bad)
+        count['air'] += len(air); count['roof'] += len(roof); count['line'] += len(bad)
     fl = flights(t, blds, plan)
     bad = [f for f in fl if f[4]]
     out.append('steps: %d flights, %d that break the rule' % (len(fl), len(bad)))
     for wid, n, length, rise, found in bad:
         out.append('    %-16s %3d treads, %5.1f m long, %5.1f m up: %s' % (wid, n, length, rise, '; '.join(found)))
-    return out, count + len(bad)
+    count['steps'] = len(bad)
+    return out, count

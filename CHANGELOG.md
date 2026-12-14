@@ -135,6 +135,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The fifteen plain houses in the kit (new art area `houses`: the hall lane, the north lanes, the mule road, the fill), their look by a rule, the market's house parts shared in `art/harbour/planhouse.py`; every building of the plan now drawn by art or by hand.** 2026-12-14, DESIGN 6.12
 - **The town's occlusion map in BC4 (43 MB on the GPU, was 85 MB), its mips made on the CPU; the church's lamp of B by its door moved from a literal in the air into the art's lantern (`solids/church.py` DOOR_LAMP).** 2026-12-14, DESIGN 14
 - **The audit of sense:** three rules over the built town (stands, hangs, steps) and a walk of every way; 54 findings and 113 pictures, to be fixed at their source (2026-12-14, DESIGN 7.10, `tools/map/island/sense.py`, `tools/walk.py`)
+- **Lines and hooks on what is drawn:** a mount finds the drawn wall by a ray (the art's included), a line's free end gets a post, the fair's lines are data; the audit's `stands` and `hangs` rules gate `dlmap check` in place of the one-neighbour rule (2026-12-14, DESIGN 7.10, `tools/map/island/drawn.py`, `spec.HANG`, `spec.FAIR_LINES`)
 
 ## m1-models (done, 2026-11-17)
 

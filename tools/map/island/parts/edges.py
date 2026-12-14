@@ -43,8 +43,10 @@ def cemetery(mesh, H, rng, t):
                     mesh.box((x, y, T.height_at(H, x, y) + 0.5), (1.55, 0.5, 1.3), math.atan2(y1 - y0, x1 - x0), wall)
         for k in range(16):
             x = -61 + (k % 4) * 2.6 + rng.uniform(-0.3, 0.3); y = 1.5 + (k // 4) * 2.6 + rng.uniform(-0.3, 0.3)
-            if on_land(x, y):
-                mesh.box((x, y, T.height_at(H, x, y) + 0.5), (0.6, 0.15, 1.0), 0, tuple(np.array(P['stone']) * 1.05))
+            hs = spec.HEADSTONE                                                       # a headstone stands in the ground under both its ends: none where
+            ends = [float(T.surface(H, x + sg * hs['size'][0] / 2, y)) for sg in (-1, 1)]   # the ground falls away under it (one hung over the cliff)
+            if on_land(x, y) and abs(ends[0] - ends[1]) <= hs['steep']:
+                mesh.box((x, y, min(ends) + hs['size'][2] / 2 - hs['sunk']), hs['size'], 0, tuple(np.array(P['stone']) * 1.05))
         g = spec.GRAVE_WALL
         path = next(w for w in t['ways'] if w['id'] == 'cemetery')
         pz = float(path['z'][int(np.argmin(np.hypot(*(np.asarray(path['p']) - g['c']).T)))])
@@ -223,13 +225,14 @@ def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
                 kerb = True
                 r = rng.uniform(*e['kerb'])
                 q = edge + nrm * sg * (r * 0.8 + e['out'])
-                if rng.random() >= e['miss'] and clear(q, r):
-                    out.append(('stone', (q[0], q[1], zc), r, int(rng.integers(1 << 30)), True))     # on the way's level: the ground past it falls
+                under = float(T.surface(H, q[0], q[1]))                                           # a kerb stone lies on the ground at the way's edge: where
+                if rng.random() >= e['miss'] and clear(q, r) and zc - under <= e['drop']:        # that has already fallen away, there is none (it hung over the drop)
+                    out.append(('stone', (q[0], q[1], min(zc, under)), r, int(rng.integers(1 << 30)), True))
             elif rng.random() < e['loose'][0]:
                 r = rng.uniform(*e['loose'][1])
                 q = edge + nrm * sg * (r + rng.uniform(*e['off'])) + u * rng.uniform(-0.4, 0.4) * e['step']
                 if clear(q, r):
-                    out.append(('stone', (q[0], q[1], float(T.height_at(H, *q))), r, int(rng.integers(1 << 30)), False))
+                    out.append(('stone', (q[0], q[1], float(T.surface(H, q[0], q[1]))), r, int(rng.integers(1 << 30)), False))
         s += rng.uniform(*e['gap']) if kerb else e['step']
     return out
 
@@ -353,6 +356,10 @@ def fallen_house(mesh, w, moment):
                 e0 = c - u * (L / 2 + o) + n * sg * (wd / 2 + o); e1 = c + u * (L / 2 + o) + n * sg * (wd / 2 + o)
                 r0 = c - u * (L / 2 + o); r1 = c + u * (L / 2 + o)
                 mesh.quad((*e0, eave), (*e1, eave), (*r1, eave + hh), (*r0, eave + hh), P['roof'][2])
+        with mesh.part('plaster', False):                                  # the two gables, from the walls' head up to the ridge: the roof lies on them
+            for sg in (-1, 1):                                             # (its two sheets alone hung over the box, past its walls on every side)
+                g = c + u * sg * L / 2
+                mesh.tri((*(g - n * wd / 2), eave), (*(g + n * wd / 2), eave), (*g, eave + hh), col)
         with mesh.part('wood', False):
             q = a - u * 0.6 + n * 0.0
             mesh.box((q[0], q[1], float(z[0]) + 1.1), (0.08, 1.1, 2.1), ang, P['wood'])

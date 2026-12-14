@@ -54,6 +54,17 @@ def height_at(H, x, y):
     return float(sample(H, np.array([x]), np.array([y]))[0])
 
 
+def surface(H, x, y):
+    """The height of the drawn ground under points (arrays): between the four corners of the cell, as the ground's triangles lie (ground.triangles puts a
+    vertex on every corner). `sample` gives the height of the cell's south-west corner alone, up to the cell's fall away from the ground: a tread or a
+    stone put by it stood in the air or in the slope."""
+    fx = np.clip((np.asarray(x, float) - X0) / RES, 0, NX - 1.001)
+    fy = np.clip((np.asarray(y, float) - Y0) / RES, 0, NY - 1.001)
+    ix, iy = fx.astype(int), fy.astype(int)
+    u, v = fx - ix, fy - iy
+    return (H[iy, ix] * (1 - u) * (1 - v) + H[iy, ix + 1] * u * (1 - v) + H[iy + 1, ix] * (1 - u) * v + H[iy + 1, ix + 1] * u * v)
+
+
 def inside(poly, margin=0.0):
     """The cells of the grid inside a polygon (grown by margin)."""
     shape = poly.buffer(margin) if margin else poly

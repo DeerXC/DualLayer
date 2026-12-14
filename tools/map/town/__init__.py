@@ -4,6 +4,7 @@ the lamps, the overlooks and the plan of the map.
 The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). A triangle that is the same in A and in B
 (the ground, a house) is written once with both moments; what the body can stand on is solid or terrain, what is only drawn (windows, planting, treads) is overlay.
 """
+import functools
 import math
 from pathlib import Path
 
@@ -125,7 +126,7 @@ def make_town(record=None):
     soup.add(gv[rocky], mats.plain("ground rock", hex_colour(P.GROUND["rock"])), dlt.COLLIDER, dlt.BOTH)
     n_ground = len(terrain) + int(rocky.sum())
     out.ground = ground_of(t, kinds)
-    objects_a, objects_b = world.objects(t, blds, "A", sh), world.objects(t, blds, "B", sh)
+    objects_a, objects_b = (world.objects(t, blds, w, sh, art=art_triangles(w)) for w in ("A", "B"))
     if record is not None:
         record.update(moved.take(t, blds, sh, objects_a, objects_b, gv))
     (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(objects_a, objects_b)
@@ -185,10 +186,22 @@ def art_ground(soup, ground):
                     soup.add(tris, np.full(len(tris), ground, np.uint16), dlt.TERRAIN, m.moment)
 
 
+@functools.lru_cache(maxsize=1)
+def art_pieces():
+    """The baked pieces of every area of spec.ART (art.baked), read once."""
+    return [p for area in spec.ART.values() for p in art.baked(ROOT / area["baked"])]
+
+
+def art_triangles(moment):
+    """The triangles (n, 3, 3) that the art draws in a moment ('A' or 'B'), on the island's axes: the faces a prop hangs on (world.objects)."""
+    moment = dlt.A if moment == "A" else dlt.B
+    return np.concatenate([m.positions[m.indices] for _n, meshes, _ao in art_pieces() for m in meshes if m.moment & moment and m.role != M.ROLE_ID["grass"]])
+
+
 def art_of(out, mats):
     """The art meshes of every area of spec.ART (docs/ARCHITECTURE.md, Hand-made art): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
     maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.png for `dlt.write` to put beside the town file."""
-    pieces = [p for area in spec.ART.values() for p in art.baked(ROOT / area["baked"])]
+    pieces = art_pieces()
     rows, meshes = art.atlas(pieces)
     meshes = [m for m in meshes if m.role != M.ROLE_ID["grass"]]            # the art's ground is terrain (art_ground)
     sides = [png.read_grey(ao).shape[0] for _n, _m, ao in pieces if ao is not None]

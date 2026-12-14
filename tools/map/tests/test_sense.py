@@ -1,0 +1,67 @@
+"""Tests of the audit of sense (tools/map/island/sense.py), from the project root:
+    python -m unittest discover -s tools/map/tests -p test_sense.py
+"""
+import os
+import sys
+import unittest
+
+import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from island import sense, spec, terrain as T  # noqa: E402
+
+LOW = -100.0      # UNITS: metres: the ground of these tests, far under every piece
+
+
+def box(x, y, z, sx, sy, sz):
+    """The 12 triangles of a box with its least corner at (x, y, z) and sides sx, sy, sz, on the island's axes."""
+    c = np.array([[x + dx * sx, y + dy * sy, z + dz * sz] for dz in (0, 1) for dy in (0, 1) for dx in (0, 1)])
+    faces = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
+    return c[np.array(faces)]
+
+
+def town(drawn, colliders=()):
+    """What sense.Town reads of a town file (dlt.read with its geometry), in the game's axes: the boxes of `drawn` and of `colliders`, in both moments."""
+    soup = [(3, kind, 0, tri[:, [0, 2, 1]].astype(np.float32)) for kind, boxes in ((sense.SOLID, drawn), (sense.COLLIDER, colliders)) for b in boxes for tri in b]
+    return dict(materials=['stone'], soup=soup, art_meshes=[], box_list=[])
+
+
+class Stands(unittest.TestCase):
+    def setUp(self):
+        self.H = np.full(T.GX.shape, LOW)
+        self.z = spec.WATER_Z + 5.0                                  # over the water, so nothing counts as afloat on it
+
+    def air(self, drawn, colliders=(), H=None):
+        return sense.in_the_air(sense.Town(town(drawn, colliders), 'A', spec.WATER_Z, self.H if H is None else H))
+
+    def test_what_stands_on_the_ground_carries_what_stands_on_it(self):
+        H = np.full(T.GX.shape, self.z)
+        deck = box(0.0, 0.0, self.z, 4.0, 4.0, 0.2)                 # a deck on the ground
+        crate = box(0.5, 0.5, self.z + 0.2, 0.3, 0.3, 0.5)          # a crate standing on it
+        hanging = box(10.0, 10.0, self.z + 3.0, 0.5, 0.5, 0.5)      # a box in the air
+        found = self.air([deck, crate, hanging], H=H)
+        self.assertEqual(len(found), 1)
+        self.assertAlmostEqual(found[0][2], self.z + 3.0, places=5)
+        self.assertEqual(found[0][5], 12)
+
+    def test_two_pieces_that_hold_only_each_other_are_in_the_air(self):
+        post = box(0.0, 0.0, self.z, 0.2, 0.2, 2.0)                 # a post on nothing ...
+        lamp = box(0.0, 0.0, self.z + 2.05, 0.2, 0.2, 0.2)          # ... and a lamp 5 cm over it
+        found = self.air([post, lamp])
+        self.assertEqual(len(found), 1)                              # one group of the two
+        self.assertEqual(found[0][5], 24)
+
+    def test_a_collider_carries_nothing(self):
+        H = np.full(T.GX.shape, self.z)
+        wall = box(0.0, 0.0, self.z, 4.0, 0.3, 3.0)                 # a wall that only the body meets: it is never drawn
+        hook = box(1.0, -0.1, self.z + 2.0, 0.1, 0.1, 0.1)          # a hook on it
+        self.assertEqual(len(self.air([hook], [wall], H=H)), 1)
+        self.assertEqual(self.air([wall, hook], H=H), [])           # on a drawn wall it holds
+
+    def test_the_water_holds(self):
+        boat = box(0.0, 0.0, spec.WATER_Z - 0.3, 2.0, 1.0, 0.8)     # its lowest point under the water's face
+        self.assertEqual(self.air([boat]), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

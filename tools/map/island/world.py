@@ -8,7 +8,7 @@ from shapely import contains_xy
 from shapely.ops import unary_union
 
 from .geo import place, seeded
-from . import finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
+from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
 from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, terraces, underground
 
 
@@ -137,8 +137,10 @@ def draw_houses(m, t, blds, moment, lit_p):
             houses.house(m, b, t, moment, rng, lit_p, rr)
 
 
-def objects(t, blds, moment, sh):
-    """The things standing on the ground in one moment, as arrays (Mesh.arrays). Each part has its own seeded generator, so a change to one leaves the rest as it was."""
+def objects(t, blds, moment, sh, art=None):
+    """The things standing on the ground in one moment, as arrays (Mesh.arrays). Each part has its own seeded generator, so a change to one leaves the rest as it was.
+    `art`: the triangles (n, 3, 3) that the pieces of art draw in this moment (the town build has them): what hangs on a wall is put on the face that is drawn
+    (drawn.Faces), the art's where it replaces a house. Without it only the generator's own faces are asked."""
     H = t['Hc']
     m = M.Mesh()
     lit_p = 0.10 if moment == 'A' else 0.17
@@ -263,6 +265,10 @@ def objects(t, blds, moment, sh):
                     return px, py, s
         return None
     walls = wall_faces(blds, sh.plan)                                           # the faces that a prop may hang on or span between: the buildings, the walls that hold the roads and the cheeks of the stairs
-    sh.homeless[moment] = scenes.dress(m, t['finds'], moment, ground, walls)
+    seen = np.asarray(m.V, float).reshape(-1, 3, 3)[np.asarray(m.X) != M.COLLIDER]      # what is drawn so far: a collider is no wall to hang on
+    faces = drawn.Faces(seen if art is None else np.concatenate([seen, art]))
+    sh.homeless[moment] = scenes.dress(m, t['finds'], moment, ground, walls, faces=faces)
+    if moment == 'A':
+        sh.homeless[moment] += fair.hung(m, faces, ground)                    # the fair's bunting and bulbs, on what is drawn
     sh.marks[moment] = m.marks
     return m.arrays()

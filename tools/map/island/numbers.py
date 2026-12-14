@@ -18,7 +18,7 @@ def measure(t, blds):
     """The numbers, as a dict, and the two tables (the ways, the loops) as lists of markdown rows."""
     r = net.analyse(t)
     ways = t['ways']
-    res, info = checks.run(t, blds)
+    res, info = checks.run(t, blds)                      # (without the art's walls: only the numbers are read here)
     worst = max(sight.blind_stretches(t, blds).items(), key=lambda kv: kv[1])
     gaps = [abs(a['z'][i] - b['z'][j]) for a, b, i, j in checks.join_pairs(t, r['joins'])]
     kinds = collections.Counter(w['kind'] for w in ways)

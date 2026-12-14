@@ -117,10 +117,10 @@ DETAIL = dict(seed=53, waves=((2.5, 0.15), (5.0, 0.35)), gentle=(20.0, 32.0),
 # --- the edges of the paths of the hills (DESIGN 7.13, parts/edges.py path_edges): the earth ways outside the town, `ways`, have no walls but within
 # `shrine` m of a shrine set in one; where the ground falls `fall` m or more within `reach` m of the edge, a kerb of dry stones of radius `kerb`, the next one
 # `gap` m on and by chance `miss` none, `out` m past the edge; elsewhere a loose stone of radius loose[1] by chance loose[0] for each `step` m and side,
-# `off` m (plus its radius) past the edge; each stone `rough`, `flat`, `sink` (as the boulders) in a tone of the rock's colour in `tone`
+# `off` m (plus its radius) past the edge; a kerb stone lies on the ground, and where that is already `drop` m under the way there is none; each stone `rough`, `flat`, `sink` (as the boulders) in a tone of the rock's colour in `tone`
 PATH_EDGE = dict(ways=('olive', 'fallenhouse', 'eastshore', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath'), fall=1.0, reach=2.0,
                  gap=(0.3, 1.2), miss=0.45, kerb=(0.08, 0.26), out=0.0, step=1.5, loose=(0.5, (0.06, 0.12)), off=(0.25, 0.8), rough=0.25, flat=0.5,
-                 sink=0.35, tone=(0.95, 1.15), shrine=2.5)
+                 sink=0.35, tone=(0.95, 1.15), shrine=2.5, drop=0.2)
 
 # --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
 # `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off a way's cells and `house` m off a house; a radius of `size` m (half at

@@ -7,7 +7,7 @@ import numpy as np
 
 from shapely.geometry import LineString
 
-from . import afloat, finds, lots, net, sight, spec, terrain as T, ways as Wy, world
+from . import finds, lots, net, sight, spec, terrain as T, ways as Wy, world
 from .parts import houses
 
 KNOWN_OPEN = {}
@@ -23,8 +23,9 @@ def join_pairs(t, J):
     return [(by[a], by[b], i, j) for members in groups.values() for (a, i), (b, j) in zip(members[:-1], members[1:])]
 
 
-def run(t, blds):
-    """(results, info): the checks and what was measured."""
+def run(t, blds, art=None):
+    """(results, info): the checks and what was measured. `art(moment)`: the triangles the art draws in 'A' or 'B', the walls a prop hangs on beside the
+    generator's own (world.objects); without it a prop of an art wall counts as without one."""
     r = net.analyse(t)
     s = sight.run(t, blds)
     res = []
@@ -52,13 +53,10 @@ def run(t, blds):
     from .parts import underground
     add('the ground lies over the tunnel under the headland, 0.3 m or more over its ceiling', underground.clearance(t) >= 0.3, '%.2f m' % underground.clearance(t))
     sh_ = world.shared(t, blds)                                          # the props stand on what is built: a prop with no floor under it (in the air, in the sea, in a rock) is not made
-    afloat_ = []                                                         # nothing drawn hangs in the air (afloat.py)
     for m_ in 'AB':
-        for x_, y_, z_, n_ in afloat.floating(world.objects(t, blds, m_, sh_), t['Hc'], (T.X0, T.Y0, T.X1, T.Y1)):
-            afloat_.append('%s: %d triangles at %.1f,%.1f,%.1f' % (m_, n_, x_, y_, z_))
+        world.objects(t, blds, m_, sh_, art=art(m_) if art else None)
     homeless = sorted(set(sh_.homeless['A']) | set(sh_.homeless['B']))
-    add('every prop of the table of finds has a floor under it (none in the air or in the ground)', not homeless, ', '.join(homeless))
-    add('every drawn piece touches something (nothing hangs in the air)', not afloat_, '; '.join(afloat_))
+    add('every prop of the table of finds has a floor under it and a wall or a post to hang on (none in the air or in the ground)', not homeless, ', '.join(homeless))
     placed = t['finds']                                                      # (the table as it is built: what stands on a way was moved off it)
     onway = []
     for f in placed:

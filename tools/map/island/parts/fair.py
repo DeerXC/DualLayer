@@ -1,4 +1,8 @@
 """The fair of the evening of A: stalls on the market square, bunting, small lights along the quay, the fair's timber steps at the church porch, crates.
+
+What hangs is held (docs/DESIGN.md 7.10): each end of a line of bunting is a hook on the wall that is drawn behind it, else a fair pole stood on the floor
+under it; each bulb of the quay hangs on an arm from the facade behind it. Until 2026-12-14 the lines were pairs of end points written here as numbers, on the
+generator's walls of that day: after the art replaced the houses most ended in the air, and the 23 m line over the square always had.
 """
 import contextlib
 import math
@@ -49,7 +53,7 @@ def square_stalls():
 
 
 def fair_things(mesh, H, art_stalls=False):
-    """A only: stalls, bunting, lights, crates, the fair's timber steps. `art_stalls`: the stalls of the square are drawn by art (spec.ART pieces
+    """A only: stalls and crates (what hangs is `hung`, made once the faces it hangs on are). `art_stalls`: the stalls of the square are drawn by art (spec.ART pieces
     'stalls'): their solid counters stay, as the collider."""
     k = 0
     for x, y in square_stalls():                                  # stalls on the market square
@@ -63,20 +67,57 @@ def fair_things(mesh, H, art_stalls=False):
             for sx in (-1.0, 1.0):
                 drawn_box(mesh, 'wood', (x + sx, y - 0.8, z + 1.2), (0.08, 0.08, 2.3), 0, P['wood'])
         k += 1
-    zc = T.height_at(H, *spec.CHURCH_SQUARE) + 6.2      # bunting across the church square and the sea stair
-    for (p0, p1, sag) in (((-40, 8.5, zc + 1.0), (-27, 0, zc), 0.8), ((-40, 0.5, zc + 0.5), (-27, 7, zc + 0.6), 0.7), ((-36, 12, zc + 0.6), (-30, -2, zc), 0.6),
-                          ((12.4, -19.5, 9.5), (17.6, -19.5, 9.3), 0.5), ((12.4, -14, 9.8), (17.6, -14, 9.6), 0.5), ((3, -9.5, 12.0), (26, -9.5, 12.0), 1.4),
-                          ((-14.6, -16, 12.5), (-9.4, -16, 12.5), 0.5)):
-        bunting(mesh, p0, p1, sag)
     with mesh.part('wood'):                       # the crates by the slipway (the fair's timber steps at the church porch are in church.py)
         for (x, y) in ((40.5, yf(40.5) + 1.2), (44, yf(44) + 1.6)):
             mesh.box((x, y, 1.6), (1.2, 1.2, 1.2), 0.3, (0.8, 0.7, 0.45))
-    bulbs = [(x, yf(x) + 6.0, 5.2 + 0.25 * math.sin(x * 0.9)) for x in np.arange(-19, 42, 3.1)]      # fair lights: small warm bulbs along the quay, high on the facades
-    for b in bulbs:
-        mesh.box(b, (0.09, 0.09, 0.09), 0, (1.0, 0.85, 0.5), e=0.9)
-    with mesh.part('iron', False):                                                                  # the wire they hang from, sagging a little between them
-        for a, b in zip(bulbs, bulbs[1:]):
+
+
+def hung(mesh, faces, ground):
+    """A only: the bunting (spec.FAIR_LINES) and the quay's bulbs (spec.FAIR bulb), each held by what is drawn. `faces`: drawn.Faces; `ground(x, y, z, below,
+    above)`: the floor near a place (world.objects). Returns the names of the lines an end of which found neither a wall nor a floor: the checks hold it empty."""
+    f = spec.FAIR
+    homeless = []
+    for k, (a, b, sag) in enumerate(spec.FAIR_LINES):
+        ends = []
+        for e, other in ((np.array(a, float), np.array(b, float)), (np.array(b, float), np.array(a, float))):
+            u = np.r_[(e - other)[:2] / np.linalg.norm((e - other)[:2]), 0.0]          # out past this end, along the line
+            t = faces.first(e - u * f['back'], u, f['back'] + f['reach'])
+            if t is not None:                                                          # a wall behind the end: a hook on its face
+                q = e + u * (t - f['back'])
+                with mesh.part('iron', False):
+                    mesh.box((q[0] - u[0] * 0.05, q[1] - u[1] * 0.05, q[2]), (0.12, 0.06, 0.06), math.atan2(u[1], u[0]), (0.2, 0.18, 0.16))
+                ends.append(q - u * 0.08)
+                continue
+            lo, hi = f['pole']
+            at = ground(e[0], e[1], e[2] - 0.5 * (lo + hi), below=0.5 * (hi - lo), above=0.5 * (hi - lo))
+            if at is None:
+                break
+            with mesh.part('wood', False):                                             # no wall: a fair pole from the floor
+                mesh.cyl((at[0], at[1]), 0.07, 0.05, at[2], e[2] + 0.15, tuple(np.array(P['wood']) * 0.8), n=8)
+            ends.append(np.array([at[0], at[1], e[2]]))
+        if len(ends) < 2:
+            homeless.append('fair line %d' % k)
+            continue
+        bunting(mesh, ends[0], ends[1], sag)
+    bl = f['bulb']
+    held = []
+    for x in np.arange(bl['x'][0], bl['x'][1], bl['step']):                           # fair lights: small warm bulbs along the quay, high on the facades
+        e = np.array([x, yf(x) + bl['off'], bl['z'] + bl['wave'] * math.sin(x * 0.9)])
+        t = faces.first(e - np.array([0.0, f['back'], 0.0]), np.array([0.0, 1.0, 0.0]), f['back'] + bl['reach'])
+        if t is None:
+            continue                                                                   # a lane's mouth: no facade, no bulb
+        face = e + np.array([0.0, t - f['back'], 0.0])
+        b = face - np.array([0.0, bl['arm'], 0.0])
+        with mesh.part('iron', False):                                                 # the arm it hangs on
+            mesh.tube(tuple(face), (b[0], b[1], b[2] + 0.05), 0.012, 0.012, (0.2, 0.18, 0.16), n=4, cap=False)
+        mesh.box(tuple(b), (0.09, 0.09, 0.09), 0, (1.0, 0.85, 0.5), e=0.9)
+        held.append(b)
+    with mesh.part('iron', False):                                                     # the wire from arm to arm, sagging a little; none across a gap of the row
+        for a, b in zip(held, held[1:]):
+            if np.linalg.norm(b - a) > bl['span']:
+                continue
             top_a, top_b = (a[0], a[1], a[2] + 0.05), (b[0], b[1], b[2] + 0.05)
             mid = (0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]), 0.5 * (a[2] + b[2]) + 0.05 - 0.08)
             mesh.tube(top_a, mid, 0.008, 0.008, (0.2, 0.18, 0.16), n=3, cap=False)
             mesh.tube(mid, top_b, 0.008, 0.008, (0.2, 0.18, 0.16), n=3, cap=False)
+    return homeless

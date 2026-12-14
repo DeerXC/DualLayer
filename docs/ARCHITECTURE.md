@@ -180,7 +180,7 @@ Not built yet: the trim sheet (colour by a first UV set, through the colour text
 | `island/lots.py`, `world.py`, `finds.py` | houses along the lanes; the island built once; the table of finds |
 | `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour, the questions (`q1.py`, `q2.py`, `church.py`, `q4.py`), ruins, roofs, props; `looks.py`: what a thing is drawn as and called on the screen |
 | `island/ground.py`, `mesh.py`, `geo.py` | the ground's mesh (a restricted quadtree) and its control map of kinds; meshes of the solids; shared geometry |
-| `island/solids/`, `afloat.py` | solids written once for the generator and the art; the check that nothing hangs in the air |
+| `island/solids/`, `drawn.py`, `sense.py` | solids written once for the generator and the art; the drawn faces a prop is mounted on; the audit of sense (nothing in the air, lines held, stairs) |
 | `island/checks.py`, `sight.py` | the checks of the plan; rays over the ground and the buildings |
 | `plan/` | the paper plan of platforms, its checks and drawings (`python tools/map/plan`) |
 | `town/` | the island turned into the town of the game: materials fitted to the palette (`island/palette.py`), places, the map plan |

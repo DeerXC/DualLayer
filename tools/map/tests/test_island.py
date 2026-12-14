@@ -24,7 +24,7 @@ class IslandTest(unittest.TestCase):
         cls.t, cls.blds = world.build_world()
 
     def test_paper_gate(self):
-        results, _ = checks.run(self.t, self.blds)
+        results, _ = checks.run(self.t, self.blds, art=town.art_triangles)
         _, bad = checks.report(results)
         self.assertEqual(bad, 0, [r for r in results if not r[1] and r[0] not in checks.KNOWN_OPEN])
 
@@ -171,8 +171,8 @@ class IslandTest(unittest.TestCase):
     def test_the_second_street_is_built(self):
         """The floors that the plan names are in the world: the ruin of the corner house and of the east shed in B, the crate ladder in A, the gangway to the mole in A, the orchard."""
         sh = world.shared(self.t, self.blds)
-        a = world.objects(self.t, self.blds, "A", sh)[0]
-        b = world.objects(self.t, self.blds, "B", sh)[0]
+        a = world.objects(self.t, self.blds, "A", sh, art=town.art_triangles("A"))[0]      # (with the art's walls: what leans on one is not made without it)
+        b = world.objects(self.t, self.blds, "B", sh, art=town.art_triangles("B"))[0]
 
         def tops(v, x0, x1, y0, y1):
             inside = (v[:, :, 0] > x0).all(1) & (v[:, :, 0] < x1).all(1) & (v[:, :, 1] > y0).all(1) & (v[:, :, 1] < y1).all(1)

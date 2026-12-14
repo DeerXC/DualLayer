@@ -230,7 +230,7 @@ def cmd_sense(args):
     t, blds = _island()
     lines, count = sense.findings(dlt.read(TOWN_FILE, geometry=True), t, blds, world.shared(t, blds).plan, spec.WATER_Z)
     print("\n".join(lines))
-    print("%d findings" % count)
+    print("%d findings (%s)" % (sum(count.values()), ", ".join("%d %s" % (n, k) for k, n in count.items())))
     return 0
 
 
@@ -245,7 +245,9 @@ def cmd_check(args):
         for f in failed:
             print("  FAIL (%s): %s" % (name, f))
     t, blds = _island()
-    results, info = checks.run(t, blds)
+    import dlt
+    import town as town_
+    results, info = checks.run(t, blds, art=town_.art_triangles)
     lines, bad = checks.report(results)
     print("\n".join(lines))
     row("island", ["%s %s" % (n, d) for n, ok, d in results if not ok and n not in checks.KNOWN_OPEN], len(results),
@@ -259,6 +261,11 @@ def cmd_check(args):
     old = stale()
     row("town file", ["data/town.dlt is missing or was not built from the island as it is: python tools/dlmap.py build"] if old else [], None,
         "data/town.dlt is built from the island as it is" if not old else "missing or out of date")
+    if not old:                                                              # the audit of sense reads the town file: only one built from this island
+        from island import sense, spec, world
+        _lines, count = sense.findings(dlt.read(TOWN_FILE, geometry=True), t, blds, world.shared(t, blds).plan, spec.WATER_Z)
+        row("sense", ["%d findings of the rule '%s': python tools/dlmap.py sense" % (count[k], k) for k in sense.GATE if count[k]], None,
+            "nothing drawn in the air, no line with a free end (island/sense.py); open: " + (", ".join("%d %s" % (n, k) for k, n in count.items() if k not in sense.GATE and n) or "none"))
     width = max(len(r[0]) for r in rows)
     print()
     for name, n, verdict, note in rows:
