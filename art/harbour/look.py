@@ -31,6 +31,7 @@ D = 8.5                            # the depth of a building of the row (lots.te
 PITCH = math.radians(20.0)
 OVERHANG = 0.55                    # the eave, front and back
 WIN_W = 0.92
+FALLEN_BALCONY = ("pier",)         # B: the houses whose balcony has fallen (the higher one of the row: the store's still hangs, so the two are read together)
 REVEAL = 0.22                      # how far a window lies back in the wall
 FRAME = 0.08                       # the flat frame round a window, of the wall's tone (6.12)
 JITTER = 0.025                     # how far a window may stand off its grid: hand-built, not printed
@@ -277,12 +278,17 @@ def build_house(M, house):
                 n = (k + house.seed) % 6
                 state, box, void = (None if n in (0, 3) else "hang" if n == 4 else "shut"), False, n == 0
             kit.window(b, Mm, x, z, w, h, REVEAL, FRAME, state, rng, box=box, void=void)
+        worn = kit.weather_materials(house.name, faded(house.wash)) if moment == "B" else None
         if moment == "B":                                                        # what twelve winters left on the front (kit.WEATHER)
-            kit.weather(b, kit.weather_materials(house.name, faded(house.wash)), [wn[:4] for wn in windows],
+            kit.weather(b, worn, [wn[:4] for wn in windows],
                         [(cu, 0.0, w, top + w / 2) for (cu, w, top) in arches] + [(u, 0.0, w, h) for (u, w, h) in doors],
                         -house.w / 2, house.w / 2, 0.0, STORM, random.Random(house.seed + 7))
         if house.balcony_floor is not None:
-            kit.balcony(b, Mm, -house.w / 2 + 0.35, house.w / 2 - 0.35, house.ground_h + house.balcony_floor * house.storey, rng=rng if moment == "A" else None)
+            bu0, bu1, bz = -house.w / 2 + 0.35, house.w / 2 - 0.35, house.ground_h + house.balcony_floor * house.storey
+            if moment == "B" and house.name in FALLEN_BALCONY:                   # its iron went (3.9 rust): it lies under where it hung, against the shut shop
+                kit.balcony_fallen(b, Mm, worn, bu0, bu1, bz, (bu0 + 0.3, bu0 + 2.9), 0.0, random.Random(house.seed + 11))
+            else:
+                kit.balcony(b, Mm, bu0, bu1, bz, rng=rng if moment == "A" else None)
         if house.ground == "shop":
             shop_front(b, Mm, house, arches, rng, moment)
         else:

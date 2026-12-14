@@ -265,16 +265,16 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False, 
 # wall. B's palette keeps almost no chroma (island/palette.py ALBEDO B), so each is told by its value against the wall and by its shape, never by a
 # hue. UNITS: metres; values are shares of the wall's own colour. `render`: the bare render where plaster fell; `bare` such patches a face
 # (least, most), `size` their half width and half height (least, most), `corner` the share of them at a corner, `lumps` of the fallen plaster
-# under each. `weed`: the tufts at the foot by a patch (the value of their dark blades), `blades` a tuft, `tall` (least, most).
+# under each. `fallen`: what lies broken on the ground and looks up at the sky (the sky lights it more than a wall: it is set darker). `weed`: the tufts at the foot by a patch (the value of their dark blades), `blades` a tuft, `tall` (least, most).
 WEATHER = dict(render=0.66, bare=(3, 5), size=((0.4, 0.9), (0.35, 0.8)), corner=0.5, lumps=(5, 9),
-               weed=0.38, blades=7, tall=(0.3, 0.7))
+               fallen=0.45, weed=0.38, blades=7, tall=(0.3, 0.7))
 
 
 def weather_materials(key, wash):
     """The materials of kit.weather for a house, from its wash of the moment: flat shapes, seen from both sides."""
     def of(share, name):
         return flat("%s_%s" % (name, key), tuple(c * share for c in wash), both=True)
-    return dict(render=of(WEATHER["render"], "stone_render"), weed=of(WEATHER["weed"], "leaf_weed"))
+    return dict(render=of(WEATHER["render"], "stone_render"), fallen=of(WEATHER["fallen"], "stone_fallen"), weed=of(WEATHER["weed"], "leaf_weed"))
 
 
 def weather(b, Mm, windows, keep, u0, u1, foot, base_top, rng):
@@ -381,6 +381,34 @@ def balcony(b, M, u0, u1, z, depth=0.75, rng=None):
         for k in range(3):
             u = u0 + 0.35 + k * (u1 - u0 - 0.7) / 2 + rng.uniform(-0.1, 0.1)
             potted(b, M, u, -depth + 0.25, z, rng, 0.14, "geranium" if k != 1 else None)
+
+
+def balcony_fallen(b, M, worn, u0, u1, z, lie, foot, rng, depth=0.75):
+    """The same balcony twelve winters on (B; DESIGN 3.9 rust: its iron brackets went, and what they held fell): on the wall the brackets' stubs,
+    the scar of the slab's seat (`worn`: weather_materials, its render; what fell is its fallen) and a short end of the slab still in the wall; on the ground under it, between `lie` (u from, to) and against the wall, the slab in three broken pieces leaning on each other and the railing lying bent over them."""
+    b.box(worn["render"], u0, u1, -0.02, 0.0, z - 0.3, z + 0.04)                                                    # the scar where the slab sat
+    b.box(worn["render"], u1 - 0.7, u1, -depth * 0.6, 0.0, z - 0.14, z)                                       # the end that the wall still holds
+    for u in (u0 + 0.25, u1 - 0.25):                                                                       # a stub of each bracket, bent down
+        b.tube(M["iron"], (u, 0.0, z - 0.62), (u, -0.22, z - 0.5), 0.03, n=5)
+        b.tube(M["iron"], (u, 0.0, z - 0.2), (u, -0.3, z - 0.34), 0.035, n=5)
+    a, c = lie
+    piece = (c - a) / 3
+    for k in range(3):                                                                                     # the slab, broken, leaning on the wall and on itself
+        cu = a + piece * (k + 0.5)
+        tilt = (math.radians(rng.uniform(48.0, 62.0)), math.radians(rng.uniform(8.0, 20.0)), math.radians(rng.uniform(-6.0, 6.0)))[k]
+        m = Matrix.Translation((cu, -0.42 - 0.12 * k, foot + (0.45, 0.16, 0.09)[k])) @ Matrix.Rotation(rng.uniform(-0.2, 0.2), 4, "Z") @ Matrix.Rotation(tilt, 4, "X")
+        b.cube(worn["fallen"], m, (piece * rng.uniform(0.85, 1.0), depth * rng.uniform(0.8, 1.0), 0.14))
+    for _ in range(9):                                                                                     # what broke off them
+        s = rng.uniform(0.1, 0.26)
+        b.cube(worn["fallen"], Matrix.Translation((rng.uniform(a - 0.3, c + 0.3), -rng.uniform(0.1, 1.0), foot + s * 0.3)) @ Matrix.Rotation(rng.uniform(0.0, 3.1), 4, "Z"),
+               (s * 1.4, s, s * 0.6))
+    r0, r1 = Vector((a - 0.1, -0.45, foot + 0.1)), Vector((c + 0.1, -0.3, foot + 0.3))                    # the railing, on its side across the heap
+    side = Vector((0.0, -0.75, 0.5))
+    for off in (Vector((0.0, 0.0, 0.0)), side):
+        b.tube(M["iron"], r0 + off, r1 + off, 0.022, n=6)
+    for k in range(9):
+        p = r0 + (r1 - r0) * (k / 8)
+        b.tube(M["iron"], p, p + side, 0.009, n=4)
 
 
 def potted(b, M, u, v, z, rng, r=0.22, flower="geranium"):
