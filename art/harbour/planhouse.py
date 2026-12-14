@@ -62,7 +62,7 @@ def materials(house, moment):
     def of(colour):
         return colour if moment == "A" else kit.faded(colour)
     key = "%s_%s" % (house.tag, moment)
-    return dict(paint=kit.flat("paint", kit.PAINT), casing=kit.flat("casing", kit.PAINT), glass=kit.flat("glass", kit.GLASS),
+    return dict(paint=kit.flat("paint", kit.PAINT), casing=kit.flat("casing", kit.PAINT), glass=kit.flat("glass", kit.GLASS), void=kit.flat("glass_void", kit.VOID),
                 stone=kit.flat("stone", kit.STONE), iron=kit.flat("iron", kit.IRON), iron_grey=kit.flat("iron_grey", kit.IRON_GREY),
                 pot=kit.flat("pot", kit.POT), leaf=kit.flat("leaf", kit.LEAF), geranium=kit.flat("geranium", kit.GERANIUM),
                 step=kit.flat("step", kit.STEP),
@@ -288,9 +288,13 @@ def build_house(house):
             if kind == "window":
                 if moment == "A":
                     state = "shut" if (k + house.seed) % 5 == 3 else "open"
-                else:
-                    state = None if (k + house.seed) % 3 == 0 or house.ruin_b else "shut"
-                kit.window(b, Mm, u, z, w, h, REVEAL, FRAME, state, rng, box=(moment == "A" and k in house.boxes))
+                    void = False
+                else:                                                            # B: a third of the leaves gone (half of those holes dark), some hanging. (No
+                    # kit.weather here: a house on a sloping street knows one foot, not the ground along its wall, so a patch would hang in the wall.)
+                    n = (k + house.seed) % 6
+                    state = None if n in (0, 3) or house.ruin_b else "hang" if n == 4 else "shut"
+                    void = n == 0
+                kit.window(b, Mm, u, z, w, h, REVEAL, FRAME, state, rng, box=(moment == "A" and k in house.boxes), void=void)
             else:
                 door(b, Mm, u, z, w, h, moment, wide=(kind == "store"))
         for face, (_fm, length) in faces.items():
