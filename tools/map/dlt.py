@@ -260,8 +260,11 @@ class _Reader:
         return len(self.data) - self.at
 
 
-def read(path_or_bytes):
-    """Reads a file the way `TownData::Parse` does and returns a summary dict (counts, the arrays of the polygons); raises DltError for everything that the game refuses."""
+def read(path_or_bytes, geometry=False):
+    """Reads a file the way `TownData::Parse` does and returns a summary dict (counts, the arrays of the polygons); raises DltError for everything that the game refuses.
+    `geometry`: keep what is drawn and stood on as well, in the game's axes (tools/map/sense.py): `soup` (moment, kind, material, vertices (n, 3)) of each polygon,
+    `art_meshes` (moment, material, positions (n, 3), indices (m, 3)), `lamp_list` (x, y, z, range, moment) and `box_list` (moment, centre, half size, yaw) of the
+    boxes of the things."""
     data = path_or_bytes if isinstance(path_or_bytes, (bytes, bytearray)) else open(path_or_bytes, "rb").read()
     r = _Reader(data)
     if bytes(r.take(8)) != MAGIC:
@@ -303,6 +306,7 @@ def read(path_or_bytes):
     kinds = np.zeros(5, np.int64)
     moments = np.zeros(4, np.int64)
     tri_only = True
+    soup, art_meshes, lamp_list, box_list = [], [], [], []
     for _ in range(n):
         m, k, mat, c = r.unpack("<BBHB")
         if k > COLLIDER or not 1 <= m <= 3 or c < 3 or mat >= len(materials):
@@ -312,6 +316,8 @@ def read(path_or_bytes):
             raise DltError("a polygon with a vertex that is not a number")
         kinds[k] += 1
         moments[m] += 1
+        if geometry:
+            soup.append((m, k, mat, verts.reshape(-1, 3)))
         tri_only = tri_only and c == 3
     n_things = r.unpack("<I")[0]
     if n_things >= MAX_THINGS:
@@ -331,6 +337,7 @@ def read(path_or_bytes):
             state, moment, mat, cx, cy, cz, hx2, hy2, hz2, yaw2, n_parts = r.unpack("<BBH7fB")
             if state > 1 or not 1 <= moment <= 3 or mat >= len(materials) or hx2 <= 0 or hy2 <= 0 or hz2 <= 0 or n_parts > MAX_PARTS:
                 raise DltError("thing %s: a box that the game refuses" % name)
+            box_list.append((moment, (cx, cy, cz), (hx2, hy2, hz2), yaw2))
             for _ in range(n_parts):
                 shape, *rest = r.unpack("<B12f")
                 if shape > 2 or min(rest[3:6]) <= 0 or not all(math.isfinite(v) for v in rest):
@@ -352,6 +359,7 @@ def read(path_or_bytes):
         flick, moment = r.unpack("<fB")
         if rng <= 0 or inten < 0 or not 1 <= moment <= 3 or not all(math.isfinite(v) for v in (x, y, z)):
             raise DltError("a lamp that the game refuses")
+        lamp_list.append((x, y, z, rng, moment))
     cell, x0, z0, nx, nz = r.unpack("<3fHH")
     if not (cell > 0 and 0 < nx <= MAX_PLAN and 0 < nz <= MAX_PLAN):
         raise DltError("a plan of %d x %d cells of %g m" % (nx, nz, cell))
@@ -407,6 +415,8 @@ def read(path_or_bytes):
         if (vert[:, 6:] < 0).any() or (vert[:, 6:] > 1).any():
             raise DltError("an art mesh with a place outside its occlusion map")
         art_triangles += ni // 3
+        if geometry:
+            art_meshes.append((moment, mat, vert[:, :3], idx.reshape(-1, 3)))
     n_grips = r.unpack("<I")[0]
     if n_grips >= MAX_GRIPS:
         raise DltError("%d grips" % n_grips)
@@ -443,4 +453,6 @@ def read(path_or_bytes):
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), moments=moments[1:].tolist(), triangles_only=tri_only,
                things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheets=sheets, slots=slots, bigs=bigs, art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground, bytes=len(data))
+    if geometry:
+        out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)
     return out

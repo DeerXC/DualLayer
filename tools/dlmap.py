@@ -36,7 +36,7 @@ sys.path.insert(0, MAP)
 
 import lint as lint_  # noqa: E402
 
-NOT_THE_TOWN = ("lint.py", "checks.py", "area.py", "moved.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
+NOT_THE_TOWN = ("lint.py", "checks.py", "sense.py", "area.py", "moved.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
 
 
 def source_hash():
@@ -223,6 +223,17 @@ def cmd_play(args):
     return 0
 
 
+def cmd_sense(args):
+    """The audit of sense on the town file as it is built (island/sense.py): what could not exist or be used."""
+    import dlt
+    from island import sense, spec, world
+    t, blds = _island()
+    lines, count = sense.findings(dlt.read(TOWN_FILE, geometry=True), t, blds, world.shared(t, blds).plan, spec.WATER_Z)
+    print("\n".join(lines))
+    print("%d findings" % count)
+    return 0
+
+
 def cmd_check(args):
     from island import checks
     rows, failed_any = [], False
@@ -259,6 +270,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="dlmap", description="the map tool of DualLayer", epilog=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
     sub.add_parser("check", help="the paper gate on the island, the lint and the town file").set_defaults(fn=cmd_check)
+    sub.add_parser("sense", help="the audit of sense: what stands on nothing, hangs on nothing or is no stair (the town file must be built)").set_defaults(fn=cmd_sense)
     sub.add_parser("moved", help="what moved on the island between the last two builds, by district").set_defaults(fn=cmd_moved)
     sub.add_parser("numbers", help="the numbers and tables that docs/DESIGN.md quotes").set_defaults(fn=cmd_numbers)
     sub.add_parser("plan", help="the net of ways in A and in B").set_defaults(fn=cmd_plan)
