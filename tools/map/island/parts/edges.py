@@ -201,7 +201,7 @@ def plan_stairs_walls(t, blds):
 
 def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
     """The edges of a path of the hills (DESIGN 7.13, the mountain paths; land.PATH_EDGE): no wall, but where a shrine is set in one (`shrine` m, the turn of
-    the mule road: plan_stairs_walls keeps that piece). Its uphill side is the ground's own cut, drawn in beds where it is steep (parts/beds.py): the box walls
+    the mule road: plan_stairs_walls keeps that piece). Its uphill side is the ground's own cut, with rocks set into it where it is steep (parts/beds.py): the box walls
     of the lanes, up to 1.7 m high every 1.5 m, stood there as slabs. Where the ground falls `fall` m or more within `reach` m of its edge, a kerb of dry
     stones of uneven size and spacing along the edge (`gap`, `miss`), on the way's level (radius `kerb`); elsewhere a loose stone (radius loose[1]) by chance
     loose[0] for each `step` m and side, on the ground clear of the tread (`off`). Each is a broken stone (boulders.stone: `rough`, `flat`, `sink`), the kerb's solid. Stones of boxes read as crates and posts, and a

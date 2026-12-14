@@ -244,7 +244,7 @@ def objects(t, blds, moment, sh, art=None):
     edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
     terraces.terrace_walls(m, t['terrace_walls'])
     boulders.boulder_meshes(m, t['boulders'])
-    cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the beds drawn over them are parts/beds.py's (town)
+    cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the town draws them as the ground, the rocks set into them are parts/beds.py's
     edges.emit(m, t, moment, art=art_replaces('pieces'))
     edges.benches(m, t)
     edges.shed_extras(m)

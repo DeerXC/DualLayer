@@ -1,13 +1,13 @@
 """The rock faces of the cliffs (docs/DESIGN.md 7.13): the ground's cliffs are not drawn in the grid of 0.5 m cells (a sheet of thin
 stretched triangles with a saw-tooth top), but as faces of their own, built from the lines of the beds (parts/beds.py). The height field keeps the cliffs (the
 plan, the finds, the tests read it); only the drawn ground leaves them out, and the face fills the hole it leaves, sharing every vertex of its edge. The faces
-are the plan's surface of the rock: colliders, not drawn; parts/beds.py draws the beds over them.
+are the plan's surface of the rock: colliders here, drawn as the ground is (town), and parts/beds.py sets the rocks into them.
 
     region      the cells of the cliffs: steep ground of some height, off the ways, the houses, the terraces and the sea
     faces       the faces as triangles, and the points of their edge that lie on an edge of the ground (ground.triangles splits the ground there)
     rock_faces  the faces as colliders of role rock
 
-How a face is made: every line of a level of the beds (a bed's foot, its seam's top, the edges of its ledges: beds.breaks) is drawn over the cells of the cliff
+How a face is made: every line of a level of the beds (a bed's foot: beds.feet) is drawn over the cells of the cliff
 (on the grid, each point of such a line lies on an edge of a cell, where the ground is a straight line, so its height is exact); the lines and the outline of
 the cells cut the cliff into bands, each band is triangulated (a constrained Delaunay triangulation keeps the lines as edges), and each point gets the height
 of the ground where it lies. So a triangle never crosses a level of the beds, and the drawn rock finds the faces already cut. The numbers are land.CLIFF.
@@ -114,13 +114,13 @@ def on_grid(x, y, H):
 
 
 def lines(H, R):
-    """The lines of the beds over the cells of R (the levels of beds.breaks: a bed's foot, its seam's top, the edges of its ledges), clipped to R, simplified
-    within `simplify`: the drawn rock is cut on the same levels (parts/beds.py), so it finds the face already cut."""
+    """The lines of the beds over the cells of R (the levels of beds.feet, a bed's foot), clipped to R, simplified
+    within `simplify`: (the beds' levels, parts/beds.py)."""
     c = L.CLIFF
     rows, cols = np.nonzero(R)
     j0, j1, i0, i1 = rows.min(), rows.max() + 2, cols.min(), cols.max() + 2
     f = beds.grid_level(H)[j0:j1, i0:i1]
-    at = beds.breaks()[:, 0]
+    at = beds.feet()
     out = []
     for level in at[(at > f.min()) & (at < f.max())]:
         for rc in find_contours(f, level):
@@ -229,7 +229,7 @@ def split_flats(tris, H):
 
 def rock_faces(mesh, cliffs):
     """The faces as colliders of role rock, in both moments: the body stands where they are gentle enough, and is stopped where they are not. They are not
-    drawn: the beds drawn over them are parts/beds.py's."""
+    drawn here: the town draws them as the ground, and the rocks set into them are parts/beds.py's."""
     col = tuple(map(float, P['rock']))
     with mesh.collider(), mesh.part('rock', True):
         for tri in cliffs['tris']:

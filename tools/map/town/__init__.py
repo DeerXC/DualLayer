@@ -121,23 +121,29 @@ def make_town(record=None):
     gv, _cell = G.triangles(t)                                         # the ground: terrain of both moments, level cells merged, one material: its colour is
     ground = mats.plain("ground", hex_colour(P.GROUND["grass"]))       # the map of the kinds (ground_of), the material's only where a town has none
     kinds = G.kinds(t)
-    rocky, rock_v, rock_c, terrain = beds.island_rock(t, gv, kinds, world.in_art_ground)          # the ground drawn as beds of rock (parts/beds.py): a collider under them, as the cliffs' faces are
-    soup.add(terrain, ground, np.where(world.in_art_ground(terrain.mean(axis=1)), dlt.COLLIDER, dlt.TERRAIN), dlt.BOTH)  # the art's ground: a collider
-    soup.add(gv[rocky], mats.plain("ground rock", hex_colour(P.GROUND["rock"])), dlt.COLLIDER, dlt.BOTH)
-    n_ground = len(terrain) + int(rocky.sum())
+    rock_v, rock_c = beds.island_rock(t, gv, kinds, world.in_art_ground)                            # the rocks on the steep rock (parts/beds.py), solid
+    in_art = world.in_art_ground(gv.mean(axis=1))                      # the art's ground: colliders, its rock of a material of its own (town/area.py)
+    art_rock = in_art & G.drawn_as_rock(kinds, gv)
+    soup.add(gv[~art_rock], ground, np.where(in_art[~art_rock], dlt.COLLIDER, dlt.TERRAIN), dlt.BOTH)
+    soup.add(gv[art_rock], mats.plain("ground rock", hex_colour(P.GROUND["rock"])), dlt.COLLIDER, dlt.BOTH)
+    faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
+    faces = faces[~world.in_art_ground(faces.mean(axis=1))]            # (their colliders are world.objects'; an area of art draws its own rock)
+    soup.add(faces, ground, dlt.TERRAIN, dlt.BOTH)
+    n_ground = len(gv) + len(faces)
     out.ground = ground_of(t, kinds)
     objects_a, objects_b = (world.objects(t, blds, w, sh, art=art_triangles(w)) for w in ("A", "B"))
     if record is not None:
         record.update(moved.take(t, blds, sh, objects_a, objects_b, gv))
     (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(objects_a, objects_b)
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY), omask)
-    soup.add(rock_v, mats.many(np.full(len(rock_v), M.ROLE_ID["rock"]), rock_c), dlt.OVERLAY, dlt.BOTH)   # the beds of the rock, drawn only
+    soup.add(rock_v, mats.many(np.full(len(rock_v), M.ROLE_ID["rock"]), rock_c), dlt.SOLID, dlt.BOTH)     # the rocks: they stop the body and the camera
     sea(t, mats, soup)
     art_ground(soup, ground)                                           # drawn instead of the ground under the art, through its shader (DESIGN 7.13)
     V, ids, kinds, moments = soup.arrays()
     rock = np.zeros(len(V), bool)                                      # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on
     rock[:n_ground] = True                                             # the map from the height field, not as buildings
     rock[n_ground:n_ground + len(ov)] = orole == M.ROLE_ID["rock"]
+    rock[n_ground + len(ov):n_ground + len(ov) + len(rock_v)] = True
     V = to_game(V).astype(np.float32)
     n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
     keep = np.linalg.norm(n, axis=1) > 1e-9
@@ -172,7 +178,7 @@ def ground_of(t, kinds):
     col_a = [fit(hex_colour(P.GROUND[n]), "A") for n in names]
     col_b = [fit(hex_colour(P.GROUND[n]), "B") for n in names]
     slow = (*L.GREYER, L.SCRUB["size"], L.SCRUB["share"], L.BRUSH_WAVE, L.BLEND)
-    return (L.GROUND["texel"], T.X0, T.Y0, col_a, col_b, slow, np.stack([kinds, G.brushes(kinds)], axis=-1))
+    return (L.GROUND["texel"], T.X0, T.Y0, col_a, col_b, slow, np.stack([kinds, G.brushes(kinds, t["Hc"])], axis=-1))
 
 
 def art_ground(soup, ground):

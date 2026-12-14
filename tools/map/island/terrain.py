@@ -1,7 +1,7 @@
 """The ground: one height field of land.RES cells, from the coast to the summit, and the tools that shape it (levelling, terraces).
 
 The numbers are in land.py; this is the code. The ground is made in three stages (`ground`): the rock (the coast, the rise inland, the shelves of the districts,
-the relief of ridges, gullies and tiers; the rock is drawn in beds, parts/beds.py), the terraces (dry-stone steps on the cultivated slopes and on the hillside between gentle ground and cliff), and the sea bed.
+the relief of ridges, gullies and tiers; rocks are set into what is steep, parts/beds.py), the terraces (dry-stone steps on the cultivated slopes and on the hillside between gentle ground and cliff), and the sea bed.
 The ways, the squares and the buildings are cut into it afterwards (carve.py, world.py), and then the detail of the slopes is added off them (`detail`).
 """
 import numpy as np

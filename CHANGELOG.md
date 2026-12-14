@@ -146,7 +146,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **Plaster fallen at the foot of the harbour row in B:** ragged patches of bare render with their rubble under them; the rest of the decay is open (2026-12-14, DESIGN 14, `art/harbour/kit.py weather`)
 - **Open windows on the office in A:** glazed leaves swung into the room, the hole air (2026-12-14, DESIGN 7.13 note on windows, `art/harbour/kit.py window ajar`)
 - **A lamp in every room that is entered:** five lamps on chains hung from the drawn ceiling, lit in A, dark in B but the sanctuary's (2026-12-14, DESIGN 7.13 note on rooms, `spec.ROOM_LAMPS`, `parts/scenes.py room_lamps`)
-- **Rock and ground that do not read as a model:** the rock's value from the foot of a face to its top, streaks, a damp foot and grass on its ledges; a slow drift over the ground, a shade at the foot of rock and walls, a dark edge to an earth way (2026-12-14, DESIGN 7.13, `shaders/ground.hlsli`, `parts/beds.py foot_to_top`)
+- **The rock as a smooth mass with rocks of a kit set into it:** the pushed beds and the look by noise (value by height, streaks, drift, contact shade, dark way edge) are removed (2026-12-14, DESIGN 7.13, `parts/beds.py`, `land.KIT`, `land.ROCKS`)
 
 ## m1-models (done, 2026-11-17)
 

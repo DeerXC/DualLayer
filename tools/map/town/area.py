@@ -130,7 +130,7 @@ def export(town, x0, y0, x1, y1):
     names = [m[0] for m in town.materials]
     ground = np.array([n == "ground" for n in names])[heads[:, 2]]
     rock = np.array([n.startswith("rock ") for n in names])[heads[:, 2]]
-    steep = np.array([n == "ground rock" for n in names])[heads[:, 2]]     # the ground the art draws as rock (island/parts/beds.py island_rock)
+    steep = np.array([n == "ground rock" for n in names])[heads[:, 2]]     # the ground the art draws as rock (town make_town)
     for own, oname in ((ground & ~steep, "ground"), (steep, "steep"), (rock, "rock")):   # what the art draws (spec.ART ground): meshes of their own
         for moment, mname in MOMENT_NAMES.items():
             pick = inside & own & (heads[:, 1] == COLLIDER) & (heads[:, 0] == moment)

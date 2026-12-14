@@ -272,13 +272,11 @@ class ArtTest(unittest.TestCase):
 
     def test_art_ground_is_the_plans(self):
         """The ground the art draws lies on the ground the body walks on (spec.ART ground, DESIGN 7.13): the art's triangles are the plan's drawn ground in the area
-        (not the rock, which parts/beds.py draws), every corner within 1 mm, so no foot floats or sinks and no seam opens where the terrain outside meets it."""
+        (not the rock, which the art draws as beds), every corner within 1 mm, so no foot floats or sinks and no seam opens where the terrain outside meets it."""
         from island import ground as G
-        from island.parts import beds
         t, _blds = world.build_world()
         gv, _cell = G.triangles(t)
-        _rocky, _rock, _colour, ground = beds.island_rock(t, gv, G.kinds(t), world.in_art_ground)
-        under = ground[world.in_art_ground(ground.mean(axis=1))]
+        under = gv[world.in_art_ground(gv.mean(axis=1)) & ~G.drawn_as_rock(G.kinds(t), gv)]
         drawn = [m for area in spec.ART.values() if area["ground"] for _n, meshes, _ao in art.baked(ROOT / area["baked"]) for m in meshes
                  if m.role == M.ROLE_ID["grass"]]
         tris = np.concatenate([m.positions[m.indices] for m in drawn])

@@ -100,18 +100,23 @@ CLIFF = dict(limit=53.0, edge=35.0, blur=1.0, drop=2.0, cells=8, above=0.2, way=
              bed=1.1, dip=0.04, seam=0.18, simplify=0.05, flat=0.05,
              tone=dict(beds=(1.08, 0.8)))
 
-# --- the beds of the rock as drawn (DESIGN 7.13, parts/beds.py): the cliffs' faces and the ground drawn as rock, cut on the beds and pushed out of the plan's
-# surface (the collider). Beds `thin` or `thick` m (`thin_share` of them thin; each its own, from `seed`) between the levels `span`; the planes of the beds bend by a wave of `wave` m (one standard
-# deviation) over about `wave_size` m. A bed stands out by `proud` m at most (a leaning bed, an overhanging one, and up to the third of chance), losing `lean`
-# of it across the bed; `centre` of its most is taken off (a bed about the plan's surface: the camera keeps 0.2 m off the collider); a seam is `recess` m
-# back; a ledge is `ledge` m of level. The push is along the ground's normal blurred over `normal_blur` m; it grows in over `rim` m from the rock's outline,
-# and with the slope from none at `gentle`[0] degrees to all at `gentle`[1] (gentle rock is plain), and from none `way` and `house`[0] m off a way's or a
-# house's cells (the ground there is drawn by the shader, not as beds) to all at `way` and `house`[1] m.
-# Tones of the rock colour (mesh.P): the beds (each bed one of them, by chance), the seams and ledges.
-BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), thin_share=0.45, wave=0.5, wave_size=10.0, proud=(0.42, 0.28, 0.08),
-            lean=0.8, recess=0.14, ledge=0.05,
-            normal_blur=0.75, centre=0.65, rim=0.6, gentle=(35.0, 50.0), way=(1.0, 2.5), house=(1.0, 2.0), tone=dict(beds=(1.12, 0.84, 0.98), ledge=0.5),
-            shade=dict(reach=6.0, least=3.0, foot=0.6, top=1.2, steps=6))   # the rock's value from the foot of a face to its top (beds.foot_to_top): the relief within `reach` m, at least `least` m of it
+# --- the beds of the rock (DESIGN 7.13, parts/beds.py): beds `thin` or `thick` m (`thin_share` of them thin; each its own, from `seed`) between the levels
+# `span`; the planes of the beds bend by a wave of `wave` m (one standard deviation) over about `wave_size` m. The face a block is turned to is the ground's
+# normal blurred over `normal_blur` m; rocks stand on rock from none at `gentle`[0] degrees to all at `gentle`[1] (gentle rock is plain).
+BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), thin_share=0.45, wave=0.5, wave_size=10.0,
+            normal_blur=0.75, gentle=(35.0, 50.0))
+
+# --- the rocks on the steep rock (DESIGN 7.13, parts/beds.py). KIT: `count` shapes, each a box cut by planes: one across each edge leaving `edge` (from,
+# to) of the box's reach along its normal, one across each corner (`corner`), and `cuts` large cuts anywhere (`cut`), every plane out of true by `untrue`
+# (the standard deviation of what is added to its unit normal); an edge is cut with the chance `edges`, a corner with `corners`.
+# ROCKS: one point of chance for each `per` m^2 of rock steeper than BEDS gentle shows by `least`; `sizes`: (share, from, to) m, a rock's length, the long
+# ones first, at most `room`[1] times the metres to the nearest way or house less `room`[0]; its height is `high` (from, to) of its length, or with the chance `pillars`[0] a pillar of `pillars`[1:] of it, and its depth
+# `deep` of the smaller of the two; `sunk` of its depth is in the face; two rocks keep `apart` of the sum of their lengths; turned out of true by up to `turn` degrees
+# (about the face's normal, its upright, its length); `tones` of the rock colour (mesh.P), one for each rock by chance, times `under` for a face that looks straight down to `top` for one
+# that looks straight up, in `steps` steps.
+KIT = dict(seed=41, count=12, edges=0.4, edge=(0.6, 0.86), corners=0.45, corner=(0.55, 0.8), cuts=3, cut=(0.55, 0.85), untrue=0.2)
+ROCKS = dict(seed=37, per=0.42, least=0.35, sizes=((0.08, 5.0, 8.5), (0.37, 1.6, 3.6), (0.55, 0.4, 0.9)), room=(1.0, 1.4), high=(0.55, 1.0), pillars=(0.22, 1.3, 1.9),
+             deep=(0.7, 1.0), sunk=0.62, apart=0.36, turn=(8.0, 12.0, 8.0), tones=(0.9, 1.0, 1.08), under=0.72, top=1.12, steps=5)
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
 # to) metres off the ways, the houses, the terraces, the areas of art and the ways underground, over (from, to) metres of height at the shore, and out over
@@ -241,6 +246,7 @@ GROUND = dict(
 # how the shader draws the map (written into the town file with it, src/render/GroundMap.h)
 BRUSH = dict(grass=0.3, rock=0.3, wall=0.1, sand=0.3, earth=0.3, paving=0.12, stair=0.04, quay=0.04)   # metres: how far a little noise moves the edge of a
 #                                                                                                       kind; an edge takes the smaller of its two kinds (ground.brushes)
+BRUSH_STEEP = (45.0, 0.03)  # degrees, metres: on ground steeper than this an edge is moved this far at most (moved in plan it runs metres up a face)
 BRUSH_WAVE = 0.8           # metres: the size of the lumps of that noise
 BLEND = 0.04               # metres: the width of the blend across an edge, a crisp line (a hard 0.5 m edge read as blocks, a 0.5 m blend as smeared)
 GREYER = (8.0, 30.0)       # metres of height: the grass is warm under the first and greyer over the second (palette.GROUND grass, grass_high)

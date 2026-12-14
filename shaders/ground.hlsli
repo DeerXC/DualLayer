@@ -1,7 +1,6 @@
 // ground.hlsli - the colour of the terrain from the map of the kinds of ground (docs/DESIGN.md 7.13): cbuffer Ground (b6) and the
 //                map (t7) that render/ModelsMeshes.cpp SetGround writes (render/GroundMap.h), read four texels at a time (GroundAround)
-//                and moved by a brush of noise (GroundAlbedo), with a slow drift of value, a shade at the foot of rock and walls and a
-//                dark edge to an earth way; and the rock's own look (RockAlbedo, knobs.x -2, kMatRock). Part of shaders/models.hlsl, which includes it; PSMain calls
+//                and moved by a brush of noise (GroundAlbedo). Part of shaders/models.hlsl, which includes it; PSMain calls
 //                GroundAlbedo for the terrain (knobs.x -1, scene/SceneData.h kMatGround).
 // KEEP IN SYNC:  cbuffer Ground with struct GroundConstants in src/render/ModelsInternal.h (field for field, 368 bytes).
 // Needs:         shaders/lighting.hlsli (CloudNoise) and shaders/frame.hlsli (gradeMoment) first.
@@ -21,9 +20,6 @@ Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the
 #define GROUND_GRASS 0
 #define GROUND_GRASS_HIGH 8
 #define GROUND_SCRUB 9
-#define GROUND_ROCK 1
-#define GROUND_WALL 2
-#define GROUND_EARTH 4
 
 // The texel (i, j) of the map (row 0 the south row), clamped to the map.
 uint2 GroundTexel(int2 ij)
@@ -85,33 +81,6 @@ float3 GroundKindColour(uint kind, float3 position, uint moment)
     return colour;
 }
 
-// The slow drift of the ground's value: two sizes of smooth noise (about 14 m and 5 m), so a field of one kind is not one flat
-// colour from end to end. Value only, and slow: nothing changes from cell to cell (7.13).
-float GroundDrift(float3 position)
-{
-    const float2 a = position.xz / 14.0;
-    const float2 b = position.xz / 5.0;
-    const float n = 0.6 * CloudNoise(a.x + 3.1, a.y + 7.7) + 0.4 * CloudNoise(b.x + 31.0, b.y + 13.0);
-    return lerp(0.70, 1.16, smoothstep(0.25, 0.75, n));
-}
-
-// How much rock or wall stands near the point p (x, z): 0 none .. 1 all round, from eight texels of the map at 0.5 m and
-// 1.0 m. The ground is darker there: the shade and the dirt at the foot of what stands on it.
-float GroundContact(float2 p)
-{
-    static const float2 kRing[8] = {float2(1.0, 0.0), float2(-1.0, 0.0), float2(0.0, 1.0),  float2(0.0, -1.0),
-                                    float2(0.7, 0.7), float2(-0.7, 0.7), float2(0.7, -0.7), float2(-0.7, -0.7)};
-    float near = 0.0;
-    [unroll] for (int k = 0; k < 8; ++k)
-    {
-        const float reach = (k < 4) ? 0.6 : 1.4;
-        const float2 t = (p + kRing[k] * reach - groundPlace.xy) * groundPlace.z;
-        const uint kind = GroundTexel((int2)floor(t)).x;
-        near += (kind == GROUND_ROCK || kind == GROUND_WALL) ? 0.125 : 0.0;
-    }
-    return near;
-}
-
 // The colour of the ground at a point (DESIGN 7.13, edges like a brush): the point is moved by smooth noise in world space,
 // as far as the brush there, and the map is read where it lands; the edge is where the two heaviest kinds weigh the same,
 // a crisp blend `groundSize.z` wide (or a pixel, `pixel` metres, when that is wider: no stair-step of pixels).
@@ -133,31 +102,7 @@ float3 GroundAlbedo(float3 position, float pixel)
     // the distance to the edge in metres (0 on it)
     const float distance = 0.5 * (firstWeight - secondWeight) * groundPlace.w;
     const float t = saturate(0.5 + distance / max(groundSize.z, pixel));
-    float3 colour = lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
-    colour *= GroundDrift(position);
-    const bool standing = first == GROUND_ROCK || first == GROUND_WALL;
-    const float shade = moment == 0 ? 0.62 : 0.42; // (less in B: its light is already low)
-    colour *= 1.0 - shade * (standing ? 0.0 : GroundContact(position.xz));
-    // a way of earth is worn pale along its middle and dark along its edge, where feet do not go and the damp stays
-    const bool path = (first == GROUND_EARTH) != (second == GROUND_EARTH) && secondWeight > 0.0;
-    colour *= 1.0 - (path ? 0.36 * saturate(1.0 - distance / 0.5) : 0.0);
-    return colour;
+    return lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
 }
-
-// The rock's own look over its colour (the beds' tone, parts/beds.py): streaks down its faces where the rain runs (noise long
-// in height, short along the face), the damp dark of the foot within reach of the sea's spray, and the grass that laps over
-// what looks up (a ledge, the top of a bed).
-float3 RockAlbedo(float3 albedo, float3 position, float3 n)
-{
-    const float along = position.x * 0.8 + position.z * 0.6;
-    const float streak = CloudNoise(along * 1.6, position.y * 0.16) * 0.6 + CloudNoise(along * 4.1 + 9.0, position.y * 0.33 + 4.0) * 0.4;
-    const float face = saturate(1.3 - n.y * 1.3);
-    albedo *= lerp(1.0, lerp(0.52, 1.14, smoothstep(0.3, 0.7, streak)), face);
-    albedo *= lerp(0.5, 1.0, smoothstep(0.3, 5.0, position.y));
-    const uint moment = gradeMoment.x > 0.5 ? 1 : 0;
-    const float lap = smoothstep(0.5, 0.75, n.y) * smoothstep(0.15, 0.4, CloudNoise(position.x * 0.9 + 5.0, position.z * 0.9 + 2.0));
-    return lerp(albedo, groundColour[moment * 10 + GROUND_GRASS].rgb * GroundDrift(position), lap * 0.85);
-}
-
 
 #endif

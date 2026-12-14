@@ -87,11 +87,14 @@ def kinds(t):
     for w in ways:                                   # the stone of a stair, over everything
         if w['id'] not in g['earth'] and w['kind'] == 'stair':
             paint(LineString(w['p']).buffer(w['w'] / 2 + g['pave_wider']), 'stair')
+    if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top
+        cells = np.pad(t['cliffs']['cells'], ((0, 1), (0, 1)))
+        k[cells[np.clip(((YF - T.Y0) / T.RES).astype(int), 0, cells.shape[0] - 1), np.clip(((XF - T.X0) / T.RES).astype(int), 0, cells.shape[1] - 1)]] = KIND['rock']
     return k
 
 
 def drawn_as_rock(k, tris):
-    """Which triangles of the ground (n, 3, 3; the island's axes) are drawn as beds of rock (parts/beds.py, DESIGN 7.13): those whose middle the map of the
+    """Which triangles of the ground (n, 3, 3; the island's axes) are rock that rocks may be set into (parts/beds.py, DESIGN 7.13): those whose middle the map of the
     kinds `k` draws as rock (the slope smoothed over metres, so ground of 25 to 35 degrees beside a cliff too: left to the shader it read as a smooth slope of
     the rock's colour), and those of grass steeper than a cliff's edge. A way, a terrace's wall, the sand and the quay stay what the map draws them."""
     s = L.GROUND['texel']
@@ -103,7 +106,7 @@ def drawn_as_rock(k, tris):
     return (k[iy, ix] == KIND['rock']) | (steep & (k[iy, ix] == KIND['grass']))
 
 
-def brushes(kinds):
+def brushes(kinds, H=None):
     """How far the shader may move the edge at each texel, in whole centimetres (uint8 [iy, ix]): the smallest land.BRUSH of the kinds within reach of it (the largest
     brush and a texel). Each side of an edge then has the same brush, the smaller of its two kinds: the edge of a stair moves 4 cm into the grass and 4 cm into the
     stair. Had the shader taken the brush of the kind under each point, the grass beside a stair would reach 0.3 m into it and the stair only 4 cm into the grass."""
@@ -113,6 +116,11 @@ def brushes(kinds):
     for name, k in KIND.items():
         near = distance_transform_edt(kinds != k) <= reach
         out = np.where(near, np.minimum(out, L.BRUSH[name]), out)
+    if H is not None:                                 # on steep ground an edge moved in plan runs metres up the face: a wedge of the other kind's colour
+        gy, gx = np.gradient(H, T.RES)
+        XF, YF = texels()
+        slope = map_coordinates(np.degrees(np.arctan(np.hypot(gx, gy))), ((YF - T.Y0) / T.RES, (XF - T.X0) / T.RES), order=1, mode='nearest')
+        out = np.where(slope > L.BRUSH_STEEP[0], np.minimum(out, L.BRUSH_STEEP[1]), out)
     return np.rint(out * 100).astype(np.uint8)
 
 
