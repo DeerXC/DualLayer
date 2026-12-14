@@ -254,6 +254,35 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False):
                 b.sphere(Mm["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
 
 
+# What twelve winters leave on a wall that nobody paints (B; DESIGN 3.9 rot): placed where it has its cause, never spread over the wall.
+# UNITS: metres. `bare`: patches of bare render at the wall's foot a face (least, most), `size` their half width and half height (least, most),
+# `corner` the share of them that sit at a corner; `lumps` of the fallen plaster under each; `render` its colour.
+WEATHER = dict(bare=(3, 5), size=((0.4, 0.9), (0.35, 0.8)), corner=0.5, lumps=(5, 9), render=(0.70, 0.60, 0.50))
+
+
+def weather(b, render, openings, u0, u1, foot, base_top, rng):
+    """A face in B: at the wall's foot, ragged patches of bare render (the material `render`, seen from both sides) where the plaster fell, and
+    under each the lumps of what fell. The face is from u0 to u1, the ground at `foot`, the base band's top at `base_top` (a patch starts
+    over it); a patch leaves the `openings` (u, z, w, h) clear."""
+    Wt = WEATHER
+    for k in range(rng.randint(*Wt["bare"])):
+        ru, rz = rng.uniform(*Wt["size"][0]), rng.uniform(*Wt["size"][1])
+        if rng.random() < Wt["corner"]:
+            cu = (u0 + ru * 0.8) if k % 2 == 0 else (u1 - ru * 0.8)
+        else:
+            cu = rng.uniform(u0 + ru, u1 - ru)
+        cz = base_top + rz * 0.9
+        if any(abs(cu - u) < w / 2 + ru + 0.2 and z - 0.3 < cz + rz and cz - rz < z + h + 0.3 for (u, z, w, h) in openings):
+            continue                                                             # not across an opening
+        phase = rng.uniform(0.0, 1.0)
+        b.quad(render, [(cu + ru * rng.uniform(0.55, 1.0) * math.cos(2 * math.pi * (i + phase) / 11), -0.016,
+                         max(cz + rz * rng.uniform(0.55, 1.0) * math.sin(2 * math.pi * (i + phase) / 11), base_top)) for i in range(11)])
+        for _ in range(rng.randint(*Wt["lumps"])):                                # what fell lies under where it was
+            s = rng.uniform(0.07, 0.18)
+            lu, lv = cu + rng.uniform(-ru, ru), -rng.uniform(0.08, 0.5)
+            b.cube(render, Matrix.Translation((lu, lv, foot + s * 0.3)) @ Matrix.Rotation(rng.uniform(0.0, 3.1), 4, "Z"), (s * 1.4, s, s * 0.7))
+
+
 def cornice(b, M, w, h, steps=((0.10, 0.10), (0.18, 0.08), (0.26, 0.08), (0.34, 0.06)), centre=0.0):
     """The cornice under the eave: a run of steps each further out than the one below, painted."""
     z = h

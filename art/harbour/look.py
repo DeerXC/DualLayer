@@ -276,6 +276,10 @@ def build_house(M, house):
             else:
                 state, box = (None if (k + house.seed) % 3 == 0 else "shut"), False
             kit.window(b, Mm, x, z, w, h, REVEAL, FRAME, state, rng, box=box)
+        if moment == "B":                                                        # the plaster fallen at the foot (kit.WEATHER)
+            kit.weather(b, kit.flat("stone_render", kit.WEATHER["render"], both=True), [wn[:4] for wn in windows]
+                        + [(cu, 0.0, w, top + w / 2) for (cu, w, top) in arches] + [(u, 0.0, w, h) for (u, w, h) in doors],
+                        -house.w / 2, house.w / 2, 0.0, STORM, random.Random(house.seed + 7))
         if house.balcony_floor is not None:
             kit.balcony(b, Mm, -house.w / 2 + 0.35, house.w / 2 - 0.35, house.ground_h + house.balcony_floor * house.storey, rng=rng if moment == "A" else None)
         if house.ground == "shop":
