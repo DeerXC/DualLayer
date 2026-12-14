@@ -758,7 +758,7 @@ def dress(mesh, finds, moment, ground, walls=(), seed=40, faces=None):
 
 
 def room_lamps(mesh, finds, faces, moment):
-    """The lamps of the rooms (spec.ROOM_LAMPS) in a moment: each a chain from the ceiling drawn over its place (a ray up: island/drawn.py), an iron cage
+    """The lamps of the rooms (spec.ROOM_LAMPS) and of the key buildings' doors (spec.DOOR_LAMPS) in a moment: each a chain from the ceiling drawn over its place (a ray up: island/drawn.py), an iron cage
     and its glass, lit or dark. ((x, y, z of the light, lit) for each that hangs, the names of those with no ceiling). The rooms had no lamp of their own:
     a room 5 to 18 m from the nearest light read as a box (the author's review, 2026-12-14)."""
     R = spec.ROOM_LAMPS
@@ -778,16 +778,36 @@ def room_lamps(mesh, finds, faces, moment):
             continue
         with mesh.part('iron', False):
             mesh.box((x, y, (z + 0.3 + top) / 2), (0.025, 0.025, top - z - 0.3), 0.0, P['dark'])          # the chain, from the ceiling
-            mesh.box((x, y, z + 0.29), (0.2, 0.2, 0.03), 0.0, P['dark'])                                   # the cage: a cap, a foot, four bars
-            mesh.box((x, y, z + 0.01), (0.16, 0.16, 0.03), 0.0, P['dark'])
-            for sx, sy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
-                mesh.box((x + sx * 0.075, y + sy * 0.075, z + 0.15), (0.02, 0.02, 0.27), 0.0, P['dark'])
-        if moment in lit:
-            glow(mesh, x - 0.06, y - 0.06, z + 0.04, 0.12)
-        else:
-            box(mesh, 'glass', x - 0.06, y - 0.06, z + 0.04, 0.12, 0.12, 0.2, (0.3, 0.32, 0.34), solid=False)
+        lantern(mesh, x, y, z, moment in lit)
         hung.append((x, y, z + 0.14, moment in lit))
+    D = spec.DOOR_LAMPS
+    for name, at, (dx, dy), (nx, ny), lit in D['doors']:                         # the pair at a key building's door, each on its bracket from the drawn wall
+        z = by[at].z + D['height']
+        for side in (-1, 1):
+            px, py = dx - ny * side * D['aside'], dy + nx * side * D['aside']
+            wall = faces.on_wall(px, py, z + 0.3, (nx, ny), D['out'], D['reach'])
+            if wall is None:
+                none.append('%s lantern (no wall)' % name)
+                continue
+            x, y = wall[0] + nx * D['arm'], wall[1] + ny * D['arm']
+            with mesh.part('iron', False):
+                mesh.box(((wall[0] + x) / 2, (wall[1] + y) / 2, z + 0.34), (D['arm'] + 0.06 if nx else 0.03, D['arm'] + 0.06 if ny else 0.03, 0.03), 0.0, P['dark'])
+            lantern(mesh, x, y, z, moment in lit)
+            hung.append((x, y, z + 0.14, moment in lit))
     return hung, none
+
+
+def lantern(mesh, x, y, z, lit):
+    """An iron cage with its glass, hung with its foot at z: a cap, a foot, four bars; the glass shines or is dark."""
+    with mesh.part('iron', False):
+        mesh.box((x, y, z + 0.29), (0.2, 0.2, 0.03), 0.0, P['dark'])
+        mesh.box((x, y, z + 0.01), (0.16, 0.16, 0.03), 0.0, P['dark'])
+        for sx, sy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+            mesh.box((x + sx * 0.075, y + sy * 0.075, z + 0.15), (0.02, 0.02, 0.27), 0.0, P['dark'])
+    if lit:
+        glow(mesh, x - 0.06, y - 0.06, z + 0.04, 0.12)
+    else:
+        box(mesh, 'glass', x - 0.06, y - 0.06, z + 0.04, 0.12, 0.12, 0.2, (0.3, 0.32, 0.34), solid=False)
 
 
 def room_lights(hung):

@@ -189,6 +189,12 @@ COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid
 ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intensity=8.0,
                   rooms=(('office upper', 'order book', (0.9, 0.6), 'A'), ('hall', 'ledgers', (1.2, 0.8), 'A'), ('nave', 'pews', (0.0, 0.0), 'A'),
                          ('sanctuary', 'altar', (1.4, 0.0), 'AB'), ('lighthouse foot', 'oilskins', (0.9, 0.0), 'A')))
+# The lanterns of the key buildings' doors (parts/scenes.py door_lamps; DESIGN 6.2: a landmark is told by its light, not by a palette of its own): a pair on
+# brackets, one to each side of the door, mounted on the wall that is drawn there. `doors`: a name, the find whose floor the door shares, the middle of the
+# door (x, y), the wall's outward normal, and the moments they burn in. UNITS: metres: `aside` from the door's middle, `height` over the floor, the bracket
+# `arm` out from the wall; the ray to the wall starts `out` before the place and goes `reach` in; the light reaches `range` with `intensity`.
+DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0, intensity=10.0,
+                  doors=(('church door', 'pews', (-39.0, 4.0), (1.0, 0.0), 'A'), ('lighthouse door', 'oilskins', (0.6, 14.0), (1.0, 0.0), 'A')))
 BENCH = dict(back=(0.6, 1.0, 1.4, 1.8), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
 HEADSTONE = dict(size=(0.6, 0.15, 1.0), sunk=0.1, steep=0.3)      # UNITS: metres: a headstone of the cemetery (long, thick, high), how deep it stands in the ground, and the fall under it that it does not stand on
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
