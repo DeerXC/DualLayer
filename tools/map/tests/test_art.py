@@ -121,7 +121,7 @@ class ArtTest(unittest.TestCase):
         side, filled, mb = art.budget([2048, 2048, 2048, 1024])
         self.assertEqual(side, 4096)
         self.assertAlmostEqual(filled, 13 / 16)
-        self.assertAlmostEqual(mb, 4096 * 4096 * 4 / 3 / 2 ** 20)
+        self.assertAlmostEqual(mb, 4096 * 4096 / 2 * 4 / 3 / 2 ** 20)                 # BC4: half a byte a texel, and a third more for the mips
         rows, _moved = art.atlas(self.pieces)
         self.assertLessEqual(rows.shape[0], limit)
 
