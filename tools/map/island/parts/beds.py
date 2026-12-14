@@ -108,6 +108,21 @@ def band_colour(lev, slope):
     return col * w + np.array(P['rock'])[None, :] * (1.0 - w)
 
 
+def foot_to_top(mid, H):
+    """The value of the rock at the points `mid` (n, 3) by where each stands in the relief round it (land.BEDS `shade`): dark at the foot of a face, pale at
+    its top, in `steps` even steps (each tone is a material of the town file). The foot and the top are the lowest and the highest ground within `reach`.
+    One value from the foot of a cliff to its top read as a model of painted card (the critic of the ground's refit, 2026-12-14)."""
+    from scipy.ndimage import maximum_filter, minimum_filter
+    s = L.BEDS['shade']
+    if 'relief' not in _CACHE:
+        k = 2 * int(s['reach'] / T.RES) + 1
+        _CACHE['relief'] = (minimum_filter(H, k), maximum_filter(H, k))
+    lo, hi = (at_grid(f, mid[:, 0], mid[:, 1]) for f in _CACHE['relief'])
+    rel = np.clip((mid[:, 2] - lo) / np.maximum(hi - lo, s['least']), 0.0, 1.0)
+    rel = np.round(rel * (s['steps'] - 1)) / (s['steps'] - 1)
+    return s['foot'] + (s['top'] - s['foot']) * rel
+
+
 EPS = 0.01      # m of level: a corner this near a level is taken to lie on it, so no sliver is cut off beside it (the faces of the cliffs are drawn on the levels
 #                 already, parts/cliffs.py); its push is reckoned at that level, a centimetre off
 
@@ -216,6 +231,7 @@ def bedded(ground, rocky, faces, H, art=None, clear=None):
     moved = (p + push(p, lev.reshape(-1), on, H, clear)).reshape(-1, 3, 3)
     nrm = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     colour = band_colour(lev.mean(1), np.degrees(np.arccos(np.clip(np.abs(nrm[:, 2]) / np.linalg.norm(nrm, axis=1), 0.0, 1.0))))
+    colour = colour * foot_to_top(tris.mean(1), H)[:, None]
     keep = np.linalg.norm(np.cross(moved[:, 1] - moved[:, 0], moved[:, 2] - moved[:, 0]), axis=1) > SLIVER
     _u, first = np.unique(np.round(p[on], 5), axis=0, return_index=True)          # each point of the outline once (two a hair apart are one)
     return moved[keep], colour[keep], tee(ground[~rocky].astype(np.float64), p[on][first])

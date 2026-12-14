@@ -44,6 +44,7 @@
 // Art:     the hand-made town (docs/ARCHITECTURE.md, Hand-made art) comes in the batch with its place in the occlusion map (t5, s2: render/ModelsScene.cpp
 //          SetArtMap; uv -1 for everything else). Occlusion is how much of the sky a point sees: it darkens the light of the sky and
 //          of the lamps, and a part ([lighting] occlusion_sun) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
+// Rock:    the beds of the cliffs (knobs.x -2, kMatRock) keep their colour and are drawn as rock (ground.hlsli RockAlbedo).
 // Ground:  the terrain (knobs.x -1, scene/SceneData.h kMatGround) takes its colour from the map of the kinds of ground (t7, b6: ground.hlsli GroundAlbedo,
 //          docs/DESIGN.md 7.13), not from its vertices.
 // Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), cbuffer Object, the vertex structs, the joints,
@@ -273,7 +274,11 @@ float4 PSMain(VSOut input) : SV_Target
     }
 
     float3 albedo = input.tone.rgb;
-    if (input.knobs.x < -0.5) // the ground (scene/SceneData.h kMatGround): its colour from the map of its kinds
+    if (input.knobs.x < -1.5) // the rock (kMatRock): its own colour, drawn as rock
+    {
+        albedo = RockAlbedo(albedo * GroundDrift(input.worldPosition), input.worldPosition, n);
+    }
+    else if (input.knobs.x < -0.5) // the ground (scene/SceneData.h kMatGround): its colour from the map of its kinds
     {
         albedo = GroundAlbedo(input.worldPosition, groundPixel);
     }

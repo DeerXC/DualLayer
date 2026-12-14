@@ -110,7 +110,8 @@ CLIFF = dict(limit=53.0, edge=35.0, blur=1.0, drop=2.0, cells=8, above=0.2, way=
 # Tones of the rock colour (mesh.P): the beds (each bed one of them, by chance), the seams and ledges.
 BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), thin_share=0.45, wave=0.5, wave_size=10.0, proud=(0.42, 0.28, 0.08),
             lean=0.8, recess=0.14, ledge=0.05,
-            normal_blur=0.75, centre=0.65, rim=0.6, gentle=(35.0, 50.0), way=(1.0, 2.5), house=(1.0, 2.0), tone=dict(beds=(1.12, 0.84, 0.98), ledge=0.5))
+            normal_blur=0.75, centre=0.65, rim=0.6, gentle=(35.0, 50.0), way=(1.0, 2.5), house=(1.0, 2.0), tone=dict(beds=(1.12, 0.84, 0.98), ledge=0.5),
+            shade=dict(reach=6.0, least=3.0, foot=0.6, top=1.2, steps=6))   # the rock's value from the foot of a face to its top (beds.foot_to_top): the relief within `reach` m, at least `least` m of it
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
 # to) metres off the ways, the houses, the terraces, the areas of art and the ways underground, over (from, to) metres of height at the shore, and out over

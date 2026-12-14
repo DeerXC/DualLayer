@@ -254,6 +254,10 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p, int layer, b
     {
         params[0] = scene::kMatGround; // its colour from the map of the kinds of ground (render/GroundMap.h)
     }
+    else if (m.name.rfind("rock", 0) == 0)
+    {
+        params[0] = scene::kMatRock; // the beds of the cliffs: drawn as rock (shaders/ground.hlsli RockAlbedo)
+    }
     if (water)
     {
         params[0] = scene::kMatWater;
