@@ -4,10 +4,10 @@ It reads the town file as the game draws it (the generator's polygons and the ar
 piece to three rules:
     stands   what is drawn is carried, through what it touches, down to the ground or the water. A collider is never drawn, so it carries nothing: a hook on a
              wall that only the collider has hangs in the air for the eye. Two pieces that hold only each other are both in the air (a rule that asks each
-             piece for one neighbour lets a line and its flags pass together). And a loose thing of wood, cloth or leaves does not stand on the roof of a house.
+             piece for one neighbour lets a line and its flags pass together). And a loose thing of wood, cloth or leaves does not stand on the roof of a house, but on one the plan names as a floor (a terrace, a walked roof).
     hangs    a line (a rope, a wire, a row of flags) is held at both ends, and clears the heads on a way under it.
     steps    the risers of a flight are equal and its goings within what a foot takes; on a curve its treads meet edge to edge and keep a foot's hold at
-             their narrow side; they are as wide from the first to the last and lie in no house.
+             their narrow side; their sides are lines (a flight narrows to pass a house, it does not zigzag) and they lie in no house.
 `python tools/dlmap.py sense` prints the findings by rule; `python tools/dlmap.py check` fails on a finding of a rule of GATE.
 """
 import math
@@ -33,11 +33,11 @@ RULES = dict(
     small=4.0,                   # a loose thing is no larger than this across
     roof=0.3,                    # on a roof: this far under the eave of the house it stands over, or higher
     riser=(0.15, 0.19), going=(0.20, 0.65),                # what a foot takes (out of doors a long tread is a pace and a step, a mule path's; a short one is cut in a cliff)
-    landing=0.8, inner=0.15,     # a tread longer than `landing` is one; on a curve a tread keeps `inner` at its narrow side
+    landing=0.8, inner=0.15, waist=2,     # a tread longer than `landing` is one; on a curve a tread keeps `inner` at its narrow side; a flight's width turns from narrowing to widening `waist` times at most
     even=0.01,                   # risers and goings of one flight differ by no more than this
 )
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, ART = 0, 1, 2, 3, 4, 5      # the kinds of the town file's polygons, and the art's meshes
-GATE = ('air', 'line', 'steps')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
+GATE = ('air', 'roof', 'line', 'steps')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
 
 
 def town_triangles(town, moment):
@@ -225,17 +225,19 @@ def in_the_air(tw):
     return [tw.describe(g) for g in tw.groups(np.flatnonzero(~tw.held[1:]) + 1)]
 
 
-def on_a_roof(tw, blds):
-    """Rule `stands`, the second half: loose things over the footprint of a house at the height of its eave or higher: (house, x, y, z, size, roles, triangles)."""
+def on_a_roof(tw, blds, floors=()):
+    """Rule `stands`, the second half: loose things over the footprint of a house at the height of its eave or higher: (house, x, y, z, size, roles, triangles).
+    Not on a roof that the plan names as a floor (`floors`, the tags of the houses: a terrace with a parapet, the walked roofs of the sheds), and not the
+    art's own timber of a house (the rafters of a ruin are the house)."""
     r = tw.rules
     loose = [k for k in range(1, tw.n) if tw.held[k] and tw.piece_role[k] in r['loose']]
     out = []
     for g in tw.groups(loose):
         x, y, z, size, roles, tris = tw.describe(g)
-        if size > r['small']:
+        if size > r['small'] or '(art)' in roles:
             continue
         for b in blds:
-            if z >= b['eave'] - r['roof'] and b['poly'].buffer(-0.2).contains(Point(x, y)):
+            if b.get('tag') not in floors and z >= b['eave'] - r['roof'] and b['poly'].buffer(-0.2).contains(Point(x, y)):
                 out.append((b.get('tag') or b['kind'], x, y, z, size, roles, tris))
                 break
     return out
@@ -310,8 +312,9 @@ def flights(t, blds, plan, drawn_by_art=()):
         if len(risers) and (risers.max() - risers.min() > r['even'] or not r['riser'][0] <= np.median(risers) <= r['riser'][1]):
             found.append('risers %.2f to %.2f m (median %.2f)' % (risers.min(), risers.max(), np.median(risers)))
         wide = np.linalg.norm(a0 - b0, axis=1)
-        if wide.max() - wide.min() > 0.05:
-            found.append('treads %.1f to %.1f m wide' % (wide.min(), wide.max()))
+        step = np.diff(wide)[np.abs(np.diff(wide)) > 0.02]                    # the sides are lines: a flight narrows and widens, it does not zigzag
+        if (np.diff(np.sign(step)) != 0).sum() > r['waist']:
+            found.append('the width zigzags (%.1f to %.1f m, %d turns)' % (wide.min(), wide.max(), (np.diff(np.sign(step)) != 0).sum()))
         c = (a0 + b0 + a1 + b1) / 4
         inside = sum(bool(contains_xy(b['poly'], *(c[k] + (q[k] - c[k]) * 0.95))) for k in range(len(tr)) for q in (a0, b0, a1, b1)
                      for b in blds if b['eave'] > top[k] + 0.05)             # (a stair over a roof is on the house, not in it)
@@ -339,7 +342,7 @@ def findings(town, t, blds, plan, sea, drawn_by_art=()):
         for x, y, z, size, roles, tris in air:
             g = float(T.height_at(t['Hc'], x, y)) if T.X0 < x < T.X1 and T.Y0 < y < T.Y1 else float('nan')
             out.append('    %7.1f %7.1f %6.1f  %4.1f m over the ground, %4.1f m across, %4d triangles of %s  (%s)' % (x, y, z, z - g, size, tris, '+'.join(roles), named(x, y, t['finds'])))
-        roof = on_a_roof(tw, blds)
+        roof = on_a_roof(tw, blds, {f.on[5:] for f in t['finds'] if f.on.startswith('roof:')})
         out.append('  stands: %d loose things on a roof' % len(roof))
         for house, x, y, z, size, roles, tris in sorted(roof):
             out.append('    %7.1f %7.1f %6.1f  on %s, %4.1f m across, %4d triangles of %s  (%s)' % (x, y, z, house, size, tris, '+'.join(roles), named(x, y, t['finds'])))

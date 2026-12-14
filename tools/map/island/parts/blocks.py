@@ -159,7 +159,7 @@ def flight_treads(p, z, width, ground, clip=None):
     The body walks the ground, a ramp (a body of 0.7 m cannot climb treads 0.3 m deep); the treads are drawn on it. Their edges are where the ground along
     the line crosses a whole number of risers, so every riser is the same and a level stretch is one long tread, a landing. Each edge is square to the line
     where it crosses it (the line's direction over `smooth` m), and two neighbours share it: on a curve the treads are wedges that meet, not rectangles
-    that gap and overlap. One width for the flight: `clip` (left, right for each point of p) at its least. Until 2026-12-14 a tread took its height from
+    that gap and overlap. Its sides are lines: the width is `clip` (left, right for each point of p) at its least within `taper` m, not the tread's own. Until 2026-12-14 a tread took its height from
     the nearest cell of the ground (risers from 0 to 0.65 m in one flight), its width from the point of the line beside it, and its two edges from one
     direction."""
     S = L.STAIR
@@ -167,6 +167,7 @@ def flight_treads(p, z, width, ground, clip=None):
     if z[-1] < z[0]:                                                          # from the foot up, whichever way the line was drawn
         p, clip = p[::-1], [(r, l) for l, r in clip[::-1]] if clip else None
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    d_plan = d
     fine = np.linspace(0.0, d[-1], max(2, int(d[-1] / S['sample']) + 1))       # the line the treads follow: the way's, its corners rounded over `round` m
     k = max(1, int(S['round'] / S['sample'] / 2))                             # (a hairpin drawn as a point gave treads that turned on the spot)
     box = np.ones(2 * k + 1) / (2 * k + 1)
@@ -181,7 +182,12 @@ def flight_treads(p, z, width, ground, clip=None):
     n = max(2, int(round(up[-1] / S['riser'])))
     rr = up[-1] / n
     edge = np.interp(np.arange(n + 1) * rr, up, s_)
-    left, right = (min(width / 2, min(c[k] for c in clip)) for k in (0, 1)) if clip else (width / 2, width / 2)
+    sides = []                                                                # the half width to each side at each edge: the least of `clip` within `taper`
+    for k in (0, 1):                                                          # of it, so a flight narrows once to pass a house and its side is one line
+        c = np.minimum(width / 2, [q[k] for q in clip]) if clip else np.full(len(d_plan), width / 2)
+        s0 = edge * d_plan[-1] / d[-1]
+        sides.append(np.array([c[(d_plan >= s - S['taper']) & (d_plan <= s + S['taper'])].min() for s in s0]))
+    left, right = float(sides[0].max()), float(sides[1].max())               # (the widest, for the turn: narrowed below where a turn asks it)
     head = []
     for s in edge:
         u = at(min(s + S['smooth'] / 2, d[-1])) - at(max(s - S['smooth'] / 2, 0.0))
@@ -198,9 +204,9 @@ def flight_treads(p, z, width, ground, clip=None):
             break
         left, right = (max(S['least'] / 2, v - S['narrow']) if v == max(left, right) else v for v in (left, right))
     ends = []
-    for s, h in zip(edge, head):
+    for s, h, l, r in zip(edge, head, np.minimum(sides[0], left), np.minimum(sides[1], right)):
         nrm = np.array([-math.sin(h), math.cos(h)])
-        ends.append((at(s) + nrm * left, at(s) - nrm * right))
+        ends.append((at(s) + nrm * l, at(s) - nrm * r))
     z0 = float(ground(*p[0]))
     out = []
     for k in range(n):

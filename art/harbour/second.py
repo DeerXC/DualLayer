@@ -28,6 +28,7 @@ RUBBLE = (0.62, 0.58, 0.52)
 RUBBLE_DARK = (0.48, 0.44, 0.40)
 TIMBER = (0.40, 0.33, 0.26)
 TERRACE = (0.74, 0.50, 0.38)       # the cotto tiles of a roof terrace
+TILE = dict(size=0.3, joint=0.018, tone=0.62)   # UNITS: metres: a tile's side, the width of the joint between two, and the joint's tone of the tile's colour
 SCREED = (0.70, 0.68, 0.64)        # the lime screed of a shed roof
 TIDE_MARK = (0.50, 0.46, 0.38)     # the damp under the storm's line
 
@@ -72,6 +73,7 @@ def materials(M, base):
     """The materials of the second street over the row's: rubble, timber, the terrace's tiles, the sheds' screed, the damp under the tide line."""
     return dict(M, rubble=kit.flat("rubble", RUBBLE), rubble_dark=kit.flat("rubble_dark", RUBBLE_DARK),
                 timber=kit.flat("timber", TIMBER), terrace=kit.flat("terrace", TERRACE),
+                terrace_joint=kit.flat("terrace_joint", tuple(c * TILE["tone"] for c in TERRACE)),
                 terrace_screed=kit.flat("terrace_screed", SCREED), base_tide=kit.flat("base_tide", TIDE_MARK), base_colour=base)
 
 
@@ -213,6 +215,13 @@ def walked_house(M, H, reveal, frame_w, win_w):
     for s in (-1, 1):
         b.sphere(M["tone"], (s * w / 2, 0.0, top + ph), P["coping"] * 1.02)
     b.box(M["terrace"], -w / 2 + t / 2, w / 2 - t / 2, t / 2, d, top, top + 0.012)
+    j = TILE["joint"] / 2                                                                               # the joints of the tiles: one plain face read as a bare slab,
+    for k in range(1, int((w - t) / TILE["size"])):                                                      # and the bench on it as a bench on a roof (the audit of sense)
+        u = -w / 2 + t / 2 + k * TILE["size"]
+        b.box(M["terrace_joint"], u - j, u + j, t / 2, d, top + 0.012, top + 0.014)
+    for k in range(1, int((d - t / 2) / TILE["size"])):
+        v = t / 2 + k * TILE["size"]
+        b.box(M["terrace_joint"], -w / 2 + t / 2, w / 2 - t / 2, v - j, v + j, top + 0.012, top + 0.014)
     kit.downpipe(b, M, w / 2 - 0.22, top + 0.3, foot=PAD)
     kit.wall_lamp(b, M, -r - 0.45, PAD + 3.0)
     kit.potted(b, M, r + 0.4, -0.3, PAD, rng, 0.22)

@@ -78,17 +78,31 @@ def shed_extras(mesh):
 
 
 def benches(mesh, t):
+    """A bench at an overlook, its back to the way it came: on the ground, at the first place behind the point (spec.BENCH `back`, `aside`) where the ground
+    under its legs and its seat is level (`level`) and near the overlook's height (`near`), each leg down to its own ground; none where there is no such place. One
+    stood at every overlook at the overlook's height before: on the screed of the shed roofs, and with its legs in the air or in the ground on four slopes
+    (the audit of sense)."""
+    B = spec.BENCH
     with mesh.part('wood', False):
         for o in t['overlooks'].values():
             xy, z = o['xy'], o['z']
             f = np.array(o['face'], float); f /= np.linalg.norm(f)
             ang = math.atan2(f[1], f[0]) + math.pi / 2
-            c = xy - f * 0.6
+            side = np.array([math.cos(ang), math.sin(ang)])
+            for back, aside in ((b, a) for b in B['back'] for a in B['aside']):
+                c = xy - f * back + side * aside
+                foot = [float(T.surface(t['Hc'], *(c + side * s))) for s in (-0.7, 0.7)]
+                under = foot + [float(T.surface(t['Hc'], *(c + side * s + f * d))) for s in (-0.9, 0.9) for d in (-0.25, 0.25)]   # its legs and the seat's corners
+                if max(under) - min(under) <= B['level'] and abs(max(foot) - z) <= B['near']:
+                    break
+            else:
+                continue
+            z = max(foot)
             mesh.box((c[0], c[1], z + 0.45), (1.8, 0.45, 0.10), ang, P['wood'])
             mesh.box((c[0] - f[0] * 0.18, c[1] - f[1] * 0.18, z + 0.80), (1.8, 0.07, 0.45), ang, P['wood'])
-            for s in (-0.7, 0.7):
-                q = c + np.array([math.cos(ang), math.sin(ang)]) * s
-                mesh.box((q[0], q[1], z + 0.22), (0.1, 0.35, 0.44), ang, P['dark'])
+            for s, g in zip((-0.7, 0.7), foot):
+                q = c + side * s
+                mesh.box((q[0], q[1], (g - 0.05 + z + 0.44) / 2), (0.1, 0.35, z + 0.44 - g + 0.05), ang, P['dark'])
 
 
 def plan_stairs_walls(t, blds):
@@ -123,7 +137,6 @@ def plan_stairs_walls(t, blds):
             if sum(reach) < 1.4:                                                   # a stair that the houses would leave less than 1.4 m wide is not narrowed: a body is 0.7 m across, and the cheeks stand outside the clear way
                 reach = [half, half]
             clip.append(tuple(reach))
-        clip = [tuple(min(c[k] for c in clip) for k in (0, 1))] * len(clip)          # one width for the flight, its least: the treads and the cheeks keep one line
         out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip))
         s_ = 1.5      # cheek walls: they stop 1.5 m short of each end, where the ways that join the stair meet it
         while s_ < d[-1] - 1.5 and w['w'] >= 1.8:      # (a stair narrower than 1.8 m has none: two walls would leave a body no room beside the turns of a path)
