@@ -125,6 +125,7 @@ IRON = (0.08, 0.08, 0.09)
 IRON_GREY = (0.34, 0.33, 0.31)
 GERANIUM = (0.80, 0.14, 0.17)
 BOUGAINVILLEA = (0.74, 0.16, 0.48)
+VOID = (0.07, 0.07, 0.09)             # B: a window's hole without its glass, the dark of the room behind
 LEAF = (0.24, 0.40, 0.18)
 LEAF_DARK = (0.16, 0.30, 0.14)
 TRUNK = (0.32, 0.24, 0.17)
@@ -201,13 +202,15 @@ def wall_lamp(b, M, u, g):
 
 
 # ---------------------------------------------------------------------------------------------------- parts
+HANG = (9.0, 17.0)    # degrees: how far a leaf that hangs by its upper hinge has dropped askew
 AJAR = (55.0, 95.0)   # degrees: how far a leaf of an open window is swung into its room, each leaf its own
 
 
-def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False):
+def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False, void=False):
     """A window (DESIGN 6.12): its glass at the back of the hole parted by a plain casing cross, a stone sill, a flat frame of the wall's tone (Mm["tone"], no
     cornice over it), and two louvred leaves of the house's one contrast of hue (Mm["trim"]; `state` 'open' folded back on the wall, 'shut' in the hole, or
-    None); a box of geraniums under it when `box`. `ajar`: the window of a room that is entered stands open (the wall's hole must be cut through): its
+    'hang' one leaf left, hanging askew from its upper hinge (B: timber in the open, 3.9), or None); `void`: the glass is gone and the hole is dark
+    (Mm["void"]); a box of geraniums under it when `box`. `ajar`: the window of a room that is entered stands open (the wall's hole must be cut through): its
     two glazed leaves are swung into the room on their hinges, each by its own angle, and the hole is air."""
     if ajar:
         for side in (-1, 1):
@@ -217,7 +220,7 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False):
                                                  (0.0, w / 2, h * 0.64, h * 0.64 + 0.04, "casing", 0.035)):
                 b.cube(Mm[mat], leaf @ Matrix.Translation((-side * (a0 + a1) / 2, 0.0, (z0 + z1) / 2)), (a1 - a0, thick, z1 - z0))
     else:
-        b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
+        b.box(Mm["void" if void else "glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
         b.box(Mm["casing"], u - 0.025, u + 0.025, reveal - 0.06, reveal - 0.02, z, z + h)
         b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.64, z + h * 0.64 + 0.045)
     b.box(Mm["stone"], u - w / 2 - 0.09, u + w / 2 + 0.09, -0.08, reveal, z - 0.07, z)
@@ -229,9 +232,13 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False):
             hinge, out, turn = Vector((u + side * lw, reveal - 0.10, z)), -side, 0.0
         elif state == "open":                                                                  # folded back on the wall, not quite flat on it
             hinge, out, turn = Vector((u + side * (lw + frame), -0.015, z)), side, math.radians(rng.uniform(4.0, 16.0))
+        elif state == "hang" and side == -1:                                                   # one leaf, on the wall, fallen askew on its upper hinge
+            hinge, out, turn = Vector((u + side * (lw + frame), -0.015, z)), side, math.radians(6.0)
         else:
             continue
         leaf = Matrix.Translation(hinge) @ Matrix.Rotation(-out * turn, 4, "Z")
+        if state == "hang":
+            leaf = Matrix.Translation((hinge.x, hinge.y, z + h)) @ Matrix.Rotation(math.radians(rng.uniform(*HANG)), 4, "Y") @ Matrix.Translation((-hinge.x, -hinge.y, -z - h)) @ leaf
 
         def part(a0, a1, z0, z1, tilt=None):
             """A piece of the leaf from a0 to a1 metres out from the hinge."""
@@ -254,16 +261,26 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False):
                 b.sphere(Mm["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
 
 
-# What twelve winters leave on a wall that nobody paints (B; DESIGN 3.9 rot): placed where it has its cause, never spread over the wall.
-# UNITS: metres. `bare`: patches of bare render at the wall's foot a face (least, most), `size` their half width and half height (least, most),
-# `corner` the share of them that sit at a corner; `lumps` of the fallen plaster under each; `render` its colour.
-WEATHER = dict(bare=(3, 5), size=((0.4, 0.9), (0.35, 0.8)), corner=0.5, lumps=(5, 9), render=(0.70, 0.60, 0.50))
+# What twelve winters leave on a wall that nobody paints (B; DESIGN 3.9 rot and growth): placed where each has its cause, never spread over the
+# wall. B's palette keeps almost no chroma (island/palette.py ALBEDO B), so each is told by its value against the wall and by its shape, never by a
+# hue. UNITS: metres; values are shares of the wall's own colour. `render`: the bare render where plaster fell; `bare` such patches a face
+# (least, most), `size` their half width and half height (least, most), `corner` the share of them at a corner, `lumps` of the fallen plaster
+# under each. `weed`: the tufts at the foot by a patch (the value of their dark blades), `blades` a tuft, `tall` (least, most).
+WEATHER = dict(render=0.66, bare=(3, 5), size=((0.4, 0.9), (0.35, 0.8)), corner=0.5, lumps=(5, 9),
+               weed=0.38, blades=7, tall=(0.3, 0.7))
 
 
-def weather(b, render, openings, u0, u1, foot, base_top, rng):
-    """A face in B: at the wall's foot, ragged patches of bare render (the material `render`, seen from both sides) where the plaster fell, and
-    under each the lumps of what fell. The face is from u0 to u1, the ground at `foot`, the base band's top at `base_top` (a patch starts
-    over it); a patch leaves the `openings` (u, z, w, h) clear."""
+def weather_materials(key, wash):
+    """The materials of kit.weather for a house, from its wash of the moment: flat shapes, seen from both sides."""
+    def of(share, name):
+        return flat("%s_%s" % (name, key), tuple(c * share for c in wash), both=True)
+    return dict(render=of(WEATHER["render"], "stone_render"), weed=of(WEATHER["weed"], "leaf_weed"))
+
+
+def weather(b, Mm, windows, keep, u0, u1, foot, base_top, rng):
+    """A face in B (Mm: weather_materials): at the wall's foot, ragged patches of bare render where the plaster fell, under each the lumps of what fell and a
+    tuft of weed in the crack. The face is from u0 to u1, the ground at `foot`, the base band's top at `base_top` (a patch starts over it);
+    a patch leaves the `windows` and the other openings `keep` (u, z, w, h) clear."""
     Wt = WEATHER
     for k in range(rng.randint(*Wt["bare"])):
         ru, rz = rng.uniform(*Wt["size"][0]), rng.uniform(*Wt["size"][1])
@@ -271,16 +288,21 @@ def weather(b, render, openings, u0, u1, foot, base_top, rng):
             cu = (u0 + ru * 0.8) if k % 2 == 0 else (u1 - ru * 0.8)
         else:
             cu = rng.uniform(u0 + ru, u1 - ru)
-        cz = base_top + rz * 0.9
-        if any(abs(cu - u) < w / 2 + ru + 0.2 and z - 0.3 < cz + rz and cz - rz < z + h + 0.3 for (u, z, w, h) in openings):
+        cz = base_top + rz * 0.45                                                # its lower part is cut by the base: the damp rises from there
+        if any(abs(cu - u) < w / 2 + ru + 0.2 and z - 0.3 < cz + rz and cz - rz < z + h + 0.3 for (u, z, w, h) in (*windows, *keep)):
             continue                                                             # not across an opening
         phase = rng.uniform(0.0, 1.0)
-        b.quad(render, [(cu + ru * rng.uniform(0.55, 1.0) * math.cos(2 * math.pi * (i + phase) / 11), -0.016,
-                         max(cz + rz * rng.uniform(0.55, 1.0) * math.sin(2 * math.pi * (i + phase) / 11), base_top)) for i in range(11)])
+        b.quad(Mm["render"], [(cu + ru * rng.uniform(0.55, 1.0) * math.cos(2 * math.pi * (i + phase) / 11), -0.016,
+                               max(cz + rz * rng.uniform(0.55, 1.0) * math.sin(2 * math.pi * (i + phase) / 11), base_top)) for i in range(11)])
         for _ in range(rng.randint(*Wt["lumps"])):                                # what fell lies under where it was
             s = rng.uniform(0.07, 0.18)
             lu, lv = cu + rng.uniform(-ru, ru), -rng.uniform(0.08, 0.5)
-            b.cube(render, Matrix.Translation((lu, lv, foot + s * 0.3)) @ Matrix.Rotation(rng.uniform(0.0, 3.1), 4, "Z"), (s * 1.4, s, s * 0.7))
+            b.cube(Mm["render"], Matrix.Translation((lu, lv, foot + s * 0.3)) @ Matrix.Rotation(rng.uniform(0.0, 3.1), 4, "Z"), (s * 1.4, s, s * 0.7))
+        wu = cu + rng.uniform(-ru, ru)                                            # a weed in the crack at the foot: blades in a fan, each a point
+        for i in range(Wt["blades"]):
+            a = math.radians(-60.0 + 120.0 * i / (Wt["blades"] - 1) + rng.uniform(-8.0, 8.0))
+            tall, v = rng.uniform(*Wt["tall"]), -0.05 - 0.02 * (i % 3)
+            b.quad(Mm["weed"], [(wu - 0.035, v, foot), (wu + 0.035, v, foot), (wu + tall * math.sin(a), v, foot + tall * math.cos(a))])
 
 
 def cornice(b, M, w, h, steps=((0.10, 0.10), (0.18, 0.08), (0.26, 0.08), (0.34, 0.06)), centre=0.0):

@@ -121,7 +121,7 @@ def materials():
              step=kit.flat("step", STEP), step_nose=kit.flat("step_nose", STEP_NOSE),
              rope=kit.flat("rope", ROPE), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), crate=kit.flat("crate", CRATE),
              crate_b=kit.flat("crate_b", CRATE_B), net=kit.flat("net", NET), float=kit.flat("float", FLOAT), bench=kit.flat("bench", BENCH),
-             leaf=kit.flat("leaf", LEAF), leaf_dark=kit.flat("leaf_dark", LEAF_DARK), trunk=kit.flat("trunk", TRUNK),
+             void=kit.flat("glass_void", kit.VOID), leaf=kit.flat("leaf", LEAF), leaf_dark=kit.flat("leaf_dark", LEAF_DARK), trunk=kit.flat("trunk", TRUNK),
              base_tide=kit.flat("base_tide", second.TIDE_MARK))
     for name, colour in CLOTHS.items():
         M[name] = kit.flat(name, colour, both=True)
@@ -272,13 +272,14 @@ def build_house(M, house):
         body(Mm, house, windows, arches, doors, moment)
         for k, (x, z, w, h, f) in enumerate(windows):
             if moment == "A":
-                state, box = ("shut" if (k + house.seed) % 5 == 3 else "open"), (f == 0 or k == 5) and f != house.balcony_floor
-            else:
-                state, box = (None if (k + house.seed) % 3 == 0 else "shut"), False
-            kit.window(b, Mm, x, z, w, h, REVEAL, FRAME, state, rng, box=box)
-        if moment == "B":                                                        # the plaster fallen at the foot (kit.WEATHER)
-            kit.weather(b, kit.flat("stone_render", kit.WEATHER["render"], both=True), [wn[:4] for wn in windows]
-                        + [(cu, 0.0, w, top + w / 2) for (cu, w, top) in arches] + [(u, 0.0, w, h) for (u, w, h) in doors],
+                state, box, void = ("shut" if (k + house.seed) % 5 == 3 else "open"), (f == 0 or k == 5) and f != house.balcony_floor, False
+            else:                                                                # B: a third of the leaves gone (half of those holes without glass), some hanging
+                n = (k + house.seed) % 6
+                state, box, void = (None if n in (0, 3) else "hang" if n == 4 else "shut"), False, n == 0
+            kit.window(b, Mm, x, z, w, h, REVEAL, FRAME, state, rng, box=box, void=void)
+        if moment == "B":                                                        # what twelve winters left on the front (kit.WEATHER)
+            kit.weather(b, kit.weather_materials(house.name, faded(house.wash)), [wn[:4] for wn in windows],
+                        [(cu, 0.0, w, top + w / 2) for (cu, w, top) in arches] + [(u, 0.0, w, h) for (u, w, h) in doors],
                         -house.w / 2, house.w / 2, 0.0, STORM, random.Random(house.seed + 7))
         if house.balcony_floor is not None:
             kit.balcony(b, Mm, -house.w / 2 + 0.35, house.w / 2 - 0.35, house.ground_h + house.balcony_floor * house.storey, rng=rng if moment == "A" else None)
