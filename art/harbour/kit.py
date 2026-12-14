@@ -206,6 +206,17 @@ HANG = (9.0, 17.0)    # degrees: how far a leaf that hangs by its upper hinge ha
 AJAR = (55.0, 95.0)   # degrees: how far a leaf of an open window is swung into its room, each leaf its own
 
 
+def casement_ajar(b, Mm, u, z, w, h, reveal, rng):
+    """The two glazed leaves of a window that stands open, swung into the room on their hinges at the back of the hole, each by its own angle (AJAR):
+    a pane in a casing with one bar across."""
+    for side in (-1, 1):
+        leaf = Matrix.Translation((u + side * w / 2, reveal, z)) @ Matrix.Rotation(-side * math.radians(rng.uniform(*AJAR)), 4, "Z")
+        for (a0, a1, z0, z1, mat, thick) in ((0.0, w / 2, 0.0, h, "glass", 0.012), (0.0, w / 2, 0.0, 0.045, "casing", 0.035), (0.0, w / 2, h - 0.045, h, "casing", 0.035),
+                                             (0.0, 0.045, 0.0, h, "casing", 0.035), (w / 2 - 0.045, w / 2, 0.0, h, "casing", 0.035),
+                                             (0.0, w / 2, h * 0.64, h * 0.64 + 0.04, "casing", 0.035)):
+            b.cube(Mm[mat], leaf @ Matrix.Translation((-side * (a0 + a1) / 2, 0.0, (z0 + z1) / 2)), (a1 - a0, thick, z1 - z0))
+
+
 def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False, void=False):
     """A window (DESIGN 6.12): its glass at the back of the hole parted by a plain casing cross, a stone sill, a flat frame of the wall's tone (Mm["tone"], no
     cornice over it), and two louvred leaves of the house's one contrast of hue (Mm["trim"]; `state` 'open' folded back on the wall, 'shut' in the hole, or
@@ -213,12 +224,7 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False, 
     (Mm["void"]); a box of geraniums under it when `box`. `ajar`: the window of a room that is entered stands open (the wall's hole must be cut through): its
     two glazed leaves are swung into the room on their hinges, each by its own angle, and the hole is air."""
     if ajar:
-        for side in (-1, 1):
-            leaf = Matrix.Translation((u + side * w / 2, reveal, z)) @ Matrix.Rotation(-side * math.radians(rng.uniform(*AJAR)), 4, "Z")
-            for (a0, a1, z0, z1, mat, thick) in ((0.0, w / 2, 0.0, h, "glass", 0.012), (0.0, w / 2, 0.0, 0.045, "casing", 0.035), (0.0, w / 2, h - 0.045, h, "casing", 0.035),
-                                                 (0.0, 0.045, 0.0, h, "casing", 0.035), (w / 2 - 0.045, w / 2, 0.0, h, "casing", 0.035),
-                                                 (0.0, w / 2, h * 0.64, h * 0.64 + 0.04, "casing", 0.035)):
-                b.cube(Mm[mat], leaf @ Matrix.Translation((-side * (a0 + a1) / 2, 0.0, (z0 + z1) / 2)), (a1 - a0, thick, z1 - z0))
+        casement_ajar(b, Mm, u, z, w, h, reveal, rng)
     else:
         b.box(Mm["void" if void else "glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
         if not void:                                                                           # (the casing's cross went with the glass)

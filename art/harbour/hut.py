@@ -106,12 +106,16 @@ def plinth(b, Mm, half, door):
         b.box(Mm["rubble"], a, c, -0.05, 0.0, PAD - 0.05, top)
 
 
-def window(b, Mm, u, z, w, h, reveal, state):
+def window(b, Mm, u, z, w, h, reveal, state, ajar=None):
     """A window: its glass at the back of the hole parted in four by a plain casing, a stone sill, a flat frame of the wall's tone, and two flat plank
-    leaves (`state` 'open' folded back on the wall, 'shut' in the hole, or None)."""
-    b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
-    b.box(Mm["casing"], u - 0.03, u + 0.03, reveal - 0.06, reveal - 0.02, z, z + h)
-    b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.6 - 0.03, z + h * 0.6 + 0.03)
+    leaves (`state` 'open' folded back on the wall, 'shut' in the hole, or None). `ajar` (a random.Random): the window stands open, its glazed
+    leaves swung into the room (kit.casement_ajar)."""
+    if ajar is not None:
+        kit.casement_ajar(b, Mm, u, z, w, h, reveal, ajar)
+    else:
+        b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
+        b.box(Mm["casing"], u - 0.03, u + 0.03, reveal - 0.06, reveal - 0.02, z, z + h)
+        b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.6 - 0.03, z + h * 0.6 + 0.03)
     b.box(Mm["stone"], u - w / 2 - 0.08, u + w / 2 + 0.08, -0.07, reveal, z - 0.07, z)
     for (u0, u1, z0, z1) in ((u - w / 2 - FRAME, u - w / 2, z, z + h), (u + w / 2, u + w / 2 + FRAME, z, z + h), (u - w / 2 - FRAME, u + w / 2 + FRAME, z + h, z + h + FRAME)):
         b.box(Mm["tone"], u0, u1, -0.008, 0.0, z0, z1)
@@ -143,7 +147,8 @@ def faces(Mm, moment, rng, reveal):
                 state = None
             else:
                 state = "open" if moment == "A" else ("shut" if k == 0 else None)     # B: one shut, one gone
-            window(b, dict(Mm, glass=Mm["lit"]) if moment == "B" else Mm, u, z, w, h, reveal, state)
+            window(b, dict(Mm, glass=Mm["lit"]) if moment == "B" else Mm, u, z, w, h, reveal, state,
+                   ajar=random.Random(k + 11) if moment == "A" and state == "open" else None)       # A: the keeper is in, his south windows stand open
         for s in (-1, 1):                                                                          # the quoins, long and short in turn, plinth to eave
             z, k = FLOOR + H["plinth"] + 0.04, 0
             while z + QUOIN[2] < EAVE - 0.1:
