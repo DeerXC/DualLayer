@@ -378,8 +378,8 @@ def build_passage(M):
         jitter = rng.uniform(-0.012, 0.012)
         b.box(M["step"], x0, x1, ya - 0.03, yb, z - 0.45, z + jitter)
         b.box(M["step_nose"], x0, x1, ya - 0.05, ya + 0.02, z - 0.06 + jitter, z + 0.01 + jitter)
-    for k in range(0, n, 2):                                                                           # the rail: posts and a bar along the slope
-        y = run * k / n
+    for k in sorted(set(range(0, n, 2)) | {n}):                                                        # the rail: posts and a bar along the slope, a post under its
+        y = run * k / n                                                                                # top end too (the bar ran on past the last one)
         z = P["z0"] + (P["z1"] - P["z0"]) * k / n
         b.tube(M["iron"], (x0 + 0.12, y, z), (x0 + 0.12, y, z + 0.95), 0.018, n=5)
     b.tube(M["iron"], (x0 + 0.12, 0.0, P["z0"] + 0.95), (x0 + 0.12, run, P["z1"] + 0.95), 0.025, n=6)

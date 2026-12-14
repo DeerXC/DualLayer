@@ -178,6 +178,7 @@ def stair(b, Mm, moment, rng):
         b.tube(Mm["rope"], a, mid, 0.025, n=4)
         b.tube(Mm["rope"], mid, c, 0.025, n=4)
         b.tube(Mm["iron"], a, polar(ra + 0.1, th[i], z[i] + 0.9), 0.015, n=4)
+        b.tube(Mm["iron"], c, polar(rb + 0.1, th[i + 4], z[i + 4] + 0.9), 0.015, n=4)   # an eye at each end: a length whose neighbour has rotted away still hangs on two
 
 
 def lamp_room(b, Mm, moment, rng):

@@ -275,10 +275,11 @@ def room(b, Mm, moment, rng):
         b.cube(Mm["oilskin"], Matrix.Translation((ex - 0.12, cv, FLOOR + 1.3)) @ Matrix.Rotation(0.05, 4, "Y"), (0.12, 0.48, 1.0))
         b.sphere(Mm["oilskin"], (ex - 0.13, cv, FLOOR + 1.82), 0.12)
     if moment == "A":                                                                              # the lamp hangs unlit from the tie beam over the table
-        lx, ly = HS.x(BOX["table"][0] - 0.5), HS.y(BOX["table"][1])
-        b.tube(Mm["iron"], (lx - 0.4, ly, EAVE - 0.13), (lx - 0.4, ly, EAVE - 0.6), 0.01, n=4)
-        b.tube(Mm["iron"], (lx - 0.4, ly, EAVE - 0.85), (lx - 0.4, ly, EAVE - 0.6), 0.09, n=6, r2=0.06)
-        b.sphere(Mm["glass"], (lx - 0.4, ly, EAVE - 0.75), 0.07)
+        lx, ly = HS.x(BOX["table"][0] - 0.5) - 0.4, HS.y(BOX["table"][1])
+        lx = min((HS.x(0.0) - 0.9, HS.x(0.0) + 0.9), key=lambda beam: abs(beam - lx))          # under the tie beam nearest the table (roof): 0.3 m beside it,
+        b.tube(Mm["iron"], (lx, ly, EAVE - 0.13), (lx, ly, EAVE - 0.6), 0.01, n=4)                # its chain went up to nothing
+        b.tube(Mm["iron"], (lx, ly, EAVE - 0.85), (lx, ly, EAVE - 0.6), 0.09, n=6, r2=0.06)
+        b.sphere(Mm["glass"], (lx, ly, EAVE - 0.75), 0.07)
     else:                                                                                          # his lamp burns on the sill of the window by the door
         (u, z, h, w), = [wn for wn in openings("east")[0]]
         ly = HS.y(u + D / 2)
