@@ -254,6 +254,30 @@ def room(b, Mm, h, moment, rng):
         pu = nu0 + 0.15 + j * 0.6
         hgt = 0.6 if moment == "A" else 0.32
         b.box(Mm["paper"], pu, pu + 0.42, wall - 0.075, wall - 0.06, f + 2.0 - hgt, f + 2.0)
+    u0, u1, v0, v1, top = local(blocks["press"])                                       # the press on the west end wall: a plinth, the body, a cornice, two doors
+    b.box(Mm["wood"], u0, u1 + 0.03, v0 - 0.03, v1 + 0.03, f, f + 0.12)
+    b.box(Mm["wood"], u0, u1, v0, v1, f + 0.12, f + top - 0.08)
+    b.box(Mm["wood"], u0, u1 + 0.05, v0 - 0.05, v1 + 0.05, f + top - 0.08, f + top)
+    vm = 0.5 * (v0 + v1)
+    for (a, c) in ((v0 + 0.06, vm - 0.015), (vm + 0.015, v1 - 0.06)):
+        b.box(Mm["plank"], u1, u1 + 0.02, a, c, f + 0.2, f + top - 0.16)
+    for name in ("form1", "form2"):                                                    # the forms in rows before the committee's table: a board on two ends
+        u0, u1, v0, v1, top = local(blocks[name])
+        b.box(Mm["plank"], u0, u1, v0, v1, f + top - 0.05, f + top)
+        for pv in (v0 + 0.15, v1 - 0.21):
+            b.box(Mm["plank"], u0 + 0.04, u1 - 0.04, pv, pv + 0.06, f, f + top - 0.05)
+    u0, u1, v0, v1, top = local(blocks["stack"])                                       # the spare forms stacked on the east end wall, three high
+    for k in range(3):
+        z = f + (top / 3) * k
+        b.box(Mm["plank"], u0 + 0.05 * (k % 2), u1, v0 + 0.1 * k, v1 - 0.06 * k, z + top / 3 - 0.05, z + top / 3)
+        for pv in (v0 + 0.1 * k + 0.15, v1 - 0.06 * k - 0.21):
+            b.box(Mm["plank"], u0 + 0.08, u1 - 0.04, pv, pv + 0.06, z, z + top / 3 - 0.05)
+    if moment == "A":                                                                  # A: the fair's bunting strung along the hall under the tie beams
+        for (sv, sz) in ((1.9, 2.85), (3.9, 2.95)):
+            b.tube(Mm["rope"], (-6.4, sv, f + sz), (6.4, sv, f + sz), 0.012, n=4)
+            for k in range(25):
+                fu = -6.1 + 0.5 * k
+                b.quad(Mm["flag%d" % (k % 3)], [(fu, sv, f + sz), (fu + 0.34, sv, f + sz), (fu + 0.17, sv, f + sz - 0.4)])
     if "trestle" in blocks:                                                            # A: the trestle of the bunting, folded flags on it
         u0, u1, v0, v1, top = local(blocks["trestle"])
         b.box(Mm["plank"], u0, u1, v0, v1, f + top - 0.04, f + top)

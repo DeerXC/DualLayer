@@ -57,8 +57,8 @@ def passage_door():
 
 def committee_furniture(moment):
     """What stands in the upper hall and stops the body, each (u0, u1, v0, v1, top) of spec.HALL_UPPER `furniture` in the hall's frame (u from its
-    middle along the front, v in from its front, top over the floor): the committee's cupboard of ledgers, the trestle of the fair's bunting and the
-    bench along the back wall. The trestle is the fair's, in A only; B keeps the cupboard and the bench under the roof (DESIGN 3.9)."""
+    middle along the front, v in from its front, top over the floor): the committee's cupboard of ledgers, the trestle of the fair's bunting, the
+    bench along the back wall, the press on the west end wall, two forms in rows and the stack of spare forms. The trestle is the fair's, in A only; B keeps the cupboard and the bench under the roof (DESIGN 3.9)."""
     out = []
     for what, (u0, u1, v0, v1, top) in U["furniture"].items():
         if what == "trestle" and moment == "B":
