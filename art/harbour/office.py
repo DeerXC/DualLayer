@@ -47,6 +47,8 @@ DAMP = (0.60, 0.57, 0.50)                                         # B: the wall 
 SPINES = ((0.52, 0.20, 0.16), (0.24, 0.36, 0.30), (0.26, 0.32, 0.46), (0.60, 0.46, 0.26))
 BELT = ((0.78, 0.24, 0.18), (0.92, 0.90, 0.84))
 LIT = (0.98, 0.80, 0.50)
+RUG = ((0.50, 0.22, 0.18), (0.58, 0.44, 0.28), (0.20, 0.30, 0.36))    # the rugs of the upper room: field, border, the globe's sea
+BRASS = (0.72, 0.56, 0.24)
 
 
 def frames():
@@ -126,6 +128,9 @@ def materials(M, moment):
                 wood_in=kit.flat("timber_office_in_" + s, WOOD_IN[s]), rot=kit.flat("timber_office_rot", ROT), rust=kit.flat("iron_office_rust", RUST),
                 ash=kit.flat("office_ash", ASH), chart=kit.flat("office_chart_" + s, CHART[s]), chart_sea=kit.flat("office_chart_sea", CHART_SEA),
                 damp=kit.flat("base_office_damp", DAMP), paper=kit.flat("office_paper_" + s, PAPER[s]), lit=kit.flat("lamp_glass_office", LIT),
+                rug=kit.flat("office_rug_" + s, RUG[0] if s == "A" else kit.faded(RUG[0])),
+                rug_edge=kit.flat("office_rug_edge_" + s, RUG[1] if s == "A" else kit.faded(RUG[1])),
+                globe=kit.flat("office_globe", RUG[2]), brass=kit.flat("office_brass", BRASS),
                 spines=[kit.flat("office_spine_%d_%s" % (k, s), c if s == "A" else kit.faded(c)) for k, c in enumerate(SPINES)],
                 belt_red=kit.flat("office_belt_red_" + s, BELT[0] if s == "A" else kit.faded(BELT[0])),
                 belt_white=kit.flat("office_belt_white_" + s, BELT[1] if s == "A" else kit.faded(BELT[1])))
@@ -305,44 +310,138 @@ def rooms(b, Mm, moment, xm):
                (0.18, 0.9, 0.025))                                                # a board broken loose
     tanp, ov = math.tan(math.radians(O["pitch"])), O["eave_out"]
     under = eave + (d / 2 + ov) * tanp - 0.06                                     # the roof's underside at the ridge (OS.roof), less a little
-    for uc in (-2.2, 2.2):                                                        # two tie beams across, at the eave
-        b.box(timber, uc - 0.1, uc + 0.1, f0, back, eave - 0.2, eave)
+    for uc in (-2.8, 0.0, 2.8):                                                   # three trusses: a tie beam at the eave, a king post, two braces
+        b.box(timber, uc - 0.13, uc + 0.13, f0, back, eave - 0.26, eave)
+        b.box(timber, uc - 0.09, uc + 0.09, d / 2 - 0.09, d / 2 + 0.09, eave, under - 0.24)
+        for sg in (-1.0, 1.0):
+            b.tube(timber, (uc, d / 2 + sg * 2.2, eave), (uc, d / 2 + sg * 0.1, eave + 1.25), 0.08, n=4)
+    for vv, rr, mat in ((d / 2 - 1.5, 0.05, wood), (d / 2 - 1.2, 0.17, Mm["paper"]), (d / 2 + 1.4, 0.05, wood), (d / 2 + 1.6, 0.045, wood)):
+        b.tube(mat, (-3.6, vv, eave + rr), (3.4 - 4.0 * rr, vv, eave + rr), rr, n=8)   # laid up on the tie beams: spars, oars, a furled sail
     b.box(timber, e0, e1, d / 2 - 0.09, d / 2 + 0.09, under - 0.24, under)       # the ridge beam
     uc = e0 + 0.3
     while uc < e1:                                                                # the rafters of both slopes, under the roof's plane
         for vv in (f0, back):
             b.tube(timber, (uc, vv, eave + (f0 + ov) * tanp - 0.06), (uc, d / 2, under - 0.02), 0.06, n=4)
         uc += 1.2
-    # the harbourmaster's table (the plan's) by the door: top, legs; his chair; the lamp on it, lit in B; papers in A (the copy of B is the game's)
+    # ---- the upper room's things: large pieces on the walls, the chart table the focus, rugs that make two places of the floor (DESIGN 8.1)
+    def rug(u0, u1, v0, v1):
+        b.box(Mm["rug_edge"], u0, u1, v0, v1, sill + 0.006, sill + 0.016)
+        b.box(Mm["rug"], u0 + 0.18, u1 - 0.18, v0 + 0.18, v1 - 0.18, sill + 0.016, sill + 0.02)
+        b.box(Mm["rug_edge"], u0 + 0.5, u1 - 0.5, v0 + 0.5, v1 - 0.5, sill + 0.02, sill + 0.023)
+        b.box(Mm["rug"], u0 + 0.58, u1 - 0.58, v0 + 0.58, v1 - 0.58, sill + 0.023, sill + 0.026)
+
+    # the chart table (the plan's) by the door: a thick top on an apron and six turned legs, a chart spread on it, the lamp, lit in B; two chairs, a stool
     a0, a1, c0, c1, z0, z1 = blk["table"]
-    b.box(wood, a0, a1, c0, c1, z1 - 0.05, z1)
-    for (a, c) in ((a0 + 0.04, c0 + 0.04), (a1 - 0.1, c0 + 0.04), (a0 + 0.04, c1 - 0.1), (a1 - 0.1, c1 - 0.1)):
-        b.box(wood, a, a + 0.06, c, c + 0.06, z0, z1 - 0.05)
-    chair(b, wood, (a0 + a1) / 2 - 0.3, c1 + 0.35, sill, turn=-0.1)
+    rug(a0 - 0.9, min(a1 + 0.6, e1 - 0.12), c0 - 0.8, c1 + 1.1)
+    b.box(wood, a0 - 0.05, a1 + 0.05, c0 - 0.05, c1 + 0.05, z1 - 0.07, z1)
+    b.box(timber, a0 + 0.08, a1 - 0.08, c0 + 0.08, c1 - 0.08, z1 - 0.22, z1 - 0.07)
+    for a in (a0 + 0.1, (a0 + a1) / 2 - 0.05, a1 - 0.2):
+        for c in (c0 + 0.1, c1 - 0.2):
+            b.box(wood, a, a + 0.1, c, c + 0.1, z0, z1 - 0.22)
+    b.box(timber, a0 + 0.12, a1 - 0.12, (c0 + c1) / 2 - 0.04, (c0 + c1) / 2 + 0.04, z0 + 0.14, z0 + 0.2)
+    b.box(Mm["chart"], a0 + 0.15, a0 + 1.55, c0 + 0.12, c1 - 0.12, z1, z1 + 0.006)
+    b.box(Mm["chart_sea"], a0 + 0.5, a0 + 1.45, c0 + 0.2, c1 - 0.35, z1 + 0.006, z1 + 0.009)
+    for (a, c, k) in ((a0 + 0.22, c1 - 0.3, 0), (a0 + 1.3, c0 + 0.18, 2)):          # ledgers that hold its corners down
+        b.box(Mm["spines"][k], a, a + 0.3, c, c + 0.22, z1 + 0.006, z1 + 0.07)
     if moment == "A":
-        b.box(Mm["paper"], a0 + 0.3, a0 + 0.75, c0 + 0.15, c0 + 0.55, z1, z1 + 0.04)
+        b.box(Mm["paper"], a1 - 0.75, a1 - 0.3, c0 + 0.12, c0 + 0.5, z1, z1 + 0.04)
+    chair(b, wood, (a0 + a1) / 2 - 0.5, c1 + 0.5, sill, turn=-0.1)
+    chair(b, wood, (a0 + a1) / 2 + 0.55, c1 + 0.55, sill, turn=0.25)
+    su, sv = a0 - 0.5, c0 + 0.5                                                   # a three-legged stool at its end
+    b.tube(wood, (su, sv, sill + 0.44), (su, sv, sill + 0.5), 0.19, n=10)
+    for k in range(3):
+        ang = 2.1 * k + 0.4
+        b.tube(wood, (su + 0.17 * math.cos(ang), sv + 0.17 * math.sin(ang), sill), (su + 0.1 * math.cos(ang), sv + 0.1 * math.sin(ang), sill + 0.44), 0.025, n=5)
     lx, ly, lz = OS.room_lamp("upper_room")
     lu, lv = lx - xm, ly - O["y0"]
     b.tube(Mm["iron"], (lu, lv, z1), (lu, lv, z1 + 0.06), 0.08, n=8)
     b.tube(Mm["lit"] if moment == "B" else Mm["glass"], (lu, lv, z1 + 0.06), (lu, lv, z1 + 0.3), 0.06, n=8, r2=0.045)
     b.tube(Mm["iron"], (lu, lv, z1 + 0.3), (lu, lv, z1 + 0.36), 0.04, n=6, r2=0.015)
-    # the press (the plan's) on the north wall behind the order book's stand: its body, two doors, rolled charts on top
+
+    # the press (the plan's) on the north wall behind the order book's stand: a plinth, the body, a cornice, two panelled doors, rolled charts on top;
+    # the stand has its own rug
     p0, p1, q0, q1, z0, z1 = blk["press"]
-    b.box(wood, p0, p1, q0, q1, z0, z1)
+    rug(p0 - 0.3, p1 + 0.3, q0 - 2.3, q0 - 0.25)
+    b.box(timber, p0 - 0.03, p1 + 0.03, q0 - 0.03, q1, z0, z0 + 0.14)
+    b.box(wood, p0, p1, q0, q1, z0 + 0.14, z1 - 0.1)
+    b.box(timber, p0 - 0.06, p1 + 0.06, q0 - 0.06, q1, z1 - 0.1, z1)
     pm = (p0 + p1) / 2
-    for (a, c) in ((p0 + 0.06, pm - 0.02), (pm + 0.02, p1 - 0.06)):
-        b.box(Mm["door"], a, c, q0 - 0.015, q0, z0 + 0.15, z1 - 0.12)
+    for (a, c) in ((p0 + 0.08, pm - 0.02), (pm + 0.02, p1 - 0.08)):
+        b.box(Mm["door"], a, c, q0 - 0.02, q0, z0 + 0.22, z1 - 0.18)
+        for (zz0, zz1) in ((z0 + 0.32, z0 + 1.1), (z0 + 1.2, z1 - 0.28)):
+            b.box(wood, a + 0.1, c - 0.1, q0 - 0.03, q0 - 0.02, zz0, zz1)
+    for a in (pm - 0.07, pm + 0.05):
+        b.box(Mm["brass"], a, a + 0.02, q0 - 0.045, q0 - 0.03, z0 + 1.1, z0 + 1.22)
+    for k in range(6):
+        rr = 0.055 + 0.012 * (k % 2)
+        b.tube(Mm["paper"], (p0 + 0.15 + 0.14 * k, q0 + 0.12, z1 + rr), (p0 + 1.3 + 0.14 * k, q1 - 0.12, z1 + rr), rr, n=6)
+
+    # the rack of ledgers (the plan's) on the west wall: two sides, a middle upright, seven boards full of the years' ledgers
+    h0, h1, g0, g1, z0, z1 = blk["ledgers"]
+    for g in (g0, (g0 + g1) / 2 - 0.03, g1 - 0.06):
+        b.box(wood, h0, h1, g, g + 0.06, z0, z1)
+    b.box(timber, h0, h1 + 0.04, g0 - 0.04, g1 + 0.04, z1, z1 + 0.07)
+    for k in range(7):
+        zz = z0 + 0.08 + 0.36 * k
+        b.box(wood, h0, h1, g0, g1, zz, zz + 0.04)
+        for half, (ga, gb) in enumerate(((g0 + 0.07, (g0 + g1) / 2 - 0.04), ((g0 + g1) / 2 + 0.04, g1 - 0.07))):
+            r2 = random.Random(31 + 2 * k + half)
+            if (k + half) % 4 == 3:
+                b.box(Mm["crate"] if moment == "A" else wood, h0 + 0.03, h1 - 0.05, ga + 0.2, ga + 1.0, zz + 0.04, zz + 0.3)
+            else:
+                books(b, Mm, ga, gb, h0, h1, zz + 0.04, r2, fill=r2.uniform(0.7, 0.98))
+
+    # the rack of rolled charts (the plan's) on the north wall: pigeonholes, a roll in most
+    n0, n1, m0, m1, z0, z1 = blk["charts"]
+    b.box(timber, n0, n1, m1 - 0.03, m1, z0, z1)
+    cols, rows = 6, 5
+    for k in range(cols + 1):
+        a = n0 + (n1 - n0 - 0.05) * k / cols
+        b.box(wood, a, a + 0.05, m0, m1, z0, z1)
+    for k in range(rows + 1):
+        zz = z0 + 0.1 + (z1 - z0 - 0.15) * k / rows
+        b.box(wood, n0, n1, m0, m1, zz, zz + 0.05)
+    r2 = random.Random(43)
+    for i in range(cols):
+        for k in range(rows):
+            ca = n0 + (n1 - n0 - 0.05) * (i + 0.5) / cols + 0.025
+            zz = z0 + 0.15 + (z1 - z0 - 0.15) * k / rows
+            for j in range(r2.choice((0, 1, 2, 2, 3))):
+                rr = r2.uniform(0.045, 0.06)
+                at = ca + (j - 1) * 0.12
+                b.tube(Mm["paper"] if j % 2 == 0 else Mm["chart"], (at, m0 - r2.uniform(0.0, 0.06), zz + rr), (at, m1 - 0.05, zz + rr), rr, n=6)
+
+    # the chest of chart drawers (the plan's) on the east wall: a top, six wide drawers with brass pulls; on it a globe and ledgers; over it a chart
+    d0, d1, w0, w1, z0, z1 = blk["drawers"]
+    b.box(wood, d0, d1, w0, w1, z0, z1 - 0.05)
+    b.box(timber, d0 - 0.05, d1, w0 - 0.05, w1 + 0.05, z1 - 0.05, z1)
+    for k in range(6):
+        zz = z0 + 0.08 + (z1 - z0 - 0.16) * k / 6
+        b.box(Mm["door"], d0 - 0.015, d0, w0 + 0.06, w1 - 0.06, zz, zz + (z1 - z0 - 0.16) / 6 - 0.025)
+        for w in (w0 + 0.6, w1 - 0.7):
+            b.box(Mm["brass"], d0 - 0.03, d0 - 0.015, w, w + 0.1, zz + 0.06, zz + 0.08)
+    gw = w0 + 0.45
+    b.tube(wood, ((d0 + d1) / 2, gw, z1), ((d0 + d1) / 2, gw, z1 + 0.12), 0.14, n=8, r2=0.04)
+    b.sphere(Mm["globe"], ((d0 + d1) / 2, gw, z1 + 0.36), 0.25, subdiv=2)
+    b.tube(Mm["brass"], ((d0 + d1) / 2, gw, z1 + 0.1), ((d0 + d1) / 2, gw, z1 + 0.64), 0.012, n=4)
     for k in range(4):
-        rr = 0.05 + 0.01 * (k % 2)
-        b.tube(Mm["paper"], (p0 + 0.15 + 0.12 * k, q0 + 0.15, z1 + rr), (p0 + 0.85 + 0.12 * k, q1 - 0.15, z1 + rr), rr, n=6)
-    # the chests of records (the plan's) on the west wall, two side by side with their iron bands
+        b.box(Mm["spines"][k % 4], d0 + 0.12 + 0.02 * (k % 2), d1 - 0.1, w1 - 0.75, w1 - 0.35, z1 + 0.07 * k, z1 + 0.07 * (k + 1))
+    ev = sorted(u_ + d / 2 for (u_, z_, h_) in side_windows("east") if z_ > sill)    # the chart hangs on the pier between two of the east windows
+    k0, k1, cz0, cz1 = ev[1] + 0.62, ev[2] - 0.62, sill + 1.3, sill + 2.9
+    b.box(Mm["door"], e1 - 0.012, e1, k0 - 0.06, k1 + 0.06, cz0 - 0.06, cz1 + 0.06)
+    b.box(Mm["chart"], e1 - 0.018, e1 - 0.012, k0, k1, cz0, cz1)
+    b.box(Mm["chart_sea"], e1 - 0.024, e1 - 0.018, k0 + 0.1, k1 - 0.45, cz0 + 0.12, cz1 - 0.6)
+
+    # the chests of records (the plan's) on the west wall, two side by side with their iron bands; ledgers left on one, a third chest before them
     h0, h1, g0, g1, z0, z1 = blk["chests"]
     gm = (g0 + g1) / 2
     for (a, c) in ((g0, gm - 0.04), (gm + 0.04, g1)):
-        b.box(wood, h0, h1, a, c, z0, z1 - 0.06)
-        b.box(Mm["door"], h0 - 0.01, h1 + 0.01, a - 0.01, c + 0.01, z1 - 0.06, z1)
-        for t in (a + 0.12, c - 0.16):
-            b.box(Mm["iron"], h0 - 0.012, h1 + 0.012, t, t + 0.04, z0 + 0.02, z1 - 0.06)
+        b.box(wood, h0, h1, a, c, z0, z1 - 0.08)
+        b.box(Mm["door"], h0 - 0.012, h1 + 0.012, a - 0.012, c + 0.012, z1 - 0.08, z1)
+        for t in (a + 0.14, c - 0.2):
+            b.box(Mm["iron"], h0 - 0.014, h1 + 0.014, t, t + 0.05, z0 + 0.02, z1 - 0.08)
+    for k in range(3):
+        b.box(Mm["spines"][(k + 1) % 4], h0 + 0.15, h0 + 0.55, g0 + 0.2 + 0.03 * k, g0 + 0.5 + 0.03 * k, z1 + 0.06 * k, z1 + 0.06 * (k + 1))
 
 
 def build(M, reveal, frame_w):

@@ -353,8 +353,13 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               # harbourmaster's table under the office copy (q1: the copy lies on its top), a press on the north wall behind the order book, two chests of
               # records on the west wall, and a lamp lit on the table in B (someone still comes up here). The door of each to its reading place stays clear.
               ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 3.4, 7.6, 2.2), lamp=(0.4, 2.3, 2.0)),
-              upper_room=dict(table=(3.0, 4.5, 2.75, 3.55, 0.76), press=(-0.85, 1.25, 7.6, 8.1, 1.9), chests=(-2.6, -1.95, 1.2, 2.7, 0.55),
-                              lamp=(4.25, 3.3, 0.98)),
+              # The upper room is furnished as a room of its size is in a stylised game (DESIGN 8.1): large pieces that hold a wall and reach over a head
+              # (the press, the rack of ledgers on the west wall, the rack of rolled charts on the north wall), one focal piece (the chart table, 2.4 m),
+              # a chest of chart drawers on the east wall, and the floor left as walks between them; the way in from the upper door (x 4.65 to 5.35) stays free.
+              # The tall pieces of the north wall stand on the piers between its windows (x -1.9..-0.9, 1.1..2.1, 4.1..5.1), the drawers under the east ones.
+              upper_room=dict(table=(2.2, 4.6, 2.4, 3.6, 0.8), press=(-0.85, 1.05, 7.6, 8.1, 2.4), chests=(-2.6, -1.8, 0.9, 2.9, 0.75),
+                              ledgers=(-2.6, -2.1, 3.4, 7.4, 2.6), charts=(2.15, 4.05, 7.55, 8.1, 2.4), drawers=(5.15, 5.8, 4.9, 7.3, 0.95),
+                              lamp=(4.25, 3.3, 1.02)),
               pitch=25.0, eave_out=0.3,                   # the roof: degrees, and how far it overhangs every wall
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
 CRATE = dict(head_x=10.3, stop_x=5.0, half=0.6, out=1.95)   # T2: the crate of A (the stone of B, 1.2 m) rides the old cradle from its head (in front of the
