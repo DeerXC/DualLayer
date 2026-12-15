@@ -367,7 +367,9 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
 // layer, never to the local lantern patch.
 void Models::DrawSky(ID3D11DeviceContext* context)
 {
-    DrawFullScreen(context, m_skyPixelShader.Get());
+    // tested, not written (the water's state): the triangle lies on the near plane, so it passes the cleared depth and
+    // is turned away only by the ripple's mask (ModelsRipple.cpp), where this moment is not seen
+    DrawFullScreen(context, m_skyPixelShader.Get(), m_waterDepth.Get());
     ++m_drawCalls;
     BindScenePipeline(context);
 }

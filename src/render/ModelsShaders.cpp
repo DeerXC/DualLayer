@@ -63,6 +63,7 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSSky", out.skyPS);
     ok &= MakeVertexShader(m_device.Get(), kRippleShaderPath, "VSMain", out.fullScreenVS);
     ok &= MakePixelShader(m_device.Get(), kRippleShaderPath, "PSMain", out.ripplePS);
+    ok &= MakePixelShader(m_device.Get(), kRippleShaderPath, "MaskPS", out.rippleMaskPS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSGrade", out.gradePS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomPrefilter", out.bloomPrefilterPS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomDown", out.bloomDownPS);
@@ -153,6 +154,7 @@ void Models::UseShaders(ShaderSet& set)
     m_skyPixelShader = std::move(set.skyPS);
     m_rippleVertexShader = std::move(set.fullScreenVS);
     m_ripplePixelShader = std::move(set.ripplePS);
+    m_rippleMaskShader = std::move(set.rippleMaskPS);
     m_gradePixelShader = std::move(set.gradePS);
     m_bloomPrefilterShader = std::move(set.bloomPrefilterPS);
     m_bloomDownShader = std::move(set.bloomDownPS);
@@ -175,6 +177,7 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_skyPixelShader.Get(), "Models.Sky.PS");
     SetDebugName(m_rippleVertexShader.Get(), "Models.Ripple.VS");
     SetDebugName(m_ripplePixelShader.Get(), "Models.Ripple.PS");
+    SetDebugName(m_rippleMaskShader.Get(), "Models.Ripple.Mask");
     SetDebugName(m_gradePixelShader.Get(), "Models.Post.Grade.PS");
     SetDebugName(m_bloomPrefilterShader.Get(), "Models.Post.Bloom.Prefilter.PS");
     SetDebugName(m_bloomDownShader.Get(), "Models.Post.Bloom.Down.PS");

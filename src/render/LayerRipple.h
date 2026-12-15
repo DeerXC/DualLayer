@@ -53,12 +53,22 @@ class LayerRipple
         }
     }
 
+    /// Opens the other layer to `progress` (0 .. 1) and keeps the circle there: Update moves it no further. For
+    /// --perf (tools/perf.ps1, the moment S): the cost of a switch is measured on a ripple that stands still.
+    void Hold(float progress)
+    {
+        m_inner = 1 - m_outer;
+        m_direction = 0;
+        m_progress = std::clamp(progress, 0.0f, 1.0f);
+        m_moving = true;
+    }
+
     /// deltaSeconds: the time of the last frame.
     void Update(float deltaSeconds)
     {
-        if (!m_moving)
+        if (!m_moving || m_direction == 0)
         {
-            return;
+            return; // idle, or held (Hold)
         }
         if (m_seconds <= 0.0f) // the time was set to 0 while the ripple ran: finish at once
         {
@@ -119,7 +129,7 @@ class LayerRipple
 
     int m_outer = 0;
     int m_inner = 1;
-    int m_direction = 0; // +1 opening, -1 closing, 0 idle
+    int m_direction = 0; // +1 opening, -1 closing, 0 idle or held
     float m_progress = 0.0f;
     float m_seconds = 0.9f;
     bool m_moving = false;

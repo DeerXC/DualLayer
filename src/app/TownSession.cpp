@@ -298,6 +298,12 @@ void TownSession::SetMeasure(double seconds)
     m_measureSeconds = std::max(0.5, seconds);
 }
 
+void TownSession::HoldSwitch()
+{
+    // WHY 0.2: the circle then covers about a third of the screen: both moments are in sight, neither one nearly all
+    m_gpu.models.HoldRipple(0.2f);
+}
+
 void TownSession::SetDone(const std::string& name)
 {
     if (m_things.Force(name, m_moments, m_traces) < 0)

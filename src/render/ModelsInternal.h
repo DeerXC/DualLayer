@@ -121,7 +121,7 @@ struct RippleConstants
     float ringWidth; // UNITS: screen heights
     float aspect;    // width / height
     float distortion;
-    float pad0[2];
+    float mask[2];   // ripple.hlsl MaskPS: +1 keeps the outside, -1 the inside; the margin past the edge (screen heights)
     DirectX::XMFLOAT3 glowColor; // linear
     float pad1;
 };
@@ -178,6 +178,7 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11PixelShader> skyPS;         // models.hlsl PSSky
     Microsoft::WRL::ComPtr<ID3D11VertexShader> fullScreenVS; // ripple.hlsl VSMain: one triangle over the screen
     Microsoft::WRL::ComPtr<ID3D11PixelShader> ripplePS;      // ripple.hlsl PSMain
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> rippleMaskPS;  // ripple.hlsl MaskPS
     Microsoft::WRL::ComPtr<ID3D11PixelShader> gradePS;       // post.hlsl PSGrade: the picture graded onto the screen
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomPrefilterPS; // post.hlsl PSBloomPrefilter: what glows, at half size
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomDownPS;      // post.hlsl PSBloomDown

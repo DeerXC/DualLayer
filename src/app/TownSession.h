@@ -97,6 +97,9 @@ class TownSession
     /// laptop) and the GPU, never idle, times its passes some per cent slower than in the shown window of a normal
     /// run. Paced to the panel (180 a second there) the GPU times match those of the shown window.
     void SetMeasure(double seconds);
+    /// --perf and --shots, the moment S (main.cpp): the switch from A to B stands still part open for the whole run,
+    /// both moments on the screen as in every switch.
+    void HoldSwitch();
     /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
     void SetDone(const std::string& name);
     /// --play SCRIPT OUT (main.cpp): time goes in fixed steps of 1/60 s, as for a shot; the keys are the script's

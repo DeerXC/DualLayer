@@ -11,10 +11,11 @@
 //            draws before or after it does not notice that it ran.
 // Layers:    every object carries a mask (A = 1, B = 2, both = 3). When one layer is on the screen, only its objects
 //            are drawn, into the float picture that the last pass grades onto the screen (render/ModelsPost.cpp). ToggleLayer starts a ripple (LayerRipple.h): for about a second
-//            BOTH layers are drawn into two off-screen pictures, and a circle that opens from the centre of the screen
-//            shows the new layer inside and the old one outside.
-// Targets:   the two off-screen pictures are made the first time a ripple needs them and again when the window size
-//            changes; they live until Shutdown.
+//            BOTH layers are drawn into two off-screen pictures, each only on its side of the circle (a mask in the
+//            depth: ModelsRipple.cpp), and a circle that opens from the centre of the screen shows the new layer
+//            inside and the old one outside.
+// Targets:   the two off-screen pictures are made with the frame's picture, not at the first switch (it stalled), and
+//            again when the window size changes; they live until Shutdown.
 // Objects:   a table of scene::SceneObject (scene/SceneData.h), given every frame by SetObjects and drawn one by one.
 // Materials: textured shapes drawn with a material (render/Material.h: a base colour texture, cutout, two sides), added
 //            by AddMaterial and placed by SetMaterialModels; drawn after the objects, material by material
@@ -267,6 +268,12 @@ class Models
         m_contact = DirectX::XMFLOAT4(feet.x, feet.y, feet.z, shown ? 1.0f : 0.0f);
     }
 
+    /// --perf, the moment S: the ripple to the other layer stands still at `progress` (LayerRipple::Hold).
+    void HoldRipple(float progress)
+    {
+        m_ripple.Hold(progress);
+    }
+
     /// True while a ripple runs (the switch guard does not refuse on top of a ripple).
     bool LayerSwitching() const
     {
@@ -329,7 +336,9 @@ class Models
                               Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& shaderView) const;
     /// One triangle over the bound target, drawn with `pixelShader` (the sky, the rain rings, the ripple, the bloom
     /// and the grade). The caller sets the targets, the viewport, the blend and what the shader reads.
-    void DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pixelShader);
+    /// depthState: nullptr draws with no depth test (most passes); the sky and the ripple's mask pass their own.
+    void DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pixelShader,
+                        ID3D11DepthStencilState* depthState = nullptr);
     bool CreateShadowMap(int size);
     void ReleaseShadowMap();
     void DrawObject(ID3D11DeviceContext* context, const scene::SceneObject& object, int& drawCounter);
@@ -536,6 +545,7 @@ class Models
     LayerRipple m_ripple;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rippleVertexShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_ripplePixelShader;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rippleMaskShader; ///< ripple.hlsl MaskPS: each moment on its own side
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_skyPixelShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rippleBuffer;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;

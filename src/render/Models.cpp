@@ -183,6 +183,7 @@ void Models::Shutdown()
     m_skinnedLayout.Reset();
     m_rippleBuffer.Reset();
     m_ripplePixelShader.Reset();
+    m_rippleMaskShader.Reset();
     m_skyPixelShader.Reset();
     m_rippleVertexShader.Reset();
     m_blendState.Reset();
@@ -395,9 +396,10 @@ HRESULT Models::CreateColorTarget(UINT width, UINT height, DXGI_FORMAT format, C
 // Why one function: five passes draw one triangle over the target with the same state (no depth, no culling, no vertex
 // buffer, ripple.hlsl VSMain); only the pixel shader and what it reads differ. Nothing is saved or put back: the
 // StateGuard of Draw restores the state of the caller, and the passes after a full-screen one bind their own.
-void Models::DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pixelShader)
+void Models::DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pixelShader,
+                            ID3D11DepthStencilState* depthState)
 {
-    context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
+    context->OMSetDepthStencilState(depthState != nullptr ? depthState : m_noDepthState.Get(), 0);
     context->RSSetState(m_noCullState.Get()); // its winding can never make the triangle disappear
     context->IASetInputLayout(nullptr);       // the vertex shader makes the three corners from SV_VertexID
     context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -534,6 +536,9 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     {
         return; // the log has said why; the screen keeps the clear colour of Device
     }
+    // the switch's two pictures with the frame's own: made at the first switch, they cost a stall of that frame. A
+    // failure here is not one of this frame: DrawRipple asks again and draws one layer if they still cannot be made
+    EnsureLayerTargets(static_cast<UINT>(viewport.Width), static_cast<UINT>(viewport.Height));
     // linear, before the grade; alpha the moment whose grade it takes (shaders/post.hlsl)
     const int outer = m_ripple.Outer();
     const XMFLOAT3 clearColor = ThemeOf(outer).clear;

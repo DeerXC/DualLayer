@@ -151,6 +151,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The office's ground floor, the hut and the cottage furnished by the same rule:** a piece as tall as the door, tall on piers, low under sills, a rug at the table (2026-12-15, DESIGN 8.1, `spec.OFFICE`, `spec.HUT`, `spec.COTTAGE`).
 - **The market's upper hall furnished as a meeting room:** a press, forms in rows, a stack of forms, bunting in A (2026-12-15, DESIGN 8.1, `spec.HALL_UPPER`).
 - **Pews in the nave:** six rows across it that face the altar, in place of six short benches (2026-12-15, DESIGN 8.1, `spec.PEWS`).
+- **A switch shades each moment on its own side only:** a mask in the depth before each picture of the ripple, the pictures made with the frame's own, and a held switch (S) in `perf.ps1`; a switch from 4.1-5.4 ms to 3.0-3.3 ms (2026-12-15, ARCHITECTURE "The switch").
 
 ## m1-models (done, 2026-11-17)
 

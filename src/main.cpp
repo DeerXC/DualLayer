@@ -10,17 +10,19 @@
 //          --shot FILE [N]   time runs in fixed steps of 1/60 s; frame N (default 120) is written to FILE (PNG) and
 //                        the game closes: two shots before and after a change of the renderer are compared by
 //                        tools/same.py frame
-//          --shots LIST  many shots in one run: LIST is a text file of lines `FILE A|B N [X Y Z YAW [PITCH]]` (FILE
-//                        without spaces; the numbers of --start, without them the town's start; # starts a note). The town is read once; each shot is
-//                        drawn by GPU objects made for it alone, so its picture is that of --shot. With either
-//                        option the window is never shown: the shots of tools/shots.py and tools/same.py do not take
-//                        the screen or the focus while the author works
+//          --shots LIST  many shots in one run: LIST is a text file of lines `FILE A|B|S N [X Y Z YAW [PITCH]]`
+//                        (FILE without spaces; S as for --perf; the numbers of --start, without them the town's start;
+//                        # starts a note). The town is read once; each shot is drawn by GPU objects made for it alone,
+//                        so its picture is that of --shot. With either option the window is never shown: the shots of
+//                        tools/shots.py and tools/same.py do not take the screen or the focus while the author works
 //          --perf LIST OUT   the cost of views in one hidden run (tools/perf.ps1): LIST is a text file of lines
-//                        `NAME A|B SECONDS [X Y Z YAW [PITCH]]`; each view runs on GPU objects of its own for SECONDS
-//                        of the clock (time runs as in a normal run, each frame waits for the panel as a shown window
-//                        does: TownSession::SetMeasure), then one line is added to OUT: NAME, the moment, the GPU memory
-//                        and the private memory of the process (MB) and the title bar, which holds the GPU time per
-//                        pass, the draws and the triangles. The window is never shown, as with --shots
+//                        `NAME A|B|S SECONDS [X Y Z YAW [PITCH]]` (S: in A with the switch to B held part open, both
+//                        moments drawn as in every switch: TownSession::HoldSwitch); each view runs on GPU objects of
+//                        its own for SECONDS of the clock (time runs as in a normal run, each frame waits for the
+//                        panel as a shown window does: TownSession::SetMeasure), then one line is added to OUT: NAME,
+//                        the moment, the GPU memory and the private memory of the process (MB) and the title bar,
+//                        which holds the GPU time per pass, the draws and the triangles. The window is never shown, as
+//                        with --shots
 //          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it; the sea
 //                        gate also plays the ending of the first question)
 //          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.ps1 presses it)
@@ -96,12 +98,13 @@ struct Shot
     int frames = 120;
     double seconds = 0.0;   ///< --perf: how long the view runs before it is measured; 0 for a picture
     int layer = -1;         ///< 0 A, 1 B; -1: as --layer or the town says
+    bool switching = false; ///< the moment S: the switch from A held part open (layer is A)
     int startCount = 0;     ///< how many numbers of `start` were given: 0 (the start of --start or the town), 4 or 5
     float start[5] = {};    ///< feet x y z (metres), yaw, pitch (radians), as --start
 };
 
-/// The lines of a --shots or --perf LIST: `FILE A|B N [X Y Z YAW [PITCH]]`, N the frames of a shot or the seconds of
-/// a measure. A line that cannot be read is said in the log and left out.
+/// The lines of a --shots or --perf LIST: `FILE A|B|S N [X Y Z YAW [PITCH]]` (S: the switch held part open), N the
+/// frames of a shot or the seconds of a measure. A line that cannot be read is said in the log and left out.
 void ReadRunList(const char* path, const char* option, bool measure, std::vector<Shot>& shots)
 {
     std::ifstream list(path);
@@ -120,12 +123,13 @@ void ReadRunList(const char* path, const char* option, bool measure, std::vector
         {
             continue; // an empty line, or a note
         }
-        if (!(words >> layer >> count) || (layer != "A" && layer != "B"))
+        if (!(words >> layer >> count) || (layer != "A" && layer != "B" && layer != "S"))
         {
-            DL_LOG_ERROR("Main", "%s: not NAME A|B N [X Y Z YAW [PITCH]]: %s", option, line.c_str());
+            DL_LOG_ERROR("Main", "%s: not NAME A|B|S N [X Y Z YAW [PITCH]]: %s", option, line.c_str());
             continue;
         }
-        shot.layer = layer == "A" ? 0 : 1;
+        shot.layer = layer == "B" ? 1 : 0;
+        shot.switching = layer == "S";
         if (measure)
         {
             shot.seconds = count;
@@ -263,7 +267,8 @@ void WriteMeasure(const char* outPath, const Shot& shot, dl::Window& window)
     WideCharToMultiByte(CP_UTF8, 0, title, -1, titleUtf8, static_cast<int>(sizeof(titleUtf8)), nullptr, nullptr);
 
     std::ofstream out(outPath, std::ios::app);
-    out << shot.path << ' ' << (shot.layer == 0 ? 'A' : 'B') << ' ' << gpuMb << ' ' << privateMb << ' ' << titleUtf8
+    const char moment = shot.switching ? 'S' : shot.layer == 0 ? 'A' : 'B';
+    out << shot.path << ' ' << moment << ' ' << gpuMb << ' ' << privateMb << ' ' << titleUtf8
         << '\n';
     if (!out)
     {
@@ -350,6 +355,10 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         else if (shot != nullptr)
         {
             session->SetShot(shot->path, shot->frames);
+        }
+        if (shot != nullptr && shot->switching)
+        {
+            session->HoldSwitch();
         }
         for (int i = 1; i + 1 < argc; ++i)
         {

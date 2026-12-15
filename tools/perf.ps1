@@ -1,5 +1,5 @@
 # perf.ps1 - the cost of the town on this machine: GPU time per pass, triangles, draw calls and memory at fixed views.
-#   .\tools\perf.ps1                      every view in both moments, with the Release exe as it is
+#   .\tools\perf.ps1                      every view in A, in B and in a switch (S), with the Release exe as it is
 #   .\tools\perf.ps1 -Build               build Release first
 #   .\tools\perf.ps1 -Only first,church   some views
 #   .\tools\perf.ps1 -Label "cells"       a name for the run, written with the table to build\perf.log
@@ -86,11 +86,12 @@ public static class PerfLaunch
 }
 "@
 
-# the list of --perf: NAME A|B SECONDS [X Y Z YAW PITCH], one line per view and moment
+# WHY S: a switch draws both moments for about a second (render/ModelsRipple.cpp); S holds it part open for the measure.
+# the list of --perf: NAME A|B|S SECONDS [X Y Z YAW PITCH], one line per view and moment
 $list = Join-Path $root "build\perf_list.txt"
 $outFile = Join-Path $root "build\perf_out.txt"
 New-Item -ItemType Directory -Force -Path (Join-Path $root "build") | Out-Null
-$lines = foreach ($view in $views) { foreach ($layer in "A", "B") { ("{0} {1} {2} {3}" -f $view.Name, $layer, $Settle, $view.Start).TrimEnd() } }
+$lines = foreach ($view in $views) { foreach ($layer in "A", "B", "S") { ("{0} {1} {2} {3}" -f $view.Name, $layer, $Settle, $view.Start).TrimEnd() } }
 Set-Content -Path $list -Value $lines -Encoding ascii
 Remove-Item $outFile -ErrorAction SilentlyContinue
 Write-Host ("  {0} views, {1} s each, the window hidden ..." -f $lines.Count, $Settle)
@@ -130,7 +131,7 @@ function Measure-View([string]$name, [string]$layer)
 $rows = @()
 foreach ($view in $views)
 {
-    foreach ($layer in "A", "B")
+    foreach ($layer in "A", "B", "S")
     {
         $r = Measure-View $view.Name $layer
         if (-not $r) { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $layer) -ForegroundColor Red; continue }

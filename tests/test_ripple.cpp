@@ -113,6 +113,17 @@ void TestMonotonic()
     CHECK(last > 0.99f);                                                // it was almost fully open before it finished
 }
 
+void TestHold()
+{
+    // --perf, the moment S: the circle stands where it was put, both layers on the screen, and time does not move it
+    dl::LayerRipple r;
+    r.Hold(0.5f);
+    CHECK(r.Active() && r.Outer() == 0 && r.Inner() == 1 && Near(r.Opened(), 0.875f));
+    r.Update(5.0f);
+    CHECK(r.Active() && Near(r.Opened(), 0.875f));
+    CHECK(r.Target() == 0); // held, not heading anywhere: the solid layer stays the outer one
+}
+
 void TestFarthestCorner()
 {
     // the middle of a 16 : 9 screen: the corner is sqrt((0.5 * 16/9)^2 + 0.5^2) screen heights away
@@ -132,6 +143,7 @@ int main()
     TestTurnRound();
     TestCut();
     TestMonotonic();
+    TestHold();
     TestFarthestCorner();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

@@ -16,7 +16,8 @@ cbuffer Ripple : register(b0)
     float ringWidth;  // the same units: how wide the bright ring is
     float aspect;     // screen width / screen height
     float distortion; // how far the picture is bent at the ring, in the units of uv
-    float2 pad0;
+    float2 mask;      // the mask (MaskPS): x +1 keeps the outside of the circle, -1 the inside; y the margin kept
+                      // past the edge, in screen heights (the soft edge, the bend at the ring and a texel)
     float3 glowColor; // linear colour that is added at the ring
     float pad1;
 };
@@ -34,6 +35,19 @@ VSOut VSMain(uint id : SV_VertexID)
     output.uv = float2((id << 1) & 2, id & 2);
     output.position = float4(output.uv * float2(2.0, -2.0) + float2(-1.0, 1.0), 0.0, 1.0);
     return output;
+}
+
+// The mask, before each picture of a switch (render/ModelsRipple.cpp): the triangle of VSMain lies on the near plane
+// (depth 0), and it is kept only where this picture will not be seen. The scene's depth test (LESS) then turns away
+// every pixel there before it is shaded: each moment is shaded only on its own side of the circle.
+void MaskPS(VSOut input)
+{
+    const float2 offset = input.uv - center;
+    const float dist = length(float2(offset.x * aspect, offset.y));
+    if (mask.x * (dist - radius) + mask.y > 0.0)
+    {
+        discard; // this picture is seen here (or near enough to be read by the ring): its depth stays clear
+    }
 }
 
 float4 PSMain(VSOut input) : SV_Target
