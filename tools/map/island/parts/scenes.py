@@ -571,16 +571,21 @@ def oilskins(mesh, x, y, z, moment, rng, **_):
 
 
 def pews(mesh, x, y, z, moment, rng, **_):
-    """The benches of the nave: three rows on each side of the aisle (y 3.2 to 4.8). In B some are pushed aside and one is on its side."""
-    for side in (-1, 1):
-        for k in range(3):
-            cx = x + 1.8 * (k - 1)
-            cy = y + side * 2.0
+    """The pews of the nave (spec.PEWS): rows across it that face the altar in the west, on both sides of the aisle of the door's line; each a seat on
+    its ends and a back. In B some are pushed askew by the people who sheltered here."""
+    w = spec.PEWS
+    c, wall = spec.CHURCH, spec.CHURCH['wall']
+    y_s, y_n = c['c'][1] - c['d'] / 2 + wall + w['clear'], c['c'][1] + c['d'] / 2 - wall - w['clear']
+    for k, cx in enumerate(w['rows']):
+        for side, (a0, a1) in enumerate(((y_s, w['aisle'][0]), (w['aisle'][1], y_n))):
+            cy, long = (a0 + a1) / 2, a1 - a0
             ang = 0.0
             if moment == 'B' and (k + side) % 3 == 0:
-                ang, cy = rng.uniform(-0.25, 0.25), cy + side * 0.25
-            box(mesh, 'wood', cx, cy, z + 0.2, 1.5, 0.5, 0.25, tone(P['wood'], 0.9), ang=ang)
-            box(mesh, 'wood', cx, cy + side * 0.28, z + 0.45, 1.5, 0.08, 0.7, tone(P['wood'], 0.85), ang=ang, solid=False)
+                ang = rng.choice((-1.0, 1.0)) * rng.uniform(0.12, 0.28)
+            box(mesh, 'wood', cx, cy, z + w['seat'] - 0.3, w['deep'], long, 0.3, tone(P['wood'], 0.9), ang=ang)
+            box(mesh, 'wood', cx + w['deep'] / 2, cy, z, 0.08, long, w['back'], tone(P['wood'], 0.82), ang=ang, solid=False)
+            for end in (-1, 1):
+                box(mesh, 'wood', cx + 0.02, cy + end * (long / 2 - 0.04), z, w['deep'] + 0.12, 0.08, w['back'] - 0.2, tone(P['wood'], 0.75), ang=ang, solid=False)
 
 
 def altar(mesh, x, y, z, moment, rng, **_):

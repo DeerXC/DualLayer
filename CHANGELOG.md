@@ -150,6 +150,7 @@ What was made, by milestone, and the open problems. An entry is one line: what w
 - **The office's upper room furnished to its size:** a chart table, tall racks on the piers and the west wall, a chest of chart drawers, rugs, three trusses (2026-12-15, DESIGN 8.1, `spec.OFFICE` `upper_room`).
 - **The office's ground floor, the hut and the cottage furnished by the same rule:** a piece as tall as the door, tall on piers, low under sills, a rug at the table (2026-12-15, DESIGN 8.1, `spec.OFFICE`, `spec.HUT`, `spec.COTTAGE`).
 - **The market's upper hall furnished as a meeting room:** a press, forms in rows, a stack of forms, bunting in A (2026-12-15, DESIGN 8.1, `spec.HALL_UPPER`).
+- **Pews in the nave:** six rows across it that face the altar, in place of six short benches (2026-12-15, DESIGN 8.1, `spec.PEWS`).
 
 ## m1-models (done, 2026-11-17)
 
