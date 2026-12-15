@@ -47,7 +47,7 @@ DAMP = (0.60, 0.57, 0.50)                                         # B: the wall 
 SPINES = ((0.52, 0.20, 0.16), (0.24, 0.36, 0.30), (0.26, 0.32, 0.46), (0.60, 0.46, 0.26))
 BELT = ((0.78, 0.24, 0.18), (0.92, 0.90, 0.84))
 LIT = (0.98, 0.80, 0.50)
-RUG = ((0.50, 0.22, 0.18), (0.58, 0.44, 0.28), (0.20, 0.30, 0.36))    # the rugs of the upper room: field, border, the globe's sea
+RUG = ((0.46, 0.22, 0.18), (0.42, 0.35, 0.28), (0.20, 0.30, 0.36))    # the rugs of the upper room: field, border, the globe's sea
 BRASS = (0.72, 0.56, 0.24)
 
 
@@ -269,6 +269,42 @@ def rooms(b, Mm, moment, xm):
         p = (e1 - 0.06, bv + br * math.cos(a0), bz + br * math.sin(a0))
         q = (e1 - 0.06, bv + br * math.cos(a1), bz + br * math.sin(a1))
         b.tube(Mm["belt_red"] if k % 2 == 0 else Mm["belt_white"], p, q, 0.06, n=6)
+    # the bench of those who wait (the plan's) under the east windows: a seat on three ends; over it, on the pier, the board of notices.
+    # B: both stood in the sea and are dark with it; of the notices only the board is left
+    low = wood if moment == "A" else timber
+    d0, d1, w0, w1, z0, z1 = blk["bench"]
+    b.box(low, d0, d1, w0, w1, z1 - 0.05, z1)
+    for w in (w0 + 0.05, (w0 + w1) / 2 - 0.03, w1 - 0.11):
+        b.box(low, d0 + 0.04, d1, w, w + 0.06, z0, z1 - 0.05)
+    ev = sorted(u_ + d / 2 for (u_, z_, h_) in side_windows("east") if z_ < sill)
+    n0, n1, nz = ev[1] + 0.72, ev[2] - 0.72, PAD + 1.25
+    b.box(Mm["door"], e1 - 0.02, e1, n0, n1, nz, nz + 1.0)
+    if moment == "A":
+        for (a, c, z_a, z_c) in ((0.06, 0.4, 0.5, 0.92), (0.46, 0.72, 0.42, 0.9), (0.78, 1.08, 0.55, 0.94), (0.1, 0.5, 0.08, 0.4), (0.6, 1.0, 0.1, 0.34)):
+            b.box(Mm["paper"], e1 - 0.026, e1 - 0.02, n0 + a * (n1 - n0) / 1.16, n0 + c * (n1 - n0) / 1.16, nz + z_a, nz + z_c)
+    # the cupboard (the plan's) on a pier of the north wall: a plinth, the body, a cornice, two doors; B: stained under the line
+    p0, p1, q0, q1, z0, z1 = blk["cupboard"]
+    b.box(timber, p0 - 0.03, p1 + 0.03, q0 - 0.03, q1, z0, z0 + 0.14)
+    b.box(low, p0, p1, q0, q1, z0 + 0.14, z1 - 0.1)
+    b.box(timber, p0 - 0.06, p1 + 0.06, q0 - 0.06, q1, z1 - 0.1, z1)
+    pm = (p0 + p1) / 2
+    for (a, c) in ((p0 + 0.08, pm - 0.02), (pm + 0.02, p1 - 0.08)):
+        b.box(Mm["door"], a, c, q0 - 0.02, q0, z0 + 0.22, z1 - 0.18)
+        b.box(low, a + 0.1, c - 0.1, q0 - 0.03, q0 - 0.02, z0 + 1.2, z1 - 0.28)
+    if moment == "B":
+        b.box(Mm["base_tide"], p0, p1, q0 - 0.034, q0 - 0.03, z0 + 0.14, tide)
+    else:                                                                         # A: a rug under the desk, oilskins on pegs by the door, a coal box by the stove
+        b.box(Mm["rug_edge"], k0 - 0.7, k1 + 0.7, v0 - 0.5, v1 + 1.2, PAD + 0.018, PAD + 0.028)
+        b.box(Mm["rug"], k0 - 0.52, k1 + 0.52, v0 - 0.32, v1 + 1.02, PAD + 0.028, PAD + 0.032)
+        b.box(wood, k0 - 0.3, k0 + 1.3, f0, f0 + 0.03, PAD + 1.7, PAD + 1.8)
+        for k, mat in enumerate((Mm["spines"][3], Mm["spines"][2], Mm["spines"][3])):
+            pu = k0 - 0.05 + 0.5 * k
+            b.tube(Mm["iron"], (pu, f0 + 0.03, PAD + 1.75), (pu, f0 + 0.12, PAD + 1.77), 0.015, n=5)
+            b.tube(mat, (pu, f0 + 0.12, PAD + 0.7), (pu, f0 + 0.12, PAD + 1.62), 0.24, n=8, r2=0.13)   # an oilskin: wide at the hem, its hood on the peg
+            b.sphere(mat, (pu, f0 + 0.13, PAD + 1.68), 0.13)
+        s0, s1, t0, t1, _, _ = blk["stove"]
+        b.box(wood, s1 + 0.2, s1 + 0.75, t0, t1, PAD + 0.018, PAD + 0.4)
+        b.box(Mm["iron"], s1 + 0.24, s1 + 0.71, t0 + 0.04, t1 - 0.04, PAD + 0.4, PAD + 0.44)
     # the lamp hung over the desk: lit for the fair (A); dark in B
     lx, ly, lz = OS.room_lamp("ground_room")
     lu, lv = lx - xm, ly - O["y0"]

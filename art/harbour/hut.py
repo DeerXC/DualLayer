@@ -75,6 +75,7 @@ def materials(M, moment):
                 roof=kit.flat("tile_hut_" + s, ROOF[s]), roof_under=kit.flat("roof_under_hut", ROOF_UNDER, both=True), ridge=kit.flat("tile_hut_ridge", RIDGE),
                 trim=kit.flat("trim_hut_" + s, TRIM),
                 timber=kit.flat("timber_hut_" + s, TIMBER if s == "A" else TIMBER_B), rust=kit.flat("iron_hut_rust_" + s, RUST),
+                rug=kit.flat("cloth_hut_rug", (0.40, 0.22, 0.19)), rug_edge=kit.flat("cloth_hut_rug_edge", (0.38, 0.32, 0.26)),
                 blanket=kit.flat("cloth_hut_blanket", BLANKET), oilskin=kit.flat("cloth_hut_oilskin", OILSKIN),
                 chart=kit.flat("cloth_hut_chart_" + s, CHART[s]), rope_b=kit.flat("rope_hut_" + s, ROPE_B),
                 lit=kit.flat("lamp_glass_hut", LAMP_LIT), tide=kit.flat("base_hut_tide_" + s, (0.50, 0.50, 0.47)))
@@ -232,7 +233,45 @@ def room(b, Mm, moment, rng):
     while u < e - 1e-3:                                            # the floor, boards along v
         b.box(timber, HS.x(u) + 0.004, HS.x(min(u + 0.2, e)) - 0.004, HS.y(W), HS.y(D - W), FLOOR - 0.02, FLOOR + 0.012)
         u += 0.2
-    bed, stove = HS.furniture()
+    bed, stove, cup, chest = HS.furniture()
+    # his cupboard, as tall as the door: a plinth, the body, a cornice, two doors, a jug and a basket on top; B: stained under the line, a door hangs open
+    b.box(timber, cup.x0, cup.x1 + 0.03, cup.y0 - 0.03, cup.y1 + 0.03, cup.z0, cup.z0 + 0.12)
+    b.box(Mm["door"], cup.x0, cup.x1, cup.y0, cup.y1, cup.z0 + 0.12, cup.z1 - 0.08)
+    b.box(timber, cup.x0, cup.x1 + 0.05, cup.y0 - 0.05, cup.y1 + 0.05, cup.z1 - 0.08, cup.z1)
+    cm = (cup.y0 + cup.y1) / 2
+    for k, (a, c) in enumerate(((cup.y0 + 0.06, cm - 0.015), (cm + 0.015, cup.y1 - 0.06))):
+        if moment == "B" and k == 0:
+            b.box(timber, cup.x1, cup.x1 + 0.4, a, a + 0.02, cup.z0 + 0.2, cup.z1 - 0.16)
+        else:
+            b.box(timber, cup.x1, cup.x1 + 0.02, a, c, cup.z0 + 0.2, cup.z1 - 0.16)
+    if moment == "A":
+        b.tube(Mm["cloth_white"], (cup.x0 + 0.28, cup.y0 + 0.3, cup.z1), (cup.x0 + 0.28, cup.y0 + 0.3, cup.z1 + 0.3), 0.12, n=8, r2=0.07)
+        b.tube(Mm["rope"], (cup.x0 + 0.28, cup.y1 - 0.3, cup.z1), (cup.x0 + 0.28, cup.y1 - 0.3, cup.z1 + 0.22), 0.16, n=8, r2=0.2)
+    else:
+        b.box(Mm["base_tide"], cup.x1 + 0.02, cup.x1 + 0.024, cm, cup.y1, cup.z0 + 0.12, TIDE)
+    # his sea chest under the window: the box, a lid with iron bands (B: the lid thrown back against the wall)
+    b.box(timber, chest.x0, chest.x1, chest.y0, chest.y1, chest.z0, chest.z1 - 0.07)
+    if moment == "A":
+        b.box(Mm["door"], chest.x0 - 0.015, chest.x1 + 0.015, chest.y0, chest.y1 + 0.015, chest.z1 - 0.07, chest.z1)
+    else:
+        b.box(Mm["door"], chest.x0 - 0.015, chest.x1 + 0.015, chest.y0, chest.y0 + 0.06, chest.z1 - 0.07, chest.z1 + 0.42)
+    for t in (chest.x0 + 0.15, chest.x1 - 0.2):
+        b.box(Mm["iron"] if moment == "A" else Mm["rust"], t, t + 0.05, chest.y0, chest.y1 + 0.017, chest.z0 + 0.02, chest.z1 - 0.07)
+    b.box(timber, bed.x0, bed.x1, bed.y0, bed.y0 + 0.06, bed.z0, bed.z1 + 0.1)                     # the bed's foot board; its head board stands high
+    b.box(timber, bed.x0, bed.x1, bed.y1 - 0.06, bed.y1, bed.z1 + 0.25, bed.z1 + 0.6)
+    if moment == "A":                                                                              # A: a rug under the table, wood stacked by the stove, pans over it
+        tu, tv = BOX["table"][0] - 0.4, BOX["table"][1]
+        b.box(Mm["rug_edge"], HS.x(tu - 1.25), HS.x(tu + 1.25), HS.y(tv - 0.95), HS.y(tv + 0.95), FLOOR + 0.012, FLOOR + 0.022)
+        b.box(Mm["rug"], HS.x(tu - 1.05), HS.x(tu + 1.05), HS.y(tv - 0.75), HS.y(tv + 0.75), FLOOR + 0.022, FLOOR + 0.026)
+        for k in range(9):
+            lay, at = k // 3, k % 3
+            b.tube(timber, (stove.x0 - 0.75, stove.y0 + 0.12 + 0.17 * at + 0.08 * (lay % 2), FLOOR + 0.08 + 0.15 * lay),
+                   (stove.x0 - 0.2, stove.y0 + 0.12 + 0.17 * at + 0.08 * (lay % 2), FLOOR + 0.08 + 0.15 * lay), 0.075, n=6)
+        b.box(Mm["iron"], stove.x0 - 0.7, stove.x1, HS.y(D - W) - 0.03, HS.y(D - W), FLOOR + 1.75, FLOOR + 1.79)
+        for k in range(3):
+            px = stove.x0 - 0.55 + 0.4 * k
+            b.tube(Mm["iron_grey"], (px, HS.y(D - W) - 0.06, FLOOR + 1.36 + 0.05 * k), (px, HS.y(D - W) - 0.02, FLOOR + 1.36 + 0.05 * k), 0.15 - 0.02 * k, n=10)
+            b.tube(Mm["iron"], (px, HS.y(D - W) - 0.03, FLOOR + 1.5), (px, HS.y(D - W) - 0.03, FLOOR + 1.76), 0.012, n=4)
     b.box(timber, bed.x0, bed.x1, bed.y0, bed.y1, bed.z0 + 0.12, bed.z0 + 0.3)                      # the bed's frame on four legs
     for (px, py) in ((bed.x0, bed.y0), (bed.x1 - 0.08, bed.y0), (bed.x0, bed.y1 - 0.08), (bed.x1 - 0.08, bed.y1 - 0.08)):
         b.box(timber, px, px + 0.08, py, py + 0.08, bed.z0, bed.z0 + 0.12)

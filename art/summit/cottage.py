@@ -227,6 +227,36 @@ def room(b, Mm, moment, rng):
         for uu, vv in ((u0 + 0.03, v0 + 0.03), (u1 - 0.08, v1 - 0.08)):
             box(b, Mm["timber"], uu, uu + 0.05, vv, vv + 0.05, FLOOR, FLOOR + 0.12)
         box(b, Mm["rust"], u0 + 0.2, u1 - 0.1, v0 + 0.1, v1 - 0.1, FLOOR + 0.013, FLOOR + 0.016)   # the stain of its iron nails
+    if moment == "A":                                                                 # A: the wardrobe, the shelf of books and toys, a rug before the slate
+        u0, u1, v0, v1, top = C["wardrobe"]
+        box(b, Mm["timber"], u0 - 0.03, u1, v0 - 0.03, v1 + 0.03, FLOOR, FLOOR + 0.12)
+        box(b, Mm["door"], u0, u1, v0, v1, FLOOR + 0.12, FLOOR + top - 0.08)
+        box(b, Mm["timber"], u0 - 0.05, u1, v0 - 0.05, v1 + 0.05, FLOOR + top - 0.08, FLOOR + top)
+        vm = (v0 + v1) / 2
+        for (a, c) in ((v0 + 0.06, vm - 0.015), (vm + 0.015, v1 - 0.06)):
+            box(b, Mm["timber"], u0 - 0.02, u0, a, c, FLOOR + 0.2, FLOOR + top - 0.16)
+        box(b, Mm["mattress"], u0 + 0.08, u1 - 0.08, v0 + 0.15, v0 + 0.75, FLOOR + top, FLOOR + top + 0.28)   # a hat box on it
+        u0, u1, v0, v1, top = C["shelf"]
+        for vv in (v0, v1 - 0.04):
+            box(b, Mm["timber"], u0, u1, vv, vv + 0.04, FLOOR, FLOOR + top)
+        for k in range(4):
+            zz = FLOOR + 0.08 + 0.45 * k
+            box(b, Mm["timber"], u0, u1, v0, v1, zz, zz + 0.03)
+            if k == 3:
+                b.sphere(Mm["band"], (X(u0 + 0.2), Y(v0 + 0.35), zz + 0.17), 0.14, subdiv=2)   # a ball, a toy boat on the top board
+                box(b, Mm["bed"], u0 + 0.08, u0 + 0.3, v0 + 0.7, v0 + 1.1, zz + 0.03, zz + 0.12)
+                b.tube(Mm["timber"], (X(u0 + 0.19), Y(v0 + 0.9), zz + 0.12), (X(u0 + 0.19), Y(v0 + 0.9), zz + 0.42), 0.012, n=4)
+                box(b, Mm["mattress"], u0 + 0.185, u0 + 0.195, v0 + 0.72, v0 + 0.9, zz + 0.16, zz + 0.4)
+                continue
+            vv = v0 + 0.07
+            while vv < v0 + (0.55 + 0.15 * k):
+                t, h = rng.uniform(0.04, 0.07), rng.uniform(0.2, 0.3)
+                box(b, rng.choice((Mm["band"], Mm["bed"], Mm["blanket"], Mm["trim"])), u0 + 0.03, u1 - 0.05, vv, vv + t, zz + 0.03, zz + 0.03 + h)
+                vv += t + 0.006
+            box(b, Mm["timber"], u0 + 0.04, u1 - 0.06, v1 - 0.5, v1 - 0.12, zz + 0.03, zz + 0.25)   # a box of things
+        su0, su1, _, _ = CS.chalk_board()
+        box(b, Mm["timber"], su0 - 0.3, su1 + 0.3, W + 0.25, W + 1.75, FLOOR + 0.012, FLOOR + 0.022)
+        box(b, Mm["bed"], su0 - 0.12, su1 + 0.12, W + 0.43, W + 1.57, FLOOR + 0.022, FLOOR + 0.026)
     su0, su1, sz0, sz1 = CS.chalk_board()                                            # the slate on the south wall's inner face, and the chalk map
     box(b, Mm["timber"], su0 - 0.05, su1 + 0.05, W, W + 0.03, sz0 - 0.05, sz1 + 0.05)
     box(b, Mm["slate"], su0, su1, W + 0.03, W + 0.05, sz0, sz1)

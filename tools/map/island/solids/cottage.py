@@ -47,10 +47,10 @@ def cottage_walls():
 
 def child_furniture(moment):
     """What stands in the room and stops the body (spec.COTTAGE, each u0, u1, v0, v1, top over the floor): the child's iron bed along the west wall,
-    and in A the wooden desk under the south wall's east window. In B both stand under the sky (DESIGN 3.9): the iron bed rusts and stands, the raw desk
+    and in A the wooden desk under the south wall's east window, a wardrobe in the north-east corner and a shelf on the west wall. In B both stand under the sky (DESIGN 3.9): the iron bed rusts and stands, the raw desk
     has rotted to stubs. The supper table of the finds is a prop."""
     out = []
-    for what in ("bed", "desk") if moment == "A" else ("bed",):
+    for what in ("bed", "desk", "wardrobe", "shelf") if moment == "A" else ("bed",):
         u0, u1, v0, v1, top = C[what]
         out.append(cottage_box("wood", what, u0, u1, v0, v1, FLOOR, FLOOR + top))
     return out

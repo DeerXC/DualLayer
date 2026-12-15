@@ -24,6 +24,7 @@ START_QUAY = (14.0, -23.0)         # the quay near the start, where the route so
 COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2),   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)
                thick=0.4, footing=1.2, door=(-0.7, 0.7), door_h=2.3,   # (island/solids/cottage.py; u east from its middle, v north from its south face, heights over its floor)
                bed=(-2.5, -1.1, 0.6, 2.0, 0.45), desk=(1.5, 2.5, 0.6, 1.5, 0.75),   # the child's bed and desk: u0, u1, v0, v1, top
+               wardrobe=(2.05, 2.6, 2.6, 3.8, 2.0), shelf=(-2.6, -2.2, 2.5, 3.8, 1.5),   # A: a wardrobe as tall as the door, a shelf of books and toys (raw wood: gone in B)
                over=0.4, rise=1.5, fallen=0.6,          # the roof: its overhang, the ridge's rise over the eave; in B the north slope's foot on the wall, over the eave
                windows=(-1.5, 1.5), win_w=0.8, sill=1.0, win_top=2.1, slate=(-0.8, 0.8, 1.0, 2.0))   # the south windows; the chalk map's slate between them
 # The grammar of the prototype (DESIGN 6.9, 6.12; parts/procida.py). The houses of the quay row follow it as the style frame, before every house does. UNITS: metres.
@@ -352,7 +353,9 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               # floor of A: the stove, a tall shelf on the west wall, the lamp lit over the desk of the crew list. The upper room (T2, the focus in B): the
               # harbourmaster's table under the office copy (q1: the copy lies on its top), a press on the north wall behind the order book, two chests of
               # records on the west wall, and a lamp lit on the table in B (someone still comes up here). The door of each to its reading place stays clear.
-              ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 3.4, 7.6, 2.2), lamp=(0.4, 2.3, 2.0)),
+              ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 3.4, 7.6, 2.2), lamp=(0.4, 2.3, 2.0),
+                               # a bench for those who wait, under the east windows; a tall cupboard on a pier of the north wall: heavy, so both stay in B
+                               bench=(5.3, 5.8, 3.4, 5.6, 0.45), cupboard=(2.2, 3.6, 7.6, 8.1, 2.3)),
               # The upper room is furnished as a room of its size is in a stylised game (DESIGN 8.1): large pieces that hold a wall and reach over a head
               # (the press, the rack of ledgers on the west wall, the rack of rolled charts on the north wall), one focal piece (the chart table, 2.4 m),
               # a chest of chart drawers on the east wall, and the floor left as walks between them; the way in from the upper door (x 4.65 to 5.35) stays free.
@@ -381,12 +384,15 @@ PIER_LEN = 12.5                                         # the pier is 12.5 m: it
 # `door_h` tall, the lamp over it at v `lamp`[0], `lamp`[1] out from the wall and `lamp`[2] over the floor (lit in B: q1.town_lamps);
 # the hip roof rises `rise` over the eave to a ridge along u, `ridge` each side of the middle, and overhangs every wall by `eave`. Windows (u or v of the
 # middle, width; sill and top over the floor): two in the south wall, one in the east wall by the door, toward the pier (DESIGN 10.6). In the room, blocks
-# that stop the body (u0, u1, v0, v1, top): his bed along the west wall and the stove in the north-east corner; the table is a prop (finds 'hut supper').
+# that stop the body (u0, u1, v0, v1, top): his bed and his cupboard along the west wall, the stove in the north-east corner, his chest under a south window; the table is a prop (finds 'hut supper').
 # B: outside, the storm's line is the harbour's (ART harbour storm); inside it is HUT_BOX tide.
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0, plinth=0.5, step=dict(out=0.9, rise=0.3, pad=0.1),
            door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=1.4, ridge=1.0, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
-           bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8))
+           bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8),
+           # one piece as tall as the door, so that the room is not all under a hip (DESIGN 8.1): his cupboard on the west wall past the bed's head,
+           # short of the high shelf; his sea chest under the south-east window
+           cupboard=(-2.1, -1.55, 2.45, 3.4, 2.0), chest=(0.5, 1.7, 0.4, 0.9, 0.5))
 # P3: his box of papers, in the frame of the hut (u east, v north from its south wall; heights over its floor). The storm's sea stood `tide` over the floor: his table
 # (and the box on it) below that line, the high shelf on the north wall above it; the shelf is as high as the body can still put a box on (Carry.h kBigReachUp 1.5)
 HUT_BOX = dict(table=(0.4, 2.2), table_h=0.74, shelf=(-1.0, 3.75), shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0, drowned=(1.0, 3.85), half=(0.25, 0.15, 0.18))

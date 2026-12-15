@@ -75,11 +75,11 @@ def floors():
 
 
 def rooms():
-    """What stops the body in the two rooms (both moments; spec.OFFICE ground_room, upper_room): the stove and the tall shelf of the ground floor; the
+    """What stops the body in the two rooms (both moments; spec.OFFICE ground_room, upper_room): the stove, the tall shelf, the bench and the cupboard of the ground floor; the
     chart table, the press, the chests, the two racks and the chest of drawers of the upper room. Each (x from, to; depth from the front, from, to; top over its room's floor)."""
     y0 = O["y0"]
     out = []
-    for room, floor, what in (("ground_room", QUAY_Z, ("stove", "shelf")), ("upper_room", SILL_Z, ("table", "press", "chests", "ledgers", "charts", "drawers"))):
+    for room, floor, what in (("ground_room", QUAY_Z, ("stove", "shelf", "bench", "cupboard")), ("upper_room", SILL_Z, ("table", "press", "chests", "ledgers", "charts", "drawers"))):
         for name in what:
             a, b, v0, v1, top = O[room][name]
             out.append(Block("iron" if name == "stove" else "wood", name, a, b, y0 + v0, y0 + v1, floor, floor + top))

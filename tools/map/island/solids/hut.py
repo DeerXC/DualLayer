@@ -61,11 +61,11 @@ def steps():
 
 
 def furniture():
-    """What stands in the room and stops the body: his bed along the west wall, the stove in the north-east corner (the table is a prop)."""
+    """What stands in the room and stops the body: his bed and his cupboard along the west wall, the stove in the north-east corner, his chest under a south window (the table is a prop)."""
     out = []
-    for what in ("bed", "stove"):
+    for what in ("bed", "stove", "cupboard", "chest"):
         u0, u1, v0, v1, top = H[what]
-        out.append(hut_box("wood" if what == "bed" else "iron", what, u0, u1, v0, v1, FLOOR, FLOOR + top))
+        out.append(hut_box("iron" if what == "stove" else "wood", what, u0, u1, v0, v1, FLOOR, FLOOR + top))
     return out
 
 
