@@ -10,6 +10,8 @@
 //      and smaller than the line; the group centred; the rows no wider than their share; the gradient above all of
 //      it; the card's paper 88 x 107 with a square picture and the wide paper below, every face's word inside it
 //   2. the sizes: a font pixel of 2 at 720 rows and of 3 at 1080, as tall in the 5 x 7 face as in the 12-dot one
+//      within a dot; the 5 x 7 face in whole pixels a dot, its boxes inside the window and the face's word inside the
+//      card at every size, the name's shadow one of the name's dots
 //   3. a caption (no name, no card) and a line of the crowd (a name, no card): centred, nothing drawn for what is not
 //   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720
 //   5. the drawing: the same subtitle draws the same; a change of face changes the card, and of nothing else; at alpha
@@ -107,9 +109,58 @@ void TestSizes()
     CHECK(OverlayBatch::Pixel(Arrange(1920.0f, 1080.0f, "", "a", false).lineScale) == 3.0f);
     const float dotTall = OverlayBatch::TextHeight(Arrange(1280.0f, 720.0f, "", "a", false).lineScale);
     OverlayBatch::SetFace(dl::Face::Small);
-    const float smallTall = OverlayBatch::TextHeight(Arrange(1280.0f, 720.0f, "", "a", false).lineScale);
+    const float smallScale = Arrange(1280.0f, 720.0f, "", "a", false).lineScale;
+    const float smallTall = OverlayBatch::TextHeight(smallScale);
     OverlayBatch::SetFace(dl::Face::Dot12);
-    CHECK(std::fabs(dotTall - smallTall) < 0.5f && std::fabs(dotTall - 24.0f) < 0.5f);
+    // the 5 x 7 face as tall within one of its dots, its dots whole pixels
+    CHECK(std::fabs(dotTall - smallTall) <= smallScale && smallScale == std::round(smallScale));
+    CHECK(std::fabs(dotTall - 24.0f) < 0.5f);
+}
+
+/// The English face (5 x 7): every box inside the window, the face's word inside the card at every size, every dot a
+/// whole number of pixels, the name's shadow one of its own dots.
+void TestSmallFace()
+{
+    OverlayBatch::SetFace(dl::Face::Small);
+    const float sizes[][2] = {{800.0f, 600.0f}, {1280.0f, 720.0f}, {1600.0f, 900.0f}, {1920.0f, 1080.0f},
+                              {3840.0f, 2160.0f}};
+    for (const auto& s : sizes)
+    {
+        const Layout l = Arrange(s[0], s[1], "SUZU", "THE BELL RINGS AT NOON OVER THE WHOLE ISLAND", true);
+        bool fits = Inside(l.text, s[0], s[1]) && Inside(l.name, s[0], s[1]) && Inside(l.card, s[0], s[1]);
+        for (Face f : {Face::Neutral, Face::Smile, Face::Surprise, Face::Sorrow})
+        {
+            fits = fits && OverlayBatch::TextWidth(dl::subtitle::FaceWord(f), l.wordScale) <= l.photo.w;
+        }
+        CHECK(fits && l.wordScale <= l.nameScale);
+        CHECK(l.lineScale == std::round(l.lineScale) && l.nameScale == std::round(l.nameScale) &&
+              l.wordScale == std::round(l.wordScale));
+    }
+    // the name's shadow: one dot of the name, which is smaller than the line's
+    static OverlayBatch batch;
+    batch.Clear();
+    const Layout l = Arrange(1920.0f, 1080.0f, "SUZU", "A LINE", false);
+    dl::subtitle::Draw(batch, l, "SUZU", "suzu", Face::Neutral, 1.0f);
+    float nameTop = 1.0e9f;
+    float shadowTop = 1.0e9f;
+    for (int i = 0; i < batch.Count(); ++i)
+    {
+        const dl::OverlayVertex& v = batch.Data()[i];
+        if (v.y >= l.text.y - 1.0f)
+        {
+            continue; // the name and its shadow lie above the line
+        }
+        if (v.r > 0.5f)
+        {
+            nameTop = std::min(nameTop, v.y);
+        }
+        else if (std::fabs(v.a - 0.6f) < 1.0e-6f) // the shadow's alpha; the gradient's bands stay under 0.55
+        {
+            shadowTop = std::min(shadowTop, v.y);
+        }
+    }
+    CHECK(shadowTop - nameTop == dl::subtitle::DotSize(l.nameScale) && l.nameScale < l.lineScale);
+    OverlayBatch::SetFace(dl::Face::Dot12);
 }
 
 void TestCaption(const dl::talk::Talks& talks)
@@ -301,6 +352,7 @@ int main()
     }
     TestLayout(talks);
     TestSizes();
+    TestSmallFace();
     TestCaption(talks);
     TestFits(talks);
     TestDraw(talks);

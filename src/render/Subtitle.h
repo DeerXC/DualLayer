@@ -79,12 +79,26 @@ inline const char* FaceWord(talk::Face face)
                                           : "neutral";
 }
 
-/// The scale of OverlayBatch at which a glyph is `pixels` screen pixels a font pixel tall in either face: the 12-dot
-/// face draws Pixel(scale) = round(scale * 7 / 12) pixels a dot, and the 5 x 7 face `scale` a dot, so 12 / 7 of the
-/// wanted size makes the 12-dot face exact and the 5 x 7 face (7 dots tall) as tall as the 12-dot one.
+/// The scale of OverlayBatch at which the face in use is as tall as the 12-dot face drawn `pixels` screen pixels a
+/// dot. The 12-dot face draws Pixel(scale) = round(scale * 7 / 12) pixels a dot, so 12 / 7 of `pixels` is exact. The
+/// 5 x 7 face draws `scale` pixels a dot and is 7 dots tall, so 12 / 7 of `pixels` makes it as tall, rounded to whole
+/// pixels a dot (within one dot of the height) so that every stroke is as wide as every other.
 inline float ScaleFor(float pixels)
 {
-    return pixels * 12.0f / 7.0f;
+    const float scale = pixels * 12.0f / 7.0f;
+    return OverlayBatch::FaceNow() == Face::Dot12 ? scale : std::max(1.0f, std::round(scale));
+}
+
+/// The screen pixels of one dot of the face in use at `scale`.
+inline float DotSize(float scale)
+{
+    return OverlayBatch::FaceNow() == Face::Dot12 ? OverlayBatch::Pixel(scale) : scale;
+}
+
+/// The scale at which the face in use draws `dots` screen pixels a dot (whole numbers: crisp strokes).
+inline float DotScale(float dots)
+{
+    return OverlayBatch::FaceNow() == Face::Dot12 ? dots * 12.0f / 7.0f : dots;
 }
 
 /// The boxes of a subtitle in a window of `width` x `height`: `name` shown above (empty: none), `line` wrapped into
@@ -138,15 +152,16 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
         const float border = std::round(l.card.w * 0.06f); // the paper at the sides and the top
         l.photo = {l.card.x + border, l.card.y + border, l.card.w - 2.0f * border, l.card.w - 2.0f * border};
         // the word in at most 0.8 of the picture's width: the widest of the four words decides, one size for all, so
-        // a change of face never changes the word's size
+        // a change of face never changes the word's size. Whole dots, from the name's down to 1, in the face in use
+        // (the 5 x 7 face writes "surprise" 47 dots wide, the 12-dot face 48 pixels at one pixel a dot)
         float widest = 0.0f;
         for (talk::Face f : {talk::Face::Neutral, talk::Face::Smile, talk::Face::Surprise, talk::Face::Sorrow})
         {
-            widest = std::max(widest, OverlayBatch::TextWidth(FaceWord(f), ScaleFor(1.0f)));
+            widest = std::max(widest, OverlayBatch::TextWidth(FaceWord(f), DotScale(1.0f)));
         }
-        const float namePixel = std::round(l.nameScale * 7.0f / 12.0f);
+        const float most = std::max(1.0f, DotSize(l.nameScale));
         const float fits = std::floor(l.photo.w * 0.8f / widest);
-        l.wordScale = ScaleFor(std::max(1.0f, std::min(namePixel, fits)));
+        l.wordScale = DotScale(std::max(1.0f, std::min(most, fits)));
     }
     // the gradient begins above whatever is drawn, and no lower than kGradientTop
     float top = height * kGradientTop;
@@ -224,12 +239,13 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& n
         const float wordY = p.Bottom() + (c.Bottom() - p.Bottom() - OverlayBatch::TextHeight(layout.wordScale)) * 0.5f;
         batch.AddText(wordX, wordY, layout.wordScale, FaceWord(face), {0.35f, 0.35f, 0.38f, a});
     }
-    // the text with a shadow one font pixel down and right, so it reads over a light ground the gradient leaves
-    const float shadow = std::max(1.0f, std::round(layout.lineScale * 7.0f / 12.0f));
+    // the text with a shadow one of its own dots down and right, so it reads over a light ground the gradient leaves
+    const float shadow = DotSize(layout.lineScale);
+    const float nameShadow = DotSize(layout.nameScale);
     const OverlayColor dark{0.0f, 0.0f, 0.0f, 0.6f * a};
     if (layout.name.w > 0.0f)
     {
-        batch.AddText(layout.name.x + shadow, layout.name.y + shadow, layout.nameScale, name.c_str(), dark);
+        batch.AddText(layout.name.x + nameShadow, layout.name.y + nameShadow, layout.nameScale, name.c_str(), dark);
         batch.AddText(layout.name.x, layout.name.y, layout.nameScale, name.c_str(), {0.82f, 0.82f, 0.82f, a});
     }
     for (std::size_t i = 0; i < layout.rows.size(); ++i)
