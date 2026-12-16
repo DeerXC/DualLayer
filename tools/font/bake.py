@@ -8,7 +8,7 @@ What:   every glyph of
           1. the Latin letters, digits and signs (0x20 .. 0x7e) of shnm6x12a.bdf, 6 pixels wide;
           2. the signs, the hiragana and the katakana (rows 1, 4 and 5 of JIS X 0208) of shnmk12.bdf, 12 pixels wide;
           3. every other character of the Japanese column of data/text_ja.tsv, of the names shown in data/people.tsv and of
-             the lines of data/talk.tsv (scene/Talk.h), from shnmk12.bdf.
+             the lines of data/talk.tsv (scene/Talk.h) and data/beats.tsv (scene/Beats.h), from shnmk12.bdf.
         A character of the table that neither font has stops the bake with its line number (a missing glyph is never shipped).
 Format: a glyph is its code point, its advance (6 or 12 pixels: the gap to the next is inside the bitmap) and 12 rows of 12 bits, top row
         first, bit 11 the leftmost pixel. The table is sorted by code point (render/Font12.h finds a glyph by a binary search).
@@ -25,6 +25,7 @@ FONTS = ROOT / "third_party" / "shinonome"
 TABLE = ROOT / "data" / "text_ja.tsv"
 PEOPLE = ROOT / "data" / "people.tsv"        # name, the name shown
 TALK = ROOT / "data" / "talk.tsv"            # eight columns, the line last (scene/Talk.h)
+BEATS = ROOT / "data" / "beats.tsv"          # eight columns, the line last (scene/Beats.h)
 HEADER = ROOT / "src" / "render" / "Glyphs12.h"
 HEIGHT = 12                                  # rows of a glyph; both fonts have an ascent of 10 and a descent of 2
 JIS_ROWS = (0x21, 0x24, 0x25)                # signs, hiragana, katakana: always baked, so a new line rarely needs a new bake
@@ -86,11 +87,13 @@ def column_chars(path, columns, what, seen):
 
 
 def table_chars():
-    """{char: "file:line" of its first use} of the text table's Japanese, the people's shown names and the talks' lines."""
+    """{char: "file:line" of its first use} of the text table's Japanese, the people's shown names, the talks' lines
+    and the beats' lines."""
     seen = {}
     column_chars(TABLE, 2, "a line is an English line, a tab and its Japanese", seen)
     column_chars(PEOPLE, 2, "a person is a name, a tab and the name shown", seen)
     column_chars(TALK, 8, "a line of a talk has eight columns split by tabs", seen)
+    column_chars(BEATS, 8, "a step has eight columns split by tabs", seen)
     return seen
 
 

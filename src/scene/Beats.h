@@ -1,0 +1,496 @@
+// Beats.h - the table of beats (docs/DESIGN.md 5, 12.1): the opening, the ending and the other scenes played by
+// themselves, as data in data/beats.tsv. A sequence is a list of steps, and each step waits for one thing and then
+// does one thing. The game plays a sequence with a BeatRun: each frame it says the seconds passed, the places the
+// player stands in and the keys pressed, and is given back the steps to do now; doing them (a card, a fade, a framed
+// shot, a sound, ...) is the game's part.
+// Steps:   a row is one step, eight columns split by tabs:
+//            sequence  its name (opening, ending); the rows of a sequence stand together, in the order played
+//            beat      the number of the design's beat it belongs to (DESIGN 5.1, 5.4), for the reader
+//            wait      what it waits for once the step before it is done:
+//                        (empty)      nothing: done in the same frame as the step before
+//                        time:S       S seconds
+//                        place:NAME   the player standing in the place NAME (a place of the map data)
+//                        key:NAME     the key NAME pressed: use (E), aim (the right button), shutter (the left button)
+//            do        what it does, with the columns after it:
+//                        card       a time card on black: the time `arg` ("20:30") large, `line` under it small; the
+//                                   picture stays black until a fade_in
+//                        fade_out   the picture to black in `arg` seconds; fade_in: back from black in `arg` seconds
+//                        shot       the framed shot `arg` (a pose of the map data, scene/FramedShot.h)
+//                        props      one thing as `arg` says, THING=STATE ("state=festival_night", "stage=broken")
+//                        sound      the sound `arg`, once
+//                        line       `line`, said by `who` (a name of data/people.tsv; empty for a caption) with `face`
+//                        prompt     the key prompt of the key `arg` (its words are the game's prompts, scene/Prompts.h)
+//                        lock       the player stops; free: the player walks again
+//            arg, who, face, line  as `do` asks; a column it does not ask for stays empty
+//          A line that starts with # is a comment. A fault is refused with its line number, and nothing is kept.
+// Skip:    a sequence seen before can be skipped (DESIGN 5); what it leaves behind (the things, the player stopped or
+//          free) is still done, and what only shows (cards, fades, shots, sounds, lines, prompts) is left out.
+// Plain C++, no Windows: tested without a window (tests/test_beats.cpp).
+#pragma once
+
+#include "scene/Day.h"
+#include "scene/Talk.h"
+#include "scene/Tsv.h"
+
+#include <cstddef>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+namespace dl::beats
+{
+
+/// What a step waits for.
+enum class Wait
+{
+    None,  ///< nothing
+    Time,  ///< seconds
+    Place, ///< the player in a place
+    Key    ///< a key pressed
+};
+
+/// What a step does.
+enum class Act
+{
+    Card,
+    FadeOut,
+    FadeIn,
+    Shot,
+    Props,
+    Sound,
+    Line,
+    Prompt,
+    Lock,
+    Free
+};
+
+/// One row of the table.
+struct Step
+{
+    int beat = 0;
+    Wait wait = Wait::None;
+    float seconds = 0.0f;     ///< Wait::Time: how long; Act::FadeOut, FadeIn: how long the fade takes
+    std::string waitName;     ///< Wait::Place: the place; Wait::Key: the key
+    Act act = Act::Line;
+    std::string arg;          ///< the card's time, the shot, THING=STATE, the sound (as written)
+    std::string who;          ///< Act::Line: the speaker, empty for a caption
+    talk::Face face = talk::Face::Neutral;
+    std::string line;         ///< Act::Line: the text; Act::Card: the line under the time
+    int row = 0;              ///< its line in the file
+};
+
+/// The steps of one sequence, in the order played.
+struct Sequence
+{
+    std::string name;
+    std::vector<Step> steps;
+};
+
+/// The keys a step can wait for.
+inline const std::vector<std::string>& Keys()
+{
+    static const std::vector<std::string> keys = {"use", "aim", "shutter"};
+    return keys;
+}
+
+/// The table: every sequence, read and checked.
+class Beats
+{
+  public:
+    /// The table from the text of data/beats.tsv; every speaker is checked against `people` (Talks::ParsePeople read
+    /// before). On a fault: false, `error` names the line, and nothing is kept.
+    bool Parse(const std::string& table, const talk::Talks& people, std::string& error)
+    {
+        std::vector<Sequence> sequences;
+        const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+                                     { return AddRow(sequences, cells, number, people, error); });
+        m_sequences = ok ? sequences : std::vector<Sequence>();
+        return ok;
+    }
+
+    /// Parse of the file at `path`.
+    bool Load(const char* path, const talk::Talks& people, std::string& error)
+    {
+        std::string text;
+        return tsv::ReadFile(path, text, error) && Parse(text, people, error);
+    }
+
+    /// The sequence named `name`; nullptr when there is none.
+    const Sequence* Find(const std::string& name) const
+    {
+        for (const Sequence& s : m_sequences)
+        {
+            if (s.name == name)
+            {
+                return &s;
+            }
+        }
+        return nullptr;
+    }
+
+    const std::vector<Sequence>& Sequences() const
+    {
+        return m_sequences;
+    }
+
+    /// The names the steps that do `act` give in `arg` (shots, THING=STATE, sounds), each once, in the order first met.
+    std::vector<std::string> Names(Act act) const
+    {
+        std::vector<std::string> out;
+        for (const Sequence& s : m_sequences)
+        {
+            for (const Step& step : s.steps)
+            {
+                if (step.act == act)
+                {
+                    AddOnce(out, step.arg);
+                }
+            }
+        }
+        return out;
+    }
+
+    /// The places the steps wait for, each once.
+    std::vector<std::string> Places() const
+    {
+        std::vector<std::string> out;
+        for (const Sequence& s : m_sequences)
+        {
+            for (const Step& step : s.steps)
+            {
+                if (step.wait == Wait::Place)
+                {
+                    AddOnce(out, step.waitName);
+                }
+            }
+        }
+        return out;
+    }
+
+  private:
+    // the columns of a row
+    enum Column
+    {
+        kSequence,
+        kBeat,
+        kWait,
+        kDo,
+        kArg,
+        kWho,
+        kFace,
+        kLine,
+        kColumns
+    };
+
+    static void AddOnce(std::vector<std::string>& list, const std::string& name)
+    {
+        for (const std::string& n : list)
+        {
+            if (n == name)
+            {
+                return;
+            }
+        }
+        list.push_back(name);
+    }
+
+    /// `text` as a number of seconds, 0 or more, into `out`; false for anything else ("", "2s", "-1").
+    static bool ParseSeconds(const std::string& text, float& out)
+    {
+        if (text.empty())
+        {
+            return false;
+        }
+        char* end = nullptr;
+        out = std::strtof(text.c_str(), &end);
+        return end == text.c_str() + text.size() && out >= 0.0f;
+    }
+
+    /// Whether `text` is a time of day as a card shows it: H:MM or HH:MM.
+    static bool IsTime(const std::string& text)
+    {
+        const std::size_t colon = text.find(':');
+        if (colon != 1 && colon != 2)
+        {
+            return false;
+        }
+        if (text.size() != colon + 3)
+        {
+            return false;
+        }
+        for (std::size_t i = 0; i < text.size(); ++i)
+        {
+            if (i != colon && (text[i] < '0' || text[i] > '9'))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// The column `wait` into `step`; false for anything that is no wait.
+    static bool ParseWait(const std::string& text, Step& step)
+    {
+        if (text.empty())
+        {
+            step.wait = Wait::None;
+            return true;
+        }
+        const std::size_t colon = text.find(':');
+        if (colon == std::string::npos)
+        {
+            return false;
+        }
+        const std::string kind = text.substr(0, colon);
+        const std::string value = text.substr(colon + 1);
+        if (kind == "time")
+        {
+            step.wait = Wait::Time;
+            return ParseSeconds(value, step.seconds);
+        }
+        step.waitName = value;
+        if (kind == "place")
+        {
+            step.wait = Wait::Place;
+            return day::IsName(value);
+        }
+        if (kind == "key")
+        {
+            step.wait = Wait::Key;
+            return IsKey(value);
+        }
+        return false;
+    }
+
+    static bool IsKey(const std::string& name)
+    {
+        for (const std::string& k : Keys())
+        {
+            if (k == name)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// The column `do` into `out`; false for a word that is no act.
+    static bool ParseAct(const std::string& text, Act& out)
+    {
+        static const struct
+        {
+            const char* word;
+            Act act;
+        } kActs[] = {{"card", Act::Card},   {"fade_out", Act::FadeOut}, {"fade_in", Act::FadeIn},
+                     {"shot", Act::Shot},   {"props", Act::Props},      {"sound", Act::Sound},
+                     {"line", Act::Line},   {"prompt", Act::Prompt},    {"lock", Act::Lock},
+                     {"free", Act::Free}};
+        for (const auto& a : kActs)
+        {
+            if (text == a.word)
+            {
+                out = a.act;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Whether `arg` is THING=STATE, two names.
+    static bool IsThingState(const std::string& arg)
+    {
+        const std::size_t equals = arg.find('=');
+        return equals != std::string::npos && day::IsName(arg.substr(0, equals)) &&
+               day::IsName(arg.substr(equals + 1));
+    }
+
+    /// The columns after `do` checked for the step's act; the reason into `why` when they do not fit it.
+    static bool CheckColumns(Step& step, const std::vector<std::string>& cells, const talk::Talks& people,
+                             std::string& why)
+    {
+        const bool noArg = cells[kArg].empty();
+        const bool noSpeaker = cells[kWho].empty() && cells[kFace].empty();
+        const bool noLine = cells[kLine].empty();
+        switch (step.act)
+        {
+        case Act::Card:
+            why = "a card is the time (H:MM) in arg and the line under it, with no speaker";
+            return IsTime(step.arg) && noSpeaker;
+        case Act::FadeOut:
+        case Act::FadeIn:
+            why = "a fade is its seconds in arg, and nothing else";
+            return ParseSeconds(step.arg, step.seconds) && noSpeaker && noLine;
+        case Act::Shot:
+        case Act::Sound:
+            why = "a shot or a sound is a name in arg, and nothing else";
+            return day::IsName(step.arg) && noSpeaker && noLine;
+        case Act::Props:
+            why = "props is THING=STATE in arg, and nothing else";
+            return IsThingState(step.arg) && noSpeaker && noLine;
+        case Act::Line:
+            if (!noArg || noLine)
+            {
+                why = "a line is its text in line, with no arg";
+                return false;
+            }
+            if (!step.who.empty() && people.FindPerson(step.who) == nullptr)
+            {
+                why = "no speaker named \"" + step.who + "\" (data/people.tsv)";
+                return false;
+            }
+            why = "a face is neutral, smile, surprise or sorrow";
+            return talk::ParseFace(cells[kFace], step.face);
+        case Act::Prompt:
+            why = "a prompt is a key in arg (use, aim or shutter), and nothing else";
+            return IsKey(step.arg) && noSpeaker && noLine;
+        case Act::Lock:
+        case Act::Free:
+            why = "lock and free take no columns after do";
+            return noArg && noSpeaker && noLine;
+        }
+        return false;
+    }
+
+    static bool AddRow(std::vector<Sequence>& sequences, const std::vector<std::string>& cells, int number,
+                       const talk::Talks& people, std::string& error)
+    {
+        if (cells.size() != kColumns)
+        {
+            return tsv::Fail(error, number, "a step has eight columns split by tabs");
+        }
+        const std::string& name = cells[kSequence];
+        if (!day::IsName(name))
+        {
+            return tsv::Fail(error, number, "a sequence is a name (letters, digits and _)");
+        }
+        if (sequences.empty() || sequences.back().name != name)
+        {
+            for (const Sequence& s : sequences)
+            {
+                if (s.name == name)
+                {
+                    return tsv::Fail(error, number, "the sequence " + name + " is used before, apart from its rows");
+                }
+            }
+            sequences.push_back({name, {}});
+        }
+        Step step;
+        step.row = number;
+        char* end = nullptr;
+        const long beat = std::strtol(cells[kBeat].c_str(), &end, 10);
+        if (cells[kBeat].empty() || end != cells[kBeat].c_str() + cells[kBeat].size() || beat < 0)
+        {
+            return tsv::Fail(error, number, "a beat is a number, 0 or more");
+        }
+        step.beat = static_cast<int>(beat);
+        if (!ParseWait(cells[kWait], step))
+        {
+            return tsv::Fail(error, number, "a wait is empty, time:S, place:NAME or key:use, aim or shutter");
+        }
+        if (!ParseAct(cells[kDo], step.act))
+        {
+            return tsv::Fail(error, number,
+                             "do is card, fade_out, fade_in, shot, props, sound, line, prompt, lock or free");
+        }
+        step.arg = cells[kArg];
+        step.who = cells[kWho];
+        step.line = cells[kLine];
+        std::string why;
+        if (!CheckColumns(step, cells, people, why))
+        {
+            return tsv::Fail(error, number, why);
+        }
+        sequences.back().steps.push_back(step);
+        return true;
+    }
+
+    std::vector<Sequence> m_sequences;
+};
+
+/// One sequence played: the steps whose wait holds are given back, frame by frame.
+class BeatRun
+{
+  public:
+    /// Plays `sequence` from its first step; it must outlive the run (the Beats it came from stays as it is).
+    void Start(const Sequence& sequence)
+    {
+        m_sequence = &sequence;
+        m_next = 0;
+        m_clock = 0.0f;
+    }
+
+    /// Whether a sequence is started and has steps left.
+    bool Playing() const
+    {
+        return m_sequence != nullptr && m_next < m_sequence->steps.size();
+    }
+
+    /// One frame of `seconds`, the player in `places`, `keys` pressed in it: every step whose wait holds now is added
+    /// to `out`, in order. A step that waits for nothing follows the one before in the same frame; a step that waits
+    /// for time counts from the moment the one before was done, so a row of waits adds up to its sum.
+    void Advance(float seconds, const std::vector<std::string>& places, const std::vector<std::string>& keys,
+                 std::vector<const Step*>& out)
+    {
+        if (!Playing())
+        {
+            return;
+        }
+        m_clock += seconds;
+        while (Playing())
+        {
+            const Step& step = m_sequence->steps[m_next];
+            if (step.wait == Wait::Time)
+            {
+                if (m_clock < step.seconds)
+                {
+                    return;
+                }
+                m_clock -= step.seconds; // done at its own moment, which lies this much before the frame's end
+            }
+            else if (step.wait == Wait::Place || step.wait == Wait::Key)
+            {
+                if (!Has(step.wait == Wait::Place ? places : keys, step.waitName))
+                {
+                    return;
+                }
+                m_clock = 0.0f; // done at the frame's end
+            }
+            out.push_back(&step);
+            ++m_next;
+        }
+    }
+
+    /// The sequence skipped: the steps left that leave something behind (props, lock, free) are added to `out` in
+    /// order, the others are left out, and the run ends.
+    void Skip(std::vector<const Step*>& out)
+    {
+        while (Playing())
+        {
+            const Step& step = m_sequence->steps[m_next];
+            if (step.act == Act::Props || step.act == Act::Lock || step.act == Act::Free)
+            {
+                out.push_back(&step);
+            }
+            ++m_next;
+        }
+    }
+
+  private:
+    static bool Has(const std::vector<std::string>& list, const std::string& name)
+    {
+        for (const std::string& n : list)
+        {
+            if (n == name)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    const Sequence* m_sequence = nullptr;
+    std::size_t m_next = 0; ///< the step waited for
+    float m_clock = 0.0f;   ///< seconds since the step before was done
+};
+
+} // namespace dl::beats

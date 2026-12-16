@@ -100,6 +100,7 @@ $tests = @(
     @{ Name = "text";      Sources = @("tests\test_text.cpp");                                                               Flags = @("/WX") },
     @{ Name = "day";       Sources = @("tests\test_day.cpp", "src\core\Config.cpp");                                         Flags = @("/WX") },
     @{ Name = "talk";      Sources = @("tests\test_talk.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
+    @{ Name = "beats";     Sources = @("tests\test_beats.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "script";    Sources = @("tests\test_script.cpp");                                                             Flags = @("/WX") }
 )
 
