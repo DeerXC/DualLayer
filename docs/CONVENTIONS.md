@@ -24,7 +24,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Feature level | 11_0 minimum, 11_1 when present | `Device` |
 | Colour | all lighting in linear space; config colours are linear; the back buffer is written through an sRGB view of a flip-model swap chain | `Device::CreateBackBufferView` |
 | Depth | `D32_FLOAT`, compare LESS, cleared to 1.0. Each depth texture is typeless with a depth view and a shader view, so passes can read it. Rejected: reverse-Z, because the scene ends at 300 m | `Device::BeginFrame` |
-| Mesh vertex | position + normal, 24 bytes; with a UV 32 bytes (`TexturedVertex`); a skinned vertex 40 bytes; 32-bit indices | `MeshData.h`, `SkinModel.h` static_assert |
+| Mesh vertex | position + normal, 24 bytes; with a UV 32 bytes (`TexturedVertex`); a skinned vertex 56 bytes (a tangent and its sign after the normal); 32-bit indices | `MeshData.h`, `SkinModel.h` static_assert |
 | Static batch | the island is baked into world-space vertices (64 bytes), one buffer per moment, plus one for still water | `StaticBatch.h`, `TownData::BakeLayer` |
 | Moments | a bit mask on every polygon and object: A = 1, B = 2, both = 3; index 0 (A) or 1 (B) in code. Each moment is always drawn with its own theme; themes never mix | `scene/SceneData.h`, `app/Gpu.cpp` ApplyTownThemes |
 | Ripple | during a switch each moment is drawn into its own float picture (`R16G16B16A16_FLOAT`) with its own depth, shaded only on its own side of the circle (a mask in the depth); the ripple shader only chooses between them. The circle is measured in screen heights | `Models::DrawRipple` |
