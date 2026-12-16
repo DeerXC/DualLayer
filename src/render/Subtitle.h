@@ -148,6 +148,15 @@ inline float BandAlpha(int band)
     return kGradientDark * t * t;
 }
 
+/// The top of band `band` of the gradient of `layout` (kGradientBands: the window's bottom), on a whole pixel. A band
+/// runs from its top to the next one's, so the bands meet with no gap and no row drawn twice: on a fractional edge
+/// each band would cover a part of the row they share, and the row would show as a thin line of another darkness.
+inline float BandTop(const Layout& layout, int band)
+{
+    const float share = static_cast<float>(band) / static_cast<float>(kGradientBands);
+    return std::round(layout.gradientTop + (layout.height - layout.gradientTop) * share);
+}
+
 /// The muted colour of a person's placeholder picture, the same each time for the same name, a little lighter or
 /// darker by the face (a smile lighter, sorrow darker), so a change of face is seen at once.
 inline OverlayColor PlaceholderColour(const std::string& name, talk::Face face)
@@ -186,11 +195,11 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& n
                  talk::Face face, float alpha)
 {
     const float a = std::clamp(alpha, 0.0f, 1.0f);
-    const float bandHeight = (layout.height - layout.gradientTop) / static_cast<float>(kGradientBands);
     for (int band = 0; band < kGradientBands; ++band)
     {
-        batch.AddRect(0.0f, layout.gradientTop + bandHeight * static_cast<float>(band), layout.width, bandHeight,
-                      {0.0f, 0.0f, 0.0f, BandAlpha(band) * a});
+        const float top = BandTop(layout, band);
+        const float bottom = BandTop(layout, band + 1);
+        batch.AddRect(0.0f, top, layout.width, bottom - top, {0.0f, 0.0f, 0.0f, BandAlpha(band) * a});
     }
     if (layout.card.w > 0.0f)
     {
