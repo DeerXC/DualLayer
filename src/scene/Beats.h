@@ -24,7 +24,9 @@
 //            arg, who, face, line  as `do` asks; a column it does not ask for stays empty
 //          A line that starts with # is a comment. A fault is refused with its line number, and nothing is kept.
 // Skip:    a sequence seen before can be skipped (DESIGN 5); what it leaves behind (the things, the player stopped or
-//          free) is still done, and what only shows (cards, fades, shots, sounds, lines, prompts) is left out.
+//          free) is still done, and so is the last fade left, at once, so the picture ends black or shown as the
+//          sequence leaves it (a fade_in also ends a card). What only shows on its way (the other fades, cards, shots,
+//          sounds, lines, prompts) is left out.
 // Plain C++, no Windows: tested without a window (tests/test_beats.cpp).
 #pragma once
 
@@ -461,18 +463,30 @@ class BeatRun
         }
     }
 
-    /// The sequence skipped: the steps left that leave something behind (props, lock, free) are added to `out` in
-    /// order, the others are left out, and the run ends.
+    /// The sequence skipped: the steps left that leave something behind (props, lock, free) and the last fade left
+    /// are added to `out` in order, the others are left out, and the run ends. The game does the fade at once.
     void Skip(std::vector<const Step*>& out)
     {
-        while (Playing())
+        if (!Playing())
         {
-            const Step& step = m_sequence->steps[m_next];
-            if (step.act == Act::Props || step.act == Act::Lock || step.act == Act::Free)
+            return;
+        }
+        const std::vector<Step>& steps = m_sequence->steps;
+        std::size_t lastFade = steps.size(); // none
+        for (std::size_t i = m_next; i < steps.size(); ++i)
+        {
+            if (steps[i].act == Act::FadeOut || steps[i].act == Act::FadeIn)
+            {
+                lastFade = i;
+            }
+        }
+        for (; m_next < steps.size(); ++m_next)
+        {
+            const Step& step = steps[m_next];
+            if (step.act == Act::Props || step.act == Act::Lock || step.act == Act::Free || m_next == lastFade)
             {
                 out.push_back(&step);
             }
-            ++m_next;
         }
     }
 
