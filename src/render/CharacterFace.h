@@ -99,7 +99,6 @@ class CharacterFace
         m_weights.assign(model.expressions.size(), 0.0f);
         m_shown.assign(model.expressions.size(), 0.0f);
         m_next.assign(model.expressions.size(), 0.0f);
-        m_keep.assign(model.expressions.size(), 1.0f);
         for (const SkinExpression& e : model.expressions)
         {
             m_groups.push_back(GroupOf(e.name));
@@ -173,7 +172,8 @@ class CharacterFace
 
     /// The weight each expression shows this frame (as many as the model has), with VRM 1.0's rules applied: a
     /// binary expression is 0 or 1, and one that overrides the blink, the look-at or the mouth holds them at 0
-    /// (block) or weakens them by its own weight (blend).
+    /// (block) or weakens them by its own weight (blend), the effects of several adding up; a binary expression under
+    /// any effect is hidden whole.
     const std::vector<float>& Weights() const
     {
         return m_shown;
@@ -231,10 +231,11 @@ class CharacterFace
                 w = std::max(w, BlinkWeight(m_blinking, blink));
             }
             m_next[i] = list[i].binary ? (w > 0.5f ? 1.0f : 0.0f) : w;
-            m_keep[i] = 1.0f;
         }
-        // VRM 1.0: an expression's override acts on its group while its own weight is over 0; the groups' own members
-        // do not override one another
+        // VRM 1.0: an expression's override acts on its group while its own weight (binary: as rounded) is over 0;
+        // the effects on a group add up, a block as 1 and a blend as that weight, and the group keeps
+        // 1 - saturate(sum) of itself. The groups' own members do not override one another.
+        float effect[4] = {0.0f, 0.0f, 0.0f, 0.0f}; // by OverrideGroup
         for (std::size_t i = 0; i < list.size(); ++i)
         {
             const float w = m_next[i];
@@ -255,20 +256,15 @@ class CharacterFace
                 {
                     continue;
                 }
-                const float factor = o.rule == ExpressionOverride::Block ? 0.0f : 1.0f - w;
-                for (std::size_t j = 0; j < list.size(); ++j)
-                {
-                    if (m_groups[j] == o.group)
-                    {
-                        m_keep[j] = std::min(m_keep[j], factor);
-                    }
-                }
+                effect[static_cast<int>(o.group)] += o.rule == ExpressionOverride::Block ? 1.0f : w;
             }
         }
         bool changed = false;
         for (std::size_t i = 0; i < list.size(); ++i)
         {
-            m_next[i] *= m_keep[i];
+            const float on = std::clamp(effect[static_cast<int>(m_groups[i])], 0.0f, 1.0f); // None: never added to
+            // a binary expression shows whole or not at all: any effect on it hides it
+            m_next[i] = list[i].binary ? (on > 0.0f ? 0.0f : m_next[i]) : m_next[i] * (1.0f - on);
             changed = changed || m_next[i] != m_shown[i];
         }
         m_shown.swap(m_next);
@@ -279,7 +275,6 @@ class CharacterFace
     std::vector<float> m_weights;        ///< each expression's own weight, fading toward its target
     std::vector<float> m_shown;          ///< what Weights gives
     std::vector<float> m_next;           ///< Resolve's working copy (kept, so a frame allocates nothing)
-    std::vector<float> m_keep;           ///< Resolve's share of each weight its overrides leave
     std::vector<OverrideGroup> m_groups; ///< the group of each expression, found once by its name
     int m_face = -1;
     float m_faceWeight = 0.0f;
