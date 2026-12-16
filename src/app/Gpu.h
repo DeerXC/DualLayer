@@ -16,6 +16,7 @@
 #include "render/SkinClip.h"
 #include "render/CharacterFace.h"
 #include "render/SkinModel.h"
+#include "render/SpringBones.h"
 #include "scene/Camera.h" // Vec3
 #include "scene/Town.h"
 
@@ -47,6 +48,7 @@ struct Gpu
     float skinFigurePlace[4] = {0, 0, 0, 0}; ///< x, y, z (metres) and yaw (radians) beside the start
     std::string skinFace;         ///< --skin-face: the test figure's face (an expression's name); empty: none
     CharacterFace skinFigureFace; ///< its expressions and its blink
+    SpringBones skinFigureSprings; ///< its hair and skirt, swinging (a T-pose: they settle under gravity)
     float skinFigureClock = 0.0f; ///< UNITS: seconds of the game's clock at its last AnimateSkinTest
     std::string playerSkinFile; ///< --player-skin: the traveller's cooked character; empty: [player] skin of the config
     SkinModel playerSkin;       ///< that character as read
@@ -58,6 +60,7 @@ struct Gpu
     int playerGripJoint = -1;   ///< the joint the lantern hangs from (the right hand's grip); -1: none
     float playerGrip[3] = {0, 0, 0};    ///< model space: where the lantern's hook hangs from its right hand in that pose
     CharacterFace playerFace;           ///< the traveller's expressions and blink (SetFace by a line's face, later)
+    SpringBones playerSprings;          ///< the traveller's hair, skirt and tie, swinging after the clips (with clips)
     std::vector<float> faceMoves;       ///< the sum of a face's moves, made again when it changes (ShowFace)
 
     /// --skin-test: the test figure sways (SwayPose) at `seconds` of the game's clock; a --skin-file character stands

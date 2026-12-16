@@ -89,6 +89,18 @@ void AddMaterialTest(Models& models, const town::TownData& town)
 constexpr char kSkinTestFile[] = "data/test/figure.dls"; // committed: the traveller when the cooked one is missing
 constexpr char kPlayerSkinFile[] = "build/skin/player.dls"; // [player] skin when the config has none
 constexpr float kSwayRadians = 0.35f; // how far each joint of the test figure sways
+
+/// A model's place in the world as Models draws it (render/ModelsSkinned.cpp): turned by `yaw` round Y, then moved to
+/// `feet` (x, y, z), for the springs, which swing in the world.
+Affine PlacedAt(const float feet[3], float yaw)
+{
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    Affine placed = RotationAxis(up, yaw);
+    placed.m[3][0] = feet[0];
+    placed.m[3][1] = feet[1];
+    placed.m[3][2] = feet[2];
+    return placed;
+}
 // the traveller's base pose (without clips): the upper arms 70 degrees down from the T-pose, so the
 // hands hang beside the thighs clear of the clothes, and the elbows a little bent, as a body at ease holds them
 constexpr float kArmDownRadians = 70.0f * 3.14159265f / 180.0f;
@@ -105,12 +117,15 @@ void Gpu::AnimateSkinTest(float seconds)
     // the sway turns every joint, which suits the six of the test figure; a real character (hair and skirt joints
     // too) stands at rest until it has poses of its own
     const float sway = skinFile.empty() ? kSwayRadians : 0.0f;
-    const std::vector<Affine> skin = SkinMatrices(skinFigure, SwayPose(skinFigure, seconds, sway));
+    const float dt = seconds - skinFigureClock;
+    skinFigureClock = seconds;
+    std::vector<Affine> turns = SwayPose(skinFigure, seconds, sway);
+    skinFigureSprings.Update(skinFigure, turns, PlacedAt(skinFigurePlace, skinFigurePlace[3]), dt);
+    const std::vector<Affine> skin = SkinMatrices(skinFigure, turns);
     models.SetSkinnedPose(skinFigureIndex,
                           DirectX::XMFLOAT3(skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]),
                           skinFigurePlace[3], 3u, skin);
-    ShowFace(skinFigureIndex, skinFigure, skinFigureFace, seconds - skinFigureClock);
-    skinFigureClock = seconds;
+    ShowFace(skinFigureIndex, skinFigure, skinFigureFace, dt);
 }
 
 void Gpu::ShowFace(int index, const SkinModel& model, CharacterFace& face, float dt)
@@ -159,6 +174,8 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
     playerFeet.Apply(playerSkin, turns, pose.rise, playerStates.Dip(m.landWeight), playerStates.IkWeight(), m.speed,
                      feet, m.yaw, m.floor, m.dt);
+    // the last layer: the springs swing after the body and the feet, in the world where it stands
+    playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
     playerSkinPose = SkinMatrices(playerSkin, turns);
     JointPlace(playerSkin, playerSkinPose, playerGripJoint, playerGrip); // false (no hand): the grip stays where it was
 }
@@ -260,6 +277,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
                 DL_LOG_WARN("Gpu", "--skin-face %s: the figure has no expression of that name", skinFace.c_str());
             }
             skinFigureClock = 0.0f;
+            skinFigureSprings.Reset();
             AnimateSkinTest(0.0f);
             DL_LOG_INFO("Gpu", "skin test: %zu joints, %zu vertices at %.1f %.1f %.1f", skinFigure.joints.size(),
                         skinFigure.vertices.size(), skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]);
@@ -290,6 +308,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     {
         playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
         playerFace = CharacterFace(playerSkin, 1u);
+        playerSprings.Reset();
         playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
         // the hook hangs where the fingers close: the knuckle of the middle finger, else the wrist
         playerGripJoint = FindJoint(playerSkin, "rightMiddleProximal");
