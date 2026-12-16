@@ -19,6 +19,8 @@ logs/
 assets_src/
 *.zip
 config/local.ini
+# character models in the root, cooked into build/skin/ (docs/BUILD.md)
+/*.vrm
 # backups and caches
 *.bak*
 __pycache__/
