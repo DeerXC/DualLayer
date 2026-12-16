@@ -36,6 +36,9 @@ Texture2D toonNormalTexture : register(t9);    // linear: the normal in tangent 
 Texture2D toonEmissiveTexture : register(t10); // sRGB: times toonEmissive (VRoid paints the hair's highlight here)
 Texture2D toonMatcapTexture : register(t11);   // sRGB: a lit sphere, looked up by MatcapUv
 Texture2D toonOutlineTexture : register(t12);  // linear: its G times the outline's width (VRoid's outline width texture)
+// The face's expressions this frame (render/CharacterFace.h SumMoves): one float4 a vertex of the model, xyz where its
+// expressions move it at rest, in model space (w unused); all 0 with no expression. Read by the vertex shaders.
+Buffer<float4> faceMoves : register(t13);
 
 struct VSSkinnedIn
 {
@@ -45,6 +48,7 @@ struct VSSkinnedIn
     float2 uv : TEXCOORD0;
     uint4 joints : BLENDINDICES;  // R8G8B8A8_UINT: the four joints
     float4 weights : BLENDWEIGHT; // R8G8B8A8_UNORM: their weights, summing to 1
+    uint vertex : SV_VertexID;    // the vertex's number in the model (the draws use no base vertex), for faceMoves
 };
 
 // What a skinned vertex hands on: VSOut, field for field and in its order (so the pixel shaders of the materials,
@@ -61,14 +65,16 @@ struct CharacterOut
     float4 worldTangent : TEXCOORD6; // xyz: the direction of growing u in the world; w: the side of the texture's up
 };
 
-// A skinned vertex: the four skinning matrices blended by the weights move it from where it was modelled to where the
-// pose has taken it, in the model's space; from there on it is a textured vertex (the world matrix, the material).
+// A skinned vertex: first the expressions move it where the face is at rest (a morph: rest + the sum of the weights
+// times the moves), then the four skinning matrices blended by the weights move it from there to where the pose has
+// taken it, in the model's space; from there on it is a textured vertex (the world matrix, the material). The normal
+// stays as modelled: VRoid's expressions move no normals.
 CharacterOut VSSkinned(VSSkinnedIn input)
 {
     const float3x4 skin = jointPalette[input.joints.x] * input.weights.x + jointPalette[input.joints.y] * input.weights.y +
                           jointPalette[input.joints.z] * input.weights.z + jointPalette[input.joints.w] * input.weights.w;
     VSTexturedIn textured;
-    textured.position = mul(skin, float4(input.position, 1.0));
+    textured.position = mul(skin, float4(input.position + faceMoves[input.vertex].xyz, 1.0));
     // the turn of the blend (its 3 x 3) turns the normal; a blend of two turns is a little shorter than 1, so it is
     // made unit again
     textured.normal = normalize(mul((float3x3)skin, input.normal));

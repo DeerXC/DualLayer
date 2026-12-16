@@ -3,7 +3,7 @@
 //          moment, once per moment); t0 and s0 the shadow map and its comparison sampler; t3, t4 and s1 the copy of the picture
 //          and of its depth that the water reflects (reflect.hlsli), bound for the water only. b4 Material, t6 and s3 (wrapped): the
 //          base colour of a model drawn with a material (VSTextured, PSTextured; render/ModelsMaterials.cpp). b5 Joints, b7 Toon
-//          and t8 .. t12: the skinned characters (character_pass.hlsli; render/ModelsSkinned.cpp).
+//          and t8 .. t13: the skinned characters (character_pass.hlsli; render/ModelsSkinned.cpp).
 // Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour
 //          before the grade into a float picture (it may be far over 1), alpha the moment whose grade it takes (gradeMoment.x); the last pass
 //          grades it onto the screen (shaders/post.hlsl). Do not apply a gamma curve or the grade here.

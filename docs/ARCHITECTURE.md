@@ -293,7 +293,7 @@ Version 3 of the file also holds what the character shader, the expressions, the
 Tangents are worked out offline (Lengyel's method, made square to the normal), since derivatives on screen break along UV seams.
 An expression is stored as the moves of its vertices (its morph targets times their weights, summed), one sum per expression for the game.
 A spring joint carries the place of the next node of its chain, so the tail nodes, which no skin holds, need no joint.
-`SkinModel` reads and keeps all of it; the drawing uses the MToon part and the tangents (The light of a character), not yet the expressions, the springs and the look-at. A file of another version is refused (the log says to cook it again).
+`SkinModel` reads and keeps all of it; the drawing uses the MToon part, the tangents (The light of a character) and the expressions (The face), not yet the springs and the look-at. A file of another version is refused (the log says to cook it again).
 
 ### The pose on the CPU
 
@@ -312,6 +312,13 @@ Then each part is drawn with its material through the same `BindMaterial` as the
 `VSSkinned` (`shaders/character_pass.hlsli`) blends the four matrices of a `SkinnedVertex` (position, normal, tangent and UV, joints `R8G8B8A8_UINT`, weights `R8G8B8A8_UNORM`), hands the moved vertex to `VSTextured` and turns the tangent by the blend and the world matrix.
 The palette is a constant buffer: 12 KB fit easily in 64 KB, it needs no view and is written like every other cbuffer.
 A structured buffer pays only past about 1300 joints or for many characters in one instanced draw.
+
+### The face
+
+`render/CharacterFace.h` keeps the weight of each expression of a character: the face set by name (`SetFace`, fading in as the one before fades out), the blink, which runs by itself every 2 to 6 seconds (a small generator of the face's own, so the same seed gives the same blinks), and VRM 1.0's rules (a binary expression shows 0 or 1; an expression that overrides the blink, the look-at or the mouth holds them at 0 or weakens them by its own weight).
+When the weights change (a blink, a fade), `SumMoves` adds up the moves of the expressions that show, one float4 a vertex, and `Models::SetSkinnedMoves` sends them to the model's buffer at t13; `VSSkinned` adds a vertex's sum to its rest place before the skinning, found by `SV_VertexID` (the draws use no base vertex).
+The sum on the CPU costs less than its upload while one or two expressions show at a time; a list of moves per vertex with the weights in a cbuffer would pay only for many mixed expressions, such as lip sync on every line.
+`--skin-face NAME` shows an expression on the test figure.
 
 ### The light of a character
 
