@@ -8,7 +8,8 @@
 //   3. the face by name: an unknown name refused and the face kept, "" and "neutral" clear it, a new face fades in
 //      as the old fades out, the weight held to 0 .. 1
 //   4. VRM 1.0's rules: a binary expression is 0 or 1; an expression that blocks the blink keeps the eyes open, one
-//      that blends weakens the blink by its own weight, and a block of the mouth leaves the blink whole
+//      that blends weakens the blink by its own weight, a block of the mouth holds "aa" at 0 and leaves the blink
+//      whole, a blend of the look-at weakens "lookUp"; the presets' groups by name
 //   5. the sum of moves: each vertex moved by the weights times the moves, unmoved vertices at 0, four floats a vertex
 // Returns 1 when a check fails.
 
@@ -111,11 +112,13 @@ void TestBlink()
     dl::SkinModel noBlink = model;
     noBlink.expressions[kBlink].name = "wink";
     dl::CharacterFace still(noBlink, 7u);
+    float closed = 0.0f;
     for (int i = 0; i < 600; ++i)
     {
         still.Advance(dt);
+        closed = std::max(closed, still.Weights()[kBlink]);
     }
-    CHECK(still.Weights()[kBlink] == 0.0f);
+    CHECK(closed == 0.0f); // never, over ten seconds
 }
 
 void TestByName()
@@ -137,9 +140,15 @@ void TestByName()
     CHECK(Near(face.Weights()[kHappy], 0.0f) && Near(face.Weights()[kSad], 0.6f));
     // no face
     CHECK(face.SetFace("neutral") && face.Face() == -1);
-    CHECK(face.SetFace("happy", 3.0f) && face.SetFace("") && face.Face() == -1);
     face.Advance(1.0f);
     CHECK(face.Weights()[kSad] == 0.0f && face.Weights()[kHappy] == 0.0f);
+    // a weight past 1 is held to 1; "" clears the face
+    CHECK(face.SetFace("happy", 3.0f));
+    face.Advance(1.0f);
+    CHECK(face.Weights()[kHappy] == 1.0f);
+    CHECK(face.SetFace("") && face.Face() == -1);
+    face.Advance(1.0f);
+    CHECK(face.Weights()[kHappy] == 0.0f);
 }
 
 void TestRules()
@@ -195,7 +204,29 @@ void TestRules()
         quiet.Advance(1.0f / 60.0f);
         strongest = std::max(strongest, quiet.Weights()[kBlink]);
     }
-    CHECK(strongest == 1.0f && quiet.Weights()[kMouth] == 0.0f);
+    CHECK(strongest == 1.0f);
+    // the mouth's group: "aa" shown, then sad comes in over it; while both show, sad's block holds the mouth at 0
+    dl::CharacterFace speaking(mouthOnly);
+    CHECK(speaking.SetFace("aa"));
+    speaking.Advance(1.0f);
+    CHECK(speaking.Weights()[kMouth] == 1.0f);
+    CHECK(speaking.SetFace("sad"));
+    speaking.Advance(speaking.fadeSeconds * 0.25f); // aa at 0.75 of its own, sad at 0.25
+    CHECK(speaking.Weights()[kMouth] == 0.0f && Near(speaking.Weights()[kSad], 0.25f));
+    // the look-at's group: lookUp shown, then sad at 0.8 comes in blending it; the look keeps (1 - sad) of itself
+    dl::SkinModel looking = Model();
+    looking.expressions.push_back(Expression("lookUp", 3, 0.001f));
+    looking.expressions[kSad].overrideLookAt = dl::ExpressionOverride::Blend;
+    const int kLook = 4;
+    dl::CharacterFace eyes(looking);
+    CHECK(eyes.SetFace("lookUp"));
+    eyes.Advance(1.0f);
+    CHECK(eyes.SetFace("sad", 0.8f));
+    eyes.Advance(eyes.fadeSeconds * 0.5f); // lookUp at 0.5 of its own, sad at 0.5
+    CHECK(Near(eyes.Weights()[kLook], 0.5f * (1.0f - 0.5f)) && Near(eyes.Weights()[kSad], 0.5f));
+    // the groups by name
+    CHECK(dl::GroupOf("blinkLeft") == dl::OverrideGroup::Blink && dl::GroupOf("lookDown") == dl::OverrideGroup::LookAt);
+    CHECK(dl::GroupOf("oh") == dl::OverrideGroup::Mouth && dl::GroupOf("happy") == dl::OverrideGroup::None);
 }
 
 void TestSum()
