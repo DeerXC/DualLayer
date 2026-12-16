@@ -1,6 +1,6 @@
 // test_skin.cpp - tests of the skinned model's file and pose maths (src/render/SkinModel.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_skin.cpp src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp
-//       -o test_skin
+//   g++ -std=c++20 -Wall -Wextra -I src tests/test_skin.cpp src/render/SkinModel.cpp src/render/Material.cpp
+//       src/core/Config.cpp -o test_skin
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only skin
 // What is checked: Compose and RotationAxis follow DirectXMath (row vectors; x turns toward y round +z); the cooked
 // test figure (data/test/figure.dls, tools/skin/figure.py) reads, its joints come parents first with their humanoid
@@ -11,9 +11,9 @@
 // the cooker wrote it (the MToon part of each material, unit tangents, the two expressions moving the nose tip, the
 // tail's spring with its two colliders, the look-at); a file with a wrong mark, cut short, with counts that ask for
 // more bytes than it has, with a joint before its parent, or with a move, spring, spring joint, collider or touched
-// collider out of range or a spring that is no chain is refused and leaves the model as it was; the relaxed base pose turns an arm by the model's axes whatever the axes of its joints
-// (the upper arm down by its angle, the forearm forward by its own) and JointPlace finds the joints where it put them.
-// Returns 1 when a check fails.
+// collider out of range or a spring that is no chain is refused and leaves the model as it was; the relaxed base pose
+// turns an arm by the model's axes whatever the axes of its joints (the upper arm down by its angle, the forearm
+// forward by its own) and JointPlace finds the joints where it put them. Returns 1 when a check fails.
 #include "check.h"
 #include "render/SkinModel.h"
 
@@ -55,7 +55,8 @@ void TestMaths()
     const float z[3] = {0, 0, 1};
     const Affine turn = dl::RotationAxis(z, 0.3f);
     // XMMatrixRotationZ: rows (cos, sin, 0), (-sin, cos, 0), (0, 0, 1)
-    CHECK(Near(turn.m[0][0], std::cos(0.3f)) && Near(turn.m[0][1], std::sin(0.3f)) && Near(turn.m[1][0], -std::sin(0.3f)));
+    CHECK(Near(turn.m[0][0], std::cos(0.3f)) && Near(turn.m[0][1], std::sin(0.3f)) &&
+          Near(turn.m[1][0], -std::sin(0.3f)));
     const float x[3] = {1, 0, 0};
     float moved[3];
     dl::TransformPoint(dl::RotationAxis(z, 1.5707963f), x, moved);
@@ -172,7 +173,8 @@ void TestFigure()
         dl::SkinPoint(v, posed, p);
         if (v.weights[0] == 255 && v.joints[0] == 3)
         {
-            const float before = std::hypot(v.position[0] - centre[0], v.position[1] - centre[1], v.position[2] - centre[2]);
+            const float before =
+                std::hypot(v.position[0] - centre[0], v.position[1] - centre[1], v.position[2] - centre[2]);
             const float after = std::hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]);
             const bool moved = !Near(p[0], v.position[0], 0.01f) || !Near(p[1], v.position[1], 0.01f);
             armOk = armOk && Near(before, after) && (moved || before < 0.06f);

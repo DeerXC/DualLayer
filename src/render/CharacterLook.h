@@ -171,7 +171,7 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.shade[3] = toon.shadingShift;
     k.step[0] = toon.shadingToony;
     k.step[1] = toon.giEqualization;
-    // the face is lit with the normals of a sphere (render/SkinModel.h SkinFace): a normal map would put its creases back
+    // the face is lit by the normals of a sphere (render/SkinModel.h SkinFace): a normal map would add its creases
     k.step[2] = (toon.normalTexture.empty() || face) ? 0.0f : toon.normalScale;
     k.step[3] = look.lightHue;
     k.matcap[3] = toon.rimLightingMix;

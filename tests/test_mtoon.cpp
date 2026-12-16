@@ -1,15 +1,16 @@
-// test_mtoon.cpp - tests of a character's light (no window, no GPU): the MToon formulas of shaders/character.hlsli (as C++
-// through tests/hlsl_shim.h) and what the game adds to them, render/CharacterLook.h ([character] and [tights] of the
-// config, the constants of a material, the outline's width, the tights).
+// test_mtoon.cpp - tests of a character's light (no window, no GPU): the MToon formulas of shaders/character.hlsli (as
+// C++ through tests/hlsl_shim.h) and what the game adds to them, render/CharacterLook.h ([character] and [tights] of
+// the config, the constants of a material, the outline's width, the tights).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_mtoon.cpp src/core/Config.cpp -o test_mtoon
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only mtoon
 // What is checked:
-//   1. the ramp between shade and light (MToonShading): its ends, its middle, a cut at toony 1, the shift moves the line
+//   1. the ramp between shade and light (MToonShading): its ends, its middle, a cut at toony 1, the shift moves
+//      the line
 //   2. the rim (MToonRim): none seen squarely, all of its colour seen edge-on, the lift widens it
 //   3. the hue of the light (LightHue): kept whole at 1, grey at 0, its brightness kept
 //      and a lamp's fade on the far side (LampBackFade): whole toward it, half grazing past, none straight away
-//   4. the matcap's lookup (MatcapUv): the middle facing the eye, the right edge to the right, the top row upward, and a
-//      place on the picture when looking straight down
+//   4. the matcap's lookup (MatcapUv): the middle facing the eye, the right edge to the right, the top row upward,
+//      and a place on the picture when looking straight down
 //   5. the outline: as wide in pixels near and far, the width of [character] outline_px at 1080 lines, none where the
 //      mask is 0; which materials the game outlines (DrawsOutline)
 //   6. the constants of a material (MakeToonConstants): a missing matcap or normal map counts as none, the face keeps

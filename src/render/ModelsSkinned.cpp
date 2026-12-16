@@ -21,8 +21,9 @@ namespace dl
 namespace
 {
 
-/// cbuffer Joints (shaders/character_pass.hlsli): three rows a joint, each a row of the skinning matrix written for column
-/// vectors (row_major float3x4), so a joint is the TRANSPOSE of the row-vector Affine with its last column dropped.
+/// cbuffer Joints (shaders/character_pass.hlsli): three rows a joint, each a row of the skinning matrix written for
+/// column vectors (row_major float3x4), so a joint is the TRANSPOSE of the row-vector Affine, its last column
+/// dropped.
 constexpr std::size_t kJointRows = 3;
 constexpr UINT kJointBufferBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
 static_assert(kJointBufferBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes");
