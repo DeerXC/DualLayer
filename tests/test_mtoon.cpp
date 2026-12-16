@@ -20,7 +20,8 @@
 //      config/default.ini; cbuffer Toon has the nine float4 of ToonConstants
 //   8. the tights: their opacity facing the eye, thinned by the stretch, closed at the edge; the sheen a line down
 //      the leg where the normal faces the half vector; the weave around 1 close up, gone at a distance, its average 1;
-//      the cover it moves keeps its average and never passes 1
+//      the cover it moves: the opacity times the weave where that fits under 1, its swing shrunk to the room nearer
+//      the edge, so it keeps its average and never passes 1
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -264,7 +265,7 @@ void TestTights()
     CHECK(Near(TightsSheen(front, along, tilted, tilted, 40.0f), 0.8660254f, 1.0e-4f));
     // the back of the leg, away from the half vector: none
     CHECK(Near(TightsSheen(float3(0.0f, 0.0f, 1.0f), along, front, front, 40.0f), 0.0f));
-    // the weave: 1 + amount in a gap, 1 - amount on a crossing, close up; exactly 1 at 2 pixels a thread and beyond
+    // the weave: 1 + amount on a crossing, 1 - amount in a gap, close up; exactly 1 at 2 pixels a thread and beyond
     CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.0f), 1.15f, 1.0e-3f));
     CHECK(Near(TightsWeave(float2(0.75f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.0f), 0.85f, 1.0e-3f));
     CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.5f), 1.0f));
@@ -277,9 +278,9 @@ void TestTights()
             sum += TightsWeave(float2((i + 0.5f) / 32.0f / 600.0f, (j + 0.5f) / 32.0f / 600.0f), 600.0f, 0.15f, 0.0f);
         }
     }
-    CHECK(Near(sum / 1024.0f, 1.0f, 1.0e-3f)); // as much skin on average as without the weave
-    // the cover: the weave moves the skin's share, so near the edge (0.95, where 0.95 * 1.15 passes 1) the average
-    // cover is still 0.95 and none is over 1; the edge itself (1) stays 1
+    CHECK(Near(sum / 1024.0f, 1.0f, 1.0e-3f)); // as much cover on average as without the weave
+    // the cover: near the edge (0.95, where 0.95 * 1.15 passes 1) the swing is the room, 0.05, so the average cover is
+    // still 0.95 and none is over 1; the edge itself (1) stays 1
     float cover = 0.0f;
     float most = 0.0f;
     for (int i = 0; i < 32; ++i)
@@ -288,12 +289,16 @@ void TestTights()
         {
             const float w = TightsWeave(float2((i + 0.5f) / 32.0f / 600.0f, (j + 0.5f) / 32.0f / 600.0f), 600.0f,
                                         0.15f, 0.0f);
-            cover += TightsCover(0.95f, w);
-            most = std::max(most, TightsCover(0.95f, w));
+            cover += TightsCover(0.95f, w, 0.15f);
+            most = std::max(most, TightsCover(0.95f, w, 0.15f));
         }
     }
     CHECK(Near(cover / 1024.0f, 0.95f, 1.0e-3f) && most <= 1.0f);
-    CHECK(Near(TightsCover(1.0f, 1.15f), 1.0f) && Near(TightsCover(0.8f, 1.0f), 0.8f));
+    CHECK(Near(TightsCover(0.95f, 1.15f, 0.15f), 1.0f) && Near(TightsCover(0.95f, 0.85f, 0.15f), 0.9f));
+    CHECK(Near(TightsCover(1.0f, 1.15f, 0.15f), 1.0f) && Near(TightsCover(0.8f, 1.0f, 0.15f), 0.8f));
+    // where it fits (0.8 * 1.15 = 0.92) the weave keeps its whole strength, the opacity times the weave
+    CHECK(Near(TightsCover(0.8f, 1.15f, 0.15f), 0.92f) && Near(TightsCover(0.8f, 0.85f, 0.15f), 0.68f));
+    CHECK(Near(TightsCover(0.9f, 1.0f, 0.0f), 0.9f)); // no weave
 }
 
 } // namespace

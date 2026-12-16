@@ -93,11 +93,9 @@ float TightsSheen(float3 n, float3 along, float3 l, float3 v, float power)
     return size * pow(saturate(dot(n, across) / max(size, 1.0e-4f)), power);
 }
 
-// The weave close up: a factor of 1 - amount on a crossing of two threads and 1 + amount in a gap, on the share of
-// skin seen through (1 - opacity), a grid of `scale` threads to a unit of the texture; its average is 1, so the
-// average share stays itself near and far, and an opacity of 1 (the leg's edge) stays 1. `footprint`: threads
-// to a pixel (the shader's screen-space derivative of uv * scale); a thread under 4 pixels starts to fade and one under
-// 2 is gone, where it would only flicker as moire.
+// The weave close up: 1 + amount on a crossing of two threads and 1 - amount in a gap, a grid of `scale` threads to a
+// unit of the texture; its average is 1. `footprint`: threads to a pixel (the shader's screen-space derivative of
+// uv * scale); a thread under 4 pixels starts to fade and one under 2 is gone, where it would only flicker as moire.
 float TightsWeave(float2 uv, float scale, float amount, float footprint)
 {
     const float tau = 6.2831853f;
@@ -106,9 +104,12 @@ float TightsWeave(float2 uv, float scale, float amount, float footprint)
     return 1.0f + amount * fade * threads;
 }
 
-// The tights' cover where the weave moves the skin seen through: the share of skin (1 - opacity) times the weave, so
-// a weave that averages 1 keeps the average cover, and a cover of 1 (the leg's edge) stays 1, with no crest cut off.
-float TightsCover(float opacity, float weave)
+// The tights' cover with the weave (TightsWeave, of the same `amount`): the opacity times the weave, its swing about
+// the opacity made no larger than the room left under 1. Where it fits (an opacity up to 1 / (1 + amount)) the cover
+// is the opacity times the weave; nearer the leg's edge the swing shrinks to the room, so no crest is cut off at 1,
+// the average cover stays the opacity and an opacity of 1 stays 1.
+float TightsCover(float opacity, float weave, float amount)
 {
-    return 1.0f - (1.0f - opacity) * weave;
+    const float scale = min(opacity, (1.0f - opacity) / max(amount, 1.0e-4f));
+    return opacity + (weave - 1.0f) * scale;
 }
