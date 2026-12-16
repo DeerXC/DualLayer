@@ -94,14 +94,28 @@ float TightsSheen(float3 n, float3 along, float3 l, float3 v, float power)
 }
 
 // The weave close up: 1 + amount on a crossing of two threads and 1 - amount in a gap, a grid of `scale` threads to a
-// unit of the texture; its average is 1. `footprint`: threads to a pixel (the shader's screen-space derivative of
-// uv * scale); a thread under 4 pixels starts to fade and one under 2 is gone, where it would only flicker as moire.
+// unit of the texture; its average is 1. `footprint`: its finest stripes to a pixel (TightsFootprint); a stripe under
+// 4 pixels starts to fade and one under 2 is gone, where it would only flicker as moire.
 float TightsWeave(float2 uv, float scale, float amount, float footprint)
 {
     const float tau = 6.2831853f;
     const float threads = sin(tau * uv.x * scale) * sin(tau * uv.y * scale); // -1 in a gap .. 1 on a crossing
     const float fade = saturate((0.5f - footprint) / 0.25f);
     return 1.0f + amount * fade * threads;
+}
+
+// The finest stripes of the weave on the screen, as stripes to a pixel, from the change of uv * scale over one pixel
+// across (dx) and down (dy). sin(a) sin(b) is half of cos(a - b) - cos(a + b): two sets of diagonal stripes, whose
+// phase moves with u - v and u + v, finer on the screen than the threads by up to the square root of 2, and finer
+// still where the texture's two axes run the same way on the screen. A thread measured along each axis alone (fwidth
+// of u and of v) misses them, and they shimmer while the weave is still shown.
+float TightsFootprint(float2 dx, float2 dy)
+{
+    const float plusX = dx.x + dx.y;
+    const float plusY = dy.x + dy.y;
+    const float minusX = dx.x - dx.y;
+    const float minusY = dy.x - dy.y;
+    return max(sqrt(plusX * plusX + plusY * plusY), sqrt(minusX * minusX + minusY * minusY));
 }
 
 // The tights' cover with the weave (TightsWeave, of the same `amount`): the opacity times the weave, its swing about
