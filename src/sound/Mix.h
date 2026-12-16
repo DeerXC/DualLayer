@@ -54,7 +54,9 @@ inline Volumes ReadVolumes(const Config& config)
 /// so the gains are cos and sin of t * pi / 2, and their squares, the power of the two loops together, add up to 1 at
 /// every t: two loops that are not alike sound as loud mid-way as at either end, where a straight fade of the gains
 /// would dip by half the power (3 dB) in the middle. A change of moment mid-fade goes on from the levels as they are,
-/// with no jump.
+/// with no jump; three loops are heard then, and their sines' squares no longer add up to 1 (half-way from noon to
+/// the evening and then toward the night, they fall to about 0.38, 4 dB down). So each gain is divided by the square
+/// root of that sum: the power is 1 with any number of loops, and with two the sum is 1 already and nothing changes.
 class Crossfade
 {
   public:
@@ -91,7 +93,13 @@ class Crossfade
     /// The gain of the loop of `moment` now.
     float Gain(day::Moment moment) const
     {
-        return std::sin(m_level[static_cast<int>(moment)] * kHalfPi);
+        float power = 0.0f;
+        for (float level : m_level)
+        {
+            power += std::sin(level * kHalfPi) * std::sin(level * kHalfPi);
+        }
+        // power is above 0: the level of the moment shown only rises, and one level starts at 1
+        return std::sin(m_level[static_cast<int>(moment)] * kHalfPi) / std::sqrt(std::max(power, 1.0e-6f));
     }
 
   private:
