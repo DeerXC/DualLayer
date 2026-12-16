@@ -13,7 +13,7 @@
 //   3. a caption (no name, no card) and a line of the crowd (a name, no card): centred, nothing drawn for what is not
 //   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720
 //   5. the drawing: the same subtitle draws the same; a change of face changes the card, and of nothing else; at alpha
-//      0 nothing shows; the gradient darkens downward to kGradientDark
+//      0 nothing shows; the gradient darkens downward to kGradientDark, its bands meeting on whole pixels
 //   6. the portraits: rows checked (faults refused with the line); the real list: the six named people with four
 //      faces each, the crowd with none
 // Returns 1 when a check fails.
@@ -216,6 +216,19 @@ void TestDraw(const dl::talk::Talks& talks)
     CHECK(darker && std::fabs(dl::subtitle::BandAlpha(dl::subtitle::kGradientBands - 1) - dl::subtitle::kGradientDark) <
                         1.0e-6f);
     CHECK(dl::subtitle::BandAlpha(0) < 0.01f);
+    // the bands on whole pixels, each from its top to the next one's, the last to the window's bottom
+    for (const float h : {600.0f, 720.0f, 900.0f, 1080.0f})
+    {
+        const Layout g = Arrange(h * 16.0f / 9.0f, h, "x", "a", true);
+        bool whole = true;
+        for (int band = 0; band <= dl::subtitle::kGradientBands; ++band)
+        {
+            const float top = dl::subtitle::BandTop(g, band);
+            whole = whole && top == std::round(top);
+            whole = whole && (band == 0 || top > dl::subtitle::BandTop(g, band - 1));
+        }
+        CHECK(whole && dl::subtitle::BandTop(g, dl::subtitle::kGradientBands) == h);
+    }
 }
 
 void TestPortraits(const dl::talk::Talks& talks)
