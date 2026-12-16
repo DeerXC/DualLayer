@@ -242,6 +242,16 @@ float4 PSOutline(CharacterOut input) : SV_Target
     const StyleParams style = Style();
     const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style);
     const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
-    const float3 ink = CharacterDiffuse(light, base.rgb, shade) * toonOutline.z;
+    float3 ink = CharacterDiffuse(light, base.rgb, shade) * toonOutline.z;
+    // the debug views show the line as they show the figure: the shadow alone (3), the lamps alone (4)
+    const int view = (int)(gradeParams.z + 0.5);
+    if (view == 3)
+    {
+        return float4(light.sun, light.sun, light.sun, gradeMoment.x) * float4(toonOutline.zzz, 1.0);
+    }
+    if (view == 4)
+    {
+        ink = (base.rgb * light.lamps + shade * light.lampsOnShade) * toonOutline.z;
+    }
     return float4(ThroughAir(ink, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
 }

@@ -235,9 +235,11 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     ID3D11Buffer* toonBuffer = m_toonBuffer.Get();
     context->PSSetConstantBuffers(7, 1, &toonBuffer);
     // the outline: its width in this picture (from the projection's y scale), read by VSOutline with its width mask
-    const bool outline = !shadow && !m_wireframe && m_outlineVertexShader && m_outlinePixelShader;
     const float outlinePerMetre =
         OutlinePerMetre(m_characterLook.outlinePixels, XMVectorGetY(picture.projection.r[1]));
+    // none in the shadow pass, the wireframe, or at outline_px 0 (a hull of no width would only fight the figure)
+    const bool outline =
+        !shadow && !m_wireframe && m_outlineVertexShader && m_outlinePixelShader && outlinePerMetre > 0.0f;
     if (outline)
     {
         context->VSSetConstantBuffers(7, 1, &toonBuffer);
