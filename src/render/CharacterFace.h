@@ -185,6 +185,10 @@ class CharacterFace
   private:
     int Find(const std::string& name) const
     {
+        if (m_expressions == nullptr)
+        {
+            return -1; // a face made by the default constructor, bound to no model
+        }
         for (std::size_t i = 0; i < m_expressions->size(); ++i)
         {
             if ((*m_expressions)[i].name == name)
