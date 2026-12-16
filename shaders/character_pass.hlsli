@@ -226,7 +226,8 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
     const float2 threads = fwidth(input.colourUv * toonTightsFibre.w); // threads to a pixel, across and along
     const float opacity = TightsCover(
         TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.y, toonTightsShape.z),
-        TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, max(threads.x, threads.y)));
+        TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, max(threads.x, threads.y)),
+        toonTightsFibre.z);
     return lerp(skin, tights + light.light * (light.shading * sheen), saturate(mask.r * opacity));
 }
 
