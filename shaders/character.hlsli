@@ -32,8 +32,8 @@ float3 MToonRim(float ndv, float3 colour, float power, float lift)
 }
 
 // The light with only `keep` of its hue (0 .. 1): pulled toward its own grey (the luminance, Rec. 709), so its
-// brightness stays. 6.7: a figure is only partly tinted by the light of the moment (a sunset), the face least, so the
-// skin stays a natural skin colour. 1 gives the light back as it is.
+// brightness stays. 6.7: a figure is only partly tinted by the light of the moment (a sunset), so the skin stays a
+// natural skin colour. 1 gives the light back as it is.
 float3 LightHue(float3 light, float keep)
 {
     const float grey = dot(light, float3(0.2126f, 0.7152f, 0.0722f));

@@ -135,7 +135,7 @@ float3 CharacterNormal(CharacterOut input, bool front)
 }
 
 // The light that reaches a point of a figure, each part with only toonStep.w of its hue (LightHue: 6.7, a figure is
-// partly tinted by the moment, the face least).
+// partly tinted by the moment).
 struct CharacterLighting
 {
     float shading;   // 0 .. 1: the lit colour's share (MToonShading), times what the shadow and the clouds leave of the sun
