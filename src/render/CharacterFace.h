@@ -59,8 +59,33 @@ inline float BlinkWeight(float t, const BlinkTiming& timing)
     return 0.0f;
 }
 
+/// The groups an expression's override acts on (VRM 1.0 overrideBlink, overrideLookAt, overrideMouth).
+enum class OverrideGroup
+{
+    None, ///< an expression in none of them
+    Blink,
+    LookAt,
+    Mouth,
+};
+
+/// The group of the VRM preset named `name`: blink, blinkLeft, blinkRight; lookUp .. lookRight; aa, ih, ou, ee, oh.
+inline OverrideGroup GroupOf(const std::string& name)
+{
+    static const char* const blinks[] = {"blink", "blinkLeft", "blinkRight"};
+    static const char* const looks[] = {"lookUp", "lookDown", "lookLeft", "lookRight"};
+    static const char* const mouths[] = {"aa", "ih", "ou", "ee", "oh"};
+    const auto among = [&name](const auto& names)
+    { return std::find(std::begin(names), std::end(names), name) != std::end(names); };
+    return among(blinks)   ? OverrideGroup::Blink
+           : among(looks)  ? OverrideGroup::LookAt
+           : among(mouths) ? OverrideGroup::Mouth
+                           : OverrideGroup::None;
+}
+
 /// The expressions of one character and their weights this frame. Use: one per drawn character; SetFace when a line
 /// of dialogue names a face, Advance every frame, then Weights (or SumMoves) for the GPU.
+/// BORROWS the model's expressions: the model outlives the face, and a face is made again when its model is read
+/// again (Gpu::Init does both).
 class CharacterFace
 {
   public:
@@ -73,6 +98,12 @@ class CharacterFace
         m_expressions = &model.expressions;
         m_weights.assign(model.expressions.size(), 0.0f);
         m_shown.assign(model.expressions.size(), 0.0f);
+        m_next.assign(model.expressions.size(), 0.0f);
+        m_keep.assign(model.expressions.size(), 1.0f);
+        for (const SkinExpression& e : model.expressions)
+        {
+            m_groups.push_back(GroupOf(e.name));
+        }
         m_blink = Find("blink");
         m_wait = NextGap();
     }
@@ -106,9 +137,9 @@ class CharacterFace
     /// date); false while the face is still, which is most of the time.
     bool Advance(float dt)
     {
-        if (m_expressions == nullptr || !(dt > 0.0f))
+        if (m_expressions == nullptr || !(dt > 0.0f) || m_expressions->size() != m_weights.size())
         {
-            return false;
+            return false; // no model, no time, or a model read again under a face made for the one before
         }
         // the face: each expression's weight walks toward its target, all of the way in fadeSeconds
         const float step = fadeSeconds > 0.0f ? dt / fadeSeconds : 1.0f;
@@ -137,9 +168,7 @@ class CharacterFace
                 m_blinking = 0.0f;
             }
         }
-        const std::vector<float> before = m_shown;
-        Resolve();
-        return m_shown != before;
+        return Resolve();
     }
 
     /// The weight each expression shows this frame (as many as the model has), with VRM 1.0's rules applied: a
@@ -177,19 +206,9 @@ class CharacterFace
         return blink.leastGap + (blink.mostGap - blink.leastGap) * unit;
     }
 
-    /// The group an override acts on: the blink presets, the look-at presets or the mouth presets.
-    static bool InGroup(const std::string& name, int group)
-    {
-        static const char* const blinks[] = {"blink", "blinkLeft", "blinkRight"};
-        static const char* const looks[] = {"lookUp", "lookDown", "lookLeft", "lookRight"};
-        static const char* const mouths[] = {"aa", "ih", "ou", "ee", "oh"};
-        const auto among = [&name](const auto& names)
-        { return std::find(std::begin(names), std::end(names), name) != std::end(names); };
-        return group == 0 ? among(blinks) : group == 1 ? among(looks) : among(mouths);
-    }
-
-    /// m_shown from m_weights and the blink: binary rounding first, then the overrides of each expression that shows.
-    void Resolve()
+    /// What Weights gives from m_weights and the blink: binary rounding first, then the overrides of each expression
+    /// that shows. Made in m_next and swapped in; true when it differs from the frame before.
+    bool Resolve()
     {
         const std::vector<SkinExpression>& list = *m_expressions;
         for (std::size_t i = 0; i < list.size(); ++i)
@@ -199,44 +218,57 @@ class CharacterFace
             {
                 w = std::max(w, BlinkWeight(m_blinking, blink));
             }
-            m_shown[i] = list[i].binary ? (w > 0.5f ? 1.0f : 0.0f) : w;
+            m_next[i] = list[i].binary ? (w > 0.5f ? 1.0f : 0.0f) : w;
+            m_keep[i] = 1.0f;
         }
         // VRM 1.0: an expression's override acts on its group while its own weight is over 0; the groups' own members
         // do not override one another
-        std::vector<float> keep(list.size(), 1.0f);
         for (std::size_t i = 0; i < list.size(); ++i)
         {
-            const float w = m_shown[i];
+            const float w = m_next[i];
             if (w <= 0.0f)
             {
                 continue;
             }
-            const ExpressionOverride rules[3] = {list[i].overrideBlink, list[i].overrideLookAt, list[i].overrideMouth};
-            for (int group = 0; group < 3; ++group)
+            const struct
             {
-                if (rules[group] == ExpressionOverride::None || InGroup(list[i].name, group))
+                OverrideGroup group;
+                ExpressionOverride rule;
+            } overrides[] = {{OverrideGroup::Blink, list[i].overrideBlink},
+                             {OverrideGroup::LookAt, list[i].overrideLookAt},
+                             {OverrideGroup::Mouth, list[i].overrideMouth}};
+            for (const auto& o : overrides)
+            {
+                if (o.rule == ExpressionOverride::None || m_groups[i] == o.group)
                 {
                     continue;
                 }
-                const float factor = rules[group] == ExpressionOverride::Block ? 0.0f : 1.0f - w;
+                const float factor = o.rule == ExpressionOverride::Block ? 0.0f : 1.0f - w;
                 for (std::size_t j = 0; j < list.size(); ++j)
                 {
-                    if (InGroup(list[j].name, group))
+                    if (m_groups[j] == o.group)
                     {
-                        keep[j] = std::min(keep[j], factor);
+                        m_keep[j] = std::min(m_keep[j], factor);
                     }
                 }
             }
         }
+        bool changed = false;
         for (std::size_t i = 0; i < list.size(); ++i)
         {
-            m_shown[i] *= keep[i];
+            m_next[i] *= m_keep[i];
+            changed = changed || m_next[i] != m_shown[i];
         }
+        m_shown.swap(m_next);
+        return changed;
     }
 
     const std::vector<SkinExpression>* m_expressions = nullptr;
-    std::vector<float> m_weights; ///< each expression's own weight, fading toward its target
-    std::vector<float> m_shown;   ///< what Weights gives
+    std::vector<float> m_weights;        ///< each expression's own weight, fading toward its target
+    std::vector<float> m_shown;          ///< what Weights gives
+    std::vector<float> m_next;           ///< Resolve's working copy (kept, so a frame allocates nothing)
+    std::vector<float> m_keep;           ///< Resolve's share of each weight its overrides leave
+    std::vector<OverrideGroup> m_groups; ///< the group of each expression, found once by its name
     int m_face = -1;
     float m_faceWeight = 0.0f;
     int m_blink = -1;         ///< the expression "blink"; -1: the model has none, so it never blinks
