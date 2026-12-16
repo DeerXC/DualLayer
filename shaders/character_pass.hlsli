@@ -151,10 +151,11 @@ struct CharacterLighting
     float3 lampsOnShade; // the rest of their light (it lights the shade colour)
 };
 
-// The lamps on a figure as MToon lights its other lights: each through the same ramp as the sun (MToonShading, its
-// cosine moved by the shading shift), so a lamp at night also gives two tones, the side away from it in the shade
-// colour; each as far-reaching as the town's lamp (LampAttenuation), without the painted rings and the warmth of a
-// pool, which would lay hard bands across the clothes.
+// The lamps on a figure: each through the same ramp as the sun (MToonShading, its cosine moved by the shading shift),
+// so a lamp at night also gives two tones, and faded on the side away from it as MToon fades an added light
+// (LampBackFade); each as far-reaching as the town's lamp (LampAttenuation), without the painted rings and the warmth
+// of a pool, which would lay hard bands across the clothes. MToon also halves an added light; that is left out, as the
+// lamps' strength is set for the town and a figure under one should be as bright as the ground beside it.
 void CharacterLampsAt(float3 p, float3 n, out float3 lit, out float3 onShade)
 {
     lit = float3(0.0, 0.0, 0.0);
@@ -170,8 +171,9 @@ void CharacterLampsAt(float3 p, float3 n, out float3 lit, out float3 onShade)
         {
             continue;
         }
-        const float3 received = lampTint[i].xyz * LampAttenuation(dist, range);
-        const float shading = MToonShading(dot(n, d / max(dist, 1.0e-4)), toonShade.w, toonStep.x);
+        const float ndl = dot(n, d / max(dist, 1.0e-4));
+        const float3 received = lampTint[i].xyz * (LampAttenuation(dist, range) * LampBackFade(ndl));
+        const float shading = MToonShading(ndl, toonShade.w, toonStep.x);
         lit += received * shading;
         onShade += received * (1.0 - shading);
     }
