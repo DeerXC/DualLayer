@@ -135,11 +135,37 @@ struct CharacterLighting
     float sun;       // what the shadow and the clouds leave of the sun (the debug view 3)
     float3 light;    // the colour of the sun or the moon
     float3 sky;      // the sky's light (MToon's GI), made even in every direction by the GI equalization
-    float3 lamps;    // the lamps, in their smooth fall-off (no painted rings on a figure)
-    float3 lampShine; // their highlight (the debug view 4 only)
+    float3 lamps;    // the lamps' light where their ramp says lit (it lights the lit colour)
+    float3 lampsOnShade; // the rest of their light (it lights the shade colour)
 };
 
-CharacterLighting CharacterLightingAt(float3 p, float3 n, float3 v, StyleParams style)
+// The lamps on a figure as MToon lights its other lights: each through the same ramp as the sun (MToonShading, its
+// cosine moved by the shading shift), so a lamp at night also gives two tones, the side away from it in the shade
+// colour; each as far-reaching as the town's lamp (LampAttenuation), without the painted rings and the warmth of a
+// pool, which would lay hard bands across the clothes.
+void CharacterLampsAt(float3 p, float3 n, out float3 lit, out float3 onShade)
+{
+    lit = float3(0.0, 0.0, 0.0);
+    onShade = float3(0.0, 0.0, 0.0);
+    const int count = LitLampCount();
+    [loop]
+    for (int i = 0; i < count; ++i)
+    {
+        const float3 d = lampPos[i].xyz - p;
+        const float range = lampPos[i].w * lampCount.y;
+        const float dist = length(d);
+        if (dist >= range)
+        {
+            continue;
+        }
+        const float3 received = lampTint[i].xyz * LampAttenuation(dist, range);
+        const float shading = MToonShading(dot(n, d / max(dist, 1.0e-4)), toonShade.w, toonStep.x);
+        lit += received * shading;
+        onShade += received * (1.0 - shading);
+    }
+}
+
+CharacterLighting CharacterLightingAt(float3 p, float3 n, StyleParams style)
 {
     CharacterLighting light;
     const float3 l = normalize(toLight);
@@ -155,17 +181,19 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, float3 v, StyleParams 
     const float3 facing = lerp(skyDown, skyUp, n.y * 0.5 + 0.5); // what the sky gives a surface facing this way
     const float3 even = (skyDown + skyUp) * 0.5;                 // the same in every direction
     light.sky = LightHue(lerp(facing, even, toonStep.y) * ambient, toonStep.w);
-    const LampSum lamps = LampsAt(p, n, v, 0.0, 1.0, 0.0);
-    light.lamps = LightHue(lamps.diffuse, toonStep.w);
-    light.lampShine = lamps.specular;
+    float3 lampsLit;
+    float3 lampsOnShade;
+    CharacterLampsAt(p, n, lampsLit, lampsOnShade);
+    light.lamps = LightHue(lampsLit, toonStep.w);
+    light.lampsOnShade = LightHue(lampsOnShade, toonStep.w);
     return light;
 }
 
 // MToon's colour without its extras: the shade and the lit colour mixed by the ramp, in the light of the sun or the
-// moon, and the lit colour in the light of the sky and of the lamps.
+// moon and of the lamps, and the lit colour in the light of the sky.
 float3 CharacterDiffuse(CharacterLighting light, float3 base, float3 shade)
 {
-    return lerp(shade, base, light.shading) * light.light + base * (light.sky + light.lamps);
+    return lerp(shade, base, light.shading) * light.light + base * (light.sky + light.lamps) + shade * light.lampsOnShade;
 }
 
 float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
@@ -174,7 +202,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const float3 n = CharacterNormal(input, front);
     const float3 v = normalize(eye - input.worldPosition);
     const StyleParams style = Style();
-    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, v, style);
+    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style);
     const int view = (int)(gradeParams.z + 0.5);
     if (view == 3)
     {
@@ -193,7 +221,7 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     shaded += rim * lerp(float3(1.0, 1.0, 1.0), falling, toonMatcap.a);
     if (view == 4)
     {
-        shaded = base.rgb * light.lamps + light.lampShine;
+        shaded = base.rgb * light.lamps + shade * light.lampsOnShade;
     }
     return float4(ThroughAir(shaded, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
 }
@@ -204,9 +232,8 @@ float4 PSOutline(CharacterOut input) : SV_Target
 {
     const float4 base = BaseColour(input.colourUv);
     const float3 n = normalize(input.worldNormal);
-    const float3 v = normalize(eye - input.worldPosition);
     const StyleParams style = Style();
-    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, v, style);
+    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style);
     const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
     const float3 ink = CharacterDiffuse(light, base.rgb, shade) * toonOutline.z;
     return float4(ThroughAir(ink, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
