@@ -114,6 +114,12 @@ void TownSession::BuildDrawTable(const Frame& frame)
             drawn = town::AddFlame(table, drawn, kDrawCapacity, hand, m_guidance.FlameFrom(feet), m_clock);
         }
     }
+    else
+    {
+        // first person or flying: the body is not animated, so its springs' tails would stay where they were in the
+        // world and whip through the head on the way back to third person; they start again at rest then
+        m_gpu.playerSprings.Reset();
+    }
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     // a soft glow round every lamp near
     const LightingSettings& light = m_gpu.models.Lighting();
