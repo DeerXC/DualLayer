@@ -93,7 +93,7 @@ void TransformPoint(const Affine& a, const float p[3], float out[3])
 namespace
 {
 
-constexpr std::uint32_t kVersion = 3;
+constexpr std::uint32_t kVersion = 4;
 constexpr std::size_t kHeaderBytes = 68;  // tools/skin/cook.py HEADER
 constexpr std::size_t kLookBytes = 48;    // LOOK
 constexpr std::size_t kMaterialBytes = 32; // after the texture: factor, alpha, cutoff, two sides, shading
@@ -107,7 +107,7 @@ static_assert(static_cast<int>(Shading::Town) == 0 && static_cast<int>(Shading::
               "Shading is numbered as the cooker writes it (tools/skin/cook.py TOWN, CHARACTER, FACE)");
 constexpr std::size_t kNameBytes = 32;    // tools/skin/cook.py NAME_BYTES
 constexpr std::size_t kTextureBytes = 96; // TEXTURE_BYTES
-constexpr std::size_t kToonBytes = 5 * kTextureBytes + 27 * 4; // TOON_BYTES: five texture paths, 27 numbers (ReadToon)
+constexpr std::size_t kToonBytes = 6 * kTextureBytes + 27 * 4; // TOON_BYTES: six texture paths, 27 numbers (ReadToon)
 
 void ReadFloats(ByteReader& read, float* out, int count)
 {
@@ -142,6 +142,7 @@ void ReadToon(ByteReader& read, SkinToon& toon)
     ReadFloats(read, toon.outlineColour, 3);
     toon.outlineLightingMix = read.F32();
     toon.renderQueueOffset = static_cast<int>(read.U32());
+    toon.tightsTexture = read.Text(kTextureBytes);
 }
 
 // A first and a count that must lie inside `total` (the moves of an expression, the joints of a spring, ...).
@@ -330,7 +331,7 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     h.touched = read.U32();
     if (!read.ok || std::memcmp(magic, "DLSK", 4) != 0 || version != kVersion)
     {
-        error = "not a skin file of version 3 (cook it again: python tools/skin/cook.py)";
+        error = "not a skin file of version 4 (cook it again: python tools/skin/cook.py)";
         return false;
     }
     if (h.joints == 0 || h.joints > static_cast<std::uint32_t>(kMaxJoints))

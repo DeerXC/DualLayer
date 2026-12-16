@@ -3,9 +3,10 @@
 
 Why:    the game reads no glTF (decided 2026-12-09, engine step 3): everything a glTF reader would do at load time is
         done here once, in Python, where it is easy to test. The game then reads a few flat arrays.
-Use:    python tools/skin/cook.py <character.vrm|.glb> <out.dls> [--scale S]
+Use:    python tools/skin/cook.py <character.vrm|.glb> <out.dls> [--scale S] [--tights MASK.png]
         writes out.dls and one texture per embedded image beside it (<stem>_<n>.png or .jpg); the file names the
-        textures by their path from the project root, the folder the game runs in.
+        textures by their path from the project root, the folder the game runs in. --tights: the tights' mask
+        (tools/skin/tights.py) goes on the body's material as one more texture (docs/DESIGN.md 6.7).
 Reads:  every skinned mesh: POSITION, NORMAL, TEXCOORD_0, JOINTS_0, WEIGHTS_0, the indices, its material and its morph
         targets; every skin: its joints and inverse bind matrices; the nodes above the joints; the materials (base
         colour texture and factor, alpha mode and cutoff, two sides, normal map, emission) with their MToon part
@@ -44,7 +45,7 @@ Space:  glTF is right-handed, +Y up, counter-clockwise front, metres; the game i
         springs' stiffness and gravity, which are lengths per second.
 Matrices in the file: row vectors, as DirectXMath (p' = p A), 4 rows of 3: the x, y and z axes and the place.
 
-File (.dls, little-endian, version 3):
+File (.dls, little-endian, version 4):
     header   char magic[4] "DLSK", u32 version, u32 joints, materials, parts, vertices, indices,
              i32 faceJoint (-1: no face material), f32 faceCentre[3] (model space at rest: the centre of the face's
              sphere, moved by the skinning matrix of faceJoint),
@@ -67,7 +68,9 @@ File (.dls, little-endian, version 3):
              f32 rimColour[3], f32 rimFresnelPower, f32 rimLift, f32 rimLightingMix,
              char outlineWidthTexture[96], u32 outlineWidthMode (0 none, 1 world, 2 screen), f32 outlineWidth,
              f32 outlineColour[3], f32 outlineLightingMix,
-             i32 renderQueueOffset                                                                    716 bytes
+             i32 renderQueueOffset,
+             char tightsTexture[96] (the tights' mask of tools/skin/tights.py, R where and G thinning; empty:
+             none)                                                                                     812 bytes
     part     u32 material, u32 firstIndex, u32 indexCount         one draw each, in the order of the materials
     vertex   f32 position[3], normal[3], tangent[4] (xyz unit, w = +1 or -1), uv[2], u8 joints[4],
              u8 weights[4] (sum exactly 255)                                                           56 bytes
@@ -100,7 +103,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import glb  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-MAGIC, VERSION = b"DLSK", 3
+MAGIC, VERSION = b"DLSK", 4
 MAX_JOINTS = 256                  # src/render/SkinModel.h kMaxJoints: the joint palette of the vertex shader
 NAME_BYTES, TEXTURE_BYTES = 32, 96
 HEIGHT_RANGE = (0.2, 3.0)         # metres; a figure outside it was exported in another unit (--scale)
@@ -382,6 +385,13 @@ def cook(path, scale=1.0):
     return cooked, read_images(js, binary)
 
 
+def is_body(name):
+    """True for the material of VRoid's body skin, the one the tights are painted on: a word of its name (as is_face
+    splits it) starts with "Body" and the name ends in "SKIN" (VRoid's "N00_000_00_Body_00_SKIN")."""
+    words = [w for w in re.split(r"[_\s.()]+", name or "") if w]
+    return any(w.startswith("Body") for w in words) and bool(words) and words[-1] == "SKIN"
+
+
 def is_face(name):
     """True for a material VRoid uses on the face or the eyes: a word of its name (split at _, spaces, dots and
     brackets) starts with "Face" or "Eye". Words, not letters: "Surface" or "Grey" is not a face."""
@@ -439,6 +449,7 @@ def read_material(mat, js):
            "cutoff": float(mat.get("alphaCutoff", 0.5)), "double": bool(mat.get("doubleSided", False)),
            "shading": FACE if is_face(name) else CHARACTER}
     out["toon"] = read_toon(mat, js)
+    out["body"] = is_body(name)
     return out
 
 
@@ -475,7 +486,7 @@ def read_toon(mat, js):
             "outline_image": texture_image(js, t.get("outlineWidthMultiplyTexture"), name, "outline width"),
             "outline_mode": OUTLINE_MODES[t["outlineWidthMode"]], "outline_width": float(t["outlineWidthFactor"]),
             "outline": [float(v) for v in t["outlineColorFactor"]], "outline_mix": float(t["outlineLightingMixFactor"]),
-            "queue": int(t["renderQueueOffsetNumber"])}
+            "queue": int(t["renderQueueOffsetNumber"]), "tights_image": -1}
 
 
 def read_images(js, binary):
@@ -662,11 +673,12 @@ def write_toon(t, path_of):
     data += struct.pack("<6f", *t["rim"], t["rim_power"], t["rim_lift"], t["rim_mix"])
     data += fixed(path_of(t["outline_image"]), TEXTURE_BYTES) + struct.pack(
         "<If3ffi", t["outline_mode"], t["outline_width"], *t["outline"], t["outline_mix"], t["queue"])
+    data += fixed(path_of(t["tights_image"]), TEXTURE_BYTES)
     return data
 
 
-TOON_BYTES = 5 * TEXTURE_BYTES + 27 * 4    # write_toon: five texture paths and 27 numbers of 4 bytes; 588
-MATERIAL_BYTES = TEXTURE_BYTES + 32 + TOON_BYTES                    # 716
+TOON_BYTES = 6 * TEXTURE_BYTES + 27 * 4    # write_toon: six texture paths and 27 numbers of 4 bytes; 684
+MATERIAL_BYTES = TEXTURE_BYTES + 32 + TOON_BYTES                    # 812
 
 
 def write_dls(cooked, out, texture_paths):
@@ -751,6 +763,7 @@ def read_toon_bytes(data, at):
     t["outline_texture"] = text(at)
     (t["outline_mode"], t["outline_width"], *t["outline"], t["outline_mix"],
      t["queue"]) = struct.unpack_from("<If3ffi", data, at + TEXTURE_BYTES)
+    t["tights_texture"] = text(at + TEXTURE_BYTES + 28)
     return t
 
 
@@ -832,9 +845,20 @@ def read_dls(path):
             "expressions": expressions, "springs": springs, "colliders": colliders}
 
 
-def cook_file(source, out, scale=1.0):
-    """Cooks `source` into `out` and its textures beside it; the cooked dict."""
+def cook_file(source, out, scale=1.0, tights=None):
+    """Cooks `source` into `out` and its textures beside it; the cooked dict. `tights`: the tights' mask (a PNG of
+    tools/skin/tights.py), put on the body's material (is_body) as one more texture."""
     cooked, images = cook(source, scale)
+    if tights is not None:
+        data = pathlib.Path(tights).read_bytes()
+        if not data.startswith(b"\x89PNG"):
+            raise CookError("the tights' mask %s is not a PNG" % tights)
+        bodies = [m for m in cooked["materials"] if m["body"]]
+        if not bodies:
+            raise CookError("no body material (VRoid's ..._Body_..._SKIN) to put the tights' mask on")
+        images.append((data, "png"))
+        for m in bodies:
+            m["toon"]["tights_image"] = len(images) - 1
     out = pathlib.Path(out).resolve()
     try:
         out.relative_to(ROOT)
@@ -854,9 +878,10 @@ def main():
     parser.add_argument("source")
     parser.add_argument("out")
     parser.add_argument("--scale", type=float, default=1.0, help="metres per unit of the file (default 1)")
+    parser.add_argument("--tights", help="the tights' mask (tools/skin/tights.py) for the body's material")
     args = parser.parse_args()
     try:
-        cooked = cook_file(args.source, args.out, args.scale)
+        cooked = cook_file(args.source, args.out, args.scale, args.tights)
     except (CookError, glb.GlbError) as e:
         sys.exit("cook: %s" % e)
     print("cook: %s: %d joints, %d vertices, %d triangles, %d materials, %d expressions, %d springs, %d colliders" % (
