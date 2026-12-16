@@ -1,0 +1,114 @@
+# The table of beats (docs/DESIGN.md 5, 12.1; scene/Beats.h names the columns and the acts): sequence, beat, wait, do,
+# arg, who, face, line, split by tabs. The steps and the lines are those of DESIGN 5.1 (the opening) and 5.4 (the
+# ending); the names of places, shots, things and sounds are this table's own, for the map data and the list of sounds
+# to give; the seconds are first guesses (TUNE). tools/font/bake.py bakes the glyphs of the lines; tests/test_beats.cpp
+# checks every row, the speakers and the glyphs.
+
+# 0: after the title, a black screen, the waves, one line
+opening	0		lock				
+opening	0		fade_out	0			
+opening	0		sound	waves			
+opening	0	time:1	line				あの夜、島の灯りがひとつずつ消えた
+# 1: 19:30, the quay: off the ferry, the captain, the glowing sea framed
+opening	1	time:4	props	state=festival_night			
+opening	1		props	light=clear			
+opening	1		fade_in	2			
+opening	1		shot	quay_glow			
+opening	1	time:2	free				
+opening	1		line		captain		ちょっと揺れたな。祭り、楽しんでこいよ
+# 2: 19:40, Suzu on the stage, set off by coming near
+opening	2	place:stage	line		suzu		ナギ！？帰ってたの？……あとで聴きに来てよね
+opening	2	key:use	line		nagi		……うん
+# 3: 19:50, the stair: Gou's prop under the lintel, the camera lingers in passing
+opening	3	place:stair_lintel	shot	stair_lintel			
+# 4: 20:00, the house: the island's lights go out, the sea's glow rises; the tin box picked up unopened
+opening	4	place:house	props	island_lights=off			
+opening	4		shot	house_window			
+opening	4	key:use	props	tin_box=carried			
+# 5: 20:30, high in the market: time card; the surge floods the quay; no control for a few seconds
+opening	5	place:market_high	lock				
+opening	5		fade_out	1			
+opening	5	time:1	card	20:30			
+opening	5		props	state=night			
+opening	5		props	light=night			
+opening	5	time:2	fade_in	1			
+opening	5		shot	quay_from_market			
+opening	5	time:1	sound	surge			
+opening	5		props	water=surge			
+opening	5		props	sea_glow=white			
+opening	5	time:2	props	stage=broken			
+opening	5		props	crowd=gone			
+opening	5	time:3	free				
+# 6: 20:45, the foot of the stair: the prop breaks and the stair falls, set off there
+opening	6	place:stair_foot	shot	stair_fall			
+opening	6		sound	stair_collapse			
+opening	6		props	stair=collapsed			
+opening	6		props	stair_crowd=gone			
+# 7: 22:00, the long way round: time card (walking stays on, DESIGN 3.7); the lighthouse goes dark; a horn, a crash
+opening	7	place:long_way	fade_out	1			
+opening	7	time:1	card	22:00			
+opening	7		props	lighthouse=dark			
+opening	7	time:2	fade_in	1			
+opening	7		shot	lighthouse_dark			
+opening	7	time:2	sound	boat_horn			
+opening	7	time:2	sound	boat_crash			
+opening	7		props	boat_lights=off			
+# 8: 23:30, the lighthouse gallery: time card; the tin box opened, the first photo glows
+opening	8	place:lighthouse_gallery	fade_out	1			
+opening	8	time:1	card	23:30			
+opening	8	time:2	fade_in	1			
+opening	8	key:use	props	tin_box=open			
+opening	8		shot	tin_close			
+opening	8		props	photo_n1=glowing			
+# 9: the camera raised and the shutter pressed
+opening	9		prompt	aim			
+opening	9	key:aim	prompt	shutter			
+# 10: noon on the gallery: white light, the first card of noon, the bell; Sora on the path below
+opening	10	key:shutter	sound	enter_photo			
+opening	10		props	state=noon			
+opening	10		props	light=noon			
+opening	10		props	sora=path_below			
+opening	10	time:1	card	12:00			祭りの日
+opening	10	time:2	fade_in	1			
+opening	10		sound	bell			
+opening	10		shot	sora_on_path			
+
+# the ending (DESIGN 5.4)
+# 1: evening to 20:30, no control: the boats, the stair to the church, Suzu trying her voice
+ending	1		lock				
+ending	1		props	state=evening			
+ending	1		props	light=evening			
+ending	1		shot	harbour_boats			
+ending	1	time:4	fade_out	1			
+ending	1	time:1	shot	stair_to_church			
+ending	1		fade_in	1			
+ending	1	time:4	fade_out	1			
+ending	1	time:1	shot	church_voice			
+ending	1		fade_in	1			
+# 2: 20:30, the storm strikes the lit lighthouse; Teru winds the clockwork
+ending	2	time:4	fade_out	1			
+ending	2	time:1	card	20:30			
+ending	2		props	state=night			
+ending	2		props	light=night			
+ending	2		props	lighthouse=lit			
+ending	2		shot	lamp_room			
+ending	2	time:2	fade_in	1			
+# 3: in the storm, the church by candlelight: Suzu sings
+ending	3	time:5	fade_out	1			
+ending	3	time:1	shot	church_song			
+ending	3		sound	suzu_song			
+ending	3		fade_in	1			
+# 4: about 01:00, the calm: the sea glows as never before, people on the slope; the player walks (5.5)
+ending	4	time:8	fade_out	2			
+ending	4	time:2	props	light=clear			
+ending	4		props	people=slope			
+ending	4		props	sora=gallery			
+ending	4		fade_in	2			
+ending	4		free				
+# 5: the lighthouse gallery, Sora waiting: the last shutter
+ending	5	place:lighthouse_gallery	prompt	aim			
+ending	5	key:aim	prompt	shutter			
+# 6: the close: the photo develops on the page of the list; the monologue
+ending	6	key:shutter	lock				
+ending	6		props	last_photo=developing			
+ending	6	time:3	line		nagi		あの夜を覚えているのは、私だけ

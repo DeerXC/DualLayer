@@ -200,6 +200,7 @@
     <ClInclude Include="src\scene\TownEffects.h" />
     <ClInclude Include="src\scene\TriMesh.h" />
     <ClInclude Include="src\scene\SceneData.h" />
+    <ClInclude Include="src\scene\Beats.h" />
     <ClInclude Include="src\scene\Day.h" />
     <ClInclude Include="src\scene\Talk.h" />
     <ClInclude Include="src\scene\Tsv.h" />
