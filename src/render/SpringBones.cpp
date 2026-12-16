@@ -194,6 +194,10 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
         {
             inWorld(); // the chains before this one swung: their children moved with them
         }
+        // the space the chain keeps its tails in (VRM's `center`): its centre joint as it is now, so the motion of
+        // that joint (VRoid's chains name the figure's root: walking, turning) gives no inertia; or the world
+        const Affine toWorld = spring.centre >= 0 ? global[static_cast<std::size_t>(spring.centre)] : Affine{};
+        const Affine fromWorld = Inverse(toWorld);
         std::size_t at = first[order[n]];
         for (const SkinSpringJoint& sj : spring.joints)
         {
@@ -213,17 +217,18 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
             }
             if (fresh)
             {
-                tail.now[0] = tail.before[0] = restTail.x;
-                tail.now[1] = tail.before[1] = restTail.y;
-                tail.now[2] = tail.before[2] = restTail.z;
+                const V3 kept = Transform(fromWorld, restTail);
+                tail.now[0] = tail.before[0] = kept.x;
+                tail.now[1] = tail.before[1] = kept.y;
+                tail.now[2] = tail.before[2] = kept.z;
             }
-            const V3 now = Of(tail.now);
+            const V3 now = Transform(toWorld, Of(tail.now));
             const V3 restDirection = (restTail - head) * (1.0f / length);
             // the formula of VRM 1.0 (SpringBones.h): inertia, stiffness, gravity (its direction in the world's axes)
             V3 next = now;
             if (step)
             {
-                next = now + (now - Of(tail.before)) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
+                next = now + (now - Transform(toWorld, Of(tail.before))) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
                        restDirection * (sj.stiffness * dt) + Of(sj.gravityDir) * (sj.gravityPower * dt);
             }
             next = head + WithLength(next - head, length);
@@ -265,9 +270,10 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                 tail.before[1] = tail.now[1];
                 tail.before[2] = tail.now[2];
             }
-            tail.now[0] = next.x;
-            tail.now[1] = next.y;
-            tail.now[2] = next.z;
+            const V3 kept = Transform(fromWorld, next);
+            tail.now[0] = kept.x;
+            tail.now[1] = kept.y;
+            tail.now[2] = kept.z;
             // the joint turns its bone from the rest direction to the tail: the new global is the rest one turned
             // about the joint (rest * turn, its place kept), and its own turn is what takes rest to it
             const V3 to = WithLength(next - head, 1.0f);
