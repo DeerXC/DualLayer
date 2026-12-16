@@ -111,26 +111,27 @@ CharacterOut VSOutline(VSSkinnedIn input)
 
 // The normal a character is lit with: the face's sphere for the face (Shading::Face, render/SkinModel.h SkinFace: a
 // modelled face has creases whose own normals would throw the line between light and shade into blotches), else its
-// own, turned round on a back face (a two-sided material), bent by the normal map when it has one. The tangent frame:
-// the tangent made square to the normal again (the interpolation between the corners bends them apart), the bitangent
-// cross(n, t) * w toward the texture's up, as the cooker chose w; the map's x goes along t, y along b, z along n.
+// own, bent by the normal map when it has one, and turned round on a back face (a two-sided material). The tangent
+// frame: the tangent made square to the normal again (the interpolation between the corners bends them apart), the
+// bitangent cross(n, t) * w toward the texture's up, as the cooker chose w; the map's x goes along t, y along b, z
+// along n. On a back face the bent normal is turned round whole: turning only n would make the frame its mirror
+// image, and the bumps would be lit as dents.
 float3 CharacterNormal(CharacterOut input, bool front)
 {
     if (faceSphere.w > 0.5)
     {
         return normalize(input.worldPosition - faceSphere.xyz);
     }
-    const float3 surface = normalize(input.worldNormal);
-    float3 n = front ? surface : -surface;
+    float3 n = normalize(input.worldNormal);
     if (toonStep.z > 0.0)
     {
-        const float3 t = normalize(input.worldTangent.xyz - surface * dot(surface, input.worldTangent.xyz));
-        const float3 b = cross(surface, t) * input.worldTangent.w;
+        const float3 t = normalize(input.worldTangent.xyz - n * dot(n, input.worldTangent.xyz));
+        const float3 b = cross(n, t) * input.worldTangent.w;
         float3 m = toonNormalTexture.Sample(colourSampler, input.colourUv).xyz * 2.0 - 1.0;
         m.xy *= toonStep.z;
         n = normalize(t * m.x + b * m.y + n * m.z);
     }
-    return n;
+    return front ? n : -n;
 }
 
 // The light that reaches a point of a figure, each part with only toonStep.w of its hue (LightHue: 6.7, a figure is
