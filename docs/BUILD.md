@@ -42,6 +42,7 @@ The options of the game, all optional:
 | `--skin-test` | stands the skinned test figure beside the start; `--skin-file FILE` stands a cooked character in its place |
 | `--skin-face NAME` | with `--skin-test`: the figure shows the expression NAME (`blink`, `happy` or one of VRoid's own) |
 | `--skin-prop JOINT` | with `--skin-test`: the figure holds a test box under the joint JOINT (a VRM humanoid name such as `rightHand`, which a cooked character of `--skin-file` has and the committed test figure has not) |
+| `--photo-test` | makes the live photos' targets on a device of its own, grades two plain pictures and reads them back; quits with 0 when they look as `shaders/photo.hlsli` says |
 | `--sound-test` | runs every voice of `data/sounds.tsv` for a second with the master at 0 (silent) and quits with 0 when each played |
 | `--material-test` | puts a checker cube and a cut-out leaf ahead of the start |
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |

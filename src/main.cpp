@@ -32,6 +32,9 @@
 //                        while the author works
 //          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
 //                        data/test/materials.ini (render/Material.h); with --start, anywhere in the town
+//          --photo-test  the live photos' targets and grade alone, on a device of their own (no window): two plain
+//                        pictures graded and read back, 0 when they look as shaders/photo.hlsli says
+//                        (render/PhotoTargets.h)
 //          --sound-test  the sound alone, silent (the master at 0): a voice for every sound of data/sounds.tsv runs
 //                        for a second, and the game closes with 0 when every one played (sound/Sound.h); no window
 //          --skin-test   the skinned test figure (data/test/figure.dls, tools/skin/figure.py) swaying beside the
@@ -60,6 +63,7 @@
 #include "core/Window.h"
 #include "scene/Camera.h"
 #include "scene/Town.h"
+#include "render/PhotoTargets.h"
 #include "sound/Sound.h"
 
 #include <cstdlib>
@@ -425,6 +429,12 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
             const int sound = dl::sound::RunSoundTest(config);
             dl::log::Close();
             return sound;
+        }
+        if (std::strcmp(argv[i], "--photo-test") == 0)
+        {
+            const int photo = dl::RunPhotoTest(config);
+            dl::log::Close();
+            return photo;
         }
     }
     const std::vector<Shot> shots = ParseShotArgs(argc, argv);

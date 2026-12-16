@@ -86,6 +86,7 @@
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\app\AppConfig.cpp" />
     <ClCompile Include="src\sound\Sound.cpp" />
+    <ClCompile Include="src\render\PhotoTargets.cpp" />
     <ClCompile Include="src\app\Gpu.cpp" />
     <ClCompile Include="src\app\TownSession.cpp" />
     <ClCompile Include="src\app\TownSessionDraw.cpp" />
@@ -206,6 +207,9 @@
     <ClInclude Include="src\sound\Sound.h" />
     <ClInclude Include="src\sound\SoundList.h" />
     <ClInclude Include="src\sound\Wav.h" />
+    <ClInclude Include="src\render\PhotoLook.h" />
+    <ClInclude Include="src\render\PhotoTargets.h" />
+    <ClInclude Include="src\scene\PhotoQueue.h" />
     <ClInclude Include="src\scene\Day.h" />
     <ClInclude Include="src\scene\Talk.h" />
     <ClInclude Include="src\scene\Tsv.h" />

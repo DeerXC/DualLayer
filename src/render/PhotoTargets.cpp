@@ -1,0 +1,384 @@
+// PhotoTargets.cpp - the live photos' pictures and their grade (render/PhotoTargets.h; docs/DESIGN.md 12.1).
+#include "render/PhotoTargets.h"
+
+#include "core/Log.h"
+#include "render/GpuDebug.h"
+#include "render/ShaderCompiler.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <utility>
+
+using Microsoft::WRL::ComPtr;
+
+namespace dl
+{
+namespace
+{
+
+// KEEP IN SYNC: kPictureFormat of src/render/ModelsInternal.h (the scene's shaders write this float picture; that
+// header is for the files of Models only)
+constexpr DXGI_FORMAT kPhotoPictureFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
+// the depth of the screen and of the ripple's layers (docs/CONVENTIONS.md): typeless, so it can also be read as R32
+constexpr DXGI_FORMAT kDepthTexture = DXGI_FORMAT_R32_TYPELESS;
+// a photo as it is shown: eight bits, sRGB (the grade writes linear light through the sRGB view)
+constexpr DXGI_FORMAT kPhotoFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+
+D3D11_TEXTURE2D_DESC Square(DXGI_FORMAT format, UINT bind)
+{
+    D3D11_TEXTURE2D_DESC d{};
+    d.Width = PhotoTargets::kSize;
+    d.Height = PhotoTargets::kSize;
+    d.MipLevels = 1;
+    d.ArraySize = 1;
+    d.Format = format;
+    d.SampleDesc.Count = 1;
+    d.Usage = D3D11_USAGE_DEFAULT;
+    d.BindFlags = bind;
+    return d;
+}
+
+/// A shader view of a typeless depth texture, read as R32_FLOAT.
+HRESULT DepthReadView(ID3D11Device* device, ID3D11Texture2D* texture, ComPtr<ID3D11ShaderResourceView>& out)
+{
+    D3D11_SHADER_RESOURCE_VIEW_DESC read{};
+    read.Format = DXGI_FORMAT_R32_FLOAT;
+    read.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+    read.Texture2D.MipLevels = 1;
+    return device->CreateShaderResourceView(texture, &read, &out);
+}
+
+} // namespace
+
+bool PhotoTargets::Create(ID3D11Device* device, int count)
+{
+    Release();
+    const auto fail = [this](const char* what, HRESULT hr)
+    {
+        DL_LOG_ERROR("Photo", "%s could not be made (0x%08X)", what, static_cast<unsigned>(hr));
+        Release();
+        return false;
+    };
+    const UINT drawnBind = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    const D3D11_TEXTURE2D_DESC drawn = Square(kPhotoPictureFormat, drawnBind);
+    const D3D11_TEXTURE2D_DESC depth = Square(kDepthTexture, D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE);
+    const D3D11_TEXTURE2D_DESC copy = Square(kPhotoPictureFormat, D3D11_BIND_SHADER_RESOURCE);
+    const D3D11_TEXTURE2D_DESC depthCopy = Square(kDepthTexture, D3D11_BIND_SHADER_RESOURCE);
+    const D3D11_TEXTURE2D_DESC kept = Square(kPhotoFormat, drawnBind);
+    HRESULT hr = device->CreateTexture2D(&drawn, nullptr, &m_picture);
+    if (SUCCEEDED(hr))
+    {
+        hr = device->CreateRenderTargetView(m_picture.Get(), nullptr, &m_pictureView);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = device->CreateShaderResourceView(m_picture.Get(), nullptr, &m_pictureShaderView);
+    }
+    if (FAILED(hr))
+    {
+        return fail("the photo's picture", hr);
+    }
+    hr = device->CreateTexture2D(&depth, nullptr, &m_depth);
+    if (SUCCEEDED(hr))
+    {
+        D3D11_DEPTH_STENCIL_VIEW_DESC write{};
+        write.Format = DXGI_FORMAT_D32_FLOAT;
+        write.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+        hr = device->CreateDepthStencilView(m_depth.Get(), &write, &m_depthView);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = DepthReadView(device, m_depth.Get(), m_depthShaderView);
+    }
+    if (FAILED(hr))
+    {
+        return fail("the photo's depth", hr);
+    }
+    hr = device->CreateTexture2D(&copy, nullptr, &m_reflectColour);
+    if (SUCCEEDED(hr))
+    {
+        hr = device->CreateShaderResourceView(m_reflectColour.Get(), nullptr, &m_reflectColourView);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = device->CreateTexture2D(&depthCopy, nullptr, &m_reflectDepth);
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = DepthReadView(device, m_reflectDepth.Get(), m_reflectDepthView);
+    }
+    if (FAILED(hr))
+    {
+        return fail("the photo's copies for the water", hr);
+    }
+    m_photos.resize(static_cast<std::size_t>(std::max(count, 0)));
+    for (Kept& p : m_photos)
+    {
+        hr = device->CreateTexture2D(&kept, nullptr, &p.texture);
+        if (SUCCEEDED(hr))
+        {
+            hr = device->CreateRenderTargetView(p.texture.Get(), nullptr, &p.renderView);
+        }
+        if (SUCCEEDED(hr))
+        {
+            hr = device->CreateShaderResourceView(p.texture.Get(), nullptr, &p.shaderView);
+        }
+        if (FAILED(hr))
+        {
+            return fail("a photo", hr);
+        }
+        SetDebugName(p.texture.Get(), "Photo.Kept");
+    }
+    D3D11_BUFFER_DESC cb{};
+    cb.ByteWidth = sizeof(PhotoConstants);
+    cb.Usage = D3D11_USAGE_DEFAULT;
+    cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    hr = device->CreateBuffer(&cb, nullptr, &m_constants);
+    if (FAILED(hr))
+    {
+        return fail("the photo's constants", hr);
+    }
+    D3D11_RASTERIZER_DESC rs{};
+    rs.FillMode = D3D11_FILL_SOLID;
+    rs.CullMode = D3D11_CULL_NONE; // the winding of the one triangle can never hide it
+    rs.DepthClipEnable = TRUE;
+    hr = device->CreateRasterizerState(&rs, &m_noCull);
+    if (FAILED(hr))
+    {
+        return fail("the photo's rasterizer state", hr);
+    }
+    ComPtr<ID3DBlob> vs;
+    ComPtr<ID3DBlob> ps;
+    if (!CompileShader("shaders/ripple.hlsl", "VSMain", "vs_5_0", vs, "Photo") ||
+        !CompileShader("shaders/photo.hlsl", "PSPhoto", "ps_5_0", ps, "Photo"))
+    {
+        Release();
+        return false;
+    }
+    hr = device->CreateVertexShader(vs->GetBufferPointer(), vs->GetBufferSize(), nullptr, &m_vertexShader);
+    ComPtr<ID3D11PixelShader> grade;
+    if (SUCCEEDED(hr))
+    {
+        hr = device->CreatePixelShader(ps->GetBufferPointer(), ps->GetBufferSize(), nullptr, &grade);
+    }
+    if (FAILED(hr))
+    {
+        return fail("the photo's shaders", hr);
+    }
+    m_gradeShader = grade; // last: Ready() says all of the above is there
+    SetDebugName(m_picture.Get(), "Photo.Picture");
+    SetDebugName(m_depth.Get(), "Photo.Depth");
+    SetDebugName(m_reflectColour.Get(), "Photo.Reflect.Colour");
+    SetDebugName(m_reflectDepth.Get(), "Photo.Reflect.Depth");
+    DL_LOG_INFO("Photo", "%d photos of %u x %u", count, kSize, kSize);
+    return true;
+}
+
+void PhotoTargets::Release()
+{
+    m_gradeShader.Reset();
+    m_vertexShader.Reset();
+    m_constants.Reset();
+    m_noCull.Reset();
+    m_photos.clear();
+    m_reflectDepthView.Reset();
+    m_reflectDepth.Reset();
+    m_reflectColourView.Reset();
+    m_reflectColour.Reset();
+    m_depthShaderView.Reset();
+    m_depthView.Reset();
+    m_depth.Reset();
+    m_pictureShaderView.Reset();
+    m_pictureView.Reset();
+    m_picture.Reset();
+}
+
+void PhotoTargets::Begin(ID3D11DeviceContext* context, const float clear[4])
+{
+    if (!Ready())
+    {
+        return;
+    }
+    ID3D11RenderTargetView* target = m_pictureView.Get();
+    context->OMSetRenderTargets(1, &target, m_depthView.Get());
+    context->ClearRenderTargetView(target, clear);
+    context->ClearDepthStencilView(m_depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
+    const D3D11_VIEWPORT viewport{0.0f, 0.0f, static_cast<float>(kSize), static_cast<float>(kSize), 0.0f, 1.0f};
+    context->RSSetViewports(1, &viewport);
+}
+
+void PhotoTargets::CopyForReflections(ID3D11DeviceContext* context)
+{
+    if (!Ready())
+    {
+        return;
+    }
+    context->CopyResource(m_reflectColour.Get(), m_picture.Get());
+    context->CopyResource(m_reflectDepth.Get(), m_depth.Get());
+}
+
+void PhotoTargets::Grade(ID3D11DeviceContext* context, int photo, const PhotoConstants& constants)
+{
+    if (!Ready() || photo < 0 || photo >= Count())
+    {
+        return;
+    }
+    context->UpdateSubresource(m_constants.Get(), 0, nullptr, &constants, 0, 0);
+    // the picture is read, so it is no target now
+    ID3D11RenderTargetView* target = m_photos[static_cast<std::size_t>(photo)].renderView.Get();
+    context->OMSetRenderTargets(1, &target, nullptr);
+    context->OMSetBlendState(nullptr, nullptr, 0xffffffff);
+    context->OMSetDepthStencilState(nullptr, 0);
+    const D3D11_VIEWPORT viewport{0.0f, 0.0f, static_cast<float>(kSize), static_cast<float>(kSize), 0.0f, 1.0f};
+    context->RSSetViewports(1, &viewport);
+    context->RSSetState(m_noCull.Get());
+    context->IASetInputLayout(nullptr); // the vertex shader makes the three corners from SV_VertexID
+    context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
+    context->PSSetShader(m_gradeShader.Get(), nullptr, 0);
+    ID3D11Buffer* buffer = m_constants.Get();
+    context->PSSetConstantBuffers(0, 1, &buffer);
+    ID3D11ShaderResourceView* picture = m_pictureShaderView.Get();
+    context->PSSetShaderResources(0, 1, &picture);
+    context->Draw(3, 0);
+    ID3D11ShaderResourceView* none = nullptr;
+    context->PSSetShaderResources(0, 1, &none);
+}
+
+ID3D11ShaderResourceView* PhotoTargets::Photo(int photo) const
+{
+    return photo >= 0 && photo < Count() ? m_photos[static_cast<std::size_t>(photo)].shaderView.Get() : nullptr;
+}
+
+ID3D11Texture2D* PhotoTargets::PhotoTexture(int photo) const
+{
+    return photo >= 0 && photo < Count() ? m_photos[static_cast<std::size_t>(photo)].texture.Get() : nullptr;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// --photo-test
+
+namespace
+{
+
+/// The sRGB byte of a linear value (the photo's texture stores this).
+int SrgbByte(float linear)
+{
+    const float c = std::clamp(linear, 0.0f, 1.0f);
+    const float s = c <= 0.0031308f ? 12.92f * c : 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f;
+    return static_cast<int>(std::lround(s * 255.0f));
+}
+
+struct Pixel
+{
+    int r, g, b;
+};
+
+/// Photo `photo` read back through a staging copy: the pixels at `points` (x, y pairs).
+bool ReadBack(ID3D11Device* device, ID3D11DeviceContext* context, ID3D11Texture2D* texture,
+              const std::vector<std::pair<int, int>>& points, std::vector<Pixel>& out)
+{
+    D3D11_TEXTURE2D_DESC d{};
+    texture->GetDesc(&d);
+    d.Usage = D3D11_USAGE_STAGING;
+    d.BindFlags = 0;
+    d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    ComPtr<ID3D11Texture2D> staging;
+    if (FAILED(device->CreateTexture2D(&d, nullptr, &staging)))
+    {
+        return false;
+    }
+    context->CopyResource(staging.Get(), texture);
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    if (FAILED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
+    {
+        return false;
+    }
+    out.clear();
+    for (const auto& [x, y] : points)
+    {
+        const auto* base = static_cast<const std::uint8_t*>(mapped.pData);
+        const std::uint8_t* p = base + static_cast<std::size_t>(y) * mapped.RowPitch + static_cast<std::size_t>(x) * 4;
+        out.push_back({p[0], p[1], p[2]});
+    }
+    context->Unmap(staging.Get(), 0);
+    return true;
+}
+
+} // namespace
+
+int RunPhotoTest(const Config& config)
+{
+    ComPtr<ID3D11Device> device;
+    ComPtr<ID3D11DeviceContext> context;
+    const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_0};
+    HRESULT hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, levels, 1, D3D11_SDK_VERSION,
+                                   &device, nullptr, &context);
+    if (FAILED(hr))
+    {
+        hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0, levels, 1, D3D11_SDK_VERSION, &device,
+                               nullptr, &context);
+    }
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Photo", "photo test: no Direct3D 11 device (0x%08X)", static_cast<unsigned>(hr));
+        return 1;
+    }
+    PhotoTargets photos;
+    if (!photos.Create(device.Get(), 2))
+    {
+        return 1;
+    }
+    // a plain grade (exposure 1, the knee above every value, contrast and saturation 1): the picture reaches the
+    // photo's look as it is, so what is read back is the look alone
+    GradeConstants plain{};
+    for (int layer = 0; layer < 2; ++layer)
+    {
+        plain.moment[layer * 2][0] = 1.0f;
+        plain.moment[layer * 2][1] = 4.0f;
+        plain.moment[layer * 2][2] = 1.0f;
+        plain.moment[layer * 2][3] = 1.0f;
+    }
+    const PhotoLookSettings look = ReadPhotoLook(config);
+    const PhotoConstants constants = MakePhotoConstants(plain, 0, look);
+    const float black[4] = {0.0f, 0.0f, 0.0f, 1.0f};
+    const float light[4] = {0.8f, 0.8f, 0.8f, 1.0f};
+    photos.Begin(context.Get(), black);
+    photos.Grade(context.Get(), 0, constants);
+    photos.Begin(context.Get(), light);
+    photos.CopyForReflections(context.Get());
+    photos.Grade(context.Get(), 1, constants);
+    const int mid = static_cast<int>(PhotoTargets::kSize / 2);
+    const std::vector<std::pair<int, int>> points = {{mid, mid}, {0, 0}};
+    std::vector<Pixel> dark;
+    std::vector<Pixel> lit;
+    if (!ReadBack(device.Get(), context.Get(), photos.PhotoTexture(0), points, dark) ||
+        !ReadBack(device.Get(), context.Get(), photos.PhotoTexture(1), points, lit))
+    {
+        DL_LOG_ERROR("Photo", "photo test: the photos could not be read back");
+        return 1;
+    }
+    int failed = 0;
+    const auto check = [&failed](bool ok, const char* what)
+    {
+        if (!ok)
+        {
+            DL_LOG_ERROR("Photo", "photo test: %s", what);
+            ++failed;
+        }
+    };
+    const int lift = SrgbByte(look.lift);
+    check(std::abs(dark[0].r - lift) <= 1 && std::abs(dark[0].g - lift) <= 1 && std::abs(dark[0].b - lift) <= 1,
+          "a black picture prints the black of [photo] lift");
+    check(std::abs(dark[1].g - lift) <= 1, "a black corner prints the same black");
+    check(lit[0].r > lit[0].g && lit[0].g > lit[0].b, "a light grey turns warm (red over green over blue)");
+    check(look.vignette <= 0.0f || lit[1].g < lit[0].g, "a corner is darker than the centre");
+    DL_LOG_INFO("Photo", "photo test: black (%d %d %d), light centre (%d %d %d), corner (%d %d %d): %s", dark[0].r,
+                dark[0].g, dark[0].b, lit[0].r, lit[0].g, lit[0].b, lit[1].r, lit[1].g, lit[1].b,
+                failed == 0 ? "all hold" : "a check failed");
+    return failed == 0 ? 0 : 1;
+}
+
+} // namespace dl
