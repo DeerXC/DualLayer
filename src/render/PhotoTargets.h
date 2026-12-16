@@ -69,11 +69,11 @@ class PhotoTargets
         return m_depthShaderView.Get();
     }
 
-    /// The picture graded into photo `photo` (render/PhotoLook.h). The picture is unbound from the pixel shader after,
-    /// so the next Begin can bind it as a target.
+    /// The picture graded into photo `photo` (render/PhotoLook.h), then the photo's mips made. The picture is unbound
+    /// from the pixel shader after, so the next Begin can bind it as a target, and no target is left bound.
     void Grade(ID3D11DeviceContext* context, int photo, const PhotoConstants& constants);
 
-    /// Photo `photo` to sample (sRGB, 512 x 512); nullptr when there is no such photo.
+    /// Photo `photo` to sample (sRGB, 512 x 512 with its mips down to 1 x 1); nullptr when there is no such photo.
     ID3D11ShaderResourceView* Photo(int photo) const;
 
     /// The texture of photo `photo` (the photo test reads it back); nullptr when there is none.
