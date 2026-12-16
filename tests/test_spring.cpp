@@ -7,8 +7,9 @@
 //   1. a chain at rest with no gravity stays at rest, its turns the identity, however many frames
 //   2. gravity pulls a bone that sticks out sideways down, and its length never changes
 //   3. stiffness holds it: with both, it settles between its rest and hanging straight down
-//   4. a collider pushes the tail out: never inside the sphere (or the capsule) plus the tail's own radius; a tail
-//      that starts inside a capsule, where one push out of the ball round its nearest point leaves it inside, is out
+//   4. a collider pushes the tail out: never inside the sphere (or a capsule across its path) plus the tail's own
+//      radius; a tail that starts inside a capsule, where one push out of the ball round its nearest point leaves it
+//      inside, is out; so is one that a push out of a ball puts into another that overlaps it
 //   5. inertia: when the model moves sideways the tail lags behind it, then comes back under the joint
 //   6. a jump of the model sets the tails at rest instead of a long swing; turns of joints without springs untouched
 //   7. frames: a turned parent and a model turned in the world, the bone still hangs straight down under gravity
@@ -172,18 +173,18 @@ void TestGravityAndStiffness()
 
 void TestCollider()
 {
-    // gravity pulls the sideways bone down through a ball under it; a capsule below the second joint's path
+    // gravity pulls the sideways bone down through a ball under it; then a capsule lying along X across its path, so
+    // the nearest point of its axis moves along it as the tail swings
     for (int capsule = 0; capsule <= 1; ++capsule)
     {
         dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
         dl::SkinCollider ball;
         ball.joint = 0;
         ball.capsule = capsule == 1;
-        ball.offset[0] = 0.3f;
+        ball.offset[0] = capsule == 1 ? 0.1f : 0.3f;
         ball.offset[1] = 1.55f;
-        ball.tail[0] = 0.3f;
+        ball.tail[0] = capsule == 1 ? 0.4f : 0.3f;
         ball.tail[1] = 1.55f;
-        ball.tail[2] = capsule == 1 ? 0.4f : 0.0f;
         ball.radius = 0.15f;
         model.colliders.push_back(ball);
         model.springs[0].colliders.push_back(0);
@@ -204,13 +205,44 @@ void TestCollider()
             springs.Update(model, turns, world, kDt);
             TailOf(model, turns, world, 1, tail);
             JointOf(model, turns, world, 1, joint);
-            const float centre[3] = {0.3f, 1.55f, std::clamp(tail[2], 0.0f, ball.tail[2])};
+            const float centre[3] = {std::clamp(tail[0], ball.offset[0], ball.tail[0]), 1.55f, 0.0f};
             closest = std::min(closest, Distance(tail, centre));
             kept = kept && Near(Distance(tail, joint), 0.5f, 1.0e-3f);
         }
         CHECK(closest >= 0.15f + 0.02f - 1.0e-3f); // never inside the ball plus the tail's radius
         CHECK(kept);
         CHECK(tail[0] > 0.05f); // it rests on the ball instead of hanging straight down
+    }
+}
+
+void TestOverlap()
+{
+    // a bone of 0.5 m from (0, 2, 0) at rest 30 degrees under the horizontal, its tail inside ball A (centred at 25
+    // degrees on the tail's circle, reaching 11.5 degrees either side) past A's centre, and next to ball B (centred at
+    // 36 degrees, reaching 5): pushed out of A it lands in B at 36.5; a second round takes it out of B at 41, clear
+    // of both. B is listed first, so one round alone would end inside B
+    const float degrees = 0.0174532925f;
+    dl::SkinModel model = Strand(0.5f * std::cos(30.0f * degrees), -0.5f * std::sin(30.0f * degrees), 0.0f);
+    const float angles[2] = {36.0f, 25.0f}; // B, A
+    // a ball centred on the circle reaches `half` degrees either side along it at the chord 2 r sin(half / 2)
+    const float reaches[2] = {2.0f * 0.5f * std::sin(2.5f * degrees), 2.0f * 0.5f * std::sin(5.75f * degrees)};
+    for (int k = 0; k < 2; ++k)
+    {
+        dl::SkinCollider ball;
+        ball.offset[0] = ball.tail[0] = 0.5f * std::cos(angles[k] * degrees);
+        ball.offset[1] = ball.tail[1] = 2.0f - 0.5f * std::sin(angles[k] * degrees);
+        ball.radius = reaches[k] - 0.02f; // less the tail's own radius
+        model.colliders.push_back(ball);
+        model.springs[0].colliders.push_back(k);
+    }
+    dl::SpringBones springs;
+    std::vector<dl::Affine> turns(model.joints.size());
+    springs.Update(model, turns, dl::Affine{}, kDt);
+    float tail[3];
+    TailOf(model, turns, dl::Affine{}, 1, tail);
+    for (int k = 0; k < 2; ++k)
+    {
+        CHECK(Distance(tail, model.colliders[static_cast<std::size_t>(k)].offset) >= reaches[k] - 1.0e-3f);
     }
 }
 
@@ -405,6 +437,7 @@ int main()
     TestRest();
     TestGravityAndStiffness();
     TestCollider();
+    TestOverlap();
     TestCapsuleSlide();
     TestInertiaAndJump();
     TestFrames();

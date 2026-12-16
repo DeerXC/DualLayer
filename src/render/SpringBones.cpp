@@ -130,9 +130,10 @@ Affine TurnFromTo(V3 from, V3 to)
     return RotationAxis(k, std::atan2(sine, cosine));
 }
 
-/// How many times a tail is pushed out of a capsule (Update): four leave it under half a millimetre inside in random
-/// trials of capsules and bones, where one push left it up to 6 cm inside.
-constexpr int kCapsuleRounds = 4;
+/// How many rounds a tail is pushed out of a chain's colliders (Update). Four leave it under half a millimetre inside
+/// a capsule in random trials of capsules and bones, where one push left it up to 6 cm inside. Between two balls that
+/// overlap so deeply that the way out of each lies inside the other, the rounds end with the tail inside one of them.
+constexpr int kColliderRounds = 4;
 
 } // namespace
 
@@ -226,29 +227,31 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                        restDirection * (sj.stiffness * dt) + Of(sj.gravityDir) * (sj.gravityPower * dt);
             }
             next = head + WithLength(next - head, length);
-            // out of the colliders: the tail's sphere (hitRadius) never inside a sphere or a capsule. A capsule is
-            // the ball round the nearest point of its axis; pushed out of that ball, the tail can still be inside the
-            // capsule further along it, so the push is made again from the new nearest point, a few rounds at most
-            for (int c : spring.colliders)
+            // out of the colliders: the tail's sphere (hitRadius) is pushed out of each ball, and out of a capsule as
+            // out of the ball round the nearest point of its axis. One push can leave it inside: a capsule further
+            // along its axis, or another collider that overlaps this one (the balls of an arm). So the pushes go round
+            // all the chain's colliders again, until none holds the tail or the rounds run out
+            for (int round = 0; round < kColliderRounds; ++round)
             {
-                const SkinCollider& collider = model.colliders[static_cast<std::size_t>(c)];
-                const Affine& on = global[static_cast<std::size_t>(collider.joint)];
-                const V3 centre = Transform(on, Of(collider.offset));
-                const V3 end = Transform(on, Of(collider.tail));
-                const float reach = collider.radius + sj.hitRadius;
-                for (int round = 0; round < kCapsuleRounds; ++round)
+                bool pushed = false;
+                for (int c : spring.colliders)
                 {
-                    const V3 nearest = collider.capsule ? NearestOnSegment(next, centre, end) : centre;
+                    const SkinCollider& collider = model.colliders[static_cast<std::size_t>(c)];
+                    const Affine& on = global[static_cast<std::size_t>(collider.joint)];
+                    const V3 centre = Transform(on, Of(collider.offset));
+                    const V3 nearest =
+                        collider.capsule ? NearestOnSegment(next, centre, Transform(on, Of(collider.tail))) : centre;
+                    const float reach = collider.radius + sj.hitRadius;
                     const V3 away = next - nearest;
-                    if (Dot(away, away) >= reach * reach)
+                    if (Dot(away, away) < reach * reach)
                     {
-                        break;
+                        next = OutOfBall(head, length, nearest, reach, next);
+                        pushed = true;
                     }
-                    next = OutOfBall(head, length, nearest, reach, next);
-                    if (!collider.capsule)
-                    {
-                        break; // a ball is left in one push
-                    }
+                }
+                if (!pushed)
+                {
+                    break;
                 }
             }
             if (!std::isfinite(next.x) || !std::isfinite(next.y) || !std::isfinite(next.z))
