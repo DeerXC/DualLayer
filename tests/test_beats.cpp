@@ -8,7 +8,8 @@
 //   1. the rows: each wait and each act read with its columns; each fault (columns, a sequence, a beat, a wait, an act,
 //      the columns an act does not take, a speaker who is no one, a face, a key) refused with its line, nothing kept
 //   2. the run: steps that wait for nothing follow in the same frame; waits for time add up to their sum over frames;
-//      a place or a key only while given; nothing before a start or after the end; a skip keeps only what stays
+//      a place or a key only while given; nothing before a start or after the end; a skip keeps what stays and the
+//      last fade (a skip on black ends shown); a fade's seconds apart from the wait before it
 //   3. the real file: the opening and the ending, their beats in the order of DESIGN 5.1 and 5.4; played through, every
 //      step comes once in order; no place is waited for while the player is stopped; the opening leaves the player
 //      walking and the ending leaves them still; every character of the lines has a glyph (tools/font/bake.py)
@@ -165,6 +166,20 @@ void TestRun()
     got.clear();
     run.Skip(got);
     CHECK(got.size() == 2 && got[0]->act == Act::Props && got[1]->act == Act::Free && !run.Playing());
+    // a skip on black: the last fade left comes with what stays, so the picture is shown again; the fades and the
+    // card before it are left out
+    Beats black;
+    CHECK(black.Parse(Row("k", "0", "", "fade_out", "1") + Row("k", "1", "time:2", "card", "20:30") +
+                          Row("k", "1", "time:2", "fade_in", "1") + Row("k", "2", "", "fade_out", "1") +
+                          Row("k", "2", "", "props", "x=y") + Row("k", "2", "time:1", "fade_in", "2") +
+                          Row("k", "3", "", "free"),
+                      people, error));
+    run.Start(*black.Find("k"));
+    CHECK(Frame(run, 0.25f).size() == 1); // the first fade_out
+    got.clear();
+    run.Skip(got);
+    CHECK(got.size() == 3 && got[0]->act == Act::Props && got[1]->act == Act::FadeIn && got[1]->fade == 2.0f &&
+          got[2]->act == Act::Free && !run.Playing());
     // a fade held by a wait of time fires after the wait's seconds, whatever the fade's own
     Beats fades;
     CHECK(fades.Parse(Row("f", "0", "time:1.5", "fade_in", "0.5"), people, error));
