@@ -8,7 +8,7 @@
 //   1. the layout in windows of 800 x 600 to 3840 x 2160, a speaker with a card and the longest line: every box
 //      inside the window; the card left of the text and its bottom on the last row's; the name above the first row
 //      and smaller than the line; the group centred; the rows no wider than their share; the gradient above all of
-//      it; the card's paper 88 x 107 with a square picture and the wide paper below
+//      it; the card's paper 88 x 107 with a square picture and the wide paper below, every face's word inside it
 //   2. the sizes: a font pixel of 2 at 720 rows and of 3 at 1080, as tall in the 5 x 7 face as in the 12-dot one
 //   3. a caption (no name, no card) and a line of the crowd (a name, no card): centred, nothing drawn for what is not
 //   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720
@@ -89,6 +89,14 @@ void TestLayout(const dl::talk::Talks& talks)
         CHECK(std::fabs(l.card.w / l.card.h - 88.0f / 107.0f) < 0.02f && std::fabs(l.photo.w - l.photo.h) < 0.5f);
         CHECK(l.photo.x > l.card.x && l.photo.Right() < l.card.Right() && l.photo.y > l.card.y);
         CHECK(l.card.Bottom() - l.photo.Bottom() > 3.0f * (l.photo.y - l.card.y));
+        // every face's word within the picture's width and the paper below it, no larger than the name
+        bool wordFits = OverlayBatch::TextHeight(l.wordScale) <= l.card.Bottom() - l.photo.Bottom() &&
+                        l.wordScale <= l.nameScale;
+        for (Face f : {Face::Neutral, Face::Smile, Face::Surprise, Face::Sorrow})
+        {
+            wordFits = wordFits && OverlayBatch::TextWidth(dl::subtitle::FaceWord(f), l.wordScale) <= l.photo.w;
+        }
+        CHECK(wordFits);
     }
 }
 

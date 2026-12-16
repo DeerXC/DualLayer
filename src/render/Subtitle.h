@@ -58,6 +58,7 @@ struct Layout
 {
     float lineScale = 1.0f; ///< OverlayBatch's scale of the line
     float nameScale = 1.0f; ///< of the name
+    float wordScale = 1.0f; ///< of the face's word on the card: the name's, or smaller where the widest word needs it
     float rowHeight = 0.0f; ///< from one row's top to the next one's
     std::vector<std::string> rows;
     Box text;  ///< the rows together
@@ -68,6 +69,15 @@ struct Layout
     float width = 0.0f;
     float height = 0.0f;
 };
+
+/// The word of a face, as pencilled on the placeholder card.
+inline const char* FaceWord(talk::Face face)
+{
+    return face == talk::Face::Smile      ? "smile"
+           : face == talk::Face::Surprise ? "surprise"
+           : face == talk::Face::Sorrow   ? "sorrow"
+                                          : "neutral";
+}
 
 /// The scale of OverlayBatch at which a glyph is `pixels` screen pixels a font pixel tall in either face: the 12-dot
 /// face draws Pixel(scale) = round(scale * 7 / 12) pixels a dot, and the 5 x 7 face `scale` a dot, so 12 / 7 of the
@@ -127,6 +137,16 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
         l.card.y = l.text.Bottom() - l.card.h;
         const float border = std::round(l.card.w * 0.06f); // the paper at the sides and the top
         l.photo = {l.card.x + border, l.card.y + border, l.card.w - 2.0f * border, l.card.w - 2.0f * border};
+        // the word in at most 0.8 of the picture's width: the widest of the four words decides, one size for all, so
+        // a change of face never changes the word's size
+        float widest = 0.0f;
+        for (talk::Face f : {talk::Face::Neutral, talk::Face::Smile, talk::Face::Surprise, talk::Face::Sorrow})
+        {
+            widest = std::max(widest, OverlayBatch::TextWidth(FaceWord(f), ScaleFor(1.0f)));
+        }
+        const float namePixel = std::round(l.nameScale * 7.0f / 12.0f);
+        const float fits = std::floor(l.photo.w * 0.8f / widest);
+        l.wordScale = ScaleFor(std::max(1.0f, std::min(namePixel, fits)));
     }
     // the gradient begins above whatever is drawn, and no lower than kGradientTop
     float top = height * kGradientTop;
@@ -180,15 +200,6 @@ inline OverlayColor PlaceholderColour(const std::string& name, talk::Face face)
     return c;
 }
 
-/// The word of a face, as pencilled on the placeholder card.
-inline const char* FaceWord(talk::Face face)
-{
-    return face == talk::Face::Smile      ? "smile"
-           : face == talk::Face::Surprise ? "surprise"
-           : face == talk::Face::Sorrow   ? "sorrow"
-                                          : "neutral";
-}
-
 /// The subtitle of `layout` into `batch`, `alpha` of it (0 .. 1: its fade in and out): `name` shown, the card of
 /// `who` with `face` when the layout has one.
 inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& name, const std::string& who,
@@ -209,9 +220,9 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& n
         OverlayColor picture = PlaceholderColour(who, face);
         picture.a = a;
         batch.AddRect(p.x, p.y, p.w, p.h, picture);
-        const float wordX = p.x + (p.w - OverlayBatch::TextWidth(FaceWord(face), layout.nameScale)) * 0.5f;
-        const float wordY = p.Bottom() + (c.Bottom() - p.Bottom() - OverlayBatch::TextHeight(layout.nameScale)) * 0.5f;
-        batch.AddText(wordX, wordY, layout.nameScale, FaceWord(face), {0.35f, 0.35f, 0.38f, a});
+        const float wordX = p.x + (p.w - OverlayBatch::TextWidth(FaceWord(face), layout.wordScale)) * 0.5f;
+        const float wordY = p.Bottom() + (c.Bottom() - p.Bottom() - OverlayBatch::TextHeight(layout.wordScale)) * 0.5f;
+        batch.AddText(wordX, wordY, layout.wordScale, FaceWord(face), {0.35f, 0.35f, 0.38f, a});
     }
     // the text with a shadow one font pixel down and right, so it reads over a light ground the gradient leaves
     const float shadow = std::max(1.0f, std::round(layout.lineScale * 7.0f / 12.0f));
