@@ -418,7 +418,6 @@ Then each leg (thigh, shin) is solved as two bones by the law of cosines (`Solve
 The knee stays in the plane the clip bent it in; a straight leg bends forward.
 The thigh and shin are turned onto the new knee and ankle (`TurnFromTo`, said back in each joint's own axes through `turn = global (localBind global(parent))^-1`), the foot keeping its turn in the model.
 Its weight fades with the states (off in the air and a clamber); over `ik_swing_speed` only the planted foot is moved (the author's choice).
-The grip of the right hand is read from the final pose.
 
 ### The test figure
 
@@ -430,8 +429,8 @@ Without the flag `tools/same.py frame` proves the town unchanged.
 
 `[player] skin` (default `build/skin/player.dls`; `--player-skin FILE` overrides it) is the only traveller.
 The model and its clips are never committed (the VRoid file is the author's), so a fresh clone reads the committed test figure in its place, logs one warning with the cook command ([Build](BUILD.md)) and runs either way.
-`Gpu::Init` works out its base pose and the grip of its right hand (`rightMiddleProximal`).
-Every frame `AnimatePlayerSkin` poses it and moves the grip with the hand, and `PlacePlayerSkin` sets its world matrix from the feet and heading of the body (yaw 0 faces +Z).
+`Gpu::Init` works out its base pose.
+Every frame `AnimatePlayerSkin` poses it, and `PlacePlayerSkin` sets its world matrix from the feet and heading of the body (yaw 0 faces +Z).
 Its height is the cooked one (the eyes at 1.55 m, the body's eye height, so nothing is scaled).
 The beam of H and the embers of the guidance start ahead of the right shoulder.
 
