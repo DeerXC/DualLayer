@@ -20,7 +20,8 @@ Affine Compose(const Affine& a, const Affine& b)
         for (int c = 0; c < 3; ++c)
         {
             // the hidden fourth column of a is (0, 0, 0, 1): only its place row picks up b's place
-            out.m[r][c] = a.m[r][0] * b.m[0][c] + a.m[r][1] * b.m[1][c] + a.m[r][2] * b.m[2][c] + (r == 3 ? b.m[3][c] : 0.0f);
+            out.m[r][c] = a.m[r][0] * b.m[0][c] + a.m[r][1] * b.m[1][c] + a.m[r][2] * b.m[2][c] +
+                          (r == 3 ? b.m[3][c] : 0.0f);
         }
     }
     return out;
@@ -520,7 +521,8 @@ std::vector<Affine> SwayPose(const SkinModel& model, float seconds, float amplit
             continue; // the root stays: the model's place is its world matrix
         }
         depth[j] = depth[static_cast<std::size_t>(parent)] + 1;
-        turns[j] = RotationAxis(axis, amplitude * std::sin(2.0f * kPi * seconds / kPeriod - kLag * static_cast<float>(depth[j])));
+        const float phase = 2.0f * kPi * seconds / kPeriod - kLag * static_cast<float>(depth[j]);
+        turns[j] = RotationAxis(axis, amplitude * std::sin(phase));
     }
     return turns;
 }

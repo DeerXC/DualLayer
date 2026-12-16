@@ -6,9 +6,9 @@
 //         t8 .. t12 its textures (t12 in the VS too) and t14 the tights' mask, sampled with the colours' sampler s3. A
 //         missing texture is a white texel; the constants then say "none" (a matcap colour of 0, a normal scale of 0,
 //         no tights).
-// Passes: the picture draws a part with VSSkinned and PSCharacter (an MToon material) or PSTextured (a plain one); then,
-//         for the parts the game outlines, VSOutline and PSOutline with the front faces culled (an inverted hull). The
-//         shadow pass draws VSSkinned alone, or with PSCutoutShadow for a cutout material, and no outline.
+// Passes: the picture draws a part with VSSkinned and PSCharacter (an MToon material) or PSTextured (a plain one);
+//         then, for the parts the game outlines, VSOutline and PSOutline with the front faces culled (an inverted
+//         hull). The shadow pass draws VSSkinned alone, or with PSCutoutShadow for a cutout material, and no outline.
 // KEEP IN SYNC: cbuffer Toon with struct ToonConstants in src/render/CharacterLook.h (144 bytes); VSSkinnedIn with
 //         struct SkinnedVertex in src/render/SkinModel.h and the skinned input layout in src/render/ModelsShaders.cpp.
 #include "character.hlsli"
@@ -189,7 +189,7 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, StyleParams style)
     {
         light.sun = ShadowAt(p, n, saturate(ndl)) * CloudShade(p, l, time, style.cloud);
     }
-    // MToon: the ramp between shade and light; a shadow turns the point to its shade colour, as MToon's attenuation does
+    // MToon: the ramp between shade and light; a shadow turns a point to its shade colour, as MToon's attenuation does
     light.shading = MToonShading(ndl, toonShade.w, toonStep.x) * light.sun;
     light.light = LightHue(lightColor, toonStep.w);
     const float3 facing = lerp(skyDown, skyUp, n.y * 0.5 + 0.5); // what the sky gives a surface facing this way
