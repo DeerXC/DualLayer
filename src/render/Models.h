@@ -32,7 +32,8 @@
 //            Nothing of them is kept on the CPU: after a lost device Gpu::Init bakes and gives them again.
 // Light:     the sun of A and the moon of B cast shadows into a shadow map (an orthographic box that follows the
 //            camera, drawn with the same shaders and no pixel shader: render/ShadowMath.h), the lamps of the moment
-//            (render/Lights.h: the lamps of the town, at most kMaxLamps chosen every frame)
+//            (render/Lights.h: the fixed lamps of the town and the moving one, the torch, at most kMaxLamps chosen
+//            every frame)
 //            light every surface, the sum is bent by a soft shoulder, and the halos (kMatHalo objects) are added over
 //            the lit lamps. All of it is set by LightingSettings ([lighting] in the config); a shadow map that cannot
 //            be made switches the shadows off and the rest goes on.
@@ -145,6 +146,13 @@ class Models
     void SetStaticLamps(const std::vector<PointLight>& lamps)
     {
         m_fixedLamps = lamps;
+    }
+
+    /// The lamps of this frame that move with the body (the torch: scene/Lamps.h TorchLamp), copied. Call it every
+    /// frame.
+    void SetMovingLamps(const std::vector<PointLight>& lamps)
+    {
+        m_movingLamps = lamps;
     }
 
     /// The views of the light (key L): 0 everything, 1 no shadows, 2 no lamps, 3 only the shadow of the sun, 4 only the
@@ -428,7 +436,8 @@ class Models
     LightingSettings m_lighting;
     RainSettings m_rain;
     GpuTimer* m_timer = nullptr;           // BORROWED: see SetTimer
-    std::vector<PointLight> m_fixedLamps; // the lamps of the town
+    std::vector<PointLight> m_fixedLamps;  // the lamps of the town
+    std::vector<PointLight> m_movingLamps; // the torch (every frame)
     int m_debugView = 0;
     int m_shadowDraws = 0;
     int m_shadowSize = 0;

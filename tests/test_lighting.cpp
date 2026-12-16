@@ -10,7 +10,7 @@
 //      shoulder (nothing below the knee, only rising, never 1, the hue kept, no kink), the fade at the edge of the
 //      shadow map, the halo and the haze of the sun
 //   2. the choice of lamps: the moment, the cap of kMaxLamps, the nearest and strongest stay, a far lamp fades out, the
-//      scales, the flicker
+//      scales, the flicker; the torch: B only, beside the fixed lamps with a scale of its own, no halo
 //   3. the shadow box: what is inside it is inside the map, depth runs from the light, the box moves on the texel grid,
 //      a light overhead, nonsense in; and the whole chain on a toy scene (a software depth map drawn through the
 //      matrix, looked up with the formulas of ShadowAt and the default bias): no speckle on a plane, also at a grazing
@@ -204,21 +204,22 @@ void TestSelect()
 {
     const float eye[3] = {0.0f, 1.7f, 0.0f};
     dl::LampBatch out;
+    const std::vector<dl::PointLight> none;
     // the moment: a lamp of A only is not in B
     std::vector<dl::PointLight> fixed = {Lamp(2.0f, 0.0f, 10.0f, 1u), Lamp(4.0f, 0.0f, 10.0f, 2u),
                                          Lamp(6.0f, 0.0f, 10.0f, 3u)};
-    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, out);
+    dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 2 && out.pos[0][3] == 14.0f);
-    dl::SelectLamps(fixed, 1, eye, 1.0f, 0.0f, out);
+    dl::SelectLamps(fixed, none, 1, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 2);
-    // the scale: 0 turns the lamps off, 2 doubles them
-    dl::SelectLamps(fixed, 1, eye, 0.0f, 0.0f, out);
+    // the scale of the fixed lamps: 0 turns them off, 2 doubles them
+    dl::SelectLamps(fixed, none, 1, eye, 0.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 0);
-    dl::SelectLamps(fixed, 1, eye, 2.0f, 0.0f, out);
+    dl::SelectLamps(fixed, none, 1, eye, 2.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 2 && Near(out.color[0][0], 20.0f, 1.0e-3f) && Near(out.color[1][0], 20.0f, 1.0e-3f));
     // a far lamp is gone, a near one stays
     fixed = {Lamp(300.0f, 0.0f), Lamp(3.0f, 0.0f)};
-    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, out);
+    dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 1 && out.pos[0][0] == 3.0f);
     // too many: the cap, and the ones kept are the nearest of equal ones
     fixed.clear();
@@ -226,7 +227,7 @@ void TestSelect()
     {
         fixed.push_back(Lamp(1.0f + static_cast<float>(i), 0.0f));
     }
-    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, out);
+    dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == dl::kMaxLamps);
     float farthest = 0.0f;
     for (int i = 0; i < out.count; ++i)
@@ -236,7 +237,7 @@ void TestSelect()
     CHECK(farthest <= 33.0f); // the 32 nearest of 100 in a row (x 1 .. 100)
     // the same twice gives the same (no blinking from a tie)
     dl::LampBatch again;
-    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, again);
+    dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, again);
     bool same = again.count == out.count;
     for (int i = 0; i < out.count && same; ++i)
     {
@@ -250,7 +251,7 @@ void TestSelect()
         fixed.push_back(Lamp(2.0f + 0.01f * static_cast<float>(i), 1.0f, 1.0f));
     }
     fixed.push_back(Lamp(8.0f, 0.0f, 50.0f));
-    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, out);
+    dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
     bool kept = false;
     for (int i = 0; i < out.count; ++i)
     {
@@ -265,17 +266,45 @@ void TestSelect()
     float lo = 100.0f, hi = 0.0f;
     for (float t = 0.0f; t < 30.0f; t += 0.1f)
     {
-        dl::SelectLamps(one, 0, eye, 1.0f, t, out);
+        dl::SelectLamps(one, none, 0, eye, 1.0f, 1.0f, t, out);
         lo = std::min(lo, out.color[0][0]);
         hi = std::max(hi, out.color[0][0]);
     }
     CHECK(lo >= 8.0f - 1.0e-3f && hi <= 12.0f + 1.0e-3f && hi - lo > 2.0f);
     // nothing to choose from; a lamp with no range
-    dl::SelectLamps({}, 0, eye, 1.0f, 0.0f, out);
+    dl::SelectLamps({}, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 0);
     const std::vector<dl::PointLight> dead = {Lamp(1.0f, 0.0f, 10.0f, 3u, 0.0f)};
-    dl::SelectLamps(dead, 0, eye, 1.0f, 0.0f, out);
+    dl::SelectLamps(dead, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 0);
+}
+
+void TestTorch()
+{
+    // the torch (scene/Lamps.h): one lamp at the hand, of B only, no flicker, no halo; the list is cleared first
+    std::vector<dl::PointLight> torch(3);
+    dl::town::TorchLamp(dl::Vec3{1.0f, 1.3f, 0.0f}, torch);
+    CHECK(torch.size() == 1 && torch[0].pos[0] == 1.0f && torch[0].pos[1] == 1.3f &&
+          torch[0].layers == dl::scene::kLayerB && torch[0].flicker == 0.0f && torch[0].halo == 0.0f);
+    // chosen beside the fixed lamps, each group with its own scale; a moving scale of 0 turns it off; none in A
+    const float eye[3] = {0.0f, 1.7f, 0.0f};
+    const std::vector<dl::PointLight> fixed = {Lamp(4.0f, 0.0f, 10.0f, 3u)};
+    dl::LampBatch out;
+    dl::SelectLamps(fixed, torch, 1, eye, 2.0f, 0.5f, 0.0f, out);
+    bool scaled = out.count == 2;
+    for (int i = 0; i < out.count; ++i)
+    {
+        const float wanted = out.pos[i][0] == 4.0f ? 20.0f : 0.5f * torch[0].color[0];
+        scaled = scaled && Near(out.color[i][0], wanted, 1.0e-4f);
+    }
+    CHECK(scaled);
+    dl::SelectLamps(fixed, torch, 1, eye, 2.0f, 0.0f, 0.0f, out);
+    CHECK(out.count == 1 && out.pos[0][0] == 4.0f);
+    dl::SelectLamps(fixed, torch, 0, eye, 2.0f, 0.5f, 0.0f, out);
+    CHECK(out.count == 1 && out.pos[0][0] == 4.0f);
+    // no halo is drawn round it
+    dl::scene::SceneObject table[2] = {};
+    CHECK(dl::town::AddHalos(torch, eye, 1.0f, 1.0f, 0.1f, 0.0f, table, 0, 2) == 0);
 }
 
 // ---- 3. the shadow box
@@ -751,6 +780,7 @@ int main()
     TestSmallThings();
     TestLampFadeAndFlicker();
     TestSelect();
+    TestTorch();
     TestShadowFit();
     TestShadowChain();
     TestShadowGrazing();

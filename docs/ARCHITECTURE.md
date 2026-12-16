@@ -64,7 +64,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up, clamber, grip |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low on the screen because the orbit centre is lifted over it, and the lens keeps its centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
-| `scene/Lamps.h` | the lamps of the town as the renderer wants them; their halos |
+| `scene/Lamps.h` | the lamps of the town and the torch as the renderer wants them; their halos |
 | `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read; a thing there only after another is opened or while a big thing stands in B |
 | `scene/Carry.h` | big things carried in both hands and put on slots; what stands on a slot in B, by the ledger (a seed that grew: its tree) |
 | `scene/Ledger.h` | what twelve years do, as a table and one function |
@@ -160,6 +160,7 @@ The maths is in `shaders/lighting.hlsli`, written in the subset of HLSL that is 
 ### Lamps
 
 `SelectLamps` picks the lamps that matter each frame, with flicker; how many is in [Conventions](CONVENTIONS.md), Rendering.
+It chooses from two lists, each with its own scale: the fixed lamps of the town and the moving ones, today the torch at the traveller's hand (`town::TorchLamp`, B only, `[lighting] torch`; DESIGN 3.7).
 
 ### Style
 

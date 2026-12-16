@@ -1,6 +1,7 @@
 // Lamps.h - the lights of the town as the renderer wants them (render/Lights.h): the lamps of the harbour that the
-// model writes into the town file.
+// model writes into the town file, and the one that moves with the body: the torch of the traveller.
 // Fixed:    TownLamps once; the renderer keeps them (Models::SetStaticLamps) and every frame chooses the nearest ones.
+// Moving:   TorchLamp every frame (Models::SetMovingLamps).
 // Halos:    AddHalos gives a soft glowing sphere (scene::kMatHalo) for every lamp near the camera, to be drawn over the
 //           picture: a lit lamp is a light in the air as well as on the walls. A halo is weaker in A (the sun hides a
 //           lamp) than in B.
@@ -12,6 +13,7 @@
 
 #include "render/Lights.h"
 #include "render/StaticBatch.h"
+#include "scene/Camera.h" // Vec3
 #include "scene/SceneData.h"
 #include "scene/Town.h"
 
@@ -25,6 +27,12 @@ inline constexpr float kHaloReach = 80.0f; ///< UNITS: metres: a lamp farther th
 inline constexpr int kMaxHalos = 36;       ///< lamps that get halos in a frame (each in the moments it shines in)
 
 inline constexpr float kLampHalo = 2.4f; ///< UNITS: metres across: the glow round a lamp of the town
+
+// The torch of the traveller (docs/DESIGN.md 3.7): the light of the night, so it shines in B only. It is a point light
+// until the small beam is made (the renderer has point lights only).
+inline constexpr float kTorchRange = 9.0f;    ///< UNITS: metres the torch lights (its pool: [lighting] lamp_pool of it)
+inline constexpr float kTorchStrength = 6.0f; ///< its strength (a lamp at a door is 10: spec.py DOOR_LAMPS)
+inline constexpr float kTorchSrgb[3] = {1.0f, 0.92f, 0.80f}; ///< sRGB: a warm white
 
 namespace lamps_detail
 {
@@ -64,6 +72,25 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
         out.push_back(l);
     }
     return out;
+}
+
+/// The lamp that moves, into `out` (cleared first): the torch at `hand`. No flicker; no halo (the bulb is small and near
+/// the body).
+inline void TorchLamp(const Vec3& hand, std::vector<PointLight>& out)
+{
+    out.clear();
+    PointLight l;
+    l.pos[0] = hand.x;
+    l.pos[1] = hand.y;
+    l.pos[2] = hand.z;
+    l.range = kTorchRange;
+    for (int i = 0; i < 3; ++i)
+    {
+        l.color[i] = lamps_detail::Linear(kTorchSrgb[i]) * kTorchStrength;
+    }
+    l.layers = scene::kLayerB;
+    l.halo = 0.0f;
+    out.push_back(l);
 }
 
 /// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/atmosphere.hlsli
