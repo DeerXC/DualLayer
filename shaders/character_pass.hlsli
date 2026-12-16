@@ -3,12 +3,13 @@
 // by models.hlsl after the materials: it reads cbuffer Material (BaseColour, faceSphere), the frame, the shadow, the
 // lamps and the fog as every model does. The formulas are in character.hlsli (tested as C++ by tests/test_mtoon.cpp).
 // Slots:  b5 Joints (VS), b7 Toon (VS and PS: one material's MToon values, render/CharacterLook.h ToonConstants),
-//         t8 .. t12 its textures (t12 in the VS too), sampled with the colours' sampler s3. A missing texture is a white
-//         texel; the constants then say "none" (a matcap colour of 0, a normal scale of 0).
+//         t8 .. t12 its textures (t12 in the VS too) and t14 the tights' mask, sampled with the colours' sampler s3. A
+//         missing texture is a white texel; the constants then say "none" (a matcap colour of 0, a normal scale of 0,
+//         no tights).
 // Passes: the picture draws a part with VSSkinned and PSCharacter (an MToon material) or PSTextured (a plain one); then,
 //         for the parts the game outlines, VSOutline and PSOutline with the front faces culled (an inverted hull). The
 //         shadow pass draws VSSkinned alone, or with PSCutoutShadow for a cutout material, and no outline.
-// KEEP IN SYNC: cbuffer Toon with struct ToonConstants in src/render/CharacterLook.h (96 bytes); VSSkinnedIn with
+// KEEP IN SYNC: cbuffer Toon with struct ToonConstants in src/render/CharacterLook.h (144 bytes); VSSkinnedIn with
 //         struct SkinnedVertex in src/render/SkinModel.h and the skinned input layout in src/render/ModelsShaders.cpp.
 #include "character.hlsli"
 
@@ -29,6 +30,9 @@ cbuffer Toon : register(b7)
     float4 toonMatcap;   // rgb: the matcap colour (0: none); a: the rim's lighting mix (0: as it is, 1: times the light)
     float4 toonRim;      // rgb: the parametric rim colour; a: its Fresnel power
     float4 toonOutline;  // x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade
+    float4 toonTights;      // rgb: the tights' colour; a: 1 where the material has their mask (t14), 0 none
+    float4 toonTightsShape; // x: their opacity facing the eye; y: the edge power; z: the stretch; w: the shade's share
+    float4 toonTightsFibre; // x: the sheen; y: its power; z: the weave; w: threads to a unit of the texture
 };
 
 Texture2D toonShadeTexture : register(t8);     // sRGB: times toonShade
@@ -36,6 +40,7 @@ Texture2D toonNormalTexture : register(t9);    // linear: the normal in tangent 
 Texture2D toonEmissiveTexture : register(t10); // sRGB: times toonEmissive (VRoid paints the hair's highlight here)
 Texture2D toonMatcapTexture : register(t11);   // sRGB: a lit sphere, looked up by MatcapUv
 Texture2D toonOutlineTexture : register(t12);  // linear: its G times the outline's width (VRoid's outline width texture)
+Texture2D toonTightsTexture : register(t14);   // linear: the tights' mask (R where they are, G thinned by stretch)
 // The face's expressions this frame (render/CharacterFace.h SumMoves): one float4 a vertex of the model, xyz where its
 // expressions move it at rest, in model space (w unused); all 0 with no expression. Read by the vertex shaders.
 Buffer<float4> faceMoves : register(t13);
@@ -203,6 +208,26 @@ float3 CharacterDiffuse(CharacterLighting light, float3 base, float3 shade)
     return lerp(shade, base, light.shading) * light.light + base * (light.sky + light.lamps) + shade * light.lampsOnShade;
 }
 
+// The tights over the skin (6.7), where this material's mask says: the skin as lit (`skin`) and the tights lit as a
+// figure is, their colour and its shade through the same ramp, mixed by their opacity (by view, thinned by the
+// stretch, moved by the weave close up); their sheen on top along the threads. The threads run along the leg, the
+// texture's up (VRoid lays the legs upright in the body texture), taken from the surface's own tangent frame.
+float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting light, float3 skin)
+{
+    const float2 mask = toonTightsTexture.Sample(colourSampler, input.colourUv).rg;
+    const float3 colour = toonTights.rgb;
+    const float3 tights = CharacterDiffuse(light, colour, colour * toonTightsShape.w);
+    const float3 g = normalize(input.worldNormal);
+    const float3 t = normalize(input.worldTangent.xyz - g * dot(g, input.worldTangent.xyz));
+    const float3 along = cross(g, t) * input.worldTangent.w;
+    const float sheen = toonTightsFibre.x * TightsSheen(n, along, normalize(toLight), v, toonTightsFibre.y);
+    const float2 threads = fwidth(input.colourUv * toonTightsFibre.w); // threads to a pixel, across and along
+    const float opacity = TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.y,
+                                        toonTightsShape.z) *
+                          TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, max(threads.x, threads.y));
+    return lerp(skin, tights + light.light * (light.shading * sheen), saturate(mask.r * opacity));
+}
+
 float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
 {
     const float4 base = BaseColour(input.colourUv);
@@ -226,6 +251,10 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const float3 rim = toonMatcap.rgb * toonMatcapTexture.Sample(colourSampler, MatcapUv(n, v)).rgb +
                        MToonRim(saturate(dot(n, v)), toonRim.rgb, toonRim.a, toonOutline.x);
     shaded += rim * lerp(float3(1.0, 1.0, 1.0), falling, toonMatcap.a);
+    if (toonTights.a > 0.5)
+    {
+        shaded = CharacterTights(input, n, v, light, shaded);
+    }
     if (view == 4)
     {
         shaded = base.rgb * light.lamps + shade * light.lampsOnShade;
@@ -241,8 +270,15 @@ float4 PSOutline(CharacterOut input) : SV_Target
     const float3 n = normalize(input.worldNormal);
     const StyleParams style = Style();
     const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style);
-    const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
-    float3 ink = CharacterDiffuse(light, base.rgb, shade) * toonOutline.z;
+    float3 lit = base.rgb;
+    float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
+    if (toonTights.a > 0.5) // over the tights the line is of their colour (at the edge, where it is, they are closed)
+    {
+        const float r = toonTightsTexture.Sample(colourSampler, input.colourUv).r;
+        lit = lerp(lit, toonTights.rgb, r);
+        shade = lerp(shade, toonTights.rgb * toonTightsShape.w, r);
+    }
+    float3 ink = CharacterDiffuse(light, lit, shade) * toonOutline.z;
     // the debug views show the line as they show the figure: the shadow alone (3), the lamps alone (4)
     const int view = (int)(gradeParams.z + 0.5);
     if (view == 3)
@@ -251,7 +287,7 @@ float4 PSOutline(CharacterOut input) : SV_Target
     }
     if (view == 4)
     {
-        ink = (base.rgb * light.lamps + shade * light.lampsOnShade) * toonOutline.z;
+        ink = (lit * light.lamps + shade * light.lampsOnShade) * toonOutline.z;
     }
     return float4(ThroughAir(ink, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
 }

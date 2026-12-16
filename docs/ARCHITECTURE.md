@@ -362,6 +362,12 @@ The outline is drawn after each figure: the parts that `DrawsOutline` names are 
 The front faces are culled, so only the back of the larger copy shows round the figure (an inverted hull); its colour (`PSOutline`) is the lit colour under it times `outline_shade`.
 The blended eyes, brows and lashes get no line, and of the face's materials only the one with VRoid's width mask, which keeps the line to the jaw.
 
+The tights (DESIGN 6.7) are drawn by `CharacterTights` over the skin of a body whose material has their mask at t14; VRoid paints tights into the body texture, so the model the game draws has bare legs.
+The mask is made by `tools/skin/tights.py` from two exports of the body texture, the tights painted pure white and none: where they are, VRoid lays white over the skin by their opacity, so `white = bare + a (1 - bare)` gives `a` by least squares over the channels; R is where they are at all, G how much thinner than their thickest they are (the stretch, painted further by hand), and `cook.py --tights` puts it on the body's material (`..._Body_..._SKIN`).
+The skin is lit as skin and the tights as a figure is, their colour and its shade through the same ramp, mixed by an opacity that is `[tights] facing` where the leg faces the eye, thinned by the stretch, and closes to 1 toward the leg's edges as (1 - N.V) to `edge_power` (`TightsOpacity`).
+A sheen runs down the leg (`TightsSheen`): the threads, the texture's up, which VRoid lays along the leg, smear a highlight along them, so the leg shines as a polished cylinder does, in a line where the normal faces the half vector's part across the threads; a weave moves the opacity a little around itself close up and fades out once a thread is under 4 pixels, gone under 2, where it would only shimmer (`TightsWeave`, the footprint from `fwidth`).
+The outline over them takes their colour; the values are in `[tights]` and come back on F5 with `[character]`.
+
 The contact shadow (`ContactShade` in `PSMain`, `character_contact_*`, the feet sent as `contact` of cbuffer Frame) darkens the ground round the feet by one amount, as the occlusion map does, so what is left is the sky's colour.
 The shadow map is too coarse to show where a shoe meets the ground.
 In first person no figure is drawn and the radius is 0.
