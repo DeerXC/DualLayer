@@ -121,6 +121,34 @@ void TestBlink()
     CHECK(closed == 0.0f); // never, over ten seconds
 }
 
+/// The time of the first blink of a face made with `seed`: the first frame its blink shows.
+float FirstBlink(std::uint32_t seed)
+{
+    const dl::SkinModel model = Model();
+    dl::CharacterFace face(model, seed);
+    for (int i = 1; i < 60 * 10; ++i)
+    {
+        face.Advance(1.0f / 60.0f);
+        if (face.Weights()[kBlink] > 0.0f)
+        {
+            return static_cast<float>(i) / 60.0f;
+        }
+    }
+    return -1.0f;
+}
+
+void TestSeeds()
+{
+    // the two figures of the game (seeds 1 and 2) do not blink together the first time: their first blinks are
+    // further apart than a blink is long
+    const dl::BlinkTiming timing;
+    const float length = timing.closeSeconds + timing.holdSeconds + timing.openSeconds;
+    const float one = FirstBlink(1u);
+    const float two = FirstBlink(2u);
+    CHECK(one > 0.0f && two > 0.0f && std::fabs(one - two) > length);
+    CHECK(FirstBlink(0u) > 0.0f); // seed 0 still blinks (xorshift from 0 stays 0)
+}
+
 void TestByName()
 {
     const dl::SkinModel model = Model();
@@ -320,6 +348,7 @@ int main()
 {
     TestCurve();
     TestBlink();
+    TestSeeds();
     TestByName();
     TestRules();
     TestSum();

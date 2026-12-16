@@ -93,7 +93,7 @@ class CharacterFace
 
     /// The expressions of `model`, all at 0; `seed` picks the first wait before a blink (two characters made with
     /// different seeds do not blink together).
-    explicit CharacterFace(const SkinModel& model, std::uint32_t seed = 1u) : m_random(seed == 0u ? 1u : seed)
+    explicit CharacterFace(const SkinModel& model, std::uint32_t seed = 1u) : m_random(Scatter(seed))
     {
         m_expressions = &model.expressions;
         m_weights.assign(model.expressions.size(), 0.0f);
@@ -197,6 +197,14 @@ class CharacterFace
             }
         }
         return -1;
+    }
+
+    /// `seed` spread over all 32 bits (Knuth's multiplicative hash), never 0: xorshift from 1 and from 2 begins with
+    /// nearly the same numbers, so faces seeded 1 and 2 would blink together the first time.
+    static std::uint32_t Scatter(std::uint32_t seed)
+    {
+        const std::uint32_t spread = seed * 2654435761u;
+        return spread == 0u ? 1u : spread;
     }
 
     /// A wait between leastGap and mostGap seconds, from a small generator of the face's own (xorshift32), so a test
