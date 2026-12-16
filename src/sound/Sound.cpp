@@ -268,13 +268,14 @@ int RunSoundTest(const Config& config)
     }
     Volumes volumes = ReadVolumes(config);
     volumes.master = 0.0f; // silent: the graph runs all the same
+    const MixSettings mix = ReadMixSettings(config);
     sound.SetVolumes(volumes);
     sound.JumpToMoment(day::Moment::Noon);
     std::vector<std::uint64_t> most(list.Sounds().size(), 0);
     for (const SoundInfo& s : list.Sounds())
     {
         sound.Play(s.name);
-        sound.SetDistance(s.name, 0.0f, 1.0f, 2.0f);
+        sound.SetDistance(s.name, 0.0f, mix.pointInner, mix.pointOuter); // beside the listener: heard in full
     }
     // a second in steps of 20 ms; half-way the ambience starts toward the evening. A sound played once counts from 0
     // again when it ends, so the most it reached is kept
@@ -284,7 +285,7 @@ int RunSoundTest(const Config& config)
         {
             sound.ShowMoment(day::Moment::Evening);
         }
-        sound.Update(0.02f, 0.5f);
+        sound.Update(0.02f, mix.crossfadeSeconds);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
         for (std::size_t i = 0; i < most.size(); ++i)
         {

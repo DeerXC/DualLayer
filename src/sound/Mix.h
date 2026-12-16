@@ -48,6 +48,27 @@ inline Volumes ReadVolumes(const Config& config)
             read("effects", d.effects)};
 }
 
+/// The rest of [sound]: how long the ambience takes from one moment to the next, and where a point source is heard in
+/// full and where not at all, the same for every source until the map data gives each its own (DESIGN 10.8).
+struct MixSettings
+{
+    float crossfadeSeconds = 3.0f;
+    float pointInner = 3.0f;  ///< metres
+    float pointOuter = 40.0f; ///< metres
+};
+
+/// [sound]'s crossfade (0 .. 30 s) and reach (0 or more, the outer at least the inner); a key not written keeps the
+/// value of MixSettings.
+inline MixSettings ReadMixSettings(const Config& config)
+{
+    const MixSettings d;
+    MixSettings m;
+    m.crossfadeSeconds = std::clamp(config.GetFloat("sound", "crossfade_seconds", d.crossfadeSeconds), 0.0f, 30.0f);
+    m.pointInner = std::max(config.GetFloat("sound", "point_inner", d.pointInner), 0.0f);
+    m.pointOuter = std::max(config.GetFloat("sound", "point_outer", d.pointOuter), m.pointInner);
+    return m;
+}
+
 /// The ambience of the three moments, crossfaded (DESIGN 10.8: one loop a moment, crossfaded on a change of moment).
 /// Each moment has a level that runs toward 1 for the moment shown and toward 0 for the others, all the way in the
 /// fade's seconds; its gain is sin(level * pi / 2). In a fade from one moment to another the levels are 1 - t and t,
