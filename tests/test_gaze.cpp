@@ -4,7 +4,7 @@
 //       src/core/Config.cpp -o test_gaze
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only gaze
 // What is checked:
-//   1. the range map: an angle scaled to its output, held at its input's end, the sign kept, none without a range
+//   1. the range map: an angle scaled to its output, held at its input's end, the sign kept; an input of 0 all of it
 //   2. a target straight ahead: no turn; to the right: the right eye turns outward by its outer map, the left inward
 //      by its inner map; above and below by the vertical maps
 //   3. the head's frame: a turned head, or a model turned in the world, with the target ahead of it: no turn
@@ -112,7 +112,10 @@ void TestRangeMap()
     const dl::SkinRangeMap map{90.0f, 10.0f};
     CHECK(Near(dl::RangeMapped(45.0f, map), 5.0f) && Near(dl::RangeMapped(-45.0f, map), -5.0f));
     CHECK(Near(dl::RangeMapped(135.0f, map), 10.0f) && Near(dl::RangeMapped(-200.0f, map), -10.0f));
-    CHECK(dl::RangeMapped(30.0f, dl::SkinRangeMap{0.0f, 10.0f}) == 0.0f);
+    // an input of 0: all of the output for any angle but 0, as the spec's max(0.001, inputMax) gives
+    CHECK(Near(dl::RangeMapped(30.0f, dl::SkinRangeMap{0.0f, 10.0f}), 10.0f));
+    CHECK(Near(dl::RangeMapped(-30.0f, dl::SkinRangeMap{0.0f, 10.0f}), -10.0f));
+    CHECK(dl::RangeMapped(0.0f, dl::SkinRangeMap{0.0f, 10.0f}) == 0.0f);
 }
 
 void TestTurns(bool rolled)
