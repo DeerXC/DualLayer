@@ -223,7 +223,7 @@ void TestRules()
         CHECK(!t4.Exists(1) && !t4.Exists(2) && t4.Exists(0) && t4.Reachable(atLate, 0) == -1);
         CHECK(t4.Use(atLate, b4, 3, 0.35f, 0, m4, tr4) == TR::Nothing && !t4.IsRead(1));
         dl::scene::SceneObject o4[16] = {};
-        CHECK(t4.AddDraw(o4, 0, 16, tr4) == 3); // the gate (one box in two moments) and its handle: not the late thing
+        CHECK(t4.AddDraw(o4, 0, 16, tr4) == 2); // the gate (one box in two moments): not the late thing
         t4.ApplyTo(m4);
         Vec3 c{70.0f, 1.0f, 3.7f}; // 0.2 m from the face of the block
         CHECK(m4.PushOut(c, 0.3f, 0) == 0.0f); // the block of the late thing is not solid yet
@@ -256,23 +256,6 @@ void TestRules()
         dl::scene::SceneObject o5[8] = {};
         CHECK(t5.AddDraw(o5, 0, 8, traces) >= 4); // but they are drawn
     }
-    // a mark has no gold handle; a person who still wants his paper has none either
-    things.Reset(moments, traces);
-    n = things.AddDraw(drawn, 0, 64, traces);
-    int gold = 0;
-    for (int i = 0; i < n; ++i)
-    {
-        gold += drawn[i].layerMask == dl::scene::kLayerA && drawn[i].glow >= 1.0f ? 1 : 0;
-    }
-    CHECK(gold == 3); // the door, the paper and the knife
-    use(atPaper, 0);
-    n = things.AddDraw(drawn, 0, 64, traces);
-    gold = 0;
-    for (int i = 0; i < n; ++i)
-    {
-        gold += drawn[i].layerMask == dl::scene::kLayerA && drawn[i].glow >= 1.0f ? 1 : 0;
-    }
-    CHECK(gold == 3); // the door and the knife, and now the keeper: he has what he wants given
 }
 
 // ---- the town with its things

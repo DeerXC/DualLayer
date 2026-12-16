@@ -171,6 +171,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - One island: B's world, its static batch (674,493 triangles) and collision mesh, its own models and materials, and the map's two sheets deleted; the town file holds A's world in both moments (59.4 to 38.5 MB) and B is only a second light (2026-12-17, DESIGN 6.4, 12.1, ARCHITECTURE One island).
 - The night's torch: a point light at the traveller's hand, in B only, chosen with the lamps of the town as a moving group with its own scale (2026-12-17, DESIGN 3.7, `scene/Lamps.h` TorchLamp).
 - The map without fog: the whole island inked from the start; the seen cells, the overlooks' reveal (town file version 20) and the markers' posts of light deleted (2026-12-17, DESIGN 10.4, `scene/MapMarkers.h`).
+- Help without a compass: the embers, the H key with its beam and frame, and the gold handles deleted; `Guidance` keeps the goal and the time without progress for the notebook (2026-12-17, DESIGN 10.5, 10.9, `scene/Guidance.h`).
 
 ## m1-models (done, 2026-11-17)
 

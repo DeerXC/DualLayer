@@ -2,17 +2,16 @@
 // (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_firstminute.cpp -o test_firstminute
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only firstminute
-// Why: a player who does not press a help key must still know what the game asks (docs/DESIGN.md 2, principle 7; 10.6). The goal is the
+// Why: a player who does not ask for help must still know what the game asks (docs/DESIGN.md 2, principle 7; 10.6). The goal is the
 // dark lighthouse at the top of the island, in sight from the first frame, with the mast of the Alba outside the sea gate (T0). There
-// is no marker: nothing is "the next thing to do" (3.4); the embers help only after 30 s without
-// progress (10.9). What is checked:
+// is no marker: nothing is "the next thing to do" (3.4); help comes only when the player is stuck (10.9). What is checked:
 //   1. the rays: from the camera of the first frame, and from the eye, the shaft of the lighthouse and the mast of the wreck are seen
 //      (nothing of the town in the way)
 //   2. the first frame: the shaft of the lighthouse (inside the frame) and the mast (8 % in from its edge) are inside the picture for the lens of the game ([camera] fov_deg) on the screens
 //      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
-//   3. the help: the game opens in A, with no first voice in the town file (scene/TownTypes.h kFirstVoice); for the first 20 s the
-//      embers stand upright and calm; the goal is a mark to read that is there from the start (never an act, never the Alba's log,
-//      which comes after the gate); stuck for two minutes the embers lean toward it
+//   3. the help: the game opens in A, with no first voice in the town file (scene/TownTypes.h kFirstVoice); the goal of the help
+//      (scene/Guidance.h) is a mark to read that is there from the start (never an act, never the Alba's log, which comes after the
+//      gate); standing still, the time without progress grows
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -245,7 +244,7 @@ void TestFirstFrame()
     CHECK(outside == 0);
 }
 
-void TestCompass()
+void TestHelp()
 {
     const town::TownData& t = Town();
     CHECK(t.startLayer == 0); // the game opens in the past
@@ -254,23 +253,20 @@ void TestCompass()
     // as the game does at the start (app/TownSession.cpp): it hears the first voice, a mark the town file does not have
     CHECK(things.Hear(town::kFirstVoice) == -1 && things.Text().empty());
     town::Guidance g;
-    g.Init(t, town::GuidanceSettings{});
-    for (int i = 0; i < 60 * 20; ++i) // the first 20 s of standing still: the embers stand upright and calm
+    g.Init(t);
+    for (int i = 0; i < 60 * 20; ++i) // the first 20 s of standing still
     {
         g.Update(0.016f, t.spawn, things, true);
     }
-    const town::Flame calm = g.FlameFrom(t.spawn);
-    CHECK(calm.on && calm.tilt < 0.02f && calm.sparks < 0.02f);
     // the goal is a mark to read, one that is there from the start (the Alba's log is not): a place to read, never an act
     const int goal = g.Goal();
     CHECK(goal >= 0 && t.things[static_cast<std::size_t>(goal)].verb == town::Verb::Read && things.Exists(static_cast<std::size_t>(goal)) &&
           t.things[static_cast<std::size_t>(goal)].name != "alba's log");
-    for (int i = 0; i < 60 * 100; ++i) // two minutes in all: stuck, so the embers lean toward it, as far as they go
+    for (int i = 0; i < 60 * 100; ++i) // two minutes in all: stuck
     {
         g.Update(0.016f, t.spawn, things, true);
     }
-    const town::Flame stuck = g.FlameFrom(t.spawn);
-    CHECK(stuck.tilt > 0.6f && stuck.sparks > 0.9f);
+    CHECK(g.Goal() == goal && g.IdleSeconds() > 110.0f);
 }
 
 } // namespace
@@ -279,7 +275,7 @@ int main()
 {
     TestRays();
     TestFirstFrame();
-    TestCompass();
+    TestHelp();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

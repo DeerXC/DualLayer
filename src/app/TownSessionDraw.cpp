@@ -32,8 +32,8 @@ constexpr float kMapOfferSeconds =
 
 void TownSession::BuildDrawTable(const Frame& frame)
 {
-    // what is drawn one by one: the town is in the static batch; here the sea, the things, the ring of a return, the
-    // guidance and the avatar
+    // what is drawn one by one: the town is in the static batch; here the sea, the things, the big things, the ring of
+    // a return and the halos
     scene::SceneObject* table = m_drawTable.data();
     int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
     const Vec3 cameraAt = m_camera.Position();
@@ -48,12 +48,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const bool found = m_moments.FloorAt(at.x, at.z, at.y + 1.0f, -40.0f, m_gpu.models.CollisionLayer(), groundY);
         m_gpu.models.SetCameraClearance(RainClearance(at.y, found, groundY, m_town.sea)); // over the floor, or the sea
     }
-    // the hand: a fixed place ahead of the right shoulder, where the beam of H starts and the torch shines from
-    const float sy = std::sin(m_avatarYaw);
-    const float cy = std::cos(m_avatarYaw);
     const Vec3 feet = m_player.Feet();
-    const Vec3 hand{feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
-    drawn = m_guidance.AddDraw(table, drawn, kDrawCapacity, m_clock, hand);
     bool skinShown = false; // the cooked traveller is seen (third person)
     if (frame.orbit)
     {
@@ -88,13 +83,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
             };
             m_gpu.AnimatePlayerSkin(motion);
         }
-        if (m_boom >= 0.85f && m_gpu.playerSkinIndex >= 0)
-        {
-            // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below); here only the flame of the
-            // guidance, over its hand
-            skinShown = true;
-            drawn = town::AddFlame(table, drawn, kDrawCapacity, hand, m_guidance.FlameFrom(feet), m_clock);
-        }
+        // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below)
+        skinShown = m_boom >= 0.85f && m_gpu.playerSkinIndex >= 0;
     }
     else
     {
@@ -104,7 +94,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     // the light: the torch at the hand goes to the renderer (docs/DESIGN.md 3.7), and a soft glow is drawn round every
-    // lamp near
+    // lamp near. The hand is a fixed place ahead of the right shoulder.
+    const float sy = std::sin(m_avatarYaw);
+    const float cy = std::cos(m_avatarYaw);
+    const Vec3 hand{feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
     town::TorchLamp(hand, m_movingLamps);
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();

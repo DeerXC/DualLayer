@@ -68,17 +68,4 @@ void ApplyPlayerConfig(const Config& config, Player& player)
     player.SetSettings(settings);
 }
 
-town::GuidanceSettings ReadGuidanceSettings(const Config& config)
-{
-    town::GuidanceSettings settings; // the defaults live in scene/Guidance.h
-    settings.enabled = config.GetBool("guidance", "enabled", settings.enabled);
-    settings.leanDegrees = config.GetFloat("guidance", "lean_degrees", settings.leanDegrees);
-    settings.leanIdleDegrees = config.GetFloat("guidance", "lean_idle_degrees", settings.leanIdleDegrees);
-    settings.idleSeconds = config.GetFloat("guidance", "idle_seconds", settings.idleSeconds);
-    settings.sweepSeconds = config.GetFloat("guidance", "sweep_seconds", settings.sweepSeconds);
-    settings.ghostAfterSeconds = config.GetFloat("guidance", "ghost_after_seconds", settings.ghostAfterSeconds);
-    settings.ghostSeconds = config.GetFloat("guidance", "ghost_seconds", settings.ghostSeconds);
-    return settings;
-}
-
 } // namespace dl

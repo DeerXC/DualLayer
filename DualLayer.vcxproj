@@ -181,7 +181,6 @@
     <ClInclude Include="src\render\Culling.h" />
     <ClInclude Include="src\render\StaticBatch.h" />
     <ClInclude Include="src\scene\EyeFollow.h" />
-    <ClInclude Include="src\scene\Flame.h" />
     <ClInclude Include="src\scene\Guidance.h" />
     <ClInclude Include="src\scene\Lamps.h" />
     <ClInclude Include="src\scene\MapMarkers.h" />

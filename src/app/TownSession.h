@@ -1,22 +1,19 @@
 // TownSession.h - the town, walked: one session from the first frame to the close of the window.
 // Frame:    PumpMessages > (lost device: Recover) > (F5: reload the config and the shaders) > (resize) > mouse and keys > the map (M) >
-//           the camera > the body (walk, use, water, fall, return) > the guidance > the objects of the frame > render [GPU event "Frame" > "Opaque.Models" > "Overlay"] >
+//           the camera > the body (walk, use, water, fall, return) > the objects of the frame > render [GPU event "Frame" > "Opaque.Models" > "Overlay"] >
 //           Present > the title bar
 // Owns:     the solid of the town (scene/TriMesh.h), the walking body, the things that change and their traces,
-//           the guidance, the markers left on the map, and the state of the camera
-//           and of the avatar.
+//           the markers left on the map, and the state of the camera and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc gives it back, a second Esc quits),
 //           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space jumps (one height, and no climb), E opens a thing of the past
-//           or carries a big thing, H asks for more help (docs/DESIGN.md 10.9), L looks at the
-//           light in parts (everything, no shadows, no lamps, only the shadow of the sun, only the lamps, plain:
-//           docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
+//           or carries a big thing, L looks at the light in parts (everything, no shadows, no lamps, only the shadow
+//           of the sun, only the lamps, plain: docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
 //           level of detail, Q / E down / up (flying). F9 (only with [debug] device_reset_key = 1) throws the GPU
 //           objects away and builds them again: the test of the recovery.
 // Map:      M opens the plan of the island over the frozen game; the mouse is free; E puts a marker where the pointer
-//           is (or takes the one there away), M or Esc closes it. Time stands still while it is open (the guidance
-//           clock too).
+//           is (or takes the one there away), M or Esc closes it. Time stands still while it is open.
 // Camera:   third person by default ([player] third_person): the camera orbits behind the body and is pulled in by the
 //           walls (town::CameraClearDistance); pulled in, it swings up and widens its lens (scene/FollowCamera.h). It does not follow a jump exactly: the eye lags while the body rises and
 //           falls (scene/EyeFollow.h), so that a jump has height in the picture. A landing lowers the eye for a moment
@@ -44,7 +41,6 @@
 #include "scene/FramedShot.h"
 #include "scene/Carry.h"
 #include "scene/EyeFollow.h"
-#include "scene/Guidance.h"
 #include "scene/MapMarkers.h"
 #include "scene/Moments.h"
 #include "scene/Notebook.h"
@@ -149,7 +145,6 @@ class TownSession
     void ReturnFromFall(const Frame& frame);
     void PlaceEye(const Frame& frame);
     void PushFlyingCamera(const Frame& frame);
-    void UpdateGuidance(const Frame& frame);
     void BuildDrawTable(const Frame& frame);
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
@@ -177,7 +172,6 @@ class TownSession
     town::Carry m_carry;     ///< the big things: carried in A, put on slots, aged by the ledger in B (scene/Carry.h)
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
     town::Traces m_traces;
-    town::Guidance m_guidance;
     town::MapMarkers m_markers;
     town::Notebook m_notebook; ///< what has been found, under the question it belongs to (scene/Notebook.h)
     std::vector<PointLight>
@@ -208,9 +202,7 @@ class TownSession
 
     // ---- the clocks
     int m_lightView = 0; ///< what the picture shows of the light: 0 everything .. 4 only the lamps, 5 plain (key L)
-    float m_walkSeconds =
-        0.0f;             ///< UNITS: seconds the body has walked (the prompt of M is offered after a while)
-    float m_clock = 0.0f; ///< UNITS: seconds since the start, without the time the map was open
+    float m_walkSeconds = 0.0f; ///< UNITS: seconds the body has walked (the prompt of M is offered after a while)
 
     // ---- the words and the notebook
     std::string m_words;      ///< the last line read or heard (a mark, a person, a thing taken or given)
@@ -263,7 +255,6 @@ class TownSession
     bool m_stroll = false; ///< Ctrl turned the walk on: the body walks at strollSpeed instead of jogging
     bool m_resetDown = false;
     bool m_useDown = false;
-    bool m_hintDown = false;
     bool m_lightDown = false;
     bool m_mapDown = false;
     bool m_bookDown = false;
