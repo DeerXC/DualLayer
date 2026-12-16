@@ -60,8 +60,9 @@ class CharacterGaze
         return m_ready;
     }
 
-    /// Turns the eyes in `turns` (as SkinMatrices takes them) toward `target` (world) for the model placed at
-    /// `world`; with no target (nullptr) they keep the pose's turns. The angles are kept for Angles.
+    /// Sets the eyes' turns in `turns` (as SkinMatrices takes them) toward `target` (world) for the model placed at
+    /// `world`, in place of the pose's; with no target (nullptr) they keep the pose's turns. A target behind the head
+    /// brings them back ahead (behindFrom, behindTo). The angles are kept for Angles.
     void Apply(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, const float* target)
     {
         m_angles = GazeAngles{};
@@ -86,9 +87,13 @@ class CharacterGaze
         const float kDegrees = 57.2957795f;
         m_angles.yaw = std::atan2(d[0], d[2]) * kDegrees;
         m_angles.pitch = std::atan2(d[1], std::sqrt(d[0] * d[0] + d[2] * d[2])) * kDegrees;
+        // a target behind the head cannot be seen: past behindFrom degrees to either side the eyes come back ahead,
+        // all the way at behindTo, so they do not swing from one side to the other as the target passes behind
+        const float seen = std::clamp((behindTo - std::fabs(m_angles.yaw)) / (behindTo - behindFrom), 0.0f, 1.0f);
         // the range maps: toward the right the right eye turns away from the nose (outer), the left toward it (inner)
         const SkinLookAt& look = model.lookAt;
-        const float pitch = RangeMapped(m_angles.pitch, m_angles.pitch >= 0.0f ? look.verticalUp : look.verticalDown);
+        const float pitch =
+            seen * RangeMapped(m_angles.pitch, m_angles.pitch >= 0.0f ? look.verticalUp : look.verticalDown);
         for (int side = 0; side < 2; ++side) // 0 the left eye, 1 the right
         {
             if (m_eyes[side] < 0)
@@ -96,19 +101,22 @@ class CharacterGaze
                 continue;
             }
             const bool outward = (side == 1) == (m_angles.yaw >= 0.0f);
-            const float yaw = RangeMapped(m_angles.yaw, outward ? look.horizontalOuter : look.horizontalInner);
+            const float yaw = seen * RangeMapped(m_angles.yaw, outward ? look.horizontalOuter : look.horizontalInner);
             // round the model's axes as they are in the eye at rest (so the eye turns within the head): a turn round
             // +Y takes +Z toward +X (right), a turn round +X takes +Z down, hence the pitch's minus
             const float up[3] = {0.0f, 1.0f, 0.0f};
             const float across[3] = {1.0f, 0.0f, 0.0f};
             const Affine gaze = Compose(TurnInModelSpace(model, m_eyes[side], across, -pitch / kDegrees),
                                         TurnInModelSpace(model, m_eyes[side], up, yaw / kDegrees));
-            Affine& eye = turns[static_cast<std::size_t>(m_eyes[side])];
-            eye = Compose(gaze, eye);
+            // VRM: the look-at sets the eye's turn, in place of any the clip gave it
+            turns[static_cast<std::size_t>(m_eyes[side])] = gaze;
         }
     }
 
-    /// The angles to the target of the last Apply (0 with no target).
+    float behindFrom = 90.0f; ///< UNITS: degrees to the side past which the eyes come back ahead (Apply)
+    float behindTo = 120.0f;  ///< UNITS: degrees to the side where they are back ahead
+
+    /// The angles to the target of the last Apply (0 with no target), before the range maps.
     GazeAngles Angles() const
     {
         return m_angles;
