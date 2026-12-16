@@ -25,12 +25,11 @@ WinMain > RunApp
          1. pump messages; recover a lost device; F5 reloads the config and the shaders and applies the themes
             again; resize
          2. mouse and keys; MapKeys, BookKeys
-         3. SwitchMoment     Tab, through the LayerGuard (refused into something solid or water, in the air, while
-                             carrying, or with the lantern left behind); PlayEnding; UpdateCamera
-         4. MoveBody         Player::Update against the solid of the moment and the lantern's circle; E; falls and water
+         3. PlayEnding       the framed shot of the first ending; UpdateCamera
+         4. MoveBody         Player::Update against the solid of the moment; E; falls and water
          5. UpdateGuidance   the embers' goal; what the map has seen
             (3 to 5 are skipped while the map or the notebook is open)
-         6. BuildDrawTable   the sea, the lantern, the things, the big things, the return ring, the markers, the embers
+         6. BuildDrawTable   the sea, the things, the big things, the return ring, the markers, the embers
                              and the halos; PlacePlayerSkin places the traveller for the skinned pass
          7. Render           shadow map, the picture of one moment or the ripple between two, halos, rain (all into
                              the float picture), bloom and the grade onto the screen, overlay
@@ -61,18 +60,17 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `app/Gpu` | every GPU object, made and lost together |
 | `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of each moment |
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
-| `scene/Moments.h` | the solid of both moments combined with the lantern's circle |
+| `scene/Moments.h` | the solid of both moments, each with the things and the big things as they stand, and the marked grips |
 | `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up, clamber, grip |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low on the screen because the orbit centre is lifted over it, and the lens keeps its centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
-| `scene/Lamps.h` | the lamps of the town and the lantern as the renderer wants them; their halos |
+| `scene/Lamps.h` | the lamps of the town as the renderer wants them; their halos |
 | `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read; a thing there only after another is opened or while a big thing stands in B |
-| `scene/Lantern.h` | the circle of A that the lantern keeps in B |
 | `scene/Carry.h` | big things carried in both hands and put on slots; what stands on a slot in B, by the ledger (a seed that grew: its tree) |
 | `scene/Ledger.h` | what twelve years do, as a table and one function |
 | `scene/Notebook.h` | the pages of the questions and the lines read |
 | `scene/Guidance.h`, `Flame.h` | the embers and H |
-| `scene/LayerGuard.h`, `Prompts.h` | refusing a switch; the one key prompt |
+| `scene/Prompts.h` | the one key prompt |
 | `scene/Words.h`, `core/Text.h` | the fixed words of the screen; every line said at draw time in the language of `[text] language` (Japanese by default, from `data/text_ja.tsv`; `en` shows English) |
 | `render/Models`, `Models*.cpp`, `StateGuard` | the draw passes: one class, one file per pass; every state they change is put back by `StateGuard` |
 | `render/Material`, `TextureCache`, `TextureKey.h` | a material (base colour texture and factor, cutout, two sides) read from an ini section; colour textures read once each |
@@ -88,7 +86,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/StaticBatch.h`, `MeshData`, `GroundMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground |
 | `render/Image`, `ByteReader.h`, `OverlayBatch.h` | a picture read through WIC; the values of a cooked file; the overlay's triangles |
 | `scene/Camera`, `EyeFollow.h`, `TownPlayer.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls |
-| `scene/SceneData.h`, `TownEffects.h`, `LanternModel.h`, `MapMemory.h` | an object drawn one by one; the sea and the return ring; the lantern's model; what the map has seen and its markers |
+| `scene/SceneData.h`, `TownEffects.h`, `MapMemory.h` | an object drawn one by one; the sea and the return ring; what the map has seen and its markers |
 
 ## The two moments
 
@@ -97,18 +95,13 @@ Every polygon carries a moment mask, and each moment has its own static vertex b
 ### Squares of the batch
 
 The batch's triangles are sorted into squares of the ground (`SortIntoCells`, `[render] batch_cell`, 16 m), each with its range of indices and its box.
-A pass draws only the squares it can see (`render/Culling.h`): the camera's six planes, the shadow box's four sides (its raster does not clip depth), the lantern's sphere for the A drawn inside it in B.
+A pass draws only the squares it can see (`render/Culling.h`): the camera's six planes, the shadow box's four sides (its raster does not clip depth).
 The picture draws them nearest first, so the depth test skips most hidden pixels; squares that follow each other in the buffer are one call.
 `test_town` proves on the real town that no triangle of a culled square can be seen from the views of `tools/perf.ps1`.
 
-### The lantern's circle
-
-Set down in A, the lantern keeps a sphere of A (3.5 m) in B.
-For collision, `Moments::PushOut` in B uses a triangle of A when its nearest point lies inside the sphere and a triangle of B when outside.
-For drawing, B is drawn without the inside of the sphere, then A inside it (`LanternClip` in `shaders/models.hlsl`).
-
 ### The switch
 
+The game opens in A and stays there; the switch runs only in the developer views of [Build](BUILD.md): `--layer B` (a ripple from A at the start) and the switch held part open (S) of `--shots` and `--perf`.
 `LayerRipple` times it.
 During a ripple both moments are drawn into two off-screen pictures with their own depth, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring.
 Before each picture a mask (`MaskPS`) puts the near plane into its depth where that picture is not seen, past a margin for the ring's soft edge and bend.
@@ -222,7 +215,7 @@ Pure functions, run as C++ by `test_style.cpp`.
 
 `shaders/post.hlsl`, `render/ModelsPost.cpp` and `render/Grade.h` grade the picture onto the screen.
 Every pass above draws into one float picture (`R16G16B16A16_FLOAT`, the two pictures of the ripple too) with its light as it is, a lamp several times 1; nothing is graded on the way.
-Alpha holds the moment whose grade a pixel takes (`gradeMoment` of cbuffer Frame: 0 A, 1 B), kept by every blended pass (the water, halos and rain leave alpha alone), because the lantern's circle draws A inside B and the ripple shows both.
+Alpha holds the moment whose grade a pixel takes (`gradeMoment` of cbuffer Frame: 0 A, 1 B), kept by every blended pass (the water, halos and rain leave alpha alone), because the ripple shows both.
 One full-screen triangle then grades each pixel: the exposure, the style's contrast, saturation, highlight-to-grey and vignette (`StyleGrade`), the soft shoulder, and an ordered dither against bands on eight bits.
 At the ripple's soft edge the two grades are mixed by alpha.
 Why: in eight bits a lamp and a sunlit wall are both near 1, so a bloom could not tell them apart; the halos, added before the shoulder, also keep their hue.
@@ -250,7 +243,7 @@ The pass binds the picture without its depth buffer and reads that depth at t4: 
 For the ray of a pixel it sums the light the air scatters from the lamp, 1 / (core^2 + r^2), from the eye to the surface.
 The sum has a closed form (an arctangent), scaled so a ray straight through the lamp with nothing behind it gives 1; the core is added to the distance so the lamp's own glass does not hide its heart.
 A post or a body in front of a lamp ends the sum before it reaches the lamp, so the glow is never drawn over it; the glow fades to 0 at the sphere's rim.
-The lantern's flicker (`kLanternFlicker` at `kLanternFlickerRate`, `scene/LanternModel.h`) moves its glass, its light and its halo together.
+A lamp that flickers moves its light and its halo together (`LampFlicker`).
 
 ### GPU time
 
@@ -373,7 +366,7 @@ Then each leg (thigh, shin) is solved as two bones by the law of cosines (`Solve
 The knee stays in the plane the clip bent it in; a straight leg bends forward.
 The thigh and shin are turned onto the new knee and ankle (`TurnFromTo`, said back in each joint's own axes through `turn = global (localBind global(parent))^-1`), the foot keeping its turn in the model.
 Its weight fades with the states (off in the air and a clamber); over `ik_swing_speed` only the planted foot is moved (the author's choice).
-The grip of the lantern is read from the final pose.
+The grip of the right hand is read from the final pose.
 
 ### The test figure
 
@@ -388,7 +381,7 @@ The model and its clips are never committed (the VRoid file is the author's), so
 `Gpu::Init` works out its base pose and the grip of its right hand (`rightMiddleProximal`).
 Every frame `AnimatePlayerSkin` poses it and moves the grip with the hand, and `PlacePlayerSkin` sets its world matrix from the feet and heading of the body (yaw 0 faces +Z).
 Its height is the cooked one (the eyes at 1.55 m, the body's eye height, so nothing is scaled).
-The lantern hangs from the grip, swaying and trailing back with the speed; the beam of H starts ahead of the right shoulder.
+The beam of H and the embers of the guidance start ahead of the right shoulder.
 
 ## Device recovery
 
@@ -480,4 +473,4 @@ It plays in stages (nothing done, each act done) with two bodies, the intended o
 
 - Every GPU object is named and every pass is a `GpuEvent` (RenderDoc, PIX).
 - Debug builds use the D3D11 and DXGI debug layers and report leaks at exit; under a debugger they break on an error.
-- `logs/dual.log` records the town loaded, things used, refused switches and falls.
+- `logs/dual.log` records the town loaded, things used and falls.

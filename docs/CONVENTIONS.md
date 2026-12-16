@@ -31,7 +31,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Light | a lamp's colour times its strength (1 is the sun's light on a wall); falloff is inverse square times `saturate(1 - (d/r)^4)^2`; at most 32 lamps per moment | `lighting.hlsli`, `Lights.h` |
 | Shadow map | 2048², an orthographic box of radius 60 m ahead of the camera, snapped to texels; 3 x 3 comparison taps, depth bias and normal offset | `ShadowMath.h`, `[lighting] shadow_radius` (`LightingSettings.h`) |
 | Soft shoulder | exposure, then `SoftShoulder` (`[lighting] knee`) bends colours above 1 toward 1 and keeps their hue, so the sRGB view never clips; applied in the last pass | `lighting.hlsli`, `post.hlsl` |
-| Glow | `SceneObject::glow` adds albedo × glow: 0 ordinary, about 0.3 traces, about 1 lamps and the lantern | `models.hlsl` |
+| Glow | `SceneObject::glow` adds albedo × glow: 0 ordinary, about 0.3 traces, about 1 lamps | `models.hlsl` |
 | Material codes | `checker`: -1 the ground (its colour from the map of its kinds), 0 plain, 1 unused (kept so the codes after it do not move), 2 still water, 3 running water, 4 sea, 5 wet band, 6 foam, 7 halo. 2 to 6 are drawn in the water pass, where glow means opacity | `scene/SceneData.h` |
 | Far plane | 300 m; the sea is sized by `town::kViewDistance`, which must not be smaller | `kFarPlane` in `render/Planes.h`, `static_assert` in `TownSession.cpp` |
 | Overlay | screen pixels, (0, 0) top left, +y down; sRGB colours with alpha; drawn last, no depth | `OverlayBatch.h` |
@@ -46,7 +46,6 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide | `Player::kGroundFacing` |
 | Stairs | a step up to 0.45 m is walked; a stair is stood on as the ramp under its noses | `[player] step_height` |
 | Solids | a solid exists only in its moment; during a ripple the opening moment counts | `scene/Moments.h` |
-| Switch guard | a switch that would put the body inside a solid or under water is refused, and the body stays where it is | `scene/LayerGuard.h` |
 | Water | never solid; feet under it sink the body briefly, then return it | `TownData::Submerged` |
 | Return | a fall, water or R returns to the last place the body stood still, standing in both moments | `TownSession::ReturnFromFall` |
 
