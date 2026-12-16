@@ -89,6 +89,11 @@ void TestRows()
         Row("intro", "one", "", "lock"),                           // a beat that is no number
         Row("intro", "0", "time:soon", "lock"),                    // no seconds
         Row("intro", "0", "time:-1", "lock"),                      // seconds under 0
+        Row("intro", "0", "time:inf", "lock"),                     // seconds without end
+        Row("intro", "0", "time:0x2", "lock"),                     // seconds in hex
+        Row("intro", "0", "time: 2", "lock"),                      // a space before the seconds
+        Row("intro", "0", "time:1.2.3", "lock"),                   // two points
+        Row("intro", "0", "time:.", "lock"),                       // a point alone
         Row("intro", "0", "place:the stage", "lock"),              // a place that is no name
         Row("intro", "0", "key:jump", "lock"),                     // no such key
         Row("intro", "0", "later", "lock"),                        // no such wait

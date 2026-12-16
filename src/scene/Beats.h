@@ -197,16 +197,34 @@ class Beats
         list.push_back(name);
     }
 
-    /// `text` as a number of seconds, 0 or more, into `out`; false for anything else ("", "2s", "-1").
+    /// `text` as a number of seconds into `out`: digits with at most one point ("2", "0.5"); false for anything else
+    /// ("", "2s", "-1", ".", " 2", "inf", "0x2", "1e3"). strtof alone would take the last four, and "inf" would wait
+    /// for ever.
     static bool ParseSeconds(const std::string& text, float& out)
     {
-        if (text.empty())
+        int digits = 0;
+        int points = 0;
+        for (char c : text)
+        {
+            if (c >= '0' && c <= '9')
+            {
+                ++digits;
+            }
+            else if (c == '.')
+            {
+                ++points;
+            }
+            else
+            {
+                return false;
+            }
+        }
+        if (digits == 0 || points > 1)
         {
             return false;
         }
-        char* end = nullptr;
-        out = std::strtof(text.c_str(), &end);
-        return end == text.c_str() + text.size() && out >= 0.0f;
+        out = std::strtof(text.c_str(), nullptr);
+        return true;
     }
 
     /// Whether `text` is a time of day as a card shows it: H:MM or HH:MM.
