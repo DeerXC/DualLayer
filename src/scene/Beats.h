@@ -69,7 +69,8 @@ struct Step
 {
     int beat = 0;
     Wait wait = Wait::None;
-    float seconds = 0.0f;     ///< Wait::Time: how long; Act::FadeOut, FadeIn: how long the fade takes
+    float seconds = 0.0f;     ///< Wait::Time: how long
+    float fade = 0.0f;        ///< Act::FadeOut, FadeIn: how long the fade takes
     std::string waitName;     ///< Wait::Place: the place; Wait::Key: the key
     Act act = Act::Line;
     std::string arg;          ///< the card's time, the shot, THING=STATE, the sound (as written)
@@ -319,7 +320,7 @@ class Beats
         case Act::FadeOut:
         case Act::FadeIn:
             why = "a fade is its seconds in arg, and nothing else";
-            return ParseSeconds(step.arg, step.seconds) && noSpeaker && noLine;
+            return ParseSeconds(step.arg, step.fade) && noSpeaker && noLine;
         case Act::Shot:
         case Act::Sound:
             why = "a shot or a sound is a name in arg, and nothing else";
