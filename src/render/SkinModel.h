@@ -151,7 +151,7 @@ struct SkinSpringJoint
     float hitRadius = 0.0f;          ///< metres: the tail is a sphere this big against the colliders
     float stiffness = 1.0f;          ///< metres a second (for a bone of 1 m): how fast it returns to its rest
     float gravityPower = 0.0f;       ///< metres a second
-    float gravityDir[3] = {0, -1, 0}; ///< model space, unit
+    float gravityDir[3] = {0, -1, 0}; ///< the world's axes (it does not turn with the figure), unit
     float drag = 0.5f;               ///< 0 .. 1: how much of last frame's motion is lost
 };
 

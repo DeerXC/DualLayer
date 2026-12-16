@@ -3,7 +3,9 @@
 #include "render/SpringBones.h"
 
 #include <algorithm>
+#include <climits>
 #include <cmath>
+#include <numeric>
 
 namespace dl
 {
@@ -143,19 +145,33 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     turns.resize(model.joints.size()); // a missing turn is the identity, as SkinMatrices reads it
     dt = std::clamp(dt, 0.0f, 1.0f / 30.0f);
 
-    // every joint in the world for the pose as animated; a spring joint's own entry is made again below, from its
-    // parent's, before any child of it is read
-    std::vector<Affine> global = PoseGlobals(model, turns);
-    for (Affine& g : global)
+    // every joint in the world for the pose as animated, and later as swung so far; within a chain a spring joint's
+    // own entry is made again below, from its parent's, before any child of it is read
+    std::vector<Affine> global;
+    const auto inWorld = [&]()
     {
-        g = Compose(g, world);
-    }
+        global = PoseGlobals(model, turns);
+        for (Affine& g : global)
+        {
+            g = Compose(g, world);
+        }
+    };
+    inWorld();
 
+    // the tails of each chain start at first[s]; the chains are swung parents first (by their first joint: the reader
+    // keeps a parent before its children), so a chain that hangs from another's joint reads it swung
+    std::vector<std::size_t> first(model.springs.size());
     std::size_t count = 0;
-    for (const SkinSpring& spring : model.springs)
+    for (std::size_t s = 0; s < model.springs.size(); ++s)
     {
-        count += spring.joints.size();
+        first[s] = count;
+        count += model.springs[s].joints.size();
     }
+    std::vector<std::size_t> order(model.springs.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    const auto top = [&model](std::size_t s)
+    { return model.springs[s].joints.empty() ? INT_MAX : model.springs[s].joints[0].joint; };
+    std::stable_sort(order.begin(), order.end(), [&top](std::size_t a, std::size_t b) { return top(a) < top(b); });
     const V3 place = Place(world);
     const bool jumped = Length(place - Of(m_lastPlace)) > teleportMetres;
     const bool fresh = m_tails.size() != count || jumped;
@@ -167,9 +183,17 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     m_lastPlace[1] = place.y;
     m_lastPlace[2] = place.z;
 
-    std::size_t at = 0;
-    for (const SkinSpring& spring : model.springs)
+    // dt 0 (the game stands still: a map open): no step, so the hair stands still too
+    const bool step = dt > 0.0f;
+    bool broken = false;
+    for (std::size_t n = 0; n < order.size(); ++n)
     {
+        const SkinSpring& spring = model.springs[order[n]];
+        if (n > 0)
+        {
+            inWorld(); // the chains before this one swung: their children moved with them
+        }
+        std::size_t at = first[order[n]];
         for (const SkinSpringJoint& sj : spring.joints)
         {
             Tail& tail = m_tails[at++];
@@ -194,9 +218,13 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
             }
             const V3 now = Of(tail.now);
             const V3 restDirection = (restTail - head) * (1.0f / length);
-            // the formula of VRM 1.0 (SpringBones.h): inertia, stiffness, gravity
-            V3 next = now + (now - Of(tail.before)) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
-                      restDirection * (sj.stiffness * dt) + Of(sj.gravityDir) * (sj.gravityPower * dt);
+            // the formula of VRM 1.0 (SpringBones.h): inertia, stiffness, gravity (its direction in the world's axes)
+            V3 next = now;
+            if (step)
+            {
+                next = now + (now - Of(tail.before)) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
+                       restDirection * (sj.stiffness * dt) + Of(sj.gravityDir) * (sj.gravityPower * dt);
+            }
             next = head + WithLength(next - head, length);
             // out of the colliders: the tail's sphere (hitRadius) never inside a sphere or a capsule. A capsule is
             // the ball round the nearest point of its axis; pushed out of that ball, the tail can still be inside the
@@ -223,9 +251,17 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                     }
                 }
             }
-            tail.before[0] = tail.now[0];
-            tail.before[1] = tail.now[1];
-            tail.before[2] = tail.now[2];
+            if (!std::isfinite(next.x) || !std::isfinite(next.y) || !std::isfinite(next.z))
+            {
+                broken = true; // a pose or a place not a number: this joint keeps its turn, and all start again
+                continue;
+            }
+            if (step)
+            {
+                tail.before[0] = tail.now[0];
+                tail.before[1] = tail.now[1];
+                tail.before[2] = tail.now[2];
+            }
             tail.now[0] = next.x;
             tail.now[1] = next.y;
             tail.now[2] = next.z;
@@ -239,6 +275,10 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
             turns[j] = Compose(turned, Inverse(rest));
             global[j] = turned;
         }
+    }
+    if (broken)
+    {
+        m_tails.clear(); // the next frame sets every tail at rest: a tail that is not a number would never recover
     }
 }
 

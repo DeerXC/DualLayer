@@ -27,8 +27,10 @@ class SpringBones
   public:
     /// The joints' turns of this frame (`turns`, as SkinMatrices takes them) with the springs' joints turned where
     /// their bones swing. `world`: the model's place in the world this frame (its rotation round Y and its feet).
-    /// `dt`: seconds since the last frame; held to 0 .. 1/30, so a long frame does not throw the tails away. The first
-    /// call, a model of another size or a jump of more than teleportMetres sets the tails at rest.
+    /// `dt`: seconds since the last frame; held to 0 .. 1/30, so a long frame does not throw the tails away, and at 0
+    /// (the game stands still) the tails do too. The first call, a model of another size, a jump of more than
+    /// teleportMetres or a frame whose pose was not a number sets the tails at rest. The chains are swung parents
+    /// first, each reading the pose as the chains before it left it.
     void Update(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, float dt);
 
     /// Forget the tails: the next Update sets them at rest (a new place, a cut in a scene).

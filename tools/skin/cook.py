@@ -79,7 +79,7 @@ File (.dls, little-endian, version 3):
     spring   char name[32], i32 centre (the joint whose space the spring swings in; -1: the world),
              u32 firstJoint, u32 jointCount, u32 firstCollider, u32 colliderCount                      52 bytes
     spring joint u32 joint, f32 tail[3] (the next joint of the chain in this joint's space at rest: the bone it
-             swings), f32 hitRadius, f32 stiffness, f32 gravityPower, f32 gravityDir[3] (model space), f32 drag
+             swings), f32 hitRadius, f32 stiffness, f32 gravityPower, f32 gravityDir[3] (the world's axes), f32 drag
              (VRM's last joint of a chain is only the tail of the one before: it has no record)        44 bytes
     collider u32 joint, u32 shape (0 sphere, 1 capsule), f32 offset[3], f32 tail[3] (a capsule's other end), f32
              radius (offset and tail in the joint's space)                                             36 bytes
