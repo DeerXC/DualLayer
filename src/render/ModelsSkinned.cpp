@@ -127,14 +127,25 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         gpu.toon = true;
         gpu.toonValues = model.toons[m];
         SkinToon& t = gpu.toonValues;
-        std::string* paths[5] = {&t.shadeTexture, &t.normalTexture, &t.emissiveTexture, &t.matcapTexture,
-                                 &t.outlineWidthTexture};
-        const bool linear[5] = {false, true, false, false, true};
-        for (std::size_t k = 0; k < 5; ++k)
+        std::string* paths[kToonSlots] = {};
+        paths[kToonShade] = &t.shadeTexture;
+        paths[kToonNormal] = &t.normalTexture;
+        paths[kToonEmissive] = &t.emissiveTexture;
+        paths[kToonMatcap] = &t.matcapTexture;
+        paths[kToonOutlineWidth] = &t.outlineWidthTexture;
+        for (std::size_t k = 0; k < kToonSlots; ++k)
         {
-            ID3D11ShaderResourceView* view = paths[k]->empty() ? nullptr : m_textures.Get(*paths[k], linear[k]);
+            const bool linear = k == kToonNormal || k == kToonOutlineWidth; // numbers, not colours
+            ID3D11ShaderResourceView* view = paths[k]->empty() ? nullptr : m_textures.Get(*paths[k], linear);
             if (view == nullptr)
             {
+                // a highlight painted on part of a surface (the hair's band) would cover all of it in white: a
+                // missing one takes its colour with it
+                if (k == kToonEmissive && !paths[k]->empty())
+                {
+                    DL_LOG_WARN("Models", "%s: no highlight (%s could not be read)", name, paths[k]->c_str());
+                    t.emissive[0] = t.emissive[1] = t.emissive[2] = 0.0f;
+                }
                 paths[k]->clear();
                 view = m_textures.White();
             }
@@ -320,7 +331,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             }
             context->RSSetState(m_backFaceState.Get());
             context->PSSetShader(m_outlinePixelShader.Get(), nullptr, 0);
-            ID3D11ShaderResourceView* widthMask = gpu.toonTextures[4];
+            ID3D11ShaderResourceView* widthMask = gpu.toonTextures[kToonOutlineWidth];
             context->VSSetShaderResources(12, 1, &widthMask);
             context->DrawIndexed(part.indexCount, part.firstIndex, 0);
             ++counter;
