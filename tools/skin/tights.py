@@ -11,7 +11,7 @@ The mask, an RGB PNG of the textures' size:
   R  where the tights are at all: a from 0 at WHERE_FROM (the noise of 8-bit colour) to 1 at WHERE_FULL (smoothstep),
      so the faint fringe of an anti-aliased edge keeps a part; how thick they are is G's
   G  their thinning by stretch: how much thinner than their thickest they are there, 1 - a / a_full, a_full being the
-     THICKEST_PERCENTILE of a where R is full; 0 where VRoid painted them even. Painted further by hand (the knees,
+     THICKEST_PERCENTILE of a where they are at all; 0 where VRoid painted them even, however sheer. Painted further by hand (the knees,
      the front of the thighs)
   B  0
 cook.py --tights puts it on the body's material; the game's character shader draws the tights by it.
@@ -57,8 +57,8 @@ def mask(white, bare):
                          % (100.0 * darker.mean()))
     a = opacity(white, bare)
     where = smoothstep(WHERE_FROM, WHERE_FULL, a)
-    full = a[where >= 1.0]
-    thickest = float(np.percentile(full, THICKEST_PERCENTILE)) if full.size else 1.0
+    there = a[where > 0.0]
+    thickest = float(np.percentile(there, THICKEST_PERCENTILE)) if there.size else 1.0
     thinning = np.clip(1.0 - a / max(thickest, 1e-3), 0.0, 1.0) * (where > 0.0)
     out = np.zeros(white.shape, dtype=np.float64)
     out[..., 0] = where
