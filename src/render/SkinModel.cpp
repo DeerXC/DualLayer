@@ -97,7 +97,6 @@ constexpr std::uint32_t kVersion = 3;
 constexpr std::size_t kHeaderBytes = 68;  // tools/skin/cook.py HEADER
 constexpr std::size_t kLookBytes = 48;    // LOOK
 constexpr std::size_t kMaterialBytes = 32; // after the texture: factor, alpha, cutoff, two sides, shading
-constexpr std::size_t kToonBytes = 588;   // TOON_BYTES: the MToon part of a material
 constexpr std::size_t kExpressionBytes = 56;
 constexpr std::size_t kMoveBytes = 16;
 constexpr std::size_t kSpringBytes = 52;
@@ -108,6 +107,7 @@ static_assert(static_cast<int>(Shading::Town) == 0 && static_cast<int>(Shading::
               "Shading is numbered as the cooker writes it (tools/skin/cook.py TOWN, CHARACTER, FACE)");
 constexpr std::size_t kNameBytes = 32;    // tools/skin/cook.py NAME_BYTES
 constexpr std::size_t kTextureBytes = 96; // TEXTURE_BYTES
+constexpr std::size_t kToonBytes = 5 * kTextureBytes + 27 * 4; // TOON_BYTES: five texture paths, 27 numbers (ReadToon)
 
 void ReadFloats(ByteReader& read, float* out, int count)
 {

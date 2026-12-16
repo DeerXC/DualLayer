@@ -444,6 +444,12 @@ class Names(unittest.TestCase):
         self.assertEqual(cook.fixed("hips", 8), b"hips\0\0\0\0")
 
 
+class Sizes(unittest.TestCase):
+    def test_toon_part_is_toon_bytes(self):
+        toon = cook.read_toon({}, {})
+        self.assertEqual(len(cook.write_toon(toon, lambda image: "")), cook.TOON_BYTES)
+
+
 class Weights(unittest.TestCase):
     def test_quantize_sums_to_255(self):
         rng = np.random.default_rng(7)
