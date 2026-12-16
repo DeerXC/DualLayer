@@ -176,10 +176,9 @@ L cycles debug views.
 
 The colours are chosen before the game (`tools/map/island/palette.py`, `tools/map/town/materials.py` `fit`, `lit_colour`, `light_of`), where every colour of the generator, the things and the hand-made art becomes a material of the town file.
 A colour is taken into OKLab, where lightness, chroma and hue are apart and equal steps look equal.
-Its lightness is kept (in B a share of it), its hue pulled part of the way toward the nearest hue of the moment, and its chroma capped (a role of `chroma_of` a little higher: the trim, DESIGN 6.2).
-Under a lightness it is mixed in the a, b plane toward the moment's deep blue-violet, so nothing is a warm black.
+Its lightness is kept (in B a share of it), its hue is its own, and its chroma is capped (a role of `chroma_of` a little higher: the trim, DESIGN 6.2).
 What shines keeps its lightness and takes the moment's one warm accent, as the lamps' light does.
-The light of a moment (sun or moon, the bounce of the ground, the zenith, the horizon and fog, the mist) is a key-frame colour divided by a reference wall, scaled to a luminance of its own, so the palette sets the hue and the strengths stay where `TestLook` holds them.
+The sun or moon and the bounce of the ground are each the colour a reference wall takes under them, divided by that wall and scaled to a luminance of its own, so the palette sets the hue and the strengths stay where `TestLook` holds them; the zenith, the horizon and the densities of the fog and the mist are given as they are.
 The shade has no colour of its own: the game lights it with the zenith.
 `TestLook` reads the light and its materials from `data/town.dlt`; `tools/map/tests/test_palette.py` holds every material of the file to the palette.
 
@@ -362,7 +361,7 @@ The prop is placed by an offset in the model's axes at rest from where the joint
 
 `PSCharacter` (DESIGN 6.7, `shaders/character_pass.hlsli`) lights an MToon material by the formulas of VRM 1.0 (`shaders/character.hlsli`, tested as C++ by `tests/test_mtoon.cpp`).
 The cosine to the sun or the moon, moved by the shading shift, picks between the lit colour (the base colour) and the shade colour through a ramp as narrow as the toony factor makes it (`MToonShading`); the shadow map and the clouds turn a point to its shade colour.
-The sky light is added on the lit colour, made even in every direction by the GI equalization, then the lamps in their smooth fall-off (no rings on a figure), the fog (`ThroughAir`) and the last grade.
+The sky light is added on the lit colour, made even in every direction by the GI equalization, then the lamps in their smooth fall-off, the fog (`ThroughAir`) and the last grade.
 VRoid's emission (the hair's highlight) is lit like the surface under it, so nothing glows at night away from a lamp; the matcap and the parametric rim are added times as much of the falling light as the rim mix says.
 Every light keeps only `[character] light_hue` of its hue (`LightHue`): a figure is partly tinted by the moment, and the skin stays a skin colour.
 The face and the body keep the same share, so no seam shows at the jaw.

@@ -3,8 +3,7 @@
 // Fixed:    TownLamps once; the renderer keeps them (Models::SetStaticLamps) and every frame chooses the nearest ones.
 // Moving:   TorchLamp every frame (Models::SetMovingLamps).
 // Halos:    AddHalos gives a soft glowing sphere (scene::kMatHalo) for every lamp near the camera, to be drawn over the
-//           picture: a lit lamp is a light in the air as well as on the walls. A halo is weaker in A (the sun hides a
-//           lamp) than in B.
+//           picture: a lit lamp is a light in the air as well as on the walls (docs/DESIGN.md 6.3).
 // Colour:   the model gives sRGB, the renderer works in linear light: a lamp's colour is converted here and multiplied
 //           by its strength.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_lighting.cpp).
@@ -26,7 +25,11 @@ namespace dl::town
 inline constexpr float kHaloReach = 80.0f; ///< UNITS: metres: a lamp farther than this from the camera has no halo
 inline constexpr int kMaxHalos = 36;       ///< lamps that get halos in a frame (each in the moments it shines in)
 
-inline constexpr float kLampHalo = 2.4f; ///< UNITS: metres across: the glow round a lamp of the town
+// UNITS: metres across: the sphere the glow of a lamp of the town is drawn in. With a strength of 1 ([lighting] halo_a,
+// halo_b) and a heart of 0.1 m (halo_core) the glow is seen to about 0.9 m from the lamp (a fiftieth of its colour),
+// 1.8 m across: 0.1 to 0.15 of the picture's height (DESIGN 6.3) for a lamp 12 to 17 m from the camera, with the lens
+// of 55 degrees. To tune by eye in Part C.
+inline constexpr float kLampHalo = 2.4f;
 
 // The torch of the traveller (docs/DESIGN.md 3.7): the light of the night, so it shines in B only. It is a point light
 // until the small beam is made (the renderer has point lights only).

@@ -16,8 +16,8 @@
 //      matrix, looked up with the formulas of ShadowAt and the default bias): no speckle on a plane, also at a grazing
 //      angle; a box leaves the shadow that a ray says it should
 //   4. the settings: defaults, a nonsense value pulled in, the size a power of two, the config file
-//   5. the town: its lamps (moments, positions), their conversion to point lights, the halos (a weaker one
-//      in A, a cap, a distance)
+//   5. the town: its lamps (moments, positions), their conversion to point lights, the halos (a strength for each
+//      moment, a cap, a distance)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -745,7 +745,7 @@ void TestHalos()
             ++b;
         }
     }
-    CHECK(right && a > 0 && b > 0 && inA < inB);                  // weaker in A, where the sun hides a lamp
+    CHECK(right && a > 0 && b > 0 && inA < inB);                  // each moment with the strength it is given
     CHECK(std::fabs(table[0].position[0] - first.pos[0]) < 1.0f); // the nearest first
     // the strength of a moment of 0 turns its halos off; a full table keeps what it has; far away: none
     const int onlyB = tn::AddHalos(lamps, eye, 0.0f, 1.0f, 0.1f, 0.0f, table, 0, 200);

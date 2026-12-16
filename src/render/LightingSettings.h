@@ -48,12 +48,12 @@ struct LightingSettings
     float skyLightB = 9.5f;   ///< 0 .. 16: ... of B: more than all of it, a licence so the route reads in the moon (6.3)
     float skyBandA = 0.78f;   ///< 0.05 .. 1: the sine of the height at which the sky of A has turned from horizon to zenith
     float skyBandB = 0.35f;   ///< ... of B (low: the dense navy reaches down to a band over the sea)
-    // The mist low over the harbour (6.10 step 5): it lies from the sea up to `mistFrom` metres and thins away over the
-    // next `mistDepth` metres, so the low town goes pale toward the colour of the sky and the heights stay clear. Its
+    // The mist low over the harbour (6.3): it lies from the sea up to `mistFrom` metres and thins away over the next
+    // `mistDepth` metres, so the low town goes toward the colour of the sky a little sooner than the heights. Its
     // density is the palette's (tools/map/island/palette.py mist).
     float mistFrom = 2.0f;    ///< UNITS: metres over the sea: 0 .. 20, the height up to which the mist is whole
     float mistDepth = 10.0f;  ///< UNITS: metres: 1 .. 60, the height over which it thins to nothing
-    float mistLightA = 0.0f;  ///< 0 .. 1: the part of the sun the mist of A scatters toward the eye (its fog is already the bright horizon)
+    float mistLightA = 0.0f;  ///< 0 .. 1: the part of the sun the mist of A scatters toward the eye
     float mistLightB = 0.20f; ///< ... of the moon in B: the mist is moonlit, paler than the navy horizon it would take alone
     float skyCloudLightA = 1.0f;  ///< 0 .. 1: how much of the sun the high clouds of A take
     float skyCloudLightB = 0.15f; ///< ... of the moon in B: dark streaks over the town, not pale masses
@@ -74,8 +74,9 @@ struct LightingSettings
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
     float knee = 0.78f;    ///< 0.3 .. 0.98: what is brighter than this is bent toward 1 instead of cut off
+    // The glow of a lit lamp in the air (DESIGN 6.3), in the lamp's own colour; its size: scene/Lamps.h kLampHalo
     bool halos = true;     ///< a soft glow round a lit lamp
-    float haloA = 0.35f;   ///< its strength in A (the sun hides it) ...
+    float haloA = 1.0f;    ///< its strength in A ...
     float haloB = 1.0f;    ///< ... and in B
     float haloCore = 0.1f; ///< UNITS: metres: the bright heart of the glow in the air (shaders/lighting.hlsli HaloScatter)
     // ---- the style of the light (every amount 0 .. 1 unless said; 0 is the plain light)
@@ -85,7 +86,6 @@ struct LightingSettings
     float rim = 0.28f;      ///< the rim of an edge that faces the light (the stone of the city has a third of it)
     float cloudsA = 0.38f;  ///< the part of the sun that a cloud takes in A: patches of shadow that drift
     float cloudsB = 0.28f;  ///< ... and in B
-    float lampRings = 0.6f; ///< the pool of a lamp in rings, with a whiter core and an amber edge
     bool shafts = true;     ///< rays of light in the air (they need the shadows)
     float shaftsA = 0.55f;  ///< their strength in A ...
     float shaftsB = 0.40f;  ///< ... and in B
@@ -163,7 +163,7 @@ inline StyleLook StyleLookOf(int layer)
 struct StyleConstants
 {
     float grade2[4];   ///< x: the sun in hard steps, y: the rim, z: saturation, w: vignette
-    float light[4];    ///< x: the clouds, y: the rings of a lamp, z: the light shafts, w: their samples
+    float light[4];    ///< x: the clouds, y: unused, z: the light shafts, w: their samples
     float hazeTint[4]; ///< rgb: the colour whose hue the haze leans to far away, a: how far
     float misc[4];     ///< x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
     float more[4];     ///< x: the extra fog of the far distance, y: a bright light to grey, zw: reserved
@@ -242,7 +242,6 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.rim = LightingClamp(in.rim, 0.0f, 2.0f, d.rim);
     s.cloudsA = LightingClamp(in.cloudsA, 0.0f, 0.9f, d.cloudsA);
     s.cloudsB = LightingClamp(in.cloudsB, 0.0f, 0.9f, d.cloudsB);
-    s.lampRings = LightingClamp(in.lampRings, 0.0f, 1.0f, d.lampRings);
     s.shaftsA = LightingClamp(in.shaftsA, 0.0f, 3.0f, d.shaftsA);
     s.shaftsB = LightingClamp(in.shaftsB, 0.0f, 3.0f, d.shaftsB);
     s.shaftSteps = std::clamp(in.shaftSteps, 4, 32);
@@ -320,7 +319,6 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.rim = c.GetFloat("lighting", "rim", d.rim);
     s.cloudsA = c.GetFloat("lighting", "clouds_a", d.cloudsA);
     s.cloudsB = c.GetFloat("lighting", "clouds_b", d.cloudsB);
-    s.lampRings = c.GetFloat("lighting", "lamp_rings", d.lampRings);
     s.shafts = c.GetBool("lighting", "shafts", d.shafts);
     s.shaftsA = c.GetFloat("lighting", "shafts_a", d.shaftsA);
     s.shaftsB = c.GetFloat("lighting", "shafts_b", d.shaftsB);
@@ -383,7 +381,6 @@ inline StyleConstants MakeStyle(const LightingSettings& in, int layer, bool plai
     c.grade2[2] = 1.0f + (look.saturation - 1.0f) * s.saturation * k;
     c.grade2[3] = look.vignette * s.vignette * k;
     c.light[0] = (layer == 0 ? s.cloudsA : s.cloudsB) * k;
-    c.light[1] = s.lampRings * k;
     c.light[2] = (s.shafts && s.shadows) ? (layer == 0 ? s.shaftsA : s.shaftsB) * k : 0.0f;
     c.light[3] = static_cast<float>(s.shaftSteps);
     for (int i = 0; i < 3; ++i)

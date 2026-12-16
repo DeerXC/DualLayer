@@ -70,7 +70,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 grade;     // x: exposure, y: knee of the shoulder, z: debug view, w: sun scatter
     DirectX::XMFLOAT4 grade2;    // x: the sun in bands, y: the rim, z: saturation, w: vignette (the style of the light)
     DirectX::XMFLOAT4 skyBand;   // x: the sine of the height at which the sky turns from its horizon to its zenith, y: the light on the high clouds, z: the depth the low mist thins over, w: the light it scatters
-    DirectX::XMFLOAT4 styleLight; // x: the shadow of the clouds, y: the rings of a lamp, z: the light shafts, w: their samples
+    DirectX::XMFLOAT4 styleLight; // x: the shadow of the clouds, y: unused, z: the light shafts, w: their samples
     DirectX::XMFLOAT4 styleFar;   // rgb: what the haze is multiplied by far away, a: how far
     DirectX::XMFLOAT4 styleMisc;  // x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
     DirectX::XMFLOAT4 styleMore;  // x: far fog, y: a bright light to grey, z: wet stone, w: overcast sky

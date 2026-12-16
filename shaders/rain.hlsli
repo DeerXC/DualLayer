@@ -321,14 +321,6 @@ float RainGlint(float overcast)
     return 1.0f - smoothstep(0.0f, 0.4f, saturate(overcast));
 }
 
-// How much of the white of the crests of the sea is left `metres` from the camera: all of it in the clear (A is not changed), and under cloud less
-// and less with the distance, from 12 m to 70 m (to 1 - 1.4 x overcast: 0.16 at 0.6). The crests are patches of about 7 m, so from 60 m up they are
-// white blobs of 50 pixels; in rain a far sea is grey and stippled, not blotched.
-float RainSeaCrest(float metres, float overcast)
-{
-    return 1.0f - saturate(1.4f * overcast) * smoothstep(12.0f, 70.0f, max(metres, 0.0f));
-}
-
 // Wet air holds light: the halo of a lamp is 30% stronger at a wet look of 1 (6.11, "light in rain").
 float RainHaloBoost(float wet)
 {
