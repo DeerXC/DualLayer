@@ -108,7 +108,7 @@ constexpr float kElbowBendRadians = 12.0f * 3.14159265f / 180.0f;
 
 } // namespace
 
-void Gpu::AnimateSkinTest(float seconds)
+void Gpu::AnimateSkinTest(float seconds, const Vec3* lookAt)
 {
     if (skinFigureIndex < 0)
     {
@@ -120,7 +120,10 @@ void Gpu::AnimateSkinTest(float seconds)
     const float dt = seconds - skinFigureClock;
     skinFigureClock = seconds;
     std::vector<Affine> turns = SwayPose(skinFigure, seconds, sway);
-    skinFigureSprings.Update(skinFigure, turns, PlacedAt(skinFigurePlace, skinFigurePlace[3]), dt);
+    const Affine placed = PlacedAt(skinFigurePlace, skinFigurePlace[3]);
+    skinFigureSprings.Update(skinFigure, turns, placed, dt);
+    const float target[3] = {lookAt ? lookAt->x : 0.0f, lookAt ? lookAt->y : 0.0f, lookAt ? lookAt->z : 0.0f};
+    skinFigureGaze.Apply(skinFigure, turns, placed, lookAt ? target : nullptr);
     const std::vector<Affine> skin = SkinMatrices(skinFigure, turns);
     models.SetSkinnedPose(skinFigureIndex,
                           DirectX::XMFLOAT3(skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]),
@@ -278,6 +281,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             }
             skinFigureClock = 0.0f;
             skinFigureSprings.Reset();
+            skinFigureGaze = CharacterGaze(skinFigure);
             AnimateSkinTest(0.0f);
             DL_LOG_INFO("Gpu", "skin test: %zu joints, %zu vertices at %.1f %.1f %.1f", skinFigure.joints.size(),
                         skinFigure.vertices.size(), skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]);

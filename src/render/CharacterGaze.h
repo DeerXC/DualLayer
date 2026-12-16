@@ -1,0 +1,125 @@
+// CharacterGaze.h - a character's eyes turned toward a target (VRM 1.0 VRMC_vrm lookAt, type "bone"; docs/DESIGN.md
+// 6.7): the angle to the target is found in the head's frame, as the head is turned now, and each eye turns by the
+// spec's range maps, which hold how far an eye turns for an angle (an eye turns less toward the nose than away).
+// Space: the game's model space, the figure facing +Z with +X its right and +Y up. Yaw > 0: the target to the figure's
+// right; pitch > 0: above. The type "expression" (lookUp .. lookRight as expressions) is not done: VRoid writes bones.
+// Header-only and with no Windows, so tests/test_gaze.cpp checks it as it is.
+#pragma once
+
+#include "render/SkinModel.h"
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+namespace dl
+{
+
+/// VRM 1.0's range map: the angle (degrees) held to inputMax, scaled so that inputMax gives outputScale; the sign is
+/// kept. A map with no input range gives 0.
+inline float RangeMapped(float degrees, const SkinRangeMap& map)
+{
+    if (!(map.inputMax > 0.0f))
+    {
+        return 0.0f;
+    }
+    const float turned = std::min(std::fabs(degrees), map.inputMax) / map.inputMax * map.outputScale;
+    return degrees < 0.0f ? -turned : turned;
+}
+
+/// Where a target is seen from the eyes, in degrees in the head's frame (see the header comment for the signs).
+struct GazeAngles
+{
+    float yaw = 0.0f;
+    float pitch = 0.0f;
+};
+
+/// The eyes of one character. Use: one per drawn character; Apply every frame after the pose (and the springs),
+/// before SkinMatrices.
+class CharacterGaze
+{
+  public:
+    CharacterGaze() = default;
+
+    /// Finds the head and the two eyes (VRM humanoid names) of `model`; without the bone look-at or without them it
+    /// does nothing.
+    explicit CharacterGaze(const SkinModel& model)
+    {
+        m_head = FindJoint(model, "head");
+        m_eyes[0] = FindJoint(model, "leftEye");
+        m_eyes[1] = FindJoint(model, "rightEye");
+        m_ready = model.lookAt.type == LookAtType::Bone && m_head >= 0 && (m_eyes[0] >= 0 || m_eyes[1] >= 0);
+        if (m_ready)
+        {
+            m_headRest = RestGlobals(model)[static_cast<std::size_t>(m_head)];
+        }
+    }
+
+    bool Ready() const
+    {
+        return m_ready;
+    }
+
+    /// Turns the eyes in `turns` (as SkinMatrices takes them) toward `target` (world) for the model placed at
+    /// `world`; with no target (nullptr) they keep the pose's turns. The angles are kept for Angles.
+    void Apply(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, const float* target)
+    {
+        m_angles = GazeAngles{};
+        if (!m_ready || target == nullptr)
+        {
+            return;
+        }
+        turns.resize(model.joints.size());
+        // the head as the pose has it, in the world; the eyes look from the look-at's offset in it
+        const Affine head = Compose(PoseGlobals(model, turns)[static_cast<std::size_t>(m_head)], world);
+        float from[3];
+        TransformPoint(head, model.lookAt.offset, from);
+        const float toTarget[3] = {target[0] - from[0], target[1] - from[1], target[2] - from[2]};
+        // into the head's frame: how the head has turned since rest (rest^-1 * now), undone; its turning rows only,
+        // as for a direction. A turn's inverse is its transpose, so the rows are read as columns.
+        const Affine turned = Compose(Inverse(m_headRest), head);
+        float d[3];
+        for (int c = 0; c < 3; ++c)
+        {
+            d[c] = toTarget[0] * turned.m[c][0] + toTarget[1] * turned.m[c][1] + toTarget[2] * turned.m[c][2];
+        }
+        const float kDegrees = 57.2957795f;
+        m_angles.yaw = std::atan2(d[0], d[2]) * kDegrees;
+        m_angles.pitch = std::atan2(d[1], std::sqrt(d[0] * d[0] + d[2] * d[2])) * kDegrees;
+        // the range maps: toward the right the right eye turns away from the nose (outer), the left toward it (inner)
+        const SkinLookAt& look = model.lookAt;
+        const float pitch = RangeMapped(m_angles.pitch, m_angles.pitch >= 0.0f ? look.verticalUp : look.verticalDown);
+        for (int side = 0; side < 2; ++side) // 0 the left eye, 1 the right
+        {
+            if (m_eyes[side] < 0)
+            {
+                continue;
+            }
+            const bool outward = (side == 1) == (m_angles.yaw >= 0.0f);
+            const float yaw = RangeMapped(m_angles.yaw, outward ? look.horizontalOuter : look.horizontalInner);
+            // round the model's axes as they are in the eye at rest (so the eye turns within the head): a turn round
+            // +Y takes +Z toward +X (right), a turn round +X takes +Z down, hence the pitch's minus
+            const float up[3] = {0.0f, 1.0f, 0.0f};
+            const float across[3] = {1.0f, 0.0f, 0.0f};
+            const Affine gaze = Compose(TurnInModelSpace(model, m_eyes[side], across, -pitch / kDegrees),
+                                        TurnInModelSpace(model, m_eyes[side], up, yaw / kDegrees));
+            Affine& eye = turns[static_cast<std::size_t>(m_eyes[side])];
+            eye = Compose(gaze, eye);
+        }
+    }
+
+    /// The angles to the target of the last Apply (0 with no target).
+    GazeAngles Angles() const
+    {
+        return m_angles;
+    }
+
+  private:
+    bool m_ready = false;
+    int m_head = -1;
+    int m_eyes[2] = {-1, -1}; ///< the left eye, the right eye
+    Affine m_headRest;        ///< the head in model space at rest
+    GazeAngles m_angles;
+};
+
+} // namespace dl
