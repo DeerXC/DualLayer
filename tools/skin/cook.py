@@ -386,10 +386,11 @@ def cook(path, scale=1.0):
 
 
 def is_body(name):
-    """True for the material of VRoid's body skin, the one the tights are painted on: a word of its name (as is_face
-    splits it) starts with "Body" and the name ends in "SKIN" (VRoid's "N00_000_00_Body_00_SKIN")."""
-    words = [w for w in re.split(r"[_\s.()]+", name or "") if w]
-    return any(w.startswith("Body") for w in words) and bool(words) and words[-1] == "SKIN"
+    """True for the material of VRoid's body skin, the one the tights are painted on: of the words of its name (as
+    is_face splits them) one starts with "Body" and one is "SKIN" (VRoid's "N00_000_00_Body_00_SKIN", also with an
+    " (Instance)" after it)."""
+    words = re.split(r"[_\s.()]+", name or "")
+    return any(w.startswith("Body") for w in words) and "SKIN" in words
 
 
 def is_face(name):
