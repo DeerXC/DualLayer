@@ -1,9 +1,10 @@
 #pragma once
 
 // CharacterLook.h - what the game adds to the MToon look of a character (docs/DESIGN.md 6.7): the outline it draws
-//                   round a figure and how much of the hue of the light a figure takes, [character] in the config
-//                   (read again on F5); and the constants of one character material for the GPU (cbuffer Toon of
-//                   shaders/character_pass.hlsli), made from the cooked MToon values (render/SkinModel.h SkinToon).
+//                   round a figure and how much of the hue of the light a figure takes, [character] in the config, and
+//                   the tights it draws over the legs, [tights] (both read again on F5); and the constants of one
+//                   character material for the GPU (cbuffer Toon of shaders/character_pass.hlsli), made from the
+//                   cooked MToon values (render/SkinModel.h SkinToon).
 // Header only, no D3D: tests/test_mtoon.cpp checks it.
 #include "core/Config.h"
 #include "render/SkinModel.h"
@@ -11,9 +12,26 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <sstream>
+#include <string>
 
 namespace dl
 {
+
+/// [tights] of the config: the tights drawn over a body whose material has their mask (SkinToon tightsTexture; the
+/// formulas: TightsOpacity, TightsSheen and TightsWeave in shaders/character.hlsli).
+struct TightsLook
+{
+    float colour[3] = {0.012f, 0.012f, 0.014f}; ///< linear: the thread's colour in full light
+    float shade = 0.6f;        ///< 0 .. 1: the colour of the thread in the shade, as a share of `colour`
+    float facing = 0.82f;      ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
+    float edgePower = 0.5f;    ///< how fast they close toward the leg's edges, as (1 - N.V) to this power
+    float stretch = 0.6f;      ///< 0 .. 1: how much the mask's G (the stretch) takes off the facing opacity
+    float sheen = 0.25f;       ///< 0 ..: the highlight along the leg, a share of the light of the sun or the moon
+    float sheenPower = 120.0f; ///< how thin that highlight is
+    float weave = 0.15f;       ///< 0 .. 1: how much the weave moves the opacity close up
+    float weaveScale = 600.0f; ///< threads to a unit of the body texture (about 3 mm apart on VRoid's legs)
+};
 
 /// [character] of the config. The rest of a figure's look is the author's, set in VRoid and cooked with the model.
 struct CharacterLook
@@ -23,6 +41,7 @@ struct CharacterLook
     /// 0 .. 1: how much of the hue of the light (sun, moon, sky, lamps) a figure takes, the face and the body alike
     /// (a share of its own for the face left a seam at the jaw, where the face meets the neck, which is the body's)
     float lightHue = 0.35f;
+    TightsLook tights; ///< [tights]
 };
 
 inline float CharacterClamp(float v, float lo, float hi, float fallback)
@@ -30,8 +49,26 @@ inline float CharacterClamp(float v, float lo, float hi, float fallback)
     return std::isfinite(v) ? std::clamp(v, lo, hi) : fallback;
 }
 
-/// [character] outline_px, outline_shade and light_hue; a missing key keeps its default, nonsense is
-/// pulled into its range.
+/// Exactly three numbers of `text` into `out` ("0.01 0.01 0.012"); false, `out` unchanged, for anything else.
+inline bool CharacterThree(const std::string& text, float out[3])
+{
+    std::istringstream in(text);
+    float v[3];
+    std::string rest;
+    if (!(in >> v[0] >> v[1] >> v[2]) || (in >> rest))
+    {
+        return false;
+    }
+    for (int i = 0; i < 3; ++i)
+    {
+        out[i] = v[i];
+    }
+    return true;
+}
+
+/// [character] outline_px, outline_shade and light_hue, and [tights] (TightsLook's fields: colour as three numbers,
+/// shade, facing, edge_power, stretch, sheen, sheen_power, weave, weave_scale); a missing key keeps its default,
+/// nonsense is pulled into its range, and a colour that is not three numbers keeps the default.
 inline CharacterLook ReadCharacterLook(const Config& c)
 {
     const CharacterLook d{};
@@ -41,11 +78,29 @@ inline CharacterLook ReadCharacterLook(const Config& c)
     s.outlineShade =
         CharacterClamp(c.GetFloat("character", "outline_shade", d.outlineShade), 0.0f, 1.0f, d.outlineShade);
     s.lightHue = CharacterClamp(c.GetFloat("character", "light_hue", d.lightHue), 0.0f, 1.0f, d.lightHue);
+    const TightsLook& dt = d.tights;
+    TightsLook& t = s.tights;
+    float colour[3];
+    if (CharacterThree(c.GetString("tights", "colour", ""), colour))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            t.colour[i] = CharacterClamp(colour[i], 0.0f, 1.0f, dt.colour[i]);
+        }
+    }
+    t.shade = CharacterClamp(c.GetFloat("tights", "shade", dt.shade), 0.0f, 1.0f, dt.shade);
+    t.facing = CharacterClamp(c.GetFloat("tights", "facing", dt.facing), 0.0f, 1.0f, dt.facing);
+    t.edgePower = CharacterClamp(c.GetFloat("tights", "edge_power", dt.edgePower), 0.1f, 16.0f, dt.edgePower);
+    t.stretch = CharacterClamp(c.GetFloat("tights", "stretch", dt.stretch), 0.0f, 1.0f, dt.stretch);
+    t.sheen = CharacterClamp(c.GetFloat("tights", "sheen", dt.sheen), 0.0f, 4.0f, dt.sheen);
+    t.sheenPower = CharacterClamp(c.GetFloat("tights", "sheen_power", dt.sheenPower), 1.0f, 512.0f, dt.sheenPower);
+    t.weave = CharacterClamp(c.GetFloat("tights", "weave", dt.weave), 0.0f, 1.0f, dt.weave);
+    t.weaveScale = CharacterClamp(c.GetFloat("tights", "weave_scale", dt.weaveScale), 1.0f, 8192.0f, dt.weaveScale);
     return s;
 }
 
-/// The toon textures of an MToon material in the order they are bound, t8 .. t12 (KEEP IN SYNC with
-/// shaders/character_pass.hlsli).
+/// The toon textures of an MToon material: the first five bound in order at t8 .. t12, the tights' mask at t14 (t13
+/// is the face's moves, render/ModelsSkinned.cpp). KEEP IN SYNC with shaders/character_pass.hlsli.
 enum ToonSlot : std::size_t
 {
     kToonShade = 0,    ///< t8, sRGB: times the shade colour
@@ -53,10 +108,11 @@ enum ToonSlot : std::size_t
     kToonEmissive,     ///< t10, sRGB: times the emissive colour (the hair's highlight)
     kToonMatcap,       ///< t11, sRGB: the matcap
     kToonOutlineWidth, ///< t12, linear: its G times the outline's width (also read by VSOutline)
+    kToonTights,       ///< t14, linear: the tights' mask, R where they are, G their thinning by stretch
     kToonSlots
 };
 
-/// KEEP IN SYNC: cbuffer Toon in shaders/character_pass.hlsli, field for field (six float4).
+/// KEEP IN SYNC: cbuffer Toon in shaders/character_pass.hlsli, field for field (nine float4).
 struct ToonConstants
 {
     float shade[4]; ///< rgb: the shade colour (times the shade texture); a: the shading shift
@@ -66,8 +122,13 @@ struct ToonConstants
     float matcap[4];   ///< rgb: the matcap colour (0: no matcap texture); a: the rim's lighting mix
     float rim[4];      ///< rgb: the parametric rim colour; a: its Fresnel power
     float outline[4];  ///< x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade
+    float tights[4];   ///< rgb: the tights' colour; a: 1 where the material has their mask, 0 none
+    /// x: their opacity facing the eye; y: the edge power; z: the stretch's share; w: the shade's share of the colour
+    float tightsShape[4];
+    /// x: the sheen; y: its power; z: the weave; w: threads to a unit of the texture
+    float tightsFibre[4];
 };
-static_assert(sizeof(ToonConstants) == 96, "cbuffer Toon: six float4");
+static_assert(sizeof(ToonConstants) == 144, "cbuffer Toon: nine float4");
 
 /// Whether the game draws its outline round a material (6.7): every MToon material that is not blended (the eyes,
 /// brows and lashes are), and of the face's materials (Shading::Face) only those with VRoid's outline width texture:
@@ -118,6 +179,21 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.outline[0] = toon.rimLift;
     k.outline[1] = DrawsOutline(toon, shading) ? outlinePerMetre : 0.0f;
     k.outline[2] = look.outlineShade;
+    // the tights: only on a material with their mask (the body's skin); a mask that could not be read counts as none
+    const TightsLook& t = look.tights;
+    for (int i = 0; i < 3; ++i)
+    {
+        k.tights[i] = t.colour[i];
+    }
+    k.tights[3] = toon.tightsTexture.empty() ? 0.0f : 1.0f;
+    k.tightsShape[0] = t.facing;
+    k.tightsShape[1] = t.edgePower;
+    k.tightsShape[2] = t.stretch;
+    k.tightsShape[3] = t.shade;
+    k.tightsFibre[0] = t.sheen;
+    k.tightsFibre[1] = t.sheenPower;
+    k.tightsFibre[2] = t.weave;
+    k.tightsFibre[3] = t.weaveScale;
     return k;
 }
 

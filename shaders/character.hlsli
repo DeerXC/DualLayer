@@ -1,7 +1,7 @@
 // character.hlsli - the maths of a character's light (docs/DESIGN.md 6.7): the formulas of VRM 1.0 MToon that the
-// pixel shader of a character uses (shaders/character_pass.hlsli), and the width of the outline the game draws round
-// a figure. Nothing here reads a resource or a constant buffer, so tests/test_mtoon.cpp runs these functions as C++
-// (through tests/hlsl_shim.h).
+// pixel shader of a character uses (shaders/character_pass.hlsli), the width of the outline the game draws round a
+// figure, and the tights drawn over the skin of its legs. Nothing here reads a resource or a constant buffer, so
+// tests/test_mtoon.cpp runs these functions as C++ (through tests/hlsl_shim.h).
 //
 // MToon in one paragraph (VRMC_materials_mtoon): a surface has two colours painted in VRoid, the lit colour (the base
 // colour) and the shade colour. The cosine to the light, moved by the shading shift, picks between them through a
@@ -61,4 +61,38 @@ float2 MatcapUv(float3 n, float3 v)
 float OutlineWidth(float depth, float perMetre, float widthMask)
 {
     return max(depth, 0.0f) * perMetre * saturate(widthMask);
+}
+
+// The tights (6.7), drawn over the body's skin where its mask says (tools/skin/tights.py: R where the tights are, G how
+// much the stretch thins them), mixed with the skin under them by this opacity. Facing the eye the skin shows through;
+// toward the leg's edges the eye looks slantwise through more of the thread and the tights close over the skin: the
+// opacity runs from `facing`, thinned by the stretch, at N.V = 1, to 1 at N.V = 0, as (1 - N.V)^edgePower.
+float TightsOpacity(float ndv, float thinning, float facing, float edgePower, float stretch)
+{
+    const float sheer = saturate(facing * (1.0f - stretch * saturate(thinning)));
+    return lerp(sheer, 1.0f, pow(saturate(1.0f - ndv), max(edgePower, 0.01f)));
+}
+
+// The sheen of nylon: a thin highlight down the leg. The threads run along it (`along`, unit) and smear a highlight
+// along them, so the leg shines like a polished cylinder: as a line down its length, where the normal `n` faces the
+// part of the half vector (between the light `l` and the eye `v`) that lies across the threads. The line is `power` as
+// thin and as strong as that part is long: none for a half vector along the threads.
+float TightsSheen(float3 n, float3 along, float3 l, float3 v, float power)
+{
+    const float3 h = normalize(l + v);
+    const float3 across = h - along * dot(along, h);
+    const float size = length(across);
+    return size * pow(saturate(dot(n, across) / max(size, 1.0e-4f)), power);
+}
+
+// The weave close up: the opacity times 1 + amount on a crossing of two threads and 1 - amount in a gap, a grid of
+// `scale` threads to a unit of the texture, so the average stays the opacity itself near and far. `footprint`: threads
+// to a pixel (the shader's screen-space derivative of uv * scale); a thread under 4 pixels starts to fade and one under
+// 2 is gone, where it would only flicker as moire.
+float TightsWeave(float2 uv, float scale, float amount, float footprint)
+{
+    const float tau = 6.2831853f;
+    const float threads = sin(tau * uv.x * scale) * sin(tau * uv.y * scale); // -1 in a gap .. 1 on a crossing
+    const float fade = saturate((0.5f - footprint) / 0.25f);
+    return 1.0f + amount * fade * threads;
 }

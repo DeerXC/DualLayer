@@ -1,6 +1,6 @@
 // test_mtoon.cpp - tests of a character's light (no window, no GPU): the MToon formulas of shaders/character.hlsli (as C++
-// through tests/hlsl_shim.h) and what the game adds to them, render/CharacterLook.h ([character] of the config, the
-// constants of a material, the outline's width).
+// through tests/hlsl_shim.h) and what the game adds to them, render/CharacterLook.h ([character] and [tights] of the
+// config, the constants of a material, the outline's width, the tights).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_mtoon.cpp src/core/Config.cpp -o test_mtoon
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only mtoon
 // What is checked:
@@ -12,9 +12,12 @@
 //   5. the outline: as wide in pixels near and far, the width of [character] outline_px at 1080 lines, none where the
 //      mask is 0; which materials the game outlines (DrawsOutline)
 //   6. the constants of a material (MakeToonConstants): a missing matcap or normal map counts as none, the face keeps
-//      its sphere and the body's share of the light's hue, no outline width where none is drawn
-//   7. the settings: the defaults, nonsense pulled in, the keys of config/default.ini; cbuffer Toon has the six float4
-//      of ToonConstants
+//      its sphere and the body's share of the light's hue, no outline width where none is drawn; tights only with
+//      their mask, with the values of [tights]
+//   7. the settings: the defaults, nonsense pulled in, a colour that is not three numbers, the keys of
+//      config/default.ini; cbuffer Toon has the nine float4 of ToonConstants
+//   8. the tights: their opacity facing the eye, thinned by the stretch, closed at the edge; the sheen a line down
+//      the leg where the normal faces the half vector; the weave around 1 close up, gone at a distance, its average 1
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -162,6 +165,15 @@ void TestConstants()
     // no line without a width mask
     k = dl::MakeToonConstants(toon, dl::Shading::Face, look, 0.003f);
     CHECK(Near(k.step[2], 0.0f) && Near(k.step[3], 0.7f) && Near(k.outline[1], 0.0f));
+    // tights: none without their mask; with it, the values of [tights]
+    CHECK(k.tights[3] == 0.0f);
+    toon.tightsTexture = "build/skin/player_19.png";
+    look.tights.facing = 0.4f;
+    look.tights.weaveScale = 900.0f;
+    k = dl::MakeToonConstants(toon, dl::Shading::Character, look, 0.003f);
+    CHECK(k.tights[3] == 1.0f && Near(k.tights[0], look.tights.colour[0]) && Near(k.tightsShape[0], 0.4f));
+    CHECK(Near(k.tightsShape[3], look.tights.shade) && Near(k.tightsFibre[0], look.tights.sheen) &&
+          Near(k.tightsFibre[3], 900.0f));
 }
 
 void TestSettings()
@@ -175,6 +187,17 @@ void TestSettings()
     s = dl::ReadCharacterLook(config);
     CHECK(Near(s.outlinePixels, 8.0f) && Near(s.outlineShade, 0.0f));
     CHECK(Near(s.lightHue, d.lightHue)); // not a number: the default
+    // [tights]: the defaults, nonsense pulled in, a colour of two numbers ignored, one of three read
+    CHECK(Near(s.tights.facing, d.tights.facing) && Near(s.tights.colour[2], d.tights.colour[2]));
+    config.ParseString("[tights]\ncolour = 0.2 0.1\nfacing = 3\nsheen_power = 0\nweave_scale = -5\n");
+    s = dl::ReadCharacterLook(config);
+    CHECK(Near(s.tights.colour[0], d.tights.colour[0]) && Near(s.tights.facing, 1.0f));
+    CHECK(Near(s.tights.sheenPower, 1.0f) && Near(s.tights.weaveScale, 1.0f));
+    config.ParseString("[tights]\ncolour = 0.2 0.1 0.05   # a brown\n");
+    s = dl::ReadCharacterLook(config);
+    CHECK(Near(s.tights.colour[0], 0.2f) && Near(s.tights.colour[2], 0.05f));
+    float three[3] = {7.0f, 7.0f, 7.0f};
+    CHECK(!dl::CharacterThree("1 2 3 4", three) && !dl::CharacterThree("1 x 3", three) && three[0] == 7.0f);
 
     // the keys of the config the game ships with
     dl::Config shipped;
@@ -182,6 +205,11 @@ void TestSettings()
     for (const char* key : {"outline_px", "outline_shade", "light_hue"})
     {
         CHECK(shipped.Has("character", key));
+    }
+    for (const char* key :
+         {"colour", "shade", "facing", "edge_power", "stretch", "sheen", "sheen_power", "weave", "weave_scale"})
+    {
+        CHECK(shipped.Has("tights", key));
     }
 
     // cbuffer Toon: as many float4 as ToonConstants has
@@ -199,6 +227,45 @@ void TestSettings()
     CHECK(start != std::string::npos && fields * 16 == static_cast<int>(sizeof(dl::ToonConstants)));
 }
 
+void TestTights()
+{
+    // the opacity: `facing` where the leg faces the eye, closed (1) at its edge, thinned by the stretch
+    CHECK(Near(TightsOpacity(1.0f, 0.0f, 0.55f, 2.0f, 0.6f), 0.55f));
+    CHECK(Near(TightsOpacity(0.0f, 0.0f, 0.55f, 2.0f, 0.6f), 1.0f));
+    CHECK(Near(TightsOpacity(0.5f, 0.0f, 0.55f, 2.0f, 0.6f), 0.55f + 0.45f * 0.25f)); // (1 - 0.5)^2 of the way
+    CHECK(Near(TightsOpacity(1.0f, 1.0f, 0.55f, 2.0f, 0.6f), 0.55f * 0.4f));          // the knee: 0.6 of it taken
+    CHECK(Near(TightsOpacity(0.0f, 1.0f, 0.55f, 2.0f, 0.6f), 1.0f));                  // the edge closes even there
+    // the sheen: threads along +Y, light and eye in front (-Z): all of it where the normal faces them
+    const float3 along(0.0f, 1.0f, 0.0f);
+    const float3 front(0.0f, 0.0f, -1.0f);
+    CHECK(Near(TightsSheen(front, along, front, front, 40.0f), 1.0f));
+    // a normal turned 30 degrees round the leg: cos(30)^40 of it, so a thin line down the leg; thinner by the power
+    const float3 turned(0.5f, 0.0f, -0.8660254f);
+    CHECK(Near(TightsSheen(turned, along, front, front, 40.0f), std::pow(0.8660254f, 40.0f), 1.0e-4f));
+    CHECK(TightsSheen(turned, along, front, front, 40.0f) < TightsSheen(turned, along, front, front, 10.0f));
+    // the half vector along the threads: none; tilted 30 degrees toward them: the line stays where the normal faces
+    // its part across them (-Z), as strong as that part is long (cos 30)
+    CHECK(Near(TightsSheen(front, along, along, along, 40.0f), 0.0f));
+    const float3 tilted(0.0f, 0.5f, -0.8660254f);
+    CHECK(Near(TightsSheen(front, along, tilted, tilted, 40.0f), 0.8660254f, 1.0e-4f));
+    // the back of the leg, away from the half vector: none
+    CHECK(Near(TightsSheen(float3(0.0f, 0.0f, 1.0f), along, front, front, 40.0f), 0.0f));
+    // the weave: 1 + amount on a crossing, 1 - amount in a gap, close up; exactly 1 at 2 pixels a thread and beyond
+    CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.0f), 1.15f, 1.0e-3f));
+    CHECK(Near(TightsWeave(float2(0.75f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.0f), 0.85f, 1.0e-3f));
+    CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.5f), 1.0f));
+    CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.375f), 1.075f, 1.0e-3f));
+    float sum = 0.0f;
+    for (int i = 0; i < 32; ++i)
+    {
+        for (int j = 0; j < 32; ++j)
+        {
+            sum += TightsWeave(float2((i + 0.5f) / 32.0f / 600.0f, (j + 0.5f) / 32.0f / 600.0f), 600.0f, 0.15f, 0.0f);
+        }
+    }
+    CHECK(Near(sum / 1024.0f, 1.0f, 1.0e-3f)); // as much opacity on average as without the weave
+}
+
 } // namespace
 
 int main()
@@ -210,6 +277,7 @@ int main()
     TestOutline();
     TestConstants();
     TestSettings();
+    TestTights();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

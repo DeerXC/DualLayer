@@ -133,9 +133,10 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         paths[kToonEmissive] = &t.emissiveTexture;
         paths[kToonMatcap] = &t.matcapTexture;
         paths[kToonOutlineWidth] = &t.outlineWidthTexture;
+        paths[kToonTights] = &t.tightsTexture;
         for (std::size_t k = 0; k < kToonSlots; ++k)
         {
-            const bool linear = k == kToonNormal || k == kToonOutlineWidth; // numbers, not colours
+            const bool linear = k == kToonNormal || k == kToonOutlineWidth || k == kToonTights; // numbers, not colours
             ID3D11ShaderResourceView* view = paths[k]->empty() ? nullptr : m_textures.Get(*paths[k], linear);
             if (view == nullptr)
             {
@@ -209,7 +210,8 @@ bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, float out
     }
     std::memcpy(map.pData, &constants, sizeof(constants));
     context->Unmap(m_toonBuffer.Get(), 0);
-    context->PSSetShaderResources(8, static_cast<UINT>(gpu.toonTextures.size()), gpu.toonTextures.data());
+    context->PSSetShaderResources(8, static_cast<UINT>(kToonTights), gpu.toonTextures.data()); // t8 .. t12
+    context->PSSetShaderResources(14, 1, &gpu.toonTextures[kToonTights]);
     return true;
 }
 
