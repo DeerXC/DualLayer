@@ -215,10 +215,18 @@ class CharacterFace
     bool Resolve()
     {
         const std::vector<SkinExpression>& list = *m_expressions;
+        // a face of the blink's own group (blinkLeft, a wink) moves the lids itself: the blink that runs by itself
+        // waits while it shows, or each blink would move that lid twice as far
+        bool lidsTaken = false;
+        for (std::size_t i = 0; i < list.size(); ++i)
+        {
+            lidsTaken = lidsTaken ||
+                        (static_cast<int>(i) != m_blink && m_groups[i] == OverrideGroup::Blink && m_weights[i] > 0.0f);
+        }
         for (std::size_t i = 0; i < list.size(); ++i)
         {
             float w = m_weights[i];
-            if (static_cast<int>(i) == m_blink && m_blinking >= 0.0f)
+            if (static_cast<int>(i) == m_blink && m_blinking >= 0.0f && !lidsTaken)
             {
                 w = std::max(w, BlinkWeight(m_blinking, blink));
             }
