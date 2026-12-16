@@ -48,6 +48,7 @@ struct Gpu
     int skinFigureIndex = -1;   ///< its number in Models; -1: none
     float skinFigurePlace[4] = {0, 0, 0, 0}; ///< x, y, z (metres) and yaw (radians) beside the start
     std::string skinFace;         ///< --skin-face: the test figure's face (an expression's name); empty: none
+    std::string skinProp;         ///< --skin-prop: the joint that holds a test box (a VRM humanoid name); empty: none
     CharacterFace skinFigureFace; ///< its expressions and its blink
     SpringBones skinFigureSprings; ///< its hair and skirt, swinging (a T-pose: they settle under gravity)
     CharacterGaze skinFigureGaze;  ///< its eyes, turned toward the camera

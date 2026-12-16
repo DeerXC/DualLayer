@@ -1,6 +1,7 @@
 #include "app/Gpu.h"
 
 #include "core/Log.h"
+#include "render/CharacterProps.h"
 #include "render/Image.h"
 #include "render/Material.h"
 #include "render/SkinModel.h"
@@ -266,6 +267,18 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         }
         else
         {
+            if (!skinProp.empty())
+            {
+                // --skin-prop: a box 12 cm a side, of wood, hanging 10 cm under the joint as the figure stands at rest
+                const float size[3] = {0.12f, 0.12f, 0.12f};
+                const float wood[3] = {0.30f, 0.16f, 0.07f};
+                Affine under;
+                under.m[3][1] = -0.10f;
+                if (!AttachProp(skinFigure, skinProp.c_str(), PropBox(size, wood), under, skinError))
+                {
+                    DL_LOG_WARN("Gpu", "--skin-prop: %s", skinError.c_str());
+                }
+            }
             skinFigureIndex = models.AddSkinnedModel(skinFigure, "Models.Skinned.TestFigure");
             const float forward[2] = {std::sin(town.spawnYaw), std::cos(town.spawnYaw)}; // x, z
             const float right[2] = {forward[1], -forward[0]};

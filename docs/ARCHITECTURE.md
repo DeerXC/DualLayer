@@ -337,6 +337,13 @@ Each eye turns by the spec's range maps: the angle held to the map's input range
 The figure of `--skin-test` looks at the camera; its eyes turn only when it has `leftEye` and `rightEye` joints, as a cooked character given by `--skin-file` has and the committed test figure has not.
 The traveller has no target yet.
 
+### The props
+
+`render/CharacterProps.h` gives a figure a rigid prop (a lantern in the hand, a bag on the hip): `AttachProp` adds the prop's mesh to the character's own after the model is read, every vertex held by one joint at full weight, with a part and a material of its own.
+The GPU skinning then carries it with the joint, and the character's draw gives it the figure's light, shadow and outline; a draw of its own with the joint's matrix each frame would have needed a second path through `Models` for the same result.
+The prop is placed by an offset in the model's axes at rest from where the joint is at rest, so a VRoid joint's own turned axes never enter it.
+`--skin-prop JOINT` hangs a test box under that joint of the figure of `--skin-test`.
+
 ### The light of a character
 
 `PSCharacter` (DESIGN 6.7, `shaders/character_pass.hlsli`) lights an MToon material by the formulas of VRM 1.0 (`shaders/character.hlsli`, tested as C++ by `tests/test_mtoon.cpp`).
