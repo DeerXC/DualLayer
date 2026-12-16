@@ -287,33 +287,13 @@ def rope(h):
     return out
 
 
-def den(h):
-    """The child's hideout under the bell stair: a blanket, a paper lantern burned down, two sheets with chalk drawings of a lighthouse."""
-    base = -h[2]
-    red = (0.50, 0.18, 0.16)
-    out = [(CUBE, (0.0, 0.0, base + 0.02), (1.0, 0.7, 0.04), 0.1, 0.0, red, 0.0),
-           (CUBE, (0.3, 0.2, base + 0.06), (0.4, 0.3, 0.05), 0.4, 0.0, tone(red, 0.85), 0.0)]
-    out += lantern_paper(base + 0.04, (-0.35, 0.25), lit=False)
-    for k, (du, dv, yaw) in enumerate(((-0.1, -0.2, 0.2), (0.2, -0.15, -0.3))):
-        out.append((CUBE, (du, dv, base + 0.045), (0.2, 0.28, 0.004), yaw, 0.0, (0.30, 0.30, 0.34), 0.0))
-        out.append((CUBE, (du, dv, base + 0.048), (0.02, 0.16, 0.003), yaw, 0.0, CHALK, CHALK_GLOW))      # the shaft of the light, drawn
-        out.append((CUBE, (du, dv + 0.09, base + 0.048), (0.06, 0.04, 0.003), yaw, 0.0, CHALK, CHALK_GLOW))
-    return out
-
-
-def lantern_paper(base, at=(0.0, 0.0), lit=False):
-    """A paper lantern standing at `at`: its round body, the dark rings top and foot, the wire of its handle."""
-    u, v = at
-    out = [(CYLINDER, (u, v, base + 0.15), (0.22, 0.22, 0.24), 0.0, 0.0, (0.92, 0.84, 0.66) if lit else (0.80, 0.74, 0.62), 0.6 if lit else 0.0),
-           (CYLINDER, (u, v, base + 0.02), (0.16, 0.16, 0.04), 0.0, 0.0, (0.20, 0.14, 0.12), 0.0),
-           (CYLINDER, (u, v, base + 0.28), (0.16, 0.16, 0.04), 0.0, 0.0, (0.20, 0.14, 0.12), 0.0),
-           (CUBE, (u, v, base + 0.36), (0.01, 0.01, 0.12), 0.0, 0.0, P['dark'], 0.0)]
-    return out
-
-
 def paper_lantern(h):
-    """The child's paper lantern, gone out, at the foot of the crates."""
-    return lantern_paper(-h[2], (0.0, 0.0), lit=False)
+    """The child's paper lantern, gone out, at the foot of the crates: its round body, the dark rings top and foot, the wire of its handle."""
+    base = -h[2]
+    return [(CYLINDER, (0.0, 0.0, base + 0.15), (0.22, 0.22, 0.24), 0.0, 0.0, (0.80, 0.74, 0.62), 0.0),
+            (CYLINDER, (0.0, 0.0, base + 0.02), (0.16, 0.16, 0.04), 0.0, 0.0, (0.20, 0.14, 0.12), 0.0),
+            (CYLINDER, (0.0, 0.0, base + 0.28), (0.16, 0.16, 0.04), 0.0, 0.0, (0.20, 0.14, 0.12), 0.0),
+            (CUBE, (0.0, 0.0, base + 0.36), (0.01, 0.01, 0.12), 0.0, 0.0, P['dark'], 0.0)]
 
 
 def hatch(h):
@@ -545,7 +525,7 @@ def papers_box(h):
 
 LOOKS = {'crate': crate, 'crew list': crew_list, 'carving': carving, 'plaque': plaque, 'name board': name_board, 'book stand': book_stand,
          'logbook': book_shut((0.28, 0.20, 0.14)), 'diary': book_shut((0.22, 0.26, 0.20), 0.16, 0.22, strap=True), 'letter': letter, 'stub': stub, 'note': note,
-         'rope': rope, 'den': den, 'paper lantern': paper_lantern, 'hatch': hatch, 'portcullis': portcullis, 'weight': weight, 'chain': chain, 'keeper': keeper, 'mast': mast, 'hull': hull,
+         'rope': rope, 'paper lantern': paper_lantern, 'hatch': hatch, 'portcullis': portcullis, 'weight': weight, 'chain': chain, 'keeper': keeper, 'mast': mast, 'hull': hull,
          'cabin': cabin, 'stone block': stone_block, 'ballast': ballast, 'lit pane': lit_pane, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
          'cleat': cleat, 'wheel': wheel, 'cap stone': cap_stone, 'plank raw': plank((0.74, 0.62, 0.46), (0.56, 0.44, 0.30)),
          'plank tarred': plank((0.10, 0.09, 0.08), (0.20, 0.18, 0.16)), 'olive pot': olive_pot, 'papers box': papers_box, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
@@ -559,7 +539,7 @@ WALL_THICK = 0.42                     # metres from the outline of a building to
 # and the half size of its box. A mark with no look keeps the plate it had.
 MOUNTS = {**{k: ('wall', (0.38, 0.02, 0.28)) for k in DRAWINGS if k != 'mason mark'}, 'cap stone': ('floor', (0.4, 0.18, 0.06)), 'plaque': ('wall', (0.26, 0.02, 0.17)),
           'name board': ('floor', (0.65, 0.14, 0.03)), 'book stand': ('floor', (0.28, 0.21, 0.55)), 'letter': ('floor', (0.12, 0.08, 0.02)),
-          'stub': ('floor', (0.1, 0.1, 0.28)), 'note': ('floor', (0.11, 0.05, 0.55)), 'rope': ('floor', (1.0, 0.2, 0.05)), 'den': ('floor', (0.5, 0.35, 0.05)),
+          'stub': ('floor', (0.1, 0.1, 0.28)), 'note': ('floor', (0.11, 0.05, 0.55)), 'rope': ('floor', (1.0, 0.2, 0.05)),
           'paper lantern': ('floor', (0.11, 0.11, 0.2)), 'logbook': ('floor', (0.11, 0.15, 0.025))}
 
 # What each thing is called on the screen, over the key of its prompt (src/render/Hud.h): a noun in English, the key of its Japanese in data/text_ja.tsv. The name of a
@@ -569,7 +549,7 @@ LABELS = {
     "alba's log": "ship's log", 'fisherman': 'fisherman', 'name board': 'name board', 'mole boy': 'boy', 'fair crowd': 'two women',
     'seed woman': 'woman', 'olive words': 'old woman', 'order book': 'order book', 'corner man': 'old man', 'mira letter': 'letter', 'keeper searching': 'keeper',
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall', 'steps note': 'note', 'tarred rope': 'tarred rope', 'ringer': 'bell ringer',
-    'crypt names': 'names on the wall', 'chalk map': 'chalk map', 'crawl space': 'hideout', 'well woman': 'woman', 'lintel block': 'stone block',
+    'crypt names': 'names on the wall', 'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
     'apple crate': 'apple crate', 'bell rope': 'bell rope', 'bell wheel': 'gold wheel', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
     **{f'chalk {k}': 'chalk drawing' for k in range(1, 6)},
 }

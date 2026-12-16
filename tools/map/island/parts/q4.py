@@ -5,7 +5,7 @@ What is built (the lighthouse itself is parts/lighthouse.py):
     the cottage     the keeper's house on the summit, a room that is walked: a door on the north side from the keeper's path, the child's room with a bed and a desk and, on the wall, the chalk
                     map marked ひみつきち with the bell tower drawn (a clue)
     the bell stair  a flight of steps that goes down from the cemetery path into a trench, a landing at its foot, and the fair's crates stacked across the doorway of a stone cellar
-                    under a mound: the crawl space. The child is behind the crates (not seen, not heard, not reachable); the child's paper lantern, burned out, lies at the foot of the crates.
+                    under a mound. The child is behind the crates (not seen, not heard, not reachable); the child's paper lantern, burned out, lies at the foot of the crates.
     the clues       the chalk map (the cottage), the child's lantern (at the crates)
 """
 import numpy as np
@@ -21,8 +21,7 @@ PLASTER = (0.90, 0.82, 0.66)
 
 
 def cellar_holes(t):
-    """The cells of the ground inside the cellar (its room and the door in its front wall): the cellar is a hollow room under a mound, the ground must not be its floor. In B there is
-    no floor there at all: a body that goes in without the lantern's floor falls and is put back at the start."""
+    """The cells of the ground inside the cellar (its room and the door in its front wall): the cellar is a hollow room under a mound, the ground must not be its floor."""
     B = spec.BELLSTAIR
     x0, x1, y0, y1 = B['room']
     mask = np.zeros(t['Hc'].shape, bool)

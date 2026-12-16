@@ -174,7 +174,7 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['revs'] * LIGHT['rise_rev']               # t
 # the tower stands on a walled round terrace, `pad_r` m across at the floor, its wall battered out to base[0] m at base[1] m under the floor (DESIGN 7.13):
 # the road passes 1 m from the tower's foot and 18 m under it, and a pad cut level in the crag stood there as a bare drum of rock
 
-# --- the keeper's cottage (the child's room, 8.5) and the bell stair with the crawl space under it (8.5, 5.2)
+# --- the keeper's cottage (the child's room) and the bell stair with the cellar under it (8.11)
 COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid the lighthouse from the hall lane
 # a piece of the cemetery wall at the turn of its path, where the grave candles stand (a find): the bank wall of the path that held them went with the bank when the
 # headland was drawn again (DESIGN 7.13). On the inner side of the turn, 1.3 m under overlook o5 and 3 m from it: its top stays under the view
@@ -428,7 +428,7 @@ REWARD = {
     'northup': 'the well court at the end of the upper lane: a well, a bench and the roofs below (a story)',
     'masonwall': "the mason's wall in the olive terraces, his mark on its cap (Q2, a reward of exploring)",
     'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
-    'bellstair': "the foot of the bell stair: the crates of the fair across the doorway of the cellar (A); in B the rotted slats and a floor that only the lantern holds (the crawl space, Q4)",
+    'bellstair': "the foot of the bell stair: the crates of the fair across the doorway of the cellar, the child's paper lantern at their foot (Q4 clue)",
     'keeperpath': "the keeper's cottage: the child's room, the chalk map marked 銇层伩銇ゃ亶銇?(a clue of Q4)",
     'crypt': "the crypt: the island's names of that night written on the wall by those who sheltered there, the ringer's among them (a reward of Q3)",
     'church_in': 'the nave: the pews, the altar, the candles of B once the bell has rung (a story)',

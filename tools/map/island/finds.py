@@ -233,9 +233,6 @@ def summit():
     a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))   # 1 m clear of the north wall and the door's line: the way from the door to the chalk map
     a(F('cottage gulls', 'story', 6.0, 9.4, 'B', 'the roof half down: gulls nest in the rafters of the keeper\'s house', prop='nest', lift=spec.COTTAGE['wall'] + spec.TIE, district=d))   # on the second tie beam (q4.cottage)
     a(F('child lantern', 'clue', B['x'] + 0.2, B['crates'][0] - 0.6, 'A', "the child's paper lantern, gone out, at the foot of the crates (the thing `child's lantern`, parts/q4.py)", 'Q4', on='bell_cellar', district=d))
-    a(F('crawl space', 'reward', B['x'] - 0.6, B['crates'][0] - 0.7, 'B', "the cellar under the bell stair, on the floor that the lantern holds: a blanket, chalk drawings, a lantern with its candle burnt out", 'Q4', on='bell_cellar',
-        look='den', read='A BLANKET, SOME CHALK DRAWINGS OF A LIGHTHOUSE, AND A PAPER LANTERN WHOSE CANDLE HAS BURNED DOWN. THE CHILD WAS HERE, IN THE DARK.',
-        after='lantern at the cellar', district=d))
     a(F('chalk 5', 'mark', B['x'], 16.2, 'AB', "the child's last chalk mark, on the wall of the bell stair: an arrow pointing down", 'Q4',
         look='chalk 5', read='CHALK ON THE WALL OF THE STAIR: AN ARROW POINTING DOWN, AND A SMALL LIGHT. THE TRAIL OF THE CHILD ENDS HERE.', district=d))
     a(F('chalk 3', 'mark', -33.9, 9.5, 'AB', "the child's third mark, on the bell tower's wall over the church square: the same house with a tower now", 'Q4',
