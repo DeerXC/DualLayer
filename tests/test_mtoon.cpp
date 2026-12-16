@@ -195,6 +195,9 @@ void TestSettings()
     s = dl::ReadCharacterLook(config);
     CHECK(Near(s.outlinePixels, 8.0f) && Near(s.outlineShade, 0.0f));
     CHECK(Near(s.lightHue, d.lightHue)); // not a number: the default
+    config.ParseString("[character]\nlight_hue = 0.6\n");
+    s = dl::ReadCharacterLook(config);
+    CHECK(Near(s.lightHue, 0.6f)); // in range: read as it is
     // [tights]: the defaults, nonsense pulled in, a colour of two numbers ignored, one of three read
     CHECK(Near(s.tights.facing, d.tights.facing) && Near(s.tights.colour[2], d.tights.colour[2]));
     config.ParseString("[tights]\ncolour = 0.2 0.1\nfacing = 3\nsheen_power = 0\nweave_scale = -5\n");
