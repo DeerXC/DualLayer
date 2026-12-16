@@ -115,8 +115,8 @@ V3 OutOfBall(V3 head, float length, V3 centre, float reach, V3 tail)
 }
 
 /// The shortest turn that takes the direction `from` to `to` (both unit), as a row-vector matrix: Rodrigues round
-/// their cross product (RotationAxis). Opposite directions have no single shortest turn; there the tail is left where
-/// it is, which a frame later is no longer opposite.
+/// their cross product (RotationAxis). Opposite directions have no single shortest turn: there the bone is drawn at
+/// rest for that step while the tail is kept, and a step later the two are no longer exactly opposite.
 Affine TurnFromTo(V3 from, V3 to)
 {
     const V3 axis = Cross(from, to);
