@@ -136,6 +136,8 @@ void TestSmallFace()
         CHECK(l.lineScale == std::round(l.lineScale) && l.nameScale == std::round(l.nameScale) &&
               l.wordScale == std::round(l.wordScale));
     }
+    // a window too narrow for the group: it starts at the window's left edge
+    CHECK(Arrange(200.0f, 720.0f, "SUZU", "A LINE OF A FEW WORDS", true).card.x == 0.0f);
     // the name's shadow: one dot of the name, which is smaller than the line's
     static OverlayBatch batch;
     batch.Clear();

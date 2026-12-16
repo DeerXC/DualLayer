@@ -142,7 +142,7 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
         groupWidth += l.card.w + height * kGapToCard;
     }
     // the group centred: the card at its left, then the text
-    const float left = std::round((width - groupWidth) * 0.5f);
+    const float left = std::max(0.0f, std::round((width - groupWidth) * 0.5f)); // a window too narrow: from its edge
     l.text.x = card ? left + l.card.w + height * kGapToCard : left;
     l.name.x = l.text.x;
     if (card)
