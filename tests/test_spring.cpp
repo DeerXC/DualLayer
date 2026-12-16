@@ -7,7 +7,8 @@
 //   1. a chain at rest with no gravity stays at rest, its turns the identity, however many frames
 //   2. gravity pulls a bone that sticks out sideways down, and its length never changes
 //   3. stiffness holds it: with both, it settles between its rest and hanging straight down
-//   4. a collider pushes the tail out: never inside the sphere (or the capsule) plus the tail's own radius
+//   4. a collider pushes the tail out: never inside the sphere (or the capsule) plus the tail's own radius; a tail
+//      that starts inside a capsule, where one push out of the ball round its nearest point leaves it inside, is out
 //   5. inertia: when the model moves sideways the tail lags behind it, then comes back under the joint
 //   6. a jump of the model sets the tails at rest instead of a long swing; turns of joints without springs untouched
 // Returns 1 when a check fails.
@@ -210,6 +211,34 @@ void TestCollider()
     }
 }
 
+void TestCapsuleSlide()
+{
+    // joint 1 at (-0.2, 0.05, -0.12), its bone of 0.17 m ending at (-0.169, -0.012, 0.035), inside a capsule along X
+    // from -0.3 to 0.3 of radius 0.08 (0.1 with the tail's own): pushed out of the ball round its nearest axis point,
+    // the tail slides along the axis and stays 6 cm inside
+    dl::SkinModel model = Strand(0.031f, -0.062f, 0.155f);
+    model.joints[1].localBind = At(-0.2f, 0.05f, -0.12f);
+    const std::vector<dl::Affine> rest = dl::RestGlobals(model);
+    for (std::size_t j = 0; j < rest.size(); ++j)
+    {
+        model.joints[j].inverseBind = dl::Inverse(rest[j]);
+    }
+    dl::SkinCollider capsule;
+    capsule.capsule = true;
+    capsule.offset[0] = -0.3f;
+    capsule.tail[0] = 0.3f;
+    capsule.radius = 0.08f;
+    model.colliders.push_back(capsule);
+    model.springs[0].colliders.push_back(0);
+    dl::SpringBones springs;
+    std::vector<dl::Affine> turns(model.joints.size());
+    springs.Update(model, turns, dl::Affine{}, kDt);
+    float tail[3];
+    TailOf(model, turns, dl::Affine{}, 1, tail);
+    const float fromAxis = std::sqrt(tail[1] * tail[1] + tail[2] * tail[2]); // the nearest point is inside the segment
+    CHECK(fromAxis >= 0.1f - 1.0e-3f && std::fabs(tail[0]) < 0.3f);
+}
+
 void TestInertiaAndJump()
 {
     dl::SkinModel model = Strand(0.0f, -0.5f, 0.0f);
@@ -263,6 +292,7 @@ int main()
     TestRest();
     TestGravityAndStiffness();
     TestCollider();
+    TestCapsuleSlide();
     TestInertiaAndJump();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
