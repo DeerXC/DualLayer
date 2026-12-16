@@ -72,7 +72,7 @@ class OverlayBatch
         return std::max(1.0f, std::round(scale * 7.0f / 12.0f));
     }
     static constexpr int kMaxVertices =
-        240000; ///< 40000 rectangles: the HUD needs a few hundred, the map (smooth ink and fog) up to ~100000 vertices
+        240000; ///< 40000 rectangles: the HUD needs a few hundred, the map (smooth ink) up to ~50000 vertices
 
     void Clear()
     {

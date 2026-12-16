@@ -28,9 +28,9 @@ WinMain > RunApp
          2. mouse and keys; MapKeys, BookKeys
          3. PlayEnding       the framed shot of the first ending; UpdateCamera
          4. MoveBody         Player::Update against the solid of the moment; E; falls and water
-         5. UpdateGuidance   the embers' goal; what the map has seen
+         5. UpdateGuidance   the embers' goal
             (3 to 5 are skipped while the map or the notebook is open)
-         6. BuildDrawTable   the sea, the things, the big things, the return ring, the markers, the embers
+         6. BuildDrawTable   the sea, the things, the big things, the return ring, the embers
                              and the halos; PlacePlayerSkin places the traveller for the skinned pass
          7. Render           shadow map, the picture of one moment or the ripple between two, halos, rain (all into
                              the float picture), bloom and the grade onto the screen, overlay
@@ -84,16 +84,16 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/SkinModel`, `SkinClip`, `ClipStates`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber), the feet set on the ground |
-| `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink and the fog, cached; the markers and the things) |
+| `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
-| `app/AppConfig` | the config read outside the renderer: log, camera, body, guidance, map |
+| `app/AppConfig` | the config read outside the renderer: log, camera, body, guidance |
 | `render/Device`, `ShaderCompiler`, `GpuDebug.h` | the device and the swap chain; HLSL compiled at run time; the names and event markers of GPU objects |
 | `render/Projection.h`, `Planes.h` | the one projection; its near and far plane, apart for the tests |
 | `render/LightingSettings.h`, `RainSettings.h`, `LayerRipple.h` | `[lighting]` and `[rain]`; the timing of the switch's circle |
 | `render/StaticBatch.h`, `MeshData`, `GroundMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground |
 | `render/Image`, `ByteReader.h`, `OverlayBatch.h` | a picture read through WIC; the values of a cooked file; the overlay's triangles |
 | `scene/Camera`, `EyeFollow.h`, `TownPlayer.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls |
-| `scene/SceneData.h`, `TownEffects.h`, `MapMemory.h` | an object drawn one by one; the sea and the return ring; what the map has seen and its markers |
+| `scene/SceneData.h`, `TownEffects.h`, `MapMarkers.h` | an object drawn one by one; the sea and the return ring; the markers left on the map |
 
 ## One island
 

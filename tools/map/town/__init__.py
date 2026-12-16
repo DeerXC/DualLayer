@@ -1,5 +1,5 @@
 """The island as the town of the game (data/town.dlt): every triangle with its kind and material; the places and streets; the things of the first question;
-the lamps, the overlooks and the plan of the map.
+the lamps and the plan of the map.
 
 The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). The island is built once, and every
 triangle is written with both moments (the second moment is a second light of the same island); what the body can stand on is solid or terrain, what is only
@@ -22,7 +22,6 @@ from .places import places_of, streets_of
 from .plan import plan_of
 
 MOMENT = {"A": dlt.A, "B": dlt.B, "AB": dlt.BOTH}
-OVERLOOKED = ("stair head", "shed roofs view")      # views of the table of finds that spec.OVERLOOKS already has (overlooks 1 and 2)
 ROOT = Path(__file__).resolve().parents[3]          # the repository: spec.ART names its files from there
 SEA_BED_Z = T.SEA_FLOOR    # the floor under the sea beyond the ring of the ground: the level of the sea bed of the ring
 
@@ -144,8 +143,6 @@ def make_town(record=None):
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)
     out.slots, out.bigs = slots_of(mats)
-    out.overlooks = [(o["text"], float(o["xy"][0]), float(o["z"]), float(o["xy"][1]), 40.0) for o in t["overlooks"].values()]
-    out.overlooks += [(f.desc[:60], f.xy[0], f.z, f.xy[1], 40.0) for f in fs if f.kind == "view" and f.id not in OVERLOOKED]     # the views of the table of finds
     sx, sy, _sz = spec.FIRST_FRAME
     out.spawn = (sx, spec.QUAY_Z + 0.05, sy)
     out.yaw, out.pitch = first_frame()

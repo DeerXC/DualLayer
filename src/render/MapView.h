@@ -2,23 +2,22 @@
 //            it needs no new pass.
 // Shapes:    the plan is a grid of 0.5 m cells, but the map never shows the cells: every ink is drawn as a smooth
 //            shape (the grid is averaged over 2 x 2 cells and cut along the half level, so a staircase of cells
-//            becomes a straight edge and a corner is cut), and the fog is a smooth cloud with soft layers.
-// Fog:       the whole town is under fog from the first frame, and the paper shows all of it. Only the cells the player
-//            has seen are inked (scene/MapMemory.h). Nothing shows through the fog: no ring, no mark of a place to go
-//            to (the design's rings for the places that a clue speaks of are not built).
+//            becomes a straight edge and a corner is cut).
+// Ink:       the whole island is inked from the first frame: Nagi grew up there and knows all of it. No ring and no
+//            mark of a place to go to (the design's rings for the places that a clue speaks of are not built).
 // Holds:     the player (an arrow that points the way the camera looks), the things that change in the
 //            state they are in (not the papers and the marks: they are what the player has to find), the markers the
-//            player left (six shapes). Never: a corner minimap, a list,
+//            player left (six shapes, scene/MapMarkers.h). Never: a corner minimap, a list,
 //            or what to do. No words but the keys and the buttons.
 // View:      north is up. Zoom 1 shows the whole plan; the player zooms in (up to 4 x) and moves the window.
-// Layers:    the ink and the fog (the part that costs) are kept in a MapCache and drawn again only when what they show
-//            changes; the marks over them are made every frame.
+// Layers:    the ink (the part that costs) is kept in a MapCache and drawn again only when what it shows changes; the
+//            marks over it are made every frame.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_map.cpp).
 // UNITS: screen pixels for the frame, metres for the world. Plan: x east, z north.
-// Files:     the plain data (MapScene, MapFrame, MapOption, MapCache) in render/MapTypes.h; the inks, the noise and
-//            FillField in render/MapPaint.h; the ink and the fog (BuildTerrain) in render/MapTerrain.h; the markers and
-//            the things (DrawMarker, DrawThings) in render/MapMarks.h. This file places the paper (ComputeMapFrame, the
-//            buttons) and draws the whole map (BuildMap).
+// Files:     the plain data (MapScene, MapFrame, MapOption, MapCache) in render/MapTypes.h; the inks and FillField in
+//            render/MapPaint.h; the ink (BuildTerrain) in render/MapTerrain.h; the markers and the things (DrawMarker,
+//            DrawThings) in render/MapMarks.h. This file places the paper (ComputeMapFrame, the buttons) and draws the
+//            whole map (BuildMap).
 #pragma once
 
 #include "core/Text.h"
@@ -97,11 +96,11 @@ inline MapFrame ComputeMapFrame(int width, int height, const MapScene& s)
             z1 = std::max(z1, z);
         };
         add(s.player.x, s.player.z);
-        if (s.memory != nullptr)
+        if (s.markers != nullptr)
         {
-            for (int k = 0; k < s.memory->MarkerCount(); ++k)
+            for (int k = 0; k < s.markers->MarkerCount(); ++k)
             {
-                add(s.memory->Marker(k).x, s.memory->Marker(k).z);
+                add(s.markers->Marker(k).x, s.markers->Marker(k).z);
             }
         }
         x0 -= md::kMargin;
@@ -151,8 +150,8 @@ inline int MapOptionAt(const MapFrame& f, float sx, float sy)
     return -1;
 }
 
-/// Draws the map over the picture: the dimmed screen, the paper with the plan under the fog, the marks, the
-/// buttons and the keys at its foot. With a `cache` the ink and the fog are made again only when they change.
+/// Draws the map over the picture: the dimmed screen, the paper with the ink of the plan, the marks, the buttons and
+/// the keys at its foot. With a `cache` the ink is made again only when it changes.
 inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, const MapFrame& f,
                      MapCache* cache = nullptr)
 {
@@ -169,15 +168,13 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
     b.AddRect(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height), {0.0f, 0.0f, 0.0f, 0.55f});
     b.AddRect(f.px + 6.0f, f.py + 6.0f, f.size, f.size, {0.0f, 0.0f, 0.0f, 0.35f});
     b.AddRect(f.px, f.py, f.size, f.size, {0.94f, 0.90f, 0.80f, 0.97f});
-    // the ink and the fog
+    // the ink
     if (plan.Valid())
     {
         if (cache != nullptr)
         {
             MapCacheKey key;
             key.plan = &plan;
-            key.memory = s.memory;
-            key.seen = s.memory != nullptr ? s.memory->SeenCount() : -1;
             key.px = f.px;
             key.py = f.py;
             key.size = f.size;
@@ -220,11 +217,11 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
                   {0.20f, 0.17f, 0.16f, 0.95f});
     }
     // the markers: the shape the player chose
-    if (s.memory != nullptr)
+    if (s.markers != nullptr)
     {
-        for (int k = 0; k < s.memory->MarkerCount(); ++k)
+        for (int k = 0; k < s.markers->MarkerCount(); ++k)
         {
-            const town::MapMarker& m = s.memory->Marker(k);
+            const town::MapMarker& m = s.markers->Marker(k);
             float mx = 0.0f;
             float my = 0.0f;
             f.ToScreen(m.x, m.z, mx, my);

@@ -86,7 +86,6 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
         m_endingThing = m_town.things[k].name == town::kFirstEnding ? static_cast<int>(k) : m_endingThing;
     }
     m_townLamps = town::TownLamps(m_town);
-    m_memory.Init(m_town.plan, ReadMapRevealRadius(m_config));
     m_notebook.Open("Q1"); // the pictures of the first frame: the wreck of the Alba outside the sea gate, the dark lighthouse
     m_notebook.Open("Q4");
     // the first minute (docs/DESIGN.md 10.6): the line of the first voice (town::kFirstVoice), if the town file has that
@@ -105,7 +104,6 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_player.SetTown(&m_moments);
     m_player.SetSpawn(m_town.spawn);
     m_player.Respawn();
-    m_memory.Update(m_town, m_player.Feet());
     // the first frame: where the town file says (docs/DESIGN.md 10.6)
     const bool third = m_config.GetBool("player", "third_person", true);
     m_camera.SetPose(m_player.Eye(), m_town.spawnYaw, third ? m_town.spawnPitch : 0.0f);
@@ -376,7 +374,6 @@ void TownSession::ReloadConfig()
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));
     ApplyPlayerConfig(m_config, m_player);
     m_guidance.SetSettings(ReadGuidanceSettings(m_config));
-    m_memory.SetRevealRadius(ReadMapRevealRadius(m_config));
     m_collide = m_config.GetBool("collision", "enabled", true);
     m_walk = m_config.GetBool("player", "walk", true);
 }
@@ -698,7 +695,6 @@ void TownSession::UpdateGuidance(const Frame& frame)
     const bool active = frame.walking && m_sinking < 0.0f;
     m_walkSeconds += active ? frame.dt : 0.0f;
     m_guidance.Update(frame.dt, m_player.Feet(), m_things, active);
-    m_memory.Update(m_town, m_player.Feet());
 }
 
 } // namespace dl

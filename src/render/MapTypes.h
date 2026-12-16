@@ -1,11 +1,11 @@
 // MapTypes.h - the plain data of the map (render/MapView.h): what it shows now (MapScene), where the paper is on the
-// screen (MapFrame), the buttons beside it (MapOption) and the ink and the fog kept between frames (MapCacheKey,
-// MapCache). No drawing here.
+// screen (MapFrame), the buttons beside it (MapOption) and the ink kept between frames (MapCacheKey, MapCache). No
+// drawing here.
 #pragma once
 
 #include "render/OverlayBatch.h"
 #include "scene/Camera.h"
-#include "scene/MapMemory.h"
+#include "scene/MapMarkers.h"
 #include "scene/Town.h"
 
 #include <array>
@@ -17,7 +17,7 @@ namespace dl
 struct MapScene
 {
     const town::TownData* town = nullptr;
-    const town::MapMemory* memory = nullptr;
+    const town::MapMarkers* markers = nullptr;
     float zoom = 1.0f;  ///< 1 = the whole plan; up to 4 (MapFrame clamps it)
     float panX = 0.0f;  ///< UNITS: metres: the window's centre east of the plan's centre
     float panZ = 0.0f;  ///< UNITS: metres: the window's centre north of the plan's centre
@@ -81,13 +81,11 @@ enum MapOption : int
 struct MapCacheKey
 {
     const void* plan = nullptr;
-    const void* memory = nullptr;
-    int seen = -1;
     float px = 0.0f, py = 0.0f, size = 0.0f, wx0 = 0.0f, wz1 = 0.0f, extent = 0.0f;
     bool operator==(const MapCacheKey&) const = default;
 };
 
-/// The ink and the fog, kept between frames. Hold one for the map; pass it to BuildMap.
+/// The ink, kept between frames. Hold one for the map; pass it to BuildMap.
 struct MapCache
 {
     std::unique_ptr<OverlayBatch> layer;

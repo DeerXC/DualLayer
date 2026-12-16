@@ -10,8 +10,6 @@ namespace dl
 namespace
 {
 
-constexpr float kDefaultRevealRadius = 15.0f; // UNITS: metres. TUNE: [map] reveal_radius, 6 .. 40
-
 log::Level ParseLevel(const std::string& text)
 {
     if (text == "trace")
@@ -81,11 +79,6 @@ town::GuidanceSettings ReadGuidanceSettings(const Config& config)
     settings.ghostAfterSeconds = config.GetFloat("guidance", "ghost_after_seconds", settings.ghostAfterSeconds);
     settings.ghostSeconds = config.GetFloat("guidance", "ghost_seconds", settings.ghostSeconds);
     return settings;
-}
-
-float ReadMapRevealRadius(const Config& config)
-{
-    return config.GetFloat("map", "reveal_radius", kDefaultRevealRadius);
 }
 
 } // namespace dl

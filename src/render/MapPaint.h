@@ -1,13 +1,11 @@
 // MapPaint.h - the tools the drawing of the map (render/MapView.h) is made with: the sizes of the window and the levels
-// of the ink and the fog, the inks, a smooth noise, and FillField, which fills a field of cells as
-// a smooth shape (corners averaged, the edge cut along a level: no staircase of cells). Used by render/MapTerrain.h
-// and render/MapMarks.h.
+// of the ink, the inks, and FillField, which fills a field of cells as a smooth shape (corners averaged, the edge cut
+// along a level: no staircase of cells). Used by render/MapTerrain.h and render/MapMarks.h.
 #pragma once
 
 #include "render/MapTypes.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -16,11 +14,9 @@ namespace dl::map_detail
 inline constexpr float kMinExtent = 90.0f;     ///< UNITS: metres: an unzoomed window is never smaller than this
 inline constexpr float kMinZoomExtent = 24.0f; ///< UNITS: metres: the closest zoom
 inline constexpr float kPlanMargin = 2.0f;     ///< UNITS: metres of paper round the plan
-inline constexpr float kMargin = 14.0f;        ///< UNITS: metres round what is seen (a town without a plan)
+inline constexpr float kMargin = 14.0f;        ///< UNITS: metres round the player and the markers (no plan)
 inline constexpr float kMaxZoom = 4.0f;
-inline constexpr float kFeatherMetres = 2.5f; ///< UNITS: metres: the soft edge of the fog
-inline constexpr float kVisibleBelow = 0.55f; ///< ink is drawn where the fog field is below this
-inline constexpr float kInkLevel = 0.46f;     ///< the ink is cut where the averaged coverage is at least this
+inline constexpr float kInkLevel = 0.46f; ///< the ink is cut where the averaged coverage is at least this
 inline constexpr float kCliffLevel =
     0.64f; ///< the cliff is cut higher: the thin streaks of steep ground the plan holds vanish
 
@@ -52,33 +48,6 @@ inline OverlayColor Neutral(int cls)
 inline OverlayColor MarkerInk(float alpha)
 {
     return {0.92f, 0.46f, 0.08f, alpha};
-}
-
-inline float Hash01(int x, int y, unsigned seed)
-{
-    unsigned h = static_cast<unsigned>(x) * 73856093u ^ static_cast<unsigned>(y) * 19349663u ^ seed * 83492791u;
-    h ^= h >> 13;
-    h *= 0x5bd1e995u;
-    h ^= h >> 15;
-    return static_cast<float>(h & 0xFFFFu) / 65535.0f;
-}
-
-/// Smooth noise 0 .. 1 (bilinear between hashed lattice points, eased).
-inline float ValueNoise(float x, float y, unsigned seed)
-{
-    const float fx = std::floor(x);
-    const float fy = std::floor(y);
-    const int ix = static_cast<int>(fx);
-    const int iy = static_cast<int>(fy);
-    float tx = x - fx;
-    float ty = y - fy;
-    tx = tx * tx * (3.0f - 2.0f * tx);
-    ty = ty * ty * (3.0f - 2.0f * ty);
-    const float a = Hash01(ix, iy, seed);
-    const float b = Hash01(ix + 1, iy, seed);
-    const float c = Hash01(ix, iy + 1, seed);
-    const float d = Hash01(ix + 1, iy + 1, seed);
-    return (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * ty;
 }
 
 /// Cell coordinates to screen pixels, kept on the paper.

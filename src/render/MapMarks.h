@@ -89,16 +89,14 @@ inline void DrawMarker(OverlayBatch& b, int type, float mx, float my, float u, c
 }
 
 /// The things that change, in the state they are in now: the footprint of every box of that state that stands in the
-/// island of A, only where the player has seen the place. A thing in its second state has a pale outline. A thing that
-/// is not there yet, a paper to take and a mark to read are not drawn: the map shows the town, not what there is to
-/// find in it.
+/// island of A. A thing in its second state has a pale outline. A thing that is not there yet, a paper to take and a
+/// mark to read are not drawn: the map shows the town, not what there is to find in it.
 inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
 {
-    if (s.town == nullptr || s.memory == nullptr || !s.town->plan.Valid())
+    if (s.town == nullptr || !s.town->plan.Valid())
     {
         return;
     }
-    const town::Plan& plan = s.town->plan;
     const std::size_t n = std::min(s.town->things.size(), s.thingOpen.size());
     const auto clampX = [&](float x) { return std::clamp(x, f.px, f.px + f.size); };
     const auto clampY = [&](float y) { return std::clamp(y, f.py, f.py + f.size); };
@@ -112,8 +110,7 @@ inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, fl
         const std::uint8_t state = s.thingOpen[i] ? 1 : 0;
         for (const town::ThingBox& box : thing.boxes)
         {
-            if (box.state != state || (box.worlds & 1u) == 0u ||
-                !s.memory->Seen(plan.CellX(box.centre.x), plan.CellZ(box.centre.z)))
+            if (box.state != state || (box.worlds & 1u) == 0u)
             {
                 continue;
             }

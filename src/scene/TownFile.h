@@ -226,14 +226,6 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         t.verb = static_cast<Verb>(verb);
         things.push_back(t);
     }
-    ok = ok && r.U32(n) && n < 64u;
-    for (std::uint32_t i = 0; ok && i < n; ++i)
-    {
-        Overlook o;
-        ok =
-            r.Name(o.name) && r.F32(o.at.x) && r.F32(o.at.y) && r.F32(o.at.z) && r.F32(o.radius) && o.radius > 0.0f;
-        overlooks.push_back(o);
-    }
     ok = ok && r.U32(n) && n < 4096u;
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {

@@ -1,6 +1,6 @@
 // TownTypes.h - the plain data of the town file (scene/Town.h): the constants of the file and the types that
 // TownData holds: lights, materials, places, streets, the things and their boxes, slots, big things, shots,
-// overlooks, lamps, the plan, polygons and art meshes. No functions but the plan's own cell lookups.
+// lamps, the plan, polygons and art meshes. No functions but the plan's own cell lookups.
 #pragma once
 
 #include "scene/Ledger.h"
@@ -13,7 +13,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 19;
+inline constexpr std::uint32_t kVersion = 20;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The first voice: the mark whose line is heard at the start, wherever the body is, and written in the notebook, if the
@@ -145,20 +145,12 @@ struct BigDef
     std::vector<ThingPart> parts; ///< its look, in the frame of its box (none: the box itself)
 };
 
-/// A place from which the town is seen far: standing there reveals the map round it (scene/MapMemory.h).
 /// A framed shot (version 17): where the camera stands and the point it looks at.
 struct Shot
 {
     std::string name;
     Vec3 eye{};
     Vec3 at{};
-};
-
-struct Overlook
-{
-    std::string name;
-    Vec3 at{};
-    float radius = 0.0f; ///< UNITS: metres
 };
 
 /// A light of the town that shines where the town has a lantern: where it is, how far it reaches, its colour (sRGB)

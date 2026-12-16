@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 19): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 20): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -21,7 +21,6 @@ Little-endian, every number a float32 unless said otherwise:
         prompt calls it), handle (3), box count (u16), the boxes: state (u8),
         moment (u8), material (u16), centre (3), half size (3), yaw, part count (u8, at most 32), the parts of its look (none: the box itself is drawn): shape (u8: 0 cube,
         1 sphere, 2 cylinder), the place in the frame of the box (3: along its x, up, along its z), size (3), yaw, tilt, colour sRGB (3), glow
-    overlooks (u32): name, x, y, z, radius
     lamps (u32): x, y, z, range, colour (3), intensity, flicker, moment (u8)
     plan (version 19: one sheet): cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes, row by row from z0 up, each row from x0 east
     slots (u32): name, x, y, z (the middle of the floor under what lies there), yaw, sites (u8: bit 0 soil, 1 sun, 2 roof, 3 wall, 4 sea), spans a gap (u8: 0 or 1)
@@ -49,7 +48,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 19
+VERSION = 20
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 A, B, BOTH = 1, 2, 3
@@ -64,7 +63,7 @@ MAX_ART, MAX_ART_VERTICES = 4096, 1 << 20       # art meshes, and the vertices (
 ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
 ART_MAP = "town_ao.png"                         # the occlusion map of the art meshes, beside the town file (src/scene/Town.h kArtMap)
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
-MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_OVERLOOKS, MAX_LAMPS, MAX_PLAN = 4000000, 1024, 1024, 1024, 64, 64, 4096, 1024
+MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_LAMPS, MAX_PLAN = 4000000, 1024, 1024, 1024, 64, 4096, 1024
 
 # The direction of the light of the two moments (src/scene/Town.h Light); its colours are the palette's (island/palette.py, written by tools/map/town). tests/test_style.cpp reads
 # A_SUN_ELEVATION from this file (its copy of the sun says KEEP IN SYNC). Why 14 degrees: the sun falls on a face in three hard tones (shaders/lighting.hlsli ToonRampEdge: none below
@@ -116,7 +115,6 @@ class TownFile:
         self.things = []             # (name, verb, handle, [(state, moment, material, centre, half, yaw, parts)], item, after, text, label): parts the look of the box
         #                              [(shape, place, size, yaw, tilt, colour, glow)], in the game's axes and the frame of the box ([] for the box itself); item is what a take gives and a give needs (the page of a read),
         #                              after the name of the thing that has to be open before this one is there ("" for none), text the line shown (a give has two, `given|refused`)
-        self.overlooks = []
         self.lamps = []              # (x, y, z, range, colour, intensity, flicker, moment)
         self.plan = None             # (cell, x0, z0, nx, nz, sheet)
         self.slots = []              # (name, (x, y, z), yaw, sites, spans): where a big thing can be put down (docs/DESIGN.md 3.10)
@@ -180,9 +178,6 @@ class TownFile:
                 out += struct.pack("<BBH7fB", state, moment, material, *centre, *half, yaw, len(parts))
                 for shape, place, size, pyaw, tilt, colour, glow in parts:
                     out += struct.pack("<B12f", shape, *place, *size, pyaw, tilt, *colour, glow)
-        out += struct.pack("<I", len(self.overlooks))
-        for name, x, y, z, r in self.overlooks:
-            out += _name(name) + struct.pack("<4f", x, y, z, r)
         out += struct.pack("<I", len(self.lamps))
         for x, y, z, rng, col, inten, flick, moment in self.lamps:
             out += struct.pack("<8f", x, y, z, rng, *col, inten) + struct.pack("<fB", flick, moment)
@@ -340,14 +335,6 @@ def read(path_or_bytes, geometry=False):
                 if shape > 2 or min(rest[3:6]) <= 0 or not all(math.isfinite(v) for v in rest):
                     raise DltError("thing %s: a part of a look that the game refuses" % name)
         things.append(name)
-    n = r.unpack("<I")[0]
-    if n >= MAX_OVERLOOKS:
-        raise DltError("%d overlooks" % n)
-    for _ in range(n):
-        r.name()
-        *_, radius = r.unpack("<4f")
-        if radius <= 0:
-            raise DltError("an overlook with no radius")
     n = r.unpack("<I")[0]
     if n >= MAX_LAMPS:
         raise DltError("%d lamps" % n)

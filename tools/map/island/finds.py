@@ -3,7 +3,7 @@
 One row is one thing in one place, in the moments it is in. Its kind says how the game shows it:
     story     a scene made of props, with no text (9: nothing is told by text but the lines of the people, the marks they made and the notebook)
     person    a figure that stands in A
-    view      an overlook: standing there reveals the map round it (scene/MapMemory.h)
+    view      a place to look out from (an overlook, 7.6)
     clue      a mark that is read (E), its line goes to the notebook page of its question (8)
     reward    a clue that is a reward of exploring (7.7): only on a way that is not the obvious one
     mark      a mark of the child (8.5) or of a person, read, and a line of the notebook of Q4
