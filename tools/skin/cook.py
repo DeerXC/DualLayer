@@ -518,6 +518,15 @@ def read_expressions(js, binary, vrm, placed, c, scale):
                     "overrides": [OVERRIDES[e.get(k, "none")] for k in ("overrideBlink", "overrideLookAt",
                                                                        "overrideMouth")],
                     "moves": [(v, [float(x) for x in moves[v]]) for v in kept]})
+    # the game finds an expression by its name as the file keeps it (at most NAME_BYTES - 1 bytes): two names that
+    # are the same once cut would be one expression to it
+    seen = {}
+    for e in out:
+        short = fixed(e["name"], NAME_BYTES)
+        if short in seen:
+            raise CookError("expressions %s and %s have the same first %d bytes of their names; the game would not "
+                            "tell them apart" % (seen[short], e["name"], NAME_BYTES - 1))
+        seen[short] = e["name"]
     return out
 
 
@@ -625,7 +634,10 @@ def check_bind(cooked, tolerance=1e-3):
 # ---- the file
 
 def fixed(text, size):
-    data = text.encode("utf-8")[:size - 1]
+    """`text` as UTF-8 in `size` bytes, ended and padded with zeros. A longer text is cut before the first character
+    that does not fit whole: a cut inside a character would leave bytes that are not UTF-8 (read_dls could not read
+    them back)."""
+    data = text.encode("utf-8")[:size - 1].decode("utf-8", errors="ignore").encode("utf-8")
     return data + b"\0" * (size - len(data))
 
 
