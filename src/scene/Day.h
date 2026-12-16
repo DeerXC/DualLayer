@@ -6,9 +6,11 @@
 // Saving: one slot, written on each return to the night as text of key = value lines that a person can open and read,
 // read back with the game's INI reader (core/Config.h). Each kind of record is one key holding a list split by spaces,
 // as the reader cannot list the keys of a section; a name is letters, digits and _ so that a list splits cleanly. A
-// save of another version is refused, never half read. The text is written whole to a .tmp file beside the save and
-// then renamed over it, so a write stopped half-way leaves the old save as it was. A binary save was rejected (12.1):
-// it cannot be read by eye, a new version could not read an old one, and a save is small anyway.
+// save of another version is refused, never half read; so is a damaged one: cut short (its last line, end = 1, is
+// missing), with a line that is not key = value, or with a key unknown or written twice. The text is written whole to
+// a .tmp file beside the save and then renamed over it, so a write stopped half-way leaves the old save as it was. A
+// binary save was rejected (12.1): it cannot be read by eye, a new version could not read an old one, and a save is
+// small anyway.
 // Plain C++, no Windows: tested without a window (tests/test_day.cpp).
 #pragma once
 
@@ -225,20 +227,47 @@ class Day
             out << " " << m.first << ":" << m.second;
         }
         out << "\n";
+        out << "end = 1\n"; // the last line: a save without it was cut short
         return out.str();
     }
 
-    /// This Day from the text of a save. On a fault (another version, a word that is not a name or not a pair):
-    /// false, `error` says why, and this Day is left as it was.
+    /// This Day from the text of a save. On a fault (another version, a line that is not key = value, no end line, a
+    /// key unknown or written twice, a word that is not a name or not a pair): false, `error` says why, and this Day
+    /// is left as it was.
     bool Load(const std::string& text, std::string& error)
     {
         Config config;
-        config.ParseString(text);
+        const Config::ParseResult parsed = config.ParseString(text);
         const int version = config.GetInt("day", "version", 0);
         if (version != kVersion)
         {
             error = "a save of version " + std::to_string(version) + "; this game reads version " +
                     std::to_string(kVersion);
+            return false;
+        }
+        if (!parsed.errors.empty())
+        {
+            error = "the save's " + parsed.errors.front(); // "line N: reason"
+            return false;
+        }
+        if (config.GetInt("day", "end", 0) != 1)
+        {
+            error = "the save is cut short: its last line, end = 1, is missing";
+            return false;
+        }
+        // Each key once and no other: the reader keeps the last of a key written twice and passes over a key it is
+        // never asked for, so both would lose records without a word.
+        for (const std::string& key : Keys())
+        {
+            if (!config.Has("day", key))
+            {
+                error = "the save has no " + key;
+                return false;
+            }
+        }
+        if (parsed.entries != static_cast<int>(Keys().size()))
+        {
+            error = "the save has a key that is not one of its own, or one key twice";
             return false;
         }
         Day read;
@@ -322,6 +351,13 @@ class Day
     }
 
   private:
+    /// The keys of a save, in the order Save writes them; a save holds each once and no other.
+    static const std::vector<std::string>& Keys()
+    {
+        static const std::vector<std::string> keys = {"version", "flags", "facts", "talked", "photos", "moved", "end"};
+        return keys;
+    }
+
     static std::string Joined(const std::set<std::string>& names)
     {
         std::string out;

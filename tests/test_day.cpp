@@ -6,7 +6,8 @@
 //      things moved (the last place kept); a word that is not a name is refused and changes nothing
 //   2. the save: written and read back, the same Day; a save written by hand (comments, Windows line ends, spaces) reads
 //   3. a save of another version, or with no version, is refused; so is one with a word that is not a record of its
-//      kind; a refused save leaves the Day as it was
+//      kind, one cut short (in a list, or in the last list), one with a line that is not key = value, a misspelt key,
+//      a key missing or a key twice; a refused save leaves the Day as it was
 //   4. a save written to a file and read back from it; a file that is not there is refused; a save over an older one
 //      leaves the new text and no .tmp, and the old file's bytes are never written over; a save into a folder that is
 //      not there fails and makes nothing
@@ -84,12 +85,31 @@ void TestSave()
     Day none;
     CHECK(none.Load(Day().Save(), error) && none.Flags().empty() && !none.Met("suzu"));
     // written by hand: comments, Windows line ends, spaces round the words
-    const std::string hand = "# a save\r\n[day]\r\nversion = 1\r\nflags =   stair  sea_watch \r\n"
-                             "talked = gou:noon\r\nmoved = cart:quay\r\n";
+    const std::string hand = "# a save\r\n[day]\r\nversion = 1\r\nflags =   stair  sea_watch \r\nfacts =\r\n"
+                             "talked = gou:noon\r\n# nothing entered yet\r\nphotos =\r\nmoved = cart:quay\r\n"
+                             "end = 1\r\n";
     Day handRead;
     CHECK(handRead.Load(hand, error));
     CHECK(handRead.Has("stair") && handRead.Has("sea_watch") && handRead.Talked("gou", Moment::Noon));
     CHECK(handRead.Where("cart") == "quay" && handRead.Facts().empty());
+}
+
+/// Full's save with the first `from` in it replaced by `to`: a whole save with one fault put in.
+std::string Spoilt(const std::string& from, const std::string& to)
+{
+    std::string text = Full().Save();
+    const std::size_t at = text.find(from);
+    CHECK(at != std::string::npos);
+    return text.replace(at, from.size(), to);
+}
+
+/// Full's save cut just before `word`, as a write that stopped half-way leaves it.
+std::string Cut(const std::string& word)
+{
+    const std::string text = Full().Save();
+    const std::size_t at = text.find(word);
+    CHECK(at != std::string::npos);
+    return text.substr(0, at);
 }
 
 void TestRefused()
@@ -97,13 +117,19 @@ void TestRefused()
     std::string error;
     const std::string saved = Full().Save();
     const std::string bad[] = {
-        "[day]\nversion = 2\nflags = aerial\n",         // another version
-        "[day]\nflags = aerial\n",                      // no version
-        "[day]\nversion = 1\nflags = aerial sea-watch\n", // not a name
-        "[day]\nversion = 1\ntalked = suzu:dawn\n",     // no such moment
-        "[day]\nversion = 1\ntalked = suzu\n",          // not a pair
-        "[day]\nversion = 1\nphotos = N9\n",            // not a photo of the box
-        "[day]\nversion = 1\nmoved = cart\n",           // not a pair
+        Spoilt("version = 1", "version = 2"),                 // another version
+        Spoilt("version = 1\n", ""),                          // no version
+        Spoilt("flags = aerial", "flags = aerial sea-watch"), // not a name
+        Spoilt("kochi:night", "kochi:dawn"),                  // no such moment
+        Spoilt("kochi:night", "kochi"),                       // not a pair
+        Spoilt("photos = E2", "photos = N9"),                 // not a photo of the box
+        Spoilt("bunting:pole", "bunting"),                    // not a pair
+        Cut("kochi"),                                         // cut short in the talks
+        Cut("bunting"),                                       // cut short in the last list
+        Spoilt("[day]\n", "[day]\nstray words\n"),            // a line that is not key = value
+        Spoilt("flags =", "flgs ="),                          // a misspelt key
+        Spoilt("facts = storm_tonight\n", ""),                // a key missing
+        Spoilt("facts =", "flags = stair\nfacts ="),          // flags twice
     };
     for (const std::string& text : bad)
     {
