@@ -60,8 +60,6 @@ struct Gpu
     ClipGait playerGait;        ///< its clips (the .dla beside the .dls, tools/skin/clips.py); not Ready: the base pose
     ClipStates playerStates;    ///< ground, air, landing, clamber, and the cross-fades between them ([motion])
     FootIk playerFeet;          ///< the feet set on the floor under them after the clips ([motion] ik_*)
-    int playerGripJoint = -1;   ///< the joint the lantern hangs from (the right hand's grip); -1: none
-    float playerGrip[3] = {0, 0, 0};    ///< model space: where the lantern's hook hangs from its right hand in that pose
     CharacterFace playerFace;           ///< the traveller's expressions and blink (SetFace by a line's face, later)
     SpringBones playerSprings;          ///< the traveller's hair, skirt and tie, swinging after the clips (with clips)
     std::vector<float> faceMoves;       ///< the sum of a face's moves, made again when it changes (ShowFace)
@@ -90,14 +88,12 @@ struct Gpu
         FloorProbe floor;           ///< the floor of the town under a point (the foot IK)
     };
     /// With clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
-    /// cross-faded from the last, sets the feet on the floor (render/FootIk.h), and moves the grip with the right hand.
-    /// Call it before PlayerGrip and PlacePlayerSkin. Nothing without clips (the base pose stays).
+    /// cross-faded from the last, sets the feet on the floor (render/FootIk.h) and swings the springs.
+    /// Call it before PlacePlayerSkin. Nothing without clips (the base pose stays).
     void AnimatePlayerSkin(const PlayerMotion& motion);
     /// The cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
     /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing when no traveller was read.
     void PlacePlayerSkin(const Vec3& feet, float yaw, bool shown);
-    /// Where the lantern's hook is in the world for the traveller placed so (PlacePlayerSkin).
-    Vec3 PlayerGrip(const Vec3& feet, float yaw) const;
 
     bool Init(const Window& window, const Config& config, int adapter);
     /// WHY this order: every object must be released before Device::Shutdown reports leaks.

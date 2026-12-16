@@ -181,7 +181,6 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // the last layer: the springs swing after the body and the feet, in the world where it stands
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
     playerSkinPose = SkinMatrices(playerSkin, turns);
-    JointPlace(playerSkin, playerSkinPose, playerGripJoint, playerGrip); // false (no hand): the grip stays where it was
 }
 
 void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
@@ -196,15 +195,6 @@ void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
     // heading
     models.SetSkinnedPose(playerSkinIndex, DirectX::XMFLOAT3(feet.x, feet.y, feet.z), yaw, shown ? 3u : 0u,
                           playerSkinPose);
-}
-
-Vec3 Gpu::PlayerGrip(const Vec3& feet, float yaw) const
-{
-    // the grip in model space turned by the yaw round Y (XMMatrixRotationY: +Z goes to (sin, 0, cos)), then moved
-    const float s = std::sin(yaw);
-    const float c = std::cos(yaw);
-    return {feet.x + c * playerGrip[0] + s * playerGrip[2], feet.y + playerGrip[1],
-            feet.z - s * playerGrip[0] + c * playerGrip[2]};
 }
 
 bool Gpu::Init(const Window& window, const Config& config, int adapter)
@@ -327,18 +317,8 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         playerFace = CharacterFace(playerSkin, 1u);
         playerSprings.Reset();
         playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
-        // the hook hangs where the fingers close: the knuckle of the middle finger, else the wrist
-        playerGripJoint = FindJoint(playerSkin, "rightMiddleProximal");
-        playerGripJoint = playerGripJoint >= 0 ? playerGripJoint : FindJoint(playerSkin, "rightHand");
-        if (!JointPlace(playerSkin, playerSkinPose, playerGripJoint, playerGrip))
-        {
-            playerGrip[0] = 0.25f; // no right hand: beside the right hip
-            playerGrip[1] = 0.8f;
-            playerGrip[2] = 0.0f;
-        }
-        DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices, the grip at %.2f %.2f %.2f",
-                    travellerFile.c_str(), playerSkin.joints.size(), playerSkin.vertices.size(), playerGrip[0],
-                    playerGrip[1], playerGrip[2]);
+        DL_LOG_INFO("Gpu", "traveller: %s, %zu joints, %zu vertices", travellerFile.c_str(), playerSkin.joints.size(),
+                    playerSkin.vertices.size());
         // its clips: the file of the same name beside it with .dla (tools/skin/clips.py); without them it stands
         // in the base pose, and the log says why
         const std::size_t dot = travellerFile.find_last_of('.');

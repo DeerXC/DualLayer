@@ -205,7 +205,7 @@ void FootIk::Apply(const SkinModel& model, std::vector<Affine>& turns, float ris
     }
     weight = std::clamp(weight, 0.0f, 1.0f);
     std::vector<Affine> g = PoseGlobals(model, turns);
-    // model space to the world, on the ground (XMMatrixRotationY, as Gpu::PlayerGrip): +Z goes to (sin, 0, cos)
+    // model space to the world, on the ground (XMMatrixRotationY, as Models places a skinned model): +Z goes to (sin, 0, cos)
     const float s = std::sin(yaw);
     const float c = std::cos(yaw);
     const float footEase = dt > 0.0f && m_s.footSeconds > 0.0f ? 1.0f - std::exp(-dt / m_s.footSeconds) : 1.0f;
