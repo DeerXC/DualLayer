@@ -13,8 +13,8 @@
 //          blurs four times as far for the same cost.
 // Slots:   t0 = the picture (render/ModelsPost.cpp), t1 = a level of the bloom (the one read), s0 = linear clamp,
 //          b0 = Grade, b1 = Bloom. The vertex shader is ripple.hlsl VSMain (one triangle over the screen).
-// Moments: alpha says whose grade a pixel takes: 0 A, 1 B (cbuffer Frame gradeMoment). The circle of the lantern draws
-//          A inside B, and the switch shows both; between 0 and 1 (the soft edge of the ripple) the two grades are mixed.
+// Moments: alpha says whose grade a pixel takes: 0 A, 1 B (cbuffer Frame gradeMoment). The switch shows both; between 0
+//          and 1 (the soft edge of the ripple) the two grades are mixed.
 // Colour:  the screen is written through an sRGB view: the colour returned is linear. A small ordered dither in linear
 //          light keeps the slow gradients of the sky and the fog from showing bands on the eight-bit screen.
 // KEEP IN SYNC: struct GradeConstants in src/render/Grade.h (field for field; 144 bytes), struct BloomConstants in
@@ -68,8 +68,8 @@ float BloomLuminance(float3 c)
 
 // The part of a light over the threshold, with a soft start: below threshold - width nothing, a quadratic curve up to threshold + width,
 // then all of what is over the threshold (the soft knee of the bloom of many engines: no hard edge where a gradient crosses the threshold).
-// Brightness is the luminance, not the brightest channel: the peach sky of A is high in red alone and must not glow all over, while a lamp,
-// the lantern and the sun's own disc are bright in every channel.
+// Brightness is the luminance, not the brightest channel: the peach sky of A is high in red alone and must not glow all over, while a lamp
+// and the sun's own disc are bright in every channel.
 // The threshold is the moment's (the alpha of the picture: 0 A, 1 B).
 float3 OverThreshold(float3 c, float moment)
 {

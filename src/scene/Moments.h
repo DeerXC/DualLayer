@@ -1,17 +1,11 @@
-// Moments.h - the solid of the town in both moments, with the circle of the lantern (docs/DESIGN.md 3.2;
-// scene/Lantern.h).
-// Circle:    a sphere in which B is A: what is solid there and what is seen is A.
-// PushOut:   a ball is pushed out of a triangle of A when the point of the triangle nearest to it lies inside the
-//            circle, and out of a triangle of B when that point lies outside it. So a floor of A ends at the edge of
-//            the circle under the centre of the ball, as the picture ends there (shaders/models.hlsl LanternClip). In A
-//            the circle changes nothing.
+// Moments.h - the solid of the town in both moments.
+// PushOut:   a ball is pushed out of the triangles of its moment.
 // Extra:     the things that change (scene/Things.h) and the big things (scene/Carry.h) add small solids to a moment
-//            (SetExtra, each to its own group): the boxes of their state now. They follow the same rule as the town's
-//            own triangles.
+//            (SetExtra, each to its own group): the boxes of their state now. They are solid as the town's own
+//            triangles are.
 // Grips:     the marked ledges of the town (version 14, docs/DESIGN.md 3.7): a line along the top of a ledge, in one
-//            moment or both. GripAt says whether a point lies on one; the same rule of the circle holds (in B a grip of
-//            A counts inside the circle, a grip of B outside it).
-// Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_lantern.cpp).
+//            moment or both. GripAt says whether a point lies on one.
+// Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_player.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
 
@@ -26,25 +20,6 @@
 
 namespace dl::town
 {
-struct Circle
-{
-    Vec3 centre{};
-    float radius = 0.0f; ///< 0: no circle
-
-    bool On() const
-    {
-        return radius > 0.0f;
-    }
-    bool Contains(const Vec3& p) const
-    {
-        const float dx = p.x - centre.x;
-        const float dy = p.y - centre.y;
-        const float dz = p.z - centre.z;
-        return On() && dx * dx + dy * dy + dz * dz <= radius * radius;
-    }
-};
-
-/// The solid of the town in both moments, with the circle of the lantern.
 /// A marked ledge (docs/DESIGN.md 3.7): the line from a to b along its top edge (a.y == b.y, the top).
 struct Grip
 {
@@ -61,14 +36,6 @@ class Moments
     {
     }
 
-    void SetCircle(const Circle& c)
-    {
-        m_circle = c;
-    }
-    const Circle& GetCircle() const
-    {
-        return m_circle;
-    }
     /// The solids of the things in `layer` as they are now (scene/Things.h ApplyTo). They must outlive this.
     /// The extra solids of `layer` from one source: group 0 the things that change (scene/Things.h), group 1 the big
     /// things (scene/Carry.h). A source sets only its own group, so neither takes away the other's.
@@ -113,9 +80,7 @@ class Moments
             {
                 continue;
             }
-            const bool inA = (g.worlds & 1u) != 0;
-            const bool inB = (g.worlds & 2u) != 0;
-            if (layer == 0 ? inA : (m_circle.Contains({x, y, z}) ? inA : inB))
+            if ((g.worlds & (1u << layer)) != 0u)
             {
                 if (nearest != nullptr)
                 {
@@ -135,88 +100,26 @@ class Moments
         }
         const TriMesh* own = m_mesh[static_cast<std::size_t>(layer)];
         const std::vector<const TriMesh*>& extra = m_extra[static_cast<std::size_t>(layer)];
-        if (layer == 0 || !m_circle.On())
+        if (extra.empty())
         {
-            if (extra.empty())
-            {
-                return own != nullptr ? own->PushOut(c, r) : 0.0f;
-            }
-            // the town and the things one after the other, twice: a ball in a corner between them is out of both
-            const Vec3 start = c;
-            for (int round = 0; round < 2; ++round)
-            {
-                const Vec3 before = c;
-                if (own != nullptr)
-                {
-                    own->PushOut(c, r);
-                }
-                for (const TriMesh* m : extra)
-                {
-                    m->PushOut(c, r);
-                }
-                if (c.x == before.x && c.y == before.y && c.z == before.z)
-                {
-                    break; // WHY: nothing touched the ball; a second round would ask the same meshes the same question
-                }
-            }
-            const Vec3 moved = tri::Sub(c, start);
-            return std::sqrt(tri::Dot(moved, moved));
+            return own != nullptr ? own->PushOut(c, r) : 0.0f;
         }
-        // B with the circle: the triangles of A whose nearest point is inside it, those of B whose nearest point is
-        // outside
+        // the town and the things one after the other, twice: a ball in a corner between them is out of both
         const Vec3 start = c;
-        for (int round = 0; round < 4; ++round)
+        for (int round = 0; round < 2; ++round)
         {
-            Vec3 best = c;
-            float bestD2 = r * r;
-            bool hit = false;
-            const auto look = [&](const TriMesh* mesh, bool inside)
+            const Vec3 before = c;
+            if (own != nullptr)
             {
-                if (mesh == nullptr)
-                {
-                    return;
-                }
-                mesh->ForEachNearBall(c, r, bestD2,
-                                  [&](const Vec3& a, const Vec3& b, const Vec3& t)
-                                  {
-                                      const Vec3 q = tri::ClosestOnTriangle(c, a, b, t);
-                                      if (m_circle.Contains(q) != inside)
-                                      {
-                                          return;
-                                      }
-                                      const Vec3 d = tri::Sub(c, q);
-                                      const float d2 = tri::Dot(d, d);
-                                      if (d2 < bestD2)
-                                      {
-                                          bestD2 = d2;
-                                          best = q;
-                                          hit = true;
-                                      }
-                                  });
-            };
-            look(m_mesh[0], true);
-            look(m_mesh[1], false);
-            for (const TriMesh* m : m_extra[0])
-            {
-                look(m, true);
+                own->PushOut(c, r);
             }
-            for (const TriMesh* m : m_extra[1])
+            for (const TriMesh* m : extra)
             {
-                look(m, false);
+                m->PushOut(c, r);
             }
-            if (!hit)
+            if (c.x == before.x && c.y == before.y && c.z == before.z)
             {
-                break;
-            }
-            const float dist = std::sqrt(bestD2);
-            if (dist > 1.0e-6f)
-            {
-                const Vec3 d = tri::Sub(c, best);
-                c = {best.x + d.x * (r / dist), best.y + d.y * (r / dist), best.z + d.z * (r / dist)};
-            }
-            else
-            {
-                c = {best.x, best.y + r, best.z}; // exactly on a surface: out upward
+                break; // WHY: nothing touched the ball; a second round would ask the same meshes the same question
             }
         }
         const Vec3 moved = tri::Sub(c, start);
@@ -235,15 +138,8 @@ class Moments
         {
             return;
         }
-        const bool circle = layer == 1 && m_circle.On(); // in the present with the circle of the lantern
-        const float limit = r * r;                       // a triangle farther than this from the ball pushes nothing
-        enum Filter
-        {
-            kAny,
-            kInside,
-            kOutside
-        };
-        const auto look = [&](const TriMesh* mesh, Filter filter)
+        const float limit = r * r; // a triangle farther than this from the ball pushes nothing
+        const auto look = [&](const TriMesh* mesh)
         {
             if (mesh == nullptr)
             {
@@ -253,10 +149,6 @@ class Moments
                               [&](const Vec3& a, const Vec3& b, const Vec3& t)
                               {
                                   const Vec3 q = tri::ClosestOnTriangle(c, a, b, t);
-                                  if (filter != kAny && m_circle.Contains(q) != (filter == kInside))
-                                  {
-                                      return;
-                                  }
                                   const Vec3 d = tri::Sub(c, q);
                                   const float d2 = tri::Dot(d, d);
                                   if (!(d2 < r * r) || !(d2 > 1.0e-12f))
@@ -271,25 +163,10 @@ class Moments
                                   }
                               });
         };
-        if (!circle)
+        look(m_mesh[static_cast<std::size_t>(layer)]);
+        for (const TriMesh* m : m_extra[static_cast<std::size_t>(layer)])
         {
-            look(m_mesh[static_cast<std::size_t>(layer)], kAny);
-            for (const TriMesh* m : m_extra[static_cast<std::size_t>(layer)])
-            {
-                look(m, kAny);
-            }
-            return;
-        }
-        // the triangles of A inside the circle, those of B outside it (the same rule as PushOut)
-        look(m_mesh[0], kInside);
-        look(m_mesh[1], kOutside);
-        for (const TriMesh* m : m_extra[0])
-        {
-            look(m, kInside);
-        }
-        for (const TriMesh* m : m_extra[1])
-        {
-            look(m, kOutside);
+            look(m);
         }
     }
 
@@ -317,50 +194,27 @@ class Moments
             return false; // a moment that does not exist has no floor (it indexed past the end before)
         }
         bool found = false;
-        const auto scan = [&](const TriMesh* mesh, int source)
+        const auto scan = [&](const TriMesh* mesh)
         {
-            float top = y1;
             float h = 0.0f;
-            while (mesh != nullptr && top >= y0 && mesh->HighestBelow(x, z, top, y0, h))
+            if (mesh != nullptr && mesh->HighestBelow(x, z, y1, y0, h) && (!found || h > y))
             {
-                if (layer == 0 || !m_circle.On() || (source == 0) == m_circle.Contains({x, h, z}))
-                {
-                    if (!found || h > y)
-                    {
-                        y = h;
-                        found = true;
-                    }
-                    break;
-                }
-                top = h - 0.001f;
+                y = h;
+                found = true;
             }
         };
-        const auto scanLayer = [&](int source)
+        scan(m_mesh[static_cast<std::size_t>(layer)]);
+        for (const TriMesh* mesh : m_extra[static_cast<std::size_t>(layer)])
         {
-            scan(m_mesh[static_cast<std::size_t>(source)], source);
-            for (const TriMesh* mesh : m_extra[static_cast<std::size_t>(source)])
-            {
-                scan(mesh, source);
-            }
-        };
-        scanLayer(layer);
-        if (layer == 1 && m_circle.On())
-        {
-            scanLayer(0);
+            scan(mesh);
         }
         return found;
-    }
-
-    bool FloorOfA(float x, float z, float y1, float y0, float& y) const
-    {
-        return FloorAt(x, z, y1, y0, 0, y);
     }
 
   private:
     std::array<const TriMesh*, 2> m_mesh{nullptr, nullptr};
     std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: every group together
     std::array<std::array<std::vector<const TriMesh*>, 2>, 2> m_group; ///< [group][layer]
-    Circle m_circle;
     const std::vector<Grip>* m_grips = nullptr;
 };
 } // namespace dl::town

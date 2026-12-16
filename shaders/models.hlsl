@@ -26,8 +26,6 @@
 //          PSCutoutShadow does the same cut in the shadow pass, so a cut-out leaf casts the shadow of the leaf, not of its square.
 // Skinned: VSSkinned takes a SkinnedVertex (render/SkinModel.h), blends the matrices of its four joints from cbuffer Joints (b5) and
 //          hands the moved vertex to VSTextured; the pixel shaders are those of the materials, in the picture and in the shadow pass.
-// Lantern: the circle of the lantern set down in A (src/scene/Lantern.h) is a sphere in which B shows A. B is drawn without
-//          its inside (lanternMode 1), then the town of A only inside it (lanternMode 2), with a warm rim at its edge.
 // Light:   the sun of A and the moon of B light a surface with a shadow map (t0, render/ShadowMath.h: the same shaders, VSMain and
 //          VSBatched, draw into it with the matrix of the light and no pixel shader), the lamps of the moment light it too (cbuffer
 //          Lamps: up to MAX_LAMPS point lights chosen by render/Lights.h), and the sky and the glow of the surface are added; the
@@ -52,7 +50,7 @@
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the mist, the shafts, the sky on a ray, the fog, the halos) and
 //          water.hlsli (the waves, the reflections, the glints).
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
-//          src/render/ModelsInternal.h (field for field; 544, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          src/render/ModelsInternal.h (field for field; 560, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (64 bytes) and the batched input layout in Models.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
@@ -221,30 +219,6 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     return float4(max(sky, 0.0), gradeMoment.x);
 }
 
-// The part of the light of the rim of the circle of the lantern: 1 at its edge, 0 a hand's breadth inside it. Discards
-// what is on the wrong side of the circle in lanternMode 1 and 2.
-float LanternClip(float3 p)
-{
-    if (lanternMode < 0.5)
-    {
-        return 0.0;
-    }
-    const float inside = lantern.w - length(p - lantern.xyz); // > 0 inside the circle
-    if (lanternMode < 1.5)
-    {
-        clip(-inside); // B: nothing inside the circle
-        return 0.0;
-    }
-    clip(inside); // A: nothing outside it
-    return 1.0 - saturate(inside / 0.12);
-}
-
-// The warm edge of the circle of the lantern, the past seen through it.
-float4 LanternEdgeColour()
-{
-    return float4(lanternEdge.rgb * (1.2 + 0.3 * sin(time * 3.0)), gradeMoment.x);
-}
-
 float4 PSMain(VSOut input) : SV_Target
 {
     // first, before any return: how fast the cosine to the sun changes from one pixel to the next (the soft edge of a step of the sun, 6.10)
@@ -253,11 +227,6 @@ float4 PSMain(VSOut input) : SV_Target
     const float viewPixel = length(fwidth(normalize(input.worldPosition - eye)));
     // ... and the size of a pixel on the ground, in metres (the least width of an edge between kinds of ground)
     const float groundPixel = length(fwidth(input.worldPosition.xz));
-    const float rim = LanternClip(input.worldPosition);
-    if (rim > 0.0)
-    {
-        return LanternEdgeColour();
-    }
     const float3 n = normalize(input.worldNormal);
     const float3 l = normalize(toLight);
     const float3 v = normalize(eye - input.worldPosition);
@@ -410,10 +379,6 @@ float4 PSCharacter(VSOut input, bool front : SV_IsFrontFace) : SV_Target
     const float ndlWidth = fwidth(saturate(ndl));
     const float ndvWidth = fwidth(ndv);
     const float4 base = BaseColour(input.colourUv);
-    if (LanternClip(input.worldPosition) > 0.0)
-    {
-        return LanternEdgeColour();
-    }
     StyleParams style = Style();
     // the edge of a step of the sun: as in the town, but never narrower than character_terminator (a cosine), so that
     // the terminator on a body is a soft band of a painted shade instead of a cut
@@ -430,8 +395,8 @@ float4 PSCharacter(VSOut input, bool front : SV_IsFrontFace) : SV_Target
     {
         return float4(sun, sun, sun, gradeMoment.x);
     }
-    // the lamps in their smooth fall-off, without the painted rings of a pool (rings 0): a lamp near the body, the
-    // carried lantern above all, would lay the edges of its rings across the clothes as hard bands
+    // the lamps in their smooth fall-off, without the painted rings of a pool (rings 0): a lamp near the body would lay
+    // the edges of its rings across the clothes as hard bands
     const LampSum lamps = LampsAt(input.worldPosition, n, v, 0.0, 1.0, 0.0);
     // the town's light with no shine, no glow and none of the town's rim (rimScale 0) ...
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, 0.0, 0.0, lamps.diffuse, lamps.specular, 0.0, style);

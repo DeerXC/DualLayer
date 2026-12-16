@@ -8,8 +8,7 @@
 //                   near drops are long and thick and far ones thin and faint, and the camera moving past them shows the parallax.
 // Rings:            a flat quad on the sea at its level, with a ring that grows and fades; seen along the sea it is an ellipse.
 // Light:            the lamps of the moment (cbuffer Lamps) light a drop warm within a few metres of them (`glow_reach`); where the moon does
-//                   not reach (the shadow map: the rain falls the way the moonlight travels) the drop is under cover and is not drawn;
-//                   inside the circle of the lantern there is no rain (3.2).
+//                   not reach (the shadow map: the rain falls the way the moonlight travels) the drop is under cover and is not drawn.
 // Distance:         a drop fades into the fog with its distance from the camera (`fade`): fainter and the colour of the fog, so far rain is a
 //                   veil and not a line.
 // Height:           when the camera is high over the ground the rain is thinned (`thin_from`, `thin_to`, `thin_keep`): each drop has a number
@@ -134,14 +133,9 @@ VSOut VSMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
         const float4 clip = atHead ? headFront : tailFront;
         o.position = float4(pixel / halfView * clip.w, clip.z, clip.w);
 
-        float dry = 1.0;
-        if (lanternMode > 0.5 && lantern.w > 0.0)
-        {
-            dry = RainDry(middle.x, middle.y, middle.z, lantern.x, lantern.y, lantern.z, lantern.w, 0.8);
-        }
         const float fade = RainDistanceFade(viewDepth, dropMore.y);
         const float alpha = RainDropAlpha(strength * fade * keep, RainBoxFade(relX, relY, relZ, sizeXZ, sizeY, sizeXZ),
-                                          RainStreakCoverage(box.w, ppm), RainNearFade(viewDepth), RainSeaFade(middle.y, dropView.w), dry);
+                                          RainStreakCoverage(box.w, ppm), RainNearFade(viewDepth), RainSeaFade(middle.y, dropView.w));
         float3 hueSum = float3(0.0, 0.0, 0.0);
         float lightSum = 0.0;
         const int lamps = min(int(lampCount.x), MAX_LAMPS);
@@ -181,7 +175,7 @@ VSOut VSMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
     const float lineWidth = RainRingWidth(clipCentre.w, 2.0 * dropView.z / dropView.y);
     const float fade = RainDistanceFade(clipCentre.w, dropMore.y);
     const float alpha = RainDropAlpha(dropLook.w * (1.0 - phase) * fade, RainBoxFade(relX, 0.0, relZ, sizeSea, 1.0, sizeSea), 1.0,
-                                      RainNearFade(clipCentre.w), 1.0, 1.0);
+                                      RainNearFade(clipCentre.w), 1.0);
     o.shape = float4(cornerX, cornerZ, 1.0, alpha);
     o.ring = float4(phase * dropSea.y / halfQuad, lineWidth / halfQuad, 0.0, 0.0);
     o.colour = RainFogMix(dropTint.rgb, fogColor, fade);

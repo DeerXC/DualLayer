@@ -133,9 +133,3 @@ def child_things(t, blds):
     return [dict(name="child's lantern", verb='read', handle=(B['x'] + 0.2, cy0 - 0.6, z + 1.0), item='Q4', after='',
                  boxes=[(0, 'A', 'mark', (B['x'] + 0.2, cy0 - 0.6, z + 0.2), (0.11, 0.11, 0.2), 0.0, 'paper lantern')],
                  text='A PAPER LANTERN, GONE OUT, AT THE FOOT OF THE CRATES. SOMEONE SMALL HAS BEEN HERE.')]
-
-
-def cellar_lantern_spot():
-    """(x, y, z): where the lantern is set down in A to hold the floor of the cellar in B: on the floor of the cellar, a step from the crates at its back (the circle of 3.5 m reaches back to the doorway)."""
-    B = spec.BELLSTAIR
-    return B['x'] - 0.8, B['crates'][0] - 0.3, B['floor']

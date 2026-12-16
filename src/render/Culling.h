@@ -8,7 +8,6 @@
 // Box test:  a box is outside when its corner farthest along a plane's normal is still behind the plane; one such plane
 //            is enough. It can keep a box that is outside near a corner of the frustum (each plane alone does not
 //            reject it): drawn for nothing, never missing.
-// Circle:    the lantern keeps a sphere of A in B; only the squares whose box touches the sphere are drawn there.
 // Order:     the picture draws its squares nearest first. The depth test then finds most hidden pixels already
 //            covered and skips their pixel shader (early depth): drawn far first, every wall behind another is shaded
 //            and then painted over. The order of the triangles in the buffer is fixed (row by row), so it is the order
@@ -86,20 +85,6 @@ inline bool BoxOutside(const Frustum& f, const float lo[3], const float hi[3])
         }
     }
     return false;
-}
-
-/// True when the box lo .. hi and the sphere round `centre` of `radius` share a point.
-inline bool BoxTouchesSphere(const float lo[3], const float hi[3], const float centre[3], float radius)
-{
-    float d2 = 0.0f; // the square of the distance from the centre to the nearest point of the box
-    for (int a = 0; a < 3; ++a)
-    {
-        const float below = lo[a] - centre[a];
-        const float above = centre[a] - hi[a];
-        const float d = below > 0.0f ? below : (above > 0.0f ? above : 0.0f);
-        d2 += d * d;
-    }
-    return d2 <= radius * radius;
 }
 
 /// The squares that `visible(cell)` keeps, as indices into `cells`, into `out`. With an `eye`, the nearest first (by the

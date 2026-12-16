@@ -1,11 +1,10 @@
 // Carry.h - the big things: carried in both hands in A, put down on a slot, and what twelve years leave of each in B
-// (docs/DESIGN.md 3.6, 3.9, 3.10).
+// (docs/DESIGN.md 3.6, 3.14).
 // Data:      the slots and the big things of the town file (scene/Town.h SlotDef, BigDef). Each big thing lies on a
 //            slot, its home at the start, or is in the hands.
-// Rules:     in A only, standing. E near a big thing on a slot takes it into the hands; the caller sets the lantern
-//            down first, because a big thing takes both hands. E with a big thing near a free slot puts it there.
-//            One big thing at a time. A take is refused while the body stands on the thing, a put while the thing
-//            would be where the body is. While a big thing is carried, Tab is refused (the caller asks Carrying).
+// Rules:     in A only, standing. E near a big thing on a slot takes it into both hands. E with a big thing near a
+//            free slot puts it there. One big thing at a time. A take is refused while the body stands on the thing, a
+//            put while the thing would be where the body is.
 // B:         ledger::Age of what the thing is made of at the sites of its slot. What still holds (it stands, a heap,
 //            iron stuck shut) is the same box in B, solid, in the colour of its material in B; what is gone leaves a
 //            dark stain on the floor, which is not solid (over a gap, two stubs at the ends where it rested). A seed that

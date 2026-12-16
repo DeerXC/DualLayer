@@ -1,6 +1,6 @@
-// TownSession.cpp - TownSession (app/TownSession.h): the start, the frame loop, the keys, the switch, the camera and
-// the body. The map and the notebook are in TownSessionMap.cpp, the picture and the title bar in TownSessionDraw.cpp,
-// the free rules of the town in TownRules.cpp.
+// TownSession.cpp - TownSession (app/TownSession.h): the start, the frame loop, the keys, the camera and the body.
+// The map and the notebook are in TownSessionMap.cpp, the picture and the title bar in TownSessionDraw.cpp, the free
+// rules of the town in TownRules.cpp.
 #include "app/TownSession.h"
 
 #include "app/AppConfig.h"
@@ -13,7 +13,6 @@
 #include "scene/Lamps.h"
 #include "scene/TownEffects.h"
 #include "scene/TownPlayer.h"
-#include "scene/Words.h"
 
 #include <algorithm>
 #include <cmath>
@@ -56,7 +55,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
                          const town::TownData& town)
     : m_window(window), m_gpu(gpu), m_config(config), m_camera(camera), m_adapter(adapter), m_town(town),
       m_meshes{town.BuildMesh(0), town.BuildMesh(1)}, m_moments(&m_meshes[0], &m_meshes[1]),
-      m_plain(&m_meshes[0], &m_meshes[1]), m_hud(std::make_unique<OverlayBatch>())
+      m_hud(std::make_unique<OverlayBatch>())
 {
     DL_LOG_INFO("Main", "town solid: %d triangles in A, %d in B", m_meshes[0].TriangleCount(),
                 m_meshes[1].TriangleCount());
@@ -76,16 +75,12 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
         DL_LOG_INFO("Main", "text: %s (%zu lines of Japanese)", loaded ? "Japanese" : "English", text::Lines().Rows().size());
     }
     m_moments.SetGrips(&m_town.grips); // the marked ledges that a jump catches (scene/Player.h Grip)
-    m_plain.SetGrips(&m_town.grips);
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
-    m_things.ApplyTo(m_plain);
     m_carry.Init(m_town);
     m_carry.ApplyTo(m_moments);
-    m_carry.ApplyTo(m_plain);
     m_carry.Tell(m_things); // what stands in B at the start decides which things that come after a big thing are there
     m_things.ApplyTo(m_moments);
-    m_things.ApplyTo(m_plain);
     m_guidance.Init(m_town, ReadGuidanceSettings(m_config));
     for (std::size_t k = 0; k < m_town.things.size(); ++k)
     {
@@ -115,11 +110,6 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     // the first frame: where the town file says (docs/DESIGN.md 10.6)
     const bool third = m_config.GetBool("player", "third_person", true);
     m_camera.SetPose(m_player.Eye(), m_town.spawnYaw, third ? m_town.spawnPitch : 0.0f);
-    if (m_town.startLayer == 1)
-    {
-        m_gpu.models
-            .ToggleLayer(); // the game opens in the present (docs/DESIGN.md 1): the first ripple goes from A to B
-    }
     m_safe = m_town.spawn;
     m_eyeFollow.Reset(m_player.Eye().y);
     m_avatarYaw = m_town.spawnYaw;
@@ -193,11 +183,10 @@ int TownSession::Run()
         }
         else
         {
-            SwitchMoment(frame);
             PlayEnding(frame);
             UpdateCamera(frame);
             m_gpu.models.Update(frame.dt);
-            frame.solidLayer = m_guard.Refusing() ? m_guard.HeldLayer() : m_gpu.models.CollisionLayer();
+            frame.solidLayer = m_gpu.models.CollisionLayer();
             frame.feetBeforeMove = m_player.Feet();
             if (frame.walking)
             {
@@ -311,13 +300,11 @@ void TownSession::SetDone(const std::string& name)
         DL_LOG_WARN("Main", "--done: the town has no thing %s to do", name.c_str());
         return;
     }
-    m_things.ApplyTo(m_plain);
     DL_LOG_INFO("Main", "--done: %s is done in the past", name.c_str());
 }
 
-/// The ending of the first question (docs/DESIGN.md 8.2): a moment after the sea gate is opened (the lock keeper's line
-/// is read in A), the world turns to B by itself, the one switch the lantern does not give (as the sweep of the ending of
-/// the game, 5.4), and the camera frames the gate open, the Alba at her berth and the lit windows of his hut
+/// The ending of the first question (docs/DESIGN.md 8.8): a moment after the sea gate is opened (the lock keeper's line
+/// is read in A), the camera frames the gate open, the Alba at her berth and the lit windows of his hut
 /// (town::kFirstEndingShot), then hands the view back. Walking is never taken away; a turn of the mouse ends the shot.
 void TownSession::PlayEnding(const Frame& frame)
 {
@@ -339,13 +326,6 @@ void TownSession::PlayEnding(const Frame& frame)
         return;
     }
     m_ended = true;
-    // still refused into something solid of B: then the world stays in A and only the camera frames the gate
-    if (m_gpu.models.CollisionLayer() == 0 && !m_gpu.models.LayerSwitching() &&
-        (!frame.walking || FitsInTown(m_player, m_moments, m_town, 1)) &&
-        m_guard.OnSwitchRequest(0, false, true) == LayerGuard::Action::Switch)
-    {
-        m_gpu.models.ToggleLayer();
-    }
     const town::Shot* shot = m_town.FindShot(town::kFirstEndingShot);
     if (shot != nullptr && frame.orbit)
     {
@@ -463,8 +443,7 @@ void TownSession::ReadKeys(Frame& frame)
         m_stroll = !m_stroll; // Ctrl: walk or jog, until pressed again (Shift still sprints)
         DL_LOG_INFO("Main", "pace: %s", m_stroll ? "walk" : "jog");
     }
-    frame.usePressed =
-        input::PressedOnce('E', m_useDown, focused); // walking: the lantern or a thing; in the map: a marker
+    frame.usePressed = input::PressedOnce('E', m_useDown, focused); // walking: a thing; in the map: a marker
     frame.resetPressed = input::PressedOnce('R', m_resetDown, focused);
     if (input::PressedOnce('L', m_lightDown, focused))
     {
@@ -475,61 +454,11 @@ void TownSession::ReadKeys(Frame& frame)
     }
     if (input::PressedOnce('H', m_hintDown, focused) && !m_mapOpen)
     {
-        m_guidance.Press(); // the lantern raised and a beam over the place; again, and the thing to use
+        m_guidance.Press(); // a beam over the place; again, and the thing to use
     }
     frame.walking = m_walk && m_collide;
     frame.thirdPerson = m_config.GetBool("player", "third_person", true);
     frame.orbit = frame.walking && frame.thirdPerson;
-}
-
-void TownSession::SwitchMoment(const Frame& frame)
-{
-    // the switch, through the guard: refused into a wall or into the water of the other moment
-    // (while the body pulls itself up a ledge the press waits: PressedOnce sees the key as not down, so a key still held when the
-    // clamber ends is a new press then)
-    if (input::PressedOnce(VK_TAB, m_tabDown,
-                           frame.focused && !input::IsDown(VK_MENU) && m_sinking < 0.0f && !m_player.Clambering()))
-    {
-        const int solidNow = m_guard.Refusing() ? m_guard.HeldLayer() : m_gpu.models.CollisionLayer();
-        const int target = 1 - m_gpu.models.CollisionLayer();
-        // the switch belongs to the lantern (docs/DESIGN.md 3.1): walking, it works only with the lantern in the hand or
-        // inside its circle; a lantern left behind is refused like a wall, and a line says why
-        const bool atHand = !frame.walking || m_lantern.LetsSwitch(m_player.Feet());
-        const bool handsFree = !frame.walking || !m_carry.Carrying(); // a big thing is carried in A only (3.6)
-        // and only with the feet on the ground: a switch in a jump would carry the body over a gap of the other moment, so that
-        // a floor of A beside a place that only B reaches would lead into it (P1, the net loft)
-        const bool standing = !frame.walking || m_player.Grounded();
-        const bool fits = !frame.walking || FitsInTown(m_player, m_moments, m_town, target);
-        const bool allowed = atHand && handsFree && standing;
-        const LayerGuard::Action action = m_guard.OnSwitchRequest(solidNow, m_gpu.models.LayerSwitching(), allowed && fits);
-        if (action == LayerGuard::Action::Refuse && !allowed)
-        {
-            m_words = !handsFree ? dl::words::kPutItDown : !standing ? dl::words::kInTheAir : dl::words::kLanternBehind;
-            m_wordsLeft = kWordsSeconds;
-        }
-        switch (action)
-        {
-        case LayerGuard::Action::Switch:
-            ++m_switches;
-            m_gpu.models.ToggleLayer();
-            break;
-        case LayerGuard::Action::Refuse:
-            ++m_switches;
-            m_gpu.models.ToggleLayer();
-            DL_LOG_INFO("Main", "switch refused: %s", !handsFree ? "a big thing is in the hands"
-                                                      : !standing ? "the feet are off the ground"
-                                                      : !atHand ? "the lantern is not at hand"
-                                                      : target == 0 ? "the body would be inside something in layer A"
-                                                                    : "the body would be inside something in layer B");
-            break;
-        case LayerGuard::Action::Ignore:
-            break;
-        }
-    }
-    if (m_guard.Update(frame.dt))
-    {
-        m_gpu.models.ToggleLayer();
-    }
 }
 
 void TownSession::UpdateCamera(const Frame& frame)
@@ -590,8 +519,8 @@ void TownSession::WalkAndUse(const Frame& frame)
     }
     if (frame.usePressed && !sinking)
     {
-        HandleUse(m_town, m_things, m_traces, m_lantern, m_moments, m_plain, m_player, m_camera, frame.solidLayer, m_notebook,
-                  m_words, m_wordsLeft, m_config.GetBool("lantern", "recall", false), m_carry);
+        HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidLayer, m_notebook, m_words, m_wordsLeft,
+                  m_carry);
     }
 }
 
@@ -605,7 +534,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
         {
             return false;
         }
-        const int which = m_things.Reachable(m_player.Feet(), 0, m_moments.GetCircle());
+        const int which = m_things.Reachable(m_player.Feet(), 0);
         if (which < 0 || !m_things.IsPush(static_cast<std::size_t>(which)))
         {
             return false;
@@ -638,10 +567,6 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
                     fwd.z * frame.keys.moveForward + right.z * frame.keys.moveRight};
     const town::Shove::Out out = m_shove.Update(frame.dt, wish, m_things, m_moments, m_traces, town::BodyOf(m_player), m_player.SolidFeet());
     m_player.Place({out.feet.x, out.feet.y + eye, out.feet.z});
-    if (out.moved)
-    {
-        m_things.ApplyTo(m_plain);
-    }
     if (out.opened)
     {
         m_words = m_things.Text();
@@ -655,7 +580,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
 void TownSession::ReturnFromFall(const Frame& frame)
 {
     // into the water: it sinks for a moment, then comes back; below the sea or the town: a fall
-    if (m_sinking < 0.0f && m_town.Submerged(m_player.Feet(), frame.solidLayer, m_moments.GetCircle()))
+    if (m_sinking < 0.0f && m_town.Submerged(m_player.Feet(), frame.solidLayer))
     {
         m_sinking = town::kSinkSeconds;
         DL_LOG_INFO("Main", "into the water");
@@ -684,12 +609,12 @@ void TownSession::ReturnFromFall(const Frame& frame)
             DL_LOG_INFO("Main", "fell: back at the %s", m_town.NearestPlace(m_safe.x, m_safe.z));
         }
     }
-    // the last place it stood still on, out of the water, standing in both moments without the circle: a return there
-    // never ends in a wall or in the air, whatever is switched and wherever the lantern is
+    // the last place it stood still on, out of the water, standing in both moments: a return there never ends in a
+    // wall or in the air, in whichever moment the view is
     m_stood = m_player.Grounded() && m_sinking < 0.0f ? m_stood + frame.dt : 0.0f;
     const float radius = m_player.GetSettings().radius;
-    if (m_stood > 0.5f && FitsInTown(m_player, m_plain, m_town, 0) && FitsInTown(m_player, m_plain, m_town, 1) &&
-        m_plain.Supports(m_player.Feet(), radius, 0) && m_plain.Supports(m_player.Feet(), radius, 1))
+    if (m_stood > 0.5f && FitsInTown(m_player, m_moments, m_town, 0) && FitsInTown(m_player, m_moments, m_town, 1) &&
+        m_moments.Supports(m_player.Feet(), radius, 0) && m_moments.Supports(m_player.Feet(), radius, 1))
     {
         m_safe = m_player.Feet();
     }

@@ -159,10 +159,6 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
     rv.travel[0] = -toMoon.x;
     rv.travel[1] = -toMoon.y;
     rv.travel[2] = -toMoon.z;
-    rv.lantern[0] = m_lantern.x;
-    rv.lantern[1] = m_lantern.y;
-    rv.lantern[2] = m_lantern.z;
-    rv.lantern[3] = m_lantern.w;
     rv.seaLevel = m_seaLevel;
     rv.clearance = m_clearance;
     D3D11_MAPPED_SUBRESOURCE mapped{};

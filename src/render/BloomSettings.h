@@ -1,6 +1,6 @@
 // BloomSettings.h - every number of the bloom (docs/DESIGN.md 6.10): what the config file [bloom] says, and the
 // registers that the passes of the bloom and the grade read (cbuffer Bloom of shaders/post.hlsl).
-// Why:       a soft glow round what is brighter than a threshold (the lamps, the lantern, lit windows, the low sun, the
+// Why:       a soft glow round what is brighter than a threshold (the lamps, lit windows, the low sun, the
 //            moon's glints on wet stone) is part of the dreamy, open look of the references. It is found in the float
 //            picture before the grade (render/ModelsPost.cpp), so a pale wall in the sun does not glow.
 // Rules:     a value that makes no sense is pulled into a range that works (Sanitize); a missing key keeps the default.

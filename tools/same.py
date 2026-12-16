@@ -13,8 +13,8 @@ positions are compared.
 
 A frame is the picture of the game at frame 120 of a run whose time goes in fixed steps (--shots), at the views of tools/perf.ps1 in both moments. The
 GPU draws the same commands to the same bytes on the same machine and driver, so a refactor of the renderer must give a difference of 0; the check
-prints the largest difference of a channel and how many pixels differ. What a view does not show (the ripple of a switch, the circle of the lantern)
-is not covered.
+prints the largest difference of a channel and how many pixels differ. What a view does not show (the ripple of a switch) is not
+covered.
 """
 import filecmp
 import shutil

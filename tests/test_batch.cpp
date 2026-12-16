@@ -9,8 +9,7 @@
 // one square, the squares follow each other in the index buffer, each box holds its triangles, a size of 0 gives one
 // square, the sort keeps the triangles of a square in order. The planes of a perspective and of an orthographic matrix
 // keep what is in front and drop what is behind, beyond the far plane or to a side; the shadow's four sides keep what
-// is nearer or farther than its box; a box touches a sphere at its face and not past its corner; the visible squares
-// come nearest the eye first, or in the buffer's order without an eye; squares drawn one after the other that follow
+// is nearer or farther than its box; the visible squares come nearest the eye first, or in the buffer's order without an eye; squares drawn one after the other that follow
 // each other in the buffer are one call.
 // Returns 1 when a check fails.
 
@@ -187,18 +186,6 @@ void TestFrustum()
     CHECK(Outside(sides, 15.0f, 0.0f, 5.0f, 1.0f));                                              // beside the box
 }
 
-void TestSphere()
-{
-    const float lo[3] = {0.0f, 0.0f, 0.0f};
-    const float hi[3] = {2.0f, 2.0f, 2.0f};
-    const float inside[3] = {1.0f, 1.0f, 1.0f};
-    const float face[3] = {4.0f, 1.0f, 1.0f};   // 2 m from a face
-    const float corner[3] = {4.0f, 4.0f, 4.0f}; // 3.46 m from the corner
-    CHECK(dl::BoxTouchesSphere(lo, hi, inside, 0.1f));
-    CHECK(dl::BoxTouchesSphere(lo, hi, face, 2.0f) && !dl::BoxTouchesSphere(lo, hi, face, 1.9f));
-    CHECK(!dl::BoxTouchesSphere(lo, hi, corner, 3.0f) && dl::BoxTouchesSphere(lo, hi, corner, 3.5f));
-}
-
 void TestRuns()
 {
     std::vector<dl::BatchCell> cells(5);
@@ -248,7 +235,6 @@ int main()
     TestAppend();
     TestCells();
     TestFrustum();
-    TestSphere();
     TestRuns();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

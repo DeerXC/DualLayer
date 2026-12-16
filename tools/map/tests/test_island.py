@@ -191,7 +191,7 @@ class IslandTest(unittest.TestCase):
             made.write(path)
             summary = dlt.read(path)
         self.assertEqual(len(summary["things"]), 40)      # the boatman of the first minute, the eight of the first question, the marks and lines of the table of finds, the second question, the olive pot and the third question
-        self.assertEqual(summary["start"], 1)
+        self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)

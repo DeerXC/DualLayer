@@ -1,5 +1,5 @@
 // test_things.cpp - tests of the things that change (src/scene/Things.h) and of what the harbour of slice a asks of them
-// (docs/DESIGN.md 3.3, 3.6, 8.1, 8.2). Reads data/town.dlt (python tools/dlmap.py build).
+// (docs/DESIGN.md 3.3, 3.6, 8.8). Reads data/town.dlt (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_things.cpp -o test_things
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only things
 // What is checked:
@@ -7,11 +7,10 @@
 //      a take puts the paper in the hands (one thing at a time: a second take says the hands are full); a give needs the
 //      thing in the hands, takes it and the thing opens in A and in B, and a give without it, or with another, is refused
 //      with the line of the person and nothing is lost; a mark is read in the moment it stands in, in A or in B, and
-//      nothing changes, and a mark of A is read in B inside the circle of the lantern; the nearest handle in reach wins; in B
-//      only a mark is reachable; the text of a give has two parts; a mark that has been read is known as read, and the
+//      nothing changes; the nearest handle in reach wins; in B only a mark is reachable; the text of a give has two parts; a mark that has been read is known as read, and the
 //      page of the last one too; a thing that comes after another (`after`) is not in reach, not drawn and not solid
 //      before that one is open; a paper and a mark are drawn and never solid
-//   2. the data: the game starts in B; the eight things of the harbour with their verbs, items, pages of the notebook
+//   2. the data: the game starts in A; the eight things of the harbour with their verbs, items, pages of the notebook
 //      and what comes after what (the Alba's log after the sea gate); a file of the version before this one is refused
 //   3. T1, the switch: a flood of every place the body can walk to (steps up to 1.2 m, any drop that lands) shows that in B
 //      the start is shut off from the sea gate by the heap of wreck, and in A it is not
@@ -20,14 +19,15 @@
 //   5. Q1 with the real body: in A it walks to the gate, is refused without the list, takes the crew list from the desk, gives
 //      it, the gate opens in A and in B (the Alba at her berth and her deck in B, the mast outside gone), the deck is walked on
 //      and the log read (it is not there before); T2 with the real body: the push, the clamber onto the stone, the jump that catches the grip of the landing, the upper door
-//   6. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.9): the crate becomes a stone of its height, the gate
+//   6. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.14): the crate becomes a stone of its height, the gate
 //      iron that stays as A left it, the crew list kept under the roof of the office
 //   7. the looks (tools/map/island/parts/looks.py): a part turns with its box; the crate, the crew list and the carving
 //      are drawn as their parts in A, and the look of the crate, which is solid, lies inside its box
+//   8. traces: none until a change, coming up over kTraceRise, marked toward the warm colour of a trace, gone with an
+//      undo
 // Returns 1 when a check fails.
 
 #include "check.h"
-#include "scene/Lantern.h"
 #include "scene/Ledger.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
@@ -197,23 +197,6 @@ void TestRules()
     CHECK(use({30.0f, 0.0f, 0.5f}, 1) == TR::Nothing && !things.Open(4) && things.IsRead(4) && things.IsRead(5)); // read: it claims E no more
     CHECK(things.Reachable({30.0f, 0.0f, 0.5f}, 1) == -1 && things.Reachable({30.0f, 0.0f, 0.5f}, 0) == -1);
     CHECK(things.Reachable(atKeeper, 1) == -1 && things.Reachable(atKeeper, 0) == 3); // B: only a mark is within reach
-    // a mark of A is read in B inside the circle of the lantern (it holds A round it), and not outside it
-    {
-        town::TownData tc;
-        town::ThingDef bollard = Def("bollard", town::Verb::Read, {40.0f, 1.0f, 0.0f}, "Q1", "CARVED.");
-        bollard.boxes.push_back(Box(0, 1, {40.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f})); // a mark of A only
-        tc.things.push_back(bollard);
-        town::Things t3;
-        t3.Init(tc);
-        const Vec3 at{40.0f, 0.0f, 0.5f};
-        const Vec3 b3[3] = {{40.0f, 0.35f, 0.5f}, {40.0f, 0.95f, 0.5f}, {40.0f, 1.55f, 0.5f}};
-        town::Moments m3;
-        CHECK(t3.Use(at, b3, 3, 0.35f, 1, m3, traces) == TR::Nothing); // B without the lantern: not there
-        m3.SetCircle({{40.0f, 1.2f, 0.0f}, 3.5f});
-        CHECK(t3.Use(at, b3, 3, 0.35f, 1, m3, traces) == TR::Read && t3.Text() == "CARVED.");
-        m3.SetCircle({{50.0f, 1.2f, 0.0f}, 3.5f});
-        CHECK(t3.Use(at, b3, 3, 0.35f, 1, m3, traces) == TR::Nothing); // a circle that does not hold it
-    }
     // a thing that comes after another is not there before it is open: not in reach, not drawn, not solid; then it is
     {
         town::TownData tl;
@@ -443,7 +426,7 @@ struct World
 void TestData()
 {
     const town::TownData& t = Town();
-    CHECK(t.startLayer == 1); // the present
+    CHECK(t.startLayer == 0); // the past
     CHECK(t.things.size() == 40); // the boatman of the first minute, the eight of the first question, the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the third question and the fourth
     struct Want
     {
@@ -1080,6 +1063,30 @@ void TestLedgerAgrees()
     CHECK(copy.boxes.size() == 1 && (copy.boxes[0].worlds & 2u) != 0u);
 }
 
+void TestTraces()
+{
+    town::Traces t;
+    CHECK(t.Amount(3) == 0.0f);
+    dl::scene::SceneObject o{};
+    o.colorSrgb[0] = o.colorSrgb[1] = o.colorSrgb[2] = 0.2f;
+    t.Mark(3, o);
+    CHECK(o.glow == 0.0f && o.colorSrgb[0] == 0.2f);
+    t.Changed(3);
+    t.Update(0.5f * town::kTraceRise);
+    const float half = t.Amount(3);
+    CHECK(half > 0.3f && half < 0.7f);
+    t.Changed(3); // a second change does not start it again
+    t.Update(town::kTraceRise);
+    CHECK(t.Amount(3) == 1.0f && t.Amount(4) == 0.0f);
+    t.Mark(3, o);
+    CHECK(std::fabs(o.glow - town::kTraceGlow) <= 1e-6f && o.colorSrgb[0] > o.colorSrgb[2] && o.colorSrgb[0] > 0.2f);
+    t.Undo(3);
+    CHECK(t.Amount(3) == 0.0f);
+    t.Changed(-1);
+    t.Changed(town::Traces::kMax);
+    CHECK(t.Amount(-1) == 0.0f && t.Amount(town::Traces::kMax) == 0.0f);
+}
+
 } // namespace
 
 void TestLooks()
@@ -1154,8 +1161,8 @@ void TestLooks()
     }
     CHECK(outside == 0);
     // what the things put in the table of what is drawn one by one, from beside any of them: looks only near the eye,
-    // so the things keep to half the table (app/TownSession.h kDrawCapacity, 1024) and the figure, the lantern, the
-    // sea and the halos after them always find room (played: the looks of the whole island filled it at the pier end)
+    // so the things keep to half the table (app/TownSession.h kDrawCapacity, 1024) and the figure, the sea and the
+    // halos after them always find room (played: the looks of the whole island filled it at the pier end)
     {
         town::Things all;
         all.Init(t);
@@ -1195,6 +1202,7 @@ int main(int argc, char** argv)
     TestT2();
     TestLedgerAgrees();
     TestLooks();
+    TestTraces();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

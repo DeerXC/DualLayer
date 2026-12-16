@@ -8,8 +8,8 @@
 //            everything else, which the shader reads as no occlusion.
 // Cells:     the triangles of a batch are sorted by the square of the ground their centre lies in (SortIntoCells), and
 //            each square keeps its range of indices and the box round its triangles. The batch is still one vertex and
-//            one index buffer; the renderer draws only the ranges whose box the camera (or the shadow box, or the circle
-//            of the lantern) can see (render/Culling.h), joining neighbours that follow each other into one call.
+//            one index buffer; the renderer draws only the ranges whose box the camera (or the shadow box) can see
+//            (render/Culling.h), joining neighbours that follow each other into one call.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_batch.cpp).
 #pragma once
 

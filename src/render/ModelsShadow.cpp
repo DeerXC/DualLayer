@@ -93,7 +93,7 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
     BindScenePipeline(context);
     context->RSSetState(m_shadowRaster.Get());
     context->PSSetShader(nullptr, nullptr, 0); // depth only
-    FrameConstants lightFrame = MakeFrame(picture, picture.layer, 0.0f);
+    FrameConstants lightFrame = MakeFrame(picture);
     std::memcpy(&lightFrame.viewProjection, picture.fit.viewProj,
                 sizeof(picture.fit.viewProj)); // the same shaders, seen from the light
     if (WriteFrame(context, lightFrame))

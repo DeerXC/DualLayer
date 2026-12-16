@@ -3,8 +3,7 @@
 // Body:      three balls of the collision radius, one above the other: at the feet, at the eye (the camera) and one
 //            halfway, so that the body cannot slip between thin parts. The camera is the eye; the feet are the point on
 //            the ground.
-// Solid:     SetTown gives the body the solid of the town of the model in both moments, with the circle of the lantern
-//            (scene/Moments.h). The moment is a parameter of every Update, so a body standing on something that is not
+// Solid:     SetTown gives the body the solid of the town of the model in both moments (scene/Moments.h). The moment is a parameter of every Update, so a body standing on something that is not
 //            in the new moment falls at once. Without a town nothing is solid.
 // Feel:      numbers of docs/DESIGN.md 3.7. The jump has one height: it is designed from a height and a time to the
 //            top (v0 = 2h / t, g = 2h / t^2). The arc is round (the fall is only a little stronger than the rise and
@@ -159,7 +158,7 @@ class Player
         return m_s;
     }
 
-    /// The town of the model in both moments, with the circle of the lantern (BORROWS; null: none, the default).
+    /// The town of the model in both moments (BORROWS; null: none, the default).
     void SetTown(const town::Moments* moments)
     {
         m_town = moments;

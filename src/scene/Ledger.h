@@ -14,8 +14,6 @@
 // Derived:   a prop (a load held by a support), water held behind a dam and what a person keeps are not rules of
 //            their own: they are the rows of the table seen through one more question (does the support stand? does
 //            the dam hold? what is his place like?).
-// Not here:  the circle of the lantern. Inside it the ledger has not run and A is what is seen and solid; that is the
-//            work of scene/Moments.h, which swaps triangles, and nothing of this file is asked inside the circle.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_ledger.cpp).
 // UNITS: metres, years.
 #pragma once

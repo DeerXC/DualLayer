@@ -9,8 +9,8 @@
 #   runner runs every logic test at each push. data/town.dlt is built again (step 1b) whenever the map changed since it was built.
 # Run it from any PowerShell in any folder: it finds the project and the Visual Studio build tools by itself.
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
-#         is the one just built   4 the game, played hidden: it starts on the pier of the harbour, walks, jumps, switches walking / flying,
-#         switches layers (also during a resize), turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read
+#         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, jumps, switches walking /
+#         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read
 #         5 repository safety   6 commit / push (only on request; every git command has a time limit)
 # Step 4 plays the game hidden (--play, src/app/Script.h): no window comes up and no key is pressed, so the computer can be used meanwhile.
 # WHY a full rebuild by default: an unzipped file can carry an old time stamp; msbuild then keeps the old exe, and the game
@@ -246,7 +246,7 @@ elseif (-not (Test-Path $exe)) { Add-Result "game" "SKIP" "no Debug build found"
 else
 {
     # Frames at 60 a second. A report comes at the end of its frame, after the keys of that frame: it is set a few frames before the next key.
-    # The waits are those the old run of real keys needed: a ripple of the switch lasts about 1.5 s.
+    # The waits are those the old run of real keys needed.
     $script = @"
 # tools/check.ps1 step 4 (written by it; src/app/Script.h)
 120 report start
@@ -265,25 +265,14 @@ else
 366 report fly
 396 tap F
 426 report walk
-# the map opens over the frozen game; Tab inside it turns the other sheet to the top and must not switch the world
+# the map opens over the frozen game; Tab inside it turns the other sheet to the top
 486 tap M
 516 report map open
 516 tap TAB
 546 tap M
 594 report map closed
-600 tap TAB
-780 report tab to A
-810 tap TAB
-990 report tab to B
-# Tab, and again after 0.3 s: the ripple turns round and ends on B
-1080 tap TAB
-1098 tap TAB
-1260 report tab twice
-# Tab, and the window is resized during the ripple
-1290 tap TAB
 1305 resize 1000 700
 1460 report resized
-1470 tap TAB
 1650 tap N
 1680 report noclip
 1770 tap N
@@ -335,8 +324,8 @@ else
         }
         else
         {
-            if ((Says "start" "NVIDIA") -and (Says "start" "layer B")) { Add-Result "game starts (Q-1)" "OK" "NVIDIA adapter, layer B" }
-            else { Add-Result "game starts (Q-1)" "WARN" ("not the NVIDIA adapter, or not in B? {0}" -f (Get-State "start")) }
+            if ((Says "start" "NVIDIA") -and (Says "start" "layer A")) { Add-Result "game starts (Q-1)" "OK" "NVIDIA adapter, layer A" }
+            else { Add-Result "game starts (Q-1)" "WARN" ("not the NVIDIA adapter, or not in A? {0}" -f (Get-State "start")) }
             $p0 = Get-Body "start"
             $onPier = $p0 -and [Math]::Abs($p0[1] - $standY) -lt 0.25 -and ((Get-State "start") -match $quayPlaces)
             Add-Result "starts on the pier" (Verdict $onPier) ("eye height {0}, the harbour in the state" -f $(if ($p0) { "{0:N2}" -f $p0[1] } else { "?" }))
@@ -355,11 +344,8 @@ else
             Add-Result "F -> fly (Q-18)" (Verdict (Says "fly" "| fly")) "the state says fly"
             Add-Result "F -> walk (Q-18)" (Verdict (Says "walk" "| walk")) "the state says walk"
             Add-Result "M -> map opens" (Verdict (Says "map open" "| map")) "the state says map"
-            Add-Result "M -> map closes" (Verdict ((-not (Says "map closed" "| map")) -and (Says "map closed" "layer B"))) "the map is gone and Tab inside it did not switch the world (still layer B)"
-            Add-Result "Tab -> layer A (Q-2)" (Verdict (Says "tab to A" "layer A")) "the state says layer A"
-            Add-Result "Tab -> layer B (Q-3)" (Verdict (Says "tab to B" "layer B")) "the state says layer B"
-            Add-Result "Tab twice quickly (Q-4)" (Verdict (Says "tab twice" "layer B")) "the ripple turned round and the end is layer B"
-            Add-Result "resize during a ripple (Q-5)" (Verdict ((Says "resized" "layer A") -and (Says "resized" "1000 x 700"))) "no crash, 1000 x 700, the ripple finished on layer A"
+            Add-Result "M -> map closes" (Verdict (-not (Says "map closed" "| map"))) "the map is gone"
+            Add-Result "resize (Q-5)" (Verdict (Says "resized" "1000 x 700")) "no crash, 1000 x 700"
             $noclip = Says "noclip" "noclip"
             Add-Result "N -> noclip (Q-14)" (Verdict $noclip) $(if ($noclip) { "the state says noclip" } else { "the state says: " + (Get-State "noclip") })
             $collide = Says "collide" "collide"
@@ -378,7 +364,6 @@ else
         $errs = @($log | Where-Object { $_ -match "\[ERROR\]" })
         $warns = @($log | Where-Object { $_ -match "\[WARN \]" })
         $falls = @($log | Where-Object { $_ -match "fell: back at" })
-        $hasRipple = @($log | Where-Object { $_ -match "ripple pictures: 2 x" }).Count -gt 0
         $hasShutdown = @($log | Where-Object { $_ -match "\[Main\] shutdown" }).Count -gt 0
         if ($errs.Count -gt 0)
         {
@@ -386,9 +371,8 @@ else
             Add-Result "log" "FAIL" ("{0} ERROR line(s) in logs\dual.log" -f $errs.Count)
         }
         elseif (-not $hasShutdown) { Add-Result "log" "FAIL" "no 'shutdown' line: the game did not end normally" }
-        elseif (-not $hasRipple) { Add-Result "log" "WARN" "no 'ripple pictures' line: the ripple did not run on the GPU (the script's Tab not seen?)" }
         elseif ($warns.Count -gt 0) { Add-Result "log" "WARN" ("0 errors, {0} warning(s): read them in logs\dual.log" -f $warns.Count) }
-        else { Add-Result "log" "OK" "0 errors, 0 warnings, the ripple pictures were made" }
+        else { Add-Result "log" "OK" "0 errors, 0 warnings" }
         Add-Result "no fall in the prologue" (Verdict ($falls.Count -eq 0)) ("{0} fall(s) in the log" -f $falls.Count)
         $shadowMap = @($log | Where-Object { $_ -match "shadow map: \d+ x \d+" })
         $shadowOff = @($log | Where-Object { $_ -match "could not be made .*no shadows" })

@@ -1,5 +1,5 @@
 // rain.hlsli - the maths of the rain of B (docs/DESIGN.md 6.11): drops that live in the world, small rings where they fall, the water that
-//              runs downhill, the dry circle of the lantern, the wet look of stone and sky, and the sea and the halos in the rain.
+//              runs downhill, the wet look of stone and sky, and the sea and the halos in the rain.
 //              No texture and no constant buffer.
 // Why:         the first rain was three layers of streaks fixed to the screen: it did not change with the distance, did not move against
 //              the town when the camera moved and was not hidden by anything. A drop here is a place in the world: a box round the camera
@@ -44,20 +44,6 @@ float RainHash2(float a, float b)
 float RainWrap(float i)
 {
     return i - 1024.0f * floor(i / 1024.0f);
-}
-
-// The dry circle of the lantern (3.2): 0 inside the sphere of `radius` round (cx, cy, cz), 1 outside it, a soft edge of `soft` metres.
-// A radius of 0 or less is no circle.
-float RainDry(float px, float py, float pz, float cx, float cy, float cz, float radius, float soft)
-{
-    if (radius <= 0.0f)
-    {
-        return 1.0f;
-    }
-    const float dx = px - cx;
-    const float dy = py - cy;
-    const float dz = pz - cz;
-    return smoothstep(radius, radius + max(soft, 0.01f), sqrt(dx * dx + dy * dy + dz * dz));
 }
 
 // A face is ground when its normal, turned to the eye, is within about 30 degrees of straight up (`cosUp`: the cosine to the up direction).
@@ -269,9 +255,9 @@ float RainShelter(float lightAmount, float strength)
 }
 
 // The strength of a drop: the product of what makes it less, never over 1.
-float RainDropAlpha(float tierAlpha, float boxFade, float coverage, float lensFade, float seaFade, float dry)
+float RainDropAlpha(float tierAlpha, float boxFade, float coverage, float lensFade, float seaFade)
 {
-    return saturate(tierAlpha * boxFade * coverage * lensFade * seaFade * dry);
+    return saturate(tierAlpha * boxFade * coverage * lensFade * seaFade);
 }
 
 // ---- the wet look ----------------------------------------------------------------------------------------------------------------------

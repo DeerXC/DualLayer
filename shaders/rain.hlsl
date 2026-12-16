@@ -15,7 +15,7 @@
 // Rills:      the water runs along the horizontal part of the normal of a face, downhill, at 0.8 m/s, in segments of 0.7 m in lanes of 0.3 m; there
 //             are none on level ground (under about 3 degrees) or on a wall (from 40 degrees), and the world position anchors them, so they do not
 //             move with the camera. Their strength is `rills` of [rain] (ringLook.z); the lane, the length and the speed are numbers of this file.
-// KEEP IN SYNC: struct RainRingConstants in src/render/RainSettings.h (field for field; 176 bytes).
+// KEEP IN SYNC: struct RainRingConstants in src/render/RainSettings.h (field for field; 160 bytes).
 #include "common.hlsli"
 #include "frame.hlsli"
 #include "rain.hlsli"
@@ -32,7 +32,6 @@ cbuffer RainRings : register(b3)
     float4 ringUp;      // xyz: the up of the camera
     float4 ringForward; // xyz: the forward of the camera
     float4 ringGround;  // xyz: the world up in the view space of the camera
-    float4 ringLantern; // xyz: the centre of the dry circle, w: its radius (0: none)
 };
 
 Texture2D<float> depthTexture : register(t1);
@@ -76,7 +75,6 @@ float4 PSMain(VSOut input) : SV_Target
     }
     const float3 rayDir = ringRight.xyz * sx + ringUp.xyz * sy + ringForward.xyz; // along this pixel, with a depth of view of 1
     const float3 world = ringEye.xyz + rayDir * metres;
-    const float dry = RainDry(world.x, world.y, world.z, ringLantern.x, ringLantern.y, ringLantern.z, ringLantern.w, 0.6);
     float ring = 0.0;
     if (ground > 0.01)
     {
@@ -90,7 +88,7 @@ float4 PSMain(VSOut input) : SV_Target
                         kRillSpeed, kRillCell, kRillPeriod, kRillLength, RainRillWidth(metres, ringClock.w), kRillDensity) *
                rillOn;
     }
-    const float coverage = RainOver(ring * ringLook.x, rill * ringLook.z) * RainRingReach(metres, ringShape.x) * dry * ringClock.y;
+    const float coverage = RainOver(ring * ringLook.x, rill * ringLook.z) * RainRingReach(metres, ringShape.x) * ringClock.y;
     if (coverage <= 0.002)
     {
         discard; // nothing to add: the picture stays as it is

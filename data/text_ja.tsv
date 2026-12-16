@@ -4,22 +4,16 @@
 
 # the prompts (scene/Prompts.h)
 TAKE	取る
-PUT DOWN	置く
 OPEN	開ける
 GRAB	つかむ
 LET GO	手を離す
 GIVE	渡す
 READ	読む
-CALL THE LANTERN	ランタンを呼ぶ
-SWITCH WORLD	時を切り替える
 MAP	地図
 CARRY	運ぶ
 PLACE	据える
 
 # the fixed words of the screen (scene/Words.h)
-THE LANTERN IS BACK THERE	ランタンは向こうに置いてきた
-PUT IT DOWN FIRST	まず下ろさないと
-FEET ON THE GROUND FIRST	まず足をつけないと
 NO PLACE FOR IT HERE	ここには置けない
 HANDS FULL	手がふさがっている
 HOLDING:	持ち物：

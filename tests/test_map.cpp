@@ -15,7 +15,7 @@
 //      a far place with it); zoom and pan stay inside the plan; a point of the screen and a place of the plan are turned
 //      into each other both ways; the buttons are on the screen and are found by a point
 //   5. the ink: in both moments the same is neutral, in one moment only it is warm (A) or cool (B), where both have
-//      something the sheet on top shows; what is not seen is blank paper; the arrow points where the camera looks; the marker shapes and the lantern are drawn; nothing leaves the screen and
+//      something the sheet on top shows; what is not seen is blank paper; the arrow points where the camera looks; the marker shapes are drawn; nothing leaves the screen and
 //      the batch is never full
 //   6. the fog and the shapes: the whole town is under fog at the start and nothing of the unseen is inked; the edge of
 //      an ink is smooth (a round building has the area of a circle, not of a staircase); nothing shows through the fog
@@ -490,21 +490,17 @@ void TestInk()
     CHECK(arrowReach(0.0f, dx, dy) && dy < -10.0f && std::fabs(dx) < 2.0f);
     CHECK(arrowReach(1.5707963f, dx, dy) && dx > 10.0f && std::fabs(dy) < 2.0f);
     CHECK(arrowReach(3.1415927f, dx, dy) && dy > 10.0f);
-    // the lantern and a marker are drawn
-    s.hasLantern = true;
-    s.lantern = {50.0f, 0.0f, 20.0f};
+    // a marker is drawn
     little.memory.ToggleMarker({30.0f, 0.0f, 30.0f, 0, 1}, 3.0f); // a flag set in B
     batch.Clear();
     dl::BuildMap(batch, w, h, s, f);
     int flags = 0;
-    int lantern = 0;
     for (int i = 0; i < batch.Count(); ++i)
     {
         const dl::OverlayVertex& vtx = batch.Data()[i];
         flags += (Near(vtx.r, 0.08f, 0.001f) && Near(vtx.g, 0.56f, 0.001f) && Near(vtx.b, 0.88f, 0.001f)) ? 1 : 0;
-        lantern += (Near(vtx.r, 1.0f, 0.001f) && Near(vtx.g, 0.78f, 0.001f) && Near(vtx.b, 0.38f, 0.001f)) ? 1 : 0;
     }
-    CHECK(flags == 3 && lantern == 6);
+    CHECK(flags == 3);
     // the six shapes are all drawn, each in the colour of its moment (A warm, B cool)
     little.memory.ClearMarkers();
     for (int type = 0; type < tn::MapMemory::kMarkerTypes; ++type)
@@ -548,8 +544,6 @@ void TestRealMap()
     s.town = &t;
     s.memory = &m;
     s.player = {0.0f, 14.0f, -8.0f};
-    s.hasLantern = true;
-    s.lantern = {-20.0f, 14.0f, 0.0f};
     int most = 0;
     for (const auto& [w, h] : {std::pair<int, int>{1600, 900}, {2560, 1600}, {1024, 768}})
     {
@@ -919,12 +913,10 @@ void TestCache()
                plain.Data()[i].r == cached.Data()[i].r && plain.Data()[i].a == cached.Data()[i].a;
     }
     CHECK(same);
-    // the same again, a marker, the pointer, the lantern, the player moving a little: the layer is kept
+    // the same again, a marker, the pointer, the player moving a little: the layer is kept
     m.ToggleMarker({10.0f, 0.0f, 10.0f, 2, 1}, 3.0f);
     s.player.x += 0.3f;
     s.yaw = 1.0f;
-    s.hasLantern = true;
-    s.lantern = {5.0f, 0.0f, 5.0f};
     cached.Clear();
     dl::BuildMap(cached, 1600, 900, s, f, &cache);
     CHECK(cache.rebuilds == 1);
@@ -981,8 +973,6 @@ void TestEveryView()
     s.town = &t;
     s.memory = &m;
     s.player = t.spawn;
-    s.hasLantern = true;
-    s.lantern = {t.spawn.x + 4.0f, 0.0f, t.spawn.z};
     int most = 0;
     for (const auto& [w, h] : {std::pair<int, int>{1600, 900}, {800, 800}, {2560, 1600}})
     {

@@ -9,11 +9,10 @@
 //            time), GIVE (to a person: he needs the thing in the hands, takes it and the thing opens; anything else he
 //            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes
 //            but that it has been read, which the guidance and the notebook use; a mark that has been read is in the
-//            notebook and claims E no more, so the lantern can be set down beside it).
+//            notebook and claims E no more).
 // Rule:      the causal rule. E at the handle, in A, standing, opens the thing; it opens in A and in B at once (what is
 //            done in A leaves its trace in B). Nothing in B opens anything: at the handle in B, E does nothing, except
-//            that a mark is read in either moment (in B also a mark of A inside the circle of the lantern). An opening
-//            that would put a box of A where the body is, is refused.
+//            that a mark is read in either moment. An opening that would put a box of A where the body is, is refused.
 // Push:      a thing to push is not opened by E: it is gripped (scene/Shove.h) and slid by hand, pushed or pulled, a little
 //            each frame (Slide, MoveTo). Its movers (the boxes of the shut state that stand where its first box stands: the
 //            crate of A and the stone of B under it) move together, so what is in B is always where A left it. A heavy
@@ -21,24 +20,26 @@
 //            so a tread stops it going up and an edge stops it going down (it is never lost over the quay or down a stair),
 //            and a wall of A stops it. Nothing else bounds it. On its goal (the place of its open state, DESIGN 3.6) it is
 //            open and the open state's boxes stand there; slid off it, it is shut again.
-// Solid:     the boxes of the state now are solids of their moments (Moments::SetExtra through ApplyTo), so the circle
-//            of the lantern treats them as the town's own triangles. A paper and a mark are small things to look at and
-//            read, not walls: they are drawn and never solid.
+// Solid:     the boxes of the state now are solids of their moments (Moments::SetExtra through ApplyTo). A paper and a
+//            mark are small things to look at and read, not walls: they are drawn and never solid.
 // Drawn:     AddDraw gives each box of the state now as its look (the parts the town file gives it: a crate of planks,
 //            a paper written in lines) or, with none, as a turned cube of its material's colour in that moment; the
 //            handle of a shut thing glows gold in A (gold means use). The boxes of B of an opened thing carry its trace
 //            (Traces). A thing that does not exist yet (`after`) is neither drawn, solid nor in reach.
+// Traces:    a thing changed in A is marked in B by a faint warm glow (never gold: gold means use), which comes up over
+//            kTraceRise seconds after the change and then stays (Traces). Every thing that changes in A uses the same
+//            rule.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_things.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
 
-#include "scene/Lantern.h" // Traces
 #include "scene/Moments.h"
 #include "scene/SceneData.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 #include "scene/Words.h"
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <string>
@@ -62,6 +63,80 @@ inline constexpr float kPushSill = 0.06f;
 inline constexpr float kPushRuin = 0.8f;
 /// UNITS: metres from its goal (on the ground) within which a pushed thing settles onto it (scene/Shove.h): the place is meant, not hit
 inline constexpr float kPushNear = 0.3f;
+
+// ---- traces
+
+inline constexpr float kTraceRise = 1.5f;  ///< UNITS: seconds a trace takes to come up after its change
+inline constexpr float kTraceGlow = 0.35f; ///< the glow of a trace that has come up
+inline constexpr float kTraceTint = 0.35f; ///< how far its colour goes toward the warm colour of a trace
+
+class Traces
+{
+  public:
+    static constexpr int kMax = 64;
+
+    /// A thing (its id, from 0 .. kMax - 1) was changed in A: its trace starts to come up in B.
+    void Changed(int id)
+    {
+        if (id >= 0 && id < kMax && m_age[static_cast<std::size_t>(id)] < 0.0f)
+        {
+            m_age[static_cast<std::size_t>(id)] = 0.0f;
+        }
+    }
+    /// The thing is as it was again (R puts a room back): its trace is gone.
+    void Undo(int id)
+    {
+        if (id >= 0 && id < kMax)
+        {
+            m_age[static_cast<std::size_t>(id)] = -1.0f;
+        }
+    }
+    void Update(float dt)
+    {
+        for (float& a : m_age)
+        {
+            if (a >= 0.0f && dt > 0.0f)
+            {
+                a += dt;
+            }
+        }
+    }
+    /// 0 .. 1: how far the trace of `id` has come up.
+    float Amount(int id) const
+    {
+        if (id < 0 || id >= kMax || m_age[static_cast<std::size_t>(id)] < 0.0f)
+        {
+            return 0.0f;
+        }
+        const float t = m_age[static_cast<std::size_t>(id)] / kTraceRise;
+        return t >= 1.0f ? 1.0f : t * t * (3.0f - 2.0f * t);
+    }
+    /// Marks the B side of a changed thing: its colour toward the warm colour of a trace, a faint glow.
+    void Mark(int id, scene::SceneObject& o) const
+    {
+        const float a = Amount(id);
+        if (a <= 0.0f)
+        {
+            return;
+        }
+        const float warm[3] = {1.0f, 0.78f, 0.42f};
+        for (int k = 0; k < 3; ++k)
+        {
+            o.colorSrgb[k] += (warm[k] - o.colorSrgb[k]) * kTraceTint * a;
+        }
+        o.glow = o.glow > kTraceGlow * a ? o.glow : kTraceGlow * a;
+    }
+
+  private:
+    std::array<float, kMax> m_age = MakeEmpty();
+
+    static std::array<float, kMax> MakeEmpty()
+    {
+        std::array<float, kMax> a{};
+        a.fill(-1.0f);
+        return a;
+    }
+};
 
 class Things
 {
@@ -369,14 +444,14 @@ class Things
     /// The thing whose handle is nearest to the feet and in reach, or -1.
     int InReach(const Vec3& feet) const
     {
-        return Nearest(feet, -1, Circle{});
+        return Nearest(feet, -1);
     }
 
-    /// The same, for the moment `layer` on the screen: a mark is only there in the moment that has a box of it (or, in B,
-    /// a box of A that the circle of the lantern holds), and only a mark is used in B.
-    int Reachable(const Vec3& feet, int layer, const Circle& circle = Circle{}) const
+    /// The same, for the moment `layer` on the screen: a mark is only there in the moment that has a box of it, and only
+    /// a mark is used in B.
+    int Reachable(const Vec3& feet, int layer) const
     {
-        return Nearest(feet, layer, circle);
+        return Nearest(feet, layer);
     }
 
     /// E: uses the thing in reach: in A it opens (a take or a give as its verb says), in B only a mark is read.
@@ -385,7 +460,7 @@ class Things
                Traces& traces)
     {
         m_text.clear();
-        const int i = Nearest(feet, layer, moments.GetCircle());
+        const int i = Nearest(feet, layer);
         if (i < 0)
         {
             return Result::Nothing;
@@ -747,7 +822,7 @@ class Things
 
     /// The thing whose handle is nearest to the feet and in reach; with `layer` 0 or 1 only a thing that is used or read in that
     /// moment counts (-1: any).
-    int Nearest(const Vec3& feet, int layer, const Circle& circle) const
+    int Nearest(const Vec3& feet, int layer) const
     {
         if (m_town == nullptr)
         {
@@ -764,16 +839,15 @@ class Things
             const float d2 = dx * dx + dz * dz;
             if (d2 > bestD2 || std::fabs(feet.y + 1.0f - h.y) > 1.5f || !Exists(i) || (t.verb == Verb::Read && m_read[i]))
             {
-                continue; // (a mark that has been read is in the notebook: E is free again for the lantern)
+                continue; // (a mark that has been read is in the notebook: E is free again)
             }
             if (layer == 1 && t.verb != Verb::Read)
             {
                 continue; // nothing in B is used
             }
-            if (layer >= 0 && t.verb == Verb::Read && !HasBoxIn(i, layer) &&
-                !(layer == 1 && circle.On() && circle.Contains(h) && HasBoxIn(i, 0)))
+            if (layer >= 0 && t.verb == Verb::Read && !HasBoxIn(i, layer))
             {
-                continue; // a mark of the other moment is not here (unless the lantern holds A round it)
+                continue; // a mark of the other moment is not here
             }
             best = static_cast<int>(i);
             bestD2 = d2;

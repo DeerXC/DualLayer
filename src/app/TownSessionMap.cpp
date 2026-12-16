@@ -31,8 +31,7 @@ void TownSession::MapKeys(const Frame& frame)
         return;
     }
     const bool escape = m_window.ConsumeEscape();
-    const bool tab =
-        input::PressedOnce(VK_TAB, m_tabDown, frame.focused); // (SwitchMoment does not run while the map is open)
+    const bool tab = input::PressedOnce(VK_TAB, m_tabDown, frame.focused);
     if (m || escape)
     {
         CloseMap();
@@ -207,8 +206,6 @@ MapScene TownSession::MakeMapScene(const Frame& frame) const
     }
     scene.player = frame.walking ? m_player.Feet() : m_camera.Position();
     scene.yaw = m_camera.Yaw();
-    scene.hasLantern = !m_lantern.Carried();
-    scene.lantern = m_lantern.At();
     return scene;
 }
 

@@ -10,7 +10,7 @@
 // Fog:       the whole town is under fog from the first frame, and the paper shows all of it. Only the cells the player
 //            has seen are inked (scene/MapMemory.h). Nothing shows through the fog: no ring, no mark of a place to go
 //            to (the design's rings for the places that a clue speaks of are not built).
-// Holds:     the player (an arrow that points the way the camera looks), the lantern, the things that change in the
+// Holds:     the player (an arrow that points the way the camera looks), the things that change in the
 //            state they are in (not the papers and the marks: they are what the player has to find), the markers the
 //            player left (six shapes, in the colour of the moment they were set in). Never: a corner minimap, a list,
 //            or what to do. No words but the keys and the buttons.
@@ -88,7 +88,7 @@ inline MapFrame ComputeMapFrame(int width, int height, const MapScene& s)
     }
     else
     {
-        // a town without a plan: the window holds the player, the lantern and the markers
+        // a town without a plan: the window holds the player and the markers
         float x0 = 1.0e9f;
         float x1 = -1.0e9f;
         float z0 = 1.0e9f;
@@ -101,10 +101,6 @@ inline MapFrame ComputeMapFrame(int width, int height, const MapScene& s)
             z1 = std::max(z1, z);
         };
         add(s.player.x, s.player.z);
-        if (s.hasLantern)
-        {
-            add(s.lantern.x, s.lantern.z);
-        }
         if (s.memory != nullptr)
         {
             for (int k = 0; k < s.memory->MarkerCount(); ++k)
@@ -248,23 +244,6 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
         const float text = std::max(2.0f, std::floor(u * 0.8f));
         b.AddText(cx - 0.5f * OverlayBatch::TextWidth("N", text), cy + 5.0f * u, text, "N",
                   {0.20f, 0.17f, 0.16f, 0.95f});
-    }
-    // the lantern, set down
-    if (s.hasLantern)
-    {
-        float lx = 0.0f;
-        float ly = 0.0f;
-        f.ToScreen(s.lantern.x, s.lantern.z, lx, ly);
-        if (onPaper(lx, ly, 0.0f))
-        {
-            const auto diamond = [&](float r, const OverlayColor& c)
-            {
-                b.AddTriangle(lx, ly - r, lx + r, ly, lx, ly + r, c);
-                b.AddTriangle(lx, ly - r, lx - r, ly, lx, ly + r, c);
-            };
-            diamond(4.6f * u, {0.15f, 0.13f, 0.12f, 1.0f});
-            diamond(3.4f * u, {1.0f, 0.78f, 0.38f, 1.0f});
-        }
     }
     // the markers: the shape the player chose, in the colour of the moment it was set in (paler on the other sheet)
     if (s.memory != nullptr)

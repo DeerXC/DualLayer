@@ -4,15 +4,14 @@
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only firstminute
 // Why: a player who does not press a help key must still know what the game asks (docs/DESIGN.md 2, principle 7; 10.6). The goal is the
 // dark lighthouse at the top of the island, in sight from the first frame, with the mast of the Alba outside the sea gate and the heap
-// of wreck across the quay (T0). There is no marker: nothing is "the next thing to do" (3.4); the embers of the lantern help only after 30 s
-// without progress (10.3). What is checked:
+// of wreck across the quay (T0). There is no marker: nothing is "the next thing to do" (3.4); the embers help only after 30 s without
+// progress (10.9). What is checked:
 //   1. the rays: from the camera of the first frame, and from the eye, the shaft of the lighthouse and the mast of the wreck are seen
-//      (nothing of the town in the way) in B, where the game starts, and the lighthouse in A too; the heap is seen in B
+//      (nothing of the town in the way) in B, and the lighthouse in A too; the heap is seen in B
 //   2. the first frame: the shaft of the lighthouse (inside the frame), the mast and the heap (8 % in from its edge) are inside the picture for the lens of the game ([camera] fov_deg) on the screens
 //      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
 //   3. the help: for the first 20 s the embers stand upright and calm; the goal is a mark to read that is there from the start (never an act,
-//      never the Alba's log, which comes after the gate); stuck for two minutes the embers lean toward it; the prompt of TAB is offered after
-//      8 s of walking and not before
+//      never the Alba's log, which comes after the gate); stuck for two minutes the embers lean toward it
 //   4. the first lesson: from the start, walking west along the quay, the heap of wreck is in the way in B and nothing is in A
 //   5. the first voice: the boatman (scene/Town.h kFirstVoice) is a mark of B beside the start, seen from the eye, on the page of the
 //      lighthouse; heard, he is read without a question begun, so the embers lead elsewhere; the lit window of the lock keeper's hut is
@@ -22,7 +21,6 @@
 #include "check.h"
 #include "scene/FollowCamera.h"
 #include "scene/Guidance.h"
-#include "scene/Prompts.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TownPlayer.h"
@@ -305,12 +303,6 @@ void TestCompass()
     }
     const town::Flame stuck = g.FlameFrom(t.spawn);
     CHECK(stuck.tilt > 0.6f && stuck.sparks > 0.9f);
-    // the prompts of the first lesson: nothing at once, TAB once the player has walked a while and has not switched
-    dl::prompt::Input in;
-    in.active = true;
-    CHECK(dl::prompt::Choose(in).kind == dl::prompt::Kind::Count);
-    in.offerSwitch = true;
-    CHECK(dl::prompt::Choose(in).kind == dl::prompt::Kind::Switch);
 }
 
 void TestFirstLesson()
@@ -329,7 +321,7 @@ void TestFirstLesson()
     }
     std::printf("  the heap: %d of 3 lines blocked in B, %d in A\n", blockedB, blockedA);
     CHECK(blockedB == 3 && blockedA == 0);
-    CHECK(t.startLayer == 1); // the game starts in the present: the heap is the first thing seen
+    CHECK(t.startLayer == 0); // the game opens in the past
 }
 
 /// The lit window of the lock keeper's hut by his door: the middle of the vertices of B alone that shine in the east wall of the hut
