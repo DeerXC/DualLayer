@@ -11,7 +11,8 @@
 //      keeps it waiting; a list of another length starts over; Drawn of a photo that does not wait, or of no photo,
 //      changes nothing
 //   3. the numbers: [photo] read and held to its ranges, the defaults those of config/default.ini; the registers of A
-//      and of B taken from their halves of the grade, the screen's vignette 0; cbuffer Photo three float4
+//      and of B taken from their halves of the grade, the screen's vignette 0; cbuffer Photo three float4, grade
+//      before look
 //   4. the look: with every amount at 0 a colour stays as it is; black prints the lift, also in a corner; saturation 0
 //      gives grey; a light grey turns warm and a dark one cool, a mid grey keeps its hue; a corner loses the vignette's
 //      part; nothing leaves 0 .. 1
@@ -164,14 +165,17 @@ void TestNumbers()
     const std::string hlsl = text.str();
     const std::size_t open = hlsl.find("cbuffer Photo");
     const std::size_t close = hlsl.find("};", open);
-    int float4s = 0;
+    // the fields in the order of PhotoConstants: grade (two registers), then look
+    bool inOrder = false;
     if (open != std::string::npos && close != std::string::npos)
     {
         const std::string body = hlsl.substr(open, close - open);
-        float4s += body.find("float4 grade[2];") != std::string::npos ? 2 : 0;
-        float4s += body.find("float4 look;") != std::string::npos ? 1 : 0;
+        const std::size_t gradeAt = body.find("float4 grade[2];");
+        const std::size_t lookAt = body.find("float4 look;");
+        inOrder = gradeAt != std::string::npos && lookAt != std::string::npos && gradeAt < lookAt &&
+                  body.find("float4", gradeAt + 1) == lookAt && body.find("float4", lookAt + 1) == std::string::npos;
     }
-    CHECK(float4s * 16 == static_cast<int>(sizeof(dl::PhotoConstants)));
+    CHECK(inOrder && sizeof(dl::PhotoConstants) == 3 * 16);
 }
 
 PhotoLook Look(float lift, float saturation, float warmth, float vignette)
