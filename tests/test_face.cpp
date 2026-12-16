@@ -149,6 +149,11 @@ void TestByName()
     CHECK(face.SetFace("") && face.Face() == -1);
     face.Advance(1.0f);
     CHECK(face.Weights()[kHappy] == 0.0f);
+    // a face bound to no model (no traveller was read): every name refused, no face kept, nothing to show
+    dl::CharacterFace none;
+    CHECK(!none.SetFace("happy") && none.Face() == -1);
+    CHECK(none.SetFace("neutral") && none.SetFace(""));
+    CHECK(!none.Advance(1.0f) && none.Weights().empty());
 }
 
 void TestRules()
