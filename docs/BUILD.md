@@ -41,7 +41,7 @@ The options of the game, all optional:
 | `--player-skin FILE` | makes a cooked character the traveller in place of `[player] skin` |
 | `--skin-test` | stands the skinned test figure beside the start; `--skin-file FILE` stands a cooked character in its place |
 | `--skin-face NAME` | with `--skin-test`: the figure shows the expression NAME (`blink`, `happy` or one of VRoid's own) |
-| `--skin-prop JOINT` | with `--skin-test`: the figure holds a test box under the joint JOINT (`rightHand`, a VRM humanoid name) |
+| `--skin-prop JOINT` | with `--skin-test`: the figure holds a test box under the joint JOINT (a VRM humanoid name such as `rightHand`, which a cooked character of `--skin-file` has and the committed test figure has not) |
 | `--material-test` | puts a checker cube and a cut-out leaf ahead of the start |
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 
