@@ -3,8 +3,8 @@
 The plan reads the numbers of the game (tools/map/island: spec, lots, finds) and the shapes of its buildings, so that what is checked on paper is what is built; the game's own tests
 (tests/test_slice.cpp, test_route.cpp) then stand a real body on it. What the plan adds is the design: which floors there are in which moment, what an act makes, how floors join.
 
-Prototypes: Procida and Corricella (the quay of tall houses, the roofs over it, the steps between them), Manarola (the terraces), Kakariko and Hateno of Zelda (a small place in which
-every corner gives something), Outer Wilds (every place has something to read).
+Prototypes: Procida and Corricella (the quay of tall houses, the roofs over it, the steps between them), Manarola (the terraces). The aim: a small place in which
+every corner gives something and every place has something to read.
 """
 import numpy as np
 from shapely.geometry import Point, Polygon

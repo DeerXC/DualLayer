@@ -297,8 +297,6 @@ The island is a place, not a road: streets, stairs, roofs, gardens and shore for
 - **No walking without something to see** for more than about 30 m.
 - **Small enough to build whole:** about 133 m by 85 m, rising to 40 m at the lighthouse.
 
-References for exploration: Kakariko and Hateno (Zelda), Stormveil (Elden Ring), Outer Wilds.
-
 ### 7.2 The island and its districts
 
 | District | Height (m) | What is there | Question |
