@@ -6,7 +6,8 @@
 // noise, a beat playing a sound nobody listed) is caught here; the XAudio2 voices themselves are checked by the game's
 // silent --sound-test.
 // What is checked:
-//   1. the volumes of the config: read, held to 0 .. 1, the defaults where a key is not written
+//   1. the volumes, the crossfade and the reach of the config: read, held to their ranges, the defaults where a key is
+//      not written and equal to config/default.ini
 //   2. the crossfade: one moment at full and the rest silent after a jump; while fading the power of the loops adds up
 //      to 1 at every step; the end exact; a change of moment mid-fade with no jump; a fade of 0 seconds at once
 //   3. the distance: full within the inner radius, silent from the outer, a quarter half-way, never rising
@@ -49,6 +50,22 @@ void TestVolumes()
     const dl::sound::Volumes v = dl::sound::ReadVolumes(config);
     CHECK(Near(v.master, 0.5f) && Near(v.music, 1.0f) && Near(v.effects, 0.0f));
     CHECK(Near(v.ambience, dl::sound::Volumes{}.ambience)); // not written: the default
+    // the crossfade and the reach: held to their ranges, the outer never inside the inner
+    config.ParseString("[sound]\ncrossfade_seconds = 90\npoint_inner = 10\npoint_outer = 4\n");
+    const dl::sound::MixSettings m = dl::sound::ReadMixSettings(config);
+    CHECK(Near(m.crossfadeSeconds, 30.0f) && Near(m.pointInner, 10.0f) && Near(m.pointOuter, 10.0f));
+    // the defaults of the code are those of config/default.ini
+    dl::Config shipped;
+    CHECK(shipped.LoadFile("config/default.ini").errors.empty());
+    const dl::sound::Volumes sv = dl::sound::ReadVolumes(shipped);
+    const dl::sound::MixSettings sm = dl::sound::ReadMixSettings(shipped);
+    const dl::sound::Volumes cv;
+    const dl::sound::MixSettings cm;
+    CHECK(Near(sv.master, cv.master) && Near(sv.ambience, cv.ambience) && Near(sv.music, cv.music) &&
+          Near(sv.effects, cv.effects));
+    CHECK(Near(sm.crossfadeSeconds, cm.crossfadeSeconds) && Near(sm.pointInner, cm.pointInner) &&
+          Near(sm.pointOuter, cm.pointOuter));
+    CHECK(shipped.GetFloat("sound", "point_outer", -1.0f) > 0.0f); // the section is there
 }
 
 float Power(const Crossfade& f)
