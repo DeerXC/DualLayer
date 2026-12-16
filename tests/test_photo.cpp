@@ -7,8 +7,9 @@
 //   1. the key of a state: equal texts equal, one letter apart different, the empty text FNV-1a's start
 //   2. the queue: every photo waits at the start and is drawn one a frame in order; nothing waits when nothing
 //      changed; a changed photo waits, in the order of the changes; the one on the screen first; a key back to the
-//      drawn one ends the wait; a photo changed twice waits once; a list of another length starts over; Drawn of a
-//      photo that does not wait, or of no photo, changes nothing
+//      drawn one ends the wait; a photo changed twice waits once; a state changed between the drawing and Drawn
+//      keeps it waiting; a list of another length starts over; Drawn of a photo that does not wait, or of no photo,
+//      changes nothing
 //   3. the numbers: [photo] read and held to its ranges, the defaults those of config/default.ini; the registers of A
 //      and of B taken from their halves of the grade, the screen's vignette 0; cbuffer Photo three float4
 //   4. the look: with every amount at 0 a colour stays as it is; black prints the lift, also in a corner; saturation 0
@@ -64,7 +65,10 @@ void TestQueue()
     {
         const int next = q.Next();
         inOrder = inOrder && next == frame;
-        q.Drawn(next);
+        if (next >= 0)
+        {
+            q.Drawn(next, keys[static_cast<std::size_t>(next)]);
+        }
     }
     CHECK(inOrder && q.Next() == -1 && q.WaitingCount() == 0);
     q.Update(keys);
@@ -83,7 +87,7 @@ void TestQueue()
     keys[3] = 1;
     q.Update(keys);
     CHECK(q.WaitingCount() == 1 && !q.Waiting(3) && q.Waiting(7));
-    q.Drawn(7);
+    q.Drawn(7, keys[7]);
     CHECK(q.Next() == -1);
     // 7 was drawn with its key of then: the same keys again leave it be, a later change of it waits again
     q.Update(keys);
@@ -92,10 +96,22 @@ void TestQueue()
     q.Update(keys);
     CHECK(q.Next() == 7);
     // Drawn of a photo that does not wait, or of no photo: nothing changes
-    q.Drawn(2);
-    q.Drawn(-1);
-    q.Drawn(99);
+    q.Drawn(2, keys[2]);
+    q.Drawn(-1, 1);
+    q.Drawn(99, 1);
     CHECK(q.WaitingCount() == 1 && q.Next() == 7);
+    // a state that changes between the drawing and Drawn: the photo shows the old one, so it goes on waiting
+    q.Drawn(7, keys[7]);
+    keys[1] = 5;
+    q.Update(keys);
+    CHECK(q.Next() == 1);
+    const std::uint64_t taken = keys[1];
+    keys[1] = 6;
+    q.Update(keys);
+    q.Drawn(1, taken);
+    CHECK(q.Waiting(1) && q.Next() == 1);
+    q.Drawn(1, keys[1]);
+    CHECK(!q.Waiting(1) && q.Next() == -1);
     // a list of another length: every photo waits again
     q.Update(std::vector<std::uint64_t>(4, 1));
     CHECK(q.WaitingCount() == 4 && q.Next() == 0);
