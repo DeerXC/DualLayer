@@ -232,6 +232,31 @@ std::vector<std::uint8_t> WithU32(std::vector<std::uint8_t> bytes, std::size_t a
     return bytes;
 }
 
+// A sentinel model: one joint named "kept", nothing else; no file of the tests reads into that.
+dl::SkinModel Sentinel()
+{
+    dl::SkinModel model;
+    model.joints.resize(1);
+    model.joints[0].name = "kept";
+    return model;
+}
+
+// Whether `model` is still the sentinel.
+bool IsSentinel(const dl::SkinModel& model)
+{
+    return model.joints.size() == 1 && model.joints[0].name == "kept" && model.vertices.empty() &&
+           model.materials.empty() && model.expressions.empty() && model.springs.empty();
+}
+
+// A refused file: ParseSkinModel says no, gives a reason, and leaves the model it was handed as it was.
+bool Refused(const std::vector<std::uint8_t>& bytes)
+{
+    dl::SkinModel model = Sentinel();
+    std::string error;
+    const bool parsed = dl::ParseSkinModel(bytes, model, error);
+    return !parsed && !error.empty() && IsSentinel(model);
+}
+
 void TestRefused()
 {
     std::ifstream file(kFigure, std::ios::binary);
@@ -239,21 +264,20 @@ void TestRefused()
     dl::SkinModel model;
     std::string error;
     CHECK(dl::ParseSkinModel(good, model, error));
-    const std::size_t joints = model.joints.size();
 
     std::vector<std::uint8_t> bad = good;
     bad[0] = 'X'; // the mark
-    CHECK(!dl::ParseSkinModel(bad, model, error) && !error.empty() && model.joints.size() == joints);
+    CHECK(Refused(bad));
     bad = good;
     bad.pop_back(); // cut short
-    CHECK(!dl::ParseSkinModel(bad, model, error));
+    CHECK(Refused(bad));
     bad = good;
     bad[24] = 0xFF; // the index count: far more bytes than the file has
-    CHECK(!dl::ParseSkinModel(bad, model, error));
+    CHECK(Refused(bad));
     // the first joint's parent (after the 68 bytes of the header and the 48 of the look-at): a joint after it
-    CHECK(!dl::ParseSkinModel(WithU32(good, 116, 3), model, error));
+    CHECK(Refused(WithU32(good, 116, 3)));
     // the face on a joint the figure does not have (it has eight)
-    CHECK(!dl::ParseSkinModel(WithU32(good, 28, 8), model, error));
+    CHECK(Refused(WithU32(good, 28, 8)));
     // the sections at the end, counted back from it (tools/skin/figure.py: 2 expressions of 4 moves each, a spring of
     // 2 joints touching 2 colliders): the touched colliders are the last 8 bytes, the 2 colliders of 36 bytes before
     // them, the 2 spring joints of 44 before those, the spring of 52, the 8 moves of 16, the 2 expressions of 56
@@ -263,16 +287,16 @@ void TestRefused()
     const std::size_t spring = springJoints - 52;
     const std::size_t moves = spring - 8 * 16;
     const std::size_t expressions = moves - 2 * 56;
-    CHECK(dl::ParseSkinModel(WithU32(good, end - 8, 1), model, error));         // the capsule twice: fine
-    CHECK(!dl::ParseSkinModel(WithU32(good, end - 4, 2), model, error));        // a collider it does not have
-    CHECK(!dl::ParseSkinModel(WithU32(good, colliders + 36 + 4, 2), model, error)); // a shape of 2
-    CHECK(!dl::ParseSkinModel(WithU32(good, springJoints, 99), model, error));  // a spring on joint 99
-    CHECK(!dl::ParseSkinModel(WithU32(good, springJoints + 44, 0), model, error)); // tail2 -> hips: no chain
-    CHECK(!dl::ParseSkinModel(WithU32(good, spring + 32, 50), model, error));   // the centre on joint 50
-    CHECK(!dl::ParseSkinModel(WithU32(good, moves, 100000), model, error));     // a move past the vertices
-    CHECK(!dl::ParseSkinModel(WithU32(good, expressions + 36, 100), model, error)); // moves past the file's
-    CHECK(model.joints.size() == joints && model.expressions.size() == 2); // refused files left the model as it was
-    CHECK(!dl::ReadSkinModel("data/test/no_such_file.dls", model, error) && model.joints.size() == joints);
+    CHECK(dl::ParseSkinModel(WithU32(good, end - 8, 1), model, error)); // the capsule twice: fine
+    CHECK(Refused(WithU32(good, end - 4, 2)));                          // a collider it does not have
+    CHECK(Refused(WithU32(good, colliders + 36 + 4, 2)));               // a shape of 2
+    CHECK(Refused(WithU32(good, springJoints, 99)));                    // a spring on joint 99
+    CHECK(Refused(WithU32(good, springJoints + 44, 0)));                // tail2 -> hips: no chain
+    CHECK(Refused(WithU32(good, spring + 32, 50)));                     // the centre on joint 50
+    CHECK(Refused(WithU32(good, moves, 100000)));                       // a move past the vertices
+    CHECK(Refused(WithU32(good, expressions + 36, 100)));               // moves past the file's
+    model = Sentinel();
+    CHECK(!dl::ReadSkinModel("data/test/no_such_file.dls", model, error) && IsSentinel(model));
 }
 
 // A rigid joint at rest: turned `radians` round `axis`, at `place` (model space).
