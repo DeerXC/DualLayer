@@ -309,7 +309,7 @@ bool ReadBack(ID3D11Device* device, ID3D11DeviceContext* context, ID3D11Texture2
 
 } // namespace
 
-int RunPhotoTest(const Config& config)
+int RunPhotoTest()
 {
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
@@ -341,7 +341,9 @@ int RunPhotoTest(const Config& config)
         plain.moment[layer * 2][2] = 1.0f;
         plain.moment[layer * 2][3] = 1.0f;
     }
-    const PhotoLookSettings look = ReadPhotoLook(config);
+    // the defaults of PhotoLookSettings, whatever [photo] is tuned to: the checks below need a warmth and a vignette
+    // above 0, and a tuning of 0 is a fair choice of look
+    const PhotoLookSettings look;
     const PhotoConstants constants = MakePhotoConstants(plain, 0, look);
     const float black[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     const float light[4] = {0.8f, 0.8f, 0.8f, 1.0f};
@@ -374,7 +376,7 @@ int RunPhotoTest(const Config& config)
           "a black picture prints the black of [photo] lift");
     check(std::abs(dark[1].g - lift) <= 1, "a black corner prints the same black");
     check(lit[0].r > lit[0].g && lit[0].g > lit[0].b, "a light grey turns warm (red over green over blue)");
-    check(look.vignette <= 0.0f || lit[1].g < lit[0].g, "a corner is darker than the centre");
+    check(lit[1].g < lit[0].g, "a corner is darker than the centre");
     DL_LOG_INFO("Photo", "photo test: black (%d %d %d), light centre (%d %d %d), corner (%d %d %d): %s", dark[0].r,
                 dark[0].g, dark[0].b, lit[0].r, lit[0].g, lit[0].b, lit[1].r, lit[1].g, lit[1].b,
                 failed == 0 ? "all hold" : "a check failed");

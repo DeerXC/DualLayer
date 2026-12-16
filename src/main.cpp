@@ -432,7 +432,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         }
         if (std::strcmp(argv[i], "--photo-test") == 0)
         {
-            const int photo = dl::RunPhotoTest(config);
+            const int photo = dl::RunPhotoTest();
             dl::log::Close();
             return photo;
         }
