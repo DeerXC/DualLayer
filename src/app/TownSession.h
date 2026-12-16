@@ -182,6 +182,7 @@ class TownSession
     town::Notebook m_notebook; ///< what has been found, under the question it belongs to (scene/Notebook.h)
     std::vector<PointLight>
         m_townLamps; ///< the lamps of the town file (for the halos: the renderer keeps its own copy)
+    std::vector<PointLight> m_movingLamps; ///< the torch of this frame (kept: no allocation in the frame)
 
     // ---- what is drawn
     static constexpr int kDrawCapacity = 1024;

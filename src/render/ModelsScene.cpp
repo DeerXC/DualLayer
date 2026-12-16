@@ -323,8 +323,8 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     if (m_lighting.pointLights)
     {
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
-        SelectLamps(m_fixedLamps, picture.layer, eyeAt, picture.layer == 0 ? m_lighting.lampsA : m_lighting.lampsB, m_time,
-                    lamps);
+        SelectLamps(m_fixedLamps, m_movingLamps, picture.layer, eyeAt,
+                    picture.layer == 0 ? m_lighting.lampsA : m_lighting.lampsB, m_lighting.torch, m_time, lamps);
     }
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);

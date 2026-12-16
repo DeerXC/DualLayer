@@ -10,8 +10,8 @@
 # Run it from any PowerShell in any folder: it finds the project and the Visual Studio build tools by itself.
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
 #         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, jumps, switches walking /
-#         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read
-#         5 repository safety   6 commit / push (only on request; every git command has a time limit)
+#         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read;
+#         then a short run opens in B with the ripple from A   5 repository safety   6 commit / push (only on request; every git command has a time limit)
 # Step 4 plays the game hidden (--play, src/app/Script.h): no window comes up and no key is pressed, so the computer can be used meanwhile.
 # WHY a full rebuild by default: an unzipped file can carry an old time stamp; msbuild then keeps the old exe, and the game
 #         run tests the previous version (it happened on 2026-11-21). -Fast skips the rebuild; the time check still runs.
@@ -398,6 +398,29 @@ else
         }
     }
     else { Add-Result "log" "FAIL" "logs\dual.log was not written" }
+
+    # The ripple (docs/DESIGN.md 12.1 keeps its composite for entering a photo). Nothing in the run above makes one, so a
+    # second short run opens with --layer B, which starts with a ripple from A: its two pictures are made on the GPU (the
+    # log says so), the run ends in B and the log has no error. After the run above, which reads the log first.
+    $ripplePath = Join-Path $playDir "play_ripple.txt"
+    $rippleOut = Join-Path $playDir "play_ripple_out.txt"
+    [IO.File]::WriteAllText($ripplePath, "120 report start`n240 close`n")
+    Remove-Item $logPath, $rippleOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
+    $proc = Start-Process -FilePath $exe -ArgumentList "--layer", "B", "--play", "`"$ripplePath`"", "`"$rippleOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(60000))
+    {
+        $proc.Kill(); [void]$proc.WaitForExit(5000)
+        Add-Result "ripple (--layer B)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
+    }
+    else
+    {
+        $inB = (Test-Path $rippleOut) -and [bool](Select-String -Path $rippleOut -Pattern "^\d+ start \| .*layer B" -Quiet)
+        $made = (Test-Path $logPath) -and [bool](Select-String -Path $logPath -Pattern "ripple pictures: 2 x" -Quiet)
+        $rippleErrs = if (Test-Path $logPath) { @(Select-String -Path $logPath -Pattern "\[ERROR\]").Count } else { 0 }
+        $ok = $inB -and $made -and ($rippleErrs -eq 0) -and ($proc.ExitCode -eq 0)
+        Add-Result "ripple (--layer B)" (Verdict $ok) ("the two ripple pictures made: {0}, ends in B: {1}, {2} error(s), exit code {3}" -f $made, $inB, $rippleErrs, $proc.ExitCode)
+    }
 }
 
 # ---- 4b. the map tool (tools/dlmap.py check): the island on paper, the harbour, the lint and the town file, about 10 s; -Quick only when the map changed
