@@ -21,10 +21,12 @@ static void Quad(TriMesh& mesh, Vec3 a, Vec3 b, Vec3 c, Vec3 d)
 
 int main()
 {
+    // a wall of B only: an extra solid of B (as a thing of the town is), over no island
     TriMesh b;
     Quad(b, {-2, -1, -2}, {2, -1, -2}, {2, 3, -2}, {-2, 3, -2});
     b.Build();
-    const Moments m(nullptr, &b);
+    Moments m(nullptr);
+    m.SetExtra(1, {&b});
     const Vec3 eye{0, 1, 0};
     const Vec3 forward{0, 0, 1};
     CHECK(CameraClearDistance(m, eye, forward, 4, 0, false) == 4.0f);

@@ -1,4 +1,4 @@
-"""The paper gate (docs/DESIGN.md 7.10) on the built island: the net as a graph in two moments, the grades, the joins, the sight lines.
+"""The paper gate (docs/DESIGN.md 7.10) on the built island: the net as a graph, the grades, the joins, the sight lines.
 
 Each check is (name, ok, detail). KNOWN_OPEN names the checks known not to be met yet: they are reported and do not fail the gate.
 """
@@ -10,7 +10,8 @@ from shapely.geometry import LineString
 from . import finds, lots, net, sight, spec, terrain as T, ways as Wy, world
 from .parts import houses
 
-KNOWN_OPEN = {}
+KNOWN_OPEN = {'every dead end gives something': "cliffstair_w and upperarch_n end at a closed way (ways.py): what lies past them comes with Part B",
+              'two ways from the quay to the lighthouse share no stretch': 'the second route ran over closed ways (ways.py): it comes back with Part B'}
 
 
 def join_pairs(t, J):
@@ -24,8 +25,8 @@ def join_pairs(t, J):
 
 
 def run(t, blds, art=None):
-    """(results, info): the checks and what was measured. `art(moment)`: the triangles the art draws in 'A' or 'B', the walls a prop hangs on beside the
-    generator's own (world.objects); without it a prop of an art wall counts as without one."""
+    """(results, info): the checks and what was measured. `art`: the triangles the art draws, the walls a prop hangs on beside the generator's own
+    (world.objects); without it a prop of an art wall counts as without one."""
     r = net.analyse(t)
     s = sight.run(t, blds)
     res = []
@@ -53,9 +54,8 @@ def run(t, blds, art=None):
     from .parts import underground
     add('the ground lies over the tunnel under the headland, 0.3 m or more over its ceiling', underground.clearance(t) >= 0.3, '%.2f m' % underground.clearance(t))
     sh_ = world.shared(t, blds)                                          # the props stand on what is built: a prop with no floor under it (in the air, in the sea, in a rock) is not made
-    for m_ in 'AB':
-        world.objects(t, blds, m_, sh_, art=art(m_) if art else None)
-    homeless = sorted(set(sh_.homeless['A']) | set(sh_.homeless['B']))
+    world.objects(t, blds, sh_, art=art)
+    homeless = sorted(set(sh_.homeless))
     add('every prop of the table of finds has a floor under it and a wall or a post to hang on (none in the air or in the ground)', not homeless, ', '.join(homeless))
     placed = t['finds']                                                      # (the table as it is built: what stands on a way was moved off it)
     onway = []
@@ -115,13 +115,10 @@ def run(t, blds, art=None):
     gaps = [abs(a['z'][i] - b['z'][j]) for a, b, i, j in join_pairs(t, r['joins'])]
     add('the largest gap in height at a join', max(gaps, default=0) <= spec.JOIN_STEP_M, f'{max(gaps, default=0):.2f} m over {len(gaps)} joins')
     add('every dead end gives something', all(w in spec.REWARD for _, w in r['dead']), ', '.join(sorted({w for _, w in r['dead'] if w not in spec.REWARD})))
-    nolayer = [(L, k) for (L, k, _ways, layer) in r['loops_detail'] if not layer]
-    add('every loop carries something of the layers', not nolayer, f"{len(r['loops_detail'])} loops; without: {nolayer}")
-    add('two ways from the quay to the lighthouse share no stretch', r['routes_to_light'] >= 2, f"{r['routes_to_light']} routes, shortest {r['walk_light']:.0f} m with {r['walk_light_switches']} switches")
-    add('a loop needs a switch in the middle', r['loop_kinds']['needs a switch'] >= 1, str(r['loop_kinds']))
+    add('two ways from the quay to the lighthouse share no stretch', r['routes_to_light'] >= 2, f"{r['routes_to_light']} routes, shortest {r['walk_light']:.0f} m")
     first = s['first']
-    need = ['lighthouse', 'bell tower', 'heap (B)', 'wreck mast (B)', 'harbour']
-    add('the first frame sees the lighthouse, the tower, the heap, the mast and the harbour', all(first[k] for k in need), str({k: first[k] for k in need}))
+    need = ['lighthouse', 'bell tower', 'harbour']
+    add('the first frame sees the lighthouse, the tower and the harbour', all(first[k] for k in need), str({k: first[k] for k in need}))
     for id_, o in sorted(t['overlooks'].items()):
         miss = [m for m in o['must'] if not s['overlooks'][id_][1].get(m)]
         add(f'overlook {id_} sees what the plan lists', not miss, f'misses {miss}' if miss else o['text'])

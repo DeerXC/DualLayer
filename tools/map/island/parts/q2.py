@@ -37,8 +37,8 @@ def at(f, a, b, z):
     return (float(q[0]), float(q[1]), float(z))
 
 
-def portal_static(mesh, t, moment):
-    """What stands at the portal whatever is done: the two jambs; in A the cracked lintel and the timber prop; in B the stub of the prop."""
+def portal_static(mesh, t):
+    """What stands at the portal whatever is done: the two jambs, the cracked lintel and the timber prop."""
     f = portal_frame(t)
     p, u, n, z, w = f
     S = spec.STALL
@@ -48,21 +48,15 @@ def portal_static(mesh, t, moment):
         for sg in (-1, 1):
             c = at(f, 0.0, sg * (half_w + S['jamb'] / 2), z - 0.4 + (S['height'] + 0.4) / 2)
             mesh.box(c, (S['depth'], S['jamb'], S['height'] + 0.4), ang, STONE, tone(P['stone'], 1.05))
-        if moment == 'A':                                                                                     # the cracked lintel, in place
-            c = at(f, 0.0, 0.0, z + 0.5 * (S['lintel_bottom'] + S['lintel_top']))
-            mesh.box(c, (S['depth'], w + 2 * S['jamb'], S['lintel_top'] - S['lintel_bottom']), ang, tone(STONE, 0.95), tone(P['stone'], 1.0))
-    if moment == 'A':
-        with mesh.part('wood'):                                                                               # the prop: a post from the floor to the lintel
-            c = at(f, 0.0, S['prop_b'], z + 0.5 * S['lintel_bottom'])
-            mesh.box(c, (0.2, 0.2, S['lintel_bottom']), ang, tone(P['wood'], 0.8))
-        with mesh.part('plaster', False):                                                                     # the crack: a dark line down the face of the lintel
-            for k in range(4):
-                c = at(f, -S['depth'] / 2 - 0.01, -0.9 + 0.55 * k, z + S['lintel_bottom'] + 0.25 + 0.07 * (k % 2))
-                mesh.box(c, (0.02, 0.5, 0.05), ang, (0.18, 0.15, 0.14))
-    else:
-        with mesh.part('wood', False):                                                                        # the stub of the prop, grey and soft
-            c = at(f, 0.0, S['prop_b'], z + 0.16)
-            mesh.box(c, (0.2, 0.2, 0.32), ang, tone(P['wood'], 0.5))
+        c = at(f, 0.0, 0.0, z + 0.5 * (S['lintel_bottom'] + S['lintel_top']))                                # the cracked lintel, in place
+        mesh.box(c, (S['depth'], w + 2 * S['jamb'], S['lintel_top'] - S['lintel_bottom']), ang, tone(STONE, 0.95), tone(P['stone'], 1.0))
+    with mesh.part('wood'):                                                                                   # the prop: a post from the floor to the lintel
+        c = at(f, 0.0, S['prop_b'], z + 0.5 * S['lintel_bottom'])
+        mesh.box(c, (0.2, 0.2, S['lintel_bottom']), ang, tone(P['wood'], 0.8))
+    with mesh.part('plaster', False):                                                                         # the crack: a dark line down the face of the lintel
+        for k in range(4):
+            c = at(f, -S['depth'] / 2 - 0.01, -0.9 + 0.55 * k, z + S['lintel_bottom'] + 0.25 + 0.07 * (k % 2))
+            mesh.box(c, (0.02, 0.5, 0.05), ang, (0.18, 0.15, 0.14))
 
 
 def thing_box(state, moment, mat, c, half, yaw=0.0, look=''):

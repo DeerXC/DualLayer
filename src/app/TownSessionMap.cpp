@@ -30,16 +30,10 @@ void TownSession::MapKeys(const Frame& frame)
         }
         return;
     }
-    const bool escape = m_window.ConsumeEscape();
-    const bool tab = input::PressedOnce(VK_TAB, m_tabDown, frame.focused);
-    if (m || escape)
+    if (m || m_window.ConsumeEscape())
     {
         CloseMap();
         return;
-    }
-    if (tab)
-    {
-        m_mapTop = 1 - m_mapTop; // the other sheet on top
     }
     // the keys that do what the buttons do: T the next shape, + and - (also the number pad and the page keys) zoom, C
     // or R the view back on the body; the arrow keys move the window
@@ -124,10 +118,6 @@ void TownSession::ApplyMapOption(const Frame& frame, int option)
 {
     switch (option)
     {
-    case kOptMap:
-    case kOptDifference:
-        m_mapMode = option == kOptDifference ? 1 : 0;
-        break;
     case kOptZoomIn:
         m_mapZoom = std::min(4.0f, m_mapZoom * kMapZoomStep);
         break;
@@ -166,8 +156,7 @@ void TownSession::OpenMap()
 {
     m_mapOpen = true;
     m_mapOpened = true;
-    m_mapTop = m_gpu.models.CollisionLayer(); // the sheet of the moment the player is in is on top
-    m_mapZoom = 1.0f;                         // the whole town, under its fog
+    m_mapZoom = 1.0f; // the whole town, under its fog
     m_mapPanX = 0.0f;
     m_mapPanZ = 0.0f;
     m_mapWasCaptured = m_window.MouseCaptured();
@@ -193,8 +182,6 @@ MapScene TownSession::MakeMapScene(const Frame& frame) const
     MapScene scene;
     scene.town = &m_town;
     scene.memory = &m_memory;
-    scene.top = m_mapTop;
-    scene.mode = m_mapMode;
     scene.zoom = m_mapZoom;
     scene.panX = m_mapPanX;
     scene.panZ = m_mapPanZ;
@@ -231,10 +218,10 @@ void TownSession::PlaceMarker(const Frame& frame)
         y = floorY;
     }
     const float grab = paper.valid ? kMarkerGrab / paper.Scale() : 3.0f;
-    const bool placed = m_memory.ToggleMarker({x, y, z, m_markerType, m_mapTop}, grab);
-    DL_LOG_INFO("Map", "marker %s (shape %d, sheet %s) at %.0f %.0f (%d of %d)", placed ? "placed" : "taken away",
-                m_markerType + 1, m_mapTop == 0 ? "A" : "B", static_cast<double>(x), static_cast<double>(z),
-                m_memory.MarkerCount(), town::MapMemory::kMaxMarkers);
+    const bool placed = m_memory.ToggleMarker({x, y, z, m_markerType}, grab);
+    DL_LOG_INFO("Map", "marker %s (shape %d) at %.0f %.0f (%d of %d)", placed ? "placed" : "taken away",
+                m_markerType + 1, static_cast<double>(x), static_cast<double>(z), m_memory.MarkerCount(),
+                town::MapMemory::kMaxMarkers);
 }
 
 } // namespace dl

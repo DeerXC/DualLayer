@@ -88,12 +88,6 @@ def hut_windows():
     return [(wall, m, w, FLOOR + H["sill"], FLOOR + H["win_top"]) for wall in ("south", "east") for (m, w) in H["windows"][wall]]
 
 
-def lamp():
-    """The middle of the lamp over the door (x, y, z): where the light of B stands and the art hangs the lantern."""
-    v, out, z = H["lamp"]
-    return x(HALF + out), y(v), FLOOR + z
-
-
 def top():
     """The highest point of the hut, its ridge (the plan's sight lines count the hut to here)."""
     return EAVE + H["rise"]

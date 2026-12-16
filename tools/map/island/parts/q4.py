@@ -1,15 +1,12 @@
-"""The fourth question on the island (docs/DESIGN.md 8.5, 5.2): why was the lighthouse dark?
+"""The fourth question on the island (docs/DESIGN.md 8.11, 5.2): why was the lighthouse dark?
 
 What is built (the lighthouse itself is parts/lighthouse.py):
 
     the cottage     the keeper's house on the summit, a room that is walked: a door on the north side from the keeper's path, the child's room with a bed and a desk and, on the wall, the chalk
-                    map marked ひみつきち with the bell tower drawn (a clue, A); in B the roof is half down and the room is empty
-    the bell stair  a flight of steps that goes down from the cemetery path into a trench, a landing at its foot, and in A the fair's crates stacked across the doorway of a stone cellar
-                    under a mound: the crawl space (8.5). In A the child is behind the crates (not seen, not heard, not reachable); the child's paper lantern, burned out, lies at the foot of the crates.
-                    In B the crates are rotted slats, and the floor of the cellar has fallen into the pit under it: the body at the doorway sees a floor of A only where the lantern's circle holds it
-                    (set down on the landing, 3.5 m reach); without the lantern the cellar floor is 1.4 m down, a ledge to climb out of
-    the clues       the keeper's log (lamp room, B: parts/lighthouse.py), the chalk map (A, the cottage), the child's lantern (A, at the crates), the blanket, the chalk drawings and the lantern with its
-                    candle burnt out (B, in the cellar, on the floor that the lantern holds)
+                    map marked ひみつきち with the bell tower drawn (a clue)
+    the bell stair  a flight of steps that goes down from the cemetery path into a trench, a landing at its foot, and the fair's crates stacked across the doorway of a stone cellar
+                    under a mound: the crawl space. The child is behind the crates (not seen, not heard, not reachable); the child's paper lantern, burned out, lies at the foot of the crates.
+    the clues       the chalk map (the cottage), the child's lantern (at the crates)
 """
 import numpy as np
 from shapely.geometry import box as sbox
@@ -50,8 +47,8 @@ def b_box(mesh, c, size, col, role='stone', solid=True):
         mesh.box(c, size, 0.0, col)
 
 
-def cellar(mesh, moment):
-    """The stone cellar under its mound, the crates of A across its back (or, in B, rotted slats thrown out on the landing), and its floor: a floor of A only."""
+def cellar(mesh):
+    """The stone cellar under its mound, the crates of the fair across its back, and its floor of boards."""
     B = spec.BELLSTAIR
     x0, x1, y0, y1 = B['room']
     z = B['floor']
@@ -72,53 +69,39 @@ def cellar(mesh, moment):
     with mesh.part('grass', False):
         mesh.box((cx, 0.5 * (fy0 + y1 + wall), roof + 0.43), (x1 - x0 + 2 * wall + 0.2, y1 + wall - fy0 + 0.2, 0.06), 0.0, tone(P['grass'], 0.85))
     cy0, cy1 = B['crates']
-    if moment == 'A':
-        # the floor: boards over the cellar, A only (in B the cellar floor has fallen, and the lantern's circle holds this one)
-        b_box(mesh, (cx, 0.5 * (fy0 + cy1), z - 0.2), (x1 - x0, cy1 - fy0, 0.4), tone(P['wood'], 0.8), 'wood')
-        for k in range(4):                                                                                                  # the crates of the fair, stacked across the back
-            for j in range(2):
-                b_box(mesh, (x0 + 0.4 + 0.8 * k, 0.5 * (cy0 + cy1), z + 0.4 + 0.8 * j), (0.78, cy1 - cy0 - 0.04, 0.76), tone(P['wood'], 0.95 + 0.06 * ((k + j) % 3)), 'wood')
-        with mesh.part('cloth', False):                                                                                     # the child's paper lantern, burned out, at the foot of the crates
-            mesh.cyl((B['x'] + 0.2, cy0 - 0.6), 0.16, 0.12, z, z + 0.3, (0.86, 0.82, 0.7), n=8)
-    else:
-        rng = np.random.default_rng(77)
-        with mesh.part('wood', False):                                                                                      # B: slats and a hoop on the landing, thrown out by the sea
-            for k in range(9):
-                mesh.box((B['x'] + rng.uniform(-0.7, 0.7), rng.uniform(B['landing'][0], fy0 - 0.1), z + 0.02), (rng.uniform(0.4, 0.8), 0.1, 0.03), rng.uniform(0, 3), tone(P['wood'], 0.45))
-        with mesh.part('cloth', False):                                                                                     # what the child left: a blanket, a lantern whose candle is burnt out (on the held floor)
-            mesh.box((x0 + 0.9, cy0 - 0.8, z + 0.04), (1.1, 0.9, 0.06), 0.3, (0.52, 0.40, 0.30))
-            mesh.cyl((x1 - 0.7, cy0 - 0.7), 0.14, 0.11, z, z + 0.26, (0.8, 0.76, 0.66), n=8)
-        with mesh.part('plaster', False):                                                                                   # chalk drawings on the side wall
-            for k in range(5):
-                mesh.box((x0 + 0.02, cy0 - 1.6 + 0.45 * k, z + 1.0 + 0.15 * (k % 2)), (0.02, 0.3, 0.3), 0.0, (0.88, 0.86, 0.8))
+    b_box(mesh, (cx, 0.5 * (fy0 + cy1), z - 0.2), (x1 - x0, cy1 - fy0, 0.4), tone(P['wood'], 0.8), 'wood')                    # the floor: boards over the cellar
+    for k in range(4):                                                                                                      # the crates of the fair, stacked across the back
+        for j in range(2):
+            b_box(mesh, (x0 + 0.4 + 0.8 * k, 0.5 * (cy0 + cy1), z + 0.4 + 0.8 * j), (0.78, cy1 - cy0 - 0.04, 0.76), tone(P['wood'], 0.95 + 0.06 * ((k + j) % 3)), 'wood')
+    with mesh.part('cloth', False):                                                                                         # the child's paper lantern, burned out, at the foot of the crates
+        mesh.cyl((B['x'] + 0.2, cy0 - 0.6), 0.16, 0.12, z, z + 0.3, (0.86, 0.82, 0.7), n=8)
 
 
-def cottage(mesh, moment):
-    """The keeper's cottage as a room that is walked (docs/DESIGN.md 8.5, 7.2): its solids (solids/cottage.py: the footing, the walls with the door
-    on the north, the child's bed and desk, the roof of the moment) in the plan's colours, the tie beams and the two windows the plan paints. Under the
+def cottage(mesh):
+    """The keeper's cottage as a room that is walked (docs/DESIGN.md 8.11, 7.2): its solids (solids/cottage.py: the footing, the walls with the door
+    on the north, the child's bed and desk, the roof) in the plan's colours, the tie beams and the two windows the plan paints. Under the
     hand-made art (spec.ART summit pieces 'cottage') they are its collider and art/summit/cottage.py draws it."""
-    col = tuple(np.array(PLASTER) * (1.0 if moment == 'A' else 0.62))
+    col = PLASTER
     with mesh.part('plaster'):
         for b in CS.cottage_walls():
             emit_block(mesh, b, col)
     with mesh.part('wood'):
-        for b in CS.child_furniture(moment):
+        for b in CS.child_furniture('A'):
             emit_block(mesh, b, tone(P['wood'], 0.8))
-    rc = P['roof'][1] if moment == 'A' else tone(P['roof'][1], 0.7)
+    rc = P['roof'][1]
     with mesh.part('roof'):
-        for q in CS.cottage_roof(moment):
+        for q in CS.cottage_roof('A'):
             mesh.quad(*q, rc, 0, 0.9)
-    with mesh.part('wood', False):                                                   # the tie beams, wall to wall on the tops of the side walls (in B one is under the sky)
+    with mesh.part('wood', False):                                                   # the tie beams, wall to wall on the tops of the side walls
         for v in CS.ties():
             emit_block(mesh, CS.cottage_box('wood', 'tie', -CS.HALF, CS.HALF, v - spec.TIE / 2, v + spec.TIE / 2, CS.EAVE, CS.EAVE + spec.TIE),
-                       tone(P['wood'], 0.7 if moment == 'A' else 0.4))
-    with mesh.part('plaster', False):                                                # the chalk map: a slate on the south wall, marks of chalk in A
+                       tone(P['wood'], 0.7))
+    with mesh.part('plaster', False):                                                # the chalk map: a slate on the south wall, marks of chalk
         u0, u1, z0, z1 = CS.chalk_board()
         yw = CS.cottage_y(CS.WALL)
         mesh.box((CS.cottage_x(0.5 * (u0 + u1)), yw + 0.03, 0.5 * (z0 + z1)), (u1 - u0, 0.06, z1 - z0), 0, (0.2, 0.22, 0.22))
-        if moment == 'A':
-            for k in range(6):
-                mesh.box((CS.cottage_x(u0 + 0.3 + 0.22 * k), yw + 0.07, z0 + 0.25 + 0.12 * (k % 3)), (0.12, 0.02, 0.08), 0, (0.92, 0.9, 0.84))
+        for k in range(6):
+            mesh.box((CS.cottage_x(u0 + 0.3 + 0.22 * k), yw + 0.07, z0 + 0.25 + 0.12 * (k % 3)), (0.12, 0.02, 0.08), 0, (0.92, 0.9, 0.84))
     with mesh.part('glass', False):
         yy = CS.cottage_y(0.0) - 0.02
         for u, w, z0, z1 in CS.cottage_windows():

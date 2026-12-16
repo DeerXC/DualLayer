@@ -1,6 +1,6 @@
 """The church square on the island and the third question (docs/DESIGN.md 8.4): why was the bell silent?
 
-Static: the porch before the door of the church, with a flat roof 3.6 m up; the fair's timber steps up its east side (A: solid; B: pale stubs, what raw timber is after twelve years); and
+Static: the porch before the door of the church, with a flat roof 3.6 m up; the fair's timber steps up its east side; and
 the tower, its stair, its belfry and its bell (parts/tower.py).
 
 The things of the question (src/scene/Things.h):
@@ -21,11 +21,10 @@ from .blocks import emit_block, tone
 
 STONE = tuple(np.array(P['stone']) * 0.92)
 TIMBER = tuple(np.array(P['wood']) * 0.85)
-PALE = (0.80, 0.74, 0.62)
 
 
-def porch(mesh, moment):
-    """The porch (solids/church.py) and the fair's steps up to its roof (A), or their stubs (B). Under the hand-made art (spec.ART church pieces
+def porch(mesh):
+    """The porch (solids/church.py) and the fair's steps up to its roof. Under the hand-made art (spec.ART church pieces
     'porch') it is the art's collider."""
     p = spec.PORCH
     z0 = CH.PORCH_FOOT
@@ -36,31 +35,24 @@ def porch(mesh, moment):
         r = CH.porch_roof()
         mesh.box((0.5 * (r.x0 + r.x1), 0.5 * (r.y0 + r.y1), 0.5 * (r.z0 + r.z1)), (r.x1 - r.x0, r.y1 - r.y0, r.z1 - r.z0), 0.0, STONE, tone(P['stone'], 1.05))
     s = spec.PORCH_STEPS
-    if moment == 'A':
-        with mesh.part('wood'):
-            mesh.wedge((s['x'], s['y0']), (s['x'], s['y1']), s['w'], s['z0'], top, z0 - 0.6, TIMBER, tone(P['wood'], 1.0))
-        with mesh.part('wood', False):                                                                           # the treads, drawn
-            n = 18
-            for k in range(1, n):
-                f = k / n
-                y = s['y0'] + (s['y1'] - s['y0']) * f
-                z = s['z0'] + (top - s['z0']) * f
-                mesh.box((s['x'], y, z + 0.02), (s['w'] + 0.06, 0.05, 0.06), 0.0, tone(P['wood'], 0.7))
-    else:
-        with mesh.part('wood', False):                                                                           # B: four pale stubs where the posts of the steps stood
-            for k in range(4):
-                y = s['y0'] + (s['y1'] - s['y0']) * (k + 0.5) / 4
-                for sx in (-0.6, 0.6):
-                    mesh.cyl((s['x'] + sx, y), 0.09, 0.08, s['z0'] - 0.2, s['z0'] + 0.3, PALE, n=6)
+    with mesh.part('wood'):
+        mesh.wedge((s['x'], s['y0']), (s['x'], s['y1']), s['w'], s['z0'], top, z0 - 0.6, TIMBER, tone(P['wood'], 1.0))
+    with mesh.part('wood', False):                                                                               # the treads, drawn
+        n = 18
+        for k in range(1, n):
+            f = k / n
+            y = s['y0'] + (s['y1'] - s['y0']) * f
+            z = s['z0'] + (top - s['z0']) * f
+            mesh.box((s['x'], y, z + 0.02), (s['w'] + 0.06, 0.05, 0.06), 0.0, tone(P['wood'], 0.7))
 
 
-def church_static(mesh, t, blds, moment):
+def church_static(mesh, t, blds):
     """Inside the bell tower: its floor, its stair, its belfry and its bell (parts/tower.py). Under the hand-made art (spec.ART church pieces
     'belfry') it is the art's collider."""
     b = next(x for x in blds if x['kind'] == 'tower')
     tower.floor(mesh, b)
     tower.stair(mesh, b)
-    tower.belfry(mesh, b, moment)
+    tower.belfry(mesh, b)
 
 
 def cleat_xy():

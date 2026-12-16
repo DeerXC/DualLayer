@@ -12,13 +12,14 @@
 //      before that one is open; a paper and a mark are drawn and never solid
 //   2. the data: the game starts in A; the eight things of the harbour with their verbs, items, pages of the notebook
 //      and what comes after what (the Alba's log after the sea gate); a file of the version before this one is refused
-//   3. T1, the switch: a flood of every place the body can walk to (steps up to 1.2 m, any drop that lands) shows that in B
-//      the start is shut off from the sea gate by the heap of wreck, and in A it is not
+//   3. the quay: a flood of every place the body can walk to (steps up to 1.2 m, any drop that lands) shows that the
+//      start reaches the sea gate in A
 //   4. T2, the causal rule: the crate pushed in A is a stone of 1.2 m in B that stands where it was pushed to; before it
 //      the stone is at the head of the slip
 //   5. Q1 with the real body: in A it walks to the gate, is refused without the list, takes the crew list from the desk, gives
 //      it, the gate opens in A and in B (the Alba at her berth and her deck in B, the mast outside gone), the deck is walked on
-//      and the log read (it is not there before); T2 with the real body: the push, the clamber onto the stone, the jump that catches the grip of the landing, the upper door
+//      and the log read (it is not there before); T2 with the real body: the push in A, the rail of A over the edge of the landing, and in B without the push
+//      nothing gets the body up to the upper door
 //   6. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.14): the crate becomes a stone of its height, the gate
 //      iron that stays as A left it, the crew list kept under the roof of the office
 //   7. the looks (tools/map/island/parts/looks.py): a part turns with its box; the crate, the crew list and the carving
@@ -280,14 +281,13 @@ bool g_showWay = false; ///< test_things way: print the way that Reaches found (
 
 struct World
 {
-    town::TriMesh a;
-    town::TriMesh b;
+    town::TriMesh island;
     town::Moments moments;
     town::Things things;
     town::Traces traces;
     float radius = 0.35f;
 
-    explicit World(const town::TownData& t) : a(t.BuildMesh(0)), b(t.BuildMesh(1)), moments(&a, &b)
+    explicit World(const town::TownData& t) : island(t.BuildMesh()), moments(&island)
     {
         moments.SetGrips(&t.grips);
         things.Init(t);
@@ -328,7 +328,7 @@ struct World
                 return false;
             }
         }
-        return !Town().Submerged(feet, layer);
+        return !Town().Submerged(feet);
     }
 
     /// Every place the body walks to from `from` in `layer` inside the box [x0, x1] x [z0, z1]: a step up of at
@@ -336,7 +336,7 @@ struct World
     /// `to`.
     bool Reaches(const Vec3& from, const Vec3& to, int layer, float x0, float x1, float z0, float z1) const
     {
-        const town::TriMesh& mesh = layer == 0 ? a : b;
+        const town::TriMesh& mesh = island;
         const float cell = 0.5f;
         const int nx = static_cast<int>((x1 - x0) / cell) + 1;
         const int nz = static_cast<int>((z1 - z0) / cell) + 1;
@@ -494,10 +494,10 @@ void TestData()
     CHECK(!old.Parse(head, sizeof(head), error) && error.find("version") != std::string::npos);
 }
 
-Vec3 OnFloor(const World& w, Vec3 p, int layer)
+Vec3 OnFloor(const World& w, Vec3 p)
 {
     float y = 0.0f;
-    (layer == 0 ? w.a : w.b).HighestBelow(p.x, p.z, p.y + 3.0f, p.y - 4.0f, y);
+    w.island.HighestBelow(p.x, p.z, p.y + 3.0f, p.y - 4.0f, y);
     p.y = y;
     return p;
 }
@@ -524,18 +524,15 @@ float QuayMid(float x)
     return QuayFace(x) + 3.3f;
 }
 
-void TestHeap()
+void TestQuay()
 {
     const town::TownData& t = Town();
     World w(t);
-    const Vec3 start = OnFloor(w, t.spawn, 1);
-    const Vec3 gate = OnFloor(w, PlaceOf("the sea gate"), 0);
+    const Vec3 start = OnFloor(w, t.spawn);
+    const Vec3 gate = OnFloor(w, PlaceOf("the sea gate"));
     const float x0 = -30.0f, x1 = 50.0f, z0 = -37.0f, z1 = -9.0f; // the pier, the quay, the strip by the gate and the lane over it
-    // T1: the heap shuts the quay in B and not in A
-    CHECK(!w.Reaches(start, gate, 1, x0, x1, z0, z1));
     CHECK(w.Reaches(start, gate, 0, x0, x1, z0, z1));
-    // the quay east of the heap is the same in both moments
-    CHECK(w.Reaches(start, OnFloor(w, {-3.0f, 1.0f, QuayMid(-3.0f)}, 1), 1, x0, x1, z0, z1));
+    CHECK(w.Reaches(start, OnFloor(w, {-3.0f, 1.0f, QuayMid(-3.0f)}), 0, x0, x1, z0, z1));
 }
 
 bool ShoveToGoal(World& w, std::size_t i, float* seconds = nullptr);
@@ -649,17 +646,13 @@ void TestShoveRules()
     crate.boxes.push_back(Box(1, 1, {1.5f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // its goal, 1.5 m east
     crate.boxes.push_back(Box(1, 2, {1.5f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
     t.things.push_back(crate);
-    town::TriMesh a;
-    town::TriMesh b;
-    for (town::TriMesh* m : {&a, &b})
-    {
-        m->Add({-3.0f, 0.0f, -20.0f}, {-3.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f}); // a floor, facing up, its edge at x -3
-        m->Add({-3.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
-        town::Things::AddBoxTo(*m, Box(0, 3, {3.1f, 1.0f, 0.0f}, {0.3f, 1.0f, 3.0f}));    // a wall east of the goal: its face at x 2.8
-        town::Things::AddBoxTo(*m, Box(0, 3, {0.0f, 0.1f, 2.0f}, {0.5f, 0.1f, 0.5f}));    // a tread, 0.2 m, north of the start
-        m->Build();
-    }
-    town::Moments moments(&a, &b);
+    town::TriMesh island;
+    island.Add({-3.0f, 0.0f, -20.0f}, {-3.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f}); // a floor, facing up, its edge at x -3
+    island.Add({-3.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
+    town::Things::AddBoxTo(island, Box(0, 3, {3.1f, 1.0f, 0.0f}, {0.3f, 1.0f, 3.0f})); // a wall east of the goal: its face at x 2.8
+    town::Things::AddBoxTo(island, Box(0, 3, {0.0f, 0.1f, 2.0f}, {0.5f, 0.1f, 0.5f})); // a tread, 0.2 m, north of the start
+    island.Build();
+    town::Moments moments(&island);
     town::Things things;
     town::Traces traces;
     things.Init(t);
@@ -765,7 +758,7 @@ void TestShoveRules()
     wa.Add({-20.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
     town::Things::AddBoxTo(wa, Box(0, 3, {at.x + body.radius + 0.16f, 1.0f, 0.0f}, {0.15f, 1.0f, 2.0f})); // a wall at the body's back, 1 cm off it
     wa.Build();
-    town::Moments walled(&wa, &b);
+    town::Moments walled(&wa);
     things.ApplyTo(walled);
     f = at;
     for (int frame = 0; frame < 60; ++frame)
@@ -913,7 +906,6 @@ const town::ThingBox* BoxOf(const town::ThingDef& d, int state, int layer)
 constexpr float kOfficeZ = -19.6f;
 constexpr float kDoorX = -1.7f;
 constexpr float kUpperX = 5.0f;
-constexpr float kUpperY = 5.0f; // the floor of the upper room and of the landing (the quay is 1.0)
 
 /// The body walks along the quay to x (from the pier or from where it stands on the quay).
 bool AlongQuay(Run& r, float x)
@@ -1011,19 +1003,6 @@ void TestT2()
         CHECK(r.WalkTo(sx, head->centre.z - 3.0f, 0.3f));
         CHECK(std::fabs(r.PushOn(sx, head->centre.z, 0.95f) - 2.2f) < 0.1f);
         CHECK(r.PushOn(sx, kOfficeZ + 2.0f, 2.0f, true) < 2.4f);
-        // in B: the stone stands in front of the landing; from the quay the body clambers onto it, jumps, catches the marked edge of the landing,
-        // and walks in at the upper door
-        r.layer = 1;
-        CHECK(r.Fits(1));
-        CHECK(r.WalkTo(sx, head->centre.z - 3.0f, 0.3f)); // a run at the stone: the clamber needs the speed of a walk into the ledge
-        const float onStone = r.PushOn(sx, head->centre.z, 0.95f); // onto the stone and no further
-        CHECK(std::fabs(onStone - 2.2f) < 0.1f); // on the stone, 1.2 m up, with no jump
-        const float inRoom = r.PushOn(kUpperX, kOfficeZ + 2.0f, 2.5f, true);
-        CHECK(std::fabs(inRoom - kUpperY) < 0.1f && r.body.SolidFeet().z > kOfficeZ + 0.2f); // over the edge, through the door, in the upper room
-        // the copy of the crew list in the upper room is read in B
-        const town::ThingDef& copy = t.things[static_cast<std::size_t>(r.world.Find("office copy"))];
-        CHECK(r.WalkTo(copy.handle.x - 0.2f, copy.handle.z - 0.6f, 0.4f));
-        CHECK(r.Use() == TR::Read && r.world.things.Text().find("OFFICE COPY") != std::string::npos);
     }
     {
         // without the push, in B: the stone is at the head of the cradle, and from it, or from the quay, nothing gets the body up to the door
@@ -1194,7 +1173,7 @@ int main(int argc, char** argv)
     g_showWay = argc > 1 && std::string(argv[1]) == "way"; // test_things way: print the way found to a place that the test says is closed
     TestRules();
     TestData();
-    TestHeap();
+    TestQuay();
     TestCrate();
     TestShoveRules();
     TestPushedHome();

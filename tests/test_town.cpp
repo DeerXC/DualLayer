@@ -4,23 +4,24 @@
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only town
 // What is checked:
 //   1. the file: a bad magic, another version, a file cut short and bytes after the end are refused
-//   2. the data: polygons, materials, stations and streets; every material used exists; the water is in A only
+//   2. the data: polygons, materials, stations and streets; every material used exists
 //   3. the triangle solid: a ball resting on a floor, pushed out of a wall from either side, a surface found under a
 //      point
-//   4. drawn: each polygon of a moment drawn from both sides (the terrain and a surface of water from above); the front
-//      of every triangle faces along its normal
-//   5. the start: the body stands on the quay in both moments, and fits there (a switch is allowed); walking north from
-//      it for 0.8 s keeps it on the quay (tools/check.ps1 does that in the game and reads the height of the eye)
+//   4. drawn: the one batch of the island (the terrain and a surface of water from above); the front of every triangle
+//      faces along its normal; each vertex carries the colour of A and of B
+//   5. the start: the body stands on the quay in both moments, out of the water; walking north from it for 0.8 s keeps
+//      it on the quay (tools/check.ps1 does that in the game and reads the height of the eye)
 //   6. the streets (the ways of the island, tools/map/island/layout.py): each ends at two places of the town; the real
-//      body walks along each without a jump in the moments it is open in and is stopped on it in the others
-//   7. the water: under a water of A is in the water, the same place in B is not
+//      body walks along each without a jump where the plan says it is open, and is stopped on it or under the water
+//      where it says closed
+//   7. the water: under a water is in the water, over it is not
 //   8. the step up of the body (src/scene/PlayerLedges.h StepUp): a stair of risers of 0.19 m is walked up and down without a
 //      jump and at the pace of the level, and what is shown rises smoothly (no frame lifts the eye by more than
 //      0.1 m); a ledge of 0.40 m is a step, of 0.60 to 2.0 m a clamber, of 2.3 m a wall; no step where a beam leaves no room
 //      over it, none onto a bank too steep to stand on; a wall beside a ramp never lifts the body off the ramp
-//   9. the squares of the batch (src/render/StaticBatch.h, Culling.h): the town's batch of each moment sorted into
-//      squares of 16 m keeps every triangle; from the views of tools/perf.ps1 no triangle of a square that is culled
-//      can be seen (each lies wholly outside one plane of the camera), and some squares are culled
+//   9. the squares of the batch (src/render/StaticBatch.h, Culling.h): the town's batch sorted into squares of 16 m
+//      keeps every triangle; from the views of tools/perf.ps1 no triangle of a square that is culled can be seen (each
+//      lies wholly outside one plane of the camera), and some squares are culled
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -106,11 +107,7 @@ void TestData()
     for (const town::Polygon& p : t.polygons)
     {
         ok = ok && p.material < t.materials.size() && p.first + p.count <= t.vertices.size();
-        if (p.kind == town::Kind::Water)
-        {
-            ++water;
-            ok = ok && (p.worlds == 3u || p.worlds == 1u); // the sea is water in both moments (docs/DESIGN.md 3.1: a switch into water is refused in either); the high tide over the rocks is water in A only
-        }
+        water += p.kind == town::Kind::Water ? 1 : 0;
     }
     CHECK(ok && water >= 3 && static_cast<std::size_t>(water) == t.waters.size());
     CHECK(t.lights[0].fog > 0.0f &&
@@ -174,21 +171,20 @@ void TestPainted()
 void TestDrawn()
 {
     const town::TownData& t = Town();
-    for (int layer = 0; layer < 2; ++layer)
     {
-        const dl::BatchMesh drawn = t.BakeLayer(layer);
-        const dl::BatchMesh water = t.BakeWater(layer);
-        std::printf("  drawn %c: %zu triangles, %zu vertices; water %zu triangles\n", layer == 0 ? 'A' : 'B',
-                    drawn.indices.size() / 3, drawn.vertices.size(), water.indices.size() / 3);
+        const dl::BatchMesh drawn = t.Bake();
+        const dl::BatchMesh water = t.BakeWater();
+        std::printf("  drawn: %zu triangles, %zu vertices; water %zu triangles\n", drawn.indices.size() / 3,
+                    drawn.vertices.size(), water.indices.size() / 3);
         CHECK(drawn.indices.size() > 5000 * 3 && drawn.indices.size() % 3 == 0);
-        CHECK(water.indices.size() > 0); // the sea is water in both moments
+        CHECK(water.indices.size() > 0);
         // the front of every triangle faces along its normal (the static batch culls back faces). The art meshes come
-        // last (TownBake.h BakeLayer) with their own smooth normals: there the three normals together are the measure, and a
+        // last (TownBake.h Bake) with their own smooth normals: there the three normals together are the measure, and a
         // few slivers of the booleans may lean the other way
         std::size_t artIndices = 0;
         for (const town::ArtMesh& m : t.art)
         {
-            artIndices += (m.worlds & (1u << layer)) != 0u ? m.indices.size() * ((m.flags & town::ArtMesh::kBothSides) != 0 ? 2u : 1u) : 0u;
+            artIndices += m.indices.size() * ((m.flags & town::ArtMesh::kBothSides) != 0 ? 2u : 1u);
         }
         const std::size_t artFrom = drawn.indices.size() - artIndices;
         int wrong = 0;
@@ -213,7 +209,7 @@ void TestDrawn()
                 artWrong += along < 0.0f ? 1 : 0;
             }
         }
-        std::printf("  art triangles facing away from their normals in %c: %d of %zu\n", layer == 0 ? 'A' : 'B', artWrong, artIndices / 3);
+        std::printf("  art triangles facing away from their normals: %d of %zu\n", artWrong, artIndices / 3);
         CHECK(wrong == 0);
         CHECK(static_cast<std::size_t>(artWrong) * 100u <= artIndices / 3u);
         // every water is drawn as water; a surface of water faces up (a fall of water stands: it is seen from both
@@ -225,34 +221,41 @@ void TestDrawn()
         }
         CHECK(up);
         // the alpha is 1 for what is painted by hand (stone, plaster, tile, ground) and 0 for what keeps its own
-        // colour: a share of each, nothing in between
+        // colour: a share of each, nothing in between. Each vertex carries the colour of B beside that of A (the one
+        // batch drawn in B's light): the palettes of the two moments part (tools/map/town/materials.py fit)
         bool binary = true;
         std::size_t painted = 0;
         std::size_t counted = 0;
+        std::size_t apart = 0;
         for (std::size_t i = 0; i < drawn.vertices.size(); i += 97)
         {
-            const float a = drawn.vertices[i].color[3];
-            binary = binary && (a == 0.0f || a == 1.0f);
-            painted += a == 1.0f ? 1 : 0;
+            const dl::BatchVertex& v = drawn.vertices[i];
+            binary = binary && (v.color[3] == 0.0f || v.color[3] == 1.0f);
+            painted += v.color[3] == 1.0f ? 1 : 0;
+            apart += std::fabs(v.color[0] - v.colorB[0]) + std::fabs(v.color[1] - v.colorB[1]) +
+                             std::fabs(v.color[2] - v.colorB[2]) > 1.0e-3f
+                         ? 1
+                         : 0;
             ++counted;
         }
         CHECK(binary && painted * 4 > counted && painted * 20 < counted * 19);
-        std::printf("  painted %c: %.0f%% of the drawn vertices\n", layer == 0 ? 'A' : 'B',
-                    100.0 * static_cast<double>(painted) / static_cast<double>(counted));
+        CHECK(apart * 2 > counted);
+        std::printf("  painted: %.0f%% of the drawn vertices; another colour in B: %.0f%%\n",
+                    100.0 * static_cast<double>(painted) / static_cast<double>(counted),
+                    100.0 * static_cast<double>(apart) / static_cast<double>(counted));
     }
 }
 
 struct Walker
 {
-    town::TriMesh a;
-    town::TriMesh b;
+    town::TriMesh island;
     town::Moments moments;
     town::Things things; ///< the things of the town in their first state: a fill in a portal (the stall stair in B) and the gate are solids too
     Player body;
     int layer = 0;
     int hops = 0; ///< how many times the walker had to hop (a facet of the ground that is too steep to walk: KI-30)
 
-    explicit Walker(const town::TownData& t) : a(t.BuildMesh(0)), b(t.BuildMesh(1)), moments(&a, &b)
+    explicit Walker(const town::TownData& t) : island(t.BuildMesh()), moments(&island)
     {
         things.Init(t);
         things.ApplyTo(moments);
@@ -352,16 +355,7 @@ void TestStart()
         Walker w(t);
         w.layer = layer;
         w.PlaceAt(t.spawn);
-        CHECK(w.body.Grounded() && Near(w.body.Feet().y, t.spawn.y, 0.1f));
-        // it fits in the other moment there: no ball overlaps its solid
-        const town::TriMesh& other = layer == 0 ? w.b : w.a;
-        bool fits = true;
-        for (int i = 0; i < 3; ++i)
-        {
-            Vec3 c = w.body.Ball(i);
-            fits = fits && other.PushOut(c, w.body.GetSettings().radius - 0.03f) <= 0.005f;
-        }
-        CHECK(fits && !t.Submerged(w.body.Feet(), 1 - layer));
+        CHECK(w.body.Grounded() && Near(w.body.Feet().y, t.spawn.y, 0.1f) && !t.Submerged(w.body.Feet()));
         Player::Input in;
         in.moveForward = 1.0f;
         for (int i = 0; i < 48; ++i)
@@ -376,16 +370,9 @@ void TestStart()
     }
 }
 
-/// The ways of the island, walked by the real body from end to end in each moment. A way is open in the moments that bits 2-3 of its kind say (the plan,
-/// tools/map/island/layout.py `open`): the body walks it end to end in those and is stopped on it in the others (the heap, a buried stair, a net, the tide, the gap
-/// of the pier). A way that does not match is listed; the ways in kKnown are the open problems of the map (CHANGELOG, known issues) and may be wrong in the
-/// moment named, no other.
-struct Known
-{
-    const char* name;
-    int layer; ///< the moment in which the way is wrong: 0 A, 1 B
-};
-constexpr Known kKnown[] = {{"the pier", 1}}; // the last 4.6 m of the pier are gone in B (docs/DESIGN.md 8.8)
+/// The ways of the island, walked by the real body from end to end in A, the island the things stand in. A way that bit 0
+/// of its moments (bits 2-3 of its kind) says is open is walked end to end; one that it says is closed is stopped on it, or
+/// lies under the water. A way that does not match is listed.
 
 void TestStreets()
 {
@@ -404,14 +391,12 @@ void TestStreets()
         joined = joined && s.line.size() >= 2 && ends >= 2;
     }
     CHECK(joined);
-    for (int layer = 0; layer < 2; ++layer)
     {
         int walked = 0;
         std::string wrong;
         for (const town::Street& s : t.streets)
         {
             Walker w(t);
-            w.layer = layer;
             const Vec3 start{s.line.front().x, s.line.front().y + 0.1f, s.line.front().z};
             w.PlaceAt(start);
             bool ok = w.body.Grounded();
@@ -423,23 +408,18 @@ void TestStreets()
             }
             ok = ok && w.WalkTo(s.line.back().x, s.line.back().z) && Near(w.body.Feet().y, s.line.back().y, 0.8f);
             walked += ok ? 1 : 0;
-            const bool open = ((s.kind >> 2) & (1 << layer)) != 0;
-            bool known = false;
-            for (const Known& k : kKnown)
-            {
-                known = known || (k.layer == layer && s.name == k.name);
-            }
+            const bool open = ((s.kind >> 2) & 1) != 0;
             if (ok && !open)
             {
-                // a way that the high tide closes is not walked by a walker that does not sink: it is under the water of the moment (Town::Submerged)
+                // a way that the high tide closes is not walked by a walker that does not sink: it is under the water (Town::Submerged)
                 bool wet = false;
                 for (const Vec3& q : s.line)
                 {
-                    wet = wet || t.Submerged({q.x, q.y + 0.1f, q.z}, layer);
+                    wet = wet || t.Submerged({q.x, q.y + 0.1f, q.z});
                 }
                 ok = !wet;
             }
-            if (ok != open && !known)
+            if (ok != open)
             {
                 char where[200];
                 std::snprintf(where, sizeof(where), "%s%s: %s (%s at %.1f %.1f %.1f, going to point %zu of %zu: %.1f %.1f %.1f)",
@@ -451,8 +431,8 @@ void TestStreets()
                 wrong += where;
             }
         }
-        std::printf("  ways walked in %c: %d of %zu\n", layer == 0 ? 'A' : 'B', walked, t.streets.size());
-        std::printf("  not as the plan says in %c: %s\n", layer == 0 ? 'A' : 'B', wrong.empty() ? "none" : wrong.c_str());
+        std::printf("  ways walked: %d of %zu\n", walked, t.streets.size());
+        std::printf("  not as the plan says: %s\n", wrong.empty() ? "none" : wrong.c_str());
         CHECK(wrong.empty());
     }
 }
@@ -460,7 +440,7 @@ void TestStreets()
 void TestWater()
 {
     const town::TownData& t = Town();
-    // the sea of the harbour: a point under the surface of a water is in the water, in A and in B, and a point over it is not
+    // the sea of the harbour: a point under the surface of a water is in the water, and a point over it is not
     bool found = false;
     for (const std::uint32_t i : t.waters)
     {
@@ -468,8 +448,7 @@ void TestWater()
         const Vec3& v = t.vertices[p.first];
         const Vec3& u = t.vertices[p.first + 2u];
         const Vec3 mid{(v.x + u.x) * 0.5f, v.y - 1.0f, (v.z + u.z) * 0.5f};
-        if (t.Submerged(mid, 0) && t.Submerged(mid, 1) && !t.Submerged({mid.x, v.y + 0.5f, mid.z}, 0) &&
-            !t.Submerged({mid.x, v.y + 0.5f, mid.z}, 1))
+        if (t.Submerged(mid) && !t.Submerged({mid.x, v.y + 0.5f, mid.z}))
         {
             found = true;
             break;
@@ -506,7 +485,7 @@ struct StepWalk
 StepWalk WalkUp(const town::TriMesh& mesh, float seconds, float forward = 1.0f, Vec3 from = {0.0f, 0.0f, -2.0f},
                 Vec3 look = {0.0f, 0.0f, 1.0f}, float (*ramp)(float) = nullptr)
 {
-    town::Moments moments(&mesh, &mesh);
+    town::Moments moments(&mesh);
     Player body;
     body.SetTown(&moments);
     body.SetSpawn(from);
@@ -624,14 +603,14 @@ void TestStepUp()
 
 } // namespace
 
-/// The ground is lit as a surface and not as a heap of triangles (TownBake.h SmoothNormals: a smoothing group with a crease angle of 55 degrees). Looked at through BakeLayer, the batch of the
+/// The ground is lit as a surface and not as a heap of triangles (TownBake.h SmoothNormals: a smoothing group with a crease angle of 55 degrees). Looked at through Bake, the batch of the
 /// game: (1) every normal is of unit length and faces up; (2) where the ground is gentle the normals of the vertices of neighbouring triangles that meet at one place are the same (a hill is
 /// one surface: before, 29% of the faces of the island were more than 15 degrees from their neighbour and each was lit alone); (3) where two faces are more than 55 degrees apart
 /// (a cliff, a cutting, the edge of a terrace) the two normals at that place are not the same (the crease stays sharp).
 void TestSmoothGround()
 {
     const town::TownData& t = Town();
-    const dl::BatchMesh mesh = t.BakeLayer(0);
+    const dl::BatchMesh mesh = t.Bake();
     CHECK(!mesh.vertices.empty());
     // vertices of the ground by place (a millimetre): the normals that were given there
     std::unordered_map<long long, std::vector<Vec3>> at;
@@ -697,26 +676,29 @@ void TestCollider()
     const Vec3 floor[4] = {{-5.0f, 0.0f, -5.0f}, {-5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, -5.0f}};
     t.vertices.assign(floor, floor + 4);
     town::Polygon p;
-    p.worlds = 3u;
     p.kind = town::Kind::Collider;
     p.first = 0;
     p.count = 4;
     t.polygons.push_back(p);
     float y = -1.0f;
-    CHECK(t.BuildMesh(0).HighestBelow(0.0f, 0.0f, 1.0f, -1.0f, y) && Near(y, 0.0f, 1e-5f));
-    CHECK(t.BakeLayer(0).objects == 0 && t.BakeLayer(0).indices.empty());
+    CHECK(t.BuildMesh().HighestBelow(0.0f, 0.0f, 1.0f, -1.0f, y) && Near(y, 0.0f, 1e-5f));
+    CHECK(t.Bake().objects == 0 && t.Bake().indices.empty());
     t.polygons[0].kind = town::Kind::Solid;
-    CHECK(t.BakeLayer(0).objects == 1 && !t.BakeLayer(0).indices.empty());
+    CHECK(t.Bake().objects == 1 && !t.Bake().indices.empty());
 }
 
 void TestArt()
 {
     // version 13: an art mesh is drawn (with its own normals and its place in the occlusion map), never solid; a sheet is
-    // drawn from both sides; a polygon carries no place in the map (uv -1)
+    // drawn from both sides; a polygon carries no place in the map (uv -1). Its vertices carry the colour and the glow of
+    // its material in A and in B
     town::TownData t;
-    t.materials.push_back(town::Material{});
+    town::Material lamp;
+    lamp.a[0] = 1.0f;
+    lamp.b[2] = 1.0f;
+    lamp.shinesB = true; // lit in B only
+    t.materials.push_back(lamp);
     town::ArtMesh m;
-    m.worlds = 1u; // A only
     m.flags = town::ArtMesh::kMapped;
     const town::ArtVertex quad[4] = {{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f}},
                                      {{0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}},
@@ -725,8 +707,10 @@ void TestArt()
     m.vertices.assign(quad, quad + 4);
     m.indices = {0, 1, 2, 0, 2, 3};
     t.art.push_back(m);
-    const dl::BatchMesh a = t.BakeLayer(0);
+    const dl::BatchMesh a = t.Bake();
     CHECK(a.objects == 1 && a.vertices.size() == 4 && a.indices.size() == 6);
+    CHECK(a.vertices[0].color[0] == 1.0f && a.vertices[0].color[2] == 0.0f && a.vertices[0].params[3] == 0.0f);
+    CHECK(a.vertices[0].colorB[0] == 0.0f && a.vertices[0].colorB[2] == 1.0f && a.vertices[0].colorB[3] > 0.5f);
     CHECK(Near(a.vertices[2].uv[0], 1.0f, 1e-6f) && Near(a.vertices[2].normal[2], -1.0f, 1e-6f));
     // the front faces the normal: (b - a) x (c - a) along it (the clockwise front of the game, as every polygon)
     {
@@ -738,11 +722,10 @@ void TestArt()
         const Vec3 n{e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x};
         CHECK(n.z < 0.0f); // the quad faces -z, as its normals
     }
-    CHECK(t.BakeLayer(1).indices.empty());                                      // not in B
-    CHECK(t.BuildMesh(0).TriangleCount() == 0);                                 // never solid
+    CHECK(t.BuildMesh().TriangleCount() == 0);                                  // never solid
     CHECK(t.NeedsArtMap());
     t.art[0].flags = town::ArtMesh::kBothSides;                                  // a sheet without the map
-    const dl::BatchMesh both = t.BakeLayer(0);
+    const dl::BatchMesh both = t.Bake();
     CHECK(both.vertices.size() == 8 && both.indices.size() == 12 && !t.NeedsArtMap());
     CHECK(Near(both.vertices[4].normal[2], 1.0f, 1e-6f) && both.vertices[0].uv[0] < 0.0f);
     CHECK(both.indices[7] == 4u + 2u && both.indices[8] == 4u + 1u);            // the back side wound the other way
@@ -800,9 +783,8 @@ void TestCulling()
     const View views[3] = {{{data.spawn.x, data.spawn.y + 1.6f, data.spawn.z}, data.spawnYaw, data.spawnPitch},
                            {{1.4f, 37.3f + 1.6f, 14.0f}, 3.18f, -0.35f},
                            {{-33.0f, 24.8f + 1.6f, 4.0f}, 1.79f, -0.15f}};
-    for (int layer = 0; layer < 2; ++layer)
     {
-        dl::BatchMesh batch = data.BakeLayer(layer);
+        dl::BatchMesh batch = data.Bake();
         const std::size_t indices = batch.indices.size();
         dl::SortIntoCells(batch, 16.0f);
         CHECK(batch.indices.size() == indices && batch.cells.size() > 20);
@@ -840,8 +822,7 @@ void TestCulling()
         }
         CHECK(seen == 0);
         CHECK(culledCells > 0);
-        std::printf("  moment %s: %zu cells, %zu culled over the three views\n", layer == 0 ? "A" : "B",
-                    batch.cells.size(), culledCells);
+        std::printf("  the batch: %zu cells, %zu culled over the three views\n", batch.cells.size(), culledCells);
     }
 }
 

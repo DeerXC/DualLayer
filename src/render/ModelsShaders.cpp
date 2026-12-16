@@ -86,8 +86,8 @@ bool Models::BuildShaders(ShaderSet& out) const
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(MeshVertex, position), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(MeshVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
-    // a baked vertex is BatchVertex: position (12 bytes), normal (12), colour (16), parameters (16), the place in the
-    // occlusion map (8)
+    // a baked vertex is BatchVertex: position (12 bytes), normal (12), colour (16), parameters (16), the colour and glow
+    // of B (16), the place in the occlusion map (8)
     const D3D11_INPUT_ELEMENT_DESC batchLayout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(BatchVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
          0},
@@ -95,6 +95,7 @@ bool Models::BuildShaders(ShaderSet& out) const
         {"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, color), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, params), D3D11_INPUT_PER_VERTEX_DATA,
          0},
+        {"COLOR", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, colorB), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(BatchVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
     // a textured vertex is TexturedVertex: position (12 bytes), normal (12), the place in the texture (8)

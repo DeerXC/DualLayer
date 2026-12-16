@@ -1,6 +1,6 @@
 """The pieces of hand-made art in the town (docs/ARCHITECTURE.md, Hand-made art): each `.glb` in the folder of an area of spec.ART (its `baked`), written by
 tools/art/export.py with the occlusion map of that piece beside it (PIECE_ao.png), read without Blender (NumPy and the JSON of glTF) into indexed meshes of
-the island with their own normals, the texture coordinates of their occlusion map, a colour, a role and moments. The plan's solids of what an area replaces
+the island with their own normals, the texture coordinates of their occlusion map, a colour and a role. The plan's solids of what an area replaces
 stay as colliders (world.objects); these meshes are drawn only (the town file's art section).
 
 The town has one occlusion map (Town.h kArtMap): `atlas` packs the maps of every piece into it, each a power of two square in a square of a power of two
@@ -9,7 +9,7 @@ add up), and moves each mapped mesh's coordinates into its square. Its side is h
 two would take four times the memory; `budget` says how full the map is, printed with every build.
 
 glTF is y up and right-handed; Blender wrote the island's (x, y, z) as (x, z, -y), so the island's point is (x, -z, y) of the file (a turn, so the winding
-is kept). A node's moments are its extras' "moment" (A, B or AB), a material's colour its extras' "albedo" (sRGB) and its sides glTF's doubleSided; the
+is kept). A node's extras' "moment" (A, B or AB) says in which moments it stands: the island is built once, so a node of B alone is skipped. A material's colour its extras' "albedo" (sRGB) and its sides glTF's doubleSided; the
 role of a material, which the game's painting goes by (Town.h Painted), comes from its name in the kit (art/harbour/kit.py).
 """
 import json
@@ -21,7 +21,6 @@ import numpy as np
 
 from . import png
 
-import dlt
 from island import mesh as M
 from island import spec
 
@@ -32,7 +31,6 @@ ROLE_OF = (("wash", "plaster"), ("base", "plaster"), ("tile", "roof"), ("roof", 
            ("awning", "cloth"), ("cloth", "cloth"), ("rope", "cloth"), ("net", "cloth"), ("float", "cloth"),
            ("leaf", "foliage"), ("geranium", "foliage"), ("bougainvillea", "foliage"),
            ("ground", "grass"), ("rock", "rock"))                                         # the art's ground: drawn as terrain (town art_ground), not as art
-MOMENTS = {"A": dlt.A, "B": dlt.B, "AB": dlt.BOTH}
 COMPONENTS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 TYPES = {5121: "<u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 TURN = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])     # the file's (x, y, z) to the island's: x, -z, y
@@ -43,14 +41,13 @@ class ArtError(ValueError):
 
 
 class ArtMesh(NamedTuple):
-    """One primitive of a piece: one material, one moment."""
+    """One primitive of a piece: one material."""
     positions: np.ndarray    # (n, 3) the island's metres
     normals: np.ndarray      # (n, 3) unit, the island's axes
     uvs: np.ndarray          # (n, 2) in the occlusion map, 0..1, v down (glTF's and Direct3D's); zeros when not `mapped`
     indices: np.ndarray      # (m, 3) uint32, each triangle counter-clockwise seen from the side its normals face (glTF)
     albedo: tuple            # sRGB
     role: int                # island.mesh ROLE_ID
-    moment: int              # dlt.A, dlt.B or dlt.BOTH
     both: bool               # drawn from both sides (a sheet: cloth, an awning)
     mapped: bool             # takes the occlusion map (a mesh without texture coordinates does not: leaves, louvres, iron)
 
@@ -101,9 +98,11 @@ def piece(path):
         name = node.get("name")
         if any(k in node for k in ("matrix", "rotation", "scale")) or any(abs(v) > 1e-6 for v in node.get("translation", (0, 0, 0))):
             raise ArtError("node %s is moved: the exporter bakes the transforms" % name)
-        moment = MOMENTS.get(node.get("extras", {}).get("moment"))
-        if moment is None:
+        moment = node.get("extras", {}).get("moment")
+        if moment not in ("A", "B", "AB"):
             raise ArtError("node %s has no moment" % name)
+        if moment == "B":
+            continue
         for prim in js["meshes"][node["mesh"]]["primitives"]:
             if prim.get("mode", 4) != 4:
                 raise ArtError("node %s: not triangles" % name)
@@ -124,7 +123,7 @@ def piece(path):
                                normals=normals / np.linalg.norm(normals, axis=1, keepdims=True),
                                uvs=np.clip(uv, 0.0, 1.0),
                                indices=accessor(js, binary, prim["indices"]).astype(np.uint32).reshape(-1, 3),
-                               albedo=tuple(float(c) for c in albedo), role=M.ROLE_ID[role_of(mat["name"])], moment=moment,
+                               albedo=tuple(float(c) for c in albedo), role=M.ROLE_ID[role_of(mat["name"])],
                                both=bool(mat.get("doubleSided", False)), mapped=mapped))
     if not out:
         raise ArtError("%s has no meshes" % path)

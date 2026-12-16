@@ -1,12 +1,12 @@
-"""Preparing the future (docs/DESIGN.md 3.10, 8.1): the slots and the big things of the stations, as data of the town file (src/scene/Carry.h reads them).
+"""Preparing the future (docs/DESIGN.md 8.6, 8.8): the slots and the big things of the stations, as data of the town file (src/scene/Carry.h reads them).
 
     P1  two planks on the quay in front of the second shed, one raw (pale), one tarred (black); a slot across the roofs of the first two sheds. In A the roof of the
-        second shed is whole and the rack of nets shuts the first one off (roofs.net_rack); in B the second has fallen in (ruins.middle_shed_b) and only the tarred
+        second shed is whole and the rack of nets shuts the first one off (roofs.net_rack); in B the second has fallen in and only the tarred
         plank still spans the gap: the way to the net loft and Mira's letter.
     P2  the woman's pot with an olive seed, on a stone step in the shade at the west end of her house; another step in the sun by her door. In the sun the seed is an
         old olive in B (Carry.h draws it from the tree of the ledger): a limb and a crown, climbed to her line and a look over the harbour.
     P3  the lock keeper's box of papers on his table in the hut; a high shelf on its north wall. Both are under the roof; the storm's sea came in to its line on the
-        walls (drawn in B), over the table and under the shelf, so only on the shelf does the box keep his diary in B (the thing `lock keeper's diary` comes after it).
+        walls, over the table and under the shelf, so only on the shelf does the box keep his diary in B (the thing `lock keeper's diary` comes after it).
 A slot is (name, (x, y, z), yaw, the names of its sites (soil, sun, roof, wall, sea: scene/Ledger.h), spans) and a big thing (name, stuff (a name of Ledger.h), colour, (half length, half thickness, half width), home slot), in the plan of the island
 (x east, y north, z up; the yaw turns the length of a thing from x toward y); the exporter turns them into the game's.
 """
@@ -64,8 +64,8 @@ def hut_slot(key):
     return float(p[0]), float(p[1]), floor + H[key + '_h']
 
 
-def hut_shelf(mesh, moment):
-    """The high shelf on the north wall of the hut, in both moments (it was over the water), and in B the line the storm's sea left on the inner walls."""
+def hut_shelf(mesh):
+    """The high shelf on the north wall of the hut."""
     f, floor = hut_frame()
     H = spec.HUT_BOX
     su, sv = H['shelf_size']
@@ -73,22 +73,11 @@ def hut_shelf(mesh, moment):
     W = spec.HUT['wall']
     wall = f.d - W                                                                                             # the inner face of the north wall
     top = floor + H['shelf_h']
-    wood = tone(P['wood'], 0.7 if moment == 'A' else 0.45)
+    wood = tone(P['wood'], 0.7)
     with mesh.part('wood', False):
         f.box(mesh, u - su / 2, u + su / 2, wall - sv, wall, top - 0.06, top, wood)                        # the board ...
         for e in (-1, 1):
             f.box(mesh, u + e * (su / 2 - 0.1) - 0.03, u + e * (su / 2 - 0.1) + 0.03, wall - 0.06, wall, top - 0.4, top - 0.06, wood)   # ... on two brackets
-    if moment == 'B':
-        line = floor + H['tide']
-        h = f.w / 2 - W
-        d0, d1 = spec.HUT['door']
-        band = (0.3, 0.33, 0.32)
-        with mesh.part('plaster', False):
-            f.box(mesh, -h, h, W, W + 0.02, line - 0.04, line, band)                                       # south
-            f.box(mesh, -h, h, wall - 0.02, wall, line - 0.04, line, band)                                 # north
-            f.box(mesh, -h, -h + 0.02, W, wall, line - 0.04, line, band)                                   # west
-            f.box(mesh, h - 0.02, h, W, d0, line - 0.04, line, band)                                       # east, on both sides of the door
-            f.box(mesh, h - 0.02, h, d1, wall, line - 0.04, line, band)
 
 
 def slots_and_bigs():

@@ -20,7 +20,7 @@ enum class Kind
     LetGo,  ///< a thing to push gripped: E lets go
     Give,   ///< a paper in the hands, to the person who wants it
     Read,   ///< a mark
-    Map,    ///< M: the plan on two sheets of tracing paper
+    Map,    ///< M: the plan of the island
     Carry,  ///< a big thing, in the past: into both hands (scene/Carry.h)
     Place,  ///< the big thing in the hands, onto the free slot within reach
     Count

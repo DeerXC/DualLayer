@@ -63,7 +63,7 @@ def ground_colours(t, cell):
 
 
 def get_scene(t, blds, moment, state=None):
-    """The rendered scene of one moment, with its shadow map (kept for the next picture). `state`: the state of the things drawn (None: not drawn)."""
+    """The rendered scene in the light of one moment, with its shadow map (kept for the next picture). `state`: the state of the things drawn (None: not drawn)."""
     key = (moment, state)
     if key not in _scenes:
         sh = world.shared(t, blds)
@@ -71,7 +71,7 @@ def get_scene(t, blds, moment, state=None):
         C = ground_colours(t, cell)
         K = np.ones(len(V), np.float32)
         zero = np.zeros(len(V), np.float32)
-        ov = world.objects(t, blds, moment, sh)
+        ov = world.objects(t, blds, sh)
         parts = [ov[:5]] + ([thing_triangles(t, blds, moment, state)[:5]] if state is not None else [])
         arrs = [np.concatenate([(V, C, zero, K, zero)[k]] + [p[k] for p in parts]) for k in range(5)]
         r = render.Scene(*arrs, n_terr=len(V))

@@ -2,7 +2,7 @@
 // Frame:    PumpMessages > (lost device: Recover) > (F5: reload the config and the shaders) > (resize) > mouse and keys > the map (M) >
 //           the camera > the body (walk, use, water, fall, return) > the guidance and the map memory > the objects of the frame > render [GPU event "Frame" > "Opaque.Models" > "Overlay"] >
 //           Present > the title bar
-// Owns:     the solid of both moments (scene/TriMesh.h), the walking body, the things that change and their traces,
+// Owns:     the solid of the town (scene/TriMesh.h), the walking body, the things that change and their traces,
 //           the guidance, what the player has seen of the map and the markers they left, and the state of the camera
 //           and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
@@ -14,9 +14,9 @@
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
 //           level of detail, Q / E down / up (flying). F9 (only with [debug] device_reset_key = 1) throws the GPU
 //           objects away and builds them again: the test of the recovery.
-// Map:      M opens two sheets of tracing paper over the frozen game; the mouse is free; Tab turns the other sheet to
-//           the top, E puts a marker where the pointer is (or takes the one there away), M or Esc closes it. Time
-//           stands still while it is open (the guidance clock too).
+// Map:      M opens the plan of the island over the frozen game; the mouse is free; E puts a marker where the pointer
+//           is (or takes the one there away), M or Esc closes it. Time stands still while it is open (the guidance
+//           clock too).
 // Camera:   third person by default ([player] third_person): the camera orbits behind the body and is pulled in by the
 //           walls (town::CameraClearDistance); pulled in, it swings up and widens its lens (scene/FollowCamera.h). It does not follow a jump exactly: the eye lags while the body rises and
 //           falls (scene/EyeFollow.h), so that a jump has height in the picture. A landing lowers the eye for a moment
@@ -170,8 +170,8 @@ class TownSession
     const town::TownData& m_town;
 
     // ---- the world
-    std::array<town::TriMesh, 2> m_meshes; ///< the solid of the town in A and in B
-    town::Moments m_moments;               ///< both moments, with the things and the big things as they are now
+    town::TriMesh m_island;  ///< the solid of the town, the same in both moments
+    town::Moments m_moments; ///< both moments: the island, with the things and the big things as they are now
     Player m_player;
     town::Things m_things;   ///< the things that change: opened in A, the trace in B (scene/Things.h)
     town::Carry m_carry;     ///< the big things: carried in A, put on slots, aged by the ledger in B (scene/Carry.h)
@@ -220,8 +220,6 @@ class TownSession
     bool m_mapOpen = false;
     bool m_mapOpened = false;         ///< the player has opened it at least once (the prompt of M goes)
     bool m_mapWasCaptured = false;    ///< the mouse was captured when the map opened: it is again when it closes
-    int m_mapTop = 0;                 ///< the sheet on top: 0 = A, 1 = B
-    int m_mapMode = 0;                ///< 0 = map, 1 = differences only
     int m_markerType = 0;             ///< the shape of the next marker (0 .. MapMemory::kMarkerTypes - 1)
     float m_mapZoom = 1.0f;           ///< 1 = the whole town
     float m_mapPanX = 0.0f;           ///< UNITS: metres: the window's centre east of the plan's centre
@@ -262,7 +260,6 @@ class TownSession
     bool m_jumpDown = false;
     bool m_strollDown = false;
     bool m_stroll = false; ///< Ctrl turned the walk on: the body walks at strollSpeed instead of jogging
-    bool m_tabDown = false;
     bool m_resetDown = false;
     bool m_useDown = false;
     bool m_hintDown = false;

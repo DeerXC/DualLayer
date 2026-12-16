@@ -22,7 +22,7 @@ from .solids import hut as HS
 yf = T.quay_face
 
 # harbour frontage: (x0, x1, kind, storeys, roof, options). Options: eave (the roof is level with something: the lane, the roofs of the sheds), walk (the flat roof is walked and
-# has no parapet on the lane side), tag (the builder of the second street finds the building by it, ruins.py and roofs.py)
+# has no parapet on the lane side), tag (the builder of the second street finds the building by it, roofs.py)
 C, SR = spec.CORNER, spec.SEA_ROOF
 QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', dict(eave=15.47, tag='quay_west')), (-14.6, -9.6, 'warehouse', 3, 'gable', dict(eave=12.7, tag='quay_store')),
             (C['x0'], C['x1'], 'house', 3, 'flat', dict(eave=C['roof'], walk=True, tag='corner')),
@@ -156,7 +156,7 @@ def arches(t, blds):
         hw = gap / 2 + G['overlap']
         poly = Polygon([o - u * hw, o + u * hw, o + u * hw + n * depth, o - u * hw + n * depth])
         foot = T.ground_min(H, poly, reach=0.0, hole=t.get('hole'))
-        item = dict(o=o, t=u, n=n, gap=gap, depth=depth, eaves=(a['eave'], b['eave']), sides=(G['overlap'], G['overlap']), b=not ({a.get('tag'), b.get('tag')} & set(spec.FALLEN_B)),
+        item = dict(o=o, t=u, n=n, gap=gap, depth=depth, eaves=(a['eave'], b['eave']), sides=(G['overlap'], G['overlap']),
                     seed=zlib.crc32(('%.1f %.1f' % tuple(o)).encode()), zbot=(a['pad'] if foot is None else min(foot, a['pad'])) - spec.WALL_FOOT['under'])
         if not lane:
             item.update(kind='wall', top=min(a['eave'], b['eave']))

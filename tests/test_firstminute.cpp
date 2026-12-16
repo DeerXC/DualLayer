@@ -3,19 +3,17 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_firstminute.cpp -o test_firstminute
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only firstminute
 // Why: a player who does not press a help key must still know what the game asks (docs/DESIGN.md 2, principle 7; 10.6). The goal is the
-// dark lighthouse at the top of the island, in sight from the first frame, with the mast of the Alba outside the sea gate and the heap
-// of wreck across the quay (T0). There is no marker: nothing is "the next thing to do" (3.4); the embers help only after 30 s without
+// dark lighthouse at the top of the island, in sight from the first frame, with the mast of the Alba outside the sea gate (T0). There
+// is no marker: nothing is "the next thing to do" (3.4); the embers help only after 30 s without
 // progress (10.9). What is checked:
 //   1. the rays: from the camera of the first frame, and from the eye, the shaft of the lighthouse and the mast of the wreck are seen
-//      (nothing of the town in the way) in B, and the lighthouse in A too; the heap is seen in B
-//   2. the first frame: the shaft of the lighthouse (inside the frame), the mast and the heap (8 % in from its edge) are inside the picture for the lens of the game ([camera] fov_deg) on the screens
+//      (nothing of the town in the way)
+//   2. the first frame: the shaft of the lighthouse (inside the frame) and the mast (8 % in from its edge) are inside the picture for the lens of the game ([camera] fov_deg) on the screens
 //      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
-//   3. the help: for the first 20 s the embers stand upright and calm; the goal is a mark to read that is there from the start (never an act,
+//   3. the help: the game opens in A; for the first 20 s the embers stand upright and calm; the goal is a mark to read that is there from the start (never an act,
 //      never the Alba's log, which comes after the gate); stuck for two minutes the embers lean toward it
-//   4. the first lesson: from the start, walking west along the quay, the heap of wreck is in the way in B and nothing is in A
-//   5. the first voice: the boatman (scene/Town.h kFirstVoice) is a mark of B beside the start, seen from the eye, on the page of the
-//      lighthouse; heard, he is read without a question begun, so the embers lead elsewhere; the lit window of the lock keeper's hut is
-//      seen past the heap from the first frame and is in the picture
+//   4. the first voice: the boatman (scene/Town.h kFirstVoice) is a mark of B beside the start, seen from the eye, on the page of the
+//      lighthouse; heard, he is read without a question begun, so the embers lead elsewhere
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -55,10 +53,9 @@ const town::TownData& Town()
 
 struct Meshes
 {
-    town::TriMesh a;
-    town::TriMesh b;
+    town::TriMesh island;
     town::Moments moments;
-    Meshes() : a(Town().BuildMesh(0)), b(Town().BuildMesh(1)), moments(&a, &b)
+    Meshes() : island(Town().BuildMesh()), moments(&island)
     {
     }
     Meshes(const Meshes&) = delete;
@@ -155,8 +152,8 @@ bool Project(const View& v, const Vec3& p, float fovDegrees, float aspect, float
     return true;
 }
 
-/// `p` moved `by` metres toward `from`: a point on the outside of the thing that `p` is in (the lighthouse and the heap are solids: a ray to a
-/// point inside them meets their own faces).
+/// `p` moved `by` metres toward `from`: a point on the outside of the thing that `p` is in (the lighthouse is a solid: a ray to a
+/// point inside it meets its own faces).
 Vec3 Toward(const Vec3& from, const Vec3& p, float by)
 {
     const Vec3 d = tri::Sub(from, p);
@@ -190,31 +187,6 @@ Vec3 MastTop()
     return {};
 }
 
-/// The heap of wreck: the middle of the polygons of B alone that lie across the quay west of the start (the quay between x -12 and -3, 17 to 30 m south of the lane).
-Vec3 HeapMiddle()
-{
-    const town::TownData& t = Town();
-    Vec3 sum{};
-    int n = 0;
-    float top = 0.0f;
-    for (const town::Polygon& p : t.polygons)
-    {
-        const std::string& name = t.materials[p.material].name;
-        if (p.worlds != 2u || (name.rfind("debris", 0) != 0 && name != "wreck"))
-        {
-            continue;
-        }
-        const Vec3& v = t.vertices[p.first];
-        if (v.x > -12.0f && v.x < -3.0f && v.z > -30.0f && v.z < -17.0f)
-        {
-            sum = {sum.x + v.x, sum.y + v.y, sum.z + v.z};
-            top = std::max(top, v.y);
-            ++n;
-        }
-    }
-    return n > 0 ? Vec3{sum.x / static_cast<float>(n), top - 0.5f, sum.z / static_cast<float>(n)} : Vec3{};
-}
-
 void TestRays()
 {
     static Meshes m;
@@ -225,14 +197,9 @@ void TestRays()
                 static_cast<double>(v.camera.z));
     const Vec3 lighthouse = LighthouseShaft();
     const Vec3 mast = MastTop();
-    const Vec3 heap = HeapMiddle();
-    CHECK(lighthouse.y > 40.0f && mast.y > 4.0f && heap.y > 2.0f);
-    for (const town::TriMesh* mesh : {&m.a, &m.b})
-    {
-        CHECK(!Blocked(*mesh, v.camera, Toward(v.camera, lighthouse, 0.2f)) && !Blocked(*mesh, v.eye, Toward(v.eye, lighthouse, 0.2f)));
-    }
-    CHECK(!Blocked(m.b, v.camera, Toward(v.camera, mast, 0.6f)) && !Blocked(m.b, v.eye, Toward(v.eye, mast, 0.6f))); // the mast is of B
-    CHECK(!Blocked(m.b, v.camera, Toward(v.camera, heap, 3.5f)) && !Blocked(m.b, v.eye, Toward(v.eye, heap, 3.5f)));
+    CHECK(lighthouse.y > 40.0f && mast.y > 4.0f);
+    CHECK(!Blocked(m.island, v.camera, Toward(v.camera, lighthouse, 0.2f)) && !Blocked(m.island, v.eye, Toward(v.eye, lighthouse, 0.2f)));
+    CHECK(!Blocked(m.island, v.camera, Toward(v.camera, mast, 0.6f)) && !Blocked(m.island, v.eye, Toward(v.eye, mast, 0.6f)));
 }
 
 void TestFirstFrame()
@@ -246,13 +213,13 @@ void TestFirstFrame()
     const Vec3 back = tri::Sub(v.camera, v.pivot);
     const float boom = std::sqrt(tri::Dot(back, back));
     CHECK(boom >= 0.85f);
-    const Vec3 wanted[3] = {LighthouseShaft(), MastTop(), HeapMiddle()};
+    const Vec3 wanted[2] = {LighthouseShaft(), MastTop()};
     float worst = 0.0f;
     int outside = 0;
     for (const auto& [fov, aspect] : {std::pair<float, float>{v.fov, 16.0f / 9.0f}, {v.fov, 16.0f / 10.0f}, {90.0f, 16.0f / 9.0f},
                                        {90.0f, 16.0f / 10.0f}, {90.0f, 4.0f / 3.0f}})
     {
-        for (int k = 0; k < 3; ++k)
+        for (int k = 0; k < 2; ++k)
         {
             const Vec3& p = wanted[k];
             // a margin of 8 % of the half, but the shaft of the lighthouse only inside the frame: over the roofs it is seen just
@@ -282,6 +249,7 @@ void TestFirstFrame()
 void TestCompass()
 {
     const town::TownData& t = Town();
+    CHECK(t.startLayer == 0); // the game opens in the past
     town::Things things;
     things.Init(t);
     things.Hear(town::kFirstVoice); // as the game does at the start (app/TownSession.cpp): the boatman is heard, not a goal
@@ -303,72 +271,6 @@ void TestCompass()
     }
     const town::Flame stuck = g.FlameFrom(t.spawn);
     CHECK(stuck.tilt > 0.6f && stuck.sparks > 0.9f);
-}
-
-void TestFirstLesson()
-{
-    const town::TownData& t = Town();
-    static Meshes m;
-    // the quay: walking west from the start at the height of the chest, the heap of wreck is in the way in B and nothing is in A, on
-    // three lines across the quay (tests/test_things.cpp floods the whole quay for both moments; this is the heap itself)
-    const float chest = t.spawn.y + 1.0f;
-    int blockedB = 0;
-    int blockedA = 0;
-    for (const float z : {-26.0f, -24.0f, -22.5f})
-    {
-        blockedB += Blocked(m.b, {0.0f, chest, z}, {-14.0f, chest, z}) ? 1 : 0;
-        blockedA += Blocked(m.a, {0.0f, chest, z}, {-14.0f, chest, z}) ? 1 : 0;
-    }
-    std::printf("  the heap: %d of 3 lines blocked in B, %d in A\n", blockedB, blockedA);
-    CHECK(blockedB == 3 && blockedA == 0);
-    CHECK(t.startLayer == 0); // the game opens in the past
-}
-
-/// The lit window of the lock keeper's hut by his door: the middle of the vertices of B alone that shine in the east wall of the hut
-/// (more than 1.75 m east of the slot on his table, past the lamp on the inner sill; within 3 m of it along the wall), the wall that
-/// faces the pier, in the plan's polygons or the hand-made art. {} when there are none.
-Vec3 HutWindow()
-{
-    const town::TownData& t = Town();
-    Vec3 table{};
-    bool found = false;
-    for (const town::SlotDef& s : t.slots)
-    {
-        if (s.name == "P3 on his table")
-        {
-            table = s.at;
-            found = true;
-        }
-    }
-    Vec3 sum{};
-    int n = 0;
-    const auto add = [&](const Vec3& v) {
-        const float dx = v.x - table.x;
-        if (dx > 1.75f && dx < 4.0f && std::fabs(v.z - table.z) < 3.0f)
-        {
-            sum = {sum.x + v.x, sum.y + v.y, sum.z + v.z};
-            ++n;
-        }
-    };
-    for (const town::Polygon& p : t.polygons)
-    {
-        if (!found || p.worlds != 2u || !t.materials[p.material].shinesB)
-        {
-            continue;
-        }
-        add(t.vertices[p.first]);
-    }
-    for (const town::ArtMesh& m : t.art)
-    {
-        if (found && m.worlds == 2u && t.materials[m.material].shinesB)
-        {
-            for (const town::ArtVertex& v : m.vertices)
-            {
-                add(v.position);
-            }
-        }
-    }
-    return n > 0 ? Vec3{sum.x / static_cast<float>(n), sum.y / static_cast<float>(n), sum.z / static_cast<float>(n)} : Vec3{};
 }
 
 void TestFirstVoice()
@@ -394,7 +296,7 @@ void TestFirstVoice()
     const float dx = d.handle.x - t.spawn.x;
     const float dz = d.handle.z - t.spawn.z;
     CHECK(d.item == "Q4" && !d.text.empty() && std::sqrt(dx * dx + dz * dz) < 4.0f);
-    CHECK(!Blocked(m.b, v.eye, d.handle));
+    CHECK(!Blocked(m.island, v.eye, d.handle));
     // heard at the start: read, its line is the words, and the question the player is on is still none
     town::Things things;
     things.Init(t);
@@ -407,19 +309,7 @@ void TestFirstVoice()
     g.Init(t, town::GuidanceSettings{});
     g.Update(0.016f, t.spawn, things, true);
     CHECK(g.Goal() >= 0 && g.Goal() != index);
-    // the lit window of his hut: seen past the heap from the eye and the camera of the first frame, and in the picture
-    const Vec3 window = HutWindow();
-    CHECK(window.y > 1.0f);
-    // the glass of the art lies back in its reveal (0.22 m), behind the face of the plan's wall, which has no window holes:
-    // the line is measured to the face of the opening, 0.35 m short of the glass
-    CHECK(!Blocked(m.b, v.eye, Toward(v.eye, window, 0.35f)) && !Blocked(m.b, v.camera, Toward(v.camera, window, 0.35f)));
-    float x = 0.0f;
-    float y = 0.0f;
-    CHECK(Project(v, window, v.fov, 16.0f / 9.0f, x, y) && std::fabs(x) <= 0.92f && std::fabs(y) <= 0.92f);
-    std::printf("  the boatman %.1f m from the start; the hut window at %.1f %.1f %.1f, in the picture at %.2f %.2f\n",
-                static_cast<double>(std::sqrt(dx * dx + dz * dz)), static_cast<double>(window.x),
-                static_cast<double>(window.y), static_cast<double>(window.z), static_cast<double>(x),
-                static_cast<double>(y));
+    std::printf("  the boatman %.1f m from the start\n", static_cast<double>(std::sqrt(dx * dx + dz * dz)));
 }
 
 } // namespace
@@ -429,7 +319,6 @@ int main()
     TestRays();
     TestFirstFrame();
     TestCompass();
-    TestFirstLesson();
     TestFirstVoice();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

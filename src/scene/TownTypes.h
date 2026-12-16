@@ -13,13 +13,13 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 18;
+inline constexpr std::uint32_t kVersion = 19;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
 /// (docs/DESIGN.md 10.6; tools/map/island/finds.py; tests/test_firstminute.cpp holds the town file to it).
 inline constexpr char kFirstVoice[] = "boatman";
-/// The thing whose doing ends the first question, and the framed shot of its ending (docs/DESIGN.md 8.1, 8.2): the lock
+/// The thing whose doing ends the first question, and the framed shot of its ending (docs/DESIGN.md 8.8): the lock
 /// keeper opens the sea gate; the world turns to B and the camera frames the gate and the Alba at her berth.
 inline constexpr char kFirstEnding[] = "sea gate";
 inline constexpr char kFirstEndingShot[] = "the gate opened";
@@ -121,7 +121,7 @@ struct ThingDef
     std::vector<ThingBox> boxes;
 };
 
-/// A marked place where a big thing can be put down in A (docs/DESIGN.md 3.10). `at` is the middle of the floor under
+/// A marked place where a big thing can be put down in A (docs/DESIGN.md 3.6). `at` is the middle of the floor under
 /// the thing; the thing is turned by `yaw`. `sites` are the facts of the place that the ledger reads (scene/Ledger.h).
 struct SlotDef
 {
@@ -132,7 +132,7 @@ struct SlotDef
     bool spans = false;       ///< it bridges a gap: only the two ends of what lies on it rest on a floor
 };
 
-/// A big thing that is carried in both hands in A and put down on a slot (docs/DESIGN.md 3.6, 3.10): what it is made
+/// A big thing that is carried in both hands in A and put down on a slot (docs/DESIGN.md 3.6, 8.6): what it is made
 /// of decides what twelve years leave of it (scene/Ledger.h Age).
 struct BigDef
 {
@@ -183,7 +183,7 @@ enum PlanClass : std::uint8_t
     kPlanClassCount = 5,
 };
 
-/// The plan of both moments for the map: cells of `cell` metres, row by row from the south (z0) up, each row from x0
+/// The plan of the island for the map: cells of `cell` metres, row by row from the south (z0) up, each row from x0
 /// east.
 struct Plan
 {
@@ -192,12 +192,12 @@ struct Plan
     float z0 = 0.0f;
     int nx = 0;
     int nz = 0;
-    std::vector<std::uint8_t> sheet[2]; ///< [0] the past, [1] the present: nx * nz classes each
+    std::vector<std::uint8_t> sheet; ///< nx * nz classes
 
     bool Valid() const
     {
         const std::size_t n = static_cast<std::size_t>(nx) * static_cast<std::size_t>(nz);
-        return nx > 0 && nz > 0 && cell > 0.0f && sheet[0].size() == n && sheet[1].size() == n;
+        return nx > 0 && nz > 0 && cell > 0.0f && sheet.size() == n;
     }
     int CellX(float x) const
     {
@@ -219,20 +219,19 @@ struct Plan
     {
         return z0 + (static_cast<float>(j) + 0.5f) * cell;
     }
-    /// The class of cell (i, j) in `world` (0 A, 1 B); kPlanEmpty outside the plan.
-    std::uint8_t At(int world, int i, int j) const
+    /// The class of cell (i, j); kPlanEmpty outside the plan.
+    std::uint8_t At(int i, int j) const
     {
-        if (!In(i, j) || (world != 0 && world != 1) || !Valid())
+        if (!In(i, j) || !Valid())
         {
             return kPlanEmpty;
         }
-        return sheet[world][static_cast<std::size_t>(j) * static_cast<std::size_t>(nx) + static_cast<std::size_t>(i)];
+        return sheet[static_cast<std::size_t>(j) * static_cast<std::size_t>(nx) + static_cast<std::size_t>(i)];
     }
 };
 
 struct Polygon
 {
-    std::uint8_t worlds = 0; ///< bit 0: in A, bit 1: in B
     Kind kind = Kind::Solid;
     std::uint16_t material = 0;
     std::uint32_t first = 0; ///< its vertices: vertices[first .. first + count)
@@ -247,13 +246,12 @@ struct ArtVertex
     float uv[2] = {}; ///< the place in the occlusion map, 0 .. 1, v down
 };
 
-/// One mesh of the hand-made town (version 13): one material, one moment, triangles clockwise seen from the side their
-/// normals face.
+/// One mesh of the hand-made town (version 13): one material, triangles clockwise seen from the side their normals
+/// face.
 struct ArtMesh
 {
     static constexpr std::uint8_t kBothSides = 1; ///< a sheet (cloth, an awning): drawn from both sides
     static constexpr std::uint8_t kMapped = 2;    ///< takes the occlusion map (else none of it: leaves, louvres, iron)
-    std::uint8_t worlds = 0;                      ///< bit 0: in A, bit 1: in B
     std::uint8_t flags = 0;
     std::uint16_t material = 0;
     std::vector<ArtVertex> vertices;

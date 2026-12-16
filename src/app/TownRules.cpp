@@ -105,7 +105,7 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
             return false;
         }
     }
-    return !town.Submerged(player.Feet(), layer);
+    return !town.Submerged(player.Feet());
 }
 
 void HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,

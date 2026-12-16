@@ -2,11 +2,10 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_walk.cpp -o test_walk
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only walk
 // Reads data/town.dlt (python tools/dlmap.py build). Two things that the other tests do not hold, and that the author found in the game:
-//   1. every stair of the town is walked from its foot to its head by the real body, in each moment it is open in (the sea stair, the keeper's stair and the cliff stair each stopped the
+//   1. every stair of the town is walked from its foot to its head by the real body, in A (the sea stair, the keeper's stair and the cliff stair each stopped the
 //      body in the first blockout, with the checks of the plan all passing: they hold the logic of the way, not whether a body can climb it);
 //   2. a body standing on the ground at the middle of a way, and at its edge, with no key held, stays: the share of the 1.5 s tests in which it slides more than 0.4 m and ends 0.2 m lower
 //      is at most kSlideShare (the ground at the edge of a way is not too steep to stand on).
-// A stair that is closed on purpose in one moment (rotted, buried, under the heap) is not walked in that moment: its name says so ("in B", "under the heap in B", "buried in B").
 // Prints what it found, so that a failure says where. Returns 1 when a check fails.
 
 #include "check.h"
@@ -33,10 +32,10 @@ constexpr double kSlideShare = 0.03; ///< the share of the standing tests that m
 
 struct World
 {
-    town::TriMesh a, b;
+    town::TriMesh island;
     town::Moments moments;
     town::Things things;
-    explicit World(const town::TownData& t) : a(t.BuildMesh(0)), b(t.BuildMesh(1)), moments(&a, &b)
+    explicit World(const town::TownData& t) : island(t.BuildMesh()), moments(&island)
     {
         things.Init(t);
         things.ApplyTo(moments);
@@ -45,18 +44,8 @@ struct World
     World& operator=(const World&) = delete;
 };
 
-bool OpenIn(const town::Street& s, int layer)
-{
-    if ((s.kind & (1u << (2 + layer))) == 0)
-    {
-        return false;
-    }
-    const bool closed = layer == 1 ? (s.name.find("in B") != std::string::npos || s.name.find("rotted") != std::string::npos) : false;
-    return !closed;
-}
-
 /// Walks the body along the points of a street; returns the index of the point it could not reach (or the count when it walked all).
-std::size_t WalkAlong(const World& w, const std::vector<Vec3>& pts, int layer, Vec3& stoppedAt)
+std::size_t WalkAlong(const World& w, const std::vector<Vec3>& pts, Vec3& stoppedAt)
 {
     Player body;
     body.SetTown(&w.moments);
@@ -64,7 +53,7 @@ std::size_t WalkAlong(const World& w, const std::vector<Vec3>& pts, int layer, V
     body.Respawn();
     for (int i = 0; i < 40; ++i)
     {
-        body.Update({}, {0.0f, 0.0f, 1.0f}, layer, kDt);
+        body.Update({}, {0.0f, 0.0f, 1.0f}, 0, kDt);
     }
     for (std::size_t k = 1; k < pts.size(); ++k)
     {
@@ -83,7 +72,7 @@ std::size_t WalkAlong(const World& w, const std::vector<Vec3>& pts, int layer, V
             }
             Player::Input in;
             in.moveForward = 1.0f;
-            body.Update(in, {dx / d, 0.0f, dz / d}, layer, kDt);
+            body.Update(in, {dx / d, 0.0f, dz / d}, 0, kDt);
             if (d < best - 0.02f)
             {
                 best = d;
@@ -112,29 +101,23 @@ void TestStairs(const World& w, const town::TownData& t)
     int walked = 0;
     for (const town::Street& s : t.streets)
     {
-        if ((s.kind & 3u) != 1u || s.line.size() < 2) // the shape bits: 1 a stair
+        // the shape bits: 1 a stair; bit 2: open in A
+        if ((s.kind & 3u) != 1u || (s.kind & 4u) == 0u || s.line.size() < 2)
         {
             continue;
         }
-        for (int layer = 0; layer < 2; ++layer)
+        Vec3 at{};
+        const std::size_t k = WalkAlong(w, s.line, at);
+        ++walked;
+        if (k < s.line.size())
         {
-            if (!OpenIn(s, layer))
-            {
-                continue;
-            }
-            Vec3 at{};
-            const std::size_t k = WalkAlong(w, s.line, layer, at);
-            ++walked;
-            if (k < s.line.size())
-            {
-                std::printf("  stair not walked in %c: %s, stopped before point %zu of %zu at %.2f %.2f %.2f\n", layer == 0 ? 'A' : 'B', s.name.c_str(), k, s.line.size(), static_cast<double>(at.x),
-                            static_cast<double>(at.y), static_cast<double>(at.z));
-            }
-            CHECK(k == s.line.size());
+            std::printf("  stair not walked: %s, stopped before point %zu of %zu at %.2f %.2f %.2f\n", s.name.c_str(), k, s.line.size(), static_cast<double>(at.x),
+                        static_cast<double>(at.y), static_cast<double>(at.z));
         }
+        CHECK(k == s.line.size());
     }
-    std::printf("  stairs walked from foot to head: %d (each in the moments it is open in)\n", walked);
-    CHECK(walked >= 24);
+    std::printf("  stairs walked from foot to head: %d\n", walked);
+    CHECK(walked >= 12);
 }
 
 void TestEdges(const World& w, const town::TownData& t)
@@ -142,11 +125,10 @@ void TestEdges(const World& w, const town::TownData& t)
     int total = 0;
     int slid = 0;
     std::map<std::string, int> per;
-    for (int layer = 0; layer < 2; ++layer)
     {
         for (const town::Street& s : t.streets)
         {
-            if ((s.kind & (1u << (2 + layer))) == 0)
+            if ((s.kind & 4u) == 0u) // bit 2: open in A
             {
                 continue;
             }
@@ -172,7 +154,7 @@ void TestEdges(const World& w, const town::TownData& t)
                         const float sx = p.x - dz * static_cast<float>(side) * off;
                         const float sz = p.z + dx * static_cast<float>(side) * off;
                         float gy = 0.0f;
-                        if (!(layer == 0 ? w.a : w.b).HighestBelow(sx, sz, p.y + 1.0f, p.y - 1.0f, gy))
+                        if (!w.island.HighestBelow(sx, sz, p.y + 1.0f, p.y - 1.0f, gy))
                         {
                             continue;
                         }
@@ -182,7 +164,7 @@ void TestEdges(const World& w, const town::TownData& t)
                         body.Respawn();
                         for (int i = 0; i < 20; ++i)
                         {
-                            body.Update({}, {0.0f, 0.0f, 1.0f}, layer, kDt);
+                            body.Update({}, {0.0f, 0.0f, 1.0f}, 0, kDt);
                         }
                         if (!body.Grounded())
                         {
@@ -193,7 +175,7 @@ void TestEdges(const World& w, const town::TownData& t)
                         const float z0 = body.Feet().z;
                         for (int i = 0; i < 90; ++i)
                         {
-                            body.Update({}, {0.0f, 0.0f, 1.0f}, layer, kDt);
+                            body.Update({}, {0.0f, 0.0f, 1.0f}, 0, kDt);
                         }
                         ++total;
                         if (std::hypot(body.Feet().x - x0, body.Feet().z - z0) > 0.4f && body.Feet().y < y0 - 0.2f)
@@ -212,7 +194,7 @@ void TestEdges(const World& w, const town::TownData& t)
     {
         std::printf("     slid %d: %s\n", n, name.c_str());
     }
-    CHECK(total > 1500);
+    CHECK(total > 750);
     CHECK(share <= kSlideShare);
 }
 

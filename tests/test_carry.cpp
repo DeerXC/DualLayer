@@ -48,19 +48,15 @@ void Floor(town::TriMesh& m, float z0, float z1)
 
 struct World
 {
-    town::TriMesh a;
-    town::TriMesh b;
+    town::TriMesh island;
     town::Moments moments;
     town::TownData data;
 
-    World() : moments(&a, &b)
+    World() : moments(&island)
     {
-        for (town::TriMesh* m : {&a, &b})
-        {
-            Floor(*m, -10.0f, 0.0f);
-            Floor(*m, 4.0f, 14.0f);
-            m->Build();
-        }
+        Floor(island, -10.0f, 0.0f);
+        Floor(island, 4.0f, 14.0f);
+        island.Build();
         town::Material raw;
         raw.name = "raw timber";
         raw.a[0] = 0.8f;

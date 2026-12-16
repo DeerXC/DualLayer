@@ -11,9 +11,10 @@
 // Faces:   the theme also brings fog (the colour of the background, thicker in B), the stone of the city (a tint) and its
 //          weathering (uneven blocks, moss on what looks up). Only the city takes them (color.a = 1): the key objects of one
 //          layer and everything that glows keep their own colours. Glowing things are seen through more of the fog.
-// Batched: the fixed boxes of the map come baked into one vertex buffer per layer (render/StaticBatch.h): VSBatched takes
-//          the world position, normal, colour and parameters from the vertex, VSMain from the constant buffer Object. Both
-//          hand them to the same PSMain, so a baked box looks exactly like a box drawn alone.
+// Batched: the fixed town comes baked into one vertex buffer for both moments (render/StaticBatch.h): VSBatched takes
+//          the world position, normal, colour and parameters from the vertex (the colour and the glow of the moment it
+//          draws, gradeMoment.x), VSMain from the constant buffer Object. Both hand them to the same PSMain, so a baked
+//          box looks exactly like a box drawn alone.
 // Water:   knobs.x from 2 on is water (src/scene/SceneData.h kMatWater ..), drawn after everything else with blending
 //          (render/Models.cpp): its glow (knobs.w) is then its opacity. Still water and the sea move with waves (a sum of
 //          travelling sines turns the normal of the surface), mirror the sky and the town by the Fresnel term, glitter with the sun
@@ -53,7 +54,7 @@
 //          water.hlsli (the waves, the reflections, the glints).
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
 //          src/render/ModelsInternal.h (field for field; 544, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
-//          src/render/StaticBatch.h (64 bytes) and the batched input layout in Models.cpp.
+//          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
 #include "common.hlsli"
@@ -102,8 +103,9 @@ struct VSBatchIn
 {
     float3 position : POSITION; // world space
     float3 normal : NORMAL;     // world space
-    float4 color : COLOR;
-    float4 params : TEXCOORD0;
+    float4 color : COLOR;   // the colour in A (a: the city flag)
+    float4 params : TEXCOORD0; // material code, shine strength, shininess, glow in A
+    float4 colorB : COLOR1; // the colour in B, its glow in B
     float2 uv : TEXCOORD1; // in the occlusion map; -1: none
 };
 
@@ -169,8 +171,10 @@ VSOut VSBatched(VSBatchIn input)
     output.position = mul(float4(input.position, 1.0), viewProjection);
     output.worldPosition = input.position;
     output.worldNormal = input.normal;
-    output.tone = input.color;
-    output.knobs = input.params;
+    // the colour and the glow of the moment this picture draws (gradeMoment.x: 0 A, 1 B)
+    const bool inB = gradeMoment.x > 0.5;
+    output.tone = float4(inB ? input.colorB.rgb : input.color.rgb, input.color.a);
+    output.knobs = float4(input.params.xyz, inB ? input.colorB.a : input.params.w);
     output.uv = input.uv;
     output.colourUv = float2(0.0, 0.0);
     return output;

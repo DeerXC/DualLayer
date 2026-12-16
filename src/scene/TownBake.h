@@ -1,6 +1,6 @@
-// TownBake.h - TownData turned into triangles (scene/Town.h): the solid of a moment (BuildMesh) and the drawn
-// batches (BakeLayer, BakeWater): both sides of each polygon, the smooth normals of the ground, the painted
-// materials and the art meshes. Part of scene/Town.h, which includes it at its end; the doc comments are on the
+// TownBake.h - TownData turned into triangles (scene/Town.h): the solid of the island (BuildMesh) and the drawn
+// batches (Bake, BakeWater): both sides of each polygon, the smooth normals of the ground, the painted
+// materials, the colours of both moments and the art meshes. Part of scene/Town.h, which includes it at its end; the doc comments are on the
 // declarations in the class.
 #pragma once
 
@@ -14,12 +14,12 @@
 namespace dl::town
 {
 
-inline TriMesh TownData::BuildMesh(int layer) const
+inline TriMesh TownData::BuildMesh() const
 {
     TriMesh mesh;
     for (const Polygon& p : polygons)
     {
-        if (!In(p, layer) || (p.kind != Kind::Solid && p.kind != Kind::Terrain && p.kind != Kind::Collider))
+        if (p.kind != Kind::Solid && p.kind != Kind::Terrain && p.kind != Kind::Collider)
         {
             continue;
         }
@@ -48,47 +48,61 @@ inline bool TownData::Painted(const std::string& name)
     return false;
 }
 
-inline BatchMesh TownData::BakeLayer(int layer) const
+inline BatchMesh TownData::Bake() const
 {
     BatchMesh mesh;
     for (const Polygon& p : polygons)
     {
-        if (In(p, layer) && p.kind != Kind::Water && p.kind != Kind::Collider)
+        if (p.kind != Kind::Water && p.kind != Kind::Collider)
         {
-            AddPolygon(mesh, p, layer, false);
+            AddPolygon(mesh, p, false);
         }
     }
     for (const ArtMesh& m : art)
     {
-        if ((m.worlds & (1u << layer)) != 0u)
-        {
-            AddArt(mesh, m, layer);
-        }
+        AddArt(mesh, m);
     }
     return mesh;
 }
 
-inline BatchMesh TownData::BakeWater(int layer) const
+inline BatchMesh TownData::BakeWater() const
 {
     BatchMesh mesh;
     for (const Polygon& p : polygons)
     {
-        if (In(p, layer) && p.kind == Kind::Water)
+        if (p.kind == Kind::Water)
         {
-            AddPolygon(mesh, p, layer, true);
+            AddPolygon(mesh, p, true);
         }
     }
     return mesh;
 }
 
-inline void TownData::AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, bool forward, const float colour[4],
-                              const float params[4], const std::vector<Vec3>* smooth) const
+inline BatchVertex TownData::LookOf(const Material& m, bool painted, const float params[4])
+{
+    BatchVertex v{};
+    for (int c = 0; c < 3; ++c)
+    {
+        v.color[c] = batch_detail::SrgbToLinear(m.a[c]);
+        v.colorB[c] = batch_detail::SrgbToLinear(m.b[c]);
+    }
+    v.color[3] = painted ? 1.0f : 0.0f;
+    for (int c = 0; c < 4; ++c)
+    {
+        v.params[c] = params[c];
+    }
+    v.colorB[3] = m.shinesB ? 0.9f : 0.0f;
+    return v;
+}
+
+inline void TownData::AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, bool forward, const BatchVertex& look,
+                              const std::vector<Vec3>* smooth) const
 {
     const std::uint32_t first = static_cast<std::uint32_t>(mesh.vertices.size());
     for (int k = 0; k < p.count; ++k)
     {
         const Vec3& q = vertices[p.first + static_cast<std::uint32_t>(k)];
-        BatchVertex v{};
+        BatchVertex v = look;
         v.position[0] = q.x;
         v.position[1] = q.y;
         v.position[2] = q.z;
@@ -96,11 +110,6 @@ inline void TownData::AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, 
         v.normal[0] = vn.x;
         v.normal[1] = vn.y;
         v.normal[2] = vn.z;
-        for (int c = 0; c < 4; ++c)
-        {
-            v.color[c] = colour[c];
-            v.params[c] = params[c];
-        }
         mesh.vertices.push_back(v);
     }
     for (std::uint32_t k = 1; k + 1 < p.count; ++k)
@@ -195,14 +204,11 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
     return m_smooth;
 }
 
-inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int layer) const
+inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m) const
 {
     const Material& mat = materials[m.material];
-    const float* srgb = layer == 0 ? mat.a : mat.b;
-    const bool shines = layer == 0 ? mat.shinesA : mat.shinesB;
-    const float colour[4] = {batch_detail::SrgbToLinear(srgb[0]), batch_detail::SrgbToLinear(srgb[1]),
-                             batch_detail::SrgbToLinear(srgb[2]), Painted(mat.name) ? 1.0f : 0.0f};
-    const float params[4] = {0.0f, 0.04f, 8.0f, shines ? 0.9f : 0.0f};
+    const float params[4] = {0.0f, 0.04f, 8.0f, mat.shinesA ? 0.9f : 0.0f};
+    const BatchVertex look = LookOf(mat, Painted(mat.name), params);
     const bool mapped = (m.flags & ArtMesh::kMapped) != 0;
     const int sides = (m.flags & ArtMesh::kBothSides) != 0 ? 2 : 1;
     for (int side = 0; side < sides; ++side)
@@ -211,18 +217,13 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int layer) const
         const std::uint32_t first = static_cast<std::uint32_t>(mesh.vertices.size());
         for (const ArtVertex& a : m.vertices)
         {
-            BatchVertex v{};
+            BatchVertex v = look;
             v.position[0] = a.position.x;
             v.position[1] = a.position.y;
             v.position[2] = a.position.z;
             v.normal[0] = a.normal.x * turn;
             v.normal[1] = a.normal.y * turn;
             v.normal[2] = a.normal.z * turn;
-            for (int c = 0; c < 4; ++c)
-            {
-                v.color[c] = colour[c];
-                v.params[c] = params[c];
-            }
             if (mapped)
             {
                 v.uv[0] = a.uv[0];
@@ -240,16 +241,12 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int layer) const
     ++mesh.objects;
 }
 
-inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p, int layer, bool water) const
+inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p, bool water) const
 {
     const Material& m = materials[p.material];
-    const float* srgb = layer == 0 ? m.a : m.b;
-    const bool shines = layer == 0 ? m.shinesA : m.shinesB;
     // its own colour (a = 0: no stone tint; a = 1: painted by hand, see Painted); a shining material glows; water
     // is drawn as water
-    const float colour[4] = {batch_detail::SrgbToLinear(srgb[0]), batch_detail::SrgbToLinear(srgb[1]),
-                             batch_detail::SrgbToLinear(srgb[2]), (!water && Painted(m.name)) ? 1.0f : 0.0f};
-    float params[4] = {0.0f, 0.04f, 8.0f, shines ? 0.9f : 0.0f};
+    float params[4] = {0.0f, 0.04f, 8.0f, m.shinesA ? 0.9f : 0.0f};
     if (p.kind == Kind::Terrain && ground.Valid())
     {
         params[0] = scene::kMatGround; // its colour from the map of the kinds of ground (render/GroundMap.h)
@@ -260,6 +257,11 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p, int layer, b
         params[1] = 0.9f;
         params[2] = 90.0f;
         params[3] = 0.85f; // (water: how opaque)
+    }
+    BatchVertex look = LookOf(m, !water && Painted(m.name), params);
+    if (water)
+    {
+        look.colorB[3] = params[3]; // as opaque in B
     }
     Vec3 n = FanNormal(p);
     const float length = std::sqrt(tri::Dot(n, n));
@@ -274,17 +276,17 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p, int layer, b
     {
         if (n.y >= 0.0f)
         {
-            AddSide(mesh, p, n, true, colour, params, p.kind == Kind::Terrain ? &SmoothNormals() : nullptr);
+            AddSide(mesh, p, n, true, look, p.kind == Kind::Terrain ? &SmoothNormals() : nullptr);
         }
         else
         {
-            AddSide(mesh, p, back, false, colour, params);
+            AddSide(mesh, p, back, false, look);
         }
     }
     else // both sides: the polygons have no fixed winding (and a fall of water is seen from both)
     {
-        AddSide(mesh, p, n, true, colour, params);
-        AddSide(mesh, p, back, false, colour, params);
+        AddSide(mesh, p, n, true, look);
+        AddSide(mesh, p, back, false, look);
     }
     ++mesh.objects;
 }

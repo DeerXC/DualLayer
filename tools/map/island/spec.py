@@ -81,6 +81,7 @@ HOUSE = dict(storey=3.0,                                  # the height of a stor
                          ends=0.8,                        # the length of wall at the ends left out of the bays
                          half_w=0.42, half_h=0.62,        # the half width and half height of a window
                          sill=0.9, lift=(0.4, 0.3),       # its sill: `sill` and `lift` over the floor (the ground floor, an upper floor)
+                         lit=0.10,                        # the chance that a window of the front is lit
                          side=0.55, side_lit=0.5,         # the chance of a window in a bay of a side wall; a side window is lit at this share of the front's chance
                          shutters=0.8, shutter=0.8),      # the chance that a house has shutters, and that one of its windows has them
              door=dict(half=0.55, h=2.15),                # the half width and the height of a door
@@ -90,9 +91,7 @@ HOUSE = dict(storey=3.0,                                  # the height of a stor
                        shed=0.35,                         # a shed roof rises this share of the depth of the house, to its back
                        along=(0.9, 0.8),                  # a gable's ridge runs along the front by the chance (second) where the front is at least the share (first) of the depth,
                        across=(1.1, 0.1),                 # ... and by the chance where the depth is more than the share of the front
-                       narrow=(5.0, 0.5),                 # a house with a front under this many metres turns its ridge across by the chance
-                       ruined=0.22,                       # B: the share of the houses that have lost one side of a gable roof
-                       rafters=5),                        # ... and the rafters left black against the sky
+                       narrow=(5.0, 0.5)),                # a house with a front under this many metres turns its ridge across by the chance
              parapet=dict(h=0.7, thick=0.22),             # round a flat roof
              pergola=dict(p=0.35, wider=4.0, shift=1.0),  # a pergola or a water tank on some flat roofs wider than `wider`, up to `shift` from the middle each way
              chimney=dict(p=0.6, along=0.6, across=0.3, side=0.55, h=1.4, over=0.5),   # on some gable roofs: its place within `along` of the half length of the ridge and
@@ -105,12 +104,10 @@ VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlo
          ((-31.0, 5.0), LIGHTHOUSE, 3.0),       # the church square to the lighthouse (DESIGN 7.13; a fill house stood in it)
          ((-4.5, 23.0), (-46.5, 5.0), 3.0)]     # the top of the lighthouse road (overlook 3) to the middle of the church (DESIGN 7.10; a fill house and a cypress of the re-roll stood in it)
 
-# --- the second street (docs/DESIGN.md 7.5, 7.12): roofs that are walked, the ruins of B, the crate ladder of A, the gangway to the mole
+# --- the second street (docs/DESIGN.md 7.5, 7.12): roofs that are walked, the crate ladder, the gangway to the mole
 CORNER = dict(x0=-6.6, x1=-3.3, roof=7.3, floor1=4.3, ledge=1.7)    # the corner house: A a roof terrace level with the lane; B its south half has fallen
 SEA_ROOF = dict(x0=18.0, x1=22.6, roof=7.2)                          # the house beside the sea stair: a roof terrace level with the lane
-FALLEN_B = ('corner', 'shed2', 'shed3')            # the buildings of the quay row the storm brought down in B, by tag (parts/ruins.py): what leans on them is gone too
 SHEDS = [(23.0, 28.0), (28.4, 33.4), (33.8, 38.6)]                  # the three boat sheds; the east one has fallen in B (a ramp from the quay to the roofs)
-EAST_SHED_RAMP = dict(v0=-3.6, v1=5.0, u0=0.0, u1=2.4)               # the ramp: from the quay (v is the depth into the shed from its front), the side of the shed it takes
 LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=2.2, thick=0.3, eave=0.3, roof=0.3,
             bench=(-1.5, -1.12, 4.1, 5.8, 0.45), basket=(0.92, 1.48, 5.92, 6.48, 0.5))   # the net loft: a hut on the roof of the first shed (its
 # frame), its door toward the roofs: walls `thick`, the door `door_h` high, the roof `roof` thick reaching `eave` over the walls; inside, the mending bench
@@ -123,19 +120,10 @@ NET_RACK = dict(u0=2.0, u1=2.5, v0=-0.4, v1=7.2, gap=0.15, top=4.6)  # A only, i
 NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
                                                                      # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
                                                                      # from the lane and the sea roof; only the south of the east side is open, where the plank lands (P1)
-NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.45, ragged=0.25)   # how the nets of the poles and the rack are drawn (only drawn: the
+NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.45)   # how the nets of the poles and the rack are drawn (only drawn: the
                                                                      # solids are NET_POLES and NET_RACK): a pole each pole_every metres standing pole_over above
                                                                      # the net, strips `strip` metres wide hung from a rope that sags `sag` between poles, a
-                                                                     # cork each float_every metres on it; in B a strip is missing or torn short at `ragged`
-SHED2_FALL = 1.1                                                     # B: the roof of the second shed has fallen in west of this u of its frame: a gap of 4 m to the first shed,
-                                                                     # more than a running jump (3.6 m); what is left joins the back of the fallen east shed
-# the solids of the ruins of B (parts/ruins.py), in the frame of each building (u from its middle, v from its front, z over the sea); the art draws over them
-# (art/harbour/plan.py copies them). `wall` the thickness of a standing wall, `foot` the height its boxes start at (under the quay, in the ground).
-RUINS = dict(corner=dict(wall=0.4, foot=0.4, ramp=(-2.2, 5.2), side=2.9, stump=(3.8, 3.0), back=0.7),      # the rubble from the quay (v) to the first floor;
-             # the side walls `side` over the floor; the east wall a stump to v .. of height ..; the back wall this thick, CORNER['ledge'] over the floor
-             shed2=dict(wall=0.3, foot=0.4, back=2.4, west=2.0, front=1.3, heap=1.5),          # the stumps of its back, west and front walls, the heap of its roof
-             shed3=dict(wall=0.4, foot=0.4, west=(3.2, 2.2), inner=(0.8, 1.4)))                 # the west stump to v .. of height ..; the stump beside the ramp,
-             # stopping this short of the top of the ramp, of height ..
+                                                                     # cork each float_every metres on it
 PLANK = dict(west=(2.15, 1.6), east=(1.45, 1.6), thick=0.1, width=0.8,   # P1: the slot across that gap, from (u, v) on the first shed to (u, v) on the second; the planks are as long
              homes=[(0.0, -2.4), (0.0, -3.8)])                       # the two planks lie on the quay in front of the second shed (u, v in its frame): the raw one, the tarred one,
                                                                     # 0.6 m of quay between them, so that they read as two (side by side they read as one slab)
@@ -193,18 +181,17 @@ COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid
 # to the sea, and it is off the camera's arm (4 m behind the head) at o5: 2.4 m east of o5 it filled a quarter of the frame there. Its centre, the angle of its
 # length, its length and thickness in plan, its top over the path (over the chalk mark drawn on it at a child's hand, 1.1 m)
 # The lamps of the rooms (parts/scenes.py room_lamps): a room that is entered has a lamp hung from its ceiling. `rooms`: a name, the find whose floor
-# it shares, the lamp's place from that find (east, north), and the moments it burns in (it hangs unlit in the other while a ceiling is drawn there: DESIGN 3.9,
-# what is kept under a roof is there). UNITS: metres: it hangs `hang` over the floor on a chain as long as the ceiling asks, never less than `drop` under it nor lower than `clear` (a head passes); a ceiling is looked for
+# it shares, and the lamp's place from that find (east, north). UNITS: metres: it hangs `hang` over the floor on a chain as long as the ceiling asks, never less than `drop` under it nor lower than `clear` (a head passes); a ceiling is looked for
 # `reach` up; its light reaches `range` with `intensity`.
 ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intensity=8.0,
-                  rooms=(('office upper', 'order book', (0.9, 0.6), 'A'), ('hall', 'ledgers', (1.2, 0.8), 'A'), ('nave', 'pews', (0.0, 0.0), 'A'),
-                         ('sanctuary', 'altar', (1.4, 0.0), 'AB'), ('lighthouse foot', 'oilskins', (0.9, 0.0), 'A')))
+                  rooms=(('office upper', 'order book', (0.9, 0.6)), ('hall', 'ledgers', (1.2, 0.8)), ('nave', 'pews', (0.0, 0.0)),
+                         ('sanctuary', 'altar', (1.4, 0.0)), ('lighthouse foot', 'oilskins', (0.9, 0.0))))
 # The lanterns of the key buildings' doors (parts/scenes.py door_lamps; DESIGN 6.2: a landmark is told by its light, not by a palette of its own): a pair on
 # brackets, one to each side of the door, mounted on the wall that is drawn there. `doors`: a name, the find whose floor the door shares, the middle of the
-# door (x, y), the wall's outward normal, and the moments they burn in. UNITS: metres: `aside` from the door's middle, `height` over the floor, the bracket
+# door (x, y) and the wall's outward normal. UNITS: metres: `aside` from the door's middle, `height` over the floor, the bracket
 # `arm` out from the wall; the ray to the wall starts `out` before the place and goes `reach` in; the light reaches `range` with `intensity`.
 DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0, intensity=10.0,
-                  doors=(('church door', 'pews', (-39.0, 4.0), (1.0, 0.0), 'A'), ('lighthouse door', 'oilskins', (0.6, 14.0), (1.0, 0.0), 'A')))
+                  doors=(('church door', 'pews', (-39.0, 4.0), (1.0, 0.0)), ('lighthouse door', 'oilskins', (0.6, 14.0), (1.0, 0.0))))
 BENCH = dict(back=(0.6, 1.0, 1.4, 1.8), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
 HEADSTONE = dict(size=(0.6, 0.15, 1.0), sunk=0.1, steep=0.3)      # UNITS: metres: a headstone of the cemetery (long, thick, high), how deep it stands in the ground, and the fall under it that it does not stand on
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
@@ -236,14 +223,14 @@ STUDY_VIEWS = dict(terrain=TERRAIN_VIEWS)
 # The pieces of hand-made art (docs/ARCHITECTURE.md, Hand-made art) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
 # the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws
-# (the heap of B, q1.heap; the harbour office, q1.office); `ground`: the art draws the ground of its area too (DESIGN 7.13: the ground's triangles and
+# (the harbour office, q1.office); `ground`: the art draws the ground of its area too (DESIGN 7.13: the ground's triangles and
 # the rock faces whose middle lies in it become colliders, and the art's ground is drawn by the terrain's shader); `bollards`, `lamps`: x of the props of
 # the quay whose posts go (a lamp's light stays); `baked`: the folder of its pieces, each a .glb and its occlusion map (tools/art/export.py, art.baked);
 # `views`: where a piece is looked at in the game (tools/shots.py, DESIGN 6.9), each a name and the game's --start: feet x, height, island y (the game's z), yaw
 # (0 looks along +y, pi/2 along +x), an optional pitch; an empty start is the town's own first frame.
 ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.0), ground=False, houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
-                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('heap', 'office', 'gate', 'hut', 'loft'),
+                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('office', 'gate', 'hut', 'loft'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
                         views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())),
                                    office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ()), ('ground', (1.6, 1.0, -13.4, -2.85)), ('upper', (4.8, 5.0, -18.2, -0.15, 0.2))),
@@ -337,8 +324,8 @@ MOLE_LANTERNS = dict(x=(-25.0, 52.0), span=7.2, pole=2.4, sag=0.35)
 GRADE = dict(street=0.445, ramp=0.50, stair=0.60, path=0.58, shore=0.58)      # the profile is limited a little under the grade of the check (GRADE_DEG): a bend is shorter than its arc
 GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32, shore=32)
 
-# --- Q1, the first question (DESIGN 8.1, 8.2): the heap, the harbour office, the crate, the pier, the gate, the Alba
-HEAP = dict(x0=-10.0, x1=-5.0, height=3.0)           # the heap of wreck across the quay, B only (T1)
+# --- Q1, the first question (DESIGN 8.8): the middle of the quay, the harbour office, the crate, the pier, the gate, the Alba
+HEAP = dict(x0=-10.0, x1=-5.0)                       # the middle of the quay (the way `heap`): where it starts and ends
 OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               door=(-2.4, -1.0), door_h=2.6,              # the door of the ground floor: open in A, a fallen beam across it in B
               upper=(4.4, 5.6), upper_h=2.4, sill=4.0, slab=0.3,   # the upper door, on the landing: its sill, the floor of the upper room, 4.0 m over the quay
@@ -383,8 +370,6 @@ SHOTS = {'the gate opened': dict(eye=(-4.0, -42.0, 9.0), at=(-26.5, -31.0, 2.5))
 PIER_GAP = 4.6                                           # T3: the last metres of the pier that B has lost (more than any jump)
 PIER_STUFF = dict(deck='raw timber', stringers='raw timber', bents='tarred timber')   # T3: what each part of the pier is made of (a name of src/scene/Ledger.h
                                                         # Name(Stuff)): the deck, the beams under its edges, and the bents (two piles and their braces every 3 m)
-PIER_LOST_KEEPS = ('bents',)                            # the parts of the lost end that B still has: what the ledger keeps of their stuff in the open under the
-                                                        # storm's sea (tarred timber stands, raw timber is gone; tests/test_island.py holds this to the rows of Ledger.h)
 PIER_LEN = 12.5                                         # the pier is 12.5 m: its end in A is 4.4 m short of the mole, more than any jump, so that the basin
                                                         # reads as one water and the mole is not reached from the pier
 # The lock keeper's hut (solids/hut.py; art/harbour/hut.py): a room that is walked, square to the axes, its south wall toward the gate, in its frame (u east
@@ -430,7 +415,7 @@ OVERLOOKS = [
     dict(id='o6', mode='way', src='cliffpath_n', must=[], face=(0, 1), frac=(0.85, 1.0), text='the north landing'),
 ]
 
-# --- what waits at a dead end, and what of the two moments a way holds (DESIGN 7.3, 7.7, 7.10)
+# --- what waits at a dead end (DESIGN 7.3, 7.7, 7.10)
 REWARD = {
     'quay_w': "the lock keeper's hut and winch (Q1), the sea gate and the Alba's berth",
     'pier': 'the carved bollard at the pier end (Q1 clue)',
@@ -447,13 +432,6 @@ REWARD = {
     'keeperpath': "the keeper's cottage: the child's room, the chalk map marked 銇层伩銇ゃ亶銇?(a clue of Q4)",
     'crypt': "the crypt: the island's names of that night written on the wall by those who sheltered there, the ringer's among them (a reward of Q3)",
     'church_in': 'the nave: the pews, the altar, the candles of B once the bell has rung (a story)',
-}
-LAYER_CONTENT = {
-    'lowlane': "nets hung across the net-loft lane in A; in B the rusted hooks and the tide line on the wall",
-    'northlow': "washing lines across the lane in A; in B the posts only, and the child's chalk marks",
-    'northup': 'the well court: a bucket and a person at the well in A; dry in B (a story, a clue of Q4)',
-    'fallenhouse': 'a house of A that in B has fallen down the slope: its rubble is the way',
-    'cavestair': 'a dark place: walked only by the light of the lantern; in B the names of that night on the crypt wall',
 }
 
 # --- tolerances of the paper checks

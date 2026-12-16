@@ -2,31 +2,34 @@
 // File:      data/town.dlt, written by `python tools/dlmap.py build` (tools/map/dlt.py describes the format and has a
 //            reader with the rules of Parse): the lights of both moments, the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
-//            moment, their kind and their material), the things that change (to push, to take, to give, to read), the
-//            overlooks, the lamps, the plan of both moments for the map, and the slots and big things (version 9: what
-//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind; 13: the art meshes; 14: the grips. A change of the town is made in the map
+//            kind and their material), the things that change (to push, to take, to give, to read), the
+//            overlooks, the lamps, the plan for the map, and the slots and big things (version 9: what
+//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
+// Moments:   the island is one: a polygon and an art mesh still carry a moment mask in the file (read and held to 1 .. 3),
+//            and every one of them is baked and made solid; layer 1 (B) is the same island under B's light.
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
 //            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/ARCHITECTURE.md, Hand-made art: solid,
 //            never drawn).
-// Drawn:     BakeLayer gives the static batch of one moment: every polygon of that moment as a fan of triangles, both
+// Drawn:     Bake gives the static batch: every polygon as a fan of triangles, both
 //            sides (the polygons have no fixed winding), the terrain and the water from above only. Colours are
-//            the file's own (no stone tint), a shining material glows. The stone, the plaster, the tile and the ground
+//            the file's own (no stone tint), a shining material glows; each vertex carries the colour and the glow of
+//            its material in A and in B, and the vertex shader takes those of the moment it draws. The stone, the plaster, the tile and the ground
 //            (Painted) take the hand-painted look of the style of the light (alpha 1: blotches, tall rain stains, the
 //            damp of the foot of the town, a third of the rim); the town's tint is white and its weathering 0, so that
-//            nothing else of the stone path of the shader applies. BakeWater gives the water of A.
+//            nothing else of the stone path of the shader applies. BakeWater gives the water.
 // Art:       version 13: the meshes of the hand-made town (docs/ARCHITECTURE.md, Hand-made art), each with its own normals and the place of each vertex in
-//            the occlusion map (kArtMap, beside the file), drawn in the same batch (BakeLayer), never solid (their colliders are).
+//            the occlusion map (kArtMap, beside the file), drawn in the same batch (Bake), never solid (their colliders are).
 // Grips:     version 14: the marked ledges (docs/DESIGN.md 3.7, scene/Moments.h Grip).
 // Shots:     version 17: the framed shots (docs/DESIGN.md 3.7, scene/FramedShot.h): an eye and the point it looks at, by name.
 // Ground:    version 18: the map of the kinds of ground (docs/DESIGN.md 7.13, render/GroundMap.h), the last section of the file.
-//            The terrain then takes its colour from it in the shader (BakeLayer marks its vertices kMatGround), not from its material.
-// Solid:     BuildMesh gives the TriMesh of one moment: its solid, terrain and collider polygons.
+//            The terrain then takes its colour from it in the shader (Bake marks its vertices kMatGround), not from its material.
+// Solid:     BuildMesh gives the TriMesh of the island: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 // Files:     the types of the file in scene/TownTypes.h; the reading of the file (Load, Parse) in scene/TownFile.h;
-//            the solid and the batches (BuildMesh, BakeLayer, BakeWater) in scene/TownBake.h. Both are included at
+//            the solid and the batches (BuildMesh, Bake, BakeWater) in scene/TownBake.h. Both are included at
 //            the end of this header, so that every #include "scene/Town.h" sees the whole class (header-only:
 //            the tests build it with g++ alone).
 #pragma once
@@ -64,7 +67,7 @@ class TownData
     std::vector<ThingDef> things;      ///< the things that change (scene/Things.h)
     std::vector<Overlook> overlooks;   ///< where the map is revealed far round
     std::vector<Lamp> lamps;           ///< the lamps of the streets and the lights of the harbour
-    Plan plan;                         ///< the plan of both moments, for the map
+    Plan plan;                         ///< the plan of the island, for the map
     std::vector<SlotDef> slots;        ///< where big things can be put down (scene/Carry.h)
     std::vector<BigDef> bigs;          ///< the big things, each on its home slot at the start
     std::vector<ArtMesh> art;          ///< the meshes of the hand-made town (version 13)
@@ -115,7 +118,7 @@ class TownData
     template <class Reader>
     bool ParseSlots(Reader& r);
 
-    /// The art meshes (version 13): every one in a moment, with known flags, a material that exists, 3 to 2^20 vertices
+    /// The art meshes (version 13): every one with a moment mask of 1 .. 3, known flags, a material that exists, 3 to 2^20 vertices
     /// that are numbers and lie in the occlusion map, and whole triangles whose indices are under its vertex count.
     template <class Reader>
     bool ParseArt(Reader& r);
@@ -138,12 +141,6 @@ class TownData
     /// The stuff whose ledger name is `name`; false when there is none.
     static bool StuffOf(const std::string& name, ledger::Stuff& out);
 
-    /// True when polygon p is in `layer` (0 A, 1 B).
-    static bool In(const Polygon& p, int layer)
-    {
-        return (p.worlds & (1u << layer)) != 0u;
-    }
-
     /// The name of the place of the plan nearest to (x, z) on the ground plane, or "" when there is none.
     const char* NearestPlace(float x, float z) const
     {
@@ -161,8 +158,8 @@ class TownData
         return best != nullptr ? best->name.c_str() : "";
     }
 
-    /// The solid of `layer`: its solid, terrain and collider polygons, as triangles in a grid.
-    TriMesh BuildMesh(int layer) const;
+    /// The solid of the island: its solid, terrain and collider polygons, as triangles in a grid.
+    TriMesh BuildMesh() const;
 
     /// True for the materials that are painted by hand in the style of the light (docs/DESIGN.md 6.9): the stone of the
     /// walls and the streets, the plaster, the clay tile, the ground and the rubble. Wood, cloth, paint, metal, light,
@@ -170,24 +167,19 @@ class TownData
     /// painted without a change here.
     static bool Painted(const std::string& name);
 
-    /// The drawn town of `layer`: every polygon of that moment but its water and its colliders, and its art meshes, in
-    /// one batch.
-    BatchMesh BakeLayer(int layer) const;
+    /// The drawn town: every polygon but the water and the colliders, and the art meshes, in one batch.
+    BatchMesh Bake() const;
 
-    /// The water of `layer` (in the town: A only), drawn in the water pass of the renderer.
-    BatchMesh BakeWater(int layer) const;
+    /// The water, drawn in the water pass of the renderer.
+    BatchMesh BakeWater() const;
 
-    /// True when a body of `layer` with its feet at `feet` is in the water: under a water polygon (seen from above) by
-    /// more than `depth` metres.
-    bool Submerged(const Vec3& feet, int layer, float depth = 0.3f) const
+    /// True when a body with its feet at `feet` is in the water: under a water polygon (seen from above) by more than
+    /// `depth` metres.
+    bool Submerged(const Vec3& feet, float depth = 0.3f) const
     {
         for (const std::uint32_t i : waters)
         {
             const Polygon& p = polygons[i];
-            if (!In(p, layer))
-            {
-                continue;
-            }
             float top = 0.0f;
             if (Over(p, feet.x, feet.z, top) && feet.y < top - depth && feet.y > top - 30.0f)
             {
@@ -224,10 +216,15 @@ class TownData
         return false;
     }
 
-    /// The vertices of one side of polygon p, all with the normal n, and its fan of triangles: (0, k, k + 1) when
-    /// `forward`, (0, k + 1, k) for the other side.
-    void AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, bool forward, const float colour[4],
-                 const float params[4], const std::vector<Vec3>* smooth = nullptr) const;
+    /// A vertex of material m with everything but its place and normal: the linear colour of A and of B, the city flag
+    /// (`painted`), the parameters of the shader (`params`: material code, shine strength, shininess, glow in A) and the
+    /// glow of B.
+    static BatchVertex LookOf(const Material& m, bool painted, const float params[4]);
+
+    /// The vertices of one side of polygon p, all with the normal n and the look of `look`, and its fan of triangles:
+    /// (0, k, k + 1) when `forward`, (0, k + 1, k) for the other side.
+    void AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, bool forward, const BatchVertex& look,
+                 const std::vector<Vec3>* smooth = nullptr) const;
 
     /// The normal of polygon p that faces the side its fan (0, k, k + 1) shows as front (Newell's method: right for a
     /// polygon that is not quite flat, as a cell of the ground). Zero for a polygon with no area.
@@ -245,9 +242,9 @@ class TownData
     /// An art mesh into the batch: its own normals (a bevel reads soft) and its place in the occlusion map (none: uv -1,
     /// as a polygon). Its colour and painting are those of a polygon of its material; a sheet adds its back side, the
     /// normals turned and the triangles wound the other way.
-    void AddArt(BatchMesh& mesh, const ArtMesh& m, int layer) const;
+    void AddArt(BatchMesh& mesh, const ArtMesh& m) const;
 
-    void AddPolygon(BatchMesh& mesh, const Polygon& p, int layer, bool water) const;
+    void AddPolygon(BatchMesh& mesh, const Polygon& p, bool water) const;
 };
 } // namespace dl::town
 

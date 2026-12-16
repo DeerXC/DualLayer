@@ -1,8 +1,9 @@
-"""The island as the town of the game (data/town.dlt): every triangle with its moments, kind and material; the places and streets; the things of the first question;
+"""The island as the town of the game (data/town.dlt): every triangle with its kind and material; the places and streets; the things of the first question;
 the lamps, the overlooks and the plan of the map.
 
-The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). A triangle that is the same in A and in B
-(the ground, a house) is written once with both moments; what the body can stand on is solid or terrain, what is only drawn (windows, planting, treads) is overlay.
+The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). The island is built once, and every
+triangle is written with both moments (the second moment is a second light of the same island); what the body can stand on is solid or terrain, what is only
+drawn (windows, planting, treads) is overlay.
 """
 import functools
 import math
@@ -31,49 +32,34 @@ def to_game(v):
     return np.asarray(v)[..., [0, 2, 1]]
 
 
-def merge(sa, sb):
-    """The union of the triangles of A and of B, each with the moments it is in. A triangle that is the same in both (the same corners, role and colour) is one."""
-    def rows(s):
-        V, C, _E, _K, _S, R, X = s
-        return np.concatenate([np.rint(V.reshape(len(V), 9) * 1000).astype(np.int64), R[:, None].astype(np.int64), np.rint(C * 100).astype(np.int64), X[:, None].astype(np.int64)], axis=1)
-    ra, rb = rows(sa), rows(sb)
-    _, ia, inv = np.unique(np.concatenate([ra, rb]), axis=0, return_index=True, return_inverse=True)
-    inv = inv.reshape(-1)
-    mask = np.zeros(len(ia), np.uint8)
-    mask[inv[:len(ra)]] |= dlt.A
-    mask[inv[len(ra):]] |= dlt.B
-    both = [np.concatenate([a, b]) for a, b in zip(sa, sb)]
-    return [x[ia] for x in both], mask
-
-
 class Soup:
-    """Triangles of the town with, for each, its material, kind and moments (lists that are joined at the end)."""
+    """Triangles of the town with, for each, its material and kind (lists that are joined at the end)."""
 
     def __init__(self):
         self.parts = []
 
-    def add(self, V, ids, kind, moments):
+    def add(self, V, ids, kind):
         n = len(V)
         self.parts.append((np.asarray(V, np.float32).reshape(n, 3, 3), np.broadcast_to(np.asarray(ids, np.uint16), (n,)),
-                           np.broadcast_to(np.asarray(kind, np.uint8), (n,)), np.broadcast_to(np.asarray(moments, np.uint8), (n,))))
+                           np.broadcast_to(np.asarray(kind, np.uint8), (n,))))
 
     def arrays(self):
-        return [np.concatenate([p[k] for p in self.parts]) for k in range(4)]
+        return [np.concatenate([p[k] for p in self.parts]) for k in range(3)]
 
 
 def sea(t, mats, soup):
-    """The bed far out, the water of both moments, and the high tide over the rocks of the east cove (A only)."""
+    """The bed far out, the water, and the high tide over the rocks of the east cove."""
     x0, x1, y0, y1 = T.X0 - 15, T.X1 + 15, T.Y0 - 15, T.Y1 + 15
     z = SEA_BED_Z
-    soup.add([[(x0, y0, z), (x1, y0, z), (x1, y1, z)], [(x0, y0, z), (x1, y1, z), (x0, y1, z)]], mats.plain("sea bed", (0.55, 0.50, 0.46)), dlt.TERRAIN, dlt.BOTH)
+    soup.add([[(x0, y0, z), (x1, y0, z), (x1, y1, z)], [(x0, y0, z), (x1, y1, z), (x0, y1, z)]], mats.plain("sea bed", (0.55, 0.50, 0.46)), dlt.TERRAIN)
     water = mats.plain("water", (0.30, 0.48, 0.62))
     xm, ym = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
     quads = []
     for (a, b, c, d) in ((x0, y0, xm, ym), (xm, y0, x1, ym), (x0, ym, xm, y1), (xm, ym, x1, y1)):
         w = spec.WATER_Z
         quads += [[(a, b, w), (c, b, w), (c, d, w)], [(a, b, w), (c, d, w), (a, d, w)]]
-    soup.add(quads, water, dlt.WATER, dlt.BOTH)
-    soup.add(edges.tide(t), water, dlt.WATER, dlt.A)
+    soup.add(quads, water, dlt.WATER)
+    soup.add(edges.tide(t), water, dlt.WATER)
 
 
 def things_of(t, blds, mats):
@@ -118,28 +104,28 @@ def make_town(record=None):
         out.light[w] = (dlt.TO_LIGHT[w], l["sun"], l["sky_top"], l["horizon"], l["bounce"], l["fog"], l["mist"])
     mats = Materials(out)
     soup = Soup()
-    gv, _cell = G.triangles(t)                                         # the ground: terrain of both moments, level cells merged, one material: its colour is
+    gv, _cell = G.triangles(t)                                         # the ground: terrain, level cells merged, one material: its colour is
     ground = mats.plain("ground", hex_colour(P.GROUND["grass"]))       # the map of the kinds (ground_of), the material's only where a town has none
     kinds = G.kinds(t)
     rock_v, rock_c = beds.island_rock(t, gv, kinds, world.in_art_ground)                            # the rocks on the steep rock (parts/beds.py), solid
     in_art = world.in_art_ground(gv.mean(axis=1))                      # the art's ground: colliders, its rock of a material of its own (town/area.py)
     art_rock = in_art & G.drawn_as_rock(kinds, gv)
-    soup.add(gv[~art_rock], ground, np.where(in_art[~art_rock], dlt.COLLIDER, dlt.TERRAIN), dlt.BOTH)
-    soup.add(gv[art_rock], mats.plain("ground rock", hex_colour(P.GROUND["rock"])), dlt.COLLIDER, dlt.BOTH)
+    soup.add(gv[~art_rock], ground, np.where(in_art[~art_rock], dlt.COLLIDER, dlt.TERRAIN))
+    soup.add(gv[art_rock], mats.plain("ground rock", hex_colour(P.GROUND["rock"])), dlt.COLLIDER)
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
     faces = faces[~world.in_art_ground(faces.mean(axis=1))]            # (their colliders are world.objects'; an area of art draws its own rock)
-    soup.add(faces, ground, dlt.TERRAIN, dlt.BOTH)
+    soup.add(faces, ground, dlt.TERRAIN)
     n_ground = len(gv) + len(faces)
     out.ground = ground_of(t, kinds)
-    objects_a, objects_b = (world.objects(t, blds, w, sh, art=art_triangles(w)) for w in ("A", "B"))
+    objects = world.objects(t, blds, sh, art=art_triangles())
     if record is not None:
-        record.update(moved.take(t, blds, sh, objects_a, objects_b, gv))
-    (ov, oc, _oe, _ok, _os, orole, osolid), omask = merge(objects_a, objects_b)
-    soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY), omask)
-    soup.add(rock_v, mats.many(np.full(len(rock_v), M.ROLE_ID["rock"]), rock_c), dlt.SOLID, dlt.BOTH)     # the rocks: they stop the body and the camera
+        record.update(moved.take(t, blds, sh, objects, gv))
+    ov, oc, _oe, _ok, _os, orole, osolid = objects
+    soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY))
+    soup.add(rock_v, mats.many(np.full(len(rock_v), M.ROLE_ID["rock"]), rock_c), dlt.SOLID)     # the rocks: they stop the body and the camera
     sea(t, mats, soup)
     art_ground(soup, ground)                                           # drawn instead of the ground under the art, through its shader (DESIGN 7.13)
-    V, ids, kinds, moments = soup.arrays()
+    V, ids, kinds = soup.arrays()
     rock = np.zeros(len(V), bool)                                      # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on
     rock[:n_ground] = True                                             # the map from the height field, not as buildings
     rock[n_ground:n_ground + len(ov)] = orole == M.ROLE_ID["rock"]
@@ -147,13 +133,13 @@ def make_town(record=None):
     V = to_game(V).astype(np.float32)
     n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
     keep = np.linalg.norm(n, axis=1) > 1e-9
-    V, ids, kinds, moments, n, rock = V[keep], ids[keep], kinds[keep], moments[keep], n[keep], rock[keep]
+    V, ids, kinds, n, rock = V[keep], ids[keep], kinds[keep], n[keep], rock[keep]
     flip = np.isin(kinds, (dlt.TERRAIN, dlt.WATER)) & (n[:, 1] < 0)        # the ground and the water are drawn from above: their front faces up
     V[flip] = V[flip][:, [0, 2, 1]]
-    out.add_triangles(V, moments, kinds, ids)
+    out.add_triangles(V, np.full(len(V), dlt.BOTH, np.uint8), kinds, ids)
     fs = t["finds"]
     out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
-    out.lamps = [(x, z, y, r, accent("A" if m == "A" else "B"), i, f, MOMENT[m]) for (x, y, z, r, i, f, m) in q1.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of its moment (palette)
+    out.lamps = [(x, z, y, r, accent("A"), i, f, dlt.BOTH) for (x, y, z, r, i, f) in q1.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of A (palette)
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)
@@ -163,9 +149,9 @@ def make_town(record=None):
     sx, sy, _sz = spec.FIRST_FRAME
     out.spawn = (sx, spec.QUAY_Z + 0.05, sy)
     out.yaw, out.pitch = first_frame()
-    out.plan = plan_of(t, V, kinds, moments, rock)
+    out.plan = plan_of(t, V, kinds, rock)
     art_of(out, mats)
-    out.grips = [((float(a[0]), float(z), float(a[1])), (float(b[0]), float(b[1])), MOMENT[m]) for a, b, z, m in q1.grips()]   # island (x, y) to the game's (x, z)
+    out.grips = [((float(a[0]), float(z), float(a[1])), (float(b[0]), float(b[1])), dlt.BOTH) for a, b, z, m in q1.grips() if "A" in m]   # island (x, y) to the game's (x, z)
     out.shots = [(name, (sh['eye'][0], sh['eye'][2], sh['eye'][1]), (sh['at'][0], sh['at'][2], sh['at'][1])) for name, sh in spec.SHOTS.items()]   # island (x, y, z) to the game's (x, up, z)
     return out
 
@@ -188,7 +174,7 @@ def art_ground(soup, ground):
             for m in meshes:
                 if m.role == M.ROLE_ID["grass"]:
                     tris = m.positions[m.indices]
-                    soup.add(tris, np.full(len(tris), ground, np.uint16), dlt.TERRAIN, m.moment)
+                    soup.add(tris, np.full(len(tris), ground, np.uint16), dlt.TERRAIN)
 
 
 @functools.lru_cache(maxsize=1)
@@ -197,10 +183,9 @@ def art_pieces():
     return [p for area in spec.ART.values() for p in art.baked(ROOT / area["baked"])]
 
 
-def art_triangles(moment):
-    """The triangles (n, 3, 3) that the art draws in a moment ('A' or 'B'), on the island's axes: the faces a prop hangs on (world.objects)."""
-    moment = dlt.A if moment == "A" else dlt.B
-    return np.concatenate([m.positions[m.indices] for _n, meshes, _ao in art_pieces() for m in meshes if m.moment & moment and m.role != M.ROLE_ID["grass"]])
+def art_triangles():
+    """The triangles (n, 3, 3) that the art draws, on the island's axes: the faces a prop hangs on (world.objects)."""
+    return np.concatenate([m.positions[m.indices] for _n, meshes, _ao in art_pieces() for m in meshes if m.role != M.ROLE_ID["grass"]])
 
 
 def art_of(out, mats):
@@ -216,7 +201,7 @@ def art_of(out, mats):
             side, side, len(sides), 100 * filled, mb, spec.ART_MAP["side"]))
     materials = mats.many([m.role for m in meshes], [m.albedo for m in meshes]) if meshes else []    # one material for each role and colour, shared by every piece
     for m, material in zip(meshes, materials):
-        out.art.append((m.moment, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
+        out.art.append((dlt.BOTH, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
                         m.indices[:, [0, 2, 1]]))          # the swap of y and z mirrors: a triangle wound the other way faces the same side
     if any(m.mapped for m in meshes):
         path = ROOT / "build" / "art" / dlt.ART_MAP

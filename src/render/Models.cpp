@@ -103,14 +103,8 @@ void Models::Shutdown()
     {
         mesh = GpuMesh{};
     }
-    for (GpuMesh& mesh : m_batch)
-    {
-        mesh = GpuMesh{};
-    }
-    for (GpuMesh& mesh : m_waterBatch)
-    {
-        mesh = GpuMesh{};
-    }
+    m_batch = GpuMesh{};
+    m_waterBatch = GpuMesh{};
     m_batchLayout.Reset();
     m_batchVertexShader.Reset();
     for (LayerTarget& target : m_targets)

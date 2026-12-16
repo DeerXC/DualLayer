@@ -1,4 +1,4 @@
-"""The island as a world (the carved ground, the ways, the buildings, the overlooks) and, from it, the things of each moment."""
+"""The island as a world (the carved ground, the ways, the buildings, the overlooks) and, from it, the things standing on it."""
 from dataclasses import dataclass
 
 import numpy as np
@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, ruins, scenes, terraces, underground
+from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, scenes, terraces, underground
 
 
 def build_world():
@@ -83,20 +83,19 @@ def wall_faces(blds, plan):
 
 @dataclass
 class Shared:
-    """What is the same in both moments and is worked out once."""
+    """What is worked out once, before the things are built, and what building them leaves for the town file and the checks."""
     paved: np.ndarray
     stairm: np.ndarray
     plan: list          # stairs and walls (edges.plan_stairs_walls)
-    homeless: dict = None   # the props that found no floor under them in a moment (scenes.dress): the checks hold it empty
-    room_lamps: dict = None  # the lamps that hang in the rooms in a moment (scenes.room_lamps): the town's lights are read from it
-    marks: dict = None      # the named things made in each moment (Mesh.mark): what tools/map/moved.py compares between two builds
+    homeless: list = None    # the props that found no floor under them (scenes.dress): the checks hold it empty
+    room_lamps: list = None  # the lamps that hang in the rooms (scenes.room_lamps): the town's lights are read from it
+    marks: list = None       # the named things made (Mesh.mark): what tools/map/moved.py compares between two builds
 
 
 def shared(t, blds):
-    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless={'A': [], 'B': []}, room_lamps={'A': [], 'B': []}, marks={'A': [], 'B': []})
+    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], marks=[])
 
 
-RUIN_B = dict(corner=ruins.corner_house_b, shed2=ruins.middle_shed_b, shed3=ruins.east_shed_b)     # spec.FALLEN_B: what each is in B
 HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, q1.office, q1.hut, q4.cottage)
 
 
@@ -116,7 +115,7 @@ def in_art_ground(points):
     return out
 
 
-def draw_houses(m, t, blds, moment, lit_p):
+def draw_houses(m, t, blds):
     """The houses of the plan into m (not the ones built by hand, HERO). Each draws from random generators of its own, seeded by its place (geo.seeded, DESIGN 7.10):
     with 1000 + its index in blds, one fill house fewer gave every house after it a new look."""
     art_houses = art_replaces('houses')
@@ -124,120 +123,103 @@ def draw_houses(m, t, blds, moment, lit_p):
         if b['kind'] in HERO:
             continue
         rng = seeded(spec.HOUSE_SEED, 'look', place(b['c']))                  # by the place of the house, not its index in blds: one house fewer re-rolls no other
-        rr = seeded(spec.HOUSE_SEED, 'fall', place(b['c'])).random()           # whether it fell in B (houses.house), a stream of its own
-        ruin = RUIN_B.get(b.get('tag')) if moment == 'B' else None
-        if b.get('tag') in art_houses:                                         # drawn by its art (in both moments): only its solid is kept, as the collider
+        if b.get('tag') in art_houses:                                         # drawn by its art: only its solid is kept, as the collider
             with m.collider():
-                if ruin:
-                    ruin(m, b, rng)
-                else:
-                    houses.house(m, b, t, moment, rng, lit_p, rr)
-        elif ruin:
-            ruin(m, b, rng)
+                houses.house(m, b, t, rng)
         else:
-            houses.house(m, b, t, moment, rng, lit_p, rr)
+            houses.house(m, b, t, rng)
 
 
-def objects(t, blds, moment, sh, art=None):
-    """The things standing on the ground in one moment, as arrays (Mesh.arrays). Each part has its own seeded generator, so a change to one leaves the rest as it was.
-    `art`: the triangles (n, 3, 3) that the pieces of art draw in this moment (the town build has them): what hangs on a wall is put on the face that is drawn
+def objects(t, blds, sh, art=None):
+    """The things standing on the ground, as arrays (Mesh.arrays). Each part has its own seeded generator, so a change to one leaves the rest as it was.
+    `art`: the triangles (n, 3, 3) that the pieces of art draw (the town build has them): what hangs on a wall is put on the face that is drawn
     (drawn.Faces), the art's where it replaces a house. Without it only the generator's own faces are asked."""
     H = t['Hc']
     m = M.Mesh()
-    lit_p = 0.10 if moment == 'A' else 0.17
     tagged = {b['tag']: b for b in blds if b.get('tag')}
     art_arches = art_replaces('arches')
-    draw_houses(m, t, blds, moment, lit_p)
-    for a in t['arches']:                                                     # the row as one mass over its lanes; what leant on a house that fell in B is gone with it
-        if moment == 'A' or a['b']:
-            if a.get('way') in art_arches:
-                with m.collider():
-                    procida.lane_arch(m, a)
-            else:
+    draw_houses(m, t, blds)
+    for a in t['arches']:                                                     # the row as one mass over its lanes
+        if a.get('way') in art_arches:
+            with m.collider():
                 procida.lane_arch(m, a)
-    q2.portal_static(m, t, moment)
+        else:
+            procida.lane_arch(m, a)
+    q2.portal_static(m, t)
     if 'porch' in art_replaces('pieces'):
         with m.collider():
-            church.porch(m, moment)
+            church.porch(m)
     else:
-        church.porch(m, moment)
+        church.porch(m)
     if 'belfry' in art_replaces('pieces'):
         with m.collider():
-            church.church_static(m, t, blds, moment)
+            church.church_static(m, t, blds)
     else:
-        church.church_static(m, t, blds, moment)
-    underground.tunnel(m, t, moment)
+        church.church_static(m, t, blds)
+    underground.tunnel(m, t)
     if 'crypt' in art_replaces('pieces'):
         with m.collider():
-            underground.crypt(m, t, moment)
+            underground.crypt(m, t)
     else:
-        underground.crypt(m, t, moment)
+        underground.crypt(m, t)
     shed = tagged['shed1']
     if 'loft' in art_replaces('pieces'):
         with m.collider():
-            roofs.loft(m, shed, moment)
+            roofs.loft(m, shed)
     else:
-        roofs.loft(m, shed, moment)
-    roofs.net_poles(m, shed, moment, np.random.default_rng(32))
+        roofs.loft(m, shed)
+    roofs.net_poles(m, shed, np.random.default_rng(32))
     prepare.olive_steps(m)
     if 'orchard' in art_replaces('pieces'):
         with m.collider():
             roofs.orchard(m, np.random.default_rng(32))
     else:
         roofs.orchard(m, np.random.default_rng(32))
-    if moment == 'A':
-        roofs.crate_ladder(m, tagged['shed2'], np.random.default_rng(33))
-        roofs.net_rack(m, shed, np.random.default_rng(33))
+    roofs.crate_ladder(m, tagged['shed2'], np.random.default_rng(33))
+    roofs.net_rack(m, shed, np.random.default_rng(33))
     if 'office' in art_replaces('pieces'):
         with m.collider():
-            q1.office(m, moment, np.random.default_rng(5))
+            q1.office(m, np.random.default_rng(5))
     else:
-        q1.office(m, moment, np.random.default_rng(5))
+        q1.office(m, np.random.default_rng(5))
     if 'hut' in art_replaces('pieces'):
         with m.collider():
-            q1.hut(m, moment, np.random.default_rng(6))
-            prepare.hut_shelf(m, moment)
+            q1.hut(m, np.random.default_rng(6))
+            prepare.hut_shelf(m)
     else:
-        q1.hut(m, moment, np.random.default_rng(6))
-        prepare.hut_shelf(m, moment)
+        q1.hut(m, np.random.default_rng(6))
+        prepare.hut_shelf(m)
     q1.hut_and_winch(m)
-    if moment == 'B':
-        if 'heap' in art_replaces('pieces'):
-            with m.collider():
-                q1.heap(m)
-        else:
-            q1.heap(m)
-    else:
-        fair.fair_things(m, H, art_stalls='stalls' in art_replaces('pieces'))
+    fair.fair_things(m, H, art_stalls='stalls' in art_replaces('pieces'))
     if 'hall' in art_replaces('pieces'):
         with m.collider():
-            landmarks.market_hall(m, np.random.default_rng(4), t, moment)
+            landmarks.market_hall(m, np.random.default_rng(4), t)
     else:
-        landmarks.market_hall(m, np.random.default_rng(4), t, moment)
+        landmarks.market_hall(m, np.random.default_rng(4), t)
     if 'lighthouse' in art_replaces('pieces'):
         with m.collider():
-            lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
+            lighthouse.shell(m); lighthouse.helix_stair(m); lighthouse.lamp_room(m)
     else:
-        lighthouse.shell(m, moment); lighthouse.helix_stair(m); lighthouse.lamp_room(m, moment)
+        lighthouse.shell(m); lighthouse.helix_stair(m); lighthouse.lamp_room(m)
     if 'cottage' in art_replaces('pieces'):
         with m.collider():
-            q4.cottage(m, moment)
+            q4.cottage(m)
     else:
-        q4.cottage(m, moment)
+        q4.cottage(m)
     if 'cellar' in art_replaces('pieces'):
         with m.collider():
-            q4.cellar(m, moment)
+            q4.cellar(m)
     else:
-        q4.cellar(m, moment)
-    harbour.pier_and_harbour(m, moment, skip_bollards=art_replaces('bollards'))
+        q4.cellar(m)
+    harbour.pier_and_harbour(m, skip_bollards=art_replaces('bollards'))
     if 'gate' in art_replaces('pieces'):
         with m.collider():
             harbour.sea_gate(m)
     else:
         harbour.sea_gate(m)
-    harbour.boats(m, moment)
+    harbour.boats(m)
     harbour.quay_stone(m, np.random.default_rng(40))
-    harbour.lamps(m, moment, skip=art_replaces('lamps'))
+    harbour.lamps(m, skip=art_replaces('lamps'))
     planting.trees(m, t, 14, blds)
     planting.olives(m, t, 17, blds)
     edges.cemetery(m, H, np.random.default_rng(15), t)
@@ -245,7 +227,7 @@ def objects(t, blds, moment, sh, art=None):
     terraces.terrace_walls(m, t['terrace_walls'])
     boulders.boulder_meshes(m, t['boulders'])
     cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the town draws them as the ground, the rocks set into them are parts/beds.py's
-    edges.emit(m, t, moment, art=art_replaces('pieces'))
+    edges.emit(m, t, art=art_replaces('pieces'))
     edges.benches(m, t)
     edges.shed_extras(m)
     edges.north_landing(m)
@@ -268,10 +250,9 @@ def objects(t, blds, moment, sh, art=None):
     walls = wall_faces(blds, sh.plan)                                           # the faces that a prop may hang on or span between: the buildings, the walls that hold the roads and the cheeks of the stairs
     seen = np.asarray(m.V, float).reshape(-1, 3, 3)[np.asarray(m.X) != M.COLLIDER]      # what is drawn so far: a collider is no wall to hang on
     faces = drawn.Faces(seen if art is None else np.concatenate([seen, art]))
-    sh.homeless[moment] = scenes.dress(m, t['finds'], moment, ground, walls, faces=faces)
-    if moment == 'A':
-        sh.homeless[moment] += fair.hung(m, faces, ground)                    # the fair's bunting and bulbs, on what is drawn
-    sh.room_lamps[moment], none = scenes.room_lamps(m, t['finds'], faces, moment)
-    sh.homeless[moment] += [n for n in none if moment == 'A']                # (in B a room may have lost its ceiling, and its lamp with it)
-    sh.marks[moment] = m.marks
+    sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces)
+    sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn
+    sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
+    sh.homeless += none
+    sh.marks = m.marks
     return m.arrays()

@@ -4,8 +4,8 @@
 since the build before; `python tools/dlmap.py moved` lists it all. A snapshot holds two kinds of record:
 
     the things that have a name of their own: the houses (by their tag, else their row and the nearest place), the pines, cypresses, olives and shrubs (by their cell
-        or number, Mesh.mark), the finds (by their id) and the props as they were hung or stood in each moment (by the id of their find);
-    everything drawn, as cells of CELL metres: a fingerprint of the triangles of each cell in A, in B and of the ground. A cell whose fingerprint differs was drawn
+        or number, Mesh.mark), the finds (by their id) and the props as they were hung or stood (by the id of their find);
+    everything drawn, as cells of CELL metres: a fingerprint of the triangles of each cell of the things on the ground and of the ground. A cell whose fingerprint differs was drawn
         differently, whatever is in it (a wall, a stair, a lamp, a step of the ground).
 
 Every record is put in the district of the find nearest to it (the table of finds names the district of each find): so the report says at once whether a change to
@@ -22,7 +22,7 @@ from scipy.spatial import cKDTree
 MOVED = 0.01          # UNITS: metres: a thing that moved less than this did not move (the build is exact: this only drops the rounding of the snapshot)
 MATCH_R = 3.0         # UNITS: metres: a house with no name of its own is the same house as the nearest one of its row within this, else one went and another came
 CELL = 4.0            # UNITS: metres: the side of a cell of what is drawn
-LAYERS = ("A", "B", "ground")
+LAYERS = ("things", "ground")
 
 
 # -------------------------------------------------------------------------------------------------------------------------------- the snapshot
@@ -51,25 +51,20 @@ def house_look(b):
     return "%s %.2f x %.2f m, pad %.2f, eave %.2f, %s roof" % (b["kind"], b["w"], b["d"], b["pad"], b["eave"], b.get("roof", "?"))
 
 
-def take(t, blds, sh, objects_a, objects_b, ground_v, source=""):
-    """The snapshot of the island (a dict that json writes): `sh` is world.Shared after world.objects of both moments, objects_a and objects_b what they returned,
-    ground_v the triangles of the ground."""
+def take(t, blds, sh, objects, ground_v, source=""):
+    """The snapshot of the island (a dict that json writes): `sh` is world.Shared after world.objects, `objects` what it returned, ground_v the triangles of
+    the ground."""
     fs = t["finds"]
     things = []                                                               # [kind, key, row, x, y, z, look]
     for b in blds:
         things.append(["house", b.get("tag") or "", b.get("row", ""), b["c"][0], b["c"][1], b["pad"], house_look(b)])
     for f in fs:
         things.append(["find", f.id, "", f.xy[0], f.xy[1], f.z, f.kind])
-    for moment in "AB":
-        for kind, key, x, y, z in sh.marks[moment]:
-            if kind == "prop":
-                things.append(["prop " + moment, key, "", x, y, z, ""])
-            elif moment == "A":                                               # the plants are the same in both moments
-                things.append([kind, key, "", x, y, z, ""])
+    for kind, key, x, y, z in sh.marks:
+        things.append([kind, key, "", x, y, z, ""])
     things = [[k, key, row, round(float(x), 3), round(float(y), 3), round(float(z), 3), look] for k, key, row, x, y, z, look in things]
-    va, ca, _e, _k, _s, ra, xa = objects_a
-    vb, cb, _e, _k, _s, rb, xb = objects_b
-    cells = {"A": cell_prints(va, ca, ra, xa), "B": cell_prints(vb, cb, rb, xb), "ground": cell_prints(ground_v)}
+    v, c, _e, _k, _s, r, x = objects
+    cells = {"things": cell_prints(v, c, r, x), "ground": cell_prints(ground_v)}
     return dict(source=source, things=things, districts=[[f.xy[0], f.xy[1], f.district] for f in fs], cells=cells)
 
 

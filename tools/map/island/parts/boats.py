@@ -1,4 +1,4 @@
-"""Boats, shaped as a hull is and not as a box: the moored boats of the basin (A), their wrecks (B), the boatman's skiff.
+"""Boats, shaped as a hull is: the moored boats of the basin.
 
 A hull is lofted: `STATIONS` sections across its length, each a curve of four points on each side (the gunwale, the turn of the side, the turn of the bilge, the keel). The
 half-beam narrows to nothing at the bow and to a transom at the stern; the gunwale rises toward both ends (the sheer) and the keel lifts toward them. The upper strake
@@ -15,15 +15,12 @@ STATIONS = 10
 SECTION = [(1.0, 1.0), (0.96, 0.35), (0.6, -0.75), (0.0, -1.0)]       # (part of the half-beam, part of the height: 1 the gunwale, -1 the keel) from the gunwale down
 
 
-def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, roll=0.0, pitch=0.0):
+def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside):
     """A hull whose waterline is centred at c (x, y, z), `length` along the direction `ang`, `beam` across, `depth` from the keel to the gunwale amidships, the bow toward
-    +ang; `col` the upper strake, `bottom` the hull under it, `inside` its floor and inner sides. `roll` heels it about its length and `pitch` about its beam (radians: a wreck)."""
+    +ang; `col` the upper strake, `bottom` the hull under it, `inside` its floor and inner sides."""
     ca, sa = math.cos(ang), math.sin(ang)
-    cr, sr, cp, sp = math.cos(roll), math.sin(roll), math.cos(pitch), math.sin(pitch)
 
     def place(u, v, w):
-        v, w = v * cr - w * sr, v * sr + w * cr
-        u, w = u * cp - w * sp, u * sp + w * cp
         return (c[0] + u * ca - v * sa, c[1] + u * sa + v * ca, c[2] + w)
 
     rows = []                                                          # rows[i][j]: (u, half-beam, w) of point j of station i, from the stern
@@ -79,7 +76,7 @@ def lofted_hull(mesh, c, length, beam, depth, ang, col, bottom, inside, roll=0.0
 
 
 def moored(mesh, x, y, a, col, k):
-    """A fishing boat of the basin (A): a hull 5 m long afloat, a thwart, a mast with its sail furled on the boom; every second one has a small wheelhouse aft."""
+    """A fishing boat of the basin: a hull 5 m long afloat, a thwart, a mast with its sail furled on the boom; every second one has a small wheelhouse aft."""
     b = spec.BOAT
     with mesh.part('wood', False):
         place = lofted_hull(mesh, (x, y, spec.WATER_Z), b['length'], b['beam'], b['depth'], a, col, tone(col, 0.45), tone(P['wood'], 0.9))
@@ -98,23 +95,3 @@ def moored(mesh, x, y, a, col, k):
     with mesh.part('cloth', False):
         mesh.tube((boom0[0], boom0[1], boom0[2] + 0.12), (boom1[0], boom1[1], boom1[2] + 0.1), 0.13, 0.09, (0.92, 0.86, 0.74), n=6)     # the sail, furled on the boom
         mesh.tube(top, (aft[0], aft[1], 1.25), 0.008, 0.008, (0.3, 0.27, 0.24), n=3, cap=False)             # a stay to the stern
-
-
-def wreck(mesh, x, y, a, col):
-    """A wreck of B: the hull sunk to the strake and heeled over, its mast broken and leaning."""
-    b = spec.BOAT
-    dark = tone(col, 0.4)
-    with mesh.part('wood', False):
-        place = lofted_hull(mesh, (x, y, spec.WATER_Z - 0.45), b['length'], b['beam'], b['depth'], a, dark, tone(dark, 0.6), tone(P['wood'], 0.5), roll=0.45, pitch=-0.08)
-        foot = place(0.9, 0.0, 0.0)
-        mesh.tube(foot, (foot[0] + 1.2 * math.cos(a + 1.2), foot[1] + 1.2 * math.sin(a + 1.2), foot[2] + 1.9), 0.06, 0.05, P['dark'], n=6)
-
-
-def skiff_hull(mesh, x, y, z, ang):
-    """The boatman's skiff: a small open hull, 3.4 m long, its floor at z, a thwart across it."""
-    hullcol = tone(P['wood'], 0.55)
-    with mesh.part('wood', False):
-        place = lofted_hull(mesh, (x, y, z), 3.4, 1.25, 0.6, ang, tone(hullcol, 1.25), hullcol, tone(P['wood'], 0.8))
-        mesh.box(place(-0.9, 0.0, 0.08), (0.22, 1.0, 0.06), ang, tone(hullcol, 1.4))
-
-

@@ -18,8 +18,6 @@ struct MapScene
 {
     const town::TownData* town = nullptr;
     const town::MapMemory* memory = nullptr;
-    int top = 0;        ///< the sheet on top: 0 = A, 1 = B
-    int mode = 0;       ///< 0 normal, 1 differences only
     float zoom = 1.0f;  ///< 1 = the whole plan; up to 4 (MapFrame clamps it)
     float panX = 0.0f;  ///< UNITS: metres: the window's centre east of the plan's centre
     float panZ = 0.0f;  ///< UNITS: metres: the window's centre north of the plan's centre
@@ -72,13 +70,11 @@ struct MapFrame
 /// The buttons beside the paper, top to bottom.
 enum MapOption : int
 {
-    kOptMap = 0,
-    kOptDifference = 1,
-    kOptZoomIn = 2,
-    kOptZoomOut = 3,
-    kOptCentre = 4,
-    kOptMarker = 5,
-    kOptCount = 6,
+    kOptZoomIn = 0,
+    kOptZoomOut = 1,
+    kOptCentre = 2,
+    kOptMarker = 3,
+    kOptCount = 4,
 };
 
 /// What the cached layer was made from: when any of it changes the layer is made again.
@@ -87,8 +83,6 @@ struct MapCacheKey
     const void* plan = nullptr;
     const void* memory = nullptr;
     int seen = -1;
-    int top = -1;
-    int mode = -1;
     float px = 0.0f, py = 0.0f, size = 0.0f, wx0 = 0.0f, wz1 = 0.0f, extent = 0.0f;
     bool operator==(const MapCacheKey&) const = default;
 };

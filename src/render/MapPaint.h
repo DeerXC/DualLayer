@@ -1,5 +1,5 @@
 // MapPaint.h - the tools the drawing of the map (render/MapView.h) is made with: the sizes of the window and the levels
-// of the ink and the fog, the inks of the two moments, a smooth noise, and FillField, which fills a field of cells as
+// of the ink and the fog, the inks, a smooth noise, and FillField, which fills a field of cells as
 // a smooth shape (corners averaged, the edge cut along a level: no staircase of cells). Used by render/MapTerrain.h
 // and render/MapMarks.h.
 #pragma once
@@ -24,16 +24,13 @@ inline constexpr float kInkLevel = 0.46f;     ///< the ink is cut where the aver
 inline constexpr float kCliffLevel =
     0.64f; ///< the cliff is cut higher: the thin streaks of steep ground the plan holds vanish
 
+/// The warm colour of the frame of the paper.
 inline OverlayColor Warm(float a)
 {
     return {0.86f, 0.38f, 0.10f, a};
 }
-inline OverlayColor Cool(float a)
-{
-    return {0.10f, 0.40f, 0.74f, a};
-}
 
-/// The ink of a class of the plan, in the neutral colour (the same in both moments).
+/// The ink of a class of the plan.
 inline OverlayColor Neutral(int cls)
 {
     switch (cls)
@@ -51,25 +48,10 @@ inline OverlayColor Neutral(int cls)
     }
 }
 
-/// The ink of a class that stands in one moment only: its weight in the neutral ink, in the colour of its moment.
-inline OverlayColor OfMoment(int cls, int world, float alpha)
+/// The colour of the shapes of the markers.
+inline OverlayColor MarkerInk(float alpha)
 {
-    const OverlayColor n = Neutral(cls);
-    OverlayColor c = world == 0 ? Warm(1.0f) : Cool(1.0f);
-    // a building is the darkest, a street the lightest: the same weights as the neutral ink, in the colour of the
-    // moment
-    const float dark = cls == town::kPlanBuilding ? 0.62f : (cls == town::kPlanStreet ? 1.0f : 0.85f);
-    c.r *= dark;
-    c.g *= dark;
-    c.b *= dark;
-    c.a = n.a * alpha;
-    return c;
-}
-
-/// The colour of the shapes of a moment's markers: A warm, B cool.
-inline OverlayColor MarkerInk(int layer, float alpha)
-{
-    return layer == 1 ? OverlayColor{0.08f, 0.56f, 0.88f, alpha} : OverlayColor{0.92f, 0.46f, 0.08f, alpha};
+    return {0.92f, 0.46f, 0.08f, alpha};
 }
 
 inline float Hash01(int x, int y, unsigned seed)

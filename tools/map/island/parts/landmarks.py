@@ -8,7 +8,7 @@ from ..mesh import P, plaster
 from ..solids import hall as HS
 from .blocks import emit_block
 
-def market_hall(mesh, rng, t, moment):
+def market_hall(mesh, rng, t):
     """The market hall (docs/DESIGN.md 7.5, 7.12): a tall arcade on the square with a short passage that is a dead end (the way `hallin`), over it the upper hall with its loggia on
     the square, its door on an outside stair from the hall lane, a gable roof and the clock turret. The upper floor is a floor of the second street: the body climbs the parapet of
     the loggia from nowhere (it is 0.95 m, a ledge) and drops from it to the square (a fall of 7.7 m costs a recovery, no more)."""
@@ -34,7 +34,7 @@ def market_hall(mesh, rng, t, moment):
             mesh.box((cx + sg * (aw / 2 + 0.1), y0 - 0.1, sq + ah / 2), (0.7, 0.4, ah), 0, stone)
     with mesh.part('wood'):
         emit_block(mesh, HS.passage_door(), P['dark'])                                                                             # the door at the back of the passage, shut
-        for b in HS.committee_furniture(moment):                                                                                    # the committee's cupboard, trestle, bench
+        for b in HS.committee_furniture('A'):                                                                                       # the committee's cupboard, trestle, bench
             emit_block(mesh, b, tuple(np.array(P['wood']) * 0.7))
     with mesh.part('iron', False):
         for k in range(10):                                                                                                         # the arch: a half disc above the opening

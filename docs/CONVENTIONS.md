@@ -25,8 +25,8 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Colour | all lighting in linear space; config colours are linear; the back buffer is written through an sRGB view of a flip-model swap chain | `Device::CreateBackBufferView` |
 | Depth | `D32_FLOAT`, compare LESS, cleared to 1.0. Each depth texture is typeless with a depth view and a shader view, so passes can read it. Rejected: reverse-Z, because the scene ends at 300 m | `Device::BeginFrame` |
 | Mesh vertex | position + normal, 24 bytes; with a UV 32 bytes (`TexturedVertex`); a skinned vertex 56 bytes (a tangent and its sign after the normal); 32-bit indices | `MeshData.h`, `SkinModel.h` static_assert |
-| Static batch | the island is baked into world-space vertices (64 bytes), one buffer per moment, plus one for still water | `StaticBatch.h`, `TownData::BakeLayer` |
-| Moments | a bit mask on every polygon and object: A = 1, B = 2, both = 3; index 0 (A) or 1 (B) in code. Each moment is always drawn with its own theme; themes never mix | `scene/SceneData.h`, `app/Gpu.cpp` ApplyTownThemes |
+| Static batch | the island is baked into world-space vertices (80 bytes: the colour and glow of A and of B), one buffer for both moments, plus one for still water | `StaticBatch.h`, `TownData::Bake` |
+| Moments | a bit mask on every object, and in the town file on every polygon: A = 1, B = 2, both = 3 (the map tool writes 3 on everything but the boxes of a thing: the island is one); index 0 (A) or 1 (B) in code. Each moment is always drawn with its own theme; themes never mix | `scene/SceneData.h`, `app/Gpu.cpp` ApplyTownThemes |
 | Ripple | during a switch each moment is drawn into its own float picture (`R16G16B16A16_FLOAT`) with its own depth, shaded only on its own side of the circle (a mask in the depth); the ripple shader only chooses between them. The circle is measured in screen heights | `Models::DrawRipple` |
 | Light | a lamp's colour times its strength (1 is the sun's light on a wall); falloff is inverse square times `saturate(1 - (d/r)^4)^2`; at most 32 lamps per moment | `lighting.hlsli`, `Lights.h` |
 | Shadow map | 2048², an orthographic box of radius 60 m ahead of the camera, snapped to texels; 3 x 3 comparison taps, depth bias and normal offset | `ShadowMath.h`, `[lighting] shadow_radius` (`LightingSettings.h`) |
@@ -45,7 +45,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Steps | a frame is cut into moves shorter than 0.7 of the radius, and a frame over 0.1 s counts as 0.1 s, so nothing is passed through | `Player::Update` |
 | Standing | ground whose push points up by at least 0.6 (about 53°) is stood on; steeper is a slide | `Player::kGroundFacing` |
 | Stairs | a step up to 0.45 m is walked; a stair is stood on as the ramp under its noses | `[player] step_height` |
-| Solids | a solid exists only in its moment; during a ripple the opening moment counts | `scene/Moments.h` |
+| Solids | the island is one solid in both moments; a box of a thing exists only in its moment, and during a ripple the opening moment counts | `scene/Moments.h` |
 | Water | never solid; feet under it sink the body briefly, then return it | `TownData::Submerged` |
 | Return | a fall, water or R returns to the last place the body stood still, standing in both moments | `TownSession::ReturnFromFall` |
 
@@ -65,7 +65,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 |---|---|---|
 | Axes | metres, Blender's Z up; the cooker turns the file's (x, y, z) into the island's (x, -z, y), a rotation; the swap of y and z into the game's axes is a mirror, so each triangle's order is reversed there | `tools/map/town/art.py` TURN, `tools/map/town/__init__.py` |
 | Kit | a grid of 0.25 m, storeys of about 3.0 m (the plan's eave over its storeys), walls 0.4 m, bevels of 3 to 8 cm with weighted normals, the pivot at the foot of the front face | `art/harbour/kit.py` |
-| Moments | each object carries `moment` = `A`, `B` or `AB` (a collection of that name, and the node's glTF extras) | `tools/art/export.py` |
+| Moments | each object carries `moment` = `A`, `B` or `AB` (a collection of that name, and the node's glTF extras); the cooker skips a node of `B` alone | `tools/art/export.py`, `tools/map/town/art.py` |
 | Collision | none in the art: the plan's solids of what a piece replaces are the colliders | `spec.ART` |
 | Sides | one side for a closed mesh; both (glTF doubleSided) for a sheet: cloth, an awning, the underside of an eave | `tools/art/export.py` |
 | Colour | each material carries `albedo` (sRGB) in its extras; its role (plaster, roof, stone, shutter, trim, wood, iron, cloth, foliage, glass, lit, and grass and rock for an area's own ground) follows from the start of its name (`ROLE_OF`) | `tools/map/town/art.py` |

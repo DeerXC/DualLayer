@@ -1,22 +1,20 @@
-// test_map.cpp - tests of the map of two sheets of tracing paper (no window, no GPU): src/scene/MapMemory.h,
+// test_map.cpp - tests of the map (no window, no GPU): src/scene/MapMemory.h,
 // src/render/MapView.h and the plan of the town file (src/scene/Town.h Plan). Reads data/town.dlt (python
 // tools/dlmap.py build) for the plan, and a small plan made here for the colours.
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_map.cpp -o test_map
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only map
 // What is checked:
-//   1. the plan of the model: the size, the classes, the sea in both moments, the moat of A that is not in B, the
-//      streets of the model under their middle lines, the two moments differing in a few hundred cells and not in most
-//      of them
+//   1. the plan of the model: the size, the classes, the sea, the quay and the pier under their streets, the sea
+//      beyond the plan blank
 //   2. what is seen: the body sees the cells within the radius and no others; the overlooks reveal far, but only to a
 //      body that stands at them; nothing outside the plan is marked; the box of what is seen
 //   3. the markers: placed, taken away where they stand, never more than ten (the eleventh takes the oldest place), the
-//      six shapes and the moment each was set in are kept, no bad numbers
+//      six shapes are kept, no bad numbers
 //   4. the paper: it is inside every screen; the whole plan is in the window from the first frame (and the player and
 //      a far place with it); zoom and pan stay inside the plan; a point of the screen and a place of the plan are turned
 //      into each other both ways; the buttons are on the screen and are found by a point
-//   5. the ink: in both moments the same is neutral, in one moment only it is warm (A) or cool (B), where both have
-//      something the sheet on top shows; what is not seen is blank paper; the arrow points where the camera looks; the marker shapes are drawn; nothing leaves the screen and
-//      the batch is never full
+//   5. the ink: each class in its own neutral ink; what is not seen is fog; the arrow points where the camera looks;
+//      the marker shapes are drawn; nothing leaves the screen and the batch is never full
 //   6. the fog and the shapes: the whole town is under fog at the start and nothing of the unseen is inked; the edge of
 //      an ink is smooth (a round building has the area of a circle, not of a staircase); nothing shows through the fog
 //      (no ring, no paper to take, no mark to read); the cached layer is made again only when what it shows changes
@@ -62,9 +60,9 @@ const tn::TownData& Town()
     return data;
 }
 
-int ClassAt(const tn::Plan& plan, int world, float x, float z)
+int ClassAt(const tn::Plan& plan, float x, float z)
 {
-    return plan.At(world, plan.CellX(x), plan.CellZ(z));
+    return plan.At(plan.CellX(x), plan.CellZ(z));
 }
 
 void TestPlan()
@@ -79,39 +77,26 @@ void TestPlan()
                   plan.CellZ(p.at.z) < plan.nz;
     }
     CHECK(covered); // every place of the town is on the plan
-    int counts[2][tn::kPlanClassCount] = {};
-    int differ = 0;
+    int counts[tn::kPlanClassCount] = {};
     for (int j = 0; j < plan.nz; ++j)
     {
         for (int i = 0; i < plan.nx; ++i)
         {
-            counts[0][plan.At(0, i, j)]++;
-            counts[1][plan.At(1, i, j)]++;
-            differ += plan.At(0, i, j) != plan.At(1, i, j) ? 1 : 0;
+            counts[plan.At(i, j)]++;
         }
     }
-    std::printf("  plan: A water %d cliff %d building %d street %d; B water %d cliff %d building %d street %d; %d "
-                "cells differ\n",
-                counts[0][1], counts[0][2], counts[0][3], counts[0][4], counts[1][1], counts[1][2], counts[1][3],
-                counts[1][4], differ);
+    std::printf("  plan: water %d cliff %d building %d street %d\n", counts[1], counts[2], counts[3], counts[4]);
     const int cells = plan.nx * plan.nz;
-    for (int w = 0; w < 2; ++w)
-    {
-        CHECK(counts[w][tn::kPlanWater] > cells / 20 && counts[w][tn::kPlanBuilding] > cells / 100 &&
-              counts[w][tn::kPlanStreet] > cells / 100 && counts[w][tn::kPlanCliff] > cells / 200);
-    }
-    // the moments differ in a few cells and agree in most (the heap, the pier, the stalls, the stone, the Alba)
-    CHECK(differ > 30 && differ < cells / 10);
-    // the sea outside the quay is water in both moments
-    CHECK(ClassAt(plan, 0, 4.0f, -36.0f) == tn::kPlanWater && ClassAt(plan, 1, 4.0f, -36.0f) == tn::kPlanWater);
-    // the quay is a street (a floor to walk) in both moments, the start with it (the pier: tools/map/island/spec.py PIER_X, 15 m, 4.6 m of it gone in B)
-    CHECK(ClassAt(plan, 0, 0.0f, -23.2f) == tn::kPlanStreet && ClassAt(plan, 1, 0.0f, -23.2f) == tn::kPlanStreet);
-    CHECK(ClassAt(plan, 0, t.spawn.x, t.spawn.z + 2.0f) == tn::kPlanStreet && ClassAt(plan, 1, t.spawn.x, t.spawn.z + 2.0f) == tn::kPlanStreet);
-    CHECK(ClassAt(plan, 0, 9.2f, -40.0f) == tn::kPlanStreet && ClassAt(plan, 1, 9.2f, -40.0f) != tn::kPlanStreet);
-    // the heap of the quay is a building (a solid) in B and a street in A
-    CHECK(ClassAt(plan, 1, -7.5f, -23.2f) == tn::kPlanBuilding && ClassAt(plan, 0, -7.5f, -23.2f) == tn::kPlanStreet);
+    CHECK(counts[tn::kPlanWater] > cells / 20 && counts[tn::kPlanBuilding] > cells / 100 &&
+          counts[tn::kPlanStreet] > cells / 100 && counts[tn::kPlanCliff] > cells / 200);
+    // the sea outside the quay is water
+    CHECK(ClassAt(plan, 4.0f, -36.0f) == tn::kPlanWater);
+    // the quay is a street (a floor to walk), the start with it, and the pier (tools/map/island/spec.py PIER_X, 15 m)
+    CHECK(ClassAt(plan, 0.0f, -23.2f) == tn::kPlanStreet);
+    CHECK(ClassAt(plan, t.spawn.x, t.spawn.z + 2.0f) == tn::kPlanStreet);
+    CHECK(ClassAt(plan, 9.2f, -40.0f) == tn::kPlanStreet);
     // the sea beyond the plan, where nothing is drawn, is blank
-    CHECK(ClassAt(plan, 0, 0.0f, 90.0f) == tn::kPlanEmpty);
+    CHECK(ClassAt(plan, 0.0f, 90.0f) == tn::kPlanEmpty);
     CHECK(t.overlooks.size() >= 1);
     for (const tn::Overlook& o : t.overlooks)
     {
@@ -189,24 +174,21 @@ void TestMarkers()
     CHECK(!m.ToggleMarker({11.0f, 0.0f, 10.5f}, 3.0f) && m.MarkerCount() == 0); // where one stands: taken away
     for (int k = 0; k < kMax; ++k)
     {
-        CHECK(m.ToggleMarker({20.0f * static_cast<float>(k), 0.0f, 0.0f, k % 6, k % 2}, 3.0f));
+        CHECK(m.ToggleMarker({20.0f * static_cast<float>(k), 0.0f, 0.0f, k % 6}, 3.0f));
     }
     CHECK(m.MarkerCount() == kMax);
-    // the shape and the moment are kept
-    CHECK(m.Marker(0).type == 0 && m.Marker(0).layer == 0 && m.Marker(3).type == 3 && m.Marker(3).layer == 1 &&
-          m.Marker(5).type == 5);
-    CHECK(m.ToggleMarker({-50.0f, 1.0f, 3.0f, 2, 1}, 3.0f) &&
+    // the shape is kept
+    CHECK(m.Marker(0).type == 0 && m.Marker(3).type == 3 && m.Marker(5).type == 5);
+    CHECK(m.ToggleMarker({-50.0f, 1.0f, 3.0f, 2}, 3.0f) &&
           m.MarkerCount() == kMax); // the eleventh takes the oldest place
     CHECK(Near(m.Marker(0).x, 20.0f, 1e-6f) && Near(m.Marker(kMax - 1).x, -50.0f, 1e-6f) &&
-          Near(m.Marker(kMax - 1).y, 1.0f, 1e-6f) && m.Marker(kMax - 1).type == 2 && m.Marker(kMax - 1).layer == 1);
+          Near(m.Marker(kMax - 1).y, 1.0f, 1e-6f) && m.Marker(kMax - 1).type == 2);
     CHECK(!m.ToggleMarker({std::nanf(""), 0.0f, 0.0f}, 3.0f) && m.MarkerCount() == kMax);
     CHECK(!m.ToggleMarker({-50.0f, 0.0f, 3.5f}, 3.0f) &&
           m.MarkerCount() == kMax - 1); // the nearest is the one taken away
-    // a shape or a moment out of range is pulled into range
-    CHECK(m.ToggleMarker({-90.0f, 0.0f, 90.0f, 99, 7}, 3.0f) && m.Marker(m.MarkerCount() - 1).type == 5 &&
-          m.Marker(m.MarkerCount() - 1).layer == 0);
-    CHECK(m.ToggleMarker({-95.0f, 0.0f, 95.0f, -4, -1}, 3.0f) && m.Marker(m.MarkerCount() - 1).type == 0 &&
-          m.Marker(m.MarkerCount() - 1).layer == 0);
+    // a shape out of range is pulled into range
+    CHECK(m.ToggleMarker({-90.0f, 0.0f, 90.0f, 99}, 3.0f) && m.Marker(m.MarkerCount() - 1).type == 5);
+    CHECK(m.ToggleMarker({-95.0f, 0.0f, 95.0f, -4}, 3.0f) && m.Marker(m.MarkerCount() - 1).type == 0);
     m.ClearMarkers();
     CHECK(m.MarkerCount() == 0);
 }
@@ -365,14 +347,11 @@ struct Little
         town.plan.z0 = 0.0f;
         town.plan.nx = kN;
         town.plan.nz = kN;
-        town.plan.sheet[0].assign(static_cast<std::size_t>(kN * kN), 0);
-        town.plan.sheet[1].assign(static_cast<std::size_t>(kN * kN), 0);
-        Set(1, 1, tn::kPlanBuilding, tn::kPlanBuilding); // the same in both moments: neutral
-        Set(2, 1, tn::kPlanBuilding, 0);                 // in A only: warm
-        Set(3, 1, 0, tn::kPlanBuilding);                 // in B only: cool
-        Set(4, 1, tn::kPlanStreet, tn::kPlanBuilding);   // both, and different: the sheet on top shows
-        Set(5, 1, tn::kPlanWater, tn::kPlanWater);       // neutral water
-        Set(6, 6, tn::kPlanBuilding, tn::kPlanBuilding); // not seen
+        town.plan.sheet.assign(static_cast<std::size_t>(kN * kN), 0);
+        Set(1, 1, tn::kPlanBuilding); // a building
+        Set(2, 1, tn::kPlanStreet);   // a street
+        Set(5, 1, tn::kPlanWater);    // water
+        Set(6, 6, tn::kPlanBuilding); // not seen
         memory.Init(town.plan, 15.0f);
         for (int j = 0; j < kN; ++j)
         {
@@ -385,14 +364,13 @@ struct Little
             }
         }
     }
-    void Set(int bi, int bj, int a, int b)
+    void Set(int bi, int bj, int cls)
     {
         for (int j = 10 * bj + 1; j <= 10 * bj + 8; ++j)
         {
             for (int i = 10 * bi + 1; i <= 10 * bi + 8; ++i)
             {
-                town.plan.sheet[0][static_cast<std::size_t>(j * kN + i)] = static_cast<std::uint8_t>(a);
-                town.plan.sheet[1][static_cast<std::size_t>(j * kN + i)] = static_cast<std::uint8_t>(b);
+                town.plan.sheet[static_cast<std::size_t>(j * kN + i)] = static_cast<std::uint8_t>(cls);
             }
         }
     }
@@ -411,9 +389,7 @@ void TestInk()
     const int h = 900;
     const auto cellAt = [&](const MapFrame& f, int i, int j, float& x, float& y)
     { f.ToScreen(Little::BlockX(i), Little::BlockX(j), x, y); };
-    for (int top = 0; top < 2; ++top)
     {
-        s.top = top;
         const MapFrame f = dl::ComputeMapFrame(w, h, s);
         batch.Clear();
         dl::BuildMap(batch, w, h, s, f);
@@ -428,35 +404,20 @@ void TestInk()
         float x = 0.0f;
         float y = 0.0f;
         dl::OverlayColor c;
-        cellAt(f, 1, 1, x, y); // the same in both: a neutral ink (no colour of a moment)
+        cellAt(f, 1, 1, x, y); // a building: the dark neutral ink
         CHECK(ColourAt(batch, x, y, c) && std::fabs(c.r - c.b) < 0.12f && c.r < 0.4f);
-        cellAt(f, 2, 1, x, y); // A only: warm
-        CHECK(ColourAt(batch, x, y, c) && c.r > c.b + 0.25f && c.r < 0.75f);
-        cellAt(f, 3, 1, x, y); // B only: cool
-        CHECK(ColourAt(batch, x, y, c) && c.b > c.r + 0.25f);
-        cellAt(f, 5, 1, x, y); // water in both: neutral, bluish grey
+        cellAt(f, 2, 1, x, y); // a street: the light brown ink
+        CHECK(ColourAt(batch, x, y, c) && Near(c.r, 0.60f, 0.01f) && Near(c.b, 0.30f, 0.01f));
+        cellAt(f, 5, 1, x, y); // water: bluish grey
         CHECK(ColourAt(batch, x, y, c) && std::fabs(c.r - c.b) < 0.35f && c.b >= c.r);
-        cellAt(f, 4, 1, x, y); // both, different: the sheet on top shows
-        CHECK(ColourAt(batch, x, y, c));
-        if (top == 0)
-        {
-            CHECK(c.r > c.b + 0.25f); // A on top: the warm street
-        }
-        else
-        {
-            CHECK(c.b > c.r + 0.25f); // B on top: the cool building
-        }
         cellAt(f, 6, 6, x, y); // not seen: coloured fog, not blank paper and not the ink of the building under it
-        CHECK(ColourAt(batch, x, y, c));
-        CHECK(top == 0 ? c.b > c.g : c.g > c.r);
+        CHECK(ColourAt(batch, x, y, c) && c.b > c.g);
         cellAt(f, 0, 0, x, y); // seen and empty: blank paper too
         CHECK(ColourAt(batch, x, y, c) && Near(c.g, 0.90f, 0.01f));
-        // the frame is in the colour of the sheet on top
-        CHECK(ColourAt(batch, f.px - 1.5f, f.py + 0.5f * f.size, c));
-        CHECK(top == 0 ? c.r > c.b + 0.3f : c.b > c.r + 0.3f);
+        // the frame is warm
+        CHECK(ColourAt(batch, f.px - 1.5f, f.py + 0.5f * f.size, c) && c.r > c.b + 0.3f);
     }
     // the arrow points where the camera looks: north (yaw 0) is up, east (yaw pi/2) is to the right
-    s.top = 0;
     const MapFrame f = dl::ComputeMapFrame(w, h, s);
     float px = 0.0f;
     float py = 0.0f;
@@ -490,22 +451,27 @@ void TestInk()
     CHECK(arrowReach(0.0f, dx, dy) && dy < -10.0f && std::fabs(dx) < 2.0f);
     CHECK(arrowReach(1.5707963f, dx, dy) && dx > 10.0f && std::fabs(dy) < 2.0f);
     CHECK(arrowReach(3.1415927f, dx, dy) && dy > 10.0f);
-    // a marker is drawn
-    little.memory.ToggleMarker({30.0f, 0.0f, 30.0f, 0, 1}, 3.0f); // a flag set in B
-    batch.Clear();
-    dl::BuildMap(batch, w, h, s, f);
-    int flags = 0;
-    for (int i = 0; i < batch.Count(); ++i)
+    // a marker is drawn: a flag adds one triangle of the ink of the markers (the button of the shape has that ink too)
+    const auto markerInk = [&]()
     {
-        const dl::OverlayVertex& vtx = batch.Data()[i];
-        flags += (Near(vtx.r, 0.08f, 0.001f) && Near(vtx.g, 0.56f, 0.001f) && Near(vtx.b, 0.88f, 0.001f)) ? 1 : 0;
-    }
-    CHECK(flags == 3);
-    // the six shapes are all drawn, each in the colour of its moment (A warm, B cool)
+        batch.Clear();
+        dl::BuildMap(batch, w, h, s, f);
+        int n = 0;
+        for (int i = 0; i < batch.Count(); ++i)
+        {
+            const dl::OverlayVertex& vtx = batch.Data()[i];
+            n += (Near(vtx.r, 0.92f, 0.001f) && Near(vtx.g, 0.46f, 0.001f) && Near(vtx.b, 0.08f, 0.001f)) ? 1 : 0;
+        }
+        return n;
+    };
+    const int before = markerInk();
+    little.memory.ToggleMarker({30.0f, 0.0f, 30.0f, 0}, 3.0f); // a flag
+    CHECK(markerInk() - before == 3);
+    // the six shapes are all drawn, in the ink of the markers
     little.memory.ClearMarkers();
     for (int type = 0; type < tn::MapMemory::kMarkerTypes; ++type)
     {
-        little.memory.ToggleMarker({8.0f + 10.0f * static_cast<float>(type), 0.0f, 30.0f, type, type % 2}, 3.0f);
+        little.memory.ToggleMarker({8.0f + 10.0f * static_cast<float>(type), 0.0f, 30.0f, type}, 3.0f);
     }
     batch.Clear();
     dl::BuildMap(batch, w, h, s, f);
@@ -518,8 +484,7 @@ void TestInk()
         const float un = f.size / 180.0f;
         CHECK(type == 0 ? ColourAt(batch, mx + 1.5f * un, my - 6.8f * un, c)
                         : ColourAt(batch, mx, my, c)); // a flag's cloth is above the point
-        const bool cool = c.b > c.r;
-        CHECK(cool == (type % 2 == 1));
+        CHECK(Near(c.r, 0.92f, 0.001f) && Near(c.g, 0.46f, 0.001f));
     }
     little.memory.ClearMarkers();
     // without a plan or a town: nothing breaks, nothing is drawn
@@ -547,15 +512,11 @@ void TestRealMap()
     int most = 0;
     for (const auto& [w, h] : {std::pair<int, int>{1600, 900}, {2560, 1600}, {1024, 768}})
     {
-        for (int top = 0; top < 2; ++top)
-        {
-            s.top = top;
-            batch.Clear();
-            const MapFrame f = dl::ComputeMapFrame(w, h, s);
-            dl::BuildMap(batch, w, h, s, f);
-            most = std::max(most, batch.Count());
-            CHECK(!batch.Full());
-        }
+        batch.Clear();
+        const MapFrame f = dl::ComputeMapFrame(w, h, s);
+        dl::BuildMap(batch, w, h, s, f);
+        most = std::max(most, batch.Count());
+        CHECK(!batch.Full());
     }
     std::printf("  the whole town on the map: %d of %d vertices\n", most, OverlayBatch::kMaxVertices);
     CHECK(most < OverlayBatch::kMaxVertices * 2 / 3);
@@ -606,8 +567,7 @@ struct RoundTown
         town.plan.z0 = 0.0f;
         town.plan.nx = cells;
         town.plan.nz = cells;
-        town.plan.sheet[0].assign(static_cast<std::size_t>(cells) * static_cast<std::size_t>(cells), 0);
-        town.plan.sheet[1] = town.plan.sheet[0];
+        town.plan.sheet.assign(static_cast<std::size_t>(cells) * static_cast<std::size_t>(cells), 0);
         const float mid = 0.25f * static_cast<float>(cells);
         for (int j = 0; j < cells; ++j)
         {
@@ -617,8 +577,7 @@ struct RoundTown
                 const float dz = town.plan.CentreZ(j) - mid;
                 if (dx * dx + dz * dz <= radius * radius)
                 {
-                    town.plan.sheet[0][static_cast<std::size_t>(j * cells + i)] = tn::kPlanBuilding;
-                    town.plan.sheet[1][static_cast<std::size_t>(j * cells + i)] = tn::kPlanBuilding;
+                    town.plan.sheet[static_cast<std::size_t>(j * cells + i)] = tn::kPlanBuilding;
                 }
             }
         }
@@ -680,12 +639,9 @@ void TestFogStart()
     s.town = &t;
     s.memory = &m;
     s.player = t.spawn;
-    // nothing seen yet: no ink at all, only fog (the neutral inks and the building of either moment are not in the
-    // batch)
+    // nothing seen yet: no ink at all, only fog (no ink of a class is in the batch)
     const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
-    for (int top = 0; top < 2; ++top)
     {
-        s.top = top;
         batch.Clear();
         dl::BuildMap(batch, 1600, 900, s, f);
         CHECK(CountColour(batch, 0.25f, 0.22f, 0.20f, 0.88f) == 0 &&
@@ -706,11 +662,11 @@ void TestFogStart()
             f.ToScreen(x, z, sx, sy);
             dl::OverlayColor c;
             CHECK(ColourAt(batch, sx, sy, c));
-            const bool fogHue = top == 0 ? (c.b > c.g && c.r < 0.95f) : (c.g > c.r && c.b > c.r);
+            const bool fogHue = c.b > c.g && c.r < 0.95f;
             if (!fogHue)
             {
-                std::printf("  not fog at (%.0f, %.0f) top %d: %.2f %.2f %.2f %.2f\n", static_cast<double>(x),
-                            static_cast<double>(z), top, static_cast<double>(c.r), static_cast<double>(c.g),
+                std::printf("  not fog at (%.0f, %.0f): %.2f %.2f %.2f %.2f\n", static_cast<double>(x),
+                            static_cast<double>(z), static_cast<double>(c.r), static_cast<double>(c.g),
                             static_cast<double>(c.b), static_cast<double>(c.a));
             }
             CHECK(fogHue);
@@ -718,7 +674,6 @@ void TestFogStart()
     }
     // a step on the ground clears a disc: near the feet the fog is thin or gone, far from them it stays
     m.Update(t, t.spawn);
-    s.top = 0;
     batch.Clear();
     dl::BuildMap(batch, 1600, 900, s, f);
     float sx = 0.0f, sy = 0.0f;
@@ -746,13 +701,9 @@ void TestNothingThroughTheFog()
     s.memory = &m;
     s.player = t.spawn;
     const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
-    for (int top = 0; top < 2; ++top)
-    {
-        s.top = top;
-        batch.Clear();
-        dl::BuildMap(batch, 1600, 900, s, f);
-        CHECK(CountColour(batch, 0.98f, 0.66f, 0.16f) == 0 && CountColour(batch, 0.42f, 0.80f, 1.0f) == 0); // the halo colours of a ring
-    }
+    batch.Clear();
+    dl::BuildMap(batch, 1600, 900, s, f);
+    CHECK(CountColour(batch, 0.98f, 0.66f, 0.16f) == 0 && CountColour(batch, 0.42f, 0.80f, 1.0f) == 0); // the halo colours of a ring
     // everything the player has seen: still no mark of a paper to take or of a mark to read, whatever the things are doing
     m.Reveal(0.0f, 0.0f, 400.0f);
     int boxes = 0;
@@ -774,7 +725,6 @@ void TestNothingThroughTheFog()
     static OverlayBatch other;
     MapScene s2 = s;
     s2.town = &bare;
-    s.top = s2.top = 0;
     batch.Clear();
     other.Clear();
     dl::BuildMap(batch, 1600, 900, s, f);
@@ -811,7 +761,9 @@ void TestThings()
     bell.boxes = {box(0, 3, 50.0f, 45.0f, 1.5f, 1.5f, 0.0f)};
     tn::ThingDef hidden = thing("hidden", tn::Verb::Open); // in the block that is not seen
     hidden.boxes = {box(0, 3, 65.0f, 65.0f, 2.0f, 2.0f, 0.0f)};
-    little.town.things = {gate, crate, bell, hidden};
+    tn::ThingDef mast = thing("mast", tn::Verb::Open); // in B only: not in the island the map draws
+    mast.boxes = {box(0, 2, 60.0f, 45.0f, 1.5f, 1.5f, 0.0f)};
+    little.town.things = {gate, crate, bell, hidden, mast};
     MapScene s;
     s.town = &little.town;
     s.memory = &little.memory;
@@ -827,35 +779,22 @@ void TestThings()
         alpha = c.a;
         return found;
     };
-    const auto cool = [&](float x, float z)
-    {
-        float sx = 0.0f, sy = 0.0f;
-        f.ToScreen(x, z, sx, sy);
-        dl::OverlayColor c;
-        return ColourAt(batch, sx, sy, c) && Near(c.r, 0.04f, 0.002f) && Near(c.b, 0.50f, 0.002f);
-    };
     const auto build = [&]()
     {
         batch.Clear();
         dl::BuildMap(batch, 1600, 900, s, f);
     };
     float alpha = 0.0f;
-    // everything shut, A on top: the wide gate and the crate where it stands, in A's colour and strong
-    s.top = 0;
+    // everything shut: the wide gate and the crate where it stands, strong
     build();
     CHECK(warm(15.0f, 45.0f, alpha) && alpha > 0.9f && warm(18.0f, 45.0f, alpha)); // 3 m from the middle: the wide box
     CHECK(warm(30.0f, 45.0f, alpha) && alpha > 0.9f && !warm(40.0f, 45.0f, alpha));
     CHECK(CountColour(batch, 0.98f, 0.94f, 0.80f, 0.95f) == 0); // nothing is in its second state: no outline
-    CHECK(!warm(50.0f, 45.0f, alpha) && !cool(50.0f, 45.0f));   // the paper is not drawn
+    CHECK(!warm(50.0f, 45.0f, alpha));                          // the paper is not drawn
     CHECK(!warm(65.0f, 65.0f, alpha));                          // what is not seen is not shown
-    // B on top: the gate is B's too (strong, cool) and the crate, which is A's only, is faint
-    s.top = 1;
-    build();
-    CHECK(cool(15.0f, 45.0f) && cool(18.0f, 45.0f));
-    CHECK(warm(30.0f, 45.0f, alpha) && alpha < 0.4f);
+    CHECK(!warm(60.0f, 45.0f, alpha));                          // a box of B only is not drawn
     // the gate opened and the crate pushed: the gate is narrow, the crate is where it was pushed to, both have an
     // outline
-    s.top = 0;
     s.thingOpen[0] = true;
     s.thingOpen[1] = true;
     build();
@@ -914,46 +853,38 @@ void TestCache()
     }
     CHECK(same);
     // the same again, a marker, the pointer, the player moving a little: the layer is kept
-    m.ToggleMarker({10.0f, 0.0f, 10.0f, 2, 1}, 3.0f);
+    m.ToggleMarker({10.0f, 0.0f, 10.0f, 2}, 3.0f);
     s.player.x += 0.3f;
     s.yaw = 1.0f;
     cached.Clear();
     dl::BuildMap(cached, 1600, 900, s, f, &cache);
     CHECK(cache.rebuilds == 1);
-    // what it shows changes: a new cell seen, the other sheet, the other mode, the window moves, the screen changes
+    // what it shows changes: a new cell seen, the window moves, the screen changes
     m.Update(t, {t.spawn.x + 20.0f, t.spawn.y, t.spawn.z});
     cached.Clear();
     dl::BuildMap(cached, 1600, 900, s, f, &cache);
     CHECK(cache.rebuilds == 2);
-    s.top = 1;
-    cached.Clear();
-    dl::BuildMap(cached, 1600, 900, s, f, &cache);
-    CHECK(cache.rebuilds == 3);
-    s.mode = 1;
-    cached.Clear();
-    dl::BuildMap(cached, 1600, 900, s, f, &cache);
-    CHECK(cache.rebuilds == 4);
     s.zoom = 2.0f;
     const MapFrame zoomed = dl::ComputeMapFrame(1600, 900, s);
     cached.Clear();
     dl::BuildMap(cached, 1600, 900, s, zoomed, &cache);
-    CHECK(cache.rebuilds == 5);
+    CHECK(cache.rebuilds == 3);
     const MapFrame small = dl::ComputeMapFrame(1024, 768, s);
     cached.Clear();
     dl::BuildMap(cached, 1024, 768, s, small, &cache);
-    CHECK(cache.rebuilds == 6);
+    CHECK(cache.rebuilds == 4);
     cached.Clear();
     dl::BuildMap(cached, 1024, 768, s, small, &cache);
-    CHECK(cache.rebuilds == 6);
+    CHECK(cache.rebuilds == 4);
     cache.Invalidate();
     cached.Clear();
     dl::BuildMap(cached, 1024, 768, s, small, &cache);
-    CHECK(cache.rebuilds == 7);
+    CHECK(cache.rebuilds == 5);
 }
 
 void TestEveryView()
 {
-    // every zoom, every corner, small and large screens, both sheets, both modes: nothing leaves the screen, nothing
+    // every zoom, every corner, small and large screens, two marker shapes: nothing leaves the screen, nothing
     // overflows
     const tn::TownData& t = Town();
     static OverlayBatch batch;
@@ -967,7 +898,7 @@ void TestEveryView()
     for (int k = 0; k < 10; ++k)
     {
         m.ToggleMarker(
-            {-80.0f + 16.0f * static_cast<float>(k), 0.0f, -70.0f + 14.0f * static_cast<float>(k), k % 6, k % 2}, 2.0f);
+            {-80.0f + 16.0f * static_cast<float>(k), 0.0f, -70.0f + 14.0f * static_cast<float>(k), k % 6}, 2.0f);
     }
     MapScene s;
     s.town = &t;
@@ -980,14 +911,12 @@ void TestEveryView()
         {
             for (const auto& [px, pz] : {std::pair<float, float>{0.0f, 0.0f}, {-500.0f, -500.0f}, {500.0f, 500.0f}})
             {
-                for (int top = 0; top < 2; ++top)
+                for (int shape = 0; shape < 2; ++shape)
                 {
                     s.zoom = zoom;
                     s.panX = px;
                     s.panZ = pz;
-                    s.top = top;
-                    s.mode = top;
-                    s.markerType = top * 3;
+                    s.markerType = shape * 3;
                     const MapFrame f = dl::ComputeMapFrame(w, h, s);
                     batch.Clear();
                     dl::BuildMap(batch, w, h, s, f);

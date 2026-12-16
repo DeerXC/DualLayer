@@ -1,5 +1,6 @@
-// Models.h - the renderer of the town: its two moments (A and B) baked into static batches, the things, the
-//            traveller, the water, the sky and the passes over the picture (bloom, grade, rain, the ripple).
+// Models.h - the renderer of the town: the island baked into one static batch and drawn in the light of either
+//            moment (A or B), the things, the traveller, the water, the sky and the passes over the picture (bloom,
+//            grade, rain, the ripple).
 // Owns:      the shaders, the input layouts, the constant buffers, the render states, the GPU meshes and textures,
 //            the look (theme) of each moment, and the ripple that switches between them. Meshes are made on the CPU
 //            (MeshData, the town file; tested without a window); this class only puts them on the GPU.
@@ -24,10 +25,10 @@
 // Skinned:   characters cooked by tools/skin/cook.py (render/SkinModel.h), added by AddSkinnedModel and posed by
 //            SetSkinnedPose; drawn after the material models with their materials, moved by VSSkinned and the joint
 //            palette (cbuffer Joints, b5), in the picture and in the shadow pass (ModelsSkinned.cpp).
-// Static:    the fixed town is baked by its owner (scene/Town.h) into one vertex buffer per layer
-//            (render/StaticBatch.h), given once by SetStaticTown / SetStaticWater. The town's batch is sorted into
-//            squares of the ground; a pass draws only the squares its view can see (render/Culling.h): the camera,
-//            the shadow box.
+// Static:    the fixed town is baked by its owner (scene/Town.h) into one vertex buffer that both layers draw
+//            (render/StaticBatch.h: each vertex holds the colour of A and of B), given once by SetStaticTown /
+//            SetStaticWater. The town's batch is sorted into squares of the ground; a pass draws only the squares its
+//            view can see (render/Culling.h): the camera, the shadow box.
 //            Nothing of them is kept on the CPU: after a lost device Gpu::Init bakes and gives them again.
 // Light:     the sun of A and the moon of B cast shadows into a shadow map (an orthographic box that follows the
 //            camera, drawn with the same shaders and no pixel shader: render/ShadowMath.h), the lamps of the moment
@@ -200,14 +201,14 @@ class Models
     }
 
     /// Fixed geometry that is not made of boxes (the polygons of the town: scene/Town.h), baked by its owner: the static
-    /// batch of `layer`, sorted into squares of `cellSize` metres (0: one square, nothing culled) and put on the GPU.
-    /// Nothing of it is kept on the CPU but its squares: call it after Init, and again after a new device (Gpu::Init
-    /// does both). False when it could not be made.
-    bool SetStaticTown(int layer, BatchMesh mesh, float cellSize);
+    /// batch that both layers draw, sorted into squares of `cellSize` metres (0: one square, nothing culled) and put on
+    /// the GPU. Nothing of it is kept on the CPU but its squares: call it after Init, and again after a new device
+    /// (Gpu::Init does both). False when it could not be made.
+    bool SetStaticTown(BatchMesh mesh, float cellSize);
 
-    /// Water that does not move, baked by its owner (scene/TownBake.h BakeWater), of `layer`: drawn in the water pass,
-    /// blended over what is behind it. After Init, as SetStaticTown.
-    bool SetStaticWater(int layer, const BatchMesh& mesh);
+    /// Water that does not move, baked by its owner (scene/TownBake.h BakeWater): drawn in the water pass of both
+    /// layers, blended over what is behind it. After Init, as SetStaticTown.
+    bool SetStaticWater(const BatchMesh& mesh);
 
     /// The occlusion map of the hand-made town (scene/Town.h kArtMap): its red channel, kept as a one-channel texture
     /// and read as a value (linear, not sRGB), with mipmaps made on the GPU. An empty image (none, or it could not be
@@ -439,8 +440,8 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_shadowSampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_shadowRaster;
     std::array<GpuMesh, kShapeCount> m_meshes;
-    // ---- the static batch: one mesh per layer
-    std::array<GpuMesh, 2> m_batch;
+    // ---- the static batch: one mesh, drawn by both layers
+    GpuMesh m_batch;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_batchVertexShader;
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_batchLayout;
     int m_drawCalls = 0;
@@ -448,7 +449,7 @@ class Models
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
     std::array<Theme, 2> m_themes; // [0] = layer A, [1] = layer B (set by SetThemes)
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
-    std::array<GpuMesh, 2> m_waterBatch;
+    GpuMesh m_waterBatch;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped
     bool CreateArtMap(const std::uint8_t* grey, UINT width, UINT height); // one byte a texel in; BC4 with its mips out

@@ -3,7 +3,7 @@
     python tools/walk.py before            # a shot every 15 m of every way, both moments, into build/art/refit/walk_before/
     python tools/walk.py after --every 15
 
-A station is a place on the middle line of a way that is open in the moment (not one underground: it is dark there), the body turned along
+A station is a place on the middle line of a way the island walks (not a closed one, not one underground: it is dark there), shot in the light of each moment, the body turned along
 the way. The game's camera follows 4 m behind it: where that place or the body lies in a house, the body is turned the other way; a station where both
 lie in one is left out. The stations are named by their way and the metres along it, so a later walk shoots the same places; the pictures are laid out
 as sheets of twelve and listed in stations.tsv (name, moment, way, x, y, z, yaw).
@@ -34,7 +34,7 @@ def stations(t, blds, every):
     foot = unary_union([b["poly"] for b in blds])
     out = []
     for w in t["ways"]:
-        if w.get("underground"):
+        if w.get("underground") or w.get("closed"):
             continue
         p, z = w["p"], w["z"]
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
@@ -48,7 +48,7 @@ def stations(t, blds, every):
             for turn in (1.0, -1.0):
                 if not foot.contains(Point(x - turn * u[0] * BEHIND, y - turn * u[1] * BEHIND)):
                     break
-            for moment in w["open"]:
+            for moment in "AB":
                 out.append(("%s_%03d" % (w["id"], round(s)), moment, w["id"], float(x), float(y), float(np.interp(s, d, z)) + 0.05,
                             math.atan2(turn * u[0], turn * u[1])))
     return out

@@ -1,12 +1,11 @@
 """The island as platforms and the edges between them (docs/DESIGN.md 7.4, 7.12).
 
 A platform is a level or sloped floor that the body stands on: a quay, a lane, a stair, a roof, a room, a rock. An edge says how two platforms are joined, by the
-heights of 7.4 or by a thing (a stair, a ladder, a plank, rubble). Every platform and every thing says in which moments it exists; some exist only once an act has
-been done (the stone after the crate is pushed) or while the lantern holds them (the end of the pier).
+heights of 7.4 or by a thing (a stair, a ladder, a plank, rubble). Some platforms exist only once an act has been done (the crate after it is pushed).
 
 Edges come from two places:
     declared   an Edge of the data (a door, a stair, a ladder, a plank, a wall that closes a contact): its kind is checked against the heights at its point
-    contact    two platforms of one moment whose outlines touch over 0.8 m: classified by 7.4 from the heights along the contact (step, climb, drop),
+    contact    two platforms whose outlines touch over 0.8 m: classified by 7.4 from the heights along the contact (step, climb, drop),
                and a fault where the higher top is 2.0 to 2.6 m over the lower (nothing with a top is built there)
 Lengths are metres in the plan of the island: x east, y north, z up.
 """
@@ -32,10 +31,8 @@ class Platform:
     z: object
     district: str
     kind: str = 'street'            # street, stair, ramp, roof, room, deck, rock, rubble, block, terrace
-    moments: str = 'AB'
     name: str = ''
-    after: str = ''                 # exists only once this act is done (in the moments it lists)
-    held: str = ''                  # exists in B while the lantern stands at this place in A
+    after: str = ''                 # exists only once this act is done
     exit: str = ''                  # leaves the slice here (the rest of the island), so it is not a dead end
     contact: bool = True            # False: it joins the others only by declared edges (a flight of a winding stair lies over the others in plan)
     grade: float = None             # the steepest slope in degrees, when the platform comes from a carved way that measured it (a bend is shorter than its arc)
@@ -68,9 +65,7 @@ class Platform:
         dz = np.abs(np.diff(self._zs)); dd = np.diff(self._d)
         return float(np.degrees(np.arctan((dz / np.maximum(dd, 1e-6)).max())))
 
-    def exists(self, moment, flags):
-        if moment not in self.moments and not (moment == 'B' and self.held and self.held in flags):
-            return False
+    def exists(self, flags):
         return not self.after or self.after in flags
 
 
@@ -81,14 +76,13 @@ class Edge:
     b: str
     kind: str
     at: tuple
-    moments: str = 'AB'
     after: str = ''
     name: str = ''
 
 
 @dataclass
 class Act:
-    """An act of A: done at platform `where` (reached in A), it sets the flag `id`. `needs`: flags that must be set first (a thing to give).
+    """An act: done at platform `where` (once it is reached), it sets the flag `id`. `needs`: flags that must be set first (a thing to give).
     `answers`: the question it answers ('' for a lesson of the harbour, a take or a favour, which the player may do before any question is answered)."""
     id: str
     where: str
@@ -105,7 +99,6 @@ class Spot:
     xy: tuple
     kind: str
     text: str
-    moments: str = 'AB'
     question: str = ''
     after: str = ''
 
@@ -116,7 +109,7 @@ class Plan:
     edges: list
     acts: list
     points: list
-    start: tuple                     # (platform, moment)
+    start: str                       # the platform the player starts on
     districts: dict = field(default_factory=dict)      # district -> its outline, for the drawing
 
     def by_id(self):

@@ -19,14 +19,10 @@ HANDS FULL	手がふさがっている
 HOLDING:	持ち物：
 J NOTEBOOK *	J 手帳 *
 NOTEBOOK   J CLOSE	手帳　　J 閉じる
-A  PAST	A　過去
-B  NOW	B　現在
-DIFFERENCE	違い
 ZOOM +	拡大
 ZOOM -	縮小
 CENTER	中央
 MARK	印
-TURN SHEET	紙をめくる
 TYPE	種類
 ZOOM	拡大・縮小
 CLOSE	閉じる

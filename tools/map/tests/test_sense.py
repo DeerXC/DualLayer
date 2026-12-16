@@ -21,7 +21,7 @@ def box(x, y, z, sx, sy, sz):
 
 
 def town(drawn, colliders=()):
-    """What sense.Town reads of a town file (dlt.read with its geometry), in the game's axes: the boxes of `drawn` and of `colliders`, in both moments."""
+    """What sense.Town reads of a town file (dlt.read with its geometry), in the game's axes: the boxes of `drawn` and of `colliders`."""
     soup = [(3, kind, 0, tri[:, [0, 2, 1]].astype(np.float32)) for kind, boxes in ((sense.SOLID, drawn), (sense.COLLIDER, colliders)) for b in boxes for tri in b]
     return dict(materials=['stone'], soup=soup, art_meshes=[], box_list=[])
 
@@ -32,7 +32,7 @@ class Stands(unittest.TestCase):
         self.z = spec.WATER_Z + 5.0                                  # over the water, so nothing counts as afloat on it
 
     def air(self, drawn, colliders=(), H=None):
-        return sense.in_the_air(sense.Town(town(drawn, colliders), 'A', spec.WATER_Z, self.H if H is None else H))
+        return sense.in_the_air(sense.Town(town(drawn, colliders), spec.WATER_Z, self.H if H is None else H))
 
     def test_what_stands_on_the_ground_carries_what_stands_on_it(self):
         H = np.full(T.GX.shape, self.z)
