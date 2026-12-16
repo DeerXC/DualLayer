@@ -101,9 +101,10 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
                                     : material.doubleSided ? m_noCullState.Get()
                                                            : m_solidState.Get();
     context->RSSetState(raster);
-    // the picture: the town's light (PSTextured) or a character's (PSCharacter, the face too); the shadow pass: depth
-    // only, or the cut of a cutout material
-    const bool character = material.shading != Shading::Town;
+    // the picture: the town's light (PSTextured) or, for a skinned MToon material, a character's (PSCharacter, the face
+    // too: it reads cbuffer Toon and the tangent of a skinned vertex, which a material model has not); the shadow pass:
+    // depth only, or the cut of a cutout material
+    const bool character = gpu.toon;
     ID3D11PixelShader* pixel = shadow      ? (cutout ? m_cutoutShadowShader.Get() : nullptr)
                                : character ? m_characterPixelShader.Get()
                                            : m_texturedPixelShader.Get();

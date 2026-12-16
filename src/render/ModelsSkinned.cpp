@@ -1,5 +1,7 @@
 // ModelsSkinned.cpp - the skinned models (render/SkinModel.h): their buffers, the joint palette and the pass that draws
-// them with their materials, once in the picture and once in the shadow map.
+// them with their materials, once in the picture and once in the shadow map; in the picture an MToon material is lit
+// with its MToon values (cbuffer Toon, render/CharacterLook.h) and the game's outline is drawn round the figure
+// (shaders/character_pass.hlsli).
 //
 // WHY a constant buffer for the joint palette, not a structured buffer: 256 joints of three float4 rows are 12 KB,
 // well inside the 64 KB a constant buffer may hold, so the palette needs no shader resource view, is written with the
@@ -42,6 +44,14 @@ bool Models::CreateSkinResources()
         return false;
     }
     SetDebugName(m_jointBuffer.Get(), "Models.JointsCB");
+    cb.ByteWidth = sizeof(ToonConstants);
+    const HRESULT toon = m_device->CreateBuffer(&cb, nullptr, &m_toonBuffer);
+    if (FAILED(toon))
+    {
+        DL_LOG_ERROR("Models", "the toon constant buffer failed (0x%08X)", static_cast<unsigned>(toon));
+        return false;
+    }
+    SetDebugName(m_toonBuffer.Get(), "Models.ToonCB");
     return true;
 }
 
@@ -75,11 +85,35 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     }
     SetDebugName(added.vertexBuffer.Get(), name);
     SetDebugName(added.indexBuffer.Get(), name);
-    // its materials join the list of all materials; its parts keep their number there
+    // its materials join the list of all materials; its parts keep their number there. An MToon material also reads
+    // its toon textures (the normal map and the outline's width mask as numbers, the others as colours); one that is
+    // missing or fails is a white texel, and its path is dropped so that the constants say "none" (MakeToonConstants)
     std::vector<int> number;
-    for (const Material& material : model.materials)
+    for (std::size_t m = 0; m < model.materials.size(); ++m)
     {
-        number.push_back(AddMaterial(material));
+        const int index = AddMaterial(model.materials[m]);
+        number.push_back(index);
+        if (m >= model.toons.size() || !model.toons[m].mtoon)
+        {
+            continue;
+        }
+        GpuMaterial& gpu = m_materials[static_cast<std::size_t>(index)];
+        gpu.toon = true;
+        gpu.toonValues = model.toons[m];
+        SkinToon& t = gpu.toonValues;
+        std::string* paths[5] = {&t.shadeTexture, &t.normalTexture, &t.emissiveTexture, &t.matcapTexture,
+                                 &t.outlineWidthTexture};
+        const bool linear[5] = {false, true, false, false, true};
+        for (std::size_t k = 0; k < 5; ++k)
+        {
+            ID3D11ShaderResourceView* view = paths[k]->empty() ? nullptr : m_textures.Get(*paths[k], linear[k]);
+            if (view == nullptr)
+            {
+                paths[k]->clear();
+                view = m_textures.White();
+            }
+            gpu.toonTextures[k] = view;
+        }
     }
     for (SkinPart part : model.parts)
     {
@@ -109,9 +143,27 @@ void Models::SetSkinnedPose(int index, const XMFLOAT3& position, float yaw, unsi
     }
 }
 
+bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, float outlinePerMetre)
+{
+    const GpuMaterial& gpu = m_materials[index];
+    const ToonConstants constants =
+        MakeToonConstants(gpu.toonValues, gpu.material.shading, m_characterLook, outlinePerMetre);
+    D3D11_MAPPED_SUBRESOURCE map{};
+    if (FAILED(context->Map(m_toonBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
+    {
+        return false;
+    }
+    std::memcpy(map.pData, &constants, sizeof(constants));
+    context->Unmap(m_toonBuffer.Get(), 0);
+    context->PSSetShaderResources(8, static_cast<UINT>(gpu.toonTextures.size()), gpu.toonTextures.data());
+    return true;
+}
+
 // Every skinned model of this moment: its palette into cbuffer Joints and its world matrix into cbuffer Object once,
 // then one draw a part with the part's material (BindMaterial: the same state as the material models, so a skinned
-// cutout part casts the shadow of its cut too).
+// cutout part casts the shadow of its cut too; an MToon part also its cbuffer Toon). In the picture the outline
+// follows: the parts that DrawsOutline names drawn again by VSOutline, pushed out along their normals, with the front
+// faces culled, so only the back of that larger copy shows, round the figure where the figure does not cover it.
 void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter)
 {
     if (m_skinnedModels.empty() || !m_skinnedVertexShader || !m_skinnedLayout)
@@ -126,6 +178,17 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     context->PSSetConstantBuffers(4, 1, &materialBuffer);
     ID3D11SamplerState* sampler = m_colourSampler.Get();
     context->PSSetSamplers(3, 1, &sampler);
+    ID3D11Buffer* toonBuffer = m_toonBuffer.Get();
+    context->PSSetConstantBuffers(7, 1, &toonBuffer);
+    // the outline: its width in this picture (from the projection's y scale), read by VSOutline with its width mask
+    const bool outline = !shadow && !m_wireframe && m_outlineVertexShader && m_outlinePixelShader;
+    const float outlinePerMetre =
+        OutlinePerMetre(m_characterLook.outlinePixels, XMVectorGetY(picture.projection.r[1]));
+    if (outline)
+    {
+        context->VSSetConstantBuffers(7, 1, &toonBuffer);
+        context->VSSetSamplers(3, 1, &sampler);
+    }
     for (const GpuSkinned& model : m_skinnedModels)
     {
         if ((model.layerMask & picture.layerBit) == 0)
@@ -173,13 +236,40 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         context->IASetIndexBuffer(model.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
         for (const SkinPart& part : model.parts)
         {
-            if (!BindMaterial(context, static_cast<std::size_t>(part.material), shadow, faceCentre))
+            const std::size_t material = static_cast<std::size_t>(part.material);
+            if (!BindMaterial(context, material, shadow, faceCentre) ||
+                (!shadow && m_materials[material].toon && !BindToon(context, material, outlinePerMetre)))
             {
                 break;
             }
             context->DrawIndexed(part.indexCount, part.firstIndex, 0);
             ++counter;
         }
+        if (!outline)
+        {
+            continue;
+        }
+        context->VSSetShader(m_outlineVertexShader.Get(), nullptr, 0);
+        for (const SkinPart& part : model.parts)
+        {
+            const std::size_t material = static_cast<std::size_t>(part.material);
+            const GpuMaterial& gpu = m_materials[material];
+            if (!gpu.toon || !DrawsOutline(gpu.toonValues, gpu.material.shading))
+            {
+                continue;
+            }
+            if (!BindMaterial(context, material, false, faceCentre) || !BindToon(context, material, outlinePerMetre))
+            {
+                break;
+            }
+            context->RSSetState(m_backFaceState.Get());
+            context->PSSetShader(m_outlinePixelShader.Get(), nullptr, 0);
+            ID3D11ShaderResourceView* widthMask = gpu.toonTextures[4];
+            context->VSSetShaderResources(12, 1, &widthMask);
+            context->DrawIndexed(part.indexCount, part.firstIndex, 0);
+            ++counter;
+        }
+        context->VSSetShader(m_skinnedVertexShader.Get(), nullptr, 0);
     }
     RestoreObjectPipeline(context, shadow);
 }

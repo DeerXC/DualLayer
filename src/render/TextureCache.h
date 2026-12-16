@@ -4,6 +4,7 @@
 //                  (render/Material.h).
 // Reading: render/Image.h (WIC) gives 8-bit RGBA; the bytes are colours as painted, so the texture is
 //          R8G8B8A8_UNORM_SRGB: the sampler turns them to linear light before filtering, as the shader works in linear.
+//          A texture of numbers (a normal map, a mask) is asked for as linear: R8G8B8A8_UNORM, read as stored.
 // Mips:    a full chain, made on the GPU from the first level (GenerateMips). On an _SRGB texture the hardware averages
 //          in linear light and writes sRGB again, so a small level keeps the brightness of the big one.
 // Lost device: the cache belongs to Models and dies with the device; the new Models reads the files again (they are
@@ -28,8 +29,9 @@ class TextureCache
 
     /// The texture of the file `path` (UTF-8, relative to the working folder), read and uploaded the first time it is
     /// asked for. Null when the file is missing or not a picture: the log says so once, and later calls give null
-    /// without reading it again.
-    ID3D11ShaderResourceView* Get(const std::string& path);
+    /// without reading it again. `linear`: the bytes are numbers, not colours (a normal map, the width mask of an
+    /// outline), so the sampler must not turn them from sRGB; the same file asked for both ways is read twice.
+    ID3D11ShaderResourceView* Get(const std::string& path, bool linear = false);
 
     /// A white texel: what a material without a texture (or with a file that failed) samples, so the shader needs no
     /// branch. Made the first time it is asked for.
@@ -45,10 +47,11 @@ class TextureCache
     struct Entry
     {
         std::string key;                                       // TextureKey of the path (render/TextureKey.h)
+        bool linear = false;                                   // UNORM, not UNORM_SRGB
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> view; // null: the file could not be made into a texture
     };
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Load(const std::string& path) const;
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Upload(const Image& image, const char* name) const;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Load(const std::string& path, bool linear) const;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Upload(const Image& image, const char* name, bool linear) const;
 
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
     // WHY a vector and not a map: a scene has a handful of textures; a linear search over a few keys is as fast and

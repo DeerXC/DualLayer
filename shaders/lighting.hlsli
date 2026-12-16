@@ -234,33 +234,6 @@ float RimTerm(float ndv, float ndl, float ny)
     return edge * towardLight * notFloor;
 }
 
-// The rim of a character (docs/DESIGN.md 6.7, PSCharacter): a band along its outline, where the cosine to the eye
-// (`ndv`) is below `width`, with a soft edge `edge` wide (in the same units), as strong as the light falls on it
-// (`ndl`, the cosine to the light: none on the side away from it, most when the light is behind the figure). Unlike
-// RimTerm it has no floor term: the top of a head and of the shoulders keep it. 0 .. 1.
-float CharacterRim(float ndv, float ndl, float width, float edge)
-{
-    return ToonStep(width - ndv, 0.0f, edge) * saturate(ndl);
-}
-
-// The colour of a character's texture brought into the island's palette (docs/DESIGN.md 6.7): pulled toward its own grey
-// (the luminance, Rec. 709) by 1 - `keep`, so that the light of the moment, not the paint of the texture, says the hue.
-// `keep` 1 gives the colour back as it was.
-float3 CharacterAlbedo(float3 albedo, float keep)
-{
-    const float grey = dot(albedo, float3(0.2126f, 0.7152f, 0.0722f));
-    return float3(grey, grey, grey) + (albedo - float3(grey, grey, grey)) * keep;
-}
-
-// The light of the sky that a character's shade takes whatever its colour (docs/DESIGN.md 6.7): the cooled sky light
-// of StyleShade (`sky`), `fill` of it, where the sun does not fall (`litAmount`, 0 .. 1, after the steps and the
-// shadow). It is added, not multiplied by the texture, so a dark garment in shade turns the colour of the sky's
-// shadows round it instead of black. 0 where the sun falls whole or `fill` is 0.
-float3 CharacterSkyFill(float3 sky, float litAmount, float fill)
-{
-    return sky * (fill * (1.0f - saturate(litAmount)));
-}
-
 // The contact shadow of the traveller (docs/DESIGN.md 6.7): how much of the light (0 .. 1) a point of the ground loses
 // near the feet, where the shadow map is too coarse to show the body standing on it. `offset` is the point minus the
 // feet (metres), `ny` the y of its normal, `away` the unit direction on the ground away from the sun or the moon

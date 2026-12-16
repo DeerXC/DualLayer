@@ -104,11 +104,6 @@ struct LightingSettings
     float toonMiddle = 0.46f; ///< 0 .. 1: the part of the sun between the two steps
     float rimCity = 0.35f;    ///< 0 .. 1: the part of the rim the stone of the city has (what keeps its colour has all)
     float occlusionSun = 0.35f; ///< 0 .. 1: how much of the occlusion map of the hand-made town also darkens the sun
-    float characterRim = 0.35f; ///< 0 .. 2: the rim of a character on its side toward the sun (CharacterRim); an amount
-    float characterRimWidth = 0.2f; ///< UNITS: cosine to the eye: how far in from the outline the rim of a character reaches
-    float characterSaturation = 0.6f; ///< 0 .. 1: how much of its own colour a character's texture keeps (CharacterAlbedo); an amount
-    float characterSkyFill = 0.5f;    ///< 0 .. 1: the sky's own colour added where the sun misses a character (CharacterSkyFill)
-    float characterTerminator = 0.12f; ///< UNITS: cosine to the sun: the least width of the edge of a step on a character (0: as the town)
     float contactRadius = 0.35f;   ///< UNITS: metres: the radius of the contact shadow under the traveller's feet (0: none)
     float contactStrength = 0.75f; ///< 0 .. 1: how much of the light it takes at its middle (ContactShade)
     float contactSoftness = 0.6f;  ///< 0.05 .. 1: the part of the radius its edge fades over (1: a gradient from the middle)
@@ -172,8 +167,7 @@ struct StyleConstants
     float misc[4];     ///< x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
     float more[4];     ///< x: the extra fog of the far distance, y: a bright light to grey, zw: reserved
     float toon[4];     ///< x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
-    float art[4];      ///< x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
-    float character[4]; ///< x: the colour a character's texture keeps, y: the sky in its shade, z: the least edge of a step, w: unused
+    float art[4];      ///< x: how much of the occlusion map darkens the sun, yzw: unused
     float contact[4];   ///< x: the strength of the contact shadow, y: its soft edge, z: its stretch, w: the height it fades over
 };
 
@@ -263,11 +257,6 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.toonMiddle = LightingClamp(in.toonMiddle, 0.0f, 1.0f, d.toonMiddle);
     s.rimCity = LightingClamp(in.rimCity, 0.0f, 1.0f, d.rimCity);
     s.occlusionSun = LightingClamp(in.occlusionSun, 0.0f, 1.0f, d.occlusionSun);
-    s.characterRim = LightingClamp(in.characterRim, 0.0f, 2.0f, d.characterRim);
-    s.characterRimWidth = LightingClamp(in.characterRimWidth, 0.01f, 1.0f, d.characterRimWidth);
-    s.characterSaturation = LightingClamp(in.characterSaturation, 0.0f, 1.0f, d.characterSaturation);
-    s.characterSkyFill = LightingClamp(in.characterSkyFill, 0.0f, 1.0f, d.characterSkyFill);
-    s.characterTerminator = LightingClamp(in.characterTerminator, 0.0f, 0.5f, d.characterTerminator);
     s.contactRadius = LightingClamp(in.contactRadius, 0.0f, 2.0f, d.contactRadius);
     s.contactStrength = LightingClamp(in.contactStrength, 0.0f, 1.0f, d.contactStrength);
     s.contactSoftness = LightingClamp(in.contactSoftness, 0.05f, 1.0f, d.contactSoftness); // never 0: smoothstep needs an edge
@@ -346,11 +335,6 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.toonMiddle = c.GetFloat("lighting", "toon_middle", d.toonMiddle);
     s.rimCity = c.GetFloat("lighting", "rim_city", d.rimCity);
     s.occlusionSun = c.GetFloat("lighting", "occlusion_sun", d.occlusionSun);
-    s.characterRim = c.GetFloat("lighting", "character_rim", d.characterRim);
-    s.characterRimWidth = c.GetFloat("lighting", "character_rim_width", d.characterRimWidth);
-    s.characterSaturation = c.GetFloat("lighting", "character_saturation", d.characterSaturation);
-    s.characterSkyFill = c.GetFloat("lighting", "character_sky_fill", d.characterSkyFill);
-    s.characterTerminator = c.GetFloat("lighting", "character_terminator", d.characterTerminator);
     s.contactRadius = c.GetFloat("lighting", "character_contact_radius", d.contactRadius);
     s.contactStrength = c.GetFloat("lighting", "character_contact_strength", d.contactStrength);
     s.contactSoftness = c.GetFloat("lighting", "character_contact_softness", d.contactSoftness);
@@ -418,12 +402,6 @@ inline StyleConstants MakeStyle(const LightingSettings& in, int layer, bool plai
     c.toon[2] = s.toonMiddle;
     c.toon[3] = s.rimCity;
     c.art[0] = s.occlusionSun;
-    c.art[1] = s.characterRim * k; // an amount: the plain view has none, as it has no rim of the town
-    c.art[2] = s.characterRimWidth;
-    // amounts: the plain view shows a character's texture as it is, with no sky fill and the town's edges
-    c.character[0] = 1.0f + (s.characterSaturation - 1.0f) * k;
-    c.character[1] = s.characterSkyFill * k;
-    c.character[2] = s.characterTerminator * k;
     // a shadow, not an amount of the style: the plain view keeps it, as it keeps the shadow of the sun
     c.contact[0] = s.contactStrength;
     c.contact[1] = s.contactSoftness;

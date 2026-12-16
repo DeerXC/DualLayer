@@ -1,7 +1,7 @@
 // hlsl_shim.h - the vector types and the functions of HLSL that shaders/lighting.hlsli uses, written in C++, so that
-// the test (tests/test_lighting.cpp) can include that file and run its functions. Only what lighting.hlsli needs: three
-// floats, the arithmetic of a shader, saturate, step, smoothstep, lerp, frac, dot, length, normalize, pow, max, min,
-// abs, floor, sin, sqrt, atan and exp. Use: include every standard and project header FIRST, then this file, then
+// the test (tests/test_lighting.cpp) can include that file and run its functions. Only what the tested .hlsli files need
+// (lighting, rain, sky, reflect and character): two and three floats, the arithmetic of a shader, saturate, step,
+// smoothstep, lerp, frac, dot, cross, length, normalize, pow, max, min, abs, floor, sin, sqrt, atan and exp. Use: include every standard and project header FIRST, then this file, then
 // shaders/lighting.hlsli, then hlsl_shim_end.h. The names that the C++ library has too (pow, abs, max, min, floor, sin,
 // sqrt and atan: MSVC and GCC declare some of them in the global namespace) are not defined here as functions but as macros
 // for the length of the include of the .hlsli, so that they cannot clash with anything.
@@ -14,6 +14,15 @@ struct float3
     float x = 0.0f, y = 0.0f, z = 0.0f;
     float3() = default;
     float3(float a, float b, float c) : x(a), y(b), z(c)
+    {
+    }
+};
+
+struct float2
+{
+    float x = 0.0f, y = 0.0f;
+    float2() = default;
+    float2(float a, float b) : x(a), y(b)
     {
     }
 };
@@ -54,6 +63,10 @@ inline float step(float edge, float v)
 inline float dot(const float3& a, const float3& b)
 {
     return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+inline float3 cross(const float3& a, const float3& b)
+{
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
 inline float length(const float3& a)
 {
