@@ -16,8 +16,8 @@
 //   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720
 //   5. the drawing: the same subtitle draws the same; a change of face changes the card, and of nothing else; at alpha
 //      0 nothing shows; the gradient darkens downward to kGradientDark, its bands meeting on whole pixels
-//   6. the portraits: rows checked (faults refused with the line); the real list: the six named people with four
-//      faces each, the crowd with none
+//   6. the portraits: rows checked (faults refused with the line; a file only a plain PNG name); the real list: the
+//      six named people with four faces each, the crowd with none
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -309,11 +309,24 @@ void TestPortraits(const dl::talk::Talks& talks)
         "suzu\tangry\t\n",               // no such face
         "suzu\t\t\n",                    // no face
         "suzu\tneutral\t\n",             // a face twice (after the four)
-        "teru\tsmile\tteru_smile.jpg\n", // not a PNG
     };
     for (const char* f : faults)
     {
         CHECK(!p.Parse(four + f, talks, error) && error.find("line 5:") == 0 && p.Cards().empty());
+    }
+    // a card's file: a plain PNG name is taken; anything else is refused at its own row, for its file
+    const auto withFile = [&four](const std::string& file)
+    {
+        std::string rows = four;
+        rows.replace(rows.find("sorrow\t\n"), 8, "sorrow\t" + file + "\n");
+        return rows;
+    };
+    CHECK(p.Parse(withFile("suzu_sorrow.png"), talks, error) &&
+          p.Find("suzu", Face::Sorrow)->file == "suzu_sorrow.png");
+    for (const char* file : {"suzu_sorrow.jpg", ".png", "../suzu.png", "old\\suzu.png", "C:suzu.png"})
+    {
+        CHECK(!p.Parse(withFile(file), talks, error) && error.find("line 4:") == 0 &&
+              error.find("data/portraits/") != std::string::npos);
     }
     // a person with three faces: refused at its first row
     CHECK(!p.Parse(four + "teru\tneutral\t\nteru\tsmile\t\nteru\tsorrow\t\n", talks, error) &&

@@ -108,10 +108,12 @@ class Portraits
             }
         }
         c.file = cells[2];
+        // a plain name with something before ".png": no folder, so the file stays in data/portraits/
         const std::size_t dot = c.file.rfind('.');
-        if (!c.file.empty() && (dot == std::string::npos || c.file.substr(dot) != ".png"))
+        const bool plain = c.file.find_first_of("/\\:") == std::string::npos;
+        if (!c.file.empty() && (!plain || dot == std::string::npos || dot == 0 || c.file.substr(dot) != ".png"))
         {
-            return tsv::Fail(error, number, "a file is a .png under data/portraits/, or empty");
+            return tsv::Fail(error, number, "a file is the name of a .png in data/portraits/, or empty");
         }
         cards.push_back(c);
         return true;
