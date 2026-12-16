@@ -1,8 +1,9 @@
 // CharacterFace.h - a character's face on the CPU (docs/DESIGN.md 6.7): the weights of its VRM 1.0 expressions (the
 // face set by name, the blink that runs by itself, the overrides between them) and the sum of their moves that the GPU
 // adds to the vertices before skinning (VSSkinned, t13).
-// Why the sum on the CPU: one or two expressions show at a time, so summing their moves (a few thousand vertices)
-// costs less than the upload, and the vertex shader reads one float4 per vertex. A list of moves per vertex with the
+// Why the sum on the CPU: one or two expressions show at a time, and summing their moves costs less than the upload
+// that follows: every vertex goes up on a frame whose weights changed (about 24k for player.vrm, 380 KB), none on a
+// still one, and the vertex shader reads one float4 per vertex. A list of moves per vertex with the
 // weights in a cbuffer would upload nothing each frame but needs an offset and a count per vertex and a loop in the
 // shader; it pays when many expressions mix (lip sync on every line), which the game does not do yet.
 // Header-only and with no Windows, so tests/test_face.cpp checks it as it is.
@@ -138,9 +139,11 @@ class CharacterFace
     {
         if (m_expressions == nullptr || !(dt > 0.0f) || m_expressions->size() != m_weights.size())
         {
-            return false; // no model, no time, or a model read again under a face made for the one before
+            return false; // no model, no time, or a model read again with another number of expressions under a
+                          // face made for the one before (the same number is not caught: make the face again)
         }
-        // the face: each expression's weight walks toward its target, all of the way in fadeSeconds
+        // the face: each expression's weight walks toward its target at one whole weight per fadeSeconds, so a
+        // change of 0.4 takes 0.4 of it
         const float step = fadeSeconds > 0.0f ? dt / fadeSeconds : 1.0f;
         for (std::size_t i = 0; i < m_weights.size(); ++i)
         {
@@ -180,7 +183,7 @@ class CharacterFace
     }
 
     BlinkTiming blink;         ///< the blink's shape and rhythm
-    float fadeSeconds = 0.15f; ///< UNITS: seconds for a face to come in whole (or go)
+    float fadeSeconds = 0.15f; ///< UNITS: seconds for a weight to move by 1 (a face from 0 to whole)
 
   private:
     int Find(const std::string& name) const

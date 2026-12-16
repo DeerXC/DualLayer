@@ -152,7 +152,7 @@ void TestSeeds()
 void TestByName()
 {
     const dl::SkinModel model = Model();
-    dl::CharacterFace face(model); // the first blink comes after leastGap, longer than this test's 1.45 seconds
+    dl::CharacterFace face(model); // the blink moves its own weight only: the faces here are not touched by it
     CHECK(face.SetFace("happy"));
     CHECK(face.Face() == kHappy);
     CHECK(!face.SetFace("joyful") && face.Face() == kHappy); // not in the model: refused, the face kept
@@ -211,7 +211,7 @@ void TestRules()
         most = std::max(most, face.Weights()[kBlink]);
     }
     CHECK(most == 0.0f);
-    // blend: sad at 0.75 leaves a quarter of a blink, blocks the mouth and leaves happy alone
+    // blend: sad at 0.75 leaves a quarter of a blink (its block of the mouth is checked with "aa" below)
     dl::SkinModel blended = Model();
     blended.expressions[kSad].overrideBlink = dl::ExpressionOverride::Blend;
     blended.expressions[kSad].overrideMouth = dl::ExpressionOverride::Block;
