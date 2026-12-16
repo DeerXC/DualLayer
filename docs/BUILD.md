@@ -40,6 +40,7 @@ The options of the game, all optional:
 | `--play SCRIPT OUT` | plays the game hidden in fixed steps from a script of keys, resizes and reports (`src/app/Script.h`) and writes each report of the state to OUT: the game check of `tools/check.ps1` |
 | `--player-skin FILE` | makes a cooked character the traveller in place of `[player] skin` |
 | `--skin-test` | stands the skinned test figure beside the start; `--skin-file FILE` stands a cooked character in its place |
+| `--skin-face NAME` | with `--skin-test`: the figure shows the expression NAME (`blink`, `happy` or one of VRoid's own) |
 | `--material-test` | puts a checker cube and a cut-out leaf ahead of the start |
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 
