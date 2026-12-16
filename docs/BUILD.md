@@ -80,7 +80,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
 | F / N | debug: fly / fly without collision (Space and E up, Q down) |
 | Z / X | debug: wireframe / level of detail |
-| F5 | reload `config/default.ini` |
+| F5 | reload `config/default.ini` and compile the shaders again (a shader that does not compile keeps the old one) |
 | F9 | debug: rebuild every GPU object (with `--reset-key` or `[debug] device_reset_key = 1`) |
 
 ## Configuration
