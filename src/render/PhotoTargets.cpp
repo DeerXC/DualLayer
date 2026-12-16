@@ -66,7 +66,11 @@ bool PhotoTargets::Create(ID3D11Device* device, int count)
     const D3D11_TEXTURE2D_DESC depth = Square(kDepthTexture, D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE);
     const D3D11_TEXTURE2D_DESC copy = Square(kPhotoPictureFormat, D3D11_BIND_SHADER_RESOURCE);
     const D3D11_TEXTURE2D_DESC depthCopy = Square(kDepthTexture, D3D11_BIND_SHADER_RESOURCE);
-    const D3D11_TEXTURE2D_DESC kept = Square(kPhotoFormat, drawnBind);
+    // a kept photo has its whole chain of mips (10, to 1 x 1), made after each grade: shown small in the hand or the
+    // album, it is read from the level of its size, where one level would shimmer as it moves
+    D3D11_TEXTURE2D_DESC kept = Square(kPhotoFormat, drawnBind);
+    kept.MipLevels = 0;
+    kept.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
     HRESULT hr = device->CreateTexture2D(&drawn, nullptr, &m_picture);
     if (SUCCEEDED(hr))
     {
@@ -245,6 +249,9 @@ void PhotoTargets::Grade(ID3D11DeviceContext* context, int photo, const PhotoCon
     context->Draw(3, 0);
     ID3D11ShaderResourceView* none = nullptr;
     context->PSSetShaderResources(0, 1, &none);
+    // the photo is no target while its mips are made from it
+    context->OMSetRenderTargets(0, nullptr, nullptr);
+    context->GenerateMips(m_photos[static_cast<std::size_t>(photo)].shaderView.Get());
 }
 
 ID3D11ShaderResourceView* PhotoTargets::Photo(int photo) const
@@ -276,8 +283,8 @@ struct Pixel
     int r, g, b;
 };
 
-/// Photo `photo` read back through a staging copy: the pixels at `points` (x, y pairs).
-bool ReadBack(ID3D11Device* device, ID3D11DeviceContext* context, ID3D11Texture2D* texture,
+/// Photo `photo` read back through a staging copy: the pixels at `points` (x, y pairs) of mip level `mip`.
+bool ReadBack(ID3D11Device* device, ID3D11DeviceContext* context, ID3D11Texture2D* texture, UINT mip,
               const std::vector<std::pair<int, int>>& points, std::vector<Pixel>& out)
 {
     D3D11_TEXTURE2D_DESC d{};
@@ -285,6 +292,7 @@ bool ReadBack(ID3D11Device* device, ID3D11DeviceContext* context, ID3D11Texture2
     d.Usage = D3D11_USAGE_STAGING;
     d.BindFlags = 0;
     d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    d.MiscFlags = 0; // a staging copy makes no mips
     ComPtr<ID3D11Texture2D> staging;
     if (FAILED(device->CreateTexture2D(&d, nullptr, &staging)))
     {
@@ -292,7 +300,7 @@ bool ReadBack(ID3D11Device* device, ID3D11DeviceContext* context, ID3D11Texture2
     }
     context->CopyResource(staging.Get(), texture);
     D3D11_MAPPED_SUBRESOURCE mapped{};
-    if (FAILED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &mapped)))
+    if (FAILED(context->Map(staging.Get(), mip, D3D11_MAP_READ, 0, &mapped)))
     {
         return false;
     }
@@ -303,7 +311,7 @@ bool ReadBack(ID3D11Device* device, ID3D11DeviceContext* context, ID3D11Texture2
         const std::uint8_t* p = base + static_cast<std::size_t>(y) * mapped.RowPitch + static_cast<std::size_t>(x) * 4;
         out.push_back({p[0], p[1], p[2]});
     }
-    context->Unmap(staging.Get(), 0);
+    context->Unmap(staging.Get(), mip);
     return true;
 }
 
@@ -356,8 +364,10 @@ int RunPhotoTest()
     const std::vector<std::pair<int, int>> points = {{mid, mid}, {0, 0}};
     std::vector<Pixel> dark;
     std::vector<Pixel> lit;
-    if (!ReadBack(device.Get(), context.Get(), photos.PhotoTexture(0), points, dark) ||
-        !ReadBack(device.Get(), context.Get(), photos.PhotoTexture(1), points, lit))
+    std::vector<Pixel> smallest; // the last mip, 1 x 1: the mean of the photo
+    if (!ReadBack(device.Get(), context.Get(), photos.PhotoTexture(0), 0, points, dark) ||
+        !ReadBack(device.Get(), context.Get(), photos.PhotoTexture(1), 0, points, lit) ||
+        !ReadBack(device.Get(), context.Get(), photos.PhotoTexture(1), 9, {{0, 0}}, smallest))
     {
         DL_LOG_ERROR("Photo", "photo test: the photos could not be read back");
         return 1;
@@ -377,9 +387,10 @@ int RunPhotoTest()
     check(std::abs(dark[1].g - lift) <= 1, "a black corner prints the same black");
     check(lit[0].r > lit[0].g && lit[0].g > lit[0].b, "a light grey turns warm (red over green over blue)");
     check(lit[1].g < lit[0].g, "a corner is darker than the centre");
-    DL_LOG_INFO("Photo", "photo test: black (%d %d %d), light centre (%d %d %d), corner (%d %d %d): %s", dark[0].r,
-                dark[0].g, dark[0].b, lit[0].r, lit[0].g, lit[0].b, lit[1].r, lit[1].g, lit[1].b,
-                failed == 0 ? "all hold" : "a check failed");
+    check(smallest[0].g > lit[1].g && smallest[0].g < lit[0].g, "the 1 x 1 mip lies between the corner and the centre");
+    DL_LOG_INFO("Photo", "photo test: black (%d %d %d), light centre (%d %d %d), corner (%d %d %d), 1 x 1 mip %d: %s",
+                dark[0].r, dark[0].g, dark[0].b, lit[0].r, lit[0].g, lit[0].b, lit[1].r, lit[1].g, lit[1].b,
+                smallest[0].g, failed == 0 ? "all hold" : "a check failed");
     return failed == 0 ? 0 : 1;
 }
 
