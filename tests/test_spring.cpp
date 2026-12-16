@@ -11,6 +11,9 @@
 //      that starts inside a capsule, where one push out of the ball round its nearest point leaves it inside, is out
 //   5. inertia: when the model moves sideways the tail lags behind it, then comes back under the joint
 //   6. a jump of the model sets the tails at rest instead of a long swing; turns of joints without springs untouched
+//   7. frames: a turned parent and a model turned in the world, the bone still hangs straight down under gravity
+//   8. one chain split in two, the lower listed first, swings as the whole chain does (parents first)
+//   9. at dt 0 a swinging tail stands still; a frame whose pose is not a number is forgotten the frame after
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -285,6 +288,116 @@ void TestInertiaAndJump()
     CHECK(Near(turns[0].m[3][1], 0.1f));
 }
 
+dl::Affine TurnY(float degrees)
+{
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    return dl::RotationAxis(up, degrees * 0.0174532925f);
+}
+
+void TestFrames()
+{
+    // joint 1 turned 45 degrees round Z at rest, so its bone along its own +X points up and out; the model turned 90
+    // degrees round Y and moved: gravity still hangs the bone straight down under the joint, its length kept
+    dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
+    const float z[3] = {0.0f, 0.0f, 1.0f};
+    model.joints[1].localBind = dl::RotationAxis(z, 0.7853982f);
+    model.joints[1].localBind.m[3][1] = 2.0f;
+    const std::vector<dl::Affine> rest = dl::RestGlobals(model);
+    for (std::size_t j = 0; j < rest.size(); ++j)
+    {
+        model.joints[j].inverseBind = dl::Inverse(rest[j]);
+    }
+    for (dl::SkinSpringJoint& sj : model.springs[0].joints)
+    {
+        sj.gravityPower = 1.0f;
+    }
+    dl::Affine world = TurnY(90.0f);
+    world.m[3][0] = 5.0f;
+    world.m[3][2] = 3.0f;
+    dl::SpringBones springs;
+    std::vector<dl::Affine> turns;
+    for (int frame = 0; frame < 600; ++frame)
+    {
+        turns.assign(model.joints.size(), dl::Affine{});
+        springs.Update(model, turns, world, kDt);
+    }
+    float tail[3];
+    float joint[3];
+    TailOf(model, turns, world, 1, tail);
+    JointOf(model, turns, world, 1, joint);
+    CHECK(Near(joint[0], 5.0f) && Near(joint[1], 2.0f) && Near(joint[2], 3.0f));
+    CHECK(Near(Distance(tail, joint), 0.5f, 1.0e-3f));
+    CHECK(Near(tail[0], 5.0f, 0.05f) && Near(tail[2], 3.0f, 0.05f) && tail[1] < 2.0f - 0.45f);
+}
+
+void TestChainOrder()
+{
+    // the same strand twice: one chain over joints 1 and 2, and two chains, joint 2's listed before joint 1's
+    dl::SkinModel whole = Strand(0.5f, 0.0f, 0.0f);
+    for (dl::SkinSpringJoint& sj : whole.springs[0].joints)
+    {
+        sj.gravityPower = 1.0f;
+    }
+    dl::SkinModel split = whole;
+    split.springs.assign(2, whole.springs[0]);
+    split.springs[0].joints.erase(split.springs[0].joints.begin()); // joint 2 only
+    split.springs[1].joints.pop_back();                             // joint 1 only
+    dl::SpringBones one;
+    dl::SpringBones two;
+    std::vector<dl::Affine> turnsOne;
+    std::vector<dl::Affine> turnsTwo;
+    float worst = 0.0f;
+    for (int frame = 0; frame < 120; ++frame)
+    {
+        turnsOne.assign(whole.joints.size(), dl::Affine{});
+        turnsTwo.assign(split.joints.size(), dl::Affine{});
+        one.Update(whole, turnsOne, dl::Affine{}, kDt);
+        two.Update(split, turnsTwo, dl::Affine{}, kDt);
+        float a[3];
+        float b[3];
+        TailOf(whole, turnsOne, dl::Affine{}, 2, a);
+        TailOf(split, turnsTwo, dl::Affine{}, 2, b);
+        worst = std::max(worst, Distance(a, b));
+    }
+    CHECK(worst < 1.0e-4f);
+}
+
+void TestStillAndBroken()
+{
+    dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
+    for (dl::SkinSpringJoint& sj : model.springs[0].joints)
+    {
+        sj.gravityPower = 1.0f;
+        sj.drag = 0.0f; // no loss: a tail in motion would go on moving as long as there are frames
+    }
+    dl::SpringBones springs;
+    std::vector<dl::Affine> turns;
+    for (int frame = 0; frame < 10; ++frame) // falling
+    {
+        turns.assign(model.joints.size(), dl::Affine{});
+        springs.Update(model, turns, dl::Affine{}, kDt);
+    }
+    float before[3];
+    float after[3];
+    TailOf(model, turns, dl::Affine{}, 1, before);
+    for (int frame = 0; frame < 10; ++frame) // time stands still
+    {
+        turns.assign(model.joints.size(), dl::Affine{});
+        springs.Update(model, turns, dl::Affine{}, 0.0f);
+    }
+    TailOf(model, turns, dl::Affine{}, 1, after);
+    CHECK(Distance(before, after) < 1.0e-5f);
+    // a pose not a number for one frame, then whole again: the tails start again at rest
+    turns.assign(model.joints.size(), dl::Affine{});
+    turns[0].m[3][1] = std::nanf("");
+    springs.Update(model, turns, dl::Affine{}, kDt);
+    turns.assign(model.joints.size(), dl::Affine{});
+    springs.Update(model, turns, dl::Affine{}, kDt);
+    TailOf(model, turns, dl::Affine{}, 1, after);
+    // back at rest, out along +X, but for one step of gravity (it had fallen most of its length before)
+    CHECK(std::isfinite(after[0]) && Near(after[0], 0.5f, 0.03f) && Near(after[1], 2.0f, 0.03f));
+}
+
 } // namespace
 
 int main()
@@ -294,6 +407,9 @@ int main()
     TestCollider();
     TestCapsuleSlide();
     TestInertiaAndJump();
+    TestFrames();
+    TestChainOrder();
+    TestStillAndBroken();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
