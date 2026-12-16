@@ -1,15 +1,17 @@
 // SpringBones.h - the spring bones of a character on the CPU (VRM 1.0 VRMC_springBone; docs/DESIGN.md 6.7): hair,
 // a skirt, a tie swing after the body each frame, by the formula of the VRM 1.0 spec, and the turns they give their
 // joints go to the GPU with the animated ones (one joint palette, render/SkinModel.h SkinMatrices).
-// The formula, for each joint of a chain, parents first, in the world (so that walking and turning swing them):
+// The formula, for each joint of a chain, parents first, in the world:
 //   next = tail + (tail - before) (1 - drag)          inertia: the motion of the last frame, less what drag takes
 //        + rest direction * stiffness * dt            back toward where the bone points at rest in its parent
 //        + gravity direction * gravity power * dt     pulled by gravity
 //   next = joint + |next - joint| set to the bone's length; then out of every collider of the chain, to the nearest
 //   point that keeps the length (OutOfBall in SpringBones.cpp)
 // and the joint turns so that its bone points at `next` (the shortest turn from its rest direction).
-// Left out: the spring's centre (VRM's `center`, the space a chain swings in; the world is used), as VRoid's chains
-// hang from the head and the hips, which move with the figure.
+// A chain keeps its tails in the space of its centre joint (VRM's `center`) when it names one: the inertia is the
+// motion seen from that joint, so its own motion swings nothing. VRoid names the figure's root for every chain: hair
+// and a skirt swing with the body's animation and not with walking, where in the world a jog trails a strand of hair
+// about 66 degrees. Gravity still pulls in the world's axes, as the spec says.
 // No Windows: tests/test_spring.cpp checks it as it is.
 #pragma once
 
@@ -44,8 +46,8 @@ class SpringBones
   private:
     struct Tail
     {
-        float now[3] = {0, 0, 0};    ///< world: where the tail is
-        float before[3] = {0, 0, 0}; ///< world: where it was the frame before
+        float now[3] = {0, 0, 0};    ///< where the tail is, in the chain's centre's space (or the world)
+        float before[3] = {0, 0, 0}; ///< where it was the step before, in the same space
     };
     std::vector<Tail> m_tails; ///< one per spring joint, springs and their joints in the model's order
     float m_lastPlace[3] = {0, 0, 0};

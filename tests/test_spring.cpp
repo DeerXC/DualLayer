@@ -15,6 +15,7 @@
 //   7. frames: a turned parent and a model turned in the world, the bone still hangs straight down under gravity
 //   8. one chain split in two, the lower listed first, swings as the whole chain does (parents first)
 //   9. at dt 0 a swinging tail stands still; a frame whose pose is not a number is forgotten the frame after
+//  10. a chain swung in its centre's space (the root): jogging, it hangs as it does standing; in the world it trails
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -320,6 +321,42 @@ void TestInertiaAndJump()
     CHECK(Near(turns[0].m[3][1], 0.1f));
 }
 
+void TestCentre()
+{
+    // a strand whose spring names the root as its centre: jogging at 4.4 m/s along +X, it hangs as it does standing
+    // (the root's motion gives no inertia); the same strand in the world trails behind
+    float trail[2] = {0.0f, 0.0f};
+    for (int centred = 0; centred <= 1; ++centred)
+    {
+        dl::SkinModel model = Strand(0.0f, -0.5f, 0.0f);
+        model.springs[0].centre = centred == 1 ? 0 : -1;
+        for (dl::SkinSpringJoint& sj : model.springs[0].joints)
+        {
+            sj.stiffness = 2.0f;
+            sj.gravityPower = 1.0f;
+        }
+        dl::SpringBones springs;
+        std::vector<dl::Affine> turns;
+        float x = 0.0f;
+        for (int frame = 0; frame < 120; ++frame)
+        {
+            turns.assign(model.joints.size(), dl::Affine{});
+            springs.Update(model, turns, At(x, 0.0f, 0.0f), kDt);
+        }
+        for (int frame = 0; frame < 60; ++frame)
+        {
+            x += 4.4f * kDt;
+            turns.assign(model.joints.size(), dl::Affine{});
+            springs.Update(model, turns, At(x, 0.0f, 0.0f), kDt);
+        }
+        float tail[3];
+        TailOf(model, turns, At(x, 0.0f, 0.0f), 1, tail);
+        trail[centred] = x - tail[0];
+    }
+    CHECK(trail[0] > 0.05f);              // in the world: behind
+    CHECK(std::fabs(trail[1]) < 1.0e-4f); // in the root's space: straight under the joint
+}
+
 dl::Affine TurnY(float degrees)
 {
     const float up[3] = {0.0f, 1.0f, 0.0f};
@@ -440,6 +477,7 @@ int main()
     TestOverlap();
     TestCapsuleSlide();
     TestInertiaAndJump();
+    TestCentre();
     TestFrames();
     TestChainOrder();
     TestStillAndBroken();
