@@ -229,6 +229,45 @@ void TestRules()
     CHECK(eyes.SetFace("sad", 0.8f));
     eyes.Advance(eyes.fadeSeconds * 0.5f); // lookUp at 0.5 of its own, sad at 0.5
     CHECK(Near(eyes.Weights()[kLook], 0.5f * (1.0f - 0.5f)) && Near(eyes.Weights()[kSad], 0.5f));
+    // several overrides of one group add up (VRM 1.0): a blink held shut, sad (blend, 0.6) fading out as angry
+    // (blend, 0.8) fades in; half way sad is at 0.1 and angry at 0.5, so the blink keeps 1 - 0.6 of itself. The
+    // strongest alone would leave 0.5.
+    dl::SkinModel two = Model();
+    dl::SkinExpression angry = Expression("angry", 3, 0.001f);
+    angry.overrideBlink = dl::ExpressionOverride::Blend;
+    two.expressions.push_back(angry);
+    two.expressions[kSad].overrideBlink = dl::ExpressionOverride::Blend;
+    dl::CharacterFace both(two);
+    both.blink.holdSeconds = 1000.0f; // the first blink, once it comes, stays shut
+    both.fadeSeconds = 1.0f;
+    CHECK(both.SetFace("sad", 0.6f));
+    both.Advance(10.0f); // sad whole; the first blink begins
+    CHECK(both.SetFace("angry", 0.8f));
+    both.Advance(0.5f);
+    CHECK(Near(both.Weights()[kSad], 0.1f) && Near(both.Weights()[4], 0.5f));
+    CHECK(Near(both.Weights()[kBlink], 0.4f));
+    // a block among them takes all of it
+    two.expressions[kSad].overrideBlink = dl::ExpressionOverride::Block;
+    dl::CharacterFace blocked(two);
+    blocked.blink.holdSeconds = 1000.0f;
+    blocked.fadeSeconds = 1.0f;
+    CHECK(blocked.SetFace("sad", 0.6f));
+    blocked.Advance(10.0f);
+    CHECK(blocked.SetFace("angry", 0.8f));
+    blocked.Advance(0.5f); // sad (now a block) at 0.1, angry at 0.5
+    CHECK(blocked.Weights()[kBlink] == 0.0f);
+    // a binary expression under any effect is hidden whole: "aa" (binary) shown, sad (blending the mouth) comes in;
+    // aa at 0.75 shows as 1, and sad at 0.25 hides it, with no 0.75 of a mouth
+    dl::SkinModel binary = Model();
+    binary.expressions[kMouth].binary = true;
+    binary.expressions[kSad].overrideMouth = dl::ExpressionOverride::Blend;
+    dl::CharacterFace mouth(binary);
+    CHECK(mouth.SetFace("aa"));
+    mouth.Advance(1.0f);
+    CHECK(mouth.Weights()[kMouth] == 1.0f);
+    CHECK(mouth.SetFace("sad"));
+    mouth.Advance(mouth.fadeSeconds * 0.25f);
+    CHECK(mouth.Weights()[kMouth] == 0.0f && Near(mouth.Weights()[kSad], 0.25f));
     // a wink (blinkLeft, of the blink's own group) moves the lid itself: the blink waits while it shows, then
     // runs again
     dl::SkinModel winking = Model();
