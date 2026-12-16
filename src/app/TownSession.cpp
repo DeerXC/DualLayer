@@ -89,8 +89,8 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_memory.Init(m_town.plan, ReadMapRevealRadius(m_config));
     m_notebook.Open("Q1"); // the pictures of the first frame: the wreck of the Alba outside the sea gate, the dark lighthouse
     m_notebook.Open("Q4");
-    // the first minute (docs/DESIGN.md 10.6): the boatman's line is heard, and the first page writes itself. Heard, it is
-    // read, so the embers never lead to the man who stands beside the body.
+    // the first minute (docs/DESIGN.md 10.6): the line of the first voice (town::kFirstVoice), if the town file has that
+    // mark, is heard and written on its page. Heard, it is read, so the embers never lead to it.
     const int heard = m_things.Hear(town::kFirstVoice);
     if (heard >= 0)
     {
@@ -100,7 +100,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     }
     else
     {
-        DL_LOG_WARN("Main", "the town file has no %s: the first minute is silent", town::kFirstVoice);
+        DL_LOG_INFO("Main", "no first voice in the town file (%s): the first minute is silent", town::kFirstVoice);
     }
     m_player.SetTown(&m_moments);
     m_player.SetSpawn(m_town.spawn);

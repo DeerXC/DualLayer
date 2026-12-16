@@ -427,7 +427,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startLayer == 0); // the past
-    CHECK(t.things.size() == 40); // the boatman of the first minute, the eight of the first question, the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the third question and the fourth
+    CHECK(t.things.size() == 39); // the eight of the first question, the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the third question and the fourth
     struct Want
     {
         const char* name;

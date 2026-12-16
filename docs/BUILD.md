@@ -108,7 +108,7 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
 | E-44 | Big things | in A, E at a big thing; walk to an empty slot, E; E away from a slot | CARRY then PLACE shows, the thing is held in both hands and put on the slot; off a slot NO PLACE FOR IT HERE |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
-| E-49 | First minute | start the game and wait | on the pier the boatman's line shows and the notebook mark appears |
+| E-49 | First minute | start the game and wait | on the pier no line shows (the town file has no first voice); the notebook mark appears |
 | E-50 | Looks | in A look at the crate by the office, the crew list on its desk, the last bollard of the pier; stand at each | a crate of planks and battens, a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
 | E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the names in the crypt (closed: fly with F), the gold wheel, the stone block, the planks and the olive pot carried | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes, planks with grain; a carried big thing keeps its look in hand, in its slot and in B |
 

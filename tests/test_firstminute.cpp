@@ -10,10 +10,9 @@
 //      (nothing of the town in the way)
 //   2. the first frame: the shaft of the lighthouse (inside the frame) and the mast (8 % in from its edge) are inside the picture for the lens of the game ([camera] fov_deg) on the screens
 //      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
-//   3. the help: the game opens in A; for the first 20 s the embers stand upright and calm; the goal is a mark to read that is there from the start (never an act,
-//      never the Alba's log, which comes after the gate); stuck for two minutes the embers lean toward it
-//   4. the first voice: the boatman (scene/Town.h kFirstVoice) is a mark of B beside the start, seen from the eye, on the page of the
-//      lighthouse; heard, he is read without a question begun, so the embers lead elsewhere
+//   3. the help: the game opens in A, with no first voice in the town file (scene/TownTypes.h kFirstVoice); for the first 20 s the
+//      embers stand upright and calm; the goal is a mark to read that is there from the start (never an act, never the Alba's log,
+//      which comes after the gate); stuck for two minutes the embers lean toward it
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -252,7 +251,8 @@ void TestCompass()
     CHECK(t.startLayer == 0); // the game opens in the past
     town::Things things;
     things.Init(t);
-    things.Hear(town::kFirstVoice); // as the game does at the start (app/TownSession.cpp): the boatman is heard, not a goal
+    // as the game does at the start (app/TownSession.cpp): it hears the first voice, a mark the town file does not have
+    CHECK(things.Hear(town::kFirstVoice) == -1 && things.Text().empty());
     town::Guidance g;
     g.Init(t, town::GuidanceSettings{});
     for (int i = 0; i < 60 * 20; ++i) // the first 20 s of standing still: the embers stand upright and calm
@@ -273,45 +273,6 @@ void TestCompass()
     CHECK(stuck.tilt > 0.6f && stuck.sparks > 0.9f);
 }
 
-void TestFirstVoice()
-{
-    const town::TownData& t = Town();
-    static Meshes m;
-    const View v = FirstFrame(m);
-    // the boatman: a mark to read of B, beside the start, seen from the eye, written on the page of the lighthouse
-    int index = -1;
-    for (std::size_t i = 0; i < t.things.size(); ++i)
-    {
-        if (t.things[i].name == town::kFirstVoice && t.things[i].verb == town::Verb::Read)
-        {
-            index = static_cast<int>(i);
-        }
-    }
-    CHECK(index >= 0);
-    if (index < 0)
-    {
-        return;
-    }
-    const town::ThingDef& d = t.things[static_cast<std::size_t>(index)];
-    const float dx = d.handle.x - t.spawn.x;
-    const float dz = d.handle.z - t.spawn.z;
-    CHECK(d.item == "Q4" && !d.text.empty() && std::sqrt(dx * dx + dz * dz) < 4.0f);
-    CHECK(!Blocked(m.island, v.eye, d.handle));
-    // heard at the start: read, its line is the words, and the question the player is on is still none
-    town::Things things;
-    things.Init(t);
-    CHECK(things.Exists(static_cast<std::size_t>(index)));
-    CHECK(things.Hear(town::kFirstVoice) == index && things.IsRead(static_cast<std::size_t>(index)) && things.Text() == d.text &&
-          things.LastRead().empty());
-    CHECK(things.Hear("nobody") == -1 && things.Text().empty());
-    // the embers never lead to him, standing beside the body
-    town::Guidance g;
-    g.Init(t, town::GuidanceSettings{});
-    g.Update(0.016f, t.spawn, things, true);
-    CHECK(g.Goal() >= 0 && g.Goal() != index);
-    std::printf("  the boatman %.1f m from the start\n", static_cast<double>(std::sqrt(dx * dx + dz * dz)));
-}
-
 } // namespace
 
 int main()
@@ -319,7 +280,6 @@ int main()
     TestRays();
     TestFirstFrame();
     TestCompass();
-    TestFirstVoice();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
