@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 
 namespace dl
 {
@@ -44,12 +45,24 @@ inline CharacterLook ReadCharacterLook(const Config& c)
     return s;
 }
 
+/// The toon textures of an MToon material in the order they are bound, t8 .. t12 (KEEP IN SYNC with
+/// shaders/character_pass.hlsli).
+enum ToonSlot : std::size_t
+{
+    kToonShade = 0,    ///< t8, sRGB: times the shade colour
+    kToonNormal,       ///< t9, linear: the normal map
+    kToonEmissive,     ///< t10, sRGB: times the emissive colour (the hair's highlight)
+    kToonMatcap,       ///< t11, sRGB: the matcap
+    kToonOutlineWidth, ///< t12, linear: its G times the outline's width (also read by VSOutline)
+    kToonSlots
+};
+
 /// KEEP IN SYNC: cbuffer Toon in shaders/character_pass.hlsli, field for field (six float4).
 struct ToonConstants
 {
     float shade[4]; ///< rgb: the shade colour (times the shade texture); a: the shading shift
-    float
-        step[4]; ///< x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: the hue kept
+    /// x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: the hue kept
+    float step[4];
     float emissive[4]; ///< rgb: the emissive colour (times its texture), lit as a highlight; a: unused
     float matcap[4];   ///< rgb: the matcap colour (0: no matcap texture); a: the rim's lighting mix
     float rim[4];      ///< rgb: the parametric rim colour; a: its Fresnel power

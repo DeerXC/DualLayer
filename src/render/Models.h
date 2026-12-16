@@ -465,7 +465,7 @@ class Models
         // shaders/character_pass.hlsli (white where it has none). toon false: lit as the town is (PSTextured)
         bool toon = false;
         SkinToon toonValues;
-        std::array<ID3D11ShaderResourceView*, 5> toonTextures{}; // BORROWED as baseColor
+        std::array<ID3D11ShaderResourceView*, kToonSlots> toonTextures{}; // BORROWED as baseColor; by ToonSlot
     };
     std::vector<GpuMaterial> m_materials;
     std::vector<MaterialModel> m_materialModels;
