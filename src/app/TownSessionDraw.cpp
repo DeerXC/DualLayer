@@ -27,14 +27,13 @@ namespace
 
 constexpr float kMapOfferSeconds =
     40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
-constexpr float kMarkerHeight = 16.0f; // UNITS: metres: a marker stands in the world as a column of light this tall
 
 } // namespace
 
 void TownSession::BuildDrawTable(const Frame& frame)
 {
     // what is drawn one by one: the town is in the static batch; here the sea, the things, the ring of a return, the
-    // markers, the guidance and the avatar
+    // guidance and the avatar
     scene::SceneObject* table = m_drawTable.data();
     int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
     const Vec3 cameraAt = m_camera.Position();
@@ -48,23 +47,6 @@ void TownSession::BuildDrawTable(const Frame& frame)
         float groundY = 0.0f;
         const bool found = m_moments.FloorAt(at.x, at.z, at.y + 1.0f, -40.0f, m_gpu.models.CollisionLayer(), groundY);
         m_gpu.models.SetCameraClearance(RainClearance(at.y, found, groundY, m_town.sea)); // over the floor, or the sea
-    }
-    for (int k = 0; k < m_memory.MarkerCount() && drawn < kDrawCapacity; ++k)
-    {
-        const town::MapMarker& mk = m_memory.Marker(k); // a thin column of light, in both moments
-        scene::SceneObject o{};
-        o.shape = scene::ShapeKind::Cube;
-        o.position[0] = mk.x;
-        o.position[1] = mk.y + 0.5f * kMarkerHeight;
-        o.position[2] = mk.z;
-        o.scale[0] = o.scale[2] = 0.18f;
-        o.scale[1] = kMarkerHeight;
-        o.colorSrgb[0] = 0.62f;
-        o.colorSrgb[1] = 0.90f;
-        o.colorSrgb[2] = 1.0f;
-        o.glow = 1.3f;
-        o.layerMask = scene::kLayerBoth;
-        table[drawn++] = o;
     }
     // the hand: a fixed place ahead of the right shoulder, where the beam of H starts and the torch shines from
     const float sy = std::sin(m_avatarYaw);

@@ -1011,7 +1011,7 @@ A lit window means that something was saved (10.7).
 
 One page of map, with no fast travel and no minimap.
 A photo's spot is marked only after the player has entered the photo there once: finding it is the puzzle, and the mark is for coming back.
-The map is a page of the notebook (4), drawn as a printed guide map of the festival with Nagi's pencil marks: the photo spots entered, and the player's own marks (today's `MapMemory` marks, six shapes).
+The map is a page of the notebook (4), drawn as a printed guide map of the festival with Nagi's pencil marks: the photo spots entered, and the player's own marks (today's `MapMarkers`, six shapes).
 No fog: she grew up here and knows the whole island from the start.
 No marker posts in the world.
 The vector drawing, zoom and pan stay.

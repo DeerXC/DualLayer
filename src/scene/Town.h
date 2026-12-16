@@ -2,9 +2,8 @@
 // File:      data/town.dlt, written by `python tools/dlmap.py build` (tools/map/dlt.py describes the format and has a
 //            reader with the rules of Parse): the lights of both moments, the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
-//            kind and their material), the things that change (to push, to take, to give, to read), the
-//            overlooks, the lamps, the plan for the map, and the slots and big things (version 9: what
-//            is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet. A change of the town is made in the map
+//            kind and their material), the things that change (to push, to take, to give, to read), the lamps, the
+//            plan for the map, and the slots and big things (version 9: what is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // Moments:   the island is one: a polygon and an art mesh still carry a moment mask in the file (read and held to 1 .. 3),
 //            and every one of them is baked and made solid; layer 1 (B) is the same island under B's light.
@@ -65,7 +64,6 @@ class TownData
     std::vector<Vec3> vertices;
     std::vector<std::uint32_t> waters; ///< the polygons of kind water (Submerged looks only at these)
     std::vector<ThingDef> things;      ///< the things that change (scene/Things.h)
-    std::vector<Overlook> overlooks;   ///< where the map is revealed far round
     std::vector<Lamp> lamps;           ///< the lamps of the streets and the lights of the harbour
     Plan plan;                         ///< the plan of the island, for the map
     std::vector<SlotDef> slots;        ///< where big things can be put down (scene/Carry.h)

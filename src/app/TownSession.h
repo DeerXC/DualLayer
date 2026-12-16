@@ -1,9 +1,9 @@
 // TownSession.h - the town, walked: one session from the first frame to the close of the window.
 // Frame:    PumpMessages > (lost device: Recover) > (F5: reload the config and the shaders) > (resize) > mouse and keys > the map (M) >
-//           the camera > the body (walk, use, water, fall, return) > the guidance and the map memory > the objects of the frame > render [GPU event "Frame" > "Opaque.Models" > "Overlay"] >
+//           the camera > the body (walk, use, water, fall, return) > the guidance > the objects of the frame > render [GPU event "Frame" > "Opaque.Models" > "Overlay"] >
 //           Present > the title bar
 // Owns:     the solid of the town (scene/TriMesh.h), the walking body, the things that change and their traces,
-//           the guidance, what the player has seen of the map and the markers they left, and the state of the camera
+//           the guidance, the markers left on the map, and the state of the camera
 //           and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc gives it back, a second Esc quits),
@@ -45,7 +45,7 @@
 #include "scene/Carry.h"
 #include "scene/EyeFollow.h"
 #include "scene/Guidance.h"
-#include "scene/MapMemory.h"
+#include "scene/MapMarkers.h"
 #include "scene/Moments.h"
 #include "scene/Notebook.h"
 #include "scene/Player.h"
@@ -178,7 +178,7 @@ class TownSession
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
     town::Traces m_traces;
     town::Guidance m_guidance;
-    town::MapMemory m_memory;
+    town::MapMarkers m_markers;
     town::Notebook m_notebook; ///< what has been found, under the question it belongs to (scene/Notebook.h)
     std::vector<PointLight>
         m_townLamps; ///< the lamps of the town file (for the halos: the renderer keeps its own copy)
@@ -221,11 +221,11 @@ class TownSession
     bool m_mapOpen = false;
     bool m_mapOpened = false;         ///< the player has opened it at least once (the prompt of M goes)
     bool m_mapWasCaptured = false;    ///< the mouse was captured when the map opened: it is again when it closes
-    int m_markerType = 0;             ///< the shape of the next marker (0 .. MapMemory::kMarkerTypes - 1)
+    int m_markerType = 0;             ///< the shape of the next marker (0 .. MapMarkers::kMarkerTypes - 1)
     float m_mapZoom = 1.0f;           ///< 1 = the whole town
     float m_mapPanX = 0.0f;           ///< UNITS: metres: the window's centre east of the plan's centre
     float m_mapPanZ = 0.0f;           ///< UNITS: metres: the window's centre north of the plan's centre
-    MapCache m_mapCache;              ///< the ink and the fog of the map, made again only when they change
+    MapCache m_mapCache;              ///< the ink of the map, made again only when it changes
 
     // ---- the loop
     bool m_collide = true;

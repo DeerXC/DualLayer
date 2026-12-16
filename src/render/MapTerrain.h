@@ -1,6 +1,6 @@
-// MapTerrain.h - the ink and the fog of the map (render/MapView.h): the plan of the island where the player has seen
-// the cells, then the clouds of fog over the rest (BuildTerrain). The part that costs: BuildMap keeps
-// it in a MapCache and makes it again only when what it shows changes.
+// MapTerrain.h - the ink of the map (render/MapView.h): the plan of the whole island, one ink for each class of cell
+// (BuildTerrain). The part that costs: BuildMap keeps it in a MapCache and makes it again only when what it shows
+// changes.
 #pragma once
 
 #include "render/MapPaint.h"
@@ -12,7 +12,7 @@
 
 namespace dl::map_detail
 {
-/// The ink and the fog, in order: the plan where the cells are seen, then the clouds over the rest.
+/// The ink of the plan, a smooth shape for each class of cell.
 inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f)
 {
     const town::Plan& plan = s.town->plan;
@@ -36,77 +36,6 @@ inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f
         return;
     }
     const std::size_t cells = static_cast<std::size_t>(W) * static_cast<std::size_t>(H);
-
-    // ---- the fog field: 1 where nothing is seen, 0 where it is, a soft edge between; the edge is made uneven by
-    // noise, and only the edge (so that the middle of what is seen stays clear)
-    const int R = std::clamp(static_cast<int>(std::lround(kFeatherMetres / plan.cell)), 0, 8);
-    const int PW = W + 2 * R;
-    const int PH = H + 2 * R;
-    const auto unseen = [&](int i, int j) -> double
-    {
-        // beyond the plan the edge cell counts: the fog (or the clear) goes on to the edge of the paper
-        i = std::clamp(i, 0, plan.nx - 1);
-        j = std::clamp(j, 0, plan.nz - 1);
-        return (s.memory != nullptr && s.memory->Seen(i, j)) ? 0.0 : 1.0;
-    };
-    std::vector<float> fog(cells);
-    if (R == 0)
-    {
-        for (int y = 0; y < H; ++y)
-        {
-            for (int x = 0; x < W; ++x)
-            {
-                fog[static_cast<std::size_t>(y) * W + x] = static_cast<float>(unseen(wi0 + x, wj0 + y));
-            }
-        }
-    }
-    else
-    {
-        std::vector<double> sat(static_cast<std::size_t>(PW + 1) * static_cast<std::size_t>(PH + 1), 0.0);
-        for (int b = 0; b < PH; ++b)
-        {
-            double row = 0.0;
-            for (int a = 0; a < PW; ++a)
-            {
-                row += unseen(wi0 - R + a, wj0 - R + b);
-                sat[static_cast<std::size_t>(b + 1) * (PW + 1) + (a + 1)] =
-                    sat[static_cast<std::size_t>(b) * (PW + 1) + (a + 1)] + row;
-            }
-        }
-        const double norm = 1.0 / static_cast<double>((2 * R + 1) * (2 * R + 1));
-        const auto S = [&](int a, int b) { return sat[static_cast<std::size_t>(b) * (PW + 1) + a]; };
-        for (int y = 0; y < H; ++y)
-        {
-            for (int x = 0; x < W; ++x)
-            {
-                const double sum =
-                    S(x + 2 * R + 1, y + 2 * R + 1) - S(x, y + 2 * R + 1) - S(x + 2 * R + 1, y) + S(x, y);
-                fog[static_cast<std::size_t>(y) * W + x] = static_cast<float>(sum * norm);
-            }
-        }
-    }
-    std::vector<float> wisp(cells, 0.0f);
-    for (int y = 0; y < H; ++y)
-    {
-        for (int x = 0; x < W; ++x)
-        {
-            const int i = wi0 + x;
-            const int j = wj0 + y;
-            const float c = static_cast<float>(plan.cell);
-            const float wx =
-                static_cast<float>(i) * c; // noise in metres from the plan's corner: the same at every zoom
-            const float wz = static_cast<float>(j) * c;
-            const float n = 0.6f * ValueNoise(wx / 5.0f, wz / 5.0f, 1u) + 0.4f * ValueNoise(wx / 2.2f, wz / 2.2f, 2u);
-            float& v = fog[static_cast<std::size_t>(y) * W + x];
-            v += 0.25f * n * std::min(1.0f, v * 6.0f);
-            wisp[static_cast<std::size_t>(y) * W + x] =
-                v >= 0.92f
-                    ? (0.7f * ValueNoise(wx / 30.0f, wz / 30.0f, 5u) + 0.3f * ValueNoise(wx / 12.0f, wz / 12.0f, 6u))
-                    : 0.0f;
-        }
-    }
-
-    // ---- the ink of the plan, only where the cells are seen
     const auto floorDiv = [](int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); };
     const int ci0 =
         floorDiv(wi0, lod) * lod; // the coarse grid starts at a multiple of lod, so it does not move with the window
@@ -124,8 +53,7 @@ inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f
         {
             const int i = wi0 + x;
             const int j = wj0 + y;
-            const std::uint8_t code =
-                plan.In(i, j) && fog[static_cast<std::size_t>(y) * W + x] < kVisibleBelow ? plan.At(i, j) : 0;
+            const std::uint8_t code = plan.In(i, j) ? plan.At(i, j) : 0;
             codes[static_cast<std::size_t>(y) * W + x] = code;
             present[code] = true;
         }
@@ -151,33 +79,5 @@ inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f
         FillField(p, grid.data(), CW, CH, ci0, cj0, lod, 0.0f, cls == town::kPlanCliff ? kCliffLevel : kInkLevel,
                   Neutral(cls), corner);
     }
-
-    // ---- the fog: soft layers, thin at the edge and thick inside, then lighter and darker wisps on the thick part
-    const OverlayColor base{0.62f, 0.54f, 0.68f, 1.0f};
-    const OverlayColor pale{0.86f, 0.80f, 0.90f, 1.0f};
-    const OverlayColor deep{0.40f, 0.32f, 0.50f, 1.0f};
-    const float thr[4] = {0.12f, 0.32f, 0.55f, 0.80f};
-    const float alpha[4] = {0.20f, 0.26f, 0.40f, 0.88f};
-    for (int k = 0; k < 4; ++k)
-    {
-        OverlayColor c = base;
-        c.a = alpha[k];
-        FillField(p, fog.data(), W, H, wi0, wj0, 1, 0.0f, thr[k], c, corner);
-    }
-    std::vector<float> mist(cells);
-    for (std::size_t k = 0; k < cells; ++k)
-    {
-        mist[k] = wisp[k] > 0.0f ? wisp[k] : 0.0f;
-    }
-    OverlayColor c = pale;
-    c.a = 0.10f;
-    FillField(p, mist.data(), W, H, wi0, wj0, 1, 0.0f, 0.64f, c, corner);
-    for (std::size_t k = 0; k < cells; ++k)
-    {
-        mist[k] = wisp[k] > 0.0f ? 1.0f - wisp[k] : 0.0f;
-    }
-    c = deep;
-    c.a = 0.07f;
-    FillField(p, mist.data(), W, H, wi0, wj0, 1, 0.0f, 0.66f, c, corner);
 }
 } // namespace dl::map_detail

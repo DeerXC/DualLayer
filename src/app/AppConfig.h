@@ -1,6 +1,5 @@
 // AppConfig.h - what the program reads from config/default.ini outside the renderer: the log level, the camera, the
-// walking body, the guidance and the map. Every value is optional; a missing or nonsensical one falls back
-// (core/Config.h).
+// walking body and the guidance. Every value is optional; a missing or nonsensical one falls back (core/Config.h).
 // Reload:       the same functions run again when F5 is pressed.
 #pragma once
 
@@ -23,8 +22,5 @@ void ApplyPlayerConfig(const Config& config, Player& player);
 /// [guidance]: enabled, lean_degrees, lean_idle_degrees, idle_seconds, sweep_seconds, ghost_after_seconds,
 /// ghost_seconds.
 town::GuidanceSettings ReadGuidanceSettings(const Config& config);
-
-/// [map] reveal_radius: how far round the body the plan is seen (metres).
-float ReadMapRevealRadius(const Config& config);
 
 } // namespace dl

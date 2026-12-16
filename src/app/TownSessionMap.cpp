@@ -144,8 +144,8 @@ void TownSession::ApplyMapOption(const Frame& frame, int option)
         break;
     }
     case kOptMarker:
-        m_markerType = (m_markerType + 1) % town::MapMemory::kMarkerTypes;
-        DL_LOG_INFO("Map", "marker shape %d of %d", m_markerType + 1, town::MapMemory::kMarkerTypes);
+        m_markerType = (m_markerType + 1) % town::MapMarkers::kMarkerTypes;
+        DL_LOG_INFO("Map", "marker shape %d of %d", m_markerType + 1, town::MapMarkers::kMarkerTypes);
         break;
     default:
         break;
@@ -156,14 +156,14 @@ void TownSession::OpenMap()
 {
     m_mapOpen = true;
     m_mapOpened = true;
-    m_mapZoom = 1.0f; // the whole town, under its fog
+    m_mapZoom = 1.0f; // the whole town
     m_mapPanX = 0.0f;
     m_mapPanZ = 0.0f;
     m_mapWasCaptured = m_window.MouseCaptured();
     m_window.SetMouseCaptured(false); // the pointer is free: it marks
     m_window.SetCaptureAllowed(false);
     m_window.SetEscapeQuits(false);
-    DL_LOG_INFO("Map", "opened: %d cells seen, %d markers", m_memory.SeenCount(), m_memory.MarkerCount());
+    DL_LOG_INFO("Map", "opened: %d markers", m_markers.MarkerCount());
 }
 
 void TownSession::CloseMap()
@@ -181,7 +181,7 @@ MapScene TownSession::MakeMapScene(const Frame& frame) const
 {
     MapScene scene;
     scene.town = &m_town;
-    scene.memory = &m_memory;
+    scene.markers = &m_markers;
     scene.zoom = m_mapZoom;
     scene.panX = m_mapPanX;
     scene.panZ = m_mapPanZ;
@@ -211,17 +211,11 @@ void TownSession::PlaceMarker(const Frame& frame)
         x = wx; // where the pointer is on the paper (else where the body is)
         z = wz;
     }
-    float y = m_town.sea;
-    float floorY = 0.0f;
-    if (m_moments.FloorAt(x, z, 120.0f, -40.0f, 0, floorY) || m_moments.FloorAt(x, z, 120.0f, -40.0f, 1, floorY))
-    {
-        y = floorY;
-    }
     const float grab = paper.valid ? kMarkerGrab / paper.Scale() : 3.0f;
-    const bool placed = m_memory.ToggleMarker({x, y, z, m_markerType}, grab);
+    const bool placed = m_markers.ToggleMarker({x, z, m_markerType}, grab);
     DL_LOG_INFO("Map", "marker %s (shape %d) at %.0f %.0f (%d of %d)", placed ? "placed" : "taken away",
-                m_markerType + 1, static_cast<double>(x), static_cast<double>(z), m_memory.MarkerCount(),
-                town::MapMemory::kMaxMarkers);
+                m_markerType + 1, static_cast<double>(x), static_cast<double>(z), m_markers.MarkerCount(),
+                town::MapMarkers::kMaxMarkers);
 }
 
 } // namespace dl

@@ -184,7 +184,7 @@
     <ClInclude Include="src\scene\Flame.h" />
     <ClInclude Include="src\scene\Guidance.h" />
     <ClInclude Include="src\scene\Lamps.h" />
-    <ClInclude Include="src\scene\MapMemory.h" />
+    <ClInclude Include="src\scene\MapMarkers.h" />
     <ClInclude Include="src\scene\Notebook.h" />
     <ClInclude Include="src\scene\Camera.h" />
     <ClInclude Include="src\scene\Player.h" />
