@@ -54,7 +54,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>d3d11.lib;dxgi.lib;d3dcompiler.lib;dxguid.lib;windowscodecs.lib;dwmapi.lib;pdh.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;d3dcompiler.lib;dxguid.lib;windowscodecs.lib;dwmapi.lib;pdh.lib;xaudio2.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
       <Command>xcopy /Y /I /Q "$(ProjectDir)shaders\*.*" "$(OutDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)config\*.*" "$(OutDir)config\" &amp;&amp; if exist "$(ProjectDir)data\town.dlt" xcopy /Y /I /Q "$(ProjectDir)data\*.*" "$(OutDir)data\"</Command>
@@ -85,6 +85,7 @@
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\app\AppConfig.cpp" />
+    <ClCompile Include="src\sound\Sound.cpp" />
     <ClCompile Include="src\app\Gpu.cpp" />
     <ClCompile Include="src\app\TownSession.cpp" />
     <ClCompile Include="src\app\TownSessionDraw.cpp" />
@@ -201,6 +202,10 @@
     <ClInclude Include="src\scene\TriMesh.h" />
     <ClInclude Include="src\scene\SceneData.h" />
     <ClInclude Include="src\scene\Beats.h" />
+    <ClInclude Include="src\sound\Mix.h" />
+    <ClInclude Include="src\sound\Sound.h" />
+    <ClInclude Include="src\sound\SoundList.h" />
+    <ClInclude Include="src\sound\Wav.h" />
     <ClInclude Include="src\scene\Day.h" />
     <ClInclude Include="src\scene\Talk.h" />
     <ClInclude Include="src\scene\Tsv.h" />

@@ -1,0 +1,41 @@
+# The sounds the game needs (docs/DESIGN.md 10.8; sound/SoundList.h names the columns): name, kind, bus, moment, file,
+# what. A file is a 16-bit PCM WAV under data/sounds/ from a free library whose terms allow a game (credit noted where
+# asked; no generated effects, DESIGN 10.8); while the file is empty a test tone plays. tests/test_sound.cpp checks the
+# rows, one ambience for each moment, and that every sound the table of beats plays is here.
+
+# the ambience, one loop a moment, crossfaded
+amb_noon	loop	ambience	noon		voices, gulls, the swell
+amb_evening	loop	ambience	evening		wind, rattling bunting, the swell, voices on the quay
+amb_night	loop	ambience	night		rain on stone and wood, wind, far thunder, breaking waves
+# point sources, heard by distance
+radio_evening	point	music	evening		the harbour office's radio: the warning repeated, and noise
+radio_noise	point	music	night		the radio at night while the aerial is down: noise only
+radio_clear	point	music	night		the radio at night once the aerial is up: the warning, clear (10.6)
+festival_music	point	music	noon		the festival music from the square's loudspeaker
+suzu_song	point	music	*		Suzu's song: a Taisho-era seaside song, sung by synthesis (DESIGN 10.8)
+church_voices	point	music	night		voices in the church at night
+quay_sea	point	ambience	*		the sea against the quay
+# played once
+bell	once	effects	noon		the opening bell, rung once at noon and heard over the island
+waves	once	effects	*		the waves on the black screen before the opening (DESIGN 5.1, beat 0)
+shutter	once	effects	*		the instant camera's shutter
+enter_photo	once	effects	*		stepping into a photo
+back_to_night	once	effects	*		holding Tab back to the night
+viewfinder_match	once	effects	*		the moment leaking in when the viewfinder lines up (3.1)
+page_turn	once	effects	*		a page of the notebook (4)
+pencil	once	effects	*		the pencil on the notebook (4)
+photo_hand	once	effects	*		the photos fanned in the hand (3.11)
+photo_show	once	effects	*		a photo shown (3.11)
+untie	once	effects	*		a rope untied
+tie	once	effects	*		a rope tied
+cart	once	effects	*		the cart pushed
+surge	once	effects	*		the storm surge over the quay (5.1, beat 5)
+stair_collapse	once	effects	*		the stair falling (5.1, beat 6)
+lighthouse_out	once	effects	*		the lighthouse going dark (5.1, beat 7)
+boat_horn	once	effects	*		a fishing boat's horn at sea (5.1, beat 7)
+boat_crash	once	effects	*		the boat striking the rocks (5.1, beat 7)
+thunder	once	effects	night		thunder
+# footsteps: listed for later, not in the core version
+step_stone	step	effects	*		a footstep on stone
+step_wood	step	effects	*		a footstep on wood
+step_wet	step	effects	night		a footstep on wet ground at night

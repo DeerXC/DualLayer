@@ -1,0 +1,301 @@
+// Sound.cpp - the game's sound on XAudio2 (sound/Sound.h; docs/DESIGN.md 10.8).
+// The graph: every source voice sends to one of three submix voices (the buses), and the buses to the mastering voice.
+// A volume set on a bus scales all of its sounds; the master scales all. A source's own volume is its gain of the mix
+// (the crossfade for a loop, the distance for a point).
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <xaudio2.h>
+
+#include "sound/Sound.h"
+
+#include "core/Log.h"
+
+#include <algorithm>
+#include <chrono>
+#include <thread>
+
+namespace dl::sound
+{
+namespace
+{
+
+constexpr int kRate = 48000;     ///< the rate of the buses and of the test tones
+constexpr float kToneGain = 0.25f; ///< a test tone at a quarter of full scale
+
+/// How long a test tone lasts: a sound played once is a short beep, a loop two seconds of a steady tone.
+float ToneSeconds(SoundInfo::Kind kind)
+{
+    return kind == SoundInfo::Kind::Once ? 0.4f : 2.0f;
+}
+
+} // namespace
+
+Sound::~Sound()
+{
+    Stop();
+}
+
+bool Sound::Start(const SoundList& list, const std::string& folder, std::string& error)
+{
+    Stop();
+    // S_OK or S_FALSE: this thread's COM, to be undone in Stop; RPC_E_CHANGED_MODE: COM is set up already in another
+    // mode, which XAudio2 works with too, and is not this class's to undo
+    m_comToUndo = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
+    if (FAILED(XAudio2Create(&m_engine, 0, XAUDIO2_DEFAULT_PROCESSOR)))
+    {
+        error = "XAudio2 could not start";
+        Stop();
+        return false;
+    }
+    if (FAILED(m_engine->CreateMasteringVoice(&m_master)))
+    {
+        error = "no sound device";
+        Stop();
+        return false;
+    }
+    for (IXAudio2SubmixVoice*& bus : m_buses)
+    {
+        if (FAILED(m_engine->CreateSubmixVoice(&bus, 2, kRate)))
+        {
+            error = "a bus could not be made";
+            Stop();
+            return false;
+        }
+    }
+    std::size_t index = 0;
+    for (const SoundInfo& info : list.Sounds())
+    {
+        const std::size_t number = index++;
+        if (info.kind == SoundInfo::Kind::Step)
+        {
+            continue; // the footsteps are listed only (DESIGN 10.8's core version)
+        }
+        auto voice = std::make_unique<Voice>();
+        voice->info = info;
+        if (info.file.empty())
+        {
+            voice->wave.rate = kRate;
+            voice->wave.samples = Tone(ToneFrequency(number), ToneSeconds(info.kind), kRate, kToneGain,
+                                       info.kind != SoundInfo::Kind::Once);
+        }
+        else if (!LoadWav(folder + "/" + info.file, voice->wave, error))
+        {
+            Stop();
+            return false;
+        }
+        WAVEFORMATEX format{};
+        format.wFormatTag = WAVE_FORMAT_PCM;
+        format.nChannels = static_cast<WORD>(voice->wave.channels);
+        format.nSamplesPerSec = static_cast<DWORD>(voice->wave.rate);
+        format.wBitsPerSample = 16;
+        format.nBlockAlign = static_cast<WORD>(format.nChannels * 2);
+        format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
+        XAUDIO2_SEND_DESCRIPTOR send{0, m_buses[static_cast<int>(info.bus)]};
+        const XAUDIO2_VOICE_SENDS sends{1, &send};
+        if (FAILED(m_engine->CreateSourceVoice(&voice->source, &format, 0, XAUDIO2_DEFAULT_FREQ_RATIO, nullptr,
+                                               &sends)))
+        {
+            error = "no voice for the sound " + info.name;
+            Stop();
+            return false;
+        }
+        if (info.kind != SoundInfo::Kind::Once)
+        {
+            voice->source->SetVolume(0.0f); // heard once its moment or its distance says so (Update)
+            Submit(*voice);
+            voice->source->Start(0);
+        }
+        m_voices.push_back(std::move(voice));
+    }
+    SetVolumes(m_volumes);
+    DL_LOG_INFO("Sound", "XAudio2: %zu voices on 3 buses", m_voices.size());
+    return true;
+}
+
+void Sound::Stop()
+{
+    for (const std::unique_ptr<Voice>& v : m_voices)
+    {
+        if (v->source != nullptr)
+        {
+            v->source->DestroyVoice(); // waits until the mixing thread no longer reads the voice's samples
+        }
+    }
+    m_voices.clear();
+    for (IXAudio2SubmixVoice*& bus : m_buses)
+    {
+        if (bus != nullptr)
+        {
+            bus->DestroyVoice();
+            bus = nullptr;
+        }
+    }
+    if (m_master != nullptr)
+    {
+        m_master->DestroyVoice();
+        m_master = nullptr;
+    }
+    if (m_engine != nullptr)
+    {
+        m_engine->Release();
+        m_engine = nullptr;
+    }
+    if (m_comToUndo)
+    {
+        CoUninitialize();
+        m_comToUndo = false;
+    }
+}
+
+void Sound::SetVolumes(const Volumes& volumes)
+{
+    m_volumes = volumes;
+    if (!Running())
+    {
+        return;
+    }
+    m_master->SetVolume(volumes.master);
+    m_buses[static_cast<int>(Bus::Ambience)]->SetVolume(volumes.ambience);
+    m_buses[static_cast<int>(Bus::Music)]->SetVolume(volumes.music);
+    m_buses[static_cast<int>(Bus::Effects)]->SetVolume(volumes.effects);
+}
+
+void Sound::JumpToMoment(day::Moment moment)
+{
+    m_fade.Jump(moment);
+}
+
+void Sound::ShowMoment(day::Moment moment)
+{
+    m_fade.Show(moment);
+}
+
+void Sound::Play(const std::string& name)
+{
+    Voice* v = Find(name);
+    if (v == nullptr || v->info.kind == SoundInfo::Kind::Loop)
+    {
+        return;
+    }
+    v->source->Stop(0);
+    v->source->FlushSourceBuffers();
+    Submit(*v);
+    v->source->Start(0);
+}
+
+void Sound::SetDistance(const std::string& name, float distance, float inner, float outer)
+{
+    Voice* v = Find(name);
+    if (v != nullptr)
+    {
+        v->distanceGain = DistanceGain(distance, inner, outer);
+    }
+}
+
+void Sound::Update(float seconds, float fadeSeconds)
+{
+    m_fade.Advance(seconds, fadeSeconds);
+    for (const std::unique_ptr<Voice>& v : m_voices)
+    {
+        const float moment = v->info.anyMoment ? 1.0f : m_fade.Gain(v->info.moment);
+        if (v->info.kind == SoundInfo::Kind::Loop)
+        {
+            v->source->SetVolume(moment);
+        }
+        else if (v->info.kind == SoundInfo::Kind::Point)
+        {
+            v->source->SetVolume(moment * v->distanceGain);
+        }
+    }
+}
+
+std::uint64_t Sound::SamplesPlayed(const std::string& name) const
+{
+    const Voice* v = Find(name);
+    if (v == nullptr)
+    {
+        return 0;
+    }
+    XAUDIO2_VOICE_STATE state{};
+    v->source->GetState(&state, 0);
+    return state.SamplesPlayed;
+}
+
+Sound::Voice* Sound::Find(const std::string& name) const
+{
+    for (const std::unique_ptr<Voice>& v : m_voices)
+    {
+        if (v->info.name == name)
+        {
+            return v.get();
+        }
+    }
+    return nullptr;
+}
+
+void Sound::Submit(Voice& voice)
+{
+    XAUDIO2_BUFFER buffer{};
+    buffer.AudioBytes = static_cast<UINT32>(voice.wave.samples.size() * sizeof(std::int16_t));
+    buffer.pAudioData = reinterpret_cast<const BYTE*>(voice.wave.samples.data());
+    buffer.Flags = XAUDIO2_END_OF_STREAM;
+    buffer.LoopCount = voice.info.kind == SoundInfo::Kind::Once ? 0 : XAUDIO2_LOOP_INFINITE;
+    voice.source->SubmitSourceBuffer(&buffer);
+}
+
+int RunSoundTest(const Config& config)
+{
+    SoundList list;
+    std::string error;
+    Sound sound;
+    if (!list.Load("data/sounds.tsv", error) || !sound.Start(list, "data/sounds", error))
+    {
+        DL_LOG_ERROR("Sound", "sound test: %s", error.c_str());
+        return 1;
+    }
+    Volumes volumes = ReadVolumes(config);
+    volumes.master = 0.0f; // silent: the graph runs all the same
+    sound.SetVolumes(volumes);
+    sound.JumpToMoment(day::Moment::Noon);
+    std::vector<std::uint64_t> most(list.Sounds().size(), 0);
+    for (const SoundInfo& s : list.Sounds())
+    {
+        sound.Play(s.name);
+        sound.SetDistance(s.name, 0.0f, 1.0f, 2.0f);
+    }
+    // a second in steps of 20 ms; half-way the ambience starts toward the evening. A sound played once counts from 0
+    // again when it ends, so the most it reached is kept
+    for (int step = 0; step < 50; ++step)
+    {
+        if (step == 25)
+        {
+            sound.ShowMoment(day::Moment::Evening);
+        }
+        sound.Update(0.02f, 0.5f);
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        for (std::size_t i = 0; i < most.size(); ++i)
+        {
+            most[i] = std::max(most[i], sound.SamplesPlayed(list.Sounds()[i].name));
+        }
+    }
+    int silent = 0;
+    int voices = 0;
+    for (std::size_t i = 0; i < most.size(); ++i)
+    {
+        if (list.Sounds()[i].kind == SoundInfo::Kind::Step)
+        {
+            continue;
+        }
+        ++voices;
+        if (most[i] == 0)
+        {
+            DL_LOG_ERROR("Sound", "sound test: %s played nothing", list.Sounds()[i].name.c_str());
+            ++silent;
+        }
+    }
+    DL_LOG_INFO("Sound", "sound test: %d of %d voices played (master at 0)", voices - silent, voices);
+    return silent == 0 ? 0 : 1;
+}
+
+} // namespace dl::sound

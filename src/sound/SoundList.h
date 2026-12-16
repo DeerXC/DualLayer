@@ -1,0 +1,171 @@
+// SoundList.h - the sounds the game needs (docs/DESIGN.md 10.8), from data/sounds.tsv: what each is, how it plays,
+// on which bus, in which moment, and the file it is read from once one is chosen (until then a test tone plays).
+// Rows:    six columns split by tabs:
+//            name    the name the game and the table of beats use (letters, digits and _)
+//            kind    loop (a moment's ambience), point (a source heard by distance, looping), once (played once),
+//                    step (a footstep: not in the core version, listed only)
+//            bus     ambience, music or effects (sound/Mix.h)
+//            moment  night, noon or evening when it belongs to one, * when not
+//            file    the WAV under data/sounds/, or empty while none is chosen
+//            what    what it is, in words, for whoever chooses the file
+//          A line that starts with # is a comment. A fault is refused with its line number, and nothing is kept.
+// Plain C++, no Windows: tested without a sound device (tests/test_sound.cpp).
+#pragma once
+
+#include "scene/Day.h"
+#include "scene/Tsv.h"
+#include "sound/Mix.h"
+
+#include <string>
+#include <vector>
+
+namespace dl::sound
+{
+
+/// One row of the list.
+struct SoundInfo
+{
+    enum class Kind
+    {
+        Loop,
+        Point,
+        Once,
+        Step
+    };
+
+    std::string name;
+    Kind kind = Kind::Once;
+    Bus bus = Bus::Effects;
+    bool anyMoment = true;
+    day::Moment moment = day::Moment::Night; ///< when not anyMoment
+    std::string file;                        ///< "" while none is chosen
+    std::string what;
+    int row = 0;
+};
+
+class SoundList
+{
+  public:
+    /// The list from the text of data/sounds.tsv. On a fault: false, `error` names the line, and none are kept.
+    bool Parse(const std::string& table, std::string& error)
+    {
+        std::vector<SoundInfo> sounds;
+        const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+                                     { return AddRow(sounds, cells, number, error); });
+        m_sounds = ok ? sounds : std::vector<SoundInfo>();
+        return ok;
+    }
+
+    bool Load(const char* path, std::string& error)
+    {
+        std::string text;
+        return tsv::ReadFile(path, text, error) && Parse(text, error);
+    }
+
+    /// The sound named `name`; nullptr when there is none.
+    const SoundInfo* Find(const std::string& name) const
+    {
+        for (const SoundInfo& s : m_sounds)
+        {
+            if (s.name == name)
+            {
+                return &s;
+            }
+        }
+        return nullptr;
+    }
+
+    const std::vector<SoundInfo>& Sounds() const
+    {
+        return m_sounds;
+    }
+
+  private:
+    static bool ParseKind(const std::string& text, SoundInfo::Kind& out)
+    {
+        static const struct
+        {
+            const char* word;
+            SoundInfo::Kind kind;
+        } kKinds[] = {{"loop", SoundInfo::Kind::Loop},
+                      {"point", SoundInfo::Kind::Point},
+                      {"once", SoundInfo::Kind::Once},
+                      {"step", SoundInfo::Kind::Step}};
+        for (const auto& k : kKinds)
+        {
+            if (text == k.word)
+            {
+                out = k.kind;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static bool ParseBus(const std::string& text, Bus& out)
+    {
+        if (text == "ambience" || text == "music" || text == "effects")
+        {
+            out = text == "ambience" ? Bus::Ambience : text == "music" ? Bus::Music : Bus::Effects;
+            return true;
+        }
+        return false;
+    }
+
+    static bool AddRow(std::vector<SoundInfo>& sounds, const std::vector<std::string>& cells, int number,
+                       std::string& error)
+    {
+        if (cells.size() != 6)
+        {
+            return tsv::Fail(error, number, "a sound has six columns split by tabs");
+        }
+        SoundInfo s;
+        s.row = number;
+        s.name = cells[0];
+        if (!day::IsName(s.name))
+        {
+            return tsv::Fail(error, number, "a sound's name is letters, digits and _");
+        }
+        for (const SoundInfo& other : sounds)
+        {
+            if (other.name == s.name)
+            {
+                return tsv::Fail(error, number, "the sound " + s.name + " has a row already");
+            }
+        }
+        if (!ParseKind(cells[1], s.kind))
+        {
+            return tsv::Fail(error, number, "a kind is loop, point, once or step");
+        }
+        if (!ParseBus(cells[2], s.bus))
+        {
+            return tsv::Fail(error, number, "a bus is ambience, music or effects");
+        }
+        s.anyMoment = cells[3] == "*";
+        if (!s.anyMoment && !day::MomentOf(cells[3], s.moment))
+        {
+            return tsv::Fail(error, number, "a moment is night, noon, evening or *");
+        }
+        if (s.kind == SoundInfo::Kind::Loop && (s.bus != Bus::Ambience || s.anyMoment))
+        {
+            return tsv::Fail(error, number, "a loop is the ambience of one moment");
+        }
+        s.file = cells[4];
+        const std::size_t dot = s.file.rfind('.');
+        if (!s.file.empty() && (dot == std::string::npos || s.file.substr(dot) != ".wav"))
+        {
+            return tsv::Fail(error, number, "a file is a .wav under data/sounds/, or empty");
+        }
+        s.what = cells[5];
+        if (s.what.empty())
+        {
+            return tsv::Fail(error, number, "what it is stays written, for whoever chooses the file");
+        }
+        sounds.push_back(s);
+        return true;
+    }
+
+    std::vector<SoundInfo> m_sounds;
+};
+
+} // namespace dl::sound
