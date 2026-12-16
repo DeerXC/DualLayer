@@ -5,7 +5,12 @@ the joints come parents first with the node above them folded in; at rest every 
 weights of every vertex are bytes that sum to exactly 255; the mirror of a VRM 1.0 / glTF file is in x and of a VRM 0.x
 file in z, and keeps every triangle clockwise seen from outside (docs/CONVENTIONS.md); a scale is applied to the places
 only; humanoid names name the joints; a VRoid face material is the face, with a sphere on the head; the
-file reads back as written; a file the game cannot take is refused.
+MToon part of a material is read (the schema's defaults for a plain one), BLEND is kept; every tangent is unit, square
+to its normal, along growing u, and its sign puts the bitangent on the texture's up, mirrored uvs or not; an
+expression's moves are its morph targets times their weights, mirrored, on the cooked vertices even when the pieces
+are reordered by material; a spring keeps all but its tail joint, each with the place of the next, its colliders
+flattened from its groups, gravity mirrored; a spring on a node outside the skins (but its tail) or not a chain is
+refused; the look-at's offset is mirrored; the file reads back as written; a file the game cannot take is refused.
 """
 import os
 import pathlib
@@ -81,8 +86,8 @@ class Figure(unittest.TestCase):
     def test_joints_parents_first_with_humanoid_names(self):
         joints = self.cooked["joints"]
         self.assertEqual([j["name"] for j in joints],
-                         ["hips", "spine", "chest", "leftUpperArm", "rightUpperArm", "head"])
-        self.assertEqual([j["parent"] for j in joints], [-1, 0, 1, 2, 2, 2])
+                         ["hips", "spine", "chest", "leftUpperArm", "rightUpperArm", "head", "tail1", "tail2"])
+        self.assertEqual([j["parent"] for j in joints], [-1, 0, 1, 2, 2, 2, 5, 6])
         for k, j in enumerate(joints):
             self.assertLess(j["parent"], k)
 
@@ -135,6 +140,60 @@ class Figure(unittest.TestCase):
         self.assertEqual(parts[-1]["first"] + parts[-1]["count"], len(self.cooked["indices"]))
         self.assertEqual([ext for _, ext in self.images], ["png", "png", "png"])
 
+    def test_toon(self):
+        cloth, flag, face = (m["toon"] for m in self.cooked["materials"])
+        self.assertTrue(cloth["mtoon"] and face["mtoon"])
+        np.testing.assert_allclose(cloth["shade"], [0.62, 0.67, 0.93])
+        self.assertAlmostEqual(cloth["shift"], -0.05)
+        self.assertAlmostEqual(cloth["toony"], 0.95)
+        self.assertEqual((cloth["outline_mode"], cloth["outline_width"]), (1, 0.002))
+        self.assertEqual(face["shade_image"], 2)          # VRoid multiplies the shade by the base colour texture
+        self.assertEqual(face["queue"], -1)
+        self.assertAlmostEqual(face["gi"], 0.9)           # left out: the schema's default
+        # a plain glTF material: no MToon, the schema's defaults
+        self.assertFalse(flag["mtoon"])
+        self.assertEqual((flag["shade"], flag["toony"], flag["rim_power"], flag["shade_image"]),
+                         ([1.0] * 3, 0.9, 5.0, -1))
+
+    def test_tangents(self):
+        t, n = self.cooked["tangents"], self.cooked["normals"]
+        np.testing.assert_allclose(np.linalg.norm(t[:, :3], axis=1), 1.0, atol=1e-6)
+        self.assertLess(np.abs(np.sum(t[:, :3] * n, axis=1)).max(), 1e-6)
+        self.assertTrue(np.all(np.abs(t[:, 3]) == 1.0))
+
+    def test_expressions(self):
+        by_name = {e["name"]: e for e in self.cooked["expressions"]}
+        self.assertEqual(list(by_name), ["surprised", "nose"])        # presets first, then the custom ones
+        surprised, nose = by_name["surprised"], by_name["nose"]
+        self.assertEqual(len(surprised["moves"]), 4)                  # the tip of the nose: one corner of 4 facets
+        for vertex, delta in surprised["moves"]:
+            np.testing.assert_allclose(delta, [0, 0, 0.02], atol=1e-7)   # 4 cm at weight 0.5; z is not mirrored
+            self.assertGreater(self.cooked["positions"][vertex][2], figure.HEAD_RADIUS)    # the tip is out front
+        self.assertEqual([v for v, _ in nose["moves"]], [v for v, _ in surprised["moves"]])
+        self.assertEqual((surprised["binary"], nose["binary"]), (False, True))
+        self.assertEqual(nose["overrides"], [cook.OVERRIDES["block"], 0, 0])
+
+    def test_spring_and_colliders(self):
+        (spring,) = self.cooked["springs"]
+        names = [j["name"] for j in self.cooked["joints"]]
+        self.assertEqual([names[r["joint"]] for r in spring["joints"]], ["tail1", "tail2"])   # tail_end is no record
+        self.assertEqual(names[spring["centre"]], "hips")
+        for r in spring["joints"]:
+            np.testing.assert_allclose(r["tail"], [0, 0.2, 0], atol=1e-6)    # the next joint 0.2 m along its +Y
+        np.testing.assert_allclose(spring["joints"][0]["gravity_dir"], [-0.6, -0.8, 0], atol=1e-6)   # mirrored x
+        self.assertEqual(spring["colliders"], [0, 1])          # groups [head], [back, head] flattened, once each
+        sphere, capsule = self.cooked["colliders"]
+        self.assertEqual((names[sphere["joint"]], sphere["shape"], sphere["radius"]), ("head", cook.SPHERE, 0.15))
+        self.assertEqual((names[capsule["joint"]], capsule["shape"]), ("chest", cook.CAPSULE))
+        np.testing.assert_allclose(capsule["offset"], [-0.01, 0.1, -0.1], atol=1e-7)
+        np.testing.assert_allclose(capsule["tail"], [-0.01, 0.4, -0.1], atol=1e-7)
+
+    def test_look(self):
+        look = self.cooked["look"]
+        self.assertEqual(look["type"], cook.LOOK_BONE)
+        np.testing.assert_allclose(look["offset"], [-0.01, 0.06, 0.02], atol=1e-7)
+        self.assertEqual(look["maps"], [[90, 8], [90, 12], [90, 10], [60, 10]])
+
     def test_face_sphere_on_the_head(self):
         joint, centre = self.cooked["face_joint"], self.cooked["face_centre"]
         self.assertEqual(self.cooked["joints"][joint]["name"], "head")
@@ -159,6 +218,31 @@ class Figure(unittest.TestCase):
             for a, b in zip(back["joints"], cooked["joints"]):
                 self.assertEqual((a["parent"], a["name"]), (b["parent"], b["name"]))
                 np.testing.assert_allclose(a["local"], b["local"], atol=1e-6)
+            np.testing.assert_allclose(back["tangents"], cooked["tangents"], atol=1e-6)
+            face = back["materials"][2]["toon"]
+            self.assertTrue(face["mtoon"] and face["shade_texture"].endswith("/f_2.png"))
+            np.testing.assert_allclose(face["shade"], [0.93, 0.62, 0.71], atol=1e-6)
+            self.assertEqual((face["queue"], back["materials"][0]["toon"]["outline_mode"]), (-1, 1))
+            self.assertEqual([(e["name"], e["binary"], e["overrides"], [v for v, _ in e["moves"]])
+                              for e in back["expressions"]],
+                             [(e["name"], e["binary"], e["overrides"], [v for v, _ in e["moves"]])
+                              for e in cooked["expressions"]])
+            np.testing.assert_allclose(back["expressions"][0]["moves"][0][1], [0, 0, 0.02], atol=1e-7)
+            (spring,), (expected,) = back["springs"], cooked["springs"]
+            self.assertEqual((spring["name"], spring["centre"], spring["colliders"]),
+                             (expected["name"], expected["centre"], expected["colliders"]))
+            for a, b in zip(spring["joints"], expected["joints"]):
+                self.assertEqual(a["joint"], b["joint"])
+                for key in ("tail", "gravity_dir"):
+                    np.testing.assert_allclose(a[key], b[key], atol=1e-6)
+                for key in ("hit_radius", "stiffness", "gravity_power", "drag"):
+                    self.assertAlmostEqual(a[key], b[key], places=6)
+            for a, b in zip(back["colliders"], cooked["colliders"]):
+                self.assertEqual((a["joint"], a["shape"]), (b["joint"], b["shape"]))
+                np.testing.assert_allclose(a["offset"] + a["tail"] + [a["radius"]],
+                                           b["offset"] + b["tail"] + [b["radius"]], atol=1e-6)
+            self.assertEqual(back["look"]["type"], cooked["look"]["type"])
+            np.testing.assert_allclose(back["look"]["offset"], cooked["look"]["offset"], atol=1e-7)
 
 
 class Shading(unittest.TestCase):
@@ -214,6 +298,50 @@ class Files(unittest.TestCase):
         with self.assertRaises(cook.CookError):
             cook.cook(tiny_tall(self.folder.name), scale=0.01)
 
+    def test_blend_is_kept(self):
+        def blend(js):
+            js["materials"][1]["alphaMode"] = "BLEND"
+        cooked, _ = cook.cook(figure_file(self.folder.name, blend))
+        self.assertEqual(cooked["materials"][1]["alpha"], cook.BLEND)
+
+    def test_spring_on_a_node_outside_the_skins(self):
+        def outside(js):        # the chain starts at tail_end, which no skin holds, and swings a node below it
+            js["nodes"].append({"name": "beyond", "translation": [0, 0.1, 0]})
+            js["nodes"][9]["children"] = [len(js["nodes"]) - 1]
+            js["extensions"]["VRMC_springBone"]["springs"][0]["joints"] = [{"node": 9}, {"node": len(js["nodes"]) - 1}]
+        with self.assertRaises(cook.CookError):
+            cook.cook(figure_file(self.folder.name, outside))
+
+    def test_spring_not_a_chain(self):
+        def skip(js):           # tail1 straight to tail_end, past tail2
+            js["extensions"]["VRMC_springBone"]["springs"][0]["joints"] = [{"node": 7}, {"node": 9}]
+        with self.assertRaises(cook.CookError):
+            cook.cook(figure_file(self.folder.name, skip))
+
+    def test_expression_on_pieces_reordered(self):
+        # two primitives on one vertex array; the second has the lower material, so it is cooked first: the move of
+        # source vertex 5 must land on the cooked vertex that sits where vertex 5 was
+        path = two_on_one(self.folder.name)
+        js, binary = glb.read(path)
+        w = glb.Writer()
+        w.js, w.blob = js, bytearray(binary)
+        delta = np.zeros((7, 3), np.float32)
+        delta[5] = (0.1, 0.0, 0.0)
+        target = {"POSITION": w.array(delta, "VEC3", glb.FLOAT)}
+        first, second = js["meshes"][0]["primitives"]
+        first["material"], second["material"] = 1, 0
+        first["targets"] = second["targets"] = [target]
+        js["materials"] = [{"name": "a"}, {"name": "b"}]
+        js["extensions"] = {"VRMC_vrm": {"expressions": {"preset": {"happy": {
+            "morphTargetBinds": [{"node": 1, "index": 0, "weight": 1.0}]}}}}}
+        w.save(path)
+        cooked, _ = cook.cook(path)
+        (move,) = cooked["expressions"][0]["moves"]
+        vertex, d = move
+        np.testing.assert_allclose(cooked["positions"][vertex], [-2, 1.5, 0.5], atol=1e-6)   # vertex 5, x mirrored
+        np.testing.assert_allclose(d, [-0.1, 0, 0], atol=1e-7)
+        self.assertLess(vertex, 3, "the second primitive comes first: its material is the lower")
+
     def test_shared_vertices_cooked_once(self):
         cooked, _ = cook.cook(two_on_one(self.folder.name))
         self.assertEqual(len(cooked["positions"]), 6)                # 7 shared, 6 used; not 7 per primitive
@@ -250,6 +378,35 @@ def two_on_one(folder):
         {"attributes": attrs, "indices": w.array(np.array([[3], [4], [5]]), "SCALAR", glb.UINT)}]
     w.save(path)
     return path
+
+
+class Tangents(unittest.TestCase):
+    """A unit square in the plane z = 0 facing +z, its uvs as an image laid on it: u to the right (+x), v down (-y),
+    so the texture's up is +y."""
+    POS = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], float)
+    NRM = np.tile([0.0, 0.0, 1.0], (4, 1))
+    TRIS = np.array([0, 2, 1, 0, 3, 2])
+
+    def bitangent(self, t):
+        return np.cross(self.NRM, t[:, :3]) * t[:, 3:4]
+
+    def test_along_u_with_up_on_the_texture(self):
+        uv = np.column_stack([self.POS[:, 0], 1 - self.POS[:, 1]])
+        t = cook.tangents(self.POS, self.NRM, uv, self.TRIS)
+        np.testing.assert_allclose(t[:, :3], np.tile([1.0, 0, 0], (4, 1)), atol=1e-9)
+        np.testing.assert_allclose(self.bitangent(t), np.tile([0, 1.0, 0], (4, 1)), atol=1e-9)
+
+    def test_mirrored_uvs_turn_the_sign(self):
+        uv = np.column_stack([1 - self.POS[:, 0], 1 - self.POS[:, 1]])      # u runs to the left
+        t = cook.tangents(self.POS, self.NRM, uv, self.TRIS)
+        np.testing.assert_allclose(t[:, :3], np.tile([-1.0, 0, 0], (4, 1)), atol=1e-9)
+        self.assertTrue(np.all(t[:, 3] == -1.0))
+        np.testing.assert_allclose(self.bitangent(t), np.tile([0, 1.0, 0], (4, 1)), atol=1e-9)
+
+    def test_no_uvs_still_square_to_the_normal(self):
+        t = cook.tangents(self.POS, self.NRM, np.zeros((4, 2)), self.TRIS)
+        np.testing.assert_allclose(np.linalg.norm(t[:, :3], axis=1), 1.0, atol=1e-9)
+        np.testing.assert_allclose(t[:, :3] @ [0, 0, 1.0], 0.0, atol=1e-9)
 
 
 class Weights(unittest.TestCase):

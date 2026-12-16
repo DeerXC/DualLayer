@@ -22,17 +22,20 @@
 namespace dl
 {
 
-/// A vertex of a skinned model: TexturedVertex and the four joints that move it with their weights. Read straight
-/// from the file. 40 bytes; the input layout reads joints as R8G8B8A8_UINT and weights as R8G8B8A8_UNORM (0 .. 1).
+/// A vertex of a skinned model: TexturedVertex with its tangent, and the four joints that move it with their weights.
+/// Read straight from the file. 56 bytes; the input layout reads joints as R8G8B8A8_UINT and weights as
+/// R8G8B8A8_UNORM (0 .. 1).
 struct SkinnedVertex
 {
     float position[3];
     float normal[3];
+    float tangent[4];        ///< xyz: the unit direction of growing u, square to the normal; w +1 or -1: the
+                             ///< bitangent, toward the texture's up, is cross(normal, xyz) * w (the cooker's Tangents)
     float uv[2];
     std::uint8_t joints[4];  ///< indices into the joint palette
     std::uint8_t weights[4]; ///< / 255; they sum to exactly 255 (the cooker makes sure)
 };
-static_assert(sizeof(SkinnedVertex) == 40, "SkinnedVertex is the cooker's 40-byte vertex (tools/skin/cook.py)");
+static_assert(sizeof(SkinnedVertex) == 56, "SkinnedVertex is the cooker's 56-byte vertex (tools/skin/cook.py)");
 
 /// The joints of the palette: the size of cbuffer Joints in shaders/models.hlsl and the cooker's MAX_JOINTS. VRoid
 /// figures have about 50 to 150; 256 keep the joint index a byte.
@@ -81,19 +84,140 @@ struct SkinFace
     float centre[3] = {0, 0, 0};     ///< model space at rest
 };
 
+/// The MToon part of a material (VRM 1.0 VRMC_materials_mtoon, as VRoid exports it; tools/skin/cook.py File): what
+/// the character shader needs besides the base colour of Material. Textures are paths from the project root; empty:
+/// none (white, a flat normal). Colours are linear.
+struct SkinToon
+{
+    bool mtoon = false;              ///< false: a plain glTF material; the fields keep the schema's defaults
+    bool blend = false;              ///< the file blends it (glTF BLEND); Material cuts it out at its cutoff for now
+    std::string shadeTexture;        ///< sRGB, times shadeColour: the colour where the light does not reach
+    float shadeColour[3] = {1, 1, 1};
+    float shadingShift = 0.0f;       ///< added to N.L before the step: moves the line between light and shade
+    float shadingToony = 0.9f;       ///< 0 .. 1: how hard that line is (1: a cut)
+    float giEqualization = 0.9f;     ///< 0 .. 1: how much the sky's light is made the same in every direction
+    std::string normalTexture;       ///< linear, in tangent space (+Y the texture's up)
+    float normalScale = 1.0f;        ///< multiplies the normal map's x and y
+    std::string emissiveTexture;     ///< sRGB, times emissive (VRoid paints the hair's highlight here)
+    float emissive[3] = {0, 0, 0};
+    std::string matcapTexture;       ///< sRGB, looked up by the normal seen from the eye
+    float matcap[3] = {1, 1, 1};
+    float rimColour[3] = {0, 0, 0};  ///< the parametric rim: (1 - N.V + rimLift) ^ rimFresnelPower times this
+    float rimFresnelPower = 5.0f;
+    float rimLift = 0.0f;
+    float rimLightingMix = 1.0f;     ///< 0: the rim as it is; 1: the rim times the light that falls there
+    std::string outlineWidthTexture; ///< linear, its G: a multiplier of the outline's width (the game draws its own)
+    int outlineWidthMode = 0;        ///< the file's: 0 none, 1 world (metres), 2 screen (a share of the height)
+    float outlineWidth = 0.0f;
+    float outlineColour[3] = {0, 0, 0};
+    float outlineLightingMix = 1.0f;
+    int renderQueueOffset = 0;       ///< -9 .. 9: among the blended materials, a lower one is drawn first
+};
+
+/// How an expression treats the blink, the look-at or the mouth expressions while it shows (VRM 1.0): not at all, it
+/// holds them at 0, or it weakens them by its own weight.
+enum class ExpressionOverride
+{
+    None,
+    Block,
+    Blend,
+};
+
+/// One vertex an expression moves: where to, at weight 1, in model space at rest.
+struct SkinMove
+{
+    std::uint32_t vertex = 0;
+    float delta[3] = {0, 0, 0};
+};
+
+/// An expression of VRM 1.0 (a preset such as "blink" or "aa", or a custom one): the sum of the morph targets it binds,
+/// each times its weight, as the vertices they move.
+struct SkinExpression
+{
+    std::string name;
+    bool binary = false;             ///< its weight is 0 or 1 (over 0.5 is 1)
+    ExpressionOverride overrideBlink = ExpressionOverride::None;
+    ExpressionOverride overrideLookAt = ExpressionOverride::None;
+    ExpressionOverride overrideMouth = ExpressionOverride::None;
+    std::vector<SkinMove> moves;
+};
+
+/// A joint of a spring (VRM 1.0 VRMC_springBone): it swings so that its bone, from it to `tail`, follows inertia,
+/// stiffness and gravity. A chain's last node is only the tail of the one before it and has no record.
+struct SkinSpringJoint
+{
+    int joint = 0;
+    float tail[3] = {0, 0, 0};       ///< the next node of the chain in this joint's space at rest: the bone
+    float hitRadius = 0.0f;          ///< metres: the tail is a sphere this big against the colliders
+    float stiffness = 1.0f;          ///< metres a second (for a bone of 1 m): how fast it returns to its rest
+    float gravityPower = 0.0f;       ///< metres a second
+    float gravityDir[3] = {0, -1, 0}; ///< model space, unit
+    float drag = 0.5f;               ///< 0 .. 1: how much of last frame's motion is lost
+};
+
+/// A shape a spring's tail is kept out of: a sphere round `offset`, or a capsule from `offset` to `tail`, both in the
+/// joint's space.
+struct SkinCollider
+{
+    int joint = 0;
+    bool capsule = false;
+    float offset[3] = {0, 0, 0};
+    float tail[3] = {0, 0, 0};
+    float radius = 0.0f;
+};
+
+struct SkinSpring
+{
+    std::string name;
+    int centre = -1;                 ///< the joint whose space it swings in; -1: the world
+    std::vector<SkinSpringJoint> joints; ///< parent to child
+    std::vector<int> colliders;      ///< indices into SkinModel::colliders
+};
+
+enum class LookAtType
+{
+    None,
+    Bone,       ///< the eye joints (leftEye, rightEye) turn
+    Expression, ///< the expressions lookUp, lookDown, lookLeft and lookRight show
+};
+
+/// How far the eyes turn for an angle to the target (VRM 1.0 range map): the angle in degrees, clamped to inputMax,
+/// scaled to 0 .. outputScale.
+struct SkinRangeMap
+{
+    float inputMax = 90.0f;
+    float outputScale = 10.0f;
+};
+
+/// The look-at of VRM 1.0: where the eyes look from, and how far they turn each way.
+struct SkinLookAt
+{
+    LookAtType type = LookAtType::None;
+    float offset[3] = {0, 0, 0};     ///< from the head joint, in its space at rest
+    SkinRangeMap horizontalInner;    ///< an eye turning toward the nose
+    SkinRangeMap horizontalOuter;    ///< an eye turning away from it
+    SkinRangeMap verticalDown;
+    SkinRangeMap verticalUp;
+};
+
 struct SkinModel
 {
     std::vector<SkinJoint> joints;
     SkinFace face;
     std::vector<Material> materials; ///< glTF's fields, as render/Material.h
+    std::vector<SkinToon> toons;     ///< the MToon part of each material, in the same order
     std::vector<SkinPart> parts;
     std::vector<SkinnedVertex> vertices;
     std::vector<std::uint32_t> indices;
+    std::vector<SkinExpression> expressions;
+    std::vector<SkinSpring> springs;
+    std::vector<SkinCollider> colliders;
+    SkinLookAt lookAt;
 };
 
 /// The .dls file at `path` into `out`. False, with `error` saying why, when it cannot be read, is not a skin file of
-/// version 2, has more than kMaxJoints joints, a joint before its parent, a part or index out of range or bytes left
-/// over; `out` is then unchanged.
+/// version 3, has more than kMaxJoints joints, a joint before its parent, a part, index, move, spring joint or collider
+/// out of range, a spring that is not a chain of parent and child, or bytes left over; `out` is then unchanged.
 bool ReadSkinModel(const std::string& path, SkinModel& out, std::string& error);
 
 /// The same from bytes already in memory (the tests build files in memory).

@@ -1,15 +1,29 @@
 #!/usr/bin/env python3
-"""cook.py - cooks a skinned character (.vrm or .glb) into the game's own file (.dls) and its colour textures.
+"""cook.py - cooks a skinned character (.vrm or .glb) into the game's own file (.dls) and its textures.
 
 Why:    the game reads no glTF (decided 2026-12-09, engine step 3): everything a glTF reader would do at load time is
         done here once, in Python, where it is easy to test. The game then reads a few flat arrays.
 Use:    python tools/skin/cook.py <character.vrm|.glb> <out.dls> [--scale S]
         writes out.dls and one texture per embedded image beside it (<stem>_<n>.png or .jpg); the file names the
         textures by their path from the project root, the folder the game runs in.
-Reads:  every skinned mesh: POSITION, NORMAL, TEXCOORD_0, JOINTS_0, WEIGHTS_0, the indices, its material; every skin:
-        its joints and inverse bind matrices; the nodes above the joints; the materials (base colour texture and
-        factor, alpha mode and cutoff, two sides); the embedded images. Morph targets, MToon and spring bones are not
-        read (later steps). VRM 0.x and 1.0 humanoid bone names, when present, name the joints.
+Reads:  every skinned mesh: POSITION, NORMAL, TEXCOORD_0, JOINTS_0, WEIGHTS_0, the indices, its material and its morph
+        targets; every skin: its joints and inverse bind matrices; the nodes above the joints; the materials (base
+        colour texture and factor, alpha mode and cutoff, two sides, normal map, emission) with their MToon part
+        (VRM 1.0 VRMC_materials_mtoon: shade colour, shading shift and toony, GI equalization, matcap, rim, outline,
+        render queue); the embedded images; and of VRM 1.0 the expressions (VRMC_vrm expressions), the look-at
+        (VRMC_vrm lookAt) and the spring bones with their colliders (VRMC_springBone). VRM 0.x and 1.0 humanoid bone
+        names, when present, name the joints. Not read, with a line saying so when a file has them: MToon's shading
+        shift and rim multiply textures and its UV animation (VRoid writes none), the material colour and texture
+        transform binds of an expression (VRoid writes none), the normals moved by a morph target (VRoid's move none;
+        the face is lit by its sphere anyway), VRM 0.x's own blend shapes and springs (the game takes VRM 1.0).
+Tangents: a normal map needs the direction of the texture's u and v on the surface at every vertex. glTF files from
+        VRoid carry none, so they are computed here by Lengyel's method: for each triangle the edges e1, e2 and their
+        changes of uv (du1, dv1), (du2, dv2) give dP/du = (e1 dv2 - e2 dv1) / (du1 dv2 - du2 dv1) and dP/dv = (e2 du1 -
+        e1 du2) / (same); every vertex sums those of its triangles; the sum is made square to the normal (Gram-Schmidt:
+        t - n (n.t), then unit length). The fourth number w (+1 or -1) says on which side the texture's up lies: the
+        game finds the bitangent as cross(n, t) * w, which must point to the image's up (glTF's normal maps: +Y up,
+        and v grows downward, so up is -dP/dv). A mirrored UV island gets the other sign. Worked out after the mirror
+        below, in the game's own space, so the shader's cross product needs no correction.
 Shading: every material is drawn with the character light of the game (PSCharacter, docs/ARCHITECTURE.md Skinned
         characters); a material named as VRoid names the face and the eyes (a word of its name that starts with "Face"
         or "Eye": F00_000_00_FaceMouth_00_FACE, EyeIris, Face_00_SKIN) is the face, lit with the normals of a sphere.
@@ -20,21 +34,52 @@ Space:  glTF is right-handed, +Y up, counter-clockwise front, metres; the game i
         (docs/CONVENTIONS.md). One mirror turns one into the other: a VRM 1.0 or plain glTF figure faces +Z, as the
         game's forward, so x is mirrored; a VRM 0.x figure faces -Z, so z is mirrored (a mirror of x and a half turn
         round Y). A mirror turns the order of a triangle's corners round, so the second and third are swapped to keep
-        clockwise in front. A point is mirrored as C p, a matrix as C A C (C is its own inverse).
+        clockwise in front. A point is mirrored as C p, a matrix as C A C (C is its own inverse); a point said in a
+        joint's own space (a collider's offset, a spring's tail, the look-at's offset) is mirrored as C p too, since
+        the joint's matrix becomes C A C. --scale multiplies every length: places, morph moves, radii, and the
+        springs' stiffness and gravity, which are lengths per second.
 Matrices in the file: row vectors, as DirectXMath (p' = p A), 4 rows of 3: the x, y and z axes and the place.
 
-File (.dls, little-endian, version 2):
+File (.dls, little-endian, version 3):
     header   char magic[4] "DLSK", u32 version, u32 joints, materials, parts, vertices, indices,
              i32 faceJoint (-1: no face material), f32 faceCentre[3] (model space at rest: the centre of the face's
-             sphere, moved by the skinning matrix of faceJoint)
+             sphere, moved by the skinning matrix of faceJoint),
+             u32 expressions, moves, springs, springJoints, colliders, springColliders              68 bytes
+    look     u32 type (0 none, 1 bone: the eyes turn, 2 expression: lookUp .. lookRight), f32 offset[3] (from the
+             head joint, in its space at rest), f32 map[4][2]: horizontal inner, horizontal outer, vertical down,
+             vertical up, each (input max, output scale) in degrees                                   48 bytes
     joint    i32 parent (-1: a root; always before its children), char name[32], f32 localBind[12], f32 inverseBind[12]
              localBind: the joint in its parent at rest (the nodes between them folded in); inverseBind: model space
-             to the joint's space at rest (glTF's inverse bind matrix)
-    material char texture[96] (from the project root; empty: white), f32 factor[4], u32 alpha (0 opaque, 1 cutout),
-             f32 cutoff, u32 doubleSided, u32 shading (1 character, 2 face; 0, the town's light, is never written)
+             to the joint's space at rest (glTF's inverse bind matrix)                                132 bytes
+    material char texture[96] (from the project root; empty: white), f32 factor[4], u32 alpha (0 opaque, 1 cutout,
+             2 blend), f32 cutoff, u32 doubleSided, u32 shading (1 character, 2 face; 0, the town's light, is never
+             written), then its MToon part:
+             u32 mtoon (1: the material has VRMC_materials_mtoon; 0: a plain glTF one, the fields below at the
+             schema's defaults),
+             char shadeTexture[96], f32 shadeColour[3], f32 shadingShift, f32 shadingToony, f32 giEqualization,
+             char normalTexture[96] (empty: flat), f32 normalScale,
+             char emissiveTexture[96], f32 emissive[3],
+             char matcapTexture[96], f32 matcap[3],
+             f32 rimColour[3], f32 rimFresnelPower, f32 rimLift, f32 rimLightingMix,
+             char outlineWidthTexture[96], u32 outlineWidthMode (0 none, 1 world, 2 screen), f32 outlineWidth,
+             f32 outlineColour[3], f32 outlineLightingMix,
+             i32 renderQueueOffset                                                                    716 bytes
     part     u32 material, u32 firstIndex, u32 indexCount         one draw each, in the order of the materials
-    vertex   f32 position[3], normal[3], uv[2], u8 joints[4], u8 weights[4] (sum exactly 255)    40 bytes
+    vertex   f32 position[3], normal[3], tangent[4] (xyz unit, w = +1 or -1), uv[2], u8 joints[4],
+             u8 weights[4] (sum exactly 255)                                                           56 bytes
     index    u32
+    expression char name[32] (the VRM preset's name, as "blink", or the custom one's), u32 firstMove, u32 moveCount,
+             u32 binary, u32 overrideBlink, overrideLookAt, overrideMouth (0 none, 1 block, 2 blend)    56 bytes
+    move     u32 vertex, f32 delta[3] (model space at rest: where the expression at weight 1 moves the vertex; the
+             morph targets it binds, each times its weight, summed)                                    16 bytes
+    spring   char name[32], i32 centre (the joint whose space the spring swings in; -1: the world),
+             u32 firstJoint, u32 jointCount, u32 firstCollider, u32 colliderCount                      52 bytes
+    spring joint u32 joint, f32 tail[3] (the next joint of the chain in this joint's space at rest: the bone it
+             swings), f32 hitRadius, f32 stiffness, f32 gravityPower, f32 gravityDir[3] (model space), f32 drag
+             (VRM's last joint of a chain is only the tail of the one before: it has no record)        44 bytes
+    collider u32 joint, u32 shape (0 sphere, 1 capsule), f32 offset[3], f32 tail[3] (a capsule's other end), f32
+             radius (offset and tail in the joint's space)                                             36 bytes
+    spring collider u32 collider       the colliders of each spring, its collider groups flattened     4 bytes
 The game's reader is src/render/SkinModel.cpp; its numbers of joints (256) and of name and path bytes are the same.
 
 Plain Python 3 and NumPy.
@@ -51,13 +96,29 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import glb  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
-MAGIC, VERSION = b"DLSK", 2
+MAGIC, VERSION = b"DLSK", 3
 MAX_JOINTS = 256                  # src/render/SkinModel.h kMaxJoints: the joint palette of the vertex shader
 NAME_BYTES, TEXTURE_BYTES = 32, 96
 HEIGHT_RANGE = (0.2, 3.0)         # metres; a figure outside it was exported in another unit (--scale)
-OPAQUE, CUTOUT = 0, 1
+OPAQUE, CUTOUT, BLEND = 0, 1, 2
 TOWN, CHARACTER, FACE = 0, 1, 2   # src/render/Material.h Shading
-HEADER = "<4s6Ii3f"              # 44 bytes
+HEADER = "<4s6Ii3f6I"             # 68 bytes
+LOOK = "<I3f8f"                   # 48 bytes
+LOOK_NONE, LOOK_BONE, LOOK_EXPRESSION = 0, 1, 2
+OUTLINE_MODES = {"none": 0, "worldCoordinates": 1, "screenCoordinates": 2}
+OVERRIDES = {"none": 0, "block": 1, "blend": 2}
+SPHERE, CAPSULE = 0, 1
+MOVE_THRESHOLD = 1e-6             # metres: a morph move smaller than this is no move (VRoid's targets hold zeros)
+# The MToon schema's defaults (VRMC_materials_mtoon.schema.json), for a key a file leaves out and for a plain glTF
+# material. The schema's shade colour is white; its README says black: the schema is what a reader follows.
+TOON_DEFAULTS = {"shadeColorFactor": [1.0, 1.0, 1.0], "shadingShiftFactor": 0.0, "shadingToonyFactor": 0.9,
+                 "giEqualizationFactor": 0.9, "matcapFactor": [1.0, 1.0, 1.0], "parametricRimColorFactor": [0.0] * 3,
+                 "parametricRimFresnelPowerFactor": 5.0, "parametricRimLiftFactor": 0.0, "rimLightingMixFactor": 1.0,
+                 "outlineWidthMode": "none", "outlineWidthFactor": 0.0, "outlineColorFactor": [0.0] * 3,
+                 "outlineLightingMixFactor": 1.0, "renderQueueOffsetNumber": 0}
+# the look-at's range maps in the file's order, and VRM's default when a map is left out
+LOOK_MAPS = ("rangeMapHorizontalInner", "rangeMapHorizontalOuter", "rangeMapVerticalDown", "rangeMapVerticalUp")
+LOOK_MAP_DEFAULT = {"inputMaxValue": 90.0, "outputScale": 10.0}
 
 
 class CookError(Exception):
@@ -153,6 +214,37 @@ def quantize_weights(weights):
     return q.astype(np.uint8)
 
 
+# ---- tangents
+
+def tangents(positions, normals, uvs, indices):
+    """The tangent of every vertex (n, 4): xyz the unit direction of growing u, square to the normal; w +1 or -1 so that
+    cross(normal, xyz) * w points to the texture's up (-v). Lengyel's method (module docstring, Tangents)."""
+    tri = np.asarray(indices).reshape(-1, 3)
+    e1 = positions[tri[:, 1]] - positions[tri[:, 0]]
+    e2 = positions[tri[:, 2]] - positions[tri[:, 0]]
+    d1 = uvs[tri[:, 1]] - uvs[tri[:, 0]]
+    d2 = uvs[tri[:, 2]] - uvs[tri[:, 0]]
+    det = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]
+    usable = np.abs(det) > 1e-12                          # a triangle whose uvs have no area says nothing
+    r = np.where(usable, 1.0 / np.where(usable, det, 1.0), 0.0)[:, None]
+    du = (e1 * d2[:, 1:2] - e2 * d1[:, 1:2]) * r          # dP/du
+    dv = (e2 * d1[:, 0:1] - e1 * d2[:, 0:1]) * r          # dP/dv
+    t = np.zeros_like(positions)
+    b = np.zeros_like(positions)
+    for corner in range(3):
+        np.add.at(t, tri[:, corner], du)
+        np.add.at(b, tri[:, corner], dv)
+    t -= normals * np.sum(normals * t, axis=1, keepdims=True)         # Gram-Schmidt: square to the normal
+    length = np.linalg.norm(t, axis=1, keepdims=True)
+    # a vertex without usable uvs still needs a tangent: any direction square to its normal
+    helper = np.where(np.abs(normals[:, 0:1]) < 0.9, [[1.0, 0.0, 0.0]], [[0.0, 1.0, 0.0]])
+    fallback = np.cross(normals, helper)
+    fallback /= np.maximum(np.linalg.norm(fallback, axis=1, keepdims=True), 1e-12)
+    t = np.where(length > 1e-9, t / np.maximum(length, 1e-12), fallback)
+    w = np.where(np.sum(np.cross(normals, t) * -b, axis=1) < 0.0, -1.0, 1.0)
+    return np.hstack([t, w[:, None]])
+
+
 # ---- the cook
 
 def cook(path, scale=1.0):
@@ -238,17 +330,19 @@ def cook(path, scale=1.0):
                    else np.arange(len(pos)).reshape(-1, 3))
             # VRoid primitives share one vertex array per mesh: keep only the vertices this primitive's
             # indices use, and number them again from 0 (searchsorted finds each index in the sorted list).
-            used = np.unique(idx)
-            idx = np.searchsorted(used, idx)
+            kept = np.unique(idx)
+            idx = np.searchsorted(kept, idx)
             pieces.setdefault(prim.get("material", -1), []).append(
-                (pos[used], nrm[used], uv[used], remap[jnt[used]], wgt[used], idx))
+                {"node": i, "prim": prim, "kept": kept, "arrays": (pos[kept], nrm[kept], uv[kept], remap[jnt[kept]],
+                                                                   wgt[kept], idx)})
 
-    out_mats, parts = [], []
+    out_mats, parts, placed = [], [], []
     positions, normals, uvs, joint_ids, weights, indices = [], [], [], [], [], []
     base = first = 0
     for material in sorted(pieces):
         start = first
-        for pos, nrm, uv, jnt, wgt, idx in pieces[material]:
+        for piece in pieces[material]:
+            pos, nrm, uv, jnt, wgt, idx = piece["arrays"]
             positions.append((pos * scale) @ c[:3, :3].T)
             n = nrm @ c[:3, :3].T
             normals.append(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12))
@@ -256,6 +350,7 @@ def cook(path, scale=1.0):
             joint_ids.append(jnt)
             weights.append(wgt)
             indices.append(idx[:, [0, 2, 1]] + base)     # the mirror turns the corners round
+            placed.append({"node": piece["node"], "prim": piece["prim"], "kept": piece["kept"], "first": base})
             base += len(pos)
             first += idx.size
         parts.append({"material": len(out_mats), "first": start, "count": first - start})
@@ -268,10 +363,17 @@ def cook(path, scale=1.0):
               "positions": np.concatenate(positions), "normals": np.concatenate(normals),
               "uvs": np.concatenate(uvs), "joint_ids": j.astype(np.uint8), "weights": w,
               "indices": np.concatenate(indices).reshape(-1).astype(np.uint32)}
+    cooked["tangents"] = tangents(cooked["positions"], cooked["normals"], cooked["uvs"], cooked["indices"])
     height = np.ptp(cooked["positions"][:, 1])
     if not HEIGHT_RANGE[0] <= height <= HEIGHT_RANGE[1]:
         raise CookError("the figure is %.3f m tall; give --scale to make it %g .. %g m" % (height, *HEIGHT_RANGE))
     cooked["face_joint"], cooked["face_centre"] = face_sphere(cooked)
+    vrm = js.get("extensions", {}).get("VRMC_vrm", {})
+    cooked["expressions"] = read_expressions(js, binary, vrm, placed, c, scale)
+    cooked["look"] = read_look(vrm, c, scale)
+    cooked["springs"], cooked["colliders"] = read_springs(js, slot, globals_, c, scale)
+    if "VRM" in js.get("extensions", {}):
+        print("cook: a VRM 0.x file: its blend shapes, look-at and springs are not read (export VRM 1.0)")
     check_bind(cooked)
     return cooked, read_images(js, binary)
 
@@ -305,21 +407,71 @@ def scaled(m, scale):
     return out
 
 
+# ---- the materials
+
+def texture_image(js, ref, material, what):
+    """The image a texture reference of `material` shows, or -1 without one. Only the first set of uvs, and no
+    texture transform but the one that changes nothing (VRoid writes that one on every texture)."""
+    if ref is None:
+        return -1
+    if ref.get("texCoord", 0) != 0:
+        raise CookError("material %s: a %s texture on a second set of coordinates" % (material, what))
+    move = ref.get("extensions", {}).get("KHR_texture_transform")
+    if move is not None and (list(move.get("offset", [0, 0])) != [0, 0] or list(move.get("scale", [1, 1])) != [1, 1]
+                             or move.get("rotation", 0) != 0):
+        print("cook: material %s: the %s texture is moved on its uvs; the game draws it unmoved" % (material, what))
+    return js["textures"][ref["index"]]["source"]
+
+
 def read_material(mat, js):
+    name = mat.get("name")
     pbr = mat.get("pbrMetallicRoughness", {})
-    tex = pbr.get("baseColorTexture")
-    image = -1
-    if tex is not None:
-        if tex.get("texCoord", 0) != 0:
-            raise CookError("material %s: a texture on a second set of coordinates" % mat.get("name"))
-        image = js["textures"][tex["index"]]["source"]
     mode = mat.get("alphaMode", "OPAQUE")
     if mode == "BLEND":
-        print("cook: material %s blends; the game cuts it out at 0.5 instead" % mat.get("name"))
-    return {"image": image, "factor": [float(v) for v in pbr.get("baseColorFactor", (1, 1, 1, 1))],
-            "alpha": OPAQUE if mode == "OPAQUE" else CUTOUT,
-            "cutoff": float(mat.get("alphaCutoff", 0.5)), "double": bool(mat.get("doubleSided", False)),
-            "shading": FACE if is_face(mat.get("name")) else CHARACTER}
+        print("cook: material %s blends; the game cuts it out at its cutoff for now" % name)
+    out = {"image": texture_image(js, pbr.get("baseColorTexture"), name, "base colour"),
+           "factor": [float(v) for v in pbr.get("baseColorFactor", (1, 1, 1, 1))],
+           "alpha": {"OPAQUE": OPAQUE, "MASK": CUTOUT, "BLEND": BLEND}[mode],
+           "cutoff": float(mat.get("alphaCutoff", 0.5)), "double": bool(mat.get("doubleSided", False)),
+           "shading": FACE if is_face(name) else CHARACTER}
+    out["toon"] = read_toon(mat, js)
+    return out
+
+
+def read_toon(mat, js):
+    """The MToon part of a material (module docstring, File): VRMC_materials_mtoon's fields, the schema's default for
+    each one left out, and glTF's normal map and emission, which MToon uses as they are. The images as indices (-1:
+    none)."""
+    name = mat.get("name")
+    ext = mat.get("extensions", {}).get("VRMC_materials_mtoon")
+    t = dict(TOON_DEFAULTS)
+    t.update(ext or {})
+    for key, what in (("shadingShiftTexture", "shading shift"), ("rimMultiplyTexture", "rim multiply"),
+                      ("uvAnimationMaskTexture", "UV animation mask")):
+        if key in t:
+            print("cook: material %s has a %s texture; the game does not read it" % (name, what))
+    if any(t.get(k, 0) != 0 for k in ("uvAnimationScrollXSpeedFactor", "uvAnimationScrollYSpeedFactor",
+                                      "uvAnimationRotationSpeedFactor")):
+        print("cook: material %s scrolls its uvs; the game draws them still" % name)
+    normal = mat.get("normalTexture")
+    return {"mtoon": ext is not None,
+            "shade_image": texture_image(js, t.get("shadeMultiplyTexture"), name, "shade"),
+            "shade": [float(v) for v in t["shadeColorFactor"]],
+            "shift": float(t["shadingShiftFactor"]), "toony": float(t["shadingToonyFactor"]),
+            "gi": float(t["giEqualizationFactor"]),
+            "normal_image": texture_image(js, normal, name, "normal"),
+            "normal_scale": float(normal.get("scale", 1.0)) if normal else 1.0,
+            "emissive_image": texture_image(js, mat.get("emissiveTexture"), name, "emissive"),
+            "emissive": [float(v) for v in mat.get("emissiveFactor", (0, 0, 0))],
+            "matcap_image": texture_image(js, t.get("matcapTexture"), name, "matcap"),
+            "matcap": [float(v) for v in t["matcapFactor"]],
+            "rim": [float(v) for v in t["parametricRimColorFactor"]],
+            "rim_power": float(t["parametricRimFresnelPowerFactor"]), "rim_lift": float(t["parametricRimLiftFactor"]),
+            "rim_mix": float(t["rimLightingMixFactor"]),
+            "outline_image": texture_image(js, t.get("outlineWidthMultiplyTexture"), name, "outline width"),
+            "outline_mode": OUTLINE_MODES[t["outlineWidthMode"]], "outline_width": float(t["outlineWidthFactor"]),
+            "outline": [float(v) for v in t["outlineColorFactor"]], "outline_mix": float(t["outlineLightingMixFactor"]),
+            "queue": int(t["renderQueueOffsetNumber"])}
 
 
 def read_images(js, binary):
@@ -333,6 +485,113 @@ def read_images(js, binary):
             raise CookError("an image of type %s" % mime)
         out.append((glb.view_bytes(js, binary, img["bufferView"]), ext))
     return out
+
+
+# ---- expressions, look-at, springs (VRM 1.0)
+
+def read_expressions(js, binary, vrm, placed, c, scale):
+    """Every expression of VRMC_vrm (presets first, then the custom ones) with its moves: for each cooked vertex, the
+    sum of the morph targets the expression binds, each times its weight, mirrored and scaled; vertices that do not
+    move are left out. `placed`: where each cooked piece came from (its mesh node, primitive and source vertices) and
+    where its vertices start in the cooked arrays."""
+    found = vrm.get("expressions", {})
+    listed = list(found.get("preset", {}).items()) + list(found.get("custom", {}).items())
+    out = []
+    for name, e in listed:
+        if e.get("materialColorBinds") or e.get("textureTransformBinds"):
+            print("cook: expression %s changes materials; the game reads only its morph targets" % name)
+        moves = {}
+        for bind in e.get("morphTargetBinds", []):
+            for piece in placed:
+                if piece["node"] != bind["node"]:
+                    continue
+                target = piece["prim"].get("targets", [])[bind["index"]]
+                delta = glb.accessor(js, binary, target["POSITION"]).astype(np.float64)[piece["kept"]]
+                if "NORMAL" in target and np.abs(glb.accessor(js, binary, target["NORMAL"])).max() > MOVE_THRESHOLD:
+                    print("cook: expression %s turns normals; the game keeps the normals at rest" % name)
+                delta = (delta * scale * float(bind.get("weight", 1.0))) @ c[:3, :3].T
+                for k in np.nonzero(np.abs(delta).max(axis=1) > 0.0)[0]:
+                    vertex = piece["first"] + int(k)
+                    moves[vertex] = moves.get(vertex, np.zeros(3)) + delta[k]
+        kept = sorted(v for v, d in moves.items() if np.abs(d).max() > MOVE_THRESHOLD)
+        out.append({"name": name, "binary": bool(e.get("isBinary", False)),
+                    "overrides": [OVERRIDES[e.get(k, "none")] for k in ("overrideBlink", "overrideLookAt",
+                                                                       "overrideMouth")],
+                    "moves": [(v, [float(x) for x in moves[v]]) for v in kept]})
+    return out
+
+
+def read_look(vrm, c, scale):
+    """VRMC_vrm lookAt: its type, its offset from the head (mirrored and scaled) and its four range maps."""
+    look = vrm.get("lookAt")
+    if look is None:
+        return {"type": LOOK_NONE, "offset": [0.0, 0.0, 0.0], "maps": [[90.0, 10.0]] * 4}
+    kind = {"bone": LOOK_BONE, "expression": LOOK_EXPRESSION}[look.get("type", "bone")]
+    offset = (np.array(look.get("offsetFromHeadBone", (0, 0, 0)), np.float64) * scale) @ c[:3, :3].T
+    maps = []
+    for key in LOOK_MAPS:
+        m = dict(LOOK_MAP_DEFAULT)
+        m.update(look.get(key, {}))
+        maps.append([float(m["inputMaxValue"]), float(m["outputScale"])])
+    return {"type": kind, "offset": [float(v) for v in offset], "maps": maps}
+
+
+def read_springs(js, slot, globals_, c, scale):
+    """VRMC_springBone: the springs (each a chain of joints, parent to child, whose last is only the tail of the one
+    before it) and the colliders (in their joint's space), all mirrored and scaled. A spring or collider on a node that
+    is not a joint of a skin is refused, except a chain's tail, which needs only its place."""
+    ext = js.get("extensions", {}).get("VRMC_springBone")
+    if ext is None:
+        return [], []
+    nodes = js["nodes"]
+    parents = node_parents(js)
+
+    def joint_of(node, what):
+        if node not in slot:
+            raise CookError("%s on node %s, which is not a joint of a skin" % (what, nodes[node].get("name", node)))
+        return slot[node]
+
+    if "VRMC_springBone_extended_collider" in js.get("extensionsUsed", []):
+        print("cook: extended colliders are not read; their plain shapes are")
+    colliders = []
+    for k, col in enumerate(ext.get("colliders", [])):
+        shape = col["shape"]
+        kind, form = (SPHERE, shape["sphere"]) if "sphere" in shape else (CAPSULE, shape["capsule"])
+        offset = c[:3, :3] @ np.array(form.get("offset", (0, 0, 0)), np.float64) * scale
+        tail = c[:3, :3] @ np.array(form.get("tail", form.get("offset", (0, 0, 0))), np.float64) * scale
+        colliders.append({"joint": joint_of(col["node"], "collider %d" % k), "shape": kind,
+                          "offset": [float(v) for v in offset], "tail": [float(v) for v in tail],
+                          "radius": float(form.get("radius", 0.0)) * scale})
+    groups = ext.get("colliderGroups", [])
+    springs = []
+    for k, spring in enumerate(ext.get("springs", [])):
+        name = spring.get("name", "spring%d" % k)
+        chain = spring["joints"]
+        if len(chain) < 2:
+            print("cook: spring %s has fewer than two joints; it cannot swing and is left out" % name)
+            continue
+        for a, b in zip(chain, chain[1:]):
+            if parents[b["node"]] != a["node"]:
+                raise CookError("spring %s: its joints are not a chain of parent and child" % name)
+        records = []
+        for a, b in zip(chain, chain[1:]):      # the last joint is only the tail of the one before it
+            tail = (np.linalg.inv(globals_[a["node"]]) @ globals_[b["node"]])[:3, 3] * scale
+            gravity = c[:3, :3] @ np.array(a.get("gravityDir", (0, -1, 0)), np.float64)
+            records.append({"joint": joint_of(a["node"], "spring %s" % name),
+                            "tail": [float(v) for v in c[:3, :3] @ tail],
+                            "hit_radius": float(a.get("hitRadius", 0.0)) * scale,
+                            "stiffness": float(a.get("stiffness", 1.0)) * scale,
+                            "gravity_power": float(a.get("gravityPower", 0.0)) * scale,
+                            "gravity_dir": [float(v) for v in gravity], "drag": float(a.get("dragForce", 0.5))})
+        touching = []
+        for g in spring.get("colliderGroups", []):
+            for col in groups[g]["colliders"]:
+                if col not in touching:
+                    touching.append(col)
+        centre = spring.get("center")
+        springs.append({"name": name, "centre": joint_of(centre, "spring %s's centre" % name) if centre is not None
+                        else -1, "joints": records, "colliders": touching})
+    return springs, colliders
 
 
 # ---- the maths the game does, for the checks
@@ -370,36 +629,125 @@ def fixed(text, size):
     return data + b"\0" * (size - len(data))
 
 
+VERTEX = np.dtype([("p", "<f4", 3), ("n", "<f4", 3), ("t", "<f4", 4), ("uv", "<f4", 2), ("j", "u1", 4),
+                   ("w", "u1", 4)])
+
+
+def write_toon(t, path_of):
+    """The MToon part of a material as bytes; path_of(image) is the path written for an image (empty for -1)."""
+    data = struct.pack("<I", int(t["mtoon"]))
+    data += fixed(path_of(t["shade_image"]), TEXTURE_BYTES) + struct.pack("<6f", *t["shade"], t["shift"], t["toony"],
+                                                                         t["gi"])
+    data += fixed(path_of(t["normal_image"]), TEXTURE_BYTES) + struct.pack("<f", t["normal_scale"])
+    data += fixed(path_of(t["emissive_image"]), TEXTURE_BYTES) + struct.pack("<3f", *t["emissive"])
+    data += fixed(path_of(t["matcap_image"]), TEXTURE_BYTES) + struct.pack("<3f", *t["matcap"])
+    data += struct.pack("<6f", *t["rim"], t["rim_power"], t["rim_lift"], t["rim_mix"])
+    data += fixed(path_of(t["outline_image"]), TEXTURE_BYTES) + struct.pack(
+        "<If3ffi", t["outline_mode"], t["outline_width"], *t["outline"], t["outline_mix"], t["queue"])
+    return data
+
+
+TOON_BYTES = 4 + (TEXTURE_BYTES + 24) + (TEXTURE_BYTES + 4) + 2 * (TEXTURE_BYTES + 12) + 24 + (TEXTURE_BYTES + 28)
+MATERIAL_BYTES = TEXTURE_BYTES + 32 + TOON_BYTES                    # 716
+
+
 def write_dls(cooked, out, texture_paths):
     """texture_paths[i]: the path written for image i (from the project root)."""
     mats, parts, joints = cooked["materials"], cooked["parts"], cooked["joints"]
+    expressions, springs, colliders = cooked["expressions"], cooked["springs"], cooked["colliders"]
     v = len(cooked["positions"])
+    moves = sum(len(e["moves"]) for e in expressions)
+    spring_joints = sum(len(s["joints"]) for s in springs)
+    spring_colliders = sum(len(s["colliders"]) for s in springs)
     data = bytearray(struct.pack(HEADER, MAGIC, VERSION, len(joints), len(mats), len(parts), v,
-                                 len(cooked["indices"]), cooked["face_joint"], *cooked["face_centre"]))
+                                 len(cooked["indices"]), cooked["face_joint"], *cooked["face_centre"],
+                                 len(expressions), moves, len(springs), spring_joints, len(colliders),
+                                 spring_colliders))
+    look = cooked["look"]
+    data += struct.pack(LOOK, look["type"], *look["offset"], *[x for m in look["maps"] for x in m])
     for jt in joints:
         data += struct.pack("<i", jt["parent"]) + fixed(jt["name"], NAME_BYTES)
         data += jt["local"].astype("<f4").tobytes() + jt["inverse"].astype("<f4").tobytes()
+
+    def path_of(image):
+        return texture_paths[image] if image >= 0 else ""
+
     for m in mats:
-        texture = texture_paths[m["image"]] if m["image"] >= 0 else ""
-        data += fixed(texture, TEXTURE_BYTES) + struct.pack("<4fIfII", *m["factor"], m["alpha"], m["cutoff"],
-                                                             int(m["double"]), m["shading"])
+        data += fixed(path_of(m["image"]), TEXTURE_BYTES) + struct.pack(
+            "<4fIfII", *m["factor"], m["alpha"], m["cutoff"], int(m["double"]), m["shading"])
+        data += write_toon(m["toon"], path_of)
     for p in parts:
         data += struct.pack("<3I", p["material"], p["first"], p["count"])
-    vertex = np.zeros(v, np.dtype([("p", "<f4", 3), ("n", "<f4", 3), ("uv", "<f4", 2), ("j", "u1", 4),
-                                   ("w", "u1", 4)]))
-    vertex["p"], vertex["n"], vertex["uv"] = cooked["positions"], cooked["normals"], cooked["uvs"]
+    vertex = np.zeros(v, VERTEX)
+    vertex["p"], vertex["n"], vertex["t"], vertex["uv"] = (cooked["positions"], cooked["normals"], cooked["tangents"],
+                                                           cooked["uvs"])
     vertex["j"], vertex["w"] = cooked["joint_ids"], cooked["weights"]
     data += vertex.tobytes() + cooked["indices"].astype("<u4").tobytes()
+    first = 0
+    for e in expressions:
+        data += fixed(e["name"], NAME_BYTES) + struct.pack("<6I", first, len(e["moves"]), int(e["binary"]),
+                                                           *e["overrides"])
+        first += len(e["moves"])
+    for e in expressions:
+        for vertex_index, delta in e["moves"]:
+            data += struct.pack("<I3f", vertex_index, *delta)
+    first_joint = first_collider = 0
+    for s in springs:
+        data += fixed(s["name"], NAME_BYTES) + struct.pack("<i4I", s["centre"], first_joint, len(s["joints"]),
+                                                           first_collider, len(s["colliders"]))
+        first_joint += len(s["joints"])
+        first_collider += len(s["colliders"])
+    for s in springs:
+        for r in s["joints"]:
+            data += struct.pack("<I3f3f3ff", r["joint"], *r["tail"], r["hit_radius"], r["stiffness"],
+                                r["gravity_power"], *r["gravity_dir"], r["drag"])
+    for col in colliders:
+        data += struct.pack("<II3f3ff", col["joint"], col["shape"], *col["offset"], *col["tail"], col["radius"])
+    for s in springs:
+        for k in s["colliders"]:
+            data += struct.pack("<I", k)
     pathlib.Path(out).write_bytes(bytes(data))
 
 
+def read_toon_bytes(data, at):
+    """The MToon part written by write_toon, as a dict with the texture paths (for the tests)."""
+    def text(k):
+        return data[k:k + TEXTURE_BYTES].split(b"\0")[0].decode()
+
+    t = {"mtoon": bool(struct.unpack_from("<I", data, at)[0])}
+    at += 4
+    t["shade_texture"] = text(at)
+    *t["shade"], t["shift"], t["toony"], t["gi"] = struct.unpack_from("<6f", data, at + TEXTURE_BYTES)
+    at += TEXTURE_BYTES + 24
+    t["normal_texture"] = text(at)
+    t["normal_scale"] = struct.unpack_from("<f", data, at + TEXTURE_BYTES)[0]
+    at += TEXTURE_BYTES + 4
+    t["emissive_texture"] = text(at)
+    t["emissive"] = list(struct.unpack_from("<3f", data, at + TEXTURE_BYTES))
+    at += TEXTURE_BYTES + 12
+    t["matcap_texture"] = text(at)
+    t["matcap"] = list(struct.unpack_from("<3f", data, at + TEXTURE_BYTES))
+    at += TEXTURE_BYTES + 12
+    *t["rim"], t["rim_power"], t["rim_lift"], t["rim_mix"] = struct.unpack_from("<6f", data, at)
+    at += 24
+    t["outline_texture"] = text(at)
+    (t["outline_mode"], t["outline_width"], *t["outline"], t["outline_mix"],
+     t["queue"]) = struct.unpack_from("<If3ffi", data, at + TEXTURE_BYTES)
+    return t
+
+
 def read_dls(path):
-    """The file read back, as cook() returns it (for the tests); texture paths in materials[i]["texture"]."""
+    """The file read back, as cook() returns it (for the tests); texture paths in materials[i]["texture"] and in their
+    toon parts."""
     data = pathlib.Path(path).read_bytes()
-    magic, version, nj, nm, np_, nv, ni, face_joint, *face_centre = struct.unpack_from(HEADER, data, 0)
+    (magic, version, nj, nm, np_, nv, ni, face_joint, *rest) = struct.unpack_from(HEADER, data, 0)
     if magic != MAGIC or version != VERSION:
         raise CookError("%s is not a skin file of version %d" % (path, VERSION))
+    face_centre, (ne, nmoves, ns, nsj, nc, nsc) = list(rest[:3]), rest[3:]
     at = struct.calcsize(HEADER)
+    kind, *numbers = struct.unpack_from(LOOK, data, at)
+    look = {"type": kind, "offset": numbers[:3], "maps": [numbers[3 + 2 * k:5 + 2 * k] for k in range(4)]}
+    at += struct.calcsize(LOOK)
     joints = []
     for _ in range(nj):
         parent = struct.unpack_from("<i", data, at)[0]
@@ -413,23 +761,57 @@ def read_dls(path):
         texture = data[at:at + TEXTURE_BYTES].split(b"\0")[0].decode()
         f0, f1, f2, f3, alpha, cutoff, double, shading = struct.unpack_from("<4fIfII", data, at + TEXTURE_BYTES)
         materials.append({"texture": texture, "factor": [f0, f1, f2, f3], "alpha": alpha, "cutoff": cutoff,
-                          "double": bool(double), "shading": shading})
-        at += TEXTURE_BYTES + 32
+                          "double": bool(double), "shading": shading,
+                          "toon": read_toon_bytes(data, at + TEXTURE_BYTES + 32)})
+        at += MATERIAL_BYTES
     parts = []
     for _ in range(np_):
         m, f, c = struct.unpack_from("<3I", data, at)
         parts.append({"material": m, "first": f, "count": c})
         at += 12
-    vertex = np.frombuffer(data, np.dtype([("p", "<f4", 3), ("n", "<f4", 3), ("uv", "<f4", 2), ("j", "u1", 4),
-                                           ("w", "u1", 4)]), nv, at)
-    at += nv * 40
+    vertex = np.frombuffer(data, VERTEX, nv, at)
+    at += nv * VERTEX.itemsize
     indices = np.frombuffer(data, "<u4", ni, at)
-    if at + ni * 4 != len(data):
-        raise CookError("%s: %d bytes left over" % (path, len(data) - at - ni * 4))
+    at += ni * 4
+    heads = []
+    for _ in range(ne):
+        name = data[at:at + NAME_BYTES].split(b"\0")[0].decode()
+        first, count, binary, *overrides = struct.unpack_from("<6I", data, at + NAME_BYTES)
+        heads.append((name, first, count, bool(binary), overrides))
+        at += NAME_BYTES + 24
+    all_moves = []
+    for _ in range(nmoves):
+        vertex_index, *delta = struct.unpack_from("<I3f", data, at)
+        all_moves.append((vertex_index, delta))
+        at += 16
+    expressions = [{"name": n, "binary": b, "overrides": o, "moves": all_moves[f:f + c]} for n, f, c, b, o in heads]
+    spring_heads = []
+    for _ in range(ns):
+        name = data[at:at + NAME_BYTES].split(b"\0")[0].decode()
+        spring_heads.append((name, *struct.unpack_from("<i4I", data, at + NAME_BYTES)))
+        at += NAME_BYTES + 20
+    records = []
+    for _ in range(nsj):
+        joint, *f = struct.unpack_from("<I3f3f3ff", data, at)
+        records.append({"joint": joint, "tail": f[0:3], "hit_radius": f[3], "stiffness": f[4], "gravity_power": f[5],
+                        "gravity_dir": f[6:9], "drag": f[9]})
+        at += 44
+    colliders = []
+    for _ in range(nc):
+        joint, shape, *f = struct.unpack_from("<II3f3ff", data, at)
+        colliders.append({"joint": joint, "shape": shape, "offset": f[0:3], "tail": f[3:6], "radius": f[6]})
+        at += 36
+    refs = list(struct.unpack_from("<%dI" % nsc, data, at))
+    at += 4 * nsc
+    springs = [{"name": n, "centre": centre, "joints": records[fj:fj + cj], "colliders": refs[fc:fc + cc]}
+               for n, centre, fj, cj, fc, cc in spring_heads]
+    if at != len(data):
+        raise CookError("%s: %d bytes left over" % (path, len(data) - at))
     return {"joints": joints, "materials": materials, "parts": parts, "positions": vertex["p"].astype(np.float64),
-            "normals": vertex["n"].astype(np.float64), "uvs": vertex["uv"].astype(np.float64),
-            "joint_ids": vertex["j"].copy(), "weights": vertex["w"].copy(), "indices": indices.copy(),
-            "face_joint": face_joint, "face_centre": list(face_centre)}
+            "normals": vertex["n"].astype(np.float64), "tangents": vertex["t"].astype(np.float64),
+            "uvs": vertex["uv"].astype(np.float64), "joint_ids": vertex["j"].copy(), "weights": vertex["w"].copy(),
+            "indices": indices.copy(), "face_joint": face_joint, "face_centre": face_centre, "look": look,
+            "expressions": expressions, "springs": springs, "colliders": colliders}
 
 
 def cook_file(source, out, scale=1.0):
@@ -459,9 +841,9 @@ def main():
         cooked = cook_file(args.source, args.out, args.scale)
     except (CookError, glb.GlbError) as e:
         sys.exit("cook: %s" % e)
-    print("cook: %s: %d joints, %d vertices, %d triangles, %d materials" % (
+    print("cook: %s: %d joints, %d vertices, %d triangles, %d materials, %d expressions, %d springs, %d colliders" % (
         args.out, len(cooked["joints"]), len(cooked["positions"]), len(cooked["indices"]) // 3,
-        len(cooked["materials"])))
+        len(cooked["materials"]), len(cooked["expressions"]), len(cooked["springs"]), len(cooked["colliders"])))
 
 
 if __name__ == "__main__":
