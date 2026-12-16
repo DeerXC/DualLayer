@@ -71,6 +71,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Notebook.h` | the pages of the questions and the lines read |
 | `scene/Guidance.h`, `Flame.h` | the embers and H |
 | `scene/Prompts.h` | the one key prompt |
+| `scene/Talk.h` | what the people say: `data/people.tsv` and `data/talk.tsv` read and checked (every person, speaker, photo and condition), and the first entry whose conditions hold, asked of the `Day` (DESIGN 3.11) |
 | `scene/Day.h` | all the progress of a game (flags, known facts, talks by moment, photos entered, things moved) and its save, `key = value` text read back by `core/Config` (DESIGN 4, 12.1) |
 | `scene/Words.h`, `core/Text.h` | the fixed words of the screen; every line said at draw time in the language of `[text] language` (Japanese by default, from `data/text_ja.tsv`; `en` shows English) |
 | `render/Models`, `Models*.cpp`, `StateGuard` | the draw passes: one class, one file per pass; every state they change is put back by `StateGuard` |

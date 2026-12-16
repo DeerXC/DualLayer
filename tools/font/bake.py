@@ -7,7 +7,8 @@ Why:    the overlay draws text as rectangles from bitmaps (render/OverlayBatch.h
 What:   every glyph of
           1. the Latin letters, digits and signs (0x20 .. 0x7e) of shnm6x12a.bdf, 6 pixels wide;
           2. the signs, the hiragana and the katakana (rows 1, 4 and 5 of JIS X 0208) of shnmk12.bdf, 12 pixels wide;
-          3. every other character of the Japanese column of data/text_ja.tsv, from shnmk12.bdf.
+          3. every other character of the Japanese column of data/text_ja.tsv, of the names shown in data/people.tsv and of
+             the lines of data/talk.tsv (scene/Talk.h), from shnmk12.bdf.
         A character of the table that neither font has stops the bake with its line number (a missing glyph is never shipped).
 Format: a glyph is its code point, its advance (6 or 12 pixels: the gap to the next is inside the bitmap) and 12 rows of 12 bits, top row
         first, bit 11 the leftmost pixel. The table is sorted by code point (render/Font12.h finds a glyph by a binary search).
@@ -22,6 +23,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 FONTS = ROOT / "third_party" / "shinonome"
 TABLE = ROOT / "data" / "text_ja.tsv"
+PEOPLE = ROOT / "data" / "people.tsv"        # name, the name shown
+TALK = ROOT / "data" / "talk.tsv"            # eight columns, the line last (scene/Talk.h)
 HEADER = ROOT / "src" / "render" / "Glyphs12.h"
 HEIGHT = 12                                  # rows of a glyph; both fonts have an ascent of 10 and a descent of 2
 JIS_ROWS = (0x21, 0x24, 0x25)                # signs, hiragana, katakana: always baked, so a new line rarely needs a new bake
@@ -67,19 +70,27 @@ def jis_to_char(code):
         return None
 
 
-def table_chars():
-    """{char: first line number} of the Japanese column of the text table (comment lines start with #)."""
-    seen = {}
-    if not TABLE.exists():
-        return seen
-    for n, line in enumerate(TABLE.read_text(encoding="utf-8").splitlines(), 1):
+def column_chars(path, columns, what, seen):
+    """Adds {char: "file:line"} of the last column of each row of `path` (comment lines start with #) to `seen`; a row
+    of another number of columns stops the bake. A missing file adds nothing."""
+    if not path.exists():
+        return
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
-        if len(parts) != 2:
-            raise SystemExit("%s:%d: a line is an English line, a tab and its Japanese" % (TABLE.name, n))
-        for ch in parts[1]:
-            seen.setdefault(ch, n)
+        if len(parts) != columns:
+            raise SystemExit("%s:%d: %s" % (path.name, n, what))
+        for ch in parts[-1]:
+            seen.setdefault(ch, "%s:%d" % (path.name, n))
+
+
+def table_chars():
+    """{char: "file:line" of its first use} of the text table's Japanese, the people's shown names and the talks' lines."""
+    seen = {}
+    column_chars(TABLE, 2, "a line is an English line, a tab and its Japanese", seen)
+    column_chars(PEOPLE, 2, "a person is a name, a tab and the name shown", seen)
+    column_chars(TALK, 8, "a line of a talk has eight columns split by tabs", seen)
     return seen
 
 
@@ -103,7 +114,7 @@ def bake():
         if ch in kanji:
             glyphs[ch] = kanji[ch]
         else:
-            missing.append("%r (U+%04X) on line %d" % (ch, ord(ch), n))
+            missing.append("%r (U+%04X) at %s" % (ch, ord(ch), n))
     if missing:
         raise SystemExit("no glyph in either font for: " + ", ".join(missing))
     return glyphs

@@ -201,6 +201,7 @@
     <ClInclude Include="src\scene\TriMesh.h" />
     <ClInclude Include="src\scene\SceneData.h" />
     <ClInclude Include="src\scene\Day.h" />
+    <ClInclude Include="src\scene\Talk.h" />
     <ClInclude Include="src\scene\Words.h" />
   </ItemGroup>
   <ItemGroup>

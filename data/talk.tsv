@@ -1,0 +1,16 @@
+# What the people say (docs/DESIGN.md 3.11; scene/Talk.h names the columns and the conditions): entry, person,
+# moment, when, then, speaker, face, line, split by tabs; person, moment, when and then on an entry's first row only.
+# When Nagi talks to someone, the first of that person's entries whose conditions hold is said. tools/font/bake.py
+# bakes the glyphs of the lines; tests/test_talk.cpp checks every name, every flag a talk waits on and every glyph.
+# A start for the author's text: the lines DESIGN 3.11 quotes.
+
+# the secret, the first time Nagi meets someone
+secret.suzu	suzu	*	first		nagi		ソラには内緒にしてて
+secret.suzu					suzu	smile	……わかった、サプライズね
+# in the evening she remembers what was said at noon
+remember.suzu	suzu	evening	talked:noon		suzu	sorrow	昼間の話、ずっと考えてた
+# a photo that means nothing to her: no failure, no dead end
+photo.suzu	suzu	*	photo		suzu	surprise	それが何？
+# word passed on, read from the threads' flags
+word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだって
+word.teru	teru	night	flag:aerial		teru		港が閉まったって
