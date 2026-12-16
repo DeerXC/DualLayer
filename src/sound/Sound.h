@@ -53,7 +53,9 @@ class Sound
     void JumpToMoment(day::Moment moment);
     void ShowMoment(day::Moment moment);
 
-    /// The sound `name` played from its start: once for a one-shot, a point source started again from its beginning.
+    /// The sound `name` played from its start: once for a one-shot; a point source started again from its beginning
+    /// and heard in full until SetDistance says how far it is (a beat plays Suzu's song at the ending this way). A
+    /// loop of the ambience is the moment's and is left as it is.
     void Play(const std::string& name);
 
     /// The listener's distance to the point source `name`, and where it is heard fully (`inner`) and not at all
