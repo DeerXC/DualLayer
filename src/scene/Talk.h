@@ -1,0 +1,551 @@
+// Talk.h - what the people say (docs/DESIGN.md 3.11): the people of data/people.tsv and the talks of data/talk.tsv,
+// read and checked. When Nagi talks to someone, the first of that person's entries whose conditions hold is said; the
+// conditions ask only the Day (scene/Day.h), the moment and the photo shown.
+// People:  a row is a name (the one the talks use, small letters) and, after one tab, the name shown above a line.
+// Talks:   a row is one line said, eight columns split by tabs:
+//            entry   an id of the entry the line belongs to; the rows of an entry stand together, in the order said
+//            person  whom the talk is with (a name of the people)
+//            moment  night, noon, evening, or * for any
+//            when    its conditions, all of which must hold, split by spaces (empty: always):
+//                      first        the first meeting with the person (no talk with them in any moment yet)
+//                      talked:M     a talk with them in moment M before (remembered words)
+//                      photo        a photo is shown, whichever; photo:N3 that one (DESIGN 3.13)
+//                      flag:NAME    a flag of the Day (word passed on, belief)
+//                      knows:NAME   a known fact
+//                    with ! before talked, flag or knows for "not"
+//            then    what is done when it ends, split by spaces: set:NAME (a flag), learn:NAME (a known fact)
+//            speaker who says this line (a name of the people; nagi is the player)
+//            face    the portrait's expression: neutral (or empty), smile, surprise, sorrow
+//            line    the text, as shown
+//          person, moment, when and then are given on an entry's first row only and left empty on the rest. A line
+//          that starts with # is a comment. A fault is refused with its line number, and nothing of the file is kept.
+// Plain C++, no Windows: tested without a window (tests/test_talk.cpp).
+#pragma once
+
+#include "scene/Day.h"
+
+#include <cstddef>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace dl::talk
+{
+
+enum class Face
+{
+    Neutral,
+    Smile,
+    Surprise,
+    Sorrow,
+};
+
+/// One condition of an entry (the column `when`).
+struct Condition
+{
+    enum class Kind
+    {
+        First,    ///< the first meeting with the person
+        Talked,   ///< a talk with the person in `moment` before
+        AnyPhoto, ///< a photo is shown, whichever
+        Photo,    ///< this photo is shown
+        Flag,     ///< this flag is set
+        Knows,    ///< this fact is known
+    };
+    Kind kind = Kind::First;
+    bool negated = false;                   ///< "!": not talked, the flag not set, the fact not known
+    std::string name;                       ///< the photo, the flag or the fact
+    day::Moment moment = day::Moment::Noon; ///< Talked's moment
+};
+
+/// One effect of an entry (the column `then`).
+struct Effect
+{
+    enum class Kind
+    {
+        Set,   ///< sets a flag
+        Learn, ///< adds a known fact
+    };
+    Kind kind = Kind::Set;
+    std::string name;
+};
+
+struct Line
+{
+    std::string speaker; ///< a name of the people
+    Face face = Face::Neutral;
+    std::string text;
+};
+
+struct Entry
+{
+    std::string id;
+    std::string person;
+    bool anyMoment = true;                  ///< "*": said in every moment
+    day::Moment moment = day::Moment::Noon; ///< else only in this one
+    std::vector<Condition> when;
+    std::vector<Effect> then;
+    std::vector<Line> lines;
+    int row = 0; ///< the line of the file its first row is on, for messages
+};
+
+struct Person
+{
+    std::string name;  ///< as the talks name it: "suzu"
+    std::string shown; ///< as the screen shows it above a line: "スズ"
+};
+
+/// The words of a face ("neutral" or empty, "smile", "surprise", "sorrow") into `out`; false for anything else.
+inline bool ParseFace(const std::string& text, Face& out)
+{
+    const struct
+    {
+        const char* word;
+        Face face;
+    } words[] = {{"", Face::Neutral},
+                 {"neutral", Face::Neutral},
+                 {"smile", Face::Smile},
+                 {"surprise", Face::Surprise},
+                 {"sorrow", Face::Sorrow}};
+    for (const auto& w : words)
+    {
+        if (text == w.word)
+        {
+            out = w.face;
+            return true;
+        }
+    }
+    return false;
+}
+
+/// Whether every condition of `entry` holds for a talk in `moment` with `photo` shown ("" for none) as `day` stands.
+inline bool Holds(const Entry& entry, const day::Day& day, day::Moment moment, const std::string& photo)
+{
+    if (!entry.anyMoment && entry.moment != moment)
+    {
+        return false;
+    }
+    for (const Condition& c : entry.when)
+    {
+        bool yes = false;
+        switch (c.kind)
+        {
+        case Condition::Kind::First:
+            yes = !day.Met(entry.person);
+            break;
+        case Condition::Kind::Talked:
+            yes = day.Talked(entry.person, c.moment);
+            break;
+        case Condition::Kind::AnyPhoto:
+            yes = !photo.empty();
+            break;
+        case Condition::Kind::Photo:
+            yes = photo == c.name;
+            break;
+        case Condition::Kind::Flag:
+            yes = day.Has(c.name);
+            break;
+        case Condition::Kind::Knows:
+            yes = day.Knows(c.name);
+            break;
+        }
+        if (yes == c.negated)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// What an entry does when it ends: its flags set and its facts learned on `day`.
+inline void Apply(const Entry& entry, day::Day& day)
+{
+    for (const Effect& e : entry.then)
+    {
+        if (e.kind == Effect::Kind::Set)
+        {
+            day.Set(e.name);
+        }
+        else
+        {
+            day.Learn(e.name);
+        }
+    }
+}
+
+class Talks
+{
+  public:
+    /// The people, from the text of data/people.tsv. On a fault: false, `error` names the line, and none are kept.
+    bool ParsePeople(const std::string& tsv, std::string& error)
+    {
+        m_people.clear();
+        std::vector<Person> people;
+        const bool ok = EachRow(tsv,
+                                [&](const std::vector<std::string>& cells, int number)
+                                {
+                                    if (cells.size() != 2 || !day::IsName(cells[0]) || cells[1].empty())
+                                    {
+                                        return Fail(error, number, "a person is a name, one tab and the name shown");
+                                    }
+                                    for (const Person& p : people)
+                                    {
+                                        if (p.name == cells[0])
+                                        {
+                                            return Fail(error, number, "this name has a row already");
+                                        }
+                                    }
+                                    people.push_back({cells[0], cells[1]});
+                                    return true;
+                                });
+        if (ok)
+        {
+            m_people = std::move(people);
+        }
+        return ok;
+    }
+
+    /// The talks, from the text of data/talk.tsv, every name checked against the people read before. On a fault:
+    /// false, `error` names the line, and none are kept.
+    bool Parse(const std::string& tsv, std::string& error)
+    {
+        m_entries.clear();
+        std::vector<Entry> entries;
+        const bool ok = EachRow(tsv, [&](const std::vector<std::string>& cells, int number)
+                                { return AddRow(entries, cells, number, error); });
+        if (ok)
+        {
+            m_entries = std::move(entries);
+        }
+        return ok;
+    }
+
+    /// Both files: the people at `peoplePath`, then the talks at `talkPath`.
+    bool Load(const char* peoplePath, const char* talkPath, std::string& error)
+    {
+        std::string text;
+        if (!ReadFile(peoplePath, text, error) || !ParsePeople(text, error))
+        {
+            return false;
+        }
+        return ReadFile(talkPath, text, error) && Parse(text, error);
+    }
+
+    /// The first entry with `person` whose conditions hold (Holds); nullptr when none does.
+    const Entry* Pick(const std::string& person, const day::Day& day, day::Moment moment,
+                      const std::string& photo) const
+    {
+        for (const Entry& e : m_entries)
+        {
+            if (e.person == person && Holds(e, day, moment, photo))
+            {
+                return &e;
+            }
+        }
+        return nullptr;
+    }
+
+    /// The person named `name`; nullptr when there is none.
+    const Person* FindPerson(const std::string& name) const
+    {
+        for (const Person& p : m_people)
+        {
+            if (p.name == name)
+            {
+                return &p;
+            }
+        }
+        return nullptr;
+    }
+
+    /// The flags the conditions read that no entry sets and that are not in `setElsewhere` (the threads' flags,
+    /// day::Threads): a talk that waits on one of them is never said.
+    std::vector<std::string> NeverSet(const std::vector<std::string>& setElsewhere) const
+    {
+        std::vector<std::string> out;
+        for (const Entry& e : m_entries)
+        {
+            for (const Condition& c : e.when)
+            {
+                if (c.kind == Condition::Kind::Flag && !Sets(c.name) && !Contains(setElsewhere, c.name) &&
+                    !Contains(out, c.name))
+                {
+                    out.push_back(c.name);
+                }
+            }
+        }
+        return out;
+    }
+
+    const std::vector<Entry>& Entries() const
+    {
+        return m_entries;
+    }
+
+    const std::vector<Person>& People() const
+    {
+        return m_people;
+    }
+
+  private:
+    static bool Fail(std::string& error, int number, const std::string& why)
+    {
+        error = "line " + std::to_string(number) + ": " + why;
+        return false;
+    }
+
+    static bool Contains(const std::vector<std::string>& list, const std::string& name)
+    {
+        for (const std::string& n : list)
+        {
+            if (n == name)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Whether an entry's effects set the flag `name`.
+    bool Sets(const std::string& name) const
+    {
+        for (const Entry& e : m_entries)
+        {
+            for (const Effect& f : e.then)
+            {
+                if (f.kind == Effect::Kind::Set && f.name == name)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    static bool ReadFile(const char* path, std::string& text, std::string& error)
+    {
+        std::ifstream file(path, std::ios::binary);
+        if (!file)
+        {
+            error = std::string("cannot open ") + path;
+            return false;
+        }
+        std::ostringstream all;
+        all << file.rdbuf();
+        text = all.str();
+        return true;
+    }
+
+    /// Calls row(cells, number) for every row that is not empty or a comment; stops at the first false.
+    template <typename Row>
+    static bool EachRow(const std::string& tsv, Row row)
+    {
+        std::istringstream in(tsv);
+        std::string line;
+        int number = 0;
+        while (std::getline(in, line))
+        {
+            ++number;
+            if (!line.empty() && line.back() == '\r')
+            {
+                line.pop_back(); // a file saved with Windows line ends
+            }
+            if (line.empty() || line[0] == '#')
+            {
+                continue;
+            }
+            std::vector<std::string> cells;
+            std::size_t from = 0;
+            for (std::size_t tab = line.find('\t'); tab != std::string::npos; tab = line.find('\t', from))
+            {
+                cells.push_back(line.substr(from, tab - from));
+                from = tab + 1;
+            }
+            cells.push_back(line.substr(from));
+            if (!row(cells, number))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// The words of `text` split by spaces.
+    static std::vector<std::string> Words(const std::string& text)
+    {
+        std::istringstream in(text);
+        std::vector<std::string> out;
+        for (std::string w; in >> w;)
+        {
+            out.push_back(w);
+        }
+        return out;
+    }
+
+    /// The column `when` into `out`; false on a word that is no condition (or names no photo or moment).
+    static bool ParseWhen(const std::string& text, std::vector<Condition>& out)
+    {
+        for (std::string w : Words(text))
+        {
+            Condition c;
+            c.negated = w[0] == '!';
+            if (c.negated)
+            {
+                w.erase(0, 1);
+            }
+            const std::size_t colon = w.find(':');
+            const bool bare = colon == std::string::npos; // "first", "photo"
+            const std::string kind = w.substr(0, colon);
+            c.name = bare ? "" : w.substr(colon + 1);
+            if (kind == "first" && bare && !c.negated)
+            {
+                c.kind = Condition::Kind::First;
+            }
+            else if (kind == "talked" && !bare && day::MomentOf(c.name, c.moment))
+            {
+                c.kind = Condition::Kind::Talked;
+            }
+            else if (kind == "photo" && bare && !c.negated)
+            {
+                c.kind = Condition::Kind::AnyPhoto;
+            }
+            else if (kind == "photo" && !bare && !c.negated && Contains(day::Photos(), c.name))
+            {
+                c.kind = Condition::Kind::Photo;
+            }
+            else if (kind == "flag" && day::IsName(c.name))
+            {
+                c.kind = Condition::Kind::Flag;
+            }
+            else if (kind == "knows" && day::IsName(c.name))
+            {
+                c.kind = Condition::Kind::Knows;
+            }
+            else
+            {
+                return false;
+            }
+            out.push_back(c);
+        }
+        return true;
+    }
+
+    /// The column `then` into `out`; false on a word that is no effect.
+    static bool ParseThen(const std::string& text, std::vector<Effect>& out)
+    {
+        for (const std::string& w : Words(text))
+        {
+            const std::size_t colon = w.find(':');
+            if (colon == std::string::npos || !day::IsName(w.substr(colon + 1)))
+            {
+                return false;
+            }
+            const std::string kind = w.substr(0, colon);
+            Effect e;
+            e.name = w.substr(colon + 1);
+            if (kind == "set")
+            {
+                e.kind = Effect::Kind::Set;
+            }
+            else if (kind == "learn")
+            {
+                e.kind = Effect::Kind::Learn;
+            }
+            else
+            {
+                return false;
+            }
+            out.push_back(e);
+        }
+        return true;
+    }
+
+    /// One row of data/talk.tsv: a new entry when its id differs from the entry before, else one more line of it.
+    bool AddRow(std::vector<Entry>& entries, const std::vector<std::string>& cells, int number,
+                std::string& error) const
+    {
+        enum Column
+        {
+            kId,
+            kPerson,
+            kMoment,
+            kWhen,
+            kThen,
+            kSpeaker,
+            kFace,
+            kText,
+            kColumns
+        };
+        if (cells.size() != kColumns)
+        {
+            return Fail(error, number, "a line of a talk has eight columns split by tabs");
+        }
+        if (cells[kId].empty())
+        {
+            return Fail(error, number, "the entry's id is empty");
+        }
+        const bool more = !entries.empty() && entries.back().id == cells[kId];
+        if (!more)
+        {
+            for (const Entry& e : entries)
+            {
+                if (e.id == cells[kId])
+                {
+                    return Fail(error, number, "the entry " + cells[kId] + " is used before, apart from its rows");
+                }
+            }
+            Entry e;
+            e.id = cells[kId];
+            e.row = number;
+            e.person = cells[kPerson];
+            if (FindPerson(e.person) == nullptr)
+            {
+                return Fail(error, number, "no person named \"" + e.person + "\" (data/people.tsv)");
+            }
+            e.anyMoment = cells[kMoment] == "*";
+            if (!e.anyMoment && !day::MomentOf(cells[kMoment], e.moment))
+            {
+                return Fail(error, number, "a moment is night, noon, evening or *");
+            }
+            if (!ParseWhen(cells[kWhen], e.when))
+            {
+                return Fail(error, number,
+                            "a condition is first, talked:MOMENT, photo, photo:ID (DESIGN 3.13), flag:NAME or "
+                            "knows:NAME, with ! before talked, flag or knows");
+            }
+            if (!ParseThen(cells[kThen], e.then))
+            {
+                return Fail(error, number, "an effect is set:NAME or learn:NAME");
+            }
+            entries.push_back(e);
+        }
+        else if (!cells[kPerson].empty() || !cells[kMoment].empty() || !cells[kWhen].empty() ||
+                 !cells[kThen].empty())
+        {
+            return Fail(error, number, "person, moment, when and then are given on an entry's first row only");
+        }
+        Line line;
+        line.speaker = cells[kSpeaker];
+        line.text = cells[kText];
+        if (FindPerson(line.speaker) == nullptr)
+        {
+            return Fail(error, number, "no speaker named \"" + line.speaker + "\" (data/people.tsv)");
+        }
+        if (!ParseFace(cells[kFace], line.face))
+        {
+            return Fail(error, number, "a face is neutral, smile, surprise or sorrow");
+        }
+        if (line.text.empty())
+        {
+            return Fail(error, number, "the line is empty");
+        }
+        entries.back().lines.push_back(line);
+        return true;
+    }
+
+    std::vector<Person> m_people;
+    std::vector<Entry> m_entries;
+};
+
+} // namespace dl::talk

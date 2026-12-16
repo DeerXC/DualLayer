@@ -1,0 +1,9 @@
+# The people who speak (docs/DESIGN.md 1.3 and 3.11; scene/Talk.h): the name the talks use, one tab, the name shown above
+# a line. tools/font/bake.py bakes the glyphs of the shown names.
+nagi	ナギ
+sora	ソラ
+teru	テル
+suzu	スズ
+kochi	コチ
+gou	ゴウ
+katsu	カツ

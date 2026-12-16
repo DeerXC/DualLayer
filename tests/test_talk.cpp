@@ -1,0 +1,199 @@
+// test_talk.cpp - what the people say (src/scene/Talk.h; data/people.tsv, data/talk.tsv; no window, no GPU).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_talk.cpp src/core/Config.cpp -o test_talk
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only talk
+// Why: a talk is data the author edits; a name that is no one, a flag that nothing sets or a character with no glyph
+// would show only in play, as a talk never said or a box on the screen. They are found here.
+// What is checked:
+//   1. the people: a name, one tab and the name shown; a name given twice or not a name is refused with its line
+//   2. the talks: entries of several lines, their moment, conditions, effects and faces read; each fault (columns, a
+//      person or speaker who is no one, a moment, a condition, a photo not of the box, an effect, an id used apart,
+//      the entry's columns on a later row, an empty line) refused with its line number, and nothing kept
+//   3. the pick: the first entry whose conditions hold, by moment, first meeting, talks before, the photo shown
+//      (that one before any), flags and facts and their "not"; the effects set on the Day
+//   4. the real files: they load; every flag a talk waits on is set by a talk or a thread; every character of the
+//      lines and the names shown has a glyph of the 12-dot face (render/Glyphs12.h: python tools/font/bake.py)
+// Returns 1 when a check fails.
+
+#include "check.h"
+#include "render/Font12.h"
+#include "scene/Talk.h"
+
+#include <cstdio>
+#include <string>
+
+namespace
+{
+
+using dl::day::Day;
+using dl::day::Moment;
+using dl::talk::Talks;
+
+constexpr char kPeople[] = "data/people.tsv";
+constexpr char kTalk[] = "data/talk.tsv";
+
+constexpr char kSomePeople[] = "# who\nnagi\tNagi\nsuzu\tSuzu\ngou\tGou\n";
+
+void TestPeople()
+{
+    Talks t;
+    std::string error;
+    CHECK(t.ParsePeople(kSomePeople, error) && t.People().size() == 3);
+    CHECK(t.FindPerson("suzu") != nullptr && t.FindPerson("suzu")->shown == "Suzu" && t.FindPerson("teru") == nullptr);
+    CHECK(!t.ParsePeople("nagi\tNagi\nnagi\tNagi\n", error) && error == "line 2: this name has a row already");
+    CHECK(t.People().empty()); // nothing kept
+    CHECK(!t.ParsePeople("old man\tOld\n", error) && error.find("line 1:") == 0); // not a name
+    CHECK(!t.ParsePeople("nagi\n", error) && !t.ParsePeople("nagi\t\n", error));
+}
+
+/// The columns of a row: entry, person, moment, when, then, speaker, face, line.
+std::string Row(const char* id, const char* person, const char* moment, const char* when, const char* then,
+                const char* speaker, const char* face, const char* line)
+{
+    return std::string(id) + "\t" + person + "\t" + moment + "\t" + when + "\t" + then + "\t" + speaker + "\t" + face +
+           "\t" + line + "\n";
+}
+
+std::string Some()
+{
+    return "# a few talks\n" + Row("hello", "suzu", "*", "first", "set:met_suzu", "nagi", "", "hello") +
+           Row("hello", "", "", "", "", "suzu", "smile", "welcome back") +
+           Row("again", "suzu", "evening", "talked:noon !flag:sung", "learn:practice", "suzu", "sorrow", "still") +
+           Row("singer", "suzu", "*", "photo:N3", "", "suzu", "surprise", "me?") +
+           Row("what", "suzu", "*", "photo", "", "suzu", "", "so what?") +
+           Row("busy", "gou", "noon", "", "", "gou", "neutral", "busy") +
+           Row("told", "gou", "evening", "knows:storm flag:aerial", "", "gou", "", "I see");
+}
+
+void TestParse()
+{
+    Talks t;
+    std::string error;
+    CHECK(t.ParsePeople(kSomePeople, error));
+    CHECK(t.Parse(Some(), error));
+    CHECK(t.Entries().size() == 6);
+    const dl::talk::Entry& hello = t.Entries()[0];
+    CHECK(hello.id == "hello" && hello.person == "suzu" && hello.anyMoment && hello.lines.size() == 2);
+    CHECK(hello.lines[1].speaker == "suzu" && hello.lines[1].face == dl::talk::Face::Smile && hello.row == 2);
+    CHECK(hello.then.size() == 1 && hello.then[0].kind == dl::talk::Effect::Kind::Set && hello.then[0].name == "met_suzu");
+    const dl::talk::Entry& again = t.Entries()[1];
+    CHECK(!again.anyMoment && again.moment == Moment::Evening && again.when.size() == 2);
+    CHECK(again.when[0].kind == dl::talk::Condition::Kind::Talked && again.when[0].moment == Moment::Noon);
+    CHECK(again.when[1].kind == dl::talk::Condition::Kind::Flag && again.when[1].negated && again.when[1].name == "sung");
+    CHECK(again.then[0].kind == dl::talk::Effect::Kind::Learn);
+    // Windows line ends read
+    std::string crlf = Row("busy", "gou", "noon", "", "", "gou", "", "busy");
+    crlf.insert(crlf.size() - 1, "\r");
+    CHECK(t.Parse(crlf, error) && t.Entries()[0].lines[0].text == "busy");
+    // each fault, refused with its line (the faulty row is line 2, after a good one), nothing kept
+    const std::string good = Row("busy", "gou", "noon", "", "", "gou", "", "busy");
+    const std::string faults[] = {
+        "a\tgou\tnoon\t\t\tgou\t\n",                                       // seven columns
+        Row("a", "teru", "noon", "", "", "gou", "", "x"),                  // no such person
+        Row("a", "gou", "noon", "", "", "katsu", "", "x"),                 // no such speaker
+        Row("a", "gou", "dawn", "", "", "gou", "", "x"),                   // no such moment
+        Row("a", "gou", "noon", "photo:N9", "", "gou", "", "x"),           // not a photo of the box
+        Row("a", "gou", "noon", "!first", "", "gou", "", "x"),             // first has no "not"
+        Row("a", "gou", "noon", "talked:dawn", "", "gou", "", "x"),        // no such moment
+        Row("a", "gou", "noon", "flag:", "", "gou", "", "x"),              // no name
+        Row("a", "gou", "noon", "", "give:x", "gou", "", "x"),             // no such effect
+        Row("a", "gou", "noon", "", "", "gou", "angry", "x"),              // no such face
+        Row("a", "gou", "noon", "", "", "gou", "", ""),                    // an empty line
+        Row("busy", "", "", "flag:aerial", "", "gou", "", "x"),            // the entry's column on a later row
+        Row("", "gou", "noon", "", "", "gou", "", "x"),                    // no id
+    };
+    for (const std::string& f : faults)
+    {
+        CHECK(t.Parse(good, error) && t.Entries().size() == 1);
+        CHECK(!t.Parse(good + f, error) && error.find("line 2:") == 0 && t.Entries().empty());
+    }
+    // an id used again apart from its rows
+    CHECK(!t.Parse(good + Row("x", "gou", "noon", "", "", "gou", "", "y") + good, error) && error.find("line 3:") == 0);
+}
+
+void TestPick()
+{
+    Talks t;
+    std::string error;
+    CHECK(t.ParsePeople(kSomePeople, error) && t.Parse(Some(), error));
+    Day day;
+    // the first meeting, in any moment
+    const dl::talk::Entry* e = t.Pick("suzu", day, Moment::Noon, "");
+    CHECK(e != nullptr && e->id == "hello");
+    dl::talk::Apply(*e, day);
+    CHECK(day.Has("met_suzu"));
+    day.Talk("suzu", Moment::Noon);
+    // met: no first entry; at noon nothing else holds without a photo
+    CHECK(t.Pick("suzu", day, Moment::Noon, "") == nullptr);
+    // the photo shown: that one before any
+    CHECK(t.Pick("suzu", day, Moment::Noon, "N3")->id == "singer");
+    CHECK(t.Pick("suzu", day, Moment::Noon, "N1")->id == "what");
+    // the evening, after a talk at noon and while the flag is not set
+    e = t.Pick("suzu", day, Moment::Evening, "");
+    CHECK(e != nullptr && e->id == "again");
+    dl::talk::Apply(*e, day);
+    CHECK(day.Knows("practice"));
+    day.Set("sung");
+    CHECK(t.Pick("suzu", day, Moment::Evening, "") == nullptr); // "not" the flag
+    // a moment of its own; flags and facts together
+    CHECK(t.Pick("gou", day, Moment::Noon, "")->id == "busy");
+    CHECK(t.Pick("gou", day, Moment::Evening, "") == nullptr);
+    day.Learn("storm");
+    CHECK(t.Pick("gou", day, Moment::Evening, "") == nullptr); // the flag still missing
+    day.Set("aerial");
+    CHECK(t.Pick("gou", day, Moment::Evening, "")->id == "told");
+    CHECK(t.Pick("teru", day, Moment::Night, "") == nullptr); // no entries
+}
+
+void TestData()
+{
+    Talks t;
+    std::string error;
+    CHECK(t.Load(kPeople, kTalk, error));
+    if (!error.empty())
+    {
+        std::printf("  %s\n", error.c_str());
+    }
+    CHECK(!t.Entries().empty() && t.FindPerson("nagi") != nullptr);
+    for (const std::string& flag : t.NeverSet(dl::day::Threads()))
+    {
+        std::printf("  a talk waits on the flag %s, which nothing sets\n", flag.c_str());
+        CHECK(false);
+    }
+    int boxes = 0;
+    const auto glyphs = [&boxes](const std::string& text)
+    {
+        for (const char* p = text.c_str(); *p != 0;)
+        {
+            const char32_t c = dl::font12::Next(p);
+            if (&dl::font12::Find(c) == &dl::font12::kBox)
+            {
+                std::printf("  no glyph for U+%04X in: %s\n", static_cast<unsigned>(c), text.c_str());
+                ++boxes;
+            }
+        }
+    };
+    for (const dl::talk::Person& p : t.People())
+    {
+        glyphs(p.shown);
+    }
+    for (const dl::talk::Entry& e : t.Entries())
+    {
+        for (const dl::talk::Line& line : e.lines)
+        {
+            glyphs(line.text);
+        }
+    }
+    CHECK(boxes == 0); // python tools/font/bake.py
+}
+
+} // namespace
+
+int main()
+{
+    TestPeople();
+    TestParse();
+    TestPick();
+    TestData();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}
