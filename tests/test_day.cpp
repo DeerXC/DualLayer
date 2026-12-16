@@ -7,7 +7,10 @@
 //   2. the save: written and read back, the same Day; a save written by hand (comments, Windows line ends, spaces) reads
 //   3. a save of another version, or with no version, is refused; so is one with a word that is not a record of its
 //      kind; a refused save leaves the Day as it was
-//   4. a save written to a file and read back from it; a file that is not there is refused
+//   4. a save written to a file and read back from it; a file that is not there is refused; a save over an older one
+//      leaves the new text and no .tmp, and the old file's bytes are never written over; a save into a folder that is
+//      not there fails and makes nothing
+// The files are made under build/tests/day_saves (git ignores build/) and removed at the end.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -15,7 +18,10 @@
 
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <string>
+#include <system_error>
 
 namespace
 {
@@ -108,9 +114,22 @@ void TestRefused()
     }
 }
 
+const std::string kFolder = "build/tests/day_saves"; ///< the files of TestFile, removed at its end
+
+/// The bytes of the file at `path`.
+std::string TextOf(const std::string& path)
+{
+    std::ifstream file(path, std::ios::binary);
+    std::ostringstream all;
+    all << file.rdbuf();
+    return all.str();
+}
+
 void TestFile()
 {
-    const std::string path = (std::filesystem::temp_directory_path() / "dual_layer_test_day.ini").string();
+    std::filesystem::remove_all(kFolder); // what a stopped run may have left
+    std::filesystem::create_directories(kFolder);
+    const std::string path = kFolder + "/save.ini";
     const Day day = Full();
     CHECK(day.SaveFile(path));
     Day read;
@@ -119,6 +138,20 @@ void TestFile()
     std::filesystem::remove(path);
     CHECK(!read.LoadFile(path, error) && error.find("cannot open") == 0);
     CHECK(read.Save() == day.Save()); // a missing file changes nothing
+    // a save over an older one: the new text and no .tmp. A second name (a hard link) for the old file still reads
+    // the old text, so the old file's bytes were never written over and a write stopped half-way could not harm them.
+    const std::string older = kFolder + "/older.ini";
+    CHECK(Day().SaveFile(path));
+    std::error_code linked;
+    std::filesystem::create_hard_link(path, older, linked);
+    CHECK(!linked);
+    CHECK(day.SaveFile(path));
+    CHECK(TextOf(path) == day.Save() && !std::filesystem::exists(path + ".tmp"));
+    CHECK(TextOf(older) == Day().Save());
+    // into a folder that is not there: false, and nothing made
+    const std::string missing = kFolder + "/no_such_folder";
+    CHECK(!day.SaveFile(missing + "/save.ini") && !std::filesystem::exists(missing));
+    std::filesystem::remove_all(kFolder);
 }
 
 } // namespace

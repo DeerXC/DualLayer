@@ -6,19 +6,22 @@
 // Saving: one slot, written on each return to the night as text of key = value lines that a person can open and read,
 // read back with the game's INI reader (core/Config.h). Each kind of record is one key holding a list split by spaces,
 // as the reader cannot list the keys of a section; a name is letters, digits and _ so that a list splits cleanly. A
-// save of another version is refused, never half read. A binary save was rejected (12.1): it cannot be read by eye, a
-// new version could not read an old one, and a save is small anyway.
+// save of another version is refused, never half read. The text is written whole to a .tmp file beside the save and
+// then renamed over it, so a write stopped half-way leaves the old save as it was. A binary save was rejected (12.1):
+// it cannot be read by eye, a new version could not read an old one, and a save is small anyway.
 // Plain C++, no Windows: tested without a window (tests/test_day.cpp).
 #pragma once
 
 #include "core/Config.h"
 
 #include <cstddef>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <set>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -281,12 +284,27 @@ class Day
         return true;
     }
 
-    /// Writes the save to `path`. False when the file cannot be written.
+    /// Writes the save to `path`: first to `path` + ".tmp" beside it, closed and checked, then renamed over the old
+    /// save, so the old save is replaced only by a whole new one. False when the file cannot be written; the old save
+    /// is then kept and no .tmp is left.
     bool SaveFile(const std::string& path) const
     {
-        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+        const std::string temp = path + ".tmp";
+        std::ofstream file(temp, std::ios::binary | std::ios::trunc);
         file << Save();
-        return static_cast<bool>(file);
+        file.close(); // flushes the text: a write that fails may show only here
+        std::error_code failed;
+        if (file)
+        {
+            std::filesystem::rename(temp, path, failed); // replaces the old save when there is one
+        }
+        if (!file || failed)
+        {
+            std::error_code ignored;
+            std::filesystem::remove(temp, ignored); // what was written of the .tmp, if anything
+            return false;
+        }
+        return true;
     }
 
     /// Reads the save at `path` (Load). False when it cannot be opened or read.
