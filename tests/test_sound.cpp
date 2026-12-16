@@ -14,7 +14,7 @@
 //   5. a WAV: mono and stereo read, a chunk that is no fmt or data stepped over; not a WAV, 8 bits, floats, a chunk
 //      past the end, data before fmt refused with the WAV given back as it was
 //   6. the list: its rows checked (faults refused with the line); the real file: one ambience loop for each moment,
-//      every sound the table of beats plays in it, every file named in it there
+//      every sound the table of beats plays in it as once or point (Play starts those), every file named in it there
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -270,11 +270,14 @@ void TestList()
     CHECK(dl::tsv::ReadFile("data/beats.tsv", beatsText, error));
     dl::talk::Talks allPeople;
     CHECK(allPeople.Load("data/people.tsv", "data/talk.tsv", error) && beats.Parse(beatsText, allPeople, error));
+    // every sound a beat plays is listed, and is one that Play starts: a loop is the moment's, a step not made
     for (const std::string& name : beats.Names(dl::beats::Act::Sound))
     {
-        if (list.Find(name) == nullptr)
+        const dl::sound::SoundInfo* s = list.Find(name);
+        if (s == nullptr || s->kind == dl::sound::SoundInfo::Kind::Loop || s->kind == dl::sound::SoundInfo::Kind::Step)
         {
-            std::printf("  the table of beats plays %s, which data/sounds.tsv does not list\n", name.c_str());
+            std::printf("  the table of beats plays %s, which data/sounds.tsv does not list as once or point\n",
+                        name.c_str());
             CHECK(false);
         }
     }

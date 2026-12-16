@@ -182,6 +182,10 @@ void Sound::Play(const std::string& name)
     v->source->FlushSourceBuffers();
     Submit(*v);
     v->source->Start(0);
+    if (v->info.kind == SoundInfo::Kind::Point)
+    {
+        v->distanceGain = 1.0f;
+    }
 }
 
 void Sound::SetDistance(const std::string& name, float distance, float inner, float outer)
