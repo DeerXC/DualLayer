@@ -1,0 +1,134 @@
+// test_day.cpp - the progress of a game and its save (src/scene/Day.h; no window, no GPU).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_day.cpp src/core/Config.cpp -o test_day
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only day
+// What is checked:
+//   1. the records: flags, facts, talks by moment (a first meeting until one), photos (only the ten of the box),
+//      things moved (the last place kept); a word that is not a name is refused and changes nothing
+//   2. the save: written and read back, the same Day; a save written by hand (comments, Windows line ends, spaces) reads
+//   3. a save of another version, or with no version, is refused; so is one with a word that is not a record of its
+//      kind; a refused save leaves the Day as it was
+//   4. a save written to a file and read back from it; a file that is not there is refused
+// Returns 1 when a check fails.
+
+#include "check.h"
+#include "scene/Day.h"
+
+#include <cstdio>
+#include <filesystem>
+#include <string>
+
+namespace
+{
+
+using dl::day::Day;
+using dl::day::Moment;
+
+void TestRecords()
+{
+    Day day;
+    CHECK(day.Set("aerial") && day.Has("aerial") && !day.Has("stair"));
+    CHECK(!day.Set("sea watch") && !day.Set("") && !day.Set("a:b")); // not names: refused
+    CHECK(day.Flags().size() == 1);
+    CHECK(day.Learn("storm_tonight") && day.Knows("storm_tonight") && !day.Knows("aerial"));
+    CHECK(!day.Learn("storm tonight") && day.Facts().size() == 1);
+    // talks by moment: the first meeting lasts until a talk in any moment
+    CHECK(!day.Met("suzu"));
+    CHECK(day.Talk("suzu", Moment::Noon));
+    CHECK(day.Met("suzu") && day.Talked("suzu", Moment::Noon) && !day.Talked("suzu", Moment::Evening));
+    CHECK(!day.Met("gou") && !day.Talk("", Moment::Night));
+    // photos: only the ten of the tin box (DESIGN 3.13)
+    CHECK(dl::day::Photos().size() == 10);
+    CHECK(day.Enter("N2") && day.Entered("N2") && !day.Entered("N3"));
+    CHECK(!day.Enter("N9") && !day.Entered("N9"));
+    // things moved: where each was left last; never moved, ""
+    CHECK(day.Where("cart").empty());
+    CHECK(day.Move("cart", "quay") && day.Where("cart") == "quay");
+    CHECK(day.Move("cart", "stair_foot") && day.Where("cart") == "stair_foot");
+    CHECK(!day.Move("cart", "the quay") && day.Where("cart") == "stair_foot");
+    // the moments' words
+    Moment m = Moment::Night;
+    CHECK(dl::day::MomentOf("evening", m) && m == Moment::Evening && !dl::day::MomentOf("dawn", m));
+}
+
+Day Full()
+{
+    Day day;
+    day.Set("aerial");
+    day.Set("awning");
+    day.Learn("storm_tonight");
+    day.Talk("suzu", Moment::Noon);
+    day.Talk("suzu", Moment::Evening);
+    day.Talk("kochi", Moment::Night);
+    day.Enter("N1");
+    day.Enter("E2");
+    day.Move("bunting", "pole");
+    return day;
+}
+
+void TestSave()
+{
+    const Day day = Full();
+    Day read;
+    std::string error;
+    CHECK(read.Load(day.Save(), error));
+    CHECK(read.Save() == day.Save());
+    CHECK(read.Has("awning") && read.Knows("storm_tonight") && read.Talked("kochi", Moment::Night));
+    CHECK(read.Entered("E2") && read.Where("bunting") == "pole");
+    // an empty Day saves and reads as one
+    Day none;
+    CHECK(none.Load(Day().Save(), error) && none.Flags().empty() && !none.Met("suzu"));
+    // written by hand: comments, Windows line ends, spaces round the words
+    const std::string hand = "# a save\r\n[day]\r\nversion = 1\r\nflags =   stair  sea_watch \r\n"
+                             "talked = gou:noon\r\nmoved = cart:quay\r\n";
+    Day handRead;
+    CHECK(handRead.Load(hand, error));
+    CHECK(handRead.Has("stair") && handRead.Has("sea_watch") && handRead.Talked("gou", Moment::Noon));
+    CHECK(handRead.Where("cart") == "quay" && handRead.Facts().empty());
+}
+
+void TestRefused()
+{
+    std::string error;
+    const std::string saved = Full().Save();
+    const std::string bad[] = {
+        "[day]\nversion = 2\nflags = aerial\n",         // another version
+        "[day]\nflags = aerial\n",                      // no version
+        "[day]\nversion = 1\nflags = aerial sea-watch\n", // not a name
+        "[day]\nversion = 1\ntalked = suzu:dawn\n",     // no such moment
+        "[day]\nversion = 1\ntalked = suzu\n",          // not a pair
+        "[day]\nversion = 1\nphotos = N9\n",            // not a photo of the box
+        "[day]\nversion = 1\nmoved = cart\n",           // not a pair
+    };
+    for (const std::string& text : bad)
+    {
+        Day day = Full();
+        error.clear();
+        CHECK(!day.Load(text, error) && !error.empty());
+        CHECK(day.Save() == saved); // left as it was
+    }
+}
+
+void TestFile()
+{
+    const std::string path = (std::filesystem::temp_directory_path() / "dual_layer_test_day.ini").string();
+    const Day day = Full();
+    CHECK(day.SaveFile(path));
+    Day read;
+    std::string error;
+    CHECK(read.LoadFile(path, error) && read.Save() == day.Save());
+    std::filesystem::remove(path);
+    CHECK(!read.LoadFile(path, error) && error.find("cannot open") == 0);
+    CHECK(read.Save() == day.Save()); // a missing file changes nothing
+}
+
+} // namespace
+
+int main()
+{
+    TestRecords();
+    TestSave();
+    TestRefused();
+    TestFile();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}

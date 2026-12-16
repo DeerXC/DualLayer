@@ -1,0 +1,352 @@
+// Day.h - all the progress of a game in one place (docs/DESIGN.md 4 and 12.1): the flags of the threads and favours,
+// the known facts, whom Nagi talked with in which moment, the photos entered and where the things that move were
+// left. The props shown, the conditions of talk (scene/Talk.h), the list, help and the ending ask only a Day.
+// The moments stand still (3.12), so no time of day is kept: a Day is a set of facts that only grows (a thing moved
+// again replaces where it was).
+// Saving: one slot, written on each return to the night as text of key = value lines that a person can open and read,
+// read back with the game's INI reader (core/Config.h). Each kind of record is one key holding a list split by spaces,
+// as the reader cannot list the keys of a section; a name is letters, digits and _ so that a list splits cleanly. A
+// save of another version is refused, never half read. A binary save was rejected (12.1): it cannot be read by eye, a
+// new version could not read an old one, and a save is small anyway.
+// Plain C++, no Windows: tested without a window (tests/test_day.cpp).
+#pragma once
+
+#include "core/Config.h"
+
+#include <cstddef>
+#include <fstream>
+#include <map>
+#include <set>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace dl::day
+{
+
+enum class Moment
+{
+    Night,
+    Noon,
+    Evening,
+};
+
+/// The word of a moment in a save and in the talks: "night", "noon", "evening".
+inline const char* MomentWord(Moment m)
+{
+    return m == Moment::Night ? "night" : m == Moment::Noon ? "noon" : "evening";
+}
+
+/// The moment of `word` into `out`; false for anything else.
+inline bool MomentOf(const std::string& word, Moment& out)
+{
+    for (Moment m : {Moment::Night, Moment::Noon, Moment::Evening})
+    {
+        if (word == MomentWord(m))
+        {
+            out = m;
+            return true;
+        }
+    }
+    return false;
+}
+
+/// The ten photos of the tin box (DESIGN 3.13): six of noon, four of evening.
+inline const std::vector<std::string>& Photos()
+{
+    static const std::vector<std::string> ids = {"N1", "N2", "N3", "N4", "N5", "N6", "E1", "E2", "E3", "E4"};
+    return ids;
+}
+
+/// The flags the threads set when they are done (DESIGN 4, the list: each saved name belongs to one): the aerial,
+/// the sea watch, the stair, the two favours and the finale.
+inline const std::vector<std::string>& Threads()
+{
+    static const std::vector<std::string> flags = {"aerial", "sea_watch", "stair", "awning", "candles", "sora"};
+    return flags;
+}
+
+/// A name a Day keeps: letters, digits and _, at least one.
+inline bool IsName(const std::string& name)
+{
+    if (name.empty())
+    {
+        return false;
+    }
+    for (char c : name)
+    {
+        const bool letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+        if (!letter && !(c >= '0' && c <= '9') && c != '_')
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+class Day
+{
+  public:
+    static constexpr int kVersion = 1; ///< of the save; a save of another version is refused
+
+    /// Sets the flag `name`. False (and nothing set) for a name that is not a name.
+    bool Set(const std::string& name)
+    {
+        if (!IsName(name))
+        {
+            return false;
+        }
+        m_flags.insert(name);
+        return true;
+    }
+
+    bool Has(const std::string& name) const
+    {
+        return m_flags.count(name) > 0;
+    }
+
+    /// Adds the known fact `name` (the notebook's page of what she knows). False for a name that is not a name.
+    bool Learn(const std::string& name)
+    {
+        if (!IsName(name))
+        {
+            return false;
+        }
+        m_facts.insert(name);
+        return true;
+    }
+
+    bool Knows(const std::string& name) const
+    {
+        return m_facts.count(name) > 0;
+    }
+
+    /// Notes that Nagi talked with `person` in `moment`. False for a name that is not a name.
+    bool Talk(const std::string& person, Moment moment)
+    {
+        if (!IsName(person))
+        {
+            return false;
+        }
+        m_talked.insert({person, moment});
+        return true;
+    }
+
+    /// Whether she talked with `person` in `moment`.
+    bool Talked(const std::string& person, Moment moment) const
+    {
+        return m_talked.count({person, moment}) > 0;
+    }
+
+    /// Whether she talked with `person` in any moment (false: the next talk is their first meeting).
+    bool Met(const std::string& person) const
+    {
+        for (Moment m : {Moment::Night, Moment::Noon, Moment::Evening})
+        {
+            if (Talked(person, m))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Notes that the photo `id` (one of Photos) was entered. False for another id.
+    bool Enter(const std::string& id)
+    {
+        for (const std::string& p : Photos())
+        {
+            if (p == id)
+            {
+                m_entered.insert(id);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool Entered(const std::string& id) const
+    {
+        return m_entered.count(id) > 0;
+    }
+
+    /// Leaves the thing `thing` at `place` (the cart on the quay, the bunting line tied to the pole), in place of
+    /// where it was. False for names that are not names.
+    bool Move(const std::string& thing, const std::string& place)
+    {
+        if (!IsName(thing) || !IsName(place))
+        {
+            return false;
+        }
+        m_moved[thing] = place;
+        return true;
+    }
+
+    /// Where `thing` was left; "" when it was never moved (it stands where the map puts it).
+    std::string Where(const std::string& thing) const
+    {
+        const auto at = m_moved.find(thing);
+        return at == m_moved.end() ? std::string() : at->second;
+    }
+
+    const std::set<std::string>& Flags() const
+    {
+        return m_flags;
+    }
+
+    const std::set<std::string>& Facts() const
+    {
+        return m_facts;
+    }
+
+    /// The text of a save of this Day.
+    std::string Save() const
+    {
+        std::ostringstream out;
+        out << "# DualLayer save (docs/DESIGN.md 4 and 12.1; scene/Day.h): the progress of one game\n";
+        out << "[day]\n";
+        out << "version = " << kVersion << "\n";
+        out << "flags =" << Joined(m_flags) << "\n";
+        out << "facts =" << Joined(m_facts) << "\n";
+        out << "talked =";
+        for (const auto& t : m_talked)
+        {
+            out << " " << t.first << ":" << MomentWord(t.second);
+        }
+        out << "\n";
+        out << "photos =" << Joined(m_entered) << "\n";
+        out << "moved =";
+        for (const auto& m : m_moved)
+        {
+            out << " " << m.first << ":" << m.second;
+        }
+        out << "\n";
+        return out.str();
+    }
+
+    /// This Day from the text of a save. On a fault (another version, a word that is not a name or not a pair):
+    /// false, `error` says why, and this Day is left as it was.
+    bool Load(const std::string& text, std::string& error)
+    {
+        Config config;
+        config.ParseString(text);
+        const int version = config.GetInt("day", "version", 0);
+        if (version != kVersion)
+        {
+            error = "a save of version " + std::to_string(version) + "; this game reads version " +
+                    std::to_string(kVersion);
+            return false;
+        }
+        Day read;
+        for (const std::string& w : Words(config.GetString("day", "flags", "")))
+        {
+            if (!read.Set(w))
+            {
+                return Fail(error, "flags", w);
+            }
+        }
+        for (const std::string& w : Words(config.GetString("day", "facts", "")))
+        {
+            if (!read.Learn(w))
+            {
+                return Fail(error, "facts", w);
+            }
+        }
+        for (const std::string& w : Words(config.GetString("day", "talked", "")))
+        {
+            const auto [person, word] = Pair(w);
+            Moment moment = Moment::Night;
+            if (!MomentOf(word, moment) || !read.Talk(person, moment))
+            {
+                return Fail(error, "talked", w);
+            }
+        }
+        for (const std::string& w : Words(config.GetString("day", "photos", "")))
+        {
+            if (!read.Enter(w))
+            {
+                return Fail(error, "photos", w);
+            }
+        }
+        for (const std::string& w : Words(config.GetString("day", "moved", "")))
+        {
+            const auto [thing, place] = Pair(w);
+            if (!read.Move(thing, place))
+            {
+                return Fail(error, "moved", w);
+            }
+        }
+        *this = std::move(read);
+        return true;
+    }
+
+    /// Writes the save to `path`. False when the file cannot be written.
+    bool SaveFile(const std::string& path) const
+    {
+        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+        file << Save();
+        return static_cast<bool>(file);
+    }
+
+    /// Reads the save at `path` (Load). False when it cannot be opened or read.
+    bool LoadFile(const std::string& path, std::string& error)
+    {
+        std::ifstream file(path, std::ios::binary);
+        if (!file)
+        {
+            error = "cannot open " + path;
+            return false;
+        }
+        std::ostringstream all;
+        all << file.rdbuf();
+        return Load(all.str(), error);
+    }
+
+  private:
+    static std::string Joined(const std::set<std::string>& names)
+    {
+        std::string out;
+        for (const std::string& n : names)
+        {
+            out += " " + n;
+        }
+        return out;
+    }
+
+    static std::vector<std::string> Words(const std::string& text)
+    {
+        std::istringstream in(text);
+        std::vector<std::string> out;
+        for (std::string w; in >> w;)
+        {
+            out.push_back(w);
+        }
+        return out;
+    }
+
+    /// "a:b" split at its one colon; a word with none gives ("", "") (not names, so refused).
+    static std::pair<std::string, std::string> Pair(const std::string& word)
+    {
+        const std::size_t colon = word.find(':');
+        if (colon == std::string::npos)
+        {
+            return {};
+        }
+        return {word.substr(0, colon), word.substr(colon + 1)};
+    }
+
+    static bool Fail(std::string& error, const char* key, const std::string& word)
+    {
+        error = std::string("the save's ") + key + " has \"" + word + "\", which is not one";
+        return false;
+    }
+
+    std::set<std::string> m_flags;
+    std::set<std::string> m_facts;
+    std::set<std::pair<std::string, Moment>> m_talked;
+    std::set<std::string> m_entered;
+    std::map<std::string, std::string> m_moved;
+};
+
+} // namespace dl::day
