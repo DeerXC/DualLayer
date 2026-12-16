@@ -293,7 +293,7 @@ Version 3 of the file also holds what the character shader, the expressions, the
 Tangents are worked out offline (Lengyel's method, made square to the normal), since derivatives on screen break along UV seams.
 An expression is stored as the moves of its vertices (its morph targets times their weights, summed), one sum per expression for the game.
 A spring joint carries the place of the next node of its chain, so the tail nodes, which no skin holds, need no joint.
-`SkinModel` reads and keeps all of it; the drawing uses the MToon part, the tangents (The light of a character) and the expressions (The face), not yet the springs and the look-at. A file of another version is refused (the log says to cook it again).
+`SkinModel` reads and keeps all of it; the drawing uses the MToon part, the tangents (The light of a character), the expressions (The face) and the springs (The springs), not yet the look-at. A file of another version is refused (the log says to cook it again).
 
 ### The pose on the CPU
 
@@ -319,6 +319,13 @@ A structured buffer pays only past about 1300 joints or for many characters in o
 When the weights change (a blink, a fade), `SumMoves` adds up the moves of the expressions that show, one float4 a vertex, and `Models::SetSkinnedMoves` sends them to the model's buffer at t13; `VSSkinned` adds a vertex's sum to its rest place before the skinning, found by `SV_VertexID` (the draws use no base vertex).
 The sum on the CPU costs less than its upload while one or two expressions show at a time; a list of moves per vertex with the weights in a cbuffer would pay only for many mixed expressions, such as lip sync on every line.
 `--skin-face NAME` shows an expression on the test figure.
+
+### The springs
+
+`render/SpringBones` swings the spring chains (hair, skirt, tie) on the CPU each frame by the formula of VRM 1.0, after the clips and the foot IK and before `SkinMatrices`, so their turns go to the GPU in the same joint palette.
+Each tail is kept in the world, where it was the last two frames: the next place is the last plus its motion less the drag, plus the pull back toward the bone's direction at rest (stiffness) and gravity, set back to the bone's length; the joint then turns by the shortest turn from its rest direction to the tail.
+A collider keeps the tail out at the nearest point that also keeps the bone's length, where the bone's sphere meets the collider's; the spec's push out and back along the bone can end inside again.
+A step is held to 1/30 s, and a jump of more than 2 m in one frame sets the tails at rest instead of swinging them across the island; the spec's `center` is left out, as VRoid's chains hang from the head and the hips.
 
 ### The light of a character
 

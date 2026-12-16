@@ -1,0 +1,231 @@
+// SpringBones.cpp - the swing of the spring bones (see SpringBones.h for the formula).
+
+#include "render/SpringBones.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace dl
+{
+namespace
+{
+
+struct V3
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+};
+
+V3 Of(const float p[3])
+{
+    return {p[0], p[1], p[2]};
+}
+
+V3 operator+(V3 a, V3 b)
+{
+    return {a.x + b.x, a.y + b.y, a.z + b.z};
+}
+
+V3 operator-(V3 a, V3 b)
+{
+    return {a.x - b.x, a.y - b.y, a.z - b.z};
+}
+
+V3 operator*(V3 a, float s)
+{
+    return {a.x * s, a.y * s, a.z * s};
+}
+
+float Dot(V3 a, V3 b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+V3 Cross(V3 a, V3 b)
+{
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+
+float Length(V3 a)
+{
+    return std::sqrt(Dot(a, a));
+}
+
+/// `a` made `length` long; a vector too short to have a direction stays as it is.
+V3 WithLength(V3 a, float length)
+{
+    const float now = Length(a);
+    return now > 1.0e-6f ? a * (length / now) : a;
+}
+
+V3 Place(const Affine& a)
+{
+    return {a.m[3][0], a.m[3][1], a.m[3][2]};
+}
+
+V3 Transform(const Affine& a, V3 p)
+{
+    const float in[3] = {p.x, p.y, p.z};
+    float out[3];
+    TransformPoint(a, in, out);
+    return Of(out);
+}
+
+/// The point of the segment a .. b nearest to p.
+V3 NearestOnSegment(V3 p, V3 a, V3 b)
+{
+    const V3 ab = b - a;
+    const float lengthSq = Dot(ab, ab);
+    const float t = lengthSq > 1.0e-12f ? std::clamp(Dot(p - a, ab) / lengthSq, 0.0f, 1.0f) : 0.0f;
+    return a + ab * t;
+}
+
+/// `tail`, a point at `length` from `head` inside the ball round `centre` of radius `reach`, moved to the nearest point
+/// at `length` from `head` outside the ball. The two spheres meet in a circle, in the plane square to the line from
+/// the head to the centre at `a` from the head (a = (length^2 - reach^2 + d^2) / 2d, d the distance between the two),
+/// of radius sqrt(length^2 - a^2); the nearest point of that circle is toward the tail seen along the line. (The
+/// spec pushes the tail out of the ball and then back to its length along the bone, which can end inside again.)
+V3 OutOfBall(V3 head, float length, V3 centre, float reach, V3 tail)
+{
+    const V3 line = centre - head;
+    const float d = Length(line);
+    if (d < 1.0e-6f)
+    {
+        return tail; // the joint at the ball's centre: no way out is shorter than another
+    }
+    const V3 n = line * (1.0f / d);
+    if (d + length <= reach)
+    {
+        return head - n * length; // the bone cannot leave the ball: it points straight away from its centre
+    }
+    const float a = (length * length - reach * reach + d * d) / (2.0f * d);
+    const float radius = std::sqrt(std::max(length * length - a * a, 0.0f));
+    const V3 middle = head + n * a;
+    V3 side = tail - middle;
+    side = side - n * Dot(side, n); // seen along the line
+    if (Length(side) < 1.0e-6f)
+    {
+        // the tail on the line itself: any side will do; one square to the line
+        side = std::fabs(n.y) < 0.9f ? Cross(n, V3{0.0f, 1.0f, 0.0f}) : Cross(n, V3{1.0f, 0.0f, 0.0f});
+    }
+    return middle + WithLength(side, radius);
+}
+
+/// The shortest turn that takes the direction `from` to `to` (both unit), as a row-vector matrix: Rodrigues round
+/// their cross product (RotationAxis). Opposite directions have no single shortest turn; there the tail is left where
+/// it is, which a frame later is no longer opposite.
+Affine TurnFromTo(V3 from, V3 to)
+{
+    const V3 axis = Cross(from, to);
+    const float sine = Length(axis);
+    const float cosine = std::clamp(Dot(from, to), -1.0f, 1.0f);
+    if (sine < 1.0e-6f)
+    {
+        return Affine{};
+    }
+    const float k[3] = {axis.x / sine, axis.y / sine, axis.z / sine};
+    return RotationAxis(k, std::atan2(sine, cosine));
+}
+
+} // namespace
+
+void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, float dt)
+{
+    if (model.springs.empty())
+    {
+        return;
+    }
+    turns.resize(model.joints.size()); // a missing turn is the identity, as SkinMatrices reads it
+    dt = std::clamp(dt, 0.0f, 1.0f / 30.0f);
+
+    // every joint in the world for the pose as animated; a spring joint's own entry is made again below, from its
+    // parent's, before any child of it is read
+    std::vector<Affine> global = PoseGlobals(model, turns);
+    for (Affine& g : global)
+    {
+        g = Compose(g, world);
+    }
+
+    std::size_t count = 0;
+    for (const SkinSpring& spring : model.springs)
+    {
+        count += spring.joints.size();
+    }
+    const V3 place = Place(world);
+    const bool jumped = Length(place - Of(m_lastPlace)) > teleportMetres;
+    const bool fresh = m_tails.size() != count || jumped;
+    if (fresh)
+    {
+        m_tails.assign(count, Tail{});
+    }
+    m_lastPlace[0] = place.x;
+    m_lastPlace[1] = place.y;
+    m_lastPlace[2] = place.z;
+
+    std::size_t at = 0;
+    for (const SkinSpring& spring : model.springs)
+    {
+        for (const SkinSpringJoint& sj : spring.joints)
+        {
+            Tail& tail = m_tails[at++];
+            const std::size_t j = static_cast<std::size_t>(sj.joint);
+            const SkinJoint& joint = model.joints[j];
+            // the joint at rest in its parent as the parent is now (VRM: the spring's own animation is replaced)
+            const Affine rest = joint.parent < 0
+                                    ? Compose(joint.localBind, world)
+                                    : Compose(joint.localBind, global[static_cast<std::size_t>(joint.parent)]);
+            const V3 head = Place(rest);
+            const V3 restTail = Transform(rest, Of(sj.tail));
+            const float length = Length(restTail - head);
+            if (length < 1.0e-5f)
+            {
+                continue; // no bone to swing
+            }
+            if (fresh)
+            {
+                tail.now[0] = tail.before[0] = restTail.x;
+                tail.now[1] = tail.before[1] = restTail.y;
+                tail.now[2] = tail.before[2] = restTail.z;
+            }
+            const V3 now = Of(tail.now);
+            const V3 restDirection = (restTail - head) * (1.0f / length);
+            // the formula of VRM 1.0 (SpringBones.h): inertia, stiffness, gravity
+            V3 next = now + (now - Of(tail.before)) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
+                      restDirection * (sj.stiffness * dt) + Of(sj.gravityDir) * (sj.gravityPower * dt);
+            next = head + WithLength(next - head, length);
+            // out of the colliders: the tail's sphere (hitRadius) never inside a sphere or a capsule
+            for (int c : spring.colliders)
+            {
+                const SkinCollider& collider = model.colliders[static_cast<std::size_t>(c)];
+                const Affine& on = global[static_cast<std::size_t>(collider.joint)];
+                const V3 centre = Transform(on, Of(collider.offset));
+                const V3 nearest =
+                    collider.capsule ? NearestOnSegment(next, centre, Transform(on, Of(collider.tail))) : centre;
+                const float reach = collider.radius + sj.hitRadius;
+                const V3 away = next - nearest;
+                if (Dot(away, away) < reach * reach)
+                {
+                    next = OutOfBall(head, length, nearest, reach, next);
+                }
+            }
+            tail.before[0] = tail.now[0];
+            tail.before[1] = tail.now[1];
+            tail.before[2] = tail.now[2];
+            tail.now[0] = next.x;
+            tail.now[1] = next.y;
+            tail.now[2] = next.z;
+            // the joint turns its bone from the rest direction to the tail: the new global is the rest one turned
+            // about the joint (rest * turn, its place kept), and its own turn is what takes rest to it
+            const V3 to = WithLength(next - head, 1.0f);
+            Affine turned = Compose(rest, TurnFromTo(restDirection, to));
+            turned.m[3][0] = head.x;
+            turned.m[3][1] = head.y;
+            turned.m[3][2] = head.z;
+            turns[j] = Compose(turned, Inverse(rest));
+            global[j] = turned;
+        }
+    }
+}
+
+} // namespace dl

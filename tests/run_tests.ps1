@@ -71,6 +71,7 @@ $tests = @(
     @{ Name = "clipstates"; Sources = @("tests\test_clipstates.cpp", "src\render\ClipStates.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "mtoon";     Sources = @("tests\test_mtoon.cpp", "src\core\Config.cpp");                                    Flags = @("/WX") },
     @{ Name = "face";      Sources = @("tests\test_face.cpp");                                                       Flags = @("/WX") },
+    @{ Name = "spring";    Sources = @("tests\test_spring.cpp", "src\render\SpringBones.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "footik";    Sources = @("tests\test_footik.cpp", "src\render\FootIk.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "trimesh";   Sources = @("tests\test_trimesh.cpp");                                                           Flags = @("/O2") },
     @{ Name = "ledger";    Sources = @("tests\test_ledger.cpp");                                                            Flags = @("/O2") },
