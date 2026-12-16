@@ -113,8 +113,9 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     }
     SetDebugName(added.moves.Get(), name);
     // its materials join the list of all materials; its parts keep their number there. An MToon material also reads
-    // its toon textures (the normal map and the outline's width mask as numbers, the others as colours); one that is
-    // missing or fails is a white texel, and its path is dropped so that the constants say "none" (MakeToonConstants)
+    // its toon textures (the normal map, the outline's width mask and the tights' mask as numbers, the others as
+    // colours); one that is missing or fails is a white texel, and its path is dropped so that the constants say
+    // "none" (MakeToonConstants)
     std::vector<int> number;
     for (std::size_t m = 0; m < model.materials.size(); ++m)
     {

@@ -95,7 +95,8 @@ void TestLightHue()
 
 void TestLampFade()
 {
-    // all of a lamp on the side toward it, half where it grazes past the side (90 degrees beyond), none straight away
+    // all of a lamp on the side toward it and at the side itself (90 degrees from the lamp), half 30 degrees past the
+    // side (N.L = -0.5, 120 degrees from the lamp), none straight away
     CHECK(Near(LampBackFade(1.0f), 1.0f) && Near(LampBackFade(0.0f), 1.0f));
     CHECK(Near(LampBackFade(-0.5f), 0.5f) && Near(LampBackFade(-1.0f), 0.0f));
 }
