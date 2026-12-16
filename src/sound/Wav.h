@@ -97,6 +97,11 @@ inline bool ParseWav(const std::vector<std::uint8_t>& bytes, Wave& out, std::str
             {
                 wave.samples[i] = static_cast<std::int16_t>(detail::U16(b + body + 2 * i));
             }
+            if (wave.samples.empty())
+            {
+                error = "the data holds no samples";
+                return false;
+            }
             if (wave.samples.size() % static_cast<std::size_t>(wave.channels) != 0)
             {
                 error = "the data is not a whole number of frames";

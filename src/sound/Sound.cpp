@@ -103,8 +103,13 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
         if (info.kind != SoundInfo::Kind::Once)
         {
             voice->source->SetVolume(0.0f); // heard once its moment or its distance says so (Update)
-            Submit(*voice);
-            voice->source->Start(0);
+            if (!SubmitAndStart(*voice))
+            {
+                error = "the sound " + info.name + " could not be started";
+                voice->source->DestroyVoice();
+                Stop();
+                return false;
+            }
         }
         m_voices.push_back(std::move(voice));
     }
@@ -180,8 +185,11 @@ void Sound::Play(const std::string& name)
     }
     v->source->Stop(0);
     v->source->FlushSourceBuffers();
-    Submit(*v);
-    v->source->Start(0);
+    if (!SubmitAndStart(*v))
+    {
+        DL_LOG_WARN("Sound", "the sound %s could not be played", name.c_str());
+        return;
+    }
     if (v->info.kind == SoundInfo::Kind::Point)
     {
         v->distanceGain = 1.0f;
@@ -238,14 +246,14 @@ Sound::Voice* Sound::Find(const std::string& name) const
     return nullptr;
 }
 
-void Sound::Submit(Voice& voice)
+bool Sound::SubmitAndStart(Voice& voice)
 {
     XAUDIO2_BUFFER buffer{};
     buffer.AudioBytes = static_cast<UINT32>(voice.wave.samples.size() * sizeof(std::int16_t));
     buffer.pAudioData = reinterpret_cast<const BYTE*>(voice.wave.samples.data());
     buffer.Flags = XAUDIO2_END_OF_STREAM;
     buffer.LoopCount = voice.info.kind == SoundInfo::Kind::Once ? 0 : XAUDIO2_LOOP_INFINITE;
-    voice.source->SubmitSourceBuffer(&buffer);
+    return SUCCEEDED(voice.source->SubmitSourceBuffer(&buffer)) && SUCCEEDED(voice.source->Start(0));
 }
 
 int RunSoundTest(const Config& config)

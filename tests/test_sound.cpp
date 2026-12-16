@@ -12,7 +12,7 @@
 //   3. the distance: full within the inner radius, silent from the outer, a quarter half-way, never rising
 //   4. the test tones: a loop of whole cycles (its end meets its start), a beep that starts and ends at 0, their peak
 //   5. a WAV: mono and stereo read, a chunk that is no fmt or data stepped over; not a WAV, 8 bits, floats, a chunk
-//      past the end, data before fmt refused with the WAV given back as it was
+//      past the end, data before fmt, no samples refused with the WAV given back as it was
 //   6. the list: its rows checked (faults refused with the line); the real file: one ambience loop for each moment,
 //      every sound the table of beats plays in it as once or point (Play starts those), every file named in it there
 // Returns 1 when a check fails.
@@ -209,7 +209,8 @@ void TestWav()
     std::vector<std::uint8_t> past = Wav(1, 1, 16, {5, 6});
     past.resize(past.size() - 2); // the data chunk says 4 bytes, 2 are there
     const std::vector<std::uint8_t> bad[] = {notWav, Wav(1, 1, 8, {5}), Wav(3, 1, 16, {5}), past,
-                                             Wav(1, 1, 16, {5}, false, true), Wav(1, 2, 16, {5, 6, 7})};
+                                             Wav(1, 1, 16, {5}, false, true), Wav(1, 2, 16, {5, 6, 7}),
+                                             Wav(1, 1, 16, {})};
     for (const std::vector<std::uint8_t>& b : bad)
     {
         CHECK(!dl::sound::ParseWav(b, w, error) && !error.empty() && w.channels == 2 && w.samples.size() == 4);

@@ -80,7 +80,8 @@ class Sound
     };
 
     Voice* Find(const std::string& name) const;
-    void Submit(Voice& voice);
+    /// The voice's samples queued (once, or looping) and the voice started; false when XAudio2 refuses either.
+    bool SubmitAndStart(Voice& voice);
 
     bool m_comToUndo = false;
     IXAudio2* m_engine = nullptr;
