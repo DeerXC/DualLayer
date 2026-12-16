@@ -229,6 +229,28 @@ void TestRules()
     CHECK(eyes.SetFace("sad", 0.8f));
     eyes.Advance(eyes.fadeSeconds * 0.5f); // lookUp at 0.5 of its own, sad at 0.5
     CHECK(Near(eyes.Weights()[kLook], 0.5f * (1.0f - 0.5f)) && Near(eyes.Weights()[kSad], 0.5f));
+    // a wink (blinkLeft, of the blink's own group) moves the lid itself: the blink waits while it shows, then
+    // runs again
+    dl::SkinModel winking = Model();
+    winking.expressions.push_back(Expression("blinkLeft", 0, -0.01f));
+    const int kWink = 4;
+    dl::CharacterFace wink(winking);
+    wink.fadeSeconds = 0.0f;
+    CHECK(wink.SetFace("blinkLeft"));
+    float blinked = 0.0f;
+    for (int i = 0; i < 60 * 8; ++i)
+    {
+        wink.Advance(1.0f / 60.0f);
+        blinked = std::max(blinked, wink.Weights()[kBlink]);
+    }
+    CHECK(blinked == 0.0f && wink.Weights()[kWink] == 1.0f);
+    CHECK(wink.SetFace(""));
+    for (int i = 0; i < 60 * 8; ++i)
+    {
+        wink.Advance(1.0f / 60.0f);
+        blinked = std::max(blinked, wink.Weights()[kBlink]);
+    }
+    CHECK(blinked == 1.0f);
     // the groups by name
     CHECK(dl::GroupOf("blinkLeft") == dl::OverrideGroup::Blink && dl::GroupOf("lookDown") == dl::OverrideGroup::LookAt);
     CHECK(dl::GroupOf("oh") == dl::OverrideGroup::Mouth && dl::GroupOf("happy") == dl::OverrideGroup::None);
