@@ -1,0 +1,289 @@
+// test_subtitle.cpp - a line of a talk on the screen without a window: the layout of the subtitle and its card
+// (src/render/Subtitle.h) and the list of the portraits (src/scene/Portraits.h, data/portraits.tsv).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_subtitle.cpp src/core/Config.cpp -o test_subtitle
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only subtitle
+// The source stays ASCII: the Japanese names and lines are read from data/ (MSVC would read them in the code page of
+// the system).
+// What is checked:
+//   1. the layout in windows of 800 x 600 to 3840 x 2160, a speaker with a card and the longest line: every box
+//      inside the window; the card left of the text and its bottom on the last row's; the name above the first row
+//      and smaller than the line; the group centred; the rows no wider than their share; the gradient above all of
+//      it; the card's paper 88 x 107 with a square picture and the wide paper below
+//   2. the sizes: a font pixel of 2 at 720 rows and of 3 at 1080, as tall in the 5 x 7 face as in the 12-dot one
+//   3. a caption (no name, no card) and a line of the crowd (a name, no card): centred, nothing drawn for what is not
+//   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720
+//   5. the drawing: the same subtitle draws the same; a change of face changes the card, and of nothing else; at alpha
+//      0 nothing shows; the gradient darkens downward to kGradientDark
+//   6. the portraits: rows checked (faults refused with the line); the real list: the six named people with four
+//      faces each, the crowd with none
+// Returns 1 when a check fails.
+
+#include "check.h"
+#include "render/Subtitle.h"
+#include "scene/Beats.h"
+#include "scene/Portraits.h"
+#include "scene/Talk.h"
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+namespace
+{
+
+using dl::OverlayBatch;
+using dl::subtitle::Arrange;
+using dl::subtitle::Box;
+using dl::subtitle::Layout;
+using dl::talk::Face;
+
+bool Inside(const Box& b, float width, float height)
+{
+    return b.x >= 0.0f && b.y >= 0.0f && b.Right() <= width && b.Bottom() <= height;
+}
+
+/// The longest line of the talks, by its width at 1280 x 720 (a line in two rows when it needs them).
+std::string Longest(const dl::talk::Talks& talks)
+{
+    std::string longest;
+    for (const dl::talk::Entry& e : talks.Entries())
+    {
+        for (const dl::talk::Line& l : e.lines)
+        {
+            longest = OverlayBatch::Cells(l.text.c_str()) > OverlayBatch::Cells(longest.c_str()) ? l.text : longest;
+        }
+    }
+    return longest;
+}
+
+void TestLayout(const dl::talk::Talks& talks)
+{
+    const std::string name = talks.FindPerson("suzu")->shown;
+    const std::string line = Longest(talks);
+    CHECK(!line.empty());
+    const float sizes[][2] = {{800.0f, 600.0f}, {1280.0f, 720.0f}, {1920.0f, 1080.0f}, {3840.0f, 2160.0f}};
+    for (const auto& s : sizes)
+    {
+        const float w = s[0];
+        const float h = s[1];
+        const Layout l = Arrange(w, h, name, line, true);
+        CHECK(!l.rows.empty() && Inside(l.text, w, h) && Inside(l.name, w, h) && Inside(l.card, w, h));
+        // the card at the left of the text, its bottom on the last row's
+        CHECK(l.card.Right() < l.text.x && std::fabs(l.card.Bottom() - l.text.Bottom()) < 0.5f);
+        // the name above the first row, starting where the rows start, smaller than the line
+        CHECK(l.name.Bottom() < l.text.y && l.name.x == l.text.x && l.name.h < OverlayBatch::TextHeight(l.lineScale));
+        // the group centred
+        const float right = w - std::max(l.text.Right(), l.name.Right());
+        CHECK(std::fabs(l.card.x - right) <= 1.0f);
+        // the rows within their share of the width
+        bool narrow = true;
+        for (const std::string& r : l.rows)
+        {
+            narrow = narrow && OverlayBatch::TextWidth(r.c_str(), l.lineScale) <= w * dl::subtitle::kTextWidth;
+        }
+        CHECK(narrow);
+        // the gradient above the card and the name, never lower than its share
+        CHECK(l.gradientTop < l.card.y && l.gradientTop < l.name.y && l.gradientTop <= h * dl::subtitle::kGradientTop);
+        // the card: an instant photo's paper, a square picture inside it, the paper below wider than at the top
+        CHECK(std::fabs(l.card.w / l.card.h - 88.0f / 107.0f) < 0.02f && std::fabs(l.photo.w - l.photo.h) < 0.5f);
+        CHECK(l.photo.x > l.card.x && l.photo.Right() < l.card.Right() && l.photo.y > l.card.y);
+        CHECK(l.card.Bottom() - l.photo.Bottom() > 3.0f * (l.photo.y - l.card.y));
+    }
+}
+
+void TestSizes()
+{
+    // a font pixel of 2 screen pixels at 720 rows, 3 at 1080: the 12-dot face 24 and 36 tall
+    CHECK(OverlayBatch::Pixel(Arrange(1280.0f, 720.0f, "", "a", false).lineScale) == 2.0f);
+    CHECK(OverlayBatch::Pixel(Arrange(1920.0f, 1080.0f, "", "a", false).lineScale) == 3.0f);
+    const float dotTall = OverlayBatch::TextHeight(Arrange(1280.0f, 720.0f, "", "a", false).lineScale);
+    OverlayBatch::SetFace(dl::Face::Small);
+    const float smallTall = OverlayBatch::TextHeight(Arrange(1280.0f, 720.0f, "", "a", false).lineScale);
+    OverlayBatch::SetFace(dl::Face::Dot12);
+    CHECK(std::fabs(dotTall - smallTall) < 0.5f && std::fabs(dotTall - 24.0f) < 0.5f);
+}
+
+void TestCaption(const dl::talk::Talks& talks)
+{
+    const std::string line = Longest(talks);
+    const Layout caption = Arrange(1280.0f, 720.0f, "", line, false);
+    CHECK(caption.name.w == 0.0f && caption.card.w == 0.0f);
+    CHECK(std::fabs(caption.text.x - (1280.0f - caption.text.Right())) <= 1.0f); // centred
+    const Layout crowd = Arrange(1280.0f, 720.0f, talks.FindPerson("captain")->shown, line, false);
+    CHECK(crowd.name.w > 0.0f && crowd.card.w == 0.0f && crowd.name.x == crowd.text.x);
+    CHECK(crowd.gradientTop < crowd.name.y);
+}
+
+void TestFits(const dl::talk::Talks& talks)
+{
+    int tooLong = 0;
+    const auto fits = [&tooLong](const std::string& text, int row)
+    {
+        const Layout l = Arrange(1280.0f, 720.0f, "x", text, true);
+        if (l.rows.size() > 2)
+        {
+            std::printf("  line %d is %zu rows at 1280 x 720\n", row, l.rows.size());
+            ++tooLong;
+        }
+    };
+    for (const dl::talk::Entry& e : talks.Entries())
+    {
+        for (const dl::talk::Line& l : e.lines)
+        {
+            fits(l.text, e.row);
+        }
+    }
+    dl::beats::Beats beats;
+    std::string error;
+    CHECK(beats.Load("data/beats.tsv", talks, error));
+    for (const dl::beats::Sequence& s : beats.Sequences())
+    {
+        for (const dl::beats::Step& step : s.steps)
+        {
+            if (step.act == dl::beats::Act::Line)
+            {
+                fits(step.line, step.row);
+            }
+        }
+    }
+    CHECK(tooLong == 0);
+}
+
+std::vector<dl::OverlayVertex> Drawn(const Layout& l, const std::string& name, Face face, float alpha)
+{
+    static OverlayBatch batch; // static: its vertices (about 6 MB) do not fit on the stack
+    batch.Clear();
+    dl::subtitle::Draw(batch, l, name, "suzu", face, alpha);
+    return std::vector<dl::OverlayVertex>(batch.Data(), batch.Data() + batch.Count());
+}
+
+bool SameVertices(const std::vector<dl::OverlayVertex>& a, const std::vector<dl::OverlayVertex>& b)
+{
+    if (a.size() != b.size())
+    {
+        return false;
+    }
+    for (std::size_t i = 0; i < a.size(); ++i)
+    {
+        if (a[i].x != b[i].x || a[i].y != b[i].y || a[i].r != b[i].r || a[i].g != b[i].g || a[i].b != b[i].b ||
+            a[i].a != b[i].a)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+void TestDraw(const dl::talk::Talks& talks)
+{
+    const std::string name = talks.FindPerson("suzu")->shown;
+    const Layout l = Arrange(1280.0f, 720.0f, name, Longest(talks), true);
+    const std::vector<dl::OverlayVertex> neutral = Drawn(l, name, Face::Neutral, 1.0f);
+    CHECK(!neutral.empty() && SameVertices(neutral, Drawn(l, name, Face::Neutral, 1.0f)));
+    // a change of face: something inside the card differs, and nothing outside it
+    const std::vector<dl::OverlayVertex> sorrow = Drawn(l, name, Face::Sorrow, 1.0f);
+    CHECK(!SameVertices(neutral, sorrow));
+    // (the word on the card has another length, so what follows it moves in the list: the vertices outside the card
+    // are compared as a list of their own)
+    const std::vector<dl::OverlayVertex> smile = Drawn(l, name, Face::Smile, 1.0f);
+    const auto outside = [&l](const std::vector<dl::OverlayVertex>& all)
+    {
+        std::vector<dl::OverlayVertex> out;
+        for (const dl::OverlayVertex& v : all)
+        {
+            if (v.x < l.card.x || v.x > l.card.Right() || v.y < l.card.y || v.y > l.card.Bottom())
+            {
+                out.push_back(v);
+            }
+        }
+        return out;
+    };
+    CHECK(!SameVertices(neutral, smile) && SameVertices(outside(neutral), outside(smile)));
+    // at alpha 0 nothing shows
+    bool clear = true;
+    for (const dl::OverlayVertex& v : Drawn(l, name, Face::Neutral, 0.0f))
+    {
+        clear = clear && v.a == 0.0f;
+    }
+    CHECK(clear);
+    // the gradient: darker band by band, to kGradientDark at the bottom, faint at the top
+    bool darker = true;
+    for (int band = 1; band < dl::subtitle::kGradientBands; ++band)
+    {
+        darker = darker && dl::subtitle::BandAlpha(band) > dl::subtitle::BandAlpha(band - 1);
+    }
+    CHECK(darker && std::fabs(dl::subtitle::BandAlpha(dl::subtitle::kGradientBands - 1) - dl::subtitle::kGradientDark) <
+                        1.0e-6f);
+    CHECK(dl::subtitle::BandAlpha(0) < 0.01f);
+}
+
+void TestPortraits(const dl::talk::Talks& talks)
+{
+    dl::portraits::Portraits p;
+    std::string error;
+    std::string four;
+    for (const char* face : {"neutral", "smile", "surprise", "sorrow"})
+    {
+        four += std::string("suzu\t") + face + "\t\n";
+    }
+    CHECK(p.Parse("# cards\n" + four, talks, error) && p.Cards().size() == 4);
+    CHECK(p.Find("suzu", Face::Sorrow) != nullptr && p.Find("teru", Face::Sorrow) == nullptr);
+    const char* faults[] = {
+        "suzu\tsmile\n",                 // two columns
+        "yuu\tsmile\t\n",                // no such person
+        "suzu\tangry\t\n",               // no such face
+        "suzu\t\t\n",                    // no face
+        "suzu\tneutral\t\n",             // a face twice (after the four)
+        "teru\tsmile\tteru_smile.jpg\n", // not a PNG
+    };
+    for (const char* f : faults)
+    {
+        CHECK(!p.Parse(four + f, talks, error) && error.find("line 5:") == 0 && p.Cards().empty());
+    }
+    // a person with three faces: refused at its first row
+    CHECK(!p.Parse(four + "teru\tneutral\t\nteru\tsmile\t\nteru\tsorrow\t\n", talks, error) &&
+          error.find("line 5:") == 0);
+    // the real list: the six named people, four faces each; the crowd none
+    const bool loaded = p.Load("data/portraits.tsv", talks, error);
+    CHECK(loaded);
+    if (!loaded)
+    {
+        std::printf("  %s\n", error.c_str());
+    }
+    bool all = true;
+    for (const char* who : {"nagi", "sora", "teru", "suzu", "kochi", "gou"})
+    {
+        for (Face face : {Face::Neutral, Face::Smile, Face::Surprise, Face::Sorrow})
+        {
+            all = all && p.Find(who, face) != nullptr;
+        }
+    }
+    CHECK(all && p.Cards().size() == 24);
+    CHECK(p.Find("captain", Face::Neutral) == nullptr && p.Find("katsu", Face::Neutral) == nullptr);
+}
+
+} // namespace
+
+int main()
+{
+    OverlayBatch::SetFace(dl::Face::Dot12);
+    dl::talk::Talks talks;
+    std::string error;
+    const bool loaded = talks.Load("data/people.tsv", "data/talk.tsv", error);
+    CHECK(loaded);
+    if (!loaded)
+    {
+        std::printf("  %s\n", error.c_str());
+        std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+        return 1;
+    }
+    TestLayout(talks);
+    TestSizes();
+    TestCaption(talks);
+    TestFits(talks);
+    TestDraw(talks);
+    TestPortraits(talks);
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}
