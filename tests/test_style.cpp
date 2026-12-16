@@ -17,7 +17,7 @@
 //      saturation
 //   5. the settings: the defaults, nonsense pulled in, the keys of the config, MakeStyle (plain = zeros, the master,
 //      the shafts need the shadows, A and B differ), and the looks
-//   9. a very bright light (a lamp or the lantern on a pale ground) is pulled toward the grey of its own brightness by
+//   9. a very bright light (a lamp on a pale ground) is pulled toward the grey of its own brightness by
 //      StyleGrade, so that it is not one flat orange whatever its brightness
 //   6. the look of docs/DESIGN.md 6.1 and 6.2, with the settings that config/default.ini really has: A in three tones (sunny
 //      wall, ground, shadow) with a cool shadow; B with its open ground not pale, its route readable in the moon alone
@@ -1146,7 +1146,7 @@ void TestLook()
 }
 
 // ---- 9. a very bright light (6.10, S3d)
-// The soft shoulder keeps the hue of a light that it bends, so a lamp or the lantern on a pale ground, far over the
+// The soft shoulder keeps the hue of a light that it bends, so a lamp on a pale ground, far over the
 // knee, came out as one flat orange whatever its brightness: 246 to 253 of 255 for every input from 1.3 to 3.2, with no
 // blue. StyleGrade now pulls a light that is far over the knee toward the grey of its own brightness (`highlight`),
 // so that it keeps a grade: paler the brighter it is.
@@ -1486,15 +1486,11 @@ void TestRainMaths()
                  RainBoxFade(4.0f, 0.0f, 0.0f, 10.0f, 9.0f, 10.0f) * RainBoxFade(0.0f, 3.0f, 0.0f, 10.0f, 9.0f, 10.0f),
                  1.0e-6f));
         // the strength of a drop: nothing if any factor is nothing, never over 1, never less when a factor is more
-        CHECK(RainDropAlpha(0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 0.5f &&
-              RainDropAlpha(0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 0.0f);
-        CHECK(RainDropAlpha(0.5f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 0.0f &&
-              RainDropAlpha(0.5f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f) == 0.0f &&
-              RainDropAlpha(0.5f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f) == 0.0f &&
-              RainDropAlpha(0.5f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f) == 0.0f &&
-              RainDropAlpha(0.5f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f) == 0.0f);
-        CHECK(RainDropAlpha(5.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 1.0f &&
-              Near(RainDropAlpha(0.8f, 0.5f, 0.5f, 1.0f, 1.0f, 1.0f), 0.2f, 1.0e-6f));
+        CHECK(RainDropAlpha(0.5f, 1.0f, 1.0f, 1.0f, 1.0f) == 0.5f && RainDropAlpha(0.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 0.0f);
+        CHECK(RainDropAlpha(0.5f, 0.0f, 1.0f, 1.0f, 1.0f) == 0.0f && RainDropAlpha(0.5f, 1.0f, 0.0f, 1.0f, 1.0f) == 0.0f &&
+              RainDropAlpha(0.5f, 1.0f, 1.0f, 0.0f, 1.0f) == 0.0f && RainDropAlpha(0.5f, 1.0f, 1.0f, 1.0f, 0.0f) == 0.0f);
+        CHECK(RainDropAlpha(5.0f, 1.0f, 1.0f, 1.0f, 1.0f) == 1.0f &&
+              Near(RainDropAlpha(0.8f, 0.5f, 0.5f, 1.0f, 1.0f), 0.2f, 1.0e-6f));
     }
 
     // ---- the light of a lamp on a drop: a few metres round the lamp, one hue, never a bonfire
@@ -1551,8 +1547,7 @@ void TestRainMaths()
               lit(3.0f).x <= 1.0f); // never past the lamp
         CHECK(lit(2.0f).x / lit(2.0f).z > lit(1.0f).x / lit(1.0f).z &&
               lit(1.0f).x / lit(1.0f).z > lit(0.3f).x / lit(0.3f).z); // more, warmer
-        // the pictures of the play-test: a drop 20 m from the lantern and the lamps is not lit at all, one 2 m from the
-        // lantern is
+        // the pictures of the play-test: a drop 20 m from the lamps is not lit at all, one 2 m from a lamp is
         CHECK(RainLampLight(400.0f, 13.0f, reach) == 0.0f && RainLampLight(4.0f, 13.0f, reach) > 0.3f);
     }
 
@@ -1689,22 +1684,6 @@ void TestRainMaths()
               Near(RainShelter(0.0f, 0.5f), 0.5f, 1.0e-6f));                        // a strength of 0 is no shelter
         CHECK(RainShelter(-1.0f, 1.0f) == 0.0f && RainShelter(3.0f, 1.0f) == 1.0f); // out of range is pulled in
     }
-
-    // ---- the dry circle of the lantern
-    CHECK(RainDry(5.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f) == 1.0f); // a radius of 0 is no circle
-    CHECK(RainDry(0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 3.5f, 1.2f) == 0.0f &&
-          RainDry(20.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 3.5f, 1.2f) == 1.0f);
-    bool dryRising = true;
-    float lastDry = -1.0f;
-    for (float d = 0.0f; d <= 6.0f; d += 0.05f)
-    {
-        const float v = RainDry(d, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 3.5f, 1.2f);
-        dryRising = dryRising && v >= lastDry;
-        lastDry = v;
-    }
-    CHECK(dryRising && RainDry(3.4f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 3.5f, 1.2f) == 0.0f &&
-          Near(RainDry(0.0f, 0.0f, 3.5f + 0.6f, 0.0f, 0.0f, 0.0f, 3.5f, 1.2f), 0.5f,
-               1.0e-3f)); // the edge is soft and a sphere
 
     // ---- the depth of view of what a pixel shows, as the pass of the rings reads it from the depth buffer
     const float nearZ = 0.1f;
@@ -2399,10 +2378,6 @@ void TestRainSettings()
     v.travel[0] = moonlight[0];
     v.travel[1] = moonlight[1];
     v.travel[2] = moonlight[2];
-    v.lantern[0] = 1.0f;
-    v.lantern[1] = 2.0f;
-    v.lantern[2] = 3.0f;
-    v.lantern[3] = 3.5f;
     v.seaLevel = -6.0f;
     dl::RainSettings full; // the counts at a density of 1 (the default is the few drops after the rain)
     full.density = 1.0f;
@@ -2511,8 +2486,7 @@ void TestRainSettings()
     CHECK(Near(dl::MakeRainRings(moreRills, 1, false, level).look[2], 2.0f * cb.look[2], 1.0e-6f));
     CHECK(Near(dl::MakeRainRings(faint, 1, false, level).look[2], 0.5f * cb.look[2], 1.0e-6f));
     CHECK(cb.clock[1] == d.amount && cb.view[0] == 1.2f && cb.view[1] == 0.7f && cb.clock[0] == 12.5f);
-    CHECK(Near(cb.clock[3], 2.0f * 0.7f / 900.0f, 1.0e-9f) && cb.shape[0] == d.ringReach && cb.eye[1] == 4.0f &&
-          cb.lantern[3] == 3.5f);
+    CHECK(Near(cb.clock[3], 2.0f * 0.7f / 900.0f, 1.0e-9f) && cb.shape[0] == d.ringReach && cb.eye[1] == 4.0f);
     CHECK(Near(cb.ground[0], 0.0f, 0.0f) && Near(cb.ground[1], 1.0f, 0.0f) &&
           Near(cb.ground[2], 0.0f, 0.0f)); // the world up in a level camera
     CHECK(dl::MakeRainRings(d, 0, false, level).clock[1] == 0.0f &&

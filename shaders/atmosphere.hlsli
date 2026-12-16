@@ -25,7 +25,7 @@ float PixelNoise(float2 pixel)
 // The light of the sun (or the moon) that the air scatters toward the eye along a ray of sight: the ray is walked in `steps` samples from
 // the eye for `metres` (at most SHAFT_REACH), and each sample counts the light that the shadow map lets through at that point of the air.
 // Only a ray that crosses the edge of a shadow shows a shaft (lighting.hlsli ShaftEdge): the rays through the gaps between the buildings;
-// a ray that is all in the light is left to the fog. The air is thicker near the sea (LowMist). Points outside the shadow map count as lit. 0 when the style has no shafts, when there is no shadow map (the lantern's circle) or for
+// a ray that is all in the light is left to the fog. The air is thicker near the sea (LowMist). Points outside the shadow map count as lit. 0 when the style has no shafts, when there is no shadow map or for
 // the debug views that show the light in parts.
 float3 LightShafts(float3 dir, float metres, float2 pixel)
 {

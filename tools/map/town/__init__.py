@@ -163,7 +163,6 @@ def make_town(record=None):
     sx, sy, _sz = spec.FIRST_FRAME
     out.spawn = (sx, spec.QUAY_Z + 0.05, sy)
     out.yaw, out.pitch = first_frame()
-    out.start = 1                                                      # the game starts in B (docs/DESIGN.md 10.6)
     out.plan = plan_of(t, V, kinds, moments, rock)
     art_of(out, mats)
     out.grips = [((float(a[0]), float(z), float(a[1])), (float(b[0]), float(b[1])), MOMENT[m]) for a, b, z, m in q1.grips()]   # island (x, y) to the game's (x, z)

@@ -1,15 +1,14 @@
 // TownSession.h - the town, walked: one session from the first frame to the close of the window.
 // Frame:    PumpMessages > (lost device: Recover) > (F5: reload the config and the shaders) > (resize) > mouse and keys > the map (M) >
-//           the switch through the LayerGuard > the camera > the body (walk, use, water, fall, return) > the guidance
-//           and the map memory > the objects of the frame > render [GPU event "Frame" > "Opaque.Models" > "Overlay"] >
+//           the camera > the body (walk, use, water, fall, return) > the guidance and the map memory > the objects of the frame > render [GPU event "Frame" > "Opaque.Models" > "Overlay"] >
 //           Present > the title bar
-// Owns:     the solid of both moments (scene/TriMesh.h) with and without the circle of the lantern, the walking body,
-//           the lantern, the things that change and their traces, the guard of the switch, the guidance, what the
-//           player has seen of the map and the markers they left, and the state of the camera and of the avatar.
+// Owns:     the solid of both moments (scene/TriMesh.h), the walking body, the things that change and their traces,
+//           the guidance, what the player has seen of the map and the markers they left, and the state of the camera
+//           and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc gives it back, a second Esc quits),
-//           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space jumps (one height, and no climb), Tab switches the moment (A, the past <-> B, the present), E opens a thing of the past or
-//           sets the lantern down / takes it up, H asks the lantern for more help (docs/DESIGN.md 10.3), L looks at the
+//           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space jumps (one height, and no climb), E opens a thing of the past
+//           or carries a big thing, H asks for more help (docs/DESIGN.md 10.9), L looks at the
 //           light in parts (everything, no shadows, no lamps, only the shadow of the sun, only the lamps, plain:
 //           docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
@@ -18,8 +17,6 @@
 // Map:      M opens two sheets of tracing paper over the frozen game; the mouse is free; Tab turns the other sheet to
 //           the top, E puts a marker where the pointer is (or takes the one there away), M or Esc closes it. Time
 //           stands still while it is open (the guidance clock too).
-// Switch:   a switch that would put the body inside something, or under the water of the other moment, is refused: the
-//           ripple opens a little and turns back (scene/LayerGuard.h), and the old moment stays solid meanwhile.
 // Camera:   third person by default ([player] third_person): the camera orbits behind the body and is pulled in by the
 //           walls (town::CameraClearDistance); pulled in, it swings up and widens its lens (scene/FollowCamera.h). It does not follow a jump exactly: the eye lags while the body rises and
 //           falls (scene/EyeFollow.h), so that a jump has height in the picture. A landing lowers the eye for a moment
@@ -32,7 +29,7 @@
 // Played:   --play (app/Script.h): the window stays hidden, time goes in fixed steps, the keys come from the script and
 //           its reports of the state go to a file (tools/check.ps1 step 4).
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.
-// Files:    TownSession.cpp (the start, the loop, the keys, the switch, the camera, the body), TownSessionMap.cpp
+// Files:    TownSession.cpp (the start, the loop, the keys, the camera, the body), TownSessionMap.cpp
 //           (the map and the notebook), TownSessionDraw.cpp (the draw table, the render, the title bar); the free
 //           rules of the town in app/TownRules.h.
 #pragma once
@@ -48,8 +45,6 @@
 #include "scene/Carry.h"
 #include "scene/EyeFollow.h"
 #include "scene/Guidance.h"
-#include "scene/Lantern.h"
-#include "scene/LayerGuard.h"
 #include "scene/MapMemory.h"
 #include "scene/Moments.h"
 #include "scene/Notebook.h"
@@ -98,7 +93,7 @@ class TownSession
     /// run. Paced to the panel (180 a second there) the GPU times match those of the shown window.
     void SetMeasure(double seconds);
     /// --perf and --shots, the moment S (main.cpp): the switch from A to B stands still part open for the whole run,
-    /// both moments on the screen as in every switch.
+    /// both moments on the screen.
     void HoldSwitch();
     /// --done NAME: that thing is done in A at the start (scene/Things.h Force).
     void SetDone(const std::string& name);
@@ -147,7 +142,6 @@ class TownSession
     void CloseMap();
     void PlaceMarker(const Frame& frame);
     MapScene MakeMapScene(const Frame& frame) const;
-    void SwitchMoment(const Frame& frame);
     void UpdateCamera(const Frame& frame);
     void MoveBody(const Frame& frame);
     void WalkAndUse(const Frame& frame);
@@ -177,10 +171,8 @@ class TownSession
 
     // ---- the world
     std::array<town::TriMesh, 2> m_meshes; ///< the solid of the town in A and in B
-    town::Moments m_moments;               ///< both moments with the circle of the lantern
-    town::Moments m_plain;                 ///< the same without it: where a fall may come back to
+    town::Moments m_moments;               ///< both moments, with the things and the big things as they are now
     Player m_player;
-    town::Lantern m_lantern; ///< carried, or set down in A (scene/Lantern.h)
     town::Things m_things;   ///< the things that change: opened in A, the trace in B (scene/Things.h)
     town::Carry m_carry;     ///< the big things: carried in A, put on slots, aged by the ledger in B (scene/Carry.h)
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
@@ -190,8 +182,6 @@ class TownSession
     town::Notebook m_notebook; ///< what has been found, under the question it belongs to (scene/Notebook.h)
     std::vector<PointLight>
         m_townLamps; ///< the lamps of the town file (for the halos: the renderer keeps its own copy)
-    std::vector<PointLight> m_movingLamps; ///< the lantern and the lit lamps of this frame
-    LayerGuard m_guard;
 
     // ---- what is drawn
     static constexpr int kDrawCapacity = 1024;
@@ -215,11 +205,10 @@ class TownSession
     float m_swing = 0.0f;  ///< UNITS: radians the camera looks further down than the player for the pull
     float m_fovDeg = 55.0f; ///< UNITS: degrees, the vertical lens of this frame ([camera] fov_deg, wider when pulled in)
 
-    // ---- the first lesson and the clocks
+    // ---- the clocks
     int m_lightView = 0; ///< what the picture shows of the light: 0 everything .. 4 only the lamps, 5 plain (key L)
-    int m_switches = 0;  ///< how many times the player asked for a switch
     float m_walkSeconds =
-        0.0f;             ///< UNITS: seconds the body has walked (the prompts of TAB and M are offered after a while)
+        0.0f;             ///< UNITS: seconds the body has walked (the prompt of M is offered after a while)
     float m_clock = 0.0f; ///< UNITS: seconds since the start, without the time the map was open
 
     // ---- the words and the notebook
@@ -248,10 +237,9 @@ class TownSession
     std::int64_t m_last = 0;
     double m_fpsTimer = 0.0;
     std::string m_shotPath; ///< --shot: where the picture goes; empty in a normal run
-    // the ending of the first question (docs/DESIGN.md 8.2): the gate opened, the world turns to B by itself and the camera
-    // frames the gate and the Alba
+    // the ending of the first question (docs/DESIGN.md 8.8): the gate opened, the camera frames the gate and the Alba
     int m_endingThing = -1;     ///< the thing whose doing ends it (town::kFirstEnding), -1 when the town has none
-    float m_endingWait = -1.0f; ///< UNITS: seconds until the turn to B; negative: not waiting
+    float m_endingWait = -1.0f; ///< UNITS: seconds until the shot; negative: not waiting
     bool m_ended = false;       ///< it has played (once a run)
     FramedShot m_shot;          ///< a shot the camera frames by itself (scene/FramedShot.h)
     CameraPose m_followPose{};  ///< the follow camera's own pose of the last frame, under the shot

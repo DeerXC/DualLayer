@@ -1,7 +1,7 @@
 // Grade.h - the registers of the last pass of the picture (shaders/post.hlsl, docs/DESIGN.md 6.10): the grade of A and
 // the grade of B, made from [lighting].
 // Why:       the scene is drawn into a float picture before the grade, and one pass grades it onto the screen. Which
-//            grade a pixel takes is written in its alpha (the circle of the lantern draws A inside B), so the pass
+//            grade a pixel takes is written in its alpha (the switch shows both moments at once), so the pass
 //            carries both.
 // Rules:     the same numbers that the model shader used to read from cbuffer Frame for its grade: the exposure and the
 //            knee of [lighting], and of the style of each moment (MakeStyle) the contrast, the saturation, the vignette,

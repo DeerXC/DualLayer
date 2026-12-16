@@ -6,7 +6,7 @@
 // Args:    --adapter N   choose the N-th adapter listed in the log (overrides [render] adapter)
 //          --start X Y Z YAW PITCH   start there instead of the town's start: the feet at X Y Z (metres, the game's axes:
 //                        y up), turned YAW and PITCH (radians, as the town file's start); to look at a place of the town
-//          --layer A|B   start in that moment (the town starts in B)
+//          --layer A|B   start in that moment, for a developer view (the town starts in A)
 //          --shot FILE [N]   time runs in fixed steps of 1/60 s; frame N (default 120) is written to FILE (PNG) and
 //                        the game closes: two shots before and after a change of the renderer are compared by
 //                        tools/same.py frame
@@ -348,6 +348,10 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     int code = 0;
     {
         const auto session = std::make_unique<dl::TownSession>(window, gpu, config, camera, adapter, town);
+        if (town.startLayer == 1)
+        {
+            gpu.models.ToggleLayer(); // a developer view of B (--layer B, a shot of B): the ripple from A at the start
+        }
         if (shot != nullptr && shot->seconds > 0.0)
         {
             session->SetMeasure(shot->seconds);

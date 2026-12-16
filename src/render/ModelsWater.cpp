@@ -142,12 +142,9 @@ void Models::UnbindReflection(ID3D11DeviceContext* context)
 // (sorted out by DrawOpaque) far to near (the sea first: it is under everything else).
 void Models::DrawWater(ID3D11DeviceContext* context, const Picture& picture)
 {
-    const int layer = picture.layer;
-    const bool circle = picture.circle;
     const XMFLOAT3& eye = picture.eye;
-    const GpuMesh& stillWater = m_waterBatch[static_cast<std::size_t>(layer)];
-    const bool waterOfA = circle && m_waterBatch[0].indexCount > 0; // the water of A inside the circle
-    const bool anyWater = stillWater.indexCount > 0 || waterOfA || !m_water.empty();
+    const GpuMesh& stillWater = m_waterBatch[static_cast<std::size_t>(picture.layer)];
+    const bool anyWater = stillWater.indexCount > 0 || !m_water.empty();
     if (anyWater && m_timer != nullptr)
     {
         m_timer->Begin(context, GpuTimer::kWater); // (ended after the last water: the water spans two blocks)
@@ -156,21 +153,11 @@ void Models::DrawWater(ID3D11DeviceContext* context, const Picture& picture)
     {
         CopyForReflection(context); // what the water reflects: the picture as it is now, without water
     }
-    if (stillWater.indexCount > 0 || waterOfA)
+    if (stillWater.indexCount > 0)
     {
         context->OMSetBlendState(m_waterBlend.Get(), nullptr, 0xffffffff);
         context->OMSetDepthStencilState(m_waterDepth.Get(), 0);
-        if (stillWater.indexCount > 0)
-        {
-            SetFrame(context, picture, layer, circle ? 1.0f : 0.0f);
-            DrawBatch(context, picture, stillWater, m_drawCalls);
-        }
-        if (waterOfA)
-        {
-            SetFrame(context, picture, 0, 2.0f);
-            DrawBatch(context, picture, m_waterBatch[0], m_drawCalls);
-        }
-        SetFrame(context, picture, layer, 0.0f);
+        DrawBatch(context, picture, stillWater, m_drawCalls);
         context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
         context->OMSetDepthStencilState(m_depthState.Get(), 0);
     }

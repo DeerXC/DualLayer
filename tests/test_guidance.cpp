@@ -1,4 +1,4 @@
-// test_guidance.cpp - tests of the help of the game, the lantern as compass (no window, no GPU): src/scene/Guidance.h
+// test_guidance.cpp - tests of the help of the game (no window, no GPU): src/scene/Guidance.h
 // and src/scene/Flame.h, on a small town made here: a door that opens (z -40) and four marks to read: two of the
 // question Q1 (z 20 and z 60), one of Q2 (z 90) and one of Q2 that is there only after the door is open (z 30).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_guidance.cpp -o test_guidance
@@ -8,19 +8,18 @@
 //   a mark of another question is nearer; when every mark is read there is no goal, the flame stands upright and H
 //   does nothing; none when the guidance is off 2. the flame: upright and calm at the start and while the player
 //   goes somewhere new; after idleSeconds without progress leaning toward the goal (its bearing) by leanDegrees with
-//   some sparks, after ghostAfterSeconds further and restless; calm again after progress; upright at the goal; the
-//   same for the lantern set down 3. progress: a body that keeps reaching new ground is
+//   some sparks, after ghostAfterSeconds further and restless; calm again after progress; upright at the goal
+//   3. progress: a body that keeps reaching new ground is
 //   never idle; one that stands or goes round in one place is; a new goal starts the count again 4. H: the first
-//   press raises the lantern and sweeps a beam for sweepSeconds; a second press puts it away unless the player has
+//   press sweeps a beam for sweepSeconds; a second press puts it away unless the player has
 //   been stuck for ghostAfterSeconds, when it shows a frame round the mark and a line to it for ghostSeconds; a mark
 //   read puts everything away; nothing without a goal or without room in the table 5. the flame as objects (embers):
 //   the one that stays, and five that drift toward the bearing, further when the lean is more, and only some of them
-//   unless it is restless; the avatar and the set-down lantern carry it
+//   unless it is restless
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "scene/Guidance.h"
-#include "scene/Lantern.h"
 #include "scene/Moments.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
@@ -58,7 +57,7 @@ enum Thing
     kLate = 4,
 };
 
-/// A town of a door and four marks (see the header). The platform of the lantern is a floor of A.
+/// A town of a door and four marks (see the header).
 struct World
 {
     tn::TownData town;
@@ -67,7 +66,6 @@ struct World
     tn::Moments moments;
     tn::Things things;
     tn::Traces traces;
-    tn::Lantern lantern;
     tn::Guidance guidance;
 
     static tn::ThingDef Make(const char* name, tn::Verb verb, float z, const char* item = "", const char* after = "")
@@ -92,8 +90,6 @@ struct World
         town.things.push_back(Make("mark60", tn::Verb::Read, 60.0f, "Q1"));
         town.things.push_back(Make("mark90", tn::Verb::Read, 90.0f, "Q2"));
         town.things.push_back(Make("late", tn::Verb::Read, 30.0f, "Q2", "door"));
-        a.Add({-15.0f, 3.0f, 35.0f}, {-15.0f, 3.0f, 45.0f}, {15.0f, 3.0f, 45.0f}); // the platform of the lantern, in A
-        a.Add({-15.0f, 3.0f, 35.0f}, {15.0f, 3.0f, 45.0f}, {15.0f, 3.0f, 35.0f});
         a.Build();
         b.Build();
         things.Init(town);
@@ -254,7 +250,7 @@ void TestPress()
     const Vec3 at{0.0f, 0.0f, 0.0f};
     SceneObject table[64] = {};
     {
-        World w; // first press: the lantern is raised, a beam sweeps, and it ends by itself after 6 s
+        World w; // first press: a beam sweeps, and it ends by itself after 6 s
         w.guidance.Update(0.1f, at, w.things, true);
         CHECK(w.guidance.GetTier() == tn::Guidance::Tier::None && w.guidance.AddDraw(table, 0, 64, 0.0f, at) == 0);
         w.guidance.Press();
@@ -353,7 +349,7 @@ void TestFlameObjects()
         hidden += table[k].scale[0] < 0.001f ? 1 : 0; // an ember that is not shown is too small to be seen
         CHECK(table[k].glow > 1.0f && table[k].shape == ShapeKind::Sphere && table[k].position[1] > base.y);
     }
-    CHECK(hidden == 3); // a calm lantern lets two embers go
+    CHECK(hidden == 3); // a calm flame lets two embers go
     f.sparks = 1.0f;
     tn::AddFlame(table, 0, 40, base, f, 0.3f);
     hidden = 0;
@@ -387,14 +383,6 @@ void TestFlameObjects()
     const float leaning = ahead(0.4f);
     const float most = ahead(tn::kFlameMaxTilt);
     CHECK(calm < 0.1f && leaning > calm + 0.15f && most > leaning + 0.10f && most < tn::kFlameReach);
-    // the set-down lantern carries it
-    World w;
-    w.lantern.Use({10.0f, 3.0f, 38.5f}, true, {0.0f, 0.0f, 1.0f}, 0, kR, w.moments);
-    SceneObject lamp[40] = {};
-    CHECK(w.lantern.AddDraw(lamp, 0, 40) == tn::kLanternPlacedObjects);
-    CHECK(w.lantern.AddDraw(lamp, 0, 40, &f, 0.0f) == tn::kLanternPlacedObjects + tn::kFlameObjects);
-    CHECK(w.lantern.AddDraw(lamp, 0, tn::kLanternPlacedObjects, &f, 0.0f) ==
-          tn::kLanternPlacedObjects); // no room for the flame: the lantern alone
 }
 
 } // namespace

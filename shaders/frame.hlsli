@@ -1,7 +1,7 @@
 // frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
 //               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
 //               (shaders/rain_drops.hlsl, shaders/rain.hlsl), so that they cannot disagree about a register.
-// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 592 and 1040 bytes),
+// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 560 and 1040 bytes),
 //               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
 // Needs:        shaders/common.hlsli first (the matrices are row-major).
 #ifndef DL_FRAME_HLSLI
@@ -19,7 +19,7 @@ cbuffer Frame : register(b0)
     float3 toLight; // the direction FROM a surface TO the light (unit length)
     float ambient;  // 1 = the sky light as the theme says
     float3 lightColor;
-    float lanternMode; // 0: none; 1: B, the inside of the circle of the lantern is not drawn; 2: A, only its inside is
+    float pad0;     // unused: a float3 and a float share one register of 16 bytes
     float3 skyUp; // the sky light on a surface that looks up (the zenith of the sky: render/LightingSettings.h SkyLightOf)
     float stars;     // 0 .. 2: the stars and the falling stars of the sky (shaders/sky.hlsli): 0 in A
     float3 skyDown; // the ground light on a surface that looks down
@@ -28,7 +28,6 @@ cbuffer Frame : register(b0)
     float fogDensity; // the part of the light lost per metre
     float3 tint;      // the stone of the city in this layer
     float weathering; // 0 .. 1: uneven blocks, moss on what looks up
-    float4 lantern;   // xyz: the centre of the circle of the lantern; w: its radius
     float4 skyRight;  // xyz: perspective-scaled camera right; w: extra low-mist density
     float4 skyUpRay;  // xyz: perspective-scaled camera up; w: low-mist base
     float4 skyForward; // xyz: camera forward; w: halo weight
@@ -50,7 +49,6 @@ cbuffer Frame : register(b0)
     float4 styleToon;       // x, y: the cosines of the two steps of the sun, z: the part of the sun between them, w: the rim of the city ([lighting] toon_low ..)
     float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun), y: the rim of a character
                             // (character_rim), z: its width as a cosine to the eye (character_rim_width), w: unused
-    float4 lanternEdge;     // rgb: the colour of the edge of the circle of the lantern, linear ([lighting] lantern_edge_r ..), a: unused
     float4 styleCharacter;  // x: how much of its own colour a character's texture keeps (character_saturation), y: the sky's colour
                             // in its shade (character_sky_fill), z: the least edge of a step of its sun, a cosine (character_terminator), w: unused
     float4 contact;         // xyz: the feet of the traveller (world), w: the radius of their contact shadow in metres (0: none: first person, no figure)

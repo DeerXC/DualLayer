@@ -25,8 +25,6 @@ namespace dl
 namespace
 {
 
-constexpr float kSwitchOfferSeconds =
-    8.0f; // UNITS: seconds of walking before TAB is offered to a player who has not switched
 constexpr float kMapOfferSeconds =
     40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
 constexpr float kMarkerHeight = 16.0f; // UNITS: metres: a marker stands in the world as a column of light this tall
@@ -35,19 +33,14 @@ constexpr float kMarkerHeight = 16.0f; // UNITS: metres: a marker stands in the 
 
 void TownSession::BuildDrawTable(const Frame& frame)
 {
-    // what is drawn one by one: the town is in the static batch; here the sea, the lantern, the things, the ring of a
-    // return, the markers, the guidance and the avatar
+    // what is drawn one by one: the town is in the static batch; here the sea, the things, the ring of a return, the
+    // markers, the guidance and the avatar
     scene::SceneObject* table = m_drawTable.data();
     int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
-    const town::Flame setDownFlame = m_guidance.FlameFrom(m_lantern.At());
-    drawn = m_lantern.AddDraw(table, drawn, kDrawCapacity, &setDownFlame, m_clock,
-                              m_gpu.models.Lighting().lanternGlass);
     const Vec3 cameraAt = m_camera.Position();
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt); // looks near, boxes far
     drawn = m_carry.AddDraw(table, drawn, kDrawCapacity, m_player.Feet(),
                             Vec3{std::sin(m_avatarYaw), 0.0f, std::cos(m_avatarYaw)}); // the way the figure faces
-    const town::Circle circle = m_moments.GetCircle();
-    m_gpu.models.SetLantern(DirectX::XMFLOAT3(circle.centre.x, circle.centre.y, circle.centre.z), circle.radius);
     drawn = town::AddRespawnRing(m_respawn.at, m_respawn.since, table, drawn, kDrawCapacity);
     // how high the camera is over the ground below it: the rain is thinned from the air (docs/DESIGN.md 6.11)
     {
@@ -77,8 +70,6 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const float sy = std::sin(m_avatarYaw);
     const float cy = std::cos(m_avatarYaw);
     const Vec3 feet = m_player.Feet();
-    Vec3 lanternAt{feet.x, feet.y + 1.2f,
-                   feet.z}; // where the light of the lantern is: in the hand, else over the feet (first person)
     const Vec3 hand{feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
     drawn = m_guidance.AddDraw(table, drawn, kDrawCapacity, m_clock, hand);
     bool skinShown = false; // the cooked traveller is seen (third person)
@@ -117,38 +108,20 @@ void TownSession::BuildDrawTable(const Frame& frame)
         }
         if (m_boom >= 0.85f && m_gpu.playerSkinIndex >= 0)
         {
-            // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below); here only the lantern, hung
-            // from its right hand, swaying a little and trailing back the faster the body runs, up to its sprint
+            // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below); here only the flame of the
+            // guidance, over its hand
             skinShown = true;
-            if (m_lantern.Carried())
-            {
-                const Vec3 hook = m_gpu.PlayerGrip(feet, m_avatarYaw);
-                const Player::Settings& pace = m_player.GetSettings();
-                const float sprint = pace.walkSpeed * pace.sprintMultiplier;
-                const float tilt = 0.10f * std::clamp(m_gaitSpeed / sprint, 0.0f, 1.0f) +
-                                   0.03f * std::sin(m_clock * 1.7f);
-                Vec3 flameBase{};
-                const int before = drawn;
-                drawn = town::AddLanternModel(table, drawn, kDrawCapacity, hook, m_avatarYaw, tilt, m_clock,
-                                              &flameBase, &lanternAt, m_gpu.models.Lighting().lanternGlass);
-                if (drawn != before)
-                {
-                    drawn = town::AddFlame(table, drawn, kDrawCapacity, flameBase, m_guidance.FlameFrom(feet), m_clock);
-                }
-            }
+            drawn = town::AddFlame(table, drawn, kDrawCapacity, hand, m_guidance.FlameFrom(feet), m_clock);
         }
     }
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
-    // the light: the lantern goes to the renderer, and a soft glow is drawn round every lamp near
-    town::MovingLamps(m_lantern, lanternAt, m_movingLamps);
-    m_gpu.models.SetMovingLamps(m_movingLamps);
+    // a soft glow round every lamp near
     const LightingSettings& light = m_gpu.models.Lighting();
     if (light.halos)
     {
         const Vec3 at = m_camera.Position();
         const float eyeAt[3] = {at.x, at.y, at.z};
-        drawn = town::AddHalos(m_townLamps, m_movingLamps, eyeAt, light.haloA, light.haloB, light.haloCore,
-                               m_gpu.models.Time(), table,
+        drawn = town::AddHalos(m_townLamps, eyeAt, light.haloA, light.haloB, light.haloCore, m_gpu.models.Time(), table,
                                drawn, kDrawCapacity);
     }
     if (drawn >= kDrawCapacity && !m_tableFullTold)
@@ -187,11 +160,9 @@ void TownSession::Render(const Frame& frame)
             char status[160];
             std::snprintf(status, sizeof(status), "%s", m_town.NearestPlace(body.x, body.z));
             const bool active = frame.walking && m_sinking < 0.0f && !m_mapOpen && !m_bookOpen;
-            const bool offerSwitch = m_switches == 0 && m_walkSeconds >= kSwitchOfferSeconds;
             const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
-            const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_lantern, m_player, m_moments,
-                                                      m_gpu.models.CollisionLayer(), active, offerSwitch, offerMap,
-                                                      m_config.GetBool("lantern", "recall", false), m_carry, m_shove.Holding());
+            const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.CollisionLayer(), active,
+                                                      offerMap, m_carry, m_shove.Holding());
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
                      !frame.orbit && !m_mapOpen && !m_bookOpen);

@@ -130,10 +130,8 @@ struct RainView
     float up[3] = {0.0f, 1.0f, 0.0f};
     float forward[3] = {0.0f, 0.0f, 1.0f};
     float eye[3] = {0.0f, 0.0f, 0.0f};
-    float travel[3] = {0.0f, -1.0f, 0.0f};       ///< the direction that the moonlight travels in
-    float lantern[4] = {0.0f, 0.0f, 0.0f, 0.0f}; ///< the dry circle: xyz its centre, w its radius (0: none)
-    float seaLevel = -1.0e6f;                    ///< UNITS: metres: the level of the sea (far below
-                                                 ///< everything: no sea)
+    float travel[3] = {0.0f, -1.0f, 0.0f}; ///< the direction that the moonlight travels in
+    float seaLevel = -1.0e6f;              ///< UNITS: metres: the level of the sea (far below everything: no sea)
 
     float clearance = 0.0f; ///< UNITS: metres: the camera over the ground below it (0: on it: the rain is not thinned)
 };
@@ -298,7 +296,7 @@ inline RainDropConstants MakeRainDrops(const RainSettings& in, int layer, bool p
     return c;
 }
 
-/// What the rings pass reads (the shader's constant buffer, eleven registers of
+/// What the rings pass reads (the shader's constant buffer, ten registers of
 /// four floats; shaders/rain.hlsl says what each holds).
 struct RainRingConstants
 {
@@ -312,9 +310,8 @@ struct RainRingConstants
     float up[4];
     float forward[4];
     float ground[4];
-    float lantern[4];
 };
-static_assert(sizeof(RainRingConstants) == 176, "cbuffer RainRings of shaders/rain.hlsl is 11 registers of 16 bytes");
+static_assert(sizeof(RainRingConstants) == 160, "cbuffer RainRings of shaders/rain.hlsl is 10 registers of 16 bytes");
 
 /// The registers of the rings pass: for B only, and not in the plain view.
 /// `rings` 0 or `amount` 0 means the pass is not drawn.
@@ -353,10 +350,6 @@ inline RainRingConstants MakeRainRings(const RainSettings& in, int layer, bool p
     c.ground[0] = v.right[1];
     c.ground[1] = v.up[1];
     c.ground[2] = v.forward[1];
-    for (int i = 0; i < 4; ++i)
-    {
-        c.lantern[i] = v.lantern[i];
-    }
     return c;
 }
 
@@ -369,8 +362,7 @@ struct RainWet
     float fogScale = 1.0f; ///< the fog of the moment is multiplied by this (1 or more)
 };
 
-/// A gives nothing and neither does the plain view: the lantern's circle in B
-/// is drawn with the frame of A, which is dry.
+/// A gives nothing and neither does the plain view.
 inline RainWet MakeWet(const RainSettings& in, int layer, bool plain)
 {
     const RainSettings s = Sanitize(in);

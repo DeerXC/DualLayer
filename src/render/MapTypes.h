@@ -25,9 +25,7 @@ struct MapScene
     float panZ = 0.0f;  ///< UNITS: metres: the window's centre north of the plan's centre
     int markerType = 0; ///< the shape the next marker will have (shown on its button)
     Vec3 player{};
-    float yaw = 0.0f;        ///< where the camera looks (0 = north, + toward east)
-    bool hasLantern = false; ///< the lantern is set down
-    Vec3 lantern{};
+    float yaw = 0.0f; ///< where the camera looks (0 = north, + toward east)
     std::array<bool, 64> thingOpen{}; ///< which things of town.things are in their second state (opened, moved)
     std::array<bool, 64> thingGone{}; ///< which things of town.things are not there yet (they come after another)
 };

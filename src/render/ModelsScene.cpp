@@ -107,7 +107,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
         DrawShadowPass(context, picture); // ModelsShadow.cpp
     }
     // ---- the fixed city of this layer: one draw call
-    if (!SetFrame(context, picture, layer, picture.circle ? 1.0f : 0.0f))
+    if (!WriteFrame(context, MakeFrame(picture)))
     {
         return;
     }
@@ -115,13 +115,8 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     DrawOpaque(context, picture);
     DrawWater(context, picture); // ModelsWater.cpp
     DrawHalos(context);
-    // ---- the rain of B (6.11): over everything of the picture, the water and the halos too. The frame buffer is
-    // written again with the frame of B (the circle of the lantern may have left that of A in it): the drops read its
-    // shadow and its lamps
-    if (layer == 1 && m_rain.amount > 0.0f)
-    {
-        SetFrame(context, picture, layer, picture.circle ? 1.0f : 0.0f);
-    }
+    // ---- the rain of B (6.11): over everything of the picture, the water and the halos too; the drops read the
+    // shadow and the lamps of the frame
     DrawRain(context, layer, view, projection, eye); // ModelsRain.cpp
     if (picture.shadowOn)
     {
@@ -166,22 +161,20 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
     XMFLOAT4X4 cameraMatrix{};
     XMStoreFloat4x4(&cameraMatrix, view * projection);
     picture.cameraFrustum = FrustumOf(&cameraMatrix.m[0][0], false);
-    // the lantern set down in A keeps a circle of A standing in B (scene/Lantern.h): B is drawn without the inside of
-    // the circle, then the fixed town of A, in the light of A, only inside it
-    picture.circle = layer == 1 && m_lantern.w > 0.0f;
     return picture;
 }
 
-// The frame constants of a theme (the layer drawn can borrow the theme of the other: the circle of the lantern).
-Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer, float mode) const
+// The frame constants of the moment of a picture.
+Models::FrameConstants Models::MakeFrame(const Picture& picture) const
 {
+    const int layer = picture.layer;
     const XMFLOAT3& right = picture.right;
     const XMFLOAT3& up = picture.up;
     const XMFLOAT3& forward = picture.forward;
     const bool wantShadow = picture.wantShadow;
     const ShadowFit& fit = picture.fit;
-    const Theme theme = ThemeOf(themeLayer);
-    const float sunScale = themeLayer == 0 ? m_lighting.sunA : m_lighting.sunB;
+    const Theme theme = ThemeOf(layer);
+    const float sunScale = layer == 0 ? m_lighting.sunA : m_lighting.sunB;
     FrameConstants frame{};
     XMStoreFloat4x4(&frame.viewProjection, picture.view * picture.projection);
     frame.eye = picture.eye;
@@ -190,28 +183,25 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     frame.ambient = 1.0f;
     frame.lightColor =
         XMFLOAT3(theme.lightColor.x * sunScale, theme.lightColor.y * sunScale, theme.lightColor.z * sunScale);
-    frame.lanternMode = mode;
-    frame.skyBand = XMFLOAT4(themeLayer == 0 ? m_lighting.skyBandA : m_lighting.skyBandB,
-                             themeLayer == 0 ? m_lighting.skyCloudLightA : m_lighting.skyCloudLightB, m_lighting.mistDepth,
-                             themeLayer == 0 ? m_lighting.mistLightA : m_lighting.mistLightB);
+    frame.skyBand = XMFLOAT4(layer == 0 ? m_lighting.skyBandA : m_lighting.skyBandB,
+                             layer == 0 ? m_lighting.skyCloudLightA : m_lighting.skyCloudLightB, m_lighting.mistDepth,
+                             layer == 0 ? m_lighting.mistLightA : m_lighting.mistLightB);
     frame.fogColor = theme.clear; // the fog is the colour of the sky behind it: what is far melts into the background
     frame.fogDensity = theme.fogDensity;
     frame.tint = theme.tint;
     frame.weathering = theme.weathering;
-    frame.lantern = m_lantern;
     // the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.3, 6.10)
     const float zenith[3] = {theme.zenith.x, theme.zenith.y, theme.zenith.z};
     const float bounce[3] = {theme.groundFill.x, theme.groundFill.y, theme.groundFill.z};
     const SkyLightColours sky =
-        SkyLightOf(zenith, bounce, themeLayer == 0 ? m_lighting.skyLightA : m_lighting.skyLightB);
+        SkyLightOf(zenith, bounce, layer == 0 ? m_lighting.skyLightA : m_lighting.skyLightB);
     frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
     frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
     frame.skyRight = XMFLOAT4(right.x, right.y, right.z, theme.mistDensity);
     frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, theme.mistBase + m_lighting.mistFrom);
-    frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, themeLayer == 0 ? 1.0f : 0.42f);
+    frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, layer == 0 ? 1.0f : 0.42f);
     frame.skyZenith = XMFLOAT4(theme.zenith.x, theme.zenith.y, theme.zenith.z, 0.0f);
-    // the shadow: only in the moment drawn on its own and in the part of B that is B (mode 2, the circle of the
-    // lantern, shows A)
+    // the shadow: only in the moment drawn on its own
     const float texel = 1.0f / static_cast<float>(m_shadowSize > 0 ? m_shadowSize : 1);
     if (wantShadow)
     {
@@ -223,12 +213,11 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     }
     const float depthBias = wantShadow ? m_lighting.shadowBias * fit.texelWorld / fit.depthRange : 0.0f;
     const float normalOffset = wantShadow ? m_lighting.shadowNormal * fit.texelWorld : 0.0f;
-    frame.shadow =
-        XMFLOAT4(texel, depthBias, normalOffset, picture.shadowOn && mode < 1.5f ? m_lighting.shadowStrength : 0.0f);
+    frame.shadow = XMFLOAT4(texel, depthBias, normalOffset, picture.shadowOn ? m_lighting.shadowStrength : 0.0f);
     frame.grade =
         XMFLOAT4(m_lighting.exposure, m_lighting.knee, static_cast<float>(m_debugView), m_lighting.sunScatter);
     // the style of the light of this theme (render/LightingSettings.h); the debug view "plain" leaves it out
-    const StyleConstants style = MakeStyle(m_lighting, themeLayer, m_debugView == kDebugViewPlain);
+    const StyleConstants style = MakeStyle(m_lighting, layer, m_debugView == kDebugViewPlain);
     std::memcpy(&frame.grade2, style.grade2, sizeof(style.grade2));
     std::memcpy(&frame.styleLight, style.light, sizeof(style.light));
     std::memcpy(&frame.styleFar, style.hazeTint, sizeof(style.hazeTint));
@@ -236,32 +225,31 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture, int themeLayer,
     std::memcpy(&frame.styleMore, style.more, sizeof(style.more));
     std::memcpy(&frame.styleToon, style.toon, sizeof(style.toon));
     std::memcpy(&frame.styleArt, style.art, sizeof(style.art));
-    std::memcpy(&frame.lanternEdge, style.edge, sizeof(style.edge));
     std::memcpy(&frame.styleCharacter, style.character, sizeof(style.character));
     // the contact shadow under the traveller's feet (6.7): its radius is 0 when no figure is drawn, so the shader skips it
     frame.contact = XMFLOAT4(m_contact.x, m_contact.y, m_contact.z, m_contact.w > 0.0f ? m_lighting.contactRadius : 0.0f);
     std::memcpy(&frame.contactShape, style.contact, sizeof(style.contact));
     // the rain of B (6.11): the stone is wet, the sky overcast and the fog thicker; A and the plain view are as they
-    // were, and so is the circle of the lantern in B (drawn with the frame of A)
-    const RainWet wet = MakeWet(m_rain, themeLayer, m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f));
+    // were
+    const RainWet wet = MakeWet(m_rain, layer, m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f));
     frame.styleMore.z = wet.wet;
     frame.styleMore.w = wet.overcast;
     frame.fogDensity *= wet.fogScale;
     // the sky of the look (6.3): stars only in the night of B, painted clouds in both
-    frame.stars = themeLayer == 1 ? m_lighting.starsB : 0.0f;
-    frame.skyClouds = themeLayer == 0 ? m_lighting.skyCloudsA : m_lighting.skyCloudsB;
+    frame.stars = layer == 1 ? m_lighting.starsB : 0.0f;
+    frame.skyClouds = layer == 0 ? m_lighting.skyCloudsA : m_lighting.skyCloudsB;
     // the sea (6.6): the long swell of A, the calm of B
     // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
     // a bare glitter of the light where it really is, without the streaks and without the lowered moon
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
     // the sea (6.6): the long swell of A, the calm of B; and the lamps in the wet stone of B (6.10 step 4)
-    frame.sea = XMFLOAT4(themeLayer == 0 ? m_lighting.seaA : m_lighting.seaB,
-                         plainWater || themeLayer == 0 ? 0.0f : m_lighting.wetLamps, 0.0f, 0.0f);
-    frame.water = XMFLOAT4(themeLayer == 0 ? m_lighting.glintA : m_lighting.glintB,
-                           plainWater ? 0.0f : (themeLayer == 0 ? m_lighting.waterLampsA : m_lighting.waterLampsB),
-                           plainWater || themeLayer == 0 ? 0.0f : m_lighting.waterMoon, m_lighting.glintSpread);
-    // the grade of this theme in the last pass: the circle of the lantern, drawn with the frame of A, is graded as A
-    frame.gradeMoment = XMFLOAT4(themeLayer == 0 ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f);
+    frame.sea = XMFLOAT4(layer == 0 ? m_lighting.seaA : m_lighting.seaB,
+                         plainWater || layer == 0 ? 0.0f : m_lighting.wetLamps, 0.0f, 0.0f);
+    frame.water = XMFLOAT4(layer == 0 ? m_lighting.glintA : m_lighting.glintB,
+                           plainWater ? 0.0f : (layer == 0 ? m_lighting.waterLampsA : m_lighting.waterLampsB),
+                           plainWater || layer == 0 ? 0.0f : m_lighting.waterMoon, m_lighting.glintSpread);
+    // the grade of this moment in the last pass
+    frame.gradeMoment = XMFLOAT4(layer == 0 ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f);
     return frame;
 }
 
@@ -277,16 +265,11 @@ bool Models::WriteFrame(ID3D11DeviceContext* context, const FrameConstants& fram
     return true;
 }
 
-bool Models::SetFrame(ID3D11DeviceContext* context, const Picture& picture, int themeLayer, float mode)
-{
-    return WriteFrame(context, MakeFrame(picture, themeLayer, mode));
-}
-
-// One baked mesh: the runs of its squares that `frustum` (and `sphere`, when given: x, y, z, radius) can see, one call
-// each (render/Culling.h); a mesh without squares (the still water) in one call. `triangles` (the picture, not the
-// shadow) counts what is drawn for the title bar, and orders the squares nearest the eye first.
+// One baked mesh: the runs of its squares that `frustum` can see, one call each (render/Culling.h); a mesh without
+// squares (the still water) in one call. `triangles` (the picture, not the shadow) counts what is drawn for the title
+// bar, and orders the squares nearest the eye first.
 void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, const GpuMesh& batch, int& counter,
-                       const Frustum* frustum, const XMFLOAT4* sphere, int* triangles)
+                       const Frustum* frustum, int* triangles)
 {
     if (batch.indexCount == 0)
     {
@@ -314,13 +297,8 @@ void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, con
     }
     else
     {
-        const float centre[3] = {sphere != nullptr ? sphere->x : 0.0f, sphere != nullptr ? sphere->y : 0.0f,
-                                 sphere != nullptr ? sphere->z : 0.0f};
         const auto visible = [&](const BatchCell& cell)
-        {
-            return (frustum == nullptr || !BoxOutside(*frustum, cell.lo, cell.hi)) &&
-                   (sphere == nullptr || BoxTouchesSphere(cell.lo, cell.hi, centre, sphere->w));
-        };
+        { return frustum == nullptr || !BoxOutside(*frustum, cell.lo, cell.hi); };
         // the picture nearest first (render/Culling.h: early depth); the shadow in the buffer's order
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
         VisibleCells(batch.cells, visible, triangles != nullptr ? eyeAt : nullptr, m_cellOrder);
@@ -346,8 +324,8 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     if (m_lighting.pointLights)
     {
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
-        SelectLamps(m_fixedLamps, m_movingLamps, picture.layer, eyeAt,
-                    picture.layer == 0 ? m_lighting.lampsA : m_lighting.lampsB, m_lighting.lantern, m_time, lamps);
+        SelectLamps(m_fixedLamps, picture.layer, eyeAt, picture.layer == 0 ? m_lighting.lampsA : m_lighting.lampsB, m_time,
+                    lamps);
     }
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);
@@ -363,8 +341,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     }
 }
 
-// The sky behind the town: one triangle over the screen, before anything else. The background belongs to the whole
-// layer, never to the local lantern patch.
+// The sky behind the town: one triangle over the screen, before anything else.
 void Models::DrawSky(ID3D11DeviceContext* context)
 {
     // tested, not written (the water's state): the triangle lies on the near plane, so it passes the cleared depth and
@@ -374,20 +351,12 @@ void Models::DrawSky(ID3D11DeviceContext* context)
     BindScenePipeline(context);
 }
 
-// The fixed city of this layer (and of A inside the circle of the lantern), then one draw call per object: only the
-// objects of this layer; the water (scene::IsWaterMaterial) waits for its own pass, the halos for theirs.
+// The fixed city of this layer, then one draw call per object: only the objects of this layer; the water
+// (scene::IsWaterMaterial) waits for its own pass, the halos for theirs.
 void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
 {
-    const int layer = picture.layer;
-    DrawBatch(context, picture, m_batch[static_cast<std::size_t>(layer)], m_drawCalls, &picture.cameraFrustum, nullptr,
+    DrawBatch(context, picture, m_batch[static_cast<std::size_t>(picture.layer)], m_drawCalls, &picture.cameraFrustum,
               &m_batchTriangles);
-    if (picture.circle)
-    {
-        SetFrame(context, picture, 0, 2.0f);
-        DrawBatch(context, picture, m_batch[0], m_drawCalls, &picture.cameraFrustum, &m_lantern,
-                  &m_batchTriangles);          // only inside the circle
-        SetFrame(context, picture, layer, 0.0f); // the objects drawn one by one are not clipped
-    }
     m_water.clear();
     m_halos.clear();
     for (const SceneObject& object : Objects())

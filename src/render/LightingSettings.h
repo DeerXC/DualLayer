@@ -5,7 +5,7 @@
 //            F5 reloads them.
 // Rules:     a value that makes no sense is pulled into a range that works (Sanitize); a missing key keeps the default.
 //            The defaults are the ones the lighting was made with: A, the warm evening, as the model has it; B, the
-//            cold present, a little darker so that the lamps and the lantern read in it.
+//            cold present, a little darker so that the lamps read in it.
 // Style:     since 2026-11-26 the light is stylised (shaders/lighting.hlsli, "the style of the light"): the numbers of
 //            it are below, `style` is their master and 0 gives the plain light that was before. MakeStyle turns them
 //            into the registers that the model shader reads; the colours of the looks of A and B are in StyleLookOf.
@@ -37,8 +37,6 @@ struct LightingSettings
     bool pointLights = true;
     float lampsA = 0.75f; ///< the street lamps in A: lit at dusk, read against the shade of the low sun
     float lampsB = 1.0f;  ///< the street lamps in B: the only light but the moon
-    float lantern = 0.35f; ///< the lantern of the traveller (and the lit lamps of the mast and the bells) on what is near (6.10 step 5)
-    float lanternGlass = 2.0f; ///< the light of the lantern's glass (scene/LanternModel.h kLanternGlassGlow)
     // ---- the sun, the sky and the air
     float sunA = 0.7f;        ///< the light of the sun of A
     float sunB = 0.5f;        ///< the light of the moon of B
@@ -116,7 +114,6 @@ struct LightingSettings
     float contactSoftness = 0.6f;  ///< 0.05 .. 1: the part of the radius its edge fades over (1: a gradient from the middle)
     float contactStretch = 0.0f;   ///< 0 .. 3: how much longer it is away from the sun or the moon (0: a round disc)
     float contactFade = 0.6f;      ///< UNITS: metres: the height above or below the feet over which it fades (a jump, a step)
-    float lanternEdge[3] = {1.0f, 0.72f, 0.36f}; ///< linear: the warm edge of the circle of the lantern
 };
 
 /// The look of one moment beyond its palette: the hue of the far haze and the shape of the grade. No number here moves
@@ -176,7 +173,6 @@ struct StyleConstants
     float more[4];     ///< x: the extra fog of the far distance, y: a bright light to grey, zw: reserved
     float toon[4];     ///< x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
     float art[4];      ///< x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
-    float edge[4];     ///< rgb: the colour of the edge of the circle of the lantern (linear), a: unused
     float character[4]; ///< x: the colour a character's texture keeps, y: the sky in its shade, z: the least edge of a step, w: unused
     float contact[4];   ///< x: the strength of the contact shadow, y: its soft edge, z: its stretch, w: the height it fades over
 };
@@ -213,8 +209,6 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.shadowNormal = LightingClamp(in.shadowNormal, 0.0f, 10.0f, d.shadowNormal);
     s.lampsA = LightingClamp(in.lampsA, 0.0f, 8.0f, d.lampsA);
     s.lampsB = LightingClamp(in.lampsB, 0.0f, 8.0f, d.lampsB);
-    s.lantern = LightingClamp(in.lantern, 0.0f, 8.0f, d.lantern);
-    s.lanternGlass = LightingClamp(in.lanternGlass, 0.0f, 8.0f, d.lanternGlass);
     s.sunA = LightingClamp(in.sunA, 0.0f, 4.0f, d.sunA);
     s.sunB = LightingClamp(in.sunB, 0.0f, 4.0f, d.sunB);
     s.skyLightA = LightingClamp(in.skyLightA, 0.0f, 16.0f, d.skyLightA);
@@ -279,10 +273,6 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.contactSoftness = LightingClamp(in.contactSoftness, 0.05f, 1.0f, d.contactSoftness); // never 0: smoothstep needs an edge
     s.contactStretch = LightingClamp(in.contactStretch, 0.0f, 3.0f, d.contactStretch);
     s.contactFade = LightingClamp(in.contactFade, 0.05f, 3.0f, d.contactFade);
-    for (int i = 0; i < 3; ++i)
-    {
-        s.lanternEdge[i] = LightingClamp(in.lanternEdge[i], 0.0f, 4.0f, d.lanternEdge[i]);
-    }
     return s;
 }
 
@@ -300,8 +290,6 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.pointLights = c.GetBool("lighting", "point_lights", d.pointLights);
     s.lampsA = c.GetFloat("lighting", "lamps_a", d.lampsA);
     s.lampsB = c.GetFloat("lighting", "lamps_b", d.lampsB);
-    s.lantern = c.GetFloat("lighting", "lantern", d.lantern);
-    s.lanternGlass = c.GetFloat("lighting", "lantern_glass", d.lanternGlass);
     s.sunA = c.GetFloat("lighting", "sun_a", d.sunA);
     s.sunB = c.GetFloat("lighting", "sun_b", d.sunB);
     s.skyLightA = c.GetFloat("lighting", "sky_light_a", d.skyLightA);
@@ -368,9 +356,6 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.contactSoftness = c.GetFloat("lighting", "character_contact_softness", d.contactSoftness);
     s.contactStretch = c.GetFloat("lighting", "character_contact_stretch", d.contactStretch);
     s.contactFade = c.GetFloat("lighting", "character_contact_fade", d.contactFade);
-    s.lanternEdge[0] = c.GetFloat("lighting", "lantern_edge_r", d.lanternEdge[0]);
-    s.lanternEdge[1] = c.GetFloat("lighting", "lantern_edge_g", d.lanternEdge[1]);
-    s.lanternEdge[2] = c.GetFloat("lighting", "lantern_edge_b", d.lanternEdge[2]);
     return Sanitize(s);
 }
 
@@ -435,10 +420,6 @@ inline StyleConstants MakeStyle(const LightingSettings& in, int layer, bool plai
     c.art[0] = s.occlusionSun;
     c.art[1] = s.characterRim * k; // an amount: the plain view has none, as it has no rim of the town
     c.art[2] = s.characterRimWidth;
-    for (int i = 0; i < 3; ++i)
-    {
-        c.edge[i] = s.lanternEdge[i];
-    }
     // amounts: the plain view shows a character's texture as it is, with no sky fill and the town's edges
     c.character[0] = 1.0f + (s.characterSaturation - 1.0f) * k;
     c.character[1] = s.characterSkyFill * k;

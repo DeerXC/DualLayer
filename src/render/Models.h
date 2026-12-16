@@ -27,11 +27,11 @@
 // Static:    the fixed town is baked by its owner (scene/Town.h) into one vertex buffer per layer
 //            (render/StaticBatch.h), given once by SetStaticTown / SetStaticWater. The town's batch is sorted into
 //            squares of the ground; a pass draws only the squares its view can see (render/Culling.h): the camera,
-//            the shadow box, the circle of the lantern.
+//            the shadow box.
 //            Nothing of them is kept on the CPU: after a lost device Gpu::Init bakes and gives them again.
 // Light:     the sun of A and the moon of B cast shadows into a shadow map (an orthographic box that follows the
 //            camera, drawn with the same shaders and no pixel shader: render/ShadowMath.h), the lamps of the moment
-//            (render/Lights.h: the fixed lamps of the town and the moving ones, at most kMaxLamps chosen every frame)
+//            (render/Lights.h: the lamps of the town, at most kMaxLamps chosen every frame)
 //            light every surface, the sum is bent by a soft shoulder, and the halos (kMatHalo objects) are added over
 //            the lit lamps. All of it is set by LightingSettings ([lighting] in the config); a shadow map that cannot
 //            be made switches the shadows off and the rest goes on.
@@ -145,13 +145,6 @@ class Models
         m_fixedLamps = lamps;
     }
 
-    /// The lamps of this frame that move or change (the lantern, the lit lamps of the mast), copied. Call it every
-    /// frame.
-    void SetMovingLamps(const std::vector<PointLight>& lamps)
-    {
-        m_movingLamps = lamps;
-    }
-
     /// The views of the light (key L): 0 everything, 1 no shadows, 2 no lamps, 3 only the shadow of the sun, 4 only the
     /// lamps, 5 plain (the light without its style: the bands, the clouds, the rim, the rings of the
     /// lamps, the shafts and the grade are left out).
@@ -253,12 +246,6 @@ class Models
     {
         m_themes[0] = layerA;
         m_themes[1] = layerB;
-    }
-
-    /// The circle of the lantern (scene/Lantern.h): inside it, B is drawn as A. radius <= 0: none.
-    void SetLantern(const DirectX::XMFLOAT3& centre, float radius)
-    {
-        m_lantern = DirectX::XMFLOAT4(centre.x, centre.y, centre.z, radius > 0.0f ? radius : 0.0f);
     }
 
     /// Where the traveller's feet are, for the contact shadow on the ground under them (DESIGN 6.7; [lighting]
@@ -385,12 +372,10 @@ class Models
     // ---- the passes of one picture, each in the file of its subject (render/ModelsInternal.h lists them)
     Picture BeginPicture(const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
                          const DirectX::XMFLOAT3& eye, int layer) const;
-    FrameConstants MakeFrame(const Picture& picture, int themeLayer, float mode) const;
+    FrameConstants MakeFrame(const Picture& picture) const;
     bool WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame);
-    bool SetFrame(ID3D11DeviceContext* context, const Picture& picture, int themeLayer, float mode);
     void DrawBatch(ID3D11DeviceContext* context, const Picture& picture, const GpuMesh& batch, int& counter,
-                   const Frustum* frustum = nullptr, const DirectX::XMFLOAT4* sphere = nullptr,
-                   int* triangles = nullptr);
+                   const Frustum* frustum = nullptr, int* triangles = nullptr);
     void WriteLamps(ID3D11DeviceContext* context, const Picture& picture);
     void DrawShadowPass(ID3D11DeviceContext* context, Picture& picture);
     void DrawSky(ID3D11DeviceContext* context);
@@ -433,8 +418,7 @@ class Models
     LightingSettings m_lighting;
     RainSettings m_rain;
     GpuTimer* m_timer = nullptr;           // BORROWED: see SetTimer
-    std::vector<PointLight> m_fixedLamps;  // the lamps of the town
-    std::vector<PointLight> m_movingLamps; // the lantern and the other lamps that change (every frame)
+    std::vector<PointLight> m_fixedLamps; // the lamps of the town
     int m_debugView = 0;
     int m_shadowDraws = 0;
     int m_shadowSize = 0;
@@ -454,7 +438,6 @@ class Models
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
     std::array<Theme, 2> m_themes; // [0] = layer A, [1] = layer B (set by SetThemes)
-    DirectX::XMFLOAT4 m_lantern = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the circle of the lantern; w 0: none
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
     std::array<GpuMesh, 2> m_waterBatch;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)

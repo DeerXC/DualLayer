@@ -52,8 +52,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT3 toLight;          // unit vector from a surface TO the light
     float ambient;
     DirectX::XMFLOAT3 lightColor; // linear
-    float lanternMode; // 0: none; 1: this is B, what is inside the circle of the lantern is not drawn; 2: this is the A
-                       // inside the circle, what is outside it is not drawn (scene/Lantern.h)
+    float pad0;                   // unused: a float3 and a float share one register of 16 bytes
     DirectX::XMFLOAT3 skyUp;    // linear: the sky light on a surface that looks up
     float stars;       // 0 .. 2: the stars of the sky (shaders/sky.hlsli): 0 in A
     DirectX::XMFLOAT3 skyDown; // linear: the ground light on a surface that looks down
@@ -62,7 +61,6 @@ struct Models::FrameConstants
     float fogDensity;         // UNITS: 1 / metres
     DirectX::XMFLOAT3 tint;            // the stone of the city in this layer (multiplies the albedo of the city)
     float weathering;         // 0 .. 1
-    DirectX::XMFLOAT4 lantern;         // xyz: the centre of the circle of the lantern (world); w: its radius (metres)
     DirectX::XMFLOAT4 skyRight;        // xyz: camera right / projection x scale; w: additional near-ground fog density
     DirectX::XMFLOAT4 skyUpRay;        // xyz: camera up / projection y scale; w: the height up to which the low mist is whole
     DirectX::XMFLOAT4 skyForward;      // xyz: camera forward; w: solar / lunar halo weight
@@ -79,7 +77,6 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 sea;        // x: the waves of the sea (0 a mirror, 1 the long swell of A), yzw: unused
     DirectX::XMFLOAT4 styleToon;  // x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
     DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
-    DirectX::XMFLOAT4 lanternEdge; // rgb: the colour of the edge of the circle of the lantern (linear), a: unused
     DirectX::XMFLOAT4 styleCharacter; // x: the colour a character's texture keeps, y: the sky in its shade, z: the least edge, w: unused
     DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
     DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
@@ -163,7 +160,6 @@ struct Models::Picture
     bool wantShadow = false;     // the moment has a light above the horizon and the map exists
     ShadowFit fit;               // the shadow box (valid when wantShadow)
     bool shadowOn = false;       // the map of this moment is drawn: the model shader looks it up
-    bool circle = false;         // B with the lantern set down: a circle of A inside it
     Frustum cameraFrustum;       // what the camera sees, for the squares of the batch
 };
 

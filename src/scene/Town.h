@@ -181,18 +181,6 @@ class TownData
     /// more than `depth` metres.
     bool Submerged(const Vec3& feet, int layer, float depth = 0.3f) const
     {
-        return SubmergedIn(feet, layer, depth);
-    }
-
-    /// The same in the town with the circle of the lantern: inside it, in B, the water of A is water (scene/Moments.h).
-    bool Submerged(const Vec3& feet, int layer, const Circle& circle, float depth = 0.3f) const
-    {
-        return SubmergedIn(feet, layer == 1 && circle.Contains(feet) ? 0 : layer, depth);
-    }
-
-  private:
-    bool SubmergedIn(const Vec3& feet, int layer, float depth) const
-    {
         for (const std::uint32_t i : waters)
         {
             const Polygon& p = polygons[i];
@@ -209,6 +197,7 @@ class TownData
         return false;
     }
 
+  private:
     struct Reader;
 
     /// True when (x, z) lies inside polygon p seen from above; `top` is its height there (a fan from its first vertex).

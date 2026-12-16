@@ -16,7 +16,7 @@
 //      matrix, looked up with the formulas of ShadowAt and the default bias): no speckle on a plane, also at a grazing
 //      angle; a box leaves the shadow that a ray says it should
 //   4. the settings: defaults, a nonsense value pulled in, the size a power of two, the config file
-//   5. the town: its lamps (moments, positions), their conversion to point lights, the lantern, the halos (a weaker one
+//   5. the town: its lamps (moments, positions), their conversion to point lights, the halos (a weaker one
 //      in A, a cap, a distance)
 // Returns 1 when a check fails.
 
@@ -25,7 +25,6 @@
 #include "render/Lights.h"
 #include "render/ShadowMath.h"
 #include "scene/Lamps.h"
-#include "scene/Things.h"
 #include "scene/Town.h"
 
 #include <algorithm>
@@ -208,28 +207,18 @@ void TestSelect()
     // the moment: a lamp of A only is not in B
     std::vector<dl::PointLight> fixed = {Lamp(2.0f, 0.0f, 10.0f, 1u), Lamp(4.0f, 0.0f, 10.0f, 2u),
                                          Lamp(6.0f, 0.0f, 10.0f, 3u)};
-    const std::vector<dl::PointLight> none;
-    dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
+    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, out);
     CHECK(out.count == 2 && out.pos[0][3] == 14.0f);
-    dl::SelectLamps(fixed, none, 1, eye, 1.0f, 1.0f, 0.0f, out);
+    dl::SelectLamps(fixed, 1, eye, 1.0f, 0.0f, out);
     CHECK(out.count == 2);
-    // the scale of a group: 0 turns it off, 2 doubles it; the moving group has its own
-    const std::vector<dl::PointLight> moving = {Lamp(1.0f, 1.0f, 4.0f)};
-    dl::SelectLamps(fixed, moving, 1, eye, 0.0f, 1.0f, 0.0f, out);
-    CHECK(out.count == 1 && Near(out.color[0][0], 4.0f, 1.0e-4f));
-    dl::SelectLamps(fixed, moving, 1, eye, 2.0f, 0.5f, 0.0f, out);
-    CHECK(out.count == 3);
-    float biggest = 0.0f;
-    float smallest = 1.0e9f;
-    for (int i = 0; i < out.count; ++i)
-    {
-        biggest = std::max(biggest, out.color[i][0]);
-        smallest = std::min(smallest, out.color[i][0]);
-    }
-    CHECK(Near(biggest, 20.0f, 1.0e-3f) && Near(smallest, 2.0f, 1.0e-3f));
+    // the scale: 0 turns the lamps off, 2 doubles them
+    dl::SelectLamps(fixed, 1, eye, 0.0f, 0.0f, out);
+    CHECK(out.count == 0);
+    dl::SelectLamps(fixed, 1, eye, 2.0f, 0.0f, out);
+    CHECK(out.count == 2 && Near(out.color[0][0], 20.0f, 1.0e-3f) && Near(out.color[1][0], 20.0f, 1.0e-3f));
     // a far lamp is gone, a near one stays
     fixed = {Lamp(300.0f, 0.0f), Lamp(3.0f, 0.0f)};
-    dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
+    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, out);
     CHECK(out.count == 1 && out.pos[0][0] == 3.0f);
     // too many: the cap, and the ones kept are the nearest of equal ones
     fixed.clear();
@@ -237,7 +226,7 @@ void TestSelect()
     {
         fixed.push_back(Lamp(1.0f + static_cast<float>(i), 0.0f));
     }
-    dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
+    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, out);
     CHECK(out.count == dl::kMaxLamps);
     float farthest = 0.0f;
     for (int i = 0; i < out.count; ++i)
@@ -247,7 +236,7 @@ void TestSelect()
     CHECK(farthest <= 33.0f); // the 32 nearest of 100 in a row (x 1 .. 100)
     // the same twice gives the same (no blinking from a tie)
     dl::LampBatch again;
-    dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, again);
+    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, again);
     bool same = again.count == out.count;
     for (int i = 0; i < out.count && same; ++i)
     {
@@ -256,12 +245,12 @@ void TestSelect()
     CHECK(same);
     // a strong lamp a little farther beats a weak one nearer
     fixed = {Lamp(2.0f, 0.0f, 1.0f)};
-    const std::vector<dl::PointLight> strong = {Lamp(8.0f, 0.0f, 50.0f)};
     for (int i = 0; i < 40; ++i)
     {
         fixed.push_back(Lamp(2.0f + 0.01f * static_cast<float>(i), 1.0f, 1.0f));
     }
-    dl::SelectLamps(fixed, strong, 0, eye, 1.0f, 1.0f, 0.0f, out);
+    fixed.push_back(Lamp(8.0f, 0.0f, 50.0f));
+    dl::SelectLamps(fixed, 0, eye, 1.0f, 0.0f, out);
     bool kept = false;
     for (int i = 0; i < out.count; ++i)
     {
@@ -276,16 +265,16 @@ void TestSelect()
     float lo = 100.0f, hi = 0.0f;
     for (float t = 0.0f; t < 30.0f; t += 0.1f)
     {
-        dl::SelectLamps(one, none, 0, eye, 1.0f, 1.0f, t, out);
+        dl::SelectLamps(one, 0, eye, 1.0f, t, out);
         lo = std::min(lo, out.color[0][0]);
         hi = std::max(hi, out.color[0][0]);
     }
     CHECK(lo >= 8.0f - 1.0e-3f && hi <= 12.0f + 1.0e-3f && hi - lo > 2.0f);
     // nothing to choose from; a lamp with no range
-    dl::SelectLamps(none, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
+    dl::SelectLamps({}, 0, eye, 1.0f, 0.0f, out);
     CHECK(out.count == 0);
     const std::vector<dl::PointLight> dead = {Lamp(1.0f, 0.0f, 10.0f, 3u, 0.0f)};
-    dl::SelectLamps(dead, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
+    dl::SelectLamps(dead, 0, eye, 1.0f, 0.0f, out);
     CHECK(out.count == 0);
 }
 
@@ -695,41 +684,16 @@ void TestTownLamps()
     }
 }
 
-void TestMovingLamps()
-{
-    namespace tn = dl::town;
-    tn::Lantern lantern;
-    std::vector<dl::PointLight> out;
-    const dl::Vec3 hand{5.0f, 1.2f, 7.0f};
-    tn::MovingLamps(lantern, hand, out);
-    CHECK(out.size() == 1 && out[0].pos[0] == 5.0f && out[0].pos[1] == 1.2f && out[0].pos[2] == 7.0f &&
-          out[0].layers == 3u);
-    CHECK(out[0].range == tn::kLanternLightRange && out[0].flicker > 0.0f && out[0].halo > 0.0f);
-    // set down: the light is where the lantern stands, a little over its foot
-    dl::town::Moments moments;
-    dl::town::TriMesh a, b;
-    a.Add({-5.0f, 0.0f, -5.0f}, {-5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, 5.0f});
-    a.Add({-5.0f, 0.0f, -5.0f}, {5.0f, 0.0f, 5.0f}, {5.0f, 0.0f, -5.0f});
-    a.Build();
-    b.Build();
-    moments = dl::town::Moments(&a, &b);
-    CHECK(lantern.Use({0.0f, 0.0f, 0.0f}, true, {0.0f, 0.0f, 1.0f}, 0, 0.35f, moments) == tn::Lantern::Result::Put);
-    tn::MovingLamps(lantern, hand, out);
-    CHECK(out.size() == 1 && Near(out[0].pos[0], lantern.At().x, 1.0e-5f) && out[0].pos[1] > lantern.At().y + 0.3f);
-    CHECK(out[0].halo == tn::kLanternHalo && tn::kLanternHalo < tn::kLampHalo); // smaller than a lamp's: it is carried through narrow streets
-}
-
 void TestHalos()
 {
     namespace tn = dl::town;
     const tn::TownData& t = Town();
     const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
-    const std::vector<dl::PointLight> none;
     dl::scene::SceneObject table[200] = {};
     // near the first lamp of the quay: halos for the lamps within reach, once for each moment they shine in
     const dl::PointLight& first = lamps.front();
     const float eye[3] = {first.pos[0], first.pos[1], first.pos[2]};
-    const int n = tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 200);
+    const int n = tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 200);
     CHECK(n > 4 && n <= 2 * tn::kMaxHalos);
     float inA = 0.0f, inB = 0.0f;
     int a = 0, b = 0;
@@ -756,13 +720,13 @@ void TestHalos()
     CHECK(right && a > 0 && b > 0 && inA < inB);                  // weaker in A, where the sun hides a lamp
     CHECK(std::fabs(table[0].position[0] - first.pos[0]) < 1.0f); // the nearest first
     // the strength of a moment of 0 turns its halos off; a full table keeps what it has; far away: none
-    const int onlyB = tn::AddHalos(lamps, none, eye, 0.0f, 1.0f, 0.1f, 0.0f, table, 0, 200);
+    const int onlyB = tn::AddHalos(lamps, eye, 0.0f, 1.0f, 0.1f, 0.0f, table, 0, 200);
     CHECK(onlyB > 0 && onlyB < n);
-    CHECK(tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 3) == 3);
-    CHECK(tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 5, 5) == 5 &&
-          tn::AddHalos(lamps, none, eye, 0.35f, 1.0f, 0.1f, 0.0f, nullptr, 0, 5) == 0);
+    CHECK(tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 3) == 3);
+    CHECK(tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 5, 5) == 5 &&
+          tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, nullptr, 0, 5) == 0);
     const float far[3] = {1000.0f, 0.0f, 1000.0f};
-    CHECK(tn::AddHalos(lamps, none, far, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 200) == 0);
+    CHECK(tn::AddHalos(lamps, far, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 200) == 0);
     // the halo of a lamp that flickers follows it
     dl::PointLight flame = lamps.front();
     flame.flicker = 0.2f;
@@ -771,22 +735,11 @@ void TestHalos()
     float lo = 100.0f, hi = 0.0f;
     for (float s = 0.0f; s < 20.0f; s += 0.1f)
     {
-        tn::AddHalos(one, none, eye, 0.0f, 1.0f, 0.1f, s, table, 0, 200);
+        tn::AddHalos(one, eye, 0.0f, 1.0f, 0.1f, s, table, 0, 200);
         lo = std::min(lo, table[0].glow);
         hi = std::max(hi, table[0].glow);
     }
     CHECK(hi - lo > 0.1f);
-    // the lantern breathes slower than a street lamp: over one second its halo moves less than the lamp's
-    flame.rate = tn::kLanternFlickerRate;
-    const std::vector<dl::PointLight> slow = {flame};
-    float slowLo = 100.0f, slowHi = 0.0f;
-    for (float s = 0.0f; s < 0.5f; s += 0.02f)
-    {
-        tn::AddHalos(slow, none, eye, 0.0f, 1.0f, 0.1f, s, table, 0, 200);
-        slowLo = std::min(slowLo, table[0].glow);
-        slowHi = std::max(slowHi, table[0].glow);
-    }
-    CHECK(slowHi - slowLo < 0.5f * (hi - lo));
 }
 
 } // namespace
@@ -804,7 +757,6 @@ int main()
     TestShadowGrazing();
     TestSettings();
     TestTownLamps();
-    TestMovingLamps();
     TestHalos();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

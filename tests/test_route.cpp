@@ -1,35 +1,35 @@
-// test_route.cpp - the harbour slice played through by a solver (docs/DESIGN.md 3.4, 7.4, 8.1, 8.2 and 11): what is open from the start,
+// test_route.cpp - the harbour slice played through by a solver (docs/DESIGN.md 3.4, 7.4, 8.8 and 11): what is open from the start,
 // what each act opens, and what no body can get past. Reads data/town.dlt (python tools/dlmap.py build).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_route.cpp -o test_route
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only route
 // The solver: a flood over cells of 0.5 m of both moments. From a cell the body walks to a neighbour (a step up of at most 0.45 m, or a jump up
 // of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and halfway); it clambers onto a
 // ledge whose top is up to 2.0 m over the cell it stands on and at least 0.5 m deep, where the whole body fits (the clamber of Player.h: a jump
-// adds nothing to it); it switches where it stands when it fits in the other moment (and falls there when there is no floor); never in the air:
-// the game switches only with the feet on the ground (docs/DESIGN.md 3.1). The lantern: a stage may name a spot for it in A. The body starts with it in
-// the hand and may switch anywhere; within its reach at the spot, in A, it sets it down, and then switches only with the feet inside its circle
-// (Lantern::LetsSwitch), and takes it up again within reach (refused when that would leave the body without its floor). Each cell is
-// reached with the lantern carried or set down, as two states. The water of a moment is not walked. A handle is reached in A within its
-// reach. Ways: test_route [every] x y z [thing names done, ';'-separated] [L] prints the way found to (x, y, z); test_route probe x y z ...
-// prints the floor and the fit there in both moments.
-// The stages of the harbour, each proved with the intended body and with the maximal body (which only ever has more: a jump of 1.8 m, and a
-// running jump over a gap by the rule of reach.h; TestJumpReach in test_player.cpp holds the rule to the real controller):
-//   0. nothing done: from the start in B the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast stones and the
+// adds nothing to it); it switches where it stands, anywhere, when it fits in the other moment (and falls there when there is no floor); never
+// in the air: the game switches only with the feet on the ground (docs/DESIGN.md 3.1). The water of a moment is not walked. A handle is
+// reached in A within its reach. Ways: test_route [every] x y z [names of the things done] prints the way found to (x, y, z);
+// test_route probe x y z ... prints the floor and the fit there in both moments.
+// The stages, each proved with the intended body and with the maximal body (which only ever has more: a jump of 1.8 m, and a running jump
+// over a gap by the rule of reach.h; TestJumpReach in test_player.cpp holds the rule to the real controller):
+//   0. nothing done: from the start in A the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast stones and the
 //      way to the sea gate in A (its winch is reached) and the desk of the office are reached; the upper room of the office, the pier end in B
 //      and the deck of the Alba are not
 //   1. the crate pushed (T2): the upper room is reached in B by the stone and the clamber; nothing else is new
 //   2. the crew list taken and given (Q1): the Alba's deck is reached in B
-//   3. the lantern set down at the pier end in A (T3): the pier end is reached in B
-//   P1. the planks (docs/DESIGN.md 8.1): the net loft is not reached in either moment until the tarred plank lies across the roofs of the first two sheds;
+//   3. the lintel propped (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal, and in B once the mason's block
+//      props the lintel
+//   4. the bell roped (Q3, 8.8): the cleat of the rope is reached in A, the belfry in both moments, the crypt in B by the cave
+//   5. the lighthouse (Q4, 8.11): its lamp room is reached in both moments with nothing of it done
+//   P1. the planks (8.8): the net loft is not reached in either moment until the tarred plank lies across the roofs of the first two sheds;
 //      the raw one there is gone in B and leaves the gap open
-//   P2. the pot (8.1): in the shade nothing grows; on the sunny step it is an olive in B, and her line in its crown is reached
-//   P3. the box (8.1): on his table under the tide line it is gone in B; on the high shelf over it his diary is in it and is read
+//   P2. the pot (8.8): in the shade nothing grows; on the sunny step it is an olive in B, and her line in its crown is reached
+//   P3. the box (8.8): on his table under the tide line it is gone in B; on the high shelf over it his diary is in it and is read
+// A find of data/slice.csv that waits for an act no stage does is listed as not checked.
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "reach.h"
 #include "scene/Carry.h"
-#include "scene/Lantern.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
 #include "scene/Things.h"
@@ -200,19 +200,6 @@ class Solver
     {
         return m_things.Exists(static_cast<std::size_t>(i));
     }
-    void SetLantern(const Vec3& foot)
-    {
-        m_spot = {{foot.x, foot.y + town::kLanternUp, foot.z}, town::kRadius};
-        m_spotFoot = foot;
-        m_moments.SetCircle(m_spot);
-        m_fits.clear();
-    }
-    void NoLantern()
-    {
-        m_spot = {};
-        m_moments.SetCircle({});
-        m_fits.clear();
-    }
     int Find(const char* name) const
     {
         for (std::size_t i = 0; i < m_t.things.size(); ++i)
@@ -234,7 +221,6 @@ class Solver
         m_edges.clear();
         m_current = -1;
         m_how = 'w';
-        UseLamp(0); // the lantern in the hand at the start
         float y = 0.0f;
         if (Floor(from.x, from.z, from.y + 0.5f, from.y - 3.0f, layer, y))
         {
@@ -247,7 +233,6 @@ class Solver
             {
                 const Node n = m_open[head];
                 m_current = n.parent;
-                UseLamp(n.lamp);
                 Expand(n);
                 if (g_verbose && m_all.size() % 20000 == 0)
                 {
@@ -265,11 +250,9 @@ class Solver
             for (const Node& n : edges)
             {
                 m_current = n.parent;
-                UseLamp(n.lamp);
                 LongJumps(n);
             }
         }
-        UseLamp(m_spot.On() ? 1 : 0); // after the flood the moments hold the circle of the stage again (probes, Move)
     }
     /// True when the flood came within `r` metres (on the ground plane) and 2 m (up and down) of `p`, in `layer` (-1:
     /// any).
@@ -367,21 +350,8 @@ class Solver
         float y;
         int layer;
         int parent = -1;
-        char how = 'w'; ///< w walk, s switch, j running jump (Maximal only), c clamber, l the lantern set down or taken up
-        int lamp = 0;   ///< 0 the lantern in the hand, 1 set down at the spot of the stage
+        char how = 'w'; ///< w walk, s switch, j running jump (Maximal only), c clamber
     };
-    town::Circle m_spot{};  ///< the circle of the lantern set down at the spot of the stage (none: no spot, it stays in the hand)
-    Vec3 m_spotFoot{};      ///< ... and the foot of the lantern there
-    int m_lamp = 0;         ///< the lantern state of the node being expanded: the moments hold its circle (UseLamp)
-    int m_visitLamp = 0;    ///< the lantern state that Visit gives a new node
-
-    /// The lantern state `lamp` for the questions that follow: the circle in the moments, the state of the nodes visited.
-    void UseLamp(int lamp)
-    {
-        m_lamp = lamp;
-        m_visitLamp = lamp;
-        m_moments.SetCircle(lamp == 1 ? m_spot : town::Circle{});
-    }
     int m_current = -1;
     std::vector<Node> m_edges; ///< the nodes at an edge that the maximal body may jump from, waiting for the walking to be done (Flood)
     char m_how = 'w';
@@ -418,8 +388,6 @@ class Solver
         return m_z0 + static_cast<float>(j) * kCell;
     }
 
-    /// The highest floor between y0 and y1 that the body would stand on in `layer` (with the circle, the floors of A in
-    /// it).
     /// The floors of one column of the grid in one moment, highest first, found once (a flood asks the same column about sixty times) with, for each, whether the body slides off it
     /// (Steep, found when first needed: 0 not yet, 1 flat enough, 2 too steep).
     struct Column
@@ -459,8 +427,8 @@ class Solver
         return &c;
     }
 
-    /// The highest floor of mesh `which` in [y0, y1] that `keep` accepts (it is given the height), as a position in the column; -1 for none.
-    template <class Keep> static int PickFloor(const Column& c, float y1, float y0, Keep keep)
+    /// The highest floor of a column in [y0, y1], as a position in the column; -1 for none.
+    static int PickFloor(const Column& c, float y1, float y0)
     {
         for (std::size_t k = 0; k < c.h.size(); ++k)
         {
@@ -472,10 +440,7 @@ class Solver
             {
                 break;
             }
-            if (keep(c.h[k]))
-            {
-                return static_cast<int>(k);
-            }
+            return static_cast<int>(k);
         }
         return -1;
     }
@@ -493,98 +458,31 @@ class Solver
     /// The floor of the town itself (not of the things) in [y0, y1]: from the columns when (x, z) is a cell of the grid.
     bool StaticFloor(float x, float z, float y1, float y0, int layer, float& y) const
     {
-        bool found = false;
-        const town::Circle& c = m_moments.GetCircle();
-        Column* ca = ColumnAt(x, z, 0);
-        Column* cb = ColumnAt(x, z, 1);
-        if (ca == nullptr || cb == nullptr)
+        Column* col = ColumnAt(x, z, layer);
+        if (col == nullptr)
         {
             return StaticFloorUncached(x, z, y1, y0, layer, y); // a point that is not a cell of the grid (the start, a probe, a slope test)
         }
-        int kFound = -1;
-        int meshFound = 0;
-        if (layer == 0)
+        const int k = PickFloor(*col, y1, y0);
+        if (k < 0)
         {
-            kFound = PickFloor(*ca, y1, y0, [](float) { return true; }); // in A the circle changes nothing
-            meshFound = 0;
+            return false;
         }
-        else if (!c.On())
-        {
-            kFound = PickFloor(*cb, y1, y0, [](float) { return true; });
-            meshFound = 1;
-        }
-        else
-        {
-            const int kb = PickFloor(*cb, y1, y0, [&](float h) { return !c.Contains({x, h, z}); });
-            const int ka = PickFloor(*ca, y1, y0, [&](float h) { return c.Contains({x, h, z}); });
-            if (kb >= 0 && (ka < 0 || cb->h[static_cast<std::size_t>(kb)] >= ca->h[static_cast<std::size_t>(ka)]))
-            {
-                kFound = kb;
-                meshFound = 1;
-            }
-            else if (ka >= 0)
-            {
-                kFound = ka;
-                meshFound = 0;
-            }
-        }
-        if (kFound >= 0)
-        {
-            Column& col = meshFound == 0 ? *ca : *cb;
-            y = col.h[static_cast<std::size_t>(kFound)];
-            found = !SteepAt(col, kFound, meshFound, x, z); // a slope the body slides off (Player.h: about 53 degrees)
-        }
-        return found;
+        y = col->h[static_cast<std::size_t>(k)];
+        return !SteepAt(*col, k, layer, x, z); // a slope the body slides off (Player.h: about 53 degrees)
     }
 
     /// The same without the columns (a point off the grid).
     bool StaticFloorUncached(float x, float z, float y1, float y0, int layer, float& y) const
     {
-        bool found = false;
-        const town::Circle& c = m_moments.GetCircle();
-        const auto take = [&](const town::TriMesh& mesh, bool inCircle)
-        {
-            float h = 0.0f;
-            float top = y1;
-            while (mesh.HighestBelow(x, z, top, y0, h))
-            {
-                const bool inside = c.Contains({x, h, z});
-                if (inside == inCircle)
-                {
-                    if (!found || h > y)
-                    {
-                        y = h;
-                        found = true;
-                    }
-                    return;
-                }
-                top = h - 0.01f;
-            }
-        };
-        if (layer == 0)
-        {
-            found = m_a.HighestBelow(x, z, y1, y0, y); // in A the circle changes nothing
-        }
-        else if (!c.On())
-        {
-            found = m_b.HighestBelow(x, z, y1, y0, y);
-        }
-        else
-        {
-            take(m_b, false);
-            take(m_a, true);
-        }
-        if (found && Steep(layer == 0 || !c.On() || !c.Contains({x, y, z}) ? (layer == 0 ? m_a : m_b) : m_a, x, z, y))
-        {
-            found = false; // a slope the body slides off (Player.h: about 53 degrees)
-        }
-        return found;
+        const town::TriMesh& mesh = layer == 0 ? m_a : m_b;
+        return mesh.HighestBelow(x, z, y1, y0, y) && !Steep(mesh, x, z, y); // a slope the body slides off (Player.h: about 53 degrees)
     }
 
+    /// The highest floor between y0 and y1 that the body would stand on in `layer`: the town's own or the top of a box of a thing.
     bool Floor(float x, float z, float y1, float y0, int layer, float& y) const
     {
         bool found = StaticFloor(x, z, y1, y0, layer, y);
-        const town::Circle& c = m_moments.GetCircle();
         // the things are floors too (their boxes are in the moments' extra solids): a ray down through PushOut is
         // costly, so the boxes are looked at directly
         for (const Plate& p : m_plates[layer])
@@ -594,10 +492,6 @@ class Solver
             const float lx = -dx * p.sn + dz * p.cs;
             if (std::fabs(lu) <= p.hu && std::fabs(lx) <= p.hz && p.top <= y1 && p.top >= y0 && (!found || p.top > y))
             {
-                if (layer == 1 && c.On() && c.Contains({x, p.top, z}) && !p.ofA)
-                {
-                    continue; // a box of B only, inside the circle: not there
-                }
                 y = p.top;
                 found = true;
             }
@@ -610,7 +504,6 @@ class Solver
     struct Plate
     {
         float cx, cz, cs, sn, hu, hz, top;
-        bool ofA; ///< the box is in A too (a box of B only is not there inside the circle of the lantern)
     };
     std::vector<Plate> m_plates[2];
 
@@ -631,7 +524,7 @@ class Solver
                     if (b.state == state && (b.worlds & (1u << layer)) != 0u)
                     {
                         m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z,
-                                                   b.centre.y + b.half.y, (b.worlds & 1u) != 0u});
+                                                   b.centre.y + b.half.y});
                     }
                 }
             }
@@ -640,7 +533,6 @@ class Solver
                 const int slot = m_carry.SlotOf(k);
                 town::ThingBox boxes[town::kTreeBoxes];
                 int n = layer == 1 ? m_carry.TreeBoxes(k, boxes) : 0;
-                const bool ofA = n == 0;                     // a tree is of B only: inside the circle of the lantern it is not there
                 if (n == 0 && slot >= 0 && (layer == 0 || m_carry.StandsInB(k)))
                 {
                     boxes[n++] = m_carry.BoxOn(k, slot);
@@ -648,7 +540,7 @@ class Solver
                 for (int j = 0; j < n; ++j)
                 {
                     const town::ThingBox& b = boxes[j];
-                    m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z, b.centre.y + b.half.y, ofA});
+                    m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z, b.centre.y + b.half.y});
                 }
             }
         }
@@ -670,7 +562,7 @@ class Solver
         return g > 1.33f;
     }
 
-    /// Whether the whole body fits with its feet at (x, y, z) in `layer`: found once for each such place until a thing is done or the lantern is moved (a flood asks about the same
+    /// Whether the whole body fits with its feet at (x, y, z) in `layer`: found once for each such place until a thing is done (a flood asks about the same
     /// place from every side of it: the middle of two cells is one place for both).
     bool Fits(float x, float y, float z, int layer) const
     {
@@ -682,8 +574,7 @@ class Solver
         {
             std::uint32_t bits = 0;
             std::memcpy(&bits, &y, sizeof(bits));
-            key = ((((static_cast<std::uint64_t>(ix) * 8192u + static_cast<std::uint64_t>(iz)) * 2u + static_cast<std::uint64_t>(layer)) * 2u +
-                    static_cast<std::uint64_t>(m_lamp)) << 32) | bits; // the circle of the lantern changes what fits
+            key = (((static_cast<std::uint64_t>(ix) * 8192u + static_cast<std::uint64_t>(iz)) * 2u + static_cast<std::uint64_t>(layer)) << 32) | bits;
             const auto hit = m_fits.find(key);
             if (hit != m_fits.end())
             {
@@ -709,13 +600,12 @@ class Solver
                 return false;
             }
         }
-        return !m_t.Submerged({x, y, z}, layer, m_moments.GetCircle());
+        return !m_t.Submerged({x, y, z}, layer);
     }
 
-    static long long Key(int i, int j, float y, int layer, int lamp)
+    static long long Key(int i, int j, float y, int layer)
     {
-        return (((static_cast<long long>(i) * 4096 + j) * 2 + layer) * 2 + lamp) * 2048 +
-               static_cast<long long>(std::lround((y + 100.0f) * 2.0f));
+        return ((static_cast<long long>(i) * 4096 + j) * 2 + layer) * 2048 + static_cast<long long>(std::lround((y + 100.0f) * 2.0f));
     }
     /// Heights within 0.5 m are one node.
     bool Seen(long long key) const
@@ -729,7 +619,7 @@ class Solver
         {
             return;
         }
-        const long long key = Key(i, j, y, layer, m_visitLamp);
+        const long long key = Key(i, j, y, layer);
         if (Seen(key))
         {
             return;
@@ -739,7 +629,7 @@ class Solver
             return;
         }
         m_seen.insert(key);
-        const Node node{i, j, y, layer, m_current, m_how, m_visitLamp};
+        const Node node{i, j, y, layer, m_current, m_how};
         m_open.push_back(node);
         m_all.push_back(node);
         m_open.back().parent = static_cast<int>(m_all.size()) - 1; // (in the open list: its own index)
@@ -785,7 +675,7 @@ class Solver
                 {
                     continue;
                 }
-                if (Seen(Key(n.i + di, n.j + dj, y, n.layer, n.lamp)))
+                if (Seen(Key(n.i + di, n.j + dj, y, n.layer)))
                 {
                     continue; // a place that the flood has already is not worth the arc
                 }
@@ -883,11 +773,10 @@ class Solver
         {
             m_edges.push_back(n); // the arcs are tried when the walking has found all it can (Flood): a landing that is walked to needs no arc
         }
-        // the switch where it stands (and a fall in the other moment when nothing is under the feet there): with the lantern in the hand
-        // anywhere, with it set down only with the feet inside its circle (Lantern::LetsSwitch)
+        // the switch where it stands, anywhere (a node is always on a floor: the feet are on the ground), and a fall in the other moment when
+        // nothing is under the feet there
         const int other = 1 - n.layer;
-        const bool lets = n.lamp == 0 || m_spot.Contains({x, n.y + town::kFeetUp, z});
-        if (lets && Fits(x, n.y + 0.05f, z, other))
+        if (Fits(x, n.y + 0.05f, z, other))
         {
             float y = 0.0f;
             if (Floor(x, z, n.y + 0.3f, n.y - 30.0f, other, y))
@@ -895,22 +784,6 @@ class Solver
                 m_how = 's';
                 Visit(n.i, n.j, y, other);
             }
-        }
-        // the lantern within reach of its spot (Lantern::InReach): set down there in A, or taken up (in B too: within reach is inside the circle).
-        // The body stays where it is, on the floor it has with the lantern in its new state; a take that leaves it no floor there is refused
-        const float sx = x - m_spotFoot.x, sz = z - m_spotFoot.z;
-        if (m_spot.On() && sx * sx + sz * sz <= town::kReach * town::kReach && std::fabs(n.y - m_spotFoot.y) <= 1.5f &&
-            (n.lamp == 1 || n.layer == 0))
-        {
-            const int from = n.lamp;
-            UseLamp(1 - from);
-            float y = 0.0f;
-            if (Floor(x, z, n.y + 0.3f, n.y - 0.3f, n.layer, y))
-            {
-                m_how = 'l';
-                Visit(n.i, n.j, y, n.layer);
-            }
-            UseLamp(from);
         }
     }
 };
@@ -961,19 +834,6 @@ void Report(const Solver& s, const char* stage, Tally& tally)
     }
     tally.log += " places " + std::to_string(reached) + " of " + std::to_string(places) + (missing.empty() ? "" : "; not reached:" + missing);
     tally.log += "\n";
-}
-
-/// Where the lantern is set down: the pier end of the plan, on the pier of A (its circle holds the last 4.6 m that B has lost, T3).
-Vec3 LanternSpot()
-{
-    for (const town::Place& p : Town().places)
-    {
-        if (p.name.find("pier end") != std::string::npos)
-        {
-            return p.at;
-        }
-    }
-    return {};
 }
 
 Vec3 PlaceOf(const char* contains)
@@ -1030,28 +890,6 @@ std::vector<Find> ReadFinds()
     return out;
 }
 
-/// A place of the lantern, from the L rows of data/slice.csv.
-Vec3 LanternSpotOf(const char* name)
-{
-    std::ifstream in("data/slice.csv");
-    std::string line;
-    while (std::getline(in, line))
-    {
-        if (line.size() > 2 && line[0] == 'L' && line.find(name) != std::string::npos)
-        {
-            std::vector<std::string> f;
-            std::stringstream ss(line);
-            std::string cell;
-            while (std::getline(ss, cell, ','))
-            {
-                f.push_back(cell);
-            }
-            return {static_cast<float>(std::atof(f[4].c_str())), static_cast<float>(std::atof(f[5].c_str())), static_cast<float>(std::atof(f[6].c_str()))};
-        }
-    }
-    return {};
-}
-
 /// Every find whose `after` is among `done` is within 2.5 m of a cell that the flood reached, in each moment the find is in; the ones that are not are listed.
 bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::vector<std::string>& done, Tally& tally, const char* stage)
 {
@@ -1082,6 +920,23 @@ bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::ve
     }
     tally.log += std::string("  finds reached, ") + stage + ": " + std::to_string(n - static_cast<int>(std::count(missed.begin(), missed.end(), ';')) - (missed.empty() ? 0 : 1)) + " of " + std::to_string(n) + (missed.empty() ? "" : "; not reached: " + missed) + "\n";
     return missed.empty();
+}
+
+/// The finds whose `after` is none of `acts` (every act of the stages): no stage checks them, so they are listed as not checked.
+void FindsNotChecked(const std::vector<Find>& finds, const std::vector<std::string>& acts, Tally& tally)
+{
+    std::string left;
+    for (const Find& f : finds)
+    {
+        if (!f.after.empty() && std::find(acts.begin(), acts.end(), f.after) == acts.end())
+        {
+            left += (left.empty() ? "" : "; ") + f.id + " (after " + f.after + ")";
+        }
+    }
+    if (!left.empty())
+    {
+        tally.log += "  finds not checked, waiting for an act that no stage does: " + left + "\n";
+    }
 }
 
 /// A mark is read where its handle is reached, in the moment it is read in.
@@ -1124,7 +979,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     const Vec3 slip = PlaceOf("slipway");
     const Vec3 lane = PlaceOf("warehouse lane");
     const Vec3 berth = PlaceOf("Alba's berth"); // the middle of her deck, 1.9 m beyond the coping: the quay itself is not her berth
-    const Vec3 pierEnd = LanternSpot();
+    const Vec3 pierEnd = PlaceOf("pier end");
 
     const std::vector<Find> finds = ReadFinds();
     TALLY(finds.size() >= 40);
@@ -1165,13 +1020,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(FindsReached(s, finds, {"crate", "gate"}, tally, "the gate opened"));
     TALLY(!s.Reached(pierEnd, 1.5f, 1));
 
-    // stage 3: the lantern set down at the pier end in A (T3)
-    s.SetLantern(pierEnd);
-    s.Flood(t.spawn, t.startLayer);
-    Report(s, "the lantern set down", tally);
-    TALLY(s.Reached(pierEnd, 1.5f, 1) && MarkReached(s, carving, 1)); // the last bollard, in B, in the circle
-
-    // stage 4 (Q2, docs/DESIGN.md 8.3): the stall stair is open in A under its portal and filled in B; a crate of apples under the lintel changes nothing; the block of the mason does
+    // stage 3 (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal and filled in B; a crate of apples under the lintel changes nothing; the block of the mason does
     const int apples = id("apple crate");
     const int block = id("lintel block");
     if (apples < 0 || block < 0)
@@ -1189,8 +1038,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     const Vec3 below = onStair(1.0f);      // the foot of the stair, before the portal
     const Vec3 inPortal = onStair(5.75f);  // the middle of the portal
     const Vec3 beyond = onStair(7.4f);     // the stair behind it, which the hall lane reaches from above
-    s.SetLantern(pierEnd);
-    s.Flood(t.spawn, t.startLayer);
+    // the flood of stage 2 holds: nothing has been done since
     TALLY(s.Reached(below, 0.4f, 0) && s.Reached(below, 0.4f, 1));         // the foot of the stair is open in both moments
     TALLY(s.Reached(inPortal, 0.4f, 0));                                    // the portal: open in A ...
     KnownIssue(s.Reached(inPortal, 0.4f, 1), "KI-49: in A at the portal, Tab puts the body inside the fill of B (it is no wall to a ball whose middle is deep in it)", tally); // ... and filled to its vault in B
@@ -1204,7 +1052,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.Reached(inPortal, 0.4f, 0) && s.Reached(inPortal, 0.4f, 1));   // the block stands under the lintel: the stair is open in B
     TALLY(FindsReached(s, finds, {"crate", "gate", "lintel"}, tally, "the lintel propped"));
 
-    // stage 5 (Q3, docs/DESIGN.md 8.4): the rope of the bell is on the cleat of the porch roof, reached in A by the fair's steps and in no way in B; the gold wheel is in the tower;
+    // stage 4 (Q3, docs/DESIGN.md 8.8): the rope of the bell is on the cleat of the porch roof, reached in A by the fair's steps and in no way in B; the gold wheel is in the tower;
     // the rope given to the wheel is in both moments, and what the church kept in B is lit
     const int rope = id("bell rope");
     const int wheel = id("bell wheel");
@@ -1226,24 +1074,11 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.Reached(belfry, 1.2f, 0) && s.Reached(belfry, 1.2f, 1));
     TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel"}, tally, "the bell roped"));
 
-    // stage 6 (Q4, docs/DESIGN.md 8.5, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act); the cellar under the bell stair is behind the
-    // crates in A and a pit under a floor of A in B: the lantern set down on the landing holds that floor in B, and the body gets in
+    // stage 5 (Q4, docs/DESIGN.md 8.11, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act)
     const Vec3 lampRoom{-1.32f, 58.4f, 14.0f}; // the lamp room, at the door to the gallery (tools/map/island/spec.py LIGHT)
     TALLY(s.Reached(lampRoom, 1.2f, 0) && s.Reached(lampRoom, 1.2f, 1));
-    const Vec3 spot = LanternSpotOf("lantern at the cellar");        // on the floor of the cellar, a step from the crates at its back
-    const Vec3 landing{spot.x, spot.y, spot.z - 3.3f};              // the landing at the foot of the bell stair, outside the door
-    TALLY(s.Reached(landing, 1.2f, 0) && s.Reached(landing, 1.2f, 1));
-    TALLY(s.Reached(spot, 1.0f, 0, 0.3f) && !s.Reached(spot, 1.0f, 1, 0.3f));  // the cellar floor: in A (the crates are at its back); in B there is none, and the body that goes in falls
-    s.SetLantern(spot);
-    s.Flood(t.spawn, t.startLayer);
-    Report(s, "the lantern in the cellar", tally);
-    TALLY(s.Reached(spot, 1.0f, 1, 0.3f));                          // the floor of A, held by the circle: in B the body walks in as far as the crates
-    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "lantern at the cellar"}, tally, "the lantern in the cellar"));
-    s.SetLantern(pierEnd);
-    s.Flood(t.spawn, t.startLayer);
-    TALLY(!s.Reached(spot, 1.0f, 1, 0.3f));                          // without it the floor is not there in B
 
-    // stage P1 (docs/DESIGN.md 8.1, 3.10): a plank across the roofs of the first two sheds. The raw one is gone in B; the tarred one spans the gap to the net loft
+    // stage P1 (docs/DESIGN.md 8.8, 3.6): a plank across the roofs of the first two sheds. The raw one is gone in B; the tarred one spans the gap to the net loft
     TALLY(t.slots.size() == 7 && t.bigs.size() == 4);
     if (t.slots.size() != 7 || t.bigs.size() != 4)
     {
@@ -1259,23 +1094,25 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the tarred plank across", tally);
     TALLY(MarkReached(s, letter, 1));                                // in B over the plank (and from there in A too, by a switch in the loft)
-    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "lantern at the cellar", "plank"}, tally, "the tarred plank across"));
+    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "plank"}, tally, "the tarred plank across"));
 
-    // stage P2 (docs/DESIGN.md 8.1): the woman's pot on the sunny step by her door is an old olive in B, its crown a step and a ledge over the quay
+    // stage P2 (docs/DESIGN.md 8.8): the woman's pot on the sunny step by her door is an old olive in B, its crown a step and a ledge over the quay
     TALLY(!MarkReached(s, words, 1));                                // on the step in the shade it came to nothing
     TALLY(s.Move(2, 4));
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the pot in the sun", tally);
     TALLY(MarkReached(s, words, 1));
-    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "lantern at the cellar", "plank", "olive"}, tally, "the pot in the sun"));
+    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "plank", "olive"}, tally, "the pot in the sun"));
 
-    // stage P3 (docs/DESIGN.md 8.1): his box of papers, from his table (under the tide line) to the high shelf (over it): in B his diary is in it
+    // stage P3 (docs/DESIGN.md 8.8): his box of papers, from his table (under the tide line) to the high shelf (over it): in B his diary is in it
     TALLY(!MarkReached(s, diary, 1));                                // on the table the sea took it
     TALLY(s.Move(3, 6));                                             // put from the floor of the hut: the shelf is 1.4 m over it
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the box on the high shelf", tally);
     TALLY(MarkReached(s, diary, 1));
-    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "lantern at the cellar", "plank", "olive"}, tally, "the box on the high shelf"));
+    const std::vector<std::string> every{"crate", "gate", "lintel", "bell wheel", "plank", "olive"}; // every act of the stages
+    TALLY(FindsReached(s, finds, every, tally, "the box on the high shelf"));
+    FindsNotChecked(finds, every, tally);
 }
 
 } // namespace
@@ -1293,41 +1130,15 @@ int main(int argc, char** argv)
     {
         for (int k = from; k < argc; ++k)
         {
-            if (words[k][0] == 'L' && words[k][1] == 'C')
-            {
-                s.SetLantern(LanternSpotOf("lantern at the cellar")); // test_route x y z LC: the lantern set down at the cellar of the bell stair
-            }
-            else if (words[k][0] == 'L')
-            {
-                s.SetLantern(LanternSpot());
-            }
-            else
-            {
-                s.Do(s.Find(words[k]));
-            }
+            s.Do(s.Find(words[k]));
         }
     };
     if (argc >= 4 && std::string(argv[1]) == "along")
     {
-        // test_route along FILE RADIUS [thing ...] [L | LC]: one flood, then each point of FILE (x y z per row, the game's axes): reached in A and in B within RADIUS
+        // test_route along FILE RADIUS [thing ...]: one flood, then each point of FILE (x y z per row, the game's axes): reached in A and in B within RADIUS
         Solver s(Town(), body);
         const float radius = static_cast<float>(std::atof(argv[3]));
-        for (int k = 4; k < argc; ++k)
-        {
-            const std::string w = argv[k];
-            if (w == "LC")
-            {
-                s.SetLantern(LanternSpotOf("lantern at the cellar"));
-            }
-            else if (w == "L")
-            {
-                s.SetLantern(LanternSpot());
-            }
-            else
-            {
-                s.Do(s.Find(w.c_str()));
-            }
-        }
+        apply(s, 4, argv);
         s.Flood(Town().spawn, Town().startLayer);
         std::ifstream in(argv[2]);
         float x, y, z;
@@ -1340,26 +1151,11 @@ int main(int argc, char** argv)
     }
     if (argc >= 6 && std::string(argv[1]) == "at")
     {
-        // test_route at x y z radius [thing ...] [L | LC]: one flood with those things done, then whether the point is reached in A and in B (and at a tight radius)
+        // test_route at x y z radius [thing ...]: one flood with those things done, then whether the point is reached in A and in B (and at a tight radius)
         Solver s(Town(), body);
         const Vec3 p{static_cast<float>(std::atof(argv[2])), static_cast<float>(std::atof(argv[3])), static_cast<float>(std::atof(argv[4]))};
         const float radius = static_cast<float>(std::atof(argv[5]));
-        for (int k = 6; k < argc; ++k)
-        {
-            const std::string w = argv[k];
-            if (w == "LC")
-            {
-                s.SetLantern(LanternSpotOf("lantern at the cellar"));
-            }
-            else if (w == "L")
-            {
-                s.SetLantern(LanternSpot());
-            }
-            else
-            {
-                s.Do(s.Find(w.c_str()));
-            }
-        }
+        apply(s, 6, argv);
         s.Flood(Town().spawn, Town().startLayer);
         for (const float r : {radius, 0.55f, 0.3f})
         {
@@ -1370,22 +1166,14 @@ int main(int argc, char** argv)
     }
     if (argc >= 2 && std::string(argv[1]) == "finds")
     {
-        // test_route finds [thing ...] [+done ...] [L | LC]: one flood with those things done (+name: that name counts as done for the finds that wait for it) and the finds
-        // that it does not reach; the cellar of the bell stair is reported too (for the check of a stage without the whole test: it takes minutes)
+        // test_route finds [thing ...] [+done ...]: one flood with those things done (+name: that name counts as done for the finds that wait for it) and the finds
+        // that it does not reach (for the check of a stage without the whole test: it takes minutes)
         Solver s(Town(), body);
         std::vector<std::string> done;
         for (int k = 2; k < argc; ++k)
         {
             const std::string w = argv[k];
-            if (w == "LC")
-            {
-                s.SetLantern(LanternSpotOf("lantern at the cellar"));
-            }
-            else if (w == "L")
-            {
-                s.SetLantern(LanternSpot());
-            }
-            else if (w[0] == '+')
+            if (w[0] == '+')
             {
                 done.push_back(w.substr(1));
             }
@@ -1398,10 +1186,6 @@ int main(int argc, char** argv)
         Tally t;
         FindsReached(s, ReadFinds(), done, t, "this flood");
         std::printf("%s", t.log.c_str());
-        const Vec3 spot = LanternSpotOf("lantern at the cellar");
-        const Vec3 landing{spot.x, spot.y, spot.z - 3.3f};
-        std::printf("  the cellar floor: in A %d, in B %d; the landing: in A %d, in B %d\n", s.Reached(spot, 1.0f, 0, 0.3f) ? 1 : 0, s.Reached(spot, 1.0f, 1, 0.3f) ? 1 : 0,
-                    s.Reached(landing, 1.2f, 0) ? 1 : 0, s.Reached(landing, 1.2f, 1) ? 1 : 0);
         return 0;
     }
     if (argc >= 5 && std::string(argv[1]) == "probe")
@@ -1419,7 +1203,7 @@ int main(int argc, char** argv)
     }
     if (argc >= 4)
     {
-        // a way: test_route [every] x y z [names of the things done, in order] [L: the lantern at its spot]
+        // a way: test_route [every] x y z [names of the things done, in order]
         Solver s(Town(), body);
         apply(s, 4, argv);
         s.Flood(Town().spawn, Town().startLayer);

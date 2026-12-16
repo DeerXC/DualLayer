@@ -393,7 +393,7 @@ float3 StyleGrade(float3 c0, StyleParams s, float ndcX, float ndcY)
     const float after = dot(g, grey);
     g = lerp(float3(after, after, after), g, s.saturation);
     g = float3(max(g.x, 0.0f), max(g.y, 0.0f), max(g.z, 0.0f));
-    // A light that is far over the knee (a lamp or the lantern on a pale ground, the sun on a lit wall) goes toward the grey of its own
+    // A light that is far over the knee (a lamp on a pale ground, the sun on a lit wall) goes toward the grey of its own
     // brightness, as a bright light does on film: the soft shoulder that follows keeps the hue and so turned every such light into one flat
     // orange, with no grade left in it (6.10, S3d). From 0.9 to 2.4 of the brightest channel; with a highlight of 0 (the plain view) nothing.
     const float peak = max(g.x, max(g.y, g.z));

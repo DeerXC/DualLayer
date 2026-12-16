@@ -13,9 +13,9 @@
 //      broken sequence is one U+FFFD that still moves on; the table is sorted, a kana is 12 pixels wide and a Latin letter
 //      6, a character that is not baked is the box; with the face chosen, the height, the widths and the cells follow
 //      it, and text covers exactly the lit pixels at whole screen pixels per font pixel
-//   3. the prompts: nothing unless the body walks; a shut thing in reach in the past wins and says its verb, then the
-//      lantern (call it back, take it, put it down); nothing for a thing in the present; every prompt text can be drawn
-//      by the font
+//   3. the prompts: nothing unless the body walks; a shut thing in reach in the past wins and says its verb (a mark is
+//      read in the present too), then a big thing to carry, then the map; nothing for a thing in the present; every
+//      prompt text can be drawn by the font
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -218,8 +218,7 @@ void TestPrompts()
     prompt::Input in;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count); // not active: nothing
     in.active = true;
-    in.lanternInReach = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Take && Near(prompt::Choose(in).alpha, 1.0f));
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Count); // nothing in reach: nothing
     {
         prompt::Input held = in; // a thing to push gripped: E only lets go, whatever else is in reach
         held.gripping = true;
@@ -227,27 +226,15 @@ void TestPrompts()
         CHECK(prompt::Choose(held).kind == prompt::Kind::LetGo);
         CHECK(std::string(prompt::TextOf(prompt::Kind::Push).verb) == "GRAB" && std::string(prompt::TextOf(prompt::Kind::LetGo).verb) == "LET GO");
     }
-    in.lanternCarried = true; // carried: nothing to take; on the ground in the past it can be put down
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
-    in.grounded = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::PutDown && Near(prompt::Choose(in).alpha, prompt::kPutDownAlpha));
-    in.layer = 1; // in the present the lantern is not set down
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
-    in = prompt::Input{};
-    in.active = true;
-    in.lanternFar = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Recall && Near(prompt::Choose(in).alpha, prompt::kRecallAlpha));
-    in.lanternInReach = true; // a lantern out of reach wins over a take
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Recall);
-    // a shut thing in reach wins over the lantern, in the past only, with the prompt of its verb; a mark is read in the present too
+    // a shut thing in reach, in the past only, with the prompt of its verb; a mark is read in the present too
     const prompt::Kind verbs[4] = {prompt::Kind::Open, prompt::Kind::Push, prompt::Kind::Take, prompt::Kind::Give};
     for (const prompt::Kind v : verbs)
     {
         in.thing = v;
         in.layer = 0;
-        CHECK(prompt::Choose(in).kind == v);
+        CHECK(prompt::Choose(in).kind == v && Near(prompt::Choose(in).alpha, 1.0f));
         in.layer = 1;
-        CHECK(prompt::Choose(in).kind == prompt::Kind::Recall);
+        CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
     }
     in.thing = prompt::Kind::Read;
     in.layer = 0;
@@ -258,49 +245,33 @@ void TestPrompts()
     in.thing = prompt::Kind::Open;
     in.active = false; // sinking or flying: E means nothing
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
-    // TAB is offered last, to a player who has not switched yet: anything for E comes first, nothing when not active
-    in = prompt::Input{};
-    in.active = true;
-    in.offerSwitch = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Switch && Near(prompt::Choose(in).alpha, 1.0f));
-    in.lanternInReach = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Take);
-    in.lanternInReach = false;
-    in.thing = prompt::Kind::Open;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Open);
-    in.active = false;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
     // the map is offered last of all: anything else comes first, nothing when not active
     in = prompt::Input{};
     in.active = true;
     in.offerMap = true;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Map && Near(prompt::Choose(in).alpha, prompt::kMapAlpha));
-    in.offerSwitch = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Switch);
-    in.offerSwitch = false;
-    in.lanternInReach = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Take);
+    in.thing = prompt::Kind::Open;
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Open);
     in.active = false;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
-    // a big thing (scene/Carry.h): CARRY in the past, standing, after a lantern in reach and before putting the lantern down
+    // a big thing (scene/Carry.h): CARRY in the past, standing, after a shut thing in reach
     in = prompt::Input{};
     in.active = true;
-    in.grounded = true;
-    in.lanternCarried = true;
     in.carryInReach = true;
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Count); // not standing
+    in.grounded = true;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Carry && Near(prompt::Choose(in).alpha, 1.0f));
     in.layer = 1; // nothing is carried in the present
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
     in.layer = 0;
-    in.lanternCarried = false;
-    in.lanternInReach = true; // the lantern lies in reach: E takes it up first
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Take);
+    in.thing = prompt::Kind::Open;
+    CHECK(prompt::Choose(in).kind == prompt::Kind::Open);
     // with a big thing in the hands: PLACE at a free slot, a mark can still be read, nothing else is offered
     in = prompt::Input{};
     in.active = true;
     in.grounded = true;
     in.carrying = true;
-    in.offerSwitch = true;
+    in.offerMap = true;
     in.thing = prompt::Kind::Open;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
     in.placeInReach = true;

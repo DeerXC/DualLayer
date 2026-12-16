@@ -9,12 +9,9 @@
 namespace dl::words
 {
 
-// what a refusal says (app/TownSession.cpp, scene/Things.h)
-inline constexpr const char* kLanternBehind = "THE LANTERN IS BACK THERE"; ///< a switch, for want of the lantern
-inline constexpr const char* kPutItDown = "PUT IT DOWN FIRST";            ///< a switch while a big thing is carried
-inline constexpr const char* kInTheAir = "FEET ON THE GROUND FIRST";      ///< a switch in a jump or a fall
-inline constexpr const char* kNoPlace = "NO PLACE FOR IT HERE";           ///< E with a big thing and no free slot in reach
-inline constexpr const char* kHandsFull = "HANDS FULL";                   ///< a take while the hands hold a paper
+// what a refusal says (app/TownRules.cpp, scene/Things.h)
+inline constexpr const char* kNoPlace = "NO PLACE FOR IT HERE"; ///< E with a big thing and no free slot in reach
+inline constexpr const char* kHandsFull = "HANDS FULL";         ///< a take while the hands hold a paper
 
 // the HUD (render/Hud.h)
 inline constexpr const char* kHolding = "HOLDING:";                  ///< before the name of what the hands hold
@@ -36,9 +33,9 @@ inline constexpr const char* kHintZoom = "ZOOM";
 inline constexpr const char* kHintClose = "CLOSE";
 
 /// Every word of this file (tests/test_text.cpp).
-inline constexpr const char* kAll[] = {kLanternBehind, kPutItDown, kInTheAir,      kNoPlace,   kHandsFull,  kHolding,
-                                       kNotebookUnread, kNotebookHead, kSheetPast, kSheetNow,  kOptMap,     kOptDifference,
-                                       kOptZoomIn,      kOptZoomOut,   kOptCenter, kOptMark,   kHintTurn,   kHintType,
-                                       kHintZoom,       kHintClose};
+inline constexpr const char* kAll[] = {kNoPlace,   kHandsFull, kHolding,   kNotebookUnread, kNotebookHead,
+                                       kSheetPast, kSheetNow,  kOptMap,    kOptDifference,  kOptZoomIn,
+                                       kOptZoomOut, kOptCenter, kOptMark,  kHintTurn,       kHintType,
+                                       kHintZoom,  kHintClose};
 
 } // namespace dl::words
