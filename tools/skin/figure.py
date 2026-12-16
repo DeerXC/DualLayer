@@ -6,11 +6,17 @@ Why:    a figure whose every number is known proves the cooker and the skinning 
         (folded into the root), joints listed children first (sorted by the cooker), a joint turned at rest (the arms),
         two meshes with two skins over one skeleton, VRM 1.0 humanoid names, an opaque and a cut-out two-sided
         material with embedded PNGs, weights blended across the joints, and a face material named as VRoid names it
-        (Face_00_SKIN) on a head of flat facets and a nose, which the game lights with the normals of a sphere.
+        (Face_00_SKIN) on a head of flat facets and a nose, which the game lights with the normals of a sphere; and
+        what VRoid adds in VRM 1.0: MToon on two materials (the flag stays plain glTF), a morph target on the face
+        bound by two expressions, a spring of two joints whose tail is a node outside every skin (as VRoid's chains
+        end), colliders of both shapes in two groups, and a look-at.
 The figure (glTF space: right-handed, +Y up, faces +Z, metres): a column 1.6 m tall of radius 0.12 on the joints
         hips (0.05 m), spine (0.55), chest (1.05) and head (1.5); two arms 0.5 m long from the chest at 1.40 m, out to
         each side along their joints' +Y; a head of flat facets (radius 0.15 m at 1.75 m) with two eyes, a mouth and a
-        nose facing +Z; a round cut-out flag above the head.
+        nose facing +Z; a round cut-out flag above the head; a tail 0.4 m long hanging from the back of the head on
+        the joints tail1 and tail2 (a spring centred on the hips), with the node tail_end 0.2 m below tail2 as the
+        spring's tail; the morph target "nose_long" moves the tip of the nose 4 cm forward, bound by the expressions
+        "surprised" (weight 0.5) and "nose" (weight 1, binary, blocks the blink).
 Output: build/skin/figure.glb, then data/test/figure.dls and data/test/figure_0.png .. figure_2.png (cook.py).
 Use:    python tools/skin/figure.py
 Plain Python 3 and NumPy.
@@ -36,6 +42,8 @@ RADIUS, ARM_RADIUS, ARM_LENGTH, TOP = 0.12, 0.045, 0.5, 1.6
 SEGMENTS = 12
 HEAD_CENTRE, HEAD_RADIUS = (0.0, 1.75, 0.0), 0.15
 HEAD_SEGMENTS, HEAD_RINGS = 8, 5     # few, so that its facets show unless the game lights it as a sphere
+TAIL_LENGTH, TAIL_RADIUS = 0.4, 0.025
+NOSE_MOVE = (0.0, 0.0, 0.04)        # metres: where the morph target takes the tip of the nose
 BLEND = 0.12            # metres on each side of a joint of the column where two joints share the weight
 S45 = math.sqrt(0.5)
 # name, parent node, translation, rotation (x, y, z, w); node 0 is not a joint
@@ -45,9 +53,38 @@ NODES = [("figure", -1, (0, 0.05, 0), (0, 0, 0, 1)),
          ("chest", 2, (0, 0.5, 0), (0, 0, 0, 1)),
          ("head", 3, (0, 0.45, 0), (0, 0, 0, 1)),
          ("arm.L", 3, (0.12, 0.35, 0), (0, 0, -S45, S45)),    # -90 degrees round Z: its +Y points along +X
-         ("arm.R", 3, (-0.12, 0.35, 0), (0, 0, S45, S45))]
+         ("arm.R", 3, (-0.12, 0.35, 0), (0, 0, S45, S45)),
+         ("tail1", 4, (0, 0.05, -0.16), (1, 0, 0, 0)),         # half a turn round X: its +Y points down
+         ("tail2", 7, (0, 0.2, 0), (0, 0, 0, 1)),
+         ("tail_end", 8, (0, 0.2, 0), (0, 0, 0, 1))]         # the spring's tail: in no skin
 HUMAN = {"hips": 1, "spine": 2, "chest": 3, "head": 4, "leftUpperArm": 5, "rightUpperArm": 6}
 BODY_JOINTS = [5, 6, 1, 2, 3, 4]      # children first on purpose: the cooker puts parents first
+TAIL_JOINTS = [7, 8]
+# MToon as VRoid writes it for clothes and for skin (player.vrm's numbers, rounded); the flag has none
+CLOTH_TOON = {"specVersion": "1.0", "shadeColorFactor": [0.62, 0.67, 0.93], "shadingShiftFactor": -0.05,
+              "shadingToonyFactor": 0.95, "giEqualizationFactor": 0.9, "parametricRimColorFactor": [0.2, 0.2, 0.2],
+              "parametricRimFresnelPowerFactor": 4.0, "parametricRimLiftFactor": 0.1, "rimLightingMixFactor": 1.0,
+              "outlineWidthMode": "worldCoordinates", "outlineWidthFactor": 0.002,
+              "outlineColorFactor": [0.06, 0.01, 0.01], "outlineLightingMixFactor": 1.0, "renderQueueOffsetNumber": 0}
+FACE_TOON = {"specVersion": "1.0", "shadeColorFactor": [0.93, 0.62, 0.71], "shadingShiftFactor": 0.62,
+             "shadingToonyFactor": 0.82, "renderQueueOffsetNumber": -1}
+# the spring of the tail: two joints and the tail node; a sphere on the head and a capsule down the back
+SPRINGS = {"specVersion": "1.0",
+           "colliders": [{"node": 4, "shape": {"sphere": {"offset": [0, 0, 0], "radius": 0.15}}},
+                         {"node": 3, "shape": {"capsule": {"offset": [0.01, 0.1, -0.1], "radius": 0.08,
+                                                           "tail": [0.01, 0.4, -0.1]}}}],
+           "colliderGroups": [{"name": "head", "colliders": [0]}, {"name": "back", "colliders": [1, 0]}],
+           "springs": [{"name": "tail", "center": 1, "colliderGroups": [0, 1],
+                        "joints": [{"node": 7, "hitRadius": 0.02, "stiffness": 1.0, "gravityPower": 0.5,
+                                    "gravityDir": [0.6, -0.8, 0], "dragForce": 0.4},
+                                   {"node": 8, "hitRadius": 0.02, "stiffness": 0.8, "gravityPower": 0.5,
+                                    "gravityDir": [0, -1, 0], "dragForce": 0.4},
+                                   {"node": 9}]}]}
+LOOK_AT = {"type": "bone", "offsetFromHeadBone": [0.01, 0.06, 0.02],
+           "rangeMapHorizontalInner": {"inputMaxValue": 90, "outputScale": 8},
+           "rangeMapHorizontalOuter": {"inputMaxValue": 90, "outputScale": 12},
+           "rangeMapVerticalDown": {"inputMaxValue": 90, "outputScale": 10},
+           "rangeMapVerticalUp": {"inputMaxValue": 60, "outputScale": 10}}
 COLUMN = [(1, 0.05), (2, 0.55), (3, 1.05), (4, 1.5)]     # node, height of the joint
 
 
@@ -89,6 +126,7 @@ def orient(tris, pos, nrm):
 class Mesh:
     def __init__(self):
         self.pos, self.nrm, self.uv, self.joints, self.weights, self.tris = [], [], [], [], [], []
+        self.moved = []     # the vertices the morph target moves (the face's nose tip)
 
     def vertex(self, p, n, uv, nodes, weights):
         j = list(nodes) + [nodes[0]] * (4 - len(nodes))
@@ -139,6 +177,22 @@ def body(globals_):
     return mesh
 
 
+def tail(globals_):
+    """The tail: a thin tube along tail1's +Y (down), on tail1 near the head and on tail2 below, blended between."""
+    mesh = Mesh()
+
+    def weights_at(y):
+        t = min(max((y - 0.15) / 0.1, 0.0), 1.0)
+        if t <= 0.0:
+            return (7,), (1.0,)
+        if t >= 1.0:
+            return (8,), (1.0,)
+        return (7, 8), (1.0 - t, t)
+
+    mesh.tube(globals_[7], TAIL_LENGTH, TAIL_RADIUS, 0.05, weights_at, 1.0)
+    return mesh
+
+
 def flag():
     """A square above the head, in the XY plane; the texture cuts the disc out of it. Weight: the head."""
     mesh = Mesh()
@@ -186,6 +240,7 @@ def head():
     tip = (head_point(0.5, 0.56, HEAD_RADIUS + 0.04), (0.5, 0.56))
     for k in range(4):
         facet([base[k], base[(k + 1) % 4], tip])
+        mesh.moved.append(len(mesh.pos) - 1)     # the third corner of each nose facet is the tip
     return mesh
 
 
@@ -237,7 +292,9 @@ def write_figure(path):
     js = w.js
     js["nodes"] = nodes
     meshes, skins = [], []
-    for name, mesh, joints in (("body", body(globals_), BODY_JOINTS), ("flag", flag(), [4]), ("face", head(), [4])):
+    face_node = None
+    for name, mesh, joints, material in (("body", body(globals_), BODY_JOINTS, 0), ("flag", flag(), [4], 1),
+                                         ("face", head(), [4], 2), ("tail", tail(globals_), TAIL_JOINTS, 0)):
         pos, nrm, uv, jnt, wgt, tris = mesh.arrays()
         local = {node: k for k, node in enumerate(joints)}
         prim = {"attributes": {"POSITION": w.array(pos, "VEC3", glb.FLOAT, minmax=True),
@@ -245,24 +302,41 @@ def write_figure(path):
                                "TEXCOORD_0": w.array(uv, "VEC2", glb.FLOAT),
                                "JOINTS_0": w.array(np.vectorize(local.get)(jnt), "VEC4", glb.UBYTE),
                                "WEIGHTS_0": w.array(wgt, "VEC4", glb.FLOAT)},
-                "indices": w.array(tris.reshape(-1, 1), "SCALAR", glb.UINT), "material": len(meshes)}
-        meshes.append({"name": name, "primitives": [prim]})
+                "indices": w.array(tris.reshape(-1, 1), "SCALAR", glb.UINT), "material": material}
+        entry = {"name": name, "primitives": [prim]}
+        if mesh.moved:          # the face: one morph target, the tip of the nose moved forward
+            delta = np.zeros_like(pos)
+            delta[mesh.moved] = NOSE_MOVE
+            prim["targets"] = [{"POSITION": w.array(delta, "VEC3", glb.FLOAT, minmax=True)}]
+            entry["extras"] = {"targetNames": ["nose_long"]}
+        meshes.append(entry)
         inverse = np.stack([np.linalg.inv(globals_[j]).T.reshape(16) for j in joints])   # column by column
         skins.append({"joints": joints, "inverseBindMatrices": w.array(inverse, "MAT4", glb.FLOAT)})
         js["nodes"].append({"name": name, "mesh": len(meshes) - 1, "skin": len(skins) - 1})
+        if mesh.moved:
+            face_node = len(js["nodes"]) - 1
     js["meshes"], js["skins"] = meshes, skins
     images = [w.image(cloth_texture()), w.image(flag_texture()), w.image(face_texture())]
     js["textures"] = [{"source": i} for i in images]
     js["materials"] = [
-        {"name": "cloth", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}},
+        {"name": "cloth", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}},
+         "extensions": {"VRMC_materials_mtoon": CLOTH_TOON}},
         {"name": "flag", "pbrMetallicRoughness": {"baseColorTexture": {"index": 1}}, "alphaMode": "MASK",
          "alphaCutoff": 0.5, "doubleSided": True},
-        {"name": "Face_00_SKIN", "pbrMetallicRoughness": {"baseColorTexture": {"index": 2}}}]
-    js["scenes"] = [{"nodes": [0, len(NODES), len(NODES) + 1, len(NODES) + 2]}]
+        {"name": "Face_00_SKIN", "pbrMetallicRoughness": {"baseColorTexture": {"index": 2}},
+         "extensions": {"VRMC_materials_mtoon": dict(FACE_TOON, shadeMultiplyTexture={"index": 2})}}]
+    js["scenes"] = [{"nodes": [0] + list(range(len(NODES), len(js["nodes"])))}]
     js["scene"] = 0
-    js["extensionsUsed"] = ["VRMC_vrm"]
-    js["extensions"] = {"VRMC_vrm": {"specVersion": "1.0", "humanoid": {
-        "humanBones": {name: {"node": node} for name, node in HUMAN.items()}}}}
+    js["extensionsUsed"] = ["VRMC_vrm", "VRMC_springBone", "VRMC_materials_mtoon"]
+    bind = {"node": face_node, "index": 0}
+    js["extensions"] = {
+        "VRMC_vrm": {"specVersion": "1.0",
+                     "humanoid": {"humanBones": {name: {"node": node} for name, node in HUMAN.items()}},
+                     "expressions": {"preset": {"surprised": {"morphTargetBinds": [dict(bind, weight=0.5)]}},
+                                     "custom": {"nose": {"morphTargetBinds": [dict(bind, weight=1.0)],
+                                                         "isBinary": True, "overrideBlink": "block"}}},
+                     "lookAt": LOOK_AT},
+        "VRMC_springBone": SPRINGS}
     path.parent.mkdir(parents=True, exist_ok=True)
     w.save(path)
 
