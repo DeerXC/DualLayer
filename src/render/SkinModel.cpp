@@ -150,6 +150,161 @@ bool RunInside(std::uint32_t first, std::uint32_t count, std::uint32_t total)
     return first <= total && count <= total - first;
 }
 
+// The counts of the header (tools/skin/cook.py HEADER), in its order.
+struct Header
+{
+    std::uint32_t joints = 0;
+    std::uint32_t materials = 0;
+    std::uint32_t parts = 0;
+    std::uint32_t vertices = 0;
+    std::uint32_t indices = 0;
+    std::uint32_t expressions = 0;
+    std::uint32_t moves = 0;
+    std::uint32_t springs = 0;
+    std::uint32_t springJoints = 0;
+    std::uint32_t colliders = 0;
+    std::uint32_t touched = 0; ///< the colliders the springs touch, a list of collider numbers
+};
+
+// The expressions: their heads, then all their moves in one run, which each head points into.
+bool ReadExpressions(ByteReader& read, const Header& h, SkinModel& model, std::string& error)
+{
+    std::vector<std::uint32_t> firstMove(h.expressions);
+    model.expressions.resize(h.expressions);
+    for (std::uint32_t e = 0; e < h.expressions; ++e)
+    {
+        SkinExpression& expression = model.expressions[e];
+        expression.name = read.Text(kNameBytes);
+        firstMove[e] = read.U32();
+        const std::uint32_t count = read.U32();
+        expression.binary = read.U32() != 0;
+        std::uint32_t overrides[3];
+        for (std::uint32_t& o : overrides)
+        {
+            o = read.U32();
+        }
+        if (!RunInside(firstMove[e], count, h.moves) || overrides[0] > 2 || overrides[1] > 2 || overrides[2] > 2)
+        {
+            error = "expression " + expression.name + ": its moves outside the file or an override of its own";
+            return false;
+        }
+        // None 0, Block 1, Blend 2: the cooker's OVERRIDES
+        expression.overrideBlink = static_cast<ExpressionOverride>(overrides[0]);
+        expression.overrideLookAt = static_cast<ExpressionOverride>(overrides[1]);
+        expression.overrideMouth = static_cast<ExpressionOverride>(overrides[2]);
+        expression.moves.resize(count);
+    }
+    std::vector<SkinMove> moves(h.moves);
+    for (SkinMove& move : moves)
+    {
+        move.vertex = read.U32();
+        ReadFloats(read, move.delta, 3);
+        if (move.vertex >= h.vertices)
+        {
+            error = "an expression moves a vertex past the vertices";
+            return false;
+        }
+    }
+    for (std::uint32_t e = 0; e < h.expressions; ++e)
+    {
+        std::vector<SkinMove>& own = model.expressions[e].moves;
+        std::copy(moves.begin() + firstMove[e], moves.begin() + firstMove[e] + own.size(), own.begin());
+    }
+    return true;
+}
+
+// The springs: their heads, then the joints of all of them, the colliders, and the colliders each one touches; the
+// heads point into those runs. The joints of `model` are read already (a spring's joints must be a chain of them).
+bool ReadSprings(ByteReader& read, const Header& h, SkinModel& model, std::string& error)
+{
+    struct Run
+    {
+        std::uint32_t first = 0;
+        std::uint32_t count = 0;
+    };
+    std::vector<Run> jointRuns(h.springs);
+    std::vector<Run> colliderRuns(h.springs);
+    model.springs.resize(h.springs);
+    for (std::uint32_t s = 0; s < h.springs; ++s)
+    {
+        SkinSpring& spring = model.springs[s];
+        spring.name = read.Text(kNameBytes);
+        spring.centre = static_cast<int>(read.U32());
+        jointRuns[s].first = read.U32();
+        jointRuns[s].count = read.U32();
+        colliderRuns[s].first = read.U32();
+        colliderRuns[s].count = read.U32();
+        if (spring.centre < -1 || spring.centre >= static_cast<int>(h.joints) ||
+            !RunInside(jointRuns[s].first, jointRuns[s].count, h.springJoints) ||
+            !RunInside(colliderRuns[s].first, colliderRuns[s].count, h.touched))
+        {
+            error = "spring " + spring.name + ": its centre, joints or colliders outside the file";
+            return false;
+        }
+    }
+    std::vector<SkinSpringJoint> springJoints(h.springJoints);
+    for (SkinSpringJoint& joint : springJoints)
+    {
+        const std::uint32_t index = read.U32();
+        ReadFloats(read, joint.tail, 3);
+        joint.hitRadius = read.F32();
+        joint.stiffness = read.F32();
+        joint.gravityPower = read.F32();
+        ReadFloats(read, joint.gravityDir, 3);
+        joint.drag = read.F32();
+        if (index >= h.joints)
+        {
+            error = "a spring on joint " + std::to_string(index) + " of " + std::to_string(h.joints);
+            return false;
+        }
+        joint.joint = static_cast<int>(index);
+    }
+    model.colliders.resize(h.colliders);
+    for (SkinCollider& collider : model.colliders)
+    {
+        const std::uint32_t index = read.U32();
+        const std::uint32_t shape = read.U32(); // 0 sphere, 1 capsule
+        ReadFloats(read, collider.offset, 3);
+        ReadFloats(read, collider.tail, 3);
+        collider.radius = read.F32();
+        if (index >= h.joints || shape > 1)
+        {
+            error = "a collider on joint " + std::to_string(index) + " or of shape " + std::to_string(shape);
+            return false;
+        }
+        collider.joint = static_cast<int>(index);
+        collider.capsule = shape == 1;
+    }
+    std::vector<int> touched(h.touched);
+    for (int& c : touched)
+    {
+        c = static_cast<int>(read.U32());
+        if (c < 0 || c >= static_cast<int>(h.colliders))
+        {
+            error = "a spring touches a collider the file does not have";
+            return false;
+        }
+    }
+    for (std::uint32_t s = 0; s < h.springs; ++s)
+    {
+        SkinSpring& spring = model.springs[s];
+        spring.joints.assign(springJoints.begin() + jointRuns[s].first,
+                             springJoints.begin() + jointRuns[s].first + jointRuns[s].count);
+        spring.colliders.assign(touched.begin() + colliderRuns[s].first,
+                                touched.begin() + colliderRuns[s].first + colliderRuns[s].count);
+        // a chain: each joint the child of the one before it (the simulation swings parents first)
+        for (std::size_t k = 1; k < spring.joints.size(); ++k)
+        {
+            if (model.joints[static_cast<std::size_t>(spring.joints[k].joint)].parent != spring.joints[k - 1].joint)
+            {
+                error = "spring " + spring.name + ": its joints are not a chain of parent and child";
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std::string& error)
@@ -158,44 +313,45 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     char magic[4] = {};
     read.Raw(magic, sizeof(magic));
     const std::uint32_t version = read.U32();
-    const std::uint32_t jointCount = read.U32();
-    const std::uint32_t materialCount = read.U32();
-    const std::uint32_t partCount = read.U32();
-    const std::uint32_t vertexCount = read.U32();
-    const std::uint32_t indexCount = read.U32();
+    Header h;
+    h.joints = read.U32();
+    h.materials = read.U32();
+    h.parts = read.U32();
+    h.vertices = read.U32();
+    h.indices = read.U32();
     const int faceJoint = static_cast<int>(read.U32());
     float faceCentre[3];
     ReadFloats(read, faceCentre, 3);
-    const std::uint32_t expressionCount = read.U32();
-    const std::uint32_t moveCount = read.U32();
-    const std::uint32_t springCount = read.U32();
-    const std::uint32_t springJointCount = read.U32();
-    const std::uint32_t colliderCount = read.U32();
-    const std::uint32_t springColliderCount = read.U32();
+    h.expressions = read.U32();
+    h.moves = read.U32();
+    h.springs = read.U32();
+    h.springJoints = read.U32();
+    h.colliders = read.U32();
+    h.touched = read.U32();
     if (!read.ok || std::memcmp(magic, "DLSK", 4) != 0 || version != kVersion)
     {
         error = "not a skin file of version 3 (cook it again: python tools/skin/cook.py)";
         return false;
     }
-    if (jointCount == 0 || jointCount > static_cast<std::uint32_t>(kMaxJoints))
+    if (h.joints == 0 || h.joints > static_cast<std::uint32_t>(kMaxJoints))
     {
-        error = "joints: " + std::to_string(jointCount) + " (1 .. " + std::to_string(kMaxJoints) + ")";
+        error = "joints: " + std::to_string(h.joints) + " (1 .. " + std::to_string(kMaxJoints) + ")";
+        return false;
+    }
+    if (faceJoint < -1 || faceJoint >= static_cast<int>(h.joints))
+    {
+        error = "the face on joint " + std::to_string(faceJoint) + " of " + std::to_string(h.joints);
         return false;
     }
     // the counts must fit the bytes before anything is allocated (a broken file must not ask for gigabytes)
-    if (faceJoint < -1 || faceJoint >= static_cast<int>(jointCount))
-    {
-        error = "the face on joint " + std::to_string(faceJoint) + " of " + std::to_string(jointCount);
-        return false;
-    }
-    const std::uint64_t need =
-        kHeaderBytes + kLookBytes + jointCount * (4ull + kNameBytes + 96) +
-        materialCount * static_cast<std::uint64_t>(kTextureBytes + kMaterialBytes + kToonBytes) + partCount * 12ull +
-        vertexCount * static_cast<std::uint64_t>(sizeof(SkinnedVertex)) + indexCount * 4ull +
-        expressionCount * static_cast<std::uint64_t>(kExpressionBytes) + moveCount * static_cast<std::uint64_t>(kMoveBytes) +
-        springCount * static_cast<std::uint64_t>(kSpringBytes) +
-        springJointCount * static_cast<std::uint64_t>(kSpringJointBytes) +
-        colliderCount * static_cast<std::uint64_t>(kColliderBytes) + springColliderCount * 4ull;
+    const std::uint64_t need = kHeaderBytes + kLookBytes + h.joints * (4ull + kNameBytes + 96) +
+                               h.materials * static_cast<std::uint64_t>(kTextureBytes + kMaterialBytes + kToonBytes) +
+                               h.parts * 12ull + h.vertices * static_cast<std::uint64_t>(sizeof(SkinnedVertex)) +
+                               h.indices * 4ull + h.expressions * static_cast<std::uint64_t>(kExpressionBytes) +
+                               h.moves * static_cast<std::uint64_t>(kMoveBytes) +
+                               h.springs * static_cast<std::uint64_t>(kSpringBytes) +
+                               h.springJoints * static_cast<std::uint64_t>(kSpringJointBytes) +
+                               h.colliders * static_cast<std::uint64_t>(kColliderBytes) + h.touched * 4ull;
     if (need != bytes.size())
     {
         error = "the counts ask for " + std::to_string(need) + " bytes, the file has " + std::to_string(bytes.size());
@@ -219,8 +375,8 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         map->inputMax = read.F32();
         map->outputScale = read.F32();
     }
-    model.joints.resize(jointCount);
-    for (std::uint32_t j = 0; j < jointCount; ++j)
+    model.joints.resize(h.joints);
+    for (std::uint32_t j = 0; j < h.joints; ++j)
     {
         SkinJoint& joint = model.joints[j];
         joint.parent = static_cast<int>(read.U32());
@@ -233,9 +389,9 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
             return false;
         }
     }
-    model.materials.resize(materialCount);
-    model.toons.resize(materialCount);
-    for (std::uint32_t m = 0; m < materialCount; ++m)
+    model.materials.resize(h.materials);
+    model.toons.resize(h.materials);
+    for (std::uint32_t m = 0; m < h.materials; ++m)
     {
         Material& material = model.materials[m];
         material.baseColorTexture = read.Text(kTextureBytes);
@@ -257,150 +413,26 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         }
         material.shading = static_cast<Shading>(shading); // Town 0, Character 1, Face 2: the cooker's numbers
     }
-    model.parts.resize(partCount);
+    model.parts.resize(h.parts);
     for (SkinPart& part : model.parts)
     {
         part.material = static_cast<int>(read.U32());
         part.firstIndex = read.U32();
         part.indexCount = read.U32();
-        if (part.material < 0 || part.material >= static_cast<int>(materialCount) || part.firstIndex > indexCount ||
-            part.indexCount > indexCount - part.firstIndex)
+        if (part.material < 0 || part.material >= static_cast<int>(h.materials) || part.firstIndex > h.indices ||
+            part.indexCount > h.indices - part.firstIndex)
         {
             error = "a part outside the materials or the indices";
             return false;
         }
     }
-    model.vertices.resize(vertexCount);
-    read.Raw(model.vertices.data(), vertexCount * sizeof(SkinnedVertex));
-    model.indices.resize(indexCount);
-    read.Raw(model.indices.data(), indexCount * sizeof(std::uint32_t));
-    // the expressions: their heads, then all their moves in one run
-    std::vector<std::uint32_t> firstMove(expressionCount);
-    model.expressions.resize(expressionCount);
-    for (std::uint32_t e = 0; e < expressionCount; ++e)
+    model.vertices.resize(h.vertices);
+    read.Raw(model.vertices.data(), h.vertices * sizeof(SkinnedVertex));
+    model.indices.resize(h.indices);
+    read.Raw(model.indices.data(), h.indices * sizeof(std::uint32_t));
+    if (!ReadExpressions(read, h, model, error) || !ReadSprings(read, h, model, error))
     {
-        SkinExpression& expression = model.expressions[e];
-        expression.name = read.Text(kNameBytes);
-        firstMove[e] = read.U32();
-        const std::uint32_t count = read.U32();
-        expression.binary = read.U32() != 0;
-        std::uint32_t overrides[3];
-        for (std::uint32_t& o : overrides)
-        {
-            o = read.U32();
-        }
-        if (!RunInside(firstMove[e], count, moveCount) || overrides[0] > 2 || overrides[1] > 2 || overrides[2] > 2)
-        {
-            error = "expression " + expression.name + ": its moves outside the file or an override of its own";
-            return false;
-        }
-        // None 0, Block 1, Blend 2: the cooker's OVERRIDES
-        expression.overrideBlink = static_cast<ExpressionOverride>(overrides[0]);
-        expression.overrideLookAt = static_cast<ExpressionOverride>(overrides[1]);
-        expression.overrideMouth = static_cast<ExpressionOverride>(overrides[2]);
-        expression.moves.resize(count);
-    }
-    std::vector<SkinMove> moves(moveCount);
-    for (SkinMove& move : moves)
-    {
-        move.vertex = read.U32();
-        ReadFloats(read, move.delta, 3);
-        if (move.vertex >= vertexCount)
-        {
-            error = "an expression moves a vertex past the vertices";
-            return false;
-        }
-    }
-    for (std::uint32_t e = 0; e < expressionCount; ++e)
-    {
-        std::vector<SkinMove>& own = model.expressions[e].moves;
-        std::copy(moves.begin() + firstMove[e], moves.begin() + firstMove[e] + own.size(), own.begin());
-    }
-    // the springs: their heads, then the joints of all of them, the colliders, and the colliders each one touches
-    struct Run
-    {
-        std::uint32_t first = 0;
-        std::uint32_t count = 0;
-    };
-    std::vector<Run> jointRuns(springCount);
-    std::vector<Run> colliderRuns(springCount);
-    model.springs.resize(springCount);
-    for (std::uint32_t s = 0; s < springCount; ++s)
-    {
-        SkinSpring& spring = model.springs[s];
-        spring.name = read.Text(kNameBytes);
-        spring.centre = static_cast<int>(read.U32());
-        jointRuns[s].first = read.U32();
-        jointRuns[s].count = read.U32();
-        colliderRuns[s].first = read.U32();
-        colliderRuns[s].count = read.U32();
-        if (spring.centre < -1 || spring.centre >= static_cast<int>(jointCount) ||
-            !RunInside(jointRuns[s].first, jointRuns[s].count, springJointCount) ||
-            !RunInside(colliderRuns[s].first, colliderRuns[s].count, springColliderCount))
-        {
-            error = "spring " + spring.name + ": its centre, joints or colliders outside the file";
-            return false;
-        }
-    }
-    std::vector<SkinSpringJoint> springJoints(springJointCount);
-    for (SkinSpringJoint& joint : springJoints)
-    {
-        const std::uint32_t index = read.U32();
-        ReadFloats(read, joint.tail, 3);
-        joint.hitRadius = read.F32();
-        joint.stiffness = read.F32();
-        joint.gravityPower = read.F32();
-        ReadFloats(read, joint.gravityDir, 3);
-        joint.drag = read.F32();
-        if (index >= jointCount)
-        {
-            error = "a spring on joint " + std::to_string(index) + " of " + std::to_string(jointCount);
-            return false;
-        }
-        joint.joint = static_cast<int>(index);
-    }
-    model.colliders.resize(colliderCount);
-    for (SkinCollider& collider : model.colliders)
-    {
-        const std::uint32_t index = read.U32();
-        const std::uint32_t shape = read.U32(); // 0 sphere, 1 capsule
-        ReadFloats(read, collider.offset, 3);
-        ReadFloats(read, collider.tail, 3);
-        collider.radius = read.F32();
-        if (index >= jointCount || shape > 1)
-        {
-            error = "a collider on joint " + std::to_string(index) + " or of shape " + std::to_string(shape);
-            return false;
-        }
-        collider.joint = static_cast<int>(index);
-        collider.capsule = shape == 1;
-    }
-    std::vector<int> touched(springColliderCount);
-    for (int& c : touched)
-    {
-        c = static_cast<int>(read.U32());
-        if (c < 0 || c >= static_cast<int>(colliderCount))
-        {
-            error = "a spring touches a collider the file does not have";
-            return false;
-        }
-    }
-    for (std::uint32_t s = 0; s < springCount; ++s)
-    {
-        SkinSpring& spring = model.springs[s];
-        spring.joints.assign(springJoints.begin() + jointRuns[s].first,
-                             springJoints.begin() + jointRuns[s].first + jointRuns[s].count);
-        spring.colliders.assign(touched.begin() + colliderRuns[s].first,
-                                touched.begin() + colliderRuns[s].first + colliderRuns[s].count);
-        // a chain: each joint the child of the one before it (the simulation swings parents first)
-        for (std::size_t k = 1; k < spring.joints.size(); ++k)
-        {
-            if (model.joints[static_cast<std::size_t>(spring.joints[k].joint)].parent != spring.joints[k - 1].joint)
-            {
-                error = "spring " + spring.name + ": its joints are not a chain of parent and child";
-                return false;
-            }
-        }
+        return false;
     }
     if (!read.ok)
     {
@@ -411,16 +443,16 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     {
         for (int k = 0; k < 4; ++k)
         {
-            if (v.joints[k] >= jointCount)
+            if (v.joints[k] >= h.joints)
             {
-                error = "a vertex on joint " + std::to_string(v.joints[k]) + " of " + std::to_string(jointCount);
+                error = "a vertex on joint " + std::to_string(v.joints[k]) + " of " + std::to_string(h.joints);
                 return false;
             }
         }
     }
     for (std::uint32_t index : model.indices)
     {
-        if (index >= vertexCount)
+        if (index >= h.vertices)
         {
             error = "an index past the vertices";
             return false;
