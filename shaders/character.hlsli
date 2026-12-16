@@ -93,8 +93,9 @@ float TightsSheen(float3 n, float3 along, float3 l, float3 v, float power)
     return size * pow(saturate(dot(n, across) / max(size, 1.0e-4f)), power);
 }
 
-// The weave close up: the opacity times 1 + amount on a crossing of two threads and 1 - amount in a gap, a grid of
-// `scale` threads to a unit of the texture, so the average stays the opacity itself near and far. `footprint`: threads
+// The weave close up: a factor of 1 - amount on a crossing of two threads and 1 + amount in a gap, on the share of
+// skin seen through (1 - opacity), a grid of `scale` threads to a unit of the texture; its average is 1, so the
+// average share stays itself near and far, and an opacity of 1 (the leg's edge) stays 1. `footprint`: threads
 // to a pixel (the shader's screen-space derivative of uv * scale); a thread under 4 pixels starts to fade and one under
 // 2 is gone, where it would only flicker as moire.
 float TightsWeave(float2 uv, float scale, float amount, float footprint)
@@ -103,4 +104,11 @@ float TightsWeave(float2 uv, float scale, float amount, float footprint)
     const float threads = sin(tau * uv.x * scale) * sin(tau * uv.y * scale); // -1 in a gap .. 1 on a crossing
     const float fade = saturate((0.5f - footprint) / 0.25f);
     return 1.0f + amount * fade * threads;
+}
+
+// The tights' cover where the weave moves the skin seen through: the share of skin (1 - opacity) times the weave, so
+// a weave that averages 1 keeps the average cover, and a cover of 1 (the leg's edge) stays 1, with no crest cut off.
+float TightsCover(float opacity, float weave)
+{
+    return 1.0f - (1.0f - opacity) * weave;
 }
