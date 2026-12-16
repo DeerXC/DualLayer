@@ -7,9 +7,11 @@
 // names, the weights of every vertex sum to exactly 255; the bind pose (no turns, or turns of zero) skins with the
 // identity, so every vertex stays where it was modelled; a turned arm carries the vertices on it round its shoulder
 // (their distance to it kept) and leaves a vertex of the hips alone; the sway leaves the root still; the face is the
-// third material, on the head, and its sphere's centre moves with the head as one solid; a file with a
-// wrong mark, cut short, with counts that ask for more bytes than it has, or with a joint before its parent is refused
-// and leaves the model as it was; the relaxed base pose turns an arm by the model's axes whatever the axes of its joints
+// third material, on the head, and its sphere's centre moves with the head as one solid; what VRM 1.0 adds reads as
+// the cooker wrote it (the MToon part of each material, unit tangents, the two expressions moving the nose tip, the
+// tail's spring with its two colliders, the look-at); a file with a wrong mark, cut short, with counts that ask for
+// more bytes than it has, with a joint before its parent, or with a move, spring, spring joint, collider or touched
+// collider out of range or a spring that is no chain is refused and leaves the model as it was; the relaxed base pose turns an arm by the model's axes whatever the axes of its joints
 // (the upper arm down by its angle, the forearm forward by its own) and JointPlace finds the joints where it put them.
 // Returns 1 when a check fails.
 #include "check.h"
@@ -78,7 +80,8 @@ void TestFigure()
         std::printf("  %s\n", error.c_str());
         return;
     }
-    CHECK(model.joints.size() == 6 && model.joints[0].name == "hips" && model.joints[3].name == "leftUpperArm");
+    CHECK(model.joints.size() == 8 && model.joints[0].name == "hips" && model.joints[3].name == "leftUpperArm" &&
+          model.joints[6].name == "tail1");
     for (std::size_t j = 0; j < model.joints.size(); ++j)
     {
         CHECK(model.joints[j].parent < static_cast<int>(j));
@@ -94,6 +97,41 @@ void TestFigure()
         weightsOk = weightsOk && v.weights[0] + v.weights[1] + v.weights[2] + v.weights[3] == 255;
     }
     CHECK(weightsOk);
+    bool tangentsOk = true;
+    for (const dl::SkinnedVertex& v : model.vertices)
+    {
+        const float* t = v.tangent;
+        tangentsOk = tangentsOk && Near(t[0] * t[0] + t[1] * t[1] + t[2] * t[2], 1.0f) &&
+                     Near(t[0] * v.normal[0] + t[1] * v.normal[1] + t[2] * v.normal[2], 0.0f) &&
+                     (t[3] == 1.0f || t[3] == -1.0f);
+    }
+    CHECK(tangentsOk);
+
+    // what VRM 1.0 adds: the MToon of the cloth and the face (the flag is plain glTF), the expressions, the spring of
+    // the tail with its colliders, the look-at (tools/skin/figure.py)
+    CHECK(model.toons.size() == 3 && model.toons[0].mtoon && !model.toons[1].mtoon && model.toons[2].mtoon);
+    CHECK(Near(model.toons[0].shadeColour[2], 0.93f) && Near(model.toons[0].shadingToony, 0.95f) &&
+          model.toons[0].outlineWidthMode == 1 && model.toons[2].renderQueueOffset == -1 &&
+          model.toons[2].shadeTexture == "data/test/figure_2.png" && Near(model.toons[1].shadingToony, 0.9f));
+    CHECK(model.expressions.size() == 2 && model.expressions[0].name == "surprised" &&
+          model.expressions[1].name == "nose" && model.expressions[1].binary &&
+          model.expressions[1].overrideBlink == dl::ExpressionOverride::Block &&
+          model.expressions[0].overrideBlink == dl::ExpressionOverride::None);
+    bool nose = model.expressions.size() == 2 && model.expressions[0].moves.size() == 4;
+    for (const dl::SkinMove& move : nose ? model.expressions[0].moves : std::vector<dl::SkinMove>{})
+    {
+        nose = nose && Near(move.delta[2], 0.02f) && model.vertices[move.vertex].position[2] > 0.15f;
+    }
+    CHECK(nose);
+    CHECK(model.springs.size() == 1 && model.springs[0].centre == 0 && model.springs[0].joints.size() == 2 &&
+          model.springs[0].joints[0].joint == 6 && model.springs[0].joints[1].joint == 7 &&
+          Near(model.springs[0].joints[0].tail[1], 0.2f) && Near(model.springs[0].joints[0].gravityDir[0], -0.6f) &&
+          model.springs[0].colliders == std::vector<int>({0, 1}));
+    CHECK(model.colliders.size() == 2 && !model.colliders[0].capsule && model.colliders[0].joint == 5 &&
+          Near(model.colliders[0].radius, 0.15f) && model.colliders[1].capsule && model.colliders[1].joint == 2 &&
+          Near(model.colliders[1].offset[0], -0.01f) && Near(model.colliders[1].tail[1], 0.4f));
+    CHECK(model.lookAt.type == dl::LookAtType::Bone && Near(model.lookAt.offset[0], -0.01f) &&
+          Near(model.lookAt.horizontalOuter.outputScale, 12.0f) && Near(model.lookAt.verticalUp.inputMax, 60.0f));
 
     // the bind pose: no turns, or turns of nothing, skin with the identity and leave every vertex in place
     const std::vector<Affine> rest = dl::SkinMatrices(model, {});
@@ -184,6 +222,16 @@ void TestFigure()
     CHECK(!dl::FaceCentre(none, rest, moved)); // no face: false
 }
 
+// `bytes` with the little-endian u32 at `at` set to `value`.
+std::vector<std::uint8_t> WithU32(std::vector<std::uint8_t> bytes, std::size_t at, std::uint32_t value)
+{
+    for (int k = 0; k < 4; ++k)
+    {
+        bytes[at + static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(value >> (8 * k));
+    }
+    return bytes;
+}
+
 void TestRefused()
 {
     std::ifstream file(kFigure, std::ios::binary);
@@ -202,14 +250,28 @@ void TestRefused()
     bad = good;
     bad[24] = 0xFF; // the index count: far more bytes than the file has
     CHECK(!dl::ParseSkinModel(bad, model, error));
-    bad = good;
-    bad[44] = 3; // the first joint's parent (after the 44 bytes of the header): a joint after it
-    bad[45] = bad[46] = bad[47] = 0;
-    CHECK(!dl::ParseSkinModel(bad, model, error));
-    bad = good;
-    bad[28] = 6; // the face on a joint the figure does not have (it has six)
-    bad[29] = bad[30] = bad[31] = 0;
-    CHECK(!dl::ParseSkinModel(bad, model, error));
+    // the first joint's parent (after the 68 bytes of the header and the 48 of the look-at): a joint after it
+    CHECK(!dl::ParseSkinModel(WithU32(good, 116, 3), model, error));
+    // the face on a joint the figure does not have (it has eight)
+    CHECK(!dl::ParseSkinModel(WithU32(good, 28, 8), model, error));
+    // the sections at the end, counted back from it (tools/skin/figure.py: 2 expressions of 4 moves each, a spring of
+    // 2 joints touching 2 colliders): the touched colliders are the last 8 bytes, the 2 colliders of 36 bytes before
+    // them, the 2 spring joints of 44 before those, the spring of 52, the 8 moves of 16, the 2 expressions of 56
+    const std::size_t end = good.size();
+    const std::size_t colliders = end - 8 - 2 * 36;
+    const std::size_t springJoints = colliders - 2 * 44;
+    const std::size_t spring = springJoints - 52;
+    const std::size_t moves = spring - 8 * 16;
+    const std::size_t expressions = moves - 2 * 56;
+    CHECK(dl::ParseSkinModel(WithU32(good, end - 8, 1), model, error));         // the capsule twice: fine
+    CHECK(!dl::ParseSkinModel(WithU32(good, end - 4, 2), model, error));        // a collider it does not have
+    CHECK(!dl::ParseSkinModel(WithU32(good, colliders + 36 + 4, 2), model, error)); // a shape of 2
+    CHECK(!dl::ParseSkinModel(WithU32(good, springJoints, 99), model, error));  // a spring on joint 99
+    CHECK(!dl::ParseSkinModel(WithU32(good, springJoints + 44, 0), model, error)); // tail2 -> hips: no chain
+    CHECK(!dl::ParseSkinModel(WithU32(good, spring + 32, 50), model, error));   // the centre on joint 50
+    CHECK(!dl::ParseSkinModel(WithU32(good, moves, 100000), model, error));     // a move past the vertices
+    CHECK(!dl::ParseSkinModel(WithU32(good, expressions + 36, 100), model, error)); // moves past the file's
+    CHECK(model.joints.size() == joints && model.expressions.size() == 2); // refused files left the model as it was
     CHECK(!dl::ReadSkinModel("data/test/no_such_file.dls", model, error) && model.joints.size() == joints);
 }
 

@@ -3,6 +3,7 @@
 
 #include "render/ByteReader.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -92,14 +93,62 @@ void TransformPoint(const Affine& a, const float p[3], float out[3])
 namespace
 {
 
-constexpr std::uint32_t kVersion = 2;
-constexpr std::size_t kHeaderBytes = 44;  // tools/skin/cook.py HEADER
+constexpr std::uint32_t kVersion = 3;
+constexpr std::size_t kHeaderBytes = 68;  // tools/skin/cook.py HEADER
+constexpr std::size_t kLookBytes = 48;    // LOOK
 constexpr std::size_t kMaterialBytes = 32; // after the texture: factor, alpha, cutoff, two sides, shading
+constexpr std::size_t kToonBytes = 588;   // TOON_BYTES: the MToon part of a material
+constexpr std::size_t kExpressionBytes = 56;
+constexpr std::size_t kMoveBytes = 16;
+constexpr std::size_t kSpringBytes = 52;
+constexpr std::size_t kSpringJointBytes = 44;
+constexpr std::size_t kColliderBytes = 36;
 static_assert(static_cast<int>(Shading::Town) == 0 && static_cast<int>(Shading::Character) == 1 &&
                   static_cast<int>(Shading::Face) == 2,
               "Shading is numbered as the cooker writes it (tools/skin/cook.py TOWN, CHARACTER, FACE)");
 constexpr std::size_t kNameBytes = 32;    // tools/skin/cook.py NAME_BYTES
 constexpr std::size_t kTextureBytes = 96; // TEXTURE_BYTES
+
+void ReadFloats(ByteReader& read, float* out, int count)
+{
+    for (int k = 0; k < count; ++k)
+    {
+        out[k] = read.F32();
+    }
+}
+
+// The MToon part of a material, in the order of tools/skin/cook.py write_toon.
+void ReadToon(ByteReader& read, SkinToon& toon)
+{
+    toon.mtoon = read.U32() != 0;
+    toon.shadeTexture = read.Text(kTextureBytes);
+    ReadFloats(read, toon.shadeColour, 3);
+    toon.shadingShift = read.F32();
+    toon.shadingToony = read.F32();
+    toon.giEqualization = read.F32();
+    toon.normalTexture = read.Text(kTextureBytes);
+    toon.normalScale = read.F32();
+    toon.emissiveTexture = read.Text(kTextureBytes);
+    ReadFloats(read, toon.emissive, 3);
+    toon.matcapTexture = read.Text(kTextureBytes);
+    ReadFloats(read, toon.matcap, 3);
+    ReadFloats(read, toon.rimColour, 3);
+    toon.rimFresnelPower = read.F32();
+    toon.rimLift = read.F32();
+    toon.rimLightingMix = read.F32();
+    toon.outlineWidthTexture = read.Text(kTextureBytes);
+    toon.outlineWidthMode = static_cast<int>(read.U32());
+    toon.outlineWidth = read.F32();
+    ReadFloats(read, toon.outlineColour, 3);
+    toon.outlineLightingMix = read.F32();
+    toon.renderQueueOffset = static_cast<int>(read.U32());
+}
+
+// A first and a count that must lie inside `total` (the moves of an expression, the joints of a spring, ...).
+bool RunInside(std::uint32_t first, std::uint32_t count, std::uint32_t total)
+{
+    return first <= total && count <= total - first;
+}
 
 } // namespace
 
@@ -116,13 +165,16 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     const std::uint32_t indexCount = read.U32();
     const int faceJoint = static_cast<int>(read.U32());
     float faceCentre[3];
-    for (float& f : faceCentre)
-    {
-        f = read.F32();
-    }
+    ReadFloats(read, faceCentre, 3);
+    const std::uint32_t expressionCount = read.U32();
+    const std::uint32_t moveCount = read.U32();
+    const std::uint32_t springCount = read.U32();
+    const std::uint32_t springJointCount = read.U32();
+    const std::uint32_t colliderCount = read.U32();
+    const std::uint32_t springColliderCount = read.U32();
     if (!read.ok || std::memcmp(magic, "DLSK", 4) != 0 || version != kVersion)
     {
-        error = "not a skin file of version 2";
+        error = "not a skin file of version 3 (cook it again: python tools/skin/cook.py)";
         return false;
     }
     if (jointCount == 0 || jointCount > static_cast<std::uint32_t>(kMaxJoints))
@@ -136,9 +188,14 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         error = "the face on joint " + std::to_string(faceJoint) + " of " + std::to_string(jointCount);
         return false;
     }
-    const std::uint64_t need = kHeaderBytes + jointCount * (4ull + kNameBytes + 96) +
-                               materialCount * static_cast<std::uint64_t>(kTextureBytes + kMaterialBytes) +
-                               partCount * 12ull + vertexCount * sizeof(SkinnedVertex) + indexCount * 4ull;
+    const std::uint64_t need =
+        kHeaderBytes + kLookBytes + jointCount * (4ull + kNameBytes + 96) +
+        materialCount * static_cast<std::uint64_t>(kTextureBytes + kMaterialBytes + kToonBytes) + partCount * 12ull +
+        vertexCount * static_cast<std::uint64_t>(sizeof(SkinnedVertex)) + indexCount * 4ull +
+        expressionCount * static_cast<std::uint64_t>(kExpressionBytes) + moveCount * static_cast<std::uint64_t>(kMoveBytes) +
+        springCount * static_cast<std::uint64_t>(kSpringBytes) +
+        springJointCount * static_cast<std::uint64_t>(kSpringJointBytes) +
+        colliderCount * static_cast<std::uint64_t>(kColliderBytes) + springColliderCount * 4ull;
     if (need != bytes.size())
     {
         error = "the counts ask for " + std::to_string(need) + " bytes, the file has " + std::to_string(bytes.size());
@@ -147,6 +204,21 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     SkinModel model;
     model.face.joint = faceJoint;
     std::memcpy(model.face.centre, faceCentre, sizeof(faceCentre));
+    // the look-at, right after the header
+    const std::uint32_t lookType = read.U32();
+    if (lookType > 2)
+    {
+        error = "a look-at of type " + std::to_string(lookType);
+        return false;
+    }
+    model.lookAt.type = static_cast<LookAtType>(lookType); // None 0, Bone 1, Expression 2: the cooker's LOOK_*
+    ReadFloats(read, model.lookAt.offset, 3);
+    for (SkinRangeMap* map : {&model.lookAt.horizontalInner, &model.lookAt.horizontalOuter, &model.lookAt.verticalDown,
+                              &model.lookAt.verticalUp})
+    {
+        map->inputMax = read.F32();
+        map->outputScale = read.F32();
+    }
     model.joints.resize(jointCount);
     for (std::uint32_t j = 0; j < jointCount; ++j)
     {
@@ -162,21 +234,25 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
         }
     }
     model.materials.resize(materialCount);
-    for (Material& material : model.materials)
+    model.toons.resize(materialCount);
+    for (std::uint32_t m = 0; m < materialCount; ++m)
     {
+        Material& material = model.materials[m];
         material.baseColorTexture = read.Text(kTextureBytes);
-        for (float& f : material.baseColorFactor)
-        {
-            f = read.F32();
-        }
-        const std::uint32_t alpha = read.U32();
-        material.alphaMode = alpha == 1 ? AlphaMode::Cutout : AlphaMode::Opaque;
+        ReadFloats(read, material.baseColorFactor, 4);
+        const std::uint32_t alpha = read.U32(); // 0 opaque, 1 cutout, 2 blend
+        // a blended material is cut out at its cutoff for now; its toon part remembers that it blends
+        material.alphaMode = alpha == 0 ? AlphaMode::Opaque : AlphaMode::Cutout;
         material.alphaCutoff = read.F32();
         material.doubleSided = read.U32() != 0;
         const std::uint32_t shading = read.U32();
-        if (alpha > 1 || shading > 2)
+        ReadToon(read, model.toons[m]);
+        model.toons[m].blend = alpha == 2;
+        const int outline = model.toons[m].outlineWidthMode;
+        if (alpha > 2 || shading > 2 || outline < 0 || outline > 2)
         {
-            error = "an alpha mode of " + std::to_string(alpha) + " or a shading of " + std::to_string(shading);
+            error = "an alpha mode of " + std::to_string(alpha) + ", a shading of " + std::to_string(shading) +
+                    " or an outline mode of " + std::to_string(outline);
             return false;
         }
         material.shading = static_cast<Shading>(shading); // Town 0, Character 1, Face 2: the cooker's numbers
@@ -198,6 +274,134 @@ bool ParseSkinModel(const std::vector<std::uint8_t>& bytes, SkinModel& out, std:
     read.Raw(model.vertices.data(), vertexCount * sizeof(SkinnedVertex));
     model.indices.resize(indexCount);
     read.Raw(model.indices.data(), indexCount * sizeof(std::uint32_t));
+    // the expressions: their heads, then all their moves in one run
+    std::vector<std::uint32_t> firstMove(expressionCount);
+    model.expressions.resize(expressionCount);
+    for (std::uint32_t e = 0; e < expressionCount; ++e)
+    {
+        SkinExpression& expression = model.expressions[e];
+        expression.name = read.Text(kNameBytes);
+        firstMove[e] = read.U32();
+        const std::uint32_t count = read.U32();
+        expression.binary = read.U32() != 0;
+        std::uint32_t overrides[3];
+        for (std::uint32_t& o : overrides)
+        {
+            o = read.U32();
+        }
+        if (!RunInside(firstMove[e], count, moveCount) || overrides[0] > 2 || overrides[1] > 2 || overrides[2] > 2)
+        {
+            error = "expression " + expression.name + ": its moves outside the file or an override of its own";
+            return false;
+        }
+        // None 0, Block 1, Blend 2: the cooker's OVERRIDES
+        expression.overrideBlink = static_cast<ExpressionOverride>(overrides[0]);
+        expression.overrideLookAt = static_cast<ExpressionOverride>(overrides[1]);
+        expression.overrideMouth = static_cast<ExpressionOverride>(overrides[2]);
+        expression.moves.resize(count);
+    }
+    std::vector<SkinMove> moves(moveCount);
+    for (SkinMove& move : moves)
+    {
+        move.vertex = read.U32();
+        ReadFloats(read, move.delta, 3);
+        if (move.vertex >= vertexCount)
+        {
+            error = "an expression moves a vertex past the vertices";
+            return false;
+        }
+    }
+    for (std::uint32_t e = 0; e < expressionCount; ++e)
+    {
+        std::vector<SkinMove>& own = model.expressions[e].moves;
+        std::copy(moves.begin() + firstMove[e], moves.begin() + firstMove[e] + own.size(), own.begin());
+    }
+    // the springs: their heads, then the joints of all of them, the colliders, and the colliders each one touches
+    struct Run
+    {
+        std::uint32_t first = 0;
+        std::uint32_t count = 0;
+    };
+    std::vector<Run> jointRuns(springCount);
+    std::vector<Run> colliderRuns(springCount);
+    model.springs.resize(springCount);
+    for (std::uint32_t s = 0; s < springCount; ++s)
+    {
+        SkinSpring& spring = model.springs[s];
+        spring.name = read.Text(kNameBytes);
+        spring.centre = static_cast<int>(read.U32());
+        jointRuns[s].first = read.U32();
+        jointRuns[s].count = read.U32();
+        colliderRuns[s].first = read.U32();
+        colliderRuns[s].count = read.U32();
+        if (spring.centre < -1 || spring.centre >= static_cast<int>(jointCount) ||
+            !RunInside(jointRuns[s].first, jointRuns[s].count, springJointCount) ||
+            !RunInside(colliderRuns[s].first, colliderRuns[s].count, springColliderCount))
+        {
+            error = "spring " + spring.name + ": its centre, joints or colliders outside the file";
+            return false;
+        }
+    }
+    std::vector<SkinSpringJoint> springJoints(springJointCount);
+    for (SkinSpringJoint& joint : springJoints)
+    {
+        const std::uint32_t index = read.U32();
+        ReadFloats(read, joint.tail, 3);
+        joint.hitRadius = read.F32();
+        joint.stiffness = read.F32();
+        joint.gravityPower = read.F32();
+        ReadFloats(read, joint.gravityDir, 3);
+        joint.drag = read.F32();
+        if (index >= jointCount)
+        {
+            error = "a spring on joint " + std::to_string(index) + " of " + std::to_string(jointCount);
+            return false;
+        }
+        joint.joint = static_cast<int>(index);
+    }
+    model.colliders.resize(colliderCount);
+    for (SkinCollider& collider : model.colliders)
+    {
+        const std::uint32_t index = read.U32();
+        const std::uint32_t shape = read.U32(); // 0 sphere, 1 capsule
+        ReadFloats(read, collider.offset, 3);
+        ReadFloats(read, collider.tail, 3);
+        collider.radius = read.F32();
+        if (index >= jointCount || shape > 1)
+        {
+            error = "a collider on joint " + std::to_string(index) + " or of shape " + std::to_string(shape);
+            return false;
+        }
+        collider.joint = static_cast<int>(index);
+        collider.capsule = shape == 1;
+    }
+    std::vector<int> touched(springColliderCount);
+    for (int& c : touched)
+    {
+        c = static_cast<int>(read.U32());
+        if (c < 0 || c >= static_cast<int>(colliderCount))
+        {
+            error = "a spring touches a collider the file does not have";
+            return false;
+        }
+    }
+    for (std::uint32_t s = 0; s < springCount; ++s)
+    {
+        SkinSpring& spring = model.springs[s];
+        spring.joints.assign(springJoints.begin() + jointRuns[s].first,
+                             springJoints.begin() + jointRuns[s].first + jointRuns[s].count);
+        spring.colliders.assign(touched.begin() + colliderRuns[s].first,
+                                touched.begin() + colliderRuns[s].first + colliderRuns[s].count);
+        // a chain: each joint the child of the one before it (the simulation swings parents first)
+        for (std::size_t k = 1; k < spring.joints.size(); ++k)
+        {
+            if (model.joints[static_cast<std::size_t>(spring.joints[k].joint)].parent != spring.joints[k - 1].joint)
+            {
+                error = "spring " + spring.name + ": its joints are not a chain of parent and child";
+                return false;
+            }
+        }
+    }
     if (!read.ok)
     {
         error = "the file ends early";

@@ -154,6 +154,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Pews in the nave: six rows across it that face the altar, in place of six short benches (2026-12-15, DESIGN 8.1, `spec.PEWS`).
 - A switch shades each moment on its own side only: a mask in the depth before each picture of the ripple, the pictures made with the frame's own, and a held switch (S) in `perf.ps1`; a switch from 4.1-5.4 ms to 3.0-3.3 ms (2026-12-15, ARCHITECTURE "The switch").
 - The design rebuilt as one day in three moments, entered through Sora's photos, in place of the two worlds and the lantern; `docs/DESIGN.md` rewritten in English from it, the old design kept as the tag `design-v1` (2026-12-17, DESIGN).
+- The cooker reads all that VRoid exports in VRM 1.0: the MToon part of each material, normal maps with their tangents worked out, the expressions as moves of the vertices, the spring bones with their colliders, and the look-at, in `.dls` version 3 (2026-12-17, DESIGN 6.7, `tools/skin/cook.py`).
 
 ## m1-models (done, 2026-11-17)
 
