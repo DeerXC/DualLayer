@@ -327,13 +327,16 @@ The sum on the CPU costs less than its upload while one or two expressions show 
 `render/SpringBones` swings the spring chains (hair, skirt, tie) on the CPU each frame by the formula of VRM 1.0, after the clips and the foot IK and before `SkinMatrices`, so their turns go to the GPU in the same joint palette.
 Each tail is kept in the world, where it was the last two frames: the next place is the last plus its motion less the drag, plus the pull back toward the bone's direction at rest (stiffness) and gravity, set back to the bone's length; the joint then turns by the shortest turn from its rest direction to the tail.
 A collider keeps the tail out at the nearest point that also keeps the bone's length, where the bone's sphere meets the collider's; the colliders are taken one after another, once a step.
-A step is held to 1/30 s, and a jump of more than 2 m in one frame sets the tails at rest instead of swinging them across the island; the spec's `center` is left out, so the chains swing in the world (VRoid names the root as their centre).
+A capsule is the ball round the nearest point of its axis, and a tail pushed out of that ball can slide along the axis and stay inside, so the push is made again from the new nearest point, four rounds at most.
+The chains are swung parents first, each against the pose as the chains before it left it, so a chain hanging from another's joint follows its swing.
+A step is held to 1/30 s, a frame of 0 s (a map open) takes no step, and a jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island; the spec's `center` is left out, so the chains swing in the world (VRoid names the root as their centre).
 
 ### The gaze
 
 `render/CharacterGaze.h` turns the eyes toward a target (VRM 1.0 look-at of the type "bone"; VRoid writes no other).
 The angle to the target is found from the look-at's offset in the head, in the head's frame as the pose has turned it, so a turned head or a turned figure with the target ahead of it turns no eye.
 Each eye turns by the spec's range maps: the angle held to the map's input range and scaled to its output, by the inner map toward the nose and the outer map away from it, round the model's axes as they are in the eye at rest (`TurnInModelSpace`), after the springs and before `SkinMatrices`.
+The look-at sets the eye's turn in place of the clip's, as VRM does; past 90 degrees to the side the turn fades, gone at 120, so the eyes come back ahead for a target behind the head instead of flipping from one side to the other.
 The figure of `--skin-test` looks at the camera; its eyes turn only when it has `leftEye` and `rightEye` joints, as a cooked character given by `--skin-file` has and the committed test figure has not.
 The traveller has no target yet.
 
