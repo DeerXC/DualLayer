@@ -32,7 +32,7 @@ The options of the game, all optional:
 |---|---|
 | `--adapter N` | picks the N-th GPU listed in `logs/dual.log` |
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
-| `--layer A` | starts in A |
+| `--layer A\|B` | the moment of a developer view: B ripples in from A at the start (without it, A) |
 | `--done NAME` | starts with that thing done in A |
 | `--shot FILE [N]` | writes frame N (120) to FILE and quits, without showing the window |
 | `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`; the moment S holds a switch part open) |
@@ -70,11 +70,10 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Ctrl | walk or jog (press once to change; jog is the usual pace) |
 | Shift | sprint |
 | Space | jump |
-| Tab | switch between A (the past) and B (the present), with the lantern in the hand or inside its circle and the feet on the ground |
-| E | use what the prompt names: open, push, take, give, read, carry or place (a big thing, in A, on a slot); else set the lantern down (in A) or take it up. With `[lantern] recall = true`, E also calls a lantern back from 8 m or more |
+| E | use what the prompt names: open, push, take, give, read, carry or place (a big thing, in A, on a slot) |
 | J | notebook |
 | M | map: Tab turns the other sheet up, E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
-| H | ask the lantern for help |
+| H | ask for help: a beam sweeps over the place; pressed again after a while without progress, a frame round the mark |
 | R | back to the last place the body stood still on |
 | Esc | free the mouse; a second Esc quits |
 | L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
@@ -95,25 +94,20 @@ What the tests cannot see: played in Debug after a change that touches the row.
 
 | No. | Area | Do | Expected |
 |---|---|---|---|
-| E-1 | First frame | start, look round, Tab | B on the pier: the heap across the quay, the mast of the Alba, the dark lighthouse; Tab ripples into the warm evening of A |
-| E-6 | Lantern | in A put the lantern down near the pier end, walk back, Tab | in B the lost end of the pier stands inside a warm circle |
-| E-9 | Q1 | in A take the crew list from the office desk, give it to the lock keeper, Tab | the gate opens in A; in B it is rusted open and the Alba is at her berth |
+| E-1 | First frame | start, look round; then start with `--layer B` | A on the pier in the warm evening; with `--layer B` the ripple ends on B: the heap across the quay, the mast of the Alba, the dark lighthouse |
+| E-9 | Q1 | in A take the crew list from the office desk, give it to the lock keeper; then start with `--layer B --done "sea gate"` | the gate opens in A and the camera frames it; in B it is rusted open and the Alba is at her berth |
 | E-21 | Light | press L six times | the title bar names each light view; plain shows the light without the style |
-| E-22 | Shadows | walk the quay in A and B, turn slowly | long low shadows in A, short steep ones in B; no crawling or shimmer |
-| E-37 | Rain | in B look at the sea, walk past walls, Tab | drops fixed in the world, dry under roofs and in the lantern circle, rain GPU time under 0.4 ms |
+| E-22 | Shadows | walk the quay in A, and in B with `--layer B`, turn slowly | long low shadows in A, short steep ones in B; no crawling or shimmer |
+| E-37 | Rain | with `--layer B` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
 | E-38 | Body | walk, sprint, stop, jump, drop off a roof | weight without float; one jump height; a long fall costs a short recovery |
-| E-39 | T2 crate | in A push the crate along the quay to the front of the landing, Tab, climb in B | the stone left by the crate is the step up to the office's upper door |
+| E-39 | T2 crate | in A grip the crate with E and push it along the quay to the front of the landing | the hands stay on it as it slides; it settles at the front of the landing |
 | E-40 | Clamber | walk into ledges and walls of several heights | ledges up to 2.0 m are climbed; walls of 2.6 m or more and the heap are not |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
-| E-43 | Lantern and Tab | in A put the lantern down, Tab inside its circle, Tab back, walk 10 m away, Tab | inside the circle Tab works; away from it the ripple turns back and THE LANTERN IS BACK THERE shows; taken up, Tab works anywhere |
-| E-44 | Big things | in A, with the lantern in the hand, E at a big thing; walk to an empty slot, E; Tab beside the lantern | the lantern is set down first, CARRY then PLACE shows; off a slot NO PLACE FOR IT HERE; Tab is refused while carrying (PUT IT DOWN FIRST); in B the thing stands, or is gone, as the ledger says |
-| E-45 | P1 planks | in A lay the pale plank across the first two roofs, Tab at the lantern, go up the east shed in B; then the black one | the pale one leaves two stubs and the gap; the black one is walked to the net loft and the letter; Tab in a jump says FEET ON THE GROUND FIRST |
-| E-46 | P2 olive | in A carry the pot from the shaded step to the sunny step by her door, Tab at the lantern, climb the tree in B | in the shade nothing grows; in the sun an olive with a limb and a crown; her line is read in the crown |
-| E-47 | P3 box | in A carry his box from the table in the hut to the high shelf, Tab at the lantern, look in the hut in B | the tide line on the inner walls; on the table a stain; on the shelf the box, his diary read in it |
+| E-44 | Big things | in A, E at a big thing; walk to an empty slot, E; E away from a slot | CARRY then PLACE shows, the thing is held in both hands and put on the slot; off a slot NO PLACE FOR IT HERE |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
-| E-49 | First minute | start the game and wait | in B on the pier the boatman's line shows, the notebook mark appears; past the heap the hut's east window is lit |
+| E-49 | First minute | start the game and wait; then start with `--layer B` | on the pier the boatman's line shows and the notebook mark appears; in B the hut's east window is lit past the heap |
 | E-50 | Looks | in A look at the crate by the office, the crew list on its desk, the last bollard of the pier; stand at each | a crate of planks and battens, a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
-| E-51 | Looks of all | walk the slice in A and B: the chalk drawings, the names in the crypt, the gold wheel, the stone block, the planks and the olive pot carried | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes, planks with grain; a carried big thing keeps its look in hand, in its slot and in B |
+| E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the names in the crypt, the gold wheel, the stone block, the planks and the olive pot carried | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes, planks with grain; a carried big thing keeps its look in hand, in its slot and in B |
 
 ## The map tool
 
