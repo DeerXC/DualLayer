@@ -1,0 +1,123 @@
+// Portraits.h - the instant-photo portraits of a talk (docs/DESIGN.md 3.11), from data/portraits.tsv: which people
+// have a card for which face, and the file each is drawn from once it is made (until then a placeholder card,
+// render/Subtitle.h). A person with no row has a name only, as the crowd does.
+// Rows:    three columns split by tabs:
+//            name  as data/people.tsv names the person
+//            face  neutral, smile, surprise or sorrow (scene/Talk.h Face)
+//            file  a PNG under data/portraits/, or empty while none is made
+//          A line that starts with # is a comment. A fault is refused with its line number, and nothing is kept.
+// Checks:  the name is a person of data/people.tsv; one row for each name and face; a person with a row has all four
+//          faces (DESIGN 3.11: four each), so a change of face never finds no card.
+// Plain C++, no Windows: tested without a window (tests/test_subtitle.cpp).
+#pragma once
+
+#include "scene/Talk.h"
+#include "scene/Tsv.h"
+
+#include <string>
+#include <vector>
+
+namespace dl::portraits
+{
+
+struct PortraitInfo
+{
+    std::string name;
+    talk::Face face = talk::Face::Neutral;
+    std::string file; ///< "" while none is made
+    int row = 0;
+};
+
+class Portraits
+{
+  public:
+    static constexpr int kFaces = 4; ///< neutral, smile, surprise, sorrow
+
+    /// The list from the text of data/portraits.tsv, its names checked against `people`. On a fault: false, `error`
+    /// names the line, and none are kept.
+    bool Parse(const std::string& table, const talk::Talks& people, std::string& error)
+    {
+        std::vector<PortraitInfo> cards;
+        bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+                               { return AddRow(cards, cells, number, people, error); });
+        for (std::size_t i = 0; ok && i < cards.size(); ++i)
+        {
+            int faces = 0;
+            for (const PortraitInfo& c : cards)
+            {
+                faces += c.name == cards[i].name ? 1 : 0;
+            }
+            if (faces != kFaces)
+            {
+                ok = tsv::Fail(error, cards[i].row, cards[i].name + " has " + std::to_string(faces) +
+                                                         " faces; a person with a portrait has all four");
+            }
+        }
+        m_cards = ok ? cards : std::vector<PortraitInfo>();
+        return ok;
+    }
+
+    bool Load(const char* path, const talk::Talks& people, std::string& error)
+    {
+        std::string text;
+        return tsv::ReadFile(path, text, error) && Parse(text, people, error);
+    }
+
+    /// The card of `name` with `face`; nullptr for a person with a name only.
+    const PortraitInfo* Find(const std::string& name, talk::Face face) const
+    {
+        for (const PortraitInfo& c : m_cards)
+        {
+            if (c.name == name && c.face == face)
+            {
+                return &c;
+            }
+        }
+        return nullptr;
+    }
+
+    const std::vector<PortraitInfo>& Cards() const
+    {
+        return m_cards;
+    }
+
+  private:
+    static bool AddRow(std::vector<PortraitInfo>& cards, const std::vector<std::string>& cells, int number,
+                       const talk::Talks& people, std::string& error)
+    {
+        if (cells.size() != 3)
+        {
+            return tsv::Fail(error, number, "a portrait has three columns split by tabs");
+        }
+        PortraitInfo c;
+        c.row = number;
+        c.name = cells[0];
+        if (people.FindPerson(c.name) == nullptr)
+        {
+            return tsv::Fail(error, number, "no person " + c.name + " in data/people.tsv");
+        }
+        if (cells[1].empty() || !talk::ParseFace(cells[1], c.face))
+        {
+            return tsv::Fail(error, number, "a face is neutral, smile, surprise or sorrow");
+        }
+        for (const PortraitInfo& other : cards)
+        {
+            if (other.name == c.name && other.face == c.face)
+            {
+                return tsv::Fail(error, number, c.name + " has this face in a row already");
+            }
+        }
+        c.file = cells[2];
+        const std::size_t dot = c.file.rfind('.');
+        if (!c.file.empty() && (dot == std::string::npos || c.file.substr(dot) != ".png"))
+        {
+            return tsv::Fail(error, number, "a file is a .png under data/portraits/, or empty");
+        }
+        cards.push_back(c);
+        return true;
+    }
+
+    std::vector<PortraitInfo> m_cards;
+};
+
+} // namespace dl::portraits

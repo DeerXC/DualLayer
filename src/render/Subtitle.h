@@ -1,0 +1,223 @@
+// Subtitle.h - a line of a talk on the screen (docs/DESIGN.md 3.11): film subtitles. A faint dark gradient along the
+// bottom with no frame, the line in one or two rows, the speaker's name small above it, and for the main characters
+// the portrait, a small instant photo, left of the line; a change of face is a change of card.
+// Layout:  Arrange works out every box from the window's size, the name and the line; Draw puts them into the
+//          overlay. The card and the text are one group, centred across the window; the rows and the name start at
+//          the group's text edge, and the card's bottom lines up with the last row's. Sizes follow the window's
+//          height, so a window of any size shows the same picture.
+// Card:    an instant photo's paper is narrow on three sides and wide below (88 x 107: the picture a square, the
+//          paper under it about a quarter of the height). Until the portraits are made, and until the overlay can
+//          draw a texture (DESIGN 8.7), the picture is a placeholder: a muted colour of the person, a little lighter
+//          or darker by the face, and the face's word pencilled on the paper below.
+// Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
+// Plain C++, no Windows: the layout is tested without a window (tests/test_subtitle.cpp).
+#pragma once
+
+#include "render/Hud.h"
+#include "render/OverlayBatch.h"
+#include "scene/Talk.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace dl::subtitle
+{
+
+struct Box
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    float w = 0.0f;
+    float h = 0.0f;
+
+    float Bottom() const
+    {
+        return y + h;
+    }
+    float Right() const
+    {
+        return x + w;
+    }
+};
+
+/// The share of the window's height or width that each part takes. TUNE by eye once the portraits are made.
+constexpr float kMarginBelow = 0.07f;   ///< from the last row's bottom to the window's bottom
+constexpr float kTextWidth = 0.55f;     ///< the widest a row may be, of the window's width
+constexpr float kCardHeight = 0.16f;    ///< the card, of the window's height
+constexpr float kGapToCard = 0.02f;     ///< between the card and the text, of the window's height
+constexpr float kGradientTop = 0.70f;   ///< the gradient starts at most this far down (higher when the card is higher)
+constexpr float kGradientDark = 0.55f;  ///< its alpha at the window's bottom
+constexpr int kGradientBands = 24;      ///< flat bands, each a little darker: the overlay draws flat colours only
+constexpr float kCardAspect = 88.0f / 107.0f; ///< an instant photo's paper, width over height
+
+/// Every box of one subtitle.
+struct Layout
+{
+    float lineScale = 1.0f; ///< OverlayBatch's scale of the line
+    float nameScale = 1.0f; ///< of the name
+    float rowHeight = 0.0f; ///< from one row's top to the next one's
+    std::vector<std::string> rows;
+    Box text;  ///< the rows together
+    Box name;  ///< w 0: no name (a caption)
+    Box card;  ///< w 0: no card (the crowd, a caption)
+    Box photo; ///< the card's picture, a square in the paper
+    float gradientTop = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+};
+
+/// The scale of OverlayBatch at which a glyph is `pixels` screen pixels a font pixel tall in either face: the 12-dot
+/// face draws Pixel(scale) = round(scale * 7 / 12) pixels a dot, and the 5 x 7 face `scale` a dot, so 12 / 7 of the
+/// wanted size makes the 12-dot face exact and the 5 x 7 face (7 dots tall) as tall as the 12-dot one.
+inline float ScaleFor(float pixels)
+{
+    return pixels * 12.0f / 7.0f;
+}
+
+/// The boxes of a subtitle in a window of `width` x `height`: `name` shown above (empty: none), `line` wrapped into
+/// rows, and a card when `card`.
+inline Layout Arrange(float width, float height, const std::string& name, const std::string& line, bool card)
+{
+    Layout l;
+    l.width = width;
+    l.height = height;
+    // a font pixel: 2 screen pixels at 720 rows, 3 at 1080; the name about 0.6 of it
+    const float pixel = std::max(1.0f, std::round(height / 360.0f));
+    l.lineScale = ScaleFor(pixel);
+    l.nameScale = ScaleFor(std::max(1.0f, std::round(pixel * 0.6f)));
+    const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
+    l.rowHeight = lineHeight * 1.35f;
+    const std::size_t cells =
+        static_cast<std::size_t>(std::max(8.0f, std::floor(width * kTextWidth / OverlayBatch::CellWidth(l.lineScale))));
+    l.rows = WrapText(line, cells);
+    float textWidth = 0.0f;
+    for (const std::string& r : l.rows)
+    {
+        textWidth = std::max(textWidth, OverlayBatch::TextWidth(r.c_str(), l.lineScale));
+    }
+    const float rowCount = static_cast<float>(std::max<std::size_t>(l.rows.size(), 1));
+    l.text.h = lineHeight + (rowCount - 1.0f) * l.rowHeight;
+    l.text.w = textWidth;
+    l.text.y = height * (1.0f - kMarginBelow) - l.text.h;
+    float blockWidth = textWidth;
+    if (!name.empty())
+    {
+        l.name.w = OverlayBatch::TextWidth(name.c_str(), l.nameScale);
+        l.name.h = OverlayBatch::TextHeight(l.nameScale);
+        l.name.y = l.text.y - lineHeight * 0.4f - l.name.h;
+        blockWidth = std::max(blockWidth, l.name.w);
+    }
+    float groupWidth = blockWidth;
+    if (card)
+    {
+        l.card.h = std::round(height * kCardHeight);
+        l.card.w = std::round(l.card.h * kCardAspect);
+        groupWidth += l.card.w + height * kGapToCard;
+    }
+    // the group centred: the card at its left, then the text
+    const float left = std::round((width - groupWidth) * 0.5f);
+    l.text.x = card ? left + l.card.w + height * kGapToCard : left;
+    l.name.x = l.text.x;
+    if (card)
+    {
+        l.card.x = left;
+        l.card.y = l.text.Bottom() - l.card.h;
+        const float border = std::round(l.card.w * 0.06f); // the paper at the sides and the top
+        l.photo = {l.card.x + border, l.card.y + border, l.card.w - 2.0f * border, l.card.w - 2.0f * border};
+    }
+    // the gradient begins above whatever is drawn, and no lower than kGradientTop
+    float top = height * kGradientTop;
+    const float above = height * 0.03f;
+    top = std::min(top, (name.empty() ? l.text.y : l.name.y) - above);
+    if (card)
+    {
+        top = std::min(top, l.card.y - above);
+    }
+    l.gradientTop = std::max(0.0f, top);
+    return l;
+}
+
+/// The alpha of band `band` (0 at the top, kGradientBands - 1 at the bottom): rising as the square of the depth, so
+/// the top edge fades in without a line and the dark gathers near the bottom.
+inline float BandAlpha(int band)
+{
+    const float t = static_cast<float>(band + 1) / static_cast<float>(kGradientBands);
+    return kGradientDark * t * t;
+}
+
+/// The muted colour of a person's placeholder picture, the same each time for the same name, a little lighter or
+/// darker by the face (a smile lighter, sorrow darker), so a change of face is seen at once.
+inline OverlayColor PlaceholderColour(const std::string& name, talk::Face face)
+{
+    static const OverlayColor kMuted[] = {{0.55f, 0.62f, 0.70f, 1.0f}, {0.70f, 0.58f, 0.52f, 1.0f},
+                                          {0.58f, 0.66f, 0.56f, 1.0f}, {0.68f, 0.60f, 0.68f, 1.0f},
+                                          {0.72f, 0.67f, 0.52f, 1.0f}, {0.52f, 0.64f, 0.66f, 1.0f}};
+    std::uint32_t h = 2166136261u; // FNV-1a of the name: a stable pick
+    for (char c : name)
+    {
+        h = (h ^ static_cast<unsigned char>(c)) * 16777619u;
+    }
+    OverlayColor c = kMuted[h % 6u];
+    const float light = face == talk::Face::Smile      ? 1.15f
+                        : face == talk::Face::Surprise ? 1.07f
+                        : face == talk::Face::Sorrow   ? 0.80f
+                                                       : 1.0f;
+    c.r = std::min(1.0f, c.r * light);
+    c.g = std::min(1.0f, c.g * light);
+    c.b = std::min(1.0f, c.b * light);
+    return c;
+}
+
+/// The word of a face, as pencilled on the placeholder card.
+inline const char* FaceWord(talk::Face face)
+{
+    return face == talk::Face::Smile      ? "smile"
+           : face == talk::Face::Surprise ? "surprise"
+           : face == talk::Face::Sorrow   ? "sorrow"
+                                          : "neutral";
+}
+
+/// The subtitle of `layout` into `batch`, `alpha` of it (0 .. 1: its fade in and out): `name` shown, the card of
+/// `who` with `face` when the layout has one.
+inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& name, const std::string& who,
+                 talk::Face face, float alpha)
+{
+    const float a = std::clamp(alpha, 0.0f, 1.0f);
+    const float bandHeight = (layout.height - layout.gradientTop) / static_cast<float>(kGradientBands);
+    for (int band = 0; band < kGradientBands; ++band)
+    {
+        batch.AddRect(0.0f, layout.gradientTop + bandHeight * static_cast<float>(band), layout.width, bandHeight,
+                      {0.0f, 0.0f, 0.0f, BandAlpha(band) * a});
+    }
+    if (layout.card.w > 0.0f)
+    {
+        const Box& c = layout.card;
+        const Box& p = layout.photo;
+        batch.AddRect(c.x, c.y, c.w, c.h, {0.95f, 0.93f, 0.87f, a}); // the paper
+        OverlayColor picture = PlaceholderColour(who, face);
+        picture.a = a;
+        batch.AddRect(p.x, p.y, p.w, p.h, picture);
+        const float wordX = p.x + (p.w - OverlayBatch::TextWidth(FaceWord(face), layout.nameScale)) * 0.5f;
+        const float wordY = p.Bottom() + (c.Bottom() - p.Bottom() - OverlayBatch::TextHeight(layout.nameScale)) * 0.5f;
+        batch.AddText(wordX, wordY, layout.nameScale, FaceWord(face), {0.35f, 0.35f, 0.38f, a});
+    }
+    // the text with a shadow one font pixel down and right, so it reads over a light ground the gradient leaves
+    const float shadow = std::max(1.0f, std::round(layout.lineScale * 7.0f / 12.0f));
+    const OverlayColor dark{0.0f, 0.0f, 0.0f, 0.6f * a};
+    if (layout.name.w > 0.0f)
+    {
+        batch.AddText(layout.name.x + shadow, layout.name.y + shadow, layout.nameScale, name.c_str(), dark);
+        batch.AddText(layout.name.x, layout.name.y, layout.nameScale, name.c_str(), {0.82f, 0.82f, 0.82f, a});
+    }
+    for (std::size_t i = 0; i < layout.rows.size(); ++i)
+    {
+        const float y = layout.text.y + layout.rowHeight * static_cast<float>(i);
+        batch.AddText(layout.text.x + shadow, y + shadow, layout.lineScale, layout.rows[i].c_str(), dark);
+        batch.AddText(layout.text.x, y, layout.lineScale, layout.rows[i].c_str(), {1.0f, 1.0f, 1.0f, a});
+    }
+}
+
+} // namespace dl::subtitle
