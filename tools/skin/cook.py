@@ -22,8 +22,12 @@ Tangents: a normal map needs the direction of the texture's u and v on the surfa
         e1 du2) / (same); every vertex sums those of its triangles; the sum is made square to the normal (Gram-Schmidt:
         t - n (n.t), then unit length). The fourth number w (+1 or -1) says on which side the texture's up lies: the
         game finds the bitangent as cross(n, t) * w, which must point to the image's up (glTF's normal maps: +Y up,
-        and v grows downward, so up is -dP/dv). A mirrored UV island gets the other sign. Worked out after the mirror
-        below, in the game's own space, so the shader's cross product needs no correction.
+        and v grows downward, so up is -dP/dv). A mirrored UV island gets the other sign, as long as it shares no vertex
+        with the unmirrored half: a vertex on such a seam gets the sign of the sum of its triangles, so the bitangent
+        of the other side is upside down there (MikkTSpace splits such a vertex in two; this cooker does not, since
+        VRoid's normal-mapped textures are not mirrored: player.vrm has 20 such vertices, all on the mouth, whose
+        normal map is flat). Worked out after the mirror below, in the game's own space, so the shader's cross product
+        needs no correction.
 Shading: every material is drawn with the character light of the game (PSCharacter, docs/ARCHITECTURE.md Skinned
         characters); a material named as VRoid names the face and the eyes (a word of its name that starts with "Face"
         or "Eye": F00_000_00_FaceMouth_00_FACE, EyeIris, Face_00_SKIN) is the face, lit with the normals of a sphere.
@@ -350,7 +354,7 @@ def cook(path, scale=1.0):
             joint_ids.append(jnt)
             weights.append(wgt)
             indices.append(idx[:, [0, 2, 1]] + base)     # the mirror turns the corners round
-            placed.append({"node": piece["node"], "prim": piece["prim"], "kept": piece["kept"], "first": base})
+            placed.append({"node": piece["node"], "prim": piece["prim"], "kept": piece["kept"], "base": base})
             base += len(pos)
             first += idx.size
         parts.append({"material": len(out_mats), "first": start, "count": first - start})
@@ -506,18 +510,29 @@ def read_expressions(js, binary, vrm, placed, c, scale):
                 if piece["node"] != bind["node"]:
                     continue
                 target = piece["prim"].get("targets", [])[bind["index"]]
+                if "POSITION" not in target:   # glTF allows a target of normals or tangents only: it moves nothing
+                    continue
                 delta = glb.accessor(js, binary, target["POSITION"]).astype(np.float64)[piece["kept"]]
                 if "NORMAL" in target and np.abs(glb.accessor(js, binary, target["NORMAL"])).max() > MOVE_THRESHOLD:
                     print("cook: expression %s turns normals; the game keeps the normals at rest" % name)
                 delta = (delta * scale * float(bind.get("weight", 1.0))) @ c[:3, :3].T
                 for k in np.nonzero(np.abs(delta).max(axis=1) > 0.0)[0]:
-                    vertex = piece["first"] + int(k)
+                    vertex = piece["base"] + int(k)
                     moves[vertex] = moves.get(vertex, np.zeros(3)) + delta[k]
-        kept = sorted(v for v, d in moves.items() if np.abs(d).max() > MOVE_THRESHOLD)
+        moved = sorted(v for v, d in moves.items() if np.abs(d).max() > MOVE_THRESHOLD)
         out.append({"name": name, "binary": bool(e.get("isBinary", False)),
                     "overrides": [OVERRIDES[e.get(k, "none")] for k in ("overrideBlink", "overrideLookAt",
                                                                        "overrideMouth")],
-                    "moves": [(v, [float(x) for x in moves[v]]) for v in kept]})
+                    "moves": [(v, [float(x) for x in moves[v]]) for v in moved]})
+    # the game finds an expression by its name as the file keeps it (at most NAME_BYTES - 1 bytes): two names that
+    # are the same once cut would be one expression to it
+    seen = {}
+    for e in out:
+        short = fixed(e["name"], NAME_BYTES)
+        if short in seen:
+            raise CookError("expressions %s and %s have the same first %d bytes of their names; the game would not "
+                            "tell them apart" % (seen[short], e["name"], NAME_BYTES - 1))
+        seen[short] = e["name"]
     return out
 
 
@@ -558,7 +573,7 @@ def read_springs(js, slot, globals_, c, scale):
         shape = col["shape"]
         kind, form = (SPHERE, shape["sphere"]) if "sphere" in shape else (CAPSULE, shape["capsule"])
         offset = c[:3, :3] @ np.array(form.get("offset", (0, 0, 0)), np.float64) * scale
-        tail = c[:3, :3] @ np.array(form.get("tail", form.get("offset", (0, 0, 0))), np.float64) * scale
+        tail = c[:3, :3] @ np.array(form.get("tail", (0, 0, 0)), np.float64) * scale   # the schema's default
         colliders.append({"joint": joint_of(col["node"], "collider %d" % k), "shape": kind,
                           "offset": [float(v) for v in offset], "tail": [float(v) for v in tail],
                           "radius": float(form.get("radius", 0.0)) * scale})
@@ -625,7 +640,10 @@ def check_bind(cooked, tolerance=1e-3):
 # ---- the file
 
 def fixed(text, size):
-    data = text.encode("utf-8")[:size - 1]
+    """`text` as UTF-8 in `size` bytes, ended and padded with zeros. A longer text is cut before the first character
+    that does not fit whole: a cut inside a character would leave bytes that are not UTF-8 (read_dls could not read
+    them back)."""
+    data = text.encode("utf-8")[:size - 1].decode("utf-8", errors="ignore").encode("utf-8")
     return data + b"\0" * (size - len(data))
 
 
@@ -647,7 +665,7 @@ def write_toon(t, path_of):
     return data
 
 
-TOON_BYTES = 4 + (TEXTURE_BYTES + 24) + (TEXTURE_BYTES + 4) + 2 * (TEXTURE_BYTES + 12) + 24 + (TEXTURE_BYTES + 28)
+TOON_BYTES = 5 * TEXTURE_BYTES + 27 * 4    # write_toon: five texture paths and 27 numbers of 4 bytes; 588
 MATERIAL_BYTES = TEXTURE_BYTES + 32 + TOON_BYTES                    # 716
 
 
@@ -699,7 +717,7 @@ def write_dls(cooked, out, texture_paths):
         first_collider += len(s["colliders"])
     for s in springs:
         for r in s["joints"]:
-            data += struct.pack("<I3f3f3ff", r["joint"], *r["tail"], r["hit_radius"], r["stiffness"],
+            data += struct.pack("<I3ffff3ff", r["joint"], *r["tail"], r["hit_radius"], r["stiffness"],
                                 r["gravity_power"], *r["gravity_dir"], r["drag"])
     for col in colliders:
         data += struct.pack("<II3f3ff", col["joint"], col["shape"], *col["offset"], *col["tail"], col["radius"])
@@ -792,7 +810,7 @@ def read_dls(path):
         at += NAME_BYTES + 20
     records = []
     for _ in range(nsj):
-        joint, *f = struct.unpack_from("<I3f3f3ff", data, at)
+        joint, *f = struct.unpack_from("<I3ffff3ff", data, at)
         records.append({"joint": joint, "tail": f[0:3], "hit_radius": f[3], "stiffness": f[4], "gravity_power": f[5],
                         "gravity_dir": f[6:9], "drag": f[9]})
         at += 44
