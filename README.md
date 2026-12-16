@@ -1,21 +1,26 @@
 # DualLayer
 
-日本語：小さな港の島の「過去」（大嵐の前夜、祭りの最後の夕暮れ）と「現在」（その12年後、にわか雨と星の夜の廃墟）を切り替えて探索する、戦闘のない 3D 探索パズル。島は小さく、見える場所にはどこへでも行けます。現在で日記や刻み跡や朽ちた支柱を見つけ、あの夜に何が起きたかを理解し、過去で一つだけ行動する。過去で行ったことは12年後の姿として現在に現れ、その逆は起きません。鍵はなく、すべての行動は最初から可能で、足りないのは知識だけです。C++20 と Direct3D 11 で、ゲームエンジンを使わずに制作しています。
+日本語：1980年ごろ、日本語が話される架空の小さな島に嵐が来る一日。ナギは亡き母のインスタントカメラを手に、妹ソラがその日に撮った写真の中へ入り、止まった三つの時刻（正午、夕方、嵐が過ぎた深夜）に戻ります。悪い人は誰もいません。あの夜の災害は、それぞれが知っていることの中で正しいと思った小さな判断が重なって起きました。深夜で結果を見て、写真を手がかりにその時刻へ戻り、一つの小さなことを変える。すべての行動は最初からでき、足りないのは「なぜ」を知ることだけです。戦闘のない三人称 3D 探索パズルで、C++20 と Direct3D 11 により、ゲームエンジンを使わずに制作しています。
 
-DualLayer is a 3D exploration puzzle without combat, set on one small harbour island at two moments: A, the last evening of a fair before a great storm, and B, the same island twelve years later, a ruin under passing showers and stars. The island is small and open: what is seen can be reached, and exploring is rewarded. The present holds the answers; the past can still be changed. The player finds traces in the present (a diary, a carving, a rotted prop), understands what went wrong on that evening, and acts once in the past. What is done in the past is what twelve years make of it in the present; nothing done in the present changes the past. There are no keys: every act can be done from the start, and only knowledge is missing. It is written in C++20 and Direct3D 11 without a game engine.
+DualLayer is a third-person 3D exploration puzzle without combat.
+On a small invented island where Japanese is spoken, about 1980, on a day that ends in a storm, Nagi steps into the photos that her sister Sora took that day with their late mother's instant camera, and returns to three frozen moments: noon, evening and the night after the storm.
+No one is to blame: everyone made small decisions that were reasonable with what they knew, and together they became a disaster.
+The night shows what went wrong; a photo leads back to the moment where one small thing can be changed.
+Every act can be done from the start; only knowing why is missing.
+It is written in C++20 and Direct3D 11 without a game engine.
 
-**Status:** prototype in progress (milestone m2-layers). The engine, the switch, the lantern, light, collision, the walking body, the rules of things and the skinned traveller are built and tested, the island is blocked out whole and the harbour is modelled by hand, with the first question playable to its short ending; what comes next is in [DESIGN](docs/DESIGN.md) 12 and 14.
+Status: the design was rebuilt on 2026-12-16 ([DESIGN](docs/DESIGN.md)).
+The engine, light, collision, the walking body, a skinned character, the map tool and the whole island are built and tested on the earlier design of two worlds, which is now being removed; the plan is in DESIGN 12, the open points in 14.
 
-**Demo video:** not yet published.
+Demo video: not yet published.
 
 ## Highlights
 
-- **One rule, two worlds.** The only mechanic is switching between A and B. What is done in A changes what is found in B; the reverse never happens. A short table of what twelve years do (growth, rot, rust, a prop that fails) is built and tested; computing the whole of B from it is designed for the island.
-- **A knowledge lock.** The island is open from the start. Each of four questions (why the boat sank, why the stair was blocked, why the bell was silent, why the lighthouse was dark) is answered by exploring the present and acting once in the past; the first three are built on the island and the fourth is built up to its finale.
-- **Own engine code.** Rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath. No game engine and no other third-party library.
-- **Hand-painted light.** The sun of A and the moon of B cast shadows; hard sun tones and shade lit by the sky give a painted look, with no ink lines. The picture is kept in floats and graded in one last pass, with bloom, lamp halos and glints on the water.
-- **A map tool with one entry.** python tools/dlmap.py holds the island (ground, ways, houses, the first question) as data, checks the plan (the net as a graph in two moments, grades, joins, sight lines), draws it in both moments, writes the map file of the game and starts the game on it. The file is read back by the same rules as the game's parser.
-- **Tests without a GPU.** Thirty-three logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (python tools/run\_tests.py). The shader maths is plain C++-compatible HLSL, so the tests run it on the CPU.
+- Own engine code: rendering, collision, the walking body, shadows, point lights, the map and device-loss recovery are written for this project on Direct3D 11 and DirectXMath, with no game engine; the one third-party file is a bitmap font ([Architecture](docs/ARCHITECTURE.md)).
+- One picture in floats: the scene is kept in a 16-bit float picture and graded in one last pass, with bloom, lamp halos, glints and reflections on the water marched in screen space.
+- A switch between two moments: a ripple composites two full renders of the island, each lit as its own moment; the photos of the new design enter their moments through it (DESIGN 3.1).
+- A map tool with one entry: `python tools/dlmap.py` holds the island as data (ground, ways, houses, finds), checks the plan (the net as a graph, grades, joins, sight lines, an audit of physical sense), writes the game's town file and starts the game on it. The file is read back by the same rules as the game's parser.
+- Tests without a GPU: 34 logic tests run without a window, on Windows with MSVC and on any system with g++ or clang++ (`python tools/run_tests.py`). The shader maths is HLSL that also compiles as C++, so the tests run it on the CPU, and a route solver proves the island can be walked.
 
 ## Build and run
 
@@ -27,30 +32,30 @@ Requirements, build steps, keys, configuration and tests are in [docs/BUILD.md](
 |---|---|
 | CPU | AMD Ryzen 7 8840HX |
 | Memory | 15.2 GB |
-| GPU | NVIDIA GeForce RTX 5060 Laptop GPU (driver 32.0.16.1742); AMD Radeon 610M is also present |
+| GPU | NVIDIA GeForce RTX 5060 Laptop GPU (driver 32.0.16.2124); AMD Radeon 610M is also present |
 | Display | 2560 x 1600, 150% scaling |
 | OS | Windows 11 Home |
-| Toolchain | Visual Studio Community 2026 (18.10), toolset v145, Windows SDK 10.0.26100.0 |
+| Toolchain | Visual Studio Community 2026 (18.12), as in [docs/BUILD.md](docs/BUILD.md) |
 
 ## Where to start reading
 
 | Topic | Files |
 |---|---|
-| The causal rule | src/scene/Things.h, src/scene/Lantern.h, src/scene/Ledger.h |
+| The causal rule | src/scene/Things.h, src/scene/Ledger.h |
 | Collision and the walking body | src/scene/TriMesh.h, src/scene/Moments.h, src/scene/Player.h, src/scene/PlayerLedges.h |
-| The skinned traveller | src/render/SkinModel.h, src/render/ClipStates.h, src/render/FootIk.h, tools/skin/cook.py |
+| The skinned character | src/render/SkinModel.h, src/render/ClipStates.h, src/render/FootIk.h, tools/skin/cook.py |
 | Light and shadows | shaders/lighting.hlsli, shaders/scenelight.hlsli, src/render/ShadowMath.h, src/render/Lights.h |
 | Route proof | tests/test\_route.cpp |
-| The map tool (Python) | tools/dlmap.py, tools/map/island/ (the island as data and as a world), tools/map/town/ (the map file) |
+| The map tool (Python) | tools/dlmap.py, tools/map/island/ (the island as data and as a world), tools/map/town/ and tools/map/dlt.py (the town file) |
 
 ## Documents
 
 | Document | Contents |
 |---|---|
-| [docs/DESIGN.md](docs/DESIGN.md) | The game and the reasons behind it: story, principles, mechanics, the island, the four questions, guidance, art, scope and open problems |
-| [docs/BUILD.md](docs/BUILD.md) | Requirements, build, keys, configuration, the one-command check, the map tool, making a piece of the harbour |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The code as built: repository layout, one frame, modules, the two moments, collision and the walking body, light, passes over the picture, materials, skinned characters, device recovery, hand-made art, the map tool, tests |
-| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Coordinate system, matrices, colour, depth, layers, the numbers of the body, collision, naming |
+| [docs/DESIGN.md](docs/DESIGN.md) | What the game is and why: story, mechanics, art, the map, the four threads, guidance, limits, the order of work, open points |
+| [docs/BUILD.md](docs/BUILD.md) | How to build, run, test and check, and the map and art tools |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The code as built |
+| [docs/CONVENTIONS.md](docs/CONVENTIONS.md) | Rules that hold in every file: space and maths, rendering, the body and collision, code and data, hand-made art |
 | [CHANGELOG.md](CHANGELOG.md) | Milestone records and known issues |
 
 ## Role
@@ -59,4 +64,5 @@ Single developer: game design, level design, code, tests and documentation.
 
 ## License
 
-No license has been chosen yet. Until then the repository has no LICENSE file, which means all rights reserved: the code may be read but not reused.
+No license has been chosen yet.
+Until then the repository has no LICENSE file, which means all rights reserved: the code may be read but not reused.
