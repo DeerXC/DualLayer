@@ -130,6 +130,11 @@ Affine TurnFromTo(V3 from, V3 to)
     return RotationAxis(k, std::atan2(sine, cosine));
 }
 
+/// The springs' fixed step (Update): VRM's formula carries a step's motion less the drag, so steps of another length
+/// swing a chain otherwise (240 steps a second damp it four times as fast as 60); 60 a second is the rate the
+/// authoring tools show it at.
+constexpr float kStepSeconds = 1.0f / 60.0f;
+
 /// How many rounds a tail is pushed out of a chain's colliders (Update). Four leave it under half a millimetre inside
 /// a capsule in random trials of capsules and bones, where one push left it up to 6 cm inside. Between two balls that
 /// overlap so deeply that the way out of each lies inside the other, the rounds end with the tail inside one of them.
@@ -184,8 +189,17 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     m_lastPlace[1] = place.y;
     m_lastPlace[2] = place.z;
 
-    // dt 0 (the game stands still: a map open): no step, so the hair stands still too
-    const bool step = dt > 0.0f;
+    // as many fixed steps as this frame's time holds, what is left carried to the next frame; a frame too short for a
+    // step (or dt 0, the game standing still: a map open) still turns the joints toward the tails as the body now is
+    m_leftover += dt;
+    int steps = 0;
+    while (m_leftover > kStepSeconds - 1.0e-6f) // the slack: four frames of 1/240 s add up to a step in floats
+    {
+        ++steps;
+        m_leftover -= kStepSeconds;
+    }
+    m_leftover = std::max(m_leftover, 0.0f);
+    const bool step = steps > 0;
     bool broken = false;
     for (std::size_t n = 0; n < order.size(); ++n)
     {
@@ -194,95 +208,103 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
         {
             inWorld(); // the chains before this one swung: their children moved with them
         }
-        // the space the chain keeps its tails in (VRM's `center`): its centre joint as it is now, so the motion of
-        // that joint (VRoid's chains name the figure's root: walking, turning) gives no inertia; or the world
-        const Affine toWorld = spring.centre >= 0 ? global[static_cast<std::size_t>(spring.centre)] : Affine{};
-        const Affine fromWorld = Inverse(toWorld);
-        std::size_t at = first[order[n]];
-        for (const SkinSpringJoint& sj : spring.joints)
+        for (int pass = 0; pass < std::max(steps, 1); ++pass)
         {
-            Tail& tail = m_tails[at++];
-            const std::size_t j = static_cast<std::size_t>(sj.joint);
-            const SkinJoint& joint = model.joints[j];
-            // the joint at rest in its parent as the parent is now (VRM: the spring's own animation is replaced)
-            const Affine rest = joint.parent < 0
-                                    ? Compose(joint.localBind, world)
-                                    : Compose(joint.localBind, global[static_cast<std::size_t>(joint.parent)]);
-            const V3 head = Place(rest);
-            const V3 restTail = Transform(rest, Of(sj.tail));
-            const float length = Length(restTail - head);
-            if (length < 1.0e-5f)
+            // the space the chain keeps its tails in (VRM's `center`): its centre joint as it is now, so the motion of
+            // that joint (VRoid's chains name the figure's root: walking, turning) gives no inertia; or the world
+            const Affine toWorld = spring.centre >= 0 ? global[static_cast<std::size_t>(spring.centre)] : Affine{};
+            const Affine fromWorld = Inverse(toWorld);
+            std::size_t at = first[order[n]];
+            for (const SkinSpringJoint& sj : spring.joints)
             {
-                continue; // no bone to swing
-            }
-            if (fresh)
-            {
-                const V3 kept = Transform(fromWorld, restTail);
-                tail.now[0] = tail.before[0] = kept.x;
-                tail.now[1] = tail.before[1] = kept.y;
-                tail.now[2] = tail.before[2] = kept.z;
-            }
-            const V3 now = Transform(toWorld, Of(tail.now));
-            const V3 restDirection = (restTail - head) * (1.0f / length);
-            // the formula of VRM 1.0 (SpringBones.h): inertia, stiffness, gravity (its direction in the world's axes)
-            V3 next = now;
-            if (step)
-            {
-                next = now + (now - Transform(toWorld, Of(tail.before))) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
-                       restDirection * (sj.stiffness * dt) + Of(sj.gravityDir) * (sj.gravityPower * dt);
-            }
-            next = head + WithLength(next - head, length);
-            // out of the colliders: the tail's sphere (hitRadius) is pushed out of each ball, and out of a capsule as
-            // out of the ball round the nearest point of its axis. One push can leave it inside: a capsule further
-            // along its axis, or another collider that overlaps this one (the balls of an arm). So the pushes go round
-            // all the chain's colliders again, until none holds the tail or the rounds run out
-            for (int round = 0; round < kColliderRounds; ++round)
-            {
-                bool pushed = false;
-                for (int c : spring.colliders)
+                Tail& tail = m_tails[at++];
+                const std::size_t j = static_cast<std::size_t>(sj.joint);
+                const SkinJoint& joint = model.joints[j];
+                // the joint at rest in its parent as the parent is now (VRM: the spring's own animation is replaced)
+                const Affine rest = joint.parent < 0
+                                        ? Compose(joint.localBind, world)
+                                        : Compose(joint.localBind, global[static_cast<std::size_t>(joint.parent)]);
+                const V3 head = Place(rest);
+                const V3 restTail = Transform(rest, Of(sj.tail));
+                const float length = Length(restTail - head);
+                if (length < 1.0e-5f)
                 {
-                    const SkinCollider& collider = model.colliders[static_cast<std::size_t>(c)];
-                    const Affine& on = global[static_cast<std::size_t>(collider.joint)];
-                    const V3 centre = Transform(on, Of(collider.offset));
-                    const V3 nearest =
-                        collider.capsule ? NearestOnSegment(next, centre, Transform(on, Of(collider.tail))) : centre;
-                    const float reach = collider.radius + sj.hitRadius;
-                    const V3 away = next - nearest;
-                    if (Dot(away, away) < reach * reach)
+                    continue; // no bone to swing
+                }
+                if (fresh && pass == 0)
+                {
+                    const V3 kept = Transform(fromWorld, restTail);
+                    tail.now[0] = tail.before[0] = kept.x;
+                    tail.now[1] = tail.before[1] = kept.y;
+                    tail.now[2] = tail.before[2] = kept.z;
+                }
+                const V3 now = Transform(toWorld, Of(tail.now));
+                const V3 restDirection = (restTail - head) * (1.0f / length);
+                // the formula of VRM 1.0 (SpringBones.h): inertia, stiffness, gravity (its direction in the world's
+                // axes)
+                V3 next = now;
+                if (step)
+                {
+                    next = now +
+                           (now - Transform(toWorld, Of(tail.before))) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
+                           restDirection * (sj.stiffness * kStepSeconds) +
+                           Of(sj.gravityDir) * (sj.gravityPower * kStepSeconds);
+                }
+                next = head + WithLength(next - head, length);
+                // out of the colliders: the tail's sphere (hitRadius) is pushed out of each ball, and out of a
+                // capsule as out of the ball round the nearest point of its axis. One push can leave it inside: a
+                // capsule further along its axis, or another collider that overlaps this one (the balls of an arm).
+                // So the pushes go round all the chain's colliders again, until none holds the tail or the rounds
+                // run out
+                for (int round = 0; round < kColliderRounds; ++round)
+                {
+                    bool pushed = false;
+                    for (int c : spring.colliders)
                     {
-                        next = OutOfBall(head, length, nearest, reach, next);
-                        pushed = true;
+                        const SkinCollider& collider = model.colliders[static_cast<std::size_t>(c)];
+                        const Affine& on = global[static_cast<std::size_t>(collider.joint)];
+                        const V3 centre = Transform(on, Of(collider.offset));
+                        const V3 nearest = collider.capsule
+                                               ? NearestOnSegment(next, centre, Transform(on, Of(collider.tail)))
+                                               : centre;
+                        const float reach = collider.radius + sj.hitRadius;
+                        const V3 away = next - nearest;
+                        if (Dot(away, away) < reach * reach)
+                        {
+                            next = OutOfBall(head, length, nearest, reach, next);
+                            pushed = true;
+                        }
+                    }
+                    if (!pushed)
+                    {
+                        break;
                     }
                 }
-                if (!pushed)
+                if (!std::isfinite(next.x) || !std::isfinite(next.y) || !std::isfinite(next.z))
                 {
-                    break;
+                    broken = true; // a pose or a place not a number: this joint keeps its turn, and all start again
+                    continue;
                 }
+                if (step)
+                {
+                    tail.before[0] = tail.now[0];
+                    tail.before[1] = tail.now[1];
+                    tail.before[2] = tail.now[2];
+                }
+                const V3 kept = Transform(fromWorld, next);
+                tail.now[0] = kept.x;
+                tail.now[1] = kept.y;
+                tail.now[2] = kept.z;
+                // the joint turns its bone from the rest direction to the tail: the new global is the rest one turned
+                // about the joint (rest * turn, its place kept), and its own turn is what takes rest to it
+                const V3 to = WithLength(next - head, 1.0f);
+                Affine turned = Compose(rest, TurnFromTo(restDirection, to));
+                turned.m[3][0] = head.x;
+                turned.m[3][1] = head.y;
+                turned.m[3][2] = head.z;
+                turns[j] = Compose(turned, Inverse(rest));
+                global[j] = turned;
             }
-            if (!std::isfinite(next.x) || !std::isfinite(next.y) || !std::isfinite(next.z))
-            {
-                broken = true; // a pose or a place not a number: this joint keeps its turn, and all start again
-                continue;
-            }
-            if (step)
-            {
-                tail.before[0] = tail.now[0];
-                tail.before[1] = tail.now[1];
-                tail.before[2] = tail.now[2];
-            }
-            const V3 kept = Transform(fromWorld, next);
-            tail.now[0] = kept.x;
-            tail.now[1] = kept.y;
-            tail.now[2] = kept.z;
-            // the joint turns its bone from the rest direction to the tail: the new global is the rest one turned
-            // about the joint (rest * turn, its place kept), and its own turn is what takes rest to it
-            const V3 to = WithLength(next - head, 1.0f);
-            Affine turned = Compose(rest, TurnFromTo(restDirection, to));
-            turned.m[3][0] = head.x;
-            turned.m[3][1] = head.y;
-            turned.m[3][2] = head.z;
-            turns[j] = Compose(turned, Inverse(rest));
-            global[j] = turned;
         }
     }
     if (broken)

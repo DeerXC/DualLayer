@@ -16,6 +16,7 @@
 //   8. one chain split in two, the lower listed first, swings as the whole chain does (parents first)
 //   9. at dt 0 a swinging tail stands still; a frame whose pose is not a number is forgotten the frame after
 //  10. a chain swung in its centre's space (the root): jogging, it hangs as it does standing; in the world it trails
+//  11. the fall of a strand is the same at 30, 60 and 240 frames a second (the springs step at 60 Hz)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -357,6 +358,38 @@ void TestCentre()
     CHECK(std::fabs(trail[1]) < 1.0e-4f); // in the root's space: straight under the joint
 }
 
+/// Where the first bone's tail is after a sideways strand has fallen under gravity for half a second, at `hz` frames
+/// a second.
+void FallAt(int hz, float out[3])
+{
+    dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
+    for (dl::SkinSpringJoint& sj : model.springs[0].joints)
+    {
+        sj.gravityPower = 2.0f;
+    }
+    dl::SpringBones springs;
+    std::vector<dl::Affine> turns;
+    for (int frame = 0; frame < hz / 2; ++frame)
+    {
+        turns.assign(model.joints.size(), dl::Affine{});
+        springs.Update(model, turns, dl::Affine{}, 1.0f / static_cast<float>(hz));
+    }
+    TailOf(model, turns, dl::Affine{}, 1, out);
+}
+
+void TestFrameRate()
+{
+    // the springs step at 60 Hz whatever the frame rate: the fall is the same at 30, 60 and 240 frames a second
+    float at60[3];
+    float at30[3];
+    float at240[3];
+    FallAt(60, at60);
+    FallAt(30, at30);
+    FallAt(240, at240);
+    CHECK(at60[1] < 2.0f - 0.1f); // it fell
+    CHECK(Distance(at60, at30) < 1.0e-4f && Distance(at60, at240) < 1.0e-4f);
+}
+
 dl::Affine TurnY(float degrees)
 {
     const float up[3] = {0.0f, 1.0f, 0.0f};
@@ -478,6 +511,7 @@ int main()
     TestCapsuleSlide();
     TestInertiaAndJump();
     TestCentre();
+    TestFrameRate();
     TestFrames();
     TestChainOrder();
     TestStillAndBroken();
