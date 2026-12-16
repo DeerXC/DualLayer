@@ -160,6 +160,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - A character's face: the expressions of VRM 1.0 by name, with their overrides, and a blink every 2 to 6 seconds, moved on the GPU before the skinning (2026-12-17, DESIGN 6.7, `src/render/CharacterFace.h`).
 - Spring bones: hair, skirt and tie swing after the body by the VRM 1.0 formula on the CPU, kept out of their colliders, in the same joint palette (2026-12-17, DESIGN 6.7, `src/render/SpringBones.cpp`).
 - The eyes turn toward a target by the VRM 1.0 look-at and its range maps; a cooked character shown by `--skin-test --skin-file` looks at the camera (2026-12-17, DESIGN 6.7, `src/render/CharacterGaze.h`).
+- A prop is held by a joint as part of the character's mesh, carried by the GPU skinning; `--skin-prop JOINT` hangs a test box on the character of `--skin-test` (2026-12-17, DESIGN 6.7, `src/render/CharacterProps.h`).
 
 ## m1-models (done, 2026-11-17)
 
