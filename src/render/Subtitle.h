@@ -114,7 +114,7 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
     l.lineScale = ScaleFor(pixel);
     l.nameScale = ScaleFor(std::max(1.0f, std::round(pixel * 0.6f)));
     const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
-    l.rowHeight = lineHeight * 1.35f;
+    l.rowHeight = std::round(lineHeight * 1.35f); // every position on a whole pixel (Draw's dots edge to edge)
     const std::size_t cells =
         static_cast<std::size_t>(std::max(8.0f, std::floor(width * kTextWidth / OverlayBatch::CellWidth(l.lineScale))));
     l.rows = WrapText(line, cells);
@@ -126,25 +126,26 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
     const float rowCount = static_cast<float>(std::max<std::size_t>(l.rows.size(), 1));
     l.text.h = lineHeight + (rowCount - 1.0f) * l.rowHeight;
     l.text.w = textWidth;
-    l.text.y = height * (1.0f - kMarginBelow) - l.text.h;
+    l.text.y = std::round(height * (1.0f - kMarginBelow) - l.text.h);
     float blockWidth = textWidth;
     if (!name.empty())
     {
         l.name.w = OverlayBatch::TextWidth(name.c_str(), l.nameScale);
         l.name.h = OverlayBatch::TextHeight(l.nameScale);
-        l.name.y = l.text.y - lineHeight * 0.4f - l.name.h;
+        l.name.y = std::round(l.text.y - lineHeight * 0.4f - l.name.h);
         blockWidth = std::max(blockWidth, l.name.w);
     }
     float groupWidth = blockWidth;
+    const float gap = std::round(height * kGapToCard); // between the card and the text
     if (card)
     {
         l.card.h = std::round(height * kCardHeight);
         l.card.w = std::round(l.card.h * kCardAspect);
-        groupWidth += l.card.w + height * kGapToCard;
+        groupWidth += l.card.w + gap;
     }
     // the group centred: the card at its left, then the text
     const float left = std::max(0.0f, std::round((width - groupWidth) * 0.5f)); // a window too narrow: from its edge
-    l.text.x = card ? left + l.card.w + height * kGapToCard : left;
+    l.text.x = card ? left + l.card.w + gap : left;
     l.name.x = l.text.x;
     if (card)
     {
@@ -236,8 +237,12 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& n
         OverlayColor picture = PlaceholderColour(who, face);
         picture.a = a;
         batch.AddRect(p.x, p.y, p.w, p.h, picture);
-        const float wordX = p.x + (p.w - OverlayBatch::TextWidth(FaceWord(face), layout.wordScale)) * 0.5f;
-        const float wordY = p.Bottom() + (c.Bottom() - p.Bottom() - OverlayBatch::TextHeight(layout.wordScale)) * 0.5f;
+        // centred on whole pixels: a dot's edge on a half pixel lies on the centres of two pixels, and the rasteriser
+        // takes either of them by the float's last bit, so strokes would come out one or two pixels wide
+        const float wordW = OverlayBatch::TextWidth(FaceWord(face), layout.wordScale);
+        const float wordX = std::round(p.x + (p.w - wordW) * 0.5f);
+        const float paper = c.Bottom() - p.Bottom(); // the wide paper below the picture
+        const float wordY = std::round(p.Bottom() + (paper - OverlayBatch::TextHeight(layout.wordScale)) * 0.5f);
         batch.AddText(wordX, wordY, layout.wordScale, FaceWord(face), {0.35f, 0.35f, 0.38f, a});
     }
     // the text with a shadow one of its own dots down and right, so it reads over a light ground the gradient leaves
