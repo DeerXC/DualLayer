@@ -254,6 +254,7 @@ class Shading(unittest.TestCase):
 
     def test_body_by_the_words_of_vroid(self):
         self.assertTrue(cook.is_body("N00_000_00_Body_00_SKIN"))
+        self.assertTrue(cook.is_body("N00_000_00_Body_00_SKIN (Instance)"))
         self.assertFalse(cook.is_body("N00_000_00_Face_00_SKIN"))
         self.assertFalse(cook.is_body("N00_007_01_Tops_01_CLOTH"))
         self.assertFalse(cook.is_body("Bodysuit_CLOTH"))
