@@ -104,9 +104,10 @@ class PhotoTargets
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_noCull;
 };
 
-/// --photo-test: a device of its own (no window), the photo targets made, two plain pictures graded, read back and
-/// checked against what shaders/photo.hlsli does to them (the print's black, the corners darker, the light warmer
-/// than the dark). 0 when every check holds, 1 otherwise (logs/dual.log).
-int RunPhotoTest(const Config& config);
+/// --photo-test: a device of its own (no window), the photo targets made, two plain pictures graded with the default
+/// look (the config's [photo] may tune a step to 0), read back and checked against what shaders/photo.hlsli does to
+/// them (the print's black, the corners darker, the light warmer than the dark). 0 when every check holds, 1
+/// otherwise (logs/dual.log).
+int RunPhotoTest();
 
 } // namespace dl
