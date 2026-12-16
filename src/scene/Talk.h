@@ -23,10 +23,9 @@
 #pragma once
 
 #include "scene/Day.h"
+#include "scene/Tsv.h"
 
 #include <cstddef>
-#include <fstream>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -178,22 +177,22 @@ class Talks
 {
   public:
     /// The people, from the text of data/people.tsv. On a fault: false, `error` names the line, and none are kept.
-    bool ParsePeople(const std::string& tsv, std::string& error)
+    bool ParsePeople(const std::string& table, std::string& error)
     {
         m_people.clear();
         std::vector<Person> people;
-        const bool ok = EachRow(tsv,
+        const bool ok = tsv::EachRow(table,
                                 [&](const std::vector<std::string>& cells, int number)
                                 {
                                     if (cells.size() != 2 || !day::IsName(cells[0]) || cells[1].empty())
                                     {
-                                        return Fail(error, number, "a person is a name, one tab and the name shown");
+                                        return tsv::Fail(error, number, "a person is a name, one tab and the name shown");
                                     }
                                     for (const Person& p : people)
                                     {
                                         if (p.name == cells[0])
                                         {
-                                            return Fail(error, number, "this name has a row already");
+                                            return tsv::Fail(error, number, "this name has a row already");
                                         }
                                     }
                                     people.push_back({cells[0], cells[1]});
@@ -208,11 +207,11 @@ class Talks
 
     /// The talks, from the text of data/talk.tsv, every name checked against the people read before. On a fault:
     /// false, `error` names the line, and none are kept.
-    bool Parse(const std::string& tsv, std::string& error)
+    bool Parse(const std::string& table, std::string& error)
     {
         m_entries.clear();
         std::vector<Entry> entries;
-        const bool ok = EachRow(tsv, [&](const std::vector<std::string>& cells, int number)
+        const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
                                 { return AddRow(entries, cells, number, error); });
         if (ok)
         {
@@ -225,11 +224,11 @@ class Talks
     bool Load(const char* peoplePath, const char* talkPath, std::string& error)
     {
         std::string text;
-        if (!ReadFile(peoplePath, text, error) || !ParsePeople(text, error))
+        if (!tsv::ReadFile(peoplePath, text, error) || !ParsePeople(text, error))
         {
             return false;
         }
-        return ReadFile(talkPath, text, error) && Parse(text, error);
+        return tsv::ReadFile(talkPath, text, error) && Parse(text, error);
     }
 
     /// The first entry with `person` whose conditions hold (Holds); nullptr when none does.
@@ -289,12 +288,6 @@ class Talks
     }
 
   private:
-    static bool Fail(std::string& error, int number, const std::string& why)
-    {
-        error = "line " + std::to_string(number) + ": " + why;
-        return false;
-    }
-
     static bool Contains(const std::vector<std::string>& list, const std::string& name)
     {
         for (const std::string& n : list)
@@ -323,70 +316,10 @@ class Talks
         return false;
     }
 
-    static bool ReadFile(const char* path, std::string& text, std::string& error)
-    {
-        std::ifstream file(path, std::ios::binary);
-        if (!file)
-        {
-            error = std::string("cannot open ") + path;
-            return false;
-        }
-        std::ostringstream all;
-        all << file.rdbuf();
-        text = all.str();
-        return true;
-    }
-
-    /// Calls row(cells, number) for every row that is not empty or a comment; stops at the first false.
-    template <typename Row>
-    static bool EachRow(const std::string& tsv, Row row)
-    {
-        std::istringstream in(tsv);
-        std::string line;
-        int number = 0;
-        while (std::getline(in, line))
-        {
-            ++number;
-            if (!line.empty() && line.back() == '\r')
-            {
-                line.pop_back(); // a file saved with Windows line ends
-            }
-            if (line.empty() || line[0] == '#')
-            {
-                continue;
-            }
-            std::vector<std::string> cells;
-            std::size_t from = 0;
-            for (std::size_t tab = line.find('\t'); tab != std::string::npos; tab = line.find('\t', from))
-            {
-                cells.push_back(line.substr(from, tab - from));
-                from = tab + 1;
-            }
-            cells.push_back(line.substr(from));
-            if (!row(cells, number))
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /// The words of `text` split by spaces.
-    static std::vector<std::string> Words(const std::string& text)
-    {
-        std::istringstream in(text);
-        std::vector<std::string> out;
-        for (std::string w; in >> w;)
-        {
-            out.push_back(w);
-        }
-        return out;
-    }
-
     /// The column `when` into `out`; false on a word that is no condition (or names no photo or moment).
     static bool ParseWhen(const std::string& text, std::vector<Condition>& out)
     {
-        for (std::string w : Words(text))
+        for (std::string w : tsv::Words(text))
         {
             Condition c;
             c.negated = w[0] == '!';
@@ -434,7 +367,7 @@ class Talks
     /// The column `then` into `out`; false on a word that is no effect.
     static bool ParseThen(const std::string& text, std::vector<Effect>& out)
     {
-        for (const std::string& w : Words(text))
+        for (const std::string& w : tsv::Words(text))
         {
             const std::size_t colon = w.find(':');
             if (colon == std::string::npos || !day::IsName(w.substr(colon + 1)))
@@ -479,11 +412,11 @@ class Talks
         };
         if (cells.size() != kColumns)
         {
-            return Fail(error, number, "a line of a talk has eight columns split by tabs");
+            return tsv::Fail(error, number, "a line of a talk has eight columns split by tabs");
         }
         if (cells[kId].empty())
         {
-            return Fail(error, number, "the entry's id is empty");
+            return tsv::Fail(error, number, "the entry's id is empty");
         }
         const bool more = !entries.empty() && entries.back().id == cells[kId];
         if (!more)
@@ -492,7 +425,7 @@ class Talks
             {
                 if (e.id == cells[kId])
                 {
-                    return Fail(error, number, "the entry " + cells[kId] + " is used before, apart from its rows");
+                    return tsv::Fail(error, number, "the entry " + cells[kId] + " is used before, apart from its rows");
                 }
             }
             Entry e;
@@ -501,44 +434,44 @@ class Talks
             e.person = cells[kPerson];
             if (FindPerson(e.person) == nullptr)
             {
-                return Fail(error, number, "no person named \"" + e.person + "\" (data/people.tsv)");
+                return tsv::Fail(error, number, "no person named \"" + e.person + "\" (data/people.tsv)");
             }
             e.anyMoment = cells[kMoment] == "*";
             if (!e.anyMoment && !day::MomentOf(cells[kMoment], e.moment))
             {
-                return Fail(error, number, "a moment is night, noon, evening or *");
+                return tsv::Fail(error, number, "a moment is night, noon, evening or *");
             }
             if (!ParseWhen(cells[kWhen], e.when))
             {
-                return Fail(error, number,
+                return tsv::Fail(error, number,
                             "a condition is first, talked:MOMENT, photo, photo:ID (DESIGN 3.13), flag:NAME or "
                             "knows:NAME, with ! before talked, flag or knows");
             }
             if (!ParseThen(cells[kThen], e.then))
             {
-                return Fail(error, number, "an effect is set:NAME or learn:NAME");
+                return tsv::Fail(error, number, "an effect is set:NAME or learn:NAME");
             }
             entries.push_back(e);
         }
         else if (!cells[kPerson].empty() || !cells[kMoment].empty() || !cells[kWhen].empty() ||
                  !cells[kThen].empty())
         {
-            return Fail(error, number, "person, moment, when and then are given on an entry's first row only");
+            return tsv::Fail(error, number, "person, moment, when and then are given on an entry's first row only");
         }
         Line line;
         line.speaker = cells[kSpeaker];
         line.text = cells[kText];
         if (FindPerson(line.speaker) == nullptr)
         {
-            return Fail(error, number, "no speaker named \"" + line.speaker + "\" (data/people.tsv)");
+            return tsv::Fail(error, number, "no speaker named \"" + line.speaker + "\" (data/people.tsv)");
         }
         if (!ParseFace(cells[kFace], line.face))
         {
-            return Fail(error, number, "a face is neutral, smile, surprise or sorrow");
+            return tsv::Fail(error, number, "a face is neutral, smile, surprise or sorrow");
         }
         if (line.text.empty())
         {
-            return Fail(error, number, "the line is empty");
+            return tsv::Fail(error, number, "the line is empty");
         }
         entries.back().lines.push_back(line);
         return true;
