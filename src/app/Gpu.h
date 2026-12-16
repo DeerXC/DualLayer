@@ -15,6 +15,7 @@
 #include "render/FootIk.h"
 #include "render/SkinClip.h"
 #include "render/CharacterFace.h"
+#include "render/CharacterGaze.h"
 #include "render/SkinModel.h"
 #include "render/SpringBones.h"
 #include "scene/Camera.h" // Vec3
@@ -49,6 +50,7 @@ struct Gpu
     std::string skinFace;         ///< --skin-face: the test figure's face (an expression's name); empty: none
     CharacterFace skinFigureFace; ///< its expressions and its blink
     SpringBones skinFigureSprings; ///< its hair and skirt, swinging (a T-pose: they settle under gravity)
+    CharacterGaze skinFigureGaze;  ///< its eyes, turned toward the camera
     float skinFigureClock = 0.0f; ///< UNITS: seconds of the game's clock at its last AnimateSkinTest
     std::string playerSkinFile; ///< --player-skin: the traveller's cooked character; empty: [player] skin of the config
     SkinModel playerSkin;       ///< that character as read
@@ -64,8 +66,9 @@ struct Gpu
     std::vector<float> faceMoves;       ///< the sum of a face's moves, made again when it changes (ShowFace)
 
     /// --skin-test: the test figure sways (SwayPose) at `seconds` of the game's clock; a --skin-file character stands
-    /// at rest (its own joints have no pose yet). Nothing without the flags.
-    void AnimateSkinTest(float seconds);
+    /// at rest (its own joints have no pose yet), its eyes on `lookAt` (the camera; nullptr: ahead). Nothing without
+    /// the flags.
+    void AnimateSkinTest(float seconds, const Vec3* lookAt = nullptr);
     /// Moves `face` of skinned model `index` on by `dt` seconds and, when it changed, sends its moves to the GPU.
     void ShowFace(int index, const SkinModel& model, CharacterFace& face, float dt);
 

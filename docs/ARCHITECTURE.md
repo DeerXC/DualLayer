@@ -293,7 +293,7 @@ Version 3 of the file also holds what the character shader, the expressions, the
 Tangents are worked out offline (Lengyel's method, made square to the normal), since derivatives on screen break along UV seams.
 An expression is stored as the moves of its vertices (its morph targets times their weights, summed), one sum per expression for the game.
 A spring joint carries the place of the next node of its chain, so the tail nodes, which no skin holds, need no joint.
-`SkinModel` reads and keeps all of it; the drawing uses the MToon part, the tangents (The light of a character), the expressions (The face) and the springs (The springs), not yet the look-at. A file of another version is refused (the log says to cook it again).
+`SkinModel` reads and keeps all of it; the drawing uses the MToon part, the tangents (The light of a character), the expressions (The face), the springs (The springs) and the look-at (The gaze). A file of another version is refused (the log says to cook it again).
 
 ### The pose on the CPU
 
@@ -326,6 +326,13 @@ The sum on the CPU costs less than its upload while one or two expressions show 
 Each tail is kept in the world, where it was the last two frames: the next place is the last plus its motion less the drag, plus the pull back toward the bone's direction at rest (stiffness) and gravity, set back to the bone's length; the joint then turns by the shortest turn from its rest direction to the tail.
 A collider keeps the tail out at the nearest point that also keeps the bone's length, where the bone's sphere meets the collider's; the spec's push out and back along the bone can end inside again.
 A step is held to 1/30 s, and a jump of more than 2 m in one frame sets the tails at rest instead of swinging them across the island; the spec's `center` is left out, as VRoid's chains hang from the head and the hips.
+
+### The gaze
+
+`render/CharacterGaze.h` turns the eyes toward a target (VRM 1.0 look-at of the type "bone"; VRoid writes no other).
+The angle to the target is found from the look-at's offset in the head, in the head's frame as the pose has turned it, so a turned head or a turned figure with the target ahead of it turns no eye.
+Each eye turns by the spec's range maps: the angle held to the map's input range and scaled to its output, less toward the nose (inner) than away (outer), round the model's axes as they are in the eye at rest (`TurnInModelSpace`), after the springs and before `SkinMatrices`.
+The test figure of `--skin-test` looks at the camera; the traveller has no target yet.
 
 ### The light of a character
 

@@ -160,6 +160,7 @@
     <ClInclude Include="src\render\FootIk.h" />
     <ClInclude Include="src\render\SpringBones.h" />
     <ClInclude Include="src\render\CharacterFace.h" />
+    <ClInclude Include="src\render\CharacterGaze.h" />
     <ClInclude Include="src\render\CharacterLook.h" />
     <ClInclude Include="src\render\ByteReader.h" />
     <ClInclude Include="src\render\TextureCache.h" />

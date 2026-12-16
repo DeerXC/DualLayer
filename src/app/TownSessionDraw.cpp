@@ -131,7 +131,9 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_tableFullTold = true;
     }
     m_gpu.models.SetObjects(table, drawn);
-    m_gpu.AnimateSkinTest(m_gpu.models.Time()); // --skin-test only: the test figure's pose for this frame
+    const Vec3 eye = m_camera.Position();
+    m_gpu.AnimateSkinTest(m_gpu.models.Time(),
+                          &eye); // --skin-test only: the test figure's pose, its eyes on the camera
 }
 
 void TownSession::Render(const Frame& frame)
