@@ -16,14 +16,13 @@ namespace dl
 {
 
 /// VRM 1.0's range map: the angle (degrees) held to inputMax, scaled so that inputMax gives outputScale; the sign is
-/// kept. A map with no input range gives 0.
+/// kept. A map with no input range (0) gives all of outputScale for any angle but 0.
 inline float RangeMapped(float degrees, const SkinRangeMap& map)
 {
-    if (!(map.inputMax > 0.0f))
-    {
-        return 0.0f;
-    }
-    const float turned = std::min(std::fabs(degrees), map.inputMax) / map.inputMax * map.outputScale;
+    // the spec divides by max(0.001, inputMax): a map whose input is 0 turns the eye all of outputScale for any angle
+    // but 0 (a map not a number is taken as 0 too)
+    const float input = map.inputMax > 0.001f ? map.inputMax : 0.001f;
+    const float turned = std::min(std::fabs(degrees), input) / input * map.outputScale;
     return degrees < 0.0f ? -turned : turned;
 }
 
