@@ -28,11 +28,10 @@ WinMain > RunApp
          2. mouse and keys; MapKeys, BookKeys
          3. PlayEnding       the framed shot of the first ending; UpdateCamera
          4. MoveBody         Player::Update against the solid of the moment; E; falls and water
-         5. UpdateGuidance   the embers' goal
-            (3 to 5 are skipped while the map or the notebook is open)
-         6. BuildDrawTable   the sea, the things, the big things, the return ring, the embers
-                             and the halos; PlacePlayerSkin places the traveller for the skinned pass
-         7. Render           shadow map, the picture of one moment or the ripple between two, halos, rain (all into
+            (3 and 4 are skipped while the map or the notebook is open)
+         5. BuildDrawTable   the sea, the things, the big things, the return ring and the halos;
+                             PlacePlayerSkin places the traveller for the skinned pass
+         6. Render           shadow map, the picture of one moment or the ripple between two, halos, rain (all into
                              the float picture), bloom and the grade onto the screen, overlay
   end:   Gpu::Shutdown (the debug layer reports leaks)
 ```
@@ -70,7 +69,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Carry.h` | big things carried in both hands and put on slots; what stands on a slot in B, by the ledger (a seed that grew: its tree) |
 | `scene/Ledger.h` | what twelve years do, as a table and one function |
 | `scene/Notebook.h` | the pages of the questions and the lines read |
-| `scene/Guidance.h`, `Flame.h` | the embers and H |
+| `scene/Guidance.h` | help when stuck (DESIGN 10.9): the mark to read that is the goal, and the time without progress; not yet called by the session |
 | `scene/Prompts.h` | the one key prompt |
 | `scene/Talk.h` | what the people say: `data/people.tsv` and `data/talk.tsv` read and checked (every person, speaker, photo and condition), and the first entry whose conditions hold, asked of the `Day` (DESIGN 3.11) |
 | `scene/Beats.h`, `Tsv.h` | the table of beats: `data/beats.tsv` read and checked, and a sequence (the opening, the ending) played frame by frame, each step waiting for a time, a place or a key and then doing one thing for the game to show (DESIGN 5, 12.1); `Tsv.h` reads the tables of text |
@@ -86,7 +85,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/SkinModel`, `SkinClip`, `ClipStates`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber), the feet set on the ground |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
-| `app/AppConfig` | the config read outside the renderer: log, camera, body, guidance |
+| `app/AppConfig` | the config read outside the renderer: log, camera, body |
 | `render/Device`, `ShaderCompiler`, `GpuDebug.h` | the device and the swap chain; HLSL compiled at run time; the names and event markers of GPU objects |
 | `render/Projection.h`, `Planes.h` | the one projection; its near and far plane, apart for the tests |
 | `render/LightingSettings.h`, `RainSettings.h`, `LayerRipple.h` | `[lighting]` and `[rain]`; the timing of the switch's circle |
@@ -438,7 +437,7 @@ The model and its clips are never committed (the VRoid file is the author's), so
 `Gpu::Init` works out its base pose.
 Every frame `AnimatePlayerSkin` poses it, and `PlacePlayerSkin` sets its world matrix from the feet and heading of the body (yaw 0 faces +Z).
 Its height is the cooked one (the eyes at 1.55 m, the body's eye height, so nothing is scaled).
-The beam of H and the embers of the guidance start ahead of the right shoulder.
+The torch shines from a fixed point ahead of the right shoulder.
 
 ## Device recovery
 

@@ -77,7 +77,6 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | E | use what the prompt names: open, push, take, give, read, carry or place (a big thing, in A, on a slot) |
 | J | notebook |
 | M | map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
-| H | ask for help: a beam sweeps over the place; pressed again after a while without progress, a frame round the mark |
 | R | back to the last place the body stood still on |
 | Esc | free the mouse; a second Esc quits |
 | L | debug: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |

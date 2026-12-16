@@ -55,7 +55,7 @@ void Models::DrawObject(ID3D11DeviceContext* context, const SceneObject& object,
                            XMMatrixRotationX(object.tilt) * XMMatrixRotationY(object.yaw) *
                            XMMatrixTranslation(object.position[0], object.position[1], object.position[2]);
     // the city (an object of both layers that does not shine by itself) takes the stone of the layer; the key objects
-    // of one layer and everything that glows keep their own colours, so that red, blue and gold always mean the same
+    // of one layer and everything that glows keep their own colours
     const float city = (object.layerMask == scene::kLayerBoth && object.glow <= 0.0f) ? 1.0f : 0.0f;
     const XMFLOAT4 color(batch_detail::SrgbToLinear(object.colorSrgb[0]), batch_detail::SrgbToLinear(object.colorSrgb[1]),
                          batch_detail::SrgbToLinear(object.colorSrgb[2]), city);

@@ -80,7 +80,6 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_carry.ApplyTo(m_moments);
     m_carry.Tell(m_things); // what stands in B at the start decides which things that come after a big thing are there
     m_things.ApplyTo(m_moments);
-    m_guidance.Init(m_town, ReadGuidanceSettings(m_config));
     for (std::size_t k = 0; k < m_town.things.size(); ++k)
     {
         m_endingThing = m_town.things[k].name == town::kFirstEnding ? static_cast<int>(k) : m_endingThing;
@@ -89,7 +88,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_notebook.Open("Q1"); // the pictures of the first frame: the wreck of the Alba outside the sea gate, the dark lighthouse
     m_notebook.Open("Q4");
     // the first minute (docs/DESIGN.md 10.6): the line of the first voice (town::kFirstVoice), if the town file has that
-    // mark, is heard and written on its page. Heard, it is read, so the embers never lead to it.
+    // mark, is heard and written on its page. Heard, it is read: help when stuck never points at it (scene/Guidance.h).
     const int heard = m_things.Hear(town::kFirstVoice);
     if (heard >= 0)
     {
@@ -196,8 +195,7 @@ int TownSession::Run()
             m_respawn.since += frame.dt;
             m_wordsLeft = std::max(0.0f, m_wordsLeft - frame.dt);
             m_traces.Update(frame.dt);
-            m_clock += frame.dt;
-            UpdateGuidance(frame);
+            m_walkSeconds += frame.walking && m_sinking < 0.0f ? frame.dt : 0.0f;
         }
         BuildDrawTable(frame);
         Render(frame);
@@ -373,7 +371,6 @@ void TownSession::ReloadConfig()
     ApplyTownThemes(m_gpu.models, m_town);
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));
     ApplyPlayerConfig(m_config, m_player);
-    m_guidance.SetSettings(ReadGuidanceSettings(m_config));
     m_collide = m_config.GetBool("collision", "enabled", true);
     m_walk = m_config.GetBool("player", "walk", true);
 }
@@ -447,10 +444,6 @@ void TownSession::ReadKeys(Frame& frame)
         m_lightView = (m_lightView + 1) % Models::kDebugViewCount;
         m_gpu.models.SetDebugView(m_lightView);
         DL_LOG_INFO("Main", "light: %s", kLightViewNames[m_lightView]);
-    }
-    if (input::PressedOnce('H', m_hintDown, focused) && !m_mapOpen)
-    {
-        m_guidance.Press(); // a beam over the place; again, and the thing to use
     }
     frame.walking = m_walk && m_collide;
     frame.thirdPerson = m_config.GetBool("player", "third_person", true);
@@ -688,13 +681,6 @@ void TownSession::PushFlyingCamera(const Frame& frame)
     {
         m_camera.SetPose(c, m_camera.Yaw(), m_camera.Pitch());
     }
-}
-
-void TownSession::UpdateGuidance(const Frame& frame)
-{
-    const bool active = frame.walking && m_sinking < 0.0f;
-    m_walkSeconds += active ? frame.dt : 0.0f;
-    m_guidance.Update(frame.dt, m_player.Feet(), m_things, active);
 }
 
 } // namespace dl

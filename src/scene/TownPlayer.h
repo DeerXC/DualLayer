@@ -1,6 +1,5 @@
 #pragma once
 
-#include "scene/Flame.h"
 #include "scene/Player.h"
 #include "scene/Town.h"
 #include <algorithm>

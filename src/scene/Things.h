@@ -23,12 +23,12 @@
 // Solid:     the boxes of the state now are solids of their moments (Moments::SetExtra through ApplyTo). A paper and a
 //            mark are small things to look at and read, not walls: they are drawn and never solid.
 // Drawn:     AddDraw gives each box of the state now as its look (the parts the town file gives it: a crate of planks,
-//            a paper written in lines) or, with none, as a turned cube of its material's colour in that moment; the
-//            handle of a shut thing glows gold in A (gold means use). The boxes of B of an opened thing carry its trace
-//            (Traces). A thing that does not exist yet (`after`) is neither drawn, solid nor in reach.
-// Traces:    a thing changed in A is marked in B by a faint warm glow (never gold: gold means use), which comes up over
-//            kTraceRise seconds after the change and then stays (Traces). Every thing that changes in A uses the same
-//            rule.
+//            a paper written in lines) or, with none, as a turned cube of its material's colour in that moment. A thing
+//            that can be used looks like itself, and within reach the prompt of E says its verb (scene/Prompts.h,
+//            DESIGN 10.5). The boxes of B of an opened thing carry its trace (Traces). A thing that does not exist yet
+//            (`after`) is neither drawn, solid nor in reach.
+// Traces:    a thing changed in A is marked in B by a faint warm glow, which comes up over kTraceRise seconds after the
+//            change and then stays (Traces). Every thing that changes in A uses the same rule.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_things.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -567,8 +567,8 @@ class Things
     }
 
     /// The things as drawn: each box of the state now, as its look within LookDistance of `eye` (every look when it
-    /// is null) and else in the colour of its material in its moment; the trace on the boxes of B of an opened thing;
-    /// the gold handle of a shut thing in A. Returns the new count.
+    /// is null) and else in the colour of its material in its moment; the trace on the boxes of B of an opened thing.
+    /// Returns the new count.
     int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& traces, const Vec3* eye = nullptr) const
     {
         if (m_town == nullptr || out == nullptr)
@@ -625,24 +625,6 @@ class Things
                         out[count++] = o;
                     }
                 }
-            }
-            // gold means use: not a mark (it is read, not used), and not a person who still wants his paper
-            const bool gold = t.verb != Verb::Read && (t.verb != Verb::Give || m_held == t.item);
-            if (!m_open[i] && gold && count < capacity)
-            {
-                const Vec3 at = HandleOf(i);
-                scene::SceneObject h{};
-                h.shape = scene::ShapeKind::Cube;
-                h.position[0] = at.x;
-                h.position[1] = at.y;
-                h.position[2] = at.z;
-                h.scale[0] = h.scale[1] = h.scale[2] = 0.22f;
-                h.colorSrgb[0] = 0.96f;
-                h.colorSrgb[1] = 0.70f;
-                h.colorSrgb[2] = 0.26f;
-                h.glow = 1.0f;
-                h.layerMask = scene::kLayerA;
-                out[count++] = h;
             }
         }
         return count;
