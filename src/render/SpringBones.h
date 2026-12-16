@@ -2,9 +2,11 @@
 // a skirt, a tie swing after the body each frame, by the formula of the VRM 1.0 spec, and the turns they give their
 // joints go to the GPU with the animated ones (one joint palette, render/SkinModel.h SkinMatrices).
 // The formula, for each joint of a chain, parents first, in the world:
-//   next = tail + (tail - before) (1 - drag)          inertia: the motion of the last frame, less what drag takes
-//        + rest direction * stiffness * dt            back toward where the bone points at rest in its parent
-//        + gravity direction * gravity power * dt     pulled by gravity
+//   next = tail + (tail - before) (1 - drag)          inertia: the motion of the last step, less what drag takes
+//        + rest direction * stiffness * step          back toward where the bone points at rest in its parent
+//        + gravity direction * gravity power * step   pulled by gravity
+// in fixed steps of 1/60 s, as many as a frame's time holds (the inertia is a step's motion, so the step's length
+// changes the swing; SpringBones.cpp kStepSeconds)
 //   next = joint + |next - joint| set to the bone's length; then out of every collider of the chain, to the nearest
 //   point that keeps the length (OutOfBall in SpringBones.cpp)
 // and the joint turns so that its bone points at `next` (the shortest turn from its rest direction).
@@ -29,10 +31,11 @@ class SpringBones
   public:
     /// The joints' turns of this frame (`turns`, as SkinMatrices takes them) with the springs' joints turned where
     /// their bones swing. `world`: the model's place in the world this frame (its rotation round Y and its feet).
-    /// `dt`: seconds since the last frame; held to 0 .. 1/30, so a long frame does not throw the tails away, and at 0
-    /// (the game stands still) the tails do too. The first call, a model of another size, a jump of more than
-    /// teleportMetres or a frame whose pose was not a number sets the tails at rest. The chains are swung parents
-    /// first, each reading the pose as the chains before it left it.
+    /// `dt`: seconds since the last frame, held to 0 .. 1/30 so that a long frame does not throw the tails away; the
+    /// springs step at 60 Hz, as many steps as the time holds, and at 0 (the game stands still) the tails do too.
+    /// The first call, a model of another size, a jump of more than teleportMetres or a frame whose pose was not a
+    /// number sets the tails at rest. The chains are swung parents first, each reading the pose as the chains before
+    /// it left it.
     void Update(const SkinModel& model, std::vector<Affine>& turns, const Affine& world, float dt);
 
     /// Forget the tails: the next Update sets them at rest (a new place, a cut in a scene).
@@ -51,6 +54,7 @@ class SpringBones
     };
     std::vector<Tail> m_tails; ///< one per spring joint, springs and their joints in the model's order
     float m_lastPlace[3] = {0, 0, 0};
+    float m_leftover = 0.0f; ///< UNITS: seconds of the frames so far that made no step yet
 };
 
 } // namespace dl

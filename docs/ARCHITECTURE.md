@@ -329,7 +329,7 @@ Each tail is kept where it was the last two steps, in the space of its chain's c
 A collider keeps the tail out at the nearest point that also keeps the bone's length, where the bone's sphere meets the collider's; a capsule is the ball round the nearest point of its axis.
 One push can leave the tail inside: a capsule further along its axis, or another ball that overlaps the first (the balls of an arm), so the pushes go round all the chain's colliders again, four rounds at most.
 The chains are swung parents first, each against the pose as the chains before it left it, so a chain hanging from another's joint follows its swing.
-A step is held to 1/30 s, a frame of 0 s (a map open) takes no step, and a jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island.
+The springs step at a fixed 60 Hz, as many steps as a frame's time holds and the rest carried on: the inertia is a step's motion less the drag, so steps of another length would swing them otherwise (at 240 Hz a skirt settled twice as fast as at 60). A frame is held to 1/30 s, a frame of 0 s (a map open) takes no step, and a jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island.
 
 ### The gaze
 
