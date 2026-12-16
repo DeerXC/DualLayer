@@ -7,6 +7,7 @@
 //   1. the ramp between shade and light (MToonShading): its ends, its middle, a cut at toony 1, the shift moves the line
 //   2. the rim (MToonRim): none seen squarely, all of its colour seen edge-on, the lift widens it
 //   3. the hue of the light (LightHue): kept whole at 1, grey at 0, its brightness kept
+//      and a lamp's fade on the far side (LampBackFade): whole toward it, half grazing past, none straight away
 //   4. the matcap's lookup (MatcapUv): the middle facing the eye, the right edge to the right, the top row upward, and a
 //      place on the picture when looking straight down
 //   5. the outline: as wide in pixels near and far, the width of [character] outline_px at 1080 lines, none where the
@@ -88,6 +89,13 @@ void TestLightHue()
     const float3 part = LightHue(sunset, 0.3f);
     CHECK(Near(dot(part, luma), dot(sunset, luma))); // as bright as the light
     CHECK(part.x - part.z < sunset.x - sunset.z);    // less of its hue
+}
+
+void TestLampFade()
+{
+    // all of a lamp on the side toward it, half where it grazes past the side (90 degrees beyond), none straight away
+    CHECK(Near(LampBackFade(1.0f), 1.0f) && Near(LampBackFade(0.0f), 1.0f));
+    CHECK(Near(LampBackFade(-0.5f), 0.5f) && Near(LampBackFade(-1.0f), 0.0f));
 }
 
 void TestMatcap()
@@ -273,6 +281,7 @@ int main()
     TestShading();
     TestRim();
     TestLightHue();
+    TestLampFade();
     TestMatcap();
     TestOutline();
     TestConstants();

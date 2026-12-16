@@ -40,6 +40,14 @@ float3 LightHue(float3 light, float keep)
     return float3(grey, grey, grey) + (light - float3(grey, grey, grey)) * keep;
 }
 
+// How much of a lamp reaches a figure's surface at the cosine `ndl` to it: all of it on the side toward it, fading to
+// none on the side straight away from it, (min(0, N.L) + 1) as MToon fades a light it adds to the main one. Without it
+// a lamp would light every side of a figure, the far side in the shade colour.
+float LampBackFade(float ndl)
+{
+    return min(ndl, 0.0f) + 1.0f;
+}
+
 // Where the normal `n` looks up a matcap, seen from the eye along `v` (the unit direction from the surface to the eye).
 // The picture's axes are the screen's: x = v cross up is the screen's right (this world is left-handed: cross(v,
 // (0, 1, 0)) = (-v.z, 0, v.x)), y = x cross v its up. A normal facing the eye reads the middle, one to the right the
