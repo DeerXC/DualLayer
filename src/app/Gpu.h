@@ -14,6 +14,7 @@
 #include "render/ClipStates.h"
 #include "render/FootIk.h"
 #include "render/SkinClip.h"
+#include "render/CharacterFace.h"
 #include "render/SkinModel.h"
 #include "scene/Camera.h" // Vec3
 #include "scene/Town.h"
@@ -44,6 +45,9 @@ struct Gpu
     SkinModel skinFigure;       ///< the test figure as read (its joints are posed on the CPU every frame)
     int skinFigureIndex = -1;   ///< its number in Models; -1: none
     float skinFigurePlace[4] = {0, 0, 0, 0}; ///< x, y, z (metres) and yaw (radians) beside the start
+    std::string skinFace;         ///< --skin-face: the test figure's face (an expression's name); empty: none
+    CharacterFace skinFigureFace; ///< its expressions and its blink
+    float skinFigureClock = 0.0f; ///< UNITS: seconds of the game's clock at its last AnimateSkinTest
     std::string playerSkinFile; ///< --player-skin: the traveller's cooked character; empty: [player] skin of the config
     SkinModel playerSkin;       ///< that character as read
     int playerSkinIndex = -1;   ///< its number in Models; -1: neither it nor the test figure could be read (no traveller)
@@ -53,10 +57,14 @@ struct Gpu
     FootIk playerFeet;          ///< the feet set on the floor under them after the clips ([motion] ik_*)
     int playerGripJoint = -1;   ///< the joint the lantern hangs from (the right hand's grip); -1: none
     float playerGrip[3] = {0, 0, 0};    ///< model space: where the lantern's hook hangs from its right hand in that pose
+    CharacterFace playerFace;           ///< the traveller's expressions and blink (SetFace by a line's face, later)
+    std::vector<float> faceMoves;       ///< the sum of a face's moves, made again when it changes (ShowFace)
 
     /// --skin-test: the test figure sways (SwayPose) at `seconds` of the game's clock; a --skin-file character stands
     /// at rest (its own joints have no pose yet). Nothing without the flags.
     void AnimateSkinTest(float seconds);
+    /// Moves `face` of skinned model `index` on by `dt` seconds and, when it changed, sends its moves to the GPU.
+    void ShowFace(int index, const SkinModel& model, CharacterFace& face, float dt);
 
     /// What the traveller's body did this frame (scene/Player.h), for AnimatePlayerSkin.
     struct PlayerMotion

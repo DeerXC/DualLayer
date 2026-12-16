@@ -36,6 +36,7 @@
 //                        start, drawn by the skinning of render/SkinModel.h
 //          --skin-file FILE   a cooked character (tools/skin/cook.py) in the place of the test figure, standing still
 //                        at rest (no pose yet: a VRoid figure stands in its T-pose); FILE from the project root
+//          --skin-face NAME   with --skin-test: the figure shows the expression NAME ("blink", "happy", VRoid's own)
 //          --player-skin FILE   this cooked character (tools/skin/cook.py) is the traveller in place of [player] skin
 //                        of the config (build/skin/player.dls); FILE from the project root. It moves by the clips of
 //                        the .dla of the same name beside it (tools/skin/clips.py), else stands in its base pose; a
@@ -330,6 +331,10 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         {
             gpu.skinFile = argv[++i];
             gpu.skinTest = true;
+        }
+        if (std::strcmp(argv[i], "--skin-face") == 0 && i + 1 < argc)
+        {
+            gpu.skinFace = argv[++i];
         }
         if (std::strcmp(argv[i], "--player-skin") == 0 && i + 1 < argc)
         {

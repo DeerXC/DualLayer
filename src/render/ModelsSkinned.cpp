@@ -85,6 +85,32 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     }
     SetDebugName(added.vertexBuffer.Get(), name);
     SetDebugName(added.indexBuffer.Get(), name);
+    // the face's moves: a float4 a vertex, all 0 (no expression) until SetSkinnedMoves; dynamic, as it is written
+    // whenever the face changes (a blink, a new face). Every model has one, so t13 is never read unbound
+    const std::vector<float> still(model.vertices.size() * 4, 0.0f);
+    D3D11_BUFFER_DESC movesDesc{};
+    movesDesc.Usage = D3D11_USAGE_DYNAMIC;
+    movesDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    movesDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+    movesDesc.ByteWidth = static_cast<UINT>(still.size() * sizeof(float));
+    initial.pSysMem = still.data();
+    hr = m_device->CreateBuffer(&movesDesc, &initial, &added.moves);
+    if (SUCCEEDED(hr))
+    {
+        D3D11_SHADER_RESOURCE_VIEW_DESC view{};
+        view.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+        view.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
+        view.Buffer.FirstElement = 0;
+        view.Buffer.NumElements = static_cast<UINT>(model.vertices.size());
+        hr = m_device->CreateShaderResourceView(added.moves.Get(), &view, &added.movesView);
+    }
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Models", "the face buffer of the skinned model %s failed (0x%08X)", name,
+                     static_cast<unsigned>(hr));
+        return -1;
+    }
+    SetDebugName(added.moves.Get(), name);
     // its materials join the list of all materials; its parts keep their number there. An MToon material also reads
     // its toon textures (the normal map and the outline's width mask as numbers, the others as colours); one that is
     // missing or fails is a white texel, and its path is dropped so that the constants say "none" (MakeToonConstants)
@@ -143,6 +169,23 @@ void Models::SetSkinnedPose(int index, const XMFLOAT3& position, float yaw, unsi
     }
 }
 
+void Models::SetSkinnedMoves(int index, const std::vector<float>& moves)
+{
+    if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()))
+    {
+        return;
+    }
+    GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+    D3D11_BUFFER_DESC desc{};
+    model.moves->GetDesc(&desc);
+    if (moves.size() * sizeof(float) != desc.ByteWidth)
+    {
+        return;
+    }
+    model.pendingMoves = moves;
+    model.movesChanged = true;
+}
+
 bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, float outlinePerMetre)
 {
     const GpuMaterial& gpu = m_materials[index];
@@ -189,12 +232,25 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         context->VSSetConstantBuffers(7, 1, &toonBuffer);
         context->VSSetSamplers(3, 1, &sampler);
     }
-    for (const GpuSkinned& model : m_skinnedModels)
+    for (GpuSkinned& model : m_skinnedModels)
     {
         if ((model.layerMask & picture.layerBit) == 0)
         {
             continue;
         }
+        // the face as last set, once, before the first pass that draws the model
+        if (model.movesChanged)
+        {
+            D3D11_MAPPED_SUBRESOURCE moves{};
+            if (SUCCEEDED(context->Map(model.moves.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &moves)))
+            {
+                std::memcpy(moves.pData, model.pendingMoves.data(), model.pendingMoves.size() * sizeof(float));
+                context->Unmap(model.moves.Get(), 0);
+                model.movesChanged = false;
+            }
+        }
+        ID3D11ShaderResourceView* movesView = model.movesView.Get();
+        context->VSSetShaderResources(13, 1, &movesView);
         D3D11_MAPPED_SUBRESOURCE map{};
         if (FAILED(context->Map(m_jointBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
         {

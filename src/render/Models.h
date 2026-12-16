@@ -241,6 +241,10 @@ class Models
     /// joints is ignored.
     void SetSkinnedPose(int index, const DirectX::XMFLOAT3& position, float yaw, unsigned layerMask,
                         const std::vector<Affine>& skin);
+    /// The face of skinned model `index` (render/CharacterFace.h SumMoves: four floats a vertex; COPIED), drawn from
+    /// the next frame on. A list of another length than the model's vertices times 4 is ignored. Call it only when
+    /// the weights changed: each call uploads the whole list.
+    void SetSkinnedMoves(int index, const std::vector<float>& moves);
 
     /// The looks of both layers at once (the town brings its own: scene/Town.h, set by app/Gpu.cpp ApplyTownThemes).
     void SetThemes(const Theme& layerA, const Theme& layerB)
@@ -480,6 +484,10 @@ class Models
         std::vector<SkinPart> parts;
         std::vector<Affine> skin; ///< one skinning matrix a joint; identity at rest
         SkinFace face;            ///< the sphere of the face (SkinModel::face)
+        Microsoft::WRL::ComPtr<ID3D11Buffer> moves; ///< t13: the face's moves, a float4 a vertex
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> movesView;
+        std::vector<float> pendingMoves; ///< SetSkinnedMoves's sums, written to `moves` before the next draw
+        bool movesChanged = false;
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
         float yaw = 0.0f;
         unsigned layerMask = 3;

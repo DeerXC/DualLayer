@@ -1,0 +1,231 @@
+// test_face.cpp - tests of a character's face on the CPU (render/CharacterFace.h; no window, no GPU).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_face.cpp -o test_face
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only face
+// What is checked:
+//   1. the curve of a blink: open before, shut in the middle, open after, only rising while closing
+//   2. the blink by itself: none (and no change to send) in the first wait, one within the longest wait, the
+//      same blinks for the same seed; a model without "blink" never blinks
+//   3. the face by name: an unknown name refused and the face kept, "" and "neutral" clear it, a new face fades in
+//      as the old fades out, the weight held to 0 .. 1
+//   4. VRM 1.0's rules: a binary expression is 0 or 1; an expression that blocks the blink keeps the eyes open, one
+//      that blends weakens the blink by its own weight, and a block of the mouth leaves the blink whole
+//   5. the sum of moves: each vertex moved by the weights times the moves, unmoved vertices at 0, four floats a vertex
+// Returns 1 when a check fails.
+
+#include "check.h"
+#include "render/CharacterFace.h"
+
+#include <cmath>
+#include <cstdio>
+
+namespace
+{
+
+bool Near(float a, float b, float tolerance = 1.0e-5f)
+{
+    return std::fabs(a - b) <= tolerance;
+}
+
+dl::SkinExpression Expression(const char* name, std::uint32_t vertex, float dy)
+{
+    dl::SkinExpression e;
+    e.name = name;
+    dl::SkinMove move;
+    move.vertex = vertex;
+    move.delta[1] = dy;
+    e.moves.push_back(move);
+    return e;
+}
+
+/// A face of four vertices: blink moves vertex 0 down, happy vertex 1 up, aa vertex 2 down, sad vertex 0 and 1.
+dl::SkinModel Model()
+{
+    dl::SkinModel model;
+    model.vertices.resize(4);
+    model.expressions.push_back(Expression("blink", 0, -0.01f));
+    model.expressions.push_back(Expression("happy", 1, 0.002f));
+    model.expressions.push_back(Expression("aa", 2, -0.02f));
+    dl::SkinExpression sad = Expression("sad", 0, 0.001f);
+    sad.moves.push_back({1, {0.0f, 0.003f, 0.0f}});
+    model.expressions.push_back(sad);
+    return model;
+}
+
+constexpr int kBlink = 0;
+constexpr int kHappy = 1;
+constexpr int kMouth = 2; // "aa"
+constexpr int kSad = 3;
+
+void TestCurve()
+{
+    const dl::BlinkTiming t;
+    CHECK(BlinkWeight(-0.1f, t) == 0.0f && BlinkWeight(0.0f, t) == 0.0f);
+    CHECK(Near(BlinkWeight(t.closeSeconds * 0.5f, t), 0.5f));
+    CHECK(BlinkWeight(t.closeSeconds + 0.5f * t.holdSeconds, t) == 1.0f);
+    CHECK(BlinkWeight(t.closeSeconds + t.holdSeconds + t.openSeconds + 0.01f, t) == 0.0f);
+    bool rising = true;
+    for (int i = 1; i <= 60; ++i)
+    {
+        rising =
+            rising && BlinkWeight(t.closeSeconds * i / 60.0f, t) >= BlinkWeight(t.closeSeconds * (i - 1) / 60.0f, t);
+    }
+    CHECK(rising);
+}
+
+void TestBlink()
+{
+    const dl::SkinModel model = Model();
+    dl::CharacterFace face(model, 7u);
+    const float dt = 1.0f / 60.0f;
+    // never shut within the shortest wait, and nothing to send to the GPU meanwhile
+    float most = 0.0f;
+    float clock = 0.0f;
+    bool changed = false;
+    for (; clock < face.blink.leastGap - 0.05f; clock += dt)
+    {
+        changed = face.Advance(dt) || changed;
+        most = std::max(most, face.Weights()[kBlink]);
+    }
+    CHECK(most == 0.0f && !changed);
+    // shut once within the longest wait and the blink after it, open again at the end
+    float firstShut = -1.0f;
+    for (; clock < face.blink.mostGap + 1.0f; clock += dt)
+    {
+        changed = face.Advance(dt) || changed;
+        if (firstShut < 0.0f && face.Weights()[kBlink] > 0.99f)
+        {
+            firstShut = clock;
+        }
+    }
+    CHECK(firstShut > 0.0f && changed); // a blink changes the weights
+    // the same seed: the same blinks
+    dl::CharacterFace again(model, 7u);
+    float againShut = -1.0f;
+    for (float c = 0.0f; c < face.blink.mostGap + 1.0f && againShut < 0.0f; c += dt)
+    {
+        again.Advance(dt);
+        againShut = again.Weights()[kBlink] > 0.99f ? c : -1.0f;
+    }
+    CHECK(Near(againShut, firstShut, 1.0e-3f));
+    // no blink in the model: nothing moves
+    dl::SkinModel noBlink = model;
+    noBlink.expressions[kBlink].name = "wink";
+    dl::CharacterFace still(noBlink, 7u);
+    for (int i = 0; i < 600; ++i)
+    {
+        still.Advance(dt);
+    }
+    CHECK(still.Weights()[kBlink] == 0.0f);
+}
+
+void TestByName()
+{
+    const dl::SkinModel model = Model();
+    dl::CharacterFace face(model); // the first blink comes after leastGap, longer than this test's 1.45 seconds
+    CHECK(face.SetFace("happy"));
+    CHECK(face.Face() == kHappy);
+    CHECK(!face.SetFace("joyful") && face.Face() == kHappy); // not in the model: refused, the face kept
+    face.Advance(face.fadeSeconds * 0.5f);
+    CHECK(Near(face.Weights()[kHappy], 0.5f));
+    face.Advance(face.fadeSeconds);
+    CHECK(Near(face.Weights()[kHappy], 1.0f));
+    // a new face: the old one fades out as it fades in
+    CHECK(face.SetFace("sad", 0.6f));
+    face.Advance(face.fadeSeconds * 0.5f);
+    CHECK(Near(face.Weights()[kHappy], 0.5f) && Near(face.Weights()[kSad], 0.5f));
+    face.Advance(face.fadeSeconds);
+    CHECK(Near(face.Weights()[kHappy], 0.0f) && Near(face.Weights()[kSad], 0.6f));
+    // no face
+    CHECK(face.SetFace("neutral") && face.Face() == -1);
+    CHECK(face.SetFace("happy", 3.0f) && face.SetFace("") && face.Face() == -1);
+    face.Advance(1.0f);
+    CHECK(face.Weights()[kSad] == 0.0f && face.Weights()[kHappy] == 0.0f);
+}
+
+void TestRules()
+{
+    dl::SkinModel model = Model();
+    model.expressions[kHappy].binary = true;
+    model.expressions[kHappy].overrideBlink = dl::ExpressionOverride::Block;
+    model.expressions[kSad].overrideBlink = dl::ExpressionOverride::Blend;
+    model.expressions[kSad].overrideMouth = dl::ExpressionOverride::Block;
+    dl::CharacterFace face(model);
+    // the eyes shut by name, with no other face: all of the blink
+    CHECK(face.SetFace("blink"));
+    face.Advance(1.0f);
+    CHECK(face.Weights()[kBlink] == 1.0f);
+    // binary: 0.4 shows 0, 0.6 shows 1
+    CHECK(face.SetFace("happy", 0.4f));
+    face.Advance(1.0f);
+    CHECK(face.Weights()[kHappy] == 0.0f);
+    CHECK(face.SetFace("happy", 0.6f));
+    face.Advance(1.0f);
+    CHECK(face.Weights()[kHappy] == 1.0f);
+    // block: the blink held at 0 while happy shows, whatever it is doing
+    float most = 0.0f;
+    for (int i = 0; i < 60 * 8; ++i)
+    {
+        face.Advance(1.0f / 60.0f);
+        most = std::max(most, face.Weights()[kBlink]);
+    }
+    CHECK(most == 0.0f);
+    // blend: sad at 0.75 leaves a quarter of a blink, blocks the mouth and leaves happy alone
+    dl::SkinModel blended = Model();
+    blended.expressions[kSad].overrideBlink = dl::ExpressionOverride::Blend;
+    blended.expressions[kSad].overrideMouth = dl::ExpressionOverride::Block;
+    dl::CharacterFace sad(blended);
+    sad.fadeSeconds = 0.0f; // whole at once
+    float strongest = 0.0f;
+    CHECK(sad.SetFace("sad", 0.75f));
+    for (int i = 0; i < 60 * 8; ++i)
+    {
+        sad.Advance(1.0f / 60.0f);
+        strongest = std::max(strongest, sad.Weights()[kBlink]);
+    }
+    CHECK(Near(strongest, 0.25f, 1.0e-4f));
+    CHECK(Near(sad.Weights()[kSad], 0.75f));
+    // a block of the mouth only: the blink whole
+    dl::SkinModel mouthOnly = Model();
+    mouthOnly.expressions[kSad].overrideMouth = dl::ExpressionOverride::Block;
+    dl::CharacterFace quiet(mouthOnly);
+    strongest = 0.0f;
+    CHECK(quiet.SetFace("sad"));
+    for (int i = 0; i < 60 * 8; ++i)
+    {
+        quiet.Advance(1.0f / 60.0f);
+        strongest = std::max(strongest, quiet.Weights()[kBlink]);
+    }
+    CHECK(strongest == 1.0f && quiet.Weights()[kMouth] == 0.0f);
+}
+
+void TestSum()
+{
+    const dl::SkinModel model = Model();
+    std::vector<float> out;
+    dl::SumMoves(model, {0.5f, 1.0f, 0.0f, 1.0f}, out);
+    CHECK(out.size() == 16);
+    CHECK(Near(out[0 * 4 + 1], 0.5f * -0.01f + 0.001f));     // blink at half and sad
+    CHECK(Near(out[1 * 4 + 1], 0.002f + 0.003f));            // happy and sad
+    CHECK(out[2 * 4 + 1] == 0.0f && out[3 * 4 + 1] == 0.0f); // the mouth at 0, vertex 3 never moved
+    CHECK(out[0] == 0.0f && out[3] == 0.0f && out[7] == 0.0f);
+    dl::SumMoves(model, {}, out); // no weights: all at rest
+    bool rest = out.size() == 16;
+    for (float v : out)
+    {
+        rest = rest && v == 0.0f;
+    }
+    CHECK(rest);
+}
+
+} // namespace
+
+int main()
+{
+    TestCurve();
+    TestBlink();
+    TestByName();
+    TestRules();
+    TestSum();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}

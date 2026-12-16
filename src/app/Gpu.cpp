@@ -109,10 +109,23 @@ void Gpu::AnimateSkinTest(float seconds)
     models.SetSkinnedPose(skinFigureIndex,
                           DirectX::XMFLOAT3(skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]),
                           skinFigurePlace[3], 3u, skin);
+    ShowFace(skinFigureIndex, skinFigure, skinFigureFace, seconds - skinFigureClock);
+    skinFigureClock = seconds;
+}
+
+void Gpu::ShowFace(int index, const SkinModel& model, CharacterFace& face, float dt)
+{
+    // the sum is made again only when the weights changed: still most of the time, every frame of a blink or a fade
+    if (index >= 0 && face.Advance(dt))
+    {
+        SumMoves(model, face.Weights(), faceMoves);
+        models.SetSkinnedMoves(index, faceMoves);
+    }
 }
 
 void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
 {
+    ShowFace(playerSkinIndex, playerSkin, playerFace, m.dt); // the face blinks with clips and without
     if (playerSkinIndex < 0 || !playerGait.Ready())
     {
         return;
@@ -240,6 +253,13 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             skinFigurePlace[1] = town.spawn.y;
             skinFigurePlace[2] = town.spawn.z + 2.2f * forward[1] + 1.1f * right[1];
             skinFigurePlace[3] = town.spawnYaw + 3.14159265f; // the figure faces its +Z: turned round, it faces the start
+            // its face: a seed of its own, so it does not blink with the traveller; --skin-face shows one by name
+            skinFigureFace = CharacterFace(skinFigure, 2u);
+            if (!skinFace.empty() && !skinFigureFace.SetFace(skinFace))
+            {
+                DL_LOG_WARN("Gpu", "--skin-face %s: the figure has no expression of that name", skinFace.c_str());
+            }
+            skinFigureClock = 0.0f;
             AnimateSkinTest(0.0f);
             DL_LOG_INFO("Gpu", "skin test: %zu joints, %zu vertices at %.1f %.1f %.1f", skinFigure.joints.size(),
                         skinFigure.vertices.size(), skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]);
@@ -269,6 +289,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     if (skinRead)
     {
         playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
+        playerFace = CharacterFace(playerSkin, 1u);
         playerSkinPose = SkinMatrices(playerSkin, RelaxedPose(playerSkin, kArmDownRadians, kElbowBendRadians));
         // the hook hangs where the fingers close: the knuckle of the middle finger, else the wrist
         playerGripJoint = FindJoint(playerSkin, "rightMiddleProximal");
