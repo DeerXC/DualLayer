@@ -53,6 +53,14 @@ class Tights(unittest.TestCase):
         self.assertEqual(m[4, 4, 1], 0.0)
         self.assertEqual(float(np.abs(m[..., 2]).max()), 0.0)
 
+    def test_sheer_tights_are_not_thinned(self):
+        # tights painted at 0.2 everywhere (sheer, under WHERE_FULL): even, so nothing is thinned
+        bare = np.full((8, 8, 3), 0.5)
+        white = bare + 0.2 * (1.0 - bare)
+        m = tights.mask(white, bare)
+        self.assertGreater(float(m[..., 0].min()), 0.5)
+        self.assertLess(float(m[..., 1].max()), 0.01)
+
     def test_pale_skin_gives_nothing(self):
         bare = np.ones((4, 4, 3))
         self.assertEqual(float(tights.opacity(bare, bare).max()), 0.0)
