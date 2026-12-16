@@ -267,7 +267,7 @@ A material without a texture samples a white texel.
 `ModelsMaterials.cpp` draws after the objects, material by material: its raster (culling off when two-sided), its cbuffer (b4: factor, cutoff, the face's sphere) and its texture are set once, then its models are drawn.
 `PSTextured` multiplies the colour by the texture, clips a cutout texel below the cutoff, turns the normal of a back face round, and shades as `PSMain`.
 In the shadow pass an opaque material draws depth only; a cutout one runs `PSCutoutShadow`, so a leaf casts the shadow of the leaf.
-A material's `shading` (town, character, face) picks the pixel shader of the picture: town is `PSTextured`, the other two `PSCharacter` (Skinned characters).
+A skinned MToon material is lit by `PSCharacter` (Skinned characters), every other material by `PSTextured`; the shading `face` lights it with the normals of the face's sphere.
 
 ### The material test
 
@@ -293,7 +293,7 @@ Version 3 of the file also holds what the character shader, the expressions, the
 Tangents are worked out offline (Lengyel's method, made square to the normal), since derivatives on screen break along UV seams.
 An expression is stored as the moves of its vertices (its morph targets times their weights, summed), one sum per expression for the game.
 A spring joint carries the place of the next node of its chain, so the tail nodes, which no skin holds, need no joint.
-`SkinModel` reads and keeps all of it; the drawing does not use it yet, and a file of another version is refused (the log says to cook it again).
+`SkinModel` reads and keeps all of it; the drawing uses the MToon part and the tangents (The light of a character), not yet the expressions, the springs and the look-at. A file of another version is refused (the log says to cook it again).
 
 ### The pose on the CPU
 
@@ -309,22 +309,24 @@ The bone's line comes from the rest places of two joints, so neither the side no
 `ModelsSkinned.cpp` draws after the material models, in the picture and in the shadow pass.
 A model's joint palette goes into cbuffer Joints (b5: 256 `row_major float3x4`, 12 KB) and its world matrix into cbuffer Object.
 Then each part is drawn with its material through the same `BindMaterial` as the material models, so a cutout part casts the shadow of its cut.
-`VSSkinned` blends the four matrices of a `SkinnedVertex` (position, normal and UV as in `TexturedVertex`, joints `R8G8B8A8_UINT`, weights `R8G8B8A8_UNORM`; the input layout of `render/ModelsShaders.cpp` does not read the tangent yet) and hands the moved vertex to `VSTextured`.
+`VSSkinned` (`shaders/character_pass.hlsli`) blends the four matrices of a `SkinnedVertex` (position, normal, tangent and UV, joints `R8G8B8A8_UINT`, weights `R8G8B8A8_UNORM`), hands the moved vertex to `VSTextured` and turns the tangent by the blend and the world matrix.
 The palette is a constant buffer: 12 KB fit easily in 64 KB, it needs no view and is written like every other cbuffer.
 A structured buffer pays only past about 1300 joints or for many characters in one instanced draw.
 
 ### The light of a character
 
-`PSCharacter` (DESIGN 6.7) multiplies the base colour by the light of the town (`StyleShade`: sky light, the sun in the steps of `[lighting]` toon_low .. toon_middle with its shadow, the lamps), then adds the fog (`ThroughAir`) and the last grade.
-Left out, as they belong to stone: the wet look, the shine, the painted blotches, the town's rim, and the rings of a lamp's pool, which lay across the clothes as hard bands.
-Three amounts of `[lighting]` character_* fit the texture to the painted light, and the plain view (L) shows it as it is:
+`PSCharacter` (DESIGN 6.7, `shaders/character_pass.hlsli`) lights an MToon material by the formulas of VRM 1.0 (`shaders/character.hlsli`, tested as C++ by `tests/test_mtoon.cpp`).
+The cosine to the sun or the moon, moved by the shading shift, picks between the lit colour (the base colour) and the shade colour through a ramp as narrow as the toony factor makes it (`MToonShading`); the shadow map and the clouds turn a point to its shade colour.
+The sky light is added on the lit colour, made even in every direction by the GI equalization, then the lamps in their smooth fall-off (no rings on a figure), the fog (`ThroughAir`) and the last grade.
+VRoid's emission (the hair's highlight) is lit like the surface under it, so nothing glows at night away from a lamp; the matcap and the parametric rim are added times as much of the falling light as the rim mix says.
+Every light keeps only `[character] light_hue` of its hue (`face_light_hue` on the face; `LightHue`), so a figure is partly tinted by the moment and the skin stays a skin colour.
+The normal map bends the normal in the frame of the cooked tangents; the face is lit with the normals of its sphere instead, moved with the head (`FaceCentre`), so its shadow is one clean shape.
+`render/CharacterLook.h` makes cbuffer Toon (b7) from the cooked values; the textures are t8 .. t12, the normal map and the outline's mask read as numbers (not sRGB) through `TextureCache`.
 
-- the base colour pulled toward its own grey (`CharacterAlbedo`), so the light's hue shows;
-- the sky light of the shade added once more after the product with the colour (`CharacterSkyFill`), so a dark cloth in shade takes the colour of the town's shadows;
-- a terminator at least `character_terminator` wide, a soft band.
+The outline is drawn after each figure: the parts that `DrawsOutline` names are drawn again by `VSOutline`, pushed out along their normals by a width that grows with the depth, so that it stays `[character] outline_px` wide at 1080 lines near and far, times the G of VRoid's outline width texture.
+The front faces are culled, so only the back of the larger copy shows round the figure (an inverted hull); its colour (`PSOutline`) is the lit colour under it times `outline_shade`.
+The blended eyes, brows and lashes get no line, and of the face's materials only the one with VRoid's width mask, which keeps the line to the jaw.
 
-`CharacterRim` draws a band `character_rim_width` deep along the outline as strong as the sun falls on it.
-The face is lit with the normals of its sphere, moved with the head (`FaceCentre`), so its shadow is one clean shape.
 The contact shadow (`ContactShade` in `PSMain`, `character_contact_*`, the feet sent as `contact` of cbuffer Frame) darkens the ground round the feet by one amount, as the occlusion map does, so what is left is the sky's colour.
 The shadow map is too coarse to show where a shoe meets the ground.
 In first person no figure is drawn and the radius is 0.

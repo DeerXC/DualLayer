@@ -156,6 +156,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The design rebuilt as one day in three moments, entered through Sora's photos, in place of the two worlds and the lantern; `docs/DESIGN.md` rewritten in English from it, the old design kept as the tag `design-v1` (2026-12-17, DESIGN).
 - The cooker reads all that VRoid exports in VRM 1.0: the MToon part of each material, normal maps with their tangents worked out, the expressions as moves of the vertices, the spring bones with their colliders, and the look-at, in `.dls` version 3 (2026-12-17, DESIGN 6.7, `tools/skin/cook.py`).
 - The lantern and the switch deleted: the lantern, its circle of A in B, the Tab switch and its guard; the game opens in A, B stays a developer view (`--layer B`, the held switch S) until its world goes (2026-12-17, DESIGN 3.1, 12.1, `scene/Moments.h`).
+- A character is lit by VRM 1.0 MToon (shade colour, shading shift and toony, the sky made even, matcap, rim, normal map; the hair's emission lit as a highlight; the light's hue kept in part, the face's least) and outlined by the game, in place of the town's light with a rim of its own (2026-12-17, DESIGN 6.7, `shaders/character_pass.hlsli`).
 
 ## m1-models (done, 2026-11-17)
 

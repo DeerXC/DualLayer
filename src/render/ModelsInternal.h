@@ -76,8 +76,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 styleMore;  // x: far fog, y: a bright light to grey, z: wet stone, w: overcast sky
     DirectX::XMFLOAT4 sea;        // x: the waves of the sea (0 a mirror, 1 the long swell of A), yzw: unused
     DirectX::XMFLOAT4 styleToon;  // x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
-    DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun, y: the rim of a character, z: its width, w: unused
-    DirectX::XMFLOAT4 styleCharacter; // x: the colour a character's texture keeps, y: the sky in its shade, z: the least edge, w: unused
+    DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun, yzw: unused
     DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
     DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
     DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl)
@@ -186,9 +185,11 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11InputLayout> texturedLayout; // TexturedVertex
     Microsoft::WRL::ComPtr<ID3D11PixelShader> texturedPS;    // models.hlsl PSTextured
     Microsoft::WRL::ComPtr<ID3D11PixelShader> cutoutShadowPS; // models.hlsl PSCutoutShadow: the cut in the shadow pass
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> characterPS;    // models.hlsl PSCharacter: Shading::Character and Face
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> characterPS;    // models.hlsl PSCharacter: a skinned MToon material
     Microsoft::WRL::ComPtr<ID3D11VertexShader> skinnedVS;    // models.hlsl VSSkinned: the skinned models
     Microsoft::WRL::ComPtr<ID3D11InputLayout> skinnedLayout; // SkinnedVertex
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> outlineVS;    // models.hlsl (character_pass.hlsli) VSOutline
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> outlinePS;     // PSOutline: the line round a figure
 };
 
 } // namespace dl

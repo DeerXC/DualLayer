@@ -24,19 +24,20 @@ void TextureCache::Shutdown()
     m_device.Reset();
 }
 
-ID3D11ShaderResourceView* TextureCache::Get(const std::string& path)
+ID3D11ShaderResourceView* TextureCache::Get(const std::string& path, bool linear)
 {
     const std::string key = TextureKey(path);
     for (const Entry& entry : m_entries)
     {
-        if (entry.key == key)
+        if (entry.key == key && entry.linear == linear)
         {
             return entry.view.Get();
         }
     }
     Entry entry;
     entry.key = key;
-    entry.view = Load(path);
+    entry.linear = linear;
+    entry.view = Load(path, linear);
     m_entries.push_back(entry);
     return m_entries.back().view.Get();
 }
@@ -49,12 +50,12 @@ ID3D11ShaderResourceView* TextureCache::White()
         white.width = 1;
         white.height = 1;
         white.rgba = {255, 255, 255, 255};
-        m_white = Upload(white, "Textures.White");
+        m_white = Upload(white, "Textures.White", false);
     }
     return m_white.Get();
 }
 
-ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path) const
+ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path, bool linear) const
 {
     Image image;
     std::string error;
@@ -63,11 +64,11 @@ ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path) con
         DL_LOG_ERROR("Textures", "%s: %s", path.c_str(), error.c_str());
         return nullptr;
     }
-    return Upload(image, path.c_str());
+    return Upload(image, path.c_str(), linear);
 }
 
-// The picture as an sRGB texture with a full chain of mipmaps.
-ComPtr<ID3D11ShaderResourceView> TextureCache::Upload(const Image& image, const char* name) const
+// The picture as an sRGB texture (linear: a plain UNORM one) with a full chain of mipmaps.
+ComPtr<ID3D11ShaderResourceView> TextureCache::Upload(const Image& image, const char* name, bool linear) const
 {
     if (!m_device || image.Empty())
     {
@@ -78,7 +79,7 @@ ComPtr<ID3D11ShaderResourceView> TextureCache::Upload(const Image& image, const 
     desc.Height = image.height;
     desc.MipLevels = MipCount(image.width, image.height);
     desc.ArraySize = 1;
-    desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    desc.Format = linear ? DXGI_FORMAT_R8G8B8A8_UNORM : DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
     desc.SampleDesc.Count = 1;
     desc.Usage = D3D11_USAGE_DEFAULT;
     // GenerateMips draws each level from the one above it, so the texture must also be a render target

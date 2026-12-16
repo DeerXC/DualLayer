@@ -28,8 +28,8 @@ Tangents: a normal map needs the direction of the texture's u and v on the surfa
         VRoid's normal-mapped textures are not mirrored: player.vrm has 20 such vertices, all on the mouth, whose
         normal map is flat). Worked out after the mirror below, in the game's own space, so the shader's cross product
         needs no correction.
-Shading: every material is drawn with the character light of the game (PSCharacter, docs/ARCHITECTURE.md Skinned
-        characters); a material named as VRoid names the face and the eyes (a word of its name that starts with "Face"
+Shading: a material with its MToon part is drawn with the character light of the game (PSCharacter, docs/ARCHITECTURE.md
+        Skinned characters), any other as the town is; a material named as VRoid names the face and the eyes (a word of its name that starts with "Face"
         or "Eye": F00_000_00_FaceMouth_00_FACE, EyeIris, Face_00_SKIN) is the face, lit with the normals of a sphere.
         The sphere's centre is the middle of the box round the face's vertices at rest, and it moves with the joint
         that carries most of their weight (the head).

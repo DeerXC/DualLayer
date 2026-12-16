@@ -2,8 +2,8 @@
 // Slots:   b0 Frame (the camera and the light, once per frame), b1 Object (once per draw call), b2 Lamps (the point lights of the
 //          moment, once per moment); t0 and s0 the shadow map and its comparison sampler; t3, t4 and s1 the copy of the picture
 //          and of its depth that the water reflects (reflect.hlsli), bound for the water only. b4 Material, t6 and s3 (wrapped): the
-//          base colour of a model drawn with a material (VSTextured, PSTextured; render/ModelsMaterials.cpp). b5 Joints: the joint
-//          palette of a skinned model (VSSkinned; render/ModelsSkinned.cpp).
+//          base colour of a model drawn with a material (VSTextured, PSTextured; render/ModelsMaterials.cpp). b5 Joints, b7 Toon
+//          and t8 .. t12: the skinned characters (character_pass.hlsli; render/ModelsSkinned.cpp).
 // Light:   everything is worked out in LINEAR space (common.hlsli): the colours that arrive are linear, this shader returns linear colour
 //          before the grade into a float picture (it may be far over 1), alpha the moment whose grade it takes (gradeMoment.x); the last pass
 //          grades it onto the screen (shaders/post.hlsl). Do not apply a gamma curve or the grade here.
@@ -24,8 +24,9 @@
 //          by the base colour texture (sRGB, so it arrives linear) and its factor, throws away a cutout pixel below the cutoff, turns
 //          the normal of a back face round (a two-sided material: its back is lit as a front), then shades it as PSMain does.
 //          PSCutoutShadow does the same cut in the shadow pass, so a cut-out leaf casts the shadow of the leaf, not of its square.
-// Skinned: VSSkinned takes a SkinnedVertex (render/SkinModel.h), blends the matrices of its four joints from cbuffer Joints (b5) and
-//          hands the moved vertex to VSTextured; the pixel shaders are those of the materials, in the picture and in the shadow pass.
+// Skinned: character_pass.hlsli: VSSkinned takes a SkinnedVertex (render/SkinModel.h), blends the matrices of its four joints and
+//          hands the moved vertex to VSTextured; an MToon material is lit by PSCharacter (docs/DESIGN.md 6.7, character.hlsli), a
+//          plain one by PSTextured, and the game draws an outline round a figure (VSOutline, PSOutline).
 // Light:   the sun of A and the moon of B light a surface with a shadow map (t0, render/ShadowMath.h: the same shaders, VSMain and
 //          VSBatched, draw into it with the matrix of the light and no pixel shader), the lamps of the moment light it too (cbuffer
 //          Lamps: up to MAX_LAMPS point lights chosen by render/Lights.h), and the sky and the glow of the surface are added; the
@@ -44,13 +45,14 @@
 //          of the lamps, and a part ([lighting] occlusion_sun) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
 // Ground:  the terrain (knobs.x -1, scene/SceneData.h kMatGround) takes its colour from the map of the kinds of ground (t7, b6: ground.hlsli GroundAlbedo,
 //          docs/DESIGN.md 7.13), not from its vertices.
-// Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), cbuffer Object, the vertex structs, the joints,
-//          the materials and the entry points (VSMain, VSTextured, VSSkinned, VSBatched, PSSky, PSMain, PSTextured, PSCharacter,
-//          PSCutoutShadow); the parts by job are included after cbuffer Object: ground.hlsli (the kinds of ground), scenelight.hlsli
+// Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), cbuffer Object, the vertex structs,
+//          the materials and the entry points (VSMain, VSTextured, VSBatched, PSSky, PSMain, PSTextured, PSCutoutShadow;
+//          character_pass.hlsli, included after the materials, holds those of the characters); the parts by job are
+//          included after cbuffer Object: ground.hlsli (the kinds of ground), scenelight.hlsli
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the mist, the shafts, the sky on a ray, the fog, the halos) and
 //          water.hlsli (the waves, the reflections, the glints).
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
-//          src/render/ModelsInternal.h (field for field; 560, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          src/render/ModelsInternal.h (field for field; 544, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (64 bytes) and the batched input layout in Models.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
@@ -159,41 +161,6 @@ VSOut VSTextured(VSTexturedIn input)
     output.uv = float2(-1.0, -1.0);
     output.colourUv = input.uv;
     return output;
-}
-
-// ---- skinned models (render/SkinModel.h, render/ModelsSkinned.cpp)
-
-// The joint palette: the skinning matrix of every joint of the model being drawn (render/SkinModel.h SkinMatrices),
-// 256 at most (kMaxJoints). row_major float3x4: three registers a joint, each a row of the matrix written for column
-// vectors (p' = M p); the fourth row of an affine matrix is always (0, 0, 0, 1), so it is not sent. 256 x 48 bytes =
-// 12 KB, well inside the 64 KB of a constant buffer.
-cbuffer Joints : register(b5)
-{
-    row_major float3x4 jointPalette[256];
-};
-
-struct VSSkinnedIn
-{
-    float3 position : POSITION;
-    float3 normal : NORMAL;
-    float2 uv : TEXCOORD0;
-    uint4 joints : BLENDINDICES;  // R8G8B8A8_UINT: the four joints
-    float4 weights : BLENDWEIGHT; // R8G8B8A8_UNORM: their weights, summing to 1
-};
-
-// A skinned vertex: the four skinning matrices blended by the weights move it from where it was modelled to where the
-// pose has taken it, in the model's space; from there on it is a textured vertex (the world matrix, the material).
-VSOut VSSkinned(VSSkinnedIn input)
-{
-    const float3x4 skin = jointPalette[input.joints.x] * input.weights.x + jointPalette[input.joints.y] * input.weights.y +
-                          jointPalette[input.joints.z] * input.weights.z + jointPalette[input.joints.w] * input.weights.w;
-    VSTexturedIn textured;
-    textured.position = mul(skin, float4(input.position, 1.0));
-    // the turn of the blend (its 3 x 3) turns the normal; a blend of two turns is a little shorter than 1, so it is
-    // made unit again
-    textured.normal = normalize(mul((float3x3)skin, input.normal));
-    textured.uv = input.uv;
-    return VSTextured(textured);
 }
 
 VSOut VSBatched(VSBatchIn input)
@@ -355,62 +322,8 @@ float4 PSTextured(VSOut input, bool front : SV_IsFrontFace) : SV_Target
     return PSMain(input);
 }
 
-// A character (Material Shading::Character and Face, render/ModelsSkinned.cpp): the light of the town on the colour of
-// its texture: the sky light, the sun in the steps of [lighting] (ToonRampEdge) and its shadow, the lamps, the fog and
-// the grade, so that a figure stands in the same painted light as the island. Left out, as what belongs to stone: the
-// wet look of the rain, the shine, the painted blotches and the rim of the town; in its place a rim of its own
-// (CharacterRim, [lighting] character_rim). The face is lit with the normals of a sphere round it (faceSphere): a
-// modelled face has creases (the nose, the brows, the sockets) whose own normals throw the steps of the sun into
-// blotches; on a sphere the shadow is one clean shape that moves with the light and with the head.
-float4 PSCharacter(VSOut input, bool front : SV_IsFrontFace) : SV_Target
-{
-    // the normal: from the sphere for the face; else its own, turned round on a back face (a two-sided material)
-    float3 n = normalize(front ? input.worldNormal : -input.worldNormal);
-    if (faceSphere.w > 0.5)
-    {
-        n = normalize(input.worldPosition - faceSphere.xyz);
-    }
-    const float3 l = normalize(toLight);
-    const float3 v = normalize(eye - input.worldPosition);
-    const float ndl = dot(n, l);
-    const float ndv = saturate(dot(n, v));
-    // first, before anything is clipped: how fast the two cosines change from one pixel to the next (the soft edges of the
-    // steps of the sun and of the rim, as in PSMain)
-    const float ndlWidth = fwidth(saturate(ndl));
-    const float ndvWidth = fwidth(ndv);
-    const float4 base = BaseColour(input.colourUv);
-    StyleParams style = Style();
-    // the edge of a step of the sun: as in the town, but never narrower than character_terminator (a cosine), so that
-    // the terminator on a body is a soft band of a painted shade instead of a cut
-    style.toonEdge = max(ndlWidth * (styleMisc.w > 0.0 ? styleMisc.w : 1.5), styleCharacter.z);
-    const float3 albedo = CharacterAlbedo(base.rgb, styleCharacter.x);
-    const float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient;
-    const int view = (int)(gradeParams.z + 0.5);
-    float sun = 1.0;
-    if (view != 1)
-    {
-        sun = ShadowAt(input.worldPosition, n, saturate(ndl)) * CloudShade(input.worldPosition, l, time, style.cloud);
-    }
-    if (view == 3)
-    {
-        return float4(sun, sun, sun, gradeMoment.x);
-    }
-    // the lamps in their smooth fall-off, without the painted rings of a pool (rings 0): a lamp near the body would lay
-    // the edges of its rings across the clothes as hard bands
-    const LampSum lamps = LampsAt(input.worldPosition, n, v, 0.0, 1.0, 0.0);
-    // the town's light with no shine, no glow and none of the town's rim (rimScale 0) ...
-    float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, 0.0, 0.0, lamps.diffuse, lamps.specular, 0.0, style);
-    // ... the sky's own colour in the shade, whatever the colour of the garment (the same lit amount as StyleShade) ...
-    const float litAmount = ToonRampEdge(saturate(ndl), style.toon, style.toonEdge, style.toonSteps) * sun;
-    shaded += CharacterSkyFill(skyLight, litAmount, styleCharacter.y);
-    // ... and the character's rim, in the colour of the sun and not where its shadow falls
-    shaded += lightColor * (CharacterRim(ndv, ndl, styleArt.z, ndvWidth * 1.5) * styleArt.y * sun);
-    if (view == 4)
-    {
-        shaded = albedo * lamps.diffuse + lamps.specular;
-    }
-    return float4(ThroughAir(shaded, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
-}
+// The skinned characters: the joints, VSSkinned, the MToon light (PSCharacter) and the outline (VSOutline, PSOutline).
+#include "character_pass.hlsli"
 
 // The shadow pass of a cutout material: no colour, only the cut, so the map holds the shape of the leaf.
 void PSCutoutShadow(VSOut input)

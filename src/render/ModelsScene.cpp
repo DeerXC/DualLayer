@@ -225,7 +225,6 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     std::memcpy(&frame.styleMore, style.more, sizeof(style.more));
     std::memcpy(&frame.styleToon, style.toon, sizeof(style.toon));
     std::memcpy(&frame.styleArt, style.art, sizeof(style.art));
-    std::memcpy(&frame.styleCharacter, style.character, sizeof(style.character));
     // the contact shadow under the traveller's feet (6.7): its radius is 0 when no figure is drawn, so the shader skips it
     frame.contact = XMFLOAT4(m_contact.x, m_contact.y, m_contact.z, m_contact.w > 0.0f ? m_lighting.contactRadius : 0.0f);
     std::memcpy(&frame.contactShape, style.contact, sizeof(style.contact));

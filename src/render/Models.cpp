@@ -56,7 +56,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-    static_assert(sizeof(FrameConstants) == 560, "cbuffer Frame is 35 registers of 16 bytes");
+    static_assert(sizeof(FrameConstants) == 544, "cbuffer Frame is 34 registers of 16 bytes");
     cb.ByteWidth = sizeof(FrameConstants);
     HRESULT hr = m_device->CreateBuffer(&cb, nullptr, &m_frameBuffer);
     if (SUCCEEDED(hr))
@@ -181,6 +181,9 @@ void Models::Shutdown()
     m_jointBuffer.Reset();
     m_skinnedVertexShader.Reset();
     m_skinnedLayout.Reset();
+    m_toonBuffer.Reset();
+    m_outlineVertexShader.Reset();
+    m_outlinePixelShader.Reset();
     m_rippleBuffer.Reset();
     m_ripplePixelShader.Reset();
     m_rippleMaskShader.Reset();
@@ -426,6 +429,7 @@ void Models::LoadRipple(const Config& config)
 void Models::LoadLighting(const Config& config)
 {
     SetLighting(ReadLightingSettings(config));
+    m_characterLook = ReadCharacterLook(config); // [character]: the outline and the hue of the light on a figure
     m_rain = ReadRainSettings(config);
     m_bloom = ReadBloomSettings(config);
     DL_LOG_INFO("Models", "lighting: shadows %s %d (radius %.0f m), lamps %s, exposure %.2f, knee %.2f",

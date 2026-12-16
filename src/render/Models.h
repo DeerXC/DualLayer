@@ -50,6 +50,7 @@
 
 #include "core/Config.h"
 #include "render/BloomSettings.h"
+#include "render/CharacterLook.h"
 #include "render/GpuTimer.h"
 #include "render/LayerRipple.h"
 #include "render/LightingSettings.h"
@@ -395,6 +396,10 @@ class Models
     void RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow);
     bool CreateSkinResources();
     void DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& picture, bool shadow, int& counter);
+    /// cbuffer Toon and the toon textures of material `index`, a skinned MToon one (render/CharacterLook.h
+    /// MakeToonConstants); `outlinePerMetre` is the outline's width in this picture (OutlinePerMetre). False if the
+    /// cbuffer could not be written.
+    bool BindToon(ID3D11DeviceContext* context, std::size_t index, float outlinePerMetre);
     /// Both layers into the two off-screen pictures, then the circle onto the back buffer. False if the pictures cannot
     /// be made or the circle's constants cannot be written: Draw then shows the layer without a ripple.
     bool DrawRipple(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
@@ -452,6 +457,11 @@ class Models
     {
         Material material;
         ID3D11ShaderResourceView* baseColor = nullptr; // BORROWS from m_textures, which lives as long as Models
+        // a skinned MToon material (AddSkinnedModel): its MToon values and the textures t8 .. t12 of
+        // shaders/character_pass.hlsli (white where it has none). toon false: lit as the town is (PSTextured)
+        bool toon = false;
+        SkinToon toonValues;
+        std::array<ID3D11ShaderResourceView*, 5> toonTextures{}; // BORROWED as baseColor
     };
     std::vector<GpuMaterial> m_materials;
     std::vector<MaterialModel> m_materialModels;
@@ -478,6 +488,10 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_jointBuffer;                 // b5: cbuffer Joints, the joint palette
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_skinnedVertexShader;   // VSSkinned
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_skinnedLayout;          // SkinnedVertex
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_toonBuffer;                  // b7: cbuffer Toon, one material's MToon values
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_outlineVertexShader;   // VSOutline
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_outlinePixelShader;     // PSOutline
+    CharacterLook m_characterLook; // [character] of the config: the outline and the hue of the light on a figure
     /// The theme a layer is drawn with now: B as it is, A blended toward its night.
     Theme ThemeOf(int layer) const;
     int m_segments = 32;

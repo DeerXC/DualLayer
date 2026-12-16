@@ -1,0 +1,64 @@
+// character.hlsli - the maths of a character's light (docs/DESIGN.md 6.7): the formulas of VRM 1.0 MToon that the
+// pixel shader of a character uses (shaders/character_pass.hlsli), and the width of the outline the game draws round
+// a figure. Nothing here reads a resource or a constant buffer, so tests/test_mtoon.cpp runs these functions as C++
+// (through tests/hlsl_shim.h).
+//
+// MToon in one paragraph (VRMC_materials_mtoon): a surface has two colours painted in VRoid, the lit colour (the base
+// colour) and the shade colour. The cosine to the light, moved by the shading shift, picks between them through a
+// ramp whose width is set by the toony factor (1 a cut, 0 a soft gradient over the whole sphere). The sky light is
+// added on top of the lit colour, partly made the same in every direction (the GI equalization), so a figure keeps
+// its painted look instead of turning dark on the side away from the sky. A matcap (a picture of a lit sphere looked
+// up by the normal seen from the eye) and a rim (a band along the outline) are added last.
+
+// The ramp of MToon: 0 at or below a, 1 at or above b, a straight line between (a step when b == a).
+float MToonLinearStep(float a, float b, float t)
+{
+    return saturate((t - a) / max(b - a, 1.0e-4f));
+}
+
+// How much of the lit colour a point shows (0: all shade colour, 1: all lit colour). `ndl` is the cosine to the light
+// (-1 .. 1), `shift` moves the line between light and shade (+: more of the surface lit), `toony` (0 .. 1) is how
+// hard the line is: the ramp runs from -1 + toony to 1 - toony, so 0.9 makes it 0.2 wide in cosine and 1 a cut.
+float MToonShading(float ndl, float shift, float toony)
+{
+    return MToonLinearStep(-1.0f + toony, 1.0f - toony, ndl + shift);
+}
+
+// The parametric rim of MToon: (1 - N.V + lift) ^ power times its colour, so a band along the outline (where the
+// surface is seen edge-on, N.V near 0) that `lift` widens and `power` sharpens.
+float3 MToonRim(float ndv, float3 colour, float power, float lift)
+{
+    return colour * pow(saturate(1.0f - ndv + lift), max(power, 1.0e-5f));
+}
+
+// The light with only `keep` of its hue (0 .. 1): pulled toward its own grey (the luminance, Rec. 709), so its
+// brightness stays. 6.7: a figure is only partly tinted by the light of the moment (a sunset), the face least, so the
+// skin stays a natural skin colour. 1 gives the light back as it is.
+float3 LightHue(float3 light, float keep)
+{
+    const float grey = dot(light, float3(0.2126f, 0.7152f, 0.0722f));
+    return float3(grey, grey, grey) + (light - float3(grey, grey, grey)) * keep;
+}
+
+// Where the normal `n` looks up a matcap, seen from the eye along `v` (the unit direction from the surface to the eye).
+// The picture's axes are the screen's: x = v cross up is the screen's right (this world is left-handed: cross(v,
+// (0, 1, 0)) = (-v.z, 0, v.x)), y = x cross v its up. A normal facing the eye reads the middle, one to the right the
+// right edge, one upward the TOP row (a texture's v grows downward, so up is subtracted). 0.495 keeps the lookup off
+// the very edge, where a matcap's circle ends. Looking straight down (no right) reads the middle.
+float2 MatcapUv(float3 n, float3 v)
+{
+    const float3 side = float3(-v.z, 0.0f, v.x);
+    const float3 x = side / max(length(side), 1.0e-4f);
+    const float3 y = cross(x, v);
+    return float2(0.5f + dot(x, n) * 0.495f, 0.5f - dot(y, n) * 0.495f);
+}
+
+// How far (metres) the outline pushes a vertex out along its normal at `depth` metres from the eye (along the view):
+// `perMetre` metres per metre of depth (render/CharacterLook.h MakeToonConstants: the width in pixels of a picture
+// 1080 lines high, through the field of view), times `widthMask` (0 .. 1: the G of VRoid's outline width texture).
+// The perspective divides a length by the depth, so a length that grows with the depth keeps one width on the screen
+// near and far: this is the distance compensation of 6.7.
+float OutlineWidth(float depth, float perMetre, float widthMask)
+{
+    return max(depth, 0.0f) * perMetre * saturate(widthMask);
+}

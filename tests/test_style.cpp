@@ -9,7 +9,7 @@
 //   2. the sun: the hard steps (three tones, the ends, only rising, flat inside a tone, the width of an edge), the
 //      clouds (the range, the amount, the
 //      drift, the share of the sky they cover, the same value along a ray of light), the rim (none on a floor, none
-//      seen squarely, more at the edge), the rim of a character (its band, its side, its soft edge)
+//      seen squarely, more at the edge)
 //   3. a surface: the plain sum when the style is 0; the sky light from the sky's zenith (SkyLightOf); the rim of the stone is a
 //      third of the rim of the rest; the painted stone (identity at 0, a bounded change, damp darker and cooler); the
 //      haze (nothing near)
@@ -295,38 +295,6 @@ void TestSun()
     CHECK(RimTerm(0.1f, 1.0f, 0.0f) > RimTerm(0.1f, 0.0f, 0.0f) &&
           RimTerm(0.1f, 0.0f, 0.0f) > 0.0f); // more toward the light, some away
     CHECK(RimTerm(0.0f, 1.0f, 0.0f) <= 1.0f);
-
-    // the rim of a character: a band of `width` along the outline, on the side toward the light, also on what looks up
-    const float width = 0.3f;
-    CHECK(CharacterRim(1.0f, 1.0f, width, 0.0f) == 0.0f);                          // seen squarely: none
-    CHECK(CharacterRim(0.0f, 1.0f, width, 0.0f) == 1.0f);                          // at the outline, the light behind it
-    CHECK(CharacterRim(0.0f, 0.0f, width, 0.0f) == 0.0f && CharacterRim(0.0f, -0.5f, width, 0.0f) == 0.0f); // away
-    CHECK(CharacterRim(0.29f, 1.0f, width, 0.0f) == 1.0f && CharacterRim(0.31f, 1.0f, width, 0.0f) == 0.0f); // its width
-    CHECK(Near(CharacterRim(width, 1.0f, width, 0.04f), 0.5f, 1.0e-6f));           // the middle of a soft edge
-    CHECK(CharacterRim(0.1f, 0.5f, width, 0.0f) == 0.5f);                          // as strong as the light falls
-    bool falling = true;
-    for (int i = 1; i <= 100; ++i)
-    {
-        falling = falling && CharacterRim(0.01f * i, 0.8f, width, 0.05f) <= CharacterRim(0.01f * (i - 1), 0.8f, width, 0.05f);
-    }
-    CHECK(falling); // never more further in from the outline
-
-    // a character's texture toward its own grey: 1 keeps it, 0 is the grey, the grey itself never moves
-    const float3 cobalt(0.05f, 0.15f, 0.7f);
-    const float cobaltGrey = 0.2126f * 0.05f + 0.7152f * 0.15f + 0.0722f * 0.7f;
-    CHECK(Near3(CharacterAlbedo(cobalt, 1.0f), cobalt, 1.0e-6f));
-    CHECK(Near3(CharacterAlbedo(cobalt, 0.0f), float3(cobaltGrey, cobaltGrey, cobaltGrey), 1.0e-6f));
-    const float3 half = CharacterAlbedo(cobalt, 0.5f);
-    CHECK(Near(0.2126f * half.x + 0.7152f * half.y + 0.0722f * half.z, cobaltGrey, 1.0e-6f)); // the value is kept
-    CHECK(half.z < cobalt.z && half.z > cobaltGrey);
-    CHECK(Near3(CharacterAlbedo(float3(0.4f, 0.4f, 0.4f), 0.3f), float3(0.4f, 0.4f, 0.4f), 1.0e-6f));
-
-    // the sky in a character's shade: none where the sun falls whole, all of `fill` where it does not, whatever the colour
-    const float3 skyShade(0.2f, 0.18f, 0.35f);
-    CHECK(Near3(CharacterSkyFill(skyShade, 1.0f, 0.5f), float3(0, 0, 0), 0.0f));
-    CHECK(Near3(CharacterSkyFill(skyShade, 0.0f, 0.5f), skyShade * 0.5f, 1.0e-6f));
-    CHECK(Near3(CharacterSkyFill(skyShade, 0.0f, 0.0f), float3(0, 0, 0), 0.0f));
-    CHECK(Near3(CharacterSkyFill(skyShade, 0.25f, 1.0f), skyShade * 0.75f, 1.0e-6f));
 
     // the contact shadow under the feet (ContactShade): all of the strength at the feet, none past the radius, only
     // falling outward, none on a wall or a jump's height away, and stretched away from the light with its near end kept
@@ -770,8 +738,6 @@ void TestSettings()
     CHECK(plain.light[2] == 0.0f && plain.hazeTint[3] == 0.0f && plain.misc[0] == 0.0f && plain.misc[1] == 0.0f &&
           plain.misc[2] == 1.0f);
     CHECK(plain.misc[3] == 0.0f && plain.more[0] == 0.0f && plain.more[1] == 0.0f);
-    // a character in the plain view: its texture as it is, no sky fill, the town's edges and shadow
-    CHECK(plain.character[0] == 1.0f && plain.character[1] == 0.0f && plain.character[2] == 0.0f);
     dl::LightingSettings off;
     off.style = 0.0f;
     const dl::StyleConstants master0 = dl::MakeStyle(off, 1, false);

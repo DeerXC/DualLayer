@@ -1,0 +1,213 @@
+// character_pass.hlsli - the skinned characters (render/SkinModel.h, render/ModelsSkinned.cpp): the joint palette, the
+// skinned vertex, the MToon light of a figure (docs/DESIGN.md 6.7) and the outline the game draws round it. Included
+// by models.hlsl after the materials: it reads cbuffer Material (BaseColour, faceSphere), the frame, the shadow, the
+// lamps and the fog as every model does. The formulas are in character.hlsli (tested as C++ by tests/test_mtoon.cpp).
+// Slots:  b5 Joints (VS), b7 Toon (VS and PS: one material's MToon values, render/CharacterLook.h ToonConstants),
+//         t8 .. t12 its textures (t12 in the VS too), sampled with the colours' sampler s3. A missing texture is a white
+//         texel; the constants then say "none" (a matcap colour of 0, a normal scale of 0).
+// Passes: the picture draws a part with VSSkinned and PSCharacter (an MToon material) or PSTextured (a plain one); then,
+//         for the parts the game outlines, VSOutline and PSOutline with the front faces culled (an inverted hull). The
+//         shadow pass draws VSSkinned alone, or with PSCutoutShadow for a cutout material, and no outline.
+// KEEP IN SYNC: cbuffer Toon with struct ToonConstants in src/render/CharacterLook.h (96 bytes); VSSkinnedIn with
+//         struct SkinnedVertex in src/render/SkinModel.h and the skinned input layout in src/render/ModelsShaders.cpp.
+#include "character.hlsli"
+
+// The joint palette: the skinning matrix of every joint of the model being drawn (render/SkinModel.h SkinMatrices),
+// 256 at most (kMaxJoints). row_major float3x4: three registers a joint, each a row of the matrix written for column
+// vectors (p' = M p); the fourth row of an affine matrix is always (0, 0, 0, 1), so it is not sent. 256 x 48 bytes =
+// 12 KB, well inside the 64 KB of a constant buffer.
+cbuffer Joints : register(b5)
+{
+    row_major float3x4 jointPalette[256];
+};
+
+cbuffer Toon : register(b7)
+{
+    float4 toonShade;    // rgb: the shade colour (times its texture); a: the shading shift
+    float4 toonStep;     // x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: the hue kept
+    float4 toonEmissive; // rgb: the emissive colour (times its texture), lit as a highlight; a: unused
+    float4 toonMatcap;   // rgb: the matcap colour (0: none); a: the rim's lighting mix (0: as it is, 1: times the light)
+    float4 toonRim;      // rgb: the parametric rim colour; a: its Fresnel power
+    float4 toonOutline;  // x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade
+};
+
+Texture2D toonShadeTexture : register(t8);     // sRGB: times toonShade
+Texture2D toonNormalTexture : register(t9);    // linear: the normal in tangent space, +Y the texture's up
+Texture2D toonEmissiveTexture : register(t10); // sRGB: times toonEmissive (VRoid paints the hair's highlight here)
+Texture2D toonMatcapTexture : register(t11);   // sRGB: a lit sphere, looked up by MatcapUv
+Texture2D toonOutlineTexture : register(t12);  // linear: its G times the outline's width (VRoid's outline width texture)
+
+struct VSSkinnedIn
+{
+    float3 position : POSITION;
+    float3 normal : NORMAL;
+    float4 tangent : TANGENT;     // xyz: the direction of growing u; w: the side of the texture's up (the cooker's tangents)
+    float2 uv : TEXCOORD0;
+    uint4 joints : BLENDINDICES;  // R8G8B8A8_UINT: the four joints
+    float4 weights : BLENDWEIGHT; // R8G8B8A8_UNORM: their weights, summing to 1
+};
+
+// What a skinned vertex hands on: VSOut, field for field and in its order (so the pixel shaders of the materials,
+// which read VSOut, read it too: a pixel shader may read fewer of the values at the end), then the tangent.
+struct CharacterOut
+{
+    float4 position : SV_Position;
+    float3 worldPosition : TEXCOORD0;
+    float3 worldNormal : TEXCOORD1;
+    float4 tone : TEXCOORD2;
+    float4 knobs : TEXCOORD3;
+    float2 uv : TEXCOORD4;
+    float2 colourUv : TEXCOORD5;
+    float4 worldTangent : TEXCOORD6; // xyz: the direction of growing u in the world; w: the side of the texture's up
+};
+
+// A skinned vertex: the four skinning matrices blended by the weights move it from where it was modelled to where the
+// pose has taken it, in the model's space; from there on it is a textured vertex (the world matrix, the material).
+CharacterOut VSSkinned(VSSkinnedIn input)
+{
+    const float3x4 skin = jointPalette[input.joints.x] * input.weights.x + jointPalette[input.joints.y] * input.weights.y +
+                          jointPalette[input.joints.z] * input.weights.z + jointPalette[input.joints.w] * input.weights.w;
+    VSTexturedIn textured;
+    textured.position = mul(skin, float4(input.position, 1.0));
+    // the turn of the blend (its 3 x 3) turns the normal; a blend of two turns is a little shorter than 1, so it is
+    // made unit again
+    textured.normal = normalize(mul((float3x3)skin, input.normal));
+    textured.uv = input.uv;
+    const VSOut o = VSTextured(textured);
+    CharacterOut output;
+    output.position = o.position;
+    output.worldPosition = o.worldPosition;
+    output.worldNormal = o.worldNormal;
+    output.tone = o.tone;
+    output.knobs = o.knobs;
+    output.uv = o.uv;
+    output.colourUv = o.colourUv;
+    // the tangent lies in the surface, so it turns as a direction does: by the blend, then by the world matrix (a
+    // figure's world is a turn and a place, which the normal's matrix would only repeat)
+    const float3 tangent = mul((float3x3)skin, input.tangent.xyz);
+    output.worldTangent = float4(normalize(mul(tangent, (float3x3)world)), input.tangent.w);
+    return output;
+}
+
+// The outline (6.7): the vertex pushed out along its normal by OutlineWidth, a constant width in pixels at any distance
+// (toonOutline.y), times the G of VRoid's outline width texture; drawn with the front faces culled, only the back of
+// this larger copy shows, as a line round the figure where the figure does not cover it.
+CharacterOut VSOutline(VSSkinnedIn input)
+{
+    CharacterOut output = VSSkinned(input);
+    const float mask = toonOutlineTexture.SampleLevel(colourSampler, input.uv, 0).g;
+    // the w of a point in the clip space of a perspective is its depth along the view
+    const float width = OutlineWidth(output.position.w, toonOutline.y, mask);
+    output.worldPosition += normalize(output.worldNormal) * width;
+    output.position = mul(float4(output.worldPosition, 1.0), viewProjection);
+    return output;
+}
+
+// The normal a character is lit with: the face's sphere for the face (Shading::Face, render/SkinModel.h SkinFace: a
+// modelled face has creases whose own normals would throw the line between light and shade into blotches), else its
+// own, turned round on a back face (a two-sided material), bent by the normal map when it has one. The tangent frame:
+// the tangent made square to the normal again (the interpolation between the corners bends them apart), the bitangent
+// cross(n, t) * w toward the texture's up, as the cooker chose w; the map's x goes along t, y along b, z along n.
+float3 CharacterNormal(CharacterOut input, bool front)
+{
+    if (faceSphere.w > 0.5)
+    {
+        return normalize(input.worldPosition - faceSphere.xyz);
+    }
+    const float3 surface = normalize(input.worldNormal);
+    float3 n = front ? surface : -surface;
+    if (toonStep.z > 0.0)
+    {
+        const float3 t = normalize(input.worldTangent.xyz - surface * dot(surface, input.worldTangent.xyz));
+        const float3 b = cross(surface, t) * input.worldTangent.w;
+        float3 m = toonNormalTexture.Sample(colourSampler, input.colourUv).xyz * 2.0 - 1.0;
+        m.xy *= toonStep.z;
+        n = normalize(t * m.x + b * m.y + n * m.z);
+    }
+    return n;
+}
+
+// The light that reaches a point of a figure, each part with only toonStep.w of its hue (LightHue: 6.7, a figure is
+// partly tinted by the moment, the face least).
+struct CharacterLighting
+{
+    float shading;   // 0 .. 1: the lit colour's share (MToonShading), times what the shadow and the clouds leave of the sun
+    float sun;       // what the shadow and the clouds leave of the sun (the debug view 3)
+    float3 light;    // the colour of the sun or the moon
+    float3 sky;      // the sky's light (MToon's GI), made even in every direction by the GI equalization
+    float3 lamps;    // the lamps, in their smooth fall-off (no painted rings on a figure)
+    float3 lampShine; // their highlight (the debug view 4 only)
+};
+
+CharacterLighting CharacterLightingAt(float3 p, float3 n, float3 v, StyleParams style)
+{
+    CharacterLighting light;
+    const float3 l = normalize(toLight);
+    const float ndl = dot(n, l);
+    light.sun = 1.0;
+    if ((int)(gradeParams.z + 0.5) != 1) // the debug view 1 has no shadow
+    {
+        light.sun = ShadowAt(p, n, saturate(ndl)) * CloudShade(p, l, time, style.cloud);
+    }
+    // MToon: the ramp between shade and light; a shadow turns the point to its shade colour, as MToon's attenuation does
+    light.shading = MToonShading(ndl, toonShade.w, toonStep.x) * light.sun;
+    light.light = LightHue(lightColor, toonStep.w);
+    const float3 facing = lerp(skyDown, skyUp, n.y * 0.5 + 0.5); // what the sky gives a surface facing this way
+    const float3 even = (skyDown + skyUp) * 0.5;                 // the same in every direction
+    light.sky = LightHue(lerp(facing, even, toonStep.y) * ambient, toonStep.w);
+    const LampSum lamps = LampsAt(p, n, v, 0.0, 1.0, 0.0);
+    light.lamps = LightHue(lamps.diffuse, toonStep.w);
+    light.lampShine = lamps.specular;
+    return light;
+}
+
+// MToon's colour without its extras: the shade and the lit colour mixed by the ramp, in the light of the sun or the
+// moon, and the lit colour in the light of the sky and of the lamps.
+float3 CharacterDiffuse(CharacterLighting light, float3 base, float3 shade)
+{
+    return lerp(shade, base, light.shading) * light.light + base * (light.sky + light.lamps);
+}
+
+float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
+{
+    const float4 base = BaseColour(input.colourUv);
+    const float3 n = CharacterNormal(input, front);
+    const float3 v = normalize(eye - input.worldPosition);
+    const StyleParams style = Style();
+    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, v, style);
+    const int view = (int)(gradeParams.z + 0.5);
+    if (view == 3)
+    {
+        return float4(light.sun, light.sun, light.sun, gradeMoment.x);
+    }
+    const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
+    float3 shaded = CharacterDiffuse(light, base.rgb, shade);
+    // VRoid paints the hair's highlight as emission; in the game it is a highlight, lit by what lights the surface
+    // under it (6.7): bright in the sun, gone in a shadow and at night away from a lamp
+    const float3 emissive = toonEmissive.rgb * toonEmissiveTexture.Sample(colourSampler, input.colourUv).rgb;
+    shaded += emissive * (light.light * light.shading + light.lamps);
+    // MToon's rim: the matcap and the parametric rim, times as much of the light falling there as the mix says
+    const float3 falling = light.light * light.shading + light.sky + light.lamps;
+    const float3 rim = toonMatcap.rgb * toonMatcapTexture.Sample(colourSampler, MatcapUv(n, v)).rgb +
+                       MToonRim(saturate(dot(n, v)), toonRim.rgb, toonRim.a, toonOutline.x);
+    shaded += rim * lerp(float3(1.0, 1.0, 1.0), falling, toonMatcap.a);
+    if (view == 4)
+    {
+        shaded = base.rgb * light.lamps + light.lampShine;
+    }
+    return float4(ThroughAir(shaded, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
+}
+
+// The outline's colour (6.7): the colour of the figure under it, toonOutline.z as bright, so it follows the light and
+// the moment (a dark line in the sun, a darker one at night); a cutout material cuts its line where it cuts itself.
+float4 PSOutline(CharacterOut input) : SV_Target
+{
+    const float4 base = BaseColour(input.colourUv);
+    const float3 n = normalize(input.worldNormal);
+    const float3 v = normalize(eye - input.worldPosition);
+    const StyleParams style = Style();
+    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, v, style);
+    const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
+    const float3 ink = CharacterDiffuse(light, base.rgb, shade) * toonOutline.z;
+    return float4(ThroughAir(ink, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
+}

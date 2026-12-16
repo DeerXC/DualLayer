@@ -78,6 +78,8 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSCharacter", out.characterPS);
     ComPtr<ID3DBlob> skinnedBlob;
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSSkinned", out.skinnedVS, &skinnedBlob);
+    ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSOutline", out.outlineVS); // its input is VSSkinned's
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSOutline", out.outlinePS);
 
     // a vertex is MeshVertex: a position (12 bytes), then a normal (12 bytes)
     const D3D11_INPUT_ELEMENT_DESC layout[] = {
@@ -102,12 +104,15 @@ bool Models::BuildShaders(ShaderSet& out) const
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(TexturedVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(TexturedVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
-    // a skinned vertex is SkinnedVertex: TexturedVertex, then four joints (bytes, read as whole numbers) and their four
-    // weights (bytes, read as 0 .. 1: UNORM divides by 255, and the cooker makes them sum to 255)
+    // a skinned vertex is SkinnedVertex: a position and a normal, a tangent (xyz and the side of the texture's up), the
+    // place in the texture, then four joints (bytes, read as whole numbers) and their four weights (bytes, read as 0 ..
+    // 1: UNORM divides by 255, and the cooker makes them sum to 255)
     const D3D11_INPUT_ELEMENT_DESC skinnedLayout[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(SkinnedVertex, position), D3D11_INPUT_PER_VERTEX_DATA,
          0},
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(SkinnedVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TANGENT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(SkinnedVertex, tangent), D3D11_INPUT_PER_VERTEX_DATA,
+         0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(SkinnedVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"BLENDINDICES", 0, DXGI_FORMAT_R8G8B8A8_UINT, 0, offsetof(SkinnedVertex, joints), D3D11_INPUT_PER_VERTEX_DATA,
          0},
@@ -169,6 +174,8 @@ void Models::UseShaders(ShaderSet& set)
     m_characterPixelShader = std::move(set.characterPS);
     m_skinnedVertexShader = std::move(set.skinnedVS);
     m_skinnedLayout = std::move(set.skinnedLayout);
+    m_outlineVertexShader = std::move(set.outlineVS);
+    m_outlinePixelShader = std::move(set.outlinePS);
     SetDebugName(m_vertexShader.Get(), "Models.VS");
     SetDebugName(m_pixelShader.Get(), "Models.PS");
     SetDebugName(m_inputLayout.Get(), "Models.InputLayout");
@@ -192,6 +199,8 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_characterPixelShader.Get(), "Models.Character.PS");
     SetDebugName(m_skinnedVertexShader.Get(), "Models.Skinned.VS");
     SetDebugName(m_skinnedLayout.Get(), "Models.Skinned.InputLayout");
+    SetDebugName(m_outlineVertexShader.Get(), "Models.Outline.VS");
+    SetDebugName(m_outlinePixelShader.Get(), "Models.Outline.PS");
 }
 
 bool Models::ReloadShaders()
