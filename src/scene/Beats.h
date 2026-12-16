@@ -34,6 +34,7 @@
 #include "scene/Talk.h"
 #include "scene/Tsv.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdlib>
 #include <string>
@@ -448,7 +449,8 @@ class BeatRun
 
     /// One frame of `seconds`, the player in `places`, `keys` pressed in it: every step whose wait holds now is added
     /// to `out`, in order. A step that waits for nothing follows the one before in the same frame; a step that waits
-    /// for time counts from the moment the one before was done, so a row of waits adds up to its sum.
+    /// for time counts from the moment the one before was done, so a row of waits adds up to its sum. A key press
+    /// answers one wait: two waits for the same key in a row take two presses.
     void Advance(float seconds, const std::vector<std::string>& places, const std::vector<std::string>& keys,
                  std::vector<const Step*>& out)
     {
@@ -457,6 +459,7 @@ class BeatRun
             return;
         }
         m_clock += seconds;
+        std::vector<std::string> unused = keys; // the presses of this frame no wait has taken yet
         while (Playing())
         {
             const Step& step = m_sequence->steps[m_next];
@@ -468,13 +471,23 @@ class BeatRun
                 }
                 m_clock -= step.seconds; // done at its own moment, which lies this much before the frame's end
             }
-            else if (step.wait == Wait::Place || step.wait == Wait::Key)
+            else if (step.wait == Wait::Place)
             {
-                if (!Has(step.wait == Wait::Place ? places : keys, step.waitName))
+                if (!Has(places, step.waitName))
                 {
                     return;
                 }
                 m_clock = 0.0f; // done at the frame's end
+            }
+            else if (step.wait == Wait::Key)
+            {
+                const auto press = std::find(unused.begin(), unused.end(), step.waitName);
+                if (press == unused.end())
+                {
+                    return;
+                }
+                unused.erase(press);
+                m_clock = 0.0f;
             }
             out.push_back(&step);
             ++m_next;

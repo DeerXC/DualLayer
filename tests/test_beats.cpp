@@ -9,7 +9,8 @@
 //      the columns an act does not take, a speaker who is no one, a face, a key) refused with its line, nothing kept
 //   2. the run: steps that wait for nothing follow in the same frame; waits for time add up to their sum over frames;
 //      a place or a key only while given; nothing before a start or after the end; a skip keeps what stays and the
-//      last fade (a skip on black ends shown); a fade's seconds apart from the wait before it
+//      last fade (a skip on black ends shown); a fade's seconds apart from the wait before it; a key press answers
+//      one wait
 //   3. the real file: the opening and the ending, their beats in the order of DESIGN 5.1 and 5.4; played through, every
 //      step comes once in order; no place is waited for while the player is stopped; the opening leaves the player
 //      walking and the ending leaves them still; every character of the lines has a glyph (tools/font/bake.py)
@@ -185,6 +186,14 @@ void TestRun()
     run.Skip(got);
     CHECK(got.size() == 3 && got[0]->act == Act::Props && got[1]->act == Act::FadeIn && got[1]->fade == 2.0f &&
           got[2]->act == Act::Free && !run.Playing());
+    // two waits for one key: one press answers one, the next press the other
+    Beats twice;
+    CHECK(twice.Parse(Row("t", "0", "key:use", "sound", "a") + Row("t", "0", "key:use", "sound", "b"), people, error));
+    run.Start(*twice.Find("t"));
+    got = Frame(run, 0.1f, {}, {"use"});
+    CHECK(got.size() == 1 && got[0]->arg == "a" && run.Playing());
+    got = Frame(run, 0.1f, {}, {"use"});
+    CHECK(got.size() == 1 && got[0]->arg == "b" && !run.Playing());
     // a fade held by a wait of time fires after the wait's seconds, whatever the fade's own
     Beats fades;
     CHECK(fades.Parse(Row("f", "0", "time:1.5", "fade_in", "0.5"), people, error));
