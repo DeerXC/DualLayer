@@ -333,7 +333,7 @@ A step is held to 1/30 s, and a jump of more than 2 m in one frame sets the tail
 The cosine to the sun or the moon, moved by the shading shift, picks between the lit colour (the base colour) and the shade colour through a ramp as narrow as the toony factor makes it (`MToonShading`); the shadow map and the clouds turn a point to its shade colour.
 The sky light is added on the lit colour, made even in every direction by the GI equalization, then the lamps in their smooth fall-off (no rings on a figure), the fog (`ThroughAir`) and the last grade.
 VRoid's emission (the hair's highlight) is lit like the surface under it, so nothing glows at night away from a lamp; the matcap and the parametric rim are added times as much of the falling light as the rim mix says.
-Every light keeps only `[character] light_hue` of its hue (`face_light_hue` on the face; `LightHue`), so a figure is partly tinted by the moment and the skin stays a skin colour.
+Every light keeps only `[character] light_hue` of its hue (`LightHue`), the face's and the body's alike so that no seam shows at the jaw, so a figure is partly tinted by the moment and the skin stays a skin colour.
 The normal map bends the normal in the frame of the cooked tangents; the face is lit with the normals of its sphere instead, moved with the head (`FaceCentre`), so its shadow is one clean shape.
 `render/CharacterLook.h` makes cbuffer Toon (b7) from the cooked values; the textures are t8 .. t12, the normal map and the outline's mask read as numbers (not sRGB) through `TextureCache`.
 

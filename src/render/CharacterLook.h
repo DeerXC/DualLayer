@@ -20,8 +20,9 @@ struct CharacterLook
 {
     float outlinePixels = 1.75f; ///< UNITS: pixels of a picture 1080 lines high (a taller picture: as many times more)
     float outlineShade = 0.55f;  ///< 0 .. 1: the line's colour is the lit colour under it times this
-    float lightHue = 0.6f;       ///< 0 .. 1: how much of the hue of the light (sun, moon, sky, lamps) a body takes
-    float faceLightHue = 0.3f;   ///< the same for the face (Shading::Face), so the skin stays a natural colour
+    /// 0 .. 1: how much of the hue of the light (sun, moon, sky, lamps) a figure takes, the face and the body alike
+    /// (a share of its own for the face left a seam at the jaw, where the face meets the neck, which is the body's)
+    float lightHue = 0.35f;
 };
 
 inline float CharacterClamp(float v, float lo, float hi, float fallback)
@@ -29,7 +30,7 @@ inline float CharacterClamp(float v, float lo, float hi, float fallback)
     return std::isfinite(v) ? std::clamp(v, lo, hi) : fallback;
 }
 
-/// [character] outline_px, outline_shade, light_hue and face_light_hue; a missing key keeps its default, nonsense is
+/// [character] outline_px, outline_shade and light_hue; a missing key keeps its default, nonsense is
 /// pulled into its range.
 inline CharacterLook ReadCharacterLook(const Config& c)
 {
@@ -40,8 +41,6 @@ inline CharacterLook ReadCharacterLook(const Config& c)
     s.outlineShade =
         CharacterClamp(c.GetFloat("character", "outline_shade", d.outlineShade), 0.0f, 1.0f, d.outlineShade);
     s.lightHue = CharacterClamp(c.GetFloat("character", "light_hue", d.lightHue), 0.0f, 1.0f, d.lightHue);
-    s.faceLightHue =
-        CharacterClamp(c.GetFloat("character", "face_light_hue", d.faceLightHue), 0.0f, 1.0f, d.faceLightHue);
     return s;
 }
 
@@ -113,7 +112,7 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.step[1] = toon.giEqualization;
     // the face is lit with the normals of a sphere (render/SkinModel.h SkinFace): a normal map would put its creases back
     k.step[2] = (toon.normalTexture.empty() || face) ? 0.0f : toon.normalScale;
-    k.step[3] = face ? look.faceLightHue : look.lightHue;
+    k.step[3] = look.lightHue;
     k.matcap[3] = toon.rimLightingMix;
     k.rim[3] = toon.rimFresnelPower;
     k.outline[0] = toon.rimLift;

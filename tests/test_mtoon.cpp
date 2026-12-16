@@ -12,7 +12,7 @@
 //   5. the outline: as wide in pixels near and far, the width of [character] outline_px at 1080 lines, none where the
 //      mask is 0; which materials the game outlines (DrawsOutline)
 //   6. the constants of a material (MakeToonConstants): a missing matcap or normal map counts as none, the face keeps
-//      its sphere and less of the light's hue, no outline width where none is drawn
+//      its sphere and the body's share of the light's hue, no outline width where none is drawn
 //   7. the settings: the defaults, nonsense pulled in, the keys of config/default.ini; cbuffer Toon has the six float4
 //      of ToonConstants
 // Returns 1 when a check fails.
@@ -138,7 +138,6 @@ void TestConstants()
 {
     dl::CharacterLook look;
     look.lightHue = 0.7f;
-    look.faceLightHue = 0.2f;
     dl::SkinToon toon;
     toon.mtoon = true;
     toon.shadeColour[0] = 0.9f;
@@ -159,9 +158,10 @@ void TestConstants()
     toon.normalTexture = "n.png";
     k = dl::MakeToonConstants(toon, dl::Shading::Character, look, 0.003f);
     CHECK(Near(k.matcap[1], 0.6f) && Near(k.step[2], 0.8f));
-    // the face: no normal map (its sphere), less of the light's hue, and no line without a width mask
+    // the face: no normal map (its sphere), the same share of the light's hue as the body (no seam at the jaw), and
+    // no line without a width mask
     k = dl::MakeToonConstants(toon, dl::Shading::Face, look, 0.003f);
-    CHECK(Near(k.step[2], 0.0f) && Near(k.step[3], 0.2f) && Near(k.outline[1], 0.0f));
+    CHECK(Near(k.step[2], 0.0f) && Near(k.step[3], 0.7f) && Near(k.outline[1], 0.0f));
 }
 
 void TestSettings()
@@ -170,16 +170,16 @@ void TestSettings()
     const dl::CharacterLook d{};
     dl::CharacterLook s = dl::ReadCharacterLook(config); // nothing in the file: the defaults
     CHECK(Near(s.outlinePixels, d.outlinePixels) && Near(s.outlineShade, d.outlineShade) &&
-          Near(s.lightHue, d.lightHue) && Near(s.faceLightHue, d.faceLightHue));
-    config.ParseString("[character]\noutline_px = 40\noutline_shade = -1\nlight_hue = 0.25\nface_light_hue = nan\n");
+          Near(s.lightHue, d.lightHue));
+    config.ParseString("[character]\noutline_px = 40\noutline_shade = -1\nlight_hue = nan\n");
     s = dl::ReadCharacterLook(config);
-    CHECK(Near(s.outlinePixels, 8.0f) && Near(s.outlineShade, 0.0f) && Near(s.lightHue, 0.25f));
-    CHECK(Near(s.faceLightHue, d.faceLightHue)); // not a number: the default
+    CHECK(Near(s.outlinePixels, 8.0f) && Near(s.outlineShade, 0.0f));
+    CHECK(Near(s.lightHue, d.lightHue)); // not a number: the default
 
     // the keys of the config the game ships with
     dl::Config shipped;
     CHECK(shipped.LoadFile("config/default.ini").errors.empty());
-    for (const char* key : {"outline_px", "outline_shade", "light_hue", "face_light_hue"})
+    for (const char* key : {"outline_px", "outline_shade", "light_hue"})
     {
         CHECK(shipped.Has("character", key));
     }
