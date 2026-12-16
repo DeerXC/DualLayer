@@ -37,7 +37,7 @@ struct SkinnedVertex
 };
 static_assert(sizeof(SkinnedVertex) == 56, "SkinnedVertex is the cooker's 56-byte vertex (tools/skin/cook.py)");
 
-/// The joints of the palette: the size of cbuffer Joints in shaders/models.hlsl and the cooker's MAX_JOINTS. VRoid
+/// The joints of the palette: the size of cbuffer Joints in shaders/character_pass.hlsli and the cooker's MAX_JOINTS. VRoid
 /// figures have about 50 to 150; 256 keep the joint index a byte.
 constexpr int kMaxJoints = 256;
 
@@ -76,7 +76,7 @@ struct SkinPart
     std::uint32_t indexCount = 0;
 };
 
-/// The sphere whose normals light the face (shaders/models.hlsl PSCharacter): the cooker puts its centre in the middle
+/// The sphere whose normals light the face (shaders/character_pass.hlsli CharacterNormal): the cooker puts its centre in the middle
 /// of the face's vertices at rest and hangs it on the joint that carries most of their weight.
 struct SkinFace
 {
