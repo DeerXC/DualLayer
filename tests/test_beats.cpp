@@ -62,19 +62,21 @@ void TestRows()
                               Row("intro", "2", "", "shot", "quay") + Row("intro", "2", "", "sound", "bell") +
                               Row("intro", "3", "", "line", "", "", "", "a caption") +
                               Row("intro", "3", "", "prompt", "shutter") + Row("intro", "3", "", "free") +
-                              Row("outro", "1", "key:aim", "fade_in", "2");
+                              Row("outro", "1", "key:aim", "fade_in", "2") + Row("outro", "2", "time:3", "fade_in", "1");
     CHECK(b.Parse(table, people, error));
     CHECK(b.Sequences().size() == 2 && b.Find("intro") != nullptr && b.Find("nothing") == nullptr);
     const std::vector<Step>& s = b.Find("intro")->steps;
     CHECK(s.size() == 10 && s[0].act == Act::Lock && s[0].wait == Wait::None && s[0].row == 2);
-    CHECK(s[1].act == Act::FadeOut && s[1].seconds == 0.5f);
+    CHECK(s[1].act == Act::FadeOut && s[1].fade == 0.5f);
     CHECK(s[2].wait == Wait::Time && s[2].seconds == 2.0f && s[2].act == Act::Card && s[2].arg == "20:30" &&
           s[2].line == "the market" && s[2].beat == 1);
     CHECK(s[3].wait == Wait::Place && s[3].waitName == "stage" && s[3].who == "suzu" &&
           s[3].face == dl::talk::Face::Smile && s[3].line == "hello");
     CHECK(s[4].wait == Wait::Key && s[4].waitName == "use" && s[4].act == Act::Props && s[4].arg == "stage=broken");
     CHECK(s[7].act == Act::Line && s[7].who.empty() && s[8].act == Act::Prompt && s[8].arg == "shutter");
-    CHECK(b.Find("outro")->steps[0].seconds == 2.0f && b.Find("outro")->steps[0].waitName == "aim");
+    CHECK(b.Find("outro")->steps[0].fade == 2.0f && b.Find("outro")->steps[0].waitName == "aim");
+    // a fade after a wait of time: each its own seconds (the wait 3, the fade 1)
+    CHECK(b.Find("outro")->steps[1].seconds == 3.0f && b.Find("outro")->steps[1].fade == 1.0f);
     CHECK(b.Names(Act::Sound) == std::vector<std::string>{"bell"} && b.Places() == std::vector<std::string>{"stage"});
     // each fault, refused with its line (the faulty row is line 2, after a good one), nothing kept
     const std::string good = Row("intro", "0", "", "lock");
@@ -163,6 +165,13 @@ void TestRun()
     got.clear();
     run.Skip(got);
     CHECK(got.size() == 2 && got[0]->act == Act::Props && got[1]->act == Act::Free && !run.Playing());
+    // a fade held by a wait of time fires after the wait's seconds, whatever the fade's own
+    Beats fades;
+    CHECK(fades.Parse(Row("f", "0", "time:1.5", "fade_in", "0.5"), people, error));
+    run.Start(*fades.Find("f"));
+    CHECK(Frame(run, 0.5f).empty() && Frame(run, 0.5f).empty());
+    got = Frame(run, 0.5f);
+    CHECK(got.size() == 1 && got[0]->act == Act::FadeIn && got[0]->fade == 0.5f);
 }
 
 void TestData()
