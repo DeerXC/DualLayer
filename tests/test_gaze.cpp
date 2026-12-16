@@ -10,6 +10,8 @@
 //   3. the head's frame: a turned head, or a model turned in the world, with the target ahead of it: no turn
 //   4. eyes whose own axes are turned at rest (as VRoid's joints are) turn the same way
 //   5. no target, no look-at, no eyes: the pose's turns are kept
+//   6. a target behind the head: the eyes come back ahead, halfway at 105 degrees; a turn of the eye from the clip is
+//      replaced by the look-at's
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -185,6 +187,28 @@ void TestNothing()
     CHECK(!dl::CharacterGaze(blind).Ready());
 }
 
+void TestBehindAndClip()
+{
+    const dl::SkinModel model = Head(false);
+    dl::CharacterGaze gaze(model);
+    float target[3];
+    std::vector<dl::Affine> turns(model.joints.size());
+    Target(180.0f, 0.0f, target);
+    gaze.Apply(model, turns, dl::Affine{}, target);
+    CHECK(Near(EyeLooks(model, turns, 2).yaw, 0.0f) && Near(EyeLooks(model, turns, 3).yaw, 0.0f));
+    // 105 degrees right: past the map's 90 (the right eye at its full 12 outward), and halfway back
+    turns.assign(model.joints.size(), dl::Affine{});
+    Target(105.0f, 0.0f, target);
+    gaze.Apply(model, turns, dl::Affine{}, target);
+    CHECK(Near(EyeLooks(model, turns, 3).yaw, 6.0f, 0.01f));
+    // the clip turned the right eye 20 degrees left; the look-at, ahead, sets it ahead
+    turns.assign(model.joints.size(), dl::Affine{});
+    turns[3] = TurnY(-20.0f);
+    Target(0.0f, 0.0f, target);
+    gaze.Apply(model, turns, dl::Affine{}, target);
+    CHECK(Near(EyeLooks(model, turns, 3).yaw, 0.0f));
+}
+
 } // namespace
 
 int main()
@@ -194,6 +218,7 @@ int main()
     TestTurns(true);
     TestHeadFrame();
     TestNothing();
+    TestBehindAndClip();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
