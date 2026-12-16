@@ -56,6 +56,9 @@ class Tights(unittest.TestCase):
     def test_pale_skin_gives_nothing(self):
         bare = np.ones((4, 4, 3))
         self.assertEqual(float(tights.opacity(bare, bare).max()), 0.0)
+        # skin all but white: whitened by 0.002 it would read as tights of 1; too little room to tell, so none
+        almost = np.full((4, 4, 3), 0.998)
+        self.assertEqual(float(tights.opacity(np.ones((4, 4, 3)), almost).max()), 0.0)
 
     def test_refused(self):
         white, bare, _ = pair()
