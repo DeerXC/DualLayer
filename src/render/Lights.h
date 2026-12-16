@@ -1,5 +1,5 @@
-// Lights.h - the point lights of the town (the street lamps) and the choice of the ones
-// a frame sends to the GPU.
+// Lights.h - the point lights of the town (the street lamps, the torch at the traveller's hand) and the choice of the
+// ones a frame sends to the GPU.
 // Why:       the shader lights every pixel with the sun or moon of the moment and with at most kMaxLamps point lights
 //            (a loop over a constant buffer, no light culling pass). A town has far more lamps than that, so every
 //            frame the nearest and strongest ones of the moment on the screen are chosen here (SelectLamps) and the
@@ -73,45 +73,51 @@ inline float LampFlicker(float amount, float phase, float seconds)
                 0.2f * std::sin(seconds * 23.9f + phase * 2.3f + 0.7f));
 }
 
-/// Chooses at most kMaxLamps of the lamps of the town that shine in the moment `layer` (0 = A, 1 = B), by how much each
-/// lights the surroundings of the camera at `eye`; their colour is multiplied by the fade, the flicker and `scale`. A
-/// scale of 0 or less turns them all off.
-inline void SelectLamps(const std::vector<PointLight>& lamps, int layer, const float eye[3], float scale, float seconds,
-                        LampBatch& out)
+/// Chooses at most kMaxLamps lamps of the moment `layer` (0 = A, 1 = B) from the fixed lamps of the town and the moving
+/// ones (the torch), by how much each lights the surroundings of the camera at `eye`; their colour is multiplied by the
+/// fade, the flicker and `fixedScale` / `movingScale`. A scale of 0 or less turns that group off.
+inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<PointLight>& moving, int layer,
+                        const float eye[3], float fixedScale, float movingScale, float seconds, LampBatch& out)
 {
     struct Pick
     {
         float score;
         float fade;
+        float scale;
         const PointLight* light;
     };
     static thread_local std::vector<Pick> picks; // WHY kept: no allocation in the frame
     picks.clear();
     out = LampBatch{};
-    if (!(scale > 0.0f))
-    {
-        return;
-    }
     const unsigned bit = 1u << (layer == 0 ? 0 : 1);
-    for (const PointLight& l : lamps)
+    const auto take = [&](const std::vector<PointLight>& list, float scale)
     {
-        if ((l.layers & bit) == 0u || !(l.range > 0.0f))
+        if (!(scale > 0.0f))
         {
-            continue;
+            return;
         }
-        const float dx = l.pos[0] - eye[0];
-        const float dy = l.pos[1] - eye[1];
-        const float dz = l.pos[2] - eye[2];
-        const float d2 = dx * dx + dy * dy + dz * dz;
-        const float fade = LampFade(std::sqrt(d2), l.range);
-        if (!(fade > 0.0f))
+        for (const PointLight& l : list)
         {
-            continue;
+            if ((l.layers & bit) == 0u || !(l.range > 0.0f))
+            {
+                continue;
+            }
+            const float dx = l.pos[0] - eye[0];
+            const float dy = l.pos[1] - eye[1];
+            const float dz = l.pos[2] - eye[2];
+            const float d2 = dx * dx + dy * dy + dz * dz;
+            const float fade = LampFade(std::sqrt(d2), l.range);
+            if (!(fade > 0.0f))
+            {
+                continue;
+            }
+            const float strength = std::max({l.color[0], l.color[1], l.color[2]}) * scale;
+            const float score = strength * fade * l.range * l.range / (d2 + l.range * l.range);
+            picks.push_back({score, fade, scale, &l});
         }
-        const float strength = std::max({l.color[0], l.color[1], l.color[2]}) * scale;
-        const float score = strength * fade * l.range * l.range / (d2 + l.range * l.range);
-        picks.push_back({score, fade, &l});
-    }
+    };
+    take(fixed, fixedScale);
+    take(moving, movingScale);
     const std::size_t keep = std::min<std::size_t>(picks.size(), static_cast<std::size_t>(kMaxLamps));
     std::partial_sort(picks.begin(), picks.begin() + static_cast<std::ptrdiff_t>(keep), picks.end(),
                       [](const Pick& a, const Pick& b)
@@ -119,7 +125,7 @@ inline void SelectLamps(const std::vector<PointLight>& lamps, int layer, const f
     for (std::size_t i = 0; i < keep; ++i)
     {
         const Pick& p = picks[i];
-        const float k = p.fade * scale * LampFlicker(p.light->flicker, p.light->phase, seconds);
+        const float k = p.fade * p.scale * LampFlicker(p.light->flicker, p.light->phase, seconds);
         float* pos = out.pos[i];
         float* col = out.color[i];
         pos[0] = p.light->pos[0];

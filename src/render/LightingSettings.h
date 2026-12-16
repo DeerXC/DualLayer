@@ -37,6 +37,7 @@ struct LightingSettings
     bool pointLights = true;
     float lampsA = 0.75f; ///< the street lamps in A: lit at dusk, read against the shade of the low sun
     float lampsB = 1.0f;  ///< the street lamps in B: the only light but the moon
+    float torch = 0.35f;  ///< the torch at the traveller's hand (scene/Lamps.h TorchLamp) on what is near: a small pool
     // ---- the sun, the sky and the air
     float sunA = 0.7f;        ///< the light of the sun of A
     float sunB = 0.5f;        ///< the light of the moon of B
@@ -203,6 +204,7 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.shadowNormal = LightingClamp(in.shadowNormal, 0.0f, 10.0f, d.shadowNormal);
     s.lampsA = LightingClamp(in.lampsA, 0.0f, 8.0f, d.lampsA);
     s.lampsB = LightingClamp(in.lampsB, 0.0f, 8.0f, d.lampsB);
+    s.torch = LightingClamp(in.torch, 0.0f, 8.0f, d.torch);
     s.sunA = LightingClamp(in.sunA, 0.0f, 4.0f, d.sunA);
     s.sunB = LightingClamp(in.sunB, 0.0f, 4.0f, d.sunB);
     s.skyLightA = LightingClamp(in.skyLightA, 0.0f, 16.0f, d.skyLightA);
@@ -279,6 +281,7 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.pointLights = c.GetBool("lighting", "point_lights", d.pointLights);
     s.lampsA = c.GetFloat("lighting", "lamps_a", d.lampsA);
     s.lampsB = c.GetFloat("lighting", "lamps_b", d.lampsB);
+    s.torch = c.GetFloat("lighting", "torch", d.torch);
     s.sunA = c.GetFloat("lighting", "sun_a", d.sunA);
     s.sunB = c.GetFloat("lighting", "sun_b", d.sunB);
     s.skyLightA = c.GetFloat("lighting", "sky_light_a", d.skyLightA);

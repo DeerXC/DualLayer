@@ -66,7 +66,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         o.layerMask = scene::kLayerBoth;
         table[drawn++] = o;
     }
-    // the beam of H starts at a fixed place ahead of the right shoulder
+    // the hand: a fixed place ahead of the right shoulder, where the beam of H starts and the torch shines from
     const float sy = std::sin(m_avatarYaw);
     const float cy = std::cos(m_avatarYaw);
     const Vec3 feet = m_player.Feet();
@@ -121,7 +121,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerSprings.Reset();
     }
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
-    // a soft glow round every lamp near
+    // the light: the torch at the hand goes to the renderer (docs/DESIGN.md 3.7), and a soft glow is drawn round every
+    // lamp near
+    town::TorchLamp(hand, m_movingLamps);
+    m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
     if (light.halos)
     {
