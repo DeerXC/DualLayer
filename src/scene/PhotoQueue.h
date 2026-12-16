@@ -7,7 +7,8 @@
 //        now (the one lifted in the hand, the viewfinder's) goes first when it waits. A key that comes back to the
 //        drawn one ends the wait, with nothing drawn.
 // Use:   each frame (or at least on the return to the night) Update with every photo's key; then draw Next() if it is
-//        not -1, and say Drawn of it.
+//        not -1, and say Drawn of it with the key it was drawn with. A key that changed after it was taken leaves the
+//        photo waiting.
 // Plain C++, no Windows: tested without a window (tests/test_photo.cpp).
 #pragma once
 
@@ -93,18 +94,22 @@ class PhotoQueue
         return m_waiting.empty() ? -1 : m_waiting.front();
     }
 
-    /// `photo` was drawn with its key of the last Update: it waits no more. A photo that does not wait is left as
-    /// it is.
-    void Drawn(int photo)
+    /// `photo` was drawn showing the state `key`. It waits no more when that is its key of the last Update, and
+    /// goes on waiting when an Update since has changed it. A photo that does not wait is left as it is.
+    void Drawn(int photo, std::uint64_t key)
     {
         const auto at = std::find(m_waiting.begin(), m_waiting.end(), photo);
         if (at == m_waiting.end())
         {
             return;
         }
-        m_waiting.erase(at);
-        m_drawnKey[static_cast<std::size_t>(photo)] = m_key[static_cast<std::size_t>(photo)];
-        m_everDrawn[static_cast<std::size_t>(photo)] = true;
+        const std::size_t i = static_cast<std::size_t>(photo);
+        m_drawnKey[i] = key;
+        m_everDrawn[i] = true;
+        if (key == m_key[i])
+        {
+            m_waiting.erase(at);
+        }
     }
 
     bool Waiting(int photo) const
