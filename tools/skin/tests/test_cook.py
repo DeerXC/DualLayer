@@ -342,6 +342,23 @@ class Files(unittest.TestCase):
         np.testing.assert_allclose(d, [-0.1, 0, 0], atol=1e-7)
         self.assertLess(vertex, 3, "the second primitive comes first: its material is the lower")
 
+    def test_capsule_tail_defaults_to_the_joint(self):
+        def no_tail(js):        # the chest's capsule without its tail: from its offset to the joint's origin
+            for col in js["extensions"]["VRMC_springBone"]["colliders"]:
+                col["shape"].get("capsule", {}).pop("tail", None)
+        cooked, _ = cook.cook(figure_file(self.folder.name, no_tail))
+        capsule = [col for col in cooked["colliders"] if col["shape"] == cook.CAPSULE][0]
+        np.testing.assert_allclose(capsule["tail"], [0, 0, 0], atol=1e-7)
+        self.assertGreater(np.linalg.norm(capsule["offset"]), 0.1)
+
+    def test_target_without_positions_moves_nothing(self):
+        def normals_only(js):   # the nose's target keeps only normals (glTF allows it)
+            for mesh in js["meshes"]:
+                for prim in mesh["primitives"]:
+                    prim["targets"] = [{"NORMAL": t["POSITION"]} for t in prim.get("targets", [])]
+        cooked, _ = cook.cook(figure_file(self.folder.name, normals_only))
+        self.assertEqual([len(e["moves"]) for e in cooked["expressions"]], [0, 0])
+
     def test_long_expression_names_alike_once_cut(self):
         def alike(js):          # two names of 11 kana (33 bytes) with the same first 10 (30 bytes)
             found = js["extensions"]["VRMC_vrm"]["expressions"]

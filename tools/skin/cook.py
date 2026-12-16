@@ -506,6 +506,8 @@ def read_expressions(js, binary, vrm, placed, c, scale):
                 if piece["node"] != bind["node"]:
                     continue
                 target = piece["prim"].get("targets", [])[bind["index"]]
+                if "POSITION" not in target:   # glTF allows a target of normals or tangents only: it moves nothing
+                    continue
                 delta = glb.accessor(js, binary, target["POSITION"]).astype(np.float64)[piece["kept"]]
                 if "NORMAL" in target and np.abs(glb.accessor(js, binary, target["NORMAL"])).max() > MOVE_THRESHOLD:
                     print("cook: expression %s turns normals; the game keeps the normals at rest" % name)
@@ -567,7 +569,7 @@ def read_springs(js, slot, globals_, c, scale):
         shape = col["shape"]
         kind, form = (SPHERE, shape["sphere"]) if "sphere" in shape else (CAPSULE, shape["capsule"])
         offset = c[:3, :3] @ np.array(form.get("offset", (0, 0, 0)), np.float64) * scale
-        tail = c[:3, :3] @ np.array(form.get("tail", form.get("offset", (0, 0, 0))), np.float64) * scale
+        tail = c[:3, :3] @ np.array(form.get("tail", (0, 0, 0)), np.float64) * scale   # the schema's default
         colliders.append({"joint": joint_of(col["node"], "collider %d" % k), "shape": kind,
                           "offset": [float(v) for v in offset], "tail": [float(v) for v in tail],
                           "radius": float(form.get("radius", 0.0)) * scale})
