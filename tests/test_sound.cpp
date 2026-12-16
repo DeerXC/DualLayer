@@ -76,21 +76,24 @@ void TestCrossfade()
     }
     CHECK(steady);
     CHECK(Near(f.Gain(Moment::Noon), 0.7071068f, 1.0e-4f) && Near(f.Gain(Moment::Evening), 0.7071068f, 1.0e-4f));
-    // a change to the night mid-fade: no gain jumps from one frame to the next, and the night comes in full
+    // a change to the night mid-fade: three loops heard, still at a power of 1; no gain jumps from one frame to the
+    // next, and the night comes in full
     f.Show(Moment::Night);
     float before[3] = {f.Gain(Moment::Night), f.Gain(Moment::Noon), f.Gain(Moment::Evening)};
     bool smooth = true;
-    for (int i = 0; i < 40; ++i)
+    bool three = true;
+    for (int i = 0; i < 200; ++i)
     {
-        f.Advance(0.1f, 2.0f);
+        f.Advance(0.02f, 2.0f);
+        three = three && Near(Power(f), 1.0f, 1.0e-4f);
         const float now[3] = {f.Gain(Moment::Night), f.Gain(Moment::Noon), f.Gain(Moment::Evening)};
         for (int k = 0; k < 3; ++k)
         {
-            smooth = smooth && std::fabs(now[k] - before[k]) < 0.1f; // a step of 0.05 in level moves a gain < 0.08
+            smooth = smooth && std::fabs(now[k] - before[k]) < 0.05f; // a step of 0.01 in level: a gain < 0.03
             before[k] = now[k];
         }
     }
-    CHECK(smooth);
+    CHECK(smooth && three);
     CHECK(Near(f.Gain(Moment::Night), 1.0f) && Near(f.Gain(Moment::Noon), 0.0f) && Near(f.Gain(Moment::Evening), 0.0f));
     // a fade of 0 seconds: at once
     f.Show(Moment::Noon);
