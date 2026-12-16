@@ -296,6 +296,11 @@ Four weights a vertex, as bytes that sum to exactly 255.
 A figure outside 0.2 .. 3 m tall is refused (`--scale`).
 Every material is a character's; one whose name has a word starting with `Face` or `Eye` (VRoid's names) is the face.
 The file carries the face's sphere: the middle of the box round its vertices at rest and the joint that carries most of their weight.
+Version 3 of the file also holds what the character shader, the expressions, the springs and the gaze need: the MToon part of each material, normal maps, each expression, the spring chains with their colliders, and the look-at.
+Tangents are worked out offline (Lengyel's method, made square to the normal), since derivatives on screen break along UV seams.
+An expression is stored as the moves of its vertices (its morph targets times their weights, summed), one sum per expression for the game.
+A spring joint carries the place of the next node of its chain, so the tail nodes, which no skin holds, need no joint.
+`SkinModel` reads and keeps all of it; the drawing does not use it yet, and a file of another version is refused (the log says to cook it again).
 
 ### The pose on the CPU
 
