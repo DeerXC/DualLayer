@@ -155,7 +155,7 @@ inline float OutlinePerMetre(float pixels, float projectionY)
 
 /// The constants of one material: the cooked MToon values, a texture that is missing counted as none (the GPU binds a
 /// white texel in its place, so the matcap's colour and the normal map's scale go to 0 instead), the hue of the light
-/// it keeps (the face's or the body's), and the outline (0 wide when DrawsOutline says no).
+/// it keeps ([character] light_hue, one for the whole figure), and the outline (0 wide when DrawsOutline says no).
 inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, const CharacterLook& look,
                                        float outlinePerMetre)
 {

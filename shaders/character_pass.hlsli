@@ -119,8 +119,8 @@ CharacterOut VSOutline(VSSkinnedIn input)
 // own, bent by the normal map when it has one, and turned round on a back face (a two-sided material). The tangent
 // frame: the tangent made square to the normal again (the interpolation between the corners bends them apart), the
 // bitangent cross(n, t) * w toward the texture's up, as the cooker chose w; the map's x goes along t, y along b, z
-// along n. On a back face the bent normal is turned round whole: turning only n would make the frame its mirror
-// image, and the bumps would be lit as dents.
+// along n. On a back face the bent normal is turned round whole: a bump of the front is a dent seen from behind, and
+// is lit as one; turning only n would make the frame its mirror image and light the back of a bump as a bump.
 float3 CharacterNormal(CharacterOut input, bool front)
 {
     if (faceSphere.w > 0.5)
@@ -244,8 +244,9 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     }
     const float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
     float3 shaded = CharacterDiffuse(light, base.rgb, shade);
-    // VRoid paints the hair's highlight as emission; in the game it is a highlight, lit by what lights the surface
-    // under it (6.7): bright in the sun, gone in a shadow and at night away from a lamp
+    // VRoid paints the hair's highlight as emission, which MToon adds unlit, so it would glow at night. In the game it
+    // is a highlight (6.7), lit by the direct light only: the sun or the moon where the ramp says lit, and the lamps.
+    // The sky is left out, as a highlight is the shine of a direct light: bright in the sun, gone in a shadow
     const float3 emissive = toonEmissive.rgb * toonEmissiveTexture.Sample(colourSampler, input.colourUv).rgb;
     shaded += emissive * (light.light * light.shading + light.lamps);
     // MToon's rim: the matcap and the parametric rim, times as much of the light falling there as the mix says
@@ -280,16 +281,17 @@ float4 PSOutline(CharacterOut input) : SV_Target
         lit = lerp(lit, toonTights.rgb, r);
         shade = lerp(shade, toonTights.rgb * toonTightsShape.w, r);
     }
-    float3 ink = CharacterDiffuse(light, lit, shade) * toonOutline.z;
     // the debug views show the line as they show the figure: the shadow alone (3), the lamps alone (4)
     const int view = (int)(gradeParams.z + 0.5);
     if (view == 3)
     {
-        return float4(light.sun, light.sun, light.sun, gradeMoment.x) * float4(toonOutline.zzz, 1.0);
+        const float sun = light.sun * toonOutline.z;
+        return float4(sun, sun, sun, gradeMoment.x);
     }
+    float3 ink = CharacterDiffuse(light, lit, shade);
     if (view == 4)
     {
-        ink = (lit * light.lamps + shade * light.lampsOnShade) * toonOutline.z;
+        ink = lit * light.lamps + shade * light.lampsOnShade;
     }
-    return float4(ThroughAir(ink, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
+    return float4(ThroughAir(ink * toonOutline.z, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
 }

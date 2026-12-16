@@ -140,8 +140,8 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
             ID3D11ShaderResourceView* view = paths[k]->empty() ? nullptr : m_textures.Get(*paths[k], linear);
             if (view == nullptr)
             {
-                // a highlight painted on part of a surface (the hair's band) would cover all of it in white: a
-                // missing one takes its colour with it
+                // a highlight painted on part of a surface (the hair's band) would cover all of it in the highlight's
+                // colour, as a white texel stands in for the missing texture: a missing one takes its colour with it
                 if (k == kToonEmissive && !paths[k]->empty())
                 {
                     DL_LOG_WARN("Models", "%s: no highlight (%s could not be read)", name, paths[k]->c_str());
