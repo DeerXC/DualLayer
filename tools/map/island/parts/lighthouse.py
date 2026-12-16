@@ -37,7 +37,7 @@ def stair_line():
     return np.c_[x + L['stair_r'] * np.cos(th), y + L['stair_r'] * np.sin(th)], z, th
 
 
-def shell(mesh, moment):
+def shell(mesh):
     """The tower: outer wall, inner wall, the door, the newel, the red band; solid."""
     L = spec.LIGHT
     x, y = spec.LIGHTHOUSE
@@ -100,7 +100,7 @@ def stair_point(deg, turn):
     return float(p[i][0]), float(p[i][1]), float(z[i])
 
 
-def lamp_room(mesh, moment):
+def lamp_room(mesh):
     """The floor of the lamp room (a ring from the newel to the wall, with the opening over the last turn of the stair), the glass wall and its door, the gallery and its rail, the great lamp, the roof."""
     L = spec.LIGHT
     x, y = spec.LIGHTHOUSE
@@ -147,7 +147,7 @@ def lamp_room(mesh, moment):
         mesh.cyl((x, y), 2.6, 2.6, top + 2.4, top + 2.6, P['dark'], n=24, k=0.4)
     with mesh.part('roof'):
         mesh.cone((x, y), 2.0, top + 2.6, top + 4.8, P['slate'], n=24, k=0.6)       # steep enough (48 degrees) that its tip is seen from the harbour below: the test of the first frame
-    with mesh.part('iron', False):                                                                           # the great lamp: a lens on a stand on the newel, dark (A) / dark (B): the finale lights it
+    with mesh.part('iron', False):                                                                           # the great lamp: a lens on a stand on the newel, dark: the finale lights it
         mesh.cyl((x, y), 0.3, 0.25, top, top + 0.2, P['dark'], n=10)                              # the stand
         mesh.cyl((x, y), 0.9, 0.9, top + 0.2, top + 1.9, (0.74, 0.78, 0.8), n=14, k=0.2, cap=True)
         mesh.cyl((x, y), 0.35, 0.35, top + 0.2, top + 1.3, (0.9, 0.86, 0.6), n=10, k=0.2, cap=False)      # the burner inside the lens, up from its foot

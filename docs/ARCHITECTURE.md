@@ -20,7 +20,7 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 
 ```text
 WinMain > RunApp
-  once:  log, config, window, TownData::Load, Gpu::Init, TownSession (the solid of both moments, the body at the spawn)
+  once:  log, config, window, TownData::Load, Gpu::Init, TownSession (the solid of the island, the body at the spawn)
   frame: TownSession::Run
          1. pump messages; recover a lost device; F5 reloads the config and the shaders and applies the themes
             again; resize
@@ -58,9 +58,9 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `app/Script.h`, `Input.h` | the keyboard as the game reads it; the script of a played run (`--play`), whose keys take its place |
 | `app/TownRules` | the rules the session calls: what E does, the one key prompt, whether the body fits in a moment, the follow camera's numbers |
 | `app/Gpu` | every GPU object, made and lost together |
-| `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of each moment |
+| `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of the island |
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
-| `scene/Moments.h` | the solid of both moments, each with the things and the big things as they stand, and the marked grips |
+| `scene/Moments.h` | the solid of the island, shared by both moments, with the things and the big things of each as they stand, and the marked grips |
 | `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up, clamber, grip |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low on the screen because the orbit centre is lifted over it, and the lens keeps its centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
@@ -90,9 +90,10 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Camera`, `EyeFollow.h`, `TownPlayer.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls |
 | `scene/SceneData.h`, `TownEffects.h`, `MapMemory.h` | an object drawn one by one; the sea and the return ring; what the map has seen and its markers |
 
-## The two moments
+## One island
 
-Every polygon carries a moment mask, and each moment has its own static vertex buffer (`TownData::BakeLayer`) and its own collision mesh (`TownData::BuildMesh`); the mask and the batch are in [Conventions](CONVENTIONS.md), Rendering.
+The island is built once: one static vertex buffer (`TownData::Bake`), one batch of still water (`TownData::BakeWater`) and one collision mesh (`TownData::BuildMesh`), shared by both moments.
+The second moment index (B) is only a second light of the same island (its theme, fog, rain and the material colours of B) until the lighting sets come (DESIGN 12.1); the mask and the batch are in [Conventions](CONVENTIONS.md), Rendering.
 
 ### Squares of the batch
 
@@ -473,7 +474,7 @@ The art's meshes share one material for each role and colour.
 
 ### In the game
 
-The art meshes go into the static batch of their moments (no draw call of their own) with their own normals and their place in the map; every other vertex has -1 there.
+The art meshes go into the static batch (no draw call of their own) with their own normals and their place in the map; every other vertex has -1 there.
 The map is read through WIC (`render/Image.cpp`); `Models::CreateArtMap` compresses it to BC4 at load, with mips made on the CPU, sampled anisotropic (t5, s2).
 Occlusion scales the sky light and the lamps; the sun takes 35% of it (`[lighting] occlusion_sun`).
 Without a map a white 1x1 texel of `R8_UNORM` stands in.
@@ -481,7 +482,7 @@ Without a map a white 1x1 texel of `R8_UNORM` stands in.
 ### Proven unchanged
 
 The `.glb` and maps are committed and hashed into `data/town.source` ([Build](BUILD.md), Build and run, has `tools/same.py`, which proves a refactor changed no piece).
-`test_art` (Python) holds the pieces' moments, roles, normals and box; `test_town` holds colliders solid and not drawn, art drawn and not solid.
+`test_art` (Python) holds the pieces' roles, normals and box; `test_town` holds colliders solid and not drawn, art drawn and not solid.
 
 ## The map tool
 
@@ -491,9 +492,9 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 | Module | Job |
 |---|---|
 | `island/spec.py`, `land.py`, `terrain.py` | shared numbers; the numbers of the ground; the ground as one height field, made in stages (the rock, the terraces, the sea bed) |
-| `island/ways.py`, `carve.py`, `net.py` | the ways drawn by hand, cut into the ground; the net as a graph in two moments (reach, loops, dead ends) |
+| `island/ways.py`, `carve.py`, `net.py` | the ways drawn by hand, cut into the ground; the net of the walked ways as a graph (reach, loops, dead ends); a closed way is kept as data for Part B |
 | `island/lots.py`, `world.py`, `finds.py` | houses along the lanes; the island built once; the table of finds |
-| `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour, the questions (`q1.py`, `q2.py`, `church.py`, `q4.py`), ruins, roofs, props; `looks.py`: what a thing is drawn as and called on the screen |
+| `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour, the questions (`q1.py`, `q2.py`, `church.py`, `q4.py`), roofs, props; `looks.py`: what a thing is drawn as and called on the screen |
 | `island/ground.py`, `mesh.py`, `geo.py` | the ground's mesh (a restricted quadtree) and its control map of kinds; meshes of the solids; shared geometry |
 | `island/solids/`, `drawn.py`, `sense.py` | solids written once for the generator and the art; the drawn faces a prop is mounted on; the audit of sense (nothing in the air, lines held, stairs) |
 | `island/checks.py`, `sight.py` | the checks of the plan; rays over the ground and the buildings |

@@ -232,7 +232,7 @@ def summit():
     a(F('gallery view', 'view', lxx + 3.0, lyy, 'AB', 'the gallery of the lighthouse: the whole island and the sea round it (the finale is seen from here)', on='lamp_room', district=d))
     a(F('chalk map', 'clue', 5.5, 7.3, 'A', "the child's room in the keeper's cottage: a chalk map on the wall marked ひみつきち (a hideout), the bell tower drawn on it", 'Q4',
         look='chalk map', read='A CHALK MAP ON THE WALL, MARKED HIDEOUT. THE BELL TOWER IS DRAWN ON IT, AND A STAIR BESIDE IT, AND A CROSS UNDER THE STAIR.', district=d))
-    a(F('cottage table', 'story', 6.0, 9.4, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))
+    a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))   # 1 m clear of the north wall and the door's line: the way from the door to the chalk map
     a(F('cottage gulls', 'story', 6.0, 9.4, 'B', 'the roof half down: gulls nest in the rafters of the keeper\'s house', prop='nest', lift=spec.COTTAGE['wall'] + spec.TIE, district=d))   # on the second tie beam (q4.cottage)
     a(F('child lantern', 'clue', B['x'] + 0.2, B['crates'][0] - 0.6, 'A', "the child's paper lantern, gone out, at the foot of the crates (the thing `child's lantern`, parts/q4.py)", 'Q4', on='bell_cellar', district=d))
     a(F('crawl space', 'reward', B['x'] - 0.6, B['crates'][0] - 0.7, 'B', "the cellar under the bell stair, on the floor that the lantern holds: a blanket, chalk drawings, a lantern with its candle burnt out", 'Q4', on='bell_cellar',

@@ -72,16 +72,13 @@ Models::Theme Models::ThemeOf(int layer) const
     return m_themes[static_cast<std::size_t>(layer == 0 ? 0 : 1)];
 }
 
-// The baked town of one moment straight onto the GPU: sorted into squares, uploaded, and let go. Only its squares are
-// kept (the ranges and boxes the passes cull with); a lost device runs Gpu::Init again, which bakes the town again, so
-// a copy kept here would only hold the memory (it held about 90 MB for the two moments).
-bool Models::SetStaticTown(int layer, BatchMesh mesh, float cellSize)
+// The baked town straight onto the GPU: sorted into squares, uploaded, and let go. Only its squares are kept (the
+// ranges and boxes the passes cull with); a lost device runs Gpu::Init again, which bakes the town again, so a copy
+// kept here would only hold the memory.
+bool Models::SetStaticTown(BatchMesh mesh, float cellSize)
 {
-    static const char* const kNames[2][2] = {{"Models.Batch.A.VB", "Models.Batch.A.IB"},
-                                             {"Models.Batch.B.VB", "Models.Batch.B.IB"}};
-    const std::size_t l = layer == 0 ? 0 : 1;
     SortIntoCells(mesh, cellSize);
-    if (!m_device || !UploadBatch(mesh, m_batch[l], kNames[l][0], kNames[l][1]))
+    if (!m_device || !UploadBatch(mesh, m_batch, "Models.Batch.VB", "Models.Batch.IB"))
     {
         return false;
     }
@@ -91,19 +88,15 @@ bool Models::SetStaticTown(int layer, BatchMesh mesh, float cellSize)
         const double megabytes = static_cast<double>(mesh.vertices.size() * sizeof(BatchVertex) +
                                                      mesh.indices.size() * sizeof(std::uint32_t)) /
                                  (1024.0 * 1024.0);
-        DL_LOG_INFO("Models", "static batch %s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells",
-                    l == 0 ? "A" : "B", mesh.objects, mesh.indices.size() / 3, mesh.vertices.size(), megabytes,
-                    mesh.cells.size());
+        DL_LOG_INFO("Models", "static batch: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells",
+                    mesh.objects, mesh.indices.size() / 3, mesh.vertices.size(), megabytes, mesh.cells.size());
     }
     return true;
 }
 
-bool Models::SetStaticWater(int layer, const BatchMesh& mesh)
+bool Models::SetStaticWater(const BatchMesh& mesh)
 {
-    static const char* const kNames[2][2] = {{"Models.Water.A.VB", "Models.Water.A.IB"},
-                                             {"Models.Water.B.VB", "Models.Water.B.IB"}};
-    const std::size_t l = layer == 0 ? 0 : 1;
-    return m_device && UploadBatch(mesh, m_waterBatch[l], kNames[l][0], kNames[l][1]);
+    return m_device && UploadBatch(mesh, m_waterBatch, "Models.Water.VB", "Models.Water.IB");
 }
 
 void Models::SetArtMap(const Image& image)

@@ -56,7 +56,7 @@ def stair(mesh, b):
             slab(mesh, p0, p1, wd, landing_z(k) - th, landing_z(k + 1) - th, th, WOOD, tone(P['wood'], 1.05))
 
 
-def belfry(mesh, b, moment):
+def belfry(mesh, b):
     """The belfry floor (the middle, the west strip and the south strip), the parapets on the two open sides, the bell on its beam and the gold wheel at the foot of the tower."""
     x0, x1, y0, y1 = interior(b)
     L = spec.TOWER['landing']

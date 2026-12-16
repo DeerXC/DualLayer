@@ -1,7 +1,7 @@
 """Tests of the cooker of hand-made art (tools/map/town/art.py, docs/ARCHITECTURE.md, Hand-made art), from the project root:  python -m unittest discover -s tools/map/tests
 
 They read the committed art of the harbour (the pieces of art/harbour_baked, each a .glb and its occlusion map, written by tools/art/export.py) and the town it is cooked into: the
-moments and roles are known, the meshes stand along the quay row, their normals are unit and face the side the game shows as front, the large faces take
+roles are known, the meshes stand along the quay row, their normals are unit and face the side the game shows as front, the large faces take
 the occlusion map, the plan's solids of what the art replaces are colliders, never drawn, and the plan's numbers the look script copies (art/harbour/plan.py)
 are the plan's.
 """
@@ -14,10 +14,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import dlt                                   # noqa: E402
 from island import lots, mesh as M, spec, world            # noqa: E402
 from island.geo import place, seeded         # noqa: E402
-from island.parts import harbour, houses, q1         # noqa: E402
+from island.parts import harbour, houses         # noqa: E402
 from town import art, ROOT, to_game          # noqa: E402
 
 
@@ -35,12 +34,9 @@ class ArtTest(unittest.TestCase):
         cls.pieces = art.baked(ROOT / spec.ART["harbour"]["baked"])
         cls.piece = [m for _name, meshes, _ao in cls.pieces for m in meshes]
 
-    def test_counts_and_moments(self):
+    def test_counts(self):
         n = sum(len(m.indices) for m in self.piece)
-        self.assertTrue(40000 < n < 250000, n)                                    # twelve buildings, three ruins, the quay and the hut: no runaway subdivision
-        moments = {m.moment for m in self.piece}
-        self.assertTrue(moments <= {dlt.A, dlt.B, dlt.BOTH})
-        self.assertIn(dlt.A, moments)                                           # the arch and the stair are of A only
+        self.assertTrue(40000 < n < 250000, n)                                    # the buildings, the quay and the hut: no runaway subdivision
         for m in self.piece:
             self.assertEqual(len(m.positions), len(m.normals))
             self.assertEqual(len(m.positions), len(m.uvs))
@@ -150,7 +146,6 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(P.DOOR_ARCH, {k: a[k] for k in P.DOOR_ARCH})
         self.assertEqual(P.WALK_PARAPET, spec.PROCIDA["walk_parapet"])
         self.assertEqual(P.CORNER, {k: spec.CORNER[k] for k in P.CORNER})
-        self.assertEqual((P.SHED2_FALL, P.EAST_SHED_RAMP, P.RUINS), (spec.SHED2_FALL, spec.EAST_SHED_RAMP, spec.RUINS))
         arches = {a["way"]: a for a in t["arches"] if a.get("way")}
         self.assertEqual(set(P.ARCHES), set(piece["arches"]))
         for way, a in P.ARCHES.items():
@@ -161,13 +156,8 @@ class ArtTest(unittest.TestCase):
                 self.assertAlmostEqual(a[key], b[key], delta=0.002, msg=(way, key))
             self.assertTrue(np.allclose(a["eaves"], b["eaves"], atol=0.002), (way, b["eaves"]))
             self.assertEqual(a["sides"], b["sides"], way)
-            self.assertEqual(a["a_only"], not b["b"], way)
-        self.assertEqual(piece["pieces"], ("heap", "office", "gate", "hut", "loft"))
+        self.assertEqual(piece["pieces"], ("office", "gate", "hut", "loft"))
         self.assertEqual(P.LOFT, spec.LOFT)
-        rows, _posts = q1.heap_rows()
-        self.assertEqual(len(P.HEAP_ROWS), len(rows))
-        for got, r in zip(P.HEAP_ROWS, rows):
-            self.assertTrue(np.allclose(got, (r["a"], r["b"], r["y"], r["h"], r["zt"]), atol=0.002), (got, r))
         lane = spec.PROCIDA["lane_arch"]
         self.assertEqual((P.ARCH_DEPTH, P.ARCH_OVERLAP), (lane["depth"], lane["overlap"]))
         self.assertTrue(all(abs(b["zbot"] - P.ARCH_ZBOT) < 1e-6 for b in arches.values()))
@@ -198,17 +188,15 @@ class ArtTest(unittest.TestCase):
         self.assertAlmostEqual(h["eave"], b["eave"], delta=0.002, msg=tag)
         self.assertEqual(h["over"], spec.HOUSE["roof"]["over"], tag)
         m = M.Mesh()
-        rr = seeded(spec.HOUSE_SEED, "fall", place(b["c"])).random()
-        houses.house(m, b, t, "A", seeded(spec.HOUSE_SEED, "look", place(b["c"])), 0.1, rr)
+        houses.house(m, b, t, seeded(spec.HOUSE_SEED, "look", place(b["c"])))
         V, roles = m.arrays()[0].reshape(-1, 3), np.asarray(m.arrays()[5])
         roles = np.repeat(roles, 3) if len(roles) * 3 == len(V) else roles
         roof = V[roles == M.ROLE_ID["roof"]]
         ridge = roof[:, 2].max() if len(roof) else b["eave"]                    # a flat roof has no tile: its top is the eave
         self.assertAlmostEqual(h["ridge"], ridge, delta=0.01, msg=tag)
-        if "roof" in h:                                                         # the plain houses: the kind, the ridge's way, the floors, the fall in B
+        if "roof" in h:                                                         # the plain houses: the kind, the ridge's way, the floors
             self.assertEqual(h["roof"], b["roof"], tag)
             self.assertEqual(h["storeys"], b["storeys"], tag)
-            self.assertEqual(h["ruin_b"], rr < spec.HOUSE["roof"]["ruined"], tag)
             if h["roof"] in ("gable", "hip"):
                 q = roof[roof[:, 2] > ridge - 0.02][:, :2] - np.array(h["front"])
                 self.assertEqual(h["along"], bool(np.ptp(q @ along) >= np.ptp(q @ front)), tag)

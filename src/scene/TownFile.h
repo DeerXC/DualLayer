@@ -185,9 +185,10 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Polygon p;
+        std::uint8_t worlds = 0; // the moments of the file: read and held to 1 .. 3, the bake takes every polygon
         std::uint8_t kind = 0;
-        ok = r.U8(p.worlds) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 4 && p.worlds >= 1 &&
-             p.worlds <= 3 && p.count >= 3 && p.material < materials.size();
+        ok = r.U8(worlds) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 4 && worlds >= 1 &&
+             worlds <= 3 && p.count >= 3 && p.material < materials.size();
         p.kind = static_cast<Kind>(kind);
         p.first = static_cast<std::uint32_t>(vertices.size());
         for (int k = 0; ok && k < p.count; ++k)
@@ -252,14 +253,11 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         plan.nx = pnx;
         plan.nz = pnz;
         const std::size_t cells = static_cast<std::size_t>(pnx) * static_cast<std::size_t>(pnz);
-        for (int w = 0; w < 2 && ok; ++w)
+        plan.sheet.resize(cells);
+        ok = r.Bytes(plan.sheet.data(), cells);
+        for (std::size_t k = 0; ok && k < cells; ++k)
         {
-            plan.sheet[w].resize(cells);
-            ok = r.Bytes(plan.sheet[w].data(), cells);
-            for (std::size_t k = 0; ok && k < cells; ++k)
-            {
-                ok = plan.sheet[w][k] < kPlanClassCount;
-            }
+            ok = plan.sheet[k] < kPlanClassCount;
         }
     }
     ok = ok && ParseSlots(r) && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r);
@@ -355,8 +353,9 @@ bool TownData::ParseArt(R& r)
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         ArtMesh m;
+        std::uint8_t worlds = 0; // as a polygon's: read and held to 1 .. 3
         std::uint32_t nv = 0;
-        ok = r.U8(m.worlds) && r.U8(m.flags) && r.U16(m.material) && r.U32(nv) && m.worlds >= 1 && m.worlds <= 3 &&
+        ok = r.U8(worlds) && r.U8(m.flags) && r.U16(m.material) && r.U32(nv) && worlds >= 1 && worlds <= 3 &&
              (m.flags & ~(ArtMesh::kBothSides | ArtMesh::kMapped)) == 0 && m.material < materials.size() && nv >= 3 &&
              nv <= kMaxVertices && r.Left() >= static_cast<std::size_t>(nv) * 32u;
         m.vertices.resize(ok ? nv : 0u);

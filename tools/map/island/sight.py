@@ -47,8 +47,6 @@ def landmarks(t):
     return {'lighthouse': (lx, ly, spec.LIGHT_TOP + 4.0),
             'bell tower': (bx, by, spec.CHURCH_Z + 16.5),
             'harbour': [(14.0, -30.0, 0.5), (30.0, -33.0, 0.5), (0.0, -33.0, 0.5), (-14.0, -33.0, 0.5)],
-            'heap (B)': (sum((spec.HEAP['x0'], spec.HEAP['x1'])) / 2, -22.0, 3.0),
-            'wreck mast (B)': (*spec.WRECK_XY, 9.5),
             'market hall clock': (hx, hy, spec.SQUARE_Z + 10.0)}
 
 
@@ -59,7 +57,7 @@ def run(t, blds):
     out = {'first': {k: visible(top, spec.FIRST_FRAME, v) for k, v in lm.items()}, 'overlooks': {}}
     for id_, o in t['overlooks'].items():
         e = (o['xy'][0], o['xy'][1], o['z'] + 1.15)
-        out['overlooks'][id_] = (o['text'], {k: visible(top, e, v) for k, v in lm.items() if k not in ('heap (B)', 'wreck mast (B)')})
+        out['overlooks'][id_] = (o['text'], {k: visible(top, e, v) for k, v in lm.items()})
     seen = tot = 0
     for w in t['ways']:
         if w.get('underground'):

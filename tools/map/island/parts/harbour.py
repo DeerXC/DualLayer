@@ -1,4 +1,4 @@
-"""The harbour round the first question: the pier (its end gone in B), the gangway to the mole (A), the bollards, the slipway and its crane, the mole, the boats, the lamps of the quay.
+"""The harbour round the first question: the pier, the gangway to the mole, the bollards, the slipway and its crane, the mole, the boats, the lamps of the quay.
 """
 import math
 import numpy as np
@@ -8,17 +8,17 @@ from ..geo import spline
 from ..mesh import P
 from ..solids import gate
 from .blocks import bollard, emit_block, street_lamp, timber_pile, tone
-from .boats import moored, wreck
+from .boats import moored
 
 yf = T.quay_face
 
 STONE_B = tuple(np.array(P['stone']) * 0.9)
-TAR = (0.17, 0.14, 0.12)            # tarred timber: the piles of the pier, what lasts in the sea (DESIGN 10.7)
+TAR = (0.17, 0.14, 0.12)            # tarred timber: the piles of the pier
 
 
-def gangway(mesh, moment, rng):
-    """The fair's gangway from the east end of the quay to the mole (spec.GANGWAY): in A a deck of raw planks on two piles, from the coping up to the mole's top, with a
-    rope on posts each side; raw timber, so in B only two stubs in the water and the iron rings on the mole where it was lashed (DESIGN 8.0)."""
+def gangway(mesh):
+    """The fair's gangway from the east end of the quay to the mole (spec.GANGWAY): a deck of raw planks on two piles, from the coping up to the mole's top, with a
+    rope on posts each side, lashed to two iron rings on the mole."""
     g = spec.GANGWAY
     a, b = np.array(g['a']), np.array(g['b'])
     za, zb = spec.QUAY_Z + spec.QUAY_STONE['lip'], spec.MOLE_TOP
@@ -28,59 +28,47 @@ def gangway(mesh, moment, rng):
     raw = tone(P['wood'], 1.15)
     at = lambda s, o, dz=0.0: (*(a + u * s + side * o), za + (zb - za) * s / L + dz)
     mid = [at(L * f, o, -0.12) for f in (0.5,) for o in (-0.6, 0.6)]
-    if moment == 'A':
-        with mesh.part('wood'):
-            mesh.box(at(L / 2, 0.0, -0.06), (L, g['width'], 0.12), ang, raw, tilt=(-slope, 0.0))
-        with mesh.part('wood', False):
-            for k in range(1, int(L / 0.4)):                                                    # the joints of the planks
-                mesh.box(at(k * 0.4, 0.0, 0.003), (0.03, g['width'] - 0.04, 0.01), ang, tone(raw, 0.6), tilt=(-slope, 0.0))
-            for o in (-g['width'] / 2 + 0.08, g['width'] / 2 - 0.08):                           # a post at each corner and a rope between them
-                p0, p1 = at(0.15, o), at(L - 0.15, o)
-                for p in (p0, p1):
-                    mesh.tube(p, (p[0], p[1], p[2] + 1.0), 0.05, 0.045, raw, n=6)
-                mesh.tube((p0[0], p0[1], p0[2] + 0.95), (p1[0], p1[1], p1[2] + 0.95), 0.02, 0.02, (0.72, 0.62, 0.45), n=4)
-            for p in mid:
-                timber_pile(mesh, p[0], p[1], -1.5, p[2], 0.11, raw, rng)
-    else:
-        with mesh.part('wood', False):
-            for p, h in zip(mid, (0.55, 0.25)):                                                  # two stubs, rotted to the water
-                timber_pile(mesh, p[0], p[1], -1.5, spec.WATER_Z + h, 0.1, tone(P['wood'], 0.7), rng, broken=True)
+    with mesh.part('wood'):
+        mesh.box(at(L / 2, 0.0, -0.06), (L, g['width'], 0.12), ang, raw, tilt=(-slope, 0.0))
+    with mesh.part('wood', False):
+        for k in range(1, int(L / 0.4)):                                                        # the joints of the planks
+            mesh.box(at(k * 0.4, 0.0, 0.003), (0.03, g['width'] - 0.04, 0.01), ang, tone(raw, 0.6), tilt=(-slope, 0.0))
+        for o in (-g['width'] / 2 + 0.08, g['width'] / 2 - 0.08):                               # a post at each corner and a rope between them
+            p0, p1 = at(0.15, o), at(L - 0.15, o)
+            for p in (p0, p1):
+                mesh.tube(p, (p[0], p[1], p[2] + 1.0), 0.05, 0.045, raw, n=6)
+            mesh.tube((p0[0], p0[1], p0[2] + 0.95), (p1[0], p1[1], p1[2] + 0.95), 0.02, 0.02, (0.72, 0.62, 0.45), n=4)
+        for p in mid:
+            timber_pile(mesh, p[0], p[1], -1.5, p[2], 0.11, raw)
     with mesh.part('iron', False):
-        for o in (-0.5, 0.5):                                                                   # the rings on the mole it was lashed to, in both moments
+        for o in (-0.5, 0.5):                                                                   # the rings on the mole it is lashed to
             p = at(L - 0.1, o, 0.02)
             mesh.tube((p[0], p[1], p[2]), (p[0] + u[0] * 0.12, p[1] + u[1] * 0.12, p[2]), 0.06, 0.06, P['dark'], n=6)
 
 
-def pier_and_harbour(mesh, moment, skip_bollards=()):
-    """The pier (its end is gone in B), bollards, the slipway and the crane, the mole.
+def pier_and_harbour(mesh, skip_bollards=()):
+    """The pier, bollards, the slipway and the crane, the mole.
     `skip_bollards`: the x of the bollards that art draws (spec.ART)."""
     x0 = spec.PIER_X
     yface = yf(x0)
-
-    def length(part):
-        """How far the part runs from the quay in this moment: all of the pier in A; in B the lost end (spec.PIER_GAP) keeps only the parts the ledger keeps (T3)."""
-        kept = moment == 'A' or part in spec.PIER_LOST_KEEPS
-        return spec.PIER_LEN if kept else spec.PIER_LEN - spec.PIER_GAP
+    L = spec.PIER_LEN
 
     def colour(part, k=1.0):
         """The look follows the stuff (spec.PIER_STUFF): raw timber pale, tarred timber black."""
         return tone({'raw timber': P['wood'], 'tarred timber': TAR}[spec.PIER_STUFF[part]], k)
 
-    L = length('deck')
     with mesh.part('wood'):
         mesh.box((x0, yface - L / 2 - 0.2, 0.94), (2.4, L, 0.12), 0, colour('deck'))                       # the deck is one slab, its top the level of the quay
     with mesh.part('wood', False):
         for k in range(int(L / 0.45)):                                                                   # the joints of the planks
             y = yface - k * 0.45 - 0.2
             mesh.quad((x0 - 1.2, y, 1.003), (x0 + 1.2, y, 1.003), (x0 + 1.2, y - 0.04, 1.003), (x0 - 1.2, y - 0.04, 1.003), tuple(np.array(P['wood']) * 0.6))
-        rng = np.random.default_rng(42)
-        Ls = length('stringers')
         for sx in (-1.1, 1.1):                                                                           # a beam under each edge of the deck, on the heads of the piles
-            mesh.box((x0 + sx, yface - Ls / 2 - 0.2, 0.8), (0.14, Ls, 0.16), 0, colour('stringers', 0.7))
-        for k in range(0, int(length('bents') / 3.0) + 1):                                               # a bent every 3 m: two round piles and a cross of braces between them
+            mesh.box((x0 + sx, yface - L / 2 - 0.2, 0.8), (0.14, L, 0.16), 0, colour('stringers', 0.7))
+        for k in range(0, int(L / 3.0) + 1):                                               # a bent every 3 m: two round piles and a cross of braces between them
             y = yface - k * 3.0
             for sx in (-1.1, 1.1):
-                timber_pile(mesh, x0 + sx, y, -1.5, 0.88, 0.15, colour('bents'), rng)
+                timber_pile(mesh, x0 + sx, y, -1.5, 0.88, 0.15, colour('bents'))
             for s in (-1.0, 1.0):
                 mesh.tube((x0 - 1.1 * s, y, 0.7), (x0 + 1.1 * s, y, 0.15), 0.05, 0.05, colour('bents', 1.2), n=5)
     with mesh.part('iron', False):
@@ -88,7 +76,7 @@ def pier_and_harbour(mesh, moment, skip_bollards=()):
             if float(x) not in skip_bollards:
                 bollard(mesh, x, yf(x) + 0.7, spec.QUAY_Z, P['dark'])
         crane(mesh, 38.4, yf(41.5) + 1.4)
-    gangway(mesh, moment, np.random.default_rng(43))
+    gangway(mesh)
     with mesh.part('stone'):
         sw = spec.SLIPWAY      # the slipway: a ramp down into the water
         head = yf(sw['at']) + 0.2
@@ -217,15 +205,11 @@ BOAT_SPOTS = [(-14, -33.0, 0.15), (-5, -35.0, -0.1), (2, -36.5, 0.3), (21, -34.5
 BOAT_COLOURS = [(0.78, 0.30, 0.22), (0.22, 0.42, 0.58), (0.88, 0.82, 0.68), (0.30, 0.50, 0.36), (0.9, 0.7, 0.2)]
 
 
-def boats(mesh, moment):
-    """A: boats moored in the basin and the fair's boats along the pier (drawn, not stood on). B: three wrecks."""
-    fair = [(x, y, -math.pi / 2) for x, y in spec.FAIR_BOATS] if moment == 'A' else []
-    for k, (x, y, a) in enumerate(BOAT_SPOTS[:len(BOAT_SPOTS) if moment == 'A' else 3] + fair):
-        c = BOAT_COLOURS[k % len(BOAT_COLOURS)]
-        if moment == 'B':
-            wreck(mesh, x, y, a, c)
-        else:
-            moored(mesh, x, y, a, c, k)
+def boats(mesh):
+    """Boats moored in the basin and the fair's boats along the pier (drawn, not stood on)."""
+    fair = [(x, y, -math.pi / 2) for x, y in spec.FAIR_BOATS]
+    for k, (x, y, a) in enumerate(BOAT_SPOTS + fair):
+        moored(mesh, x, y, a, BOAT_COLOURS[k % len(BOAT_COLOURS)], k)
 
 
 def slipway_z(y):
@@ -237,7 +221,7 @@ def slipway_z(y):
 
 def crane(mesh, cx, cy):
     """The hand crane over the slipway: a tarred mast on an iron foot, a jib braced from low on the mast out over the water, a stay from the
-    mast head to the jib's tip, and a rope down from the tip to a block and a hook. The same in both moments (it is iron and tarred wood)."""
+    mast head to the jib's tip, and a rope down from the tip to a block and a hook."""
     tar, rope = P['dark'], (0.32, 0.27, 0.22)
     top, tip = (cx, cy, 5.2), (cx + 3.0, cy, 5.3)
     mesh.cyl((cx, cy), 0.32, 0.26, 1.0, 1.25, tone(tar, 1.3), n=8)                       # the foot
@@ -255,9 +239,9 @@ def lamp_spots():
     return [(float(x), yf(x) + q['back']) for x in np.arange(q['x0'], q['x1'], q['every'])]
 
 
-def lamps(mesh, moment, skip=()):
+def lamps(mesh, skip=()):
     """The posts of the lamps of the quay, but those that art draws (`skip`: their x); their light is q1.town_lamps, which stays."""
     for x, y in lamp_spots():
         if x in skip:
             continue
-        street_lamp(mesh, x, y, spec.QUAY_Z, spec.QUAY_LAMPS['height'], (1.0, 0.8, 0.45), 1.0 if moment == 'A' else 0.6)
+        street_lamp(mesh, x, y, spec.QUAY_Z, spec.QUAY_LAMPS['height'], (1.0, 0.8, 0.45))

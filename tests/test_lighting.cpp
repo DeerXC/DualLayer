@@ -649,8 +649,7 @@ void TestTownLamps()
                l.flicker <= 0.4f && l.at.y > -10.0f && l.at.y < 80.0f && l.color[0] >= 0.0f && l.color[0] <= 1.0f;
     }
     std::printf("  lamps: %zu; in A %d, in B %d, in both %d\n", t.lamps.size(), inA, inB, both);
-    CHECK(t.lamps.size() > 10 && sane); // (the harbour: the strings of the fair in A, a lit window and a lamp in B)
-    CHECK(inA > inB); // the evening has every lamp lit, the ruin only some
+    CHECK(t.lamps.size() > 10 && sane);
     // to point lights: colour linear times strength, the moments, a halo, a phase of its own
     const std::vector<dl::PointLight> lights = tn::TownLamps(t);
     CHECK(lights.size() == t.lamps.size());

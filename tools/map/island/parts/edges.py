@@ -1,4 +1,4 @@
-"""The edges that make the net read: the treads and cheeks of the stairs, the walls that hold the lanes, the cemetery wall and graves, the benches of the overlooks, the north landing, the mouth of the caves, and what closes a way in the moment it is not open in.
+"""The edges that make the net read: the treads and cheeks of the stairs, the walls that hold the lanes, the cemetery wall and graves, the benches of the overlooks, the north landing, the mouth of the caves, and what closes a way the island does not walk.
 """
 import math
 import numpy as np
@@ -297,60 +297,43 @@ def cheek(mesh, c, size, ang, tops, col, capcol):
         mesh.quad((*b1, zb - t), (*a1, za - t), (*a1, za), (*b1, zb), capcol)
 
 
-BLOCK = {'keeperstair': 'rubble', 'upperarch_n': 'rubble', 'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the ways that a block closes
+BLOCK = {'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the closed ways (ways.py) that a block stands across
 
 
-TIDE = 'eastshore'                                                                                           # the way that the tide closes in A
+TIDE = 'eastshore'                                                                                           # the way that the tide closes
 
 
 HEIGHT = 3.2
-TIDE_FROM, TIDE_TO = 6, 26          # the stretch of the shore (point indices) under the water in A
+TIDE_FROM, TIDE_TO = 6, 26          # the stretch of the shore (point indices) under the water
 
 
 LENGTH = 1.6
 
 
-def closed_in(w, moment):
-    """Is the way closed in this moment?"""
-    return moment not in w['open']
-
-
-def emit(mesh, t, moment, art=()):
-    """What closes each way in the moment it is not open in: rubble, a net from wall to wall, or (the fallen house) the house itself, standing in A over the way that its
-    rubble makes in B; and in B the stumps of its walls beside that way. A fallen house whose way is in `art` (spec.ART pieces) is drawn by its art: its solid stays,
+def emit(mesh, t, art=()):
+    """What stands across a closed way: a net from wall to wall, or a house. A house whose way is in `art` (spec.ART pieces) is drawn by its art: its solid stays,
     as the collider."""
     for w in t['ways']:
         kind = BLOCK.get(w['id'])
         if kind is None:
             continue
+        if kind == 'house':
+            if w['id'] in art:
+                with mesh.collider():
+                    fallen_house(mesh, w)
+            else:
+                fallen_house(mesh, w)
+            continue
         i = len(w['p']) // 2
         p = w['p'][i]; d = w['p'][min(i + 2, len(w['p']) - 1)] - w['p'][max(i - 2, 0)]
         ang = math.atan2(d[1], d[0])
         z = float(w['z'][i])
-        if kind == 'house':
-            if w['id'] in art:
-                with mesh.collider():
-                    fallen_house(mesh, w, moment)
-            else:
-                fallen_house(mesh, w, moment)
-            continue
-        if not closed_in(w, moment):
-            continue
-        role, col = ('debris', (0.55, 0.52, 0.48)) if kind == 'rubble' else ('cloth', (0.62, 0.56, 0.42))
-        with mesh.part(role):
-            mesh.box((p[0], p[1], z + 0.5 * (HEIGHT - 0.6)), (LENGTH, w['w'] + 1.2, HEIGHT + 0.6), ang, col)
-        if kind == 'rubble':
-            with mesh.part('wood', False):
-                rng = seeded('rubble', w['id'])                           # by its way (a key of the length of the id was shared by other ways)
-                along, across = np.array([math.cos(ang), math.sin(ang)]), np.array([-math.sin(ang), math.cos(ang)])
-                for _ in range(12):                                         # timbers over the heap, each through its top (none in the air past its edge)
-                    q = p + along * rng.uniform(-0.6, 0.6) * LENGTH / 2 + across * rng.uniform(-1, 1) * (w['w'] / 2 + 0.3)
-                    mesh.box((q[0], q[1], z + HEIGHT + rng.uniform(-0.3, 0.0)), (rng.uniform(1.2, 3.0), 0.2, 0.2), rng.uniform(0, math.pi), P['wood'], tilt=(rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4)))
+        with mesh.part('cloth'):
+            mesh.box((p[0], p[1], z + 0.5 * (HEIGHT - 0.6)), (LENGTH, w['w'] + 1.2, HEIGHT + 0.6), ang, (0.62, 0.56, 0.42))
 
 
-def fallen_house(mesh, w, moment):
-    """A: a house of two storeys stands across the middle of the way, its door on the lower lane. B: it has slid down the slope; the stumps of its side walls line the
-    way and its rubble is the way itself."""
+def fallen_house(mesh, w):
+    """A house of two storeys stands across the middle of the way, its door on the lower lane."""
     p, z = w['p'], w['z']
     i0, i1 = int(0.3 * len(p)), int(0.7 * len(p))
     a, b = p[i0], p[i1]; u = (b - a) / np.linalg.norm(b - a); n = np.array([-u[1], u[0]])
@@ -359,37 +342,27 @@ def fallen_house(mesh, w, moment):
     ang = math.atan2(u[1], u[0])
     z0 = float(z[i0]) - 0.5; z1 = float(z[i1])
     col = (0.86, 0.70, 0.52)
-    if moment == 'A':
-        eave = z1 + F['eave']
-        with mesh.part('plaster'):
-            mesh.box((c[0], c[1], 0.5 * (z0 + eave)), (L, wd, eave - z0), ang, col)
-        with mesh.part('roof'):
-            hh = F['rise']
-            for sg in (-1, 1):
-                o = F['eave_over']
-                e0 = c - u * (L / 2 + o) + n * sg * (wd / 2 + o); e1 = c + u * (L / 2 + o) + n * sg * (wd / 2 + o)
-                r0 = c - u * (L / 2 + o); r1 = c + u * (L / 2 + o)
-                mesh.quad((*e0, eave), (*e1, eave), (*r1, eave + hh), (*r0, eave + hh), P['roof'][2])
-        with mesh.part('plaster', False):                                  # the two gables, from the walls' head up to the ridge: the roof lies on them
-            for sg in (-1, 1):                                             # (its two sheets alone hung over the box, past its walls on every side)
-                g = c + u * sg * L / 2
-                mesh.tri((*(g - n * wd / 2), eave), (*(g + n * wd / 2), eave), (*g, eave + hh), col)
-        with mesh.part('wood', False):
-            q = a - u * 0.6 + n * 0.0
-            mesh.box((q[0], q[1], float(z[0]) + 1.1), (0.08, 1.1, 2.1), ang, P['wood'])
-        return
-    with mesh.part('stone'):
+    eave = z1 + F['eave']
+    with mesh.part('plaster'):
+        mesh.box((c[0], c[1], 0.5 * (z0 + eave)), (L, wd, eave - z0), ang, col)
+    with mesh.part('roof'):
+        hh = F['rise']
         for sg in (-1, 1):
-            for k in range(4):
-                s0 = -L / 2 + (k + 0.5) * L / 4
-                q = c + u * s0 + n * sg * (w['w'] / 2 + F['stump'])
-                h = F['stumps'][(k + (sg > 0)) % 2]
-                zz = float(np.interp(k / 3.0, (0, 1), (z[i0], z[i1])))
-                mesh.box((q[0], q[1], zz + h / 2 - 0.3), (L / 4 - 0.2, F['stump'], h + 0.6), ang, tuple(np.array(col) * 0.8))
+            o = F['eave_over']
+            e0 = c - u * (L / 2 + o) + n * sg * (wd / 2 + o); e1 = c + u * (L / 2 + o) + n * sg * (wd / 2 + o)
+            r0 = c - u * (L / 2 + o); r1 = c + u * (L / 2 + o)
+            mesh.quad((*e0, eave), (*e1, eave), (*r1, eave + hh), (*r0, eave + hh), P['roof'][2])
+    with mesh.part('plaster', False):                                  # the two gables, from the walls' head up to the ridge: the roof lies on them
+        for sg in (-1, 1):                                             # (its two sheets alone hung over the box, past its walls on every side)
+            g = c + u * sg * L / 2
+            mesh.tri((*(g - n * wd / 2), eave), (*(g + n * wd / 2), eave), (*g, eave + hh), col)
+    with mesh.part('wood', False):
+        q = a - u * 0.6
+        mesh.box((q[0], q[1], float(z[0]) + 1.1), (0.08, 1.1, 2.1), ang, P['wood'])
 
 
 def tide(t):
-    """The water of the high tide in A: over the first stretch of the rocks of the east cove, and over the mouth of the sea caves (the foot of the cliff stair and the first stretch of the cave, under 1.4 m of water: the way in is B's)."""
+    """The water of the high tide: over the first stretch of the rocks of the east cove, and over the mouth of the sea caves (the foot of the cliff stair and the first stretch of the cave, under 1.4 m of water)."""
     w = next(w for w in t['ways'] if w['id'] == TIDE)
     p = w['p'][TIDE_FROM:TIDE_TO]
     z = float(w['z'][TIDE_FROM]) + 0.9

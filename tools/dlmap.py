@@ -4,7 +4,7 @@
     python tools/dlmap.py build               the town of the game, data/town.dlt, made from the island and read back by the rules of the game's parser; prints what moved since the build before
     python tools/dlmap.py moved               lists what moved on the island between the last two builds, by district (tools/map/moved.py)
     python tools/dlmap.py play                builds it when the plan changed since, and starts the game on it (build/x64/Release, else Debug)
-    python tools/dlmap.py plan                the net of ways in A and in B (build/dlmap/net_AB.png)
+    python tools/dlmap.py plan                the net of ways (build/dlmap/net.png)
     python tools/dlmap.py numbers             the numbers and tables that docs/DESIGN.md quotes, measured on the island
     python tools/dlmap.py shot [NAME ...]     pictures of the island from named places (a study with the software renderer, not the game; `shot list` names them)
     python tools/dlmap.py export-area NAME [X0 Y0 X1 Y1] the blockout of an area of the island as glTF (build/art/NAME_blockout.glb), to model over in Blender (docs/ARCHITECTURE.md, Hand-made art)
@@ -107,7 +107,7 @@ def cmd_plan(args):
     from preview import plan
     t, blds = _island()
     os.makedirs(CACHE, exist_ok=True)
-    path = os.path.join(CACHE, "net_AB.png")
+    path = os.path.join(CACHE, "net.png")
     plan.draw(t, blds, path)
     print(os.path.relpath(path, REPO))
     return 0
@@ -247,15 +247,16 @@ def cmd_check(args):
     t, blds = _island()
     import dlt
     import town as town_
-    results, info = checks.run(t, blds, art=town_.art_triangles)
+    results, info = checks.run(t, blds, art=town_.art_triangles())
     lines, bad = checks.report(results)
     print("\n".join(lines))
     row("island", ["%s %s" % (n, d) for n, ok, d in results if not ok and n not in checks.KNOWN_OPEN], len(results),
         "the paper gate of DESIGN 7.10; %d known open; %s" % (sum(1 for _, ok, _d in results if not ok) - bad, info["coverage"]))
     from plan import checks as plan_checks, harbour as plan_harbour
     pres, pinfo = plan_checks.run(plan_harbour.slice_plan((t, blds)))
-    row("slice plan", ["%s %s" % (n_, d_) for n_, ok, d_ in pres if not ok], len(pres),
-        "the paper plan of the harbour and the market (docs/DESIGN.md 7.12): %d things to find, %d loops" % (pinfo["harbour: things to find"] + pinfo["market: things to find"], pinfo["loops"]))
+    row("slice plan", ["%s %s" % (n_, d_) for n_, ok, d_ in pres if not ok and n_ not in plan_checks.KNOWN_OPEN], len(pres),
+        "the paper plan of the harbour and the market (docs/DESIGN.md 7.12): %d things to find, %d loops; %d known open" % (
+            pinfo["harbour: things to find"] + pinfo["market: things to find"], pinfo["loops"], sum(1 for n_, ok, _d in pres if not ok and n_ in plan_checks.KNOWN_OPEN)))
     bad_lint = lint_.lint(LINTED)
     row("lint", bad_lint, None, "nothing dead" if not bad_lint else "%d finding(s)" % len(bad_lint))
     old = stale()

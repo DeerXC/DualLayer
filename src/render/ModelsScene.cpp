@@ -354,7 +354,7 @@ void Models::DrawSky(ID3D11DeviceContext* context)
 // (scene::IsWaterMaterial) waits for its own pass, the halos for theirs.
 void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
 {
-    DrawBatch(context, picture, m_batch[static_cast<std::size_t>(picture.layer)], m_drawCalls, &picture.cameraFrustum,
+    DrawBatch(context, picture, m_batch, m_drawCalls, &picture.cameraFrustum,
               &m_batchTriangles);
     m_water.clear();
     m_halos.clear();

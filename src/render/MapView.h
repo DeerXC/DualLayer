@@ -1,9 +1,5 @@
-// MapView.h - the map: two sheets of tracing paper (docs/DESIGN.md 10.4). Drawn into an OverlayBatch, so it needs no
-//            new pass.
-// Sheets:    the plan of the past (A) and of the present (B) are laid one over the other. What stands in both is
-//            drawn once, in a neutral ink; what stands in one moment only is warm (A) or cool (B), the colours of the
-//            two moments; where both moments have something and it differs, both are drawn and the sheet on top shows
-//            over the other. The player turns the other sheet to the top with Tab.
+// MapView.h - the map: the plan of the island on a sheet of paper (docs/DESIGN.md 10.4). Drawn into an OverlayBatch, so
+//            it needs no new pass.
 // Shapes:    the plan is a grid of 0.5 m cells, but the map never shows the cells: every ink is drawn as a smooth
 //            shape (the grid is averaged over 2 x 2 cells and cut along the half level, so a staircase of cells
 //            becomes a straight edge and a corner is cut), and the fog is a smooth cloud with soft layers.
@@ -12,7 +8,7 @@
 //            to (the design's rings for the places that a clue speaks of are not built).
 // Holds:     the player (an arrow that points the way the camera looks), the things that change in the
 //            state they are in (not the papers and the marks: they are what the player has to find), the markers the
-//            player left (six shapes, in the colour of the moment they were set in). Never: a corner minimap, a list,
+//            player left (six shapes). Never: a corner minimap, a list,
 //            or what to do. No words but the keys and the buttons.
 // View:      north is up. Zoom 1 shows the whole plan; the player zooms in (up to 4 x) and moves the window.
 // Layers:    the ink and the fog (the part that costs) are kept in a MapCache and drawn again only when what they show
@@ -133,8 +129,7 @@ inline void MapOptionRect(const MapFrame& f, int k, float& x, float& y, float& w
     {
         x = std::max(0.0f, static_cast<float>(f.screenW) - 6.0f - w);
     }
-    // the two views, then a gap, then the controls of the window
-    y = f.py + 22.0f + static_cast<float>(k) * (h + 8.0f) + (k >= kOptZoomIn ? 10.0f : 0.0f);
+    y = f.py + 22.0f + static_cast<float>(k) * (h + 8.0f);
 }
 
 /// The button under a point of the screen (a MapOption), or -1.
@@ -156,7 +151,7 @@ inline int MapOptionAt(const MapFrame& f, float sx, float sy)
     return -1;
 }
 
-/// Draws the map over the picture: the dimmed screen, the paper with the two sheets under the fog, the marks, the
+/// Draws the map over the picture: the dimmed screen, the paper with the plan under the fog, the marks, the
 /// buttons and the keys at its foot. With a `cache` the ink and the fog are made again only when they change.
 inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, const MapFrame& f,
                      MapCache* cache = nullptr)
@@ -168,8 +163,6 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
     }
     const float u = std::max(1.0f, f.size / 180.0f); // one unit of the marks: about 3.5 px on a 640 px paper
     const town::Plan& plan = s.town->plan;
-    const int top = s.top == 1 ? 1 : 0;
-    const int bottom = 1 - top;
     const auto onPaper = [&](float x, float y, float m)
     { return x >= f.px - m && x <= f.px + f.size + m && y >= f.py - m && y <= f.py + f.size + m; };
     // the room is dimmed, the paper has a shadow and a cream ground
@@ -185,8 +178,6 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
             key.plan = &plan;
             key.memory = s.memory;
             key.seen = s.memory != nullptr ? s.memory->SeenCount() : -1;
-            key.top = top;
-            key.mode = s.mode;
             key.px = f.px;
             key.py = f.py;
             key.size = f.size;
@@ -214,27 +205,10 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
         }
     }
     // the things that change, as they are now
-    md::DrawThings(b, s, f, u, top);
-    // the frame: in the colour of the sheet on top
-    const OverlayColor topTint = top == 0 ? md::Warm(1.0f) : md::Cool(1.0f);
-    b.AddFrame(f.px - 3.0f, f.py - 3.0f, f.size + 6.0f, f.size + 6.0f, 3.0f, topTint);
+    md::DrawThings(b, s, f, u);
+    // the frame
+    b.AddFrame(f.px - 3.0f, f.py - 3.0f, f.size + 6.0f, f.size + 6.0f, 3.0f, md::Warm(1.0f));
     b.AddFrame(f.px, f.py, f.size, f.size, 1.0f, {0.25f, 0.22f, 0.20f, 0.8f});
-    // the two sheets, as two chips in the corner: the one on top is in front, named beside them
-    {
-        const float cx = f.px + 10.0f * u;
-        const float cy = f.py + 10.0f * u;
-        const OverlayColor colour[2] = {md::Warm(0.95f), md::Cool(0.95f)};
-        b.AddRect(cx + 4.0f * u, cy + 4.0f * u, 9.0f * u, 9.0f * u, colour[bottom]);
-        b.AddRect(cx, cy, 9.0f * u, 9.0f * u, colour[top]);
-        b.AddFrame(cx, cy, 9.0f * u, 9.0f * u, std::max(1.0f, 0.6f * u), {0.15f, 0.13f, 0.12f, 0.9f});
-        const float text = std::max(2.0f, std::floor(u * 0.8f));
-        const char* name = text::Say(top == 0 ? words::kSheetPast : words::kSheetNow);
-        const float tx = cx + 16.0f * u;
-        const float ty = cy + 0.5f * (9.0f * u - OverlayBatch::TextHeight(text));
-        b.AddRect(tx - 3.0f, ty - 3.0f, OverlayBatch::TextWidth(name, text) + 6.0f,
-                  OverlayBatch::TextHeight(text) + 6.0f, {0.0f, 0.0f, 0.0f, 0.45f});
-        b.AddText(tx, ty, text, name, {1.0f, 1.0f, 1.0f, 1.0f});
-    }
     // north: a small arrow with its letter, top right
     {
         const float cx = f.px + f.size - 12.0f * u;
@@ -245,7 +219,7 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
         b.AddText(cx - 0.5f * OverlayBatch::TextWidth("N", text), cy + 5.0f * u, text, "N",
                   {0.20f, 0.17f, 0.16f, 0.95f});
     }
-    // the markers: the shape the player chose, in the colour of the moment it was set in (paler on the other sheet)
+    // the markers: the shape the player chose
     if (s.memory != nullptr)
     {
         for (int k = 0; k < s.memory->MarkerCount(); ++k)
@@ -256,7 +230,7 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
             f.ToScreen(m.x, m.z, mx, my);
             if (onPaper(mx, my, 0.0f))
             {
-                md::DrawMarker(b, m.type, mx, my, u, md::MarkerInk(m.layer, m.layer == top ? 1.0f : 0.55f));
+                md::DrawMarker(b, m.type, mx, my, u, md::MarkerInk(1.0f));
             }
         }
     }
@@ -286,16 +260,13 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
     }
     // the buttons beside the paper: clickable, so the mouse does all of it
     {
-        const char* labels[kOptCount] = {text::Say(words::kOptMap),    text::Say(words::kOptDifference), text::Say(words::kOptZoomIn),
-                                         text::Say(words::kOptZoomOut), text::Say(words::kOptCenter),     text::Say(words::kOptMark)};
+        const char* labels[kOptCount] = {text::Say(words::kOptZoomIn), text::Say(words::kOptZoomOut),
+                                         text::Say(words::kOptCenter), text::Say(words::kOptMark)};
         for (int k = 0; k < kOptCount; ++k)
         {
             float bx = 0.0f, by = 0.0f, bw = 0.0f, bh = 0.0f;
             MapOptionRect(f, k, bx, by, bw, bh);
-            const bool active = (k == kOptMap && s.mode == 0) || (k == kOptDifference && s.mode == 1);
-            const OverlayColor fill =
-                active ? (top == 0 ? md::Warm(0.90f) : md::Cool(0.90f)) : OverlayColor{0.10f, 0.12f, 0.14f, 0.78f};
-            b.AddRect(bx, by, bw, bh, fill);
+            b.AddRect(bx, by, bw, bh, {0.10f, 0.12f, 0.14f, 0.78f});
             b.AddFrame(bx, by, bw, bh, 1.0f, {0.94f, 0.90f, 0.80f, 0.95f});
             const float fit = std::floor((bw - 16.0f) / (static_cast<float>(10 * font::kAdvance - 1)));
             const float text = std::max(1.0f, std::min(std::floor(bh / 11.0f), fit));
@@ -304,7 +275,7 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
             {
                 // the shape the next marker will have, at the right end of the button (a flag stands on its point)
                 md::DrawMarker(b, s.markerType, bx + bw - 1.1f * bh, by + (s.markerType <= 0 ? 0.92f : 0.5f) * bh,
-                               std::max(0.5f, 0.075f * bh), md::MarkerInk(top, 1.0f));
+                               std::max(0.5f, 0.075f * bh), md::MarkerInk(1.0f));
             }
         }
     }
@@ -317,8 +288,8 @@ inline void BuildMap(OverlayBatch& b, int width, int height, const MapScene& s, 
             const char* key;
             const char* verb;
         };
-        const Hint hints[5] = {{"TAB", text::Say(words::kHintTurn)}, {"E", text::Say(words::kOptMark)}, {"T", text::Say(words::kHintType)},
-                               {"+ -", text::Say(words::kHintZoom)},  {"M", text::Say(words::kHintClose)}};
+        const Hint hints[4] = {{"E", text::Say(words::kOptMark)}, {"T", text::Say(words::kHintType)},
+                               {"+ -", text::Say(words::kHintZoom)}, {"M", text::Say(words::kHintClose)}};
         const auto measure = [&](float un)
         {
             const float pad = 2.0f * un;

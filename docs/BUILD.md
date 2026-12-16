@@ -74,7 +74,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Space | jump |
 | E | use what the prompt names: open, push, take, give, read, carry or place (a big thing, in A, on a slot) |
 | J | notebook |
-| M | map: Tab turns the other sheet up, E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
+| M | map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
 | H | ask for help: a beam sweeps over the place; pressed again after a while without progress, a frame round the mark |
 | R | back to the last place the body stood still on |
 | Esc | free the mouse; a second Esc quits |
@@ -96,20 +96,20 @@ What the tests cannot see: played in Debug after a change that touches the row.
 
 | No. | Area | Do | Expected |
 |---|---|---|---|
-| E-1 | First frame | start, look round; then start with `--layer B` | A on the pier in the warm evening; with `--layer B` the ripple ends on B: the heap across the quay, the mast of the Alba, the dark lighthouse |
+| E-1 | First frame | start, look round; then start with `--layer B` | A on the pier in the warm evening; with `--layer B` the ripple ends on the same island in the light of B: the night, the fog and the rain |
 | E-9 | Q1 | in A take the crew list from the office desk, give it to the lock keeper; then start with `--layer B --done "sea gate"` | the gate opens in A and the camera frames it; in B it is rusted open and the Alba is at her berth |
 | E-21 | Light | press L six times | the title bar names each light view; plain shows the light without the style |
 | E-22 | Shadows | walk the quay in A, and in B with `--layer B`, turn slowly | long low shadows in A, short steep ones in B; no crawling or shimmer |
 | E-37 | Rain | with `--layer B` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
 | E-38 | Body | walk, sprint, stop, jump, drop off a roof | weight without float; one jump height; a long fall costs a short recovery |
 | E-39 | T2 crate | in A grip the crate with E and push it along the quay to the front of the landing | the hands stay on it as it slides; it settles at the front of the landing |
-| E-40 | Clamber | walk into ledges and walls of several heights | ledges up to 2.0 m are climbed; walls of 2.6 m or more and the heap are not |
+| E-40 | Clamber | walk into ledges and walls of several heights | ledges up to 2.0 m are climbed; walls of 2.6 m or more are not |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
 | E-44 | Big things | in A, E at a big thing; walk to an empty slot, E; E away from a slot | CARRY then PLACE shows, the thing is held in both hands and put on the slot; off a slot NO PLACE FOR IT HERE |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
-| E-49 | First minute | start the game and wait; then start with `--layer B` | on the pier the boatman's line shows and the notebook mark appears; in B the hut's east window is lit past the heap |
+| E-49 | First minute | start the game and wait | on the pier the boatman's line shows and the notebook mark appears |
 | E-50 | Looks | in A look at the crate by the office, the crew list on its desk, the last bollard of the pier; stand at each | a crate of planks and battens, a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
-| E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the names in the crypt, the gold wheel, the stone block, the planks and the olive pot carried | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes, planks with grain; a carried big thing keeps its look in hand, in its slot and in B |
+| E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the names in the crypt (flown to with F: its ways are closed), the gold wheel, the stone block, the planks and the olive pot carried | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes, planks with grain; a carried big thing keeps its look in hand, in its slot and in B |
 
 ## The map tool
 
@@ -125,7 +125,7 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | `play [--rebuild] [--exe EXE]` | builds the town if needed and starts the game on it (the Release exe, else the Debug one) |
 | `shot [NAME ...] [--large]` | software-rendered pictures of the island from named places, into `build/dlmap/` (`shot list` names them; 800 x 450, or 1600 x 900 supersampled with `--large`) |
 | `clean` | forgets the pictures kept in `build/dlmap/` |
-| `plan` | the net of ways in A and B as a picture |
+| `plan` | the net of ways as a picture, the closed ways faint |
 | `numbers` | the measured sizes of the island and its net |
 | `export-area NAME [X0 Y0 X1 Y1]` | the blockout of an area (the island's axes; an area of `spec.ART` knows its own box) as glTF, `build/art/NAME_blockout.glb`, to model the hand-made town over in Blender ([Architecture](ARCHITECTURE.md), Hand-made art) |
 

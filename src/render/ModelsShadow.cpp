@@ -100,7 +100,7 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
     {
         // the squares in the shadow box: its four sides only, as the shadow raster does not clip depth
         const Frustum shadowFrustum = FrustumOf(picture.fit.viewProj, true);
-        DrawBatch(context, picture, m_batch[static_cast<std::size_t>(picture.layer)], m_shadowDraws, &shadowFrustum);
+        DrawBatch(context, picture, m_batch, m_shadowDraws, &shadowFrustum);
         for (const SceneObject& object : Objects())
         {
             // what casts: the objects of this moment that are solid things, not water, not glow, not a halo

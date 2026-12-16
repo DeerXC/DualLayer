@@ -1,10 +1,7 @@
-"""The first question on the island (docs/DESIGN.md 8.1 and 8.2): the heap of wreck, the harbour office, the crate and its stone, the gate and the Alba, and the marks.
+"""The first question on the island (docs/DESIGN.md 8.8): the harbour office, the crate and its stone, the gate and the Alba, and the marks.
 
 What is played (the things of the town file, src/scene/Things.h; the route test proves them):
-    T1  the heap of wreck across the quay shuts the way to the sea gate in B only (static boxes of B);
-    T2  the ballast crate of A (the stone of B, 1.2 m) is pushed along the cradle to the front of the landing of the harbour office (4.0 m over the quay): in B its stair
-        has fallen, and from the stone the marked edge of the landing is caught by a jump (DESIGN 3.7);
-    T3  the pier has its last 4.6 m gone in B; the lantern set down at its end in A holds them (the game's own lantern);
+    T2  the ballast crate of A (the stone of B, 1.2 m) is pushed along the cradle to the front of the landing of the harbour office (4.0 m over the quay);
     Q1  the crew list on the desk of the office (take, in A), the lock keeper at his winch (give: he opens the gate himself), the marks of the question (read).
 Everything here is in island coordinates (x east, y north, z up); the exporter turns it into the game's.
 """
@@ -17,7 +14,7 @@ from ..mesh import P, plaster
 from . import harbour, looks, prepare, scenes
 from .blocks import centre_half, emit_block
 from .houses import KIND_PLASTER
-from .houses import windows, drawn, LIT_WINDOW
+from .houses import windows, drawn
 
 yf = T.quay_face
 O = spec.OFFICE
@@ -154,47 +151,7 @@ def lost_end():
 
 # ---------------------------------------------------------------------------------------------------- the pieces of the town
 
-def heap_rows():
-    """The solid of the heap (T1): rows across the quay, each a box from x a to b, its middle at y, `h` deep, its top zt (up to 0.3 m under the heap's height);
-    the posts bedded in it, (x, y) each. The same numbers every time (a seeded generator), so the hand-made heap (art/harbour/plan.py) copies them."""
-    rng = np.random.default_rng(10)
-    x0, x1 = spec.HEAP['x0'], spec.HEAP['x1']
-    top = QUAY_Z + spec.HEAP['height']
-    n = 9
-    h = 7.5 / n
-    rows = []
-    for k in range(n):
-        a = x0 + float(rng.uniform(0.0, 0.8)); b = x1 - float(rng.uniform(0.0, 0.8))
-        xm = 0.5 * (a + b)
-        rows.append(dict(a=a, b=b, y=yf(xm) - 0.3 + (k + 0.5) * h, h=h + 0.06, zt=top - float(rng.uniform(0.0, 0.3))))
-    rng = np.random.default_rng(11)
-    posts = [(0.5 * (x0 + x1) + float(rng.uniform(-2, 2)), 0.0) for _ in range(6)]
-    posts = [(x, yf(x) + float(rng.uniform(0.5, 5.8))) for x, _ in posts]
-    return rows, posts
-
-
-def heap(mesh):
-    """T1, B only: masts, planks and stone across the whole quay between the sea gate and the start: 3 m over it, no top. The boxes are the wall; the planks over them are drawn."""
-    rng = np.random.default_rng(10)
-    x0, x1 = spec.HEAP['x0'], spec.HEAP['x1']
-    top = QUAY_Z + spec.HEAP['height']
-    rows, posts = heap_rows()
-    for k, r in enumerate(rows):
-        xm = 0.5 * (r['a'] + r['b'])
-        with mesh.part('debris' if k % 2 else 'wood'):
-            mesh.box((xm, r['y'], 0.5 * (QUAY_Z - 0.1 + r['zt'])), (r['b'] - r['a'], r['h'], r['zt'] - QUAY_Z + 0.1), 0.0, P['wood'] if k % 2 else (0.55, 0.52, 0.48))
-    with mesh.part('wood', False):
-        for _ in range(70):
-            x = 0.5 * (x0 + x1) + rng.uniform(-2.6, 2.6); y = yf(x) + rng.uniform(0.2, 6.2)
-            h = 3.0 * (1 - abs(x - 0.5 * (x0 + x1)) / 3.2) * rng.uniform(0.5, 1.0) + 0.2
-            mesh.box((x, y, QUAY_Z + h * rng.uniform(0.4, 1.1)), (rng.uniform(2.0, 6.0), rng.uniform(0.15, 0.4), rng.uniform(0.15, 0.35)), rng.uniform(0, math.pi), tuple(np.array(P['wood']) * rng.uniform(0.7, 1.3)),
-                     tilt=(rng.uniform(-0.4, 0.4), rng.uniform(-0.5, 0.5)))
-    with mesh.part('wood', False):
-        for x, y in posts:
-            mesh.cyl((x, y), 0.45, 0.45, top - 0.3, top + 0.6, (0.3, 0.25, 0.22), n=8)      # bedded in the heap, whose top is up to 0.3 m under `top`
-
-
-def office(mesh, moment, rng):
+def office(mesh, rng):
     """The harbour office: its solids (solids/office.py: the walls with their two doors, the landing whose edge is the grip, the stair of A with its rail
     and gate, the floors, the desk, what fills the doors, the hood, the roof) as its colliders, in the plan's colours, and the windows the plan paints."""
     x0, x1, y0, d = O['x0'], O['x1'], O['y0'], O['depth']
@@ -205,15 +162,14 @@ def office(mesh, moment, rng):
         for b in OS.walls():
             emit_block(mesh, b, col)
     with mesh.part('stone'):
-        for b in OS.landing() + OS.stair_solids(moment):
+        for b in OS.landing() + OS.stair_solids('A'):
             emit_block(mesh, b, P['stone'])
     centre, size, pitch = OS.hood()
     with mesh.part('roof'):
         mesh.box(centre, size, 0.0, P['roof'][2], tilt=(0.0, pitch))
-    if moment == 'A':
-        with mesh.part('iron'):
-            for b in OS.rail(moment):
-                emit_block(mesh, b, IRON)
+    with mesh.part('iron'):
+        for b in OS.rail('A'):
+            emit_block(mesh, b, IRON)
     with mesh.part('wood'):
         for b in OS.floors():
             emit_block(mesh, b, tuple(np.array(P['wood']) * shade.get(b.what, 1.0)))
@@ -229,22 +185,21 @@ def office(mesh, moment, rng):
         for g in gables:
             mesh.tri(*g, col, 0, 0.8)
     with mesh.part('wood'):
-        for b in OS.doors(moment):
-            emit_block(mesh, b, tuple(np.array(P['wood']) * shade[b.what]) if moment == 'A' else (0.30, 0.23, 0.17))
+        for b in OS.doors('A'):
+            emit_block(mesh, b, tuple(np.array(P['wood']) * shade[b.what]))
     glass = P['glass']
     for (xa, za, h) in O['windows']:                                         # windows on the south wall
         drawn(mesh, 'glass', (xa - 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za + h), (xa - 0.5, y0 - 0.04, za + h), glass, 0, 0.2, 0.3)
-    lit_p = 0.1 if moment == 'A' else 0.17
+    lit_p = spec.HOUSE['window']['lit']
     for a_, b_, n_ in (((x1, y0), (x1, y1), (1.0, 0.0)), ((x1, y1), (x0, y1), (0.0, 1.0)), ((x0, y1), (x0, y0), (-1.0, 0.0))):
         windows(mesh, a_, b_, np.array(n_), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=O['sill'], upper_h=O['sill'])
 
 
-def hut(mesh, moment, rng):
-    """The lock keeper's hut (docs/DESIGN.md 8.1 P3, 8.2): its solids (solids/hut.py: the walls with the door in the east one, the floor 0.6 m over the
-    quay, the two steps at the door, his bed and stove, the hip roof) as its colliders, in the plan's colours, and the windows the plan paints. B: his
-    windows are lit, seen past the heap from the pier (10.6). His supper on the table (A) and his shelf of drowned things (B) are scenes of the finds."""
+def hut(mesh, rng):
+    """The lock keeper's hut (docs/DESIGN.md 8.8): its solids (solids/hut.py: the walls with the door in the east one, the floor 0.6 m over the
+    quay, the two steps at the door, his bed and stove, the hip roof) as its colliders, in the plan's colours, and the windows the plan paints. His supper
+    on the table is a scene of the finds."""
     col = plaster(KIND_PLASTER['hut'], rng)
-    col = col if moment == 'A' else tuple(np.array(col) * 0.62)
     with mesh.part('plaster'):
         for b in HS.hut_walls():
             emit_block(mesh, b, col)
@@ -256,15 +211,14 @@ def hut(mesh, moment, rng):
     with mesh.part('wood'):
         for b in HS.furniture():
             emit_block(mesh, b, tuple(np.array(P['wood']) * 0.7) if b.what == 'bed' else IRON)
-    rc = P['roof'][3] if moment == 'A' else tuple(np.array(P['roof'][3]) * 0.6)
+    rc = P['roof'][3]
     slopes, ends = HS.hut_roof()
     with mesh.part('roof'):
         for q in slopes:
             mesh.quad(*q, rc, 0, 0.9)
         for t in ends:
             mesh.tri(*t, rc, 0, 0.9)
-    lit = moment == 'B'
-    glass = (LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2, 0.0 if lit else 0.3)
+    glass = (P['glass'], 0.0, 0.2, 0.3)
     for wall, m, w, z0, z1 in HS.hut_windows():
         if wall == 'south':
             yy = HS.y(0.0) - 0.02
@@ -291,14 +245,11 @@ def grips():
 
 
 def town_lamps():
-    """Lights of the town as (x, y, z, range, intensity, flicker, moment) (their colour is the warm accent of the palette, island/palette.py): the street lamps of both moments, the strings of the fair (A), the office."""
+    """Lights of the town as (x, y, z, range, intensity, flicker) (their colour is the warm accent of the palette, island/palette.py): the street lamps, the strings of the fair, the office."""
     out = []
-    for x, y in harbour.lamp_spots():                                 # the lamps of the quay stand in both moments: the light in their lantern (not in B's broken one)
-        lit = 'A' if x in spec.QUAY_LAMPS['dark_b'] else 'AB'
-        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, 18.0, 0.05, lit))
-    for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # A: the strings of fair lights over the quay
-        out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08, 'A'))
-    out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05, 'A'))                          # A: the lamp over the desk of the ground floor
-    out.append((*OS.room_lamp('upper_room'), 10.0, 14.0, 0.05, 'B'))                           # B: the lamp on the table upstairs: someone is still here
-    out.append((*HS.lamp(), 12.0, 14.0, 0.05, 'B'))                                       # B: the lamp over the lock keeper's door
+    for x, y in harbour.lamp_spots():                                 # the light in the lantern of each lamp of the quay
+        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, 18.0, 0.05))
+    for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # the strings of fair lights over the quay
+        out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08))
+    out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05))      # the lamp over the desk of the ground floor
     return out

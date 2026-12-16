@@ -29,15 +29,10 @@ class Frame:
         c = self.pt(0.5 * (u0 + u1), 0.5 * (v0 + v1))
         mesh.box((c[0], c[1], 0.5 * (z0 + z1)), (u1 - u0, v1 - v0, z1 - z0), self.ang, col, topcol, 0.0, k)
 
-    def ramp(self, mesh, u0, u1, v0, v1, z0, z1, base, col, topcol=None):
-        """A ramp across u from u0 to u1, from v0 (top z0) to v1 (top z1), down to z = base."""
-        a = self.pt(0.5 * (u0 + u1), v0); b = self.pt(0.5 * (u0 + u1), v1)
-        mesh.wedge(a, b, u1 - u0, z0, z1, base, col, topcol)
 
-
-def street_lamp(mesh, x, y, z, height, glass, e):
+def street_lamp(mesh, x, y, z, height, glass):
     """A lamp on a post, as the harbour's are cast: a plinth, a round post that narrows upward, a collar, a lantern of four panes wider at its top
-    than at its foot, a pointed cap and a knob. `glass` and `e` are the colour and the glow of the panes (lit in A, dim or dark in B). Drawn only:
+    than at its foot, a pointed cap and a knob. `glass` is the colour of the lit panes. Drawn only:
     a post this thin is nothing a body stands on or is stopped by."""
     iron = P['dark']
     top = z + height
@@ -48,27 +43,16 @@ def street_lamp(mesh, x, y, z, height, glass, e):
         mesh.cyl((x, y), 0.15, 0.2, top + 0.42, top + 0.47, iron, n=4, cap=True)                       # the rim of the cap
         mesh.cone((x, y), 0.25, top + 0.47, top + 0.7, iron, n=4)                                     # the cap
         mesh.tube((x, y, top + 0.68), (x, y, top + 0.8), 0.025, 0.012, iron, n=5)                   # the knob
-    with mesh.part('lit' if e > 0.05 else 'glass', False):
-        mesh.cyl((x, y), 0.12, 0.17, top, top + 0.42, glass, n=4, e=e)                               # the panes
+    with mesh.part('lit', False):
+        mesh.cyl((x, y), 0.12, 0.17, top, top + 0.42, glass, n=4, e=1.0)                               # the panes
 
 
-def timber_pile(mesh, x, y, z0, z1, r, col, rng, broken=False, band=None):
-    """A round pile of timber from z0 to z1, a little thinner at its head; the head worn round (a low cone) or, `broken`, splintered: a ring of uneven heights round a lower
-    middle. Where it stands in the sea, a band of weed at the water (spec.WATER_Z); `band`: an iron hoop that far under its head."""
+def timber_pile(mesh, x, y, z0, z1, r, col):
+    """A round pile of timber from z0 to z1, a little thinner at its head, the head worn round (a low cone). Where it stands in the sea, a band of weed at the
+    water (spec.WATER_Z)."""
     n, top = 10, r * 0.92
-    zb = z1 - 0.16 if broken else z1
-    mesh.cyl((x, y), r, r - (r - top) * (zb - z0) / (z1 - z0), z0, zb, col, n=n, cap=False)
-    if broken:
-        ring = [(x + top * math.cos(2 * math.pi * i / n), y + top * math.sin(2 * math.pi * i / n)) for i in range(n)]
-        hs = z1 - rng.uniform(0.0, 0.16, n)
-        for i in range(n):
-            j = (i + 1) % n
-            mesh.quad((*ring[i], zb), (*ring[j], zb), (*ring[j], hs[j]), (*ring[i], hs[i]), col)
-            mesh.tri((*ring[i], hs[i]), (*ring[j], hs[j]), (x, y, zb + 0.02), tone(col, 1.25), 0, 0.5)     # the broken face shows the paler wood inside
-    else:
-        mesh.cone((x, y), top, z1, z1 + r * 0.5, tone(col, 0.85), n=n)
-    if band is not None:
-        mesh.cyl((x, y), top + 0.012, top + 0.012, z1 - band - 0.04, z1 - band + 0.04, P['dark'], n=n, cap=False)
+    mesh.cyl((x, y), r, top, z0, z1, col, n=n, cap=False)
+    mesh.cone((x, y), top, z1, z1 + r * 0.5, tone(col, 0.85), n=n)
     if z0 < spec.WATER_Z < z1:
         mesh.cyl((x, y), r + 0.008, r + 0.006, max(z0, spec.WATER_Z - 0.3), spec.WATER_Z + 0.35, (0.16, 0.2, 0.14), n=n, cap=False)
 
@@ -84,11 +68,6 @@ def bollard(mesh, x, y, z, col):
 def tone(col, f):
     return tuple(np.clip(np.array(col) * f, 0, 1))
 
-
-def debris_box(mesh, c, size, ang, rng, col=None, tilt=True):
-    """A broken block or timber thrown down: a box a little out of true."""
-    col = col or tone(P['stone'], rng.uniform(0.7, 0.95))
-    mesh.box(c, size, ang + rng.uniform(-0.3, 0.3), col, tilt=(rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25)) if tilt else None)
 
 def slab(mesh, p0, p1, width, z0, z1, thick, col, topcol=None, k=0.8):
     """A sloped slab: its bottom runs from height z0 at p0 to z1 at p1, `thick` metres thick (vertical), `width` across the line p0 -> p1. Solid sides; a stair, a ramp, a ceiling or a wall that follows a slope."""

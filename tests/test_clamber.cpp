@@ -80,7 +80,7 @@ struct Walk
 /// time; `along`: walks along x instead (beside the wall); `still`: no key at all.
 Walk Run(const town::TriMesh& mesh, float topY, float seconds, bool jump = false, bool along = false, bool still = false)
 {
-    town::Moments moments(&mesh, &mesh);
+    town::Moments moments(&mesh);
     Player body;
     body.SetTown(&moments);
     body.SetSpawn({0.0f, 0.0f, -3.0f});
@@ -242,7 +242,7 @@ Catch Jump(float h, const std::vector<town::Grip>& grips, bool jump = true, int 
     Scene s;
     Block(s.mesh, -4.0f, 4.0f, 0.0f, h, 0.0f, 12.0f);
     s.Finish();
-    town::Moments moments(&s.mesh, &s.mesh);
+    town::Moments moments(&s.mesh);
     moments.SetGrips(&grips);
     Player body;
     body.SetTown(&moments);
@@ -293,7 +293,7 @@ void TestGrips()
     // GripAt: in reach in plan, at the height of the line, past its ends only within reach
     town::TriMesh none;
     none.Build();
-    town::Moments m(&none, &none);
+    town::Moments m(&none);
     m.SetGrips(&at28);
     CHECK(m.GripAt(0.0f, 2.8f, 0.3f, 0, 0.4f));
     CHECK(!m.GripAt(0.0f, 2.8f, 0.6f, 0, 0.4f));
@@ -312,7 +312,7 @@ float FromStone(float from)
     Block(s.mesh, -0.6f, 0.6f, 0.0f, 1.2f, 0.05f, 1.25f);
     s.Finish();
     const std::vector<town::Grip> lip{{{-1.1f, 4.0f, 1.3f}, {1.1f, 4.0f, 1.3f}, 3u}};
-    town::Moments moments(&s.mesh, &s.mesh);
+    town::Moments moments(&s.mesh);
     moments.SetGrips(&lip);
     Player body;
     body.SetTown(&moments);
@@ -355,7 +355,7 @@ void TestSettings()
     Scene sc;
     Block(sc.mesh, -4.0f, 4.0f, 0.0f, 1.6f, 0.0f, 3.0f);
     sc.Finish();
-    town::Moments moments(&sc.mesh, &sc.mesh);
+    town::Moments moments(&sc.mesh);
     off.SetTown(&moments);
     off.SetSpawn({0.0f, 0.0f, -3.0f});
     off.Respawn();

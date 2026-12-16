@@ -265,10 +265,9 @@ else
 366 report fly
 396 tap F
 426 report walk
-# the map opens over the frozen game; Tab inside it turns the other sheet to the top
+# the map opens over the frozen game
 486 tap M
 516 report map open
-516 tap TAB
 546 tap M
 594 report map closed
 1305 resize 1000 700

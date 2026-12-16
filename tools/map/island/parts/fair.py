@@ -53,7 +53,7 @@ def square_stalls():
 
 
 def fair_things(mesh, H, art_stalls=False):
-    """A only: stalls and crates (what hangs is `hung`, made once the faces it hangs on are). `art_stalls`: the stalls of the square are drawn by art (spec.ART pieces
+    """Stalls and crates (what hangs is `hung`, made once the faces it hangs on are). `art_stalls`: the stalls of the square are drawn by art (spec.ART pieces
     'stalls'): their solid counters stay, as the collider."""
     k = 0
     for x, y in square_stalls():                                  # stalls on the market square
@@ -73,7 +73,7 @@ def fair_things(mesh, H, art_stalls=False):
 
 
 def hung(mesh, faces, ground):
-    """A only: the bunting (spec.FAIR_LINES) and the quay's bulbs (spec.FAIR bulb), each held by what is drawn. `faces`: drawn.Faces; `ground(x, y, z, below,
+    """The bunting (spec.FAIR_LINES) and the quay's bulbs (spec.FAIR bulb), each held by what is drawn. `faces`: drawn.Faces; `ground(x, y, z, below,
     above)`: the floor near a place (world.objects). Returns the names of the lines an end of which found neither a wall nor a floor: the checks hold it empty."""
     f = spec.FAIR
     homeless = []

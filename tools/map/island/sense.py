@@ -40,25 +40,23 @@ SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, ART = 0, 1, 2, 3, 4, 5      # the kind
 GATE = ('air', 'roof', 'line', 'steps')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
 
 
-def town_triangles(town, moment):
-    """(tri (n, 3, 3) on the island's axes, role (n) as words, kind (n)) of everything the town file has in `moment` ('A' or 'B')."""
-    bit = 1 if moment == 'A' else 2
+def town_triangles(town):
+    """(tri (n, 3, 3) on the island's axes, role (n) as words, kind (n)) of everything the town file has, with the boxes of the things of A."""
     role_of = [name.split()[0] for name in town['materials']]
     tris, roles, kinds = [], [], []
-    for m, kind, mat, verts in town['soup']:
-        if m & bit and kind != WATER:
+    for _m, kind, mat, verts in town['soup']:
+        if kind != WATER:
             tris.append(verts[None]); roles.append(role_of[mat]); kinds.append(kind)
     role = np.array(roles); kind = np.array(kinds, np.uint8)
     parts = [np.concatenate(tris)]
-    for m, mat, pos, idx in town['art_meshes']:
-        if m & bit:
-            parts.append(pos[idx])
-            role = np.concatenate([role, np.full(len(idx), role_of[mat])])
-            kind = np.concatenate([kind, np.full(len(idx), ART, np.uint8)])
+    for _m, mat, pos, idx in town['art_meshes']:
+        parts.append(pos[idx])
+        role = np.concatenate([role, np.full(len(idx), role_of[mat])])
+        kind = np.concatenate([kind, np.full(len(idx), ART, np.uint8)])
     corner = np.array([(sx, sy, sz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float)
     faces = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
-    for m, c, half, yaw in town['box_list']:                            # the boxes of the things (a crate, a wreck): they carry what stands on them
-        if m & bit:
+    for m, c, half, yaw in town['box_list']:                            # the boxes of the things of A (a crate): they carry what stands on them
+        if m & 1:
             p = corner * half
             p = np.stack([p[:, 0] * math.cos(yaw) + p[:, 2] * math.sin(yaw), p[:, 1], -p[:, 0] * math.sin(yaw) + p[:, 2] * math.cos(yaw)], 1) + c
             parts.append(p[faces])
@@ -160,11 +158,11 @@ def held(n, touch, roots):
 
 
 class Town:
-    """The town of one moment as the audit sees it: the triangles, their pieces, what touches what and what is carried."""
+    """The town as the audit sees it: the triangles, their pieces, what touches what and what is carried."""
 
-    def __init__(self, town, moment, sea, H, rules=RULES):
+    def __init__(self, town, sea, H, rules=RULES):
         self.rules = rules
-        self.tri, self.role, self.kind = town_triangles(town, moment)
+        self.tri, self.role, self.kind = town_triangles(town)
         self.piece = pieces_of(self.tri, self.kind)
         seen = self.piece > 0
         self.pts, self.pt_piece = samples(self.tri[seen], self.piece[seen], rules['sample'])
@@ -332,27 +330,26 @@ def named(x, y, finds, reach=3.0):
 
 
 def findings(town, t, blds, plan, sea, drawn_by_art=()):
-    """The findings of the three rules in both moments, as lines of text, and their number by kind ('air', 'roof', 'line', 'steps')."""
+    """The findings of the three rules, as lines of text, and their number by kind ('air', 'roof', 'line', 'steps')."""
     out, count = [], dict(air=0, roof=0, line=0, steps=0)
-    for moment in 'AB':
-        tw = Town(town, moment, sea, t['Hc'])
-        air = sorted(in_the_air(tw), key=lambda g: -g[3])
-        out.append('%s: %d pieces, %d pairs that touch' % (moment, tw.n, len(tw.touch)))
-        out.append('  stands: %d groups of pieces in the air' % len(air))
-        for x, y, z, size, roles, tris in air:
-            g = float(T.height_at(t['Hc'], x, y)) if T.X0 < x < T.X1 and T.Y0 < y < T.Y1 else float('nan')
-            out.append('    %7.1f %7.1f %6.1f  %4.1f m over the ground, %4.1f m across, %4d triangles of %s  (%s)' % (x, y, z, z - g, size, tris, '+'.join(roles), named(x, y, t['finds'])))
-        roof = on_a_roof(tw, blds, {f.on[5:] for f in t['finds'] if f.on.startswith('roof:')})
-        out.append('  stands: %d loose things on a roof' % len(roof))
-        for house, x, y, z, size, roles, tris in sorted(roof):
-            out.append('    %7.1f %7.1f %6.1f  on %s, %4.1f m across, %4d triangles of %s  (%s)' % (x, y, z, house, size, tris, '+'.join(roles), named(x, y, t['finds'])))
-        ls = hung_lines(tw, t["ways"])
-        bad = [l for l in ls if l[4] or (l[5] is not None and l[5] < tw.rules['line']['head'])]
-        out.append('  hangs: %d lines, %d with a free end or under a head' % (len(ls), len(bad)))
-        for x, y, z, length, free, head in bad:
-            out.append('    %7.1f %7.1f %6.1f  %4.1f m long%s%s  (%s)' % (x, y, z, length, ', free at ' + ' and '.join(str(tuple(float(v) for v in f)) for f in free) if free else '',
-                                                                       ', %.2f m over a way' % head if head is not None and head < tw.rules['line']['head'] else '', named(x, y, t['finds'])))
-        count['air'] += len(air); count['roof'] += len(roof); count['line'] += len(bad)
+    tw = Town(town, sea, t['Hc'])
+    air = sorted(in_the_air(tw), key=lambda g: -g[3])
+    out.append('the town: %d pieces, %d pairs that touch' % (tw.n, len(tw.touch)))
+    out.append('  stands: %d groups of pieces in the air' % len(air))
+    for x, y, z, size, roles, tris in air:
+        g = float(T.height_at(t['Hc'], x, y)) if T.X0 < x < T.X1 and T.Y0 < y < T.Y1 else float('nan')
+        out.append('    %7.1f %7.1f %6.1f  %4.1f m over the ground, %4.1f m across, %4d triangles of %s  (%s)' % (x, y, z, z - g, size, tris, '+'.join(roles), named(x, y, t['finds'])))
+    roof = on_a_roof(tw, blds, {f.on[5:] for f in t['finds'] if f.on.startswith('roof:')})
+    out.append('  stands: %d loose things on a roof' % len(roof))
+    for house, x, y, z, size, roles, tris in sorted(roof):
+        out.append('    %7.1f %7.1f %6.1f  on %s, %4.1f m across, %4d triangles of %s  (%s)' % (x, y, z, house, size, tris, '+'.join(roles), named(x, y, t['finds'])))
+    ls = hung_lines(tw, t["ways"])
+    bad = [l for l in ls if l[4] or (l[5] is not None and l[5] < tw.rules['line']['head'])]
+    out.append('  hangs: %d lines, %d with a free end or under a head' % (len(ls), len(bad)))
+    for x, y, z, length, free, head in bad:
+        out.append('    %7.1f %7.1f %6.1f  %4.1f m long%s%s  (%s)' % (x, y, z, length, ', free at ' + ' and '.join(str(tuple(float(v) for v in f)) for f in free) if free else '',
+                                                                   ', %.2f m over a way' % head if head is not None and head < tw.rules['line']['head'] else '', named(x, y, t['finds'])))
+    count['air'], count['roof'], count['line'] = len(air), len(roof), len(bad)
     fl = flights(t, blds, plan, drawn_by_art)
     bad = [f for f in fl if f[4]]
     out.append('steps: %d flights, %d that break the rule' % (len(fl), len(bad)))

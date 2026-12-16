@@ -212,22 +212,17 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     models.LoadLighting(config); // the shadows, the lamps, the exposure: [lighting] in the config
     models.SetStaticLamps(
         town::TownLamps(town)); // the street lamps of the town: the renderer chooses the nearest ones every frame
-    // the town (scene/Town.h): its own looks, its polygons baked into the static batch of each layer, its still water
-    // into the water pass
+    // the town (scene/Town.h): its own looks, its polygons baked into the one static batch that both layers draw, its
+    // still water into the water pass
     ApplyTownThemes(models, town);
     models.SetSeaLevel(town.sea); // the drops of the rain end in it, and it has rings of its own
-    // one moment at a time, so that only one baked batch is in memory at once; sorted into squares of the ground, so
-    // that a view draws only the squares it can see ([render] batch_cell). Baked here again after a lost device:
-    // Models keeps no copy.
+    // sorted into squares of the ground, so that a view draws only the squares it can see ([render] batch_cell). Baked
+    // here again after a lost device: Models keeps no copy.
     const float cell = config.GetFloat("render", "batch_cell", 16.0f);
-    for (int layer = 0; layer < 2; ++layer)
+    if (!models.SetStaticTown(town.Bake(), cell) || !models.SetStaticWater(town.BakeWater()))
     {
-        if (!models.SetStaticTown(layer, town.BakeLayer(layer), cell) ||
-            !models.SetStaticWater(layer, town.BakeWater(layer)))
-        {
-            DL_LOG_ERROR("Gpu", "the static batch of moment %d could not be made", layer);
-            return false;
-        }
+        DL_LOG_ERROR("Gpu", "the static batch of the town could not be made");
+        return false;
     }
     // the occlusion map of its hand-made meshes (docs/ARCHITECTURE.md, Hand-made art): without it they are drawn, unshaded by it, and the log
     // says why

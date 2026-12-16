@@ -73,30 +73,29 @@ float RunUpLoss()
     return s.walkSpeed * s.walkSpeed / (2.0f * s.groundAccel);
 }
 
-/// The solid of a test room in both moments: boxes and ramps as triangles. A box is given by its centre and size.
+/// The solid of a test room: boxes and ramps as triangles. A box is given by its centre and size. What stands in both
+/// moments is the island of the room; what stands in one moment only is an extra solid of that moment, as the things
+/// of the town are (scene/Moments.h SetExtra).
 struct Room
 {
+    town::TriMesh both;
     town::TriMesh a;
     town::TriMesh b;
     town::Moments moments;
 
-    Room() : moments(&a, &b)
+    Room() : moments(&both)
     {
+        moments.SetExtra(0, {&a});
+        moments.SetExtra(1, {&b});
     }
     Room(const Room&) = delete;
     Room& operator=(const Room&) = delete;
 
     void Quad(const Vec3& p0, const Vec3& p1, const Vec3& p2, const Vec3& p3, unsigned mask)
     {
-        for (int layer = 0; layer < 2; ++layer)
-        {
-            if ((mask & (1u << layer)) != 0u)
-            {
-                town::TriMesh& mesh = layer == 0 ? a : b;
-                mesh.Add(p0, p1, p2);
-                mesh.Add(p0, p2, p3);
-            }
-        }
+        town::TriMesh& mesh = mask == kBoth ? both : (mask == kA ? a : b);
+        mesh.Add(p0, p1, p2);
+        mesh.Add(p0, p2, p3);
     }
 
     void Box(float cx, float cy, float cz, float sx, float sy, float sz, unsigned mask = kBoth)
@@ -130,6 +129,7 @@ struct Room
 
     void Build()
     {
+        both.Build();
         a.Build();
         b.Build();
     }

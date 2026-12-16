@@ -143,7 +143,7 @@ void Models::UnbindReflection(ID3D11DeviceContext* context)
 void Models::DrawWater(ID3D11DeviceContext* context, const Picture& picture)
 {
     const XMFLOAT3& eye = picture.eye;
-    const GpuMesh& stillWater = m_waterBatch[static_cast<std::size_t>(picture.layer)];
+    const GpuMesh& stillWater = m_waterBatch;
     const bool anyWater = stillWater.indexCount > 0 || !m_water.empty();
     if (anyWater && m_timer != nullptr)
     {

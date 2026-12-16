@@ -145,9 +145,9 @@ foreach ($view in $views)
     }
 }
 
-# the batch sizes from the log of the last run (src/render/ModelsMeshes.cpp UploadBatch)
+# the size of the static batch from the log of the last run (src/render/ModelsMeshes.cpp SetStaticTown)
 $batch = @(Select-String -Path (Join-Path $root "logs\dual.log") -Pattern "static batch" -ErrorAction SilentlyContinue |
-    Select-Object -Last 2 | ForEach-Object { ($_.Line -split '\[Models\] ')[-1] })
+    Select-Object -Last 1 | ForEach-Object { ($_.Line -split '\[Models\] ')[-1] })
 
 $table = ($rows | Format-Table -AutoSize | Out-String).TrimEnd()
 $commit = (& git rev-parse --short HEAD 2>$null)

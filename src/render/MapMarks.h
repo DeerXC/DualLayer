@@ -88,11 +88,11 @@ inline void DrawMarker(OverlayBatch& b, int type, float mx, float my, float u, c
     fan(3.7f * u, ink);
 }
 
-/// The things that change, in the state they are in now: the footprint of every box of that state, in the moment the
-/// box belongs to (the sheet on top is drawn strongly, the other one faintly), only where the player has seen the
-/// place. A thing in its second state has a pale outline. A thing that is not there yet, a paper to take and a mark to
-/// read are not drawn: the map shows the town, not what there is to find in it.
-inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u, int top)
+/// The things that change, in the state they are in now: the footprint of every box of that state that stands in the
+/// island of A, only where the player has seen the place. A thing in its second state has a pale outline. A thing that
+/// is not there yet, a paper to take and a mark to read are not drawn: the map shows the town, not what there is to
+/// find in it.
+inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
 {
     if (s.town == nullptr || s.memory == nullptr || !s.town->plan.Valid())
     {
@@ -112,7 +112,8 @@ inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, fl
         const std::uint8_t state = s.thingOpen[i] ? 1 : 0;
         for (const town::ThingBox& box : thing.boxes)
         {
-            if (box.state != state || !s.memory->Seen(plan.CellX(box.centre.x), plan.CellZ(box.centre.z)))
+            if (box.state != state || (box.worlds & 1u) == 0u ||
+                !s.memory->Seen(plan.CellX(box.centre.x), plan.CellZ(box.centre.z)))
             {
                 continue;
             }
@@ -132,27 +133,16 @@ inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, fl
                 sx[k] = clampX(sx[k]);
                 sy[k] = clampY(sy[k]);
             }
-            for (int pass = 0; pass < 2; ++pass)
+            const OverlayColor ink{0.55f, 0.22f, 0.04f, 0.92f};
+            b.AddTriangle(sx[0], sy[0], sx[1], sy[1], sx[2], sy[2], ink);
+            b.AddTriangle(sx[0], sy[0], sx[2], sy[2], sx[3], sy[3], ink);
+            if (state == 1)
             {
-                const int world = pass == 0 ? 1 - top : top; // the sheet underneath first, the one on top over it
-                if ((box.worlds & (1u << world)) == 0u)
+                const OverlayColor edge{0.98f, 0.94f, 0.80f, 0.95f};
+                const float t = std::max(1.0f, 0.5f * u);
+                for (int k = 0; k < 4; ++k)
                 {
-                    continue;
-                }
-                const bool onTop = world == top;
-                OverlayColor ink =
-                    world == 0 ? OverlayColor{0.55f, 0.22f, 0.04f, 1.0f} : OverlayColor{0.04f, 0.22f, 0.50f, 1.0f};
-                ink.a = onTop ? 0.92f : 0.30f;
-                b.AddTriangle(sx[0], sy[0], sx[1], sy[1], sx[2], sy[2], ink);
-                b.AddTriangle(sx[0], sy[0], sx[2], sy[2], sx[3], sy[3], ink);
-                if (state == 1)
-                {
-                    const OverlayColor edge{0.98f, 0.94f, 0.80f, onTop ? 0.95f : 0.35f};
-                    const float t = std::max(1.0f, 0.5f * u);
-                    for (int k = 0; k < 4; ++k)
-                    {
-                        b.AddLine(sx[k], sy[k], sx[(k + 1) % 4], sy[(k + 1) % 4], t, edge);
-                    }
+                    b.AddLine(sx[k], sy[k], sx[(k + 1) % 4], sy[(k + 1) % 4], t, edge);
                 }
             }
         }

@@ -119,7 +119,7 @@ def tower(mesh, b, cs, col, eave):
     drawn_box(mesh, 'iron', (ctr[0], ctr[1], eave + 9.2), (0.9, 0.12, 0.12), 0, P['dark'])
 
 
-def church_walls(mesh, faces, moment, pad):
+def church_walls(mesh, faces, pad):
     """The church: a tall arched door and a rose window on the front, tall narrow lights on the sides."""
     frame = tuple(np.array(P['stone']) * 1.1)
     zr, rr, nr = spec.CHURCH_WINDOWS['rose']
@@ -129,23 +129,20 @@ def church_walls(mesh, faces, moment, pad):
         if dot > 0.7:
             c0 = (m[0] + nrm[0] * 0.07, m[1] + nrm[1] * 0.07, pad + zr)
             rose = lambda ang: (m[0] + nrm[0] * 0.07 + u_[0] * rr * math.cos(ang), m[1] + nrm[1] * 0.07 + u_[1] * rr * math.cos(ang), pad + zr + rr * math.sin(ang))
-            lit_rose = moment == 'B'
             with mesh.part('glass', False):
                 for k in range(nr):
-                    mesh.tri(c0, rose(2 * math.pi * k / nr), rose(2 * math.pi * (k + 1) / nr), LIT_WINDOW if lit_rose else P['glass'], 1.0 if lit_rose else 0.0, 0.2)
+                    mesh.tri(c0, rose(2 * math.pi * k / nr), rose(2 * math.pi * (k + 1) / nr), P['glass'], 0.0, 0.2)
             z0, z1 = fr['z']
             for sg in (-1, 1):
                 c = m + u_ * sg * fr['off']; p0 = c - u_ * fr['half'] + nrm * 0.06; p1 = c + u_ * fr['half'] + nrm * 0.06
-                lit = moment == 'B' and sg > 0
-                drawn(mesh, 'glass', (*p0, pad + z0), (*p1, pad + z0), (*p1, pad + z1), (*p0, pad + z1), LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2)
+                drawn(mesh, 'glass', (*p0, pad + z0), (*p1, pad + z0), (*p1, pad + z1), (*p0, pad + z1), P['glass'], 0.0, 0.2)
         elif abs(dot) < 0.3:
             nb = max(sd['least'], int((Lw - 1.5) / sd['every']))         # 0.75 m of wall left at each end
             z0, z1 = sd['z']
             for k in range(nb):
                 c = a + u_ * (0.75 + (k + 0.5) * (Lw - 1.5) / nb); p0 = c - u_ * sd['half'] + nrm * 0.06; p1 = c + u_ * sd['half'] + nrm * 0.06
                 drawn(mesh, 'stone', (*(p0 - u_ * 0.1), pad + 2.2), (*(p1 + u_ * 0.1), pad + 2.2), (*(p1 + u_ * 0.1), pad + 6.5), (*(p0 - u_ * 0.1), pad + 6.5), frame, 0, 0.3)   # its frame
-                lit = moment == 'B' and k % 2 == 0
-                drawn(mesh, 'glass', (*p0, pad + z0), (*p1, pad + z0), (*p1, pad + z1), (*p0, pad + z1), LIT_WINDOW if lit else P['glass'], 1.0 if lit else 0.0, 0.2)
+                drawn(mesh, 'glass', (*p0, pad + z0), (*p1, pad + z0), (*p1, pad + z1), (*p0, pad + z1), P['glass'], 0.0, 0.2)
 
 
 def church_shell(mesh, b, zbot, eave, col):
@@ -257,16 +254,17 @@ def wall_foot(H, b, hole=None):
     return foot
 
 
-def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
-    """One building in one moment."""
+def house(mesh, b, t, rng):
+    """One building."""
     H = t['Hc']
+    lit_p = spec.HOUSE['window']['lit']
     cs = corners(b)
     pad = b['pad']; eave = b['eave']
     zbot = wall_foot(H, b, t.get('hole'))
     if b.get('roof') == 'terrace':                                                 # a house of the grammar of the prototype (DESIGN 6.12; its roofs decided by lots.terraces)
-        procida.grammar_house(mesh, b, t, moment, rng, lit_p, zbot)
+        procida.grammar_house(mesh, b, t, rng, lit_p, zbot)
         return
-    idx = rng.integers(0, len(PLASTER)); rng.uniform(0, 1)       # WHY: the draw of the wear (used for B once) stays, so that a house keeps its shape
+    idx = rng.integers(0, len(PLASTER)); rng.uniform(0, 1)       # WHY: the draw after the colour stays, so that a house keeps its shape
     col = plaster(PLASTER[idx], rng)
     if b['kind'] in KIND_PLASTER:
         col = plaster(KIND_PLASTER[b['kind']], rng)
@@ -279,7 +277,6 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
         roof = 'flat'
     S = spec.HOUSE
     Rf = S['roof']
-    ruined = (moment == 'B') and (rr < Rf['ruined']) and b['kind'] == 'house'
     if b['kind'] == 'church':
         church_shell(mesh, b, zbot, eave, col)
     elif b['kind'] == 'tower':
@@ -346,16 +343,8 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
                 A0 = ctr - ax_ * (L + ov) - cr * e; A1 = ctr + ax_ * (L + ov) - cr * e
                 B0 = ctr - ax_ * (L + ov) + cr * e; B1 = ctr + ax_ * (L + ov) + cr * e
                 R0 = ctr - ax_ * (L + ov); R1 = ctr + ax_ * (L + ov)
-                if not ruined:
-                    mesh.quad((*A0, eave), (*A1, eave), (*R1, eave + hh), (*R0, eave + hh), rcol, 0, 0.9)
-                    mesh.quad((*B1, eave), (*B0, eave), (*R0, eave + hh), (*R1, eave + hh), tuple(np.array(rcol) * 0.97), 0, 0.9)
-                else:      # B: one side of the roof gone, the rafters black against the sky
-                    mesh.quad((*A0, eave), (*A1, eave), (*R1, eave + hh), (*R0, eave + hh), rcol, 0, 0.9)
-                    with mesh.part('wood', False):
-                        for k in range(Rf['rafters']):
-                            s_ = -L + (k + 0.5) * (2 * L / Rf['rafters'])
-                            p0 = ctr + ax_ * s_ + cr * e; p1 = ctr + ax_ * s_
-                            mesh.box(((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, eave + hh / 2), (0.12, 0.12, 0.12), 0, P['dark'])
+                mesh.quad((*A0, eave), (*A1, eave), (*R1, eave + hh), (*R0, eave + hh), rcol, 0, 0.9)
+                mesh.quad((*B1, eave), (*B0, eave), (*R0, eave + hh), (*R1, eave + hh), tuple(np.array(rcol) * 0.97), 0, 0.9)
                 with mesh.part('plaster'):
                     for sg in (-1, 1):      # gable ends in the wall colour
                         a = ctr + ax_ * L * sg - cr * half; bb = ctr + ax_ * L * sg + cr * half; r = ctr + ax_ * L * sg
@@ -371,7 +360,7 @@ def house(mesh, b, t, moment, rng, lit_p, rr=1.0):
     shut = SHUTTER[rng.integers(0, len(SHUTTER))] if rng.random() < W['shutters'] else None
     faces = faces_of(b)
     if b['kind'] == 'church':
-        church_walls(mesh, faces, moment, pad)
+        church_walls(mesh, faces, pad)
     else:
         door = None
         for (a, bb, nrm, dot) in faces:

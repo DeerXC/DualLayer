@@ -1,5 +1,6 @@
-// Moments.h - the solid of the town in both moments.
-// PushOut:   a ball is pushed out of the triangles of its moment.
+// Moments.h - the solid of the town in both moments: one mesh of the island that both share, and the extra solids of
+//            each moment.
+// PushOut:   a ball is pushed out of the island and the extra solids of its moment.
 // Extra:     the things that change (scene/Things.h) and the big things (scene/Carry.h) add small solids to a moment
 //            (SetExtra, each to its own group): the boxes of their state now. They are solid as the town's own
 //            triangles are.
@@ -32,7 +33,8 @@ class Moments
 {
   public:
     Moments() = default;
-    Moments(const TriMesh* a, const TriMesh* b) : m_mesh{a, b}
+    /// `island`: the solid of the town, the same in both moments (null: none).
+    explicit Moments(const TriMesh* island) : m_island(island)
     {
     }
 
@@ -98,20 +100,19 @@ class Moments
         {
             return 0.0f;
         }
-        const TriMesh* own = m_mesh[static_cast<std::size_t>(layer)];
         const std::vector<const TriMesh*>& extra = m_extra[static_cast<std::size_t>(layer)];
         if (extra.empty())
         {
-            return own != nullptr ? own->PushOut(c, r) : 0.0f;
+            return m_island != nullptr ? m_island->PushOut(c, r) : 0.0f;
         }
         // the town and the things one after the other, twice: a ball in a corner between them is out of both
         const Vec3 start = c;
         for (int round = 0; round < 2; ++round)
         {
             const Vec3 before = c;
-            if (own != nullptr)
+            if (m_island != nullptr)
             {
-                own->PushOut(c, r);
+                m_island->PushOut(c, r);
             }
             for (const TriMesh* m : extra)
             {
@@ -163,7 +164,7 @@ class Moments
                                   }
                               });
         };
-        look(m_mesh[static_cast<std::size_t>(layer)]);
+        look(m_island);
         for (const TriMesh* m : m_extra[static_cast<std::size_t>(layer)])
         {
             look(m);
@@ -203,7 +204,7 @@ class Moments
                 found = true;
             }
         };
-        scan(m_mesh[static_cast<std::size_t>(layer)]);
+        scan(m_island);
         for (const TriMesh* mesh : m_extra[static_cast<std::size_t>(layer)])
         {
             scan(mesh);
@@ -212,7 +213,7 @@ class Moments
     }
 
   private:
-    std::array<const TriMesh*, 2> m_mesh{nullptr, nullptr};
+    const TriMesh* m_island = nullptr;
     std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: every group together
     std::array<std::array<std::vector<const TriMesh*>, 2>, 2> m_group; ///< [group][layer]
     const std::vector<Grip>* m_grips = nullptr;

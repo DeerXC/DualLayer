@@ -1,5 +1,5 @@
-// MapTerrain.h - the ink and the fog of the map (render/MapView.h): the sheets of the plan of both moments where the
-// player has seen the cells, then the clouds of fog over the rest (BuildTerrain). The part that costs: BuildMap keeps
+// MapTerrain.h - the ink and the fog of the map (render/MapView.h): the plan of the island where the player has seen
+// the cells, then the clouds of fog over the rest (BuildTerrain). The part that costs: BuildMap keeps
 // it in a MapCache and makes it again only when what it shows changes.
 #pragma once
 
@@ -12,7 +12,7 @@
 
 namespace dl::map_detail
 {
-/// The ink and the fog, in order: the sheets of the plan where the cells are seen, then the clouds over the rest.
+/// The ink and the fog, in order: the plan where the cells are seen, then the clouds over the rest.
 inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f)
 {
     const town::Plan& plan = s.town->plan;
@@ -21,8 +21,6 @@ inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f
         return;
     }
     const Painter p{&out, &f, &plan};
-    const int top = s.top == 1 ? 1 : 0;
-    const int bottom = 1 - top;
     // the ink is cut on a grid of `lod` plan cells a side when the window holds many cells (the whole town: 2 x 2): the
     // shapes are smooth either way, and the polygons are fewer
     const int lod = std::clamp(static_cast<int>(std::ceil(f.extent / plan.cell / 256.0f)), 1, 4);
@@ -108,7 +106,7 @@ inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f
         }
     }
 
-    // ---- the ink of the two sheets, only where the cells are seen
+    // ---- the ink of the plan, only where the cells are seen
     const auto floorDiv = [](int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); };
     const int ci0 =
         floorDiv(wi0, lod) * lod; // the coarse grid starts at a multiple of lod, so it does not move with the window
@@ -117,86 +115,47 @@ inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f
     const int CH = (wj1 - cj0) / lod + 1;
     const float share = 1.0f / static_cast<float>(lod * lod);
     std::vector<float> corner;
-    std::vector<std::int16_t> codes(cells);
+    std::vector<std::uint8_t> codes(cells);
     std::vector<float> grid(static_cast<std::size_t>(CW) * static_cast<std::size_t>(CH));
-    for (int pass = 0; pass < 2; ++pass)
+    bool present[town::kPlanClassCount] = {};
+    for (int y = 0; y < H; ++y)
     {
-        int present[2][5] = {};
+        for (int x = 0; x < W; ++x)
+        {
+            const int i = wi0 + x;
+            const int j = wj0 + y;
+            const std::uint8_t code =
+                plan.In(i, j) && fog[static_cast<std::size_t>(y) * W + x] < kVisibleBelow ? plan.At(i, j) : 0;
+            codes[static_cast<std::size_t>(y) * W + x] = code;
+            present[code] = true;
+        }
+    }
+    for (int cls = 1; cls < town::kPlanClassCount; ++cls)
+    {
+        if (!present[cls])
+        {
+            continue;
+        }
+        std::fill(grid.begin(), grid.end(), 0.0f);
         for (int y = 0; y < H; ++y)
         {
+            const std::size_t rowBase = static_cast<std::size_t>(((wj0 + y) - cj0) / lod) * static_cast<std::size_t>(CW);
             for (int x = 0; x < W; ++x)
             {
-                const int i = wi0 + x;
-                const int j = wj0 + y;
-                int code = 0;
-                if (plan.In(i, j) && fog[static_cast<std::size_t>(y) * W + x] < kVisibleBelow)
+                if (codes[static_cast<std::size_t>(y) * static_cast<std::size_t>(W) + static_cast<std::size_t>(x)] == cls)
                 {
-                    const int a = plan.At(0, i, j);
-                    const int c = plan.At(1, i, j);
-                    if (s.mode == 1 && a == c)
-                    {
-                        code = 0;
-                    }
-                    else if (a == c)
-                    {
-                        code = pass == 0 ? a : 0; // in both moments, the same: one neutral ink
-                    }
-                    else
-                    {
-                        const int world = pass == 0 ? bottom : top;
-                        const int cls = world == 0 ? a : c;
-                        code = cls != 0 ? (0x100 | (world << 4) | cls) : 0;
-                    }
-                }
-                codes[static_cast<std::size_t>(y) * W + x] = static_cast<std::int16_t>(code);
-                if (code > 0 && code < 0x100)
-                {
-                    present[0][code & 7] = 1;
-                }
-                else if (code >= 0x100)
-                {
-                    present[1][code & 7] = 1;
+                    grid[rowBase + static_cast<std::size_t>(((wi0 + x) - ci0) / lod)] += share;
                 }
             }
         }
-        for (int kind = 0; kind < 2; ++kind)
-        {
-            for (int cls = 1; cls < town::kPlanClassCount; ++cls)
-            {
-                if (present[kind][cls] == 0)
-                {
-                    continue;
-                }
-                const int world = pass == 0 ? bottom : top;
-                const int want = kind == 0 ? cls : (0x100 | (world << 4) | cls);
-                std::fill(grid.begin(), grid.end(), 0.0f);
-                for (int y = 0; y < H; ++y)
-                {
-                    const std::size_t rowBase =
-                        static_cast<std::size_t>(((wj0 + y) - cj0) / lod) * static_cast<std::size_t>(CW);
-                    for (int x = 0; x < W; ++x)
-                    {
-                        if (codes[static_cast<std::size_t>(y) * static_cast<std::size_t>(W) +
-                                  static_cast<std::size_t>(x)] == want)
-                        {
-                            grid[rowBase + static_cast<std::size_t>(((wi0 + x) - ci0) / lod)] += share;
-                        }
-                    }
-                }
-                const OverlayColor ink = kind == 0 ? Neutral(cls) : OfMoment(cls, world, pass == 0 ? 0.70f : 1.0f);
-                FillField(p, grid.data(), CW, CH, ci0, cj0, lod, 0.0f,
-                          cls == town::kPlanCliff ? kCliffLevel : kInkLevel, ink, corner);
-            }
-        }
+        FillField(p, grid.data(), CW, CH, ci0, cj0, lod, 0.0f, cls == town::kPlanCliff ? kCliffLevel : kInkLevel,
+                  Neutral(cls), corner);
     }
 
     // ---- the fog: soft layers, thin at the edge and thick inside, then lighter and darker wisps on the thick part
-    const OverlayColor base =
-        top == 0 ? OverlayColor{0.62f, 0.54f, 0.68f, 1.0f} : OverlayColor{0.38f, 0.52f, 0.62f, 1.0f};
-    const OverlayColor pale =
-        top == 0 ? OverlayColor{0.86f, 0.80f, 0.90f, 1.0f} : OverlayColor{0.72f, 0.86f, 0.94f, 1.0f};
-    const OverlayColor deep =
-        top == 0 ? OverlayColor{0.40f, 0.32f, 0.50f, 1.0f} : OverlayColor{0.18f, 0.30f, 0.42f, 1.0f};
+    const OverlayColor base{0.62f, 0.54f, 0.68f, 1.0f};
+    const OverlayColor pale{0.86f, 0.80f, 0.90f, 1.0f};
+    const OverlayColor deep{0.40f, 0.32f, 0.50f, 1.0f};
     const float thr[4] = {0.12f, 0.32f, 0.55f, 0.80f};
     const float alpha[4] = {0.20f, 0.26f, 0.40f, 0.88f};
     for (int k = 0; k < 4; ++k)

@@ -188,7 +188,7 @@ def balcony(mesh, f, u, v, z, out):
 
 def openings(rng, w, z_floor, gh, kind, lit_p):
     """The openings of one storey across a front of width w whose floor is z_floor: windows (few, not on a grid), or the arches of a loggia. Each is a hole for `wall` and what is drawn
-    beside it: (hole, x, the sill's height or None, its shutters: None, 'kept', or 'lost' (gone in B))."""
+    beside it: (hole, x, the sill's height or None, whether it has shutters)."""
     W, Lg = G['window'], G['loggia']
     out = []
     if kind == 'loggia':
@@ -197,7 +197,7 @@ def openings(rng, w, z_floor, gh, kind, lit_p):
         for k in range(n):
             x = w / 2 + (k - (n - 1) / 2) * (Lg['width'] + Lg['gap'])
             out.append((dict(s0=x - r, s1=x + r, z0=z_floor + Lg['sill'], z1=z_floor + gh - Lg['head'], border=0.0, depth=Lg['depth'], arch=r,
-                             back=('plaster', (0.32, 0.27, 0.30)), reveal=G['white']), x, None, None))
+                             back=('plaster', (0.32, 0.27, 0.30)), reveal=G['white']), x, None, False))
         return out
     span = w - 2 * W['margin']
     nwin = max(1, int(round(span / W['every'])))
@@ -208,20 +208,19 @@ def openings(rng, w, z_floor, gh, kind, lit_p):
     door = kind == 'balcony'
     for i, (x, k) in enumerate(zip(xs, keep)):
         lit = rng.random() < lit_p
-        lost = rng.random() < 0.3
+        rng.random()                                     # WHY: this draw stays in the stream, so that each window after it keeps its look
         if not k:
             continue
         here = door and i == len(xs) // 2
         z0 = z_floor + (0.02 if here else W['sill'])
         z1 = z_floor + (2.2 if here else W['sill'] + W['h'])
         out.append((dict(s0=x - W['half_w'], s1=x + W['half_w'], z0=z0, z1=z1, border=W['border'], depth=W['depth'], arch=0.0,
-                         back=('lit', (1.0, 0.72, 0.34)) if lit else ('glass', P['glass']), reveal=G['white'], balcony=here), x, z0, 'lost' if lost else 'kept'))
+                         back=('lit', (1.0, 0.72, 0.34)) if lit else ('glass', P['glass']), reveal=G['white'], balcony=here), x, z0, True))
     return out
 
 
-def grammar_house(mesh, b, t, moment, rng, lit_p, zbot):
-    """One house of the grammar in one moment, its roofs as the plan decided them (lots.terraces). The solids are the same in both moments; B differs in the lights and in
-    shutters that are gone."""
+def grammar_house(mesh, b, t, rng, lit_p, zbot):
+    """One house of the grammar, its roofs as the plan decided them (lots.terraces)."""
     f = Frame(b)
     w, d = b['w'], b['d']
     pad, te = b['pad'], b['eave']
@@ -306,7 +305,7 @@ def grammar_house(mesh, b, t, moment, rng, lit_p, zbot):
             with mesh.part('stone', False):                                            # the sill
                 p = f.pt(u, v) + out * 0.06
                 mesh.box((p[0], p[1], sill - W['border'] - 0.035), (2 * (W['half_w'] + W['border']) + 0.1, 0.12, 0.07), f.ang, G['white'])
-        if shutters is None or (shutters == 'lost' and moment == 'B'):
+        if not shutters:
             continue
         hh = hole['z1'] - hole['z0']
         with mesh.part('shutter', False):                                              # the two leaves folded back on the wall beside the white border

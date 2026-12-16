@@ -1113,7 +1113,7 @@ The world and the rendering:
 - Rejected: a whole batch for each state, because the houses would be stored four times, about 500 MB of video memory.
 - Lighting: one `LightingSet` struct, four sets (6.4). Every value is in `config/default.ini` under `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]`, reloaded live with F5 and tuned by eye.
 - Today's values of A and B sit in three places (the town file's `Light`, the `_a` and `_b` keys of `[lighting]`, `StyleLookOf`); they merge into the sets, and the test of A or B in `MakeFrame` becomes a look-up of the current set.
-- Rejected: the lighting in the map data, because each change would rebuild the 59 MB town file and could not be reloaded live.
+- Rejected: the lighting in the map data, because each change would rebuild the 39 MB town file and could not be reloaded live.
 - The picture: HDR exists ([Architecture](ARCHITECTURE.md), Passes over the picture). Today every target has one sample, and outlines, hair and the weave of the tights shimmer.
 - The core adds 4×MSAA: the picture and depth multisampled, resolved before the copy for the water's reflection and before post-processing (depth takes the nearest sample). Cut-out materials (VRoid's hair and lashes, plants) use alpha-to-coverage.
 - The full version adds screen-space reflections on wet ground. They reuse the water's `MarchReflection`; the opaque pass writes a target of normal and wetness, composited later; the torch, the church's windows and lightning are mirrored in puddles and paving on the storm night.
@@ -1132,7 +1132,7 @@ The logic and the data:
 - The table's content is replaced: things (a light thing, the bunting line, the timber prop, the block, the cart, a candle, a lamp under glass, paper, a person), place facts (open sky, under the eaves, below the tide line, the aerial's line), results (blown away, flooded, broken, standing, out, lit, received, noise).
 - The table moves from C++ literals into `tools/map/island/rules.py` and is baked into the town file, so C++ and Python read one copy; the Python tests stop reading `Ledger.h` with regular expressions. `tests/test_ledger.cpp` is rewritten for the new table.
 - Talk data (3.11): `data/talk.tsv`, one row for each line (its columns and conditions: `scene/Talk.h`), the people who speak in `data/people.tsv`, read by the game at run time and again with F5. Checks: every name in a condition exists, and every character is baked into the glyph atlas.
-- Rejected: talk in the map data, because one changed line would rebuild the 59 MB town file.
+- Rejected: talk in the map data, because one changed line would rebuild the 39 MB town file.
 - Saving (4): `Day` written as text of `key = value` with a version number, read back with the existing INI reader (`core/Config`), kept under `%LOCALAPPDATA%`. The chapter menu is a few preset `Day`s in the data.
 - Rejected: a binary save, because it cannot be opened and read, a new version could not read an old one, and a save is small anyway.
 - The event sequence (5) is one table of beats in data. A beat is what it waits for (a time, a place reached, a key) and what it does (a time card, a fade, `FramedShot`, a swap of props, a sound, a line, the player locked or freed).

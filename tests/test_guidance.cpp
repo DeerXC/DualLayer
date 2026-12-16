@@ -61,8 +61,7 @@ enum Thing
 struct World
 {
     tn::TownData town;
-    tn::TriMesh a;
-    tn::TriMesh b;
+    tn::TriMesh island;
     tn::Moments moments;
     tn::Things things;
     tn::Traces traces;
@@ -82,7 +81,7 @@ struct World
         return d;
     }
 
-    explicit World(const tn::GuidanceSettings& settings = {}) : moments(&a, &b)
+    explicit World(const tn::GuidanceSettings& settings = {}) : moments(&island)
     {
         town.materials.push_back(tn::Material{});
         town.things.push_back(Make("door", tn::Verb::Open, -40.0f));
@@ -90,8 +89,7 @@ struct World
         town.things.push_back(Make("mark60", tn::Verb::Read, 60.0f, "Q1"));
         town.things.push_back(Make("mark90", tn::Verb::Read, 90.0f, "Q2"));
         town.things.push_back(Make("late", tn::Verb::Read, 30.0f, "Q2", "door"));
-        a.Build();
-        b.Build();
+        island.Build();
         things.Init(town);
         things.ApplyTo(moments);
         guidance.Init(town, settings);

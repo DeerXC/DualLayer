@@ -1,4 +1,4 @@
-"""The net of ways: declared joins, and the net as a graph in two moments (reach, loops, dead ends, routes).
+"""The net of ways: declared joins, and the net as a graph (reach, loops, dead ends, routes).
 
 joins() needs only NumPy and Shapely and is part of the build; analyse() needs NetworkX and is a check.
 """
@@ -27,8 +27,14 @@ class Joins:
         self.parent[self.find(a)] = self.find(b)
 
 
+def walked(t):
+    """The ways that the island walks: every way of the plan but the closed ones (ways.py)."""
+    return [w for w in t['ways'] if not w.get('closed')]
+
+
 def joins(t):
-    ways = t['ways']; by = {w['id']: w for w in ways}
+    """The joins of the walked ways (a join to a closed way is none)."""
+    ways = walked(t); by = {w['id']: w for w in t['ways']}
     J = Joins(ways)
 
     def nearest(w, pt):
@@ -40,7 +46,10 @@ def joins(t):
         J.union((a['id'], ia), (b['id'], jb))
 
     def join(a, ia, bid):
-        b = by[bid]; j = nearest(b, a['p'][ia])
+        b = by[bid]
+        if b.get('closed'):
+            return
+        j = nearest(b, a['p'][ia])
         if j <= 4:
             j = 0
         elif j >= len(b['p']) - 5:
@@ -76,7 +85,7 @@ def joins(t):
 def nodes(t, J):
     """The places where ways meet or end: {node: (x, y, z)} and, for each way, the node at each of its marks."""
     pos = {}
-    for w in t['ways']:
+    for w in walked(t):
         for i in sorted(J.marks[w['id']]):
             pos.setdefault(J.find((w['id'], i)), (float(w['p'][i][0]), float(w['p'][i][1]), float(w['z'][i])))
     return pos
@@ -88,30 +97,15 @@ def graph(t, J):
     """The net as a multigraph: nodes are the places where ways meet or end, edges are stretches of a way."""
     import networkx as nx
     G = nx.MultiGraph(); pos = {}
-    for w in t['ways']:
+    for w in walked(t):
         ms = sorted(J.marks[w['id']])
         for i, j in zip(ms[:-1], ms[1:]):
             if j - i < 1:
                 continue
             na, nb = J.find((w['id'], i)), J.find((w['id'], j))
-            G.add_edge(na, nb, way=w['id'], open=w['open'], kind=w['kind'], length=float(0.5 * (j - i)), plaza=bool(w.get('plaza')))
+            G.add_edge(na, nb, way=w['id'], kind=w['kind'], length=float(0.5 * (j - i)), plaza=bool(w.get('plaza')))
             pos[na] = w['p'][i]; pos[nb] = w['p'][j]
     return G, pos
-
-
-def state_graph(G):
-    """States are (node, moment). A move along an edge needs the edge open in that moment; a switch needs the node to touch an edge open in the other."""
-    import networkx as nx
-    S = nx.DiGraph()
-    for u, v, d in G.edges(data=True):
-        for m in 'AB':
-            if m in d['open']:
-                S.add_edge((u, m), (v, m)); S.add_edge((v, m), (u, m))
-    for n in G.nodes:
-        have = {m for _, _, d in G.edges(n, data=True) for m in d['open']}
-        if 'A' in have and 'B' in have:
-            S.add_edge((n, 'A'), (n, 'B')); S.add_edge((n, 'B'), (n, 'A'))
-    return S
 
 
 def analyse(t, start_xy=spec.START_QUAY):
@@ -122,65 +116,33 @@ def analyse(t, start_xy=spec.START_QUAY):
     ids = list(pos)
     q = [n for n in ids if any(d['way'] == 'quay_e' for _, _, d in G.edges(n, data=True))]
     start = min(q, key=lambda n: np.hypot(*(pos[n] - np.array(start_xy))))
-    S = state_graph(G)
-    reach = nx.descendants(S, (start, 'B')) | {(start, 'B')}
-    rn = {n for n, m in reach}; rA = {n for n, m in reach if m == 'A'}; rB = {n for n, m in reach if m == 'B'}
+    reach = nx.node_connected_component(G, start)
     out = dict(G=G, pos=pos, start=start, issues=J.issues, joins=J, nodes=len(G.nodes), edges=len(G.edges))
-    out['unreached_ways'] = sorted({d['way'] for u, v, d in G.edges(data=True) if u not in rn and v not in rn})
-
-    def rank(H):
-        H = nx.Graph(H)
-        return H.number_of_edges() - H.number_of_nodes() + nx.number_connected_components(H) if H.number_of_nodes() else 0
-
-    def sub(m):
-        return G.edge_subgraph([(u, v, k) for u, v, k, d in G.edges(keys=True, data=True) if m in d['open']])
-    out['loops_union'] = rank(G); out['loops_A'] = rank(sub('A')); out['loops_B'] = rank(sub('B'))
+    out['unreached_ways'] = sorted({d['way'] for u, v, d in G.edges(data=True) if u not in reach and v not in reach})
+    H = nx.Graph(G)
+    out['loops'] = H.number_of_edges() - H.number_of_nodes() + nx.number_connected_components(H)
     dead = [n for n in G.nodes if G.degree(n) == 1 and n != start]
     out['dead'] = [(n, [d['way'] for _, _, d in G.edges(n, data=True)][0]) for n in dead if not [d for _, _, d in G.edges(n, data=True)][0]['plaza']]
     tgt = min(ids, key=lambda n: np.hypot(*(pos[n] - np.array(spec.LIGHTHOUSE_DOOR))))      # distinct routes to the foot of the lighthouse: edge-disjoint paths
     C = nx.DiGraph()
-    for u, v, d in S.edges(data=True):
-        C.add_edge(u, v, capacity=1 if u[0] != v[0] else 1000)
-    for m in 'AB':
-        C.add_edge((tgt, m), 'T', capacity=1000)
-    try:
-        out['routes_to_light'] = nx.maximum_flow_value(C, (start, 'B'), 'T')
-    except nx.NetworkXError:
-        out['routes_to_light'] = 0
-    Gs = nx.Graph()                                                                         # the loops, and what each holds of the two moments
+    for u, v in G.edges():
+        C.add_edge(u, v, capacity=1); C.add_edge(v, u, capacity=1)
+    out['routes_to_light'] = nx.maximum_flow_value(C, start, tgt) if tgt in reach else 0
+    Gs = nx.Graph()                                                                         # the loops, each by its shortest stretches
     for u, v, d in G.edges(data=True):
         if u == v:
             continue
         if Gs.has_edge(u, v):
-            Gs[u][v]['open'] += d['open']; Gs[u][v]['length'] = min(Gs[u][v]['length'], d['length'])
+            Gs[u][v]['length'] = min(Gs[u][v]['length'], d['length'])
         else:
-            Gs.add_edge(u, v, open=d['open'], length=d['length'], way=d['way'])
-    kinds = {'A only': 0, 'B only': 0, 'either': 0, 'needs a switch': 0}; detail = []
+            Gs.add_edge(u, v, length=d['length'], way=d['way'])
+    detail = []
     for c in nx.minimum_cycle_basis(Gs, weight='length'):
         es = [Gs[c[i]][c[(i + 1) % len(c)]] for i in range(len(c))]
-        inA = all('A' in e['open'] for e in es); inB = all('B' in e['open'] for e in es)
-        k = 'either' if inA and inB else 'A only' if inA else 'B only' if inB else 'needs a switch'
-        kinds[k] += 1
-        ways_ = sorted({e['way'] for e in es})
-        layer = [w_ for w_ in ways_ if w_ in spec.LAYER_CONTENT or any(e['open'] != 'AB' for e in es if e['way'] == w_)]
-        detail.append((round(sum(e['length'] for e in es)), k, ways_, layer))
-    out['loop_kinds'] = kinds; out['loops_detail'] = detail
-    H = nx.DiGraph()                                                                        # the shortest walk from the quay to the lighthouse door, a switch free
-    for u, v, d in G.edges(data=True):
-        for m in 'AB':
-            if m in d['open']:
-                for a_, b_ in ((u, v), (v, u)):
-                    if not H.has_edge((a_, m), (b_, m)) or H[(a_, m)][(b_, m)]['w'] > d['length']:
-                        H.add_edge((a_, m), (b_, m), w=d['length'], way=d['way'])
-    for u, v in S.edges():
-        if u[0] == v[0] and u[1] != v[1]:
-            H.add_edge(u, v, w=0.0, way='switch')
-    try:
-        path = nx.shortest_path(H, (start, 'B'), (tgt, 'B'), weight='w')
-        out['walk_light'] = sum(H[a_][b_]['w'] for a_, b_ in zip(path[:-1], path[1:]))
-        out['walk_light_switches'] = sum(1 for a_, b_ in zip(path[:-1], path[1:]) if H[a_][b_]['way'] == 'switch')
+        detail.append((round(sum(e['length'] for e in es)), sorted({e['way'] for e in es})))
+    out['loops_detail'] = detail
+    try:                                                                                    # the shortest walk from the quay to the lighthouse door
+        out['walk_light'] = nx.shortest_path_length(G, start, tgt, weight='length')
     except nx.NetworkXNoPath:
-        out['walk_light'] = out['walk_light_switches'] = None
-    out['reach_A'] = rA
-    out['reach_B'] = rB
+        out['walk_light'] = None
     return out

@@ -67,7 +67,7 @@ def stations(p, z):
     return p[keep], z[keep]
 
 
-def tunnel(mesh, t, moment):
+def tunnel(mesh, t):
     """The tunnel: a floor that is the way, two walls and a ceiling, each one continuous solid along the line."""
     half = WIDTH / 2
     p, z = stations(*line(t))
@@ -78,7 +78,7 @@ def tunnel(mesh, t, moment):
         prism_along(mesh, p, z, -half - WALL, half + WALL, HEIGHT, HEIGHT + CEIL, tone(STONE, 0.9), caps=False, every=1)
 
 
-def crypt(mesh, t, moment):
+def crypt(mesh, t):
     """The crypt hall: a floor, walls and a ceiling at 2.6 m. The stair comes in through the doorway in the middle of its south wall."""
     h = HALL
     z = spec.CRYPT_Z

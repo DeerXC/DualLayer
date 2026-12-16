@@ -1,6 +1,6 @@
 """Tests of the island generator, from the project root:  python -m unittest discover -s tools/map/tests
 
-They hold what the generator must keep: the same plan gives the same island, no house stands on a way, the moments share the ground and the houses, and the town file is read back
+They hold what the generator must keep: the same plan gives the same island, no house stands on a way, and the town file is read back
 by the rules of the game's parser. They do not play the game: that is tests/test_town.cpp, test_things.cpp and test_route.cpp.
 """
 import math
@@ -24,7 +24,7 @@ class IslandTest(unittest.TestCase):
         cls.t, cls.blds = world.build_world()
 
     def test_paper_gate(self):
-        results, _ = checks.run(self.t, self.blds, art=town.art_triangles)
+        results, _ = checks.run(self.t, self.blds, art=town.art_triangles())
         _, bad = checks.report(results)
         self.assertEqual(bad, 0, [r for r in results if not r[1] and r[0] not in checks.KNOWN_OPEN])
 
@@ -32,35 +32,23 @@ class IslandTest(unittest.TestCase):
         t2, b2 = world.build_world()
         self.assertTrue(np.array_equal(self.t["Hc"], t2["Hc"]))
         self.assertTrue(all(np.array_equal(a["p"], b["p"]) and np.array_equal(a["z"], b["z"]) for a, b in zip(self.t["ways"], t2["ways"])))
-        for moment in "AB":
-            a = world.objects(self.t, self.blds, moment, world.shared(self.t, self.blds))
-            b = world.objects(t2, b2, moment, world.shared(t2, b2))
-            self.assertTrue(np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]))
+        a = world.objects(self.t, self.blds, world.shared(self.t, self.blds))
+        b = world.objects(t2, b2, world.shared(t2, b2))
+        self.assertTrue(np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]))
 
     def test_no_house_stands_on_a_way(self):
         named = ("office", "hut", "hall", "church", "tower", "cottage")
         bad = [b["row"] for b in self.blds if b["kind"] not in named and b["row"] not in ("quay", "gate") and lots.on_a_way(b, self.t["ways"])]
         self.assertEqual(bad, [])
 
-    def test_the_moments_share_the_ground_and_the_houses(self):
-        sh = world.shared(self.t, self.blds)
-        a = world.objects(self.t, self.blds, "A", sh)
-        b = world.objects(self.t, self.blds, "B", sh)
-        (v, _c, *_), mask = town.merge(a, b)
-        both = int((mask == dlt.BOTH).sum())
-        self.assertGreater(both, 0.55 * len(v))         # most of the island is the same in both moments (the scenes and the ruins differ); it was 0.7 until the shrubs (9,297 triangles, in both) and the box treads of the stairs were made far fewer: what differs did not change, what is shared did
-        self.assertGreater(int((mask == dlt.A).sum()), 100)
-        self.assertGreater(int((mask == dlt.B).sum()), 100)
-
     def test_a_house_draws_the_same_without_another(self):
         """Every random draw is seeded by what it makes (DESIGN 7.10): each house drawn alone is the same as in the row with one fill house fewer."""
         fill = [b for b in self.blds if b.get("row") == "fill"]
         rest = [b for b in self.blds if b is not fill[0]]
-        lit_p = 0.17
 
         def drawn(bs):
             m = world.M.Mesh()
-            world.draw_houses(m, self.t, bs, "B", lit_p)
+            world.draw_houses(m, self.t, bs)
             return m.arrays()[0]
         alone = np.concatenate([drawn([b]) for b in rest if b["kind"] not in world.HERO])
         self.assertTrue(np.array_equal(drawn(rest), alone))
@@ -94,9 +82,9 @@ class IslandTest(unittest.TestCase):
         g = next(g for g in t2["finds"] if g.id == f.id)
         self.assertAlmostEqual(g.z, f.z + lift, places=2)
         sh = world.shared(t2, self.blds)
-        world.objects(t2, self.blds, "A", sh)
-        self.assertNotIn(f.id, sh.homeless["A"])
-        z = next(m[4] for m in sh.marks["A"] if m[0] == "prop" and m[1] == f.id)
+        world.objects(t2, self.blds, sh)
+        self.assertNotIn(f.id, sh.homeless)
+        z = next(m[4] for m in sh.marks if m[0] == "prop" and m[1] == f.id)
         self.assertAlmostEqual(z, g.z, delta=spec.FIND_REACH)
 
     def test_no_way_crosses_another_without_a_join(self):
@@ -155,33 +143,29 @@ class IslandTest(unittest.TestCase):
         self.assertLess(end[1], terrain.quay_face(spec.PIER_X))      # and still on the pier
 
     def test_the_table_of_finds(self):
-        """Every row has a scene that exists, a moment, a question that the notebook has for a line that is read, and a place that is not the same as another's."""
+        """Every row has a moment, a scene that exists when the row is of A (the island is A's), a question that the notebook has for a line that is read, and a place that is not the same as another's."""
         from island import finds
         from island.parts import scenes
         fs = finds.all_finds()
         self.assertEqual(len({f.id for f in fs}), len(fs))
         for f in fs:
             self.assertTrue(set(f.moments) <= set("AB") and f.moments, f.id)
-            self.assertTrue(not f.prop or f.prop in scenes.BUILDERS, f.id)
+            self.assertTrue(not f.prop or "A" not in f.moments or f.prop in scenes.BUILDERS, f.id)
             self.assertTrue(not f.read or f.question in ("Q1", "Q2", "Q3", "Q4") or f.kind == "person", f.id)       # a person's line is said, not written in the notebook
             self.assertTrue(not f.read or len(f.read) < 140, f.id)
         self.assertGreaterEqual(sum(1 for f in fs if f.read), 7)
         self.assertGreaterEqual(len(fs), 70)
 
     def test_the_second_street_is_built(self):
-        """The floors that the plan names are in the world: the ruin of the corner house and of the east shed in B, the crate ladder in A, the gangway to the mole in A, the orchard."""
+        """The floors that the plan names are in the world: the crate ladder, the gangway to the mole, the orchard."""
         sh = world.shared(self.t, self.blds)
-        a = world.objects(self.t, self.blds, "A", sh, art=town.art_triangles("A"))[0]      # (with the art's walls: what leans on one is not made without it)
-        b = world.objects(self.t, self.blds, "B", sh, art=town.art_triangles("B"))[0]
+        a = world.objects(self.t, self.blds, sh, art=town.art_triangles())[0]      # (with the art's walls: what leans on one is not made without it)
 
         def tops(v, x0, x1, y0, y1):
             inside = (v[:, :, 0] > x0).all(1) & (v[:, :, 0] < x1).all(1) & (v[:, :, 1] > y0).all(1) & (v[:, :, 1] < y1).all(1)
             return v[inside][:, :, 2].max() if inside.any() else -1.0
-        self.assertGreater(tops(a, 23.0, 25.5, -22.0, -20.2), 2.4)               # the first crates, A
-        self.assertLess(tops(b, 23.0, 25.5, -22.0, -20.2), 2.4)                   # none in B
-        self.assertGreater(tops(b, -7.0, -3.0, -24.0, -17.0), 1.5)                # the rubble of the corner house, B
-        self.assertGreater(tops(a, 45.25, 47.05, -33.2, -31.4), 1.1)             # the middle of the gangway, A
-        self.assertLess(tops(b, 45.25, 47.05, -33.2, -31.4), 1.0)                # in B two stubs at the water
+        self.assertGreater(tops(a, 23.0, 25.5, -22.0, -20.2), 2.4)               # the first crates
+        self.assertGreater(tops(a, 45.25, 47.05, -33.2, -31.4), 1.1)             # the middle of the gangway
         self.assertGreater(tops(a, 35.6, 44.0, -4.4, -0.4), 9.3)                  # the middle terrace of the orchard
 
     def test_the_town_file_is_read_back(self):
@@ -196,7 +180,7 @@ class IslandTest(unittest.TestCase):
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")
-        self.assertEqual((pier[1] >> 2) & 3, 3)           # open in both moments
+        self.assertEqual((pier[1] >> 2) & 3, 3)           # both moments (the one island)
 
     def test_the_crown_of_the_olive_is_the_ledger_s(self):
         """spec.OLIVE['crown'] (where the plan and the finds put the crown of P2) is the last place to stand of the olive in src/scene/Ledger.h."""
@@ -206,31 +190,6 @@ class IslandTest(unittest.TestCase):
         self.assertIsNotNone(m)
         stands = [float(x.strip().rstrip('f')) for x in m.group(1).split(',')]
         self.assertAlmostEqual(stands[-1], spec.OLIVE['crown'])
-
-    def test_the_lost_end_of_the_pier_is_the_ledger_s(self):
-        """T3: the parts of the pier's lost end that B draws (spec.PIER_LOST_KEEPS) are exactly those whose stuff the first matching row of src/scene/Ledger.h
-        MakeTable leaves standing at the lost end's sites: the generator draws them, the ledger decides them."""
-        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
-        text = open(os.path.join(root, "src", "scene", "Ledger.h"), encoding="utf-8").read()
-        body = text[text.index("t.rules = {"):text.index("t.trees = {")]
-        flag = {"0": 0, "kSoil": dlt.SOIL, "kSun": dlt.SUN, "kRoof": dlt.ROOF, "kWall": dlt.WALL, "kSea": dlt.SEA}
-        for name, expr in re.findall(r'constexpr Sites (k\w+) = ([\w |]+);', text[text.index("inline Table MakeTable()"):]):
-            flag[name] = sum(flag[f.strip()] for f in expr.split("|"))     # MakeTable's own names (kBad)
-        names = dict(re.findall(r'case Stuff::(\w+):\s*return "([^"]+)";', text))   # the enum name of a stuff -> its name (Ledger.h Name)
-
-        def sites(expr):
-            return sum(flag[f.strip()] for f in expr.split("|"))
-        rules = [(names[m[0]], sites(m[1]), sites(m[2]), m[3]) for m in re.findall(r'\{Stuff::(\w+), ([\w |]+), ([\w |]+), Becomes::(\w+)\}', body)]
-        self.assertGreater(len(rules), 10)
-        at = dlt.SUN | dlt.SEA                  # the lost end's place: in the open, under the storm's sea
-
-        def stands(stuff):
-            for s, need, forbid, becomes in rules:
-                if s == stuff and at & need == need and at & forbid == 0:
-                    return becomes == "Stands"
-            return True                         # no row: as it was
-        for part, stuff in spec.PIER_STUFF.items():
-            self.assertEqual(part in spec.PIER_LOST_KEEPS, stands(stuff), part)
 
     def test_the_sea_of_the_p3_slots_is_the_tide_line(self):
         """P3: a slot of the hut has the fact 'sea' exactly when it lies under the line the storm's sea left inside (spec.HUT_BOX['tide'] over the floor), and the shelf

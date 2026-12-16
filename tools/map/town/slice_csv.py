@@ -1,6 +1,6 @@
 """data/slice.csv: the table of finds for the C++ tests (tests/test_slice.cpp stands a body on each, tests/test_route.cpp floods to each).
 
-One row each: F, id, kind, moments (1 A, 2 B, 3 both), x, up, z (the game's axes), the thing that has to be done first ('' for none), whether the body stands exactly there (a floor, not a
+One row for each find of the island that is built (a find whose moments hold A): F, id, kind, moments (1 A, 3 both), x, up, z (the game's axes), the thing that has to be done first ('' for none), whether the body stands exactly there (a floor, not a
 scene: a view, a mark, a way). The island's `y` is the game's `z` and its `z` is the game's up.
 """
 STANDS = ('view', 'clue', 'reward', 'mark', 'way')        # kinds that are a floor to stand on: the others are props that may stand on the spot
@@ -11,6 +11,8 @@ def rows(fs):
     """`fs`: the table of finds as the island holds it (t['finds'], each at the height of its floor)."""
     out = []
     for f in fs:
+        if 'A' not in f.moments:
+            continue
         m = sum(BITS[c] for c in f.moments if c in BITS)
         out.append(('F', f.id, f.kind, m, round(f.xy[0], 3), round(f.z, 3), round(f.xy[1], 3), f.after, 1 if f.kind in STANDS and not f.after else 0))
     return out
