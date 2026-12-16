@@ -342,6 +342,31 @@ class Files(unittest.TestCase):
         np.testing.assert_allclose(d, [-0.1, 0, 0], atol=1e-7)
         self.assertLess(vertex, 3, "the second primitive comes first: its material is the lower")
 
+    def test_capsule_tail_defaults_to_the_joint(self):
+        def no_tail(js):        # the chest's capsule without its tail: from its offset to the joint's origin
+            for col in js["extensions"]["VRMC_springBone"]["colliders"]:
+                col["shape"].get("capsule", {}).pop("tail", None)
+        cooked, _ = cook.cook(figure_file(self.folder.name, no_tail))
+        capsule = [col for col in cooked["colliders"] if col["shape"] == cook.CAPSULE][0]
+        np.testing.assert_allclose(capsule["tail"], [0, 0, 0], atol=1e-7)
+        self.assertGreater(np.linalg.norm(capsule["offset"]), 0.1)
+
+    def test_target_without_positions_moves_nothing(self):
+        def normals_only(js):   # the nose's target keeps only normals (glTF allows it)
+            for mesh in js["meshes"]:
+                for prim in mesh["primitives"]:
+                    prim["targets"] = [{"NORMAL": t["POSITION"]} for t in prim.get("targets", [])]
+        cooked, _ = cook.cook(figure_file(self.folder.name, normals_only))
+        self.assertEqual([len(e["moves"]) for e in cooked["expressions"]], [0, 0])
+
+    def test_long_expression_names_alike_once_cut(self):
+        def alike(js):          # two names of 11 kana (33 bytes) with the same first 10 (30 bytes)
+            found = js["extensions"]["VRMC_vrm"]["expressions"]
+            nose = found["custom"].pop("nose")
+            found["custom"] = {"\u3042" * 10 + "\u3044": nose, "\u3042" * 10 + "\u3046": dict(nose)}
+        with self.assertRaises(cook.CookError):
+            cook.cook(figure_file(self.folder.name, alike))
+
     def test_shared_vertices_cooked_once(self):
         cooked, _ = cook.cook(two_on_one(self.folder.name))
         self.assertEqual(len(cooked["positions"]), 6)                # 7 shared, 6 used; not 7 per primitive
@@ -407,6 +432,22 @@ class Tangents(unittest.TestCase):
         t = cook.tangents(self.POS, self.NRM, np.zeros((4, 2)), self.TRIS)
         np.testing.assert_allclose(np.linalg.norm(t[:, :3], axis=1), 1.0, atol=1e-9)
         np.testing.assert_allclose(t[:, :3] @ [0, 0, 1.0], 0.0, atol=1e-9)
+
+
+class Names(unittest.TestCase):
+    def test_cut_before_a_character_that_does_not_fit(self):
+        data = cook.fixed("\u3042" * 11, 32)    # 33 bytes of UTF-8: the eleventh character does not fit
+        self.assertEqual(len(data), 32)
+        self.assertEqual(data.split(b"\0")[0].decode("utf-8"), "\u3042" * 10)
+
+    def test_short_name_kept(self):
+        self.assertEqual(cook.fixed("hips", 8), b"hips\0\0\0\0")
+
+
+class Sizes(unittest.TestCase):
+    def test_toon_part_is_toon_bytes(self):
+        toon = cook.read_toon({}, {})
+        self.assertEqual(len(cook.write_toon(toon, lambda image: "")), cook.TOON_BYTES)
 
 
 class Weights(unittest.TestCase):
