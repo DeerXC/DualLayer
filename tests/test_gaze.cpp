@@ -24,7 +24,7 @@
 namespace
 {
 
-constexpr float kDegrees = 57.2957795f;
+constexpr float kDegreesPerRadian = 57.2957795f;
 
 bool Near(float a, float b, float tolerance = 1.0e-3f)
 {
@@ -43,7 +43,7 @@ dl::Affine At(float x, float y, float z)
 dl::Affine TurnY(float degrees)
 {
     const float up[3] = {0.0f, 1.0f, 0.0f};
-    return dl::RotationAxis(up, degrees / kDegrees);
+    return dl::RotationAxis(up, degrees / kDegreesPerRadian);
 }
 
 /// A root, a head at (0, 1.5, 0), the left eye at (-0.03, 0.06, 0.08) and the right at (0.03, 0.06, 0.08) in it; with
@@ -93,8 +93,8 @@ dl::GazeAngles EyeLooks(const dl::SkinModel& model, const std::vector<dl::Affine
     const dl::Affine turned = dl::Compose(dl::Inverse(rest), now);
     const float d[3] = {turned.m[2][0], turned.m[2][1], turned.m[2][2]}; // (0, 0, 1) times the turn
     dl::GazeAngles a;
-    a.yaw = std::atan2(d[0], d[2]) * kDegrees;
-    a.pitch = std::atan2(d[1], std::sqrt(d[0] * d[0] + d[2] * d[2])) * kDegrees;
+    a.yaw = std::atan2(d[0], d[2]) * kDegreesPerRadian;
+    a.pitch = std::atan2(d[1], std::sqrt(d[0] * d[0] + d[2] * d[2])) * kDegreesPerRadian;
     return a;
 }
 
@@ -102,9 +102,9 @@ dl::GazeAngles EyeLooks(const dl::SkinModel& model, const std::vector<dl::Affine
 void Target(float yaw, float pitch, float out[3])
 {
     const float distance = 5.0f;
-    out[0] = distance * std::cos(pitch / kDegrees) * std::sin(yaw / kDegrees);
-    out[1] = 1.56f + distance * std::sin(pitch / kDegrees);
-    out[2] = distance * std::cos(pitch / kDegrees) * std::cos(yaw / kDegrees);
+    out[0] = distance * std::cos(pitch / kDegreesPerRadian) * std::sin(yaw / kDegreesPerRadian);
+    out[1] = 1.56f + distance * std::sin(pitch / kDegreesPerRadian);
+    out[2] = distance * std::cos(pitch / kDegreesPerRadian) * std::cos(yaw / kDegreesPerRadian);
 }
 
 void TestRangeMap()

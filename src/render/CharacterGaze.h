@@ -1,6 +1,7 @@
 // CharacterGaze.h - a character's eyes turned toward a target (VRM 1.0 VRMC_vrm lookAt, type "bone"; docs/DESIGN.md
 // 6.7): the angle to the target is found in the head's frame, as the head is turned now, and each eye turns by the
-// spec's range maps, which hold how far an eye turns for an angle (an eye turns less toward the nose than away).
+// spec's range maps, which hold how far an eye turns for an angle (VRoid's turn an eye less toward the nose than
+// away).
 // Space: the game's model space, the figure facing +Z with +X its right and +Y up. Yaw > 0: the target to the figure's
 // right; pitch > 0: above. The type "expression" (lookUp .. lookRight as expressions) is not done: VRoid writes bones.
 // Header-only and with no Windows, so tests/test_gaze.cpp checks it as it is.
@@ -26,7 +27,8 @@ inline float RangeMapped(float degrees, const SkinRangeMap& map)
     return degrees < 0.0f ? -turned : turned;
 }
 
-/// Where a target is seen from the eyes, in degrees in the head's frame (see the header comment for the signs).
+/// Where a target is seen from the look-at's origin (one point between the eyes, VRM's offsetFromHeadBone), in
+/// degrees in the head's frame (see the header comment for the signs).
 struct GazeAngles
 {
     float yaw = 0.0f;
@@ -83,9 +85,9 @@ class CharacterGaze
         {
             d[c] = toTarget[0] * turned.m[c][0] + toTarget[1] * turned.m[c][1] + toTarget[2] * turned.m[c][2];
         }
-        const float kDegrees = 57.2957795f;
-        m_angles.yaw = std::atan2(d[0], d[2]) * kDegrees;
-        m_angles.pitch = std::atan2(d[1], std::sqrt(d[0] * d[0] + d[2] * d[2])) * kDegrees;
+        const float kDegreesPerRadian = 57.2957795f;
+        m_angles.yaw = std::atan2(d[0], d[2]) * kDegreesPerRadian;
+        m_angles.pitch = std::atan2(d[1], std::sqrt(d[0] * d[0] + d[2] * d[2])) * kDegreesPerRadian;
         // a target behind the head cannot be seen: past behindFrom degrees to either side the eyes come back ahead,
         // all the way at behindTo, so they do not swing from one side to the other as the target passes behind
         const float seen = std::clamp((behindTo - std::fabs(m_angles.yaw)) / (behindTo - behindFrom), 0.0f, 1.0f);
@@ -105,8 +107,8 @@ class CharacterGaze
             // +Y takes +Z toward +X (right), a turn round +X takes +Z down, hence the pitch's minus
             const float up[3] = {0.0f, 1.0f, 0.0f};
             const float across[3] = {1.0f, 0.0f, 0.0f};
-            const Affine gaze = Compose(TurnInModelSpace(model, m_eyes[side], across, -pitch / kDegrees),
-                                        TurnInModelSpace(model, m_eyes[side], up, yaw / kDegrees));
+            const Affine gaze = Compose(TurnInModelSpace(model, m_eyes[side], across, -pitch / kDegreesPerRadian),
+                                        TurnInModelSpace(model, m_eyes[side], up, yaw / kDegreesPerRadian));
             // VRM: the look-at sets the eye's turn, in place of any the clip gave it
             turns[static_cast<std::size_t>(m_eyes[side])] = gaze;
         }
