@@ -1114,7 +1114,7 @@ The world and the rendering:
 - Lighting: one `LightingSet` struct, four sets (6.4). Every value is in `config/default.ini` under `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]`, reloaded live with F5 and tuned by eye.
 - Today's values of A and B sit in three places (the town file's `Light`, the `_a` and `_b` keys of `[lighting]`, `StyleLookOf`); they merge into the sets, and the test of A or B in `MakeFrame` becomes a look-up of the current set.
 - Rejected: the lighting in the map data, because each change would rebuild the 59 MB town file and could not be reloaded live.
-- The picture: HDR exists (a 16-bit float picture, bloom, exposure, a tone curve with a soft shoulder, dithering). Today every target has one sample, and outlines, hair and the weave of the tights shimmer.
+- The picture: HDR exists ([Architecture](ARCHITECTURE.md), Passes over the picture). Today every target has one sample, and outlines, hair and the weave of the tights shimmer.
 - The core adds 4×MSAA: the picture and depth multisampled, resolved before the copy for the water's reflection and before post-processing (depth takes the nearest sample). Cut-out materials (VRoid's hair and lashes, plants) use alpha-to-coverage.
 - The full version adds screen-space reflections on wet ground. They reuse the water's `MarchReflection`; the opaque pass writes a target of normal and wetness, composited later; the torch, the church's windows and lightning are mirrored in puddles and paving on the storm night.
 - The full version also adds stylised PBR highlights (on wet stone, glass and metal only: GGX with a roughness for each material, quantised to a hard edge), a filmic tone curve (of the AgX kind) and auto exposure (entering the church or the darkroom).
@@ -1122,7 +1122,7 @@ The world and the rendering:
 - Stepping into a photo keeps the composite of the ripple (two full renders of the scene and a mask), each side with its own lighting and prop batch.
 - Live photos: an offscreen target of 512², with its own copy for reflections, drawn with the lighting of the photo's moment and the current prop state, then a shader that grades it as an instant photo.
 - On the return to the night the photos whose state changed are marked dirty, and one is drawn again each frame (about 3 ms). The album, the photos in the hand and the viewfinder's overlay use these textures. Rejected: drawing all of them when the album opens, because it would stall about 30 ms.
-- Characters: skinning is on the GPU already (`SkinModel`, several at once). `tools/skin/cook.py` reads everything of a VRoid export (VRM 1.0): MToon's parameters and textures, normal maps (with tangents computed), expressions (morph targets), spring bones and colliders, the gaze; the tights' mask is an image beside it.
+- Characters: skinning is on the GPU already ([Architecture](ARCHITECTURE.md), Skinned characters). `tools/skin/cook.py` reads everything of a VRoid export (VRM 1.0): MToon's parameters and textures, normal maps (with tangents computed), expressions (morph targets), spring bones and colliders, the gaze; the tights' mask is an image beside it.
 - In the game a character shader follows the MToon formula of VRM 1.0, lit by the four lightings and the torch. Expressions add morphs in the GPU's skinning; spring bones are simulated each frame on the CPU and uploaded with the animation's bones; props are drawn by a bone's matrix (6.7).
 
 The logic and the data:
