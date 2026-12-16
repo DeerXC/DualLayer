@@ -16,8 +16,9 @@ inline constexpr char kPath[] = "data/town.dlt";
 inline constexpr std::uint32_t kVersion = 19;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
-/// The mark whose line is heard at the start, wherever the body is, and written in the notebook: the boatman on the pier
-/// (docs/DESIGN.md 10.6; tools/map/island/finds.py; tests/test_firstminute.cpp holds the town file to it).
+/// The first voice: the mark whose line is heard at the start, wherever the body is, and written in the notebook, if the
+/// town file has it (app/TownSession.cpp). Today the town file has none, and the first minute is silent; the first voice
+/// of the opening is a line of its table of beats (docs/DESIGN.md 5.1, beat 1; 12.1).
 inline constexpr char kFirstVoice[] = "boatman";
 /// The thing whose doing ends the first question, and the framed shot of its ending (docs/DESIGN.md 8.8): the lock
 /// keeper opens the sea gate; the world turns to B and the camera frames the gate and the Alba at her berth.

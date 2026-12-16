@@ -566,7 +566,7 @@ MOUNTS = {**{k: ('wall', (0.38, 0.02, 0.28)) for k in DRAWINGS if k != 'mason ma
 # thing is how the files know it ('chalk 3'); the label is what the player is told it is. Every thing has one (town/__init__.py things_of() stops on a thing without).
 LABELS = {
     'crate': 'crate', 'crew list': 'crew list', 'sea gate': 'lock keeper', "lock keeper's diary": 'diary', 'office copy': 'copy of the crew list', 'carving': 'carving',
-    "alba's log": "ship's log", 'boatman': 'boatman', 'fisherman': 'fisherman', 'name board': 'name board', 'mole boy': 'boy', 'fair crowd': 'two women',
+    "alba's log": "ship's log", 'fisherman': 'fisherman', 'name board': 'name board', 'mole boy': 'boy', 'fair crowd': 'two women',
     'seed woman': 'woman', 'olive words': 'old woman', 'order book': 'order book', 'corner man': 'old man', 'mira letter': 'letter', 'keeper searching': 'keeper',
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall', 'steps note': 'note', 'tarred rope': 'tarred rope', 'ringer': 'bell ringer',
     'crypt names': 'names on the wall', 'chalk map': 'chalk map', 'crawl space': 'hideout', 'well woman': 'woman', 'lintel block': 'stone block',
