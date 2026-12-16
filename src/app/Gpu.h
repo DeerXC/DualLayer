@@ -51,7 +51,7 @@ struct Gpu
     std::string skinProp;         ///< --skin-prop: the joint that holds a test box (a VRM humanoid name); empty: none
     CharacterFace skinFigureFace; ///< its expressions and its blink
     SpringBones skinFigureSprings; ///< its hair and skirt, swinging (a T-pose: they settle under gravity)
-    CharacterGaze skinFigureGaze;  ///< its eyes, turned toward the camera
+    CharacterGaze skinFigureGaze;  ///< its eyes toward the camera (the committed figure has no eye joints: a VRoid one)
     float skinFigureClock = 0.0f; ///< UNITS: seconds of the game's clock at its last AnimateSkinTest
     std::string playerSkinFile; ///< --player-skin: the traveller's cooked character; empty: [player] skin of the config
     SkinModel playerSkin;       ///< that character as read
