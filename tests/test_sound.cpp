@@ -1,0 +1,295 @@
+// test_sound.cpp - the sums of the sound and its list (src/sound/Mix.h, Wav.h, SoundList.h; data/sounds.tsv; no
+// window, no sound device).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sound.cpp src/core/Config.cpp -o test_sound
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sound
+// Why: what the ear would catch late (a dip in the middle of a crossfade, a click where a loop wraps, a file read as
+// noise, a beat playing a sound nobody listed) is caught here; the XAudio2 voices themselves are checked by the game's
+// silent --sound-test.
+// What is checked:
+//   1. the volumes of the config: read, held to 0 .. 1, the defaults where a key is not written
+//   2. the crossfade: one moment at full and the rest silent after a jump; while fading the power of the loops adds up
+//      to 1 at every step; the end exact; a change of moment mid-fade with no jump; a fade of 0 seconds at once
+//   3. the distance: full within the inner radius, silent from the outer, a quarter half-way, never rising
+//   4. the test tones: a loop of whole cycles (its end meets its start), a beep that starts and ends at 0, their peak
+//   5. a WAV: mono and stereo read, a chunk that is no fmt or data stepped over; not a WAV, 8 bits, floats, a chunk
+//      past the end, data before fmt refused with the WAV given back as it was
+//   6. the list: its rows checked (faults refused with the line); the real file: one ambience loop for each moment,
+//      every sound the table of beats plays in it, every file named in it there
+// Returns 1 when a check fails.
+
+#include "check.h"
+#include "scene/Beats.h"
+#include "sound/Mix.h"
+#include "sound/SoundList.h"
+#include "sound/Wav.h"
+
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace
+{
+
+using dl::day::Moment;
+using dl::sound::Crossfade;
+using dl::sound::DistanceGain;
+
+bool Near(float a, float b, float tolerance = 1.0e-5f)
+{
+    return std::fabs(a - b) <= tolerance;
+}
+
+void TestVolumes()
+{
+    dl::Config config;
+    config.ParseString("[sound]\nmaster = 0.5\nmusic = 1.5\neffects = -0.2\n");
+    const dl::sound::Volumes v = dl::sound::ReadVolumes(config);
+    CHECK(Near(v.master, 0.5f) && Near(v.music, 1.0f) && Near(v.effects, 0.0f));
+    CHECK(Near(v.ambience, dl::sound::Volumes{}.ambience)); // not written: the default
+}
+
+float Power(const Crossfade& f)
+{
+    float sum = 0.0f;
+    for (Moment m : {Moment::Night, Moment::Noon, Moment::Evening})
+    {
+        sum += f.Gain(m) * f.Gain(m);
+    }
+    return sum;
+}
+
+void TestCrossfade()
+{
+    Crossfade f;
+    f.Jump(Moment::Noon);
+    CHECK(Near(f.Gain(Moment::Noon), 1.0f) && Near(f.Gain(Moment::Night), 0.0f) && Near(f.Gain(Moment::Evening), 0.0f));
+    // noon to evening over 2 s in frames of 0.1 s: the power stays 1 at every frame; half-way both at sin(pi / 4)
+    f.Show(Moment::Evening);
+    bool steady = true;
+    for (int i = 0; i < 10; ++i)
+    {
+        f.Advance(0.1f, 2.0f);
+        steady = steady && Near(Power(f), 1.0f, 1.0e-4f);
+    }
+    CHECK(steady);
+    CHECK(Near(f.Gain(Moment::Noon), 0.7071068f, 1.0e-4f) && Near(f.Gain(Moment::Evening), 0.7071068f, 1.0e-4f));
+    // a change to the night mid-fade: no gain jumps from one frame to the next, and the night comes in full
+    f.Show(Moment::Night);
+    float before[3] = {f.Gain(Moment::Night), f.Gain(Moment::Noon), f.Gain(Moment::Evening)};
+    bool smooth = true;
+    for (int i = 0; i < 40; ++i)
+    {
+        f.Advance(0.1f, 2.0f);
+        const float now[3] = {f.Gain(Moment::Night), f.Gain(Moment::Noon), f.Gain(Moment::Evening)};
+        for (int k = 0; k < 3; ++k)
+        {
+            smooth = smooth && std::fabs(now[k] - before[k]) < 0.1f; // a step of 0.05 in level moves a gain < 0.08
+            before[k] = now[k];
+        }
+    }
+    CHECK(smooth);
+    CHECK(Near(f.Gain(Moment::Night), 1.0f) && Near(f.Gain(Moment::Noon), 0.0f) && Near(f.Gain(Moment::Evening), 0.0f));
+    // a fade of 0 seconds: at once
+    f.Show(Moment::Noon);
+    f.Advance(0.016f, 0.0f);
+    CHECK(Near(f.Gain(Moment::Noon), 1.0f) && Near(f.Gain(Moment::Night), 0.0f));
+}
+
+void TestDistance()
+{
+    CHECK(Near(DistanceGain(0.0f, 4.0f, 40.0f), 1.0f) && Near(DistanceGain(4.0f, 4.0f, 40.0f), 1.0f));
+    CHECK(Near(DistanceGain(40.0f, 4.0f, 40.0f), 0.0f) && Near(DistanceGain(100.0f, 4.0f, 40.0f), 0.0f));
+    CHECK(Near(DistanceGain(22.0f, 4.0f, 40.0f), 0.25f)); // half-way: (1/2)^2
+    bool falling = true;
+    float last = 1.0f;
+    for (float d = 0.0f; d <= 50.0f; d += 0.5f)
+    {
+        const float g = DistanceGain(d, 4.0f, 40.0f);
+        falling = falling && g <= last;
+        last = g;
+    }
+    CHECK(falling);
+    CHECK(Near(DistanceGain(3.0f, 3.0f, 3.0f), 1.0f) && Near(DistanceGain(3.5f, 3.0f, 3.0f), 0.0f)); // no division by 0
+}
+
+void TestTones()
+{
+    CHECK(Near(dl::sound::ToneFrequency(0), 220.0f, 1.0e-3f) && Near(dl::sound::ToneFrequency(12), 440.0f, 1.0e-3f));
+    // a loop: whole cycles, so the step from its last sample to its first is no larger than any step inside it
+    const std::vector<std::int16_t> loop = dl::sound::Tone(233.0f, 2.0f, 48000, 0.25f, true);
+    CHECK(loop.size() == 96000);
+    int widest = 0;
+    for (std::size_t i = 1; i < loop.size(); ++i)
+    {
+        widest = std::max(widest, std::abs(loop[i] - loop[i - 1]));
+    }
+    CHECK(std::abs(loop.front() - loop.back()) <= widest);
+    // 233.2 Hz does not fit 2 s whole (466.4 cycles): it moves to the nearest that does, 466 cycles, 233 Hz
+    const std::vector<std::int16_t> moved = dl::sound::Tone(233.2f, 2.0f, 48000, 0.25f, true);
+    CHECK(moved == loop);
+    // a beep: from 0 to 0, its peak at the gain
+    const std::vector<std::int16_t> beep = dl::sound::Tone(440.0f, 0.4f, 48000, 0.25f, false);
+    int peak = 0;
+    for (std::int16_t s : beep)
+    {
+        peak = std::max(peak, std::abs(static_cast<int>(s)));
+    }
+    CHECK(beep.size() == 19200 && beep.front() == 0 && beep.back() == 0);
+    CHECK(peak <= 8192 && peak > 8000); // 0.25 of 32767
+}
+
+/// A WAV in bytes: `format`, `channels`, `bits`, a chunk of `extra` before the data, and `samples`.
+std::vector<std::uint8_t> Wav(int format, int channels, int bits, const std::vector<std::int16_t>& samples,
+                              bool extra = false, bool dataFirst = false)
+{
+    std::vector<std::uint8_t> out;
+    const auto u32 = [&out](std::uint32_t v)
+    {
+        for (int i = 0; i < 4; ++i)
+        {
+            out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
+        }
+    };
+    const auto u16 = [&out](std::uint32_t v)
+    {
+        out.push_back(static_cast<std::uint8_t>(v));
+        out.push_back(static_cast<std::uint8_t>(v >> 8));
+    };
+    const auto text = [&out](const char* four) { out.insert(out.end(), four, four + 4); };
+    text("RIFF");
+    u32(0); // the RIFF size, not read
+    text("WAVE");
+    const auto data = [&]()
+    {
+        text("data");
+        u32(static_cast<std::uint32_t>(samples.size() * 2));
+        for (std::int16_t s : samples)
+        {
+            u16(static_cast<std::uint16_t>(s));
+        }
+    };
+    if (dataFirst)
+    {
+        data();
+    }
+    text("fmt ");
+    u32(16);
+    u16(static_cast<std::uint32_t>(format));
+    u16(static_cast<std::uint32_t>(channels));
+    u32(44100);
+    u32(static_cast<std::uint32_t>(44100 * channels * bits / 8));
+    u16(static_cast<std::uint32_t>(channels * bits / 8));
+    u16(static_cast<std::uint32_t>(bits));
+    if (extra)
+    {
+        text("LIST");
+        u32(3); // odd: one byte of padding follows
+        out.insert(out.end(), {'a', 'b', 'c', 0});
+    }
+    if (!dataFirst)
+    {
+        data();
+    }
+    return out;
+}
+
+void TestWav()
+{
+    dl::sound::Wave w;
+    std::string error;
+    CHECK(dl::sound::ParseWav(Wav(1, 1, 16, {0, 1000, -1000, 32767}), w, error));
+    CHECK(w.channels == 1 && w.rate == 44100 && w.samples == std::vector<std::int16_t>({0, 1000, -1000, 32767}));
+    CHECK(dl::sound::ParseWav(Wav(1, 2, 16, {1, 2, 3, 4}, true), w, error) && w.channels == 2 && w.samples.size() == 4);
+    // refused, the wave as it was
+    std::vector<std::uint8_t> notWav = Wav(1, 1, 16, {5});
+    notWav[0] = 'X';
+    std::vector<std::uint8_t> past = Wav(1, 1, 16, {5, 6});
+    past.resize(past.size() - 2); // the data chunk says 4 bytes, 2 are there
+    const std::vector<std::uint8_t> bad[] = {notWav, Wav(1, 1, 8, {5}), Wav(3, 1, 16, {5}), past,
+                                             Wav(1, 1, 16, {5}, false, true), Wav(1, 2, 16, {5, 6, 7})};
+    for (const std::vector<std::uint8_t>& b : bad)
+    {
+        CHECK(!dl::sound::ParseWav(b, w, error) && !error.empty() && w.channels == 2 && w.samples.size() == 4);
+    }
+}
+
+void TestList()
+{
+    dl::sound::SoundList list;
+    std::string error;
+    CHECK(list.Parse("# sounds\nrain\tloop\tambience\tnight\t\tthe rain\nbell\tonce\teffects\t*\tbell.wav\ta bell\n",
+                     error));
+    CHECK(list.Sounds().size() == 2 && list.Find("bell") != nullptr && list.Find("bell")->file == "bell.wav");
+    CHECK(list.Find("rain")->kind == dl::sound::SoundInfo::Kind::Loop && list.Find("rain")->moment == Moment::Night);
+    const char* faults[] = {
+        "rain\tloop\tambience\tnight\tthe rain\n",       // five columns
+        "the rain\tloop\tambience\tnight\t\tthe rain\n", // not a name
+        "bell\tonce\teffects\t*\t\ta bell\n",            // a name twice (after the good row)
+        "rain\thum\tambience\tnight\t\tthe rain\n",      // no such kind
+        "rain\tloop\tvoices\tnight\t\tthe rain\n",       // no such bus
+        "rain\tloop\tambience\tdawn\t\tthe rain\n",      // no such moment
+        "rain\tloop\teffects\tnight\t\tthe rain\n",      // a loop is ambience
+        "rain\tloop\tambience\t*\t\tthe rain\n",         // a loop is of one moment
+        "rain\tonce\teffects\t*\train.mp3\tthe rain\n",  // not a WAV
+        "rain\tonce\teffects\t*\t\t\n",                  // what it is, not written
+    };
+    for (const char* f : faults)
+    {
+        CHECK(!list.Parse(std::string("bell\tonce\teffects\t*\t\ta bell\n") + f, error) &&
+              error.find("line 2:") == 0 && list.Sounds().empty());
+    }
+    // the real list
+    const bool loaded = list.Load("data/sounds.tsv", error);
+    CHECK(loaded);
+    if (!loaded)
+    {
+        std::printf("  %s\n", error.c_str());
+    }
+    for (Moment m : {Moment::Night, Moment::Noon, Moment::Evening})
+    {
+        int loops = 0;
+        for (const dl::sound::SoundInfo& s : list.Sounds())
+        {
+            loops += s.kind == dl::sound::SoundInfo::Kind::Loop && s.moment == m ? 1 : 0;
+        }
+        CHECK(loops == 1);
+    }
+    for (const dl::sound::SoundInfo& s : list.Sounds())
+    {
+        if (!s.file.empty() && !std::filesystem::exists("data/sounds/" + s.file))
+        {
+            std::printf("  line %d: data/sounds/%s is not there\n", s.row, s.file.c_str());
+            CHECK(false);
+        }
+    }
+    dl::beats::Beats beats;
+    std::string beatsText;
+    CHECK(dl::tsv::ReadFile("data/beats.tsv", beatsText, error));
+    dl::talk::Talks allPeople;
+    CHECK(allPeople.Load("data/people.tsv", "data/talk.tsv", error) && beats.Parse(beatsText, allPeople, error));
+    for (const std::string& name : beats.Names(dl::beats::Act::Sound))
+    {
+        if (list.Find(name) == nullptr)
+        {
+            std::printf("  the table of beats plays %s, which data/sounds.tsv does not list\n", name.c_str());
+            CHECK(false);
+        }
+    }
+}
+
+} // namespace
+
+int main()
+{
+    TestVolumes();
+    TestCrossfade();
+    TestDistance();
+    TestTones();
+    TestWav();
+    TestList();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}

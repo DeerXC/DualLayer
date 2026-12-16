@@ -48,6 +48,7 @@ opening	6		props	stair_crowd=gone
 opening	7	place:long_way	fade_out	1			
 opening	7	time:1	card	22:00			
 opening	7		props	lighthouse=dark			
+opening	7		sound	lighthouse_out			
 opening	7	time:2	fade_in	1			
 opening	7		shot	lighthouse_dark			
 opening	7	time:2	sound	boat_horn			

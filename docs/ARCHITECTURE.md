@@ -73,6 +73,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Prompts.h` | the one key prompt |
 | `scene/Talk.h` | what the people say: `data/people.tsv` and `data/talk.tsv` read and checked (every person, speaker, photo and condition), and the first entry whose conditions hold, asked of the `Day` (DESIGN 3.11) |
 | `scene/Beats.h`, `Tsv.h` | the table of beats: `data/beats.tsv` read and checked, and a sequence (the opening, the ending) played frame by frame, each step waiting for a time, a place or a key and then doing one thing for the game to show (DESIGN 5, 12.1); `Tsv.h` reads the tables of text |
+| `sound/Sound`, `Mix.h`, `SoundList.h`, `Wav.h` | the sound on XAudio2: three buses (ambience, music, effects), a voice for every sound of `data/sounds.tsv` with its WAV or a test tone, the moments' ambience crossfaded at equal power, a point source by distance, the volumes of `[sound]` (DESIGN 10.8); the sums are plain C++ and tested, `--sound-test` runs the voices silent |
 | `scene/Day.h` | all the progress of a game (flags, known facts, talks by moment, photos entered, things moved) and its save, `key = value` text read back by `core/Config` (DESIGN 4, 12.1) |
 | `scene/Words.h`, `core/Text.h` | the fixed words of the screen; every line said at draw time in the language of `[text] language` (Japanese by default, from `data/text_ja.tsv`; `en` shows English) |
 | `render/Models`, `Models*.cpp`, `StateGuard` | the draw passes: one class, one file per pass; every state they change is put back by `StateGuard` |

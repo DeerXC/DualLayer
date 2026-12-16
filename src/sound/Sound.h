@@ -1,0 +1,96 @@
+// Sound.h - the game's sound (docs/DESIGN.md 10.8), its core version: XAudio2 with three buses (sound/Mix.h) and a
+// voice for every sound of data/sounds.tsv (sound/SoundList.h), holding its WAV or, while none is chosen, a test tone.
+// The moments' ambience is crossfaded, a point source is heard by its distance, a sound of the effects is played once.
+// X3DAudio (direction, Doppler) and the footsteps come later. Without a sound device the game goes on silent: Start
+// says why, and every call after it does nothing.
+// Threading: the game's thread only (XAudio2 mixes on a thread of its own; the settings made here are passed to it).
+#pragma once
+
+#include "core/Config.h"
+#include "scene/Day.h"
+#include "sound/Mix.h"
+#include "sound/SoundList.h"
+#include "sound/Wav.h"
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+struct IXAudio2;
+struct IXAudio2MasteringVoice;
+struct IXAudio2SubmixVoice;
+struct IXAudio2SourceVoice;
+
+namespace dl::sound
+{
+
+class Sound
+{
+  public:
+    Sound() = default;
+    ~Sound();
+    Sound(const Sound&) = delete;
+    Sound& operator=(const Sound&) = delete;
+
+    /// The engine, the buses and a voice for every sound of `list` but the footsteps, each file read from `folder`;
+    /// the loops and the points start at once, silent until their moment or their distance lets them be heard. False,
+    /// with `error` said, when XAudio2 cannot start or a file cannot be read: nothing plays then.
+    bool Start(const SoundList& list, const std::string& folder, std::string& error);
+
+    /// Every voice gone and the engine closed (also on destruction).
+    void Stop();
+
+    bool Running() const
+    {
+        return m_master != nullptr;
+    }
+
+    /// The master's and the buses' volumes (the config's [sound], again after F5).
+    void SetVolumes(const Volumes& volumes);
+
+    /// The ambience of `moment` at once (the start of a game); ShowMoment: crossfaded over the next Updates.
+    void JumpToMoment(day::Moment moment);
+    void ShowMoment(day::Moment moment);
+
+    /// The sound `name` played from its start: once for a one-shot, a point source started again from its beginning.
+    void Play(const std::string& name);
+
+    /// The listener's distance to the point source `name`, and where it is heard fully (`inner`) and not at all
+    /// (`outer`), in metres.
+    void SetDistance(const std::string& name, float distance, float inner, float outer);
+
+    /// `seconds` of the game: the crossfade moved on (`fadeSeconds` all the way) and the gain of every loop and point
+    /// set.
+    void Update(float seconds, float fadeSeconds);
+
+    /// The samples the voice of `name` has played since it last started (the sound test); 0 when there is no such
+    /// voice.
+    std::uint64_t SamplesPlayed(const std::string& name) const;
+
+  private:
+    struct Voice
+    {
+        SoundInfo info;
+        Wave wave;                            ///< the samples XAudio2 reads: kept here while the voice lives
+        IXAudio2SourceVoice* source = nullptr;
+        float distanceGain = 0.0f;            ///< a point source: DistanceGain of the last SetDistance
+    };
+
+    Voice* Find(const std::string& name) const;
+    void Submit(Voice& voice);
+
+    bool m_comToUndo = false;
+    IXAudio2* m_engine = nullptr;
+    IXAudio2MasteringVoice* m_master = nullptr;
+    IXAudio2SubmixVoice* m_buses[static_cast<int>(Bus::Count)] = {};
+    std::vector<std::unique_ptr<Voice>> m_voices; ///< each at its own address, so the samples never move
+    Volumes m_volumes;
+    Crossfade m_fade;
+};
+
+/// --sound-test: Start on data/sounds.tsv with the master at 0 (silent, so it can run at any hour), a second of every
+/// voice, then whether each played: 0 when all did, 1 when one did not or the sound could not start (logs/dual.log).
+int RunSoundTest(const Config& config);
+
+} // namespace dl::sound
