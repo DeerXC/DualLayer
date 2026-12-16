@@ -225,7 +225,8 @@ bool Models::CreateStates()
     }
     if (SUCCEEDED(hr))
     {
-        // the halos: only the back faces of their sphere, so each pixel of it is drawn once, the eye outside it or inside
+        // back faces only: the halos (each pixel of their sphere drawn once, the eye outside it or inside) and the
+        // outline round a figure (its hull pushed out along the normals: only the far side shows, round the edge)
         rasterizer.CullMode = D3D11_CULL_FRONT;
         hr = m_device->CreateRasterizerState(&rasterizer, &m_backFaceState);
     }
@@ -358,7 +359,7 @@ bool Models::CreateStates()
     SetDebugName(m_solidState.Get(), "Models.Rasterizer.Solid");
     SetDebugName(m_wireState.Get(), "Models.Rasterizer.Wire");
     SetDebugName(m_noCullState.Get(), "Models.Ripple.Rasterizer");
-    SetDebugName(m_backFaceState.Get(), "Models.Halo.Rasterizer");
+    SetDebugName(m_backFaceState.Get(), "Models.BackFaces.Rasterizer");
     SetDebugName(m_depthState.Get(), "Models.DepthState");
     SetDebugName(m_noDepthState.Get(), "Models.Ripple.DepthState");
     SetDebugName(m_blendState.Get(), "Models.BlendState");

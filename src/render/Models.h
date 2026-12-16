@@ -555,7 +555,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rippleBuffer;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_noCullState;
-    Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_backFaceState; // the halos: back faces only
+    Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_backFaceState; // back faces only: the halos, a figure's outline
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_noDepthState;
     std::array<LayerTarget, 2> m_targets; // [0] = the picture outside the circle, [1] = the picture inside it
     // ---- the picture of the frame before the grade and the pass that grades it (render/ModelsPost.cpp)
