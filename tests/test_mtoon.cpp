@@ -265,7 +265,16 @@ void TestTights()
     CHECK(Near(TightsSheen(front, along, tilted, tilted, 40.0f), 0.8660254f, 1.0e-4f));
     // the back of the leg, away from the half vector: none
     CHECK(Near(TightsSheen(float3(0.0f, 0.0f, 1.0f), along, front, front, 40.0f), 0.0f));
-    // the weave: 1 + amount on a crossing, 1 - amount in a gap, close up; exactly 1 at 2 pixels a thread and beyond
+    // the weave's finest stripes: a thread of 4 pixels across and down gives diagonal stripes of 4 / sqrt(2) pixels;
+    // the texture's two axes running the same way on the screen (0.3 threads a pixel each) stripes of 1 / 0.6
+    // pixels, gone, though each axis alone counts only 0.3; one axis alone, its threads
+    CHECK(Near(TightsFootprint(float2(0.25f, 0.0f), float2(0.0f, 0.25f)), 0.3535534f, 1.0e-4f));
+    CHECK(Near(TightsFootprint(float2(0.3f, 0.3f), float2(0.0f, 0.0f)), 0.6f, 1.0e-4f));
+    CHECK(Near(TightsFootprint(float2(0.0f, 0.0f), float2(0.0f, 0.25f)), 0.25f, 1.0e-4f));
+    CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f,
+                           TightsFootprint(float2(0.3f, 0.3f), float2(0.0f, 0.0f))),
+               1.0f));
+    // the weave: 1 + amount on a crossing, 1 - amount in a gap, close up; exactly 1 at 2 pixels a stripe and beyond
     CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.0f), 1.15f, 1.0e-3f));
     CHECK(Near(TightsWeave(float2(0.75f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.0f), 0.85f, 1.0e-3f));
     CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.5f), 1.0f));
