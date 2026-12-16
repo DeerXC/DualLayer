@@ -112,6 +112,9 @@ struct SkinToon
     float outlineColour[3] = {0, 0, 0};
     float outlineLightingMix = 1.0f;
     int renderQueueOffset = 0;       ///< -9 .. 9: among the blended materials, a lower one is drawn first
+    /// linear: the tights' mask (tools/skin/tights.py: R where the tights are, G their thinning by stretch); empty:
+    /// none. Only the body's skin has one, and the character shader draws tights by it (docs/DESIGN.md 6.7)
+    std::string tightsTexture;
 };
 
 /// How an expression treats the blink, the look-at or the mouth expressions while it shows (VRM 1.0): not at all, it
@@ -216,7 +219,7 @@ struct SkinModel
 };
 
 /// The .dls file at `path` into `out`. False, with `error` saying why, when it cannot be read, is not a skin file of
-/// version 3, has more than kMaxJoints joints, a joint before its parent, a part, index, move, spring joint or collider
+/// version 4, has more than kMaxJoints joints, a joint before its parent, a part, index, move, spring joint or collider
 /// out of range, a spring that is not a chain of parent and child, or bytes left over; `out` is then unchanged.
 bool ReadSkinModel(const std::string& path, SkinModel& out, std::string& error);
 

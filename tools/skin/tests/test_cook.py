@@ -252,6 +252,13 @@ class Shading(unittest.TestCase):
         for name in ("Surface", "Grey_cloth", "N00_000_00_HairBack_00_HAIR", "", None):
             self.assertFalse(cook.is_face(name), name)
 
+    def test_body_by_the_words_of_vroid(self):
+        self.assertTrue(cook.is_body("N00_000_00_Body_00_SKIN"))
+        self.assertFalse(cook.is_body("N00_000_00_Face_00_SKIN"))
+        self.assertFalse(cook.is_body("N00_007_01_Tops_01_CLOTH"))
+        self.assertFalse(cook.is_body("Bodysuit_CLOTH"))
+        self.assertFalse(cook.is_body(None))
+
     def test_no_face_no_sphere(self):
         with tempfile.TemporaryDirectory() as folder:
             cooked, _ = cook.cook(tiny_tall(folder))
@@ -265,6 +272,32 @@ class Files(unittest.TestCase):
 
     def tearDown(self):
         self.folder.cleanup()
+
+    def test_tights_on_the_body(self):
+        def body(js):
+            js["materials"][0]["name"] = "N00_000_00_Body_00_SKIN"
+        source = figure_file(self.folder.name, body)
+        mask = pathlib.Path(self.folder.name) / "mask.png"
+        mask.write_bytes(b"\x89PNG\r\n\x1a\n" + bytes(16))
+        with tempfile.TemporaryDirectory(dir=cook.ROOT / "build") as out:
+            target = pathlib.Path(out) / "f.dls"
+            cook.cook_file(source, target, tights=mask)
+            back = cook.read_dls(target)
+            toons = [m["toon"] for m in back["materials"]]
+            self.assertTrue(toons[0]["tights_texture"].endswith("/f_3.png"))
+            self.assertEqual([t["tights_texture"] for t in toons[1:]], ["", ""])
+            self.assertEqual((pathlib.Path(out) / "f_3.png").read_bytes(), mask.read_bytes())
+            # no body material, or a mask that is no PNG: refused
+            with self.assertRaises(cook.CookError):
+                cook.cook_file(self.path_without_body(), target, tights=mask)
+            (pathlib.Path(self.folder.name) / "mask.txt").write_text("not a picture")
+            with self.assertRaises(cook.CookError):
+                cook.cook_file(source, target, tights=pathlib.Path(self.folder.name) / "mask.txt")
+
+    def path_without_body(self):
+        folder = pathlib.Path(self.folder.name) / "plain"
+        folder.mkdir(exist_ok=True)
+        return figure_file(str(folder))
 
     def test_vrm0_mirrors_z(self):
         cooked, _ = cook.cook(tiny_tall(self.folder.name, {"VRM": {"humanoid": {"humanBones": [
