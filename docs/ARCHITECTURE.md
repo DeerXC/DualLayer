@@ -315,7 +315,9 @@ A structured buffer pays only past about 1300 joints or for many characters in o
 
 ### The face
 
-`render/CharacterFace.h` keeps the weight of each expression of a character: the face set by name (`SetFace`, fading in as the one before fades out), the blink, which runs by itself every 2 to 6 seconds (a small generator of the face's own, so the same seed gives the same blinks), and VRM 1.0's rules (a binary expression shows 0 or 1; an expression that overrides the blink, the look-at or the mouth holds them at 0 or weakens them by its own weight).
+`render/CharacterFace.h` keeps the weight of each expression of a character: the face set by name (`SetFace`, fading in as the one before fades out), and the blink.
+The blink runs by itself every 2 to 6 seconds, from a small generator of the face's own, so the same seed gives the same blinks.
+VRM 1.0's rules apply: a binary expression shows 0 or 1, and an expression that overrides the blink, the look-at or the mouth holds them at 0 or weakens them by its own weight.
 When the weights change (a blink, a fade), `SumMoves` adds up the moves of the expressions that show, one float4 a vertex, and `Models::SetSkinnedMoves` sends them to the model's buffer at t13; `VSSkinned` adds a vertex's sum to its rest place before the skinning, found by `SV_VertexID` (the draws use no base vertex).
 The sum on the CPU costs less than its upload while one or two expressions show at a time; a list of moves per vertex with the weights in a cbuffer would pay only for many mixed expressions, such as lip sync on every line.
 `--skin-face NAME` shows an expression on the test figure.
@@ -342,7 +344,7 @@ The sky light is added on the lit colour, made even in every direction by the GI
 VRoid's emission (the hair's highlight) is lit like the surface under it, so nothing glows at night away from a lamp; the matcap and the parametric rim are added times as much of the falling light as the rim mix says.
 Every light keeps only `[character] light_hue` of its hue (`LightHue`), the face's and the body's alike so that no seam shows at the jaw, so a figure is partly tinted by the moment and the skin stays a skin colour.
 The normal map bends the normal in the frame of the cooked tangents; the face is lit with the normals of its sphere instead, moved with the head (`FaceCentre`), so its shadow is one clean shape.
-`render/CharacterLook.h` makes cbuffer Toon (b7) from the cooked values; the textures are t8 .. t12, the normal map and the outline's mask read as numbers (not sRGB) through `TextureCache`.
+`render/CharacterLook.h` makes cbuffer Toon (b7) from the cooked values; the textures are t8 .. t12, the normal map and the outline's mask read as plain numbers, without the sRGB curve, through `TextureCache`.
 
 The outline is drawn after each figure: the parts that `DrawsOutline` names are drawn again by `VSOutline`, pushed out along their normals by a width that grows with the depth, so that it stays `[character] outline_px` wide at 1080 lines near and far, times the G of VRoid's outline width texture.
 The front faces are culled, so only the back of the larger copy shows round the figure (an inverted hull); its colour (`PSOutline`) is the lit colour under it times `outline_shade`.
