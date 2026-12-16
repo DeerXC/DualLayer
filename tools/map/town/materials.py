@@ -1,4 +1,4 @@
-"""The materials of the town file: a role and a colour make one; the colour is fitted to the palette of each moment (island/palette.py, docs/DESIGN.md 6.10), and B is
+"""The materials of the town file: a role and a colour make one; the colour is fitted to the palette of each moment (island/palette.py, docs/DESIGN.md 6.2), and B is
 fitted from the colour of A unless a thing has a colour of its own in B (docs/CONVENTIONS.md: one palette, B derived).
 """
 import math
@@ -50,12 +50,6 @@ def hex_colour(h):
     return tuple(int(h[i:i + 2], 16) / 255.0 for i in (1, 3, 5))
 
 
-def _turn(h, to, amount):
-    """The hue h moved `amount` of the shorter way round toward `to`."""
-    d = (to - h + 180.0) % 360.0 - 180.0
-    return (h + amount * d) % 360.0
-
-
 def chroma_cap(moment, role=None):
     """The most chroma a material of `role` keeps in `moment` (palette ALBEDO chroma, or its role's own in chroma_of)."""
     p = P.ALBEDO[moment]
@@ -64,21 +58,13 @@ def chroma_cap(moment, role=None):
 
 def fit(colour, moment, own=False, role=None):
     """A colour of A (sRGB) as a material of `moment`, after island/palette.py ALBEDO: the lightness kept (in B a share of it, unless the colour is B's own, `own`), the
-    hue pulled toward the moment's nearest hue, the chroma capped (by its role's cap), a dark mixed toward the moment's deep blue-violet."""
+    hue its own (6.2), the chroma capped (by its role's cap)."""
     p = P.ALBEDO[moment]
     L, C, h = to_lch(colour)
     if not own:
         L *= p.get("lightness", 1.0)
-    near = min(p["hues"], key=lambda t: abs((t - h + 180.0) % 360.0 - 180.0))
-    h = _turn(h, near, p["pull"])
     C = min(C, chroma_cap(moment, role))
-    a, b = C * math.cos(math.radians(h)), C * math.sin(math.radians(h))
-    dark_l, dark_h, dark_c = p["dark"]
-    if L < dark_l:                               # mixed (in the a, b plane, so no hue is crossed on the way) toward the moment's dark: 0 at the edge of the darks, all of it at black
-        k = 1.0 - L / dark_l
-        a = (1.0 - k) * a + k * dark_c * math.cos(math.radians(dark_h))
-        b = (1.0 - k) * b + k * dark_c * math.sin(math.radians(dark_h))
-    return from_lab(L, a, b)
+    return from_lab(L, C * math.cos(math.radians(h)), C * math.sin(math.radians(h)))
 
 
 def lit_colour(colour, moment):
@@ -89,7 +75,7 @@ def lit_colour(colour, moment):
 
 
 def light_of(moment):
-    """The light of `moment` for the town file (dlt.py LIGHT order but colours): the sun and the bounce are the key frame's colour over the reference wall, scaled to its level;
+    """The light of `moment` for the town file (dlt.py LIGHT order but colours): the sun and the bounce are the reference wall's colour under them over that wall, scaled to their level;
     the sky's two colours are its own (the shade is lit by them in the game: src/render/LightingSettings.h SkyLightOf)."""
     p = P.LIGHT[moment]
     wall = to_linear(hex_colour(P.REFERENCE_WALL))

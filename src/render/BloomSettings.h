@@ -1,4 +1,4 @@
-// BloomSettings.h - every number of the bloom (docs/DESIGN.md 6.10): what the config file [bloom] says, and the
+// BloomSettings.h - every number of the bloom (docs/DESIGN.md 6.3): what the config file [bloom] says, and the
 // registers that the passes of the bloom and the grade read (cbuffer Bloom of shaders/post.hlsl).
 // Why:       a soft glow round what is brighter than a threshold (the lamps, lit windows, the low sun, the
 //            moon's glints on wet stone) is part of the dreamy, open look of the references. It is found in the float
@@ -25,7 +25,7 @@ struct BloomSettings
     float thresholdB = 0.15f; ///< 0 .. 8: the same in B (a dark picture: its lamps are less bright than the sky of A)
     float knee = 0.5f;        ///< 0 .. 1: the soft start below the threshold, as a part of it (0: a hard cut)
     float radius = 0.75f;     ///< 0 .. 1: how much the wide levels of the chain add: how far the glow reaches
-    float tint = 0.25f;       ///< 0 .. 1: how far the glow is pulled toward the hue of the moment's light
+    float tint = 0.0f;        ///< 0 .. 1: how far the glow is pulled toward the hue of the moment's light
 };
 
 /// The levels of the chain: each half the size of the one before, from half the screen (1/2 .. 1/32).

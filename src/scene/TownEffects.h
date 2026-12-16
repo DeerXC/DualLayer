@@ -48,7 +48,7 @@ inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capac
         }
         o.shineStrength = 0.6f;
         o.shininess = 60.0f;
-        o.checker = scene::kMatSea; // drawn as the sea: swells, crests, the sky in it
+        o.checker = scene::kMatSea; // drawn as the sea: swells, the sky in it
         o.glow = 1.0f;              // (water: how opaque)
         o.layerMask = masks[k];
         out[count++] = o;

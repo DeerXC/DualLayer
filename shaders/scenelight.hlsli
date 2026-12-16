@@ -16,7 +16,6 @@ StyleParams Style()
     s.vignette = gradeParams2.w;
     s.contrast = styleMisc.z;
     s.cloud = styleLight.x;
-    s.lampRings = styleLight.y;
     s.shaft = styleLight.z;
     s.shaftSteps = styleLight.w;
     s.wash = styleMisc.x;
@@ -73,11 +72,10 @@ int LitLampCount()
     return (gradeParams.z > 1.5 && gradeParams.z < 2.5) ? 0 : (int)lampCount.x;
 }
 
-// Every lamp of the moment on a surface (lighting.hlsli LampShadeStyled, added up); `rings` 0 .. 1: how much of the painted rings
-// and the warmth of a pool the light has (the town: [lighting] lamp_rings; a character: none). (Not called Lamps: that is the name of the buffer.)
+// Every lamp of the moment on a surface (lighting.hlsli LampShade, added up). (Not called Lamps: that is the name of the buffer.)
 // The pool of a lamp reaches lampCount.y of its range ([lighting] lamp_pool, 6.10 step 4): warmth at its foot, not wide soft pools that
 // run into one another; its glass, its halo and its streaks keep the whole range.
-LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power, float rings)
+LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power)
 {
     LampSum sum;
     sum.diffuse = float3(0.0, 0.0, 0.0);
@@ -86,7 +84,7 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float shine, float power, float ri
     [loop]
     for (int i = 0; i < count; ++i)
     {
-        const LampLight one = LampShadeStyled(p, n, v, lampPos[i].xyz, lampPos[i].w * lampCount.y, lampTint[i].xyz, shine, power, rings);
+        const LampLight one = LampShade(p, n, v, lampPos[i].xyz, lampPos[i].w * lampCount.y, lampTint[i].xyz, shine, power);
         sum.diffuse += one.diffuse;
         sum.specular += one.specular;
     }

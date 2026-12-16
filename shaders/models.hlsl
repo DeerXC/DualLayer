@@ -8,7 +8,7 @@
 //          before the grade into a float picture (it may be far over 1), alpha the moment whose grade it takes (gradeMoment.x); the last pass
 //          grades it onto the screen (shaders/post.hlsl). Do not apply a gamma curve or the grade here.
 //          Since M2 the light colour, the light direction and the sky colours come from the theme of the layer being drawn (themes are never mixed).
-// Faces:   the theme also brings fog (the colour of the background, thicker in B), the stone of the city (a tint) and its
+// Faces:   the theme also brings fog (the colour of the background), the stone of the city (a tint) and its
 //          weathering (uneven blocks, moss on what looks up). Only the city takes them (color.a = 1): the key objects of one
 //          layer and everything that glows keep their own colours. Glowing things are seen through more of the fog.
 // Batched: the fixed town comes baked into one vertex buffer for both moments (render/StaticBatch.h): VSBatched takes
@@ -34,8 +34,8 @@
 //          sum is bent by a soft shoulder (lighting.hlsli SoftShoulder) so that no lamp turns a wall into a white patch. A haze is
 //          scattered toward the sun. The glow of each lit lamp in the air (kMatHalo) is added, as far as the first surface.
 // Style:   the light is not photographic (lighting.hlsli, "the style of the light"; docs/DESIGN.md 6.3 and 6.10): the sun falls in hard steps, the
-//          sun-less side is lit by the zenith of the sky as it is drawn (SkyLightOf), clouds drift their shadows over the town, an edge has a rim, a lamp has rings and a warm
-//          edge, rays of light stand in the air (LightShafts: a march along the ray of sight through the shadow map), and the picture is
+//          sun-less side is lit by the zenith of the sky as it is drawn (SkyLightOf), clouds drift their shadows over the town, an edge has a rim,
+//          rays of light stand in the air (LightShafts: a march along the ray of sight through the shadow map), and the picture is
 //          graded (contrast, colour, a soft dark corner); the stone is painted with soft blotches and is damp near the water; the far
 //          haze leans to a colour and the far distance has more fog (StyleFarFog). In the rain of B (docs/DESIGN.md 6.11, rain.hlsli) the
 //          stone is wet (darker, a sheen, the sky reflected) and the sky is overcast: styleMore.z and .w. All of it comes from the eight registers at the end of
@@ -265,7 +265,7 @@ float4 PSMain(VSOut input) : SV_Target
     {
         return float4(sun, sun, sun, gradeMoment.x);
     }
-    LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z, styleLight.y);
+    LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z);
     lamps.diffuse *= occlusion * open;
     skyLight *= open;
     // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side. The city has less rim than what keeps its own colour.

@@ -1,8 +1,8 @@
 // lighting.hlsli - the maths of the light that needs no texture and no constant buffer: the fall-off of a lamp, the shading of one
 //                  lamp, the shoulder that bends a light that is too bright, the fade at the edge of the shadow map, the glow of a
 //                  lamp in the air and the haze toward the sun; and, since the style of the light (docs/DESIGN.md 6.3 and 6.10), the hard steps
-//                  of the sun, the shadows of the clouds, the rim of an edge, the rings and the colour of a lamp, the grade of the
-//                  picture (contrast, saturation, vignette) and the phase of the light shafts.
+//                  of the sun, the shadows of the clouds, the rim of an edge, the grade of the picture (contrast, saturation, vignette)
+//                  and the phase of the light shafts.
 // Why a file of its own: this is written in the part of HLSL that is also C++ (no swizzles, no out parameters, no textures), so
 //                  tests/test_lighting.cpp includes it through a stand-in for the vector types (tests/hlsl_shim.h) and checks the
 //                  numbers with the compiler of the tests: the shader file itself cannot be run without a GPU.
@@ -28,33 +28,10 @@ struct LampLight
     float3 specular; // what it adds as a highlight (already has the strength of the shine)
 };
 
-// The light of a lamp in soft rings instead of one smooth slope: `att` (LampAttenuation) is taken to the power 0.45 (about what the
-// eye sees), cut into four steps whose edges are smooth (smoothstep over 0.22 .. 0.78 of each step) and taken back. Continuous, only
-// rising with `att`, 0 at 0; `amount` 0 leaves `att` as it is, 1 is the full rings.
-float LampRings(float att, float amount)
-{
-    const float p = pow(saturate(att * 1.5f), 0.45f);
-    const float t = p * 4.0f;
-    const float whole = floor(t);
-    const float q = (whole + smoothstep(0.22f, 0.78f, t - whole)) * 0.25f;
-    const float back = pow(q, 1.0f / 0.45f) / 1.5f;
-    return lerp(att, back, amount);
-}
-
-// The colour of a lamp over its pool: the core a little whiter, the edge a deeper amber, as a flame is. `att` is the fall-off
-// (LampAttenuation); `amount` 0 leaves the colour as it is.
-float3 LampWarmth(float3 colour, float att, float amount)
-{
-    const float core = saturate(att * 3.0f);
-    const float3 edge = float3(1.0f, 0.80f, 0.58f);
-    const float3 hot = float3(1.0f, 0.93f, 0.80f);
-    return colour * lerp(float3(1.0f, 1.0f, 1.0f), lerp(edge, hot, core), amount);
-}
-
 // One lamp at `lp` with the range `lr` and the colour `lc` (colour times strength), on a surface at `p` with the normal `n`, seen from
-// the direction `v` (to the eye). `shine`: strength of the highlight, `power`: how sharp it is (params y and z of a surface). `style`
-// 0 .. 1: how much of the rings and the warmth of the flame the pool has (0: the smooth light of LampShade).
-LampLight LampShadeStyled(float3 p, float3 n, float3 v, float3 lp, float lr, float3 lc, float shine, float power, float style)
+// the direction `v` (to the eye). `shine`: strength of the highlight, `power`: how sharp it is (params y and z of a surface). The pool
+// falls off smoothly (LampAttenuation) in the lamp's own colour (docs/DESIGN.md 6.11).
+LampLight LampShade(float3 p, float3 n, float3 v, float3 lp, float lr, float3 lc, float shine, float power)
 {
     LampLight r;
     r.diffuse = float3(0.0f, 0.0f, 0.0f);
@@ -67,8 +44,7 @@ LampLight LampShadeStyled(float3 p, float3 n, float3 v, float3 lp, float lr, flo
     }
     const float3 l = d / max(dist, 1.0e-4f);
     const float ndl = saturate(dot(n, l));
-    const float att = LampAttenuation(dist, lr);
-    const float3 received = LampWarmth(lc, att, style) * LampRings(att, style);
+    const float3 received = lc * LampAttenuation(dist, lr);
     r.diffuse = received * ndl;
     if (shine > 0.0f)
     {
@@ -76,12 +52,6 @@ LampLight LampShadeStyled(float3 p, float3 n, float3 v, float3 lp, float lr, flo
         r.specular = received * (pow(saturate(dot(n, h)), max(power, 1.0f)) * shine * step(0.0001f, ndl));
     }
     return r;
-}
-
-// The smooth lamp of the first light (no rings, no warmth): LampShadeStyled with a style of 0.
-LampLight LampShade(float3 p, float3 n, float3 v, float3 lp, float lr, float3 lc, float shine, float power)
-{
-    return LampShadeStyled(p, n, v, lp, lr, lc, shine, power, 0.0f);
 }
 
 // A light that is brighter than `knee` is bent toward 1 (it never reaches it) instead of being cut off at 1 by the screen; one that
@@ -108,7 +78,7 @@ float ShadowEdgeFade(float u, float v)
     return saturate(edge * 10.0f);
 }
 
-// The glow of a lamp in the air (DESIGN 6.10): the light a lamp scatters toward the eye from the air along one ray of sight, summed
+// The glow of a lamp in the air (DESIGN 6.3): the light a lamp scatters toward the eye from the air along one ray of sight, summed
 // from the eye to the first surface. The light scattered at a point is taken as 1 / (core^2 + r^2), r its distance to the lamp: the
 // inverse square, softened by `core` metres so it has a finite heart. Along a ray whose nearest point to the lamp is `along` metres from
 // the eye and `across2` square metres off it, r^2 = across2 + (t - along)^2, and the sum from t = 0 to `end` has a closed form:
@@ -134,7 +104,7 @@ float3 SunScatter(float3 sun, float cosine, float amount)
 // The light of the town is not photographic. The sun falls on a face in hard steps (the faces of a low-poly town read as separate
 // planes, and a flat fill in three tones is the look of docs/DESIGN.md 6.10), the sun-less side of everything is lit by the sky
 // (render/LightingSettings.h SkyLightOf), clouds drift their shadows over the stone, an edge
-// that faces the light has a rim, a lamp lights its pool in rings, rays of light stand in the air, and the picture is graded (the
+// that faces the light has a rim, rays of light stand in the air, and the picture is graded (the
 // contrast, a little more colour, a soft dark corner; no hue is moved: that is the palette's). Every amount below is 0 .. 1 and 0 is the
 // plain light that was before: the master `style` and the debug view "plain" of the game (key L) set all of them to 0.
 
@@ -146,7 +116,6 @@ struct StyleParams
     float vignette;   // 0 .. 1: how much darker the corners of the picture are
     float contrast;   // 1 = as it is: the light is raised to this power round the middle grey (StyleGrade)
     float cloud;      // 0 .. 1: how much of the sun a cloud takes (CloudShade)
-    float lampRings;  // 0 .. 1: the rings and the warmth of a lamp (LampShadeStyled)
     float shaft;      // the strength of the light shafts; 0: none
     float shaftSteps; // how many samples along a ray of sight
     float wash;       // 0 .. 1: the painted blotches of the stone (PaintAlbedo)
@@ -337,7 +306,7 @@ float StyleFog(float fog, float metres, StyleParams s)
 // What a surface looks like in the style: the light that is the sum of the plain one (the sky light, the sun in hard steps, the highlight, the
 // glow of the surface and the lamps) and the rim. `sun`: what the shadow and the clouds leave of the sun (0 ..
 // 1); `shine`: the highlight (already with its strength); `glow`: the light of its own; `lampDiffuse` and `lampSpecular`: the lamps
-// (LampShadeStyled); `rimScale`: 1 for the things that keep their own colour, less for the stone of the city.
+// (LampShade); `rimScale`: 1 for the things that keep their own colour, less for the stone of the city.
 float3 StyleShade(float3 albedo, float3 n, float3 l, float3 v, float3 skyLight, float3 lightColor, float sun, float shine, float glow,
                   float3 lampDiffuse, float3 lampSpecular, float rimScale, StyleParams s)
 {

@@ -67,7 +67,7 @@ class House:
 
 # A house's storey is what the plan's eave (plan.HOUSES) leaves over its ground floor: under that eave a body could jump from the slope behind onto the
 # roof, so the modelled eave is the plan's or a hair over it. West to east: the shop of the west end, the boat store, the cafe by the pier, the boat store
-# by the slipway. Neighbours are told apart by value more than by hue (the palette pulls the hues together, 6.10). Each trim lies across the wheel from its
+# by the slipway. Neighbours are told apart by value more than by hue. Each trim lies across the wheel from its
 # wall (a cool grey blue, sage or teal on a warm wall, a rust on the cool one) and about 0.2 under it in value, so it reads at the eye and not from afar.
 HOUSES = [
     House("west", "quay_west", 3.7, 4, (0.80, 1.50), (0.94, 0.83, 0.58), (0.52, 0.63, 0.72), "shop", 17, vine=2.5, laundry=2),

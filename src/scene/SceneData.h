@@ -35,7 +35,7 @@ inline constexpr float kMatGround = -1.0f; ///< the ground: its colour from the 
 inline constexpr float kMatWater = 2.0f; ///< still water: pools, locks, the canal, the well (small waves)
 inline constexpr float kMatFlow =
     3.0f; ///< running and falling water: the channel, spouts, waterfalls (streaks, white water)
-inline constexpr float kMatSea = 4.0f;     ///< the sea (long swells, white crests)
+inline constexpr float kMatSea = 4.0f;     ///< the sea (long swells, the foam of its shore)
 inline constexpr float kMatWetBand = 5.0f; ///< the dark wet band left on walls when water goes down (its sides only)
 inline constexpr float kMatFoam = 6.0f;    ///< foam: the rim of a surface, the foot of a fall, splash rings and drops
 inline constexpr float kMatHalo =

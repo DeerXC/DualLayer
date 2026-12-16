@@ -14,56 +14,50 @@ float Hash1(float2 p)
     return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
 }
 
-// one travelling wave: its height (sin) and its slope along its direction (cos), added into h and slope
-void Wave(float2 p, float2 dir, float frequency, float speed, float amplitude, inout float h, inout float2 slope)
+// one travelling wave, added into slope: its height is a sine along its direction, so its slope there is the cosine
+void Wave(float2 p, float2 dir, float frequency, float speed, float amplitude, inout float2 slope)
 {
     const float phase = dot(dir, p) * frequency + time * speed;
-    h += amplitude * sin(phase);
     slope += dir * (amplitude * frequency * cos(phase));
 }
 
-// the surface of water at p (metres): four waves; `scale` stretches them (the sea: long swells), `strength` tilts them
-void Waves(float2 p, float scale, float strength, out float h, out float2 slope)
+// the slope of the surface of water at p (metres): four waves; `scale` stretches them (the sea: long swells), `strength` tilts them
+float2 Waves(float2 p, float scale, float strength)
 {
-    h = 0.0;
-    slope = float2(0.0, 0.0);
+    float2 slope = float2(0.0, 0.0);
     const float2 q = p / scale;
-    Wave(q, float2(0.96, 0.28), 1.0, 1.1, 1.0, h, slope);
-    Wave(q, float2(-0.37, 0.93), 1.9, 1.7, 0.5, h, slope);
-    Wave(q, float2(0.66, -0.75), 3.3, 2.4, 0.25, h, slope);
-    Wave(q, float2(-0.98, -0.2), 5.7, 3.1, 0.12, h, slope);
-    h /= 1.87;
-    slope *= strength / 1.87;
+    Wave(q, float2(0.96, 0.28), 1.0, 1.1, 1.0, slope);
+    Wave(q, float2(-0.37, 0.93), 1.9, 1.7, 0.5, slope);
+    Wave(q, float2(0.66, -0.75), 3.3, 2.4, 0.25, slope);
+    Wave(q, float2(-0.98, -0.2), 5.7, 3.1, 0.12, slope);
+    return slope * (strength / 1.87);
 }
 
-// One wave of the sea at p (metres), added into h (metres) and slope: `wavelength` metres long, running along `dir` at the pace of a
-// wave of deep water of that length (omega = sqrt(g k)), tilting the surface by at most `tilt`. It fades out where it is shorter than
-// eight pixels of the view (`footprint`: metres a pixel there), as a texture fades into its smaller mips: a wave of two or three pixels
-// would only flicker.
-void SeaWave(float2 p, float2 dir, float wavelength, float tilt, float footprint, inout float h, inout float2 slope)
+// One wave of the sea at p (metres), added into slope: `wavelength` metres long, running along `dir` at the pace of a wave of deep water
+// of that length (omega = sqrt(g k)), tilting the surface by at most `tilt`. It fades out where it is shorter than eight pixels of the
+// view (`footprint`: metres a pixel there), as a texture fades into its smaller mips: a wave of two or three pixels would only flicker.
+void SeaWave(float2 p, float2 dir, float wavelength, float tilt, float footprint, inout float2 slope)
 {
     const float k = 6.2831853 / wavelength;
     const float phase = dot(dir, p) * k - time * sqrt(9.81 * k);
     const float seen = saturate((wavelength / max(footprint, 1.0e-4) - 4.0) / 4.0);
-    h += seen * (tilt / k) * sin(phase);
     slope += dir * (seen * tilt * cos(phase));
 }
 
-// The surface of the sea at p (metres), `strength` 0 .. 2 (seaParams.x): a long swell from the open sea, two waves of 31 and 19 m,
-// and a chop of four short waves across it, which breaks the mirror into streaks along the view. `swell` is how high on the swell p
-// is (-1 trough .. 1 crest), for the white of its crests.
-void SeaWaves(float2 p, float strength, float footprint, out float swell, out float2 slope)
+// The slope of the surface of the sea at p (metres), `strength` 0 .. 2 (seaParams.x): a long swell from the open sea, two waves of 31
+// and 19 m, and a chop of four short waves across it, which breaks the mirror into streaks along the view. The swell has no white
+// crests: long white lines on the sea are not drawn (docs/DESIGN.md 6.6).
+float2 SeaWaves(float2 p, float strength, float footprint)
 {
-    float h = 0.0;
-    slope = float2(0.0, 0.0);
-    SeaWave(p, float2(0.96, 0.28), 31.0, 0.05 * strength, footprint, h, slope);
-    SeaWave(p, float2(0.83, 0.56), 19.0, 0.035 * strength, footprint, h, slope);
-    swell = h / (0.05 * 31.0 / 6.2831853 + 0.035 * 19.0 / 6.2831853) / max(strength, 1.0e-3);
+    float2 slope = float2(0.0, 0.0);
+    SeaWave(p, float2(0.96, 0.28), 31.0, 0.05 * strength, footprint, slope);
+    SeaWave(p, float2(0.83, 0.56), 19.0, 0.035 * strength, footprint, slope);
     const float chop = 0.35 + 0.65 * strength; // a calm sea keeps a little chop: the streaks of the lamps
-    SeaWave(p, float2(-0.37, 0.93), 4.3, 0.035 * chop, footprint, h, slope);
-    SeaWave(p, float2(0.66, -0.75), 2.7, 0.03 * chop, footprint, h, slope);
-    SeaWave(p, float2(-0.98, -0.2), 1.6, 0.025 * chop, footprint, h, slope);
-    SeaWave(p, float2(0.2, 0.98), 1.05, 0.02 * chop, footprint, h, slope);
+    SeaWave(p, float2(-0.37, 0.93), 4.3, 0.035 * chop, footprint, slope);
+    SeaWave(p, float2(0.66, -0.75), 2.7, 0.03 * chop, footprint, slope);
+    SeaWave(p, float2(-0.98, -0.2), 1.6, 0.025 * chop, footprint, slope);
+    SeaWave(p, float2(0.2, 0.98), 1.05, 0.02 * chop, footprint, slope);
+    return slope;
 }
 
 // What of the picture the ray from the water at p in the direction r (unit) meets (reflect.hlsli): rgb the colour of the picture there
@@ -235,12 +229,10 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         const bool sea = kind > 3.5;
         const bool flow = kind > 2.5 && !sea;
         float3 nn = n;
-        float crest = 0.0;
         float streak = 0.0;
         float shore = 0.0;
         if (n.y > 0.5)
         {
-            float h;
             float2 slope;
             float2 q = p.xz;
             if (flow)
@@ -253,16 +245,13 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
             }
             if (sea)
             {
-                SeaWaves(q, seaParams.x, viewPixel * length(p - eye), h, slope);
+                slope = SeaWaves(q, seaParams.x, viewPixel * length(p - eye));
             }
             else
             {
-                Waves(q, 1.0, flow ? 0.35 : 0.18, h, slope);
+                slope = Waves(q, 1.0, flow ? 0.35 : 0.18);
             }
             nn = normalize(float3(-slope.x, 1.0, -slope.y));
-            // the white of the crests of the swell: rare (restrained foam, 6.6), none on a calm sea, damped far away under cloud
-            // (RainSeaCrest: A has an overcast of 0)
-            crest = sea ? smoothstep(0.8, 1.0, h) * saturate(seaParams.x - 0.4) * RainSeaCrest(length(p - eye), styleMore.w) : 0.0;
             // the foam of the shore (ShoreFoam): the depth of the water here from the copy of the depth under it, the distance along the
             // view turned into metres straight down; on a calm sea a thinner band
             if (sea)
@@ -297,13 +286,13 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         const float3 body = albedo * (skyLight + lightColor * (0.25 + 0.5 * diffuse)) * lerp(1.0, 0.55, facing);
         colour = lerp(body, skyColour, fresnel) + WaterGlow(p, nn, v, r, l, viewPixel * length(p - eye), sea, fresnel, n.y > 0.5);
         const float3 white = (skyLight + lightColor * 0.8) * 0.95;
-        const float foam = saturate(crest * 0.7 + streak * 0.8 + shore);
+        const float foam = saturate(streak * 0.8 + shore);
         colour = lerp(colour, white, foam);
         seen = town.rgb;
         seenAmount = town.a * fresnel * (1.0 - foam);
         // seen into where one looks down (the bed shows through), less where one looks across; the sea and falls are dense
         const float clear = sea ? 0.2 : (flow ? 0.3 : 0.55);
-        alpha = opacity * saturate(lerp(1.0 - clear, 1.0, fresnel) + crest * 0.5 + streak * 0.5 + shore);
+        alpha = opacity * saturate(lerp(1.0 - clear, 1.0, fresnel) + streak * 0.5 + shore);
     }
     float3 haze;
     const float fogOfModel = SceneFog(p, haze);

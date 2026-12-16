@@ -40,7 +40,7 @@ cbuffer Frame : register(b0)
                             // ([lighting] sky_band_a, sky_band_b), y: how much of the sun or the moon the high clouds take
                             // (sky_cloud_light_a, _b), z: the metres over which the low mist thins
                             // ([lighting] mist_depth), w: the part of the sun or the moon the mist scatters (mist_light_a, _b)
-    float4 styleLight;      // x: the shadow of the clouds, y: the rings of a lamp, z: strength of the light shafts, w: their samples
+    float4 styleLight;      // x: the shadow of the clouds, y: unused, z: strength of the light shafts, w: their samples
     float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
     float4 styleMore;       // x: the extra fog of the far distance, y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky

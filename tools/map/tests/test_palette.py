@@ -1,8 +1,8 @@
-"""Tests of the palette of each moment (tools/map/island/palette.py, tools/map/town/materials.py, docs/DESIGN.md 6.10), from the project root:
+"""Tests of the palette of each moment (tools/map/island/palette.py, tools/map/town/materials.py, docs/DESIGN.md 6.2), from the project root:
 python -m unittest discover -s tools/map/tests
 
-The town file the game loads (data/town.dlt, python tools/dlmap.py build) holds the palette: every material keeps within the chroma of its moment, a dark leans to the
-moment's blue-violet and is not black, what shines is the one warm accent, and the light turns the reference wall into the key frame's colour.
+The town file the game loads (data/town.dlt, python tools/dlmap.py build) holds the palette: a material keeps its own hue within the chroma of its moment, what
+shines is the one warm accent, and the light turns the reference wall into the colour the palette gives.
 """
 import math
 import os
@@ -37,14 +37,14 @@ class TestFit(unittest.TestCase):
         self.assertLess(Lb, La)
         self.assertLess(Cb, Ca)
 
-    def test_a_dark_turns_blue_violet(self):
-        tar = mats.fit((0.14, 0.12, 0.11), "A")       # a warm near black
-        self.assertGreater(tar[2], tar[0])          # bluer than red: no warm black
-        self.assertGreater(min(tar), 0.05)
+    def test_hue_kept(self):
+        for c in [(0.93, 0.79, 0.54), (0.70, 0.25, 0.18), (0.30, 0.48, 0.30), (0.14, 0.12, 0.11)]:     # a wash, a red over the cap, a sage, a warm near black
+            for w in "AB":
+                self.assertLess(hue_gap(mats.to_lch(mats.fit(c, w))[2], mats.to_lch(c)[2]), 2.0, (c, w))   # each its own hue (6.2): no pull toward the moment
 
 
 class TestLight(unittest.TestCase):
-    def test_light_turns_the_wall_into_the_key_frame(self):
+    def test_light_turns_the_wall_into_its_colour(self):
         wall = mats.to_linear(mats.hex_colour(P.REFERENCE_WALL))
         lum = np.array([0.2126, 0.7152, 0.0722])
         for w in "AB":
@@ -66,21 +66,13 @@ class TestTownFile(unittest.TestCase):
         for name, (a, b, sa, sb) in zip(self.town["materials"], self.town["colours"]):
             yield name, {"A": (a, sa), "B": (b, sb)}
 
-    def test_few_hues_low_chroma(self):
+    def test_chroma_capped(self):
         for name, both in self.materials():
             if name == "water":                     # the water's colour is drawn by its own shader (6.6)
                 continue
             for w, (c, shines) in both.items():
                 if not shines:
                     self.assertLessEqual(mats.to_lch(c)[1], mats.chroma_cap(w, name.split(" ")[0]) + ROUNDING, (name, w, c))
-
-    def test_darks_are_not_black(self):
-        for name, both in self.materials():
-            for w, (c, shines) in both.items():
-                L, C, h = mats.to_lch(c)
-                dark_l, dark_h, _ = P.ALBEDO[w]["dark"]
-                if not shines and L < 0.5 * dark_l:     # deep in the darks: mostly the moment's blue-violet
-                    self.assertLess(hue_gap(h, dark_h), 60.0, (name, w, c))
 
     def test_one_warm_accent(self):
         for name, both in self.materials():

@@ -8,7 +8,8 @@
 //             balls. Their shape is a sum of 3D value noise read on the direction of the ray round the horizon (so that it has no seam), squashed
 //             upright (wider than tall), cut by a top that wanders round the ring; it is denser lower and fades out at the top, so the edge
 //             billows by itself. The light is found as on the high clouds, by reading the density again a little toward the light (and up): a
-//             soft gradient from a lit top to a shaded foot, and a bright rim where a thin edge faces the sun or the moon. Two banks: a far one,
+//             soft gradient from a lit top to a shaded foot, and a bright rim where a thin edge faces the sun or the moon (none on the far side
+//             of the sky: a rim of the sun's colour is the edge of a cloud on the sun's side, docs/DESIGN.md 6.3). Two banks: a far one,
 //             low, fine and pale in the haze, and a near one, larger and stronger.
 // Milky Way:  the clear night of B over a small island with no town lights: a band of light along a great circle of the sky, clumped by
 //             noise, cut by a dark lane of dust, with more stars in it.
@@ -175,7 +176,7 @@ float3 SkyBank(float3 ray, float3 toLight, float scale, float tall, float seed)
     float lit = saturate(0.15f + 0.55f * height + thinner * 6.0f);
     lit = lerp(lit, smoothstep(0.3f, 0.7f, lit), 0.5f); // a soft step, a little of the paint of the stone (6.10), no hard edge
     const float facing = saturate(dot(normalize(float3(ray.x, 0.0f, ray.z) + float3(0.0f, 0.001f, 0.0f)), normalize(float3(toLight.x, 0.0f, toLight.z) + float3(0.0f, 0.001f, 0.0f))));
-    const float rim = (1.0f - smoothstep(0.0f, 0.25f, depth)) * cover * (0.25f + 0.75f * facing * facing);
+    const float rim = (1.0f - smoothstep(0.0f, 0.25f, depth)) * cover * facing * facing; // on the side of the light only (6.3)
     return float3(cover, lit, rim);
 }
 
