@@ -1135,7 +1135,7 @@ The logic and the data:
 - Rejected: talk in the map data, because one changed line would rebuild the 39 MB town file.
 - Saving (4): `Day` written as text of `key = value` with a version number, read back with the existing INI reader (`core/Config`), kept under `%LOCALAPPDATA%`. The chapter menu is a few preset `Day`s in the data.
 - Rejected: a binary save, because it cannot be opened and read, a new version could not read an old one, and a save is small anyway.
-- The event sequence (5) is one table of beats in data. A beat is what it waits for (a time, a place reached, a key) and what it does (a time card, a fade, `FramedShot`, a swap of props, a sound, a line, the player locked or freed).
+- The event sequence (5) is one table of beats in data (`data/beats.tsv`, `scene/Beats.h`). A beat is what it waits for (a time, a place reached, a key) and what it does (a time card, a fade, `FramedShot`, a swap of props, a sound, a line, the player locked or freed).
 - The opening, the finale, the ending and the first return to the night (10.6) share the table of beats. The old ending written in code (`kFirstEnding`) and the first line (`kFirstVoice`) are removed with it.
 - Rejected: a C++ state machine for each scene, because a changed beat would need a rebuild.
 
