@@ -851,7 +851,10 @@ def cook_file(source, out, scale=1.0, tights=None):
     tools/skin/tights.py), put on the body's material (is_body) as one more texture."""
     cooked, images = cook(source, scale)
     if tights is not None:
-        data = pathlib.Path(tights).read_bytes()
+        try:
+            data = pathlib.Path(tights).read_bytes()
+        except OSError as e:
+            raise CookError("the tights' mask %s cannot be read (%s)" % (tights, e.strerror or e))
         if not data.startswith(b"\x89PNG"):
             raise CookError("the tights' mask %s is not a PNG" % tights)
         bodies = [m for m in cooked["materials"] if m["body"]]

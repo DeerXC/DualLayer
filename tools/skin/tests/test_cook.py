@@ -294,6 +294,8 @@ class Files(unittest.TestCase):
             (pathlib.Path(self.folder.name) / "mask.txt").write_text("not a picture")
             with self.assertRaises(cook.CookError):
                 cook.cook_file(source, target, tights=pathlib.Path(self.folder.name) / "mask.txt")
+            with self.assertRaises(cook.CookError):  # not there: a message, not a traceback
+                cook.cook_file(source, target, tights=pathlib.Path(self.folder.name) / "missing.png")
 
     def path_without_body(self):
         folder = pathlib.Path(self.folder.name) / "plain"

@@ -12,6 +12,7 @@ import tempfile
 import unittest
 
 import numpy as np
+from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -84,6 +85,15 @@ class Tights(unittest.TestCase):
         self.assertEqual(back.shape, (64, 64, 3))
         self.assertGreater(back[10, 20, 0], 0.99)
         self.assertAlmostEqual(back[32, 28, 1], 0.4, delta=0.03)
+
+    def test_unreadable(self):
+        with tempfile.TemporaryDirectory() as folder:
+            deep = pathlib.Path(folder) / "deep.png"
+            Image.fromarray(np.full((4, 4), 30000, np.uint16)).save(deep)  # 16-bit grey: Pillow would clip it
+            with self.assertRaises(ValueError):
+                tights.read_rgb(deep)
+            with self.assertRaises(OSError):
+                tights.read_rgb(pathlib.Path(folder) / "missing.png")
 
 
 if __name__ == "__main__":

@@ -11,8 +11,8 @@ The mask, an RGB PNG of the textures' size:
   R  where the tights are at all: a from 0 at WHERE_FROM (the noise of 8-bit colour) to 1 at WHERE_FULL (smoothstep),
      so the faint fringe of an anti-aliased edge keeps a part; how thick they are is G's
   G  their thinning by stretch: how much thinner than their thickest they are there, 1 - a / a_full, a_full being the
-     THICKEST_PERCENTILE of a where they are at all; 0 where VRoid painted them even, however sheer. Painted further by hand (the knees,
-     the front of the thighs)
+     THICKEST_PERCENTILE of a where they are at all; 0 where VRoid painted them even, however sheer. Painted further
+     by hand (the knees, the front of the thighs)
   B  0
 cook.py --tights puts it on the body's material; the game's character shader draws the tights by it.
 
@@ -67,7 +67,12 @@ def mask(white, bare):
 
 
 def read_rgb(path):
-    return np.asarray(Image.open(path).convert("RGB"), dtype=np.float64) / 255.0
+    """The image at `path` as H x W x 3, 0 .. 1. Only 8-bit images: Pillow would clip a 16-bit one to white, not
+    scale it; VRoid exports 8-bit PNGs."""
+    with Image.open(path) as image:
+        if image.mode not in ("RGB", "RGBA", "P", "L", "LA"):
+            raise ValueError("%s is an image of mode %s; the tool reads 8-bit colour or grey" % (path, image.mode))
+        return np.asarray(image.convert("RGB"), dtype=np.float64) / 255.0
 
 
 def write_rgb(image, path):
@@ -83,7 +88,7 @@ def main():
     args = parser.parse_args()
     try:
         m = mask(read_rgb(args.white), read_rgb(args.bare))
-    except ValueError as e:
+    except (OSError, ValueError) as e:  # OSError: missing, unreadable or not an image
         print("tights: %s" % e, file=sys.stderr)
         return 1
     write_rgb(m, args.out)
