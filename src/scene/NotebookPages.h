@@ -13,7 +13,9 @@
 // Sheets:  the facts run on over as many sheets as they need (render/NotebookPage.h counts them and turns them);
 //          Show is told which sheet of the page is open.
 // Shown:   Show(page) works out the page as it stands and keeps it (what Draw draws while the page is open), and then
-//          notes it as seen, so the same fading and dots are drawn until the page is shown again. The notebook opens
+//          notes the list as seen, so the same fading and dots are drawn until the page is shown again. The facts are
+//          noted by Seen, with those the open sheet holds (render/NotebookPage.h OnSheet): a fact on a sheet not
+//          turned to keeps its dot. The notebook opens
 //          at the page last shown (Last). The record of what was seen is not part of a save: after a load, Settle
 //          notes everything as seen, so nothing fades that was saved before.
 // Plain C++, no Windows: tested without a window (tests/test_pages.cpp).
@@ -259,8 +261,8 @@ class Pages
         return out;
     }
 
-    /// Opens `page` at `sheet` (below 0 counts as 0) as `day` stands: keeps what it shows (Current) and then notes it
-    /// as seen.
+    /// Opens `page` at `sheet` (below 0 counts as 0) as `day` stands: keeps what it shows (Current) and then notes the
+    /// list as seen (the facts: Seen).
     void Show(Page page, const day::Day& day, int sheet = 0)
     {
         m_last = page;
@@ -286,7 +288,15 @@ class Pages
         else if (page == Page::Knows)
         {
             m_current.facts = Knows(day);
-            m_factsSeen = day.Facts();
+        }
+    }
+
+    /// Notes the facts `names` as seen: their dots go from the next Show on. Given the facts of the open sheet.
+    void Seen(const std::vector<std::string>& names)
+    {
+        for (const std::string& n : names)
+        {
+            m_factsSeen.insert(n);
         }
     }
 
@@ -395,7 +405,7 @@ class Pages
     std::vector<std::pair<std::string, std::string>> m_facts; ///< (name, line) in the order of the page
     std::map<std::string, std::string> m_backs;               ///< photo id to the text of its back
     std::set<std::string> m_savedSeen; ///< the list's flags set when the list was last shown
-    std::set<std::string> m_factsSeen; ///< the facts known when the page of facts was last shown
+    std::set<std::string> m_factsSeen; ///< the facts on a sheet of the page of facts shown, or settled
     Page m_last = Page::List;
     Shown m_current;
 };
