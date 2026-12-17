@@ -1,6 +1,7 @@
 // test_style.cpp - tests of the style of the light (no window, no GPU): the functions of shaders/lighting.hlsli under
 // "the style of the light" (through a stand-in for the vector types of HLSL: tests/hlsl_shim.h) and the numbers that
-// feed them (src/render/LightingSettings.h: StyleLookOf, MakeStyle, the keys of [lighting]).
+// feed them (src/render/LightingSettings.h: MakeStyle, the keys of [lighting]; src/render/LightingSet.h: the four sets
+// of light of [light.*]).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_style.cpp src/core/Config.cpp -o test_style
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only style
 // What is checked:
@@ -14,10 +15,13 @@
 //   4. the grade: identity when neutral, the contrast keeps the middle grey, the corners, no negative colour, the
 //      saturation
 //   5. the settings: the defaults, nonsense pulled in, the keys of the config, MakeStyle (plain = zeros, the master,
-//      the shafts need the shadows, A and B differ), and the looks
+//      the shafts need the shadows, the evening and the night differ); the four sets of light: every section there and
+//      read, every value in its range, noon brighter than the evening and the clear night darker, a colour as "#RRGGBB"
+//      or three numbers, nonsense pulled in, the layer's set and the names of --light
 //   9. a very bright light (a lamp on a pale ground) is pulled toward the grey of its own brightness by
 //      StyleGrade, so that it is not one flat orange whatever its brightness
-//   6. the look of docs/DESIGN.md 6.1 and 6.2, with the settings that config/default.ini really has: A in three tones (sunny
+//   6. the look of docs/DESIGN.md 6.1 and 6.2, with the settings and the sets of light that config/default.ini really
+//      has (A is the evening, B the storm night): A in three tones (sunny
 //      wall, ground, shadow) with a cool shadow; B with its open ground not pale, its route readable in the moon alone
 //      and its deepest dark not below L* 12; the distance of A lavender and pale (the haze and the far fog), that of B
 //      as it was; the horizon of the sky of A and of B is the colour of their far land (no band of the old horizon)
@@ -46,6 +50,7 @@
 #include "check.h"
 #include "render/BloomSettings.h"
 #include "render/Grade.h"
+#include "render/LightingSet.h"
 #include "render/LightingSettings.h"
 #include "render/Planes.h"
 #include "render/RainSettings.h"
@@ -99,10 +104,32 @@ StyleParams Neutral()
     return s;
 }
 
-// the style of moment `layer` (0 = A, 1 = B) with the settings `set`, as the shader reads it for a flat face
-StyleParams StyleOf(const dl::LightingSettings& set, int layer)
+// the config the game runs with: config/default.ini, read the way the game reads it
+bool ShippedConfig(dl::Config& out)
 {
-    const dl::StyleConstants c = dl::MakeStyle(set, layer, false);
+    std::ifstream file("config/default.ini", std::ios::binary);
+    if (!file)
+    {
+        return false;
+    }
+    std::stringstream text;
+    text << file.rdbuf();
+    out.ParseString(text.str());
+    return true;
+}
+
+// The set of light `index` (dl::kLightNoon .. kLightClear) as config/default.ini has it; the plain set of the struct when
+// the file is not found (the tests that need it check that it is: TestLook, TestLightingSets).
+dl::LightingSet ShippedSet(int index)
+{
+    dl::Config c;
+    return ShippedConfig(c) ? dl::ReadLightingSet(c, index) : dl::LightingSet{};
+}
+
+// the style of the set of light `look` with the settings `set`, as the shader reads it for a flat face
+StyleParams StyleOf(const dl::LightingSettings& set, const dl::LightingSet& look)
+{
+    const dl::StyleConstants c = dl::MakeStyle(set, look, false);
     StyleParams s{};
     s.toon = c.grade2[0];
     s.rim = c.grade2[1];
@@ -123,10 +150,10 @@ StyleParams StyleOf(const dl::LightingSettings& set, int layer)
     return s;
 }
 
-// a style with every part on (the looks of A at full strength)
+// a style with every part on (the look of the evening at full strength)
 StyleParams Full()
 {
-    return StyleOf(dl::LightingSettings{}, 0);
+    return StyleOf(dl::LightingSettings{}, ShippedSet(dl::kLightEvening));
 }
 
 // ---- 2. the sun
@@ -553,27 +580,31 @@ void TestGrade()
 // ---- 5. the settings
 
 // The last pass (render/Grade.h, shaders/post.hlsl): it carries the same numbers that the grade of each colour used to read
-// from cbuffer Frame, for A and for B, and the plain view gives the plain grade.
+// from cbuffer Frame, for the sets of the two pictures (the evening and the night), and the plain view gives the plain
+// grade.
 void TestLastPass()
 {
     dl::LightingSettings s;
     s.exposure = 1.3f;
     s.knee = 0.7f;
-    const dl::GradeConstants g = dl::MakeGrade(s, false);
+    const dl::LightingSet evening = ShippedSet(dl::kLightEvening);
+    const dl::LightingSet night = ShippedSet(dl::kLightNight);
+    const dl::GradeConstants g = dl::MakeGrade(s, evening, night, false);
+    const dl::LightingSet* sets[2] = {&evening, &night};
     bool same = true;
-    for (int layer = 0; layer < 2; ++layer)
+    for (int i = 0; i < 2; ++i)
     {
-        const dl::StyleConstants style = dl::MakeStyle(s, layer, false);
-        const float(*m)[4] = &g.moment[layer * 2];
+        const dl::StyleConstants style = dl::MakeStyle(s, *sets[i], false);
+        const float(*m)[4] = &g.moment[i * 2];
         same = same && m[0][0] == 1.3f && m[0][1] == 0.7f && m[0][2] == style.misc[2] && m[0][3] == style.grade2[2];
         same = same && m[1][0] == style.grade2[3] && m[1][1] == style.more[1];
     }
     CHECK(same);
-    CHECK(g.moment[0][2] != g.moment[2][2] || g.moment[1][0] != g.moment[3][0]); // A and B are graded apart
+    CHECK(g.moment[0][2] != g.moment[2][2] || g.moment[1][0] != g.moment[3][0]); // the two sets are graded apart
     CHECK(g.screen[0] > 0.0f && g.screen[0] < 1.0f / 255.0f);                     // the dither is under a step
 
     // the plain view (key L): no style, so the grade is the exposure and the shoulder alone
-    const dl::GradeConstants plain = dl::MakeGrade(s, true);
+    const dl::GradeConstants plain = dl::MakeGrade(s, evening, night, true);
     bool flat = true;
     for (int layer = 0; layer < 2; ++layer)
     {
@@ -586,7 +617,7 @@ void TestLastPass()
     dl::LightingSettings wild;
     wild.exposure = 50.0f;
     wild.knee = -1.0f;
-    const dl::GradeConstants w = dl::MakeGrade(wild, false);
+    const dl::GradeConstants w = dl::MakeGrade(wild, evening, night, false);
     CHECK(w.moment[0][0] == 4.0f && w.moment[2][1] == 0.3f);
 }
 
@@ -595,21 +626,28 @@ void TestLastPass()
 void TestBloom()
 {
     dl::Config c;
-    c.ParseString("[bloom]\nstrength = 0.6\nthreshold_a = 0.9\nthreshold_b = 0.2\nknee = 0.4\nradius = 0.8\n"
-                  "tint = 0.3\n");
+    c.ParseString("[bloom]\nstrength = 0.6\nknee = 0.4\nradius = 0.8\ntint = 0.3\n");
     const dl::BloomSettings s = dl::ReadBloomSettings(c);
-    CHECK(s.strength == 0.6f && s.thresholdA == 0.9f && s.thresholdB == 0.2f && s.knee == 0.4f && s.radius == 0.8f &&
-          s.tint == 0.3f);
+    CHECK(s.strength == 0.6f && s.knee == 0.4f && s.radius == 0.8f && s.tint == 0.3f);
 
     dl::BloomSettings wild;
     wild.strength = 9.0f;
-    wild.thresholdA = -1.0f;
+    wild.knee = -1.0f;
     wild.radius = std::numeric_limits<float>::quiet_NaN();
     const dl::BloomSettings fixed = dl::Sanitize(wild);
-    CHECK(fixed.strength == 2.0f && fixed.thresholdA == 0.0f && fixed.radius == dl::BloomSettings{}.radius);
+    CHECK(fixed.strength == 2.0f && fixed.knee == 0.0f && fixed.radius == dl::BloomSettings{}.radius);
 
-    const float sun[3] = {1.0f, 0.6f, 0.4f};
-    const float moon[3] = {0.5f, 0.6f, 0.9f};
+    // the threshold and the hue are each picture's set of light
+    dl::LightingSet sun;
+    sun.bloomThreshold = 0.9f;
+    sun.sunColour[0] = 1.0f;
+    sun.sunColour[1] = 0.6f;
+    sun.sunColour[2] = 0.4f;
+    dl::LightingSet moon;
+    moon.bloomThreshold = 0.2f;
+    moon.sunColour[0] = 0.5f;
+    moon.sunColour[1] = 0.6f;
+    moon.sunColour[2] = 0.9f;
     const dl::BloomConstants k = dl::MakeBloom(s, false, 1.2f, sun, moon);
     CHECK(k.shape[0] == 0.9f && k.shape[1] == 0.2f && k.shape[2] == 0.8f && k.shape[3] == 1.2f && k.add[1] == 0.3f &&
           k.add[2] == 0.4f);
@@ -633,15 +671,13 @@ void TestSettings()
     CHECK(d.style == 1.0f && d.shafts && d.shaftSteps >= 4 && d.shaftSteps <= 32 && d.toon > 0.0f);
     CHECK(d.toon == 1.0f && d.toonEdge == 1.5f); // 6.10: hard steps, an edge of a pixel and a half
     CHECK(d.farFog == 1.0f && d.haze == 0.85f);  // S3: the far fog of the look in full, the haze leaning far
-    // S3c: the dusk of A: lamps lit; 6.10 step 3: the shade lit by a part of the sky, not all of it
-    CHECK(d.lampsA == 0.75f && d.lampsA < d.lampsB && d.skyLightA > 0.0f && d.skyLightA < 1.0f);
     CHECK(d.highlight == 1.0f); // the pull of a very bright light to grey is used as the look has it
 
     dl::LightingSettings bad;
     bad.style = 5.0f;
     bad.toon = -1.0f;
     bad.rim = std::nanf("");
-    bad.cloudsA = 9.0f;
+    bad.damp = 9.0f;
     bad.shaftSteps = 1000;
     bad.saturation = -3.0f;
     bad.contrast = 99.0f;
@@ -650,7 +686,7 @@ void TestSettings()
     bad.toonEdge = 99.0f;
     bad.farFog = 9.0f;
     const dl::LightingSettings fixed = dl::Sanitize(bad);
-    CHECK(fixed.style == 1.0f && fixed.toon == 0.0f && fixed.rim == d.rim && fixed.cloudsA == 0.9f &&
+    CHECK(fixed.style == 1.0f && fixed.toon == 0.0f && fixed.rim == d.rim && fixed.damp == 1.0f &&
           fixed.shaftSteps == 32);
     CHECK(fixed.saturation == 0.0f && fixed.contrast == 2.0f && fixed.vignette == 2.0f && fixed.wash == 1.0f);
     CHECK(fixed.toonEdge == 6.0f && fixed.farFog == 4.0f);
@@ -662,91 +698,85 @@ void TestSettings()
     CHECK(dl::Sanitize(bad).shaftSteps == 4);
 
     dl::Config c;
-    c.ParseString("[lighting]\nstyle = 0.5\ntoon = 0.2\nshafts = false\nshaft_steps = 8\nclouds_b = 0.1\nwash = 0.3\n"
+    c.ParseString("[lighting]\nstyle = 0.5\ntoon = 0.2\nshafts = false\nshaft_steps = 8\ndamp = 0.1\nwash = 0.3\n"
                   "haze = 0.9\ncontrast = 1.5\nrim = abc\ntoon_edge = 2.5\nfar_fog = 0.4\n");
     const dl::LightingSettings r = dl::ReadLightingSettings(c);
-    CHECK(r.style == 0.5f && r.toon == 0.2f && !r.shafts && r.shaftSteps == 8 && r.cloudsB == 0.1f);
-    CHECK(r.wash == 0.3f && r.haze == 0.9f && r.contrast == 1.5f && r.rim == d.rim && r.cloudsA == d.cloudsA);
+    CHECK(r.style == 0.5f && r.toon == 0.2f && !r.shafts && r.shaftSteps == 8 && r.damp == 0.1f);
+    CHECK(r.wash == 0.3f && r.haze == 0.9f && r.contrast == 1.5f && r.rim == d.rim && r.knee == d.knee);
     CHECK(r.toonEdge == 2.5f && r.farFog == 0.4f);
     dl::Config empty;
     const dl::LightingSettings none = dl::ReadLightingSettings(empty);
-    CHECK(none.style == d.style && none.toon == d.toon && none.shafts == d.shafts && none.shaftsA == d.shaftsA);
+    CHECK(none.style == d.style && none.toon == d.toon && none.shafts == d.shafts && none.damp == d.damp);
 
-    // MakeStyle
-    const dl::StyleConstants plain = dl::MakeStyle(d, 0, true);
+    // MakeStyle, with the evening and the storm night as config/default.ini has them
+    const dl::LightingSet evening = ShippedSet(dl::kLightEvening);
+    const dl::LightingSet night = ShippedSet(dl::kLightNight);
+    const dl::StyleConstants plain = dl::MakeStyle(d, evening, true);
     CHECK(plain.grade2[0] == 0.0f && plain.grade2[1] == 0.0f && plain.grade2[2] == 1.0f && plain.grade2[3] == 0.0f);
     CHECK(plain.light[0] == 0.0f && plain.light[2] == 0.0f && plain.hazeTint[3] == 0.0f && plain.misc[0] == 0.0f &&
           plain.misc[1] == 0.0f && plain.misc[2] == 1.0f);
     CHECK(plain.misc[3] == 0.0f && plain.more[0] == 0.0f && plain.more[1] == 0.0f);
     dl::LightingSettings off;
     off.style = 0.0f;
-    const dl::StyleConstants master0 = dl::MakeStyle(off, 1, false);
+    const dl::StyleConstants master0 = dl::MakeStyle(off, night, false);
     CHECK(master0.grade2[2] == 1.0f && master0.misc[2] == 1.0f && master0.light[2] == 0.0f);
     CHECK(master0.misc[3] == 0.0f && master0.more[0] == 0.0f && master0.more[1] == 0.0f);
-    const dl::StyleConstants a = dl::MakeStyle(d, 0, false);
-    const dl::StyleConstants b = dl::MakeStyle(d, 1, false);
+    const dl::StyleConstants a = dl::MakeStyle(d, evening, false);
+    const dl::StyleConstants b = dl::MakeStyle(d, night, false);
     CHECK(a.grade2[0] == d.toon && a.grade2[1] == d.rim && a.grade2[2] > 1.0f && a.grade2[3] > 0.0f &&
           a.misc[2] > 1.0f);
-    CHECK(a.light[0] == d.cloudsA && b.light[0] == d.cloudsB && a.light[2] == d.shaftsA && b.light[2] == d.shaftsB);
-    CHECK(b.misc[1] > a.misc[1] && b.grade2[3] > a.grade2[3]); // B is damper and darker in the corners
+    CHECK(a.light[0] == evening.clouds && b.light[0] == night.clouds && a.light[2] == evening.shafts &&
+          b.light[2] == night.shafts);
+    CHECK(b.misc[1] > a.misc[1] && b.grade2[3] > a.grade2[3]); // the night is damper and darker in the corners
     CHECK(a.light[3] == static_cast<float>(d.shaftSteps));
-    // the distance of A is paler, that of B is as it was
+    // the distance of the evening is paler, that of the night is as it was
     CHECK(Near(a.more[0], 0.5f * d.farFog, 1.0e-6f) && b.more[0] == 0.0f);
-    // a very bright light is pulled to grey by 0.7 in A and 0.3 in B
+    // a very bright light is pulled to grey by 0.7 in the evening and 0.3 in the night
     CHECK(Near(a.more[1], 0.7f * d.highlight, 1.0e-6f) && Near(b.more[1], 0.3f * d.highlight, 1.0e-6f));
     dl::LightingSettings noShadows;
     noShadows.shadows = false;
-    CHECK(dl::MakeStyle(noShadows, 0, false).light[2] == 0.0f); // no shadow map, no shafts
+    CHECK(dl::MakeStyle(noShadows, evening, false).light[2] == 0.0f); // no shadow map, no shafts
     dl::LightingSettings noShafts;
     noShafts.shafts = false;
-    CHECK(dl::MakeStyle(noShafts, 1, false).light[2] == 0.0f && dl::MakeStyle(noShafts, 1, false).light[0] > 0.0f);
+    CHECK(dl::MakeStyle(noShafts, night, false).light[2] == 0.0f && dl::MakeStyle(noShafts, night, false).light[0] > 0.0f);
     dl::LightingSettings half;
     half.style = 0.5f;
-    const dl::StyleConstants h = dl::MakeStyle(half, 0, false);
+    const dl::StyleConstants h = dl::MakeStyle(half, evening, false);
     // the edge is in pixels: the master does not scale it
     CHECK(a.misc[3] == d.toonEdge && b.misc[3] == d.toonEdge && h.misc[3] == d.toonEdge);
     CHECK(Near(h.more[0], 0.5f * a.more[0], 1.0e-6f)); // the master scales the far fog
     CHECK(Near(h.more[1], 0.5f * a.more[1], 1.0e-6f)); // and the pull of a very bright light
     dl::LightingSettings strongFog;
     strongFog.farFog = 4.0f;
-    CHECK(dl::MakeStyle(strongFog, 0, false).more[0] == 1.0f); // 0.5 * 4 is 2: never more than all of the light
+    CHECK(dl::MakeStyle(strongFog, evening, false).more[0] == 1.0f); // 0.5 * 4 is 2: never more than all of the light
     dl::LightingSettings strongPull;
     strongPull.highlight = 2.0f;
-    CHECK(dl::MakeStyle(strongPull, 0, false).more[1] == 1.0f); // 0.7 * 2 is 1.4: never more than all of the grey
+    CHECK(dl::MakeStyle(strongPull, evening, false).more[1] == 1.0f); // 0.7 * 2 is 1.4: never more than all of the grey
     CHECK(Near(h.grade2[0], 0.5f * d.toon, 1.0e-6f) && Near(h.misc[2], 1.0f + 0.5f * (a.misc[2] - 1.0f), 1.0e-6f));
     dl::LightingSettings nonsense;
     nonsense.style = std::nanf("");
     nonsense.shaftSteps = 0;
-    const dl::StyleConstants s = dl::MakeStyle(nonsense, 0, false);
+    const dl::StyleConstants s = dl::MakeStyle(nonsense, evening, false);
     CHECK(std::isfinite(s.grade2[0]) && s.light[3] >= 4.0f && s.light[3] <= 32.0f);
 
-    // the look of each moment (the grade moves no hue: 6.10, the colour of a moment is its palette and the shade the sky's)
-    for (int layer = 0; layer < 2; ++layer)
+    // the look of each set (the grade moves no hue: 6.10, the colour of a moment is its palette and the shade the sky's)
+    for (int i = 0; i < dl::kLightingCount; ++i)
     {
-        const dl::StyleLook look = dl::StyleLookOf(layer);
+        const dl::LightingSet look = ShippedSet(i);
         // a cool hue to lean to (only the hue counts)
         CHECK(look.hazeTint[2] > look.hazeTint[0] && look.hazeTint[0] > 0.0f);
         CHECK(look.farFog >= 0.0f && look.farFog <= 1.0f);
         CHECK(look.contrast >= 1.0f && look.contrast <= 1.4f && look.saturation >= 1.0f && look.saturation <= 1.4f);
-        CHECK(look.vignette >= 0.0f && look.vignette <= 0.5f && look.dampScale > 0.0f);
+        CHECK(look.vignette >= 0.0f && look.vignette <= 0.5f && look.damp > 0.0f);
     }
-    CHECK(dl::StyleLookOf(7).saturation == dl::StyleLookOf(1).saturation); // a layer that is not 0 is B
 }
 
 // ---- 6. the look of docs/DESIGN.md 6.1 and 6.2
 // What a flat, unshadowed face looks like on the screen: the path of PSMain for one pixel without the shadow map, the
-// clouds, the lamps, the fog and the painted blotches. The light of the moment is the LIGHT of the town file
-// (tools/map/dlt.py: the direction to the light, its colour, the sky's zenith, the bounce) and the albedos
-// are those of the old palette of the model (B aged by 0.65); KEEP IN SYNC with the light. The sky light is made as
-// the game makes it (SkyLightOn).
+// clouds, the lamps, the fog and the painted blotches. The light of the moment is its set of light as config/default.ini
+// has it (render/LightingSet.h: the direction to the light, its colour, the sky's zenith, the bounce) and the albedos
+// are the materials of the town file. The sky light is made as the game makes it (SkyLightOn).
 // Returns the linear colour.
-struct Moment
-{
-    float3 toLight;
-    float3 lightColor;
-    float3 zenith;  // the sky overhead, linear: it lights the shade (SkyLightOf)
-    float3 bounce;
-};
 
 float Linear(float s)
 {
@@ -766,40 +796,36 @@ float LStar(const float3& c)
     return 116.0f * f - 16.0f;
 }
 
-// The sky light on a face of normal `n` in moment `layer`, as the game makes it (render/ModelsScene.cpp MakeFrame:
+// The sky light on a face of normal `n` in the set `look`, as the game makes it (render/ModelsScene.cpp MakeFrame:
 // SkyLightOf of the sky's zenith, then shaders/models.hlsl: blended by the height of the normal).
-float3 SkyLightOn(const dl::LightingSettings& set, int layer, const Moment& m, const float3& n)
+float3 SkyLightOn(const dl::LightingSet& look, const float3& n)
 {
-    const float zenith[3] = {m.zenith.x, m.zenith.y, m.zenith.z};
-    const float bounce[3] = {m.bounce.x, m.bounce.y, m.bounce.z};
-    const dl::SkyLightColours c = dl::SkyLightOf(zenith, bounce, layer == 0 ? set.skyLightA : set.skyLightB);
+    const dl::SkyLightColours c = dl::SkyLightOf(look.skyTop, look.bounce, look.skyLight);
     return lerp(float3(c.down[0], c.down[1], c.down[2]), float3(c.up[0], c.up[1], c.up[2]), n.y * 0.5f + 0.5f);
 }
 
 // `sun`: what the shadow leaves of the sun (1 lit, 0.15 in a cast shadow, 0 for a face that no sun can reach)
-float3 Seen(const dl::LightingSettings& set, int layer, const Moment& m, const float3& albedoSrgb, const float3& n,
+float3 Seen(const dl::LightingSettings& set, const dl::LightingSet& look, const float3& albedoSrgb, const float3& n,
             float sun)
 {
-    const StyleParams style = StyleOf(set, layer);
+    const StyleParams style = StyleOf(set, look);
     const float3 albedo(Linear(albedoSrgb.x), Linear(albedoSrgb.y), Linear(albedoSrgb.z));
-    const float sunScale = layer == 0 ? set.sunA : set.sunB;
-    const float3 skyLight = SkyLightOn(set, layer, m, n);
-    const float3 l = normalize(m.toLight);
+    const float3 lightColor(look.sunColour[0] * look.sun, look.sunColour[1] * look.sun, look.sunColour[2] * look.sun);
+    const float3 skyLight = SkyLightOn(look, n);
+    const float3 l = normalize(float3(look.toLight[0], look.toLight[1], look.toLight[2]));
     const float3 none(0, 0, 0);
-    const float3 c =
-        StyleShade(albedo, n, l, n, skyLight, m.lightColor * sunScale, sun, 0.0f, 0.0f, none, none, 1.0f, style);
+    const float3 c = StyleShade(albedo, n, l, n, skyLight, lightColor, sun, 0.0f, 0.0f, none, none, 1.0f, style);
     return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee);
 }
 
-// What a lit hillside looks like at `metres` in a moment: the fog of the model (density, colour of the horizon in
-// sRGB), the far fog and the haze of the style, then the grade and the shoulder. The surface is given in linear light.
-float3 SeenFar(const dl::LightingSettings& set, int layer, const float3& horizonSrgb, float density, float metres,
-               const float3& surface)
+// What a lit hillside looks like at `metres` in a set of light: its fog (density, the colour of its horizon), the far
+// fog and the haze of the style, then the grade and the shoulder. The surface is given in linear light.
+float3 SeenFar(const dl::LightingSettings& set, const dl::LightingSet& look, float metres, const float3& surface)
 {
-    const StyleParams style = StyleOf(set, layer);
-    const float3 horizon(Linear(horizonSrgb.x), Linear(horizonSrgb.y), Linear(horizonSrgb.z));
+    const StyleParams style = StyleOf(set, look);
+    const float3 horizon(look.horizon[0], look.horizon[1], look.horizon[2]);
     const float3 haze = StyleHaze(horizon, metres, style);
-    const float fog = StyleFog(1.0f - std::exp(-metres * density), metres, style);
+    const float fog = StyleFog(1.0f - std::exp(-metres * look.fog), metres, style);
     return SoftShoulder(StyleGrade(lerp(surface, haze, fog) * set.exposure, style, 0.0f, 0.0f), set.knee);
 }
 
@@ -811,25 +837,8 @@ float Chroma(const float3& c)
     return hi > 0.0f ? (hi - lo) / hi : 0.0f;
 }
 
-// the config the game runs with: config/default.ini, read the way the game reads it
-bool ShippedConfig(dl::Config& out)
-{
-    std::ifstream file("config/default.ini", std::ios::binary);
-    if (!file)
-    {
-        return false;
-    }
-    std::stringstream text;
-    text << file.rdbuf();
-    out.ParseString(text.str());
-    return true;
-}
-
-// The height of the sun of A over the horizon, as tools/map/dlt.py has it (A_SUN_ELEVATION, degrees). The
-// copy of the sun in TestLook says KEEP IN SYNC with the town file; this is what keeps it so, and a test that cannot
-// find the line fails and does not pass in silence.
-// The town file the game loads (data/town.dlt, python tools/dlmap.py build): its lights and its materials are the palette of
-// each moment (tools/map/island/palette.py, docs/DESIGN.md 6.10), so the look is tested with what the game draws, not a copy.
+// The town file the game loads (data/town.dlt, python tools/dlmap.py build): its materials are the palette of each
+// moment (tools/map/island/palette.py, docs/DESIGN.md 6.10), so the look is tested with what the game draws, not a copy.
 const dl::town::TownData* ShippedTown()
 {
     static dl::town::TownData data;
@@ -853,11 +862,6 @@ float3 Srgb3(const float c[3])
     return float3(c[0], c[1], c[2]);
 }
 
-float3 Linear3(const float c[3])
-{
-    return float3(Linear(c[0]), Linear(c[1]), Linear(c[2]));
-}
-
 // The colour (sRGB) of the material `name` of the town in `layer`; magenta when there is none (the checks then fail).
 float3 TownColour(const dl::town::TownData& t, const char* name, int layer)
 {
@@ -870,33 +874,6 @@ float3 TownColour(const dl::town::TownData& t, const char* name, int layer)
     }
     std::printf("  no material %s in the town\n", name);
     return float3(1.0f, 0.0f, 1.0f);
-}
-
-bool ModelSunElevation(float& degrees)
-{
-    std::ifstream file("tools/map/dlt.py", std::ios::binary);
-    std::string line;
-    while (std::getline(file, line))
-    {
-        if (line.rfind("A_SUN_ELEVATION", 0) != 0)
-        {
-            continue;
-        }
-        const size_t eq = line.find('=');
-        if (eq == std::string::npos)
-        {
-            return false;
-        }
-        char* end = nullptr;
-        const float v = std::strtof(line.c_str() + eq + 1, &end);
-        if (end == line.c_str() + eq + 1)
-        {
-            return false;
-        }
-        degrees = v;
-        return true;
-    }
-    return false;
 }
 
 bool ShippedSettings(dl::LightingSettings& out)
@@ -927,22 +904,16 @@ void TestLook()
     {
         return;
     }
-    // the light of each moment as the game makes it (app/Gpu.cpp ApplyTownThemes: the file's sRGB to linear)
-    const dl::town::Light& la = town->lights[0];
-    const dl::town::Light& lb = town->lights[1];
-    const Moment a{Srgb3(la.toLight), Linear3(la.color), Linear3(la.skyTop), Linear3(la.bounce)};
-    const Moment b{Srgb3(lb.toLight), Linear3(lb.color), Linear3(lb.skyTop), Linear3(lb.bounce)};
-    // the sun of A in the file is the sun of the model: 14 degrees over the horizon (6.10, S3b)
-    float modelElevation = 0.0f;
-    const bool haveModel = ModelSunElevation(modelElevation);
-    CHECK(haveModel);
-    if (haveModel)
-    {
-        const float copy = std::asin(a.toLight.y / length(a.toLight)) * 180.0f / 3.14159265f;
-        std::printf("  sun of A: the model %.1f degrees, the town file %.1f\n", Show(modelElevation),
-                    Show(copy));
-        CHECK(Near(copy, modelElevation, 0.1f));
-    }
+    // the light of each moment as the game makes it: A is drawn in the evening, B in the storm night (LightingOfLayer)
+    const dl::LightingSet a = ShippedSet(dl::LightingOfLayer(0));
+    const dl::LightingSet b = ShippedSet(dl::LightingOfLayer(1));
+    // the sun of the evening is low enough that a flat sunlit surface stands in the middle tone of the hard steps
+    // (its cosine to the sun is the sun's height: between toon_low and toon_high, 8 to 31 degrees) and high enough
+    // that a wall of 4.5 m casts no more than about 20 m of shadow (6.10, S3b: 14 degrees)
+    const float3 toSunA(a.toLight[0], a.toLight[1], a.toLight[2]);
+    const float sunHeight = std::asin(toSunA.y / length(toSunA)) * 180.0f / 3.14159265f;
+    std::printf("  sun of the evening: %.1f degrees over the horizon\n", Show(sunHeight));
+    CHECK(sunHeight > 8.0f && sunHeight < 31.0f && toSunA.y / length(toSunA) > set.toonLow);
     const float3 up(0, 1, 0);
     // materials of the palette (tools/map/town/materials.py THING_COLOURS, fitted to each moment): a limestone block and a
     // terracotta pot in A; the rubble of the present and the same terracotta in B
@@ -951,14 +922,14 @@ void TestLook()
     const float3 paving = TownColour(*town, "rubble", 1);
     const float3 roofB = TownColour(*town, "pot", 1);
     // the wall that faces the sun, and a wall that the sun does not reach
-    const float3 toSun = normalize(a.toLight);
+    const float3 toSun = normalize(toSunA);
     const float3 sunWall = normalize(float3(toSun.x, 0.0f, toSun.z));
     const float3 darkWall = normalize(float3(-toSun.z, 0.0f, toSun.x)); // at a right angle to the sun
     // ---- A: three tones, and the shadow is cooler than the light
-    const float3 wallLit = Seen(set, 0, a, stone, sunWall, 1.0f);
-    const float3 groundLit = Seen(set, 0, a, stone, up, 1.0f); // a low sun: the middle tone
-    const float3 wallShade = Seen(set, 0, a, stone, darkWall, 0.0f);
-    const float3 roofShade = Seen(set, 0, a, roofA, darkWall, 0.0f);
+    const float3 wallLit = Seen(set, a, stone, sunWall, 1.0f);
+    const float3 groundLit = Seen(set, a, stone, up, 1.0f); // a low sun: the middle tone
+    const float3 wallShade = Seen(set, a, stone, darkWall, 0.0f);
+    const float3 roofShade = Seen(set, a, roofA, darkWall, 0.0f);
     std::printf("  look A: sunny wall L* %.1f, ground L* %.1f, shadow wall L* %.1f, roof in shadow L* %.1f\n",
                 Show(LStar(wallLit)), Show(LStar(groundLit)), Show(LStar(wallShade)), Show(LStar(roofShade)));
     std::printf("  look A: blue over red: lit %.2f, shadow %.2f\n", Show(wallLit.z / wallLit.x),
@@ -970,17 +941,17 @@ void TestLook()
     // is less blue than under the violet bounce it had (1.69): 1.18 now, held over 1.10
     CHECK(wallLit.x > wallLit.z);
     CHECK(wallShade.z / wallShade.x > 1.10f && wallShade.z / wallShade.x < 2.0f);
-    // the values with the light read from the town file and made linear as the game does; the strengths of the light
+    // the values with the light read from the config and made linear as the game does; the strengths of the light
     // are the ones of the picture the author accepted (2026-12-11), to tune by eye in Part C (6.3: a sunlit wall about
     // OKLab L 0.8), so only the floors are held
     CHECK(LStar(wallLit) > 44.0f && LStar(groundLit) > 32.0f);
     // and the darks are not black
     CHECK(LStar(wallShade) >= 15.0f && LStar(roofShade) >= 8.0f);
     // ---- B: the open ground is not pale, the route reads in the moon alone, the deepest dark is not below L* 12
-    const float3 groundB = Seen(set, 1, b, paving, up, 1.0f);
-    const float3 groundCast = Seen(set, 1, b, paving, up, 1.0f - set.shadowStrength); // in the shadow of a house
-    const float3 roofCast = Seen(set, 1, b, roofB, up, 1.0f - set.shadowStrength);
-    const float3 roofWall = Seen(set, 1, b, roofB, darkWall, 0.0f);
+    const float3 groundB = Seen(set, b, paving, up, 1.0f);
+    const float3 groundCast = Seen(set, b, paving, up, 1.0f - set.shadowStrength); // in the shadow of a house
+    const float3 roofCast = Seen(set, b, roofB, up, 1.0f - set.shadowStrength);
+    const float3 roofWall = Seen(set, b, roofB, darkWall, 0.0f);
     std::printf("  look B: ground L* %.1f, ground in a shadow L* %.1f, roof in a shadow L* %.1f, roof wall in the dark "
                 "L* %.1f\n",
                 Show(LStar(groundB)), Show(LStar(groundCast)), Show(LStar(roofCast)), Show(LStar(roofWall)));
@@ -990,13 +961,12 @@ void TestLook()
     CHECK(LStar(groundCast) >= 15.0f && LStar(groundB) > LStar(groundCast) + 10.0f && groundCast.z > groundCast.x);
     // 6.10: the deepest dark of B
     CHECK(LStar(roofCast) >= 14.0f && LStar(roofWall) >= 11.0f);
-    // ---- the distance of A: lavender and pale. The horizon and the fog of the town file over a lit hillside; what is
+    // ---- the distance of A: lavender and pale. The horizon and the fog of the evening over a lit hillside; what is
     // seen at 250 m is bluer and paler than the same hillside near
     const float3 hill(0.55f, 0.38f, 0.22f);
-    const float3 horizonA = Srgb3(la.horizon);
-    const float3 hillNear = SeenFar(set, 0, horizonA, la.fog, 0.0f, hill);
-    const float3 hillMiddle = SeenFar(set, 0, horizonA, la.fog, 130.0f, hill);
-    const float3 hillFar = SeenFar(set, 0, horizonA, la.fog, 250.0f, hill);
+    const float3 hillNear = SeenFar(set, a, 0.0f, hill);
+    const float3 hillMiddle = SeenFar(set, a, 130.0f, hill);
+    const float3 hillFar = SeenFar(set, a, 250.0f, hill);
     std::printf("  far A: hillside near blue/red %.2f chroma %.2f, at 130 m %.2f %.2f, at 250 m %.2f %.2f (L* %.0f)\n",
                 Show(hillNear.z / hillNear.x), Show(Chroma(hillNear)), Show(hillMiddle.z / hillMiddle.x),
                 Show(Chroma(hillMiddle)), Show(hillFar.z / hillFar.x), Show(Chroma(hillFar)), Show(LStar(hillFar)));
@@ -1008,12 +978,12 @@ void TestLook()
     // ---- the horizon of the sky of A is the colour of the far hills: the sky at the horizon (the horizon colour of
     // the model, leant and graded as the picture is) against the far land at 3 km, where the fog has taken all but
     // a thousandth of it
-    const StyleParams styleA = StyleOf(set, 0);
-    const float3 horizonLin(Linear(horizonA.x), Linear(horizonA.y), Linear(horizonA.z));
+    const StyleParams styleA = StyleOf(set, a);
+    const float3 horizonLin(a.horizon[0], a.horizon[1], a.horizon[2]);
     const float3 skyHorizon =
         SoftShoulder(StyleGrade(StyleSky(horizonLin, 0.0f, styleA) * set.exposure, styleA, 0.0f, 0.0f), set.knee);
     const float3 oldSky = SoftShoulder(StyleGrade(horizonLin * set.exposure, styleA, 0.0f, 0.0f), set.knee);
-    const float3 hillsLimit = SeenFar(set, 0, horizonA, la.fog, 3000.0f, hill);
+    const float3 hillsLimit = SeenFar(set, a, 3000.0f, hill);
     std::printf("  sky A at the horizon blue/red %.2f (it was %.2f), the far land at 3 km %.2f\n",
                 Show(skyHorizon.z / skyHorizon.x), Show(oldSky.z / oldSky.x), Show(hillsLimit.z / hillsLimit.x));
     CHECK(Near3(skyHorizon, hillsLimit, 0.01f));                       // no band between the sky and the hills
@@ -1036,19 +1006,135 @@ void TestLook()
     CHECK(Near3(seaHorizon, skyHorizon, 1.0e-5f));                     // the sea meets the sky: no band
     CHECK(seaHorizon.z / seaHorizon.x > 1.5f * (oldSea.z / oldSea.x)); // and it is not the old orange
     // the same for B, which has its own horizon
-    const StyleParams styleB = StyleOf(set, 1);
-    const float3 horizonB = Srgb3(lb.horizon);
-    const float3 horizonBLin(Linear(horizonB.x), Linear(horizonB.y), Linear(horizonB.z));
+    const StyleParams styleB = StyleOf(set, b);
+    const float3 horizonBLin(b.horizon[0], b.horizon[1], b.horizon[2]);
     const float3 skyHorizonB =
         SoftShoulder(StyleGrade(StyleSky(horizonBLin, 0.0f, styleB) * set.exposure, styleB, 0.0f, 0.0f), set.knee);
-    CHECK(Near3(skyHorizonB, SeenFar(set, 1, horizonB, lb.fog, 3000.0f, float3(0.3f, 0.3f, 0.3f)), 0.01f));
+    CHECK(Near3(skyHorizonB, SeenFar(set, b, 3000.0f, float3(0.3f, 0.3f, 0.3f)), 0.01f));
     const float3 seaHorizonB =
         SoftShoulder(StyleGrade(StyleWaterSky(horizonBLin, float3(0.2f, 0.22f, 0.3f), 0.0f, styleB) * set.exposure,
                                 styleB, 0.0f, 0.0f),
                      set.knee);
     CHECK(Near3(seaHorizonB, skyHorizonB, 1.0e-5f)); // and in B
     // the distance of B has no far fog of its own
-    CHECK(StyleFarFog(250.0f, StyleOf(set, 1)) == 0.0f && StyleFarFog(250.0f, StyleOf(set, 0)) > 0.2f);
+    CHECK(StyleFarFog(250.0f, StyleOf(set, b)) == 0.0f && StyleFarFog(250.0f, StyleOf(set, a)) > 0.2f);
+}
+
+// ---- 6b. the four sets of light (render/LightingSet.h, docs/DESIGN.md 6.4, 12.1): every section of config/default.ini
+// there and every key of it read as it is written (so in its range: a value pulled in would differ), the noon brighter
+// than the evening and the clear night darker; the colours as "#RRGGBB" or three numbers; nonsense pulled in; the set of
+// each game layer and the names of --light.
+void TestLightingSets()
+{
+    dl::Config c;
+    const bool read = ShippedConfig(c);
+    CHECK(read);
+    if (!read)
+    {
+        return;
+    }
+    struct Key
+    {
+        const char* name;
+        float dl::LightingSet::*member;
+    };
+    const Key keys[] = {{"sun", &dl::LightingSet::sun},
+                        {"sun_halo", &dl::LightingSet::sunHalo},
+                        {"sky_light", &dl::LightingSet::skyLight},
+                        {"sky_band", &dl::LightingSet::skyBand},
+                        {"sky_clouds", &dl::LightingSet::skyClouds},
+                        {"sky_cloud_light", &dl::LightingSet::skyCloudLight},
+                        {"stars", &dl::LightingSet::stars},
+                        {"fog", &dl::LightingSet::fog},
+                        {"mist", &dl::LightingSet::mist},
+                        {"mist_light", &dl::LightingSet::mistLight},
+                        {"clouds", &dl::LightingSet::clouds},
+                        {"shafts", &dl::LightingSet::shafts},
+                        {"sea", &dl::LightingSet::sea},
+                        {"glint", &dl::LightingSet::glint},
+                        {"water_lamps", &dl::LightingSet::waterLamps},
+                        {"water_moon", &dl::LightingSet::waterMoon},
+                        {"wet_lamps", &dl::LightingSet::wetLamps},
+                        {"lamps", &dl::LightingSet::lamps},
+                        {"halo", &dl::LightingSet::halo},
+                        {"look_damp", &dl::LightingSet::damp},
+                        {"look_saturation", &dl::LightingSet::saturation},
+                        {"look_contrast", &dl::LightingSet::contrast},
+                        {"look_vignette", &dl::LightingSet::vignette},
+                        {"look_far_fog", &dl::LightingSet::farFog},
+                        {"look_highlight", &dl::LightingSet::highlight},
+                        {"bloom_threshold", &dl::LightingSet::bloomThreshold},
+                        {"rain", &dl::LightingSet::rain}};
+    const char* triples[] = {"to_light", "sun_colour", "sky_top", "horizon", "bounce", "look_haze"};
+    for (int i = 0; i < dl::kLightingCount; ++i)
+    {
+        const std::string section = std::string("light.") + dl::kLightingNames[i];
+        const dl::LightingSet set = dl::ReadLightingSet(c, i);
+        bool asWritten = true;
+        for (const Key& k : keys)
+        {
+            const float v = c.GetFloat(section, k.name, std::nanf(""));
+            asWritten = asWritten && v == set.*k.member;
+            if (!(v == set.*k.member))
+            {
+                std::printf("  [%s] %s: %s\n", section.c_str(), k.name,
+                            c.Has(section, k.name) ? "pulled into its range" : "missing or not a number");
+            }
+        }
+        for (const char* k : triples)
+        {
+            float v[3] = {};
+            const bool parsed = dl::lighting_detail::ParseTriple(c.GetString(section, k, ""), v);
+            asWritten = asWritten && parsed;
+            if (!parsed)
+            {
+                std::printf("  [%s] %s: missing or not three numbers\n", section.c_str(), k);
+            }
+        }
+        CHECK(asWritten);
+    }
+    // the noon brighter than the evening, the clear night darker: a pale wall that faces the sun or the moon (all of its
+    // light, whatever its height) and a wall it does not reach, lit as TestLook lights them
+    dl::LightingSettings settings;
+    ShippedSettings(settings);
+    const float3 pale(0.75f, 0.72f, 0.68f);
+    float lit[dl::kLightingCount];
+    float shade[dl::kLightingCount];
+    for (int i = 0; i < dl::kLightingCount; ++i)
+    {
+        const dl::LightingSet set = ShippedSet(i);
+        const float3 toward = normalize(float3(set.toLight[0], 0.0f, set.toLight[2]));
+        const float3 facing = normalize(float3(set.toLight[0], set.toLight[1], set.toLight[2]));
+        lit[i] = LStar(Seen(settings, set, pale, facing, 1.0f));
+        shade[i] = LStar(Seen(settings, set, pale, float3(-toward.z, 0.0f, toward.x), 0.0f));
+        std::printf("  %s: a pale face toward the light L* %.1f, a wall in the shade L* %.1f\n", dl::kLightingNames[i],
+                    Show(lit[i]), Show(shade[i]));
+    }
+    CHECK(lit[dl::kLightNoon] > lit[dl::kLightEvening] && shade[dl::kLightNoon] > shade[dl::kLightEvening]);
+    CHECK(lit[dl::kLightClear] < lit[dl::kLightEvening]);
+    // the sky of the clear night brighter than the land (6.11): its zenith over the lit ground
+    const dl::LightingSet clear = ShippedSet(dl::kLightClear);
+    const float3 clearSky(clear.skyTop[0], clear.skyTop[1], clear.skyTop[2]);
+    CHECK(LStar(clearSky) > shade[dl::kLightClear]);
+
+    // a colour as "#RRGGBB" or as three numbers (sRGB, made linear); a direction as three numbers; nonsense pulled in
+    dl::Config t;
+    t.ParseString("[light.noon]\nsky_top = #8F69DA   # a note\nhorizon = 1, 0.5 0\nbounce = 0.2 0.2\n"
+                  "to_light = 0 0 0\nsun = 99\nfog = abc\nlook_saturation = 0.1\n");
+    const dl::LightingSet n = dl::ReadLightingSet(t, dl::kLightNoon);
+    const dl::LightingSet d{};
+    CHECK(Near(n.skyTop[0], Linear(143.0f / 255.0f), 1.0e-6f) && Near(n.skyTop[2], Linear(218.0f / 255.0f), 1.0e-6f));
+    CHECK(n.horizon[0] == 1.0f && Near(n.horizon[1], Linear(0.5f), 1.0e-6f) && n.horizon[2] == 0.0f);
+    CHECK(n.bounce[0] == d.bounce[0] && n.bounce[1] == d.bounce[1]); // two numbers: the default
+    CHECK(n.toLight[1] == 1.0f && n.toLight[0] == 0.0f);             // no direction: the light from overhead
+    CHECK(n.sun == 4.0f && n.fog == d.fog && n.saturation == 0.5f);
+    float v[3] = {7.0f, 7.0f, 7.0f};
+    CHECK(!dl::lighting_detail::ParseTriple("#12345", v) && !dl::lighting_detail::ParseTriple("1 2 3 4", v) &&
+          !dl::lighting_detail::ParseTriple("#12345G", v) && v[0] == 7.0f);
+    // the game's layers are the evening and the storm night; --light takes the four names and nothing else
+    CHECK(dl::LightingOfLayer(0) == dl::kLightEvening && dl::LightingOfLayer(1) == dl::kLightNight);
+    CHECK(dl::LightingByName("noon") == dl::kLightNoon && dl::LightingByName("clear") == dl::kLightClear &&
+          dl::LightingByName("dawn") == -1 && dl::LightingByName("") == -1);
 }
 
 // ---- 9. a very bright light (6.10, S3d)
@@ -1788,28 +1874,30 @@ void TestRainWet()
         dl::Config c;
         return ShippedConfig(c) ? dl::ReadRainSettings(c) : dl::RainSettings{};
     }();
-    const dl::RainWet w = dl::MakeWet(shippedRain, 1, false);
-    const StyleParams style = StyleOf(set, 1);
+    const dl::LightingSet storm = ShippedSet(dl::kLightNight); // the storm night: the set with rain
+    const dl::RainWet w = dl::MakeWet(shippedRain, storm.rain, false);
+    const StyleParams style = StyleOf(set, storm);
     const dl::town::TownData* town = ShippedTown();
     CHECK(town != nullptr);
     if (town == nullptr)
     {
         return;
     }
-    const dl::town::Light& lb = town->lights[1]; // the moon of B as the game makes it (app/Gpu.cpp)
-    const float3 toLight = normalize(Srgb3(lb.toLight));
-    const float3 lightColor = Linear3(lb.color) * set.sunB;
-    const Moment mb{toLight, Linear3(lb.color), Linear3(lb.skyTop), Linear3(lb.bounce)};
+    // the moon of the night as the game makes it (render/ModelsScene.cpp MakeFrame)
+    const float3 toLight = normalize(float3(storm.toLight[0], storm.toLight[1], storm.toLight[2]));
+    const float3 lightColor =
+        float3(storm.sunColour[0], storm.sunColour[1], storm.sunColour[2]) * storm.sun;
+    const float3 zenith(storm.skyTop[0], storm.skyTop[1], storm.skyTop[2]);
     const float3 none(0, 0, 0);
     // B with `wetValue` (0: dry): the albedo darkened, the sky reflected, as shaders/models.hlsl PSMain does
     const auto seenB = [&](const float3& albedoSrgb, const float3& n, float sun, float wetValue)
     {
         const float3 albedo0(Linear(albedoSrgb.x), Linear(albedoSrgb.y), Linear(albedoSrgb.z));
         const float wetness = RainWetness(n.y, wetValue);
-        const float3 skyLight = SkyLightOn(set, 1, mb, n);
+        const float3 skyLight = SkyLightOn(storm, n);
         const float3 c = StyleShade(RainDarken(albedo0, wetness), n, toLight, n, skyLight, lightColor, sun, 0.0f, 0.0f,
                                     none, none, 1.0f, style) +
-                         RainReflect(mb.zenith, wetness);
+                         RainReflect(zenith, wetness);
         return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee);
     };
     const float3 paving = TownColour(*town, "rubble", 1); // the materials of TestLook
@@ -1831,8 +1919,7 @@ void TestRainWet()
     CHECK(roofCastWet >= 14.0f && roofWallWet >= 11.0f); // and the deepest dark is not below L* 12
     // the horizon of B in the rain: the sky, the far land and the sea are one colour (they all lean to the same
     // overcast)
-    const float3 horizonB = Srgb3(lb.horizon);
-    const float3 horizonLin(Linear(horizonB.x), Linear(horizonB.y), Linear(horizonB.z));
+    const float3 horizonLin(storm.horizon[0], storm.horizon[1], storm.horizon[2]);
     const auto graded = [&](const float3& c)
     { return SoftShoulder(StyleGrade(c * set.exposure, style, 0.0f, 0.0f), set.knee); };
     const float3 skyRain = graded(RainOvercast(StyleSky(horizonLin, 0.0f, style), w.overcast));
@@ -1841,8 +1928,8 @@ void TestRainWet()
         graded(RainOvercast(StyleWaterSky(horizonLin, float3(0.2f, 0.22f, 0.3f), 0.0f, style), w.overcast));
     CHECK(Near3(skyRain, farRain, 1.0e-5f) && Near3(skyRain, seaRain, 1.0e-5f));
     CHECK(Chroma(skyRain) < Chroma(graded(StyleSky(horizonLin, 0.0f, style)))); // and it is greyer than the clear sky
-    // A has no rain: its numbers are the ones of TestLook
-    const dl::RainWet wetA = dl::MakeWet(shippedRain, 0, false);
+    // the evening has no rain: its numbers are the ones of TestLook
+    const dl::RainWet wetA = dl::MakeWet(shippedRain, ShippedSet(dl::kLightEvening).rain, false);
     CHECK(wetA.wet == 0.0f && wetA.overcast == 0.0f && wetA.fogScale == 1.0f);
     (void)rain;
 }
@@ -2200,23 +2287,24 @@ void TestRainSettings()
         CHECK(Near(f.thinTo, d.thinTo, e) && Near(f.thinKeep, d.thinKeep, e));
         CHECK(Near(f.rills, d.rills, e));
     }
-    // ---- what the model shader gets: A and the plain view are dry, B is wet, the master scales it
-    const dl::RainWet a = dl::MakeWet(d, 0, false);
-    const dl::RainWet plain = dl::MakeWet(d, 1, true);
-    const dl::RainWet b = dl::MakeWet(d, 1, false);
+    // ---- what the model shader gets: a dry set and the plain view are dry, a set with rain is wet, the master scales it
+    const dl::RainWet a = dl::MakeWet(d, 0.0f, false);
+    const dl::RainWet plain = dl::MakeWet(d, 1.0f, true);
+    const dl::RainWet b = dl::MakeWet(d, 1.0f, false);
     CHECK(a.wet == 0.0f && a.overcast == 0.0f && a.fogScale == 1.0f && plain.wet == 0.0f && plain.overcast == 0.0f &&
           plain.fogScale == 1.0f);
     CHECK(b.wet == d.wet * d.amount && b.overcast == d.overcast * d.amount &&
           Near(b.fogScale, 1.0f + d.fog * d.amount, 1.0e-6f));
     dl::RainSettings half;
     half.amount = 0.5f;
-    CHECK(Near(dl::MakeWet(half, 1, false).wet, 0.5f * d.wet, 1.0e-6f) &&
-          Near(dl::MakeWet(half, 1, false).fogScale, 1.0f + 0.5f * d.fog, 1.0e-6f));
+    CHECK(Near(dl::MakeWet(half, 1.0f, false).wet, 0.5f * d.wet, 1.0e-6f) &&
+          Near(dl::MakeWet(half, 1.0f, false).fogScale, 1.0f + 0.5f * d.fog, 1.0e-6f));
     dl::RainSettings none;
     none.amount = 0.0f;
-    CHECK(dl::MakeWet(none, 1, false).wet == 0.0f &&
-          dl::MakeWet(none, 1, false).fogScale == 1.0f); // no rain: nothing changes
-    CHECK(dl::MakeWet(d, 7, false).wet == 0.0f);         // a layer that is not 1 is not B
+    CHECK(dl::MakeWet(none, 1.0f, false).wet == 0.0f &&
+          dl::MakeWet(none, 1.0f, false).fogScale == 1.0f); // no rain: nothing changes
+    CHECK(Near(dl::MakeWet(d, 0.5f, false).wet, 0.5f * d.wet, 1.0e-6f)); // a set with half the rain: half the wet
+    CHECK(dl::MakeWet(d, 7.0f, false).wet == b.wet);                     // more than all of it is all of it
 
     // ---- the direction of the fall: straight down, along the light, or in between; a light that does not go down
     // gives straight down
@@ -2257,7 +2345,7 @@ void TestRainSettings()
     v.seaLevel = -6.0f;
     dl::RainSettings full; // the counts at a density of 1 (the default is the few drops after the rain)
     full.density = 1.0f;
-    const dl::RainDropConstants cd = dl::MakeRainDrops(full, 1, false, v);
+    const dl::RainDropConstants cd = dl::MakeRainDrops(full, 1.0f, false, v);
     CHECK(cd.view[0] == 1600.0f && cd.view[1] == 900.0f && cd.view[2] == 0.7f && cd.view[3] == -6.0f &&
           cd.fall[3] == 12.5f);
     CHECK(Near(cd.fall[0] * cd.fall[0] + cd.fall[1] * cd.fall[1] + cd.fall[2] * cd.fall[2], 1.0f, 1.0e-5f) &&
@@ -2278,44 +2366,44 @@ void TestRainSettings()
     CHECK(cd.more[0] == d.glowReach && cd.more[1] == d.fade && cd.more[2] == 1.0f); // on the ground: the whole rain
     dl::RainView high = v;
     high.clearance = 100.0f;
-    CHECK(Near(dl::MakeRainDrops(d, 1, false, high).more[2], d.thinKeep, 1.0e-6f)); // from the air: `thin_keep` of it
+    CHECK(Near(dl::MakeRainDrops(d, 1.0f, false, high).more[2], d.thinKeep, 1.0e-6f)); // from the air: `thin_keep` of it
     high.clearance = 0.5f * (d.thinFrom + d.thinTo);
-    CHECK(dl::MakeRainDrops(d, 1, false, high).more[2] < 1.0f &&
-          dl::MakeRainDrops(d, 1, false, high).more[2] > d.thinKeep);
+    CHECK(dl::MakeRainDrops(d, 1.0f, false, high).more[2] < 1.0f &&
+          dl::MakeRainDrops(d, 1.0f, false, high).more[2] > d.thinKeep);
     dl::RainSettings
         back; // every new thing set to what it was: a lamp lights as far as it reaches, no fade, no thinning
     back.glowReach = 14.0f;
     back.fade = 0.0f;
     back.thinKeep = 1.0f;
     high.clearance = 300.0f;
-    const dl::RainDropConstants cback = dl::MakeRainDrops(back, 1, false, high);
+    const dl::RainDropConstants cback = dl::MakeRainDrops(back, 1.0f, false, high);
     CHECK(cback.more[0] == 14.0f && cback.more[1] == 0.0f && cback.more[2] == 1.0f);
     CHECK(RainDistanceFade(80.0f, cback.more[1]) == 1.0f && RainLampLight(150.0f, 14.0f, cback.more[0]) > 0.0f);
     // A and the plain view: no drop at all
-    const dl::RainDropConstants inA = dl::MakeRainDrops(d, 0, false, v);
-    const dl::RainDropConstants inPlain = dl::MakeRainDrops(d, 1, true, v);
+    const dl::RainDropConstants inA = dl::MakeRainDrops(d, 0.0f, false, v);
+    const dl::RainDropConstants inPlain = dl::MakeRainDrops(d, 1.0f, true, v);
     CHECK(dl::RainDropInstances(inA) == 0 && dl::RainDropInstances(inPlain) == 0 && inA.look[0] == 0.0f &&
           inPlain.look[1] == 0.0f);
     dl::RainSettings off;
     off.amount = 0.0f;
-    CHECK(dl::RainDropInstances(dl::MakeRainDrops(off, 1, false, v)) == 0);
+    CHECK(dl::RainDropInstances(dl::MakeRainDrops(off, 1.0f, false, v)) == 0);
     // density and rings scale the counts; no sea, no rings on it; the master scales the strength
     dl::RainSettings dense;
     dense.density = 2.0f;
     dense.rings = 2.0f;
-    const dl::RainDropConstants cdense = dl::MakeRainDrops(dense, 1, false, v);
+    const dl::RainDropConstants cdense = dl::MakeRainDrops(dense, 1.0f, false, v);
     CHECK(cdense.counts[0] == 2.0f * cd.counts[0] && cdense.counts[2] == 2.0f * cd.counts[2] &&
           cdense.counts[3] == 2.0f * cd.counts[3]);
     CHECK(dl::RainDropInstances(cdense) < 65535 * 2);
     dl::RainSettings noRings = full;
     noRings.rings = 0.0f;
-    CHECK(dl::MakeRainDrops(noRings, 1, false, v).counts[3] == 0.0f &&
-          dl::MakeRainDrops(noRings, 1, false, v).counts[0] == cd.counts[0]);
+    CHECK(dl::MakeRainDrops(noRings, 1.0f, false, v).counts[3] == 0.0f &&
+          dl::MakeRainDrops(noRings, 1.0f, false, v).counts[0] == cd.counts[0]);
     dl::RainView dry = v;
     dry.seaLevel = -1.0e6f;
-    CHECK(dl::MakeRainDrops(full, 1, false, dry).counts[3] == 0.0f &&
-          dl::MakeRainDrops(full, 1, false, dry).counts[0] == cd.counts[0]);
-    CHECK(Near(dl::MakeRainDrops(half, 1, false, v).look[0], 0.5f * cd.look[0], 1.0e-6f));
+    CHECK(dl::MakeRainDrops(full, 1.0f, false, dry).counts[3] == 0.0f &&
+          dl::MakeRainDrops(full, 1.0f, false, dry).counts[0] == cd.counts[0]);
+    CHECK(Near(dl::MakeRainDrops(half, 1.0f, false, v).look[0], 0.5f * cd.look[0], 1.0e-6f));
     dl::RainSettings faint;
     faint.alpha = 0.5f;
     faint.glow = 2.0f;
@@ -2323,7 +2411,7 @@ void TestRainSettings()
     faint.length = 2.0f; // pulled to 1.8
     faint.width = 2.0f;
     faint.speed = 2.0f;
-    const dl::RainDropConstants cf = dl::MakeRainDrops(faint, 1, false, v);
+    const dl::RainDropConstants cf = dl::MakeRainDrops(faint, 1.0f, false, v);
     CHECK(Near(cf.look[1], 0.5f * cd.look[1], 1.0e-6f) && Near(cf.tint[3], 2.0f * cd.tint[3], 1.0e-6f) &&
           cf.sea[3] == 0.0f);
     CHECK(Near(cf.boxB[2], 1.8f * cd.boxB[2], 1.0e-5f) && Near(cf.boxA[3], 2.0f * cd.boxA[3], 1.0e-6f) &&
@@ -2337,7 +2425,7 @@ void TestRainSettings()
         clockSmall = clockSmall && t >= 0.0f && t < 300.0f;
     }
     CHECK(clockSmall);
-    CHECK(Near(dl::MakeRainDrops(d, 1, false, dry).fall[3], 12.5f, 0.0f));
+    CHECK(Near(dl::MakeRainDrops(d, 1.0f, false, dry).fall[3], 12.5f, 0.0f));
 
     // ---- the registers of the rings pass
     dl::RainView level = v;
@@ -2350,41 +2438,41 @@ void TestRainSettings()
     level.forward[0] = 0.0f;
     level.forward[1] = 0.0f;
     level.forward[2] = 1.0f;
-    const dl::RainRingConstants cb = dl::MakeRainRings(d, 1, false, level);
+    const dl::RainRingConstants cb = dl::MakeRainRings(d, 1.0f, false, level);
     // the strength of a rill: fainter than a ring, scaled by `rills` and by `alpha`, none with `rills` 0 (and none in A
     // and in the plain view: amount)
     CHECK(Near(cb.look[2], 0.30f, 1.0e-6f) && cb.look[2] > 0.0f && cb.look[2] < cb.look[0]);
     dl::RainSettings noRills;
     noRills.rills = 0.0f;
-    CHECK(dl::MakeRainRings(noRills, 1, false, level).look[2] == 0.0f);
+    CHECK(dl::MakeRainRings(noRills, 1.0f, false, level).look[2] == 0.0f);
     dl::RainSettings moreRills;
     moreRills.rills = 2.0f;
-    CHECK(Near(dl::MakeRainRings(moreRills, 1, false, level).look[2], 2.0f * cb.look[2], 1.0e-6f));
-    CHECK(Near(dl::MakeRainRings(faint, 1, false, level).look[2], 0.5f * cb.look[2], 1.0e-6f));
+    CHECK(Near(dl::MakeRainRings(moreRills, 1.0f, false, level).look[2], 2.0f * cb.look[2], 1.0e-6f));
+    CHECK(Near(dl::MakeRainRings(faint, 1.0f, false, level).look[2], 0.5f * cb.look[2], 1.0e-6f));
     CHECK(cb.clock[1] == d.amount && cb.view[0] == 1.2f && cb.view[1] == 0.7f && cb.clock[0] == 12.5f);
     CHECK(Near(cb.clock[3], 2.0f * 0.7f / 900.0f, 1.0e-9f) && cb.shape[0] == d.ringReach && cb.eye[1] == 4.0f);
     CHECK(Near(cb.ground[0], 0.0f, 0.0f) && Near(cb.ground[1], 1.0f, 0.0f) &&
           Near(cb.ground[2], 0.0f, 0.0f)); // the world up in a level camera
-    CHECK(dl::MakeRainRings(d, 0, false, level).clock[1] == 0.0f &&
-          dl::MakeRainRings(d, 1, true, level).clock[1] == 0.0f); // none in A or in plain
+    CHECK(dl::MakeRainRings(d, 0.0f, false, level).clock[1] == 0.0f &&
+          dl::MakeRainRings(d, 1.0f, true, level).clock[1] == 0.0f); // none in A or in plain
     dl::RainView pitched =
         level; // a camera that looks 45 degrees down: the world up is half up and half back in its view space
     pitched.up[1] = 0.70710678f;
     pitched.up[2] = 0.70710678f;
     pitched.forward[1] = -0.70710678f;
     pitched.forward[2] = 0.70710678f;
-    const dl::RainRingConstants cp = dl::MakeRainRings(d, 1, false, pitched);
+    const dl::RainRingConstants cp = dl::MakeRainRings(d, 1.0f, false, pitched);
     CHECK(Near(cp.ground[0], 0.0f, 1.0e-6f) && Near(cp.ground[1], 0.70710678f, 1.0e-6f) &&
           Near(cp.ground[2], -0.70710678f, 1.0e-6f));
     CHECK(cb.look[0] > 0.0f && cb.look[0] < 1.0f && cb.tint[2] > cb.tint[0] && cb.shape[2] < 1.2f &&
           cb.shape[1] > cb.shape[2]);
     CHECK(cb.look[1] == d.shelter &&
-          dl::MakeRainRings(faint, 1, false, level).look[1] == 0.0f); // the rings are kept off by a roof too
-    CHECK(Near(dl::MakeRainRings(dense, 1, false, level).clock[2], 2.0f * cb.clock[2], 1.0e-6f) &&
-          Near(dl::MakeRainRings(faint, 1, false, level).look[0], 0.5f * cb.look[0], 1.0e-6f));
+          dl::MakeRainRings(faint, 1.0f, false, level).look[1] == 0.0f); // the rings are kept off by a roof too
+    CHECK(Near(dl::MakeRainRings(dense, 1.0f, false, level).clock[2], 2.0f * cb.clock[2], 1.0e-6f) &&
+          Near(dl::MakeRainRings(faint, 1.0f, false, level).look[0], 0.5f * cb.look[0], 1.0e-6f));
     dl::RainView tall = level;
     tall.heightPixels = 1800.0f;
-    CHECK(dl::MakeRainRings(d, 1, false, tall).clock[3] < cb.clock[3]); // a pixel is smaller on a taller screen
+    CHECK(dl::MakeRainRings(d, 1.0f, false, tall).clock[3] < cb.clock[3]); // a pixel is smaller on a taller screen
 }
 
 } // namespace
@@ -2515,13 +2603,15 @@ void TestSky()
     const float3 awayLight = SkyMilkyWay(offBand, 0.01f, 1.0f);
     CHECK(std::abs(dot(onBand, galaxy)) < 1.0e-4f && onBand.y > 0.3f && offBand.y > 0.3f);
     CHECK(bandLight.x + bandLight.y + bandLight.z > 2.0f * (awayLight.x + awayLight.y + awayLight.z) + 0.02f);
-    // the keys of [lighting] (the stars of B, the clouds of each moment), a value too large pulled in
+    // the keys of the sets of light (the stars, the clouds, the sea of each moment), a value too large pulled in
     dl::Config c;
-    c.ParseString("[lighting]\nstars_b = 0.4\nsky_clouds_a = 0.5\nsky_clouds_b = 7\nsea_a = 1.5\nsea_b = -1\n");
-    const dl::LightingSettings read = dl::ReadLightingSettings(c);
-    CHECK(read.starsB == 0.4f && read.skyCloudsA == 0.5f && read.skyCloudsB == 1.0f); // 7 is pulled in to 1
-    CHECK(read.seaA == 1.5f && read.seaB == 0.0f);                                     // -1 is pulled in to 0
-    CHECK(dl::LightingSettings{}.seaA > dl::LightingSettings{}.seaB); // the long swell of A, the calm of B (6.6)
+    c.ParseString("[light.night]\nstars = 0.4\nsky_clouds = 7\nsea = -1\n[light.evening]\nsky_clouds = 0.5\nsea = 1.5\n");
+    const dl::LightingSet night = dl::ReadLightingSet(c, dl::kLightNight);
+    const dl::LightingSet evening = dl::ReadLightingSet(c, dl::kLightEvening);
+    CHECK(night.stars == 0.4f && evening.skyClouds == 0.5f && night.skyClouds == 1.0f); // 7 is pulled in to 1
+    CHECK(evening.sea == 1.5f && night.sea == 0.0f);                                     // -1 is pulled in to 0
+    // the long swell of the evening, the calm of the night (6.6)
+    CHECK(ShippedSet(dl::kLightEvening).sea > ShippedSet(dl::kLightNight).sea);
 }
 
 // 13. the reflections in the water (6.6)
@@ -2596,12 +2686,14 @@ void TestReflect()
     CHECK(std::abs(low.y - 0.3f) < 1.0e-5f && std::abs(length(low) - 1.0f) < 1.0e-4f);
     CHECK(std::abs(low.x / low.z - moon.x / moon.z) < 1.0e-4f && low.x < 0.0f);
     CHECK(WaterLightDirection(moon, 0.0f).y == moon.y);
-    // the keys of [lighting] that feed it, a value too large pulled in
+    // the keys of [lighting] and of the sets that feed it, a value too large pulled in
     dl::Config c;
-    c.ParseString("[lighting]\nglint_a = 2\nglint_b = 9\nwater_lamps_b = 1.5\nwater_moon = 3\nglint_spread = 0.04\n");
-    const dl::LightingSettings read = dl::ReadLightingSettings(c);
-    CHECK(read.glintA == 2.0f && read.glintB == 8.0f && read.waterLampsB == 1.5f);
-    CHECK(read.waterMoon == 1.0f && read.glintSpread == 0.04f);
+    c.ParseString("[lighting]\nglint_spread = 0.04\n[light.evening]\nglint = 2\n"
+                  "[light.night]\nglint = 9\nwater_lamps = 1.5\nwater_moon = 3\n");
+    const dl::LightingSet evening = dl::ReadLightingSet(c, dl::kLightEvening);
+    const dl::LightingSet night = dl::ReadLightingSet(c, dl::kLightNight);
+    CHECK(evening.glint == 2.0f && night.glint == 8.0f && night.waterLamps == 1.5f);
+    CHECK(night.waterMoon == 1.0f && dl::ReadLightingSettings(c).glintSpread == 0.04f);
 }
 
 int main()
@@ -2613,6 +2705,7 @@ int main()
     TestBloom();
     TestSettings();
     TestLook();
+    TestLightingSets();
     TestHighlight();
     TestRainMaths();
     TestRainWet();

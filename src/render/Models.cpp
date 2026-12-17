@@ -33,8 +33,8 @@ bool Models::Init(ID3D11Device* device, int segments)
     }
     m_device = device;
     m_segments = std::clamp(segments, 6, 128);
-    m_themes = {};                   // the town gives its own afterwards (app/Gpu.cpp ApplyTownThemes)
-    m_lighting = LightingSettings{}; // LoadLighting may change them from the config afterwards
+    m_lighting = LightingSettings{}; // LoadLighting may change them and the sets from the config afterwards
+    m_sets = {};
     m_rain = RainSettings{};
     m_ripple.SetSeconds(kDefaultRippleSeconds);
     m_rippleWidth = kDefaultRippleWidth;
@@ -424,6 +424,7 @@ void Models::LoadRipple(const Config& config)
 void Models::LoadLighting(const Config& config)
 {
     SetLighting(ReadLightingSettings(config));
+    m_sets = ReadLightingSets(config); // [light.noon] .. [light.clear]
     m_characterLook = ReadCharacterLook(config); // [character]: the outline and the hue of the light on a figure
     m_rain = ReadRainSettings(config);
     m_bloom = ReadBloomSettings(config);
@@ -455,10 +456,10 @@ void Models::SetLighting(const LightingSettings& settings)
 
 void Models::ClearColor(float out[4]) const
 {
-    const XMFLOAT3 clear = ThemeOf(m_ripple.Outer()).clear;
-    out[0] = clear.x;
-    out[1] = clear.y;
-    out[2] = clear.z;
+    const float* clear = LightingOf(m_ripple.Outer()).horizon;
+    out[0] = clear[0];
+    out[1] = clear[1];
+    out[2] = clear[2];
     out[3] = 1.0f;
 }
 
@@ -540,8 +541,8 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     EnsureLayerTargets(static_cast<UINT>(viewport.Width), static_cast<UINT>(viewport.Height));
     // linear, before the grade; alpha the moment whose grade it takes (shaders/post.hlsl)
     const int outer = m_ripple.Outer();
-    const XMFLOAT3 clearColor = ThemeOf(outer).clear;
-    const float clear[4] = {clearColor.x, clearColor.y, clearColor.z, outer == 0 ? 0.0f : 1.0f};
+    const float* horizon = LightingOf(outer).horizon;
+    const float clear[4] = {horizon[0], horizon[1], horizon[2], outer == 0 ? 0.0f : 1.0f};
     context->ClearRenderTargetView(m_picture.renderView.Get(), clear);
     ID3D11RenderTargetView* pictureView = m_picture.renderView.Get();
     context->OMSetRenderTargets(1, &pictureView, screenDepth.Get());

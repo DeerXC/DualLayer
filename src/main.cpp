@@ -7,6 +7,8 @@
 //          --start X Y Z YAW PITCH   start there instead of the town's start: the feet at X Y Z (metres, the game's axes:
 //                        y up), turned YAW and PITCH (radians, as the town file's start); to look at a place of the town
 //          --layer A|B   start in that moment, for a developer view (the town starts in A)
+//          --light noon|evening|night|clear   every picture is drawn in that set of light (render/LightingSet.h,
+//                        [light.NAME] of the config), whatever the moment; a developer view of the four lightings
 //          --shot FILE [N]   time runs in fixed steps of 1/60 s; frame N (default 120) is written to FILE (PNG) and
 //                        the game closes: two shots before and after a change of the renderer are compared by
 //                        tools/same.py frame
@@ -62,6 +64,7 @@
 #include "core/Window.h"
 #include "scene/Camera.h"
 #include "scene/Town.h"
+#include "render/LightingSet.h"
 #include "render/PhotoTargets.h"
 #include "sound/Sound.h"
 
@@ -350,6 +353,14 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         if (std::strcmp(argv[i], "--player-skin") == 0 && i + 1 < argc)
         {
             gpu.playerSkinFile = argv[++i];
+        }
+        if (std::strcmp(argv[i], "--light") == 0 && i + 1 < argc)
+        {
+            gpu.light = dl::LightingByName(argv[++i]);
+            if (gpu.light < 0)
+            {
+                DL_LOG_ERROR("Main", "--light %s: not noon, evening, night or clear; each moment keeps its own", argv[i]);
+            }
         }
     }
     if (!gpu.Init(window, config, adapter))

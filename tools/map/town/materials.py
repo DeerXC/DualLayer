@@ -69,22 +69,6 @@ def lit_colour(colour, moment):
     return from_lab(L, a, b)
 
 
-def light_of(moment):
-    """The light of `moment` for the town file (dlt.py LIGHT order but colours): the sun and the bounce are the reference wall's colour under them over that wall, scaled to their level;
-    the sky's two colours are its own (the shade is lit by them in the game: src/render/LightingSettings.h SkyLightOf)."""
-    p = P.LIGHT[moment]
-    wall = to_linear(hex_colour(P.REFERENCE_WALL))
-    lum = np.array([0.2126, 0.7152, 0.0722])
-
-    def light(key):
-        hexc, level = p[key]
-        c = to_linear(hex_colour(hexc)) / wall
-        c *= level / float(c @ lum)
-        return tuple(round(float(x), 4) for x in to_srgb(c))
-    return dict(sun=light("sun"), bounce=light("bounce"), sky_top=hex_colour(p["sky_top"]), horizon=hex_colour(p["horizon"]),
-                fog=p["fog"], mist=p["mist"])
-
-
 def accent(moment):
     return hex_colour(P.ACCENT[moment])
 

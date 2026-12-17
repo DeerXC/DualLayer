@@ -617,29 +617,29 @@ void TestShadowGrazing()
 void TestSettings()
 {
     const dl::LightingSettings d;
-    CHECK(d.shadows && d.shadowSize == 2048 && d.pointLights && d.halos && d.sunB < d.sunA + 1.0f);
+    CHECK(d.shadows && d.shadowSize == 2048 && d.pointLights && d.halos && d.torch > 0.0f);
     dl::LightingSettings bad;
     bad.shadowSize = 3000;
     bad.shadowRadius = std::nanf("");
     bad.shadowStrength = 7.0f;
     bad.exposure = -3.0f;
     bad.knee = 1.5f;
-    bad.lampsB = 1.0e9f;
-    bad.haloA = -2.0f;
+    bad.torch = 1.0e9f;
+    bad.haloCore = -2.0f;
     const dl::LightingSettings fixed = dl::Sanitize(bad);
     CHECK(fixed.shadowSize == 2048 && fixed.shadowRadius == d.shadowRadius && fixed.shadowStrength == 1.0f &&
           fixed.exposure == 0.1f);
-    CHECK(fixed.knee == 0.98f && fixed.lampsB == 8.0f && fixed.haloA == 0.0f);
+    CHECK(fixed.knee == 0.98f && fixed.torch == 8.0f && fixed.haloCore == 0.02f);
     CHECK(dl::LightingShadowSize(0) == 2048 && dl::LightingShadowSize(-5) == 2048 &&
           dl::LightingShadowSize(100) == 512 && dl::LightingShadowSize(512) == 512 &&
           dl::LightingShadowSize(1500) == 1024 && dl::LightingShadowSize(4096) == 4096 &&
           dl::LightingShadowSize(99999) == 4096);
     dl::Config c;
-    c.ParseString("[lighting]\nshadows = false\nshadow_size = 1024\nlamps_b = 2.5   # a brighter night\nexposure = "
+    c.ParseString("[lighting]\nshadows = false\nshadow_size = 1024\ntorch = 2.5   # a brighter pool\nexposure = "
                   "1.2\nhalos = off\nknee = abc\n");
     const dl::LightingSettings r = dl::ReadLightingSettings(c);
-    CHECK(!r.shadows && r.shadowSize == 1024 && r.lampsB == 2.5f && r.exposure == 1.2f && !r.halos &&
-          r.knee == d.knee && r.lampsA == d.lampsA && r.pointLights);
+    CHECK(!r.shadows && r.shadowSize == 1024 && r.torch == 2.5f && r.exposure == 1.2f && !r.halos &&
+          r.knee == d.knee && r.haloCore == d.haloCore && r.pointLights);
     dl::Config empty;
     const dl::LightingSettings none = dl::ReadLightingSettings(empty);
     CHECK(none.shadows == d.shadows && none.exposure == d.exposure && none.shadowSize == d.shadowSize);

@@ -1,14 +1,12 @@
-// LightingSettings.h - every number of the light of the town that is not in the town file: what the config file
+// LightingSettings.h - every number of the light of the town that is the same in every moment: what the config file
 // [lighting] says.
-// Why:       the town file (tools/map/dlt.py LIGHT) gives the sun, the moon, the sky and the fog of each moment;
-//            the game adds the shadows, the point lights, the exposure and the glow, and these are the knobs of them.
-//            F5 reloads them.
+// Why:       the sets of render/LightingSet.h give what differs by moment (the sun or the moon, the sky, the fog, the
+//            grade of the moment); the game adds the shadows, the point lights, the exposure and the glow, and these are
+//            the knobs of them. F5 reloads them.
 // Rules:     a value that makes no sense is pulled into a range that works (Sanitize); a missing key keeps the default.
-//            The defaults are the ones the lighting was made with: A, the warm evening, as the model has it; B, the
-//            cold present, a little darker so that the lamps read in it.
 // Style:     since 2026-11-26 the light is stylised (shaders/lighting.hlsli, "the style of the light"): the numbers of
-//            it are below, `style` is their master and 0 gives the plain light that was before. MakeStyle turns them
-//            into the registers that the model shader reads; the colours of the looks of A and B are in StyleLookOf.
+//            it are below, `style` is their master and 0 gives the plain light that was before. MakeStyle turns them,
+//            with the look of the set drawn, into the registers that the model shader reads.
 //            Since 2026-11-28 (docs/DESIGN.md 6.10) the sun falls on a face in hard steps: `toon` is 1 and `toon_edge`
 //            is the soft edge of a step in pixels.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_lighting.cpp).
@@ -16,6 +14,7 @@
 #pragma once
 
 #include "core/Config.h"
+#include "render/LightingSet.h"
 
 #include <algorithm>
 #include <cmath>
@@ -35,40 +34,14 @@ struct LightingSettings
     float shadowNormal = 1.5f; ///< texels: a surface is moved this far along its normal before the shadow is looked up
     // ---- the point lights
     bool pointLights = true;
-    float lampsA = 0.75f; ///< the street lamps in A: lit at dusk, read against the shade of the low sun
-    float lampsB = 1.0f;  ///< the street lamps in B: the only light but the moon
     float torch = 0.35f;  ///< the torch at the traveller's hand (scene/Lamps.h TorchLamp) on what is near: a small pool
-    // ---- the sun, the sky and the air
-    float sunA = 0.7f;        ///< the light of the sun of A
-    float sunB = 0.5f;        ///< the light of the moon of B
-    // The sky light (docs/DESIGN.md 6.3, 6.10): what lights a surface the sun or the moon does not reach is the sky as it
-    // is drawn, the colour and the brightness of its zenith (SkyLightOf), times this part. A brighter or bluer sky gives a
-    // brighter or bluer shade; nothing else gives the shade its colour.
-    float skyLightA = 0.38f;  ///< 0 .. 16: the part of the sky of A that lights the shade
-    float skyLightB = 9.5f;   ///< 0 .. 16: ... of B: more than all of it, a licence so the route reads in the moon (6.3)
-    float skyBandA = 0.78f;   ///< 0.05 .. 1: the sine of the height at which the sky of A has turned from horizon to zenith
-    float skyBandB = 0.35f;   ///< ... of B (low: the dense navy reaches down to a band over the sea)
+    // ---- the sky and the air (what differs by moment is in the sets of render/LightingSet.h)
     // The mist low over the harbour (6.3): it lies from the sea up to `mistFrom` metres and thins away over the next
     // `mistDepth` metres, so the low town goes toward the colour of the sky a little sooner than the heights. Its
-    // density is the palette's (tools/map/island/palette.py mist).
+    // density is the set's (LightingSet::mist).
     float mistFrom = 2.0f;    ///< UNITS: metres over the sea: 0 .. 20, the height up to which the mist is whole
     float mistDepth = 10.0f;  ///< UNITS: metres: 1 .. 60, the height over which it thins to nothing
-    float mistLightA = 0.0f;  ///< 0 .. 1: the part of the sun the mist of A scatters toward the eye
-    float mistLightB = 0.20f; ///< ... of the moon in B: the mist is moonlit, paler than the navy horizon it would take alone
-    float skyCloudLightA = 1.0f;  ///< 0 .. 1: how much of the sun the high clouds of A take
-    float skyCloudLightB = 0.15f; ///< ... of the moon in B: dark streaks over the town, not pale masses
     float sunScatter = 0.5f;  ///< how much of the light of the sun the fog scatters toward the sun: a haze round it
-    float starsB = 1.0f;      ///< 0 .. 2: the stars and the falling stars of the clear night of B (shaders/sky.hlsli)
-    float skyCloudsA = 1.0f;  ///< 0 .. 1: the painted clouds of the sky of A, lit by the low sun
-    float skyCloudsB = 1.0f;  ///< 0 .. 1: ... and of B, lit by the moon
-    float seaA = 1.0f;        ///< 0 .. 2: the waves of the sea of A: the long swell before the storm (6.6)
-    float seaB = 0.3f;        ///< 0 .. 2: ... and of B: a calm sea that mirrors the sky
-    float glintA = 1.4f;      ///< 0 .. 8: the glints of the sun on the water of A (shaders/reflect.hlsli GlintPath, 6.6)
-    float glintB = 1.2f;      ///< 0 .. 8: ... and of the moon on the water of B
-    float waterLampsA = 0.3f; ///< 0 .. 8: the streaks of the lamps on the water of A (reflect.hlsli LampStreak)
-    float waterLampsB = 1.5f; ///< 0 .. 8: ... and of B
-    float waterMoon = 0.15f;  ///< 0 .. 1: the height of the moon for the water of B, a sine; 0: the moon of the sky
-    float wetLamps = 0.5f;    ///< 0 .. 8: the short sharp images of the lamps in the wet stone of B (6.10 step 4); A is dry
     float lampPool = 0.45f;   ///< 0.1 .. 1: the part of its range a lamp's pool of light reaches (1: the whole range, the old wide pools)
     float glintSpread = 0.03f; ///< 0.001 .. 0.2: how wide the glitter of the sun or the moon spreads, a slope variance
     // ---- the picture
@@ -76,27 +49,21 @@ struct LightingSettings
     float knee = 0.78f;    ///< 0.3 .. 0.98: what is brighter than this is bent toward 1 instead of cut off
     // The glow of a lit lamp in the air (DESIGN 6.3), in the lamp's own colour; its size: scene/Lamps.h kLampHalo
     bool halos = true;     ///< a soft glow round a lit lamp
-    float haloA = 1.0f;    ///< its strength in A ...
-    float haloB = 1.0f;    ///< ... and in B
     float haloCore = 0.1f; ///< UNITS: metres: the bright heart of the glow in the air (shaders/lighting.hlsli HaloScatter)
     // ---- the style of the light (every amount 0 .. 1 unless said; 0 is the plain light)
     float style = 1.0f;     ///< the master of all of it: 0 is the plain light, 1 the style as set below
     float toon = 1.0f;      ///< the sun falls on a face in hard steps (three tones) instead of a smooth slope
     float toonEdge = 1.5f;  ///< 0.25 .. 6: pixels: the soft edge of a step of the sun on a round thing
     float rim = 0.28f;      ///< the rim of an edge that faces the light (the stone of the city has a third of it)
-    float cloudsA = 0.38f;  ///< the part of the sun that a cloud takes in A: patches of shadow that drift
-    float cloudsB = 0.28f;  ///< ... and in B
     bool shafts = true;     ///< rays of light in the air (they need the shadows)
-    float shaftsA = 0.55f;  ///< their strength in A ...
-    float shaftsB = 0.40f;  ///< ... and in B
     int shaftSteps = 14;    ///< samples along a ray of sight: 4 .. 32 (the cost of the shafts)
     float saturation =
-        1.2f; ///< 0 .. 2: how much of the colour push of the look is used (0: none, 1: as set in StyleLookOf)
+        1.2f; ///< 0 .. 2: how much of the colour push of the look is used (0: none, 1: as the set says, LightingSet::saturation)
     float contrast = 1.0f;  ///< 0 .. 2: how much of the contrast of the look is used
     float vignette = 1.0f;  ///< 0 .. 2: how much of the dark corner of the look is used
     float wash = 0.9f;      ///< the painted blotches of the stone (value and hue; tall stains on a wall)
-    float damp = 0.5f;      ///< the stone near the water darker and cooler (B has twice as much as A)
-    float haze = 0.85f;     ///< the far haze leans toward the hue of StyleLookOf: the distance has its own hue
+    float damp = 0.5f;      ///< the stone near the water darker and cooler (each set takes a part of it: LightingSet::damp)
+    float haze = 0.85f;     ///< the far haze leans toward the hue of the set (LightingSet::hazeTint): the distance has its own hue
     float farFog = 1.0f;    ///< 0 .. 4: how much of the extra fog of the far distance of the look is used (0: none)
     float highlight = 1.0f; ///< 0 .. 2: how much of the pull of a very bright light to grey is used
     // ---- the shape of the style (shaders/lighting.hlsli, models.hlsl): not amounts, so the plain view keeps them
@@ -111,52 +78,6 @@ struct LightingSettings
     float contactStretch = 0.0f;   ///< 0 .. 3: how much longer it is away from the sun or the moon (0: a round disc)
     float contactFade = 0.6f;      ///< UNITS: metres: the height above or below the feet over which it fades (a jump, a step)
 };
-
-/// The look of one moment beyond its palette: the hue of the far haze and the shape of the grade. No number here moves
-/// the hue of a colour of the scene: that is the palette's (tools/map/island/palette.py).
-struct StyleLook
-{
-    float hazeTint[3]; ///< the colour whose hue the haze leans to far away (its brightness is kept)
-    float dampScale;   ///< the damp of the stone near the water, as a part of `damp`
-    float saturation;  ///< 1 = as it is
-    float contrast;    ///< 1 = as it is (above 1: deeper darks and lighter lights)
-    float vignette;    ///< 0 .. 1: how much darker the corners are
-    float farFog;      ///< 0 .. 1: the extra fog far away, from 100 m to 280 m (at full style): the distance goes pale
-    float highlight;   ///< 0 .. 1: how far a light over the knee goes to the grey of its brightness
-};
-
-/// A: the warm evening: shadows mauve-violet, the lights gold. B: the present, weathered stone in the light of the
-/// moon: shadows blue-violet (the moon's sky), the lights silver with a trace of cyan, the haze a pale grey-blue.
-/// (Passes 1 to 5 had saturation 1.25, contrast 1.22 and a teal haze: a night of ice.) 2026-11-28 (6.10): the shadow of
-/// A a little lighter, B with less contrast so that its deepest dark is not below L* 12; the numbers are held to the
-/// values of 6.10 by tests/test_style.cpp (TestLook). S3: the distance of A is lavender and pale (a haze that leans
-/// to a hue, extra fog far away), its contrast a little higher; the distance of B has no far fog and leans to the
-/// hue of its horizon. S3 (cooler): the shade of A is bluer (the cool fill 1.50 where it was 1.26, the darks 1.28 and
-/// 0.80 of the way where they were 1.18 and 0.70): the blue over red of the shadow of a wall is 1.5 where it was 1.0,
-/// and the sunny wall, the ground and the sun are not changed (TestLook). 2026-12-11 (6.10, the palette): the cool fill
-/// and the tones are white: the hue of a moment is its palette (tools/map/island/palette.py), the grade moves none.
-/// 2026-12-11 (6.10, the sky as the main light): the white fill and tones are gone; the shade takes its hue from the sky
-/// (SkyLightOf).
-inline StyleLook StyleLookOf(int layer)
-{
-    if (layer == 0)
-    {
-        return StyleLook{{0.46f, 0.38f, 0.56f},
-                         0.5f,
-                         1.12f,
-                         1.14f,
-                         0.20f,
-                         0.50f,
-                         0.70f};
-    }
-    return StyleLook{{0.46f, 0.63f, 0.90f},
-                     0.8f,
-                     1.06f,
-                     1.06f,
-                     0.30f,
-                     0.0f,
-                     0.30f};
-}
 
 /// What the model shader reads for the style (cbuffer Frame, from gradeParams2 on: shaders/models.hlsl). Four floats
 /// each.
@@ -202,48 +123,19 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.shadowStrength = LightingClamp(in.shadowStrength, 0.0f, 1.0f, d.shadowStrength);
     s.shadowBias = LightingClamp(in.shadowBias, 0.0f, 20.0f, d.shadowBias);
     s.shadowNormal = LightingClamp(in.shadowNormal, 0.0f, 10.0f, d.shadowNormal);
-    s.lampsA = LightingClamp(in.lampsA, 0.0f, 8.0f, d.lampsA);
-    s.lampsB = LightingClamp(in.lampsB, 0.0f, 8.0f, d.lampsB);
     s.torch = LightingClamp(in.torch, 0.0f, 8.0f, d.torch);
-    s.sunA = LightingClamp(in.sunA, 0.0f, 4.0f, d.sunA);
-    s.sunB = LightingClamp(in.sunB, 0.0f, 4.0f, d.sunB);
-    s.skyLightA = LightingClamp(in.skyLightA, 0.0f, 16.0f, d.skyLightA);
-    s.skyLightB = LightingClamp(in.skyLightB, 0.0f, 16.0f, d.skyLightB);
-    s.skyBandA = LightingClamp(in.skyBandA, 0.05f, 1.0f, d.skyBandA);
-    s.skyBandB = LightingClamp(in.skyBandB, 0.05f, 1.0f, d.skyBandB);
     s.mistFrom = LightingClamp(in.mistFrom, 0.0f, 20.0f, d.mistFrom);
     s.mistDepth = LightingClamp(in.mistDepth, 1.0f, 60.0f, d.mistDepth);
-    s.mistLightA = LightingClamp(in.mistLightA, 0.0f, 1.0f, d.mistLightA);
-    s.mistLightB = LightingClamp(in.mistLightB, 0.0f, 1.0f, d.mistLightB);
-    s.skyCloudLightA = LightingClamp(in.skyCloudLightA, 0.0f, 1.0f, d.skyCloudLightA);
-    s.skyCloudLightB = LightingClamp(in.skyCloudLightB, 0.0f, 1.0f, d.skyCloudLightB);
     s.sunScatter = LightingClamp(in.sunScatter, 0.0f, 2.0f, d.sunScatter);
-    s.starsB = LightingClamp(in.starsB, 0.0f, 2.0f, d.starsB);
-    s.skyCloudsA = LightingClamp(in.skyCloudsA, 0.0f, 1.0f, d.skyCloudsA);
-    s.skyCloudsB = LightingClamp(in.skyCloudsB, 0.0f, 1.0f, d.skyCloudsB);
-    s.seaA = LightingClamp(in.seaA, 0.0f, 2.0f, d.seaA);
-    s.seaB = LightingClamp(in.seaB, 0.0f, 2.0f, d.seaB);
-    s.glintA = LightingClamp(in.glintA, 0.0f, 8.0f, d.glintA);
-    s.glintB = LightingClamp(in.glintB, 0.0f, 8.0f, d.glintB);
-    s.waterLampsA = LightingClamp(in.waterLampsA, 0.0f, 8.0f, d.waterLampsA);
-    s.waterLampsB = LightingClamp(in.waterLampsB, 0.0f, 8.0f, d.waterLampsB);
-    s.waterMoon = LightingClamp(in.waterMoon, 0.0f, 1.0f, d.waterMoon);
-    s.wetLamps = LightingClamp(in.wetLamps, 0.0f, 8.0f, d.wetLamps);
     s.lampPool = LightingClamp(in.lampPool, 0.1f, 1.0f, d.lampPool);
     s.glintSpread = LightingClamp(in.glintSpread, 0.001f, 0.2f, d.glintSpread);
     s.exposure = LightingClamp(in.exposure, 0.1f, 4.0f, d.exposure);
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
-    s.haloA = LightingClamp(in.haloA, 0.0f, 4.0f, d.haloA);
-    s.haloB = LightingClamp(in.haloB, 0.0f, 4.0f, d.haloB);
     s.haloCore = LightingClamp(in.haloCore, 0.02f, 1.0f, d.haloCore);
     s.style = LightingClamp(in.style, 0.0f, 1.0f, d.style);
     s.toon = LightingClamp(in.toon, 0.0f, 1.0f, d.toon);
     s.toonEdge = LightingClamp(in.toonEdge, 0.25f, 6.0f, d.toonEdge);
     s.rim = LightingClamp(in.rim, 0.0f, 2.0f, d.rim);
-    s.cloudsA = LightingClamp(in.cloudsA, 0.0f, 0.9f, d.cloudsA);
-    s.cloudsB = LightingClamp(in.cloudsB, 0.0f, 0.9f, d.cloudsB);
-    s.shaftsA = LightingClamp(in.shaftsA, 0.0f, 3.0f, d.shaftsA);
-    s.shaftsB = LightingClamp(in.shaftsB, 0.0f, 3.0f, d.shaftsB);
     s.shaftSteps = std::clamp(in.shaftSteps, 4, 32);
     s.saturation = LightingClamp(in.saturation, 0.0f, 2.0f, d.saturation);
     s.contrast = LightingClamp(in.contrast, 0.0f, 2.0f, d.contrast);
@@ -278,50 +170,21 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.shadowBias = c.GetFloat("lighting", "shadow_bias", d.shadowBias);
     s.shadowNormal = c.GetFloat("lighting", "shadow_normal", d.shadowNormal);
     s.pointLights = c.GetBool("lighting", "point_lights", d.pointLights);
-    s.lampsA = c.GetFloat("lighting", "lamps_a", d.lampsA);
-    s.lampsB = c.GetFloat("lighting", "lamps_b", d.lampsB);
     s.torch = c.GetFloat("lighting", "torch", d.torch);
-    s.sunA = c.GetFloat("lighting", "sun_a", d.sunA);
-    s.sunB = c.GetFloat("lighting", "sun_b", d.sunB);
-    s.skyLightA = c.GetFloat("lighting", "sky_light_a", d.skyLightA);
-    s.skyLightB = c.GetFloat("lighting", "sky_light_b", d.skyLightB);
-    s.skyBandA = c.GetFloat("lighting", "sky_band_a", d.skyBandA);
-    s.skyBandB = c.GetFloat("lighting", "sky_band_b", d.skyBandB);
     s.mistFrom = c.GetFloat("lighting", "mist_from", d.mistFrom);
     s.mistDepth = c.GetFloat("lighting", "mist_depth", d.mistDepth);
-    s.mistLightA = c.GetFloat("lighting", "mist_light_a", d.mistLightA);
-    s.mistLightB = c.GetFloat("lighting", "mist_light_b", d.mistLightB);
-    s.skyCloudLightA = c.GetFloat("lighting", "sky_cloud_light_a", d.skyCloudLightA);
-    s.skyCloudLightB = c.GetFloat("lighting", "sky_cloud_light_b", d.skyCloudLightB);
     s.sunScatter = c.GetFloat("lighting", "sun_scatter", d.sunScatter);
-    s.starsB = c.GetFloat("lighting", "stars_b", d.starsB);
-    s.skyCloudsA = c.GetFloat("lighting", "sky_clouds_a", d.skyCloudsA);
-    s.skyCloudsB = c.GetFloat("lighting", "sky_clouds_b", d.skyCloudsB);
-    s.seaA = c.GetFloat("lighting", "sea_a", d.seaA);
-    s.seaB = c.GetFloat("lighting", "sea_b", d.seaB);
-    s.glintA = c.GetFloat("lighting", "glint_a", d.glintA);
-    s.glintB = c.GetFloat("lighting", "glint_b", d.glintB);
-    s.waterLampsA = c.GetFloat("lighting", "water_lamps_a", d.waterLampsA);
-    s.waterLampsB = c.GetFloat("lighting", "water_lamps_b", d.waterLampsB);
-    s.waterMoon = c.GetFloat("lighting", "water_moon", d.waterMoon);
-    s.wetLamps = c.GetFloat("lighting", "wet_lamps", d.wetLamps);
     s.lampPool = c.GetFloat("lighting", "lamp_pool", d.lampPool);
     s.glintSpread = c.GetFloat("lighting", "glint_spread", d.glintSpread);
     s.exposure = c.GetFloat("lighting", "exposure", d.exposure);
     s.knee = c.GetFloat("lighting", "knee", d.knee);
     s.halos = c.GetBool("lighting", "halos", d.halos);
-    s.haloA = c.GetFloat("lighting", "halo_a", d.haloA);
-    s.haloB = c.GetFloat("lighting", "halo_b", d.haloB);
     s.haloCore = c.GetFloat("lighting", "halo_core", d.haloCore);
     s.style = c.GetFloat("lighting", "style", d.style);
     s.toon = c.GetFloat("lighting", "toon", d.toon);
     s.toonEdge = c.GetFloat("lighting", "toon_edge", d.toonEdge);
     s.rim = c.GetFloat("lighting", "rim", d.rim);
-    s.cloudsA = c.GetFloat("lighting", "clouds_a", d.cloudsA);
-    s.cloudsB = c.GetFloat("lighting", "clouds_b", d.cloudsB);
     s.shafts = c.GetBool("lighting", "shafts", d.shafts);
-    s.shaftsA = c.GetFloat("lighting", "shafts_a", d.shaftsA);
-    s.shaftsB = c.GetFloat("lighting", "shafts_b", d.shaftsB);
     s.shaftSteps = c.GetInt("lighting", "shaft_steps", d.shaftSteps);
     s.saturation = c.GetFloat("lighting", "saturation", d.saturation);
     s.contrast = c.GetFloat("lighting", "contrast", d.contrast);
@@ -347,9 +210,9 @@ inline LightingSettings ReadLightingSettings(const Config& c)
 /// The light of the sky on a surface in shade (docs/DESIGN.md 6.3, 6.10), two colours in linear light that the shader
 /// blends by the height of the normal (shaders/models.hlsl: skyDown on a face that looks down, skyUp on one that looks
 /// up): above, the zenith of the sky as the sky shader draws it, times `strength`, so the shade has the sky's hue and
-/// brightness; below, the light the ground throws back (`bounce`, a level of its own in the palette). Why the zenith and
-/// not the horizon: the shade of the key frame is the violet of the upper sky; with a quarter of A's pink horizon in it a
-/// wall in shade lost its violet (blue over red 0.8 where the key frame has 1.3 and more).
+/// brightness; below, the light the ground throws back (`bounce` of the set, a level of its own). Why the zenith and
+/// not the horizon: the shade of the key frame is the violet of the upper sky; with a quarter of the evening's pink
+/// horizon in it a wall in shade lost its violet (blue over red 0.8 where the key frame has 1.3 and more).
 struct SkyLightColours
 {
     float up[3];
@@ -367,21 +230,20 @@ inline SkyLightColours SkyLightOf(const float zenith[3], const float bounce[3], 
     return c;
 }
 
-/// The style of moment `layer` (0 = A, 1 = B) as the registers of the model shader. `plain` (the debug view "plain" of
-/// the key L) and a master `style` of 0 give all zeros and a saturation of 1: the plain light. The shafts need the
-/// shadows (`shadows` false: none).
-inline StyleConstants MakeStyle(const LightingSettings& in, int layer, bool plain)
+/// The style of the set `look` as the registers of the model shader: the amounts of [lighting] times the look of the
+/// moment. `plain` (the debug view "plain" of the key L) and a master `style` of 0 give all zeros and a saturation of 1:
+/// the plain light. The shafts need the shadows (`shadows` false: none).
+inline StyleConstants MakeStyle(const LightingSettings& in, const LightingSet& look, bool plain)
 {
     const LightingSettings s = Sanitize(in);
     const float k = plain ? 0.0f : s.style;
-    const StyleLook look = StyleLookOf(layer == 0 ? 0 : 1);
     StyleConstants c{};
     c.grade2[0] = s.toon * k;
     c.grade2[1] = s.rim * k;
     c.grade2[2] = 1.0f + (look.saturation - 1.0f) * s.saturation * k;
     c.grade2[3] = look.vignette * s.vignette * k;
-    c.light[0] = (layer == 0 ? s.cloudsA : s.cloudsB) * k;
-    c.light[2] = (s.shafts && s.shadows) ? (layer == 0 ? s.shaftsA : s.shaftsB) * k : 0.0f;
+    c.light[0] = look.clouds * k;
+    c.light[2] = (s.shafts && s.shadows) ? look.shafts * k : 0.0f;
     c.light[3] = static_cast<float>(s.shaftSteps);
     for (int i = 0; i < 3; ++i)
     {
@@ -389,7 +251,7 @@ inline StyleConstants MakeStyle(const LightingSettings& in, int layer, bool plai
     }
     c.hazeTint[3] = s.haze * k;
     c.misc[0] = s.wash * k;
-    c.misc[1] = s.damp * look.dampScale * k;
+    c.misc[1] = s.damp * look.damp * k;
     c.misc[2] = 1.0f + (look.contrast - 1.0f) * s.contrast * k;
     // the soft edge of a step of the sun, in pixels (the shader reads 0 as 1.5)
     c.misc[3] = k > 0.0f ? s.toonEdge : 0.0f;

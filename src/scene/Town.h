@@ -1,12 +1,12 @@
 // Town.h - the town, loaded as data (docs/DESIGN.md 7.1, 7.10).
 // File:      data/town.dlt, written by `python tools/dlmap.py build` (tools/map/dlt.py describes the format and has a
-//            reader with the rules of Parse): the lights of both moments, the materials (an sRGB colour in A and in B,
+//            reader with the rules of Parse): the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            kind and their material), the things that change (to push, to take, to give, to read), the lamps, the
-//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things. A change of the town is made in the map
+//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h). A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // Moments:   the island is one: a polygon and an art mesh still carry a moment mask in the file (read and held to 1 .. 3),
-//            and every one of them is baked and made solid; layer 1 (B) is the same island under B's light.
+//            and every one of them is baked and made solid; layer 1 (B) is the same island under the light of the night (render/LightingSet.h LightingOfLayer).
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
 //            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/ARCHITECTURE.md, Hand-made art: solid,
@@ -55,7 +55,6 @@ class TownData
     float spawnYaw = 0.0f;
     float spawnPitch = 0.0f; ///< radians, + looks up: the first frame (tests/test_firstminute.cpp)
     int startLayer = 0;      ///< the moment the game starts in (0 A, 1 B)
-    Light lights[2] = {};
     std::vector<Material> materials;
     std::vector<Place> places;
     std::vector<Street> streets;

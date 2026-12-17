@@ -33,7 +33,8 @@ std::string Lower(std::string s)
     return s;
 }
 
-/// "1600   # pixels" -> "1600". A '#' only starts a comment when whitespace comes before it (so "a#b" stays as it is).
+/// "1600   # pixels" -> "1600". A '#' only starts a comment when whitespace comes before it within the value (so "a#b"
+/// and the colour "#8F69DA" of a set of light, render/LightingSet.h, stay as they are). The value comes trimmed.
 std::string StripInlineComment(const std::string& s)
 {
     for (std::size_t i = 1; i < s.size(); ++i)
@@ -90,7 +91,7 @@ Config::ParseResult Config::ParseString(const std::string& text)
             result.errors.push_back("line " + std::to_string(lineNo) + ": empty key");
             continue;
         }
-        m_values[MakeKey(section, key)] = Trim(StripInlineComment(t.substr(eq + 1)));
+        m_values[MakeKey(section, key)] = Trim(StripInlineComment(Trim(t.substr(eq + 1))));
         ++result.entries;
     }
     return result;

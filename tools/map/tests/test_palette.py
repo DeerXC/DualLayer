@@ -2,14 +2,13 @@
 python -m unittest discover -s tools/map/tests
 
 The town file the game loads (data/town.dlt, python tools/dlmap.py build) holds the palette: a material keeps its own hue within the chroma of its moment, what
-shines is the one warm accent, and the light turns the reference wall into the colour the palette gives.
+shines is the one warm accent.
 """
 import math
 import os
 import sys
 import unittest
 
-import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
@@ -41,19 +40,6 @@ class TestFit(unittest.TestCase):
         for c in [(0.93, 0.79, 0.54), (0.70, 0.25, 0.18), (0.30, 0.48, 0.30), (0.14, 0.12, 0.11)]:     # a wash, a red over the cap, a sage, a warm near black
             for w in "AB":
                 self.assertLess(hue_gap(mats.to_lch(mats.fit(c, w))[2], mats.to_lch(c)[2]), 2.0, (c, w))   # each its own hue (6.2): no pull toward the moment
-
-
-class TestLight(unittest.TestCase):
-    def test_light_turns_the_wall_into_its_colour(self):
-        wall = mats.to_linear(mats.hex_colour(P.REFERENCE_WALL))
-        lum = np.array([0.2126, 0.7152, 0.0722])
-        for w in "AB":
-            light = mats.light_of(w)
-            for key in ("sun", "bounce"):
-                lit = wall * mats.to_linear(light[key])
-                hexc, level = P.LIGHT[w][key]
-                self.assertLess(hue_gap(mats.to_lch(mats.to_srgb(lit))[2], mats.to_lch(mats.hex_colour(hexc))[2]), 3.0, (w, key))
-                self.assertAlmostEqual(float(mats.to_linear(light[key]) @ lum), level, delta=0.01 * level + 0.002)
 
 
 @unittest.skipUnless(os.path.exists(TOWN), "no data/town.dlt: python tools/dlmap.py build")

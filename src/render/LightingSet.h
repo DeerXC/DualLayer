@@ -1,0 +1,296 @@
+// LightingSet.h - the light of one moment of the day (docs/DESIGN.md 6.4, 12.1): the sun or the moon, the sky, the air,
+// the water, the lamps, the grade of the moment and its rain. Four sets, one section of the config each: [light.noon],
+// [light.evening], [light.night] (the storm night) and [light.clear] (the clear night). F5 reloads them.
+// Why:       one world, four lightings: between two moments only the light changes, so every number that differs by
+//            moment is here and the renderer looks up the set of a picture (render/ModelsScene.cpp MakeFrame) instead
+//            of testing which moment it draws. Rejected: the light in the town file (tools/map/dlt.py), because each
+//            change rebuilt the 39 MB file and could not be reloaded live.
+// Rules:     a value that makes no sense is pulled into a range that works (Sanitize); a missing key keeps the default
+//            of the struct, a plain neutral light (the four sections of config/default.ini give every key).
+// Colours:   written in the config as sRGB ("#RRGGBB", or three numbers that may pass 1 for a light brighter than
+//            white), kept here LINEAR (docs/CONVENTIONS.md), turned as the town's colours are (batch_detail::SrgbToLinear).
+//            `hazeTint` is the exception: three linear numbers of which only the hue counts.
+// What is the same in every moment (the shadow map, the exposure, the style's masters) stays in [lighting]
+// (render/LightingSettings.h).
+// Plain data, no Windows, no Direct3D: tested without a window (tests/test_style.cpp TestLightingSets, TestLook).
+#pragma once
+
+#include "core/Config.h"
+#include "render/StaticBatch.h" // batch_detail::SrgbToLinear
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <string>
+
+namespace dl
+{
+
+/// The four lightings (DESIGN 6.4), the index of a set.
+constexpr int kLightNoon = 0;
+constexpr int kLightEvening = 1;
+constexpr int kLightNight = 2; ///< the storm night
+constexpr int kLightClear = 3; ///< the clear night, the sea glowing
+constexpr int kLightingCount = 4;
+
+/// The name of each set: its section is "light." + the name, and `--light NAME` (main.cpp) forces it.
+constexpr const char* kLightingNames[kLightingCount] = {"noon", "evening", "night", "clear"};
+
+struct LightingSet
+{
+    // ---- the sun or the moon
+    float toLight[3] = {0.0f, 1.0f, 0.0f};   ///< from a surface toward the light (made unit length when drawn)
+    float sunColour[3] = {1.0f, 1.0f, 1.0f}; ///< LINEAR: the colour of the light
+    float sun = 1.0f;                        ///< 0 .. 4: its strength (1 = the colour as it is)
+    float sunHalo = 1.0f;                    ///< 0 .. 2: the glow of the sky round the sun or the moon (shaders/atmosphere.hlsli)
+    // ---- the sky, and the shade it lights
+    float skyTop[3] = {0.05f, 0.1f, 0.3f};  ///< LINEAR: the zenith; it lights the shade too (SkyLightOf)
+    float horizon[3] = {0.3f, 0.3f, 0.3f};  ///< LINEAR: the band over the horizon, the colour of the fog and the background
+    float bounce[3] = {0.04f, 0.04f, 0.04f}; ///< LINEAR: the light the ground throws back up
+    float skyLight = 1.0f;      ///< 0 .. 16: the part of the zenith that lights the shade
+    float skyBand = 0.5f;       ///< 0.05 .. 1: the sine of the height at which the sky has turned from horizon to zenith
+    float skyClouds = 0.0f;     ///< 0 .. 1: the painted clouds of the sky (shaders/sky.hlsli)
+    float skyCloudLight = 1.0f; ///< 0 .. 1: how much of the sun or the moon the high clouds take
+    float stars = 0.0f;         ///< 0 .. 2: the stars and the falling stars (shaders/sky.hlsli)
+    // ---- the air
+    float fog = 0.002f;     ///< UNITS: 1 / metres: 0 .. 0.05, the fog of distance
+    float mist = 0.0f;      ///< UNITS: 1 / metres: 0 .. 0.05, the mist low over the sea ([lighting] mist_from, mist_depth)
+    float mistLight = 0.0f; ///< 0 .. 1: the part of the sun or the moon the mist scatters toward the eye
+    float clouds = 0.0f;    ///< 0 .. 0.9: the part of the sun a drifting cloud takes (patches of shadow)
+    float shafts = 0.0f;    ///< 0 .. 3: the rays of light in the air ([lighting] shafts and shadows on)
+    // ---- the water (DESIGN 6.6)
+    float sea = 1.0f;        ///< 0 .. 2: the waves (0 a mirror)
+    float glint = 1.0f;      ///< 0 .. 8: the glitter of the sun or the moon on the water
+    float waterLamps = 1.0f; ///< 0 .. 8: the streaks of the lamps on the water
+    float waterMoon = 0.0f;  ///< 0 .. 1: the height of the light for the water, a sine; 0: the light's own
+    float wetLamps = 0.0f;   ///< 0 .. 8: the short sharp images of the lamps in wet stone (0: dry)
+    // ---- the lamps of the streets
+    float lamps = 1.0f; ///< 0 .. 8: their strength (0: unlit)
+    float halo = 1.0f;  ///< 0 .. 4: the glow of a lit lamp in the air
+    // ---- the grade of the moment (the look beyond the palette: no number here moves the hue of a colour of the scene)
+    float hazeTint[3] = {1.0f, 1.0f, 1.0f}; ///< linear: the colour whose hue the far haze leans to (its brightness kept)
+    float damp = 0.5f;           ///< 0 .. 2: the damp of the stone near the water, as a part of [lighting] damp
+    float saturation = 1.0f;     ///< 0.5 .. 2: 1 = as it is
+    float contrast = 1.0f;       ///< 0.5 .. 2: 1 = as it is (above 1: deeper darks and lighter lights)
+    float vignette = 0.0f;       ///< 0 .. 1: how much darker the corners are
+    float farFog = 0.0f;         ///< 0 .. 1: the extra fog far away, from 100 m to 280 m: the distance goes pale
+    float highlight = 0.0f;      ///< 0 .. 1: how far a light over the knee goes to the grey of its brightness
+    float bloomThreshold = 1.0f; ///< 0 .. 8: the light after the exposure at which a pixel starts to glow ([bloom])
+    // ---- the weather
+    float rain = 0.0f; ///< 0 .. 1: how much of the rain of [rain] falls (0: dry, no wet look)
+};
+
+/// The set a picture of game layer `layer` is drawn in. The layer of the game (0 A, 1 B) is the evening or the storm
+/// night until the prop states of DESIGN 12.1 give the four moments; this is the one place that maps them.
+inline int LightingOfLayer(int layer)
+{
+    return layer == 0 ? kLightEvening : kLightNight;
+}
+
+/// The index of the set called `name` ("noon", "evening", "night", "clear"), -1 for another name.
+inline int LightingByName(const std::string& name)
+{
+    for (int i = 0; i < kLightingCount; ++i)
+    {
+        if (name == kLightingNames[i])
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+
+namespace lighting_detail
+{
+
+inline float Clamp(float v, float lo, float hi, float fallback)
+{
+    return std::isfinite(v) ? std::clamp(v, lo, hi) : fallback;
+}
+
+inline void Clamp3(float v[3], float lo, float hi, const float fallback[3])
+{
+    for (int i = 0; i < 3; ++i)
+    {
+        v[i] = Clamp(v[i], lo, hi, fallback[i]);
+    }
+}
+
+/// Three numbers of the config: "#RRGGBB" (each byte over 255) or three numbers apart by spaces or commas. False (and
+/// `out` unchanged) for anything else.
+inline bool ParseTriple(const std::string& text, float out[3])
+{
+    float v[3] = {};
+    if (!text.empty() && text[0] == '#')
+    {
+        if (text.size() != 7)
+        {
+            return false;
+        }
+        char* end = nullptr;
+        const unsigned long rgb = std::strtoul(text.c_str() + 1, &end, 16);
+        if (*end != '\0')
+        {
+            return false;
+        }
+        for (int i = 0; i < 3; ++i)
+        {
+            // as tools/map/town/materials.py hex_colour: the byte over 255 in double precision, then a float
+            v[i] = static_cast<float>(static_cast<double>((rgb >> (16 - 8 * i)) & 0xFFu) / 255.0);
+        }
+    }
+    else
+    {
+        const char* at = text.c_str();
+        for (int i = 0; i < 3; ++i)
+        {
+            while (*at == ' ' || *at == ',')
+            {
+                ++at;
+            }
+            char* end = nullptr;
+            const double d = std::strtod(at, &end);
+            if (end == at)
+            {
+                return false;
+            }
+            v[i] = static_cast<float>(d);
+            at = end;
+        }
+        while (*at == ' ')
+        {
+            ++at;
+        }
+        if (*at != '\0')
+        {
+            return false;
+        }
+    }
+    std::copy(v, v + 3, out);
+    return true;
+}
+
+/// A colour of the config (sRGB) into `out` (linear); `out` keeps its value when the key is missing or malformed.
+inline void ReadColour(const Config& c, const std::string& section, const char* key, float out[3])
+{
+    float srgb[3] = {};
+    if (ParseTriple(c.GetString(section, key, ""), srgb))
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            out[i] = batch_detail::SrgbToLinear(srgb[i]);
+        }
+    }
+}
+
+/// Three plain numbers of the config (a direction, a linear tint) into `out`, kept when missing or malformed.
+inline void ReadTriple(const Config& c, const std::string& section, const char* key, float out[3])
+{
+    ParseTriple(c.GetString(section, key, ""), out);
+}
+
+} // namespace lighting_detail
+
+inline LightingSet Sanitize(const LightingSet& in)
+{
+    using lighting_detail::Clamp;
+    using lighting_detail::Clamp3;
+    const LightingSet d{};
+    LightingSet s = in;
+    Clamp3(s.toLight, -1.0f, 1.0f, d.toLight);
+    if (!(s.toLight[0] * s.toLight[0] + s.toLight[1] * s.toLight[1] + s.toLight[2] * s.toLight[2] > 1.0e-6f))
+    {
+        std::copy(d.toLight, d.toLight + 3, s.toLight); // no direction: the light from overhead
+    }
+    Clamp3(s.sunColour, 0.0f, 16.0f, d.sunColour);
+    s.sun = Clamp(s.sun, 0.0f, 4.0f, d.sun);
+    s.sunHalo = Clamp(s.sunHalo, 0.0f, 2.0f, d.sunHalo);
+    Clamp3(s.skyTop, 0.0f, 16.0f, d.skyTop);
+    Clamp3(s.horizon, 0.0f, 16.0f, d.horizon);
+    Clamp3(s.bounce, 0.0f, 16.0f, d.bounce);
+    s.skyLight = Clamp(s.skyLight, 0.0f, 16.0f, d.skyLight);
+    s.skyBand = Clamp(s.skyBand, 0.05f, 1.0f, d.skyBand);
+    s.skyClouds = Clamp(s.skyClouds, 0.0f, 1.0f, d.skyClouds);
+    s.skyCloudLight = Clamp(s.skyCloudLight, 0.0f, 1.0f, d.skyCloudLight);
+    s.stars = Clamp(s.stars, 0.0f, 2.0f, d.stars);
+    s.fog = Clamp(s.fog, 0.0f, 0.05f, d.fog);
+    s.mist = Clamp(s.mist, 0.0f, 0.05f, d.mist);
+    s.mistLight = Clamp(s.mistLight, 0.0f, 1.0f, d.mistLight);
+    s.clouds = Clamp(s.clouds, 0.0f, 0.9f, d.clouds);
+    s.shafts = Clamp(s.shafts, 0.0f, 3.0f, d.shafts);
+    s.sea = Clamp(s.sea, 0.0f, 2.0f, d.sea);
+    s.glint = Clamp(s.glint, 0.0f, 8.0f, d.glint);
+    s.waterLamps = Clamp(s.waterLamps, 0.0f, 8.0f, d.waterLamps);
+    s.waterMoon = Clamp(s.waterMoon, 0.0f, 1.0f, d.waterMoon);
+    s.wetLamps = Clamp(s.wetLamps, 0.0f, 8.0f, d.wetLamps);
+    s.lamps = Clamp(s.lamps, 0.0f, 8.0f, d.lamps);
+    s.halo = Clamp(s.halo, 0.0f, 4.0f, d.halo);
+    Clamp3(s.hazeTint, 0.0f, 1.0f, d.hazeTint);
+    s.damp = Clamp(s.damp, 0.0f, 2.0f, d.damp);
+    s.saturation = Clamp(s.saturation, 0.5f, 2.0f, d.saturation);
+    s.contrast = Clamp(s.contrast, 0.5f, 2.0f, d.contrast);
+    s.vignette = Clamp(s.vignette, 0.0f, 1.0f, d.vignette);
+    s.farFog = Clamp(s.farFog, 0.0f, 1.0f, d.farFog);
+    s.highlight = Clamp(s.highlight, 0.0f, 1.0f, d.highlight);
+    s.bloomThreshold = Clamp(s.bloomThreshold, 0.0f, 8.0f, d.bloomThreshold);
+    s.rain = Clamp(s.rain, 0.0f, 1.0f, d.rain);
+    return s;
+}
+
+/// Reads the set of section [light.NAME] of lighting `index` (kLightNoon .. kLightClear): every key is optional.
+inline LightingSet ReadLightingSet(const Config& c, int index)
+{
+    using lighting_detail::ReadColour;
+    using lighting_detail::ReadTriple;
+    const std::string k = std::string("light.") + kLightingNames[std::clamp(index, 0, kLightingCount - 1)];
+    const LightingSet d{};
+    LightingSet s;
+    ReadTriple(c, k, "to_light", s.toLight);
+    ReadColour(c, k, "sun_colour", s.sunColour);
+    s.sun = c.GetFloat(k, "sun", d.sun);
+    s.sunHalo = c.GetFloat(k, "sun_halo", d.sunHalo);
+    ReadColour(c, k, "sky_top", s.skyTop);
+    ReadColour(c, k, "horizon", s.horizon);
+    ReadColour(c, k, "bounce", s.bounce);
+    s.skyLight = c.GetFloat(k, "sky_light", d.skyLight);
+    s.skyBand = c.GetFloat(k, "sky_band", d.skyBand);
+    s.skyClouds = c.GetFloat(k, "sky_clouds", d.skyClouds);
+    s.skyCloudLight = c.GetFloat(k, "sky_cloud_light", d.skyCloudLight);
+    s.stars = c.GetFloat(k, "stars", d.stars);
+    s.fog = c.GetFloat(k, "fog", d.fog);
+    s.mist = c.GetFloat(k, "mist", d.mist);
+    s.mistLight = c.GetFloat(k, "mist_light", d.mistLight);
+    s.clouds = c.GetFloat(k, "clouds", d.clouds);
+    s.shafts = c.GetFloat(k, "shafts", d.shafts);
+    s.sea = c.GetFloat(k, "sea", d.sea);
+    s.glint = c.GetFloat(k, "glint", d.glint);
+    s.waterLamps = c.GetFloat(k, "water_lamps", d.waterLamps);
+    s.waterMoon = c.GetFloat(k, "water_moon", d.waterMoon);
+    s.wetLamps = c.GetFloat(k, "wet_lamps", d.wetLamps);
+    s.lamps = c.GetFloat(k, "lamps", d.lamps);
+    s.halo = c.GetFloat(k, "halo", d.halo);
+    ReadTriple(c, k, "look_haze", s.hazeTint);
+    s.damp = c.GetFloat(k, "look_damp", d.damp);
+    s.saturation = c.GetFloat(k, "look_saturation", d.saturation);
+    s.contrast = c.GetFloat(k, "look_contrast", d.contrast);
+    s.vignette = c.GetFloat(k, "look_vignette", d.vignette);
+    s.farFog = c.GetFloat(k, "look_far_fog", d.farFog);
+    s.highlight = c.GetFloat(k, "look_highlight", d.highlight);
+    s.bloomThreshold = c.GetFloat(k, "bloom_threshold", d.bloomThreshold);
+    s.rain = c.GetFloat(k, "rain", d.rain);
+    return Sanitize(s);
+}
+
+/// All four sets, in the order of kLightNoon .. kLightClear.
+inline std::array<LightingSet, kLightingCount> ReadLightingSets(const Config& c)
+{
+    std::array<LightingSet, kLightingCount> sets{};
+    for (int i = 0; i < kLightingCount; ++i)
+    {
+        sets[static_cast<std::size_t>(i)] = ReadLightingSet(c, i);
+    }
+    return sets;
+}
+
+} // namespace dl

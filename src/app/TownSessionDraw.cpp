@@ -103,8 +103,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         const Vec3 at = m_camera.Position();
         const float eyeAt[3] = {at.x, at.y, at.z};
-        drawn = town::AddHalos(m_townLamps, eyeAt, light.haloA, light.haloB, light.haloCore, m_gpu.models.Time(), table,
-                               drawn, kDrawCapacity);
+        drawn = town::AddHalos(m_townLamps, eyeAt, m_gpu.models.LightingOf(0).halo, m_gpu.models.LightingOf(1).halo,
+                               light.haloCore, m_gpu.models.Time(), table, drawn, kDrawCapacity);
     }
     if (drawn >= kDrawCapacity && !m_tableFullTold)
     {

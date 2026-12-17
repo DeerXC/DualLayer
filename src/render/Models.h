@@ -30,17 +30,18 @@
 //            SetStaticWater. The town's batch is sorted into squares of the ground; a pass draws only the squares its
 //            view can see (render/Culling.h): the camera, the shadow box.
 //            Nothing of them is kept on the CPU: after a lost device Gpu::Init bakes and gives them again.
-// Light:     the sun of A and the moon of B cast shadows into a shadow map (an orthographic box that follows the
+// Light:     each picture is drawn in one of four sets of light (render/LightingSet.h, [light.*] in the config: the
+//            layer's own, LightingOfLayer, or the one --light forces). Its sun or moon casts shadows into a shadow map (an orthographic box that follows the
 //            camera, drawn with the same shaders and no pixel shader: render/ShadowMath.h), the lamps of the moment
 //            (render/Lights.h: the fixed lamps of the town and the moving one, the torch, at most kMaxLamps chosen
 //            every frame)
 //            light every surface, the sum is bent by a soft shoulder, and the halos (kMatHalo objects) are added over
-//            the lit lamps. All of it is set by LightingSettings ([lighting] in the config); a shadow map that cannot
+//            the lit lamps. All of it is set by LightingSettings ([lighting]) and the set; a shadow map that cannot
 //            be made switches the shadows off and the rest goes on.
-// Rain:      B has the last drops of a passing shower and A has none (docs/DESIGN.md 6.11): after everything else of the picture of B,
+// Rain:      a set with rain (the storm night, docs/DESIGN.md 6.11) has it: after everything else of its picture,
 //            DrawRain draws the drops (thousands of quads that live in the world, depth tested:
 //            shaders/rain_drops.hlsl) and small rings on the ground (a pass over the depth: shaders/rain.hlsl), set by
-//            RainSettings ([rain] in the config); the stone of B is wet, its sky overcast and its fog thicker (the
+//            RainSettings ([rain] in the config); the stone is wet, the sky overcast and the fog thicker (the
 //            registers styleMore.z and .w of cbuffer Frame). The plain view (key L) has none. A pass that cannot be
 //            made is not an error: the log says so.
 // Timer:     a GpuTimer (render/GpuTimer.h), when one is given, measures the shadow pass, the scene, the rain and
@@ -86,24 +87,6 @@ class Models
     /// The kinds of shape of the objects (scene/SceneData.h).
     using Shape = scene::ShapeKind;
 
-    /// The look of one layer. All colours are LINEAR (docs/CONVENTIONS.md).
-    struct Theme
-    {
-        DirectX::XMFLOAT3 toLight =
-            DirectX::XMFLOAT3(0.0f, 1.0f, 0.0f); ///< from a surface TO the light (made unit length when drawn)
-        DirectX::XMFLOAT3 lightColor = DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f); ///< colour of the light
-        DirectX::XMFLOAT3 clear = DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f); ///< the background, and the colour of the fog
-        float fogDensity = 0.0f; ///< UNITS: 1 / metres: the part of the light lost per metre
-        DirectX::XMFLOAT3 tint =
-            DirectX::XMFLOAT3(1.0f, 1.0f, 1.0f); ///< the stone of the city in this layer: multiplies its albedo
-        DirectX::XMFLOAT3 zenith{};              ///< linear sky colour overhead
-        DirectX::XMFLOAT3 groundFill{};          ///< linear bounce from the ground
-        float mistBase = 0.0f;                   ///< UNITS: metres, the world height of the sea, under the low mist
-        float mistDensity = 0.0f;                ///< UNITS: 1 / metres, additional low mist
-        float weathering =
-            0.0f; ///< 0 .. 1: how uneven the stone blocks are and how much moss grows on surfaces that look up
-    };
-
     /// segments: how round the sphere, the cylinder and the torus are (clamped to 6 .. 128). Returns false (and logs
     /// why) if a shader does not compile or a resource cannot be created; nothing is left half-made.
     /// The layer that is shown and a running ripple are NOT reset: after a lost device the scene comes back as it was.
@@ -114,8 +97,9 @@ class Models
     /// after Init and again when F5 reloads the config.
     void LoadRipple(const Config& config);
 
-    /// Reads [lighting] from the config (render/LightingSettings.h) and applies it: the shadow map is made again when
-    /// its size changed. Call it after Init and again when F5 reloads the config.
+    /// Reads [lighting] and the four sets [light.*] from the config (render/LightingSettings.h, LightingSet.h) and
+    /// applies them: the shadow map is made again when its size changed. Call it after Init and again when F5 reloads
+    /// the config.
     void LoadLighting(const Config& config);
     /// F5: compiles every shader of shaders/ again and uses the new ones. All or nothing: when one does not compile,
     /// the log has the compiler's message, every old shader stays and the result is false.
@@ -140,6 +124,15 @@ class Models
     const LightingSettings& Lighting() const
     {
         return m_lighting;
+    }
+    /// The set of light a picture of game layer `layer` is drawn in: the forced one (ForceLighting), else the layer's
+    /// own (LightingOfLayer).
+    const LightingSet& LightingOf(int layer) const;
+    /// --light (main.cpp): every picture is drawn in set `index` (kLightNoon .. kLightClear); -1: each layer its own.
+    /// Kept over a lost device and F5.
+    void ForceLighting(int index)
+    {
+        m_forcedLighting = index >= 0 && index < kLightingCount ? index : -1;
     }
 
     /// The lamps that stay where they are (the street lamps of the town: scene/Lamps.h), copied; survive a lost device.
@@ -255,13 +248,6 @@ class Models
     /// the weights changed: each call uploads the whole list.
     void SetSkinnedMoves(int index, const std::vector<float>& moves);
 
-    /// The looks of both layers at once (the town brings its own: scene/Town.h, set by app/Gpu.cpp ApplyTownThemes).
-    void SetThemes(const Theme& layerA, const Theme& layerB)
-    {
-        m_themes[0] = layerA;
-        m_themes[1] = layerB;
-    }
-
     /// Where the traveller's feet are, for the contact shadow on the ground under them (DESIGN 6.7; [lighting]
     /// character_contact_*). shown false (first person, no figure drawn): no contact shadow.
     void SetContactShadow(const DirectX::XMFLOAT3& feet, bool shown)
@@ -370,10 +356,10 @@ class Models
     /// Unbinds the copies of CopyForReflection.
     void UnbindReflection(ID3D11DeviceContext* context);
     bool CreateRainResources();
-    /// The rain of B over the picture that is bound (6.11): the drops, then the rings on the ground, after everything
-    /// else. The frame buffer must hold the frame of B (the shadow map and the lamps are read from it). Nothing is
-    /// drawn and nothing is changed for A, in the plain view or when the rain is off; the rings need the depth to be
-    /// readable.
+    /// The rain over the picture of game layer `layer` that is bound (6.11): the drops, then the rings on the ground,
+    /// after everything else. The frame buffer must hold the frame of that picture (the shadow map and the lamps are read
+    /// from it). Nothing is drawn and nothing is changed for a set without rain (LightingSet::rain), in the plain view or
+    /// when the rain is off; the rings need the depth to be readable.
     void DrawRain(ID3D11DeviceContext* context, int layer, const DirectX::XMMATRIX& view,
                   const DirectX::XMMATRIX& projection, const DirectX::XMFLOAT3& eye);
     int TriangleTotal() const;
@@ -435,6 +421,8 @@ class Models
     std::vector<const scene::SceneObject*> m_halos;               // the halos of a frame (reused)
     // ---- light
     LightingSettings m_lighting;
+    std::array<LightingSet, kLightingCount> m_sets{}; // the four sets of light, by kLightNoon .. kLightClear
+    int m_forcedLighting = -1;                        // --light: the set of every picture; -1: LightingOfLayer
     RainSettings m_rain;
     GpuTimer* m_timer = nullptr;           // BORROWED: see SetTimer
     std::vector<PointLight> m_fixedLamps;  // the lamps of the town
@@ -457,7 +445,6 @@ class Models
     int m_drawCalls = 0;
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
-    std::array<Theme, 2> m_themes; // [0] = layer A, [1] = layer B (set by SetThemes)
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
     GpuMesh m_waterBatch;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
@@ -511,8 +498,6 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_outlineVertexShader;   // VSOutline
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_outlinePixelShader;     // PSOutline
     CharacterLook m_characterLook; // [character] of the config: the outline and the hue of the light on a figure
-    /// The theme a layer is drawn with now: B as it is, A blended toward its night.
-    Theme ThemeOf(int layer) const;
     int m_segments = 32;
     /// The drawn table as a range, so that a loop reads "for (const SceneObject& object : Objects())".
     struct ObjectRange

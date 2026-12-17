@@ -16,7 +16,7 @@ from island import ground as G, land as L, mesh as M, palette as P, spec, terrai
 from island.parts import beds, harbour, lighthouse, looks, q2, q4, scenes
 
 from . import art, png
-from .materials import Materials, accent, fit, hex_colour, light_of
+from .materials import Materials, accent, fit, hex_colour
 from .places import places_of, streets_of
 from .plan import plan_of
 
@@ -81,9 +81,6 @@ def make_town(record=None):
     t, blds = world.build_world()
     sh = world.shared(t, blds)
     out = dlt.TownFile(sea=-0.2)                                       # the game's sea lies 0.2 m under the water of the harbour: no two planes at one height
-    for w in ("A", "B"):                                               # the light of each moment from its palette (island/palette.py)
-        l = light_of(w)
-        out.light[w] = (dlt.TO_LIGHT[w], l["sun"], l["sky_top"], l["horizon"], l["bounce"], l["fog"], l["mist"])
     mats = Materials(out)
     soup = Soup()
     gv, _cell = G.triangles(t)                                         # the ground: terrain, level cells merged, one material: its colour is

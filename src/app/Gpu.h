@@ -26,10 +26,6 @@
 namespace dl
 {
 
-/// The looks of the two moments from the lights of the town file (tools/map/dlt.py LIGHT): its colours are sRGB,
-/// the renderer works in linear light.
-void ApplyTownThemes(Models& models, const town::TownData& town);
-
 struct Gpu
 {
     explicit Gpu(const town::TownData& townData) : town(townData)
@@ -42,6 +38,7 @@ struct Gpu
     GpuTimer timer;             ///< how long the GPU takes for the parts of a frame (the title bar shows it)
     const town::TownData& town; // BORROWS: the town outlives the GPU objects
     bool materialTest = false;  ///< --material-test (main.cpp): Init places the test models of the materials
+    int light = -1;             ///< --light (main.cpp): the set of light of every picture (kLightNoon ..); -1: by layer
     bool skinTest = false;      ///< --skin-test (main.cpp): Init places the skinned test figure
     std::string skinFile;       ///< --skin-file: a cooked character in its place, at rest; empty: the test figure
     SkinModel skinFigure;       ///< the test figure as read (its joints are posed on the CPU every frame)

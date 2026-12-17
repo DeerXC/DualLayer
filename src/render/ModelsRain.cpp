@@ -1,4 +1,4 @@
-// ModelsRain.cpp - the rain of B (docs/DESIGN.md 6.11).
+// ModelsRain.cpp - the rain of the storm night (docs/DESIGN.md 6.11).
 #include "render/ModelsInternal.h"
 
 #include "render/Projection.h"
@@ -19,7 +19,7 @@ namespace dl
 
 using scene::SceneObject;
 
-// The rain of B (6.11): the drops (a vertex and a pixel shader of shaders/rain_drops.hlsl, no vertex buffer: the quads
+// The rain of the storm night (6.11): the drops (a vertex and a pixel shader of shaders/rain_drops.hlsl, no vertex buffer: the quads
 // are made from SV_VertexID and SV_InstanceID), the rings on the ground (the pixel shader of shaders/rain.hlsl, the
 // vertex shader is the one of the ripple), their constants and the blend that lays them over the picture: result =
 // source.rgb + picture * (1 - source.a). The two halves are independent: when one cannot be made the other still is,
@@ -92,9 +92,10 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
                       const XMFLOAT3& eye)
 {
     const bool plain = m_debugView == kDebugViewPlain;
-    if (layer != 1 || plain || !m_rainBlend || !(m_lighting.style > 0.0f) || !(m_rain.amount > 0.0f))
+    const LightingSet& light = LightingOf(layer);
+    if (!(light.rain > 0.0f) || plain || !m_rainBlend || !(m_lighting.style > 0.0f) || !(m_rain.amount > 0.0f))
     {
-        return; // the rain is for B, and not in the plain view
+        return; // the rain is for a set with rain, and not in the plain view
     }
     const bool dropsReady = m_rainDropVertexShader && m_rainDropPixelShader && m_rainDropBuffer;
     const bool ringsReady = m_rainPixelShader && m_rainBuffer && m_rain.rings > 0.0f;
@@ -153,9 +154,8 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
     rv.eye[1] = eye.y;
     rv.eye[2] = eye.z;
     // the rain falls the way the moonlight travels (6.11), less the slant of [rain]: from the moon to the ground
-    const Theme moon = ThemeOf(1);
     XMFLOAT3 toMoon{};
-    XMStoreFloat3(&toMoon, XMVector3Normalize(XMLoadFloat3(&moon.toLight)));
+    XMStoreFloat3(&toMoon, XMVector3Normalize(XMVectorSet(light.toLight[0], light.toLight[1], light.toLight[2], 0.0f)));
     rv.travel[0] = -toMoon.x;
     rv.travel[1] = -toMoon.y;
     rv.travel[2] = -toMoon.z;
@@ -164,10 +164,10 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
     D3D11_MAPPED_SUBRESOURCE mapped{};
 
     // ---- the drops: quads that live in the world, tested against the depth of the picture (a wall hides what is
-    // behind it), not written; the frame buffer, the lamps and the shadow map are the ones of the picture of B
+    // behind it), not written; the frame buffer, the lamps and the shadow map are the ones of the picture with rain
     if (dropsReady)
     {
-        const RainDropConstants constants = MakeRainDrops(m_rain, layer, plain, rv);
+        const RainDropConstants constants = MakeRainDrops(m_rain, light.rain, plain, rv);
         const int instances = RainDropInstances(constants);
         if (instances > 0 && SUCCEEDED(context->Map(m_rainDropBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
         {
@@ -194,7 +194,7 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
     // ---- the rings on the ground: a pass over the depth
     if (ringsReady && depthRead != nullptr)
     {
-        const RainRingConstants constants = MakeRainRings(m_rain, layer, plain, rv);
+        const RainRingConstants constants = MakeRainRings(m_rain, light.rain, plain, rv);
         if (SUCCEEDED(context->Map(m_rainBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
         {
             std::memcpy(mapped.pData, &constants, sizeof(constants));
