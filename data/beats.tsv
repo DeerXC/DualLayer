@@ -18,12 +18,14 @@ opening	1	time:2	free
 opening	1		line		captain		ちょっと揺れたな。祭り、楽しんでこいよ
 # 2: 19:40, Suzu on the stage, set off by coming near
 opening	2	place:stage	line		suzu		ナギ！？帰ってたの？……あとで聴きに来てよね
+opening	2		prompt	use			
 opening	2	key:use	line		nagi		……うん
 # 3: 19:50, the stair: Gou's prop under the lintel, the camera lingers in passing
 opening	3	place:stair_lintel	shot	stair_lintel			
 # 4: 20:00, the house: the island's lights go out, the sea's glow rises; the tin box picked up unopened
 opening	4	place:house	props	island_lights=off			
 opening	4		shot	house_window			
+opening	4		prompt	use			
 opening	4	key:use	props	tin_box=carried			
 # 5: 20:30, high in the market: time card; the surge floods the quay; no control for a few seconds
 opening	5	place:market_high	lock				
@@ -58,6 +60,7 @@ opening	7		props	boat_lights=off
 opening	8	place:lighthouse_gallery	fade_out	1			
 opening	8	time:1	card	23:30			
 opening	8	time:2	fade_in	1			
+opening	8		prompt	use			
 opening	8	key:use	props	tin_box=open			
 opening	8		shot	tin_close			
 opening	8		props	photo_n1=glowing			

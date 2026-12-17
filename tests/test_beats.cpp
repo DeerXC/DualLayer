@@ -6,11 +6,12 @@
 // hangs. They are found here.
 // What is checked:
 //   1. the rows: each wait and each act read with its columns; each fault (columns, a sequence, a beat, a wait, an act,
-//      the columns an act does not take, a speaker who is no one, a face, a key) refused with its line, nothing kept
+//      the columns an act does not take, a speaker who is no one, a face, a key, a key waited for with no prompt
+//      before it) refused with its line, nothing kept
 //   2. the run: steps that wait for nothing follow in the same frame; waits for time add up to their sum over frames;
 //      a place or a key only while given; nothing before a start or after the end; a skip keeps what stays and the
 //      last fade (a skip on black ends shown); a fade's seconds apart from the wait before it; a key press answers
-//      one wait
+//      one wait, and never a wait that began in the press's own frame
 //   3. the real file: the opening and the ending, their beats in the order of DESIGN 5.1 and 5.4; played through, every
 //      step comes once in order; no place is waited for while the player is stopped; the opening leaves the player
 //      walking and the ending leaves them still; every character of the lines has a glyph (tools/font/bake.py)
@@ -60,25 +61,27 @@ void TestRows()
     const std::string table = "# a scene\n" + Row("intro", "0", "", "lock") + Row("intro", "0", "", "fade_out", "0.5") +
                               Row("intro", "1", "time:2", "card", "20:30", "", "", "the market") +
                               Row("intro", "1", "place:stage", "line", "", "suzu", "smile", "hello") +
+                              Row("intro", "2", "", "prompt", "use") +
                               Row("intro", "2", "key:use", "props", "stage=broken") +
                               Row("intro", "2", "", "shot", "quay") + Row("intro", "2", "", "sound", "bell") +
                               Row("intro", "3", "", "line", "", "", "", "a caption") +
                               Row("intro", "3", "", "prompt", "shutter") + Row("intro", "3", "", "free") +
-                              Row("outro", "1", "key:aim", "fade_in", "2") + Row("outro", "2", "time:3", "fade_in", "1");
+                              Row("outro", "1", "", "prompt", "aim") + Row("outro", "1", "key:aim", "fade_in", "2") +
+                              Row("outro", "2", "time:3", "fade_in", "1");
     CHECK(b.Parse(table, people, error));
     CHECK(b.Sequences().size() == 2 && b.Find("intro") != nullptr && b.Find("nothing") == nullptr);
     const std::vector<Step>& s = b.Find("intro")->steps;
-    CHECK(s.size() == 10 && s[0].act == Act::Lock && s[0].wait == Wait::None && s[0].row == 2);
+    CHECK(s.size() == 11 && s[0].act == Act::Lock && s[0].wait == Wait::None && s[0].row == 2);
     CHECK(s[1].act == Act::FadeOut && s[1].fade == 0.5f);
     CHECK(s[2].wait == Wait::Time && s[2].seconds == 2.0f && s[2].act == Act::Card && s[2].arg == "20:30" &&
           s[2].line == "the market" && s[2].beat == 1);
     CHECK(s[3].wait == Wait::Place && s[3].waitName == "stage" && s[3].who == "suzu" &&
           s[3].face == dl::talk::Face::Smile && s[3].line == "hello");
-    CHECK(s[4].wait == Wait::Key && s[4].waitName == "use" && s[4].act == Act::Props && s[4].arg == "stage=broken");
-    CHECK(s[7].act == Act::Line && s[7].who.empty() && s[8].act == Act::Prompt && s[8].arg == "shutter");
-    CHECK(b.Find("outro")->steps[0].fade == 2.0f && b.Find("outro")->steps[0].waitName == "aim");
+    CHECK(s[5].wait == Wait::Key && s[5].waitName == "use" && s[5].act == Act::Props && s[5].arg == "stage=broken");
+    CHECK(s[8].act == Act::Line && s[8].who.empty() && s[9].act == Act::Prompt && s[9].arg == "shutter");
+    CHECK(b.Find("outro")->steps[1].fade == 2.0f && b.Find("outro")->steps[1].waitName == "aim");
     // a fade after a wait of time: each its own seconds (the wait 3, the fade 1)
-    CHECK(b.Find("outro")->steps[1].seconds == 3.0f && b.Find("outro")->steps[1].fade == 1.0f);
+    CHECK(b.Find("outro")->steps[2].seconds == 3.0f && b.Find("outro")->steps[2].fade == 1.0f);
     CHECK(b.Names(Act::Sound) == std::vector<std::string>{"bell"} && b.Places() == std::vector<std::string>{"stage"});
     // each fault, refused with its line (the faulty row is line 2, after a good one), nothing kept
     const std::string good = Row("intro", "0", "", "lock");
@@ -97,6 +100,7 @@ void TestRows()
         Row("intro", "0", "time:.", "lock"),                       // a point alone
         Row("intro", "0", "place:the stage", "lock"),              // a place that is no name
         Row("intro", "0", "key:jump", "lock"),                     // no such key
+        Row("intro", "0", "key:use", "lock"),                      // a key with no prompt before it
         Row("intro", "0", "later", "lock"),                        // no such wait
         Row("intro", "0", "", "dance"),                            // no such act
         Row("intro", "0", "", "card", "2030"),                     // a card's time
@@ -120,6 +124,13 @@ void TestRows()
         CHECK(b.Parse(good, people, error) && b.Sequences().size() == 1);
         CHECK(!b.Parse(good + f, people, error) && error.find("line 2:") == 0 && b.Sequences().empty());
     }
+    // a prompt answers one wait: a second wait for the key needs a prompt again
+    const std::string prompted = good + Row("intro", "0", "", "prompt", "use") + Row("intro", "0", "key:use", "lock");
+    CHECK(b.Parse(prompted, people, error));
+    CHECK(!b.Parse(prompted + Row("intro", "0", "key:use", "free"), people, error) && error.find("line 4:") == 0);
+    // the prompt of another key does not do
+    const std::string otherKey = good + Row("intro", "0", "", "prompt", "aim") + Row("intro", "0", "key:use", "lock");
+    CHECK(!b.Parse(otherKey, people, error) && error.find("line 3:") == 0);
     // a sequence used again apart from its rows
     CHECK(!b.Parse(good + Row("outro", "0", "", "lock") + good, people, error) && error.find("line 3:") == 0);
 }
@@ -140,7 +151,8 @@ void TestRun()
     std::string error;
     CHECK(b.Parse(Row("s", "0", "", "lock") + Row("s", "0", "", "sound", "a") +
                       Row("s", "1", "time:0.6", "sound", "b") + Row("s", "1", "time:0.6", "sound", "c") +
-                      Row("s", "2", "place:stage", "props", "x=y") + Row("s", "2", "key:use", "shot", "d") +
+                      Row("s", "2", "place:stage", "props", "x=y") + Row("s", "2", "", "prompt", "use") +
+                      Row("s", "2", "key:use", "shot", "d") +
                       Row("s", "3", "", "free"),
                   people, error));
     BeatRun run;
@@ -160,8 +172,10 @@ void TestRun()
     CHECK(got.size() == 1 && got[0]->arg == "c");
     // a place only while the player stands in it; a key only in the frame it is pressed
     CHECK(Frame(run, 5.0f, {"quay"}, {"use"}).empty());
-    got = Frame(run, 0.25f, {"quay", "stage"});
-    CHECK(got.size() == 1 && got[0]->arg == "x=y");
+    // E in the frame the place is reached: the prompt comes, and the press answers nothing, for the prompt was not
+    // on the screen when it was made
+    got = Frame(run, 0.25f, {"quay", "stage"}, {"use"});
+    CHECK(got.size() == 2 && got[0]->arg == "x=y" && got[1]->act == Act::Prompt);
     CHECK(Frame(run, 0.25f, {"stage"}, {"aim"}).empty());
     got = Frame(run, 0.25f, {}, {"use"});
     CHECK(got.size() == 2 && got[0]->arg == "d" && got[1]->act == Act::Free);
@@ -186,12 +200,17 @@ void TestRun()
     run.Skip(got);
     CHECK(got.size() == 3 && got[0]->act == Act::Props && got[1]->act == Act::FadeIn && got[1]->fade == 2.0f &&
           got[2]->act == Act::Free && !run.Playing());
-    // two waits for one key: one press answers one, the next press the other
+    // two waits for one key, E held in every frame: the first frame only shows the prompt, and each press after it
+    // answers one wait
     Beats twice;
-    CHECK(twice.Parse(Row("t", "0", "key:use", "sound", "a") + Row("t", "0", "key:use", "sound", "b"), people, error));
+    CHECK(twice.Parse(Row("t", "0", "", "prompt", "use") + Row("t", "0", "key:use", "sound", "a") +
+                          Row("t", "0", "", "prompt", "use") + Row("t", "0", "key:use", "sound", "b"),
+                      people, error));
     run.Start(*twice.Find("t"));
     got = Frame(run, 0.1f, {}, {"use"});
-    CHECK(got.size() == 1 && got[0]->arg == "a" && run.Playing());
+    CHECK(got.size() == 1 && got[0]->act == Act::Prompt);
+    got = Frame(run, 0.1f, {}, {"use"});
+    CHECK(got.size() == 2 && got[0]->arg == "a" && got[1]->act == Act::Prompt);
     got = Frame(run, 0.1f, {}, {"use"});
     CHECK(got.size() == 1 && got[0]->arg == "b" && !run.Playing());
     // a fade held by a wait of time fires after the wait's seconds, whatever the fade's own
