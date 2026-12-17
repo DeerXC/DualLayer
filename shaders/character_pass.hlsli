@@ -33,7 +33,7 @@ cbuffer Toon : register(b7)
     float4 toonRim;      // rgb: the parametric rim colour; a: its Fresnel power
     float4 toonOutline;  // x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade
     float4 toonTights;      // rgb: the tights' colour; a: 1 where the material has their mask (t14), 0 none
-    float4 toonTightsShape; // x: their opacity facing the eye; y: unused; z: the stretch; w: the shade's share
+    float4 toonTightsShape; // x: their opacity facing the eye; y: at the edge; z: the stretch; w: the shade's share
     float4 toonTightsFibre; // x: the sheen; y: its power; z: the weave; w: threads to a unit of the texture
 };
 
@@ -234,7 +234,7 @@ float3 CharacterTights(CharacterOut input, float3 n, float3 v, CharacterLighting
     const float2 threadsAcross = ddx(input.colourUv * toonTightsFibre.w); // threads moved over one pixel across
     const float2 threadsDown = ddy(input.colourUv * toonTightsFibre.w);   // and one pixel down
     const float opacity = TightsCover(
-        TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.z),
+        TightsOpacity(saturate(dot(n, v)), mask.g, toonTightsShape.x, toonTightsShape.z, toonTightsShape.y),
         TightsWeave(input.colourUv, toonTightsFibre.w, toonTightsFibre.z, TightsFootprint(threadsAcross, threadsDown)),
         toonTightsFibre.z);
     return lerp(skin, tights + light.light * (light.shading * sheen), saturate(mask.r * opacity));
@@ -292,11 +292,12 @@ float4 PSOutline(CharacterOut input) : SV_Target
     const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style);
     float3 lit = base.rgb;
     float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
-    if (toonTights.a > 0.5) // over the tights the line is of their colour (at the edge, where it is, they are closed)
+    if (toonTights.a > 0.5) // over the tights the line is the skin seen through them as they are at the edge
     {
         const float r = toonTightsTexture.Sample(colourSampler, input.colourUv).r;
-        lit = lerp(lit, toonTights.rgb, r);
-        shade = lerp(shade, toonTights.rgb * toonTightsShape.w, r);
+        const float edge = toonTightsShape.y;
+        lit = lerp(lit, lerp(lit, toonTights.rgb, edge), r);
+        shade = lerp(shade, lerp(shade, toonTights.rgb * toonTightsShape.w, edge), r);
     }
     // the debug views show the line as they show the figure: the shadow alone (3), the lamps alone (4)
     const int view = (int)(gradeParams.z + 0.5);
