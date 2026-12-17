@@ -4,7 +4,8 @@
 // People:  a row is a name (the one the talks use, small letters) and, after one tab, the name shown above a line.
 // Talks:   a row is one line said, eight columns split by tabs:
 //            entry   an id of the entry the line belongs to; the rows of an entry stand together, in the order said
-//            person  whom the talk is with (a name of the people)
+//            person  whom the talk is with (a name of the people), or * for every person but Nagi: the entry stands
+//                    once for each of them, in its place of the file (the secret of each first meeting, DESIGN 3.11)
 //            moment  night, noon, evening, or * for any
 //            when    its conditions, all of which must hold, split by spaces (empty: always):
 //                      first        the first meeting with the person (no talk with them in any moment yet)
@@ -14,7 +15,8 @@
 //                      knows:NAME   a known fact, one that an entry of the file teaches (learn:NAME)
 //                    with ! before talked, flag or knows for "not"
 //            then    what is done when it ends, split by spaces: set:NAME (a flag), learn:NAME (a known fact)
-//            speaker who says this line (a name of the people; nagi is the player)
+//            speaker who says this line (a name of the people; nagi is the player); in an entry for every person, *
+//                    is the person the talk is with
 //            face    the portrait's expression: neutral (or empty), smile, surprise, sorrow
 //            line    the text, as shown
 //          person, moment, when and then are given on an entry's first row only and left empty on the rest. A line
@@ -88,6 +90,12 @@ struct Entry
     std::vector<Line> lines;
     int row = 0; ///< the line of the file its first row is on, for messages
 };
+
+/// The player: she talks with the people, so an entry for every person (person *) is not said with her.
+inline constexpr char kPlayer[] = "nagi";
+
+/// The word of the columns person and speaker for every person but the player.
+inline constexpr char kEveryone[] = "*";
 
 struct Person
 {
@@ -213,9 +221,13 @@ class Talks
     {
         m_entries.clear();
         std::vector<Entry> entries;
-        const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
-                                { return AddRow(entries, cells, number, error); }) &&
-                        CheckKnows(entries, error);
+        bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+                          { return AddRow(entries, cells, number, error); });
+        if (ok)
+        {
+            entries = ForEveryone(entries);
+            ok = CheckKnows(entries, error);
+        }
         if (ok)
         {
             m_entries = std::move(entries);
@@ -322,6 +334,39 @@ class Talks
             }
         }
         return false;
+    }
+
+    /// `entries` with each entry for every person (person *) written out once for each person but the player, in its
+    /// place, its speaker * made that person. The copies keep the entry's id and row.
+    std::vector<Entry> ForEveryone(const std::vector<Entry>& entries) const
+    {
+        std::vector<Entry> out;
+        for (const Entry& e : entries)
+        {
+            if (e.person != kEveryone)
+            {
+                out.push_back(e);
+                continue;
+            }
+            for (const Person& p : m_people)
+            {
+                if (p.name == kPlayer)
+                {
+                    continue;
+                }
+                Entry copy = e;
+                copy.person = p.name;
+                for (Line& line : copy.lines)
+                {
+                    if (line.speaker == kEveryone)
+                    {
+                        line.speaker = p.name;
+                    }
+                }
+                out.push_back(copy);
+            }
+        }
+        return out;
     }
 
     /// Whether an entry of `entries` teaches the fact `name` (learn:NAME).
@@ -474,7 +519,7 @@ class Talks
             e.id = cells[kId];
             e.row = number;
             e.person = cells[kPerson];
-            if (FindPerson(e.person) == nullptr)
+            if (e.person != kEveryone && FindPerson(e.person) == nullptr)
             {
                 return tsv::Fail(error, number, "no person named \"" + e.person + "\" (data/people.tsv)");
             }
@@ -503,9 +548,12 @@ class Talks
         Line line;
         line.speaker = cells[kSpeaker];
         line.text = cells[kText];
-        if (FindPerson(line.speaker) == nullptr)
+        const bool theirs = line.speaker == kEveryone && entries.back().person == kEveryone; // the person met
+        if (!theirs && FindPerson(line.speaker) == nullptr)
         {
-            return tsv::Fail(error, number, "no speaker named \"" + line.speaker + "\" (data/people.tsv)");
+            return tsv::Fail(error, number,
+                             "no speaker named \"" + line.speaker +
+                                 "\" (data/people.tsv; * only in an entry for every person)");
         }
         if (!ParseFace(cells[kFace], line.face))
         {
