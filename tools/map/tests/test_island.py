@@ -150,7 +150,7 @@ class IslandTest(unittest.TestCase):
         for f in fs:
             self.assertTrue(set(f.moments) <= set("AB") and f.moments, f.id)
             self.assertTrue(not f.prop or "A" not in f.moments or f.prop in scenes.BUILDERS, f.id)
-            self.assertTrue(not f.read or f.question in ("Q2", "Q3", "Q4") or f.kind == "person", f.id)       # a person's line is said, not written in the notebook
+            self.assertTrue(not f.read or f.question in ("Q2", "Q4") or f.kind == "person", f.id)       # a person's line is said, not written in the notebook
             self.assertTrue(not f.read or len(f.read) < 140, f.id)
         self.assertGreaterEqual(sum(1 for f in fs if f.read), 7)
         self.assertGreaterEqual(len(fs), 70)
@@ -173,7 +173,7 @@ class IslandTest(unittest.TestCase):
             path = os.path.join(d, "town.dlt")
             made.write(path)
             summary = dlt.read(path)
-        self.assertEqual(len(summary["things"]), 25)      # the marks and lines of the table of finds, the second, the third and the fourth question
+        self.assertEqual(len(summary["things"]), 20)      # the marks and lines of the table of finds, the second and the fourth question
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         names = [s[0] for s in summary["streets"]]

@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
-from island.parts import church, lighthouse, looks, q2, q4, scenes
+from island.parts import lighthouse, looks, q2, q4, scenes
 from town.materials import THING_COLOURS, Materials
 from . import render
 
@@ -20,7 +20,7 @@ def thing_triangles(t, blds, moment, state):
     """The things (src/scene/Things.h) in `state` (0 shut, 1 done) in one moment, as arrays like Mesh.arrays: as the game draws them, a box as its look (island/parts/looks.py)
     when it has one, else as a cube."""
     m = M.Mesh()
-    for th in scenes.read_things(world.wall_faces(blds, world.shared(t, blds).plan), t['finds']) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
+    for th in scenes.read_things(world.wall_faces(blds, world.shared(t, blds).plan), t['finds']) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
         for st, mm, mat, c, half, *rest in th['boxes']:
             if st != state or moment not in mm:
                 continue
@@ -91,7 +91,7 @@ FIXED = {      # name: (moment, eye, bearing, pitch, lens)
     'mouthB': ('B', (-61.0, -11.6, 3.9), 306, -20, 74), 'mouthA': ('A', (-61.0, -11.6, 3.9), 306, -20, 74),
     'squareA': ('A', (-28.5, 0.5, 24.6 + 1.65), 275, 6, 74), 'squareB': ('B', (-28.5, 0.5, 24.6 + 1.65), 275, 6, 74),
     'towerInA': ('A', (-35.5, 8.6, 24.6 + 1.65), 270, 6, 80), 'stairInA': ('A', (-35.4, 11.0, 24.6 + 1.3 * 3 + 1.65), 180, 6, 80),
-    'belfryA': ('A', (-37.4, 8.4, 37.6 + 1.65), 120, 0, 84), 'porchRoofA': ('A', (-37.2, 3.4, 28.2 + 1.65), 0, 2, 78),
+    'belfryA': ('A', (-37.4, 8.4, 37.6 + 1.65), 120, 0, 84),
     'lightDoorA': ('A', (1.6, 14.0, spec.LIGHT['floor'] + 1.65), 270, 4, 78), 'lightInA': ('A', (-1.2, 12.0, spec.LIGHT['floor'] + 1.65), 200, 8, 84),
     'lampB': ('B', (-5.0, 15.5, spec.LIGHT_TOP + 1.65), 90, -6, 84), 'galleryA': ('A', (-0.6, 14.0, spec.LIGHT_TOP + 1.65), 0, -10, 84),
     'summitA': ('A', (13.0, 24.0, 40.0), 225, -14, 60), 'cottageInA': ('A', (5.5, 10.2, spec.COTTAGE_PAD + 1.65), 180, 4, 84), 'cottageB': ('B', (5.5, 10.2, spec.COTTAGE_PAD + 1.65), 180, 4, 84),
@@ -140,7 +140,7 @@ def look_at_thing(t, blds, spec_):
     parts = spec_.split('@')
     name, mo = parts[1], (parts[2] if len(parts) > 2 else 'A')
     walls = world.wall_faces(blds, world.shared(t, blds).plan)
-    things = scenes.read_things(walls, t['finds']) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]
+    things = scenes.read_things(walls, t['finds']) + q2.stall_things(t) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]
     th = next(x for x in things if x['name'] == name)
     c = next(b[3] for b in th['boxes'] if mo in b[1])
     h = th['handle']

@@ -1,12 +1,12 @@
-"""The bell tower (DESIGN 8.4, Q3, 7.6; island/solids/tower.py, island/parts/tower.py): a campanile of warm dressed stone beside the lime church,
+"""The bell tower (DESIGN 7.6, 7.8; island/solids/tower.py, island/parts/tower.py): a campanile of warm dressed stone beside the lime church,
 the stone being what sets it apart; quoins and string courses a step lighter, slit windows up its stair, a belfry with two round-headed openings
 on each face, a cornice and a pyramid of terracotta with an iron cross.
 
-Inside, picture-book as the hut's: a floor of flags (the gold wheel, the tally and the ringer are things and props of the finds), oak landings in
+Inside, picture-book as the hut's: a floor of flags (the tally is a prop of the finds), oak landings in
 the corners and flights of steps along the walls round the open well, an iron rail on its open side, up to the belfry's floor and its bell, bronze
-on an oak headstock, its clapper hanging with no rope to pull it.
+on an oak headstock, its clapper hanging inside.
 
-A, the fair's evening: the door open, the bell bronze. B, twelve years on: the tower stands (stone, a sound roof: DESIGN 3.9), the oak greyed, the
+A, the fair's evening: the door open, the bell bronze. B, twelve years on: the tower stands (stone, a sound roof), the oak greyed, the
 bell gone green; the door stands ajar.
 """
 import math
@@ -182,7 +182,7 @@ def inside(b, Mm, moment):
 
 
 def bell(b, Mm, moment):
-    """The bell on its headstock under the beam: a bronze profile turned from its crown to its lip, the clapper inside, no rope."""
+    """The bell on its headstock under the beam: a bronze profile turned from its crown to its lip, the clapper inside."""
     zt = TP.landing_z(T["flights"])
     zb = zt + 0.9
     beam = TS.OPEN1 - 0.4

@@ -11,7 +11,6 @@ from island import palette as P
 # the colour of what a thing is made of (sRGB in A); in B it is fitted from A, unless it has a colour of its own
 THING_COLOURS = {"crate": ((0.62, 0.44, 0.24), None), "stone": ((0.72, 0.66, 0.56), None), "mark": ((0.96, 0.86, 0.55), (0.74, 0.70, 0.50)),
                  "block": ((0.76, 0.70, 0.60), None), "rubble": ((0.58, 0.54, 0.48), (0.30, 0.31, 0.34)), "slats": ((0.5, 0.36, 0.22), (0.2, 0.18, 0.17)), "stain": ((0.3, 0.22, 0.16), (0.08, 0.08, 0.1)),
-                 "cleat": ((0.86, 0.66, 0.22), (0.50, 0.42, 0.22)), "rope": ((0.20, 0.15, 0.10), (0.12, 0.11, 0.10)), "wheel": ((0.86, 0.66, 0.22), (0.46, 0.40, 0.24)),
                  "lamp": ((1.0, 0.78, 0.44), (1.0, 0.78, 0.44), False, True)}      # the fourth and fifth numbers of a colour: it shines in A, in B
 
 

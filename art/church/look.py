@@ -1,4 +1,4 @@
-"""The art of the church square (DESIGN 7.2, 8.4): the church and its porch, then the bell tower and the crypt, made in Blender over the plan's
+"""The art of the church square (DESIGN 7.2, 7.8): the church and its porch, then the bell tower and the cellar, made in Blender over the plan's
 solids (island/solids/church.py), with the harbour's kit and palette (art/harbour/kit.py).
 
 tools/art/export.py imports this file and runs build_art() into an empty scene; a piece is looked at in the game's own picture (`tools/harbour.ps1 -Area
@@ -15,7 +15,7 @@ import nave                 # noqa: E402
 import tower                # noqa: E402
 import under                # noqa: E402
 
-PIECES = ("church", "porch", "tower", "belfry", "crypt", "cellar")
+PIECES = ("church", "porch", "tower", "belfry", "cellar")
 
 
 def build_art():
@@ -32,5 +32,4 @@ def build_art():
     piece("porch", nave.build_porch)
     piece("tower", tower.build_tower)
     piece("belfry", tower.build_belfry)
-    piece("crypt", under.build_crypt)
     piece("cellar", under.build_cellar)

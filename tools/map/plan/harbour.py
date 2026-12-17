@@ -14,7 +14,7 @@ from island.geo import spline
 from island.parts import harbour
 from island.parts.blocks import Frame
 
-from .church import church_acts, church_platforms
+from .church import church_platforms
 from .model import Act, Edge, Plan, Platform, Spot, band, rect, strip
 
 
@@ -141,7 +141,6 @@ def slice_plan(made=None):
     island, _blds = made or world.build_world()                               # the church district reads the ways of the built island
     cp, ce = church_platforms(island)
     P += cp; E += ce
-    acts += church_acts()
     districts = {H: rect(-31, -47, 58, -8), M: rect(-11, -12, 46, 9), 'church': rect(-70, -14, -22, 16)}
     return Plan(P, E, acts, place_finds(P, island_finds.settle(island_finds.all_finds(), island, _blds)), 'pier', districts)
 

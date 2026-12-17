@@ -1,10 +1,5 @@
-"""The rooms under the ground of the church's side of the island (DESIGN 8.4, 8.5): the crypt at the end of the cave stair (Q3's reward) and the cellar
-under its mound at the foot of the bell stair (Q4's hideout). Both are drawn over the generator's boxes (parts/underground.py crypt, parts/q4.py
-cellar), which stay their colliders; their numbers are spec's (CRYPT_HALL, BELLSTAIR).
-
-The crypt: ashlar walls in courses of two greys, a low barrel vault with transverse ribs under the plan's flat ceiling, flags, burial niches in the
-end walls. A: bare and dry. B, after the night the island sheltered here: the names of that night written on its north wall in charcoal (the
-reward 'crypt names'); the candles and the coffins are props of the finds.
+"""The room under the ground of the church's side of the island (DESIGN 8.11): the cellar under its mound at the foot of the bell stair (Q4's
+hideout), drawn over the generator's boxes (parts/q4.py cellar), which stay its collider; its numbers are spec's (BELLSTAIR).
 
 The cellar: rubble walls, a ceiling of beams and boards, a door of dressed jambs and a timber lintel in its front wall under a grassed mound.
 A: a floor of boards, the fair's crates stacked across its back (the colliders), the child's paper lantern burned out at their foot. B: the floor
@@ -19,22 +14,15 @@ from mathutils import Matrix
 import kit
 from island import spec
 
-H = spec.CRYPT_HALL
-CZ = spec.CRYPT_Z
 BS = spec.BELLSTAIR
 
-ASHLAR = ((0.56, 0.54, 0.50), (0.48, 0.46, 0.43))
 RUBBLE = ((0.50, 0.46, 0.40), (0.44, 0.41, 0.37), (0.56, 0.52, 0.46))
 
 
 def materials(moment):
     s = moment
-    return dict(ash0=kit.flat("stone_crypt0", ASHLAR[0]), ash1=kit.flat("stone_crypt1", ASHLAR[1]),
-                vault=kit.flat("stone_crypt_vault", (0.60, 0.58, 0.54), both=True), rib=kit.flat("stone_crypt_rib", (0.66, 0.63, 0.58)),
-                flag0=kit.flat("stone_crypt_flag0", (0.52, 0.50, 0.46)), flag1=kit.flat("stone_crypt_flag1", (0.46, 0.44, 0.41)),
-                niche=kit.flat("paint_crypt_niche", (0.12, 0.12, 0.13)), charcoal=kit.flat("paint_crypt_names", (0.10, 0.09, 0.08)),
-                rub=[kit.flat("rubble_cellar%d" % k, c) for k, c in enumerate(RUBBLE)], mortar=kit.flat("rubble_mortar", (0.30, 0.28, 0.26)), beam=kit.flat("timber_cellar_" + s, (0.36, 0.28, 0.20)),
-                boards=kit.flat("boards_cellar_" + s, (0.50, 0.40, 0.30)), crate=kit.flat("crate_cellar", kit.CRATE),
+    return dict(rub=[kit.flat("rubble_cellar%d" % k, c) for k, c in enumerate(RUBBLE)], mortar=kit.flat("rubble_mortar", (0.30, 0.28, 0.26)),
+                beam=kit.flat("timber_cellar_" + s, (0.36, 0.28, 0.20)), boards=kit.flat("boards_cellar_" + s, (0.50, 0.40, 0.30)), crate=kit.flat("crate_cellar", kit.CRATE),
                 crate_band=kit.flat("crate_cellar_band", (0.40, 0.30, 0.20)), paper=kit.flat("cloth_cellar_lantern", (0.86, 0.80, 0.66)),
                 scorch=kit.flat("cloth_cellar_scorch", (0.22, 0.18, 0.15)), blanket=kit.flat("cloth_cellar_blanket", (0.52, 0.40, 0.30)),
                 chalk=kit.flat("paint_cellar_chalk", (0.90, 0.88, 0.82)), pit=kit.flat("rock_cellar_pit", (0.06, 0.06, 0.07)),
@@ -61,57 +49,6 @@ def coursed(b, mats, face, a0, a1, z0, z1, rng, course=0.4, length=(0.45, 0.8), 
             a += L
         z += h
         k += 1
-
-
-def crypt(b, Mm, moment, rng):
-    """The crypt hall: ashlar on the four inner faces (the doorway kept), flags, the vault and its ribs, niches, and in B the names."""
-    x0, x1, y0, y1, hh = H["x0"], H["x1"], H["y0"], H["y1"], H["height"]
-    d0, d1 = H["door"]
-    ash = [Mm["ash0"], Mm["ash1"], Mm["mortar"]]
-    spring = CZ + 1.9
-    faces = ((lambda a, z, o: (a, y1 - o, z), x0, x1, None), (lambda a, z, o: (x0 + o, a, z), y0, y1, None), (lambda a, z, o: (x1 - o, a, z), y0, y1, None),
-             (lambda a, z, o: (a, y0 + o, z), x0, x1, lambda s0, s1, za, zb: s1 > d0 and s0 < d1))
-    for f, a0, a1, skip in faces:
-        coursed(b, ash, f, a0, a1, CZ, spring, rng, skip=skip)
-    i = 0
-    x = x0
-    while x < x1 - 1e-3:                                                    # the flags
-        y, j = y0, 0
-        while y < y1 - 1e-3:
-            b.box(Mm["flag0"] if (i + j) % 2 == 0 else Mm["flag1"], x + 0.01, min(x + 0.75, x1) - 0.01, y + 0.01, min(y + 0.85, y1) - 0.01, CZ, CZ + 0.012)
-            y += 0.85
-            j += 1
-        x += 0.75
-        i += 1
-    n = 8                                                                   # the barrel vault along x, under the plan's flat ceiling
-    top = CZ + hh - 0.05
-    arc = [(y0 + (y1 - y0) * k / n, spring + (top - spring) * math.sin(math.pi * k / n)) for k in range(n + 1)]
-    bm = b.bm(Mm["vault"])
-    for (ya, za), (yb, zb) in zip(arc, arc[1:]):
-        bm.faces.new([bm.verts.new(p) for p in ((x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb))])
-    for xx in (x0, x1):                                                     # the vault's ends: the end walls filled up from the springing
-        bm = b.bm(Mm["vault"])
-        for (ya, za), (yb, zb) in zip(arc, arc[1:]):
-            bm.faces.new([bm.verts.new(p) for p in ((xx, ya, spring), (xx, yb, spring), (xx, yb, zb), (xx, ya, za))])
-    for k in range(1, 4):                                                   # transverse ribs
-        x = x0 + (x1 - x0) * k / 4
-        for (ya, za), (yb, zb) in zip(arc, arc[1:]):
-            b.tube(Mm["rib"], (x, ya, za - 0.04), (x, yb, zb - 0.04), 0.07, n=4)
-    for xx, s in ((x0, 1), (x1, -1)):                                       # burial niches in the end walls, two by two
-        for yc in (y0 + 1.0, y1 - 1.0):
-            for zc in (CZ + 0.55, CZ + 1.35):
-                b.box(Mm["niche"], min(xx, xx + s * 0.02), max(xx, xx + s * 0.02), yc - 0.45, yc + 0.45, zc - 0.25, zc + 0.25)
-                b.box(Mm["rib"], min(xx, xx + s * 0.04), max(xx, xx + s * 0.04), yc - 0.52, yc + 0.52, zc - 0.32, zc - 0.25)
-    if moment == "B":                                                       # the names of that night, row on row on the north wall
-        for row in range(7):
-            z = CZ + 0.75 + 0.17 * row
-            x = x0 + 0.6 + rng.uniform(0.0, 0.3)
-            while x < x1 - 0.8:
-                L = rng.uniform(0.25, 0.6)
-                b.box(Mm["charcoal"], x, x + L, y1 - 0.025, y1 - 0.012, z, z + 0.05)
-                if rng.random() < 0.5:                                      # a stroke up, as a capital
-                    b.box(Mm["charcoal"], x, x + 0.025, y1 - 0.025, y1 - 0.012, z, z + 0.11)
-                x += L + rng.uniform(0.12, 0.3)
 
 
 def cellar(b, Mm, moment, rng):
@@ -189,15 +126,6 @@ def cellar(b, Mm, moment, rng):
             line([(fy + 0.06, z + 1.05), (fy + 0.06, z + 1.25)])
             line([(fy, z + 1.18), (fy + 0.12, z + 1.18)])
             line([(fy + 0.06 + 0.05 * math.cos(2 * math.pi * k / 6), z + 1.31 + 0.05 * math.sin(2 * math.pi * k / 6)) for k in range(7)])
-
-
-def build_crypt():
-    for moment in ("A", "B"):
-        rng = random.Random(41)
-        Mm = materials(moment)
-        b = kit.Builder(Matrix.Identity(4))
-        crypt(b, Mm, moment, rng)
-        b.objects("crypt_" + moment, moment=moment)
 
 
 def build_cellar():

@@ -1,4 +1,4 @@
-"""The bell tower (docs/DESIGN.md 8.4, 8.5, 7.6): hollow, with a door on the square, a stair of level landings round its wall up to the belfry, the bell and its gold wheel.
+"""The bell tower (docs/DESIGN.md 7.6, 7.8): hollow, with a door on the square, a stair of level landings round its wall up to the belfry and the bell.
 
 The stair: ten flights of 1.3 m, one along each wall in turn (east going north, north going west, west going south, south going east), with a level landing of 1 m by 1 m in each corner:
 a flight is 2.2 m long and rises 1.3 m (30 degrees). The belfry floor is the landing at the top and the slab over the middle, the west wall and the south wall; the east and north walls
@@ -57,7 +57,7 @@ def stair(mesh, b):
 
 
 def belfry(mesh, b):
-    """The belfry floor (the middle, the west strip and the south strip), the parapets on the two open sides, the bell on its beam and the gold wheel at the foot of the tower."""
+    """The belfry floor (the middle, the west strip and the south strip), the parapets on the two open sides, the bell on its beam."""
     x0, x1, y0, y1 = interior(b)
     L = spec.TOWER['landing']
     zt = landing_z(spec.TOWER['flights'])
@@ -74,13 +74,7 @@ def belfry(mesh, b):
         mesh.cyl((cx, cy), 0.8, 0.42, zb, zb + 1.4, BRONZE, n=14, capcol=tone(BRONZE, 0.8))
         mesh.cyl((cx, cy), 0.12, 0.12, zb + 1.4, spec.TOWER['belfry'][1] - 0.4, P['dark'], n=6)
     with mesh.part('wood', False):
-        mesh.box((cx, cy, zb + 0.1), (0.14, 1.9, 0.14), 0.0, tone(WOOD, 0.6))                      # the clapper stays, its rope gone: a bar across the lip of the bell
-
-
-def wheel_xy(b):
-    """The place of the gold wheel: on the west wall of the ground room, at the height of a hand."""
-    x0, x1, y0, y1 = interior(b)
-    return x0 + 0.25, 0.5 * (y0 + y1) + 0.2
+        mesh.box((cx, cy, zb + 0.1), (0.14, 1.9, 0.14), 0.0, tone(WOOD, 0.6))                      # the clapper: a bar across the lip of the bell
 
 
 def floor(mesh, b):
