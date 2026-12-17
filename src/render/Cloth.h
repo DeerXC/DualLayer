@@ -24,7 +24,9 @@
 //             attachment): the hem never hangs further from the waist than the cloth is long
 //   tether    |x - s| <= [cloth] max_distance * skirt weight, s the particle as the bones would skin it
 //   backstop  n . (x - q) >= min([cloth] thickness, the gap at rest), q the body vertex under the particle and n its
-//             normal, both skinned, for a particle at most kBackstopReach under that: the body (a hip, the back of a thigh) stays under the cloth where no capsule
+//             normal, both skinned and blended from the last frame's to this one's across the substeps (a body
+//             that moves a whole frame's way at once leaves particles past the reach), for a particle at most
+//             kBackstopReach under that: the body (a hip, the back of a thigh) stays under the cloth where no capsule
 //             reaches. The skirt is skinned mostly to the hips and the body to the legs, so a leg moved back by a
 //             clip pokes through even the skinned skirt.
 //   collide   out of every capsule by its radius plus [cloth] thickness (applied last: a hand always wins)
@@ -241,6 +243,10 @@ class Cloth
     {
         return m_under;
     }
+    const std::vector<float>& LastUnder() const
+    {
+        return m_lastUnder;
+    }
     const ClothSchedule& Schedule() const
     {
         return m_schedule;
@@ -263,6 +269,7 @@ class Cloth
     std::vector<float> m_drawn;
     std::vector<float> m_skinned; ///< per drawn vertex: the skinned normal
     std::vector<float> m_under;   ///< per particle: the body vertex under it and its normal, skinned
+    std::vector<float> m_lastUnder; ///< and the last frame's, blended with it across the substeps as the targets are
     ClothSchedule m_schedule;
     std::vector<float> m_now;                ///< per particle: the skinned place at the substep's time
     std::vector<float> m_before;             ///< per particle: where it was before the substep

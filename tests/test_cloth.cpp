@@ -22,8 +22,8 @@
 //   9. folds: a pleated skirt has a fold at each crease (none on the plain one), colours apart, positive at rest; a
 //      fold pressed through comes back to its plane, its pinned corners still, the centre of equal masses kept
 //  10. the backstop: a body under the skirt is found for free particles only; a thigh moved out past its capsule
-//      leaves the cloth over the body, which without the backstop comes through; a body thrown 30 cm out throws
-//      no particle past its tether
+//      in two frames leaves the cloth over the body, which without the backstop comes through; a body thrown 30 cm
+//      out throws no particle past its tether
 //  11. numbers: a NaN frame time is a frame of none, a NaN setting its default (Sane), a NaN world a reset
 //  12. a capsule: a point inside goes out along the line from the axis; one on the axis toward its side, or any way
 //      square to the axis; one past an end out of the ball there
@@ -775,7 +775,8 @@ void TestBackstop()
     }
     CHECK(found >= kColumns);
     CHECK(pinnedNone);
-    // the thigh moves 6 cm out over half a second, past what its capsule covers: the body pokes through the skinned
+    // the thigh moves 6 cm out in two frames (1.8 m/s, a frame's move past the backstop's reach, so its plane must move
+    // across the substeps), past what its capsule covers: the body pokes through the skinned
     // skirt, the cloth stays over it by the thickness (or its gap at rest); without the backstop it does not
     const auto thigh = [&model](float out)
     {
@@ -789,7 +790,7 @@ void TestBackstop()
         dl::Cloth sim;
         for (int f = 0; f < 60; ++f)
         {
-            sim.Update(cloth, model, thigh(0.06f * std::min(static_cast<float>(f) / 30.0f, 1.0f)), dl::Affine{}, kDt,
+            sim.Update(cloth, model, thigh(0.06f * std::min(static_cast<float>(f) / 2.0f, 1.0f)), dl::Affine{}, kDt,
                        settings);
         }
         const std::vector<dl::Affine> skin = thigh(0.06f);

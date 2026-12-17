@@ -39,7 +39,8 @@ StructuredBuffer<uint4> clothLinks : register(t0);     // a, b, the rest length 
 StructuredBuffer<float2> clothParticles : register(t1); // the inverse mass, the share of max distance
 StructuredBuffer<float4> clothBody : register(t2);      // the last frame's targets, this frame's, the skinned normals;
                                                         // per particle the body vertex under it (w the gap at rest)
-                                                        // and its normal (w 1 when there is one)
+                                                        // and its normal (w 1 when there is one); then the
+                                                        // last frame's of both
 StructuredBuffer<uint> clothParticleOf : register(t3);  // per drawn vertex
 StructuredBuffer<uint> clothCornerStart : register(t4); // per drawn vertex: where its triangles start, then the end
 StructuredBuffer<uint4> clothCorners : register(t5);    // the triangles of each drawn vertex (its three drawn vertices)
@@ -265,14 +266,17 @@ void CSCloth(uint t : SV_GroupIndex)
             }
             // the backstop: over the plane of the body vertex under the particle (Cloth.h)
             const float4 under = clothBody[2 * n + counts.y + t];
-            const float4 up = clothBody[3 * n + counts.y + t];
-            if (up.w > 0.5)
+            const float4 upNow = clothBody[3 * n + counts.y + t];
+            if (upNow.w > 0.5)
             {
-                const float over = dot(up.xyz, x - under.xyz);
+                // blended from the last frame's plane to this one's, as the targets are
+                const float3 q = lerp(clothBody[4 * n + counts.y + t].xyz, under.xyz, along);
+                const float3 up = Unit(lerp(clothBody[5 * n + counts.y + t].xyz, upNow.xyz, along));
+                const float over = dot(up, x - q);
                 const float keepOver = min(solve.w, under.w);
                 if (over < keepOver && over > keepOver - CLOTH_BACKSTOP_REACH)
                 {
-                    x += up.xyz * (keepOver - over);
+                    x += up * (keepOver - over);
                 }
             }
             // the capsules, last: out to the radius plus the thickness
