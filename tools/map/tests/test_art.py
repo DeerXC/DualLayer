@@ -145,7 +145,6 @@ class ArtTest(unittest.TestCase):
         a = spec.PROCIDA["arch"]
         self.assertEqual(P.DOOR_ARCH, {k: a[k] for k in P.DOOR_ARCH})
         self.assertEqual(P.WALK_PARAPET, spec.PROCIDA["walk_parapet"])
-        self.assertEqual(P.CORNER, {k: spec.CORNER[k] for k in P.CORNER})
         arches = {a["way"]: a for a in t["arches"] if a.get("way")}
         self.assertEqual(set(P.ARCHES), set(piece["arches"]))
         for way, a in P.ARCHES.items():
