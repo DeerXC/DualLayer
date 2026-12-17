@@ -15,6 +15,9 @@
 // The constraints, in this order each substep:
 //   stretch   |x_a - x_b| = rest along each edge of the mesh (compliance [cloth] stretch_compliance)
 //   bend      |x_a - x_b| = rest across each edge two triangles share, between their far corners
+//   fold      V = ((b - a) x (c - a)) . (d - a) >= 0 at each crease (two triangles at more than [kCreaseDegrees]):
+//             the far corner d stays on its side of the triangle a b c. A bend link keeps only a distance, which a
+//             crease folded through itself keeps too; a pressed pleat would turn inside out and show its dark back
 //   attach    |x - x_anchor| <= the path along the cloth at rest to the nearest pinned particle (long-range
 //             attachment): the hem never hangs further from the waist than the cloth is long
 //   tether    |x - s| <= [cloth] max_distance * skirt weight, s the particle as the bones would skin it
@@ -50,6 +53,16 @@ struct ClothSettings
     float gravity = 9.81f;          ///< metres per second squared
 };
 
+/// A crease kept on its side: the shared edge a b, the far corners c and d, ordered so that the volume
+/// ((b - a) x (c - a)) . (d - a) is positive at rest; the constraint keeps it at least 0.
+struct ClothFold
+{
+    std::uint32_t a = 0;
+    std::uint32_t b = 0;
+    std::uint32_t c = 0;
+    std::uint32_t d = 0;
+};
+
 /// A distance constraint between two particles.
 struct ClothLink
 {
@@ -80,6 +93,8 @@ struct ClothMesh
     std::vector<std::uint32_t> stretchColours; ///< where each colour starts in stretch, and the end last
     std::vector<ClothLink> bend;
     std::vector<std::uint32_t> bendColours;
+    std::vector<ClothFold> folds;          ///< sorted by colour
+    std::vector<std::uint32_t> foldColours; ///< where each colour starts in folds, and the end last
     std::vector<ClothLink> attach;        ///< a: the particle, b: its anchor, rest: the path along the cloth
     std::vector<std::uint32_t> triangles; ///< three drawn vertices (of the run) each, as the model draws them
     std::vector<ClothCapsule> capsules;
@@ -95,6 +110,13 @@ bool BuildSkirt(const SkinModel& model, const char* springName, ClothMesh& out, 
 /// The springs called `springName` taken out of the model: the cloth moves their part instead, and their joints stay
 /// where their parents carry them.
 void RemoveSprings(SkinModel& model, const char* springName);
+
+/// One XPBD fold, ((b - a) x (c - a)) . (d - a) >= 0: an inequality of compliance 0, one pass with lambda 0. When the
+/// volume is negative each corner moves along its gradient by its inverse mass, the volume back to 0.
+void SolveFold(std::vector<float>& x, const std::vector<float>& w, const ClothFold& fold);
+
+/// Splits `folds` into colours as ColourLinks does, a colour's folds sharing none of their four particles.
+void ColourFolds(std::vector<ClothFold>& folds, std::vector<std::uint32_t>& starts);
 
 /// Splits `links` into colours: no two links of one colour share a particle (greedy, in their order), so that a colour
 /// can be solved in parallel. Reorders `links` by colour; `starts` gets where each colour starts, then the end.

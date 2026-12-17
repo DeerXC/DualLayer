@@ -18,6 +18,8 @@
 //   7. a jump of the model, or a pose that is not a number, sets the cloth on the body
 //   8. the schedule for a solver on the GPU: 8 substeps in a frame of 1/60 s, 16 in 1/30 s, the last ending at the
 //      frame's end; with solveHere false the particles are left as they were (the GPU's), the targets still made
+//   9. folds: a pleated skirt has a fold at each crease (none on the plain one), colours apart, positive at rest; a
+//      fold pressed through comes back to its plane, its pinned corners still, the centre of equal masses kept
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -76,8 +78,9 @@ dl::SkinnedVertex Vertex(float x, float y, float z, float nx, float nz, int join
 }
 
 /// The figure: joints placed in the world at rest (each localBind a step from its parent); one body triangle (part 0)
-/// and the skirt (part 1): ring r at height 1 - 0.05 r, radius 0.15 + 0.02 r, column C drawn again at column 0's place.
-dl::SkinModel Figure()
+/// and the skirt (part 1): ring r at height 1 - 0.05 r, radius 0.15 + 0.02 r, column C drawn again at column 0's place;
+/// `pleat` scales the odd columns' radius (0.7: pleats, each column edge a crease of 105 to 120 degrees).
+dl::SkinModel Figure(float pleat = 1.0f)
 {
     dl::SkinModel model;
     const char* names[kJoints] = {"root",         "hips",     "leftUpperLeg",     "leftLowerLeg",
@@ -106,9 +109,9 @@ dl::SkinModel Figure()
     const std::uint32_t first = static_cast<std::uint32_t>(model.vertices.size());
     for (int r = 0; r < kRings; ++r)
     {
-        const float radius = 0.15f + 0.02f * static_cast<float>(r);
         for (int c = 0; c <= kColumns; ++c)
         {
+            const float radius = (0.15f + 0.02f * static_cast<float>(r)) * (c % 2 == 1 ? pleat : 1.0f);
             const float a = 2.0f * kPi * static_cast<float>(c % kColumns) / kColumns;
             model.vertices.push_back(Vertex(radius * std::cos(a), 1.0f - 0.05f * static_cast<float>(r),
                                             radius * std::sin(a), std::cos(a), std::sin(a), r == 0 ? kHips : kSkirt));
@@ -489,6 +492,96 @@ void TestSchedule()
 
 } // namespace
 
+void TestFolds()
+{
+    // the plain flared skirt has no crease
+    CHECK(Mesh(Figure()).folds.empty());
+    // the pleated one: a fold at each column edge with a free particle, colours apart, each positive at rest
+    const dl::SkinModel model = Figure(0.7f);
+    const dl::ClothMesh mesh = Mesh(model);
+    CHECK(mesh.folds.size() == static_cast<std::size_t>((kRings - 1) * kColumns));
+    CHECK(!mesh.foldColours.empty() && mesh.foldColours.back() == mesh.folds.size());
+    bool apart = true;
+    for (std::size_t c = 0; c + 1 < mesh.foldColours.size(); ++c)
+    {
+        std::set<std::uint32_t> seen;
+        for (std::uint32_t i = mesh.foldColours[c]; i < mesh.foldColours[c + 1]; ++i)
+        {
+            const dl::ClothFold& f = mesh.folds[i];
+            for (std::uint32_t p : {f.a, f.b, f.c, f.d})
+            {
+                apart = apart && seen.insert(p).second;
+            }
+        }
+    }
+    CHECK(apart);
+    bool positive = true;
+    for (const dl::ClothFold& f : mesh.folds)
+    {
+        const float* a = &mesh.rest[3 * f.a];
+        float e[3][3];
+        for (int k = 0; k < 3; ++k)
+        {
+            e[0][k] = mesh.rest[3 * f.b + k] - a[k];
+            e[1][k] = mesh.rest[3 * f.c + k] - a[k];
+            e[2][k] = mesh.rest[3 * f.d + k] - a[k];
+        }
+        const float volume = (e[0][1] * e[1][2] - e[0][2] * e[1][1]) * e[2][0] +
+                             (e[0][2] * e[1][0] - e[0][0] * e[1][2]) * e[2][1] +
+                             (e[0][0] * e[1][1] - e[0][1] * e[1][0]) * e[2][2];
+        positive = positive && volume > 0.0f;
+    }
+    CHECK(positive);
+    // one fold pressed through: d crosses the plane of a b c; one solve is one Newton step on the cubic volume, so it
+    // takes the volume from -0.1 to a few thousandths under 0 and a second to the plane; it moves no pinned corner and
+    // keeps the centre of equal masses where it was (the gradients sum to nothing)
+    const dl::ClothFold fold{0, 1, 2, 3};
+    const auto volumeOf = [](const std::vector<float>& x)
+    {
+        float e[3][3];
+        for (int i = 0; i < 3; ++i)
+        {
+            for (int k = 0; k < 3; ++k)
+            {
+                e[i][k] = x[3 * (i + 1) + k] - x[k];
+            }
+        }
+        return (e[0][1] * e[1][2] - e[0][2] * e[1][1]) * e[2][0] + (e[0][2] * e[1][0] - e[0][0] * e[1][2]) * e[2][1] +
+               (e[0][0] * e[1][1] - e[0][1] * e[1][0]) * e[2][2];
+    };
+    std::vector<float> x = {0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5f, 0.5f, -0.1f};
+    CHECK(volumeOf(x) < 0.0f);
+    std::vector<float> free(4, 1.0f);
+    std::vector<float> moved = x;
+    dl::SolveFold(moved, free, fold);
+    CHECK(volumeOf(moved) < 0.0f && volumeOf(moved) > -0.005f);
+    dl::SolveFold(moved, free, fold);
+    CHECK(std::fabs(volumeOf(moved)) < 1.0e-6f);
+    bool centred = true;
+    for (int k = 0; k < 3; ++k)
+    {
+        float before = 0.0f, after = 0.0f;
+        for (int i = 0; i < 4; ++i)
+        {
+            before += x[3 * i + k];
+            after += moved[3 * i + k];
+        }
+        centred = centred && std::fabs(before - after) < 1.0e-5f;
+    }
+    CHECK(centred);
+    std::vector<float> edgePinned = {0.0f, 0.0f, 1.0f, 1.0f};
+    moved = x;
+    dl::SolveFold(moved, edgePinned, fold);
+    dl::SolveFold(moved, edgePinned, fold);
+    CHECK(std::fabs(volumeOf(moved)) < 1.0e-6f);
+    CHECK(std::equal(moved.begin(), moved.begin() + 6, x.begin()));
+    // a fold on its side is left as it is
+    x[11] = 0.3f;
+    moved = x;
+    dl::SolveFold(moved, free, fold);
+    CHECK(moved == x);
+}
+
 int main()
 {
     TestBuild();
@@ -499,6 +592,7 @@ int main()
     TestInertia();
     TestReset();
     TestSchedule();
+    TestFolds();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

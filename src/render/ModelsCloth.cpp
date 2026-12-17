@@ -33,7 +33,7 @@ struct ClothConstants
     float solve[4];
     float move[4][4];
     float capsules[kMaxCapsules * 4][4];
-    std::uint32_t colours[(2 * (kMaxColours + 1) + 3) / 4 * 4];
+    std::uint32_t colours[(3 * (kMaxColours + 1) + 3) / 4 * 4];
 };
 static_assert(sizeof(ClothConstants) % 16 == 0, "a constant buffer is whole registers");
 
@@ -73,13 +73,14 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
     const std::uint32_t n = static_cast<std::uint32_t>(mesh.skinVertex.size());
     const std::uint32_t count = mesh.vertexCount;
     if (n == 0 || n > kThreads || mesh.stretchColours.size() > kMaxColours + 1 ||
-        mesh.bendColours.size() > kMaxColours + 1 || mesh.capsules.size() > kMaxCapsules)
+        mesh.bendColours.size() > kMaxColours + 1 || mesh.foldColours.size() > kMaxColours + 1 ||
+        mesh.capsules.size() > kMaxCapsules)
     {
         DL_LOG_INFO("Models", "the cloth is too large for one thread group: the CPU solves it");
         return false;
     }
     GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
-    // t0: the links, stretch then bend then attach, each (a, b, the rest length's bits, 0)
+    // t0: the links, stretch then bend then attach, each (a, b, the rest length's bits, 0); then the folds (a, b, c, d)
     std::vector<std::uint32_t> links;
     for (const auto* kind : {&mesh.stretch, &mesh.bend, &mesh.attach})
     {
@@ -89,6 +90,10 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
             std::memcpy(&rest, &link.rest, sizeof(rest));
             links.insert(links.end(), {link.a, link.b, rest, 0u});
         }
+    }
+    for (const ClothFold& fold : mesh.folds)
+    {
+        links.insert(links.end(), {fold.a, fold.b, fold.c, fold.d});
     }
     // t1: the particles (inverse mass, share of max distance)
     std::vector<float> particles;
@@ -204,6 +209,13 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
     {
         c.colours[kMaxColours + 1 + i] = bendFirst + mesh.bendColours[i];
     }
+    const std::uint32_t foldFirst =
+        static_cast<std::uint32_t>(mesh.stretch.size() + mesh.bend.size() + mesh.attach.size());
+    for (std::size_t i = 0; i < mesh.foldColours.size(); ++i)
+    {
+        c.colours[2 * (kMaxColours + 1) + i] = foldFirst + mesh.foldColours[i];
+    }
+    c.steps[1] = static_cast<std::uint32_t>(mesh.foldColours.size()) - 1;
     for (std::size_t k = 0; k < mesh.capsules.size(); ++k)
     {
         c.capsules[4 * k][3] = mesh.capsules[k].radius;

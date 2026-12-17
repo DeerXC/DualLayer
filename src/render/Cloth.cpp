@@ -86,6 +86,8 @@ V3 DirectionBy(const Affine& a, V3 d)
             d.x * a.m[0][2] + d.y * a.m[1][2] + d.z * a.m[2][2]};
 }
 
+constexpr float kCreaseDegrees = 45.0f; ///< a fold sharper than this off flat keeps its side (ClothFold)
+constexpr float kShutDegrees = 5.0f;    ///< a fold shut closer than this has no side to keep
 constexpr float kPinnedWeight = 0.02f;        ///< a particle with less skirt weight is the waist band: pinned
 constexpr float kFrameSeconds = 1.0f / 60.0f; ///< the substeps count in this time ([cloth] substeps)
 
@@ -153,6 +155,41 @@ V3 Unit(V3 a)
 
 } // namespace
 
+// The gradients of the triple product V = (e1 x e2) . e3 (e1 = b - a, e2 = c - a, e3 = d - a): d: e1 x e2,
+// c: e3 x e1, b: e2 x e3, a: minus their sum.
+void SolveFold(std::vector<float>& x, const std::vector<float>& w, const ClothFold& fold)
+{
+    const std::uint32_t p[4] = {fold.a, fold.b, fold.c, fold.d};
+    const V3 a = Get(x, fold.a);
+    const V3 e1 = Get(x, fold.b) - a;
+    const V3 e2 = Get(x, fold.c) - a;
+    const V3 e3 = Get(x, fold.d) - a;
+    const float volume = Dot(Cross(e1, e2), e3);
+    if (volume >= 0.0f)
+    {
+        return;
+    }
+    V3 g[4];
+    g[3] = Cross(e1, e2);
+    g[2] = Cross(e3, e1);
+    g[1] = Cross(e2, e3);
+    g[0] = (g[1] + g[2] + g[3]) * -1.0f;
+    float sum = 0.0f;
+    for (int k = 0; k < 4; ++k)
+    {
+        sum += w[p[k]] * Dot(g[k], g[k]);
+    }
+    if (sum < 1.0e-20f)
+    {
+        return;
+    }
+    const float dlambda = -volume / sum;
+    for (int k = 0; k < 4; ++k)
+    {
+        Put(x, p[k], Get(x, p[k]) + g[k] * (w[p[k]] * dlambda));
+    }
+}
+
 void ColourLinks(std::vector<ClothLink>& links, std::vector<std::uint32_t>& starts)
 {
     std::vector<std::vector<ClothLink>> colours;
@@ -181,6 +218,38 @@ void ColourLinks(std::vector<ClothLink>& links, std::vector<std::uint32_t>& star
         links.insert(links.end(), colour.begin(), colour.end());
     }
     starts.push_back(static_cast<std::uint32_t>(links.size()));
+}
+
+void ColourFolds(std::vector<ClothFold>& folds, std::vector<std::uint32_t>& starts)
+{
+    std::vector<std::vector<ClothFold>> colours;
+    std::vector<std::set<std::uint32_t>> used;
+    for (const ClothFold& fold : folds)
+    {
+        const std::uint32_t p[4] = {fold.a, fold.b, fold.c, fold.d};
+        const auto taken = [&p](const std::set<std::uint32_t>& u)
+        { return u.count(p[0]) != 0 || u.count(p[1]) != 0 || u.count(p[2]) != 0 || u.count(p[3]) != 0; };
+        std::size_t c = 0;
+        while (c < colours.size() && taken(used[c]))
+        {
+            ++c;
+        }
+        if (c == colours.size())
+        {
+            colours.emplace_back();
+            used.emplace_back();
+        }
+        colours[c].push_back(fold);
+        used[c].insert(std::begin(p), std::end(p));
+    }
+    folds.clear();
+    starts.clear();
+    for (const std::vector<ClothFold>& colour : colours)
+    {
+        starts.push_back(static_cast<std::uint32_t>(folds.size()));
+        folds.insert(folds.end(), colour.begin(), colour.end());
+    }
+    starts.push_back(static_cast<std::uint32_t>(folds.size()));
 }
 
 bool BuildSkirt(const SkinModel& model, const char* springName, ClothMesh& out, std::string& error)
@@ -331,10 +400,36 @@ bool BuildSkirt(const SkinModel& model, const char* springName, ClothMesh& out, 
         if (far.size() == 2 && far[0] != far[1] && (free(far[0]) || free(far[1])))
         {
             mesh.bend.push_back({far[0], far[1], restBetween(far[0], far[1])});
+            // a crease: the two triangles' half-planes, each the far corner's offset square to the edge, meet at
+            // less than 180 - kCreaseDegrees (flat is 180); nearly shut (under kShutDegrees) has no side to keep
+            const V3 a = Get(mesh.rest, edge.first);
+            const V3 e = Get(mesh.rest, edge.second) - a;
+            const auto square = [&](std::uint32_t q)
+            {
+                const V3 off = Get(mesh.rest, q) - a;
+                return off - e * (Dot(off, e) / std::max(Dot(e, e), 1.0e-12f));
+            };
+            const V3 pc = square(far[0]);
+            const V3 pd = square(far[1]);
+            const float lengths = Length(pc) * Length(pd);
+            if (lengths > 1.0e-12f)
+            {
+                const float degrees = std::acos(std::clamp(Dot(pc, pd) / lengths, -1.0f, 1.0f)) * 57.2957795f;
+                if (degrees < 180.0f - kCreaseDegrees && degrees > kShutDegrees)
+                {
+                    ClothFold fold{edge.first, edge.second, far[0], far[1]};
+                    if (Dot(Cross(e, pc), pd) < 0.0f)
+                    {
+                        std::swap(fold.c, fold.d);
+                    }
+                    mesh.folds.push_back(fold);
+                }
+            }
         }
     }
     ColourLinks(mesh.stretch, mesh.stretchColours);
     ColourLinks(mesh.bend, mesh.bendColours);
+    ColourFolds(mesh.folds, mesh.foldColours);
     // the long-range attachments: the shortest path along the edges from the pinned particles (Dijkstra)
     std::vector<std::vector<std::pair<std::uint32_t, float>>> next(n);
     for (const auto& [edge, far] : across)
@@ -551,6 +646,10 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
     for (const ClothLink& link : mesh.bend)
     {
         SolveLink(m_x, mesh.inverseMass, link, alphaBend, false);
+    }
+    for (const ClothFold& fold : mesh.folds)
+    {
+        SolveFold(m_x, mesh.inverseMass, fold);
     }
     for (const ClothLink& link : mesh.attach) // the anchor is pinned (inverse mass 0): only the particle moves
     {

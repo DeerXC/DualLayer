@@ -24,16 +24,17 @@ cbuffer ClothFrame : register(b0)
 {
     uint4 counts;   // x particles, y drawn vertices, z capsules, w 1 when the cloth starts on the body (fresh)
     uint4 kinds;    // x stretch colours, y bend colours, z the first attachment, w the attachments
-    uint4 steps;    // x substeps this frame
+    uint4 steps;    // x substeps this frame, y fold colours
     float4 timing;  // x h (seconds of a substep), y seconds carried from the last frame, z dt, w inertia
     float4 gravity; // xyz model space; w damping (1 / s)
     float4 solve;   // x stretch compliance, y bend compliance, z max distance, w thickness
     float4 move[4]; // the rows of the body's move in the world since the last frame (row vectors: p' = p M)
     float4 capsules[CLOTH_MAX_CAPSULES * 4]; // each: last from (xyz, radius), last to, from, to
-    uint4 colours[(2 * (CLOTH_MAX_COLOURS + 1) + 3) / 4]; // where each colour starts: stretch, then bend
+    uint4 colours[(3 * (CLOTH_MAX_COLOURS + 1) + 3) / 4]; // where each colour starts: stretch, bend, then fold
 };
 
-StructuredBuffer<uint4> clothLinks : register(t0);     // a, b, the rest length (asuint), 0: stretch, bend, attach
+StructuredBuffer<uint4> clothLinks : register(t0);     // a, b, the rest length (asuint), 0: stretch, bend, attach;
+                                                        // then the folds a, b, c, d
 StructuredBuffer<float2> clothParticles : register(t1); // the inverse mass, the share of max distance
 StructuredBuffer<float4> clothBody : register(t2);      // the last frame's targets, this frame's, the skinned normals
 StructuredBuffer<uint> clothParticleOf : register(t3);  // per drawn vertex
@@ -73,6 +74,40 @@ void SolveLink(uint4 link, float alphaTilde, bool atMost)
     const float3 n = d * (1.0 / len);
     g_x[link.x] = a + n * (wa * dlambda);
     g_x[link.y] = b - n * (wb * dlambda);
+}
+
+/// One XPBD fold, ((b - a) x (c - a)) . (d - a) >= 0 (Cloth.cpp SolveFold).
+void SolveFold(uint4 fold)
+{
+    const uint p[4] = {fold.x, fold.y, fold.z, fold.w};
+    const float3 a = g_x[fold.x];
+    const float3 e1 = g_x[fold.y] - a;
+    const float3 e2 = g_x[fold.z] - a;
+    const float3 e3 = g_x[fold.w] - a;
+    const float volume = dot(cross(e1, e2), e3);
+    if (volume >= 0.0)
+    {
+        return;
+    }
+    float3 g[4];
+    g[3] = cross(e1, e2);
+    g[2] = cross(e3, e1);
+    g[1] = cross(e2, e3);
+    g[0] = -(g[1] + g[2] + g[3]);
+    float sum = 0.0;
+    for (uint k = 0; k < 4; ++k)
+    {
+        sum += g_w[p[k]] * dot(g[k], g[k]);
+    }
+    if (sum < 1.0e-20)
+    {
+        return;
+    }
+    const float dlambda = -volume / sum;
+    for (uint m = 0; m < 4; ++m)
+    {
+        g_x[p[m]] = g_x[p[m]] + g[m] * (g_w[p[m]] * dlambda);
+    }
 }
 
 float3 MovePoint(float3 p)
@@ -173,6 +208,15 @@ void CSCloth(uint t : SV_GroupIndex)
             for (uint j = ColourStart(at) + t; j < ColourStart(at + 1); j += CLOTH_THREADS)
             {
                 SolveLink(clothLinks[j], alphaBend, false);
+            }
+            GroupMemoryBarrierWithGroupSync();
+        }
+        for (uint f = 0; f < steps.y; ++f)
+        {
+            const uint at = 2 * (CLOTH_MAX_COLOURS + 1) + f;
+            for (uint j = ColourStart(at) + t; j < ColourStart(at + 1); j += CLOTH_THREADS)
+            {
+                SolveFold(clothLinks[j]);
             }
             GroupMemoryBarrierWithGroupSync();
         }

@@ -198,6 +198,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The traveller's arms 8 to 13 degrees out in the idle, walk and run, the hands no longer inside the thighs or folding the skirt (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py` The arms).
 - The traveller's sprint a light fast run in the style of the jog: Mixamo's Fast Run stood 8 degrees up toward the run (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py`).
 - The traveller's back leans into turns, forward when speeding up and back when braking, by atan(a / g) and a damped spring (2026-12-17, ARCHITECTURE Lean, `render/Lean.h`).
+- The skirt's creases kept on their side by a fold constraint on the signed volume of their four corners: no pleat turns inside out (2026-12-17, ARCHITECTURE The skirt as cloth, `render/Cloth.h` `ClothFold`).
 
 ## m1-models (done, 2026-11-17)
 
