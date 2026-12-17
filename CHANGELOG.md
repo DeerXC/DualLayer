@@ -196,6 +196,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The sun's light and shade softer on the legs under the tights (`[tights] toony`), the cut kept on the body, clothes and face: no line down each leg (2026-12-17, DESIGN 6.7, `shaders/character.hlsli` TightsToony).
 - The traveller's skirt as XPBD cloth in small steps, pushed by the thighs and the hands, solved on the GPU in one thread group (2026-12-17, ARCHITECTURE The skirt as cloth, `render/Cloth.h`, `shaders/cloth.hlsl`).
 - The traveller's arms 8 to 13 degrees out in the idle, walk and run, the hands no longer inside the thighs or folding the skirt (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py` The arms).
+- The traveller's sprint a light fast run in the style of the jog: Mixamo's Fast Run stood 8 degrees up toward the run (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py`).
 
 ## m1-models (done, 2026-11-17)
 
