@@ -1,10 +1,13 @@
 // Sound.cpp - the game's sound on XAudio2 (sound/Sound.h; docs/DESIGN.md 10.8).
 // The graph: every source voice sends to one of three submix voices (the buses), and the buses to the mastering voice.
 // A volume set on a bus scales all of its sounds; the master scales all. A source's own volume is its gain of the mix
-// (the crossfade for a loop, the distance for a point).
+// (the crossfade for a loop, the distance for a point). The master ends in XAudio2's limiter (FXMasteringLimiter): at
+// the default volumes three full-scale sources, one a bus, already sum to 0.8 * (0.6 + 0.8 + 0.9) = 1.84, and the
+// limiter holds such peaks under full scale instead of letting the device clip them.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <xapofx.h>
 #include <xaudio2.h>
 
 #include "sound/Sound.h"
@@ -80,6 +83,12 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
     if (FAILED(m_engine->CreateMasteringVoice(&m_master)))
     {
         error = "no sound device";
+        Stop();
+        return false;
+    }
+    if (!AddLimiter())
+    {
+        error = "the master's limiter could not be made";
         Stop();
         return false;
     }
@@ -281,6 +290,23 @@ Sound::Voice* Sound::Find(const std::string& name) const
         }
     }
     return nullptr;
+}
+
+bool Sound::AddLimiter()
+{
+    XAUDIO2_VOICE_DETAILS details{};
+    m_master->GetVoiceDetails(&details);
+    FXMASTERINGLIMITER_PARAMETERS limit{FXMASTERINGLIMITER_DEFAULT_RELEASE, FXMASTERINGLIMITER_DEFAULT_LOUDNESS};
+    IUnknown* limiter = nullptr;
+    if (FAILED(CreateFX(__uuidof(FXMasteringLimiter), &limiter, &limit, sizeof(limit))))
+    {
+        return false;
+    }
+    XAUDIO2_EFFECT_DESCRIPTOR effect{limiter, TRUE, details.InputChannels};
+    const XAUDIO2_EFFECT_CHAIN chain{1, &effect};
+    const bool ok = SUCCEEDED(m_master->SetEffectChain(&chain));
+    limiter->Release(); // the chain holds its own reference
+    return ok;
 }
 
 bool Sound::SubmitAndStart(Voice& voice)
