@@ -25,6 +25,8 @@ struct IXAudio2SourceVoice;
 namespace dl::sound
 {
 
+struct EngineWatch; // Sound.cpp: XAudio2's engine callback
+
 class Sound
 {
   public:
@@ -45,6 +47,10 @@ class Sound
     {
         return m_master != nullptr;
     }
+
+    /// Whether XAudio2 reported a critical error (the device removed, the audio service restarted): every voice is
+    /// silent from then on, and the game should Stop and Start again. Logged once, in the Update after it came.
+    bool Lost() const;
 
     /// The master's and the buses' volumes (the config's [sound], again after F5).
     void SetVolumes(const Volumes& volumes);
@@ -83,6 +89,8 @@ class Sound
     /// The voice's samples queued (once, or looping) and the voice started; false when XAudio2 refuses either.
     bool SubmitAndStart(Voice& voice);
 
+    std::unique_ptr<EngineWatch> m_watch; ///< told of a critical error on XAudio2's thread
+    bool m_lostLogged = false;
     bool m_comToUndo = false;
     IXAudio2* m_engine = nullptr;
     IXAudio2MasteringVoice* m_master = nullptr;
