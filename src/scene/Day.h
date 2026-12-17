@@ -1,8 +1,9 @@
 // Day.h - all the progress of a game in one place (docs/DESIGN.md 4 and 12.1): the flags of the threads and favours,
 // the known facts, whom Nagi talked with in which moment, the photos entered and where the things that move were
 // left. The props shown, the conditions of talk (scene/Talk.h), the list, help and the ending ask only a Day.
-// The moments stand still (3.12), so no time of day is kept: a Day is a set of facts that only grows (a thing moved
-// again replaces where it was).
+// The moments stand still (3.12), so no time of day is kept: a Day is a set of facts that only grows. A move keeps the
+// moment it was made in, as a change carries forward only (3.3): a thing stands where its latest move of that moment
+// or an earlier one left it, in the order noon, evening, night.
 // Saving: one slot, written on each return to the night as text of key = value lines that a person can open and read,
 // read back with the game's INI reader (core/Config.h). Each kind of record is one key holding a list split by spaces,
 // as the reader cannot list the keys of a section; a name is letters, digits and _ so that a list splits cleanly. A
@@ -176,23 +177,39 @@ class Day
         return m_entered.count(id) > 0;
     }
 
-    /// Leaves the thing `thing` at `place` (the cart on the quay, the bunting line tied to the pole), in place of
-    /// where it was. False for names that are not names.
-    bool Move(const std::string& thing, const std::string& place)
+    /// Leaves the thing `thing` at `place` in `moment` (the cart pushed onto the quay at noon, the bunting line tied to
+    /// the pole in the evening), in place of where it was left before in that moment. False for names that are not
+    /// names.
+    bool Move(const std::string& thing, Moment moment, const std::string& place)
     {
         if (!IsName(thing) || !IsName(place))
         {
             return false;
         }
-        m_moved[thing] = place;
+        m_moved[{thing, moment}] = place;
         return true;
     }
 
-    /// Where `thing` was left; "" when it was never moved (it stands where the map puts it).
-    std::string Where(const std::string& thing) const
+    /// Where `thing` stands in `moment`: where its latest move of that moment or an earlier one left it (DESIGN 3.3:
+    /// noon carries into the evening and the night, the evening into the night, the night into neither). "" when no
+    /// such move was made (it stands where the map puts it).
+    std::string Where(const std::string& thing, Moment moment) const
     {
-        const auto at = m_moved.find(thing);
-        return at == m_moved.end() ? std::string() : at->second;
+        std::string place;
+        // The order a change carries forward in; the order of Moment starts at the night, the base, instead.
+        for (Moment m : {Moment::Noon, Moment::Evening, Moment::Night})
+        {
+            const auto at = m_moved.find({thing, m});
+            if (at != m_moved.end())
+            {
+                place = at->second; // a later moment's move replaces an earlier one's
+            }
+            if (m == moment)
+            {
+                break; // the moments after the one asked about change nothing in it
+            }
+        }
+        return place;
     }
 
     const std::set<std::string>& Flags() const
@@ -224,7 +241,7 @@ class Day
         out << "moved =";
         for (const auto& m : m_moved)
         {
-            out << " " << m.first << ":" << m.second;
+            out << " " << m.first.first << ":" << MomentWord(m.first.second) << ":" << m.second; // cart:noon:quay
         }
         out << "\n";
         out << "end = 1\n"; // the last line: a save without it was cut short
@@ -232,8 +249,9 @@ class Day
     }
 
     /// This Day from the text of a save. On a fault (another version, a line that is not key = value, no end line, a
-    /// key unknown or written twice, a word that is not a name or not a pair): false, `error` says why, and this Day
-    /// is left as it was. A UTF-8 byte-order mark in front (a save edited in Notepad may get one) is skipped.
+    /// key unknown or written twice, a word that is not a name, or not a pair, or in moved not thing:moment:place):
+    /// false, `error` says why, and this Day is left as it was. A UTF-8 byte-order mark in front (a save edited in
+    /// Notepad may get one) is skipped.
     bool Load(const std::string& text, std::string& error)
     {
         // The mark is skipped here rather than in LoadFile, so a save's text is read alike however it came.
@@ -305,8 +323,10 @@ class Day
         }
         for (const std::string& w : Words(config.GetString("day", "moved", "")))
         {
-            const auto [thing, place] = Pair(w);
-            if (!read.Move(thing, place))
+            const auto [thing, rest] = Pair(w); // thing:moment:place
+            const auto [word, place] = Pair(rest);
+            Moment moment = Moment::Night;
+            if (!MomentOf(word, moment) || !read.Move(thing, moment, place))
             {
                 return Fail(error, "moved", w);
             }
@@ -385,7 +405,8 @@ class Day
         return out;
     }
 
-    /// "a:b" split at its one colon; a word with none gives ("", "") (not names, so refused).
+    /// "a:b" split at its first colon ("a:b:c" gives "a" and "b:c"); a word with none gives ("", "") (not names, so
+    /// refused).
     static std::pair<std::string, std::string> Pair(const std::string& word)
     {
         const std::size_t colon = word.find(':');
@@ -406,7 +427,7 @@ class Day
     std::set<std::string> m_facts;
     std::set<std::pair<std::string, Moment>> m_talked;
     std::set<std::string> m_entered;
-    std::map<std::string, std::string> m_moved;
+    std::map<std::pair<std::string, Moment>, std::string> m_moved; ///< (thing, moment of the move) to the place
 };
 
 } // namespace dl::day
