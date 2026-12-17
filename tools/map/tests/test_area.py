@@ -47,6 +47,7 @@ def small_town():
     floor = np.array([[[0, 0, 0], [4, 0, 0], [0, 0, 4]]], np.float32)
     t.add_triangles(np.concatenate([inside, outside]), np.array([dlt.ALL_STATES, dlt.ALL_STATES]), np.array([dlt.SOLID, dlt.SOLID]), np.array([stone, stone]))
     t.add_triangles(floor, np.array([dlt.INTACT]), np.array([dlt.TERRAIN]), np.array([ground]))
+    t.add_triangles(inside, np.array([dlt.NOON]), np.array([dlt.SOLID]), np.array([stone]))      # a mask that names no moment
     t.streets = [("the lane", 0, 2.0, np.array([[0, 0, 2], [3, 0, 2], [9, 0, 2]], np.float32))]
     t.spawn, t.yaw, t.pitch = (1.0, 0.0, 1.0), 0.6, 0.3
     return t
@@ -74,7 +75,7 @@ class AreaTest(unittest.TestCase):
             np.testing.assert_allclose(acc["max"], p.max(axis=0))
 
     def test_only_the_area_by_kind_and_moment(self):
-        self.assertEqual(self.summary, {"solid_AB": 1, "terrain_A": 1, "way_the lane": 2})
+        self.assertEqual(self.summary, {"solid_AB": 1, "solid_m4": 1, "terrain_A": 1, "way_the lane": 2})
 
     def test_axes_mirror_z(self):
         p = positions(self.doc, self.bin, "solid_AB")

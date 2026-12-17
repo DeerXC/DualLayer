@@ -1,7 +1,8 @@
 """The blockout of an area of the town as a glTF 2.0 binary (.glb), for modelling the hand-made town over it in Blender (docs/ARCHITECTURE.md, Hand-made art).
 
 What it holds, from the town that `dlmap build` writes (a dlt.TownFile, so what is exported is what the game loads):
-    the triangles whose middle lies in the area, one mesh for each kind and moment ("solid_AB", "terrain_AB", "overlay_A", ...), coloured by their material in A;
+    the triangles whose middle lies in the area, one mesh for each kind and mask of prop states ("solid_AB", "terrain_AB", "overlay_A", "solid_m4"
+        for noon alone, ...), coloured by their material in A;
     the ground and the rock faces that the art draws (spec.ART ground), colliders, as meshes of their own: the gentle ground ("ground_AB"), the ground it
         draws as rock (island/ground.py drawn_as_rock, of material "ground rock": "steep_AB") and the rock faces ("rock_AB");
     the ways that pass through it as flat ribbons 3 cm over their line ("way_<name>"), the ground a body walks on;
@@ -23,6 +24,12 @@ KIND_NAMES = {SOLID: "solid", TERRAIN: "terrain", OVERLAY: "overlay", WATER: "wa
 MOMENT_NAMES = {INTACT: "A", STORM: "B", ALL_STATES: "AB"}   # the prop states of a triangle, by the name of its moments
 EYE = 1.6                 # UNITS: metres: the eye over the feet at the spawn
 WAY_LIFT = 0.03           # UNITS: metres: a ribbon of a way over its line, so that it shows over the ground
+
+
+def moment_name(mask):
+    """The name of a mask of prop states in a mesh's name: A, B or AB for the three that name moments, "m" and the mask for any other (every mask of 1 to
+    15 gets a mesh, so no triangle is left out of the area)."""
+    return MOMENT_NAMES.get(mask, "m%d" % mask)
 
 
 def to_gltf(v):
@@ -132,17 +139,17 @@ def export(town, x0, y0, x1, y1):
     rock = np.array([n.startswith("rock ") for n in names])[heads[:, 2]]
     steep = np.array([n == "ground rock" for n in names])[heads[:, 2]]     # the ground the art draws as rock (town make_town)
     for own, oname in ((ground & ~steep, "ground"), (steep, "steep"), (rock, "rock")):   # what the art draws (spec.ART ground): meshes of their own
-        for moment, mname in MOMENT_NAMES.items():
+        for moment in range(1, ALL_STATES + 1):
             pick = inside & own & (heads[:, 1] == COLLIDER) & (heads[:, 0] == moment)
             if pick.any():
-                name = "%s_%s" % (oname, mname)
+                name = "%s_%s" % (oname, moment_name(moment))
                 glb.add_mesh(name, to_gltf(tris[pick]), colour_a[heads[pick, 2]])
                 summary[name] = int(pick.sum())
     for kind, kname in KIND_NAMES.items():
-        for moment, mname in MOMENT_NAMES.items():
+        for moment in range(1, ALL_STATES + 1):
             pick = inside & (heads[:, 1] == kind) & (heads[:, 0] == moment) & ~((kind == COLLIDER) & (ground | steep | rock))
             if pick.any():
-                name = "%s_%s" % (kname, mname)
+                name = "%s_%s" % (kname, moment_name(moment))
                 glb.add_mesh(name, to_gltf(tris[pick]), colour_a[heads[pick, 2]])
                 summary[name] = int(pick.sum())
     way_colour = linear((0.95, 0.85, 0.30))
