@@ -393,6 +393,18 @@ void TestPortraits(const dl::talk::Talks& talks)
         png << "png";
     }
     CHECK(p.Load(table.c_str(), talks, error) && p.Find("suzu", Face::Sorrow)->file == "suzu_sorrow.png");
+    // a file named in UTF-8 outside the ANSI code page (a kanji, written as its bytes) is found as it is
+    const std::string kanji = "suzu_\xE9\x88\xB4.png";
+    {
+        std::ofstream out(table, std::ios::binary);
+        out << withFile(kanji);
+    }
+    {
+        const std::filesystem::path name(std::u8string(kanji.begin(), kanji.end()));
+        std::ofstream png(std::filesystem::path(folder) / "portraits" / name, std::ios::binary);
+        png << "png";
+    }
+    CHECK(p.Load(table.c_str(), talks, error) && p.Find("suzu", Face::Sorrow)->file == kanji);
     std::filesystem::remove_all(folder);
     // the real list: the six named people, four faces each; the crowd none
     const bool loaded = p.Load("data/portraits.tsv", talks, error);
