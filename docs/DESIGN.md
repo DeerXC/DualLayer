@@ -1232,22 +1232,16 @@ The map, the ground and the buildings:
 
 A number is kept when its title still describes the new content.
 A title that names the old design (the lantern, twelve years, preparing the future, the harbour slice, Q1 to Q4, the lantern compass) is retired, and its heading is gone.
-Code that quotes a retired number is removed or rewritten with the old design (12.1); this table goes when that work ends.
+The retired numbers are 3.2, 3.8, 3.9, 3.10, 6.8, 8.1 to 8.5, 10.3 and 13; none is used again.
+No code quotes them; older entries of the changelog do, and this table reads those entries.
 
 | Number | Was | Replaced by |
 |---|---|---|
-| 3.2 | the lantern | 3.1 the camera (the device of the switch); 3.7 the torch (the light of the night) |
-| 3.8 | the lens (unused already) | nothing |
-| 3.9 | what twelve years do | 3.14 the rules of the day |
 | 3.10 | preparing the future | 3.6 objects (place facts); 8.6 small favours |
-| 6.8 | the first art pass (unused already) | nothing |
 | 8.1 | the harbour slice | 8.8 the aerial (the teaching thread); the chapter menu of 4 |
 | 8.2 | Q1, why the Alba sank | 8.8 the aerial (the boats) |
 | 8.3 | Q2, why nobody could get up | 8.10 the stair |
-| 8.4 | Q3, why the bell was silent | 8.8 the aerial (the warning that did not get through) |
 | 8.5 | Q4, why the lighthouse was dark | 8.11 the family |
-| 10.3 | the lantern compass | 10.9 help when stuck |
-| 13 | removed long ago | nothing |
 
 New numbers: 1.2 to 1.6, 3.12 to 3.15, 6.13, 7.14, 8.8 to 8.11, 10.9, 12.1, 12.2.
 Numbers kept whose content changed much, so that comments quoting them describe the old content until production changes them: 3.1, 5.2, 6.11, 7.3, 7.12, 9, 10.6 and chapter 8.
