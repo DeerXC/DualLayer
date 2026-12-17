@@ -197,8 +197,9 @@ The light is not in the palette: it is the sets of light of the config (above). 
 `[render] msaa` (4; 1 off), `Models::SetSamples`, `Models::MakePicture`; DESIGN 12.1.
 The frame's picture and the ripple's two are drawn with 4 samples a pixel, colour and depth, so outlines, hair and fine patterns do not shimmer.
 The count is lowered to what the device can do for both formats (`CheckMultisampleQualityLevels`).
-Whatever reads a picture reads it at one sample: before the water `CopyForReflection` resolves the colour (`ResolveSubresource`, the mean) and draws the depth's nearest sample with `PSNearestDepth` (`shaders/post.hlsl`), because a mean of a wall and the sky behind it is a depth where nothing stands.
+Whatever reads a picture reads it at one sample: before the water `CopyForReflection` resolves the colour (`ResolveColour`) and draws the depth's nearest sample with `PSNearestDepth` (`shaders/post.hlsl`), because a mean of a wall and the sky behind it is a depth where nothing stands.
 After the scene each picture's colour is resolved for the ripple's composite, the bloom and the grade.
+The colour's resolve is a full-screen pass (`PSResolveColour`) that weights each sample by 1 / (1 + its luminance after the exposure) before the mean (Karis 2014): the hardware's plain mean lets a bright lamp or sky carry the pixel against a dark roof, and the edge stays hard after the grade.
 MSAA shades a pixel once and only gives the edges of triangles more samples, so a cut inside a pixel shader (the toon steps of the sun, the cloud's silhouette, lit side and rim, the overcast's steps, the end of a foam line or of the rain's sheen) is drawn one pixel wide by `AAStep` (`shaders/lighting.hlsli`): a smoothstep over the change of its input over one pixel (`fwidth`), taken where the neighbouring pixels run the same code (after the cloud march, not inside it).
 Cut-out materials (`PSTextured`, alpha mode cutout) draw their edge by alpha-to-coverage (`Models::CoverageBlend`): the alpha, sharpened to one pixel round the cutoff (`CoverageOf`), is the share of the samples covered; the picture's alpha keeps the moment.
 A skinned MToon material still clips.

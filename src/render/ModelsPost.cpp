@@ -43,6 +43,19 @@ bool Models::CreatePostResources()
         return false;
     }
     SetDebugName(m_bloomBuffer.Get(), "Models.Post.Bloom.CB");
+    // the exposure of the resolve (ResolveColour): written with UpdateSubresource, a constant buffer of the default usage
+    D3D11_BUFFER_DESC resolve{};
+    resolve.Usage = D3D11_USAGE_DEFAULT;
+    resolve.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+    resolve.ByteWidth = sizeof(XMFLOAT4);
+    const HRESULT resolveHr = m_device->CreateBuffer(&resolve, nullptr, &m_resolveBuffer);
+    if (FAILED(resolveHr))
+    {
+        DL_LOG_ERROR("Models", "creating the constant buffer of the resolve failed (0x%08X)",
+                     static_cast<unsigned>(resolveHr));
+        return false;
+    }
+    SetDebugName(m_resolveBuffer.Get(), "Models.Post.Resolve.CB");
     return true;
 }
 

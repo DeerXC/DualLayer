@@ -131,6 +131,7 @@ void Models::Shutdown()
     // The copies for the reflections are made again only when the picture changes size: kept over a recovery, the
     // water would copy the new device's picture into the old device's textures.
     m_reflectColour.Reset();
+    m_reflectColourTarget.Reset();
     m_reflectColourView.Reset();
     m_reflectDepth.Reset();
     m_reflectDepthView.Reset();
@@ -151,6 +152,8 @@ void Models::Shutdown()
     m_lampBuffer.Reset();
     m_reflectDepthTarget.Reset();
     m_nearestDepthShader.Reset();
+    m_resolveColourShader.Reset();
+    m_resolveBuffer.Reset();
     m_samples = 1;
     m_rainBlend.Reset();
     m_rainDropBuffer.Reset();
@@ -486,7 +489,7 @@ HRESULT Models::MakePicture(UINT width, UINT height, LayerTarget& out) const
     desc.Format = kPictureFormat;
     desc.SampleDesc.Count = m_samples;
     desc.Usage = D3D11_USAGE_DEFAULT;
-    desc.BindFlags = D3D11_BIND_RENDER_TARGET | (m_samples == 1 ? D3D11_BIND_SHADER_RESOURCE : 0u);
+    desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE; // at 1 sample read as it is, at more by the resolve
     HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &out.color);
     if (SUCCEEDED(hr))
     {
@@ -500,10 +503,17 @@ HRESULT Models::MakePicture(UINT width, UINT height, LayerTarget& out) const
         }
         else
         {
+            hr = m_device->CreateShaderResourceView(out.color.Get(), nullptr, &out.samplesView);
             D3D11_TEXTURE2D_DESC one = desc;
             one.SampleDesc.Count = 1;
-            one.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-            hr = m_device->CreateTexture2D(&one, nullptr, &out.resolved);
+            if (SUCCEEDED(hr))
+            {
+                hr = m_device->CreateTexture2D(&one, nullptr, &out.resolved);
+            }
+            if (SUCCEEDED(hr))
+            {
+                hr = m_device->CreateRenderTargetView(out.resolved.Get(), nullptr, &out.resolvedView);
+            }
         }
     }
     if (SUCCEEDED(hr))
@@ -535,12 +545,26 @@ HRESULT Models::MakePicture(UINT width, UINT height, LayerTarget& out) const
     return hr;
 }
 
-void Models::ResolveColour(ID3D11DeviceContext* context, const LayerTarget& target)
+// Why a pass of its own: the hardware's ResolveSubresource takes the plain mean of the samples, and a bright lamp or sky
+// against a dark roof keeps a hard edge after the grade; the shader weights each sample by 1 / (1 + its luminance after
+// the exposure) first (Karis 2014). The picture is unbound as the target before its samples are read.
+void Models::ResolveColour(ID3D11DeviceContext* context, const LayerTarget& target, ID3D11RenderTargetView* into)
 {
-    if (m_samples > 1)
+    if (m_samples == 1)
     {
-        context->ResolveSubresource(target.resolved.Get(), 0, target.color.Get(), 0, kPictureFormat);
+        return;
     }
+    const XMFLOAT4 exposure(m_lighting.exposure, 0.0f, 0.0f, 0.0f);
+    context->UpdateSubresource(m_resolveBuffer.Get(), 0, nullptr, &exposure, 0, 0);
+    context->OMSetRenderTargets(1, &into, nullptr);
+    context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
+    ID3D11Buffer* constants = m_resolveBuffer.Get();
+    context->PSSetConstantBuffers(8, 1, &constants);
+    ID3D11ShaderResourceView* samples = target.samplesView.Get();
+    context->PSSetShaderResources(3, 1, &samples);
+    DrawFullScreen(context, m_resolveColourShader.Get());
+    ID3D11ShaderResourceView* none[1] = {};
+    context->PSSetShaderResources(3, 1, none); // the picture is drawn into again (the water, the next frame)
 }
 
 // The samples are asked of the device for both formats of a picture. The count starts at the highest power of two at or
@@ -748,7 +772,7 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
         DrawObjects(context, view, projection, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer(),
                     m_picture);
     }
-    ResolveColour(context, m_picture); // the bloom and the grade read the picture at one sample
+    ResolveColour(context, m_picture, m_picture.resolvedView.Get()); // the bloom and the grade read the picture at one sample
     const bool bloom = DrawBloom(context);                 // ModelsPost.cpp
     DrawGrade(context, screenView.Get(), viewport, bloom); // ModelsPost.cpp
 }

@@ -163,7 +163,7 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
         context->OMSetRenderTargets(1, &renderView, target.depthView.Get());
         BindScenePipeline(context);
         DrawObjects(context, view, projection, eye, layers[i], target);
-        ResolveColour(context, target); // pass 3 reads it at one sample
+        ResolveColour(context, target, target.resolvedView.Get()); // pass 3 reads it at one sample
     }
 
     // ---- pass 3: back to the picture of the frame (Draw grades it), one triangle that covers it, the circle decides

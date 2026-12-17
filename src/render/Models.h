@@ -341,7 +341,9 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11Texture2D> depth;
         Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthView;
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> depthShaderView; ///< the depth with its samples (ResolveDepth)
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> samplesView;     ///< `color` with its samples (ResolveColour); none at 1
         Microsoft::WRL::ComPtr<ID3D11Texture2D> resolved;                 ///< `color` itself when m_samples is 1
+        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> resolvedView;      ///< `resolved` drawn into by ResolveColour; none at 1
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderView;      ///< of `resolved`: the bloom, the grade, the ripple
     };
 
@@ -359,8 +361,10 @@ class Models
                               Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& shaderView) const;
     /// A picture of this size with m_samples samples a pixel (LayerTarget); the HRESULT of the first call that fails.
     HRESULT MakePicture(UINT width, UINT height, LayerTarget& out) const;
-    /// The colour of `target` resolved into its `resolved` (the average of each pixel's samples; nothing at 1 sample).
-    void ResolveColour(ID3D11DeviceContext* context, const LayerTarget& target);
+    /// The colour of `target` resolved into `into` (a texture of one sample the size of the picture): each pixel's samples
+    /// averaged with the weights of a tone-mapped resolve (shaders/post.hlsl PSResolveColour); nothing at 1 sample. It
+    /// leaves `into` bound as the render target.
+    void ResolveColour(ID3D11DeviceContext* context, const LayerTarget& target, ID3D11RenderTargetView* into);
     /// One triangle over the bound target, drawn with `pixelShader` (the sky, the ripple, the bloom
     /// and the grade). The caller sets the targets, the viewport, the blend and what the shader reads.
     /// depthState: nullptr draws with no depth test (most passes); the sky and the ripple's mask pass their own.
@@ -602,11 +606,14 @@ class Models
     UINT m_samples = 1;
     // ---- the copies of the picture and its depth, one sample a pixel (CopyForReflection): the water, the halos
     Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectColour;
+    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_reflectColourTarget; // written by ResolveColour at more than 1 sample
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectColourView;
     Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectDepth; // R32_FLOAT: written by ResolveDepth, or a copy at 1 sample
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_reflectDepthTarget;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectDepthView;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_nearestDepthShader; // post.hlsl PSNearestDepth
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_resolveColourShader; // post.hlsl PSResolveColour
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_resolveBuffer;            // post.hlsl cbuffer Resolve (b8): the exposure
     bool m_reflectWarned = false; // the log says once that the copies cannot be made
     // ---- the rain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rainDropVertexShader;
