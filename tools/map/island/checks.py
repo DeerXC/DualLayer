@@ -8,17 +8,45 @@ import numpy as np
 
 from shapely.geometry import LineString
 
+import dlt
+
 from . import finds, lots, net, sight, spec, terrain as T, ways as Wy, world
 from .parts import houses
 
 KNOWN_OPEN = {'every dead end gives something': ('cliffstair_w, upperarch_n', "cliffstair_w ends at the foot of the cliff and upperarch_n at a closed way (ways.py): what they give comes with Part B"),
-              'two ways from the quay to the lighthouse share no stretch': ('1 routes, shortest 114 m', 'the second route ran over closed ways (ways.py): it comes back with Part B')}
+              'two ways from the quay to the lighthouse share no stretch': ('1 routes, shortest 114 m', 'the second route ran over closed ways (ways.py): it comes back with Part B'),
+              'the aerial thread (8.8) has two or more clues in more than one district': ('0 clues', 'its clues are made with the thread (DESIGN 8.8)'),
+              'the sea watch thread (8.9) has two or more clues in more than one district': ('0 clues', 'its clues are made with the thread (DESIGN 8.9)'),
+              'the stair thread (8.10) has two or more clues in more than one district': ('3 clues in market', 'every clue of DESIGN 8.10 stands round the stall stair, in the market: a clue in a second district is the author\'s call')}
+MOMENTS = (('at noon', dlt.NOON), ('in the evening', dlt.EVENING), ('in the night', dlt.STORM))     # the three moments that are played (DESIGN 3.12), as prop states
+EXCEPTED = {dlt.STORM: ('stallstair',)}       # the stall stair, down in the night until the stair thread is done (DESIGN 7.3): no place is reached only by it
 
 
 def known_open(known, name, detail):
     """True when a failed check fails exactly as the table `known` (a KNOWN_OPEN) expects: a new dead end, a changed route or a farther floor is a
     failure again. The plan's checks use it too."""
     return name in known and known[name][0] == detail
+
+
+def reach_by_moment(t):
+    """(name, ok, detail) for each moment that is played: every way is reached from the quay over the ways open in it, the ways EXCEPTED in it aside (DESIGN 7.10)."""
+    res = []
+    for name, state in MOMENTS:
+        cut = [w for w in net.unreached(t, state) if w not in EXCEPTED.get(state, ())]
+        res.append((f'every way is reached from the quay {name}', not cut, ', '.join(cut)))
+    return res
+
+
+def clues_by_thread(clues):
+    """(name, ok, detail) for each thread of DESIGN 8.8 to 8.11: it has two or more clues, in more than one district (7.10). `clues`: (id, thread, district) rows
+    (finds.clues)."""
+    res = []
+    for thread, section in finds.THREADS.items():
+        where = [d for _, th, d in clues if th == thread]
+        ds = sorted(set(where))
+        res.append((f'the {thread} thread ({section}) has two or more clues in more than one district', len(where) >= 2 and len(ds) >= 2,
+                    f'{len(where)} clues' + (' in ' + ', '.join(ds) if ds else '')))
+    return res
 
 
 def join_pairs(t, J):
@@ -40,7 +68,7 @@ def run(t, blds, art=None):
 
     def add(name, ok, detail=''):
         res.append((name, bool(ok), detail))
-    add('every way is reached from the quay', not r['unreached_ways'], ', '.join(r['unreached_ways']))
+    res += reach_by_moment(t)
     add('every join is declared, close in plan and within a step in height', not r['issues'], '; '.join(r['issues']))
     over = [w['id'] for w in t['ways'] if math.degrees(math.atan(w['maxgrade'])) > spec.GRADE_DEG[w['kind']] + 0.5]
     add('every way is within its grade', not over, ', '.join(over))
@@ -119,6 +147,7 @@ def run(t, blds, art=None):
     add('no house stands on a way', not on_way, ', '.join(on_way))
     gaps = [abs(a['z'][i] - b['z'][j]) for a, b, i, j in join_pairs(t, r['joins'])]
     add('the largest gap in height at a join', max(gaps, default=0) <= spec.JOIN_STEP_M, f'{max(gaps, default=0):.2f} m over {len(gaps)} joins')
+    res += clues_by_thread(finds.clues(t['finds']))
     add('every dead end gives something', all(w in spec.REWARD for _, w in r['dead']), ', '.join(sorted({w for _, w in r['dead'] if w not in spec.REWARD})))
     add('two ways from the quay to the lighthouse share no stretch', r['routes_to_light'] >= 2, f"{r['routes_to_light']} routes, shortest {r['walk_light']:.0f} m")
     first = s['first']

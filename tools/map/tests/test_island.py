@@ -155,6 +155,30 @@ class IslandTest(unittest.TestCase):
         self.assertGreaterEqual(sum(1 for f in fs if f.read), 7)
         self.assertGreaterEqual(len(fs), 70)
 
+    def closing(self, wid, state):
+        """The island with way `wid` not walked in prop state `state` (open in the other three)."""
+        return dict(self.t, ways=[dict(w, states=dlt.ALL_STATES & ~state) if w["id"] == wid else w for w in self.t["ways"]])
+
+    def test_every_way_is_reached_in_each_moment(self):
+        """The reach of DESIGN 7.10 is walked again in each moment over the ways open in it: the stall stair down in the night cuts nothing off (the long way
+        round exists), the heap of the quay closed in the night cuts the west quay off, and the stall stair is excepted only in the night."""
+        def failed(t):
+            return [(n, d) for n, ok, d in checks.reach_by_moment(t) if not ok]
+        self.assertEqual(failed(self.t), [])
+        self.assertEqual(failed(self.closing("stallstair", dlt.STORM)), [])
+        self.assertEqual(failed(self.closing("heap", dlt.STORM)), [("every way is reached from the quay in the night", "heap, quay_w")])
+        self.assertEqual(failed(self.closing("stallstair", dlt.NOON)), [("every way is reached from the quay at noon", "stallstair")])
+
+    def test_every_thread_has_clues_in_two_districts(self):
+        """Every clue has its two tags, a thread of DESIGN 8.8 to 8.11 and a district; a thread whose clues all stand in one district fails (7.10)."""
+        tags = finds.clues(finds.all_finds())
+        self.assertTrue(tags)
+        self.assertTrue(all(th in finds.THREADS and d for _, th, d in tags))
+        result = {n: (ok, d) for n, ok, d in checks.clues_by_thread([("a", "aerial", "harbour"), ("b", "aerial", "harbour"), ("c", "family", "harbour"), ("d", "family", "summit")])}
+        self.assertEqual(result["the aerial thread (8.8) has two or more clues in more than one district"], (False, "2 clues in harbour"))
+        self.assertEqual(result["the family thread (8.11) has two or more clues in more than one district"], (True, "2 clues in harbour, summit"))
+        self.assertEqual(result["the sea watch thread (8.9) has two or more clues in more than one district"], (False, "0 clues"))
+
     def test_the_second_street_is_built(self):
         """The floors that the plan names are in the world: the crate ladder, the gangway to the mole, the orchard."""
         sh = world.shared(self.t, self.blds)

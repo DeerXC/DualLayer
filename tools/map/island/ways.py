@@ -8,6 +8,7 @@ A way is a dict: id, kind, width, its line (points of the plan), its name in the
     landing   a stair's level part (from s to s along it): its climb is spread over the rest
     closed    a way that the island does not walk: a house or a net stands across it (edges.BLOCK); its ground is cut as a way's and it is no way of the
               net, of the town file's streets or of the map
+    states    the prop states the way is open in (a mask of tools/map/dlt.py, `states(w)`): all four when it names none
 The order of WAYS is the order of carving: a way is pinned only on ways before it.
 
 The town of the plan (after real harbour towns, stylised: DESIGN 6.9): the harbour front of Corricella with the sea stair as its axis; the borgo above the market, its lane behind the
@@ -16,6 +17,8 @@ lane; the church headland of Terra Murata reached by the mule road; the summit a
 """
 import numpy as np
 from shapely.geometry import LineString, Point, box
+
+import dlt
 
 from . import terrain as T, spec
 from .spec import QUAY_Z, SQUARE_Z, CHURCH_Z, SHEDROOF_Z
@@ -61,6 +64,11 @@ def W(id_, kind, w, pts, zs=None, ze=None, name='', **kw):
     d = dict(id=id_, kind=kind, w=w, pts=np.array(pts, float), zs=zs, ze=ze, name=name)
     d.update(kw)
     return d
+
+
+def states(w):
+    """The prop states way `w` is open in, as a mask of tools/map/dlt.py: its `states`, all four when it names none."""
+    return w.get('states', dlt.ALL_STATES)
 
 
 def quay_line(x0, x1, step):
