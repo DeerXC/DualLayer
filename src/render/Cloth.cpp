@@ -134,8 +134,14 @@ void SolveLink(std::vector<float>& x, const std::vector<float>& w, const ClothLi
     }
     const float dlambda = -c / (wa + wb + alphaTilde);
     const V3 n = d * (1.0f / length);
-    Put(x, link.a, a + n * (wa * dlambda));
-    Put(x, link.b, b - n * (wb * dlambda));
+    if (wa > 0.0f) // a pinned end is never written (the GPU's attachments share their anchors)
+    {
+        Put(x, link.a, a + n * (wa * dlambda));
+    }
+    if (wb > 0.0f)
+    {
+        Put(x, link.b, b - n * (wb * dlambda));
+    }
 }
 
 V3 Unit(V3 a)

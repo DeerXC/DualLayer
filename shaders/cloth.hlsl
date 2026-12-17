@@ -75,8 +75,16 @@ void SolveLink(uint4 link, float alphaTilde, bool atMost)
     }
     const float dlambda = -c / (wa + wb + alphaTilde);
     const float3 n = d * (1.0 / len);
-    g_x[link.x] = a + n * (wa * dlambda);
-    g_x[link.y] = b - n * (wb * dlambda);
+    // a pinned end (inverse mass 0) is never written: the attachments run without colours, many of them on one
+    // anchor at once, which is safe only because nothing writes an anchor
+    if (wa > 0.0)
+    {
+        g_x[link.x] = a + n * (wa * dlambda);
+    }
+    if (wb > 0.0)
+    {
+        g_x[link.y] = b - n * (wb * dlambda);
+    }
 }
 
 /// One XPBD fold, ((b - a) x (c - a)) . (d - a) >= 0 (Cloth.cpp SolveFold).
@@ -238,6 +246,8 @@ void CSCloth(uint t : SV_GroupIndex)
             }
             GroupMemoryBarrierWithGroupSync();
         }
+        // the attachments, all at once: each moves only its own particle (one attachment each); the anchors are
+        // pinned and only read
         for (uint j = kinds.z + t; j < kinds.z + kinds.w; j += CLOTH_THREADS)
         {
             SolveLink(clothLinks[j], 0.0, true);
