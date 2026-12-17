@@ -9,22 +9,26 @@
 //          --layer A|B   start in that moment, for a developer view (the town starts in A)
 //          --light noon|evening|night|clear   every picture is drawn in that set of light (render/LightingSet.h,
 //                        [light.NAME] of the config), whatever the moment; a developer view of the four lightings
+//          --size WxH    the window's client size in place of [window] width and height (tools/perf.ps1 measures at
+//                        the size of the budget, docs/DESIGN.md 11)
 //          --shot FILE [N]   time runs in fixed steps of 1/60 s; frame N (default 120) is written to FILE (PNG) and
 //                        the game closes: two shots before and after a change of the renderer are compared by
 //                        tools/same.py frame
-//          --shots LIST  many shots in one run: LIST is a text file of lines `FILE A|B|S N [X Y Z YAW [PITCH]]`
-//                        (FILE without spaces; S as for --perf; the numbers of --start, without them the town's start;
-//                        # starts a note). The town is read once; each shot is drawn by GPU objects made for it alone,
-//                        so its picture is that of --shot. With either option the window is never shown: the shots of
-//                        tools/shots.py and tools/same.py do not take the screen or the focus while the author works
+//          --shots LIST  many shots in one run: LIST is a text file of lines `FILE MOMENT N [X Y Z YAW [PITCH]]`
+//                        (FILE without spaces; MOMENT as for --perf; the numbers of --start, without them the town's
+//                        start; # starts a note). The town is read once; each shot is drawn by GPU objects made for it
+//                        alone, so its picture is that of --shot. With either option the window is never shown: the
+//                        shots of tools/shots.py and tools/same.py do not take the screen or the focus while the author
+//                        works
 //          --perf LIST OUT   the cost of views in one hidden run (tools/perf.ps1): LIST is a text file of lines
-//                        `NAME A|B|S SECONDS [X Y Z YAW [PITCH]]` (S: in A with the switch to B held part open, both
-//                        moments drawn as in every switch: TownSession::HoldSwitch); each view runs on GPU objects of
-//                        its own for SECONDS of the clock (time runs as in a normal run, each frame waits for the
-//                        panel as a shown window does: TownSession::SetMeasure), then one line is added to OUT: NAME,
-//                        the moment, the GPU memory and the private memory of the process (MB) and the title bar,
-//                        which holds the GPU time per pass, the draws and the triangles. The window is never shown, as
-//                        with --shots
+//                        `NAME MOMENT SECONDS [X Y Z YAW [PITCH]]`, MOMENT A, B, S (in A with the switch to B held part
+//                        open, both moments drawn as in every switch: TownSession::HoldSwitch) or the name of a
+//                        lighting (the view as --light NAME draws it: in B for the storm night, else in A); each view
+//                        runs on GPU objects of its own for SECONDS of the clock (time runs as in a normal run, each
+//                        frame waits for the panel as a shown window does: TownSession::SetMeasure), then one line is
+//                        added to OUT: NAME, MOMENT, the GPU memory and the private memory of the process (MB) and the
+//                        title bar, which holds the GPU time per pass, the draws and the triangles. The window is never
+//                        shown, as with --shots
 //          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it)
 //          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.ps1 presses it)
 //          --play SCRIPT OUT   a played run (app/Script.h): the window is never shown, time runs in fixed steps of
@@ -68,6 +72,7 @@
 #include "render/PhotoTargets.h"
 #include "sound/Sound.h"
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -101,6 +106,29 @@ int ParseAdapterArg(int argc, char** argv)
     return -2;
 }
 
+/// The W and H of `--size WxH` into `width` and `height`, which keep their values when the option is missing or
+/// malformed (the log says so).
+void ParseSizeArg(int argc, char** argv, int& width, int& height)
+{
+    for (int i = 1; i + 1 < argc; ++i)
+    {
+        if (std::strcmp(argv[i], "--size") == 0)
+        {
+            int w = 0;
+            int h = 0;
+            if (sscanf_s(argv[i + 1], "%dx%d", &w, &h) == 2 && w > 0 && h > 0)
+            {
+                width = w;
+                height = h;
+            }
+            else
+            {
+                DL_LOG_ERROR("Main", "--size %s: not WxH; the window keeps %d x %d", argv[i + 1], width, height);
+            }
+        }
+    }
+}
+
 /// One picture of a shot run (--shot, --shots) or one view of a cost run (--perf): where it goes (the view's name for
 /// --perf), after how many frames or seconds, and from where.
 struct Shot
@@ -108,14 +136,17 @@ struct Shot
     std::string path;
     int frames = 120;
     double seconds = 0.0;   ///< --perf: how long the view runs before it is measured; 0 for a picture
+    std::string moment;     ///< the MOMENT of the list's line (A, B, S or a lighting's name), as --perf OUT names it
     int layer = -1;         ///< 0 A, 1 B; -1: as --layer or the town says
+    int light = -1;         ///< the set of light of every picture (kLightNoon ..), as --light; -1: as --light says
     bool switching = false; ///< the moment S: the switch from A held part open (layer is A)
     int startCount = 0;     ///< how many numbers of `start` were given: 0 (the start of --start or the town), 4 or 5
     float start[5] = {};    ///< feet x y z (metres), yaw, pitch (radians), as --start
 };
 
-/// The lines of a --shots or --perf LIST: `FILE A|B|S N [X Y Z YAW [PITCH]]` (S: the switch held part open), N the
-/// frames of a shot or the seconds of a measure. A line that cannot be read is said in the log and left out.
+/// The lines of a --shots or --perf LIST: `FILE MOMENT N [X Y Z YAW [PITCH]]`, MOMENT A, B, S (the switch held part
+/// open) or the name of a lighting, N the frames of a shot or the seconds of a measure. A line that cannot be read is
+/// said in the log and left out.
 void ReadRunList(const char* path, const char* option, bool measure, std::vector<Shot>& shots)
 {
     std::ifstream list(path);
@@ -128,19 +159,23 @@ void ReadRunList(const char* path, const char* option, bool measure, std::vector
     {
         std::istringstream words(line);
         Shot shot;
-        std::string layer;
         double count = 0.0;
         if (!(words >> shot.path) || shot.path[0] == '#')
         {
             continue; // an empty line, or a note
         }
-        if (!(words >> layer >> count) || (layer != "A" && layer != "B" && layer != "S"))
+        const bool read = static_cast<bool>(words >> shot.moment >> count);
+        shot.light = dl::LightingByName(shot.moment);
+        if (!read || (shot.moment != "A" && shot.moment != "B" && shot.moment != "S" && shot.light < 0))
         {
-            DL_LOG_ERROR("Main", "%s: not NAME A|B|S N [X Y Z YAW [PITCH]]: %s", option, line.c_str());
+            DL_LOG_ERROR("Main", "%s: not NAME A|B|S|noon|evening|night|clear N [X Y Z YAW [PITCH]]: %s", option,
+                         line.c_str());
             continue;
         }
-        shot.layer = layer == "B" ? 1 : 0;
-        shot.switching = layer == "S";
+        // a lighting is drawn in the layer whose light it is, the storm night in B; noon and the clear night in A,
+        // the town before the storm (the props follow the layer: scene::StateOfLayer)
+        shot.layer = shot.moment == "B" || shot.light == dl::LightingOfLayer(1) ? 1 : 0;
+        shot.switching = shot.moment == "S";
         if (measure)
         {
             shot.seconds = count;
@@ -278,8 +313,7 @@ void WriteMeasure(const char* outPath, const Shot& shot, dl::Window& window)
     WideCharToMultiByte(CP_UTF8, 0, title, -1, titleUtf8, static_cast<int>(sizeof(titleUtf8)), nullptr, nullptr);
 
     std::ofstream out(outPath, std::ios::app);
-    const char moment = shot.switching ? 'S' : shot.layer == 0 ? 'A' : 'B';
-    out << shot.path << ' ' << moment << ' ' << gpuMb << ' ' << privateMb << ' ' << titleUtf8
+    out << shot.path << ' ' << shot.moment << ' ' << gpuMb << ' ' << privateMb << ' ' << titleUtf8
         << '\n';
     if (!out)
     {
@@ -362,6 +396,10 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
                 DL_LOG_ERROR("Main", "--light %s: not noon, evening, night or clear; each moment keeps its own", argv[i]);
             }
         }
+    }
+    if (shot != nullptr && shot->light >= 0)
+    {
+        gpu.light = shot->light; // a lighting named by the list's line, over --light
     }
     if (!gpu.Init(window, config, adapter))
     {
@@ -457,9 +495,11 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         return 2;
     }
 
+    int width = config.GetInt("window", "width", 1600);
+    int height = config.GetInt("window", "height", 900);
+    ParseSizeArg(argc, argv, width, height);
     dl::Window window;
-    if (!window.Create(instance, L"DualLayer", config.GetInt("window", "width", 1600),
-                       config.GetInt("window", "height", 900), shots.empty() && playOut == nullptr))
+    if (!window.Create(instance, L"DualLayer", width, height, shots.empty() && playOut == nullptr))
     {
         return 1;
     }

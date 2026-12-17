@@ -1,5 +1,6 @@
-# perf.ps1 - the cost of the town on this machine: GPU time per pass, triangles, draw calls and memory at fixed views.
-#   .\tools\perf.ps1                      every view in A, in B and in a switch (S), with the Release exe as it is
+# perf.ps1 - the cost of the town on this machine: GPU time per pass, triangles, draw calls and memory at fixed views,
+#   in each state of the game, at the size of the budget, each GPU time said within the budget or over it.
+#   .\tools\perf.ps1                      every view in each state, with the Release exe as it is
 #   .\tools\perf.ps1 -Build               build Release first
 #   .\tools\perf.ps1 -Only first,church   some views
 #   .\tools\perf.ps1 -Label "cells"       a name for the run, written with the table to build\perf.log
@@ -8,14 +9,22 @@
 # WHY the GPU time and not the FPS: in a window the swap chain (flip model, no tearing) waits for the panel, so the frame
 #   rate is the refresh rate (180 on the tested laptop) whatever the GPU spends. The title bar's "gpu" is read from
 #   timestamp queries (render/GpuTimer.h).
-# How: one run of the game with --perf LIST OUT (src/main.cpp): every view in its moment on GPU objects of its own, $Settle
-#   seconds each, then the game writes a line per view: the GPU memory ("GPU Process Memory" counter of Windows), the
-#   private memory and the title bar. About 9 s a view.
+# The states: the four lightings (render/LightingSet.h kLightingNames), each in the props of its layer (src/main.cpp
+#   ReadRunList: the storm night in B's props, noon, the evening and the clear night in A's, the town before the storm),
+#   and the step into a photo (the switch from the evening to the storm night held part open, both drawn).
+# WHY a verdict and no failure: a laptop's GPU times move with its heat and power plan, so a line over the budget is
+#   said (and summed up at the end) for the author to judge; the run itself succeeds.
+# Old lines of build/perf.log: the layers A, B and S before 2026-12-17 are the evening, the storm night and the photo
+#   step at 1600x900 (the window's size then); before 2026-12-13 a column counted the ink lines.
+# How: one run of the game with --perf LIST OUT --size WxH (src/main.cpp): every view in its state on GPU objects of its
+#   own, $Settle seconds each, then the game writes a line per view: the GPU memory ("GPU Process Memory" counter of
+#   Windows), the private memory and the title bar. About 9 s a view. The hidden window has the budget's client size;
+#   the size the game made is read back from logs/dual.log and written with the table.
 # WHY one hidden run: a game started per view showed its window and took the screen and the focus (and the author's keys
 #   moved the view) for the whole measure. With --perf the window is never shown. A hidden window's Present does not wait
 #   for the panel, so --perf waits for it itself (TownSession::SetMeasure): the GPU is loaded as in a shown window, and
-#   its times compare with the lines of build/perf.log written before --perf (same views and columns, but for the lines column of the ink lines before 2026-12-13; the GPU memory is
-#   the same counter, read by the game instead of by this script).
+#   its times compare with the lines of build/perf.log written before --perf (the same views; the GPU memory is the same
+#   counter, read by the game instead of by this script).
 param(
     [switch]$Build,
     [string[]]$Only = @(),
@@ -27,7 +36,21 @@ $ErrorActionPreference = "Continue"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-# name, start (feet x y z, yaw, pitch: the game's axes, y up, radians); every view is run in A and in B
+# The budget, docs/DESIGN.md 11 "Limits": "on the author's computer (a laptop with an RTX 5060) at 1920x1080: the GPU
+#   takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo". No other line of this
+#   script holds these numbers.
+$budget = @{ Width = 1920; Height = 1080; PlayMs = 6.0; PhotoMs = 9.0 }
+
+# state, the MOMENT of its --perf line (src/main.cpp ReadRunList), its budget
+$states = @(
+    @{ Name = "noon";    Moment = "noon";    Ms = $budget.PlayMs },
+    @{ Name = "evening"; Moment = "evening"; Ms = $budget.PlayMs },
+    @{ Name = "night";   Moment = "night";   Ms = $budget.PlayMs },  # the storm night
+    @{ Name = "clear";   Moment = "clear";   Ms = $budget.PlayMs },  # the clear night
+    @{ Name = "photo";   Moment = "S";       Ms = $budget.PhotoMs }  # the step into a photo, held part open
+)
+
+# name, start (feet x y z, yaw, pitch: the game's axes, y up, radians); every view is run in every state
 $views = @(
     @{ Name = "first";      Start = "" },                              # the town's own start on the pier
     @{ Name = "lighthouse"; Start = "1.4 37.3 14 3.18 -0.35" },        # the lighthouse door, down over the whole town
@@ -86,20 +109,22 @@ public static class PerfLaunch
 }
 "@
 
-# WHY S: a switch draws both moments for about a second (render/ModelsRipple.cpp); S holds it part open for the measure.
-# the list of --perf: NAME A|B|S SECONDS [X Y Z YAW PITCH], one line per view and moment
+# WHY S for the photo step: a switch draws both moments for about a second (render/ModelsRipple.cpp); S holds it part
+#   open for the measure.
+# the list of --perf: NAME MOMENT SECONDS [X Y Z YAW PITCH], one line per view and state
 $list = Join-Path $root "build\perf_list.txt"
 $outFile = Join-Path $root "build\perf_out.txt"
 New-Item -ItemType Directory -Force -Path (Join-Path $root "build") | Out-Null
-$lines = foreach ($view in $views) { foreach ($layer in "A", "B", "S") { ("{0} {1} {2} {3}" -f $view.Name, $layer, $Settle, $view.Start).TrimEnd() } }
+$lines = foreach ($view in $views) { foreach ($state in $states) { ("{0} {1} {2} {3}" -f $view.Name, $state.Moment, $Settle, $view.Start).TrimEnd() } }
 Set-Content -Path $list -Value $lines -Encoding ascii
 Remove-Item $outFile -ErrorAction SilentlyContinue
-Write-Host ("  {0} views, {1} s each, the window hidden ..." -f $lines.Count, $Settle)
-$gameId = [PerfLaunch]::Start($exe, ('"{0}" --perf "{1}" "{2}"' -f $exe, $list, $outFile), $root)
+$size = "{0}x{1}" -f $budget.Width, $budget.Height
+Write-Host ("  {0} views, {1} s each, at {2}, the window hidden ..." -f $lines.Count, $Settle, $size)
+$gameId = [PerfLaunch]::Start($exe, ('"{0}" --perf "{1}" "{2}" --size {3}' -f $exe, $list, $outFile, $size), $root)
 $game = if ($gameId) { Get-Process -Id $gameId -ErrorAction SilentlyContinue }
 if ($game -and -not $game.WaitForExit(1000 * (60 + 4 * $Settle * $lines.Count))) { $game.Kill(); Write-Host "    the game did not finish: killed" -ForegroundColor Red }
 
-# a line of OUT: NAME LAYER GPU_MB PRIVATE_MB TITLE (GPU_MB -1: the counter could not be read)
+# a line of OUT: NAME MOMENT GPU_MB PRIVATE_MB TITLE (GPU_MB -1: the counter could not be read)
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 $measured = @{}
 foreach ($line in @(Get-Content $outFile -ErrorAction SilentlyContinue))
@@ -108,9 +133,9 @@ foreach ($line in @(Get-Content $outFile -ErrorAction SilentlyContinue))
     if ($f.Count -eq 5) { $measured["$($f[0]) $($f[1])"] = $f }
 }
 
-function Measure-View([string]$name, [string]$layer)
+function Measure-View([string]$name, [string]$moment)
 {
-    $f = $measured["$name $layer"]
+    $f = $measured["$name $moment"]
     if (-not $f) { return $null }
     $title = $f[4]
     $num = { param($pattern) $m = [regex]::Match($title, $pattern); if ($m.Success) { [double]::Parse($m.Groups[1].Value, $inv) } else { $null } }
@@ -129,15 +154,22 @@ function Measure-View([string]$name, [string]$layer)
 }
 
 $rows = @()
+$within = 0
+$worst = $null
 foreach ($view in $views)
 {
-    foreach ($layer in "A", "B", "S")
+    foreach ($state in $states)
     {
-        $r = Measure-View $view.Name $layer
-        if (-not $r) { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $layer) -ForegroundColor Red; continue }
+        $r = Measure-View $view.Name $state.Moment
+        if (-not $r -or $null -eq $r.Gpu) { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $state.Name) -ForegroundColor Red; continue }
+        $ok = $r.Gpu -le $state.Ms
+        if ($ok) { $within++ }
+        $share = $r.Gpu / $state.Ms
+        if (-not $worst -or $share -gt $worst.Share) { $worst = @{ Share = $share; Text = "{0} {1} {2:0.00} ms of {3}" -f $view.Name, $state.Name, $r.Gpu, $state.Ms } }
         $rows += [pscustomobject]@{
-            View = $view.Name; Layer = $layer
-            "GPU ms" = $r.Gpu; Shadow = $r.Shadow; Water = $r.Water; Post = $r.Post
+            View = $view.Name; State = $state.Name
+            "GPU ms" = $r.Gpu; Budget = "{0} {1}" -f $(if ($ok) { "within" } else { "OVER" }), $state.Ms
+            Shadow = $r.Shadow; Water = $r.Water; Post = $r.Post
             Draws = $r.Draws; Triangles = $r.Triangles
             "GPU MB" = if ($null -ne $r.GpuMB) { [math]::Round($r.GpuMB) } else { "n/a" }
             "Private MB" = [math]::Round($r.PrivateMB)
@@ -145,13 +177,23 @@ foreach ($view in $views)
     }
 }
 
-# the size of the static batch from the log of the last run (src/render/ModelsMeshes.cpp SetStaticTown)
-$batch = @(Select-String -Path (Join-Path $root "logs\dual.log") -Pattern "static batch" -ErrorAction SilentlyContinue |
+# from the log of the last run: the client size the game made (src/core/Window.cpp Create) and the size of the static
+#   batch (src/render/ModelsMeshes.cpp SetStaticTown)
+$gameLog = Join-Path $root "logs\dual.log"
+$made = Select-String -Path $gameLog -Pattern "created: client (\d+) x (\d+)" -ErrorAction SilentlyContinue | Select-Object -Last 1
+$madeSize = if ($made) { "{0}x{1}" -f $made.Matches[0].Groups[1].Value, $made.Matches[0].Groups[2].Value } else { "an unknown size" }
+if ($madeSize -ne $size) { Write-Host ("  the window was {0}, not the budget's {1}" -f $madeSize, $size) -ForegroundColor Red }
+$batch = @(Select-String -Path $gameLog -Pattern "static batch" -ErrorAction SilentlyContinue |
     Select-Object -Last 1 | ForEach-Object { ($_.Line -split '\[Models\] ')[-1] })
 
-$table = ($rows | Format-Table -AutoSize | Out-String).TrimEnd()
+# the verdict: within the budget or over it, said and summed up; the run does not fail on it (the header says why)
+$summary = "budget: {0} of {1} within ({2} ms in play, {3} ms in the photo step, at {4})" -f $within, $rows.Count, $budget.PlayMs, $budget.PhotoMs, $madeSize
+if ($worst) { $summary += "; nearest the limit: {0}" -f $worst.Text }
+
+# -Property *: Format-Table shows only the first 10 properties without it; the width: no column cut in a narrow console
+$table = ($rows | Format-Table -Property * -AutoSize | Out-String -Width 200).TrimEnd()
 $commit = (& git rev-parse --short HEAD 2>$null)
-$head = "== perf {0} {1} at {2}{3}" -f (Get-Date -Format "yyyy-MM-dd HH:mm"), $env:COMPUTERNAME, $commit, $(if ($Label) { " ($Label)" } else { "" })
-$report = @($head, $table) + $batch
+$head = "== perf {0} {1} at {2}, {3}{4}" -f (Get-Date -Format "yyyy-MM-dd HH:mm"), $env:COMPUTERNAME, $commit, $madeSize, $(if ($Label) { " ($Label)" } else { "" })
+$report = @($head, $table) + $batch + $summary
 $report | ForEach-Object { Write-Host $_ }
 Add-Content -Path (Join-Path $root "build\perf.log") -Value ($report + "")

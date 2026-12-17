@@ -34,9 +34,10 @@ The options of the game, all optional:
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
 | `--layer A\|B` | the moment of a developer view: B ripples in from A at the start (without it, A) |
 | `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot`, `--shots` (S included) and `--perf` too |
+| `--size WxH` | makes the window's client W by H pixels in place of `[window] width` and `height` |
 | `--done NAME` | starts with that thing done in A |
 | `--shot FILE [N]` | writes frame N (120) to FILE and quits, without showing the window |
-| `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`; the moment S holds a switch part open) |
+| `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`; the moment S holds a switch part open, the name of a lighting draws the line as `--light` does) |
 | `--perf LIST OUT` | measures the views of a list file in one run, without showing the window (`tools/perf.ps1`) |
 | `--play SCRIPT OUT` | plays the game hidden in fixed steps from a script of keys, resizes and reports (`src/app/Script.h`) and writes each report of the state to OUT: the game check of `tools/check.ps1` |
 | `--player-skin FILE` | makes a cooked character the traveller in place of `[player] skin` |
@@ -48,7 +49,7 @@ The options of the game, all optional:
 | `--material-test` | puts a checker cube and a cut-out leaf ahead of the start |
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 
-Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game once with its window hidden (`--perf`) at three fixed views in A, in B and in a switch held part open (S) and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and the focus stay free).
+Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game once with its window hidden (`--perf`) at 1920x1080 (`--size`), at three fixed views in each of the four lightings and in the step into a photo (a switch held part open), and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and the focus stay free). Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.
 
 A change of the renderer is judged by its numbers before and after; the frame rate in a window is the panel's.
 
