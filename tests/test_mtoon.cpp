@@ -187,7 +187,6 @@ void TestConstants()
     look.tights.colour[2] = 0.13f;
     look.tights.shade = 0.21f;
     look.tights.facing = 0.4f;
-    look.tights.edgePower = 2.5f;
     look.tights.stretch = 0.31f;
     look.tights.sheen = 0.7f;
     look.tights.sheenPower = 50.0f;
@@ -195,7 +194,7 @@ void TestConstants()
     look.tights.weaveScale = 900.0f;
     k = dl::MakeToonConstants(toon, dl::Shading::Character, look, 0.003f);
     CHECK(k.tights[3] == 1.0f && Near(k.tights[0], 0.11f) && Near(k.tights[1], 0.12f) && Near(k.tights[2], 0.13f));
-    CHECK(Near(k.tightsShape[0], 0.4f) && Near(k.tightsShape[1], 2.5f) && Near(k.tightsShape[2], 0.31f) &&
+    CHECK(Near(k.tightsShape[0], 0.4f) && Near(k.tightsShape[1], 0.0f) && Near(k.tightsShape[2], 0.31f) &&
           Near(k.tightsShape[3], 0.21f));
     CHECK(Near(k.tightsFibre[0], 0.7f) && Near(k.tightsFibre[1], 50.0f) && Near(k.tightsFibre[2], 0.22f) &&
           Near(k.tightsFibre[3], 900.0f));
@@ -225,10 +224,10 @@ void TestSettings()
     s = dl::ReadCharacterLook(config);
     CHECK(Near(s.tights.colour[0], 0.2f) && Near(s.tights.colour[2], 0.05f));
     // each key read under its own name: every one set in its range, apart from its default
-    config.ParseString("[tights]\nshade = 0.3\nfacing = 0.7\nedge_power = 2\nstretch = 0.4\nsheen = 0.5\n"
+    config.ParseString("[tights]\nshade = 0.3\nfacing = 0.7\nstretch = 0.4\nsheen = 0.5\n"
                        "sheen_power = 60\nweave = 0.25\nweave_scale = 300\n");
     s = dl::ReadCharacterLook(config);
-    CHECK(Near(s.tights.shade, 0.3f) && Near(s.tights.facing, 0.7f) && Near(s.tights.edgePower, 2.0f));
+    CHECK(Near(s.tights.shade, 0.3f) && Near(s.tights.facing, 0.7f));
     CHECK(Near(s.tights.stretch, 0.4f) && Near(s.tights.sheen, 0.5f) && Near(s.tights.sheenPower, 60.0f));
     CHECK(Near(s.tights.weave, 0.25f) && Near(s.tights.weaveScale, 300.0f));
     float three[3] = {7.0f, 7.0f, 7.0f};
@@ -242,7 +241,7 @@ void TestSettings()
         CHECK(shipped.Has("character", key));
     }
     for (const char* key :
-         {"colour", "shade", "facing", "edge_power", "stretch", "sheen", "sheen_power", "weave", "weave_scale"})
+         {"colour", "shade", "facing", "stretch", "sheen", "sheen_power", "weave", "weave_scale"})
     {
         CHECK(shipped.Has("tights", key));
     }
@@ -265,11 +264,21 @@ void TestSettings()
 void TestTights()
 {
     // the opacity: `facing` where the leg faces the eye, closed (1) at its edge, thinned by the stretch
-    CHECK(Near(TightsOpacity(1.0f, 0.0f, 0.55f, 2.0f, 0.6f), 0.55f));
-    CHECK(Near(TightsOpacity(0.0f, 0.0f, 0.55f, 2.0f, 0.6f), 1.0f));
-    CHECK(Near(TightsOpacity(0.5f, 0.0f, 0.55f, 2.0f, 0.6f), 0.55f + 0.45f * 0.25f)); // (1 - 0.5)^2 of the way
-    CHECK(Near(TightsOpacity(1.0f, 1.0f, 0.55f, 2.0f, 0.6f), 0.55f * 0.4f));          // the knee: 0.6 of it taken
-    CHECK(Near(TightsOpacity(0.0f, 1.0f, 0.55f, 2.0f, 0.6f), 1.0f));                  // the edge closes even there
+    CHECK(Near(TightsOpacity(1.0f, 0.0f, 0.55f, 0.6f), 0.55f));
+    CHECK(Near(TightsOpacity(0.0f, 0.0f, 0.55f, 0.6f), 1.0f));
+    CHECK(Near(TightsOpacity(0.5f, 0.0f, 0.55f, 0.6f), 1.0f - 0.45f * 0.45f)); // twice the path: 0.45 of 0.45 through
+    CHECK(Near(TightsOpacity(1.0f, 1.0f, 0.55f, 0.6f), 0.55f * 0.4f));         // the knee: 0.6 of it taken
+    CHECK(Near(TightsOpacity(0.0f, 1.0f, 0.55f, 0.6f), 1.0f));                 // the edge closes even there
+    // no crease where the leg faces the eye: the slope toward N.V = 1 settles to a finite value, (1 - f) ln(1 - f),
+    // the same over a step ten times shorter (a corner, as a power of 1 - N.V under 1 makes, grows without end there)
+    const float h = 1.0e-3f;
+    const float slopeNear = (TightsOpacity(1.0f, 0.0f, 0.55f, 0.6f) - TightsOpacity(1.0f - h, 0.0f, 0.55f, 0.6f)) / h;
+    const float slopeNearer =
+        (TightsOpacity(1.0f, 0.0f, 0.55f, 0.6f) - TightsOpacity(1.0f - 0.1f * h, 0.0f, 0.55f, 0.6f)) / (0.1f * h);
+    CHECK(Near(slopeNear, 0.45f * std::log(0.45f), 0.01f) && Near(slopeNearer, slopeNear, 0.02f));
+    // rising all the way from facing to grazing
+    CHECK(TightsOpacity(0.9f, 0.0f, 0.55f, 0.6f) < TightsOpacity(0.5f, 0.0f, 0.55f, 0.6f) &&
+          TightsOpacity(0.5f, 0.0f, 0.55f, 0.6f) < TightsOpacity(0.1f, 0.0f, 0.55f, 0.6f));
     // the sheen: threads along +Y, light and eye in front (-Z): all of it where the normal faces them
     const float3 along(0.0f, 1.0f, 0.0f);
     const float3 front(0.0f, 0.0f, -1.0f);
