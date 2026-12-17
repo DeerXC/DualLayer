@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -132,10 +133,11 @@ inline bool ParseWav(const std::vector<std::uint8_t>& bytes, Wave& out, std::str
     return false;
 }
 
-/// ParseWav of the file at `path`.
+/// ParseWav of the file at `path`, a UTF-8 name. WHY through a u8string: a narrow string is read in the ANSI code
+/// page, so a file named in kanji (data/sounds.tsv is UTF-8) would not be found.
 inline bool LoadWav(const std::string& path, Wave& out, std::string& error)
 {
-    std::ifstream file(path, std::ios::binary);
+    std::ifstream file(std::filesystem::path(std::u8string(path.begin(), path.end())), std::ios::binary);
     if (!file)
     {
         error = "cannot open " + path;
