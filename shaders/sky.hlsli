@@ -75,7 +75,7 @@ float SkyCloudCover(float3 ray, float time)
     }
     const float3 p = SkyCloudPoint(ray, time);
     const float t = SkyCloudThreshold(ray.y);
-    return smoothstep(t, t + 0.025f, SkyCloudField(p.x, p.z)) * smoothstep(0.0f, 0.05f, ray.y);
+    return smoothstep(t, t + 0.006f, SkyCloudField(p.x, p.z)) * smoothstep(0.0f, 0.05f, ray.y);
 }
 
 // 0 .. 1: how much of the light falls on the cloud the ray meets, in the two painted steps of the clouds (6.3): 0.5 in the shade, 1 lit. The
@@ -92,7 +92,7 @@ float SkyCloudLight(float3 ray, float3 toLight, float time)
     const float here = SkyCloudField(p.x, p.z);
     const float there = SkyCloudField(p.x + lx * 0.18f, p.z + lz * 0.18f);
     const float slope = saturate((here - there) * 5.0f + 0.5f); // 1: thinning toward the light
-    return 0.5f + 0.5f * smoothstep(0.50f, 0.55f, slope);
+    return 0.5f + 0.5f * smoothstep(0.495f, 0.505f, slope);
 }
 
 // The sky `sky` with the clouds painted over it. `cover` and `lit` are SkyCloudCover and SkyCloudLight of the ray; `light` the colour of the lit
