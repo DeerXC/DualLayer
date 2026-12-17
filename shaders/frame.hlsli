@@ -52,6 +52,7 @@ cbuffer Frame : register(b0)
     float4 gradeMoment;     // x: the moment whose grade the last pass gives what is drawn now (0 A, 1 B), written to alpha (shaders/post.hlsl); yzw: unused
     float4 waterGlow;       // x: the glints of the sun or the moon on the water, y: the streaks of the lamps on it, z: the height of the moon for the
                             // water, a sine (0: the sky's own), w: the spread of the glitter, a slope variance (the set of light: glint .., water.hlsli WaterPS)
+    float4 windows;         // rgb: the light of a lit window (window_colour times window_glow, linear), w: the share of the windows lit (the set's windows)
 };
 
 cbuffer Lamps : register(b2)

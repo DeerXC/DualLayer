@@ -282,6 +282,24 @@ class ArtTest(unittest.TestCase):
         m.tri((0, 0, 1), (1, 0, 1), (0, 1, 1), (1, 1, 1))
         self.assertEqual(list(m.arrays()[6]), [M.COLLIDER, 1])
 
+    def test_windows(self):
+        """The glass of the office cut into windows (town/art.py window_meshes): the two leaves of an open window one mesh; the glass
+        that glows at the storm night (spec.WINDOWS night) is one window of the office, its upper front one over the quay."""
+        office = next(meshes for name, meshes, _ao in self.pieces if name == "office")
+        cut = [w for m in office for w in art.window_meshes(m, spec.WINDOWS["join"])]
+        glass = [w for w in cut if w.role == M.ROLE_ID["glass"]]
+        self.assertEqual(sum(len(w.indices) for w in glass), sum(len(m.indices) for m in office if m.role == M.ROLE_ID["glass"]))   # no triangle lost
+        widths = [np.ptp(w.positions[:, :2], axis=0).max() for w in glass]
+        self.assertEqual(len(glass), 16)                                          # 32 leaves and a lamp's glass; the ground windows of the front,
+        self.assertTrue(max(widths) < 3.0, max(widths))                           # as close as two leaves, are one row (lit together)
+        self.assertTrue(sum(w > 0.8 for w in widths) >= 14, widths)               # the open leaves kept together
+        night = art.night_glass("office", cut)
+        self.assertEqual(sum(night), 1)
+        lit = cut[night.index(True)].positions.mean(axis=0)
+        self.assertTrue(np.linalg.norm(lit - np.asarray(spec.WINDOWS["night"]["office"])) < 0.6, lit)
+        self.assertTrue(lit[2] > 5.0)                                            # upstairs
+        self.assertFalse(any(art.night_glass("hut", cut)))
+
 
 if __name__ == "__main__":
     unittest.main()

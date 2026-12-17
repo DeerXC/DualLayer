@@ -363,4 +363,24 @@ float ShaftEdge(float litShare)
     return 4.0f * m * (1.0f - m);
 }
 
+// The windows (docs/DESIGN.md 6.11, 6.12). A window is lit when its draw (0 .. 1, src/scene/SceneData.h WindowDraw) is under the
+// share of the set of light; 1 lit, 0 dark.
+float WindowLit(float draw, float share)
+{
+    return draw < share ? 1.0f : 0.0f;
+}
+
+// UNITS: 0 .. 1: how much of the sky a glass mirrors when seen straight on (the room behind it is dark, so the sky is most of
+// what the eye gets); toward a grazing view it mirrors all of it (Schlick's curve, (1 - cos)^5)
+#define GLASS_MIRROR 0.7f
+
+// The glass of a window that is not lit: `shaded` the glass lit as any surface, `sky` the sky on the ray it mirrors (linear),
+// `facing` the cosine between the ray of sight and the glass's normal. By day it reads as the moment's sky; at night as the
+// night sky, dark.
+float3 GlassMirror(float3 shaded, float3 sky, float facing)
+{
+    const float grazing = pow(1.0f - saturate(facing), 5.0f);
+    return lerp(shaded, sky, GLASS_MIRROR + (1.0f - GLASS_MIRROR) * grazing);
+}
+
 #endif

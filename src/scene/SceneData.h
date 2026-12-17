@@ -7,6 +7,8 @@
 //            Scale * RotationX(tilt) * RotationY(yaw) * Translation (row vectors, read left to right).
 #pragma once
 
+#include <cmath>
+
 namespace dl::scene
 {
 
@@ -58,9 +60,11 @@ inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of 
 inline constexpr float kTorusMinor = 0.3f; // UNITS: metres, the radius of the tube
 
 // Materials: `checker` also says how a surface is drawn (shaders/models.hlsl). -1 the ground (kMatGround), 0 a plain
-// surface, 1 unused (the code of a removed floor; the numbers after it are kept); from 2 on, water, drawn after everything
-// else and seen through (render/Models.cpp): its `glow` is then how opaque it is.
+// surface, 1 the glass of a window (kMatGlass); from 2 on, water, drawn after everything else and seen through
+// (render/Models.cpp): its `glow` is then how opaque it is.
 inline constexpr float kMatGround = -1.0f; ///< the ground: its colour from the map of its kinds (render/GroundMap.h), not its own
+inline constexpr float kMatGlass =
+    1.0f; ///< a window's glass (DESIGN 6.11, 6.12): lit warm or mirroring the sky; its shine strength holds its draw (WindowDraw)
 inline constexpr float kMatWater = 2.0f; ///< still water: pools, locks, the canal, the well (small waves)
 inline constexpr float kMatFlow =
     3.0f; ///< running and falling water: the channel, spouts, waterfalls (streaks, white water)
@@ -73,6 +77,19 @@ inline constexpr float kMatHalo =
 constexpr bool IsWaterMaterial(float checker)
 {
     return checker > 1.5f && checker < 6.5f;
+}
+
+/// The draw of window number `window` (0 .. 1), the windows counted in the order of the town file: the fractional part of
+/// (window + 1) times the golden ratio. Neighbours in that order (the windows of one front, which the map tool writes side
+/// by side) are spread over 0 .. 1 as evenly as a sequence can be, so a share of them lights about that share of every row
+/// of windows; a hash of the place would light some fronts twice over and leave others dark. A set of light lights the
+/// windows whose draw is under its share (render/LightingSet.h `windows`), so a larger share keeps the windows of a smaller
+/// one lit. The same file gives the same draws in every run.
+inline float WindowDraw(int window)
+{
+    const double golden = 0.6180339887498949;
+    const double x = static_cast<double>(window + 1) * golden;
+    return static_cast<float>(x - std::floor(x));
 }
 
 /// A halo is drawn after the water, added to what is behind it (no blending by alpha), not lit, and casts no shadow.
@@ -88,7 +105,7 @@ struct SceneObject
     float scale[3];    // UNITS: metres: a shape is 1 metre big (a sphere: across), this stretches it
     float tilt;        // radians, round X, before the turn
     float colorSrgb[3];
-    float checker; // the material code: -1 the ground, 0 plain, 2 .. 6 water (kMatWater ..), 7 a halo
+    float checker; // the material code: -1 the ground, 0 plain, 1 glass, 2 .. 6 water (kMatWater ..), 7 a halo
     float shineStrength;
     float shininess;
     unsigned states = kAllStates; // the prop states that have this object (not written = all four)

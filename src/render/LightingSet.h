@@ -69,6 +69,10 @@ struct LightingSet
     // ---- the lamps of the streets
     float lamps = 1.0f; ///< 0 .. 8: their strength (0: unlit)
     float halo = 1.0f;  ///< 0 .. 4: the glow of a lit lamp in the air
+    // ---- the windows (DESIGN 6.11): the share lit, by the draw of each window (scene/SceneData.h WindowDraw), and their light
+    float windows = 0.0f;                          ///< 0 .. 1: the share of the windows lit (0: every glass mirrors the sky)
+    float windowColour[3] = {1.0f, 0.6f, 0.25f};   ///< LINEAR: the colour of a lit window
+    float windowGlow = 1.0f;                       ///< 0 .. 4: its strength (1 = the colour as it is)
     // ---- the grade of the moment (the look beyond the palette: no number here moves the hue of a colour of the scene)
     float hazeTint[3] = {1.0f, 1.0f, 1.0f}; ///< linear: the colour whose hue the far haze leans to (its brightness kept)
     float damp = 0.5f;           ///< 0 .. 2: the damp of the stone near the water, as a part of [lighting] damp
@@ -230,6 +234,9 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.waterMoon = Clamp(s.waterMoon, 0.0f, 1.0f, d.waterMoon);
     s.lamps = Clamp(s.lamps, 0.0f, 8.0f, d.lamps);
     s.halo = Clamp(s.halo, 0.0f, 4.0f, d.halo);
+    s.windows = Clamp(s.windows, 0.0f, 1.0f, d.windows);
+    Clamp3(s.windowColour, 0.0f, 1.0f, d.windowColour);
+    s.windowGlow = Clamp(s.windowGlow, 0.0f, 4.0f, d.windowGlow);
     Clamp3(s.hazeTint, 0.0f, 1.0f, d.hazeTint);
     s.damp = Clamp(s.damp, 0.0f, 2.0f, d.damp);
     s.saturation = Clamp(s.saturation, 0.5f, 2.0f, d.saturation);
@@ -274,6 +281,9 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.waterMoon = c.GetFloat(k, "water_moon", d.waterMoon);
     s.lamps = c.GetFloat(k, "lamps", d.lamps);
     s.halo = c.GetFloat(k, "halo", d.halo);
+    s.windows = c.GetFloat(k, "windows", d.windows);
+    ReadColour(c, k, "window_colour", s.windowColour);
+    s.windowGlow = c.GetFloat(k, "window_glow", d.windowGlow);
     ReadTriple(c, k, "look_haze", s.hazeTint);
     s.damp = c.GetFloat(k, "look_damp", d.damp);
     s.saturation = c.GetFloat(k, "look_saturation", d.saturation);

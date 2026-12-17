@@ -45,6 +45,10 @@
 // Art:     the hand-made town (docs/ARCHITECTURE.md, Hand-made art) comes in the batch with its place in the occlusion map (t5, s2: render/ModelsScene.cpp
 //          SetArtMap; uv -1 for everything else). Occlusion is how much of the sky a point sees: it darkens the light of the sky and
 //          of the lamps, and a part ([lighting] occlusion_sun) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
+// Glass:   the glass of a window (knobs.x 1, src/scene/SceneData.h kMatGlass; docs/DESIGN.md 6.11, 6.12) is lit warm when its draw
+//          (knobs.y, a hash of the window's place) is under the share of the set of light (cbuffer Frame windows); otherwise it
+//          mirrors the sky on the mirrored ray (lighting.hlsli GlassMirror). A glass that glows of its own (the church at the
+//          storm night) keeps its glow.
 // Ground:  the terrain (knobs.x -1, scene/SceneData.h kMatGround) takes its colour from the map of the kinds of ground (t7, b6: ground.hlsli GroundAlbedo,
 //          docs/DESIGN.md 7.13), not from its vertices.
 // Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), cbuffer Object, the vertex structs,
@@ -240,15 +244,28 @@ float4 PSMain(VSOut input) : SV_Target
         albedo = PaintAlbedo(albedo, input.worldPosition, n, nearWater, style);
     }
 
+    // a window's glass (src/scene/SceneData.h kMatGlass, DESIGN 6.11): lit when its draw (knobs.y) is under the share of the set,
+    // with the set's warm light as its own; it has the faint shine of a plain surface
+    const bool glass = abs(input.knobs.x - 1.0) < 0.5;
+    float glow = input.knobs.w;
+    float shineStrength = input.knobs.y;
+    if (glass)
+    {
+        const float lit = WindowLit(input.knobs.y, windows.w);
+        albedo = lerp(albedo, windows.rgb, lit);
+        glow = max(glow, lit);
+        shineStrength = 0.04;
+    }
+
     // a sky above and a ground below: a surface that looks up gets more light than one that looks down, and a face turned away from the light is dark but not black
     const float occlusion = input.uv.x >= 0.0 ? artMap.Sample(artSampler, input.uv).r : 1.0;
     float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * occlusion;
     const float diffuse = saturate(dot(n, l));
     // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
-    const float wetness = RainWetness(n.y, styleMore.z) * (1.0 - saturate(input.knobs.w));
+    const float wetness = RainWetness(n.y, styleMore.z) * (1.0 - saturate(glow));
     albedo = RainDarken(albedo, wetness);
     const float shine = pow(saturate(dot(n, h)), max(RainSheenPower(input.knobs.z, wetness), 1.0)) *
-                        RainSheenStrength(input.knobs.y, wetness) * step(0.0001, diffuse);
+                        RainSheenStrength(shineStrength, wetness) * step(0.0001, diffuse);
     // the shadow of the sun or the moon and of the clouds, and the lamps of the moment (the debug views of gradeParams.z leave one of them out)
     const int view = (int)(gradeParams.z + 0.5);
     float sun = 1.0;
@@ -268,18 +285,26 @@ float4 PSMain(VSOut input) : SV_Target
     {
         return float4(sun, sun, sun, gradeMoment.x);
     }
-    LampSum lamps = LampsAt(input.worldPosition, n, v, input.knobs.y, input.knobs.z);
+    LampSum lamps = LampsAt(input.worldPosition, n, v, shineStrength, input.knobs.z);
     lamps.diffuse *= occlusion * open;
     skyLight *= open;
     // glow: light of its own (a lamp, a hint, an orb), the same in both layers and on every side. The city has less rim than what keeps its own colour.
     const float rimScale = input.tone.a > 0.5 ? styleToon.w : 1.0;
-    float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, input.knobs.w, lamps.diffuse, lamps.specular, rimScale, style);
+    float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, glow, lamps.diffuse, lamps.specular, rimScale, style);
+    // a glass that is not lit mirrors the sky of the moment (6.12): the sky on the mirrored ray, held a little over the horizon (the street
+    // it would mirror below is about as dark as the room behind), in the shade of what overhangs it
+    if (glass)
+    {
+        const float3 mirrored = reflect(-v, n);
+        const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15), mirrored.z))) * occlusion;
+        shaded = lerp(GlassMirror(shaded, sky, saturate(dot(n, v))), shaded, saturate(glow));
+    }
     shaded += RainReflect(skyZenith.rgb * (open * occlusion), wetness); // the sky as drawn, where the face sees it
     if (view == 4)
     {
         shaded = albedo * lamps.diffuse + lamps.specular;
     }
-    return float4(ThroughAir(shaded, input.worldPosition, input.knobs.w, input.position.xy, style), gradeMoment.x);
+    return float4(ThroughAir(shaded, input.worldPosition, glow, input.position.xy, style), gradeMoment.x);
 }
 
 // ---- materials (render/Material.h, render/ModelsMaterials.cpp)

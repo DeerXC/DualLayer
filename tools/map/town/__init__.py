@@ -166,15 +166,19 @@ def art_triangles():
 def art_of(out, mats):
     """The art meshes of every area of spec.ART (docs/ARCHITECTURE.md, Hand-made art): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
     maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.png for `dlt.write` to put beside the town file."""
-    pieces = art_pieces()
+    pieces = [(name, [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])], ao) for name, meshes, ao in art_pieces()]   # one mesh a window
+    night = [lit for name, meshes, _ao in pieces for lit in art.night_glass(name, meshes)]      # in the order of atlas's meshes
     rows, meshes = art.atlas(pieces)
-    meshes = [m for m in meshes if m.role != M.ROLE_ID["grass"]]            # the art's ground is terrain (art_ground)
+    kept = [m.role != M.ROLE_ID["grass"] for m in meshes]                    # the art's ground is terrain (art_ground)
+    meshes = [m for m, k in zip(meshes, kept) if k]
+    night = [n for n, k in zip(night, kept) if k]
     sides = [png.read_grey(ao).shape[0] for _n, _m, ao in pieces if ao is not None]
     if sides:
         side, filled, mb = art.budget(sides)
         print("art: occlusion map %d x %d for %d pieces, %.0f%% filled, %.1f MB on the GPU (budget %d a side)" % (
             side, side, len(sides), 100 * filled, mb, spec.ART_MAP["side"]))
     materials = mats.many([m.role for m in meshes], [m.albedo for m in meshes]) if meshes else []    # one material for each role and colour, shared by every piece
+    materials = [mats.night_glass(m.albedo) if n else material for m, material, n in zip(meshes, materials, night)]
     for m, material in zip(meshes, materials):
         out.art.append((dlt.ALL_STATES, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
                         m.indices[:, [0, 2, 1]]))          # the swap of y and z mirrors: a triangle wound the other way faces the same side
