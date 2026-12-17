@@ -10,8 +10,9 @@
 //      drawn one ends the wait; a photo changed twice waits once; a state changed between the drawing and Drawn
 //      keeps it waiting; a list of another length starts over; Drawn of a photo that does not wait, or of no photo,
 //      changes nothing
-//   3. the numbers: [photo] read and held to its ranges, the defaults those of config/default.ini; the registers of A
-//      and of B taken from their halves of the grade, the screen's vignette 0, its dither kept; cbuffer Photo two
+//   3. the numbers: [photo] read and held to its ranges, the defaults those of config/default.ini; the registers taken
+//      from the first half of a grade, the screen's vignette 0, its dither kept; a photo graded by its own moment's
+//      set as the screen grades that moment; cbuffer Photo two
 //      fields, grade[2] then look, and no field of any other type between or after them; photo.hlsl and post.hlsl
 //      grade and dither through shaders/grade.hlsli
 //   4. the look: with every amount at 0 a colour stays as it is; black prints the lift, also in a corner; saturation 0
@@ -180,7 +181,7 @@ void TestNumbers()
     {
         CHECK(false); // config/default.ini not found from the working directory
     }
-    // the registers: A from rows 0 .. 1, B from rows 2 .. 3; the screen's vignette left out
+    // the registers from a grade: its first picture (rows 0 .. 1); the screen's vignette left out
     dl::GradeConstants g{};
     for (int row = 0; row < 4; ++row)
     {
@@ -190,14 +191,31 @@ void TestNumbers()
         }
     }
     const dl::PhotoLookSettings look{0.01f, 0.9f, 0.05f, 0.4f};
-    const dl::PhotoConstants a = dl::MakePhotoConstants(g, 0, look);
-    const dl::PhotoConstants b = dl::MakePhotoConstants(g, 1, look);
-    CHECK(Near(a.grade[0][0], 1.0f) && Near(a.grade[0][3], 4.0f) && Near(a.grade[1][1], 12.0f));
-    CHECK(Near(b.grade[0][0], 21.0f) && Near(b.grade[0][3], 24.0f) && Near(b.grade[1][1], 32.0f));
-    CHECK(Near(a.grade[1][0], 0.0f) && Near(b.grade[1][0], 0.0f));
     g.screen[0] = 0.002f;
-    CHECK(Near(dl::MakePhotoConstants(g, 0, look).grade[1][2], 0.002f)); // the screen's dither
+    const dl::PhotoConstants a = dl::PhotoConstantsOf(g, look);
+    CHECK(Near(a.grade[0][0], 1.0f) && Near(a.grade[0][3], 4.0f) && Near(a.grade[1][1], 12.0f));
+    CHECK(Near(a.grade[1][0], 0.0f) && Near(a.grade[1][2], 0.002f)); // no vignette; the screen's dither
     CHECK(Near(a.look[0], 0.01f) && Near(a.look[1], 0.9f) && Near(a.look[2], 0.05f) && Near(a.look[3], 0.4f));
+    // a photo of its own moment: a photo of noon graded as noon, of the evening as the evening, each as the screen
+    // grades that moment, whatever the screen shows
+    const dl::LightingSettings lighting;
+    dl::LightingSet noon;
+    noon.contrast = 1.2f;
+    noon.saturation = 1.1f;
+    dl::LightingSet evening;
+    evening.contrast = 0.9f;
+    evening.saturation = 0.8f;
+    const dl::PhotoConstants n = dl::MakePhotoConstants(lighting, noon, look);
+    const dl::PhotoConstants e = dl::MakePhotoConstants(lighting, evening, look);
+    const dl::GradeConstants screenNoon = dl::MakeGrade(lighting, noon, evening, false);
+    const dl::GradeConstants screenEvening = dl::MakeGrade(lighting, evening, noon, false);
+    bool asScreen = true;
+    for (int i = 0; i < 4; ++i)
+    {
+        asScreen = asScreen && Near(n.grade[0][i], screenNoon.moment[0][i]) &&
+                   Near(e.grade[0][i], screenEvening.moment[0][i]);
+    }
+    CHECK(asScreen && !Near(n.grade[0][2], e.grade[0][2]) && !Near(n.grade[0][3], e.grade[0][3]));
     // cbuffer Photo: three float4, as PhotoConstants
     std::ifstream file("shaders/photo.hlsl");
     std::stringstream text;

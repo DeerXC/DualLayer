@@ -9,6 +9,8 @@
 #include "core/Config.h"
 #include "render/Grade.h"
 
+#include "render/LightingSet.h"
+
 #include <algorithm>
 
 namespace dl
@@ -41,23 +43,31 @@ struct PhotoConstants
 };
 static_assert(sizeof(PhotoConstants) == 48, "cbuffer Photo of shaders/photo.hlsl is 3 registers of 16 bytes");
 
-/// The registers of a photo of the moment of layer `layer` (0 A, 1 B: the two halves of `grade`, render/Grade.h). The
-/// screen's vignette is left out (0): the photo's own stands in for it.
-inline PhotoConstants MakePhotoConstants(const GradeConstants& grade, int layer, const PhotoLookSettings& look)
+/// The registers of a photo graded as the first picture of `grade` (its rows 0 .. 1, render/Grade.h), with `look`.
+/// The screen's vignette is left out (0): the photo's own stands in for it.
+inline PhotoConstants PhotoConstantsOf(const GradeConstants& grade, const PhotoLookSettings& look)
 {
     PhotoConstants c{};
-    const int first = std::clamp(layer, 0, 1) * 2;
     for (int i = 0; i < 4; ++i)
     {
-        c.grade[0][i] = grade.moment[first][i];
+        c.grade[0][i] = grade.moment[0][i];
     }
-    c.grade[1][1] = grade.moment[first + 1][1];
+    c.grade[1][1] = grade.moment[1][1];
     c.grade[1][2] = grade.screen[0]; // the screen's dither: the photo is eight bits too
     c.look[0] = look.lift;
     c.look[1] = look.saturation;
     c.look[2] = look.warmth;
     c.look[3] = look.vignette;
     return c;
+}
+
+/// The registers of a photo of the moment whose light is `moment` (the set of noon or of the evening, as the photo was
+/// taken: DESIGN 3.13), graded as the screen grades that moment. The photo's own moment is given: the screen's two
+/// pictures may show other moments (the night in B) while the photo is drawn.
+inline PhotoConstants MakePhotoConstants(const LightingSettings& lighting, const LightingSet& moment,
+                                         const PhotoLookSettings& look)
+{
+    return PhotoConstantsOf(MakeGrade(lighting, moment, moment, false), look);
 }
 
 } // namespace dl
