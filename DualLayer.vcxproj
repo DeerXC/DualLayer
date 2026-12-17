@@ -57,8 +57,8 @@
       <AdditionalDependencies>d3d11.lib;dxgi.lib;d3dcompiler.lib;dxguid.lib;windowscodecs.lib;dwmapi.lib;pdh.lib;xaudio2.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /Y /I /Q "$(ProjectDir)shaders\*.*" "$(OutDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)config\*.*" "$(OutDir)config\" &amp;&amp; if exist "$(ProjectDir)data\town.dlt" xcopy /Y /I /Q "$(ProjectDir)data\*.*" "$(OutDir)data\"</Command>
-      <Message>Copy shaders and config next to the exe (so it also runs when started from Explorer)</Message>
+      <Command>xcopy /Y /I /Q "$(ProjectDir)shaders\*.*" "$(OutDir)shaders\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)third_party\smaa\SMAA.hlsl" "$(OutDir)third_party\smaa\" &amp;&amp; xcopy /Y /I /Q "$(ProjectDir)config\*.*" "$(OutDir)config\" &amp;&amp; if exist "$(ProjectDir)data\town.dlt" xcopy /Y /I /Q "$(ProjectDir)data\*.*" "$(OutDir)data\"</Command>
+      <Message>Copy shaders (with the SMAA shader they include) and config next to the exe (so it also runs when started from Explorer)</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -123,6 +123,7 @@
     <ClCompile Include="src\render\StateGuard.cpp" />
     <ClCompile Include="src\render\TextureCache.cpp" />
     <ClCompile Include="src\render\Overlay.cpp" />
+    <ClCompile Include="src\render\Smaa.cpp" />
     <ClCompile Include="src\render\ShaderCompiler.cpp" />
     <ClCompile Include="src\scene\Camera.cpp" />
   </ItemGroup>
@@ -180,6 +181,8 @@
     <ClInclude Include="src\render\Glyphs12.h" />
     <ClInclude Include="src\render\Overlay.h" />
     <ClInclude Include="src\render\OverlayBatch.h" />
+    <ClInclude Include="src\render\Smaa.h" />
+    <ClInclude Include="src\render\SmaaSettings.h" />
     <ClInclude Include="src\render\RainSettings.h" />
     <ClInclude Include="src\render\Planes.h" />
     <ClInclude Include="src\render\Projection.h" />
@@ -238,6 +241,8 @@
     <None Include="shaders\atmosphere.hlsli" />
     <None Include="shaders\water.hlsli" />
     <None Include="shaders\overlay.hlsl" />
+    <None Include="shaders\smaa.hlsl" />
+    <None Include="third_party\smaa\SMAA.hlsl" />
     <None Include="shaders\frame.hlsli" />
     <None Include="shaders\rain_drops.hlsl" />
     <None Include="shaders\sky.hlsli" />

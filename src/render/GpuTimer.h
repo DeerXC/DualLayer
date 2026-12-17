@@ -45,6 +45,7 @@ class GpuTimer
         kHud,       ///< the overlay
         kPost,      ///< the last pass: the float picture graded onto the screen (inside kScene)
         kCloth,     ///< the skirt's cloth on the GPU (shaders/cloth.hlsl; before the shadow pass)
+        kSmaa,      ///< SMAA 1x over the graded picture (render/Smaa.h; after the scene, before the overlay)
         kPartCount
     };
 

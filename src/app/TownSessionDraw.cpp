@@ -139,11 +139,17 @@ void TownSession::Render(const Frame& frame)
         GpuEvent frameEvent(m_gpu.device->GetAnnotation(), L"Frame");
         m_gpu.device->BeginFrame(clear);
         const float aspect = static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height());
+        // with SMAA the grade goes into its picture, and its passes bring that onto the screen (render/Smaa.h)
+        m_gpu.smaa.Begin(context, clear);
         {
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Opaque.Models");
             m_gpu.models.Draw(m_gpu.device->GetContext(), view,
                               MakeProjection(aspect, m_fovDeg),
                               DirectX::XMFLOAT3(pos.x, pos.y, pos.z));
+        }
+        {
+            GpuEvent pass(m_gpu.device->GetAnnotation(), L"Smaa");
+            m_gpu.smaa.End(context);
         }
         {
             char status[160];
@@ -217,10 +223,11 @@ void TownSession::UpdateTitle(const Frame& frame)
     {
         const GpuTimer& t = m_gpu.timer;
         swprintf_s(gpuText,
-                   L" | gpu %.2f ms (shadow %.2f scene %.2f water %.2f rain %.2f post %.2f hud %.2f)",
+                   L" | gpu %.2f ms (shadow %.2f scene %.2f water %.2f rain %.2f post %.2f smaa %.2f hud %.2f)",
                    static_cast<double>(t.Ms(GpuTimer::kFrame)), static_cast<double>(t.Ms(GpuTimer::kShadow)),
                    static_cast<double>(t.Ms(GpuTimer::kScene)), static_cast<double>(t.Ms(GpuTimer::kWater)),
                    static_cast<double>(t.Ms(GpuTimer::kRain)), static_cast<double>(t.Ms(GpuTimer::kPost)),
+                   static_cast<double>(t.Ms(GpuTimer::kSmaa)),
                    static_cast<double>(t.Ms(GpuTimer::kHud)));
     }
     else

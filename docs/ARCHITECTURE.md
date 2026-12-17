@@ -84,6 +84,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Material`, `TextureCache`, `TextureKey.h` | a material (base colour texture and factor, cutout, two sides) read from an ini section; colour textures read once each |
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
+| `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
 | `render/SkinModel`, `SkinClip`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Cloth`, `ModelsSkinned.cpp`, `ModelsCloth.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt as cloth, and their drawing (Skinned characters below) |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
@@ -254,6 +255,7 @@ One full-screen triangle then grades each pixel: the exposure, the style's contr
 At the ripple's soft edge the two grades are mixed by alpha.
 Why: in eight bits a lamp and a sunlit wall are both near 1, so a bloom could not tell them apart; the halos, added before the shoulder, also keep their hue.
 One pass, timed as `post`.
+With `[render] smaa` (1; 0 off, read at start) the grade goes into a picture of eight bits instead of the screen, and `render/Smaa.cpp` draws SMAA 1x (`shaders/smaa.hlsl` over `third_party/smaa`) from it onto the screen before the overlay: luma edges of the gamma bytes (R8G8), blend weights by the search and area tables (RGBA8), then each pixel mixed with its neighbours in linear light; timed as `smaa`. It catches the stairs of cuts whose input jumps between pixels (a cloud's rim against its body), which `AAStep` cannot widen; `--shot` reads the back buffer after it and after the overlay.
 
 ### Bloom
 

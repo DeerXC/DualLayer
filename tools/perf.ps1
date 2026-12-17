@@ -147,6 +147,7 @@ function Measure-View([string]$name, [string]$moment)
         Scene = & $num 'scene (\d+\.\d+)'
         Water = & $num 'water (\d+\.\d+)'
         Post = & $num 'post (\d+\.\d+)'
+        Smaa = & $num 'smaa (\d+\.\d+)'
         Draws = & $num '(\d+) draws'
         Triangles = & $num '(\d+) triangles'
         GpuMB = if ($gpuMb -ge 0) { $gpuMb } else { $null }
@@ -171,7 +172,7 @@ foreach ($view in $views)
         $rows += [pscustomobject]@{
             View = $view.Name; State = $state.Name
             "GPU ms" = $r.Gpu; Budget = "{0} {1}" -f $(if ($ok) { "within" } else { "OVER" }), $state.Ms
-            Shadow = $r.Shadow; Water = $r.Water; Post = $r.Post
+            Shadow = $r.Shadow; Water = $r.Water; Post = $r.Post; Smaa = $r.Smaa
             Draws = $r.Draws; Triangles = $r.Triangles
             "GPU MB" = if ($null -ne $r.GpuMB) { [math]::Round($r.GpuMB) } else { "n/a" }
             "Private MB" = [math]::Round($r.PrivateMB)

@@ -11,6 +11,7 @@
 #include "render/GpuTimer.h"
 #include "render/Models.h"
 #include "render/Overlay.h"
+#include "render/Smaa.h"
 #include "render/ClipStates.h"
 #include "render/FootIk.h"
 #include "render/Lean.h"
@@ -37,6 +38,7 @@ struct Gpu
     std::unique_ptr<Device> device = std::make_unique<Device>();
     Models models;
     Overlay overlay;
+    Smaa smaa;                  ///< SMAA 1x before the overlay ([render] smaa, read at start); not Ready when off
     GpuTimer timer;             ///< how long the GPU takes for the parts of a frame (the title bar shows it)
     const town::TownData& town; // BORROWS: the town outlives the GPU objects
     bool materialTest = false;  ///< --material-test (main.cpp): Init places the test models of the materials

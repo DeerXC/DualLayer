@@ -4,6 +4,7 @@
 #include "render/CharacterProps.h"
 #include "render/Image.h"
 #include "render/Material.h"
+#include "render/SmaaSettings.h"
 #include "render/SkinModel.h"
 #include "render/StaticBatch.h"
 #include "scene/Lamps.h"
@@ -244,6 +245,10 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     timer.Init(device->GetDevice()); // a device without timestamp queries is not an error: the title bar says gpu n/a
     models.SetTimer(&timer);
     models.SetSamples(config.GetInt("render", "msaa", 4)); // the pictures' samples a pixel (DESIGN 12.1)
+    if (ReadSmaaOn(config))
+    {
+        smaa.Init(device->GetDevice(), &timer); // a failure is logged: the picture is drawn without it
+    }
     models.LoadRipple(config);   // the ripple between the moments: [ripple] in the config
     models.LoadLighting(config); // the shadows, the lamps, the exposure and the four sets of light of the config
     models.ForceLighting(light);
@@ -439,6 +444,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
 void Gpu::Shutdown()
 {
     overlay.Shutdown();
+    smaa.Shutdown();
     models.Shutdown();
     timer.Shutdown();
     device->Shutdown();
