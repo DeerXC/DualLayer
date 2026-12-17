@@ -808,16 +808,12 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
         {
             const V3 a = Lerp(Get(m_lastCaps, 2 * c), Get(m_caps, 2 * c), along);
             const V3 b = Lerp(Get(m_lastCaps, 2 * c + 1), Get(m_caps, 2 * c + 1), along);
-            const V3 ab = b - a;
-            const float t = std::clamp(Dot(x - a, ab) / std::max(Dot(ab, ab), 1.0e-12f), 0.0f, 1.0f);
-            const V3 nearest = a + ab * t;
-            const V3 out = x - nearest;
-            const float d = Length(out);
-            const float keepOut = mesh.capsules[c].radius + settings.thickness;
-            if (d < keepOut && d > 1.0e-9f)
-            {
-                x = nearest + out * (keepOut / d);
-            }
+            float place[3] = {x.x, x.y, x.z};
+            const float from[3] = {a.x, a.y, a.z};
+            const float to[3] = {b.x, b.y, b.z};
+            const float side[3] = {target.x, target.y, target.z};
+            PushOutOfCapsule(place, from, to, mesh.capsules[c].radius + settings.thickness, side);
+            x = {place[0], place[1], place[2]};
         }
         Put(m_x, i, x);
         // the velocity is what the step did
@@ -881,6 +877,38 @@ ClothSettings Sane(const ClothSettings& settings)
     s.thickness = pick(settings.thickness, d.thickness, 0.0f, 1.0f);
     s.gravity = pick(settings.gravity, d.gravity, -100.0f, 100.0f);
     return s;
+}
+
+void PushOutOfCapsule(float x[3], const float a[3], const float b[3], float keepOut, const float side[3])
+{
+    const V3 p{x[0], x[1], x[2]};
+    const V3 from{a[0], a[1], a[2]};
+    const V3 ab = V3{b[0], b[1], b[2]} - from;
+    const float t = std::clamp(Dot(p - from, ab) / std::max(Dot(ab, ab), 1.0e-12f), 0.0f, 1.0f);
+    const V3 nearest = from + ab * t;
+    const float d = Length(p - nearest);
+    if (d >= keepOut)
+    {
+        return;
+    }
+    V3 out = p - nearest;
+    if (d <= 1.0e-6f) // on the axis: toward `side`, square to the axis; failing that, any way square to it
+    {
+        const V3 toSide = V3{side[0], side[1], side[2]} - nearest;
+        out = toSide - ab * (Dot(toSide, ab) / std::max(Dot(ab, ab), 1.0e-12f));
+        if (Length(out) <= 1.0e-6f)
+        {
+            out = Cross(ab, std::fabs(ab.x) < 0.9f * Length(ab) ? V3{1.0f, 0.0f, 0.0f} : V3{0.0f, 1.0f, 0.0f});
+        }
+        if (Length(out) <= 1.0e-6f) // a capsule of no length: a ball
+        {
+            out = {1.0f, 0.0f, 0.0f};
+        }
+    }
+    const V3 pushed = nearest + Unit(out) * keepOut;
+    x[0] = pushed.x;
+    x[1] = pushed.y;
+    x[2] = pushed.z;
 }
 
 float SubstepAlong(const ClothSchedule& plan, int k)

@@ -24,6 +24,8 @@
 //  10. the backstop: a body under the skirt is found for free particles only; a thigh moved out past its capsule
 //      leaves the cloth over the body, which without the backstop comes through
 //  11. numbers: a NaN frame time is a frame of none, a NaN setting its default (Sane), a NaN world a reset
+//  12. a capsule: a point inside goes out along the line from the axis; one on the axis toward its side, or any way
+//      square to the axis; one past an end out of the ball there
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -527,6 +529,35 @@ void TestReset()
     CHECK(off < 1.0e-3f); // on the body, a frame of fall at most
 }
 
+void TestCapsule()
+{
+    const float a[3] = {0.0f, 0.0f, 0.0f};
+    const float b[3] = {0.0f, 1.0f, 0.0f};
+    const float none[3] = {0.0f, 0.5f, 0.0f};
+    const auto from = [&](float x, float y, float z, const float* side)
+    {
+        float p[3] = {x, y, z};
+        dl::PushOutOfCapsule(p, a, b, 0.1f, side);
+        return std::vector<float>{p[0], p[1], p[2]};
+    };
+    const auto near = [](const std::vector<float>& p, float x, float y, float z)
+    { return std::fabs(p[0] - x) < 1.0e-5f && std::fabs(p[1] - y) < 1.0e-5f && std::fabs(p[2] - z) < 1.0e-5f; };
+    // inside: out along the line from the axis; outside: left as it is
+    const float side[3] = {0.0f, 0.5f, 1.0f};
+    CHECK(near(from(0.05f, 0.5f, 0.0f, side), 0.1f, 0.5f, 0.0f));
+    CHECK(near(from(0.2f, 0.5f, 0.0f, side), 0.2f, 0.5f, 0.0f));
+    // on the axis: toward the side (its part square to the axis), not left inside
+    CHECK(near(from(0.0f, 0.5f, 0.0f, side), 0.0f, 0.5f, 0.1f));
+    const float sideAbove[3] = {0.0f, 0.9f, -2.0f};
+    CHECK(near(from(0.0f, 0.5f, 0.0f, sideAbove), 0.0f, 0.5f, -0.1f));
+    // the side on the axis too: some way square to the axis, at the keep-out distance
+    const std::vector<float> any = from(0.0f, 0.5f, 0.0f, none);
+    CHECK(std::fabs(std::sqrt(any[0] * any[0] + any[2] * any[2]) - 0.1f) < 1.0e-5f);
+    CHECK(std::fabs(any[1] - 0.5f) < 1.0e-5f);
+    // past an end: out of the ball round it
+    CHECK(near(from(0.0f, 1.05f, 0.0f, side), 0.0f, 1.1f, 0.0f));
+}
+
 void TestNumbers()
 {
     const dl::SkinModel model = Figure();
@@ -753,6 +784,7 @@ int main()
     TestFolds();
     TestBackstop();
     TestNumbers();
+    TestCapsule();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

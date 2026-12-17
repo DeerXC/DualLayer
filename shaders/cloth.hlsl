@@ -258,12 +258,26 @@ void CSCloth(uint t : SV_GroupIndex)
                 const float3 ab = e - a;
                 const float u = clamp(dot(x - a, ab) / max(dot(ab, ab), 1.0e-12), 0.0, 1.0);
                 const float3 nearest = a + ab * u;
-                const float3 away = x - nearest;
+                float3 away = x - nearest;
                 const float d = length(away);
                 const float keepOut = lastFrom.w + solve.w;
-                if (d < keepOut && d > 1.0e-9)
+                if (d < keepOut) // Cloth.cpp PushOutOfCapsule
                 {
-                    x = nearest + away * (keepOut / d);
+                    if (d <= 1.0e-6)
+                    {
+                        const float3 toSide = target - nearest;
+                        away = toSide - ab * (dot(toSide, ab) / max(dot(ab, ab), 1.0e-12));
+                        if (length(away) <= 1.0e-6)
+                        {
+                            const float3 other = abs(ab.x) < 0.9 * length(ab) ? float3(1.0, 0.0, 0.0) : float3(0.0, 1.0, 0.0);
+                            away = cross(ab, other);
+                        }
+                        if (length(away) <= 1.0e-6)
+                        {
+                            away = float3(1.0, 0.0, 0.0); // a capsule of no length: a ball
+                        }
+                    }
+                    x = nearest + normalize(away) * keepOut;
                 }
             }
             g_x[t] = x;
