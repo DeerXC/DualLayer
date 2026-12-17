@@ -12,7 +12,8 @@
 //      a key missing or a key twice; a refused save leaves the Day as it was
 //   4. a save written to a file and read back from it; a file that is not there is refused; a save over an older one
 //      leaves the new text and no .tmp, and the old file's bytes are never written over; a save into a folder that is
-//      not there fails and makes nothing; a save in a folder named outside the system code page is written and read
+//      not there fails and makes nothing; a save whose .tmp cannot be renamed (a folder at its path) fails and leaves
+//      no .tmp; a save in a folder named outside the system code page is written and read
 // The files are made under build/tests/day_saves (git ignores build/) and removed at the end.
 // Returns 1 when a check fails.
 
@@ -207,6 +208,14 @@ void TestFile()
     // into a folder that is not there: false, and nothing made
     const std::string missing = kFolder + "/no_such_folder";
     CHECK(!day.SaveFile(missing + "/save.ini") && !std::filesystem::exists(missing));
+    // a save whose .tmp is written but cannot take the save's place (a folder stands at its path): false, the .tmp
+    // removed, the folder and its file as they were. A folder that is not there fails before any .tmp is made, so
+    // only this case reaches the removal of the .tmp.
+    const std::string blocked = kFolder + "/blocked.ini";
+    std::filesystem::create_directories(blocked);
+    CHECK(Day().SaveFile(blocked + "/inside.ini"));
+    CHECK(!day.SaveFile(blocked) && !std::filesystem::exists(blocked + ".tmp"));
+    CHECK(std::filesystem::is_directory(blocked) && TextOf(blocked + "/inside.ini") == Day().Save());
     // a folder named in katakana and Hangul (as a user's folder may be): the Japanese and the Chinese code pages have
     // no Hangul, so a narrow path could not name it there
     const std::filesystem::path wide = std::filesystem::path(kFolder) / L"\u30bb\u30fc\u30d6_\ud55c";
