@@ -465,10 +465,11 @@ class BeatRun
         m_clock = 0.0f;
     }
 
-    /// Whether a sequence is started and has steps left.
+    /// Whether a sequence is started and not over. It is over at the first Advance after its last step was given (or
+    /// after a skip): the frame that gives the last step (the ending's monologue) still plays the sequence.
     bool Playing() const
     {
-        return m_sequence != nullptr && m_next < m_sequence->steps.size();
+        return m_sequence != nullptr;
     }
 
     /// One frame of `seconds`, the player in `places`, `keys` pressed in it: every step whose wait holds now is added
@@ -483,9 +484,14 @@ class BeatRun
         {
             return;
         }
+        if (m_next == m_sequence->steps.size())
+        {
+            m_sequence = nullptr; // the last steps were given in the frame before, and are taken
+            return;
+        }
         m_clock += seconds;
         const std::size_t first = m_next; // the step waited for when the frame began
-        while (Playing())
+        while (m_next < m_sequence->steps.size())
         {
             const Step& step = m_sequence->steps[m_next];
             if (step.wait == Wait::Time)
@@ -518,7 +524,8 @@ class BeatRun
     }
 
     /// The sequence skipped: the steps left that leave something behind (props, lock, free) and the last fade left
-    /// are added to `out` in order, the others are left out, and the run ends. The game does the fade at once.
+    /// are added to `out` in order, the others are left out, and the run ends at the next Advance. The game does the
+    /// fade at once.
     void Skip(std::vector<const Step*>& out)
     {
         if (!Playing())
