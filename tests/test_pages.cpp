@@ -18,15 +18,16 @@
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
 //      heading never last in a column; the help row between the title and the facts, on that page only, a long line
-//      wrapped inside the paper with the facts below it; a dozen
-//      two-row facts fit; a hundred run on over sheets, each fact on one sheet, none hidden, and Turn leads through
-//      the sheets before the next page (and back, and no further than the first and last page); the ten photos
+//      wrapped inside the paper with the facts below it; a dozen two-row facts fit; a hundred run on over sheets,
+//      each fact on one sheet, none hidden, and Turn leads through the sheets before the next page (and back, and no
+//      further than the first and last page); the ten photos
 //      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
 //      The whole list at 540, 720, 900, 1080 and 1260 rows, 16:9 and 16:10, at the ends of [notebook]'s ranges,
 //      Sora's line the last drawn; the font pixel one for each full 360 rows
 //   7. the drawing: every vertex on a whole pixel; a Fading name draws as a Lost one at 0 s and as a Saved one after
 //      fade_seconds; the pencil dot, the help line, the circle of an entered photo and a turned photo's back draw
-//      something; a layout arranged for a longer list or more facts draws only the lines still shown
+//      something; the dot stands left of its own fact's first row, the circle round its own photo's number; a layout
+//      arranged for a longer list or more facts draws the lines still shown as a fresh layout does, vertex for vertex
 //   8. [notebook]: read, held to its ranges (at least 2 columns and 0.8 of the window, so the list fits), the
 //      defaults those of config/default.ini
 // Returns 1 when a check fails.
@@ -38,6 +39,7 @@
 #include "scene/NotebookPages.h"
 #include "scene/Talk.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -548,6 +550,49 @@ std::vector<dl::OverlayVertex> Drawn(const Layout& l, const Shown& shown, float 
     return std::vector<dl::OverlayVertex>(batch.Data(), batch.Data() + batch.Count());
 }
 
+bool SameVertex(const dl::OverlayVertex& a, const dl::OverlayVertex& b)
+{
+    return a.x == b.x && a.y == b.y && a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+}
+
+/// The same vertices in the same order, places and colours.
+bool Same(const std::vector<dl::OverlayVertex>& a, const std::vector<dl::OverlayVertex>& b)
+{
+    bool same = a.size() == b.size();
+    for (std::size_t i = 0; same && i < a.size(); ++i)
+    {
+        same = SameVertex(a[i], b[i]);
+    }
+    return same;
+}
+
+/// The box round the vertices `more` draws beyond `fewer`, when `more` is `fewer` with one run of vertices put in
+/// where the two first differ. Empty when `more` has none more.
+Box Added(const std::vector<dl::OverlayVertex>& fewer, const std::vector<dl::OverlayVertex>& more)
+{
+    if (more.size() <= fewer.size())
+    {
+        return Box{};
+    }
+    std::size_t i = 0;
+    while (i < fewer.size() && SameVertex(fewer[i], more[i]))
+    {
+        ++i;
+    }
+    float x0 = more[i].x;
+    float y0 = more[i].y;
+    float x1 = x0;
+    float y1 = y0;
+    for (std::size_t k = i; k < i + (more.size() - fewer.size()); ++k)
+    {
+        x0 = std::min(x0, more[k].x);
+        y0 = std::min(y0, more[k].y);
+        x1 = std::max(x1, more[k].x);
+        y1 = std::max(y1, more[k].y);
+    }
+    return {x0, y0, x1 - x0, y1 - y0};
+}
+
 bool OnPixels(const std::vector<dl::OverlayVertex>& all)
 {
     bool whole = !all.empty();
@@ -612,6 +657,20 @@ void TestDraw(const Pages& loaded)
         }
         const Layout k = Arrange(w, h, settings, dotted);
         CHECK(Drawn(k, dotted, 0.0f, -1).size() > Drawn(k, plain, 0.0f, -1).size());
+        // the dot of the second fact: left of its first row, within that row's height
+        Shown second = plain;
+        second.facts[1].dot = true;
+        const Box dot = Added(Drawn(k, plain, 0.0f, -1), Drawn(k, second, 0.0f, -1));
+        bool dotPlaced = false;
+        for (const dl::notepage::Placed& r : k.rows)
+        {
+            if (r.line == 1 && r.first)
+            {
+                dotPlaced = dot.w > 0.0f && dot.Right() <= r.box.x && dot.x >= k.content.x &&
+                            dot.y >= r.box.y && dot.Bottom() <= r.box.Bottom();
+            }
+        }
+        CHECK(dotPlaced);
         // the help line: drawn when given, on its whole pixels, inside the paper even when long; on another page
         // nothing
         const Layout helped = Arrange(w, h, settings, plain, "radio_noise");
@@ -633,11 +692,11 @@ void TestDraw(const Pages& loaded)
         // a stale layout: arranged before the page lost lines, it draws only the lines still there
         Shown shorter = lost;
         shorter.list.resize(2); // the boats and their first name
-        CHECK(Drawn(l, shorter, 0.0f, -1).size() == Drawn(Arrange(w, h, settings, shorter), shorter, 0.0f, -1).size());
+        CHECK(Same(Drawn(l, shorter, 0.0f, -1), Drawn(Arrange(w, h, settings, shorter), shorter, 0.0f, -1)));
         Shown fewer = ManyFacts(12);
         const Layout twelve = Arrange(w, h, settings, fewer);
         fewer.facts.resize(1);
-        CHECK(Drawn(twelve, fewer, 0.0f, -1).size() == Drawn(Arrange(w, h, settings, fewer), fewer, 0.0f, -1).size());
+        CHECK(Same(Drawn(twelve, fewer, 0.0f, -1), Drawn(Arrange(w, h, settings, fewer), fewer, 0.0f, -1)));
         // the album: an entered photo's circle, and a turned one's back
         p.Show(Page::Album, day);
         Shown entered = p.Current();
@@ -645,6 +704,11 @@ void TestDraw(const Pages& loaded)
         notEntered.album[0].entered = false;
         const Layout al = Arrange(w, h, settings, entered);
         CHECK(Drawn(al, entered, 0.0f, -1).size() > Drawn(al, notEntered, 0.0f, -1).size());
+        // the circle round the first photo's number, on its own card
+        const Box circle = Added(Drawn(al, notEntered, 0.0f, -1), Drawn(al, entered, 0.0f, -1));
+        const Box& label = al.cards[0].label;
+        CHECK(circle.x < label.x && circle.y < label.y && circle.Right() > label.Right() &&
+              circle.Bottom() > label.Bottom() && Inside(circle, al.cards[0].card));
         const std::vector<dl::OverlayVertex> back = Drawn(al, entered, 0.0f, 0);
         CHECK(!back.empty() && back.size() != Drawn(al, entered, 0.0f, -1).size());
     }
