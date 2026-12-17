@@ -193,6 +193,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The follow camera's distance set with the wheel from 1.5 to 5 m (3 m at the start), the lens narrowing to 45 degrees and the head rising in the frame closer than 3 m, and a settings row kept in settings.ini (2026-12-17, DESIGN 3.7, `scene/FollowCamera.h`, `scene/Menu.h`).
 - The traveller's feet flat in the catwalk idle and walk (made for high heels) and the lowest foot of every clip on the ground: no tiptoe (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py` The heel, The ground).
 - The traveller's hair kept off her head, ears and collar: the hair joints hit at their strands' thickness, and a ball in each ear (2026-12-17, ARCHITECTURE The springs, `tools/skin/cook.py` Hair).
+- The sun's light and shade softer on the legs under the tights (`[tights] toony`), the cut kept on the body, clothes and face: no line down each leg (2026-12-17, DESIGN 6.7, `shaders/character.hlsli` TightsToony).
 
 ## m1-models (done, 2026-11-17)
 

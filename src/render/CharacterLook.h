@@ -33,6 +33,9 @@ struct TightsLook
     float sheenPower = 25.0f;  ///< how thin that highlight is
     float weave = 0.2f;        ///< 0 .. 1: how much the weave moves the opacity close up
     float weaveScale = 600.0f; ///< threads to a unit of the body texture (about 3 mm apart on VRoid's legs)
+    /// 0 .. 1: the most toony of the sun's ramp on the legs under them (TightsToony); the rest of the body keeps its
+    /// own
+    float toony = 0.5f;
 };
 
 /// [character] of the config. The rest of a figure's look is the author's, set in VRoid and cooked with the model.
@@ -70,7 +73,7 @@ inline bool CharacterThree(const std::string& text, float out[3])
 }
 
 /// [character] outline_px, outline_shade and light_hue, and [tights] (TightsLook's fields: colour as three numbers,
-/// shade, facing, edge, stretch, sheen, sheen_power, weave, weave_scale); a missing key keeps its default,
+/// shade, facing, edge, stretch, sheen, sheen_power, weave, weave_scale, toony); a missing key keeps its default,
 /// nonsense is pulled into its range, and a colour that is not three numbers keeps the default. A `facing` above
 /// `edge` is lowered to `edge`, and `warning` (when given) says so: TightsOpacity would hold the whole leg
 /// at `edge`, and the thinning by stretch above it would be lost unseen. "" in `warning` when nothing was lowered.
@@ -126,6 +129,7 @@ inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = n
     t.sheenPower = CharacterClamp(c.GetFloat("tights", "sheen_power", dt.sheenPower), 1.0f, 512.0f, dt.sheenPower);
     t.weave = CharacterClamp(c.GetFloat("tights", "weave", dt.weave), 0.0f, 1.0f, dt.weave);
     t.weaveScale = CharacterClamp(c.GetFloat("tights", "weave_scale", dt.weaveScale), 1.0f, 8192.0f, dt.weaveScale);
+    t.toony = CharacterClamp(c.GetFloat("tights", "toony", dt.toony), 0.0f, 1.0f, dt.toony);
     return s;
 }
 
@@ -148,7 +152,9 @@ struct ToonConstants
     float shade[4]; ///< rgb: the shade colour (times the shade texture); a: the shading shift
     /// x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: the hue kept
     float step[4];
-    float emissive[4]; ///< rgb: the emissive colour (times its texture), lit as a highlight; a: unused
+    /// rgb: the emissive colour (times its texture), lit as a highlight; a: the most toony of the sun's ramp under
+    /// the tights ([tights] toony; its own float4's spare w, so the cbuffer keeps its nine float4)
+    float emissive[4];
     float matcap[4];   ///< rgb: the matcap colour (0: no matcap texture); a: the rim's lighting mix
     float rim[4];      ///< rgb: the parametric rim colour; a: its Fresnel power
     float outline[4];  ///< x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade
@@ -225,6 +231,7 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     k.tightsFibre[1] = t.sheenPower;
     k.tightsFibre[2] = t.weave;
     k.tightsFibre[3] = t.weaveScale;
+    k.emissive[3] = t.toony;
     return k;
 }
 
