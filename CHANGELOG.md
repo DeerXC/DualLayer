@@ -215,6 +215,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Lit windows: the glass of the art cut into one mesh a window, a quarter of them lit amber on the clear night by a golden-ratio sequence over the town file's order, the church's glass and the harbour office's upper window glowing at the storm night, the glass mirroring the sky by day (2026-12-17, DESIGN 6.11, `scene/SceneData.h` `WindowDraw`, `shaders/models.hlsl`, `tools/map/town/art.py` `window_meshes`).
 - Clouds as a ray march through a layer of 3D noise, lit toward the sun (Beer-Lambert, Henyey-Greenstein) and cut into lit, shade and rim steps; the 2D cloud noise and its rim band taken out, the storm night's deck kept (2026-12-18, DESIGN 6.3, `shaders/sky.hlsli` `SkyCloudMarch`, `[light.*] sky_cloud_cover`).
 - The noon cumulus over about a third of the layer, white with a pale grey-blue underside (2026-12-18, DESIGN 6.3, `config/default.ini` [light.noon] `sky_cloud_cover`).
+- The evening cumulus, grey-violet bodies darker than the sky under a peach rim on the sun's side; the rim still wider and paler than 6.3 asks (2026-12-18, DESIGN 6.3, `config/default.ini` [light.evening] `sky_cloud_cover`).
 
 ## m1-models (done, 2026-11-17)
 
