@@ -1,6 +1,6 @@
 // Talk.h - what the people say (docs/DESIGN.md 3.11): the people of data/people.tsv and the talks of data/talk.tsv,
 // read and checked. When Nagi talks to someone, the first of that person's entries whose conditions hold is said; the
-// conditions ask only the Day (scene/Day.h), the moment and the photo shown.
+// conditions ask only the Day (scene/Day.h), the moment and the photo shown, and Apply notes the talk on the Day.
 // People:  a row is a name (the one the talks use, small letters) and, after one tab, the name shown above a line.
 // Talks:   a row is one line said, eight columns split by tabs:
 //            entry   an id of the entry the line belongs to; the rows of an entry stand together, in the order said
@@ -157,9 +157,11 @@ inline bool Holds(const Entry& entry, const day::Day& day, day::Moment moment, c
     return true;
 }
 
-/// What an entry does when it ends: its flags set and its facts learned on `day`.
-inline void Apply(const Entry& entry, day::Day& day)
+/// What an entry does when it ends, said in `moment`: the talk with its person noted (so `first` and `talked:M` ask
+/// of it after) and its flags set and its facts learned on `day`.
+inline void Apply(const Entry& entry, day::Day& day, day::Moment moment)
 {
+    day.Talk(entry.person, moment);
     for (const Effect& e : entry.then)
     {
         if (e.kind == Effect::Kind::Set)
