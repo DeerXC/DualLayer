@@ -2457,24 +2457,45 @@ void TestSky()
     CHECK(Near3(distant, plainSky, 1.0e-6f));                                // far from the sun the sky as it was
     const float3 highSun = normalize(float3(-0.25f, 0.9f, -0.35f));
     CHECK(Near3(SkySunRings(plainSky, highSun, highSun), plainSky, 1.0e-6f)); // none round a high sun or the moon
-    // the overcast of the storm night (6.11): the whole sky in four close steps of the bare sky's value, no gap
+    // the overcast of the storm night (6.11): the whole sky in three or four steps of value that can be told apart (OKLab L at
+    // least 0.05 from step to step on a sky of the night's value, about 0.035 after the rain's overcast and the grade), each over
+    // a tenth of the sky or more, no gap. The moon is put under the horizon here, so that only the steps are seen.
     const float3 bare(0.05f, 0.06f, 0.08f);
-    float lowest = 10.0f;
-    float highest = 0.0f;
-    bool covered = true;
-    for (int i = 0; i < 720; ++i)
     {
-        for (const float altitude : {0.05f, 0.3f, 0.7f})
+        std::vector<float> values;
+        bool covered = true;
+        for (int i = 0; i < 720; ++i)
         {
-            const float3 d = SkyOvercastDeck(float3(1.0f, 0.0f, 0.0f), bare, ray(altitude, 0.00873f * i), highSun, 40.0f, 1.0f);
-            covered = covered && d.x < 0.2f; // nothing of the painted sky under it shows
-            const float value = d.z / bare.z;
-            lowest = std::min(lowest, value);
-            highest = std::max(highest, value);
+            for (const float altitude : {0.05f, 0.2f, 0.35f, 0.5f, 0.7f})
+            {
+                const float3 d = SkyOvercastDeck(float3(1.0f, 0.0f, 0.0f), bare, ray(altitude, 0.00873f * static_cast<float>(i)),
+                                                 float3(0.0f, -1.0f, 0.0f), 40.0f, 1.0f);
+                covered = covered && d.x < 0.2f; // nothing of the painted sky under it shows
+                values.push_back(OkLab(d).x);
+            }
         }
+        std::sort(values.begin(), values.end());
+        // the steps: runs of the sorted values with no gap over 0.005 in them
+        std::vector<std::pair<float, int>> steps; // the L of a step, how many rays have it
+        for (const float l : values)
+        {
+            if (steps.empty() || l - steps.back().first > 0.005f)
+            {
+                steps.push_back({l, 0});
+            }
+            ++steps.back().second;
+        }
+        int large = 0;
+        float closest = 1.0f;
+        for (size_t k = 0; k < steps.size(); ++k)
+        {
+            large += steps[k].second * 10 >= static_cast<int>(values.size()) ? 1 : 0;
+            closest = k > 0 ? std::min(closest, steps[k].first - steps[k - 1].first) : closest;
+            std::printf("sky: a step of the overcast at L %.3f over %.2f of the sky\n", Show(steps[k].first),
+                        static_cast<double>(steps[k].second) / static_cast<double>(values.size()));
+        }
+        CHECK(covered && steps.size() >= 3 && steps.size() <= 4 && large >= 3 && closest >= 0.05f);
     }
-    std::printf("sky: the overcast from %.2f to %.2f of the bare sky\n", Show(lowest), Show(highest));
-    CHECK(covered && lowest > 0.8f && highest < 1.45f && highest - lowest > 0.2f);
     CHECK(Near3(SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), highSun, 40.0f, 0.0f), plainSky, 0.0f)); // none without it
     // the keys of the sets of light (the stars, the clouds, the sea of each set), a value too large pulled in
     dl::Config c;
