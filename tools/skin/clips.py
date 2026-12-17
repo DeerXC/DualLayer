@@ -9,8 +9,10 @@ Use:    1. .\\tools\\blender.ps1 -Script tools/skin/clipdump.py -ScriptArgs buil
         The clips and the cooked file stay out of the repository (Mixamo's terms; decided 2026-12-10).
 Clips:  CLIPS below names the clips the game blends and the file each is read from: idle "Catwalk Idle" and walk
         "Catwalk Walk Forward" (Mixamo's Character Arm-Space 42), run "Running Arms Close" (Mixamo's "Running" at
-        Arm-Space 38), and a sprint when Sprint.fbx is there (Mixamo's sprint, In Place, Without Skin, 30 fps). The
-        Arm-Space slider brings the arms in to the figure's narrow body at download. The air's
+        Arm-Space 38), and a sprint when "Fast Run.fbx" is there (Mixamo's "Fast Run" at Arm-Space 38, In Place,
+        Without Skin, 30 fps; POSE_FIX stands it up toward the run and takes the forearms out of the middle of the
+        chest, so the sprint is the same light run made faster). The Arm-Space slider brings the arms in to the
+        figure's narrow body at download. The air's
         clips are optional too: Jump.fbx (Mixamo's "Jump", Jumping In Place) and "Falling Idle.fbx" (a loop); without
         them the game builds the air's poses in code (src/render/ClipStates.h). The jump is played once from its
         take-off, which the cooker finds and writes as the clip's sync frame (take_off below): the crouch before it
@@ -95,7 +97,7 @@ MAGIC, VERSION = b"DLCL", 1
 NAME_BYTES = 32
 # name, file, kind (gait: a loop with a length; loop: a loop in place; once: played from its take-off), may be missing
 CLIPS = (("idle", "Catwalk Idle", "loop", False), ("walk", "Catwalk Walk Forward", "gait", False),
-         ("run", "Running Arms Close", "gait", False), ("sprint", "Sprint", "gait", True),
+         ("run", "Running Arms Close", "gait", False), ("sprint", "Fast Run", "gait", True),
          ("jump", "Jump", "once", True), ("fall", "Falling Idle", "loop", True))
 # clip, joint, axis of the figure at rest (AXES), degrees: the correction after the copy (header, The correction)
 POSE_FIX = (("idle", "leftUpperLeg", "ahead", 2.0),      # the left leg in: the feet a hip width apart
@@ -114,7 +116,14 @@ POSE_FIX = (("idle", "leftUpperLeg", "ahead", 2.0),      # the left leg in: the 
             ("walk", "leftUpperArm", "ahead", -12.0),
             ("walk", "rightUpperArm", "ahead", 13.0),
             ("run", "leftUpperArm", "ahead", -8.0),
-            ("run", "rightUpperArm", "ahead", 8.0))
+            ("run", "rightUpperArm", "ahead", 8.0),
+            ("sprint", "spine", "across", -3.0),         # the sprint upright toward the run
+            ("sprint", "chest", "across", -3.0),
+            ("sprint", "upperChest", "across", -2.0),
+            ("sprint", "leftUpperArm", "ahead", -8.0),
+            ("sprint", "rightUpperArm", "ahead", 8.0),
+            ("sprint", "leftLowerArm", "up", 20.0),     # the forearms out of the middle of the chest
+            ("sprint", "rightLowerArm", "up", -20.0))
 GROUNDED = ("idle", "walk", "run", "sprint")   # the clips whose lowest foot is set on the ground (header, The ground)
 AXES = {"across": (1.0, 0.0, 0.0), "up": (0.0, 1.0, 0.0), "ahead": (0.0, 0.0, 1.0)}   # model space: right, up, front
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
