@@ -27,15 +27,6 @@ SHED_D, SHEDROOF_Z = 7.0, 5.3
 LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=2.2, thick=0.3, eave=0.3, roof=0.3,
             bench=(-1.5, -1.12, 4.1, 5.8, 0.45), basket=(0.92, 1.48, 5.92, 6.48, 0.5))
 
-# B: what the storm left of the corner house and the second and third sheds (spec.CORNER, SHED2_FALL, EAST_SHED_RAMP, RUINS; parts/ruins.py), in the frame
-# of each (u from its middle, v from its front, z over the sea)
-CORNER = dict(floor1=4.3, ledge=1.7)
-SHED2_FALL = 1.1
-EAST_SHED_RAMP = dict(v0=-3.6, v1=5.0, u0=0.0, u1=2.4)
-RUINS = dict(corner=dict(wall=0.4, foot=0.4, ramp=(-2.2, 5.2), side=2.9, stump=(3.8, 3.0), back=0.7),
-             shed2=dict(wall=0.3, foot=0.4, back=2.4, west=2.0, front=1.3, heap=1.5),
-             shed3=dict(wall=0.4, foot=0.4, west=(3.2, 2.2), inner=(0.8, 1.4)))
-
 # the houses on arches over the lanes from the quay (lots.arches, DESIGN 6.12): o the front-centre, t along the row, the gap between the two houses, the
 # springing of the arch and the top, the eaves of the houses west and east of it, how far the block goes past the gap west and east (a pier over a house lower
 # than the crown); `a_only` when it leans on a house that falls in B
