@@ -10,7 +10,8 @@
 //      the entry's columns on a later row, an empty line, a fact asked for that no entry teaches) refused with its
 //      line number, and nothing kept
 //   3. the pick: the first entry whose conditions hold, by moment, first meeting, talks before, the photo shown
-//      (that one before any), flags and facts and their "not"; the effects set on the Day and the talk noted
+//      (that one before any), flags and facts and their "not"; the effects set on the Day and the talk noted; the
+//      flags a talk waits on that nothing sets (NeverSet)
 //   4. an entry for every person (person *): written out for each person but Nagi in its place, its speaker * the
 //      person met; the first meeting with each says it
 //   5. a load of both files: a reload with one broken file keeps the tables before whole (the files are made under
@@ -30,6 +31,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -63,6 +65,12 @@ std::string Row(const char* id, const char* person, const char* moment, const ch
            "\t" + line + "\n";
 }
 
+/// The id of a picked entry, "(none)" for none: a check reads it without a null pointer to follow.
+std::string IdOf(const dl::talk::Entry* entry)
+{
+    return entry != nullptr ? entry->id : "(none)";
+}
+
 std::string Some()
 {
     return "# a few talks\n" + Row("hello", "suzu", "*", "first", "set:met_suzu", "nagi", "", "hello") +
@@ -81,6 +89,10 @@ void TestParse()
     CHECK(t.ParsePeople(kSomePeople, error));
     CHECK(t.Parse(Some(), error));
     CHECK(t.Entries().size() == 6);
+    if (t.Entries().size() != 6)
+    {
+        return; // the reads below would run past the table
+    }
     const dl::talk::Entry& hello = t.Entries()[0];
     CHECK(hello.id == "hello" && hello.person == "suzu" && hello.anyMoment && hello.lines.size() == 2);
     CHECK(hello.lines[1].speaker == "suzu" && hello.lines[1].face == dl::talk::Face::Smile && hello.row == 2);
@@ -93,7 +105,7 @@ void TestParse()
     // Windows line ends read
     std::string crlf = Row("busy", "gou", "noon", "", "", "gou", "", "busy");
     crlf.insert(crlf.size() - 1, "\r");
-    CHECK(t.Parse(crlf, error) && t.Entries()[0].lines[0].text == "busy");
+    CHECK(t.Parse(crlf, error) && t.Entries().size() == 1 && t.Entries()[0].lines[0].text == "busy");
     // each fault, refused with its line (the faulty row is line 2, after a good one), nothing kept
     const std::string good = Row("busy", "gou", "noon", "", "", "gou", "", "busy");
     const std::string faults[] = {
@@ -129,29 +141,55 @@ void TestPick()
     Day day;
     // the first meeting, in any moment
     const dl::talk::Entry* e = t.Pick("suzu", day, Moment::Noon, "");
-    CHECK(e != nullptr && e->id == "hello");
-    dl::talk::Apply(*e, day, Moment::Noon);
+    CHECK(IdOf(e) == "hello");
+    if (e != nullptr)
+    {
+        dl::talk::Apply(*e, day, Moment::Noon);
+    }
     CHECK(day.Has("met_suzu") && day.Talked("suzu", Moment::Noon));
     // met (Apply noted the talk): no first entry; at noon nothing else holds without a photo
     CHECK(t.Pick("suzu", day, Moment::Noon, "") == nullptr);
     // the photo shown: that one before any
-    CHECK(t.Pick("suzu", day, Moment::Noon, "N3")->id == "singer");
-    CHECK(t.Pick("suzu", day, Moment::Noon, "N1")->id == "what");
+    CHECK(IdOf(t.Pick("suzu", day, Moment::Noon, "N3")) == "singer");
+    CHECK(IdOf(t.Pick("suzu", day, Moment::Noon, "N1")) == "what");
     // the evening, after a talk at noon and while the flag is not set
     e = t.Pick("suzu", day, Moment::Evening, "");
-    CHECK(e != nullptr && e->id == "again");
-    dl::talk::Apply(*e, day, Moment::Evening);
+    CHECK(IdOf(e) == "again");
+    if (e != nullptr)
+    {
+        dl::talk::Apply(*e, day, Moment::Evening);
+    }
     CHECK(day.Knows("practice"));
     day.Set("sung");
     CHECK(t.Pick("suzu", day, Moment::Evening, "") == nullptr); // "not" the flag
+    // talked:noon asks for a talk at noon: met in the evening only, it does not hold
+    Day evening;
+    evening.Talk("suzu", Moment::Evening);
+    CHECK(t.Pick("suzu", evening, Moment::Evening, "") == nullptr);
     // a moment of its own; flags and facts together
-    CHECK(t.Pick("gou", day, Moment::Noon, "")->id == "busy");
+    CHECK(IdOf(t.Pick("gou", day, Moment::Noon, "")) == "busy");
     CHECK(t.Pick("gou", day, Moment::Evening, "") == nullptr);
-    day.Learn("storm");
-    CHECK(t.Pick("gou", day, Moment::Evening, "") == nullptr); // the flag still missing
     day.Set("aerial");
-    CHECK(t.Pick("gou", day, Moment::Evening, "")->id == "told");
+    CHECK(t.Pick("gou", day, Moment::Evening, "") == nullptr); // the fact still unknown
+    day.Learn("storm");
+    CHECK(IdOf(t.Pick("gou", day, Moment::Evening, "")) == "told");
     CHECK(t.Pick("teru", day, Moment::Night, "") == nullptr); // no entries
+}
+
+/// NeverSet on a table of its own: a flag a talk waits on is reported unless a talk or the list given sets it.
+void TestNeverSet()
+{
+    Talks t;
+    std::string error;
+    CHECK(t.ParsePeople(kSomePeople, error));
+    const std::string table = Row("sets", "gou", "*", "", "set:sung", "gou", "", "x") +
+                              Row("waits", "gou", "*", "flag:sung flag:aerial !flag:storm", "", "gou", "", "y") +
+                              Row("again", "suzu", "*", "flag:storm", "", "suzu", "", "z");
+    CHECK(t.Parse(table, error));
+    // sung is set by a talk, aerial by the list; storm by neither, reported once though two entries read it
+    const std::vector<std::string> never = t.NeverSet({"aerial"});
+    CHECK(never.size() == 1 && never[0] == "storm");
+    CHECK(t.NeverSet({}).size() == 2); // aerial too, without the list
 }
 
 void TestEveryone()
@@ -169,20 +207,21 @@ void TestEveryone()
     {
         CHECK(t.Entries()[i].person == order[i]);
     }
-    CHECK(t.Entries()[1].id == "secret" && t.Entries()[1].lines[0].speaker == "nagi" &&
+    const bool copied = t.Entries().size() == 3 && t.Entries()[1].lines.size() == 2;
+    CHECK(copied && t.Entries()[1].id == "secret" && t.Entries()[1].lines[0].speaker == "nagi" &&
           t.Entries()[1].lines[1].speaker == "gou" && t.Entries()[1].row == 1);
     // the first meeting with each says the secret; after it, the person's own talk
     Day day;
     const dl::talk::Entry* e = t.Pick("gou", day, Moment::Noon, "");
-    CHECK(e != nullptr && e->id == "secret" && e->person == "gou");
+    CHECK(IdOf(e) == "secret" && e->person == "gou");
     if (e != nullptr)
     {
         dl::talk::Apply(*e, day, Moment::Noon);
     }
     e = t.Pick("gou", day, Moment::Noon, "");
-    CHECK(e != nullptr && e->id == "busy");
+    CHECK(IdOf(e) == "busy");
     e = t.Pick("suzu", day, Moment::Evening, "");
-    CHECK(e != nullptr && e->id == "secret" && e->person == "suzu");
+    CHECK(IdOf(e) == "secret" && e->person == "suzu");
     // * as the speaker belongs to an entry for every person only
     CHECK(!t.Parse(Row("busy", "gou", "*", "", "", "*", "", "busy"), error) && error.find("line 1:") == 0);
 }
@@ -236,17 +275,14 @@ void TestData()
     // the secret at the first meeting with each person but Nagi
     for (const dl::talk::Person& p : t.People())
     {
-        const dl::talk::Entry* first = t.Pick(p.name, Day(), Moment::Noon, "");
-        const bool secret = first != nullptr && first->id == "secret";
+        const bool secret = IdOf(t.Pick(p.name, Day(), Moment::Noon, "")) == "secret";
         CHECK(secret == (p.name != dl::talk::kPlayer));
     }
     // in the evening after a talk at noon, a photo shown is answered before the remembered words are said
     Day day;
     day.Talk("suzu", Moment::Noon);
-    const dl::talk::Entry* shown = t.Pick("suzu", day, Moment::Evening, "N1");
-    CHECK(shown != nullptr && shown->id == "photo.suzu");
-    const dl::talk::Entry* remembered = t.Pick("suzu", day, Moment::Evening, "");
-    CHECK(remembered != nullptr && remembered->id == "remember.suzu");
+    CHECK(IdOf(t.Pick("suzu", day, Moment::Evening, "N1")) == "photo.suzu");
+    CHECK(IdOf(t.Pick("suzu", day, Moment::Evening, "")) == "remember.suzu");
     int boxes = 0;
     const auto glyphs = [&boxes](const std::string& text)
     {
@@ -281,6 +317,7 @@ int main()
     TestPeople();
     TestParse();
     TestPick();
+    TestNeverSet();
     TestEveryone();
     TestLoad();
     TestData();
