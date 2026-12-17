@@ -14,7 +14,7 @@
 // Stop:    a circle round Sora of [sight] stop_distance, whichever way she faces: Sora walks away with her back to
 //          Nagi (3.12), so Nagi comes up from behind, and 8.11 has her stop whenever she comes near. HoldOut moves a
 //          place inside the circle out to its edge; StopLine says the line once each time she comes up to it, and
-//          again only after she has stepped back [sight] rearm beyond it.
+//          again only after she has stepped back [sight] rearm beyond it or Reset has armed it for a new noon visit.
 // Out:     Sora's place and walk, the moment (Sora is there at noon only), walls between the two and the photos'
 //          drawing belong to the game; this file asks only two places, a facing and the Day.
 // Plain C++, no Windows: tested without a window (tests/test_sight.cpp).
@@ -175,6 +175,13 @@ class StopLine
             m_armed = true;
         }
         return false;
+    }
+
+    /// Armed again, as at the start: called when Sora's noon visit begins, so the line is said at each visit's first
+    /// stop even where the last visit ended with Nagi held on the circle.
+    void Reset()
+    {
+        m_armed = true;
     }
 
   private:

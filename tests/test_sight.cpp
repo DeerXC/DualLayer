@@ -12,6 +12,7 @@
 //   5. the finale: two of the three threads leave the stop; the third lifts it, the fade still works; the three names
 //      are flags of scene/Day.h Threads
 //   6. the line: once on coming up to the stop, not again while held there, again after stepping back [sight] rearm
+//      or after Reset at a new noon visit
 //   7. [sight]: read and held to its ranges, the defaults those of config/default.ini
 // Returns 1 when a check fails.
 
@@ -194,6 +195,10 @@ void TestLine()
     CHECK(!said(3.95f)); // up again: not said again
     CHECK(!said(5.5f));  // back beyond 4 + 1
     CHECK(said(3.99f));  // up again: said
+    // the visit ends with her held on the circle; at the next noon visit the line is said again
+    CHECK(!said(4.0f));
+    line.Reset();
+    CHECK(said(4.0f));
     // the finale: never said
     Day done;
     done.Set("aerial");
