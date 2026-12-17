@@ -47,7 +47,7 @@ The options of the game, all optional:
 | `--skin-face NAME` | with `--skin-test`: the figure shows the expression NAME; the committed test figure has `surprised` and `nose`, a cooked character of `--skin-file` has VRoid's (`blink`, `happy` and the others) |
 | `--skin-prop JOINT` | with `--skin-test`: the figure holds a test box under the joint JOINT (a VRM humanoid name such as `rightHand`, which a cooked character of `--skin-file` has and the committed test figure has not) |
 | `--photo-test` | makes the live photos' targets on a device of its own, grades two plain pictures and reads them back; quits with 0 when they look as `shaders/photo.hlsli` says |
-| `--sound-test` | runs every voice of `data/sounds.tsv` for a second with the master at 0 (silent) and quits with 0 when each played |
+| `--sound-test` | runs every voice of `data/sounds.tsv` for 1.5 s (half a second a moment) with the master at 0 (silent) and quits with 0 when each played and the engine was not lost |
 | `--material-test` | puts a checker cube and a cut-out leaf ahead of the start |
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 
