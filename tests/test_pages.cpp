@@ -22,7 +22,7 @@
 //      pixel one for each full 360 rows
 //   7. the drawing: every vertex on a whole pixel; a Fading name draws as a Lost one at 0 s and as a Saved one after
 //      fade_seconds; the pencil dot, the help line, the circle of an entered photo and a turned photo's back draw
-//      something
+//      something; a layout arranged for a longer list or more facts draws only the lines still shown
 //   8. [notebook]: read, held to its ranges, the defaults those of config/default.ini
 // Returns 1 when a check fails.
 
@@ -489,6 +489,14 @@ void TestDraw(const Pages& loaded)
         CHECK(Drawn(k, plain, 0.0f, -1, "radio_noise").size() > Drawn(k, plain, 0.0f, -1).size());
         CHECK(OnPixels(Drawn(k, plain, 0.0f, -1, "radio_noise")));
         CHECK(Drawn(l, lost, 0.0f, -1, "radio_noise").size() == Drawn(l, lost, 0.0f, -1).size());
+        // a stale layout: arranged before the page lost lines, it draws only the lines still there
+        Shown shorter = lost;
+        shorter.list.resize(2); // the boats and their first name
+        CHECK(Drawn(l, shorter, 0.0f, -1).size() == Drawn(Arrange(w, h, settings, shorter), shorter, 0.0f, -1).size());
+        Shown fewer = ManyFacts(12);
+        const Layout twelve = Arrange(w, h, settings, fewer);
+        fewer.facts.resize(1);
+        CHECK(Drawn(twelve, fewer, 0.0f, -1).size() == Drawn(Arrange(w, h, settings, fewer), fewer, 0.0f, -1).size());
         // the album: an entered photo's circle, and a turned one's back
         p.Show(Page::Album, day);
         Shown entered = p.Current();
