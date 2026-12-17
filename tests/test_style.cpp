@@ -1071,7 +1071,18 @@ void TestLightingSets()
                         {"look_highlight", &dl::LightingSet::highlight},
                         {"bloom_threshold", &dl::LightingSet::bloomThreshold},
                         {"rain", &dl::LightingSet::rain}};
-    const char* triples[] = {"to_light", "sun_colour", "sky_top", "horizon", "bounce", "look_haze"};
+    struct Triple
+    {
+        const char* name;
+        float (dl::LightingSet::*member)[3];
+        bool colour; // sRGB in the config, linear in the set
+    };
+    const Triple triples[] = {{"to_light", &dl::LightingSet::toLight, false},
+                              {"sun_colour", &dl::LightingSet::sunColour, true},
+                              {"sky_top", &dl::LightingSet::skyTop, true},
+                              {"horizon", &dl::LightingSet::horizon, true},
+                              {"bounce", &dl::LightingSet::bounce, true},
+                              {"look_haze", &dl::LightingSet::hazeTint, false}};
     for (int i = 0; i < dl::kLightingCount; ++i)
     {
         const std::string section = std::string("light.") + dl::kLightingNames[i];
@@ -1087,14 +1098,25 @@ void TestLightingSets()
                             c.Has(section, k.name) ? "pulled into its range" : "missing or not a number");
             }
         }
-        for (const char* k : triples)
+        for (const Triple& k : triples)
         {
-            float v[3] = {};
-            const bool parsed = dl::lighting_detail::ParseTriple(c.GetString(section, k, ""), v);
-            asWritten = asWritten && parsed;
-            if (!parsed)
+            // the three numbers as written (NaN when missing or malformed) against the set, which Sanitize has pulled in
+            float v[3] = {std::nanf(""), std::nanf(""), std::nanf("")};
+            if (k.colour)
             {
-                std::printf("  [%s] %s: missing or not three numbers\n", section.c_str(), k);
+                dl::lighting_detail::ReadColour(c, section, k.name, v);
+            }
+            else
+            {
+                dl::lighting_detail::ReadTriple(c, section, k.name, v);
+            }
+            const float* held = set.*k.member;
+            const bool same = v[0] == held[0] && v[1] == held[1] && v[2] == held[2];
+            asWritten = asWritten && same;
+            if (!same)
+            {
+                std::printf("  [%s] %s: %s\n", section.c_str(), k.name,
+                            c.Has(section, k.name) ? "pulled into its range or not three numbers" : "missing");
             }
         }
         CHECK(asWritten);
