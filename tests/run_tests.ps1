@@ -145,6 +145,11 @@ $picked = @($tests | Where-Object {
 $order = @($picked | Where-Object { $_.Slow }) + @($picked | Where-Object { -not $_.Slow })
 $cl = (Get-Command cl).Source
 $slots = [Math]::Max(1, [Environment]::ProcessorCount)
+# WHY a limit on the memory of one build: up to $slots compilers run side by side, and the page file has room for only
+# a few that take gigabytes. Six builds of about 4.5 GB (a 240000-vertex array initialised with {} in
+# render/OverlayBatch.h) once filled it, and a test that ran beside them could not allocate and ended in abort() (exit
+# code -1073740791, 0xC0000409). The largest build takes about 0.3 GB; one above the limit fails its test.
+$buildMemoryLimit = 1GB
 $here_ = (Get-Location).Path
 $state = @{}       # name -> @{ Step = "wait" | "build" | "run" | "done"; Proc; BuildCode; RunCode }
 foreach ($t in $picked)
@@ -155,7 +160,7 @@ foreach ($t in $picked)
     }
     $dir = "build\tests\" + $t.Name
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    $state[$t.Name] = @{ Step = "wait"; Proc = $null; BuildCode = $null; RunCode = $null; Dir = $dir }
+    $state[$t.Name] = @{ Step = "wait"; Proc = $null; BuildCode = $null; RunCode = $null; Dir = $dir; BuildPeak = 0 }
 }
 function Start-Step($t, [string]$step)
 {
@@ -180,6 +185,18 @@ while (@($state.Values | Where-Object { $_.Step -ne "done" }).Count -gt 0)
     foreach ($t in $picked)                                         # a step that ended: record it, and run the test that built
     {
         $st = $state[$t.Name]
+        if ($st.Step -eq "build" -and -not $st.Proc.HasExited)    # the most memory the compiler has held so far
+        {
+            try
+            {
+                $st.Proc.Refresh()
+                $st.BuildPeak = [Math]::Max($st.BuildPeak, $st.Proc.PrivateMemorySize64)
+            }
+            catch
+            {
+                # it ended between the two calls: its last sample stands
+            }
+        }
         if (($st.Step -eq "build" -or $st.Step -eq "run") -and $st.Proc.HasExited)
         {
             $st.Proc.WaitForExit()
@@ -229,9 +246,16 @@ foreach ($t in $picked)
         if ($firstCode -eq 0) { $firstCode = $st.BuildCode }
         continue
     }
+    if ($st.BuildPeak -gt $buildMemoryLimit)
+    {
+        Write-Host ("test {0}: its build took {1:N1} GB of memory, above the limit of {2:N1} GB" -f `
+                $t.Name, ($st.BuildPeak / 1GB), ($buildMemoryLimit / 1GB)) -ForegroundColor Red
+        $failed += $t.Name
+        if ($firstCode -eq 0) { $firstCode = 1 }
+    }
     $out = @(Get-Content ($st.Dir + "\run.txt"), ($st.Dir + "\run_err.txt") -Encoding UTF8 -ErrorAction SilentlyContinue)   # cl writes UTF-8 into a file
     $code = $st.RunCode
-    if ($Quiet -and $code -eq 0)
+    if ($Quiet -and $code -eq 0 -and $failed -notcontains $t.Name)
     {
         $line = @($out | Where-Object { "$_" -match $verdict } | Select-Object -Last 1)
         Write-Host ("ok   {0,-12} {1}" -f $t.Name, $(if ($line.Count) { "$($line[0])".Trim() } else { "" }))
@@ -242,7 +266,7 @@ foreach ($t in $picked)
     if ($code -ne 0)
     {
         Write-Host ("test " + $t.Name + ": FAILED") -ForegroundColor Red
-        $failed += $t.Name
+        if ($failed -notcontains $t.Name) { $failed += $t.Name }
         if ($firstCode -eq 0) { $firstCode = $code }
     }
 }
