@@ -15,7 +15,8 @@
 // Map:      M opens the plan of the island over the frozen game; the mouse is free; E puts a marker where the pointer
 //           is (or takes the one there away), M or Esc closes it. Time stands still while it is open.
 // Camera:   third person by default ([player] third_person): the camera orbits behind the body and is pulled in by the
-//           walls (town::CameraClearDistance); pulled in, it swings up and widens its lens (scene/FollowCamera.h). It does not follow a jump exactly: the eye lags while the body rises and
+//           walls (town::CameraClearDistance); pulled in, it swings up and widens its lens (scene/FollowCamera.h). The
+//           wheel sets its distance (m_viewDistance). It does not follow a jump exactly: the eye lags while the body rises and
 //           falls (scene/EyeFollow.h), so that a jump has height in the picture. A landing lowers the eye for a moment
 //           by the length of the fall ([camera] land_dip). The
 //           first frame looks where the town file says (spawn yaw and pitch): the quay, the sea gate and the dark
@@ -194,6 +195,8 @@ class TownSession
     float m_avatarYaw = 0.0f; ///< the heading the traveller is drawn at (it turns towards the body's)
     float m_gaitSpeed = 0.0f; ///< UNITS: m/s, the speed on the ground that the traveller runs at (smoothed)
     float m_skinSpeed = 0.0f; ///< UNITS: m/s, the speed the cooked traveller's gaits are weighed at: m_gaitSpeed, held in the air
+    float m_viewDistance = 3.0f; ///< UNITS: metres, the follow camera's distance the wheel has set ([camera] view_distance)
+    float m_viewEased = 3.0f;    ///< UNITS: metres, m_viewDistance eased: the distance of this frame (zoom_ease)
     float m_boom = 0.0f; ///< UNITS: metres, how far the camera is behind the body now
     float m_pull = 0.0f;   ///< 0 .. 1: how far a wall pulls the camera in, eased (scene/FollowCamera.h)
     float m_swing = 0.0f;  ///< UNITS: radians the camera looks further down than the player for the pull

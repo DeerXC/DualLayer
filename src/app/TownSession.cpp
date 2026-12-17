@@ -62,6 +62,8 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     DL_LOG_INFO("Main", "town solid: %d triangles; props %d in A, %d in B", m_island.TriangleCount(),
                 m_props[0].TriangleCount(), m_props[1].TriangleCount());
     ApplyPlayerConfig(m_config, m_player);
+    m_viewDistance = FollowSettingsFrom(m_config).distance; // the wheel's distance starts at [camera] view_distance
+    m_viewEased = m_viewDistance;
     // the language of the screen (core/Text.h): Japanese unless [text] language is en; a table that does not load leaves
     // the screen in English, said in the log
     {
@@ -387,6 +389,13 @@ void TownSession::LookWithMouse()
     {
         m_camera.SetPose(m_followPose.eye, m_followPose.yaw, m_followPose.pitch);
     }
+    // the wheel moves the follow camera nearer or farther (scene/FollowCamera.h Zoom); it is not a turn, so a framed
+    // shot keeps going
+    const float notches = m_window.ConsumeWheel();
+    if (notches != 0.0f)
+    {
+        m_viewDistance = follow::Zoom(FollowSettingsFrom(m_config), m_viewDistance, notches);
+    }
     long mouseDx = 0;
     long mouseDy = 0;
     m_window.ConsumeMouseDelta(mouseDx, mouseDy);
@@ -623,7 +632,11 @@ void TownSession::PlaceEye(const Frame& frame)
     m_landDip *= std::exp(-kLandDipReturn * frame.dt);
     Vec3 eye = m_player.Eye();
     eye.y = m_eyeFollow.Update(eye.y, m_player.Grounded(), frame.dt) - m_landDip;
-    const follow::Settings s = FollowSettingsFrom(m_config);
+    follow::Settings s = FollowSettingsFrom(m_config);
+    // the wheel's distance, held to the range of the config (it may have changed under F5) and eased, is this frame's
+    m_viewDistance = follow::Zoom(s, m_viewDistance, 0.0f);
+    m_viewEased += (m_viewDistance - m_viewEased) * (1.0f - std::exp(-s.zoomEase * frame.dt));
+    s.distance = m_viewEased;
     // the camera holds the pitch it looks at; the player's own pitch is that plus the swing of the last frame, so the
     // mouse keeps turning what the player turned and the swing never piles up
     const float playerPitch = std::clamp(m_camera.Pitch() + m_swing, s.pitchMin, s.pitchMax);
