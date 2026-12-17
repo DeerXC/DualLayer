@@ -340,6 +340,10 @@ void TestZoom()
     CHECK(Near(follow::Zoom(s, 3.0f, 1.0f), 3.0f - s.wheelStep) && Near(follow::Zoom(s, 3.0f, -2.0f), 3.0f + 2.0f * s.wheelStep));
     CHECK(Near(follow::Zoom(s, 3.0f, 100.0f), s.nearDistance) && Near(follow::Zoom(s, 3.0f, -100.0f), s.farDistance));
     CHECK(Near(follow::Zoom(s, s.nearDistance - 1.0f, 0.0f), s.nearDistance)); // a distance off the range comes back
+    // the far end (as the config's reader and the menu's bar take it): never closer than kMinSpan past the near end,
+    // never past kFarthest, and a far end that is not a number is the default's
+    CHECK(Near(follow::FarEnd(3.0f, 3.0f), 3.0f + follow::kMinSpan) && Near(follow::FarEnd(1.5f, 20.0f), follow::kFarthest));
+    CHECK(Near(follow::FarEnd(1.5f, 4.0f), 4.0f) && Near(follow::FarEnd(1.5f, std::nanf("")), 5.0f));
     // the lens: nearFovDeg near, fovDeg at fullDistance, a straight line between, fovDeg beyond
     follow::Settings at = s;
     at.distance = s.nearDistance;
