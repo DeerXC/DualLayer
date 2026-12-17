@@ -324,9 +324,12 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
     return lerp(sky, SkyRingColour(angle), weight);
 }
 
-// The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four close steps of value (the cloud field read
-// a little larger than the high clouds and cut into quarters) in the value of the bare sky `bare`, laid over the painted sky `sky` (its clouds and banks) by `amount`
-// 0 .. 1; no disc of the moon: near it (`toMoon`) only the upper edge of each step is lighter, a brighter edge of cloud.
+// The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four steps of value (the cloud field read a
+// little larger than the high clouds and cut into quarters) round the value of the bare sky `bare`. Each step is a constant ratio
+// brighter than the one under it: the lightness the eye sees goes about as the cube root of the light, so equal ratios are equal steps
+// to the eye (1.6 is about 0.06 of OKLab L on the night's sky, 0.03 to 0.04 after the rain's overcast and the grade). Laid over
+// the painted sky `sky` (its clouds and banks) by `amount` 0 .. 1; no disc of the moon: near it (`toMoon`) only the upper edge of
+// each step is lighter, a brighter edge of cloud.
 float3 SkyOvercastDeck(float3 sky, float3 bare, float3 ray, float3 toMoon, float time, float amount)
 {
     if (amount <= 0.0f || ray.y <= 0.0f)
@@ -336,7 +339,7 @@ float3 SkyOvercastDeck(float3 sky, float3 bare, float3 ray, float3 toMoon, float
     const float3 p = SkyCloudPoint(ray, time);
     const float field = saturate((SkyCloudField(p.x * 0.6f, p.z * 0.6f) - 0.5f) * 2.2f + 0.5f); // spread over the four steps
     const float steps = floor(field * 4.0f);                          // 0 .. 3 (4 only at a field of exactly 1)
-    const float tone = 0.84f + 0.10f * min(steps, 3.0f);              // the four steps, 10% apart
+    const float tone = 0.55f * pow(1.6f, min(steps, 3.0f));           // the four steps, each 1.6 times the one under it
     const float edge = smoothstep(0.80f, 0.97f, field * 4.0f - steps); // the top of each step
     const float nearMoon = pow(saturate(dot(ray, toMoon)), 12.0f);
     const float3 deck = bare * (tone + 0.35f * edge * nearMoon);
