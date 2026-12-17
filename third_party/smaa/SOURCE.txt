@@ -1,0 +1,14 @@
+SMAA: Enhanced Subpixel Morphological Antialiasing (Jorge Jimenez, Jose I. Echevarria, Tiago Sousa and Diego
+Gutierrez, Eurographics 2012), the reference implementation, under the MIT licence (LICENSE.txt).
+
+  SMAA.hlsl     the three passes as functions (edge detection, blending weights, neighbourhood blending)
+  AreaTex.h     the precomputed area table, 160 x 560 texels of two bytes (R8G8)
+  SearchTex.h   the precomputed search table, 64 x 16 texels of one byte (R8)
+
+Taken from https://github.com/iryoku/smaa, branch master, on 2026-12-18. Changed in two ways only: the line ends
+are LF (.gitattributes), and the authors' e-mail addresses after the five copyright lines are left out (the
+repository's hooks refuse e-mail addresses other than the GitHub no-reply one); the names, years and the licence
+text are as taken.
+
+shaders/smaa.hlsl includes SMAA.hlsl and sets it up by #define (src/render/Smaa.cpp); src/render/Smaa.cpp uploads
+the two tables as textures.

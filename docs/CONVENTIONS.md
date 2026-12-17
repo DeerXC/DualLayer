@@ -57,6 +57,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | windows.h | it defines `min`, `max`, `near` and `far` as macros: define `NOMINMAX` before the first include, prefer `std::clamp`, never name a variable `near` or `far` | `GpuTimer.h`, `Projection.h` |
 | Map numbers | the ground, places, heights, ways and the places of the finds are data in `tools/map/island/` (`land.py`, `ways.py`, `spec.py`, `finds.py`); generators and checks read them and hold none of their own | `tools/map/island/` |
 | Files | UTF-8 without BOM, LF line ends | `.gitattributes`, `.editorconfig` |
+| Third party | the files under `third_party/` keep their own text (encoding, line length, style); only their line ends are LF, and `SOURCE.txt` says where each came from and what was changed | `third_party/*/SOURCE.txt` |
 | Voice | documents, comments, docstrings and commit messages are a neutral record in the third person: they name who acts (the player, Nagi, the body, the author, the game) and never address the reader in the second person nor speak in the first person plural; the words a person of the island says in the game are speech and keep their own voice | every text file |
 
 ## Hand-made art
