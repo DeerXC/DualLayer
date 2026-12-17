@@ -5,7 +5,8 @@ it) and a small target skeleton (as cook.read_dls returns it) whose joints have 
 at rest gives no turn and no rise; a world turn of a source bone gives the target joint the same world turn whatever
 its own axes; Blender's left (+X) is the game's left (-X) and its front (-Y) the game's front (+Z); a quaternion turns
 back into the same rotation (as DirectXMath reads it); the speed of a sliding foot is measured; a repeated last frame
-is dropped; the file reads back as written.
+is dropped; a correction turns a joint round the figure's own axis and an empty one changes nothing; the file reads
+back as written.
 """
 import pathlib
 import sys
@@ -141,6 +142,51 @@ class Retarget(unittest.TestCase):
         _, frames = clips.source_bones(source_dump(4, leg_turn=lambda f: turn_about((1, 0, 0), 10 * f),
                                                    repeat_last=True))
         self.assertEqual(frames, 4)
+
+
+class PoseFix(unittest.TestCase):
+    def test_empty_table_changes_nothing(self):
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(3, leg_turn=lambda f: turn_about((1, 0, 0), 20 * f)))
+        turns, _, driven = clips.retarget(joints, bones, frames)
+        before = [[t.copy() for t in frame] for frame in turns]
+        after = clips.pose_fix(joints, turns, driven, [])
+        for frame_before, frame_after in zip(before, after):
+            for t0, t1 in zip(frame_before, frame_after):
+                self.assertTrue(np.allclose(t0, t1, atol=1e-12))
+
+    def test_known_turn_on_a_known_joint(self):
+        # the thigh at rest turned 90 degrees round the figure's "ahead": the knee goes out to the figure's right
+        # (+X) level with the hip, and the foot follows it, though the thigh's own axes are not the model's
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(1))
+        turns, rise, driven = clips.retarget(joints, bones, frames)
+        turns = clips.pose_fix(joints, turns, driven, [("leftUpperLeg", "ahead", 90.0)])
+        places = clips.model_places(joints, turns[0], rise[0])
+        self.assertTrue(np.allclose(places[2], (0.35, 1.0, 0.0), atol=1e-6))
+        self.assertTrue(np.allclose(places[3], (0.8, 1.0, 0.0), atol=1e-6))
+        # round "across" a leg hanging down swings back (-Z)
+        turns, rise, driven = clips.retarget(joints, bones, frames)
+        turns = clips.pose_fix(joints, turns, driven, [("leftUpperLeg", "across", 90.0)])
+        places = clips.model_places(joints, turns[0], rise[0])
+        self.assertTrue(np.allclose(places[2], (-0.1, 1.0, -0.45), atol=1e-6))
+
+    def test_turn_comes_before_the_clips(self):
+        # the clip swings the thigh 90 degrees round the world's X (the leg points ahead); the correction is in the
+        # thigh's axes at rest carried by that swing, so "ahead" by 90 still puts the knee out to the figure's right
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(1, leg_turn=lambda f: turn_about((1, 0, 0), 90)))
+        turns, rise, driven = clips.retarget(joints, bones, frames)
+        turns = clips.pose_fix(joints, turns, driven, [("leftUpperLeg", "ahead", 90.0)])
+        places = clips.model_places(joints, turns[0], rise[0])
+        self.assertTrue(np.allclose(places[2], (0.35, 1.0, 0.0), atol=1e-6))
+
+    def test_undriven_joint_is_an_error(self):
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(1))
+        turns, _, driven = clips.retarget(joints, bones, frames)
+        with self.assertRaises(clips.ClipError):
+            clips.pose_fix(joints, turns, driven, [("leftFoot", "ahead", 5.0)])
 
 
 class Gait(unittest.TestCase):

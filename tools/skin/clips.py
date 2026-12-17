@@ -7,8 +7,10 @@ Use:    1. .\\tools\\blender.ps1 -Script tools/skin/clipdump.py -ScriptArgs buil
            (Blender reads the FBX files and writes their bones as numbers: tools/skin/clipdump.py)
         2. python tools/skin/clips.py build/skin/player.dls build/skin/clips build/skin/player.dla
         The clips and the cooked file stay out of the repository (Mixamo's terms; decided 2026-12-10).
-Clips:  CLIPS below names the clips the game blends (idle, walk, run, and a sprint when Sprint.fbx is there: save
-        Mixamo's sprint, In Place, Without Skin, 30 fps, under that name) and the file each is read from. The air's
+Clips:  CLIPS below names the clips the game blends and the file each is read from: idle "Catwalk Idle" and walk
+        "Catwalk Walk Forward" (Mixamo's Character Arm-Space 42), run "Running Arms Close" (Mixamo's "Running" at
+        Arm-Space 38), and a sprint when Sprint.fbx is there (Mixamo's sprint, In Place, Without Skin, 30 fps). The
+        Arm-Space slider brings the arms in to the figure's narrow body at download. The air's
         clips are optional too: Jump.fbx (Mixamo's "Jump", Jumping In Place) and "Falling Idle.fbx" (a loop); without
         them the game builds the air's poses in code (src/render/ClipStates.h). The jump is played once from its
         take-off, which the cooker finds and writes as the clip's sync frame (take_off below): the crouch before it
@@ -26,6 +28,19 @@ The retarget (both skeletons rest in a T-pose; their joints' axes differ):
     parent). At rest D is the identity and every turn too. What is not the same in the two T-poses (the angle of a
     thumb, the length of a leg) is not corrected: the legs keep their angles, so the stride is the VRM figure's own.
     The hips also move: their height above the rest, scaled by the ratio of the two hips heights.
+
+The correction (POSE_FIX below): Mixamo's poses are made on a figure of other proportions, and a faithful copy can leave
+    a stance that looks wrong on the VRM figure (the idle's left foot wide and its knee bent). A few small turns, per
+    clip and joint, are put on top of the copied turns before the clip is written:
+        turn'(t) = F * turn(t),   F = G0 * R * G0^T
+    R is a turn round one of the figure's own axes at rest (model space: "across" to its right, "up", "ahead", the way
+    it faces) and G0 the joint's rest; G0 R G0^T says that turn in the joint's own axes. F comes first in the row-vector
+    chain (turn * localBind * G(parent)), so the axis is the one the joint had at rest, carried along by the clip's pose
+    of that frame; the joints under it follow. A positive angle round "ahead" turns "across" toward "up", round "across"
+    "up" toward "ahead", round "up" "ahead" toward "across": a leg hanging down swings back round "across" and toward
+    the figure's right round "ahead". The same offset on every frame keeps the clip's motion and only moves the stance.
+    Editing the FBX in Blender would hide the change in a file outside the repository; IK on the feet would need a
+    target per frame and changes the motion with the stance; a table of degrees is read, tested and undone in one place.
 
 Space:  Blender's world (right-handed, +Z up; a Mixamo figure faces -Y with its left hand at +X) to the game's
         (left-handed, +Y up; the cooked figure faces +Z with its left hand at -X): x' = -x, y' = z, z' = -y. A mirror
@@ -61,9 +76,18 @@ import cook  # noqa: E402
 MAGIC, VERSION = b"DLCL", 1
 NAME_BYTES = 32
 # name, file, kind (gait: a loop with a length; loop: a loop in place; once: played from its take-off), may be missing
-CLIPS = (("idle", "Breathing Idle", "loop", False), ("walk", "Standard Walk", "gait", False),
-         ("run", "Running", "gait", False), ("sprint", "Sprint", "gait", True), ("jump", "Jump", "once", True),
-         ("fall", "Falling Idle", "loop", True))
+CLIPS = (("idle", "Catwalk Idle", "loop", False), ("walk", "Catwalk Walk Forward", "gait", False),
+         ("run", "Running Arms Close", "gait", False), ("sprint", "Sprint", "gait", True),
+         ("jump", "Jump", "once", True), ("fall", "Falling Idle", "loop", True))
+# clip, joint, axis of the figure at rest (AXES), degrees: the correction after the copy (header, The correction)
+POSE_FIX = (("idle", "leftUpperLeg", "ahead", 2.0),      # the left leg in: the feet a hip width apart
+            ("idle", "leftUpperLeg", "across", 5.5),     # the thigh back, so the straighter leg keeps its foot in place
+            ("idle", "leftLowerLeg", "across", -9.0),    # the knee straighter (13 to 4 degrees)
+            ("idle", "leftFoot", "across", 3.5),         # the foot flat again: the opposite of the two above
+            ("idle", "rightUpperLeg", "across", 1.0),
+            ("idle", "rightLowerLeg", "across", -2.0),   # the right knee straighter (7 to 5 degrees)
+            ("idle", "rightFoot", "across", 1.0))
+AXES = {"across": (1.0, 0.0, 0.0), "up": (0.0, 1.0, 0.0), "ahead": (0.0, 0.0, 1.0)}   # model space: right, up, front
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
 TAKE_OFF = 0.02             # metres: the lower foot this far over its height in the first frame has left the ground
 BLENDER_TO_GAME = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])   # column vectors: p' = C p
@@ -115,6 +139,13 @@ def quaternion_of(rows):
         q[i], q[j], q[k] = 0.25 * s, (m[j, i] + m[i, j]) / s, (m[k, i] + m[i, k]) / s
     q = np.array(q)
     return q / np.linalg.norm(q)
+
+
+def turn_about(axis, degrees):
+    """The rotation for row vectors round a unit axis by `degrees` (as XMMatrixRotationAxis: the first axis of the
+    ordered pair turns toward the second, x toward y round z)."""
+    half = np.radians(degrees) / 2.0
+    return rows_of(np.append(np.array(axis, np.float64) * np.sin(half), np.cos(half)))
 
 
 def rows_of(q):
@@ -174,6 +205,22 @@ def retarget(joints, bones, frames):
         else:
             rise.append(0.0)
     return turns, rise, sorted(driven)
+
+
+def pose_fix(joints, turns, driven, fixes):
+    """The turns with the correction put on (header, The correction): fixes = [(joint, axis name, degrees)], each
+    F = G0 R G0^T applied before the joint's turn in every frame. A joint the clip does not drive is an error, as
+    its turn is not written."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    for joint, axis, degrees in fixes:
+        j = index.get(joint, -1)
+        if j not in driven:
+            raise ClipError("the correction names %s, which the clip does not drive" % joint)
+        rest = joints[j]["inverse"][:3, :3].T                   # G0, the joint's rest in model space
+        fix = rest @ turn_about(AXES[axis], degrees) @ rest.T   # F = G0 R G0^T
+        for frame_turns in turns:
+            frame_turns[j] = fix @ frame_turns[j]
+    return turns
 
 
 def hips_place_turn(joints, hips, rise):
@@ -238,9 +285,10 @@ def lower_foot(joints, turns, rise):
     return [model_places(joints, t, r)[feet][:, 1].min() for t, r in zip(turns, rise)]
 
 
-def cook_clip(joints, dump, kind):
+def cook_clip(joints, dump, kind, fixes=()):
     bones, frames = source_bones(dump)
     turns, rise, driven = retarget(joints, bones, frames)
+    turns = pose_fix(joints, turns, driven, fixes)
     loop, sync = 0.0, 0
     if kind == "gait":
         loop, sync = gait(joints, turns, rise, dump["fps"])
@@ -312,7 +360,8 @@ def main():
             continue
         if not path.exists():
             raise ClipError("%s: missing (run tools/skin/clipdump.py first)" % path)
-        c = cook_clip(joints, json.loads(path.read_text()), kind)
+        fixes = [(joint, axis, degrees) for clip, joint, axis, degrees in POSE_FIX if clip == name]
+        c = cook_clip(joints, json.loads(path.read_text()), kind, fixes)
         clips.append((name, c))
         speed = c["loop"] * c["fps"] / c["frames"]
         print("clips: %s from %s, %d frames, %d tracks, %.2f m a loop (%.2f m/s), starts at frame %d"
