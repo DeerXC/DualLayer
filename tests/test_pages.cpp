@@ -15,12 +15,14 @@
 //   5. the album: the ten photos in order, entered or not, the backs given; the page the notebook opens at
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
-//      heading never last in a column; a dozen two-row facts fit, too many are counted as hidden; the ten photos
+//      heading never last in a column; the help row between the title and the facts, on that page only; a dozen
+//      two-row facts fit, too many are counted as hidden; the ten photos
 //      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
 //      The whole list at 540, 720, 900, 1080 and 1260 rows, 16:9 and 16:10, Sora's line the last drawn; the font
 //      pixel one for each full 360 rows
 //   7. the drawing: every vertex on a whole pixel; a Fading name draws as a Lost one at 0 s and as a Saved one after
-//      fade_seconds; the pencil dot, the circle of an entered photo and a turned photo's back draw something
+//      fade_seconds; the pencil dot, the help line, the circle of an entered photo and a turned photo's back draw
+//      something
 //   8. [notebook]: read, held to its ranges, the defaults those of config/default.ini
 // Returns 1 when a check fails.
 
@@ -337,6 +339,10 @@ void TestLayout(const Pages& loaded)
         CheckFrame(knows, w, h);
         CHECK(knows.hidden == 0 && knows.rows.size() == 24); // two rows each
         CheckRows(knows);
+        // the help row: in the paper, below the title, above every fact; no such row on another page
+        CHECK(Inside(knows.help, knows.page) && knows.help.h > 0.0f && knows.help.y >= knows.title.Bottom() &&
+              knows.help.Bottom() <= knows.content.y && !Overlap(knows.help, knows.rows[0].box));
+        CHECK(list.help.h == 0.0f && list.content.y < knows.content.y);
         const Layout crowded = Arrange(w, h, settings, ManyFacts(100));
         CHECK(crowded.hidden > 0 && crowded.hidden < 100);
         CheckRows(crowded);
@@ -406,11 +412,12 @@ void TestListFits(const Pages& loaded)
     CHECK(pixel);
 }
 
-std::vector<dl::OverlayVertex> Drawn(const Layout& l, const Shown& shown, float seconds, int turned)
+std::vector<dl::OverlayVertex> Drawn(const Layout& l, const Shown& shown, float seconds, int turned,
+                                     const std::string& help = std::string())
 {
     static OverlayBatch batch; // static: its vertices do not fit on the stack
     batch.Clear();
-    dl::notepage::Draw(batch, l, shown, seconds, NotebookSettings{}, turned);
+    dl::notepage::Draw(batch, l, shown, seconds, NotebookSettings{}, turned, help);
     return std::vector<dl::OverlayVertex>(batch.Data(), batch.Data() + batch.Count());
 }
 
@@ -478,6 +485,10 @@ void TestDraw(const Pages& loaded)
         }
         const Layout k = Arrange(w, h, settings, dotted);
         CHECK(Drawn(k, dotted, 0.0f, -1).size() > Drawn(k, plain, 0.0f, -1).size());
+        // the help line: drawn when given, on its whole pixels; on another page nothing
+        CHECK(Drawn(k, plain, 0.0f, -1, "radio_noise").size() > Drawn(k, plain, 0.0f, -1).size());
+        CHECK(OnPixels(Drawn(k, plain, 0.0f, -1, "radio_noise")));
+        CHECK(Drawn(l, lost, 0.0f, -1, "radio_noise").size() == Drawn(l, lost, 0.0f, -1).size());
         // the album: an entered photo's circle, and a turned one's back
         p.Show(Page::Album, day);
         Shown entered = p.Current();
