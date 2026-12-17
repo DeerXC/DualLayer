@@ -25,7 +25,7 @@ class IslandTest(unittest.TestCase):
     def test_paper_gate(self):
         results, _ = checks.run(self.t, self.blds, art=town.art_triangles())
         _, bad = checks.report(results)
-        self.assertEqual(bad, 0, [r for r in results if not r[1] and r[0] not in checks.KNOWN_OPEN])
+        self.assertEqual(bad, 0, [r for r in results if not r[1] and not checks.known_open(checks.KNOWN_OPEN, r[0], r[2])])
 
     def test_the_same_plan_gives_the_same_island(self):
         t2, b2 = world.build_world()

@@ -17,7 +17,7 @@ class PlanTest(unittest.TestCase):
 
     def test_paper_gate(self):
         results, _ = checks.run(self.plan)
-        self.assertEqual([r for r in results if not r[1] and r[0] not in checks.KNOWN_OPEN], [])
+        self.assertEqual([r for r in results if not r[1] and not checks.known_open(checks.KNOWN_OPEN, r[0], r[2])], [])
 
 
 if __name__ == '__main__':

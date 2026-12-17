@@ -1,6 +1,7 @@
 """The paper gate (docs/DESIGN.md 7.10) on the built island: the net as a graph, the grades, the joins, the sight lines.
 
-Each check is (name, ok, detail). KNOWN_OPEN names the checks known not to be met yet: they are reported and do not fail the gate.
+Each check is (name, ok, detail). KNOWN_OPEN names the checks known not to be met yet, each with the detail it is known to fail with and
+the reason: such a failure is reported and does not fail the gate; a failure with any other detail does.
 """
 import math
 import numpy as np
@@ -10,8 +11,14 @@ from shapely.geometry import LineString
 from . import finds, lots, net, sight, spec, terrain as T, ways as Wy, world
 from .parts import houses
 
-KNOWN_OPEN = {'every dead end gives something': "cliffstair_w ends at the foot of the cliff and upperarch_n at a closed way (ways.py): what they give comes with Part B",
-              'two ways from the quay to the lighthouse share no stretch': 'the second route ran over closed ways (ways.py): it comes back with Part B'}
+KNOWN_OPEN = {'every dead end gives something': ('cliffstair_w, upperarch_n', "cliffstair_w ends at the foot of the cliff and upperarch_n at a closed way (ways.py): what they give comes with Part B"),
+              'two ways from the quay to the lighthouse share no stretch': ('1 routes, shortest 114 m', 'the second route ran over closed ways (ways.py): it comes back with Part B')}
+
+
+def known_open(known, name, detail):
+    """True when a failed check fails exactly as the table `known` (a KNOWN_OPEN) expects: a new dead end, a changed route or a farther floor is a
+    failure again. The plan's checks use it too."""
+    return name in known and known[name][0] == detail
 
 
 def join_pairs(t, J):
@@ -130,7 +137,7 @@ def report(results):
     """(lines for the console, number of failures that are not known open)."""
     lines = []; bad = 0
     for name, ok, detail in results:
-        tag = 'pass' if ok else 'open' if name in KNOWN_OPEN else 'FAIL'
+        tag = 'pass' if ok else 'open' if known_open(KNOWN_OPEN, name, detail) else 'FAIL'
         bad += tag == 'FAIL'
-        lines.append(f'  {tag:4s}  {name}' + (f'  ({detail})' if detail else '') + (f'  [{KNOWN_OPEN[name]}]' if tag == 'open' else ''))
+        lines.append(f'  {tag:4s}  {name}' + (f'  ({detail})' if detail else '') + (f'  [{KNOWN_OPEN[name][1]}]' if tag == 'open' else ''))
     return lines, bad
