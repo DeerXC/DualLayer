@@ -249,13 +249,13 @@ def cmd_check(args):
     results, info = checks.run(t, blds, art=town_.art_triangles())
     lines, bad = checks.report(results)
     print("\n".join(lines))
-    row("island", ["%s %s" % (n, d) for n, ok, d in results if not ok and n not in checks.KNOWN_OPEN], len(results),
+    row("island", ["%s %s" % (n, d) for n, ok, d in results if not ok and not checks.known_open(checks.KNOWN_OPEN, n, d)], len(results),
         "the paper gate of DESIGN 7.10; %d known open; %s" % (sum(1 for _, ok, _d in results if not ok) - bad, info["coverage"]))
     from plan import checks as plan_checks, harbour as plan_harbour
     pres, pinfo = plan_checks.run(plan_harbour.slice_plan((t, blds)))
-    row("slice plan", ["%s %s" % (n_, d_) for n_, ok, d_ in pres if not ok and n_ not in plan_checks.KNOWN_OPEN], len(pres),
+    row("slice plan", ["%s %s" % (n_, d_) for n_, ok, d_ in pres if not ok and not checks.known_open(plan_checks.KNOWN_OPEN, n_, d_)], len(pres),
         "the paper plan of the harbour and the market (docs/DESIGN.md 7.12): %d things to find, %d loops; %d known open" % (
-            pinfo["harbour: things to find"] + pinfo["market: things to find"], pinfo["loops"], sum(1 for n_, ok, _d in pres if not ok and n_ in plan_checks.KNOWN_OPEN)))
+            pinfo["harbour: things to find"] + pinfo["market: things to find"], pinfo["loops"], sum(1 for n_, ok, d_ in pres if not ok and checks.known_open(plan_checks.KNOWN_OPEN, n_, d_))))
     bad_lint = lint_.lint(LINTED)
     row("lint", bad_lint, None, "nothing dead" if not bad_lint else "%d finding(s)" % len(bad_lint))
     old = stale()

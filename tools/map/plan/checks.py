@@ -5,7 +5,8 @@
     reach(plan)        a search over platforms and the acts done from the start: what is reached, and with which acts
     run(plan)          the checks, as (name, ok, detail), and the measures
 
-KNOWN_OPEN names the checks known not to be met yet, with the reason: they are reported and do not fail the gate.
+KNOWN_OPEN names the checks known not to be met yet, each with the detail it is known to fail with and the reason: such a failure is
+reported and does not fail the gate; a failure with any other detail does.
 """
 import itertools
 from collections import defaultdict, deque
@@ -14,11 +15,14 @@ import networkx as nx
 import numpy as np
 from shapely.geometry import Point
 
+from island.checks import known_open
+
 from .model import BAND, CLIMB, CONTACT, GRADE_DEG, GRIP, STEP, TOUCH
 
 SAMPLE = 0.25          # metres between two samples along a contact
-KNOWN_OPEN = {'every dead end gives something (7.7)': "the net loft: its things to find are B's, built with Part B",
-              'harbour: no floor farther than 12 m from a thing to find': "the far end of the mole: its things to find are B's, built with Part B"}
+KNOWN_OPEN = {'every dead end gives something (7.7)': ('loft', "the net loft: its things to find are B's, built with Part B"),
+              'harbour: no floor farther than 12 m from a thing to find': ('farthest 17.8 m, on mole', "the far end of the mole: its things to find are B's, built with Part B")}
+
 
 
 def stacked(a, b):
@@ -258,7 +262,7 @@ def play_minutes(ps, finds, speed=2.0):
 def format_report(results):
     lines = []; bad = 0
     for name, ok, detail in results:
-        tag = 'pass' if ok else 'open' if name in KNOWN_OPEN else 'FAIL'
+        tag = 'pass' if ok else 'open' if known_open(KNOWN_OPEN, name, detail) else 'FAIL'
         bad += tag == 'FAIL'
-        lines.append(f'  {tag:4s}  {name}' + (f'  ({detail})' if detail else '') + (f'  [{KNOWN_OPEN[name]}]' if tag == 'open' else ''))
+        lines.append(f'  {tag:4s}  {name}' + (f'  ({detail})' if detail else '') + (f'  [{KNOWN_OPEN[name][1]}]' if tag == 'open' else ''))
     return lines, bad
