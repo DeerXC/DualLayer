@@ -13,7 +13,8 @@
 #   ReadRunList: the storm night in B's props, noon, the evening and the clear night in A's, the town before the storm),
 #   and the step into a photo (the switch from the evening to the storm night held part open, both drawn).
 # WHY a verdict and no failure: a laptop's GPU times move with its heat and power plan, so a line over the budget is
-#   said (and summed up at the end) for the author to judge; the run itself succeeds.
+#   said (and summed up at the end) for the author to judge; the run itself succeeds. A view that is not measured at all
+#   (the game crashed, a line is missing) fails the run (exit 1): the verdict counts every view asked for.
 # Old lines of build/perf.log: the layers A, B and S before 2026-12-17 are the evening, the storm night and the photo
 #   step at 1600x900 (the window's size then); before 2026-12-13 a column counted the ink lines.
 # How: one run of the game with --perf LIST OUT --size WxH (src/main.cpp): every view in its state on GPU objects of its
@@ -155,13 +156,14 @@ function Measure-View([string]$name, [string]$moment)
 
 $rows = @()
 $within = 0
+$missing = 0
 $worst = $null
 foreach ($view in $views)
 {
     foreach ($state in $states)
     {
         $r = Measure-View $view.Name $state.Moment
-        if (-not $r -or $null -eq $r.Gpu) { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $state.Name) -ForegroundColor Red; continue }
+        if (-not $r -or $null -eq $r.Gpu) { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $state.Name) -ForegroundColor Red; $missing++; continue }
         $ok = $r.Gpu -le $state.Ms
         if ($ok) { $within++ }
         $share = $r.Gpu / $state.Ms
@@ -187,7 +189,8 @@ $batch = @(Select-String -Path $gameLog -Pattern "static batch" -ErrorAction Sil
     Select-Object -Last 1 | ForEach-Object { ($_.Line -split '\[Models\] ')[-1] })
 
 # the verdict: within the budget or over it, said and summed up; the run does not fail on it (the header says why)
-$summary = "budget: {0} of {1} within ({2} ms in play, {3} ms in the photo step, at {4})" -f $within, $rows.Count, $budget.PlayMs, $budget.PhotoMs, $madeSize
+$summary = "budget: {0} of {1} within ({2} ms in play, {3} ms in the photo step, at {4})" -f $within, $lines.Count, $budget.PlayMs, $budget.PhotoMs, $madeSize
+if ($missing) { $summary += "; {0} not measured" -f $missing }
 if ($worst) { $summary += "; nearest the limit: {0}" -f $worst.Text }
 
 # -Property *: Format-Table shows only the first 10 properties without it; the width: no column cut in a narrow console
@@ -197,3 +200,4 @@ $head = "== perf {0} {1} at {2}, {3}{4}" -f (Get-Date -Format "yyyy-MM-dd HH:mm"
 $report = @($head, $table) + $batch + $summary
 $report | ForEach-Object { Write-Host $_ }
 Add-Content -Path (Join-Path $root "build\perf.log") -Value ($report + "")
+if ($missing) { exit 1 } # a view not measured: the game crashed or wrote no line for it (the header says why it fails)
