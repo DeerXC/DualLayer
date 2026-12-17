@@ -149,6 +149,11 @@ struct ClothSchedule
 /// time); the body and the capsules of that substep are blended from the last frame's to this one's by it.
 float SubstepAlong(const ClothSchedule& plan, int k);
 
+/// `settings` with every number that is not finite put back to its default, and each held to the range it can mean
+/// (no negative compliance, damping, distance or thickness; inertia 0 .. 1; substeps 1 .. 64). A NaN once in the
+/// particles stays there for good, as nothing resets a cloth whose pose is a number.
+ClothSettings Sane(const ClothSettings& settings);
+
 /// Per drawn vertex of the run, its normal xyz as the skinning matrices turn it (the vertex shader's blend).
 void SkinNormals(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin,
                  std::vector<float>& out);
@@ -157,10 +162,11 @@ void SkinNormals(const ClothMesh& mesh, const SkinModel& model, const std::vecto
 class Cloth
 {
   public:
-    /// Steps the cloth through `dt` seconds (held to 0 .. 1/30) in substeps of 1 / (60 substeps) s, what is left
+    /// Steps the cloth through `dt` seconds (held to 0 .. 1/30; not a number: 0) in substeps of 1 / (60 substeps) s, what is left
     /// carried on; each substep reads the body blended from the last frame's to this one's. `skin`: the skinning
     /// matrices of this frame (SkinMatrices); `world`: the model's place in the world. The first call, another mesh, a
-    /// jump of more than teleportMetres or a pose that is not a number sets the cloth on the skinned body, still.
+    /// jump of more than teleportMetres, a pose or a world that is not a number, or particles that are not (after a
+    /// step) set the cloth on the skinned body, still. The settings are taken through Sane.
     /// `solveHere` false: only what a solver on the GPU needs is worked out (Schedule, the targets, the capsules, the
     /// skinned normals); the particles and Drawn are the GPU's.
     void Update(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world,

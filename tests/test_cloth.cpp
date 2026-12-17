@@ -22,6 +22,7 @@
 //      fold pressed through comes back to its plane, its pinned corners still, the centre of equal masses kept
 //  10. the backstop: a body under the skirt is found for free particles only; a thigh moved out past its capsule
 //      leaves the cloth over the body, which without the backstop comes through
+//  11. numbers: a NaN frame time is a frame of none, a NaN setting its default (Sane), a NaN world a reset
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -495,6 +496,47 @@ void TestReset()
     CHECK(cloth.Particles().size() == 3 * mesh.skinVertex.size());
 }
 
+void TestNumbers()
+{
+    const dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
+    const float forward[3] = {0.0f, 0.0f, 1.0f};
+    const dl::Affine tipped = dl::RotationAxis(forward, kPi / 2.0f);
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const auto fall = [&](const dl::ClothSettings& settings, int nanFrame)
+    {
+        dl::Cloth cloth;
+        for (int f = 0; f < 60; ++f)
+        {
+            cloth.Update(mesh, model, skin, tipped, f == nanFrame ? nan : kDt, settings);
+        }
+        return cloth;
+    };
+    const dl::Cloth reference = fall(dl::ClothSettings{}, -1);
+    // a frame of NaN seconds is a frame of none: the leftover stays a number and the cloth goes on falling
+    const dl::Cloth skipped = fall(dl::ClothSettings{}, 30);
+    CHECK(std::isfinite(skipped.Schedule().startLeftover) && skipped.Schedule().steps > 0);
+    float apart = 0.0f;
+    for (std::size_t i = 0; i < reference.Particles().size(); ++i)
+    {
+        apart = std::max(apart, std::fabs(skipped.Particles()[i] - reference.Particles()[i]));
+    }
+    CHECK(apart < 0.02f); // one frame of 60 later
+    // a setting that is not a number is its default: the same fall to the bit
+    dl::ClothSettings broken;
+    broken.damping = nan;
+    broken.bendCompliance = std::numeric_limits<float>::infinity();
+    CHECK(fall(broken, -1).Particles() == reference.Particles());
+    CHECK(dl::Sane(broken).damping == dl::ClothSettings{}.damping);
+    // a world that is not a number sets the cloth aside, the next good frame on the body
+    dl::Cloth cloth = fall(dl::ClothSettings{}, -1);
+    dl::Affine lost = tipped;
+    lost.m[3][0] = nan;
+    cloth.Update(mesh, model, skin, lost, kDt, dl::ClothSettings{});
+    CHECK(cloth.Particles().empty());
+}
+
 void TestSchedule()
 {
     const dl::SkinModel model = Figure();
@@ -679,6 +721,7 @@ int main()
     TestSchedule();
     TestFolds();
     TestBackstop();
+    TestNumbers();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

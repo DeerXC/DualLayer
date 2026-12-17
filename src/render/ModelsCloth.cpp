@@ -227,9 +227,10 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
     return true;
 }
 
-void Models::StepSkinnedCloth(int index, const ClothMesh& mesh, const Cloth& cloth, const ClothSettings& settings,
+void Models::StepSkinnedCloth(int index, const ClothMesh& mesh, const Cloth& cloth, const ClothSettings& given,
                               const ClothCheck* check)
 {
+    const ClothSettings settings = Sane(given); // as the CPU's Update takes them
     if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()))
     {
         return;

@@ -592,14 +592,23 @@ void RemoveSprings(SkinModel& model, const char* springName)
 }
 
 void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world,
-                   float dt, const ClothSettings& settings, bool solveHere)
+                   float dt, const ClothSettings& given, bool solveHere)
 {
     const std::size_t n = mesh.skinVertex.size();
     if (n == 0)
     {
         return;
     }
-    dt = std::clamp(dt, 0.0f, 1.0f / 30.0f);
+    const ClothSettings settings = Sane(given);
+    dt = std::isfinite(dt) ? std::clamp(dt, 0.0f, 1.0f / 30.0f) : 0.0f; // a NaN would stay in m_leftover for good
+    bool worldNumber = true;
+    for (const auto& row : world.m)
+    {
+        for (float v : row)
+        {
+            worldNumber = worldNumber && std::isfinite(v);
+        }
+    }
     // the last frame's body becomes "last"; where the bones put each particle, and the capsules, this frame
     m_lastTarget.swap(m_target);
     m_lastCaps.swap(m_caps);
@@ -618,7 +627,7 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
         JointPlace(model, skin, mesh.capsules[c].from, &m_caps[6 * c]);
         JointPlace(model, skin, mesh.capsules[c].to, &m_caps[6 * c + 3]);
     }
-    if (!number)
+    if (!number || !worldNumber)
     {
         Reset();
         return;
@@ -698,6 +707,12 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
         {
             Put(m_x, i, Get(m_target, i));
         }
+    }
+    if (!std::all_of(m_x.begin(), m_x.end(), [](float v) { return std::isfinite(v); }) ||
+        !std::all_of(m_v.begin(), m_v.end(), [](float v) { return std::isfinite(v); }))
+    {
+        m_x = m_target; // a step that went wrong: on the body, still
+        m_v.assign(3 * n, 0.0f);
     }
     MakeDrawn(mesh);
 }
@@ -835,6 +850,23 @@ void Cloth::MakeDrawn(const ClothMesh& mesh)
         out[5] = normal.y;
         out[6] = normal.z;
     }
+}
+
+ClothSettings Sane(const ClothSettings& settings)
+{
+    const ClothSettings d;
+    const auto pick = [](float v, float fallback, float lo, float hi)
+    { return std::isfinite(v) ? std::clamp(v, lo, hi) : fallback; };
+    ClothSettings s;
+    s.substeps = std::clamp(settings.substeps, 1, 64);
+    s.stretchCompliance = pick(settings.stretchCompliance, d.stretchCompliance, 0.0f, 1.0f);
+    s.bendCompliance = pick(settings.bendCompliance, d.bendCompliance, 0.0f, 1.0f);
+    s.damping = pick(settings.damping, d.damping, 0.0f, 1000.0f);
+    s.inertia = pick(settings.inertia, d.inertia, 0.0f, 1.0f);
+    s.maxDistance = pick(settings.maxDistance, d.maxDistance, 0.0f, 10.0f);
+    s.thickness = pick(settings.thickness, d.thickness, 0.0f, 1.0f);
+    s.gravity = pick(settings.gravity, d.gravity, -100.0f, 100.0f);
+    return s;
 }
 
 float SubstepAlong(const ClothSchedule& plan, int k)
