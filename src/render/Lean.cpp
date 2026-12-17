@@ -44,14 +44,14 @@ void TurnInModelSpace(const std::vector<Affine>& rest, ClipPose& pose, int j, fl
         AffineToQuat(Compose(f, QuatToAffine(pose.turns[static_cast<std::size_t>(j)])));
 }
 
-} // namespace
-
 /// x held to lo .. hi; a value that is not a number is `fallback`. WHY: min and max pass NaN through, and the config
 /// reads "nan" as a number.
 float Held(float x, float lo, float hi, float fallback)
 {
     return std::isfinite(x) ? Clamp(x, lo, hi) : fallback;
 }
+
+} // namespace
 
 LeanSettings Clamped(const LeanSettings& s)
 {
