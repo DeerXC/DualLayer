@@ -365,9 +365,14 @@ int RunPhotoTest()
     std::vector<Pixel> dark;
     std::vector<Pixel> lit;
     std::vector<Pixel> smallest; // the last mip, 1 x 1: the mean of the photo
+    UINT lastMip = 0;            // each mip half the one before, so the last is kSize halved down to 1 (9 for 512)
+    for (unsigned side = PhotoTargets::kSize; side > 1; side /= 2)
+    {
+        ++lastMip;
+    }
     if (!ReadBack(device.Get(), context.Get(), photos.PhotoTexture(0), 0, points, dark) ||
         !ReadBack(device.Get(), context.Get(), photos.PhotoTexture(1), 0, points, lit) ||
-        !ReadBack(device.Get(), context.Get(), photos.PhotoTexture(1), 9, {{0, 0}}, smallest))
+        !ReadBack(device.Get(), context.Get(), photos.PhotoTexture(1), lastMip, {{0, 0}}, smallest))
     {
         DL_LOG_ERROR("Photo", "photo test: the photos could not be read back");
         return 1;
