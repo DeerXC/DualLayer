@@ -322,11 +322,24 @@ int RunPhotoTest()
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
     const D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_0};
-    HRESULT hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, levels, 1, D3D11_SDK_VERSION,
+    // a debug build asks for the debug layer, as the game's own device does (render/Device.cpp), so a misuse of
+    // Direct3D by the photo pass is reported below; without the Graphics Tools the test goes on without it
+    UINT flags = 0;
+#if defined(_DEBUG)
+    flags |= D3D11_CREATE_DEVICE_DEBUG;
+#endif
+    HRESULT hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels, 1, D3D11_SDK_VERSION,
                                    &device, nullptr, &context);
+    if (FAILED(hr) && flags != 0)
+    {
+        DL_LOG_WARN("Photo", "photo test: the D3D11 debug layer is not available (0x%08X)", static_cast<unsigned>(hr));
+        flags = 0;
+        hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, levels, 1, D3D11_SDK_VERSION,
+                               &device, nullptr, &context);
+    }
     if (FAILED(hr))
     {
-        hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0, levels, 1, D3D11_SDK_VERSION, &device,
+        hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, flags, levels, 1, D3D11_SDK_VERSION, &device,
                                nullptr, &context);
     }
     if (FAILED(hr))
@@ -404,6 +417,25 @@ int RunPhotoTest()
     check(lit[0].r > lit[0].g && lit[0].g > lit[0].b, "a light grey turns warm (red over green over blue)");
     check(lit[1].g < lit[0].g, "a corner is darker than the centre");
     check(smallest[0].g > lit[1].g && smallest[0].g < lit[0].g, "the 1 x 1 mip lies between the corner and the centre");
+    // the debug layer's errors, when it is on: each logged, and any one fails the test
+    ComPtr<ID3D11InfoQueue> queue;
+    if (flags != 0 && SUCCEEDED(device.As(&queue)))
+    {
+        int errors = 0;
+        for (UINT64 i = 0; i < queue->GetNumStoredMessages(); ++i)
+        {
+            SIZE_T size = 0;
+            queue->GetMessage(i, nullptr, &size);
+            std::vector<char> bytes(size);
+            auto* message = reinterpret_cast<D3D11_MESSAGE*>(bytes.data());
+            if (SUCCEEDED(queue->GetMessage(i, message, &size)) && message->Severity <= D3D11_MESSAGE_SEVERITY_ERROR)
+            {
+                DL_LOG_ERROR("Photo", "photo test: debug layer: %s", message->pDescription);
+                ++errors;
+            }
+        }
+        check(errors == 0, "the debug layer reports no error");
+    }
     DL_LOG_INFO("Photo", "photo test: black (%d %d %d), light centre (%d %d %d), corner (%d %d %d), 1 x 1 mip %d: %s",
                 dark[0].r, dark[0].g, dark[0].b, lit[0].r, lit[0].g, lit[0].b, lit[1].r, lit[1].g, lit[1].b,
                 smallest[0].g, failed == 0 ? "all hold" : "a check failed");
