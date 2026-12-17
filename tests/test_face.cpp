@@ -4,12 +4,16 @@
 // What is checked:
 //   1. the curve of a blink: open before, shut in the middle, open after, only rising while closing
 //   2. the blink by itself: none (and no change to send) in the first wait, one within the longest wait, the
-//      same blinks for the same seed; a model without "blink" never blinks
+//      same blinks for the same seed; a model without "blink" never blinks; faces seeded 1 and 2 (the game's two
+//      figures) first blink apart, and one seeded 0 blinks too
 //   3. the face by name: an unknown name refused and the face kept, "" and "neutral" clear it, a new face fades in
-//      as the old fades out, the weight held to 0 .. 1
+//      as the old fades out, the weight held to 0 .. 1; a face bound to no model refuses any face's name, shows none
 //   4. VRM 1.0's rules: a binary expression is 0 or 1; an expression that blocks the blink keeps the eyes open, one
 //      that blends weakens the blink by its own weight, a block of the mouth holds "aa" at 0 and leaves the blink
-//      whole, a blend of the look-at weakens "lookUp"; the presets' groups by name
+//      whole, a blend of the look-at weakens "lookUp"; the effects on one group add up, a block counting as 1 at any
+//      weight; a binary expression under any effect is hidden whole; a wink (blinkLeft) holds the blink back by its
+//      weight, and fading in or out while a blink is shut moves the lids a little each frame; the presets' groups
+//      by name
 //   5. the sum of moves: each vertex moved by the weights times the moves, unmoved vertices at 0, four floats a vertex
 // Returns 1 when a check fails.
 
