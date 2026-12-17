@@ -118,7 +118,7 @@ void TestData()
     }
     CHECK(quay != nullptr && std::hypot(quay->at.x - t.spawn.x, quay->at.z - t.spawn.z) < 20.0f);
     // nothing is "the next thing to do": the island is open and knowledge is the only key (docs/DESIGN.md 3.4); the game starts in A at
-    // the quay, facing the wreck and the lighthouse
+    // the quay, facing the sea gate and the lighthouse
     CHECK(t.startLayer == 0 && t.spawnPitch > 0.0f && t.spawnPitch < 0.4f && t.plan.Valid());
     CHECK(Near(t.sea, -0.2f, 1e-4f)); // the game's sea lies under the water of the harbour
 }

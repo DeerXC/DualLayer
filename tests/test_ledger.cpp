@@ -810,11 +810,11 @@ void TestSites()
 
 } // namespace
 
-// ---- the stuff of the questions of the island (docs/DESIGN.md 8.2 to 8.4): the paper of the office, the tarred rope of the
+// ---- the stuff of the island's rooms and questions (docs/DESIGN.md 3.14): paper under a roof, the tarred rope of the
 // bell, the crate of apples under the lintel
 void TestQuestionStuff()
 {
-    // paper (Q1): a list left on a desk under the roof of the office is there in B; in the open it is gone
+    // paper: a sheet left on a desk under a roof is there in B; in the open it is gone
     CHECK(Age(T(), Subject{Stuff::Paper, 0.0f}, kRoof).becomes == Becomes::Stands);
     CHECK(Age(T(), Subject{Stuff::Paper, 0.0f}, kSun).becomes == Becomes::Gone);
     // rope (Q3): raw rope is gone in the open and keeps under a roof, tarred rope lasts in the open

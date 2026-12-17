@@ -1,7 +1,7 @@
 """The lock keeper's hut's solids (DESIGN 8.8; spec.HUT): the four walls with the door in the east one, the floor of the room 0.6 m over the quay, the
 two steps up to the door, his bed and his stove, and the hip roof.
 
-parts/q1.py hut emits them as the hut's colliders; art/harbour/hut.py draws on them. The hut is square to the island's axes: u runs east from its middle,
+parts/harbour.py hut emits them as the hut's colliders; art/harbour/hut.py draws on them. The hut is square to the island's axes: u runs east from its middle,
 v north from the outer face of its south wall (the wall toward the sea gate); heights in spec.HUT are over its floor.
 """
 from .. import spec

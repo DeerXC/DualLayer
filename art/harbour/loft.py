@@ -1,5 +1,5 @@
 """The net loft (DESIGN 7.12; spec.LOFT, parts/roofs.py loft): a small timber hut on the roof of the first boat shed, where the fishermen hang
-their nets to dry and mend them, its door toward the roofs of the sheds. Mira's letter lies on its floor in B.
+their nets to dry and mend them, its door toward the roofs of the sheds.
 
 It stands in the shed's frame (second.SHEDS, square to the quay's curve, 5.8 degrees off the island's axes), so it is not a block of island/solids: the
 generator keeps its walls, door, roof, the bench and the basket as the collider (roofs.loft) and this script draws it on the same numbers, copied in
@@ -7,13 +7,12 @@ plan.LOFT and checked by tools/map/tests/test_art.py. u runs along the shed's fr
 
 A plain volume (DESIGN 6.12): walls of tarred boards and battens, one dark middle value (black tarred timber, never black: 6.2, 6.9), a pent roof of
 boards, the detail at the door (its frame, the leaf, the pole of the fair's nets). Inside, picture-book (the hut's room is the model): the nets on hooks
-along the back wall, the mending bench along the west wall, a basket of cork floats in the corner, a coil of rope, a lamp from the tie beam. The letter
-is a thing of the finds (looks.letter), not drawn here; the art leaves the floor round it clear, so it is seen from the door.
+along the back wall, the mending bench along the west wall, a basket of cork floats in the corner, a coil of rope, a lamp from the tie beam.
 
 A, the fair's evening: the door stands open, the fair's nets hang to dry on a pole across it, the nets inside hang full from their hooks, the lamp is
 unlit (nobody works up here tonight). B, twelve years on, the loft cut off since the second shed fell: tar keeps the boards (DESIGN 3.9), grey and
-sound, a batten or two gone; under its own roof the nets are kept, but the hooks have rusted through and most of the nets lie fallen in a heap round
-the letter, as its line says; the pole is gone, two stubs of its brackets left; the door hangs half open. No lamp: nobody lights a loft nobody reaches.
+sound, a batten or two gone; under its own roof the nets are kept, but the hooks have rusted through and most of the nets lie fallen in a heap on
+the floor; the pole is gone, two stubs of its brackets left; the door hangs half open. No lamp: nobody lights a loft nobody reaches.
 """
 import math
 import random
@@ -28,7 +27,6 @@ Z1 = Z0 + L["wall"]
 T = L["thick"]
 U0, U1, V0, V1 = L["u0"], L["u1"], L["v0"], L["v1"]
 IU0, IU1, IV0, IV1 = U0 + T, U1 - T, V0 + T, V1 - T              # the room inside the walls
-LETTER = (-0.13, 5.25)                                           # finds 'mira letter' in the shed's frame: the floor round it stays clear
 
 TAR = {"A": (0.30, 0.26, 0.23), "B": (0.42, 0.41, 0.38)}         # tarred boards: a dark middle value; B greyed by twelve years of sun, still sound
 BATTEN = {"A": (0.24, 0.21, 0.19), "B": (0.36, 0.35, 0.33)}
@@ -142,7 +140,7 @@ def hanging_net(b, Mm, u, v, top, length, rng, width=0.42):
 
 def room(b, Mm, moment, rng):
     """The floor, the tie beam and the lamp, the nets of the back wall, the bench and the basket on their colliders, a coil of rope; in B the nets
-    fallen round the letter."""
+    fallen to the floor."""
     u = IU0
     while u < IU1 - 1e-3:                                                                               # the floor, boards along v
         b.box(Mm["floor"], u + 0.004, min(u + 0.22, IU1) - 0.004, IV0, IV1, Z0, Z0 + 0.025)
@@ -166,7 +164,7 @@ def room(b, Mm, moment, rng):
             hanging_net(b, Mm, hu, hv - 0.12, hz + 0.02, rng.uniform(0.5, 0.8), rng)
     if moment == "B":
         kit.pile(b, Mm["net"], -0.2, IV1 - 0.45, Z0 + 0.02, 1.05, 0.4, 0.6, rng)                     # fallen along the back wall, under their hooks
-        kit.pile(b, Mm["net"], -0.75, LETTER[1] + 0.05, Z0 + 0.02, 0.32, 0.28, 0.2, rng, n=5)           # one fold slid toward the door, beside the letter
+        kit.pile(b, Mm["net"], -0.75, 5.3, Z0 + 0.02, 0.32, 0.28, 0.2, rng, n=5)                        # one fold slid toward the door
         for fu, fv in ((-1.3, IV1 - 0.75), (0.75, IV1 - 0.9), (0.2, IV1 - 0.92)):                     # floats rolled off them onto the floor
             b.sphere(Mm["float"], (fu, fv, Z0 + 0.06), 0.04)
     u0, u1, v0, v1, top = L["bench"]                                                                    # the mending bench on its collider

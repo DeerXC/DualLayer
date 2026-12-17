@@ -12,7 +12,7 @@ from .. import spec
 from ..geo import spline
 from ..mesh import P
 from .blocks import street_lamp, tone
-from . import harbour
+from . import harbour, looks
 
 # the cloaks of the people: muted (a person is a shape in a place, not a marker): the colours are those of the place, a little darker, so that the figure is read by its outline
 COATS = dict(fisher=(0.30, 0.34, 0.40), boy=(0.62, 0.48, 0.30), woman=(0.52, 0.34, 0.34), elder=(0.40, 0.36, 0.32), keeper=(0.28, 0.34, 0.30), mason=(0.50, 0.46, 0.40))
@@ -686,4 +686,41 @@ def scene_lamps(finds, marks):
             x, y, z = at[f.id]
             h, r, i = LIT[f.prop]
             out.append((x, y, z + h, r, i, 0.12))
+    return out
+
+
+def read_things(walls, finds_):
+    """The marks of the table of finds (island/finds.py) that are read: a clue, a reward or a mark of the child with a line of its own, as things of the town file.
+
+    A mark with a look (its `look`, island/parts/looks.py MOUNTS) is held as a prop is: a drawing on the face of the nearest of `walls` (world.wall_faces) within looks.WALL_REACH,
+    turned to the reader (inside a room, on the inner face of its wall), at the height of a child's hand; a thing that lies or stands on the floor of its place. A drawing with no wall in reach stops the build, as a prop with nothing
+    to hold it does. The handle stays where the table puts it: in front of the wall, where the body stands to read."""
+    out = []
+    for f in finds_:
+        if not f.read:
+            continue
+        x, y = f.xy
+        z = f.z
+        look = f.args.get('look', '')
+        if f.kind == 'person':                          # a person's line: a mark the size of a coin at the feet, which the figure hides
+            boxes = [(0, m, 'mark', (x, y, z + 0.03), (0.02, 0.02, 0.02), 0.0) for m in ('A', 'B') if m in f.moments]
+        elif look:
+            how, half = looks.MOUNTS[look]
+            if how == 'wall':
+                sn = snap_to_wall(x, y, walls, reach=looks.WALL_REACH)
+                if sn is None:
+                    raise SystemExit('the mark %r has no wall within %.1f m for its drawing (island/finds.py)' % (f.id, looks.WALL_REACH))
+                qx, qy, nx, ny, d = sn
+                if (x - qx) * nx + (y - qy) * ny < 0.0:            # the reader stands inside the outline (a room): the drawing is on the inner face of the wall
+                    nx, ny = -nx, -ny
+                    step = min(looks.WALL_THICK, d - 0.2)
+                    qx, qy = qx + nx * step, qy + ny * step
+                at = (qx, qy, z + 1.1)                              # a child's hand
+                yaw = math.atan2(-nx, ny)                           # its +v, the face of the drawing, toward the reader
+            else:
+                at, yaw = (x, y, z + half[2]), f.args.get('look_yaw', 0.0)
+            boxes = [(0, m, 'mark', at, half, yaw, look) for m in ('A', 'B') if m in f.moments]
+        else:
+            boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]
+        out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after='', text=f.read))
     return out

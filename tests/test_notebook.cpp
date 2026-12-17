@@ -3,7 +3,7 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_notebook.cpp -o test_notebook
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only notebook
 // What is checked:
-//   1. the pages: four, one for each question, in order, each with its own title and first line (capitals and the signs
+//   1. the pages: three, one for each question, in order, each with its own title and first line (capitals and the signs
 //      of the overlay font only); a page opens once; a line goes under its page once (the same line twice is not
 //      written), opens the page it belongs to, and a line for a page that does not exist is refused
 //   2. unread: a new page or line is unread, MarkRead clears it, a line already written does not make it unread again
@@ -12,7 +12,7 @@
 //   5. Japanese wrapping (the 12-dot face): a line of kana is cut between any two characters to the cells of the
 //      width (a kana is two), a full stop never starts a line and an opening bracket never ends one, and nothing is
 //      lost; English in the same face still breaks at spaces
-//   4. the notebook page: every rectangle is inside the window with all four pages open and many lines (it stops at the
+//   4. the notebook page: every rectangle is inside the window with every page open and many lines (it stops at the
 //      end of the page and never overflows), also in a small window
 // Returns 1 when a check fails.
 
@@ -63,9 +63,9 @@ bool Inside(const OverlayBatch& b, float w, float h)
 
 void TestPages()
 {
-    CHECK(dl::town::kNotePageCount == 4);
-    const char* ids[4] = {"Q1", "Q2", "Q3", "Q4"};
-    for (int i = 0; i < 4; ++i)
+    CHECK(dl::town::kNotePageCount == 3);
+    const char* ids[3] = {"Q2", "Q3", "Q4"};
+    for (int i = 0; i < 3; ++i)
     {
         CHECK(std::strcmp(dl::town::kNotePages[i].id, ids[i]) == 0);
         CHECK(Notebook::PageOf(ids[i]) == i);
@@ -74,13 +74,13 @@ void TestPages()
     CHECK(Notebook::PageOf("Q5") < 0 && Notebook::PageOf("") < 0);
     Notebook b;
     CHECK(b.OpenPages() == 0);
-    CHECK(b.Open("Q4") && !b.Open("Q4") && b.IsOpen(3) && !b.IsOpen(0));
-    CHECK(b.Add("Q1", "THE LOCK KEEPER'S DIARY: THE GATE WAS SHUT BY ORDER.")); // opens its page
+    CHECK(b.Open("Q4") && !b.Open("Q4") && b.IsOpen(2) && !b.IsOpen(0));
+    CHECK(b.Add("Q2", "THE MASON'S NOTE: THE LINTEL IS CRACKED.")); // opens its page
     CHECK(b.IsOpen(0) && b.OpenPages() == 2);
-    CHECK(!b.Add("Q1", "THE LOCK KEEPER'S DIARY: THE GATE WAS SHUT BY ORDER.")); // once
-    CHECK(b.Add("Q1", "THE CREW LIST HAS MIRA ON IT.") && b.Lines(0).size() == 2);
-    CHECK(!b.Add("Q9", "NOWHERE") && !b.Add("Q1", ""));
-    CHECK(b.Lines(0)[0].find("DIARY") != std::string::npos); // in the order found
+    CHECK(!b.Add("Q2", "THE MASON'S NOTE: THE LINTEL IS CRACKED.")); // once
+    CHECK(b.Add("Q2", "THE PROP WAS ONLY A STICK.") && b.Lines(0).size() == 2);
+    CHECK(!b.Add("Q9", "NOWHERE") && !b.Add("Q2", ""));
+    CHECK(b.Lines(0)[0].find("NOTE") != std::string::npos); // in the order found
     CHECK(b.Lines(7).empty() && !b.IsOpen(7));
 }
 
@@ -89,11 +89,11 @@ void TestUnread()
     Notebook b;
     CHECK(!b.AnyUnread());
     b.Open("Q4");
-    CHECK(b.AnyUnread() && b.Unread(3));
+    CHECK(b.AnyUnread() && b.Unread(2));
     b.MarkRead();
     CHECK(!b.AnyUnread());
     CHECK(!b.Add("Q4", "") && !b.AnyUnread());
-    CHECK(b.Add("Q4", "THE KEEPER'S LOG.") && b.Unread(3) && !b.Unread(0));
+    CHECK(b.Add("Q4", "THE KEEPER'S LOG.") && b.Unread(2) && !b.Unread(0));
     b.MarkRead();
     CHECK(!b.Add("Q4", "THE KEEPER'S LOG.") && !b.AnyUnread()); // a line already written is not news
     b.Clear();
@@ -102,8 +102,8 @@ void TestUnread()
 
 void TestWords()
 {
-    const std::string line = "THE LOCK KEEPER STOPS YOU WITH A HAND. ORDERS FROM ABOVE: NOBODY PASSES TONIGHT, NOT FOR ANYONE AT ALL.";
-    CHECK(InFont(line) && InFont("HOLDING: CREW LIST"));
+    const std::string line = "THE MASON LOOKS UP AT THE LINTEL. A CRACK RUNS THROUGH IT: NOBODY GOES UP THE STAIR TONIGHT, WHOEVER ASKS.";
+    CHECK(InFont(line) && InFont("HOLDING: BELL ROPE"));
     for (const std::size_t chars : {8u, 20u, 40u})
     {
         std::string joined;
@@ -119,7 +119,7 @@ void TestWords()
     for (const auto& size : {std::pair<int, int>{2560, 1600}, {1280, 720}, {640, 360}})
     {
         auto hud = std::make_unique<OverlayBatch>(); // (a batch is big: not on the stack)
-        dl::AddWords(*hud, size.first, size.second, "CREW LIST", line.c_str(), 1.0f);
+        dl::AddWords(*hud, size.first, size.second, "BELL ROPE", line.c_str(), 1.0f);
         CHECK(hud->Count() > 0 && !hud->Full());
         CHECK(Inside(*hud, static_cast<float>(size.first), static_cast<float>(size.second)));
         auto none = std::make_unique<OverlayBatch>();
@@ -133,7 +133,7 @@ void TestWords()
 void TestNotebookPage()
 {
     Notebook b;
-    for (const char* id : {"Q1", "Q2", "Q3", "Q4"})
+    for (const char* id : {"Q2", "Q3", "Q4"})
     {
         for (int k = 0; k < 12; ++k)
         {

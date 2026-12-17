@@ -10,8 +10,8 @@ In A the fair is on: the door stands open, the shutters are folded back, the lam
 years after the storm, the storm's sea stood `HUT_ROOM tide` over the floor inside, and every thing obeys that line (DESIGN 3.14): what stood under it is
 salted or gone (the bed's mattress, the oilskin that hung to the floor, the kettle; the stove rusted, the floor stained), what hung over it is still
 there, grey (the tide table, the rope, the shelf). Outside its line is the harbour's (spec.ART harbour storm, over the quay), the line of every wall of the row.
-The roof still stands. He is still here: a lamp burns on the sill of the window by the door and the lamp over the door is lit
-(q1.town_lamps), so the windows shine past the heap from the pier (DESIGN 10.6).
+The roof still stands. He is still here: a lamp burns on the sill of the window by the door and the lamp over the door is lit,
+so the windows shine from the pier (DESIGN 10.6).
 
 The walls are the plan's, hollow; the floor, the steps, the bed and the stove stand on the blocks of island/solids/hut.py, the same blocks the generator
 keeps as the colliders, and the numbers are spec.HUT itself. What is only drawn stands against a wall or out of reach.
@@ -128,7 +128,7 @@ def window(b, Mm, u, z, w, h, reveal, state, ajar=None):
 
 
 def door_lamp(b, Mm, u, g):
-    """The lamp over the door: a straight iron arm out of the wall and the lantern under its end, its globe at g (the light of q1.town_lamps)."""
+    """The lamp over the door: a straight iron arm out of the wall and the lantern under its end, its globe at g."""
     out = H["lamp"][1]
     b.box(Mm["iron"], u - 0.02, u + 0.02, -out, 0.0, g + 0.2, g + 0.24)
     b.tube(Mm["iron"], (u, -out, g - 0.1), (u, -out, g + 0.2), 0.12, n=6, r2=0.07)

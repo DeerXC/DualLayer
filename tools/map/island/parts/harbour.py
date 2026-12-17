@@ -1,16 +1,22 @@
-"""The harbour round the first question: the pier, the gangway to the mole, the bollards, the slipway and its crane, the mole, the boats, the lamps of the quay.
+"""The harbour: the pier, the gangway to the mole, the bollards, the slipway and its crane, the mole, the boats, the lamps of the quay and the lights of the
+town; the sea gate, shut, with its winch; the harbour office and the lock keeper's hut, the two rooms of the harbour that are walked (docs/DESIGN.md 8.8).
 """
 import math
 import numpy as np
 
 from .. import terrain as T, spec
 from ..geo import spline
-from ..mesh import P
-from ..solids import gate
-from .blocks import bollard, emit_block, street_lamp, timber_pile, tone
+from ..mesh import P, plaster
+from ..solids import gate, hut as HS, office as OS
+from . import looks
+from .blocks import bollard, centre_half, emit_block, street_lamp, timber_pile, tone
 from .boats import moored
+from .houses import KIND_PLASTER, drawn, windows
 
 yf = T.quay_face
+O = spec.OFFICE
+QUAY_Z = spec.QUAY_Z
+IRON = (0.18, 0.17, 0.16)               # the rail of the office's stair
 
 STONE_B = tuple(np.array(P['stone']) * 0.9)
 TAR = (0.17, 0.14, 0.12)            # tarred timber: the piles of the pier
@@ -111,14 +117,22 @@ def pier_and_harbour(mesh, skip_bollards=()):
 
 
 def sea_gate(mesh):
-    """The two stone piers of the sea gate with their caps and the truss between them (solids/gate.py); the portcullis, its weights and chains are the
-    thing of Q1 (q1.things)."""
+    """The two stone piers of the sea gate with their caps and the truss between them (solids/gate.py); the iron that hangs from them is gate_iron's."""
     with mesh.part('stone'):
         for b in gate.piers():
             emit_block(mesh, b, tone(STONE_B, 0.9 if b.what == 'cap' else 1.0))
     with mesh.part('iron'):
         for b in gate.truss():
             emit_block(mesh, b, (0.24, 0.22, 0.21))
+
+
+def gate_iron(mesh):
+    """The iron of the sea gate that the art does not draw, the gate shut (solids/gate.py): the portcullis down across the opening, the two counterweights high
+    on the piers' harbour faces and the chains, each drawn as its look (parts/looks.py) and solid."""
+    with mesh.part('iron'):
+        for b in [gate.portcullis_down()] + gate.weights() + gate.chains():
+            c, half = centre_half(b)
+            looks.to_mesh(mesh, c, half, 0.0, b.what)
 
 
 def courses(mesh, line, z0, z1, course, block, base, weed, rng):
@@ -240,8 +254,105 @@ def lamp_spots():
 
 
 def lamps(mesh, skip=()):
-    """The posts of the lamps of the quay, but those that art draws (`skip`: their x); their light is q1.town_lamps, which stays."""
+    """The posts of the lamps of the quay, but those that art draws (`skip`: their x); their light is town_lamps."""
     for x, y in lamp_spots():
         if x in skip:
             continue
         street_lamp(mesh, x, y, spec.QUAY_Z, spec.QUAY_LAMPS['height'], (1.0, 0.8, 0.45))
+
+
+def town_lamps():
+    """Lights of the town as (x, y, z, range, intensity, flicker) (their colour is the warm accent of the palette, island/palette.py): the street lamps, the strings of the fair, the office."""
+    out = []
+    for x, y in lamp_spots():                                         # the light in the lantern of each lamp of the quay
+        out.append((x, y, QUAY_Z + spec.QUAY_LAMPS['height'] + 0.21, 14.0, 18.0, 0.05))
+    for x in (-14.0, 0.0, 14.0, 28.0, 40.0):                          # the strings of fair lights over the quay
+        out.append((x, yf(x) + 5.0, 4.4, 14.0, 18.0, 0.08))
+    out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05))      # the lamp over the desk of the ground floor
+    return out
+
+
+def winch(mesh):
+    """The winch of the sea gate on the west quay (iron, beside the lock keeper's hut)."""
+    wx, wy = spec.WINCH_XY
+    with mesh.part('iron'):
+        mesh.box((wx, wy, QUAY_Z + 0.5), (0.6, 0.6, 1.0), 0.0, (0.24, 0.22, 0.21))
+    with mesh.part('iron', False):
+        mesh.box((wx, wy, QUAY_Z + 1.06), (0.9, 0.12, 0.12), 0.0, (0.24, 0.22, 0.21))      # the handle, on the drum
+
+
+def office(mesh, rng):
+    """The harbour office: its solids (solids/office.py: the walls with their two doors, the landing, the stair of A with its rail
+    and gate, the floors, the desk, what fills the doors, the hood, the roof) as its colliders, in the plan's colours, and the windows the plan paints."""
+    x0, x1, y0, d = O['x0'], O['x1'], O['y0'], O['depth']
+    y1 = y0 + d
+    col = plaster((0.90, 0.80, 0.64), rng)
+    shade = {'ground floor': 0.8, 'barred': 0.9}
+    with mesh.part('plaster'):
+        for b in OS.walls():
+            emit_block(mesh, b, col)
+    with mesh.part('stone'):
+        for b in OS.landing() + OS.stair_solids('A'):
+            emit_block(mesh, b, P['stone'])
+    centre, size, pitch = OS.hood()
+    with mesh.part('roof'):
+        mesh.box(centre, size, 0.0, P['roof'][2], tilt=(0.0, pitch))
+    with mesh.part('iron'):
+        for b in OS.rail('A'):
+            emit_block(mesh, b, IRON)
+    with mesh.part('wood'):
+        for b in OS.floors():
+            emit_block(mesh, b, tuple(np.array(P['wood']) * shade.get(b.what, 1.0)))
+    for b in OS.rooms():                                                     # the stove, the shelf, the table, the press, the chests
+        with mesh.part(b.role):
+            emit_block(mesh, b, IRON if b.role == 'iron' else tuple(np.array(P['wood']) * 0.7))
+    slopes, gables = OS.roof()
+    rcol = P['roof'][1]
+    with mesh.part('roof'):
+        mesh.quad(*slopes[0], rcol, 0, 0.9)
+        mesh.quad(*slopes[1], tuple(np.array(rcol) * 0.97), 0, 0.9)
+    with mesh.part('plaster'):
+        for g in gables:
+            mesh.tri(*g, col, 0, 0.8)
+    with mesh.part('wood'):
+        for b in OS.doors('A'):
+            emit_block(mesh, b, tuple(np.array(P['wood']) * shade[b.what]))
+    glass = P['glass']
+    for (xa, za, h) in O['windows']:                                         # windows on the south wall
+        drawn(mesh, 'glass', (xa - 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za + h), (xa - 0.5, y0 - 0.04, za + h), glass, 0, 0.2, 0.3)
+    lit_p = spec.HOUSE['window']['lit']
+    for a_, b_, n_ in (((x1, y0), (x1, y1), (1.0, 0.0)), ((x1, y1), (x0, y1), (0.0, 1.0)), ((x0, y1), (x0, y0), (-1.0, 0.0))):
+        windows(mesh, a_, b_, np.array(n_), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=O['sill'], upper_h=O['sill'])
+
+
+def hut(mesh, rng):
+    """The lock keeper's hut (docs/DESIGN.md 8.8): its solids (solids/hut.py: the walls with the door in the east one, the floor 0.6 m over the
+    quay, the two steps at the door, his bed and stove, the hip roof) as its colliders, in the plan's colours, and the windows the plan paints. His supper
+    on the table is a scene of the finds."""
+    col = plaster(KIND_PLASTER['hut'], rng)
+    with mesh.part('plaster'):
+        for b in HS.hut_walls():
+            emit_block(mesh, b, col)
+    with mesh.part('wood'):
+        emit_block(mesh, HS.hut_floor(), col)
+    with mesh.part('stone'):
+        for b in HS.steps():
+            emit_block(mesh, b, tuple(np.array(P['stone']) * 0.9))
+    with mesh.part('wood'):
+        for b in HS.furniture():
+            emit_block(mesh, b, tuple(np.array(P['wood']) * 0.7) if b.what == 'bed' else IRON)
+    rc = P['roof'][3]
+    slopes, ends = HS.hut_roof()
+    with mesh.part('roof'):
+        for q in slopes:
+            mesh.quad(*q, rc, 0, 0.9)
+        for t in ends:
+            mesh.tri(*t, rc, 0, 0.9)
+    glass = (P['glass'], 0.0, 0.2, 0.3)
+    for wall, m, w, z0, z1 in HS.hut_windows():
+        if wall == 'south':
+            yy = HS.y(0.0) - 0.02
+            drawn(mesh, 'glass', (HS.x(m - w / 2), yy, z0), (HS.x(m + w / 2), yy, z0), (HS.x(m + w / 2), yy, z1), (HS.x(m - w / 2), yy, z1), *glass)
+        else:
+            xx = HS.x(HS.HALF) + 0.02
+            drawn(mesh, 'glass', (xx, HS.y(m - w / 2), z0), (xx, HS.y(m + w / 2), z0), (xx, HS.y(m + w / 2), z1), (xx, HS.y(m - w / 2), z1), *glass)

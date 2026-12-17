@@ -10,24 +10,18 @@
 //      nothing changes; the nearest handle in reach wins; in B only a mark is reachable; the text of a give has two parts; a mark that has been read is known as read, and the
 //      page of the last one too; a thing that comes after another (`after`) is not in reach, not drawn and not solid
 //      before that one is open; a paper and a mark are drawn and never solid
-//   2. the data: the game starts in A; the things of the harbour with their verbs, items, pages of the notebook
-//      and what comes after what (the Alba's log after the sea gate); a file of the version before this one is refused
+//   2. the data: the game starts in A; the things of the town with their verbs, items, pages of the notebook
+//      and what comes after what; a file of the version before this one is refused
 //   3. the quay: a flood of every place the body can walk to (steps up to 1.2 m, any drop that lands) shows that the
 //      start reaches the sea gate in A
 //   4. the things to push of the town (the mason's block, the crate of apples) reach their goals by hand
-//   5. Q1 with the real body: in A it walks to the gate, is refused without the list, takes the crew list from the desk, gives
-//      it, the gate opens in A and in B (the Alba at her berth and her deck in B, the mast outside gone), the deck is walked on
-//      and the log read (it is not there before)
-//   6. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.14): the gate iron that stays as A left it, the crew
-//      list kept under the roof of the office
-//   7. the looks (tools/map/island/parts/looks.py): a part turns with its box; the crew list and the carving are drawn
-//      as their parts in A, and the look of the crate of apples, which is solid, lies inside its box
-//   8. traces: none until a change, coming up over kTraceRise, marked toward the warm colour of a trace, gone with an
+//   5. the looks (tools/map/island/parts/looks.py): a part turns with its box; the marks are drawn as their parts, and
+//      the look of the crate of apples, which is solid, lies inside its box
+//   6. traces: none until a change, coming up over kTraceRise, marked toward the warm colour of a trace, gone with an
 //      undo
 // Returns 1 when a check fails.
 
 #include "check.h"
-#include "scene/Ledger.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
 #include "scene/Shove.h"
@@ -408,7 +402,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startLayer == 0); // the past
-    CHECK(t.things.size() == 33); // the first question, the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the third question and the fourth
+    CHECK(t.things.size() == 25); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the third question and the fourth
     struct Want
     {
         const char* name;
@@ -416,15 +410,7 @@ void TestData()
         const char* item;
         const char* after;
     };
-    const Want want[] = {{"crew list", town::Verb::Take, "crew list", ""},
-                         {"sea gate", town::Verb::Give, "crew list", ""},
-                         {"office copy", town::Verb::Read, "Q1", ""},
-                         {"carving", town::Verb::Read, "Q1", ""},
-                         {"mira letter", town::Verb::Read, "Q1", ""},
-                         {"alba's log", town::Verb::Read, "Q4", "sea gate"}, // the log is there after the gate is opened
-                         {"name board", town::Verb::Read, "Q1", ""},
-                         {"order book", town::Verb::Read, "Q1", ""},
-                         {"chalk 1", town::Verb::Read, "Q4", ""},
+    const Want want[] = {{"chalk 1", town::Verb::Read, "Q4", ""},
                          {"prop stub", town::Verb::Read, "Q2", ""},
                          {"hall arch", town::Verb::Read, "Q2", ""},
                          {"chalk 2", town::Verb::Read, "Q4", ""},
@@ -452,18 +438,6 @@ void TestData()
         }
         CHECK(d != nullptr && d->verb == w.verb && d->item == w.item && d->after == w.after && !d->text.empty());
     }
-    World w(t);
-    const int g = w.Find("sea gate");
-    CHECK(g >= 0);
-    int kinds = 0;
-    for (const town::ThingBox& b : t.things[static_cast<std::size_t>(g)].boxes)
-    {
-        for (int layer = 0; layer < 2; ++layer)
-        {
-            kinds |= (b.worlds & (1u << layer)) != 0u ? 1 << (b.state * 2 + layer) : 0;
-        }
-    }
-    CHECK(kinds == 15); // shut and open, in A and in B
     unsigned char head[12] = {'D', 'L', 'T', 'O', 'W', 'N', 0, 0, 7, 0, 0, 0}; // the version before this one
     town::TownData old;
     std::string error;
@@ -721,200 +695,6 @@ void TestPushedHome()
     }
 }
 
-struct Run
-{
-    World world;
-    Player body;
-    int layer = 0;
-
-    explicit Run(const town::TownData& t) : world(t)
-    {
-        body.SetTown(&world.moments);
-    }
-    void PlaceAt(const Vec3& feet)
-    {
-        body.SetSpawn(feet);
-        body.Respawn();
-        for (int i = 0; i < 30; ++i)
-        {
-            body.Update({}, {0.0f, 0.0f, 1.0f}, layer, kDt);
-        }
-    }
-    /// Walks toward (x, z) the way a player steers: when the way straight at the target makes no headway for 0.4 s, the walker bends away
-    /// from it by an angle (to one side for 0.5 s, then to the other, with wider and then smaller angles) and tries again. True when it gets there.
-    bool WalkTo(float x, float z, float within = 0.5f)
-    {
-        constexpr float kBends[6] = {0.5f, -0.5f, 1.0f, -1.0f, 1.6f, -1.6f};
-        float bestD = 1.0e9f;
-        float sinceBetter = 0.0f;
-        float bend = 0.0f;
-        float bendLeft = 0.0f;
-        int tries = 0;
-        for (int i = 0; i < 60 * 40; ++i)
-        {
-            const float dx = x - body.Feet().x;
-            const float dz = z - body.Feet().z;
-            const float d = std::sqrt(dx * dx + dz * dz);
-            if (d < within)
-            {
-                return true;
-            }
-            if (d < bestD - 0.05f)
-            {
-                bestD = d;
-                sinceBetter = 0.0f;
-            }
-            else if (bendLeft <= 0.0f && (sinceBetter += kDt) > (tries < 6 ? 0.4f : 1.5f))
-            {
-                if (tries >= 6)
-                {
-                    return false;
-                }
-                bend = kBends[tries++];
-                bendLeft = 0.5f;
-                sinceBetter = 0.0f;
-            }
-            if (bendLeft > 0.0f)
-            {
-                bendLeft -= kDt;
-                if (bendLeft <= 0.0f)
-                {
-                    bend = 0.0f;
-                    sinceBetter = 0.0f;
-                }
-            }
-            const float cb = std::cos(bend);
-            const float sb = std::sin(bend);
-            Player::Input in;
-            in.moveForward = 1.0f;
-            body.Update(in, {(cb * dx - sb * dz) / d, 0.0f, (sb * dx + cb * dz) / d}, layer, kDt);
-        }
-        return false;
-    }
-    TR Use()
-    {
-        const Vec3 balls[3] = {body.Ball(0), body.Ball(1), body.Ball(2)};
-        return world.things.Use(body.Feet(), balls, 3, world.radius, layer, world.moments, world.traces);
-    }
-    bool Fits(int other) const
-    {
-        for (int i = 0; i < 3; ++i)
-        {
-            Vec3 c = body.Ball(i);
-            if (world.moments.PushOut(c, world.radius - 0.03f, other) > 0.005f)
-            {
-                return false;
-            }
-        }
-        return true;
-    }
-};
-
-const town::ThingBox* BoxOf(const town::ThingDef& d, int state, int layer)
-{
-    for (const town::ThingBox& b : d.boxes)
-    {
-        if (b.state == state && (b.worlds & (1u << layer)) != 0u)
-        {
-            return &b;
-        }
-    }
-    return nullptr;
-}
-
-/// The harbour office (tools/map/island/spec.py OFFICE): its south wall is on the back edge of the quay at z -19.6; the door of the ground floor is at x -2.4 to -1.0;
-/// the desk stands inside, near x 0.4.
-constexpr float kOfficeZ = -19.6f;
-constexpr float kDoorX = -1.7f;
-
-/// The body walks along the quay to x (from the pier or from where it stands on the quay).
-bool AlongQuay(Run& r, float x)
-{
-    return r.WalkTo(9.2f, -26.0f) && r.WalkTo(9.0f, QuayMid(9.0f)) && r.WalkTo(x, QuayMid(x));
-}
-
-/// The body walks to the foot of the desk of the harbour office through its door, in A.
-bool ToDesk(Run& r)
-{
-    return AlongQuay(r, kDoorX) && r.WalkTo(kDoorX, kOfficeZ - 1.2f) && r.WalkTo(kDoorX, kOfficeZ + 0.8f) && r.WalkTo(0.4f, kOfficeZ + 1.0f, 0.3f);
-}
-
-/// ... and along the quay to the lock keeper at the gate, on the west end of the quay (`fromOffice`: out of the door first).
-bool ToKeeper(Run& r, bool fromOffice)
-{
-    return (!fromOffice || (r.WalkTo(kDoorX, kOfficeZ + 0.8f) && r.WalkTo(kDoorX, kOfficeZ - 1.2f))) && AlongQuay(r, 0.0f) && r.WalkTo(-10.0f, QuayMid(-10.0f)) &&
-           r.WalkTo(-18.0f, QuayMid(-18.0f)) && r.WalkTo(-21.6f, -25.6f, 0.3f);
-}
-
-void TestQ1()
-{
-    const town::TownData& t = Town();
-    Run r(t);
-    r.layer = 0;
-    r.PlaceAt(t.spawn);
-    const town::ThingDef& gate = t.things[static_cast<std::size_t>(r.world.Find("sea gate"))];
-    const town::ThingBox* mastBox = nullptr;
-    const town::ThingBox* hullBox = nullptr;
-    for (const town::ThingBox& b : gate.boxes)
-    {
-        mastBox = b.state == 0 && b.worlds == 2u && b.half.y > 3.0f ? &b : mastBox;
-        hullBox = b.state == 1 && b.worlds == 2u && b.half.x > 3.0f ? &b : hullBox;
-    }
-    CHECK(mastBox != nullptr && hullBox != nullptr);
-    if (mastBox == nullptr || hullBox == nullptr)
-    {
-        return;
-    }
-    const Vec3 mast{mastBox->centre.x + mastBox->half.x + 0.1f, 3.0f, mastBox->centre.z};                                  // beside the mast
-    const Vec3 deck{hullBox->centre.x - 3.0f, hullBox->centre.y + hullBox->half.y + 0.1f, hullBox->centre.z};              // over the deck
-    const auto solidAt = [&](Vec3 p, int layer) // a ball of 0.2 m at the point: pushed when there is a surface under or beside it
-    {
-        Vec3 c = p;
-        return r.world.moments.PushOut(c, 0.2f, layer) > 0.01f;
-    };
-    CHECK(solidAt(mast, 1) && !solidAt(mast, 0) && !solidAt(deck, 1)); // B before: the mast of the Alba outside the gate, no deck
-    const std::size_t log = static_cast<std::size_t>(r.world.Find("alba's log"));
-    CHECK(!r.world.things.Exists(log)); // the log of the Alba is not there before her deck is
-    // at the winch with empty hands: the lock keeper stops the body with his hand
-    CHECK(ToKeeper(r, false));
-    CHECK(r.Use() == TR::NeedsItem && !r.world.things.Open(static_cast<std::size_t>(r.world.Find("sea gate"))));
-    CHECK(r.world.things.Text().find("ORDERS FROM ABOVE") != std::string::npos);
-    // the crew list from the desk of the office (a take)
-    CHECK(ToDesk(r)); // back along the quay and into the office
-    CHECK(r.Use() == TR::Taken && r.world.things.Held() == "crew list");
-    CHECK(ToKeeper(r, true));
-    CHECK(r.Use() == TR::Given && r.world.things.Held().empty());
-    CHECK(r.world.things.Open(static_cast<std::size_t>(r.world.Find("sea gate"))));
-    // the gate is open in A and in B (rusted open), the Alba lies at her berth in B and the mast outside is gone
-    CHECK(!solidAt(mast, 1) && solidAt(deck, 1) && !solidAt(deck, 0));
-    const town::ThingBox& leaf = gate.boxes[0];
-    Vec3 down{leaf.centre.x + leaf.half.x + 0.1f, 1.5f, leaf.centre.z}; // beside the place of the portcullis
-    CHECK(!solidAt(down, 0) && !solidAt(down, 1));                      // the portcullis is raised over the arch in both
-    CHECK(r.Fits(1));                                                   // the body stands where it was: it fits in B
-    // the Alba's deck is a floor of B that the body walks onto from the quay, and her log is read there
-    r.layer = 1;
-    CHECK(r.WalkTo(hullBox->centre.x + 0.5f, QuayMid(hullBox->centre.x) - 3.0f) && r.WalkTo(hullBox->centre.x + 3.0f, hullBox->centre.z, 0.4f));
-    CHECK(std::fabs(r.body.SolidFeet().y - 1.2f) < 0.1f);
-    CHECK(r.world.things.Exists(log) && r.Use() == TR::Read && r.world.things.Text().find("ALBAS LOG") != std::string::npos);
-    CHECK(r.world.things.IsRead(log) && r.world.things.LastRead() == "Q4");
-}
-
-void TestLedgerAgrees()
-{
-    namespace lg = dl::ledger;
-    const town::TownData& t = Town();
-    World w(t);
-    // an iron gate shut in A is shut in B, one opened in A is open in B (rust)
-    const town::ThingDef& gate = t.things[static_cast<std::size_t>(w.Find("sea gate"))];
-    CHECK(lg::Age(lg::DefaultTable(), lg::Subject{lg::Stuff::IronShut, 0.0f}, 0).becomes == lg::Becomes::StuckShut && BoxOf(gate, 0, 1) != nullptr);
-    CHECK(lg::Age(lg::DefaultTable(), lg::Subject{lg::Stuff::IronOpen, 0.0f}, 0).becomes == lg::Becomes::StuckOpen && BoxOf(gate, 1, 1) != nullptr);
-    // the crew list left on a desk under a roof is kept: the office copy is read in B; in the open it would be gone
-    CHECK(lg::Age(lg::DefaultTable(), lg::Subject{lg::Stuff::Paper, 0.0f}, lg::kRoof).becomes == lg::Becomes::Stands);
-    CHECK(lg::Age(lg::DefaultTable(), lg::Subject{lg::Stuff::Paper, 0.0f}, lg::kSun).becomes == lg::Becomes::Gone);
-    const town::ThingDef& copy = t.things[static_cast<std::size_t>(w.Find("office copy"))];
-    CHECK(copy.boxes.size() == 1 && (copy.boxes[0].worlds & 2u) != 0u);
-}
-
 void TestTraces()
 {
     town::Traces t;
@@ -956,20 +736,7 @@ void TestLooks()
     const dl::scene::SceneObject o = town::Things::Part(box, part, 1);
     CHECK(std::fabs(o.position[0] - 10.0f) < 1e-4f && std::fabs(o.position[1] - 2.5f) < 1e-4f && std::fabs(o.position[2] - 21.0f) < 1e-4f);
     CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.layerMask == dl::scene::kLayerB);
-    // the looks of the first question, in A
     const town::TownData& t = Town();
-    for (const char* name : {"crew list", "carving"})
-    {
-        bool looked = false;
-        for (const town::ThingDef& d : t.things)
-        {
-            for (const town::ThingBox& b : d.boxes)
-            {
-                looked = looked || (d.name == name && (b.worlds & 1u) != 0u && b.parts.size() >= 3);
-            }
-        }
-        CHECK(looked);
-    }
     // the marks drawn on a wall: each has its look (island/parts/looks.py MOUNTS)
     for (const char* name : {"chalk 1", "chalk map", "hall arch", "lintel block", "bell wheel"})
     {
@@ -1044,8 +811,6 @@ int main(int argc, char** argv)
     TestQuay();
     TestShoveRules();
     TestPushedHome();
-    TestQ1();
-    TestLedgerAgrees();
     TestLooks();
     TestTraces();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

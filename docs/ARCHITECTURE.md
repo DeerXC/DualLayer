@@ -466,7 +466,7 @@ B is a part's `age`: "fallen" leaves no solid and draws the scar, the stubs and 
 
 `spec.ART` names what each area's art replaces (houses by tag, arches, flights, pieces, bollards and lamps by x) and its box (`area`).
 The plan keeps their footprint, ground cut, sight lines and reach rule; their solids become colliders.
-Numbers that the generator computes and spec does not hold (the houses of a row, the arches, the heap) are copied in `art/AREA/plan.py`, which `test_art` holds to the plan.
+Numbers that the generator computes and spec does not hold (the houses of a row, the arches) are copied in `art/AREA/plan.py`, which `test_art` holds to the plan.
 An area may draw its own ground (`spec.ART` `ground`); the generator's ground in that area then becomes colliders, and `test_art_ground_is_the_plans` holds the art's ground to the plan's (DESIGN 7.13).
 
 ### Occlusion
@@ -498,7 +498,7 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 | `island/spec.py`, `land.py`, `terrain.py` | shared numbers; the numbers of the ground; the ground as one height field, made in stages (the rock, the terraces, the sea bed) |
 | `island/ways.py`, `carve.py`, `net.py` | the ways drawn by hand, cut into the ground; the net of the walked ways as a graph (reach, loops, dead ends); a closed way is kept as data for Part B |
 | `island/lots.py`, `world.py`, `finds.py` | houses along the lanes; the island built once; the table of finds |
-| `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour, the questions (`q1.py`, `q2.py`, `church.py`, `q4.py`), roofs, props; `looks.py`: what a thing is drawn as and called on the screen |
+| `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour (`harbour.py`: the quay, the shut sea gate, the office and the hut), the questions (`q2.py`, `church.py`, `q4.py`), roofs, props (`scenes.py`, with the marks that are read); `looks.py`: what a thing is drawn as and called on the screen |
 | `island/ground.py`, `mesh.py`, `geo.py` | the ground's mesh (a restricted quadtree) and its control map of kinds; meshes of the solids; shared geometry |
 | `island/solids/`, `drawn.py`, `sense.py` | solids written once for the generator and the art; the drawn faces a prop is mounted on; the audit of sense (nothing in the air, lines held, stairs) |
 | `island/checks.py`, `sight.py` | the checks of the plan; rays over the ground and the buildings |

@@ -11,10 +11,8 @@
 // test_route probe x y z ... prints the floor and the fit there in both moments.
 // The stages, each proved with the intended body and with the maximal body (which only ever has more: a jump of 1.8 m, and a running jump
 // over a gap by the rule of reach.h; TestJumpReach in test_player.cpp holds the rule to the real controller):
-//   0. nothing done: from the start in A the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast stones and the
-//      way to the sea gate in A (its winch is reached) and the desk of the office are reached; the upper room of the office and the deck of
-//      the Alba are not
-//   1. the crew list taken and given (Q1): the Alba's deck is reached in B
+//   0. nothing done: from the start in A the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast stones,
+//      the west quay by the sea gate and the office are reached; the upper room of the office is not
 //   2. the lintel propped (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal, and in B once the mason's block
 //      props the lintel
 //   3. the bell roped (Q3, 8.8): the cleat of the rope is reached in A, the belfry in both moments
@@ -142,11 +140,6 @@ class Solver
         }
         RebuildPlates();
         m_fits.clear();
-    }
-    /// True when thing `i` is there at all (Things.h: it may come after a thing opened).
-    bool Exists(int i) const
-    {
-        return m_things.Exists(static_cast<std::size_t>(i));
     }
     int Find(const char* name) const
     {
@@ -870,13 +863,6 @@ void FindsNotChecked(const std::vector<Find>& finds, const std::vector<std::stri
     }
 }
 
-/// A mark is read where its handle is reached, in the moment it is read in.
-bool MarkReached(const Solver& s, int thing, int layer)
-{
-    const town::ThingDef& d = Town().things[static_cast<std::size_t>(thing)];
-    return s.Exists(thing) && s.Reached({d.handle.x, d.handle.y - 1.1f, d.handle.z}, town::kHandleReach - 0.3f, layer);
-}
-
 /// `firstStageCells` receives the cells that the body reaches with nothing done (main compares the two bodies).
 void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
 {
@@ -890,21 +876,14 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
         TALLY(i >= 0);
         return i;
     };
-    const int paper = id("crew list");
-    const int gate = id("sea gate");
-    const int copy = id("office copy");
-    const int log = id("alba's log");
-    if (paper < 0 || gate < 0 || copy < 0 || log < 0)
-    {
-        return;
-    }
     const Vec3 plateau = PlaceOf("head of the sea stair");
     const Vec3 mule = PlaceOf("the mule road");
     const Vec3 shed = PlaceOf("tops of the boat sheds");
     const Vec3 office = PlaceOf("harbour office");
     const Vec3 slip = PlaceOf("slipway");
     const Vec3 lane = PlaceOf("warehouse lane");
-    const Vec3 berth = PlaceOf("Alba's berth"); // the middle of her deck, 1.9 m beyond the coping: the quay itself is not her berth
+    const Vec3 gate = PlaceOf("the sea gate");                 // the west quay at the winch of the gate
+    const Vec3 upper = PlaceOf("the upper room of the office");
 
     const std::vector<Find> finds = ReadFinds();
     TALLY(finds.size() >= 40);
@@ -918,18 +897,8 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.Reached(plateau, 1.5f) && s.Reached(mule, 1.5f)); // the sea stair and the mule road lead up to the plateau in both moments
     TALLY(s.Reached(plateau, 1.5f, 0) && s.Reached(plateau, 1.5f, 1));
     TALLY(s.Reached(shed, 1.5f, 0));                           // the sheds by their ballast stones: a clamber of 1.6 m, then 1.4 m more
-    TALLY(s.HandleReached(gate));                              // the lock keeper at his winch, in A: the first lesson of the switch (T1)
-    TALLY(s.HandleReached(paper));                             // the crew list on the desk, in A
-    TALLY(!MarkReached(s, copy, 1));                           // the upper room: its landing is 4.0 m over the quay
-    TALLY(!s.Reached(berth, 1.2f, 1) && !MarkReached(s, log, 1)); // the Alba is not there before Q1
-
-    // stage 1: the crew list taken and given (Q1)
-    s.Do(paper);
-    s.Do(gate);
-    s.Flood(t.spawn, t.startLayer);
-    Report(s, "the gate opened", tally);
-    TALLY(s.Reached(berth, 1.2f, 1) && MarkReached(s, log, 1)); // the Alba's deck, in B, and her log
-    TALLY(FindsReached(s, finds, {"gate"}, tally, "the gate opened"));
+    TALLY(s.Reached(gate, 1.5f, 0));                           // the west quay by the gate, in A
+    TALLY(!s.Reached(upper, 1.2f, 0) && !s.Reached(upper, 1.2f, 1)); // the upper room: its landing is 4.0 m over the quay
 
     // stage 2 (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal and filled in B; a crate of apples under the lintel changes nothing; the block of the mason does
     const int apples = id("apple crate");
@@ -949,7 +918,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     const Vec3 below = onStair(1.0f);      // the foot of the stair, before the portal
     const Vec3 inPortal = onStair(5.75f);  // the middle of the portal
     const Vec3 beyond = onStair(7.4f);     // the stair behind it, which the hall lane reaches from above
-    // the flood of stage 1 holds: nothing has been done since
+    // the flood of stage 0 holds: nothing has been done since
     TALLY(s.Reached(below, 0.4f, 0) && s.Reached(below, 0.4f, 1));         // the foot of the stair is open in both moments
     TALLY(s.Reached(inPortal, 0.4f, 0));                                    // the portal: open in A ...
     KnownIssue(s.Reached(inPortal, 0.4f, 1), "KI-49: in A at the portal, Tab puts the body inside the fill of B (it is no wall to a ball whose middle is deep in it)", tally); // ... and filled to its vault in B
@@ -961,7 +930,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the lintel propped", tally);
     TALLY(s.Reached(inPortal, 0.4f, 0) && s.Reached(inPortal, 0.4f, 1));   // the block stands under the lintel: the stair is open in B
-    TALLY(FindsReached(s, finds, {"gate", "lintel"}, tally, "the lintel propped"));
+    TALLY(FindsReached(s, finds, {"lintel"}, tally, "the lintel propped"));
 
     // stage 3 (Q3, docs/DESIGN.md 8.8): the rope of the bell is on the cleat of the porch roof, reached in A by the fair's steps; the gold wheel is in the tower;
     // the rope given to the wheel is in both moments
@@ -979,7 +948,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the bell roped", tally);
     TALLY(s.Reached(belfry, 1.2f, 0) && s.Reached(belfry, 1.2f, 1));
-    const std::vector<std::string> every{"gate", "lintel", "bell wheel"}; // every act of the stages
+    const std::vector<std::string> every{"lintel", "bell wheel"}; // every act of the stages
     TALLY(FindsReached(s, finds, every, tally, "the bell roped"));
 
     // stage 4 (Q4, docs/DESIGN.md 8.11, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act)

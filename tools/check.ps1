@@ -250,8 +250,8 @@ else
     $script = @"
 # tools/check.ps1 step 4 (written by it; src/app/Script.h)
 120 report start
-# W and D together for 0.8 s: about 3.4 m along the axis of the pier, back toward the quay. The start looks north-west (yaw -0.91, at the
-# wreck and the lighthouse), so W alone is north-west and D alone is north-east, and each leaves the 2.4 m of the pier within 2 m of walking
+# W and D together for 0.8 s: about 3.4 m along the axis of the pier, back toward the quay. The start looks north-west (yaw -0.94, at the
+# sea gate and the lighthouse), so W alone is north-west and D alone is north-east, and each leaves the 2.4 m of the pier within 2 m of walking
 # and drops into the sea (33 falls in the log of 2026-12-04); the two together are (-0.13, 0.99), the axis of the pier. tools/map/tests keeps this true.
 120 down W
 120 down D
@@ -329,7 +329,7 @@ else
             $onPier = $p0 -and [Math]::Abs($p0[1] - $standY) -lt 0.25 -and ((Get-State "start") -match $quayPlaces)
             Add-Result "starts on the pier" (Verdict $onPier) ("eye height {0}, the harbour in the state" -f $(if ($p0) { "{0:N2}" -f $p0[1] } else { "?" }))
             Add-Result "walking is the default (Q-15)" (Verdict (Says "start" "| walk")) "the state says walk"
-            Add-Result "empty hands, a notebook (first minute)" (Verdict ((Says "start" "holding nothing") -and (Says "start" "notebook 2 page"))) "the state says holding nothing and two pages of the notebook"
+            Add-Result "empty hands, a notebook (first minute)" (Verdict ((Says "start" "holding nothing") -and (Says "start" "notebook 1 page"))) "the state says holding nothing and one page of the notebook (the dark lighthouse)"
             Add-Result "light on (E-21)" (Verdict (Says "start" "light full")) "the state says light full (the shadows, the lamps and the shoulder are in the picture)"
             $p1 = Get-Body "walked"
             if ($p0 -and $p1)

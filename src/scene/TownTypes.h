@@ -19,8 +19,9 @@ inline constexpr char kArtMap[] = "data/town_ao.png";
 /// town file has it (app/TownSession.cpp). Today the town file has none, and the first minute is silent; the first voice
 /// of the opening is a line of its table of beats (docs/DESIGN.md 5.1, beat 1; 12.1).
 inline constexpr char kFirstVoice[] = "boatman";
-/// The thing whose doing ends the first question, and the framed shot of its ending (docs/DESIGN.md 8.8): the lock
-/// keeper opens the sea gate; the world turns to B and the camera frames the gate and the Alba at her berth.
+/// The thing whose doing ends the first question, and the framed shot of its ending, if the town file has them
+/// (app/TownSession.cpp PlayEnding). Today it has neither, and nothing ends; the ending is a sequence of the table of
+/// beats (docs/DESIGN.md 12.1).
 inline constexpr char kFirstEnding[] = "sea gate";
 inline constexpr char kFirstEndingShot[] = "the gate opened";
 inline constexpr std::uint8_t kMaxParts = 32; ///< the parts of the look of one box (tools/map/dlt.py MAX_PARTS)

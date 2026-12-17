@@ -424,23 +424,21 @@ def quay_props():
 
 def build_quay(M):
     """The props of the quay along the row: the bollards (a line from three of them to the water, a coil of rope by three) and the lamps, in both
-    moments as the plan's are (but those under the heap of B, which stand in A only); benches against the shop and the cafe, fish crates and heaps of net
+    moments as the plan's are; benches against the shop and the cafe, fish crates and heaps of net
     before the two boat stores, in A only (the living past). The lamp at the sea stair is broken in B (spec.QUAY_LAMPS dark_b)."""
     rng = random.Random(53)
     both, past, now = kit.Builder(Matrix.Identity(4)), kit.Builder(Matrix.Identity(4)), kit.Builder(Matrix.Identity(4))
     z = PAD
-    under = (min(r[0] for r in plan.HEAP_ROWS) - 0.3, max(r[1] for r in plan.HEAP_ROWS) + 0.3)
     for kind, x, y, extra in quay_props():
-        where = past if under[0] < x < under[1] else both
         if kind == "bollard":
-            kit.bollard(where, M, x, y, z, rope=(-math.pi / 2 - 0.25) if x in ROPED else None)
+            kit.bollard(both, M, x, y, z, rope=(-math.pi / 2 - 0.25) if x in ROPED else None)
             if x in COILED:
                 kit.coil(past, M, x + 0.75, y + 0.35, z)
         elif kind == "lamp" and x in spec.QUAY_LAMPS["dark_b"]:                                         # the lamp at the sea stair: lit in A, broken in B
             kit.quay_lamp(past, M, x, y, z, plan.LAMP_H)
             kit.quay_lamp(now, M, x, y, z, plan.LAMP_H, broken=True)
         elif kind == "lamp":
-            kit.quay_lamp(where, M, x, y, z, plan.LAMP_H)
+            kit.quay_lamp(both, M, x, y, z, plan.LAMP_H)
         elif kind == "bench":
             kit.bench(past, M, x, y, z, extra)
         elif kind == "crates":

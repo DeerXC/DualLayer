@@ -98,7 +98,6 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | No. | Area | Do | Expected |
 |---|---|---|---|
 | E-1 | First frame | start, look round; then start with `--layer B` | A on the pier in the warm evening; with `--layer B` the ripple ends on the same island in the light of B: the night, the fog and the rain |
-| E-9 | Q1 | in A take the crew list from the office desk, give it to the lock keeper; then start with `--layer B --done "sea gate"` | the gate opens in A and the camera frames it; in B it is rusted open and the Alba is at her berth |
 | E-21 | Light | press L six times | the title bar names each light view; plain shows the light without the style |
 | E-22 | Shadows | walk the quay in A, and in B with `--layer B`, turn slowly | long low shadows in A, short steep ones in B; no crawling or shimmer |
 | E-37 | Rain | with `--layer B` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
@@ -108,7 +107,6 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
 | E-49 | First minute | start the game and wait | on the pier no line shows (the town file has no first voice); the notebook mark appears |
-| E-50 | Looks | in A look at the crew list on its desk and the last bollard of the pier; stand at each | a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
 | E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the gold wheel, the stone block | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes |
 
 ## The map tool
