@@ -11,17 +11,21 @@
 //      line number, and nothing kept
 //   3. the pick: the first entry whose conditions hold, by moment, first meeting, talks before, the photo shown
 //      (that one before any), flags and facts and their "not"; the effects set on the Day and the talk noted
-//   4. a load of both files: a reload with one broken file keeps the tables before whole (the files are made under
+//   4. an entry for every person (person *): written out for each person but Nagi in its place, its speaker * the
+//      person met; the first meeting with each says it
+//   5. a load of both files: a reload with one broken file keeps the tables before whole (the files are made under
 //      build/tests/talk_load, which git ignores, and removed at the end)
-//   5. the real files: they load; every flag a talk waits on is set by a talk or a thread; in the evening after a
-//      talk at noon a photo shown is answered before the remembered words; every character of the
-//      lines and the names shown has a glyph of the 12-dot face (render/Glyphs12.h: python tools/font/bake.py)
+//   6. the real files: they load; the first meeting with each person but Nagi says the secret; every flag a talk
+//      waits on is set by a talk or a thread; in the evening after a talk at noon a photo shown is answered before the
+//      remembered words; every character of the lines and the names shown has a glyph of the 12-dot face
+//      (render/Glyphs12.h: python tools/font/bake.py)
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "render/Font12.h"
 #include "scene/Talk.h"
 
+#include <cstddef>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -150,6 +154,39 @@ void TestPick()
     CHECK(t.Pick("teru", day, Moment::Night, "") == nullptr); // no entries
 }
 
+void TestEveryone()
+{
+    Talks t;
+    std::string error;
+    CHECK(t.ParsePeople(kSomePeople, error));
+    const std::string table = Row("secret", "*", "*", "first", "", "nagi", "", "keep it") +
+                              Row("secret", "", "", "", "", "*", "smile", "I will") +
+                              Row("busy", "gou", "*", "", "", "gou", "", "busy");
+    CHECK(t.Parse(table, error) && t.Entries().size() == 3); // the secret once for suzu and once for gou, then busy
+    // in the file's place, before busy; never with Nagi herself
+    const std::string order[] = {"suzu", "gou", "gou"};
+    for (std::size_t i = 0; i < t.Entries().size() && i < 3; ++i)
+    {
+        CHECK(t.Entries()[i].person == order[i]);
+    }
+    CHECK(t.Entries()[1].id == "secret" && t.Entries()[1].lines[0].speaker == "nagi" &&
+          t.Entries()[1].lines[1].speaker == "gou" && t.Entries()[1].row == 1);
+    // the first meeting with each says the secret; after it, the person's own talk
+    Day day;
+    const dl::talk::Entry* e = t.Pick("gou", day, Moment::Noon, "");
+    CHECK(e != nullptr && e->id == "secret" && e->person == "gou");
+    if (e != nullptr)
+    {
+        dl::talk::Apply(*e, day, Moment::Noon);
+    }
+    e = t.Pick("gou", day, Moment::Noon, "");
+    CHECK(e != nullptr && e->id == "busy");
+    e = t.Pick("suzu", day, Moment::Evening, "");
+    CHECK(e != nullptr && e->id == "secret" && e->person == "suzu");
+    // * as the speaker belongs to an entry for every person only
+    CHECK(!t.Parse(Row("busy", "gou", "*", "", "", "*", "", "busy"), error) && error.find("line 1:") == 0);
+}
+
 const std::string kFolder = "build/tests/talk_load"; ///< the files of TestLoad, removed at its end
 
 /// `text` written as the file at `path`.
@@ -196,6 +233,13 @@ void TestData()
         std::printf("  a talk waits on the flag %s, which nothing sets\n", flag.c_str());
         CHECK(false);
     }
+    // the secret at the first meeting with each person but Nagi
+    for (const dl::talk::Person& p : t.People())
+    {
+        const dl::talk::Entry* first = t.Pick(p.name, Day(), Moment::Noon, "");
+        const bool secret = first != nullptr && first->id == "secret";
+        CHECK(secret == (p.name != dl::talk::kPlayer));
+    }
     // in the evening after a talk at noon, a photo shown is answered before the remembered words are said
     Day day;
     day.Talk("suzu", Moment::Noon);
@@ -237,6 +281,7 @@ int main()
     TestPeople();
     TestParse();
     TestPick();
+    TestEveryone();
     TestLoad();
     TestData();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
