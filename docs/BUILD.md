@@ -93,7 +93,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 ## Configuration
 
 `config/default.ini` holds the tunable values (a few debug keys and `[ripple]` are read when present), each with its unit and range in a comment beside it.
-It is read at start and again on F5, except `[motion]`, `[player] skin`, `[render] batch_cell`, `[render] msaa` and `[text] language` (ja or en), which are read at start only.
+It is read at start and again on F5, except `[motion]`, `[player] skin`, `[render] batch_cell`, `[render] msaa`, `[render] smaa` and `[text] language` (ja or en), which are read at start only.
 The light of each moment is one of its four sections `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]` (DESIGN 6.4); F5 reloads them with the rest, so a set is tuned by eye in the running game.
 
 A missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees.

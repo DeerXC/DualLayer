@@ -223,6 +223,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Analytic anti-aliasing: the cuts of the cumulus (silhouette, lit and shade, rim), the overcast's steps, the ends of foam lines and of the rain's sheen one pixel wide by `AAStep` over `fwidth` (2026-12-18, DESIGN 12.1, `shaders/lighting.hlsli` `AAStep`).
 - The 4x MSAA picture resolved by a full-screen pass that weights each sample by 1 / (1 + luminance after the exposure) (Karis 2014) in place of the plain mean of `ResolveSubresource`, for the grade and the water's copy (2026-12-18, DESIGN 12.1, `shaders/post.hlsl` `PSResolveColour`).
 - The reference SMAA (Jimenez et al. 2012, MIT) taken into `third_party/smaa`: its shader and its area and search tables (2026-12-18, DESIGN 12.1, `third_party/smaa/SOURCE.txt`).
+- SMAA 1x over the graded picture before the overlay (luma edges, preset high), `[render] smaa` (1; 0 off), timed as `smaa` in the title bar and `tools/perf.ps1` (2026-12-18, DESIGN 12.1, `render/Smaa.cpp`, `shaders/smaa.hlsl`).
 
 ## m1-models (done, 2026-11-17)
 

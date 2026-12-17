@@ -57,6 +57,7 @@
 #include "render/LightingSettings.h"
 #include "render/Planes.h"
 #include "render/RainSettings.h"
+#include "render/SmaaSettings.h"
 #include "scene/Town.h"
 
 #include <algorithm>
@@ -121,6 +122,10 @@ float4 SkyCloudDetailAt(const float3& uvw)
 #include "../shaders/reflect.hlsli"
 
 #include "hlsl_shim_end.h"
+
+// the two tables of SMAA as the game uploads them (render/Smaa.cpp)
+#include "../third_party/smaa/AreaTex.h"
+#include "../third_party/smaa/SearchTex.h"
 
 namespace
 {
@@ -770,6 +775,49 @@ void TestResolve()
     // dark samples alone (all far under the shoulder) are averaged almost plainly
     const float3 dim(0.01f, 0.01f, 0.01f);
     CHECK(Near3(ResolveOf({dim, roof}, 1.0f), (dim + roof) * 0.5f, 1.0e-3f));
+}
+
+// SMAA 1x (render/Smaa.h): the key, the tables against the sizes the shader expects, the formats of the targets
+void TestSmaa()
+{
+    // [render] smaa: on unless 0, on when missing; the shipped config turns it on
+    dl::Config missing;
+    CHECK(dl::ReadSmaaOn(missing));
+    dl::Config off;
+    off.ParseString("[render]\nsmaa = 0\n");
+    CHECK(!dl::ReadSmaaOn(off));
+    dl::Config on;
+    on.ParseString("[render]\nsmaa = 1\n");
+    CHECK(dl::ReadSmaaOn(on));
+    dl::Config shipped;
+    if (shipped.LoadFile("config/default.ini").errors.empty())
+    {
+        CHECK(shipped.GetInt("render", "smaa", -1) == 1);
+    }
+    else
+    {
+        CHECK(false); // config/default.ini not found from the working directory
+    }
+    // the tables: as many bytes as their rows, and the sizes SMAA.hlsl reads them at
+    CHECK(sizeof(areaTexBytes) == static_cast<std::size_t>(AREATEX_SIZE) && AREATEX_PITCH == AREATEX_WIDTH * 2);
+    CHECK(sizeof(searchTexBytes) == static_cast<std::size_t>(SEARCHTEX_SIZE) && SEARCHTEX_PITCH == SEARCHTEX_WIDTH);
+    std::ifstream shader("third_party/smaa/SMAA.hlsl");
+    std::stringstream text;
+    text << shader.rdbuf();
+    char area[64];
+    char search[64];
+    std::snprintf(area, sizeof(area), "(1.0 / float2(%d.0, %d.0))", AREATEX_WIDTH, AREATEX_HEIGHT);
+    std::snprintf(search, sizeof(search), "SMAA_SEARCHTEX_PACKED_SIZE float2(%d.0, %d.0)", SEARCHTEX_WIDTH,
+                  SEARCHTEX_HEIGHT);
+    CHECK(text.str().find(area) != std::string::npos);
+    CHECK(text.str().find(search) != std::string::npos);
+#ifdef _MSC_VER
+    // the edges two channels, the weights four, the tables as their bytes; the picture read two ways
+    CHECK(dl::kSmaaEdgesFormat == DXGI_FORMAT_R8G8_UNORM && dl::kSmaaWeightsFormat == DXGI_FORMAT_R8G8B8A8_UNORM);
+    CHECK(dl::kSmaaAreaFormat == DXGI_FORMAT_R8G8_UNORM && dl::kSmaaSearchFormat == DXGI_FORMAT_R8_UNORM);
+    CHECK(dl::kSmaaPictureFormat == DXGI_FORMAT_R8G8B8A8_TYPELESS &&
+          dl::kSmaaPictureGamma == DXGI_FORMAT_R8G8B8A8_UNORM && dl::kSmaaPictureLinear == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
+#endif
 }
 
 void TestSettings()
@@ -2875,6 +2923,7 @@ int main()
     TestLastPass();
     TestBloom();
     TestResolve();
+    TestSmaa();
     TestSettings();
     TestLook();
     TestLightingSets();
