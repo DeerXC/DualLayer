@@ -77,6 +77,9 @@ class Sound
     /// voice.
     std::uint64_t SamplesPlayed(const std::string& name) const;
 
+    /// The volume the voice of `name` is set to now (its gain of the mix); 0 when there is no such voice.
+    float Volume(const std::string& name) const;
+
   private:
     struct Voice
     {
@@ -104,8 +107,9 @@ class Sound
     Crossfade m_fade;
 };
 
-/// --sound-test: Start on data/sounds.tsv with the master at 0 (silent, so it can run at any hour), a second of every
-/// voice, then whether each played: 0 when all did, 1 when one did not or the sound could not start (logs/dual.log).
+/// --sound-test: Start on data/sounds.tsv with the master at 0 (silent, so it can run at any hour), half a second in
+/// each moment with every sound played, then whether each voice played samples while its own volume was above 0: 0
+/// when all did, 1 when one did not or the sound could not start (logs/dual.log).
 int RunSoundTest(const Config& config);
 
 } // namespace dl::sound
