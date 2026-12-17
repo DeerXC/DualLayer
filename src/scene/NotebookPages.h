@@ -8,8 +8,8 @@
 //          map data gives one (SetBacks).
 // Knows:   one known fact a line, in the order of data/facts.tsv (a fact with no row after them, by name); the line is
 //          the row's text, or the mark ? while the author has not written it (kPlaceholder, the list's mark for a
-//          gap: one mark for every line not written yet, and a glyph the overlay has). A fact not yet shown on this
-//          page keeps a pencil dot.
+//          gap: one mark for every line not written yet, and a glyph the overlay has). A fact keeps a pencil dot
+//          until a sheet that holds it is passed to Seen (Shown, below).
 // Added:   the lines added to the page of facts since it was last asked, each once: what the corner's notebook icon
 //          shows the start of (DESIGN 4, about 3 s with the sound of a pencil; the icon is the game's).
 // Sheets:  the facts run on over as many sheets as they need (render/NotebookPage.h counts them and turns them);
