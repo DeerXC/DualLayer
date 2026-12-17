@@ -285,6 +285,12 @@ class Talks
         return nullptr;
     }
 
+    /// Whether an entry teaches the fact `name` (learn:NAME).
+    bool Teaches(const std::string& name) const
+    {
+        return Teaches(m_entries, name);
+    }
+
     /// The flags the conditions read that no entry sets and that are not in `setElsewhere` (the threads' flags,
     /// day::Threads): a talk that waits on one of them is never said.
     std::vector<std::string> NeverSet(const std::vector<std::string>& setElsewhere) const
