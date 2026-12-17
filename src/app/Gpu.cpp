@@ -182,6 +182,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     }
     timer.Init(device->GetDevice()); // a device without timestamp queries is not an error: the title bar says gpu n/a
     models.SetTimer(&timer);
+    models.SetSamples(config.GetInt("render", "msaa", 4)); // the pictures' samples a pixel (DESIGN 12.1)
     models.LoadRipple(config);   // the ripple between the moments: [ripple] in the config
     models.LoadLighting(config); // the shadows, the lamps, the exposure and the four sets of light of the config
     models.ForceLighting(light);

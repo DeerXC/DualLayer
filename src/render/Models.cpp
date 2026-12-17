@@ -145,8 +145,9 @@ void Models::Shutdown()
     m_shadowRaster.Reset();
     m_additiveBlend.Reset();
     m_lampBuffer.Reset();
-    m_screenDepthView.Reset();
-    m_screenDepth.Reset();
+    m_reflectDepthTarget.Reset();
+    m_nearestDepthShader.Reset();
+    m_samples = 1;
     m_rainBlend.Reset();
     m_rainBuffer.Reset();
     m_rainPixelShader.Reset();
@@ -188,6 +189,7 @@ void Models::Shutdown()
     m_skyPixelShader.Reset();
     m_rippleVertexShader.Reset();
     m_blendState.Reset();
+    m_coverageBlend.Reset();
     m_depthState.Reset();
     m_wireState.Reset();
     m_solidState.Reset();
@@ -208,6 +210,9 @@ bool Models::CreateStates()
     rasterizer.CullMode = D3D11_CULL_BACK;
     rasterizer.FrontCounterClockwise = FALSE;
     rasterizer.DepthClipEnable = TRUE;
+    // the lines of the wireframe are drawn over the samples of a pixel like the triangles (without it, at more than one
+    // sample, a line would be drawn as a smoothed line of its own kind); triangles are multisampled either way
+    rasterizer.MultisampleEnable = TRUE;
     HRESULT hr = m_device->CreateRasterizerState(&rasterizer, &m_solidState);
     if (SUCCEEDED(hr))
     {
@@ -228,8 +233,7 @@ bool Models::CreateStates()
         rasterizer.CullMode = D3D11_CULL_FRONT;
         hr = m_device->CreateRasterizerState(&rasterizer, &m_backFaceState);
     }
-    // the depth test: a pixel is written only if it is NEARER than what is there (Device::BeginFrame clears the depth
-    // to 1.0 = far)
+    // the depth test: a pixel is written only if it is NEARER than what is there (Draw clears the depth to 1.0 = far)
     D3D11_DEPTH_STENCIL_DESC depth{};
     depth.DepthEnable = TRUE;
     depth.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
@@ -249,6 +253,17 @@ bool Models::CreateStates()
     if (SUCCEEDED(hr))
     {
         hr = m_device->CreateBlendState(&blend, &m_blendState);
+    }
+    // a cut-out material (DESIGN 12.1): the alpha of its pixel shader says what share of the pixel's samples the leaf or
+    // the hair covers, so its edge is as smooth as a triangle's at 4 samples; the colour is written whole where covered.
+    // The picture's alpha is not written: it holds the moment of the grade (post.hlsl), already there from the clear
+    D3D11_BLEND_DESC coverage = blend;
+    coverage.AlphaToCoverageEnable = TRUE;
+    coverage.RenderTarget[0].RenderTargetWriteMask =
+        D3D11_COLOR_WRITE_ENABLE_RED | D3D11_COLOR_WRITE_ENABLE_GREEN | D3D11_COLOR_WRITE_ENABLE_BLUE;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateBlendState(&coverage, &m_coverageBlend);
     }
     // water: blended over what is behind it (its alpha says how much of it is seen), tested against the depth but not
     // written, so that what is under it still shows and one water does not hide another
@@ -361,6 +376,7 @@ bool Models::CreateStates()
     SetDebugName(m_depthState.Get(), "Models.DepthState");
     SetDebugName(m_noDepthState.Get(), "Models.Ripple.DepthState");
     SetDebugName(m_blendState.Get(), "Models.BlendState");
+    SetDebugName(m_coverageBlend.Get(), "Models.Coverage.BlendState");
     SetDebugName(m_waterBlend.Get(), "Models.Water.BlendState");
     SetDebugName(m_waterDepth.Get(), "Models.Water.DepthState");
     SetDebugName(m_sampler.Get(), "Models.Ripple.Sampler");
@@ -393,6 +409,107 @@ HRESULT Models::CreateColorTarget(UINT width, UINT height, DXGI_FORMAT format, C
         hr = m_device->CreateShaderResourceView(texture.Get(), nullptr, &shaderView);
     }
     return hr;
+}
+
+// Why one function: the picture of the frame and the two of the ripple are made the same way, so the passes that draw
+// into one or read it never see a difference. At more than one sample the colour and the depth are multisampled and
+// the colour has a texture of one sample beside it to be resolved into; at one sample that texture is the colour itself.
+HRESULT Models::MakePicture(UINT width, UINT height, LayerTarget& out) const
+{
+    D3D11_TEXTURE2D_DESC desc{};
+    desc.Width = width;
+    desc.Height = height;
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = kPictureFormat;
+    desc.SampleDesc.Count = m_samples;
+    desc.Usage = D3D11_USAGE_DEFAULT;
+    desc.BindFlags = D3D11_BIND_RENDER_TARGET | (m_samples == 1 ? D3D11_BIND_SHADER_RESOURCE : 0u);
+    HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &out.color);
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateRenderTargetView(out.color.Get(), nullptr, &out.renderView);
+    }
+    if (SUCCEEDED(hr))
+    {
+        if (m_samples == 1)
+        {
+            out.resolved = out.color;
+        }
+        else
+        {
+            D3D11_TEXTURE2D_DESC one = desc;
+            one.SampleDesc.Count = 1;
+            one.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+            hr = m_device->CreateTexture2D(&one, nullptr, &out.resolved);
+        }
+    }
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateShaderResourceView(out.resolved.Get(), nullptr, &out.shaderView);
+    }
+    // the depth: D32_FLOAT (docs/CONVENTIONS.md), typeless so that CopyForReflection can read it
+    if (SUCCEEDED(hr))
+    {
+        desc.Format = DXGI_FORMAT_R32_TYPELESS;
+        desc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
+        hr = m_device->CreateTexture2D(&desc, nullptr, &out.depth);
+    }
+    if (SUCCEEDED(hr))
+    {
+        D3D11_DEPTH_STENCIL_VIEW_DESC write{};
+        write.Format = DXGI_FORMAT_D32_FLOAT;
+        write.ViewDimension = m_samples == 1 ? D3D11_DSV_DIMENSION_TEXTURE2D : D3D11_DSV_DIMENSION_TEXTURE2DMS;
+        hr = m_device->CreateDepthStencilView(out.depth.Get(), &write, &out.depthView);
+    }
+    if (SUCCEEDED(hr))
+    {
+        D3D11_SHADER_RESOURCE_VIEW_DESC read{};
+        read.Format = DXGI_FORMAT_R32_FLOAT;
+        read.ViewDimension = m_samples == 1 ? D3D11_SRV_DIMENSION_TEXTURE2D : D3D11_SRV_DIMENSION_TEXTURE2DMS;
+        read.Texture2D.MipLevels = 1; // (ignored for a multisampled view)
+        hr = m_device->CreateShaderResourceView(out.depth.Get(), &read, &out.depthShaderView);
+    }
+    return hr;
+}
+
+void Models::ResolveColour(ID3D11DeviceContext* context, const LayerTarget& target)
+{
+    if (m_samples > 1)
+    {
+        context->ResolveSubresource(target.resolved.Get(), 0, target.color.Get(), 0, kPictureFormat);
+    }
+}
+
+// The samples are asked of the device for both formats of a picture: a count the device cannot do for one of them is
+// halved until it can (every device of feature level 11_0 can do 4 for these two formats; 1 always works).
+void Models::SetSamples(int requested)
+{
+    if (!m_device)
+    {
+        return;
+    }
+    UINT samples = static_cast<UINT>(std::clamp(requested, 1, D3D11_MAX_MULTISAMPLE_SAMPLE_COUNT));
+    const auto possible = [&](UINT count)
+    {
+        UINT colour = 0;
+        UINT depth = 0;
+        return count == 1 ||
+               (SUCCEEDED(m_device->CheckMultisampleQualityLevels(kPictureFormat, count, &colour)) && colour > 0 &&
+                SUCCEEDED(m_device->CheckMultisampleQualityLevels(DXGI_FORMAT_D32_FLOAT, count, &depth)) && depth > 0);
+    };
+    while (!possible(samples))
+    {
+        samples /= 2;
+    }
+    if (static_cast<int>(samples) < requested)
+    {
+        DL_LOG_WARN("Models", "msaa %d: the device can do %u samples, used instead", requested, samples);
+    }
+    m_samples = samples;
+    m_pictureWidth = 0; // the pictures are made again with the new count at the next frame
+    m_targetWidth = 0;
+    DL_LOG_INFO("Models", "pictures: %u samples a pixel", m_samples);
 }
 
 // Why one function: five passes draw one triangle over the target with the same state (no depth, no culling, no vertex
@@ -530,8 +647,7 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
 
     // ---- the screen that Device bound: the scene goes into the float picture first, the grade brings it back
     ComPtr<ID3D11RenderTargetView> screenView;
-    ComPtr<ID3D11DepthStencilView> screenDepth;
-    context->OMGetRenderTargets(1, screenView.GetAddressOf(), screenDepth.GetAddressOf());
+    context->OMGetRenderTargets(1, screenView.GetAddressOf(), nullptr);
     D3D11_VIEWPORT viewport{};
     UINT viewportCount = 1;
     context->RSGetViewports(&viewportCount, &viewport);
@@ -548,15 +664,18 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     const float* horizon = LightingOf(outer).horizon;
     const float clear[4] = {horizon[0], horizon[1], horizon[2], outer == 0 ? 0.0f : 1.0f};
     context->ClearRenderTargetView(m_picture.renderView.Get(), clear);
+    context->ClearDepthStencilView(m_picture.depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0); // 1.0 = the far plane
     ID3D11RenderTargetView* pictureView = m_picture.renderView.Get();
-    context->OMSetRenderTargets(1, &pictureView, screenDepth.Get());
+    context->OMSetRenderTargets(1, &pictureView, m_picture.depthView.Get());
 
     if (!(m_ripple.Active() && DrawRipple(context, view, projection, eye)))
     {
         // idle (or the pictures of the ripple could not be made): one layer
         BindScenePipeline(context);
-        DrawObjects(context, view, projection, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer());
+        DrawObjects(context, view, projection, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer(),
+                    m_picture);
     }
+    ResolveColour(context, m_picture); // the bloom and the grade read the picture at one sample
     const bool bloom = DrawBloom(context);                 // ModelsPost.cpp
     DrawGrade(context, screenView.Get(), viewport, bloom); // ModelsPost.cpp
 }

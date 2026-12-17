@@ -62,35 +62,8 @@ bool Models::EnsureLayerTargets(UINT width, UINT height)
     for (std::size_t i = 0; i < fresh.size(); ++i)
     {
         LayerTarget& target = fresh[i];
-        // colour: the float picture before the grade (kPictureFormat); the last pass grades the two put together
-        HRESULT hr =
-            CreateColorTarget(width, height, kPictureFormat, target.color, target.renderView, target.shaderView);
-        if (SUCCEEDED(hr))
-        {
-            // the same depth as Device (D32_FLOAT, docs/CONVENTIONS.md), typeless so that the halos and the rain can
-            // read it; the size and the rest of the description are those of the colour
-            D3D11_TEXTURE2D_DESC desc{};
-            target.color->GetDesc(&desc);
-            desc.Format = DXGI_FORMAT_R32_TYPELESS;
-            desc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
-            hr = m_device->CreateTexture2D(&desc, nullptr, &target.depth);
-        }
-        if (SUCCEEDED(hr))
-        {
-            D3D11_DEPTH_STENCIL_VIEW_DESC depthDesc{};
-            depthDesc.Format = DXGI_FORMAT_D32_FLOAT;
-            depthDesc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
-            hr = m_device->CreateDepthStencilView(target.depth.Get(), &depthDesc, &target.depthView);
-        }
-        if (SUCCEEDED(hr))
-        {
-            D3D11_SHADER_RESOURCE_VIEW_DESC readDesc{};
-            readDesc.Format = DXGI_FORMAT_R32_FLOAT;
-            readDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-            readDesc.Texture2D.MostDetailedMip = 0;
-            readDesc.Texture2D.MipLevels = 1;
-            hr = m_device->CreateShaderResourceView(target.depth.Get(), &readDesc, &target.depthShaderView);
-        }
+        // made as the frame's picture (its samples, its depth); the last pass grades the two put together
+        const HRESULT hr = MakePicture(width, height, target);
         if (FAILED(hr))
         {
             DL_LOG_ERROR("Models", "the ripple pictures (%u x %u) could not be made (0x%08X)", width, height,
@@ -189,7 +162,8 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
         ID3D11RenderTargetView* renderView = target.renderView.Get();
         context->OMSetRenderTargets(1, &renderView, target.depthView.Get());
         BindScenePipeline(context);
-        DrawObjects(context, view, projection, eye, layers[i]);
+        DrawObjects(context, view, projection, eye, layers[i], target);
+        ResolveColour(context, target); // pass 3 reads it at one sample
     }
 
     // ---- pass 3: back to the picture of the frame (Draw grades it), one triangle that covers it, the circle decides

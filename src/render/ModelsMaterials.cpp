@@ -109,9 +109,13 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
                                : character ? m_characterPixelShader.Get()
                                            : m_texturedPixelShader.Get();
     context->PSSetShader(pixel, nullptr, 0);
+    // a cut-out edge in the picture by alpha-to-coverage (DESIGN 12.1, CoverageBlend); the shadow pass keeps the clip of
+    // PSCutoutShadow, and a skinned MToon material its own pixel shader
+    const bool coverage = cutout && !shadow && !character;
+    context->OMSetBlendState(coverage ? m_coverageBlend.Get() : m_blendState.Get(), nullptr, 0xffffffff);
     MaterialConstants constants{};
     constants.baseColorFactor = XMFLOAT4(material.baseColorFactor);
-    constants.alpha = XMFLOAT4(cutout ? material.alphaCutoff : 0.0f, 0.0f, 0.0f, 0.0f);
+    constants.alpha = XMFLOAT4(cutout ? material.alphaCutoff : 0.0f, coverage ? 1.0f : 0.0f, 0.0f, 0.0f);
     constants.faceSphere = XMFLOAT4(faceCentre.x, faceCentre.y, faceCentre.z, material.shading == Shading::Face ? 1.0f : 0.0f);
     D3D11_MAPPED_SUBRESOURCE map{};
     if (FAILED(context->Map(m_materialBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
@@ -192,6 +196,7 @@ void Models::RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow)
     context->VSSetShader(m_vertexShader.Get(), nullptr, 0);
     context->PSSetShader(shadow ? nullptr : m_pixelShader.Get(), nullptr, 0);
     context->RSSetState(shadow ? m_shadowRaster.Get() : (m_wireframe ? m_wireState.Get() : m_solidState.Get()));
+    context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
 }
 
 } // namespace dl

@@ -57,8 +57,7 @@ bool Models::EnsurePicture(UINT width, UINT height)
         return true;
     }
     LayerTarget fresh;
-    const HRESULT hr =
-        CreateColorTarget(width, height, kPictureFormat, fresh.color, fresh.renderView, fresh.shaderView);
+    const HRESULT hr = MakePicture(width, height, fresh);
     if (FAILED(hr))
     {
         DL_LOG_ERROR("Models", "the picture before the grade (%u x %u) could not be made (0x%08X)", width, height,
@@ -68,10 +67,12 @@ bool Models::EnsurePicture(UINT width, UINT height)
     SetDebugName(fresh.color.Get(), "Models.Post.Picture");
     SetDebugName(fresh.renderView.Get(), "Models.Post.Picture.RTV");
     SetDebugName(fresh.shaderView.Get(), "Models.Post.Picture.SRV");
+    SetDebugName(fresh.depth.Get(), "Models.Post.Picture.Depth");
+    SetDebugName(fresh.depthView.Get(), "Models.Post.Picture.DSV");
     m_picture = std::move(fresh);
     m_pictureWidth = width;
     m_pictureHeight = height;
-    DL_LOG_INFO("Models", "picture before the grade: %u x %u, half floats", width, height);
+    DL_LOG_INFO("Models", "picture before the grade: %u x %u, half floats, %u samples", width, height, m_samples);
     return true;
 }
 

@@ -103,29 +103,12 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
     {
         return;
     }
-    ComPtr<ID3D11RenderTargetView> target;
-    ComPtr<ID3D11DepthStencilView> depthView;
-    context->OMGetRenderTargets(1, target.GetAddressOf(), depthView.GetAddressOf());
-    if (!target || !depthView)
-    {
-        return;
-    }
-    ComPtr<ID3D11Resource> depthResource;
-    depthView->GetResource(&depthResource);
-    ComPtr<ID3D11Texture2D> depthTexture;
-    if (FAILED(depthResource.As(&depthTexture)))
-    {
-        return;
-    }
-    D3D11_TEXTURE2D_DESC depthDesc{};
-    depthTexture->GetDesc(&depthDesc);
-    // the rings read the depth; the drops only test against it (the depth view stays bound for them)
-    ID3D11ShaderResourceView* depthRead = ringsReady ? DepthViewOf(depthResource.Get()) : nullptr;
-    if (ringsReady && depthRead == nullptr && !m_rainDepthWarned)
-    {
-        m_rainDepthWarned = true;
-        DL_LOG_WARN("Models", "the rings of the rain are off: the depth buffer cannot be read in a shader");
-    }
+    D3D11_VIEWPORT viewport{};
+    UINT viewportCount = 1;
+    context->RSGetViewports(&viewportCount, &viewport);
+    // the rings read the depth at one sample (CopyForReflection; none: it has said why); the drops test against the
+    // picture's own depth, which stays bound
+    ID3D11ShaderResourceView* depthRead = m_reflectDepthView.Get();
     const GpuScope rainTime(m_timer, context, GpuTimer::kRain);
     // the camera: its axes are the rows of the transposed view (docs/CONVENTIONS.md), unit length
     const XMMATRIX axes = XMMatrixTranspose(view);
@@ -134,8 +117,8 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
     rv.tanUp = 1.0f / XMVectorGetY(projection.r[1]);
     rv.nearZ = kNearPlane;
     rv.farZ = kFarPlane;
-    rv.widthPixels = static_cast<float>(depthDesc.Width);
-    rv.heightPixels = static_cast<float>(depthDesc.Height);
+    rv.widthPixels = viewport.Width;
+    rv.heightPixels = viewport.Height;
     rv.time = m_time;
     XMFLOAT3 axis{};
     XMStoreFloat3(&axis, axes.r[0]);
@@ -199,18 +182,14 @@ void Models::DrawRain(ID3D11DeviceContext* context, int layer, const XMMATRIX& v
         {
             std::memcpy(mapped.pData, &constants, sizeof(constants));
             context->Unmap(m_rainBuffer.Get(), 0);
-            // the depth cannot be read while it is bound for writing: the picture is bound without it for this pass
-            ID3D11RenderTargetView* colour = target.Get();
-            context->OMSetRenderTargets(1, &colour, nullptr);
             context->OMSetBlendState(m_rainBlend.Get(), nullptr, 0xffffffff);
             ID3D11Buffer* ringConstants = m_rainBuffer.Get();
             context->PSSetConstantBuffers(
                 3, 1, &ringConstants); // b0 to b2 stay as the scene left them: the frame, the shadow
             context->PSSetShaderResources(1, 1, &depthRead); // t0 is the shadow map of the scene: left alone
             DrawFullScreen(context, m_rainPixelShader.Get());
-            ID3D11ShaderResourceView* none[1] = {}; // the depth must not stay bound for reading: it is written again
+            ID3D11ShaderResourceView* none[1] = {}; // the copy must not stay bound: the next picture writes it again
             context->PSSetShaderResources(1, 1, none);
-            context->OMSetRenderTargets(1, &colour, depthView.Get());
             ++m_drawCalls;
         }
     }

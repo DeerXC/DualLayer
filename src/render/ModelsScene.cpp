@@ -11,7 +11,6 @@
 #include <utility>
 #include <vector>
 
-using Microsoft::WRL::ComPtr;
 using namespace DirectX;
 
 namespace dl
@@ -98,7 +97,7 @@ bool Models::WriteObject(ID3D11DeviceContext* context, const XMMATRIX& world, co
 // One picture of the moment `layer`, pass by pass. Each pass is a method in the file of its subject; they share the
 // state of the picture (Picture, render/ModelsInternal.h): what the camera sees and whether the shadow map is drawn.
 void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection,
-                         const XMFLOAT3& eye, int layer)
+                         const XMFLOAT3& eye, int layer, const LayerTarget& target)
 {
     Picture picture = BeginPicture(view, projection, eye, layer);
     WriteLamps(context, picture);
@@ -113,7 +112,9 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     }
     DrawSky(context);
     DrawOpaque(context, picture);
-    DrawWater(context, picture); // ModelsWater.cpp
+    // the picture at one sample for what reads it (the water, the halos, the rings): nothing after this writes depth
+    CopyForReflection(context, target); // ModelsWater.cpp
+    DrawWater(context, picture);        // ModelsWater.cpp
     DrawHalos(context);
     // ---- the rain of B (6.11): over everything of the picture, the water and the halos too; the drops read the
     // shadow and the lamps of the frame
@@ -376,80 +377,17 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
     DrawSkinnedModels(context, picture, false, m_drawCalls);  // ModelsSkinned.cpp
 }
 
-// The shader view of the depth texture of a picture: the two ripple pictures have theirs; the one of the screen (the
-// depth of Device) is made the first time and kept while that texture lives. nullptr when it cannot be read. The halos
-// (DrawHalos) and the rings of the rain (ModelsRain.cpp) read the depth through it.
-ID3D11ShaderResourceView* Models::DepthViewOf(ID3D11Resource* depth)
-{
-    for (const LayerTarget& target : m_targets)
-    {
-        if (target.depth.Get() == depth && target.depthShaderView)
-        {
-            return target.depthShaderView.Get();
-        }
-    }
-    if (m_screenDepth.Get() == depth && m_screenDepthView)
-    {
-        return m_screenDepthView.Get();
-    }
-    m_screenDepthView.Reset();
-    m_screenDepth.Reset();
-    ComPtr<ID3D11Texture2D> texture;
-    if (FAILED(depth->QueryInterface(IID_PPV_ARGS(&texture))))
-    {
-        return nullptr;
-    }
-    D3D11_TEXTURE2D_DESC desc{};
-    texture->GetDesc(&desc);
-    if (desc.Format != DXGI_FORMAT_R32_TYPELESS || (desc.BindFlags & D3D11_BIND_SHADER_RESOURCE) == 0)
-    {
-        return nullptr; // a depth buffer of another kind (Device.cpp makes the one of the screen typeless and readable)
-    }
-    D3D11_SHADER_RESOURCE_VIEW_DESC read{};
-    read.Format = DXGI_FORMAT_R32_FLOAT;
-    read.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-    read.Texture2D.MostDetailedMip = 0;
-    read.Texture2D.MipLevels = 1;
-    if (FAILED(m_device->CreateShaderResourceView(depth, &read, &m_screenDepthView)))
-    {
-        return nullptr;
-    }
-    m_screenDepth = depth;
-    SetDebugName(m_screenDepthView.Get(), "Models.ScreenDepth.SRV");
-    return m_screenDepthView.Get();
-}
-
 // The halos (sorted out by DrawOpaque): the glow of each lamp in the air, added over everything. A halo ends its glow at the
-// first surface itself (shaders/atmosphere.hlsli HaloPS), so it reads the depth of the picture: the depth cannot be read while
-// it is bound for writing, so the picture is bound without it for this pass, and no depth test is needed. Back faces only.
+// first surface itself (shaders/atmosphere.hlsli HaloPS), so it reads the depth of the picture at one sample (the copy of
+// CopyForReflection) and needs no depth test. Back faces only.
 void Models::DrawHalos(ID3D11DeviceContext* context)
 {
-    if (m_halos.empty())
+    ID3D11ShaderResourceView* depthRead = m_reflectDepthView.Get();
+    if (m_halos.empty() || depthRead == nullptr)
     {
-        return;
+        return; // (no copy: CopyForReflection has said why)
     }
-    ComPtr<ID3D11RenderTargetView> target;
-    ComPtr<ID3D11DepthStencilView> depthView;
-    context->OMGetRenderTargets(1, target.GetAddressOf(), depthView.GetAddressOf());
-    if (!target || !depthView)
-    {
-        return;
-    }
-    ComPtr<ID3D11Resource> depthResource;
-    depthView->GetResource(&depthResource);
-    ID3D11ShaderResourceView* depthRead = DepthViewOf(depthResource.Get());
-    if (depthRead == nullptr)
-    {
-        if (!m_haloDepthWarned)
-        {
-            m_haloDepthWarned = true;
-            DL_LOG_WARN("Models", "the halos are off: the depth buffer cannot be read in a shader");
-        }
-        return;
-    }
-    ID3D11RenderTargetView* colour = target.Get();
-    context->OMSetRenderTargets(1, &colour, nullptr);
-    context->PSSetShaderResources(4, 1, &depthRead); // t4: the depth the water read from its copy, free again here
+    context->PSSetShaderResources(4, 1, &depthRead); // t4: where the water read it too
     context->OMSetBlendState(m_additiveBlend.Get(), nullptr, 0xffffffff);
     context->OMSetDepthStencilState(m_noDepthState.Get(), 0);
     context->RSSetState(m_backFaceState.Get());
@@ -457,9 +395,8 @@ void Models::DrawHalos(ID3D11DeviceContext* context)
     {
         DrawObject(context, *object, m_drawCalls);
     }
-    ID3D11ShaderResourceView* none[1] = {}; // the depth must not stay bound for reading: it is written again
+    ID3D11ShaderResourceView* none[1] = {}; // the copy must not stay bound: the next picture writes it again
     context->PSSetShaderResources(4, 1, none);
-    context->OMSetRenderTargets(1, &colour, depthView.Get());
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
     context->OMSetDepthStencilState(m_depthState.Get(), 0);
     context->RSSetState(m_wireframe ? m_wireState.Get() : m_solidState.Get());

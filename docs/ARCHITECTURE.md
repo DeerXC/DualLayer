@@ -116,7 +116,7 @@ The picture draws them nearest first, so the depth test skips most hidden pixels
 
 The game opens in A and stays there; the switch runs only in the developer views of [Build](BUILD.md): `--layer B` (a ripple from A at the start) and the switch held part open (S) of `--shots` and `--perf`.
 `LayerRipple` times it.
-During a ripple both moments are drawn into two off-screen pictures with their own depth, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring.
+During a ripple both moments are drawn into two off-screen pictures with their own depth and samples, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring.
 Before each picture a mask (`MaskPS`) puts the near plane into its depth where that picture is not seen, past a margin for the ring's soft edge and bend.
 The depth test then turns those pixels away before they are shaded, and the sky is drawn only where the mask leaves it, so each moment is shaded on its own side only.
 The two pictures are made with the frame's own picture, and again when the window size changes.
@@ -192,10 +192,22 @@ The light is not in the palette: it is the sets of light of the config (above). 
 
 ## Passes over the picture
 
+### Samples
+
+`[render] msaa` (4; 1 off), `Models::SetSamples`, `Models::MakePicture`; DESIGN 12.1.
+The frame's picture and the ripple's two are drawn with 4 samples a pixel, colour and depth, so outlines, hair and fine patterns do not shimmer.
+The count is lowered to what the device can do for both formats (`CheckMultisampleQualityLevels`).
+Whatever reads a picture reads it at one sample: before the water `CopyForReflection` resolves the colour (`ResolveSubresource`, the mean) and draws the depth's nearest sample with `PSNearestDepth` (`shaders/post.hlsl`), because a mean of a wall and the sky behind it is a depth where nothing stands.
+After the scene each picture's colour is resolved for the ripple's composite, the bloom and the grade.
+Cut-out materials (`PSTextured`, alpha mode cutout) draw their edge by alpha-to-coverage (`Models::CoverageBlend`): the alpha, sharpened to one pixel round the cutoff (`CoverageOf`), is the share of the samples covered; the picture's alpha keeps the moment.
+A skinned MToon material still clips.
+The photos' pictures (`render/PhotoTargets`) have one sample.
+
 ### Reflections
 
 `shaders/reflect.hlsli` and `MarchReflection` in `water.hlsli` reflect the picture in the water.
-Before the water, `Models::CopyForReflection` copies the picture and its depth: the water cannot read the target it draws into, nor the depth that tests it.
+Before the water, `Models::CopyForReflection` copies the picture and its depth at one sample a pixel: the water cannot read the target it draws into, nor the depth that tests it.
+The halos and the rings of the rain read the same depth; nothing after it writes depth.
 Each pixel of lying water walks its reflected ray through the copy in 24 growing steps and halves the last one five times.
 It adds the colour found to the water's own before the grade (the copy is of the float picture), so both are graded once.
 A miss keeps the sky.
@@ -254,7 +266,7 @@ Off in the plain view (L).
 
 `HaloPS` in `shaders/atmosphere.hlsli`, `HaloScatter` in `shaders/lighting.hlsli`, `Models::DrawHalos`, `town::AddHalos`, the set's `halo`, `[lighting] halo_core`; DESIGN 6.3.
 After the water, a sphere is drawn round each of the 36 nearest lit lamps, only its back faces, so each pixel of it is drawn once whether the eye is outside or inside.
-The pass binds the picture without its depth buffer and reads that depth at t4: the depth cannot be read while it is bound for writing, and no depth test is needed, because the shader ends the glow at the first surface itself.
+The pass reads the depth at one sample of `CopyForReflection` at t4 and needs no depth test, because the shader ends the glow at the first surface itself.
 For the ray of a pixel it sums the light the air scatters from the lamp, 1 / (core^2 + r^2), from the eye to the surface.
 The sum has a closed form (an arctangent), scaled so a ray straight through the lamp with nothing behind it gives 1; the core is added to the distance so the lamp's own glass does not hide its heart.
 A post or a body in front of a lamp ends the sum before it reaches the lamp, so the glow is never drawn over it; the glow fades to 0 at the sphere's rim.
@@ -280,7 +292,7 @@ A material without a texture samples a white texel.
 ### The material pass
 
 `ModelsMaterials.cpp` draws after the objects, material by material: its raster (culling off when two-sided), its cbuffer (b4: factor, cutoff, the face's sphere) and its texture are set once, then its models are drawn.
-`PSTextured` multiplies the colour by the texture, clips a cutout texel below the cutoff, turns the normal of a back face round, and shades as `PSMain`.
+`PSTextured` multiplies the colour by the texture, draws a cutout texel's edge by alpha-to-coverage (Samples), turns the normal of a back face round, and shades as `PSMain`.
 In the shadow pass an opaque material draws depth only; a cutout one runs `PSCutoutShadow`, so a leaf casts the shadow of the leaf.
 A skinned MToon material is lit by `PSCharacter` (Skinned characters), every other material by `PSTextured`; the shading `face` lights it with the normals of the face's sphere.
 

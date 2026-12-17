@@ -9,7 +9,6 @@
 #include <utility>
 #include <vector>
 
-using Microsoft::WRL::ComPtr;
 using namespace DirectX;
 
 namespace dl
@@ -19,45 +18,15 @@ using scene::SceneObject;
 
 // The reflections of the water (docs/DESIGN.md 6.6, shaders/reflect.hlsli). The water cannot read the picture it is
 // drawn into, nor the depth that tests it, so both are copied first. WHY copies and not a read-only depth view: the
-// copy is one call per texture whatever the picture is (the screen or a picture of the ripple), it costs a few
+// copy is one call per texture whatever the picture is (the frame's or a picture of the ripple), it costs a few
 // hundredths of a millisecond, and the water drawn later in the pass (a canal over the sea) still reflects the town and
-// not the water drawn before it. The copies are made again when the size or the format of the picture changes.
-bool Models::CopyForReflection(ID3D11DeviceContext* context)
+// not the water drawn before it. The copies have one sample a pixel (DESIGN 12.1): the colour is resolved (the mean of
+// the samples), the depth takes the nearest sample (ResolveDepth). They are made again when the size changes.
+bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& target)
 {
-    UnbindReflection(context);
-    ComPtr<ID3D11RenderTargetView> target;
-    ComPtr<ID3D11DepthStencilView> depthView;
-    context->OMGetRenderTargets(1, target.GetAddressOf(), depthView.GetAddressOf());
-    if (!target || !depthView)
-    {
-        return false;
-    }
-    ComPtr<ID3D11Resource> colourResource;
-    ComPtr<ID3D11Resource> depthResource;
-    target->GetResource(&colourResource);
-    depthView->GetResource(&depthResource);
-    ComPtr<ID3D11Texture2D> colourTexture;
-    ComPtr<ID3D11Texture2D> depthTexture;
-    if (FAILED(colourResource.As(&colourTexture)) || FAILED(depthResource.As(&depthTexture)))
-    {
-        return false;
-    }
-    D3D11_TEXTURE2D_DESC colourDesc{};
-    D3D11_TEXTURE2D_DESC depthDesc{};
-    colourTexture->GetDesc(&colourDesc);
-    depthTexture->GetDesc(&depthDesc);
-    // the picture is the float picture before the grade (kPictureFormat: ModelsPost.cpp, EnsureLayerTargets): the copy
-    // has its format, and the water adds what it reflects before the grade, so it is graded once with the water
-    if (colourDesc.Format != kPictureFormat || depthDesc.Format != DXGI_FORMAT_R32_TYPELESS || colourDesc.SampleDesc.Count != 1)
-    {
-        if (!m_reflectWarned)
-        {
-            m_reflectWarned = true;
-            DL_LOG_WARN("Models", "the water reflects the sky only: the picture is of a kind that cannot be copied");
-        }
-        return false;
-    }
-    const auto sameSize = [](ID3D11Texture2D* copy, const D3D11_TEXTURE2D_DESC& of)
+    D3D11_TEXTURE2D_DESC pictureDesc{};
+    target.color->GetDesc(&pictureDesc);
+    const auto sameSize = [&](ID3D11Texture2D* copy)
     {
         if (copy == nullptr)
         {
@@ -65,42 +34,43 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context)
         }
         D3D11_TEXTURE2D_DESC desc{};
         copy->GetDesc(&desc);
-        return desc.Width == of.Width && desc.Height == of.Height;
+        return desc.Width == pictureDesc.Width && desc.Height == pictureDesc.Height;
     };
-    HRESULT hr = S_OK;
-    if (!sameSize(m_reflectColour.Get(), colourDesc) || !sameSize(m_reflectDepth.Get(), depthDesc))
+    if (!sameSize(m_reflectColour.Get()) || !sameSize(m_reflectDepth.Get()))
     {
         m_reflectColour.Reset();
         m_reflectColourView.Reset();
         m_reflectDepth.Reset();
+        m_reflectDepthTarget.Reset();
         m_reflectDepthView.Reset();
-        D3D11_TEXTURE2D_DESC desc = colourDesc;
-        desc.Format = kPictureFormat;
+        D3D11_TEXTURE2D_DESC desc{};
+        desc.Width = pictureDesc.Width;
+        desc.Height = pictureDesc.Height;
         desc.MipLevels = 1;
         desc.ArraySize = 1;
+        desc.Format = kPictureFormat;
+        desc.SampleDesc.Count = 1;
         desc.Usage = D3D11_USAGE_DEFAULT;
         desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-        desc.CPUAccessFlags = 0;
-        desc.MiscFlags = 0;
-        hr = m_device->CreateTexture2D(&desc, nullptr, &m_reflectColour);
+        HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &m_reflectColour);
         if (SUCCEEDED(hr))
         {
-            D3D11_SHADER_RESOURCE_VIEW_DESC read{};
-            read.Format = kPictureFormat;
-            read.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-            read.Texture2D.MipLevels = 1;
-            hr = m_device->CreateShaderResourceView(m_reflectColour.Get(), &read, &m_reflectColourView);
+            hr = m_device->CreateShaderResourceView(m_reflectColour.Get(), nullptr, &m_reflectColourView);
+        }
+        // the depth: typeless, so that at one sample the picture's depth (R32_TYPELESS) can be copied into it, and
+        // drawn into as R32_FLOAT by ResolveDepth at more
+        if (SUCCEEDED(hr))
+        {
+            desc.Format = DXGI_FORMAT_R32_TYPELESS;
+            desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+            hr = m_device->CreateTexture2D(&desc, nullptr, &m_reflectDepth);
         }
         if (SUCCEEDED(hr))
         {
-            desc = depthDesc;
-            desc.MipLevels = 1;
-            desc.ArraySize = 1;
-            desc.Usage = D3D11_USAGE_DEFAULT;
-            desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-            desc.CPUAccessFlags = 0;
-            desc.MiscFlags = 0;
-            hr = m_device->CreateTexture2D(&desc, nullptr, &m_reflectDepth);
+            D3D11_RENDER_TARGET_VIEW_DESC write{};
+            write.Format = DXGI_FORMAT_R32_FLOAT;
+            write.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
+            hr = m_device->CreateRenderTargetView(m_reflectDepth.Get(), &write, &m_reflectDepthTarget);
         }
         if (SUCCEEDED(hr))
         {
@@ -112,24 +82,52 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context)
         }
         if (FAILED(hr))
         {
-            DL_LOG_ERROR("Models", "the copies of the picture for the water (%u x %u) could not be made (0x%08X)",
-                         colourDesc.Width, colourDesc.Height, static_cast<unsigned>(hr));
+            if (!m_reflectWarned)
+            {
+                m_reflectWarned = true;
+                DL_LOG_ERROR("Models",
+                             "the copies of the picture (%u x %u) could not be made (0x%08X): the water reflects the "
+                             "sky only, no halos, no rings of the rain",
+                             pictureDesc.Width, pictureDesc.Height, static_cast<unsigned>(hr));
+            }
             m_reflectColour.Reset();
             m_reflectColourView.Reset();
             m_reflectDepth.Reset();
+            m_reflectDepthTarget.Reset();
             m_reflectDepthView.Reset();
             return false;
         }
         SetDebugName(m_reflectColour.Get(), "Models.Reflect.Colour");
         SetDebugName(m_reflectDepth.Get(), "Models.Reflect.Depth");
     }
-    context->CopyResource(m_reflectColour.Get(), colourTexture.Get());
-    context->CopyResource(m_reflectDepth.Get(), depthTexture.Get());
-    ID3D11ShaderResourceView* views[2] = {m_reflectColourView.Get(), m_reflectDepthView.Get()};
-    context->PSSetShaderResources(3, 2, views);
-    ID3D11SamplerState* sampler = m_sampler.Get(); // linear, clamped (the one of the ripple)
-    context->PSSetSamplers(1, 1, &sampler);
+    if (m_samples == 1)
+    {
+        context->CopyResource(m_reflectColour.Get(), target.color.Get());
+        context->CopyResource(m_reflectDepth.Get(), target.depth.Get());
+    }
+    else
+    {
+        context->ResolveSubresource(m_reflectColour.Get(), 0, target.color.Get(), 0, kPictureFormat);
+        ResolveDepth(context, target);
+    }
     return true;
+}
+
+// One triangle over the copy: the depth cannot be resolved by ResolveSubresource (a mean of depths is no depth). The
+// picture is unbound while its depth is read, then bound again with the scene's pipeline.
+void Models::ResolveDepth(ID3D11DeviceContext* context, const LayerTarget& target)
+{
+    ID3D11RenderTargetView* copy = m_reflectDepthTarget.Get();
+    context->OMSetRenderTargets(1, &copy, nullptr);
+    context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
+    ID3D11ShaderResourceView* depth = target.depthShaderView.Get();
+    context->PSSetShaderResources(2, 1, &depth);
+    DrawFullScreen(context, m_nearestDepthShader.Get());
+    ID3D11ShaderResourceView* none[1] = {};
+    context->PSSetShaderResources(2, 1, none); // the depth is bound for writing again below
+    ID3D11RenderTargetView* picture = target.renderView.Get();
+    context->OMSetRenderTargets(1, &picture, target.depthView.Get());
+    BindScenePipeline(context);
 }
 
 void Models::UnbindReflection(ID3D11DeviceContext* context)
@@ -149,9 +147,13 @@ void Models::DrawWater(ID3D11DeviceContext* context, const Picture& picture)
     {
         m_timer->Begin(context, GpuTimer::kWater); // (ended after the last water: the water spans two blocks)
     }
-    if (anyWater)
+    if (anyWater && m_reflectColourView)
     {
-        CopyForReflection(context); // what the water reflects: the picture as it is now, without water
+        // what the water reflects: the picture as it was before the water (CopyForReflection), at t3 and t4, s1
+        ID3D11ShaderResourceView* views[2] = {m_reflectColourView.Get(), m_reflectDepthView.Get()};
+        context->PSSetShaderResources(3, 2, views);
+        ID3D11SamplerState* sampler = m_sampler.Get(); // linear, clamped (the one of the ripple)
+        context->PSSetSamplers(1, 1, &sampler);
     }
     if (stillWater.indexCount > 0)
     {
