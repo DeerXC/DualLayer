@@ -1,0 +1,378 @@
+// NotebookPage.h - a page of Nagi's notebook on the screen (docs/DESIGN.md 4): a sheet of paper with four paper tabs
+// on its right edge, the page's title, and what the page holds (scene/NotebookPages.h), in the glyphs of the overlay.
+// Layout:  Arrange works out every box from the window's size and the page as Show kept it; Draw puts it into the
+//          overlay. The paper and the tabs are one group, centred in the window; sizes follow the window's height
+//          (a font pixel of 2 at 720 rows, as the subtitle's), so a window of any size shows the same picture.
+// List:    the lines run down a column and on into the next (columns in [notebook]); a heading never ends a column, it
+//          moves on with its first name. The names stand two cells in from their heading. A saved name keeps its
+//          place: Fading draws it fainter over fade_seconds, Saved draws nothing.
+// Knows:   each fact wrapped to its column, its rows kept together, two cells in; a pencil dot before an unseen one.
+// Album:   5 by 2 instant photos (the paper of render/Subtitle.h's card), the number on the paper below, circled in
+//          pencil once the photo was entered. Until the overlay draws textures (DESIGN 8.7) the picture is a flat
+//          placeholder, light for noon and amber for the evening. A turned photo shows its back: plain paper and the
+//          line in pencil.
+// Map:     the paper, the tabs and the title; the map view draws into `content`.
+// Lines a page cannot hold are counted in `hidden` (the checks hold it to 0 for the list of data/lost.tsv).
+// Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
+// Plain C++, no Windows: the layout is tested without a window (tests/test_pages.cpp).
+#pragma once
+
+#include "core/Config.h"
+#include "core/Text.h"
+#include "render/Hud.h"
+#include "render/OverlayBatch.h"
+#include "render/Subtitle.h"
+#include "scene/NotebookPages.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace dl::notepage
+{
+
+using subtitle::Box;
+
+/// The numbers of [notebook] in the config (first guesses, TUNE by eye).
+struct NotebookSettings
+{
+    float height = 0.86f;      ///< 0.5 .. 1: the paper's height, of the window's
+    float aspect = 1.4f;       ///< 0.8 .. 2: the paper's width over its height (narrower when the window is)
+    float fadeSeconds = 1.5f;  ///< 0.2 .. 10: how long a saved name takes to fade
+    int columns = 2;           ///< 1 .. 4: the columns of the list and of the facts
+};
+
+inline float SettingClamp(float v, float lo, float hi, float fallback)
+{
+    return std::isfinite(v) ? std::clamp(v, lo, hi) : fallback;
+}
+
+inline NotebookSettings Sanitize(const NotebookSettings& in)
+{
+    const NotebookSettings d{};
+    NotebookSettings s;
+    s.height = SettingClamp(in.height, 0.5f, 1.0f, d.height);
+    s.aspect = SettingClamp(in.aspect, 0.8f, 2.0f, d.aspect);
+    s.fadeSeconds = SettingClamp(in.fadeSeconds, 0.2f, 10.0f, d.fadeSeconds);
+    s.columns = std::clamp(in.columns, 1, 4);
+    return s;
+}
+
+inline NotebookSettings ReadNotebookSettings(const Config& c)
+{
+    const NotebookSettings d{};
+    NotebookSettings s;
+    s.height = c.GetFloat("notebook", "height", d.height);
+    s.aspect = c.GetFloat("notebook", "aspect", d.aspect);
+    s.fadeSeconds = c.GetFloat("notebook", "fade_seconds", d.fadeSeconds);
+    s.columns = c.GetInt("notebook", "columns", d.columns);
+    return Sanitize(s);
+}
+
+/// One row of text on a page of lines (the list, the facts).
+struct Placed
+{
+    Box box;              ///< the row's text
+    std::string text;     ///< as drawn
+    std::size_t line = 0; ///< its line in Shown::list or Shown::facts
+    bool first = true;    ///< the first row of its line (the pencil dot stands before it)
+};
+
+/// One photo of the album.
+struct Card
+{
+    Box card;  ///< the paper
+    Box photo; ///< the picture, a square
+    Box label; ///< the number on the paper below the picture
+    std::vector<std::string> back; ///< the rows of its back
+    float backTop = 0.0f;          ///< the first row's top
+};
+
+/// Every box of one page.
+struct Layout
+{
+    float width = 0.0f;
+    float height = 0.0f;
+    float lineScale = 1.0f;  ///< OverlayBatch's scale of the title, the names and the facts
+    float smallScale = 1.0f; ///< of the tabs, the photos' numbers and backs
+    float rowHeight = 0.0f;  ///< from one row's top to the next one's
+    float columnWidth = 0.0f;
+    Box page;
+    Box tabs[pages::kPageCount];
+    Box title;
+    Box content; ///< where the page's lines, photos or map go
+    std::vector<Placed> rows;
+    std::vector<Card> cards;
+    std::size_t hidden = 0; ///< lines that did not fit
+};
+
+/// The photos of the album in a row, and its rows.
+constexpr int kAlbumColumns = 5;
+constexpr int kAlbumRows = 2;
+
+namespace detail
+{
+
+/// The gap between two columns of `l`'s content.
+inline float ColumnGap(const Layout& l)
+{
+    return std::round(l.content.w * 0.05f);
+}
+
+/// Lays the lines of a page down the columns of `l` (l.columnWidth set): `rows[i]` the rows of line i, `keepNext[i]`
+/// that line i never ends a column (a heading), `indent` from the column's edge.
+inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::string>>& rows,
+                 const std::vector<bool>& keepNext, float indent)
+{
+    const float gap = ColumnGap(l);
+    const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
+    const int perColumn = std::max(1, static_cast<int>(std::floor((l.content.h - lineHeight) / l.rowHeight)) + 1);
+    int column = 0;
+    int used = 0;
+    for (std::size_t i = 0; i < rows.size(); ++i)
+    {
+        const int n = static_cast<int>(rows[i].size());
+        const int need = n + (keepNext[i] && i + 1 < rows.size() ? 1 : 0);
+        if (used > 0 && used + need > perColumn)
+        {
+            ++column;
+            used = 0;
+        }
+        if (column >= columns || need > perColumn)
+        {
+            l.hidden = rows.size() - i; // this line and every one after it
+            return;
+        }
+        const float x = l.content.x + static_cast<float>(column) * (l.columnWidth + gap) + indent;
+        for (int r = 0; r < n; ++r)
+        {
+            Placed p;
+            p.text = rows[i][static_cast<std::size_t>(r)];
+            p.box = {x, l.content.y + static_cast<float>(used + r) * l.rowHeight,
+                     OverlayBatch::TextWidth(p.text.c_str(), l.lineScale), lineHeight};
+            p.line = i;
+            p.first = r == 0;
+            l.rows.push_back(p);
+        }
+        used += n;
+    }
+}
+
+/// The cells of a row of text `width` pixels wide at `scale`, at least 4.
+inline std::size_t CellsIn(float width, float scale)
+{
+    return static_cast<std::size_t>(std::max(4.0f, std::floor(width / OverlayBatch::CellWidth(scale))));
+}
+
+} // namespace detail
+
+/// The boxes of `shown` in a window of `width` x `height`.
+inline Layout Arrange(float width, float height, const NotebookSettings& settings, const pages::Shown& shown)
+{
+    const NotebookSettings s = Sanitize(settings);
+    Layout l;
+    l.width = width;
+    l.height = height;
+    // a font pixel: 2 screen pixels at 720 rows, 3 at 1080 (the subtitle's); the small text about 0.6 of it
+    const float pixel = std::max(1.0f, std::round(height / 360.0f));
+    l.lineScale = subtitle::ScaleFor(pixel);
+    l.smallScale = subtitle::ScaleFor(std::max(1.0f, std::round(pixel * 0.6f)));
+    const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
+    l.rowHeight = std::round(lineHeight * 1.35f);
+    const float cell = OverlayBatch::CellWidth(l.lineScale);
+
+    // the paper and the tabs, one group centred
+    l.page.h = std::round(height * s.height);
+    const float pad = std::max(2.0f, std::round(l.page.h * 0.015f)); // round a tab's word
+    float tabWord = 0.0f;
+    for (int p = 0; p < pages::kPageCount; ++p)
+    {
+        const char* word = text::Say(pages::TabWord(static_cast<pages::Page>(p)));
+        tabWord = std::max(tabWord, OverlayBatch::TextWidth(word, l.smallScale));
+    }
+    const float tabW = std::round(tabWord + 2.0f * pad);
+    l.page.w = std::round(std::min(l.page.h * s.aspect, width * 0.94f - tabW));
+    l.page.x = std::max(0.0f, std::round((width - l.page.w - tabW) * 0.5f));
+    l.page.y = std::round((height - l.page.h) * 0.5f);
+    const float margin = std::round(l.page.h * 0.07f);
+    const float tabH = std::round(l.page.h * 0.14f);
+    const float tabGap = std::round(l.page.h * 0.02f);
+    for (int p = 0; p < pages::kPageCount; ++p)
+    {
+        l.tabs[p] = {l.page.Right(), l.page.y + margin + static_cast<float>(p) * (tabH + tabGap), tabW, tabH};
+    }
+
+    const char* title = text::Say(pages::Title(shown.page));
+    l.title = {l.page.x + margin, l.page.y + margin, OverlayBatch::TextWidth(title, l.lineScale), lineHeight};
+    l.content.x = l.page.x + margin;
+    l.content.y = l.title.Bottom() + std::round(l.rowHeight * 0.8f);
+    l.content.w = l.page.w - 2.0f * margin;
+    l.content.h = l.page.Bottom() - margin - l.content.y;
+    const float columns = static_cast<float>(s.columns);
+    l.columnWidth = std::floor((l.content.w - detail::ColumnGap(l) * (columns - 1.0f)) / columns);
+
+    if (shown.page == pages::Page::List)
+    {
+        std::vector<std::vector<std::string>> rows;
+        std::vector<bool> keepNext;
+        for (const pages::ListLine& line : shown.list)
+        {
+            rows.push_back({line.heading ? text::Say(line.text.c_str()) : line.text});
+            keepNext.push_back(line.heading);
+        }
+        detail::Flow(l, s.columns, rows, keepNext, 0.0f);
+        for (Placed& p : l.rows) // the names two cells in from their heading
+        {
+            if (!shown.list[p.line].heading)
+            {
+                p.box.x += 2.0f * cell;
+            }
+        }
+    }
+    else if (shown.page == pages::Page::Knows)
+    {
+        const std::size_t cells = detail::CellsIn(l.columnWidth - 2.0f * cell, l.lineScale); // two cells in
+        std::vector<std::vector<std::string>> rows;
+        for (const pages::FactLine& f : shown.facts)
+        {
+            rows.push_back(WrapText(f.text, cells));
+        }
+        detail::Flow(l, s.columns, rows, std::vector<bool>(rows.size(), false), 2.0f * cell);
+    }
+    else if (shown.page == pages::Page::Album)
+    {
+        const float gap = std::round(l.content.h * 0.05f);
+        const float across = static_cast<float>(kAlbumColumns);
+        const float down = static_cast<float>(kAlbumRows);
+        const float byHeight = (l.content.h - gap * (down - 1.0f)) / down;
+        const float byWidth = (l.content.w - gap * (across - 1.0f)) / across / subtitle::kCardAspect;
+        const float cardH = std::floor(std::min(byHeight, byWidth));
+        const float cardW = std::floor(cardH * subtitle::kCardAspect);
+        const float gridW = cardW * across + gap * (across - 1.0f);
+        const float gridH = cardH * down + gap * (down - 1.0f);
+        const float left = l.content.x + std::round((l.content.w - gridW) * 0.5f);
+        const float top = l.content.y + std::round((l.content.h - gridH) * 0.5f);
+        const float smallHeight = OverlayBatch::TextHeight(l.smallScale);
+        const float backRow = std::round(smallHeight * 1.35f);
+        for (std::size_t i = 0; i < shown.album.size(); ++i)
+        {
+            const int col = static_cast<int>(i) % kAlbumColumns;
+            const int row = static_cast<int>(i) / kAlbumColumns;
+            Card c;
+            c.card = {left + static_cast<float>(col) * (cardW + gap), top + static_cast<float>(row) * (cardH + gap),
+                      cardW, cardH};
+            const float border = std::round(cardW * 0.06f); // the paper at the sides and the top
+            c.photo = {c.card.x + border, c.card.y + border, cardW - 2.0f * border, cardW - 2.0f * border};
+            const std::string& id = shown.album[i].id;
+            const float labelW = OverlayBatch::TextWidth(id.c_str(), l.smallScale);
+            const float paper = c.card.Bottom() - c.photo.Bottom(); // the wide paper below the picture
+            c.label = {std::round(c.card.x + (cardW - labelW) * 0.5f),
+                       std::round(c.photo.Bottom() + (paper - smallHeight) * 0.5f), labelW, smallHeight};
+            c.back = WrapText(shown.album[i].back, detail::CellsIn(cardW * 0.84f, l.smallScale));
+            const float backH = c.back.empty() ? 0.0f : smallHeight + backRow * static_cast<float>(c.back.size() - 1);
+            c.backTop = std::round(c.card.y + (cardH - backH) * 0.5f);
+            l.cards.push_back(c);
+        }
+    }
+    return l;
+}
+
+/// The paper's colour, and a little darker for a tab behind the page.
+inline OverlayColor Paper(float shade)
+{
+    return {0.93f * shade, 0.90f * shade, 0.82f * shade, 1.0f};
+}
+
+/// Pencil, `alpha` of it.
+inline OverlayColor Pencil(float alpha)
+{
+    return {0.30f, 0.28f, 0.27f, alpha};
+}
+
+/// The page of `layout` (arranged for `shown`) into `batch`, `seconds` after it was shown; `turned` the photo of the
+/// album shown by its back (-1: none).
+inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& shown, float seconds,
+                 const NotebookSettings& settings, int turned)
+{
+    const NotebookSettings s = Sanitize(settings);
+    for (int p = 0; p < pages::kPageCount; ++p)
+    {
+        const Box& t = layout.tabs[p];
+        const bool open = static_cast<pages::Page>(p) == shown.page; // the open page's tab is of its own paper
+        batch.AddRect(t.x, t.y, t.w, t.h, Paper(open ? 1.0f : 0.86f));
+        const char* word = text::Say(pages::TabWord(static_cast<pages::Page>(p)));
+        const float wordX = std::round(t.x + (t.w - OverlayBatch::TextWidth(word, layout.smallScale)) * 0.5f);
+        const float wordY = std::round(t.y + (t.h - OverlayBatch::TextHeight(layout.smallScale)) * 0.5f);
+        batch.AddText(wordX, wordY, layout.smallScale, word, Pencil(open ? 1.0f : 0.6f));
+    }
+    const Box& pg = layout.page;
+    batch.AddRect(pg.x, pg.y, pg.w, pg.h, Paper(1.0f));
+    batch.AddText(layout.title.x, layout.title.y, layout.lineScale, text::Say(pages::Title(shown.page)), Pencil(1.0f));
+
+    if (shown.page == pages::Page::List)
+    {
+        const float faded = std::clamp(seconds / s.fadeSeconds, 0.0f, 1.0f);
+        for (const Placed& p : layout.rows)
+        {
+            const pages::ListLine& line = shown.list[p.line];
+            const float alpha = line.heading               ? 1.0f
+                                : line.ink == pages::Ink::Lost   ? 0.85f
+                                : line.ink == pages::Ink::Fading ? 0.85f * (1.0f - faded)
+                                                                 : 0.0f;
+            if (alpha > 0.0f) // a saved name, or a faded one: nothing
+            {
+                batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(alpha));
+            }
+        }
+    }
+    else if (shown.page == pages::Page::Knows)
+    {
+        const float dot = 2.0f * subtitle::DotSize(layout.lineScale);
+        const float cell = OverlayBatch::CellWidth(layout.lineScale);
+        for (const Placed& p : layout.rows)
+        {
+            if (p.first && shown.facts[p.line].dot)
+            {
+                batch.AddRect(std::round(p.box.x - 1.5f * cell), std::round(p.box.y + (p.box.h - dot) * 0.5f), dot,
+                              dot, Pencil(1.0f));
+            }
+            batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(0.9f));
+        }
+    }
+    else if (shown.page == pages::Page::Album)
+    {
+        const float line = std::max(1.0f, subtitle::DotSize(layout.smallScale)); // a pencil stroke
+        const float backRow = std::round(OverlayBatch::TextHeight(layout.smallScale) * 1.35f);
+        for (std::size_t i = 0; i < layout.cards.size() && i < shown.album.size(); ++i)
+        {
+            const Card& c = layout.cards[i];
+            batch.AddRect(c.card.x, c.card.y, c.card.w, c.card.h, {0.97f, 0.96f, 0.92f, 1.0f}); // the photo's paper
+            if (static_cast<int>(i) == turned)
+            {
+                for (std::size_t r = 0; r < c.back.size(); ++r)
+                {
+                    const float w = OverlayBatch::TextWidth(c.back[r].c_str(), layout.smallScale);
+                    batch.AddText(std::round(c.card.x + (c.card.w - w) * 0.5f),
+                                  c.backTop + backRow * static_cast<float>(r), layout.smallScale, c.back[r].c_str(),
+                                  Pencil(0.9f));
+                }
+                continue;
+            }
+            const bool noon = !shown.album[i].id.empty() && shown.album[i].id[0] == 'N';
+            const OverlayColor picture =
+                noon ? OverlayColor{0.78f, 0.76f, 0.66f, 1.0f} : OverlayColor{0.80f, 0.56f, 0.40f, 1.0f};
+            batch.AddRect(c.photo.x, c.photo.y, c.photo.w, c.photo.h, picture);
+            batch.AddText(c.label.x, c.label.y, layout.smallScale, shown.album[i].id.c_str(), Pencil(0.9f));
+            if (shown.album[i].entered) // the number circled in pencil
+            {
+                const float m = 2.0f * line;
+                batch.AddFrame(c.label.x - m, c.label.y - m, c.label.w + 2.0f * m, c.label.h + 2.0f * m, line,
+                               Pencil(0.8f));
+            }
+        }
+    }
+}
+
+} // namespace dl::notepage

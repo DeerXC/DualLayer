@@ -210,7 +210,9 @@
     <ClInclude Include="src\render\PhotoTargets.h" />
     <ClInclude Include="src\scene\PhotoQueue.h" />
     <ClInclude Include="src\render\Subtitle.h" />
+    <ClInclude Include="src\render\NotebookPage.h" />
     <ClInclude Include="src\scene\Portraits.h" />
+    <ClInclude Include="src\scene\NotebookPages.h" />
     <ClInclude Include="src\scene\Day.h" />
     <ClInclude Include="src\scene\Talk.h" />
     <ClInclude Include="src\scene\Tsv.h" />

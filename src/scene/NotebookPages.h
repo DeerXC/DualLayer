@@ -1,0 +1,391 @@
+// NotebookPages.h - what the four pages of Nagi's notebook hold (docs/DESIGN.md 4), worked out from a Day: the list of
+// the lost, the album of the ten photos, what she knows, and the map (only named here: the map view draws it).
+// List:    data/lost.tsv, one row a person: the group (where last seen), the flag that saves the person and the name.
+//          The groups are written in the order of their first row, each with its names under it. A name whose flag is
+//          set is saved: the first time the list is shown after that it is Fading (it fades before the player's
+//          eyes), and after that Saved (not written; its place stays, as ink on paper does not move up).
+// Album:   the ten photos of the tin box (scene/Day.h Photos), 5 by 2, each entered or not, with its back when the
+//          map data gives one (SetBacks).
+// Knows:   one known fact a line, in the order of data/facts.tsv (a fact with no row after them, by name); the line is
+//          the row's text, or the fact's name while the author has not written it. A fact not yet shown on this page
+//          keeps a pencil dot.
+// Shown:   Show(page) works out the page as it stands and keeps it (what Draw draws while the page is open), and then
+//          notes it as seen, so the same fading and dots are drawn until the page is shown again. The notebook opens
+//          at the page last shown (Last). The record of what was seen is not part of a save: after a load, Settle
+//          notes everything as seen, so nothing fades that was saved before.
+// Plain C++, no Windows: tested without a window (tests/test_pages.cpp).
+#pragma once
+
+#include "scene/Day.h"
+#include "scene/Talk.h"
+#include "scene/Tsv.h"
+
+#include <cstddef>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace dl::pages
+{
+
+enum class Page
+{
+    List,
+    Album,
+    Knows,
+    Map,
+};
+
+constexpr int kPageCount = 4;
+
+/// The title of a page and the word on its tab, in English (said through data/text_ja.tsv when drawn). Placeholders:
+/// DESIGN 4 quotes only the list's heading, "lost that night"; the other words are its names for the pages.
+inline const char* Title(Page page)
+{
+    return page == Page::List    ? "lost that night"
+           : page == Page::Album ? "the album"
+           : page == Page::Knows ? "what she knows"
+                                 : "the map";
+}
+
+inline const char* TabWord(Page page)
+{
+    return page == Page::List ? "list" : page == Page::Album ? "album" : page == Page::Knows ? "knows" : "map";
+}
+
+/// The mark of a placeholder in data/lost.tsv: a cell the author has not written yet.
+inline constexpr char kPlaceholder = '?';
+
+/// One person of data/lost.tsv.
+struct Lost
+{
+    std::string group;  ///< where last seen, as written above the names
+    std::string flag;   ///< the flag that saves the person (day::Threads)
+    std::string person; ///< a name of data/people.tsv, or "?" while none is given
+    std::string shown;  ///< the name as written: the person's shown name, or "?"
+};
+
+/// How a name of the list is written.
+enum class Ink
+{
+    Lost,   ///< not saved: written
+    Fading, ///< saved since the list was last shown: fades while the page is open
+    Saved,  ///< saved before that: not written
+};
+
+/// A line of the list: a group's heading, or a name under it.
+struct ListLine
+{
+    std::string text;
+    bool heading = false;
+    Ink ink = Ink::Lost; ///< of a name
+};
+
+struct AlbumPhoto
+{
+    std::string id; ///< "N1" .. "E4"
+    bool entered = false;
+    std::string back; ///< the line on its back; "" when the data gives none
+};
+
+struct FactLine
+{
+    std::string fact; ///< the name
+    std::string text; ///< as written
+    bool dot = false; ///< not yet shown on the page: a pencil dot
+};
+
+/// A page as Show worked it out: only the part of its page is filled.
+struct Shown
+{
+    Page page = Page::List;
+    std::vector<ListLine> list;
+    std::vector<AlbumPhoto> album;
+    std::vector<FactLine> facts;
+};
+
+class Pages
+{
+  public:
+    /// The lost from the text of data/lost.tsv, every person checked against `people`. On a fault: false, `error`
+    /// names the line, and none are kept.
+    bool ParseLost(const std::string& table, const talk::Talks& people, std::string& error)
+    {
+        std::vector<Lost> lost;
+        const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+                                     { return AddLost(lost, cells, number, people, error); });
+        m_lost = ok ? lost : std::vector<Lost>();
+        return ok;
+    }
+
+    /// The lines of the facts from the text of data/facts.tsv. On a fault: false, `error` names the line, and none
+    /// are kept.
+    bool ParseFacts(const std::string& table, std::string& error)
+    {
+        std::vector<std::pair<std::string, std::string>> facts;
+        const bool ok = tsv::EachRow(table,
+                                     [&](const std::vector<std::string>& cells, int number)
+                                     {
+                                         if (cells.size() != 2 || !day::IsName(cells[0]))
+                                         {
+                                             return tsv::Fail(error, number, "a fact is a name, one tab and its line");
+                                         }
+                                         for (const auto& f : facts)
+                                         {
+                                             if (f.first == cells[0])
+                                             {
+                                                 return tsv::Fail(error, number, "this fact has a row already");
+                                             }
+                                         }
+                                         facts.push_back({cells[0], cells[1]});
+                                         return true;
+                                     });
+        m_facts = ok ? facts : std::vector<std::pair<std::string, std::string>>();
+        return ok;
+    }
+
+    /// Both files. On a fault the tables before stay as they were.
+    bool Load(const char* lostPath, const char* factsPath, const talk::Talks& people, std::string& error)
+    {
+        Pages loaded;
+        std::string text;
+        if (!tsv::ReadFile(lostPath, text, error) || !loaded.ParseLost(text, people, error) ||
+            !tsv::ReadFile(factsPath, text, error) || !loaded.ParseFacts(text, error))
+        {
+            return false;
+        }
+        m_lost = loaded.m_lost;
+        m_facts = loaded.m_facts;
+        return true;
+    }
+
+    /// The text of each photo's back, by id (from the map data: DESIGN 3.13 keeps the backs with the spots).
+    void SetBacks(const std::map<std::string, std::string>& backs)
+    {
+        m_backs = backs;
+    }
+
+    /// The facts that an entry of `talks` teaches (learn:NAME) and that have no row of their own.
+    std::vector<std::string> Unwritten(const talk::Talks& talks) const
+    {
+        std::vector<std::string> out;
+        for (const talk::Entry& e : talks.Entries())
+        {
+            for (const talk::Effect& f : e.then)
+            {
+                if (f.kind == talk::Effect::Kind::Learn && Row(f.name) == nullptr && !Contains(out, f.name))
+                {
+                    out.push_back(f.name);
+                }
+            }
+        }
+        return out;
+    }
+
+    /// The list as `day` stands: each group's heading, then its names in the order of their rows.
+    std::vector<ListLine> List(const day::Day& day) const
+    {
+        std::vector<std::string> groups; // in the order of their first row
+        for (const Lost& l : m_lost)
+        {
+            if (!Contains(groups, l.group))
+            {
+                groups.push_back(l.group);
+            }
+        }
+        std::vector<ListLine> out;
+        for (const std::string& g : groups)
+        {
+            out.push_back({g, true, Ink::Lost});
+            for (const Lost& l : m_lost)
+            {
+                if (l.group != g)
+                {
+                    continue;
+                }
+                Ink ink = Ink::Lost;
+                if (day.Has(l.flag))
+                {
+                    ink = m_savedSeen.count(l.flag) > 0 ? Ink::Saved : Ink::Fading;
+                }
+                out.push_back({l.shown, false, ink});
+            }
+        }
+        return out;
+    }
+
+    /// The ten photos, entered or not, with their backs.
+    std::vector<AlbumPhoto> Album(const day::Day& day) const
+    {
+        std::vector<AlbumPhoto> out;
+        for (const std::string& id : day::Photos())
+        {
+            const auto back = m_backs.find(id);
+            out.push_back({id, day.Entered(id), back != m_backs.end() ? back->second : std::string()});
+        }
+        return out;
+    }
+
+    /// The known facts of `day`: those with a row in the order of the rows, then the rest by name.
+    std::vector<FactLine> Knows(const day::Day& day) const
+    {
+        std::vector<FactLine> out;
+        for (const auto& row : m_facts)
+        {
+            if (day.Knows(row.first))
+            {
+                out.push_back(Line(row.first));
+            }
+        }
+        for (const std::string& f : day.Facts()) // a std::set: by name
+        {
+            if (Row(f) == nullptr)
+            {
+                out.push_back(Line(f));
+            }
+        }
+        return out;
+    }
+
+    /// Opens `page` as `day` stands: keeps what it shows (Current) and then notes it as seen.
+    void Show(Page page, const day::Day& day)
+    {
+        m_last = page;
+        m_current = Shown{};
+        m_current.page = page;
+        if (page == Page::List)
+        {
+            m_current.list = List(day);
+            m_savedSeen.clear();
+            for (const Lost& l : m_lost)
+            {
+                if (day.Has(l.flag))
+                {
+                    m_savedSeen.insert(l.flag);
+                }
+            }
+        }
+        else if (page == Page::Album)
+        {
+            m_current.album = Album(day);
+        }
+        else if (page == Page::Knows)
+        {
+            m_current.facts = Knows(day);
+            m_factsSeen = day.Facts();
+        }
+    }
+
+    /// Notes all of `day` as seen, with no page shown (after a load or a chapter chosen).
+    void Settle(const day::Day& day)
+    {
+        m_savedSeen.clear();
+        for (const Lost& l : m_lost)
+        {
+            if (day.Has(l.flag))
+            {
+                m_savedSeen.insert(l.flag);
+            }
+        }
+        m_factsSeen = day.Facts();
+    }
+
+    /// The page the notebook opens at (Q): the one shown last, the list at first.
+    Page Last() const
+    {
+        return m_last;
+    }
+
+    /// The page as Show last worked it out.
+    const Shown& Current() const
+    {
+        return m_current;
+    }
+
+    const std::vector<Lost>& LostRows() const
+    {
+        return m_lost;
+    }
+
+  private:
+    static bool Contains(const std::vector<std::string>& list, const std::string& name)
+    {
+        for (const std::string& n : list)
+        {
+            if (n == name)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// The written line of the fact `name`; nullptr when it has no row.
+    const std::string* Row(const std::string& name) const
+    {
+        for (const auto& row : m_facts)
+        {
+            if (row.first == name)
+            {
+                return &row.second;
+            }
+        }
+        return nullptr;
+    }
+
+    FactLine Line(const std::string& fact) const
+    {
+        const std::string* written = Row(fact);
+        const bool empty = written == nullptr || written->empty();
+        return {fact, empty ? fact : *written, m_factsSeen.count(fact) == 0};
+    }
+
+    static bool AddLost(std::vector<Lost>& lost, const std::vector<std::string>& cells, int number,
+                        const talk::Talks& people, std::string& error)
+    {
+        if (cells.size() != 3 || cells[0].empty())
+        {
+            return tsv::Fail(error, number, "a person lost has three columns split by tabs: group, flag, person");
+        }
+        bool thread = false;
+        for (const std::string& f : day::Threads())
+        {
+            thread = thread || f == cells[1];
+        }
+        if (!thread)
+        {
+            return tsv::Fail(error, number, "the flag " + cells[1] + " is not one of a thread or a favour");
+        }
+        Lost l{cells[0], cells[1], cells[2], std::string(1, kPlaceholder)};
+        if (l.person != l.shown)
+        {
+            const talk::Person* p = people.FindPerson(l.person);
+            if (p == nullptr)
+            {
+                return tsv::Fail(error, number, "no person " + l.person + " in data/people.tsv (or ? for none yet)");
+            }
+            for (const Lost& other : lost)
+            {
+                if (other.person == l.person)
+                {
+                    return tsv::Fail(error, number, l.person + " is on the list already");
+                }
+            }
+            l.shown = p->shown;
+        }
+        lost.push_back(l);
+        return true;
+    }
+
+    std::vector<Lost> m_lost;
+    std::vector<std::pair<std::string, std::string>> m_facts; ///< (name, line) in the order of the page
+    std::map<std::string, std::string> m_backs;               ///< photo id to the text of its back
+    std::set<std::string> m_savedSeen; ///< the list's flags set when the list was last shown
+    std::set<std::string> m_factsSeen; ///< the facts known when the page of facts was last shown
+    Page m_last = Page::List;
+    Shown m_current;
+};
+
+} // namespace dl::pages
