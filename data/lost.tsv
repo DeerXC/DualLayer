@@ -3,9 +3,9 @@
 #   group   where the person was last seen, as written above the names (said through data/text_ja.tsv)
 #   flag    the flag of the Day that saves the person (scene/Day.h Threads)
 #   person  a name of data/people.tsv, whose shown name is written
-# A cell that starts with ? is a placeholder the author has not written yet. DESIGN 4 gives the counts and the flags;
-# of the names it gives only Suzu and Sora, and of the places only the boats, the quay and the stair (the fish shop:
-# the old man of the awning, DESIGN 8.6).
+# A person written ? alone is a placeholder for a name the author has not given yet; the page shows the ?. Any other
+# cell is taken as written. DESIGN 4 gives the counts and the flags; of the names it gives only Suzu and Sora, and of
+# the places only the boats, the quay and the stair (the fish shop: the old man of the awning, DESIGN 8.6).
 
 # the fishing boats: 4, saved by the aerial (8.8)
 the boats	aerial	?
