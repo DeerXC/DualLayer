@@ -1,5 +1,28 @@
 # What Nagi knows (docs/DESIGN.md 4): the line the notebook's page writes for each known fact, in the order of the
 # page. A row is two columns split by tabs (scene/NotebookPages.h checks them):
-#   fact  the name a talk teaches (learn:NAME in data/talk.tsv) and asks (knows:NAME)
-#   line  the line in Nagi's hand; empty while the author has not written it (the page then shows the name)
-# Every fact a talk teaches has a row (tests/test_pages.cpp). No talk teaches one yet, so there are no rows.
+#   fact  the name a talk teaches (learn:NAME in data/talk.tsv) and asks (knows:NAME), or a clue's fact of
+#         data/help.tsv
+#   line  the line in Nagi's hand; empty while the author has not written it (a gap: the page then shows ?)
+# Every fact a talk teaches and every clue's fact has a row (tests/test_pages.cpp).
+
+# the clues of the four threads, in the order of data/help.tsv (DESIGN 8.8 to 8.11)
+radio_noise	
+aerial_bent	
+bunting_tied	
+aerial_askew	
+kochi_noise	
+storm_marks	
+suzu_letters	
+suzu_practice	
+sea_from_square	
+stage_dress	
+broken_prop	
+stone_arch	
+lintel_crack	
+gou_timber	
+handcart_stone	
+spare_key	
+chalk_drawings	
+backs_of_mum	
+teru_studio	
+studio_door	

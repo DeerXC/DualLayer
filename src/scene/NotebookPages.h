@@ -7,8 +7,9 @@
 // Album:   the ten photos of the tin box (scene/Day.h Photos), 5 by 2, each entered or not, with its back when the
 //          map data gives one (SetBacks).
 // Knows:   one known fact a line, in the order of data/facts.tsv (a fact with no row after them, by name); the line is
-//          the row's text, or the fact's name while the author has not written it. A fact not yet shown on this page
-//          keeps a pencil dot.
+//          the row's text, or the mark ? while the author has not written it (kPlaceholder, the list's mark for a
+//          gap: one mark for every line not written yet, and a glyph the overlay has). A fact not yet shown on this
+//          page keeps a pencil dot.
 // Shown:   Show(page) works out the page as it stands and keeps it (what Draw draws while the page is open), and then
 //          notes it as seen, so the same fading and dots are drawn until the page is shown again. The notebook opens
 //          at the page last shown (Last). The record of what was seen is not part of a save: after a load, Settle
@@ -55,7 +56,7 @@ inline const char* TabWord(Page page)
     return page == Page::List ? "list" : page == Page::Album ? "album" : page == Page::Knows ? "knows" : "map";
 }
 
-/// The mark of a placeholder in data/lost.tsv: a cell the author has not written yet.
+/// The mark of a placeholder: a cell of data/lost.tsv the author has not written yet, and a fact with no line.
 inline constexpr char kPlaceholder = '?';
 
 /// One person of data/lost.tsv.
@@ -165,6 +166,12 @@ class Pages
     void SetBacks(const std::map<std::string, std::string>& backs)
     {
         m_backs = backs;
+    }
+
+    /// Whether the fact `name` has a row of data/facts.tsv (its line written or not).
+    bool HasRow(const std::string& name) const
+    {
+        return Row(name) != nullptr;
     }
 
     /// The facts that an entry of `talks` teaches (learn:NAME) and that have no row of their own.
@@ -339,7 +346,7 @@ class Pages
     {
         const std::string* written = Row(fact);
         const bool empty = written == nullptr || written->empty();
-        return {fact, empty ? fact : *written, m_factsSeen.count(fact) == 0};
+        return {fact, empty ? std::string(1, kPlaceholder) : *written, m_factsSeen.count(fact) == 0};
     }
 
     static bool AddLost(std::vector<Lost>& lost, const std::vector<std::string>& cells, int number,

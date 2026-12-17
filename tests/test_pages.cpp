@@ -7,10 +7,11 @@
 // What is checked:
 //   1. the lost: rows checked (faults refused with the line); the real list: 20 people, the counts and flags of
 //      DESIGN 4 (4 aerial, 10 sea watch with Suzu, 3 stair, 1 awning, 1 candles, 1 Sora), in six groups
-//   2. the facts: rows checked; every fact a talk teaches has a row (Unwritten), in the real data and in a made one
+//   2. the facts: rows checked; every fact a talk teaches has a row (Unwritten), in the real data and in a made one;
+//      every clue's fact of data/help.tsv has a row
 //   3. the list for a Day: headings and names in the file's order; a saved name Fading the first time the list is
 //      shown, Saved after; another page shown in between does not use the fade up; Settle notes all as seen
-//   4. what she knows: the rows' order, then the rest by name; a row with no text shows the name; the pencil dot
+//   4. what she knows: the rows' order, then the rest by name; a row with no text, or no row, shows ?; the pencil dot
 //      until the page is shown, then only on what was learned after
 //   5. the album: the ten photos in order, entered or not, the backs given; the page the notebook opens at
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
@@ -29,6 +30,7 @@
 #include "check.h"
 #include "core/Config.h"
 #include "render/NotebookPage.h"
+#include "scene/Help.h"
 #include "scene/NotebookPages.h"
 #include "scene/Talk.h"
 
@@ -145,6 +147,17 @@ void TestFacts(const dl::talk::Talks& talks)
     // the real data: every fact taught has a row
     Pages real;
     CHECK(real.Load("data/lost.tsv", "data/facts.tsv", talks, error) && real.Unwritten(talks).empty());
+    // and every clue's fact of help (a gap row while its line is not written)
+    dl::help::Clues clues;
+    CHECK(clues.Load("data/help.tsv", error) && clues.Rows().size() == 20);
+    for (const dl::help::Clue& c : clues.Rows())
+    {
+        if (!real.HasRow(c.fact))
+        {
+            std::printf("  the clue's fact %s has no row in data/facts.tsv\n", c.fact.c_str());
+        }
+        CHECK(real.HasRow(c.fact));
+    }
 }
 
 void TestList(const Pages& loaded)
@@ -193,7 +206,7 @@ void TestKnows()
     day.Learn("radio");
     std::vector<dl::pages::FactLine> facts = p.Knows(day);
     CHECK(facts.size() == 3 && facts[0].fact == "radio" && facts[1].fact == "boats" && facts[2].fact == "zeta");
-    CHECK(facts[0].text == "the radio" && facts[1].text == "boats" && facts[2].text == "zeta");
+    CHECK(facts[0].text == "the radio" && facts[1].text == "?" && facts[2].text == "?"); // a gap, and no row
     CHECK(facts[0].dot && facts[1].dot && facts[2].dot);
     p.Show(Page::Knows, day);
     CHECK(p.Current().facts.size() == 3 && p.Current().facts[2].dot); // the dots of this showing are kept
