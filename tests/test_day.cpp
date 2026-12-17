@@ -8,8 +8,8 @@
 //   2. the save: written and read back, the same Day; a save written by hand (comments, Windows line ends, spaces) reads
 //      and so does one with a UTF-8 byte-order mark in front
 //   3. a save of another version, or with no version, is refused; so is one with a word that is not a record of its
-//      kind, one cut short (in a list, or in the last list), one with a line that is not key = value, a misspelt key,
-//      a key missing or a key twice; a refused save leaves the Day as it was
+//      kind, one cut short (before its version line, named so; in a list; in the last list), one with a line that
+//      is not key = value, a misspelt key, a key missing or a key twice; a refused save leaves the Day as it was
 //   4. a save written to a file and read back from it; a file that is not there is refused; a save over an older one
 //      leaves the new text and no .tmp, and the old file's bytes are never written over; a save into a folder that is
 //      not there fails and makes nothing; a save whose .tmp cannot be renamed (a folder at its path) fails and leaves
@@ -169,6 +169,12 @@ void TestRefused()
         CHECK(!day.Load(text, error) && !error.empty());
         CHECK(day.Save() == saved); // left as it was
     }
+    // the fault named: a save cut before its version line (or empty) is cut short; one with only its version line
+    // taken out has no version
+    Day day;
+    CHECK(!day.Load(Cut("version"), error) && error.find("cut short") != std::string::npos);
+    CHECK(!day.Load("", error) && error.find("cut short") != std::string::npos);
+    CHECK(!day.Load(Spoilt("version = 1\n", ""), error) && error == "the save has no version");
 }
 
 const std::string kFolder = "build/tests/day_saves"; ///< the files of TestFile, removed at its end

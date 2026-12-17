@@ -268,6 +268,13 @@ class Day
         const bool marked = text.size() >= 3 && text.compare(0, 3, "\xEF\xBB\xBF") == 0;
         Config config;
         const Config::ParseResult parsed = config.ParseString(marked ? text.substr(3) : text);
+        const std::string cut = "the save is cut short: its last line, end = 1, is missing";
+        if (!config.Has("day", "version"))
+        {
+            // a save cut before its version line has neither; one with an end line had its version taken out
+            error = config.GetInt("day", "end", 0) == 1 ? "the save has no version" : cut;
+            return false;
+        }
         const int version = config.GetInt("day", "version", 0);
         if (version != kVersion)
         {
@@ -282,7 +289,7 @@ class Day
         }
         if (config.GetInt("day", "end", 0) != 1)
         {
-            error = "the save is cut short: its last line, end = 1, is missing";
+            error = cut;
             return false;
         }
         // Each key once and no other: the reader keeps the last of a key written twice and passes over a key it is
