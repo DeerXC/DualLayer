@@ -31,19 +31,21 @@ void TestConfig()
                                  "vsync = Yes\n"
                                  "clear_r = 0.25\n"
                                  "name = a#b\n"
+                                 "colour = #8F69DA   # a value that starts with #\n"
                                  "bad_number = 12abc\n"
                                  "adapter = -1\r\n"
                                  "[unterminated\n"
                                  "no equals sign here\n"
                                  " = nokey\n");
-    CHECK(r.entries == 7);
+    CHECK(r.entries == 8);
     CHECK(r.errors.size() == 3);
-    CHECK(r.errors.size() == 3 && r.errors[0] == "line 12: section is missing ']'");
+    CHECK(r.errors.size() == 3 && r.errors[0] == "line 13: section is missing ']'");
     CHECK(c.GetInt("window", "width", 0) == 1600); // inline comment removed, section and key are case-insensitive
     CHECK(c.GetInt("WINDOW", "HEIGHT", 0) == 900);
     CHECK(c.GetBool("render", "vsync", false) == true);
     CHECK(c.GetFloat("render", "clear_r", 0.0f) == 0.25f);
     CHECK(c.GetString("render", "name", "") == "a#b"); // '#' without whitespace before it is not a comment
+    CHECK(c.GetString("render", "colour", "") == "#8F69DA"); // nor a '#' that begins the value (a colour of a set of light)
     CHECK(c.GetInt("render", "bad_number", 7) == 7);   // malformed: the default
     CHECK(c.GetInt("render", "adapter", 0) == -1);     // CRLF and a negative number
     CHECK(c.GetInt("render", "missing", 42) == 42);

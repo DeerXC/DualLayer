@@ -23,8 +23,8 @@ The design is in [Design](DESIGN.md); the rules of the code (units, coordinates,
 WinMain > RunApp
   once:  log, config, window, TownData::Load, Gpu::Init, TownSession (the solid of the island, the body at the spawn)
   frame: TownSession::Run
-         1. pump messages; recover a lost device; F5 reloads the config and the shaders and applies the themes
-            again; resize
+         1. pump messages; recover a lost device; F5 reloads the config (the four sets of light with it) and the
+            shaders; resize
          2. mouse and keys; MapKeys, BookKeys
          3. PlayEnding       the framed shot of the first ending; UpdateCamera
          4. MoveBody         Player::Update against the solid of the moment; E; falls and water
@@ -92,7 +92,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `app/AppConfig` | the config read outside the renderer: log, camera, body |
 | `render/Device`, `ShaderCompiler`, `GpuDebug.h` | the device and the swap chain; HLSL compiled at run time; the names and event markers of GPU objects |
 | `render/Projection.h`, `Planes.h` | the one projection; its near and far plane, apart for the tests |
-| `render/LightingSettings.h`, `RainSettings.h`, `LayerRipple.h` | `[lighting]` and `[rain]`; the timing of the switch's circle |
+| `render/LightingSettings.h`, `LightingSet.h`, `RainSettings.h`, `LayerRipple.h` | `[lighting]`, the four sets of light `[light.*]` and `[rain]`; the timing of the switch's circle |
 | `render/StaticBatch.h`, `MeshData`, `GroundMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground |
 | `render/Image`, `ByteReader.h`, `OverlayBatch.h` | a picture read through WIC; the values of a cooked file; the overlay's triangles |
 | `scene/Camera`, `EyeFollow.h`, `TownPlayer.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls |
@@ -101,7 +101,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 ## One island
 
 The island is built once: one static vertex buffer (`TownData::Bake`), one batch of still water (`TownData::BakeWater`) and one collision mesh (`TownData::BuildMesh`), shared by both moments.
-The second moment index (B) is only a second light of the same island (its theme, fog, rain and the material colours of B) until the lighting sets come (DESIGN 12.1); the mask and the batch are in [Conventions](CONVENTIONS.md), Rendering.
+The second moment index (B) is only a second light of the same island (the storm night of the sets of light, with its fog and rain, and the material colours of B) until the prop states come (DESIGN 12.1); the mask and the batch are in [Conventions](CONVENTIONS.md), Rendering.
 
 ### Squares of the batch
 
@@ -158,26 +158,35 @@ The model shader lights a surface with sky light, the sun or moon with its shado
 The maths is in `shaders/lighting.hlsli`, written in the subset of HLSL that is also C++, so `tests/test_lighting.cpp` and `test_style.cpp` run it on the CPU.
 `shaders/models.hlsl` holds the entry points; its parts by job are `ground.hlsli` (the kinds of ground), `scenelight.hlsli` (the style, the shadow, the lamps read from the frame), `atmosphere.hlsli` (mist, shafts, sky, fog, halos) and `water.hlsli`.
 
+### Four lightings
+
+One island, four lightings (DESIGN 6.4): noon, the evening, the storm night and the clear night, each a `LightingSet` (`render/LightingSet.h`) read from its own section of the config, `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]`, and reloaded on F5.
+A set holds every number that differs by moment: the sun or moon (direction, colour, strength), the sky and the shade it lights, the fog and the mist, the clouds and the shafts, the sea and its glints, the lamps and their halos, the grade of the moment (`look_*`), the bloom's threshold and the rain.
+What is the same in every moment stays in `[lighting]` (`render/LightingSettings.h`).
+`Models` holds the four sets; `MakeFrame`, the bloom, the grade, the rain and the ripple look up the set of each picture (`Models::LightingOf`) instead of testing the moment.
+A picture of the game's layer 0 is drawn in the evening and one of layer 1 in the storm night (`LightingOfLayer`, the one place of that map); `--light NAME` ([Build](BUILD.md)) draws every picture in one set.
+The colours are written as sRGB (`#RRGGBB` or three numbers) and kept linear.
+Why in the config and not in the town file: a change of the light is tuned by eye and reloaded live, where the 39 MB town file would be built again for each.
+
 ### Lamps
 
 `SelectLamps` picks the lamps that matter each frame, with flicker; how many is in [Conventions](CONVENTIONS.md), Rendering.
-It chooses from two lists, each with its own scale: the fixed lamps of the town and the moving ones, today the torch at the traveller's hand (`town::TorchLamp`, B only, `[lighting] torch`; DESIGN 3.7).
+It chooses from two lists, each with its own scale: the fixed lamps of the town and the moving ones, today the torch at the traveller's hand (`town::TorchLamp`, B only, `[lighting] torch`; DESIGN 3.7); the fixed lamps take the `lamps` of the set.
 
 ### Style
 
-Hard sun tones, cloud shadows, rim, haze and a grade per moment (contrast, saturation, vignette; it moves no hue).
-The shade is lit by the sky's zenith as drawn, times `[lighting] sky_light_a/b` (`render/LightingSettings.h` `SkyLightOf`).
+Hard sun tones, cloud shadows, rim, haze and a grade per set of light (contrast, saturation, vignette; it moves no hue).
+The shade is lit by the sky's zenith as drawn, times the set's `sky_light` (`render/LightingSettings.h` `SkyLightOf`).
 L cycles debug views.
 
 ### The palette
 
-The colours are chosen before the game (`tools/map/island/palette.py`, `tools/map/town/materials.py` `fit`, `lit_colour`, `light_of`), where every colour of the generator, the things and the hand-made art becomes a material of the town file.
+The colours are chosen before the game (`tools/map/island/palette.py`, `tools/map/town/materials.py` `fit`, `lit_colour`), where every colour of the generator, the things and the hand-made art becomes a material of the town file.
 A colour is taken into OKLab, where lightness, chroma and hue are apart and equal steps look equal.
 Its lightness is kept (in B a share of it), its hue is its own, and its chroma is capped (a role of `chroma_of` a little higher: the trim, DESIGN 6.2).
 What shines keeps its lightness and takes the moment's one warm accent, as the lamps' light does.
-The sun or moon and the bounce of the ground are each the colour a reference wall takes under them, divided by that wall and scaled to a luminance of its own, so the palette sets the hue and the strengths stay where `TestLook` holds them; the zenith, the horizon and the densities of the fog and the mist are given as they are.
-The shade has no colour of its own: the game lights it with the zenith.
-`TestLook` reads the light and its materials from `data/town.dlt`; `tools/map/tests/test_palette.py` holds every material of the file to the palette.
+The light is not in the palette: it is the sets of light of the config (above). The shade has no colour of its own: the game lights it with the zenith.
+`TestLook` reads the light from the config and the materials from `data/town.dlt`; `tools/map/tests/test_palette.py` holds every material of the file to the palette.
 
 ## Passes over the picture
 
@@ -192,7 +201,7 @@ Timed as `water` in the title bar.
 
 ### Glow on the water
 
-`WaterGlow` in `shaders/water.hlsli`; `GlintPath`, `GlintSpark`, `LampStreak`, `WaterLightDirection` in `shaders/reflect.hlsli`; `[lighting] glint_*`, `water_lamps_*`, `water_moon`; DESIGN 6.6.
+`WaterGlow` in `shaders/water.hlsli`; `GlintPath`, `GlintSpark`, `LampStreak`, `WaterLightDirection` in `shaders/reflect.hlsli`; the set's `glint`, `water_lamps`, `water_moon`, `[lighting] glint_spread`; DESIGN 6.6.
 The water is covered in ripples far smaller than a pixel, each a little mirror.
 `GlintPath` is how likely a ripple here is tilted to send the sun (the moon) to the eye: Beckmann's slope distribution without its normalisation, exp(-tan^2 / spread), on the half vector against the wavy normal.
 A cell flashes while its hashed number is under that likelihood (`GlintSpark`).
@@ -229,19 +238,19 @@ One pass, timed as `post`.
 
 `PSBloomPrefilter`, `PSBloomDown`, `PSBloomUp` in `shaders/post.hlsl`, `Models::DrawBloom`, `render/BloomSettings.h`, `[bloom]`; DESIGN 6.3.
 Before the grade, the float picture times the exposure is cut at a threshold of luminance with a soft quadratic start (`knee`) into half its size.
-The threshold is the moment's (`threshold_a`, `threshold_b`, chosen by the picture's alpha), because A is a bright picture and B a dark one.
+The threshold is the set's (`bloom_threshold`, chosen by the picture's alpha), because the evening is a bright picture and the night a dark one.
 The threshold is of luminance, so the peach sky of A, high in red alone, does not glow all over.
 The four taps of that first step are averaged with weights 1 / (1 + luminance) (Karis) so a lamp one texel wide does not flicker.
 Four more steps halve it (the dual filter of Kawase: the middle and four diagonal taps of the bilinear sampler).
 Then each level is brought back up as a tent of eight taps and added to the one above times `radius`.
 The half level ends as the sum of all five, divided in the grade by 1 + r + ... + r^4 so the strength does not change with the radius.
-The grade adds `strength` of it, pulled by `tint` toward the hue of the moment's light (the sun of A, the moon of B, at a luminance of 1).
+The grade adds `strength` of it, pulled by `tint` toward the hue of the moment's light (the sun or moon of the picture's set, at a luminance of 1).
 Levels in `R11G11B10_FLOAT` (no alpha, no sign: 32 bits a texel).
 Off in the plain view (L).
 
 ### Halos
 
-`HaloPS` in `shaders/atmosphere.hlsli`, `HaloScatter` in `shaders/lighting.hlsli`, `Models::DrawHalos`, `town::AddHalos`, `[lighting] halo_a`, `halo_b`, `halo_core`; DESIGN 6.3.
+`HaloPS` in `shaders/atmosphere.hlsli`, `HaloScatter` in `shaders/lighting.hlsli`, `Models::DrawHalos`, `town::AddHalos`, the set's `halo`, `[lighting] halo_core`; DESIGN 6.3.
 After the water, a sphere is drawn round each of the 36 nearest lit lamps, only its back faces, so each pixel of it is drawn once whether the eye is outside or inside.
 The pass binds the picture without its depth buffer and reads that depth at t4: the depth cannot be read while it is bound for writing, and no depth test is needed, because the shader ends the glow at the first surface itself.
 For the ray of a pixel it sums the light the air scatters from the lamp, 1 / (core^2 + r^2), from the eye to the surface.
@@ -504,7 +513,7 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 | `island/ground.py`, `mesh.py`, `geo.py` | the ground's mesh (a restricted quadtree) and its control map of kinds; meshes of the solids; shared geometry |
 | `island/solids/`, `drawn.py`, `sense.py` | solids written once for the generator and the art; the drawn faces a prop is mounted on; the audit of sense (nothing in the air, lines held, stairs) |
 | `island/checks.py`, `sight.py` | the checks of the plan; rays over the ground and the buildings |
-| `island/palette.py` | the light and the colours of each moment |
+| `island/palette.py` | the colours of each moment |
 | `island/numbers.py` | the measured sizes the design quotes (`dlmap numbers`) |
 | `plan/` | the paper plan of platforms, its checks and drawings (`python tools/map/plan`) |
 | `town/` | the island turned into the town of the game: materials fitted to the palette, places, the map plan |

@@ -142,6 +142,7 @@
     <ClInclude Include="src\render\GroundMap.h" />
     <ClInclude Include="src\render\Image.h" />
     <ClInclude Include="src\render\LayerRipple.h" />
+    <ClInclude Include="src\render\LightingSet.h" />
     <ClInclude Include="src\render\LightingSettings.h" />
     <ClInclude Include="src\render\BloomSettings.h" />
     <ClInclude Include="src\render\Grade.h" />

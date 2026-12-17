@@ -33,6 +33,7 @@ The options of the game, all optional:
 | `--adapter N` | picks the N-th GPU listed in `logs/dual.log` |
 | `--start X Y Z YAW [PITCH]` | starts with the feet at X Y Z (the game's axes, y up), turned YAW and PITCH (radians; left out, `[camera] pitch`): to look at a place, as the pictures shown for a gate are taken |
 | `--layer A\|B` | the moment of a developer view: B ripples in from A at the start (without it, A) |
+| `--light noon\|evening\|night\|clear` | draws every picture in that set of light (`[light.NAME]` of the config, `src/render/LightingSet.h`), whatever the moment: a developer view of the four lightings; with `--shot`, `--shots` (S included) and `--perf` too |
 | `--done NAME` | starts with that thing done in A |
 | `--shot FILE [N]` | writes frame N (120) to FILE and quits, without showing the window |
 | `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`; the moment S holds a switch part open) |
@@ -87,7 +88,9 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 
 ## Configuration
 
-`config/default.ini` holds the tunable values (a few debug keys and `[ripple]` are read when present), each with its unit and range in a comment beside it. It is read at start and again on F5, except `[motion]`, `[player] skin`, `[render] batch_cell` and `[text] language` (ja or en), which are read at start only.
+`config/default.ini` holds the tunable values (a few debug keys and `[ripple]` are read when present), each with its unit and range in a comment beside it.
+It is read at start and again on F5, except `[motion]`, `[player] skin`, `[render] batch_cell` and `[text] language` (ja or en), which are read at start only.
+The light of each moment is one of its four sections `[light.noon]`, `[light.evening]`, `[light.night]` and `[light.clear]` (DESIGN 6.4); F5 reloads them with the rest, so a set is tuned by eye in the running game.
 
 A missing or bad value falls back to the default in code. After tuning, copy the numbers into the matching `*Settings.h` so the code default agrees.
 

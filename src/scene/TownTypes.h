@@ -1,5 +1,5 @@
 // TownTypes.h - the plain data of the town file (scene/Town.h): the constants of the file and the types that
-// TownData holds: lights, materials, places, streets, the things and their boxes, shots,
+// TownData holds: materials, places, streets, the things and their boxes, shots,
 // lamps, the plan, polygons and art meshes. No functions but the plan's own cell lookups.
 #pragma once
 
@@ -12,7 +12,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 21;
+inline constexpr std::uint32_t kVersion = 22;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The first voice: the mark whose line is heard at the start, wherever the body is, and written in the notebook, if the
@@ -33,18 +33,6 @@ enum class Kind : std::uint8_t
     Overlay = 2,
     Water = 3,
     Collider = 4, ///< solid, never drawn (version 12)
-};
-
-struct Light
-{
-    float toLight[3];
-    float color[3];
-    float skyTop[3];
-    float horizon[3];
-    float bounce[3];     ///< the light the ground throws back up (version 15; the shade has no colour in the file since version 16:
-                         ///< the game lights it with the sky's zenith, render/LightingSettings.h SkyLightOf)
-    float fog = 0.0f;
-    float mist = 0.0f;   ///< the density of the mist low over the sea (version 15)
 };
 
 struct Material

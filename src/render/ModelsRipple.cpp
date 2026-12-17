@@ -147,8 +147,8 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     ripple.ringWidth = m_rippleWidth;
     ripple.aspect = aspect;
     ripple.distortion = m_rippleDistortion;
-    const XMFLOAT3 glow = ThemeOf(m_ripple.Inner()).lightColor;
-    ripple.glowColor = XMFLOAT3(glow.x * kRippleGlow, glow.y * kRippleGlow, glow.z * kRippleGlow);
+    const float* glow = LightingOf(m_ripple.Inner()).sunColour;
+    ripple.glowColor = XMFLOAT3(glow[0] * kRippleGlow, glow[1] * kRippleGlow, glow[2] * kRippleGlow);
     // what pass 3 reads of a picture past the circle's edge: its soft edge (ripple.hlsl, a fifth of the ring), the bend
     // at the ring (at most `distortion`, in screen heights) and two texels of the linear sampler
     ripple.mask[1] = m_rippleWidth * 0.2f + m_rippleDistortion + 2.0f / viewport.Height;
@@ -173,9 +173,9 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     for (std::size_t i = 0; i < 2; ++i)
     {
         const LayerTarget& target = m_targets[i];
-        const XMFLOAT3 clearColor = ThemeOf(layers[i]).clear;
+        const float* horizon = LightingOf(layers[i]).horizon;
         // linear, before the grade; alpha the moment whose grade it takes (post.hlsl)
-        const float clear[4] = {clearColor.x, clearColor.y, clearColor.z, layers[i] == 0 ? 0.0f : 1.0f};
+        const float clear[4] = {horizon[0], horizon[1], horizon[2], layers[i] == 0 ? 0.0f : 1.0f};
         context->ClearRenderTargetView(target.renderView.Get(), clear);
         context->ClearDepthStencilView(target.depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f, 0);
         context->RSSetViewports(1, &viewport);

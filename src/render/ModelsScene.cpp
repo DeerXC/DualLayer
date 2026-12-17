@@ -144,9 +144,9 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
 
     // ---- the shadow box of the sun or the moon: round a point a little ahead of the camera, on the texel grid of the
     // map
-    const Theme sunTheme = ThemeOf(layer);
+    const LightingSet& light = LightingOf(layer);
     XMFLOAT3 toLight{};
-    XMStoreFloat3(&toLight, XMVector3Normalize(XMLoadFloat3(&sunTheme.toLight)));
+    XMStoreFloat3(&toLight, XMVector3Normalize(XMVectorSet(light.toLight[0], light.toLight[1], light.toLight[2], 0.0f)));
     picture.wantShadow = m_lighting.shadows && m_shadowDsv && m_shadowSrv && toLight.y > 0.05f;
     if (picture.wantShadow)
     {
@@ -164,43 +164,40 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
     return picture;
 }
 
-// The frame constants of the moment of a picture.
+// The frame constants of a picture, from its set of light (render/LightingSet.h) and [lighting].
 Models::FrameConstants Models::MakeFrame(const Picture& picture) const
 {
     const int layer = picture.layer;
+    const LightingSet& light = LightingOf(layer);
     const XMFLOAT3& right = picture.right;
     const XMFLOAT3& up = picture.up;
     const XMFLOAT3& forward = picture.forward;
     const bool wantShadow = picture.wantShadow;
     const ShadowFit& fit = picture.fit;
-    const Theme theme = ThemeOf(layer);
-    const float sunScale = layer == 0 ? m_lighting.sunA : m_lighting.sunB;
     FrameConstants frame{};
     XMStoreFloat4x4(&frame.viewProjection, picture.view * picture.projection);
     frame.eye = picture.eye;
     frame.time = m_time;
-    XMStoreFloat3(&frame.toLight, XMVector3Normalize(XMLoadFloat3(&theme.toLight)));
+    XMStoreFloat3(&frame.toLight,
+                  XMVector3Normalize(XMVectorSet(light.toLight[0], light.toLight[1], light.toLight[2], 0.0f)));
     frame.ambient = 1.0f;
     frame.lightColor =
-        XMFLOAT3(theme.lightColor.x * sunScale, theme.lightColor.y * sunScale, theme.lightColor.z * sunScale);
-    frame.skyBand = XMFLOAT4(layer == 0 ? m_lighting.skyBandA : m_lighting.skyBandB,
-                             layer == 0 ? m_lighting.skyCloudLightA : m_lighting.skyCloudLightB, m_lighting.mistDepth,
-                             layer == 0 ? m_lighting.mistLightA : m_lighting.mistLightB);
-    frame.fogColor = theme.clear; // the fog is the colour of the sky behind it: what is far melts into the background
-    frame.fogDensity = theme.fogDensity;
-    frame.tint = theme.tint;
-    frame.weathering = theme.weathering;
+        XMFLOAT3(light.sunColour[0] * light.sun, light.sunColour[1] * light.sun, light.sunColour[2] * light.sun);
+    frame.skyBand = XMFLOAT4(light.skyBand, light.skyCloudLight, m_lighting.mistDepth, light.mistLight);
+    // the fog is the colour of the sky behind it: what is far melts into the background
+    frame.fogColor = XMFLOAT3(light.horizon[0], light.horizon[1], light.horizon[2]);
+    frame.fogDensity = light.fog;
+    frame.tint = XMFLOAT3(1.0f, 1.0f, 1.0f); // the town has its own colours: no stone tint
+    frame.weathering = 0.0f;
     // the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.3, 6.10)
-    const float zenith[3] = {theme.zenith.x, theme.zenith.y, theme.zenith.z};
-    const float bounce[3] = {theme.groundFill.x, theme.groundFill.y, theme.groundFill.z};
-    const SkyLightColours sky =
-        SkyLightOf(zenith, bounce, layer == 0 ? m_lighting.skyLightA : m_lighting.skyLightB);
+    const SkyLightColours sky = SkyLightOf(light.skyTop, light.bounce, light.skyLight);
     frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
     frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
-    frame.skyRight = XMFLOAT4(right.x, right.y, right.z, theme.mistDensity);
-    frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, theme.mistBase + m_lighting.mistFrom);
-    frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, layer == 0 ? 1.0f : 0.42f);
-    frame.skyZenith = XMFLOAT4(theme.zenith.x, theme.zenith.y, theme.zenith.z, 0.0f);
+    frame.skyRight = XMFLOAT4(right.x, right.y, right.z, light.mist);
+    // the low mist lies over the sea ([lighting] mist_from)
+    frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, m_seaLevel + m_lighting.mistFrom);
+    frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, light.sunHalo);
+    frame.skyZenith = XMFLOAT4(light.skyTop[0], light.skyTop[1], light.skyTop[2], 0.0f);
     // the shadow: only in the moment drawn on its own
     const float texel = 1.0f / static_cast<float>(m_shadowSize > 0 ? m_shadowSize : 1);
     if (wantShadow)
@@ -216,8 +213,8 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.shadow = XMFLOAT4(texel, depthBias, normalOffset, picture.shadowOn ? m_lighting.shadowStrength : 0.0f);
     frame.grade =
         XMFLOAT4(m_lighting.exposure, m_lighting.knee, static_cast<float>(m_debugView), m_lighting.sunScatter);
-    // the style of the light of this theme (render/LightingSettings.h); the debug view "plain" leaves it out
-    const StyleConstants style = MakeStyle(m_lighting, layer, m_debugView == kDebugViewPlain);
+    // the style of the light of this set (render/LightingSettings.h); the debug view "plain" leaves it out
+    const StyleConstants style = MakeStyle(m_lighting, light, m_debugView == kDebugViewPlain);
     std::memcpy(&frame.grade2, style.grade2, sizeof(style.grade2));
     std::memcpy(&frame.styleLight, style.light, sizeof(style.light));
     std::memcpy(&frame.styleFar, style.hazeTint, sizeof(style.hazeTint));
@@ -228,26 +225,23 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // the contact shadow under the traveller's feet (6.7): its radius is 0 when no figure is drawn, so the shader skips it
     frame.contact = XMFLOAT4(m_contact.x, m_contact.y, m_contact.z, m_contact.w > 0.0f ? m_lighting.contactRadius : 0.0f);
     std::memcpy(&frame.contactShape, style.contact, sizeof(style.contact));
-    // the rain of B (6.11): the stone is wet, the sky overcast and the fog thicker; A and the plain view are as they
-    // were
-    const RainWet wet = MakeWet(m_rain, layer, m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f));
+    // the rain of the set (6.11): the stone is wet, the sky overcast and the fog thicker; a dry set and the plain view
+    // are as they were
+    const RainWet wet = MakeWet(m_rain, light.rain, m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f));
     frame.styleMore.z = wet.wet;
     frame.styleMore.w = wet.overcast;
     frame.fogDensity *= wet.fogScale;
-    // the sky of the look (6.3): stars only in the night of B, painted clouds in both
-    frame.stars = layer == 1 ? m_lighting.starsB : 0.0f;
-    frame.skyClouds = layer == 0 ? m_lighting.skyCloudsA : m_lighting.skyCloudsB;
-    // the sea (6.6): the long swell of A, the calm of B
+    // the sky of the look (6.3): the stars and the painted clouds of the set
+    frame.stars = light.stars;
+    frame.skyClouds = light.skyClouds;
     // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
     // a bare glitter of the light where it really is, without the streaks and without the lowered moon
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
-    // the sea (6.6): the long swell of A, the calm of B; and the lamps in the wet stone of B (6.10 step 4)
-    frame.sea = XMFLOAT4(layer == 0 ? m_lighting.seaA : m_lighting.seaB,
-                         plainWater || layer == 0 ? 0.0f : m_lighting.wetLamps, 0.0f, 0.0f);
-    frame.water = XMFLOAT4(layer == 0 ? m_lighting.glintA : m_lighting.glintB,
-                           plainWater ? 0.0f : (layer == 0 ? m_lighting.waterLampsA : m_lighting.waterLampsB),
-                           plainWater || layer == 0 ? 0.0f : m_lighting.waterMoon, m_lighting.glintSpread);
-    // the grade of this moment in the last pass
+    // the sea (6.6) and the lamps in wet stone (6.10 step 4)
+    frame.sea = XMFLOAT4(light.sea, plainWater ? 0.0f : light.wetLamps, 0.0f, 0.0f);
+    frame.water = XMFLOAT4(light.glint, plainWater ? 0.0f : light.waterLamps, plainWater ? 0.0f : light.waterMoon,
+                           m_lighting.glintSpread);
+    // the grade of this picture in the last pass (its alpha: render/Grade.h), and the colours of its layer
     frame.gradeMoment = XMFLOAT4(layer == 0 ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f);
     return frame;
 }
@@ -324,7 +318,7 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     {
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
         SelectLamps(m_fixedLamps, m_movingLamps, picture.layer, eyeAt,
-                    picture.layer == 0 ? m_lighting.lampsA : m_lighting.lampsB, m_lighting.torch, m_time, lamps);
+                    LightingOf(picture.layer).lamps, m_lighting.torch, m_time, lamps);
     }
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);

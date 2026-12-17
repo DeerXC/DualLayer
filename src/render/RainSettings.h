@@ -1,14 +1,15 @@
-// RainSettings.h - every number of the rain of B (docs/DESIGN.md 6.11): what
+// RainSettings.h - every number of the rain of the storm night (DESIGN 6.11): what
 // the config file [rain] says, the registers of the two passes that draw it
 // (shaders/rain_drops.hlsl: the drops in the world; shaders/rain.hlsl: the
 // rings on the ground) and the numbers of the wet look that the model shader
-// reads (shaders/models.hlsl). Why:       B has a fine steady rain and A has
-// none (6.11); these are the knobs of it. F5 reloads them. Rules:     a value
+// reads (shaders/models.hlsl). Why:       the storm night has a fine steady
+// rain (6.11); these are the knobs of it. F5 reloads them. Rules:     a value
 // that makes no sense is pulled into a range that works (Sanitize); a missing
 // key keeps the default.
-//            The rain is for B only and never in the plain view (the key L ends
-//            its round with "plain"): MakeRainDrops, MakeRainRings and MakeWet
-//            give nothing then.
+//            How much of it falls is the `rain` of the set of light drawn
+//            (render/LightingSet.h: the storm night 1, the others 0); never in
+//            the plain view (the key L ends its round with "plain"):
+//            MakeRainDrops, MakeRainRings and MakeWet give nothing then.
 // UNITS:     metres; seconds; pixels at the height of the picture.
 // Plain data, no Windows, no Direct3D: tested without a window
 // (tests/test_style.cpp, TestRain).
@@ -41,8 +42,8 @@ struct RainSettings
                              ///< the rings on the ground are drawn
     float wet = 1.0f;        ///< 0 .. 1: the wet look of stone (darker, a sheen, the sky
                              ///< reflected)
-    float overcast = 0.1f;   ///< 0 .. 1: the sky under cloud, and the moon as a soft glow (the sky of B has cleared)
-    float fog = 0.08f;       ///< 0 .. 1: how much thicker the fog of B is in rain
+    float overcast = 0.1f;   ///< 0 .. 1: the sky under cloud, and the moon as a soft glow (the sky of the storm night has cleared)
+    float fog = 0.08f;       ///< 0 .. 1: how much thicker the fog is in rain
 
     // light, distance and height (6.11)
     float glowReach =
@@ -236,15 +237,22 @@ inline int RainDropInstances(const RainDropConstants& c)
     return static_cast<int>(c.counts[0] + c.counts[1] + c.counts[2] + c.counts[3]);
 }
 
-/// The registers of the drops pass for the picture of moment `layer` (0 = A, 1
-/// = B). A gives nothing (no drops), and so does the plain view: the pass is
+/// How much rain falls in a picture: [rain] amount times the `rain` of its set of light (0 .. 1); none in the plain view.
+inline float RainAmount(const RainSettings& s, float rain, bool plain)
+{
+    return plain ? 0.0f : s.amount * RainClamp(rain, 0.0f, 1.0f, 0.0f);
+}
+
+/// The registers of the drops pass for a picture whose set of light has `rain`
+/// (0 .. 1, LightingSet::rain). A dry set gives nothing (no drops), and so does
+/// the plain view: the pass is
 /// not drawn then. Near drops are few, short and thick, far drops many, long
 /// and thin and faint: the boxes round the camera are 10, 30 and 80 m wide.
-inline RainDropConstants MakeRainDrops(const RainSettings& in, int layer, bool plain, const RainView& v)
+inline RainDropConstants MakeRainDrops(const RainSettings& in, float rain, bool plain, const RainView& v)
 {
     const RainSettings s = Sanitize(in);
-    const bool on = layer == 1 && !plain && s.amount > 0.0f;
-    const float amount = on ? s.amount : 0.0f;
+    const float amount = RainAmount(s, rain, plain);
+    const bool on = amount > 0.0f;
     const bool sea = v.seaLevel > -1.0e5f;
     RainDropConstants c{};
     c.view[0] = v.widthPixels;
@@ -313,12 +321,12 @@ struct RainRingConstants
 };
 static_assert(sizeof(RainRingConstants) == 160, "cbuffer RainRings of shaders/rain.hlsl is 10 registers of 16 bytes");
 
-/// The registers of the rings pass: for B only, and not in the plain view.
+/// The registers of the rings pass: for a set with rain only, and not in the plain view.
 /// `rings` 0 or `amount` 0 means the pass is not drawn.
-inline RainRingConstants MakeRainRings(const RainSettings& in, int layer, bool plain, const RainView& v)
+inline RainRingConstants MakeRainRings(const RainSettings& in, float rain, bool plain, const RainView& v)
 {
     const RainSettings s = Sanitize(in);
-    const float amount = (layer == 1 && !plain) ? s.amount : 0.0f;
+    const float amount = RainAmount(s, rain, plain);
     RainRingConstants c{};
     c.view[0] = v.tanAcross;
     c.view[1] = v.tanUp;
@@ -362,16 +370,17 @@ struct RainWet
     float fogScale = 1.0f; ///< the fog of the moment is multiplied by this (1 or more)
 };
 
-/// A gives nothing and neither does the plain view.
-inline RainWet MakeWet(const RainSettings& in, int layer, bool plain)
+/// A dry set gives nothing and neither does the plain view.
+inline RainWet MakeWet(const RainSettings& in, float rain, bool plain)
 {
     const RainSettings s = Sanitize(in);
+    const float amount = RainAmount(s, rain, plain);
     RainWet w;
-    if (layer == 1 && !plain)
+    if (amount > 0.0f)
     {
-        w.wet = s.wet * s.amount;
-        w.overcast = s.overcast * s.amount;
-        w.fogScale = 1.0f + s.fog * s.amount;
+        w.wet = s.wet * amount;
+        w.overcast = s.overcast * amount;
+        w.fogScale = 1.0f + s.fog * amount;
     }
     return w;
 }

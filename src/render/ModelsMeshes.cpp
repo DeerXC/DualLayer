@@ -67,9 +67,10 @@ bool Models::CreateGpuMesh(Shape shape, const MeshData& data)
     return true;
 }
 
-Models::Theme Models::ThemeOf(int layer) const
+const LightingSet& Models::LightingOf(int layer) const
 {
-    return m_themes[static_cast<std::size_t>(layer == 0 ? 0 : 1)];
+    const int index = m_forcedLighting >= 0 ? m_forcedLighting : LightingOfLayer(layer);
+    return m_sets[static_cast<std::size_t>(index)];
 }
 
 // The baked town straight onto the GPU: sorted into squares, uploaded, and let go. Only its squares are kept (the

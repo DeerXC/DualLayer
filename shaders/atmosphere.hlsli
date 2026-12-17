@@ -59,7 +59,7 @@ float3 LightShafts(float3 dir, float metres, float2 pixel)
 }
 
 // The bands of the sky by the sine of the height of a ray: the horizon colour (fogColor) at the horizon, the zenith colour from the height
-// skyBand.x up ([lighting] sky_band_a, sky_band_b: low for a sky that is mostly its zenith, the dense navy of B), and below the horizon
+// skyBand.x up (the sky_band of the set of light: low for a sky that is mostly its zenith, the dense navy of B), and below the horizon
 // the haze a little darker.
 float3 SkyGradient(float altitude)
 {
@@ -88,7 +88,7 @@ float3 SkyContent(float3 ray, float pixel)
     // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: a thin
     // high layer, then the banks over the horizon, the far one pale in the haze and the near one taller over it
     const float3 shade = lerp(skyZenith.rgb, fogColor, 0.35) * 0.85;
-    // how much of the sun or the moon the high clouds take (skyBand.y, [lighting] sky_cloud_light_a, _b): in B little, so that over the town
+    // how much of the sun or the moon the high clouds take (skyBand.y, the sky_cloud_light of the set): in B little, so that over the town
     // they stay dark streaks of the navy and the sky is not paler than the key frame (6.10); the banks low over the sea keep their silver
     const float3 sunlit = lightColor * (0.95 * skyBand.y) + fogColor * 0.15;
     const float cover = SkyCloudCover(ray, time) * 0.55;

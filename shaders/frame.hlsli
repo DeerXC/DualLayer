@@ -37,9 +37,9 @@ cbuffer Frame : register(b0)
     float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: sun scatter
     float4 gradeParams2;    // x: sun in bands (0 .. 1), y: rim strength, z: saturation, w: vignette
     float4 skyBand;         // x: the sine of the height at which the sky has turned from its horizon colour to its zenith
-                            // ([lighting] sky_band_a, sky_band_b), y: how much of the sun or the moon the high clouds take
-                            // (sky_cloud_light_a, _b), z: the metres over which the low mist thins
-                            // ([lighting] mist_depth), w: the part of the sun or the moon the mist scatters (mist_light_a, _b)
+                            // (the set of light: sky_band), y: how much of the sun or the moon the high clouds take
+                            // (sky_cloud_light), z: the metres over which the low mist thins
+                            // ([lighting] mist_depth), w: the part of the sun or the moon the mist scatters (the set's mist_light)
     float4 styleLight;      // x: the shadow of the clouds, y: unused, z: strength of the light shafts, w: their samples
     float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
@@ -52,7 +52,7 @@ cbuffer Frame : register(b0)
     float4 contactShape;    // x: its strength, y: its soft edge, z: its stretch away from the sun, w: the height it fades over ([lighting] character_contact_*)
     float4 gradeMoment;     // x: the moment whose grade the last pass gives what is drawn now (0 A, 1 B), written to alpha (shaders/post.hlsl); yzw: unused
     float4 waterGlow;       // x: the glints of the sun or the moon on the water, y: the streaks of the lamps on it, z: the height of the moon for the
-                            // water, a sine (0: the sky's own), w: the spread of the glitter, a slope variance ([lighting] glint_a .., water.hlsli WaterPS)
+                            // water, a sine (0: the sky's own), w: the spread of the glitter, a slope variance (the set of light: glint .., water.hlsli WaterPS)
 };
 
 cbuffer Lamps : register(b2)
