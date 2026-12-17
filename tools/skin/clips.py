@@ -47,6 +47,13 @@ The heel: Mixamo's catwalk idle and walk are made for a figure in high heels. It
     VRM figure, whose loafers are flat, on tiptoe: the ankle 3 cm high and the toes in the ground. POSE_FIX turns both
     feet of those clips back by the measured difference round "across", so the planted foot is as level as at rest.
 
+The arms: the catwalk idle and walk hold the hands at the sides of the legs, and on the VRM figure, whose thighs are
+    fuller than Mixamo's, the hands and forearms sink 5 to 8 cm into the thighs (the capsules the skirt's cloth meets,
+    render/Cloth.cpp: thigh 7.8 cm, forearm 3.4, hand 2.9). The cloth is then pushed both ways at once and folds into
+    spikes. POSE_FIX turns each upper arm out round "ahead" (the left arm by a negative angle) until the closest frame
+    keeps 1 to 3 cm between hand and thigh; the run's forearms likewise. The run's hands still pass the front of the
+    thighs for a few frames of each stride, too short to fold the cloth.
+
 The ground: a clip lifts the hips by its own measure, so its feet need not end on the floor of the VRM figure (the
     heel above: the ankle 3 cm up; the run: the toes 1.4 cm into the ground). For the clips on the ground (GROUNDED),
     every frame's hips rise gets the same shift, the one that puts the lowest foot of the whole clip (ankle or toes,
@@ -101,7 +108,13 @@ POSE_FIX = (("idle", "leftUpperLeg", "ahead", 2.0),      # the left leg in: the 
             ("idle", "leftFoot", "across", -32.6),       # the heel down: the catwalk clips stand on high heels, the
             ("idle", "rightFoot", "across", -32.6),      # foot 32.6 degrees steeper than at rest (header, The heel)
             ("walk", "leftFoot", "across", -31.4),       # the walk's planted foot 31.4 degrees steeper
-            ("walk", "rightFoot", "across", -31.4))
+            ("walk", "rightFoot", "across", -31.4),
+            ("idle", "leftUpperArm", "ahead", -10.0),    # the arms out from the thighs (header, The arms): the
+            ("idle", "rightUpperArm", "ahead", 12.0),    # hands 1 to 3 cm clear of them, 5 to 8 cm inside before
+            ("walk", "leftUpperArm", "ahead", -12.0),
+            ("walk", "rightUpperArm", "ahead", 13.0),
+            ("run", "leftUpperArm", "ahead", -8.0),
+            ("run", "rightUpperArm", "ahead", 8.0))
 GROUNDED = ("idle", "walk", "run", "sprint")   # the clips whose lowest foot is set on the ground (header, The ground)
 AXES = {"across": (1.0, 0.0, 0.0), "up": (0.0, 1.0, 0.0), "ahead": (0.0, 0.0, 1.0)}   # model space: right, up, front
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
