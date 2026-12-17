@@ -1,6 +1,6 @@
-"""The harbour office (DESIGN 8.1, T2; island/parts/q1.py office), the one civic building of the quay: a warm ochre block of two floors under a roof whose
+"""The harbour office (DESIGN 8.8; island/parts/q1.py office), the one civic building of the quay: a warm ochre block of two floors under a roof whose
 ridge runs along the quay, its door on the quay and, 4.0 m up, the loading door of the upper room on a stone landing under a tiled hood. The landing's edge
-is the island's grip (DESIGN 3.7): pale worn stone with two iron rings under it. In A the fair is on: the door stands open, the upper door is barred with
+is drawn as the mark of a grip (DESIGN 3.7): pale worn stone with two iron rings under it. In A the fair is on: the door stands open, the upper door is barred with
 planks, the shutters are folded back, and a stone stair hangs on the front up to the landing, its foot shut by an iron gate and screen. In B the office
 has been shut for twelve years: the stair has fallen (stubs of its upper treads in the wall, the scar of the rest, slabs on the quay), the storm's line is
 on its walls inside and out, the door and a beam lie across its doorway, the upper door is open with one leaf swung back, the shutters are closed or gone.

@@ -3,7 +3,7 @@
 //            reader with the rules of Parse): the lights of both moments, the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            kind and their material), the things that change (to push, to take, to give, to read), the lamps, the
-//            plan for the map, and the slots and big things (version 9: what is carried and put down, scene/Carry.h). Version 10: a box of a thing may carry the parts of its look; 11: a big thing too; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks. A change of the town is made in the map
+//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // Moments:   the island is one: a polygon and an art mesh still carry a moment mask in the file (read and held to 1 .. 3),
 //            and every one of them is baked and made solid; layer 1 (B) is the same island under B's light.
@@ -35,7 +35,6 @@
 
 #include "render/GroundMap.h"
 #include "render/StaticBatch.h"
-#include "scene/Ledger.h"
 #include "scene/Moments.h"
 #include "scene/SceneData.h"
 #include "scene/TownTypes.h"
@@ -66,8 +65,6 @@ class TownData
     std::vector<ThingDef> things;      ///< the things that change (scene/Things.h)
     std::vector<Lamp> lamps;           ///< the lamps of the streets and the lights of the harbour
     Plan plan;                         ///< the plan of the island, for the map
-    std::vector<SlotDef> slots;        ///< where big things can be put down (scene/Carry.h)
-    std::vector<BigDef> bigs;          ///< the big things, each on its home slot at the start
     std::vector<ArtMesh> art;          ///< the meshes of the hand-made town (version 13)
     std::vector<Grip> grips;           ///< the marked ledges that a jump catches (version 14)
     std::vector<Shot> shots;           ///< the framed shots (version 17)
@@ -105,16 +102,9 @@ class TownData
     /// Reads the bytes of a file (Load, and the tests).
     bool Parse(const unsigned char* data, std::size_t size, std::string& error);
 
-    /// The slots and the big things (version 9): every slot a name, a place, a turn, its sites and whether it spans a
-    /// gap; every big thing a
-    /// name, what it is made of (by its name in the ledger), a material, a half size and a home slot that exists, no
-    /// two big things on one slot.
-    /// The parts of a look (version 10, after a box of a thing; version 11, after a big thing too): a count, then each part.
+    /// The parts of a look (version 10, after a box of a thing): a count, then each part.
     template <class Reader>
     static bool ReadParts(Reader& r, std::vector<ThingPart>& parts);
-
-    template <class Reader>
-    bool ParseSlots(Reader& r);
 
     /// The art meshes (version 13): every one with a moment mask of 1 .. 3, known flags, a material that exists, 3 to 2^20 vertices
     /// that are numbers and lie in the occlusion map, and whole triangles whose indices are under its vertex count.
@@ -135,9 +125,6 @@ class TownData
     /// and every texel a kind; or none (no kinds, no texels, the numbers read and left).
     template <class Reader>
     bool ParseGround(Reader& r);
-
-    /// The stuff whose ledger name is `name`; false when there is none.
-    static bool StuffOf(const std::string& name, ledger::Stuff& out);
 
     /// The name of the place of the plan nearest to (x, z) on the ground plane, or "" when there is none.
     const char* NearestPlace(float x, float z) const

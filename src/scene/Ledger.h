@@ -174,7 +174,7 @@ inline Table MakeTable()
         {Stuff::VineSeed, kSoil | kSun, kBad, Becomes::Tangle},
         {Stuff::VineSeed, 0, 0, Becomes::Nothing},
         // Rot and keeping: what is made of plant is gone in the open and stays under a roof, unless the storm's sea
-        // came in under that roof (P3: the floor of the hut below the tide line, the shelf above it); tar keeps timber
+        // came in under that roof; tar keeps timber
         {Stuff::TarredTimber, 0, 0, Becomes::Stands},
         {Stuff::RawTimber, kRoof, kSea, Becomes::Stands},
         {Stuff::RawTimber, 0, 0, Becomes::Gone},

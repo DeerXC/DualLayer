@@ -90,7 +90,6 @@ $tests = @(
     @{ Name = "town_player"; Sources = @("tests\test_town_player.cpp");                                                        Flags = @("/O2") },
     @{ Name = "overlay";   Sources = @("tests\test_overlay.cpp");                                                             Flags = @() },
     @{ Name = "town";      Sources = @("tests\test_town.cpp");                                                               Flags = @("/O2") },
-    @{ Name = "carry";     Sources = @("tests\test_carry.cpp");                                                              Flags = @("/O2") },
     @{ Name = "things";    Sources = @("tests\test_things.cpp");                                                             Flags = @("/O2") },
     @{ Name = "slice";     Sources = @("tests\test_slice.cpp");                                                              Flags = @("/O2") },
     @{ Name = "walk";      Sources = @("tests\test_walk.cpp");                                                               Flags = @("/O2") },

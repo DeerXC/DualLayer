@@ -6,8 +6,8 @@
 //           the markers left on the map, and the state of the camera and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc gives it back, a second Esc quits),
-//           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space jumps (one height, and no climb), E opens a thing of the past
-//           or carries a big thing, L looks at the light in parts (everything, no shadows, no lamps, only the shadow
+//           the arrow keys turn as well, Ctrl turns walking on and off (else a jog), Shift sprints, Space jumps (one height, and no climb), E opens a thing of the past,
+//           L looks at the light in parts (everything, no shadows, no lamps, only the shadow
 //           of the sun, only the lamps, plain: docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last place the body stood
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
 //           level of detail, Q / E down / up (flying). F9 (only with [debug] device_reset_key = 1) throws the GPU
@@ -39,7 +39,6 @@
 #include "render/OverlayBatch.h"
 #include "scene/Camera.h"
 #include "scene/FramedShot.h"
-#include "scene/Carry.h"
 #include "scene/EyeFollow.h"
 #include "scene/MapMarkers.h"
 #include "scene/Moments.h"
@@ -166,10 +165,9 @@ class TownSession
 
     // ---- the world
     town::TriMesh m_island;  ///< the solid of the town, the same in both moments
-    town::Moments m_moments; ///< both moments: the island, with the things and the big things as they are now
+    town::Moments m_moments; ///< both moments: the island, with the things as they are now
     Player m_player;
     town::Things m_things;   ///< the things that change: opened in A, the trace in B (scene/Things.h)
-    town::Carry m_carry;     ///< the big things: carried in A, put on slots, aged by the ledger in B (scene/Carry.h)
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
     town::Traces m_traces;
     town::MapMarkers m_markers;

@@ -252,7 +252,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
             ok = plan.sheet[k] < kPlanClassCount;
         }
     }
-    ok = ok && ParseSlots(r) && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r);
+    ok = ok && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r);
     for (const ThingDef& t : things)
     {
         bool found = t.after.empty();
@@ -260,12 +260,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         {
             found = found || u.name == t.after;
         }
-        for (const BigDef& b : bigs)
-        {
-            found = found || b.name == t.after;
-        }
-        ok = ok && found; // what a thing comes after is a thing or a big thing of the town (read last: the big things
-                          // are at the end of the file)
+        ok = ok && found; // what a thing comes after is a thing of the town
     }
     if (!ok)
     {
@@ -295,42 +290,6 @@ bool TownData::ReadParts(R& r, std::vector<ThingPart>& parts)
              p.size.x > 0.0f && p.size.y > 0.0f && p.size.z > 0.0f && std::isfinite(p.at.x) && std::isfinite(p.at.y) &&
              std::isfinite(p.at.z) && std::isfinite(p.yaw) && std::isfinite(p.tilt) && std::isfinite(p.glow);
         parts.push_back(p);
-    }
-    return ok;
-}
-
-template <class R>
-bool TownData::ParseSlots(R& r)
-{
-    std::uint32_t n = 0;
-    bool ok = r.U32(n) && n < 256u;
-    for (std::uint32_t i = 0; ok && i < n; ++i)
-    {
-        SlotDef s;
-        std::uint8_t spans = 0;
-        ok = r.Name(s.name) && r.F32(s.at.x) && r.F32(s.at.y) && r.F32(s.at.z) && r.F32(s.yaw) && r.U8(s.sites) &&
-             r.U8(spans) && (s.sites & ~ledger::kAllSites) == 0 && spans <= 1 && std::isfinite(s.at.x) &&
-             std::isfinite(s.at.y) && std::isfinite(s.at.z);
-        s.spans = spans != 0;
-        slots.push_back(s);
-    }
-    ok = ok && r.U32(n) && n < 64u;
-    std::vector<bool> used(slots.size(), false);
-    for (std::uint32_t i = 0; ok && i < n; ++i)
-    {
-        BigDef b;
-        std::string stuff;
-        std::uint16_t home = 0;
-        ok = r.Name(b.name) && r.Name(stuff) && r.U16(b.material) && r.F32(b.half.x) && r.F32(b.half.y) &&
-             r.F32(b.half.z) && r.U16(home) && b.material < materials.size() && b.half.x > 0.0f &&
-             b.half.y > 0.0f && b.half.z > 0.0f && home < slots.size() && !used[home] && ReadParts(r, b.parts);
-        ok = ok && StuffOf(stuff, b.stuff);
-        if (ok)
-        {
-            used[home] = true;
-            b.home = home;
-        }
-        bigs.push_back(b);
     }
     return ok;
 }
@@ -457,19 +416,6 @@ bool TownData::ParseGround(R& r)
         ok = ground.texels[i] < kGroundKinds; // (the brush, the second byte, may be any number of centimetres)
     }
     return ok;
-}
-
-inline bool TownData::StuffOf(const std::string& name, ledger::Stuff& out)
-{
-    for (int k = 0; k < ledger::kStuffCount; ++k)
-    {
-        if (name == ledger::Name(static_cast<ledger::Stuff>(k)))
-        {
-            out = static_cast<ledger::Stuff>(k);
-            return true;
-        }
-    }
-    return false;
 }
 
 } // namespace dl::town

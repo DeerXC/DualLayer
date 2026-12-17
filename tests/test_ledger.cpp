@@ -172,8 +172,8 @@ void TestRot()
     CHECK(m.wrong == 0);
     CHECK(Of(Stuff::RawTimber, 0).becomes == Becomes::Gone && Of(Stuff::RawTimber, kRoof).becomes == Becomes::Stands);
     CHECK(Of(Stuff::TarredTimber, 0).becomes == Becomes::Stands); // the black piles of the quay
-    // a roof over a place that the sea covered does not keep the plant stuff (P3: the floor of the hut, below the
-    // tide line) and the sea takes nothing that would not rot anyway
+    // a roof over a place that the sea covered does not keep the plant stuff, and the sea takes nothing that would not
+    // rot anyway
     CHECK(Of(Stuff::Basket, kRoof | kSea).becomes == Becomes::Gone && Of(Stuff::Paper, kRoof | kSea).becomes == Becomes::Gone);
     CHECK(Of(Stuff::Paper, kRoof).becomes == Becomes::Stands);
     CHECK(Of(Stuff::RawTimber, kSea).becomes == Becomes::Gone);

@@ -14,7 +14,7 @@ import numpy as np
 import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
-from island.parts import beds, church, edges, lighthouse, looks, prepare, q1, q2, q4, scenes
+from island.parts import beds, church, edges, lighthouse, looks, q1, q2, q4, scenes
 
 from . import art, png
 from .materials import Materials, accent, fit, hex_colour, light_of
@@ -73,19 +73,6 @@ def things_of(t, blds, mats):
     return out
 
 
-SITES = {"soil": dlt.SOIL, "sun": dlt.SUN, "roof": dlt.ROOF, "wall": dlt.WALL, "sea": dlt.SEA}
-
-
-def slots_of(mats):
-    """The slots and the big things of preparing the future (island/parts/prepare.py) in the game's coordinates: (x, up, z), and a half of (length, thickness, width)."""
-    slots, bigs = prepare.slots_and_bigs()
-    out_slots = [(n, (at[0], at[2], at[1]), yaw, sum(SITES[s] for s in sites), spans) for n, at, yaw, sites, spans in slots]
-    out_bigs = [(n, stuff, mats.thing(colour), half, home, looks.in_game(looks.BIG_LOOKS.get(n, ''), (half[0], half[2], half[1]))) for n, stuff, colour, half, home in bigs]   # a half of the game (x, up, z) is (u, w, v) of the plan
-    for colour in prepare.TREE_COLOURS:                                # a seed that grows is drawn in these (Carry.h finds them by name)
-        mats.thing(colour)
-    return out_slots, out_bigs
-
-
 def first_frame():
     """(yaw, pitch) of the first frame: between the bearing of the wreck and that of the lighthouse, looking a little up (docs/DESIGN.md 10.6)."""
     sx, sy, _sz = spec.FIRST_FRAME
@@ -142,13 +129,11 @@ def make_town(record=None):
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)
-    out.slots, out.bigs = slots_of(mats)
     sx, sy, _sz = spec.FIRST_FRAME
     out.spawn = (sx, spec.QUAY_Z + 0.05, sy)
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, rock)
     art_of(out, mats)
-    out.grips = [((float(a[0]), float(z), float(a[1])), (float(b[0]), float(b[1])), dlt.BOTH) for a, b, z, m in q1.grips() if "A" in m]   # island (x, y) to the game's (x, z)
     out.shots = [(name, (sh['eye'][0], sh['eye'][2], sh['eye'][1]), (sh['at'][0], sh['at'][2], sh['at'][1])) for name, sh in spec.SHOTS.items()]   # island (x, y, z) to the game's (x, up, z)
     return out
 

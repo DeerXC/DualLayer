@@ -1,10 +1,9 @@
-// TownRules.cpp - the rules of the town (app/TownRules.h): E on a thing or a big thing; the key prompt;
+// TownRules.cpp - the rules of the town (app/TownRules.h): E on a thing; the key prompt;
 // the fit of the body; the numbers of the follow camera.
 #include "app/TownRules.h"
 
 #include "core/Log.h"
 #include "render/Projection.h"
-#include "scene/Words.h"
 
 #include <algorithm>
 
@@ -13,49 +12,6 @@ namespace dl
 
 namespace
 {
-
-/// E with a big thing (docs/DESIGN.md 3.6): with one in the hands, it is put on the free slot within reach; with empty
-/// hands and a big thing within reach in A, the thing is taken. After a put or a take the things that come after a big
-/// thing (the diary of P3) are told whether it stands in B.
-void HandleCarry(town::Carry& carry, town::Things& things, town::Moments& moments, const Player& player, int solidLayer,
-                 std::string& words, float& wordsLeft)
-{
-    const auto tell = [&]() {
-        carry.Tell(things);
-        things.ApplyTo(moments);
-    };
-    using CR = town::Carry::Result;
-    const Vec3 feet = player.Feet();
-    if (carry.Carrying())
-    {
-        const Vec3 balls[3] = {player.Ball(0), player.Ball(1), player.Ball(2)};
-        const CR r = carry.Put(feet, player.Grounded(), solidLayer, balls, 3, player.GetSettings().radius, moments);
-        if (r == CR::Put)
-        {
-            tell();
-            DL_LOG_INFO("Stage", "a big thing put on a slot");
-        }
-        else if (r == CR::Refused)
-        {
-            DL_LOG_INFO("Stage", "a big thing not put down: it would be where the body is");
-        }
-        else
-        {
-            words = dl::words::kNoPlace;
-            wordsLeft = kWordsSeconds;
-        }
-        return; // with the hands full, E does nothing else
-    }
-    if (carry.TakeInReach(feet) < 0 || solidLayer != 0 || !player.Grounded())
-    {
-        return;
-    }
-    if (carry.Take(feet, player.Grounded(), solidLayer, moments) == CR::Taken)
-    {
-        tell();
-        DL_LOG_INFO("Stage", "a big thing taken into both hands");
-    }
-}
 
 /// The prompt that says what E does to a thing of the town.
 prompt::Kind PromptOfVerb(town::Verb verb)
@@ -109,82 +65,62 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
 }
 
 void HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
-               const Player& player, int solidLayer, town::Notebook& notebook, std::string& words, float& wordsLeft,
-               town::Carry& carry)
+               const Player& player, int solidLayer, town::Notebook& notebook, std::string& words, float& wordsLeft)
 {
-    bool used = false;
     const int which = things.Reachable(player.Feet(), solidLayer);
-    // with a big thing in the hands only a mark is read; everything else is the big thing's
-    const bool reading = which >= 0 && town.things[static_cast<std::size_t>(which)].verb == town::Verb::Read;
-    if (carry.Carrying() && !reading)
+    if (which < 0)
     {
-        HandleCarry(carry, things, moments, player, solidLayer, words, wordsLeft);
         return;
     }
-    if (which >= 0)
+    using TR = town::Things::Result;
+    const Vec3 balls[3] = {player.Ball(0), player.Ball(1), player.Ball(2)};
+    const town::ThingDef& def = town.things[static_cast<std::size_t>(which)];
+    const char* name = def.name.c_str();
+    const TR result = things.Use(player.Feet(), balls, 3, player.GetSettings().radius, solidLayer, moments, traces);
+    if (!things.Text().empty())
     {
-        using TR = town::Things::Result;
-        const Vec3 balls[3] = {player.Ball(0), player.Ball(1), player.Ball(2)};
-        const town::ThingDef& def = town.things[static_cast<std::size_t>(which)];
-        const char* name = def.name.c_str();
-        const TR result = things.Use(player.Feet(), balls, 3, player.GetSettings().radius, solidLayer, moments, traces);
-        if (!things.Text().empty())
-        {
-            words = things.Text();
-            wordsLeft = kWordsSeconds;
-        }
-        switch (result)
-        {
-        case TR::Opened:
-            used = true;
-            DL_LOG_INFO("Stage", "%s: done in the past", name);
-            break;
-        case TR::Taken:
-            used = true;
-            DL_LOG_INFO("Stage", "%s: taken (%s)", name, things.Held().c_str());
-            break;
-        case TR::Given:
-            used = true;
-            DL_LOG_INFO("Stage", "%s: given, and it is done in the past", name);
-            break;
-        case TR::NeedsItem:
-            used = true;
-            DL_LOG_INFO("Stage", "%s: refused (he wants something else; nothing is lost)", name);
-            break;
-        case TR::HandsFull:
-            used = true;
-            DL_LOG_INFO("Stage", "%s: the hands are full", name);
-            break;
-        case TR::Read:
-            used = true;
-            DL_LOG_INFO("Stage", "%s: read", name);
-            if (notebook.Add(def.item, words))
-            {
-                DL_LOG_INFO("Stage", "the notebook has a new line under %s", def.item.c_str());
-            }
-            break;
-        case TR::OnlyInPast:
-            used = true;
-            DL_LOG_INFO("Stage", "%s: nothing done in the present changes it", name);
-            break;
-        case TR::Refused:
-            used = true;
-            DL_LOG_INFO("Stage", "%s not opened: it would close on the body", name);
-            break;
-        case TR::AlreadyOpen:
-        case TR::Grip: // a thing to push is gripped by Shoving, before E gets here
-        case TR::Nothing:
-            break;
-        }
+        words = things.Text();
+        wordsLeft = kWordsSeconds;
     }
-    if (!used)
+    switch (result)
     {
-        HandleCarry(carry, things, moments, player, solidLayer, words, wordsLeft); // a big thing in reach
+    case TR::Opened:
+        DL_LOG_INFO("Stage", "%s: done in the past", name);
+        break;
+    case TR::Taken:
+        DL_LOG_INFO("Stage", "%s: taken (%s)", name, things.Held().c_str());
+        break;
+    case TR::Given:
+        DL_LOG_INFO("Stage", "%s: given, and it is done in the past", name);
+        break;
+    case TR::NeedsItem:
+        DL_LOG_INFO("Stage", "%s: refused (he wants something else; nothing is lost)", name);
+        break;
+    case TR::HandsFull:
+        DL_LOG_INFO("Stage", "%s: the hands are full", name);
+        break;
+    case TR::Read:
+        DL_LOG_INFO("Stage", "%s: read", name);
+        if (notebook.Add(def.item, words))
+        {
+            DL_LOG_INFO("Stage", "the notebook has a new line under %s", def.item.c_str());
+        }
+        break;
+    case TR::OnlyInPast:
+        DL_LOG_INFO("Stage", "%s: nothing done in the present changes it", name);
+        break;
+    case TR::Refused:
+        DL_LOG_INFO("Stage", "%s not opened: it would close on the body", name);
+        break;
+    case TR::AlreadyOpen:
+    case TR::Grip: // a thing to push is gripped by Shoving, before E gets here
+    case TR::Nothing:
+        break;
     }
 }
 
 prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& things, const Player& player, int layer,
-                           bool active, bool offerMap, const town::Carry& carry, bool gripping)
+                           bool active, bool offerMap, bool gripping)
 {
     prompt::Input in;
     in.active = active;
@@ -196,11 +132,7 @@ prompt::Shown ChoosePrompt(const town::TownData& town, const town::Things& thing
     {
         in.thing = PromptOfVerb(town.things[static_cast<std::size_t>(handle)].verb);
     }
-    in.grounded = player.Grounded();
     in.offerMap = offerMap;
-    in.carrying = carry.Carrying();
-    in.carryInReach = !in.carrying && carry.TakeInReach(player.Feet()) >= 0;
-    in.placeInReach = carry.SlotInReach(player.Feet()) >= 0;
     prompt::Shown shown = prompt::Choose(in);
     if (in.thing != prompt::Kind::Count && shown.kind == in.thing)
     {

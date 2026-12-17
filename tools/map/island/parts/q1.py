@@ -1,7 +1,6 @@
-"""The first question on the island (docs/DESIGN.md 8.8): the harbour office, the crate and its stone, the gate and the Alba, and the marks.
+"""The first question on the island (docs/DESIGN.md 8.8): the harbour office, the gate and the Alba, and the marks.
 
 What is played (the things of the town file, src/scene/Things.h; the route test proves them):
-    T2  the ballast crate of A (the stone of B, 1.2 m) is pushed along the cradle to the front of the landing of the harbour office (4.0 m over the quay);
     Q1  the crew list on the desk of the office (take, in A), the lock keeper at his winch (give: he opens the gate himself), the marks of the question (read).
 Everything here is in island coordinates (x east, y north, z up); the exporter turns it into the game's.
 """
@@ -11,7 +10,7 @@ import numpy as np
 from .. import terrain as T, spec
 from ..solids import gate as GS, hut as HS, office as OS
 from ..mesh import P, plaster
-from . import harbour, looks, prepare, scenes
+from . import harbour, looks, scenes
 from .blocks import centre_half, emit_block
 from .houses import KIND_PLASTER
 from .houses import windows, drawn
@@ -20,17 +19,11 @@ yf = T.quay_face
 O = spec.OFFICE
 QUAY_Z = spec.QUAY_Z
 SILL_Z = OS.SILL_Z                      # the sill of the upper door and the floor of the upper room
-HEAD = QUAY_Z + 0.6                    # the centre of the crate and the stone: 1.2 m on a quay that is 1 m over the sea
 KEEPER_XY = (spec.WINCH_XY[0] + 1.3, spec.WINCH_XY[1] + 0.4)
 IRON = (0.18, 0.17, 0.16)               # the rail of the office's stair
 
 
 # ---------------------------------------------------------------------------------------------------- the things
-
-def crate_xy(x):
-    """The place of the crate (and the stone) when it stands at x: on the cradle, its inner face just past the edge of the office's landing."""
-    return (x, O['y0'] - spec.CRATE['out'])
-
 
 def alba_centre():
     """The middle of the Alba's hull: along the west quay, inside the sea gate, her side 0.1 m off the front of the coping."""
@@ -44,16 +37,10 @@ def things(walls, finds_):
     `walls`: the faces a drawn mark is put on (world.wall_faces); `finds_` the table of finds as the island holds it (t['finds'], each at the height of its floor)."""
     A, B = 'A', 'B'
     both = 'AB'
-    h = spec.CRATE['half']
-    half = (h, h, h)
-    stop = (*crate_xy(spec.CRATE['stop_x']), HEAD)
-    head = (*crate_xy(spec.CRATE['head_x']), HEAD)                   # pushed by hand along the quay to the stop
-    out = [dict(name='crate', verb='push', handle=(head[0], head[1], QUAY_Z + 1.0), item='', after='', text='THE CRATE RIDES THE OLD CRADLE ALONG THE QUAY.',
-                boxes=[(0, A, 'crate', head, half, 0.0, 'crate'), (0, B, 'stone', head, half, 0.0, 'ballast'), (1, A, 'crate', stop, half, 0.0, 'crate'), (1, B, 'stone', stop, half, 0.0, 'ballast')])]
     d0, d1, y0, y1 = O['desk']
     paper = (0.5 * (d0 + d1), O['y0'] + 0.5 * (y0 + y1), QUAY_Z + O['desk_h'] + 0.03)
-    out.append(dict(name='crew list', verb='take', handle=(paper[0], paper[1], QUAY_Z + 1.0), item='crew list', after='',
-                    text='THE CREW LIST OF THE ALBA. THE LAST NAME IS MIRA.', boxes=[(0, A, 'paper', paper, (0.25, 0.18, 0.03), 0.0, 'crew list')]))
+    out = [dict(name='crew list', verb='take', handle=(paper[0], paper[1], QUAY_Z + 1.0), item='crew list', after='',
+                text='THE CREW LIST OF THE ALBA. THE LAST NAME IS MIRA.', boxes=[(0, A, 'paper', paper, (0.25, 0.18, 0.03), 0.0, 'crew list')])]
     kx, ky = KEEPER_XY
     wx, wy = spec.WINCH_XY
     a = spec.ALBA
@@ -73,11 +60,6 @@ def things(walls, finds_):
         (1, B, 'wood', (ax - ahalf + 3.0, ay, deck + 0.9), (1.1, 1.8, 0.9), 0.0, 'cabin'),
         (1, B, 'mark', (ax + 3.5, ay, deck + 0.04), (0.14, 0.2, 0.04), 0.0, 'hatch')] + lit_south_windows(),
         text='THE LOCK KEEPER READS THE NAME. MIRA? HE OPENS THE GATE HIMSELF.|THE LOCK KEEPER STOPS YOU WITH A HAND. ORDERS FROM ABOVE: NOBODY PASSES TONIGHT.'))
-    hx, hy, hz = prepare.hut_slot('shelf')                     # P3: in his box on the high shelf, there only while the box stands in B (Things.h `after` a big thing)
-    floor = prepare.hut_frame()[1]
-    lid = hz + 2 * spec.HUT_BOX['half'][1]
-    out.append(dict(name="lock keeper's diary", verb='read', handle=(hx, hy, floor + 1.1), item='Q1', after='papers box', boxes=[(0, B, 'mark', (hx, hy, lid + 0.02), (0.12, 0.08, 0.02), 0.0, 'diary')],
-                    text="THE LOCK KEEPERS DIARY: THE GATE WAS NOT OPENED THAT NIGHT. ORDERS FROM ABOVE. I DID NOT KNOW MIRA WAS ON THAT BOAT."))
     cx, cy = 0.5 * (O['x0'] + O['x1']) + 2.2, O['y0'] + 3.0
     on = SILL_Z + O['upper_room']['table'][4]                                # it lies on the harbourmaster's table
     out.append(dict(name='office copy', verb='read', handle=(cx, cy, SILL_Z + 1.0), item='Q1', after='', boxes=[(0, B, 'mark', (cx, cy, on + 0.05), (0.18, 0.25, 0.05), 0.0, 'crew list')],
@@ -114,7 +96,7 @@ def read_things(walls, finds_):
         x, y = f.xy
         z = f.z
         look = f.args.get('look', '')
-        if f.kind == 'person' or f.args.get('coin'):    # a person's line: a mark the size of a coin at the feet, which the figure (or the leaves) hides
+        if f.kind == 'person':                          # a person's line: a mark the size of a coin at the feet, which the figure hides
             boxes = [(0, m, 'mark', (x, y, z + 0.03), (0.02, 0.02, 0.02), 0.0) for m in ('A', 'B') if m in f.moments]
         elif look:
             how, half = looks.MOUNTS[look]
@@ -134,7 +116,7 @@ def read_things(walls, finds_):
             boxes = [(0, m, 'mark', at, half, yaw, look) for m in ('A', 'B') if m in f.moments]
         else:
             boxes = [(0, m, 'mark', (x, y, z + 0.9), (0.16, 0.16, 0.05), 0.0) for m in ('A', 'B') if m in f.moments]
-        out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after=f.args.get('big', ''), text=f.read))   # big: there while that big thing stands in B
+        out.append(dict(name=f.id, verb='read', handle=(x, y, z + 1.0), boxes=boxes, item=f.question, after='', text=f.read))
     return out
 
 
@@ -152,7 +134,7 @@ def lost_end():
 # ---------------------------------------------------------------------------------------------------- the pieces of the town
 
 def office(mesh, rng):
-    """The harbour office: its solids (solids/office.py: the walls with their two doors, the landing whose edge is the grip, the stair of A with its rail
+    """The harbour office: its solids (solids/office.py: the walls with their two doors, the landing, the stair of A with its rail
     and gate, the floors, the desk, what fills the doors, the hood, the roof) as its colliders, in the plan's colours, and the windows the plan paints."""
     x0, x1, y0, d = O['x0'], O['x1'], O['y0'], O['depth']
     y1 = y0 + d
@@ -235,13 +217,6 @@ def hut_and_winch(mesh):
         mesh.box((wx, wy, QUAY_Z + 0.5), (0.6, 0.6, 1.0), 0.0, (0.24, 0.22, 0.21))
     with mesh.part('iron', False):
         mesh.box((wx, wy, QUAY_Z + 1.06), (0.9, 0.12, 0.12), 0.0, (0.24, 0.22, 0.21))      # the handle, on the drum
-
-
-def grips():
-    """The marked ledges of the harbour (docs/DESIGN.md 3.7): ((x0, y0), (x1, y1), top z, moments) along the top edge of each. The outer edge of the office's landing,
-    in B (in A its rail stands over it, and the stair goes up)."""
-    (la, lb), y = O['landing']['x'], O['y0'] - O['landing']['out']
-    return [((la, y), (lb, y), SILL_Z, 'B')]
 
 
 def town_lamps():

@@ -1,16 +1,16 @@
-"""The lock keeper's hut (DESIGN 8.1 P3, 8.2; island/solids/hut.py), beside the sea gate: one room of lime-washed walls on a plinth of rubble under a hip
+"""The lock keeper's hut (DESIGN 8.8; island/solids/hut.py), beside the sea gate: one room of lime-washed walls on a plinth of rubble under a hip
 roof, its door on the east side up two steps, a window by the door toward the pier and two toward the gate. A plain volume (DESIGN 6.12): the walls one
 colour, the roof four smooth slopes of one middle value, the windows a hole with a stone sill; quiet trim of the wall's tone a step lighter (quoins, the
 frames of the windows and the door), and one contrast of hue, a grey blue, on the shutters of the two south windows and the door; the detail is at the
 door, at the eye's height (its frame, the step, the lamp).
 Inside, the room of a man who lives alone at his work: his bed along the west wall, the stove and its flue in the north-east corner, the tide table
-over the bed, a coil of rope and his oilskin on pegs, the high shelf on the north wall (P3); his table and supper are a prop of the finds.
+over the bed, a coil of rope and his oilskin on pegs, the high shelf on the north wall; his table and supper are a prop of the finds.
 
 In A the fair is on: the door stands open, the shutters are folded back, the lamp hangs unlit from the tie beam, the kettle is on the stove. In B twelve
-years after the storm, the storm's sea stood `HUT_BOX tide` over the floor inside, and every thing obeys that line (DESIGN 3.9): what stood under it is
+years after the storm, the storm's sea stood `HUT_ROOM tide` over the floor inside, and every thing obeys that line (DESIGN 3.14): what stood under it is
 salted or gone (the bed's mattress, the oilskin that hung to the floor, the kettle; the stove rusted, the floor stained), what hung over it is still
 there, grey (the tide table, the rope, the shelf). Outside its line is the harbour's (spec.ART harbour storm, over the quay), the line of every wall of the row.
-The roof still stands, as P3 needs. He is still here: a lamp burns on the sill of the window by the door and the lamp over the door is lit
+The roof still stands. He is still here: a lamp burns on the sill of the window by the door and the lamp over the door is lit
 (q1.town_lamps), so the windows shine past the heap from the pier (DESIGN 10.6).
 
 The walls are the plan's, hollow; the floor, the steps, the bed and the stove stand on the blocks of island/solids/hut.py, the same blocks the generator
@@ -27,11 +27,11 @@ from island.solids import hut as HS
 import kit
 
 H = spec.HUT
-BOX = spec.HUT_BOX
+ROOM = spec.HUT_ROOM
 PAD = spec.QUAY_Z
 FLOOR, EAVE, HALF, W = HS.FLOOR, HS.EAVE, HS.HALF, HS.WALL
 D = H["d"]
-TIDE = FLOOR + BOX["tide"]                                       # the storm's line inside (P3)
+TIDE = FLOOR + ROOM["tide"]                                      # the storm's line inside
 TIDE_OUT = PAD + spec.ART["harbour"]["storm"]                                    # and outside, the harbour's: the floor stands over the quay, the room filled higher
 WASH = {"A": (0.82, 0.74, 0.64), "B": (0.70, 0.70, 0.66)}       # a warm lime of a middle value (the light gives the hue, 6.10); in B greyed by twelve winters
 RUBBLE = {"A": (0.56, 0.52, 0.46), "B": (0.46, 0.43, 0.38)}     # the plinth; in B under the line, stained
@@ -260,7 +260,7 @@ def room(b, Mm, moment, rng):
     b.box(timber, bed.x0, bed.x1, bed.y0, bed.y0 + 0.06, bed.z0, bed.z1 + 0.1)                     # the bed's foot board; its head board stands high
     b.box(timber, bed.x0, bed.x1, bed.y1 - 0.06, bed.y1, bed.z1 + 0.25, bed.z1 + 0.6)
     if moment == "A":                                                                              # A: a rug under the table, wood stacked by the stove, pans over it
-        tu, tv = BOX["table"][0] - 0.4, BOX["table"][1]
+        tu, tv = ROOM["table"][0] - 0.4, ROOM["table"][1]
         b.box(Mm["rug_edge"], HS.x(tu - 1.25), HS.x(tu + 1.25), HS.y(tv - 0.95), HS.y(tv + 0.95), FLOOR + 0.012, FLOOR + 0.022)
         b.box(Mm["rug"], HS.x(tu - 1.05), HS.x(tu + 1.05), HS.y(tv - 0.75), HS.y(tv + 0.75), FLOOR + 0.022, FLOOR + 0.026)
         for k in range(9):
@@ -292,9 +292,9 @@ def room(b, Mm, moment, rng):
     if moment == "A":                                                                              # the kettle on it
         kx, ky = (stove.x0 + stove.x1) / 2 - 0.12, (stove.y0 + stove.y1) / 2 - 0.12
         b.tube(Mm["iron_grey"], (kx, ky, stove.z1), (kx, ky, stove.z1 + 0.2), 0.11, n=10, r2=0.07)
-    su, sv = BOX["shelf_size"]                                                                     # the high shelf of P3, over the line
-    u_ = BOX["shelf"][0]
-    wall, top = HS.y(D - W), FLOOR + BOX["shelf_h"]
+    su, sv = ROOM["shelf_size"]                                                                    # the high shelf, over the line
+    u_ = ROOM["shelf"]
+    wall, top = HS.y(D - W), FLOOR + ROOM["shelf_h"]
     b.box(timber, HS.x(u_ - su / 2), HS.x(u_ + su / 2), wall - sv, wall, top - 0.06, top)
     for s in (-1, 1):
         bx = HS.x(u_ + s * (su / 2 - 0.1))
@@ -319,7 +319,7 @@ def room(b, Mm, moment, rng):
         b.cube(Mm["oilskin"], Matrix.Translation((ex - 0.12, cv, FLOOR + 1.3)) @ Matrix.Rotation(0.05, 4, "Y"), (0.12, 0.48, 1.0))
         b.sphere(Mm["oilskin"], (ex - 0.13, cv, FLOOR + 1.82), 0.12)
     if moment == "A":                                                                              # the lamp hangs unlit from the tie beam over the table
-        lx, ly = HS.x(BOX["table"][0] - 0.5) - 0.4, HS.y(BOX["table"][1])
+        lx, ly = HS.x(ROOM["table"][0] - 0.5) - 0.4, HS.y(ROOM["table"][1])
         lx = min((HS.x(0.0) - 0.9, HS.x(0.0) + 0.9), key=lambda beam: abs(beam - lx))          # under the tie beam nearest the table (roof): 0.3 m beside it,
         b.tube(Mm["iron"], (lx, ly, EAVE - 0.13), (lx, ly, EAVE - 0.6), 0.01, n=4)                # its chain went up to nothing
         b.tube(Mm["iron"], (lx, ly, EAVE - 0.85), (lx, ly, EAVE - 0.6), 0.09, n=6, r2=0.06)

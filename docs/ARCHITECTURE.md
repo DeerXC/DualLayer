@@ -29,7 +29,7 @@ WinMain > RunApp
          3. PlayEnding       the framed shot of the first ending; UpdateCamera
          4. MoveBody         Player::Update against the solid of the moment; E; falls and water
             (3 and 4 are skipped while the map or the notebook is open)
-         5. BuildDrawTable   the sea, the things, the big things, the return ring and the halos;
+         5. BuildDrawTable   the sea, the things, the return ring and the halos;
                              PlacePlayerSkin places the traveller for the skinned pass
          6. Render           shadow map, the picture of one moment or the ripple between two, halos, rain (all into
                              the float picture), bloom and the grade onto the screen, overlay
@@ -60,13 +60,12 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `app/Gpu` | every GPU object, made and lost together |
 | `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of the island |
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
-| `scene/Moments.h` | the solid of the island, shared by both moments, with the things and the big things of each as they stand, and the marked grips |
+| `scene/Moments.h` | the solid of the island, shared by both moments, with the things of each as they stand, and the marked grips |
 | `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up, clamber, grip |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low on the screen because the orbit centre is lifted over it, and the lens keeps its centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
 | `scene/Lamps.h` | the lamps of the town and the torch as the renderer wants them; their halos |
-| `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read; a thing there only after another is opened or while a big thing stands in B |
-| `scene/Carry.h` | big things carried in both hands and put on slots; what stands on a slot in B, by the ledger (a seed that grew: its tree) |
+| `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read; a thing there only after another is opened |
 | `scene/Ledger.h` | what twelve years do, as a table and one function |
 | `scene/Notebook.h` | the pages of the questions and the lines read |
 | `scene/Guidance.h` | help when stuck (DESIGN 10.9): the mark to read that is the goal, and the time without progress; not yet called by the session |
@@ -122,13 +121,6 @@ The two pictures are made with the frame's own picture, and again when the windo
 A thing from the town file has a verb (open, push, take, give, read), its moments and its boxes in each state.
 E at a thing in A changes it in A and B together; in B only marks are read.
 An opening that would close on the body is refused.
-
-### Big things and slots
-
-The town file lists slots (a place, a turn, its facts: soil, sun, roof, wall, sea; whether it spans a gap) and big things (stuff, size, home slot).
-`Carry` keeps which slot each big thing is on; a thing in B is what `ledger::Age` makes of its stuff on that slot's facts.
-Its boxes are a second group of extra solids in `Moments`, so they never overwrite those of the things.
-A rotted plank across a gap leaves two stubs at its ends.
 
 ## Collision and the walking body
 

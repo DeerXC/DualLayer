@@ -17,7 +17,7 @@ from shapely.geometry import Point
 from .model import BAND, CLIMB, CONTACT, GRADE_DEG, GRIP, STEP, TOUCH
 
 SAMPLE = 0.25          # metres between two samples along a contact
-KNOWN_OPEN = {'every dead end gives something (7.7)': "the net loft and the pushed crate: their things to find are B's, built with Part B",
+KNOWN_OPEN = {'every dead end gives something (7.7)': "the net loft: its things to find are B's, built with Part B",
               'harbour: no floor farther than 12 m from a thing to find': "the far end of the mole: its things to find are B's, built with Part B"}
 
 
@@ -124,7 +124,7 @@ def ways_graph(plan):
 
 def reach(plan, acts_allowed=None):
     """From the start: {platform} reached and the acts done, for the given set of acts the player may do (None: all of them). The search is run again
-    with the acts done so far until no new act is done: an act may make a floor (the crate) from which another is reached."""
+    with the acts done so far until no new act is done: an act may make a floor from which another is reached."""
     by = plan.by_id()
     ways = defaultdict(list)
     for a, b, kind, after in ways_graph(plan):

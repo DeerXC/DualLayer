@@ -76,10 +76,6 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_moments.SetGrips(&m_town.grips); // the marked ledges that a jump catches (scene/Player.h Grip)
     m_things.Init(m_town);
     m_things.ApplyTo(m_moments);
-    m_carry.Init(m_town);
-    m_carry.ApplyTo(m_moments);
-    m_carry.Tell(m_things); // what stands in B at the start decides which things that come after a big thing are there
-    m_things.ApplyTo(m_moments);
     for (std::size_t k = 0; k < m_town.things.size(); ++k)
     {
         m_endingThing = m_town.things[k].name == town::kFirstEnding ? static_cast<int>(k) : m_endingThing;
@@ -508,8 +504,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     }
     if (frame.usePressed && !sinking)
     {
-        HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidLayer, m_notebook, m_words, m_wordsLeft,
-                  m_carry);
+        HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidLayer, m_notebook, m_words, m_wordsLeft);
     }
 }
 
@@ -518,8 +513,8 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
     const float eye = m_player.GetSettings().eyeHeight;
     if (!m_shove.Holding())
     {
-        // E at a thing to push, in A, with the hands free of a big thing: grip it, the body square in front of the face
-        if (!frame.usePressed || sinking || frame.solidLayer != 0 || m_carry.Carrying() || !m_player.Grounded())
+        // E at a thing to push, in A: grip it, the body square in front of the face
+        if (!frame.usePressed || sinking || frame.solidLayer != 0 || !m_player.Grounded())
         {
             return false;
         }

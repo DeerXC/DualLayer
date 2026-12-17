@@ -81,17 +81,12 @@ def slice_plan(made=None):
     P += [quay_w, heap, quay_e, pier, gangway, mole, slip, hut, hut_step]
     E += [Edge('heap', 'passage', 'step', (pw['foot'][0], pw['foot'][1] - 0.3))]
 
-    # --- the harbour office (T2, Q1): the ground floor is open (the desk); the upper room is barred and its landing shut off by the gate at the foot of the stair
-    # hung on the front, so neither is a floor of the plan; the ballast crate, once pushed along the old cradle, stands in front of the landing
+    # --- the harbour office (Q1): the ground floor is open (the desk); the upper room is barred and its landing shut off by the gate at the foot of the stair
+    # hung on the front, so neither is a floor of the plan
     o = spec.OFFICE
-    cr = spec.CRATE
     office_g = Platform('office_g', rect(o['x0'] + 0.4, o['y0'] + 0.4, o['x1'] - 0.4, o['y0'] + o['depth'] - 0.4), QUAY, H, 'room', name='the harbour office, ground floor')
-    sy = o['y0'] - cr['out']
-    stone = Platform('stone', rect(cr['stop_x'] - cr['half'], sy - cr['half'], cr['stop_x'] + cr['half'], sy + cr['half']), QUAY + 2 * cr['half'], H, 'block',
-                     name='the ballast crate in front of the landing', after='crate', contact=False)
-    P += [office_g, stone]
-    E += [Edge('quay_e', 'office_g', 'door', (-1.7, -19.4), name='the door'),
-          Edge('quay_e', 'stone', 'climb', (cr['stop_x'], sy - cr['half']), after='crate')]
+    P += [office_g]
+    E += [Edge('quay_e', 'office_g', 'door', (-1.7, -19.4), name='the door')]
 
     E += [Edge('lane', 'office_g', 'wall', (1.6, -11.2), name='wall of the office, back')]
 
@@ -113,8 +108,7 @@ def slice_plan(made=None):
     crate2 = Platform('crate2', uv(s2, cr2['u0'], cr2['u1'], cr2['v0'], cr2['v1']), cr2['top'], H, 'block', 'the second crates, against the shed')
     P += [sea_roof, shed1, loft, shed2, shed3, roof_stair, crate1, crate2]
     E += [Edge('shed1', 'loft', 'door', tuple(Frame(s1).pt(0, l['v0'])), name='the door of the net loft'),
-          Edge('roof_stair', 'shed3', 'step', (35.5, -15.3), name='the foot of the little stair'),
-          Edge('shed1', 'shed2', 'wall', tuple(Frame(s1).pt(0.5 * (spec.NET_RACK['u0'] + spec.NET_RACK['u1']), 2.0)), name="wall of nets: the fair's rack on the first roof")]
+          Edge('roof_stair', 'shed3', 'step', (35.5, -15.3), name='the foot of the little stair')]
 
     # --- the market: the hall and its upper hall, the stall stair, the steps, the orchard
     u = spec.HALL_UPPER
@@ -143,10 +137,7 @@ def slice_plan(made=None):
     P += [hall_in, hall_u, hall_stair, stall_low, stall, st_east, st_west] + terr
     E += [Edge('hall_stair', 'hall_u', 'step', (15.0, 2.9)), Edge('hall_stair', 'hall_lane', 'step', (15.0, 5.0))]
 
-    acts = [Act('crate', 'quay_e', 'push the ballast crate along the old cradle to the foot of the upper door (T2)'),
-            Act('plank', 'shed2', 'lay the tarred plank across the roofs of the first two sheds (P1)'),
-            Act('olive', 'quay_e', "carry the woman's pot to the sunny step by her door (P2)"),
-            Act('crew list', 'office_g', 'take the crew list of the Alba from the desk (Q1)'),
+    acts = [Act('crew list', 'office_g', 'take the crew list of the Alba from the desk (Q1)'),
             Act('gate', 'quay_w', 'give the crew list to the lock keeper; he opens the gate himself (Q1)', ('crew list',), 'Q1'),
             Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair (Q2)", answers='Q2')]
     island, _blds = made or world.build_world()                               # the church district reads the ways of the built island

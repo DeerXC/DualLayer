@@ -1,4 +1,4 @@
-"""The harbour office's solids (DESIGN 8.1, T2; spec.OFFICE): the walls with their two doors, the stone landing 4.0 m over the quay on its corbels, the
+"""The harbour office's solids (DESIGN 8.8; spec.OFFICE): the walls with their two doors, the stone landing 4.0 m over the quay on its corbels, the
 stair of A hung on the front with its rail, gate and screen, the floors, the desk, the furniture of the two rooms and their lamps, what fills the doors in each
 moment, the hood and the roof.
 
@@ -43,7 +43,7 @@ def walls():
 
 
 def landing():
-    """The landing (both moments), whose outer edge is the grip (q1.grips), and its two corbels."""
+    """The landing (both moments) and its two corbels."""
     return parts.stone_landing(FRONT, O["landing"], SILL_Z)
 
 

@@ -14,21 +14,16 @@
 //   0. nothing done: from the start in A the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast stones and the
 //      way to the sea gate in A (its winch is reached) and the desk of the office are reached; the upper room of the office and the deck of
 //      the Alba are not
-//   1. the crate pushed (T2): the Alba's deck is still not reached
-//   2. the crew list taken and given (Q1): the Alba's deck is reached in B
-//   3. the lintel propped (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal, and in B once the mason's block
+//   1. the crew list taken and given (Q1): the Alba's deck is reached in B
+//   2. the lintel propped (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal, and in B once the mason's block
 //      props the lintel
-//   4. the bell roped (Q3, 8.8): the cleat of the rope is reached in A, the belfry in both moments
-//   5. the lighthouse (Q4, 8.11): its lamp room is reached in both moments with nothing of it done
-//   P1. the planks (8.8): the net loft is not reached in either moment with the raw plank across the roofs of the first two sheds
-//   P2. the pot (8.8): in the shade nothing grows; on the sunny step it is an olive in B, and her line in its crown is reached
-//   P3. the box (8.8): on his table under the tide line it is gone in B; on the high shelf over it his diary is in it and is read
+//   3. the bell roped (Q3, 8.8): the cleat of the rope is reached in A, the belfry in both moments
+//   4. the lighthouse (Q4, 8.11): its lamp room is reached in both moments with nothing of it done
 // A find of data/slice.csv that waits for an act no stage does is listed as not checked.
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "reach.h"
-#include "scene/Carry.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
 #include "scene/Things.h"
@@ -101,9 +96,6 @@ class Solver
         m_moments.SetGrips(&t.grips);
         m_things.Init(t);
         m_things.ApplyTo(m_moments);
-        m_carry.Init(t);
-        m_carry.ApplyTo(m_moments);
-        m_carry.Tell(m_things); // a thing that comes after a big thing (the diary of P3) is there while that stands in B
         RebuildPlates();
         m_radius = dl::Player().GetSettings().radius;
         m_x0 = m_z0 = 1.0e9f;
@@ -151,50 +143,7 @@ class Solver
         RebuildPlates();
         m_fits.clear();
     }
-    /// Moves big thing `big` to slot `slot` as the player does in A: taken where it lies, put down from beside the slot (Carry.h decides).
-    /// The body stands on a floor of A that the last flood reached, so a slot on a high shelf is used from the floor under it, and never
-    /// from behind a wall.
-    bool Move(int big, int slot)
-    {
-        const town::SlotDef& from = m_t.slots[static_cast<std::size_t>(m_carry.SlotOf(static_cast<std::size_t>(big)))];
-        const town::SlotDef& to = m_t.slots[static_cast<std::size_t>(slot)];
-        // the body stands beside a slot, across its length, on the side where that slot (and not a neighbour) is the one in reach; or
-        // beyond one of its ends (a plank across a gap is put down from the roof at one end)
-        const float end = m_t.bigs[static_cast<std::size_t>(big)].half.x + 0.5f;
-        const float c = 0.8f;
-        const float sides[4][2] = {{0.0f, c}, {0.0f, -c}, {end, 0.0f}, {-end, 0.0f}}; // (along, across)
-        const auto aside = [this](const town::SlotDef& d, const float* side)
-        {
-            const float cs = std::cos(d.yaw), sn = std::sin(d.yaw);
-            Vec3 p{d.at.x + cs * side[0] - sn * side[1], d.at.y, d.at.z + sn * side[0] + cs * side[1]};
-            float y = 0.0f;
-            const bool stood = Floor(p.x, p.z, d.at.y + 0.5f, d.at.y - town::kBigReachUp, 0, y) && Reached({p.x, y, p.z}, kCell, 0, 0.3f);
-            p.y = stood ? y : -1000.0f; // no floor reached there: out of reach of every slot
-            return p;
-        };
-        const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
-        bool taken = false;
-        bool put = false;
-        for (const float* side : sides)
-        {
-            if (!taken && m_carry.TakeInReach(aside(from, side)) == big)
-            {
-                taken = m_carry.Take(aside(from, side), true, 0, m_moments) == town::Carry::Result::Taken;
-            }
-        }
-        for (const float* side : sides)
-        {
-            if (taken && !put && m_carry.SlotInReach(aside(to, side)) == slot)
-            {
-                put = m_carry.Put(aside(to, side), true, 0, none, 1, m_radius, m_moments) == town::Carry::Result::Put;
-            }
-        }
-        m_carry.Tell(m_things);
-        RebuildPlates();
-        m_fits.clear();
-        return put;
-    }
-    /// True when thing `i` is there at all (Things.h: it may come after a thing opened or a big thing that stands in B).
+    /// True when thing `i` is there at all (Things.h: it may come after a thing opened).
     bool Exists(int i) const
     {
         return m_things.Exists(static_cast<std::size_t>(i));
@@ -359,7 +308,6 @@ class Solver
     town::TriMesh m_island;
     town::Moments m_moments;
     town::Things m_things;
-    town::Carry m_carry;
     town::Traces m_traces;
     bool m_max = false;
     float m_radius = 0.35f;
@@ -524,21 +472,6 @@ class Solver
                         m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z,
                                                    b.centre.y + b.half.y});
                     }
-                }
-            }
-            for (std::size_t k = 0; k < m_carry.Count(); ++k) // the big things on their slots: in A always, in B as the ledger says (a seed that grew: its tree)
-            {
-                const int slot = m_carry.SlotOf(k);
-                town::ThingBox boxes[town::kTreeBoxes];
-                int n = layer == 1 ? m_carry.TreeBoxes(k, boxes) : 0;
-                if (n == 0 && slot >= 0 && (layer == 0 || m_carry.StandsInB(k)))
-                {
-                    boxes[n++] = m_carry.BoxOn(k, slot);
-                }
-                for (int j = 0; j < n; ++j)
-                {
-                    const town::ThingBox& b = boxes[j];
-                    m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z, b.centre.y + b.half.y});
                 }
             }
         }
@@ -957,15 +890,11 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
         TALLY(i >= 0);
         return i;
     };
-    const int crate = id("crate");
     const int paper = id("crew list");
     const int gate = id("sea gate");
-    const int diary = id("lock keeper's diary");
     const int copy = id("office copy");
-    const int letter = id("mira letter");
-    const int words = id("olive words");
     const int log = id("alba's log");
-    if (crate < 0 || paper < 0 || gate < 0 || diary < 0 || copy < 0 || letter < 0 || words < 0 || log < 0)
+    if (paper < 0 || gate < 0 || copy < 0 || log < 0)
     {
         return;
     }
@@ -991,29 +920,18 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.Reached(shed, 1.5f, 0));                           // the sheds by their ballast stones: a clamber of 1.6 m, then 1.4 m more
     TALLY(s.HandleReached(gate));                              // the lock keeper at his winch, in A: the first lesson of the switch (T1)
     TALLY(s.HandleReached(paper));                             // the crew list on the desk, in A
-    TALLY(s.HandleReached(crate));                             // the ballast crate at the head of the slip, in A
-    TALLY(!MarkReached(s, diary, 1));                          // his box on his table, under the tide line: nothing of it in B (P3)
-    TALLY(!MarkReached(s, letter, 0) && !MarkReached(s, letter, 1)); // the net loft: the rack of nets stands in front of it
-    TALLY(!MarkReached(s, words, 1));                                // the crown of her olive: no tree yet
-    TALLY(!MarkReached(s, copy, 1));                           // the upper room: a wall of 2.8 m, and no stone yet
+    TALLY(!MarkReached(s, copy, 1));                           // the upper room: its landing is 4.0 m over the quay
     TALLY(!s.Reached(berth, 1.2f, 1) && !MarkReached(s, log, 1)); // the Alba is not there before Q1
 
-    // stage 1: the crate pushed (T2)
-    s.Do(crate);
-    s.Flood(t.spawn, t.startLayer);
-    Report(s, "the crate pushed", tally);
-    TALLY(FindsReached(s, finds, {"crate"}, tally, "the crate pushed"));
-    TALLY(!s.Reached(berth, 1.2f, 1));
-
-    // stage 2: the crew list taken and given (Q1)
+    // stage 1: the crew list taken and given (Q1)
     s.Do(paper);
     s.Do(gate);
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the gate opened", tally);
     TALLY(s.Reached(berth, 1.2f, 1) && MarkReached(s, log, 1)); // the Alba's deck, in B, and her log
-    TALLY(FindsReached(s, finds, {"crate", "gate"}, tally, "the gate opened"));
+    TALLY(FindsReached(s, finds, {"gate"}, tally, "the gate opened"));
 
-    // stage 3 (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal and filled in B; a crate of apples under the lintel changes nothing; the block of the mason does
+    // stage 2 (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal and filled in B; a crate of apples under the lintel changes nothing; the block of the mason does
     const int apples = id("apple crate");
     const int block = id("lintel block");
     if (apples < 0 || block < 0)
@@ -1031,7 +949,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     const Vec3 below = onStair(1.0f);      // the foot of the stair, before the portal
     const Vec3 inPortal = onStair(5.75f);  // the middle of the portal
     const Vec3 beyond = onStair(7.4f);     // the stair behind it, which the hall lane reaches from above
-    // the flood of stage 2 holds: nothing has been done since
+    // the flood of stage 1 holds: nothing has been done since
     TALLY(s.Reached(below, 0.4f, 0) && s.Reached(below, 0.4f, 1));         // the foot of the stair is open in both moments
     TALLY(s.Reached(inPortal, 0.4f, 0));                                    // the portal: open in A ...
     KnownIssue(s.Reached(inPortal, 0.4f, 1), "KI-49: in A at the portal, Tab puts the body inside the fill of B (it is no wall to a ball whose middle is deep in it)", tally); // ... and filled to its vault in B
@@ -1043,9 +961,9 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the lintel propped", tally);
     TALLY(s.Reached(inPortal, 0.4f, 0) && s.Reached(inPortal, 0.4f, 1));   // the block stands under the lintel: the stair is open in B
-    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel"}, tally, "the lintel propped"));
+    TALLY(FindsReached(s, finds, {"gate", "lintel"}, tally, "the lintel propped"));
 
-    // stage 4 (Q3, docs/DESIGN.md 8.8): the rope of the bell is on the cleat of the porch roof, reached in A by the fair's steps; the gold wheel is in the tower;
+    // stage 3 (Q3, docs/DESIGN.md 8.8): the rope of the bell is on the cleat of the porch roof, reached in A by the fair's steps; the gold wheel is in the tower;
     // the rope given to the wheel is in both moments
     const int rope = id("bell rope");
     const int wheel = id("bell wheel");
@@ -1061,44 +979,13 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(t.spawn, t.startLayer);
     Report(s, "the bell roped", tally);
     TALLY(s.Reached(belfry, 1.2f, 0) && s.Reached(belfry, 1.2f, 1));
-    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel"}, tally, "the bell roped"));
+    const std::vector<std::string> every{"gate", "lintel", "bell wheel"}; // every act of the stages
+    TALLY(FindsReached(s, finds, every, tally, "the bell roped"));
 
-    // stage 5 (Q4, docs/DESIGN.md 8.11, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act)
+    // stage 4 (Q4, docs/DESIGN.md 8.11, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act)
     const Vec3 lampRoom{-1.32f, 58.4f, 14.0f}; // the lamp room, at the door to the gallery (tools/map/island/spec.py LIGHT)
     TALLY(s.Reached(lampRoom, 1.2f, 0) && s.Reached(lampRoom, 1.2f, 1));
 
-    // stage P1 (docs/DESIGN.md 8.8, 3.6): a plank across the roofs of the first two sheds
-    TALLY(t.slots.size() == 7 && t.bigs.size() == 4);
-    if (t.slots.size() != 7 || t.bigs.size() != 4)
-    {
-        return;
-    }
-    const town::SlotDef& across = t.slots[2];
-    TALLY(s.Move(0, 2));
-    s.Flood(t.spawn, t.startLayer);
-    Report(s, "the raw plank across", tally);
-    TALLY(s.Reached(across.at, 1.0f, 0, 0.3f) && !MarkReached(s, letter, 0) && !MarkReached(s, letter, 1)); // in A it lies on the whole roof of the second shed, and the rack still stands
-    TALLY(s.Move(0, 0) && s.Move(1, 2));
-    s.Flood(t.spawn, t.startLayer);
-    Report(s, "the tarred plank across", tally);
-    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "plank"}, tally, "the tarred plank across"));
-
-    // stage P2 (docs/DESIGN.md 8.8): the woman's pot on the sunny step by her door is an old olive in B, its crown a step and a ledge over the quay
-    TALLY(!MarkReached(s, words, 1));                                // on the step in the shade it came to nothing
-    TALLY(s.Move(2, 4));
-    s.Flood(t.spawn, t.startLayer);
-    Report(s, "the pot in the sun", tally);
-    TALLY(MarkReached(s, words, 1));
-    TALLY(FindsReached(s, finds, {"crate", "gate", "lintel", "bell wheel", "plank", "olive"}, tally, "the pot in the sun"));
-
-    // stage P3 (docs/DESIGN.md 8.8): his box of papers, from his table (under the tide line) to the high shelf (over it): in B his diary is in it
-    TALLY(!MarkReached(s, diary, 1));                                // on the table the sea took it
-    TALLY(s.Move(3, 6));                                             // put from the floor of the hut: the shelf is 1.4 m over it
-    s.Flood(t.spawn, t.startLayer);
-    Report(s, "the box on the high shelf", tally);
-    TALLY(MarkReached(s, diary, 1));
-    const std::vector<std::string> every{"crate", "gate", "lintel", "bell wheel", "plank", "olive"}; // every act of the stages
-    TALLY(FindsReached(s, finds, every, tally, "the box on the high shelf"));
     FindsNotChecked(finds, every, tally);
 }
 

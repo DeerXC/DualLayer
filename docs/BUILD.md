@@ -74,7 +74,7 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Ctrl | walk or jog (press once to change; jog is the usual pace) |
 | Shift | sprint |
 | Space | jump |
-| E | use what the prompt names: open, push, take, give, read, carry or place (a big thing, in A, on a slot) |
+| E | use what the prompt names: open, push, take, give or read |
 | J | notebook |
 | M | map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
 | R | back to the last place the body stood still on |
@@ -103,14 +103,13 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | E-22 | Shadows | walk the quay in A, and in B with `--layer B`, turn slowly | long low shadows in A, short steep ones in B; no crawling or shimmer |
 | E-37 | Rain | with `--layer B` look at the sea, walk past walls | drops fixed in the world, dry under roofs, rain GPU time under 0.4 ms |
 | E-38 | Body | walk, sprint, stop, jump, drop off a roof | weight without float; one jump height; a long fall costs a short recovery |
-| E-39 | T2 crate | in A grip the crate with E and push it along the quay to the front of the landing | the hands stay on it as it slides; it settles at the front of the landing |
+| E-39 | Push | in A grip the crate of apples on the landing of the stall stair with E and push it in under the lintel | the hands stay on it as it slides; it settles under the lintel |
 | E-40 | Clamber | walk into ledges and walls of several heights | ledges up to 2.0 m are climbed; walls of 2.6 m or more are not |
 | E-42 | Notebook | read a mark, press J | the line is added under its question once; J or Esc closes |
-| E-44 | Big things | in A, E at a big thing; walk to an empty slot, E; E away from a slot | CARRY then PLACE shows, the thing is held in both hands and put on the slot; off a slot NO PLACE FOR IT HERE |
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
 | E-49 | First minute | start the game and wait | on the pier no line shows (the town file has no first voice); the notebook mark appears |
-| E-50 | Looks | in A look at the crate by the office, the crew list on its desk, the last bollard of the pier; stand at each | a crate of planks and battens, a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
-| E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the names in the crypt (closed: fly with F), the gold wheel, the stone block, the planks and the olive pot carried | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes, planks with grain; a carried big thing keeps its look in hand, in its slot and in B |
+| E-50 | Looks | in A look at the crew list on its desk and the last bollard of the pier; stand at each | a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
+| E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the names in the crypt (closed: fly with F), the gold wheel, the stone block | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes |
 
 ## The map tool
 
