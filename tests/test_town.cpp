@@ -248,13 +248,17 @@ void TestDrawn()
 struct Walker
 {
     town::TriMesh island;
+    std::array<town::TriMesh, 2> props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
     town::Moments moments;
     town::Things things; ///< the things of the town in their first state: a fill in a portal (the stall stair in the storm night) and the gate are solids too
     Player body;
     int layer = 0; ///< the game's layer: 0 the evening, 1 the storm night (scene::StateOfLayer)
     int hops = 0; ///< how many times the walker had to hop (a facet of the ground that is too steep to walk: KI-30)
 
-    explicit Walker(const town::TownData& t) : island(t.BuildMesh(town::TownData::kBase)), moments(&island)
+    explicit Walker(const town::TownData& t)
+        : island(t.BuildMesh(town::TownData::kBase)),
+          props{t.BuildMesh(dl::scene::StateOfLayer(0)), t.BuildMesh(dl::scene::StateOfLayer(1))},
+          moments(&island, {&props[0], &props[1]})
     {
         things.Init(t);
         things.ApplyTo(moments);
@@ -680,6 +684,20 @@ void TestCollider()
     t.polygons[0].states = dl::scene::kStorm;
     CHECK(t.Bake(town::TownData::kBase).objects == 0 && t.Bake(dl::scene::kStateStorm).objects == 1 &&
           t.Bake(dl::scene::kStateEvening).objects == 0);
+    // and solid only in the storm night: in BuildMesh of its state, so in the night's collision and not the evening's
+    // when Moments is built as the game builds it (app/TownSession.cpp)
+    CHECK(t.BuildMesh(town::TownData::kBase).TriangleCount() == 0 &&
+          t.BuildMesh(dl::scene::kStateStorm).TriangleCount() > 0 &&
+          t.BuildMesh(dl::scene::kStateEvening).TriangleCount() == 0);
+    {
+        const town::TriMesh island = t.BuildMesh(town::TownData::kBase);
+        const std::array<town::TriMesh, 2> props{t.BuildMesh(dl::scene::StateOfLayer(0)),
+                                                 t.BuildMesh(dl::scene::StateOfLayer(1))};
+        const town::Moments moments(&island, {&props[0], &props[1]});
+        Vec3 evening{0.0f, 0.2f, 0.0f};
+        Vec3 night = evening;
+        CHECK(moments.PushOut(evening, 0.35f, 0) == 0.0f && moments.PushOut(night, 0.35f, 1) > 0.0f);
+    }
     t.polygons[0].states = dl::scene::kIntact;
     CHECK(t.Bake(dl::scene::kStateNoon).objects == 1 && t.Bake(dl::scene::kStateEvening).objects == 1 &&
           t.Bake(dl::scene::kStateFestival).objects == 1 && t.Bake(dl::scene::kStateStorm).objects == 0);

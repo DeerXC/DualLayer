@@ -80,8 +80,14 @@ std::vector<Row> ReadRows()
 struct World
 {
     town::TriMesh island;
+    std::array<town::TriMesh, 2> props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
     town::Moments moments;
-    explicit World(const town::TownData& t) : island(t.BuildMesh(town::TownData::kBase)), moments(&island) {}
+    explicit World(const town::TownData& t)
+        : island(t.BuildMesh(town::TownData::kBase)),
+          props{t.BuildMesh(dl::scene::StateOfLayer(0)), t.BuildMesh(dl::scene::StateOfLayer(1))},
+          moments(&island, {&props[0], &props[1]})
+    {
+    }
     World(const World&) = delete;
     World& operator=(const World&) = delete;
 

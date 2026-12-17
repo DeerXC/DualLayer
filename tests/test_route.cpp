@@ -97,7 +97,9 @@ class Solver
 {
   public:
     explicit Solver(const town::TownData& t, Body body = Body::Intended)
-        : m_t(t), m_island(t.BuildMesh(town::TownData::kBase)), m_moments(&m_island), m_max(body == Body::Maximal)
+        : m_t(t), m_island(t.BuildMesh(town::TownData::kBase)),
+          m_props{t.BuildMesh(dl::scene::StateOfLayer(kEvening)), t.BuildMesh(dl::scene::StateOfLayer(kNight))},
+          m_moments(&m_island, {&m_props[0], &m_props[1]}), m_max(body == Body::Maximal)
     {
         m_moments.SetGrips(&t.grips);
         m_things.Init(t);
@@ -312,6 +314,7 @@ class Solver
 
     const town::TownData& m_t;
     town::TriMesh m_island;
+    std::array<town::TriMesh, 2> m_props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
     town::Moments m_moments;
     town::Things m_things;
     town::Traces m_traces;
