@@ -4,7 +4,8 @@
 // Why: a talk is data the author edits; a name that is no one, a flag that nothing sets or a character with no glyph
 // would show only in play, as a talk never said or a box on the screen. They are found here.
 // What is checked:
-//   1. the people: a name, one tab and the name shown; a name given twice or not a name is refused with its line
+//   1. the people: a name, one tab and the name shown; a name given twice, not a name or not in small letters is
+//      refused with its line
 //   2. the talks: entries of several lines, their moment, conditions, effects and faces read; each fault (columns, a
 //      person or speaker who is no one, a moment, a condition, a photo not of the box, an effect, an id used apart,
 //      the entry's columns on a later row, an empty line, a fact asked for that no entry teaches) refused with its
@@ -54,6 +55,7 @@ void TestPeople()
     CHECK(!t.ParsePeople("nagi\tNagi\nnagi\tNagi\n", error) && error == "line 2: this name has a row already");
     CHECK(t.People().empty()); // nothing kept
     CHECK(!t.ParsePeople("old man\tOld\n", error) && error.find("line 1:") == 0); // not a name
+    CHECK(!t.ParsePeople("Nagi\tNagi\n", error) && error == "line 1: a person's name is in small letters");
     CHECK(!t.ParsePeople("nagi\n", error) && !t.ParsePeople("nagi\t\n", error));
 }
 
