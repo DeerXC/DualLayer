@@ -207,6 +207,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The lighting sets held to the light and sky rules in OKLab: noon sun at 55 degrees, a low-chroma violet evening zenith, a brighter clear night (2026-12-17, DESIGN 6.3 and 6.11, `config/default.ini`).
 - The body brakes in a fixed 0.32 s from any speed (a jog stops in 0.70 m), so the metres left are known (2026-12-17, ARCHITECTURE Moves, `scene/Player.h` BrakeLeft, `[player] stop_seconds`).
 - The traveller's start, stop and turn back by Mixamo clips with their root motion cooked as travel and heading (`.dla` version 2): the stop matched by distance, the start by the metres moved, the turn by time with its heading stretched to half a circle (2026-12-17, ARCHITECTURE Moves, `render/ClipStates.h`, `tools/skin/clips.py`).
+- The noon held in OKLab: a stronger sun on walls brighter than the sky, a deep blue zenith turning cyan at the horizon, darker cast shadows, clouds with a harder edge and a darker shaded step (2026-12-17, DESIGN 6.3, `config/default.ini` [light.noon], `shaders/sky.hlsli`).
 
 ## m1-models (done, 2026-11-17)
 

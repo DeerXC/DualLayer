@@ -1179,15 +1179,37 @@ void TestLightingSets()
             rainSettings = dl::ReadRainSettings(rc);
         }
     }
-    const auto skySeen = [&](int index, bool zenith)
+    // what a linear colour of the sky of a set becomes on the screen: the overcast of its rain, the exposure, the grade, the shoulder
+    const auto onScreen = [&](int index, const float3& sky)
     {
         const dl::LightingSet set = ShippedSet(index);
         const StyleParams style = StyleOf(settings, set);
-        const float* colour = zenith ? set.skyTop : set.horizon;
         const float overcast = dl::MakeWet(rainSettings, set.rain, false).overcast;
-        const float3 sky = RainOvercast(StyleSky(float3(colour[0], colour[1], colour[2]), zenith ? 1.0f : 0.0f, style),
-                                        overcast);
-        return SoftShoulder(StyleGrade(sky * settings.exposure, style, 0.0f, 0.0f), settings.knee);
+        return SoftShoulder(StyleGrade(RainOvercast(sky, overcast) * settings.exposure, style, 0.0f, 0.0f), settings.knee);
+    };
+    // the bare sky at the sine of the height `altitude` (shaders/atmosphere.hlsli SkyGradient and StyleSky), as seen
+    const auto skyAt = [&](int index, float altitude)
+    {
+        const dl::LightingSet set = ShippedSet(index);
+        const float3 top(set.skyTop[0], set.skyTop[1], set.skyTop[2]);
+        const float3 horizon(set.horizon[0], set.horizon[1], set.horizon[2]);
+        const float3 gradient = lerp(horizon, top, smoothstep(0.0f, set.skyBand, altitude));
+        return onScreen(index, StyleSky(gradient, altitude, StyleOf(settings, set)));
+    };
+    const auto skySeen = [&](int index, bool zenith) { return skyAt(index, zenith ? 1.0f : 0.0f); };
+    // a high cloud of a set as seen (shaders/atmosphere.hlsli SkyContent): `lit` its step (1 the side toward the light, 0.5 the
+    // side away from it), `glow` 0 .. 1 how near the ray is to the light, the ray `altitude` high
+    const auto cloudSeen = [&](int index, float lit, float glow, float altitude)
+    {
+        const dl::LightingSet set = ShippedSet(index);
+        const float3 top(set.skyTop[0], set.skyTop[1], set.skyTop[2]);
+        const float3 horizon(set.horizon[0], set.horizon[1], set.horizon[2]);
+        const float3 light(set.sunColour[0] * set.sun, set.sunColour[1] * set.sun, set.sunColour[2] * set.sun);
+        const float3 shade = lerp(top, horizon, 0.2f) * 0.85f;
+        const float3 sunlit = lerp(shade, light, set.skyCloudLight);
+        const float flat = std::sqrt(1.0f - altitude * altitude);
+        const float3 ray(flat, altitude, 0.0f);
+        return onScreen(index, SkyCloudPaint(horizon, ray, 1.0f, lit, sunlit, shade, light, horizon, glow, set.skyClouds));
     };
     const auto litFace = [&](int index)
     {
@@ -1204,17 +1226,46 @@ void TestLightingSets()
                     Show(OkChroma(low)), Show(OkHue(low)), Show(OkLab(litFace(i)).x));
     }
     // noon: a sunlit wall about L 0.8 (an upright wall that faces the sun's side: the sun is 55 degrees high, so such a wall stands in
-    // the full tone of the steps, over toon_high; the pale stone of the test is lighter than most walls of the town, so up to 0.92), and
-    // the sky a middle blue darker than it
-    CHECK(OkLab(litFace(dl::kLightNoon)).x > 0.75f && OkLab(litFace(dl::kLightNoon)).x < 0.92f);
+    // the full tone of the steps, over toon_high; the pale stone of the test is lighter than the walls of the town, which come out about
+    // 0.1 darker in a shot, so up to 0.95, still under the white of the shoulder), and the sky a middle blue darker than it
+    CHECK(OkLab(litFace(dl::kLightNoon)).x > 0.75f && OkLab(litFace(dl::kLightNoon)).x < 0.95f);
     {
         const dl::LightingSet noon = ShippedSet(dl::kLightNoon);
         const float3 wall = normalize(float3(noon.toLight[0], 0.0f, noon.toLight[2]));
         const float wallL = OkLab(Seen(settings, noon, pale, wall, 1.0f)).x;
         std::printf("  noon: a sunlit upright wall OKLab L %.3f\n", Show(wallL));
-        CHECK(wallL > 0.75f && wallL < 0.92f);
+        CHECK(wallL > 0.75f && wallL < 0.95f);
     }
     CHECK(OkLab(skySeen(dl::kLightNoon, true)).x < OkLab(litFace(dl::kLightNoon)).x - 0.1f);
+    {
+        // the wall in the sun clearly brighter than the sky behind the town (its middle, 17 degrees up), which lightens and leans
+        // to cyan toward the horizon; the shadow hard: a wall in a cast shadow (what shadow_strength leaves of the sun) under
+        // half the value of the same wall in the sun
+        const dl::LightingSet noon = ShippedSet(dl::kLightNoon);
+        const float3 wall = normalize(float3(noon.toLight[0], 0.0f, noon.toLight[2]));
+        const float3 sunlit = Seen(settings, noon, pale, wall, 1.0f);
+        const float3 shadowed = Seen(settings, noon, pale, wall, 1.0f - settings.shadowStrength);
+        const float3 middle = skyAt(dl::kLightNoon, 0.3f);
+        const float3 low = skyAt(dl::kLightNoon, 0.08f);
+        const float3 top = skyAt(dl::kLightNoon, 1.0f);
+        std::printf("  noon: sky L %.3f %.3f %.3f (zenith, middle, low), hue %.0f %.0f %.0f; wall L %.3f in the sun, %.3f in a "
+                    "cast shadow\n",
+                    Show(OkLab(top).x), Show(OkLab(middle).x), Show(OkLab(low).x), Show(OkHue(top)), Show(OkHue(middle)),
+                    Show(OkHue(low)), Show(OkLab(sunlit).x), Show(OkLab(shadowed).x));
+        CHECK(OkLab(sunlit).x > OkLab(middle).x + 0.12f);
+        CHECK(OkLab(low).x > OkLab(middle).x && OkLab(middle).x > OkLab(top).x && OkHue(low) < OkHue(top) - 15.0f);
+        // a deep blue overhead that is not an electric one, and a horizon short of white (the haze by the town is not blown out)
+        CHECK(OkChroma(top) < 0.2f && OkLab(skyAt(dl::kLightNoon, 0.0f)).x < 0.88f);
+        CHECK(OkLab(shadowed).x < 0.5f * OkLab(sunlit).x);
+        // the clouds in two steps: the side away from the sun a light grey-blue clearly darker than the lit side, still lighter
+        // than the sky round it; the lit side near the sun white
+        const float litCloud = OkLab(cloudSeen(dl::kLightNoon, 1.0f, 0.6f, 0.3f)).x;
+        const float away = OkLab(cloudSeen(dl::kLightNoon, 1.0f, 0.0f, 0.3f)).x;
+        const float shaded = OkLab(cloudSeen(dl::kLightNoon, 0.5f, 0.6f, 0.3f)).x;
+        std::printf("  noon: a cloud L %.3f lit near the sun, %.3f lit away from it, %.3f in its shade\n", Show(litCloud), Show(away),
+                    Show(shaded));
+        CHECK(litCloud > 0.93f && shaded < litCloud - 0.15f && shaded > OkLab(middle).x + 0.05f);
+    }
     // the evening: the zenith a violet of low chroma (about half of the 0.21 of the saturated purple it was; violet enough that the
     // shadows it lights stay blue-violet, 6.2)
     const float3 eveningTop = skySeen(dl::kLightEvening, true);
@@ -2178,6 +2229,23 @@ void TestSky()
     const float high = cloudShare(0.85f);
     std::printf("sky: cloud over the horizon %.2f, overhead %.2f\n", static_cast<double>(low), static_cast<double>(high));
     CHECK(low > high && low > 0.15f && low < 0.9f && high < 0.4f);
+    // the edge of a cloud hard (6.3, a painted edge): of the rays that meet a cloud, few in its soft edge
+    {
+        int touched = 0;
+        int soft = 0;
+        for (int a = 0; a < 40; ++a)
+        {
+            for (int i = 0; i < 720; ++i)
+            {
+                const float cover = SkyCloudCover(ray(0.1f + 0.015f * static_cast<float>(a), 0.00873f * static_cast<float>(i)), 40.0f);
+                touched += cover > 0.02f ? 1 : 0;
+                soft += cover > 0.02f && cover < 0.98f ? 1 : 0;
+            }
+        }
+        const float share = static_cast<float>(soft) / static_cast<float>(std::max(touched, 1));
+        std::printf("sky: %.3f of the rays in a cloud are in its soft edge\n", Show(share));
+        CHECK(share < 0.08f);
+    }
     // the light of a cloud is in its steps (0.35 shade .. 1 lit), and a sky with no cloud is left as it was
     float darkest = 1.0f;
     float brightest = 0.0f;
