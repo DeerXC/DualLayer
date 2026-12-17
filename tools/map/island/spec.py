@@ -343,8 +343,8 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
                               lamp=(4.25, 3.3, 1.02)),
               pitch=25.0, eave_out=0.3,                   # the roof: degrees, and how far it overhangs every wall
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
-PIER_STUFF = dict(deck='raw timber', stringers='raw timber', bents='tarred timber')   # what each part of the pier is made of (a name of src/scene/Ledger.h
-                                                        # Name(Stuff)): the deck, the beams under its edges, and the bents (two piles and their braces every 3 m)
+PIER_STUFF = dict(deck='raw timber', stringers='raw timber', bents='tarred timber')   # what each part of the pier is made of, which gives its look: the deck,
+                                                        # the beams under its edges, and the bents (two piles and their braces every 3 m)
 PIER_LEN = 12.5                                         # the pier is 12.5 m: its end in A is 4.4 m short of the mole, more than any jump, so that the basin
                                                         # reads as one water and the mole is not reached from the pier
 # The lock keeper's hut (solids/hut.py; art/harbour/hut.py): a room that is walked, square to the axes, its south wall toward the gate, in its frame (u east

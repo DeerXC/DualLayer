@@ -181,6 +181,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The third question deleted: the bell rope, the cleat, the bell wheel, the fair's steps up the porch, the ringer and the question's page; the bell rings once at noon and the church keeps its porch and tower (2026-12-17, DESIGN 12.1, 3.12).
 - The title and pause menus: new game, continue when the save loads, the four chapters, the volumes in steps kept in `settings.ini` beside the save, back to the title and quit, as a machine of four keys with its layout for the overlay, tests; not yet called by the session (2026-12-17, DESIGN 4, 10.8, `scene/Menu.h`).
 - Sora's sight: the cone ahead of her with the photos' fade by distance, the stop near her with its line once each approach, lifted by the three threads for the finale, `[sight]` first guesses, tests; not yet called by the session (2026-12-17, DESIGN 3.15, `scene/Sight.h`).
+- The twelve-year table emptied: its rows, trees and keepers deleted; the ledger keeps a first-match rule engine with names held as data, for the day's rules (2026-12-17, DESIGN 3.14, `scene/Ledger.h`).
 
 ## m1-models (done, 2026-11-17)
 
