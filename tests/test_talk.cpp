@@ -10,7 +10,9 @@
 //      the entry's columns on a later row, an empty line) refused with its line number, and nothing kept
 //   3. the pick: the first entry whose conditions hold, by moment, first meeting, talks before, the photo shown
 //      (that one before any), flags and facts and their "not"; the effects set on the Day
-//   4. the real files: they load; every flag a talk waits on is set by a talk or a thread; in the evening after a
+//   4. a load of both files: a reload with one broken file keeps the tables before whole (the files are made under
+//      build/tests/talk_load, which git ignores, and removed at the end)
+//   5. the real files: they load; every flag a talk waits on is set by a talk or a thread; in the evening after a
 //      talk at noon a photo shown is answered before the remembered words; every character of the
 //      lines and the names shown has a glyph of the 12-dot face (render/Glyphs12.h: python tools/font/bake.py)
 // Returns 1 when a check fails.
@@ -20,6 +22,8 @@
 #include "scene/Talk.h"
 
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <string>
 
 namespace
@@ -145,6 +149,37 @@ void TestPick()
     CHECK(t.Pick("teru", day, Moment::Night, "") == nullptr); // no entries
 }
 
+const std::string kFolder = "build/tests/talk_load"; ///< the files of TestLoad, removed at its end
+
+/// `text` written as the file at `path`.
+void WriteText(const std::string& path, const std::string& text)
+{
+    std::ofstream file(path, std::ios::binary);
+    file << text;
+}
+
+void TestLoad()
+{
+    std::filesystem::remove_all(kFolder); // what a stopped run may have left
+    std::filesystem::create_directories(kFolder);
+    const std::string people = kFolder + "/people.tsv";
+    const std::string talk = kFolder + "/talk.tsv";
+    WriteText(people, kSomePeople);
+    WriteText(talk, Some());
+    Talks t;
+    std::string error;
+    CHECK(t.Load(people.c_str(), talk.c_str(), error) && t.People().size() == 3 && t.Entries().size() == 6);
+    // a reload: the people file good (one person more), the talk file broken. The tables before stay whole.
+    WriteText(people, std::string(kSomePeople) + "teru\tTeru\n");
+    WriteText(talk, Some() + Row("a", "gou", "dawn", "", "", "gou", "", "x"));
+    CHECK(!t.Load(people.c_str(), talk.c_str(), error) && error.find("line ") == 0);
+    CHECK(t.People().size() == 3 && t.FindPerson("teru") == nullptr && t.Entries().size() == 6);
+    // a file that cannot be opened changes nothing either
+    CHECK(!t.Load(people.c_str(), (kFolder + "/none.tsv").c_str(), error));
+    CHECK(t.People().size() == 3 && t.Entries().size() == 6);
+    std::filesystem::remove_all(kFolder);
+}
+
 void TestData()
 {
     Talks t;
@@ -201,6 +236,7 @@ int main()
     TestPeople();
     TestParse();
     TestPick();
+    TestLoad();
     TestData();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
