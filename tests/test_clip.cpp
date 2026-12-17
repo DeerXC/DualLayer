@@ -5,7 +5,9 @@
 // What is checked: a quaternion gives the same matrix as RotationAxis (DirectXMath's rows); slerp starts at a, ends at
 // b, turns at an even angular speed, goes the short way when b is given as -b, and stays a unit quaternion; clips built
 // in memory for the test figure (data/test/figure.dls) read back, a track of a joint the model lacks is left out, and a
-// wrong mark, a file cut short, counts larger than the file and bytes left over are refused with the output unchanged;
+// wrong mark, an unknown version, a file cut short, counts larger than the file and bytes left over are refused with
+// the output unchanged; a move's travel and heading read back, the frame for a distance is found between frames and
+// held at the ends, and a file of version 1 reads with travel and heading 0;
 // sampling slerps between the two frames round the cycle, starts at the sync frame and runs from the last frame into
 // the first; the weights of idle and the gaits (walk, run, an optional sprint) sum to 1, at most two gaits at once, and change as
 // the speed passes the clips' own speeds; a sprint slower than the run is refused; the cycle
@@ -67,6 +69,9 @@ float AngleBetween(const Quat& a, const Quat& b)
 struct ClipFile
 {
     std::vector<std::uint8_t> bytes;
+    std::uint32_t version = 2;  ///< 1: no travel and heading per frame
+    float travelStep = 0.0f;    ///< metres ahead a frame (version 2)
+    float headingStep = 0.0f;   ///< radians a frame (version 2)
 
     void Raw(const void* p, std::size_t n)
     {
@@ -84,7 +89,7 @@ struct ClipFile
     void Header(std::uint32_t clips)
     {
         Raw("DLCL", 4);
-        U32(1);
+        U32(version);
         U32(clips);
     }
     /// A clip of `frames` frames on `tracks`: frame f turns every track by f * step round `axis`, rises f * riseStep.
@@ -104,6 +109,11 @@ struct ClipFile
         for (std::uint32_t f = 0; f < frames; ++f)
         {
             F32(riseStep * static_cast<float>(f));
+            if (version >= 2)
+            {
+                F32(travelStep * static_cast<float>(f));
+                F32(headingStep * static_cast<float>(f));
+            }
             for (std::size_t k = 0; k < tracks.size(); ++k)
             {
                 const Quat q = AxisAngle(axis, step * static_cast<float>(f));
@@ -162,10 +172,50 @@ void TestFile(const dl::SkinModel& model)
     std::vector<std::uint8_t> extra = file.bytes;
     extra.push_back(0);
     CHECK(refused(extra));
+    std::vector<std::uint8_t> future = file.bytes;
+    future[4] = 3; // a version this reader does not know
+    CHECK(refused(future));
     std::vector<std::uint8_t> huge = file.bytes;
     const std::uint32_t frames = 0x40000000u;
     std::memcpy(huge.data() + 12 + 32, &frames, 4); // after the header and the clip's name
     CHECK(refused(huge));
+}
+
+void TestMoves(const dl::SkinModel& model)
+{
+    const float z[3] = {0, 0, 1};
+    ClipFile file; // a move: 0.1 m ahead and 0.2 radians round up a frame
+    file.travelStep = 0.1f;
+    file.headingStep = 0.2f;
+    file.Header(1);
+    file.Clip("stop", 5, {"spine"}, 0.0f, 0.0f, z, 0.2f, 0.0f);
+    std::vector<dl::SkinClip> clips;
+    std::string error;
+    CHECK(dl::ParseSkinClips(file.bytes, model, clips, error) && clips.size() == 1);
+    if (clips.size() != 1)
+    {
+        return;
+    }
+    const dl::SkinClip& clip = clips[0];
+    CHECK(clip.travel.size() == 5 && Near(clip.travel[3], 0.3f) && Near(clip.heading[4], 0.8f));
+    CHECK(Near(dl::FrameAtTravel(clip, 0.25f), 2.5f));  // between frames 2 and 3
+    CHECK(Near(dl::FrameAtTravel(clip, -1.0f), 0.0f));  // before it begins
+    CHECK(Near(dl::FrameAtTravel(clip, 9.0f), 4.0f));   // past its end: the last frame
+    CHECK(Near(dl::ValueAt(clip.heading, 1.5f), 0.3f));
+    CHECK(Near(dl::ValueAt(clip.heading, 7.0f), 0.8f)); // held at the end
+    CHECK(Near(dl::ValueAt({}, 1.0f), 0.0f));
+    // a move sampled at a frame: frame 2.5 turns the spine 0.5 round z; past the end the last frame (0.8)
+    const std::size_t spine = static_cast<std::size_t>(dl::FindJoint(model, "spine"));
+    const std::size_t n = model.joints.size();
+    CHECK(SameMatrix(dl::QuatToAffine(dl::SampleClipAt(clip, 2.5f, n).turns[spine]), dl::RotationAxis(z, 0.5f)));
+    CHECK(SameMatrix(dl::QuatToAffine(dl::SampleClipAt(clip, 9.0f, n).turns[spine]), dl::RotationAxis(z, 0.8f)));
+
+    ClipFile old; // a file of version 1 still reads, its travel and heading 0
+    old.version = 1;
+    old.Header(1);
+    old.Clip("walk", 3, {"spine"}, 2.0f, 0.0f, z, 0.1f, 0.01f);
+    CHECK(dl::ParseSkinClips(old.bytes, model, clips, error) && clips.size() == 1 && clips[0].travel.size() == 3 &&
+          Near(clips[0].travel[2], 0.0f) && Near(clips[0].heading[2], 0.0f) && Near(clips[0].rise[2], 0.02f));
 }
 
 void TestSample(const dl::SkinModel& model)
@@ -345,7 +395,7 @@ void TestRise(const dl::SkinModel& model)
     const std::size_t riseAt = 12 + 52 + 32; // the first frame's rise of the first clip
     const float drop = -0.05f;
     std::memcpy(file.bytes.data() + riseAt, &drop, 4);
-    std::memcpy(file.bytes.data() + riseAt + 20, &drop, 4);
+    std::memcpy(file.bytes.data() + riseAt + 28, &drop, 4); // a frame: rise, travel, heading, one turn
     std::vector<dl::SkinClip> clips;
     std::string error;
     dl::ClipGait gait;
@@ -373,6 +423,7 @@ int main()
     if (dl::ReadSkinModel(kFigure, model, error))
     {
         TestFile(model);
+        TestMoves(model);
         TestSample(model);
         TestGait(model);
         TestRise(model);
