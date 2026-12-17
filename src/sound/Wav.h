@@ -1,7 +1,8 @@
 // Wav.h - a sound file read (docs/DESIGN.md 10.8): a WAV of 16-bit PCM, mono or stereo, at any rate, the one form the
-// game's sounds are kept in. The file is a RIFF list of chunks; "fmt " says the form and "data" holds the samples, and
-// any other chunk (a "LIST" of names, a "cue ") is stepped over. Anything else (8 or 24 bits, floats, compressed) is
-// refused by name, so a file saved wrongly is found when it is read, not heard as noise.
+// game's sounds are kept in; the PCM may be written plain (format 1) or as WAVE_FORMAT_EXTENSIBLE (format 0xFFFE,
+// which many editors write) whose subformat is PCM. The file is a RIFF list of chunks; "fmt " says the form and
+// "data" holds the samples, and any other chunk (a "LIST" of names, a "cue ") is stepped over. Anything else (8 or 24
+// bits, floats, compressed) is refused by name, so a file saved wrongly is found when it is read, not heard as noise.
 // Plain C++, no Windows: tested without a sound device (tests/test_sound.cpp).
 // Layout: little-endian; a chunk is its four-letter id, its size (u32) and that many bytes, then one byte of padding
 //         when the size is odd.
@@ -38,6 +39,15 @@ inline std::uint16_t U16(const std::uint8_t* p)
 {
     return static_cast<std::uint16_t>(p[0] | p[1] << 8);
 }
+
+/// Whether the fmt chunk at `fmt`, `size` bytes, is WAVE_FORMAT_EXTENSIBLE with the PCM subformat: format 0xFFFE, at
+/// least 40 bytes, and at byte 24 the GUID 00000001-0000-0010-8000-00AA00389B71 as the file stores it.
+inline bool ExtensiblePcm(const std::uint8_t* fmt, std::uint32_t size)
+{
+    static const std::uint8_t kPcm[16] = {0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
+                                          0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71};
+    return U16(fmt) == 0xFFFE && size >= 40 && std::memcmp(fmt + 24, kPcm, 16) == 0;
+}
 } // namespace detail
 
 /// The WAV in `bytes` into `out`; false, with `error` said and `out` as it was, for anything that is not 16-bit PCM
@@ -73,7 +83,12 @@ inline bool ParseWav(const std::vector<std::uint8_t>& bytes, Wave& out, std::str
             wave.channels = detail::U16(b + body + 2);
             wave.rate = static_cast<int>(detail::U32(b + body + 4));
             const std::uint16_t bits = detail::U16(b + body + 14);
-            if (format != 1 || bits != 16)
+            if (format != 1 && !detail::ExtensiblePcm(b + body, chunk))
+            {
+                error = "not PCM (format " + std::to_string(format) + ")";
+                return false;
+            }
+            if (bits != 16)
             {
                 error = "not 16-bit PCM (format " + std::to_string(format) + ", " + std::to_string(bits) + " bits)";
                 return false;
