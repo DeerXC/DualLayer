@@ -197,6 +197,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The traveller's skirt as XPBD cloth in small steps, pushed by the thighs and the hands, solved on the GPU in one thread group (2026-12-17, ARCHITECTURE The skirt as cloth, `render/Cloth.h`, `shaders/cloth.hlsl`).
 - The traveller's arms 8 to 13 degrees out in the idle, walk and run, the hands no longer inside the thighs or folding the skirt (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py` The arms).
 - The traveller's sprint a light fast run in the style of the jog: Mixamo's Fast Run stood 8 degrees up toward the run (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py`).
+- The traveller's back leans into turns, forward when speeding up and back when braking, by atan(a / g) and a damped spring (2026-12-17, ARCHITECTURE Lean, `render/Lean.h`).
 
 ## m1-models (done, 2026-11-17)
 

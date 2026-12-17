@@ -1,0 +1,92 @@
+#pragma once
+
+// Lean.h - the body leans into a turn and with a change of speed, over the clips (docs/DESIGN.md 6.7, Motion in
+//          layers: a layer on the base, before the feet). Plain maths: no Direct3D, tested without a window
+//          (tests/test_lean.cpp).
+// Why:     a clip runs straight on at one speed. A body that stays upright through a sharp turn, a start or a stop
+//          looks pushed about by the stick instead of moving by itself.
+// Method:  every frame, from the body's speed and heading:
+//          1. the accelerations. Across: a body on a curve at speed v, its heading turning at w rad/s, is pulled
+//             toward the inside by v * w. Along: the change of speed over the frame.
+//          2. the lean that balances them: a body leaning by theta from upright stands still against an acceleration
+//             a when tan(theta) = a / g, so the wished lean is atan(a / g), times a gain (a figure is read well at
+//             less than physics asks), clamped. A body speeding up leans forward, one braking leans back.
+//          3. a spring with damping follows each wished lean: x'' = w0^2 (target - x) - 2 zeta w0 x', stepped by
+//             semi-implicit Euler (the speed first, then the place with the new speed) in steps of at most 1/120 s,
+//             so a long frame cannot make it blow up. A damping under 1 lets it swing a little past and back: the
+//             sway of a body that stops.
+//          4. the lean is shared over the spine, the chest and the upper chest, each turned round an axis of the
+//             figure at rest, as tools/skin/clips.py POSE_FIX does: F = G0 R G0^T before the joint's turn (G0 the
+//             joint at rest in model space, R the turn in model space). The neck and head turn part of it back, so
+//             the eyes stay nearer level, as a runner's do.
+//          The legs and the hips are left alone, so the foot IK that comes after keeps the feet where they were.
+#include "render/SkinClip.h"
+
+namespace dl
+{
+
+struct LeanSettings
+{
+    float bankGain = 0.5f;     ///< share of the balancing lean shown in a turn (0: none, 1: as physics asks)
+    float pitchGain = 0.3f;    ///< the same for a change of speed
+    float bankMax = 0.24f;     ///< UNITS: radians, the most lean into a turn (about 14 degrees)
+    float pitchMax = 0.14f;    ///< UNITS: radians, the most lean forward or back (about 8 degrees)
+    float frequency = 10.0f;   ///< UNITS: rad/s, how quickly the lean follows (w0 of the spring)
+    float damping = 0.55f;     ///< zeta: 1 comes to rest without swinging past, less sways
+    float headKeep = 0.6f;     ///< share of the lean the neck and head turn back
+    float yawRateMax = 8.0f;   ///< UNITS: rad/s: a faster turn of the heading (a respawn, a set heading) is not a turn
+};
+
+/// One spring with damping that follows a target (step 3 of the header).
+struct LeanSpring
+{
+    float x = 0.0f;  ///< where it is
+    float v = 0.0f;  ///< UNITS: per second, how fast it moves
+
+    /// Moves it on by dt seconds toward `target`: x'' = w0^2 (target - x) - 2 zeta w0 x', semi-implicit Euler.
+    void Step(float target, float w0, float zeta, float dt);
+};
+
+class Lean
+{
+public:
+    /// Finds the spine, chest, upper chest, neck and head of a VRM humanoid; false when it has no spine (Apply then
+    /// does nothing).
+    bool Set(const SkinModel& model, const LeanSettings& settings);
+    bool Ready() const { return m_spine >= 0; }
+    void SetSettings(const LeanSettings& settings) { m_s = settings; }
+
+    /// Moves the lean on by `dt` seconds for a body at `speed` (m/s) facing `yaw` (radians, as PlacePlayerSkin: a
+    /// larger yaw turns toward the figure's right). `weight` 0 .. 1 fades the wished lean (0 in the air: it settles
+    /// upright).
+    void Update(float speed, float yaw, float dt, float weight);
+
+    /// Turns the spine, chest and upper chest of `pose` by the present lean, the neck and head back by part of it.
+    void Apply(const SkinModel& model, ClipPose& pose) const;
+
+    /// UNITS: radians: the present lean into a turn (positive: the top of the body toward the figure's right) and
+    /// forward (positive: the head ahead of the hips).
+    float Bank() const { return m_bank.x; }
+    float Pitch() const { return m_pitch.x; }
+
+    /// The wished leans this frame (step 2), before the springs.
+    float BankTarget() const { return m_bankTarget; }
+    float PitchTarget() const { return m_pitchTarget; }
+
+private:
+    LeanSettings m_s;
+    int m_spine = -1;
+    int m_chest = -1;
+    int m_upperChest = -1;
+    int m_neck = -1;
+    int m_head = -1;
+    bool m_started = false;
+    float m_lastSpeed = 0.0f;
+    float m_lastYaw = 0.0f;
+    float m_bankTarget = 0.0f;
+    float m_pitchTarget = 0.0f;
+    LeanSpring m_bank;
+    LeanSpring m_pitch;
+};
+
+} // namespace dl
