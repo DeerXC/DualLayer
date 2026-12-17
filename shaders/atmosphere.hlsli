@@ -81,7 +81,7 @@ float3 AtmosphereColour(float3 ray)
 }
 
 // The sky on the ray `ray` (linear colour, before the shafts and the grade): the gradient and the halo, the clouds and the banks, and in B the
-// stars and the Milky Way. `pixel` is the size of a pixel on the sphere of rays (a star is a pixel or two at any resolution). Read by the sky
+// stars. `pixel` is the size of a pixel on the sphere of rays (a star is a pixel or two at any resolution). Read by the sky
 // and by the sea, which mirrors it (WaterPS).
 float3 SkyContent(float3 ray, float pixel)
 {
@@ -116,12 +116,12 @@ float3 SkyContent(float3 ray, float pixel)
         sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, fogColor, 0.05, skyClouds);
         hidden = max(cover, max(farBank.x, nearBank.x)) * skyClouds;
     }
-    // the stars, the Milky Way and a falling star of the clear night (none by day: `stars` is 0), behind the clouds, gone under an
+    // the stars and a falling star of the clear night (none by day: `stars` is 0), behind the clouds, gone under an
     // overcast sky
     if (stars > 0.0)
     {
         const float open = (1.0 - hidden) * (1.0 - styleMore.w) * stars;
-        sky += (SkyStars(ray, pixel, time) + float3(0.82, 0.88, 1.0) * SkyFallingStar(ray, pixel, time) + SkyMilkyWay(ray)) * open;
+        sky += (SkyStars(ray, pixel, time) + float3(0.82, 0.88, 1.0) * SkyFallingStar(ray, pixel, time)) * open;
     }
     // the storm night: a deck of slate cloud over all of it (6.11)
     return SkyOvercastDeck(sky, bare, ray, toLight, time, styleMore.w);
