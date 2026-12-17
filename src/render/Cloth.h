@@ -21,6 +21,10 @@
 //   attach    |x - x_anchor| <= the path along the cloth at rest to the nearest pinned particle (long-range
 //             attachment): the hem never hangs further from the waist than the cloth is long
 //   tether    |x - s| <= [cloth] max_distance * skirt weight, s the particle as the bones would skin it
+//   backstop  n . (x - q) >= min([cloth] thickness, the gap at rest), q the body vertex under the particle and n its
+//             normal, both skinned: the body (a hip, the back of a thigh) stays under the cloth where no capsule
+//             reaches. The skirt is skinned mostly to the hips and the body to the legs, so a leg moved back by a
+//             clip pokes through even the skinned skirt.
 //   collide   out of every capsule by its radius plus [cloth] thickness (applied last: a hand always wins)
 // Each kind of constraint is split into colours (no two constraints of one colour share a particle), solved colour by
 // colour; on the GPU a colour is solved in parallel (shaders/cloth.hlsl), and the CPU keeps the same order so that both
@@ -79,6 +83,8 @@ struct ClothCapsule
     float radius = 0.0f; ///< metres
 };
 
+constexpr std::uint32_t kNoUnder = 0xFFFFFFFFu; ///< a particle with no body under it (ClothMesh::under)
+
 /// The cloth as built once from the model (BuildSkirt): which particles, which constraints in which colours.
 struct ClothMesh
 {
@@ -89,6 +95,8 @@ struct ClothMesh
     std::vector<float> rest;               ///< per particle: xyz at rest (model space)
     std::vector<float> inverseMass;        ///< per particle: 0 pinned to the skinned body, 1 free
     std::vector<float> maxDistance;        ///< per particle: the share of [cloth] max_distance (its skirt weight)
+    std::vector<std::uint32_t> under;      ///< per particle: the model vertex of the body under it, or kNoUnder
+    std::vector<float> underGap;           ///< per particle: its distance over that vertex's plane at rest
     std::vector<ClothLink> stretch;        ///< sorted by colour
     std::vector<std::uint32_t> stretchColours; ///< where each colour starts in stretch, and the end last
     std::vector<ClothLink> bend;
@@ -206,6 +214,11 @@ class Cloth
     {
         return m_skinned;
     }
+    /// Per particle: the body vertex under it, skinned (xyz) and its skinned normal (xyz); zeros without one.
+    const std::vector<float>& Under() const
+    {
+        return m_under;
+    }
     const ClothSchedule& Schedule() const
     {
         return m_schedule;
@@ -225,6 +238,7 @@ class Cloth
     std::vector<float> m_lastCaps;
     std::vector<float> m_drawn;
     std::vector<float> m_skinned; ///< per drawn vertex: the skinned normal
+    std::vector<float> m_under;   ///< per particle: the body vertex under it and its normal, skinned
     ClothSchedule m_schedule;
     std::vector<float> m_now;                ///< per particle: the skinned place at the substep's time
     std::vector<float> m_before;             ///< per particle: where it was before the substep

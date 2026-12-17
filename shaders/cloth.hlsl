@@ -36,7 +36,9 @@ cbuffer ClothFrame : register(b0)
 StructuredBuffer<uint4> clothLinks : register(t0);     // a, b, the rest length (asuint), 0: stretch, bend, attach;
                                                         // then the folds a, b, c, d
 StructuredBuffer<float2> clothParticles : register(t1); // the inverse mass, the share of max distance
-StructuredBuffer<float4> clothBody : register(t2);      // the last frame's targets, this frame's, the skinned normals
+StructuredBuffer<float4> clothBody : register(t2);      // the last frame's targets, this frame's, the skinned normals;
+                                                        // per particle the body vertex under it (w the gap at rest)
+                                                        // and its normal (w 1 when there is one)
 StructuredBuffer<uint> clothParticleOf : register(t3);  // per drawn vertex
 StructuredBuffer<uint> clothCornerStart : register(t4); // per drawn vertex: where its triangles start, then the end
 StructuredBuffer<uint4> clothCorners : register(t5);    // the triangles of each drawn vertex (its three drawn vertices)
@@ -234,6 +236,18 @@ void CSCloth(uint t : SV_GroupIndex)
             if (far > reach && far > 1.0e-9)
             {
                 x = target + off * (reach / far);
+            }
+            // the backstop: over the plane of the body vertex under the particle (Cloth.h)
+            const float4 under = clothBody[2 * n + counts.y + t];
+            const float4 up = clothBody[3 * n + counts.y + t];
+            if (up.w > 0.5)
+            {
+                const float over = dot(up.xyz, x - under.xyz);
+                const float keepOver = min(solve.w, under.w);
+                if (over < keepOver)
+                {
+                    x += up.xyz * (keepOver - over);
+                }
             }
             // the capsules, last: out to the radius plus the thickness
             for (uint c = 0; c < counts.z; ++c)
