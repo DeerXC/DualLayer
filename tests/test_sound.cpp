@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -288,6 +289,18 @@ void TestWav()
     {
         CHECK(!dl::sound::ParseWav(b, w, error) && !error.empty() && w.channels == 2 && w.samples.size() == 4);
     }
+    // a file named in UTF-8 outside the ANSI code page (a kanji, written as its bytes) is opened by that name
+    const std::string name = "build/tests/wav_\xE9\x88\xB4.wav";
+    const std::filesystem::path file(std::u8string(name.begin(), name.end()));
+    std::filesystem::create_directories(file.parent_path());
+    {
+        const std::vector<std::uint8_t> bytes = Wav(1, 1, 16, {0, 1000});
+        std::ofstream out(file, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    }
+    dl::sound::Wave loaded;
+    CHECK(dl::sound::LoadWav(name, loaded, error) && loaded.samples.size() == 2);
+    std::filesystem::remove(file);
 }
 
 void TestList()
