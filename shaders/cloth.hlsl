@@ -19,6 +19,7 @@
 #define CLOTH_THREADS 512
 #define CLOTH_MAX_COLOURS 32 // per kind; the starts of a kind are CLOTH_MAX_COLOURS + 1 numbers
 #define CLOTH_MAX_CAPSULES 8
+#define CLOTH_BACKSTOP_REACH 0.02 // KEEP IN SYNC: kBackstopReach in src/render/Cloth.h
 
 cbuffer ClothFrame : register(b0)
 {
@@ -259,7 +260,7 @@ void CSCloth(uint t : SV_GroupIndex)
             {
                 const float over = dot(up.xyz, x - under.xyz);
                 const float keepOver = min(solve.w, under.w);
-                if (over < keepOver)
+                if (over < keepOver && over > keepOver - CLOTH_BACKSTOP_REACH)
                 {
                     x += up.xyz * (keepOver - over);
                 }

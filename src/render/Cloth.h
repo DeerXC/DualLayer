@@ -24,7 +24,7 @@
 //             attachment): the hem never hangs further from the waist than the cloth is long
 //   tether    |x - s| <= [cloth] max_distance * skirt weight, s the particle as the bones would skin it
 //   backstop  n . (x - q) >= min([cloth] thickness, the gap at rest), q the body vertex under the particle and n its
-//             normal, both skinned: the body (a hip, the back of a thigh) stays under the cloth where no capsule
+//             normal, both skinned, for a particle at most kBackstopReach under that: the body (a hip, the back of a thigh) stays under the cloth where no capsule
 //             reaches. The skirt is skinned mostly to the hips and the body to the legs, so a leg moved back by a
 //             clip pokes through even the skinned skirt.
 //   collide   out of every capsule by its radius plus [cloth] thickness (applied last: a hand always wins)
@@ -86,6 +86,10 @@ struct ClothCapsule
 };
 
 constexpr std::uint32_t kNoUnder = 0xFFFFFFFFu; ///< a particle with no body under it (ClothMesh::under)
+/// UNITS: metres. The backstop pushes a particle only this far under its plane: the body moves a few millimetres a
+/// substep, so a particle deeper than this has gone past the limb (a thigh swung away), where a push would throw it
+/// across the limb, past the tether. KEEP IN SYNC: CLOTH_BACKSTOP_REACH in shaders/cloth.hlsl.
+constexpr float kBackstopReach = 0.02f;
 
 /// The cloth as built once from the model (BuildSkirt): which particles, which constraints in which colours.
 struct ClothMesh
