@@ -11,7 +11,7 @@
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
 #         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, jumps, switches walking /
 #         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read;
-#         then a short run opens in B with the ripple from A, and --photo-test grades two plain photos   5 repository safety   6 commit / push (only on request; every git command has a time limit)
+#         then a short run opens in B with the ripple from A, and --photo-test grades two plain photos, --sound-test plays every sound silently   5 repository safety   6 commit / push (only on request; every git command has a time limit)
 # Step 4 plays the game hidden (--play, src/app/Script.h): no window comes up and no key is pressed, so the computer can be used meanwhile.
 # WHY a full rebuild by default: an unzipped file can carry an old time stamp; msbuild then keeps the old exe, and the game
 #         run tests the previous version (it happened on 2026-11-21). -Fast skips the rebuild; the time check still runs.
@@ -438,6 +438,23 @@ else
         $photoLine = if (Test-Path $logPath) { @(Select-String -Path $logPath -Pattern "photo test: black") | Select-Object -Last 1 } else { $null }
         $photoSays = if ($photoLine) { $photoLine.Line -replace '^.*photo test: ', '' } else { "no result in the log" }
         Add-Result "photo test (--photo-test)" (Verdict ($proc.ExitCode -eq 0)) ("{0}; exit code {1}" -f $photoSays, $proc.ExitCode)
+    }
+
+    # The sound (--sound-test, sound/Sound.h): every voice of data/sounds.tsv played in each moment with the master at 0,
+    # so nothing is heard. It quits with 0 when every voice played samples at a volume above 0, and logs each one that did not.
+    Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
+    $proc = Start-Process -FilePath $exe -ArgumentList "--sound-test" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(60000))
+    {
+        $proc.Kill(); [void]$proc.WaitForExit(5000)
+        Add-Result "sound test (--sound-test)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
+    }
+    else
+    {
+        $soundLine = if (Test-Path $logPath) { @(Select-String -Path $logPath -Pattern "sound test: \d+ of") | Select-Object -Last 1 } else { $null }
+        $soundSays = if ($soundLine) { $soundLine.Line -replace '^.*sound test: ', '' } else { "no result in the log" }
+        Add-Result "sound test (--sound-test)" (Verdict ($proc.ExitCode -eq 0)) ("{0}; exit code {1}" -f $soundSays, $proc.ExitCode)
     }
 }
 
