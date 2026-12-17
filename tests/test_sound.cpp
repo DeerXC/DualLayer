@@ -12,8 +12,9 @@
 //      to 1 at every step; the end exact; a change of moment mid-fade with no jump; a fade of 0 seconds at once
 //   3. the distance: full within the inner radius, silent from the outer, a quarter half-way, never rising
 //   4. the test tones: a loop of whole cycles (its end meets its start), a beep that starts and ends at 0, their peak
-//   5. a WAV: mono and stereo read, a chunk that is no fmt or data stepped over; not a WAV, 8 bits, floats, a chunk
-//      past the end, data before fmt, no samples refused with the WAV given back as it was
+//   5. a WAV: mono and stereo read, WAVE_FORMAT_EXTENSIBLE of PCM read, a chunk that is no fmt or data stepped over;
+//      not a WAV, 8 bits, floats (plain or extensible), an extensible fmt too short, a chunk past the end, data before
+//      fmt, no samples refused with the WAV given back as it was
 //   6. the list: its rows checked (faults refused with the line); the real file: one ambience loop for each moment,
 //      every sound the table of beats plays in it as once or point (Play starts those), every file named in it there
 // Returns 1 when a check fails.
@@ -216,12 +217,28 @@ std::vector<std::uint8_t> Wav(int format, int channels, int bits, const std::vec
     return out;
 }
 
+/// A WAV written as WAVE_FORMAT_EXTENSIBLE: the fmt chunk 40 bytes long, its subformat GUID starting with `subformat`
+/// (1: PCM, 3: floats).
+std::vector<std::uint8_t> Extensible(std::uint8_t subformat, const std::vector<std::int16_t>& samples)
+{
+    std::vector<std::uint8_t> out = Wav(0xFFFE, 1, 16, samples); // "fmt " at 12, its size at 16, its 16 bytes at 20
+    out[16] = 40;
+    const std::vector<std::uint8_t> more = {22, 0, 16, 0, 4, 0, 0, 0, // the size of the rest, valid bits, channel mask
+                                            subformat, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00,
+                                            0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71};
+    out.insert(out.begin() + 36, more.begin(), more.end());
+    return out;
+}
+
 void TestWav()
 {
     dl::sound::Wave w;
     std::string error;
     CHECK(dl::sound::ParseWav(Wav(1, 1, 16, {0, 1000, -1000, 32767}), w, error));
     CHECK(w.channels == 1 && w.rate == 44100 && w.samples == std::vector<std::int16_t>({0, 1000, -1000, 32767}));
+    // WAVE_FORMAT_EXTENSIBLE with the PCM subformat reads as plain PCM
+    CHECK(dl::sound::ParseWav(Extensible(1, {7, -7}), w, error) && w.channels == 1 &&
+          w.samples == std::vector<std::int16_t>({7, -7}));
     CHECK(dl::sound::ParseWav(Wav(1, 2, 16, {1, 2, 3, 4}, true), w, error) && w.channels == 2 && w.samples.size() == 4);
     // refused, the wave as it was
     std::vector<std::uint8_t> notWav = Wav(1, 1, 16, {5});
@@ -230,7 +247,7 @@ void TestWav()
     past.resize(past.size() - 2); // the data chunk says 4 bytes, 2 are there
     const std::vector<std::uint8_t> bad[] = {notWav, Wav(1, 1, 8, {5}), Wav(3, 1, 16, {5}), past,
                                              Wav(1, 1, 16, {5}, false, true), Wav(1, 2, 16, {5, 6, 7}),
-                                             Wav(1, 1, 16, {})};
+                                             Wav(1, 1, 16, {}), Extensible(3, {5}), Wav(0xFFFE, 1, 16, {5})};
     for (const std::vector<std::uint8_t>& b : bad)
     {
         CHECK(!dl::sound::ParseWav(b, w, error) && !error.empty() && w.channels == 2 && w.samples.size() == 4);
