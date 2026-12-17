@@ -151,8 +151,6 @@ void Models::Shutdown()
     m_nearestDepthShader.Reset();
     m_samples = 1;
     m_rainBlend.Reset();
-    m_rainBuffer.Reset();
-    m_rainPixelShader.Reset();
     m_rainDropBuffer.Reset();
     m_rainDropPixelShader.Reset();
     m_rainDropVertexShader.Reset();

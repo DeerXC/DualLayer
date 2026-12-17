@@ -207,7 +207,7 @@ The photos' pictures (`render/PhotoTargets`) have one sample.
 
 `shaders/reflect.hlsli` and `MarchReflection` in `water.hlsli` reflect the picture in the water.
 Before the water, `Models::CopyForReflection` copies the picture and its depth at one sample a pixel: the water cannot read the target it draws into, nor the depth that tests it.
-The halos and the rings of the rain read the same depth; nothing after it writes depth.
+The halos read the same depth; nothing after it writes depth.
 Each pixel of lying water walks its reflected ray through the copy in 24 growing steps and halves the last one five times.
 It adds the colour found to the water's own before the grade (the copy is of the float picture), so both are graded once.
 A miss keeps the sky.
@@ -236,7 +236,7 @@ Pure functions, run as C++ by `test_style.cpp`.
 
 ### Rain
 
-`shaders/rain_drops.hlsl` and `rain.hlsl` draw the rain of B: instanced quads made from vertex ids, fixed in the world; a second pass adds rings, rills and shelter read from the moon's shadow map.
+`shaders/rain_drops.hlsl` draws the rain of B: instanced quads made from vertex ids, fixed in the world, kept off by the shelter read from the moon's shadow map.
 
 ### The last pass
 

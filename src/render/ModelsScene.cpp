@@ -118,7 +118,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     DrawHalos(context);
     // ---- the rain of B (6.11): over everything of the picture, the water and the halos too; the drops read the
     // shadow and the lamps of the frame
-    DrawRain(context, layer, view, projection, eye); // ModelsRain.cpp
+    DrawRain(context, layer, projection); // ModelsRain.cpp
     if (picture.shadowOn)
     {
         ID3D11ShaderResourceView* none[1] =
@@ -239,8 +239,8 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
     // a bare glitter of the light where it really is, without the streaks and without the lowered moon
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
-    // the sea (6.6) and the lamps in wet stone (6.10 step 4)
-    frame.sea = XMFLOAT4(light.sea, plainWater ? 0.0f : light.wetLamps, 0.0f, 0.0f);
+    // the waves of the sea (6.6)
+    frame.sea = XMFLOAT4(light.sea, 0.0f, 0.0f, 0.0f);
     frame.water = XMFLOAT4(light.glint, plainWater ? 0.0f : light.waterLamps, plainWater ? 0.0f : light.waterMoon,
                            m_lighting.glintSpread);
     // the grade of this picture in the last pass (its alpha: render/Grade.h), and the colours of its layer

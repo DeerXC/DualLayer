@@ -132,7 +132,7 @@ struct VSOut
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the mist, the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
-#include "water.hlsli"      // the waves, the reflections, the glints and the streaks (WaterPS, LampStreaksAt)
+#include "water.hlsli"      // the waves, the reflections, the glints and the streaks (WaterPS)
 
 // No colour is graded here: every shader writes its light as it is (linear, it may be far over 1) into the float picture, with the
 // moment whose grade it takes (gradeMoment.x) in alpha, and the last pass grades the whole picture (shaders/post.hlsl, DESIGN 6.10).
@@ -273,16 +273,6 @@ float4 PSMain(VSOut input) : SV_Target
     const float rimScale = input.tone.a > 0.5 ? styleToon.w : 1.0;
     float3 shaded = StyleShade(albedo, n, l, v, skyLight, lightColor, sun, shine, input.knobs.w, lamps.diffuse, lamps.specular, rimScale, style);
     shaded += RainReflect(skyZenith.rgb * (open * occlusion), wetness); // the sky as drawn, where the face sees it
-    // the lamps seen in wet stone that lies flat (6.10 step 4): short, sharp, broken images instead of a soft pool (seaParams.y,
-    // [lighting] wet_lamps; 0 in A and in the plain view)
-    const float lyingWet = wetness * smoothstep(0.7, 0.95, n.y) * seaParams.y;
-    if (lyingWet > 0.0 && view != 2)
-    {
-        const float3 r = reflect(-v, n);
-        const float footprint = length(fwidth(input.worldPosition));
-        shaded += LampStreaksAt(input.worldPosition, r, STONE_STREAK_ACROSS, STONE_STREAK_ALONG, footprint, 0.0) *
-                  (STREAK_BRIGHT * lyingWet * occlusion);
-    }
     if (view == 4)
     {
         shaded = albedo * lamps.diffuse + lamps.specular;

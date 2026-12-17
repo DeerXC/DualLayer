@@ -65,7 +65,6 @@ struct LightingSet
     float glint = 1.0f;      ///< 0 .. 8: the glitter of the sun or the moon on the water
     float waterLamps = 1.0f; ///< 0 .. 8: the streaks of the lamps on the water
     float waterMoon = 0.0f;  ///< 0 .. 1: the height of the light for the water, a sine; 0: the light's own
-    float wetLamps = 0.0f;   ///< 0 .. 8: the short sharp images of the lamps in wet stone (0: dry)
     // ---- the lamps of the streets
     float lamps = 1.0f; ///< 0 .. 8: their strength (0: unlit)
     float halo = 1.0f;  ///< 0 .. 4: the glow of a lit lamp in the air
@@ -227,7 +226,6 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.glint = Clamp(s.glint, 0.0f, 8.0f, d.glint);
     s.waterLamps = Clamp(s.waterLamps, 0.0f, 8.0f, d.waterLamps);
     s.waterMoon = Clamp(s.waterMoon, 0.0f, 1.0f, d.waterMoon);
-    s.wetLamps = Clamp(s.wetLamps, 0.0f, 8.0f, d.wetLamps);
     s.lamps = Clamp(s.lamps, 0.0f, 8.0f, d.lamps);
     s.halo = Clamp(s.halo, 0.0f, 4.0f, d.halo);
     Clamp3(s.hazeTint, 0.0f, 1.0f, d.hazeTint);
@@ -271,7 +269,6 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.glint = c.GetFloat(k, "glint", d.glint);
     s.waterLamps = c.GetFloat(k, "water_lamps", d.waterLamps);
     s.waterMoon = c.GetFloat(k, "water_moon", d.waterMoon);
-    s.wetLamps = c.GetFloat(k, "wet_lamps", d.wetLamps);
     s.lamps = c.GetFloat(k, "lamps", d.lamps);
     s.halo = c.GetFloat(k, "halo", d.halo);
     ReadTriple(c, k, "look_haze", s.hazeTint);

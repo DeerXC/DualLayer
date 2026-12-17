@@ -84,7 +84,6 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomDown", out.bloomDownPS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSBloomUp", out.bloomUpPS);
     ok &= MakePixelShader(m_device.Get(), kPostShaderPath, "PSNearestDepth", out.nearestDepthPS);
-    ok &= MakePixelShader(m_device.Get(), kRainShaderPath, "PSMain", out.ringsPS);
     ok &= MakeVertexShader(m_device.Get(), kRainDropsShaderPath, "VSMain", out.dropsVS);
     ok &= MakePixelShader(m_device.Get(), kRainDropsShaderPath, "PSMain", out.dropsPS);
     ComPtr<ID3DBlob> texturedBlob;
@@ -183,7 +182,6 @@ void Models::UseShaders(ShaderSet& set)
     m_bloomDownShader = std::move(set.bloomDownPS);
     m_bloomUpShader = std::move(set.bloomUpPS);
     m_nearestDepthShader = std::move(set.nearestDepthPS);
-    m_rainPixelShader = std::move(set.ringsPS);
     m_rainDropVertexShader = std::move(set.dropsVS);
     m_rainDropPixelShader = std::move(set.dropsPS);
     m_texturedVertexShader = std::move(set.texturedVS);
@@ -210,7 +208,6 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_bloomDownShader.Get(), "Models.Post.Bloom.Down.PS");
     SetDebugName(m_bloomUpShader.Get(), "Models.Post.Bloom.Up.PS");
     SetDebugName(m_nearestDepthShader.Get(), "Models.NearestDepth.PS");
-    SetDebugName(m_rainPixelShader.Get(), "Models.Rain.Rings.PS");
     SetDebugName(m_rainDropVertexShader.Get(), "Models.Rain.Drops.VS");
     SetDebugName(m_rainDropPixelShader.Get(), "Models.Rain.Drops.PS");
     SetDebugName(m_texturedVertexShader.Get(), "Models.Textured.VS");

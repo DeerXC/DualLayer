@@ -87,7 +87,7 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
                 m_reflectWarned = true;
                 DL_LOG_ERROR("Models",
                              "the copies of the picture (%u x %u) could not be made (0x%08X): the water reflects the "
-                             "sky only, no halos, no rings of the rain",
+                             "sky only, no halos",
                              pictureDesc.Width, pictureDesc.Height, static_cast<unsigned>(hr));
             }
             m_reflectColour.Reset();

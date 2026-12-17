@@ -238,7 +238,6 @@
     <None Include="shaders\water.hlsli" />
     <None Include="shaders\overlay.hlsl" />
     <None Include="shaders\frame.hlsli" />
-    <None Include="shaders\rain.hlsl" />
     <None Include="shaders\rain_drops.hlsl" />
     <None Include="shaders\sky.hlsli" />
     <None Include="shaders\reflect.hlsli" />
