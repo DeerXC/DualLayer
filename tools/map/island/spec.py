@@ -161,7 +161,7 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['revs'] * LIGHT['rise_rev']               # t
 COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid the lighthouse from the hall lane
 # a piece of the cemetery wall at the turn of its path, where the grave candles stand (a find): the bank wall of the path that held them went with the bank when the
 # headland was drawn again (DESIGN 7.13). On the inner side of the turn, 1.3 m under overlook o5 and 3 m from it: its top stays under the view
-# to the sea, and it is off the camera's arm (4 m behind the head) at o5: 2.4 m east of o5 it filled a quarter of the frame there. Its centre, the angle of its
+# to the sea, and it is off the camera's arm (4 m behind the head, the arm when it was placed; the wheel now takes it to 5 m, not looked at since) at o5: 2.4 m east of o5 it filled a quarter of the frame there. Its centre, the angle of its
 # length, its length and thickness in plan, its top over the path (over the chalk mark drawn on it at a child's hand, 1.1 m)
 # The lamps of the rooms (parts/scenes.py room_lamps): a room that is entered has a lamp hung from its ceiling. `rooms`: a name, the find whose floor
 # it shares, and the lamp's place from that find (east, north). UNITS: metres: it hangs `hang` over the floor on a chain as long as the ceiling asks, never less than `drop` under it nor lower than `clear` (a head passes); a ceiling is looked for
