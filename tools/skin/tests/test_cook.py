@@ -499,5 +499,69 @@ class Weights(unittest.TestCase):
         self.assertEqual(sorted(q[0].tolist()), [0, 85, 85, 85])
 
 
+class HairHits(unittest.TestCase):
+    """widen_hits: a strand of one joint hanging down 0.2 m from the origin, its 16 vertices 2 cm round the bone, and
+    a ball beside the tail whose surface is `room` metres from it."""
+
+    def cooked(self, room, name="Hair", count=16):
+        eye = np.vstack([np.eye(3), np.zeros(3)])
+        joints = [{"parent": -1, "name": "J_Sec_Hair1_01", "local": eye, "inverse": eye}]
+        a = np.linspace(0.0, 2.0 * np.pi, count, endpoint=False)
+        ring = np.stack([0.02 * np.cos(a), -0.1 * np.ones(count), 0.02 * np.sin(a)], axis=1)
+        ids = np.zeros((count, 4), np.uint8)
+        weights = np.zeros((count, 4), np.uint8)
+        weights[:, 0] = 255
+        collider = {"joint": 0, "shape": cook.SPHERE, "offset": [0.1 + room, -0.2, 0.0], "tail": [0.0] * 3, "radius": 0.1}
+        spring = {"name": name, "centre": -1, "colliders": [0],
+                  "joints": [{"joint": 0, "tail": [0.0, -0.2, 0.0], "hit_radius": 0.005}]}
+        return {"joints": joints, "positions": ring, "joint_ids": ids, "weights": weights,
+                "springs": [spring], "colliders": [collider]}
+
+    def test_strand_thickness_when_there_is_room(self):
+        c = self.cooked(room=0.05)
+        cook.widen_hits(c)
+        self.assertAlmostEqual(c["springs"][0]["joints"][0]["hit_radius"], 0.02, places=6)
+
+    def test_room_at_rest_caps_it(self):
+        c = self.cooked(room=0.012)
+        cook.widen_hits(c)
+        self.assertAlmostEqual(c["springs"][0]["joints"][0]["hit_radius"], 0.012, places=6)
+
+    def test_never_smaller_than_vroid(self):
+        c = self.cooked(room=0.001)
+        cook.widen_hits(c)
+        self.assertAlmostEqual(c["springs"][0]["joints"][0]["hit_radius"], 0.005, places=6)
+
+    def test_other_springs_are_left(self):
+        c = self.cooked(room=0.05, name="Skirt")
+        cook.widen_hits(c)
+        self.assertEqual(c["springs"][0]["joints"][0]["hit_radius"], 0.005)
+
+
+class EarBalls(unittest.TestCase):
+    def test_a_ball_in_each_ear(self):
+        # a head 0.1 m wide each side at the joint "head" (1.5 m up); its widest skin, the ears, 0.06 m tall
+        at = np.vstack([np.eye(3), [0.0, 1.5, 0.0]])
+        inverse = np.vstack([np.eye(3), [0.0, -1.5, 0.0]])
+        joints = [{"parent": -1, "name": "head", "local": at, "inverse": inverse}]
+        skin = [(x, 1.5 + y, 0.0) for x in (-0.1, -0.05, 0.0, 0.05, 0.1) for y in (-0.03, 0.0, 0.03)]
+        weights = np.zeros((len(skin), 4), np.uint8)
+        weights[:, 0] = 255
+        cooked = {"joints": joints, "positions": np.array(skin), "joint_ids": np.zeros((len(skin), 4), np.uint8),
+                  "weights": weights, "indices": np.arange(len(skin), dtype=np.uint32),
+                  "parts": [{"material": 0, "first": 0, "count": len(skin)}], "materials": [{"body": True}],
+                  "colliders": [], "springs": [{"name": "Hair", "colliders": [], "joints": []},
+                                               {"name": "Skirt", "colliders": [], "joints": []}]}
+        balls = cook.ear_balls(cooked)
+        self.assertEqual(len(balls), 2)
+        for (centre, radius), side in zip(balls, (-1, 1)):
+            self.assertAlmostEqual(radius, 0.03)
+            self.assertAlmostEqual(centre[0] + side * radius, side * 0.1)      # the outer edge on the ear
+            self.assertAlmostEqual(centre[1], 1.5)
+        self.assertEqual(cooked["springs"][0]["colliders"], [0, 1])
+        self.assertEqual(cooked["springs"][1]["colliders"], [])
+        np.testing.assert_allclose(cooked["colliders"][1]["offset"], [0.07, 0.0, 0.0], atol=1e-9)
+
+
 if __name__ == "__main__":
     unittest.main()
