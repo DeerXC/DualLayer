@@ -10,6 +10,8 @@
 //          the row's text, or the mark ? while the author has not written it (kPlaceholder, the list's mark for a
 //          gap: one mark for every line not written yet, and a glyph the overlay has). A fact not yet shown on this
 //          page keeps a pencil dot.
+// Added:   the lines added to the page of facts since it was last asked, each once: what the corner's notebook icon
+//          shows the start of (DESIGN 4, about 3 s with the sound of a pencil; the icon is the game's).
 // Sheets:  the facts run on over as many sheets as they need (render/NotebookPage.h counts them and turns them);
 //          Show is told which sheet of the page is open.
 // Shown:   Show(page) works out the page as it stands and keeps it (what Draw draws while the page is open), and then
@@ -312,6 +314,22 @@ class Pages
             }
         }
         m_factsSeen = day.Facts();
+        m_added = day.Facts();
+    }
+
+    /// The lines of the facts `day` knows that were not given by Added before, in the order of the page, as written;
+    /// they are noted, so each line is given once. A fact learned in a load or a chapter chosen is not new (Settle).
+    std::vector<FactLine> Added(const day::Day& day)
+    {
+        std::vector<FactLine> out;
+        for (const FactLine& f : Knows(day))
+        {
+            if (m_added.insert(f.fact).second) // not given before
+            {
+                out.push_back(f);
+            }
+        }
+        return out;
     }
 
     /// The page the notebook opens at (Q): the one shown last, the list at first.
@@ -406,6 +424,7 @@ class Pages
     std::map<std::string, std::string> m_backs;               ///< photo id to the text of its back
     std::set<std::string> m_savedSeen; ///< the list's flags set when the list was last shown
     std::set<std::string> m_factsSeen; ///< the facts on a sheet of the page of facts shown, or settled
+    std::set<std::string> m_added;     ///< the facts Added has given, or settled
     Page m_last = Page::List;
     Shown m_current;
 };
