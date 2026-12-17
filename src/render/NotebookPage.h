@@ -9,13 +9,15 @@
 //          place: Fading draws it fainter over fade_seconds, Saved draws nothing.
 // Knows:   the row of help when stuck (DESIGN 10.9) between the title and the facts, kept when help has no line so
 //          that the facts never move; each fact wrapped to its column, its rows kept together, two cells in; a pencil
-//          dot before an unseen one.
+//          dot before an unseen one. Facts past the last column run on to the next sheet of the page: Arrange places
+//          the sheet Shown::sheet names and counts the sheets, and Turn leads through them before the next page.
 // Album:   5 by 2 instant photos (the paper of render/Subtitle.h's card), the number on the paper below, circled in
 //          pencil once the photo was entered. Until the overlay draws textures (DESIGN 8.7) the picture is a flat
 //          placeholder, light for noon and amber for the evening. A turned photo shows its back: plain paper and the
 //          line in pencil.
 // Map:     the paper, the tabs and the title; the map view draws into `content`.
-// Lines a page cannot hold are counted in `hidden` (the checks hold it to 0 for the list of data/lost.tsv).
+// Lines a page cannot hold are counted in `hidden`: the list's past its one sheet (the checks hold it to 0 for
+// data/lost.tsv), a fact longer than a whole column.
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
 // Plain C++, no Windows: the layout is tested without a window (tests/test_pages.cpp).
 #pragma once
@@ -110,6 +112,14 @@ struct Layout
     std::vector<Placed> rows;
     std::vector<Card> cards;
     std::size_t hidden = 0; ///< lines that did not fit
+    int sheets = 1;         ///< the sheets the page's lines take (only the facts take more than one)
+};
+
+/// A page and its sheet, where a turn leads.
+struct Turned
+{
+    pages::Page page = pages::Page::List;
+    int sheet = 0;
 };
 
 /// The photos of the album in a row, and its rows.
@@ -126,13 +136,16 @@ inline float ColumnGap(const Layout& l)
 }
 
 /// Lays the lines of a page down the columns of `l` (l.columnWidth set): `rows[i]` the rows of line i, `keepNext[i]`
-/// that line i never ends a column (a heading), `indent` from the column's edge.
+/// that line i never ends a column (a heading), `indent` from the column's edge. With `more`, the lines past the last
+/// column run on to the first column of a next sheet, and only the rows of `sheet` are placed; without it the page
+/// has one sheet and the lines past it are hidden.
 inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::string>>& rows,
-                 const std::vector<bool>& keepNext, float indent)
+                 const std::vector<bool>& keepNext, float indent, bool more, int sheet)
 {
     const float gap = ColumnGap(l);
     const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
     const int perColumn = std::max(1, static_cast<int>(std::floor((l.content.h - lineHeight) / l.rowHeight)) + 1);
+    int at = 0; // the sheet the lines have reached
     int column = 0;
     int used = 0;
     for (std::size_t i = 0; i < rows.size(); ++i)
@@ -144,13 +157,19 @@ inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::stri
             ++column;
             used = 0;
         }
+        if (column >= columns && more)
+        {
+            ++at;
+            column = 0;
+        }
         if (column >= columns || need > perColumn)
         {
             l.hidden = rows.size() - i; // this line and every one after it
             return;
         }
+        l.sheets = at + 1;
         const float x = l.content.x + static_cast<float>(column) * (l.columnWidth + gap) + indent;
-        for (int r = 0; r < n; ++r)
+        for (int r = 0; r < n && at == sheet; ++r)
         {
             Placed p;
             p.text = rows[i][static_cast<std::size_t>(r)];
@@ -234,7 +253,7 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
             rows.push_back({line.heading ? text::Say(line.text.c_str()) : line.text});
             keepNext.push_back(line.heading);
         }
-        detail::Flow(l, s.columns, rows, keepNext, 0.0f);
+        detail::Flow(l, s.columns, rows, keepNext, 0.0f, false, 0);
         for (Placed& p : l.rows) // the names two cells in from their heading
         {
             if (!shown.list[p.line].heading)
@@ -251,7 +270,7 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
         {
             rows.push_back(WrapText(f.text, cells));
         }
-        detail::Flow(l, s.columns, rows, std::vector<bool>(rows.size(), false), 2.0f * cell);
+        detail::Flow(l, s.columns, rows, std::vector<bool>(rows.size(), false), 2.0f * cell, true, shown.sheet);
     }
     else if (shown.page == pages::Page::Album)
     {
@@ -289,6 +308,38 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
         }
     }
     return l;
+}
+
+/// Where a turn of the notebook leads from `shown`, laid out as `layout`: `step` +1 on, -1 back. On goes through the
+/// page's sheets first, then to the next page; back goes to the sheet before, then to the page before (its first
+/// sheet). The first and the last page turn no further, and a step of 0 stays. The keys that turn are the game's
+/// (not built yet).
+inline Turned Turn(const pages::Shown& shown, const Layout& layout, int step)
+{
+    const int page = static_cast<int>(shown.page);
+    if (step > 0)
+    {
+        if (shown.sheet + 1 < layout.sheets)
+        {
+            return {shown.page, shown.sheet + 1};
+        }
+        if (page + 1 < pages::kPageCount)
+        {
+            return {static_cast<pages::Page>(page + 1), 0};
+        }
+    }
+    else if (step < 0)
+    {
+        if (shown.sheet > 0)
+        {
+            return {shown.page, shown.sheet - 1};
+        }
+        if (page > 0)
+        {
+            return {static_cast<pages::Page>(page - 1), 0};
+        }
+    }
+    return {shown.page, shown.sheet};
 }
 
 /// The paper's colour, and a little darker for a tab behind the page.

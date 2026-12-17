@@ -10,6 +10,8 @@
 //          the row's text, or the mark ? while the author has not written it (kPlaceholder, the list's mark for a
 //          gap: one mark for every line not written yet, and a glyph the overlay has). A fact not yet shown on this
 //          page keeps a pencil dot.
+// Sheets:  the facts run on over as many sheets as they need (render/NotebookPage.h counts them and turns them);
+//          Show is told which sheet of the page is open.
 // Shown:   Show(page) works out the page as it stands and keeps it (what Draw draws while the page is open), and then
 //          notes it as seen, so the same fading and dots are drawn until the page is shown again. The notebook opens
 //          at the page last shown (Last). The record of what was seen is not part of a save: after a load, Settle
@@ -102,6 +104,7 @@ struct FactLine
 struct Shown
 {
     Page page = Page::List;
+    int sheet = 0; ///< the sheet of the page that is open (the facts run on over several), from 0
     std::vector<ListLine> list;
     std::vector<AlbumPhoto> album;
     std::vector<FactLine> facts;
@@ -256,12 +259,14 @@ class Pages
         return out;
     }
 
-    /// Opens `page` as `day` stands: keeps what it shows (Current) and then notes it as seen.
-    void Show(Page page, const day::Day& day)
+    /// Opens `page` at `sheet` (below 0 counts as 0) as `day` stands: keeps what it shows (Current) and then notes it
+    /// as seen.
+    void Show(Page page, const day::Day& day, int sheet = 0)
     {
         m_last = page;
         m_current = Shown{};
         m_current.page = page;
+        m_current.sheet = sheet > 0 ? sheet : 0;
         if (page == Page::List)
         {
             m_current.list = List(day);
