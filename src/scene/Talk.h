@@ -220,15 +220,20 @@ class Talks
         return ok;
     }
 
-    /// Both files: the people at `peoplePath`, then the talks at `talkPath`.
+    /// Both files: the people at `peoplePath`, then the talks at `talkPath`. They are read into new tables, kept only
+    /// when both files read: on a fault (an F5 reload with a broken file) the tables before stay as they were, so the
+    /// people and the talks never come from two different loads.
     bool Load(const char* peoplePath, const char* talkPath, std::string& error)
     {
+        Talks loaded;
         std::string text;
-        if (!tsv::ReadFile(peoplePath, text, error) || !ParsePeople(text, error))
+        if (!tsv::ReadFile(peoplePath, text, error) || !loaded.ParsePeople(text, error) ||
+            !tsv::ReadFile(talkPath, text, error) || !loaded.Parse(text, error))
         {
             return false;
         }
-        return tsv::ReadFile(talkPath, text, error) && Parse(text, error);
+        *this = std::move(loaded);
+        return true;
     }
 
     /// The first entry with `person` whose conditions hold (Holds); nullptr when none does.
