@@ -24,11 +24,12 @@ struct TightsLook
 {
     float colour[3] = {0.012f, 0.012f, 0.014f}; ///< linear: the thread's colour in full light
     float shade = 0.6f;        ///< 0 .. 1: the colour of the thread in the shade, as a share of `colour`
-    float facing = 0.82f;      ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
+    float facing = 0.65f;      ///< 0 .. 1: their opacity where the leg faces the eye (the rest is skin showing through)
+    float edge = 0.95f;        ///< 0 .. 1: the most they close toward the leg's edge, where the eye looks slantwise
     float stretch = 0.6f;      ///< 0 .. 1: how much the mask's G (the stretch) takes off the facing opacity
-    float sheen = 0.25f;       ///< 0 ..: the highlight along the leg, a share of the light of the sun or the moon
-    float sheenPower = 120.0f; ///< how thin that highlight is
-    float weave = 0.15f;       ///< 0 .. 1: how much the weave moves the opacity close up
+    float sheen = 0.08f;       ///< 0 ..: the highlight along the leg, a share of the light of the sun or the moon
+    float sheenPower = 25.0f;  ///< how thin that highlight is
+    float weave = 0.2f;        ///< 0 .. 1: how much the weave moves the opacity close up
     float weaveScale = 600.0f; ///< threads to a unit of the body texture (about 3 mm apart on VRoid's legs)
 };
 
@@ -66,7 +67,7 @@ inline bool CharacterThree(const std::string& text, float out[3])
 }
 
 /// [character] outline_px, outline_shade and light_hue, and [tights] (TightsLook's fields: colour as three numbers,
-/// shade, facing, stretch, sheen, sheen_power, weave, weave_scale); a missing key keeps its default,
+/// shade, facing, edge, stretch, sheen, sheen_power, weave, weave_scale); a missing key keeps its default,
 /// nonsense is pulled into its range, and a colour that is not three numbers keeps the default.
 inline CharacterLook ReadCharacterLook(const Config& c)
 {
@@ -89,6 +90,7 @@ inline CharacterLook ReadCharacterLook(const Config& c)
     }
     t.shade = CharacterClamp(c.GetFloat("tights", "shade", dt.shade), 0.0f, 1.0f, dt.shade);
     t.facing = CharacterClamp(c.GetFloat("tights", "facing", dt.facing), 0.0f, 1.0f, dt.facing);
+    t.edge = CharacterClamp(c.GetFloat("tights", "edge", dt.edge), 0.0f, 1.0f, dt.edge);
     t.stretch = CharacterClamp(c.GetFloat("tights", "stretch", dt.stretch), 0.0f, 1.0f, dt.stretch);
     t.sheen = CharacterClamp(c.GetFloat("tights", "sheen", dt.sheen), 0.0f, 4.0f, dt.sheen);
     t.sheenPower = CharacterClamp(c.GetFloat("tights", "sheen_power", dt.sheenPower), 1.0f, 512.0f, dt.sheenPower);
@@ -121,7 +123,8 @@ struct ToonConstants
     float rim[4];      ///< rgb: the parametric rim colour; a: its Fresnel power
     float outline[4];  ///< x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade
     float tights[4];   ///< rgb: the tights' colour; a: 1 where the material has their mask, 0 none
-    /// x: their opacity facing the eye; y: unused; z: the stretch's share; w: the shade's share of the colour
+    /// x: their opacity facing the eye; y: the most they close at the edge; z: the stretch's share; w: the shade's
+    /// share of the colour
     float tightsShape[4];
     /// x: the sheen; y: its power; z: the weave; w: threads to a unit of the texture
     float tightsFibre[4];
@@ -185,7 +188,7 @@ inline ToonConstants MakeToonConstants(const SkinToon& toon, Shading shading, co
     }
     k.tights[3] = toon.tightsTexture.empty() ? 0.0f : 1.0f;
     k.tightsShape[0] = t.facing;
-    k.tightsShape[1] = 0.0f;
+    k.tightsShape[1] = t.edge;
     k.tightsShape[2] = t.stretch;
     k.tightsShape[3] = t.shade;
     k.tightsFibre[0] = t.sheen;

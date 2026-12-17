@@ -75,14 +75,16 @@ float OutlineWidth(float depth, float perMetre, float widthMask)
 // much the stretch thins them), mixed with the skin under them by this opacity. Facing the eye the skin shows through;
 // toward the leg's edges the eye looks slantwise through the thin layer, along a path 1 / N.V times as long, and the
 // tights close over the skin: the share that passes straight through, 1 - sheer, is taken to that power, so the
-// opacity is 1 - (1 - sheer)^(1 / N.V). It is `sheer` (`facing`, thinned by the stretch) at N.V = 1 and 1 at N.V = 0,
-// and smooth where the leg faces the eye (its slope there is finite), so no crease runs down the leg's middle.
-float TightsOpacity(float ndv, float thinning, float facing, float stretch)
+// opacity is 1 - (1 - sheer)^(1 / N.V). It is `sheer` (`facing`, thinned by the stretch) at N.V = 1, and smooth where
+// the leg faces the eye (its slope there is finite), so no crease runs down the leg's middle. Toward the silhouette
+// it stops at `edge`, the most a thin layer closes (as its denier says): closed to 1 there, the leg's rim turned into
+// a band of the bare thread's colour, a black ring around the leg.
+float TightsOpacity(float ndv, float thinning, float facing, float stretch, float edge)
 {
     const float sheer = saturate(facing * (1.0f - stretch * saturate(thinning)));
     // at the silhouette N.V reaches 0 and 1 / 0 is no number; 0.01 is a path 100 layers long, already closed to the eye
     const float minNdv = 0.01f;
-    return 1.0f - pow(1.0f - sheer, 1.0f / max(ndv, minNdv));
+    return min(1.0f - pow(1.0f - sheer, 1.0f / max(ndv, minNdv)), edge);
 }
 
 // The sheen of nylon: a thin highlight down the leg. The threads run along it (`along`, unit) and smear a highlight
