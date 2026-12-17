@@ -1,0 +1,436 @@
+// test_menu.cpp - the title menu and the pause menu without a window: the machine (src/scene/Menu.h) and its layout
+// (src/render/MenuScreen.h).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_menu.cpp src/core/Config.cpp -o test_menu
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only menu
+// What is checked:
+//   1. the title without a save, with a damaged save and with a save written by Day::SaveFile: continue offered only
+//      when the save loads, the cursor passing over it otherwise, and the Day continued the one saved
+//   2. every transition: the title's five rows, the chapters (each of the four, back), the pause (each row, back), the
+//      settings from the title and from the pause (back to the screen that opened them); back to the title reads the
+//      save again; keys with no menu shown do nothing
+//   3. the volumes: picked, stepped up and down, held to 0 .. 1, a volume between steps going to the next step;
+//      ApplyVolumes on each change, SaveSettings on leaving after a change and not otherwise
+//   4. the settings file: written and read back over other volumes, held to 0 .. 1, a key missing or not a number
+//      keeping the config's, no file the config's, no .tmp left, a folder that is not there refused
+//   5. [menu]: read and held to its ranges, the defaults those of config/default.ini
+//   6. the layout from 800 x 600 to 3840 x 2160: every box inside the window, the rows one under the other, the cursor
+//      left of its row, the bars' lit squares the volumes, the frame while adjusting, the pause dimmed and the title
+//      dark; the drawing: continue drawn faint, every vertex on a whole pixel, nothing when no menu is shown
+// The files are made under build/tests/menu_files (git ignores build/; build/tests/menu is the runner's own folder of
+// this test, its output open while the test runs) and removed at the end. Returns 1 when a check fails.
+
+#include "check.h"
+#include "render/MenuScreen.h"
+#include "scene/Menu.h"
+
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace
+{
+
+using dl::menu::Action;
+using dl::menu::Chapter;
+using dl::menu::Item;
+using dl::menu::Key;
+using dl::menu::Menu;
+using dl::menu::MenuSettings;
+using dl::menu::Screen;
+using dl::sound::Volumes;
+
+const std::string kFolder = "build/tests/menu_files"; ///< every file of the test, removed at its end
+const std::string kSave = kFolder + "/save.ini";
+
+void WriteText(const std::string& path, const std::string& text)
+{
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    file << text;
+}
+
+/// The item under the cursor of `m`.
+Item AtCursor(const Menu& m)
+{
+    return m.Items()[static_cast<std::size_t>(m.Cursor())];
+}
+
+/// A menu of the test's save, the title open.
+Menu Title()
+{
+    Menu m(kSave, Volumes{}, MenuSettings{});
+    m.OpenTitle();
+    return m;
+}
+
+/// Moves the cursor of `m` down to `item` (at most a screen's rows); false when it never comes.
+bool CursorTo(Menu& m, Item item)
+{
+    for (int i = 0; i < 8 && AtCursor(m) != item; ++i)
+    {
+        m.Press(Key::Down);
+    }
+    return AtCursor(m) == item;
+}
+
+void TestContinue()
+{
+    std::filesystem::remove(kSave);
+    // no save: continue faint, the cursor on new game, passed over both ways
+    Menu none = Title();
+    CHECK(none.Shown() == Screen::Title && !none.Enabled(Item::Continue) && AtCursor(none) == Item::NewGame);
+    CHECK(none.SaveError().find("cannot open") == 0);
+    none.Press(Key::Down);
+    CHECK(AtCursor(none) == Item::Chapters);
+    none.Press(Key::Up);
+    CHECK(AtCursor(none) == Item::NewGame);
+    none.Press(Key::Up); // round past the top to quit
+    CHECK(AtCursor(none) == Item::Quit);
+    none.Press(Key::Down);
+    CHECK(AtCursor(none) == Item::NewGame);
+
+    // a damaged save (cut short: no end line), and one of another version: refused, continue faint
+    dl::day::Day day;
+    day.Set("aerial");
+    day.Learn("storm_tonight");
+    day.Enter("N2");
+    const std::string text = day.Save();
+    WriteText(kSave, text.substr(0, text.find("end = 1")));
+    Menu cut = Title();
+    CHECK(!cut.Enabled(Item::Continue) && AtCursor(cut) == Item::NewGame);
+    CHECK(cut.SaveError().find("cut short") != std::string::npos);
+    std::string other = text;
+    other.replace(other.find("version = 1"), 11, "version = 9");
+    WriteText(kSave, other);
+    Menu newer = Title();
+    CHECK(!newer.Enabled(Item::Continue) && !newer.SaveError().empty());
+    WriteText(kSave, "not a save at all\n");
+    CHECK(!Title().Enabled(Item::Continue));
+
+    // a save written by Day::SaveFile: continue offered, the cursor on it, the Day continued the one saved
+    CHECK(day.SaveFile(kSave));
+    Menu saved = Title();
+    CHECK(saved.Enabled(Item::Continue) && AtCursor(saved) == Item::Continue && saved.SaveError().empty());
+    CHECK(saved.Press(Key::Confirm) == Action::Continue && saved.Shown() == Screen::None);
+    CHECK(saved.Saved().Save() == day.Save() && saved.Saved().Has("aerial") && saved.Saved().Knows("storm_tonight"));
+    // the save spoilt after that: the next title refuses it and forgets the Day read before
+    WriteText(kSave, "[day]\nversion = 1\n");
+    saved.OpenTitle();
+    CHECK(!saved.Enabled(Item::Continue) && !saved.Saved().Has("aerial"));
+    std::filesystem::remove(kSave);
+}
+
+void TestTitle()
+{
+    std::filesystem::remove(kSave);
+    // the rows in their order
+    const std::vector<Item> title = {Item::NewGame, Item::Continue, Item::Chapters, Item::Settings, Item::Quit};
+    CHECK(Title().Items() == title);
+    Menu fresh = Title();
+    CHECK(fresh.Press(Key::Confirm) == Action::NewGame && fresh.Shown() == Screen::None);
+    CHECK(fresh.Press(Key::Confirm) == Action::None && fresh.Press(Key::Back) == Action::None); // no menu shown
+    Menu quit = Title();
+    CHECK(CursorTo(quit, Item::Quit) && quit.Press(Key::Confirm) == Action::Quit && quit.Shown() == Screen::None);
+    // back on the title does nothing
+    Menu stay = Title();
+    CHECK(stay.Press(Key::Back) == Action::None && stay.Shown() == Screen::Title && AtCursor(stay) == Item::NewGame);
+
+    // the chapters: each of the four, and back to the title with the cursor on chapters
+    const Item rows[] = {Item::Opening, Item::FirstThread, Item::FreePart, Item::Finale};
+    const Chapter chapters[] = {Chapter::Opening, Chapter::FirstThread, Chapter::FreePart, Chapter::Finale};
+    for (int i = 0; i < 4; ++i)
+    {
+        Menu m = Title();
+        CHECK(CursorTo(m, Item::Chapters) && m.Press(Key::Confirm) == Action::None);
+        CHECK(m.Shown() == Screen::Chapters && AtCursor(m) == Item::Opening);
+        CHECK(CursorTo(m, rows[i]) && m.Press(Key::Confirm) == Action::Chapter);
+        CHECK(m.Shown() == Screen::None && m.ChosenChapter() == chapters[i]);
+    }
+    Menu back = Title();
+    CursorTo(back, Item::Chapters);
+    back.Press(Key::Confirm);
+    back.Press(Key::Up); // round to the finale
+    CHECK(AtCursor(back) == Item::Finale);
+    CHECK(back.Press(Key::Back) == Action::None && back.Shown() == Screen::Title && AtCursor(back) == Item::Chapters);
+
+    // the settings from the title, and back to it with the cursor on settings; nothing changed, nothing to save
+    Menu set = Title();
+    CHECK(CursorTo(set, Item::Settings) && set.Press(Key::Confirm) == Action::None);
+    CHECK(set.Shown() == Screen::Settings && set.SettingsFrom() == Screen::Title && AtCursor(set) == Item::Master);
+    CHECK(set.Press(Key::Back) == Action::None && set.Shown() == Screen::Title && AtCursor(set) == Item::Settings);
+}
+
+void TestPause()
+{
+    std::filesystem::remove(kSave);
+    const std::vector<Item> pause = {Item::Resume, Item::Settings, Item::ToTitle, Item::Quit};
+    Menu m(kSave, Volumes{}, MenuSettings{});
+    CHECK(m.Shown() == Screen::None && m.Press(Key::Confirm) == Action::None); // closed at the start
+    m.OpenPause();
+    CHECK(m.Shown() == Screen::Pause && m.Items() == pause && AtCursor(m) == Item::Resume);
+    CHECK(m.Press(Key::Confirm) == Action::Resume && m.Shown() == Screen::None);
+    m.OpenPause();
+    CHECK(m.Press(Key::Back) == Action::Resume && m.Shown() == Screen::None);
+    m.OpenPause();
+    CHECK(CursorTo(m, Item::Quit) && m.Press(Key::Confirm) == Action::Quit && m.Shown() == Screen::None);
+    // the settings from the pause go back to the pause
+    m.OpenPause();
+    CHECK(CursorTo(m, Item::Settings) && m.Press(Key::Confirm) == Action::None);
+    CHECK(m.Shown() == Screen::Settings && m.SettingsFrom() == Screen::Pause);
+    CHECK(m.Press(Key::Back) == Action::None && m.Shown() == Screen::Pause && AtCursor(m) == Item::Settings);
+    // back to the title: the save read again, as the game last wrote it
+    dl::day::Day day;
+    day.Set("stair");
+    CHECK(day.SaveFile(kSave));
+    CHECK(CursorTo(m, Item::ToTitle) && m.Press(Key::Confirm) == Action::ToTitle);
+    CHECK(m.Shown() == Screen::Title && m.Enabled(Item::Continue) && m.Saved().Has("stair"));
+    std::filesystem::remove(kSave);
+}
+
+void TestVolumes()
+{
+    using dl::menu::StepVolume;
+    // a step up and down, held to 0 .. 1, a volume between steps to the next step that way
+    CHECK(std::fabs(StepVolume(0.6f, 10, true) - 0.7f) < 1e-5f);
+    CHECK(std::fabs(StepVolume(0.6f, 10, false) - 0.5f) < 1e-5f);
+    CHECK(std::fabs(StepVolume(0.75f, 10, true) - 0.8f) < 1e-5f);
+    CHECK(std::fabs(StepVolume(0.75f, 10, false) - 0.7f) < 1e-5f);
+    CHECK(StepVolume(1.0f, 10, true) == 1.0f && StepVolume(0.0f, 10, false) == 0.0f);
+    CHECK(StepVolume(0.3f, 10, true) > 0.39f && StepVolume(0.3f, 10, false) < 0.21f); // 0.3 * 10 just under 3
+    CHECK(StepVolume(7.0f, 10, true) == 1.0f && StepVolume(-2.0f, 10, false) == 0.0f);
+    CHECK(std::fabs(StepVolume(0.5f, 4, true) - 0.75f) < 1e-5f);
+
+    std::filesystem::remove(kSave);
+    Menu m = Title();
+    CursorTo(m, Item::Settings);
+    m.Press(Key::Confirm);
+    CHECK(m.Press(Key::Down) == Action::None && AtCursor(m) == Item::Ambience && !m.Adjusting());
+    CHECK(m.Press(Key::Confirm) == Action::None && m.Adjusting());
+    const float before = m.Volumes().ambience;
+    CHECK(m.Press(Key::Up) == Action::ApplyVolumes && m.Volumes().ambience > before);
+    CHECK(AtCursor(m) == Item::Ambience && m.Volumes().master == Volumes{}.master); // only the row picked moves
+    int ups = 0;
+    while (m.Press(Key::Up) == Action::ApplyVolumes && ups < 50)
+    {
+        ++ups;
+    }
+    CHECK(m.Volumes().ambience == 1.0f && ups < 10); // held at 1
+    CHECK(m.Press(Key::Up) == Action::None && m.Volumes().ambience == 1.0f);
+    for (int i = 0; i < 30; ++i)
+    {
+        m.Press(Key::Down);
+    }
+    CHECK(m.Volumes().ambience == 0.0f && m.Press(Key::Down) == Action::None); // held at 0
+    // confirm puts it down: up and down move the cursor again
+    CHECK(m.Press(Key::Confirm) == Action::None && !m.Adjusting());
+    m.Press(Key::Down);
+    CHECK(AtCursor(m) == Item::Music && m.Volumes().ambience == 0.0f);
+    // back puts a picked volume down and stays; back again leaves, asking for the save of the settings
+    m.Press(Key::Confirm);
+    m.Press(Key::Down);
+    CHECK(m.Press(Key::Back) == Action::None && m.Shown() == Screen::Settings && !m.Adjusting());
+    CHECK(m.Press(Key::Back) == Action::SaveSettings && m.Shown() == Screen::Title);
+    // opened again and left without a change: nothing to save
+    m.Press(Key::Confirm);
+    CHECK(m.Shown() == Screen::Settings && m.Press(Key::Back) == Action::None);
+}
+
+void TestSettingsFile()
+{
+    using dl::menu::LoadSettingsFile;
+    using dl::menu::ReadSettingsText;
+    using dl::menu::SaveSettingsFile;
+    const std::filesystem::path path = dl::menu::SettingsPath(kSave);
+    CHECK(path == std::filesystem::path(kFolder) / "settings.ini");
+    std::filesystem::remove(path);
+    const Volumes config{0.8f, 0.6f, 0.8f, 0.9f};
+    // no file (the first start): the config's
+    const Volumes first = LoadSettingsFile(path, config);
+    CHECK(first.master == config.master && first.effects == config.effects);
+    // written and read back over other volumes
+    const Volumes chosen{0.5f, 0.2f, 1.0f, 0.0f};
+    CHECK(SaveSettingsFile(path, chosen) && !std::filesystem::exists(path.string() + ".tmp"));
+    const Volumes read = LoadSettingsFile(path, config);
+    CHECK(read.master == 0.5f && read.ambience == 0.2f && read.music == 1.0f && read.effects == 0.0f);
+    // written over an older file
+    CHECK(SaveSettingsFile(path, config) && LoadSettingsFile(path, chosen).ambience == 0.6f);
+    // held to 0 .. 1; a key missing or not a number keeps the config's
+    const Volumes held = ReadSettingsText("[sound]\nmaster = 3\nambience = -1\nmusic = loud\neffects = nan\n", config);
+    CHECK(held.master == 1.0f && held.ambience == 0.0f && held.music == config.music && held.effects == config.effects);
+    const Volumes some = ReadSettingsText("[sound]\nmusic = 0.3\n", config);
+    CHECK(some.music == 0.3f && some.master == config.master && some.ambience == config.ambience);
+    // into a folder that is not there: false, and nothing made
+    const std::filesystem::path missing = std::filesystem::path(kFolder) / "no_such_folder";
+    CHECK(!SaveSettingsFile(missing / "settings.ini", chosen) && !std::filesystem::exists(missing));
+    // a menu made with the volumes read back shows them
+    Menu m(kSave, LoadSettingsFile(path, chosen), MenuSettings{});
+    CHECK(m.Volumes().ambience == 0.6f);
+    std::filesystem::remove(path);
+}
+
+void TestMenuSettings()
+{
+    using dl::menu::ReadMenuSettings;
+    dl::Config c;
+    c.ParseString("[menu]\nvolume_steps = 99\ntop = -1\nrow_spacing = 9\npause_dim = nan\n");
+    const MenuSettings s = ReadMenuSettings(c);
+    CHECK(s.volumeSteps == 20 && s.top == 0.1f && s.rowSpacing == 3.0f && s.pauseDim == MenuSettings{}.pauseDim);
+    c.ParseString("[menu]\nvolume_steps = 0\n");
+    CHECK(ReadMenuSettings(c).volumeSteps == 2);
+    // a menu holds what it is given to the ranges too
+    MenuSettings wild;
+    wild.volumeSteps = 1000;
+    CHECK(Menu(kSave, Volumes{}, wild).Settings().volumeSteps == 20);
+    // the shipped config writes the defaults
+    dl::Config shipped;
+    if (shipped.LoadFile("config/default.ini").errors.empty())
+    {
+        const MenuSettings d{};
+        const MenuSettings r = ReadMenuSettings(shipped);
+        CHECK(shipped.Has("menu", "volume_steps") && shipped.Has("menu", "top"));
+        CHECK(shipped.Has("menu", "row_spacing") && shipped.Has("menu", "pause_dim"));
+        CHECK(r.volumeSteps == d.volumeSteps && r.top == d.top && r.rowSpacing == d.rowSpacing &&
+              r.pauseDim == d.pauseDim);
+    }
+    else
+    {
+        CHECK(false); // config/default.ini not found from the working directory
+    }
+}
+
+bool Inside(const dl::subtitle::Box& b, float width, float height)
+{
+    return b.x >= 0.0f && b.y >= 0.0f && b.Right() <= width && b.Bottom() <= height;
+}
+
+/// Every box of `l` inside its window, the rows one under the other, the cursor left of its row.
+bool Sound(const dl::menuscreen::Layout& l, int cursor)
+{
+    bool ok = !l.rows.empty() && Inside(l.cursor, l.width, l.height);
+    for (std::size_t i = 0; i < l.rows.size(); ++i)
+    {
+        const dl::menuscreen::Row& r = l.rows[i];
+        ok = ok && Inside(r.text, l.width, l.height) && (r.bar.w <= 0.0f || Inside(r.bar, l.width, l.height));
+        ok = ok && (r.bar.w <= 0.0f || r.bar.x > r.text.Right());
+        if (i > 0)
+        {
+            ok = ok && r.text.y >= l.rows[i - 1].text.Bottom() && r.text.x == l.rows[i - 1].text.x;
+        }
+    }
+    const dl::menuscreen::Row& at = l.rows[static_cast<std::size_t>(cursor)];
+    return ok && l.cursor.Right() < at.text.x && l.cursor.y >= at.text.y && l.cursor.Bottom() <= at.text.Bottom();
+}
+
+void TestLayout()
+{
+    using dl::menuscreen::Arrange;
+    std::filesystem::remove(kSave);
+    const float sizes[][2] = {{800.0f, 600.0f}, {1280.0f, 720.0f}, {1920.0f, 1080.0f}, {3840.0f, 2160.0f}};
+    for (const auto& s : sizes)
+    {
+        const float w = s[0];
+        const float h = s[1];
+        Menu m = Title();
+        const dl::menuscreen::Layout title = Arrange(w, h, m);
+        CHECK(Sound(title, m.Cursor()) && title.rows.size() == 5 && title.behind == 1.0f && title.adjusting == -1);
+        CHECK(!title.rows[1].enabled && title.rows[0].enabled && title.rows[0].bar.w == 0.0f);
+        // the column centred: as far from the left as the widest row from the right
+        float right = 0.0f;
+        for (const dl::menuscreen::Row& r : title.rows)
+        {
+            right = std::max(right, r.text.Right());
+        }
+        CHECK(std::fabs(title.rows[0].text.x - (w - right)) <= 1.0f);
+        // the settings with the steps of the default, the ambience picked: bars lit to the volumes, the frame on it
+        CursorTo(m, Item::Settings);
+        m.Press(Key::Confirm);
+        m.Press(Key::Down);
+        m.Press(Key::Confirm);
+        m.Press(Key::Down);
+        const dl::menuscreen::Layout set = Arrange(w, h, m);
+        CHECK(Sound(set, m.Cursor()) && set.adjusting == 1 && set.steps == 10);
+        CHECK(set.rows[0].lit == 8 && set.rows[1].lit == 5 && set.rows[2].lit == 8 && set.rows[3].lit == 9);
+        CHECK(set.rows[1].bar.x == set.rows[0].bar.x && set.rows[0].bar.w > 9.0f * set.square);
+        // the pause over the game, dimmed, and its settings too
+        Menu p(kSave, Volumes{}, MenuSettings{});
+        p.OpenPause();
+        const dl::menuscreen::Layout pause = Arrange(w, h, p);
+        CHECK(Sound(pause, p.Cursor()) && pause.behind == MenuSettings{}.pauseDim && pause.rows.size() == 4);
+        CursorTo(p, Item::Settings);
+        p.Press(Key::Confirm);
+        CHECK(Arrange(w, h, p).behind == MenuSettings{}.pauseDim);
+    }
+    // 20 steps fit at 800 x 600
+    MenuSettings many;
+    many.volumeSteps = 20;
+    Menu wide(kSave, Volumes{}, many);
+    wide.OpenPause();
+    CursorTo(wide, Item::Settings);
+    wide.Press(Key::Confirm);
+    CHECK(Sound(Arrange(800.0f, 600.0f, wide), wide.Cursor()));
+    // no menu: no rows
+    CHECK(Arrange(1280.0f, 720.0f, Menu(kSave, Volumes{}, MenuSettings{})).rows.empty());
+}
+
+/// The vertices `m` draws in a window of 1280 x 720.
+std::vector<dl::OverlayVertex> Drawn(const Menu& m)
+{
+    static dl::OverlayBatch batch; // static: its vertices (about 6 MB) do not fit on the stack
+    batch.Clear();
+    dl::menuscreen::Draw(batch, dl::menuscreen::Arrange(1280.0f, 720.0f, m));
+    CHECK(!batch.Full());
+    return std::vector<dl::OverlayVertex>(batch.Data(), batch.Data() + batch.Count());
+}
+
+void TestDraw()
+{
+    std::filesystem::remove(kSave);
+    Menu m = Title();
+    const std::vector<dl::OverlayVertex> title = Drawn(m);
+    bool whole = title.size() > 12;
+    bool faint = false;
+    for (const dl::OverlayVertex& v : title)
+    {
+        whole = whole && v.x == std::round(v.x) && v.y == std::round(v.y);
+        faint = faint || (v.r == 0.40f && v.a == 1.0f); // continue, with no save
+    }
+    CHECK(whole && faint);
+    // the dark ground first, over the whole window
+    CHECK(title[0].x == 0.0f && title[0].y == 0.0f && title[2].x == 1280.0f && title[2].y == 720.0f);
+    CHECK(title[0].a == 1.0f);
+    // the same menu draws the same; a move of the cursor moves its square (the second rectangle) and nothing else
+    CHECK(Drawn(m).size() == title.size());
+    m.Press(Key::Down);
+    const std::vector<dl::OverlayVertex> moved = Drawn(m);
+    CHECK(moved.size() == title.size() && moved[6].y > title[6].y && moved[12].y == title[12].y);
+    // the frame of a picked volume adds four rectangles
+    CursorTo(m, Item::Settings);
+    m.Press(Key::Confirm);
+    const std::size_t still = Drawn(m).size();
+    m.Press(Key::Confirm);
+    CHECK(Drawn(m).size() == still + 24);
+    // no menu: nothing
+    CHECK(Drawn(Menu(kSave, Volumes{}, MenuSettings{})).empty());
+}
+
+} // namespace
+
+int main()
+{
+    dl::OverlayBatch::SetFace(dl::Face::Dot12);
+    std::filesystem::remove_all(kFolder); // what a stopped run may have left
+    std::filesystem::create_directories(kFolder);
+    TestContinue();
+    TestTitle();
+    TestPause();
+    TestVolumes();
+    TestSettingsFile();
+    TestMenuSettings();
+    TestLayout();
+    TestDraw();
+    std::filesystem::remove_all(kFolder);
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}

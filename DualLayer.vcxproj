@@ -214,6 +214,8 @@
     <ClInclude Include="src\scene\Portraits.h" />
     <ClInclude Include="src\scene\NotebookPages.h" />
     <ClInclude Include="src\scene\Help.h" />
+    <ClInclude Include="src\scene\Menu.h" />
+    <ClInclude Include="src\render\MenuScreen.h" />
     <ClInclude Include="src\scene\Day.h" />
     <ClInclude Include="src\scene\Talk.h" />
     <ClInclude Include="src\scene\Tsv.h" />
