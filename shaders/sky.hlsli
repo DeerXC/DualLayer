@@ -51,11 +51,11 @@
 #define SKY_CLOUD_SKIN 6.0f
 // The forward scattering of the droplets (the g of Henyey-Greenstein)
 #define SKY_CLOUD_G 0.6f
-// UNITS: kilometres: the walk toward the sun, and the walk away from it behind a rim (the body that keeps a rim from a wisp)
+// UNITS: kilometres: the walk toward the sun, and the walk along the ray behind a rim (the body that keeps a rim from a wisp)
 #define SKY_CLOUD_SUN_WALK 0.6f
 #define SKY_CLOUD_BODY_WALK 0.4f
 // The probe along the ray of sight at the surface, as a part of the distance to it (the same number of pixels near and far)
-#define SKY_CLOUD_EDGE_PROBE 0.012f
+#define SKY_CLOUD_EDGE_PROBE 0.016f
 // How far the powder darkens the light where the ray only grazes the cloud (0 none)
 #define SKY_CLOUD_POWDER 0.6f
 
@@ -114,7 +114,7 @@ float SkyCumulusGradient(float h)
 }
 
 // The shape of the layer of cumulus at the point p (kilometres, the eye at the origin): above 0 inside a cloud, the more the deeper, below
-// 0 outside. `cover` 0 .. 1 is the share of the layer that is cloud (0 none); the field drifts with the wind (`time`, seconds).
+// 0 outside. `cover` 0 .. 1 is the coverage before the weather map (0 none); the field drifts with the wind (`time`, seconds).
 // 1. the base: the Perlin-Worley (R) eroded by the low Worley octaves (G, B, A): remapped from (their sum - 1) .. 1, so that where the
 //    Worley sum is high the Perlin-Worley must be higher to stay (separate heaps, not one sheet);
 // 2. the height gradient: a flat floor and a rounded top;
@@ -222,7 +222,7 @@ float SkyCloudPowder(float depth)
 // The rim (only when `rim`, round a low sun): the band just inside the silhouette where the ray of sight only grazes the cloud (the mean
 // density of a short probe along the ray is low; the probe grows with the distance, so the band is about as many pixels wide near and
 // far), on the side of the sun (the point is lit, and the forward scattering toward the eye is strong), and with a body of cloud behind it
-// as the sun sees it (the walk away from the sun meets cloud: a thin wisp has none, and stays out of the rim).
+// (the walk along the ray past the probe meets cloud: a thin wisp has none, and stays out of the rim).
 float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int steps, bool rim)
 {
     if (ray.y < 0.03f || cover <= 0.0f)
@@ -270,10 +270,10 @@ float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int st
     float edge = 0.0f;
     if (rim)
     {
-        const float band = 1.0f - smoothstep(0.25f, 0.5f, density);
-        const float body = smoothstep(0.5f, 1.5f, SkyCloudDepth(p, toLight * -1.0f, SKY_CLOUD_BODY_WALK, 3, cover, time));
+        const float band = 1.0f - smoothstep(0.3f, 0.55f, density);
+        const float body = smoothstep(0.3f, 1.0f, SkyCloudDepth(p + ray * probe, ray, SKY_CLOUD_BODY_WALK, 3, cover, time));
         const float toward = smoothstep(0.35f, 1.0f, SkyCloudPhase(cosine, SKY_CLOUD_G));
-        edge = band * body * toward * smoothstep(0.3f, 0.6f, share);
+        edge = band * body * toward * smoothstep(0.2f, 0.5f, share);
     }
     return float3(1.0f, share * powder, edge);
 }

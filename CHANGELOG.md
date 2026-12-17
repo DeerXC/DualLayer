@@ -219,6 +219,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The cumulus shaped from two tiling 3D noise textures made at start-up (Perlin-Worley base, Worley detail, a cumulus height gradient, a coverage remap by a weather map) in place of value noise summed per pixel (2026-12-18, DESIGN 6.3, `src/render/CloudNoise.h`, `shaders/sky.hlsli` `SkyCloudShape`).
 - The light of the cumulus with three octaves of multiple scattering (thick clouds not black) and the powder term (darker folds where the ray grazes a heap) before the toon cut (2026-12-18, DESIGN 6.3, `shaders/sky.hlsli` `SkyCloudLightShare`, `SkyCloudPowder`).
 - The rim of the evening cumulus a thin band of its own colour (`sky_cloud_rim`, a coral gold) inside the silhouette on the sun's side, kept off wisps and off the grey of the knee by an exposure of its own (2026-12-18, DESIGN 6.3, `shaders/sky.hlsli` `SkyCloudMarch`, `config/default.ini` [light.*] `sky_cloud_rim`).
+- The cumulus cover for the textured shape, noon 0.6 and evening 0.55 (about a sixth of the open sky, in groups), and the rim band behind a body along the ray; the evening rim still patchy (2026-12-18, DESIGN 6.3, `config/default.ini` [light.noon], [light.evening] `sky_cloud_cover`).
 
 ## m1-models (done, 2026-11-17)
 
