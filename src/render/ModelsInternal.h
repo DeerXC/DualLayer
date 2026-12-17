@@ -36,7 +36,6 @@ constexpr char kClothShaderPath[] = "shaders/cloth.hlsl";
 /// The pictures of the scene before the grade (render/ModelsPost.cpp and the two of the ripple): half floats, so a light
 /// may be several times 1 and the darks keep their steps; alpha carries the moment whose grade a pixel takes.
 constexpr DXGI_FORMAT kPictureFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
-constexpr char kRainShaderPath[] = "shaders/rain.hlsl";
 constexpr char kRainDropsShaderPath[] = "shaders/rain_drops.hlsl";
 inline constexpr int kDetailLevels[] = {8, 16, 32, 64};
 constexpr float kShadowHalfDepth =
@@ -181,7 +180,6 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomDownPS;      // post.hlsl PSBloomDown
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomUpPS;        // post.hlsl PSBloomUp
     Microsoft::WRL::ComPtr<ID3D11PixelShader> nearestDepthPS;   // post.hlsl PSNearestDepth: the depth at one sample
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> ringsPS;       // rain.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> dropsPS;       // rain_drops.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> texturedVS;   // models.hlsl VSTextured: the models drawn with a material

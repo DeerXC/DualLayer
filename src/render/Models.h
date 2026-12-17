@@ -40,10 +40,9 @@
 //            be made switches the shadows off and the rest goes on.
 // Rain:      a set with rain (the storm night, docs/DESIGN.md 6.11) has it: after everything else of its picture,
 //            DrawRain draws the drops (thousands of quads that live in the world, depth tested:
-//            shaders/rain_drops.hlsl) and small rings on the ground (a pass over the depth: shaders/rain.hlsl), set by
-//            RainSettings ([rain] in the config); the stone is wet, the sky overcast and the fog thicker (the
-//            registers styleMore.z and .w of cbuffer Frame). The plain view (key L) has none. A pass that cannot be
-//            made is not an error: the log says so.
+//            shaders/rain_drops.hlsl), set by RainSettings ([rain] in the config); the stone is wet, the sky
+//            overcast and the fog thicker (the registers styleMore.z and .w of cbuffer Frame). The plain view (key
+//            L) has none. A pass that cannot be made is not an error: the log says so.
 // Timer:     a GpuTimer (render/GpuTimer.h), when one is given, measures the shadow pass, the scene, the rain and
 //            the HUD.
 // Keys:      app/TownSession.cpp reads the keyboard (app/Input.h; the focus rules live there) and calls
@@ -362,7 +361,7 @@ class Models
     HRESULT MakePicture(UINT width, UINT height, LayerTarget& out) const;
     /// The colour of `target` resolved into its `resolved` (the average of each pixel's samples; nothing at 1 sample).
     void ResolveColour(ID3D11DeviceContext* context, const LayerTarget& target);
-    /// One triangle over the bound target, drawn with `pixelShader` (the sky, the rain rings, the ripple, the bloom
+    /// One triangle over the bound target, drawn with `pixelShader` (the sky, the ripple, the bloom
     /// and the grade). The caller sets the targets, the viewport, the blend and what the shader reads.
     /// depthState: nullptr draws with no depth test (most passes); the sky and the ripple's mask pass their own.
     void DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pixelShader,
@@ -387,21 +386,19 @@ class Models
     void DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* screen, const D3D11_VIEWPORT& viewport,
                    bool bloom);
     /// The picture `target` as it is now, one sample a pixel, into m_reflectColour and m_reflectDepth: the colour
-    /// resolved, the depth the nearest of each pixel's samples (ResolveDepth). The water reflects them, the halos and
-    /// the rings of the rain read the depth. After everything opaque and before the water; it leaves `target` bound.
-    /// False (the copies are released: the water keeps its sky, no halos, no rings) when they cannot be made.
+    /// resolved, the depth the nearest of each pixel's samples (ResolveDepth). The water reflects them, the halos read the
+    /// depth. After everything opaque and before the water; it leaves `target` bound.
+    /// False (the copies are released: the water keeps its sky, no halos) when they cannot be made.
     bool CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& target);
     /// The nearest sample of each pixel of `target`'s depth into m_reflectDepth (shaders/post.hlsl PSNearestDepth).
     void ResolveDepth(ID3D11DeviceContext* context, const LayerTarget& target);
     /// Unbinds the copies of CopyForReflection from the water's slots.
     void UnbindReflection(ID3D11DeviceContext* context);
     bool CreateRainResources();
-    /// The rain over the picture of game layer `layer` that is bound (6.11): the drops, then the rings on the ground,
-    /// after everything else. The frame buffer must hold the frame of that picture (the shadow map and the lamps are read
-    /// from it). Nothing is drawn and nothing is changed for a set without rain (LightingSet::rain), in the plain view or
-    /// when the rain is off; the rings read the depth of CopyForReflection.
-    void DrawRain(ID3D11DeviceContext* context, int layer, const DirectX::XMMATRIX& view,
-                  const DirectX::XMMATRIX& projection, const DirectX::XMFLOAT3& eye);
+    /// The drops of the rain over the picture of game layer `layer` that is bound (6.11), after everything else. The
+    /// frame buffer must hold the frame of that picture (the shadow map and the lamps are read from it). Nothing is drawn
+    /// and nothing is changed for a set without rain (LightingSet::rain), in the plain view or when the rain is off.
+    void DrawRain(ID3D11DeviceContext* context, int layer, const DirectX::XMMATRIX& projection);
     int TriangleTotal() const;
     int VisibleModelCount() const;
 
@@ -595,7 +592,7 @@ class Models
 
     // ---- the samples of a pixel (SetSamples)
     UINT m_samples = 1;
-    // ---- the copies of the picture and its depth, one sample a pixel (CopyForReflection): the water, the halos, the rain
+    // ---- the copies of the picture and its depth, one sample a pixel (CopyForReflection): the water, the halos
     Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectColour;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectColourView;
     Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectDepth; // R32_FLOAT: written by ResolveDepth, or a copy at 1 sample
@@ -604,9 +601,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_nearestDepthShader; // post.hlsl PSNearestDepth
     bool m_reflectWarned = false; // the log says once that the copies cannot be made
     // ---- the rain
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rainPixelShader; // the rings on the ground
-    Microsoft::WRL::ComPtr<ID3D11Buffer> m_rainBuffer;
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rainDropVertexShader; // the drops
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rainDropVertexShader;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rainDropPixelShader;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rainDropBuffer;
     float m_seaLevel = -1.0e6f;                           // UNITS: metres (y): far below everything until SetSeaLevel

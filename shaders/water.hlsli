@@ -1,7 +1,7 @@
 // water.hlsli - the water (knobs.x from 2 on, src/scene/SceneData.h kMatWater ..; docs/DESIGN.md 6.6): the waves of still water
 //               and of the sea (sums of travelling sines that turn the normal), the walk of the reflected ray through the copy of
 //               the picture (MarchReflection, the arithmetic in shaders/reflect.hlsli), the glints of the sun and the streaks of the
-//               lamps (WaterGlow, LampStreaksAt: PSMain uses the streaks on wet stone too), and the pixel of the water itself
+//               lamps (WaterGlow, LampStreaksAt), and the pixel of the water itself
 //               (WaterPS, called by PSMain). Part of shaders/models.hlsl, which includes it after the copy of the picture (t3, t4,
 //               s1: sceneColour, SceneDepthAt), cbuffer Object and struct VSOut.
 // Needs:        shaders/lighting.hlsli, rain.hlsli, frame.hlsli, sky.hlsli, reflect.hlsli, scenelight.hlsli and atmosphere.hlsli
@@ -142,7 +142,7 @@ float StreakBreak(float metres, float footprint, float drift)
 }
 
 // The images of the lit lamps along the reflected ray `r` from p (reflect.hlsli LampStreak), each `across` radians wide and `along`
-// long, broken by StreakBreak: what water and wet stone add of the lamps. A lamp far beyond its own light is left out.
+// long, broken by StreakBreak: what the water adds of the lamps. A lamp far beyond its own light is left out.
 float3 LampStreaksAt(float3 p, float3 r, float across, float along, float footprint, float drift)
 {
     float3 streaks = float3(0.0, 0.0, 0.0);

@@ -1,6 +1,6 @@
 // frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
 //               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
-//               (shaders/rain_drops.hlsl, shaders/rain.hlsl), so that they cannot disagree about a register.
+//               (shaders/rain_drops.hlsl), so that they cannot disagree about a register.
 // KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 560 and 1040 bytes),
 //               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
 // Needs:        shaders/common.hlsli first (the matrices are row-major).
@@ -44,8 +44,7 @@ cbuffer Frame : register(b0)
     float4 styleFar;        // rgb: what the haze is multiplied by far away, a: how far
     float4 styleMisc;       // x: the painted blotches of the stone, y: the damp near the water, z: the contrast, w: the soft edge of a step of the sun, in pixels (0: 1.5)
     float4 styleMore;       // x: the extra fog of the far distance, y: how far a light over the knee goes to grey, z: the wet look of stone in rain, w: the overcast sky
-    float4 seaParams;       // x: the waves of the sea (water.hlsli SeaWaves: 0 a mirror, 1 the long swell of A), y: the streaks of the
-                            // lamps on wet stone ([lighting] wet_lamps; 0 in A, which is dry), zw: unused
+    float4 seaParams;       // x: the waves of the sea (water.hlsli SeaWaves: 0 a mirror, 1 the long swell of A), yzw: unused
     float4 styleToon;       // x, y: the cosines of the two steps of the sun, z: the part of the sun between them, w: the rim of the city ([lighting] toon_low ..)
     float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun), yzw: unused
     float4 contact;         // xyz: the feet of the traveller (world), w: the radius of their contact shadow in metres (0: none: first person, no figure)
