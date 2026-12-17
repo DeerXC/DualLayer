@@ -22,7 +22,8 @@
 //   8. the tights: their opacity facing the eye, thinned by the stretch, closed at the edge; the sheen a line down
 //      the leg where the normal faces the half vector; the weave around 1 close up, gone at a distance, its average 1;
 //      the cover it moves: the opacity times the weave where that fits under 1, its swing shrunk to the room nearer
-//      the edge, so it keeps its average and never passes 1
+//      the edge, so it keeps its average and never passes 1; the sun's ramp under them softer by their mask, the
+//      skin's own where there is none
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -193,12 +194,14 @@ void TestConstants()
     look.tights.sheenPower = 50.0f;
     look.tights.weave = 0.22f;
     look.tights.weaveScale = 900.0f;
+    look.tights.toony = 0.35f;
     k = dl::MakeToonConstants(toon, dl::Shading::Character, look, 0.003f);
     CHECK(k.tights[3] == 1.0f && Near(k.tights[0], 0.11f) && Near(k.tights[1], 0.12f) && Near(k.tights[2], 0.13f));
     CHECK(Near(k.tightsShape[0], 0.4f) && Near(k.tightsShape[1], 0.93f) && Near(k.tightsShape[2], 0.31f) &&
           Near(k.tightsShape[3], 0.21f));
     CHECK(Near(k.tightsFibre[0], 0.7f) && Near(k.tightsFibre[1], 50.0f) && Near(k.tightsFibre[2], 0.22f) &&
           Near(k.tightsFibre[3], 900.0f));
+    CHECK(Near(k.emissive[3], 0.35f)); // the toony under the tights, in toonEmissive's spare w
 }
 
 void TestSettings()
@@ -226,11 +229,13 @@ void TestSettings()
     CHECK(Near(s.tights.colour[0], 0.2f) && Near(s.tights.colour[2], 0.05f));
     // each key read under its own name: every one set in its range, apart from its default
     config.ParseString("[tights]\nshade = 0.3\nfacing = 0.7\nedge = 0.9\nstretch = 0.4\nsheen = 0.5\n"
-                       "sheen_power = 60\nweave = 0.25\nweave_scale = 300\n");
+                       "sheen_power = 60\nweave = 0.25\nweave_scale = 300\ntoony = 0.4\n");
     s = dl::ReadCharacterLook(config);
     CHECK(Near(s.tights.shade, 0.3f) && Near(s.tights.facing, 0.7f) && Near(s.tights.edge, 0.9f));
     CHECK(Near(s.tights.stretch, 0.4f) && Near(s.tights.sheen, 0.5f) && Near(s.tights.sheenPower, 60.0f));
-    CHECK(Near(s.tights.weave, 0.25f) && Near(s.tights.weaveScale, 300.0f));
+    CHECK(Near(s.tights.weave, 0.25f) && Near(s.tights.weaveScale, 300.0f) && Near(s.tights.toony, 0.4f));
+    config.ParseString("[tights]\ntoony = 2\n");
+    CHECK(Near(dl::ReadCharacterLook(config).tights.toony, 1.0f)); // pulled into 0 .. 1
     // facing above edge: lowered to edge, with a warning; at or under edge: kept, no warning
     std::string warning;
     config.ParseString("[tights]\nfacing = 0.95\nedge = 0.9\n");
@@ -250,7 +255,7 @@ void TestSettings()
         CHECK(shipped.Has("character", key));
     }
     for (const char* key :
-         {"colour", "shade", "facing", "edge", "stretch", "sheen", "sheen_power", "weave", "weave_scale"})
+         {"colour", "shade", "facing", "edge", "stretch", "sheen", "sheen_power", "weave", "weave_scale", "toony"})
     {
         CHECK(shipped.Has("tights", key));
     }
@@ -377,6 +382,13 @@ void TestTights()
     // where it fits (0.8 * 1.15 = 0.92) the weave keeps its whole strength, the opacity times the weave
     CHECK(Near(TightsCover(0.8f, 1.15f, 0.15f), 0.92f) && Near(TightsCover(0.8f, 0.85f, 0.15f), 0.68f));
     CHECK(Near(TightsCover(0.9f, 1.0f, 0.0f), 0.9f)); // no weave
+    // the sun's ramp under them: the skin's toony 0.9 (a ramp 0.2 wide in cosine) with no mask, at most `soft` 0.5
+    // under the full mask (1.0 wide), halfway along its border; a toony already under `soft` is kept
+    CHECK(Near(TightsToony(0.9f, 0.5f, 0.0f), 0.9f) && Near(TightsToony(0.9f, 0.5f, 1.0f), 0.5f));
+    CHECK(Near(TightsToony(0.9f, 0.5f, 0.5f), 0.7f) && Near(TightsToony(0.3f, 0.5f, 1.0f), 0.3f));
+    // the shading 0.15 in cosine past the line: lit through and through with the skin's cut, partly under the tights
+    CHECK(Near(MToonShading(0.15f, 0.0f, TightsToony(0.9f, 0.5f, 0.0f)), 1.0f));
+    CHECK(Near(MToonShading(0.15f, 0.0f, TightsToony(0.9f, 0.5f, 1.0f)), 0.65f));
 }
 
 } // namespace

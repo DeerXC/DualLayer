@@ -29,7 +29,8 @@ cbuffer Toon : register(b7)
     float4 toonShade;    // rgb: the shade colour (times its texture); a: the shading shift
     float4 toonStep;     // x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none);
                          // w: the hue kept
-    float4 toonEmissive; // rgb: the emissive colour (times its texture), lit as a highlight; a: unused
+    float4 toonEmissive; // rgb: the emissive colour (times its texture), lit as a highlight;
+                         // a: the most toony of the sun's ramp under the tights (TightsToony)
     float4 toonMatcap;   // rgb: the matcap colour (0: none);
                          // a: the rim's lighting mix (0: as it is, 1: times the light)
     float4 toonRim;      // rgb: the parametric rim colour; a: its Fresnel power
@@ -205,7 +206,8 @@ void CharacterLampsAt(float3 p, float3 n, out float3 lit, out float3 onShade)
     }
 }
 
-CharacterLighting CharacterLightingAt(float3 p, float3 n, StyleParams style)
+// `toony`: the sun's ramp's (toonStep.x, softened under the tights by PSCharacter); the lamps keep the material's own.
+CharacterLighting CharacterLightingAt(float3 p, float3 n, StyleParams style, float toony)
 {
     CharacterLighting light;
     const float3 l = normalize(toLight);
@@ -216,7 +218,7 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, StyleParams style)
         light.sun = ShadowAt(p, n, saturate(ndl)) * CloudShade(p, l, time, style.cloud);
     }
     // MToon: the ramp between shade and light; a shadow turns a point to its shade colour, as MToon's attenuation does
-    light.shading = MToonShading(ndl, toonShade.w, toonStep.x) * light.sun;
+    light.shading = MToonShading(ndl, toonShade.w, toony) * light.sun;
     light.light = LightHue(lightColor, toonStep.w);
     const float3 facing = lerp(skyDown, skyUp, n.y * 0.5 + 0.5); // what the sky gives a surface facing this way
     const float3 even = (skyDown + skyUp) * 0.5;                 // the same in every direction
@@ -265,7 +267,14 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     const float3 n = CharacterNormal(input, front);
     const float3 v = normalize(eye - input.worldPosition);
     const StyleParams style = Style();
-    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style);
+    // under the tights the sun's ramp is softer (TightsToony): the cut of the skin drew a line down each leg
+    float toony = toonStep.x;
+    if (toonTights.a > 0.5)
+    {
+        const float cover = toonTightsTexture.Sample(colourSampler, input.colourUv).r;
+        toony = TightsToony(toonStep.x, toonEmissive.a, cover);
+    }
+    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style, toony);
     const int view = (int)(gradeParams.z + 0.5);
     if (view == 3)
     {
@@ -308,7 +317,7 @@ float4 PSOutline(CharacterOut input) : SV_Target
     const float4 base = BaseColour(input.colourUv);
     const float3 n = normalize(input.worldNormal);
     const StyleParams style = Style();
-    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style);
+    const CharacterLighting light = CharacterLightingAt(input.worldPosition, n, style, toonStep.x);
     float3 lit = base.rgb;
     float3 shade = toonShade.rgb * toonShadeTexture.Sample(colourSampler, input.colourUv).rgb;
     if (toonTights.a > 0.5) // over the tights the line is the skin seen through them as they are at the edge

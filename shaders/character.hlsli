@@ -144,3 +144,13 @@ float TightsCover(float opacity, float weave, float amount)
     const float scale = min(opacity, (1.0f - opacity) / max(amount, 1.0e-4f));
     return opacity + (weave - 1.0f) * scale;
 }
+
+// The toony of the sun's ramp (MToonShading) under the tights: the material's own `toony` where the mask's `cover` is
+// 0, at most `soft` where it is 1, and between them along the mask's soft border. VRoid's skin has toony 0.9, a ramp
+// 0.2 wide in cosine; on a leg, a round surface, a low sun lays that step down its side as a line that shows through
+// the tights. `soft` 0.5 widens the ramp to 1.0 in cosine, a shading round the leg; the clothes and the face keep
+// their cut.
+float TightsToony(float toony, float soft, float cover)
+{
+    return lerp(toony, min(toony, soft), saturate(cover));
+}
