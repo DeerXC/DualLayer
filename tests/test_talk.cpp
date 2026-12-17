@@ -9,7 +9,7 @@
 //      person or speaker who is no one, a moment, a condition, a photo not of the box, an effect, an id used apart,
 //      the entry's columns on a later row, an empty line) refused with its line number, and nothing kept
 //   3. the pick: the first entry whose conditions hold, by moment, first meeting, talks before, the photo shown
-//      (that one before any), flags and facts and their "not"; the effects set on the Day
+//      (that one before any), flags and facts and their "not"; the effects set on the Day and the talk noted
 //   4. a load of both files: a reload with one broken file keeps the tables before whole (the files are made under
 //      build/tests/talk_load, which git ignores, and removed at the end)
 //   5. the real files: they load; every flag a talk waits on is set by a talk or a thread; in the evening after a
@@ -124,10 +124,9 @@ void TestPick()
     // the first meeting, in any moment
     const dl::talk::Entry* e = t.Pick("suzu", day, Moment::Noon, "");
     CHECK(e != nullptr && e->id == "hello");
-    dl::talk::Apply(*e, day);
-    CHECK(day.Has("met_suzu"));
-    day.Talk("suzu", Moment::Noon);
-    // met: no first entry; at noon nothing else holds without a photo
+    dl::talk::Apply(*e, day, Moment::Noon);
+    CHECK(day.Has("met_suzu") && day.Talked("suzu", Moment::Noon));
+    // met (Apply noted the talk): no first entry; at noon nothing else holds without a photo
     CHECK(t.Pick("suzu", day, Moment::Noon, "") == nullptr);
     // the photo shown: that one before any
     CHECK(t.Pick("suzu", day, Moment::Noon, "N3")->id == "singer");
@@ -135,7 +134,7 @@ void TestPick()
     // the evening, after a talk at noon and while the flag is not set
     e = t.Pick("suzu", day, Moment::Evening, "");
     CHECK(e != nullptr && e->id == "again");
-    dl::talk::Apply(*e, day);
+    dl::talk::Apply(*e, day, Moment::Evening);
     CHECK(day.Knows("practice"));
     day.Set("sung");
     CHECK(t.Pick("suzu", day, Moment::Evening, "") == nullptr); // "not" the flag
