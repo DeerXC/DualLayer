@@ -10,7 +10,8 @@
 //      not written and equal to config/default.ini
 //   2. the crossfade: one moment at full and the rest silent after a jump; while fading the power of the loops adds up
 //      to 1 at every step; the end exact; a change of moment mid-fade with no jump; a fade of 0 seconds at once
-//   3. the distance: full within the inner radius, silent from the outer, a quarter half-way, never rising
+//   3. the distance: full within the inner radius, silent from the outer, a quarter half-way, never rising; the gain
+//      of a voice: a sound played once silent out of its moment, a point by its moment and its distance
 //   4. the test tones: a loop of whole cycles (its end meets its start), a beep that starts and ends at 0, their peak
 //   5. a WAV: mono and stereo read, WAVE_FORMAT_EXTENSIBLE of PCM read, a chunk that is no fmt or data stepped over;
 //      not a WAV, 8 bits, floats (plain or extensible), an extensible fmt too short, a chunk past the end, data before
@@ -144,6 +145,31 @@ void TestDistance()
     }
     CHECK(falling);
     CHECK(Near(DistanceGain(3.0f, 3.0f, 3.0f), 1.0f) && Near(DistanceGain(3.5f, 3.0f, 3.0f), 0.0f)); // no division by 0
+}
+
+void TestVoiceGain()
+{
+    using dl::sound::SoundInfo;
+    using dl::sound::VoiceGain;
+    SoundInfo thunder; // played once, of the night
+    thunder.kind = SoundInfo::Kind::Once;
+    thunder.anyMoment = false;
+    thunder.moment = Moment::Night;
+    SoundInfo shutter; // played once, of any moment
+    shutter.kind = SoundInfo::Kind::Once;
+    SoundInfo radio; // a point of the night
+    radio.kind = SoundInfo::Kind::Point;
+    radio.anyMoment = false;
+    radio.moment = Moment::Night;
+    SoundInfo step;
+    step.kind = SoundInfo::Kind::Step;
+    Crossfade f;
+    f.Jump(Moment::Noon);
+    // at noon the night's sound played once is silent; the sound of any moment is heard
+    CHECK(Near(VoiceGain(thunder, f, 1.0f), 0.0f) && Near(VoiceGain(shutter, f, 1.0f), 1.0f));
+    CHECK(Near(VoiceGain(radio, f, 1.0f), 0.0f) && Near(VoiceGain(step, f, 1.0f), 0.0f));
+    f.Jump(Moment::Night);
+    CHECK(Near(VoiceGain(thunder, f, 0.5f), 1.0f) && Near(VoiceGain(radio, f, 0.5f), 0.5f));
 }
 
 void TestTones()
@@ -338,6 +364,7 @@ int main()
     TestVolumes();
     TestCrossfade();
     TestDistance();
+    TestVoiceGain();
     TestTones();
     TestWav();
     TestList();
