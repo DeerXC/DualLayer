@@ -8,8 +8,8 @@
 // adds nothing to it); never in the air. The water is not walked. A handle is reached in the evening within its reach.
 // The grid is split by state (7.10): the evening and the storm night are flooded each on its own. Noon is the evening's copy today (every
 // polygon, way, grip and box of a thing is in noon exactly when it is in the evening), so the evening's flood is noon's; the festival night is
-// not played. The night is one state: the data opens the stall stair's way in every state, and the fill under its portal is a box of the
-// lintel's thing, which the act takes away. The solver does not move between states: a photo is entered only at its spot (3.1), and the
+// not played. The night is one state: the solver walks the solid and not the ways (the stall stair's way is closed in the night, 7.3), so
+// the stair is shut by the fill under its portal, a box of the lintel's thing, which the act takes away. The solver does not move between states: a photo is entered only at its spot (3.1), and the
 // spots are not in the data yet, so the evening is flooded from the start on the quay and the night from the lighthouse gallery.
 // Ways: test_route [every] x y z [names of the things done] prints the way found to (x, y, z) in the evening;
 // test_route probe x y z ... prints the floor and the fit there in the evening and in the night.
