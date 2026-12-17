@@ -1,18 +1,20 @@
 // test_ledger.cpp - tests of the rules of the day (no window, no GPU): src/scene/Ledger.h on the table of
 // docs/DESIGN.md 3.14 as the town file holds it (tools/map/island/rules.py, cooked by python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_ledger.cpp -o test_ledger
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_ledger.cpp src/core/Config.cpp -o test_ledger
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only ledger
 // What is checked:
 //   1. the table read from data/town.dlt has no problem, and names every thing, fact and result used below
 //   2. each rule of 3.14 fires, or leaves the thing as it was, on the facts the design gives: wind (8.6 the awning,
 //      8.8 the bunting), radio (8.8), load (8.10), rain (8.6 the candles), tide (8.6 the barrel, 8.9 the quay)
-//   3. the causal rule (3.3): an act at noon reaches the evening and the night, an act in the evening reaches the
-//      night only, an act in the night reaches neither
+//   3. the causal rule (3.3) through the game's own Day (scene/Day.h): the storm of the night finds each thing where
+//      the evening left it, so an act at noon or in the evening changes what the night shows, and an act in the night
+//      reaches neither noon nor the evening, nor what the storm did
 //   4. the engine on a small table of its own: the first row that matches decides, a row put in front changes the
 //      answer and no code, and every kind of wrong table is found by Problems()
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "scene/Day.h"
 #include "scene/Ledger.h"
 #include "scene/Town.h"
 
@@ -47,18 +49,21 @@ const Table& Rules()
     return data.rules;
 }
 
-/// The index of `name` in `names`; the size of `names` (an index no row has) when it is missing.
+/// The index of `name` in `names`; the size of `names` (an index no row has) when it is missing. A missing name fails
+/// a check: the rows would not match it, and every `== kAsItWas` check on it would pass with nothing tested.
 std::size_t IndexOf(const std::vector<std::string>& names, const char* name)
 {
-    for (std::size_t i = 0; i < names.size(); ++i)
+    std::size_t i = 0;
+    while (i < names.size() && names[i] != name)
     {
-        if (names[i] == name)
-        {
-            return i;
-        }
+        ++i;
     }
-    std::printf("    the table does not name \"%s\"\n", name);
-    return names.size();
+    CHECK(i < names.size());
+    if (i == names.size())
+    {
+        std::printf("    the table does not name \"%s\"\n", name);
+    }
+    return i;
 }
 
 std::size_t Thing(const char* name)
@@ -147,71 +152,53 @@ void TestTide()
     CHECK(Apply(t, Thing("the barrel"), Fact("open sky")) == kAsItWas);              // carried above the line
 }
 
-/// One thing at one place: what the state of a moment holds.
-struct Placed
+/// What the storm of the night does to the two things of the causal case, read from where `day` has them in the
+/// evening: the aerial (8.8: noise while the bunting hangs on its line, received once the bunting is tied to the
+/// street lamp) and a candle at the church door (8.6: out in the open, lit under the eaves). "" is where the map puts
+/// each.
+struct Storm
 {
-    std::size_t thing;
-    Facts facts;
+    std::optional<std::size_t> aerial;
+    std::optional<std::size_t> candle;
 };
 
-/// What the player did in a moment: the thing at a place made another, or the same at a place of other facts.
-struct Act
+Storm StormOf(const day::Day& d)
 {
-    std::size_t at; ///< an index into the state
-    Placed now;
-};
-
-/// The state of the next moment before the storm: the earlier state plus the acts (DESIGN 3.3). No history is kept.
-std::vector<Placed> Next(std::vector<Placed> state, const std::vector<Act>& acts)
-{
-    for (const Act& a : acts)
-    {
-        state[a.at] = a.now;
-    }
-    return state;
-}
-
-/// The night: the table applied to every thing of the evening's state.
-std::vector<std::optional<std::size_t>> Night(const std::vector<Placed>& evening)
-{
-    std::vector<std::optional<std::size_t>> out;
-    for (const Placed& p : evening)
-    {
-        out.push_back(Apply(Rules(), p.thing, p.facts));
-    }
-    return out;
+    const Facts open = Fact("open sky");
+    const bool untied = d.Where("bunting", day::Moment::Evening) == "street_lamp";
+    const bool sheltered = d.Where("candle", day::Moment::Evening) == "eaves";
+    const Facts aerialFacts = untied ? open : static_cast<Facts>(Fact("the aerial's line") | open);
+    return {Apply(Rules(), Thing("the aerial"), aerialFacts),
+            Apply(Rules(), Thing("a candle"), sheltered ? Fact("under the eaves") : open)};
 }
 
 void TestCausalRule()
 {
-    const Facts open = Fact("open sky");
-    const Facts lineOpen = static_cast<Facts>(Fact("the aerial's line") | open);
-    constexpr std::size_t kAerial = 0, kDoor = 1; // the places of the state
-    const std::vector<Placed> noon = {{Thing("the aerial"), lineOpen}, {Thing("a candle"), open}};
-    const Act untie{kAerial, {Thing("the aerial"), open}}; // 8.8: the bunting tied to the street lamp instead
-    const Act lamp{kDoor, {Thing("a lamp under glass"), open}}; // 8.6: the candles replaced
+    using day::Moment;
 
     // nothing done: noise and the candles out
-    const std::vector<std::optional<std::size_t>> idle = Night(Next(noon, {}));
-    CHECK(idle[kAerial] == Result("noise") && idle[kDoor] == Result("out"));
+    const day::Day idle;
+    CHECK(StormOf(idle).aerial == Result("noise") && StormOf(idle).candle == Result("out"));
 
     // an act at noon reaches the evening and the night
-    const std::vector<Placed> noonActed = Next(noon, {untie});
-    const std::vector<Placed> evening = Next(noonActed, {});
-    CHECK(evening[kAerial].facts == open);
-    CHECK(Night(evening)[kAerial] == Result("received"));
+    day::Day noonActed;
+    CHECK(noonActed.Move("bunting", Moment::Noon, "street_lamp"));
+    CHECK(noonActed.Where("bunting", Moment::Evening) == "street_lamp");
+    CHECK(StormOf(noonActed).aerial == Result("received"));
 
     // an act in the evening reaches the night, and noon is as it was
-    const std::vector<Placed> eveningActed = Next(Next(noon, {}), {lamp});
-    CHECK(noon[kDoor].thing == Thing("a candle"));
-    CHECK(Night(eveningActed)[kDoor] == Result("lit"));
+    day::Day eveningActed;
+    CHECK(eveningActed.Move("candle", Moment::Evening, "eaves"));
+    CHECK(eveningActed.Where("candle", Moment::Noon).empty());
+    CHECK(StormOf(eveningActed).candle == Result("lit"));
 
-    // an act in the night reaches neither: Next and Night only run forward, so noon and the evening are made from
-    // nothing of the night
-    const std::vector<Placed> nightActed = Next(Next(noon, {}), {lamp}); // the lamp put at the door in the night
-    CHECK(nightActed[kDoor].thing == Thing("a lamp under glass"));
-    CHECK(noon[kDoor].thing == Thing("a candle") && Next(noon, {})[kDoor].thing == Thing("a candle"));
-    CHECK(Night(Next(noon, {}))[kDoor] == Result("out"));
+    // an act in the night reaches neither: the candle carried under the eaves in the night stands there in the night
+    // only, and the storm, which found it where the evening left it, still put it out
+    day::Day nightActed;
+    CHECK(nightActed.Move("candle", Moment::Night, "eaves"));
+    CHECK(nightActed.Where("candle", Moment::Night) == "eaves");
+    CHECK(nightActed.Where("candle", Moment::Noon).empty() && nightActed.Where("candle", Moment::Evening).empty());
+    CHECK(StormOf(nightActed).candle == Result("out"));
 }
 
 // ---- the engine on a small table of its own
