@@ -5,7 +5,8 @@
 WHITE is the body texture with the tights painted pure white, BARE the same texture without tights. Where the tights
 are, VRoid lays their colour over the skin by their opacity a, so white = bare + a * (1 - bare) in each channel and
 a = (white - bare) / (1 - bare). The three channels give one a by least squares: the channel with the most room to
-whiten counts most, and a skin so pale that no channel has room leaves a unknown (0).
+whiten counts most, and a skin so pale that no channel has room (the room's squares sum to under NO_ROOM) leaves a
+unknown (0).
 
 The mask, an RGB PNG of the textures' size:
   R  where the tights are at all: a from 0 at WHERE_FROM (the noise of 8-bit colour) to 1 at WHERE_FULL (smoothstep),
@@ -31,6 +32,7 @@ WHERE_FULL = 0.25
 THICKEST_PERCENTILE = 95.0
 DARKER_BY = 8.0 / 255.0
 DARKER_SHARE = 0.01
+NO_ROOM = 1e-4  # the three channels' room to whiten, squared and summed: under it, about 0.006 a channel, no telling
 
 
 def opacity(white, bare):
@@ -38,7 +40,7 @@ def opacity(white, bare):
     room = 1.0 - bare
     weight = np.sum(room * room, axis=2)
     a = np.sum((white - bare) * room, axis=2) / np.maximum(weight, 1e-6)
-    a[weight < 1e-4] = 0.0  # a skin with no room to whiten: no telling
+    a[weight < NO_ROOM] = 0.0  # a skin with no room to whiten: no telling
     return np.clip(a, 0.0, 1.0)
 
 
