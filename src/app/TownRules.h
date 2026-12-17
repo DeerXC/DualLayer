@@ -22,9 +22,8 @@ constexpr float kWordsSeconds = 7.0f; // UNITS: seconds a line read or heard sta
 /// The follow camera's numbers from [camera] (docs/DESIGN.md 3.7), each kept in a range that still frames the figure.
 follow::Settings FollowSettingsFrom(const Config& config);
 
-/// True when the body fits in `layer` of the town: none of its three balls overlaps a
-/// surface (a hair less than its radius, so that standing on a floor fits) and its feet are not under the water of that
-/// layer.
+/// True when the body fits in `layer` of the town: none of its three balls overlaps a surface of that layer (a hair
+/// less than its radius, so that standing on a floor fits) and its feet are not under the island's one water.
 bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int layer);
 
 /// What E does when it is pressed on the ground: a thing of the past within reach (it opens, is taken or given in A

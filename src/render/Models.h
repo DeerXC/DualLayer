@@ -156,8 +156,8 @@ class Models
     }
 
     /// The views of the light (key L): 0 everything, 1 no shadows, 2 no lamps, 3 only the shadow of the sun, 4 only the
-    /// lamps, 5 plain (the light without its style: the bands, the clouds, the rim, the rings of the
-    /// lamps, the shafts and the grade are left out).
+    /// lamps, 5 plain (the light without its style: the bands, the clouds, the rim, the shafts and
+    /// the grade are left out).
     static constexpr int kDebugViewPlain = 5;
     static constexpr int kDebugViewCount = 6;
 
@@ -275,7 +275,8 @@ class Models
         m_ripple.Hold(progress);
     }
 
-    /// True while a ripple runs (the switch guard does not refuse on top of a ripple).
+    /// True while a ripple runs: the follow camera then keeps clear of the surfaces of both moments
+    /// (TownSession::PlaceEye).
     bool LayerSwitching() const
     {
         return m_ripple.Active();
