@@ -483,15 +483,21 @@ void Models::ResolveColour(ID3D11DeviceContext* context, const LayerTarget& targ
     }
 }
 
-// The samples are asked of the device for both formats of a picture: a count the device cannot do for one of them is
-// halved until it can (every device of feature level 11_0 can do 4 for these two formats; 1 always works).
+// The samples are asked of the device for both formats of a picture. The count starts at the highest power of two at or
+// below the request (a count of 3 or 6 is no sample pattern a device offers) and is halved until the device can do it
+// (every device of feature level 11_0 can do 4 for these two formats; 1 always works).
 void Models::SetSamples(int requested)
 {
     if (!m_device)
     {
         return;
     }
-    UINT samples = static_cast<UINT>(std::clamp(requested, 1, D3D11_MAX_MULTISAMPLE_SAMPLE_COUNT));
+    const UINT asked = static_cast<UINT>(std::clamp(requested, 1, D3D11_MAX_MULTISAMPLE_SAMPLE_COUNT));
+    UINT samples = 1;
+    while (samples * 2 <= asked)
+    {
+        samples *= 2;
+    }
     const auto possible = [&](UINT count)
     {
         UINT colour = 0;
