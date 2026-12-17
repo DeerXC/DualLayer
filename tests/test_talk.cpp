@@ -13,8 +13,8 @@
 //   3. the pick: the first entry whose conditions hold, by moment, first meeting, talks before, the photo shown
 //      (that one before any), flags and facts and their "not"; the effects set on the Day and the talk noted; the
 //      flags a talk waits on that nothing sets (NeverSet)
-//   4. an entry for every person (person *): written out for each person but Nagi in its place, its speaker * the
-//      person met; the first meeting with each says it
+//   4. an entry for every person (person *): written out for each person but Nagi and Sora (the made people hold a
+//      Sora too) in its place, its speaker * the person met; the first meeting with each says it
 //   5. a load of both files: a reload with one broken file keeps the tables before whole; a file with a UTF-8
 //      byte-order mark reads as one without (the files are made under build/tests/talk_load, which git ignores, and
 //      removed at the end)
@@ -200,12 +200,12 @@ void TestEveryone()
 {
     Talks t;
     std::string error;
-    CHECK(t.ParsePeople(kSomePeople, error));
+    CHECK(t.ParsePeople(std::string(kSomePeople) + "sora\tSora\n", error)); // the secret is kept from her
     const std::string table = Row("secret", "*", "*", "first", "", "nagi", "", "keep it") +
                               Row("secret", "", "", "", "", "*", "smile", "I will") +
                               Row("busy", "gou", "*", "", "", "gou", "", "busy");
     CHECK(t.Parse(table, error) && t.Entries().size() == 3); // the secret once for suzu and once for gou, then busy
-    // in the file's place, before busy; never with Nagi herself
+    // in the file's place, before busy; never with Nagi herself, nor with Sora
     const std::string order[] = {"suzu", "gou", "gou"};
     for (std::size_t i = 0; i < t.Entries().size() && i < 3; ++i)
     {
@@ -226,6 +226,7 @@ void TestEveryone()
     CHECK(IdOf(e) == "busy");
     e = t.Pick("suzu", day, Moment::Evening, "");
     CHECK(IdOf(e) == "secret" && e->person == "suzu");
+    CHECK(t.Pick("sora", day, Moment::Noon, "") == nullptr); // her first meeting says no secret
     // * as the speaker belongs to an entry for every person only
     CHECK(!t.Parse(Row("busy", "gou", "*", "", "", "*", "", "busy"), error) && error.find("line 1:") == 0);
 }
