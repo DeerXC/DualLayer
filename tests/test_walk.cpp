@@ -2,7 +2,7 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_walk.cpp -o test_walk
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only walk
 // Reads data/town.dlt (python tools/dlmap.py build). Two things that the other tests do not hold, and that the author found in the game:
-//   1. every stair of the town is walked from its foot to its head by the real body, in A (the sea stair, the keeper's stair and the cliff stair each stopped the
+//   1. every stair of the town is walked from its foot to its head by the real body, in the evening (the sea stair, the keeper's stair and the cliff stair each stopped the
 //      body in the first blockout, with the checks of the plan all passing: they hold the logic of the way, not whether a body can climb it);
 //   2. a body standing on the ground at the middle of a way, and at its edge, with no key held, stays: the share of the 1.5 s tests in which it slides more than 0.4 m and ends 0.2 m lower
 //      is at most kSlideShare (the ground at the edge of a way is not too steep to stand on).
@@ -101,7 +101,7 @@ void TestStairs(const World& w, const town::TownData& t)
     int walked = 0;
     for (const town::Street& s : t.streets)
     {
-        // the shape bits: 1 a stair; bits 2-5 its prop states: open in the evening (A)
+        // the shape bits: 1 a stair; bits 2-5 its prop states: open in the evening
         if ((s.kind & 3u) != 1u || ((s.kind >> 2) & dl::scene::kEvening) == 0u || s.line.size() < 2)
         {
             continue;
@@ -128,7 +128,7 @@ void TestEdges(const World& w, const town::TownData& t)
     {
         for (const town::Street& s : t.streets)
         {
-            if (((s.kind >> 2) & dl::scene::kEvening) == 0u) // open in the evening (A)
+            if (((s.kind >> 2) & dl::scene::kEvening) == 0u) // open in the evening
             {
                 continue;
             }

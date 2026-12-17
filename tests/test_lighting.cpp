@@ -9,15 +9,15 @@
 //      lamp on a surface (not behind it, not beyond its range, the highlight where the half vector says), the soft
 //      shoulder (nothing below the knee, only rising, never 1, the hue kept, no kink), the fade at the edge of the
 //      shadow map, the halo and the haze of the sun
-//   2. the choice of lamps: the moment, the cap of kMaxLamps, the nearest and strongest stay, a far lamp fades out, the
-//      scales, the flicker; the torch: B only, beside the fixed lamps with a scale of its own, no halo
+//   2. the choice of lamps: the prop state, the cap of kMaxLamps, the nearest and strongest stay, a far lamp fades out,
+//      the scales, the flicker; the torch: the storm night only, beside the fixed lamps with a scale of its own, no halo
 //   3. the shadow box: what is inside it is inside the map, depth runs from the light, the box moves on the texel grid,
 //      a light overhead, nonsense in; and the whole chain on a toy scene (a software depth map drawn through the
 //      matrix, looked up with the formulas of ShadowAt and the default bias): no speckle on a plane, also at a grazing
 //      angle; a box leaves the shadow that a ray says it should
 //   4. the settings: defaults, a nonsense value pulled in, the size a power of two, the config file
-//   5. the town: its lamps (moments, positions), their conversion to point lights, the halos (a strength for each
-//      moment, a cap, a distance)
+//   5. the town: its lamps (prop states, positions), their conversion to point lights, the halos (a strength for the
+//      evening and one for the storm night, a cap, a distance)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -205,7 +205,7 @@ void TestSelect()
     const float eye[3] = {0.0f, 1.7f, 0.0f};
     dl::LampBatch out;
     const std::vector<dl::PointLight> none;
-    // the moment: a lamp of A only is not in B
+    // the prop state: a lamp of the states before the storm only is not in the storm night
     std::vector<dl::PointLight> fixed = {Lamp(2.0f, 0.0f, 10.0f, dl::scene::kIntact),
                                          Lamp(4.0f, 0.0f, 10.0f, dl::scene::kStorm),
                                          Lamp(6.0f, 0.0f, 10.0f, dl::scene::kAllStates)};
@@ -282,12 +282,12 @@ void TestSelect()
 
 void TestTorch()
 {
-    // the torch (scene/Lamps.h): one lamp at the hand, of B only, no flicker, no halo; the list is cleared first
+    // the torch (scene/Lamps.h): one lamp at the hand, of the storm night only, no flicker, no halo; the list is cleared first
     std::vector<dl::PointLight> torch(3);
     dl::town::TorchLamp(dl::Vec3{1.0f, 1.3f, 0.0f}, torch);
     CHECK(torch.size() == 1 && torch[0].pos[0] == 1.0f && torch[0].pos[1] == 1.3f &&
           torch[0].states == dl::scene::kStorm && torch[0].flicker == 0.0f && torch[0].halo == 0.0f);
-    // chosen beside the fixed lamps, each group with its own scale; a moving scale of 0 turns it off; none in A
+    // chosen beside the fixed lamps, each group with its own scale; a moving scale of 0 turns it off; none in the evening
     const float eye[3] = {0.0f, 1.7f, 0.0f};
     const std::vector<dl::PointLight> fixed = {Lamp(4.0f, 0.0f, 10.0f, dl::scene::kAllStates)};
     dl::LampBatch out;
@@ -520,7 +520,7 @@ void TestShadowChain()
     const int size = 1024;
     const dl::LightingSettings set; // the defaults: what the game uses
     const float len = std::sqrt(0.6f * 0.6f + 0.45f * 0.45f + 0.65f * 0.65f);
-    const float l[3] = {-0.6f / len, 0.45f / len, -0.65f / len}; // the sun of A: low, in the south-west
+    const float l[3] = {-0.6f / len, 0.45f / len, -0.65f / len}; // the sun of the evening: low, in the south-west
     const float centre[3] = {0.0f, 0.0f, 0.0f};
     const dl::ShadowFit fit = dl::FitSunShadow(l, centre, 30.0f, 160.0f, size);
     // ground and a box of 4 m
@@ -668,19 +668,19 @@ void TestTownLamps()
 {
     namespace tn = dl::town;
     const tn::TownData& t = Town();
-    int inA = 0, inB = 0, both = 0;
+    int inEvening = 0, inNight = 0, both = 0;
     bool sane = true;
     for (const tn::Lamp& l : t.lamps)
     {
-        inA += (l.states & dl::scene::kEvening) != 0 ? 1 : 0;
-        inB += (l.states & dl::scene::kStorm) != 0 ? 1 : 0;
+        inEvening += (l.states & dl::scene::kEvening) != 0 ? 1 : 0;
+        inNight += (l.states & dl::scene::kStorm) != 0 ? 1 : 0;
         both += l.states == dl::scene::kAllStates ? 1 : 0;
         sane = sane && l.range >= 5.0f && l.range <= 60.0f && l.intensity > 0.0f && l.flicker >= 0.0f &&
                l.flicker <= 0.4f && l.at.y > -10.0f && l.at.y < 80.0f && l.color[0] >= 0.0f && l.color[0] <= 1.0f;
     }
-    std::printf("  lamps: %zu; in A %d, in B %d, in both %d\n", t.lamps.size(), inA, inB, both);
+    std::printf("  lamps: %zu; in the evening %d, in the storm night %d, in all four states %d\n", t.lamps.size(), inEvening, inNight, both);
     CHECK(t.lamps.size() > 10 && sane);
-    // to point lights: colour linear times strength, the moments, a halo, a phase of its own
+    // to point lights: colour linear times strength, the prop states, a halo, a phase of its own
     const std::vector<dl::PointLight> lights = tn::TownLamps(t);
     CHECK(lights.size() == t.lamps.size());
     bool same = true;
@@ -719,13 +719,13 @@ void TestHalos()
     const tn::TownData& t = Town();
     const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
     dl::scene::SceneObject table[200] = {};
-    // near the first lamp of the quay: halos for the lamps within reach, once for each moment they shine in
+    // near the first lamp of the quay: halos for the lamps within reach, once for each of the evening and the storm night they shine in
     const dl::PointLight& first = lamps.front();
     const float eye[3] = {first.pos[0], first.pos[1], first.pos[2]};
     const int n = tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 200);
     CHECK(n > 4 && n <= 2 * tn::kMaxHalos);
-    float inA = 0.0f, inB = 0.0f;
-    int a = 0, b = 0;
+    float inEvening = 0.0f, inNight = 0.0f;
+    int evenings = 0, nights = 0;
     bool right = true;
     for (int i = 0; i < n; ++i)
     {
@@ -737,20 +737,20 @@ void TestHalos()
                 o.colorSrgb[0] >= 0.0f;
         if (o.states == dl::scene::kEvening)
         {
-            inA = std::max(inA, o.glow);
-            ++a;
+            inEvening = std::max(inEvening, o.glow);
+            ++evenings;
         }
         else
         {
-            inB = std::max(inB, o.glow);
-            ++b;
+            inNight = std::max(inNight, o.glow);
+            ++nights;
         }
     }
-    CHECK(right && a > 0 && b > 0 && inA < inB);                  // each moment with the strength it is given
+    CHECK(right && evenings > 0 && nights > 0 && inEvening < inNight); // each state with the strength it is given
     CHECK(std::fabs(table[0].position[0] - first.pos[0]) < 1.0f); // the nearest first
-    // the strength of a moment of 0 turns its halos off; a full table keeps what it has; far away: none
-    const int onlyB = tn::AddHalos(lamps, eye, 0.0f, 1.0f, 0.1f, 0.0f, table, 0, 200);
-    CHECK(onlyB > 0 && onlyB < n);
+    // the strength of the evening at 0 turns its halos off; a full table keeps what it has; far away: none
+    const int onlyNight = tn::AddHalos(lamps, eye, 0.0f, 1.0f, 0.1f, 0.0f, table, 0, 200);
+    CHECK(onlyNight > 0 && onlyNight < n);
     CHECK(tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 0, 3) == 3);
     CHECK(tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, table, 5, 5) == 5 &&
           tn::AddHalos(lamps, eye, 0.35f, 1.0f, 0.1f, 0.0f, nullptr, 0, 5) == 0);

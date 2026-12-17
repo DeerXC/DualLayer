@@ -2,9 +2,9 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_slice.cpp -o test_slice
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only slice
 // Reads data/town.dlt (python tools/dlmap.py build) and data/slice.csv (the table of finds, tools/map/island/finds.py). Checks:
-//   1. every find of A that is a floor (a view, a mark, a way) has a floor under it that the body stands on at that height: a find that is only a scene
+//   1. every find of the evening that is a floor (a view, a mark, a way) has a floor under it that the body stands on at that height: a find that is only a scene
 //      may stand where a prop is, so it is not stood on;
-//   2. the island has what the plan puts in A: the mole, the gangway to it, the deck of the pier, the roof of the corner house, the
+//   2. the island has what the plan puts in the evening: the mole, the gangway to it, the deck of the pier, the roof of the corner house, the
 //      roof of the second shed;
 //   3. the heights that make the second street (the crate ladder: 1.5 m, 1.5 m and 1.3 m; the orchard terraces) are ledges: more
 //      than a step and no more than the clamber, so that the body climbs them and does not walk over them;
@@ -108,7 +108,7 @@ const town::TownData& Town()
     return data;
 }
 
-/// Stands the real body at (x, z) over `up` + 0.4 m in A and lets it settle: where it ends and whether it is on the ground.
+/// Stands the real body at (x, z) over `up` + 0.4 m in the evening (layer 0) and lets it settle: where it ends and whether it is on the ground.
 bool Stand(const World& w, float x, float up, float z, float& feetY)
 {
     Player body;

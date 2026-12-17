@@ -458,8 +458,8 @@ double InkArea(const OverlayBatch& b, const MapFrame& f, const dl::OverlayColor&
     return area / (scale * scale);
 }
 
-/// A town whose plan is `cells` x `cells` cells of 0.5 m with a round building (radius `radius` metres) in both
-/// moments.
+/// A town whose plan is `cells` x `cells` cells of 0.5 m with a round building (radius `radius` metres) in every
+/// state.
 struct RoundTown
 {
     tn::TownData town;
@@ -592,11 +592,14 @@ void TestThings()
 {
     static Little little;
     static OverlayBatch batch;
-    const auto box = [](int state, int states, float x, float z, float hx, float hz, float yaw)
+    constexpr unsigned kEvening = dl::scene::kEvening; // the prop states of a box (scene/SceneData.h)
+    constexpr unsigned kNight = dl::scene::kStorm;
+    constexpr unsigned kBoth = kEvening | kNight;
+    const auto box = [](int state, unsigned states, float x, float z, float hx, float hz, float yaw)
     {
         tn::ThingBox b;
         b.state = static_cast<std::uint8_t>(state);
-        b.states = static_cast<std::uint8_t>(states); // 1 the evening (A), 2 the storm night (B)
+        b.states = static_cast<std::uint8_t>(states);
         b.centre = {x, 1.0f, z};
         b.half = {hx, 1.0f, hz};
         b.yaw = yaw;
@@ -609,14 +612,14 @@ void TestThings()
         t.verb = verb;
         return t;
     };
-    tn::ThingDef gate = thing("gate", tn::Verb::Open); // in both moments: wide when shut, narrow when open
-    gate.boxes = {box(0, 3, 15.0f, 45.0f, 4.0f, 1.0f, 0.0f), box(1, 3, 15.0f, 45.0f, 1.0f, 1.0f, 0.0f)};
-    tn::ThingDef crate = thing("crate", tn::Verb::Push); // in A only: moves from x 30 to x 40
-    crate.boxes = {box(0, 1, 30.0f, 45.0f, 1.5f, 1.5f, 0.6f), box(1, 1, 40.0f, 45.0f, 1.5f, 1.5f, 0.6f)};
+    tn::ThingDef gate = thing("gate", tn::Verb::Open); // in the evening and the storm night: wide when shut, narrow when open
+    gate.boxes = {box(0, kBoth, 15.0f, 45.0f, 4.0f, 1.0f, 0.0f), box(1, kBoth, 15.0f, 45.0f, 1.0f, 1.0f, 0.0f)};
+    tn::ThingDef crate = thing("crate", tn::Verb::Push); // in the evening only: moves from x 30 to x 40
+    crate.boxes = {box(0, kEvening, 30.0f, 45.0f, 1.5f, 1.5f, 0.6f), box(1, kEvening, 40.0f, 45.0f, 1.5f, 1.5f, 0.6f)};
     tn::ThingDef bell = thing("note", tn::Verb::Take); // a paper to take: not drawn, the map shows the town and not what there is to find in it
-    bell.boxes = {box(0, 3, 50.0f, 45.0f, 1.5f, 1.5f, 0.0f)};
-    tn::ThingDef mast = thing("mast", tn::Verb::Open); // in B only: not in the island the map draws
-    mast.boxes = {box(0, 2, 60.0f, 45.0f, 1.5f, 1.5f, 0.0f)};
+    bell.boxes = {box(0, kBoth, 50.0f, 45.0f, 1.5f, 1.5f, 0.0f)};
+    tn::ThingDef mast = thing("mast", tn::Verb::Open); // in the storm night only: not in the island the map draws
+    mast.boxes = {box(0, kNight, 60.0f, 45.0f, 1.5f, 1.5f, 0.0f)};
     little.town.things = {gate, crate, bell, mast};
     MapScene s;
     s.town = &little.town;
@@ -644,7 +647,7 @@ void TestThings()
     CHECK(warm(30.0f, 45.0f, alpha) && alpha > 0.9f && !warm(40.0f, 45.0f, alpha));
     CHECK(CountColour(batch, 0.98f, 0.94f, 0.80f, 0.95f) == 0); // nothing is in its second state: no outline
     CHECK(!warm(50.0f, 45.0f, alpha));                          // the paper is not drawn
-    CHECK(!warm(60.0f, 45.0f, alpha));                          // a box of B only is not drawn
+    CHECK(!warm(60.0f, 45.0f, alpha));                          // a box of the storm night only is not drawn
     // the gate opened and the crate pushed: the gate is narrow, the crate is where it was pushed to, both have an
     // outline
     s.thingOpen[0] = true;
@@ -653,7 +656,7 @@ void TestThings()
     CHECK(warm(15.0f, 45.0f, alpha) && !warm(18.0f, 45.0f, alpha));
     CHECK(!warm(30.0f, 45.0f, alpha) && warm(40.0f, 45.0f, alpha));
     CHECK(CountColour(batch, 0.98f, 0.94f, 0.80f, 0.95f) >=
-          2 * 4 * 6); // two things, each seen in A: four edges of a quad
+          2 * 4 * 6); // two things, each seen in the evening: four edges of a quad
     // a thing that is not there yet (it comes after another) is not drawn, and is when it is there
     s.thingOpen.fill(false);
     s.thingGone[0] = true;

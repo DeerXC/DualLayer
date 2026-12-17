@@ -1,5 +1,5 @@
 // test_town_player.cpp - the camera clearance of the town (scene/TownPlayer.h): the camera sphere stops in front of
-// a wall of the moment it is in, of either moment during a ripple, and goes all the way where nothing is in the way
+// a wall of the state it is in, of either state during a ripple, and goes all the way where nothing is in the way
 // (no window, no GPU). g++ -std=c++20 -Wall -Wextra -I src tests/test_town_player.cpp -o test_town_player
 // MSVC (Developer PowerShell): .\tests\run_tests.ps1 -Only town_player
 // Returns 1 when a check fails.
@@ -21,7 +21,8 @@ static void Quad(TriMesh& mesh, Vec3 a, Vec3 b, Vec3 c, Vec3 d)
 
 int main()
 {
-    // a wall of B only: an extra solid of B (as a thing of the town is), over no island
+    // a wall of the storm night only (layer 1, scene::StateOfLayer): an extra solid of that layer (as a thing of the town is),
+    // over no island; layer 0 is the evening
     TriMesh b;
     Quad(b, {-2, -1, -2}, {2, -1, -2}, {2, 3, -2}, {-2, 3, -2});
     b.Build();

@@ -8,8 +8,8 @@
 //   3. the triangle solid: a ball resting on a floor, pushed out of a wall from either side, a surface found under a
 //      point
 //   4. drawn: the one batch of the island (the terrain and a surface of water from above); the front of every triangle
-//      faces along its normal; each vertex carries the colour of A and of B
-//   5. the start: the body stands on the quay in both moments, out of the water; walking north from it for 0.8 s keeps
+//      faces along its normal; each vertex carries the colour of the evening and that of the storm night (colorB)
+//   5. the start: the body stands on the quay in the evening and the storm night, out of the water; walking north from it for 0.8 s keeps
 //      it on the quay (tools/check.ps1 does that in the game and reads the height of the eye)
 //   6. the streets (the ways of the island, tools/map/island/layout.py): each ends at two places of the town; the real
 //      body walks along each without a jump where the plan says it is open, and is stopped on it or under the water
@@ -116,9 +116,10 @@ void TestData()
         quay = p.name == "the quay (start)" ? &p : quay;
     }
     CHECK(quay != nullptr && std::hypot(quay->at.x - t.spawn.x, quay->at.z - t.spawn.z) < 20.0f);
-    // nothing is "the next thing to do": the island is open and knowledge is the only key (docs/DESIGN.md 3.4); the game starts in A at
-    // the quay, facing the sea gate and the lighthouse
-    CHECK(t.startLayer == 0 && t.spawnPitch > 0.0f && t.spawnPitch < 0.4f && t.plan.Valid());
+    // nothing is "the next thing to do": the island is open and knowledge is the only key (docs/DESIGN.md 3.4); the game starts in the
+    // evening at the quay, facing the sea gate and the lighthouse
+    CHECK(dl::scene::StateOfLayer(t.startLayer) == dl::scene::kStateEvening);
+    CHECK(t.spawnPitch > 0.0f && t.spawnPitch < 0.4f && t.plan.Valid());
     CHECK(Near(t.sea, -0.2f, 1e-4f)); // the game's sea lies under the water of the harbour
 }
 
@@ -219,8 +220,8 @@ void TestDrawn()
         }
         CHECK(up);
         // the alpha is 1 for what is painted by hand (stone, plaster, tile, ground) and 0 for what keeps its own
-        // colour: a share of each, nothing in between. Each vertex carries the colour of B beside that of A (the one
-        // batch drawn in B's light): the palettes of the two moments part (tools/map/town/materials.py fit)
+        // colour: a share of each, nothing in between. Each vertex carries the colour of the storm night beside that of
+        // the evening (the one batch drawn in the night's light): the palettes of the two states part (tools/map/town/materials.py fit)
         bool binary = true;
         std::size_t painted = 0;
         std::size_t counted = 0;
@@ -238,7 +239,7 @@ void TestDrawn()
         }
         CHECK(binary && painted * 4 > counted && painted * 20 < counted * 19);
         CHECK(apart * 2 > counted);
-        std::printf("  painted: %.0f%% of the drawn vertices; another colour in B: %.0f%%\n",
+        std::printf("  painted: %.0f%% of the drawn vertices; another colour in the storm night: %.0f%%\n",
                     100.0 * static_cast<double>(painted) / static_cast<double>(counted),
                     100.0 * static_cast<double>(apart) / static_cast<double>(counted));
     }
@@ -248,9 +249,9 @@ struct Walker
 {
     town::TriMesh island;
     town::Moments moments;
-    town::Things things; ///< the things of the town in their first state: a fill in a portal (the stall stair in B) and the gate are solids too
+    town::Things things; ///< the things of the town in their first state: a fill in a portal (the stall stair in the storm night) and the gate are solids too
     Player body;
-    int layer = 0;
+    int layer = 0; ///< the game's layer: 0 the evening, 1 the storm night (scene::StateOfLayer)
     int hops = 0; ///< how many times the walker had to hop (a facet of the ground that is too steep to walk: KI-30)
 
     explicit Walker(const town::TownData& t) : island(t.BuildMesh(town::TownData::kBase)), moments(&island)
@@ -348,7 +349,7 @@ struct Walker
 void TestStart()
 {
     const town::TownData& t = Town();
-    for (int layer = 0; layer < 2; ++layer)
+    for (int layer = 0; layer < 2; ++layer) // the evening, the storm night
     {
         Walker w(t);
         w.layer = layer;
@@ -368,8 +369,8 @@ void TestStart()
     }
 }
 
-/// The ways of the island, walked by the real body from end to end in A, the island the things stand in. A way that bit 0
-/// of its moments (bits 2-3 of its kind) says is open is walked end to end; one that it says is closed is stopped on it, or
+/// The ways of the island, walked by the real body from end to end in the evening, the island the things stand in. A way that
+/// the evening's bit of its prop states (bits 2-5 of its kind) says is open is walked end to end; one that it says is closed is stopped on it, or
 /// lies under the water. A way that does not match is listed.
 
 void TestStreets()
@@ -406,7 +407,7 @@ void TestStreets()
             }
             ok = ok && w.WalkTo(s.line.back().x, s.line.back().z) && Near(w.body.Feet().y, s.line.back().y, 0.8f);
             walked += ok ? 1 : 0;
-            const bool open = ((s.kind >> 2) & dl::scene::kEvening) != 0; // open in the evening (A)
+            const bool open = ((s.kind >> 2) & dl::scene::kEvening) != 0; // open in the evening
             if (ok != open)
             {
                 char where[200];
@@ -688,12 +689,12 @@ void TestArt()
 {
     // version 13: an art mesh is drawn (with its own normals and its place in the occlusion map), never solid; a sheet is
     // drawn from both sides; a polygon carries no place in the map (uv -1). Its vertices carry the colour and the glow of
-    // its material in A and in B
+    // its material in the evening and in the storm night
     town::TownData t;
     town::Material lamp;
     lamp.a[0] = 1.0f;
     lamp.b[2] = 1.0f;
-    lamp.shinesB = true; // lit in B only
+    lamp.shinesB = true; // lit in the storm night only
     t.materials.push_back(lamp);
     town::ArtMesh m;
     m.flags = town::ArtMesh::kMapped;
