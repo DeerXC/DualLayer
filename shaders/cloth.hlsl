@@ -49,6 +49,15 @@ RWBuffer<float4> clothDrawnOut : register(u1);          // per drawn vertex: pla
 
 groupshared float3 g_x[CLOTH_THREADS];
 groupshared float g_w[CLOTH_THREADS];
+groupshared uint g_broken; // 1 when a particle's place or velocity is not a number after the step
+
+/// Whether all three are numbers: the exponent bits all set is an infinity or a NaN (read as bits, which no compiler
+/// option folds away as it may isfinite).
+bool Finite(float3 a)
+{
+    const uint3 bits = asuint(a) & 0x7F800000u;
+    return all(bits != 0x7F800000u);
+}
 
 uint ColourStart(uint i)
 {
@@ -196,6 +205,11 @@ void CSCloth(uint t : SV_GroupIndex)
         }
         g_w[t] = w;
     }
+    if (t == 0)
+    {
+        g_broken = 0;
+    }
+    GroupMemoryBarrierWithGroupSync();
     const float keep = max(0.0, 1.0 - gravity.w * h);
     const float alphaStretch = solve.x / (h * h);
     const float alphaBend = solve.y / (h * h);
@@ -318,11 +332,20 @@ void CSCloth(uint t : SV_GroupIndex)
             x = g_x[t];
         }
     }
+    if (mine && !(Finite(x) && Finite(v)))
+    {
+        InterlockedOr(g_broken, 1u);
+    }
+    GroupMemoryBarrierWithGroupSync();
     if (mine)
     {
-        if (w <= 0.0)
+        if (w <= 0.0 || g_broken != 0) // a step that went wrong (Cloth.cpp, the same): the whole cloth on the body
         {
             x = clothBody[n + t].xyz; // the waist band where the bones put it now
+        }
+        if (g_broken != 0)
+        {
+            v = float3(0.0, 0.0, 0.0);
         }
         clothState[t] = float4(x, 0.0);
         clothState[n + t] = float4(v, 0.0);

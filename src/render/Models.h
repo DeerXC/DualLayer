@@ -544,6 +544,7 @@ class Models
         std::vector<float> clothBody;               ///< t2 of the next step
         std::vector<float> clothCheck;              ///< the CPU's Drawn to compare with; empty: no check
         std::vector<float> clothStart;              ///< the CPU's state to start from (a check)
+        bool clothBroken = false;                   ///< a check: clothStart carries a NaN the shader must clear
         bool clothStep = false;                     ///< a step waits for the next draw
         std::uint32_t clothParticles = 0;
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
@@ -564,6 +565,8 @@ class Models
     int m_clothGpuFrames = 0;
     float m_clothWorst = 0.0f;  ///< [cloth] gpu 2: the largest difference of a place from the CPU's
     float m_clothWorstNormal = 0.0f; ///< and of a normal
+    int m_clothBrokenTried = 0;   ///< [cloth] gpu 2: steps started from a state with a NaN in it
+    int m_clothBrokenCleared = 0; ///< and of them, the steps whose output came out all numbers
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_outlinePixelShader;   // PSOutline
     CharacterLook m_characterLook; // [character] of the config: the outline and the hue of the light on a figure
     int m_segments = 32;

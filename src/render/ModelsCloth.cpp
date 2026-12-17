@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 
 using Microsoft::WRL::ComPtr;
 
@@ -309,12 +310,23 @@ void Models::StepSkinnedCloth(int index, const ClothMesh& mesh, const Cloth& clo
     }
     model.clothCheck = check != nullptr ? check->drawn : std::vector<float>{};
     model.clothStart.clear();
+    model.clothBroken = false;
     if (check != nullptr && check->start.size() == 6u * n)
     {
         model.clothStart.assign(8u * n, 0.0f); // places, then velocities, a float4 each
         for (std::uint32_t i = 0; i < 2 * n; ++i)
         {
             std::copy_n(&check->start[3 * i], 3, &model.clothStart[4 * i]);
+        }
+        // once every 60 steps a NaN in a free particle's velocity: the shader must find it and set the cloth on
+        // the body (a NaN from any source not guarded on the CPU would otherwise stay in the state for good)
+        const auto freeOne =
+            std::find_if(mesh.inverseMass.begin(), mesh.inverseMass.end(), [](float w) { return w > 0.0f; });
+        if (m_clothGpuFrames % 60 == 30 && freeOne != mesh.inverseMass.end())
+        {
+            const auto i = static_cast<std::size_t>(freeOne - mesh.inverseMass.begin());
+            model.clothStart[4 * (n + i)] = std::numeric_limits<float>::quiet_NaN();
+            model.clothBroken = true;
         }
     }
     model.clothStep = true;
@@ -392,7 +404,13 @@ void Models::StepClothNow(ID3D11DeviceContext* context, GpuSkinned& model)
             if (SUCCEEDED(context->Map(model.clothReadBack.Get(), 0, D3D11_MAP_READ, 0, &map)))
             {
                 const float* gpu = static_cast<const float*>(map.pData);
-                for (std::size_t i = 0; i < model.clothCheck.size(); ++i)
+                if (model.clothBroken) // started from a NaN: not the CPU's step, only all numbers asked for
+                {
+                    ++m_clothBrokenTried;
+                    m_clothBrokenCleared += std::all_of(gpu, gpu + model.clothCheck.size(),
+                                                        [](float v) { return std::isfinite(v); });
+                }
+                for (std::size_t i = 0; i < model.clothCheck.size() && !model.clothBroken; ++i)
                 {
                     const float d = std::fabs(gpu[i] - model.clothCheck[i]);
                     float& worst = i % 8 < 4 ? m_clothWorst : m_clothWorstNormal;
@@ -406,9 +424,10 @@ void Models::StepClothNow(ID3D11DeviceContext* context, GpuSkinned& model)
     {
         DL_LOG_INFO("Models",
                     "cloth: GPU %.4f ms a frame over %d frames; largest difference from the CPU in a frame: "
-                    "%.2e m of a place, %.2e of a normal",
+                    "%.2e m of a place, %.2e of a normal; a NaN put into the state %d times, cleared %d",
                     m_clothGpuFrames > 0 ? m_clothGpuMs / m_clothGpuFrames : 0.0, m_clothGpuFrames,
-                    static_cast<double>(m_clothWorst), static_cast<double>(m_clothWorstNormal));
+                    static_cast<double>(m_clothWorst), static_cast<double>(m_clothWorstNormal), m_clothBrokenTried,
+                    m_clothBrokenCleared);
         m_clothGpuMs = 0.0;
         m_clothGpuFrames = 0;
         m_clothWorst = 0.0f;
