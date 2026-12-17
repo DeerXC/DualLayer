@@ -24,15 +24,17 @@
 namespace dl
 {
 
-/// The state of the springs of one character: where each tail was the last two frames. Use: one per drawn
-/// character; Update every frame after the pose (and the foot IK), before SkinMatrices.
+/// The state of the springs of one character: where each tail was the last two steps, and the pose and place it was
+/// drawn at the last frame. Use: one per drawn character; Update every frame after the pose (and the foot IK), before
+/// SkinMatrices.
 class SpringBones
 {
   public:
     /// The joints' turns of this frame (`turns`, as SkinMatrices takes them) with the springs' joints turned where
     /// their bones swing. `world`: the model's place in the world this frame (its rotation round Y and its feet).
     /// `dt`: seconds since the last frame, held to 0 .. 1/30 so that a long frame does not throw the tails away; the
-    /// springs step at 60 Hz, as many steps as the time holds, and at 0 (the game stands still) the tails do too.
+    /// springs step at 60 Hz, as many steps as the time holds, each against the body blended from the last frame's
+    /// to this one's at the step's time; at 0 (the game stands still) the tails stand still too.
     /// The first call, a model of another size, a jump of more than teleportMetres or a frame whose pose was not a
     /// number sets the tails at rest. The chains are swung parents first, each reading the pose as the chains before
     /// it left it.
@@ -55,6 +57,8 @@ class SpringBones
     std::vector<Tail> m_tails; ///< one per spring joint, springs and their joints in the model's order
     float m_lastPlace[3] = {0, 0, 0};
     float m_leftover = 0.0f; ///< UNITS: seconds of the frames so far that made no step yet
+    std::vector<Affine> m_lastTurns; ///< the joints' turns as the last frame drew them (springs swung)
+    Affine m_lastWorld;              ///< the model's place in the world the last frame
 };
 
 } // namespace dl

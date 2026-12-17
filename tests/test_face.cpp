@@ -4,12 +4,16 @@
 // What is checked:
 //   1. the curve of a blink: open before, shut in the middle, open after, only rising while closing
 //   2. the blink by itself: none (and no change to send) in the first wait, one within the longest wait, the
-//      same blinks for the same seed; a model without "blink" never blinks
+//      same blinks for the same seed; a model without "blink" never blinks; faces seeded 1 and 2 (the game's two
+//      figures) first blink apart, and one seeded 0 blinks too
 //   3. the face by name: an unknown name refused and the face kept, "" and "neutral" clear it, a new face fades in
-//      as the old fades out, the weight held to 0 .. 1
+//      as the old fades out, the weight held to 0 .. 1; a face bound to no model refuses any face's name, shows none
 //   4. VRM 1.0's rules: a binary expression is 0 or 1; an expression that blocks the blink keeps the eyes open, one
 //      that blends weakens the blink by its own weight, a block of the mouth holds "aa" at 0 and leaves the blink
-//      whole, a blend of the look-at weakens "lookUp"; the presets' groups by name
+//      whole, a blend of the look-at weakens "lookUp"; the effects on one group add up, a block counting as 1 at any
+//      weight; a binary expression under any effect is hidden whole; a wink (blinkLeft) holds the blink back by its
+//      weight, and fading in or out while a blink is shut moves the lids a little each frame; the presets' groups
+//      by name
 //   5. the sum of moves: each vertex moved by the weights times the moves, unmoved vertices at 0, four floats a vertex
 // Returns 1 when a check fails.
 
@@ -274,7 +278,9 @@ void TestRules()
     both.Advance(0.5f);
     CHECK(Near(both.Weights()[kSad], 0.1f) && Near(both.Weights()[4], 0.5f));
     CHECK(Near(both.Weights()[kBlink], 0.4f));
-    // a block among them takes all of it
+    // a block among them takes all of it: sad, now a block, counts as 1 at 0.1 of its own weight (counted as its
+    // weight, sad and angry would leave the blink 0.4). Taking the strongest alone gives 0 here too: this case checks
+    // the block's count, the blend case above the adding up
     two.expressions[kSad].overrideBlink = dl::ExpressionOverride::Block;
     dl::CharacterFace blocked(two);
     blocked.blink.holdSeconds = 1000.0f;
@@ -318,6 +324,34 @@ void TestRules()
         blinked = std::max(blinked, wink.Weights()[kBlink]);
     }
     CHECK(blinked == 1.0f);
+    // a wink set with a fade while a blink is shut: the blink gives way as the wink comes in, a little each frame;
+    // then the wink fading out while the blink is still shut lets it back in as gradually
+    dl::CharacterFace fading(winking);
+    fading.blink.holdSeconds = 1000.0f; // the first blink, once it comes, stays shut
+    const float frame = 1.0f / 240.0f;
+    for (int i = 0; i < 240 * 10 && fading.Weights()[kBlink] < 1.0f; ++i)
+    {
+        fading.Advance(frame);
+    }
+    CHECK(fading.Weights()[kBlink] == 1.0f);
+    CHECK(fading.SetFace("blinkLeft"));
+    float jump = 0.0f;
+    float last = 1.0f;
+    for (int i = 0; i < 120; ++i) // half a second, past the fade's 0.15
+    {
+        fading.Advance(frame);
+        jump = std::max(jump, std::fabs(fading.Weights()[kBlink] - last));
+        last = fading.Weights()[kBlink];
+    }
+    CHECK(jump < 0.05f && last == 0.0f && fading.Weights()[kWink] == 1.0f);
+    CHECK(fading.SetFace(""));
+    for (int i = 0; i < 120; ++i)
+    {
+        fading.Advance(frame);
+        jump = std::max(jump, std::fabs(fading.Weights()[kBlink] - last));
+        last = fading.Weights()[kBlink];
+    }
+    CHECK(jump < 0.05f && last == 1.0f);
     // the groups by name
     CHECK(dl::GroupOf("blinkLeft") == dl::OverrideGroup::Blink && dl::GroupOf("lookDown") == dl::OverrideGroup::LookAt);
     CHECK(dl::GroupOf("oh") == dl::OverrideGroup::Mouth && dl::GroupOf("happy") == dl::OverrideGroup::None);
