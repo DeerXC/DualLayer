@@ -76,7 +76,8 @@ float3 AtmosphereColour(float3 ray)
     const float halo = pow(alignment, 20.0) * 0.23 * RainMoonGlow(styleMore.w) + pow(alignment, 220.0) * 0.37 * RainMoonCore(styleMore.w);
     // the horizon of the sky has the hue that the far land fades to (StyleSky, 6.10 S3c): no band of the colour of the model over the pale hills
     const float3 gradient = RainOvercast(StyleSky(SkyGradient(ray.y), ray.y, Style()), styleMore.w);
-    return gradient + lightColor * (skyForward.w * halo * smoothstep(-0.02, 0.10, ray.y));
+    // round a low sun the rings of the evening (6.3); none round a high sun or the moon
+    return SkySunRings(gradient, ray, toLight) + lightColor * (skyForward.w * halo * smoothstep(-0.02, 0.10, ray.y));
 }
 
 // The sky on the ray `ray` (linear colour, before the shafts and the grade): the gradient and the halo, the clouds and the banks, and in B the
@@ -97,18 +98,19 @@ float3 SkyContent(float3 ray, float pixel)
     {
         if (cover > 0.0)
         {
-            const float glow = pow(saturate(dot(ray, toLight)), 6.0);
-            sky = SkyCloudPaint(sky, ray, cover, SkyCloudLight(ray, toLight, time), sunlit, shade, fogColor, glow, skyClouds);
+            const float glow = pow(saturate(dot(ray, toLight)), 2.0); // the sun's half of the sky
+            sky = SkyCloudPaint(sky, ray, cover, SkyCloudLight(ray, toLight, time), sunlit, shade, lightColor, fogColor, glow, skyClouds);
         }
         const float3 farBank = SkyBank(ray, toLight, 8.0, 0.13, 0.0);
         const float3 bankShade = lerp(skyZenith.rgb, fogColor, 0.5) * 0.6;
-        const float3 bankLit = lightColor * 1.25 + fogColor * 0.25;
-        sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, fogColor, 0.3, skyClouds);
+        const float3 bankLit = lightColor * (1.25 * skyBand.y) + fogColor * 0.25;
+        const float3 bankRim = lightColor * 1.25;
+        sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, bankRim, fogColor, 0.3, skyClouds);
         const float3 nearBank = SkyBank(ray, toLight, 4.5, 0.24, 17.0);
-        sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, fogColor, 0.05, skyClouds);
+        sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, fogColor, 0.05, skyClouds);
         hidden = max(cover, max(farBank.x, nearBank.x)) * skyClouds;
     }
-    // the stars, the Milky Way and a falling star of the clear night of B (none in A: `stars` is 0), behind the clouds, gone under an
+    // the stars, the Milky Way and a falling star of the clear night (none by day: `stars` is 0), behind the clouds, gone under an
     // overcast sky
     if (stars > 0.0)
     {

@@ -201,6 +201,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The skirt's creases kept on their side by a fold constraint on the signed volume of their four corners: no pleat turns inside out (2026-12-17, ARCHITECTURE The skirt as cloth, `render/Cloth.h` `ClothFold`).
 - The rain of the storm night without rings: the ground pass of rings and rills, the rings on the sea and the lamp images in wet stone are gone; the drops and the wet ground stay (2026-12-17, DESIGN 6.11, `render/RainSettings.h`).
 - The stars of the clear night sparse and of mixed size, a few magenta and cyan (2026-12-17, DESIGN 6.11, `shaders/sky.hlsli` `SkyStars`).
+- Rings round the low sun and clouds with a rim of its colour at sunset (2026-12-17, DESIGN 6.3, `shaders/sky.hlsli` `SkySunRings`).
 
 ## m1-models (done, 2026-11-17)
 
