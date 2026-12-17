@@ -260,9 +260,16 @@ float4 PSCharacter(CharacterOut input, bool front : SV_IsFrontFace) : SV_Target
     {
         shaded = CharacterTights(input, n, v, light, shaded);
     }
-    if (view == 4)
+    if (view == 4) // the lamps alone: the skin and the tights over it in their light, as PSOutline draws the line
     {
-        shaded = base.rgb * light.lamps + shade * light.lampsOnShade;
+        CharacterLighting lamps = light;
+        lamps.light = float3(0.0, 0.0, 0.0);
+        lamps.sky = float3(0.0, 0.0, 0.0);
+        shaded = CharacterDiffuse(lamps, base.rgb, shade);
+        if (toonTights.a > 0.5)
+        {
+            shaded = CharacterTights(input, n, v, lamps, shaded);
+        }
     }
     return float4(ThroughAir(shaded, input.worldPosition, 0.0, input.position.xy, style), gradeMoment.x);
 }
