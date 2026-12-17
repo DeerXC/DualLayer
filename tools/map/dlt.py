@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 23): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 24): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -36,6 +36,9 @@ Little-endian, every number a float32 unless said otherwise:
         the island in A, in B, the scrub in A, in B (3 each); the height where the grass begins to grey and where it is grey, the size of a patch of scrub, its share,
         the size of the brush's noise, the width of an edge's blend (metres); then nx * nz texels of two bytes, row by row from z0 up, each row from x0 east: the kind
         (under the count) and how far the brush may move the edge there, in centimetres (island/ground.py brushes)
+    rules (version 24: the rules of the day, docs/DESIGN.md 3.14, src/scene/Ledger.h, island/rules.py): things (u8, under MAX_RULE_NAMES), their names; facts (u8, at
+        most MAX_FACTS), their names; results (u8, under MAX_RULE_NAMES), their names; rows (u16, under MAX_RULES): thing (u8), needed facts (u8, bits), forbidden
+        facts (u8, bits), result (u8), every index under its count and every bit a fact named
 """
 import math
 import os
@@ -45,7 +48,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 23
+VERSION = 24
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -53,6 +56,7 @@ INTACT = NOON | EVENING | FESTIVAL               # the town before the storm: wh
 ALL_STATES = NOON | EVENING | FESTIVAL | STORM
 VERBS = ("open", "push", "take", "give", "read")
 MAX_GRIPS, MAX_SHOTS = 256, 64
+MAX_RULE_NAMES, MAX_FACTS, MAX_RULES = 64, 8, 256   # the table of the rules of the day (src/scene/Ledger.h kMaxFacts)
 GROUND_KINDS, MAX_GROUND = 8, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side
 MAX_ART, MAX_ART_VERTICES = 4096, 1 << 20       # art meshes, and the vertices (and triangles) of one
 ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
@@ -94,6 +98,7 @@ class TownFile:
         self.shots = []              # (name, eye (3), at (3)): the framed shots, in the game's axes
         self.ground = None           # (texel, x0, z0, colours A (GROUND_KINDS + 2, 3), colours B, slow (6), texels (nz, nx, 2) uint8: kind, brush): the map of the
         #                              kinds of ground; the two colours after the kinds are the grass high and the scrub, `slow` the six numbers after them (see above)
+        self.rules = ([], [], [], [])  # (things, facts, results, rows of (thing, need, forbid, result)): island/rules.py cooked
         self.art_map = None          # the path of the occlusion map of the art meshes (a PNG), copied beside the town file by `write`
 
     def add_material(self, name, a, b, shines_a=False, shines_b=False):
@@ -173,6 +178,14 @@ class TownFile:
             for k in range(GROUND_KINDS + 2):
                 out += struct.pack("<6f", *col_a[k], *col_b[k])
             out += struct.pack("<6f", *slow) + texels.tobytes()
+        things, facts, results, rows = self.rules
+        if len(things) >= MAX_RULE_NAMES or len(facts) > MAX_FACTS or len(results) >= MAX_RULE_NAMES or len(rows) >= MAX_RULES:
+            raise DltError("a table of rules too large for the game")
+        for names in (things, facts, results):
+            out += struct.pack("<B", len(names)) + b"".join(_name(n) for n in names)
+        out += struct.pack("<H", len(rows))
+        for row in rows:
+            out += struct.pack("<4B", *row)
         return bytes(out)
 
     def write(self, path):
@@ -362,10 +375,27 @@ def read(path_or_bytes, geometry=False):
         ground = np.frombuffer(bytes(r.take(2 * gnx * gnz)), np.uint8).reshape(gnz, gnx, 2)
         if ground[..., 0].max(initial=0) >= n_kinds:
             raise DltError("a kind of ground that is not one")
+    rule_names = []
+    for limit in (MAX_RULE_NAMES - 1, MAX_FACTS, MAX_RULE_NAMES - 1):
+        n = r.unpack("<B")[0]
+        if n > limit:
+            raise DltError("%d names in the table of rules" % n)
+        rule_names.append([r.name() for _ in range(n)])
+    n_rules = r.unpack("<H")[0]
+    if n_rules >= MAX_RULES:
+        raise DltError("%d rules" % n_rules)
+    named = (1 << len(rule_names[1])) - 1
+    rules = []
+    for _ in range(n_rules):
+        thing, need, forbid, result = r.unpack("<4B")
+        if thing >= len(rule_names[0]) or result >= len(rule_names[2]) or (need | forbid) & ~named:
+            raise DltError("a rule that the game refuses (thing %d, facts %d and %d, result %d)" % (thing, need, forbid, result))
+        rules.append((thing, need, forbid, result))
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
-               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground, bytes=len(data))
+               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground,
+               rules=tuple(rule_names) + (rules,), bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)
     return out

@@ -3,7 +3,7 @@
 //            reader with the rules of Parse): the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            kind and their material), the things that change (to push, to take, to give, to read), the lamps, the
-//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states. A change of the town is made in the map
+//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states; 24: the rules of the day. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
 // States:    one island in four prop states (docs/DESIGN.md 12.1, scene/SceneData.h): every polygon, art mesh, box of a
 //            thing, lamp, grip and way carries the mask of the states it is in. What is in all four is the base, what is
@@ -25,8 +25,10 @@
 //            the occlusion map (kArtMap, beside the file), drawn in the same batches (Bake), never solid (their colliders are).
 // Grips:     version 14: the marked ledges (docs/DESIGN.md 3.7, scene/Moments.h Grip).
 // Shots:     version 17: the framed shots (docs/DESIGN.md 3.7, scene/FramedShot.h): an eye and the point it looks at, by name.
-// Ground:    version 18: the map of the kinds of ground (docs/DESIGN.md 7.13, render/GroundMap.h), the last section of the file.
+// Ground:    version 18: the map of the kinds of ground (docs/DESIGN.md 7.13, render/GroundMap.h).
 //            The terrain then takes its colour from it in the shader (Bake marks its vertices kMatGround), not from its material.
+// Rules:     version 24: the table of the rules of the day (docs/DESIGN.md 3.14, scene/Ledger.h), written from
+//            tools/map/island/rules.py; the last section of the file.
 // Solid:     BuildMesh gives the TriMesh of the island: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
@@ -38,6 +40,7 @@
 
 #include "render/GroundMap.h"
 #include "render/StaticBatch.h"
+#include "scene/Ledger.h"
 #include "scene/Moments.h"
 #include "scene/SceneData.h"
 #include "scene/TownTypes.h"
@@ -71,6 +74,7 @@ class TownData
     std::vector<Grip> grips;           ///< the marked ledges that a jump catches (version 14)
     std::vector<Shot> shots;           ///< the framed shots (version 17)
     GroundMap ground;                  ///< the map of the kinds of ground (version 18; not Valid when the town has none)
+    ledger::Table rules;               ///< the rules of the day (version 24)
 
     /// The shot of this name, or null.
     const Shot* FindShot(const char* name) const
@@ -127,6 +131,11 @@ class TownData
     /// and every texel a kind; or none (no kinds, no texels, the numbers read and left).
     template <class Reader>
     bool ParseGround(Reader& r);
+
+    /// The rules of the day (version 24): fewer than 64 things and results and at most kMaxFacts facts, each a name;
+    /// fewer than 256 rows, each naming a thing, facts and a result the table has.
+    template <class Reader>
+    bool ParseRules(Reader& r);
 
     /// The name of the place of the plan nearest to (x, z) on the ground plane, or "" when there is none.
     const char* NearestPlace(float x, float z) const
