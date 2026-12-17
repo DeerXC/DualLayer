@@ -6,8 +6,8 @@ of one pixel at 0.1, nothing outside), each rounded to 8 bits as a PNG would be.
 common changed colour; the opacity comes back from the pair, and from a pair painted pure white; R is full on the leg
 and the knee, a part on the fringe and 0 outside; G is 0 on the even leg and 0.4 on the knee; a skin with no room
 toward the colour gives nothing; textures of two sizes, a pair that does not differ, or a legwear texture moved away
-from its colour, are refused; the file written reads back as the mask, with the colour read or given by --colour; a
-16-bit picture and a bad --colour are refused, and the command line refuses a missing file in one line, without
+from its colour, are refused; the file written reads back as the mask, with the colour read or given by --colour,
+and a --colour the pair does not give makes the mask of that colour; a 16-bit picture and a bad --colour are refused, and the command line refuses a missing file in one line, without
 writing a mask.
 """
 import contextlib
@@ -123,6 +123,16 @@ class Tights(unittest.TestCase):
                 self.assertGreater(back[10, 20, 0], 0.99)
                 self.assertAlmostEqual(back[32, 28, 1], 0.4, delta=0.03)
                 out.unlink()
+            # a colour the pair does not give (black, darker than its grey): the mask is the one of that colour, and
+            # differs from the mask of the colour read, so a main() that ignored --colour would fail here
+            out = folder / "mask.png"
+            code, _ = self.run_main(folder / "legwear.png", folder / "bare.png", out, "--colour", "0,0,0")
+            self.assertEqual(code, 0)
+            back = tights.read_rgb(out)
+            given = tights.mask(legwear, bare, np.zeros(3))
+            read = tights.mask(legwear, bare, tights.legwear_colour(legwear, bare))
+            self.assertLess(np.abs(back[..., :2] - given[..., :2]).max(), 1.0 / 255.0)
+            self.assertGreater(np.abs(back[..., :2] - read[..., :2]).max(), 4.0 / 255.0)
 
     def test_bad_colour(self):
         for text in ("59,59", "59,59,300", "a,b,c"):
