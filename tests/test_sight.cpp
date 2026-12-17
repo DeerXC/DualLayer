@@ -2,8 +2,8 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sight.cpp src/core/Config.cpp -o test_sight
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sight
 // What is checked:
-//   1. the cone: just inside and just outside its two sides and its far edge, the facing of any length, the heights
-//      left out, a facing turned to +X, a facing of no length that sees nothing
+//   1. the cone: just inside and just outside its two sides and its far edge, the far edge itself, the facing of
+//      any length, the heights left out, a facing turned to +X, a facing of no length that sees nothing
 //   2. behind her: outside the cone and no fade, at any distance; the stop holds there too
 //   3. the fade: 0 at the far edge, 1 at the stop distance and nearer, a straight line between, 0 outside the cone
 //   4. the stop: just inside and just outside the stop distance; HoldOut on the circle's edge and still stopped there,
@@ -54,8 +54,9 @@ void TestCone()
     CHECK(!Look(kSora, kAhead, At(8.0f, 46.0f), day, s).inCone);
     CHECK(Look(kSora, kAhead, At(8.0f, -44.0f), day, s).inCone);
     CHECK(!Look(kSora, kAhead, At(8.0f, -46.0f), day, s).inCone);
-    // the far edge
+    // the far edge, itself inside
     CHECK(Look(kSora, kAhead, At(11.99f, 0.0f), day, s).inCone);
+    CHECK(Look(kSora, kAhead, At(12.0f, 0.0f), day, s).inCone);
     CHECK(!Look(kSora, kAhead, At(12.01f, 0.0f), day, s).inCone);
     // a facing of any length, the heights left out: 6 m up and 11 m ahead is 11 m on the ground, inside 12, where
     // measured through the air (12.5 m) it would be outside

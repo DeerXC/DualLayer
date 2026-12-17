@@ -4,9 +4,10 @@
 // are done: then she no longer stops, and the finale is open (5.2, 8.11).
 // Cone:    on the ground, in x and z: the heights of Sora and Nagi are left out, so a step or a stair between them
 //          changes nothing. Nagi is in it when she is no farther than [sight] distance and the angle between Sora's
-//          facing and the way to Nagi is no more than half of [sight] angle; both edges count as inside. The angle is
-//          compared by its cosine (the dot product of the facing and the way to Nagi over their two lengths), which
-//          falls as the angle grows from 0 to 180 degrees, so no arc cosine is needed.
+//          facing and the way to Nagi is no more than half of [sight] angle. The far edge counts as inside; on a
+//          side's exact line the rounding of the cosines decides, either way. The angle is compared by its cosine (the
+//          dot product of the facing and the way to Nagi over their two lengths), which falls as the angle grows from
+//          0 to 180 degrees, so no arc cosine is needed.
 // Fade:    0 .. 1, a straight line in the distance: 0 at the cone's far edge, 1 at the stop distance and nearer, 0
 //          outside the cone. A straight line makes every step toward Sora count the same, so the player reads at once
 //          how near the stop is. The cone's sides are a hard edge (stepping in at its side near Sora starts at once

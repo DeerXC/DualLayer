@@ -4,7 +4,8 @@
 //          would end below the window), the column centred across the window; the cursor is a small square left of
 //          its row. A settings row has its volume's bar right of the words: one square a step, the steps up to the
 //          volume lit, framed while up and down move it. Sizes follow the window's height as the subtitle's do
-//          (render/Subtitle.h), so a window of any size shows the same picture.
+//          (render/Subtitle.h), so a window of any size shows about the same picture: a font pixel is a whole number
+//          of screen pixels, round(height / 360), so the text's share of the height steps between those sizes.
 // Behind:  the title is drawn over a dark ground (until the title has a picture of its own); the pause menu, and the
 //          settings opened from it, over the game dimmed by [menu] pause_dim.
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
