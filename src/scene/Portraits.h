@@ -71,9 +71,14 @@ class Portraits
         const std::filesystem::path folder = std::filesystem::path(path).parent_path() / "portraits";
         for (const PortraitInfo& c : m_cards)
         {
-            if (!c.file.empty() && !std::filesystem::exists(folder / c.file))
+            // WHY from a u8string: the table is UTF-8, and a narrow string is read in the ANSI code page, so a name
+            // such as a kanji one would name another file
+            const std::filesystem::path file =
+                folder / std::filesystem::path(std::u8string(c.file.begin(), c.file.end()));
+            if (!c.file.empty() && !std::filesystem::exists(file))
             {
-                tsv::Fail(error, c.row, (folder / c.file).generic_string() + " is not there");
+                const std::u8string shown = file.generic_u8string();
+                tsv::Fail(error, c.row, std::string(shown.begin(), shown.end()) + " is not there");
                 m_cards.clear(); // after the message: `c` is one of the cards
                 return false;
             }
