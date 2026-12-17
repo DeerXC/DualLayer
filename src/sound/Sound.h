@@ -60,8 +60,9 @@ class Sound
     void ShowMoment(day::Moment moment);
 
     /// The sound `name` played from its start: once for a one-shot; a point source started again from its beginning
-    /// and heard in full until SetDistance says how far it is (a beat plays Suzu's song at the ending this way). A
-    /// loop of the ambience is the moment's and is left as it is.
+    /// and heard in full until SetDistance says how far it is (a beat plays Suzu's song at the ending this way), and
+    /// when XAudio2 refuses to start it, tried again at each Update until it plays. A loop of the ambience is the
+    /// moment's and is left as it is.
     void Play(const std::string& name);
 
     /// The listener's distance to the point source `name`, and where it is heard fully (`inner`) and not at all
@@ -83,6 +84,7 @@ class Sound
         Wave wave;                            ///< the samples XAudio2 reads: kept here while the voice lives
         IXAudio2SourceVoice* source = nullptr;
         float distanceGain = 0.0f;            ///< a point source: DistanceGain of the last SetDistance
+        bool retry = false;                   ///< a point source whose Play failed: started again at each Update
     };
 
     Voice* Find(const std::string& name) const;
