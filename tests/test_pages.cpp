@@ -17,7 +17,8 @@
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
 //      heading never last in a column; the help row between the title and the facts, on that page only; a dozen
-//      two-row facts fit, too many are counted as hidden; the ten photos
+//      two-row facts fit; a hundred run on over sheets, each fact on one sheet, none hidden, and Turn leads through
+//      the sheets before the next page (and back, and no further than the first and last page); the ten photos
 //      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
 //      The whole list at 540, 720, 900, 1080 and 1260 rows, 16:9 and 16:10, Sora's line the last drawn; the font
 //      pixel one for each full 360 rows
@@ -219,6 +220,11 @@ void TestKnows()
     CHECK(p.Last() == Page::Map && p.Current().facts.empty() && p.Current().list.empty());
     p.Settle(day);
     CHECK(!p.Knows(day)[2].dot);
+    // the sheet shown is kept, none below the first
+    p.Show(Page::Knows, day, 2);
+    CHECK(p.Current().sheet == 2);
+    p.Show(Page::Knows, day, -1);
+    CHECK(p.Current().sheet == 0);
 }
 
 void TestAlbum()
@@ -356,9 +362,43 @@ void TestLayout(const Pages& loaded)
         CHECK(Inside(knows.help, knows.page) && knows.help.h > 0.0f && knows.help.y >= knows.title.Bottom() &&
               knows.help.Bottom() <= knows.content.y && !Overlap(knows.help, knows.rows[0].box));
         CHECK(list.help.h == 0.0f && list.content.y < knows.content.y);
-        const Layout crowded = Arrange(w, h, settings, ManyFacts(100));
-        CHECK(crowded.hidden > 0 && crowded.hidden < 100);
-        CheckRows(crowded);
+        // a hundred: on over the sheets, every fact on one sheet only, none hidden
+        Shown hundred = ManyFacts(100);
+        const Layout crowded = Arrange(w, h, settings, hundred);
+        CHECK(crowded.hidden == 0 && crowded.sheets > 1 && !crowded.rows.empty() && crowded.rows[0].line == 0);
+        std::vector<int> placed(hundred.facts.size(), 0);
+        bool sheets = true;
+        for (int sheet = 0; sheet < crowded.sheets; ++sheet)
+        {
+            hundred.sheet = sheet;
+            const Layout one = Arrange(w, h, settings, hundred);
+            sheets = sheets && one.sheets == crowded.sheets && one.hidden == 0 && !one.rows.empty();
+            CheckRows(one);
+            for (const dl::notepage::Placed& r : one.rows)
+            {
+                placed[r.line] += r.first ? 1 : 0;
+            }
+        }
+        bool once = true;
+        for (const int n : placed)
+        {
+            once = once && n == 1;
+        }
+        CHECK(sheets && once);
+        hundred.sheet = crowded.sheets; // past the last sheet: nothing placed
+        CHECK(Arrange(w, h, settings, hundred).rows.empty());
+        // turning: the sheets first, then the next page; back the same way; no further than the ends
+        hundred.sheet = 0;
+        using dl::notepage::Turn;
+        CHECK(Turn(hundred, crowded, 1).page == Page::Knows && Turn(hundred, crowded, 1).sheet == 1);
+        CHECK(Turn(hundred, crowded, -1).page == Page::Album && Turn(hundred, crowded, -1).sheet == 0);
+        CHECK(Turn(hundred, crowded, 0).page == Page::Knows && Turn(hundred, crowded, 0).sheet == 0);
+        hundred.sheet = crowded.sheets - 1;
+        CHECK(Turn(hundred, crowded, 1).page == Page::Map && Turn(hundred, crowded, 1).sheet == 0);
+        CHECK(Turn(hundred, crowded, -1).page == Page::Knows && Turn(hundred, crowded, -1).sheet == crowded.sheets - 2);
+        CHECK(knows.sheets == 1 && Turn(twelve, knows, 1).page == Page::Map);
+        CHECK(list.sheets == 1 && Turn(p.Current(), list, 1).page == Page::Album);
+        CHECK(Turn(p.Current(), list, -1).page == Page::List);
         // the album: ten photos inside the content, apart, the number on the paper below the picture, a long back
         // inside its card
         p.SetBacks({{"N1", LongBack()}, {"N6", "a back of plain letters written long enough to wrap"}});
@@ -391,6 +431,7 @@ void TestLayout(const Pages& loaded)
         const Layout map = Arrange(w, h, settings, p.Current());
         CheckFrame(map, w, h);
         CHECK(map.rows.empty() && map.cards.empty());
+        CHECK(Turn(p.Current(), map, 1).page == Page::Map && Turn(p.Current(), map, -1).page == Page::Knows);
     }
 }
 
