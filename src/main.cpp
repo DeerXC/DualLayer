@@ -43,7 +43,8 @@
 //                        pictures graded and read back, 0 when they look as shaders/photo.hlsli says
 //                        (render/PhotoTargets.h)
 //          --sound-test  the sound alone, silent (the master at 0): a voice for every sound of data/sounds.tsv runs
-//                        for a second, and the game closes with 0 when every one played (sound/Sound.h); no window
+//                        for 1.5 s (half a second in each moment), and the game closes with 0 when every one played
+//                        and the engine was not lost (sound/Sound.h); no window
 //          --skin-test   the skinned test figure (data/test/figure.dls, tools/skin/figure.py) swaying beside the
 //                        start, drawn by the skinning of render/SkinModel.h
 //          --skin-file FILE   a cooked character (tools/skin/cook.py) in the place of the test figure, standing still
