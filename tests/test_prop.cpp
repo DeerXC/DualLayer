@@ -173,20 +173,22 @@ void TestAttach()
         placed = placed && Near(p[0], q[0] + 0.5f) && Near(p[1], q[1] + 0.9f) && Near(p[2], q[2]);
     }
     CHECK(placed);
-    // an offset turned 90 degrees round +Y: the box's +Z face looks along +X
+    // an offset turned 90 degrees round +Y: every vertex of the box's +Z face (four) looks along +X
     dl::SkinModel turned = Arm();
     const float up[3] = {0.0f, 1.0f, 0.0f};
     CHECK(dl::AttachProp(turned, "rightHand", box, dl::RotationAxis(up, 1.5707963f), error));
-    bool turnedRound = false;
+    bool turnedRound = true;
+    int onFace = 0;
     for (std::size_t i = 0; i < box.vertices.size(); ++i)
     {
         const float* n = turned.vertices[3 + i].normal;
         if (box.vertices[i].normal[2] == 1.0f)
         {
-            turnedRound = Near(n[0], 1.0f) && Near(n[2], 0.0f);
+            turnedRound = turnedRound && Near(n[0], 1.0f) && Near(n[1], 0.0f) && Near(n[2], 0.0f);
+            ++onFace;
         }
     }
-    CHECK(turnedRound);
+    CHECK(turnedRound && onFace == 4);
 }
 
 // a mesh bound with the upper arm turned 0.7 rad round +Z and the hand 0.4 rad round +Y (glTF allows it; cook.py
