@@ -1,0 +1,651 @@
+// Cloth.cpp - the skirt as XPBD cloth (see Cloth.h for the step and the constraints).
+
+#include "render/Cloth.h"
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <limits>
+#include <map>
+#include <queue>
+#include <set>
+#include <tuple>
+#include <utility>
+
+namespace dl
+{
+namespace
+{
+
+struct V3
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+};
+
+V3 operator+(V3 a, V3 b)
+{
+    return {a.x + b.x, a.y + b.y, a.z + b.z};
+}
+
+V3 operator-(V3 a, V3 b)
+{
+    return {a.x - b.x, a.y - b.y, a.z - b.z};
+}
+
+V3 operator*(V3 a, float s)
+{
+    return {a.x * s, a.y * s, a.z * s};
+}
+
+float Dot(V3 a, V3 b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+V3 Cross(V3 a, V3 b)
+{
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+
+float Length(V3 a)
+{
+    return std::sqrt(Dot(a, a));
+}
+
+V3 Get(const std::vector<float>& v, std::size_t i)
+{
+    return {v[3 * i], v[3 * i + 1], v[3 * i + 2]};
+}
+
+void Put(std::vector<float>& v, std::size_t i, V3 p)
+{
+    v[3 * i] = p.x;
+    v[3 * i + 1] = p.y;
+    v[3 * i + 2] = p.z;
+}
+
+V3 Lerp(V3 a, V3 b, float t)
+{
+    return a + (b - a) * t;
+}
+
+/// p * a for a point (w = 1) and for a direction (w = 0).
+V3 PointBy(const Affine& a, V3 p)
+{
+    const float in[3] = {p.x, p.y, p.z};
+    float out[3];
+    TransformPoint(a, in, out);
+    return {out[0], out[1], out[2]};
+}
+
+V3 DirectionBy(const Affine& a, V3 d)
+{
+    return {d.x * a.m[0][0] + d.y * a.m[1][0] + d.z * a.m[2][0], d.x * a.m[0][1] + d.y * a.m[1][1] + d.z * a.m[2][1],
+            d.x * a.m[0][2] + d.y * a.m[1][2] + d.z * a.m[2][2]};
+}
+
+constexpr float kPinnedWeight = 0.02f;        ///< a particle with less skirt weight is the waist band: pinned
+constexpr float kFrameSeconds = 1.0f / 60.0f; ///< the substeps count in this time ([cloth] substeps)
+
+/// The capsules: (from joint, to joint, the joint whose VRM colliders give the radius, the radius without them).
+/// The thighs as VRoid's leg colliders (three balls of 7.8 cm along the upper leg); the forearm and the hand by their
+/// largest ball (3.4 and 2.9 cm), stretched to the next joint so that the fingers are covered too.
+struct CapsuleOf
+{
+    const char* from;
+    const char* to;
+    const char* sized;
+    float radius;
+};
+constexpr CapsuleOf kCapsules[] = {
+    {"leftUpperLeg", "leftLowerLeg", "leftUpperLeg", 0.078f},
+    {"rightUpperLeg", "rightLowerLeg", "rightUpperLeg", 0.078f},
+    {"leftLowerArm", "leftHand", "leftLowerArm", 0.034f},
+    {"rightLowerArm", "rightHand", "rightLowerArm", 0.034f},
+    {"leftHand", "leftMiddleDistal", "leftHand", 0.029f},
+    {"rightHand", "rightMiddleDistal", "rightHand", 0.029f},
+};
+
+/// One XPBD distance constraint, |x_a - x_b| = rest (or <= rest when `atMost`), one pass with lambda 0.
+void SolveLink(std::vector<float>& x, const std::vector<float>& w, const ClothLink& link, float alphaTilde, bool atMost)
+{
+    const V3 a = Get(x, link.a);
+    const V3 b = Get(x, link.b);
+    const V3 d = a - b;
+    const float length = Length(d);
+    const float wa = w[link.a];
+    const float wb = w[link.b];
+    if (length < 1.0e-9f || wa + wb <= 0.0f)
+    {
+        return;
+    }
+    const float c = length - link.rest;
+    if (atMost && c <= 0.0f)
+    {
+        return;
+    }
+    const float dlambda = -c / (wa + wb + alphaTilde);
+    const V3 n = d * (1.0f / length);
+    Put(x, link.a, a + n * (wa * dlambda));
+    Put(x, link.b, b - n * (wb * dlambda));
+}
+
+/// The turn that takes unit `from` to unit `to`, applied to `v` (Rodrigues: v c + k x v + k (k . v) / (1 + c), with
+/// k = from x to and c = from . to); nearly opposite directions leave `v` as it is.
+V3 TurnLike(V3 from, V3 to, V3 v)
+{
+    const float c = Dot(from, to);
+    if (c < -0.99f)
+    {
+        return v;
+    }
+    const V3 k = Cross(from, to);
+    return v * c + Cross(k, v) + k * (Dot(k, v) / (1.0f + c));
+}
+
+V3 Unit(V3 a)
+{
+    const float l = Length(a);
+    return l > 1.0e-12f ? a * (1.0f / l) : V3{0.0f, 0.0f, 0.0f};
+}
+
+} // namespace
+
+void ColourLinks(std::vector<ClothLink>& links, std::vector<std::uint32_t>& starts)
+{
+    std::vector<std::vector<ClothLink>> colours;
+    std::vector<std::set<std::uint32_t>> used;
+    for (const ClothLink& link : links)
+    {
+        std::size_t c = 0;
+        while (c < colours.size() && (used[c].count(link.a) != 0 || used[c].count(link.b) != 0))
+        {
+            ++c;
+        }
+        if (c == colours.size())
+        {
+            colours.emplace_back();
+            used.emplace_back();
+        }
+        colours[c].push_back(link);
+        used[c].insert(link.a);
+        used[c].insert(link.b);
+    }
+    links.clear();
+    starts.clear();
+    for (const std::vector<ClothLink>& colour : colours)
+    {
+        starts.push_back(static_cast<std::uint32_t>(links.size()));
+        links.insert(links.end(), colour.begin(), colour.end());
+    }
+    starts.push_back(static_cast<std::uint32_t>(links.size()));
+}
+
+bool BuildSkirt(const SkinModel& model, const char* springName, ClothMesh& out, std::string& error)
+{
+    // the joints the skirt's springs move, and every joint under them (the chains' ends)
+    std::vector<char> skirtJoint(model.joints.size(), 0);
+    for (const SkinSpring& spring : model.springs)
+    {
+        if (spring.name != springName)
+        {
+            continue;
+        }
+        for (const SkinSpringJoint& sj : spring.joints)
+        {
+            skirtJoint[static_cast<std::size_t>(sj.joint)] = 1;
+        }
+    }
+    for (std::size_t j = 0; j < model.joints.size(); ++j) // parents come first
+    {
+        const int parent = model.joints[j].parent;
+        if (parent >= 0 && skirtJoint[static_cast<std::size_t>(parent)] != 0)
+        {
+            skirtJoint[j] = 1;
+        }
+    }
+    const auto weightOf = [&](const SkinnedVertex& v)
+    {
+        int sum = 0;
+        for (int k = 0; k < 4; ++k)
+        {
+            sum += skirtJoint[v.joints[k]] != 0 ? v.weights[k] : 0;
+        }
+        return static_cast<float>(sum) / 255.0f;
+    };
+    // the part the skirt's joints carry most of
+    int best = -1;
+    float bestWeight = 0.0f;
+    for (std::size_t p = 0; p < model.parts.size(); ++p)
+    {
+        const SkinPart& part = model.parts[p];
+        float sum = 0.0f;
+        for (std::uint32_t i = part.firstIndex; i < part.firstIndex + part.indexCount; ++i)
+        {
+            sum += weightOf(model.vertices[model.indices[i]]);
+        }
+        if (sum > bestWeight)
+        {
+            bestWeight = sum;
+            best = static_cast<int>(p);
+        }
+    }
+    if (best < 0)
+    {
+        error = std::string("no part is moved by the springs called ") + springName;
+        return false;
+    }
+    const SkinPart& part = model.parts[static_cast<std::size_t>(best)];
+    std::uint32_t low = std::numeric_limits<std::uint32_t>::max();
+    std::uint32_t high = 0;
+    std::set<std::uint32_t> usedVertices;
+    for (std::uint32_t i = part.firstIndex; i < part.firstIndex + part.indexCount; ++i)
+    {
+        low = std::min(low, model.indices[i]);
+        high = std::max(high, model.indices[i]);
+        usedVertices.insert(model.indices[i]);
+    }
+    if (usedVertices.size() != high - low + 1)
+    {
+        error = "the skirt's vertices are not one run";
+        return false;
+    }
+    for (std::size_t p = 0; p < model.parts.size(); ++p)
+    {
+        const SkinPart& other = model.parts[p];
+        for (std::uint32_t i = other.firstIndex; i < other.firstIndex + other.indexCount && p != std::size_t(best); ++i)
+        {
+            if (model.indices[i] >= low && model.indices[i] <= high)
+            {
+                error = "another part draws the skirt's vertices";
+                return false;
+            }
+        }
+    }
+    ClothMesh mesh;
+    mesh.firstVertex = low;
+    mesh.vertexCount = high - low + 1;
+    // weld by place (a tenth of a millimetre): the seams of the UVs and the hard edges split a place into vertices
+    std::map<std::tuple<long, long, long>, std::uint32_t> placeOf;
+    std::vector<float> weight;
+    for (std::uint32_t v = low; v <= high; ++v)
+    {
+        const float* p = model.vertices[v].position;
+        const auto key =
+            std::make_tuple(std::lround(p[0] * 1.0e4f), std::lround(p[1] * 1.0e4f), std::lround(p[2] * 1.0e4f));
+        const auto found = placeOf.find(key);
+        std::uint32_t particle = 0;
+        if (found == placeOf.end())
+        {
+            particle = static_cast<std::uint32_t>(mesh.skinVertex.size());
+            placeOf.emplace(key, particle);
+            mesh.skinVertex.push_back(v);
+            mesh.rest.insert(mesh.rest.end(), {p[0], p[1], p[2]});
+            weight.push_back(0.0f);
+        }
+        else
+        {
+            particle = found->second;
+        }
+        weight[particle] = std::max(weight[particle], weightOf(model.vertices[v]));
+        mesh.particleOf.push_back(particle);
+    }
+    const std::size_t n = mesh.skinVertex.size();
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        mesh.inverseMass.push_back(weight[i] < kPinnedWeight ? 0.0f : 1.0f);
+        mesh.maxDistance.push_back(weight[i]);
+    }
+    // the triangles, as drawn vertices of the run; the edges and the far corners across them, as particles
+    std::map<std::pair<std::uint32_t, std::uint32_t>, std::vector<std::uint32_t>> across;
+    for (std::uint32_t i = part.firstIndex; i + 2 < part.firstIndex + part.indexCount; i += 3)
+    {
+        std::uint32_t corner[3];
+        for (int k = 0; k < 3; ++k)
+        {
+            const std::uint32_t local = model.indices[i + k] - low;
+            mesh.triangles.push_back(local);
+            corner[k] = mesh.particleOf[local];
+        }
+        for (int k = 0; k < 3; ++k)
+        {
+            const std::uint32_t a = corner[k];
+            const std::uint32_t b = corner[(k + 1) % 3];
+            if (a != b)
+            {
+                across[{std::min(a, b), std::max(a, b)}].push_back(corner[(k + 2) % 3]);
+            }
+        }
+    }
+    const auto restBetween = [&mesh](std::uint32_t a, std::uint32_t b)
+    { return Length(Get(mesh.rest, a) - Get(mesh.rest, b)); };
+    const auto free = [&mesh](std::uint32_t a) { return mesh.inverseMass[a] > 0.0f; };
+    for (const auto& [edge, far] : across)
+    {
+        if (free(edge.first) || free(edge.second))
+        {
+            mesh.stretch.push_back({edge.first, edge.second, restBetween(edge.first, edge.second)});
+        }
+        if (far.size() == 2 && far[0] != far[1] && (free(far[0]) || free(far[1])))
+        {
+            mesh.bend.push_back({far[0], far[1], restBetween(far[0], far[1])});
+        }
+    }
+    ColourLinks(mesh.stretch, mesh.stretchColours);
+    ColourLinks(mesh.bend, mesh.bendColours);
+    // the long-range attachments: the shortest path along the edges from the pinned particles (Dijkstra)
+    std::vector<std::vector<std::pair<std::uint32_t, float>>> next(n);
+    for (const auto& [edge, far] : across)
+    {
+        const float d = restBetween(edge.first, edge.second);
+        next[edge.first].push_back({edge.second, d});
+        next[edge.second].push_back({edge.first, d});
+    }
+    std::vector<float> path(n, std::numeric_limits<float>::infinity());
+    std::vector<std::uint32_t> anchor(n, 0);
+    using Entry = std::pair<float, std::uint32_t>;
+    std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> queue;
+    for (std::uint32_t i = 0; i < n; ++i)
+    {
+        if (!free(i))
+        {
+            path[i] = 0.0f;
+            anchor[i] = i;
+            queue.push({0.0f, i});
+        }
+    }
+    while (!queue.empty())
+    {
+        const auto [d, i] = queue.top();
+        queue.pop();
+        if (d > path[i])
+        {
+            continue;
+        }
+        for (const auto& [j, step] : next[i])
+        {
+            if (d + step < path[j])
+            {
+                path[j] = d + step;
+                anchor[j] = anchor[i];
+                queue.push({path[j], j});
+            }
+        }
+    }
+    bool anyFree = false;
+    for (std::uint32_t i = 0; i < n; ++i)
+    {
+        if (free(i) && std::isfinite(path[i]))
+        {
+            mesh.attach.push_back({i, anchor[i], path[i]});
+            anyFree = true;
+        }
+    }
+    if (!anyFree)
+    {
+        error = "no particle of the skirt is free to move";
+        return false;
+    }
+    for (const CapsuleOf& c : kCapsules)
+    {
+        const int from = FindJoint(model, c.from);
+        const int to = FindJoint(model, c.to);
+        if (from < 0 || to < 0)
+        {
+            continue; // a figure without fingers has no hand capsule
+        }
+        float radius = 0.0f;
+        const int sized = FindJoint(model, c.sized);
+        for (const SkinCollider& collider : model.colliders)
+        {
+            if (collider.joint == sized)
+            {
+                radius = std::max(radius, collider.radius);
+            }
+        }
+        mesh.capsules.push_back({from, to, radius > 0.0f ? radius : c.radius});
+    }
+    out = std::move(mesh);
+    return true;
+}
+
+void RemoveSprings(SkinModel& model, const char* springName)
+{
+    model.springs.erase(std::remove_if(model.springs.begin(), model.springs.end(),
+                                       [springName](const SkinSpring& s) { return s.name == springName; }),
+                        model.springs.end());
+}
+
+void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world,
+                   float dt, const ClothSettings& settings)
+{
+    const std::size_t n = mesh.skinVertex.size();
+    if (n == 0)
+    {
+        return;
+    }
+    dt = std::clamp(dt, 0.0f, 1.0f / 30.0f);
+    // where the bones put each particle, and the capsules, this frame
+    m_target.resize(3 * n);
+    bool number = true;
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        float p[3];
+        SkinPoint(model.vertices[mesh.skinVertex[i]], skin, p);
+        number = number && std::isfinite(p[0]) && std::isfinite(p[1]) && std::isfinite(p[2]);
+        Put(m_target, i, {p[0], p[1], p[2]});
+    }
+    m_caps.resize(6 * mesh.capsules.size());
+    for (std::size_t c = 0; c < mesh.capsules.size(); ++c)
+    {
+        JointPlace(model, skin, mesh.capsules[c].from, &m_caps[6 * c]);
+        JointPlace(model, skin, mesh.capsules[c].to, &m_caps[6 * c + 3]);
+    }
+    if (!number)
+    {
+        Reset();
+        return;
+    }
+    const V3 place{world.m[3][0], world.m[3][1], world.m[3][2]};
+    const V3 lastPlace{m_lastWorld.m[3][0], m_lastWorld.m[3][1], m_lastWorld.m[3][2]};
+    const bool fresh =
+        m_x.size() != 3 * n || m_lastCaps.size() != m_caps.size() || Length(place - lastPlace) > teleportMetres;
+    if (fresh)
+    {
+        m_x = m_target;
+        m_v.assign(3 * n, 0.0f);
+        m_lastTarget = m_target;
+        m_lastCaps = m_caps;
+        m_lastWorld = world;
+        m_leftover = 0.0f;
+    }
+    // the body's move in the world since the last frame, said in this frame's model space: a point that stood still
+    // in the world moves by `move`. The free particles take `inertia` of it, place and velocity
+    const Affine move = Compose(m_lastWorld, Inverse(world));
+    const float inertia = std::clamp(settings.inertia, 0.0f, 1.0f);
+    for (std::size_t i = 0; i < n && !fresh; ++i)
+    {
+        if (mesh.inverseMass[i] > 0.0f)
+        {
+            const V3 x = Get(m_x, i);
+            const V3 v = Get(m_v, i);
+            Put(m_x, i, Lerp(x, PointBy(move, x), inertia));
+            Put(m_v, i, Lerp(v, DirectionBy(move, v), inertia));
+        }
+    }
+    const V3 gravity = Unit(DirectionBy(Inverse(world), {0.0f, -1.0f, 0.0f})) * settings.gravity;
+    m_gravity[0] = gravity.x;
+    m_gravity[1] = gravity.y;
+    m_gravity[2] = gravity.z;
+    // substeps of a fixed length, as many as the frame holds, the rest carried on; step k reads the body at its time
+    const int substeps = std::clamp(settings.substeps, 1, 64);
+    const float h = kFrameSeconds / static_cast<float>(substeps);
+    const float startLeftover = m_leftover;
+    m_leftover += dt;
+    int k = 0;
+    while (m_leftover > h - 1.0e-7f)
+    {
+        ++k;
+        m_leftover -= h;
+        const float along = dt > 0.0f ? std::clamp((static_cast<float>(k) * h - startLeftover) / dt, 0.0f, 1.0f) : 1.0f;
+        Substep(mesh, settings, h, along);
+    }
+    m_leftover = std::max(m_leftover, 0.0f);
+    m_lastTarget = m_target;
+    m_lastCaps = m_caps;
+    m_lastWorld = world;
+    for (std::size_t i = 0; i < n; ++i) // the waist band is where the bones put it now, so the body shows no seam
+    {
+        if (mesh.inverseMass[i] <= 0.0f)
+        {
+            Put(m_x, i, Get(m_target, i));
+        }
+    }
+    MakeDrawn(mesh, model, skin);
+}
+
+void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float h, float along)
+{
+    const std::size_t n = mesh.skinVertex.size();
+    m_now.resize(3 * n);
+    m_before.resize(3 * n);
+    // predict: the free particles by their velocity and gravity, the pinned ones onto the body at this time
+    const float keep = std::max(0.0f, 1.0f - settings.damping * h);
+    const V3 gravity{m_gravity[0], m_gravity[1], m_gravity[2]};
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        const V3 target = Lerp(Get(m_lastTarget, i), Get(m_target, i), along);
+        Put(m_now, i, target);
+        const V3 x = Get(m_x, i);
+        Put(m_before, i, x);
+        if (mesh.inverseMass[i] > 0.0f)
+        {
+            const V3 v = (Get(m_v, i) + gravity * h) * keep;
+            Put(m_v, i, v);
+            Put(m_x, i, x + v * h);
+        }
+        else
+        {
+            Put(m_x, i, target);
+        }
+    }
+    // the constraints, one pass each, colour by colour
+    const float alphaStretch = std::max(settings.stretchCompliance, 0.0f) / (h * h);
+    const float alphaBend = std::max(settings.bendCompliance, 0.0f) / (h * h);
+    for (const ClothLink& link : mesh.stretch)
+    {
+        SolveLink(m_x, mesh.inverseMass, link, alphaStretch, false);
+    }
+    for (const ClothLink& link : mesh.bend)
+    {
+        SolveLink(m_x, mesh.inverseMass, link, alphaBend, false);
+    }
+    for (const ClothLink& link : mesh.attach) // the anchor is pinned (inverse mass 0): only the particle moves
+    {
+        SolveLink(m_x, mesh.inverseMass, link, 0.0f, true);
+    }
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        if (mesh.inverseMass[i] <= 0.0f)
+        {
+            continue;
+        }
+        // the tether: no further from the skinned place than its share of max_distance
+        const V3 target = Get(m_now, i);
+        V3 x = Get(m_x, i);
+        const float reach = settings.maxDistance * mesh.maxDistance[i];
+        const V3 off = x - target;
+        const float far = Length(off);
+        if (far > reach && far > 1.0e-9f)
+        {
+            x = target + off * (reach / far);
+        }
+        // the capsules, last: out to the radius plus the thickness, along the line from the nearest point of the axis
+        for (std::size_t c = 0; c < mesh.capsules.size(); ++c)
+        {
+            const V3 a = Lerp(Get(m_lastCaps, 2 * c), Get(m_caps, 2 * c), along);
+            const V3 b = Lerp(Get(m_lastCaps, 2 * c + 1), Get(m_caps, 2 * c + 1), along);
+            const V3 ab = b - a;
+            const float t = std::clamp(Dot(x - a, ab) / std::max(Dot(ab, ab), 1.0e-12f), 0.0f, 1.0f);
+            const V3 nearest = a + ab * t;
+            const V3 out = x - nearest;
+            const float d = Length(out);
+            const float keepOut = mesh.capsules[c].radius + settings.thickness;
+            if (d < keepOut && d > 1.0e-9f)
+            {
+                x = nearest + out * (keepOut / d);
+            }
+        }
+        Put(m_x, i, x);
+        // the velocity is what the step did
+        Put(m_v, i, (x - Get(m_before, i)) * (1.0f / h));
+    }
+}
+
+void Cloth::MakeDrawn(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin)
+{
+    // the turn of the surface at each drawn vertex: the sum of its triangles' normals (weighted by their area, as the
+    // cross product is) on the cloth and on the skinned body; the skinned normal is turned by the turn between them,
+    // so the modelled normals (soft or hard along the pleats) are kept and a pinned vertex keeps its own
+    const std::size_t count = mesh.vertexCount;
+    std::vector<V3> onCloth(count);
+    std::vector<V3> onBody(count);
+    for (std::size_t t = 0; t + 2 < mesh.triangles.size(); t += 3)
+    {
+        const std::uint32_t v[3] = {mesh.triangles[t], mesh.triangles[t + 1], mesh.triangles[t + 2]};
+        const auto normal = [&](const std::vector<float>& places)
+        {
+            const V3 a = Get(places, mesh.particleOf[v[0]]);
+            return Cross(Get(places, mesh.particleOf[v[1]]) - a, Get(places, mesh.particleOf[v[2]]) - a);
+        };
+        const V3 cloth = normal(m_x);
+        const V3 body = normal(m_target);
+        for (std::uint32_t corner : v)
+        {
+            onCloth[corner] = onCloth[corner] + cloth;
+            onBody[corner] = onBody[corner] + body;
+        }
+    }
+    m_drawn.assign(8 * count, 0.0f);
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        const SkinnedVertex& vertex = model.vertices[mesh.firstVertex + i];
+        // the skinned normal, as the vertex shader blends it
+        Affine blend;
+        for (int r = 0; r < 4; ++r)
+        {
+            for (int c = 0; c < 3; ++c)
+            {
+                blend.m[r][c] = 0.0f;
+            }
+        }
+        for (int k = 0; k < 4; ++k)
+        {
+            const float w = static_cast<float>(vertex.weights[k]) / 255.0f;
+            const Affine& s = skin[vertex.joints[k]];
+            for (int r = 0; r < 3; ++r)
+            {
+                for (int c = 0; c < 3; ++c)
+                {
+                    blend.m[r][c] += s.m[r][c] * w;
+                }
+            }
+        }
+        const V3 skinned = Unit(DirectionBy(blend, {vertex.normal[0], vertex.normal[1], vertex.normal[2]}));
+        const V3 normal = Unit(TurnLike(Unit(onBody[i]), Unit(onCloth[i]), skinned));
+        const std::uint32_t particle = mesh.particleOf[i];
+        const V3 x = Get(m_x, particle);
+        float* out = &m_drawn[8 * i];
+        out[0] = x.x;
+        out[1] = x.y;
+        out[2] = x.z;
+        out[3] = mesh.inverseMass[particle] > 0.0f ? 1.0f : 0.0f; // 0: the vertex shader skins it as it is
+        out[4] = normal.x;
+        out[5] = normal.y;
+        out[6] = normal.z;
+    }
+}
+
+} // namespace dl
