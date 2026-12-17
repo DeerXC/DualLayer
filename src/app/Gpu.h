@@ -91,12 +91,16 @@ struct Gpu
         bool clambering = false;
         float verticalSpeed = 0.0f; ///< UNITS: m/s, up
         float landWeight = 0.0f;    ///< 0 .. 1
+        float bodySpeed = 0.0f;     ///< UNITS: m/s: the body's speed on the ground (Player::WalkSpeedNow), unsmoothed
+        float wishSpeed = 0.0f;     ///< UNITS: m/s the keys ask for (Player::WishSpeed; 0: no key)
+        float brakeLeft = 0.0f;     ///< UNITS: metres the brake still takes the body (Player::BrakeLeft)
+        bool turningBack = false;   ///< the keys point back while the body brakes (Player::TurningBack)
         Vec3 feet{};                ///< where the model stands (the shown feet)
         float yaw = 0.0f;           ///< its heading (as PlacePlayerSkin)
         FloorProbe floor;           ///< the floor of the town under a point (the foot IK)
     };
     /// With clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
-    /// cross-faded from the last, leans the back into turns and changes of speed (render/Lean.h), sets the feet on the floor (render/FootIk.h) and swings the springs.
+    /// cross-faded from the last (a start, stop or turn back by its move clip), leans the back into turns and changes of speed (render/Lean.h), sets the feet on the floor (render/FootIk.h) and swings the springs.
     /// Call it before PlacePlayerSkin. Nothing without clips (the base pose stays).
     void AnimatePlayerSkin(const PlayerMotion& motion);
     /// The cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model

@@ -10,7 +10,12 @@
 // of a landing comes in with the landing and goes out with the fade into the ground. A clip played once starts at its
 // sync frame (the take-off) and holds its last frame. The poses built in code: the
 // thigh bent forward puts the knee in front, the arms turned down bring the hands below the shoulders; the air pose
-// without clips draws the knees up while rising and lets them down while falling, with no rise.
+// without clips draws the knees up while rising and lets them down while falling, with no rise. The moves: a brake
+// from a run shows the stop at the frame with as far to go as the body (never back), plays on by time once the body is
+// still and gives way to the ground at its end or to keys; a slow brake, a sprint's longer one and a missing clip stay
+// the ground; a start comes only from a stand at a running pace and goes by the metres moved; a turn comes from keys
+// pointing back at speed, shows the clip's turn stretched to half a circle as the extra heading over the drawn one,
+// ends facing back and is cancelled by letting go; TurnFigure turns the figure round the model's up after the pose.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/ClipStates.h"
@@ -207,6 +212,187 @@ void TestOnce()
     CHECK(Near(AngleOf(dl::SampleClipOnce(clip, 9.0f, 1)), 0.3f));   // held on the last frame, not looped
 }
 
+// a move of `frames` frames at 10 fps going ahead `step` metres a frame up to `most` and turning `turn` a frame
+dl::SkinClip Move(int frames, float step, float most, float turn)
+{
+    dl::SkinClip clip;
+    clip.frames = frames;
+    clip.fps = 10.0f;
+    for (int f = 0; f < frames; ++f)
+    {
+        clip.rise.push_back(0.0f);
+        clip.travel.push_back(std::fmin(step * static_cast<float>(f), most));
+        clip.heading.push_back(turn * static_cast<float>(f));
+    }
+    return clip;
+}
+
+MotionInput Moving(float speed, float dt)
+{
+    MotionInput in;
+    in.dt = dt;
+    in.speed = speed;
+    return in;
+}
+
+void TestStop()
+{
+    const dl::SkinClip stop = Move(11, 0.1f, 0.8f, 0.0f); // 0.8 m by frame 8, then still to frame 10
+    dl::ClipStates states;
+    MotionInput in = Moving(4.4f, 0.1f);
+    in.stop = &stop;
+    in.wishSpeed = 4.4f;
+    CHECK(!states.Update(in) && states.State() == MotionState::Ground); // running on
+    in.wishSpeed = 0.0f;
+    in.brakeLeft = 0.6f;
+    CHECK(states.Update(in) && states.State() == MotionState::Stop);
+    CHECK(Near(states.MoveFrame(), 2.0f, 1e-3f)); // 0.2 m of the clip's 0.8 gone: 0.6 to go, as the body
+    CHECK(Near(states.IkWeight(), 1.0f));
+    in.brakeLeft = 0.3f;
+    states.Update(in);
+    CHECK(Near(states.MoveFrame(), 5.0f, 1e-3f));
+    in.brakeLeft = 0.35f; // a frame's rounding: the clip does not go back
+    states.Update(in);
+    CHECK(Near(states.MoveFrame(), 5.0f, 1e-3f));
+    in.brakeLeft = 0.0f; // still: on by time (10 fps, 0.1 s a frame)
+    in.speed = 0.0f;
+    states.Update(in);
+    CHECK(Near(states.MoveFrame(), 6.0f, 1e-3f) && states.State() == MotionState::Stop);
+    for (int k = 0; k < 4; ++k) // to frame 10, the last
+    {
+        states.Update(in);
+    }
+    CHECK(states.State() == MotionState::Stop);
+    CHECK(states.Update(in) && states.State() == MotionState::Ground); // the last frame shown: the idle
+
+    const auto staysGround = [&stop](float speed, float left, bool withClip)
+    {
+        dl::ClipStates other;
+        MotionInput b = Moving(speed, 0.016f);
+        b.stop = withClip ? &stop : nullptr;
+        b.brakeLeft = left;
+        other.Update(b);
+        return other.State() == MotionState::Ground;
+    };
+    CHECK(staysGround(2.0f, 0.3f, true));  // a slow brake: the gaits slow down
+    CHECK(staysGround(6.0f, 0.96f, true)); // a sprint: more to go than the clip has, not yet
+    CHECK(!staysGround(5.0f, 0.79f, true)); // .. until the brake is within it
+    CHECK(staysGround(4.4f, 0.6f, false)); // no clip
+
+    dl::ClipStates again; // keys again in the stop: the ground (the body still runs)
+    in = Moving(4.0f, 0.016f);
+    in.stop = &stop;
+    in.brakeLeft = 0.5f;
+    again.Update(in);
+    in.wishSpeed = 4.4f;
+    in.brakeLeft = 0.0f;
+    CHECK(again.Update(in) && again.State() == MotionState::Ground);
+}
+
+void TestStart()
+{
+    const dl::SkinClip start = Move(11, 0.1f, 1.0f, 0.0f);
+    dl::ClipStates states;
+    MotionInput in = Moving(0.0f, 0.016f);
+    in.start = &start;
+    states.Update(in); // standing
+    in.wishSpeed = 0.85f; // the stroll: no start
+    in.speed = 0.3f;
+    CHECK(!states.Update(in) && states.State() == MotionState::Ground);
+    dl::ClipStates run;
+    in.wishSpeed = 0.0f;
+    in.speed = 0.0f;
+    run.Update(in);
+    in.wishSpeed = 4.4f; // keys at a jog from a stand
+    in.speed = 0.6f;
+    in.moved = 0.01f;
+    CHECK(run.Update(in) && run.State() == MotionState::Start);
+    CHECK(Near(run.MoveFrame(), 0.1f, 1e-3f));
+    in.speed = 4.4f;
+    in.moved = 0.3f;
+    run.Update(in);
+    CHECK(Near(run.MoveFrame(), 3.1f, 1e-3f)); // by the metres moved: 0.31 m
+    in.moved = 0.8f;
+    run.Update(in);
+    CHECK(run.State() == MotionState::Start && run.MoveFrame() >= 10.0f);
+    CHECK(run.Update(in) && run.State() == MotionState::Ground); // the clip's end: the gaits
+    dl::ClipStates moving; // keys while still moving fast (a stop let go of): no start
+    in = Moving(3.0f, 0.016f);
+    in.start = &start;
+    moving.Update(in);
+    in.wishSpeed = 4.4f;
+    CHECK(!moving.Update(in) && moving.State() == MotionState::Ground);
+}
+
+void TestTurn()
+{
+    const dl::SkinClip turn = Move(15, 0.06f, 0.9f, -0.1f); // turns 1.4 radians to the left over its frames
+    dl::ClipStates states;
+    MotionInput in = Moving(4.4f, 0.1f);
+    in.turn = &turn;
+    in.wishSpeed = 4.4f;
+    in.turningBack = true;
+    in.yaw = 0.5f;
+    CHECK(states.Update(in) && states.State() == MotionState::Turn);
+    CHECK(Near(states.ExtraYaw(), 0.0f, 1e-5f)); // at first as drawn
+    in.yaw = 0.5f + 3.0f; // the drawn heading has turned toward the keys at once
+    in.dt = 0.7f;         // 7 frames on
+    states.Update(in);
+    const float stretch = 3.14159265f / 1.4f;
+    const float shown = 0.5f - 0.7f * stretch;
+    CHECK(Near(states.MoveFrame(), 7.0f, 1e-3f));
+    CHECK(Near(states.ExtraYaw(), std::remainder(shown - in.yaw, 6.2831853f), 1e-4f));
+    in.yaw = 0.5f + 3.14159265f;
+    in.dt = 0.7f;
+    states.Update(in);
+    CHECK(states.State() == MotionState::Turn && Near(states.ExtraYaw(), 0.0f, 1e-4f)); // ends facing back
+    in.dt = 0.1f;
+    CHECK(states.Update(in) && states.State() == MotionState::Ground && states.ExtraYaw() == 0.0f);
+
+    dl::ClipStates cancel; // letting go cancels it
+    in = Moving(4.4f, 0.016f);
+    in.turn = &turn;
+    in.wishSpeed = 4.4f;
+    in.turningBack = true;
+    cancel.Update(in);
+    in.wishSpeed = 0.0f;
+    in.turningBack = false;
+    CHECK(cancel.Update(in) && cancel.State() == MotionState::Ground);
+    dl::ClipStates slow; // a turn back at a walk: the gaits
+    in = Moving(2.0f, 0.016f);
+    in.turn = &turn;
+    in.wishSpeed = 4.4f;
+    in.turningBack = true;
+    CHECK(!slow.Update(in) && slow.State() == MotionState::Ground);
+}
+
+void TestTurnFigure()
+{
+    const dl::SkinModel model = Body();
+    // the hips tilted 0.5 round X by the pose, then the figure turned a quarter round up: the left shoulder is
+    // where the tilt put it, turned after (row vectors: v * tilt * yaw)
+    const float across[3] = {1.0f, 0.0f, 0.0f};
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    ClipPose pose;
+    pose.turns.assign(model.joints.size(), Quat{});
+    pose.turns[0] = dl::AffineToQuat(dl::RotationAxis(across, 0.5f));
+    dl::TurnFigure(model, pose, 0, 1.5707963f);
+    const std::vector<Affine> g = dl::PoseGlobals(model, dl::PoseTurns(model, pose, 0));
+    const Affine both = dl::Compose(dl::RotationAxis(across, 0.5f), dl::RotationAxis(up, 1.5707963f));
+    const float v[3] = {-0.2f, 0.45f, 0.0f};
+    for (int c = 0; c < 3; ++c)
+    {
+        const float expected = v[0] * both.m[0][c] + v[1] * both.m[1][c] + v[2] * both.m[2][c] + (c == 1 ? 1.0f : 0.0f);
+        CHECK(Near(g[7].m[3][c], expected, 1e-4f));
+    }
+    // + turns ahead toward +X: the left hip (-X at rest) comes ahead (+Z)
+    ClipPose rest;
+    rest.turns.assign(model.joints.size(), Quat{});
+    dl::TurnFigure(model, rest, 0, 1.5707963f);
+    const std::vector<Affine> gr = dl::PoseGlobals(model, dl::PoseTurns(model, rest, 0));
+    CHECK(Near(gr[1].m[3][2], 0.1f, 1e-4f) && Near(gr[1].m[3][0], 0.0f, 1e-4f));
+}
+
 void TestPoses()
 {
     const dl::SkinModel model = Body();
@@ -239,6 +425,10 @@ int main()
     TestFades();
     TestOnce();
     TestPoses();
+    TestStop();
+    TestStart();
+    TestTurn();
+    TestTurnFigure();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

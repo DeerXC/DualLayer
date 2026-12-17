@@ -73,6 +73,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
             motion.clambering = m_player.Clambering();
             motion.verticalSpeed = m_player.VerticalSpeed();
             motion.landWeight = m_player.LandWeight();
+            motion.bodySpeed = m_player.Grounded() ? m_player.WalkSpeedNow() : 0.0f;
+            motion.wishSpeed = m_player.WishSpeed();
+            motion.brakeLeft = m_player.BrakeLeft();
+            motion.turningBack = m_player.TurningBack();
             motion.feet = feet;
             motion.yaw = m_avatarYaw;
             const int layer = m_gpu.models.CollisionLayer();
