@@ -12,8 +12,8 @@
 //             of the sky: a rim of the sun's colour is the edge of a cloud on the sun's side, docs/DESIGN.md 6.3). Two banks: a far one,
 //             low, fine and pale in the haze, and a near one, larger and stronger.
 // Milky Way:  the clear night of B over a small island with no town lights: a band of light along a great circle of the sky, clumped by
-//             noise, cut by a dark lane of dust, with more stars in it.
-// Stars:      a grid of cells on the ray; a cell holds a star or not by a hash, at a place and a brightness of its own hash; it twinkles.
+//             noise, cut by a dark lane of dust.
+// Stars:      a grid of cells on the ray; a cell holds a star or not by a hash, at a place, a size and a tint of its own hash; it twinkles.
 // Falling:    the time is cut into periods; a period holds a falling star or not by a hash, with its own start and way across the sky.
 // Pure:       every function takes what it needs (the time, the size of a pixel on the sphere of rays): tests/test_style.cpp runs them as C++
 //             through tests/hlsl_shim.h. The registers are read in shaders/atmosphere.hlsli (AtmosphereColour).
@@ -189,34 +189,36 @@ float3 SkyBankPaint(float3 sky, float3 ray, float3 bank, float3 light, float3 sh
     return lerp(sky, colour, bank.x * amount);
 }
 
-// The light of one layer of stars on the ray: `cells` cells across the sphere of rays, a star in a share of them, `pixel` the size of a pixel on
-// the sphere (a star is a pixel or two wide whatever the screen), `share` the share of the cells that hold one, `seed` a layer of its own. A few are bright, most are faint; each twinkles.
-float SkyStarLayer(float3 ray, float cells, float share, float seed, float pixel, float time)
-{
-    const float3 q = ray * cells;
-    const float3 c = float3(floor(q.x), floor(q.y), floor(q.z));
-    const float h = SkyHash3(c + float3(seed, seed, seed));
-    if (h > share)
-    {
-        return 0.0f;
-    }
-    const float3 at = c + float3(0.2f + 0.6f * SkyHash3(c + float3(1.7f, 0.0f, 0.0f)), 0.2f + 0.6f * SkyHash3(c + float3(0.0f, 3.1f, 0.0f)),
-                                 0.2f + 0.6f * SkyHash3(c + float3(0.0f, 0.0f, 5.3f)));
-    const float d = length(q - at) / cells;
-    const float bright = pow(SkyHash3(c + float3(9.7f, 2.3f, 4.1f)), 4.0f);
-    const float twinkle = 0.7f + 0.3f * sin(time * (1.3f + 3.0f * h) + h * 40.0f);
-    return (1.0f - smoothstep(0.0f, pixel * 1.3f, d)) * (0.10f + 1.4f * bright) * twinkle;
-}
-
-// The stars on the ray: two layers (few and brighter, many and fainter), none near the horizon, where the haze is.
-float SkyStars(float3 ray, float pixel, float time)
+// The stars on the ray (linear colour, to be added), sparse as 6.11 asks: about 8 in 100 by 100 pixels at 1080 lines (cells of 1/40 of a
+// radian, about three in ten holding a star), of mixed size, 2 to 5 pixels across (`pixel` the size of a pixel on the sphere of rays, so the
+// same at any resolution), with a little soft glow; mostly white, one in twelve magenta and one in twelve cyan. Each twinkles; none near the
+// horizon, where the haze is.
+float3 SkyStars(float3 ray, float pixel, float time)
 {
     if (ray.y <= 0.0f)
     {
-        return 0.0f;
+        return float3(0.0f, 0.0f, 0.0f);
     }
-    const float s = SkyStarLayer(ray, 120.0f, 0.10f, 0.0f, pixel, time) + 0.5f * SkyStarLayer(ray, 300.0f, 0.03f, 11.0f, pixel, time);
-    return s * smoothstep(0.04f, 0.30f, ray.y);
+    const float cells = 40.0f;
+    const float3 q = ray * cells;
+    const float3 c = float3(floor(q.x), floor(q.y), floor(q.z));
+    const float h = SkyHash3(c);
+    if (h > 0.30f)
+    {
+        return float3(0.0f, 0.0f, 0.0f);
+    }
+    const float3 at = c + float3(0.3f + 0.4f * SkyHash3(c + float3(1.7f, 0.0f, 0.0f)), 0.3f + 0.4f * SkyHash3(c + float3(0.0f, 3.1f, 0.0f)),
+                                 0.3f + 0.4f * SkyHash3(c + float3(0.0f, 0.0f, 5.3f)));
+    // the star on the sphere of rays (its direction): every star of a cell is seen whole, and its glow ends well inside the cell
+    const float d = length(ray - normalize(at));
+    const float bright = pow(SkyHash3(c + float3(9.7f, 2.3f, 4.1f)), 3.0f); // most small, a few large
+    const float radius = pixel * (1.3f + 1.2f * bright); // a diameter of 2 to 5 pixels as the eye takes the core
+    const float core = 1.0f - smoothstep(0.5f * radius, radius, d);
+    const float glow = 1.0f - smoothstep(radius, 2.0f * radius, d);
+    const float twinkle = 0.85f + 0.15f * sin(time * (1.3f + 3.0f * h) + h * 40.0f);
+    const float tintHash = SkyHash3(c + float3(13.1f, 7.9f, 2.2f));
+    const float3 tint = tintHash < 0.083f ? float3(1.0f, 0.62f, 0.95f) : (tintHash < 0.167f ? float3(0.62f, 0.95f, 1.0f) : float3(0.9f, 0.94f, 1.0f));
+    return tint * ((core * (0.6f + 0.6f * bright) + glow * 0.08f) * twinkle * smoothstep(0.04f, 0.30f, ray.y));
 }
 
 // a x b
@@ -226,9 +228,8 @@ float3 SkyCross(float3 a, float3 b)
 }
 
 // The light of the Milky Way on the ray (linear colour, to be added): a band about 15 degrees wide along a great circle that crosses the sky
-// high and aslant, brighter and bluer-white in its middle, clumped, cut by a lane of dust, with more and finer stars in it; none at the
-// horizon. `pixel` and `time` as for the stars.
-float3 SkyMilkyWay(float3 ray, float pixel, float time)
+// high and aslant, brighter and bluer-white in its middle, clumped, cut by a lane of dust; none at the horizon.
+float3 SkyMilkyWay(float3 ray)
 {
     if (ray.y <= 0.0f)
     {
@@ -248,8 +249,7 @@ float3 SkyMilkyWay(float3 ray, float pixel, float time)
     const float lane = smoothstep(0.5f, 0.66f, SkyCloudField(u * 7.0f + 5.0f, v * 7.0f + d * 18.0f)) * (1.0f - smoothstep(0.0f, 0.5f, t));
     glow *= 1.0f - 0.8f * lane;
     const float3 colour = lerp(float3(0.30f, 0.34f, 0.78f), float3(0.86f, 0.80f, 0.96f), core * clumps);
-    const float dense = SkyStarLayer(ray, 640.0f, 0.22f * core, 23.0f, pixel, time) * (1.0f - 0.8f * lane);
-    return (colour * (glow * 0.45f) + float3(0.9f, 0.9f, 1.0f) * (dense * 0.6f)) * smoothstep(0.03f, 0.35f, ray.y);
+    return colour * (glow * 0.45f) * smoothstep(0.03f, 0.35f, ray.y);
 }
 
 // A falling star on the ray: the time is cut into periods of 6 s; about one period in three holds one, a streak that runs for 0.8 s from a

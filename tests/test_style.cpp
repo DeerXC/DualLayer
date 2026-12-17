@@ -2098,32 +2098,78 @@ void TestSky()
     CHECK(darkest >= 0.35f - 1.0e-5f && brightest <= 1.0f + 1.0e-5f && brightest - darkest > 0.3f);
     const float3 sky(0.2f, 0.3f, 0.5f);
     const float3 same = SkyCloudPaint(sky, ray(0.3f, 1.0f), 0.0f, 1.0f, float3(1.0f, 0.9f, 0.7f), float3(0.3f, 0.3f, 0.4f),
-                                      float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f);
+                                      float3(1.0f, 0.7f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f);
     CHECK(same.x == sky.x && same.y == sky.y && same.z == sky.z);
-    // the stars: none under the horizon or at it, a few in a hundred rays above, each a pixel or two (a ray half a
-    // degree from a lit one is dark)
-    const float pixel = 0.0015f;
-    CHECK(SkyStars(float3(0.0f, -0.3f, 0.95f), pixel, 1.0f) == 0.0f && SkyStars(ray(0.01f, 0.5f), pixel, 1.0f) == 0.0f);
-    int lit = 0;
-    int samples = 0;
-    int wide = 0;
-    for (int a = 0; a < 60; ++a)
+    // the stars as 6.11 counts them on a picture of 1080 lines (a pixel of 0.0011 radians, the field of view of the game):
+    // about 6 to 10 in 100 by 100 pixels, 2 to 5 pixels across (nine in ten of them), mostly white with a few magenta or cyan; none under the
+    // horizon or at it. A patch of 600 by 600 pixels high in the sky, a star the pixels of one blob over a faint threshold.
+    const float pixel = 0.0011f;
+    CHECK(length(SkyStars(float3(0.0f, -0.3f, 0.95f), pixel, 1.0f)) == 0.0f &&
+          length(SkyStars(ray(0.01f, 0.5f), pixel, 1.0f)) == 0.0f);
     {
-        for (int i = 0; i < 400; ++i)
+        const int size = 600;
+        const float3 centre = ray(0.6f, 0.4f);
+        const float3 across = normalize(float3(-centre.z, 0.0f, centre.x));
+        const float3 upward = normalize(SkyCross(centre, across));
+        std::vector<float3> light(static_cast<size_t>(size) * size);
+        for (int y = 0; y < size; ++y)
         {
-            const float altitude = 0.35f + 0.01f * static_cast<float>(a);
-            const float around = 0.0157f * static_cast<float>(i);
-            ++samples;
-            if (SkyStars(ray(altitude, around), pixel, 1.0f) > 0.0f)
+            for (int x = 0; x < size; ++x)
             {
-                ++lit;
-                wide += SkyStars(ray(altitude + 0.009f, around), pixel, 1.0f) > 0.0f ? 1 : 0;
+                const float3 r = normalize(centre + across * (pixel * static_cast<float>(x - size / 2)) +
+                                           upward * (pixel * static_cast<float>(y - size / 2)));
+                light[static_cast<size_t>(y) * size + x] = SkyStars(r, pixel, 1.0f);
             }
         }
+        std::vector<int> seen(light.size(), 0);
+        int stars = 0;
+        int tinted = 0;
+        std::vector<int> widths;
+        for (int start = 0; start < size * size; ++start)
+        {
+            if (seen[static_cast<size_t>(start)] != 0 || length(light[static_cast<size_t>(start)]) < 0.15f)
+            {
+                continue;
+            }
+            // one star: the blob of pixels over the threshold that holds this one
+            std::vector<int> stack{start};
+            seen[static_cast<size_t>(start)] = 1;
+            int left = size;
+            int right = 0;
+            float3 colour(0.0f, 0.0f, 0.0f);
+            while (!stack.empty())
+            {
+                const int at = stack.back();
+                stack.pop_back();
+                colour = colour + light[static_cast<size_t>(at)];
+                left = std::min(left, at % size);
+                right = std::max(right, at % size);
+                const int next[4] = {at - 1, at + 1, at - size, at + size};
+                for (const int n : next)
+                {
+                    if (n >= 0 && n < size * size && std::abs(n % size - at % size) <= 1 && seen[static_cast<size_t>(n)] == 0 &&
+                        length(light[static_cast<size_t>(n)]) >= 0.15f)
+                    {
+                        seen[static_cast<size_t>(n)] = 1;
+                        stack.push_back(n);
+                    }
+                }
+            }
+            ++stars;
+            widths.push_back(right - left + 1);
+            tinted += Chroma(colour) > 0.2f ? 1 : 0;
+        }
+        const float per100 = static_cast<float>(stars) / 36.0f;
+        std::sort(widths.begin(), widths.end());
+        // the sizes without the tenth at either end: a star cut by the grid of pixels, two that touch
+        const int smallest = widths.empty() ? 0 : widths[widths.size() / 10];
+        const int largest = widths.empty() ? 0 : widths[widths.size() * 9 / 10];
+        std::printf("sky: %.1f stars in 100 by 100 pixels, %d to %d pixels across, %d of %d tinted\n", Show(per100), smallest,
+                    largest, tinted, stars);
+        CHECK(per100 >= 6.0f && per100 <= 10.0f);
+        CHECK(smallest >= 2 && largest <= 5);
+        CHECK(tinted > 0 && tinted * 4 < stars);
     }
-    const float share = static_cast<float>(lit) / static_cast<float>(samples);
-    std::printf("sky: stars on %.3f of the rays\n", static_cast<double>(share));
-    CHECK(share > 0.0005f && share < 0.05f && wide * 4 < lit + 4);
     // a falling star only in the first 0.8 s of a period of 6 s, and in some period somewhere in the sky
     bool seen = false;
     bool late = false;
@@ -2180,7 +2226,7 @@ void TestSky()
                 static_cast<double>(rimAway));
     CHECK(rimToward > 1.0f && rimAway < 1.0e-3f);
     // the Milky Way: none under the horizon, brighter on its band than at its pole
-    CHECK(length(SkyMilkyWay(float3(0.3f, -0.2f, 0.93f), pixel, 1.0f)) == 0.0f);
+    CHECK(length(SkyMilkyWay(float3(0.3f, -0.2f, 0.93f))) == 0.0f);
     const float3 galaxy = normalize(float3(0.42f, 0.38f, -0.82f));
     const float3 onBand = normalize(float3(0.0f, 1.0f, 0.0f) - galaxy * galaxy.y); // the highest point of its great circle
     const float3 offBand = galaxy;                                                    // its pole, 90 degrees from the band
