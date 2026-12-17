@@ -395,7 +395,8 @@ class Menu
         return m_volumes;
     }
 
-    /// The volumes set from elsewhere (the config read again).
+    /// The volumes set from elsewhere. After the config is read again (F5) that is
+    /// LoadSettingsFile(SettingsPath(save), ReadVolumes(config)): ReadVolumes(config) alone drops the settings file.
     void SetVolumes(const sound::Volumes& v)
     {
         m_volumes = v;
