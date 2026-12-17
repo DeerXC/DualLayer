@@ -1,0 +1,262 @@
+// test_help.cpp - help when stuck without a window: the clue help points at for a Day, its two levels and the reset
+// on progress (src/scene/Help.h, data/help.tsv).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_help.cpp src/core/Config.cpp -o test_help
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only help
+// The source stays ASCII: the Japanese lines are read from data/, and compared as UTF-8 bytes.
+// What is checked:
+//   1. the rows: faults refused with their line (columns, a favour or an unknown thread, a fact that is not a name or
+//      has a row already, a thread whose rows are split); a refused file keeps none
+//   2. the real data: 20 clues, five for each of the four threads in the order aerial, sea watch, stair, family; the
+//      threads are flags of the Day; the first row holds the two lines DESIGN 10.9 quotes
+//   3. the order: the first unread clue of the earliest open thread; a later clue read first changes nothing; a
+//      thread done, or every clue of it read, leads on to the next one
+//   4. the levels: vague before exact_seconds, exact with the circle from then on; an unwritten line shows the fact
+//   5. the reset on progress: Stuck counts the seconds and starts again when the Day gains a fact or a flag; the icon
+//      shows once, as the level turns to 2
+//   6. every thread done, or every clue read: no hint
+//   7. [help]: read, held to its range, the default that of config/default.ini
+// Returns 1 when a check fails.
+
+#include "check.h"
+#include "core/Config.h"
+#include "scene/Day.h"
+#include "scene/Help.h"
+
+#include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <initializer_list>
+#include <string>
+#include <vector>
+
+namespace
+{
+
+using dl::day::Day;
+using dl::help::Clues;
+using dl::help::HelpSettings;
+using dl::help::Hint;
+using dl::help::IconNow;
+using dl::help::Stuck;
+
+// two threads of two clues; the second clue of the aerial has both lines, the others none
+const char* kMade = "# made\n"
+                    "aerial\ta1\tthe radio room\t\t\n"
+                    "aerial\ta2\tthe quay\tvague a2\texact a2\n"
+                    "sea_watch\ts1\tthe wall\t\t\n"
+                    "sea_watch\ts2\t\t\t\n";
+
+Clues Made()
+{
+    Clues c;
+    std::string error;
+    CHECK(c.Parse(kMade, error) && c.Rows().size() == 4);
+    return c;
+}
+
+void TestRows()
+{
+    Clues c;
+    std::string error;
+    const char* faults[] = {
+        "aerial\ta1\tplace\tvague\n",                        // four columns
+        "awning\ta1\t\t\t\n",                                // a favour, not a thread
+        "harbour\ta1\t\t\t\n",                               // no such thread
+        "aerial\ta 1\t\t\t\n",                               // the fact is not a name
+        "aerial\ta1\t\t\t\naerial\ta1\t\t\t\n",              // a fact twice
+        "aerial\ta1\t\t\t\nstair\tb1\t\t\t\naerial\ta2\t\t\t\n", // the aerial's rows split
+    };
+    for (const char* f : faults)
+    {
+        error.clear();
+        CHECK(!c.Parse(f, error) && error.rfind("line ", 0) == 0 && c.Rows().empty());
+    }
+    CHECK(!c.Parse("# a comment\n\naerial\ta1\t\t\t\nfault\n", error) && error.rfind("line 4:", 0) == 0);
+    CHECK(c.Parse(kMade, error) && c.Rows().size() == 4);
+    CHECK(!c.Parse("aerial\ta1\n", error) && c.Rows().empty()); // a refused file keeps none
+    CHECK(c.Parse(kMade, error));
+    CHECK(!c.Load("data/no_such_file.tsv", error) && c.Rows().size() == 4); // a missing file keeps the clues before
+}
+
+void TestData()
+{
+    Clues c;
+    std::string error;
+    const bool loaded = c.Load("data/help.tsv", error);
+    CHECK(loaded);
+    if (!loaded)
+    {
+        std::printf("  %s\n", error.c_str());
+        return;
+    }
+    const std::vector<dl::help::Clue>& rows = c.Rows();
+    CHECK(rows.size() == 20);
+    const char* order[] = {"aerial", "sea_watch", "stair", "sora"};
+    for (std::size_t i = 0; i < rows.size() && i < 20; ++i)
+    {
+        CHECK(rows[i].thread == order[i / 5]);
+    }
+    for (const std::string& t : dl::help::Threads())
+    {
+        bool flag = false;
+        for (const std::string& f : dl::day::Threads())
+        {
+            flag = flag || f == t;
+        }
+        CHECK(flag); // a thread of help is a flag of the Day
+    }
+    // DESIGN 10.9: the first clue is the log paper; both its lines start with the harbour (U+6E2F, UTF-8 E6 B8 AF)
+    const std::string harbour = "\xE6\xB8\xAF";
+    CHECK(!rows.empty() && rows[0].fact == "radio_noise" && rows[0].vague.rfind(harbour, 0) == 0 &&
+          rows[0].exact.rfind(harbour, 0) == 0 && rows[0].vague != rows[0].exact);
+    const Hint h = c.For(Day(), 0.0f, HelpSettings{});
+    CHECK(h.any && h.fact == "radio_noise" && h.line == rows[0].vague && !h.place.empty());
+}
+
+void TestOrder()
+{
+    const Clues c = Made();
+    const HelpSettings s;
+    Day day;
+    CHECK(c.For(day, 0.0f, s).fact == "a1");
+    day.Learn("a2"); // a later clue read first
+    CHECK(c.For(day, 0.0f, s).fact == "a1");
+    day.Learn("a1");
+    CHECK(c.For(day, 0.0f, s).fact == "s1" && c.For(day, 0.0f, s).thread == "sea_watch"); // every aerial clue read
+    Day done;
+    done.Set("aerial"); // the aerial done with no clue read
+    CHECK(c.For(done, 0.0f, s).fact == "s1");
+    done.Learn("s1");
+    CHECK(c.For(done, 0.0f, s).fact == "s2");
+    Day later;
+    later.Learn("s1"); // a clue of a later thread read: the earliest open thread still comes first
+    CHECK(c.For(later, 0.0f, s).fact == "a1");
+}
+
+void TestLevels()
+{
+    const Clues c = Made();
+    const HelpSettings s; // 180 s
+    Day day;
+    day.Learn("a1"); // the target is a2, whose lines are written
+    const Hint vague = c.For(day, 0.0f, s);
+    CHECK(vague.any && vague.level == 1 && vague.line == "vague a2" && !vague.circle && vague.place == "the quay");
+    CHECK(c.For(day, 179.9f, s).level == 1);
+    const Hint exact = c.For(day, 180.0f, s);
+    CHECK(exact.level == 2 && exact.line == "exact a2" && exact.circle && exact.place == "the quay");
+    CHECK(c.For(day, std::nanf(""), s).level == 1);
+    HelpSettings quick;
+    quick.exactSeconds = 30.0f;
+    CHECK(c.For(day, 30.0f, quick).level == 2 && c.For(day, 29.0f, quick).level == 1);
+    // a line not written yet shows the fact's name, at both levels
+    const Day none;
+    CHECK(c.For(none, 0.0f, s).line == "a1" && c.For(none, 999.0f, s).line == "a1" && c.For(none, 999.0f, s).circle);
+}
+
+void TestProgress()
+{
+    const Clues c = Made();
+    const HelpSettings s;
+    Day day;
+    Stuck stuck;
+    stuck.Update(0.0f, day);
+    for (int i = 0; i < 18; ++i)
+    {
+        stuck.Update(10.0f, day);
+    }
+    CHECK(std::fabs(stuck.Seconds() - 180.0f) < 1.0e-3f);
+    const Hint before = c.For(day, 170.0f, s);
+    const Hint exact = c.For(day, stuck.Seconds(), s);
+    CHECK(exact.level == 2);
+    CHECK(IconNow(before, exact));  // turned exact: the icon shows
+    CHECK(!IconNow(exact, exact));  // once only
+    CHECK(!IconNow(before, before)); // still vague
+    stuck.Update(-1.0f, day);
+    stuck.Update(std::nanf(""), day);
+    CHECK(std::fabs(stuck.Seconds() - 180.0f) < 1.0e-3f); // no time from a bad step
+    day.Learn("a1"); // progress: a clue read
+    stuck.Update(10.0f, day);
+    CHECK(stuck.Seconds() == 0.0f && c.For(day, stuck.Seconds(), s).level == 1);
+    stuck.Update(200.0f, day);
+    CHECK(c.For(day, stuck.Seconds(), s).level == 2);
+    day.Learn("s2"); // a fact of a later thread is progress as well, though the target stays
+    stuck.Update(10.0f, day);
+    CHECK(stuck.Seconds() == 0.0f && c.For(day, stuck.Seconds(), s).fact == "a2");
+    stuck.Update(200.0f, day);
+    day.Set("awning"); // a flag gained
+    stuck.Update(10.0f, day);
+    CHECK(stuck.Seconds() == 0.0f);
+    // the icon again when the next clue turns exact, even straight from an exact line of the clue before
+    const Hint a2 = c.For(day, 500.0f, s);
+    day.Learn("a2");
+    const Hint s1 = c.For(day, 500.0f, s);
+    CHECK(a2.level == 2 && a2.fact == "a2" && s1.fact == "s1");
+    CHECK(IconNow(a2, s1) && IconNow(c.For(day, 0.0f, s), s1));
+}
+
+void TestDone()
+{
+    const Clues c = Made();
+    const HelpSettings s;
+    Day all;
+    all.Set("aerial");
+    all.Set("sea_watch");
+    const Hint h = c.For(all, 999.0f, s);
+    CHECK(!h.any && h.line.empty() && !h.circle && h.fact.empty() && c.Target(all) == nullptr);
+    CHECK(!IconNow(Hint{}, h));
+    Day read; // every clue read, no thread done: nothing left to read
+    for (const char* f : {"a1", "a2", "s1", "s2"})
+    {
+        read.Learn(f);
+    }
+    CHECK(!c.For(read, 999.0f, s).any);
+    // the real data: the four threads done
+    Clues real;
+    std::string error;
+    CHECK(real.Load("data/help.tsv", error));
+    Day finished;
+    for (const std::string& t : dl::help::Threads())
+    {
+        finished.Set(t);
+    }
+    CHECK(!real.For(finished, 999.0f, s).any);
+    CHECK(real.For(finished, 999.0f, s).line.empty());
+}
+
+void TestSettings()
+{
+    dl::Config low;
+    low.ParseString("[help]\nexact_seconds = 2\n");
+    CHECK(dl::help::ReadHelpSettings(low).exactSeconds == 10.0f);
+    dl::Config high;
+    high.ParseString("[help]\nexact_seconds = 99999\n");
+    CHECK(dl::help::ReadHelpSettings(high).exactSeconds == 1800.0f);
+    HelpSettings bad;
+    bad.exactSeconds = std::nanf("");
+    CHECK(dl::help::Sanitize(bad).exactSeconds == 180.0f);
+    dl::Config shipped;
+    if (shipped.LoadFile("config/default.ini").errors.empty())
+    {
+        CHECK(shipped.GetFloat("help", "exact_seconds", -1.0f) > 0.0f); // the section is there
+        CHECK(std::fabs(dl::help::ReadHelpSettings(shipped).exactSeconds - HelpSettings{}.exactSeconds) < 1.0e-6f);
+    }
+    else
+    {
+        CHECK(false); // config/default.ini not found from the working directory
+    }
+}
+
+} // namespace
+
+int main()
+{
+    TestRows();
+    TestData();
+    TestOrder();
+    TestLevels();
+    TestProgress();
+    TestDone();
+    TestSettings();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}
