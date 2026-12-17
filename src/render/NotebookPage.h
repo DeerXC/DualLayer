@@ -9,9 +9,11 @@
 // List:    the lines run down a column and on into the next (columns in [notebook]); a heading never ends a column, it
 //          moves on with its first name. The names stand two cells in from their heading. A saved name keeps its
 //          place: Fading draws it fainter over fade_seconds, Saved draws nothing.
-// Knows:   the row of help when stuck (DESIGN 10.9) between the title and the facts, kept when help has no line so
-//          that the facts never move; each fact wrapped to its column, its rows kept together, two cells in; a pencil
-//          dot before an unseen one (OnSheet: the facts in sight, for pages::Pages::Seen). Facts past the last column
+// Knows:   the line of help when stuck (DESIGN 10.9) between the title and the facts, wrapped to the paper's width;
+//          one row is kept when help has no line, so that the facts move only when the line grows past a row (help
+//          changes only on progress, never while the notebook is open); each fact wrapped to its column, its rows
+//          kept together, two cells in; a pencil dot before an unseen one (OnSheet: the facts in sight, for
+//          pages::Pages::Seen). Facts past the last column
 //          run on to the next sheet of the page: Arrange places the sheet Shown::sheet names and counts the sheets,
 //          and Turn leads through them before the next page.
 // Album:   5 by 2 instant photos (the paper of render/Subtitle.h's card), the number on the paper below, circled in
@@ -112,7 +114,8 @@ struct Layout
     Box page;
     Box tabs[pages::kPageCount];
     Box title;
-    Box help;    ///< the row of help when stuck, on the page of what she knows only (empty elsewhere)
+    Box help;    ///< the rows of help when stuck, on the page of what she knows only (empty elsewhere)
+    std::vector<std::string> helpRows; ///< the line of help when stuck, wrapped to `help`'s width
     Box content; ///< where the page's lines, photos or map go
     std::vector<Placed> rows;
     std::vector<Card> cards;
@@ -196,8 +199,10 @@ inline std::size_t CellsIn(float width, float scale)
 
 } // namespace detail
 
-/// The boxes of `shown` in a window of `width` x `height`.
-inline Layout Arrange(float width, float height, const NotebookSettings& settings, const pages::Shown& shown)
+/// The boxes of `shown` in a window of `width` x `height`; `help` the line of help when stuck (scene/Help.h), set on
+/// the page of what she knows (empty: none).
+inline Layout Arrange(float width, float height, const NotebookSettings& settings, const pages::Shown& shown,
+                      const std::string& help = std::string())
 {
     const NotebookSettings s = Sanitize(settings);
     Layout l;
@@ -238,9 +243,12 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     l.title = {l.page.x + margin, l.page.y + margin, OverlayBatch::TextWidth(title, l.lineScale), lineHeight};
     l.content.x = l.page.x + margin;
     l.content.y = l.title.Bottom() + std::round(l.rowHeight * 0.8f);
-    if (shown.page == pages::Page::Knows) // the help line's row, as far below the title as the facts below it
+    if (shown.page == pages::Page::Knows) // the help line's rows, as far below the title as the facts below them
     {
-        l.help = {l.content.x, l.content.y, l.page.w - 2.0f * margin, lineHeight};
+        const float helpW = l.page.w - 2.0f * margin;
+        l.helpRows = help.empty() ? std::vector<std::string>() : WrapText(help, detail::CellsIn(helpW, l.lineScale));
+        const float extra = static_cast<float>(std::max<std::size_t>(l.helpRows.size(), 1) - 1);
+        l.help = {l.content.x, l.content.y, helpW, lineHeight + extra * l.rowHeight};
         l.content.y = l.help.Bottom() + std::round(l.rowHeight * 0.8f);
     }
     l.content.w = l.page.w - 2.0f * margin;
@@ -374,10 +382,10 @@ inline OverlayColor Pencil(float alpha)
 }
 
 /// The page of `layout` (arranged for `shown`; a row or a photo `shown` no longer has is skipped) into `batch`,
-/// `seconds` after it was shown; `turned` the photo of the album shown by its back (-1: none); `help` the line of help
-/// when stuck (scene/Help.h), drawn in its row on the page of what she knows (empty: nothing).
+/// `seconds` after it was shown; `turned` the photo of the album shown by its back (-1: none). The line of help is the
+/// one Arrange was given.
 inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& shown, float seconds,
-                 const NotebookSettings& settings, int turned, const std::string& help)
+                 const NotebookSettings& settings, int turned)
 {
     const NotebookSettings s = Sanitize(settings);
     for (int p = 0; p < pages::kPageCount; ++p)
@@ -416,9 +424,10 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
     }
     else if (shown.page == pages::Page::Knows)
     {
-        if (!help.empty())
+        for (std::size_t r = 0; r < layout.helpRows.size(); ++r)
         {
-            batch.AddText(layout.help.x, layout.help.y, layout.lineScale, help.c_str(), Pencil(1.0f));
+            batch.AddText(layout.help.x, layout.help.y + static_cast<float>(r) * layout.rowHeight, layout.lineScale,
+                          layout.helpRows[r].c_str(), Pencil(1.0f));
         }
         const float dot = 2.0f * subtitle::DotSize(layout.lineScale);
         const float cell = OverlayBatch::CellWidth(layout.lineScale);

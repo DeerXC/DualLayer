@@ -17,7 +17,8 @@
 //   5. the album: the ten photos in order, entered or not, the backs given; the page the notebook opens at
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
-//      heading never last in a column; the help row between the title and the facts, on that page only; a dozen
+//      heading never last in a column; the help row between the title and the facts, on that page only, a long line
+//      wrapped inside the paper with the facts below it; a dozen
 //      two-row facts fit; a hundred run on over sheets, each fact on one sheet, none hidden, and Turn leads through
 //      the sheets before the next page (and back, and no further than the first and last page); the ten photos
 //      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
@@ -291,6 +292,17 @@ std::string LongBack()
     return s;
 }
 
+/// Sixty hiragana A (UTF-8 bytes): a help line about twice as long as a row of the page at 1280 x 720.
+std::string LongHelp()
+{
+    std::string s;
+    for (int i = 0; i < 60; ++i)
+    {
+        s += "\xE3\x81\x82";
+    }
+    return s;
+}
+
 /// The checks every page shares: the paper and the tabs inside the window, the title and the content in the paper.
 void CheckFrame(const Layout& l, float w, float h)
 {
@@ -382,6 +394,17 @@ void TestLayout(const Pages& loaded)
         CHECK(Inside(knows.help, knows.page) && knows.help.h > 0.0f && knows.help.y >= knows.title.Bottom() &&
               knows.help.Bottom() <= knows.content.y && !Overlap(knows.help, knows.rows[0].box));
         CHECK(list.help.h == 0.0f && list.content.y < knows.content.y);
+        // a long help line: wrapped inside the paper, the facts below its last row; a short one or none keeps one row
+        const Layout wrapped = Arrange(w, h, settings, twelve, LongHelp());
+        bool rows = wrapped.helpRows.size() >= 2;
+        for (const std::string& r : wrapped.helpRows)
+        {
+            rows = rows && OverlayBatch::TextWidth(r.c_str(), wrapped.lineScale) <= wrapped.help.w;
+        }
+        CHECK(rows && Inside(wrapped.help, wrapped.page) && wrapped.content.y > wrapped.help.Bottom() &&
+              wrapped.help.Bottom() > knows.help.Bottom() && wrapped.rows[0].box.y >= wrapped.help.Bottom());
+        const Layout shortHelp = Arrange(w, h, settings, twelve, "radio_noise");
+        CHECK(shortHelp.helpRows.size() == 1 && shortHelp.content.y == knows.content.y && knows.helpRows.empty());
         // a hundred: on over the sheets, every fact on one sheet only, none hidden
         Shown hundred = ManyFacts(100);
         const Layout crowded = Arrange(w, h, settings, hundred);
@@ -517,12 +540,11 @@ void TestListFits(const Pages& loaded)
     CHECK(pixel);
 }
 
-std::vector<dl::OverlayVertex> Drawn(const Layout& l, const Shown& shown, float seconds, int turned,
-                                     const std::string& help = std::string())
+std::vector<dl::OverlayVertex> Drawn(const Layout& l, const Shown& shown, float seconds, int turned)
 {
     static OverlayBatch batch; // static: its vertices do not fit on the stack
     batch.Clear();
-    dl::notepage::Draw(batch, l, shown, seconds, NotebookSettings{}, turned, help);
+    dl::notepage::Draw(batch, l, shown, seconds, NotebookSettings{}, turned);
     return std::vector<dl::OverlayVertex>(batch.Data(), batch.Data() + batch.Count());
 }
 
@@ -590,10 +612,24 @@ void TestDraw(const Pages& loaded)
         }
         const Layout k = Arrange(w, h, settings, dotted);
         CHECK(Drawn(k, dotted, 0.0f, -1).size() > Drawn(k, plain, 0.0f, -1).size());
-        // the help line: drawn when given, on its whole pixels; on another page nothing
-        CHECK(Drawn(k, plain, 0.0f, -1, "radio_noise").size() > Drawn(k, plain, 0.0f, -1).size());
-        CHECK(OnPixels(Drawn(k, plain, 0.0f, -1, "radio_noise")));
-        CHECK(Drawn(l, lost, 0.0f, -1, "radio_noise").size() == Drawn(l, lost, 0.0f, -1).size());
+        // the help line: drawn when given, on its whole pixels, inside the paper even when long; on another page
+        // nothing
+        const Layout helped = Arrange(w, h, settings, plain, "radio_noise");
+        CHECK(Drawn(helped, plain, 0.0f, -1).size() > Drawn(k, plain, 0.0f, -1).size());
+        CHECK(OnPixels(Drawn(helped, plain, 0.0f, -1)));
+        Shown noFacts;
+        noFacts.page = Page::Knows;
+        const std::size_t frame = Drawn(Arrange(w, h, settings, noFacts), noFacts, 0.0f, -1).size();
+        const std::vector<dl::OverlayVertex> longHelp =
+            Drawn(Arrange(w, h, settings, noFacts, LongHelp()), noFacts, 0.0f, -1);
+        bool inPaper = longHelp.size() > frame;
+        for (std::size_t i = frame; i < longHelp.size(); ++i) // after the tabs, the paper and the title: the help
+        {
+            inPaper = inPaper && longHelp[i].x <= k.page.Right() - 0.5f * (k.page.Right() - k.content.Right());
+        }
+        CHECK(inPaper);
+        CHECK(Drawn(Arrange(w, h, settings, lost, "radio_noise"), lost, 0.0f, -1).size() ==
+              Drawn(l, lost, 0.0f, -1).size());
         // a stale layout: arranged before the page lost lines, it draws only the lines still there
         Shown shorter = lost;
         shorter.list.resize(2); // the boats and their first name
