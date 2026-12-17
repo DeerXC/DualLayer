@@ -62,6 +62,7 @@ struct Layout
     float wordScale = 1.0f; ///< of the face's word on the card: the name's, or smaller where the widest word needs it
     float rowHeight = 0.0f; ///< from one row's top to the next one's
     std::vector<std::string> rows;
+    std::string nameText; ///< the name Arrange measured for `name`, drawn as it is (empty: none)
     Box text;  ///< the rows together
     Box name;  ///< w 0: no name (a caption)
     Box card;  ///< w 0: no card (the crowd, a caption)
@@ -109,6 +110,7 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
     Layout l;
     l.width = width;
     l.height = height;
+    l.nameText = name;
     // a font pixel: 2 screen pixels at 720 rows, 3 at 1080; the name about 0.6 of it
     const float pixel = std::max(1.0f, std::round(height / 360.0f));
     l.lineScale = ScaleFor(pixel);
@@ -217,10 +219,9 @@ inline OverlayColor PlaceholderColour(const std::string& name, talk::Face face)
     return c;
 }
 
-/// The subtitle of `layout` into `batch`, `alpha` of it (0 .. 1: its fade in and out): `name` shown, the card of
-/// `who` with `face` when the layout has one.
-inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& name, const std::string& who,
-                 talk::Face face, float alpha)
+/// The subtitle of `layout` into `batch`, `alpha` of it (0 .. 1: its fade in and out): the name Arrange measured, the
+/// card of `who` with `face` when the layout has one.
+inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& who, talk::Face face, float alpha)
 {
     const float a = std::clamp(alpha, 0.0f, 1.0f);
     for (int band = 0; band < kGradientBands; ++band)
@@ -251,8 +252,9 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const std::string& n
     const OverlayColor dark{0.0f, 0.0f, 0.0f, 0.6f * a};
     if (layout.name.w > 0.0f)
     {
-        batch.AddText(layout.name.x + nameShadow, layout.name.y + nameShadow, layout.nameScale, name.c_str(), dark);
-        batch.AddText(layout.name.x, layout.name.y, layout.nameScale, name.c_str(), {0.82f, 0.82f, 0.82f, a});
+        const char* name = layout.nameText.c_str();
+        batch.AddText(layout.name.x + nameShadow, layout.name.y + nameShadow, layout.nameScale, name, dark);
+        batch.AddText(layout.name.x, layout.name.y, layout.nameScale, name, {0.82f, 0.82f, 0.82f, a});
     }
     for (std::size_t i = 0; i < layout.rows.size(); ++i)
     {

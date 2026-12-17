@@ -150,7 +150,7 @@ void TestSmallFace()
     {
         batch.Clear();
         const Layout l = Arrange(h * 16.0f / 9.0f, h, "SUZU", "A LINE", false);
-        dl::subtitle::Draw(batch, l, "SUZU", "suzu", Face::Neutral, 1.0f);
+        dl::subtitle::Draw(batch, l, "suzu", Face::Neutral, 1.0f);
         float nameTop = 1.0e9f;
         float shadowTop = 1.0e9f;
         for (int i = 0; i < batch.Count(); ++i)
@@ -225,11 +225,11 @@ void TestFits(const dl::talk::Talks& talks)
     CHECK(tooLong == 0);
 }
 
-std::vector<dl::OverlayVertex> Drawn(const Layout& l, const std::string& name, Face face, float alpha)
+std::vector<dl::OverlayVertex> Drawn(const Layout& l, Face face, float alpha)
 {
     static OverlayBatch batch; // static: its vertices (about 6 MB) do not fit on the stack
     batch.Clear();
-    dl::subtitle::Draw(batch, l, name, "suzu", face, alpha);
+    dl::subtitle::Draw(batch, l, "suzu", face, alpha);
     return std::vector<dl::OverlayVertex>(batch.Data(), batch.Data() + batch.Count());
 }
 
@@ -254,14 +254,19 @@ void TestDraw(const dl::talk::Talks& talks)
 {
     const std::string name = talks.FindPerson("suzu")->shown;
     const Layout l = Arrange(1280.0f, 720.0f, name, Longest(talks), true);
-    const std::vector<dl::OverlayVertex> neutral = Drawn(l, name, Face::Neutral, 1.0f);
-    CHECK(!neutral.empty() && SameVertices(neutral, Drawn(l, name, Face::Neutral, 1.0f)));
+    const std::vector<dl::OverlayVertex> neutral = Drawn(l, Face::Neutral, 1.0f);
+    CHECK(!neutral.empty() && SameVertices(neutral, Drawn(l, Face::Neutral, 1.0f)));
+    // the name is the one Arrange measured, kept in the layout: drawn with it, the subtitle has the name's glyphs
+    // more than the same line with no name
+    const Layout unnamed = Arrange(1280.0f, 720.0f, "", Longest(talks), true);
+    CHECK(l.nameText == name && unnamed.nameText.empty());
+    CHECK(Drawn(l, Face::Neutral, 1.0f).size() > Drawn(unnamed, Face::Neutral, 1.0f).size());
     // a change of face: something inside the card differs, and nothing outside it
-    const std::vector<dl::OverlayVertex> sorrow = Drawn(l, name, Face::Sorrow, 1.0f);
+    const std::vector<dl::OverlayVertex> sorrow = Drawn(l, Face::Sorrow, 1.0f);
     CHECK(!SameVertices(neutral, sorrow));
     // (the word on the card has another length, so what follows it moves in the list: the vertices outside the card
     // are compared as a list of their own)
-    const std::vector<dl::OverlayVertex> smile = Drawn(l, name, Face::Smile, 1.0f);
+    const std::vector<dl::OverlayVertex> smile = Drawn(l, Face::Smile, 1.0f);
     const auto outside = [&l](const std::vector<dl::OverlayVertex>& all)
     {
         std::vector<dl::OverlayVertex> out;
@@ -289,7 +294,7 @@ void TestDraw(const dl::talk::Talks& talks)
             const Layout at = Arrange(h * 16.0f / 9.0f, h, shown, said, true);
             for (Face f : {Face::Neutral, Face::Smile, Face::Surprise, Face::Sorrow})
             {
-                for (const dl::OverlayVertex& v : Drawn(at, shown, f, 1.0f))
+                for (const dl::OverlayVertex& v : Drawn(at, f, 1.0f))
                 {
                     onPixels = onPixels && v.x == std::round(v.x) && v.y == std::round(v.y);
                 }
@@ -300,7 +305,7 @@ void TestDraw(const dl::talk::Talks& talks)
     CHECK(onPixels);
     // at alpha 0 nothing shows
     bool clear = true;
-    for (const dl::OverlayVertex& v : Drawn(l, name, Face::Neutral, 0.0f))
+    for (const dl::OverlayVertex& v : Drawn(l, Face::Neutral, 0.0f))
     {
         clear = clear && v.a == 0.0f;
     }
