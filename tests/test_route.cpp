@@ -5,18 +5,19 @@
 // The solver: a flood over cells of 0.5 m of both moments. From a cell the body walks to a neighbour (a step up of at most 0.45 m, or a jump up
 // of at most 1.35 m onto a ledge up to 1 m away, any drop that lands, no slope over 53 degrees; it fits there and halfway); it clambers onto a
 // ledge whose top is up to 2.0 m over the cell it stands on and at least 0.5 m deep, where the whole body fits (the clamber of Player.h: a jump
-// adds nothing to it); it switches where it stands, anywhere, when it fits in the other moment (and falls there when there is no floor); never
-// in the air: the game switches only with the feet on the ground (docs/DESIGN.md 3.1). The water of a moment is not walked. A handle is
+// adds nothing to it); it changes moment where it stands, anywhere, when it fits in the other moment (and falls there when there is no floor);
+// never in the air. The game has no switch since the lantern went (only the developer view `--layer B`); the solver keeps one until the photos
+// of docs/DESIGN.md 3.1 decide how a moment is entered. The water of a moment is not walked. A handle is
 // reached in A within its reach. Ways: test_route [every] x y z [names of the things done] prints the way found to (x, y, z);
 // test_route probe x y z ... prints the floor and the fit there in both moments.
 // The stages, each proved with the intended body and with the maximal body (which only ever has more: a jump of 1.8 m, and a running jump
 // over a gap by the rule of reach.h; TestJumpReach in test_player.cpp holds the rule to the real controller):
 //   0. nothing done: from the start in A the quay, the sea stair and the plateau, the mule road, the boat sheds by their ballast stones,
 //      the west quay by the sea gate and the office are reached; the upper room of the office is not
-//   2. the lintel propped (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal, and in B once the mason's block
+//   1. the lintel propped (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal, and in B once the mason's block
 //      props the lintel
-//   3. the bell tower (7.6): its belfry is reached in both moments with nothing of it done
-//   4. the lighthouse (Q4, 8.11): its lamp room is reached in both moments with nothing of it done
+//   2. the bell tower (7.6): its belfry is reached in both moments with nothing of it done
+//   3. the lighthouse (Q4, 8.11): its lamp room is reached in both moments with nothing of it done
 // A find of data/slice.csv that waits for an act no stage does is listed as not checked.
 // Returns 1 when a check fails.
 
@@ -900,7 +901,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.Reached(gate, 1.5f, 0));                           // the west quay by the gate, in A
     TALLY(!s.Reached(upper, 1.2f, 0) && !s.Reached(upper, 1.2f, 1)); // the upper room: its landing is 4.0 m over the quay
 
-    // stage 2 (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal and filled in B; a crate of apples under the lintel changes nothing; the block of the mason does
+    // stage 1 (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal and filled in B; a crate of apples under the lintel changes nothing; the block of the mason does
     const int apples = id("apple crate");
     const int block = id("lintel block");
     if (apples < 0 || block < 0)
@@ -921,7 +922,7 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     // the flood of stage 0 holds: nothing has been done since
     TALLY(s.Reached(below, 0.4f, 0) && s.Reached(below, 0.4f, 1));         // the foot of the stair is open in both moments
     TALLY(s.Reached(inPortal, 0.4f, 0));                                    // the portal: open in A ...
-    KnownIssue(s.Reached(inPortal, 0.4f, 1), "KI-49: in A at the portal, Tab puts the body inside the fill of B (it is no wall to a ball whose middle is deep in it)", tally); // ... and filled to its vault in B
+    KnownIssue(s.Reached(inPortal, 0.4f, 1), "KI-49: in A at the portal, a change of moment puts the body inside the fill of B (it is no wall to a ball whose middle is deep in it)", tally); // ... and filled to its vault in B
     TALLY(s.Reached(beyond, 0.4f, 0) && s.Reached(beyond, 0.4f, 1));       // the stair behind the fill is open from above in both moments
     s.Do(apples);
     s.Flood(t.spawn, t.startLayer);
@@ -932,11 +933,11 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.Reached(inPortal, 0.4f, 0) && s.Reached(inPortal, 0.4f, 1));   // the block stands under the lintel: the stair is open in B
     TALLY(FindsReached(s, finds, {"lintel"}, tally, "the lintel propped"));
 
-    // stage 3 (docs/DESIGN.md 7.6): the belfry of the bell tower is walked to in both moments (nothing of it needs an act)
+    // stage 2 (docs/DESIGN.md 7.6): the belfry of the bell tower is walked to in both moments (nothing of it needs an act)
     const Vec3 belfry{-37.9f, 37.65f, 9.4f}; // the belfry floor of the tower (tools/map/island/spec.py TOWER): the best view of the game
     TALLY(s.Reached(belfry, 1.2f, 0) && s.Reached(belfry, 1.2f, 1));
 
-    // stage 4 (Q4, docs/DESIGN.md 8.11, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act)
+    // stage 3 (Q4, docs/DESIGN.md 8.11, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act)
     const Vec3 lampRoom{-1.32f, 58.4f, 14.0f}; // the lamp room, at the door to the gallery (tools/map/island/spec.py LIGHT)
     TALLY(s.Reached(lampRoom, 1.2f, 0) && s.Reached(lampRoom, 1.2f, 1));
 
