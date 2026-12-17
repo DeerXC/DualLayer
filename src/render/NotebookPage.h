@@ -303,9 +303,9 @@ inline OverlayColor Pencil(float alpha)
     return {0.30f, 0.28f, 0.27f, alpha};
 }
 
-/// The page of `layout` (arranged for `shown`) into `batch`, `seconds` after it was shown; `turned` the photo of the
-/// album shown by its back (-1: none); `help` the line of help when stuck (scene/Help.h), drawn in its row on the page
-/// of what she knows (empty: nothing).
+/// The page of `layout` (arranged for `shown`; a row or a photo `shown` no longer has is skipped) into `batch`,
+/// `seconds` after it was shown; `turned` the photo of the album shown by its back (-1: none); `help` the line of help
+/// when stuck (scene/Help.h), drawn in its row on the page of what she knows (empty: nothing).
 inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& shown, float seconds,
                  const NotebookSettings& settings, int turned, const std::string& help)
 {
@@ -329,6 +329,10 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
         const float faded = std::clamp(seconds / s.fadeSeconds, 0.0f, 1.0f);
         for (const Placed& p : layout.rows)
         {
+            if (p.line >= shown.list.size()) // a layout arranged before the last Show: a line no longer there
+            {
+                continue;
+            }
             const pages::ListLine& line = shown.list[p.line];
             const float alpha = line.heading               ? 1.0f
                                 : line.ink == pages::Ink::Lost   ? 0.85f
@@ -350,6 +354,10 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
         const float cell = OverlayBatch::CellWidth(layout.lineScale);
         for (const Placed& p : layout.rows)
         {
+            if (p.line >= shown.facts.size()) // as on the list
+            {
+                continue;
+            }
             if (p.first && shown.facts[p.line].dot)
             {
                 batch.AddRect(std::round(p.box.x - 1.5f * cell), std::round(p.box.y + (p.box.h - dot) * 0.5f), dot,
