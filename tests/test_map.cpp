@@ -16,10 +16,13 @@
 //   5. the shapes: the edge of an ink is smooth (a round building has the area of a circle, not of a staircase); the
 //      whole town is inked from the first frame; nothing to find shows on the map (no ring, no paper to take, no mark
 //      to read); the cached layer is made again only when what it shows changes
+//   6. help's places: every place of data/help.tsv (src/scene/Help.h) is a place of the town by name, so the map can
+//      circle it; the clues with no place are counted as gaps
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "render/MapView.h"
+#include "scene/Help.h"
 #include "scene/MapMarkers.h"
 #include "scene/Town.h"
 
@@ -721,6 +724,41 @@ void TestCache()
     CHECK(cache.rebuilds == 4);
 }
 
+/// Every place of data/help.tsv is a place of the town file by its name: the map finds the circle's place by it.
+void TestHelpPlaces()
+{
+    const tn::TownData& t = Town();
+    dl::help::Clues clues;
+    std::string error;
+    const bool loaded = clues.Load("data/help.tsv", error);
+    CHECK(loaded && !clues.Rows().empty());
+    if (!loaded)
+    {
+        std::printf("  %s\n", error.c_str());
+        return;
+    }
+    int gaps = 0;
+    for (const dl::help::Clue& c : clues.Rows())
+    {
+        if (c.place.empty())
+        {
+            ++gaps;
+            continue;
+        }
+        bool found = false;
+        for (const tn::Place& p : t.places)
+        {
+            found = found || p.name == c.place;
+        }
+        if (!found)
+        {
+            std::printf("  help: the place of %s, \"%s\", is no place of the town\n", c.fact.c_str(), c.place.c_str());
+        }
+        CHECK(found);
+    }
+    std::printf("  help: %d of %zu clues have no place in the town (gaps)\n", gaps, clues.Rows().size());
+}
+
 void TestEveryView()
 {
     // every zoom, every corner, small and large screens, two marker shapes: nothing leaves the screen, nothing
@@ -785,6 +823,7 @@ int main()
     TestThings();
     TestCache();
     TestEveryView();
+    TestHelpPlaces();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
