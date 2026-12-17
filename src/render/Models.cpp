@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -546,7 +547,12 @@ void Models::LoadLighting(const Config& config)
 {
     SetLighting(ReadLightingSettings(config));
     m_sets = ReadLightingSets(config); // [light.noon] .. [light.clear]
-    m_characterLook = ReadCharacterLook(config); // [character]: the outline and the hue of the light on a figure
+    std::string lookWarning;
+    m_characterLook = ReadCharacterLook(config, &lookWarning); // [character] and [tights]: the look of a figure
+    if (!lookWarning.empty())
+    {
+        DL_LOG_WARN("Models", "%s", lookWarning.c_str());
+    }
     m_rain = ReadRainSettings(config);
     m_bloom = ReadBloomSettings(config);
     DL_LOG_INFO("Models", "lighting: shadows %s %d (radius %.0f m), lamps %s, exposure %.2f, knee %.2f",

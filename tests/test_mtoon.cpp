@@ -219,7 +219,7 @@ void TestSettings()
     CHECK(Near(s.tights.facing, d.tights.facing) && Near(s.tights.colour[2], d.tights.colour[2]));
     config.ParseString("[tights]\ncolour = 0.2 0.1\nfacing = 3\nsheen_power = 0\nweave_scale = -5\n");
     s = dl::ReadCharacterLook(config);
-    CHECK(Near(s.tights.colour[0], d.tights.colour[0]) && Near(s.tights.facing, 1.0f));
+    CHECK(Near(s.tights.colour[0], d.tights.colour[0]) && Near(s.tights.facing, d.tights.edge)); // 1, then edge
     CHECK(Near(s.tights.sheenPower, 1.0f) && Near(s.tights.weaveScale, 1.0f));
     config.ParseString("[tights]\ncolour = 0.2 0.1 0.05   # a brown\n");
     s = dl::ReadCharacterLook(config);
@@ -231,6 +231,14 @@ void TestSettings()
     CHECK(Near(s.tights.shade, 0.3f) && Near(s.tights.facing, 0.7f) && Near(s.tights.edge, 0.9f));
     CHECK(Near(s.tights.stretch, 0.4f) && Near(s.tights.sheen, 0.5f) && Near(s.tights.sheenPower, 60.0f));
     CHECK(Near(s.tights.weave, 0.25f) && Near(s.tights.weaveScale, 300.0f));
+    // facing above edge: lowered to edge, with a warning; at or under edge: kept, no warning
+    std::string warning;
+    config.ParseString("[tights]\nfacing = 0.95\nedge = 0.9\n");
+    s = dl::ReadCharacterLook(config, &warning);
+    CHECK(Near(s.tights.facing, 0.9f) && Near(s.tights.edge, 0.9f) && warning.find("facing") != std::string::npos);
+    config.ParseString("[tights]\nfacing = 0.9\nedge = 0.9\n");
+    s = dl::ReadCharacterLook(config, &warning);
+    CHECK(Near(s.tights.facing, 0.9f) && warning.empty());
     float three[3] = {7.0f, 7.0f, 7.0f};
     CHECK(!dl::CharacterThree("1 2 3 4", three) && !dl::CharacterThree("1 x 3", three) && three[0] == 7.0f);
 
@@ -271,6 +279,15 @@ void TestTights()
     CHECK(Near(TightsOpacity(0.5f, 0.0f, 0.55f, 0.6f, 0.95f), 1.0f - 0.45f * 0.45f)); // twice the path: 0.45 of 0.45
     CHECK(Near(TightsOpacity(1.0f, 1.0f, 0.55f, 0.6f, 0.95f), 0.55f * 0.4f));         // the knee: 0.6 of it taken
     CHECK(Near(TightsOpacity(0.0f, 1.0f, 0.55f, 0.6f, 0.95f), 0.95f));                // the edge closes even there
+    // edge below the sheer opacity: the cap holds the whole leg at edge, facing the eye too, and the stretch is lost
+    CHECK(Near(TightsOpacity(1.0f, 0.0f, 0.55f, 0.6f, 0.4f), 0.4f));
+    CHECK(Near(TightsOpacity(0.5f, 0.0f, 0.55f, 0.6f, 0.4f), 0.4f));
+    CHECK(Near(TightsOpacity(1.0f, 1.0f, 0.55f, 0.2f, 0.4f), 0.4f)); // 0.44 thinned, still above the cap
+    // at the cap: the slant path reaches edge where N.V = ln(1 - sheer) / ln(1 - edge); a little above, it is under
+    const float atCap = std::log(1.0f - 0.55f) / std::log(1.0f - 0.95f);
+    CHECK(Near(TightsOpacity(atCap, 0.0f, 0.55f, 0.6f, 0.95f), 0.95f, 1.0e-4f));
+    CHECK(TightsOpacity(atCap + 0.05f, 0.0f, 0.55f, 0.6f, 0.95f) < 0.95f - 1.0e-3f);
+    CHECK(Near(TightsOpacity(atCap - 0.05f, 0.0f, 0.55f, 0.6f, 0.95f), 0.95f));
     // no crease where the leg faces the eye: the slope toward N.V = 1 settles to a finite value, (1 - f) ln(1 - f),
     // the same over a step ten times shorter (a corner, as a power of 1 - N.V under 1 makes, grows without end there)
     const float h = 1.0e-3f;

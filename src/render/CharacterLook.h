@@ -68,8 +68,10 @@ inline bool CharacterThree(const std::string& text, float out[3])
 
 /// [character] outline_px, outline_shade and light_hue, and [tights] (TightsLook's fields: colour as three numbers,
 /// shade, facing, edge, stretch, sheen, sheen_power, weave, weave_scale); a missing key keeps its default,
-/// nonsense is pulled into its range, and a colour that is not three numbers keeps the default.
-inline CharacterLook ReadCharacterLook(const Config& c)
+/// nonsense is pulled into its range, and a colour that is not three numbers keeps the default. A `facing` above
+/// `edge` is lowered to `edge`, and `warning` (when given) says so: the cap of TightsOpacity would hold the whole leg
+/// at `edge`, and the thinning by stretch above it would be lost unseen. "" in `warning` when nothing was lowered.
+inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = nullptr)
 {
     const CharacterLook d{};
     CharacterLook s;
@@ -91,6 +93,20 @@ inline CharacterLook ReadCharacterLook(const Config& c)
     t.shade = CharacterClamp(c.GetFloat("tights", "shade", dt.shade), 0.0f, 1.0f, dt.shade);
     t.facing = CharacterClamp(c.GetFloat("tights", "facing", dt.facing), 0.0f, 1.0f, dt.facing);
     t.edge = CharacterClamp(c.GetFloat("tights", "edge", dt.edge), 0.0f, 1.0f, dt.edge);
+    if (warning != nullptr)
+    {
+        warning->clear();
+    }
+    if (t.facing > t.edge)
+    {
+        if (warning != nullptr)
+        {
+            std::ostringstream text;
+            text << "[tights] facing " << t.facing << " is above edge " << t.edge << ": lowered to " << t.edge;
+            *warning = text.str();
+        }
+        t.facing = t.edge;
+    }
     t.stretch = CharacterClamp(c.GetFloat("tights", "stretch", dt.stretch), 0.0f, 1.0f, dt.stretch);
     t.sheen = CharacterClamp(c.GetFloat("tights", "sheen", dt.sheen), 0.0f, 4.0f, dt.sheen);
     t.sheenPower = CharacterClamp(c.GetFloat("tights", "sheen_power", dt.sheenPower), 1.0f, 512.0f, dt.sheenPower);
