@@ -93,13 +93,15 @@ float TightsSheen(float3 n, float3 along, float3 l, float3 v, float power)
     return size * pow(saturate(dot(n, across) / max(size, 1.0e-4f)), power);
 }
 
-// The weave close up: 1 + amount on a crossing of two threads and 1 - amount in a gap, a grid of `scale` threads to a
-// unit of the texture; its average is 1. `footprint`: its finest stripes to a pixel (TightsFootprint); a stripe under
-// 4 pixels starts to fade and one under 2 is gone, where it would only flicker as moire.
+// The weave close up, drawn as a soft checkerboard that reads as the grain of the threads at its size: sin(u) sin(v)
+// at `scale` periods to a unit of the texture each way, so 2 * scale cells, 1 + amount in the middle of a light cell
+// and 1 - amount in the middle of a dark one; its average is 1. `footprint`: its finest stripes to a pixel
+// (TightsFootprint); a stripe under 4 pixels starts to fade and one under 2 is gone, where it would only flicker as
+// moire.
 float TightsWeave(float2 uv, float scale, float amount, float footprint)
 {
     const float tau = 6.2831853f;
-    const float threads = sin(tau * uv.x * scale) * sin(tau * uv.y * scale); // -1 in a gap .. 1 on a crossing
+    const float threads = sin(tau * uv.x * scale) * sin(tau * uv.y * scale); // -1 a dark cell .. 1 a light one
     const float fade = saturate((0.5f - footprint) / 0.25f);
     return 1.0f + amount * fade * threads;
 }

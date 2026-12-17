@@ -373,7 +373,7 @@ R is where they are at all, G how much thinner than their thickest they are (the
 The skin is lit as skin and the tights as a figure is, their colour and its shade through the same ramp, mixed by an opacity that is `[tights] facing` where the leg faces the eye, thinned by the stretch, and closes to 1 toward the leg's edges as (1 - N.V) to `edge_power` (`TightsOpacity`).
 A sheen runs down the leg (`TightsSheen`): the threads, the texture's up, which VRoid lays along the leg, smear a highlight along them, so the leg shines as a polished cylinder does, in a line where the normal faces the half vector's part across the threads.
 A weave moves the opacity a little around itself close up, its swing no larger than the room left under 1 (`TightsCover`, so the leg's closed edge stays closed and the average stays the opacity).
-It fades out once its finest stripes (the diagonals of the crossings, measured on the screen as the change of u + v and of u - v) are under 4 pixels, gone under 2, where they would only shimmer (`TightsWeave`, `TightsFootprint` from `ddx` and `ddy`).
+It fades out once its finest stripes (the diagonals of its checkerboard, measured on the screen as the change of u + v and of u - v) are under 4 pixels, gone under 2, where they would only shimmer (`TightsWeave`, `TightsFootprint` from `ddx` and `ddy`).
 The outline over them takes their colour; the values are in `[tights]` and come back on F5 with `[character]`.
 
 The contact shadow (`ContactShade` in `PSMain`, `character_contact_*`, the feet sent as `contact` of cbuffer Frame) darkens the ground round the feet by one amount, as the occlusion map does, so what is left is the sky's colour.
