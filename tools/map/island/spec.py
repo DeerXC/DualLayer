@@ -113,20 +113,13 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=
 # frame), its door toward the roofs: walls `thick`, the door `door_h` high, the roof `roof` thick reaching `eave` over the walls; inside, the mending bench
 # along the west wall and the basket of floats in the north-east corner (u0, u1, v0, v1, top over the roof), which stop the body (roofs.loft, art/harbour/loft.py)
 CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.5), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=4.0)]      # the ladder of A, in the frame of the second shed: the fair's crates stacked to its roof
-NET_RACK = dict(u0=2.0, u1=2.5, v0=-0.4, v1=7.2, gap=0.15, top=4.6)  # A only, in the frame of the first shed: the fair's nets on a rack of raw timber along the east edge of the first
-                                                                     # roof, from the loft to the edge; it shuts that roof off from the second in A (4.6 m: not climbed, not reached from the
-                                                                     # lane) and is gone in B (P1, DESIGN 8.1). The plank of P1 slides under it (gap); a body does not. Thinner than
-                                                                     # the body (0.7 m), so no point inside it is deep enough to hold a ball (KI-49)
 NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
                                                                      # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
-                                                                     # from the lane and the sea roof; only the south of the east side is open, where the plank lands (P1)
-NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.45)   # how the nets of the poles and the rack are drawn (only drawn: the
-                                                                     # solids are NET_POLES and NET_RACK): a pole each pole_every metres standing pole_over above
+                                                                     # from the lane and the sea roof; only the south of the east side is open, toward the second roof
+NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.45)   # how the nets of the poles are drawn (only drawn: the
+                                                                     # solid is NET_POLES): a pole each pole_every metres standing pole_over above
                                                                      # the net, strips `strip` metres wide hung from a rope that sags `sag` between poles, a
                                                                      # cork each float_every metres on it
-PLANK = dict(west=(2.15, 1.6), east=(1.45, 1.6), thick=0.1, width=0.8,   # P1: the slot across that gap, from (u, v) on the first shed to (u, v) on the second; the planks are as long
-             homes=[(0.0, -2.4), (0.0, -3.8)])                       # the two planks lie on the quay in front of the second shed (u, v in its frame): the raw one, the tarred one,
-                                                                    # 0.6 m of quay between them, so that they read as two (side by side they read as one slab)
 GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fair's timber gangway from the east end of the quay (on its coping) to the mole; gone in B,
                                                                     # where the mole is reached over the rocks of the east cove (harbour.gangway)
 FAIR_BOATS = [(11.4, -30.5), (11.4, -35.3), (6.9, -35.0)]           # A: the fair's boats moored along the pier, bow to the sea (drawn, not stood on)
@@ -151,11 +144,6 @@ STALL = dict(s=5.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_t
              # that the mason has set down his block and the fair its crate, on the landing: each is pushed straight in
              houses=(5.7, 11.7), west_d=3.5, east_d=2.4,       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths,
              house_gap=0.3, house_eave=6.2)                    # how far from the stair's edge they stand, their eave over the stair
-
-# --- P2 (DESIGN 8.1): the woman's pot with an olive seed, at the roof house by the sea stair; (u, v) in the frame of that house (lots.quay_frame). The pot stands on one of two
-# stone steps by her house (step: its size along u and v, its height): one in the shade at its west end, one in the sun by her door. Only the sun makes it a tree (Ledger.h)
-OLIVE = dict(x=20.3, shade=(-1.9, -0.7), sun=(0.9, -1.8), woman=(2.0, -1.2), step=(1.2, 1.0, 0.4),
-             crown=2.4)       # the crown of the olive over its foot: the last place to stand of its tree in Ledger.h (tests/test_island.py holds them equal)
 
 CRYPT_Z = 15.0           # the floor of the crypt, 9.4 m under the floor of the nave: a hall at the end of the cave stair, under the headland
 CRYPT_HALL = dict(x0=-47.0, x1=-41.0, y0=7.0, y1=10.4, door=(-45.0, -43.0), height=2.6)   # the crypt: a level hall 6 m by 3.4 m at the end of the cave stair, its floor at CRYPT_Z; the stair's doorway (x) in its south wall; its ceiling
@@ -324,14 +312,14 @@ MOLE_LANTERNS = dict(x=(-25.0, 52.0), span=7.2, pole=2.4, sag=0.35)
 GRADE = dict(street=0.445, ramp=0.50, stair=0.60, path=0.58, shore=0.58)      # the profile is limited a little under the grade of the check (GRADE_DEG): a bend is shorter than its arc
 GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32, shore=32)
 
-# --- Q1, the first question (DESIGN 8.8): the middle of the quay, the harbour office, the crate, the pier, the gate, the Alba
+# --- Q1, the first question (DESIGN 8.8): the middle of the quay, the harbour office, the pier, the gate, the Alba
 HEAP = dict(x0=-10.0, x1=-5.0)                       # the middle of the quay (the way `heap`): where it starts and ends
 OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               door=(-2.4, -1.0), door_h=2.6,              # the door of the ground floor: open in A, a fallen beam across it in B
               upper=(4.4, 5.6), upper_h=2.4, sill=4.0, slab=0.3,   # the upper door, on the landing: its sill, the floor of the upper room, 4.0 m over the quay
               # the parts of the front (solids/parts.py; each part's numbers in one dict, `age` what twelve years did to it in B):
               # the stone landing in front of the upper door (x from, to; how far out from the wall; thick) on two corbels (their middles `inset` in from the
-              # landing's ends; half wide, out from the wall, tall); its edge is the grip (q1.grips): 2.8 m over the stone, out of reach from the quay (DESIGN 3.7, 8.1)
+              # landing's ends; half wide, out from the wall, tall); its edge is 4.0 m over the quay, out of reach from it (DESIGN 3.7)
               landing=dict(x=(3.9, 6.1), out=1.3, t=0.25, corbel=dict(inset=0.35, half=0.2, out=0.5, tall=0.9)),
               # A: the stone stair hung on the wall up to the landing (x of its foot, treads, how far each tread comes out, its thickness); in B it has fallen,
               # and only the stubs of the treads over a head stay (from tread `keep_from`, `stub_out` out of the wall)
@@ -346,7 +334,7 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9,     # x0, x1, depth from the south wall (y0, y1)
               # the two rooms (DESIGN 8.1; solids/office.py rooms(), art/harbour/office.py): blocks that stop the body as (x from, to; depth from the front's
               # face y0, from, to; top over the room's floor), and the one warm lamp of each as (x, depth, height over the floor; q1.town_lamps). The ground
-              # floor of A: the stove, a tall shelf on the west wall, the lamp lit over the desk of the crew list. The upper room (T2, the focus in B): the
+              # floor of A: the stove, a tall shelf on the west wall, the lamp lit over the desk of the crew list. The upper room (the focus in B): the
               # harbourmaster's table under the office copy (q1: the copy lies on its top), a press on the north wall behind the order book, two chests of
               # records on the west wall, and a lamp lit on the table in B (someone still comes up here). The door of each to its reading place stays clear.
               ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 3.4, 7.6, 2.2), lamp=(0.4, 2.3, 2.0),
@@ -361,8 +349,6 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
                               lamp=(4.25, 3.3, 1.02)),
               pitch=25.0, eave_out=0.3,                   # the roof: degrees, and how far it overhangs every wall
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
-CRATE = dict(head_x=10.3, stop_x=5.0, half=0.6, out=1.95)   # T2: the crate of A (the stone of B, 1.2 m) rides the old cradle from its head (in front of the
-                                                        # cafe) to the stop in front of the landing; `out`: its middle from the wall, its face just past the landing
 HUT_LIT_PANE = 0.18                                     # Q1's ending: the panes of light in the hut's south windows, this far back from the wall's outer face
                                                         # (in front of the glass, 0.22 m back in its reveal)
 SHOTS = {'the gate opened': dict(eye=(-4.0, -42.0, 9.0), at=(-26.5, -31.0, 2.5))}   # the framed shots (DESIGN 3.7; scene/FramedShot.h): the eye and the point it
@@ -379,7 +365,7 @@ PIER_LEN = 12.5                                         # the pier is 12.5 m: it
 # the hip roof rises `rise` over the eave to a ridge along u, `ridge` each side of the middle, and overhangs every wall by `eave`. Windows (u or v of the
 # middle, width; sill and top over the floor): two in the south wall, one in the east wall by the door, toward the pier (DESIGN 10.6). In the room, blocks
 # that stop the body (u0, u1, v0, v1, top): his bed and his cupboard along the west wall, the stove in the north-east corner, his chest under a south window; the table is a prop (finds 'hut supper').
-# B: outside, the storm's line is the harbour's (ART harbour storm); inside it is HUT_BOX tide.
+# B: outside, the storm's line is the harbour's (ART harbour storm); inside it is HUT_ROOM tide.
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0, plinth=0.5, step=dict(out=0.9, rise=0.3, pad=0.1),
            door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=1.4, ridge=1.0, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
@@ -387,9 +373,10 @@ HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0,
            # one piece as tall as the door, so that the room is not all under a hip (DESIGN 8.1): his cupboard on the west wall past the bed's head,
            # short of the high shelf; his sea chest under the south-east window
            cupboard=(-2.1, -1.55, 2.45, 3.4, 2.0), chest=(0.5, 1.7, 0.4, 0.9, 0.5))
-# P3: his box of papers, in the frame of the hut (u east, v north from its south wall; heights over its floor). The storm's sea stood `tide` over the floor: his table
-# (and the box on it) below that line, the high shelf on the north wall above it; the shelf is as high as the body can still put a box on (Carry.h kBigReachUp 1.5)
-HUT_BOX = dict(table=(0.4, 2.2), table_h=0.74, shelf=(-1.0, 3.75), shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0, drowned=(1.0, 3.85), half=(0.25, 0.15, 0.18))
+# What the room of the hut holds besides its solids, in the frame of the hut (heights over its floor; art/harbour/hut.py draws it): the middle of his table (a prop
+# of the finds), the high shelf on the north wall (u of its middle, its top, its size along u and v; drawn only), the line the storm's sea left inside in B (`tide`
+# over the floor) and his low shelf of drowned things on that line (u, v; the finds' 'hut shelf')
+HUT_ROOM = dict(table=(0.4, 2.2), shelf=-1.0, shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0, drowned=(1.0, 3.85))
 WINCH_XY = (-22.6, -27.2)                                # the winch of the gate and the lock keeper at it
 GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
 # The sea gate (solids/gate.py): two square stone piers, an iron truss between their caps carrying the pulleys, the portcullis hung on two chains with a
@@ -447,6 +434,6 @@ def hall_bounds():
 
 # the floors that a find of the table names with `on` (finds.settle, DESIGN 7.10): the ones that are not the floor of the plan under its place
 FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, alba_deck=QUAY_Z + ALBA['deck'], office_upper=QUAY_Z + OFFICE['sill'], corner_upper=CORNER['floor1'], crate=CRATES[0]['top'],
-              olive_step=QUAY_Z + OLIVE['step'][2], olive_crown=QUAY_Z + OLIVE['step'][2] + OLIVE['crown'], hall_upper=HALL_UPPER['floor'], crypt=CRYPT_Z,
+              hall_upper=HALL_UPPER['floor'], crypt=CRYPT_Z,
               porch_roof=PORCH['roof_top'], belfry=TOWER['belfry'][0], bell_cellar=BELLSTAIR['floor'], lamp_room=LIGHT_TOP,
               **{f'orchard{k + 1}': o['top'] for k, o in enumerate(ORCHARD)})

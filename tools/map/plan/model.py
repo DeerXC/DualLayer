@@ -1,7 +1,7 @@
 """The island as platforms and the edges between them (docs/DESIGN.md 7.4, 7.12).
 
 A platform is a level or sloped floor that the body stands on: a quay, a lane, a stair, a roof, a room, a rock. An edge says how two platforms are joined, by the
-heights of 7.4 or by a thing (a stair, a ladder, a plank, rubble). Some platforms exist only once an act has been done (the crate after it is pushed).
+heights of 7.4 or by a thing (a stair, a ladder, a plank, rubble). Some platforms exist only once an act has been done.
 
 Edges come from two places:
     declared   an Edge of the data (a door, a stair, a ladder, a plank, a wall that closes a contact): its kind is checked against the heights at its point

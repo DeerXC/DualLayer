@@ -20,7 +20,7 @@ INK = (0.16, 0.14, 0.16)
 
 
 def crate(h):
-    """The crate of the first question: a shipping crate of planks, its twelve edges battened in darker wood and a brace across the two faces that turn to the quay. The
+    """A shipping crate of planks, its twelve edges battened in darker wood and a brace across the two faces that turn to the quay (the body of apple_crate). The
     whole look lies inside the box (it is solid and pushed)."""
     hu, hv, hw = h
     t = 0.07                                                            # half the thickness of a batten
@@ -233,15 +233,12 @@ def book_stand(h):
     return out + book_open(base + 1.0)
 
 
-def book_shut(colour, w=0.22, d=0.30, strap=False):
-    def look(h):
-        base = -h[2]
-        out = [(CUBE, (0.0, 0.0, base + 0.025), (w, d, 0.05), 0.0, 0.0, colour, 0.0),
-               (CUBE, (0.008, 0.0, base + 0.025), (w - 0.012, d - 0.03, 0.042), 0.0, 0.0, PAPER, 0.0)]      # the edge of the pages
-        if strap:
-            out.append((CUBE, (0.0, 0.0, base + 0.026), (w + 0.006, 0.03, 0.054), 0.0, 0.0, tone(colour, 0.6), 0.0))
-        return out
-    return look
+def logbook(h):
+    """The Alba's log, shut on her deck: its cover and the edge of its pages."""
+    base = -h[2]
+    cover = (0.28, 0.20, 0.14)
+    return [(CUBE, (0.0, 0.0, base + 0.025), (0.22, 0.30, 0.05), 0.0, 0.0, cover, 0.0),
+            (CUBE, (0.008, 0.0, base + 0.025), (0.208, 0.27, 0.042), 0.0, 0.0, PAPER, 0.0)]      # the edge of the pages
 
 
 def letter(h):
@@ -400,27 +397,6 @@ def stone_block(h):
     return out
 
 
-def ballast(h):
-    """The stone of the ballast crate in B (DESIGN 3.9, a heap: the box has rotted, the stone stays): rubble packed in the crate's shape, its stones of a few
-    tones, and the crate's two iron bands, rusted, still round it, so that it reads as what was left of the crate of A. The whole look lies inside the box (it is solid)."""
-    hu, hv, hw = h
-    out = [(CUBE, (0.0, 0.0, 0.0), (2 * hu - 0.1, 2 * hv - 0.1, 2 * hw - 0.1), 0.0, 0.0, (0.40, 0.38, 0.35), 0.0)]   # the packed core, dark between the stones
-    tones = ((0.74, 0.70, 0.62), (0.62, 0.60, 0.56), (0.80, 0.76, 0.66), (0.56, 0.52, 0.47))
-    k = 0
-    for w in (-0.72, -0.24, 0.24, 0.72):                                # four courses of four stones of uneven size, each a little turned; a turned stone's
-        for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):             # corner stays inside the bands (at most 0.75 of the half, turned 0.2)
-            size = (hu * (0.75 - 0.10 * (k % 3)), hv * (0.72 - 0.08 * (k % 2)), hw * (0.42 - 0.06 * ((k + 1) % 3)))
-            lift = 0.04 * ((k * 5) % 3 - 1)
-            out.append((CUBE, (su * hu * 0.5, sv * hv * 0.5, w * hw + lift), size, 0.1 * ((k * 7) % 5 - 2), 0.0, tones[k % 4], 0.0))
-            k += 1
-    rust = (0.62, 0.30, 0.12)                                           # a warm rust, so that it still reads as iron under the moon
-    for w in (-0.48, 0.48):                                             # the two iron bands round it, on the four faces, outside every stone
-        for su in (-1, 1):
-            out.append((CUBE, (su * (hu - 0.015), 0.0, w * hw), (0.03, 2 * hv, 0.09), 0.0, 0.0, rust, 0.0))
-            out.append((CUBE, (0.0, su * (hv - 0.015), w * hw), (2 * hu, 0.03, 0.09), 0.0, 0.0, rust, 0.0))
-    return out
-
-
 def lit_pane(h):
     """A window lit from inside (B after the gate, q1.lit_south_windows): a pane of the warm light of a lit window, glowing, the size of its box."""
     hu, hv, hw = h
@@ -483,54 +459,11 @@ def wheel(h):
     return out
 
 
-# ---------------------------------------------------------------------------------------------------- the big things of preparing the future (carried in both hands)
-
-def plank(colour, grain):
-    """A plank: the board, its grain in long thin strips along it, darker ends; a tarred one shows its nail heads."""
-    def look(h):
-        hu, hv, hw = h
-        out = [(CUBE, (0.0, 0.0, 0.0), (2 * hu - 0.04, 2 * hv, 2 * hw), 0.0, 0.0, colour, 0.0)]
-        for su in (-1, 1):
-            out.append((CUBE, (su * (hu - 0.02), 0.0, 0.0), (0.04, 2 * hv, 2 * hw), 0.0, 0.0, tone(colour, 0.7), 0.0))
-        for k in range(3):
-            out.append((CUBE, (0.0, -hv * 0.5 + hv * 0.5 * k, hw - 0.002), (2 * hu * 0.9, 0.012, 0.006), 0.0, 0.0, grain, 0.0))
-        return out
-    return look
-
-
-def olive_pot(h):
-    """The woman's pot of earth with her olive seed just showing: a body of terracotta, its wider shoulder and rim, the dark earth, a green shoot."""
-    hu, hv, hw = h
-    r = min(hu, hv)
-    clay = (0.70, 0.40, 0.26)
-    base = -hw
-    return [(CYLINDER, (0.0, 0.0, base + 0.16), (1.5 * r, 1.5 * r, 0.32), 0.0, 0.0, clay, 0.0),
-            (CYLINDER, (0.0, 0.0, base + 0.42), (1.85 * r, 1.85 * r, 0.20), 0.0, 0.0, tone(clay, 1.06), 0.0),
-            (CYLINDER, (0.0, 0.0, base + 0.55), (2 * r, 2 * r, 0.06), 0.0, 0.0, tone(clay, 0.9), 0.0),
-            (CYLINDER, (0.0, 0.0, base + 0.53), (1.7 * r, 1.7 * r, 0.03), 0.0, 0.0, (0.22, 0.16, 0.12), 0.0),
-            (SPHERE, (0.0, 0.0, base + 0.57), (0.05, 0.05, 0.05), 0.0, 0.0, (0.40, 0.58, 0.24), 0.0)]
-
-
-def papers_box(h):
-    """The lock keeper's box of papers: a wooden box, its lid a little proud of it, two dark straps and a brass clasp."""
-    hu, hv, hw = h
-    wood = (0.46, 0.32, 0.20)
-    out = [(CUBE, (0.0, 0.0, -0.02), (2 * hu - 0.02, 2 * hv - 0.02, 2 * hw - 0.04), 0.0, 0.0, wood, 0.0),
-           (CUBE, (0.0, 0.0, hw - 0.02), (2 * hu, 2 * hv, 0.04), 0.0, 0.0, tone(wood, 1.15), 0.0),
-           (CUBE, (0.0, -hv, hw * 0.4), (0.06, 0.02, 0.08), 0.0, 0.0, GOLD, 0.2)]
-    for su in (-0.55, 0.55):
-        out.append((CUBE, (su * hu, 0.0, 0.0), (0.04, 2 * hv + 0.004, 2 * hw + 0.004), 0.0, 0.0, (0.18, 0.12, 0.10), 0.0))
-    return out
-
-
-LOOKS = {'crate': crate, 'crew list': crew_list, 'carving': carving, 'plaque': plaque, 'name board': name_board, 'book stand': book_stand,
-         'logbook': book_shut((0.28, 0.20, 0.14)), 'diary': book_shut((0.22, 0.26, 0.20), 0.16, 0.22, strap=True), 'letter': letter, 'stub': stub, 'note': note,
+LOOKS = {'crew list': crew_list, 'carving': carving, 'plaque': plaque, 'name board': name_board, 'book stand': book_stand,
+         'logbook': logbook, 'letter': letter, 'stub': stub, 'note': note,
          'rope': rope, 'paper lantern': paper_lantern, 'hatch': hatch, 'portcullis': portcullis, 'weight': weight, 'chain': chain, 'keeper': keeper, 'mast': mast, 'hull': hull,
-         'cabin': cabin, 'stone block': stone_block, 'ballast': ballast, 'lit pane': lit_pane, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
-         'cleat': cleat, 'wheel': wheel, 'cap stone': cap_stone, 'plank raw': plank((0.74, 0.62, 0.46), (0.56, 0.44, 0.30)),
-         'plank tarred': plank((0.10, 0.09, 0.08), (0.20, 0.18, 0.16)), 'olive pot': olive_pot, 'papers box': papers_box, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
-
-BIG_LOOKS = {'raw plank': 'plank raw', 'tarred plank': 'plank tarred', 'olive pot': 'olive pot', 'papers box': 'papers box'}   # the look of each big thing (prepare.py)
+         'cabin': cabin, 'stone block': stone_block, 'lit pane': lit_pane, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
+         'cleat': cleat, 'wheel': wheel, 'cap stone': cap_stone, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
 
 WALL_REACH = 2.5                      # metres from the place of a mark to the wall its drawing is on
 WALL_THICK = 0.42                     # metres from the outline of a building to the inner face of its wall (the walls of the rooms are 0.4 m)
@@ -545,9 +478,9 @@ MOUNTS = {**{k: ('wall', (0.38, 0.02, 0.28)) for k in DRAWINGS if k != 'mason ma
 # What each thing is called on the screen, over the key of its prompt (src/render/Hud.h): a noun in English, the key of its Japanese in data/text_ja.tsv. The name of a
 # thing is how the files know it ('chalk 3'); the label is what the player is told it is. Every thing has one (town/__init__.py things_of() stops on a thing without).
 LABELS = {
-    'crate': 'crate', 'crew list': 'crew list', 'sea gate': 'lock keeper', "lock keeper's diary": 'diary', 'office copy': 'copy of the crew list', 'carving': 'carving',
+    'crew list': 'crew list', 'sea gate': 'lock keeper', 'office copy': 'copy of the crew list', 'carving': 'carving',
     "alba's log": "ship's log", 'fisherman': 'fisherman', 'name board': 'name board', 'mole boy': 'boy', 'fair crowd': 'two women',
-    'seed woman': 'woman', 'olive words': 'old woman', 'order book': 'order book', 'corner man': 'old man', 'mira letter': 'letter', 'keeper searching': 'keeper',
+    'order book': 'order book', 'corner man': 'old man', 'mira letter': 'letter', 'keeper searching': 'keeper',
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall', 'steps note': 'note', 'tarred rope': 'tarred rope', 'ringer': 'bell ringer',
     'crypt names': 'names on the wall', 'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
     'apple crate': 'apple crate', 'bell rope': 'bell rope', 'bell wheel': 'gold wheel', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",

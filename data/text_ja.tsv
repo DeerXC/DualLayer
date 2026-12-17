@@ -10,11 +10,8 @@ LET GO	手を離す
 GIVE	渡す
 READ	読む
 MAP	地図
-CARRY	運ぶ
-PLACE	据える
 
 # the fixed words of the screen (scene/Words.h)
-NO PLACE FOR IT HERE	ここには置けない
 HANDS FULL	手がふさがっている
 HOLDING:	持ち物：
 J NOTEBOOK *	J 手帳 *
@@ -42,9 +39,7 @@ crew list	乗組員名簿
 bell rope	鐘の綱
 
 # what the prompt calls each thing (island/parts/looks.py LABELS; "crew list" and "bell rope" are above)
-crate	木箱
 lock keeper	閘門番
-diary	日記
 copy of the crew list	名簿の写し
 carving	刻み文字
 ship's log	航海日誌
@@ -53,7 +48,6 @@ name board	船名板
 boy	少年
 two women	二人の女
 woman	女
-old woman	老女
 order book	命令簿
 old man	老人
 letter	手紙
@@ -75,11 +69,9 @@ keeper's log	灯台守の日誌
 chalk drawing	チョークの絵
 
 # the harbour and the first question (island/parts/q1.py, island/finds.py)
-THE CRATE RIDES THE OLD CRADLE ALONG THE QUAY.	木箱が古い台車に乗って、岸壁を滑っていく。
 THE CREW LIST OF THE ALBA. THE LAST NAME IS MIRA.	アルバ号の乗組員名簿。最後の名前はミラ。
 THE LOCK KEEPER READS THE NAME. MIRA? HE OPENS THE GATE HIMSELF.	閘門番が名前を読む。「ミラ？」彼は自分の手で門を開けた。
 THE LOCK KEEPER STOPS YOU WITH A HAND. ORDERS FROM ABOVE: NOBODY PASSES TONIGHT.	閘門番が手で制する。「上からの命令だ。今夜は誰も通さん。」
-THE LOCK KEEPERS DIARY: THE GATE WAS NOT OPENED THAT NIGHT. ORDERS FROM ABOVE. I DID NOT KNOW MIRA WAS ON THAT BOAT.	閘門番の日記：あの夜、門は開けなかった。上からの命令だった。ミラがあの船に乗っていたとは、知らなかった。
 THE OFFICE COPY OF THE CREW LIST OF THE ALBA, KEPT DRY. THE LAST NAME, IN A GIRLS HAND: MIRA.	事務所に残るアルバ号の乗組員名簿の写し。濡れずに残っている。最後の名前は、少女の字で、ミラ。
 CARVED ON THE LAST BOLLARD: DONT TELL FATHER. MIRA.	最後の係船柱に刻まれた文字：「父さんには内緒　ミラ」
 THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.	アルバ号の航海日誌：島に灯りはなかった。岩を頼りに、手探りで戻った。
@@ -87,8 +79,6 @@ THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.	漁師：「
 A BOARD, SALT-WHITE: ALBA. THE PAINT OF HER NAME OUTLASTED HER.	潮で白くなった板：アルバ。船よりも長く、名前の塗料が残った。
 THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.	少年：「大物は、雨の前にしか食いつかないんだ。」
 TWO WOMEN: THE GATE IS SHUT AND THE BOATS ARE WAITING. THE ORDER CAME FROM ABOVE, THEY SAY.	二人の女：「門が閉まって、船が待たされてる。上からの命令ですって。」
-THE WOMAN: A SEED FROM MY MOTHER'S TREE, AND NO SUN WHERE I LIVE.	女：「母の木の種なの。でも、うちには日が当たらなくて。」
-THE OLD WOMAN, UNDER HER TREE: I PRESSED THE SEED IN THAT NIGHT. ALL NIGHT THE ALBA SOUNDED HER HORN OUTSIDE THE SHUT GATE.	木の下の老女：「あの夜、この種を植えたの。一晩中、閉じた門の外で、アルバ号が汽笛を鳴らしていた。」
 ORDER BOOK: AFTER SUNSET THE SEA GATE IS SHUT. NO EXCEPTIONS. BY ORDER.	命令簿：日没後、海門を閉鎖すること。例外は認めない。以上、命令。
 THE OLD MAN: A BAD SKY TONIGHT. MY KNEES KNOW IT BEFORE THE GLASS DOES.	老人：「今夜は空が悪い。晴雨計より先に、膝が知らせてくる。」
 A LETTER UNDER THE NETS, NEVER OPENED. FATHER, I SIGNED ON THE ALBA FOR ONE NIGHT. DONT BE ANGRY. BACK BY MORNING. MIRA.	網の下の手紙。封は切られていない。「父さん、一晩だけアルバ号に乗ります。怒らないで。朝には戻ります。ミラ」

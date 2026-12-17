@@ -4,8 +4,8 @@
 // Reads data/town.dlt (python tools/dlmap.py build) and data/slice.csv (the table of finds, tools/map/island/finds.py). Checks:
 //   1. every find of A that is a floor (a view, a mark, a way) has a floor under it that the body stands on at that height: a find that is only a scene
 //      may stand where a prop is, so it is not stood on;
-//   2. the island has what the plan puts in A: the mole, the gangway to it, the deck of the pier, the roof of the corner house, the rack
-//      of nets on the first roof (a wall too high to climb);
+//   2. the island has what the plan puts in A: the mole, the gangway to it, the deck of the pier, the roof of the corner house, the
+//      roof of the second shed;
 //   3. the heights that make the second street (the crate ladder: 1.5 m, 1.5 m and 1.3 m; the orchard terraces) are ledges: more
 //      than a step and no more than the clamber, so that the body climbs them and does not walk over them;
 //   4. the quay is level to the front of its coping: a body set down on the coping stays there and does not slide into the harbour.
@@ -177,8 +177,7 @@ void TestSecondStreet(const World& w)
     const float c2 = FloorAt(w, 30.9f, -21.3f, 7.0f);
     const float roof = FloorAt(w, 30.9f, -17.5f, 7.0f);
     CHECK(c1 - 1.0f > 0.45f && c1 - 1.0f <= 2.0f && c2 - c1 > 0.45f && c2 - c1 <= 2.0f && roof - c2 > 0.45f && roof - c2 <= 2.0f);
-    // P1 (docs/DESIGN.md 8.8): the rack of nets on the first roof is a wall too high to climb; the roof of the second shed is a floor at 5.3 m
-    CHECK(FloorAt(w, 27.9f, -18.0f, 10.0f) - 5.3f > 2.6f);
+    // the roof of the second shed is a floor at 5.3 m
     CHECK(std::fabs(FloorAt(w, 30.0f, -18.6f, 7.0f) - 5.3f) < 0.1f);
     // the orchard: three terraces, each a ledge over the one below
     const float o1 = FloorAt(w, 40.0f, -6.4f, 14.0f);

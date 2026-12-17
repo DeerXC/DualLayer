@@ -5,7 +5,6 @@ by the rules of the game's parser. They do not play the game: that is tests/test
 """
 import math
 import os
-import re
 import sys
 import tempfile
 import unittest
@@ -174,69 +173,13 @@ class IslandTest(unittest.TestCase):
             path = os.path.join(d, "town.dlt")
             made.write(path)
             summary = dlt.read(path)
-        self.assertEqual(len(summary["things"]), 38)      # the eight of the first question, the marks and lines of the table of finds, the second question, the olive pot and the third question
+        self.assertEqual(len(summary["things"]), 34)      # the first question, the marks and lines of the table of finds, the second and the third question
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")
         self.assertEqual((pier[1] >> 2) & 3, 3)           # both moments (the one island)
-
-    def test_the_crown_of_the_olive_is_the_ledger_s(self):
-        """spec.OLIVE['crown'] (where the plan and the finds put the crown of P2) is the last place to stand of the olive in src/scene/Ledger.h."""
-        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
-        src = open(os.path.join(root, "src", "scene", "Ledger.h"), encoding="utf-8").read()
-        m = re.search(r'\{TreeKind::Olive, Stuff::OliveSeed, [0-9.]+f, [0-9.]+f, \{([^}]*)\}\}', src)
-        self.assertIsNotNone(m)
-        stands = [float(x.strip().rstrip('f')) for x in m.group(1).split(',')]
-        self.assertAlmostEqual(stands[-1], spec.OLIVE['crown'])
-
-    def test_the_sea_of_the_p3_slots_is_the_tide_line(self):
-        """P3: a slot of the hut has the fact 'sea' exactly when it lies under the line the storm's sea left inside (spec.HUT_BOX['tide'] over the floor), and the shelf
-        is no higher over the floor than a big thing can be put (src/scene/Carry.h kBigReachUp)."""
-        from island.parts import prepare
-        slots, _bigs = prepare.slots_and_bigs()
-        floor = prepare.hut_frame()[1]
-        line = floor + spec.HUT_BOX['tide']
-        p3 = [s for s in slots if s[0].startswith('P3')]
-        self.assertEqual(len(p3), 2)
-        for name, at, _yaw, sites, _spans in p3:
-            self.assertIn('roof', sites, name)
-            self.assertEqual('sea' in sites, at[2] < line, name)
-        self.assertEqual(sorted('sea' in s[3] for s in p3), [False, True])   # one under the line, one over it: the only difference is the sea
-        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
-        src = open(os.path.join(root, "src", "scene", "Carry.h"), encoding="utf-8").read()
-        reach = float(re.search(r'kBigReachUp = ([0-9.]+)f', src).group(1))
-        self.assertLessEqual(spec.HUT_BOX['shelf_h'], reach)
-
-    def test_the_stuff_of_big_things_is_the_ledger_s(self):
-        # dlt.STUFF writes the stuff of a big thing by name; the game knows it by src/scene/Ledger.h Name(Stuff), in the
-        # order of the enum: the two lists are one list
-        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
-        text = open(os.path.join(root, "src", "scene", "Ledger.h"), encoding="utf-8").read()
-        body = text[text.index("inline const char* Name(Stuff s)"):]
-        body = body[:body.index("case Stuff::Count")]
-        self.assertEqual(tuple(re.findall(r'return "([^"]+)";', body)), dlt.STUFF)
-
-    def test_slots_and_big_things_are_read_back(self):
-        made = town.make_town()
-        made.slots = made.slots + [("test slot a", (0.0, 1.0, 0.0), 0.0, dlt.SUN, False), ("test slot b", (3.0, 1.0, 0.0), 0.5, dlt.ROOF, True)]
-        home = len(made.slots) - 2
-        made.bigs = made.bigs + [("test plank", "tarred timber", 0, (2.0, 0.05, 0.15), home, [])]
-        with tempfile.TemporaryDirectory() as d:
-            path = os.path.join(d, "town.dlt")
-            made.write(path)
-            summary = dlt.read(path)
-            self.assertIn("test slot b", summary["slots"])
-            self.assertIn("test plank", summary["bigs"])
-            made.bigs[-1] = ("test plank", "teak", 0, (2.0, 0.05, 0.15), home, [])       # a stuff the ledger does not know
-            made.write(path)
-            with self.assertRaises(dlt.DltError):
-                dlt.read(path)
-            made.bigs[-1] = ("test plank", "tarred timber", 0, (2.0, 0.05, 0.15), 999, [])  # a slot that is not there
-            made.write(path)
-            with self.assertRaises(dlt.DltError):
-                dlt.read(path)
 
 
 if __name__ == "__main__":

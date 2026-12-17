@@ -1,5 +1,5 @@
-"""The net loft of P1 (DESIGN 7.12, 8.1; spec.LOFT, parts/roofs.py loft): a small timber hut on the roof of the first boat shed, where the fishermen hang
-their nets to dry and mend them, its door toward the roofs of the sheds. Mira's letter lies on its floor in B: the reward of the tarred plank.
+"""The net loft (DESIGN 7.12; spec.LOFT, parts/roofs.py loft): a small timber hut on the roof of the first boat shed, where the fishermen hang
+their nets to dry and mend them, its door toward the roofs of the sheds. Mira's letter lies on its floor in B.
 
 It stands in the shed's frame (second.SHEDS, square to the quay's curve, 5.8 degrees off the island's axes), so it is not a block of island/solids: the
 generator keeps its walls, door, roof, the bench and the basket as the collider (roofs.loft) and this script draws it on the same numbers, copied in

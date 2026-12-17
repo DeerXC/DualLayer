@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, prepare, procida, q1, q2, q4, roofs, scenes, terraces, underground
+from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q1, q2, q4, roofs, scenes, terraces, underground
 
 
 def build_world():
@@ -169,14 +169,12 @@ def objects(t, blds, sh, art=None):
     else:
         roofs.loft(m, shed)
     roofs.net_poles(m, shed, np.random.default_rng(32))
-    prepare.olive_steps(m)
     if 'orchard' in art_replaces('pieces'):
         with m.collider():
             roofs.orchard(m, np.random.default_rng(32))
     else:
         roofs.orchard(m, np.random.default_rng(32))
     roofs.crate_ladder(m, tagged['shed2'], np.random.default_rng(33))
-    roofs.net_rack(m, shed, np.random.default_rng(33))
     if 'office' in art_replaces('pieces'):
         with m.collider():
             q1.office(m, np.random.default_rng(5))
@@ -185,10 +183,8 @@ def objects(t, blds, sh, art=None):
     if 'hut' in art_replaces('pieces'):
         with m.collider():
             q1.hut(m, np.random.default_rng(6))
-            prepare.hut_shelf(m)
     else:
         q1.hut(m, np.random.default_rng(6))
-        prepare.hut_shelf(m)
     q1.hut_and_winch(m)
     fair.fair_things(m, H, art_stalls='stalls' in art_replaces('pieces'))
     if 'hall' in art_replaces('pieces'):

@@ -1,9 +1,8 @@
 // TownTypes.h - the plain data of the town file (scene/Town.h): the constants of the file and the types that
-// TownData holds: lights, materials, places, streets, the things and their boxes, slots, big things, shots,
+// TownData holds: lights, materials, places, streets, the things and their boxes, shots,
 // lamps, the plan, polygons and art meshes. No functions but the plan's own cell lookups.
 #pragma once
 
-#include "scene/Ledger.h"
 #include "scene/SceneData.h"
 
 #include <cstdint>
@@ -13,7 +12,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 20;
+inline constexpr std::uint32_t kVersion = 21;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The first voice: the mark whose line is heard at the start, wherever the body is, and written in the notebook, if the
@@ -120,29 +119,6 @@ struct ThingDef
     std::string label; ///< what the prompt calls it, in English (said by core/Text.h): "crate", "chalk drawing"
     Vec3 handle{};
     std::vector<ThingBox> boxes;
-};
-
-/// A marked place where a big thing can be put down in A (docs/DESIGN.md 3.6). `at` is the middle of the floor under
-/// the thing; the thing is turned by `yaw`. `sites` are the facts of the place that the ledger reads (scene/Ledger.h).
-struct SlotDef
-{
-    std::string name;
-    Vec3 at{};
-    float yaw = 0.0f;         ///< radians round Y, as a ThingBox
-    ledger::Sites sites = 0;  ///< soil, sun, roof, wall, sea
-    bool spans = false;       ///< it bridges a gap: only the two ends of what lies on it rest on a floor
-};
-
-/// A big thing that is carried in both hands in A and put down on a slot (docs/DESIGN.md 3.6, 8.6): what it is made
-/// of decides what twelve years leave of it (scene/Ledger.h Age).
-struct BigDef
-{
-    std::string name;
-    ledger::Stuff stuff = ledger::Stuff::Stone;
-    std::uint16_t material = 0;
-    Vec3 half{};   ///< UNITS: metres: half its size along its own axes
-    int home = 0;  ///< the slot it lies on at the start
-    std::vector<ThingPart> parts; ///< its look, in the frame of its box (none: the box itself)
 };
 
 /// A framed shot (version 17): where the camera stands and the point it looks at.

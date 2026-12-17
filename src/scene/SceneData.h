@@ -1,5 +1,5 @@
 // SceneData.h - what the renderer draws one by one: a shape, where it stands, how it looks and in which moment it
-// exists. Why here: the objects of the town loop (the things that change, the big things, the sea, the halos) are made
+// exists. Why here: the objects of the town loop (the things that change, the sea, the halos) are made
 // by the scene code and drawn by render/Models.cpp; both only need this record. Plain data: no Windows, no Direct3D.
 // Space:     left-handed, +Y up (docs/CONVENTIONS.md).
 // UNITS: metres, radians.

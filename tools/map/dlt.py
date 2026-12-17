@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 20): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 21): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -17,15 +17,12 @@ Little-endian, every number a float32 unless said otherwise:
     places (u32): name, x, y, z
     streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-3 the moments the way is open in, 1 A, 2 B, 3 both), width, point count (u16), the points (x, y, z)
     polygons (u32): moment (u8: 1 A, 2 B, 3 both), kind (u8: 0 solid, 1 terrain, 2 overlay, 3 water, 4 collider: solid, never drawn), material (u16), vertex count (u8), the vertices
-    things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing, or a big thing of the slots below), text (name), label (name: what the
+    things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing), text (name), label (name: what the
         prompt calls it), handle (3), box count (u16), the boxes: state (u8),
         moment (u8), material (u16), centre (3), half size (3), yaw, part count (u8, at most 32), the parts of its look (none: the box itself is drawn): shape (u8: 0 cube,
         1 sphere, 2 cylinder), the place in the frame of the box (3: along its x, up, along its z), size (3), yaw, tilt, colour sRGB (3), glow
     lamps (u32): x, y, z, range, colour (3), intensity, flicker, moment (u8)
     plan (version 19: one sheet): cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes, row by row from z0 up, each row from x0 east
-    slots (u32): name, x, y, z (the middle of the floor under what lies there), yaw, sites (u8: bit 0 soil, 1 sun, 2 roof, 3 wall, 4 sea), spans a gap (u8: 0 or 1)
-    big things (u32): name, stuff (a name of src/scene/Ledger.h Name(Stuff)), material (u16), half size (3), home slot (u16); no two on one slot; part count (u8) and the parts
-        of its look, as those of a box of a thing
     art meshes (u32, version 13: the hand-made town, docs/ARCHITECTURE.md, Hand-made art): moment (u8: 1 A, 2 B, 3 both), flags (u8: bit 0 drawn from both sides, a sheet; bit 1 it takes the
         occlusion map), material (u16),
         vertex count (u32), the vertices: position (3), unit normal (3), the place in the occlusion map (2: u, v in 0..1, v down); index count (u32, a multiple of 3), the
@@ -48,16 +45,12 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 20
+VERSION = 21
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 A, B, BOTH = 1, 2, 3
 VERBS = ("open", "push", "take", "give", "read")
-# the stuff of a big thing, by the names of src/scene/Ledger.h Name(Stuff): the game refuses a name it does not know
-STUFF = ("olive seed", "fig seed", "vine seed", "raw timber", "tarred timber", "cordage", "tarred cordage", "paper", "produce", "canvas", "basket", "stone",
-         "iron (shut)", "iron (open)", "ballast crate", "boat")
-SOIL, SUN, ROOF, WALL, SEA = 1, 2, 4, 8, 16
-MAX_SLOTS, MAX_BIGS, MAX_GRIPS, MAX_SHOTS = 256, 64, 256, 64
+MAX_GRIPS, MAX_SHOTS = 256, 64
 GROUND_KINDS, MAX_GROUND = 8, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side
 MAX_ART, MAX_ART_VERTICES = 4096, 1 << 20       # art meshes, and the vertices (and triangles) of one
 ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
@@ -117,8 +110,6 @@ class TownFile:
         #                              after the name of the thing that has to be open before this one is there ("" for none), text the line shown (a give has two, `given|refused`)
         self.lamps = []              # (x, y, z, range, colour, intensity, flicker, moment)
         self.plan = None             # (cell, x0, z0, nx, nz, sheet)
-        self.slots = []              # (name, (x, y, z), yaw, sites, spans): where a big thing can be put down (docs/DESIGN.md 3.10)
-        self.bigs = []               # (name, stuff, material, half (3), home slot index, parts)
         self.art = []                # (moment, flags, material, positions (n, 3), normals (n, 3), uvs (n, 2), indices (m, 3)), in the game's axes
         self.grips = []              # ((ax, top, az), (bx, bz), moment): the marked ledges
         self.shots = []              # (name, eye (3), at (3)): the framed shots, in the game's axes
@@ -185,14 +176,6 @@ class TownFile:
             raise DltError("the town has no plan (the game reads one)")
         cell, x0, z0, nx, nz, sheet = self.plan
         out += struct.pack("<3fHH", cell, x0, z0, nx, nz) + np.asarray(sheet, np.uint8).tobytes()
-        out += struct.pack("<I", len(self.slots))
-        for name, at, yaw, sites, spans in self.slots:
-            out += _name(name) + struct.pack("<4fBB", *at, yaw, sites, int(bool(spans)))
-        out += struct.pack("<I", len(self.bigs))
-        for name, stuff, material, half, home, parts in self.bigs:
-            out += _name(name) + _name(stuff) + struct.pack("<H3fHB", material, *half, home, len(parts))
-            for shape, place, size, pyaw, tilt, colour, glow in parts:
-                out += struct.pack("<B12f", shape, *place, *size, pyaw, tilt, *colour, glow)
         out += struct.pack("<I", len(self.art))
         for moment, flags, material, pos, nrm, uv, idx in self.art:
             vert = np.concatenate([np.asarray(pos, "<f4"), np.asarray(nrm, "<f4"), np.asarray(uv, "<f4")], axis=1)
@@ -350,34 +333,9 @@ def read(path_or_bytes, geometry=False):
     sheet = np.frombuffer(bytes(r.take(nx * nz)), np.uint8)
     if sheet.max(initial=0) > PLAN_STREET:
         raise DltError("a class of the plan that is not one")
-    n_slots = r.unpack("<I")[0]
-    if n_slots >= MAX_SLOTS:
-        raise DltError("%d slots" % n_slots)
-    slots = []
-    for _ in range(n_slots):
-        name = r.name()
-        x, y, z, yaw, sites, spans = r.unpack("<4fBB")
-        if sites & ~31 or spans > 1 or not all(math.isfinite(v) for v in (x, y, z)):
-            raise DltError("slot %s: one that the game refuses" % name)
-        slots.append(name)
-    n_bigs = r.unpack("<I")[0]
-    if n_bigs >= MAX_BIGS:
-        raise DltError("%d big things" % n_bigs)
-    bigs, homes = [], set()
-    for _ in range(n_bigs):
-        name, stuff = r.name(), r.name()
-        mat, hx, hy, hz, home, n_parts = r.unpack("<H3fHB")
-        if stuff not in STUFF or mat >= len(materials) or min(hx, hy, hz) <= 0 or home >= n_slots or home in homes or n_parts > MAX_PARTS:
-            raise DltError("big thing %s: one that the game refuses (%s, slot %d)" % (name, stuff, home))
-        for _ in range(n_parts):
-            shape, *rest = r.unpack("<B12f")
-            if shape > 2 or min(rest[3:6]) <= 0 or not all(math.isfinite(v) for v in rest):
-                raise DltError("big thing %s: a part of a look that the game refuses" % name)
-        homes.add(home)
-        bigs.append(name)
-    for name, after in afters:                                   # a thing comes after a thing, or after a big thing (it is there while that stands in B: Things.h)
-        if after and after not in things and after not in bigs:
-            raise DltError("thing %s comes after %s, which is neither a thing nor a big thing" % (name, after))
+    for name, after in afters:                                   # a thing comes after a thing of the town
+        if after and after not in things:
+            raise DltError("thing %s comes after %s, which is not a thing" % (name, after))
     n_art = r.unpack("<I")[0]
     if n_art >= MAX_ART:
         raise DltError("%d art meshes" % n_art)
@@ -433,7 +391,7 @@ def read(path_or_bytes, geometry=False):
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), moments=moments[1:].tolist(), triangles_only=tri_only,
-               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), slots=slots, bigs=bigs, art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground, bytes=len(data))
+               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground, bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)
     return out

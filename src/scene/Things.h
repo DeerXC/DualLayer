@@ -2,9 +2,7 @@
 // crate pushed down a slip, a paper taken and given to a person, a mark read.
 // Data:      each thing comes from the model (data/town.dlt, scene/Town.h ThingDef): a handle and boxes, each box in
 //            one or both moments and in one state (shut or open), and, for a thing that exists only after another is
-//            open, the name of that one (`after`: the Alba's log on her deck exists after the gate is opened). `after`
-//            may also name a big thing of scene/Carry.h: then the thing exists while what twelve years left of that big
-//            thing still stands in B (the lock keeper's diary in his box on the dry shelf, P3); Carry::Tell says so.
+//            open, the name of that one (`after`: the Alba's log on her deck exists after the gate is opened).
 // Verbs:     what the prompt says: OPEN (a gate), PUSH (a crate), TAKE (a paper: it goes to the hands, one thing at a
 //            time), GIVE (to a person: he needs the thing in the hands, takes it and the thing opens; anything else he
 //            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes
@@ -164,8 +162,6 @@ class Things
         m_open.assign(n, false);
         m_read.assign(n, false);
         m_after.assign(n, -1);
-        m_afterBig.assign(n, false);
-        m_bigStands.assign(n, false);
         m_lastRead.clear();
         m_mesh.assign(n * 4, TriMesh{});
         m_moving.assign(n * 2, TriMesh{});
@@ -181,10 +177,6 @@ class Things
             for (std::size_t k = 0; k < n && !town.things[i].after.empty(); ++k)
             {
                 m_after[i] = town.things[k].name == town.things[i].after ? static_cast<int>(k) : m_after[i];
-            }
-            for (const BigDef& big : town.bigs)
-            {
-                m_afterBig[i] = m_afterBig[i] || (!town.things[i].after.empty() && big.name == town.things[i].after);
             }
             if (!IsSolid(town.things[i].verb))
             {
@@ -347,7 +339,7 @@ class Things
     {
         return i < m_open.size() && m_open[i];
     }
-    /// The 12 triangles of box `b` added to `m` (used by scene/Carry.h too, so that every box of the town is made one way).
+    /// The 12 triangles of box `b` added to `m` (the tests build their walls with it, so that every box is made one way).
     static void AddBoxTo(TriMesh& m, const ThingBox& b)
     {
         AddBox(m, b);
@@ -359,33 +351,16 @@ class Things
         return verb != Verb::Take && verb != Verb::Read;
     }
 
-    /// True when the thing is there at all: it has no `after`, or the thing it comes after is open, or the big thing it
-    /// comes after stands in B.
+    /// True when the thing is there at all: it has no `after`, or the thing it comes after is open.
     bool Exists(std::size_t i) const
     {
         if (i >= m_after.size())
         {
             return false;
         }
-        if (m_afterBig[i])
-        {
-            return m_bigStands[i];
-        }
         return m_after[i] < 0 || m_open[static_cast<std::size_t>(m_after[i])];
     }
 
-    /// What twelve years left of the big thing named `big` stands in B, or not (scene/Carry.h Tell): every thing that comes
-    /// after it exists, or not.
-    void SetStanding(const std::string& big, bool stands)
-    {
-        for (std::size_t i = 0; m_town != nullptr && i < m_afterBig.size(); ++i)
-        {
-            if (m_afterBig[i] && m_town->things[i].after == big)
-            {
-                m_bigStands[i] = stands;
-            }
-        }
-    }
     /// True when the mark has been read.
     bool IsRead(std::size_t i) const
     {
@@ -665,8 +640,6 @@ class Things
     std::vector<bool> m_open;
     std::vector<bool> m_read;
     std::vector<int> m_after; ///< the index of the thing that this one comes after, or -1
-    std::vector<bool> m_afterBig;  ///< `after` names a big thing (scene/Carry.h), not a thing
-    std::vector<bool> m_bigStands; ///< ... and that big thing stands in B now (SetStanding)
     std::vector<TriMesh> m_mesh; ///< [thing][state][layer], without the movers
     std::vector<TriMesh> m_moving; ///< [thing][layer]: the movers of a thing to push, where they stand now
     std::vector<Vec3> m_offset;    ///< a thing to push: where it stands from where it started

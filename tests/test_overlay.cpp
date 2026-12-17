@@ -14,8 +14,8 @@
 //      6, a character that is not baked is the box; with the face chosen, the height, the widths and the cells follow
 //      it, and text covers exactly the lit pixels at whole screen pixels per font pixel
 //   3. the prompts: nothing unless the body walks; a shut thing in reach in the past wins and says its verb (a mark is
-//      read in the present too), then a big thing to carry, then the map; nothing for a thing in the present; every
-//      prompt text can be drawn by the font
+//      read in the present too), then the map; nothing for a thing in the present; every prompt text can be drawn by
+//      the font
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -254,31 +254,6 @@ void TestPrompts()
     CHECK(prompt::Choose(in).kind == prompt::Kind::Open);
     in.active = false;
     CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
-    // a big thing (scene/Carry.h): CARRY in the past, standing, after a shut thing in reach
-    in = prompt::Input{};
-    in.active = true;
-    in.carryInReach = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Count); // not standing
-    in.grounded = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Carry && Near(prompt::Choose(in).alpha, 1.0f));
-    in.layer = 1; // nothing is carried in the present
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
-    in.layer = 0;
-    in.thing = prompt::Kind::Open;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Open);
-    // with a big thing in the hands: PLACE at a free slot, a mark can still be read, nothing else is offered
-    in = prompt::Input{};
-    in.active = true;
-    in.grounded = true;
-    in.carrying = true;
-    in.offerMap = true;
-    in.thing = prompt::Kind::Open;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Count);
-    in.placeInReach = true;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Place);
-    in.placeInReach = false;
-    in.thing = prompt::Kind::Read;
-    CHECK(prompt::Choose(in).kind == prompt::Kind::Read);
     for (int k = 0; k < prompt::kKindCount; ++k) // every text can be drawn
     {
         const prompt::Text text = prompt::TextOf(static_cast<prompt::Kind>(k));

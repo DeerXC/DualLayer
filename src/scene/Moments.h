@@ -1,9 +1,8 @@
 // Moments.h - the solid of the town in both moments: one mesh of the island that both share, and the extra solids of
 //            each moment.
 // PushOut:   a ball is pushed out of the island and the extra solids of its moment.
-// Extra:     the things that change (scene/Things.h) and the big things (scene/Carry.h) add small solids to a moment
-//            (SetExtra, each to its own group): the boxes of their state now. They are solid as the town's own
-//            triangles are.
+// Extra:     the things that change (scene/Things.h) add small solids to a moment (SetExtra): the boxes of their state
+//            now. They are solid as the town's own triangles are.
 // Grips:     the marked ledges of the town (version 14, docs/DESIGN.md 3.7): a line along the top of a ledge, in one
 //            moment or both. GripAt says whether a point lies on one.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_player.cpp).
@@ -39,18 +38,13 @@ class Moments
     }
 
     /// The solids of the things in `layer` as they are now (scene/Things.h ApplyTo). They must outlive this.
-    /// The extra solids of `layer` from one source: group 0 the things that change (scene/Things.h), group 1 the big
-    /// things (scene/Carry.h). A source sets only its own group, so neither takes away the other's.
-    void SetExtra(int layer, const std::vector<const TriMesh*>& meshes, int group = 0)
+    void SetExtra(int layer, const std::vector<const TriMesh*>& meshes)
     {
-        if ((layer != 0 && layer != 1) || (group != 0 && group != 1))
+        if (layer != 0 && layer != 1)
         {
             return;
         }
-        const std::size_t l = static_cast<std::size_t>(layer);
-        m_group[static_cast<std::size_t>(group)][l] = meshes;
-        m_extra[l] = m_group[0][l];
-        m_extra[l].insert(m_extra[l].end(), m_group[1][l].begin(), m_group[1][l].end());
+        m_extra[static_cast<std::size_t>(layer)] = meshes;
     }
     /// The grips of the town (TownData::grips). They must outlive this.
     void SetGrips(const std::vector<Grip>* grips)
@@ -214,8 +208,7 @@ class Moments
 
   private:
     const TriMesh* m_island = nullptr;
-    std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: every group together
-    std::array<std::array<std::vector<const TriMesh*>, 2>, 2> m_group; ///< [group][layer]
+    std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: the solids of the things
     const std::vector<Grip>* m_grips = nullptr;
 };
 } // namespace dl::town

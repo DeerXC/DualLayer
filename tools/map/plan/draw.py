@@ -79,7 +79,7 @@ def plan_picture(plan, path):
 
 
 CUTS = [(-5.0, 'x = -5: the mole, the middle of the quay, the corner house and its roof, the lane, the west steps, the hall lane'),
-        (0.0, 'x = 0: the mole, the quay, the harbour office (the crate at its foot), the lane, the hall lane'),
+        (0.0, 'x = 0: the mole, the quay, the harbour office, the lane, the hall lane'),
         (15.0, 'x = 15: the mole, the quay, the sea stair, the square, the hall and its loggia over the square, the hall lane'),
         (25.5, 'x = 25.5: the mole, the quay, the shed roofs and the net loft, the lane, the square, the hall lane'),
         (41.0, 'x = 41: the mole, the slip, the quay, the east stair, the lane, the orchard terraces')]

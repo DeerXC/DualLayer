@@ -9,7 +9,7 @@ One row is one thing in one place, in the moments it is in. Its kind says how th
     mark      a mark of the child (8.5) or of a person, read, and a line of the notebook of Q4
     landmark  a thing the picture of a question needs, which the game already has (the gate, the crane)
     way       a way that only one moment has (it is geometry; this row names it for the plan)
-    act       a thing that is done in A (the game already has them: Q1, T2)
+    act       a thing that is done in A (the game already has them: Q1)
 `prop` names the builder of island/parts/scenes.py; `look` what a mark is drawn as (island/parts/looks.py: on a wall or on its floor); `read` is the line of a mark, in English: it is the key of its Japanese in data/text_ja.tsv (tests/test_text.cpp).
 Positions are in the plan of the island (x east, y north, z up): `q(x, d)` is the point of the quay `d` metres behind its edge over the water.
 A row gives no height: a find stands on what holds it (`settle`, DESIGN 7.10). With no `on` that is the floor of the plan under its place: the floor of the house it is in, else
@@ -19,21 +19,13 @@ upper hall, the crypt, the belfry); `over` lifts it from that floor (a box on a 
 import math
 from dataclasses import dataclass, field
 
-from .lots import quay_frame
 from . import spec
 from .terrain import quay_face
 
 
-def olive_xy(key):
-    """(x, y) of a point of the olive favour: (u, v) of spec.OLIVE in the frame of the roof house by the sea stair."""
-    t, n, o = quay_frame(spec.OLIVE['x'])
-    p = o + t * spec.OLIVE[key][0] + n * spec.OLIVE[key][1]
-    return float(p[0]), float(p[1])
-
-
 def hut_xy(key):
-    """(x, y) of a point (u, v) of spec.HUT_BOX in the frame of the lock keeper's hut (u east from its middle, v north from its south wall)."""
-    u, v = spec.HUT_BOX[key]
+    """(x, y) of a point (u, v) of spec.HUT_ROOM in the frame of the lock keeper's hut (u east from its middle, v north from its south wall)."""
+    u, v = spec.HUT_ROOM[key]
     return spec.HUT['c'][0] + u, spec.HUT['c'][1] - spec.HUT['d'] / 2 + v
 
 
@@ -66,7 +58,6 @@ def F(id_, kind, x, y, moments='AB', desc='', question='', prop='', read='', aft
 
 
 def harbour():
-    ox, oy = olive_xy('woman')
     f = []
     a = f.append
     # ---- the pier and the mole: the end of the pier is the first lesson of the lantern (T3), the mole the first place that is seen and not reached
@@ -93,18 +84,10 @@ def harbour():
     a(F('hut supper', 'story', -27.0, -23.0, 'A', "the lock keeper's supper on the table, Mira's chair pulled out", prop='table_supper', plates=2))
     a(F('hut shelf', 'story', *hut_xy('drowned'), 'B', "his low shelf of drowned things on the tide line: a boot, a bottle, a child's shoe", prop='shelf'))
     a(F('hut table', 'story', -27.0, -23.0, 'B', "his table, the cloth stained by the sea that stood over it", prop='table_supper', plates=0))
-    a(F('papers box', 'act', *hut_xy('table'), 'A', "his box of papers on his table, under the tide line; carried to the high shelf above it, his diary is in it in B (P3, parts/prepare.py)", over=spec.HUT_BOX['table_h']))
     a(F("alba's log", 'reward', -15.0, -30.95, 'B', "the Alba's log on her deck, once the gate is open (the thing `alba's log`, parts/q1.py)", 'Q4', on='alba_deck', after='gate'))
-    a(F('seed woman', 'person', ox, oy, 'A', 'the woman with an olive seed and a pot of earth, and no sun where she lives (P2)', prop='person', coat='woman', facing=3.0,
-        read='THE WOMAN: A SEED FROM MY MOTHER\'S TREE, AND NO SUN WHERE I LIVE.'))
-    sx, sy = olive_xy('sun')
-    a(F('olive pot', 'act', *olive_xy('shade'), 'A', 'her pot of earth on the step in the shade; carried to the sunny step by her door, it is an old olive in B (P2, parts/prepare.py)', on='olive_step'))
-    a(F('olive words', 'mark', sx, sy, 'B', 'her line, read in the crown of the olive she planted (a mark the size of a coin)', 'Q1', on='olive_crown', after='olive', coin=True, big='olive pot',
-        read='THE OLD WOMAN, UNDER HER TREE: I PRESSED THE SEED IN THAT NIGHT. ALL NIGHT THE ALBA SOUNDED HER HORN OUTSIDE THE SHUT GATE.'))
-    a(F('olive crown view', 'view', sx, sy, 'B', 'the harbour from the crown of her olive', on='olive_crown', after='olive'))
     # ---- the harbour office
     a(F('office stove', 'story', 4.2, -13.0, 'AB', 'the stove of the ground floor (a solid of solids/office.py, drawn by art/harbour/office.py): a kettle on it (A), rusted, the kettle gone (B)'))
-    a(F('order book', 'clue', 0.2, -13.0, 'B', "the harbourmaster's order book, open at that night", 'Q1', on='office_upper', look='book stand', read="ORDER BOOK: AFTER SUNSET THE SEA GATE IS SHUT. NO EXCEPTIONS. BY ORDER.", after='crate'))
+    a(F('order book', 'clue', 0.2, -13.0, 'B', "the harbourmaster's order book, open at that night", 'Q1', on='office_upper', look='book stand', read="ORDER BOOK: AFTER SUNSET THE SEA GATE IS SHUT. NO EXCEPTIONS. BY ORDER."))
     # ---- the corner house: a roof terrace in A, a ruin that is walked in B
     a(F('corner garden', 'story', -4.95, -13.9, 'A', 'a roof garden: basil in pots, a washing line, an old man and his chair', on='roof:corner', prop='planters', wild=False))
     a(F('corner washing', 'story', -4.95, -12.0, 'A', 'washing hung to dry in the evening wind', on='roof:corner', prop='washing_line', length=2.6))
@@ -115,11 +98,9 @@ def harbour():
     # ---- the sheds and the roof by the sea stair: the roofs are the second street
     a(F('crates', 'way', 29.0, -21.3, 'A', "the fair's crates, stacked to the roof of the second shed: the ladder of A", on='crate'))
     a(F('crate marks', 'story', 30.4, -21.4, 'B', 'pale stubs and rope ends where the crates stood: raw timber is gone in B (10.7)', prop='stubs'))
-    a(F('planks', 'act', 30.9, -24.2, 'A', 'two planks on the quay, one pale, one tarred black, and a slot across the roofs of the first two sheds (P1, parts/prepare.py)'))
-    a(F('plank bridge', 'way', 30.0, -18.6, 'B', 'the roof of the second shed fell in; the tarred plank laid in A still spans the gap to the loft', on='roof:shed2', after='plank'))
-    a(F('mira letter', 'clue', 25.9, -14.8, 'B', "a letter under the nets, never opened: the loft was cut off when the second shed fell", 'Q1', on='roof:shed1', after='plank',
+    a(F('mira letter', 'clue', 25.9, -14.8, 'B', "a letter under the nets, never opened: the loft was cut off when the second shed fell", 'Q1', on='roof:shed1',
         look='letter', read='A LETTER UNDER THE NETS, NEVER OPENED. FATHER, I SIGNED ON THE ALBA FOR ONE NIGHT. DONT BE ANGRY. BACK BY MORNING. MIRA.'))
-    a(F('loft nets', 'story', 25.1, -15.0, 'B', 'the nets fallen from their rusted hooks in the loft, shut off since the second shed fell (art/harbour/loft.py)', on='roof:shed1', after='plank'))
+    a(F('loft nets', 'story', 25.1, -15.0, 'B', 'the nets fallen from their rusted hooks in the loft, shut off since the second shed fell (art/harbour/loft.py)', on='roof:shed1'))
     a(F('shed roofs view', 'view', 32.7, -19.0, 'AB', 'the whole harbour from the roofs of the sheds (overlook 2)', on='roof:shed2'))
     a(F('shed rope', 'story', 34.5, -17.0, 'AB', 'a coil of tarred rope (it lasts) beside a pale stub (rotted)', on='ground', prop='rope_coil'))
     a(F('east shed', 'way', 36.2, -20.5, 'B', 'the east shed fell in: its rubble is a ramp from the quay to the roofs', over=2.0))

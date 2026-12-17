@@ -10,20 +10,18 @@
 //      nothing changes; the nearest handle in reach wins; in B only a mark is reachable; the text of a give has two parts; a mark that has been read is known as read, and the
 //      page of the last one too; a thing that comes after another (`after`) is not in reach, not drawn and not solid
 //      before that one is open; a paper and a mark are drawn and never solid
-//   2. the data: the game starts in A; the eight things of the harbour with their verbs, items, pages of the notebook
+//   2. the data: the game starts in A; the things of the harbour with their verbs, items, pages of the notebook
 //      and what comes after what (the Alba's log after the sea gate); a file of the version before this one is refused
 //   3. the quay: a flood of every place the body can walk to (steps up to 1.2 m, any drop that lands) shows that the
 //      start reaches the sea gate in A
-//   4. T2, the causal rule: the crate pushed in A is a stone of 1.2 m in B that stands where it was pushed to; before it
-//      the stone is at the head of the slip
+//   4. the things to push of the town (the mason's block, the crate of apples) reach their goals by hand
 //   5. Q1 with the real body: in A it walks to the gate, is refused without the list, takes the crew list from the desk, gives
 //      it, the gate opens in A and in B (the Alba at her berth and her deck in B, the mast outside gone), the deck is walked on
-//      and the log read (it is not there before); T2 with the real body: the push in A, the rail of A over the edge of the landing, and in B without the push
-//      nothing gets the body up to the upper door
-//   6. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.14): the crate becomes a stone of its height, the gate
-//      iron that stays as A left it, the crew list kept under the roof of the office
-//   7. the looks (tools/map/island/parts/looks.py): a part turns with its box; the crate, the crew list and the carving
-//      are drawn as their parts in A, and the look of the crate, which is solid, lies inside its box
+//      and the log read (it is not there before)
+//   6. the ledger and the town (scene/Ledger.h, docs/DESIGN.md 3.14): the gate iron that stays as A left it, the crew
+//      list kept under the roof of the office
+//   7. the looks (tools/map/island/parts/looks.py): a part turns with its box; the crew list and the carving are drawn
+//      as their parts in A, and the look of the crate of apples, which is solid, lies inside its box
 //   8. traces: none until a change, coming up over kTraceRise, marked toward the warm colour of a trace, gone with an
 //      undo
 // Returns 1 when a check fails.
@@ -410,7 +408,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startLayer == 0); // the past
-    CHECK(t.things.size() == 38); // the eight of the first question, the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the third question and the fourth
+    CHECK(t.things.size() == 34); // the first question, the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the third question and the fourth
     struct Want
     {
         const char* name;
@@ -418,10 +416,8 @@ void TestData()
         const char* item;
         const char* after;
     };
-    const Want want[] = {{"crate", town::Verb::Push, "", ""},
-                         {"crew list", town::Verb::Take, "crew list", ""},
+    const Want want[] = {{"crew list", town::Verb::Take, "crew list", ""},
                          {"sea gate", town::Verb::Give, "crew list", ""},
-                         {"lock keeper's diary", town::Verb::Read, "Q1", "papers box"}, // there while his box stands in B (P3)
                          {"office copy", town::Verb::Read, "Q1", ""},
                          {"carving", town::Verb::Read, "Q1", ""},
                          {"mira letter", town::Verb::Read, "Q1", ""},
@@ -436,7 +432,6 @@ void TestData()
                          {"mason", town::Verb::Read, "Q2", ""},
                          {"lintel block", town::Verb::Push, "", ""},
                          {"apple crate", town::Verb::Push, "", ""},
-                         {"olive words", town::Verb::Read, "Q1", "olive pot"}, // there while her olive stands (P2)
                          {"bell rope", town::Verb::Take, "bell rope", ""},
                          {"bell wheel", town::Verb::Give, "bell rope", ""},
                          {"steps note", town::Verb::Read, "Q3", ""},
@@ -517,49 +512,10 @@ void TestQuay()
     CHECK(w.Reaches(start, OnFloor(w, {-3.0f, 1.0f, QuayMid(-3.0f)}), 0, x0, x1, z0, z1));
 }
 
-bool ShoveToGoal(World& w, std::size_t i, float* seconds = nullptr);
-
-void TestCrate()
-{
-    const town::TownData& t = Town();
-    World w(t);
-    const int c = w.Find("crate");
-    CHECK(c >= 0);
-    const town::ThingDef& d = t.things[static_cast<std::size_t>(c)];
-    const town::ThingBox* a0 = nullptr;
-    const town::ThingBox* a1 = nullptr;
-    const town::ThingBox* b0 = nullptr;
-    const town::ThingBox* b1 = nullptr;
-    for (const town::ThingBox& b : d.boxes)
-    {
-        a0 = b.state == 0 && (b.worlds & 1u) != 0u ? &b : a0;
-        a1 = b.state == 1 && (b.worlds & 1u) != 0u ? &b : a1;
-        b0 = b.state == 0 && (b.worlds & 2u) != 0u ? &b : b0;
-        b1 = b.state == 1 && (b.worlds & 2u) != 0u ? &b : b1;
-    }
-    CHECK(a0 != nullptr && a1 != nullptr && b0 != nullptr && b1 != nullptr);
-    if (a0 == nullptr || a1 == nullptr || b0 == nullptr || b1 == nullptr)
-    {
-        return;
-    }
-    // the stone of B is 1.2 m high at the head of the cradle and, once the crate is pushed, where the crate was pushed to (in A and in B alike)
-    CHECK(std::fabs(b1->half.y * 2.0f - 1.2f) < 0.01f && std::fabs(b0->half.y * 2.0f - 1.2f) < 0.01f);
-    CHECK(b1->centre.x < b0->centre.x - 1.0f && std::fabs(a1->centre.x - b1->centre.x) < 0.01f && std::fabs(a0->centre.x - b0->centre.x) < 0.01f);
-    const auto solid = [&](const town::ThingBox& b, int layer) // a ball just over the top of the box
-    {
-        Vec3 c2{b.centre.x, b.centre.y + b.half.y + 0.1f, b.centre.z};
-        return w.moments.PushOut(c2, 0.2f, layer) > 0.05f;
-    };
-    CHECK(solid(*b0, 1) && !solid(*b1, 1)); // B before the push: the stone at the head, not at the foot of the door
-    CHECK(w.UseAt("crate") == TR::Grip);    // E grips it; it is pushed by hand along the quay to the stop
-    CHECK(ShoveToGoal(w, static_cast<std::size_t>(c)));
-    CHECK(!solid(*b0, 1) && solid(*b1, 1) && !solid(*a0, 0) && solid(*a1, 0)); // after: the crate and the stone have moved
-}
-
 /// Pushes thing `i` by hand to its goal: on the axis of its first box with the most still to go the body grips the face behind it (set down
 /// there, as the player walks round) and pushes, a frame at a time, until that axis is done or it settles onto its goal; then the other axis.
 /// True when it is open at the end; `seconds` is how long the pushing took.
-bool ShoveToGoal(World& w, std::size_t i, float* seconds)
+bool ShoveToGoal(World& w, std::size_t i, float* seconds = nullptr)
 {
     const town::Body body = town::BodyOf(Player());
     town::Shove shove;
@@ -750,11 +706,11 @@ void TestShoveRules()
     CHECK(std::fabs(things.Offset(0).x) < 0.13f && std::fabs(f.x - at.x) < 0.13f); // the body's balls may be nudged kNudge into the wall, no more
 }
 
-/// The things to push of the town reach their goals by hand: the crate of T2 along the quay, the mason's block and the crate of apples
-/// from the square up the stall stair under the lintel (Q2), each in its own world.
+/// The things to push of the town reach their goals by hand: the mason's block and the crate of apples from the square up the stall
+/// stair under the lintel (Q2), each in its own world.
 void TestPushedHome()
 {
-    for (const char* name : {"crate", "lintel block", "apple crate"})
+    for (const char* name : {"lintel block", "apple crate"})
     {
         World w(Town());
         const int i = w.Find(name);
@@ -836,22 +792,6 @@ struct Run
         }
         return false;
     }
-    /// Walks into the wall beyond (x, z) for `seconds` (a clamber happens by itself; `jump`: the jump is pressed in the first frame, which a grip
-    /// needs); returns the height of the solid feet at the end.
-    float PushOn(float x, float z, float seconds, bool jump = false)
-    {
-        for (int i = 0; i < static_cast<int>(seconds / kDt); ++i)
-        {
-            const float dx = x - body.Feet().x;
-            const float dz = z - body.Feet().z;
-            const float d = std::max(0.01f, std::sqrt(dx * dx + dz * dz));
-            Player::Input in;
-            in.moveForward = 1.0f;
-            in.jumpPressed = jump && i == 0;
-            body.Update(in, {dx / d, 0.0f, dz / d}, layer, kDt);
-        }
-        return body.SolidFeet().y;
-    }
     TR Use()
     {
         const Vec3 balls[3] = {body.Ball(0), body.Ball(1), body.Ball(2)};
@@ -883,11 +823,10 @@ const town::ThingBox* BoxOf(const town::ThingDef& d, int state, int layer)
     return nullptr;
 }
 
-/// The harbour office (tools/map/island/spec.py OFFICE): its south wall is on the back edge of the quay at z -19.6; the door of the ground floor is at x -2.4 to -1.0 and the
-/// upper door at x 4.4 to 5.6, on a landing 1.3 m deep whose top (the sill, the floor of the upper room) is 4.0 m over the quay; the desk stands inside, near x 0.4.
+/// The harbour office (tools/map/island/spec.py OFFICE): its south wall is on the back edge of the quay at z -19.6; the door of the ground floor is at x -2.4 to -1.0;
+/// the desk stands inside, near x 0.4.
 constexpr float kOfficeZ = -19.6f;
 constexpr float kDoorX = -1.7f;
-constexpr float kUpperX = 5.0f;
 
 /// The body walks along the quay to x (from the pier or from where it stands on the quay).
 bool AlongQuay(Run& r, float x)
@@ -961,58 +900,11 @@ void TestQ1()
     CHECK(r.world.things.IsRead(log) && r.world.things.LastRead() == "Q4");
 }
 
-void TestT2()
-{
-    const town::TownData& t = Town();
-    const town::ThingDef& crate = t.things[0].name == "crate" ? t.things[0] : t.things[static_cast<std::size_t>(Run(t).world.Find("crate"))];
-    const town::ThingBox* head = BoxOf(crate, 0, 1);
-    const town::ThingBox* stop = BoxOf(crate, 1, 1);
-    CHECK(head != nullptr && stop != nullptr);
-    if (head == nullptr || stop == nullptr)
-    {
-        return;
-    }
-    const float hx = head->centre.x;
-    const float sx = stop->centre.x;
-    {
-        Run r(t);
-        r.layer = 0;
-        r.PlaceAt(t.spawn);
-        // in A: along the quay to the crate at the head of the cradle, in front of the office, and push it along the rails
-        CHECK(AlongQuay(r, hx) && r.WalkTo(hx, head->centre.z - 1.0f, 0.3f));
-        CHECK(r.Use() == TR::Grip && ShoveToGoal(r.world, static_cast<std::size_t>(r.world.Find("crate"))));
-        // in A the crate stands in front of the landing, but the rail of A stands over its edge (and the grip is B's): a jump from the crate gets nowhere
-        CHECK(r.WalkTo(sx, head->centre.z - 3.0f, 0.3f));
-        CHECK(std::fabs(r.PushOn(sx, head->centre.z, 0.95f) - 2.2f) < 0.1f);
-        CHECK(r.PushOn(sx, kOfficeZ + 2.0f, 2.0f, true) < 2.4f);
-    }
-    {
-        // without the push, in B: the stone is at the head of the cradle, and from it, or from the quay, nothing gets the body up to the door
-        Run r(t);
-        r.layer = 1;
-        r.PlaceAt(t.spawn);
-        CHECK(AlongQuay(r, hx) && r.WalkTo(hx, kOfficeZ - 3.0f, 0.3f));
-        r.PushOn(hx, kOfficeZ + 1.0f, 1.6f);
-        const float high = r.PushOn(sx, kOfficeZ + 0.5f, 2.5f);
-        CHECK(high < 2.6f); // on the stone at most
-        Run quay(t);
-        quay.layer = 1;
-        quay.PlaceAt(t.spawn);
-        CHECK(AlongQuay(quay, kUpperX) && quay.WalkTo(kUpperX, kOfficeZ - 2.0f, 0.4f));
-        CHECK(quay.PushOn(kUpperX, kOfficeZ + 1.0f, 2.5f, true) < 1.5f); // the edge of the landing is 4.0 m over the quay: past the reach of a grip
-    }
-}
-
 void TestLedgerAgrees()
 {
     namespace lg = dl::ledger;
     const town::TownData& t = Town();
     World w(t);
-    // the crate of A: its box rots and its stone stays, as high as the crate was (the stone is the box of B)
-    const town::ThingDef& crate = t.things[static_cast<std::size_t>(w.Find("crate"))];
-    const lg::Outcome heap = lg::Age(lg::DefaultTable(), lg::Subject{lg::Stuff::BallastCrate, 1.2f}, 0);
-    const town::ThingBox* stone = BoxOf(crate, 1, 1);
-    CHECK(heap.becomes == lg::Becomes::Heap && stone != nullptr && std::fabs(stone->half.y * 2.0f - heap.height) < 0.01f);
     // an iron gate shut in A is shut in B, one opened in A is open in B (rust)
     const town::ThingDef& gate = t.things[static_cast<std::size_t>(w.Find("sea gate"))];
     CHECK(lg::Age(lg::DefaultTable(), lg::Subject{lg::Stuff::IronShut, 0.0f}, 0).becomes == lg::Becomes::StuckShut && BoxOf(gate, 0, 1) != nullptr);
@@ -1067,7 +959,7 @@ void TestLooks()
     CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.layerMask == dl::scene::kLayerB);
     // the looks of the first question, in A
     const town::TownData& t = Town();
-    for (const char* name : {"crate", "crew list", "carving"})
+    for (const char* name : {"crew list", "carving"})
     {
         bool looked = false;
         for (const town::ThingDef& d : t.things)
@@ -1079,7 +971,7 @@ void TestLooks()
         }
         CHECK(looked);
     }
-    // the marks drawn on a wall and the big things carried: each has its look (island/parts/looks.py MOUNTS, BIG_LOOKS)
+    // the marks drawn on a wall: each has its look (island/parts/looks.py MOUNTS)
     for (const char* name : {"chalk 1", "chalk map", "crypt names", "hall arch", "lintel block", "bell wheel"})
     {
         bool looked = false;
@@ -1092,17 +984,12 @@ void TestLooks()
         }
         CHECK(looked);
     }
-    CHECK(!t.bigs.empty());
-    for (const town::BigDef& big : t.bigs)
-    {
-        CHECK(big.parts.size() >= 2);
-    }
-    // the crate is solid and pushed: what is seen of it is what stops the body (a part tilted round x reaches out by its
-    // turned height and depth)
+    // the crate of apples is solid and pushed: what is seen of it is what stops the body (a part tilted round x reaches
+    // out by its turned height and depth)
     int outside = 0;
     for (const town::ThingDef& d : t.things)
     {
-        if (d.name != "crate")
+        if (d.name != "apple crate")
         {
             continue;
         }
@@ -1156,11 +1043,9 @@ int main(int argc, char** argv)
     TestRules();
     TestData();
     TestQuay();
-    TestCrate();
     TestShoveRules();
     TestPushedHome();
     TestQ1();
-    TestT2();
     TestLedgerAgrees();
     TestLooks();
     TestTraces();

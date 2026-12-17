@@ -32,14 +32,12 @@ constexpr float kMapOfferSeconds =
 
 void TownSession::BuildDrawTable(const Frame& frame)
 {
-    // what is drawn one by one: the town is in the static batch; here the sea, the things, the big things, the ring of
-    // a return and the halos
+    // what is drawn one by one: the town is in the static batch; here the sea, the things, the ring of a return and the
+    // halos
     scene::SceneObject* table = m_drawTable.data();
     int drawn = town::AddSea(m_camera.Position(), table, 0, kDrawCapacity, m_town.sea);
     const Vec3 cameraAt = m_camera.Position();
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt); // looks near, boxes far
-    drawn = m_carry.AddDraw(table, drawn, kDrawCapacity, m_player.Feet(),
-                            Vec3{std::sin(m_avatarYaw), 0.0f, std::cos(m_avatarYaw)}); // the way the figure faces
     drawn = town::AddRespawnRing(m_respawn.at, m_respawn.since, table, drawn, kDrawCapacity);
     // how high the camera is over the ground below it: the rain is thinned from the air (docs/DESIGN.md 6.11)
     {
@@ -148,7 +146,7 @@ void TownSession::Render(const Frame& frame)
             const bool active = frame.walking && m_sinking < 0.0f && !m_mapOpen && !m_bookOpen;
             const bool offerMap = !m_mapOpened && m_walkSeconds >= kMapOfferSeconds;
             const prompt::Shown prompt = ChoosePrompt(m_town, m_things, m_player, m_gpu.models.CollisionLayer(), active,
-                                                      offerMap, m_carry, m_shove.Holding());
+                                                      offerMap, m_shove.Holding());
             const float under = m_sinking >= 0.0f ? 1.0f : 0.0f;
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), prompt, status, under,
                      !frame.orbit && !m_mapOpen && !m_bookOpen);
