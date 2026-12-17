@@ -278,7 +278,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         // the sea is a mirror of the whole sky (SkyContent: the clouds, the banks, the stars); the ray is kept just over the horizon, as a
         // wave can turn it under it
         const float3 mirrored = normalize(float3(r.x, max(r.y, 0.004), r.z));
-        float3 skyColour = sea ? SkyContent(mirrored, viewPixel)
+        float3 skyColour = sea ? SkyContent(mirrored, viewPixel, SKY_CLOUD_STEPS_SEA)
                                : RainOvercast(StyleWaterSky(fogColor, skyUp, r.y, waterStyle), styleMore.w);
         // the town in the water, where the ray meets it on the screen (a lying surface only: a fall does not mirror)
         const float4 town = n.y > 0.5 ? MarchReflection(p, r) : float4(0.0, 0.0, 0.0, 0.0);

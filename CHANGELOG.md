@@ -213,6 +213,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The clear night's stars drawn at the size the test counts (the pixel of the sky shader one step across, `ddx`), most of them small; the Milky Way taken out, its band was the glow streak in the corner of the view (2026-12-17, DESIGN 6.11, `shaders/sky.hlsli` `SkyStars`, `shaders/models.hlsl` `PSSky`).
 - The clear night's sky a saturated ultramarine: the chroma limit of DESIGN 6.11 raised from 0.09 to 0.12, the zenith at 0.11 and hue 257 (2026-12-17, DESIGN 6.11, `config/default.ini` [light.clear], `tests/test_style.cpp` TestLightingSets).
 - Lit windows: the glass of the art cut into one mesh a window, a quarter of them lit amber on the clear night by a golden-ratio sequence over the town file's order, the church's glass and the harbour office's upper window glowing at the storm night, the glass mirroring the sky by day (2026-12-17, DESIGN 6.11, `scene/SceneData.h` `WindowDraw`, `shaders/models.hlsl`, `tools/map/town/art.py` `window_meshes`).
+- Clouds as a ray march through a layer of 3D noise, lit toward the sun (Beer-Lambert, Henyey-Greenstein) and cut into lit, shade and rim steps; the 2D cloud noise and its rim band taken out, the storm night's deck kept (2026-12-18, DESIGN 6.3, `shaders/sky.hlsli` `SkyCloudMarch`, `[light.*] sky_cloud_cover`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -233,9 +233,10 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.styleMore.z = wet.wet;
     frame.styleMore.w = wet.overcast;
     frame.fogDensity *= wet.fogScale;
-    // the sky of the look (6.3): the stars and the painted clouds of the set
+    // the sky of the look (6.3): the stars and the clouds of the set
     frame.stars = light.stars;
     frame.skyClouds = light.skyClouds;
+    frame.skyCover = light.skyCloudCover;
     // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
     // a bare glitter of the light where it really is, without the streaks and without the lowered moon
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);

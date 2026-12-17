@@ -191,7 +191,7 @@ float4 PSSky(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
     const float3 ray = normalize(skyForward.xyz + ndc.x * skyRight.xyz + ndc.y * skyUpRay.xyz);
     // the size of one pixel on the sphere of rays: the step of the ray to the next pixel across (fwidth would add the steps across and
     // down, about one and a half pixels, and draw every star that much larger than tests/test_style.cpp counts it)
-    float3 sky = SkyContent(ray, length(ddx(ray)));
+    float3 sky = SkyContent(ray, length(ddx(ray)), SKY_CLOUD_STEPS);
     // the shafts of light seen against the open sky (through the gaps of the town), to the reach of the march
     sky += LightShafts(ray, SHAFT_REACH, position.xy);
     return float4(max(sky, 0.0), gradeMoment.x);

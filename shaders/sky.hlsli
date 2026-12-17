@@ -1,117 +1,47 @@
-// sky.hlsli - the content of the sky of the look (docs/DESIGN.md 6.3, 6.11): painted clouds in both moments, and the stars and a falling star
-//             of the clear night of B. Everything comes from the direction of the ray of sight; there is no texture.
-// Clouds:     the ray is followed to a plane SKY_CLOUD_HEIGHT over the island and a sum of value noise (four octaves) is read there; where it
-//             is over a threshold there is cloud. They pile toward the horizon and leave the sky overhead open. The side that faces the light
-//             is found by reading the noise a second time a little toward the light: where the cloud thins toward the light, that side is lit.
-//             The light falls in two hard steps, as on the stone (6.10), with a bright rim at the edge of a cloud near the sun or the moon.
+// sky.hlsli - the content of the sky of the look (docs/DESIGN.md 6.3, 6.11): the clouds of every moment, the banks over the horizon, the
+//             stars and a falling star of the clear night, the rings round a low sun and the overcast of the storm night. Everything comes
+//             from the direction of the ray of sight; there is no texture.
+// Clouds:     one layer of cumulus between SKY_CLOUD_FLOOR and SKY_CLOUD_TOP over the sea, a field of 3D value noise (SkyCloudShape) that
+//             drifts with the wind. Four stages, one function each: the ray of sight is marched through the layer to the first point inside
+//             a cloud (SkyCloudMarch); the light there is what is left of the sun after the cloud between the point and the sun
+//             (Beer-Lambert, SkyCloudSunlight); the rim is the sun's light that the thin cloud behind an edge scatters forward to the eye
+//             (Henyey-Greenstein, SkyCloudPhase); and the result is cut into the toon steps of the look, lit, shade and the rim
+//             (SkyCloudSteps). The rim and the shade follow the sun by themselves: a point turned to the sun has little cloud toward it, an
+//             edge round the sun has little cloud behind it.
 // Banks:      the low clouds over the horizon, as backgrounds of the references paint them: soft flat banks with a billowing top, not
 //             balls. Their shape is a sum of 3D value noise read on the direction of the ray round the horizon (so that it has no seam), squashed
 //             upright (wider than tall), cut by a top that wanders round the ring; it is denser lower and fades out at the top, so the edge
-//             billows by itself. The light is found as on the high clouds, by reading the density again a little toward the light (and up): a
+//             billows by itself. The light is found by reading the density again a little toward the light (and up): a
 //             soft gradient from a lit top to a shaded foot, and a bright rim where a thin edge faces the sun or the moon (none on the far side
 //             of the sky: a rim of the sun's colour is the edge of a cloud on the sun's side, docs/DESIGN.md 6.3). Two banks: a far one,
 //             low, fine and pale in the haze, and a near one, larger and stronger.
 // Stars:      a grid of cells on the ray; a cell holds a star or not by a hash, at a place, a size and a tint of its own hash; it twinkles.
 // Falling:    the time is cut into periods; a period holds a falling star or not by a hash, with its own start and way across the sky.
 // Pure:       every function takes what it needs (the time, the size of a pixel on the sphere of rays): tests/test_style.cpp runs them as C++
-//             through tests/hlsl_shim.h. The registers are read in shaders/atmosphere.hlsli (AtmosphereColour).
-// Needs:      shaders/lighting.hlsli first (CloudNoise).
+//             through tests/hlsl_shim.h. The registers are read in shaders/atmosphere.hlsli (AtmosphereColour, SkyContent).
+// Needs:      shaders/lighting.hlsli first (CloudNoise, the 2D value noise of the overcast deck).
 #ifndef DL_SKY_HLSLI
 #define DL_SKY_HLSLI
 
-// UNITS: metres: the height of the plane of the far clouds over the island
-#define SKY_CLOUD_HEIGHT 900.0f
+// UNITS: kilometres over the sea: the flat floor of the layer of cumulus and its top (the eye is at most a few tens of metres up: the
+// march starts at the sea)
+#define SKY_CLOUD_FLOOR 1.2f
+#define SKY_CLOUD_TOP 2.4f
+// UNITS: kilometres: the most of a ray's way through the layer that is marched; a ray near the horizon crosses it for tens of kilometres,
+// where the haze hides the clouds anyway
+#define SKY_CLOUD_REACH 14.0f
+// UNITS: 1 / kilometre: the light a cloud of full density takes per kilometre (the extinction coefficient of Beer-Lambert)
+#define SKY_CLOUD_EXTINCTION 8.0f
+// The samples of the march across the layer (SkyCloudMarch): the sky, and the sea, which mirrors the sky smaller and broken by waves
+#define SKY_CLOUD_STEPS 12
+#define SKY_CLOUD_STEPS_SEA 6
+// UNITS: kilometres: the length of one sample of the walk toward the sun and of the walk behind an edge
+#define SKY_CLOUD_LIGHT_STEP 0.15f
 
 // A number in 0 .. 1 of a point of space, the same for the same point.
 float SkyHash3(float3 p)
 {
     return frac(sin(p.x * 12.9898f + p.y * 78.233f + p.z * 37.719f) * 43758.5453f);
-}
-
-// The noise of the clouds at (x, z) of their plane: four octaves of value noise, each twice as fine and half as strong; 0 .. 1. Each octave is
-// turned by about 37 degrees from the one before: the cells of value noise are squares on one grid, and octaves on the same grid add up to
-// blocks that can be seen; turned, their edges never line up.
-float SkyCloudField(float x, float z)
-{
-    float n = 0.0f;
-    float amplitude = 0.5f;
-    float u = x;
-    float w = z;
-    for (int i = 0; i < 4; ++i)
-    {
-        n += amplitude * CloudNoise(u + 17.0f * i, w + 31.0f * i);
-        const float nu = (0.8f * u - 0.6f * w) * 2.03f;
-        const float nw = (0.6f * u + 0.8f * w) * 2.03f;
-        u = nu;
-        w = nw;
-        amplitude *= 0.5f;
-    }
-    return n / 0.9375f;
-}
-
-// Where the ray meets the plane of the clouds, in the noise's units (a cloud is a few hundred metres), drifting with the time. A ray that is
-// nearly level is held at an altitude of 0.02, so that the clouds at the horizon are long and flat and do not run to infinity.
-float3 SkyCloudPoint(float3 ray, float time)
-{
-    const float k = SKY_CLOUD_HEIGHT / max(ray.y, 0.02f);
-    return float3(ray.x * k * 0.0012f + time * 0.003f, 0.0f, ray.z * k * 0.0012f + time * 0.0011f);
-}
-
-// How much the noise must reach to be a cloud at the altitude `altitude` of the ray (its y): low over the horizon (banks of cloud), high overhead
-// (an open sky).
-float SkyCloudThreshold(float altitude)
-{
-    return lerp(0.47f, 0.62f, smoothstep(0.04f, 0.55f, altitude));
-}
-
-// 0 .. 1: how much cloud the ray meets; none under the horizon. The edge is short and fairly hard, like a painted one (6.3).
-float SkyCloudCover(float3 ray, float time)
-{
-    if (ray.y <= 0.0f)
-    {
-        return 0.0f;
-    }
-    const float3 p = SkyCloudPoint(ray, time);
-    const float t = SkyCloudThreshold(ray.y);
-    return smoothstep(t, t + 0.006f, SkyCloudField(p.x, p.z)) * smoothstep(0.0f, 0.05f, ray.y);
-}
-
-// 0 .. 1: how much of the light falls on the cloud the ray meets, in the two painted steps of the clouds (6.3): 0.25 in the shade, 1 lit. The
-// noise is read again a little toward the light (along the plane): where it is thinner there, the side of the cloud turned to the light is
-// seen.
-float SkyCloudLight(float3 ray, float3 toLight, float time)
-{
-    const float3 p = SkyCloudPoint(ray, time);
-    float lx = toLight.x;
-    float lz = toLight.z;
-    const float flat = sqrt(lx * lx + lz * lz);
-    lx = flat > 1.0e-4f ? lx / flat : 0.0f;
-    lz = flat > 1.0e-4f ? lz / flat : 0.0f;
-    const float here = SkyCloudField(p.x, p.z);
-    const float there = SkyCloudField(p.x + lx * 0.18f, p.z + lz * 0.18f);
-    const float slope = saturate((here - there) * 5.0f + 0.5f); // 1: thinning toward the light
-    return 0.25f + 0.75f * smoothstep(0.495f, 0.505f, slope);
-}
-
-// 0 .. 1: the band just inside the edge of a cloud, where its rim is: the noise a little over the threshold of SkyCloudCover (a band of
-// a few pixels), none deeper in the cloud.
-float SkyCloudRim(float3 ray, float time)
-{
-    const float3 p = SkyCloudPoint(ray, time);
-    const float inside = SkyCloudField(p.x, p.z) - SkyCloudThreshold(ray.y);
-    return smoothstep(0.0f, 0.004f, inside) * (1.0f - smoothstep(0.008f, 0.014f, inside));
-}
-
-// The sky `sky` with the clouds painted over it. `cover` and `lit` are SkyCloudCover and SkyCloudLight of the ray; `light` the colour of the lit
-// side of a cloud; `shade` the colour of the side away from it; `rimLight` the colour of the sun or the moon on the rim of an edge, laid over
-// the body by `rim` 0 .. 1 (the band of SkyCloudRim on the lit side, as near the light as the ray is: a dark cloud of the sunset keeps a coral
-// or gold rim, 6.3); `amount` 0 .. 1 of all of it. Near the horizon the clouds go into the colour of the haze.
-float3 SkyCloudPaint(float3 sky, float3 ray, float cover, float lit, float3 light, float3 shade, float3 rimLight, float3 haze, float rim,
-                     float amount)
-{
-    float3 colour = lerp(lerp(shade, light, lit), rimLight * 1.4f, saturate(rim)); // the rim takes the place of the body
-    colour = lerp(colour, haze, (1.0f - smoothstep(0.02f, 0.30f, ray.y)) * 0.55f);
-    return lerp(sky, colour, cover * amount);
 }
 
 // Value noise in space: the hash of the eight corners of the cell of p, blended smoothly; 0 .. 1.
@@ -133,20 +63,131 @@ float SkyNoise3(float3 p)
     return lerp(lerp(a, b, uy), lerp(c, d, uy), uz);
 }
 
-// Five octaves of SkyNoise3, each twice as fine and half as strong, each turned about the upright axis and moved so that the grids of the
-// octaves never line up (as SkyCloudField does in the plane); 0 .. 1.
-float SkyFbm3(float3 p)
+// `octaves` octaves of SkyNoise3, each twice as fine and half as strong, each turned about the upright axis and moved so that the grids of
+// the octaves never line up (cells of value noise are cubes on one grid, and octaves on the same grid add up to blocks that can be seen);
+// 0 .. 1.
+float SkyFbm3(float3 p, int octaves)
 {
     float n = 0.0f;
     float amplitude = 0.5f;
     float3 q = p;
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < octaves; ++i)
     {
         n += amplitude * SkyNoise3(q);
         q = float3(q.x * 1.6f - q.z * 1.2f, q.y * 2.0f, q.x * 1.2f + q.z * 1.6f) + float3(7.3f, 1.7f, 3.1f);
         amplitude *= 0.5f;
     }
-    return n / 0.96875f;
+    return n / (1.0f - 2.0f * amplitude); // the sum of the amplitudes, 1 - 0.5^octaves
+}
+
+// The shape of the layer of cumulus at the point p (kilometres, the eye at the origin): above 0 inside a cloud, the more the deeper. The
+// noise must pass 1 - `cover` to be cloud in the middle of the layer, and more toward its floor and its top, so a cloud has a flat floor
+// and a rounded top; `cover` 0 .. 1 is the share of the layer that is cloud (0 none). The field drifts with the wind (`time`, seconds).
+float SkyCloudShape(float3 p, float cover, float time)
+{
+    const float h = saturate((p.y - SKY_CLOUD_FLOOR) / (SKY_CLOUD_TOP - SKY_CLOUD_FLOOR)); // 0 at the floor, 1 at the top
+    const float profile = smoothstep(0.0f, 0.08f, h) * (1.0f - smoothstep(0.35f, 1.0f, h));
+    const float3 q = p * 0.6f + float3(time * 0.004f, 0.0f, time * 0.0015f); // features of about 1.5 km, a wind of a few metres a second
+    return SkyFbm3(q, 3) - (1.0f - cover * profile); // three octaves: a finer one is lost in the toon steps
+}
+
+// The density of the cloud at p: 0 outside, 1 from just inside the edge on (a cumulus is dense to its skin).
+float SkyCloudDensity(float3 p, float cover, float time)
+{
+    return saturate(SkyCloudShape(p, cover, time) * 20.0f);
+}
+
+// Beer-Lambert: the part of the sun's light that reaches the point p through the cloud toward the light, exp(-extinction * the density
+// summed along the way). Four samples toward the light, 0.6 km in all: a point on the side of a cloud turned to the sun keeps most of it,
+// a point under a thick cloud little.
+float SkyCloudSunlight(float3 p, float3 toLight, float cover, float time)
+{
+    float depth = 0.0f;
+    for (int j = 1; j <= 4; ++j)
+    {
+        depth += SkyCloudDensity(p + toLight * (SKY_CLOUD_LIGHT_STEP * (float)j), cover, time);
+    }
+    return exp(-SKY_CLOUD_EXTINCTION * depth * SKY_CLOUD_LIGHT_STEP);
+}
+
+// Henyey-Greenstein: how much of the light a cloud scatters at the angle whose cosine is `cosine` from its way (1: straight on),
+// (1 - g^2) / (1 + g^2 - 2 g cos)^1.5, scaled so that a cloud that scatters evenly everywhere gives 1 (the 4 pi of the sphere left out).
+// With g 0.6 water droplets throw most of it forward: about 10 looking at the sun, 1 at 60 degrees from it, 0.4 at a right angle.
+float SkyCloudPhase(float cosine)
+{
+    const float g = 0.6f;
+    const float k = 1.0f + g * g - 2.0f * g * cosine;
+    return (1.0f - g * g) / (k * sqrt(k));
+}
+
+// The ray of sight through the layer of cumulus: x 1 where the ray meets a cloud (a hard edge, 6.3), 0 where it does not,
+// y the sunlight at the first point of the cloud (SkyCloudSunlight, 0 .. 1), z the light of its rim: the sun's light that reaches the
+// point, times what the thin cloud behind it lets through (Beer-Lambert along the ray), times the forward scattering toward the eye
+// (SkyCloudPhase). `steps` samples across the layer (fewer for the sea, which mirrors the sky) find the first point inside a cloud, and
+// six halvings between it and the sample before it set it on the cloud's surface (to a sixty-fourth of a step: a coarser point would
+// stipple the line between the lit side and the shade); a ray that meets nothing costs `steps` samples. None
+// under 1.7 degrees over the horizon, where the haze hides the layer.
+float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int steps)
+{
+    if (ray.y < 0.03f || cover <= 0.0f)
+    {
+        return float3(0.0f, 0.0f, 0.0f);
+    }
+    const float near = SKY_CLOUD_FLOOR / ray.y;
+    const float far = min(SKY_CLOUD_TOP / ray.y, near + SKY_CLOUD_REACH);
+    const float stride = (far - near) / (float)steps;
+    float outside = near;  // the last sample outside a cloud
+    float inside = -1.0f;  // the first sample inside one (none yet)
+    for (int i = 0; i <= steps; ++i)
+    {
+        const float t = near + stride * (float)i;
+        const float shape = SkyCloudShape(ray * t, cover, time);
+        if (shape > 0.0f)
+        {
+            inside = t;
+            break;
+        }
+        outside = t;
+    }
+    if (inside < 0.0f)
+    {
+        return float3(0.0f, 0.0f, 0.0f);
+    }
+    for (int k = 0; k < 6; ++k)
+    {
+        const float middle = 0.5f * (outside + inside);
+        if (SkyCloudShape(ray * middle, cover, time) > 0.0f)
+        {
+            inside = middle;
+        }
+        else
+        {
+            outside = middle;
+        }
+    }
+    const float3 p = ray * inside;
+    const float sunlight = SkyCloudSunlight(p, toLight, cover, time);
+    float behind = 0.0f;
+    for (int j = 1; j <= 4; ++j)
+    {
+        behind += SkyCloudDensity(p + ray * (SKY_CLOUD_LIGHT_STEP * (float)j), cover, time);
+    }
+    const float through = exp(-SKY_CLOUD_EXTINCTION * behind * SKY_CLOUD_LIGHT_STEP);
+    const float rim = sunlight * through * SkyCloudPhase(dot(ray, toLight));
+    return float3(1.0f, sunlight, rim);
+}
+
+// The sky `sky` with the cloud of SkyCloudMarch (`cloud`) painted over it in the toon steps of the look (6.3): the sunlight cut at a half
+// into `lit` (the colour of the side toward the light) and `shade`; the rim light cut at 0.6 into `rimLight`, laid on by `rimAmount`
+// 0 .. 1 (round a low sun: a white noon cloud has no warm rim); `amount` 0 .. 1 of all of it. Near the horizon the clouds go into the
+// colour of the haze.
+float3 SkyCloudSteps(float3 sky, float3 ray, float3 cloud, float3 lit, float3 shade, float3 rimLight, float3 haze, float rimAmount,
+                     float amount)
+{
+    float3 colour = lerp(shade, lit, smoothstep(0.47f, 0.53f, cloud.y));
+    colour = lerp(colour, rimLight, smoothstep(0.57f, 0.63f, cloud.z) * rimAmount);
+    colour = lerp(colour, haze, (1.0f - smoothstep(0.03f, 0.30f, ray.y)) * 0.55f);
+    return lerp(sky, colour, cloud.x * amount);
 }
 
 // How deep the ray is in a bank (above 0: in it; it is 0 at the edge): the noise read round the horizon at `scale` (features of about
@@ -156,8 +197,8 @@ float SkyBankDepth(float3 ray, float scale, float tall, float seed)
     const float flat = max(sqrt(ray.x * ray.x + ray.z * ray.z), 1.0e-4f);
     const float3 around = float3(ray.x / flat, 0.0f, ray.z / flat); // the direction round the horizon: no seam anywhere
     const float altitude = ray.y;
-    const float top = tall * (0.4f + 0.6f * SkyFbm3(around * 1.5f + float3(seed, seed * 0.37f, 0.0f)));
-    const float n = SkyFbm3(float3(around.x * scale, altitude * scale * 3.0f, around.z * scale) + float3(seed * 1.3f, 0.0f, seed));
+    const float top = tall * (0.4f + 0.6f * SkyFbm3(around * 1.5f + float3(seed, seed * 0.37f, 0.0f), 5));
+    const float n = SkyFbm3(float3(around.x * scale, altitude * scale * 3.0f, around.z * scale) + float3(seed * 1.3f, 0.0f, seed), 5);
     return n + 0.5f - altitude / top;
 }
 
@@ -291,11 +332,43 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
     return lerp(sky, SkyRingColour(angle), weight);
 }
 
-// The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four steps of value (the cloud field read a
-// little larger than the high clouds and cut into quarters) round the value of the bare sky `bare`. Each step is a constant ratio
+// UNITS: metres: the height of the plane of the overcast deck over the island
+#define SKY_DECK_HEIGHT 900.0f
+
+// The noise of the overcast deck at (x, z) of its plane: four octaves of value noise, each twice as fine and half as strong; 0 .. 1. Each octave is
+// turned by about 37 degrees from the one before: the cells of value noise are squares on one grid, and octaves on the same grid add up to
+// blocks that can be seen; turned, their edges never line up.
+float SkyDeckField(float x, float z)
+{
+    float n = 0.0f;
+    float amplitude = 0.5f;
+    float u = x;
+    float w = z;
+    for (int i = 0; i < 4; ++i)
+    {
+        n += amplitude * CloudNoise(u + 17.0f * i, w + 31.0f * i);
+        const float nu = (0.8f * u - 0.6f * w) * 2.03f;
+        const float nw = (0.6f * u + 0.8f * w) * 2.03f;
+        u = nu;
+        w = nw;
+        amplitude *= 0.5f;
+    }
+    return n / 0.9375f;
+}
+
+// Where the ray meets the plane of the overcast deck, in the noise's units (a step of it is a few hundred metres), drifting with the time. A
+// ray that is nearly level is held at an altitude of 0.02, so that the deck at the horizon is long and flat and does not run to infinity.
+float3 SkyDeckPoint(float3 ray, float time)
+{
+    const float k = SKY_DECK_HEIGHT / max(ray.y, 0.02f);
+    return float3(ray.x * k * 0.0012f + time * 0.003f, 0.0f, ray.z * k * 0.0012f + time * 0.0011f);
+}
+
+// The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four steps of value (the field of SkyDeckField
+// read a little larger than at its plane and cut into quarters) round the value of the bare sky `bare`. Each step is a constant ratio
 // brighter than the one under it: the lightness the eye sees goes about as the cube root of the light, so equal ratios are equal steps
 // to the eye (1.6 is about 0.06 of OKLab L on the night's sky, 0.03 to 0.04 after the rain's overcast and the grade). Laid over
-// the painted sky `sky` (its clouds and banks) by `amount` 0 .. 1; no disc of the moon: near it (`toMoon`) only the upper edge of
+// the sky `sky` (its clouds and banks) by `amount` 0 .. 1; no disc of the moon: near it (`toMoon`) only the upper edge of
 // each step is lighter, a brighter edge of cloud.
 float3 SkyOvercastDeck(float3 sky, float3 bare, float3 ray, float3 toMoon, float time, float amount)
 {
@@ -303,8 +376,8 @@ float3 SkyOvercastDeck(float3 sky, float3 bare, float3 ray, float3 toMoon, float
     {
         return sky;
     }
-    const float3 p = SkyCloudPoint(ray, time);
-    const float field = saturate((SkyCloudField(p.x * 0.6f, p.z * 0.6f) - 0.5f) * 2.2f + 0.5f); // spread over the four steps
+    const float3 p = SkyDeckPoint(ray, time);
+    const float field = saturate((SkyDeckField(p.x * 0.6f, p.z * 0.6f) - 0.5f) * 2.2f + 0.5f); // spread over the four steps
     const float steps = floor(field * 4.0f);                          // 0 .. 3 (4 only at a field of exactly 1)
     const float tone = 0.55f * pow(1.6f, min(steps, 3.0f));           // the four steps, each 1.6 times the one under it
     const float edge = smoothstep(0.80f, 0.97f, field * 4.0f - steps); // the top of each step
