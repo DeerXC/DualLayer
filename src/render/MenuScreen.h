@@ -33,7 +33,7 @@ struct Row
     menu::Item item = menu::Item::NewGame;
     Box text;            ///< the words
     Box bar;             ///< the volume's squares together (w 0: not a volume)
-    int lit = 0;         ///< the squares lit: the volume in steps
+    int lit = 0;         ///< the squares lit: the volume, or the camera distance's place in its range, in steps
     bool enabled = true; ///< false: drawn faint, the cursor passes over it
 };
 
@@ -80,7 +80,7 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
     for (menu::Item item : items)
     {
         wordsWidth = std::max(wordsWidth, OverlayBatch::TextWidth(text::Say(menu::ItemWord(item)), l.scale));
-        bars = bars || menu::IsVolume(item);
+        bars = bars || menu::IsBar(item);
     }
     const float barWidth = static_cast<float>(l.steps - 1) * l.pitch + l.square;
     const float columnWidth = wordsWidth + (bars ? gap + barWidth : 0.0f);
@@ -95,12 +95,13 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
         r.enabled = m.Enabled(items[i]);
         r.text = {left, top + l.rowHeight * static_cast<float>(i),
                   OverlayBatch::TextWidth(text::Say(menu::ItemWord(items[i])), l.scale), lineHeight};
-        if (menu::IsVolume(items[i]))
+        if (menu::IsBar(items[i]))
         {
             r.bar = {left + wordsWidth + gap, std::round(r.text.y + (lineHeight - l.square) * 0.5f), barWidth,
                      l.square};
-            const float volume = menu::VolumeOf(m.Volumes(), items[i]);
-            r.lit = static_cast<int>(std::lround(volume * static_cast<float>(l.steps)));
+            const float part = menu::IsVolume(items[i]) ? menu::VolumeOf(m.Volumes(), items[i])
+                                                        : menu::ViewPart(m.ViewDistance(), s.viewNear, s.viewFar);
+            r.lit = static_cast<int>(std::lround(part * static_cast<float>(l.steps)));
         }
         l.rows.push_back(r);
     }

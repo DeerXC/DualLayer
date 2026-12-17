@@ -1,7 +1,7 @@
 // Menu.h - the title menu and the pause menu (docs/DESIGN.md 4: one save slot and the chapter menu; 10.8: the buses).
 // Screens: the title (new game, continue, the chapters, settings, quit), the chapters (the opening, the first thread,
 //          the free part, the finale), the pause (resume, settings, back to the title, quit) and the settings (the
-//          master volume and the three buses). A Menu takes four keys and answers with what the game must do (Action);
+//          master volume, the three buses and the camera's distance). A Menu takes four keys and answers with what the game must do (Action);
 //          it starts nothing itself.
 // Save:    the game writes the save on each return to the night (Day::SaveFile); the menu only reads it. OpenTitle
 //          reads it with Day::LoadFile, and continue is offered only when it loads; the Day read then is the one the
@@ -11,6 +11,11 @@
 //          once; leaving the settings after a change answers SaveSettings. The volumes are kept in settings.ini beside
 //          the save (SaveSettingsFile), as a [sound] section with the keys of config/default.ini, and read back at the
 //          next start over the config's (LoadSettingsFile): the shipped config is never written by the game.
+// Distance: the follow camera's distance (docs/DESIGN.md 3.7, scene/FollowCamera.h) is a row of the settings as well,
+//          drawn as a bar like a volume: its place between [camera] near_distance and far_distance is stepped as a
+//          volume is (StepVolume), so each step lights one more square. A step answers ApplyView; it is kept in
+//          settings.ini as [camera] view_distance (LoadViewDistance), the key of config/default.ini, and the wheel in
+//          the game sets the same distance (SetViewDistance).
 // Words:   each item is an English word (ItemWord), said in the screen's language by core/Text.h when drawn.
 // Plain C++, no Windows: tested without a window (tests/test_menu.cpp); drawn by render/MenuScreen.h.
 #pragma once
@@ -58,6 +63,7 @@ enum class Item
     Ambience,
     Music,
     Effects,
+    ViewDistance, ///< the follow camera's distance
 };
 
 enum class Key
@@ -78,7 +84,8 @@ enum class Action
     Resume,       ///< the pause menu closed
     ToTitle,      ///< the game left; the menu shows the title again
     ApplyVolumes, ///< Volumes() changed: hand them to the mixer
-    SaveSettings, ///< the settings were left after a change: write Volumes() with SaveSettingsFile
+    ApplyView,    ///< ViewDistance() changed: hand it to the follow camera
+    SaveSettings, ///< the settings were left after a change: write them with SaveSettingsFile
     Quit,
 };
 
@@ -127,6 +134,8 @@ inline const char* ItemWord(Item item)
         return "music";
     case Item::Effects:
         return "effects";
+    case Item::ViewDistance:
+        return "camera distance";
     }
     return "";
 }
@@ -143,7 +152,7 @@ inline std::vector<Item> ItemsOf(Screen screen)
     case Screen::Pause:
         return {Item::Resume, Item::Settings, Item::ToTitle, Item::Quit};
     case Screen::Settings:
-        return {Item::Master, Item::Ambience, Item::Music, Item::Effects};
+        return {Item::Master, Item::Ambience, Item::Music, Item::Effects, Item::ViewDistance};
     case Screen::None:
         break;
     }
@@ -154,6 +163,12 @@ inline std::vector<Item> ItemsOf(Screen screen)
 inline bool IsVolume(Item item)
 {
     return item == Item::Master || item == Item::Ambience || item == Item::Music || item == Item::Effects;
+}
+
+/// Whether `item` is drawn as a bar of squares: a volume, or the camera's distance.
+inline bool IsBar(Item item)
+{
+    return IsVolume(item) || item == Item::ViewDistance;
 }
 
 /// The volume of `item` in `v` (a volume item only).
@@ -176,6 +191,8 @@ struct MenuSettings
     float top = 0.42f;       ///< 0.1 .. 0.8: the first row's top, of the window's height
     float rowSpacing = 1.8f; ///< 1.2 .. 3: from one row's top to the next one's, over the text's height
     float pauseDim = 0.6f;   ///< 0 .. 1: the alpha of the dark laid over the game behind the pause menu
+    float viewNear = 1.5f;   ///< UNITS: metres, the camera distance's bar from here ([camera] near_distance)
+    float viewFar = 5.0f;    ///< UNITS: metres, to here ([camera] far_distance)
 };
 
 inline float MenuClamp(float v, float lo, float hi, float fallback)
@@ -191,6 +208,8 @@ inline MenuSettings Sanitize(const MenuSettings& in)
     s.top = MenuClamp(in.top, 0.1f, 0.8f, d.top);
     s.rowSpacing = MenuClamp(in.rowSpacing, 1.2f, 3.0f, d.rowSpacing);
     s.pauseDim = MenuClamp(in.pauseDim, 0.0f, 1.0f, d.pauseDim);
+    s.viewNear = MenuClamp(in.viewNear, 1.0f, 4.0f, d.viewNear); // the ranges of app/TownRules.cpp FollowSettingsFrom
+    s.viewFar = MenuClamp(in.viewFar, s.viewNear, 8.0f, std::max(d.viewFar, s.viewNear));
     return s;
 }
 
@@ -202,6 +221,8 @@ inline MenuSettings ReadMenuSettings(const Config& c)
     s.top = c.GetFloat("menu", "top", d.top);
     s.rowSpacing = c.GetFloat("menu", "row_spacing", d.rowSpacing);
     s.pauseDim = c.GetFloat("menu", "pause_dim", d.pauseDim);
+    s.viewNear = c.GetFloat("camera", "near_distance", d.viewNear);
+    s.viewFar = c.GetFloat("camera", "far_distance", d.viewFar);
     return Sanitize(s);
 }
 
@@ -222,8 +243,16 @@ inline std::filesystem::path SettingsPath(const std::filesystem::path& save)
     return save.parent_path() / "settings.ini";
 }
 
-/// The text of the settings file: the volumes as the [sound] section of config/default.ini writes them.
-inline std::string SettingsText(const sound::Volumes& v)
+/// The part of the way from `nearEnd` to `farEnd` that `distance` is, held to 0 .. 1 (the bar of the camera's distance).
+/// WHY not near and far: windows.h defines both as empty macros, and this header is drawn by the game.
+inline float ViewPart(float distance, float nearEnd, float farEnd)
+{
+    return farEnd > nearEnd ? std::clamp((distance - nearEnd) / (farEnd - nearEnd), 0.0f, 1.0f) : 0.0f;
+}
+
+/// The text of the settings file: the volumes and the camera's distance as the [sound] and [camera] sections of
+/// config/default.ini write them.
+inline std::string SettingsText(const sound::Volumes& v, float viewDistance)
 {
     std::ostringstream out;
     out << "# DualLayer settings (scene/Menu.h): the volumes chosen in the menu, read over config/default.ini\n";
@@ -232,6 +261,8 @@ inline std::string SettingsText(const sound::Volumes& v)
     out << "ambience = " << v.ambience << "\n";
     out << "music = " << v.music << "\n";
     out << "effects = " << v.effects << "\n";
+    out << "[camera]\n";
+    out << "view_distance = " << viewDistance << "\n";
     return out.str();
 }
 
@@ -247,25 +278,49 @@ inline sound::Volumes ReadSettingsText(const std::string& text, const sound::Vol
             read("effects", base.effects)};
 }
 
-/// Writes the volumes to `path` as the save is written (day::ReplaceFile, as Day::SaveFile): whole to `path` + ".tmp",
+/// The camera's distance of a settings file's `text` over `base` (the config's): written, it replaces base, held to
+/// 1 .. 8 m (the game holds it to its own range again); missing or not a number, base.
+inline float ReadViewDistanceText(const std::string& text, float base)
+{
+    Config config;
+    config.ParseString(text);
+    return MenuClamp(config.GetFloat("camera", "view_distance", base), 1.0f, 8.0f, base);
+}
+
+/// Writes the volumes and the camera's distance to `path` as the save is written (day::ReplaceFile, as Day::SaveFile): whole to `path` + ".tmp",
 /// on the disk, then renamed over the old file. False when it cannot be written; the old file is then kept and no .tmp
 /// is left.
-inline bool SaveSettingsFile(const std::filesystem::path& path, const sound::Volumes& v)
+inline bool SaveSettingsFile(const std::filesystem::path& path, const sound::Volumes& v, float viewDistance)
 {
-    return day::ReplaceFile(path, SettingsText(v));
+    return day::ReplaceFile(path, SettingsText(v, viewDistance));
+}
+
+/// The whole text of the file at `path`; false when there is no such file.
+inline bool ReadWholeFile(const std::filesystem::path& path, std::string& text)
+{
+    std::ifstream file(path, std::ios::binary);
+    if (!file)
+    {
+        return false;
+    }
+    std::ostringstream all;
+    all << file.rdbuf();
+    text = all.str();
+    return true;
 }
 
 /// The volumes of the settings file at `path` over `base`; `base` itself when there is no such file (the first start).
 inline sound::Volumes LoadSettingsFile(const std::filesystem::path& path, const sound::Volumes& base)
 {
-    std::ifstream file(path, std::ios::binary);
-    if (!file)
-    {
-        return base;
-    }
-    std::ostringstream all;
-    all << file.rdbuf();
-    return ReadSettingsText(all.str(), base);
+    std::string text;
+    return ReadWholeFile(path, text) ? ReadSettingsText(text, base) : base;
+}
+
+/// The camera's distance of the settings file at `path` over `base` (the config's view_distance); base without a file.
+inline float LoadViewDistance(const std::filesystem::path& path, float base)
+{
+    std::string text;
+    return ReadWholeFile(path, text) ? ReadViewDistanceText(text, base) : base;
 }
 
 class Menu
@@ -391,6 +446,18 @@ class Menu
         return m_settings;
     }
 
+    /// UNITS: metres, the follow camera's distance the settings show.
+    float ViewDistance() const
+    {
+        return m_viewDistance;
+    }
+
+    /// The distance set from elsewhere: LoadViewDistance at the start, the wheel in the game.
+    void SetViewDistance(float metres)
+    {
+        m_viewDistance = metres;
+    }
+
   private:
     void Show(Screen screen, Item cursorOn)
     {
@@ -468,6 +535,7 @@ class Menu
         case Item::Ambience:
         case Item::Music:
         case Item::Effects:
+        case Item::ViewDistance:
             m_adjusting = true;
             return Action::None;
         }
@@ -493,7 +561,7 @@ class Menu
         return Action::None;
     }
 
-    /// A key while a volume is picked: up and down step it, confirm and back put it down.
+    /// A key while a bar is picked: up and down step it, confirm and back put it down.
     Action Adjust(Key key)
     {
         if (key == Key::Confirm || key == Key::Back)
@@ -502,6 +570,20 @@ class Menu
             return Action::None;
         }
         const Item item = ItemsOf(m_screen)[static_cast<std::size_t>(m_cursor)];
+        if (item == Item::ViewDistance)
+        {
+            const float nearEnd = m_settings.viewNear;
+            const float farEnd = m_settings.viewFar;
+            const float part = ViewPart(m_viewDistance, nearEnd, farEnd);
+            const float stepped = StepVolume(part, m_settings.volumeSteps, key == Key::Up);
+            if (stepped == part)
+            {
+                return Action::None; // already at an end
+            }
+            m_viewDistance = nearEnd + (farEnd - nearEnd) * stepped;
+            m_changed = true;
+            return Action::ApplyView;
+        }
         float& volume = VolumeOf(m_volumes, item);
         const float stepped = StepVolume(volume, m_settings.volumeSteps, key == Key::Up);
         if (stepped == volume)
@@ -516,11 +598,12 @@ class Menu
     std::filesystem::path m_save;
     sound::Volumes m_volumes;
     MenuSettings m_settings;
+    float m_viewDistance = 3.0f; ///< UNITS: metres ([camera] view_distance until SetViewDistance)
     Screen m_screen = Screen::None;
     Screen m_settingsFrom = Screen::Title;
     int m_cursor = 0;
     bool m_adjusting = false;
-    bool m_changed = false; ///< a volume moved since the settings were opened
+    bool m_changed = false; ///< a volume or the distance moved since the settings were opened
     bool m_canContinue = false;
     std::string m_saveError;
     day::Day m_saved;
