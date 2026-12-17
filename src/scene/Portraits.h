@@ -7,13 +7,15 @@
 //            file  a PNG under data/portraits/, or empty while none is made
 //          A line that starts with # is a comment. A fault is refused with its line number, and nothing is kept.
 // Checks:  the name is a person of data/people.tsv; one row for each name and face; a person with a row has all four
-//          faces (DESIGN 3.11: four each), so a change of face never finds no card.
+//          faces (DESIGN 3.11: four each), so a change of face never finds no card. Load also finds every named file
+//          in the folder portraits/ beside the table, so a file misnamed or not yet copied is refused at its row.
 // Plain C++, no Windows: tested without a window (tests/test_subtitle.cpp).
 #pragma once
 
 #include "scene/Talk.h"
 #include "scene/Tsv.h"
 
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -57,10 +59,26 @@ class Portraits
         return ok;
     }
 
+    /// Parse of the file at `path`, and every named file found in the folder portraits/ beside it (data/portraits/
+    /// for data/portraits.tsv). A file that is not there is refused at its row, and none are kept.
     bool Load(const char* path, const talk::Talks& people, std::string& error)
     {
         std::string text;
-        return tsv::ReadFile(path, text, error) && Parse(text, people, error);
+        if (!tsv::ReadFile(path, text, error) || !Parse(text, people, error))
+        {
+            return false;
+        }
+        const std::filesystem::path folder = std::filesystem::path(path).parent_path() / "portraits";
+        for (const PortraitInfo& c : m_cards)
+        {
+            if (!c.file.empty() && !std::filesystem::exists(folder / c.file))
+            {
+                tsv::Fail(error, c.row, (folder / c.file).generic_string() + " is not there");
+                m_cards.clear(); // after the message: `c` is one of the cards
+                return false;
+            }
+        }
+        return true;
     }
 
     /// The card of `name` with `face`; nullptr for a person with a name only.

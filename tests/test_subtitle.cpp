@@ -18,8 +18,9 @@
 //   5. the drawing: the same subtitle draws the same; a change of face changes the card, and of nothing else; every
 //      vertex on a whole pixel, in both faces at 720 to 1440 rows; at alpha 0 nothing shows; the gradient darkens
 //      downward to kGradientDark in steps under 2.5 % of alpha, its bands meeting on whole pixels
-//   6. the portraits: rows checked (faults refused with the line; a file only a plain PNG name); the real list: the
-//      six named people with four faces each, the crowd with none
+//   6. the portraits: rows checked (faults refused with the line; a file only a plain PNG name); a named file that is
+//      not in portraits/ beside the table refused at its row on Load; the real list: the six named people with four
+//      faces each, the crowd with none
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -30,6 +31,8 @@
 
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -369,6 +372,23 @@ void TestPortraits(const dl::talk::Talks& talks)
     // a person with three faces: refused at its first row
     CHECK(!p.Parse(four + "teru\tneutral\t\nteru\tsmile\t\nteru\tsorrow\t\n", talks, error) &&
           error.find("line 5:") == 0);
+    // Load finds a named file beside the table, in portraits/, or refuses the file's row
+    const std::string folder = "build/tests/portraits_load";
+    std::filesystem::remove_all(folder); // what a stopped run may have left
+    std::filesystem::create_directories(folder + "/portraits");
+    const std::string table = folder + "/portraits.tsv";
+    {
+        std::ofstream out(table, std::ios::binary);
+        out << withFile("suzu_sorrow.png");
+    }
+    CHECK(!p.Load(table.c_str(), talks, error) && error.find("line 4:") == 0 &&
+          error.find("portraits/suzu_sorrow.png") != std::string::npos && p.Cards().empty());
+    {
+        std::ofstream png(folder + "/portraits/suzu_sorrow.png", std::ios::binary);
+        png << "png";
+    }
+    CHECK(p.Load(table.c_str(), talks, error) && p.Find("suzu", Face::Sorrow)->file == "suzu_sorrow.png");
+    std::filesystem::remove_all(folder);
     // the real list: the six named people, four faces each; the crowd none
     const bool loaded = p.Load("data/portraits.tsv", talks, error);
     CHECK(loaded);
