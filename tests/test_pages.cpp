@@ -21,12 +21,13 @@
 //      two-row facts fit; a hundred run on over sheets, each fact on one sheet, none hidden, and Turn leads through
 //      the sheets before the next page (and back, and no further than the first and last page); the ten photos
 //      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
-//      The whole list at 540, 720, 900, 1080 and 1260 rows, 16:9 and 16:10, Sora's line the last drawn; the font
-//      pixel one for each full 360 rows
+//      The whole list at 540, 720, 900, 1080 and 1260 rows, 16:9 and 16:10, at the ends of [notebook]'s ranges,
+//      Sora's line the last drawn; the font pixel one for each full 360 rows
 //   7. the drawing: every vertex on a whole pixel; a Fading name draws as a Lost one at 0 s and as a Saved one after
 //      fade_seconds; the pencil dot, the help line, the circle of an entered photo and a turned photo's back draw
 //      something; a layout arranged for a longer list or more facts draws only the lines still shown
-//   8. [notebook]: read, held to its ranges, the defaults those of config/default.ini
+//   8. [notebook]: read, held to its ranges (at least 2 columns and 0.8 of the window, so the list fits), the
+//      defaults those of config/default.ini
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -471,31 +472,45 @@ void TestLayout(const Pages& loaded)
     }
 }
 
-/// The whole list of data/lost.tsv at window heights between and on the font pixel's steps, 16:9 and 16:10.
+/// The whole list of data/lost.tsv at window heights between and on the font pixel's steps, 16:9 and 16:10, at the
+/// defaults and at every end of [notebook]'s ranges (asked beyond them too: one column, a paper of half the window).
 void TestListFits(const Pages& loaded)
 {
-    const NotebookSettings settings;
+    std::vector<NotebookSettings> asked(6);
+    asked[1].columns = 1;
+    asked[2].height = 0.5f;
+    asked[3].columns = 1;
+    asked[3].height = 0.5f;
+    asked[3].aspect = 0.8f;
+    asked[4].columns = 4;
+    asked[4].height = 1.0f;
+    asked[4].aspect = 2.0f;
+    asked[5].aspect = 0.8f;
     bool fits = true;
     bool pixel = true;
-    for (const float h : {540.0f, 720.0f, 900.0f, 1080.0f, 1260.0f})
+    for (const NotebookSettings& settings : asked)
     {
-        for (const float w : {h * 16.0f / 9.0f, h * 16.0f / 10.0f})
+        for (const float h : {540.0f, 720.0f, 900.0f, 1080.0f, 1260.0f})
         {
-            Pages p = loaded;
-            p.Show(Page::List, dl::day::Day{});
-            const Shown& shown = p.Current();
-            const Layout l = Arrange(w, h, settings, shown);
-            pixel = pixel && dl::subtitle::DotSize(l.lineScale) == std::floor(h / 360.0f);
-            const bool all = l.hidden == 0 && l.rows.size() == shown.list.size() &&
-                             l.rows.back().line + 1 == shown.list.size() &&
-                             loaded.LostRows().back().person == "sora" &&
-                             shown.list.back().text == loaded.LostRows().back().shown; // Sora, the last line
-            if (!all)
+            for (const float w : {h * 16.0f / 9.0f, h * 16.0f / 10.0f})
             {
-                std::printf("  the list at %.0f x %.0f: %zu rows, %zu hidden\n", w, h, l.rows.size(), l.hidden);
+                Pages p = loaded;
+                p.Show(Page::List, dl::day::Day{});
+                const Shown& shown = p.Current();
+                const Layout l = Arrange(w, h, settings, shown);
+                pixel = pixel && dl::subtitle::DotSize(l.lineScale) == std::floor(h / 360.0f);
+                const bool all = l.hidden == 0 && l.rows.size() == shown.list.size() &&
+                                 l.rows.back().line + 1 == shown.list.size() &&
+                                 loaded.LostRows().back().person == "sora" &&
+                                 shown.list.back().text == loaded.LostRows().back().shown; // Sora, the last line
+                if (!all)
+                {
+                    std::printf("  the list at %.0f x %.0f, %d columns, height %.2f: %zu rows, %zu hidden\n", w, h,
+                                settings.columns, settings.height, l.rows.size(), l.hidden);
+                }
+                fits = fits && all && HeadingsLead(l, shown);
+                CheckRows(l);
             }
-            fits = fits && all && HeadingsLead(l, shown);
-            CheckRows(l);
         }
     }
     CHECK(fits);
@@ -606,6 +621,10 @@ void TestSettings()
     const NotebookSettings read = dl::notepage::ReadNotebookSettings(config);
     CHECK(read.height == 1.0f && std::fabs(read.aspect - 1.2f) < 1.0e-6f && read.fadeSeconds == 0.2f &&
           read.columns == 4);
+    dl::Config low;
+    low.ParseString("[notebook]\nheight = 0.5\ncolumns = 1\n");
+    const NotebookSettings least = dl::notepage::ReadNotebookSettings(low);
+    CHECK(std::fabs(least.height - 0.8f) < 1.0e-6f && least.columns == 2); // the least that holds the whole list
     dl::Config shipped;
     if (shipped.LoadFile("config/default.ini").errors.empty())
     {
