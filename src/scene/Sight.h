@@ -32,8 +32,8 @@
 namespace dl::sight
 {
 
-/// The talk entry (data/talk.tsv) whose line Nagi says at the stop, the one DESIGN 3.15 quotes. Not yet in the file:
-/// the line is added there when this is wired in, so the font is baked with its glyphs and test_talk checks it.
+/// The talk entry (data/talk.tsv) whose line Nagi says at the stop, the one DESIGN 3.15 quotes; test_talk checks the
+/// font has its glyphs.
 inline constexpr char kStopEntry[] = "sight.stop";
 
 /// The three threads whose flags (scene/Day.h Threads) lift the stop: the finale (DESIGN 3.15, 8.11).

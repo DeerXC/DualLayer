@@ -15,3 +15,5 @@ remember.suzu	suzu	evening	talked:noon		suzu	sorrow	昼間の話、ずっと考�
 # word passed on, read from the threads' flags
 word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだって
 word.teru	teru	night	flag:aerial		teru		港が閉まったって
+# the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
+sight.stop	sora	*			nagi		今はまだ……
