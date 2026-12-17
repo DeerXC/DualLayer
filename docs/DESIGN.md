@@ -151,7 +151,7 @@ The game never explains why it works; the rules are clear and stay the same.
 4. She becomes that day's self: once she steps into that day she is that day's Nagi, and the hesitating Nagi on the mainland no longer exists beside her. To the islanders she says she came back early on a fishing boat. There is only ever one of her.
 5. Changes carry forward: what changes in an earlier moment appears in the later ones (3.3).
 6. The end of the miracle: when Sora knows her sister is back, the miracle ends and all the photos fade to white. Being seen by Sora counts as knowing (3.15).
-7. Keeping the secret: Nagi asks everyone she meets not to tell Sora (3.11).
+7. Keeping the secret: Nagi asks the people she meets by day not to tell Sora (3.11).
 
 ### 3.1 The switch
 
@@ -233,7 +233,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 - On showing, the photo flies to the middle of the screen, the camera cuts briefly to a two-shot (`FramedShot`), and the other person looks down at the photo (the look at the player, given another target), pauses a beat, then speaks.
 - A wrong photo falls back into her hand, and the other person only says 「それが何？」: no failure and no dead end.
 - Rejected: the notebook's album page opened inside a talk, because it breaks the picture of the talk and the photo no longer feels held.
-- Keeping the secret: the first time each person meets Nagi, one exchange is added by itself (「ソラには内緒にしてて」「……わかった、サプライズね」).
+- Keeping the secret: the first time a person meets Nagi at noon or in the evening, one exchange is added by itself (「ソラには内緒にしてて」「……わかった、サプライズね」); never for Sora herself, nor at a first meeting at night, when Sora is missing.
 - Belief moves through disbelief, doubt, belief and action, each step by a condition. Only Suzu goes all four steps; the others have lines of disbelief only (Kochi acts by himself once the aerial is mended, and the player pushes the block).
 
 | Ability | What the player sees | How |
