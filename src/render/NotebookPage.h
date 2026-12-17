@@ -4,6 +4,8 @@
 //          overlay. The paper and the tabs are one group, centred in the window; sizes follow the window's height.
 //          The font pixel is a whole number of screen pixels a dot, one for each full 360 rows (2 from 720 rows, 3
 //          from 1080): between those heights the paper grows and the text stays, so the whole list fits at any size.
+//          The subtitle's pixel (render/Subtitle.h) is rounded to the nearest instead, so from 900 to 1079 rows the
+//          page's text is a size smaller than the subtitle's (2 against 3).
 // List:    the lines run down a column and on into the next (columns in [notebook]); a heading never ends a column, it
 //          moves on with its first name. The names stand two cells in from their heading. A saved name keeps its
 //          place: Fading draws it fainter over fade_seconds, Saved draws nothing.
@@ -203,8 +205,7 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     l.height = height;
     // a font pixel: one screen pixel for each full 360 rows (2 at 720 to 1079, 3 at 1080); the small text about 0.6
     // of it. Rounded down: at 360 rows a pixel the list of data/lost.tsv fits (15 rows a column), and above that the
-    // paper only grows. Rounded to the nearest, 900 rows took 3 on a paper of 774 rows: 12 rows a column, and the
-    // last two groups of the list were hidden.
+    // paper only grows.
     const float pixel = std::max(1.0f, std::floor(height / 360.0f));
     l.lineScale = subtitle::ScaleFor(pixel);
     l.smallScale = subtitle::ScaleFor(std::max(1.0f, std::round(pixel * 0.6f)));
