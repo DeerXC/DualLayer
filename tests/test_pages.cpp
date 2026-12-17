@@ -18,7 +18,8 @@
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
 //      heading never last in a column; the help row between the title and the facts, on that page only, a long line
-//      wrapped inside the paper with the facts below it; a dozen two-row facts fit; a hundred run on over sheets,
+//      wrapped inside the paper with the facts below it; a dozen two-row facts fit, and one fact longer than a
+//      column among them is hidden alone; a hundred run on over sheets,
 //      each fact on one sheet, none hidden, and Turn leads through the sheets before the next page (and back, and no
 //      further than the first and last page); the ten photos
 //      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
@@ -392,6 +393,20 @@ void TestLayout(const Pages& loaded)
         CheckFrame(knows, w, h);
         CHECK(knows.hidden == 0 && knows.rows.size() == 24); // two rows each
         CheckRows(knows);
+        // one fact longer than a whole column: hidden alone, the eleven others placed
+        Shown tall = twelve;
+        tall.facts[3].text.clear();
+        for (int i = 0; i < 400; ++i)
+        {
+            tall.facts[3].text += "a fact too long ";
+        }
+        const Layout tallLaid = Arrange(w, h, settings, tall);
+        bool skipped = tallLaid.hidden == 1 && tallLaid.rows.size() == 22;
+        for (const dl::notepage::Placed& r : tallLaid.rows)
+        {
+            skipped = skipped && r.line != 3;
+        }
+        CHECK(skipped && !tallLaid.rows.empty() && tallLaid.rows.back().line == 11);
         // the help row: in the paper, below the title, above every fact; no such row on another page
         CHECK(Inside(knows.help, knows.page) && knows.help.h > 0.0f && knows.help.y >= knows.title.Bottom() &&
               knows.help.Bottom() <= knows.content.y && !Overlap(knows.help, knows.rows[0].box));
