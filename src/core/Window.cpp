@@ -135,6 +135,13 @@ void Window::ConsumeMouseDelta(long& dx, long& dy)
     m_mouseDy = 0;
 }
 
+float Window::ConsumeWheel()
+{
+    const float notches = static_cast<float>(m_wheel) / static_cast<float>(WHEEL_DELTA);
+    m_wheel = 0;
+    return notches;
+}
+
 bool Window::CursorClient(int& x, int& y) const
 {
     POINT p{};
@@ -182,6 +189,7 @@ void Window::SetMouseCaptured(bool captured)
     m_captured = captured;
     m_mouseDx = 0;
     m_mouseDy = 0;
+    m_wheel = 0;
     if (captured)
     {
         ClipToClient();
@@ -256,6 +264,12 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return DefWindowProcW(hwnd, message, wParam,
                               lParam); // WHY: WM_INPUT must reach DefWindowProc so Windows can free its data
     }
+    case WM_MOUSEWHEEL:
+        if (m_captured)
+        {
+            m_wheel += GET_WHEEL_DELTA_WPARAM(wParam); // WHY added up: several messages can come between two frames
+        }
+        return 0;
     case WM_LBUTTONDOWN:
         if (!m_captureAllowed)
         {

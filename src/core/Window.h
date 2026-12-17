@@ -7,7 +7,8 @@
 //            movement is added up in counts of the mouse, not in pixels, so it does not stop at the edge of the screen
 //            and ignores the pointer speed setting of Windows. Esc while the mouse is free closes the window, unless
 //            the program asks to be told of it instead (SetEscapeQuits: the map closes on Esc). While the map is open a
-//            click does not capture the mouse (SetCaptureAllowed), and CursorClient says where the pointer is.
+//            click does not capture the mouse (SetCaptureAllowed), and CursorClient says where the pointer is. The wheel
+//            (WM_MOUSEWHEEL) is added up the same way, only while captured, in notches (ConsumeWheel).
 // Threading: main thread only (messages are pumped by PumpMessages()).
 #pragma once
 
@@ -64,6 +65,9 @@ class Window
     /// The mouse movement since the last call, in counts of the mouse (+x right, +y toward the user); 0 while not
     /// captured.
     void ConsumeMouseDelta(long& dx, long& dy);
+    /// The turn of the wheel since the last call, in notches (+ away from the user; a fine wheel gives parts of one); 0
+    /// while not captured.
+    float ConsumeWheel();
     bool MouseCaptured() const
     {
         return m_captured;
@@ -101,6 +105,7 @@ class Window
     int m_height = 0;
     long m_mouseDx = 0;
     long m_mouseDy = 0;
+    int m_wheel = 0; ///< in units of WHEEL_DELTA / 120 of a notch, as Windows sends them
     bool m_minimized = false;
     bool m_resized = false;
     bool m_reloadKey = false;
