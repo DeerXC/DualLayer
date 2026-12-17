@@ -388,7 +388,7 @@ int RunPhotoTest()
     };
     const int lift = SrgbByte(look.lift);
     check(std::abs(dark[0].r - lift) <= 1 && std::abs(dark[0].g - lift) <= 1 && std::abs(dark[0].b - lift) <= 1,
-          "a black picture prints the black of [photo] lift");
+          "a black picture prints the black of the default look's lift");
     check(std::abs(dark[1].g - lift) <= 1, "a black corner prints the same black");
     check(lit[0].r > lit[0].g && lit[0].g > lit[0].b, "a light grey turns warm (red over green over blue)");
     check(lit[1].g < lit[0].g, "a corner is darker than the centre");
