@@ -114,7 +114,7 @@ Quat Slerp(const Quat& a, const Quat& b, float t)
 namespace
 {
 
-constexpr std::uint32_t kVersion = 1;
+constexpr std::uint32_t kVersion = 2;     // version 1 had no travel and heading (still read)
 constexpr std::size_t kNameBytes = 32;    // tools/skin/clips.py NAME_BYTES
 constexpr std::size_t kClipBytes = 52;    // name, frames, tracks, fps, loopMetres, syncFrame
 
@@ -128,11 +128,12 @@ bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& mod
     read.Raw(magic, sizeof(magic));
     const std::uint32_t version = read.U32();
     const std::uint32_t count = read.U32();
-    if (!read.ok || std::string(magic, 4) != "DLCL" || version != kVersion)
+    if (!read.ok || std::string(magic, 4) != "DLCL" || version < 1 || version > kVersion)
     {
-        error = "not a clip file of version 1";
+        error = "not a clip file of version 1 or 2";
         return false;
     }
+    const std::uint64_t frameValues = version >= 2 ? 3 : 1; // rise, then travel and heading in version 2
     std::vector<SkinClip> clips;
     for (std::uint32_t c = 0; c < count; ++c)
     {
@@ -150,7 +151,8 @@ bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& mod
         clip.syncFrame = read.F32();
         // the counts are checked against the bytes left before anything is made of that size
         const std::uint64_t need = static_cast<std::uint64_t>(tracks) * kNameBytes +
-                                   static_cast<std::uint64_t>(frames) * (4 + 16 * static_cast<std::uint64_t>(tracks));
+                                   static_cast<std::uint64_t>(frames) *
+                                       (4 * frameValues + 16 * static_cast<std::uint64_t>(tracks));
         if (frames == 0 || tracks > static_cast<std::uint32_t>(kMaxJoints) || !(clip.fps > 0.0f) ||
             need > bytes.size() - read.at)
         {
@@ -164,10 +166,14 @@ bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& mod
             clip.joints.push_back(FindJoint(model, name.c_str())); // -1: this model has no such joint
         }
         clip.rise.reserve(frames);
+        clip.travel.reserve(frames);
+        clip.heading.reserve(frames);
         clip.turns.reserve(static_cast<std::size_t>(frames) * tracks);
         for (std::uint32_t f = 0; f < frames; ++f)
         {
             clip.rise.push_back(read.F32());
+            clip.travel.push_back(frameValues == 3 ? read.F32() : 0.0f);
+            clip.heading.push_back(frameValues == 3 ? read.F32() : 0.0f);
             for (std::uint32_t t = 0; t < tracks; ++t)
             {
                 Quat q;
@@ -254,6 +260,47 @@ ClipPose SampleClipOnce(const SkinClip& clip, float seconds, std::size_t jointCo
     return SampleClip(clip, (at - clip.syncFrame) / frames, jointCount);
 }
 
+ClipPose SampleClipAt(const SkinClip& clip, float frame, std::size_t jointCount)
+{
+    const float frames = static_cast<float>(clip.frames);
+    const float at = std::clamp(frame, 0.0f, std::max(0.0f, frames - 1.0f));
+    return SampleClip(clip, frames > 0.0f ? (at - clip.syncFrame) / frames : 0.0f, jointCount);
+}
+
+float ValueAt(const std::vector<float>& perFrame, float frame)
+{
+    if (perFrame.empty())
+    {
+        return 0.0f;
+    }
+    const float last = static_cast<float>(perFrame.size() - 1);
+    const float at = std::clamp(frame, 0.0f, last);
+    const std::size_t f0 = static_cast<std::size_t>(at);
+    const std::size_t f1 = std::min(f0 + 1, perFrame.size() - 1);
+    const float t = at - static_cast<float>(f0);
+    return perFrame[f0] + (perFrame[f1] - perFrame[f0]) * t;
+}
+
+float FrameAtTravel(const SkinClip& clip, float metres)
+{
+    const std::vector<float>& travel = clip.travel;
+    for (std::size_t k = 0; k < travel.size(); ++k)
+    {
+        if (travel[k] >= metres)
+        {
+            if (k == 0)
+            {
+                return 0.0f;
+            }
+            // the travel never goes back (the cooker made it so), so the frame before is short of the metres
+            const float span = travel[k] - travel[k - 1];
+            const float t = span > 0.0f ? (metres - travel[k - 1]) / span : 1.0f;
+            return static_cast<float>(k - 1) + t;
+        }
+    }
+    return std::max(0.0f, static_cast<float>(clip.frames - 1));
+}
+
 ClipPose BlendPoses(const ClipPose& a, const ClipPose& b, float t)
 {
     ClipPose out;
@@ -322,6 +369,12 @@ bool ClipGait::Set(const SkinModel& model, std::vector<SkinClip> clips, std::str
     m_fall = SkinClip{};
     take("jump", m_jump); // the air's clips are optional: a pose built in code stands in
     take("fall", m_fall);
+    m_start = SkinClip{};
+    m_stop = SkinClip{};
+    m_turn = SkinClip{};
+    take("start", m_start); // the moves are optional too: the gaits show the change by themselves
+    take("stop", m_stop);
+    take("turn", m_turn);
     if (!take("idle", m_idle))
     {
         error = "no clip called idle";

@@ -17,6 +17,11 @@ Clips:  CLIPS below names the clips the game blends and the file each is read fr
         them the game builds the air's poses in code (src/render/ClipStates.h). The jump is played once from its
         take-off, which the cooker finds and writes as the clip's sync frame (take_off below): the crouch before it
         belongs to the ground, where the body has not yet left it.
+        The moves are optional: "Idle To Sprint.fbx" (the start), "Run To Stop.fbx" (the stop) and "Running To
+        Turn.fbx" (the turn), Mixamo's clips of those names at Arm-Space 38 with their root motion kept (not In Place).
+        CUTS keeps a part of a clip: the start from frame 6 (the crouch before it stands still), the turn's frames 22
+        to 36 (the run before it and the stand after it are the gaits' and the idle's). The game plays them by the
+        metres moved or by time (src/render/ClipStates.h).
 
 The retarget (both skeletons rest in a T-pose; their joints' axes differ):
     A Mixamo bone and the VRM joint it drives (JOINT_MAP) have different axes at rest, so a local rotation cannot be
@@ -62,6 +67,17 @@ The ground: a clip lifts the hips by its own measure, so its feet need not end o
     each over its own height at rest) at its height at rest: the feet touch the floor and never go into it. A jump
     and a fall are in the air and keep their rise.
 
+The moves (kind "move"): a clip with root motion moves its hips over the ground and turns them. The game moves the
+    body by its own rules, so the clip gives that motion as numbers per frame instead of in the pose:
+        travel   the hips' metres ahead (the clip's +Z, the way its figure runs) from the first frame, scaled as the
+                 rise (the VRM figure's legs), never going back (the most so far), so the game can find the frame
+                 for a distance;
+        heading  the body's turn round "up" from the first frame (radians, + turns ahead toward the figure's right):
+                 the mean of the line across the thighs and the line across the upper arms, as a run twists the two
+                 against each other and the mean keeps only the turn of the whole body.
+    The heading is taken out of the pose (every bone's world turn followed by the opposite turn round up), so every
+    frame faces ahead and the game turns the figure by the heading where it wants it (the turn only).
+
 Space:  Blender's world (right-handed, +Z up; a Mixamo figure faces -Y with its left hand at +X) to the game's
         (left-handed, +Y up; the cooked figure faces +Z with its left hand at -X): x' = -x, y' = z, z' = -y. A mirror
         (determinant -1), as the game's space is left-handed; a rotation R becomes C R C^T, still a rotation.
@@ -72,11 +88,12 @@ the frames it is near the ground) and written as the metres of one loop; the gam
 body moved, so a foot on the ground stays where it is. A loop starts where the left foot is furthest forward (it
 strikes the ground), so walk and run are in step when they are blended.
 
-File (.dla, little-endian, version 1):
+File (.dla, little-endian, version 2; version 1 had no travel and heading):
     header  char magic[4] "DLCL", u32 version, u32 clips
     clip    char name[32], u32 frames, u32 tracks, f32 fps, f32 loopMetres (0: not a gait), f32 syncFrame
             (the frame where the cycle starts), char trackName[32] per track (VRM joint names),
-            then per frame: f32 hipsRise (metres, model space, over the rest height), f32 turn[4] per track
+            then per frame: f32 hipsRise (metres, model space, over the rest height), f32 travel (metres, 0 but
+            in a move), f32 heading (radians, 0 but in a move), f32 turn[4] per track
             (the joint's turn in its own axes, a unit quaternion x y z w for row vectors, as DirectXMath)
 The game's reader is src/render/SkinClip.cpp.
 
@@ -93,12 +110,17 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import cook  # noqa: E402
 
-MAGIC, VERSION = b"DLCL", 1
+MAGIC, VERSION = b"DLCL", 2
 NAME_BYTES = 32
-# name, file, kind (gait: a loop with a length; loop: a loop in place; once: played from its take-off), may be missing
+# name, file, kind (gait: a loop with a length; loop: a loop in place; once: played from its take-off; move: played
+# once with its travel and heading, header The moves), may be missing
 CLIPS = (("idle", "Catwalk Idle", "loop", False), ("walk", "Catwalk Walk Forward", "gait", False),
          ("run", "Running Arms Close", "gait", False), ("sprint", "Fast Run", "gait", True),
-         ("jump", "Jump", "once", True), ("fall", "Falling Idle", "loop", True))
+         ("jump", "Jump", "once", True), ("fall", "Falling Idle", "loop", True),
+         ("start", "Idle To Sprint", "move", True), ("stop", "Run To Stop", "move", True),
+         ("turn", "Running To Turn", "move", True))
+# clip: (first frame kept, frame after the last kept) of the source
+CUTS = {"start": (6, 25), "turn": (22, 37)}
 # clip, joint, axis of the figure at rest (AXES), degrees: the correction after the copy (header, The correction)
 POSE_FIX = (("idle", "leftUpperLeg", "ahead", 2.0),      # the left leg in: the feet a hip width apart
             ("idle", "leftUpperLeg", "across", 5.5),     # the thigh back, so the straighter leg keeps its foot in place
@@ -123,8 +145,15 @@ POSE_FIX = (("idle", "leftUpperLeg", "ahead", 2.0),      # the left leg in: the 
             ("sprint", "leftUpperArm", "ahead", -8.0),
             ("sprint", "rightUpperArm", "ahead", 8.0),
             ("sprint", "leftLowerArm", "up", 20.0),     # the forearms out of the middle of the chest
-            ("sprint", "rightLowerArm", "up", -20.0))
-GROUNDED = ("idle", "walk", "run", "sprint")   # the clips whose lowest foot is set on the ground (header, The ground)
+            ("sprint", "rightLowerArm", "up", -20.0),
+            ("start", "spine", "across", -10.0),         # the start upright toward the run: 27 to 34 degrees of
+            ("start", "chest", "across", -9.0),          # lean (the run 9 to 17) to 10 to 18; the lean layer adds
+            ("start", "upperChest", "across", -7.0),     # its own on the speeding up (src/render/Lean.h)
+            ("stop", "spine", "across", -9.0),           # the stop's bow at the plant (39 degrees) to 24; the end
+            ("stop", "chest", "across", -7.0),           # leans 5 back (9 before), faded into the idle
+            ("stop", "upperChest", "across", -5.0))
+# the clips whose lowest foot is set on the ground (header, The ground)
+GROUNDED = ("idle", "walk", "run", "sprint", "start", "stop", "turn")
 AXES = {"across": (1.0, 0.0, 0.0), "up": (0.0, 1.0, 0.0), "ahead": (0.0, 0.0, 1.0)}   # model space: right, up, front
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
 TAKE_OFF = 0.02             # metres: the lower foot this far over its height in the first frame has left the ground
@@ -245,6 +274,53 @@ def retarget(joints, bones, frames):
     return turns, rise, sorted(driven)
 
 
+def cut(bones, frames, part):
+    """The bones with only the frames first .. end - 1 of `part` (first, end) kept, and their number."""
+    first, end = part
+    if not 0 <= first < end <= frames:
+        raise ClipError("the cut %d .. %d is outside the clip's %d frames" % (first, end - 1, frames))
+    return {k: (v[0], v[1][first:end], v[2], v[3][first:end]) for k, v in bones.items()}, end - first
+
+
+def line_yaw(left, right):
+    """The turn round up (radians, + turns ahead toward +X) of the line from `left` to `right` (game space): 0 when it
+    runs along +X, as across the figure at rest."""
+    side = np.asarray(right) - np.asarray(left)
+    return float(np.arctan2(-side[2], side[0]))
+
+
+def heading(bones, frames):
+    """The body's turn round up in every frame from the first (header, The moves): the mean of the lines across the
+    thighs and across the upper arms (those the clip has), unwrapped so a turn past half a circle goes on counting."""
+    lines = [(a, b) for a, b in (("LeftUpLeg", "RightUpLeg"), ("LeftArm", "RightArm")) if a in bones and b in bones]
+    if not lines:
+        raise ClipError("a move needs the thighs or the upper arms to find its heading")
+    yaws = []
+    for f in range(frames):
+        x = sum(np.cos(line_yaw(bones[a][3][f], bones[b][3][f])) for a, b in lines)
+        z = sum(np.sin(line_yaw(bones[a][3][f], bones[b][3][f])) for a, b in lines)
+        yaws.append(np.arctan2(z, x))                # the mean of the angles as the mean of their unit vectors
+    yaws = np.unwrap(yaws)
+    return yaws - yaws[0]
+
+
+def strip_heading(bones, yaws):
+    """The bones with each frame's heading turned back out of their world turns: S'(f) = S(f) * turn(up, -heading),
+    the opposite turn coming after (row vectors), so the whole figure faces ahead and keeps its own twist."""
+    back = [turn_about(AXES["up"], -np.degrees(y)) for y in yaws]
+    return {k: (v[0], [s @ b for s, b in zip(v[1], back)], v[2], v[3]) for k, v in bones.items()}
+
+
+def travel(joints, bones, frames):
+    """The hips' metres ahead (+Z) from the first frame, scaled from the source's hips height to the character's, never
+    going back (header, The moves)."""
+    hips = next(i for i, jt in enumerate(joints) if jt["name"] == "hips")
+    _, _, rest, places = bones["Hips"]
+    scale = cook.bind_globals(joints)[hips][3, 1] / rest[1]
+    ahead = [(places[f][2] - places[0][2]) * scale for f in range(frames)]
+    return list(np.maximum.accumulate(ahead))
+
+
 def pose_fix(joints, turns, driven, fixes):
     """The turns with the correction put on (header, The correction): fixes = [(joint, axis name, degrees)], each
     F = G0 R G0^T applied before the joint's turn in every frame. A joint the clip does not drive is an error, as
@@ -334,8 +410,15 @@ def ground_shift(joints, turns, rise):
     return -float(lowest)
 
 
-def cook_clip(joints, dump, kind, fixes=(), grounded=False):
+def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None):
     bones, frames = source_bones(dump)
+    if part is not None:
+        bones, frames = cut(bones, frames, part)
+    moved, yaws = [0.0] * frames, [0.0] * frames
+    if kind == "move":
+        moved = travel(joints, bones, frames)
+        yaws = list(heading(bones, frames))
+        bones = strip_heading(bones, yaws)
     turns, rise, driven = retarget(joints, bones, frames)
     turns = pose_fix(joints, turns, driven, fixes)
     if grounded:
@@ -353,7 +436,8 @@ def cook_clip(joints, dump, kind, fixes=(), grounded=False):
             q = [qi if np.dot(qi, prev) >= 0 else -qi for qi, prev in zip(q, quats[-1])]
         quats.append(q)
     return {"frames": frames, "fps": dump["fps"], "loop": loop, "sync": sync,
-            "tracks": [joints[j]["name"] for j in driven], "rise": rise, "quats": quats}
+            "tracks": [joints[j]["name"] for j in driven], "rise": rise, "travel": moved, "heading": yaws,
+            "quats": quats}
 
 
 # ---- the file
@@ -365,13 +449,14 @@ def write_dla(clips, out):
         data += struct.pack("<2I3f", c["frames"], len(c["tracks"]), c["fps"], c["loop"], c["sync"])
         for t in c["tracks"]:
             data += cook.fixed(t, NAME_BYTES)
-        for rise, q in zip(c["rise"], c["quats"]):
-            data += struct.pack("<f", rise) + np.array(q, "<f4").tobytes()
+        for rise, ahead, yaw, q in zip(c["rise"], c["travel"], c["heading"], c["quats"]):
+            data += struct.pack("<3f", rise, ahead, yaw) + np.array(q, "<f4").tobytes()
     pathlib.Path(out).write_bytes(bytes(data))
 
 
 def read_dla(path):
-    """The file read back (for the tests): [(name, {frames, fps, loop, sync, tracks, rise, quats})]."""
+    """The file read back (for the tests): [(name, {frames, fps, loop, sync, tracks, rise, travel, heading,
+    quats})]."""
     data = pathlib.Path(path).read_bytes()
     magic, version, count = struct.unpack_from("<4s2I", data, 0)
     if magic != MAGIC or version != VERSION:
@@ -383,14 +468,16 @@ def read_dla(path):
         at += NAME_BYTES + 20
         names = [data[at + k * NAME_BYTES:at + (k + 1) * NAME_BYTES].split(b"\0")[0].decode() for k in range(tracks)]
         at += tracks * NAME_BYTES
-        rise, quats = [], []
+        rise, ahead, yaws, quats = [], [], [], []
         for _ in range(frames):
-            values = np.frombuffer(data, "<f4", 1 + 4 * tracks, at).astype(np.float64)
+            values = np.frombuffer(data, "<f4", 3 + 4 * tracks, at).astype(np.float64)
             rise.append(values[0])
-            quats.append(values[1:].reshape(tracks, 4))
-            at += 4 * (1 + 4 * tracks)
+            ahead.append(values[1])
+            yaws.append(values[2])
+            quats.append(values[3:].reshape(tracks, 4))
+            at += 4 * (3 + 4 * tracks)
         clips.append((name, {"frames": frames, "fps": fps, "loop": loop, "sync": sync, "tracks": names,
-                             "rise": rise, "quats": quats}))
+                             "rise": rise, "travel": ahead, "heading": yaws, "quats": quats}))
     if at != len(data):
         raise ClipError("%s: %d bytes left over" % (path, len(data) - at))
     return clips
@@ -413,8 +500,12 @@ def main():
         if not path.exists():
             raise ClipError("%s: missing (run tools/skin/clipdump.py first)" % path)
         fixes = [(joint, axis, degrees) for clip, joint, axis, degrees in POSE_FIX if clip == name]
-        c = cook_clip(joints, json.loads(path.read_text()), kind, fixes, name in GROUNDED)
+        c = cook_clip(joints, json.loads(path.read_text()), kind, fixes, name in GROUNDED, CUTS.get(name))
         clips.append((name, c))
+        if kind == "move":
+            print("clips: %s from %s, %d frames, %d tracks, %.2f m ahead, turns %.0f degrees" % (
+                name, path.name, c["frames"], len(c["tracks"]), c["travel"][-1], np.degrees(c["heading"][-1])))
+            continue
         speed = c["loop"] * c["fps"] / c["frames"]
         print("clips: %s from %s, %d frames, %d tracks, %.2f m a loop (%.2f m/s), starts at frame %d"
               % (name, path.name, c["frames"], len(c["tracks"]), c["loop"], speed, c["sync"]))

@@ -6,6 +6,9 @@
 //              (tests/test_clip.cpp); app/Gpu turns the pose into the joint palette.
 // A clip holds, for every frame, the turn of each joint it drives (in the joint's own axes, as render/SkinModel's pose)
 // and how far the hips rise over their rest height. The cooker has already retargeted it to one character's joints.
+// A move (start, stop, turn) also holds, per frame, how far its hips have come ahead and how far its body has turned:
+// the cooker took both out of the pose, so the game moves and turns the body by its own rules and matches the clip
+// to them (render/ClipStates.h).
 // The gait: walk, run and sprint (when cooked) share one cycle (0 .. 1, from the left foot's strike), moved on by the
 // metres the body moved, so a foot on the ground stays where it is; the idle runs on its own time.
 #include "render/SkinModel.h"
@@ -46,11 +49,16 @@ struct SkinClip
     float syncFrame = 0.0f;      ///< the frame where the cycle starts (the left foot strikes)
     std::vector<int> joints;     ///< the model's joint of each track; -1: the model has no joint of that name
     std::vector<float> rise;     ///< UNITS: metres, per frame: the hips over their rest height, in model space
+    std::vector<float> travel;   ///< UNITS: metres, per frame: the hips ahead of the first frame, never less than
+                                 ///< the frame before (a move; 0 in the others and in a file of version 1)
+    std::vector<float> heading;  ///< UNITS: radians, per frame: the body's turn round up from the first frame,
+                                 ///< + turns ahead (+Z) toward +X (a move; else 0)
     std::vector<Quat> turns;     ///< frames x tracks, frame by frame
 };
 
 /// The clips of the file in `bytes`, their tracks matched by name to the joints of `model`. False, with `error` saying
-/// why, for a file that is not a clip file of version 1, is cut short or has bytes left over; `out` is then unchanged.
+/// why, for a file that is not a clip file of version 1 or 2, is cut short or has bytes left over; `out` is then
+/// unchanged. Version 1 has no travel and heading: they are read as 0.
 bool ParseSkinClips(const std::vector<std::uint8_t>& bytes, const SkinModel& model, std::vector<SkinClip>& out,
                     std::string& error);
 
@@ -71,6 +79,18 @@ ClipPose SampleClip(const SkinClip& clip, float cycle, std::size_t jointCount);
 /// A clip played once (the jump): the frame at `seconds` from its sync frame (the take-off the cooker found), slerped
 /// as SampleClip, held on its last frame when the time has run past the end.
 ClipPose SampleClipOnce(const SkinClip& clip, float seconds, std::size_t jointCount);
+
+/// A clip played once at `frame` (any real number of frames from its first, held at the first and the last): the two
+/// frames round it slerped. A move is sampled so, its frame found by the metres moved or the time.
+ClipPose SampleClipAt(const SkinClip& clip, float frame, std::size_t jointCount);
+
+/// `perFrame` (a clip's travel or heading) at `frame`: the two frames round it in a straight line, held at the ends;
+/// 0 for an empty list.
+float ValueAt(const std::vector<float>& perFrame, float frame);
+
+/// The frame of a move where its travel reaches `metres`: between the two frames round it in a straight line, 0 before
+/// the travel begins, the last frame past its end.
+float FrameAtTravel(const SkinClip& clip, float metres);
 
 /// a to b by t (0 .. 1): every turn slerped, the rise in a straight line.
 ClipPose BlendPoses(const ClipPose& a, const ClipPose& b, float t);
@@ -95,7 +115,8 @@ public:
     /// Takes the clips named idle, walk, run and, when there is one, sprint for `model`; false, with `error`, when one
     /// of the first three is missing or a gait has no length. The gaits must be faster one after the other. The clips
     /// of the air, jump (played once from the take-off) and fall (a loop), are kept when there are; without them the
-    /// air is a pose built in code (render/ClipStates.h).
+    /// air is a pose built in code (render/ClipStates.h). The moves, start, stop and turn, are kept when there are;
+    /// without one the gaits show that change of speed or heading by themselves.
     bool Set(const SkinModel& model, std::vector<SkinClip> clips, std::string& error);
     bool Ready() const { return m_ready; }
 
@@ -113,6 +134,10 @@ public:
     /// The clips of the air; nullptr when the file has none.
     const SkinClip* Jump() const { return m_jump.frames > 0 ? &m_jump : nullptr; }
     const SkinClip* Fall() const { return m_fall.frames > 0 ? &m_fall : nullptr; }
+    /// The moves; nullptr when the file has none.
+    const SkinClip* Start() const { return m_start.frames > 0 ? &m_start : nullptr; }
+    const SkinClip* Stop() const { return m_stop.frames > 0 ? &m_stop : nullptr; }
+    const SkinClip* Turn() const { return m_turn.frames > 0 ? &m_turn : nullptr; }
 
     float Cycle() const { return m_cycle; }
     /// The own speed (m/s) of every gait, slowest first: walk, run and sprint when cooked.
@@ -130,6 +155,9 @@ private:
     SkinClip m_idle;
     SkinClip m_jump;               ///< frames 0: none
     SkinClip m_fall;               ///< frames 0: none
+    SkinClip m_start;              ///< frames 0: none
+    SkinClip m_stop;               ///< frames 0: none
+    SkinClip m_turn;               ///< frames 0: none
     std::vector<SkinClip> m_gaits; ///< walk, run, sprint (when cooked), slowest first
     std::vector<float> m_speeds;   ///< their own speeds
     std::vector<float> m_anchors;  ///< the speeds the weights are worked out at: the body's paces, else m_speeds

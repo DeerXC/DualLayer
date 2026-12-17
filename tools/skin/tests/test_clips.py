@@ -5,8 +5,9 @@ it) and a small target skeleton (as cook.read_dls returns it) whose joints have 
 at rest gives no turn and no rise; a world turn of a source bone gives the target joint the same world turn whatever
 its own axes; Blender's left (+X) is the game's left (-X) and its front (-Y) the game's front (+Z); a quaternion turns
 back into the same rotation (as DirectXMath reads it); the speed of a sliding foot is measured; a repeated last frame
-is dropped; a correction turns a joint round the figure's own axis and an empty one changes nothing; the file reads
-back as written.
+is dropped; a correction turns a joint round the figure's own axis and an empty one changes nothing; a move's heading
+follows the whole body, counts past half a circle and comes out of the pose, its travel is scaled and never goes back;
+the file reads back as written.
 """
 import pathlib
 import sys
@@ -231,12 +232,68 @@ class Gait(unittest.TestCase):
         self.assertEqual(clips.take_off([0.0, 0.0], [0.1, 0.1]), 0)   # never leaves: from the start
 
 
+def moving_bones(frames, yaw_step, twist=0.0, ahead=0.1):
+    """Bones as source_bones gives them (game space): hips, thighs and upper arms of a figure that turns round up by
+    yaw_step degrees a frame, its thighs twisted by +twist and its arms by -twist against that, and moves ahead
+    (+Z) by `ahead` metres a frame, its hips 1.04 m high."""
+    lines = {"LeftUpLeg": (-0.1, 0.95, twist), "RightUpLeg": (0.1, 0.95, twist), "LeftArm": (-0.2, 1.4, -twist),
+             "RightArm": (0.2, 1.4, -twist)}
+    bones = {}
+    for name, (x, y, extra) in list(lines.items()) + [("Hips", (0.0, 1.04, 0.0))]:
+        rows, places = [], []
+        for f in range(frames):
+            turn = turn_about((0, 1, 0), yaw_step * f + extra)
+            rows.append(turn)
+            places.append(np.array([x, y, 0.0]) @ turn + [0.0, 0.0, ahead * f])
+        bones[name] = (np.eye(3), rows, np.array([x, y, 0.0]), places)
+    return bones
+
+
+class Moves(unittest.TestCase):
+    def test_heading_follows_the_body(self):
+        # the figure turns 20 degrees a frame; the thighs and arms twisted 15 degrees against each other cancel
+        bones = moving_bones(4, 20.0, twist=15.0)
+        self.assertTrue(np.allclose(np.degrees(clips.heading(bones, 4)), [0.0, 20.0, 40.0, 60.0], atol=1e-6))
+
+    def test_heading_counts_past_half_a_circle(self):
+        bones = moving_bones(5, 50.0)
+        self.assertAlmostEqual(np.degrees(clips.heading(bones, 5)[-1]), 200.0, places=4)
+
+    def test_heading_sign_turns_ahead_toward_the_right(self):
+        # a turn that brings ahead (+Z) toward +X, the figure's right, is positive (as the game's yaw)
+        bones = moving_bones(2, 30.0)
+        self.assertTrue(np.allclose(np.array([0.0, 0.0, 1.0]) @ bones["Hips"][1][1],
+                                    [np.sin(np.radians(30.0)), 0.0, np.cos(np.radians(30.0))], atol=1e-9))
+        self.assertGreater(clips.heading(bones, 2)[1], 0.0)
+
+    def test_stripped_heading_faces_ahead(self):
+        bones = moving_bones(3, 25.0)
+        stripped = clips.strip_heading(bones, clips.heading(bones, 3))
+        for rows in stripped["Hips"][1]:
+            self.assertTrue(np.allclose(rows, np.eye(3), atol=1e-9))
+
+    def test_travel_is_scaled_and_never_goes_back(self):
+        joints = target_joints()                    # hips 1.0 m high; the source's 1.04
+        bones = moving_bones(4, 0.0, ahead=0.104)
+        places = bones["Hips"][3]
+        places[3] = places[1].copy()                # the hips step back in the last frame
+        self.assertTrue(np.allclose(clips.travel(joints, bones, 4), [0.0, 0.1, 0.2, 0.2], atol=1e-9))
+
+    def test_cut_keeps_the_part(self):
+        bones = moving_bones(6, 10.0)
+        part, frames = clips.cut(bones, 6, (2, 5))
+        self.assertEqual(frames, 3)
+        self.assertTrue(np.allclose(part["Hips"][1][0], bones["Hips"][1][2]))
+        with self.assertRaises(clips.ClipError):
+            clips.cut(bones, 6, (4, 7))
+
+
 class File(unittest.TestCase):
     def test_round_trip(self):
         rng = np.random.default_rng(5)
         quats = [[q / np.linalg.norm(q) for q in rng.normal(size=(2, 4))] for _ in range(3)]
         clip = {"frames": 3, "fps": 30.0, "loop": 1.5, "sync": 2, "tracks": ["hips", "leftUpperLeg"],
-                "rise": [0.0, -0.02, 0.01], "quats": quats}
+                "rise": [0.0, -0.02, 0.01], "travel": [0.0, 0.1, 0.25], "heading": [0.0, -0.5, -1.0], "quats": quats}
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "c.dla"
             clips.write_dla([("walk", clip)], path)
@@ -246,6 +303,8 @@ class File(unittest.TestCase):
         self.assertEqual((back["frames"], back["sync"]), (3, 2))
         self.assertAlmostEqual(back["loop"], 1.5, places=6)
         self.assertTrue(np.allclose(back["rise"], clip["rise"], atol=1e-7))
+        self.assertTrue(np.allclose(back["travel"], clip["travel"], atol=1e-7))
+        self.assertTrue(np.allclose(back["heading"], clip["heading"], atol=1e-7))
         self.assertTrue(np.allclose(np.array(back["quats"]), np.array(quats), atol=1e-6))
 
 
