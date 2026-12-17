@@ -11,8 +11,9 @@
 //      keeps it waiting; a list of another length starts over; Drawn of a photo that does not wait, or of no photo,
 //      changes nothing
 //   3. the numbers: [photo] read and held to its ranges, the defaults those of config/default.ini; the registers of A
-//      and of B taken from their halves of the grade, the screen's vignette 0; cbuffer Photo two fields, grade[2]
-//      then look, and no field of any other type between or after them
+//      and of B taken from their halves of the grade, the screen's vignette 0, its dither kept; cbuffer Photo two
+//      fields, grade[2] then look, and no field of any other type between or after them; photo.hlsl and post.hlsl
+//      grade and dither through shaders/grade.hlsli
 //   4. the look: with every amount at 0 a colour stays as it is; black prints the lift, also in a corner; saturation 0
 //      gives grey; a light grey turns warm and a dark one cool, a mid grey keeps its hue; a corner loses the vignette's
 //      part; nothing leaves 0 .. 1
@@ -194,6 +195,8 @@ void TestNumbers()
     CHECK(Near(a.grade[0][0], 1.0f) && Near(a.grade[0][3], 4.0f) && Near(a.grade[1][1], 12.0f));
     CHECK(Near(b.grade[0][0], 21.0f) && Near(b.grade[0][3], 24.0f) && Near(b.grade[1][1], 32.0f));
     CHECK(Near(a.grade[1][0], 0.0f) && Near(b.grade[1][0], 0.0f));
+    g.screen[0] = 0.002f;
+    CHECK(Near(dl::MakePhotoConstants(g, 0, look).grade[1][2], 0.002f)); // the screen's dither
     CHECK(Near(a.look[0], 0.01f) && Near(a.look[1], 0.9f) && Near(a.look[2], 0.05f) && Near(a.look[3], 0.4f));
     // cbuffer Photo: three float4, as PhotoConstants
     std::ifstream file("shaders/photo.hlsl");
@@ -206,6 +209,24 @@ void TestNumbers()
     // a field of another type between them, or after look, is seen
     CHECK(PhotoFields("cbuffer Photo\n{\n float4 grade[2]; // two\n float pad;\n float4 look;\n};\n").size() == 3);
     CHECK(PhotoFields("cbuffer Photo\n{\n    float4 grade[2];\n    float4 look;\n    uint more;\n};\n").size() == 3);
+    // the photo and the screen grade through the one function of grade.hlsli, and both dither: neither keeps a copy
+    // of the steps (StyleGrade called by itself), which a later change of the curve would miss
+    for (const char* path : {"shaders/photo.hlsl", "shaders/post.hlsl"})
+    {
+        std::ifstream shader(path);
+        std::stringstream all;
+        all << shader.rdbuf();
+        const std::string code = all.str();
+        const bool shared = code.find("#include \"grade.hlsli\"") != std::string::npos &&
+                            code.find("GradeMoment(") != std::string::npos &&
+                            code.find("OrderedDither(") != std::string::npos &&
+                            code.find("StyleGrade(") == std::string::npos;
+        if (!shared)
+        {
+            std::printf("  %s does not grade and dither through shaders/grade.hlsli alone\n", path);
+        }
+        CHECK(shared);
+    }
 }
 
 PhotoLook Look(float lift, float saturation, float warmth, float vignette)

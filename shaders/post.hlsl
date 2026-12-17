@@ -20,7 +20,7 @@
 //          light keeps the slow gradients of the sky and the fog from showing bands on the eight-bit screen.
 // KEEP IN SYNC: struct GradeConstants in src/render/Grade.h (field for field; 144 bytes), struct BloomConstants in
 //               src/render/BloomSettings.h (64 bytes).
-#include "lighting.hlsli"
+#include "grade.hlsli"
 
 Texture2D picture : register(t0);
 Texture2D bloomLevel : register(t1);
@@ -49,16 +49,10 @@ struct VSOut
     float2 uv : TEXCOORD0;
 };
 
-// The grade of the moment whose two registers start at `first`: the same steps as the style asks of every colour (lighting.hlsli
-// StyleGrade, SoftShoulder); the parts of StyleParams that only the light of a surface reads stay 0.
+// The grade of the moment whose two registers start at `first` (grade.hlsli, shared with the live photos).
 float3 GradeOf(float3 c, int first, float2 ndc)
 {
-    StyleParams s = (StyleParams)0;
-    s.contrast = moment[first].z;
-    s.saturation = moment[first].w;
-    s.vignette = moment[first + 1].x;
-    s.highlight = moment[first + 1].y;
-    return SoftShoulder(StyleGrade(c * moment[first].x, s, ndc.x, ndc.y), moment[first].y);
+    return GradeMoment(c, moment[first], moment[first + 1], ndc);
 }
 
 // ---- the bloom
@@ -169,8 +163,7 @@ float4 PSGrade(VSOut input) : SV_Target
     {
         graded = lerp(GradeOf(c.rgb, 0, ndc), GradeOf(c.rgb, 2, ndc), b);
     }
-    const float dither = (frac(dot(floor(input.position.xy), float2(0.5, 0.25))) - 0.375) * screen.x;
-    return float4(saturate(graded + dither), 1.0);
+    return float4(saturate(graded + OrderedDither(input.position.xy, screen.x)), 1.0);
 }
 
 // ---- the depth at one sample (render/ModelsWater.cpp CopyForReflection)
