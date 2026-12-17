@@ -100,6 +100,29 @@ void RemoveSprings(SkinModel& model, const char* springName);
 /// can be solved in parallel. Reorders `links` by colour; `starts` gets where each colour starts, then the end.
 void ColourLinks(std::vector<ClothLink>& links, std::vector<std::uint32_t>& starts);
 
+/// What a frame's substeps need besides the mesh, worked out by Cloth::Update for a solver on the GPU
+/// (shaders/cloth.hlsl): how many substeps, when each falls in the frame, and the body's move in the world.
+struct ClothSchedule
+{
+    bool fresh = true; ///< the cloth starts on the body, still (the first frame, a jump, a broken pose)
+    int steps = 0;     ///< substeps this frame
+    float h = 0.0f;    ///< UNITS: seconds of a substep
+    float startLeftover =
+        0.0f;             ///< UNITS: seconds carried from the last frame: substep k (from 1) ends at k h minus this
+    float dt = 0.0f;      ///< UNITS: seconds of the frame, held to 0 .. 1/30
+    float inertia = 0.0f; ///< the share of `move` put on the free particles
+    Affine move;          ///< the body's move in the world since the last frame, in this frame's model space
+    float gravity[3] = {0.0f, 0.0f, 0.0f}; ///< metres per second squared, in model space
+};
+
+/// Where substep k (from 1) of a frame falls in it: 0 at the frame's start, 1 at its end (1 when the frame takes no
+/// time); the body and the capsules of that substep are blended from the last frame's to this one's by it.
+float SubstepAlong(const ClothSchedule& plan, int k);
+
+/// Per drawn vertex of the run, its normal xyz as the skinning matrices turn it (the vertex shader's blend).
+void SkinNormals(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin,
+                 std::vector<float>& out);
+
 /// The state of one cloth: its particles and their velocities, and the body it was last drawn on.
 class Cloth
 {
@@ -108,8 +131,10 @@ class Cloth
     /// carried on; each substep reads the body blended from the last frame's to this one's. `skin`: the skinning
     /// matrices of this frame (SkinMatrices); `world`: the model's place in the world. The first call, another mesh, a
     /// jump of more than teleportMetres or a pose that is not a number sets the cloth on the skinned body, still.
+    /// `solveHere` false: only what a solver on the GPU needs is worked out (Schedule, the targets, the capsules, the
+    /// skinned normals); the particles and Drawn are the GPU's.
     void Update(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world,
-                float dt, const ClothSettings& settings);
+                float dt, const ClothSettings& settings, bool solveHere = true);
 
     /// Forget the state: the next Update sets the cloth on the body.
     void Reset()
@@ -130,17 +155,45 @@ class Cloth
         return m_x;
     }
 
-    /// Per particle xyz: where the bones would put it this frame, for the tests.
+    /// Per particle velocity xyz (model space), for a check of the GPU's cloth.
+    const std::vector<float>& Velocities() const
+    {
+        return m_v;
+    }
+
+    /// Per particle xyz: where the bones put it this frame, and the last frame.
     const std::vector<float>& Targets() const
     {
         return m_target;
+    }
+    const std::vector<float>& LastTargets() const
+    {
+        return m_lastTarget;
+    }
+    /// Per capsule: its two ends xyz this frame, and the last frame.
+    const std::vector<float>& Caps() const
+    {
+        return m_caps;
+    }
+    const std::vector<float>& LastCaps() const
+    {
+        return m_lastCaps;
+    }
+    /// Per drawn vertex of the run: its normal xyz as the bones turn it (the vertex shader's blend).
+    const std::vector<float>& SkinnedNormals() const
+    {
+        return m_skinned;
+    }
+    const ClothSchedule& Schedule() const
+    {
+        return m_schedule;
     }
 
     float teleportMetres = 2.0f; ///< UNITS: metres the model may move in one frame before the cloth is set on the body
 
   private:
     void Substep(const ClothMesh& mesh, const ClothSettings& settings, float h, float along);
-    void MakeDrawn(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin);
+    void MakeDrawn(const ClothMesh& mesh);
 
     std::vector<float> m_x;          ///< per particle xyz
     std::vector<float> m_v;          ///< per particle velocity xyz
@@ -149,6 +202,8 @@ class Cloth
     std::vector<float> m_caps;       ///< per capsule: from xyz, to xyz this frame
     std::vector<float> m_lastCaps;
     std::vector<float> m_drawn;
+    std::vector<float> m_skinned; ///< per drawn vertex: the skinned normal
+    ClothSchedule m_schedule;
     std::vector<float> m_now;                ///< per particle: the skinned place at the substep's time
     std::vector<float> m_before;             ///< per particle: where it was before the substep
     float m_gravity[3] = {0.0f, 0.0f, 0.0f}; ///< metres per second squared, in model space

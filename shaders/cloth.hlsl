@@ -1,0 +1,251 @@
+// cloth.hlsl - the skirt as XPBD cloth on the GPU (docs/DESIGN.md 6.7): the same substeps as src/render/Cloth.cpp, in
+// the same order, so both give the same cloth (the CPU is the reference; render/ModelsCloth.cpp dispatches this).
+//
+// One thread group of 512 threads does a whole frame: every substep and then the drawn vertices. A thread owns one
+// particle (the skirt has 381; Models refuses a cloth of more than 512 and the CPU solves it instead). The particles
+// live in groupshared memory for the frame, so a substep reads and writes no buffer.
+// The colours (render/Cloth.h ColourLinks): no two links of one colour share a particle, so each thread solves one
+// link of a colour at once without a race, and GroupMemoryBarrierWithGroupSync between two colours makes every thread
+// see the moves of the colour before (Gauss-Seidel, colour by colour). A long-range attachment moves only its own
+// particle (its anchor is pinned), so the attachments need no colours.
+// One group, not one thread a particle across many groups: groupshared memory and its barrier reach only inside a
+// group, and a dispatch a colour (some 18 a substep, 8 substeps) would cost more in dispatches than the cloth's work.
+//
+// Slots (compute): b0 ClothFrame; t0 the links, t1 the particles, t2 the body this frame, t3 .. t5 the drawn vertices'
+// particles and triangles; u0 the state (places and velocities, kept between frames), u1 the drawn output, read by the
+// vertex shader as t15 (shaders/character_pass.hlsli clothDrawn).
+// KEEP IN SYNC: cbuffer ClothFrame with struct ClothConstants in src/render/ModelsCloth.cpp.
+
+#define CLOTH_THREADS 512
+#define CLOTH_MAX_COLOURS 32 // per kind; the starts of a kind are CLOTH_MAX_COLOURS + 1 numbers
+#define CLOTH_MAX_CAPSULES 8
+
+cbuffer ClothFrame : register(b0)
+{
+    uint4 counts;   // x particles, y drawn vertices, z capsules, w 1 when the cloth starts on the body (fresh)
+    uint4 kinds;    // x stretch colours, y bend colours, z the first attachment, w the attachments
+    uint4 steps;    // x substeps this frame
+    float4 timing;  // x h (seconds of a substep), y seconds carried from the last frame, z dt, w inertia
+    float4 gravity; // xyz model space; w damping (1 / s)
+    float4 solve;   // x stretch compliance, y bend compliance, z max distance, w thickness
+    float4 move[4]; // the rows of the body's move in the world since the last frame (row vectors: p' = p M)
+    float4 capsules[CLOTH_MAX_CAPSULES * 4]; // each: last from (xyz, radius), last to, from, to
+    uint4 colours[(2 * (CLOTH_MAX_COLOURS + 1) + 3) / 4]; // where each colour starts: stretch, then bend
+};
+
+StructuredBuffer<uint4> clothLinks : register(t0);     // a, b, the rest length (asuint), 0: stretch, bend, attach
+StructuredBuffer<float2> clothParticles : register(t1); // the inverse mass, the share of max distance
+StructuredBuffer<float4> clothBody : register(t2);      // the last frame's targets, this frame's, the skinned normals
+StructuredBuffer<uint> clothParticleOf : register(t3);  // per drawn vertex
+StructuredBuffer<uint> clothCornerStart : register(t4); // per drawn vertex: where its triangles start, then the end
+StructuredBuffer<uint4> clothCorners : register(t5);    // the triangles of each drawn vertex (its three drawn vertices)
+RWStructuredBuffer<float4> clothState : register(u0);   // the places, then the velocities
+RWBuffer<float4> clothDrawnOut : register(u1);          // per drawn vertex: place (w 1 moved), normal
+
+groupshared float3 g_x[CLOTH_THREADS];
+groupshared float g_w[CLOTH_THREADS];
+
+uint ColourStart(uint i)
+{
+    return colours[i / 4][i % 4];
+}
+
+/// One XPBD distance constraint, |x_a - x_b| = rest (or <= rest when `atMost`), one pass with lambda 0 (Cloth.cpp
+/// SolveLink).
+void SolveLink(uint4 link, float alphaTilde, bool atMost)
+{
+    const float3 a = g_x[link.x];
+    const float3 b = g_x[link.y];
+    const float3 d = a - b;
+    const float len = length(d);
+    const float wa = g_w[link.x];
+    const float wb = g_w[link.y];
+    if (len < 1.0e-9 || wa + wb <= 0.0)
+    {
+        return;
+    }
+    const float c = len - asfloat(link.z);
+    if (atMost && c <= 0.0)
+    {
+        return;
+    }
+    const float dlambda = -c / (wa + wb + alphaTilde);
+    const float3 n = d * (1.0 / len);
+    g_x[link.x] = a + n * (wa * dlambda);
+    g_x[link.y] = b - n * (wb * dlambda);
+}
+
+float3 MovePoint(float3 p)
+{
+    return p.x * move[0].xyz + p.y * move[1].xyz + p.z * move[2].xyz + move[3].xyz;
+}
+
+float3 MoveDirection(float3 d)
+{
+    return d.x * move[0].xyz + d.y * move[1].xyz + d.z * move[2].xyz;
+}
+
+float3 Unit(float3 a)
+{
+    const float l = length(a);
+    return l > 1.0e-12 ? a * (1.0 / l) : float3(0.0, 0.0, 0.0);
+}
+
+/// The turn that takes unit `from` to unit `to`, applied to `v` (Rodrigues; Cloth.cpp TurnLike).
+float3 TurnLike(float3 from, float3 to, float3 v)
+{
+    const float c = dot(from, to);
+    if (c < -0.99)
+    {
+        return v;
+    }
+    const float3 k = cross(from, to);
+    return v * c + cross(k, v) + k * (dot(k, v) / (1.0 + c));
+}
+
+[numthreads(CLOTH_THREADS, 1, 1)]
+void CSCloth(uint t : SV_GroupIndex)
+{
+    const uint n = counts.x;
+    const bool mine = t < n;
+    const float h = timing.x;
+    float3 x = float3(0.0, 0.0, 0.0);
+    float3 v = float3(0.0, 0.0, 0.0);
+    float w = 0.0;
+    float reach = 0.0;
+    if (mine)
+    {
+        const float2 particle = clothParticles[t];
+        w = particle.x;
+        reach = particle.y * solve.z;
+        if (counts.w != 0)
+        {
+            x = clothBody[n + t].xyz; // fresh: on the body as it is now, still
+        }
+        else
+        {
+            x = clothState[t].xyz;
+            v = clothState[n + t].xyz;
+            if (w > 0.0) // the share of the body's move in the world the free particles take
+            {
+                x = lerp(x, MovePoint(x), timing.w);
+                v = lerp(v, MoveDirection(v), timing.w);
+            }
+        }
+        g_w[t] = w;
+    }
+    const float keep = max(0.0, 1.0 - gravity.w * h);
+    const float alphaStretch = solve.x / (h * h);
+    const float alphaBend = solve.y / (h * h);
+    for (uint k = 1; k <= steps.x; ++k)
+    {
+        const float along = timing.z > 0.0 ? saturate((float(k) * h - timing.y) / timing.z) : 1.0;
+        float3 target = float3(0.0, 0.0, 0.0);
+        const float3 before = x;
+        // predict: the free particles by their velocity and gravity, the pinned ones onto the body at this time
+        if (mine)
+        {
+            target = lerp(clothBody[t].xyz, clothBody[n + t].xyz, along);
+            if (w > 0.0)
+            {
+                v = (v + gravity.xyz * h) * keep;
+                x = x + v * h;
+            }
+            else
+            {
+                x = target;
+            }
+            g_x[t] = x;
+        }
+        GroupMemoryBarrierWithGroupSync();
+        // the links, colour by colour: a colour's links share no particle, so its threads do not race
+        for (uint s = 0; s < kinds.x; ++s)
+        {
+            for (uint j = ColourStart(s) + t; j < ColourStart(s + 1); j += CLOTH_THREADS)
+            {
+                SolveLink(clothLinks[j], alphaStretch, false);
+            }
+            GroupMemoryBarrierWithGroupSync();
+        }
+        for (uint b = 0; b < kinds.y; ++b)
+        {
+            const uint at = CLOTH_MAX_COLOURS + 1 + b;
+            for (uint j = ColourStart(at) + t; j < ColourStart(at + 1); j += CLOTH_THREADS)
+            {
+                SolveLink(clothLinks[j], alphaBend, false);
+            }
+            GroupMemoryBarrierWithGroupSync();
+        }
+        for (uint j = kinds.z + t; j < kinds.z + kinds.w; j += CLOTH_THREADS)
+        {
+            SolveLink(clothLinks[j], 0.0, true);
+        }
+        GroupMemoryBarrierWithGroupSync();
+        if (mine && w > 0.0)
+        {
+            x = g_x[t];
+            // the tether: no further from the skinned place than its share of max_distance
+            const float3 off = x - target;
+            const float far = length(off);
+            if (far > reach && far > 1.0e-9)
+            {
+                x = target + off * (reach / far);
+            }
+            // the capsules, last: out to the radius plus the thickness
+            for (uint c = 0; c < counts.z; ++c)
+            {
+                const float4 lastFrom = capsules[4 * c];
+                const float3 a = lerp(lastFrom.xyz, capsules[4 * c + 2].xyz, along);
+                const float3 e = lerp(capsules[4 * c + 1].xyz, capsules[4 * c + 3].xyz, along);
+                const float3 ab = e - a;
+                const float u = clamp(dot(x - a, ab) / max(dot(ab, ab), 1.0e-12), 0.0, 1.0);
+                const float3 nearest = a + ab * u;
+                const float3 away = x - nearest;
+                const float d = length(away);
+                const float keepOut = lastFrom.w + solve.w;
+                if (d < keepOut && d > 1.0e-9)
+                {
+                    x = nearest + away * (keepOut / d);
+                }
+            }
+            g_x[t] = x;
+            v = (x - before) * (1.0 / h);
+        }
+        else if (mine)
+        {
+            x = g_x[t];
+        }
+    }
+    if (mine)
+    {
+        if (w <= 0.0)
+        {
+            x = clothBody[n + t].xyz; // the waist band where the bones put it now
+        }
+        clothState[t] = float4(x, 0.0);
+        clothState[n + t] = float4(v, 0.0);
+        g_x[t] = x;
+    }
+    GroupMemoryBarrierWithGroupSync();
+    // the drawn vertices: the skinned normal turned as the cloth turned the surface (Cloth.cpp MakeDrawn), the sums
+    // over each vertex's triangles in the order of the triangles, as the CPU adds them
+    for (uint i = t; i < counts.y; i += CLOTH_THREADS)
+    {
+        float3 onCloth = float3(0.0, 0.0, 0.0);
+        float3 onBody = float3(0.0, 0.0, 0.0);
+        for (uint e = clothCornerStart[i]; e < clothCornerStart[i + 1]; ++e)
+        {
+            const uint4 tri = clothCorners[e];
+            const uint p0 = clothParticleOf[tri.x];
+            const uint p1 = clothParticleOf[tri.y];
+            const uint p2 = clothParticleOf[tri.z];
+            onCloth += cross(g_x[p1] - g_x[p0], g_x[p2] - g_x[p0]);
+            const float3 b0 = clothBody[n + p0].xyz;
+            onBody += cross(clothBody[n + p1].xyz - b0, clothBody[n + p2].xyz - b0);
+        }
+        const uint p = clothParticleOf[i];
+        const float3 normal = Unit(TurnLike(Unit(onBody), Unit(onCloth), clothBody[2 * n + i].xyz));
+        clothDrawnOut[2 * i] = float4(g_x[p], g_w[p] > 0.0 ? 1.0 : 0.0);
+        clothDrawnOut[2 * i + 1] = float4(normal, 0.0);
+    }
+}

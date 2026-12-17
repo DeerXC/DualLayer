@@ -16,6 +16,8 @@
 //   5. the same fall at 30, 60 and 120 frames a second (fixed substeps)
 //   6. inertia: starting to walk with inertia 0 the skirt hangs as standing; with 0.3 it trails behind
 //   7. a jump of the model, or a pose that is not a number, sets the cloth on the body
+//   8. the schedule for a solver on the GPU: 8 substeps in a frame of 1/60 s, 16 in 1/30 s, the last ending at the
+//      frame's end; with solveHere false the particles are left as they were (the GPU's), the targets still made
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -460,6 +462,31 @@ void TestReset()
     CHECK(cloth.Particles().size() == 3 * mesh.skinVertex.size());
 }
 
+void TestSchedule()
+{
+    const dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    const dl::ClothSettings settings;
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
+    dl::Cloth cloth;
+    cloth.Update(mesh, model, skin, dl::Affine{}, kDt, settings, false);
+    CHECK(cloth.Schedule().fresh);
+    CHECK(cloth.Schedule().steps == 8);
+    CHECK(std::fabs(dl::SubstepAlong(cloth.Schedule(), 8) - 1.0f) < 1.0e-4f);
+    CHECK(std::fabs(dl::SubstepAlong(cloth.Schedule(), 4) - 0.5f) < 1.0e-4f);
+    cloth.Update(mesh, model, skin, dl::Affine{}, 2.0f * kDt, settings, false);
+    CHECK(!cloth.Schedule().fresh);
+    CHECK(cloth.Schedule().steps == 16);
+    CHECK(cloth.LastTargets() == cloth.Targets()); // the body stood still
+    CHECK(cloth.SkinnedNormals().size() == 3u * mesh.vertexCount);
+    float moved = 0.0f;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        moved = std::max(moved, Distance(&cloth.Particles()[3 * i], &mesh.rest[3 * i]));
+    }
+    CHECK(moved == 0.0f); // not stepped here: gravity has not pulled it
+}
+
 } // namespace
 
 int main()
@@ -471,6 +498,7 @@ int main()
     TestFrameRate();
     TestInertia();
     TestReset();
+    TestSchedule();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

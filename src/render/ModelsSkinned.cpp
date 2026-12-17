@@ -209,6 +209,10 @@ void Models::SetSkinnedCloth(int index, std::uint32_t first, std::uint32_t count
         return;
     }
     GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+    if (model.clothOutView)
+    {
+        return; // the GPU solves this one (StepSkinnedCloth)
+    }
     if (!model.cloth)
     {
         // dynamic, as it is written every frame; made at the first call, so a model without cloth has none
@@ -298,6 +302,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     }
     for (GpuSkinned& model : m_skinnedModels)
     {
+        StepClothNow(context, model); // the GPU's cloth, once a frame, before the first pass that draws it
         if ((model.states & picture.stateBit) == 0)
         {
             continue;
