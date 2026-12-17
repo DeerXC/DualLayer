@@ -36,6 +36,7 @@
 #include "scene/Talk.h"
 #include "scene/Tsv.h"
 
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <string>
@@ -200,8 +201,8 @@ class Beats
     }
 
     /// `text` as a number of seconds into `out`: digits with at most one point ("2", "0.5"); false for anything else
-    /// ("", "2s", "-1", ".", " 2", "inf", "0x2", "1e3"). strtof alone would take the last four, and "inf" would wait
-    /// for ever.
+    /// ("", "2s", "-1", ".", " 2", "inf", "0x2", "1e3"), and for digits too many for a float (a 1 and 39 zeros reads as
+    /// infinity). strtof alone would take the last five, and an infinite wait never ends.
     static bool ParseSeconds(const std::string& text, float& out)
     {
         int digits = 0;
@@ -226,7 +227,7 @@ class Beats
             return false;
         }
         out = std::strtof(text.c_str(), nullptr);
-        return true;
+        return std::isfinite(out);
     }
 
     /// Whether `text` is a time of day as a card shows it: H:MM or HH:MM.

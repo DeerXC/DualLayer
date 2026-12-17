@@ -96,6 +96,8 @@ void TestRows()
         Row("intro", "0", "time:-1", "lock"),                      // seconds under 0
         Row("intro", "0", "time:inf", "lock"),                     // seconds without end
         Row("intro", "0", "time:0x2", "lock"),                     // seconds in hex
+        Row("intro", "0", "time:1e3", "lock"),                     // seconds with an exponent
+        Row("intro", "0", ("time:1" + std::string(39, '0')).c_str(), "lock"), // too many for a float: infinity
         Row("intro", "0", "time: 2", "lock"),                      // a space before the seconds
         Row("intro", "0", "time:1.2.3", "lock"),                   // two points
         Row("intro", "0", "time:.", "lock"),                       // a point alone
