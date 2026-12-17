@@ -274,7 +274,9 @@ void TestRules()
     both.Advance(0.5f);
     CHECK(Near(both.Weights()[kSad], 0.1f) && Near(both.Weights()[4], 0.5f));
     CHECK(Near(both.Weights()[kBlink], 0.4f));
-    // a block among them takes all of it
+    // a block among them takes all of it: sad, now a block, counts as 1 at 0.1 of its own weight (counted as its
+    // weight, sad and angry would leave the blink 0.4). Taking the strongest alone gives 0 here too: this case checks
+    // the block's count, the blend case above the adding up
     two.expressions[kSad].overrideBlink = dl::ExpressionOverride::Block;
     dl::CharacterFace blocked(two);
     blocked.blink.holdSeconds = 1000.0f;
