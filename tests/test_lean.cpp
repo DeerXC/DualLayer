@@ -188,6 +188,19 @@ void TestClamped()
     Run(lean, speed, yaw, -3.0f, -2.0f, 2.0f);
     CHECK(std::isfinite(lean.Bank()) && std::isfinite(lean.Pitch()));
     CHECK(std::fabs(lean.Bank()) < 1.0f && std::fabs(lean.Pitch()) < 1.0f);
+    // a value that is not a number (the config reads "nan") takes the default, and the lean stays a number
+    dl::LeanSettings nan;
+    nan.damping = std::nanf("");
+    nan.frequency = std::nanf("");
+    nan.bankGain = std::nanf("");
+    const dl::LeanSettings n = dl::Clamped(nan);
+    CHECK(n.damping == dl::LeanSettings{}.damping && n.frequency == dl::LeanSettings{}.frequency);
+    CHECK(n.bankGain == dl::LeanSettings{}.bankGain);
+    dl::Lean nanLean;
+    nanLean.SetSettings(nan);
+    speed = 4.4f;
+    Run(nanLean, speed, yaw, 1.0f, 0.0f, 1.0f);
+    CHECK(std::isfinite(nanLean.Bank()) && std::isfinite(nanLean.Pitch()));
 }
 
 void TestBack()

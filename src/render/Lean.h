@@ -38,7 +38,8 @@ struct LeanSettings
 };
 
 /// `s` with every value in a range the lean works in: gains 0 .. 2, the most lean 0 .. 0.6 rad, the frequency
-/// 1 .. 40 rad/s, the damping 0 .. 2, the head's share 0 .. 1, the turn's cap 1 .. 60 rad/s. WHY: the keys come from
+/// 1 .. 40 rad/s, the damping 0 .. 2, the head's share 0 .. 1, the turn's cap 1 .. 60 rad/s; a value that is not a
+/// number takes the default. WHY: the keys come from
 /// the config, and a negative damping, or a frequency near 2 / (1/120 s) = 240 rad/s, makes the spring's steps grow
 /// without end and puts inf or NaN into the spine; at 40 rad/s and a damping of 2 a step of 1/120 s stays stable.
 LeanSettings Clamped(const LeanSettings& s);

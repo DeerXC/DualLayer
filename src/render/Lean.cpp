@@ -46,17 +46,25 @@ void TurnInModelSpace(const std::vector<Affine>& rest, ClipPose& pose, int j, fl
 
 } // namespace
 
+/// x held to lo .. hi; a value that is not a number is `fallback`. WHY: min and max pass NaN through, and the config
+/// reads "nan" as a number.
+float Held(float x, float lo, float hi, float fallback)
+{
+    return std::isfinite(x) ? Clamp(x, lo, hi) : fallback;
+}
+
 LeanSettings Clamped(const LeanSettings& s)
 {
+    const LeanSettings d{};
     LeanSettings c = s;
-    c.bankGain = Clamp(s.bankGain, 0.0f, 2.0f);
-    c.pitchGain = Clamp(s.pitchGain, 0.0f, 2.0f);
-    c.bankMax = Clamp(s.bankMax, 0.0f, 0.6f);
-    c.pitchMax = Clamp(s.pitchMax, 0.0f, 0.6f);
-    c.frequency = Clamp(s.frequency, 1.0f, 40.0f);
-    c.damping = Clamp(s.damping, 0.0f, 2.0f);
-    c.headKeep = Clamp(s.headKeep, 0.0f, 1.0f);
-    c.yawRateMax = Clamp(s.yawRateMax, 1.0f, 60.0f);
+    c.bankGain = Held(s.bankGain, 0.0f, 2.0f, d.bankGain);
+    c.pitchGain = Held(s.pitchGain, 0.0f, 2.0f, d.pitchGain);
+    c.bankMax = Held(s.bankMax, 0.0f, 0.6f, d.bankMax);
+    c.pitchMax = Held(s.pitchMax, 0.0f, 0.6f, d.pitchMax);
+    c.frequency = Held(s.frequency, 1.0f, 40.0f, d.frequency);
+    c.damping = Held(s.damping, 0.0f, 2.0f, d.damping);
+    c.headKeep = Held(s.headKeep, 0.0f, 1.0f, d.headKeep);
+    c.yawRateMax = Held(s.yawRateMax, 1.0f, 60.0f, d.yawRateMax);
     return c;
 }
 
