@@ -255,6 +255,24 @@ void TestSun()
     CHECK(Near(ToonRampEdge(0.3f, 0.5f, 0.0f, kSteps), 0.5f * (0.3f + 0.46f), 1.0e-6f)); // the amount is a mix
     // an edge of 0 is hard
     CHECK(ToonRampEdge(0.1399f, 1.0f, 0.0f, kSteps) == 0.0f && Near(ToonRampEdge(0.1401f, 1.0f, 0.0f, kSteps), 0.46f, 1.0e-6f));
+    // the analytic anti-aliasing of a cut (AAStep): given the change of its input over one pixel as the width, the rise takes one
+    // pixel, half way at the cut; along a row of pixels whose input grows by that much a pixel, at most one pixel lies between 0 and 1
+    // wherever the cut falls; a width of 0 is a hard step
+    CHECK(AAStep(0.5f, 0.45f, 0.1f) == 0.0f && Near(AAStep(0.5f, 0.5f, 0.1f), 0.5f, 1.0e-6f) && AAStep(0.5f, 0.55f, 0.1f) == 1.0f);
+    CHECK(AAStep(0.5f, 0.4999f, 0.0f) == 0.0f && AAStep(0.5f, 0.5001f, 0.0f) == 1.0f);
+    bool onePixel = true;
+    for (int shift = 0; shift < 10; ++shift)
+    {
+        const float perPixel = 0.013f;
+        int between = 0;
+        for (int i = 0; i < 100; ++i)
+        {
+            const float v = AAStep(0.5f, 0.0013f * static_cast<float>(shift) + perPixel * static_cast<float>(i), perPixel);
+            between += v > 1.0e-4f && v < 1.0f - 1.0e-4f ? 1 : 0;
+        }
+        onePixel = onePixel && between <= 1;
+    }
+    CHECK(onePixel);
 
     // the clouds
     const float3 up(-0.3f, 0.8f, -0.5f); // the moon of the storm night: steep, the light never below 0.3 of vertical
@@ -1269,7 +1287,8 @@ void TestLightingSets()
         const float low = SkySunLow(toLight);
         const float3 rimLight = float3(set.skyCloudRim[0], set.skyCloudRim[1], set.skyCloudRim[2]) * (1.0f / settings.exposure);
         const float3 cloud(1.0f, lit ? 1.0f : 0.0f, rim ? 1.0f : 0.0f);
-        return onScreen(index, SkyCloudSteps(horizon, ray, cloud, sunlit, cloudShade, rimLight, horizon, low, set.skyClouds));
+        return onScreen(index, SkyCloudSteps(horizon, ray, cloud, float3(0.0f, 0.0f, 0.0f), sunlit, cloudShade, rimLight, horizon, low,
+                                             set.skyClouds));
     };
     const auto litFace = [&](int index)
     {
@@ -2371,9 +2390,26 @@ void TestSky()
     CHECK(Near3(march(float3(0.6f, -0.2f, 0.77f)), float3(0.0f, 0.0f, 0.0f), 0.0f));
     CHECK(Near3(SkyCloudMarch(ray(0.3f, 1.0f), sun, 0.0f, 40.0f, SKY_CLOUD_STEPS, true), float3(0.0f, 0.0f, 0.0f), 0.0f));
     const float3 sky(0.2f, 0.3f, 0.5f);
-    CHECK(Near3(SkyCloudSteps(sky, ray(0.3f, 1.0f), float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f), float3(0.5f, 0.5f, 0.6f),
-                              float3(1.0f, 0.6f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f),
+    CHECK(Near3(SkyCloudSteps(sky, ray(0.3f, 1.0f), float3(0.0f, 0.0f, 0.0f), float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f),
+                              float3(0.5f, 0.5f, 0.6f), float3(1.0f, 0.6f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f),
                 sky, 0.0f));
+    // the silhouette one pixel wide and just inside the cloud: along a row of rays whose x grows by 0.01 a pixel, the sky as it was
+    // where x is 0 or below, the whole cloud from one pixel in, at most one pixel between
+    {
+        int between = 0;
+        bool outsideBare = true;
+        bool insideWhole = true;
+        for (int i = -10; i <= 10; ++i)
+        {
+            const float x = 0.01f * static_cast<float>(i) + 0.003f;
+            const float3 c = SkyCloudSteps(sky, ray(0.5f, 0.0f), float3(x, 1.0f, 0.0f), float3(0.01f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f),
+                                           float3(0.5f, 0.5f, 0.6f), float3(1.0f, 0.6f, 0.4f), sky, 1.0f, 1.0f);
+            outsideBare = outsideBare && (x > 0.0f || Near3(c, sky, 0.0f));
+            insideWhole = insideWhole && (x < 0.01f || Near3(c, float3(1.0f, 1.0f, 1.0f), 1.0e-6f));
+            between += !Near3(c, sky, 1.0e-6f) && !Near3(c, float3(1.0f, 1.0f, 1.0f), 1.0e-6f) ? 1 : 0;
+        }
+        CHECK(outsideBare && insideWhole && between == 1);
+    }
     // Beer-Lambert: a point in the open air over the layer has no cloud toward the sun; Henyey-Greenstein: forward scattering, about 1
     // at 60 degrees
     CHECK(Near(SkyCloudDepth(float3(0.0f, 5.0f, 0.0f), sun, SKY_CLOUD_SUN_WALK, 4, cover, 40.0f), 0.0f, 0.0f));
@@ -2421,7 +2457,7 @@ void TestSky()
                 const float around = sunAround + from + (to - from) * static_cast<float>(i) / 200.0f;
                 const float3 m = march(ray(0.1f + 0.12f * static_cast<float>(a), around));
                 ++t.rays;
-                if (m.x < 0.5f)
+                if (m.x <= 0.0f)
                 {
                     continue;
                 }
@@ -2457,25 +2493,43 @@ void TestSky()
         int high = 0;
         for (int i = 0; i < 720; ++i)
         {
-            low += march(ray(0.1f, 0.00873f * static_cast<float>(i))).x > 0.5f ? 1 : 0;
-            high += march(ray(0.85f, 0.00873f * static_cast<float>(i))).x > 0.5f ? 1 : 0;
+            low += march(ray(0.1f, 0.00873f * static_cast<float>(i))).x > 0.0f ? 1 : 0;
+            high += march(ray(0.85f, 0.00873f * static_cast<float>(i))).x > 0.0f ? 1 : 0;
         }
         std::printf("sky: cumulus over %.2f of the rays low, %.2f overhead\n", Show(low / 720.0f), Show(high / 720.0f));
         CHECK(low > high);
     }
-    // the toon steps: every cloud colour is one of the three (shade, lit, rim) except in the short ramps between them
+    // the field of the march runs on across the silhouette: below 0 on a ray that meets no cloud (not only 0), never over the skin
+    {
+        bool held = true;
+        bool belowOnMiss = false;
+        for (int i = 0; i < 720; ++i)
+        {
+            const float3 m = march(ray(0.2f, 0.00873f * static_cast<float>(i)));
+            held = held && m.x <= 1.0f / SKY_CLOUD_SKIN + 1.0e-6f && (m.x > 0.0f || (m.y == 0.0f && m.z == 0.0f));
+            belowOnMiss = belowOnMiss || (m.x < 0.0f && m.x > -1.0f);
+        }
+        CHECK(held && belowOnMiss);
+    }
+    // the toon steps: every cloud colour is one of the three (shade, lit, rim) except in the ramps between them, as wide as the
+    // change over a pixel that is given (0: hard, only at the cut itself)
     {
         const float3 shade(0.3f, 0.3f, 0.4f);
         const float3 lit(1.0f, 1.0f, 1.0f);
         const float3 rimColour(1.0f, 0.5f, 0.3f);
-        int between = 0;
-        for (int i = 0; i <= 100; ++i)
+        const auto between = [&](float width)
         {
-            const float v = 0.01f * static_cast<float>(i);
-            const float3 c = SkyCloudSteps(sky, ray(0.5f, 0.0f), float3(1.0f, v, v), lit, shade, rimColour, sky, 1.0f, 1.0f);
-            between += Near3(c, shade, 1.0e-4f) || Near3(c, lit, 1.0e-4f) || Near3(c, rimColour, 1.0e-4f) ? 0 : 1;
-        }
-        CHECK(between <= 12); // the ramps 0.47 .. 0.53 and 0.57 .. 0.63
+            int n = 0;
+            for (int i = 0; i <= 100; ++i)
+            {
+                const float v = 0.01f * static_cast<float>(i) + 0.001f;
+                const float3 c = SkyCloudSteps(sky, ray(0.5f, 0.0f), float3(1.0f, v, v), float3(0.0f, width, width), lit, shade,
+                                               rimColour, sky, 1.0f, 1.0f);
+                n += Near3(c, shade, 1.0e-4f) || Near3(c, lit, 1.0e-4f) || Near3(c, rimColour, 1.0e-4f) ? 0 : 1;
+            }
+            return n;
+        };
+        CHECK(between(0.0f) == 0 && between(0.01f) <= 2 && between(0.06f) >= 8 && between(0.06f) <= 14);
     }
     // the stars as 6.11 counts them on a picture of 1080 lines (a pixel of 0.0011 radians, the field of view of the game):
     // about 6 to 10 in 100 by 100 pixels, 2 to 5 pixels across (nine in ten of them, most small and a tenth of them 5), mostly white with a few magenta or cyan; none under the
@@ -2642,8 +2696,9 @@ void TestSky()
         {
             for (const float altitude : {0.05f, 0.2f, 0.35f, 0.5f, 0.7f})
             {
-                const float3 d = SkyOvercastDeck(float3(1.0f, 0.0f, 0.0f), bare, ray(altitude, 0.00873f * static_cast<float>(i)),
-                                                 float3(0.0f, -1.0f, 0.0f), 40.0f, 1.0f);
+                const float3 r = ray(altitude, 0.00873f * static_cast<float>(i));
+                const float3 d = SkyOvercastDeck(float3(1.0f, 0.0f, 0.0f), bare, r, float3(0.0f, -1.0f, 0.0f), SkyDeckFieldOn(r, 40.0f), 0.0f,
+                                                 1.0f);
                 covered = covered && d.x < 0.2f; // nothing of the painted sky under it shows
                 values.push_back(OkLab(d).x);
             }
@@ -2670,7 +2725,15 @@ void TestSky()
         }
         CHECK(covered && steps.size() >= 3 && steps.size() <= 4 && large >= 3 && closest >= 0.05f);
     }
-    CHECK(Near3(SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), highSun, 40.0f, 0.0f), plainSky, 0.0f)); // none without it
+    CHECK(Near3(SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), highSun, 0.5f, 0.0f, 0.0f), plainSky, 0.0f)); // none without it
+    // each cut of the deck one pixel wide: a field just under a cut and just over it, hard with a width of 0; with the width of a
+    // pixel the value at the cut lies half way (in the steps' ratio: the geometric mean of the two steps); the moon under the horizon
+    {
+        const float3 justUnder = SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), float3(0.0f, -1.0f, 0.0f), 0.249f, 0.0f, 1.0f);
+        const float3 justOver = SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), float3(0.0f, -1.0f, 0.0f), 0.251f, 0.0f, 1.0f);
+        const float3 atCut = SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), float3(0.0f, -1.0f, 0.0f), 0.25f, 0.01f, 1.0f);
+        CHECK(Near(justOver.x / justUnder.x, 1.6f, 1.0e-4f) && Near(atCut.x / justUnder.x, std::sqrt(1.6f), 1.0e-4f));
+    }
     // the keys of the sets of light (the stars, the clouds, the sea of each set), a value too large pulled in
     dl::Config c;
     c.ParseString("[light.night]\nstars = 0.4\nsky_clouds = 7\nsea = -1\n[light.evening]\nsky_clouds = 0.5\nsea = 1.5\n");
@@ -2713,11 +2776,12 @@ void TestReflect()
     CHECK(SsrEdgeFade(0.05f, 0.5f) > 0.0f && SsrEdgeFade(0.05f, 0.5f) < 1.0f);
     // the shore: foam at the edge of the water, none past its reach, none where the copy shows nothing behind the water, and
     // never more than whole
-    CHECK(ShoreFoam(0.02f, 0.5f, 0.0f) > 0.5f && ShoreFoam(SHORE_REACH, 0.5f, 0.0f) == 0.0f && ShoreFoam(-1.0f, 0.5f, 0.0f) == 0.0f);
+    CHECK(ShoreFoam(0.02f, 0.5f, 0.0f, 0.0f) > 0.5f && ShoreFoam(SHORE_REACH, 0.5f, 0.0f, 0.0f) == 0.0f &&
+          ShoreFoam(-1.0f, 0.5f, 0.0f, 0.0f) == 0.0f);
     bool bounded = true;
     for (int i = 0; i < 64; ++i)
     {
-        const float foam = ShoreFoam(0.01f * static_cast<float>(i), 0.37f * static_cast<float>(i % 3), 0.1f * static_cast<float>(i));
+        const float foam = ShoreFoam(0.01f * static_cast<float>(i), 0.37f * static_cast<float>(i % 3), 0.1f * static_cast<float>(i), 0.002f);
         bounded = bounded && foam >= 0.0f && foam <= 1.0f;
     }
     CHECK(bounded);

@@ -105,7 +105,9 @@ float3 SkyContent(float3 ray, float pixel, int cloudSteps)
         // (sky_cloud_rim), already divided by the exposure, so it reaches the grade as written and stays under the knee that greys
         const float3 cloud = SkyCloudMarch(ray, toLight, skyCover, time, cloudSteps, low > 0.0);
         const float3 cloudShade = lerp(shade, lightColor, 0.3 * skyBand.y);
-        sky = SkyCloudSteps(sky, ray, cloud, sunlit, cloudShade, cloudRim.rgb, fogColor, low, skyClouds);
+        // each cut of the cloud one pixel wide (AAStep): the change of the march's result over a pixel, taken after the march (inside
+        // its loop and its branches the neighbouring pixels may not run the same code, and their derivatives are undefined)
+        sky = SkyCloudSteps(sky, ray, cloud, fwidth(cloud), sunlit, cloudShade, cloudRim.rgb, fogColor, low, skyClouds);
         const float3 farBank = SkyBank(ray, toLight, 8.0, 0.13, 0.0);
         const float3 bankShade = lerp(skyZenith.rgb, fogColor, 0.5) * 0.6;
         const float3 bankLit = lightColor * (1.25 * skyBand.y) + fogColor * 0.25;
@@ -113,7 +115,7 @@ float3 SkyContent(float3 ray, float pixel, int cloudSteps)
         sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, bankRim, fogColor, 0.3, skyClouds);
         const float3 nearBank = SkyBank(ray, toLight, 4.5, 0.24, 17.0);
         sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, fogColor, 0.05, skyClouds);
-        hidden = max(cloud.x, max(farBank.x, nearBank.x)) * skyClouds;
+        hidden = max(saturate(cloud.x * SKY_CLOUD_SKIN), max(farBank.x, nearBank.x)) * skyClouds;
     }
     // the stars and a falling star of the clear night (none by day: `stars` is 0), behind the clouds, gone under an
     // overcast sky
@@ -122,8 +124,13 @@ float3 SkyContent(float3 ray, float pixel, int cloudSteps)
         const float open = (1.0 - hidden) * (1.0 - styleMore.w) * stars;
         sky += (SkyStars(ray, pixel, time) + float3(0.82, 0.88, 1.0) * SkyFallingStar(ray, pixel, time)) * open;
     }
-    // the storm night: a deck of slate cloud over all of it (6.11)
-    return SkyOvercastDeck(sky, bare, ray, toLight, time, styleMore.w);
+    // the storm night: a deck of slate cloud over all of it (6.11), its cuts one pixel wide
+    if (styleMore.w > 0.0)
+    {
+        const float deck = SkyDeckFieldOn(ray, time);
+        sky = SkyOvercastDeck(sky, bare, ray, toLight, deck, fwidth(deck), styleMore.w);
+    }
+    return sky;
 }
 
 float SceneFog(float3 worldPos, out float3 colour)

@@ -11,7 +11,7 @@
 //                 near the water, where a mistake shows, coarse far away, where the fog hides it. When a step goes behind
 //                 what the copy shows, SSR_REFINE halvings between the last two steps find the place where it went in.
 // KEEP IN SYNC:   SSR_NEAR and SSR_FAR with kNearPlane and kFarPlane in src/render/Planes.h (tests/test_style.cpp checks).
-// Needs:          nothing (scalar arithmetic: tests/test_style.cpp reads it as C++).
+// Needs:          shaders/lighting.hlsli first (AAStep); scalar arithmetic: tests/test_style.cpp reads it as C++.
 #ifndef DL_REFLECT_HLSLI
 #define DL_REFLECT_HLSLI
 
@@ -65,15 +65,18 @@ float SsrEdgeFade(float u, float v)
 #define SHORE_PACE 0.35f  // how fast they run in (lines a second)
 
 // How much foam at a place of the sea `depth` metres deep, `wobble` (0 .. 1) a smooth noise of the place that breaks the lines up,
-// at the time `t` (seconds).
-float ShoreFoam(float depth, float wobble, float t)
+// at the time `t` (seconds). Each line rises toward its back and ends there in a cut one pixel wide (AAStep): `width` is how much the
+// depth changes over a pixel (fwidth in the pixel shader, 0 for a hard cut).
+float ShoreFoam(float depth, float wobble, float t, float width)
 {
     if (depth <= 0.0f)
     {
         return 0.0f; // the copy shows nothing behind the water (the edge of the screen): no shore here
     }
     const float band = 1.0f - smoothstep(0.0f, SHORE_REACH, depth);
-    const float lines = smoothstep(0.6f, 0.9f, frac(depth * SHORE_LINES + t * SHORE_PACE + wobble * 0.8f));
+    const float across = frac(depth * SHORE_LINES + t * SHORE_PACE + wobble * 0.8f);
+    const float cut = max(width * SHORE_LINES, 1.0e-4f);
+    const float lines = smoothstep(0.6f, 0.9f, across) * (1.0f - AAStep(1.0f - 0.5f * cut, across, cut));
     const float edge = band * band * band * band; // whole only in the last hand of water, so the band is a line and not a strip
     return saturate((edge * 0.75f + band * lines * 0.7f) * (0.6f + 0.4f * wobble));
 }

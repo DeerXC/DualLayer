@@ -199,6 +199,7 @@ The frame's picture and the ripple's two are drawn with 4 samples a pixel, colou
 The count is lowered to what the device can do for both formats (`CheckMultisampleQualityLevels`).
 Whatever reads a picture reads it at one sample: before the water `CopyForReflection` resolves the colour (`ResolveSubresource`, the mean) and draws the depth's nearest sample with `PSNearestDepth` (`shaders/post.hlsl`), because a mean of a wall and the sky behind it is a depth where nothing stands.
 After the scene each picture's colour is resolved for the ripple's composite, the bloom and the grade.
+MSAA shades a pixel once and only gives the edges of triangles more samples, so a cut inside a pixel shader (the toon steps of the sun, the cloud's silhouette, lit side and rim, the overcast's steps, the end of a foam line or of the rain's sheen) is drawn one pixel wide by `AAStep` (`shaders/lighting.hlsli`): a smoothstep over the change of its input over one pixel (`fwidth`), taken where the neighbouring pixels run the same code (after the cloud march, not inside it).
 Cut-out materials (`PSTextured`, alpha mode cutout) draw their edge by alpha-to-coverage (`Models::CoverageBlend`): the alpha, sharpened to one pixel round the cutoff (`CoverageOf`), is the share of the samples covered; the picture's alpha keeps the moment.
 A skinned MToon material still clips.
 The photos' pictures (`render/PhotoTargets`) have one sample.
@@ -230,7 +231,7 @@ The streaks do not know walls: a lamp behind a wall still streaks the water.
 
 `shaders/sky.hlsli`, read by `PSSky`, marches the ray through a layer of cumulus 1.2 to 2.4 km up (`SkyCloudMarch`): 12 samples find the first point inside a cloud and six halvings set it on the surface.
 The shape (`SkyCloudShape`) reads two tiling 3D noise textures made at start-up (`render/CloudNoise.h`, 64^3 Perlin-Worley and Worley, 32^3 Worley detail): base, cumulus height gradient, coverage remap by a weather map, detail eroding the edge into billows.
-The light there is the sun left after the cloud toward it (Beer-Lambert, `SkyCloudDepth`), with three octaves of multiple scattering (`SkyCloudLightShare`) and the powder term (`SkyCloudPowder`); `SkyCloudSteps` cuts it into the toon steps lit and shade.
+The light there is the sun left after the cloud toward it (Beer-Lambert, `SkyCloudDepth`), with three octaves of multiple scattering (`SkyCloudLightShare`) and the powder term (`SkyCloudPowder`); `SkyCloudSteps` cuts it into the toon steps lit and shade; the march also returns how deep the ray goes into a cloud (the most of the shape over the samples, held at the skin), a field that runs on across the silhouette, so the silhouette too is cut one pixel wide (Samples).
 Round a low sun the rim is a thin band inside the silhouette on the sun's side, where a short probe along the ray finds little cloud and the walk along the ray past it finds a body; it takes the set's `sky_cloud_rim`, divided by the exposure.
 The set's `sky_cloud_cover` is the coverage of the layer, grouped by the weather map; at 0 (the two nights) the march is skipped. The sea mirrors the layer with 6 samples.
 Low banks come from 3D value noise read on the direction round the horizon (no seam), squashed upright and lit by reading the density again toward the light.
