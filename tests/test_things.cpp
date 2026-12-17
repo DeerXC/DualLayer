@@ -264,12 +264,16 @@ bool g_showWay = false; ///< test_things way: print the way that Reaches found (
 struct World
 {
     town::TriMesh island;
+    std::array<town::TriMesh, 2> props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
     town::Moments moments;
     town::Things things;
     town::Traces traces;
     float radius = 0.35f;
 
-    explicit World(const town::TownData& t) : island(t.BuildMesh(town::TownData::kBase)), moments(&island)
+    explicit World(const town::TownData& t)
+        : island(t.BuildMesh(town::TownData::kBase)),
+          props{t.BuildMesh(dl::scene::StateOfLayer(0)), t.BuildMesh(dl::scene::StateOfLayer(1))},
+          moments(&island, {&props[0], &props[1]})
     {
         moments.SetGrips(&t.grips);
         things.Init(t);

@@ -49,8 +49,12 @@ const town::TownData& Town()
 struct Meshes
 {
     town::TriMesh island;
+    std::array<town::TriMesh, 2> props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
     town::Moments moments;
-    Meshes() : island(Town().BuildMesh(town::TownData::kBase)), moments(&island)
+    Meshes()
+        : island(Town().BuildMesh(town::TownData::kBase)),
+          props{Town().BuildMesh(dl::scene::StateOfLayer(0)), Town().BuildMesh(dl::scene::StateOfLayer(1))},
+          moments(&island, {&props[0], &props[1]})
     {
     }
     Meshes(const Meshes&) = delete;
