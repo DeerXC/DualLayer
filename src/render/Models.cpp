@@ -132,6 +132,7 @@ void Models::Shutdown()
     m_reflectColourView.Reset();
     m_reflectDepth.Reset();
     m_reflectDepthView.Reset();
+    m_reflectWarned = false; // a new device may fail the copies again: the log says so again
     m_waterBlend.Reset();
     m_waterDepth.Reset();
     for (BloomLevel& level : m_bloomLevels)
