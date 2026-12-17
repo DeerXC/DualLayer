@@ -292,7 +292,10 @@ class OverlayBatch
         m_vertices[static_cast<std::size_t>(m_count++)] = OverlayVertex{x, y, c.r, c.g, c.b, c.a};
     }
 
-    std::array<OverlayVertex, kMaxVertices> m_vertices{};
+    // WHY no {}: only the first m_count vertices are ever read. With {} MSVC built a constant of all 240000 vertices
+    // for each batch it compiled (about 4.5 GB per test that includes this file), and six such builds side by side
+    // filled the page file (tests/run_tests.ps1 $buildMemoryLimit).
+    std::array<OverlayVertex, kMaxVertices> m_vertices;
     int m_count = 0;
     bool m_full = false;
 };
