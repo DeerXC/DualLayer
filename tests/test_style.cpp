@@ -1831,7 +1831,7 @@ void TestRainSettings()
 {
     const dl::RainSettings d;
     // the storm night begins after the rain (6.11): a few drops, a cleared sky, little more fog; the stone stays wet
-    CHECK(d.amount == 1.0f && d.density == 0.15f && d.wet == 1.0f && d.overcast == 0.1f && d.fog == 0.08f);
+    CHECK(d.amount == 1.0f && d.density == 0.08f && d.wet == 1.0f && d.overcast == 1.0f && d.fog == 0.08f);
     CHECK(d.slant == 0.5f && d.shelter == 1.0f && d.glow == 1.0f);
     CHECK(d.glowReach == 4.5f && d.fade == 0.025f && d.thinFrom == 8.0f && d.thinTo == 45.0f && d.thinKeep == 0.12f);
     dl::RainSettings bad2;

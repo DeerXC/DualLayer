@@ -25,7 +25,7 @@ namespace dl
 struct RainSettings
 {
     float amount = 1.0f;     ///< 0 .. 1: the master of all of it (0: no rain, no wet look)
-    float density = 0.15f;   ///< 0 .. 2: how many drops (B begins after the rain: a few drops of a passing shower)
+    float density = 0.08f;   ///< 0 .. 2: how many drops (B begins after the rain: a few drops of a passing shower)
     float speed = 1.0f;      ///< 0.3 .. 3: how fast they fall
     float length = 1.0f;     ///< 0.3 .. 1.8: how long a streak is
     float width = 1.0f;      ///< 0.5 .. 3: how thick a drop is
@@ -37,7 +37,7 @@ struct RainSettings
     float glow = 1.0f;       ///< 0 .. 2: how much the lamps light the drops near them
     float wet = 1.0f;        ///< 0 .. 1: the wet look of stone (darker, a sheen, the sky
                              ///< reflected)
-    float overcast = 0.1f;   ///< 0 .. 1: the sky under cloud, and the moon as a soft glow (the sky of the storm night has cleared)
+    float overcast = 1.0f;   ///< 0 .. 1: the sky under cloud (a slate deck over all of it at 1, 6.11), and the moon as a soft glow
     float fog = 0.08f;       ///< 0 .. 1: how much thicker the fog is in rain
 
     // light, distance and height (6.11)
