@@ -113,9 +113,10 @@ float3 SkyContent(float3 ray, float pixel)
     if (stars > 0.0)
     {
         const float open = (1.0 - hidden) * (1.0 - styleMore.w) * stars;
-        sky += (float3(0.82, 0.88, 1.0) * (SkyStars(ray, pixel, time) + SkyFallingStar(ray, pixel, time)) + SkyMilkyWay(ray, pixel, time)) * open;
+        sky += (SkyStars(ray, pixel, time) + float3(0.82, 0.88, 1.0) * SkyFallingStar(ray, pixel, time) + SkyMilkyWay(ray)) * open;
     }
-    return sky;
+    // the storm night: a deck of slate cloud over all of it (6.11)
+    return SkyOvercastDeck(sky, bare, ray, toLight, time, styleMore.w);
 }
 
 float SceneFog(float3 worldPos, out float3 colour)
