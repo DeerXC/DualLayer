@@ -22,7 +22,8 @@
 //   9. folds: a pleated skirt has a fold at each crease (none on the plain one), colours apart, positive at rest; a
 //      fold pressed through comes back to its plane, its pinned corners still, the centre of equal masses kept
 //  10. the backstop: a body under the skirt is found for free particles only; a thigh moved out past its capsule
-//      leaves the cloth over the body, which without the backstop comes through
+//      leaves the cloth over the body, which without the backstop comes through; a body thrown 30 cm out throws
+//      no particle past its tether
 //  11. numbers: a NaN frame time is a frame of none, a NaN setting its default (Sane), a NaN world a reset
 //  12. a capsule: a point inside goes out along the line from the axis; one on the axis toward its side, or any way
 //      square to the axis; one past an end out of the ball there
@@ -774,19 +775,24 @@ void TestBackstop()
     }
     CHECK(found >= kColumns);
     CHECK(pinnedNone);
-    // the thigh moves 6 cm out, past what its capsule covers: the body pokes through the skinned skirt, the cloth
-    // stays over it by the thickness (or its gap at rest); without the backstop it does not
-    const auto deepest = [&model](const dl::ClothMesh& cloth, const dl::ClothMesh& with)
+    // the thigh moves 6 cm out over half a second, past what its capsule covers: the body pokes through the skinned
+    // skirt, the cloth stays over it by the thickness (or its gap at rest); without the backstop it does not
+    const auto thigh = [&model](float out)
+    {
+        std::vector<dl::Affine> turns(kJoints);
+        turns[kUpperLeg] = At(out, 0.0f, 0.0f);
+        return dl::SkinMatrices(model, turns);
+    };
+    const auto deepest = [&model, &thigh](const dl::ClothMesh& cloth, const dl::ClothMesh& with)
     {
         const dl::ClothSettings settings;
         dl::Cloth sim;
-        std::vector<dl::Affine> turns(kJoints);
-        turns[kUpperLeg] = At(0.06f, 0.0f, 0.0f);
-        const std::vector<dl::Affine> skin = dl::SkinMatrices(model, turns);
         for (int f = 0; f < 60; ++f)
         {
-            sim.Update(cloth, model, skin, dl::Affine{}, kDt, settings);
+            sim.Update(cloth, model, thigh(0.06f * std::min(static_cast<float>(f) / 30.0f, 1.0f)), dl::Affine{}, kDt,
+                       settings);
         }
+        const std::vector<dl::Affine> skin = thigh(0.06f);
         float worst = std::numeric_limits<float>::max();
         for (std::size_t i = 0; i < with.under.size(); ++i)
         {
@@ -810,6 +816,27 @@ void TestBackstop()
     std::printf("  the body 6 cm out: the cloth %.4f m over its keep with the backstop, %.4f without\n", held, through);
     CHECK(held > -1.0e-4f);
     CHECK(through < -0.01f);
+    // the body jumps 30 cm out in one frame (a limb swung through): the particles left deep under its planes are not
+    // thrown across it, and the tether holds every one (the thigh's capsule left out: it is the backstop's test)
+    const dl::ClothSettings settings;
+    dl::ClothMesh noCapsules = mesh;
+    noCapsules.capsules.clear();
+    dl::Cloth sim;
+    for (int f = 0; f < 30; ++f)
+    {
+        sim.Update(noCapsules, model, thigh(0.0f), dl::Affine{}, kDt, settings);
+    }
+    for (int f = 0; f < 5; ++f)
+    {
+        sim.Update(noCapsules, model, thigh(0.3f), dl::Affine{}, kDt, settings);
+    }
+    bool tethered = true;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        tethered = tethered && Distance(&sim.Particles()[3 * i], &sim.Targets()[3 * i]) <=
+                                   settings.maxDistance * mesh.maxDistance[i] + 1.0e-3f;
+    }
+    CHECK(tethered);
 }
 
 int main()

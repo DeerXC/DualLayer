@@ -819,7 +819,7 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
             const V3 up = Get(m_under, 2 * i + 1);
             const float keepOver = std::min(settings.thickness, mesh.underGap[i]);
             const float over = Dot(up, x - q);
-            if (over < keepOver)
+            if (over < keepOver && over > keepOver - kBackstopReach)
             {
                 x = x + up * (keepOver - over);
             }
