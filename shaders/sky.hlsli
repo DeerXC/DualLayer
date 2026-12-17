@@ -7,8 +7,8 @@
 //             gaps), and Worley detail that eats the edge into billows (SkyCloudShape). The ray of sight is marched to the first point
 //             inside a cloud (SkyCloudMarch); the light there is the sun left after the cloud toward it (Beer-Lambert), with three
 //             octaves of multiple scattering (Hillaire 2016, SkyCloudLightShare) and the powder term (Schneider, SkyCloudPowder); the
-//             rim is that light let through the thin cloud behind an edge and scattered forward to the eye (Henyey-Greenstein,
-//             SkyCloudPhase); and the result is cut into the toon steps of the look, lit, shade and the rim (SkyCloudSteps).
+//             rim is a thin band just inside the silhouette on the sun's side, in a colour of its own; and the result is cut into the
+//             toon steps of the look, lit, shade and the rim (SkyCloudSteps).
 // Banks:      the low clouds over the horizon, as backgrounds of the references paint them: soft flat banks with a billowing top, not
 //             balls. Their shape is a sum of 3D value noise read on the direction of the ray round the horizon (so that it has no seam), squashed
 //             upright (wider than tall), cut by a top that wanders round the ring; it is denser lower and fades out at the top, so the edge
@@ -51,8 +51,9 @@
 #define SKY_CLOUD_SKIN 6.0f
 // The forward scattering of the droplets (the g of Henyey-Greenstein)
 #define SKY_CLOUD_G 0.6f
-// UNITS: kilometres: the walk toward the sun, and the walk behind an edge
+// UNITS: kilometres: the walk toward the sun, and the walk away from it behind a rim (the body that keeps a rim from a wisp)
 #define SKY_CLOUD_SUN_WALK 0.6f
+#define SKY_CLOUD_BODY_WALK 0.4f
 // The probe along the ray of sight at the surface, as a part of the distance to it (the same number of pixels near and far)
 #define SKY_CLOUD_EDGE_PROBE 0.012f
 // How far the powder darkens the light where the ray only grazes the cloud (0 none)
@@ -213,14 +214,16 @@ float SkyCloudPowder(float depth)
     return 1.0f - exp(-2.0f * depth);
 }
 
-// The ray of sight through the layer of cumulus: x 1 where the ray meets a cloud (a hard edge, 6.3), 0 where it does not,
-// y the light of the first point of the cloud (SkyCloudLightShare times the powder, 0 .. 1), z the light of its rim: the sun's light that reaches the
-// point, times what the thin cloud behind it lets through (Beer-Lambert along the ray), times the forward scattering toward the eye
-// (SkyCloudPhase). `steps` samples across the layer (fewer for the sea, which mirrors the sky) find the first point inside a cloud, and
-// six halvings between it and the sample before it set it on the cloud's surface (to a sixty-fourth of a step: a coarser point would
-// stipple the line between the lit side and the shade); a ray that meets nothing costs `steps` samples. None
-// under 1.7 degrees over the horizon, where the haze hides the layer.
-float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int steps)
+// The ray of sight through the layer of cumulus: x 1 where the ray meets a cloud (a hard edge, 6.3), 0 where it does not; y the light of
+// the first point of the cloud (SkyCloudLightShare with the powder, 0 .. 1); z the rim, 0 .. 1. `steps` samples across the layer (fewer
+// for the sea, which mirrors the sky) find the first point inside a cloud, and six halvings between it and the sample before it set it on
+// the cloud's surface (to a sixty-fourth of a step: a coarser point would stipple the line between the lit side and the shade); a ray
+// that meets nothing costs `steps` samples. None under 1.7 degrees over the horizon, where the haze hides the layer.
+// The rim (only when `rim`, round a low sun): the band just inside the silhouette where the ray of sight only grazes the cloud (the mean
+// density of a short probe along the ray is low; the probe grows with the distance, so the band is about as many pixels wide near and
+// far), on the side of the sun (the point is lit, and the forward scattering toward the eye is strong), and with a body of cloud behind it
+// as the sun sees it (the walk away from the sun meets cloud: a thin wisp has none, and stays out of the rim).
+float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int steps, bool rim)
 {
     if (ray.y < 0.03f || cover <= 0.0f)
     {
@@ -264,8 +267,15 @@ float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int st
     const float probe = SKY_CLOUD_EDGE_PROBE * inside;
     const float density = SkyCloudDepth(p, ray, probe, 2, cover, time) / (SKY_CLOUD_EXTINCTION * probe);
     const float powder = lerp(1.0f, SkyCloudPowder(density * SKY_CLOUD_EXTINCTION * 0.1f), SKY_CLOUD_POWDER * (1.0f - saturate(cosine)));
-    const float through = exp(-SkyCloudDepth(p, ray, SKY_CLOUD_SUN_WALK, 4, cover, time));
-    return float3(1.0f, share * powder, share * through * SkyCloudPhase(cosine, SKY_CLOUD_G));
+    float edge = 0.0f;
+    if (rim)
+    {
+        const float band = 1.0f - smoothstep(0.25f, 0.5f, density);
+        const float body = smoothstep(0.5f, 1.5f, SkyCloudDepth(p, toLight * -1.0f, SKY_CLOUD_BODY_WALK, 3, cover, time));
+        const float toward = smoothstep(0.35f, 1.0f, SkyCloudPhase(cosine, SKY_CLOUD_G));
+        edge = band * body * toward * smoothstep(0.3f, 0.6f, share);
+    }
+    return float3(1.0f, share * powder, edge);
 }
 
 // The sky `sky` with the cloud of SkyCloudMarch (`cloud`) painted over it in the toon steps of the look (6.3): the light cut at a half

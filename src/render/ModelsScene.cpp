@@ -242,6 +242,10 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.stars = light.stars;
     frame.skyClouds = light.skyClouds;
     frame.skyCover = light.skyCloudCover;
+    // the rim of a cumulus with an exposure of its own (6.3): divided by the frame's, it reaches the grade as the colour the set
+    // names, and a coral stays a coral instead of going to the grey of a light over the knee
+    frame.cloudRim = XMFLOAT4(light.skyCloudRim[0] / m_lighting.exposure, light.skyCloudRim[1] / m_lighting.exposure,
+                              light.skyCloudRim[2] / m_lighting.exposure, 0.0f);
     // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
     // a bare glitter of the light where it really is, without the streaks and without the lowered moon
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
