@@ -506,6 +506,7 @@ void TestReset()
     broken[kHips].m[0][0] = std::numeric_limits<float>::quiet_NaN();
     cloth.Update(mesh, model, dl::SkinMatrices(model, broken), At(5.0f, 0, 0), kDt, settings);
     CHECK(cloth.Particles().empty());
+    CHECK(cloth.Targets().empty() && cloth.LastTargets().empty()); // no NaN left for the GPU to take
     cloth.Update(mesh, model, skin, At(5.0f, 0, 0), kDt, settings);
     CHECK(cloth.Particles().size() == 3 * mesh.skinVertex.size());
     // a turn on the spot: 10 degrees in a frame is a turn, 90 a snap that sets the cloth on the body

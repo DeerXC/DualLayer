@@ -646,7 +646,11 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
     }
     if (!number || !worldNumber)
     {
+        // nothing of this frame is kept: a solver on the GPU finds no targets (its size check) and draws the last
+        // frame's cloth; the next good frame starts fresh
         Reset();
+        m_target.clear();
+        m_lastTarget.clear();
         return;
     }
     SkinNormals(mesh, model, skin, m_skinned);
