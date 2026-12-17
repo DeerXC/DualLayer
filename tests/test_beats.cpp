@@ -14,8 +14,9 @@
 //      one wait, and never a wait that began in the press's own frame; the run plays until the frame after its last
 //      step
 //   3. the real file: the opening and the ending, their beats in the order of DESIGN 5.1 and 5.4; played through, every
-//      step comes once in order; no place is waited for while the player is stopped; the opening leaves the player
-//      walking and the ending leaves them still; every character of the lines has a glyph (tools/font/bake.py)
+//      step comes once in order; the player is never freed on black; no place is waited for while the player is
+//      stopped; the opening leaves the player walking and the ending leaves them still; every character of the lines
+//      has a glyph (tools/font/bake.py)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -282,6 +283,24 @@ void TestData()
             inOrder = played[i] == &s->steps[i];
         }
         CHECK(inOrder);
+        // the player is never freed on black: a fade_out or a card leaves the picture black until a fade_in
+        bool black = false;
+        for (const Step* step : played)
+        {
+            if (step->act == Act::FadeOut || step->act == Act::Card)
+            {
+                black = true;
+            }
+            else if (step->act == Act::FadeIn)
+            {
+                black = false;
+            }
+            if (step->act == Act::Free && black)
+            {
+                std::printf("  line %d: %s frees the player on black\n", step->row, s->name.c_str());
+                CHECK(false);
+            }
+        }
         // a place is never waited for while the player is stopped: the scene would hang
         bool locked = false;
         for (const Step& step : s->steps)
