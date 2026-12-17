@@ -9,7 +9,9 @@
 //     x_a += w_a dlambda grad_a C,  x_b += w_b dlambda grad_b C
 //   v = (x - x_before) / h                                   the velocity is what the step did
 // The compliance alpha makes a constraint a spring of stiffness 1 / alpha that does not depend on the step or the
-// number of iterations (plain PBD's stiffness does); alpha = 0 is a rod. With one iteration a step the lambda of the
+// number of iterations (plain PBD's stiffness does); alpha = 0 asks for a rod, which one iteration a substep reaches
+// only in part (an edge stays a little long under a pull: under 1 % standing, a few % with a whole g across it, less
+// with more substeps; tests/test_cloth.cpp). With one iteration a step the lambda of the
 // last iteration is always 0, so it is not kept. Many small steps of one iteration converge better than one step of
 // many iterations (the error of a step falls with h squared), and cost the same.
 // The constraints, in this order each substep:
@@ -48,7 +50,7 @@ namespace dl
 struct ClothSettings
 {
     int substeps = 8;               ///< substeps in 1/60 s (each of one iteration): 8 = steps of 1/480 s
-    float stretchCompliance = 0.0f; ///< metres per newton: 0 keeps every edge its length
+    float stretchCompliance = 0.0f; ///< metres per newton: 0 asks every edge to keep its length (nearly kept)
     float bendCompliance = 2.0e-4f; ///< metres per newton: how soft the folds are (2e-4 keeps the pleats)
     float damping = 2.0f;           ///< 1 / seconds: the share of velocity lost per second
     float inertia = 0.3f;           ///< 0 .. 1: how much of the body's move in the world the cloth lags behind
