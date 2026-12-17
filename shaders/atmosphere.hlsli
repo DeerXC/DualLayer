@@ -89,10 +89,13 @@ float3 SkyContent(float3 ray, float pixel)
     float3 sky = bare;
     // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: a thin
     // high layer, then the banks over the horizon, the far one pale in the haze and the near one taller over it
-    const float3 shade = lerp(skyZenith.rgb, fogColor, 0.2) * 0.85;
+    const float3 shade = lerp(skyZenith.rgb, fogColor, 0.2) * skyZenith.w;
     // how much of the sun or the moon the lit side of a cloud and a bank takes (skyBand.y, the sky_cloud_light of the set): little at sunset
     // and at night, so that the clouds are darker than the sky (6.3); their rims keep the full colour of the light
     const float3 sunlit = lerp(shade, lightColor, skyBand.y);
+    // the rim of a cloud toward the light: the colour of the light, and round a low sun the colour of its rings there (a coral or gold
+    // rim of a dark cloud at sunset, 6.3)
+    const float3 rimLight = lerp(lightColor, SkyRingColour(acos(saturate(dot(ray, toLight)))), SkySunLow(toLight));
     const float cover = SkyCloudCover(ray, time);
     float hidden = cover;
     if (skyClouds > 0.0)
@@ -100,12 +103,14 @@ float3 SkyContent(float3 ray, float pixel)
         if (cover > 0.0)
         {
             const float glow = pow(saturate(dot(ray, toLight)), 2.0); // the sun's half of the sky
-            sky = SkyCloudPaint(sky, ray, cover, SkyCloudLight(ray, toLight, time), sunlit, shade, lightColor, fogColor, glow, skyClouds);
+            const float lit = SkyCloudLight(ray, toLight, time);
+            const float rim = SkyCloudRim(ray, time) * smoothstep(0.9, 1.0, lit) * saturate(glow * 2.0); // the edge of the side lit by the sun
+            sky = SkyCloudPaint(sky, ray, cover, lit, sunlit, shade, rimLight, fogColor, rim, skyClouds);
         }
         const float3 farBank = SkyBank(ray, toLight, 8.0, 0.13, 0.0);
         const float3 bankShade = lerp(skyZenith.rgb, fogColor, 0.5) * 0.6;
         const float3 bankLit = lightColor * (1.25 * skyBand.y) + fogColor * 0.25;
-        const float3 bankRim = lightColor * 1.25;
+        const float3 bankRim = rimLight * 2.0;
         sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, bankRim, fogColor, 0.3, skyClouds);
         const float3 nearBank = SkyBank(ray, toLight, 4.5, 0.24, 17.0);
         sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, fogColor, 0.05, skyClouds);
