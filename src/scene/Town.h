@@ -231,6 +231,11 @@ class TownData
     /// glow of B.
     static BatchVertex LookOf(const Material& m, bool painted, const float params[4]);
 
+    /// A material whose name starts with "glass" is a window (DESIGN 6.11): drawn with the code scene::kMatGlass and, in
+    /// the place of the shine strength, its draw (scene::WindowDraw). The map tool writes one art mesh a window
+    /// (tools/map/town/art.py window_meshes).
+    static bool IsGlass(const Material& m);
+
     /// The vertices of one side of polygon p, all with the normal n and the look of `look`, and its fan of triangles:
     /// (0, k, k + 1) when `forward`, (0, k + 1, k) for the other side.
     void AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, bool forward, const BatchVertex& look,
@@ -251,8 +256,8 @@ class TownData
 
     /// An art mesh into the batch: its own normals (a bevel reads soft) and its place in the occlusion map (none: uv -1,
     /// as a polygon). Its colour and painting are those of a polygon of its material; a sheet adds its back side, the
-    /// normals turned and the triangles wound the other way.
-    void AddArt(BatchMesh& mesh, const ArtMesh& m) const;
+    /// normals turned and the triangles wound the other way. `window`: its number among the glass meshes (WindowDraw).
+    void AddArt(BatchMesh& mesh, const ArtMesh& m, int window) const;
 
     void AddPolygon(BatchMesh& mesh, const Polygon& p, bool water) const;
 };

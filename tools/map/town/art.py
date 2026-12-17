@@ -18,6 +18,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 
 from . import png
 
@@ -128,6 +131,44 @@ def piece(path):
     if not out:
         raise ArtError("%s has no meshes" % path)
     return out
+
+
+def window_meshes(mesh, join):
+    """A mesh of glass as one mesh a window: its pieces (triangles joined by a shared corner), and pieces whose centres lie within `join` metres of one another
+    (the two leaves of an open window, the glass seen from outside and from inside) as one. Any other mesh is returned as it is, alone in a list."""
+    if mesh.role != M.ROLE_ID["glass"]:
+        return [mesh]
+    _corners, corner = np.unique(np.rint(mesh.positions * 1000.0).astype(np.int64), axis=0, return_inverse=True)   # a corner: one place to the millimetre
+    corner = corner.reshape(-1)
+    tri = corner[mesh.indices]
+    edges = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]]])
+    n = corner.max() + 1
+    _k, piece_of_corner = connected_components(coo_matrix((np.ones(len(edges)), (edges[:, 0], edges[:, 1])), shape=(n, n)), directed=False)
+    piece = piece_of_corner[tri[:, 0]]                                                     # the piece of each triangle
+    count = piece.max() + 1
+    centres = np.array([mesh.positions[np.unique(mesh.indices[piece == p])].mean(axis=0) for p in range(count)])
+    pairs = cKDTree(centres).query_pairs(join, output_type="ndarray")
+    _w, window = connected_components(coo_matrix((np.ones(len(pairs)), (pairs[:, 0], pairs[:, 1])), shape=(count, count)), directed=False)
+    out = []
+    for w in range(window.max() + 1):
+        used, local = np.unique(mesh.indices[window[piece] == w], return_inverse=True)
+        out.append(mesh._replace(positions=mesh.positions[used], normals=mesh.normals[used], uvs=mesh.uvs[used],
+                                 indices=local.reshape(-1, 3).astype(np.uint32)))
+    return out
+
+
+def night_glass(name, meshes):
+    """For each of the meshes of piece `name`: whether it is glass that glows at the storm night (spec.WINDOWS night): every window of the piece, or the one
+    nearest the point given for it."""
+    glass = [m.role == M.ROLE_ID["glass"] for m in meshes]
+    if name not in spec.WINDOWS["night"]:
+        return [False] * len(meshes)
+    point = spec.WINDOWS["night"][name]
+    if point is None:
+        return glass
+    far = [np.linalg.norm(m.positions.mean(axis=0) - np.asarray(point)) if g else np.inf for m, g in zip(meshes, glass)]
+    nearest = int(np.argmin(far))
+    return [i == nearest for i in range(len(meshes))]
 
 
 def baked(folder):

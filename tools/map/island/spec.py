@@ -253,6 +253,11 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
 ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.065, porch=0.065, tower=0.065, belfry=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192)   # the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 4096 a side (the cottage at the harbour's texel took it to 8192, 85 MB)
+# the windows of the art (DESIGN 6.11, town/art.py window_meshes): the glass of a piece is cut into windows, one mesh each (the game lights a share of them, by their
+# order in the town file: scene/SceneData.h WindowDraw); pieces of glass whose centres lie within `join` m are one window (the two leaves of an open window are about 1 m apart, the
+# next window 1.5 m or more). `night`: the glass that glows at the storm night, by piece: all of its windows (None), or the one nearest a point of the island
+# (x, y, z): the church (11.2), the upper front window of the harbour office over the quay, where the glow of the radio dial shows (10.6)
+WINDOWS = dict(join=1.2, night=dict(church=None, office=(2.0, -19.15, 6.7)))
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)
 QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9, dark_b=(15.0,))  # the lamps of the quay (both moments; the one at the sea stair is broken

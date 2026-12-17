@@ -1332,6 +1332,50 @@ void TestLightingSets()
     CHECK(OkChroma(clearTop) > 0.10f);
     CHECK(OkLab(clearTop).x > 0.36f && OkLab(skySeen(dl::kLightClear, false)).x > OkLab(clearTop).x);
 
+    // the windows (6.11): the share lit by the draw of each window (scene::WindowDraw), over the 254 windows of the town: about a
+    // quarter on the clear night, and about a quarter of every eight windows in a row (the windows of a front); none on the storm
+    // night, where only the glass of the church and of the radio dial glows (a material of its own, tools/map/island/spec.py
+    // WINDOWS), and none by day
+    const auto litShare = [](float share, int first, int count)
+    {
+        int lit = 0;
+        for (int w = first; w < first + count; ++w)
+        {
+            lit += WindowLit(dl::scene::WindowDraw(w), share) > 0.5f ? 1 : 0;
+        }
+        return static_cast<float>(lit) / static_cast<float>(count);
+    };
+    const float clearShare = ShippedSet(dl::kLightClear).windows;
+    std::printf("  windows lit: noon %.3f, evening %.3f, night %.3f, clear %.3f\n", Show(litShare(ShippedSet(dl::kLightNoon).windows, 0, 254)),
+                Show(litShare(ShippedSet(dl::kLightEvening).windows, 0, 254)), Show(litShare(ShippedSet(dl::kLightNight).windows, 0, 254)),
+                Show(litShare(clearShare, 0, 254)));
+    CHECK(litShare(clearShare, 0, 254) > 0.22f && litShare(clearShare, 0, 254) < 0.28f);
+    for (int first = 0; first + 8 <= 254; ++first)
+    {
+        const float row = litShare(clearShare, first, 8);
+        CHECK(row >= 1.0f / 8.0f && row <= 3.0f / 8.0f); // one to three of any eight in a row
+    }
+    CHECK(litShare(ShippedSet(dl::kLightNight).windows, 0, 254) == 0.0f && litShare(ShippedSet(dl::kLightNoon).windows, 0, 254) == 0.0f &&
+          litShare(ShippedSet(dl::kLightEvening).windows, 0, 254) == 0.0f);
+    // ... amber: a warm hue of OKLab 50 to 80, saturated
+    const float3 amber(clear.windowColour[0], clear.windowColour[1], clear.windowColour[2]);
+    std::printf("  a lit window: OKLab L %.3f C %.3f h %.0f\n", Show(OkLab(amber).x), Show(OkChroma(amber)), Show(OkHue(amber)));
+    CHECK(OkHue(amber) > 50.0f && OkHue(amber) < 80.0f && OkChroma(amber) > 0.10f && clear.windowGlow > 0.5f);
+    // by day the glass mirrors the sky in the moment's colour (6.12): a dark glass seen straight on takes the hue of the sky a
+    // little over the horizon, and most of its lightness
+    for (const int day : {dl::kLightNoon, dl::kLightEvening})
+    {
+        const dl::LightingSet set = ShippedSet(day);
+        const float3 top(set.skyTop[0], set.skyTop[1], set.skyTop[2]);
+        const float3 horizon(set.horizon[0], set.horizon[1], set.horizon[2]);
+        const float3 sky = lerp(horizon, top, smoothstep(0.0f, set.skyBand, 0.15f));
+        const float3 glass = GlassMirror(float3(0.010f, 0.013f, 0.019f), sky, 1.0f);
+        const float apart = std::fabs(OkHue(glass) - OkHue(sky));
+        std::printf("  %s: the glass h %.0f L %.3f, the sky h %.0f L %.3f\n", dl::kLightingNames[day], Show(OkHue(glass)),
+                    Show(OkLab(glass).x), Show(OkHue(sky)), Show(OkLab(sky).x));
+        CHECK(std::min(apart, 360.0f - apart) < 12.0f && OkLab(glass).x > 0.75f * OkLab(sky).x);
+    }
+
     // a colour as "#RRGGBB" or as three numbers (sRGB, made linear); a direction as three numbers; nonsense pulled in
     dl::Config t;
     t.ParseString("[light.noon]\nsky_top = #8F69DA   # a note\nhorizon = 1, 0.5 0\nbounce = 0.2 0.2\n"

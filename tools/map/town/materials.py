@@ -100,6 +100,11 @@ class Materials:
             return lit_colour(a, "A"), lit_colour(b or a, "B"), True, True
         return fit(a, "A", role=role), fit(b, "B", own=True, role=role) if b else fit(a, "B", role=role), False, False
 
+    def night_glass(self, a):
+        """The glass that glows at the storm night (spec.WINDOWS night): glass in A, in B as bright as a lamp's glass in the warm accent of what shines. Its
+        name starts with "glass", so the game draws it as a window (Town.h)."""
+        return self.out.add_material("glass night", fit(a, "A", role="glass"), lit_colour(THING_COLOURS["lamp"][0], "B"), False, True)
+
     def plain(self, name, a, b=None):
         return self.out.add_material(name, *self.pair(a, b))
 

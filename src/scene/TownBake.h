@@ -58,12 +58,15 @@ inline BatchMesh TownData::Bake(int state) const
             AddPolygon(mesh, p, false);
         }
     }
+    int window = 0; // the glass meshes counted in the file's order, every state alike: one draw for each window
     for (const ArtMesh& m : art)
     {
+        const bool glass = IsGlass(materials[m.material]);
         if (InState(state, m.states))
         {
-            AddArt(mesh, m);
+            AddArt(mesh, m, window);
         }
+        window += glass ? 1 : 0;
     }
     return mesh;
 }
@@ -79,6 +82,11 @@ inline BatchMesh TownData::BakeWater() const
         }
     }
     return mesh;
+}
+
+inline bool TownData::IsGlass(const Material& m)
+{
+    return m.name.rfind("glass", 0) == 0;
 }
 
 inline BatchVertex TownData::LookOf(const Material& m, bool painted, const float params[4])
@@ -207,10 +215,15 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
     return m_smooth;
 }
 
-inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m) const
+inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) const
 {
     const Material& mat = materials[m.material];
-    const float params[4] = {0.0f, 0.04f, 8.0f, mat.shinesA ? 0.9f : 0.0f};
+    float params[4] = {0.0f, 0.04f, 8.0f, mat.shinesA ? 0.9f : 0.0f};
+    if (IsGlass(mat)) // a window (the map tool writes one art mesh a window): the glass code, its draw in the place of the shine
+    {
+        params[0] = scene::kMatGlass;
+        params[1] = scene::WindowDraw(window);
+    }
     const BatchVertex look = LookOf(mat, Painted(mat.name), params);
     const bool mapped = (m.flags & ArtMesh::kMapped) != 0;
     const int sides = (m.flags & ArtMesh::kBothSides) != 0 ? 2 : 1;
@@ -253,6 +266,13 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p, bool water) 
     if (p.kind == Kind::Terrain && ground.Valid())
     {
         params[0] = scene::kMatGround; // its colour from the map of the kinds of ground (render/GroundMap.h)
+    }
+    // a pane the plan draws (the lighthouse's lantern, a window not yet made by hand): it mirrors the sky and is never lit (a
+    // draw of 1 is over every share)
+    if (!water && IsGlass(m))
+    {
+        params[0] = scene::kMatGlass;
+        params[1] = 1.0f;
     }
     if (water)
     {
