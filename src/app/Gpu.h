@@ -42,6 +42,7 @@ struct Gpu
     bool materialTest = false;  ///< --material-test (main.cpp): Init places the test models of the materials
     int light = -1;             ///< --light (main.cpp): the set of light of every picture (kLightNoon ..); -1: by layer
     bool skinTest = false;      ///< --skin-test (main.cpp): Init places the skinned test figure
+    bool clothCheck = false;    ///< --cloth-check (main.cpp): the traveller's cloth as [cloth] gpu 2
     std::string skinFile;       ///< --skin-file: a cooked character in its place, at rest; empty: the test figure
     SkinModel skinFigure;       ///< the test figure as read (its joints are posed on the CPU every frame)
     int skinFigureIndex = -1;   ///< its number in Models; -1: none
