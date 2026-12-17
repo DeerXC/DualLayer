@@ -55,7 +55,7 @@ struct ClothSettings
     float damping = 2.0f;           ///< 1 / seconds: the share of velocity lost per second
     float inertia = 0.3f;           ///< 0 .. 1: how much of the body's move in the world the cloth lags behind
     float maxDistance = 0.10f;      ///< metres: how far a particle of skirt weight 1 may leave the skinned shape
-    float thickness = 0.008f;       ///< metres: the cloth kept this far outside a capsule
+    float thickness = 0.008f;       ///< metres: the cloth kept this far outside a capsule and over the body (backstop)
     float gravity = 9.81f;          ///< metres per second squared
 };
 
