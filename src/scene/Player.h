@@ -9,7 +9,10 @@
 //            top (v0 = 2h / t, g = 2h / t^2). The arc is round (the fall is only a little stronger than the rise and
 //            the change is eased in round the top, so there is no hinge and no float) and letting the key go changes
 //            nothing. Here: 1.5 m, the top after 0.33 s, over after 0.63 s, the landing at about 10 m/s.
-//            On the ground full speed comes in about 0.12 s and a stop in 0.07 s (a body with weight, not a cursor).
+//            On the ground full speed comes in about 0.12 s (a body with weight, not a cursor). A brake (the keys let go
+//            or pointing back) takes `stopSeconds` from any speed: its deceleration is the speed it began with over
+//            that time, kept until the end, so the distance left is always v^2 / (2 a) and the figure can play its
+//            stop clip at the frame that has as far to go (BrakeLeft, render/ClipStates.h). A jog stops in 0.70 m.
 //            In the air the body keeps the speed it left the ground with (momentum), up to `airSpeedMax` (a sprint
 //            gives some of its speed back at take-off, a walk gives none); the keys only bend it, at `airAccel`, and a
 //            body that is slower than its wish builds speed twice as fast as it bends (a jump from a stand gets
@@ -88,7 +91,7 @@ class Player
         float walkSpeed = 4.4f;        ///< UNITS: metres per second (a jog: the body's usual pace)
         float strollSpeed = 0.85f;     ///< UNITS: m/s: the walk that Input::stroll asks for (the walk clip's own pace)
         float groundAccel = 36.0f;     ///< UNITS: m/s^2 toward the wished speed on the ground (4.4 m/s in about 0.12 s)
-        float groundDecel = 60.0f;     ///< UNITS: m/s^2 when the keys are let go or point back (a stop in about 0.07 s)
+        float stopSeconds = 0.32f;     ///< UNITS: seconds of a brake from any speed (a jog of 4.4 m/s in 0.70 m)
         // UNITS: m/s^2 of steering in the air (a jump is committed: a third of the ground)
         float airAccel = 12.0f;
         // UNITS: m/s: the most speed the body keeps in the air (a sprint of 6.7 m/s is 4.6 in the air). With the jump's
@@ -140,7 +143,7 @@ class Player
         m_s.walkSpeed = Clamp(Finite(settings.walkSpeed, defaults.walkSpeed), 0.0f, 20.0f);
         m_s.strollSpeed = Clamp(Finite(settings.strollSpeed, defaults.strollSpeed), 0.0f, m_s.walkSpeed);
         m_s.groundAccel = Clamp(Finite(settings.groundAccel, defaults.groundAccel), 1.0f, 1000.0f);
-        m_s.groundDecel = Clamp(Finite(settings.groundDecel, defaults.groundDecel), 1.0f, 1000.0f);
+        m_s.stopSeconds = Clamp(Finite(settings.stopSeconds, defaults.stopSeconds), 0.02f, 2.0f);
         m_s.airAccel = Clamp(Finite(settings.airAccel, defaults.airAccel), 0.0f, 1000.0f);
         m_s.airSpeedMax = Clamp(Finite(settings.airSpeedMax, defaults.airSpeedMax), 1.0f, 20.0f);
         m_s.gravity = Clamp(Finite(settings.gravity, defaults.gravity), 1.0f, 100.0f);
@@ -240,6 +243,31 @@ class Player
     Vec3 WishDirection() const
     {
         return m_wish;
+    }
+
+    /// UNITS: m/s: the pace the keys asked for in the last Update (the stroll, the jog or the sprint); 0 without a key.
+    float WishSpeed() const
+    {
+        return m_wishSpeed;
+    }
+
+    /// True while the body brakes on the ground (the keys let go or pointing back) and still moves.
+    bool Braking() const
+    {
+        return m_grounded && m_brake > 0.0f && WalkSpeedNow() > 0.0f;
+    }
+
+    /// UNITS: metres the brake still takes the body: v^2 / (2 a) with the brake's own deceleration; 0 when not braking.
+    float BrakeLeft() const
+    {
+        const float v = WalkSpeedNow();
+        return Braking() ? v * v / (2.0f * m_brake) : 0.0f;
+    }
+
+    /// True while the body brakes because the keys point back (it is about to run the other way).
+    bool TurningBack() const
+    {
+        return Braking() && m_wish.x * m_moveX + m_wish.z * m_moveZ < 0.0f;
     }
 
     bool Jumping() const
@@ -359,6 +387,7 @@ class Player
         float wishX = 0.0f;
         float wishZ = 0.0f;
         m_wish = {};
+        m_wishSpeed = 0.0f;
         const float flat = std::sqrt(lookForward.x * lookForward.x + lookForward.z * lookForward.z);
         if (std::isfinite(flat) && flat > 1.0e-4f) // (a NaN direction gives a NaN length: false)
         {
@@ -388,6 +417,7 @@ class Player
             const float speed = pace * (m_recover > 0.0f ? kRecoverSpeed : 1.0f);
             wishX = dirX * speed;
             wishZ = dirZ * speed;
+            m_wishSpeed = dirLength > 1.0e-4f ? speed : 0.0f;
         }
 
         // ---- cut the frame into steps that move the body by less than a part of the radius
@@ -417,6 +447,7 @@ class Player
     static constexpr float kMaxFrameSeconds = 0.1f;
     static constexpr float kMaxFallSpeed = 40.0f; // UNITS: metres per second
     static constexpr float kCoyoteSeconds = 0.08f;
+    static constexpr float kMinBrake = 1.0f; // UNITS: m/s^2: a brake from almost no speed still ends
     static constexpr float kJumpBufferSeconds = 0.12f;
     static constexpr float kLandWeightSeconds = 0.30f; // UNITS: seconds for LandWeight to fall from 1 to 0
     static constexpr float kLaunchSeconds = 0.14f;     // UNITS: seconds of the push-off pose after a jump
@@ -477,6 +508,8 @@ class Player
         m_jumping = false;
         m_airSeconds = 0.0f;
         m_wish = {};
+        m_wishSpeed = 0.0f;
+        m_brake = 0.0f;
         m_impactPending = false;
         m_recover = 0.0f;
         m_landWeight = 0.0f;
@@ -662,10 +695,24 @@ class Player
         {
             const bool wantsToMove = targetX * targetX + targetZ * targetZ > 1.0e-6f;
             const bool goesOn = targetX * m_moveX + targetZ * m_moveZ >= 0.0f;
-            accel = (wantsToMove && goesOn) ? m_s.groundAccel : m_s.groundDecel;
+            if (wantsToMove && goesOn)
+            {
+                accel = m_s.groundAccel;
+                m_brake = 0.0f;
+            }
+            else
+            {
+                // a brake: set once, from the speed it begins with, so it ends after stopSeconds whatever the speed
+                if (!(m_brake > 0.0f))
+                {
+                    m_brake = (std::max)(WalkSpeedNow() / m_s.stopSeconds, kMinBrake);
+                }
+                accel = m_brake;
+            }
         }
         else
         {
+            m_brake = 0.0f; // a brake begins again on the ground
             // a sprint gives its speed back to the limit of the air, at once but not in one step
             float cur = std::sqrt(m_moveX * m_moveX + m_moveZ * m_moveZ);
             if (cur > m_s.airSpeedMax)
@@ -923,9 +970,11 @@ class Player
     Vec3 m_feet{0.0f, 0.0f, 0.0f};
     Vec3 m_spawn{0.0f, 0.0f, 0.0f};
     Vec3 m_wish{};
+    float m_wishSpeed = 0.0f; // UNITS: m/s (WishSpeed)
     Settings m_s;
     float m_moveX = 0.0f; // UNITS: metres per second, the speed on the ground that comes from the keys
     float m_moveZ = 0.0f;
+    float m_brake = 0.0f; // UNITS: m/s^2 of the brake under way (0: none), set when it began (Steer)
     float m_wallX = 0.0f; // UNITS: metres, the push of this step from solids that are not ground (AddWallPush)
     float m_wallZ = 0.0f;
     float m_vx = 0.0f; // UNITS: metres per second, the slide on the ground that does not come from the keys
