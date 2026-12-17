@@ -131,9 +131,9 @@ inline Seen Look(const Vec3& sora, const Vec3& facing, const Vec3& nagi, const d
 /// Where Nagi may stand when she asks for `wanted`: `wanted` itself when it is outside the stop circle round `sora`,
 /// otherwise the point of the circle's edge on the line from Sora through `wanted` (its height kept), so she can walk
 /// round Sora but never nearer. On Sora's very place the line through `before` (where Nagi stood the frame before) is
-/// used; when that is Sora's place too, `before` is returned. Call it every frame the finale is not open, with the place
-/// the walk asks for: Look answers for where Nagi already stands, so the step that crosses the circle (4.2 m from Sora
-/// asking for 3.6 m) starts outside it and is held only because HoldOut is asked anyway.
+/// used; when that is Sora's place too, `before` is returned. Call it every frame the finale is not open, with the
+/// place the walk asks for: Look answers for where Nagi already stands, so the step that crosses the circle (4.2 m
+/// from Sora asking for 3.6 m) starts outside it and is held only because HoldOut is asked anyway.
 inline Vec3 HoldOut(const Vec3& sora, const Vec3& wanted, const Vec3& before, const SightSettings& s)
 {
     float dx = wanted.x - sora.x;
