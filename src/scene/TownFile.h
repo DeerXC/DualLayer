@@ -179,10 +179,9 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Polygon p;
-        std::uint8_t worlds = 0; // the moments of the file: read and held to 1 .. 3, the bake takes every polygon
         std::uint8_t kind = 0;
-        ok = r.U8(worlds) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 4 && worlds >= 1 &&
-             worlds <= 3 && p.count >= 3 && p.material < materials.size();
+        ok = r.U8(p.states) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= 4 && p.states >= 1 &&
+             p.states <= scene::kAllStates && p.count >= 3 && p.material < materials.size();
         p.kind = static_cast<Kind>(kind);
         p.first = static_cast<std::uint32_t>(vertices.size());
         for (int k = 0; ok && k < p.count; ++k)
@@ -211,9 +210,9 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
         for (std::uint16_t k = 0; ok && k < boxes; ++k)
         {
             ThingBox b;
-            ok = r.U8(b.state) && r.U8(b.worlds) && r.U16(b.material) && r.F32(b.centre.x) && r.F32(b.centre.y) &&
+            ok = r.U8(b.state) && r.U8(b.states) && r.U16(b.material) && r.F32(b.centre.x) && r.F32(b.centre.y) &&
                  r.F32(b.centre.z) && r.F32(b.half.x) && r.F32(b.half.y) && r.F32(b.half.z) && r.F32(b.yaw) &&
-                 b.state <= 1 && b.worlds >= 1 && b.worlds <= 3 && b.material < materials.size() &&
+                 b.state <= 1 && b.states >= 1 && b.states <= scene::kAllStates && b.material < materials.size() &&
                  b.half.x > 0.0f && b.half.y > 0.0f && b.half.z > 0.0f && ReadParts(r, b.parts);
             t.boxes.push_back(b);
         }
@@ -225,8 +224,8 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
     {
         Lamp lamp;
         ok = r.F32(lamp.at.x) && r.F32(lamp.at.y) && r.F32(lamp.at.z) && r.F32(lamp.range) &&
-             r.Floats(lamp.color, 3) && r.F32(lamp.intensity) && r.F32(lamp.flicker) && r.U8(lamp.worlds) &&
-             lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.worlds >= 1 && lamp.worlds <= 3 &&
+             r.Floats(lamp.color, 3) && r.F32(lamp.intensity) && r.F32(lamp.flicker) && r.U8(lamp.states) &&
+             lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.states >= 1 && lamp.states <= scene::kAllStates &&
              std::isfinite(lamp.at.x) && std::isfinite(lamp.at.y) && std::isfinite(lamp.at.z);
         lamps.push_back(lamp);
     }
@@ -298,9 +297,9 @@ bool TownData::ParseArt(R& r)
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         ArtMesh m;
-        std::uint8_t worlds = 0; // as a polygon's: read and held to 1 .. 3
         std::uint32_t nv = 0;
-        ok = r.U8(worlds) && r.U8(m.flags) && r.U16(m.material) && r.U32(nv) && worlds >= 1 && worlds <= 3 &&
+        ok = r.U8(m.states) && r.U8(m.flags) && r.U16(m.material) && r.U32(nv) && m.states >= 1 &&
+             m.states <= scene::kAllStates &&
              (m.flags & ~(ArtMesh::kBothSides | ArtMesh::kMapped)) == 0 && m.material < materials.size() && nv >= 3 &&
              nv <= kMaxVertices && r.Left() >= static_cast<std::size_t>(nv) * 32u;
         m.vertices.resize(ok ? nv : 0u);
@@ -334,8 +333,8 @@ bool TownData::ParseGrips(R& r)
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Grip g;
-        ok = r.F32(g.a.x) && r.F32(g.a.y) && r.F32(g.a.z) && r.F32(g.b.x) && r.F32(g.b.z) && r.U8(g.worlds) &&
-             g.worlds >= 1 && g.worlds <= 3 && std::isfinite(g.a.x) && std::isfinite(g.a.y) && std::isfinite(g.a.z) &&
+        ok = r.F32(g.a.x) && r.F32(g.a.y) && r.F32(g.a.z) && r.F32(g.b.x) && r.F32(g.b.z) && r.U8(g.states) &&
+             g.states >= 1 && g.states <= scene::kAllStates && std::isfinite(g.a.x) && std::isfinite(g.a.y) && std::isfinite(g.a.z) &&
              std::isfinite(g.b.x) && std::isfinite(g.b.z);
         g.b.y = g.a.y;
         const float dx = g.b.x - g.a.x;

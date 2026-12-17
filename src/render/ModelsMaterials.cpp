@@ -145,7 +145,7 @@ void Models::DrawMaterialModels(ID3D11DeviceContext* context, const Picture& pic
         bool bound = false; // the material's state is set at its first model of this moment, not for a material unused
         for (const MaterialModel& model : m_materialModels)
         {
-            if (model.material != static_cast<int>(index) || (model.layerMask & picture.layerBit) == 0)
+            if (model.material != static_cast<int>(index) || (model.states & picture.stateBit) == 0)
             {
                 continue;
             }

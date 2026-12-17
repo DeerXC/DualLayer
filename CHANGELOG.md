@@ -183,6 +183,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Sora's sight: the cone ahead of her with the photos' fade by distance, the stop near her with its line once each approach, lifted by the three threads for the finale, `[sight]` first guesses, tests; not yet called by the session (2026-12-17, DESIGN 3.15, `scene/Sight.h`).
 - The twelve-year table emptied: its rows, trees and keepers deleted; the ledger keeps a first-match rule engine with names held as data, for the day's rules (2026-12-17, DESIGN 3.14, `scene/Ledger.h`; closes KI-19).
 - Four lightings: one `LightingSet` for each of noon, evening, the storm night and the clear night in `config/default.ini` `[light.*]`, reloaded with F5; the town file's light block, the `_a`/`_b` keys and `StyleLookOf` merged in; `--light NAME` shows one (2026-12-17, DESIGN 6.4, 12.1, `render/LightingSet.h`).
+- Four prop states: the town file (version 23) carries a mask of four bits for each prop; one base batch and solid hold what is in every state, and each state adds its own small batch and solid (2026-12-17, DESIGN 12.1, `scene/SceneData.h`).
 
 ## m1-models (done, 2026-11-17)
 

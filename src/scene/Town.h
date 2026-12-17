@@ -3,15 +3,18 @@
 //            reader with the rules of Parse): the materials (an sRGB colour in A and in B,
 //            and whether it shines), the places of the plan, the streets (its ways), the polygons of the town (their
 //            kind and their material), the things that change (to push, to take, to give, to read), the lamps, the
-//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h). A change of the town is made in the map
+//            plan for the map. Version 10: a box of a thing may carry the parts of its look; 12: the collider kind; 13: the art meshes; 14: the grips; 19: the plan has one sheet; 20: no overlooks; 21: no slots or big things; 22: no lights (render/LightingSet.h); 23: the masks of four prop states. A change of the town is made in the map
 //            tool and built again; nothing here knows how the town was made.
-// Moments:   the island is one: a polygon and an art mesh still carry a moment mask in the file (read and held to 1 .. 3),
-//            and every one of them is baked and made solid; layer 1 (B) is the same island under the light of the night (render/LightingSet.h LightingOfLayer).
+// States:    one island in four prop states (docs/DESIGN.md 12.1, scene/SceneData.h): every polygon, art mesh, box of a
+//            thing, lamp, grip and way carries the mask of the states it is in. What is in all four is the base, what is
+//            in fewer a prop of each of its states (Bake, BuildMesh). The map tool writes all four on everything but the boxes of the
+//            things (drawn one by one, scene/Things.h), so the batches and solids of the states are empty today.
+//            Layer 1 (B) is the storm state, the same island under the light of the night (render/LightingSet.h LightingOfLayer).
 // Kinds:     solid (walls, roofs, bridges, trees...), terrain (the ground), overlay (paving, treads, leaves, cloth laid
 //            on or hung in the town: drawn, not solid), water (in A: drawn as water, a body under its surface is in the
 //            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/ARCHITECTURE.md, Hand-made art: solid,
 //            never drawn).
-// Drawn:     Bake gives the static batch: every polygon as a fan of triangles, both
+// Drawn:     Bake gives the static batches, the base and the props of each state: every polygon as a fan of triangles, both
 //            sides (the polygons have no fixed winding), the terrain and the water from above only. Colours are
 //            the file's own (no stone tint), a shining material glows; each vertex carries the colour and the glow of
 //            its material in A and in B, and the vertex shader takes those of the moment it draws. The stone, the plaster, the tile and the ground
@@ -19,7 +22,7 @@
 //            damp of the foot of the town, a third of the rim); the town's tint is white and its weathering 0, so that
 //            nothing else of the stone path of the shader applies. BakeWater gives the water.
 // Art:       version 13: the meshes of the hand-made town (docs/ARCHITECTURE.md, Hand-made art), each with its own normals and the place of each vertex in
-//            the occlusion map (kArtMap, beside the file), drawn in the same batch (Bake), never solid (their colliders are).
+//            the occlusion map (kArtMap, beside the file), drawn in the same batches (Bake), never solid (their colliders are).
 // Grips:     version 14: the marked ledges (docs/DESIGN.md 3.7, scene/Moments.h Grip).
 // Shots:     version 17: the framed shots (docs/DESIGN.md 3.7, scene/FramedShot.h): an eye and the point it looks at, by name.
 // Ground:    version 18: the map of the kinds of ground (docs/DESIGN.md 7.13, render/GroundMap.h), the last section of the file.
@@ -142,8 +145,12 @@ class TownData
         return best != nullptr ? best->name.c_str() : "";
     }
 
-    /// The solid of the island: its solid, terrain and collider polygons, as triangles in a grid.
-    TriMesh BuildMesh() const;
+    /// `Bake(kBase)`, `BuildMesh(kBase)`: what is in all four prop states.
+    static constexpr int kBase = -1;
+
+    /// The solid of the island: its solid, terrain and collider polygons, as triangles in a grid. `state` as Bake's:
+    /// kBase the base, a state its solid props (scene/Moments.h adds them to the layer of that state).
+    TriMesh BuildMesh(int state) const;
 
     /// True for the materials that are painted by hand in the style of the light (docs/DESIGN.md 6.9): the stone of the
     /// walls and the streets, the plaster, the clay tile, the ground and the rubble. Wood, cloth, paint, metal, light,
@@ -151,8 +158,10 @@ class TownData
     /// painted without a change here.
     static bool Painted(const std::string& name);
 
-    /// The drawn town: every polygon but the water and the colliders, and the art meshes, in one batch.
-    BatchMesh Bake() const;
+    /// The drawn town: the polygons but the water and the colliders, and the art meshes, in one batch. `state` kBase:
+    /// the base, what is in all four prop states; a state (scene::kStateEvening ..): its props, what is in it and not in
+    /// all four.
+    BatchMesh Bake(int state) const;
 
     /// The water, drawn in the water pass of the renderer.
     BatchMesh BakeWater() const;
@@ -175,6 +184,14 @@ class TownData
 
   private:
     struct Reader;
+
+    /// True when a mask of prop states `states` belongs to the batch or the solid of `state`: kBase takes a mask of all
+    /// four, a state a mask that holds it and is not all four (its props).
+    static bool InState(int state, std::uint8_t states)
+    {
+        return state == kBase ? states == scene::kAllStates
+                              : states != scene::kAllStates && (states & scene::StateBit(state)) != 0u;
+    }
 
     /// True when (x, z) lies inside polygon p seen from above; `top` is its height there (a fan from its first vertex).
     bool Over(const Polygon& p, float x, float z, float& top) const

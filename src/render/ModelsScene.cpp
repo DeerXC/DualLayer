@@ -54,9 +54,9 @@ void Models::DrawObject(ID3D11DeviceContext* context, const SceneObject& object,
     const XMMATRIX world = XMMatrixScaling(object.scale[0], object.scale[1], object.scale[2]) *
                            XMMatrixRotationX(object.tilt) * XMMatrixRotationY(object.yaw) *
                            XMMatrixTranslation(object.position[0], object.position[1], object.position[2]);
-    // the city (an object of both layers that does not shine by itself) takes the stone of the layer; the key objects
-    // of one layer and everything that glows keep their own colours
-    const float city = (object.layerMask == scene::kLayerBoth && object.glow <= 0.0f) ? 1.0f : 0.0f;
+    // the city (an object of all four prop states that does not shine by itself) takes the stone of the layer; the key
+    // objects of fewer states and everything that glows keep their own colours
+    const float city = (object.states == scene::kAllStates && object.glow <= 0.0f) ? 1.0f : 0.0f;
     const XMFLOAT4 color(batch_detail::SrgbToLinear(object.colorSrgb[0]), batch_detail::SrgbToLinear(object.colorSrgb[1]),
                          batch_detail::SrgbToLinear(object.colorSrgb[2]), city);
     if (!WriteObject(context, world, color,
@@ -134,7 +134,8 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
     picture.projection = projection;
     picture.eye = eye;
     picture.layer = layer;
-    picture.layerBit = 1u << layer;
+    picture.state = scene::StateOfLayer(layer);
+    picture.stateBit = scene::StateBit(picture.state);
     // ---- the camera axes (for the sky) and the light of this moment
     const XMMATRIX cameraAxes = XMMatrixTranspose(view);
     XMStoreFloat3(&picture.right, XMVectorScale(cameraAxes.r[0], 1.0f / XMVectorGetX(projection.r[0])));
@@ -344,19 +345,20 @@ void Models::DrawSky(ID3D11DeviceContext* context)
     BindScenePipeline(context);
 }
 
-// The fixed city of this layer, then one draw call per object: only the objects of this layer; the water
-// (scene::IsWaterMaterial) waits for its own pass, the halos for theirs.
+// The fixed city (the base and the props of this picture's prop state), then one draw call per object: only the objects
+// of this state; the water (scene::IsWaterMaterial) waits for its own pass, the halos for theirs.
 void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
 {
-    DrawBatch(context, picture, m_batch, m_drawCalls, &picture.cameraFrustum,
-              &m_batchTriangles);
+    DrawBatch(context, picture, m_batch, m_drawCalls, &picture.cameraFrustum, &m_batchTriangles);
+    DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.state)], m_drawCalls,
+              &picture.cameraFrustum, &m_batchTriangles);
     m_water.clear();
     m_halos.clear();
     for (const SceneObject& object : Objects())
     {
-        if ((object.layerMask & picture.layerBit) == 0)
+        if ((object.states & picture.stateBit) == 0)
         {
-            continue; // not on the layer being drawn
+            continue; // not in the prop state being drawn
         }
         if (scene::IsWaterMaterial(object.checker))
         {

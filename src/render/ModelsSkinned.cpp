@@ -166,7 +166,7 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     return static_cast<int>(m_skinnedModels.size()) - 1;
 }
 
-void Models::SetSkinnedPose(int index, const XMFLOAT3& position, float yaw, unsigned layerMask,
+void Models::SetSkinnedPose(int index, const XMFLOAT3& position, float yaw, unsigned states,
                             const std::vector<Affine>& skin)
 {
     if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()))
@@ -176,7 +176,7 @@ void Models::SetSkinnedPose(int index, const XMFLOAT3& position, float yaw, unsi
     GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
     model.position = position;
     model.yaw = yaw;
-    model.layerMask = layerMask;
+    model.states = states;
     if (skin.size() == model.skin.size())
     {
         model.skin = skin;
@@ -251,7 +251,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     }
     for (GpuSkinned& model : m_skinnedModels)
     {
-        if ((model.layerMask & picture.layerBit) == 0)
+        if ((model.states & picture.stateBit) == 0)
         {
             continue;
         }

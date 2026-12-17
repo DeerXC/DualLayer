@@ -54,7 +54,7 @@ def places_of(t):
 
 def streets_of(t):
     """The ways the island walks (ways.py: not a closed one) as streets of the town file, every 1.5 m, at the height a body walks there. `kind` is the shape (0 street,
-    1 stair, 2 lane) and, in bits 2 and 3, the moments the way is open in: both."""
+    1 stair, 2 lane) and, in bits 2 to 5, the prop states the way is open in: all four."""
     out = []
     for w in t["ways"]:
         if w.get("closed"):
@@ -64,5 +64,5 @@ def streets_of(t):
             idx.append(len(w["p"]) - 1)
         pts = np.array([[w["p"][i][0], w["z"][i], w["p"][i][1]] for i in idx], np.float32)
         shape = 1 if w["kind"] == "stair" else 2 if w["w"] <= 2.4 else 0
-        out.append((w["name"] or w["id"], shape | dlt.BOTH << 2, float(w["w"]), pts))
+        out.append((w["name"] or w["id"], shape | dlt.ALL_STATES << 2, float(w["w"]), pts))
     return out

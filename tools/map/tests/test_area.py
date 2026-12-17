@@ -45,8 +45,8 @@ def small_town():
     inside = np.array([[[1, 0, 1], [2, 0, 1], [1, 3, 2]]], np.float32)          # game axes: x, up, z
     outside = np.array([[[50, 0, 50], [51, 0, 50], [50, 0, 51]]], np.float32)
     floor = np.array([[[0, 0, 0], [4, 0, 0], [0, 0, 4]]], np.float32)
-    t.add_triangles(np.concatenate([inside, outside]), np.array([dlt.BOTH, dlt.BOTH]), np.array([dlt.SOLID, dlt.SOLID]), np.array([stone, stone]))
-    t.add_triangles(floor, np.array([1]), np.array([dlt.TERRAIN]), np.array([ground]))
+    t.add_triangles(np.concatenate([inside, outside]), np.array([dlt.ALL_STATES, dlt.ALL_STATES]), np.array([dlt.SOLID, dlt.SOLID]), np.array([stone, stone]))
+    t.add_triangles(floor, np.array([dlt.INTACT]), np.array([dlt.TERRAIN]), np.array([ground]))
     t.streets = [("the lane", 0, 2.0, np.array([[0, 0, 2], [3, 0, 2], [9, 0, 2]], np.float32))]
     t.spawn, t.yaw, t.pitch = (1.0, 0.0, 1.0), 0.6, 0.3
     return t

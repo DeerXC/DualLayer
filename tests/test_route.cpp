@@ -90,7 +90,7 @@ class Solver
 {
   public:
     explicit Solver(const town::TownData& t, Body body = Body::Intended)
-        : m_t(t), m_island(t.BuildMesh()), m_moments(&m_island), m_max(body == Body::Maximal)
+        : m_t(t), m_island(t.BuildMesh(town::TownData::kBase)), m_moments(&m_island), m_max(body == Body::Maximal)
     {
         m_moments.SetGrips(&t.grips);
         m_things.Init(t);
@@ -461,7 +461,7 @@ class Solver
                 const std::uint8_t state = m_things.Open(k) ? 1 : 0;
                 for (const town::ThingBox& b : m_t.things[k].boxes)
                 {
-                    if (b.state == state && (b.worlds & (1u << layer)) != 0u)
+                    if (b.state == state && (b.states & dl::scene::LayerBit(layer)) != 0u)
                     {
                         m_plates[layer].push_back({b.centre.x, b.centre.z, std::cos(b.yaw), std::sin(b.yaw), b.half.x, b.half.z,
                                                    b.centre.y + b.half.y});
@@ -778,7 +778,7 @@ Vec3 PlaceOf(const char* contains)
 struct Find
 {
     std::string id;
-    int moments = 0;
+    unsigned states = 0; // its prop states (tools/map/town/slice_csv.py)
     Vec3 at{};
     std::string after;
 };
@@ -807,7 +807,7 @@ std::vector<Find> ReadFinds()
         }
         Find r;
         r.id = f[1];
-        r.moments = std::atoi(f[3].c_str());
+        r.states = static_cast<unsigned>(std::atoi(f[3].c_str()));
         r.at = {static_cast<float>(std::atof(f[4].c_str())), static_cast<float>(std::atof(f[5].c_str())), static_cast<float>(std::atof(f[6].c_str()))};
         r.after = f[7];
         out.push_back(r);
@@ -833,7 +833,7 @@ bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::ve
         }
         for (int layer = 0; layer < 2; ++layer)
         {
-            if ((f.moments & (1 << layer)) != 0)
+            if ((f.states & dl::scene::LayerBit(layer)) != 0u)
             {
                 ++n;
                 if (!s.Reached(f.at, 2.5f, layer))

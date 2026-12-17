@@ -25,13 +25,13 @@ inline constexpr float kSinkSeconds = 0.55f;             ///< UNITS: seconds a b
 inline constexpr float kRespawnRingSeconds = 0.8f;       ///< UNITS: seconds the ring of a return lasts
 
 /// Adds the sea at `level` (metres), as far as the eye can see on every side (the island has sea all round), to
-/// out[count ..). Returns the new count. Each layer has its own colour.
+/// out[count ..). Returns the new count. The town before the storm and the storm night each have their own colour.
 inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capacity, float level)
 {
     const float cx = kSeaSnap * std::floor(eye.x / kSeaSnap + 0.5f);
     const float cz = kSeaSnap * std::floor(eye.z / kSeaSnap + 0.5f);
     const float colours[2][3] = {{0.18f, 0.36f, 0.50f}, {0.20f, 0.26f, 0.30f}};
-    const unsigned masks[2] = {scene::kLayerA, scene::kLayerB};
+    const unsigned masks[2] = {scene::kIntact, scene::kStorm};
     for (int k = 0; k < 2 && out != nullptr && count >= 0 && count < capacity; ++k)
     {
         scene::SceneObject o{};
@@ -50,7 +50,7 @@ inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capac
         o.shininess = 60.0f;
         o.checker = scene::kMatSea; // drawn as the sea: swells, the sky in it
         o.glow = 1.0f;              // (water: how opaque)
-        o.layerMask = masks[k];
+        o.states = masks[k];
         out[count++] = o;
     }
     return count;
@@ -76,7 +76,7 @@ inline int AddRespawnRing(const Vec3& at, float since, scene::SceneObject* out, 
     o.colorSrgb[1] = 0.80f;
     o.colorSrgb[2] = 1.00f;
     o.glow = 1.2f * (1.0f - t);
-    o.layerMask = scene::kLayerBoth;
+    o.states = scene::kAllStates;
     out[count++] = o;
     return count;
 }

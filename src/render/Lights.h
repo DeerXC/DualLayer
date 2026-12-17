@@ -12,6 +12,8 @@
 // UNITS:     metres, seconds. Colours are LINEAR (the intensity is folded in: 1 is the light of the sun on a lit wall).
 #pragma once
 
+#include "scene/SceneData.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -23,13 +25,13 @@ namespace dl
 inline constexpr int kMaxLamps =
     32; ///< KEEP IN SYNC: MAX_LAMPS in shaders/models.hlsl and LampConstants in render/ModelsInternal.h
 
-/// One point light. `layers`: bit 0 = it shines in A (the past), bit 1 in B (the present).
+/// One point light. `states`: the prop states it shines in (scene/SceneData.h).
 struct PointLight
 {
     float pos[3] = {0.0f, 0.0f, 0.0f};
     float range = 10.0f; ///< UNITS: metres; the light is zero from this distance on
     float color[3] = {1.0f, 1.0f, 1.0f};
-    unsigned layers = 3u;
+    unsigned states = scene::kAllStates;
     float flicker = 0.0f; ///< 0 .. 0.4: the part of its strength that it loses and gains
     float phase = 0.0f;   ///< radians: where its flicker is at time 0
     float halo =
@@ -89,7 +91,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     static thread_local std::vector<Pick> picks; // WHY kept: no allocation in the frame
     picks.clear();
     out = LampBatch{};
-    const unsigned bit = 1u << (layer == 0 ? 0 : 1);
+    const unsigned bit = scene::LayerBit(layer);
     const auto take = [&](const std::vector<PointLight>& list, float scale)
     {
         if (!(scale > 0.0f))
@@ -98,7 +100,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
         }
         for (const PointLight& l : list)
         {
-            if ((l.layers & bit) == 0u || !(l.range > 0.0f))
+            if ((l.states & bit) == 0u || !(l.range > 0.0f))
             {
                 continue;
             }

@@ -60,7 +60,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `app/Gpu` | every GPU object, made and lost together |
 | `scene/Town.h`, `TownTypes.h`, `TownFile.h`, `TownBake.h` | the town as data: its types; reads `data/town.dlt`; bakes the drawn polygons and builds the solid of the island |
 | `scene/TriMesh.h`, `TriMath.h` | triangles in a 4 m grid; pushing a ball out of them |
-| `scene/Moments.h` | the solid of the island, shared by both moments, with the things of each as they stand, and the marked grips |
+| `scene/Moments.h` | the solid of the island, shared by both moments, with the solid props of each moment's prop state, the things of each as they stand, and the marked grips |
 | `scene/Player.h`, `PlayerLedges.h` | the walking body: three paces (walk, jog, sprint), jump, landing; at an edge: step up, clamber, grip |
 | `scene/FollowCamera.h`, `FramedShot.h` | the follow camera and the framed shots; the head sits low on the screen because the orbit centre is lifted over it, and the lens keeps its centre, as several passes rebuild their rays from a centred lens |
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
@@ -99,8 +99,11 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 
 ## One island
 
-The island is built once: one static vertex buffer (`TownData::Bake`), one batch of still water (`TownData::BakeWater`) and one collision mesh (`TownData::BuildMesh`), shared by both moments.
-The second moment index (B) is only a second light of the same island (the storm night of the sets of light, with its fog and rain, and the material colours of B) until the prop states come (DESIGN 12.1); the mask and the batch are in [Conventions](CONVENTIONS.md), Rendering.
+The island is one world in four prop states (DESIGN 12.1): every polygon, art mesh, box of a thing, lamp, grip and way of the town file carries the mask of the states it is in ([Conventions](CONVENTIONS.md), Rendering).
+What is in all four is the base: one static vertex buffer (`TownData::Bake(kBase)`) and one collision mesh (`TownData::BuildMesh(kBase)`), shared by both moments, beside one batch of still water (`TownData::BakeWater`).
+What is in fewer is a prop of each of its states: a small batch for each state (`Bake(state)`, `Models::SetStateProps`) and a solid for each layer's state (`BuildMesh(state)`, the extra solids of `Moments`).
+A picture draws the base and the batch of its state, the shadow pass the same; during a ripple each side draws its own state's batch.
+The map tool writes all four states on everything but the boxes of the things (drawn one by one, `scene/Things.h`), so the batches and solids of the states are empty today, and the second moment index (B) is the storm state: the same island in the storm night's light, with its fog and rain, and the material colours of B.
 
 ### Squares of the batch
 
@@ -446,7 +449,7 @@ The torch shines from a fixed point ahead of the right shoulder.
 ## Device recovery
 
 When `Present` reports a lost device, `TownSession::RecoverDevice` destroys the `Gpu` object and builds everything again on a new device, at most five times.
-The static batch is baked again from the town then: `Models` keeps no copy of it on the CPU, only its squares.
+The static batches are baked again from the town then: `Models` keeps no copy of them on the CPU, only their squares.
 The town, the body and the camera live outside it and survive.
 The texture cache dies with `Models`; `Gpu::Init` adds the materials, the skinned test figure and the traveller again, and the files are read again from disk.
 F9 runs the same path for testing when `--reset-key` or `[debug] device_reset_key` allows it ([Build](BUILD.md), Keys).

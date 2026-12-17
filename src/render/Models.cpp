@@ -104,6 +104,10 @@ void Models::Shutdown()
         mesh = GpuMesh{};
     }
     m_batch = GpuMesh{};
+    for (GpuMesh& props : m_stateBatches)
+    {
+        props = GpuMesh{};
+    }
     m_waterBatch = GpuMesh{};
     m_batchLayout.Reset();
     m_batchVertexShader.Reset();
@@ -557,15 +561,15 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     DrawGrade(context, screenView.Get(), viewport, bloom); // ModelsPost.cpp
 }
 
-// The numbers of the title bar follow the layer the screen is going to show; the static batch counts what the last
-// frame drew of it (its squares in view), the objects all of theirs.
+// The numbers of the title bar follow the layer the screen is going to show; the static batches count what the last
+// frame drew of them (their squares in view), the objects all of theirs.
 int Models::TriangleTotal() const
 {
-    const unsigned layerBit = 1u << m_ripple.Target();
+    const unsigned stateBit = scene::LayerBit(m_ripple.Target());
     int total = m_batchTriangles;
     for (const SceneObject& object : Objects())
     {
-        if ((object.layerMask & layerBit) != 0)
+        if ((object.states & stateBit) != 0)
         {
             total += static_cast<int>(m_meshes[static_cast<std::size_t>(object.shape)].indexCount / 3);
         }
@@ -575,11 +579,11 @@ int Models::TriangleTotal() const
 
 int Models::VisibleModelCount() const
 {
-    const unsigned layerBit = 1u << m_ripple.Target();
+    const unsigned stateBit = scene::LayerBit(m_ripple.Target());
     int count = 0;
     for (const SceneObject& object : Objects())
     {
-        if ((object.layerMask & layerBit) != 0 && object.checker < 0.5f) // (water and halos are not "models")
+        if ((object.states & stateBit) != 0 && object.checker < 0.5f) // (water and halos are not "models")
         {
             ++count;
         }

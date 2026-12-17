@@ -164,8 +164,9 @@ class TownSession
     const town::TownData& m_town;
 
     // ---- the world
-    town::TriMesh m_island;  ///< the solid of the town, the same in both moments
-    town::Moments m_moments; ///< both moments: the island, with the things as they are now
+    town::TriMesh m_island;  ///< the solid of the town, the same in both moments (the base of the prop states)
+    std::array<town::TriMesh, 2> m_props; ///< [layer]: the solid props of its prop state (docs/DESIGN.md 12.1)
+    town::Moments m_moments; ///< both moments: the island and the props, with the things as they are now
     Player m_player;
     town::Things m_things;   ///< the things that change: opened in A, the trace in B (scene/Things.h)
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)

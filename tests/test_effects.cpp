@@ -31,7 +31,7 @@ void TestSea()
     SceneObject sea[4] = {};
     const float level = -6.2f;
     CHECK(tn::AddSea({123.0f, 4.0f, -77.0f}, sea, 0, 4, level) == 2);
-    CHECK(sea[0].layerMask == kLayerA && sea[1].layerMask == kLayerB);
+    CHECK(sea[0].states == kIntact && sea[1].states == kStorm);
     CHECK(Near(sea[0].position[1] + 0.5f * sea[0].scale[1], level, 1e-4f));
     CHECK(sea[0].checker == kMatSea && sea[1].checker == kMatSea);
     // the plane reaches past the far plane in every direction the eye can look (the island has sea all round)
@@ -60,7 +60,7 @@ void TestRing()
     CHECK(tn::AddRespawnRing(at, 0.1f, out, 2, 2) == 2);                    // no room
     CHECK(tn::AddRespawnRing(at, 0.1f, out, 0, 2) == 1);
     const SceneObject early = out[0];
-    CHECK(early.shape == ShapeKind::Torus && early.layerMask == kLayerBoth);
+    CHECK(early.shape == ShapeKind::Torus && early.states == kAllStates);
     CHECK(Near(early.position[0], 1.0f, 1e-6f) && Near(early.position[1], 2.1f, 1e-6f) &&
           Near(early.position[2], 3.0f, 1e-6f));
     CHECK(tn::AddRespawnRing(at, 0.6f, out, 0, 2) == 1);

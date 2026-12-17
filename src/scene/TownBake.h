@@ -1,7 +1,7 @@
 // TownBake.h - TownData turned into triangles (scene/Town.h): the solid of the island (BuildMesh) and the drawn
-// batches (Bake, BakeWater): both sides of each polygon, the smooth normals of the ground, the painted
-// materials, the colours of both moments and the art meshes. Part of scene/Town.h, which includes it at its end; the doc comments are on the
-// declarations in the class.
+// batches (Bake, BakeWater): the base and the props of each prop state, both sides of each polygon, the smooth normals
+// of the ground, the painted materials, the colours of both moments and the art meshes. Part of scene/Town.h, which
+// includes it at its end; the doc comments are on the declarations in the class.
 #pragma once
 
 #include "scene/Town.h"
@@ -14,12 +14,12 @@
 namespace dl::town
 {
 
-inline TriMesh TownData::BuildMesh() const
+inline TriMesh TownData::BuildMesh(int state) const
 {
     TriMesh mesh;
     for (const Polygon& p : polygons)
     {
-        if (p.kind != Kind::Solid && p.kind != Kind::Terrain && p.kind != Kind::Collider)
+        if ((p.kind != Kind::Solid && p.kind != Kind::Terrain && p.kind != Kind::Collider) || !InState(state, p.states))
         {
             continue;
         }
@@ -48,19 +48,22 @@ inline bool TownData::Painted(const std::string& name)
     return false;
 }
 
-inline BatchMesh TownData::Bake() const
+inline BatchMesh TownData::Bake(int state) const
 {
     BatchMesh mesh;
     for (const Polygon& p : polygons)
     {
-        if (p.kind != Kind::Water && p.kind != Kind::Collider)
+        if (p.kind != Kind::Water && p.kind != Kind::Collider && InState(state, p.states))
         {
             AddPolygon(mesh, p, false);
         }
     }
     for (const ArtMesh& m : art)
     {
-        AddArt(mesh, m);
+        if (InState(state, m.states))
+        {
+            AddArt(mesh, m);
+        }
     }
     return mesh;
 }

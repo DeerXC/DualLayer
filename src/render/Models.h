@@ -201,11 +201,15 @@ class Models
         }
     }
 
-    /// Fixed geometry that is not made of boxes (the polygons of the town: scene/Town.h), baked by its owner: the static
-    /// batch that both layers draw, sorted into squares of `cellSize` metres (0: one square, nothing culled) and put on
-    /// the GPU. Nothing of it is kept on the CPU but its squares: call it after Init, and again after a new device
-    /// (Gpu::Init does both). False when it could not be made.
+    /// Fixed geometry that is not made of boxes (the polygons of the town: scene/Town.h), baked by its owner: the base
+    /// batch, what is in all four prop states, that every picture draws, sorted into squares of `cellSize` metres (0:
+    /// one square, nothing culled) and put on the GPU. Nothing of it is kept on the CPU but its squares: call it after
+    /// Init, and again after a new device (Gpu::Init does both). False when it could not be made.
     bool SetStaticTown(BatchMesh mesh, float cellSize);
+
+    /// The props of the prop state `state` (scene::kStateEvening ..; scene/TownBake.h Bake), drawn with the base by
+    /// every picture of that state (docs/DESIGN.md 12.1). After Init, as SetStaticTown.
+    bool SetStateProps(int state, BatchMesh mesh, float cellSize);
 
     /// Water that does not move, baked by its owner (scene/TownBake.h BakeWater): drawn in the water pass of both
     /// layers, blended over what is behind it. After Init, as SetStaticTown.
@@ -238,10 +242,10 @@ class Models
     /// number, -1 when its buffers could not be made (logged). Call it after Init, again after a lost device.
     int AddSkinnedModel(const SkinModel& model, const char* name);
 
-    /// Where skinned model `index` stands (its root at `position`, turned by `yaw` round Y), the moments it is in, and
+    /// Where skinned model `index` stands (its root at `position`, turned by `yaw` round Y), the prop states it is in, and
     /// its pose: the skinning matrix of every joint (SkinMatrices; COPIED). A list of another length than the model's
     /// joints is ignored.
-    void SetSkinnedPose(int index, const DirectX::XMFLOAT3& position, float yaw, unsigned layerMask,
+    void SetSkinnedPose(int index, const DirectX::XMFLOAT3& position, float yaw, unsigned states,
                         const std::vector<Affine>& skin);
     /// The face of skinned model `index` (render/CharacterFace.h SumMoves: four floats a vertex; COPIED), drawn from
     /// the next frame on. A list of another length than the model's vertices times 4 is ignored. Call it only when
@@ -314,6 +318,8 @@ class Models
 
     bool CreateMeshes(int segments);
     bool UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* vertexName, const char* indexName);
+    /// A batch of the town sorted into squares and uploaded into `target`; its size logged as `what`.
+    bool UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const char* what);
     bool CreateGpuMesh(Shape shape, const MeshData& data);
     bool CreateStates();
     /// A texture of `format` that one pass draws into and a later pass reads: the texture, its render-target view and
@@ -438,8 +444,9 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_shadowSampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_shadowRaster;
     std::array<GpuMesh, kShapeCount> m_meshes;
-    // ---- the static batch: one mesh, drawn by both layers
+    // ---- the static batches: the base, drawn by every picture, and the props of each prop state (docs/DESIGN.md 12.1)
     GpuMesh m_batch;
+    std::array<GpuMesh, scene::kStateCount> m_stateBatches;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_batchVertexShader;
     Microsoft::WRL::ComPtr<ID3D11InputLayout> m_batchLayout;
     int m_drawCalls = 0;
@@ -488,7 +495,7 @@ class Models
         bool movesChanged = false;
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
         float yaw = 0.0f;
-        unsigned layerMask = 3;
+        unsigned states = scene::kAllStates;
     };
     std::vector<GpuSkinned> m_skinnedModels;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_jointBuffer;                 // b5: cbuffer Joints, the joint palette

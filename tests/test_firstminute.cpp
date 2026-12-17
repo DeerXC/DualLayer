@@ -50,7 +50,7 @@ struct Meshes
 {
     town::TriMesh island;
     town::Moments moments;
-    Meshes() : island(Town().BuildMesh()), moments(&island)
+    Meshes() : island(Town().BuildMesh(town::TownData::kBase)), moments(&island)
     {
     }
     Meshes(const Meshes&) = delete;

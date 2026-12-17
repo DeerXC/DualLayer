@@ -179,7 +179,7 @@ class IslandTest(unittest.TestCase):
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")
-        self.assertEqual((pier[1] >> 2) & 3, 3)           # both moments (the one island)
+        self.assertEqual(pier[1] >> 2, dlt.ALL_STATES)    # all four prop states (the one island)
 
 
 if __name__ == "__main__":

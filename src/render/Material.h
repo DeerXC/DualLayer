@@ -14,6 +14,7 @@
 // UNITS: none (colours are linear 0 .. 1, as in glTF; the texture itself is sRGB).
 #include "core/Config.h"
 #include "render/MeshData.h"
+#include "scene/SceneData.h"
 
 #include <string>
 
@@ -64,7 +65,7 @@ struct MaterialModel
     float position[3] = {0, 0, 0};      ///< UNITS: metres, the centre
     float scale[3] = {1, 1, 1};         ///< UNITS: metres (a shape is 1 m big)
     float yaw = 0.0f;                   ///< radians, round Y
-    unsigned layerMask = 3;             ///< the moments it is in: A = 1, B = 2 (scene/SceneData.h)
+    unsigned states = scene::kAllStates; ///< the prop states it is in (scene/SceneData.h)
 };
 
 } // namespace dl
