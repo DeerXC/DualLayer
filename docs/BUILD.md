@@ -19,8 +19,10 @@ How to build, run and test the game, and the map tool that writes its island.
 3. `build\x64\<Config>\DualLayer.exe` also runs on its own: a post-build step copies `shaders\`, `config\` and, once `data\town.dlt` is built, `data\` next to it.
 4. Only after changing hand-made art: see "Making a piece of the harbour" below. The pieces and their maps are committed, so building the town needs no Blender.
 5. The traveller (optional; without it a test figure stands in, `data/test/figure.dls`). None of these files is committed.
-   - Save the VRoid character in the repository root twice: `player.vrm` with the legwear as it is, `player_leg.vrm` with the socks hidden (bare legs, the export the game is cooked from); the Mixamo clips (FBX, In Place, Without Skin, 30 fps) in `D:\tools\mixamo\`: `Catwalk Idle.fbx` and `Catwalk Walk Forward.fbx` at Character Arm-Space 42, `Running Arms Close.fbx` (Mixamo's Running at Arm-Space 38), and optionally `Sprint.fbx`, `Jump.fbx` (Jumping In Place) and `Falling Idle.fbx`.
-   - `python tools/skin/cook.py player_leg.vrm build/skin/player.dls`, with `--tights build/skin/tights.png` when the character wears tights: the mask is made once by `python tools/skin/tights.py LEGWEAR.png BARE.png build/skin/tights.png` from the body texture (`N00_000_00_Body_00_SKIN`) of the two exports, `player.vrm`'s and `player_leg.vrm`'s; the legwear's colour is read as the most common changed colour, or given by `--colour R,G,B` (DESIGN 6.7)
+   - Save the VRoid character in the repository root twice: `player.vrm` with the legwear as it is, `player_leg.vrm` with the socks hidden (bare legs, the export the game is cooked from).
+     The Mixamo clips (FBX, In Place, Without Skin, 30 fps) in `D:\tools\mixamo\`: `Catwalk Idle.fbx` and `Catwalk Walk Forward.fbx` at Character Arm-Space 42, `Running Arms Close.fbx` (Mixamo's Running at Arm-Space 38), and optionally `Sprint.fbx`, `Jump.fbx` (Jumping In Place) and `Falling Idle.fbx`.
+   - `python tools/skin/cook.py player_leg.vrm build/skin/player.dls`, with `--tights build/skin/tights.png` when the character wears tights: the mask is made once by `python tools/skin/tights.py LEGWEAR.png BARE.png build/skin/tights.png` from the body texture (`N00_000_00_Body_00_SKIN`) of the two exports, `player.vrm`'s and `player_leg.vrm`'s.
+     The legwear's colour is read as the most common changed colour, or given by `--colour R,G,B` (DESIGN 6.7)
    - `.\tools\blender.ps1 -Script tools/skin/clipdump.py -ScriptArgs build/skin/clips,D:\tools\mixamo`
    - `python tools/skin/clips.py build/skin/player.dls build/skin/clips build/skin/player.dla`
 6. A refactor that should change no output: `python tools/same.py save` before it, `python tools/same.py check` after (the town file byte for byte, each piece's art triangle for triangle).
@@ -49,7 +51,8 @@ The options of the game, all optional:
 | `--material-test` | puts a checker cube and a cut-out leaf ahead of the start |
 | `--reset-key` | lets F9 make every GPU object again, as after a lost device (the game check of `tools/check.ps1` presses it) |
 
-Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game once with its window hidden (`--perf`) at 1920x1080 (`--size`), at three fixed views in each of the four lightings and in the step into a photo (a switch held part open), and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and the focus stay free). Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.
+Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at three fixed views in each of the four lightings and in the step into a photo (a switch held part open), and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
+Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.
 
 A change of the renderer is judged by its numbers before and after; the frame rate in a window is the panel's.
 
