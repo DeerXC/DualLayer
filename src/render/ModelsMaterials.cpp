@@ -109,7 +109,7 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
                                : character ? m_characterPixelShader.Get()
                                            : m_texturedPixelShader.Get();
     context->PSSetShader(pixel, nullptr, 0);
-    // a cut-out edge in the picture by alpha-to-coverage (DESIGN 12.1, CoverageBlend); the shadow pass keeps the clip of
+    // a cut-out edge in the picture by alpha-to-coverage (DESIGN 12.1, m_coverageBlend); the shadow pass keeps the clip of
     // PSCutoutShadow, and a skinned MToon material its own pixel shader
     const bool coverage = cutout && !shadow && !character;
     context->OMSetBlendState(coverage ? m_coverageBlend.Get() : m_blendState.Get(), nullptr, 0xffffffff);
