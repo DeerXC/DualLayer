@@ -214,10 +214,12 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     m_lastPlace[1] = place.y;
     m_lastPlace[2] = place.z;
 
-    // as many fixed steps as this frame's time holds, what is left carried to the next frame; a frame too short for a
-    // step (or dt 0, the game standing still: a map open) still turns the joints toward the tails as the body now is.
-    // Step k (from 1) falls k * kStepSeconds - startLeftover into the frame, and reads the body as it was then: one
-    // body for all the steps of a 30 Hz frame would put the frame's whole motion into its first step
+    // as many fixed steps as this frame's time holds, what is left carried to the next frame. Step k (from 1) falls
+    // k * kStepSeconds - startLeftover into the frame, and reads the body as it was then: one body for all the steps
+    // of a 30 Hz frame would put the frame's whole motion into its first step. After the steps one more pass only
+    // draws, with the body as it is now: each tail on its way to the next step, by the share of a step the time left
+    // over holds (none at dt 0: the game standing still, a map open). Drawn at the last step instead, a frame
+    // between two steps (above 60 Hz) would tilt the bone under a tail standing still, then jump at the step
     const float startLeftover = m_leftover;
     m_leftover += dt;
     int steps = 0;
@@ -227,16 +229,18 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
         m_leftover -= kStepSeconds;
     }
     m_leftover = std::max(m_leftover, 0.0f);
-    const bool step = steps > 0;
     bool broken = false;
     for (std::size_t n = 0; n < order.size(); ++n)
     {
         const SkinSpring& spring = model.springs[order[n]];
-        for (int pass = 0; pass < std::max(steps, 1); ++pass)
+        for (int pass = 0; pass <= steps; ++pass)
         {
-            // the body at this step's time (the chains before this one swung: their children moved with them)
+            // the body at this step's time (the chains before this one swung: their children moved with them), and
+            // how much of a step this pass makes: a whole one, or the drawing's share
+            const bool drawing = pass == steps;
             const float stepEnd = static_cast<float>(pass + 1) * kStepSeconds - startLeftover;
-            inWorld(step && dt > 0.0f ? std::clamp(stepEnd / dt, 0.0f, 1.0f) : 1.0f);
+            inWorld(drawing || dt <= 0.0f ? 1.0f : std::clamp(stepEnd / dt, 0.0f, 1.0f));
+            const float share = drawing ? m_leftover / kStepSeconds : 1.0f;
             // the space the chain keeps its tails in (VRM's `center`): its centre joint at this step, so the motion of
             // that joint (VRoid's chains name the figure's root: walking, turning) gives no inertia; or the world
             const Affine toWorld = spring.centre >= 0 ? global[static_cast<std::size_t>(spring.centre)] : Affine{};
@@ -268,15 +272,11 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                 const V3 now = Transform(toWorld, Of(tail.now));
                 const V3 restDirection = (restTail - head) * (1.0f / length);
                 // the formula of VRM 1.0 (SpringBones.h): inertia, stiffness, gravity (its direction in the world's
-                // axes)
-                V3 next = now;
-                if (step)
-                {
-                    next = now +
-                           (now - Transform(toWorld, Of(tail.before))) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
-                           restDirection * (sj.stiffness * kStepSeconds) +
-                           Of(sj.gravityDir) * (sj.gravityPower * kStepSeconds);
-                }
+                // axes), times the pass's share of a step
+                const V3 move = (now - Transform(toWorld, Of(tail.before))) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
+                                restDirection * (sj.stiffness * kStepSeconds) +
+                                Of(sj.gravityDir) * (sj.gravityPower * kStepSeconds);
+                V3 next = now + move * share;
                 next = head + WithLength(next - head, length);
                 // out of the colliders: the tail's sphere (hitRadius) is pushed out of each ball, and out of a
                 // capsule as out of the ball round the nearest point of its axis. One push can leave it inside: a
@@ -312,16 +312,16 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                     broken = true; // a pose or a place not a number: this joint keeps its turn, and all start again
                     continue;
                 }
-                if (step)
+                if (!drawing) // the drawing pass keeps the tails as the last step left them
                 {
+                    const V3 kept = Transform(fromWorld, next);
                     tail.before[0] = tail.now[0];
                     tail.before[1] = tail.now[1];
                     tail.before[2] = tail.now[2];
+                    tail.now[0] = kept.x;
+                    tail.now[1] = kept.y;
+                    tail.now[2] = kept.z;
                 }
-                const V3 kept = Transform(fromWorld, next);
-                tail.now[0] = kept.x;
-                tail.now[1] = kept.y;
-                tail.now[2] = kept.z;
                 // the joint turns its bone from the rest direction to the tail: the new global is the rest one turned
                 // about the joint (rest * turn, its place kept), and its own turn is what takes rest to it
                 const V3 to = WithLength(next - head, 1.0f);
