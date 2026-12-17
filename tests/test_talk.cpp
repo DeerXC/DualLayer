@@ -7,7 +7,8 @@
 //   1. the people: a name, one tab and the name shown; a name given twice or not a name is refused with its line
 //   2. the talks: entries of several lines, their moment, conditions, effects and faces read; each fault (columns, a
 //      person or speaker who is no one, a moment, a condition, a photo not of the box, an effect, an id used apart,
-//      the entry's columns on a later row, an empty line) refused with its line number, and nothing kept
+//      the entry's columns on a later row, an empty line, a fact asked for that no entry teaches) refused with its
+//      line number, and nothing kept
 //   3. the pick: the first entry whose conditions hold, by moment, first meeting, talks before, the photo shown
 //      (that one before any), flags and facts and their "not"; the effects set on the Day and the talk noted
 //   4. a load of both files: a reload with one broken file keeps the tables before whole (the files are made under
@@ -65,7 +66,7 @@ std::string Some()
            Row("again", "suzu", "evening", "talked:noon !flag:sung", "learn:practice", "suzu", "sorrow", "still") +
            Row("singer", "suzu", "*", "photo:N3", "", "suzu", "surprise", "me?") +
            Row("what", "suzu", "*", "photo", "", "suzu", "", "so what?") +
-           Row("busy", "gou", "noon", "", "", "gou", "neutral", "busy") +
+           Row("busy", "gou", "noon", "", "learn:storm", "gou", "neutral", "busy") +
            Row("told", "gou", "evening", "knows:storm flag:aerial", "", "gou", "", "I see");
 }
 
@@ -105,6 +106,7 @@ void TestParse()
         Row("a", "gou", "noon", "", "", "gou", "", ""),                    // an empty line
         Row("busy", "", "", "flag:aerial", "", "gou", "", "x"),            // the entry's column on a later row
         Row("", "gou", "noon", "", "", "gou", "", "x"),                    // no id
+        Row("a", "gou", "noon", "knows:storm", "", "gou", "", "x"),        // a fact no entry teaches
     };
     for (const std::string& f : faults)
     {

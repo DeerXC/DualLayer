@@ -11,7 +11,7 @@
 //                      talked:M     a talk with them in moment M before (remembered words)
 //                      photo        a photo is shown, whichever; photo:N3 that one (DESIGN 3.13)
 //                      flag:NAME    a flag of the Day (word passed on, belief)
-//                      knows:NAME   a known fact
+//                      knows:NAME   a known fact, one that an entry of the file teaches (learn:NAME)
 //                    with ! before talked, flag or knows for "not"
 //            then    what is done when it ends, split by spaces: set:NAME (a flag), learn:NAME (a known fact)
 //            speaker who says this line (a name of the people; nagi is the player)
@@ -214,7 +214,8 @@ class Talks
         m_entries.clear();
         std::vector<Entry> entries;
         const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
-                                { return AddRow(entries, cells, number, error); });
+                                { return AddRow(entries, cells, number, error); }) &&
+                        CheckKnows(entries, error);
         if (ok)
         {
             m_entries = std::move(entries);
@@ -321,6 +322,40 @@ class Talks
             }
         }
         return false;
+    }
+
+    /// Whether an entry of `entries` teaches the fact `name` (learn:NAME).
+    static bool Teaches(const std::vector<Entry>& entries, const std::string& name)
+    {
+        for (const Entry& e : entries)
+        {
+            for (const Effect& f : e.then)
+            {
+                if (f.kind == Effect::Kind::Learn && f.name == name)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /// Every fact a condition asks for (knows:NAME) is taught by an entry: the talks are the only teacher of facts, so
+    /// a fact that none teaches is a misspelt name, and its talk would never be said (or, with !, always). False, with
+    /// the line of the entry that asks, on the first that none teaches.
+    static bool CheckKnows(const std::vector<Entry>& entries, std::string& error)
+    {
+        for (const Entry& e : entries)
+        {
+            for (const Condition& c : e.when)
+            {
+                if (c.kind == Condition::Kind::Knows && !Teaches(entries, c.name))
+                {
+                    return tsv::Fail(error, e.row, "no entry teaches the fact " + c.name + " (learn:" + c.name + ")");
+                }
+            }
+        }
+        return true;
     }
 
     /// The column `when` into `out`; false on a word that is no condition (or names no photo or moment).
