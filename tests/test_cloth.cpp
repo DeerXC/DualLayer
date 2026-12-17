@@ -24,7 +24,8 @@
 //  10. the backstop: a body under the skirt is found for free particles only; a thigh moved out past its capsule
 //      in two frames leaves the cloth over the body, which without the backstop comes through; a body thrown 30 cm
 //      out throws no particle past its tether
-//  11. numbers: a NaN frame time is a frame of none, a NaN setting its default (Sane), a NaN world a reset
+//  11. numbers: a NaN frame time is a frame of none, a NaN setting its default (Sane), a NaN world a reset; a NaN made
+//      inside a step the whole cloth on the body
 //  12. a capsule: a point inside goes out along the line from the axis; one on the axis toward its side, or any way
 //      square to the axis; one past an end out of the ball there
 //  13. the normal's turn: a quarter turn, a zero sum (the skinned normal kept), a turn right over and nearly over
@@ -639,6 +640,18 @@ void TestNumbers()
     lost.m[3][0] = nan;
     cloth.Update(mesh, model, skin, lost, kDt, dl::ClothSettings{});
     CHECK(cloth.Particles().empty());
+    // a NaN that no guard before the step catches (here a rest length that is not a number): the step that made it
+    // sets the whole cloth on the body, still, and the next frames go on from there in numbers
+    dl::ClothMesh spoilt = mesh;
+    spoilt.stretch[0].rest = nan;
+    dl::Cloth hit = fall(dl::ClothSettings{}, -1);
+    hit.Update(spoilt, model, skin, tipped, kDt, dl::ClothSettings{});
+    CHECK(hit.Particles() == hit.Targets());
+    for (int f = 0; f < 3; ++f)
+    {
+        hit.Update(mesh, model, skin, tipped, kDt, dl::ClothSettings{});
+    }
+    CHECK(std::all_of(hit.Particles().begin(), hit.Particles().end(), [](float v) { return std::isfinite(v); }));
 }
 
 void TestSchedule()
