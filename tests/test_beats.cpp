@@ -92,6 +92,8 @@ void TestRows()
         Row("intro", "", "", "lock"),                              // no beat
         Row("intro", "-1", "", "lock"),                            // a beat under 0
         Row("intro", "one", "", "lock"),                           // a beat that is no number
+        Row("intro", " 1", "", "lock"),                            // a space before the beat
+        Row("intro", "+1", "", "lock"),                            // a sign before the beat
         Row("intro", "0", "time:soon", "lock"),                    // no seconds
         Row("intro", "0", "time:-1", "lock"),                      // seconds under 0
         Row("intro", "0", "time:inf", "lock"),                     // seconds without end

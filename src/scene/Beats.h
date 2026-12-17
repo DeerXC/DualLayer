@@ -419,13 +419,17 @@ class Beats
         }
         Step step;
         step.row = number;
-        char* end = nullptr;
-        const long beat = std::strtol(cells[kBeat].c_str(), &end, 10);
-        if (cells[kBeat].empty() || end != cells[kBeat].c_str() + cells[kBeat].size() || beat < 0)
+        const std::string& beat = cells[kBeat];
+        bool digits = !beat.empty() && beat.size() <= 4; // four digits at most: the design has beats 0 to 10
+        for (char c : beat)
         {
-            return tsv::Fail(error, number, "a beat is a number, 0 or more");
+            digits = digits && c >= '0' && c <= '9';
         }
-        step.beat = static_cast<int>(beat);
+        if (!digits)
+        {
+            return tsv::Fail(error, number, "a beat is a number, 0 or more, in digits only");
+        }
+        step.beat = std::atoi(beat.c_str());
         if (!ParseWait(cells[kWait], step))
         {
             return tsv::Fail(error, number, "a wait is empty, time:S, place:NAME or key:use, aim or shutter");
