@@ -2,10 +2,10 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_effects.cpp -o test_effects
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only effects
 // What is checked:
-//   1. the sea: one plane per layer, each in its own layer, at the level asked for, wider than the far plane round any
-//      eye, moving in steps (so the pattern of the waves does not slide), drawn as the sea material; nothing when the
-//      table is full
-//   2. the ring of a return: only while it lasts, growing and fading, in both layers; nothing for a full table
+//   1. the sea: two planes, one in the states before the storm (noon, evening, festival) and one in the storm night, at
+//      the level asked for, wider than the far plane round any eye, moving in steps (so the pattern of the waves does
+//      not slide), drawn as the sea material; nothing when the table is full
+//   2. the ring of a return: only while it lasts, growing and fading, in all four states; nothing for a full table
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -46,7 +46,7 @@ void TestSea()
     CHECK(tn::AddSea({123.0f + 4.0f, 4.0f, -77.0f + 3.0f}, moved, 0, 2, level) == 2);
     CHECK(moved[0].position[0] == sea[0].position[0] && moved[0].position[2] == sea[0].position[2]);
     // a table without room, and the count it was given
-    CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, sea, 3, 4, level) == 4); // room for one: the plane of A only
+    CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, sea, 3, 4, level) == 4); // room for one: the plane before the storm only
     CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, sea, 4, 4, level) == 4);
     CHECK(tn::AddSea({0.0f, 4.0f, -77.0f}, nullptr, 0, 4, level) == 0);
 }
