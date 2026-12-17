@@ -56,9 +56,10 @@ void TestCone()
     // the far edge
     CHECK(Look(kSora, kAhead, At(11.99f, 0.0f), day, s).inCone);
     CHECK(!Look(kSora, kAhead, At(12.01f, 0.0f), day, s).inCone);
-    // a facing of any length, the heights left out
+    // a facing of any length, the heights left out: 6 m up and 11 m ahead is 11 m on the ground, inside 12, where
+    // measured through the air (12.5 m) it would be outside
     CHECK(Look(kSora, {0.0f, 3.0f, 5.0f}, At(8.0f, 44.0f), day, s).inCone);
-    CHECK(Look(kSora, kAhead, {0.0f, 6.0f, 8.0f}, day, s).inCone);
+    CHECK(Look(kSora, kAhead, {0.0f, 6.0f, 11.0f}, day, s).inCone);
     // Sora elsewhere, facing +X: ahead of her along +X in, along +Z out
     const Vec3 sora{10.0f, 2.0f, -5.0f};
     const Vec3 east{1.0f, 0.0f, 0.0f};
