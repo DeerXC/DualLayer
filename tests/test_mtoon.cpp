@@ -16,9 +16,9 @@
 //      mask is 0; which materials the game outlines (DrawsOutline)
 //   6. the constants of a material (MakeToonConstants): a missing matcap or normal map counts as none, the face keeps
 //      its sphere and the body's share of the light's hue, no outline width where none is drawn; tights only with
-//      their mask, with the values of [tights]
-//   7. the settings: the defaults, nonsense pulled in, a colour that is not three numbers, the keys of
-//      config/default.ini; cbuffer Toon has the nine float4 of ToonConstants
+//      their mask, with each value of [tights] in its place
+//   7. the settings: the defaults, nonsense pulled in, a colour that is not three numbers, each key of [tights] read
+//      under its name, the keys of config/default.ini; cbuffer Toon has the nine float4 of ToonConstants
 //   8. the tights: their opacity facing the eye, thinned by the stretch, closed at the edge; the sheen a line down
 //      the leg where the normal faces the half vector; the weave around 1 close up, gone at a distance, its average 1;
 //      the cover it moves: the opacity times the weave where that fits under 1, its swing shrunk to the room nearer
@@ -178,14 +178,26 @@ void TestConstants()
     // no line without a width mask
     k = dl::MakeToonConstants(toon, dl::Shading::Face, look, 0.003f);
     CHECK(Near(k.step[2], 0.0f) && Near(k.step[3], 0.7f) && Near(k.outline[1], 0.0f));
-    // tights: none without their mask; with it, the values of [tights]
+    // tights: none without their mask; with it, each value of [tights] in its own place (every one set apart from
+    // its default and from the others, so a value in the wrong place shows)
     CHECK(k.tights[3] == 0.0f);
     toon.tightsTexture = "build/skin/player_19.png";
+    look.tights.colour[0] = 0.11f;
+    look.tights.colour[1] = 0.12f;
+    look.tights.colour[2] = 0.13f;
+    look.tights.shade = 0.21f;
     look.tights.facing = 0.4f;
+    look.tights.edgePower = 2.5f;
+    look.tights.stretch = 0.31f;
+    look.tights.sheen = 0.7f;
+    look.tights.sheenPower = 50.0f;
+    look.tights.weave = 0.22f;
     look.tights.weaveScale = 900.0f;
     k = dl::MakeToonConstants(toon, dl::Shading::Character, look, 0.003f);
-    CHECK(k.tights[3] == 1.0f && Near(k.tights[0], look.tights.colour[0]) && Near(k.tightsShape[0], 0.4f));
-    CHECK(Near(k.tightsShape[3], look.tights.shade) && Near(k.tightsFibre[0], look.tights.sheen) &&
+    CHECK(k.tights[3] == 1.0f && Near(k.tights[0], 0.11f) && Near(k.tights[1], 0.12f) && Near(k.tights[2], 0.13f));
+    CHECK(Near(k.tightsShape[0], 0.4f) && Near(k.tightsShape[1], 2.5f) && Near(k.tightsShape[2], 0.31f) &&
+          Near(k.tightsShape[3], 0.21f));
+    CHECK(Near(k.tightsFibre[0], 0.7f) && Near(k.tightsFibre[1], 50.0f) && Near(k.tightsFibre[2], 0.22f) &&
           Near(k.tightsFibre[3], 900.0f));
 }
 
@@ -212,6 +224,13 @@ void TestSettings()
     config.ParseString("[tights]\ncolour = 0.2 0.1 0.05   # a brown\n");
     s = dl::ReadCharacterLook(config);
     CHECK(Near(s.tights.colour[0], 0.2f) && Near(s.tights.colour[2], 0.05f));
+    // each key read under its own name: every one set in its range, apart from its default
+    config.ParseString("[tights]\nshade = 0.3\nfacing = 0.7\nedge_power = 2\nstretch = 0.4\nsheen = 0.5\n"
+                       "sheen_power = 60\nweave = 0.25\nweave_scale = 300\n");
+    s = dl::ReadCharacterLook(config);
+    CHECK(Near(s.tights.shade, 0.3f) && Near(s.tights.facing, 0.7f) && Near(s.tights.edgePower, 2.0f));
+    CHECK(Near(s.tights.stretch, 0.4f) && Near(s.tights.sheen, 0.5f) && Near(s.tights.sheenPower, 60.0f));
+    CHECK(Near(s.tights.weave, 0.25f) && Near(s.tights.weaveScale, 300.0f));
     float three[3] = {7.0f, 7.0f, 7.0f};
     CHECK(!dl::CharacterThree("1 2 3 4", three) && !dl::CharacterThree("1 x 3", three) && three[0] == 7.0f);
 
