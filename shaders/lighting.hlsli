@@ -2,7 +2,8 @@
 //                  lamp, the shoulder that bends a light that is too bright, the fade at the edge of the shadow map, the glow of a
 //                  lamp in the air and the haze toward the sun; and, since the style of the light (docs/DESIGN.md 6.3 and 6.10), the hard steps
 //                  of the sun, the shadows of the clouds, the rim of an edge, the grade of the picture (contrast, saturation, vignette)
-//                  and the phase of the light shafts; the cut of a threshold one pixel wide (AAStep).
+//                  and the phase of the light shafts; the cut of a threshold one pixel wide (AAStep) and the weight of a sample in a
+//                  mean of light (KarisWeight).
 // Why a file of its own: this is written in the part of HLSL that is also C++ (no swizzles, no out parameters, no textures), so
 //                  tests/test_lighting.cpp includes it through a stand-in for the vector types (tests/hlsl_shim.h) and checks the
 //                  numbers with the compiler of the tests: the shader file itself cannot be run without a GPU.
@@ -52,6 +53,15 @@ LampLight LampShade(float3 p, float3 n, float3 v, float3 lp, float lr, float3 lc
         r.specular = received * (pow(saturate(dot(n, h)), max(power, 1.0f)) * shine * step(0.0001f, ndl));
     }
     return r;
+}
+
+// The weight of a sample in a mean of light that is tone-mapped afterwards (Karis 2014, the weighting of his temporal and HDR
+// resolves): 1 / (1 + luminance), `c` already times the exposure. A plain mean lets one very bright sample (a lamp, the sky beside a
+// dark roof) carry the whole pixel, and the shoulder of the grade then bends the mean to as bright as the lamp: the edge stays a hard
+// step. Weighted, each sample counts about as much as it shows after the tone curve; a flat colour is left as it is.
+float KarisWeight(float3 c)
+{
+    return 1.0f / (1.0f + dot(c, float3(0.2126f, 0.7152f, 0.0722f)));
 }
 
 // A light that is brighter than `knee` is bent toward 1 (it never reaches it) instead of being cut off at 1 by the screen; one that

@@ -1,5 +1,5 @@
 // post.hlsl - the last passes of the picture (docs/DESIGN.md 6.10): the bloom found in the float picture before the grade,
-//            then the grade onto the screen; and the depth of a multisampled picture brought to one sample.
+//            then the grade onto the screen; and the colour and the depth of a multisampled picture brought to one sample.
 // Why:     every shader of the scene writes its light as it is (linear, a lamp may be several times 1) into a float
 //          picture, and the grade (the exposure, the style's contrast, saturation and vignette, then the
 //          soft shoulder) is done once here. What glows can then be told from what is only pale (the bloom
@@ -12,7 +12,8 @@
 //          sampler, each covering four texels, so a wide blur is cheap; a level a quarter of the size of the one before
 //          blurs four times as far for the same cost.
 // Slots:   t0 = the picture (render/ModelsPost.cpp), t1 = a level of the bloom (the one read), s0 = linear clamp,
-//          b0 = Grade, b1 = Bloom, t2 = the multisampled depth (PSNearestDepth). The vertex shader is ripple.hlsl
+//          b0 = Grade, b1 = Bloom, t2 = the multisampled depth (PSNearestDepth), t3 and b8 = the multisampled colour and the
+//          exposure (PSResolveColour). The vertex shader is ripple.hlsl
 //          VSMain (one triangle over the screen).
 // Moments: alpha says whose grade a pixel takes: 0 A, 1 B (cbuffer Frame gradeMoment). The switch shows both; between 0
 //          and 1 (the soft edge of the ripple) the two grades are mixed.
@@ -25,6 +26,7 @@
 Texture2D picture : register(t0);
 Texture2D bloomLevel : register(t1);
 Texture2DMS<float> pictureDepth : register(t2); // no shader of the scene reads t2: binding it disturbs no pass
+Texture2DMS<float4> pictureSamples : register(t3); // the picture with its samples (PSResolveColour); unbound after it
 SamplerState linearClamp : register(s0);
 
 cbuffer Grade : register(b0)
@@ -33,6 +35,12 @@ cbuffer Grade : register(b0)
                       //   x exposure, y knee of the shoulder, z contrast, w saturation;
                       //   x vignette, y how far a light over the knee goes to grey, zw unused
     float4 screen;    // x: the dither (linear light), yzw: unused
+};
+
+// a slot no pass of the scene uses: the resolve runs in the middle of the scene (before the water) and leaves b0 .. b7 as they are
+cbuffer Resolve : register(b8)
+{
+    float4 resolve; // x: the exposure ([lighting] exposure), yzw: unused
 };
 
 cbuffer Bloom : register(b1)
@@ -94,7 +102,7 @@ float4 PSBloomPrefilter(VSOut input) : SV_Target
     {
         const float4 tap = picture.SampleLevel(linearClamp, input.uv + offsets[i] * texel, 0.0);
         const float3 c = OverThreshold(tap.rgb * bloomShape.w, tap.a);
-        const float w = 1.0 / (1.0 + BloomLuminance(c));
+        const float w = KarisWeight(c);
         sum += c * w;
         weights += w;
     }
@@ -164,6 +172,31 @@ float4 PSGrade(VSOut input) : SV_Target
         graded = lerp(GradeOf(c.rgb, 0, ndc), GradeOf(c.rgb, 2, ndc), b);
     }
     return float4(saturate(graded + OrderedDither(input.position.xy, screen.x)), 1.0);
+}
+
+// ---- the picture at one sample (render/Models.cpp ResolveColour)
+
+// The samples of a pixel averaged with the weights of KarisWeight, the luminance taken after the exposure: a tone-mapped resolve
+// (Karis 2014). The hardware's resolve is the plain mean, and at the edge of a lamp or of a bright sky against a dark roof the
+// bright samples carry the pixel, so after the grade the edge is as hard as with one sample. The alpha (the moment) is averaged
+// with the same weights.
+float4 PSResolveColour(VSOut input) : SV_Target
+{
+    uint width;
+    uint height;
+    uint samples;
+    pictureSamples.GetDimensions(width, height, samples);
+    const int2 pixel = int2(input.position.xy);
+    float4 sum = float4(0.0, 0.0, 0.0, 0.0);
+    float weights = 0.0;
+    for (uint i = 0; i < samples; ++i)
+    {
+        const float4 c = pictureSamples.Load(pixel, i);
+        const float w = KarisWeight(c.rgb * resolve.x);
+        sum += c * w;
+        weights += w;
+    }
+    return sum / weights;
 }
 
 // ---- the depth at one sample (render/ModelsWater.cpp CopyForReflection)

@@ -18,6 +18,8 @@
 //      the shafts need the shadows, the evening and the night differ); the four sets of light: every section there and
 //      read, every value in its range, noon brighter than the evening and the clear night darker, a colour as "#RRGGBB"
 //      or three numbers, nonsense pulled in, the layer's set and the names of --light
+//   4b. the tone-mapped resolve of a pixel's samples (KarisWeight): a flat colour unchanged, a lamp over a dark roof nearer the
+//      roof than the plain mean
 //   9. a very bright light (a lamp on a pale ground) is pulled toward the grey of its own brightness by
 //      StyleGrade, so that it is not one flat orange whatever its brightness
 //   6. the look of docs/DESIGN.md 6.1 and 6.2, with the settings and the sets of light that config/default.ini really
@@ -731,6 +733,43 @@ void TestBloom()
     dl::BloomSettings tight = s;
     tight.radius = 0.0f;
     CHECK(Near(dl::MakeBloom(tight, false, 1.0f, sun, moon).add[0], 0.6f, 1.0e-6f));
+}
+
+// The tone-mapped resolve of the samples of a pixel (shaders/post.hlsl PSResolveColour, shaders/lighting.hlsli KarisWeight): the
+// samples averaged with the weights 1 / (1 + luminance after the exposure).
+float3 ResolveOf(const std::vector<float3>& samples, float exposure)
+{
+    float3 sum(0.0f, 0.0f, 0.0f);
+    float weights = 0.0f;
+    for (const float3& c : samples)
+    {
+        const float w = KarisWeight(c * exposure);
+        sum = sum + c * w;
+        weights += w;
+    }
+    return sum * (1.0f / weights);
+}
+
+void TestResolve()
+{
+    // a flat colour is left as it is, at any exposure
+    const float3 roof(0.04f, 0.03f, 0.05f);
+    CHECK(Near3(ResolveOf({roof, roof, roof, roof}, 1.0f), roof, 1.0e-6f) && Near3(ResolveOf({roof, roof}, 2.5f), roof, 1.0e-6f));
+    // a bright lamp on two of four samples over a dark roof: nearer the roof than the plain mean, and still brighter than the roof
+    const float3 lamp(8.0f, 6.0f, 3.0f);
+    const float3 weighted = ResolveOf({lamp, lamp, roof, roof}, 1.0f);
+    const float3 plain = (lamp + lamp + roof + roof) * 0.25f;
+    std::printf("resolve: lamp and roof half and half: plain mean %.3f, weighted %.3f (luminance)\n",
+                static_cast<double>(dot(plain, float3(0.2126f, 0.7152f, 0.0722f))),
+                static_cast<double>(dot(weighted, float3(0.2126f, 0.7152f, 0.0722f))));
+    CHECK(weighted.x < plain.x && weighted.y < plain.y && weighted.z < plain.z && weighted.y > roof.y);
+    // more of the lamp's samples, more of the lamp (the edge moves smoothly through the pixel)
+    CHECK(ResolveOf({lamp, roof, roof, roof}, 1.0f).y < weighted.y && weighted.y < ResolveOf({lamp, lamp, lamp, roof}, 1.0f).y);
+    // the weight is taken after the exposure: a brighter exposure leans further to the dark
+    CHECK(ResolveOf({lamp, lamp, roof, roof}, 2.0f).y < weighted.y);
+    // dark samples alone (all far under the shoulder) are averaged almost plainly
+    const float3 dim(0.01f, 0.01f, 0.01f);
+    CHECK(Near3(ResolveOf({dim, roof}, 1.0f), (dim + roof) * 0.5f, 1.0e-3f));
 }
 
 void TestSettings()
@@ -2835,6 +2874,7 @@ int main()
     TestGrade();
     TestLastPass();
     TestBloom();
+    TestResolve();
     TestSettings();
     TestLook();
     TestLightingSets();

@@ -20,8 +20,9 @@ using scene::SceneObject;
 // drawn into, nor the depth that tests it, so both are copied first. WHY copies and not a read-only depth view: the
 // copy is one call per texture whatever the picture is (the frame's or a picture of the ripple), it costs a few
 // hundredths of a millisecond, and the water drawn later in the pass (a canal over the sea) still reflects the town and
-// not the water drawn before it. The copies have one sample a pixel (DESIGN 12.1): the colour is resolved (the mean of
-// the samples), the depth takes the nearest sample (ResolveDepth). They are made again when the size changes.
+// not the water drawn before it. The copies have one sample a pixel (DESIGN 12.1): the colour is resolved (the samples'
+// tone-mapped mean, ResolveColour), the depth takes the nearest sample (ResolveDepth). They are made again when the size
+// changes.
 bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& target)
 {
     D3D11_TEXTURE2D_DESC pictureDesc{};
@@ -39,6 +40,7 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
     if (!sameSize(m_reflectColour.Get()) || !sameSize(m_reflectDepth.Get()))
     {
         m_reflectColour.Reset();
+        m_reflectColourTarget.Reset();
         m_reflectColourView.Reset();
         m_reflectDepth.Reset();
         m_reflectDepthTarget.Reset();
@@ -51,8 +53,12 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
         desc.Format = kPictureFormat;
         desc.SampleDesc.Count = 1;
         desc.Usage = D3D11_USAGE_DEFAULT;
-        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET; // copied into at 1 sample, resolved into at more
         HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &m_reflectColour);
+        if (SUCCEEDED(hr))
+        {
+            hr = m_device->CreateRenderTargetView(m_reflectColour.Get(), nullptr, &m_reflectColourTarget);
+        }
         if (SUCCEEDED(hr))
         {
             hr = m_device->CreateShaderResourceView(m_reflectColour.Get(), nullptr, &m_reflectColourView);
@@ -91,6 +97,7 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
                              pictureDesc.Width, pictureDesc.Height, static_cast<unsigned>(hr));
             }
             m_reflectColour.Reset();
+            m_reflectColourTarget.Reset();
             m_reflectColourView.Reset();
             m_reflectDepth.Reset();
             m_reflectDepthTarget.Reset();
@@ -107,7 +114,7 @@ bool Models::CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& 
     }
     else
     {
-        context->ResolveSubresource(m_reflectColour.Get(), 0, target.color.Get(), 0, kPictureFormat);
+        ResolveColour(context, target, m_reflectColourTarget.Get());
         ResolveDepth(context, target);
     }
     return true;
