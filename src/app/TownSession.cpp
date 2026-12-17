@@ -83,7 +83,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_townLamps = town::TownLamps(m_town);
     m_notebook.Open("Q4"); // the picture of the first frame: the dark lighthouse
     // the first minute (docs/DESIGN.md 10.6): the line of the first voice (town::kFirstVoice), if the town file has that
-    // mark, is heard and written on its page. Heard, it is read: help when stuck never points at it (scene/Guidance.h).
+    // mark, is heard and written on its page. Heard, it is read.
     const int heard = m_things.Hear(town::kFirstVoice);
     if (heard >= 0)
     {

@@ -6,7 +6,7 @@
 // Verbs:     what the prompt says: OPEN (a gate), PUSH (a crate), TAKE (a paper: it goes to the hands, one thing at a
 //            time), GIVE (to a person: he needs the thing in the hands, takes it and the thing opens; anything else he
 //            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes
-//            but that it has been read, which the guidance and the notebook use; a mark that has been read is in the
+//            but that it has been read, which the notebook uses; a mark that has been read is in the
 //            notebook and claims E no more).
 // Rule:      the causal rule. E at the handle, in A, standing, opens the thing; it opens in A and in B at once (what is
 //            done in A leaves its trace in B). Nothing in B opens anything: at the handle in B, E does nothing, except

@@ -18,9 +18,7 @@
 // Progress: Stuck counts the seconds of play it is given and starts again when the Day gains a fact or a flag, which
 //           is also the only way the target can change.
 // A line the author has not written yet is empty in the data; the fact's name is shown instead.
-// The target of scene/Guidance.h is the nearest unread mark of the town file, picked each frame from where the body
-// stands, and its timer counts cells of ground walked: both are tied to the game loop and the town file. Help asks
-// only the Day and the seconds, so it is a pure function and can be tested without a town.
+// Help asks only the Day and the seconds, so it is a pure function and can be tested without a town.
 // Plain C++, no Windows: tested without a window (tests/test_help.cpp).
 // UNITS: seconds.
 #pragma once
