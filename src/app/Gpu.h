@@ -13,6 +13,7 @@
 #include "render/Overlay.h"
 #include "render/ClipStates.h"
 #include "render/FootIk.h"
+#include "render/Lean.h"
 #include "render/SkinClip.h"
 #include "render/CharacterFace.h"
 #include "render/CharacterGaze.h"
@@ -60,6 +61,7 @@ struct Gpu
     ClipGait playerGait;       ///< its clips (the .dla beside the .dls, tools/skin/clips.py); not Ready: the base pose
     ClipStates playerStates;   ///< ground, air, landing, clamber, and the cross-fades between them ([motion])
     FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
+    Lean playerLean;           ///< the back leaned into turns and changes of speed ([motion] lean_*)
     CharacterFace playerFace;  ///< the traveller's expressions and blink (SetFace by a line's face, later)
     SpringBones playerSprings; ///< the traveller's hair and tie, swinging after the clips (with clips)
     ClothMesh playerClothMesh; ///< its skirt as cloth (render/Cloth.h); no particles: the springs swing it
@@ -93,7 +95,7 @@ struct Gpu
         FloorProbe floor;           ///< the floor of the town under a point (the foot IK)
     };
     /// With clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
-    /// cross-faded from the last, sets the feet on the floor (render/FootIk.h) and swings the springs.
+    /// cross-faded from the last, leans the back into turns and changes of speed (render/Lean.h), sets the feet on the floor (render/FootIk.h) and swings the springs.
     /// Call it before PlacePlayerSkin. Nothing without clips (the base pose stays).
     void AnimatePlayerSkin(const PlayerMotion& motion);
     /// The cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model

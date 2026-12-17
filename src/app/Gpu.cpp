@@ -148,7 +148,10 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
         target = playerGait.GroundPose(playerSkin, m.speed);
         break;
     }
-    const ClipPose pose = playerStates.Blend(target);
+    ClipPose pose = playerStates.Blend(target);
+    // over it: the back leans into a turn and with a change of speed, on the ground only (the IK's weight)
+    playerLean.Update(m.speed, m.yaw, m.dt, playerStates.IkWeight());
+    playerLean.Apply(playerSkin, pose);
     std::vector<Affine> turns = PoseTurns(playerSkin, pose, playerGait.Hips());
     // the first layer over it: the feet on the floor under them
     const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
@@ -390,6 +393,18 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             if (!playerFeet.Set(playerSkin, ik))
             {
                 DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");
+            }
+            LeanSettings lean;
+            lean.bankGain = config.GetFloat("motion", "lean_bank_gain", lean.bankGain);
+            lean.pitchGain = config.GetFloat("motion", "lean_pitch_gain", lean.pitchGain);
+            lean.bankMax = config.GetFloat("motion", "lean_bank_max", lean.bankMax);
+            lean.pitchMax = config.GetFloat("motion", "lean_pitch_max", lean.pitchMax);
+            lean.frequency = config.GetFloat("motion", "lean_frequency", lean.frequency);
+            lean.damping = config.GetFloat("motion", "lean_damping", lean.damping);
+            lean.headKeep = config.GetFloat("motion", "lean_head_keep", lean.headKeep);
+            if (!playerLean.Set(playerSkin, lean))
+            {
+                DL_LOG_INFO("Gpu", "traveller: no spine, no lean");
             }
         }
         else

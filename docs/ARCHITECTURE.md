@@ -84,7 +84,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Material`, `TextureCache`, `TextureKey.h` | a material (base colour texture and factor, cutout, two sides) read from an ini section; colour textures read once each |
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
-| `render/SkinModel`, `SkinClip`, `ClipStates`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber), the feet set on the ground |
+| `render/SkinModel`, `SkinClip`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber), the back leaned into turns and changes of speed, the feet set on the ground |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Cloth`, `ModelsSkinned.cpp`, `ModelsCloth.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt as cloth, and their drawing (Skinned characters below) |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
@@ -459,6 +459,16 @@ A change in the middle of a fade freezes what was shown, so nothing jumps.
 A frozen pose was chosen over two live states (each sampled until the fade ends: twice the work and a stack when fades overlap) and over inertialisation (the offset decayed as a spring: smoother, but more maths to explain).
 The freeze costs a little motion during the 0.15 s.
 The numbers are in `[motion]`.
+
+### Lean
+
+`render/Lean.h` (no Direct3D) leans the back over the state's pose, before the foot IK.
+From the body's speed v and the turn of its heading w, the pull toward the inside of a turn is v w and the push along is the change of speed; a body stands against an acceleration a when it leans by atan(a / g), so that angle, times a gain, clamped, is the wished lean (into a turn, forward when speeding up, back when braking).
+A spring with damping (`x'' = w0^2 (target - x) - 2 zeta w0 x'`, semi-implicit Euler in steps of at most 1/120 s) follows it; a damping under 1 lets a stop sway a little past.
+The lean is shared over the spine, chest and upper chest as a turn in model space (`turn' = G0 R G0^T turn`, as `POSE_FIX`), and the neck and head turn part of it back, so the eyes stay nearer level; the hips and legs are left to the clip and the foot IK.
+Its weight is the foot IK's, so in the air it settles upright.
+A lean written into the clips was rejected: a clip runs straight at one speed and cannot know the turn the player makes.
+The numbers are `lean_*` in `[motion]`.
 
 ### Foot IK
 
