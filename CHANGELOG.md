@@ -179,6 +179,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Help when stuck: the clue to read next for a `Day`, vague then exact after 180 s without progress, with the map's circle and the icon once; `data/help.tsv` with the threads' 20 clues and the lines left to write, tests; not yet called by the session (2026-12-17, DESIGN 10.9, `scene/Help.h`).
 - The first question deleted: the crew list, the lock keeper's opening of the sea gate, the Alba, the carved bollard, Mira's letter, T1's heap and T3's lost pier end; the gate stays shut as stone and iron (2026-12-17, DESIGN 12.1, 8.8).
 - The third question deleted: the bell rope, the cleat, the bell wheel, the fair's steps up the porch, the ringer and the question's page; the bell rings once at noon and the church keeps its porch and tower (2026-12-17, DESIGN 12.1, 3.12).
+- The title and pause menus: new game, continue when the save loads, the four chapters, the volumes in steps kept in `settings.ini` beside the save, back to the title and quit, as a machine of four keys with its layout for the overlay, tests; not yet called by the session (2026-12-17, DESIGN 4, 10.8, `scene/Menu.h`).
 
 ## m1-models (done, 2026-11-17)
 
