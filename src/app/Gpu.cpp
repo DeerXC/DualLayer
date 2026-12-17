@@ -104,7 +104,7 @@ void Gpu::AnimateSkinTest(float seconds, const Vec3* lookAt)
     const std::vector<Affine> skin = SkinMatrices(skinFigure, turns);
     models.SetSkinnedPose(skinFigureIndex,
                           DirectX::XMFLOAT3(skinFigurePlace[0], skinFigurePlace[1], skinFigurePlace[2]),
-                          skinFigurePlace[3], 3u, skin);
+                          skinFigurePlace[3], scene::kAllStates, skin);
     ShowFace(skinFigureIndex, skinFigure, skinFigureFace, dt);
 }
 
@@ -208,8 +208,8 @@ void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
     }
     // the pose was set by AnimatePlayerSkin (or is the base pose); here only the world matrix: the body's place and
     // heading
-    models.SetSkinnedPose(playerSkinIndex, DirectX::XMFLOAT3(feet.x, feet.y, feet.z), yaw, shown ? 3u : 0u,
-                          playerSkinPose);
+    models.SetSkinnedPose(playerSkinIndex, DirectX::XMFLOAT3(feet.x, feet.y, feet.z), yaw,
+                          shown ? scene::kAllStates : 0u, playerSkinPose);
 }
 
 bool Gpu::Init(const Window& window, const Config& config, int adapter)
