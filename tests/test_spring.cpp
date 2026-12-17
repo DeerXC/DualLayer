@@ -12,7 +12,8 @@
 //      inside, is out; so is one that a push out of a ball puts into another that overlaps it
 //   5. inertia: when the model moves sideways the tail lags behind it, then comes back under the joint
 //   6. a jump of the model sets the tails at rest instead of a long swing; turns of joints without springs untouched
-//   7. frames: a turned parent and a model turned in the world, the bone still hangs straight down under gravity
+//   7. frames: a turned parent and a model turned and tipped in the world, the bone still hangs straight down under
+//      gravity (the world's axes)
 //   8. one chain split in two, the lower listed first, swings as the whole chain does (parents first)
 //   9. at dt 0 a swinging tail stands still; a frame whose pose is not a number is forgotten the frame after
 //  10. a chain swung in its centre's space (the root): jogging, it hangs as it does standing; in the world it trails
@@ -445,8 +446,11 @@ dl::Affine TurnY(float degrees)
 
 void TestFrames()
 {
-    // joint 1 turned 45 degrees round Z at rest, so its bone along its own +X points up and out; the model turned 90
-    // degrees round Y and moved: gravity still hangs the bone straight down under the joint, its length kept
+    // joint 1 turned 45 degrees round Z at rest, so its bone along its own +X points up and out; its parent, the root,
+    // turned 30 degrees round X by the pose; the model turned 90 degrees round Y, tipped 40 degrees round X (a fall,
+    // a slope) and moved: gravity, in the world's axes, still hangs the bone straight down under the joint, its length
+    // kept. Gravity read in the model's axes would hang it along the model's tipped down, a pose read without the
+    // parent's turn would swing it from where the joint would be at rest
     dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
     const float z[3] = {0.0f, 0.0f, 1.0f};
     model.joints[1].localBind = dl::RotationAxis(z, 0.7853982f);
@@ -460,7 +464,8 @@ void TestFrames()
     {
         sj.gravityPower = 1.0f;
     }
-    dl::Affine world = TurnY(90.0f);
+    const float x[3] = {1.0f, 0.0f, 0.0f};
+    dl::Affine world = dl::Compose(TurnY(90.0f), dl::RotationAxis(x, 0.6981317f));
     world.m[3][0] = 5.0f;
     world.m[3][2] = 3.0f;
     dl::SpringBones springs;
@@ -468,15 +473,15 @@ void TestFrames()
     for (int frame = 0; frame < 600; ++frame)
     {
         turns.assign(model.joints.size(), dl::Affine{});
+        turns[0] = dl::RotationAxis(x, 0.5235988f);
         springs.Update(model, turns, world, kDt);
     }
     float tail[3];
     float joint[3];
     TailOf(model, turns, world, 1, tail);
     JointOf(model, turns, world, 1, joint);
-    CHECK(Near(joint[0], 5.0f) && Near(joint[1], 2.0f) && Near(joint[2], 3.0f));
     CHECK(Near(Distance(tail, joint), 0.5f, 1.0e-3f));
-    CHECK(Near(tail[0], 5.0f, 0.05f) && Near(tail[2], 3.0f, 0.05f) && tail[1] < 2.0f - 0.45f);
+    CHECK(Near(tail[0], joint[0], 0.05f) && Near(tail[2], joint[2], 0.05f) && tail[1] < joint[1] - 0.45f);
 }
 
 void TestChainOrder()
