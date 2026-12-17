@@ -189,6 +189,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The rules of the day: 15 rows of wind, radio, load, rain and tide in `tools/map/island/rules.py`, cooked into the town file (version 24) and read into `TownData::rules`; `test_ledger` checks each rule and the causal rule on that table (2026-12-17, DESIGN 3.14, 3.3, `scene/Ledger.h`).
 - perf.ps1 measures each lighting and the photo step at 1920x1080 and says each GPU time within or over the budget (6 ms in play, 9 ms stepping into a photo); `--size WxH`; a `--perf` or `--shots` line may name a lighting (2026-12-17, DESIGN 11, `tools/perf.ps1`).
 - The traveller's clips from Mixamo's catwalk idle and walk and the running clip at Character Arm-Space 42 and 38, with a table of small turns after the copy that brings the idle's left leg in and straightens both knees (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py` `POSE_FIX`).
+- The walk (Ctrl) at 0.85 m/s, the catwalk clip's own pace, in place of 1.4 (2026-12-17, `config/default.ini` `stroll_speed`, `scene/Player.h`).
 
 ## m1-models (done, 2026-11-17)
 
