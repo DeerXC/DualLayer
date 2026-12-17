@@ -233,11 +233,13 @@ class Day
 
     /// This Day from the text of a save. On a fault (another version, a line that is not key = value, no end line, a
     /// key unknown or written twice, a word that is not a name or not a pair): false, `error` says why, and this Day
-    /// is left as it was.
+    /// is left as it was. A UTF-8 byte-order mark in front (a save edited in Notepad may get one) is skipped.
     bool Load(const std::string& text, std::string& error)
     {
+        // The mark is skipped here rather than in LoadFile, so a save's text is read alike however it came.
+        const bool marked = text.size() >= 3 && text.compare(0, 3, "\xEF\xBB\xBF") == 0;
         Config config;
-        const Config::ParseResult parsed = config.ParseString(text);
+        const Config::ParseResult parsed = config.ParseString(marked ? text.substr(3) : text);
         const int version = config.GetInt("day", "version", 0);
         if (version != kVersion)
         {
@@ -315,10 +317,12 @@ class Day
 
     /// Writes the save to `path`: first to `path` + ".tmp" beside it, closed and checked, then renamed over the old
     /// save, so the old save is replaced only by a whole new one. False when the file cannot be written; the old save
-    /// is then kept and no .tmp is left.
-    bool SaveFile(const std::string& path) const
+    /// is then kept and no .tmp is left. `path` is wide on Windows, so a folder named outside the system code page
+    /// opens as well (LoadFile too).
+    bool SaveFile(const std::filesystem::path& path) const
     {
-        const std::string temp = path + ".tmp";
+        std::filesystem::path temp = path;
+        temp += ".tmp"; // the same name with .tmp added, in the same folder
         std::ofstream file(temp, std::ios::binary | std::ios::trunc);
         file << Save();
         file.close(); // flushes the text: a write that fails may show only here
@@ -337,12 +341,14 @@ class Day
     }
 
     /// Reads the save at `path` (Load). False when it cannot be opened or read.
-    bool LoadFile(const std::string& path, std::string& error)
+    bool LoadFile(const std::filesystem::path& path, std::string& error)
     {
         std::ifstream file(path, std::ios::binary);
         if (!file)
         {
-            error = "cannot open " + path;
+            // as UTF-8: path.string() converts to the system code page and fails on a name outside it
+            const std::u8string name = path.u8string();
+            error = "cannot open " + std::string(name.begin(), name.end());
             return false;
         }
         std::ostringstream all;
