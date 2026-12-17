@@ -19,7 +19,7 @@ cbuffer Frame : register(b0)
     float3 toLight; // the direction FROM a surface TO the light (unit length)
     float ambient;  // 1 = the sky light as the theme says
     float3 lightColor;
-    float skyCover; // 0 .. 1: the share of the layer of cumulus that is cloud (sky.hlsli SkyCloudShape: the set's sky_cloud_cover)
+    float skyCover; // 0 .. 1: the coverage of the layer of cumulus (sky.hlsli SkyCloudShape: the set's sky_cloud_cover)
     float3 skyUp; // the sky light on a surface that looks up (the zenith of the sky: render/LightingSettings.h SkyLightOf)
     float stars;     // 0 .. 2: the stars and falling stars of the sky (sky.hlsli): the set's `stars`, 0 by day
     float3 skyDown; // the ground light on a surface that looks down
