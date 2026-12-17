@@ -83,6 +83,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/SkinModel`, `SkinClip`, `ClipStates`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber), the feet set on the ground |
+| `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair and the skirt on springs, and their drawing (Skinned characters below) |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
 | `app/AppConfig` | the config read outside the renderer: log, camera, body |
@@ -296,7 +297,7 @@ Four weights a vertex, as bytes that sum to exactly 255.
 A figure outside 0.2 .. 3 m tall is refused (`--scale`).
 Every material is a character's; one whose name has a word starting with `Face` or `Eye` (VRoid's names) is the face.
 The file carries the face's sphere: the middle of the box round its vertices at rest and the joint that carries most of their weight.
-Version 3 of the file also holds what the character shader, the expressions, the springs and the gaze need: the MToon part of each material, normal maps, each expression, the spring chains with their colliders, and the look-at.
+Version 4 of the file holds what the character shader, the expressions, the springs, the gaze and the tights need: the MToon part of each material, normal maps, the tights' mask, each expression, the spring chains with their colliders, and the look-at; the game refuses any other version.
 Tangents are worked out offline (Lengyel's method, made square to the normal), since derivatives on screen break along UV seams.
 An expression is stored as the moves of its vertices (its morph targets times their weights, summed), one sum per expression for the game.
 A spring joint carries the place of the next node of its chain, so the tail nodes, which no skin holds, need no joint.
@@ -426,7 +427,7 @@ Its weight fades with the states (off in the air and a clamber); over `ik_swing_
 ### The test figure
 
 `tools/skin/figure.py` writes and cooks a small test figure (`data/test/figure.dls`), which `--skin-test` stands in the town; `--skin-file` puts a cooked character in its place ([Build](BUILD.md), Build and run).
-`tools/skin/tests` (the cook and the retarget), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp` and `test_footik.cpp` check the maths.
+`tools/skin/tests` (the cook and the retarget), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp`, `test_footik.cpp`, `test_face.cpp`, `test_gaze.cpp`, `test_spring.cpp` and `test_prop.cpp` check the maths.
 Without the flag `tools/same.py frame` proves the town unchanged.
 
 ### The traveller
