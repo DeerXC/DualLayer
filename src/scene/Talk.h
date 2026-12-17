@@ -198,6 +198,13 @@ class Talks
                                     {
                                         return tsv::Fail(error, number, "a person is a name, one tab and the name shown");
                                     }
+                                    for (char c : cells[0])
+                                    {
+                                        if (c >= 'A' && c <= 'Z')
+                                        {
+                                            return tsv::Fail(error, number, "a person's name is in small letters");
+                                        }
+                                    }
                                     for (const Person& p : people)
                                     {
                                         if (p.name == cells[0])
