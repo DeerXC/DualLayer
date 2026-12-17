@@ -1,0 +1,476 @@
+// test_cloth.cpp - tests of the skirt as XPBD cloth (render/Cloth.h; no window, no GPU), on a model built in code: hips,
+// a thigh, an arm with a hand and a finger, and a flared skirt of 8 rings of 16 columns hung from the hips, its seam
+// column drawn twice (as a UV seam splits a VRoid mesh), its top ring held by the hips and the rest by a skirt joint.
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cloth.cpp src/render/Cloth.cpp src/render/SkinModel.cpp
+//       src/render/Material.cpp src/core/Config.cpp -o test_cloth
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only cloth
+// What is checked:
+//   1. the build: the skirt's part and run found, the seam welded (136 drawn vertices, 128 particles), the top ring
+//      pinned, every edge a stretch link once, no colour with a particle twice, the capsules found by their joints;
+//      a model without the springs or with nothing free is refused; RemoveSprings takes only the skirt's springs
+//   2. at rest without gravity the cloth stays on the body, and each drawn normal is the skinned one
+//   3. standing, the flared skirt keeps its shape; tipped on its side it falls toward the world's down; every edge
+//      stretches little (less with more substeps), no particle is further from its anchor than the path along the cloth, nor from its
+//      skinned place than max_distance
+//   4. a hand pushed into the skirt: no free particle inside the hand or the forearm (radius plus thickness)
+//   5. the same fall at 30, 60 and 120 frames a second (fixed substeps)
+//   6. inertia: starting to walk with inertia 0 the skirt hangs as standing; with 0.3 it trails behind
+//   7. a jump of the model, or a pose that is not a number, sets the cloth on the body
+// Returns 1 when a check fails.
+
+#include "check.h"
+#include "render/Cloth.h"
+#include "render/SkinModel.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <limits>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace
+{
+
+constexpr int kRings = 8;
+constexpr int kColumns = 16;
+constexpr float kPi = 3.14159265f;
+constexpr float kDt = 1.0f / 60.0f;
+
+enum Joint
+{
+    kRoot,
+    kHips,
+    kUpperLeg,
+    kLowerLeg,
+    kLowerArm,
+    kHand,
+    kFinger,
+    kSkirt,
+    kJoints
+};
+
+dl::Affine At(float x, float y, float z)
+{
+    dl::Affine a;
+    a.m[3][0] = x;
+    a.m[3][1] = y;
+    a.m[3][2] = z;
+    return a;
+}
+
+dl::SkinnedVertex Vertex(float x, float y, float z, float nx, float nz, int joint)
+{
+    dl::SkinnedVertex v{};
+    v.position[0] = x;
+    v.position[1] = y;
+    v.position[2] = z;
+    v.normal[0] = nx;
+    v.normal[2] = nz;
+    v.joints[0] = static_cast<std::uint8_t>(joint);
+    v.weights[0] = 255;
+    return v;
+}
+
+/// The figure: joints placed in the world at rest (each localBind a step from its parent); one body triangle (part 0)
+/// and the skirt (part 1): ring r at height 1 - 0.05 r, radius 0.15 + 0.02 r, column C drawn again at column 0's place.
+dl::SkinModel Figure()
+{
+    dl::SkinModel model;
+    const char* names[kJoints] = {"root",         "hips",     "leftUpperLeg",     "leftLowerLeg",
+                                  "leftLowerArm", "leftHand", "leftMiddleDistal", "J_Sec_Skirt"};
+    const int parents[kJoints] = {-1, kRoot, kHips, kUpperLeg, kHips, kLowerArm, kHand, kHips};
+    const float places[kJoints][3] = {{0, 0, 0},       {0, 1.0f, 0},    {-0.03f, 0.95f, 0}, {-0.03f, 0.5f, 0},
+                                      {0.4f, 1.1f, 0}, {0.4f, 0.8f, 0}, {0.4f, 0.65f, 0},   {0, 0.95f, 0}};
+    model.joints.resize(kJoints);
+    for (int j = 0; j < kJoints; ++j)
+    {
+        model.joints[j].name = names[j];
+        model.joints[j].parent = parents[j];
+        const float* up = parents[j] >= 0 ? places[parents[j]] : places[kRoot];
+        model.joints[j].localBind = At(places[j][0] - up[0], places[j][1] - up[1], places[j][2] - up[2]);
+    }
+    const std::vector<dl::Affine> rest = dl::RestGlobals(model);
+    for (int j = 0; j < kJoints; ++j)
+    {
+        model.joints[j].inverseBind = dl::Inverse(rest[j]);
+    }
+    model.vertices.push_back(Vertex(0, 1.2f, 0, 0, 1, kHips));
+    model.vertices.push_back(Vertex(0.1f, 1.2f, 0, 0, 1, kHips));
+    model.vertices.push_back(Vertex(0, 1.3f, 0, 0, 1, kHips));
+    model.indices = {0, 1, 2};
+    model.parts.push_back({0, 0, 3});
+    const std::uint32_t first = static_cast<std::uint32_t>(model.vertices.size());
+    for (int r = 0; r < kRings; ++r)
+    {
+        const float radius = 0.15f + 0.02f * static_cast<float>(r);
+        for (int c = 0; c <= kColumns; ++c)
+        {
+            const float a = 2.0f * kPi * static_cast<float>(c % kColumns) / kColumns;
+            model.vertices.push_back(Vertex(radius * std::cos(a), 1.0f - 0.05f * static_cast<float>(r),
+                                            radius * std::sin(a), std::cos(a), std::sin(a), r == 0 ? kHips : kSkirt));
+        }
+    }
+    const std::uint32_t start = static_cast<std::uint32_t>(model.indices.size());
+    for (int r = 0; r + 1 < kRings; ++r)
+    {
+        for (int c = 0; c < kColumns; ++c)
+        {
+            const std::uint32_t a = first + static_cast<std::uint32_t>(r * (kColumns + 1) + c);
+            const std::uint32_t b = a + 1;
+            const std::uint32_t d = a + kColumns + 1;
+            const std::uint32_t e = d + 1;
+            model.indices.insert(model.indices.end(), {a, b, e, a, e, d});
+        }
+    }
+    model.parts.push_back({1, start, static_cast<std::uint32_t>(model.indices.size()) - start});
+    dl::SkinSpring skirt;
+    skirt.name = "Skirt";
+    dl::SkinSpringJoint sj;
+    sj.joint = kSkirt;
+    skirt.joints.push_back(sj);
+    model.springs.push_back(skirt);
+    dl::SkinSpring hair;
+    hair.name = "Hair";
+    model.springs.push_back(hair);
+    return model;
+}
+
+float Distance(const float* a, const float* b)
+{
+    return std::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+}
+
+/// The distance from p to the segment a b.
+float ToSegment(const float* p, const float* a, const float* b)
+{
+    float ab[3], ap[3];
+    for (int k = 0; k < 3; ++k)
+    {
+        ab[k] = b[k] - a[k];
+        ap[k] = p[k] - a[k];
+    }
+    const float t = std::clamp(
+        (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / (ab[0] * ab[0] + ab[1] * ab[1] + ab[2] * ab[2]), 0.0f, 1.0f);
+    const float q[3] = {a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t};
+    return Distance(p, q);
+}
+
+/// The mean distance of the hem's particles from the axis (the last ring).
+float HemRadius(const dl::ClothMesh& mesh, const std::vector<float>& x)
+{
+    float sum = 0.0f;
+    int count = 0;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        if (mesh.rest[3 * i + 1] < 1.0f - 0.05f * (kRings - 1) + 1.0e-3f)
+        {
+            sum += std::sqrt(x[3 * i] * x[3 * i] + x[3 * i + 2] * x[3 * i + 2]);
+            ++count;
+        }
+    }
+    return sum / static_cast<float>(count);
+}
+
+dl::ClothMesh Mesh(const dl::SkinModel& model)
+{
+    dl::ClothMesh mesh;
+    std::string error;
+    const bool built = dl::BuildSkirt(model, "Skirt", mesh, error);
+    CHECK(built);
+    if (!built)
+    {
+        std::printf("  %s\n", error.c_str());
+    }
+    return mesh;
+}
+
+void TestBuild()
+{
+    dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    CHECK(mesh.firstVertex == 3);
+    CHECK(mesh.vertexCount == kRings * (kColumns + 1));
+    CHECK(mesh.skinVertex.size() == static_cast<std::size_t>(kRings * kColumns));
+    int pinned = 0;
+    for (float w : mesh.inverseMass)
+    {
+        pinned += w == 0.0f ? 1 : 0;
+    }
+    CHECK(pinned == kColumns);
+    // every edge of the grid once: kColumns round each ring below the top, kColumns down and kColumns across each band
+    // (the edges of the top ring join two pinned particles and are left out)
+    CHECK(mesh.stretch.size() == static_cast<std::size_t>((kRings - 1) * kColumns + 2 * (kRings - 1) * kColumns));
+    bool apart = true;
+    for (const auto* links : {&mesh.stretch, &mesh.bend})
+    {
+        const std::vector<std::uint32_t>& starts = links == &mesh.stretch ? mesh.stretchColours : mesh.bendColours;
+        CHECK(!starts.empty() && starts.back() == links->size());
+        for (std::size_t c = 0; c + 1 < starts.size(); ++c)
+        {
+            std::set<std::uint32_t> seen;
+            for (std::uint32_t i = starts[c]; i < starts[c + 1]; ++i)
+            {
+                apart = apart && seen.insert((*links)[i].a).second && seen.insert((*links)[i].b).second;
+            }
+        }
+    }
+    CHECK(apart);
+    CHECK(mesh.stretchColours.size() - 1 <= 8);
+    CHECK(mesh.attach.size() == static_cast<std::size_t>((kRings - 1) * kColumns));
+    CHECK(mesh.capsules.size() == 3); // the left thigh, forearm and hand; the figure has no right side
+    CHECK(std::fabs(mesh.capsules[0].radius - 0.078f) < 1.0e-6f);
+
+    dl::ClothMesh none;
+    std::string error;
+    CHECK(!dl::BuildSkirt(model, "Coat", none, error));
+    dl::SkinModel pinnedAll = Figure();
+    for (dl::SkinnedVertex& v : pinnedAll.vertices)
+    {
+        v.joints[0] = kHips;
+    }
+    CHECK(!dl::BuildSkirt(pinnedAll, "Skirt", none, error));
+    dl::RemoveSprings(model, "Skirt");
+    CHECK(model.springs.size() == 1 && model.springs[0].name == "Hair");
+}
+
+void TestRest()
+{
+    const dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    dl::ClothSettings settings;
+    settings.gravity = 0.0f;
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
+    dl::Cloth cloth;
+    for (int f = 0; f < 120; ++f)
+    {
+        cloth.Update(mesh, model, skin, dl::Affine{}, kDt, settings);
+    }
+    float worst = 0.0f;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        worst = std::max(worst, Distance(&cloth.Particles()[3 * i], &mesh.rest[3 * i]));
+    }
+    CHECK(worst < 1.0e-4f);
+    float turned = 0.0f;
+    for (std::uint32_t i = 0; i < mesh.vertexCount; ++i)
+    {
+        const dl::SkinnedVertex& v = model.vertices[mesh.firstVertex + i];
+        turned = std::max(turned, Distance(&cloth.Drawn()[8 * i + 4], v.normal));
+        if (mesh.inverseMass[mesh.particleOf[i]] == 0.0f)
+        {
+            CHECK(cloth.Drawn()[8 * i + 3] == 0.0f);
+        }
+    }
+    CHECK(turned < 1.0e-4f);
+}
+
+/// The skirt after `seconds` of falling from rest at `fps`.
+std::vector<float> Fall(const dl::SkinModel& model, const dl::ClothMesh& mesh, float seconds, float fps,
+                        const dl::ClothSettings& settings)
+{
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
+    dl::Cloth cloth;
+    const int frames = static_cast<int>(std::lround(seconds * fps));
+    for (int f = 0; f < frames; ++f)
+    {
+        cloth.Update(mesh, model, skin, dl::Affine{}, 1.0f / fps, settings);
+    }
+    return cloth.Particles();
+}
+
+void TestGravity()
+{
+    const dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    const dl::ClothSettings settings;
+    // standing, the flared skirt already hangs as far as its inextensible rings let it: it stays
+    const std::vector<float> standing = Fall(model, mesh, 2.0f, 60.0f, settings);
+    CHECK(std::fabs(HemRadius(mesh, standing) - HemRadius(mesh, mesh.rest)) < 0.01f);
+    // the figure tipped on its side (a quarter turn round its forward axis): the world's down pulls across the skirt,
+    // which falls that way as far as the tether lets it
+    const float forward[3] = {0.0f, 0.0f, 1.0f};
+    const dl::Affine tipped = dl::RotationAxis(forward, kPi / 2.0f);
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
+    const auto tip = [&](int substeps)
+    {
+        dl::ClothSettings tuned = settings;
+        tuned.substeps = substeps;
+        dl::Cloth cloth;
+        for (int f = 0; f < 120; ++f)
+        {
+            cloth.Update(mesh, model, skin, tipped, kDt, tuned);
+        }
+        return cloth.Particles();
+    };
+    const auto stretched = [&mesh](const std::vector<float>& x)
+    {
+        float most = 0.0f;
+        for (const dl::ClothLink& link : mesh.stretch)
+        {
+            most = std::max(most, Distance(&x[3 * link.a], &x[3 * link.b]) / link.rest - 1.0f);
+        }
+        return most;
+    };
+    const std::vector<float> x = tip(settings.substeps);
+    float pull[3];
+    const float down[3] = {0.0f, -1.0f, 0.0f};
+    dl::TransformPoint(dl::Inverse(tipped), down, pull); // the world's down in model space (a turn: the origin stays)
+    float along = 0.0f;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        for (int k = 0; k < 3; ++k)
+        {
+            along += (x[3 * i + k] - mesh.rest[3 * i + k]) * pull[k];
+        }
+    }
+    CHECK(along / static_cast<float>(mesh.skinVertex.size()) > 0.01f);
+    // one iteration a substep leaves the edges a little long under a pull; the error falls with the step squared, so
+    // twice the substeps leave much less: standing it is under 1 %, a whole g across under 5 %, under 2 % at 16
+    CHECK(stretched(standing) < 0.01f);
+    CHECK(stretched(x) < 0.05f);
+    CHECK(stretched(tip(16)) < 0.02f);
+    bool held = true;
+    for (const dl::ClothLink& link : mesh.attach)
+    {
+        held = held && Distance(&x[3 * link.a], &x[3 * link.b]) <= link.rest + 1.0e-3f;
+    }
+    CHECK(held);
+    bool tethered = true;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        tethered =
+            tethered && Distance(&x[3 * i], &mesh.rest[3 * i]) <= settings.maxDistance * mesh.maxDistance[i] + 1.0e-3f;
+    }
+    CHECK(tethered);
+}
+
+void TestHand()
+{
+    const dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    const dl::ClothSettings settings;
+    dl::Cloth cloth;
+    float worst = std::numeric_limits<float>::max();
+    for (int f = 0; f <= 90; ++f)
+    {
+        // the forearm slides in toward the axis over a second, from x 0.4 to 0.25: the hand through the skirt
+        std::vector<dl::Affine> turns(kJoints);
+        turns[kLowerArm] = At(-0.15f * std::min(static_cast<float>(f) / 60.0f, 1.0f), 0.0f, 0.0f);
+        const std::vector<dl::Affine> skin = dl::SkinMatrices(model, turns);
+        cloth.Update(mesh, model, skin, dl::Affine{}, kDt, settings);
+        for (std::size_t c = 1; c < mesh.capsules.size(); ++c)
+        {
+            float a[3], b[3];
+            dl::JointPlace(model, skin, mesh.capsules[c].from, a);
+            dl::JointPlace(model, skin, mesh.capsules[c].to, b);
+            for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+            {
+                if (mesh.inverseMass[i] > 0.0f)
+                {
+                    worst = std::min(worst, ToSegment(&cloth.Particles()[3 * i], a, b) - mesh.capsules[c].radius);
+                }
+            }
+        }
+    }
+    CHECK(worst > settings.thickness - 2.0e-3f);
+    // and the hand did push: the skinned skirt has particles inside it
+    std::vector<dl::Affine> turns(kJoints);
+    turns[kLowerArm] = At(-0.15f, 0.0f, 0.0f);
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, turns);
+    float a[3], b[3];
+    dl::JointPlace(model, skin, kHand, a);
+    dl::JointPlace(model, skin, kFinger, b);
+    int inside = 0;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        inside += ToSegment(&cloth.Targets()[3 * i], a, b) < 0.029f ? 1 : 0;
+    }
+    CHECK(inside > 0);
+}
+
+void TestFrameRate()
+{
+    const dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    const dl::ClothSettings settings;
+    const std::vector<float> at60 = Fall(model, mesh, 1.0f, 60.0f, settings);
+    for (float fps : {30.0f, 120.0f})
+    {
+        const std::vector<float> other = Fall(model, mesh, 1.0f, fps, settings);
+        float worst = 0.0f;
+        for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+        {
+            worst = std::max(worst, Distance(&other[3 * i], &at60[3 * i]));
+        }
+        CHECK(worst < 2.0e-3f);
+    }
+}
+
+void TestInertia()
+{
+    const dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
+    dl::ClothSettings settings;
+    settings.gravity = 0.0f;
+    const auto walk = [&](float inertia)
+    {
+        settings.inertia = inertia;
+        dl::Cloth cloth;
+        for (int f = 0; f < 3; ++f) // starting off: 2 m/s along +x for three frames
+        {
+            cloth.Update(mesh, model, skin, At(2.0f * kDt * static_cast<float>(f), 0, 0), kDt, settings);
+        }
+        float sum = 0.0f;
+        for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+        {
+            sum += cloth.Particles()[3 * i] - mesh.rest[3 * i];
+        }
+        return sum / static_cast<float>(mesh.skinVertex.size());
+    };
+    CHECK(std::fabs(walk(0.0f)) < 1.0e-5f);
+    CHECK(walk(0.3f) < -0.005f);
+}
+
+void TestReset()
+{
+    const dl::SkinModel model = Figure();
+    const dl::ClothMesh mesh = Mesh(model);
+    const dl::ClothSettings settings;
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
+    dl::Cloth cloth;
+    for (int f = 0; f < 60; ++f)
+    {
+        cloth.Update(mesh, model, skin, dl::Affine{}, kDt, settings);
+    }
+    cloth.Update(mesh, model, skin, At(5.0f, 0, 0), kDt, settings);
+    float worst = 0.0f;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        worst = std::max(worst, Distance(&cloth.Particles()[3 * i], &mesh.rest[3 * i]));
+    }
+    CHECK(worst < 1.0e-3f); // one substep of fall at most
+    std::vector<dl::Affine> broken(kJoints);
+    broken[kHips].m[0][0] = std::numeric_limits<float>::quiet_NaN();
+    cloth.Update(mesh, model, dl::SkinMatrices(model, broken), At(5.0f, 0, 0), kDt, settings);
+    CHECK(cloth.Particles().empty());
+    cloth.Update(mesh, model, skin, At(5.0f, 0, 0), kDt, settings);
+    CHECK(cloth.Particles().size() == 3 * mesh.skinVertex.size());
+}
+
+} // namespace
+
+int main()
+{
+    TestBuild();
+    TestRest();
+    TestGravity();
+    TestHand();
+    TestFrameRate();
+    TestInertia();
+    TestReset();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}
