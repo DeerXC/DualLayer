@@ -190,6 +190,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - perf.ps1 measures each lighting and the photo step at 1920x1080 and says each GPU time within or over the budget (6 ms in play, 9 ms stepping into a photo); `--size WxH`; a `--perf` or `--shots` line may name a lighting (2026-12-17, DESIGN 11, `tools/perf.ps1`).
 - The traveller's clips from Mixamo's catwalk idle and walk and the running clip at Character Arm-Space 42 and 38, with a table of small turns after the copy that brings the idle's left leg in and straightens both knees (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py` `POSE_FIX`).
 - The walk (Ctrl) at 0.85 m/s, the catwalk clip's own pace, in place of 1.4 (2026-12-17, `config/default.ini` `stroll_speed`, `scene/Player.h`).
+- The follow camera's distance set with the wheel from 1.5 to 5 m (3 m at the start), the lens narrowing to 45 degrees and the head rising in the frame closer than 3 m, and a settings row kept in settings.ini (2026-12-17, DESIGN 3.7, `scene/FollowCamera.h`, `scene/Menu.h`).
 
 ## m1-models (done, 2026-11-17)
 
