@@ -11,8 +11,8 @@
 //      keeps it waiting; a list of another length starts over; Drawn of a photo that does not wait, or of no photo,
 //      changes nothing
 //   3. the numbers: [photo] read and held to its ranges, the defaults those of config/default.ini; the registers of A
-//      and of B taken from their halves of the grade, the screen's vignette 0; cbuffer Photo three float4, grade
-//      before look
+//      and of B taken from their halves of the grade, the screen's vignette 0; cbuffer Photo two fields, grade[2]
+//      then look, and no field of any other type between or after them
 //   4. the look: with every amount at 0 a colour stays as it is; black prints the lift, also in a corner; saturation 0
 //      gives grey; a light grey turns warm and a dark one cool, a mid grey keeps its hue; a corner loses the vignette's
 //      part; nothing leaves 0 .. 1
@@ -46,6 +46,43 @@ using dl::photo::StateKey;
 bool Near(float a, float b, float tolerance = 1.0e-5f)
 {
     return std::fabs(a - b) <= tolerance;
+}
+
+/// The fields of cbuffer Photo in `hlsl`, in their order, each as written with its comment left out and its spaces
+/// made one ("float4 look"); empty when there is no cbuffer Photo.
+std::vector<std::string> PhotoFields(const std::string& hlsl)
+{
+    std::vector<std::string> fields;
+    const std::size_t open = hlsl.find('{', hlsl.find("cbuffer Photo"));
+    const std::size_t close = hlsl.find("};", open);
+    if (hlsl.find("cbuffer Photo") == std::string::npos || open == std::string::npos || close == std::string::npos)
+    {
+        return fields;
+    }
+    std::istringstream body(hlsl.substr(open + 1, close - open - 1));
+    std::string code; // the body without its comments
+    std::string line;
+    while (std::getline(body, line))
+    {
+        code += line.substr(0, line.find("//")) + " ";
+    }
+    std::istringstream statements(code);
+    std::string statement;
+    while (std::getline(statements, statement, ';'))
+    {
+        std::istringstream words(statement);
+        std::string word;
+        std::string field;
+        while (words >> word)
+        {
+            field += (field.empty() ? "" : " ") + word;
+        }
+        if (!field.empty())
+        {
+            fields.push_back(field);
+        }
+    }
+    return fields;
 }
 
 void TestKey()
@@ -162,20 +199,13 @@ void TestNumbers()
     std::ifstream file("shaders/photo.hlsl");
     std::stringstream text;
     text << file.rdbuf();
-    const std::string hlsl = text.str();
-    const std::size_t open = hlsl.find("cbuffer Photo");
-    const std::size_t close = hlsl.find("};", open);
-    // the fields in the order of PhotoConstants: grade (two registers), then look
-    bool inOrder = false;
-    if (open != std::string::npos && close != std::string::npos)
-    {
-        const std::string body = hlsl.substr(open, close - open);
-        const std::size_t gradeAt = body.find("float4 grade[2];");
-        const std::size_t lookAt = body.find("float4 look;");
-        inOrder = gradeAt != std::string::npos && lookAt != std::string::npos && gradeAt < lookAt &&
-                  body.find("float4", gradeAt + 1) == lookAt && body.find("float4", lookAt + 1) == std::string::npos;
-    }
-    CHECK(inOrder && sizeof(dl::PhotoConstants) == 3 * 16);
+    // the fields in the order of PhotoConstants, grade (two registers) then look, and no other field of any type
+    const std::vector<std::string> fields = PhotoFields(text.str());
+    CHECK(fields == std::vector<std::string>({"float4 grade[2]", "float4 look"}));
+    CHECK(sizeof(dl::PhotoConstants) == 3 * 16);
+    // a field of another type between them, or after look, is seen
+    CHECK(PhotoFields("cbuffer Photo\n{\n float4 grade[2]; // two\n float pad;\n float4 look;\n};\n").size() == 3);
+    CHECK(PhotoFields("cbuffer Photo\n{\n    float4 grade[2];\n    float4 look;\n    uint more;\n};\n").size() == 3);
 }
 
 PhotoLook Look(float lift, float saturation, float warmth, float vignette)
