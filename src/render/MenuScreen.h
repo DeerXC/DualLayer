@@ -1,10 +1,10 @@
 // MenuScreen.h - the title menu and the pause menu on the screen (scene/Menu.h).
 // Layout:  Arrange works out every box from the window's size and the menu as it stands; Draw puts them into the
-//          overlay. The rows are one column, starting at [menu] top of the window's height, the column centred across
-//          the window; the cursor is a small square left of its row. A settings row has its volume's bar right of the
-//          words: one square a step, the steps up to the volume lit, framed while up and down move it. Sizes follow
-//          the window's height as the subtitle's do (render/Subtitle.h), so a window of any size shows the same
-//          picture.
+//          overlay. The rows are one column, starting at [menu] top of the window's height (higher when the last row
+//          would end below the window), the column centred across the window; the cursor is a small square left of
+//          its row. A settings row has its volume's bar right of the words: one square a step, the steps up to the
+//          volume lit, framed while up and down move it. Sizes follow the window's height as the subtitle's do
+//          (render/Subtitle.h), so a window of any size shows the same picture.
 // Behind:  the title is drawn over a dark ground (until the title has a picture of its own); the pause menu, and the
 //          settings opened from it, over the game dimmed by [menu] pause_dim.
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
@@ -84,7 +84,9 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
     const float barWidth = static_cast<float>(l.steps - 1) * l.pitch + l.square;
     const float columnWidth = wordsWidth + (bars ? gap + barWidth : 0.0f);
     const float left = std::max(0.0f, std::round((width - columnWidth) * 0.5f)); // a window too narrow: from its edge
-    const float top = std::round(height * s.top);
+    // [menu] top, held up so the last row ends inside the window (a low top with wide rows would push it out)
+    const float column = l.rowHeight * (static_cast<float>(items.size()) - 1.0f) + lineHeight;
+    const float top = std::max(0.0f, std::min(std::round(height * s.top), height - column));
     for (std::size_t i = 0; i < items.size(); ++i)
     {
         Row r;
