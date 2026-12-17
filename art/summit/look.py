@@ -1,4 +1,4 @@
-"""The art of the summit (DESIGN 7.2, 8.5): the keeper's cottage, then the lighthouse, made in Blender over the plan's solids (island/solids), with the
+"""The art of the summit (DESIGN 7.2, 8.11): the keeper's cottage, then the lighthouse, made in Blender over the plan's solids (island/solids), with the
 harbour's kit and palette (art/harbour/kit.py), so the summit reads as one family with the quay and the market.
 
 tools/art/export.py imports this file and runs build_art() into an empty scene; a piece is looked at in the game's own picture (`tools/harbour.ps1 -Area

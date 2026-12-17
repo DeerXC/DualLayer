@@ -1,5 +1,5 @@
 // test_guidance.cpp - tests of help when stuck (no window, no GPU): src/scene/Guidance.h, on a small town made here: a
-// door that opens (z -40) and four marks to read: two of the question Q1 (z 20 and z 60), one of Q2 (z 90) and one of Q2
+// door that opens (z -40) and four marks to read: two of the question Q4 (z 20 and z 60), one of Q2 (z 90) and one of Q2
 // that is there only after the door is open (z 30).
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_guidance.cpp -o test_guidance
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only guidance
@@ -67,8 +67,8 @@ struct World
     {
         town.materials.push_back(tn::Material{});
         town.things.push_back(Make("door", tn::Verb::Open, -40.0f));
-        town.things.push_back(Make("mark20", tn::Verb::Read, 20.0f, "Q1"));
-        town.things.push_back(Make("mark60", tn::Verb::Read, 60.0f, "Q1"));
+        town.things.push_back(Make("mark20", tn::Verb::Read, 20.0f, "Q4"));
+        town.things.push_back(Make("mark60", tn::Verb::Read, 60.0f, "Q4"));
         town.things.push_back(Make("mark90", tn::Verb::Read, 90.0f, "Q2"));
         town.things.push_back(Make("late", tn::Verb::Read, 30.0f, "Q2", "door"));
         island.Build();
@@ -106,12 +106,12 @@ void TestGoal()
     CHECK(w.guidance.Goal() == kMark20); // the nearest mark; the door is not a mark, the late mark is not there yet
     // reading it: the nearest mark of the same question comes first, even when one of another question is nearer
     w.Use(kMark20);
-    CHECK(w.things.IsRead(kMark20) && w.things.LastRead() == "Q1");
+    CHECK(w.things.IsRead(kMark20) && w.things.LastRead() == "Q4");
     w.guidance.Update(0.1f, {0.0f, 0.0f, 85.0f}, w.things, true);
-    CHECK(w.guidance.Goal() == kMark60); // (the mark of Q2 at z 90 is 5 m away; Q1 is the question read last)
+    CHECK(w.guidance.Goal() == kMark60); // (the mark of Q2 at z 90 is 5 m away; Q4 is the question read last)
     w.Use(kMark60);
     w.guidance.Update(0.1f, at, w.things, true);
-    CHECK(w.guidance.Goal() == kMark90); // no mark of Q1 left: any question
+    CHECK(w.guidance.Goal() == kMark90); // no mark of Q4 left: any question
     // a mark that comes with a door: not a goal before, a goal (the nearest) after
     w.Use(kDoor);
     w.guidance.Update(0.1f, {0.0f, 0.0f, 25.0f}, w.things, true);

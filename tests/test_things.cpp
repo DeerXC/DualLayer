@@ -106,9 +106,9 @@ void TestRules()
     keeper.boxes.push_back(Box(0, 1, {20.0f, 1.0f, 0.0f}, {0.3f, 0.9f, 0.3f}));
     keeper.boxes.push_back(Box(1, 1, {22.0f, 1.0f, 0.0f}, {0.3f, 0.9f, 0.3f}));
     keeper.boxes.push_back(Box(1, 2, {23.0f, 1.0f, 0.0f}, {0.3f, 0.9f, 0.3f}));
-    town::ThingDef markB = Def("mark of B", town::Verb::Read, {30.0f, 1.0f, 0.0f}, "Q1", "A MARK OF THE PRESENT.");
+    town::ThingDef markB = Def("mark of B", town::Verb::Read, {30.0f, 1.0f, 0.0f}, "Q2", "A MARK OF THE PRESENT.");
     markB.boxes.push_back(Box(0, 2, {30.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f}));
-    town::ThingDef markA = Def("mark of A", town::Verb::Read, {32.0f, 1.0f, 0.0f}, "Q1", "A MARK OF THE EVENING.");
+    town::ThingDef markA = Def("mark of A", town::Verb::Read, {32.0f, 1.0f, 0.0f}, "Q2", "A MARK OF THE EVENING.");
     markA.boxes.push_back(Box(0, 1, {32.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f}));
     t.things.push_back(paper);
     t.things.push_back(knife);
@@ -234,7 +234,7 @@ void TestRules()
         tp.materials.push_back(town::Material{});
         town::ThingDef note = Def("note", town::Verb::Take, {80.0f, 1.0f, 0.0f}, "note", "A NOTE.");
         note.boxes.push_back(Box(0, 3, {80.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
-        town::ThingDef sign = Def("sign", town::Verb::Read, {85.0f, 1.0f, 0.0f}, "Q1", "A SIGN.");
+        town::ThingDef sign = Def("sign", town::Verb::Read, {85.0f, 1.0f, 0.0f}, "Q2", "A SIGN.");
         sign.boxes.push_back(Box(0, 3, {85.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
         tp.things.push_back(note);
         tp.things.push_back(sign);

@@ -226,7 +226,7 @@ def flue(b, Mm, moment):
 # ---------------------------------------------------------------------------------------------------- inside
 def room(b, Mm, moment, rng):
     """The floor of planks, the bed and the stove on their solids, the high shelf, what hangs on the walls, the lamp; in B the line inside and what the
-    sea left of each thing (DESIGN 3.9)."""
+    sea left of each thing."""
     e = HALF - W
     timber = Mm["timber"]
     u = -e

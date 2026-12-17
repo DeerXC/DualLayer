@@ -1,4 +1,4 @@
-// FramedShot.h - a shot the camera frames by itself and then hands back (docs/DESIGN.md 3.7, 8.2): it eases from the
+// FramedShot.h - a shot the camera frames by itself and then hands back (docs/DESIGN.md 3.7): it eases from the
 // follow camera to a pose of the town file (an eye and a point it looks at), holds it, and eases back. Any turn of the
 // mouse hands the view back at once; walking is never taken away. Plain maths, no DirectX, so it is tested without a
 // window (tests/test_camera.cpp).

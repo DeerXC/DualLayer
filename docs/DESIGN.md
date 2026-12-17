@@ -613,12 +613,12 @@ The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers`
 
 | Way (`ways.py`) | Today | Planned |
 |---|---|---|
-| most ways (the quay, the squares, the lanes, the church road, the lighthouse road, ...) | A and B | open in all three moments |
-| the stretch of the quay under the heap of wreck (`heap`) | A only | open in all three; the heap removed |
-| the net-loft passage (`passage_w`), the keeper's timber stair (`keeperstair`), the north half of the arch lane (`upperarch_n`) | A only | open in all three |
-| the south half of the arch lane (`upperarch_s`) | B only | open in all three: the arch lane becomes one way |
-| the stall stair (`stallstair`) | A only | open at noon and in the evening; down in the night until the stair thread is done. B's stair, filled to its vault, is how it lies in the night |
-| the fallen house's slope (`fallenhouse`), the path of the market ruin (`m_ruin`) | B only | removed |
+| most ways (the quay, the squares, the lanes, the church road, the lighthouse road, ...) | open | open in all three moments |
+| the stretch of the quay where the heap of wreck lay (`heap`) | open; the heap removed | open in all three |
+| the net-loft passage (`passage_w`), the keeper's timber stair (`keeperstair`), the north half of the arch lane (`upperarch_n`) | open | open in all three |
+| the south half of the arch lane (`upperarch_s`) | closed (nets across it) | open in all three: the arch lane becomes one way |
+| the stall stair (`stallstair`) | open | open at noon and in the evening; down in the night until the stair thread is done. B's stair, filled to its vault, is how it lies in the night |
+| the fallen house's slope (`fallenhouse`), the path of the market ruin (`m_ruin`) | closed (a house across each) | removed |
 
 With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so the long way round of the night already exists.
 The stone stair hung on the wall of the harbour office is open in all three moments and leads to the radio room upstairs.

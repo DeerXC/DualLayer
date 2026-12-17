@@ -1,4 +1,4 @@
-"""The market hall's solids (DESIGN 7.8, 7.12, 8.3; spec.HALL, spec.HALL_UPPER): the arcade's two piers and the lintel over its arch, the shut door at
+"""The market hall's solids (DESIGN 7.8, 7.12, 8.10; spec.HALL, spec.HALL_UPPER): the arcade's two piers and the lintel over its arch, the shut door at
 the back of the passage, the walls of the upper hall with the door to the hall lane, the loggia's parapet (a ledge of 0.95 m), its columns and the
 architrave, and the fair committee's furniture of the upper hall.
 
@@ -58,7 +58,7 @@ def passage_door():
 def committee_furniture(moment):
     """What stands in the upper hall and stops the body, each (u0, u1, v0, v1, top) of spec.HALL_UPPER `furniture` in the hall's frame (u from its
     middle along the front, v in from its front, top over the floor): the committee's cupboard of ledgers, the trestle of the fair's bunting, the
-    bench along the back wall, the press on the west end wall, two forms in rows and the stack of spare forms. The trestle is the fair's, in A only; B keeps the cupboard and the bench under the roof (DESIGN 3.9)."""
+    bench along the back wall, the press on the west end wall, two forms in rows and the stack of spare forms. The trestle is the fair's, in A only; B keeps the cupboard and the bench under the roof."""
     out = []
     for what, (u0, u1, v0, v1, top) in U["furniture"].items():
         if what == "trestle" and moment == "B":

@@ -1,4 +1,4 @@
-"""The keeper's cottage's solids (DESIGN 8.5, Q4; spec.COTTAGE, spec.COTTAGE_PAD): its footing, the four walls with the door in the north one (from the
+"""The keeper's cottage's solids (DESIGN 8.11, Q4; spec.COTTAGE, spec.COTTAGE_PAD): its footing, the four walls with the door in the north one (from the
 keeper's path), the floor, the child's bed and desk, the two tie beams, the roof of each moment and the two windows of the south wall.
 
 parts/q4.py cottage emits them as the cottage's collider; art/summit/cottage.py draws on them. The cottage is square to the island's axes: u runs east
@@ -47,7 +47,7 @@ def cottage_walls():
 
 def child_furniture(moment):
     """What stands in the room and stops the body (spec.COTTAGE, each u0, u1, v0, v1, top over the floor): the child's iron bed along the west wall,
-    and in A the wooden desk under the south wall's east window, a wardrobe in the north-east corner and a shelf on the west wall. In B both stand under the sky (DESIGN 3.9): the iron bed rusts and stands, the raw desk
+    and in A the wooden desk under the south wall's east window, a wardrobe in the north-east corner and a shelf on the west wall. In B both stand under the sky: the iron bed rusts and stands, the raw desk
     has rotted to stubs. The supper table of the finds is a prop."""
     out = []
     for what in ("bed", "desk", "wardrobe", "shelf") if moment == "A" else ("bed",):

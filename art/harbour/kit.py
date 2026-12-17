@@ -220,7 +220,7 @@ def casement_ajar(b, Mm, u, z, w, h, reveal, rng):
 def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False, void=False):
     """A window (DESIGN 6.12): its glass at the back of the hole parted by a plain casing cross, a stone sill, a flat frame of the wall's tone (Mm["tone"], no
     cornice over it), and two louvred leaves of the house's one contrast of hue (Mm["trim"]; `state` 'open' folded back on the wall, 'shut' in the hole, or
-    'hang' one leaf left, hanging askew from its upper hinge (B: timber in the open, 3.9), or None); `void`: the glass is gone and the hole is dark
+    'hang' one leaf left, hanging askew from its upper hinge (B: timber in the open), or None); `void`: the glass is gone and the hole is dark
     (Mm["void"]); a box of geraniums under it when `box`. `ajar`: the window of a room that is entered stands open (the wall's hole must be cut through): its
     two glazed leaves are swung into the room on their hinges, each by its own angle, and the hole is air."""
     if ajar:
@@ -268,7 +268,7 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False, 
                 b.sphere(Mm["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
 
 
-# What twelve winters leave on a wall that nobody paints (B; DESIGN 3.9 rot and growth): placed where each has its cause, never spread over the
+# What twelve winters leave on a wall that nobody paints (B: rot and growth): placed where each has its cause, never spread over the
 # wall. B's palette keeps almost no chroma (island/palette.py ALBEDO B), so each is told by its value against the wall and by its shape, never by a
 # hue. UNITS: metres; values are shares of the wall's own colour. `render`: the bare render where plaster fell; `bare` such patches a face
 # (least, most), `size` their half width and half height (least, most), `corner` the share of them at a corner, `lumps` of the fallen plaster
@@ -391,7 +391,7 @@ def balcony(b, M, u0, u1, z, depth=0.75, rng=None):
 
 
 def balcony_fallen(b, M, worn, u0, u1, z, lie, foot, rng, depth=0.75):
-    """The same balcony twelve winters on (B; DESIGN 3.9 rust: its iron brackets went, and what they held fell): on the wall the brackets' stubs,
+    """The same balcony twelve winters on (B, rust: its iron brackets went, and what they held fell): on the wall the brackets' stubs,
     the scar of the slab's seat (`worn`: weather_materials, its render; what fell is its fallen) and a short end of the slab still in the wall; on the ground under it, between `lie` (u from, to) and against the wall, the slab in three broken pieces leaning on each other and the railing lying bent over them."""
     b.box(worn["render"], u0, u1, -0.02, 0.0, z - 0.3, z + 0.04)                                                    # the scar where the slab sat
     b.box(worn["render"], u1 - 0.7, u1, -depth * 0.6, 0.0, z - 0.14, z)                                       # the end that the wall still holds

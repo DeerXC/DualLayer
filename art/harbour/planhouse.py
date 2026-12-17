@@ -275,7 +275,7 @@ def gable_along(b, Mm, house):
 
 
 def build_house(house):
-    """A house in both moments. B (twelve years on, the house shut, DESIGN 3.9): the wash, the trim and the doors faded, the shutters shut or gone (timber in
+    """A house in both moments. B (twelve years on, the house shut): the wash, the trim and the doors faded, the shutters shut or gone (timber in
     the open), no flowers; the roof weathered. The same rng draws the same openings in both."""
     for moment in house.moments:
         rng = random.Random(house.seed)

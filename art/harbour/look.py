@@ -285,7 +285,7 @@ def build_house(M, house):
                         -house.w / 2, house.w / 2, 0.0, STORM, random.Random(house.seed + 7))
         if house.balcony_floor is not None:
             bu0, bu1, bz = -house.w / 2 + 0.35, house.w / 2 - 0.35, house.ground_h + house.balcony_floor * house.storey
-            if moment == "B" and house.name in FALLEN_BALCONY:                   # its iron went (3.9 rust): it lies under where it hung, against the shut shop
+            if moment == "B" and house.name in FALLEN_BALCONY:                   # its iron went (rust): it lies under where it hung, against the shut shop
                 kit.balcony_fallen(b, Mm, worn, bu0, bu1, bz, (bu0 + 0.3, bu0 + 2.9), 0.0, random.Random(house.seed + 11))
             else:
                 kit.balcony(b, Mm, bu0, bu1, bz, rng=rng if moment == "A" else None)

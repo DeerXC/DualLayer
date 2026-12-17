@@ -71,7 +71,7 @@ void TestPages()
         CHECK(Notebook::PageOf(ids[i]) == i);
         CHECK(InFont(dl::town::kNotePages[i].title) && InFont(dl::town::kNotePages[i].first));
     }
-    CHECK(Notebook::PageOf("Q1") < 0 && Notebook::PageOf("Q3") < 0 && Notebook::PageOf("Q5") < 0 && Notebook::PageOf("") < 0);
+    CHECK(Notebook::PageOf("Q5") < 0 && Notebook::PageOf("") < 0);
     Notebook b;
     CHECK(b.OpenPages() == 0);
     CHECK(b.Open("Q4") && !b.Open("Q4") && b.IsOpen(1) && !b.IsOpen(0));

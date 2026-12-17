@@ -23,8 +23,7 @@
 //                        the moment, the GPU memory and the private memory of the process (MB) and the title bar,
 //                        which holds the GPU time per pass, the draws and the triangles. The window is never shown, as
 //                        with --shots
-//          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it; the sea
-//                        gate also plays the ending of the first question)
+//          --done NAME   the thing of that name is done in A at the start (to look at what B makes of it)
 //          --reset-key   F9 makes every GPU object again, as after a lost device (tools/check.ps1 presses it)
 //          --play SCRIPT OUT   a played run (app/Script.h): the window is never shown, time runs in fixed steps of
 //                        1/60 s, the keys are the script's (the keyboard is not read) and its reports of the state go to

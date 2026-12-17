@@ -1,10 +1,10 @@
-"""The market hall (DESIGN 7.8, 7.12, 8.3), the landmark of the market, made on the solids of the plan (landmarks.market_hall, which the game keeps as the
+"""The market hall (DESIGN 7.8, 7.12, 8.10), the landmark of the market, made on the solids of the plan (landmarks.market_hall, which the game keeps as the
 collider): a tall arcade on the square whose arch leads into a short passage that is a dead end, over it the upper hall with its loggia on the square,
 its door on an outside stair from the hall lane, a gable roof and the clock turret. Every measure is spec's (HALL, HALL_UPPER, SQUARE_Z) or plan.py's.
 
 The frame: u along the front from the middle of the hall (x - HALL c x), v into the hall from the face of its front (y - its front's y), z metres over
 the sea. B: the wash and the trim faded (kit.faded), the tall windows shut or bare, the passage door grey, the fanlight's glass gone; what stands under
-the roof (the tie beams, the clock) is still there (DESIGN 3.9, Keeping).
+the roof (the tie beams, the clock) is still there.
 """
 import math
 import random
@@ -23,7 +23,7 @@ DIAL = (0.94, 0.90, 0.78)          # the clock's face (the generator's)
 REVEAL, FRAME = 0.22, 0.08
 WIN = (0.8, 2.8, 3.4)              # the tall windows of the arcade's piers: width, height, sill over the square (the generator's glass)
 WIN_U = (4.0, 5.6)                 # their middles each side of the arch
-CUPBOARD = (0.44, 0.32, 0.22)      # the committee's furniture: a dark walnut, under the wall's value; B faded under the roof, still sound (DESIGN 3.9)
+CUPBOARD = (0.44, 0.32, 0.22)      # the committee's furniture: a dark walnut, under the wall's value; B faded under the roof, still sound
 PLANK = (0.62, 0.50, 0.36)         # raw boards: the trestle, the bench's seat, the shelves
 PAPER = (0.90, 0.86, 0.74)         # the notices of the fair and the ledgers' pages
 FLAGS = ((0.78, 0.22, 0.20), (0.86, 0.66, 0.24), (0.30, 0.46, 0.68))   # the bunting: red, ochre, blue (the fair's, the one place they are bright)
