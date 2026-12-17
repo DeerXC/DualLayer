@@ -8,6 +8,7 @@ import unittest
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import dlt  # noqa: E402
 from island import sense, spec, terrain as T  # noqa: E402
 
 LOW = -100.0      # UNITS: metres: the ground of these tests, far under every piece
@@ -20,9 +21,11 @@ def box(x, y, z, sx, sy, sz):
     return c[np.array(faces)]
 
 
-def town(drawn, colliders=()):
-    """What sense.Town reads of a town file (dlt.read with its geometry), in the game's axes: the boxes of `drawn` and of `colliders`."""
-    soup = [(3, kind, 0, tri[:, [0, 2, 1]].astype(np.float32)) for kind, boxes in ((sense.SOLID, drawn), (sense.COLLIDER, colliders)) for b in boxes for tri in b]
+def town(drawn, colliders=(), storm=()):
+    """What sense.Town reads of a town file (dlt.read with its geometry), in the game's axes: the boxes of `drawn` and of `colliders` in every prop state,
+    and the boxes of `storm` in the night alone."""
+    soup = [(states, kind, 0, tri[:, [0, 2, 1]].astype(np.float32)) for states, kind, boxes in (
+        (dlt.ALL_STATES, sense.SOLID, drawn), (dlt.ALL_STATES, sense.COLLIDER, colliders), (dlt.STORM, sense.SOLID, storm)) for b in boxes for tri in b]
     return dict(materials=['stone'], soup=soup, art_meshes=[], box_list=[])
 
 
@@ -31,8 +34,8 @@ class Stands(unittest.TestCase):
         self.H = np.full(T.GX.shape, LOW)
         self.z = spec.WATER_Z + 5.0                                  # over the water, so nothing counts as afloat on it
 
-    def air(self, drawn, colliders=(), H=None):
-        return sense.in_the_air(sense.Town(town(drawn, colliders), spec.WATER_Z, self.H if H is None else H))
+    def air(self, drawn, colliders=(), H=None, storm=(), state=dlt.EVENING):
+        return sense.in_the_air(sense.Town(town(drawn, colliders, storm), spec.WATER_Z, self.H if H is None else H, state))
 
     def test_what_stands_on_the_ground_carries_what_stands_on_it(self):
         H = np.full(T.GX.shape, self.z)
@@ -57,6 +60,13 @@ class Stands(unittest.TestCase):
         hook = box(1.0, -0.1, self.z + 2.0, 0.1, 0.1, 0.1)          # a hook on it
         self.assertEqual(len(self.air([hook], [wall], H=H)), 1)
         self.assertEqual(self.air([wall, hook], H=H), [])           # on a drawn wall it holds
+
+    def test_a_prop_of_one_moment_carries_nothing_in_another(self):
+        H = np.full(T.GX.shape, self.z)
+        heap = box(0.0, 0.0, self.z, 2.0, 2.0, 1.0)                 # a heap of the night alone
+        crate = box(0.5, 0.5, self.z + 1.0, 0.5, 0.5, 0.5)         # a crate of every moment on it
+        self.assertEqual(self.air([crate], H=H, storm=[heap], state=dlt.STORM), [])
+        self.assertEqual(len(self.air([crate], H=H, storm=[heap], state=dlt.EVENING)), 1)
 
     def test_the_water_holds(self):
         boat = box(0.0, 0.0, spec.WATER_Z - 0.3, 2.0, 1.0, 0.8)     # its lowest point under the water's face
