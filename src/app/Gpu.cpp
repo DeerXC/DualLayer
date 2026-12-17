@@ -134,6 +134,15 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     in.clambering = m.clambering;
     in.landWeight = m.landWeight;
     in.dt = m.dt;
+    in.speed = m.bodySpeed;
+    in.moved = m.moved;
+    in.wishSpeed = m.wishSpeed;
+    in.brakeLeft = m.brakeLeft;
+    in.turningBack = m.turningBack;
+    in.yaw = m.yaw;
+    in.start = playerGait.Start();
+    in.stop = playerGait.Stop();
+    in.turn = playerGait.Turn();
     playerStates.Update(in);
     ClipPose target;
     switch (playerStates.State())
@@ -144,13 +153,24 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     case MotionState::Clamber:
         target = ClamberPose(playerSkin);
         break;
+    case MotionState::Stop: // a move: its clip at the frame the state found (by metres or by time)
+        target = SampleClipAt(*playerGait.Stop(), playerStates.MoveFrame(), playerSkin.joints.size());
+        break;
+    case MotionState::Start:
+        target = SampleClipAt(*playerGait.Start(), playerStates.MoveFrame(), playerSkin.joints.size());
+        break;
+    case MotionState::Turn: // and turned as far as the clip has turned (stretched to half a circle)
+        target = SampleClipAt(*playerGait.Turn(), playerStates.MoveFrame(), playerSkin.joints.size());
+        TurnFigure(playerSkin, target, playerGait.Hips(), playerStates.ExtraYaw());
+        break;
     default: // the ground and a landing (whose dip is put on the hips by the foot IK)
         target = playerGait.GroundPose(playerSkin, m.speed);
         break;
     }
     ClipPose pose = playerStates.Blend(target);
     // over it: the back leans into a turn and with a change of speed, on the ground only (the IK's weight)
-    playerLean.Update(m.speed, m.yaw, m.dt, playerStates.IkWeight());
+    // (by the heading shown: in a turn the clip's, not the drawn one that turns at once toward the keys)
+    playerLean.Update(m.speed, m.yaw + playerStates.ExtraYaw(), m.dt, playerStates.IkWeight());
     playerLean.Apply(playerSkin, pose);
     std::vector<Affine> turns = PoseTurns(playerSkin, pose, playerGait.Hips());
     // the first layer over it: the feet on the floor under them
@@ -386,6 +406,12 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             motion.landFadeSeconds = config.GetFloat("motion", "land_fade_seconds", motion.landFadeSeconds);
             motion.airDelay = config.GetFloat("motion", "air_delay", motion.airDelay);
             motion.landingDip = config.GetFloat("motion", "landing_dip", motion.landingDip);
+            motion.stopFromSpeed = config.GetFloat("motion", "stop_from_speed", motion.stopFromSpeed);
+            motion.startToSpeed = config.GetFloat("motion", "start_to_speed", motion.startToSpeed);
+            motion.startStill = config.GetFloat("motion", "start_still", motion.startStill);
+            motion.turnFromSpeed = config.GetFloat("motion", "turn_from_speed", motion.turnFromSpeed);
+            DL_LOG_INFO("Gpu", "traveller moves: start %s, stop %s, turn %s", playerGait.Start() ? "clip" : "none",
+                        playerGait.Stop() ? "clip" : "none", playerGait.Turn() ? "clip" : "none");
             playerStates = ClipStates{};
             playerStates.SetSettings(motion);
             FootIkSettings ik;

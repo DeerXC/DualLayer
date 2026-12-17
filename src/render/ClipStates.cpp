@@ -20,7 +20,34 @@ float Ease(float t)
 
 bool IkOn(MotionState s)
 {
-    return s == MotionState::Ground || s == MotionState::Landing;
+    return s != MotionState::Air && s != MotionState::Clamber; // every state with the feet on the ground
+}
+
+bool OnTheGround(MotionState s)
+{
+    return s == MotionState::Ground || s == MotionState::Stop || s == MotionState::Start || s == MotionState::Turn;
+}
+
+float LastFrame(const SkinClip* clip)
+{
+    return clip != nullptr ? static_cast<float>(clip->frames - 1) : 0.0f;
+}
+
+bool CanTurn(const MotionInput& in, const MotionSettings& s)
+{
+    return in.turn != nullptr && in.turningBack && in.speed >= s.turnFromSpeed;
+}
+
+bool CanStop(const MotionInput& in, const MotionSettings& s)
+{
+    // and only once the brake has no further to go than the clip: before that the gaits slow down (a sprint)
+    return in.stop != nullptr && in.wishSpeed <= 0.0f && in.brakeLeft > 0.0f && in.speed >= s.stopFromSpeed &&
+           !in.stop->travel.empty() && in.brakeLeft <= in.stop->travel.back();
+}
+
+bool CanStart(const MotionInput& in, const MotionSettings& s, float lastSpeed)
+{
+    return in.start != nullptr && in.wishSpeed >= s.startToSpeed && lastSpeed < s.startStill;
 }
 
 } // namespace
@@ -49,13 +76,106 @@ bool ClipStates::Update(const MotionInput& in)
     {
         next = MotionState::Ground; // the climb is over (if the body is in the air, the rule above takes it next)
     }
-    if (next != m_state)
+    else if (in.grounded && OnTheGround(m_state))
+    {
+        next = OnGround(in);
+    }
+    const bool changed = next != m_state;
+    if (changed)
     {
         Enter(next);
-        return true;
     }
-    m_fade = m_fadeSeconds > 0.0f ? std::min(1.0f, m_fade + in.dt / m_fadeSeconds) : 1.0f;
-    return false;
+    else
+    {
+        m_fade = m_fadeSeconds > 0.0f ? std::min(1.0f, m_fade + in.dt / m_fadeSeconds) : 1.0f;
+    }
+    MoveOn(in, changed);
+    m_lastSpeed = in.speed;
+    return changed;
+}
+
+MotionState ClipStates::OnGround(const MotionInput& in) const
+{
+    switch (m_state)
+    {
+    case MotionState::Stop:
+        if (in.wishSpeed > 0.0f) // keys again: the stop gives way
+        {
+            return CanStart(in, m_s, m_lastSpeed) ? MotionState::Start : MotionState::Ground;
+        }
+        return m_moveFrame >= LastFrame(in.stop) ? MotionState::Ground : MotionState::Stop;
+    case MotionState::Start:
+        if (in.wishSpeed <= 0.0f)
+        {
+            return MotionState::Ground; // keys let go: the gaits slow down (or the stop takes it from there)
+        }
+        if (CanTurn(in, m_s))
+        {
+            return MotionState::Turn;
+        }
+        return m_moveFrame >= LastFrame(in.start) ? MotionState::Ground : MotionState::Start;
+    case MotionState::Turn:
+        if (in.wishSpeed <= 0.0f)
+        {
+            return MotionState::Ground; // keys let go: the turn is cancelled
+        }
+        return m_moveFrame >= LastFrame(in.turn) ? MotionState::Ground : MotionState::Turn;
+    default:
+        if (CanTurn(in, m_s))
+        {
+            return MotionState::Turn;
+        }
+        if (CanStop(in, m_s))
+        {
+            return MotionState::Stop;
+        }
+        return CanStart(in, m_s, m_lastSpeed) ? MotionState::Start : MotionState::Ground;
+    }
+}
+
+void ClipStates::MoveOn(const MotionInput& in, bool entered)
+{
+    if (entered)
+    {
+        m_moveFrame = 0.0f;
+        m_moveTravel = 0.0f;
+        m_turnYaw = in.yaw;
+    }
+    switch (m_state)
+    {
+    case MotionState::Stop:
+        if (in.brakeLeft > 0.0f)
+        {
+            // distance matching: the frame with as far to go to the clip's end as the body has to its stop; never
+            // back (a frame's rounding)
+            const float clipLeft = in.stop->travel.back() - in.brakeLeft;
+            m_moveFrame = std::max(m_moveFrame, FrameAtTravel(*in.stop, clipLeft));
+        }
+        else
+        {
+            m_moveFrame += in.dt * in.stop->fps; // the body is still: the clip settles by time
+        }
+        break;
+    case MotionState::Start:
+        m_moveTravel += in.moved;
+        m_moveFrame = std::max(m_moveFrame, FrameAtTravel(*in.start, m_moveTravel));
+        break;
+    case MotionState::Turn:
+    {
+        if (!entered)
+        {
+            m_moveFrame += in.dt * in.turn->fps;
+        }
+        // the clip's turn stretched to half a circle (its own is less: the cut keeps the quick middle of it)
+        const float end = in.turn->heading.empty() ? 0.0f : in.turn->heading.back();
+        const float stretch = std::fabs(end) > 0.1f ? 3.14159265f / std::fabs(end) : 1.0f;
+        const float shown = m_turnYaw + ValueAt(in.turn->heading, m_moveFrame) * stretch;
+        m_extraYaw = std::remainder(shown - in.yaw, 6.2831853f);
+        break;
+    }
+    default:
+        break;
+    }
 }
 
 void ClipStates::Enter(MotionState next)
@@ -214,6 +334,20 @@ ClipPose AirPose(const ClipGait& gait, const SkinModel& model, float airSeconds,
     ClipPose pose = BlendPoses(rising, falling, fall);
     pose.rise = 0.0f;
     return pose;
+}
+
+void TurnFigure(const SkinModel& model, ClipPose& pose, int hips, float yaw)
+{
+    if (hips < 0 || static_cast<std::size_t>(hips) >= pose.turns.size() || yaw == 0.0f)
+    {
+        return;
+    }
+    // F = G0 Y G0^-1 after the hips' turn (row vectors): turn * F * G0 = turn * G0 * Y, the hips as posed and then
+    // turned round the model's up (Lean puts its F before the turn, round the axis the pose carries along)
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    const Affine f = TurnInModelSpace(model, hips, up, yaw);
+    const std::size_t h = static_cast<std::size_t>(hips);
+    pose.turns[h] = AffineToQuat(Compose(QuatToAffine(pose.turns[h]), f));
 }
 
 ClipPose ClamberPose(const SkinModel& model)
