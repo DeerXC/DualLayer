@@ -585,7 +585,7 @@ The two worlds of the old design become one; the old puzzles are removed with th
 
 ### 7.1 Principles
 
-The island is a place to wander: streets, stairs, roofs, gardens and shore form a net, and the player goes where curiosity leads.
+The island is a place to wander: streets, stairs, roofs and gardens form a net, and the player goes where curiosity leads.
 
 - Many ways up. Almost all are open in all three moments; the one exception is the stall stair, down in the night until the stair thread is done.
 - Never lost: the lighthouse above, the harbour below, the bell tower to the west.
@@ -608,7 +608,7 @@ The heights that the body reads (7.4) and the sizes of the things of the threads
 
 ### 7.3 Ways: the net
 
-A way is a street, stair, ramp, path, shore or roof.
+A way is a street, stair, ramp, path or roof.
 The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers` prints them with their lengths and grades.
 
 | Way (`ways.py`) | Today | Planned |
@@ -638,7 +638,7 @@ What closes a way is only what the island has on that one day (a shut gate, nets
 
 ### 7.5 The edges
 
-The shore path, the flat roofs as a second street (planks in all three moments) and two cliff paths.
+The flat roofs as a second street (planks in all three moments) and two cliff paths.
 The rest of the cliff is sheer and reads so.
 The sea caves are closed, and the fallen roofs are removed.
 
