@@ -40,6 +40,15 @@ class PhotoTargets
     bool Create(ID3D11Device* device, int count);
     void Release();
 
+    /// Everything made again on `device`, as many photos as before (after a lost device: the old textures are gone).
+    /// Every photo is blank then: the caller resets its PhotoQueue (scene/PhotoQueue.h Reset), so all are drawn
+    /// again. False, logged, as Create.
+    bool Remake(ID3D11Device* device)
+    {
+        const int count = Count(); // read before Create releases the old photos
+        return Create(device, count);
+    }
+
     bool Ready() const
     {
         return m_gradeShader != nullptr;
@@ -104,10 +113,10 @@ class PhotoTargets
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_noCull;
 };
 
-/// --photo-test: a device of its own (no window), the photo targets made, two plain pictures graded with the default
-/// look (the config's [photo] may tune a step to 0), read back and checked against what shaders/photo.hlsli does to
-/// them (the print's black, the corners darker, the light warmer than the dark). 0 when every check holds, 1
-/// otherwise (logs/dual.log).
+/// --photo-test: a device of its own (no window), the photo targets made (and made again, as after a lost device),
+/// two plain pictures graded with the default look (the config's [photo] may tune a step to 0), read back and checked
+/// against what shaders/photo.hlsli does to them (the print's black, the corners darker, the light warmer than the
+/// dark). 0 when every check holds, 1 otherwise (logs/dual.log).
 int RunPhotoTest();
 
 } // namespace dl
