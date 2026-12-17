@@ -194,6 +194,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The traveller's feet flat in the catwalk idle and walk (made for high heels) and the lowest foot of every clip on the ground: no tiptoe (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py` The heel, The ground).
 - The traveller's hair kept off her head, ears and collar: the hair joints hit at their strands' thickness, and a ball in each ear (2026-12-17, ARCHITECTURE The springs, `tools/skin/cook.py` Hair).
 - The sun's light and shade softer on the legs under the tights (`[tights] toony`), the cut kept on the body, clothes and face: no line down each leg (2026-12-17, DESIGN 6.7, `shaders/character.hlsli` TightsToony).
+- The traveller's skirt as XPBD cloth in small steps, pushed by the thighs and the hands, solved on the GPU in one thread group (2026-12-17, ARCHITECTURE The skirt as cloth, `render/Cloth.h`, `shaders/cloth.hlsl`).
 
 ## m1-models (done, 2026-11-17)
 
