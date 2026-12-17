@@ -1,10 +1,13 @@
-// test_ripple.cpp - tests of the timing of the layer switch (no window, no GPU): src/render/LayerRipple.h.
+// test_ripple.cpp - tests of the timing of the composite of entering a photo (docs/DESIGN.md 3.1, 12.1; no window, no
+// GPU): src/render/LayerRipple.h. The composite has two states on the screen: the outer one (where the body stands)
+// and the inner one (the moment it steps into), which the circle opens over the outer. LayerRipple counts them as the
+// game's layers 0 and 1 (the evening and the storm night, scene::StateOfLayer).
 //   g++ -std=c++20 -Wall -Wextra -I src tests/test_ripple.cpp -o test_ripple
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1
 // Header-only: there is no .cpp to add to the project. What is checked:
-//   1. idle -> open -> done: the other layer becomes the outer one, and the circle is closed again
-//   2. Tab during a ripple turns it round: the opening of the circle does not jump, and the old layer is kept
-//   3. turning round several times ends on the layer of the last press
+//   1. idle -> open -> done: the inner state becomes the outer one, and the circle is closed again
+//   2. a second Toggle while the circle moves turns it round: the opening does not jump, the old outer state is kept
+//   3. turning round several times ends on the state of the last Toggle
 //   4. seconds = 0 is a cut; setting it to 0 while a ripple runs finishes the ripple at once
 //   5. the opening only grows while it opens, and stays in 0 .. 1
 //   6. the farthest-corner distance (the radius at which the circle covers the whole screen)
@@ -50,14 +53,14 @@ void TestTurnRound()
     r.Toggle();
     r.Update(0.4f);
     const float before = r.Opened();
-    r.Toggle();                           // press again: close
-    CHECK(r.Active() && r.Target() == 0); // heading back to A
-    CHECK(Near(r.Opened(), before));      // no jump at the moment of the press
+    r.Toggle();                           // Toggle again: close
+    CHECK(r.Active() && r.Target() == 0); // heading back to the outer state
+    CHECK(Near(r.Opened(), before));      // no jump at the moment of the Toggle
     r.Update(0.2f);
     CHECK(r.Opened() < before); // it closes
     r.Update(0.5f);
-    CHECK(!r.Active() && r.Outer() == 0); // closed: the old layer is still the one on the screen
-    // several presses: the last one decides
+    CHECK(!r.Active() && r.Outer() == 0); // closed: the old outer state is still the one on the screen
+    // several Toggles: the last one decides
     r.Toggle();
     r.Update(0.3f);
     r.Toggle();
@@ -115,13 +118,13 @@ void TestMonotonic()
 
 void TestHold()
 {
-    // --perf, the moment S: the circle stands where it was put, both layers on the screen, and time does not move it
+    // --perf, the moment S: the circle stands where it was put, both states on the screen, and time does not move it
     dl::LayerRipple r;
     r.Hold(0.5f);
     CHECK(r.Active() && r.Outer() == 0 && r.Inner() == 1 && Near(r.Opened(), 0.875f));
     r.Update(5.0f);
     CHECK(r.Active() && Near(r.Opened(), 0.875f));
-    CHECK(r.Target() == 0); // held, not heading anywhere: the solid layer stays the outer one
+    CHECK(r.Target() == 0); // held, not heading anywhere: the solid state stays the outer one
 }
 
 void TestFarthestCorner()
