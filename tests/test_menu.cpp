@@ -370,6 +370,17 @@ void TestLayout()
     CursorTo(wide, Item::Settings);
     wide.Press(Key::Confirm);
     CHECK(Sound(Arrange(800.0f, 600.0f, wide), wide.Cursor()));
+    // the lowest top with the widest rows: the first row held up so the quit row still ends inside the window
+    MenuSettings low;
+    low.top = 0.8f;
+    low.rowSpacing = 3.0f;
+    for (float h : {540.0f, 1080.0f, 2160.0f})
+    {
+        Menu tall(kSave, Volumes{}, low);
+        tall.OpenTitle();
+        const dl::menuscreen::Layout l = Arrange(h * 16.0f / 9.0f, h, tall);
+        CHECK(Sound(l, tall.Cursor()) && l.rows.back().text.Bottom() == h);
+    }
     // no menu: no rows
     CHECK(Arrange(1280.0f, 720.0f, Menu(kSave, Volumes{}, MenuSettings{})).rows.empty());
 }
