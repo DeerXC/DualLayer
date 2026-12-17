@@ -347,6 +347,18 @@ void TestZoom()
     follow::Settings close = s;
     close.distance = s.nearDistance;
     CHECK(Near(follow::FreeFovDeg(close), s.fovDeg) && !Near(follow::RestFovDeg(close), s.fovDeg));
+    // the settings held as the config's reader holds them: a near end that is not a number takes the default, so the
+    // far end, the distances and the lens stay numbers; values out of range come to their ends
+    follow::Settings asked;
+    asked.nearDistance = std::nanf("");
+    asked.fovDeg = std::nanf("");
+    asked.distance = 30.0f;
+    const follow::Settings held = follow::Held(asked, 40.0f, 100.0f);
+    CHECK(Near(held.nearDistance, s.nearDistance) && Near(held.fovDeg, s.fovDeg) && Near(held.distance, held.farDistance));
+    CHECK(std::isfinite(follow::RestFovDeg(held)) && std::isfinite(follow::Zoom(held, 3.0f, 1.0f)));
+    follow::Settings narrow;
+    narrow.nearFovDeg = 10.0f;
+    CHECK(Near(follow::Held(narrow, 40.0f, 100.0f).nearFovDeg, 40.0f));
     // the far end (as the config's reader and the menu's bar take it): never closer than kMinSpan past the near end,
     // never past kFarthest, and a far end that is not a number is the default's
     CHECK(Near(follow::FarEnd(3.0f, 3.0f), 3.0f + follow::kMinSpan) && Near(follow::FarEnd(1.5f, 20.0f), follow::kFarthest));

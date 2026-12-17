@@ -88,6 +88,38 @@ inline float Zoom(const Settings& s, float distance, float notches)
     return std::clamp(distance - notches * s.wheelStep, s.nearDistance, s.farDistance);
 }
 
+/// `x` held to lo .. hi; a value that is not a number is `fallback` (std::clamp passes NaN through).
+inline float HeldTo(float x, float lo, float hi, float fallback)
+{
+    return std::isfinite(x) ? std::clamp(x, lo, hi) : std::clamp(fallback, lo, hi);
+}
+
+/// The settings as asked (the config's [camera], app/TownRules.cpp FollowSettingsFrom) held to ranges that still frame
+/// the figure: the near end 1 .. 4 m, the far end by FarEnd, the start and the full distance between them, the lenses
+/// within `minFovDeg` .. `maxFovDeg` (render/Projection.h). A value that is not a number takes the default's.
+inline Settings Held(const Settings& a, float minFovDeg, float maxFovDeg)
+{
+    const Settings d{};
+    Settings s = a;
+    s.nearDistance = HeldTo(a.nearDistance, 1.0f, 4.0f, d.nearDistance);
+    s.farDistance = FarEnd(s.nearDistance, a.farDistance);
+    s.fullDistance = HeldTo(a.fullDistance, s.nearDistance, s.farDistance, d.fullDistance);
+    s.distance = HeldTo(a.distance, s.nearDistance, s.farDistance, d.distance);
+    s.wheelStep = HeldTo(a.wheelStep, 0.05f, 1.0f, d.wheelStep);
+    s.zoomEase = HeldTo(a.zoomEase, 1.0f, 60.0f, d.zoomEase);
+    s.nearFovDeg = HeldTo(a.nearFovDeg, minFovDeg, maxFovDeg, d.nearFovDeg);
+    s.fovDeg = HeldTo(a.fovDeg, minFovDeg, maxFovDeg, d.fovDeg);
+    s.pivotDrop = HeldTo(a.pivotDrop, 0.0f, 0.6f, d.pivotDrop);
+    s.headBelow = HeldTo(a.headBelow, -0.2f, 0.2f, d.headBelow);
+    s.nearHeadBelow = HeldTo(a.nearHeadBelow, -0.3f, 0.2f, d.nearHeadBelow);
+    s.pulledFovDeg = HeldTo(a.pulledFovDeg, minFovDeg, maxFovDeg, d.pulledFovDeg);
+    s.pulledRise = HeldTo(a.pulledRise, 0.0f, 1.2f, d.pulledRise);
+    s.pullEase = HeldTo(a.pullEase, 0.5f, 30.0f, d.pullEase);
+    s.pitchMin = HeldTo(a.pitchMin, -1.5f, 0.0f, d.pitchMin);
+    s.pitchMax = HeldTo(a.pitchMax, 0.0f, 1.5f, d.pitchMax);
+    return s;
+}
+
 /// The wheel's notches that move the camera this frame: all of them while it orbits the body with no paper open; none in
 /// first person, flight or noclip (the lens there is fovDeg, not the wheel's) or behind the map or the notebook. WHY
 /// none and not kept: the notches are read every frame and those not taken are dropped; kept, they all landed at once

@@ -36,25 +36,26 @@ prompt::Kind PromptOfVerb(town::Verb verb)
 
 follow::Settings FollowSettingsFrom(const Config& config)
 {
+    // read as written, then held to the ranges by follow::Held, where a test reaches them
     follow::Settings s;
-    s.nearDistance = std::clamp(config.GetFloat("camera", "near_distance", s.nearDistance), 1.0f, 4.0f);
-    s.farDistance = follow::FarEnd(s.nearDistance, config.GetFloat("camera", "far_distance", s.farDistance));
-    s.fullDistance = std::clamp(config.GetFloat("camera", "full_distance", s.fullDistance), s.nearDistance, s.farDistance);
-    s.distance = std::clamp(config.GetFloat("camera", "view_distance", s.distance), s.nearDistance, s.farDistance);
-    s.wheelStep = std::clamp(config.GetFloat("camera", "wheel_step", s.wheelStep), 0.05f, 1.0f);
-    s.zoomEase = std::clamp(config.GetFloat("camera", "zoom_ease", s.zoomEase), 1.0f, 60.0f);
-    s.nearFovDeg = std::clamp(config.GetFloat("camera", "near_fov_deg", s.nearFovDeg), kMinFovYDegrees, kMaxFovYDegrees);
-    s.fovDeg = std::clamp(config.GetFloat("camera", "fov_deg", s.fovDeg), kMinFovYDegrees, kMaxFovYDegrees);
-    s.pivotDrop = std::clamp(config.GetFloat("camera", "pivot_drop", s.pivotDrop), 0.0f, 0.6f);
-    s.headBelow = std::clamp(config.GetFloat("camera", "head_below", s.headBelow), -0.2f, 0.2f);
-    s.nearHeadBelow = std::clamp(config.GetFloat("camera", "near_head_below", s.nearHeadBelow), -0.3f, 0.2f);
-    s.pulledFovDeg =
-        std::clamp(config.GetFloat("camera", "pulled_fov_deg", s.pulledFovDeg), kMinFovYDegrees, kMaxFovYDegrees);
-    s.pulledRise = std::clamp(config.GetFloat("camera", "pulled_rise", s.pulledRise), 0.0f, 1.2f);
-    s.pullEase = std::clamp(config.GetFloat("camera", "pull_ease", s.pullEase), 0.5f, 30.0f);
-    s.pitchMin = std::clamp(config.GetFloat("camera", "pitch_min", s.pitchMin), -1.5f, 0.0f);
-    s.pitchMax = std::clamp(config.GetFloat("camera", "pitch_max", s.pitchMax), 0.0f, 1.5f);
-    return s;
+    const auto read = [&config](const char* key, float fallback) { return config.GetFloat("camera", key, fallback); };
+    s.nearDistance = read("near_distance", s.nearDistance);
+    s.farDistance = read("far_distance", s.farDistance);
+    s.fullDistance = read("full_distance", s.fullDistance);
+    s.distance = read("view_distance", s.distance);
+    s.wheelStep = read("wheel_step", s.wheelStep);
+    s.zoomEase = read("zoom_ease", s.zoomEase);
+    s.nearFovDeg = read("near_fov_deg", s.nearFovDeg);
+    s.fovDeg = read("fov_deg", s.fovDeg);
+    s.pivotDrop = read("pivot_drop", s.pivotDrop);
+    s.headBelow = read("head_below", s.headBelow);
+    s.nearHeadBelow = read("near_head_below", s.nearHeadBelow);
+    s.pulledFovDeg = read("pulled_fov_deg", s.pulledFovDeg);
+    s.pulledRise = read("pulled_rise", s.pulledRise);
+    s.pullEase = read("pull_ease", s.pullEase);
+    s.pitchMin = read("pitch_min", s.pitchMin);
+    s.pitchMax = read("pitch_max", s.pitchMax);
+    return follow::Held(s, kMinFovYDegrees, kMaxFovYDegrees);
 }
 
 bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int layer)
