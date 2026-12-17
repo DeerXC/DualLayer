@@ -8,7 +8,8 @@
 //      the line
 //   2. the rim (MToonRim): none seen squarely, all of its colour seen edge-on, the lift widens it
 //   3. the hue of the light (LightHue): kept whole at 1, grey at 0, its brightness kept
-//      and a lamp's fade on the far side (LampBackFade): whole toward it, half grazing past, none straight away
+//      and a lamp's fade on the far side (LampBackFade): whole toward it and at the side, half 120 degrees from it,
+//      none straight away
 //   4. the matcap's lookup (MatcapUv): the middle facing the eye, the right edge to the right, the top row upward,
 //      and a place on the picture when looking straight down
 //   5. the outline: as wide in pixels near and far, the width of [character] outline_px at 1080 lines, none where the
