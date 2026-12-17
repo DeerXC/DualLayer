@@ -423,6 +423,31 @@ else
         Add-Result "ripple (--layer B)" (Verdict $ok) ("a ripple composite drawn: {0}, ends in B: {1}, {2} error(s), exit code {3}" -f $made, $inB, $rippleErrs, $proc.ExitCode)
     }
 
+    # Shots of a played run (--shots with --play, main.cpp): every shot plays the script, whose close comes before the
+    # shot's frame. The window is shared by the shots, so a close that shut it once left the second picture unwritten
+    # (2026-12-17); both pictures must be written and OUT must hold the report of each shot.
+    $shotsList = Join-Path $playDir "shots_play.txt"
+    $shotsScript = Join-Path $playDir "shots_play_script.txt"
+    $shotsOut = Join-Path $playDir "shots_play_out.txt"
+    $shotPics = @((Join-Path $playDir "shots_play_1.png"), (Join-Path $playDir "shots_play_2.png"))
+    [IO.File]::WriteAllText($shotsList, ("{0} A 60`n{1} A 60`n" -f $shotPics[0], $shotPics[1]))
+    [IO.File]::WriteAllText($shotsScript, "30 report seen`n40 close`n")
+    Remove-Item ($shotPics + $shotsOut) -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
+    $proc = Start-Process -FilePath $exe -ArgumentList "--shots", "`"$shotsList`"", "--play", "`"$shotsScript`"", "`"$shotsOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(90000))
+    {
+        $proc.Kill(); [void]$proc.WaitForExit(5000)
+        Add-Result "shots of a played run" "FAIL" "the run did not end in 90 s; read logs\dual.log"
+    }
+    else
+    {
+        $written = @($shotPics | Where-Object { Test-Path $_ }).Count
+        $reports = if (Test-Path $shotsOut) { @(Select-String -Path $shotsOut -Pattern "^\d+ seen \|").Count } else { 0 }
+        $ok = ($written -eq 2) -and ($reports -eq 2) -and ($proc.ExitCode -eq 0)
+        Add-Result "shots of a played run" (Verdict $ok) ("{0} of 2 pictures written, {1} of 2 reports, exit code {2}" -f $written, $reports, $proc.ExitCode)
+    }
+
     # The live photos on a device of their own (--photo-test, render/PhotoTargets.h): two plain pictures graded and read back,
     # their mips included. It quits with 0 when every check holds and logs each one that fails.
     Remove-Item $logPath -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
