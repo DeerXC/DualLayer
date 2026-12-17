@@ -46,7 +46,7 @@ def plan(t, blds):
     orchard's own terraces."""
     c = L.TERRACE_WALL
     H = t['Hc']
-    ways = [w for w in t['ways'] if not w.get('underground')]
+    ways = t['ways']
     orchard = [shapely.box(o['x0'], o['y0'], o['x1'], o['y1']) for o in spec.ORCHARD]
     clear = unary_union([LineString(w['p']).buffer(w['w'] / 2 + c['way']) for w in ways] + [b['poly'].buffer(c['house']) for b in blds] +
                         [o.buffer(c['house']) for o in orchard])

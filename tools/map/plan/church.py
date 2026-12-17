@@ -32,7 +32,7 @@ def church_platforms(t):
     mule = way_platform(t, 'muleroad', D, 'ramp', 'the mule road')
     road = way_platform(t, 'churchroad', D, 'street', 'the church road')
     cem = way_platform(t, 'cemetery', D, 'street', 'the cemetery garden path', exit_='the north lanes by the arch lane')
-    cliff = way_platform(t, 'cliffstair_w', D, 'path', 'the cliff stair to the sea caves')
+    cliff = way_platform(t, 'cliffstair_w', D, 'path', 'the cliff stair')
     # --- the square: a disc of 7.5 m at 24.6 m, less the church, the tower and the porch roof's piers (the floor under the porch is the square's)
     c = spec.CHURCH_SQUARE
     foot = unary_union([church['poly'], tw['poly']])

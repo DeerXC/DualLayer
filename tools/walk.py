@@ -3,7 +3,7 @@
     python tools/walk.py before            # a shot every 15 m of every way, both moments, into build/art/refit/walk_before/
     python tools/walk.py after --every 15
 
-A station is a place on the middle line of a way the island walks (not a closed one, not one underground: it is dark there), shot in the light of each moment, the body turned along
+A station is a place on the middle line of a way the island walks (not a closed one), shot in the light of each moment, the body turned along
 the way. The game's camera follows 4 m behind it: where that place or the body lies in a house, the body is turned the other way; a station where both
 lie in one is left out. The stations are named by their way and the metres along it, so a later walk shoots the same places; the pictures are laid out
 as sheets of twelve and listed in stations.tsv (name, moment, way, x, y, z, yaw).
@@ -34,7 +34,7 @@ def stations(t, blds, every):
     foot = unary_union([b["poly"] for b in blds])
     out = []
     for w in t["ways"]:
-        if w.get("underground") or w.get("closed"):
+        if w.get("closed"):
             continue
         p, z = w["p"], w["z"]
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]

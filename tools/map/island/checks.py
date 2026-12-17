@@ -10,7 +10,7 @@ from shapely.geometry import LineString
 from . import finds, lots, net, sight, spec, terrain as T, ways as Wy, world
 from .parts import houses
 
-KNOWN_OPEN = {'every dead end gives something': "cliffstair_w and upperarch_n end at a closed way (ways.py): what lies past them comes with Part B",
+KNOWN_OPEN = {'every dead end gives something': "cliffstair_w ends at the foot of the cliff and upperarch_n at a closed way (ways.py): what they give comes with Part B",
               'two ways from the quay to the lighthouse share no stretch': 'the second route ran over closed ways (ways.py): it comes back with Part B'}
 
 
@@ -39,7 +39,7 @@ def run(t, blds, art=None):
     add('every way is within its grade', not over, ', '.join(over))
     float_ = []                                                          # a way over ground that it may not change must be at its height: otherwise the way floats or the body steps off a wall
     for w in t['ways']:
-        if w.get('underground') or w.get('flat') is not None or w.get('nocarve'):
+        if w.get('flat') is not None or w.get('nocarve'):
             continue
         for p_, z_ in zip(w['p'], w['z']):
             iy_, ix_ = T.cell(p_[0], p_[1])
@@ -48,11 +48,9 @@ def run(t, blds, art=None):
     add('no way floats over ground that it may not change (a quay, a square)', not float_, ', '.join(float_))
     crossed = Wy.crossings(t['ways'])
     add('no two ways cross without a join', not crossed, ', '.join('%s x %s' % c for c in crossed))
-    through = [(w['id'], k) for w in t['ways'] if not w.get('underground') for k, shape in Wy.keep_out().items()
+    through = [(w['id'], k) for w in t['ways'] for k, shape in Wy.keep_out().items()
                if w['id'] not in Wy.KEEP_OUT_BUT[k] and LineString(w['p']).intersects(shape)]
     add('no way runs through the hall, the crag, the church or the cottage', not through, str(through))
-    from .parts import underground
-    add('the ground lies over the tunnel under the headland, 0.3 m or more over its ceiling', underground.clearance(t) >= 0.3, '%.2f m' % underground.clearance(t))
     sh_ = world.shared(t, blds)                                          # the props stand on what is built: a prop with no floor under it (in the air, in the sea, in a rock) is not made
     world.objects(t, blds, sh_, art=art)
     homeless = sorted(set(sh_.homeless))
@@ -63,7 +61,7 @@ def run(t, blds, art=None):
         if f.prop not in finds.SOLID_PROPS or f.args.get('against_wall'):
             continue
         for w in t['ways']:
-            if w.get('underground') or w.get('plaza') or (w.get('flat') is not None and w['kind'] != 'street'):
+            if w.get('plaza') or (w.get('flat') is not None and w['kind'] != 'street'):
                 continue
             d_ = np.hypot(*(w['p'] - np.array(f.xy)).T)
             i_ = int(d_.argmin())

@@ -145,10 +145,6 @@ STALL = dict(s=5.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_t
              houses=(5.7, 11.7), west_d=3.5, east_d=2.4,       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths,
              house_gap=0.3, house_eave=6.2)                    # how far from the stair's edge they stand, their eave over the stair
 
-CRYPT_Z = 15.0           # the floor of the crypt, 9.4 m under the floor of the nave: a hall at the end of the cave stair, under the headland
-CRYPT_HALL = dict(x0=-47.0, x1=-41.0, y0=7.0, y1=10.4, door=(-45.0, -43.0), height=2.6)   # the crypt: a level hall 6 m by 3.4 m at the end of the cave stair, its floor at CRYPT_Z; the stair's doorway (x) in its south wall; its ceiling
-
-WALL_DEPTH_MAX = 5.5     # the walls of a building go down at most this far under its floor
 WALL_FOOT = dict(reach=1.2, under=0.3)    # the foot of the walls of a building is `under` m under the lowest ground within `reach` m of its outline (houses.wall_foot)
 
 # --- the bell tower (Q3, docs/DESIGN.md 8.4): hollow, with a stair of landings round the wall up to the belfry
@@ -200,11 +196,11 @@ QUAY_VIEWS = (('west', (-10.0, 1.0, -26.0, -0.35, 0.25)), ('middle', (8.0, 1.0, 
 # lie 15 to 35 m ahead (a third-person camera shows a high thing from a distance, not by looking up). The olive path up its terraces; the mule road west to
 # its hairpin; the lighthouse road at its first bend, the crag on the right; the keeper's path from the road's top, down over the town; the north cliff
 # path from the landing, up the bowl; the north-east cape from the olive path's end; the church headland from the mule road; the west cape from the
-# cave stair; the hill from the east shore (from the pier's end the quay row hides it); the market's slopes from the orchard (from the square or the
-# head of the steps of the sheds a house or the hall fills the frame)
+# headland over the cliff stair; the market's slopes from the orchard (from the square or the head of the steps of the sheds a house or the hall fills
+# the frame)
 TERRAIN_VIEWS = (('olive', (39.0, 12.4, 5.6, 0.95, 0.0)), ('mule', (-22.0, 11.1, -11.6, -1.47, 0.05)), ('lightroad', (-3.0, 19.2, 6.5, -1.06, 0.1)),
                  ('keeper', (8.5, 38.6, 19.5, -2.94, -0.3)), ('cliffpath', (6.0, 3.1, 50.0, 2.7, 0.2)), ('cape_ne', (37.6, 13.5, 20.0, 1.1, -0.1)),
-                 ('headland', (-30.0, 14.3, -12.0, -0.96, 0.15)), ('cape_w', (-54.0, 16.8, -3.0, -1.45, -0.1)), ('shore_e', (52.5, 4.2, -5.5, -0.9, 0.2)),
+                 ('headland', (-30.0, 14.3, -12.0, -0.96, 0.15)), ('cape_w', (-54.0, 16.8, -3.0, -1.45, -0.1)),
                  ('market', (34.6, 7.7, -9.0, -0.3, 0.15)))
 # views that belong to no piece of art (tools/shots.py NAME): a study of the whole map
 STUDY_VIEWS = dict(terrain=TERRAIN_VIEWS)
@@ -244,19 +240,18 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
            # the church square (DESIGN 7.2, 8.4, Q3): the church (the plan's house tagged 'church') and its porch, then the tower; the art does not
            # draw its ground
            church=dict(baked='art/church_baked', area=(-60.0, -6.0, -28.0, 24.0), ground=False, houses=('church', 'tower'), arches=(), flights=(),
-                       pieces=('porch', 'belfry', 'crypt', 'cellar'), bollards=(), lamps=(),
+                       pieces=('porch', 'belfry', 'cellar'), bollards=(), lamps=(),
                        views=dict(church=(('square', (-31.0, 24.6, 3.0, -1.57, 0.3)), ('nave', (-44.5, 24.4, 4.0, -1.57, 0.15)),
                                           ('back', (-48.0, 24.4, 6.6, 1.57, 0.25))),
                                   porch=(('steps', (-33.2, 24.6, -3.5, -0.6, 0.25)),),
                                   tower=(('square', (-27.0, 24.6, 0.0, -0.81, 0.75)),),
                                   belfry=(('well', (-37.0, 24.6, 9.5, 0.0, 1.0)), ('top', (-38.5, 37.6, 8.0, 0.785, 0.15))),
-                                  crypt=(('names', (-45.6, 15.0, 8.2, 0.56, 0.15)), ('hall', (-41.8, 15.0, 8.7, -1.57, 0.1))),
                                   cellar=(('landing', (-40.0, 22.9, 17.2, 0.0, 0.5)),))))
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 32 MB compressed to BC4, 43 MB with its
 # mips on the GPU; the next power of two, four times that, is refused: a coarser texel instead)
-ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.065, porch=0.065, tower=0.065, belfry=0.065, crypt=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192)   # the market's
+ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.16, church=0.065, porch=0.065, tower=0.065, belfry=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192)   # the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 4096 a side (the cottage at the harbour's texel took it to 8192, 85 MB)
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
@@ -309,8 +304,8 @@ MOLE_WALL = dict(height=0.9, thick=0.5, run=3, every=7, phase=2, cap=0.14, pier=
 MOLE_LANTERNS = dict(x=(-25.0, 52.0), span=7.2, pole=2.4, sag=0.35)
 
 # --- the heights speak (DESIGN 7.4, 11): the steepest way of each kind, as tan(angle) and in degrees
-GRADE = dict(street=0.445, ramp=0.50, stair=0.60, path=0.58, shore=0.58)      # the profile is limited a little under the grade of the check (GRADE_DEG): a bend is shorter than its arc
-GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32, shore=32)
+GRADE = dict(street=0.445, ramp=0.50, stair=0.60, path=0.58)      # the profile is limited a little under the grade of the check (GRADE_DEG): a bend is shorter than its arc
+GRADE_DEG = dict(street=24, ramp=27, stair=32, path=32)
 
 # --- Q1, the first question (DESIGN 8.8): the middle of the quay, the harbour office, the pier, the gate, the Alba
 HEAP = dict(x0=-10.0, x1=-5.0)                       # the middle of the quay (the way `heap`): where it starts and ends
@@ -417,7 +412,6 @@ REWARD = {
     'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
     'bellstair': "the foot of the bell stair: the crates of the fair across the doorway of the cellar, the child's paper lantern at their foot (Q4 clue)",
     'keeperpath': "the keeper's cottage: the child's room, the chalk map marked 銇层伩銇ゃ亶銇?(a clue of Q4)",
-    'crypt': "the crypt: the island's names of that night written on the wall by those who sheltered there, the ringer's among them (a reward of Q3)",
     'church_in': 'the nave: the pews, the altar, the candles of B once the bell has rung (a story)',
 }
 
@@ -434,6 +428,6 @@ def hall_bounds():
 
 # the floors that a find of the table names with `on` (finds.settle, DESIGN 7.10): the ones that are not the floor of the plan under its place
 FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, alba_deck=QUAY_Z + ALBA['deck'], office_upper=QUAY_Z + OFFICE['sill'], corner_upper=CORNER['floor1'], crate=CRATES[0]['top'],
-              hall_upper=HALL_UPPER['floor'], crypt=CRYPT_Z,
+              hall_upper=HALL_UPPER['floor'],
               porch_roof=PORCH['roof_top'], belfry=TOWER['belfry'][0], bell_cellar=BELLSTAIR['floor'], lamp_room=LIGHT_TOP,
               **{f'orchard{k + 1}': o['top'] for k, o in enumerate(ORCHARD)})

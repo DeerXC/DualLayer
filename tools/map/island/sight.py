@@ -60,8 +60,6 @@ def run(t, blds):
         out['overlooks'][id_] = (o['text'], {k: visible(top, e, v) for k, v in lm.items()})
     seen = tot = 0
     for w in t['ways']:
-        if w.get('underground'):
-            continue
         for i in range(0, len(w['p']), 8):
             e = (w['p'][i][0], w['p'][i][1], w['z'][i] + EYE)
             tot += 1
@@ -70,12 +68,12 @@ def run(t, blds):
     return out
 
 
-def blind_stretches(t, blds, skip=('cliffstair_w', 'eastshore'), step=8):
+def blind_stretches(t, blds, step=8):
     """Longest run (m) of each street without a tower in view, sampled every step points (4 m). DESIGN 7.10: no more than 25 m."""
     top = occluders(t, blds); lm = landmarks(t)
     out = {}
     for w in t['ways']:
-        if w.get('underground') or w['id'] in skip or w['kind'] not in ('street', 'ramp'):
+        if w['kind'] not in ('street', 'ramp'):
             continue
         run_ = best = 0
         for i in range(0, len(w['p']), step):

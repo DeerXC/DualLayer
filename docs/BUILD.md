@@ -109,7 +109,7 @@ What the tests cannot see: played in Debug after a change that touches the row.
 | E-48 | Japanese | play with `[text] language = ja`, then `en` | prompts, lines, the notebook and the map in Japanese, no box and no English left; with en the English capitals |
 | E-49 | First minute | start the game and wait | on the pier no line shows (the town file has no first voice); the notebook mark appears |
 | E-50 | Looks | in A look at the crew list on its desk and the last bollard of the pier; stand at each | a written list tied with string beside an ink pot, a post with pale cut letters; the prompt names each over its key |
-| E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the names in the crypt (closed: fly with F), the gold wheel, the stone block | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes |
+| E-51 | Looks of all | walk the slice in A, and in B with `--layer B`: the chalk drawings, the gold wheel, the stone block | each is drawn as what it is: chalk lines on the wall on the reader's side, a wheel upright with spokes |
 
 ## The map tool
 

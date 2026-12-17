@@ -163,13 +163,6 @@ DRAWINGS = {
                   "#.......#..#",
                   "#......#.#.#",
                   "############"],
-    'names': ["###.##.####.###",        # the names of that night, line under line
-              "...............",
-              "##.#####.##.###",
-              "...............",
-              "####.###.##.#..",
-              "...............",
-              "###.####.#.####"],
     'mason mark': ["#######",          # a square with a cross, cut in the cap of his wall (cap_stone: on the floor, not a drawing on a wall)
                    "#..#..#",
                    "#..#..#",
@@ -482,7 +475,7 @@ LABELS = {
     "alba's log": "ship's log", 'fisherman': 'fisherman', 'name board': 'name board', 'mole boy': 'boy', 'fair crowd': 'two women',
     'order book': 'order book', 'corner man': 'old man', 'mira letter': 'letter', 'keeper searching': 'keeper',
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall', 'steps note': 'note', 'tarred rope': 'tarred rope', 'ringer': 'bell ringer',
-    'crypt names': 'names on the wall', 'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
+    'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
     'apple crate': 'apple crate', 'bell rope': 'bell rope', 'bell wheel': 'gold wheel', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
     **{f'chalk {k}': 'chalk drawing' for k in range(1, 6)},
 }

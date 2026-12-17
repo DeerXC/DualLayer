@@ -71,8 +71,6 @@ def walk_top(t, poly, reach):
                 top = h if top is None else max(top, h)
     c = np.array(poly.centroid.coords[0])
     for w in t['ways']:
-        if w.get('underground'):
-            continue
         near = np.where(np.hypot(*(w['p'] - c).T) < poly.length / 2 + reach + 2)[0]
         for i in near:
             if ring.buffer(w['w'] / 2).contains(Point(*w['p'][i])):
@@ -219,7 +217,7 @@ def stall_houses(t):
 
 def on_a_way(b, ways):
     """Does the footprint of a building touch the corridor (the way and land.LOT check m) of a way?"""
-    return any(b['poly'].intersects(LineString(w['p']).buffer(w['w'] / 2 + land.LOT['check'])) for w in ways if not w.get('underground'))
+    return any(b['poly'].intersects(LineString(w['p']).buffer(w['w'] / 2 + land.LOT['check'])) for w in ways)
 
 
 class Obstacles:
@@ -287,21 +285,10 @@ def lane_lots(t, w, side, gap_p, obst, rng, blds):
         s += tl + (R(*G['gap']) if rng.random() < gap_p else R(*G['close']))
 
 
-def over_a_tunnel(t, poly):
-    """True when the footprint lies over a tunnel (the mask of the cells cut out of the ground, `t['hole']`, is not yet made when the houses are, so the tunnel is asked for by its line):
-    a wall that goes down to the ground beside a tunnel would close it (a house on the cliff over the cave stair closed the way to the crypt)."""
-    from .parts import underground
-    lp, _lz = underground.line(t)
-    within, past = land.LOT['tunnel']
-    return bool(poly.buffer(within).intersects(LineString(lp).buffer(underground.WIDTH / 2 + underground.WALL + past)))
-
-
 def not_buildable(t, poly):
-    """True when the site is not built on: over a tunnel, or with no ground within the reach of the foot of its walls (spec.WALL_FOOT) of the footprint. However
+    """True when the site is not built on: with no ground within the reach of the foot of its walls (spec.WALL_FOOT) of the footprint. However
     steep the ground is, a house stands: its walls go down to the ground (houses.wall_foot, the retaining walls of a hill town); a limit of 3 m of drop left only 8 of 29
     houses of the plan standing (2026-12-05)."""
-    if over_a_tunnel(t, poly):
-        return True
     reach = spec.WALL_FOOT['reach']
     if T.ground_min(t['Hc'], poly, reach=reach) is None:
         return True
@@ -315,7 +302,7 @@ def fill(t, obst, blds):
     The candidates of all zones are tried in the order of their priority. With one generator for a zone, and its candidates shuffled, a street drawn again moved
     every fill house after it, and a zone drawn again every zone after it."""
     H = t['Hc']
-    streets = [w for w in t['ways'] if w['kind'] in ('street', 'ramp') and w['id'] not in NO_FILL_WAYS and not w.get('underground')]
+    streets = [w for w in t['ways'] if w['kind'] in ('street', 'ramp') and w['id'] not in NO_FILL_WAYS]
     kd = cKDTree(np.vstack([w['p'][::2] for w in streets]))
     owner = np.concatenate([[k] * len(w['p'][::2]) for k, w in enumerate(streets)])
     cell, jit = land.FILL['cell'], land.FILL['jitter']
@@ -375,7 +362,8 @@ def build(t):
     keep += [sbox(bs['room'][0] - west, bs['y0'] - south, bs['room'][1] + east, bs['room'][3] + north)]
     m = K['orchard']
     keep += [sbox(o['x0'] - m, o['y0'] - m, o['x1'] + m, o['y1'] + m) for o in spec.ORCHARD]          # the orchard terraces
-    corridors = {w['id']: LineString(w['p']).buffer(w['w'] / 2 + land.LOT['corridor']) for w in t['ways'] if not w.get('underground') and w['id'] not in NOT_LOT_WAYS}
+    keep += [sbox(*c) for c in K['coves']]                                                          # the edges of two coves
+    corridors = {w['id']: LineString(w['p']).buffer(w['w'] / 2 + land.LOT['corridor']) for w in t['ways'] if w['id'] not in NOT_LOT_WAYS}
     obst = Obstacles([b['poly'].buffer(K['named']) for b in blds] + keep, corridors)
     by = {w['id']: w for w in t['ways']}
     for wid, (sides, gap_p) in land.LOT_LANES.items():

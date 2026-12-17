@@ -104,13 +104,12 @@ def smooth(e0, e1, x):
 
 
 def way_distance(skip=()):
-    """Metres from every cell to the nearest planned way (the lines of ways.py, drawn by hand: this is before they are carved), the ways in `skip` left out."""
+    """Metres from every cell to the nearest planned way (the lines of ways.py, drawn by hand: this is before they are carved) or line of land.HOLDS, the ways in
+    `skip` left out."""
     from . import ways as Wy
     pts = []
-    for d in Wy.ways():
-        if d['id'] in skip:
-            continue
-        p = np.asarray(d['pts'], float)
+    for line in [d['pts'] for d in Wy.ways() if d['id'] not in skip] + L.HOLDS:
+        p = np.asarray(line, float)
         n = max(2, int(np.ceil(np.hypot(*np.diff(p, axis=0).T).sum() / 0.5)))
         s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
         t_ = np.linspace(0, s_[-1], n)
@@ -262,7 +261,7 @@ def detail(t, art):
 
     It fades out where the plan holds the ground: in from `way` m (from, to) off the cells of a way (paved, a stair, a square, the quay), `house` m off a
     house (t['footprint']), `terrace` m off a field of terraces (the treads keep their level), `art` m off an area whose ground a piece of art was
-    modelled on (`art`: for points (n, 2), whether they lie in one), `under` m off a way underground (the ground over the tunnel), and over `shore` m of
+    modelled on (`art`: for points (n, 2), whether they lie in one), and over `shore` m of
     height at the coast. So every way, square and house keeps its height; the finds are placed on the ground afterwards."""
     d = L.DETAIL
     H = t['Hc']
@@ -272,10 +271,8 @@ def detail(t, art):
         w = gaussian_filter(rng.standard_normal(H.shape), size / RES)
         field += w / w.std() * height
 
-    from shapely.ops import unary_union
-    under = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways'] if w.get('underground')])
     weight = (off(t['lane'] | t['quay'], d['way']) * off(t['footprint'], d['house']) * off(t['terraced'], d['terrace']) *
-              off(art(np.stack([GX.ravel(), GY.ravel()], 1)).reshape(H.shape), d['art']) * off(contains_xy(under, GX, GY), d['under']) *
+              off(art(np.stack([GX.ravel(), GY.ravel()], 1)).reshape(H.shape), d['art']) *
               smooth(*d['shore'], H) * t['land'] * (1.0 - smooth(*d['gentle'], slope_of(gaussian_filter(H, 1.0 / RES)))))
     H += field * weight
     return weight
@@ -296,7 +293,7 @@ def flatten_poly(t, poly, z, margin=1.6, reach=None, keep=None):
 
 def ground_min(H, poly, reach=0.8, hole=None):
     """Lowest ground under a footprint and within `reach` metres round it (so the walls reach down to it); None when the footprint holds no cell. `hole` is the mask of the cells that are
-    cut out of the ground (the mouth of a cave, a tunnel: `t['hole']`): they are not ground, and a wall that went down to the floor of a tunnel under it would close the tunnel."""
+    cut out of the ground (the cellar under its mound: `t['hole']`): they are not ground, and a wall that went down to the floor of a room under it would close the room."""
     win = window(poly.buffer(reach + 0.2).bounds)
     m = contains_xy(poly.buffer(reach), GX[win], GY[win])
     if hole is not None:

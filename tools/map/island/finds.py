@@ -14,7 +14,7 @@ One row is one thing in one place, in the moments it is in. Its kind says how th
 Positions are in the plan of the island (x east, y north, z up): `q(x, d)` is the point of the quay `d` metres behind its edge over the water.
 A row gives no height: a find stands on what holds it (`settle`, DESIGN 7.10). With no `on` that is the floor of the plan under its place: the floor of the house it is in, else
 the way it is on, else the drawn ground. `on` names any other floor: 'roof:<tag>' the roof of a house, 'way:<id>' one way where two cross, or a floor of spec.FLOORS (the mole, the
-upper hall, the crypt, the belfry); `over` lifts it from that floor (a box on a table). So when the ground or a way is drawn again, the finds go with it.
+upper hall, the belfry); `over` lifts it from that floor (a box on a table). So when the ground or a way is drawn again, the finds go with it.
 """
 import math
 from dataclasses import dataclass, field
@@ -112,9 +112,6 @@ def harbour():
     a(F('slip', 'story', 41.7, -30.6, 'AB', "the old cradle: the fair's crates (A), the rails running into the water (B)", prop='cradle'))
     a(F('crane', 'landmark', 38.4, -27.4, 'AB', 'the crane of the slipway'))
     a(F('east stair cat', 'story', 42.0, -23.4, 'AB', 'the lamp at the foot of the east stair: a cat on the step (A); its saucer (B)', prop='cat_saucer'))
-    a(F('rocks cairn', 'story', 49.9, -0.4, 'B', 'a cairn of beach stones with a ribbon on it, built by a child at low tide', prop='stone_pile'))
-    a(F('tide pools', 'story', 53.2, -22.6, 'B', 'tide pools, driftwood and the ribs of a boat on the rocks of the east cove', prop='boat_ribs'))
-    a(F('east view', 'view', 52.2, -7.0, 'B', "the east side of the island and the mainland's lighthouse across the water"))
     # ---- the warehouse lane
     a(F('lane nets', 'story', -11.8, -11.08, 'A', "nets hung across the lane from wall to wall, drying: the way ducks under them", prop='nets_hung', span=3.0))
     a(F('lane hooks', 'story', -11.8, -11.08, 'B', 'the rusted hooks of the nets and the tide line on the wall', prop='hooks_row', up=0.4, band=0.2))
@@ -182,13 +179,8 @@ def church():
     a(F('road bench', 'story', -23.7, 6.4, 'AB', 'a bench at the last bend before the square, facing the sea', prop='bench', district=d))
     a(F('grave candles', 'story', -54.7, 10.3, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
     a(F('cemetery view', 'view', -51.6, 13.3, 'AB', 'the cemetery wall: the sunset side (overlook 5)', district=d))
-    a(F('cliff stair view', 'view', -60.6, 1.5, 'AB', 'half way down the cliff stair: the sea, the caves below, the swell on the rocks', district=d))
-    a(F('cave gulls', 'story', -61.2, -4.8, 'AB', 'gulls on the ledge by the cave mouth', prop='nest', district=d))
-    a(F('cave mouth', 'view', -64.1, -9.8, 'B', 'the mouth of the sea caves: the open sea, the cliff stair above, the dark going in', district=d))
-    a(F('crypt names', 'reward', -44.0, 9.7, 'B', 'the crypt: the island\'s names of that night written on the wall by those who sheltered, the ringer\'s among them', 'Q3', on='crypt',
-        look='names', read='THE NAMES OF THAT NIGHT ARE WRITTEN ON THE WALL BY THOSE WHO SHELTERED HERE. THE RINGER\'S IS AMONG THEM.', district=d))
-    a(F('crypt candles', 'story', -42.5, 9.6, 'B', 'candle ends on a ledge of the crypt, burned to their dishes', on='crypt', prop='candles', district=d))
-    a(F('crypt coffins', 'story', -46.4, 8.0, 'B', 'stone coffins along the west wall of the crypt', on='crypt', prop='coffins', district=d))
+    a(F('cliff stair view', 'view', -60.6, 1.5, 'AB', 'half way down the cliff stair: the sea, the rocks below, the swell on them', district=d))
+    a(F('cliff gulls', 'story', -61.2, -4.8, 'AB', 'gulls on a ledge of the cliff beside the stair', prop='nest', district=d))
     return f
 
 
@@ -237,14 +229,14 @@ def summit():
     return f
 
 
-SOLID_PROPS = frozenset({'bench', 'stall', 'table_supper', 'barrels', 'trough', 'well', 'crates', 'brazier', 'altar', 'pews', 'coffins', 'ledger_desk'})      # (what is higher than a step: a pile of stones, a net and the rails of a cradle are walked over)
+SOLID_PROPS = frozenset({'bench', 'stall', 'table_supper', 'barrels', 'trough', 'well', 'crates', 'brazier', 'altar', 'pews', 'ledger_desk'})      # (what is higher than a step: a pile of stones, a net and the rails of a cradle are walked over)
 
 
 def beside_ways(finds, t):
     """The table of finds with every solid prop moved off the ways: a solid prop (a bench, a trough, a barrel) on a stair or a lane closes it to a body (the keeper's timber stair could not
     be climbed in A because the bench of `keeper bench` lay across it, a seat at the height of the chest). A prop that is nearer a way than half its width and a hand and a half (0.45 m) is
     moved sideways, to the side that has a floor at the height of its place (the ground of the land on the other side of the way may be a drop), to 0.9 m from the edge of the way. The wide
-    ways that are plazas (the quay, the squares) and the ways that are not walked (underground) are not touched; a prop that is moved is settled again where it is put (`placed`)."""
+    ways that are plazas (the quay, the squares) are not touched; a prop that is moved is settled again where it is put (`placed`)."""
     import dataclasses
     import numpy as np
     from . import terrain as T
@@ -254,7 +246,7 @@ def beside_ways(finds, t):
             out.append(f); continue
         xy = np.array(f.xy, float)
         for w in t['ways']:
-            if w.get('underground') or w.get('plaza') or (w.get('flat') is not None and w['kind'] != 'street'):
+            if w.get('plaza') or (w.get('flat') is not None and w['kind'] != 'street'):
                 continue
             d = np.hypot(*(w['p'] - xy).T); i = int(d.argmin())
             if abs(float(w['z'][i]) - f.z) > 1.0 or d[i] >= w['w'] / 2 + 0.45:
@@ -284,7 +276,7 @@ def floor_under(t, blds, x, y):
     for b in blds:
         if b['poly'].contains(pt):
             return b['pad'], 'house ' + (b.get('tag') or b.get('row', ''))
-    on = [(way_z(w, x, y), w['id']) for w in t['ways'] if not w.get('underground') and way_z(w, x, y) is not None]
+    on = [(way_z(w, x, y), w['id']) for w in t['ways'] if way_z(w, x, y) is not None]
     if on:
         zs = [z for z, _ in on]
         if max(zs) - min(zs) > spec.FIND_REACH:

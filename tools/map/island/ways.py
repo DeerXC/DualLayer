@@ -6,9 +6,8 @@ A way is a dict: id, kind, width, its line (points of the plan), its name in the
     jx        ways it crosses (a join where the lines cross)
     flat      a level way (a quay, a square, a roof); nocarve: it is not cut into the ground (a deck, a roof, a room); plaza: a square, not a corridor
     landing   a stair's level part (from s to s along it): its climb is spread over the rest
-    underground: walked under the rock (the caves to the crypt)
-    closed    a way that the island does not walk: a house or a net stands across it, or the high tide covers its mouth (edges.BLOCK, edges.tide); its
-              ground is cut as a way's and it is no way of the net, of the town file's streets or of the map
+    closed    a way that the island does not walk: a house or a net stands across it (edges.BLOCK); its ground is cut as a way's and it is no way of the
+              net, of the town file's streets or of the map
 The order of WAYS is the order of carving: a way is pinned only on ways before it.
 
 The town of the plan (after real harbour towns, stylised: DESIGN 6.9): the harbour front of Corricella with the sea stair as its axis; the borgo above the market, its lane behind the
@@ -125,21 +124,14 @@ def ways():
         W('cemetery', 'street', 2.2, [(-33.0, 10.8), (-33.4, 13.2), (-38.0, 14.4), (-47, 13.8), (-56, 11.5), (-57.5, 5.5), (-55, 1.5)], CHURCH_Z, None, 'the cemetery garden path', js=['churchsq_n']),
         W('bellstair', 'stair', spec.BELLSTAIR['w'], [(spec.BELLSTAIR['x'], spec.BELLSTAIR['y0']), (spec.BELLSTAIR['x'], spec.BELLSTAIR['landing'][1] - 0.4)], on('cemetery'), spec.BELLSTAIR['floor'],
           'the bell stair: down from the cemetery path to the cellar under the mound'),
-        W('cliffstair_w', 'stair', 2.4, [(-55, 1.5), (-61, 0.5), (-58, -3), (-63, -5.5), (-57.5, -8.5), (-62.5, -11.4), (-64.0, -9.7)], on('cemetery'), 1.9, 'the cliff stair to the sea caves'),
-        # the way under the headland (underground, parts/underground.py): a ramp from the cave mouth into the rock, a stair that climbs through it to the crypt, a dead end
-        W('caveramp', 'stair', 2.4, [(-64.0, -9.7), (-64.0, -5.5), (-57.0, -3.0)], 1.9, 3.9, 'the cave under the cliff (the high tide covers its mouth)', underground=True, js=['cliffstair_w'], closed=True),
-        W('cavestair', 'stair', 2.4, [(-57.0, -3.0), (-44.0, -3.0), (-44.0, 6.5)], 3.9, spec.CRYPT_Z, 'the cave stair to the crypt', underground=True, js=['caveramp'], closed=True),
-        W('crypt', 'street', 2.6, [(-44.0, 7.0), (-44.0, 9.6)], spec.CRYPT_Z, spec.CRYPT_Z, 'the crypt', flat=spec.CRYPT_Z, nocarve=True, underground=True, js=['cavestair'], closed=True),
+        W('cliffstair_w', 'stair', 2.4, [(-55, 1.5), (-61, 0.5), (-58, -3), (-63, -5.5), (-57.5, -8.5), (-62.5, -11.4), (-64.0, -9.7)], on('cemetery'), 1.9, 'the cliff stair'),
         W('upperarch_s', 'street', 2.4, [(-33.4, 13.2), (-33.5, 17), (-34, 22)], on('cemetery'), None, 'the arch lane, south half (nets across it)', closed=True),
         W('upperarch_n', 'street', 2.4, [(-34, 22), (-34.5, 26), (-33.5, 30)], on('upperarch_s'), on('northup'), 'the arch lane, north half'),
-        # --- the shore
-        W('eastshore', 'shore', 1.6, [(45.0, yf(45.0) + 3.3), (50, -26.5), (54, -22.0), (55, -17.0), (52.5, -11.5), (52.5, -5.5), (50.5, -0.5), (47, 4.0), (44, 8.5)], QUAY_Z, on('olive'),
-          'the rocks of the east cove (under the high tide)', js=['quay_e'], closed=True),
     ]
     return out
 
 
-KEEP_OUT_BUT = {'hall': ('hallin',), 'crag': ('lighthouseroad',), 'church': ('church_in', 'cavestair'), 'cottage': ()}
+KEEP_OUT_BUT = {'hall': ('hallin',), 'crag': ('lighthouseroad',), 'church': ('church_in',), 'cottage': ()}
 
 
 def keep_out():
@@ -159,7 +151,7 @@ def crossings(ws):
         for k in ('zs', 'ze'):
             if isinstance(w.get(k), tuple):
                 declared |= {(w['id'], w[k][1]), (w[k][1], w['id'])}
-    lines = {w['id']: LineString(w['p']) for w in ws if not w.get('underground')}
+    lines = {w['id']: LineString(w['p']) for w in ws}
     ids = list(lines)
     out = []
     for i, a in enumerate(ids):

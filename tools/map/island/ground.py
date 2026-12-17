@@ -26,8 +26,6 @@ def way_masks(t):
     """Cells under a stair and cells under paving, from the ways of the plan (and the squares)."""
     paved = np.zeros(t['Hc'].shape, bool); stairm = np.zeros(t['Hc'].shape, bool)
     for w in t['ways']:
-        if w.get('underground'):
-            continue
         ls = LineString(w['p']).buffer(w['w'] / 2 + 0.15)
         win = T.window(ls.bounds)
         (stairm if w['kind'] == 'stair' else paved)[win] |= contains_xy(ls, T.GX[win], T.GY[win])
@@ -71,7 +69,7 @@ def kinds(t):
         win = (slice(max(0, int((miny - T.Y0) / s)), max(0, int((maxy - T.Y0) / s) + 2)), slice(max(0, int((minx - T.X0) / s)), max(0, int((maxx - T.X0) / s) + 2)))
         k[win][contains_xy(shape, XF[win], YF[win])] = KIND[kind]
 
-    ways = [w for w in t['ways'] if not w.get('underground')]
+    ways = t['ways']
     missing = set(g['earth']) - {w['id'] for w in ways}
     if missing:
         raise ValueError('land.GROUND earth names ways that are not in the plan: %s' % sorted(missing))
@@ -237,7 +235,7 @@ def squares(t):
     """The squares (j, i, s) of the mesh and, for each, its triangles as points of the grid. A fan is not the two triangles that _plain checked, so a square whose
     fan strays further than the error allowed is split and the quadtree balanced again, until none does."""
     H = t['Hc']
-    drawn = (t['d_out'] < RING)[:-1, :-1] & ~t['hole'][:-1, :-1]     # (a cell is taken out when its first corner is: the mouth of the cave, the stairwell of the crypt)
+    drawn = (t['d_out'] < RING)[:-1, :-1] & ~t['hole'][:-1, :-1]     # (a cell is taken out when its first corner is: the cellar under its mound)
     rock = t['cliffs']['cells'] if 'cliffs' in t else np.zeros(drawn.shape, bool)
     drawn &= ~rock                                                     # the cliffs are faces of their own (parts/cliffs.py)
     whole = drawn & ~binary_dilation(rock, np.ones((3, 3), bool))     # a cell beside a cliff is a square of its own: the face shares its edges, and their points

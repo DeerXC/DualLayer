@@ -28,7 +28,7 @@ def named_places(t):
             ("warehouse lane", *on("lowlane", 24.0, -9.6)), ("pier end", px, py, spec.QUAY_Z), ("Alba's berth", ax, ay, spec.QUAY_Z + 0.2),
             ("the sea gate", spec.WINCH_XY[0] - 0.8, spec.WINCH_XY[1], spec.QUAY_Z), ("the lock keeper's hut", spec.HUT["c"][0] + spec.HUT["w"] / 2 + 0.6, spec.HUT["c"][1], 1.6),
             ("the market hall", *on("hallin", 15.0, 0.8)), ("the lighthouse door", *on("lighthouseroad", *spec.LIGHTHOUSE_DOOR)), ("the church", *on("church_in", -45.0, 4.0)),
-            ("the north landing", *on("cliffpath_n", 4.0, 49.5)), ("the sea caves", *on("cliffstair_w", -66.0, -8.5)), ("the east cove", *on("eastshore", 52.0, -22.5))]
+            ("the north landing", *on("cliffpath_n", 4.0, 49.5))]
 
 
 def places_of(t):
@@ -37,7 +37,7 @@ def places_of(t):
 
     def rank(wid):
         return (ways[wid]["kind"] == "stair", -ways[wid]["w"])          # a place is named after the widest way there that is not a stair
-    ends = [(float(w["p"][i][0]), float(w["p"][i][1]), float(w["z"][i]), w["id"]) for w in t["ways"] if not w.get("underground") for i in (0, len(w["p"]) - 1)]
+    ends = [(float(w["p"][i][0]), float(w["p"][i][1]), float(w["z"][i]), w["id"]) for w in t["ways"] for i in (0, len(w["p"]) - 1)]
     places, used = [], {}
     for x, y, z, wid in sorted(ends, key=lambda e: rank(e[3])):
         if any(math.hypot(p[1] - x, p[2] - y) < 0.8 and abs(p[3] - z) < 1.5 for p in places):
@@ -59,7 +59,7 @@ def streets_of(t):
     1 stair, 2 lane) and, in bits 2 and 3, the moments the way is open in: both."""
     out = []
     for w in t["ways"]:
-        if w.get("underground") or w.get("closed"):
+        if w.get("closed"):
             continue
         idx = list(range(0, len(w["p"]), 3))
         if idx[-1] != len(w["p"]) - 1:

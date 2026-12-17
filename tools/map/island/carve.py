@@ -156,7 +156,7 @@ def run():
     done = np.zeros(H.shape, bool)
     for d in Wy.ways():
         w = profile(t, d, carved)
-        if not (d.get('nocarve') or d.get('underground')):
+        if not d.get('nocarve'):
             cut(t, w, protect, done)
         carved[d['id']] = w
     t['ways'] = list(carved.values())
@@ -183,7 +183,7 @@ def fill_beside(t, blds):
     near_house = ~house & (distance_transform_edt(~house) * T.RES <= L.HOUSE_CUT['margin'])
     free = t['land'] & ~t['lane'] & near_house
     for w in t['ways']:
-        if w.get('nocarve') or w.get('underground'):
+        if w.get('nocarve'):
             continue
         p, z = w['p'], w['z']
         half = w['w'] / 2; reach = half + L.BESIDE['way']

@@ -1,4 +1,4 @@
-"""The edges that make the net read: the treads and cheeks of the stairs, the walls that hold the lanes, the cemetery wall and graves, the benches of the overlooks, the north landing, the mouth of the caves, and what closes a way the island does not walk.
+"""The edges that make the net read: the treads and cheeks of the stairs, the walls that hold the lanes, the cemetery wall and graves, the benches of the overlooks, the north landing, and what closes a way the island does not walk.
 """
 import math
 import numpy as np
@@ -26,7 +26,7 @@ def cemetery(mesh, H, rng, t):
     """A low wall round the graves, in short pieces that follow the ground and stop at the cliff; sixteen headstones; the piece at the turn of the path that holds the
     grave candles, its top over the path (the path's height at its nearest point), its foot under the lower of the path and the ground."""
     wall = tuple(np.array(P['stone']) * 0.95)
-    wz = unary_union([LineString(w['p']).buffer(w['w'] / 2 + 0.9) for w in t['ways'] if not w.get('underground')])
+    wz = unary_union([LineString(w['p']).buffer(w['w'] / 2 + 0.9) for w in t['ways']])
     shapely.prepare(wz)
 
     def on_land(x, y):
@@ -61,13 +61,6 @@ def north_landing(mesh):
         for sx in (-1.6, 1.6):
             for sy in (-2, 2):
                 mesh.box((4.0 + sx, 52 + sy, -0.5), (0.25, 0.25, 2.2), 0, P['dark'])
-
-
-def caves(mesh):
-    """The mouth of the sea caves: a dark plate."""
-    x, y = -66.0, -8.0
-    with mesh.part('iron', False):
-        mesh.quad((x, y - 1.4, 0.4), (x, y + 1.4, 0.4), (x, y + 1.0, 3.0), (x, y - 1.0, 3.0), P['dark'], 0, 0.0)
 
 
 def shed_extras(mesh):
@@ -118,7 +111,7 @@ def plan_stairs_walls(t, blds):
     shrines = [f.xy for f in t.get('finds', ()) if f.prop == 'shrine']
     out = []
     for w in ways:                 # stairs: one solid each (blocks.stair_solid), narrowed where a house is near; the cheek walls beside it
-        if w['kind'] != 'stair' or w.get('underground'):
+        if w['kind'] != 'stair':
             continue
         p, z = w['p'], w['z']
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
@@ -159,7 +152,7 @@ def plan_stairs_walls(t, blds):
                                 (z[i] + 0.85, z[j] + 0.85)))   # the top at each end: a cheek follows the slope of its flight, as a wall beside a stair is built
             s_ += 1.2
     for w in ways:                 # walls beside the lanes; beside a path of the hills, a kerb or loose stones (path_edges)
-        if w['kind'] == 'stair' or w.get('flat') is not None or w.get('plaza') or w.get('underground') or w.get('nocarve'):
+        if w['kind'] == 'stair' or w.get('flat') is not None or w.get('plaza') or w.get('nocarve'):
             continue
         hill = w['id'] in land.PATH_EDGE['ways']
         if hill:
@@ -300,11 +293,7 @@ def cheek(mesh, c, size, ang, tops, col, capcol):
 BLOCK = {'upperarch_s': 'net', 'fallenhouse': 'house', 'm_ruin': 'house'}   # the closed ways (ways.py) that a block stands across
 
 
-TIDE = 'eastshore'                                                                                           # the way that the tide closes
-
-
 HEIGHT = 3.2
-TIDE_FROM, TIDE_TO = 6, 26          # the stretch of the shore (point indices) under the water
 
 
 LENGTH = 1.6
@@ -360,18 +349,3 @@ def fallen_house(mesh, w):
         q = a - u * 0.6
         mesh.box((q[0], q[1], float(z[0]) + 1.1), (0.08, 1.1, 2.1), ang, P['wood'])
 
-
-def tide(t):
-    """The water of the high tide: over the first stretch of the rocks of the east cove, and over the mouth of the sea caves (the foot of the cliff stair and the first stretch of the cave, under 1.4 m of water)."""
-    w = next(w for w in t['ways'] if w['id'] == TIDE)
-    p = w['p'][TIDE_FROM:TIDE_TO]
-    z = float(w['z'][TIDE_FROM]) + 0.9
-    x0, y0 = p.min(0) - 2.5; x1, y1 = p.max(0) + 2.5
-    quads = [[(x0, y0, z), (x1, y0, z), (x1, y1, z)], [(x0, y0, z), (x1, y1, z), (x0, y1, z)]]
-    from . import underground
-    lp, lz = underground.line(t)
-    zc = float(lz[0]) + 1.4                                                      # the high tide stands 1.4 m over the landing of the cliff stair: over the first stretch of the cave
-    q = lp[lz < zc - 0.3]
-    cx0, cy0 = q.min(0) - 1.5; cx1, cy1 = q.max(0) + 1.5
-    quads += [[(cx0, cy0, zc), (cx1, cy0, zc), (cx1, cy1, zc)], [(cx0, cy0, zc), (cx1, cy1, zc), (cx0, cy1, zc)]]
-    return np.array(quads, np.float32)

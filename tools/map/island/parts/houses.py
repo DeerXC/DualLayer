@@ -245,13 +245,9 @@ def plinth(mesh, H, b, zbot, door=None):
 def wall_foot(H, b, hole=None):
     """The height of the foot of the walls of a building: under the lowest ground within spec.WALL_FOOT reach of its outline, and under its floor. A wall is an edge that must meet the ground on all its
     sides: a house cut into a slope stands on the high side and, on the low side, on a wall that goes down to the ground (the retaining walls of every hill town), however far that is.
-    The only exceptions are the buildings that have something under them on purpose: the church (its crypt, `spec.CRYPT_Z`), which is limited to `spec.WALL_DEPTH_MAX`.
     A wall that stopped short of the ground (4.8 m short, at the worst) was 5 houses of 32 and is what the author saw as a house hanging over a drop."""
     gm = T.ground_min(H, b['poly'], reach=spec.WALL_FOOT['reach'], hole=hole)
-    foot = (b['pad'] if gm is None else min(gm, b['pad'])) - spec.WALL_FOOT['under']
-    if b['kind'] == 'church':
-        foot = max(foot, b['pad'] - spec.WALL_DEPTH_MAX)
-    return foot
+    return (b['pad'] if gm is None else min(gm, b['pad'])) - spec.WALL_FOOT['under']
 
 
 def house(mesh, b, t, rng):

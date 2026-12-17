@@ -58,7 +58,7 @@ def no_pinch(R):
 def region(t, blds):
     """The cells of the cliffs, a mask [j, i] of the cells of the grid. A cliff is a group of cells steeper than `limit` (where the body cannot stand), grown
     over the steep ground round it (steeper than `edge` on the ground smoothed by `blur` cells: where the ground's map draws rock), that falls `drop` m or more
-    and holds `cells` such cells. It keeps off the sea, the terraces (their walls are built), the cut of a cave, the ways (within `way` m) and the houses (within
+    and holds `cells` such cells. It keeps off the sea, the terraces (their walls are built), the cut of the cellar, the ways (within `way` m) and the houses (within
     `house` m: where the ground meets a house is a step of its own, DESIGN 7.13)."""
     c = L.CLIFF
     H = t['Hc']
