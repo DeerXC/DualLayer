@@ -10,7 +10,9 @@
 //                        (empty)      nothing: done in the same frame as the step before
 //                        time:S       S seconds
 //                        place:NAME   the player standing in the place NAME (a place of the map data)
-//                        key:NAME     the key NAME pressed: use (E), aim (the right button), shutter (the left button)
+//                        key:NAME     the key NAME pressed: use (E), aim (the right button), shutter (the left button);
+//                                     only after a step that shows its prompt (do prompt), and only by a press in a
+//                                     frame after the one in which the wait began, so the prompt is on the screen first
 //            do        what it does, with the columns after it:
 //                        card       a time card on black: the time `arg` ("20:30") large, `line` under it small; the
 //                                   picture stays black until a fade_in
@@ -34,7 +36,6 @@
 #include "scene/Talk.h"
 #include "scene/Tsv.h"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdlib>
 #include <string>
@@ -373,6 +374,25 @@ class Beats
         return false;
     }
 
+    /// Whether the last of `steps` that shows the prompt of `key` or waits for it shows it: a prompt on the screen that
+    /// no wait has answered yet. A step waits before it acts, so its act is looked at first.
+    static bool Prompted(const std::vector<Step>& steps, const std::string& key)
+    {
+        for (std::size_t i = steps.size(); i > 0; --i)
+        {
+            const Step& step = steps[i - 1];
+            if (step.act == Act::Prompt && step.arg == key)
+            {
+                return true;
+            }
+            if (step.wait == Wait::Key && step.waitName == key)
+            {
+                return false;
+            }
+        }
+        return false;
+    }
+
     static bool AddRow(std::vector<Sequence>& sequences, const std::vector<std::string>& cells, int number,
                        const talk::Talks& people, std::string& error)
     {
@@ -414,6 +434,10 @@ class Beats
             return tsv::Fail(error, number,
                              "do is card, fade_out, fade_in, shot, props, sound, line, prompt, lock or free");
         }
+        if (step.wait == Wait::Key && !Prompted(sequences.back().steps, step.waitName))
+        {
+            return tsv::Fail(error, number, "a wait for the key " + step.waitName + " comes after its prompt");
+        }
         step.arg = cells[kArg];
         step.who = cells[kWho];
         step.line = cells[kLine];
@@ -449,8 +473,9 @@ class BeatRun
 
     /// One frame of `seconds`, the player in `places`, `keys` pressed in it: every step whose wait holds now is added
     /// to `out`, in order. A step that waits for nothing follows the one before in the same frame; a step that waits
-    /// for time counts from the moment the one before was done, so a row of waits adds up to its sum. A key press
-    /// answers one wait: two waits for the same key in a row take two presses.
+    /// for time counts from the moment the one before was done, so a row of waits adds up to its sum. A key answers
+    /// only the wait the run already stood at when the frame began: a press never answers a wait that began in its own
+    /// frame, whose prompt is not on the screen yet, so one press answers one wait.
     void Advance(float seconds, const std::vector<std::string>& places, const std::vector<std::string>& keys,
                  std::vector<const Step*>& out)
     {
@@ -459,7 +484,7 @@ class BeatRun
             return;
         }
         m_clock += seconds;
-        std::vector<std::string> unused = keys; // the presses of this frame no wait has taken yet
+        const std::size_t first = m_next; // the step waited for when the frame began
         while (Playing())
         {
             const Step& step = m_sequence->steps[m_next];
@@ -481,12 +506,10 @@ class BeatRun
             }
             else if (step.wait == Wait::Key)
             {
-                const auto press = std::find(unused.begin(), unused.end(), step.waitName);
-                if (press == unused.end())
+                if (m_next != first || !Has(keys, step.waitName))
                 {
                     return;
                 }
-                unused.erase(press);
                 m_clock = 0.0f;
             }
             out.push_back(&step);
