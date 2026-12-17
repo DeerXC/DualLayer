@@ -893,17 +893,18 @@ void Left(const Solver& s, const std::vector<Find>& finds, Tally& tally)
     tally.log += "  left: the 10 photo spots and the studio's door are not in the data" + waiting + "\n";
 }
 
-/// The start of every thread (docs/DESIGN.md 7.10): the lighthouse gallery, where the find `gallery view` stands; (0, 0, 0) when the table has none.
-Vec3 Gallery(const std::vector<Find>& finds)
+/// The start of every thread (docs/DESIGN.md 7.10): the lighthouse gallery, where the find `gallery view` stands, into `at`. False when the table has none.
+bool Gallery(const std::vector<Find>& finds, Vec3& at)
 {
     for (const Find& f : finds)
     {
         if (f.id == "gallery view")
         {
-            return f.at;
+            at = f.at;
+            return true;
         }
     }
-    return {};
+    return false;
 }
 
 /// True when noon is the evening's copy: every polygon, way, grip and box of a thing is in noon exactly when it is in the evening. The flood of the evening
@@ -972,9 +973,11 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     const int block = id("lintel block");
     const std::vector<Find> finds = ReadFinds();
     TALLY(finds.size() >= 40);
-    const Vec3 gallery = Gallery(finds);
+    Vec3 gallery{};
+    const bool hasGallery = Gallery(finds, gallery);
+    TALLY(hasGallery && "data/slice.csv has no find 'gallery view', the start of the night");
     TALLY(gallery.y > 50.0f);
-    if (apples < 0 || block < 0)
+    if (apples < 0 || block < 0 || !hasGallery)
     {
         return;
     }
@@ -1046,7 +1049,13 @@ int main(int argc, char** argv)
     // the floods of the tools: the evening from the start on the quay, the night from the gallery (as the stages)
     const auto flood = [](Solver& s, int layer)
     {
-        s.Flood(layer == kEvening ? Town().spawn : Gallery(ReadFinds()), layer);
+        Vec3 from = Town().spawn;
+        if (layer != kEvening && !Gallery(ReadFinds(), from))
+        {
+            std::printf("FAIL: data/slice.csv has no find 'gallery view', the start of the night\n");
+            std::exit(1); // a flood from anywhere else would answer for a night that was not walked
+        }
+        s.Flood(from, layer);
     };
     if (argc >= 4 && std::string(argv[1]) == "along")
     {
