@@ -340,11 +340,13 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             RemoveSprings(playerSkin, "Skirt");
             DL_LOG_INFO("Gpu",
                         "traveller's skirt as cloth: %zu particles, %zu stretch and %zu bend links in %zu and %zu "
-                        "colours, %zu folds in %zu colours, %zu capsules",
+                        "colours, %zu folds in %zu colours, %zu capsules, the body under %zu particles",
                         playerClothMesh.skinVertex.size(), playerClothMesh.stretch.size(), playerClothMesh.bend.size(),
                         playerClothMesh.stretchColours.size() - 1, playerClothMesh.bendColours.size() - 1,
                         playerClothMesh.folds.size(), playerClothMesh.foldColours.size() - 1,
-                        playerClothMesh.capsules.size());
+                        playerClothMesh.capsules.size(),
+                        static_cast<std::size_t>(std::count_if(playerClothMesh.under.begin(), playerClothMesh.under.end(),
+                                                               [](std::uint32_t u) { return u != kNoUnder; })));
         }
         else
         {

@@ -121,7 +121,7 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
         }
     }
     starts.push_back(static_cast<std::uint32_t>(corners.size() / 4));
-    const std::vector<float> body((2 * n + count) * 4, 0.0f);
+    const std::vector<float> body((4 * n + count) * 4, 0.0f);
     const std::vector<float> zero(2 * n * 4, 0.0f);
     ID3D11Device* device = m_device.Get();
     auto& in = model.clothInputs;
@@ -130,7 +130,7 @@ bool Models::SetSkinnedClothMesh(int index, const ClothMesh& mesh)
         MakeInput(device, links.data(), static_cast<UINT>(links.size() * 4), 16, static_cast<UINT>(links.size() / 4),
                   false, in[0], views[0]) &&
         MakeInput(device, particles.data(), static_cast<UINT>(particles.size() * 4), 8, n, false, in[1], views[1]) &&
-        MakeInput(device, body.data(), static_cast<UINT>(body.size() * 4), 16, 2 * n + count, true, in[2], views[2]) &&
+        MakeInput(device, body.data(), static_cast<UINT>(body.size() * 4), 16, 4 * n + count, true, in[2], views[2]) &&
         MakeInput(device, mesh.particleOf.data(), count * 4, 4, count, false, in[3], views[3]) &&
         MakeInput(device, starts.data(), static_cast<UINT>(starts.size() * 4), 4, static_cast<UINT>(starts.size()),
                   false, in[4], views[4]) &&
@@ -277,8 +277,9 @@ void Models::StepSkinnedCloth(int index, const ClothMesh& mesh, const Cloth& clo
         }
     }
     std::memcpy(model.clothConstants.data(), &c, sizeof(c));
-    // t2: the last frame's targets, this frame's, the skinned normals, a float4 each
-    model.clothBody.assign((2 * n + model.clothCount) * 4, 0.0f);
+    // t2: the last frame's targets, this frame's, the skinned normals, a float4 each; then per particle the body
+    // vertex under it (w: the gap at rest) and its normal (w: 1 when there is one)
+    model.clothBody.assign((4 * n + model.clothCount) * 4, 0.0f);
     const auto put = [&model](std::size_t at, const std::vector<float>& from, std::size_t count)
     {
         for (std::size_t i = 0; i < count; ++i)
@@ -289,6 +290,19 @@ void Models::StepSkinnedCloth(int index, const ClothMesh& mesh, const Cloth& clo
     put(0, cloth.LastTargets(), n);
     put(n, cloth.Targets(), n);
     put(2 * n, cloth.SkinnedNormals(), model.clothCount);
+    const std::size_t under = 2 * n + model.clothCount;
+    for (std::uint32_t i = 0; i < n && i < mesh.under.size() && cloth.Under().size() == 6u * n; ++i)
+    {
+        if (mesh.under[i] != kNoUnder)
+        {
+            float* q = &model.clothBody[4 * (under + i)];
+            float* up = &model.clothBody[4 * (under + n + i)];
+            std::copy_n(&cloth.Under()[6 * i], 3, q);
+            std::copy_n(&cloth.Under()[6 * i + 3], 3, up);
+            q[3] = mesh.underGap[i];
+            up[3] = 1.0f;
+        }
+    }
     model.clothCheck = check != nullptr ? check->drawn : std::vector<float>{};
     model.clothStart.clear();
     if (check != nullptr && check->start.size() == 6u * n)

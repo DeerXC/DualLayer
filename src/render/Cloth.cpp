@@ -88,6 +88,10 @@ V3 DirectionBy(const Affine& a, V3 d)
 
 constexpr float kCreaseDegrees = 45.0f; ///< a fold sharper than this off flat keeps its side (ClothFold)
 constexpr float kShutDegrees = 5.0f;    ///< a fold shut closer than this has no side to keep
+constexpr float kUnderDepth = 0.05f;   ///< metres: how deep under a particle a body vertex is looked for
+constexpr float kUnderAbove = 0.01f;   ///< metres: or how far over it, where the body already pokes out at rest
+constexpr float kUnderAside = 0.015f;  ///< metres: how far from the particle's inward line
+constexpr float kUnderFacing = 0.3f;   ///< the least cosine between the body's normal and the particle's
 constexpr float kPinnedWeight = 0.02f;        ///< a particle with less skirt weight is the waist band: pinned
 constexpr float kFrameSeconds = 1.0f / 60.0f; ///< the substeps count in this time ([cloth] substeps)
 
@@ -151,6 +155,28 @@ V3 Unit(V3 a)
 {
     const float l = Length(a);
     return l > 1.0e-12f ? a * (1.0f / l) : V3{0.0f, 0.0f, 0.0f};
+}
+
+/// A vertex's normal as the bones turn it: the blend of its four turns, as the vertex shader makes it.
+V3 SkinNormal(const SkinnedVertex& vertex, const std::vector<Affine>& skin)
+{
+    float blend[3][3] = {};
+    for (int k = 0; k < 4; ++k)
+    {
+        const float w = static_cast<float>(vertex.weights[k]) / 255.0f;
+        const Affine& s = skin[vertex.joints[k]];
+        for (int r = 0; r < 3; ++r)
+        {
+            for (int c = 0; c < 3; ++c)
+            {
+                blend[r][c] += s.m[r][c] * w;
+            }
+        }
+    }
+    const float* n = vertex.normal;
+    return Unit(V3{n[0] * blend[0][0] + n[1] * blend[1][0] + n[2] * blend[2][0],
+                   n[0] * blend[0][1] + n[1] * blend[1][1] + n[2] * blend[2][1],
+                   n[0] * blend[0][2] + n[1] * blend[1][2] + n[2] * blend[2][2]});
 }
 
 } // namespace
@@ -483,6 +509,58 @@ bool BuildSkirt(const SkinModel& model, const char* springName, ClothMesh& out, 
         error = "no particle of the skirt is free to move";
         return false;
     }
+    // the backstop: under each free particle, along its inward normal, the outermost vertex of any other part that
+    // faces the same way (the body; its back faces and the far side are left out)
+    float lowest = std::numeric_limits<float>::max();
+    float highest = -std::numeric_limits<float>::max();
+    for (std::uint32_t i = 0; i < n; ++i)
+    {
+        lowest = std::min(lowest, mesh.rest[3 * i + 1]);
+        highest = std::max(highest, mesh.rest[3 * i + 1]);
+    }
+    std::vector<std::uint32_t> body;
+    for (std::size_t p = 0; p < model.parts.size(); ++p)
+    {
+        const SkinPart& other = model.parts[p];
+        for (std::uint32_t i = other.firstIndex; i < other.firstIndex + other.indexCount && p != std::size_t(best); ++i)
+        {
+            const float y = model.vertices[model.indices[i]].position[1];
+            if (y > lowest - kUnderDepth && y < highest + kUnderDepth)
+            {
+                body.push_back(model.indices[i]);
+            }
+        }
+    }
+    std::sort(body.begin(), body.end());
+    body.erase(std::unique(body.begin(), body.end()), body.end());
+    mesh.under.assign(n, kNoUnder);
+    mesh.underGap.assign(n, 0.0f);
+    for (std::uint32_t i = 0; i < n; ++i)
+    {
+        if (!free(i))
+        {
+            continue;
+        }
+        const V3 p = Get(mesh.rest, i);
+        const float* nn = model.vertices[mesh.skinVertex[i]].normal;
+        const V3 normal = Unit(V3{nn[0], nn[1], nn[2]});
+        float outermost = std::numeric_limits<float>::max();
+        for (std::uint32_t b : body)
+        {
+            const SkinnedVertex& v = model.vertices[b];
+            const V3 off = V3{v.position[0], v.position[1], v.position[2]} - p;
+            const float depth = -Dot(off, normal);
+            const V3 aside = off + normal * depth;
+            const V3 facing = Unit(V3{v.normal[0], v.normal[1], v.normal[2]});
+            if (depth < kUnderDepth && depth > -kUnderAbove && Length(aside) < kUnderAside &&
+                Dot(facing, normal) > kUnderFacing && depth < outermost)
+            {
+                outermost = depth;
+                mesh.under[i] = b;
+                mesh.underGap[i] = Dot(facing, p - V3{v.position[0], v.position[1], v.position[2]});
+            }
+        }
+    }
     for (const CapsuleOf& c : kCapsules)
     {
         const int from = FindJoint(model, c.from);
@@ -546,6 +624,19 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
         return;
     }
     SkinNormals(mesh, model, skin, m_skinned);
+    m_under.assign(6 * n, 0.0f);
+    for (std::size_t i = 0; i < n && i < mesh.under.size(); ++i)
+    {
+        if (mesh.under[i] != kNoUnder)
+        {
+            const SkinnedVertex& vertex = model.vertices[mesh.under[i]];
+            SkinPoint(vertex, skin, &m_under[6 * i]);
+            const V3 normal = SkinNormal(vertex, skin);
+            m_under[6 * i + 3] = normal.x;
+            m_under[6 * i + 4] = normal.y;
+            m_under[6 * i + 5] = normal.z;
+        }
+    }
     const V3 place{world.m[3][0], world.m[3][1], world.m[3][2]};
     const V3 lastPlace{m_lastWorld.m[3][0], m_lastWorld.m[3][1], m_lastWorld.m[3][2]};
     const bool fresh = m_x.size() != 3 * n || m_lastTarget.size() != m_target.size() ||
@@ -671,6 +762,18 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
         {
             x = target + off * (reach / far);
         }
+        // the backstop: over the plane of the body vertex under the particle
+        if (i < mesh.under.size() && mesh.under[i] != kNoUnder)
+        {
+            const V3 q = Get(m_under, 2 * i);
+            const V3 up = Get(m_under, 2 * i + 1);
+            const float keepOver = std::min(settings.thickness, mesh.underGap[i]);
+            const float over = Dot(up, x - q);
+            if (over < keepOver)
+            {
+                x = x + up * (keepOver - over);
+            }
+        }
         // the capsules, last: out to the radius plus the thickness, along the line from the nearest point of the axis
         for (std::size_t c = 0; c < mesh.capsules.size(); ++c)
         {
@@ -746,26 +849,7 @@ void SkinNormals(const ClothMesh& mesh, const SkinModel& model, const std::vecto
     out.assign(3 * mesh.vertexCount, 0.0f);
     for (std::size_t i = 0; i < mesh.vertexCount; ++i)
     {
-        const SkinnedVertex& vertex = model.vertices[mesh.firstVertex + i];
-        // the blend of the four turns, as the vertex shader makes it
-        float blend[3][3] = {};
-        for (int k = 0; k < 4; ++k)
-        {
-            const float w = static_cast<float>(vertex.weights[k]) / 255.0f;
-            const Affine& s = skin[vertex.joints[k]];
-            for (int r = 0; r < 3; ++r)
-            {
-                for (int c = 0; c < 3; ++c)
-                {
-                    blend[r][c] += s.m[r][c] * w;
-                }
-            }
-        }
-        const float* n = vertex.normal;
-        const V3 turned{n[0] * blend[0][0] + n[1] * blend[1][0] + n[2] * blend[2][0],
-                        n[0] * blend[0][1] + n[1] * blend[1][1] + n[2] * blend[2][1],
-                        n[0] * blend[0][2] + n[1] * blend[1][2] + n[2] * blend[2][2]};
-        Put(out, i, Unit(turned));
+        Put(out, i, SkinNormal(model.vertices[mesh.firstVertex + i], skin));
     }
 }
 

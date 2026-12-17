@@ -199,6 +199,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The traveller's sprint a light fast run in the style of the jog: Mixamo's Fast Run stood 8 degrees up toward the run (2026-12-17, ARCHITECTURE Clips, `tools/skin/clips.py`).
 - The traveller's back leans into turns, forward when speeding up and back when braking, by atan(a / g) and a damped spring (2026-12-17, ARCHITECTURE Lean, `render/Lean.h`).
 - The skirt's creases kept on their side by a fold constraint on the signed volume of their four corners: no pleat turns inside out (2026-12-17, ARCHITECTURE The skirt as cloth, `render/Cloth.h` `ClothFold`).
+- The skirt's cloth kept over the body under it by a backstop on the skinned body vertex beneath each particle: the hip no longer shows through the back of the skirt at the idle (2026-12-17, ARCHITECTURE The skirt as cloth, `render/Cloth.h`).
 - The rain of the storm night without rings: the ground pass of rings and rills, the rings on the sea and the lamp images in wet stone are gone; the drops and the wet ground stay (2026-12-17, DESIGN 6.11, `render/RainSettings.h`).
 - The stars of the clear night sparse and of mixed size, a few magenta and cyan (2026-12-17, DESIGN 6.11, `shaders/sky.hlsli` `SkyStars`).
 - Rings round the low sun and clouds with a rim of its colour at sunset (2026-12-17, DESIGN 6.3, `shaders/sky.hlsli` `SkySunRings`).

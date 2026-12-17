@@ -20,6 +20,8 @@
 //      frame's end; with solveHere false the particles are left as they were (the GPU's), the targets still made
 //   9. folds: a pleated skirt has a fold at each crease (none on the plain one), colours apart, positive at rest; a
 //      fold pressed through comes back to its plane, its pinned corners still, the centre of equal masses kept
+//  10. the backstop: a body under the skirt is found for free particles only; a thigh moved out past its capsule
+//      leaves the cloth over the body, which without the backstop comes through
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -79,8 +81,9 @@ dl::SkinnedVertex Vertex(float x, float y, float z, float nx, float nz, int join
 
 /// The figure: joints placed in the world at rest (each localBind a step from its parent); one body triangle (part 0)
 /// and the skirt (part 1): ring r at height 1 - 0.05 r, radius 0.15 + 0.02 r, column C drawn again at column 0's place;
-/// `pleat` scales the odd columns' radius (0.7: pleats, each column edge a crease of 105 to 120 degrees).
-dl::SkinModel Figure(float pleat = 1.0f)
+/// `pleat` scales the odd columns' radius (0.7: pleats, each column edge a crease of 105 to 120 degrees); `body` adds a
+/// cylinder of radius 0.14 under the skirt (part 2, y 1.0 to 0.75), carried by the thigh.
+dl::SkinModel Figure(float pleat = 1.0f, bool body = false)
 {
     dl::SkinModel model;
     const char* names[kJoints] = {"root",         "hips",     "leftUpperLeg",     "leftLowerLeg",
@@ -130,6 +133,33 @@ dl::SkinModel Figure(float pleat = 1.0f)
         }
     }
     model.parts.push_back({1, start, static_cast<std::uint32_t>(model.indices.size()) - start});
+    if (body)
+    {
+        constexpr int kBodyRings = 11;
+        constexpr int kBodyColumns = 32;
+        const std::uint32_t under = static_cast<std::uint32_t>(model.vertices.size());
+        for (int r = 0; r < kBodyRings; ++r)
+        {
+            for (int c = 0; c < kBodyColumns; ++c)
+            {
+                const float a = 2.0f * kPi * static_cast<float>(c) / kBodyColumns;
+                model.vertices.push_back(Vertex(0.14f * std::cos(a), 1.0f - 0.025f * static_cast<float>(r),
+                                                0.14f * std::sin(a), std::cos(a), std::sin(a), kUpperLeg));
+            }
+        }
+        const std::uint32_t bodyStart = static_cast<std::uint32_t>(model.indices.size());
+        for (int r = 0; r + 1 < kBodyRings; ++r)
+        {
+            for (int c = 0; c < kBodyColumns; ++c)
+            {
+                const std::uint32_t a = under + static_cast<std::uint32_t>(r * kBodyColumns + c);
+                const std::uint32_t b = under + static_cast<std::uint32_t>(r * kBodyColumns + (c + 1) % kBodyColumns);
+                model.indices.insert(model.indices.end(),
+                                     {a, b, b + kBodyColumns, a, b + kBodyColumns, a + kBodyColumns});
+            }
+        }
+        model.parts.push_back({0, bodyStart, static_cast<std::uint32_t>(model.indices.size()) - bodyStart});
+    }
     dl::SkinSpring skirt;
     skirt.name = "Skirt";
     dl::SkinSpringJoint sj;
@@ -582,6 +612,61 @@ void TestFolds()
     CHECK(moved == x);
 }
 
+void TestBackstop()
+{
+    // the plain figure has nothing under its skirt
+    const dl::ClothMesh bare = Mesh(Figure());
+    CHECK(std::count(bare.under.begin(), bare.under.end(), dl::kNoUnder) == static_cast<long long>(bare.under.size()));
+    // with the body: the free particles of the rings over it find it, pinned ones never
+    const dl::SkinModel model = Figure(1.0f, true);
+    const dl::ClothMesh mesh = Mesh(model);
+    int found = 0;
+    bool pinnedNone = true;
+    for (std::size_t i = 0; i < mesh.under.size(); ++i)
+    {
+        found += mesh.under[i] != dl::kNoUnder ? 1 : 0;
+        pinnedNone = pinnedNone && (mesh.inverseMass[i] > 0.0f || mesh.under[i] == dl::kNoUnder);
+    }
+    CHECK(found >= kColumns);
+    CHECK(pinnedNone);
+    // the thigh moves 6 cm out, past what its capsule covers: the body pokes through the skinned skirt, the cloth
+    // stays over it by the thickness (or its gap at rest); without the backstop it does not
+    const auto deepest = [&model](const dl::ClothMesh& cloth, const dl::ClothMesh& with)
+    {
+        const dl::ClothSettings settings;
+        dl::Cloth sim;
+        std::vector<dl::Affine> turns(kJoints);
+        turns[kUpperLeg] = At(0.06f, 0.0f, 0.0f);
+        const std::vector<dl::Affine> skin = dl::SkinMatrices(model, turns);
+        for (int f = 0; f < 60; ++f)
+        {
+            sim.Update(cloth, model, skin, dl::Affine{}, kDt, settings);
+        }
+        float worst = std::numeric_limits<float>::max();
+        for (std::size_t i = 0; i < with.under.size(); ++i)
+        {
+            if (with.under[i] == dl::kNoUnder)
+            {
+                continue;
+            }
+            float q[3];
+            dl::SkinPoint(model.vertices[with.under[i]], skin, q);
+            const float* n = model.vertices[with.under[i]].normal; // the turn moves, it does not turn
+            const float* x = &sim.Particles()[3 * i];
+            const float over = n[0] * (x[0] - q[0]) + n[1] * (x[1] - q[1]) + n[2] * (x[2] - q[2]);
+            worst = std::min(worst, over - std::min(settings.thickness, with.underGap[i]));
+        }
+        return worst;
+    };
+    dl::ClothMesh loose = mesh;
+    loose.under.assign(loose.under.size(), dl::kNoUnder);
+    const float held = deepest(mesh, mesh);
+    const float through = deepest(loose, mesh);
+    std::printf("  the body 6 cm out: the cloth %.4f m over its keep with the backstop, %.4f without\n", held, through);
+    CHECK(held > -1.0e-4f);
+    CHECK(through < -0.01f);
+}
+
 int main()
 {
     TestBuild();
@@ -593,6 +678,7 @@ int main()
     TestReset();
     TestSchedule();
     TestFolds();
+    TestBackstop();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
