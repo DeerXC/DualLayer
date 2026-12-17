@@ -1321,10 +1321,15 @@ void TestLightingSets()
         CHECK(OkChroma(sky) > 0.015f && OkChroma(sky) < 0.035f && OkLab(sky).x > 0.28f && OkLab(sky).x < 0.40f);
         CHECK(OkHue(sky) > 220.0f && OkHue(sky) < 280.0f); // still a blue
     }
-    // the clear night: a bright ultramarine (hue 250 to 265, chroma 0.06 to 0.09) brighter than the land
+    // the clear night: a bright ultramarine (hue 250 to 265, chroma 0.06 to 0.12) brighter than the land, the zenith and the
+    // band over the horizon alike; the zenith at the saturated end of the range (over 0.10)
     const float3 clearTop = skySeen(dl::kLightClear, true);
-    CHECK(OkHue(clearTop) > 250.0f && OkHue(clearTop) < 265.0f && OkChroma(clearTop) > 0.06f &&
-          OkChroma(clearTop) < 0.09f);
+    for (const bool zenith : {true, false})
+    {
+        const float3 sky = skySeen(dl::kLightClear, zenith);
+        CHECK(OkHue(sky) > 250.0f && OkHue(sky) < 265.0f && OkChroma(sky) > 0.06f && OkChroma(sky) < 0.12f);
+    }
+    CHECK(OkChroma(clearTop) > 0.10f);
     CHECK(OkLab(clearTop).x > 0.36f && OkLab(skySeen(dl::kLightClear, false)).x > OkLab(clearTop).x);
 
     // a colour as "#RRGGBB" or as three numbers (sRGB, made linear); a direction as three numbers; nonsense pulled in
