@@ -434,10 +434,18 @@ class Solver
         return mesh.HighestBelow(x, z, y1, y0, y) && !Steep(mesh, x, z, y); // a slope the body slides off (Player.h: about 53 degrees)
     }
 
-    /// The highest floor between y0 and y1 that the body would stand on in `layer`: the town's own or the top of a box of a thing.
+    /// The highest floor between y0 and y1 that the body would stand on in `layer`: the town's own, the props of the layer's state (as
+    /// Moments::FloorAt scans them) or the top of a box of a thing.
     bool Floor(float x, float z, float y1, float y0, int layer, float& y) const
     {
         bool found = StaticFloor(x, z, y1, y0, y);
+        const town::TriMesh& props = m_props[static_cast<std::size_t>(layer)];
+        float h = 0.0f;
+        if (props.HighestBelow(x, z, y1, y0, h) && !Steep(props, x, z, h) && (!found || h > y))
+        {
+            y = h;
+            found = true;
+        }
         // the things are floors too (their boxes are in the moments' extra solids): a ray down through PushOut is
         // costly, so the boxes are looked at directly
         for (const Plate& p : m_plates[layer])
