@@ -17,10 +17,11 @@
 //      person met; the first meeting with each says it
 //   5. a load of both files: a reload with one broken file keeps the tables before whole (the files are made under
 //      build/tests/talk_load, which git ignores, and removed at the end)
-//   6. the real files: they load; the first meeting with each person but Nagi says the secret; every flag a talk
-//      waits on is set by a talk or a thread; in the evening after a talk at noon a photo shown is answered before the
-//      remembered words; every character of the lines and the names shown has a glyph of the 12-dot face
-//      (render/Glyphs12.h: python tools/font/bake.py)
+//   6. the real files: they load; the first meeting with each person but Nagi and Sora says the secret at noon and
+//      in the evening, never at night, and a person met first at night is met (first: no talk in any moment); every
+//      flag a talk waits on is set by a talk or a thread; in the evening after a talk at noon a photo shown is
+//      answered before the remembered words; every character of the lines and the names shown has a glyph of the
+//      12-dot face (render/Glyphs12.h: python tools/font/bake.py)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -274,12 +275,18 @@ void TestData()
         std::printf("  a talk waits on the flag %s, which nothing sets\n", flag.c_str());
         CHECK(false);
     }
-    // the secret at the first meeting with each person but Nagi
+    // the secret at the first meeting with each person but Nagi and Sora, at noon and in the evening; never at night
     for (const dl::talk::Person& p : t.People())
     {
-        const bool secret = IdOf(t.Pick(p.name, Day(), Moment::Noon, "")) == "secret";
-        CHECK(secret == (p.name != dl::talk::kPlayer));
+        const bool keeps = p.name != dl::talk::kPlayer && p.name != "sora";
+        CHECK((IdOf(t.Pick(p.name, Day(), Moment::Noon, "")) == "secret.noon") == keeps);
+        CHECK((IdOf(t.Pick(p.name, Day(), Moment::Evening, "")) == "secret.evening") == keeps);
+        CHECK(IdOf(t.Pick(p.name, Day(), Moment::Night, "")).rfind("secret", 0) != 0);
     }
+    // a person first met at night has met Nagi: the first noon after is no first meeting, and says no secret
+    Day night;
+    night.Talk("teru", Moment::Night);
+    CHECK(IdOf(t.Pick("teru", night, Moment::Noon, "")).rfind("secret", 0) != 0);
     // in the evening after a talk at noon, a photo shown is answered before the remembered words are said
     Day day;
     day.Talk("suzu", Moment::Noon);

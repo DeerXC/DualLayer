@@ -4,8 +4,9 @@
 // People:  a row is a name (the one the talks use, small letters) and, after one tab, the name shown above a line.
 // Talks:   a row is one line said, eight columns split by tabs:
 //            entry   an id of the entry the line belongs to; the rows of an entry stand together, in the order said
-//            person  whom the talk is with (a name of the people), or * for every person but Nagi: the entry stands
-//                    once for each of them, in its place of the file (the secret of each first meeting, DESIGN 3.11)
+//            person  whom the talk is with (a name of the people), or * for every person but Nagi and Sora: the
+//                    entry stands once for each of them, in its place of the file (the secret of each first meeting,
+//                    kept from Sora, DESIGN 3.11)
 //            moment  night, noon, evening, or * for any
 //            when    its conditions, all of which must hold, split by spaces (empty: always):
 //                      first        the first meeting with the person (no talk with them in any moment yet)
@@ -94,7 +95,10 @@ struct Entry
 /// The player: she talks with the people, so an entry for every person (person *) is not said with her.
 inline constexpr char kPlayer[] = "nagi";
 
-/// The word of the columns person and speaker for every person but the player.
+/// Sora: the secret is kept from her (DESIGN 3.11), so an entry for every person is not said with her either.
+inline constexpr char kKeptFrom[] = "sora";
+
+/// The word of the columns person and speaker for every person but the player and Sora.
 inline constexpr char kEveryone[] = "*";
 
 struct Person
@@ -349,8 +353,8 @@ class Talks
         return false;
     }
 
-    /// `entries` with each entry for every person (person *) written out once for each person but the player, in its
-    /// place, its speaker * made that person. The copies keep the entry's id and row.
+    /// `entries` with each entry for every person (person *) written out once for each person but the player and
+    /// Sora, in its place, its speaker * made that person. The copies keep the entry's id and row.
     std::vector<Entry> ForEveryone(const std::vector<Entry>& entries) const
     {
         std::vector<Entry> out;
@@ -363,7 +367,7 @@ class Talks
             }
             for (const Person& p : m_people)
             {
-                if (p.name == kPlayer)
+                if (p.name == kPlayer || p.name == kKeptFrom)
                 {
                     continue;
                 }
