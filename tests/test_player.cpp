@@ -9,8 +9,8 @@
 //      without keys
 //   3. jumping: a jump rises exactly the jump height, the landing is reported once, a jump pressed shortly before
 //      the landing happens at the landing (jump buffer), a jump shortly after leaving an edge still works (coyote time)
-//   4. layers: the red cube stops the body in A and not in B; standing on top of an object and switching to the layer
-//      in which it does not exist makes the body fall; the cylinder can be jumped onto
+//   4. states: the red cube stops the body in the evening and not in the storm night; standing on top of an object and
+//      switching to the state in which it does not exist makes the body fall; the cylinder can be jumped onto
 //   5. falling off the floor puts the body back at the spawn point
 //   6. FEEL: full speed in about 0.12 s and a stop in about 0.07 s; the jump has ONE height (a tap and a held key
 //      are the same), a round arc (the fall is a little faster than the rise, 1.5 m, up in 0.33 s, down in 0.30 s);
@@ -24,7 +24,7 @@
 //   7. RAMPS AND STEPS: up and down ramps of 15 .. 32 degrees at full speed without a stop; walking DOWN a 27 degree
 //      ramp the body stays on the ground in every frame (no small hops: the camera does not shake); a step down of 0.3
 //      m keeps the body on the ground, one of 0.8 m does not; walking off an edge still falls
-//   8. a long random run in both layers: never a bad number, never inside a solid
+//   8. a long random run in the evening and the storm night: never a bad number, never inside a solid
 //   9. bad input (NaN, zero or negative time, a huge frame, nonsense settings) changes nothing that matters
 //  10. JUMP REACH: the furthest gap that a sprinting body crosses (the jump pressed about the edge, on the level, 1 m
 //      up and 1.65 m up) is never more than the rule of tests/reach.h, which the maximal body of tests/test_route.cpp
@@ -37,6 +37,7 @@
 #include "check.h"
 #include "reach.h"
 #include "scene/Player.h"
+#include "scene/SceneData.h"
 #include "scene/TriMesh.h"
 
 #include <cmath>
@@ -54,9 +55,9 @@ namespace town = dl::town;
 
 constexpr float kFloor = -1.0f; // the top of the floor of the default room
 constexpr float kRowZ = 3.0f;   // the middle of the objects of the room
-constexpr unsigned kA = 1u;     // the masks of a solid: in the past, in the present, in both
-constexpr unsigned kB = 2u;
-constexpr unsigned kBoth = 3u;
+constexpr unsigned kEvening = dl::scene::kEvening; // the masks of a solid: in the evening, in the storm night, in both
+constexpr unsigned kNight = dl::scene::kStorm;
+constexpr unsigned kBoth = kEvening | kNight;
 constexpr float kDt = 1.0f / 60.0f;  // UNITS: seconds, one frame
 const Vec3 kAhead{0.0f, 0.0f, 1.0f}; // looking along +Z, as the camera does at the start
 
@@ -73,27 +74,28 @@ float RunUpLoss()
     return s.walkSpeed * s.walkSpeed / (2.0f * s.groundAccel);
 }
 
-/// The solid of a test room: boxes and ramps as triangles. A box is given by its centre and size. What stands in both
-/// moments is the island of the room; what stands in one moment only is an extra solid of that moment, as the things
-/// of the town are (scene/Moments.h SetExtra).
+/// The solid of a test room: boxes and ramps as triangles. A box is given by its centre and size. What stands in the
+/// evening and the storm night is the island of the room; what stands in one of them only is an extra solid of its
+/// layer (0 the evening, 1 the storm night: scene::StateOfLayer), as the things of the town are (scene/Moments.h
+/// SetExtra).
 struct Room
 {
     town::TriMesh both;
-    town::TriMesh a;
-    town::TriMesh b;
+    town::TriMesh evening;
+    town::TriMesh night;
     town::Moments moments;
 
     Room() : moments(&both)
     {
-        moments.SetExtra(0, {&a});
-        moments.SetExtra(1, {&b});
+        moments.SetExtra(0, {&evening});
+        moments.SetExtra(1, {&night});
     }
     Room(const Room&) = delete;
     Room& operator=(const Room&) = delete;
 
     void Quad(const Vec3& p0, const Vec3& p1, const Vec3& p2, const Vec3& p3, unsigned mask)
     {
-        town::TriMesh& mesh = mask == kBoth ? both : (mask == kA ? a : b);
+        town::TriMesh& mesh = mask == kBoth ? both : (mask == kEvening ? evening : night);
         mesh.Add(p0, p1, p2);
         mesh.Add(p0, p2, p3);
     }
@@ -130,18 +132,18 @@ struct Room
     void Build()
     {
         both.Build();
-        a.Build();
-        b.Build();
+        evening.Build();
+        night.Build();
     }
 };
 
 /// A player in a room (BORROWED: the room outlives the world). Without a room: the default one, a floor of 24 x 24 m
-/// (x -12 .. 12, z -9 .. 15) with its top at kFloor, in both moments.
+/// (x -12 .. 12, z -9 .. 15) with its top at kFloor, in the evening and the storm night.
 struct World
 {
     std::unique_ptr<Room> own;
     Player player;
-    int layer = 0;
+    int layer = 0; // the game's layer: 0 the evening, 1 the storm night (scene::StateOfLayer)
 
     explicit World(const Room* room = nullptr)
     {
@@ -198,7 +200,7 @@ void TestStanding()
     CHECK(Near(w.player.Eye().y, kFloor + w.player.GetSettings().eyeHeight, 0.005f));
     CHECK(Near(w.player.VerticalSpeed(), 0.0f, 0.5f));
     CHECK(Near(w.player.Feet().x, 0.0f, 1e-3f) && Near(w.player.Feet().z, -3.0f, 1e-3f)); // it did not drift
-    for (int layer = 0; layer < 2; ++layer) // a fall from a height ends on the floor, in both layers
+    for (int layer = 0; layer < 2; ++layer) // a fall from a height ends on the floor, in the evening and the storm night
     {
         World f;
         f.layer = layer;
@@ -409,32 +411,32 @@ void TestEdge()
 
 void TestLayers()
 {
-    // the room: the floor, a red cube in the past (1.6 m), a grey block in the past (1.3 x 1.4 x 1.3 m), a steep ramp
-    // (60 degrees) in the present
+    // the room: the floor, a red cube in the evening (1.6 m), a grey block in the evening (1.3 x 1.4 x 1.3 m), a steep
+    // ramp (60 degrees) in the storm night
     Room room;
     room.Box(0.0f, kFloor - 0.1f, kRowZ, 24.0f, 0.2f, 24.0f);
-    room.Box(-3.3f, kFloor + 0.8f, kRowZ, 1.6f, 1.6f, 1.6f, kA);
-    room.Box(1.1f, kFloor + 0.7f, kRowZ, 1.3f, 1.4f, 1.3f, kA);
+    room.Box(-3.3f, kFloor + 0.8f, kRowZ, 1.6f, 1.6f, 1.6f, kEvening);
+    room.Box(1.1f, kFloor + 0.7f, kRowZ, 1.3f, 1.4f, 1.3f, kEvening);
     const float run = 1.0f / std::sqrt(3.0f);
-    room.Ramp(-1.0f, 1.0f, 5.0f, kFloor, 5.0f + 3.0f * run, kFloor + 3.0f, kB);
+    room.Ramp(-1.0f, 1.0f, 5.0f, kFloor, 5.0f + 3.0f * run, kFloor + 3.0f, kNight);
     room.Build();
     const float cubeTop = kFloor + 1.6f;
     const float blockTop = kFloor + 1.4f;
     const Vec3 east{1.0f, 0.0f, 0.0f};
     {
-        World a(&room); // walking east into the red cube: stopped in the past ...
+        World a(&room); // walking east into the red cube: stopped in the evening ...
         a.PlaceFeet({-6.0f, kFloor, kRowZ});
         a.Run(1.0f, Keys(1.0f), east);
         CHECK(a.player.Feet().x < -3.3f - 0.5f);
-        World b(&room); // ... free in the present
+        World b(&room); // ... free in the storm night
         b.layer = 1;
         b.PlaceFeet({-6.0f, kFloor, kRowZ});
         b.Run(1.0f, Keys(1.0f), east);
         CHECK(b.player.Feet().x > -3.3f + 0.3f);
     }
     {
-        World w(&room); // standing on top of the red cube (A), then the moment changes to B: the cube is gone, the body
-                        // falls
+        World w(&room); // standing on top of the red cube (the evening), then the state changes to the storm night: the
+                        // cube is gone, the body falls
         w.PlaceFeet({-3.3f, cubeTop + 0.2f, kRowZ});
         w.Run(1.0f);
         CHECK(w.player.Grounded() && Near(w.player.Feet().y, cubeTop, 0.01f));
@@ -445,7 +447,7 @@ void TestLayers()
         CHECK(w.player.Grounded() && Near(w.player.Feet().y, kFloor, 0.01f));
     }
     {
-        // a steep side is not a place to stand: on a ramp of 60 degrees (B) the body is not grounded and slides off
+        // a steep side is not a place to stand: on a ramp of 60 degrees (the storm night) the body is not grounded and slides off
         World w(&room);
         w.layer = 1;
         w.PlaceFeet({0.0f, kFloor + 1.0f, 5.0f + 1.0f * run + 0.05f}); // a little above the middle of the slope
@@ -910,12 +912,12 @@ void TestRandomRun()
         state = state * 1664525u + 1013904223u;
         return static_cast<float>((state >> 8) & 0xFFFFu) / 65535.0f; // 0 .. 1
     };
-    Room room; // the floor, a red cube and a block in the past, a steep ramp and a pillar in the present
+    Room room; // the floor, a red cube and a block in the evening, a steep ramp and a pillar in the storm night
     room.Box(0.0f, kFloor - 0.1f, kRowZ, 24.0f, 0.2f, 24.0f);
-    room.Box(-3.3f, kFloor + 0.8f, kRowZ, 1.6f, 1.6f, 1.6f, kA);
-    room.Box(1.1f, kFloor + 0.7f, kRowZ, 1.3f, 1.4f, 1.3f, kA);
-    room.Box(4.0f, kFloor + 1.5f, 6.0f, 0.8f, 3.0f, 0.8f, kB);
-    room.Ramp(-1.0f, 1.0f, 8.0f, kFloor, 9.7f, kFloor + 3.0f, kB);
+    room.Box(-3.3f, kFloor + 0.8f, kRowZ, 1.6f, 1.6f, 1.6f, kEvening);
+    room.Box(1.1f, kFloor + 0.7f, kRowZ, 1.3f, 1.4f, 1.3f, kEvening);
+    room.Box(4.0f, kFloor + 1.5f, 6.0f, 0.8f, 3.0f, 0.8f, kNight);
+    room.Ramp(-1.0f, 1.0f, 8.0f, kFloor, 9.7f, kFloor + 3.0f, kNight);
     room.Build();
     World w(&room);
     int bad = 0;
@@ -935,7 +937,7 @@ void TestRandomRun()
         }
         if (i % 700 == 0)
         {
-            w.layer = 1 - w.layer; // the layer changes, often while the body is inside the other layer's objects
+            w.layer = 1 - w.layer; // the state changes, often while the body is inside the other state's objects
         }
         input.jumpPressed = next() < 0.01f;
         const float dt = 1.0f / 200.0f + next() * (1.0f / 20.0f - 1.0f / 200.0f);
@@ -986,7 +988,7 @@ void TestBadInput()
     w.player.Update(Keys(1.0f), {notANumber, 0.0f, 1.0f}, 0, kDt);
     CHECK(std::isfinite(w.player.Feet().x) && std::isfinite(w.player.Feet().y) && std::isfinite(w.player.Feet().z));
     CHECK(Near(w.player.Feet().x, before.x, 1e-3f) && Near(w.player.Feet().z, before.z, 1e-3f));
-    World bad; // a layer that does not exist: nothing is solid, the body falls and comes back at the spawn point
+    World bad; // a layer that is no state: nothing is solid, the body falls and comes back at the spawn point
     bad.layer = 7;
     bad.Run(3.0f);
     CHECK(std::isfinite(bad.player.Feet().y));

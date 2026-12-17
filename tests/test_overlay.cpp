@@ -13,8 +13,8 @@
 //      broken sequence is one U+FFFD that still moves on; the table is sorted, a kana is 12 pixels wide and a Latin letter
 //      6, a character that is not baked is the box; with the face chosen, the height, the widths and the cells follow
 //      it, and text covers exactly the lit pixels at whole screen pixels per font pixel
-//   3. the prompts: nothing unless the body walks; a shut thing in reach in the past wins and says its verb (a mark is
-//      read in the present too), then the map; nothing for a thing in the present; every prompt text can be drawn by
+//   3. the prompts: nothing unless the body walks; a shut thing in reach in the evening wins and says its verb (a mark
+//      is read in the storm night too), then the map; nothing for a thing in the storm night; every prompt text can be drawn by
 //      the font
 // Returns 1 when a check fails.
 
@@ -226,7 +226,8 @@ void TestPrompts()
         CHECK(prompt::Choose(held).kind == prompt::Kind::LetGo);
         CHECK(std::string(prompt::TextOf(prompt::Kind::Push).verb) == "GRAB" && std::string(prompt::TextOf(prompt::Kind::LetGo).verb) == "LET GO");
     }
-    // a shut thing in reach, in the past only, with the prompt of its verb; a mark is read in the present too
+    // a shut thing in reach, in the evening (layer 0) only, with the prompt of its verb; a mark is read in the storm night
+    // (layer 1) too
     const prompt::Kind verbs[4] = {prompt::Kind::Open, prompt::Kind::Push, prompt::Kind::Take, prompt::Kind::Give};
     for (const prompt::Kind v : verbs)
     {

@@ -3,17 +3,18 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_things.cpp -o test_things
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only things
 // What is checked:
-//   1. the rules on things of their own: E opens in A only and nothing happens in B; an opening into the body is refused;
-//      a take puts the paper in the hands (one thing at a time: a second take says the hands are full); a give needs the
-//      thing in the hands, takes it and the thing opens in A and in B, and a give without it, or with another, is refused
-//      with the line of the person and nothing is lost; a mark is read in the moment it stands in, in A or in B, and
-//      nothing changes; the nearest handle in reach wins; in B only a mark is reachable; the text of a give has two parts; a mark that has been read is known as read, and the
+//   1. the rules on things of their own: E opens in the evening only and nothing happens in the storm night; an opening
+//      into the body is refused; a take puts the paper in the hands (one thing at a time: a second take says the hands
+//      are full); a give needs the thing in the hands, takes it and the thing opens in the evening and in the storm night,
+//      and a give without it, or with another, is refused with the line of the person and nothing is lost; a mark is read
+//      in the state it stands in, the evening or the storm night, and nothing changes; the nearest handle in reach wins;
+//      in the storm night only a mark is reachable; the text of a give has two parts; a mark that has been read is known as read, and the
 //      page of the last one too; a thing that comes after another (`after`) is not in reach, not drawn and not solid
 //      before that one is open; a paper and a mark are drawn and never solid
-//   2. the data: the game starts in A; the things of the town with their verbs, items, pages of the notebook
+//   2. the data: the game starts in the evening; the things of the town with their verbs, items, pages of the notebook
 //      and what comes after what; a file of the version before this one is refused
 //   3. the quay: a flood of every place the body can walk to (steps up to 1.2 m, any drop that lands) shows that the
-//      start reaches the sea gate in A
+//      start reaches the sea gate in the evening
 //   4. the things to push of the town (the mason's block, the crate of apples) reach their goals by hand
 //   5. the looks (tools/map/island/parts/looks.py): a part turns with its box; the marks are drawn as their parts, and
 //      the look of the crate of apples, which is solid, lies inside its box
@@ -64,7 +65,11 @@ const town::TownData& Town()
 
 // ---- 1. the rules, on things of their own
 
-// `states`: 1 the evening (A), 2 the storm night (B), 3 both (the bits of scene/SceneData.h)
+// `states`: the prop states of a box (scene/SceneData.h): the evening, the storm night or both. The game's Things and Moments
+// take a layer: 0 the evening, 1 the storm night (scene::StateOfLayer).
+constexpr std::uint8_t kEvening = dl::scene::kEvening;
+constexpr std::uint8_t kNight = dl::scene::kStorm;
+constexpr std::uint8_t kBoth = kEvening | kNight;
 town::ThingBox Box(std::uint8_t state, std::uint8_t states, Vec3 centre, Vec3 half)
 {
     town::ThingBox b;
@@ -92,30 +97,31 @@ void TestRules()
     town::Material m;
     m.name = "iron";
     t.materials.push_back(m);
-    // a door: shut, a wall across z = 3 in A and in B; open, in A a slab over the head, in B a slab at the feet (a refusal)
+    // a door: shut, a wall across z = 3 in the evening and the storm night; open, in the evening a slab over the head, in
+    // the storm night a slab at the feet (a refusal)
     town::ThingDef door = Def("door", town::Verb::Open, {0.0f, 1.0f, 0.0f}, "", "THE DOOR OPENS.");
-    door.boxes.push_back(Box(0, 3, {0.0f, 1.5f, 3.0f}, {2.0f, 1.5f, 0.1f}));
-    door.boxes.push_back(Box(1, 1, {0.0f, 4.0f, 3.0f}, {2.0f, 0.5f, 0.1f}));
-    door.boxes.push_back(Box(1, 2, {0.0f, 0.2f, 3.0f}, {2.0f, 0.2f, 0.1f}));
+    door.boxes.push_back(Box(0, kBoth, {0.0f, 1.5f, 3.0f}, {2.0f, 1.5f, 0.1f}));
+    door.boxes.push_back(Box(1, kEvening, {0.0f, 4.0f, 3.0f}, {2.0f, 0.5f, 0.1f}));
+    door.boxes.push_back(Box(1, kNight, {0.0f, 0.2f, 3.0f}, {2.0f, 0.2f, 0.1f}));
     t.things.push_back(door);
-    // two papers to take, a person to give to (his line has two parts), a mark of B and a mark of A
+    // two papers to take, a person to give to (his line has two parts), a mark of the storm night and a mark of the evening
     town::ThingDef paper = Def("paper", town::Verb::Take, {10.0f, 1.0f, 0.0f}, "paper", "A PAPER.");
-    paper.boxes.push_back(Box(0, 1, {10.0f, 1.0f, 0.0f}, {0.2f, 0.05f, 0.2f}));
+    paper.boxes.push_back(Box(0, kEvening, {10.0f, 1.0f, 0.0f}, {0.2f, 0.05f, 0.2f}));
     town::ThingDef knife = Def("knife", town::Verb::Take, {10.0f, 1.0f, 1.2f}, "knife", "A KNIFE.");
-    knife.boxes.push_back(Box(0, 1, {10.0f, 1.0f, 1.2f}, {0.2f, 0.05f, 0.2f}));
+    knife.boxes.push_back(Box(0, kEvening, {10.0f, 1.0f, 1.2f}, {0.2f, 0.05f, 0.2f}));
     town::ThingDef keeper = Def("keeper", town::Verb::Give, {20.0f, 1.0f, 0.0f}, "paper", "HE TAKES IT.|HE WAVES YOU OFF.");
-    keeper.boxes.push_back(Box(0, 1, {20.0f, 1.0f, 0.0f}, {0.3f, 0.9f, 0.3f}));
-    keeper.boxes.push_back(Box(1, 1, {22.0f, 1.0f, 0.0f}, {0.3f, 0.9f, 0.3f}));
-    keeper.boxes.push_back(Box(1, 2, {23.0f, 1.0f, 0.0f}, {0.3f, 0.9f, 0.3f}));
-    town::ThingDef markB = Def("mark of B", town::Verb::Read, {30.0f, 1.0f, 0.0f}, "Q2", "A MARK OF THE PRESENT.");
-    markB.boxes.push_back(Box(0, 2, {30.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f}));
-    town::ThingDef markA = Def("mark of A", town::Verb::Read, {32.0f, 1.0f, 0.0f}, "Q2", "A MARK OF THE EVENING.");
-    markA.boxes.push_back(Box(0, 1, {32.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f}));
+    keeper.boxes.push_back(Box(0, kEvening, {20.0f, 1.0f, 0.0f}, {0.3f, 0.9f, 0.3f}));
+    keeper.boxes.push_back(Box(1, kEvening, {22.0f, 1.0f, 0.0f}, {0.3f, 0.9f, 0.3f}));
+    keeper.boxes.push_back(Box(1, kNight, {23.0f, 1.0f, 0.0f}, {0.3f, 0.9f, 0.3f}));
+    town::ThingDef markNight = Def("night mark", town::Verb::Read, {30.0f, 1.0f, 0.0f}, "Q2", "A MARK OF THE NIGHT.");
+    markNight.boxes.push_back(Box(0, kNight, {30.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f}));
+    town::ThingDef markEvening = Def("evening mark", town::Verb::Read, {32.0f, 1.0f, 0.0f}, "Q2", "A MARK OF THE EVENING.");
+    markEvening.boxes.push_back(Box(0, kEvening, {32.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f}));
     t.things.push_back(paper);
     t.things.push_back(knife);
     t.things.push_back(keeper);
-    t.things.push_back(markB);
-    t.things.push_back(markA);
+    t.things.push_back(markNight);
+    t.things.push_back(markEvening);
     town::Things things;
     things.Init(t);
     town::Moments moments;
@@ -131,10 +137,10 @@ void TestRules()
     const Vec3 feet{0.5f, 0.0f, 0.5f};
     CHECK(blocked(0) && blocked(1));
     CHECK(things.InReach(feet) == 0 && things.InReach({5.0f, 0.0f, 0.0f}) == -1);
-    CHECK(use(feet, 1) == TR::Nothing); // in B a door's handle is not reachable at all: nothing is used there
+    CHECK(use(feet, 1) == TR::Nothing); // in the storm night (layer 1) a door's handle is not reachable at all: nothing is used there
     CHECK(use({5.0f, 0.0f, 0.0f}, 0) == TR::Nothing);
     CHECK(use(feet, 0) == TR::Opened && things.Open(0) && things.Text() == "THE DOOR OPENS.");
-    CHECK(!blocked(0) && !blocked(1)); // open in both moments; in B its slab lies at the feet
+    CHECK(!blocked(0) && !blocked(1)); // open in both states; in the storm night its slab lies at the feet
     Vec3 low{0.0f, 0.3f, 2.8f};
     CHECK(moments.PushOut(low, 0.35f, 1) > 0.01f);
     CHECK(use(feet, 0) == TR::AlreadyOpen);
@@ -148,10 +154,10 @@ void TestRules()
     {
         marked += drawn[i].states == dl::scene::kStorm && drawn[i].glow > 0.0f ? 1 : 0;
     }
-    CHECK(marked == 1); // the box of B of the open door carries the trace
+    CHECK(marked == 1); // the box of the storm night of the open door carries the trace
     things.Reset(moments, traces);
     CHECK(!things.Open(0) && blocked(0) && traces.Amount(0) == 0.0f && things.Held().empty());
-    // an opening that would put a box of A in the body is refused
+    // an opening that would put a box of the evening in the body is refused
     town::TownData t2 = t;
     t2.things[0].boxes[1].centre = {0.5f, 1.0f, 0.5f};
     town::Things things2;
@@ -165,11 +171,11 @@ void TestRules()
     const Vec3 atPaper{10.0f, 0.0f, 0.3f};
     CHECK(things.InReach(atPaper) == 1);
     CHECK(things.InReach({10.0f, 0.0f, 0.9f}) == 2);
-    // a take: the paper to the hands, in A; the box of the paper is gone (state 1 has none of it)
-    CHECK(use(atPaper, 1) == TR::Nothing); // not in B
+    // a take: the paper to the hands, in the evening (layer 0); the box of the paper is gone (state 1 has none of it)
+    CHECK(use(atPaper, 1) == TR::Nothing); // not in the storm night
     CHECK(use(atPaper, 0) == TR::Taken && things.Held() == "paper" && things.Open(1) && things.Text() == "A PAPER.");
     CHECK(use({10.0f, 0.0f, 0.9f}, 0) == TR::HandsFull && things.Held() == "paper" && !things.Open(2) && things.Text() == "HANDS FULL");
-    // a give without the thing, or with another, is refused and costs nothing; with the thing it opens in A and in B
+    // a give without the thing, or with another, is refused and costs nothing; with the thing it opens in both states
     things.Reset(moments, traces);
     const Vec3 atKeeper{20.0f, 0.0f, 0.5f};
     CHECK(use(atKeeper, 0) == TR::NeedsItem && !things.Open(3) && things.Text() == "HE WAVES YOU OFF.");
@@ -177,33 +183,33 @@ void TestRules()
     CHECK(use(atKeeper, 0) == TR::NeedsItem && things.Held() == "knife" && !things.Open(3)); // the wrong thing: refused, kept
     things.Reset(moments, traces);
     CHECK(use(atPaper, 0) == TR::Taken && things.Held() == "paper");
-    CHECK(use(atKeeper, 1) == TR::Nothing && !things.Open(3)); // nothing done in B
+    CHECK(use(atKeeper, 1) == TR::Nothing && !things.Open(3)); // nothing done in the storm night
     CHECK(use(atKeeper, 0) == TR::Given && things.Open(3) && things.Held().empty() && things.Text() == "HE TAKES IT.");
     CHECK(use(atKeeper, 0) == TR::AlreadyOpen);
-    Vec3 inA{22.0f, 1.0f, 0.0f};
-    Vec3 inB{23.0f, 1.0f, 0.0f};
-    CHECK(moments.PushOut(inA, 0.35f, 0) > 0.01f && moments.PushOut(inB, 0.35f, 1) > 0.01f); // he stands in his new place in A and in B
-    // a mark: read in the moment it stands in, in either; the other moment's mark is not there; nothing changes
-    CHECK(use({30.0f, 0.0f, 0.5f}, 1) == TR::Read && things.Text() == "A MARK OF THE PRESENT.");
+    Vec3 inEvening{22.0f, 1.0f, 0.0f};
+    Vec3 inNight{23.0f, 1.0f, 0.0f};
+    CHECK(moments.PushOut(inEvening, 0.35f, 0) > 0.01f && moments.PushOut(inNight, 0.35f, 1) > 0.01f); // he stands in his new place in both states
+    // a mark: read in the state it stands in, in either; the other state's mark is not there; nothing changes
+    CHECK(use({30.0f, 0.0f, 0.5f}, 1) == TR::Read && things.Text() == "A MARK OF THE NIGHT.");
     CHECK(use({30.0f, 0.0f, 0.5f}, 0) == TR::Nothing);
     CHECK(use({32.0f, 0.0f, 0.5f}, 0) == TR::Read && things.Text() == "A MARK OF THE EVENING.");
     CHECK(use({32.0f, 0.0f, 0.5f}, 1) == TR::Nothing);
     CHECK(use({30.0f, 0.0f, 0.5f}, 1) == TR::Nothing && !things.Open(4) && things.IsRead(4) && things.IsRead(5)); // read: it claims E no more
     CHECK(things.Reachable({30.0f, 0.0f, 0.5f}, 1) == -1 && things.Reachable({30.0f, 0.0f, 0.5f}, 0) == -1);
-    CHECK(things.Reachable(atKeeper, 1) == -1 && things.Reachable(atKeeper, 0) == 3); // B: only a mark is within reach
+    CHECK(things.Reachable(atKeeper, 1) == -1 && things.Reachable(atKeeper, 0) == 3); // the storm night: only a mark is within reach
     // a thing that comes after another is not there before it is open: not in reach, not drawn, not solid; then it is
     {
         town::TownData tl;
         tl.materials.push_back(town::Material{});
         town::ThingDef gate = Def("gate", town::Verb::Open, {50.0f, 1.0f, 0.0f}, "", "OPEN.");
-        gate.boxes.push_back(Box(0, 3, {50.0f, 1.0f, 3.0f}, {1.0f, 1.0f, 0.1f}));
-        gate.boxes.push_back(Box(1, 1, {50.0f, 3.0f, 3.0f}, {1.0f, 0.2f, 0.1f}));
+        gate.boxes.push_back(Box(0, kBoth, {50.0f, 1.0f, 3.0f}, {1.0f, 1.0f, 0.1f}));
+        gate.boxes.push_back(Box(1, kEvening, {50.0f, 3.0f, 3.0f}, {1.0f, 0.2f, 0.1f}));
         town::ThingDef late = Def("late", town::Verb::Read, {60.0f, 1.0f, 0.0f}, "Q2", "LATE.");
         late.after = "gate";
-        late.boxes.push_back(Box(0, 3, {60.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f}));
+        late.boxes.push_back(Box(0, kBoth, {60.0f, 1.0f, 0.0f}, {0.1f, 0.1f, 0.1f}));
         town::ThingDef block = Def("block", town::Verb::Open, {70.0f, 1.0f, 0.0f}, "", "OPEN.");
         block.after = "gate";
-        block.boxes.push_back(Box(0, 3, {70.0f, 1.0f, 3.0f}, {1.0f, 1.0f, 0.5f}));
+        block.boxes.push_back(Box(0, kBoth, {70.0f, 1.0f, 3.0f}, {1.0f, 1.0f, 0.5f}));
         tl.things.push_back(gate);
         tl.things.push_back(late);
         tl.things.push_back(block);
@@ -216,7 +222,7 @@ void TestRules()
         CHECK(!t4.Exists(1) && !t4.Exists(2) && t4.Exists(0) && t4.Reachable(atLate, 0) == -1);
         CHECK(t4.Use(atLate, b4, 3, 0.35f, 0, m4, tr4) == TR::Nothing && !t4.IsRead(1));
         dl::scene::SceneObject o4[16] = {};
-        CHECK(t4.AddDraw(o4, 0, 16, tr4) == 2); // the gate (one box in two moments): not the late thing
+        CHECK(t4.AddDraw(o4, 0, 16, tr4) == 2); // the gate (one box in both states): not the late thing
         t4.ApplyTo(m4);
         Vec3 c{70.0f, 1.0f, 3.7f}; // 0.2 m from the face of the block
         CHECK(m4.PushOut(c, 0.3f, 0) == 0.0f); // the block of the late thing is not solid yet
@@ -234,9 +240,9 @@ void TestRules()
         town::TownData tp;
         tp.materials.push_back(town::Material{});
         town::ThingDef note = Def("note", town::Verb::Take, {80.0f, 1.0f, 0.0f}, "note", "A NOTE.");
-        note.boxes.push_back(Box(0, 3, {80.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
+        note.boxes.push_back(Box(0, kBoth, {80.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
         town::ThingDef sign = Def("sign", town::Verb::Read, {85.0f, 1.0f, 0.0f}, "Q2", "A SIGN.");
-        sign.boxes.push_back(Box(0, 3, {85.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
+        sign.boxes.push_back(Box(0, kBoth, {85.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
         tp.things.push_back(note);
         tp.things.push_back(sign);
         town::Things t5;
@@ -285,7 +291,7 @@ struct World
         }
         return -1;
     }
-    /// E at the handle of the thing, standing there in A.
+    /// E at the handle of the thing, standing there in `layer` (0 the evening, 1 the storm night).
     TR UseAt(const char* name, int layer = 0)
     {
         const town::ThingDef& d = Town().things[static_cast<std::size_t>(Find(name))];
@@ -402,7 +408,7 @@ struct World
 void TestData()
 {
     const town::TownData& t = Town();
-    CHECK(t.startLayer == 0); // the past
+    CHECK(dl::scene::StateOfLayer(t.startLayer) == dl::scene::kStateEvening); // the game starts in the evening
     CHECK(t.things.size() == 20); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth
     struct Want
     {
@@ -539,7 +545,7 @@ bool ShoveToGoal(World& w, std::size_t i, float* seconds = nullptr)
     return w.things.Open(i);
 }
 
-/// The rules of a thing to push, on a floor of its own: gripped in A only; the stone of B goes with the crate of A; it gathers speed; pushed
+/// The rules of a thing to push, on a floor of its own: gripped in the evening only; the stone of the storm night goes with the crate of the evening; it gathers speed; pushed
 /// near its goal it settles onto it and is open, slid off it shut; it stops flush at a wall, before a tread and at an edge; pulled out of a
 /// corner it was pushed into, but not with the body's back to a wall.
 void TestShoveRules()
@@ -548,16 +554,16 @@ void TestShoveRules()
     town::Material mat;
     t.materials.push_back(mat);
     town::ThingDef crate = Def("crate", town::Verb::Push, {0.0f, 1.0f, 0.0f}, "", "IT IS THERE.");
-    crate.boxes.push_back(Box(0, 1, {0.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // the crate of A ...
-    crate.boxes.push_back(Box(0, 2, {0.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // ... the stone of B under it
-    crate.boxes.push_back(Box(1, 1, {1.5f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // its goal, 1.5 m east
-    crate.boxes.push_back(Box(1, 2, {1.5f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
+    crate.boxes.push_back(Box(0, kEvening, {0.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // the crate of the evening ...
+    crate.boxes.push_back(Box(0, kNight, {0.0f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // ... the stone of the storm night under it
+    crate.boxes.push_back(Box(1, kEvening, {1.5f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));        // its goal, 1.5 m east
+    crate.boxes.push_back(Box(1, kNight, {1.5f, 0.5f, 0.0f}, {0.5f, 0.5f, 0.5f}));
     t.things.push_back(crate);
     town::TriMesh island;
     island.Add({-3.0f, 0.0f, -20.0f}, {-3.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f}); // a floor, facing up, its edge at x -3
     island.Add({-3.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
-    town::Things::AddBoxTo(island, Box(0, 3, {3.1f, 1.0f, 0.0f}, {0.3f, 1.0f, 3.0f})); // a wall east of the goal: its face at x 2.8
-    town::Things::AddBoxTo(island, Box(0, 3, {0.0f, 0.1f, 2.0f}, {0.5f, 0.1f, 0.5f})); // a tread, 0.2 m, north of the start
+    town::Things::AddBoxTo(island, Box(0, kBoth, {3.1f, 1.0f, 0.0f}, {0.3f, 1.0f, 3.0f})); // a wall east of the goal: its face at x 2.8
+    town::Things::AddBoxTo(island, Box(0, kBoth, {0.0f, 0.1f, 2.0f}, {0.5f, 0.1f, 0.5f})); // a tread, 0.2 m, north of the start
     island.Build();
     town::Moments moments(&island);
     town::Things things;
@@ -566,7 +572,7 @@ void TestShoveRules()
     things.ApplyTo(moments);
     const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
     CHECK(things.Use({0.0f, 0.0f, -1.0f}, none, 1, 0.35f, 0, moments, traces) == TR::Grip); // E grips, it does not move it
-    CHECK(things.Use({0.0f, 0.0f, -1.0f}, none, 1, 0.35f, 1, moments, traces) == TR::Nothing); // in B there is no handle to it
+    CHECK(things.Use({0.0f, 0.0f, -1.0f}, none, 1, 0.35f, 1, moments, traces) == TR::Nothing); // in the storm night there is no handle to it
     Vec3 to{};
     CHECK(things.Slide(0, {0.5f, 0.0f, 0.0f}, moments, to) && std::fabs(to.x - 0.5f) < 1.0e-4f && std::fabs(to.y) < 0.01f);
     CHECK(!things.MoveTo(0, to, moments, traces) && !things.Open(0));
@@ -575,7 +581,7 @@ void TestShoveRules()
         Vec3 c{x, 1.1f, z};
         return moments.PushOut(c, 0.2f, layer) > 0.05f;
     };
-    CHECK(solidAt(0.5f, 0.0f, 0) && solidAt(0.5f, 0.0f, 1) && !solidAt(-0.3f, 0.0f, 1)); // the stone of B went with it
+    CHECK(solidAt(0.5f, 0.0f, 0) && solidAt(0.5f, 0.0f, 1) && !solidAt(-0.3f, 0.0f, 1)); // the stone of the storm night went with it
     CHECK(!things.Slide(0, {0.0f, 0.0f, 1.2f}, moments, to));  // into the tread: refused
     CHECK(!things.Slide(0, {-3.2f, 0.0f, 0.0f}, moments, to)); // over the edge: refused
     // the hands: grip from the west and push: it gathers speed, settles onto its goal and is open
@@ -663,7 +669,7 @@ void TestShoveRules()
     town::TriMesh wa;
     wa.Add({-20.0f, 0.0f, -20.0f}, {-20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f});
     wa.Add({-20.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
-    town::Things::AddBoxTo(wa, Box(0, 3, {at.x + body.radius + 0.16f, 1.0f, 0.0f}, {0.15f, 1.0f, 2.0f})); // a wall at the body's back, 1 cm off it
+    town::Things::AddBoxTo(wa, Box(0, kBoth, {at.x + body.radius + 0.16f, 1.0f, 0.0f}, {0.15f, 1.0f, 2.0f})); // a wall at the body's back, 1 cm off it
     wa.Build();
     town::Moments walled(&wa);
     things.ApplyTo(walled);
