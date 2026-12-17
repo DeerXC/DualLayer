@@ -52,6 +52,16 @@ class Find:
     z: float = None                 # the height of its floor, made by `settle`
 
 
+THREADS = {'aerial': '8.8', 'sea watch': '8.9', 'stair': '8.10', 'family': '8.11'}       # the four threads, by their section of DESIGN
+THREAD = {'Q2': 'stair', 'Q4': 'family'}        # a clue's `question` (its notebook page in the town file) -> its thread
+CLUES = ('clue', 'reward', 'mark')              # the kinds that are read into the notebook
+
+
+def clues(finds):
+    """(id, thread, district) of every clue of the table: its two tags (DESIGN 7.10)."""
+    return [(f.id, THREAD[f.question], f.district) for f in finds if f.kind in CLUES]
+
+
 def F(id_, kind, x, y, moments='AB', desc='', question='', prop='', read='', after='', district='harbour', on='', over=0.0, at=None, **args):
     return Find(id_, kind, (float(x), float(y)), moments, desc, question, prop, args, read, after, district, on, float(over), at)
 
@@ -194,9 +204,9 @@ def summit():
     a(F('chalk 5', 'mark', B['x'], 16.2, 'AB', "the child's last chalk mark, on the wall of the bell stair: an arrow pointing down", 'Q4',
         look='chalk 5', read='CHALK ON THE WALL OF THE STAIR: AN ARROW POINTING DOWN, AND A SMALL LIGHT. THE TRAIL OF THE CHILD ENDS HERE.', district=d))
     a(F('chalk 3', 'mark', -33.9, 9.5, 'AB', "the child's third mark, on the bell tower's wall over the church square: the same house with a tower now", 'Q4',
-        look='chalk 3', read='CHALK: THE LITTLE HOUSE, A BOAT, AND NOW A TOWER. THE CHILD WALKED THIS WAY.', district=d))
+        look='chalk 3', read='CHALK: THE LITTLE HOUSE, A BOAT, AND NOW A TOWER. THE CHILD WALKED THIS WAY.', district='church'))
     a(F('chalk 4', 'mark', -53.8, 10.9, 'AB', "the child's fourth mark, on the cemetery wall: the tower with a stair and a small crossed-out door", 'Q4',
-        look='chalk 4', read='CHALK ON THE CEMETERY WALL: THE TOWER, A STAIR, A DOOR CROSSED OUT. THE CHILD WAS LOOKING FOR A WAY IN.', district=d))
+        look='chalk 4', read='CHALK ON THE CEMETERY WALL: THE TOWER, A STAIR, A DOOR CROSSED OUT. THE CHILD WAS LOOKING FOR A WAY IN.', district='church'))
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'
     a(F('lane washing', 'story', 36.1, 24.5, 'A', 'washing hung across the lower north lane in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))

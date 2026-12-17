@@ -681,7 +681,7 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/isla
 
 - Every place is reached from the quay in each of the three moments that can be played, the stall stair in the night excepted.
 - Every act is possible from the start, and none makes another thread impossible.
-- Every thread has two or more clues in more than one district. No check holds this yet: a clue gets two tags, its thread and its district.
+- Every thread has two or more clues in more than one district. A clue carries two tags, its thread and its district (`finds.clues`), and the check counts them for each of the four threads.
 - Every join between ways is within a step, and every way within its grade.
 - Every height follows 7.4.
 - Every loop of the net holds something to see (a view, a clue, a small story, a chalk drawing or a person who speaks); every dead end gives something.

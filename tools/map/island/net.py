@@ -5,7 +5,7 @@ joins() needs only NumPy and Shapely and is part of the build; analyse() needs N
 import numpy as np
 from shapely.geometry import LineString
 
-from . import spec
+from . import spec, ways as Wy
 
 
 class Joins:
@@ -27,14 +27,14 @@ class Joins:
         self.parent[self.find(a)] = self.find(b)
 
 
-def walked(t):
-    """The ways that the island walks: every way of the plan but the closed ones (ways.py)."""
-    return [w for w in t['ways'] if not w.get('closed')]
+def walked(t, state=None):
+    """The ways that the island walks: every way of the plan but the closed ones (ways.py); given a prop state (tools/map/dlt.py), only those open in it."""
+    return [w for w in t['ways'] if not w.get('closed') and (state is None or Wy.states(w) & state)]
 
 
-def joins(t):
-    """The joins of the walked ways (a join to a closed way is none)."""
-    ways = walked(t); by = {w['id']: w for w in t['ways']}
+def joins(t, state=None):
+    """The joins of the walked ways, or of the ways open in prop state `state` (a join to a way that is not walked is none)."""
+    ways = walked(t, state); by = {w['id']: w for w in t['ways']}
     J = Joins(ways)
 
     def nearest(w, pt):
@@ -46,9 +46,9 @@ def joins(t):
         J.union((a['id'], ia), (b['id'], jb))
 
     def join(a, ia, bid):
-        b = by[bid]
-        if b.get('closed'):
+        if bid not in J.marks:
             return
+        b = by[bid]
         j = nearest(b, a['p'][ia])
         if j <= 4:
             j = 0
@@ -69,6 +69,8 @@ def joins(t):
             for bid in dict.fromkeys(ids):
                 join(a, end, bid)
         for bid in a.get('jx', []):
+            if bid not in J.marks:
+                continue
             b = by[bid]; x = LineString(a['p']).intersection(LineString(b['p']))
             if x.geom_type == 'Point':
                 pt = np.array([x.x, x.y]); i = nearest(a, pt); j = nearest(b, pt)
@@ -93,11 +95,11 @@ def nodes(t, J):
 
 # ---------------------------------------------------------------------------------------------------- checks (NetworkX)
 
-def graph(t, J):
-    """The net as a multigraph: nodes are the places where ways meet or end, edges are stretches of a way."""
+def graph(t, J, state=None):
+    """The net as a multigraph: nodes are the places where ways meet or end, edges are stretches of a way (of the ways open in `state`, as joins)."""
     import networkx as nx
     G = nx.MultiGraph(); pos = {}
-    for w in walked(t):
+    for w in walked(t, state):
         ms = sorted(J.marks[w['id']])
         for i, j in zip(ms[:-1], ms[1:]):
             if j - i < 1:
@@ -108,17 +110,32 @@ def graph(t, J):
     return G, pos
 
 
+def quay(G, pos, start_xy):
+    """The place of the east quay nearest `start_xy`: where every walk of the checks starts (None when the east quay is not walked)."""
+    q = [n for n in pos if any(d['way'] == 'quay_e' for _, _, d in G.edges(n, data=True))]
+    return min(q, key=lambda n: np.hypot(*(pos[n] - np.array(start_xy))), default=None)
+
+
+def unreached(t, state, start_xy=spec.START_QUAY):
+    """The walked ways that are not reached from the quay over the ways open in prop state `state` (DESIGN 7.10): a way closed in that state is one of them."""
+    import networkx as nx
+    J = joins(t, state)
+    G, pos = graph(t, J, state)
+    start = quay(G, pos, start_xy)
+    reach = nx.node_connected_component(G, start) if start is not None else set()
+    reached = {d['way'] for u, v, d in G.edges(data=True) if u in reach}
+    return sorted(w['id'] for w in walked(t) if w['id'] not in reached)
+
+
 def analyse(t, start_xy=spec.START_QUAY):
-    """Reach, loops, dead ends and routes of the net from the quay, as a dict."""
+    """Loops, dead ends and routes of the net from the quay, as a dict."""
     import networkx as nx
     J = joins(t)
     G, pos = graph(t, J)
     ids = list(pos)
-    q = [n for n in ids if any(d['way'] == 'quay_e' for _, _, d in G.edges(n, data=True))]
-    start = min(q, key=lambda n: np.hypot(*(pos[n] - np.array(start_xy))))
+    start = quay(G, pos, start_xy)
     reach = nx.node_connected_component(G, start)
     out = dict(G=G, pos=pos, start=start, issues=J.issues, joins=J, nodes=len(G.nodes), edges=len(G.edges))
-    out['unreached_ways'] = sorted({d['way'] for u, v, d in G.edges(data=True) if u not in reach and v not in reach})
     H = nx.Graph(G)
     out['loops'] = H.number_of_edges() - H.number_of_nodes() + nx.number_connected_components(H)
     dead = [n for n in G.nodes if G.degree(n) == 1 and n != start]

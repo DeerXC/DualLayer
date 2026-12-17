@@ -509,8 +509,8 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 | Module | Job |
 |---|---|
 | `island/spec.py`, `land.py`, `terrain.py` | shared numbers; the numbers of the ground; the ground as one height field, made in stages (the rock, the terraces, the sea bed) |
-| `island/ways.py`, `carve.py`, `net.py` | the ways drawn by hand, cut into the ground; the net of the walked ways as a graph (reach, loops, dead ends); a closed way is kept as data for Part B |
-| `island/lots.py`, `world.py`, `finds.py` | houses along the lanes; the island built once; the table of finds |
+| `island/ways.py`, `carve.py`, `net.py` | the ways drawn by hand, cut into the ground; the net of the walked ways as a graph (reach in each moment over the ways open in its prop state, loops, dead ends); a closed way is kept as data for Part B |
+| `island/lots.py`, `world.py`, `finds.py` | houses along the lanes; the island built once; the table of finds, each clue tagged with its thread and its district |
 | `island/parts/` | what stands on the ground: houses, the tower, the lighthouse, the harbour (`harbour.py`: the quay, the shut sea gate, the office and the hut), the church square (`church.py`), the questions (`q2.py`, `q4.py`), roofs, props (`scenes.py`, with the marks that are read); `looks.py`: what a thing is drawn as and called on the screen |
 | `island/ground.py`, `mesh.py`, `geo.py` | the ground's mesh (a restricted quadtree) and its control map of kinds; meshes of the solids; shared geometry |
 | `island/solids/`, `drawn.py`, `sense.py` | solids written once for the generator and the art; the drawn faces a prop is mounted on; the audit of sense (nothing in the air, lines held, stairs) |

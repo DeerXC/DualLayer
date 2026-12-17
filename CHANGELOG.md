@@ -184,6 +184,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The twelve-year table emptied: its rows, trees and keepers deleted; the ledger keeps a first-match rule engine with names held as data, for the day's rules (2026-12-17, DESIGN 3.14, `scene/Ledger.h`; closes KI-19).
 - Four lightings: one `LightingSet` for each of noon, evening, the storm night and the clear night in `config/default.ini` `[light.*]`, reloaded with F5; the town file's light block, the `_a`/`_b` keys and `StyleLookOf` merged in; `--light NAME` shows one (2026-12-17, DESIGN 6.4, 12.1, `render/LightingSet.h`).
 - Four prop states: the town file (version 23) carries a mask of four bits for each prop; one base batch and solid hold what is in every state, and each state adds its own small batch and solid (2026-12-17, DESIGN 12.1, `scene/SceneData.h`).
+- The paper gate holds reach in each moment (noon, evening, the night; the stall stair excepted at night) over the ways open in its prop state, and every thread's clues in two districts, with each clue tagged by thread and district (2026-12-17, DESIGN 7.10, `island/checks.py`).
 
 ## m1-models (done, 2026-11-17)
 
