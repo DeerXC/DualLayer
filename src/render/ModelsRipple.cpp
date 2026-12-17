@@ -214,6 +214,12 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
     // the pictures must not stay bound: next frame they are drawn into again
     ID3D11ShaderResourceView* none[2] = {};
     context->PSSetShaderResources(0, 2, none);
+    if (!m_rippleDrawn) // once a run: tools/check.ps1 reads it as the proof that a composite reached the screen
+    {
+        m_rippleDrawn = true;
+        DL_LOG_INFO("Models", "ripple drawn: the first composite of the run (%u x %u)", screenDesc.Width,
+                    screenDesc.Height);
+    }
     return true;
 }
 

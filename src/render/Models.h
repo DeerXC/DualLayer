@@ -596,5 +596,6 @@ class Models
     float m_rippleWidth = 0.07f;       // UNITS: screen heights, the width of the bright ring
     float m_rippleDistortion = 0.012f; // UNITS: screen (uv), how far the ring bends the picture
     DirectX::XMFLOAT2 m_rippleCenter = DirectX::XMFLOAT2(0.5f, 0.5f); // 0 .. 1 over the screen
+    bool m_rippleDrawn = false; // a composite has reached the screen in this run (logged once)
 };
 } // namespace dl
