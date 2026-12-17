@@ -86,6 +86,8 @@ class Sound
     };
 
     Voice* Find(const std::string& name) const;
+    /// XAudio2's mastering limiter put on the master; false when it cannot be made.
+    bool AddLimiter();
     /// The voice's samples queued (once, or looping) and the voice started; false when XAudio2 refuses either.
     bool SubmitAndStart(Voice& voice);
 
