@@ -27,15 +27,10 @@ CLOSE	閉じる
 # the notebook (scene/Notebook.h)
 WHY COULD NOBODY GET UP?	なぜ誰も上がれなかったのか
 THE STALL STAIR IS BURIED UNDER ITS LINTEL.	屋台の階段が、まぐさ石の下に埋もれている。
-WHY WAS THE BELL SILENT?	鐘はなぜ鳴らなかったのか
-THE BELL HANGS IN ITS TOWER WITH NO ROPE.	鐘は綱のないまま、塔に吊られている。
 WHY WAS THE LIGHTHOUSE DARK?	灯台はなぜ暗かったのか
 THE LIGHTHOUSE IS DARK.	灯台が暗い。
 
-# what the hands hold (the item of a take)
-bell rope	鐘の綱
-
-# what the prompt calls each thing (island/parts/looks.py LABELS; "bell rope" is above)
+# what the prompt calls each thing (island/parts/looks.py LABELS)
 fisherman	漁師
 boy	少年
 two women	二人の女
@@ -46,13 +41,9 @@ mason	石工
 rotten prop	腐った突っ張り
 arch	アーチ
 wall	石壁
-note	張り紙
-tarred rope	タールの綱
-bell ringer	鐘つき
 chalk map	チョークの地図
 stone block	石材
 apple crate	りんご箱
-gold wheel	金色の車
 paper lantern	紙ちょうちん
 keeper's log	灯台守の日誌
 chalk drawing	チョークの絵
@@ -71,14 +62,6 @@ THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT 
 THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.	石工が見上げて、石をたたく。「これなら持つ。」
 THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.	木箱がまぐさ石の下に立つ。石工は首を振る。「それじゃ持たん。」
 THE WOMAN: THE WELL IS LOW TONIGHT. A STRANGE WIND FOR THE FAIR.	女：「今夜は井戸の水が低いわ。祭りにしては、妙な風ね。」
-
-# the church and the third question (island/parts/church.py, island/finds.py)
-A NOTE ON THE FIRST STEP: BELL ROPE BORROWED FOR THE FAIR. IT GOES BACK TOMORROW.	一段目の張り紙：鐘の綱、祭りのため拝借。明日お返しします。
-A THICK TARRED ROPE HANGS FROM THE PORCH ROOF AND LIES ACROSS THE SQUARE. TWELVE YEARS, AND IT HAS NOT ROTTED.	太いタール塗りの綱が、玄関の屋根から垂れて広場を横切っている。十二年たっても、腐っていない。
-THE RINGER: I LENT THE ROPE TO THE FAIR. IT COMES BACK TOMORROW.	鐘つき：「綱は祭りに貸したよ。明日には戻ってくる。」
-THE ROPE OF THE BELL, TIED TO THE GOLD CLEAT FOR THE FAIR. IT COMES OFF IN A COIL.	祭りのために金色の索止めに結ばれた、鐘の綱。ほどくと、輪になって落ちた。
-THE ROPE IS TIED TO THE GOLD WHEEL. THE BELL CAN RING.	綱を金色の車に結んだ。鐘が鳴らせる。
-THE GOLD WHEEL WANTS A ROPE.	金色の車には、綱が要る。
 
 # the child and the fourth question (island/parts/q4.py, lighthouse.py, island/finds.py)
 CHALK ON THE WALL: A SMALL HOUSE, A LADDER, A STAR. THE CHILD'S HAND.	壁にチョーク：小さな家、はしご、星。子どもの絵だ。

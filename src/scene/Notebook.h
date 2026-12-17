@@ -3,7 +3,7 @@
 // Pages:     one for each question of the island (docs/DESIGN.md 8), opened when its picture has been seen (the dark
 //            lighthouse is in the first frame). A page has its title and a first line that is the picture itself; the
 //            lines found by reading marks follow, in the order they were found, once each. A mark's text goes to the page
-//            named by the `item` of its Read thing in the town file ("Q2" .. "Q4").
+//            named by the `item` of its Read thing in the town file ("Q2" or "Q4").
 // Unread:    a page with a line that has not been looked at carries a mark (the notebook says "more to find here" only
 //            by that mark, never as an answer or an instruction).
 // Language:  the pages keep their lines in English; the screen says them in Japanese at draw time (core/Text.h).
@@ -19,7 +19,7 @@ namespace dl::town
 
 struct NotePage
 {
-    const char* id;    ///< "Q2" .. "Q4"
+    const char* id;    ///< "Q2" or "Q4"
     const char* title; ///< the question
     const char* first; ///< the picture, as the first line
 };
@@ -27,7 +27,6 @@ struct NotePage
 /// The pages of the notebook, in the order of the questions.
 inline constexpr NotePage kNotePages[] = {
     {"Q2", "WHY COULD NOBODY GET UP?", "THE STALL STAIR IS BURIED UNDER ITS LINTEL."},
-    {"Q3", "WHY WAS THE BELL SILENT?", "THE BELL HANGS IN ITS TOWER WITH NO ROPE."},
     {"Q4", "WHY WAS THE LIGHTHOUSE DARK?", "THE LIGHTHOUSE IS DARK."},
 };
 

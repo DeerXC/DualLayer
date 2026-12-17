@@ -1,14 +1,12 @@
-"""The church and its porch (DESIGN 8.4, Q3; island/solids/church.py): a plain nave of warm lime on the church square, a terracotta gable along
+"""The church and its porch (DESIGN 7.2; island/solids/church.py): a plain nave of warm lime on the church square, a terracotta gable along
 it, a rose window and two lancets over the porch on its east front, five round-headed lancets down each side; the porch before the door, four
-piers of dressed stone under a flat roof, and in A the fair's timber steps up its east side to that roof (the bell rope's cleat is there).
+piers of dressed stone under a flat roof.
 
 Inside, the nave is one room, picture-book as the hut's: lime walls over an ochre dado, a floor of flags in two greys, oak trusses under the
 roof, and behind the altar (a prop of the finds, as the pews are) a painted niche, blue with gold stars.
 
 A, the fair's evening: green garlands with flowers swag between the windows and over the door, the doors open to the square, the windows dark.
-B, twelve years on, the night the island sheltered here: the church was kept (DESIGN 3.9: stone and a sound roof keep), the lime greyed; the
-doors stand open, a lamp burns by them and candles on the sills, so every other window is lit from inside; the garlands are gone; of the fair's
-steps only pale stubs are left (raw timber, 10.7).
+B, twelve years on: the church was kept (stone and a sound roof keep), the lime greyed; the doors stand open; the garlands are gone.
 """
 import math
 import random
@@ -39,7 +37,6 @@ OAK = {"A": (0.42, 0.31, 0.22), "B": (0.36, 0.31, 0.26)}
 FLAGS = ((0.64, 0.61, 0.56), (0.55, 0.52, 0.48))
 NICHE, STAR = (0.30, 0.42, 0.66), (0.94, 0.78, 0.38)
 GARLAND, BLOOM = (0.30, 0.46, 0.24), ((0.90, 0.30, 0.30), (0.96, 0.84, 0.40), (0.92, 0.92, 0.88))
-STEP_WOOD, STUB = (0.58, 0.44, 0.30), (0.80, 0.74, 0.62)
 
 
 def materials(moment):
@@ -48,10 +45,9 @@ def materials(moment):
                 dressed=kit.flat("stone_church_" + s, DRESSED[s]), roof=kit.flat("tile_church_" + s, ROOF[s]),
                 roof_under=kit.flat("roof_church_under", (0.50, 0.38, 0.30), both=True), oak=kit.flat("timber_church_" + s, OAK[s]),
                 flag0=kit.flat("stone_church_flag0", FLAGS[0]), flag1=kit.flat("stone_church_flag1", FLAGS[1]),
-                glass=kit.flat("glass", kit.GLASS), lit=kit.flat("lamp_glass_church", kit.LAMP_GLASS), door=kit.flat("door_church", kit.DOOR),
+                glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_church", kit.DOOR),
                 niche=kit.flat("paint_church_niche", NICHE), star=kit.flat("paint_church_star", STAR),
-                garland=kit.flat("leaf_church_garland", GARLAND), bloom=[kit.flat("geranium_church_%d" % k, c) for k, c in enumerate(BLOOM)],
-                iron=kit.flat("iron", kit.IRON), step=kit.flat("timber_church_step", STEP_WOOD), stub=kit.flat("timber_church_stub", STUB))
+                garland=kit.flat("leaf_church_garland", GARLAND), bloom=[kit.flat("geranium_church_%d" % k, c) for k, c in enumerate(BLOOM)])
 
 
 def side_windows():
@@ -122,36 +118,28 @@ def walls(b, Mm, moment):
             bm.faces.new([bm.verts.new(p) for p in (pts if wind else pts[::-1])])
 
 
-def windows(b, Mm, moment):
-    """The lancets of the long walls and the east front, and the rose: glass outside and in (B: every other one lit by the candles inside)."""
+def windows(b, Mm):
+    """The lancets of the long walls and the east front, and the rose: glass outside and in."""
     F = faces()
     s, fr = WIN["side"], WIN["front"]
-    for k, x in enumerate(side_windows()):
-        for side, (fo, fi) in enumerate((("s_out", "s_in"), ("n_out", "n_in"))):
-            lit = moment == "B" and (k + side) % 2 == 0
-            g = Mm["lit"] if lit else Mm["glass"]
+    for x in side_windows():
+        for fo, fi in (("s_out", "s_in"), ("n_out", "n_in")):
             z0, z1 = PAD + s["z"][0], PAD + s["z"][1] - s["half"]
             for key in (fo, fi):
                 f = F[key]
                 wf = f if key in NATURAL else (lambda a, z, o, f=f: f(2 * x - a, z, o))
-                lancet(b, g, Mm["dressed"], wf, x, s["half"], z0, z1, 0.02)
-            if lit:                                                            # the candle on the sill inside
-                y = Y0 + TH + 0.12 if side == 0 else Y1 - TH - 0.12
-                b.tube(Mm["dressed"], (x, y, z0 - 0.02), (x, y, z0 + 0.18), 0.035, n=6)
-                b.sphere(Mm["lit"], (x, y, z0 + 0.24), 0.04)
+                lancet(b, Mm["glass"], Mm["dressed"], wf, x, s["half"], z0, z1, 0.02)
     for sg in (-1, 1):                                                         # the east front's lancets, beside the porch
         y = CY + sg * fr["off"]
-        g = Mm["lit"] if moment == "B" and sg > 0 else Mm["glass"]
         for key in ("e_out", "e_in"):
             f = F[key]
             wf = f if key in NATURAL else (lambda a, z, o, f=f, y=y: f(2 * y - a, z, o))
-            lancet(b, g, Mm["dressed"], wf, y, fr["half"], PAD + fr["z"][0], PAD + fr["z"][1] - fr["half"], 0.02)
+            lancet(b, Mm["glass"], Mm["dressed"], wf, y, fr["half"], PAD + fr["z"][0], PAD + fr["z"][1] - fr["half"], 0.02)
     zr, rr, nr = WIN["rose"]                                                   # the rose: a wheel of glass in a dressed ring, with spokes
-    g = Mm["lit"] if moment == "B" else Mm["glass"]
     for xx, d in ((X1 + 0.02, 1), (X1 - TH - 0.02, -1)):
         c = (xx, CY, PAD + zr)
         pts = [(xx, CY + rr * math.cos(2 * math.pi * k / 24), PAD + zr + rr * math.sin(2 * math.pi * k / 24)) for k in range(24)]
-        bm = b.bm(g)
+        bm = b.bm(Mm["glass"])
         cv = bm.verts.new(c)
         for p, q in zip(pts, pts[1:] + pts[:1]):
             bm.faces.new([cv, bm.verts.new(p), bm.verts.new(q)] if d > 0 else [cv, bm.verts.new(q), bm.verts.new(p)])
@@ -212,7 +200,7 @@ def roof(b, Mm, moment):
 
 
 def nave_inside(b, Mm, moment, rng):
-    """The flags of the floor, the painted niche behind the altar; A the fair's garlands, B a lamp by the door."""
+    """The flags of the floor, the painted niche behind the altar; A the fair's garlands."""
     fx0, fx1, fy0, fy1 = X0 + TH, X1 - TH, Y0 + TH, Y1 - TH
     i = 0
     x = fx0
@@ -244,13 +232,6 @@ def nave_inside(b, Mm, moment, rng):
             for xa, xb in zip(xs, xs[1:]):
                 swag(b, Mm, (xa, y, PAD + 2.1), (xb, y, PAD + 2.1), 0.45, rng)
         swag(b, Mm, (X1 - TH - 0.08, CH.DA - 0.3, PAD + CH.DH + 0.5), (X1 - TH - 0.08, CH.DB + 0.3, PAD + CH.DH + 0.5), 0.35, rng)
-    else:                                                                      # the lamp by the door, on a hook in the wall inside
-        lx, ly, lz = CH.DOOR_LAMP                                              # where the plan lights it (parts/church.py)
-        b.tube(Mm["iron"], (X1 - TH, ly, PAD + lz + 0.6), (lx, ly, PAD + lz + 0.6), 0.015, n=4)
-        b.tube(Mm["iron"], (lx, ly, PAD + lz + 0.6), (lx, ly, PAD + lz + 0.35), 0.012, n=4)
-        b.box(Mm["iron"], lx - 0.1, lx + 0.1, ly - 0.1, ly + 0.1, PAD + lz, PAD + lz + 0.03)
-        b.box(Mm["lit"], lx - 0.08, lx + 0.08, ly - 0.08, ly + 0.08, PAD + lz + 0.03, PAD + lz + 0.3)
-        b.box(Mm["iron"], lx - 0.1, lx + 0.1, ly - 0.1, ly + 0.1, PAD + lz + 0.3, PAD + lz + 0.35)
 
 
 def swag(b, Mm, a, c, sag, rng, n=8):
@@ -266,8 +247,8 @@ def swag(b, Mm, a, c, sag, rng, n=8):
         b.sphere(Mm["bloom"][rng.randrange(3)], (p[0], p[1], p[2] - 0.04), 0.06)
 
 
-def porch(b, Mm, moment, rng):
-    """The porch on its solids: piers with a base and a capital, the flat roof with a cornice; the fair's steps (A) or their stubs (B)."""
+def porch(b, Mm):
+    """The porch on its solids: piers with a base and a capital, the flat roof with a cornice."""
     for bl in CH.porch_piers():
         b.box(Mm["dressed"], bl.x0, bl.x1, bl.y0, bl.y1, bl.z0, bl.z1)
         b.box(Mm["dressed"], bl.x0 - 0.08, bl.x1 + 0.08, bl.y0 - 0.08, bl.y1 + 0.08, CH.PORCH_FOOT, CH.PORCH_FOOT + 0.3)
@@ -275,30 +256,6 @@ def porch(b, Mm, moment, rng):
     r = CH.porch_roof()
     b.box(Mm["dressed"], r.x0, r.x1, r.y0, r.y1, r.z0, r.z1)
     b.box(Mm["dressed"], r.x0, r.x1 + 0.12, r.y0 - 0.12, r.y1 + 0.12, r.z1 - 0.12, r.z1)       # the cornice's lip
-    s = spec.PORCH_STEPS
-    top = spec.PORCH["roof_top"]
-    if moment == "A":                                                          # a timber stair: two stringers, treads, a rail on its open side
-        n = 18
-        for sx in (-s["w"] / 2, s["w"] / 2 - 0.08):
-            p0 = (s["x"] + sx + 0.04, s["y0"], s["z0"])
-            p1 = (s["x"] + sx + 0.04, s["y1"], top)
-            b.tube(Mm["step"], (p0[0], p0[1], p0[2] - 0.1), (p1[0], p1[1], p1[2] - 0.1), 0.06, n=4)
-        for k in range(1, n):
-            f = k / n
-            y = s["y0"] + (s["y1"] - s["y0"]) * f
-            z = s["z0"] + (top - s["z0"]) * f
-            b.box(Mm["step"], s["x"] - s["w"] / 2, s["x"] + s["w"] / 2, y - 0.14, y + 0.14, z - 0.05, z + 0.03)
-        for k in range(0, n + 1, 3):
-            f = k / n
-            y = s["y0"] + (s["y1"] - s["y0"]) * f
-            z = s["z0"] + (top - s["z0"]) * f
-            b.tube(Mm["step"], (s["x"] + s["w"] / 2, y, z), (s["x"] + s["w"] / 2, y, z + 0.95), 0.03, n=4)
-        b.tube(Mm["step"], (s["x"] + s["w"] / 2, s["y0"], s["z0"] + 0.95), (s["x"] + s["w"] / 2, s["y1"], top + 0.95), 0.03, n=4)
-    else:
-        for k in range(4):
-            y = s["y0"] + (s["y1"] - s["y0"]) * (k + 0.5) / 4
-            for sx in (-0.6, 0.6):
-                b.tube(Mm["stub"], (s["x"] + sx, y, s["z0"] - 0.2), (s["x"] + sx, y, s["z0"] + rng.uniform(0.15, 0.35)), 0.085, n=6, r2=0.07)
 
 
 def build_church():
@@ -308,7 +265,7 @@ def build_church():
         Mm = materials(moment)
         b = kit.Builder(Matrix.Identity(4))
         walls(b, Mm, moment)
-        windows(b, Mm, moment)
+        windows(b, Mm)
         door(b, Mm, moment)
         roof(b, Mm, moment)
         nave_inside(b, Mm, moment, rng)
@@ -316,10 +273,9 @@ def build_church():
 
 
 def build_porch():
-    """Both moments of the porch and the fair's steps."""
+    """Both moments of the porch."""
     for moment in ("A", "B"):
-        rng = random.Random(37)
         Mm = materials(moment)
         b = kit.Builder(Matrix.Identity(4))
-        porch(b, Mm, moment, rng)
+        porch(b, Mm)
         b.objects("porch_" + moment, moment=moment)

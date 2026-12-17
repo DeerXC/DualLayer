@@ -151,19 +151,10 @@ def church():
     f = []
     a = f.append
     d = 'church'
-    a(F('steps note', 'clue', -34.0, -2.3, 'A', 'a note on the foot of the fair\'s timber steps: the rope of the bell is borrowed for the fair', 'Q3',
-        look='note', read='A NOTE ON THE FIRST STEP: BELL ROPE BORROWED FOR THE FAIR. IT GOES BACK TOMORROW.', district=d))
-    a(F('steps stubs', 'story', -35.3, -1.0, 'B', 'pale stubs where the fair\'s timber steps stood: raw timber is gone in B (10.7)', district=d))
-    a(F('tarred rope', 'clue', -35.6, 4.7, 'B', 'a thick tarred rope hangs from the porch roof and lies across the square: it has lasted twelve years', 'Q3',
-        look='rope', read='A THICK TARRED ROPE HANGS FROM THE PORCH ROOF AND LIES ACROSS THE SQUARE. TWELVE YEARS, AND IT HAS NOT ROTTED.', district=d))
-    a(F('porch roof', 'view', -37.4, 3.4, 'A', 'the porch roof: the whole church square and the harbour below', on='porch_roof', district=d))
-    a(F('ringer', 'person', -37.8, 10.0, 'A', 'the ringer, by the gold wheel, in the tower without its rope', 'Q3', prop='person', coat='mason', facing=-1.5,
-        read='THE RINGER: I LENT THE ROPE TO THE FAIR. IT COMES BACK TOMORROW.', district=d))
     a(F('ringer chair', 'story', -38.2, 10.8, 'B', 'the ringer\'s chair, where he left it; a candle on the sill', prop='chair', district=d))
     a(F('tally', 'story', -38.8, 7.9, 'AB', 'the ringer\'s tally on the wall: a stroke for every bell he rang', prop='tally', district=d))
-    a(F('gold wheel', 'landmark', -38.7, 9.6, 'AB', 'the gold wheel of the bell, low on the wall, with no rope (the thing `bell wheel`, parts/church.py)', district=d))
     a(F('belfry view', 'view', -37.0, 9.5, 'AB', 'the belfry: the whole island from the bell, in every direction (the best view of the game)', on='belfry', district=d))
-    a(F('bell', 'landmark', -37.0, 9.5, 'AB', 'the bell, whole, hanging in its tower with no rope', on='belfry', over=0.7, district=d))
+    a(F('bell', 'landmark', -37.0, 9.5, 'AB', 'the bell, whole, hanging in its tower: it rings once at noon (DESIGN 3.12)', on='belfry', over=0.7, district=d))
     a(F('pews', 'story', -47.0, 4.0, 'AB', 'the benches of the nave: in A a fair garland on each; in B pushed aside by the people who sheltered', prop='pews', district=d))
     a(F('altar', 'story', -52.2, 5.0, 'AB', 'the altar: a cloth and two candles; in B the cloth grey with damp', prop='altar', district=d))
     a(F('mule bells', 'story', -20.0, -11.5, 'AB', 'a trough and a ring on the mule road, a bell on a post for the mules', prop='trough', district=d))

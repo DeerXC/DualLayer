@@ -3,7 +3,7 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_notebook.cpp -o test_notebook
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only notebook
 // What is checked:
-//   1. the pages: three, one for each question, in order, each with its own title and first line (capitals and the signs
+//   1. the pages: two, one for each question, in order, each with its own title and first line (capitals and the signs
 //      of the overlay font only); a page opens once; a line goes under its page once (the same line twice is not
 //      written), opens the page it belongs to, and a line for a page that does not exist is refused
 //   2. unread: a new page or line is unread, MarkRead clears it, a line already written does not make it unread again
@@ -12,7 +12,7 @@
 //   5. Japanese wrapping (the 12-dot face): a line of kana is cut between any two characters to the cells of the
 //      width (a kana is two), a full stop never starts a line and an opening bracket never ends one, and nothing is
 //      lost; English in the same face still breaks at spaces
-//   4. the notebook page: every rectangle is inside the window with every page open and many lines (it stops at the
+//   4. the notebook page: every rectangle is inside the window with both pages open and many lines (it stops at the
 //      end of the page and never overflows), also in a small window
 // Returns 1 when a check fails.
 
@@ -63,18 +63,18 @@ bool Inside(const OverlayBatch& b, float w, float h)
 
 void TestPages()
 {
-    CHECK(dl::town::kNotePageCount == 3);
-    const char* ids[3] = {"Q2", "Q3", "Q4"};
-    for (int i = 0; i < 3; ++i)
+    CHECK(dl::town::kNotePageCount == 2);
+    const char* ids[2] = {"Q2", "Q4"};
+    for (int i = 0; i < 2; ++i)
     {
         CHECK(std::strcmp(dl::town::kNotePages[i].id, ids[i]) == 0);
         CHECK(Notebook::PageOf(ids[i]) == i);
         CHECK(InFont(dl::town::kNotePages[i].title) && InFont(dl::town::kNotePages[i].first));
     }
-    CHECK(Notebook::PageOf("Q5") < 0 && Notebook::PageOf("") < 0);
+    CHECK(Notebook::PageOf("Q1") < 0 && Notebook::PageOf("Q3") < 0 && Notebook::PageOf("Q5") < 0 && Notebook::PageOf("") < 0);
     Notebook b;
     CHECK(b.OpenPages() == 0);
-    CHECK(b.Open("Q4") && !b.Open("Q4") && b.IsOpen(2) && !b.IsOpen(0));
+    CHECK(b.Open("Q4") && !b.Open("Q4") && b.IsOpen(1) && !b.IsOpen(0));
     CHECK(b.Add("Q2", "THE MASON'S NOTE: THE LINTEL IS CRACKED.")); // opens its page
     CHECK(b.IsOpen(0) && b.OpenPages() == 2);
     CHECK(!b.Add("Q2", "THE MASON'S NOTE: THE LINTEL IS CRACKED.")); // once
@@ -89,11 +89,11 @@ void TestUnread()
     Notebook b;
     CHECK(!b.AnyUnread());
     b.Open("Q4");
-    CHECK(b.AnyUnread() && b.Unread(2));
+    CHECK(b.AnyUnread() && b.Unread(1));
     b.MarkRead();
     CHECK(!b.AnyUnread());
     CHECK(!b.Add("Q4", "") && !b.AnyUnread());
-    CHECK(b.Add("Q4", "THE KEEPER'S LOG.") && b.Unread(2) && !b.Unread(0));
+    CHECK(b.Add("Q4", "THE KEEPER'S LOG.") && b.Unread(1) && !b.Unread(0));
     b.MarkRead();
     CHECK(!b.Add("Q4", "THE KEEPER'S LOG.") && !b.AnyUnread()); // a line already written is not news
     b.Clear();
@@ -133,7 +133,7 @@ void TestWords()
 void TestNotebookPage()
 {
     Notebook b;
-    for (const char* id : {"Q2", "Q3", "Q4"})
+    for (const char* id : {"Q2", "Q4"})
     {
         for (int k = 0; k < 12; ++k)
         {

@@ -147,10 +147,9 @@ STALL = dict(s=5.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_t
 
 WALL_FOOT = dict(reach=1.2, under=0.3)    # the foot of the walls of a building is `under` m under the lowest ground within `reach` m of its outline (houses.wall_foot)
 
-# --- the bell tower (Q3, docs/DESIGN.md 8.4): hollow, with a stair of landings round the wall up to the belfry
+# --- the bell tower (docs/DESIGN.md 7.6, 7.8): hollow, with a stair of landings round the wall up to the belfry
 TOWER = dict(w=5.0, top=18.0, wall=0.5, door=(-37.6, -36.4), door_h=2.4, landing=1.0, rise=1.3, flights=10, stair_w=1.0, belfry=(37.8, 41.2))
 PORCH = dict(x0=-39.0, x1=-36.0, y0=1.6, y1=5.6, pier=0.6, roof_top=28.2, roof_thick=0.5)    # in front of the door of the church, on the square: a flat roof 3.6 m up
-PORCH_STEPS = dict(x=-35.3, y0=-2.6, y1=3.3, w=1.4, z0=24.6)                                   # the fair's timber steps up the east side of the porch to its roof (A)
 
 # --- the lighthouse (Q4, docs/DESIGN.md 8.5, 5.2): hollow, a stair that winds round a central column up to the lamp room, a gallery outside it
 LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, core=0.9, stair_r=1.65, stair_w=1.4, revs=4, rise_rev=4.6, door_deg=0.0, start_deg=70.0, gallery_r=3.7, pad_r=5.0, base=(5.15, 21.0))
@@ -237,13 +236,13 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
            houses=dict(baked='art/houses_baked', area=(-70.0, -30.0, 60.0, 50.0), ground=False, plinth=True, houses=('fill1', 'fill2', 'fill3', 'fill4', 'halllane1', 'halllane2', 'halllane3', 'halllane4', 'muleroad1', 'muleroad2', 'northlow1', 'northlow2', 'northlow3', 'northlow4', 'northlow5'), arches=(), flights=(), pieces=(),
                        bollards=(), lamps=(),
                        views=dict(fill1=(('street', (-51.45, 19.40, 13.37, -2.285, 0.01)),), fill2=(('street', (-33.86, 20.07, -4.98, -2.239, -0.09)),), fill3=(('street', (-9.39, 5.57, -12.50, -0.185, 0.64)),), fill4=(('street', (35.86, 6.49, -10.50, 1.580, 0.19)),), halllane1=(('street', (0.72, 8.24, -8.56, -0.698, 0.56)),), halllane2=(('street', (8.02, 15.54, 4.81, 1.214, 0.38)),), halllane3=(('street', (34.96, 12.45, 2.97, -1.131, 0.44)),), halllane4=(('street', (34.74, 9.67, -3.57, -0.065, 0.46)),), muleroad1=(('street', (-22.32, 1.00, -26.59, -0.209, 0.67)),), muleroad2=(('street', (-8.90, 7.21, -10.75, -1.442, 0.26)),), northlow1=(('street', (-25.05, 21.32, 35.65, 1.090, -0.38)),), northlow2=(('street', (-11.83, 22.57, 29.49, 0.459, -0.47)),), northlow3=(('street', (11.32, 19.89, 28.66, -0.410, -0.36)),), northlow4=(('street', (30.17, 14.78, 33.23, -1.092, 0.13)),), northlow5=(('street', (41.95, 10.75, 19.13, -0.938, 0.60)),))),
-           # the church square (DESIGN 7.2, 8.4, Q3): the church (the plan's house tagged 'church') and its porch, then the tower; the art does not
+           # the church square (DESIGN 7.2, 7.8): the church (the plan's house tagged 'church') and its porch, then the tower; the art does not
            # draw its ground
            church=dict(baked='art/church_baked', area=(-60.0, -6.0, -28.0, 24.0), ground=False, houses=('church', 'tower'), arches=(), flights=(),
                        pieces=('porch', 'belfry', 'cellar'), bollards=(), lamps=(),
                        views=dict(church=(('square', (-31.0, 24.6, 3.0, -1.57, 0.3)), ('nave', (-44.5, 24.4, 4.0, -1.57, 0.15)),
                                           ('back', (-48.0, 24.4, 6.6, 1.57, 0.25))),
-                                  porch=(('steps', (-33.2, 24.6, -3.5, -0.6, 0.25)),),
+                                  porch=(('square', (-33.2, 24.6, -3.5, -0.6, 0.25)),),
                                   tower=(('square', (-27.0, 24.6, 0.0, -0.81, 0.75)),),
                                   belfry=(('well', (-37.0, 24.6, 9.5, 0.0, 1.0)), ('top', (-38.5, 37.6, 8.0, 0.785, 0.15))),
                                   cellar=(('landing', (-40.0, 22.9, 17.2, 0.0, 0.5)),))))
@@ -405,7 +404,7 @@ REWARD = {
     'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
     'bellstair': "the foot of the bell stair: the crates of the fair across the doorway of the cellar, the child's paper lantern at their foot (Q4 clue)",
     'keeperpath': "the keeper's cottage: the child's room, the chalk map marked 銇层伩銇ゃ亶銇?(a clue of Q4)",
-    'church_in': 'the nave: the pews, the altar, the candles of B once the bell has rung (a story)',
+    'church_in': 'the nave: the pews and the altar (a story)',
 }
 
 # --- tolerances of the paper checks
@@ -422,5 +421,5 @@ def hall_bounds():
 # the floors that a find of the table names with `on` (finds.settle, DESIGN 7.10): the ones that are not the floor of the plan under its place
 FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, office_upper=QUAY_Z + OFFICE['sill'], corner_upper=CORNER['floor1'], crate=CRATES[0]['top'],
               hall_upper=HALL_UPPER['floor'],
-              porch_roof=PORCH['roof_top'], belfry=TOWER['belfry'][0], bell_cellar=BELLSTAIR['floor'], lamp_room=LIGHT_TOP,
+              belfry=TOWER['belfry'][0], bell_cellar=BELLSTAIR['floor'], lamp_room=LIGHT_TOP,
               **{f'orchard{k + 1}': o['top'] for k, o in enumerate(ORCHARD)})

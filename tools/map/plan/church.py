@@ -1,8 +1,7 @@
 """The church district as platforms (docs/DESIGN.md 7.12, 8.8): the third slice, made from the numbers and shapes of the game like the harbour and the market.
 
-It reaches the harbour by the mule road and the church road (the ways of the island, read from the built world), and holds: the church square with the nave, the porch and its roof
-(reached by the fair's timber steps), the bell tower with its stair of landings up to the belfry, the cemetery path and the cliff stair. The questions' acts are in harbour.py (the
-list of acts of the plan).
+It reaches the harbour by the mule road and the church road (the ways of the island, read from the built world), and holds: the church square with the nave, the bell tower with
+its stair of landings up to the belfry, the cemetery path and the cliff stair. The questions' acts are in harbour.py (the list of acts of the plan).
 """
 import numpy as np
 from shapely.geometry import Point, box as sbox
@@ -43,16 +42,10 @@ def church_platforms(t):
     nave = Platform('nave', sbox(church['c'][0] - church['w'] / 2 + 0.5, church['c'][1] - church['d'] / 2 + 0.5, church['c'][0] + church['w'] / 2 - 0.5, church['c'][1] + church['d'] / 2 - 0.5),
                     spec.CHURCH_Z, D, 'room', name='the nave of the church', exit='')
     P.append(nave)
-    # --- the porch roof and the fair's steps: timber steps of 1.4 m, 31 degrees
-    p, s = spec.PORCH, spec.PORCH_STEPS
-    porch_roof = Platform('porch_roof', sbox(p['x0'], p['y0'], p['x1'], p['y1']), p['roof_top'], D, 'roof', name="the porch roof, with the gold cleat of the bell's rope")
-    steps = Platform('porch_steps', strip([(s['x'], s['y0']), (s['x'], s['y1'])], s['w']).difference(porch_roof.poly), ([(s['x'], s['y0']), (s['x'], s['y1'])], [s['z0'], p['roof_top']]),
-                     D, 'stair', "the fair's timber steps up the side of the porch")
-    P += [porch_roof, steps]
     # --- the bell tower: the ground room, the stair of landings, the belfry
     x0, x1, y0, y1 = tower.interior(tw)
     L = spec.TOWER['landing']
-    ground = Platform('tower_ground', sbox(x0, y0, x1, y1), spec.CHURCH_Z, D, 'room', name='the ground room of the bell tower, with the gold wheel')
+    ground = Platform('tower_ground', sbox(x0, y0, x1, y1), spec.CHURCH_Z, D, 'room', name='the ground room of the bell tower')
     pts = [tower.landing_xy(tw, k) for k in range(spec.TOWER['flights'] + 1)]
     (xa, ya), (xb, yb) = pts[-2], pts[-1]
     u = np.array([xb - xa, yb - ya]); u /= np.linalg.norm(u)
@@ -74,18 +67,9 @@ def church_platforms(t):
           Edge('muleroad', 'churchroad', 'step', (-22.0, -2.0)),
           Edge('churchroad', 'church_sq', 'step', (-25.9, 4.6)),
           Edge('church_sq', 'nave', 'door', (-39.2, 4.0)),
-          Edge('church_sq', 'porch_steps', 'step', (s['x'], s['y0'] + 0.1)),
-          Edge('porch_steps', 'porch_roof', 'step', (-36.0, s['y1'] - 0.1)),
           Edge('church_sq', 'tower_ground', 'door', (door, tw['c'][1] - spec.TOWER['w'] / 2 + 0.1)),
           Edge('tower_ground', 'tower_f0', 'step', (cs[0], cs[1])),
           Edge('tower_f%d' % (spec.TOWER['flights'] - 1), 'belfry', 'step', pts[-1]),
           Edge('church_sq', 'cemetery', 'step', (-33.0, 10.8)),
           Edge('cemetery', 'cliffstair_w', 'step', (-55.1, 1.4))]
     return P, E
-
-
-def church_acts():
-    """The acts of Q3: the rope is taken from the cleat of the porch roof and given at the gold wheel of the tower."""
-    from .model import Act
-    return [Act('bell rope', 'porch_roof', 'take the rope of the bell from its gold cleat on the porch roof (Q3)'),
-            Act('bell roped', 'tower_ground', 'tie the rope to the gold wheel of the bell (Q3)', ('bell rope',), 'Q3')]

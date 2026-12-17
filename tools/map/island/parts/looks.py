@@ -194,25 +194,6 @@ def stub(h):
     return out
 
 
-def note(h):
-    """A note on a stake at the foot of the fair's steps: the stake, the paper, its lines, the nail."""
-    base = -h[2]
-    out = [(CUBE, (0.0, 0.0, base + 0.55), (0.06, 0.06, 1.1), 0.0, 0.0, tone(WOOD, 0.8), 0.0),
-           (CUBE, (0.0, 0.035, base + 0.95), (0.22, 0.008, 0.28), 0.0, 0.0, PAPER, 0.08),
-           (SPHERE, (0.0, 0.045, base + 1.07), (0.025, 0.025, 0.025), 0.0, 0.0, P['dark'], 0.0)]
-    return out + cells(["######", "......", "#####.", "......", "####..", "......", "#####."], 0.03, INK, 0.0, 'wall', 0.003, 0.041, (0.0, base + 0.94))
-
-
-def rope(h):
-    """A thick tarred rope lying across the stones in a long S: lying cylinders (a cylinder is round, so it lies the same whichever way it was turned over)."""
-    base = -h[2]
-    tar = (0.12, 0.10, 0.08)
-    out = []
-    for k, (du, dv, yaw) in enumerate(((-0.9, 0.0, 0.3), (-0.45, 0.12, 0.0), (0.0, 0.12, -0.4), (0.4, -0.06, -0.2), (0.85, -0.12, 0.2))):
-        out.append((CYLINDER, (du, dv, base + 0.05), (0.10, 0.10, 0.5), yaw + 1.5708, 1.5708, tar, 0.0))
-    return out
-
-
 def paper_lantern(h):
     """The child's paper lantern, gone out, at the foot of the crates: its round body, the dark rings top and foot, the wire of its handle."""
     base = -h[2]
@@ -278,56 +259,8 @@ def apple_crate(h):
     return out
 
 
-ROPE = (0.42, 0.34, 0.22)
-
-
-def rope_bead(h):
-    """One length of a rope that hangs or lies: round (a chain of these reads as the rope)."""
-    d = 2 * min(h)
-    return [(SPHERE, (0.0, 0.0, 0.0), (d, d, d), 0.0, 0.0, ROPE, 0.0)]
-
-
-def coil_of_rope(h):
-    """A coil of rope: three rings stacked, each a short wide drum."""
-    hu, hv, hw = h
-    d = 2 * min(hu, hv)
-    n = 3
-    return [(CYLINDER, (0.0, 0.0, -hw + (2 * hw) * (k + 0.5) / n), (d * (1.0 - 0.08 * k), d * (1.0 - 0.08 * k), 2 * hw / n * 0.9), 0.0, 0.0, tone(ROPE, 1.0 - 0.06 * k), 0.0)
-            for k in range(n)]
-
-
-def rope_drop(h):
-    """A rope hanging straight down."""
-    hu, hv, hw = h
-    return [(CYLINDER, (0.0, 0.0, 0.0), (0.07, 0.07, 2 * hw), 0.0, 0.0, ROPE, 0.0)]
-
-
-GOLD = (0.90, 0.70, 0.24)
-
-
-def cleat(h):
-    """The gold cleat on the porch: a foot and the two horns the rope is made fast on."""
-    hu, hv, hw = h
-    return [(CUBE, (0.0, 0.0, -hw * 0.5), (2 * hu * 0.6, 2 * hv * 0.4, hw), 0.0, 0.0, GOLD, 0.15),
-            (CUBE, (0.0, 0.0, hw * 0.35), (2 * hu * 0.5, 2 * hv, hw * 0.5), 0.0, 0.0, GOLD, 0.15)]
-
-
-def wheel(h):
-    """The gold wheel of the bell, low on the wall: a disc seen edge on from the side (its axle along u), four spokes across it, a little proud of its faces and inside its rim, the hub. A spoke is a bar along v turned round u:
-    the four together are the same seen from either side, so the sign of the turn does not matter."""
-    hu, hv, hw = h
-    r = min(hv, hw)
-    out = [(CYLINDER, (0.0, 0.0, 0.0), (2 * r, 2 * r, 2 * hu * 0.4), 1.5708, 1.5708, tone(GOLD, 0.8), 0.15),
-           (CYLINDER, (0.0, 0.0, 0.0), (0.16, 0.16, 2 * hu), 1.5708, 1.5708, GOLD, 0.2)]
-    for k in range(4):
-        out.append((CUBE, (0.0, 0.0, 0.0), (2 * hu * 0.5, 2 * r * 0.9, 0.06), 0.0, 0.785 * k, GOLD, 0.2))
-    return out
-
-
-LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub, 'note': note,
-         'rope': rope, 'paper lantern': paper_lantern, 'portcullis': portcullis, 'weight': weight, 'chain': chain,
-         'stone block': stone_block, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
-         'cleat': cleat, 'wheel': wheel, 'cap stone': cap_stone, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
+LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub, 'paper lantern': paper_lantern, 'portcullis': portcullis, 'weight': weight, 'chain': chain,
+         'stone block': stone_block, 'apple crate': apple_crate, 'cap stone': cap_stone, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
 
 WALL_REACH = 2.5                      # metres from the place of a mark to the wall its drawing is on
 WALL_THICK = 0.42                     # metres from the outline of a building to the inner face of its wall (the walls of the rooms are 0.4 m)
@@ -336,16 +269,15 @@ WALL_THICK = 0.42                     # metres from the outline of a building to
 # and the half size of its box. A mark with no look keeps the plate it had.
 MOUNTS = {**{k: ('wall', (0.38, 0.02, 0.28)) for k in DRAWINGS if k != 'mason mark'}, 'cap stone': ('floor', (0.4, 0.18, 0.06)), 'plaque': ('wall', (0.26, 0.02, 0.17)),
           'book stand': ('floor', (0.28, 0.21, 0.55)),
-          'stub': ('floor', (0.1, 0.1, 0.28)), 'note': ('floor', (0.11, 0.05, 0.55)), 'rope': ('floor', (1.0, 0.2, 0.05)),
-          'paper lantern': ('floor', (0.11, 0.11, 0.2))}
+          'stub': ('floor', (0.1, 0.1, 0.28)), 'paper lantern': ('floor', (0.11, 0.11, 0.2))}
 
 # What each thing is called on the screen, over the key of its prompt (src/render/Hud.h): a noun in English, the key of its Japanese in data/text_ja.tsv. The name of a
 # thing is how the files know it ('chalk 3'); the label is what the player is told it is. Every thing has one (town/__init__.py things_of() stops on a thing without).
 LABELS = {
     'fisherman': 'fisherman', 'mole boy': 'boy', 'fair crowd': 'two women', 'corner man': 'old man', 'keeper searching': 'keeper',
-    'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall', 'steps note': 'note', 'tarred rope': 'tarred rope', 'ringer': 'bell ringer',
+    'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall',
     'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
-    'apple crate': 'apple crate', 'bell rope': 'bell rope', 'bell wheel': 'gold wheel', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
+    'apple crate': 'apple crate', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
     **{f'chalk {k}': 'chalk drawing' for k in range(1, 6)},
 }
 

@@ -402,7 +402,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startLayer == 0); // the past
-    CHECK(t.things.size() == 25); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question, the third question and the fourth
+    CHECK(t.things.size() == 20); // the marks and the lines of the table of finds (tools/map/island/finds.py), the second question and the fourth
     struct Want
     {
         const char* name;
@@ -418,11 +418,6 @@ void TestData()
                          {"mason", town::Verb::Read, "Q2", ""},
                          {"lintel block", town::Verb::Push, "", ""},
                          {"apple crate", town::Verb::Push, "", ""},
-                         {"bell rope", town::Verb::Take, "bell rope", ""},
-                         {"bell wheel", town::Verb::Give, "bell rope", ""},
-                         {"steps note", town::Verb::Read, "Q3", ""},
-                         {"tarred rope", town::Verb::Read, "Q3", ""},
-                         {"ringer", town::Verb::Read, "Q3", ""},
                          {"child's lantern", town::Verb::Read, "Q4", ""},
                          {"keeper's log", town::Verb::Read, "Q4", ""},
                          {"chalk map", town::Verb::Read, "Q4", ""},
@@ -738,7 +733,7 @@ void TestLooks()
     CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.layerMask == dl::scene::kLayerB);
     const town::TownData& t = Town();
     // the marks drawn on a wall: each has its look (island/parts/looks.py MOUNTS)
-    for (const char* name : {"chalk 1", "chalk map", "hall arch", "lintel block", "bell wheel"})
+    for (const char* name : {"chalk 1", "chalk map", "hall arch", "lintel block"})
     {
         bool looked = false;
         for (const town::ThingDef& d : t.things)

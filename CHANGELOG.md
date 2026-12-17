@@ -178,6 +178,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The places only B reached deleted: the sea cave, the cave stair, the crypt and the east shore, with their tunnels, tide water and finds; their old lines hold the headland's ground (2026-12-17, DESIGN 7.14, `tools/map/island/land.py` HOLDS).
 - Help when stuck: the clue to read next for a `Day`, vague then exact after 180 s without progress, with the map's circle and the icon once; `data/help.tsv` with the threads' 20 clues and the lines left to write, tests; not yet called by the session (2026-12-17, DESIGN 10.9, `scene/Help.h`).
 - The first question deleted: the crew list, the lock keeper's opening of the sea gate, the Alba, the carved bollard, Mira's letter, T1's heap and T3's lost pier end; the gate stays shut as stone and iron (2026-12-17, DESIGN 12.1, 8.8).
+- The third question deleted: the bell rope, the cleat, the bell wheel, the fair's steps up the porch, the ringer and the question's page; the bell rings once at noon and the church keeps its porch and tower (2026-12-17, DESIGN 12.1, 3.12).
 
 ## m1-models (done, 2026-11-17)
 

@@ -15,7 +15,7 @@
 //      the west quay by the sea gate and the office are reached; the upper room of the office is not
 //   2. the lintel propped (Q2, docs/DESIGN.md 8.10): the stall stair is open in A under its portal, and in B once the mason's block
 //      props the lintel
-//   3. the bell roped (Q3, 8.8): the cleat of the rope is reached in A, the belfry in both moments
+//   3. the bell tower (7.6): its belfry is reached in both moments with nothing of it done
 //   4. the lighthouse (Q4, 8.11): its lamp room is reached in both moments with nothing of it done
 // A find of data/slice.csv that waits for an act no stage does is listed as not checked.
 // Returns 1 when a check fails.
@@ -932,30 +932,15 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     TALLY(s.Reached(inPortal, 0.4f, 0) && s.Reached(inPortal, 0.4f, 1));   // the block stands under the lintel: the stair is open in B
     TALLY(FindsReached(s, finds, {"lintel"}, tally, "the lintel propped"));
 
-    // stage 3 (Q3, docs/DESIGN.md 8.8): the rope of the bell is on the cleat of the porch roof, reached in A by the fair's steps; the gold wheel is in the tower;
-    // the rope given to the wheel is in both moments
-    const int rope = id("bell rope");
-    const int wheel = id("bell wheel");
-    if (rope < 0 || wheel < 0)
-    {
-        return;
-    }
-    TALLY(s.HandleReached(rope) && s.HandleReached(wheel)); // the cleat on the porch roof (in A: the steps are timber, a ledge each) and the wheel inside the tower door
-    const Vec3 belfry{-37.9f, 37.65f, 9.4f};                // the belfry floor of the tower (tools/map/island/spec.py TOWER): the best view of the game, in both moments
+    // stage 3 (docs/DESIGN.md 7.6): the belfry of the bell tower is walked to in both moments (nothing of it needs an act)
+    const Vec3 belfry{-37.9f, 37.65f, 9.4f}; // the belfry floor of the tower (tools/map/island/spec.py TOWER): the best view of the game
     TALLY(s.Reached(belfry, 1.2f, 0) && s.Reached(belfry, 1.2f, 1));
-    s.Do(rope);
-    s.Do(wheel);
-    s.Flood(t.spawn, t.startLayer);
-    Report(s, "the bell roped", tally);
-    TALLY(s.Reached(belfry, 1.2f, 0) && s.Reached(belfry, 1.2f, 1));
-    const std::vector<std::string> every{"lintel", "bell wheel"}; // every act of the stages
-    TALLY(FindsReached(s, finds, every, tally, "the bell roped"));
 
     // stage 4 (Q4, docs/DESIGN.md 8.11, 5.2): the lighthouse is walked to its lamp room and gallery in both moments (nothing of it needs an act)
     const Vec3 lampRoom{-1.32f, 58.4f, 14.0f}; // the lamp room, at the door to the gallery (tools/map/island/spec.py LIGHT)
     TALLY(s.Reached(lampRoom, 1.2f, 0) && s.Reached(lampRoom, 1.2f, 1));
 
-    FindsNotChecked(finds, every, tally);
+    FindsNotChecked(finds, {"lintel"}, tally); // every act of the stages
 }
 
 } // namespace

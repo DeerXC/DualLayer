@@ -1,4 +1,4 @@
-"""The fair of the evening of A: stalls on the market square, bunting, small lights along the quay, the fair's timber steps at the church porch, crates.
+"""The fair of the evening of A: stalls on the market square, bunting, small lights along the quay, crates.
 
 What hangs is held (docs/DESIGN.md 7.10): each end of a line of bunting is a hook on the wall that is drawn behind it, else a fair pole stood on the floor
 under it; each bulb of the quay hangs on an arm from the facade behind it. Until 2026-12-14 the lines were pairs of end points written here as numbers, on the
@@ -67,7 +67,7 @@ def fair_things(mesh, H, art_stalls=False):
             for sx in (-1.0, 1.0):
                 drawn_box(mesh, 'wood', (x + sx, y - 0.8, z + 1.2), (0.08, 0.08, 2.3), 0, P['wood'])
         k += 1
-    with mesh.part('wood'):                       # the crates by the slipway (the fair's timber steps at the church porch are in church.py)
+    with mesh.part('wood'):                       # the crates by the slipway
         for (x, y) in ((40.5, yf(40.5) + 1.2), (44, yf(44) + 1.6)):
             mesh.box((x, y, 1.6), (1.2, 1.2, 1.2), 0.3, (0.8, 0.7, 0.45))
 

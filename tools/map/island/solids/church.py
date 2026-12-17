@@ -1,5 +1,5 @@
-"""The church's solids (DESIGN 8.4; spec.CHURCH, spec.CHURCH_DOOR, spec.PORCH): the nave's four walls with the door in the east wall that faces the
-square, the paving of its floor, and the porch before the door (four piers and the flat roof the fair's steps climb to, A).
+"""The church's solids (DESIGN 7.2; spec.CHURCH, spec.CHURCH_DOOR, spec.PORCH): the nave's four walls with the door in the east wall that faces the
+square, the paving of its floor, and the porch before the door (four piers and a flat roof).
 
 parts/houses.py church_shell emits the walls and the floor as the nave's collider (its roof is the house's gable, which is not a box), parts/church.py
 the porch; art/church/ draws on them. The church is square to the island's axes: x along the nave (the altar west, the door east), y across it.
@@ -14,7 +14,6 @@ TH = C["wall"]
 DA, DB, DH = spec.CHURCH_DOOR
 P = spec.PORCH
 PORCH_FOOT = spec.CHURCH_Z                                  # the porch's piers stand on the square's paving
-DOOR_LAMP = (X1 - TH - 0.25, DB + 0.35, 1.6)                # B: the lamp by the door, on its hook inside the east wall: x, y and its foot over the floor
 
 
 def nave_walls(zbot, pad, eave):

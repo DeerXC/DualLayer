@@ -480,7 +480,7 @@ def tally(mesh, x, y, z, rng, facing=(0.0, -1.0), **_):
 
 
 def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
-    """Candles burned down to their dishes, in a row on a ledge on a wall (a stone ledge on the face, 0.15 m deep; the lights of the nave are the thing `bell wheel`).
+    """Candles burned down to their dishes, in a row on a ledge on a wall (a stone ledge on the face, 0.15 m deep).
     `pier`: no wall there is as high as the ledge (dress): 'floor', the ledge is the top of a low stone bench from the floor; 'top', their floor is the top of
     a wall: they stand on it."""
     ax, ay = -facing[1], facing[0]
