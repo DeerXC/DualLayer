@@ -10,7 +10,8 @@
 //      threads are flags of the Day; the first row holds the two lines DESIGN 10.9 quotes
 //   3. the order: the first unread clue of the earliest open thread; a later clue read first changes nothing; a
 //      thread done, or every clue of it read, leads on to the next one
-//   4. the levels: vague before exact_seconds, exact with the circle from then on; an unwritten line shows the fact
+//   4. the levels: vague before exact_seconds, exact with the circle from then on, no circle for a clue with no
+//      place; an unwritten line shows the fact
 //   5. the reset on progress: Stuck counts the seconds and starts again when the Day gains a fact or a flag; the icon
 //      shows once, as the level turns to 2
 //   6. every thread done, or every clue read: no hint
@@ -151,6 +152,13 @@ void TestLevels()
     // a line not written yet shows the fact's name, at both levels
     const Day none;
     CHECK(c.For(none, 0.0f, s).line == "a1" && c.For(none, 999.0f, s).line == "a1" && c.For(none, 999.0f, s).circle);
+    // a clue with no place: exact, but nowhere to circle
+    Day placeless;
+    placeless.Learn("a1");
+    placeless.Learn("a2");
+    placeless.Learn("s1"); // the target is s2
+    const Hint nowhere = c.For(placeless, 999.0f, s);
+    CHECK(nowhere.any && nowhere.fact == "s2" && nowhere.level == 2 && nowhere.place.empty() && !nowhere.circle);
 }
 
 void TestProgress()
