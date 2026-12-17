@@ -360,6 +360,17 @@ int RunPhotoTest()
     photos.Begin(context.Get(), light);
     photos.CopyForReflections(context.Get());
     photos.Grade(context.Get(), 1, constants);
+    // made again, as after a lost device: the same number of photos, ready, and both graded anew, so what is read
+    // back below is what the remade targets hold
+    if (!photos.Remake(device.Get()) || photos.Count() != 2 || !photos.Ready())
+    {
+        DL_LOG_ERROR("Photo", "photo test: the photo targets could not be made again with their 2 photos");
+        return 1;
+    }
+    photos.Begin(context.Get(), black);
+    photos.Grade(context.Get(), 0, constants);
+    photos.Begin(context.Get(), light);
+    photos.Grade(context.Get(), 1, constants);
     const int mid = static_cast<int>(PhotoTargets::kSize / 2);
     const std::vector<std::pair<int, int>> points = {{mid, mid}, {0, 0}};
     std::vector<Pixel> dark;

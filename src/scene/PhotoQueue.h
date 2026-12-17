@@ -8,7 +8,8 @@
 //        drawn one ends the wait, with nothing drawn.
 // Use:   each frame (or at least on the return to the night) Update with every photo's key; then draw Next() if it is
 //        not -1, and say Drawn of it with the key it was drawn with. A key that changed after it was taken leaves the
-//        photo waiting.
+//        photo waiting. After a lost device (render/PhotoTargets.h Remake) Reset with the count: every photo waits
+//        again, for its texture is blank.
 // Plain C++, no Windows: tested without a window (tests/test_photo.cpp).
 #pragma once
 
