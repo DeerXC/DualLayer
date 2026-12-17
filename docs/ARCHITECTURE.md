@@ -541,8 +541,9 @@ It is Python ([Build](BUILD.md), Requirements) and is not part of the game: the 
 
 Each file in `tests/` is its own program, built from the command in its header; none needs a window or a GPU.
 `tests/run_tests.ps1` runs them side by side, one step a core, the slow `route` first; the commands are in [Build](BUILD.md), Tests.
-`test_route.cpp` plays the island with a solver: a flood over cells of both moments that walks, jumps, clambers and switches.
-It plays in stages (nothing done, each act done) with two bodies, the intended one and a maximal one, and reports any way round an act.
+`test_route.cpp` plays the island with a solver: a flood over cells of one prop state that walks, jumps and clambers.
+The evening is flooded from the start on the quay and the storm night from the lighthouse gallery; noon is checked as the evening's copy, and the photo spots that move between states are not in the data yet.
+It plays in stages (the evening, the night, each thread with finds from the gallery to its clues and its act) with two bodies, the intended one and a maximal one, and reports any way round an act.
 
 ## Debugging
 
