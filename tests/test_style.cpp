@@ -2230,10 +2230,55 @@ void TestSky()
     const float3 galaxy = normalize(float3(0.42f, 0.38f, -0.82f));
     const float3 onBand = normalize(float3(0.0f, 1.0f, 0.0f) - galaxy * galaxy.y); // the highest point of its great circle
     const float3 offBand = galaxy;                                                    // its pole, 90 degrees from the band
-    const float3 bandLight = SkyMilkyWay(onBand, 0.01f, 1.0f);
-    const float3 awayLight = SkyMilkyWay(offBand, 0.01f, 1.0f);
+    const float3 bandLight = SkyMilkyWay(onBand);
+    const float3 awayLight = SkyMilkyWay(offBand);
     CHECK(std::abs(dot(onBand, galaxy)) < 1.0e-4f && onBand.y > 0.3f && offBand.y > 0.3f);
     CHECK(bandLight.x + bandLight.y + bandLight.z > 2.0f * (awayLight.x + awayLight.y + awayLight.z) + 0.02f);
+    // the rings round the sun of the evening (6.3): white at the sun, then cream, peach and pink as they recede, the sun's
+    // side the brightest, and the sky as it was far from the sun and round a high sun or the moon
+    const float3 lowSun = normalize(float3(-0.75f, 0.24f, -0.62f));
+    const float3 plainSky(0.3f, 0.25f, 0.45f);
+    const auto awayFrom = [&](float radians)
+    {
+        // a ray `radians` from the low sun, along the horizon
+        const float3 side = normalize(SkyCross(lowSun, float3(0.0f, 1.0f, 0.0f)));
+        return normalize(lowSun * std::cos(radians) + side * std::sin(radians));
+    };
+    const float3 atSun = SkySunRings(plainSky, awayFrom(0.0f), lowSun);
+    const float3 cream = SkySunRings(plainSky, awayFrom(0.16f), lowSun);
+    const float3 peach = SkySunRings(plainSky, awayFrom(0.32f), lowSun);
+    const float3 pink = SkySunRings(plainSky, awayFrom(0.6f), lowSun);
+    const float3 distant = SkySunRings(plainSky, awayFrom(1.4f), lowSun);
+    std::printf("sky: rings of the evening: L %.2f %.2f %.2f %.2f, hue %.0f %.0f %.0f %.0f, chroma at the sun %.3f\n",
+                Show(OkLab(atSun).x), Show(OkLab(cream).x), Show(OkLab(peach).x), Show(OkLab(pink).x), Show(OkHue(atSun)),
+                Show(OkHue(cream)), Show(OkHue(peach)), Show(OkHue(pink)), Show(OkChroma(atSun)));
+    CHECK(OkLab(atSun).x > OkLab(cream).x && OkLab(cream).x > OkLab(peach).x && OkLab(peach).x > OkLab(pink).x);
+    CHECK(OkChroma(atSun) < 0.06f && OkChroma(cream) > OkChroma(atSun)); // white, then a colour
+    CHECK(OkHue(cream) > 60.0f && OkHue(cream) < 90.0f);                  // cream: a yellow-orange
+    CHECK(OkHue(peach) > 35.0f && OkHue(peach) < OkHue(cream));            // peach: redder
+    CHECK(OkHue(pink) > 340.0f || OkHue(pink) < 20.0f);                    // pink
+    CHECK(Near3(distant, plainSky, 1.0e-6f));                                // far from the sun the sky as it was
+    const float3 highSun = normalize(float3(-0.25f, 0.9f, -0.35f));
+    CHECK(Near3(SkySunRings(plainSky, highSun, highSun), plainSky, 1.0e-6f)); // none round a high sun or the moon
+    // the overcast of the storm night (6.11): the whole sky in four close steps of the bare sky's value, no gap
+    const float3 bare(0.05f, 0.06f, 0.08f);
+    float lowest = 10.0f;
+    float highest = 0.0f;
+    bool covered = true;
+    for (int i = 0; i < 720; ++i)
+    {
+        for (const float altitude : {0.05f, 0.3f, 0.7f})
+        {
+            const float3 d = SkyOvercastDeck(float3(1.0f, 0.0f, 0.0f), bare, ray(altitude, 0.00873f * i), highSun, 40.0f, 1.0f);
+            covered = covered && d.x < 0.2f; // nothing of the painted sky under it shows
+            const float value = d.z / bare.z;
+            lowest = std::min(lowest, value);
+            highest = std::max(highest, value);
+        }
+    }
+    std::printf("sky: the overcast from %.2f to %.2f of the bare sky\n", Show(lowest), Show(highest));
+    CHECK(covered && lowest > 0.8f && highest < 1.45f && highest - lowest > 0.2f);
+    CHECK(Near3(SkyOvercastDeck(plainSky, bare, ray(0.4f, 1.0f), highSun, 40.0f, 0.0f), plainSky, 0.0f)); // none without it
     // the keys of the sets of light (the stars, the clouds, the sea of each set), a value too large pulled in
     dl::Config c;
     c.ParseString("[light.night]\nstars = 0.4\nsky_clouds = 7\nsea = -1\n[light.evening]\nsky_clouds = 0.5\nsea = 1.5\n");
