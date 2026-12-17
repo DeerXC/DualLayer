@@ -16,7 +16,9 @@
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
 //      heading never last in a column; a dozen two-row facts fit, too many are counted as hidden; the ten photos
-//      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3
+//      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
+//      The whole list at 540, 720, 900, 1080 and 1260 rows, 16:9 and 16:10, Sora's line the last drawn; the font
+//      pixel one for each full 360 rows
 //   7. the drawing: every vertex on a whole pixel; a Fading name draws as a Lost one at 0 s and as a Saved one after
 //      fade_seconds; the pencil dot, the circle of an entered photo and a turned photo's back draw something
 //   8. [notebook]: read, held to its ranges, the defaults those of config/default.ini
@@ -312,7 +314,7 @@ void TestLayout(const Pages& loaded)
         // the font pixel: 2 at 720 rows, 3 at 1080
         p.Show(Page::List, day);
         const Layout list = Arrange(w, h, settings, p.Current());
-        CHECK(dl::subtitle::DotSize(list.lineScale) == std::round(h / 360.0f));
+        CHECK(dl::subtitle::DotSize(list.lineScale) == h / 360.0f);
         CheckFrame(list, w, h);
         // the whole list on its page
         CHECK(list.hidden == 0 && list.rows.size() == 26);
@@ -371,6 +373,37 @@ void TestLayout(const Pages& loaded)
         CheckFrame(map, w, h);
         CHECK(map.rows.empty() && map.cards.empty());
     }
+}
+
+/// The whole list of data/lost.tsv at window heights between and on the font pixel's steps, 16:9 and 16:10.
+void TestListFits(const Pages& loaded)
+{
+    const NotebookSettings settings;
+    bool fits = true;
+    bool pixel = true;
+    for (const float h : {540.0f, 720.0f, 900.0f, 1080.0f, 1260.0f})
+    {
+        for (const float w : {h * 16.0f / 9.0f, h * 16.0f / 10.0f})
+        {
+            Pages p = loaded;
+            p.Show(Page::List, dl::day::Day{});
+            const Shown& shown = p.Current();
+            const Layout l = Arrange(w, h, settings, shown);
+            pixel = pixel && dl::subtitle::DotSize(l.lineScale) == std::floor(h / 360.0f);
+            const bool all = l.hidden == 0 && l.rows.size() == shown.list.size() &&
+                             l.rows.back().line + 1 == shown.list.size() &&
+                             loaded.LostRows().back().person == "sora" &&
+                             shown.list.back().text == loaded.LostRows().back().shown; // Sora, the last line
+            if (!all)
+            {
+                std::printf("  the list at %.0f x %.0f: %zu rows, %zu hidden\n", w, h, l.rows.size(), l.hidden);
+            }
+            fits = fits && all && HeadingsLead(l, shown);
+            CheckRows(l);
+        }
+    }
+    CHECK(fits);
+    CHECK(pixel);
 }
 
 std::vector<dl::OverlayVertex> Drawn(const Layout& l, const Shown& shown, float seconds, int turned)
@@ -502,6 +535,7 @@ int main()
     TestKnows();
     TestAlbum();
     TestLayout(pages);
+    TestListFits(pages);
     TestDraw(pages);
     TestSettings();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

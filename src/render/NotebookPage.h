@@ -1,8 +1,9 @@
 // NotebookPage.h - a page of Nagi's notebook on the screen (docs/DESIGN.md 4): a sheet of paper with four paper tabs
 // on its right edge, the page's title, and what the page holds (scene/NotebookPages.h), in the glyphs of the overlay.
 // Layout:  Arrange works out every box from the window's size and the page as Show kept it; Draw puts it into the
-//          overlay. The paper and the tabs are one group, centred in the window; sizes follow the window's height
-//          (a font pixel of 2 at 720 rows, as the subtitle's), so a window of any size shows the same picture.
+//          overlay. The paper and the tabs are one group, centred in the window; sizes follow the window's height.
+//          The font pixel is a whole number of screen pixels a dot, one for each full 360 rows (2 from 720 rows, 3
+//          from 1080): between those heights the paper grows and the text stays, so the whole list fits at any size.
 // List:    the lines run down a column and on into the next (columns in [notebook]); a heading never ends a column, it
 //          moves on with its first name. The names stand two cells in from their heading. A saved name keeps its
 //          place: Fading draws it fainter over fade_seconds, Saved draws nothing.
@@ -175,8 +176,11 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     Layout l;
     l.width = width;
     l.height = height;
-    // a font pixel: 2 screen pixels at 720 rows, 3 at 1080 (the subtitle's); the small text about 0.6 of it
-    const float pixel = std::max(1.0f, std::round(height / 360.0f));
+    // a font pixel: one screen pixel for each full 360 rows (2 at 720 to 1079, 3 at 1080); the small text about 0.6
+    // of it. Rounded down: at 360 rows a pixel the list of data/lost.tsv fits (15 rows a column), and above that the
+    // paper only grows. Rounded to the nearest, 900 rows took 3 on a paper of 774 rows: 12 rows a column, and the
+    // last two groups of the list were hidden.
+    const float pixel = std::max(1.0f, std::floor(height / 360.0f));
     l.lineScale = subtitle::ScaleFor(pixel);
     l.smallScale = subtitle::ScaleFor(std::max(1.0f, std::round(pixel * 0.6f)));
     const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
