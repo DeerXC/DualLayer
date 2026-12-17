@@ -62,6 +62,8 @@ def stations(t, blds, every):
             for turn in (1.0, -1.0):
                 if not foot.contains(Point(x - turn * u[0] * BEHIND, y - turn * u[1] * BEHIND)):
                     break
+            else:
+                continue                # the arm is in a house both ways: no picture of a wall
             for moment in "AB":
                 out.append(("%s_%03d" % (w["id"], round(s)), moment, w["id"], float(x), float(y), float(np.interp(s, d, z)) + 0.05,
                             math.atan2(turn * u[0], turn * u[1])))
