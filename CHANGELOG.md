@@ -216,6 +216,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - Clouds as a ray march through a layer of 3D noise, lit toward the sun (Beer-Lambert, Henyey-Greenstein) and cut into lit, shade and rim steps; the 2D cloud noise and its rim band taken out, the storm night's deck kept (2026-12-18, DESIGN 6.3, `shaders/sky.hlsli` `SkyCloudMarch`, `[light.*] sky_cloud_cover`).
 - The noon cumulus over about a third of the layer, white with a pale grey-blue underside (2026-12-18, DESIGN 6.3, `config/default.ini` [light.noon] `sky_cloud_cover`).
 - The evening cumulus, grey-violet bodies darker than the sky under a peach rim on the sun's side; the rim still wider and paler than 6.3 asks (2026-12-18, DESIGN 6.3, `config/default.ini` [light.evening] `sky_cloud_cover`).
+- The cumulus shaped from two tiling 3D noise textures made at start-up (Perlin-Worley base, Worley detail, a cumulus height gradient, a coverage remap by a weather map) in place of value noise summed per pixel (2026-12-18, DESIGN 6.3, `src/render/CloudNoise.h`, `shaders/sky.hlsli` `SkyCloudShape`).
 
 ## m1-models (done, 2026-11-17)
 

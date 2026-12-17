@@ -49,6 +49,7 @@
 
 #include "check.h"
 #include "render/BloomSettings.h"
+#include "render/CloudNoise.h"
 #include "render/Grade.h"
 #include "render/LightingSet.h"
 #include "render/LightingSettings.h"
@@ -68,6 +69,49 @@
 
 // the shader maths, as C++ (the order matters: see tests/hlsl_shim.h)
 #include "hlsl_shim.h"
+
+// The noise textures of the cumulus as the GPU reads them (shaders/models.hlsl SkyCloudBaseAt, SkyCloudDetailAt): the bytes of
+// render/CloudNoise.h, made once, read wrapped and trilinear (the middle of texel i at (i + 0.5) / size).
+float4 SampleWrapped(const std::vector<std::uint8_t>& bytes, int size, const float3& uvw)
+{
+    const float at[3] = {uvw.x * static_cast<float>(size) - 0.5f, uvw.y * static_cast<float>(size) - 0.5f,
+                         uvw.z * static_cast<float>(size) - 0.5f};
+    int lo[3];
+    float f[3];
+    for (int a = 0; a < 3; ++a)
+    {
+        const float fl = floor(at[a]); // the shim's floor (a macro from here to hlsl_shim_end.h)
+        f[a] = at[a] - fl;
+        lo[a] = static_cast<int>(fl);
+    }
+    float sum[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    for (int corner = 0; corner < 8; ++corner)
+    {
+        float weight = 1.0f;
+        std::size_t index = 0;
+        for (int a = 2; a >= 0; --a)
+        {
+            const int o = (corner >> a) & 1;
+            weight *= o != 0 ? f[a] : 1.0f - f[a];
+            index = index * static_cast<std::size_t>(size) + static_cast<std::size_t>(dl::cloud_detail::Wrap(lo[a] + o, size));
+        }
+        for (int c = 0; c < 4; ++c)
+        {
+            sum[c] += weight * static_cast<float>(bytes[index * 4 + static_cast<std::size_t>(c)]) / 255.0f;
+        }
+    }
+    return float4(sum[0], sum[1], sum[2], sum[3]);
+}
+float4 SkyCloudBaseAt(const float3& uvw)
+{
+    static const std::vector<std::uint8_t> base = dl::MakeCloudBase();
+    return SampleWrapped(base, dl::kCloudBaseSize, uvw);
+}
+float4 SkyCloudDetailAt(const float3& uvw)
+{
+    static const std::vector<std::uint8_t> detail = dl::MakeCloudDetail();
+    return SampleWrapped(detail, dl::kCloudDetailSize, uvw);
+}
 
 #include "../shaders/lighting.hlsli"
 #include "../shaders/rain.hlsli"
@@ -2322,10 +2366,31 @@ void TestSky()
     CHECK(Near3(SkyCloudSteps(sky, ray(0.3f, 1.0f), float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f), float3(0.5f, 0.5f, 0.6f),
                               float3(1.0f, 0.6f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f),
                 sky, 0.0f));
-    // Beer-Lambert: a point in the open air keeps all of the sun; Henyey-Greenstein: forward scattering, about 1 at 60 degrees
-    CHECK(Near(SkyCloudSunlight(float3(0.0f, 5.0f, 0.0f), sun, cover, 40.0f), 1.0f, 1.0e-6f));
-    CHECK(SkyCloudPhase(1.0f) > 9.0f && Near(SkyCloudPhase(0.5f), 0.97f, 0.01f) && SkyCloudPhase(0.0f) < 0.5f &&
-          SkyCloudPhase(-1.0f) < SkyCloudPhase(0.0f));
+    // Beer-Lambert: a point in the open air over the layer has no cloud toward the sun; Henyey-Greenstein: forward scattering, about 1
+    // at 60 degrees
+    CHECK(Near(SkyCloudDepth(float3(0.0f, 5.0f, 0.0f), sun, SKY_CLOUD_SUN_WALK, 4, cover, 40.0f), 0.0f, 0.0f));
+    const auto phase = [](float cosine) { return SkyCloudPhase(cosine, SKY_CLOUD_G); };
+    CHECK(phase(1.0f) > 9.0f && Near(phase(0.5f), 0.97f, 0.01f) && phase(0.0f) < 0.5f && phase(-1.0f) < phase(0.0f));
+    // the noise textures (render/CloudNoise.h): the same bytes every time, and every noise tiles (a point a whole tile away has the
+    // same value: the texture has no seam where it wraps)
+    CHECK(dl::MakeCloudDetail() == dl::MakeCloudDetail());
+    {
+        using dl::cloud_detail::Perlin;
+        using dl::cloud_detail::Worley;
+        CHECK(Worley(0.13f, 0.71f, 0.42f, 8, 5u) == Worley(1.13f, -0.29f, 0.42f, 8, 5u));
+        CHECK(Near(Perlin(0.13f, 0.71f, 0.42f, 4, 5u), Perlin(0.13f, 0.71f, 1.42f, 4, 5u), 1.0e-5f));
+        // the base spreads over most of 0 .. 1 (a flat noise would leave the coverage remap nothing to cut)
+        float lo = 1.0f;
+        float hi = 0.0f;
+        for (int i = 0; i < 4096; ++i)
+        {
+            const float v = SkyCloudBaseAt(float3(0.013f * i, 0.0071f * i, 0.0037f * i)).x;
+            lo = std::min(lo, v);
+            hi = std::max(hi, v);
+        }
+        std::printf("sky: the Perlin-Worley of the base from %.2f to %.2f\n", Show(lo), Show(hi));
+        CHECK(hi - lo > 0.5f);
+    }
     // the sky by rays: a band near the sun's side (0.3 to 1.1 radians round from it) and one away from it, each over four altitudes
     struct Tally
     {

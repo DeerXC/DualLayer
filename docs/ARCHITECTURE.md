@@ -228,8 +228,9 @@ The streaks do not know walls: a lamp behind a wall still streaks the water.
 
 ### Sky
 
-`shaders/sky.hlsli`, read by `PSSky`, marches the ray through a layer of cumulus 1.2 to 2.4 km up, a field of 3D value noise (`SkyCloudMarch`): 12 samples find the first point inside a cloud and six halvings set it on the surface.
-The light there is the sun left after the cloud toward it (Beer-Lambert, `SkyCloudSunlight`); the rim is that light let through the thin cloud behind an edge and scattered forward (Henyey-Greenstein, `SkyCloudPhase`); `SkyCloudSteps` cuts both into the toon steps lit, shade and rim (the rim only round a low sun).
+`shaders/sky.hlsli`, read by `PSSky`, marches the ray through a layer of cumulus 1.2 to 2.4 km up (`SkyCloudMarch`): 12 samples find the first point inside a cloud and six halvings set it on the surface.
+The shape (`SkyCloudShape`) reads two tiling 3D noise textures made at start-up (`render/CloudNoise.h`, 64^3 Perlin-Worley and Worley, 32^3 Worley detail): base, cumulus height gradient, coverage remap by a weather map, detail eroding the edge into billows.
+The light there is the sun left after the cloud toward it (Beer-Lambert, `SkyCloudDepth`); the rim is that light let through the thin cloud behind an edge and scattered forward (Henyey-Greenstein, `SkyCloudPhase`); `SkyCloudSteps` cuts both into the toon steps lit, shade and rim (the rim only round a low sun).
 The set's `sky_cloud_cover` is the share of the layer that is cloud; at 0 (the two nights) the march is skipped. The sea mirrors the layer with 6 samples.
 Low banks come from 3D value noise read on the direction round the horizon (no seam), squashed upright and lit by reading the density again toward the light.
 Stars come from a hashed grid of cells on the ray, each star drawn at its direction on the sphere with a hashed size and tint, with a falling star per hashed period, as strong as the lighting set's `stars` (the clear night).

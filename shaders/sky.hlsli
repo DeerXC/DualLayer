@@ -1,13 +1,13 @@
 // sky.hlsli - the content of the sky of the look (docs/DESIGN.md 6.3, 6.11): the clouds of every moment, the banks over the horizon, the
 //             stars and a falling star of the clear night, the rings round a low sun and the overcast of the storm night. Everything comes
-//             from the direction of the ray of sight; there is no texture.
-// Clouds:     one layer of cumulus between SKY_CLOUD_FLOOR and SKY_CLOUD_TOP over the sea, a field of 3D value noise (SkyCloudShape) that
-//             drifts with the wind. Four stages, one function each: the ray of sight is marched through the layer to the first point inside
-//             a cloud (SkyCloudMarch); the light there is what is left of the sun after the cloud between the point and the sun
-//             (Beer-Lambert, SkyCloudSunlight); the rim is the sun's light that the thin cloud behind an edge scatters forward to the eye
-//             (Henyey-Greenstein, SkyCloudPhase); and the result is cut into the toon steps of the look, lit, shade and the rim
-//             (SkyCloudSteps). The rim and the shade follow the sun by themselves: a point turned to the sun has little cloud toward it, an
-//             edge round the sun has little cloud behind it.
+//             from the direction of the ray of sight; the cumulus reads two noise textures (render/CloudNoise.h), the rest none.
+// Clouds:     one layer of cumulus between SKY_CLOUD_FLOOR and SKY_CLOUD_TOP over the sea, drifting with the wind. Its shape follows
+//             Schneider's real-time volumetric cloudscapes (2015, 2017): a Perlin-Worley base eroded by low Worley octaves, a height
+//             gradient of the cumulus type (a flat floor, a rounded top), a coverage remap by a wide weather map (clouds in groups with
+//             gaps), and Worley detail that eats the edge into billows (SkyCloudShape). The ray of sight is marched to the first point
+//             inside a cloud (SkyCloudMarch); the light there is the sun left after the cloud toward it (Beer-Lambert); the rim is
+//             that light let through the thin cloud behind an edge and scattered forward to the eye (Henyey-Greenstein, SkyCloudPhase);
+//             and the result is cut into the toon steps of the look, lit, shade and the rim (SkyCloudSteps).
 // Banks:      the low clouds over the horizon, as backgrounds of the references paint them: soft flat banks with a billowing top, not
 //             balls. Their shape is a sum of 3D value noise read on the direction of the ray round the horizon (so that it has no seam), squashed
 //             upright (wider than tall), cut by a top that wanders round the ring; it is denser lower and fades out at the top, so the edge
@@ -19,7 +19,9 @@
 // Falling:    the time is cut into periods; a period holds a falling star or not by a hash, with its own start and way across the sky.
 // Pure:       every function takes what it needs (the time, the size of a pixel on the sphere of rays): tests/test_style.cpp runs them as C++
 //             through tests/hlsl_shim.h. The registers are read in shaders/atmosphere.hlsli (AtmosphereColour, SkyContent).
-// Needs:      shaders/lighting.hlsli first (CloudNoise, the 2D value noise of the overcast deck).
+// Needs:      shaders/lighting.hlsli first (CloudNoise, the 2D value noise of the overcast deck), and SkyCloudBaseAt and SkyCloudDetailAt
+//             (float4 of float3 uvw, one tile per unit): the two noise textures of the cumulus read wrapped and trilinear, from the
+//             textures in shaders/models.hlsl, from the same bytes on the CPU in tests/test_style.cpp.
 #ifndef DL_SKY_HLSLI
 #define DL_SKY_HLSLI
 
@@ -35,8 +37,21 @@
 // The samples of the march across the layer (SkyCloudMarch): the sky, and the sea, which mirrors the sky smaller and broken by waves
 #define SKY_CLOUD_STEPS 12
 #define SKY_CLOUD_STEPS_SEA 6
-// UNITS: kilometres: the length of one sample of the walk toward the sun and of the walk behind an edge
-#define SKY_CLOUD_LIGHT_STEP 0.15f
+// UNITS: kilometres: the side of one tile of the base noise (a heap of about a third of it), of the detail noise (its billows), and of
+// the weather map (a group of clouds and the gap beside it)
+#define SKY_CLOUD_BASE_TILE 10.0f
+#define SKY_CLOUD_DETAIL_TILE 1.3f
+#define SKY_CLOUD_WEATHER_TILE 31.0f
+// How much of the edge the detail may eat (Schneider's 0.2 is for soft volumes; a toon edge needs deeper billows to show them)
+#define SKY_CLOUD_ERODE 0.35f
+// UNITS: kilometres: the detail fades out between half of this and this from the eye (farther, a billow is under a pixel)
+#define SKY_CLOUD_DETAIL_FAR 10.0f
+// The density of the cloud is its shape times this, up to 1: dense a short way inside the edge (a cumulus has a skin)
+#define SKY_CLOUD_SKIN 6.0f
+// The forward scattering of the droplets (the g of Henyey-Greenstein)
+#define SKY_CLOUD_G 0.6f
+// UNITS: kilometres: the walk toward the sun, and the walk behind an edge
+#define SKY_CLOUD_SUN_WALK 0.6f
 
 // A number in 0 .. 1 of a point of space, the same for the same point.
 float SkyHash3(float3 p)
@@ -79,49 +94,89 @@ float SkyFbm3(float3 p, int octaves)
     }
     return n / (1.0f - 2.0f * amplitude); // the sum of the amplitudes, 1 - 0.5^octaves
 }
+// `v` moved from the range lo .. hi to newLo .. newHi, straight, not clamped (a value under lo lands under newLo).
+float SkyRemap(float v, float lo, float hi, float newLo, float newHi)
+{
+    return newLo + (v - lo) * (newHi - newLo) / (hi - lo);
+}
 
-// The shape of the layer of cumulus at the point p (kilometres, the eye at the origin): above 0 inside a cloud, the more the deeper. The
-// noise must pass 1 - `cover` to be cloud in the middle of the layer, and more toward its floor and its top, so a cloud has a flat floor
-// and a rounded top; `cover` 0 .. 1 is the share of the layer that is cloud (0 none). The field drifts with the wind (`time`, seconds).
+// The height gradient of the cumulus type: 0 at the floor of the layer, 1 within its lowest 7 percent (a flat floor), falling from a
+// third of the way up to 0 at the top, so that only the strongest heaps reach high (a rounded top). `h` 0 at the floor, 1 at the top.
+float SkyCumulusGradient(float h)
+{
+    return smoothstep(0.0f, 0.07f, h) * (1.0f - smoothstep(0.35f, 1.0f, h));
+}
+
+// The shape of the layer of cumulus at the point p (kilometres, the eye at the origin): above 0 inside a cloud, the more the deeper, below
+// 0 outside. `cover` 0 .. 1 is the share of the layer that is cloud (0 none); the field drifts with the wind (`time`, seconds).
+// 1. the base: the Perlin-Worley (R) eroded by the low Worley octaves (G, B, A): remapped from (their sum - 1) .. 1, so that where the
+//    Worley sum is high the Perlin-Worley must be higher to stay (separate heaps, not one sheet);
+// 2. the height gradient: a flat floor and a rounded top;
+// 3. the coverage remap: only a base over 1 - coverage is cloud, stretched back to 0 .. 1; the coverage is `cover` times the weather
+//    map, a wide Worley field, so clouds stand in groups with open sky between;
+// 4. the detail: inverted Worley octaves at a small tile taken off the edge, as round billows on the sides and the top and as wisps
+//    (the inverse) at the floor; a point that the base leaves outside is not read (the detail only takes away).
 float SkyCloudShape(float3 p, float cover, float time)
 {
-    const float h = saturate((p.y - SKY_CLOUD_FLOOR) / (SKY_CLOUD_TOP - SKY_CLOUD_FLOOR)); // 0 at the floor, 1 at the top
-    const float profile = smoothstep(0.0f, 0.08f, h) * (1.0f - smoothstep(0.35f, 1.0f, h));
-    const float3 q = p * 0.6f + float3(time * 0.004f, 0.0f, time * 0.0015f); // features of about 1.5 km, a wind of a few metres a second
-    return SkyFbm3(q, 3) - (1.0f - cover * profile); // three octaves: a finer one is lost in the toon steps
+    const float h = (p.y - SKY_CLOUD_FLOOR) / (SKY_CLOUD_TOP - SKY_CLOUD_FLOOR); // 0 at the floor, 1 at the top
+    if (h <= 0.0f || h >= 1.0f)
+    {
+        return -1.0f;
+    }
+    const float3 q = p + float3(time * 0.0067f, 0.0f, time * 0.0025f); // a wind of about 7 metres a second
+    const float weather = SkyCloudBaseAt(float3(q.x, 0.0f, q.z) / SKY_CLOUD_WEATHER_TILE).y;
+    const float coverage = saturate(cover * SkyRemap(weather, 0.2f, 0.7f, 0.6f, 1.4f));
+    const float4 base = SkyCloudBaseAt(q / SKY_CLOUD_BASE_TILE);
+    const float low = base.y * 0.625f + base.z * 0.25f + base.w * 0.125f;
+    // the eroded base spends about 0.6 .. 0.9 (tests/test_style.cpp prints it): stretched to 0 .. 1, so a coverage is about a share
+    const float eroded = SkyRemap(base.x, low - 1.0f, 1.0f, 0.0f, 1.0f);
+    const float heap = SkyRemap(eroded, 0.6f, 0.9f, 0.0f, 1.0f) * SkyCumulusGradient(h);
+    const float cloud = SkyRemap(heap, 1.0f - coverage, 1.0f, 0.0f, 1.0f);
+    if (cloud <= 0.0f)
+    {
+        return cloud;
+    }
+    const float4 detail = SkyCloudDetailAt(q / SKY_CLOUD_DETAIL_TILE);
+    const float fine = detail.x * 0.625f + detail.y * 0.25f + detail.z * 0.125f;
+    const float near = 1.0f - smoothstep(0.5f, 1.0f, length(p) / SKY_CLOUD_DETAIL_FAR);
+    const float erode = lerp(fine, 1.0f - fine, saturate(h * 10.0f)) * SKY_CLOUD_ERODE * near;
+    return SkyRemap(cloud, erode, 1.0f, 0.0f, 1.0f);
 }
 
-// The density of the cloud at p: 0 outside, 1 from just inside the edge on (a cumulus is dense to its skin).
+// The density of the cloud at p: 0 outside, 1 from a short way inside the edge on (a cumulus is dense to its skin).
 float SkyCloudDensity(float3 p, float cover, float time)
 {
-    return saturate(SkyCloudShape(p, cover, time) * 20.0f);
+    return saturate(SkyCloudShape(p, cover, time) * SKY_CLOUD_SKIN);
 }
 
-// Beer-Lambert: the part of the sun's light that reaches the point p through the cloud toward the light, exp(-extinction * the density
-// summed along the way). Four samples toward the light, 0.6 km in all: a point on the side of a cloud turned to the sun keeps most of it,
-// a point under a thick cloud little.
-float SkyCloudSunlight(float3 p, float3 toLight, float cover, float time)
+// The optical depth (the extinction times the density, summed over the way) from p along `dir` for `reach` kilometres, in `samples`
+// pieces whose lengths double (the first an eighth of the next three together for four): fine near p, where a small fold casts its
+// shadow, coarse far off.
+float SkyCloudDepth(float3 p, float3 dir, float reach, int samples, float cover, float time)
 {
+    float piece = reach / (float)((1 << samples) - 1); // 1 + 2 + 4 + .. = 2^samples - 1 pieces of the first's length
+    float start = 0.0f;
     float depth = 0.0f;
-    for (int j = 1; j <= 4; ++j)
+    for (int j = 0; j < samples; ++j)
     {
-        depth += SkyCloudDensity(p + toLight * (SKY_CLOUD_LIGHT_STEP * (float)j), cover, time);
+        depth += SkyCloudDensity(p + dir * (start + 0.5f * piece), cover, time) * piece;
+        start += piece;
+        piece *= 2.0f;
     }
-    return exp(-SKY_CLOUD_EXTINCTION * depth * SKY_CLOUD_LIGHT_STEP);
+    return depth * SKY_CLOUD_EXTINCTION;
 }
 
 // Henyey-Greenstein: how much of the light a cloud scatters at the angle whose cosine is `cosine` from its way (1: straight on),
 // (1 - g^2) / (1 + g^2 - 2 g cos)^1.5, scaled so that a cloud that scatters evenly everywhere gives 1 (the 4 pi of the sphere left out).
 // With g 0.6 water droplets throw most of it forward: about 10 looking at the sun, 1 at 60 degrees from it, 0.4 at a right angle.
-float SkyCloudPhase(float cosine)
+float SkyCloudPhase(float cosine, float g)
 {
-    const float g = 0.6f;
     const float k = 1.0f + g * g - 2.0f * g * cosine;
     return (1.0f - g * g) / (k * sqrt(k));
 }
 
 // The ray of sight through the layer of cumulus: x 1 where the ray meets a cloud (a hard edge, 6.3), 0 where it does not,
-// y the sunlight at the first point of the cloud (SkyCloudSunlight, 0 .. 1), z the light of its rim: the sun's light that reaches the
+// y the sunlight at the first point of the cloud (Beer-Lambert, 0 .. 1), z the light of its rim: the sun's light that reaches the
 // point, times what the thin cloud behind it lets through (Beer-Lambert along the ray), times the forward scattering toward the eye
 // (SkyCloudPhase). `steps` samples across the layer (fewer for the sea, which mirrors the sky) find the first point inside a cloud, and
 // six halvings between it and the sample before it set it on the cloud's surface (to a sixty-fourth of a step: a coarser point would
@@ -141,8 +196,7 @@ float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int st
     for (int i = 0; i <= steps; ++i)
     {
         const float t = near + stride * (float)i;
-        const float shape = SkyCloudShape(ray * t, cover, time);
-        if (shape > 0.0f)
+        if (SkyCloudShape(ray * t, cover, time) > 0.0f)
         {
             inside = t;
             break;
@@ -166,21 +220,15 @@ float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int st
         }
     }
     const float3 p = ray * inside;
-    const float sunlight = SkyCloudSunlight(p, toLight, cover, time);
-    float behind = 0.0f;
-    for (int j = 1; j <= 4; ++j)
-    {
-        behind += SkyCloudDensity(p + ray * (SKY_CLOUD_LIGHT_STEP * (float)j), cover, time);
-    }
-    const float through = exp(-SKY_CLOUD_EXTINCTION * behind * SKY_CLOUD_LIGHT_STEP);
-    const float rim = sunlight * through * SkyCloudPhase(dot(ray, toLight));
-    return float3(1.0f, sunlight, rim);
+    const float sunlight = exp(-SkyCloudDepth(p, toLight, SKY_CLOUD_SUN_WALK, 4, cover, time));
+    const float through = exp(-SkyCloudDepth(p, ray, SKY_CLOUD_SUN_WALK, 4, cover, time));
+    return float3(1.0f, sunlight, sunlight * through * SkyCloudPhase(dot(ray, toLight), SKY_CLOUD_G));
 }
 
-// The sky `sky` with the cloud of SkyCloudMarch (`cloud`) painted over it in the toon steps of the look (6.3): the sunlight cut at a half
-// into `lit` (the colour of the side toward the light) and `shade`; the rim light cut at 0.6 into `rimLight`, laid on by `rimAmount`
-// 0 .. 1 (round a low sun: a white noon cloud has no warm rim); `amount` 0 .. 1 of all of it. Near the horizon the clouds go into the
-// colour of the haze.
+// The sky `sky` with the cloud of SkyCloudMarch (`cloud`) painted over it in the toon steps of the look (6.3): the light cut at a half
+// into `lit` (the colour of the side toward the light) and `shade`; the rim cut at 0.6 into `rimLight`, laid on by `rimAmount` 0 .. 1
+// (round a low sun: a white noon cloud has no warm rim); `amount` 0 .. 1 of all of it. Near the horizon the clouds go into the colour
+// of the haze.
 float3 SkyCloudSteps(float3 sky, float3 ray, float3 cloud, float3 lit, float3 shade, float3 rimLight, float3 haze, float rimAmount,
                      float amount)
 {

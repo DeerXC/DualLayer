@@ -494,6 +494,11 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_groundBuffer;          // b6 of the batch: their colours and numbers
     TextureCache m_textures;                                     // the colour textures of materials, each file once
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_colourSampler; // s3: the colour textures, wrapped, anisotropic
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_cloudBase;   // t16: the base noise of the cumulus (render/CloudNoise.h)
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_cloudDetail; // t17: its detail noise
+    Microsoft::WRL::ComPtr<ID3D11SamplerState> m_cloudSampler;      // s4: wrapped, trilinear
+    /// The two noise textures of the cumulus, made on the CPU (render/CloudNoise.h), and their sampler.
+    bool CreateCloudNoise();
     /// A material as drawn: what the file said and its texture.
     struct GpuMaterial
     {

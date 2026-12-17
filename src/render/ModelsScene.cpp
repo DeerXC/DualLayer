@@ -37,6 +37,11 @@ void Models::BindScenePipeline(ID3D11DeviceContext* context)
     ID3D11SamplerState* compare =
         m_shadowSampler.Get(); // the shader declares the shadow sampler even when there are no shadows
     context->PSSetSamplers(0, 1, &compare);
+    // the noise of the cumulus (shaders/models.hlsl t16, t17, s4): read by the sky and by the sea, which mirrors it
+    ID3D11ShaderResourceView* cloud[2] = {m_cloudBase.Get(), m_cloudDetail.Get()};
+    ID3D11SamplerState* cloudSampler = m_cloudSampler.Get();
+    context->PSSetShaderResources(16, 2, cloud);
+    context->PSSetSamplers(4, 1, &cloudSampler);
 }
 
 // One object: its constants, then its shape. Used by the shadow pass (which only needs its place) and the normal pass
