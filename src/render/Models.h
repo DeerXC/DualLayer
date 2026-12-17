@@ -254,6 +254,15 @@ class Models
     /// the next frame on. A list of another length than the model's vertices times 4 is ignored. Call it only when
     /// the weights changed: each call uploads the whole list.
     void SetSkinnedMoves(int index, const std::vector<float>& moves);
+    /// The cloth of skinned model `index` (render/Cloth.h Cloth::Drawn: eight floats a vertex of the run of `count`
+    /// vertices from `first`; COPIED), drawn from the next frame on in place of the skinning of those vertices. The
+    /// first call makes its buffer; a call of another run or length is ignored.
+    void SetSkinnedCloth(int index, std::uint32_t first, std::uint32_t count, const std::vector<float>& drawn);
+    /// [cloth] of the config, as LoadLighting read it with the rest of a figure's look.
+    const ClothSettings& Cloth() const
+    {
+        return m_characterLook.cloth;
+    }
 
     /// Where the traveller's feet are, for the contact shadow on the ground under them (DESIGN 6.7; [lighting]
     /// character_contact_*). shown false (first person, no figure drawn): no contact shadow.
@@ -486,35 +495,41 @@ class Models
     std::vector<GpuMaterial> m_materials;
     std::vector<MaterialModel> m_materialModels;
     std::array<GpuMesh, static_cast<std::size_t>(TexturedShape::Count)> m_texturedMeshes;
-    Microsoft::WRL::ComPtr<ID3D11Buffer> m_materialBuffer;              // b4: cbuffer Material
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_texturedVertexShader;  // VSTextured
-    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_texturedLayout;         // TexturedVertex
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_texturedPixelShader;    // PSTextured
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_cutoutShadowShader;     // PSCutoutShadow
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_characterPixelShader;   // PSCharacter
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_materialBuffer;             // b4: cbuffer Material
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_texturedVertexShader; // VSTextured
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_texturedLayout;        // TexturedVertex
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_texturedPixelShader;   // PSTextured
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_cutoutShadowShader;    // PSCutoutShadow
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_characterPixelShader;  // PSCharacter
     /// A skinned model as drawn: its buffers, its draws (material numbers of m_materials), where it stands, its pose.
     struct GpuSkinned
     {
         Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
         Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
         std::vector<SkinPart> parts;
-        std::vector<Affine> skin; ///< one skinning matrix a joint; identity at rest
-        SkinFace face;            ///< the sphere of the face (SkinModel::face)
+        std::vector<Affine> skin;                   ///< one skinning matrix a joint; identity at rest
+        SkinFace face;                              ///< the sphere of the face (SkinModel::face)
         Microsoft::WRL::ComPtr<ID3D11Buffer> moves; ///< t13: the face's moves, a float4 a vertex
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> movesView;
         std::vector<float> pendingMoves; ///< SetSkinnedMoves's sums, written to `moves` before the next draw
         bool movesChanged = false;
+        Microsoft::WRL::ComPtr<ID3D11Buffer> cloth; ///< t15: the cloth's place and normal, two float4 a vertex
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> clothView;
+        std::uint32_t clothFirst = 0; ///< the run of vertices the cloth moves; count 0: none
+        std::uint32_t clothCount = 0;
+        std::vector<float> pendingCloth; ///< SetSkinnedCloth's places, written to `cloth` before the next draw
+        bool clothChanged = false;
         DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
         float yaw = 0.0f;
         unsigned states = scene::kAllStates;
     };
     std::vector<GpuSkinned> m_skinnedModels;
-    Microsoft::WRL::ComPtr<ID3D11Buffer> m_jointBuffer;                 // b5: cbuffer Joints, the joint palette
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_skinnedVertexShader;   // VSSkinned
-    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_skinnedLayout;          // SkinnedVertex
-    Microsoft::WRL::ComPtr<ID3D11Buffer> m_toonBuffer;                  // b7: cbuffer Toon, one material's MToon values
-    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_outlineVertexShader;   // VSOutline
-    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_outlinePixelShader;     // PSOutline
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_jointBuffer;               // b5: cbuffer Joints, the joint palette
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_skinnedVertexShader; // VSSkinned
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> m_skinnedLayout;        // SkinnedVertex
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_toonBuffer;                // b7: cbuffer Toon, one material's MToon values
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> m_outlineVertexShader; // VSOutline
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_outlinePixelShader;   // PSOutline
     CharacterLook m_characterLook; // [character] of the config: the outline and the hue of the light on a figure
     int m_segments = 32;
     /// The drawn table as a range, so that a loop reads "for (const SceneObject& object : Objects())".

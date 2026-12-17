@@ -24,9 +24,11 @@ namespace
 /// cbuffer Joints (shaders/character_pass.hlsli): three rows a joint, each a row of the skinning matrix written for
 /// column vectors (row_major float3x4), so a joint is the TRANSPOSE of the row-vector Affine, its last column
 /// dropped.
+/// After the palette one uint4: the run of vertices a cloth moves (first, count, 0, 0).
 constexpr std::size_t kJointRows = 3;
-constexpr UINT kJointBufferBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
-static_assert(kJointBufferBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes");
+constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
+constexpr UINT kJointBufferBytes = kPaletteBytes + 16;
+static_assert(kPaletteBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes, then the cloth's run");
 static_assert(kJointBufferBytes <= D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * 16, "a constant buffer holds 64 KB");
 
 } // namespace
@@ -200,6 +202,51 @@ void Models::SetSkinnedMoves(int index, const std::vector<float>& moves)
     model.movesChanged = true;
 }
 
+void Models::SetSkinnedCloth(int index, std::uint32_t first, std::uint32_t count, const std::vector<float>& drawn)
+{
+    if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()) || count == 0 || drawn.size() != 8u * count)
+    {
+        return;
+    }
+    GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+    if (!model.cloth)
+    {
+        // dynamic, as it is written every frame; made at the first call, so a model without cloth has none
+        D3D11_BUFFER_DESC desc{};
+        desc.Usage = D3D11_USAGE_DYNAMIC;
+        desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        desc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+        desc.ByteWidth = static_cast<UINT>(drawn.size() * sizeof(float));
+        D3D11_SUBRESOURCE_DATA initial{};
+        initial.pSysMem = drawn.data();
+        HRESULT hr = m_device->CreateBuffer(&desc, &initial, &model.cloth);
+        if (SUCCEEDED(hr))
+        {
+            D3D11_SHADER_RESOURCE_VIEW_DESC view{};
+            view.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+            view.ViewDimension = D3D11_SRV_DIMENSION_BUFFER;
+            view.Buffer.NumElements = 2 * count;
+            hr = m_device->CreateShaderResourceView(model.cloth.Get(), &view, &model.clothView);
+        }
+        if (FAILED(hr))
+        {
+            DL_LOG_ERROR("Models", "the cloth buffer failed (0x%08X)", static_cast<unsigned>(hr));
+            model.cloth.Reset();
+            return;
+        }
+        SetDebugName(model.cloth.Get(), "Models.Skinned.Cloth");
+        model.clothFirst = first;
+        model.clothCount = count;
+        return;
+    }
+    if (first != model.clothFirst || count != model.clothCount)
+    {
+        return;
+    }
+    model.pendingCloth = drawn;
+    model.clothChanged = true;
+}
+
 bool Models::BindToon(ID3D11DeviceContext* context, std::size_t index, float outlinePerMetre)
 {
     const GpuMaterial& gpu = m_materials[index];
@@ -268,6 +315,19 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         }
         ID3D11ShaderResourceView* movesView = model.movesView.Get();
         context->VSSetShaderResources(13, 1, &movesView);
+        // the cloth as last set, the same way; a model without one binds nothing, and its run of 0 reads none
+        if (model.clothChanged)
+        {
+            D3D11_MAPPED_SUBRESOURCE cloth{};
+            if (SUCCEEDED(context->Map(model.cloth.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &cloth)))
+            {
+                std::memcpy(cloth.pData, model.pendingCloth.data(), model.pendingCloth.size() * sizeof(float));
+                context->Unmap(model.cloth.Get(), 0);
+                model.clothChanged = false;
+            }
+        }
+        ID3D11ShaderResourceView* clothView = model.clothView.Get();
+        context->VSSetShaderResources(15, 1, &clothView);
         D3D11_MAPPED_SUBRESOURCE map{};
         if (FAILED(context->Map(m_jointBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &map)))
         {
@@ -286,6 +346,11 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
                 *rows++ = joint.m[3][r];
             }
         }
+        std::uint32_t* run = reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(map.pData) + kPaletteBytes);
+        run[0] = model.clothFirst;
+        run[1] = model.clothView ? model.clothCount : 0u;
+        run[2] = 0u;
+        run[3] = 0u;
         context->Unmap(m_jointBuffer.Get(), 0);
         const XMMATRIX world =
             XMMatrixRotationY(model.yaw) * XMMatrixTranslation(model.position.x, model.position.y, model.position.z);
