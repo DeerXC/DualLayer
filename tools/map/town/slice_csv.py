@@ -1,8 +1,10 @@
 """data/slice.csv: the table of finds for the C++ tests (tests/test_slice.cpp stands a body on each, tests/test_route.cpp floods to each).
 
-One row for each find of the island: F, id, kind, prop states (a mask, tools/map/dlt.py: INTACT for the evening, STORM for the night, ALL_STATES for both), x, up, z
-(the game's axes), the thing that has to be done first ('' for none), whether the body stands exactly there (a floor, not a scene: a view, a mark, a way), its thread
-(finds.THREAD: '' for a find of no thread). The island's `y` is the game's `z` and its `z` is the game's up.
+One row for each find of the island: F, id, kind, prop states (a mask, tools/map/dlt.py: INTACT for the town before the storm (noon, evening, festival), STORM for the
+night, ALL_STATES for every state), x, up, z
+(the game's axes), the thing that has to be done first ('' for none), whether the body stands exactly there (a floor, not a scene: a view, a mark, a way), the thread of
+its question (finds.THREAD: '' for none). A person or a prop of a thread carries it as a clue does; finds.clues counts only the clue, reward and mark
+rows for 7.10's rule of two districts. The island's `y` is the game's `z` and its `z` is the game's up.
 """
 from island import finds
 
