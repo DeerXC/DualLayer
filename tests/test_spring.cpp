@@ -16,7 +16,8 @@
 //   8. one chain split in two, the lower listed first, swings as the whole chain does (parents first)
 //   9. at dt 0 a swinging tail stands still; a frame whose pose is not a number is forgotten the frame after
 //  10. a chain swung in its centre's space (the root): jogging, it hangs as it does standing; in the world it trails
-//  11. the fall of a strand is the same at 30, 60 and 240 frames a second (the springs step at 60 Hz)
+//  11. the fall of a strand is the same at 30, 60 and 240 frames a second (the springs step at 60 Hz); so is the
+//      swing of a strand on a swaying body (each step reads the body at its own time within the frame)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -390,6 +391,48 @@ void TestFrameRate()
     CHECK(Distance(at60, at30) < 1.0e-4f && Distance(at60, at240) < 1.0e-4f);
 }
 
+/// The widest swing of a hanging strand, in degrees from straight down, while the model sways 5 cm along X at 1.5 Hz,
+/// at `hz` frames a second; read every 1/30 s, a time at which every rate has just drawn a frame.
+float SwayAt(int hz)
+{
+    dl::SkinModel model = Strand(0.0f, -0.5f, 0.0f);
+    for (dl::SkinSpringJoint& sj : model.springs[0].joints)
+    {
+        sj.stiffness = 1.0f;
+        sj.gravityPower = 1.0f;
+    }
+    dl::SpringBones springs;
+    std::vector<dl::Affine> turns;
+    float widest = 0.0f;
+    for (int frame = 1; frame <= hz * 3; ++frame)
+    {
+        const float seconds = static_cast<float>(frame) / static_cast<float>(hz);
+        const float x = 0.05f * std::sin(2.0f * 3.14159265f * 1.5f * seconds);
+        turns.assign(model.joints.size(), dl::Affine{});
+        springs.Update(model, turns, At(x, 0.0f, 0.0f), 1.0f / static_cast<float>(hz));
+        if (frame > hz && frame % (hz / 30) == 0) // after the first second
+        {
+            float tail[3];
+            float joint[3];
+            TailOf(model, turns, At(x, 0.0f, 0.0f), 1, tail);
+            JointOf(model, turns, At(x, 0.0f, 0.0f), 1, joint);
+            widest = std::max(widest, std::atan2(std::fabs(tail[0] - joint[0]), joint[1] - tail[1]) * 57.29578f);
+        }
+    }
+    return widest;
+}
+
+void TestSwayFrameRate()
+{
+    // a moving body swings the strand as far at 30, 60 and 240 frames a second: each fixed step reads the body where
+    // it was at that step's time within the frame
+    const float at60 = SwayAt(60);
+    const float at30 = SwayAt(30);
+    const float at240 = SwayAt(240);
+    CHECK(at60 > 1.0f); // it swung
+    CHECK(Near(at30, at60, 0.05f) && Near(at240, at60, 0.05f));
+}
+
 dl::Affine TurnY(float degrees)
 {
     const float up[3] = {0.0f, 1.0f, 0.0f};
@@ -512,6 +555,7 @@ int main()
     TestInertiaAndJump();
     TestCentre();
     TestFrameRate();
+    TestSwayFrameRate();
     TestFrames();
     TestChainOrder();
     TestStillAndBroken();

@@ -131,7 +131,7 @@ Affine TurnFromTo(V3 from, V3 to)
 }
 
 /// The springs' fixed step (Update): VRM's formula carries a step's motion less the drag, so steps of another length
-/// swing a chain otherwise (240 steps a second damp it four times as fast as 60); 60 a second is the rate the
+/// swing a chain otherwise (at 240 steps a second a skirt settled twice as fast as at 60); 60 a second is the rate the
 /// authoring tools show it at.
 constexpr float kStepSeconds = 1.0f / 60.0f;
 
@@ -139,6 +139,21 @@ constexpr float kStepSeconds = 1.0f / 60.0f;
 /// a capsule in random trials of capsules and bones, where one push left it up to 6 cm inside. Between two balls that
 /// overlap so deeply that the way out of each lies inside the other, the rounds end with the tail inside one of them.
 constexpr int kColliderRounds = 4;
+
+/// `a` and `b` blended entry by entry, `t` 0 giving `a` and 1 `b`. Two turns a frame apart differ by a few degrees,
+/// and their blend is a turn to within a fraction of a percent (it shortens by about the square of the angle over 8).
+Affine Blend(const Affine& a, const Affine& b, float t)
+{
+    Affine out;
+    for (int r = 0; r < 4; ++r)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            out.m[r][c] = a.m[r][c] + (b.m[r][c] - a.m[r][c]) * t;
+        }
+    }
+    return out;
+}
 
 } // namespace
 
@@ -151,18 +166,26 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     turns.resize(model.joints.size()); // a missing turn is the identity, as SkinMatrices reads it
     dt = std::clamp(dt, 0.0f, 1.0f / 30.0f);
 
-    // every joint in the world for the pose as animated, and later as swung so far; within a chain a spring joint's
-    // own entry is made again below, from its parent's, before any child of it is read
+    // every joint in the world for the pose as animated, and later as swung so far, at a time within the frame: the
+    // turns and the place blended from the last frame's (as drawn) to this one's by `along`, 0 at the frame's start
+    // and 1 at its end. Within a chain a spring joint's own entry is made again below, from its parent's, before any
+    // child of it is read; so the blend of a joint whose chain is not swung yet is never read
     std::vector<Affine> global;
-    const auto inWorld = [&]()
+    std::vector<Affine> pose(turns.size());
+    Affine body = world; // the model's place at that time
+    const auto inWorld = [&](float along)
     {
-        global = PoseGlobals(model, turns);
+        for (std::size_t j = 0; j < turns.size(); ++j)
+        {
+            pose[j] = Blend(m_lastTurns[j], turns[j], along);
+        }
+        body = Blend(m_lastWorld, world, along);
+        global = PoseGlobals(model, pose);
         for (Affine& g : global)
         {
-            g = Compose(g, world);
+            g = Compose(g, body);
         }
     };
-    inWorld();
 
     // the tails of each chain start at first[s]; the chains are swung parents first (by their first joint: the reader
     // keeps a parent before its children), so a chain that hangs from another's joint reads it swung
@@ -180,17 +203,22 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     std::stable_sort(order.begin(), order.end(), [&top](std::size_t a, std::size_t b) { return top(a) < top(b); });
     const V3 place = Place(world);
     const bool jumped = Length(place - Of(m_lastPlace)) > teleportMetres;
-    const bool fresh = m_tails.size() != count || jumped;
+    const bool fresh = m_tails.size() != count || jumped || m_lastTurns.size() != turns.size();
     if (fresh)
     {
         m_tails.assign(count, Tail{});
+        m_lastTurns = turns; // no last frame to blend from: every step reads the body as it is now
+        m_lastWorld = world;
     }
     m_lastPlace[0] = place.x;
     m_lastPlace[1] = place.y;
     m_lastPlace[2] = place.z;
 
     // as many fixed steps as this frame's time holds, what is left carried to the next frame; a frame too short for a
-    // step (or dt 0, the game standing still: a map open) still turns the joints toward the tails as the body now is
+    // step (or dt 0, the game standing still: a map open) still turns the joints toward the tails as the body now is.
+    // Step k (from 1) falls k * kStepSeconds - startLeftover into the frame, and reads the body as it was then: one
+    // body for all the steps of a 30 Hz frame would put the frame's whole motion into its first step
+    const float startLeftover = m_leftover;
     m_leftover += dt;
     int steps = 0;
     while (m_leftover > kStepSeconds - 1.0e-6f) // the slack: four frames of 1/240 s add up to a step in floats
@@ -204,13 +232,12 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     for (std::size_t n = 0; n < order.size(); ++n)
     {
         const SkinSpring& spring = model.springs[order[n]];
-        if (n > 0)
-        {
-            inWorld(); // the chains before this one swung: their children moved with them
-        }
         for (int pass = 0; pass < std::max(steps, 1); ++pass)
         {
-            // the space the chain keeps its tails in (VRM's `center`): its centre joint as it is now, so the motion of
+            // the body at this step's time (the chains before this one swung: their children moved with them)
+            const float stepEnd = static_cast<float>(pass + 1) * kStepSeconds - startLeftover;
+            inWorld(step && dt > 0.0f ? std::clamp(stepEnd / dt, 0.0f, 1.0f) : 1.0f);
+            // the space the chain keeps its tails in (VRM's `center`): its centre joint at this step, so the motion of
             // that joint (VRoid's chains name the figure's root: walking, turning) gives no inertia; or the world
             const Affine toWorld = spring.centre >= 0 ? global[static_cast<std::size_t>(spring.centre)] : Affine{};
             const Affine fromWorld = Inverse(toWorld);
@@ -222,7 +249,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                 const SkinJoint& joint = model.joints[j];
                 // the joint at rest in its parent as the parent is now (VRM: the spring's own animation is replaced)
                 const Affine rest = joint.parent < 0
-                                        ? Compose(joint.localBind, world)
+                                        ? Compose(joint.localBind, body)
                                         : Compose(joint.localBind, global[static_cast<std::size_t>(joint.parent)]);
                 const V3 head = Place(rest);
                 const V3 restTail = Transform(rest, Of(sj.tail));
@@ -311,6 +338,8 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     {
         m_tails.clear(); // the next frame sets every tail at rest: a tail that is not a number would never recover
     }
+    m_lastTurns = turns;
+    m_lastWorld = world;
 }
 
 } // namespace dl
