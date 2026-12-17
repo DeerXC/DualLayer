@@ -213,6 +213,17 @@ void TestRun()
     run.Skip(got);
     CHECK(got.size() == 3 && got[0]->act == Act::Props && got[1]->act == Act::FadeIn && got[1]->fade == 2.0f &&
           got[2]->act == Act::Free);
+    // a skip that leaves black: the last fade left is a fade_out, and it comes, so the picture ends black as the
+    // sequence leaves it
+    Beats dark;
+    CHECK(dark.Parse(Row("d", "0", "", "fade_out", "1") + Row("d", "0", "time:1", "fade_in", "1") +
+                         Row("d", "1", "time:2", "props", "x=y") + Row("d", "1", "", "fade_out", "2"),
+                     people, error));
+    run.Start(*dark.Find("d"));
+    CHECK(Frame(run, 0.25f).size() == 1); // the first fade_out
+    got.clear();
+    run.Skip(got);
+    CHECK(got.size() == 2 && got[0]->act == Act::Props && got[1]->act == Act::FadeOut && got[1]->fade == 2.0f);
     // two waits for one key, E held in every frame: the first frame only shows the prompt, and each press after it
     // answers one wait
     Beats twice;
