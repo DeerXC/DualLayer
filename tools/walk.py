@@ -4,12 +4,13 @@
     python tools/walk.py after --every 15
 
 A station is a place on the middle line of a way the island walks (not a closed one), shot in the light of each moment, the body turned along
-the way. The game's camera follows 4 m behind it: where that place or the body lies in a house, the body is turned the other way; a station where both
-lie in one is left out. The stations are named by their way and the metres along it, so a later walk shoots the same places; the pictures are laid out
+the way. The game's camera follows up to [camera] far_distance behind it (the wheel's far end): where that place or the body lies in a house, the body is
+turned the other way; a station where both lie in one is left out. The stations are named by their way and the metres along it, so a later walk shoots the same places; the pictures are laid out
 as sheets of twelve and listed in stations.tsv (name, moment, way, x, y, z, yaw).
 """
 import argparse
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -24,7 +25,20 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "map"))
 from island import world  # noqa: E402
 
-BEHIND = 4.0                 # UNITS: metres: the follow camera's arm ([camera] of config/default.ini)
+
+
+def camera_arm(ini):
+    """UNITS: metres: the follow camera's longest arm, [camera] far_distance of the config's text `ini`. WHY the far end: a
+    station is turned when the arm is in a wall at the farthest the wheel takes it, so every distance the player can set
+    is clear."""
+    section = re.search(r"^\[camera\]\s*$(.*?)(?=^\[|\Z)", ini, re.M | re.S)
+    value = section and re.search(r"^far_distance\s*=\s*([0-9.]+)", section.group(1), re.M)
+    if not value:
+        raise SystemExit("walk: [camera] far_distance is not in config/default.ini")
+    return float(value.group(1))
+
+
+BEHIND = camera_arm((ROOT / "config" / "default.ini").read_text(encoding="utf-8"))
 TILE = (640, 360)            # a picture on a sheet
 PER_SHEET = 12
 
