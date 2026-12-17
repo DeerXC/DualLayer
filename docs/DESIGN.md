@@ -1079,7 +1079,8 @@ Help points only to something to read; it never names an act.
 - At the top of the notebook's page of known facts there is always one line that Nagi cannot let go of. It points to the next place to read: the first unread clue of the earliest open thread.
 - It has two levels. At first it is vague (「港のほうで、何か聞こえた気がする」); after about 3 minutes without progress it names the exact place (「港務所の二階、無線室をまだ見ていない」), a pencil circle marks the place on the map, and the notebook icon shows once in the corner. Progress returns it to the first level.
 - The data: one place and two lines for each clue, about 20 places and 40 lines, edited by the author.
-- The code reuses the choice of target and the timer of no progress of `Guidance`. Rejected: a key H that makes Nagi say it, because help belongs in the notebook, read only when wanted.
+- The code: `scene/Help.h` chooses the clue from the `Day` alone and keeps its own timer of no progress, so it can be tested without a town.
+- Rejected: reusing the target and the timer of `Guidance`, which were tied to the town file and to where the body stands; and a key H that makes Nagi say it, because help belongs in the notebook, read only when wanted.
 
 ## 11. Limits
 
