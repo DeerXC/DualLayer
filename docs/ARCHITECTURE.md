@@ -438,6 +438,7 @@ The catwalk idle and walk are made for high heels (the planted foot 32 degrees s
 The same clips hold the hands at the sides of the legs, sunk 5 to 8 cm into the VRM figure's fuller thighs, where the skirt's cloth was pushed both ways at once; the table turns the upper arms of the idle, walk and run 8 to 13 degrees out, so in the idle and walk the hands keep 1 to 3 cm from the thigh capsules (the run's hands still brush the thighs' fronts for a few frames).
 The clips on the ground then get one shift of the hips' rise each, which puts the lowest foot of the whole clip (ankle or toes, over its height at rest) on the floor: no foot hangs over it or sinks into it.
 The Character Arm-Space slider of Mixamo's download narrows the arms to the figure's body.
+The sprint is Mixamo's Fast Run (a 24 degree lean from hips to head); the table stands its back 8 degrees up, near the run's 15, and takes the forearms out of the middle of the chest, so the change from the jog keeps one style.
 The game (`render/SkinClip.h`, no Direct3D) slerps round the cycle and weighs the gaits by speed (`WeighGait`).
 The body's paces differ from the clips' own speeds, so the weights are anchored at the paces (`ClipGait::SetPaces`) and each pace shows its own clip whole.
 The gaits share one cycle, moved by the metres the body moved, so a planted foot stays put.
