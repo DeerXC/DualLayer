@@ -49,6 +49,21 @@ bool MakePixelShader(ID3D11Device* device, const char* path, const char* entry, 
     return true;
 }
 
+bool MakeComputeShader(ID3D11Device* device, const char* path, const char* entry, ComPtr<ID3D11ComputeShader>& out)
+{
+    ComPtr<ID3DBlob> blob;
+    if (!CompileShader(path, entry, "cs_5_0", blob, "Models"))
+    {
+        return false;
+    }
+    if (FAILED(device->CreateComputeShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &out)))
+    {
+        DL_LOG_ERROR("Models", "creating the compute shader %s of %s failed", entry, path);
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 bool Models::BuildShaders(ShaderSet& out) const
@@ -81,6 +96,7 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSSkinned", out.skinnedVS, &skinnedBlob);
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSOutline", out.outlineVS); // its input is VSSkinned's
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSOutline", out.outlinePS);
+    ok &= MakeComputeShader(m_device.Get(), kClothShaderPath, "CSCloth", out.clothCS);
 
     // a vertex is MeshVertex: a position (12 bytes), then a normal (12 bytes)
     const D3D11_INPUT_ELEMENT_DESC layout[] = {
@@ -179,6 +195,7 @@ void Models::UseShaders(ShaderSet& set)
     m_skinnedLayout = std::move(set.skinnedLayout);
     m_outlineVertexShader = std::move(set.outlineVS);
     m_outlinePixelShader = std::move(set.outlinePS);
+    m_clothShader = std::move(set.clothCS);
     SetDebugName(m_vertexShader.Get(), "Models.VS");
     SetDebugName(m_pixelShader.Get(), "Models.PS");
     SetDebugName(m_inputLayout.Get(), "Models.InputLayout");

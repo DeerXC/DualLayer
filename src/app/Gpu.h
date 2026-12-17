@@ -64,6 +64,9 @@ struct Gpu
     SpringBones playerSprings; ///< the traveller's hair and tie, swinging after the clips (with clips)
     ClothMesh playerClothMesh; ///< its skirt as cloth (render/Cloth.h); no particles: the springs swing it
     Cloth playerCloth;         ///< that cloth's state, stepped after the springs (with clips)
+    int playerClothGpu = 0;    ///< [cloth] gpu: 0 solved on the CPU, 1 on the GPU, 2 both (compared)
+    double playerClothCpuMs = 0.0; ///< the CPU's time on the cloth since the last line of the log
+    int playerClothFrames = 0;
     std::vector<float> faceMoves; ///< the sum of a face's moves, made again when it changes (ShowFace)
 
     /// --skin-test: the test figure sways (SwayPose) at `seconds` of the game's clock; a --skin-file character stands

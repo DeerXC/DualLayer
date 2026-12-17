@@ -111,6 +111,7 @@
     <ClCompile Include="src\render\ModelsWater.cpp" />
     <ClCompile Include="src\render\Material.cpp" />
     <ClCompile Include="src\render\ModelsMaterials.cpp" />
+    <ClCompile Include="src\render\ModelsCloth.cpp" />
     <ClCompile Include="src\render\ModelsSkinned.cpp" />
     <ClCompile Include="src\render\SkinModel.cpp" />
     <ClCompile Include="src\render\SkinClip.cpp" />
@@ -240,6 +241,7 @@
     <None Include="shaders\sky.hlsli" />
     <None Include="shaders\reflect.hlsli" />
     <None Include="shaders\rain.hlsli" />
+    <None Include="shaders\cloth.hlsl" />
     <None Include="shaders\post.hlsl" />
     <None Include="shaders\ripple.hlsl" />
     <None Include="config\default.ini" />

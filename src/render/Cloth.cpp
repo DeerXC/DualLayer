@@ -419,7 +419,7 @@ void RemoveSprings(SkinModel& model, const char* springName)
 }
 
 void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world,
-                   float dt, const ClothSettings& settings)
+                   float dt, const ClothSettings& settings, bool solveHere)
 {
     const std::size_t n = mesh.skinVertex.size();
     if (n == 0)
@@ -427,7 +427,9 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
         return;
     }
     dt = std::clamp(dt, 0.0f, 1.0f / 30.0f);
-    // where the bones put each particle, and the capsules, this frame
+    // the last frame's body becomes "last"; where the bones put each particle, and the capsules, this frame
+    m_lastTarget.swap(m_target);
+    m_lastCaps.swap(m_caps);
     m_target.resize(3 * n);
     bool number = true;
     for (std::size_t i = 0; i < n; ++i)
@@ -448,10 +450,11 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
         Reset();
         return;
     }
+    SkinNormals(mesh, model, skin, m_skinned);
     const V3 place{world.m[3][0], world.m[3][1], world.m[3][2]};
     const V3 lastPlace{m_lastWorld.m[3][0], m_lastWorld.m[3][1], m_lastWorld.m[3][2]};
-    const bool fresh =
-        m_x.size() != 3 * n || m_lastCaps.size() != m_caps.size() || Length(place - lastPlace) > teleportMetres;
+    const bool fresh = m_x.size() != 3 * n || m_lastTarget.size() != m_target.size() ||
+                       m_lastCaps.size() != m_caps.size() || Length(place - lastPlace) > teleportMetres;
     if (fresh)
     {
         m_x = m_target;
@@ -463,39 +466,46 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
     }
     // the body's move in the world since the last frame, said in this frame's model space: a point that stood still
     // in the world moves by `move`. The free particles take `inertia` of it, place and velocity
-    const Affine move = Compose(m_lastWorld, Inverse(world));
-    const float inertia = std::clamp(settings.inertia, 0.0f, 1.0f);
+    ClothSchedule& plan = m_schedule;
+    plan.fresh = fresh;
+    plan.move = Compose(m_lastWorld, Inverse(world));
+    plan.inertia = std::clamp(settings.inertia, 0.0f, 1.0f);
+    const V3 gravity = Unit(DirectionBy(Inverse(world), {0.0f, -1.0f, 0.0f})) * settings.gravity;
+    m_gravity[0] = plan.gravity[0] = gravity.x;
+    m_gravity[1] = plan.gravity[1] = gravity.y;
+    m_gravity[2] = plan.gravity[2] = gravity.z;
+    m_lastWorld = world;
+    // substeps of a fixed length, as many as the frame holds, the rest carried on; step k reads the body at its time
+    const int substeps = std::clamp(settings.substeps, 1, 64);
+    plan.h = kFrameSeconds / static_cast<float>(substeps);
+    plan.dt = dt;
+    plan.startLeftover = m_leftover;
+    m_leftover += dt;
+    plan.steps = 0;
+    while (m_leftover > plan.h - 1.0e-7f)
+    {
+        ++plan.steps;
+        m_leftover -= plan.h;
+    }
+    m_leftover = std::max(m_leftover, 0.0f);
+    if (!solveHere)
+    {
+        return;
+    }
     for (std::size_t i = 0; i < n && !fresh; ++i)
     {
         if (mesh.inverseMass[i] > 0.0f)
         {
             const V3 x = Get(m_x, i);
             const V3 v = Get(m_v, i);
-            Put(m_x, i, Lerp(x, PointBy(move, x), inertia));
-            Put(m_v, i, Lerp(v, DirectionBy(move, v), inertia));
+            Put(m_x, i, Lerp(x, PointBy(plan.move, x), plan.inertia));
+            Put(m_v, i, Lerp(v, DirectionBy(plan.move, v), plan.inertia));
         }
     }
-    const V3 gravity = Unit(DirectionBy(Inverse(world), {0.0f, -1.0f, 0.0f})) * settings.gravity;
-    m_gravity[0] = gravity.x;
-    m_gravity[1] = gravity.y;
-    m_gravity[2] = gravity.z;
-    // substeps of a fixed length, as many as the frame holds, the rest carried on; step k reads the body at its time
-    const int substeps = std::clamp(settings.substeps, 1, 64);
-    const float h = kFrameSeconds / static_cast<float>(substeps);
-    const float startLeftover = m_leftover;
-    m_leftover += dt;
-    int k = 0;
-    while (m_leftover > h - 1.0e-7f)
+    for (int k = 1; k <= plan.steps; ++k)
     {
-        ++k;
-        m_leftover -= h;
-        const float along = dt > 0.0f ? std::clamp((static_cast<float>(k) * h - startLeftover) / dt, 0.0f, 1.0f) : 1.0f;
-        Substep(mesh, settings, h, along);
+        Substep(mesh, settings, plan.h, SubstepAlong(plan, k));
     }
-    m_leftover = std::max(m_leftover, 0.0f);
-    m_lastTarget = m_target;
-    m_lastCaps = m_caps;
-    m_lastWorld = world;
     for (std::size_t i = 0; i < n; ++i) // the waist band is where the bones put it now, so the body shows no seam
     {
         if (mesh.inverseMass[i] <= 0.0f)
@@ -503,7 +513,7 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
             Put(m_x, i, Get(m_target, i));
         }
     }
-    MakeDrawn(mesh, model, skin);
+    MakeDrawn(mesh);
 }
 
 void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float h, float along)
@@ -584,7 +594,7 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
     }
 }
 
-void Cloth::MakeDrawn(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin)
+void Cloth::MakeDrawn(const ClothMesh& mesh)
 {
     // the turn of the surface at each drawn vertex: the sum of its triangles' normals (weighted by their area, as the
     // cross product is) on the cloth and on the skinned body; the skinned normal is turned by the turn between them,
@@ -611,30 +621,7 @@ void Cloth::MakeDrawn(const ClothMesh& mesh, const SkinModel& model, const std::
     m_drawn.assign(8 * count, 0.0f);
     for (std::size_t i = 0; i < count; ++i)
     {
-        const SkinnedVertex& vertex = model.vertices[mesh.firstVertex + i];
-        // the skinned normal, as the vertex shader blends it
-        Affine blend;
-        for (int r = 0; r < 4; ++r)
-        {
-            for (int c = 0; c < 3; ++c)
-            {
-                blend.m[r][c] = 0.0f;
-            }
-        }
-        for (int k = 0; k < 4; ++k)
-        {
-            const float w = static_cast<float>(vertex.weights[k]) / 255.0f;
-            const Affine& s = skin[vertex.joints[k]];
-            for (int r = 0; r < 3; ++r)
-            {
-                for (int c = 0; c < 3; ++c)
-                {
-                    blend.m[r][c] += s.m[r][c] * w;
-                }
-            }
-        }
-        const V3 skinned = Unit(DirectionBy(blend, {vertex.normal[0], vertex.normal[1], vertex.normal[2]}));
-        const V3 normal = Unit(TurnLike(Unit(onBody[i]), Unit(onCloth[i]), skinned));
+        const V3 normal = Unit(TurnLike(Unit(onBody[i]), Unit(onCloth[i]), Get(m_skinned, i)));
         const std::uint32_t particle = mesh.particleOf[i];
         const V3 x = Get(m_x, particle);
         float* out = &m_drawn[8 * i];
@@ -645,6 +632,41 @@ void Cloth::MakeDrawn(const ClothMesh& mesh, const SkinModel& model, const std::
         out[4] = normal.x;
         out[5] = normal.y;
         out[6] = normal.z;
+    }
+}
+
+float SubstepAlong(const ClothSchedule& plan, int k)
+{
+    return plan.dt > 0.0f ? std::clamp((static_cast<float>(k) * plan.h - plan.startLeftover) / plan.dt, 0.0f, 1.0f)
+                          : 1.0f;
+}
+
+void SkinNormals(const ClothMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin,
+                 std::vector<float>& out)
+{
+    out.assign(3 * mesh.vertexCount, 0.0f);
+    for (std::size_t i = 0; i < mesh.vertexCount; ++i)
+    {
+        const SkinnedVertex& vertex = model.vertices[mesh.firstVertex + i];
+        // the blend of the four turns, as the vertex shader makes it
+        float blend[3][3] = {};
+        for (int k = 0; k < 4; ++k)
+        {
+            const float w = static_cast<float>(vertex.weights[k]) / 255.0f;
+            const Affine& s = skin[vertex.joints[k]];
+            for (int r = 0; r < 3; ++r)
+            {
+                for (int c = 0; c < 3; ++c)
+                {
+                    blend[r][c] += s.m[r][c] * w;
+                }
+            }
+        }
+        const float* n = vertex.normal;
+        const V3 turned{n[0] * blend[0][0] + n[1] * blend[1][0] + n[2] * blend[2][0],
+                        n[0] * blend[0][1] + n[1] * blend[1][1] + n[2] * blend[2][1],
+                        n[0] * blend[0][2] + n[1] * blend[1][2] + n[2] * blend[2][2]};
+        Put(out, i, Unit(turned));
     }
 }
 
