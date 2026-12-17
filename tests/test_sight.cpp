@@ -7,7 +7,8 @@
 //   2. behind her: outside the cone and no fade, at any distance; the stop holds there too
 //   3. the fade: 0 at the far edge, 1 at the stop distance and nearer, a straight line between, 0 outside the cone
 //   4. the stop: just inside and just outside the stop distance; HoldOut on the circle's edge and still stopped there,
-//      a place outside it kept, Sora's very place pushed out along the place before
+//      a place outside it kept, Sora's very place pushed out along the place before, the step that crosses the circle
+//      held on it
 //   5. the finale: two of the three threads leave the stop; the third lifts it, the fade still works; the three names
 //      are flags of scene/Day.h Threads
 //   6. the line: once on coming up to the stop, not again while held there, again after stepping back [sight] rearm
@@ -140,6 +141,17 @@ void TestStop()
     CHECK(std::fabs(onHer.x + 4.0f) < 1.0e-5f && onHer.z == 0.0f);
     const Vec3 stuck = HoldOut(kSora, kSora, kSora, s);
     CHECK(stuck.x == 0.0f && stuck.z == 0.0f);
+    // the step that crosses the circle: from 4.2 m asking for 3.6 m, not yet stopped where she stands, held at 4 m;
+    // then held there frame after frame as the walk keeps asking 0.6 m nearer
+    Vec3 nagi{0.0f, 0.0f, 4.2f};
+    CHECK(!Look(kSora, kAhead, nagi, day, s).stopped);
+    bool heldOn = true;
+    for (int frame = 0; frame < 3; ++frame)
+    {
+        nagi = HoldOut(kSora, {0.0f, 0.0f, nagi.z - 0.6f}, nagi, s);
+        heldOn = heldOn && std::fabs(nagi.z - 4.0f) < 1.0e-5f && Look(kSora, kAhead, nagi, day, s).stopped;
+    }
+    CHECK(heldOn);
 }
 
 void TestFinale()
