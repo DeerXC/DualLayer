@@ -102,12 +102,18 @@ inline bool AttachProp(SkinModel& model, const char* joint, const PropMesh& prop
         }
     }
     // the prop at rest in model space: its own axes turned and moved by offset, then moved to the joint
-    Affine place = offset;
+    Affine atRest = offset;
     const Affine rest = RestGlobals(model)[static_cast<std::size_t>(j)];
     for (int k = 0; k < 3; ++k)
     {
-        place.m[3][k] += rest.m[3][k];
+        atRest.m[3][k] += rest.m[3][k];
     }
+    // then into the space the mesh is bound in. The skinning moves a vertex by inverseBind * global, at rest by
+    // inverseBind * rest, so a vertex put at atRest * Inverse(rest) * Inverse(inverseBind) is at atRest at rest and
+    // turns with the joint in every pose. A file bound at rest has inverseBind = Inverse(rest) and the place is atRest
+    // itself; one bound in another pose (cook.py warns of it) would carry atRest alone off the joint.
+    const Affine& bound = model.joints[static_cast<std::size_t>(j)].inverseBind;
+    const Affine place = Compose(Compose(atRest, Inverse(rest)), Inverse(bound));
     const auto turn = [&place](const float in[3], float out[3])
     {
         for (int c = 0; c < 3; ++c)

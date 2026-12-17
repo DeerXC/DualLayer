@@ -8,7 +8,8 @@
 //      (front faces, docs/CONVENTIONS.md), its tangents along the faces, its size
 //   2. attached: the model's own vertices, indices and parts kept; the prop's vertices held by the joint alone, its
 //      indices moved past the model's vertices, a part, a material and a toon of its own
-//   3. at rest the prop sits where the offset puts it from the joint; a turned offset turns its normals
+//   3. at rest the prop sits where the offset puts it from the joint; a turned offset turns its normals; a mesh bound
+//      in a pose other than the rest still has the prop there at rest
 //   4. posed: with the arm turned, every vertex of the prop turns with the hand round the shoulder, its normals too
 //   5. no such joint, or an index outside the prop: refused, the model unchanged
 // Returns 1 when a check fails.
@@ -41,8 +42,8 @@ dl::Affine At(float x, float y, float z)
 }
 
 /// A root, "upperArm" at (0, 1, 0) and "rightHand" at (0.5, 1, 0), with one triangle of the model's own held by the
-/// root.
-dl::SkinModel Arm()
+/// root. The mesh is bound with the joints turned by `bindTurns` (none: bound at rest), as a glTF file may be.
+dl::SkinModel Arm(const std::vector<dl::Affine>& bindTurns = {})
 {
     dl::SkinModel model;
     model.joints.resize(3);
@@ -53,10 +54,10 @@ dl::SkinModel Arm()
     model.joints[2].name = "rightHand";
     model.joints[2].parent = 1;
     model.joints[2].localBind = At(0.5f, 0.0f, 0.0f);
-    const std::vector<dl::Affine> rest = dl::RestGlobals(model);
-    for (std::size_t j = 0; j < rest.size(); ++j)
+    const std::vector<dl::Affine> bound = dl::PoseGlobals(model, bindTurns);
+    for (std::size_t j = 0; j < bound.size(); ++j)
     {
-        model.joints[j].inverseBind = dl::Inverse(rest[j]);
+        model.joints[j].inverseBind = dl::Inverse(bound[j]);
     }
     model.vertices.resize(3);
     for (dl::SkinnedVertex& v : model.vertices)
@@ -187,6 +188,38 @@ void TestAttach()
     CHECK(turnedRound);
 }
 
+// a mesh bound with the upper arm turned 0.7 rad round +Z and the hand 0.4 rad round +Y (glTF allows it; cook.py
+// warns): at rest the skinning still puts every vertex of the prop 0.1 m under the hand at (0.5, 1, 0), and its
+// normals face as the box's own
+void TestBoundElsewhere()
+{
+    const float z[3] = {0.0f, 0.0f, 1.0f};
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    std::vector<dl::Affine> bindTurns(3);
+    bindTurns[1] = dl::RotationAxis(z, 0.7f);
+    bindTurns[2] = dl::RotationAxis(up, 0.4f);
+    dl::SkinModel model = Arm(bindTurns);
+    const dl::PropMesh box = Box();
+    std::string error;
+    CHECK(dl::AttachProp(model, "rightHand", box, At(0.0f, -0.1f, 0.0f), error));
+    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
+    bool placed = true;
+    bool normals = true;
+    for (std::size_t i = 0; i < box.vertices.size(); ++i)
+    {
+        const dl::SkinnedVertex& v = model.vertices[3 + i];
+        const float* q = box.vertices[i].position;
+        const float* m = box.vertices[i].normal;
+        float p[3];
+        dl::TransformPoint(skin[v.joints[0]], v.position, p);
+        placed = placed && Near(p[0], q[0] + 0.5f) && Near(p[1], q[1] + 0.9f) && Near(p[2], q[2]);
+        float n[3];
+        Turn(skin[v.joints[0]], v.normal, n);
+        normals = normals && Near(n[0], m[0]) && Near(n[1], m[1]) && Near(n[2], m[2]);
+    }
+    CHECK(placed && normals);
+}
+
 void TestPosed()
 {
     dl::SkinModel model = Arm();
@@ -234,6 +267,7 @@ int main()
 {
     TestBox();
     TestAttach();
+    TestBoundElsewhere();
     TestPosed();
     TestRefused();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
