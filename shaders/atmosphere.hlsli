@@ -85,14 +85,15 @@ float3 AtmosphereColour(float3 ray)
 // and by the sea, which mirrors it (WaterPS).
 float3 SkyContent(float3 ray, float pixel)
 {
-    float3 sky = AtmosphereColour(ray);
+    const float3 bare = AtmosphereColour(ray);
+    float3 sky = bare;
     // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: a thin
     // high layer, then the banks over the horizon, the far one pale in the haze and the near one taller over it
-    const float3 shade = lerp(skyZenith.rgb, fogColor, 0.35) * 0.85;
-    // how much of the sun or the moon the high clouds take (skyBand.y, the sky_cloud_light of the set): in B little, so that over the town
-    // they stay dark streaks of the navy and the sky is not paler than the key frame (6.10); the banks low over the sea keep their silver
-    const float3 sunlit = lightColor * (0.95 * skyBand.y) + fogColor * 0.15;
-    const float cover = SkyCloudCover(ray, time) * 0.55;
+    const float3 shade = lerp(skyZenith.rgb, fogColor, 0.2) * 0.85;
+    // how much of the sun or the moon the lit side of a cloud and a bank takes (skyBand.y, the sky_cloud_light of the set): little at sunset
+    // and at night, so that the clouds are darker than the sky (6.3); their rims keep the full colour of the light
+    const float3 sunlit = lerp(shade, lightColor, skyBand.y);
+    const float cover = SkyCloudCover(ray, time);
     float hidden = cover;
     if (skyClouds > 0.0)
     {
