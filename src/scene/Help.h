@@ -17,7 +17,8 @@
 //           level turns to 2 (IconNow).
 // Progress: Stuck counts the seconds of play it is given and starts again when the Day gains a fact or a flag, which
 //           is also the only way the target can change.
-// A line the author has not written yet is empty in the data; the fact's name is shown instead.
+// A line the author has not written yet is empty in the data; the mark ? is shown instead (pages::kPlaceholder, the
+// one mark of the notebook for every line not written yet).
 // Help asks only the Day and the seconds, so it is a pure function and can be tested without a town.
 // Plain C++, no Windows: tested without a window (tests/test_help.cpp).
 // UNITS: seconds.
@@ -25,6 +26,7 @@
 
 #include "core/Config.h"
 #include "scene/Day.h"
+#include "scene/NotebookPages.h"
 #include "scene/Talk.h"
 #include "scene/Tsv.h"
 
@@ -172,7 +174,7 @@ class Clues
         h.place = clue->place;
         h.level = seconds >= Sanitize(settings).exactSeconds ? 2 : 1; // NaN compares false: level 1
         const std::string& written = h.level == 2 ? clue->exact : clue->vague;
-        h.line = written.empty() ? clue->fact : written;
+        h.line = written.empty() ? std::string(1, pages::kPlaceholder) : written;
         h.circle = h.level == 2 && !h.place.empty(); // a clue with no place has nowhere to circle
         return h;
     }

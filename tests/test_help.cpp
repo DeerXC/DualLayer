@@ -11,7 +11,7 @@
 //   3. the order: the first unread clue of the earliest open thread; a later clue read first changes nothing; a
 //      thread done, or every clue of it read, leads on to the next one
 //   4. the levels: vague before exact_seconds, exact with the circle from then on, no circle for a clue with no
-//      place; an unwritten line shows the fact
+//      place; an unwritten line shows the mark ? (pages::kPlaceholder)
 //   5. the reset on progress: Stuck counts the seconds and starts again when the Day gains a fact or a flag; the icon
 //      shows once, as the level turns to 2
 //   6. every thread done, or every clue read: no hint
@@ -152,9 +152,9 @@ void TestLevels()
     HelpSettings quick;
     quick.exactSeconds = 30.0f;
     CHECK(c.For(day, 30.0f, quick).level == 2 && c.For(day, 29.0f, quick).level == 1);
-    // a line not written yet shows the fact's name, at both levels
+    // a line not written yet shows the mark ?, at both levels, as every other gap of the notebook does
     const Day none;
-    CHECK(c.For(none, 0.0f, s).line == "a1" && c.For(none, 999.0f, s).line == "a1" && c.For(none, 999.0f, s).circle);
+    CHECK(c.For(none, 0.0f, s).line == "?" && c.For(none, 999.0f, s).line == "?" && c.For(none, 999.0f, s).circle);
     // a clue with no place: exact, but nowhere to circle
     Day placeless;
     placeless.Learn("a1");
