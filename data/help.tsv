@@ -1,0 +1,41 @@
+# Help when stuck (docs/DESIGN.md 10.9; scene/Help.h checks the rows): the clues of the four threads (DESIGN 8.8 to
+# 8.11) in the order help leads through them. A row is five columns split by tabs:
+#   thread  the flag that marks the thread done: aerial, sea_watch, stair or sora; a thread's rows stand together,
+#           and the threads come in the order of their first rows
+#   fact    the known fact that marks the clue read; whatever shows the clue teaches it (a talk with learn:NAME)
+#   place   where the clue is read, in the words of DESIGN 8, 3.13 and 7.14; the map circles it at level 2. Empty
+#           where the design gives no place
+#   vague   the line at level 1, in Nagi's hand
+#   exact   the line at level 2, naming the place
+# Empty lines are not written yet: the page shows the fact's name. DESIGN quotes only the two lines of the first row.
+
+# the aerial (8.8)
+aerial	radio_noise	the harbour office, the radio room upstairs: the log paper	港のほうで、何か聞こえた気がする	港務所の二階、無線室をまだ見ていない
+aerial	aerial_bent	the quay beside the harbour office: the bent aerial pole		
+aerial	bunting_tied	the spot of N2: noon, the quay		
+aerial	aerial_askew	the spot of E2: evening, the harbour office		
+# Kochi in the evening (8.8): the design gives no place for him
+aerial	kochi_noise			
+
+# the sea watch (8.9)
+sea_watch	storm_marks	the harbour wall: the marks of past storms' water		
+sea_watch	suzu_letters	the gallery of the market hall: Suzu's bag		
+sea_watch	suzu_practice	the spot of N3: noon, the gallery of the market hall		
+sea_watch	sea_from_square	the spot of N6: noon, the square before the church		
+sea_watch	stage_dress	the spot of E1: evening, the quay		
+
+# the stair (8.10)
+stair	broken_prop	the stall stair: the broken prop		
+stair	stone_arch	the market hall: the arch on stone pillars		
+stair	lintel_crack	the spot of N4: noon, the stair		
+# Gou at noon (8.10): the design gives no place for him
+stair	gou_timber			
+stair	handcart_stone	the stair's landing: Gou's handcart		
+
+# the family, the finale (8.11)
+sora	spare_key	Nagi's home: the hook of keys		
+sora	chalk_drawings	Nagi's home: the wall of Sora's room		
+# several photo backs speak of Mum (8.11): the design names neither the photos nor a place
+sora	backs_of_mum			
+sora	teru_studio	the lower town at night: Teru searching		
+sora	studio_door	the spot of E4: evening, the studio's door		

@@ -176,6 +176,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The notebook's pages: the list of the lost by where last seen with fading names, the album of the ten photos, what she knows with pencil dots and the map's page, worked out from a `Day` and laid out for the overlay, `data/lost.tsv` with the names left to write, tests; not yet drawn by the session (2026-12-17, DESIGN 4, `render/NotebookPage.h`).
 - The preparation stations deleted: P1 the planks, P2 the olive, P3 the box above the tide line, T2's crate and the big things on slots with `Carry` (town file version 21) (2026-12-17, DESIGN 12.1).
 - The places only B reached deleted: the sea cave, the cave stair, the crypt and the east shore, with their tunnels, tide water and finds; their old lines hold the headland's ground (2026-12-17, DESIGN 7.14, `tools/map/island/land.py` HOLDS).
+- Help when stuck: the clue to read next for a `Day`, vague then exact after 180 s without progress, with the map's circle and the icon once; `data/help.tsv` with the threads' 20 clues and the lines left to write, tests; not yet called by the session (2026-12-17, DESIGN 10.9, `scene/Help.h`).
 
 ## m1-models (done, 2026-11-17)
 
