@@ -16,7 +16,9 @@
 //      from [camera]
 //   7. the camera's distance: a bar stepped through its range one square a step, held at the ends, ApplyView on each
 //      change and SaveSettings on leaving; kept in settings.ini as [camera] view_distance beside the volumes, read back
-//      over the config's, held to 1 .. 8 m, the config's when missing or not a number
+//      over the config's, held to 1 .. 8 m, the config's when missing or not a number; it starts at [camera]
+//      view_distance, a distance set from elsewhere moves the bar's place and is held to its ends, and the ends never
+//      meet
 //   6. the layout from 800 x 600 to 3840 x 2160: every box inside the window, the rows one under the other, the cursor
 //      left of its row, the bars' lit squares the volumes, the frame while adjusting, the pause dimmed and the title
 //      dark; the drawing: continue drawn faint, every vertex on a whole pixel, nothing when no menu is shown
@@ -302,9 +304,24 @@ void TestViewDistance()
     CHECK(std::fabs(m.ViewDistance() - 1.5f) < 1e-4f && m.Press(Key::Down) == Action::None); // and the near one
     m.Press(Key::Confirm);
     CHECK(m.Press(Key::Back) == Action::SaveSettings);
-    // set from elsewhere (the wheel), the bar shows it
+    // set from elsewhere (the wheel), the bar's place follows it (as render/MenuScreen.h draws it), held to the ends
     m.SetViewDistance(4.0f);
-    CHECK(m.ViewDistance() == 4.0f);
+    const MenuSettings& s = m.Settings();
+    CHECK(std::fabs(dl::menu::ViewPart(m.ViewDistance(), s.viewNear, s.viewFar) - 2.5f / 3.5f) < 1e-4f);
+    m.SetViewDistance(9.0f);
+    CHECK(m.ViewDistance() == s.viewFar && dl::menu::ViewPart(m.ViewDistance(), s.viewNear, s.viewFar) == 1.0f);
+    // the menu starts at the config's view_distance, held to the bar
+    MenuSettings start;
+    start.viewStart = 4.5f;
+    CHECK(Menu(kSave, Volumes{}, start).ViewDistance() == 4.5f);
+    start.viewStart = 0.2f;
+    CHECK(Menu(kSave, Volumes{}, start).ViewDistance() == start.viewNear);
+    // the bar's ends never meet: far == near is moved kViewSpan past near, so a step still moves the distance
+    MenuSettings shut;
+    shut.viewNear = 3.0f;
+    shut.viewFar = 3.0f;
+    const MenuSettings opened = dl::menu::Sanitize(shut);
+    CHECK(opened.viewFar >= opened.viewNear + dl::menu::kViewSpan - 1e-6f);
 
     // the file: beside the volumes, read back over the config's; none, missing or not a number: the config's
     const std::filesystem::path path = dl::menu::SettingsPath(kSave);
@@ -344,7 +361,8 @@ void TestMenuSettings()
         CHECK(r.volumeSteps == d.volumeSteps && r.top == d.top && r.rowSpacing == d.rowSpacing &&
               r.pauseDim == d.pauseDim);
         CHECK(shipped.Has("camera", "near_distance") && shipped.Has("camera", "far_distance"));
-        CHECK(r.viewNear == d.viewNear && r.viewFar == d.viewFar);
+        CHECK(shipped.Has("camera", "view_distance"));
+        CHECK(r.viewNear == d.viewNear && r.viewFar == d.viewFar && r.viewStart == d.viewStart);
     }
     else
     {
