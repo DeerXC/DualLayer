@@ -218,7 +218,8 @@ Not made: free physics, throwing, an inventory, timers.
 - Flat roofs and planks are walked; tiled roofs are not.
 - Stairs are walked without a jump (steps up to 0.45 m), and the view eases over them.
 - No fall damage. Falling into the water, or pressing R, returns her to the last safe place.
-- The follow camera is 4.0 m behind at 55 degrees, a little above the head and looking slightly down, the head a little under the middle of the frame; the pitch is the mouse's alone. Where a wall pulls it in, it swings up and widens toward 70 degrees, so the figure stays whole instead of being cut at the hips (`scene/FollowCamera.h`).
+- The follow camera starts 3 m behind at 55 degrees, a little above the head and looking slightly down, the head a little under the middle of the frame; the pitch is the mouse's alone.
+- The wheel (or a settings row) sets its distance from 1.5 to 5 m; closer than 3 m the lens narrows toward 45 degrees and the head rises in the frame, so a close view does not stretch her. Where a wall pulls it in, it swings up and widens toward 70 degrees, so the figure stays whole instead of being cut at the hips (`scene/FollowCamera.h`).
 - At an overlook (7.6), when a landmark first comes into view (7.8), in the opening and the ending (5) and when a photo is shown (3.11), the camera frames a shot by itself, easing in and out over a second or two.
 - Outside the beats of chapter 5 marked "no control", any turn of the mouse hands the view back at once, and walking is never taken away. A shot is data of the town file, an eye and the point it looks at (`scene/FramedShot.h`).
 - Raising the camera switches to the first-person viewfinder (3.1).
