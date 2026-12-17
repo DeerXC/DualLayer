@@ -532,6 +532,16 @@ class HairHits(unittest.TestCase):
         cook.widen_hits(c)
         self.assertAlmostEqual(c["springs"][0]["joints"][0]["hit_radius"], 0.005, places=6)
 
+    def test_a_capsule_caps_it_too(self):
+        # the ball made a capsule lying along the bone beside the tail, `room` from it: its middle is nearest the tail
+        c = self.cooked(room=0.012)
+        col = c["colliders"][0]
+        col["shape"] = cook.CAPSULE
+        col["offset"] = [0.112, -0.3, 0.0]
+        col["tail"] = [0.112, -0.1, 0.0]
+        cook.widen_hits(c)
+        self.assertAlmostEqual(c["springs"][0]["joints"][0]["hit_radius"], 0.012, places=6)
+
     def test_other_springs_are_left(self):
         c = self.cooked(room=0.05, name="Skirt")
         cook.widen_hits(c)
