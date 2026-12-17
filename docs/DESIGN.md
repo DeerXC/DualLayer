@@ -1058,7 +1058,7 @@ Uncoached play stays the test: whether a new player finds the way alone.
 
 ### 10.8 Sound
 
-The code has no sound today; it is made from nothing.
+The engine's part is built (`src/sound`, [Architecture](ARCHITECTURE.md)): XAudio2, the buses, the WAV reader, the moments' crossfade and point sources by distance, with a test tone where a sound has no WAV yet. The sounds themselves are still to be gathered.
 
 | Kind | Content |
 |---|---|
