@@ -22,7 +22,8 @@
 //   2. the family thread (8.11): from the gallery to its clues of the night, with no act of another thread done
 //   3. the stair thread (8.10): from the gallery to its clues of the night; the stall stair is down under its portal; a crate of apples
 //      under the lintel changes nothing, the mason's block stands it up
-// Listed as left: the photo spots (3.13) and the studio's door, the place of the family's act; a find that waits for an act.
+// A find that waits for an act is looked for once a stage has done that act. Listed as left: the photo spots (3.13) and the studio's door, the place
+// of the family's act; a find that waits for an act no stage does.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -150,6 +151,12 @@ class Solver
         }
         RebuildPlates();
         m_fits.clear();
+        m_done.push_back(d.name);
+    }
+    /// True when the thing named `name` has been done (Do).
+    bool Done(const std::string& name) const
+    {
+        return std::find(m_done.begin(), m_done.end(), name) != m_done.end();
     }
     int Find(const char* name) const
     {
@@ -318,6 +325,7 @@ class Solver
     town::Moments m_moments;
     town::Things m_things;
     town::Traces m_traces;
+    std::vector<std::string> m_done; ///< the names of the things done, in order (Do)
     bool m_max = false;
     float m_radius = 0.35f;
     float m_x0 = 0.0f, m_z0 = 0.0f;
@@ -822,8 +830,8 @@ std::vector<Find> ReadFinds()
     return out;
 }
 
-/// Every find of `thread` ("" the finds of no thread) that waits for no act and is in the state of the last flood is within 2.5 m of a cell that the flood
-/// reached; the ones that are not are listed. `known`: finds known not to be reached yet (CHANGELOG, Known issues), listed apart and not counted as a
+/// Every find of `thread` ("" the finds of no thread) that waits for no act or for one the solver has done, and is in the state of the last flood, is within
+/// 2.5 m of a cell that the flood reached; the ones that are not are listed. `known`: finds known not to be reached yet (CHANGELOG, Known issues), listed apart and not counted as a
 /// failure; when one of them is reached the line says that the issue can be closed.
 bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::string& thread, Tally& tally, const char* stage,
                   const std::vector<std::string>& known = {})
@@ -835,7 +843,7 @@ bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::st
     int reached = 0;
     for (const Find& f : finds)
     {
-        if (!f.after.empty() || f.thread != thread || (f.states & dl::scene::LayerBit(s.Layer())) == 0u)
+        if ((!f.after.empty() && !s.Done(f.after)) || f.thread != thread || (f.states & dl::scene::LayerBit(s.Layer())) == 0u)
         {
             continue;
         }
@@ -871,13 +879,13 @@ bool FindsReached(const Solver& s, const std::vector<Find>& finds, const std::st
 }
 
 /// What the solver cannot walk yet, as one line: the photo spots (docs/DESIGN.md 3.13), the place of the family's act (8.11), and the finds that wait for an
-/// act (no stage does one that a find waits for).
-void Left(const std::vector<Find>& finds, Tally& tally)
+/// act that no stage of `s` has done.
+void Left(const Solver& s, const std::vector<Find>& finds, Tally& tally)
 {
     std::string waiting;
     for (const Find& f : finds)
     {
-        if (!f.after.empty())
+        if (!f.after.empty() && !s.Done(f.after))
         {
             waiting += "; " + f.id + " (after " + f.after + ")";
         }
@@ -1012,8 +1020,9 @@ void TestRoute(Body body, Tally& tally, std::size_t& firstStageCells)
     s.Flood(gallery, kNight);
     Report(s, "the night, the lintel propped", tally);
     TALLY(s.Reached(inPortal, 0.4f)); // the block stands under the lintel: the stair is open in the night
+    TALLY(FindsReached(s, finds, "stair", tally, "the night, the lintel propped")); // with the finds that wait for the lintel
 
-    Left(finds, tally);
+    Left(s, finds, tally);
 }
 
 } // namespace
