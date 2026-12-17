@@ -22,7 +22,7 @@
 //          line in pencil.
 // Map:     the paper, the tabs and the title; the map view draws into `content`.
 // Lines a page cannot hold are counted in `hidden`: the list's past its one sheet (the checks hold it to 0 for
-// data/lost.tsv), a fact longer than a whole column.
+// data/lost.tsv), a fact longer than a whole column (that fact alone; the facts after it go on).
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
 // Plain C++, no Windows: the layout is tested without a window (tests/test_pages.cpp).
 #pragma once
@@ -146,7 +146,7 @@ inline float ColumnGap(const Layout& l)
 /// Lays the lines of a page down the columns of `l` (l.columnWidth set): `rows[i]` the rows of line i, `keepNext[i]`
 /// that line i never ends a column (a heading), `indent` from the column's edge. With `more`, the lines past the last
 /// column run on to the first column of a next sheet, and only the rows of `sheet` are placed; without it the page
-/// has one sheet and the lines past it are hidden.
+/// has one sheet and the lines past it are hidden. A line longer than a whole column is hidden alone.
 inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::string>>& rows,
                  const std::vector<bool>& keepNext, float indent, bool more, int sheet)
 {
@@ -160,6 +160,11 @@ inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::stri
     {
         const int n = static_cast<int>(rows[i].size());
         const int need = n + (keepNext[i] && i + 1 < rows.size() ? 1 : 0);
+        if (need > perColumn)
+        {
+            ++l.hidden; // longer than a whole column: no column of any sheet holds it, and the lines after it go on
+            continue;
+        }
         if (used > 0 && used + need > perColumn)
         {
             ++column;
@@ -170,7 +175,7 @@ inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::stri
             ++at;
             column = 0;
         }
-        if (column >= columns || need > perColumn)
+        if (column >= columns)
         {
             l.hidden = rows.size() - i; // this line and every one after it
             return;
