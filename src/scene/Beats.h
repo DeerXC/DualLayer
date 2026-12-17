@@ -230,7 +230,7 @@ class Beats
         return std::isfinite(out);
     }
 
-    /// Whether `text` is a time of day as a card shows it: H:MM or HH:MM.
+    /// Whether `text` is a time of day as a card shows it: H:MM or HH:MM, the hour 0 to 23 and the minutes 0 to 59.
     static bool IsTime(const std::string& text)
     {
         const std::size_t colon = text.find(':');
@@ -249,7 +249,9 @@ class Beats
                 return false;
             }
         }
-        return true;
+        const int hour = std::atoi(text.substr(0, colon).c_str());
+        const int minutes = std::atoi(text.substr(colon + 1).c_str());
+        return hour <= 23 && minutes <= 59;
     }
 
     /// The column `wait` into `step`; false for anything that is no wait.

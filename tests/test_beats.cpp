@@ -110,6 +110,9 @@ void TestRows()
         Row("intro", "0", "", "dance"),                            // no such act
         Row("intro", "0", "", "card", "2030"),                     // a card's time
         Row("intro", "0", "", "card", "20:3"),                     // a card's time
+        Row("intro", "0", "", "card", "99:99"),                    // no time of day
+        Row("intro", "0", "", "card", "24:00"),                    // an hour past 23
+        Row("intro", "0", "", "card", "12:60"),                    // minutes past 59
         Row("intro", "0", "", "card", "20:30", "suzu"),            // a card has no speaker
         Row("intro", "0", "", "fade_in", "soon"),                  // a fade's seconds
         Row("intro", "0", "", "fade_in", "1", "", "", "text"),     // a fade has no line
