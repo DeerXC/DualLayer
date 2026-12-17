@@ -171,8 +171,9 @@ void TestRun()
     // the first two wait for nothing: both in the first frame
     std::vector<const Step*> got = Frame(run, 0.25f);
     CHECK(got.size() == 2 && got[0]->act == Act::Lock && got[1]->arg == "a");
-    // 0.6 s after them (frames of 0.25: at 0.75), then 0.6 s after that, counted from 0.6, not from the frame (1.25);
-    // a new count at each frame would give 1.5
+    // 0.6 s after them (frames of 0.25: at 0.75), then 0.6 s after that: the second count starts at 0.6, the moment
+    // the first wait ended, so it ends at 1.2 and comes in the frame that ends at 1.25; a new count at each frame
+    // would give 1.5
     CHECK(Frame(run, 0.25f).empty());
     got = Frame(run, 0.25f);
     CHECK(got.size() == 1 && got[0]->arg == "b");
