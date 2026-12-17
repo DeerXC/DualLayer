@@ -10,7 +10,8 @@
 //      indices moved past the model's vertices, a part, a material and a toon of its own
 //   3. at rest the prop sits where the offset puts it from the joint; a turned offset turns its normals; a mesh bound
 //      in a pose other than the rest still has the prop there at rest
-//   4. posed: with the arm turned, every vertex of the prop turns with the hand round the shoulder, its normals too
+//   4. posed: with the upper arm and the hand turned, every vertex of the prop where the two turns take the box's own,
+//      its normals too, for a mesh bound at rest and one bound in a turned pose
 //   5. no such joint, or an index outside the prop: refused, the model unchanged
 // Returns 1 when a check fails.
 
@@ -220,32 +221,46 @@ void TestBoundElsewhere()
     CHECK(placed && normals);
 }
 
+// posed: the upper arm turned 90 degrees round +Z (+X goes to +Y) and the hand 90 degrees round +X (+Y goes to +Z;
+// both joints' own axes are the model's at rest). A vertex q of the box is the point r = q + (0, -0.1, 0) of the hand;
+// the hand's turn takes it to (r.x, -r.z, r.y), the hand's place 0.5 m along +X, the shoulder's turn (x, y) to (-y, x)
+// and its place 1 m up: (q.z, 1.5 + q.x, q.y - 0.1). A normal n goes to (n.z, n.x, n.y). The same with the mesh bound
+// at rest and in a turned pose
 void TestPosed()
 {
-    dl::SkinModel model = Arm();
-    std::string error;
-    CHECK(dl::AttachProp(model, "rightHand", Box(), At(0.0f, -0.1f, 0.0f), error));
-    // the upper arm turned 90 degrees round +Z (its axes are the model's at rest): +X goes to +Y, round the shoulder
+    const float x[3] = {1.0f, 0.0f, 0.0f};
+    const float up[3] = {0.0f, 1.0f, 0.0f};
     const float z[3] = {0.0f, 0.0f, 1.0f};
-    std::vector<dl::Affine> turns(model.joints.size());
-    turns[1] = dl::RotationAxis(z, 1.5707963f);
-    const std::vector<dl::Affine> skin = dl::SkinMatrices(model, turns);
-    bool follows = true;
-    bool normals = true;
-    for (std::size_t i = 3; i < model.vertices.size(); ++i)
+    std::vector<dl::Affine> turnedBind(3);
+    turnedBind[1] = dl::RotationAxis(z, 0.7f);
+    turnedBind[2] = dl::RotationAxis(up, 0.4f);
+    const std::vector<dl::Affine> binds[2] = {{}, turnedBind};
+    const dl::PropMesh box = Box();
+    for (const std::vector<dl::Affine>& bindTurns : binds)
     {
-        const dl::SkinnedVertex& v = model.vertices[i];
-        float p[3];
-        dl::TransformPoint(skin[v.joints[0]], v.position, p);
-        // (x, y) about the shoulder (0, 1) turned 90 degrees: (-y, x)
-        const float x = v.position[0];
-        const float y = v.position[1] - 1.0f;
-        follows = follows && Near(p[0], -y) && Near(p[1], 1.0f + x) && Near(p[2], v.position[2]);
-        float n[3];
-        Turn(skin[v.joints[0]], v.normal, n);
-        normals = normals && Near(n[0], -v.normal[1]) && Near(n[1], v.normal[0]) && Near(n[2], v.normal[2]);
+        dl::SkinModel model = Arm(bindTurns);
+        std::string error;
+        CHECK(dl::AttachProp(model, "rightHand", box, At(0.0f, -0.1f, 0.0f), error));
+        std::vector<dl::Affine> turns(model.joints.size());
+        turns[1] = dl::RotationAxis(z, 1.5707963f);
+        turns[2] = dl::RotationAxis(x, 1.5707963f);
+        const std::vector<dl::Affine> skin = dl::SkinMatrices(model, turns);
+        bool follows = true;
+        bool normals = true;
+        for (std::size_t i = 0; i < box.vertices.size(); ++i)
+        {
+            const dl::SkinnedVertex& v = model.vertices[3 + i];
+            const float* q = box.vertices[i].position;
+            const float* m = box.vertices[i].normal;
+            float p[3];
+            dl::TransformPoint(skin[v.joints[0]], v.position, p);
+            follows = follows && Near(p[0], q[2]) && Near(p[1], 1.5f + q[0]) && Near(p[2], q[1] - 0.1f);
+            float n[3];
+            Turn(skin[v.joints[0]], v.normal, n);
+            normals = normals && Near(n[0], m[2]) && Near(n[1], m[0]) && Near(n[2], m[1]);
+        }
+        CHECK(follows && normals);
     }
-    CHECK(follows && normals);
 }
 
 void TestRefused()
