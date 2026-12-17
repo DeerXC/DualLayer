@@ -2,8 +2,8 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_slice.cpp -o test_slice
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only slice
 // Reads data/town.dlt (python tools/dlmap.py build) and data/slice.csv (the table of finds, tools/map/island/finds.py). Checks:
-//   1. every find of the evening that is a floor (a view, a mark, a way) has a floor under it that the body stands on at that height: a find that is only a scene
-//      may stand where a prop is, so it is not stood on;
+//   1. every find that is a floor (a view, a mark, a way) has a floor under it that the body stands on at that height, in each prop state its row names: a
+//      find that is only a scene may stand where a prop is, so it is not stood on;
 //   2. the island has what the plan puts in the evening: the mole, the gangway to it, the deck of the pier, the roof of the corner house, the
 //      roof of the second shed;
 //   3. the heights that make the second street (the crate ladder: 1.5 m, 1.5 m and 1.3 m; the orchard terraces) are ledges: more
@@ -17,6 +17,7 @@
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -80,12 +81,15 @@ std::vector<Row> ReadRows()
 struct World
 {
     town::TriMesh island;
-    std::array<town::TriMesh, 2> props; ///< [layer]: its solid props, as app/TownSession.cpp builds them
-    town::Moments moments;
+    std::array<town::TriMesh, dl::scene::kStateCount> props; ///< [state]: its solid props, as app/TownSession.cpp builds them
+    /// [state]: the island and the props of that state in layer 0, where the body is stood (the game's Moments holds the two
+    /// states of its layers; a find of noon or of the festival is stood on in its own state here)
+    std::array<town::Moments, dl::scene::kStateCount> moments;
     explicit World(const town::TownData& t)
         : island(t.BuildMesh(town::TownData::kBase)),
-          props{t.BuildMesh(dl::scene::StateOfLayer(0)), t.BuildMesh(dl::scene::StateOfLayer(1))},
-          moments(&island, {&props[0], &props[1]})
+          props{t.BuildMesh(0), t.BuildMesh(1), t.BuildMesh(2), t.BuildMesh(3)},
+          moments{town::Moments(&island, {&props[0], nullptr}), town::Moments(&island, {&props[1], nullptr}),
+                  town::Moments(&island, {&props[2], nullptr}), town::Moments(&island, {&props[3], nullptr})}
     {
     }
     World(const World&) = delete;
@@ -114,11 +118,11 @@ const town::TownData& Town()
     return data;
 }
 
-/// Stands the real body at (x, z) over `up` + 0.4 m in the evening (layer 0) and lets it settle: where it ends and whether it is on the ground.
-bool Stand(const World& w, float x, float up, float z, float& feetY)
+/// Stands the real body at (x, z) over `up` + 0.4 m in prop state `state` and lets it settle: where it ends and whether it is on the ground.
+bool Stand(const World& w, int state, float x, float up, float z, float& feetY)
 {
     Player body;
-    body.SetTown(&w.moments);
+    body.SetTown(&w.moments[static_cast<std::size_t>(state)]);
     body.SetSpawn({x, up + 0.4f, z});
     body.Respawn();
     for (int i = 0; i < 40; ++i)
@@ -129,30 +133,49 @@ bool Stand(const World& w, float x, float up, float z, float& feetY)
     return body.Grounded() && std::fabs(body.Feet().x - x) < 0.6f && std::fabs(body.Feet().z - z) < 0.6f;
 }
 
+/// The finds known not to be a floor in the night: their rubble (a ramp, a climb to the first floor) is no prop of the storm state in the town file,
+/// which holds the one island in every state. Each is printed and must still fail, so that a fix is seen and the line removed.
+const char* const kNightOpen[] = {"corner ruin", "east shed"};
+
 void TestFinds(const World& w)
 {
     const std::vector<Row> rows = ReadRows();
     CHECK(rows.size() >= 40);
     int stood = 0;
     int bad = 0;
+    int open = 0;
     for (const Row& r : rows)
     {
-        if (!r.stands || (r.states & dl::scene::kEvening) == 0u)
+        for (int state = 0; state < dl::scene::kStateCount; ++state)
         {
-            continue;
-        }
-        float y = 0.0f;
-        const bool ok = Stand(w, r.at.x, r.at.y, r.at.z, y) && std::fabs(y - r.at.y) < 0.6f;
-        ++stood;
-        if (!ok)
-        {
-            ++bad;
-            std::printf("  not a floor: %s (%s) at %.1f %.1f %.1f, the body ends at %.2f\n", r.id.c_str(), r.kind.c_str(), static_cast<double>(r.at.x),
-                        static_cast<double>(r.at.y), static_cast<double>(r.at.z), static_cast<double>(y));
+            if (!r.stands || (r.states & dl::scene::StateBit(state)) == 0u)
+            {
+                continue;
+            }
+            float y = 0.0f;
+            const bool ok = Stand(w, state, r.at.x, r.at.y, r.at.z, y) && std::fabs(y - r.at.y) < 0.6f;
+            ++stood;
+            bool known = false;
+            for (const char* id : kNightOpen)
+            {
+                known = known || (state == dl::scene::kStateStorm && r.id == id);
+            }
+            if (known)
+            {
+                ++open;
+                CHECK(!ok);
+            }
+            if (!ok)
+            {
+                bad += known ? 0 : 1;
+                std::printf("  not a floor in state %d%s: %s (%s) at %.1f %.1f %.1f, the body ends at %.2f\n", state, known ? " (known open)" : "",
+                            r.id.c_str(), r.kind.c_str(), static_cast<double>(r.at.x), static_cast<double>(r.at.y), static_cast<double>(r.at.z),
+                            static_cast<double>(y));
+            }
         }
     }
-    std::printf("  finds stood on: %d, not a floor: %d\n", stood, bad);
-    CHECK(stood > 20 && bad == 0);
+    std::printf("  finds stood on: %d, not a floor: %d, known open: %d\n", stood, bad, open);
+    CHECK(stood > 20 && bad == 0 && open == static_cast<int>(std::size(kNightOpen)));
 }
 
 /// The height of the highest floor at (x, z) up to `top`; -1000 when there is none.
@@ -220,7 +243,7 @@ void TestQuayEdge(const World& w)
             CHECK(std::fabs(FloorAt(w, x, face - in, 3.0f) - 1.05f) < 0.08f);
         }
         Player body;
-        body.SetTown(&w.moments);
+        body.SetTown(&w.moments[dl::scene::kStateEvening]);
         body.SetSpawn({x, 1.2f, face - 0.9f});
         body.Respawn();
         for (int i = 0; i < 90; ++i)
