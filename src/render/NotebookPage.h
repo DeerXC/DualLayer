@@ -177,7 +177,7 @@ inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::stri
         }
         if (column >= columns)
         {
-            l.hidden = rows.size() - i; // this line and every one after it
+            l.hidden += rows.size() - i; // this line and every one after it, over the too-tall ones skipped before
             return;
         }
         l.sheets = at + 1;
