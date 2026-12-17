@@ -17,6 +17,7 @@
 #include "render/CharacterFace.h"
 #include "render/CharacterGaze.h"
 #include "render/SkinModel.h"
+#include "render/Cloth.h"
 #include "render/SpringBones.h"
 #include "scene/Camera.h" // Vec3
 #include "scene/Town.h"
@@ -44,24 +45,26 @@ struct Gpu
     SkinModel skinFigure;       ///< the test figure as read (its joints are posed on the CPU every frame)
     int skinFigureIndex = -1;   ///< its number in Models; -1: none
     float skinFigurePlace[4] = {0, 0, 0, 0}; ///< x, y, z (metres) and yaw (radians) beside the start
-    std::string skinFace;         ///< --skin-face: the test figure's face (an expression's name); empty: none
-    std::string skinProp;         ///< --skin-prop: the joint that holds a test box (a VRM humanoid name); empty: none
-    CharacterFace skinFigureFace; ///< its expressions and its blink
+    std::string skinFace;          ///< --skin-face: the test figure's face (an expression's name); empty: none
+    std::string skinProp;          ///< --skin-prop: the joint that holds a test box (a VRM humanoid name); empty: none
+    CharacterFace skinFigureFace;  ///< its expressions and its blink
     SpringBones skinFigureSprings; ///< its hair and skirt, swinging (a T-pose: they settle under gravity)
     CharacterGaze skinFigureGaze;  ///< its eyes toward the camera (the committed figure has no eye joints: a VRoid one)
-    float skinFigureClock = 0.0f; ///< UNITS: seconds of the game's clock at its last AnimateSkinTest
+    float skinFigureClock = 0.0f;  ///< UNITS: seconds of the game's clock at its last AnimateSkinTest
     std::string playerSkinFile; ///< --player-skin: the traveller's cooked character; empty: [player] skin of the config
     SkinModel playerSkin;       ///< that character as read
     int playerSkinIndex = -1;   ///< its number in Models;
                                 ///< -1: neither it nor the test figure could be read (no traveller)
     std::vector<Affine> playerSkinPose; ///< its skinning matrices:
                                         ///< the base pose (RelaxedPose) from Init, the clips' each frame
-    ClipGait playerGait;        ///< its clips (the .dla beside the .dls, tools/skin/clips.py); not Ready: the base pose
-    ClipStates playerStates;    ///< ground, air, landing, clamber, and the cross-fades between them ([motion])
-    FootIk playerFeet;          ///< the feet set on the floor under them after the clips ([motion] ik_*)
-    CharacterFace playerFace;           ///< the traveller's expressions and blink (SetFace by a line's face, later)
-    SpringBones playerSprings;          ///< the traveller's hair, skirt and tie, swinging after the clips (with clips)
-    std::vector<float> faceMoves;       ///< the sum of a face's moves, made again when it changes (ShowFace)
+    ClipGait playerGait;       ///< its clips (the .dla beside the .dls, tools/skin/clips.py); not Ready: the base pose
+    ClipStates playerStates;   ///< ground, air, landing, clamber, and the cross-fades between them ([motion])
+    FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
+    CharacterFace playerFace;  ///< the traveller's expressions and blink (SetFace by a line's face, later)
+    SpringBones playerSprings; ///< the traveller's hair and tie, swinging after the clips (with clips)
+    ClothMesh playerClothMesh; ///< its skirt as cloth (render/Cloth.h); no particles: the springs swing it
+    Cloth playerCloth;         ///< that cloth's state, stepped after the springs (with clips)
+    std::vector<float> faceMoves; ///< the sum of a face's moves, made again when it changes (ShowFace)
 
     /// --skin-test: the test figure sways (SwayPose) at `seconds` of the game's clock; a --skin-file character stands
     /// at rest (its own joints have no pose yet), its eyes on `lookAt` (the camera; nullptr: ahead). Nothing without
