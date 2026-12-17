@@ -318,6 +318,34 @@ void TestRules()
         blinked = std::max(blinked, wink.Weights()[kBlink]);
     }
     CHECK(blinked == 1.0f);
+    // a wink set with a fade while a blink is shut: the blink gives way as the wink comes in, a little each frame;
+    // then the wink fading out while the blink is still shut lets it back in as gradually
+    dl::CharacterFace fading(winking);
+    fading.blink.holdSeconds = 1000.0f; // the first blink, once it comes, stays shut
+    const float frame = 1.0f / 240.0f;
+    for (int i = 0; i < 240 * 10 && fading.Weights()[kBlink] < 1.0f; ++i)
+    {
+        fading.Advance(frame);
+    }
+    CHECK(fading.Weights()[kBlink] == 1.0f);
+    CHECK(fading.SetFace("blinkLeft"));
+    float jump = 0.0f;
+    float last = 1.0f;
+    for (int i = 0; i < 120; ++i) // half a second, past the fade's 0.15
+    {
+        fading.Advance(frame);
+        jump = std::max(jump, std::fabs(fading.Weights()[kBlink] - last));
+        last = fading.Weights()[kBlink];
+    }
+    CHECK(jump < 0.05f && last == 0.0f && fading.Weights()[kWink] == 1.0f);
+    CHECK(fading.SetFace(""));
+    for (int i = 0; i < 120; ++i)
+    {
+        fading.Advance(frame);
+        jump = std::max(jump, std::fabs(fading.Weights()[kBlink] - last));
+        last = fading.Weights()[kBlink];
+    }
+    CHECK(jump < 0.05f && last == 1.0f);
     // the groups by name
     CHECK(dl::GroupOf("blinkLeft") == dl::OverrideGroup::Blink && dl::GroupOf("lookDown") == dl::OverrideGroup::LookAt);
     CHECK(dl::GroupOf("oh") == dl::OverrideGroup::Mouth && dl::GroupOf("happy") == dl::OverrideGroup::None);
