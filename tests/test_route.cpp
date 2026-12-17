@@ -775,7 +775,7 @@ struct Find
     unsigned states = 0; // its prop states (tools/map/town/slice_csv.py)
     Vec3 at{};
     std::string after;  // the act it waits for ("" for none)
-    std::string thread; // the thread it is a clue of (finds.THREAD: "stair", "family"; "" for none)
+    std::string thread; // the thread of its question, a clue, person or prop of it (finds.THREAD: "stair", "family"; "" for none)
 };
 
 std::vector<Find> ReadFinds()
