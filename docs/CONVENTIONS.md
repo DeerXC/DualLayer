@@ -22,7 +22,7 @@ The code itself is described in [Architecture](ARCHITECTURE.md).
 | Item | Rule | Where |
 |---|---|---|
 | Feature level | 11_0 minimum, 11_1 when present | `Device` |
-| Colour | all lighting in linear space; config colours are linear; the back buffer is written through an sRGB view of a flip-model swap chain | `Device::CreateBackBufferView` |
+| Colour | all lighting in linear space; the colours of the `[light.*]` sets are written sRGB and turned linear when read (`ReadLightingSet`), other config colours are linear; the back buffer is written through an sRGB view of a flip-model swap chain | `Device::CreateBackBufferView` |
 | Depth | `D32_FLOAT`, compare LESS, cleared to 1.0, multisampled with its picture. Each depth texture is typeless with a depth view and a shader view, so passes can read it (at one sample: the nearest, `PSNearestDepth`). Rejected: reverse-Z, because the scene ends at 300 m | `Models::MakePicture`, `Models::Draw` |
 | Mesh vertex | position + normal, 24 bytes; with a UV 32 bytes (`TexturedVertex`); a skinned vertex 56 bytes (a tangent and its sign after the normal); 32-bit indices | `MeshData.h`, `SkinModel.h` static_assert |
 | Static batch | the island is baked into world-space vertices (80 bytes: the colour and glow of A and of B), one base buffer for both moments, one small buffer for the props of each prop state, plus one for still water | `StaticBatch.h`, `TownData::Bake` |

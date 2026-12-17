@@ -21,7 +21,7 @@ cbuffer Frame : register(b0)
     float3 lightColor;
     float pad0;     // unused: a float3 and a float share one register of 16 bytes
     float3 skyUp; // the sky light on a surface that looks up (the zenith of the sky: render/LightingSettings.h SkyLightOf)
-    float stars;     // 0 .. 2: the stars and the falling stars of the sky (shaders/sky.hlsli): 0 in A
+    float stars;     // 0 .. 2: the stars and falling stars of the sky (sky.hlsli): the set's `stars`, 0 by day
     float3 skyDown; // the ground light on a surface that looks down
     float skyClouds; // 0 .. 1: the painted clouds of the sky (shaders/sky.hlsli)
     float3 fogColor; // the colour of the fog (the background)

@@ -230,7 +230,7 @@ The streaks do not know walls: a lamp behind a wall still streaks the water.
 
 `shaders/sky.hlsli`, read by `PSSky`, paints clouds on a plane 900 m up, lit by reading the noise again toward the light.
 Low banks come from 3D value noise read on the direction round the horizon (no seam), squashed upright and lit by reading the density again toward the light.
-Stars come from a hashed grid of cells on the ray, with a falling star per hashed period and the Milky Way as a band along a great circle (B only).
+Stars come from a hashed grid of cells on the ray, with a falling star per hashed period and the Milky Way as a band along a great circle, as strong as the lighting set's `stars` (the two nights).
 `SkyContent` in `atmosphere.hlsli` puts it together for the sky and for the sea, which reads it along the reflected ray.
 Pure functions, run as C++ by `test_style.cpp`.
 
