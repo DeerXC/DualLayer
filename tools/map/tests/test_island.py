@@ -14,7 +14,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
 import town  # noqa: E402
-from island import checks, finds, lots, spec, terrain, ways, world  # noqa: E402
+from island import checks, finds, lots, net, spec, terrain, ways, world  # noqa: E402
 
 
 class IslandTest(unittest.TestCase):
@@ -165,6 +165,7 @@ class IslandTest(unittest.TestCase):
         def failed(t):
             return [(n, d) for n, ok, d in checks.reach_by_moment(t) if not ok]
         self.assertEqual(failed(self.t), [])
+        self.assertIn("stallstair", net.unreached(self.t, dlt.STORM))      # the stair is down in the night of the built island, and excepted
         self.assertEqual(failed(self.closing("stallstair", dlt.STORM)), [])
         self.assertEqual(failed(self.closing("heap", dlt.STORM)), [("every way is reached from the quay in the night", "heap, quay_w")])
         self.assertEqual(failed(self.closing("stallstair", dlt.NOON)), [("every way is reached from the quay at noon", "stallstair")])

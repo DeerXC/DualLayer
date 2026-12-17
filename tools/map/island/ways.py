@@ -110,7 +110,7 @@ def ways():
         W('st_west', 'stair', 2.0, [(-4.0, -10.0), (-7.9, -3.9)], on('lowlane'), on('halllane'), 'the west steps'),
         W('st_east', 'stair', 2.2, [(34.5, -10.6), (35.0, 4.2)], on('lowlane'), on('halllane'), 'the steps of the sheds'),
         W('stallstair', 'stair', 2.6, spec.STALLSTAIR, SQUARE_Z, on('halllane'), 'the stall stair', js=['square'],
-          landing=spec.STALL['landing']),
+          landing=spec.STALL['landing'], states=dlt.INTACT),       # down in the night (7.3)
         W('m_ruin', 'path', 2.2, [(1.0, -9.2), (0.5, -7.0), (-0.9, -5.2), (0.7, -3.3), (0.1, -1.4), (0.2, 0.4)], on('lowlane'), on('halllane'),
           'the house across the market path', hints=SLICE_HINTS['m_ruin'], closed=True),
         W('muleroad', 'ramp', 2.8, [(-14, -10.5), (-22, -11.6), (-30, -12.0), (-36.5, -10.2), (-39.2, -6.6), (-35.8, -4.7), (-29.0, -4.9), (-22, -2.0)], on('lowlane'), 20.8, 'the mule road'),
