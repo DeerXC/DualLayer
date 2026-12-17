@@ -25,9 +25,11 @@ cbuffer Joints : register(b5)
 cbuffer Toon : register(b7)
 {
     float4 toonShade;    // rgb: the shade colour (times its texture); a: the shading shift
-    float4 toonStep;     // x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none); w: the hue kept
+    float4 toonStep;     // x: the shading toony; y: the GI equalization; z: the normal map's scale (0: none);
+                         // w: the hue kept
     float4 toonEmissive; // rgb: the emissive colour (times its texture), lit as a highlight; a: unused
-    float4 toonMatcap;   // rgb: the matcap colour (0: none); a: the rim's lighting mix (0: as it is, 1: times the light)
+    float4 toonMatcap;   // rgb: the matcap colour (0: none);
+                         // a: the rim's lighting mix (0: as it is, 1: times the light)
     float4 toonRim;      // rgb: the parametric rim colour; a: its Fresnel power
     float4 toonOutline;  // x: the rim lift; y: the outline's metres per metre of depth (0: none); z: the line's shade
     float4 toonTights;      // rgb: the tights' colour; a: 1 where the material has their mask (t14), 0 none
@@ -39,7 +41,8 @@ Texture2D toonShadeTexture : register(t8);     // sRGB: times toonShade
 Texture2D toonNormalTexture : register(t9);    // linear: the normal in tangent space, +Y the texture's up
 Texture2D toonEmissiveTexture : register(t10); // sRGB: times toonEmissive (VRoid paints the hair's highlight here)
 Texture2D toonMatcapTexture : register(t11);   // sRGB: a lit sphere, looked up by MatcapUv
-Texture2D toonOutlineTexture : register(t12);  // linear: its G times the outline's width (VRoid's outline width texture)
+Texture2D toonOutlineTexture : register(t12);  // linear: its G times the outline's width
+                                               // (VRoid's outline width texture)
 Texture2D toonTightsTexture : register(t14);   // linear: the tights' mask (R where they are, G thinned by stretch)
 // The face's expressions this frame (render/CharacterFace.h SumMoves): one float4 a vertex of the model, xyz where its
 // expressions move it at rest, in model space (w unused); all 0 with no expression. Read by the vertex shaders.
@@ -49,7 +52,8 @@ struct VSSkinnedIn
 {
     float3 position : POSITION;
     float3 normal : NORMAL;
-    float4 tangent : TANGENT;     // xyz: the direction of growing u; w: the side of the texture's up (the cooker's tangents)
+    float4 tangent : TANGENT;     // xyz: the direction of growing u;
+                                  // w: the side of the texture's up (the cooker's tangents)
     float2 uv : TEXCOORD0;
     uint4 joints : BLENDINDICES;  // R8G8B8A8_UINT: the four joints
     float4 weights : BLENDWEIGHT; // R8G8B8A8_UNORM: their weights, summing to 1
@@ -76,8 +80,10 @@ struct CharacterOut
 // stays as modelled: VRoid's expressions move no normals.
 CharacterOut VSSkinned(VSSkinnedIn input)
 {
-    const float3x4 skin = jointPalette[input.joints.x] * input.weights.x + jointPalette[input.joints.y] * input.weights.y +
-                          jointPalette[input.joints.z] * input.weights.z + jointPalette[input.joints.w] * input.weights.w;
+    const float3x4 skin = jointPalette[input.joints.x] * input.weights.x +
+                          jointPalette[input.joints.y] * input.weights.y +
+                          jointPalette[input.joints.z] * input.weights.z +
+                          jointPalette[input.joints.w] * input.weights.w;
     VSTexturedIn textured;
     textured.position = mul(skin, float4(input.position + faceMoves[input.vertex].xyz, 1.0));
     // the turn of the blend (its 3 x 3) turns the normal; a blend of two turns is a little shorter than 1, so it is
@@ -143,7 +149,8 @@ float3 CharacterNormal(CharacterOut input, bool front)
 // partly tinted by the moment).
 struct CharacterLighting
 {
-    float shading;   // 0 .. 1: the lit colour's share (MToonShading), times what the shadow and the clouds leave of the sun
+    float shading;   // 0 .. 1: the lit colour's share (MToonShading), times what the shadow and the clouds
+                     // leave of the sun
     float sun;       // what the shadow and the clouds leave of the sun (the debug view 3)
     float3 light;    // the colour of the sun or the moon
     float3 sky;      // the sky's light (MToon's GI), made even in every direction by the GI equalization
@@ -207,7 +214,8 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, StyleParams style)
 // moon and of the lamps, and the lit colour in the light of the sky.
 float3 CharacterDiffuse(CharacterLighting light, float3 base, float3 shade)
 {
-    return lerp(shade, base, light.shading) * light.light + base * (light.sky + light.lamps) + shade * light.lampsOnShade;
+    return lerp(shade, base, light.shading) * light.light + base * (light.sky + light.lamps) +
+           shade * light.lampsOnShade;
 }
 
 // The tights over the skin (6.7), where this material's mask says: the skin as lit (`skin`) and the tights lit as a

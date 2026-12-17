@@ -55,8 +55,10 @@ struct Gpu
     float skinFigureClock = 0.0f; ///< UNITS: seconds of the game's clock at its last AnimateSkinTest
     std::string playerSkinFile; ///< --player-skin: the traveller's cooked character; empty: [player] skin of the config
     SkinModel playerSkin;       ///< that character as read
-    int playerSkinIndex = -1;   ///< its number in Models; -1: neither it nor the test figure could be read (no traveller)
-    std::vector<Affine> playerSkinPose; ///< its skinning matrices: the base pose (RelaxedPose) from Init, the clips' each frame
+    int playerSkinIndex = -1;   ///< its number in Models;
+                                ///< -1: neither it nor the test figure could be read (no traveller)
+    std::vector<Affine> playerSkinPose; ///< its skinning matrices:
+                                        ///< the base pose (RelaxedPose) from Init, the clips' each frame
     ClipGait playerGait;        ///< its clips (the .dla beside the .dls, tools/skin/clips.py); not Ready: the base pose
     ClipStates playerStates;    ///< ground, air, landing, clamber, and the cross-fades between them ([motion])
     FootIk playerFeet;          ///< the feet set on the floor under them after the clips ([motion] ik_*)
@@ -92,7 +94,8 @@ struct Gpu
     /// Call it before PlacePlayerSkin. Nothing without clips (the base pose stays).
     void AnimatePlayerSkin(const PlayerMotion& motion);
     /// The cooked traveller stands with its feet at `feet`, facing `yaw` (the body's heading: the model
-    /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing when no traveller was read.
+    /// faces its +Z, as yaw 0 does), in both moments; `shown` false hides it (first person). Nothing when no
+    /// traveller was read.
     void PlacePlayerSkin(const Vec3& feet, float yaw, bool shown);
 
     bool Init(const Window& window, const Config& config, int adapter);
