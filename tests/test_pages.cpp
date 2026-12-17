@@ -12,7 +12,7 @@
 //   3. the list for a Day: headings and names in the file's order; a saved name Fading the first time the list is
 //      shown, Saved after; another page shown in between does not use the fade up; Settle notes all as seen
 //   4. what she knows: the rows' order, then the rest by name; a row with no text, or no row, shows ?; the pencil dot
-//      until the page is shown, then only on what was learned after
+//      until the fact is noted as seen, then only on what was learned after
 //   5. the album: the ten photos in order, entered or not, the backs given; the page the notebook opens at
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
@@ -212,6 +212,9 @@ void TestKnows()
     p.Show(Page::Knows, day);
     CHECK(p.Current().facts.size() == 3 && p.Current().facts[2].dot); // the dots of this showing are kept
     p.Show(Page::Knows, day);
+    CHECK(p.Current().facts[0].dot); // shown, but not noted as seen
+    p.Seen({"radio", "boats", "zeta"});
+    p.Show(Page::Knows, day);
     CHECK(!p.Current().facts[0].dot && !p.Current().facts[1].dot && !p.Current().facts[2].dot);
     day.Learn("alpha");
     p.Show(Page::Map, day);
@@ -387,6 +390,23 @@ void TestLayout(const Pages& loaded)
         CHECK(sheets && once);
         hundred.sheet = crowded.sheets; // past the last sheet: nothing placed
         CHECK(Arrange(w, h, settings, hundred).rows.empty());
+        // the dots: only the facts of the sheet in sight are seen; those of the next sheet keep theirs
+        Pages dots;
+        dl::day::Day many;
+        for (int i = 0; i < 100; ++i)
+        {
+            many.Learn("f" + std::to_string(100 + i)); // no rows: by name, in this order
+        }
+        dots.Show(Page::Knows, many);
+        const Layout first = Arrange(w, h, settings, dots.Current());
+        const std::vector<std::string> inSight = dl::notepage::OnSheet(first, dots.Current());
+        CHECK(first.sheets > 1 && !inSight.empty() && inSight.size() < 100 && inSight[0] == "f100");
+        dots.Seen(inSight);
+        dots.Show(Page::Knows, many);
+        const std::vector<dl::pages::FactLine>& again = dots.Current().facts;
+        CHECK(again.size() == 100 && !again[0].dot && !again[inSight.size() - 1].dot && again[inSight.size()].dot &&
+              again[99].dot);
+        CHECK(dl::notepage::OnSheet(list, p.Current()).empty()); // the list holds no facts
         // turning: the sheets first, then the next page; back the same way; no further than the ends
         hundred.sheet = 0;
         using dl::notepage::Turn;

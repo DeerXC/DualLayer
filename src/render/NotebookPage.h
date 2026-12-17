@@ -9,8 +9,9 @@
 //          place: Fading draws it fainter over fade_seconds, Saved draws nothing.
 // Knows:   the row of help when stuck (DESIGN 10.9) between the title and the facts, kept when help has no line so
 //          that the facts never move; each fact wrapped to its column, its rows kept together, two cells in; a pencil
-//          dot before an unseen one. Facts past the last column run on to the next sheet of the page: Arrange places
-//          the sheet Shown::sheet names and counts the sheets, and Turn leads through them before the next page.
+//          dot before an unseen one (OnSheet: the facts in sight, for pages::Pages::Seen). Facts past the last column
+//          run on to the next sheet of the page: Arrange places the sheet Shown::sheet names and counts the sheets,
+//          and Turn leads through them before the next page.
 // Album:   5 by 2 instant photos (the paper of render/Subtitle.h's card), the number on the paper below, circled in
 //          pencil once the photo was entered. Until the overlay draws textures (DESIGN 8.7) the picture is a flat
 //          placeholder, light for noon and amber for the evening. A turned photo shows its back: plain paper and the
@@ -308,6 +309,21 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
         }
     }
     return l;
+}
+
+/// The facts `layout` places on its sheet of `shown`, for pages::Pages::Seen: only these were in sight, so a fact on
+/// another sheet keeps its pencil dot. Empty on the other pages.
+inline std::vector<std::string> OnSheet(const Layout& layout, const pages::Shown& shown)
+{
+    std::vector<std::string> out;
+    for (const Placed& p : layout.rows)
+    {
+        if (shown.page == pages::Page::Knows && p.first && p.line < shown.facts.size())
+        {
+            out.push_back(shown.facts[p.line].fact);
+        }
+    }
+    return out;
 }
 
 /// Where a turn of the notebook leads from `shown`, laid out as `layout`: `step` +1 on, -1 back. On goes through the
