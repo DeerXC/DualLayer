@@ -64,7 +64,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 skyRight;        // xyz: camera right / projection x scale; w: additional near-ground fog density
     DirectX::XMFLOAT4 skyUpRay;        // xyz: camera up / projection y scale; w: the height up to which the low mist is whole
     DirectX::XMFLOAT4 skyForward;      // xyz: camera forward; w: solar / lunar halo weight
-    DirectX::XMFLOAT4 skyZenith;       // rgb: linear colour; w: unused
+    DirectX::XMFLOAT4 skyZenith;       // rgb: linear colour; w: the value of the shaded side of a high cloud (sky_cloud_shade)
     DirectX::XMFLOAT4X4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
     DirectX::XMFLOAT4 shadow;    // x: one texel of the map (uv), y: depth bias, z: normal offset (metres), w: strength (0: none)
     DirectX::XMFLOAT4 grade;     // x: exposure, y: knee of the shoulder, z: debug view, w: sun scatter

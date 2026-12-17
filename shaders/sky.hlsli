@@ -78,7 +78,7 @@ float SkyCloudCover(float3 ray, float time)
     return smoothstep(t, t + 0.006f, SkyCloudField(p.x, p.z)) * smoothstep(0.0f, 0.05f, ray.y);
 }
 
-// 0 .. 1: how much of the light falls on the cloud the ray meets, in the two painted steps of the clouds (6.3): 0.5 in the shade, 1 lit. The
+// 0 .. 1: how much of the light falls on the cloud the ray meets, in the two painted steps of the clouds (6.3): 0.25 in the shade, 1 lit. The
 // noise is read again a little toward the light (along the plane): where it is thinner there, the side of the cloud turned to the light is
 // seen.
 float SkyCloudLight(float3 ray, float3 toLight, float time)
@@ -92,18 +92,26 @@ float SkyCloudLight(float3 ray, float3 toLight, float time)
     const float here = SkyCloudField(p.x, p.z);
     const float there = SkyCloudField(p.x + lx * 0.18f, p.z + lz * 0.18f);
     const float slope = saturate((here - there) * 5.0f + 0.5f); // 1: thinning toward the light
-    return 0.5f + 0.5f * smoothstep(0.495f, 0.505f, slope);
+    return 0.25f + 0.75f * smoothstep(0.495f, 0.505f, slope);
+}
+
+// 0 .. 1: the band just inside the edge of a cloud, where its rim is: the noise a little over the threshold of SkyCloudCover (a band of
+// a few pixels), none deeper in the cloud.
+float SkyCloudRim(float3 ray, float time)
+{
+    const float3 p = SkyCloudPoint(ray, time);
+    const float inside = SkyCloudField(p.x, p.z) - SkyCloudThreshold(ray.y);
+    return smoothstep(0.0f, 0.004f, inside) * (1.0f - smoothstep(0.008f, 0.014f, inside));
 }
 
 // The sky `sky` with the clouds painted over it. `cover` and `lit` are SkyCloudCover and SkyCloudLight of the ray; `light` the colour of the lit
-// side of a cloud; `shade` the colour of the side away from it; `rimLight` the colour of the sun or the moon on the rim of an edge, as bright
-// as `glow` 0 .. 1, how near the ray is to the light, makes it (a dark cloud of the sunset keeps a coral or gold rim, 6.3); `amount` 0 .. 1
-// of all of it. Near the horizon the clouds go into the colour of the haze.
-float3 SkyCloudPaint(float3 sky, float3 ray, float cover, float lit, float3 light, float3 shade, float3 rimLight, float3 haze, float glow,
+// side of a cloud; `shade` the colour of the side away from it; `rimLight` the colour of the sun or the moon on the rim of an edge, laid over
+// the body by `rim` 0 .. 1 (the band of SkyCloudRim on the lit side, as near the light as the ray is: a dark cloud of the sunset keeps a coral
+// or gold rim, 6.3); `amount` 0 .. 1 of all of it. Near the horizon the clouds go into the colour of the haze.
+float3 SkyCloudPaint(float3 sky, float3 ray, float cover, float lit, float3 light, float3 shade, float3 rimLight, float3 haze, float rim,
                      float amount)
 {
-    const float rim = max(cover * (1.0f - cover) * 4.0f, smoothstep(0.9f, 1.0f, lit) * cover) * glow; // the edge, and the side lit by the sun
-    float3 colour = lerp(shade, light, lit) + rimLight * (rim * 1.2f);
+    float3 colour = lerp(lerp(shade, light, lit), rimLight * 1.4f, saturate(rim)); // the rim takes the place of the body
     colour = lerp(colour, haze, (1.0f - smoothstep(0.02f, 0.30f, ray.y)) * 0.55f);
     return lerp(sky, colour, cover * amount);
 }
@@ -281,26 +289,39 @@ float SkyFallingStar(float3 ray, float pixel, float time)
     return (1.0f - smoothstep(0.0f, pixel * 1.6f, d)) * s * sin(3.14159f * t) * 1.4f;
 }
 
-// The sky round a low sun (6.3, the evening): rings that recede from it, white at the sun, then cream, peach and pink, laid over the sky
-// `sky` (linear colour). Only a sun low over the horizon has them (`toSun` y under 0.45, all of them under 0.15): none at noon and none
-// round the high moon of the nights. The rings reach about 50 degrees from the sun and fade into the sky.
+// 0 .. 1: how low the sun is for the colours of the evening (6.3): 1 under a height of 0.15 (a sine), none over 0.45, so that the
+// noon and the high moon of the nights have none.
+float SkySunLow(float3 toSun)
+{
+    return 1.0f - smoothstep(0.15f, 0.45f, toSun.y);
+}
+
+// The colour of the rings round a low sun at `angle` radians from it: white, cream, peach and pink, each a band with a short step to
+// the next, as a painted sky has them. The bands are wide (cream at about 25 degrees, peach at about 45, pink at about 60), so
+// that the view of the harbour, which looks about 60 degrees away from the evening sun, holds the last of the cream and the rest.
+float3 SkyRingColour(float angle)
+{
+    const float3 white = float3(0.95f, 0.90f, 0.82f);
+    const float3 cream = float3(0.88f, 0.71f, 0.49f);
+    const float3 peach = float3(0.95f, 0.58f, 0.42f);
+    const float3 pink = float3(0.84f, 0.48f, 0.55f);
+    float3 ring = lerp(white, cream, smoothstep(0.30f, 0.42f, angle));
+    ring = lerp(ring, peach, smoothstep(0.54f, 0.62f, angle));
+    return lerp(ring, pink, smoothstep(0.94f, 1.04f, angle));
+}
+
+// The sky round a low sun (6.3, the evening): the rings of SkyRingColour laid over the sky `sky` (linear colour), whole up to about 60
+// degrees from the sun and fading into the sky by 86 degrees.
 float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
 {
-    const float low = 1.0f - smoothstep(0.15f, 0.45f, toSun.y);
+    const float low = SkySunLow(toSun);
     if (low <= 0.0f || ray.y <= -0.05f)
     {
         return sky;
     }
     const float angle = acos(saturate(dot(ray, toSun))); // radians from the sun
-    const float3 white = float3(1.00f, 0.95f, 0.86f);
-    const float3 cream = float3(0.98f, 0.80f, 0.55f);
-    const float3 peach = float3(0.92f, 0.55f, 0.40f);
-    const float3 pink = float3(0.80f, 0.45f, 0.50f);
-    float3 ring = lerp(white, cream, smoothstep(0.03f, 0.14f, angle));
-    ring = lerp(ring, peach, smoothstep(0.14f, 0.32f, angle));
-    ring = lerp(ring, pink, smoothstep(0.32f, 0.55f, angle));
-    const float weight = (1.0f - smoothstep(0.45f, 0.90f, angle)) * low;
-    return lerp(sky, ring, weight);
+    const float weight = (1.0f - smoothstep(1.05f, 1.50f, angle)) * low;
+    return lerp(sky, SkyRingColour(angle), weight);
 }
 
 // The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four close steps of value (the cloud field read

@@ -1075,6 +1075,7 @@ void TestLightingSets()
                         {"sky_band", &dl::LightingSet::skyBand},
                         {"sky_clouds", &dl::LightingSet::skyClouds},
                         {"sky_cloud_light", &dl::LightingSet::skyCloudLight},
+                        {"sky_cloud_shade", &dl::LightingSet::skyCloudShade},
                         {"stars", &dl::LightingSet::stars},
                         {"fog", &dl::LightingSet::fog},
                         {"mist", &dl::LightingSet::mist},
@@ -1197,19 +1198,22 @@ void TestLightingSets()
         return onScreen(index, StyleSky(gradient, altitude, StyleOf(settings, set)));
     };
     const auto skySeen = [&](int index, bool zenith) { return skyAt(index, zenith ? 1.0f : 0.0f); };
-    // a high cloud of a set as seen (shaders/atmosphere.hlsli SkyContent): `lit` its step (1 the side toward the light, 0.5 the
-    // side away from it), `glow` 0 .. 1 how near the ray is to the light, the ray `altitude` high
-    const auto cloudSeen = [&](int index, float lit, float glow, float altitude)
+    // a high cloud of a set as seen (shaders/atmosphere.hlsli SkyContent): `lit` its step (1 the side toward the light, 0.25 the
+    // side away from it), `glow` 0 .. 1 how near the ray is to the light, the ray `altitude` high, `edge` 1 in the band of its rim
+    const auto cloudSeen = [&](int index, float lit, float glow, float altitude, float edge)
     {
         const dl::LightingSet set = ShippedSet(index);
         const float3 top(set.skyTop[0], set.skyTop[1], set.skyTop[2]);
         const float3 horizon(set.horizon[0], set.horizon[1], set.horizon[2]);
         const float3 light(set.sunColour[0] * set.sun, set.sunColour[1] * set.sun, set.sunColour[2] * set.sun);
-        const float3 shade = lerp(top, horizon, 0.2f) * 0.85f;
+        const float3 shade = lerp(top, horizon, 0.2f) * set.skyCloudShade;
         const float3 sunlit = lerp(shade, light, set.skyCloudLight);
         const float flat = std::sqrt(1.0f - altitude * altitude);
         const float3 ray(flat, altitude, 0.0f);
-        return onScreen(index, SkyCloudPaint(horizon, ray, 1.0f, lit, sunlit, shade, light, horizon, glow, set.skyClouds));
+        // the rim in the colour of the rings round a low sun, at the angle from the sun that gives this glow
+        const float3 toLight = normalize(float3(set.toLight[0], set.toLight[1], set.toLight[2]));
+        const float3 rim = lerp(light, SkyRingColour(std::acos(std::sqrt(glow))), SkySunLow(toLight));
+        return onScreen(index, SkyCloudPaint(horizon, ray, 1.0f, lit, sunlit, shade, rim, horizon, edge * smoothstep(0.9f, 1.0f, lit) * saturate(glow * 2.0f), set.skyClouds));
     };
     const auto litFace = [&](int index)
     {
@@ -1259,9 +1263,9 @@ void TestLightingSets()
         CHECK(OkLab(shadowed).x < 0.5f * OkLab(sunlit).x);
         // the clouds in two steps: the side away from the sun a light grey-blue clearly darker than the lit side, still lighter
         // than the sky round it; the lit side near the sun white
-        const float litCloud = OkLab(cloudSeen(dl::kLightNoon, 1.0f, 0.6f, 0.3f)).x;
-        const float away = OkLab(cloudSeen(dl::kLightNoon, 1.0f, 0.0f, 0.3f)).x;
-        const float shaded = OkLab(cloudSeen(dl::kLightNoon, 0.5f, 0.6f, 0.3f)).x;
+        const float litCloud = OkLab(cloudSeen(dl::kLightNoon, 1.0f, 0.6f, 0.3f, 0.0f)).x;
+        const float away = OkLab(cloudSeen(dl::kLightNoon, 1.0f, 0.0f, 0.3f, 0.0f)).x;
+        const float shaded = OkLab(cloudSeen(dl::kLightNoon, 0.25f, 0.6f, 0.3f, 0.0f)).x;
         std::printf("  noon: a cloud L %.3f lit near the sun, %.3f lit away from it, %.3f in its shade\n", Show(litCloud), Show(away),
                     Show(shaded));
         CHECK(litCloud > 0.93f && shaded < litCloud - 0.15f && shaded > OkLab(middle).x + 0.05f);
@@ -1271,6 +1275,36 @@ void TestLightingSets()
     const float3 eveningTop = skySeen(dl::kLightEvening, true);
     CHECK(OkChroma(eveningTop) > 0.03f && OkChroma(eveningTop) < 0.12f && OkHue(eveningTop) > 285.0f &&
           OkHue(eveningTop) < 330.0f);
+    {
+        // the clouds of the evening (6.3): a cool grey-violet body darker than the sky round it (the bare sky and the pink of the
+        // rings 1.1 radians from the sun, where the view of the harbour looks), a coral or gold rim on the sun's side
+        const dl::LightingSet evening = ShippedSet(dl::kLightEvening);
+        const float3 sun = normalize(float3(evening.toLight[0], evening.toLight[1], evening.toLight[2]));
+        const float3 side = normalize(SkyCross(sun, float3(0.0f, 1.0f, 0.0f)));
+        const float3 ray = normalize(sun * std::cos(1.1f) + side * std::sin(1.1f));
+        const float3 top(evening.skyTop[0], evening.skyTop[1], evening.skyTop[2]);
+        const float3 horizon(evening.horizon[0], evening.horizon[1], evening.horizon[2]);
+        const float3 bare = lerp(horizon, top, smoothstep(0.0f, evening.skyBand, ray.y));
+        const float3 ringed = onScreen(dl::kLightEvening, SkySunRings(StyleSky(bare, ray.y, StyleOf(settings, evening)), ray, sun));
+        const float sky = std::min(OkLab(ringed).x, std::min(OkLab(skyAt(dl::kLightEvening, 0.3f)).x, OkLab(skyAt(dl::kLightEvening, 0.6f)).x));
+        const float glowThere = std::pow(std::cos(1.1f), 2.0f);
+        const float3 shaded = cloudSeen(dl::kLightEvening, 0.25f, glowThere, 0.3f, 0.0f);
+        // the side toward the sun inside the cloud, and its rim, 0.8 radians from the sun (in the peach of the rings)
+        const float3 litAway = cloudSeen(dl::kLightEvening, 1.0f, glowThere, 0.3f, 0.0f);
+        const float3 rimRay = normalize(sun * std::cos(0.8f) + side * std::sin(0.8f));
+        const float3 rimBare = lerp(horizon, top, smoothstep(0.0f, evening.skyBand, rimRay.y));
+        const float3 rimSky =
+            onScreen(dl::kLightEvening, SkySunRings(StyleSky(rimBare, rimRay.y, StyleOf(settings, evening)), rimRay, sun));
+        const float3 rim = cloudSeen(dl::kLightEvening, 1.0f, std::pow(std::cos(0.8f), 2.0f), 0.3f, 1.0f);
+        std::printf("  evening: sky L %.3f; a cloud L %.3f C %.3f h %.0f in its shade, L %.3f lit on the sun's side; its rim L %.3f C "
+                    "%.3f h %.0f over a sky of L %.3f\n",
+                    Show(sky), Show(OkLab(shaded).x), Show(OkChroma(shaded)), Show(OkHue(shaded)), Show(OkLab(litAway).x),
+                    Show(OkLab(rim).x), Show(OkChroma(rim)), Show(OkHue(rim)), Show(OkLab(rimSky).x));
+        CHECK(OkLab(shaded).x < sky - 0.06f && OkLab(litAway).x < sky - 0.04f);
+        CHECK(OkLab(rim).x > OkLab(rimSky).x + 0.03f); // the rim brighter than the sky behind it
+        CHECK(OkChroma(shaded) < 0.08f && OkHue(shaded) > 270.0f && OkHue(shaded) < 330.0f);
+        CHECK(OkHue(rim) > 20.0f && OkHue(rim) < 85.0f && OkChroma(rim) > 0.06f && OkLab(rim).x > OkLab(shaded).x + 0.1f);
+    }
     // the storm night: no stars; a near-grey blue of chroma 0.02 to 0.03 in its middle tones (L 0.32 to 0.36) over the
     // whole sky; sky and land about as bright
     const dl::LightingSet storm = ShippedSet(dl::kLightNight);
@@ -2246,7 +2280,7 @@ void TestSky()
         std::printf("sky: %.3f of the rays in a cloud are in its soft edge\n", Show(share));
         CHECK(share < 0.08f);
     }
-    // the light of a cloud is in its steps (0.35 shade .. 1 lit), and a sky with no cloud is left as it was
+    // the light of a cloud is in its steps (0.25 shade .. 1 lit), and a sky with no cloud is left as it was
     float darkest = 1.0f;
     float brightest = 0.0f;
     const float3 sun = normalize(float3(-0.77f, 0.25f, -0.64f));
@@ -2256,7 +2290,7 @@ void TestSky()
         darkest = std::min(darkest, lit);
         brightest = std::max(brightest, lit);
     }
-    CHECK(darkest >= 0.35f - 1.0e-5f && brightest <= 1.0f + 1.0e-5f && brightest - darkest > 0.3f);
+    CHECK(darkest >= 0.25f - 1.0e-5f && brightest <= 1.0f + 1.0e-5f && brightest - darkest > 0.3f);
     const float3 sky(0.2f, 0.3f, 0.5f);
     const float3 same = SkyCloudPaint(sky, ray(0.3f, 1.0f), 0.0f, 1.0f, float3(1.0f, 0.9f, 0.7f), float3(0.3f, 0.3f, 0.4f),
                                       float3(1.0f, 0.7f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f);
@@ -2396,7 +2430,9 @@ void TestSky()
     CHECK(std::abs(dot(onBand, galaxy)) < 1.0e-4f && onBand.y > 0.3f && offBand.y > 0.3f);
     CHECK(bandLight.x + bandLight.y + bandLight.z > 2.0f * (awayLight.x + awayLight.y + awayLight.z) + 0.02f);
     // the rings round the sun of the evening (6.3): white at the sun, then cream, peach and pink as they recede, the sun's
-    // side the brightest, and the sky as it was far from the sun and round a high sun or the moon
+    // side the brightest, and the sky as it was far from the sun and round a high sun or the moon. The view of the harbour
+    // looks about 60 degrees away from the evening sun (its left edge is 0.55 radians from it), so cream, peach and pink
+    // must lie between 0.5 and 1.2 radians to be seen
     const float3 lowSun = normalize(float3(-0.75f, 0.24f, -0.62f));
     const float3 plainSky(0.3f, 0.25f, 0.45f);
     const auto awayFrom = [&](float radians)
@@ -2406,10 +2442,10 @@ void TestSky()
         return normalize(lowSun * std::cos(radians) + side * std::sin(radians));
     };
     const float3 atSun = SkySunRings(plainSky, awayFrom(0.0f), lowSun);
-    const float3 cream = SkySunRings(plainSky, awayFrom(0.16f), lowSun);
-    const float3 peach = SkySunRings(plainSky, awayFrom(0.32f), lowSun);
-    const float3 pink = SkySunRings(plainSky, awayFrom(0.6f), lowSun);
-    const float3 distant = SkySunRings(plainSky, awayFrom(1.4f), lowSun);
+    const float3 cream = SkySunRings(plainSky, awayFrom(0.5f), lowSun);
+    const float3 peach = SkySunRings(plainSky, awayFrom(0.78f), lowSun);
+    const float3 pink = SkySunRings(plainSky, awayFrom(1.12f), lowSun);
+    const float3 distant = SkySunRings(plainSky, awayFrom(1.6f), lowSun);
     std::printf("sky: rings of the evening: L %.2f %.2f %.2f %.2f, hue %.0f %.0f %.0f %.0f, chroma at the sun %.3f\n",
                 Show(OkLab(atSun).x), Show(OkLab(cream).x), Show(OkLab(peach).x), Show(OkLab(pink).x), Show(OkHue(atSun)),
                 Show(OkHue(cream)), Show(OkHue(peach)), Show(OkHue(pink)), Show(OkChroma(atSun)));

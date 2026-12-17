@@ -199,7 +199,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // the low mist lies over the sea ([lighting] mist_from)
     frame.skyUpRay = XMFLOAT4(up.x, up.y, up.z, m_seaLevel + m_lighting.mistFrom);
     frame.skyForward = XMFLOAT4(forward.x, forward.y, forward.z, light.sunHalo);
-    frame.skyZenith = XMFLOAT4(light.skyTop[0], light.skyTop[1], light.skyTop[2], 0.0f);
+    frame.skyZenith = XMFLOAT4(light.skyTop[0], light.skyTop[1], light.skyTop[2], light.skyCloudShade);
     // the shadow: only in the moment drawn on its own
     const float texel = 1.0f / static_cast<float>(m_shadowSize > 0 ? m_shadowSize : 1);
     if (wantShadow)
