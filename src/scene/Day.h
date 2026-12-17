@@ -101,6 +101,58 @@ inline bool IsName(const std::string& name)
     return true;
 }
 
+/// `text` into a new file at `path`, and on the disk when this returns true. A write passes through two buffers:
+/// the C library's, emptied into the system by fflush, and the system's cache, written to the disk later at a
+/// time of its own. A rename can reach the disk before the cached text, so after a power cut the file's name would
+/// stand on an empty file; _commit (Windows) and fsync (elsewhere) wait until the text itself is on the disk.
+inline bool WriteToDisk(const std::filesystem::path& path, const std::string& text)
+{
+    std::FILE* file = nullptr;
+#ifdef _WIN32
+    if (_wfopen_s(&file, path.c_str(), L"wb") != 0) // a wide name, as path is on Windows
+    {
+        return false;
+    }
+#else
+    file = std::fopen(path.c_str(), "wb");
+#endif
+    if (file == nullptr)
+    {
+        return false;
+    }
+    bool ok = std::fwrite(text.data(), 1, text.size(), file) == text.size();
+    ok = ok && std::fflush(file) == 0; // the library's buffer into the system
+#ifdef _WIN32
+    ok = ok && _commit(_fileno(file)) == 0; // the system's cache onto the disk
+#else
+    ok = ok && fsync(fileno(file)) == 0;
+#endif
+    ok = std::fclose(file) == 0 && ok; // closed even when a step before failed
+    return ok;
+}
+
+/// `text` written whole to `path` + ".tmp" beside it, on the disk and checked (WriteToDisk), then renamed over `path`,
+/// so the old file is replaced only by a whole new one. False when the file cannot be written; the old file is then
+/// kept and no .tmp is left. The save (Day::SaveFile) and the settings file (scene/Menu.h) are written so.
+inline bool ReplaceFile(const std::filesystem::path& path, const std::string& text)
+{
+    std::filesystem::path temp = path;
+    temp += ".tmp"; // the same name with .tmp added, in the same folder
+    const bool written = WriteToDisk(temp, text);
+    std::error_code failed;
+    if (written)
+    {
+        std::filesystem::rename(temp, path, failed); // replaces the old file when there is one
+    }
+    if (!written || failed)
+    {
+        std::error_code ignored;
+        std::filesystem::remove(temp, ignored); // what was written of the .tmp, if anything
+        return false;
+    }
+    return true;
+}
+
 class Day
 {
   public:
@@ -352,27 +404,12 @@ class Day
         return true;
     }
 
-    /// Writes the save to `path`: first to `path` + ".tmp" beside it, on the disk and checked (WriteToDisk), then
-    /// renamed over the old save, so the old save is replaced only by a whole new one. False when the file cannot be
-    /// written; the old save is then kept and no .tmp is left. `path` is wide on Windows, so a folder named outside the
-    /// system code page opens as well (LoadFile too).
+    /// Writes the save to `path` by ReplaceFile: the old save is replaced only by a whole new one, on the disk. False
+    /// when the file cannot be written; the old save is then kept and no .tmp is left. `path` is wide on Windows, so a
+    /// folder named outside the system code page opens as well (LoadFile too).
     bool SaveFile(const std::filesystem::path& path) const
     {
-        std::filesystem::path temp = path;
-        temp += ".tmp"; // the same name with .tmp added, in the same folder
-        const bool written = WriteToDisk(temp, Save());
-        std::error_code failed;
-        if (written)
-        {
-            std::filesystem::rename(temp, path, failed); // replaces the old save when there is one
-        }
-        if (!written || failed)
-        {
-            std::error_code ignored;
-            std::filesystem::remove(temp, ignored); // what was written of the .tmp, if anything
-            return false;
-        }
-        return true;
+        return ReplaceFile(path, Save());
     }
 
     /// Reads the save at `path` (Load). False when it cannot be opened or read.
@@ -392,36 +429,6 @@ class Day
     }
 
   private:
-    /// `text` into a new file at `path`, and on the disk when this returns true. A write passes through two buffers:
-    /// the C library's, emptied into the system by fflush, and the system's cache, written to the disk later at a
-    /// time of its own. A rename can reach the disk before the cached text, so after a power cut the save's name would
-    /// stand on an empty file; _commit (Windows) and fsync (elsewhere) wait until the text itself is on the disk.
-    static bool WriteToDisk(const std::filesystem::path& path, const std::string& text)
-    {
-        std::FILE* file = nullptr;
-#ifdef _WIN32
-        if (_wfopen_s(&file, path.c_str(), L"wb") != 0) // a wide name, as path is on Windows
-        {
-            return false;
-        }
-#else
-        file = std::fopen(path.c_str(), "wb");
-#endif
-        if (file == nullptr)
-        {
-            return false;
-        }
-        bool ok = std::fwrite(text.data(), 1, text.size(), file) == text.size();
-        ok = ok && std::fflush(file) == 0; // the library's buffer into the system
-#ifdef _WIN32
-        ok = ok && _commit(_fileno(file)) == 0; // the system's cache onto the disk
-#else
-        ok = ok && fsync(fileno(file)) == 0;
-#endif
-        ok = std::fclose(file) == 0 && ok; // closed even when a step before failed
-        return ok;
-    }
-
     /// The keys of a save, in the order Save writes them; a save holds each once and no other.
     static const std::vector<std::string>& Keys()
     {

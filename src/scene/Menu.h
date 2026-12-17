@@ -25,7 +25,6 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -248,27 +247,12 @@ inline sound::Volumes ReadSettingsText(const std::string& text, const sound::Vol
             read("effects", base.effects)};
 }
 
-/// Writes the volumes to `path` as the save is written (Day::SaveFile): whole to `path` + ".tmp", then renamed over
-/// the old file. False when it cannot be written; the old file is then kept and no .tmp is left.
+/// Writes the volumes to `path` as the save is written (day::ReplaceFile, as Day::SaveFile): whole to `path` + ".tmp",
+/// on the disk, then renamed over the old file. False when it cannot be written; the old file is then kept and no .tmp
+/// is left.
 inline bool SaveSettingsFile(const std::filesystem::path& path, const sound::Volumes& v)
 {
-    std::filesystem::path temp = path;
-    temp += ".tmp";
-    std::ofstream file(temp, std::ios::binary | std::ios::trunc);
-    file << SettingsText(v);
-    file.close(); // flushes the text: a write that fails may show only here
-    std::error_code failed;
-    if (file)
-    {
-        std::filesystem::rename(temp, path, failed);
-    }
-    if (!file || failed)
-    {
-        std::error_code ignored;
-        std::filesystem::remove(temp, ignored);
-        return false;
-    }
-    return true;
+    return day::ReplaceFile(path, SettingsText(v));
 }
 
 /// The volumes of the settings file at `path` over `base`; `base` itself when there is no such file (the first start).
