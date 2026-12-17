@@ -374,8 +374,11 @@ int RunPhotoTest()
     photos.CopyForReflections(context.Get());
     photos.Grade(context.Get(), 1, constants);
     // made again, as after a lost device: the same number of photos, ready, and both graded anew, so what is read
-    // back below is what the remade targets hold
-    if (!photos.Remake(device.Get()) || photos.Count() != 2 || !photos.Ready())
+    // back below is what the remade targets hold. The old first photo is held here, so a new one cannot take its
+    // address: a different texture after Remake is one made again, not one kept
+    const ComPtr<ID3D11Texture2D> before = photos.PhotoTexture(0);
+    if (!photos.Remake(device.Get()) || photos.Count() != 2 || !photos.Ready() ||
+        photos.PhotoTexture(0) == before.Get())
     {
         DL_LOG_ERROR("Photo", "photo test: the photo targets could not be made again with their 2 photos");
         return 1;
@@ -417,6 +420,27 @@ int RunPhotoTest()
     check(lit[0].r > lit[0].g && lit[0].g > lit[0].b, "a light grey turns warm (red over green over blue)");
     check(lit[1].g < lit[0].g, "a corner is darker than the centre");
     check(smallest[0].g > lit[1].g && smallest[0].g < lit[0].g, "the 1 x 1 mip lies between the corner and the centre");
+    // the ordered dither runs: the light grey graded again with a strong dither (the game's is kGradeDither, under one
+    // step of eight bits, too small to read) spreads the four pixels of one 2 x 2 cell, which are one value without it
+    GradeConstants dithered = plain;
+    dithered.screen[0] = 0.05f;
+    photos.Begin(context.Get(), light);
+    photos.Grade(context.Get(), 1, PhotoConstantsOf(dithered, look));
+    std::vector<Pixel> cell;
+    const std::vector<std::pair<int, int>> cellPoints = {{mid, mid}, {mid + 1, mid}, {mid, mid + 1}, {mid + 1, mid + 1}};
+    if (!ReadBack(device.Get(), context.Get(), photos.PhotoTexture(1), 0, cellPoints, cell))
+    {
+        DL_LOG_ERROR("Photo", "photo test: the dithered photo could not be read back");
+        return 1;
+    }
+    int lowest = 255;
+    int highest = 0;
+    for (const Pixel& p : cell)
+    {
+        lowest = std::min(lowest, static_cast<int>(p.g));
+        highest = std::max(highest, static_cast<int>(p.g));
+    }
+    check(highest - lowest >= 3, "a strong dither spreads a 2 x 2 cell of one grey");
     // the debug layer's errors, when it is on: each logged, and any one fails the test
     ComPtr<ID3D11InfoQueue> queue;
     if (flags != 0 && SUCCEEDED(device.As(&queue)))
@@ -436,9 +460,11 @@ int RunPhotoTest()
         }
         check(errors == 0, "the debug layer reports no error");
     }
-    DL_LOG_INFO("Photo", "photo test: black (%d %d %d), light centre (%d %d %d), corner (%d %d %d), 1 x 1 mip %d: %s",
+    DL_LOG_INFO("Photo",
+                "photo test: black (%d %d %d), light centre (%d %d %d), corner (%d %d %d), 1 x 1 mip %d, dither spread "
+                "%d: %s",
                 dark[0].r, dark[0].g, dark[0].b, lit[0].r, lit[0].g, lit[0].b, lit[1].r, lit[1].g, lit[1].b,
-                smallest[0].g, failed == 0 ? "all hold" : "a check failed");
+                smallest[0].g, highest - lowest, failed == 0 ? "all hold" : "a check failed");
     return failed == 0 ? 0 : 1;
 }
 
