@@ -46,6 +46,20 @@ void TurnInModelSpace(const std::vector<Affine>& rest, ClipPose& pose, int j, fl
 
 } // namespace
 
+LeanSettings Clamped(const LeanSettings& s)
+{
+    LeanSettings c = s;
+    c.bankGain = Clamp(s.bankGain, 0.0f, 2.0f);
+    c.pitchGain = Clamp(s.pitchGain, 0.0f, 2.0f);
+    c.bankMax = Clamp(s.bankMax, 0.0f, 0.6f);
+    c.pitchMax = Clamp(s.pitchMax, 0.0f, 0.6f);
+    c.frequency = Clamp(s.frequency, 1.0f, 40.0f);
+    c.damping = Clamp(s.damping, 0.0f, 2.0f);
+    c.headKeep = Clamp(s.headKeep, 0.0f, 1.0f);
+    c.yawRateMax = Clamp(s.yawRateMax, 1.0f, 60.0f);
+    return c;
+}
+
 void LeanSpring::Step(float target, float w0, float zeta, float dt)
 {
     while (dt > 0.0f)
@@ -59,16 +73,23 @@ void LeanSpring::Step(float target, float w0, float zeta, float dt)
 
 bool Lean::Set(const SkinModel& model, const LeanSettings& settings)
 {
-    m_s = settings;
+    m_s = Clamped(settings);
     m_spine = FindJoint(model, "spine");
     m_chest = FindJoint(model, "chest");
     m_upperChest = FindJoint(model, "upperChest");
     m_neck = FindJoint(model, "neck");
     m_head = FindJoint(model, "head");
+    Restart();
+    return Ready();
+}
+
+void Lean::Restart()
+{
     m_started = false;
+    m_bankTarget = 0.0f;
+    m_pitchTarget = 0.0f;
     m_bank = LeanSpring{};
     m_pitch = LeanSpring{};
-    return Ready();
 }
 
 void Lean::Update(float speed, float yaw, float dt, float weight)
@@ -81,11 +102,11 @@ void Lean::Update(float speed, float yaw, float dt, float weight)
         return;
     }
     // 1. the accelerations: across v * w toward the inside of the turn, along the change of speed
-    float yawRate = std::remainder(yaw - m_lastYaw, 6.2831853f) / dt;
-    if (std::fabs(yawRate) > m_s.yawRateMax)
-    {
-        yawRate = 0.0f;
-    }
+    // WHY clamped and not dropped: the avatar turns toward the stick by 22 x the error per second (TownSession), far
+    // above any cap at the start of a sharp turn; a turn dropped above the cap began with no lean and then jumped to
+    // the most at a frame that hung on the frame rate. A heading set, not turned to, goes through Restart.
+    const float yawRate =
+        Clamp(std::remainder(yaw - m_lastYaw, 6.2831853f) / dt, -m_s.yawRateMax, m_s.yawRateMax);
     const float across = speed * yawRate;
     const float along = (speed - m_lastSpeed) / dt;
     m_lastSpeed = speed;

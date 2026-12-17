@@ -546,6 +546,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
         }
         m_player.Place({at.x, at.y + eye, at.z});
         m_avatarYaw = std::atan2(m_shove.Axis().x, m_shove.Axis().z);
+        m_gpu.playerLean.Restart(); // put at the face and turned to it, not walked there (render/Lean.h)
         DL_LOG_INFO("Stage", "%s: gripped", m_town.things[static_cast<std::size_t>(which)].name.c_str());
         return true; // the E that gripped is spent: read again below, it would let go in the same frame
     }
@@ -601,6 +602,7 @@ void TownSession::ReturnFromFall(const Frame& frame)
         m_boom = 0.0f;
         m_eyeFollow.Reset(m_player.Eye().y);
         m_gaitSpeed = 0.0f;
+        m_gpu.playerLean.Restart(); // the speed drops to 0 in one frame: a braking the body never did
         m_stood = 0.0f;
         if (!frame.resetPressed)
         {
