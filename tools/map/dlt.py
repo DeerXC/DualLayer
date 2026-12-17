@@ -305,10 +305,10 @@ def read(path_or_bytes, geometry=False):
                 if shape > 2 or min(rest[3:6]) <= 0 or not all(math.isfinite(v) for v in rest):
                     raise DltError("thing %s: a part of a look that the game refuses" % name)
         things.append(name)
-    n = r.unpack("<I")[0]
-    if n >= MAX_LAMPS:
-        raise DltError("%d lamps" % n)
-    for _ in range(n):
+    n_lamps = r.unpack("<I")[0]
+    if n_lamps >= MAX_LAMPS:
+        raise DltError("%d lamps" % n_lamps)
+    for _ in range(n_lamps):
         x, y, z, rng, cr, cg, cb, inten = r.unpack("<8f")
         flick, states = r.unpack("<fB")
         if rng <= 0 or inten < 0 or not 1 <= states <= ALL_STATES or not all(math.isfinite(v) for v in (x, y, z)):
@@ -394,7 +394,7 @@ def read(path_or_bytes, geometry=False):
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
-               things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground,
+               things=things, lamps=n_lamps, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground,
                rules=tuple(rule_names) + (rules,), bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)
