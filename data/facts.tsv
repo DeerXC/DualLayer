@@ -1,0 +1,5 @@
+# What Nagi knows (docs/DESIGN.md 4): the line the notebook's page writes for each known fact, in the order of the
+# page. A row is two columns split by tabs (scene/NotebookPages.h checks them):
+#   fact  the name a talk teaches (learn:NAME in data/talk.tsv) and asks (knows:NAME)
+#   line  the line in Nagi's hand; empty while the author has not written it (the page then shows the name)
+# Every fact a talk teaches has a row (tests/test_pages.cpp). No talk teaches one yet, so there are no rows.

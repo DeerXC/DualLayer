@@ -1,0 +1,509 @@
+// test_pages.cpp - the pages of Nagi's notebook without a window: what each page holds for a Day
+// (src/scene/NotebookPages.h, data/lost.tsv, data/facts.tsv) and their layout on the screen
+// (src/render/NotebookPage.h).
+//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_pages.cpp src/core/Config.cpp -o test_pages
+//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only pages
+// The source stays ASCII: the Japanese names are read from data/, and a Japanese back is written in UTF-8 bytes.
+// What is checked:
+//   1. the lost: rows checked (faults refused with the line); the real list: 20 people, the counts and flags of
+//      DESIGN 4 (4 aerial, 10 sea watch with Suzu, 3 stair, 1 awning, 1 candles, 1 Sora), in six groups
+//   2. the facts: rows checked; every fact a talk teaches has a row (Unwritten), in the real data and in a made one
+//   3. the list for a Day: headings and names in the file's order; a saved name Fading the first time the list is
+//      shown, Saved after; another page shown in between does not use the fade up; Settle notes all as seen
+//   4. what she knows: the rows' order, then the rest by name; a row with no text shows the name; the pencil dot
+//      until the page is shown, then only on what was learned after
+//   5. the album: the ten photos in order, entered or not, the backs given; the page the notebook opens at
+//   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
+//      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
+//      heading never last in a column; a dozen two-row facts fit, too many are counted as hidden; the ten photos
+//      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3
+//   7. the drawing: every vertex on a whole pixel; a Fading name draws as a Lost one at 0 s and as a Saved one after
+//      fade_seconds; the pencil dot, the circle of an entered photo and a turned photo's back draw something
+//   8. [notebook]: read, held to its ranges, the defaults those of config/default.ini
+// Returns 1 when a check fails.
+
+#include "check.h"
+#include "core/Config.h"
+#include "render/NotebookPage.h"
+#include "scene/NotebookPages.h"
+#include "scene/Talk.h"
+
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace
+{
+
+using dl::OverlayBatch;
+using dl::notepage::Arrange;
+using dl::notepage::Box;
+using dl::notepage::Layout;
+using dl::notepage::NotebookSettings;
+using dl::pages::Ink;
+using dl::pages::Page;
+using dl::pages::Pages;
+using dl::pages::Shown;
+
+bool Inside(const Box& b, const Box& in)
+{
+    return b.x >= in.x && b.y >= in.y && b.Right() <= in.Right() && b.Bottom() <= in.Bottom();
+}
+
+bool Overlap(const Box& a, const Box& b)
+{
+    return a.x < b.Right() && b.x < a.Right() && a.y < b.Bottom() && b.y < a.Bottom();
+}
+
+int Count(const std::vector<dl::pages::ListLine>& list, Ink ink)
+{
+    int n = 0;
+    for (const dl::pages::ListLine& l : list)
+    {
+        n += !l.heading && l.ink == ink ? 1 : 0;
+    }
+    return n;
+}
+
+void TestLost(const dl::talk::Talks& talks)
+{
+    Pages p;
+    std::string error;
+    const std::string good = "# the lost\nthe boats\taerial\t?\nthe quay\tsea_watch\tsuzu\n";
+    CHECK(p.ParseLost(good, talks, error) && p.LostRows().size() == 2);
+    CHECK(p.LostRows()[1].shown == talks.FindPerson("suzu")->shown && p.LostRows()[0].shown == "?");
+    const char* faults[] = {
+        "the quay\tsea_watch\n",         // two columns
+        "\tsea_watch\t?\n",              // no group
+        "the quay\tsea\t?\n",            // no such flag
+        "the quay\tsea_watch\tyuu\n",    // no such person
+        "the quay\tsea_watch\tsuzu\n",   // a person twice
+    };
+    for (const char* f : faults)
+    {
+        CHECK(!p.ParseLost(good + f, talks, error) && error.find("line 4:") == 0 && p.LostRows().empty());
+    }
+    // the real list
+    const bool loaded = p.Load("data/lost.tsv", "data/facts.tsv", talks, error);
+    CHECK(loaded);
+    if (!loaded)
+    {
+        std::printf("  %s\n", error.c_str());
+        return;
+    }
+    CHECK(p.LostRows().size() == 20);
+    const std::map<std::string, int> wanted = {{"aerial", 4}, {"sea_watch", 10}, {"stair", 3},
+                                               {"awning", 1}, {"candles", 1},    {"sora", 1}};
+    std::map<std::string, int> counted;
+    for (const dl::pages::Lost& l : p.LostRows())
+    {
+        ++counted[l.flag];
+    }
+    CHECK(counted == wanted);
+    bool suzu = false;
+    bool sora = false;
+    for (const dl::pages::Lost& l : p.LostRows())
+    {
+        suzu = suzu || (l.person == "suzu" && l.flag == "sea_watch");
+        sora = sora || (l.person == "sora" && l.flag == "sora");
+    }
+    CHECK(suzu && sora);
+    int headings = 0;
+    for (const dl::pages::ListLine& l : p.List(dl::day::Day{}))
+    {
+        headings += l.heading ? 1 : 0;
+    }
+    CHECK(headings == 6);
+}
+
+void TestFacts(const dl::talk::Talks& talks)
+{
+    Pages p;
+    std::string error;
+    CHECK(p.ParseFacts("# facts\nradio\tthe radio\nboats\t\n", error));
+    const char* faults[] = {
+        "radio\n",                // one column
+        "the radio\tsomething\n", // not a name
+        "radio\tagain\n",         // a fact twice
+    };
+    for (const char* f : faults)
+    {
+        CHECK(!p.ParseFacts(std::string("radio\tthe radio\n") + f, error) && error.find("line 2:") == 0);
+    }
+    // a talk that teaches a fact with no row is found
+    dl::talk::Talks taught = talks;
+    CHECK(taught.Parse("e1\tsuzu\tnoon\t\tlearn:radio learn:storm\tsuzu\t\tline\n", error));
+    CHECK(p.ParseFacts("radio\tthe radio\n", error));
+    const std::vector<std::string> unwritten = p.Unwritten(taught);
+    CHECK(unwritten.size() == 1 && unwritten[0] == "storm");
+    // the real data: every fact taught has a row
+    Pages real;
+    CHECK(real.Load("data/lost.tsv", "data/facts.tsv", talks, error) && real.Unwritten(talks).empty());
+}
+
+void TestList(const Pages& loaded)
+{
+    Pages p = loaded;
+    dl::day::Day day;
+    std::vector<dl::pages::ListLine> list = p.List(day);
+    CHECK(list.size() == 26 && list[0].heading && list[0].text == "the boats" && !list[1].heading);
+    CHECK(Count(list, Ink::Lost) == 20);
+    CHECK(p.Last() == Page::List);
+    // the aerial done: the four of the boats fade the first time the list is shown, and are gone after
+    day.Set("aerial");
+    p.Show(Page::Album, day); // another page: the fade is still to come
+    CHECK(Count(p.List(day), Ink::Fading) == 4);
+    p.Show(Page::List, day);
+    CHECK(Count(p.Current().list, Ink::Fading) == 4 && Count(p.Current().list, Ink::Lost) == 16);
+    CHECK(Count(p.List(day), Ink::Fading) == 0 && Count(p.List(day), Ink::Saved) == 4);
+    p.Show(Page::List, day);
+    CHECK(Count(p.Current().list, Ink::Saved) == 4 && Count(p.Current().list, Ink::Fading) == 0);
+    // the stair done: only its three fade
+    day.Set("stair");
+    p.Show(Page::Knows, day);
+    p.Show(Page::List, day);
+    CHECK(Count(p.Current().list, Ink::Fading) == 3 && Count(p.Current().list, Ink::Saved) == 4);
+    // a saved name keeps its place
+    CHECK(p.Current().list.size() == 26);
+    // a flag that saves no one changes nothing
+    day.Set("something_else");
+    CHECK(Count(p.List(day), Ink::Fading) == 0);
+    // after a load: nothing fades that was saved before
+    Pages fresh = loaded;
+    dl::day::Day saved;
+    saved.Set("sea_watch");
+    fresh.Settle(saved);
+    CHECK(Count(fresh.List(saved), Ink::Fading) == 0 && Count(fresh.List(saved), Ink::Saved) == 10);
+}
+
+void TestKnows()
+{
+    Pages p;
+    std::string error;
+    CHECK(p.ParseFacts("radio\tthe radio\nboats\t\n", error));
+    dl::day::Day day;
+    day.Learn("zeta");
+    day.Learn("boats");
+    day.Learn("radio");
+    std::vector<dl::pages::FactLine> facts = p.Knows(day);
+    CHECK(facts.size() == 3 && facts[0].fact == "radio" && facts[1].fact == "boats" && facts[2].fact == "zeta");
+    CHECK(facts[0].text == "the radio" && facts[1].text == "boats" && facts[2].text == "zeta");
+    CHECK(facts[0].dot && facts[1].dot && facts[2].dot);
+    p.Show(Page::Knows, day);
+    CHECK(p.Current().facts.size() == 3 && p.Current().facts[2].dot); // the dots of this showing are kept
+    p.Show(Page::Knows, day);
+    CHECK(!p.Current().facts[0].dot && !p.Current().facts[1].dot && !p.Current().facts[2].dot);
+    day.Learn("alpha");
+    p.Show(Page::Map, day);
+    facts = p.Knows(day);
+    CHECK(facts.size() == 4 && facts[2].fact == "alpha" && facts[2].dot && !facts[0].dot && !facts[3].dot);
+    CHECK(p.Last() == Page::Map && p.Current().facts.empty() && p.Current().list.empty());
+    p.Settle(day);
+    CHECK(!p.Knows(day)[2].dot);
+}
+
+void TestAlbum()
+{
+    Pages p;
+    p.SetBacks({{"N1", "back one"}, {"E4", "back four"}});
+    dl::day::Day day;
+    day.Enter("N3");
+    day.Enter("E4");
+    p.Show(Page::Album, day);
+    const std::vector<dl::pages::AlbumPhoto>& album = p.Current().album;
+    CHECK(album.size() == 10 && album[0].id == "N1" && album[5].id == "N6" && album[6].id == "E1" &&
+          album[9].id == "E4");
+    int entered = 0;
+    for (const dl::pages::AlbumPhoto& a : album)
+    {
+        entered += a.entered ? 1 : 0;
+    }
+    CHECK(entered == 2 && album[2].entered && album[9].entered);
+    CHECK(album[0].back == "back one" && album[9].back == "back four" && album[1].back.empty());
+}
+
+/// A dozen facts of two rows, or `n` of them.
+Shown ManyFacts(std::size_t n)
+{
+    Shown s;
+    s.page = Page::Knows;
+    for (std::size_t i = 0; i < n; ++i)
+    {
+        s.facts.push_back({"f" + std::to_string(i), "one fact written over two rows of a page",
+                           i % 2 == 0});
+    }
+    return s;
+}
+
+/// Thirteen hiragana A (UTF-8 bytes): about as long as the longest back of DESIGN 3.13.
+std::string LongBack()
+{
+    std::string s;
+    for (int i = 0; i < 13; ++i)
+    {
+        s += "\xE3\x81\x82";
+    }
+    return s;
+}
+
+/// The checks every page shares: the paper and the tabs inside the window, the title and the content in the paper.
+void CheckFrame(const Layout& l, float w, float h)
+{
+    const Box window{0.0f, 0.0f, w, h};
+    CHECK(Inside(l.page, window) && Inside(l.title, l.page) && Inside(l.content, l.page) && l.content.h > 0.0f);
+    bool tabs = true;
+    for (int i = 0; i < dl::pages::kPageCount; ++i)
+    {
+        tabs = tabs && Inside(l.tabs[i], window) && l.tabs[i].x == l.page.Right() &&
+               l.tabs[i].Bottom() <= l.page.Bottom();
+        tabs = tabs && (i == 0 || l.tabs[i].y >= l.tabs[i - 1].Bottom());
+    }
+    CHECK(tabs);
+}
+
+/// The rows of `l` inside the content, none over another, each inside its column.
+void CheckRows(const Layout& l)
+{
+    bool inside = true;
+    bool apart = true;
+    for (std::size_t i = 0; i < l.rows.size(); ++i)
+    {
+        const Box& b = l.rows[i].box;
+        inside = inside && Inside(b, l.content);
+        // its column: the one whose left edge is the nearest at or before the row
+        const float gap = std::round(l.content.w * 0.05f);
+        const float column = std::floor((b.x - l.content.x) / (l.columnWidth + gap));
+        const float right = l.content.x + column * (l.columnWidth + gap) + l.columnWidth;
+        inside = inside && b.Right() <= right;
+        for (std::size_t j = i + 1; j < l.rows.size(); ++j)
+        {
+            apart = apart && !Overlap(b, l.rows[j].box);
+        }
+    }
+    CHECK(inside && apart);
+}
+
+/// Every heading of the list has its first name under it in the same column.
+bool HeadingsLead(const Layout& l, const Shown& shown)
+{
+    bool lead = true;
+    for (std::size_t i = 0; i < l.rows.size(); ++i)
+    {
+        if (shown.list[l.rows[i].line].heading)
+        {
+            lead = lead && i + 1 < l.rows.size() && l.rows[i + 1].box.y > l.rows[i].box.y;
+        }
+    }
+    return lead;
+}
+
+void TestLayout(const Pages& loaded)
+{
+    const NotebookSettings settings;
+    const float sizes[][2] = {{1280.0f, 720.0f}, {1920.0f, 1080.0f}};
+    for (const auto& size : sizes)
+    {
+        const float w = size[0];
+        const float h = size[1];
+        Pages p = loaded;
+        dl::day::Day day;
+        // the font pixel: 2 at 720 rows, 3 at 1080
+        p.Show(Page::List, day);
+        const Layout list = Arrange(w, h, settings, p.Current());
+        CHECK(dl::subtitle::DotSize(list.lineScale) == std::round(h / 360.0f));
+        CheckFrame(list, w, h);
+        // the whole list on its page
+        CHECK(list.hidden == 0 && list.rows.size() == 26);
+        CheckRows(list);
+        CHECK(HeadingsLead(list, p.Current()));
+        // a heading every k lines: one of them falls where a column ends, and moves on to the next
+        for (std::size_t k = 2; k <= 6; ++k)
+        {
+            Shown made;
+            for (std::size_t i = 0; i < 26; ++i)
+            {
+                made.list.push_back({"name", i % k == 0 && i + 1 < 26, Ink::Lost}); // the last a name
+            }
+            const Layout l = Arrange(w, h, settings, made);
+            CHECK(l.hidden == 0 && HeadingsLead(l, made));
+        }
+        // what she knows: a dozen facts of two rows fit; a hundred do not, and are counted
+        const Shown twelve = ManyFacts(12);
+        const Layout knows = Arrange(w, h, settings, twelve);
+        CheckFrame(knows, w, h);
+        CHECK(knows.hidden == 0 && knows.rows.size() == 24); // two rows each
+        CheckRows(knows);
+        const Layout crowded = Arrange(w, h, settings, ManyFacts(100));
+        CHECK(crowded.hidden > 0 && crowded.hidden < 100);
+        CheckRows(crowded);
+        // the album: ten photos inside the content, apart, the number on the paper below the picture, a long back
+        // inside its card
+        p.SetBacks({{"N1", LongBack()}, {"N6", "a back of plain letters written long enough to wrap"}});
+        p.Show(Page::Album, day);
+        const Layout album = Arrange(w, h, settings, p.Current());
+        CheckFrame(album, w, h);
+        CHECK(album.cards.size() == 10);
+        bool cards = true;
+        for (std::size_t i = 0; i < album.cards.size(); ++i)
+        {
+            const dl::notepage::Card& c = album.cards[i];
+            cards = cards && Inside(c.card, album.content) && Inside(c.photo, c.card) && Inside(c.label, c.card);
+            cards = cards && c.label.y >= c.photo.Bottom() && std::fabs(c.photo.w - c.photo.h) < 0.5f;
+            for (std::size_t j = i + 1; j < album.cards.size(); ++j)
+            {
+                cards = cards && !Overlap(c.card, album.cards[j].card);
+            }
+            const float rowStep = std::round(OverlayBatch::TextHeight(album.smallScale) * 1.35f);
+            const float backBottom = c.backTop + rowStep * static_cast<float>(c.back.size());
+            cards = cards && c.backTop >= c.card.y && backBottom <= c.card.Bottom();
+            for (const std::string& r : c.back)
+            {
+                cards = cards && OverlayBatch::TextWidth(r.c_str(), album.smallScale) <= c.card.w;
+            }
+        }
+        CHECK(cards && album.cards[0].back.size() >= 1 && album.cards[5].back.size() >= 2);
+        CHECK(album.cards[4].card.y == album.cards[0].card.y && album.cards[5].card.y > album.cards[0].card.Bottom());
+        // the map: only its frame; the map view draws into the content
+        p.Show(Page::Map, day);
+        const Layout map = Arrange(w, h, settings, p.Current());
+        CheckFrame(map, w, h);
+        CHECK(map.rows.empty() && map.cards.empty());
+    }
+}
+
+std::vector<dl::OverlayVertex> Drawn(const Layout& l, const Shown& shown, float seconds, int turned)
+{
+    static OverlayBatch batch; // static: its vertices do not fit on the stack
+    batch.Clear();
+    dl::notepage::Draw(batch, l, shown, seconds, NotebookSettings{}, turned);
+    return std::vector<dl::OverlayVertex>(batch.Data(), batch.Data() + batch.Count());
+}
+
+bool OnPixels(const std::vector<dl::OverlayVertex>& all)
+{
+    bool whole = !all.empty();
+    for (const dl::OverlayVertex& v : all)
+    {
+        whole = whole && v.x == std::round(v.x) && v.y == std::round(v.y);
+    }
+    return whole;
+}
+
+void TestDraw(const Pages& loaded)
+{
+    const NotebookSettings settings;
+    for (const float h : {720.0f, 1080.0f})
+    {
+        const float w = h * 16.0f / 9.0f;
+        Pages p = loaded;
+        p.SetBacks({{"N1", LongBack()}});
+        dl::day::Day day;
+        day.Learn("radio");
+        day.Enter("N1");
+        bool whole = true;
+        for (Page page : {Page::List, Page::Album, Page::Knows, Page::Map})
+        {
+            p.Show(page, day);
+            const Layout l = Arrange(w, h, settings, p.Current());
+            whole = whole && OnPixels(Drawn(l, p.Current(), 0.0f, -1)) && OnPixels(Drawn(l, p.Current(), 0.0f, 0));
+        }
+        CHECK(whole);
+        // a fading name: as a lost one at first, as a saved one after the fade
+        p.Show(Page::List, day);
+        Shown lost = p.Current();
+        const Layout l = Arrange(w, h, settings, lost);
+        Shown fading = lost;
+        Shown saved = lost;
+        fading.list[1].ink = Ink::Fading;
+        saved.list[1].ink = Ink::Saved;
+        CHECK(Drawn(l, fading, 0.0f, -1).size() == Drawn(l, lost, 0.0f, -1).size());
+        CHECK(Drawn(l, fading, settings.fadeSeconds, -1).size() == Drawn(l, saved, 0.0f, -1).size());
+        CHECK(Drawn(l, saved, 0.0f, -1).size() < Drawn(l, lost, 0.0f, -1).size());
+        // fainter half-way through
+        float lostAlpha = 0.0f;
+        float halfAlpha = 0.0f;
+        const std::vector<dl::OverlayVertex> a = Drawn(l, lost, 0.0f, -1);
+        const std::vector<dl::OverlayVertex> b = Drawn(l, fading, settings.fadeSeconds * 0.5f, -1);
+        for (std::size_t i = 0; i < a.size() && i < b.size(); ++i)
+        {
+            if (a[i].a != b[i].a)
+            {
+                lostAlpha = a[i].a;
+                halfAlpha = b[i].a;
+                break;
+            }
+        }
+        CHECK(halfAlpha > 0.0f && halfAlpha < lostAlpha);
+        // the pencil dot
+        Shown dotted = ManyFacts(3);
+        Shown plain = dotted;
+        for (dl::pages::FactLine& f : plain.facts)
+        {
+            f.dot = false;
+        }
+        const Layout k = Arrange(w, h, settings, dotted);
+        CHECK(Drawn(k, dotted, 0.0f, -1).size() > Drawn(k, plain, 0.0f, -1).size());
+        // the album: an entered photo's circle, and a turned one's back
+        p.Show(Page::Album, day);
+        Shown entered = p.Current();
+        Shown notEntered = entered;
+        notEntered.album[0].entered = false;
+        const Layout al = Arrange(w, h, settings, entered);
+        CHECK(Drawn(al, entered, 0.0f, -1).size() > Drawn(al, notEntered, 0.0f, -1).size());
+        const std::vector<dl::OverlayVertex> back = Drawn(al, entered, 0.0f, 0);
+        CHECK(!back.empty() && back.size() != Drawn(al, entered, 0.0f, -1).size());
+    }
+}
+
+void TestSettings()
+{
+    dl::Config config;
+    config.ParseString("[notebook]\nheight = 3\naspect = 1.2\nfade_seconds = -1\ncolumns = 9\n");
+    const NotebookSettings read = dl::notepage::ReadNotebookSettings(config);
+    CHECK(read.height == 1.0f && std::fabs(read.aspect - 1.2f) < 1.0e-6f && read.fadeSeconds == 0.2f &&
+          read.columns == 4);
+    dl::Config shipped;
+    if (shipped.LoadFile("config/default.ini").errors.empty())
+    {
+        const NotebookSettings d = dl::notepage::ReadNotebookSettings(shipped);
+        const NotebookSettings code;
+        CHECK(std::fabs(d.height - code.height) < 1.0e-6f && std::fabs(d.aspect - code.aspect) < 1.0e-6f &&
+              std::fabs(d.fadeSeconds - code.fadeSeconds) < 1.0e-6f && d.columns == code.columns);
+        CHECK(shipped.GetFloat("notebook", "height", -1.0f) > 0.0f); // the section is there
+    }
+    else
+    {
+        CHECK(false); // config/default.ini not found from the working directory
+    }
+}
+
+} // namespace
+
+int main()
+{
+    OverlayBatch::SetFace(dl::Face::Dot12);
+    dl::talk::Talks talks;
+    std::string error;
+    Pages pages;
+    const bool loaded = talks.Load("data/people.tsv", "data/talk.tsv", error) &&
+                        pages.Load("data/lost.tsv", "data/facts.tsv", talks, error);
+    CHECK(loaded);
+    if (!loaded)
+    {
+        std::printf("  %s\n", error.c_str());
+        std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+        return 1;
+    }
+    TestLost(talks);
+    TestFacts(talks);
+    TestList(pages);
+    TestKnows();
+    TestAlbum();
+    TestLayout(pages);
+    TestDraw(pages);
+    TestSettings();
+    std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
+    return g_failed == 0 ? 0 : 1;
+}

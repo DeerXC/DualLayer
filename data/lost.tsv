@@ -1,0 +1,34 @@
+# The lost of that night (docs/DESIGN.md 4): the board at the church door, copied into the notebook's first page in
+# the order written there. A row is one person, three columns split by tabs (scene/NotebookPages.h checks them):
+#   group   where the person was last seen, as written above the names (said through data/text_ja.tsv)
+#   flag    the flag of the Day that saves the person (scene/Day.h Threads)
+#   person  a name of data/people.tsv, whose shown name is written
+# A cell that starts with ? is a placeholder the author has not written yet. DESIGN 4 gives the counts and the flags;
+# of the names it gives only Suzu and Sora, and of the places only the boats, the quay and the stair (the fish shop:
+# the old man of the awning, DESIGN 8.6).
+
+# the fishing boats: 4, saved by the aerial (8.8)
+the boats	aerial	?
+the boats	aerial	?
+the boats	aerial	?
+the boats	aerial	?
+# watching the sea on the quay: 9, and Suzu, saved by the sea watch (8.9)
+the quay	sea_watch	?
+the quay	sea_watch	?
+the quay	sea_watch	?
+the quay	sea_watch	?
+the quay	sea_watch	?
+the quay	sea_watch	?
+the quay	sea_watch	?
+the quay	sea_watch	?
+the quay	sea_watch	?
+the quay	sea_watch	suzu
+# the stair, people fleeing up from the lower town after the surge: 3, saved by the stair (8.10)
+the stair	stair	?
+the stair	stair	?
+the stair	stair	?
+# the favours: one each (8.6)
+the fish shop	awning	?
+? the candles	candles	?
+# Sora, saved by the finale (5.2)
+? sora	sora	sora
