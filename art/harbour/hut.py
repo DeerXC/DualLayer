@@ -7,8 +7,8 @@ Inside, the room of a man who lives alone at his work: his bed along the west wa
 over the bed, a coil of rope and his oilskin on pegs, the high shelf on the north wall; his table and supper are a prop of the finds.
 
 In A the fair is on: the door stands open, the shutters are folded back, the lamp hangs unlit from the tie beam, the kettle is on the stove. In B twelve
-years after the storm, the storm's sea stood `HUT_ROOM tide` over the floor inside, and every thing obeys that line (DESIGN 3.14): what stood under it is
-salted or gone (the bed's mattress, the oilskin that hung to the floor, the kettle; the stove rusted, the floor stained), what hung over it is still
+years after the storm, the storm's sea stood `HUT_ROOM tide` over the floor inside, and every thing obeys that line (B goes with DESIGN 12.1): what stood
+under it is salted or gone (the bed's mattress, the oilskin that hung to the floor, the kettle; the stove rusted, the floor stained), what hung over it is still
 there, grey (the tide table, the rope, the shelf). Outside its line is the harbour's (spec.ART harbour storm, over the quay), the line of every wall of the row.
 The roof still stands. He is still here: a lamp burns on the sill of the window by the door and the lamp over the door is lit,
 so the windows shine from the pier (DESIGN 10.6).
