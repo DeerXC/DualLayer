@@ -13,7 +13,7 @@
 //      stretches little (less with more substeps), no particle is further from its anchor than the path along the cloth, nor from its
 //      skinned place than max_distance
 //   4. a hand pushed into the skirt: no free particle inside the hand or the forearm (radius plus thickness)
-//   5. the same fall at 30, 60 and 120 frames a second (fixed substeps)
+//   5. the same fall of the tipped figure at 30, 60 and 120 frames a second (fixed substeps)
 //   6. inertia: starting to walk with inertia 0 the skirt hangs as standing; with 0.3 it trails behind
 //   7. a jump of the model, a snap turn (not a 10 degree turn), a cut between poses, or a pose that is not a number,
 //      sets the cloth on the body
@@ -308,14 +308,14 @@ void TestRest()
 
 /// The skirt after `seconds` of falling from rest at `fps`.
 std::vector<float> Fall(const dl::SkinModel& model, const dl::ClothMesh& mesh, float seconds, float fps,
-                        const dl::ClothSettings& settings)
+                        const dl::ClothSettings& settings, const dl::Affine& world = dl::Affine{})
 {
     const std::vector<dl::Affine> skin = dl::SkinMatrices(model, {});
     dl::Cloth cloth;
     const int frames = static_cast<int>(std::lround(seconds * fps));
     for (int f = 0; f < frames; ++f)
     {
-        cloth.Update(mesh, model, skin, dl::Affine{}, 1.0f / fps, settings);
+        cloth.Update(mesh, model, skin, world, 1.0f / fps, settings);
     }
     return cloth.Particles();
 }
@@ -435,10 +435,20 @@ void TestFrameRate()
     const dl::SkinModel model = Figure();
     const dl::ClothMesh mesh = Mesh(model);
     const dl::ClothSettings settings;
-    const std::vector<float> at60 = Fall(model, mesh, 1.0f, 60.0f, settings);
+    // the tipped figure, half a second in: the skirt still falling across, where the frame time counts (standing, the
+    // skirt hardly moves and any handling of the frame time would pass)
+    const float forward[3] = {0.0f, 0.0f, 1.0f};
+    const dl::Affine tipped = dl::RotationAxis(forward, kPi / 2.0f);
+    const std::vector<float> at60 = Fall(model, mesh, 0.5f, 60.0f, settings, tipped);
+    float moved = 0.0f;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        moved = std::max(moved, Distance(&at60[3 * i], &mesh.rest[3 * i]));
+    }
+    CHECK(moved > 0.03f);
     for (float fps : {30.0f, 120.0f})
     {
-        const std::vector<float> other = Fall(model, mesh, 1.0f, fps, settings);
+        const std::vector<float> other = Fall(model, mesh, 0.5f, fps, settings, tipped);
         float worst = 0.0f;
         for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
         {
