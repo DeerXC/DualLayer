@@ -445,8 +445,18 @@ void TestLayout(const Pages& loaded)
             once = once && n == 1;
         }
         CHECK(sheets && once);
-        hundred.sheet = crowded.sheets; // past the last sheet: nothing placed
-        CHECK(Arrange(w, h, settings, hundred).rows.empty());
+        // past the last sheet (the window grew taller since the sheet was opened): the last sheet is placed
+        hundred.sheet = crowded.sheets - 1;
+        const Layout lastSheet = Arrange(w, h, settings, hundred);
+        hundred.sheet = crowded.sheets + 2;
+        const Layout pastLast = Arrange(w, h, settings, hundred);
+        CHECK(!pastLast.rows.empty() && pastLast.rows.size() == lastSheet.rows.size() &&
+              pastLast.rows[0].line == lastSheet.rows[0].line && pastLast.sheets == crowded.sheets);
+        // and a turn from there stays in range: back to the sheet before the last, on to the next page
+        using dl::notepage::Turn;
+        const dl::notepage::Turned back = Turn(hundred, pastLast, -1);
+        CHECK(back.page == Page::Knows && back.sheet == crowded.sheets - 2);
+        CHECK(Turn(hundred, pastLast, 1).page == Page::Map && Turn(hundred, pastLast, 0).sheet == crowded.sheets - 1);
         // the dots: only the facts of the sheet in sight are seen; those of the next sheet keep theirs
         Pages dots;
         dl::day::Day many;
@@ -466,7 +476,6 @@ void TestLayout(const Pages& loaded)
         CHECK(dl::notepage::OnSheet(list, p.Current()).empty()); // the list holds no facts
         // turning: the sheets first, then the next page; back the same way; no further than the ends
         hundred.sheet = 0;
-        using dl::notepage::Turn;
         CHECK(Turn(hundred, crowded, 1).page == Page::Knows && Turn(hundred, crowded, 1).sheet == 1);
         CHECK(Turn(hundred, crowded, -1).page == Page::Album && Turn(hundred, crowded, -1).sheet == 0);
         CHECK(Turn(hundred, crowded, 0).page == Page::Knows && Turn(hundred, crowded, 0).sheet == 0);

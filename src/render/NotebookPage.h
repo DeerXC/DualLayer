@@ -287,7 +287,17 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
         {
             rows.push_back(WrapText(f.text, cells));
         }
-        detail::Flow(l, s.columns, rows, std::vector<bool>(rows.size(), false), 2.0f * cell, true, shown.sheet);
+        const std::vector<bool> keepNext(rows.size(), false);
+        detail::Flow(l, s.columns, rows, keepNext, 2.0f * cell, true, shown.sheet);
+        if (shown.sheet >= l.sheets)
+        {
+            // the open sheet is past the last (a taller window, where the facts need fewer sheets): the last is placed
+            const int last = l.sheets - 1;
+            l.rows.clear();
+            l.hidden = 0;
+            l.sheets = 1;
+            detail::Flow(l, s.columns, rows, keepNext, 2.0f * cell, true, last);
+        }
     }
     else if (shown.page == pages::Page::Album)
     {
@@ -344,16 +354,18 @@ inline std::vector<std::string> OnSheet(const Layout& layout, const pages::Shown
 
 /// Where a turn of the notebook leads from `shown`, laid out as `layout`: `step` +1 on, -1 back. On goes through the
 /// page's sheets first, then to the next page; back goes to the sheet before, then to the page before (its first
-/// sheet). The first and the last page turn no further, and a step of 0 stays. The keys that turn are the game's
-/// (not built yet).
+/// sheet). The first and the last page turn no further, and a step of 0 stays. A sheet past the page's last (the
+/// window grew taller since it was opened) counts as the last, as Arrange places it. The keys that turn are the
+/// game's (not built yet).
 inline Turned Turn(const pages::Shown& shown, const Layout& layout, int step)
 {
     const int page = static_cast<int>(shown.page);
+    const int sheet = std::min(shown.sheet, layout.sheets - 1);
     if (step > 0)
     {
-        if (shown.sheet + 1 < layout.sheets)
+        if (sheet + 1 < layout.sheets)
         {
-            return {shown.page, shown.sheet + 1};
+            return {shown.page, sheet + 1};
         }
         if (page + 1 < pages::kPageCount)
         {
@@ -362,16 +374,16 @@ inline Turned Turn(const pages::Shown& shown, const Layout& layout, int step)
     }
     else if (step < 0)
     {
-        if (shown.sheet > 0)
+        if (sheet > 0)
         {
-            return {shown.page, shown.sheet - 1};
+            return {shown.page, sheet - 1};
         }
         if (page > 0)
         {
             return {static_cast<pages::Page>(page - 1), 0};
         }
     }
-    return {shown.page, shown.sheet};
+    return {shown.page, sheet};
 }
 
 /// The paper's colour, and a little darker for a tab behind the page.
