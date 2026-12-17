@@ -275,7 +275,8 @@ void TestTights()
     CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f,
                            TightsFootprint(float2(0.3f, 0.3f), float2(0.0f, 0.0f))),
                1.0f));
-    // the weave: 1 + amount on a crossing, 1 - amount in a gap, close up; exactly 1 at 2 pixels a stripe and beyond
+    // the weave: 1 + amount in a light cell, 1 - amount in a dark one, close up; exactly 1 at 2 pixels a stripe
+    // and beyond
     CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.0f), 1.15f, 1.0e-3f));
     CHECK(Near(TightsWeave(float2(0.75f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.0f), 0.85f, 1.0e-3f));
     CHECK(Near(TightsWeave(float2(0.25f / 600.0f, 0.25f / 600.0f), 600.0f, 0.15f, 0.5f), 1.0f));
