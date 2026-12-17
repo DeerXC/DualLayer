@@ -77,7 +77,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/NotebookPage.h`; `scene/NotebookPages.h` | the four pages of the notebook (DESIGN 4): from a `Day`, the list of the lost by where last seen (`data/lost.tsv`, a saved name fading the next time the list is shown), the album of the ten photos, what she knows (`data/facts.tsv`) and the map's page, laid out from the window's size; not yet called by the session |
 | `scene/Help.h` | help when stuck (DESIGN 10.9): from a `Day` and the seconds without progress, the first unread clue of the earliest open thread (`data/help.tsv`, a clue read when its known fact is), its line at level 1 or 2 and the map's circle; the seconds start again when the `Day` gains a fact or a flag; not yet called by the session |
 | `scene/Day.h` | all the progress of a game (flags, known facts, talks by moment, photos entered, things moved) and its save, `key = value` text read back by `core/Config` (DESIGN 4, 12.1) |
-| `scene/Menu.h`; `render/MenuScreen.h` | the title menu (new game, continue, the chapters of DESIGN 4, settings, quit) and the pause menu (resume, settings, back to the title, quit) as a machine of four keys that answers what the game must do; continue only when the save loads; the volumes and the follow camera's distance kept in `settings.ini` beside the save; drawn into the overlay; not yet called by the session |
+| `scene/Menu.h`; `render/MenuScreen.h` | the title menu (new game, continue, the chapters of DESIGN 4, settings, quit) and the pause menu (resume, settings, title, quit) as a machine of four keys that says what the game must do; continue only with a save that loads; the volumes and the camera's distance in `settings.ini` by the save; drawn into the overlay; not yet called by the session |
 | `scene/Sight.h` | Sora's sight (DESIGN 3.15): from Sora's place and facing, Nagi's place and a `Day`, whether Nagi is in the cone ahead of Sora, how far the photos fade and whether she stops by herself, lifted once three threads are done (DESIGN 3.15); `HoldOut` keeps her on the stop circle and `StopLine` says the line once each approach; numbers in `[sight]`; not yet called by the session |
 | `scene/Words.h`, `core/Text.h` | the fixed words of the screen; every line said at draw time in the language of `[text] language` (Japanese by default, from `data/text_ja.tsv`; `en` shows English) |
 | `render/Models`, `Models*.cpp`, `StateGuard` | the draw passes: one class, one file per pass; every state they change is put back by `StateGuard` |
@@ -360,6 +360,7 @@ The chains are swung parents first, each against the pose as the chains before i
 The springs step at a fixed 60 Hz, as many steps as a frame's time holds and the rest carried on: the inertia is a step's motion less the drag, so steps of another length would swing them otherwise (at 240 Hz a skirt settled twice as fast as at 60).
 A frame is held to 1/30 s, and a frame of 0 s (a map open) takes no step.
 A jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island.
+`render/Cloth` is to replace the skirt's springs, whose six chains leave gaps a hand passes through: the skirt's mesh as a sheet of particles moved by XPBD in substeps of 1/480 s, pinned at the waist and kept out of capsules round the thighs, forearms and hands (the constraints are listed in `Cloth.h`). Only `test_cloth.cpp` runs it so far; the game still swings the skirt on its springs.
 
 ### The gaze
 
@@ -395,7 +396,8 @@ The blended eyes, brows and lashes get no line, and of the face's materials only
 The tights (DESIGN 6.7) are drawn by `CharacterTights` over the skin of a body whose material has their mask at t14; VRoid paints tights into the body texture, so the body is exported without them (bare legs) and the game draws them.
 The mask is made by `tools/skin/tights.py` from two exports of the body texture, the legwear as it is and the socks hidden: where they are, VRoid lays the legwear's flat colour `C` over the skin by their opacity, so `legwear = bare + a (C - bare)` gives `a` by least squares over the channels, `C` being the most common colour where the two differ.
 R is where they are at all, G how much thinner than their thickest they are (the stretch, painted further by hand), and `cook.py --tights` puts the mask on the body's material (`..._Body_..._SKIN`).
-The skin is lit as skin and the tights as a figure is, their colour and its shade through the same ramp, mixed by an opacity that is `[tights] facing` where the leg faces the eye, thinned by the stretch, and closes toward the leg's edges as the slant path through a thin layer, 1 - (1 - opacity)^(1 / N.V), bent over by a soft knee from 2 `edge` - 1 toward `[tights] edge`, short of 1, with no corner to follow the camera as a line down the leg's sides (`TightsOpacity`).
+The skin is lit as skin and the tights as a figure is, their colour and its shade through the same ramp, mixed by an opacity that is `[tights] facing` where the leg faces the eye, thinned by the stretch, and closes toward the leg's edges as the slant path through a thin layer, 1 - (1 - opacity)^(1 / N.V), bent by a soft knee from 2 `edge` - 1 toward `[tights] edge`, short of 1 (`TightsOpacity`).
+The knee leaves no corner, which drew a line down the leg's sides that followed the camera.
 A sheen runs down the leg (`TightsSheen`): the threads, the texture's up, which VRoid lays along the leg, smear a highlight along them, so the leg shines as a polished cylinder does, in a line where the normal faces the half vector's part across the threads.
 A weave moves the opacity a little around itself close up, its swing no larger than the room left under 1 (`TightsCover`, so it never passes 1 and the average stays the opacity; near `edge` it swings the rim a little under and up to 1).
 It fades out once its finest stripes (the diagonals of its checkerboard, measured on the screen as the change of u + v and of u - v) are under 4 pixels, gone under 2, where they would only shimmer (`TightsWeave`, `TightsFootprint` from `ddx` and `ddy`).
@@ -448,7 +450,7 @@ Its weight fades with the states (off in the air and a clamber); over `ik_swing_
 ### The test figure
 
 `tools/skin/figure.py` writes and cooks a small test figure (`data/test/figure.dls`), which `--skin-test` stands in the town; `--skin-file` puts a cooked character in its place ([Build](BUILD.md), Build and run).
-`tools/skin/tests` (the cook and the retarget), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp`, `test_footik.cpp`, `test_face.cpp`, `test_gaze.cpp`, `test_spring.cpp` and `test_prop.cpp` check the maths.
+`tools/skin/tests` (the cook and the retarget), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp`, `test_footik.cpp`, `test_face.cpp`, `test_gaze.cpp`, `test_spring.cpp`, `test_prop.cpp` and `test_cloth.cpp` check the maths.
 Without the flag `tools/same.py frame` proves the town unchanged.
 
 ### The traveller
