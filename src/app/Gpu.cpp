@@ -155,6 +155,13 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // the last layer: the springs swing after the body and the feet, in the world where it stands
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
     playerSkinPose = SkinMatrices(playerSkin, turns);
+    // and the skirt as cloth on the body as posed, pushed by the thighs and the hands (DESIGN 6.7)
+    if (!playerClothMesh.skinVertex.empty())
+    {
+        playerCloth.Update(playerClothMesh, playerSkin, playerSkinPose, PlacedAt(feet, m.yaw), m.dt, models.Cloth());
+        models.SetSkinnedCloth(playerSkinIndex, playerClothMesh.firstVertex, playerClothMesh.vertexCount,
+                               playerCloth.Drawn());
+    }
 }
 
 void Gpu::PlacePlayerSkin(const Vec3& feet, float yaw, bool shown)
@@ -289,6 +296,25 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     }
     if (skinRead)
     {
+        // the skirt as cloth in place of its springs, when the figure has VRoid's skirt springs ([cloth] on 0: the
+        // springs, to compare)
+        std::string clothError = "[cloth] on is 0";
+        playerClothMesh = ClothMesh{};
+        playerCloth.Reset();
+        if (config.GetInt("cloth", "on", 1) != 0 && BuildSkirt(playerSkin, "Skirt", playerClothMesh, clothError))
+        {
+            RemoveSprings(playerSkin, "Skirt");
+            DL_LOG_INFO("Gpu",
+                        "traveller's skirt as cloth: %zu particles, %zu stretch and %zu bend links in %zu and %zu "
+                        "colours, %zu capsules",
+                        playerClothMesh.skinVertex.size(), playerClothMesh.stretch.size(), playerClothMesh.bend.size(),
+                        playerClothMesh.stretchColours.size() - 1, playerClothMesh.bendColours.size() - 1,
+                        playerClothMesh.capsules.size());
+        }
+        else
+        {
+            DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", clothError.c_str());
+        }
         playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
         playerFace = CharacterFace(playerSkin, 1u);
         playerSprings.Reset();

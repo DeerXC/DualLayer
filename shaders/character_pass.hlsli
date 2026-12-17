@@ -2,7 +2,7 @@
 // skinned vertex, the MToon light of a figure (docs/DESIGN.md 6.7) and the outline the game draws round it. Included
 // by models.hlsl after the materials: it reads cbuffer Material (BaseColour, faceSphere), the frame, the shadow, the
 // lamps and the fog as every model does. The formulas are in character.hlsli (tested as C++ by tests/test_mtoon.cpp).
-// Slots:  b5 Joints (VS), b7 Toon (VS and PS: one material's MToon values, render/CharacterLook.h ToonConstants),
+// Slots:  b5 Joints (VS) with the run of cloth, t15 the cloth's places and normals (VS), b7 Toon (VS and PS: one material's MToon values, render/CharacterLook.h ToonConstants),
 //         t8 .. t12 its textures (t12 in the VS too) and t14 the tights' mask, sampled with the colours' sampler s3. A
 //         missing texture is a white texel; the constants then say "none" (a matcap colour of 0, a normal scale of 0,
 //         no tights).
@@ -17,9 +17,11 @@
 // 256 at most (kMaxJoints). row_major float3x4: three registers a joint, each a row of the matrix written for column
 // vectors (p' = M p); the fourth row of an affine matrix is always (0, 0, 0, 1), so it is not sent. 256 x 48 bytes =
 // 12 KB, well inside the 64 KB of a constant buffer.
+// After it the run of vertices a cloth moves (render/Cloth.h; the skirt): x its first vertex, y how many (0: none).
 cbuffer Joints : register(b5)
 {
     row_major float3x4 jointPalette[256];
+    uint4 clothRun;
 };
 
 cbuffer Toon : register(b7)
@@ -47,6 +49,9 @@ Texture2D toonTightsTexture : register(t14);   // linear: the tights' mask (R wh
 // The face's expressions this frame (render/CharacterFace.h SumMoves): one float4 a vertex of the model, xyz where its
 // expressions move it at rest, in model space (w unused); all 0 with no expression. Read by the vertex shaders.
 Buffer<float4> faceMoves : register(t13);
+// The cloth this frame (render/Cloth.h Cloth::Drawn): two float4 a vertex of the run, its place (w 1: moved by the
+// cloth, 0: skinned as it is, the waist band) and its normal, both in model space.
+Buffer<float4> clothDrawn : register(t15);
 
 struct VSSkinnedIn
 {
@@ -89,6 +94,18 @@ CharacterOut VSSkinned(VSSkinnedIn input)
     // the turn of the blend (its 3 x 3) turns the normal; a blend of two turns is a little shorter than 1, so it is
     // made unit again
     textured.normal = normalize(mul((float3x3)skin, input.normal));
+    // a vertex of the cloth takes the cloth's place and normal instead (the subtraction wraps below the run, so one
+    // compare tells both ends)
+    const uint clothVertex = input.vertex - clothRun.x;
+    if (clothVertex < clothRun.y)
+    {
+        const float4 place = clothDrawn[2 * clothVertex];
+        if (place.w > 0.5)
+        {
+            textured.position = place.xyz;
+            textured.normal = clothDrawn[2 * clothVertex + 1].xyz;
+        }
+    }
     textured.uv = input.uv;
     const VSOut o = VSTextured(textured);
     CharacterOut output;
@@ -101,7 +118,9 @@ CharacterOut VSSkinned(VSSkinnedIn input)
     output.colourUv = o.colourUv;
     // the tangent lies in the surface, so it turns as a direction does: by the blend, then by the world matrix (a
     // figure's world is a turn and a place, which the normal's matrix would only repeat)
-    const float3 tangent = mul((float3x3)skin, input.tangent.xyz);
+    // (on the cloth the normal is not the blend's: the tangent is made square to it again, as the cooker made it)
+    float3 tangent = mul((float3x3)skin, input.tangent.xyz);
+    tangent -= textured.normal * dot(textured.normal, tangent);
     output.worldTangent = float4(normalize(mul(tangent, (float3x3)world)), input.tangent.w);
     return output;
 }
