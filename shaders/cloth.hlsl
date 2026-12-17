@@ -128,16 +128,31 @@ float3 Unit(float3 a)
     return l > 1.0e-12 ? a * (1.0 / l) : float3(0.0, 0.0, 0.0);
 }
 
-/// The turn that takes unit `from` to unit `to`, applied to `v` (Rodrigues; Cloth.cpp TurnLike).
+/// The turn that takes unit `from` to unit `to`, applied to `v` (Rodrigues; Cloth.cpp TurnLike, its cases).
 float3 TurnLike(float3 from, float3 to, float3 v)
 {
-    const float c = dot(from, to);
-    if (c < -0.99)
+    if (dot(from, from) < 0.25 || dot(to, to) < 0.25)
     {
         return v;
     }
-    const float3 k = cross(from, to);
-    return v * c + cross(k, v) + k * (dot(k, v) / (1.0 + c));
+    const float c = dot(from, to);
+    if (c >= -0.99)
+    {
+        const float3 k = cross(from, to);
+        return v * c + cross(k, v) + k * (dot(k, v) / (1.0 + c));
+    }
+    float3 axis = cross(from, to);
+    if (length(axis) < 1.0e-4)
+    {
+        axis = v - from * dot(v, from);
+    }
+    if (length(axis) < 1.0e-4)
+    {
+        axis = cross(from, abs(from.x) < 0.9 ? float3(1.0, 0.0, 0.0) : float3(0.0, 1.0, 0.0));
+    }
+    const float3 u = Unit(axis);
+    const float s = sqrt(max(0.0, 1.0 - c * c));
+    return v * c + cross(u, v) * s + u * (dot(u, v) * (1.0 - c));
 }
 
 [numthreads(CLOTH_THREADS, 1, 1)]

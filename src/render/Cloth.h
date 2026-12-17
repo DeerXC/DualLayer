@@ -149,6 +149,11 @@ struct ClothSchedule
 /// time); the body and the capsules of that substep are blended from the last frame's to this one's by it.
 float SubstepAlong(const ClothSchedule& plan, int k);
 
+/// `v` turned by the turn that takes unit `from` to unit `to`, into `out`: the smallest one (Rodrigues); when they are
+/// nearly opposite, round the axis square to `from` nearest `v`'s own part square to it; a zero `from` or `to` (the
+/// sum of a fan of triangles with no area) leaves `v` as it is.
+void TurnNormal(const float from[3], const float to[3], const float v[3], float out[3]);
+
 /// Out of the capsule a b to `keepOut` from its axis, along the line from the nearest point of the axis; a point on
 /// the axis (no line) goes toward `side` (the particle's skinned place) square to the axis, or any way square to it.
 void PushOutOfCapsule(float x[3], const float a[3], const float b[3], float keepOut, const float side[3]);
@@ -182,8 +187,9 @@ class Cloth
         m_x.clear();
     }
 
-    /// Per drawn vertex of the run: place xyz, 1, normal xyz, 0 (model space), for the vertex shader (t15). The normal
-    /// is the skinned normal turned by as much as the cloth turned the surface there.
+    /// Per drawn vertex of the run, for the vertex shader (t15), in model space: place xyz, then 1 when the cloth moves
+    /// it or 0 when it is pinned (the shader skins a pinned vertex as it is, normal too); normal xyz, 0. The normal is
+    /// the skinned normal turned by as much as the cloth turned the surface there (TurnNormal).
     const std::vector<float>& Drawn() const
     {
         return m_drawn;
