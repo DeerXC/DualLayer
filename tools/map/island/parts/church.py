@@ -7,7 +7,7 @@ The things of the question (src/scene/Things.h):
     bell rope    TAKE the rope from the gold cleat of the porch roof, in A: in B it hangs from the cleat, down the porch, and lies across the square to the door of the tower (it has lasted twelve years)
     bell wheel   GIVE the rope at the gold wheel of the bell, in the tower: the rope is on the wheel in both moments; in B the church was the island's shelter that night and its people
                  kept it: candles lit in the nave, a lamp at the door
-Reads (the table of finds): the note at the foot of the steps (A), the rope across the square (B), the ringer (A), the names on the wall of the crypt (B, a reward).
+Reads (the table of finds): the note at the foot of the steps (A), the rope across the square (B), the ringer (A).
 """
 import math
 

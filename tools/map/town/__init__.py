@@ -14,7 +14,7 @@ import numpy as np
 import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
-from island.parts import beds, church, edges, lighthouse, looks, q1, q2, q4, scenes
+from island.parts import beds, church, lighthouse, looks, q1, q2, q4, scenes
 
 from . import art, png
 from .materials import Materials, accent, fit, hex_colour, light_of
@@ -46,8 +46,8 @@ class Soup:
         return [np.concatenate([p[k] for p in self.parts]) for k in range(3)]
 
 
-def sea(t, mats, soup):
-    """The bed far out, the water, and the high tide over the rocks of the east cove."""
+def sea(mats, soup):
+    """The bed far out and the water."""
     x0, x1, y0, y1 = T.X0 - 15, T.X1 + 15, T.Y0 - 15, T.Y1 + 15
     z = SEA_BED_Z
     soup.add([[(x0, y0, z), (x1, y0, z), (x1, y1, z)], [(x0, y0, z), (x1, y1, z), (x0, y1, z)]], mats.plain("sea bed", (0.55, 0.50, 0.46)), dlt.TERRAIN)
@@ -58,7 +58,6 @@ def sea(t, mats, soup):
         w = spec.WATER_Z
         quads += [[(a, b, w), (c, b, w), (c, d, w)], [(a, b, w), (c, d, w), (a, d, w)]]
     soup.add(quads, water, dlt.WATER)
-    soup.add(edges.tide(t), water, dlt.WATER)
 
 
 def things_of(t, blds, mats):
@@ -109,7 +108,7 @@ def make_town(record=None):
     ov, oc, _oe, _ok, _os, orole, osolid = objects
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY))
     soup.add(rock_v, mats.many(np.full(len(rock_v), M.ROLE_ID["rock"]), rock_c), dlt.SOLID)     # the rocks: they stop the body and the camera
-    sea(t, mats, soup)
+    sea(mats, soup)
     art_ground(soup, ground)                                           # drawn instead of the ground under the art, through its shader (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
     rock = np.zeros(len(V), bool)                                      # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on

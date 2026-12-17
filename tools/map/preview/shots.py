@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
-from island.parts import church, lighthouse, looks, q1, q2, q4, underground
+from island.parts import church, lighthouse, looks, q1, q2, q4
 from town.materials import THING_COLOURS, Materials
 from . import render
 
@@ -128,11 +128,6 @@ NAMES = list(FIXED) + ['look@NAME[@B]+0 (in front of a thing of the town file)',
 
 
 def view_of(name, t):
-    m = re.fullmatch(r'tunnel([AB])@([0-9.]+)', name)        # inside the tunnel under the headland, a fraction of the way up it, looking up it
-    if m:
-        p, z = underground.line(t)
-        i = int(float(m.group(2)) * (len(p) - 1)); j = min(len(p) - 1, i + 8)
-        return m.group(1), (p[i][0], p[i][1], z[i] + 1.6), (p[j][0], p[j][1], z[j] + 1.6), 76, None
     """(moment, eye, target, lens, fog) of a named picture."""
     m = re.fullmatch(r'ov(o[1-6])([AB]?)', name)      # an overlook, as seen from its bench
     if m:
@@ -177,7 +172,7 @@ def shot(t, blds, name, path, small=False):
     if name.startswith('look@'):
         mo, eye, tgt, fov, fog = look_at_thing(t, blds, name.split('+')[0])
     else:
-        mo, eye, tgt, fov, fog = view_of(name.split('+')[0] if not name.startswith('tunnel') else name, t)
+        mo, eye, tgt, fov, fog = view_of(name.split('+')[0], t)
     W, H, ss = (800, 450, 1) if small else (1600, 900, 2)
     sc = get_scene(t, blds, mo, state)
     t0 = time.time()

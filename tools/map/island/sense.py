@@ -270,7 +270,7 @@ def hung_lines(tw, ways):
         free = [tuple(np.round(c + vt[0] * (along.max() if side > 0 else along.min()), 1)) for side in (-1, 1) if not ends[side]]
         head = None
         for w in ways:
-            if w.get('underground') or any(tw.grounded[k] for k in g):          # (a rail on posts stands beside the way: only what hangs is asked for the heads)
+            if any(tw.grounded[k] for k in g):          # (a rail on posts stands beside the way: only what hangs is asked for the heads)
                 continue
             d = np.hypot(p[:, None, 0] - w['p'][None, :, 0], p[:, None, 1] - w['p'][None, :, 1]) if len(p) * len(w['p']) < 4e6 else None
             if d is None:

@@ -408,16 +408,6 @@ void TestStreets()
             ok = ok && w.WalkTo(s.line.back().x, s.line.back().z) && Near(w.body.Feet().y, s.line.back().y, 0.8f);
             walked += ok ? 1 : 0;
             const bool open = ((s.kind >> 2) & 1) != 0;
-            if (ok && !open)
-            {
-                // a way that the high tide closes is not walked by a walker that does not sink: it is under the water (Town::Submerged)
-                bool wet = false;
-                for (const Vec3& q : s.line)
-                {
-                    wet = wet || t.Submerged({q.x, q.y + 0.1f, q.z});
-                }
-                ok = !wet;
-            }
             if (ok != open)
             {
                 char where[200];

@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q1, q2, q4, roofs, scenes, terraces, underground
+from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q1, q2, q4, roofs, scenes, terraces
 
 
 def build_world():
@@ -40,11 +40,7 @@ def build_world():
                    L.LEVEL['court_ease'], keep=t['lane'])
     for poly, top in roofs.orchard_footprints():                              # the terraces of the orchard stand on ground cut down under them
         T.flatten_poly(t, poly, top - L.LEVEL['orchard_under'], L.LEVEL['orchard_ease'], keep=t['lane'])
-    mouth = next(x for x in t['ways'] if x['id'] == 'caveramp')                 # the landing before the mouth of the cave is level, at the height where the cliff stair meets the cave
-    mx, my = mouth['p'][0]
-    T.flatten_poly(t, sbox(mx - L.LEVEL['cave_west'], my - L.LEVEL['cave_south'], mx + L.LEVEL['cave_east'], my + L.LEVEL['cave_north']), float(mouth['z'][0]),
-                   L.LEVEL['cave_ease'], keep=t['lane'])
-    t['hole'] = underground.holes(t) | q4.cellar_holes(t)                                           # what the tunnel and the crypt cut out of the ground
+    t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = terraces.slide(t, t['terrace_walls'])                         # pulled into them (ground.triangles)
     t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
@@ -156,12 +152,6 @@ def objects(t, blds, sh, art=None):
             church.church_static(m, t, blds)
     else:
         church.church_static(m, t, blds)
-    underground.tunnel(m, t)
-    if 'crypt' in art_replaces('pieces'):
-        with m.collider():
-            underground.crypt(m, t)
-    else:
-        underground.crypt(m, t)
     shed = tagged['shed1']
     if 'loft' in art_replaces('pieces'):
         with m.collider():
@@ -227,7 +217,6 @@ def objects(t, blds, sh, art=None):
     edges.benches(m, t)
     edges.shed_extras(m)
     edges.north_landing(m)
-    edges.caves(m)
     idx = m.floor_index()                                                     # what has been built is what a prop can stand on
     def ground(x, y, zh, below=spec.FIND_REACH, above=spec.FIND_REACH):
         """The floor under a prop: where the table puts it, or the nearest within 1.6 m of it (a prop is moved to a floor, never left in the air), at the height of what holds it

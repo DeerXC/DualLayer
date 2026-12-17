@@ -198,7 +198,7 @@ def island_rock(t, gv, kinds, art):
     plan = np.concatenate([gv[G.drawn_as_rock(kinds, gv) & ~art(gv.mean(axis=1))], faces[~art(faces.mean(axis=1))]])
     if not len(plan):
         return np.zeros((0, 3, 3)), np.zeros((0, 3))
-    ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])          # every way, those underground too: a rock goes deep into the face
+    ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
     off = distance_transform_edt(~(t['lane'] | t['quay'] | t['footprint'] | contains_xy(ways, T.GX, T.GY))) * T.RES
     rk = rocks(plan, t['Hc'], lambda q: at_grid(off, q[:, 0], q[:, 1]))
     tris, of = rock_mesh(rk)

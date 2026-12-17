@@ -619,7 +619,6 @@ The ways are data in `tools/map/island/ways.py`; `python tools/dlmap.py numbers`
 | the south half of the arch lane (`upperarch_s`) | B only | open in all three: the arch lane becomes one way |
 | the stall stair (`stallstair`) | A only | open at noon and in the evening; down in the night until the stair thread is done. B's stair, filled to its vault, is how it lies in the night |
 | the fallen house's slope (`fallenhouse`), the path of the market ruin (`m_ruin`) | B only | removed |
-| the sea caves, the cave stair and the crypt (`caveramp`, `cavestair`, `crypt`), the east shore (`eastshore`) | B only | closed |
 
 With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so the long way round of the night already exists.
 The stone stair hung on the wall of the harbour office is open in all three moments and leads to the radio room upstairs.

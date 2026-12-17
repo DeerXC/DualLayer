@@ -65,7 +65,7 @@ NOTCH = ([(-22, 22), (-21, 15), (-21.5, 9)], 16.0, 13.0)       # the notch at th
 COVES = [
     ([(-52, 40), (-51, 31), (-50, 24)], 14.0, 9.0),              # north: from the north sea up toward the cemetery's north wall, clear of the cellar's mound
     ([(-56, -20), (-52, -11), (-49, -4)], 14.0, 9.0),            # south-west: from the south sea up under the church's west end, west of the spur
-    ([(-58, -3), (-63, -7), (-69, -9)], 14.0, 8.0),              # west: under the cave stair, off the church
+    ([(-58, -3), (-63, -7), (-69, -9)], 14.0, 8.0),              # west: under the cliff stair, off the church
 ]
 GULLIES = [
     ([(-24, -2), (-30, -16), (-36, -26)], 10.8, 7.8),            # between the town and the west headland
@@ -79,6 +79,11 @@ CRAG = dict(centre=(-4.0, 14.0), radius=14.0, lift=18.0, power=0.7)        # the
 # the skeleton and the tiers fade out near a planned way (ways.py): none within `near` m of one, all past `far` m (near, far); a way's own heights follow the ground under its
 # line (carve.profile), so a way stays where the skeleton is faded out; the tiers stand further off (a riser is a wall of earth)
 KEEP_WAYS = dict(skeleton=(2.5, 8.0), tiers=(4.0, 10.0))
+# lines that hold the ground as a planned way does (terrain.way_distance) where no way runs: the church headland and the east cove were shaped with a way along
+# each, and without them a cove cut 12 m into the headland under the church's west end; from the foot of the cliff stair into the headland and up under the
+# church, the end under the church, and the rocks of the east cove from the quay's end to the olive terraces
+HOLDS = [[(-64.0, -9.7), (-64.0, -5.5), (-57.0, -3.0)], [(-57.0, -3.0), (-44.0, -3.0), (-44.0, 6.5)], [(-44.0, 7.0), (-44.0, 9.6)],
+         [(45.0, -26.746), (50, -26.5), (54, -22.0), (55, -17.0), (52.5, -11.5), (52.5, -5.5), (50.5, -0.5), (47, 4.0), (44, 8.5)]]
 # the ways drawn again with the skeleton (DESIGN 7.13): the lanes along its lines of equal height, the stairs down its fall line, so the skeleton
 # is not faded out under them (the tiers still are); on the church headland not the church road (the notch's flank is beside it) nor the bell stair (the cellar's mound)
 WITH_SKELETON = ('northlow', 'northup', 'st_lanes_e', 'st_lanes_w', 'fallenhouse', 'keeperstair', 'cliffpath_n', 'lighthouseroad', 'keeperpath',
@@ -119,16 +124,16 @@ ROCKS = dict(seed=37, per=0.42, least=0.35, sizes=((0.08, 5.0, 8.5), (0.37, 1.6,
              deep=(0.7, 1.0), sunk=0.62, apart=0.36, turn=(8.0, 12.0, 8.0), tones=(0.9, 1.0, 1.08), under=0.72, top=1.12, steps=5)
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
-# to) metres off the ways, the houses, the terraces, the areas of art and the ways underground, over (from, to) metres of height at the shore, and out over
+# to) metres off the ways, the houses, the terraces and the areas of art, over (from, to) metres of height at the shore, and out over
 # (from, to) degrees of the ground's slope
 DETAIL = dict(seed=53, waves=((2.5, 0.15), (5.0, 0.35)), gentle=(20.0, 32.0),
-              way=(0.5, 2.5), house=(1.0, 2.0), terrace=(0.0, 1.0), art=(0.0, 2.0), under=(2.0, 4.0), shore=(0.3, 1.5))
+              way=(0.5, 2.5), house=(1.0, 2.0), terrace=(0.0, 1.0), art=(0.0, 2.0), shore=(0.3, 1.5))
 
 # --- the edges of the paths of the hills (DESIGN 7.13, parts/edges.py path_edges): the earth ways outside the town, `ways`, have no walls but within
 # `shrine` m of a shrine set in one; where the ground falls `fall` m or more within `reach` m of the edge, a kerb of dry stones of radius `kerb`, the next one
 # `gap` m on and by chance `miss` none, `out` m past the edge; elsewhere a loose stone of radius loose[1] by chance loose[0] for each `step` m and side,
 # `off` m (plus its radius) past the edge; a kerb stone lies on the ground, and where that is already `drop` m under the way there is none; each stone `rough`, `flat`, `sink` (as the boulders) in a tone of the rock's colour in `tone`
-PATH_EDGE = dict(ways=('olive', 'fallenhouse', 'eastshore', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath'), fall=1.0, reach=2.0,
+PATH_EDGE = dict(ways=('olive', 'fallenhouse', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath'), fall=1.0, reach=2.0,
                  gap=(0.3, 1.2), miss=0.45, kerb=(0.08, 0.26), out=0.0, step=1.5, loose=(0.5, (0.06, 0.12)), off=(0.25, 0.8), rough=0.25, flat=0.5,
                  sink=0.35, tone=(0.95, 1.15), shrine=2.5, drop=0.2)
 
@@ -190,10 +195,8 @@ SQUARE_EASE = dict(square=1.8, hall=1.6, church=2.5)
 # --- paving in the map of the kinds (ground.py) besides the ways and the quay: the market square as a box (x0, y0, x1, y1), the church square as a circle
 PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
 # --- places made level after the houses (world.build_world), each eased back to the ground over `ease` m: the tower's pad; the court before the upper hall's
-# door (`side` m each side of its stair, to `short` m before the stair's top); the orchard's terraces cut `under` m under their tops; the landing before the cave's
-# mouth (`west`, `south`, `east`, `north` m round the first point of its ramp)
-LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5,
-             cave_west=2.4, cave_south=3.0, cave_east=1.6, cave_north=0.1, cave_ease=0.6)
+# door (`side` m each side of its stair, to `short` m before the stair's top); the orchard's terraces cut `under` m under their tops
+LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5)
 SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
 
 # --- the lots (lots.py; DESIGN 7.1, 7.2): where the houses that the plan does not name stand. Metres.
@@ -211,8 +214,7 @@ LOT = dict(start=2.0, end=6.0, width=(4.4, 7.4), least=3.0, skip=1.0, probe=5.0,
            free_at=(-0.4, 0.0, 0.4), shrink=0.5, least_depth=4.3, miss=1.2, low=1.5, back=9.5, near=14.0, over=2.0, under=0.1, eave=(5.8, 9.6),
            eaves=(5.8, 6.4, 7.0, 9.0), apart=0.35, gap=(2.2, 3.4), close=(0.0, 0.5),
            corridor=0.25,          # what a house may not touch of a way: the way and this much past its edge (lots.build)
-           check=0.2,              # ... and what the check that no house stands on a way counts (lots.on_a_way), a little less
-           tunnel=(1.5, 0.5))      # no house within the first of the tunnel's walls and the second past them (lots.over_a_tunnel)
+           check=0.2)              # ... and what the check that no house stands on a way counts (lots.on_a_way), a little less
 # the roofs of the houses of the lots, drawn from this list: its repeats are the odds (the fill houses draw from it less its first gable)
 LOT_ROOFS = ('gable', 'gable', 'gable', 'flat', 'flat', 'shed', 'hip')
 # zones in which houses fill the gaps between the lanes: (polygon, chance); none on the north face, which is the lanes' gardens
@@ -226,8 +228,10 @@ FILL_ZONES = [([(-34, -12), (-34, 3), (-22, 7.8), (-14, 6), (-8, -1), (-12, -8),
 # later houses keep `apart` m from it
 FILL = dict(cell=1.7, jitter=0.8, street=(4.0, 11.0), width=(4.6, 6.6), depth=(4.6, 6.2), drop=4.5, eaves=(6.0, 6.0, 9.0), apart=0.4)
 # what the lots keep clear (lots.build): the market square (x0, y0, x1, y1); the bell stair's cellar and `bellstair` m round its room (west, south of the stair's foot,
-# east, north); `orchard` m round the orchard's terraces; `named` m round the buildings the plan names
-LOT_KEEP = dict(square=(3.5, -9.0, 26.5, -3.5), bellstair=(1.5, 1.0, 1.5, 1.5), orchard=0.5, named=0.5)
+# east, north); `orchard` m round the orchard's terraces; `named` m round the buildings the plan names; the edges of two coves (x0, y0, x1, y1), the cliff
+# over the head of the south-west cove under the church's west end and the rocks of the east cove under the olive terraces
+LOT_KEEP = dict(square=(3.5, -9.0, 26.5, -3.5), bellstair=(1.5, 1.0, 1.5, 1.5), orchard=0.5, named=0.5,
+                coves=((-54.0, -8.0, -42.0, -2.0), (50.5, -7.5, 56.0, 4.0)))
 
 # --- the kinds of ground (DESIGN 7.13): a map of TEXEL m over BOX, written into the town file and read by the terrain's shader, which draws each kind's colour
 # (palette.GROUND) and cuts the edges between kinds like a brush. The order of KINDS is the number of a kind in the map.
@@ -240,8 +244,8 @@ GROUND = dict(
     sand_under=0.9,        # metres of height: sand and tide rock under it
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
     earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side
-    # the ways outside the town, of earth (the olive path, the shore, the mule and lighthouse roads and the paths to the cliffs); every other way is paved
-    earth=('olive', 'fallenhouse', 'eastshore', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin'),
+    # the ways outside the town, of earth (the olive path, the mule and lighthouse roads and the paths to the cliffs); every other way is paved
+    earth=('olive', 'fallenhouse', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin'),
 )
 # how the shader draws the map (written into the town file with it, src/render/GroundMap.h)
 BRUSH = dict(grass=0.3, rock=0.3, wall=0.1, sand=0.3, earth=0.3, paving=0.12, stair=0.04, quay=0.04)   # metres: how far a little noise moves the edge of a

@@ -15,7 +15,7 @@ from . import terraces
 def clear_of(t, blds):
     """Where nothing grows: the houses, the ways, the squares of the church and the lighthouse, the benches (a prepared shape)."""
     foot = unary_union([b['poly'].buffer(1.2) for b in blds]
-                       + [LineString(w['p']).buffer(w['w'] / 2 + 1.1) for w in t['ways'] if not w.get('underground')]
+                       + [LineString(w['p']).buffer(w['w'] / 2 + 1.1) for w in t['ways']]
                        + [Point(*spec.CHURCH_SQUARE).buffer(8.5), Point(*spec.LIGHTHOUSE).buffer(6.5)]
                        + [Point(*o['xy']).buffer(3.8) for o in t['overlooks'].values()])
     shapely.prepare(foot)
@@ -129,12 +129,10 @@ def habitat(t, slope, ok):
 
 
 def ways_distance(t):
-    """The distance in metres from each cell to the nearest way that is walked (not underground)."""
+    """The distance in metres from each cell to the nearest way."""
     from scipy.ndimage import gaussian_filter, distance_transform_edt
     m = np.zeros(t['Hc'].shape, bool)
     for w in t['ways']:
-        if w.get('underground'):
-            continue
         for q in w['p'][::2]:
             iy, ix = T.cell(q[0], q[1])
             if 0 <= ix < T.NX and 0 <= iy < T.NY:
