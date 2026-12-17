@@ -4,8 +4,11 @@ They build a synthetic pair: a bare texture of skin tones and a white one laid o
 full tights, a knee where they are 0.6 thick, a faint fringe of one pixel at 0.1, nothing outside), each rounded to 8
 bits as a PNG would be. The opacity comes back from the pair; R is full on the leg and the knee, a part on the fringe
 and 0 outside; G is 0 on the even leg and 0.4 on the knee; a pale skin with no room to whiten gives nothing; textures
-of two sizes, or a white texture darker than the bare one, are refused; the file written reads back as the mask.
+of two sizes, or a white texture darker than the bare one, are refused; the file written reads back as the mask; a
+16-bit picture is refused, and the command line refuses a missing file in one line, without writing a mask.
 """
+import contextlib
+import io
 import pathlib
 import sys
 import tempfile
@@ -92,8 +95,25 @@ class Tights(unittest.TestCase):
             Image.fromarray(np.full((4, 4), 30000, np.uint16)).save(deep)  # 16-bit grey: Pillow would clip it
             with self.assertRaises(ValueError):
                 tights.read_rgb(deep)
-            with self.assertRaises(OSError):
-                tights.read_rgb(pathlib.Path(folder) / "missing.png")
+
+    def test_refused_in_a_line(self):
+        # a texture that is not there: main() says so in one line and returns 1, with no traceback and no mask
+        with tempfile.TemporaryDirectory() as folder:
+            missing = str(pathlib.Path(folder) / "missing.png")
+            out = pathlib.Path(folder) / "mask.png"
+            said = io.StringIO()
+            argv = sys.argv
+            sys.argv = ["tights.py", missing, missing, str(out)]
+            try:
+                with contextlib.redirect_stderr(said):
+                    code = tights.main()
+            finally:
+                sys.argv = argv
+            self.assertEqual(code, 1)
+            self.assertEqual(len(said.getvalue().splitlines()), 1)
+            self.assertTrue(said.getvalue().startswith("tights: "))
+            self.assertIn("missing.png", said.getvalue())
+            self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":
