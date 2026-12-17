@@ -88,6 +88,21 @@ inline float Zoom(const Settings& s, float distance, float notches)
     return std::clamp(distance - notches * s.wheelStep, s.nearDistance, s.farDistance);
 }
 
+/// The wheel's notches that move the camera this frame: all of them while it orbits the body with no paper open; none in
+/// first person, flight or noclip (the lens there is fovDeg, not the wheel's) or behind the map or the notebook. WHY
+/// none and not kept: the notches are read every frame and those not taken are dropped; kept, they all landed at once
+/// when the paper closed or the orbit came back, and the camera jumped.
+inline float WheelTaken(float notches, bool orbit, bool paperOpen)
+{
+    return orbit && !paperOpen ? notches : 0.0f;
+}
+
+/// The lens away from the orbit (first person, flight, noclip): fovDeg, whatever the wheel's distance.
+inline float FreeFovDeg(const Settings& s)
+{
+    return s.fovDeg;
+}
+
 /// How far s.distance is from the close view to the far one: 0 at nearDistance, 1 at fullDistance and beyond.
 inline float Reach(const Settings& s)
 {

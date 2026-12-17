@@ -131,7 +131,10 @@ class TownSession
     bool RecoverDevice(bool resetTest);
     void ReloadConfig();
     double NextFrameSeconds();
-    void LookWithMouse();
+    /// The mouse turns the view; `notches` of the wheel (follow::WheelTaken) move the orbit's distance.
+    void LookWithMouse(float notches);
+    /// Walking with collision in third person: the camera orbits the body (Frame::orbit).
+    bool Orbiting() const;
     void ReadKeys(Frame& frame);
     void MapKeys(const Frame& frame);
     void BookKeys(const Frame& frame); ///< J: the notebook opens as a page over the view, the game stands still behind it

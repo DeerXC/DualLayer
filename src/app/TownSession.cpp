@@ -165,9 +165,11 @@ int TownSession::Run()
         }
         frame.dt = static_cast<float>(frame.seconds);
 
+        // the wheel is read every frame, so notches turned behind the paper or away from the orbit are dropped
+        const float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_mapOpen || m_bookOpen);
         if (!m_mapOpen && !m_bookOpen)
         {
-            LookWithMouse();
+            LookWithMouse(notches);
         }
         ReadKeys(frame);
         MapKeys(frame);
@@ -387,7 +389,12 @@ double TownSession::NextFrameSeconds()
     return seconds;
 }
 
-void TownSession::LookWithMouse()
+bool TownSession::Orbiting() const
+{
+    return m_walk && m_collide && m_config.GetBool("player", "third_person", true);
+}
+
+void TownSession::LookWithMouse(float notches)
 {
     const bool framed = m_shot.Active();
     if (framed) // under a framed shot the mouse turns the player's own view, and any turn hands that view back at once
@@ -396,7 +403,6 @@ void TownSession::LookWithMouse()
     }
     // the wheel moves the follow camera nearer or farther (scene/FollowCamera.h Zoom); it is not a turn, so a framed
     // shot keeps going
-    const float notches = m_window.ConsumeWheel();
     if (notches != 0.0f)
     {
         m_viewDistance = follow::Zoom(FollowSettingsFrom(m_config), m_viewDistance, notches);
@@ -458,7 +464,7 @@ void TownSession::ReadKeys(Frame& frame)
     }
     frame.walking = m_walk && m_collide;
     frame.thirdPerson = m_config.GetBool("player", "third_person", true);
-    frame.orbit = frame.walking && frame.thirdPerson;
+    frame.orbit = Orbiting();
 }
 
 void TownSession::UpdateCamera(const Frame& frame)
@@ -675,7 +681,7 @@ void TownSession::PlaceEye(const Frame& frame)
     {
         m_pull = 0.0f;
         m_swing = 0.0f;
-        m_fovDeg = follow::RestFovDeg(s);
+        m_fovDeg = follow::FreeFovDeg(s); // the wheel's lens belongs to the orbit; returning, it is as it was
         m_camera.SetPose(eye, yaw, playerPitch);
     }
     if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
