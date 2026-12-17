@@ -210,15 +210,7 @@ void Sound::Update(float seconds, float fadeSeconds)
     m_fade.Advance(seconds, fadeSeconds);
     for (const std::unique_ptr<Voice>& v : m_voices)
     {
-        const float moment = v->info.anyMoment ? 1.0f : m_fade.Gain(v->info.moment);
-        if (v->info.kind == SoundInfo::Kind::Loop)
-        {
-            v->source->SetVolume(moment);
-        }
-        else if (v->info.kind == SoundInfo::Kind::Point)
-        {
-            v->source->SetVolume(moment * v->distanceGain);
-        }
+        v->source->SetVolume(VoiceGain(v->info, m_fade, v->distanceGain));
     }
 }
 

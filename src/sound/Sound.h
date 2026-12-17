@@ -62,8 +62,8 @@ class Sound
     /// (`outer`), in metres.
     void SetDistance(const std::string& name, float distance, float inner, float outer);
 
-    /// `seconds` of the game: the crossfade moved on (`fadeSeconds` all the way) and the gain of every loop and point
-    /// set.
+    /// `seconds` of the game: the crossfade moved on (`fadeSeconds` all the way) and the gain of every voice set
+    /// (VoiceGain: a loop, a point and a sound played once by their moment, a point also by its distance).
     void Update(float seconds, float fadeSeconds);
 
     /// The samples the voice of `name` has played since it last started (the sound test); 0 when there is no such

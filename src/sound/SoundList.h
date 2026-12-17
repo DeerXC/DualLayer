@@ -168,4 +168,23 @@ class SoundList
     std::vector<SoundInfo> m_sounds;
 };
 
+/// The volume of the voice of `info` now: the gain of its moment in `fade` (1 for a sound of any moment), times
+/// `distanceGain` for a point source. A sound played once follows its moment too, so the thunder of the night fades
+/// out with the night's ambience and is not heard at noon. A step is not played (0).
+inline float VoiceGain(const SoundInfo& info, const Crossfade& fade, float distanceGain)
+{
+    const float moment = info.anyMoment ? 1.0f : fade.Gain(info.moment);
+    switch (info.kind)
+    {
+    case SoundInfo::Kind::Loop:
+    case SoundInfo::Kind::Once:
+        return moment;
+    case SoundInfo::Kind::Point:
+        return moment * distanceGain;
+    case SoundInfo::Kind::Step:
+        break;
+    }
+    return 0.0f;
+}
+
 } // namespace dl::sound
