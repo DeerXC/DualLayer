@@ -11,7 +11,7 @@
 # Steps:  1 build tools   1b the town file (tools/dlmap.py build, only when the map changed)   2 logic tests (tests\run_tests.ps1)   3 full rebuild of Debug and Release, and a check that the exe
 #         is the one just built   4 the game, played hidden: it starts on the pier of the harbour in layer A, walks, jumps, switches walking /
 #         flying, opens the map, is resized, turns collision off and on, makes every GPU object again (F9), closes; its reports of the state and a fresh log are read;
-#         then a short run opens in B with the ripple from A, and --photo-test grades two plain photos, --sound-test plays every sound silently   5 repository safety   6 commit / push (only on request; every git command has a time limit)
+#         then a short run opens in B with the ripple from A, --cloth-check clears a NaN from the cloth on the GPU, and --photo-test grades two plain photos, --sound-test plays every sound silently   5 repository safety   6 commit / push (only on request; every git command has a time limit)
 # Step 4 plays the game hidden (--play, src/app/Script.h): no window comes up and no key is pressed, so the computer can be used meanwhile.
 # WHY a full rebuild by default: an unzipped file can carry an old time stamp; msbuild then keeps the old exe, and the game
 #         run tests the previous version (it happened on 2026-11-21). -Fast skips the rebuild; the time check still runs.
@@ -446,6 +446,38 @@ else
         $reports = if (Test-Path $shotsOut) { @(Select-String -Path $shotsOut -Pattern "^\d+ seen \|").Count } else { 0 }
         $ok = ($written -eq 2) -and ($reports -eq 2) -and ($proc.ExitCode -eq 0)
         Add-Result "shots of a played run" (Verdict $ok) ("{0} of 2 pictures written, {1} of 2 reports, exit code {2}" -f $written, $reports, $proc.ExitCode)
+    }
+
+    # The traveller's cloth on the GPU (--cloth-check, render/ModelsCloth.cpp): solved on the CPU and the GPU and compared,
+    # with a NaN put into the GPU's state every 60 steps, which the shader must clear (the GPU path, the default, has no
+    # other guard). The last cloth line counts the steps given a NaN and those that came out all numbers.
+    $clothScript = Join-Path $playDir "play_cloth.txt"
+    $clothOut = Join-Path $playDir "play_cloth_out.txt"
+    [IO.File]::WriteAllText($clothScript, "300 report cloth`n310 close`n")
+    Remove-Item $logPath, $clothOut -ErrorAction SilentlyContinue # WHY: only what THIS run writes may count
+    $proc = Start-Process -FilePath $exe -ArgumentList "--cloth-check", "--play", "`"$clothScript`"", "`"$clothOut`"" -WorkingDirectory $root -PassThru
+    $null = $proc.Handle
+    if (-not $proc.WaitForExit(60000))
+    {
+        $proc.Kill(); [void]$proc.WaitForExit(5000)
+        Add-Result "cloth on the GPU (--cloth-check)" "FAIL" "the run did not end in 60 s; read logs\dual.log"
+    }
+    else
+    {
+        $clothLine = if (Test-Path $logPath) { @(Select-String -Path $logPath -Pattern "cloth: GPU .* a NaN put into the state") | Select-Object -Last 1 } else { $null }
+        if ($clothLine)
+        {
+            $m = [regex]::Match($clothLine.Line, "from the CPU in a frame: ([0-9.e+-]+) m of a place.*state (\d+) times, cleared (\d+)")
+            $apart = [double]::Parse($m.Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture)
+            $tried = [int]$m.Groups[2].Value; $cleared = [int]$m.Groups[3].Value
+            $ok = $m.Success -and ($tried -gt 0) -and ($cleared -eq $tried) -and ($apart -lt 1.0e-4) -and ($proc.ExitCode -eq 0)
+            Add-Result "cloth on the GPU (--cloth-check)" (Verdict $ok) ("a NaN put in {0} times, cleared {1}; {2:E1} m from the CPU, exit code {3}" -f $tried, $cleared, $apart, $proc.ExitCode)
+        }
+        elseif ((Test-Path $logPath) -and (Select-String -Path $logPath -Pattern "skirt stays on springs" -Quiet))
+        {
+            Add-Result "cloth on the GPU (--cloth-check)" "WARN" "the traveller has no cloth (the log says why): build/skin/player.dls to cook again"
+        }
+        else { Add-Result "cloth on the GPU (--cloth-check)" "FAIL" ("no cloth line in logs\dual.log (exit code {0})" -f $proc.ExitCode) }
     }
 
     # The live photos on a device of their own (--photo-test, render/PhotoTargets.h): two plain pictures graded and read back,

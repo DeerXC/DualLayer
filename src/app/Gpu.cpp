@@ -354,7 +354,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
         }
         playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
         // where the cloth is solved: [cloth] gpu 1 on the GPU, 0 on the CPU, 2 both, the GPU's drawn and compared
-        playerClothGpu = std::clamp(config.GetInt("cloth", "gpu", 1), 0, 2);
+        playerClothGpu = clothCheck ? 2 : std::clamp(config.GetInt("cloth", "gpu", 1), 0, 2);
         if (playerClothGpu != 0 && !playerClothMesh.skinVertex.empty() &&
             !models.SetSkinnedClothMesh(playerSkinIndex, playerClothMesh))
         {
