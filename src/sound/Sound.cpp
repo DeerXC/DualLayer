@@ -226,17 +226,21 @@ void Sound::Play(const std::string& name)
     {
         return;
     }
-    v->source->Stop(0);
-    v->source->FlushSourceBuffers();
-    if (!SubmitAndStart(*v))
-    {
-        DL_LOG_WARN("Sound", "the sound %s could not be played", name.c_str());
-        return;
-    }
     if (v->info.kind == SoundInfo::Kind::Point)
     {
         v->distanceGain = 1.0f;
     }
+    v->source->Stop(0);
+    v->source->FlushSourceBuffers();
+    if (!SubmitAndStart(*v))
+    {
+        // a point plays on for a long while (a song, the radio): it is tried again at each Update; a sound played
+        // once is a moment's, and late it would be heard out of place
+        v->retry = v->info.kind == SoundInfo::Kind::Point;
+        DL_LOG_WARN("Sound", "the sound %s could not be played%s", name.c_str(), v->retry ? "; tried again" : "");
+        return;
+    }
+    v->retry = false;
 }
 
 void Sound::SetDistance(const std::string& name, float distance, float inner, float outer)
@@ -264,6 +268,11 @@ void Sound::Update(float seconds, float fadeSeconds)
     m_fade.Advance(seconds, fadeSeconds);
     for (const std::unique_ptr<Voice>& v : m_voices)
     {
+        if (v->retry)
+        {
+            v->source->FlushSourceBuffers();
+            v->retry = !SubmitAndStart(*v);
+        }
         v->source->SetVolume(VoiceGain(v->info, m_fade, v->distanceGain));
     }
 }
