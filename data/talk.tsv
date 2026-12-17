@@ -7,10 +7,11 @@
 # the secret, the first time Nagi meets someone
 secret.suzu	suzu	*	first		nagi		ソラには内緒にしてて
 secret.suzu					suzu	smile	……わかった、サプライズね
+# a photo that means nothing to her: no failure, no dead end; it stands before
+# the entries that ask for no photo, so a photo shown is answered first
+photo.suzu	suzu	*	photo		suzu	surprise	それが何？
 # in the evening she remembers what was said at noon
 remember.suzu	suzu	evening	talked:noon		suzu	sorrow	昼間の話、ずっと考えてた
-# a photo that means nothing to her: no failure, no dead end
-photo.suzu	suzu	*	photo		suzu	surprise	それが何？
 # word passed on, read from the threads' flags
 word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだって
 word.teru	teru	night	flag:aerial		teru		港が閉まったって

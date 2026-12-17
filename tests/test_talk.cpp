@@ -10,7 +10,8 @@
 //      the entry's columns on a later row, an empty line) refused with its line number, and nothing kept
 //   3. the pick: the first entry whose conditions hold, by moment, first meeting, talks before, the photo shown
 //      (that one before any), flags and facts and their "not"; the effects set on the Day
-//   4. the real files: they load; every flag a talk waits on is set by a talk or a thread; every character of the
+//   4. the real files: they load; every flag a talk waits on is set by a talk or a thread; in the evening after a
+//      talk at noon a photo shown is answered before the remembered words; every character of the
 //      lines and the names shown has a glyph of the 12-dot face (render/Glyphs12.h: python tools/font/bake.py)
 // Returns 1 when a check fails.
 
@@ -159,6 +160,13 @@ void TestData()
         std::printf("  a talk waits on the flag %s, which nothing sets\n", flag.c_str());
         CHECK(false);
     }
+    // in the evening after a talk at noon, a photo shown is answered before the remembered words are said
+    Day day;
+    day.Talk("suzu", Moment::Noon);
+    const dl::talk::Entry* shown = t.Pick("suzu", day, Moment::Evening, "N1");
+    CHECK(shown != nullptr && shown->id == "photo.suzu");
+    const dl::talk::Entry* remembered = t.Pick("suzu", day, Moment::Evening, "");
+    CHECK(remembered != nullptr && remembered->id == "remember.suzu");
     int boxes = 0;
     const auto glyphs = [&boxes](const std::string& text)
     {
