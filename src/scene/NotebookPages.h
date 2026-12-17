@@ -263,8 +263,9 @@ class Pages
         return out;
     }
 
-    /// Opens `page` at `sheet` (below 0 counts as 0) as `day` stands: keeps what it shows (Current) and then notes the
-    /// list as seen (the facts: Seen).
+    /// Opens `page` at `sheet` (below 0 counts as 0; past the page's last, render/NotebookPage.h Arrange places the
+    /// last, as only the layout knows how many there are) as `day` stands: keeps what it shows (Current) and then
+    /// notes the list as seen (the facts: Seen).
     void Show(Page page, const day::Day& day, int sheet = 0)
     {
         m_last = page;
