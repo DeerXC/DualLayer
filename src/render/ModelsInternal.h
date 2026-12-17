@@ -152,7 +152,8 @@ struct Models::Picture
     DirectX::XMMATRIX projection;
     DirectX::XMFLOAT3 eye{};     // UNITS: metres, world space
     int layer = 0;               // the moment drawn: 0 A, 1 B
-    unsigned layerBit = 1;       // its bit in SceneObject::layerMask
+    int state = 0;               // its prop state (scene::StateOfLayer): the batch of props drawn with the base
+    unsigned stateBit = 1;       // its bit in SceneObject::states
     DirectX::XMFLOAT3 right{};   // camera right / projection x scale (the rays of the sky)
     DirectX::XMFLOAT3 up{};      // camera up / projection y scale
     DirectX::XMFLOAT3 forward{}; // camera forward

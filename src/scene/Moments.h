@@ -1,8 +1,9 @@
-// Moments.h - the solid of the town in both moments: one mesh of the island that both share, and the extra solids of
-//            each moment.
+// Moments.h - the solid of the town in both moments: one mesh of the island that both share (the base of the prop
+//            states, docs/DESIGN.md 12.1), and the extra solids of each moment.
 // PushOut:   a ball is pushed out of the island and the extra solids of its moment.
-// Extra:     the things that change (scene/Things.h) add small solids to a moment (SetExtra): the boxes of their state
-//            now. They are solid as the town's own triangles are.
+// Extra:     the solid props of the moment's prop state (scene/TownBake.h BuildMesh), and the things that change
+//            (scene/Things.h), which add small solids to a moment (SetExtra): the boxes of their state now. They are
+//            solid as the town's own triangles are.
 // Grips:     the marked ledges of the town (version 14, docs/DESIGN.md 3.7): a line along the top of a ledge, in one
 //            moment or both. GripAt says whether a point lies on one.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_player.cpp).
@@ -10,6 +11,7 @@
 #pragma once
 
 #include "scene/Camera.h"  // Vec3
+#include "scene/SceneData.h"
 #include "scene/TriMath.h" // ClosestOnTriangle
 #include "scene/TriMesh.h"
 
@@ -25,26 +27,36 @@ struct Grip
 {
     Vec3 a{};
     Vec3 b{};
-    std::uint8_t worlds = 0; ///< bit 0: in A, bit 1: in B
+    std::uint8_t states = 0; ///< the prop states it is in (scene/SceneData.h)
 };
 
 class Moments
 {
   public:
     Moments() = default;
-    /// `island`: the solid of the town, the same in both moments (null: none).
-    explicit Moments(const TriMesh* island) : m_island(island)
+    /// `island`: the solid of the town, the same in both moments (null: none); `props`: the solid props of the prop
+    /// state of each layer (null: none). They must outlive this.
+    explicit Moments(const TriMesh* island, std::array<const TriMesh*, 2> props = {}) : m_island(island), m_props(props)
     {
+        SetExtra(0, {});
+        SetExtra(1, {});
     }
 
-    /// The solids of the things in `layer` as they are now (scene/Things.h ApplyTo). They must outlive this.
+    /// The solids of the things in `layer` as they are now (scene/Things.h ApplyTo), beside the props of its state.
+    /// They must outlive this.
     void SetExtra(int layer, const std::vector<const TriMesh*>& meshes)
     {
         if (layer != 0 && layer != 1)
         {
             return;
         }
-        m_extra[static_cast<std::size_t>(layer)] = meshes;
+        std::vector<const TriMesh*>& extra = m_extra[static_cast<std::size_t>(layer)];
+        extra = meshes;
+        const TriMesh* props = m_props[static_cast<std::size_t>(layer)];
+        if (props != nullptr && props->TriangleCount() > 0)
+        {
+            extra.push_back(props); // WHY only when it has any: no extra keeps PushOut on its one-mesh path
+        }
     }
     /// The grips of the town (TownData::grips). They must outlive this.
     void SetGrips(const std::vector<Grip>* grips)
@@ -76,7 +88,7 @@ class Moments
             {
                 continue;
             }
-            if ((g.worlds & (1u << layer)) != 0u)
+            if ((g.states & scene::LayerBit(layer)) != 0u)
             {
                 if (nearest != nullptr)
                 {
@@ -208,7 +220,8 @@ class Moments
 
   private:
     const TriMesh* m_island = nullptr;
-    std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: the solids of the things
+    std::array<const TriMesh*, 2> m_props{};            ///< [layer]: the solid props of its prop state
+    std::array<std::vector<const TriMesh*>, 2> m_extra; ///< [layer]: the solids of the things, and the props
     const std::vector<Grip>* m_grips = nullptr;
 };
 } // namespace dl::town

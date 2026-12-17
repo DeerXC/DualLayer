@@ -110,7 +110,7 @@ inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, fl
         const std::uint8_t state = s.thingOpen[i] ? 1 : 0;
         for (const town::ThingBox& box : thing.boxes)
         {
-            if (box.state != state || (box.worlds & 1u) == 0u)
+            if (box.state != state || (box.states & scene::kEvening) == 0u)
             {
                 continue;
             }

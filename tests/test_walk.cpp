@@ -35,7 +35,7 @@ struct World
     town::TriMesh island;
     town::Moments moments;
     town::Things things;
-    explicit World(const town::TownData& t) : island(t.BuildMesh()), moments(&island)
+    explicit World(const town::TownData& t) : island(t.BuildMesh(town::TownData::kBase)), moments(&island)
     {
         things.Init(t);
         things.ApplyTo(moments);
@@ -101,8 +101,8 @@ void TestStairs(const World& w, const town::TownData& t)
     int walked = 0;
     for (const town::Street& s : t.streets)
     {
-        // the shape bits: 1 a stair; bit 2: open in A
-        if ((s.kind & 3u) != 1u || (s.kind & 4u) == 0u || s.line.size() < 2)
+        // the shape bits: 1 a stair; bits 2-5 its prop states: open in the evening (A)
+        if ((s.kind & 3u) != 1u || ((s.kind >> 2) & dl::scene::kEvening) == 0u || s.line.size() < 2)
         {
             continue;
         }
@@ -128,7 +128,7 @@ void TestEdges(const World& w, const town::TownData& t)
     {
         for (const town::Street& s : t.streets)
         {
-            if ((s.kind & 4u) == 0u) // bit 2: open in A
+            if (((s.kind >> 2) & dl::scene::kEvening) == 0u) // open in the evening (A)
             {
                 continue;
             }

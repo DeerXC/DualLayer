@@ -1,5 +1,5 @@
-// SceneData.h - what the renderer draws one by one: a shape, where it stands, how it looks and in which moment it
-// exists. Why here: the objects of the town loop (the things that change, the sea, the halos) are made
+// SceneData.h - what the renderer draws one by one: a shape, where it stands, how it looks and in which prop states
+// it exists. Why here: the objects of the town loop (the things that change, the sea, the halos) are made
 // by the scene code and drawn by render/Models.cpp; both only need this record. Plain data: no Windows, no Direct3D.
 // Space:     left-handed, +Y up (docs/CONVENTIONS.md).
 // UNITS: metres, radians.
@@ -19,10 +19,39 @@ enum class ShapeKind
     Count
 };
 
-// ---- the moments. A moment is a LABEL on an object, a bit of a mask: A = bit 0, B = bit 1, both = 3.
-inline constexpr unsigned kLayerA = 1u << 0;
-inline constexpr unsigned kLayerB = 1u << 1;
-inline constexpr unsigned kLayerBoth = kLayerA | kLayerB;
+// ---- the prop states (docs/DESIGN.md 12.1): one world in four states, each with its own props. A state is a bit of a
+// mask on every object and in the town file (tools/map/dlt.py). Evening and the storm night hold bits 0 and 1, the bits
+// of the game's layers 0 and 1 (StateOfLayer), so a mask written for those two layers keeps its meaning.
+inline constexpr int kStateEvening = 0;  ///< the evening moment (today's layer 0, A)
+inline constexpr int kStateStorm = 1;    ///< the night after the storm: the night explored, the opening's storm, the ending
+inline constexpr int kStateNoon = 2;     ///< the noon moment
+inline constexpr int kStateFestival = 3; ///< the festival night: only the opening's 19:30 to 20:30
+inline constexpr int kStateCount = 4;
+
+constexpr unsigned StateBit(int state)
+{
+    return 1u << state;
+}
+
+inline constexpr unsigned kEvening = StateBit(kStateEvening);
+inline constexpr unsigned kStorm = StateBit(kStateStorm);
+inline constexpr unsigned kNoon = StateBit(kStateNoon);
+inline constexpr unsigned kFestival = StateBit(kStateFestival);
+inline constexpr unsigned kAllStates = kEvening | kStorm | kNoon | kFestival;
+inline constexpr unsigned kIntact = kNoon | kEvening | kFestival; ///< the town before the storm (what stands in A)
+
+/// The prop state the game's layer `layer` draws: 0 the evening, 1 the storm night. The one place of that map, as
+/// render/LightingSet.h LightingOfLayer is of its light.
+constexpr int StateOfLayer(int layer)
+{
+    return layer == 0 ? kStateEvening : kStateStorm;
+}
+
+/// The bit of the prop state of layer `layer`, the test of a mask: (mask & LayerBit(layer)) != 0.
+constexpr unsigned LayerBit(int layer)
+{
+    return StateBit(StateOfLayer(layer));
+}
 
 // The torus lies flat in the XZ plane round the Y axis (render/MeshData.h). At scale 1:
 inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of the ring to the middle of the tube
@@ -62,7 +91,7 @@ struct SceneObject
     float checker; // the material code: -1 the ground, 0 plain, 2 .. 6 water (kMatWater ..), 7 a halo
     float shineStrength;
     float shininess;
-    unsigned layerMask = kLayerBoth; // which moments have this object (not written = both)
+    unsigned states = kAllStates; // the prop states that have this object (not written = all four)
     float glow = 0.0f; // light of its own: 0 = none, 1 = its colour at full strength (a lamp, a hint, an orb)
     float yaw = 0.0f;  // radians, a fixed turn round Y after the tilt (a house turned to its street); 0 = axis-aligned
 };

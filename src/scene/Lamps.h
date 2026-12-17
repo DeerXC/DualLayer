@@ -68,7 +68,7 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
         {
             l.color[i] = lamps_detail::Linear(lamp.color[i]) * lamp.intensity;
         }
-        l.layers = lamp.worlds;
+        l.states = lamp.states;
         l.flicker = lamp.flicker;
         l.phase = 6.2831853f * std::fmod(std::fabs(lamp.at.x * 12.9898f + lamp.at.z * 78.233f), 1.0f);
         l.halo = kLampHalo;
@@ -91,7 +91,7 @@ inline void TorchLamp(const Vec3& hand, std::vector<PointLight>& out)
     {
         l.color[i] = lamps_detail::Linear(kTorchSrgb[i]) * kTorchStrength;
     }
-    l.layers = scene::kLayerB;
+    l.states = scene::kStorm;
     l.halo = 0.0f;
     out.push_back(l);
 }
@@ -134,7 +134,7 @@ inline int AddHalos(const std::vector<PointLight>& lamps, const float eye[3], fl
         for (int layer = 0; layer < 2; ++layer)
         {
             const float strength = layer == 0 ? strengthA : strengthB;
-            if ((l.layers & (1u << layer)) == 0u || !(strength > 0.0f) || count >= capacity)
+            if ((l.states & scene::LayerBit(layer)) == 0u || !(strength > 0.0f) || count >= capacity)
             {
                 continue;
             }
@@ -151,7 +151,7 @@ inline int AddHalos(const std::vector<PointLight>& lamps, const float eye[3], fl
             o.checker = scene::kMatHalo;
             o.glow = strength * LampFlicker(l.flicker, l.phase, seconds);
             o.shineStrength = core;
-            o.layerMask = layer == 0 ? scene::kLayerA : scene::kLayerB;
+            o.states = scene::LayerBit(layer);
             out[count++] = o;
         }
     }

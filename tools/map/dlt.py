@@ -1,11 +1,13 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 22): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 23): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
-(the magic and the version, the counts under their limits, a polygon of 3 to 255 vertices on a material that exists, the moments 1 to 3, the plan as large as its size says, no byte
+(the magic and the version, the counts under their limits, a polygon of 3 to 255 vertices on a material that exists, a mask of prop states 1 to 15, the plan as large as its size says, no byte
 after the end), and `tests/test_town.cpp` reads the real file the same way.
 
-The town holds one island: the map tool writes 3 (both) in the moments of every polygon, street, lamp, art mesh and grip; a box of a thing keeps its own.
+The town holds one island in four prop states (docs/DESIGN.md 12.1): a mask of four bits, EVENING 1, STORM 2, NOON 4, FESTIVAL 8 (src/scene/SceneData.h). The map
+tool writes ALL_STATES in every polygon, street, lamp, art mesh and grip; a box of a thing keeps its own, a box of A in INTACT (noon, evening, festival), of B in
+STORM.
 
 Little-endian, every number a float32 unless said otherwise:
 
@@ -13,20 +15,20 @@ Little-endian, every number a float32 unless said otherwise:
     sea level, spawn x, y, z, yaw, pitch; the moment of the start (u8: 0 A, 1 B)
     materials (u32): name (u8 length, bytes), colour in A (3), in B (3), shines in A (u8), in B (u8)
     places (u32): name, x, y, z
-    streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-3 the moments the way is open in, 1 A, 2 B, 3 both), width, point count (u16), the points (x, y, z)
-    polygons (u32): moment (u8: 1 A, 2 B, 3 both), kind (u8: 0 solid, 1 terrain, 2 overlay, 3 water, 4 collider: solid, never drawn), material (u16), vertex count (u8), the vertices
+    streets (u32): name, kind (u8: bits 0-1 the shape, 0 street, 1 stair, 2 lane; bits 2-5 the prop states the way is open in), width, point count (u16), the points (x, y, z)
+    polygons (u32): prop states (u8), kind (u8: 0 solid, 1 terrain, 2 overlay, 3 water, 4 collider: solid, never drawn), material (u16), vertex count (u8), the vertices
     things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing), text (name), label (name: what the
         prompt calls it), handle (3), box count (u16), the boxes: state (u8),
-        moment (u8), material (u16), centre (3), half size (3), yaw, part count (u8, at most 32), the parts of its look (none: the box itself is drawn): shape (u8: 0 cube,
+        prop states (u8), material (u16), centre (3), half size (3), yaw, part count (u8, at most 32), the parts of its look (none: the box itself is drawn): shape (u8: 0 cube,
         1 sphere, 2 cylinder), the place in the frame of the box (3: along its x, up, along its z), size (3), yaw, tilt, colour sRGB (3), glow
-    lamps (u32): x, y, z, range, colour (3), intensity, flicker, moment (u8)
+    lamps (u32): x, y, z, range, colour (3), intensity, flicker, prop states (u8)
     plan (version 19: one sheet): cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes, row by row from z0 up, each row from x0 east
-    art meshes (u32, version 13: the hand-made town, docs/ARCHITECTURE.md, Hand-made art): moment (u8: 1 A, 2 B, 3 both), flags (u8: bit 0 drawn from both sides, a sheet; bit 1 it takes the
+    art meshes (u32, version 13: the hand-made town, docs/ARCHITECTURE.md, Hand-made art): prop states (u8), flags (u8: bit 0 drawn from both sides, a sheet; bit 1 it takes the
         occlusion map), material (u16),
         vertex count (u32), the vertices: position (3), unit normal (3), the place in the occlusion map (2: u, v in 0..1, v down); index count (u32, a multiple of 3), the
         indices (u32, each under the vertex count), each triangle clockwise seen from the side its normals face (the game's front). The occlusion map is
         data/town_ao.png beside the file (ART_MAP), there when an art mesh takes it
-    grips (u32, version 14: the marked ledges that a jump catches, docs/DESIGN.md 3.7): a x, y (the top), z, b x, z, moment (u8: 1 A, 2 B, 3 both); at least
+    grips (u32, version 14: the marked ledges that a jump catches, docs/DESIGN.md 3.7): a x, y (the top), z, b x, z, prop states (u8); at least
         0.2 m long
     shots (u32, version 17: the framed shots, docs/DESIGN.md 3.7, scene/FramedShot.h): name, the eye (3), the point it looks at (3), at least 1 m apart
     ground (version 18: the map of the kinds of ground, docs/DESIGN.md 7.13, src/render/GroundMap.h): texel, x0, z0 (float32), nx, nz (u16), kind count (u8: GROUND_KINDS, or 0
@@ -43,10 +45,12 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 22
+VERSION = 23
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
-A, B, BOTH = 1, 2, 3
+EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
+INTACT = NOON | EVENING | FESTIVAL               # the town before the storm: what stands in A
+ALL_STATES = NOON | EVENING | FESTIVAL | STORM
 VERBS = ("open", "push", "take", "give", "read")
 MAX_GRIPS, MAX_SHOTS = 256, 64
 GROUND_KINDS, MAX_GROUND = 8, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side
@@ -78,15 +82,15 @@ class TownFile:
         self.index = {}
         self.places = []             # (name, x, y, z)
         self.streets = []            # (name, kind, width, points (n, 3))
-        self.heads = []              # arrays (m, 3) of (moment, kind, material): one row for each triangle of a group
+        self.heads = []              # arrays (m, 3) of (states, kind, material): one row for each triangle of a group
         self.tris = []               # arrays (m, 3, 3)
-        self.things = []             # (name, verb, handle, [(state, moment, material, centre, half, yaw, parts)], item, after, text, label): parts the look of the box
+        self.things = []             # (name, verb, handle, [(state, states, material, centre, half, yaw, parts)], item, after, text, label): parts the look of the box
         #                              [(shape, place, size, yaw, tilt, colour, glow)], in the game's axes and the frame of the box ([] for the box itself); item is what a take gives and a give needs (the page of a read),
         #                              after the name of the thing that has to be open before this one is there ("" for none), text the line shown (a give has two, `given|refused`)
-        self.lamps = []              # (x, y, z, range, colour, intensity, flicker, moment)
+        self.lamps = []              # (x, y, z, range, colour, intensity, flicker, states)
         self.plan = None             # (cell, x0, z0, nx, nz, sheet)
-        self.art = []                # (moment, flags, material, positions (n, 3), normals (n, 3), uvs (n, 2), indices (m, 3)), in the game's axes
-        self.grips = []              # ((ax, top, az), (bx, bz), moment): the marked ledges
+        self.art = []                # (states, flags, material, positions (n, 3), normals (n, 3), uvs (n, 2), indices (m, 3)), in the game's axes
+        self.grips = []              # ((ax, top, az), (bx, bz), states): the marked ledges
         self.shots = []              # (name, eye (3), at (3)): the framed shots, in the game's axes
         self.ground = None           # (texel, x0, z0, colours A (GROUND_KINDS + 2, 3), colours B, slow (6), texels (nz, nx, 2) uint8: kind, brush): the map of the
         #                              kinds of ground; the two colours after the kinds are the grass high and the scrub, `slow` the six numbers after them (see above)
@@ -101,10 +105,10 @@ class TownFile:
         self.materials.append((name, tuple(float(c) for c in a), tuple(float(c) for c in b), bool(shines_a), bool(shines_b)))
         return self.index[name]
 
-    def add_triangles(self, tris, moments, kinds, materials):
-        """Triangles of the town: `tris` (m, 3, 3), and for each its moment (1, 2 or 3), kind (0 to 4) and material index, as arrays of m."""
+    def add_triangles(self, tris, states, kinds, materials):
+        """Triangles of the town: `tris` (m, 3, 3), and for each its prop states (a mask, 1 to 15), kind (0 to 4) and material index, as arrays of m."""
         tris = np.asarray(tris, np.float32).reshape(-1, 3, 3)
-        head = np.stack([np.asarray(moments, np.uint8), np.asarray(kinds, np.uint8), np.asarray(materials, np.uint16)], axis=1) if len(tris) else np.zeros((0, 3), np.uint16)
+        head = np.stack([np.asarray(states, np.uint8), np.asarray(kinds, np.uint8), np.asarray(materials, np.uint16)], axis=1) if len(tris) else np.zeros((0, 3), np.uint16)
         self.tris.append(tris)
         self.heads.append(head)
 
@@ -137,25 +141,25 @@ class TownFile:
         out += struct.pack("<I", len(self.things))
         for name, verb, handle, boxes, item, after, text, label in self.things:
             out += _name(name) + struct.pack("<B", VERBS.index(verb)) + _name(item) + _name(after) + _name(text) + _name(label) + struct.pack("<3fH", *handle, len(boxes))
-            for state, moment, material, centre, half, yaw, parts in boxes:
-                out += struct.pack("<BBH7fB", state, moment, material, *centre, *half, yaw, len(parts))
+            for state, states, material, centre, half, yaw, parts in boxes:
+                out += struct.pack("<BBH7fB", state, states, material, *centre, *half, yaw, len(parts))
                 for shape, place, size, pyaw, tilt, colour, glow in parts:
                     out += struct.pack("<B12f", shape, *place, *size, pyaw, tilt, *colour, glow)
         out += struct.pack("<I", len(self.lamps))
-        for x, y, z, rng, col, inten, flick, moment in self.lamps:
-            out += struct.pack("<8f", x, y, z, rng, *col, inten) + struct.pack("<fB", flick, moment)
+        for x, y, z, rng, col, inten, flick, states in self.lamps:
+            out += struct.pack("<8f", x, y, z, rng, *col, inten) + struct.pack("<fB", flick, states)
         if self.plan is None:
             raise DltError("the town has no plan (the game reads one)")
         cell, x0, z0, nx, nz, sheet = self.plan
         out += struct.pack("<3fHH", cell, x0, z0, nx, nz) + np.asarray(sheet, np.uint8).tobytes()
         out += struct.pack("<I", len(self.art))
-        for moment, flags, material, pos, nrm, uv, idx in self.art:
+        for states, flags, material, pos, nrm, uv, idx in self.art:
             vert = np.concatenate([np.asarray(pos, "<f4"), np.asarray(nrm, "<f4"), np.asarray(uv, "<f4")], axis=1)
             idx = np.asarray(idx, "<u4").reshape(-1)
-            out += struct.pack("<BBHI", moment, flags, material, len(vert)) + vert.tobytes() + struct.pack("<I", len(idx)) + idx.tobytes()
+            out += struct.pack("<BBHI", states, flags, material, len(vert)) + vert.tobytes() + struct.pack("<I", len(idx)) + idx.tobytes()
         out += struct.pack("<I", len(self.grips))
-        for (ax, top, az), (bx, bz), moment in self.grips:
-            out += struct.pack("<5fB", ax, top, az, bx, bz, moment)
+        for (ax, top, az), (bx, bz), states in self.grips:
+            out += struct.pack("<5fB", ax, top, az, bx, bz, states)
         out += struct.pack("<I", len(self.shots))
         for name, eye, at in self.shots:
             out += _name(name) + struct.pack("<6f", *eye, *at)
@@ -209,8 +213,8 @@ class _Reader:
 
 def read(path_or_bytes, geometry=False):
     """Reads a file the way `TownData::Parse` does and returns a summary dict (counts, the arrays of the polygons); raises DltError for everything that the game refuses.
-    `geometry`: keep what is drawn and stood on as well, in the game's axes (tools/map/sense.py): `soup` (moment, kind, material, vertices (n, 3)) of each polygon,
-    `art_meshes` (moment, material, positions (n, 3), indices (m, 3)), `lamp_list` (x, y, z, range, moment) and `box_list` (moment, centre, half size, yaw) of the
+    `geometry`: keep what is drawn and stood on as well, in the game's axes (tools/map/sense.py): `soup` (states, kind, material, vertices (n, 3)) of each polygon,
+    `art_meshes` (states, material, positions (n, 3), indices (m, 3)), `lamp_list` (x, y, z, range, states) and `box_list` (states, centre, half size, yaw) of the
     boxes of the things."""
     data = path_or_bytes if isinstance(path_or_bytes, (bytes, bytearray)) else open(path_or_bytes, "rb").read()
     r = _Reader(data)
@@ -249,18 +253,18 @@ def read(path_or_bytes, geometry=False):
     if n >= MAX_POLYGONS:
         raise DltError("%d polygons" % n)
     kinds = np.zeros(5, np.int64)
-    moments = np.zeros(4, np.int64)
+    masks = np.zeros(ALL_STATES + 1, np.int64)
     tri_only = True
     soup, art_meshes, lamp_list, box_list = [], [], [], []
     for _ in range(n):
         m, k, mat, c = r.unpack("<BBHB")
-        if k > COLLIDER or not 1 <= m <= 3 or c < 3 or mat >= len(materials):
-            raise DltError("a polygon that the game refuses (moment %d, kind %d, material %d, %d vertices)" % (m, k, mat, c))
+        if k > COLLIDER or not 1 <= m <= ALL_STATES or c < 3 or mat >= len(materials):
+            raise DltError("a polygon that the game refuses (states %d, kind %d, material %d, %d vertices)" % (m, k, mat, c))
         verts = np.frombuffer(bytes(r.take(12 * c)), "<f4")
         if not np.isfinite(verts).all():
             raise DltError("a polygon with a vertex that is not a number")
         kinds[k] += 1
-        moments[m] += 1
+        masks[m] += 1
         if geometry:
             soup.append((m, k, mat, verts.reshape(-1, 3)))
         tri_only = tri_only and c == 3
@@ -279,10 +283,10 @@ def read(path_or_bytes, geometry=False):
             raise DltError("thing %s: a take or a give with no item" % name)
         afters.append((name, after))
         for _ in range(boxes):
-            state, moment, mat, cx, cy, cz, hx2, hy2, hz2, yaw2, n_parts = r.unpack("<BBH7fB")
-            if state > 1 or not 1 <= moment <= 3 or mat >= len(materials) or hx2 <= 0 or hy2 <= 0 or hz2 <= 0 or n_parts > MAX_PARTS:
+            state, states, mat, cx, cy, cz, hx2, hy2, hz2, yaw2, n_parts = r.unpack("<BBH7fB")
+            if state > 1 or not 1 <= states <= ALL_STATES or mat >= len(materials) or hx2 <= 0 or hy2 <= 0 or hz2 <= 0 or n_parts > MAX_PARTS:
                 raise DltError("thing %s: a box that the game refuses" % name)
-            box_list.append((moment, (cx, cy, cz), (hx2, hy2, hz2), yaw2))
+            box_list.append((states, (cx, cy, cz), (hx2, hy2, hz2), yaw2))
             for _ in range(n_parts):
                 shape, *rest = r.unpack("<B12f")
                 if shape > 2 or min(rest[3:6]) <= 0 or not all(math.isfinite(v) for v in rest):
@@ -293,10 +297,10 @@ def read(path_or_bytes, geometry=False):
         raise DltError("%d lamps" % n)
     for _ in range(n):
         x, y, z, rng, cr, cg, cb, inten = r.unpack("<8f")
-        flick, moment = r.unpack("<fB")
-        if rng <= 0 or inten < 0 or not 1 <= moment <= 3 or not all(math.isfinite(v) for v in (x, y, z)):
+        flick, states = r.unpack("<fB")
+        if rng <= 0 or inten < 0 or not 1 <= states <= ALL_STATES or not all(math.isfinite(v) for v in (x, y, z)):
             raise DltError("a lamp that the game refuses")
-        lamp_list.append((x, y, z, rng, moment))
+        lamp_list.append((x, y, z, rng, states))
     cell, x0, z0, nx, nz = r.unpack("<3fHH")
     if not (cell > 0 and 0 < nx <= MAX_PLAN and 0 < nz <= MAX_PLAN):
         raise DltError("a plan of %d x %d cells of %g m" % (nx, nz, cell))
@@ -311,9 +315,9 @@ def read(path_or_bytes, geometry=False):
         raise DltError("%d art meshes" % n_art)
     art_triangles = 0
     for _ in range(n_art):
-        moment, flags, mat, nv = r.unpack("<BBHI")
-        if not 1 <= moment <= 3 or flags & ~(ART_BOTH | ART_MAPPED) or mat >= len(materials) or not 3 <= nv <= MAX_ART_VERTICES:
-            raise DltError("an art mesh that the game refuses (moment %d, flags %d, material %d, %d vertices)" % (moment, flags, mat, nv))
+        states, flags, mat, nv = r.unpack("<BBHI")
+        if not 1 <= states <= ALL_STATES or flags & ~(ART_BOTH | ART_MAPPED) or mat >= len(materials) or not 3 <= nv <= MAX_ART_VERTICES:
+            raise DltError("an art mesh that the game refuses (states %d, flags %d, material %d, %d vertices)" % (states, flags, mat, nv))
         vert = np.frombuffer(bytes(r.take(32 * nv)), "<f4").reshape(nv, 8)
         ni = r.unpack("<I")[0]
         if ni == 0 or ni % 3 or ni > 3 * MAX_ART_VERTICES:
@@ -325,14 +329,14 @@ def read(path_or_bytes, geometry=False):
             raise DltError("an art mesh with a place outside its occlusion map")
         art_triangles += ni // 3
         if geometry:
-            art_meshes.append((moment, mat, vert[:, :3], idx.reshape(-1, 3)))
+            art_meshes.append((states, mat, vert[:, :3], idx.reshape(-1, 3)))
     n_grips = r.unpack("<I")[0]
     if n_grips >= MAX_GRIPS:
         raise DltError("%d grips" % n_grips)
     for _ in range(n_grips):
-        ax, top, az, bx, bz, moment = r.unpack("<5fB")
-        if not 1 <= moment <= 3 or not all(math.isfinite(v) for v in (ax, top, az, bx, bz)) or (bx - ax) ** 2 + (bz - az) ** 2 < 0.04:
-            raise DltError("a grip that the game refuses (moment %d, from (%g, %g) to (%g, %g))" % (moment, ax, az, bx, bz))
+        ax, top, az, bx, bz, states = r.unpack("<5fB")
+        if not 1 <= states <= ALL_STATES or not all(math.isfinite(v) for v in (ax, top, az, bx, bz)) or (bx - ax) ** 2 + (bz - az) ** 2 < 0.04:
+            raise DltError("a grip that the game refuses (states %d, from (%g, %g) to (%g, %g))" % (states, ax, az, bx, bz))
     n_shots = r.unpack("<I")[0]
     if n_shots >= MAX_SHOTS:
         raise DltError("%d shots" % n_shots)
@@ -360,7 +364,7 @@ def read(path_or_bytes, geometry=False):
             raise DltError("a kind of ground that is not one")
     if r.left():
         raise DltError("the town file has bytes after its end")
-    out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), moments=moments[1:].tolist(), triangles_only=tri_only,
+    out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
                things=things, lamps=n, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground, bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)

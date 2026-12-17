@@ -170,7 +170,7 @@ void TestDrawn()
 {
     const town::TownData& t = Town();
     {
-        const dl::BatchMesh drawn = t.Bake();
+        const dl::BatchMesh drawn = t.Bake(town::TownData::kBase);
         const dl::BatchMesh water = t.BakeWater();
         std::printf("  drawn: %zu triangles, %zu vertices; water %zu triangles\n", drawn.indices.size() / 3,
                     drawn.vertices.size(), water.indices.size() / 3);
@@ -253,7 +253,7 @@ struct Walker
     int layer = 0;
     int hops = 0; ///< how many times the walker had to hop (a facet of the ground that is too steep to walk: KI-30)
 
-    explicit Walker(const town::TownData& t) : island(t.BuildMesh()), moments(&island)
+    explicit Walker(const town::TownData& t) : island(t.BuildMesh(town::TownData::kBase)), moments(&island)
     {
         things.Init(t);
         things.ApplyTo(moments);
@@ -406,7 +406,7 @@ void TestStreets()
             }
             ok = ok && w.WalkTo(s.line.back().x, s.line.back().z) && Near(w.body.Feet().y, s.line.back().y, 0.8f);
             walked += ok ? 1 : 0;
-            const bool open = ((s.kind >> 2) & 1) != 0;
+            const bool open = ((s.kind >> 2) & dl::scene::kEvening) != 0; // open in the evening (A)
             if (ok != open)
             {
                 char where[200];
@@ -598,7 +598,7 @@ void TestStepUp()
 void TestSmoothGround()
 {
     const town::TownData& t = Town();
-    const dl::BatchMesh mesh = t.Bake();
+    const dl::BatchMesh mesh = t.Bake(town::TownData::kBase);
     CHECK(!mesh.vertices.empty());
     // vertices of the ground by place (a millimetre): the normals that were given there
     std::unordered_map<long long, std::vector<Vec3>> at;
@@ -669,10 +669,19 @@ void TestCollider()
     p.count = 4;
     t.polygons.push_back(p);
     float y = -1.0f;
-    CHECK(t.BuildMesh().HighestBelow(0.0f, 0.0f, 1.0f, -1.0f, y) && Near(y, 0.0f, 1e-5f));
-    CHECK(t.Bake().objects == 0 && t.Bake().indices.empty());
+    CHECK(t.BuildMesh(town::TownData::kBase).HighestBelow(0.0f, 0.0f, 1.0f, -1.0f, y) && Near(y, 0.0f, 1e-5f));
+    CHECK(t.Bake(town::TownData::kBase).objects == 0 && t.Bake(town::TownData::kBase).indices.empty());
     t.polygons[0].kind = town::Kind::Solid;
-    CHECK(t.Bake().objects == 1 && !t.Bake().indices.empty());
+    CHECK(t.Bake(town::TownData::kBase).objects == 1 && !t.Bake(town::TownData::kBase).indices.empty());
+    // the prop states (docs/DESIGN.md 12.1): a polygon of all four is the base, one of fewer is a prop of each of its
+    // states, in no other batch
+    CHECK(t.Bake(dl::scene::kStateEvening).objects == 0 && t.Bake(dl::scene::kStateStorm).objects == 0);
+    t.polygons[0].states = dl::scene::kStorm;
+    CHECK(t.Bake(town::TownData::kBase).objects == 0 && t.Bake(dl::scene::kStateStorm).objects == 1 &&
+          t.Bake(dl::scene::kStateEvening).objects == 0);
+    t.polygons[0].states = dl::scene::kIntact;
+    CHECK(t.Bake(dl::scene::kStateNoon).objects == 1 && t.Bake(dl::scene::kStateEvening).objects == 1 &&
+          t.Bake(dl::scene::kStateFestival).objects == 1 && t.Bake(dl::scene::kStateStorm).objects == 0);
 }
 
 void TestArt()
@@ -695,7 +704,7 @@ void TestArt()
     m.vertices.assign(quad, quad + 4);
     m.indices = {0, 1, 2, 0, 2, 3};
     t.art.push_back(m);
-    const dl::BatchMesh a = t.Bake();
+    const dl::BatchMesh a = t.Bake(town::TownData::kBase);
     CHECK(a.objects == 1 && a.vertices.size() == 4 && a.indices.size() == 6);
     CHECK(a.vertices[0].color[0] == 1.0f && a.vertices[0].color[2] == 0.0f && a.vertices[0].params[3] == 0.0f);
     CHECK(a.vertices[0].colorB[0] == 0.0f && a.vertices[0].colorB[2] == 1.0f && a.vertices[0].colorB[3] > 0.5f);
@@ -710,10 +719,10 @@ void TestArt()
         const Vec3 n{e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x};
         CHECK(n.z < 0.0f); // the quad faces -z, as its normals
     }
-    CHECK(t.BuildMesh().TriangleCount() == 0);                                  // never solid
+    CHECK(t.BuildMesh(town::TownData::kBase).TriangleCount() == 0);                                  // never solid
     CHECK(t.NeedsArtMap());
     t.art[0].flags = town::ArtMesh::kBothSides;                                  // a sheet without the map
-    const dl::BatchMesh both = t.Bake();
+    const dl::BatchMesh both = t.Bake(town::TownData::kBase);
     CHECK(both.vertices.size() == 8 && both.indices.size() == 12 && !t.NeedsArtMap());
     CHECK(Near(both.vertices[4].normal[2], 1.0f, 1e-6f) && both.vertices[0].uv[0] < 0.0f);
     CHECK(both.indices[7] == 4u + 2u && both.indices[8] == 4u + 1u);            // the back side wound the other way
@@ -772,7 +781,7 @@ void TestCulling()
                            {{1.4f, 37.3f + 1.6f, 14.0f}, 3.18f, -0.35f},
                            {{-33.0f, 24.8f + 1.6f, 4.0f}, 1.79f, -0.15f}};
     {
-        dl::BatchMesh batch = data.Bake();
+        dl::BatchMesh batch = data.Bake(town::TownData::kBase);
         const std::size_t indices = batch.indices.size();
         dl::SortIntoCells(batch, 16.0f);
         CHECK(batch.indices.size() == indices && batch.cells.size() > 20);

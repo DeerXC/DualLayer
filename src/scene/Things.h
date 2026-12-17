@@ -187,7 +187,7 @@ class Things
             {
                 for (int layer = 0; layer < 2; ++layer)
                 {
-                    if ((boxes[k].worlds & (1u << layer)) != 0u && !m_mover[i][k]) // a mover is in m_moving, where it stands now
+                    if ((boxes[k].states & scene::LayerBit(layer)) != 0u && !m_mover[i][k]) // a mover is in m_moving, where it stands now
                     {
                         AddBox(m_mesh[Slot(i, boxes[k].state, layer)], boxes[k]);
                     }
@@ -253,7 +253,7 @@ class Things
             }
             for (int layer = 0; layer < 2 && ok; ++layer)
             {
-                if ((boxes[k].worlds & (1u << layer)) == 0u)
+                if ((boxes[k].states & scene::LayerBit(layer)) == 0u)
                 {
                     continue;
                 }
@@ -270,7 +270,7 @@ class Things
         to.y += rise;
         for (std::size_t k = 0; k < boxes.size() && ok; ++k)
         {
-            if (m_mover[i][k] && (boxes[k].worlds & 1u) != 0u)
+            if (m_mover[i][k] && (boxes[k].states & scene::kEvening) != 0u)
             {
                 ok = Free(Moved(boxes[k], to), moments, 0);
             }
@@ -568,7 +568,7 @@ class Things
                 const ThingBox b = m_mover[i][k] ? Moved(t.boxes[k], m_offset[i]) : t.boxes[k];
                 for (int layer = 0; layer < 2; ++layer)
                 {
-                    if ((b.worlds & (1u << layer)) == 0u || count >= capacity)
+                    if ((b.states & scene::LayerBit(layer)) == 0u || count >= capacity)
                     {
                         continue;
                     }
@@ -627,7 +627,7 @@ class Things
         o.glow = p.glow;
         o.shineStrength = 0.08f;
         o.shininess = 16.0f;
-        o.layerMask = layer == 0 ? scene::kLayerA : scene::kLayerB;
+        o.states = scene::LayerBit(layer);
         o.yaw = -(b.yaw + p.yaw); // as Box: the turn of a SceneObject goes the other way round Y
         return o;
     }
@@ -664,7 +664,7 @@ class Things
         }
         for (const ThingBox& b : boxes)
         {
-            if (b.state == 1 && (b.worlds & first.worlds & 1u) != 0u)
+            if (b.state == 1 && (b.states & first.states & scene::kEvening) != 0u)
             {
                 m_goal[i] = {b.centre.x - first.centre.x, b.centre.y - first.centre.y, b.centre.z - first.centre.z};
                 break;
@@ -681,7 +681,7 @@ class Things
             const std::vector<ThingBox>& boxes = m_town->things[i].boxes;
             for (std::size_t k = 0; k < boxes.size(); ++k)
             {
-                if (m_mover[i][k] && (boxes[k].worlds & (1u << layer)) != 0u)
+                if (m_mover[i][k] && (boxes[k].states & scene::LayerBit(layer)) != 0u)
                 {
                     AddBox(m, Moved(boxes[k], m_offset[i]));
                 }
@@ -814,7 +814,7 @@ class Things
     {
         for (const ThingBox& b : m_town->things[thing].boxes)
         {
-            if ((b.worlds & (1u << layer)) != 0u)
+            if ((b.states & scene::LayerBit(layer)) != 0u)
             {
                 return true;
             }
@@ -889,7 +889,7 @@ class Things
         }
         o.shineStrength = 0.08f;
         o.shininess = 16.0f;
-        o.layerMask = layer == 0 ? scene::kLayerA : scene::kLayerB;
+        o.states = scene::LayerBit(layer);
         // WHY minus: the model turns x toward +z by its angle (rect); a SceneObject's yaw turns the other way round Y
         // (DirectX, left-handed). All the boxes of the model so far have yaw 0; tests/test_things.cpp keeps it so.
         o.yaw = -b.yaw;

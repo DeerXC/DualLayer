@@ -78,20 +78,33 @@ const LightingSet& Models::LightingOf(int layer) const
 // kept here would only hold the memory.
 bool Models::SetStaticTown(BatchMesh mesh, float cellSize)
 {
-    SortIntoCells(mesh, cellSize);
-    if (!m_device || !UploadBatch(mesh, m_batch, "Models.Batch.VB", "Models.Batch.IB"))
+    return UploadTown(mesh, cellSize, m_batch, "static batch");
+}
+
+bool Models::SetStateProps(int state, BatchMesh mesh, float cellSize)
+{
+    if (state < 0 || state >= scene::kStateCount)
     {
         return false;
     }
-    if (!mesh.indices.empty())
+    static const char* const kNames[scene::kStateCount] = {"props of the evening", "props of the storm night",
+                                                           "props of noon", "props of the festival night"};
+    return UploadTown(mesh, cellSize, m_stateBatches[static_cast<std::size_t>(state)], kNames[state]);
+}
+
+bool Models::UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const char* what)
+{
+    SortIntoCells(mesh, cellSize);
+    if (!m_device || !UploadBatch(mesh, target, "Models.Batch.VB", "Models.Batch.IB"))
     {
-        // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
-        const double megabytes = static_cast<double>(mesh.vertices.size() * sizeof(BatchVertex) +
-                                                     mesh.indices.size() * sizeof(std::uint32_t)) /
-                                 (1024.0 * 1024.0);
-        DL_LOG_INFO("Models", "static batch: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells",
-                    mesh.objects, mesh.indices.size() / 3, mesh.vertices.size(), megabytes, mesh.cells.size());
+        return false;
     }
+    // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
+    const double megabytes = static_cast<double>(mesh.vertices.size() * sizeof(BatchVertex) +
+                                                 mesh.indices.size() * sizeof(std::uint32_t)) /
+                             (1024.0 * 1024.0);
+    DL_LOG_INFO("Models", "%s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells", what, mesh.objects,
+                mesh.indices.size() / 3, mesh.vertices.size(), megabytes, mesh.cells.size());
     return true;
 }
 

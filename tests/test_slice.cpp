@@ -37,7 +37,7 @@ struct Row
 {
     std::string id;
     std::string kind;
-    int moments = 0;
+    unsigned states = 0; // its prop states (tools/map/town/slice_csv.py)
     Vec3 at{};     // x, up, z of the game
     std::string after;
     bool stands = false;
@@ -68,7 +68,7 @@ std::vector<Row> ReadRows()
         Row r;
         r.id = f[1];
         r.kind = f[2];
-        r.moments = std::atoi(f[3].c_str());
+        r.states = static_cast<unsigned>(std::atoi(f[3].c_str()));
         r.at = {static_cast<float>(std::atof(f[4].c_str())), static_cast<float>(std::atof(f[5].c_str())), static_cast<float>(std::atof(f[6].c_str()))};
         r.after = f[7];
         r.stands = f[8] == "1";
@@ -81,7 +81,7 @@ struct World
 {
     town::TriMesh island;
     town::Moments moments;
-    explicit World(const town::TownData& t) : island(t.BuildMesh()), moments(&island) {}
+    explicit World(const town::TownData& t) : island(t.BuildMesh(town::TownData::kBase)), moments(&island) {}
     World(const World&) = delete;
     World& operator=(const World&) = delete;
 
@@ -131,7 +131,7 @@ void TestFinds(const World& w)
     int bad = 0;
     for (const Row& r : rows)
     {
-        if (!r.stands || (r.moments & 1) == 0)
+        if (!r.stands || (r.states & dl::scene::kEvening) == 0u)
         {
             continue;
         }

@@ -54,10 +54,13 @@ std::int64_t CounterFrequency()
 TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camera, int adapter,
                          const town::TownData& town)
     : m_window(window), m_gpu(gpu), m_config(config), m_camera(camera), m_adapter(adapter), m_town(town),
-      m_island(town.BuildMesh()), m_moments(&m_island),
+      m_island(town.BuildMesh(town::TownData::kBase)),
+      m_props{town.BuildMesh(scene::StateOfLayer(0)), town.BuildMesh(scene::StateOfLayer(1))},
+      m_moments(&m_island, {&m_props[0], &m_props[1]}),
       m_hud(std::make_unique<OverlayBatch>())
 {
-    DL_LOG_INFO("Main", "town solid: %d triangles", m_island.TriangleCount());
+    DL_LOG_INFO("Main", "town solid: %d triangles; props %d in A, %d in B", m_island.TriangleCount(),
+                m_props[0].TriangleCount(), m_props[1].TriangleCount());
     ApplyPlayerConfig(m_config, m_player);
     // the language of the screen (core/Text.h): Japanese unless [text] language is en; a table that does not load leaves
     // the screen in English, said in the log

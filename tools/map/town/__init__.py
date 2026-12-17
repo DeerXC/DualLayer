@@ -2,7 +2,7 @@
 the lamps and the plan of the map.
 
 The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). The island is built once, and every
-triangle is written with both moments (the second moment is a second light of the same island); what the body can stand on is solid or terrain, what is only
+triangle is written in all four prop states (docs/DESIGN.md 12.1: the storm state is the same island under the light of the night); what the body can stand on is solid or terrain, what is only
 drawn (windows, planting, treads) is overlay.
 """
 import functools
@@ -20,7 +20,7 @@ from .materials import Materials, accent, fit, hex_colour
 from .places import places_of, streets_of
 from .plan import plan_of
 
-MOMENT = {"A": dlt.A, "B": dlt.B, "AB": dlt.BOTH}
+MOMENT = {"A": dlt.INTACT, "B": dlt.STORM, "AB": dlt.ALL_STATES}   # the moments of a box of a thing as prop states
 ROOT = Path(__file__).resolve().parents[3]          # the repository: spec.ART names its files from there
 SEA_BED_Z = T.SEA_FLOOR    # the floor under the sea beyond the ring of the ground: the level of the sea bed of the ring
 
@@ -115,10 +115,10 @@ def make_town(record=None):
     V, ids, kinds, n, rock = V[keep], ids[keep], kinds[keep], n[keep], rock[keep]
     flip = np.isin(kinds, (dlt.TERRAIN, dlt.WATER)) & (n[:, 1] < 0)        # the ground and the water are drawn from above: their front faces up
     V[flip] = V[flip][:, [0, 2, 1]]
-    out.add_triangles(V, np.full(len(V), dlt.BOTH, np.uint8), kinds, ids)
+    out.add_triangles(V, np.full(len(V), dlt.ALL_STATES, np.uint8), kinds, ids)
     fs = t["finds"]
     out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
-    out.lamps = [(x, z, y, r, accent("A"), i, f, dlt.BOTH) for (x, y, z, r, i, f) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of A (palette)
+    out.lamps = [(x, z, y, r, accent("A"), i, f, dlt.ALL_STATES) for (x, y, z, r, i, f) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of A (palette)
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)
@@ -175,7 +175,7 @@ def art_of(out, mats):
             side, side, len(sides), 100 * filled, mb, spec.ART_MAP["side"]))
     materials = mats.many([m.role for m in meshes], [m.albedo for m in meshes]) if meshes else []    # one material for each role and colour, shared by every piece
     for m, material in zip(meshes, materials):
-        out.art.append((dlt.BOTH, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
+        out.art.append((dlt.ALL_STATES, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
                         m.indices[:, [0, 2, 1]]))          # the swap of y and z mirrors: a triangle wound the other way faces the same side
     if any(m.mapped for m in meshes):
         path = ROOT / "build" / "art" / dlt.ART_MAP

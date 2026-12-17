@@ -64,11 +64,12 @@ const town::TownData& Town()
 
 // ---- 1. the rules, on things of their own
 
-town::ThingBox Box(std::uint8_t state, std::uint8_t worlds, Vec3 centre, Vec3 half)
+// `states`: 1 the evening (A), 2 the storm night (B), 3 both (the bits of scene/SceneData.h)
+town::ThingBox Box(std::uint8_t state, std::uint8_t states, Vec3 centre, Vec3 half)
 {
     town::ThingBox b;
     b.state = state;
-    b.worlds = worlds;
+    b.states = states;
     b.centre = centre;
     b.half = half;
     return b;
@@ -145,7 +146,7 @@ void TestRules()
     int marked = 0;
     for (int i = 0; i < n; ++i)
     {
-        marked += drawn[i].layerMask == dl::scene::kLayerB && drawn[i].glow > 0.0f ? 1 : 0;
+        marked += drawn[i].states == dl::scene::kStorm && drawn[i].glow > 0.0f ? 1 : 0;
     }
     CHECK(marked == 1); // the box of B of the open door carries the trace
     things.Reset(moments, traces);
@@ -262,7 +263,7 @@ struct World
     town::Traces traces;
     float radius = 0.35f;
 
-    explicit World(const town::TownData& t) : island(t.BuildMesh()), moments(&island)
+    explicit World(const town::TownData& t) : island(t.BuildMesh(town::TownData::kBase)), moments(&island)
     {
         moments.SetGrips(&t.grips);
         things.Init(t);
@@ -730,7 +731,7 @@ void TestLooks()
     part.yaw = 0.5f;
     const dl::scene::SceneObject o = town::Things::Part(box, part, 1);
     CHECK(std::fabs(o.position[0] - 10.0f) < 1e-4f && std::fabs(o.position[1] - 2.5f) < 1e-4f && std::fabs(o.position[2] - 21.0f) < 1e-4f);
-    CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.layerMask == dl::scene::kLayerB);
+    CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.states == dl::scene::kStorm);
     const town::TownData& t = Town();
     // the marks drawn on a wall: each has its look (island/parts/looks.py MOUNTS)
     for (const char* name : {"chalk 1", "chalk map", "hall arch", "lintel block"})

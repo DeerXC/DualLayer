@@ -19,6 +19,8 @@ from scipy.spatial import cKDTree
 from shapely.geometry import Point
 from shapely import contains_xy
 
+import dlt
+
 from . import terrain as T
 
 # UNITS: metres and degrees
@@ -56,7 +58,7 @@ def town_triangles(town):
     corner = np.array([(sx, sy, sz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float)
     faces = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
     for m, c, half, yaw in town['box_list']:                            # the boxes of the things of A (a crate): they carry what stands on them
-        if m & 1:
+        if m & dlt.EVENING:
             p = corner * half
             p = np.stack([p[:, 0] * math.cos(yaw) + p[:, 2] * math.sin(yaw), p[:, 1], -p[:, 0] * math.sin(yaw) + p[:, 2] * math.cos(yaw)], 1) + c
             parts.append(p[faces])

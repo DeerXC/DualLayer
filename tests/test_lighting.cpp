@@ -159,7 +159,7 @@ void TestSmallThings()
 
 // ---- 2. the choice of lamps
 
-dl::PointLight Lamp(float x, float z, float strength = 10.0f, unsigned layers = 3u, float range = 14.0f)
+dl::PointLight Lamp(float x, float z, float strength = 10.0f, unsigned states = dl::scene::kAllStates, float range = 14.0f)
 {
     dl::PointLight l;
     l.pos[0] = x;
@@ -167,7 +167,7 @@ dl::PointLight Lamp(float x, float z, float strength = 10.0f, unsigned layers = 
     l.pos[2] = z;
     l.range = range;
     l.color[0] = l.color[1] = l.color[2] = strength;
-    l.layers = layers;
+    l.states = states;
     return l;
 }
 
@@ -206,8 +206,9 @@ void TestSelect()
     dl::LampBatch out;
     const std::vector<dl::PointLight> none;
     // the moment: a lamp of A only is not in B
-    std::vector<dl::PointLight> fixed = {Lamp(2.0f, 0.0f, 10.0f, 1u), Lamp(4.0f, 0.0f, 10.0f, 2u),
-                                         Lamp(6.0f, 0.0f, 10.0f, 3u)};
+    std::vector<dl::PointLight> fixed = {Lamp(2.0f, 0.0f, 10.0f, dl::scene::kIntact),
+                                         Lamp(4.0f, 0.0f, 10.0f, dl::scene::kStorm),
+                                         Lamp(6.0f, 0.0f, 10.0f, dl::scene::kAllStates)};
     dl::SelectLamps(fixed, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 2 && out.pos[0][3] == 14.0f);
     dl::SelectLamps(fixed, none, 1, eye, 1.0f, 1.0f, 0.0f, out);
@@ -274,7 +275,7 @@ void TestSelect()
     // nothing to choose from; a lamp with no range
     dl::SelectLamps({}, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 0);
-    const std::vector<dl::PointLight> dead = {Lamp(1.0f, 0.0f, 10.0f, 3u, 0.0f)};
+    const std::vector<dl::PointLight> dead = {Lamp(1.0f, 0.0f, 10.0f, dl::scene::kAllStates, 0.0f)};
     dl::SelectLamps(dead, none, 0, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 0);
 }
@@ -285,10 +286,10 @@ void TestTorch()
     std::vector<dl::PointLight> torch(3);
     dl::town::TorchLamp(dl::Vec3{1.0f, 1.3f, 0.0f}, torch);
     CHECK(torch.size() == 1 && torch[0].pos[0] == 1.0f && torch[0].pos[1] == 1.3f &&
-          torch[0].layers == dl::scene::kLayerB && torch[0].flicker == 0.0f && torch[0].halo == 0.0f);
+          torch[0].states == dl::scene::kStorm && torch[0].flicker == 0.0f && torch[0].halo == 0.0f);
     // chosen beside the fixed lamps, each group with its own scale; a moving scale of 0 turns it off; none in A
     const float eye[3] = {0.0f, 1.7f, 0.0f};
-    const std::vector<dl::PointLight> fixed = {Lamp(4.0f, 0.0f, 10.0f, 3u)};
+    const std::vector<dl::PointLight> fixed = {Lamp(4.0f, 0.0f, 10.0f, dl::scene::kAllStates)};
     dl::LampBatch out;
     dl::SelectLamps(fixed, torch, 1, eye, 2.0f, 0.5f, 0.0f, out);
     bool scaled = out.count == 2;
@@ -671,9 +672,9 @@ void TestTownLamps()
     bool sane = true;
     for (const tn::Lamp& l : t.lamps)
     {
-        inA += (l.worlds & 1) != 0 ? 1 : 0;
-        inB += (l.worlds & 2) != 0 ? 1 : 0;
-        both += l.worlds == 3 ? 1 : 0;
+        inA += (l.states & dl::scene::kEvening) != 0 ? 1 : 0;
+        inB += (l.states & dl::scene::kStorm) != 0 ? 1 : 0;
+        both += l.states == dl::scene::kAllStates ? 1 : 0;
         sane = sane && l.range >= 5.0f && l.range <= 60.0f && l.intensity > 0.0f && l.flicker >= 0.0f &&
                l.flicker <= 0.4f && l.at.y > -10.0f && l.at.y < 80.0f && l.color[0] >= 0.0f && l.color[0] <= 1.0f;
     }
@@ -688,7 +689,7 @@ void TestTownLamps()
     {
         const tn::Lamp& l = t.lamps[i];
         const float lin = dl::batch_detail::SrgbToLinear(l.color[1]) * l.intensity;
-        same = same && Near(lights[i].color[1], lin, 1.0e-3f * (1.0f + lin)) && lights[i].layers == l.worlds &&
+        same = same && Near(lights[i].color[1], lin, 1.0e-3f * (1.0f + lin)) && lights[i].states == l.states &&
                lights[i].range == l.range && lights[i].pos[1] == l.at.y && lights[i].halo == tn::kLampHalo;
         phases = phases || (i > 0 && lights[i].phase != lights[i - 1].phase);
     }
@@ -732,9 +733,9 @@ void TestHalos()
         right = right && o.shape == dl::scene::ShapeKind::Sphere && dl::scene::IsHalo(o.checker) &&
                 !dl::scene::IsWaterMaterial(o.checker) && o.glow > 0.0f && o.scale[0] > 1.0f &&
                 o.shineStrength == 0.1f && // the core of the glow, read by the shader
-                (o.layerMask == dl::scene::kLayerA || o.layerMask == dl::scene::kLayerB) && o.colorSrgb[0] <= 1.0f &&
+                (o.states == dl::scene::kEvening || o.states == dl::scene::kStorm) && o.colorSrgb[0] <= 1.0f &&
                 o.colorSrgb[0] >= 0.0f;
-        if (o.layerMask == dl::scene::kLayerA)
+        if (o.states == dl::scene::kEvening)
         {
             inA = std::max(inA, o.glow);
             ++a;
@@ -758,7 +759,7 @@ void TestHalos()
     // the halo of a lamp that flickers follows it
     dl::PointLight flame = lamps.front();
     flame.flicker = 0.2f;
-    flame.layers = 3u;
+    flame.states = dl::scene::kAllStates;
     const std::vector<dl::PointLight> one = {flame};
     float lo = 100.0f, hi = 0.0f;
     for (float s = 0.0f; s < 20.0f; s += 0.1f)

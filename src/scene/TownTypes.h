@@ -12,7 +12,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 22;
+inline constexpr std::uint32_t kVersion = 23;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The first voice: the mark whose line is heard at the start, wherever the body is, and written in the notebook, if the
@@ -53,13 +53,13 @@ struct Place
 struct Street
 {
     std::string name;
-    std::uint8_t kind = 0; ///< bits 0-1 the shape (0 street, 1 stair, 2 lane); bits 2-3 the moments it is open in (1 A, 2 B, 3 both)
+    std::uint8_t kind = 0; ///< bits 0-1 the shape (0 street, 1 stair, 2 lane); bits 2-5 the prop states it is open in (scene/SceneData.h)
     float width = 0.0f;
     std::vector<Vec3> line; ///< its middle line, on its surface
 };
 
-/// One box of a thing that changes (scene/Things.h): solid and drawn in the moments of `worlds` while the thing is in
-/// `state`.
+/// One box of a thing that changes (scene/Things.h): solid and drawn in the prop states of `states` while the thing is
+/// in `state`.
 /// One part of the look of a box (tools/map/island/parts/looks.py): a cube, a sphere or a cylinder in the frame of the box.
 struct ThingPart
 {
@@ -75,7 +75,7 @@ struct ThingPart
 struct ThingBox
 {
     std::uint8_t state = 0;  ///< 0 shut, 1 open
-    std::uint8_t worlds = 0; ///< bit 0: in A, bit 1: in B
+    std::uint8_t states = 0; ///< the prop states it is in (scene/SceneData.h kEvening ..)
     std::uint16_t material = 0;
     Vec3 centre{};
     Vec3 half{};      ///< UNITS: metres: half its size along its own axes
@@ -119,7 +119,7 @@ struct Shot
 };
 
 /// A light of the town that shines where the town has a lantern: where it is, how far it reaches, its colour (sRGB)
-/// and strength, how much it flickers, and the moments it shines in.
+/// and strength, how much it flickers, and the prop states it shines in.
 struct Lamp
 {
     Vec3 at{};
@@ -127,7 +127,7 @@ struct Lamp
     float color[3] = {1.0f, 0.7f, 0.4f}; ///< sRGB
     float intensity = 1.0f;              ///< the strength: 1 lights a wall with the light of the sun
     float flicker = 0.0f;                ///< 0 .. 0.4
-    std::uint8_t worlds = 3;             ///< bit 0: in A, bit 1: in B
+    std::uint8_t states = scene::kAllStates; ///< the prop states it shines in
 };
 
 /// What stands in a cell of the plan.
@@ -191,6 +191,7 @@ struct Plan
 struct Polygon
 {
     Kind kind = Kind::Solid;
+    std::uint8_t states = scene::kAllStates; ///< the prop states it is in: all four, the base; fewer, a prop (Bake)
     std::uint16_t material = 0;
     std::uint32_t first = 0; ///< its vertices: vertices[first .. first + count)
     std::uint8_t count = 0;
@@ -211,6 +212,7 @@ struct ArtMesh
     static constexpr std::uint8_t kBothSides = 1; ///< a sheet (cloth, an awning): drawn from both sides
     static constexpr std::uint8_t kMapped = 2;    ///< takes the occlusion map (else none of it: leaves, louvres, iron)
     std::uint8_t flags = 0;
+    std::uint8_t states = scene::kAllStates; ///< the prop states it is in, as a polygon's
     std::uint16_t material = 0;
     std::vector<ArtVertex> vertices;
     std::vector<std::uint32_t> indices;

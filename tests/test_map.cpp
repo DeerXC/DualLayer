@@ -592,11 +592,11 @@ void TestThings()
 {
     static Little little;
     static OverlayBatch batch;
-    const auto box = [](int state, int worlds, float x, float z, float hx, float hz, float yaw)
+    const auto box = [](int state, int states, float x, float z, float hx, float hz, float yaw)
     {
         tn::ThingBox b;
         b.state = static_cast<std::uint8_t>(state);
-        b.worlds = static_cast<std::uint8_t>(worlds);
+        b.states = static_cast<std::uint8_t>(states); // 1 the evening (A), 2 the storm night (B)
         b.centre = {x, 1.0f, z};
         b.half = {hx, 1.0f, hz};
         b.yaw = yaw;
