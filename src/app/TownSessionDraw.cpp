@@ -89,6 +89,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         // first person or flying: the body is not animated, so its springs' tails would stay where they were in the
         // world and whip through the head on the way back to third person; they start again at rest then
         m_gpu.playerSprings.Reset();
+        m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     // the light: the torch at the hand goes to the renderer (docs/DESIGN.md 3.7), and a soft glow is drawn round every

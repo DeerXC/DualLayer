@@ -34,8 +34,14 @@ struct LeanSettings
     float frequency = 10.0f;   ///< UNITS: rad/s, how quickly the lean follows (w0 of the spring)
     float damping = 0.55f;     ///< zeta: 1 comes to rest without swinging past, less sways
     float headKeep = 0.6f;     ///< share of the lean the neck and head turn back
-    float yawRateMax = 8.0f;   ///< UNITS: rad/s: a faster turn of the heading (a respawn, a set heading) is not a turn
+    float yawRateMax = 8.0f;   ///< UNITS: rad/s: the fastest turn the lean counts; a faster one counts as this
 };
+
+/// `s` with every value in a range the lean works in: gains 0 .. 2, the most lean 0 .. 0.6 rad, the frequency
+/// 1 .. 40 rad/s, the damping 0 .. 2, the head's share 0 .. 1, the turn's cap 1 .. 60 rad/s. WHY: the keys come from
+/// the config, and a negative damping, or a frequency near 2 / (1/120 s) = 240 rad/s, makes the spring's steps grow
+/// without end and puts inf or NaN into the spine; at 40 rad/s and a damping of 2 a step of 1/120 s stays stable.
+LeanSettings Clamped(const LeanSettings& s);
 
 /// One spring with damping that follows a target (step 3 of the header).
 struct LeanSpring
@@ -54,7 +60,10 @@ public:
     /// does nothing).
     bool Set(const SkinModel& model, const LeanSettings& settings);
     bool Ready() const { return m_spine >= 0; }
-    void SetSettings(const LeanSettings& settings) { m_s = settings; }
+    void SetSettings(const LeanSettings& settings) { m_s = Clamped(settings); }
+    /// The body was put somewhere or given a heading (a grip, a respawn, the way back from first person or flight),
+    /// not moved there: the lean starts again upright and the next Update only takes the speed and heading.
+    void Restart();
 
     /// Moves the lean on by `dt` seconds for a body at `speed` (m/s) facing `yaw` (radians, as PlacePlayerSkin: a
     /// larger yaw turns toward the figure's right). `weight` 0 .. 1 fades the wished lean (0 in the air: it settles

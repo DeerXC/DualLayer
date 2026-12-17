@@ -3,12 +3,13 @@
 //       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_lean
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only lean
 // What is checked: the spring comes to its target, swings past it once with a damping under 1 and not with 1, and a
-// long frame gives the same as many short ones. On a back built in memory (hips, spine, chest, upper chest, neck, head
+// long frame lands where the spring's own solution is. On a back built in memory (hips, spine, chest, upper chest, neck, head
 // straight up): a body standing or running straight does not lean; a steady turn to the right leans the top of the
 // back to the right by the gain's share of atan(v w / g), a turn to the left to the left; speeding up leans forward,
-// braking back; the clamp holds; a jump of the heading is not taken for a turn; weight 0 settles upright; the head
-// turns back part of the lean, so it leans less than the upper chest; the hips and a model without a spine are left
-// as they were.
+// braking back; the clamp holds; a heading set after Restart is not taken for a turn; weight 0 settles upright; the
+// head turns back part of the lean, so it leans less than the upper chest; the hips and a model without a spine are
+// left as they were. A keyboard turn as the avatar makes it leans from its first frame, the same at 60 and 30 frames
+// a second; settings out of range are clamped and the lean stays a number.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/Lean.h"
@@ -122,15 +123,71 @@ void TestSpring()
     }
     CHECK(most > 1.05f);
     CHECK(mostCritical <= 1.0001f);
-    // one long frame is stepped in short steps: the same as many short frames
+    // one long frame of 0.25 s lands where the spring itself is then: x(t) = 1 - e^(-zeta w0 t) (cos(wd t) +
+    // zeta / sqrt(1 - zeta^2) sin(wd t)), wd = w0 sqrt(1 - zeta^2), about 0.98. A single Euler step of 0.25 s would
+    // put it at 6.25: the frame must be cut into short steps.
     dl::LeanSpring longFrame;
-    dl::LeanSpring shortFrames;
     longFrame.Step(1.0f, 10.0f, 0.55f, 0.25f);
-    for (int i = 0; i < 30; ++i)
+    const float zeta = 0.55f;
+    const float wd = 10.0f * std::sqrt(1.0f - zeta * zeta);
+    const float exact = 1.0f - std::exp(-zeta * 10.0f * 0.25f) *
+                                   (std::cos(wd * 0.25f) + zeta / std::sqrt(1.0f - zeta * zeta) * std::sin(wd * 0.25f));
+    CHECK(Near(longFrame.x, exact, 2.0e-2f));
+}
+
+/// A keyboard turn as the avatar makes it (TownSession): the heading goes toward the stick by 1 - e^(-22 dt) of the
+/// error each frame. Returns the most bank over `seconds` at frames of `dt`.
+float KeyTurn(float turn, float dt, float seconds)
+{
+    dl::Lean lean;
+    dl::LeanSettings settings;
+    lean.SetSettings(settings);
+    float yaw = 0.0f;
+    float most = 0.0f;
+    lean.Update(4.4f, yaw, dt, 1.0f);
+    for (float t = 0.0f; t < seconds; t += dt)
     {
-        shortFrames.Step(1.0f, 10.0f, 0.55f, 0.25f / 30.0f);
+        yaw += (turn - yaw) * (1.0f - std::exp(-22.0f * dt));
+        lean.Update(4.4f, yaw, dt, 1.0f);
+        most = (std::max)(most, lean.Bank());
     }
-    CHECK(Near(longFrame.x, shortFrames.x, 1.0e-2f));
+    return most;
+}
+
+void TestKeyTurn()
+{
+    // a sharp turn leans from its first frame and the same at 60 and 30 frames a second (the turn above the cap is
+    // counted at the cap, not dropped)
+    const float at60 = KeyTurn(1.57f, 1.0f / 60.0f, 1.0f);
+    const float at30 = KeyTurn(1.57f, 1.0f / 30.0f, 1.0f);
+    CHECK(at60 > 0.05f);
+    CHECK(Near(at60, at30, 0.25f * at60));
+    // the first frame of the turn already wishes a lean into it
+    dl::Lean lean;
+    lean.SetSettings(dl::LeanSettings{});
+    lean.Update(4.4f, 0.0f, 1.0f / 60.0f, 1.0f);
+    lean.Update(4.4f, 1.57f * (1.0f - std::exp(-22.0f / 60.0f)), 1.0f / 60.0f, 1.0f);
+    CHECK(lean.BankTarget() > 0.1f);
+}
+
+void TestClamped()
+{
+    // settings the spring cannot work with are brought into range, and the lean stays a number
+    dl::LeanSettings wild;
+    wild.damping = -1.0f;
+    wild.frequency = 1000.0f;
+    wild.bankMax = 5.0f;
+    wild.headKeep = 3.0f;
+    const dl::LeanSettings c = dl::Clamped(wild);
+    CHECK(c.damping >= 0.0f && c.frequency <= 40.0f && c.bankMax <= 0.6f && c.headKeep <= 1.0f);
+    dl::Lean lean;
+    lean.SetSettings(wild);
+    float speed = 4.4f;
+    float yaw = 0.0f;
+    Run(lean, speed, yaw, 3.0f, 0.0f, 5.0f);
+    Run(lean, speed, yaw, -3.0f, -2.0f, 2.0f);
+    CHECK(std::isfinite(lean.Bank()) && std::isfinite(lean.Pitch()));
+    CHECK(std::fabs(lean.Bank()) < 1.0f && std::fabs(lean.Pitch()) < 1.0f);
 }
 
 void TestBack()
@@ -180,11 +237,14 @@ void TestBack()
     Run(lean, speed, yaw, 6.0f, 0.0f, 2.0f);
     CHECK(Near(lean.BankTarget(), settings.bankMax));
 
-    // a jump of the heading (a respawn) is not a turn
+    // a heading set (a grip, the way back from first person) goes through Restart: no turn and no braking
     Run(lean, speed, yaw, 0.0f, 0.0f, 2.0f);
+    lean.Restart();
     yaw += 3.0f;
-    lean.Update(speed, yaw, 1.0f / 60.0f, 1.0f);
-    CHECK(Near(lean.BankTarget(), 0.0f));
+    lean.Update(0.0f, yaw, 1.0f / 60.0f, 1.0f);
+    lean.Update(0.0f, yaw, 1.0f / 60.0f, 1.0f);
+    CHECK(Near(lean.BankTarget(), 0.0f) && Near(lean.PitchTarget(), 0.0f));
+    CHECK(Near(lean.Bank(), 0.0f) && Near(lean.Pitch(), 0.0f));
 
     // speeding up leans forward, braking back
     speed = 1.0f;
@@ -222,6 +282,8 @@ int main()
 {
     TestSpring();
     TestBack();
+    TestKeyTurn();
+    TestClamped();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
