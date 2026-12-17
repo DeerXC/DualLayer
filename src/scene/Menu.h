@@ -13,9 +13,11 @@
 //          next start over the config's (LoadSettingsFile): the shipped config is never written by the game.
 // Distance: the follow camera's distance (docs/DESIGN.md 3.7, scene/FollowCamera.h) is a row of the settings as well,
 //          drawn as a bar like a volume: its place between [camera] near_distance and far_distance is stepped as a
-//          volume is (StepVolume), so each step lights one more square. A step answers ApplyView; it is kept in
-//          settings.ini as [camera] view_distance (LoadViewDistance), the key of config/default.ini, and the wheel in
-//          the game sets the same distance (SetViewDistance).
+//          volume is (StepVolume), so each step lights one more square. The menu starts at [camera] view_distance
+//          (MenuSettings::viewStart). A step answers ApplyView, for the game to hand the distance to the follow
+//          camera; it is written to settings.ini as [camera] view_distance (SaveSettingsFile) and read back over the
+//          config's by LoadViewDistance. The game is to set the menu's distance at the start and after a turn of the
+//          wheel (SetViewDistance); the menu is not yet called by the game, so none of this runs in play yet.
 // Words:   each item is an English word (ItemWord), said in the screen's language by core/Text.h when drawn.
 // Plain C++, no Windows: tested without a window (tests/test_menu.cpp); drawn by render/MenuScreen.h.
 #pragma once
@@ -192,8 +194,13 @@ struct MenuSettings
     float rowSpacing = 1.8f; ///< 1.2 .. 3: from one row's top to the next one's, over the text's height
     float pauseDim = 0.6f;   ///< 0 .. 1: the alpha of the dark laid over the game behind the pause menu
     float viewNear = 1.5f;   ///< UNITS: metres, the camera distance's bar from here ([camera] near_distance)
-    float viewFar = 5.0f;    ///< UNITS: metres, to here ([camera] far_distance)
+    float viewFar = 5.0f;    ///< UNITS: metres, to here ([camera] far_distance), at least kViewSpan past viewNear
+    float viewStart = 3.0f;  ///< UNITS: metres, the distance the menu starts at ([camera] view_distance)
 };
+
+/// UNITS: metres: the least room between the bar's ends. WHY: with far == near every step up or down would answer
+/// ApplyView with nothing moved, and the bar would have no length to show a place on.
+constexpr float kViewSpan = 0.5f;
 
 inline float MenuClamp(float v, float lo, float hi, float fallback)
 {
@@ -209,7 +216,8 @@ inline MenuSettings Sanitize(const MenuSettings& in)
     s.rowSpacing = MenuClamp(in.rowSpacing, 1.2f, 3.0f, d.rowSpacing);
     s.pauseDim = MenuClamp(in.pauseDim, 0.0f, 1.0f, d.pauseDim);
     s.viewNear = MenuClamp(in.viewNear, 1.0f, 4.0f, d.viewNear); // the ranges of app/TownRules.cpp FollowSettingsFrom
-    s.viewFar = MenuClamp(in.viewFar, s.viewNear, 8.0f, std::max(d.viewFar, s.viewNear));
+    s.viewFar = MenuClamp(in.viewFar, s.viewNear + kViewSpan, 8.0f, std::max(d.viewFar, s.viewNear + kViewSpan));
+    s.viewStart = MenuClamp(in.viewStart, s.viewNear, s.viewFar, std::clamp(d.viewStart, s.viewNear, s.viewFar));
     return s;
 }
 
@@ -223,6 +231,7 @@ inline MenuSettings ReadMenuSettings(const Config& c)
     s.pauseDim = c.GetFloat("menu", "pause_dim", d.pauseDim);
     s.viewNear = c.GetFloat("camera", "near_distance", d.viewNear);
     s.viewFar = c.GetFloat("camera", "far_distance", d.viewFar);
+    s.viewStart = c.GetFloat("camera", "view_distance", d.viewStart);
     return Sanitize(s);
 }
 
@@ -328,7 +337,8 @@ class Menu
   public:
     /// A menu for the save at `save` (the game's one slot), starting closed with the volumes `volumes`.
     Menu(std::filesystem::path save, const sound::Volumes& volumes, const MenuSettings& settings)
-        : m_save(std::move(save)), m_volumes(volumes), m_settings(Sanitize(settings))
+        : m_save(std::move(save)), m_volumes(volumes), m_settings(Sanitize(settings)),
+          m_viewDistance(m_settings.viewStart)
     {
     }
 
@@ -452,10 +462,10 @@ class Menu
         return m_viewDistance;
     }
 
-    /// The distance set from elsewhere: LoadViewDistance at the start, the wheel in the game.
+    /// The distance set from elsewhere (LoadViewDistance at the start, the wheel in the game), held to the bar's ends.
     void SetViewDistance(float metres)
     {
-        m_viewDistance = metres;
+        m_viewDistance = MenuClamp(metres, m_settings.viewNear, m_settings.viewFar, m_viewDistance);
     }
 
   private:
@@ -598,7 +608,7 @@ class Menu
     std::filesystem::path m_save;
     sound::Volumes m_volumes;
     MenuSettings m_settings;
-    float m_viewDistance = 3.0f; ///< UNITS: metres ([camera] view_distance until SetViewDistance)
+    float m_viewDistance = 3.0f; ///< UNITS: metres (MenuSettings::viewStart until SetViewDistance)
     Screen m_screen = Screen::None;
     Screen m_settingsFrom = Screen::Title;
     int m_cursor = 0;
