@@ -200,6 +200,7 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(len(summary["things"]), 20)      # the marks and lines of the table of finds, the second and the fourth question
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
+        self.assertEqual(summary["lamps"], len(made.lamps))  # the count of the lamps, kept apart from the rules read after them
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")
