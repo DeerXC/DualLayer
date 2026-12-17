@@ -15,7 +15,7 @@
 //   5. the numbers: a clamber of 0 m is off, the settings are pulled into their range
 //   6. a grip (Player.h Grip): a marked ledge of 2.8 m is caught by a jump into it, the body hangs and then stands on the
 //      top; the same ledge unmarked, a marked ledge of 3.3 m, a walk into the marked ledge with no jump, and a grip of
-//      the other moment refuse it; Moments::GripAt finds a line in reach and at its height only
+//      the storm night alone in the evening refuse it; Moments::GripAt finds a line in reach and at its height only
 //   6b. the harbour office: a landing 1.3 m deep and 4.0 m up on a wall, a stone of 1.2 m in front of it; a jump from the
 //      stone catches the marked edge of the landing (2.8 m up), also from under the edge
 // Returns 1 when a check fails.
@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <vector>
 
@@ -236,7 +237,8 @@ struct Catch
 };
 
 /// Walks along +z toward a ledge `h` high from z = 0 (marked when `grips` has a line on its edge) and presses the jump once
-/// at z = -1.0 (none when `jump` is false); `layer` is the moment the body is in.
+/// at z = -1.0 (none when `jump` is false); `layer` is the game's layer the body is in (0 the evening, 1 the storm
+/// night: scene::StateOfLayer).
 Catch Jump(float h, const std::vector<town::Grip>& grips, bool jump = true, int layer = 0)
 {
     Scene s;
@@ -278,18 +280,19 @@ Catch Jump(float h, const std::vector<town::Grip>& grips, bool jump = true, int 
 
 void TestGrips()
 {
-    const std::vector<town::Grip> at28{{{-4.0f, 2.8f, 0.0f}, {4.0f, 2.8f, 0.0f}, 3u}};
+    const std::uint8_t both = dl::scene::kEvening | dl::scene::kStorm; // the prop states of a grip: the evening and the night
+    const std::vector<town::Grip> at28{{{-4.0f, 2.8f, 0.0f}, {4.0f, 2.8f, 0.0f}, both}};
     const Catch c = Jump(2.8f, at28);
     CHECK(std::fabs(c.endY - 2.8f) < 0.03f && c.endZ > 0.1f); // on the top
     CHECK(c.hung && c.ended);
     CHECK(c.seconds > 1.0f && c.seconds < 1.2f);
     CHECK(Jump(2.8f, {}).endY < 0.1f);                        // unmarked: closed to the jump
     CHECK(Jump(2.8f, at28, false).endY < 0.1f);               // a walk does not catch a grip
-    const std::vector<town::Grip> at33{{{-4.0f, 3.3f, 0.0f}, {4.0f, 3.3f, 0.0f}, 3u}};
+    const std::vector<town::Grip> at33{{{-4.0f, 3.3f, 0.0f}, {4.0f, 3.3f, 0.0f}, both}};
     CHECK(Jump(3.3f, at33).endY < 0.1f);                      // over gripHeight
-    const std::vector<town::Grip> onlyB{{{-4.0f, 2.8f, 0.0f}, {4.0f, 2.8f, 0.0f}, 2u}};
-    CHECK(Jump(2.8f, onlyB, true, 0).endY < 0.1f);            // a grip of B in A
-    CHECK(std::fabs(Jump(2.8f, onlyB, true, 1).endY - 2.8f) < 0.03f); // and in B
+    const std::vector<town::Grip> onlyNight{{{-4.0f, 2.8f, 0.0f}, {4.0f, 2.8f, 0.0f}, dl::scene::kStorm}};
+    CHECK(Jump(2.8f, onlyNight, true, 0).endY < 0.1f);            // a grip of the storm night in the evening (layer 0)
+    CHECK(std::fabs(Jump(2.8f, onlyNight, true, 1).endY - 2.8f) < 0.03f); // and in the storm night (layer 1)
     // GripAt: in reach in plan, at the height of the line, past its ends only within reach
     town::TriMesh none;
     none.Build();
@@ -311,7 +314,8 @@ float FromStone(float from)
     Block(s.mesh, -1.1f, 1.1f, 3.75f, 4.0f, 1.3f, 2.6f);
     Block(s.mesh, -0.6f, 0.6f, 0.0f, 1.2f, 0.05f, 1.25f);
     s.Finish();
-    const std::vector<town::Grip> lip{{{-1.1f, 4.0f, 1.3f}, {1.1f, 4.0f, 1.3f}, 3u}};
+    const std::uint8_t both = dl::scene::kEvening | dl::scene::kStorm;
+    const std::vector<town::Grip> lip{{{-1.1f, 4.0f, 1.3f}, {1.1f, 4.0f, 1.3f}, both}};
     town::Moments moments(&s.mesh);
     moments.SetGrips(&lip);
     Player body;
