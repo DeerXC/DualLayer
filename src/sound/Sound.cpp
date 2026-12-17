@@ -289,6 +289,18 @@ std::uint64_t Sound::SamplesPlayed(const std::string& name) const
     return state.SamplesPlayed;
 }
 
+float Sound::Volume(const std::string& name) const
+{
+    const Voice* v = Find(name);
+    if (v == nullptr)
+    {
+        return 0.0f;
+    }
+    float volume = 0.0f;
+    v->source->GetVolume(&volume);
+    return volume;
+}
+
 Sound::Voice* Sound::Find(const std::string& name) const
 {
     for (const std::unique_ptr<Voice>& v : m_voices)
@@ -343,43 +355,55 @@ int RunSoundTest(const Config& config)
     const MixSettings mix = ReadMixSettings(config);
     sound.SetVolumes(volumes);
     sound.JumpToMoment(day::Moment::Noon);
-    std::vector<std::uint64_t> most(list.Sounds().size(), 0);
-    for (const SoundInfo& s : list.Sounds())
+    // the samples each voice played while its own volume was above 0: a voice that runs silent counts for nothing
+    std::vector<std::uint64_t> heard(list.Sounds().size(), 0);
+    std::vector<std::uint64_t> last(list.Sounds().size(), 0);
+    // 1.5 s in steps of 20 ms, half a second in each moment (noon, evening, night), the ambience crossfaded into it;
+    // at the start of each, every sound is played again (a sound played once is heard only in its moment), beside
+    // the listener
+    const day::Moment moments[] = {day::Moment::Noon, day::Moment::Evening, day::Moment::Night};
+    for (int step = 0; step < 75; ++step)
     {
-        sound.Play(s.name);
-        sound.SetDistance(s.name, 0.0f, mix.pointInner, mix.pointOuter); // beside the listener: heard in full
-    }
-    // a second in steps of 20 ms; half-way the ambience starts toward the evening. A sound played once counts from 0
-    // again when it ends, so the most it reached is kept
-    for (int step = 0; step < 50; ++step)
-    {
-        if (step == 25)
+        if (step % 25 == 0)
         {
-            sound.ShowMoment(day::Moment::Evening);
+            sound.ShowMoment(moments[step / 25]);
+            for (const SoundInfo& s : list.Sounds())
+            {
+                sound.Play(s.name);
+                sound.SetDistance(s.name, 0.0f, mix.pointInner, mix.pointOuter);
+            }
         }
         sound.Update(0.02f, mix.crossfadeSeconds);
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
-        for (std::size_t i = 0; i < most.size(); ++i)
+        for (std::size_t i = 0; i < heard.size(); ++i)
         {
-            most[i] = std::max(most[i], sound.SamplesPlayed(list.Sounds()[i].name));
+            const std::string& name = list.Sounds()[i].name;
+            const std::uint64_t now = sound.SamplesPlayed(name);
+            // a voice started again counts from 0, so only a rise is added
+            if (now > last[i] && sound.Volume(name) > 0.0f)
+            {
+                heard[i] += now - last[i];
+            }
+            last[i] = now;
         }
     }
     int silent = 0;
     int voices = 0;
-    for (std::size_t i = 0; i < most.size(); ++i)
+    for (std::size_t i = 0; i < heard.size(); ++i)
     {
         if (list.Sounds()[i].kind == SoundInfo::Kind::Step)
         {
             continue;
         }
         ++voices;
-        if (most[i] == 0)
+        if (heard[i] == 0)
         {
-            DL_LOG_ERROR("Sound", "sound test: %s played nothing", list.Sounds()[i].name.c_str());
+            DL_LOG_ERROR("Sound", "sound test: %s played nothing at a volume above 0", list.Sounds()[i].name.c_str());
             ++silent;
         }
     }
-    DL_LOG_INFO("Sound", "sound test: %d of %d voices played (master at 0)", voices - silent, voices);
+    DL_LOG_INFO("Sound", "sound test: %d of %d voices played at a volume above 0 (master at 0)", voices - silent,
+                voices);
     return silent == 0 ? 0 : 1;
 }
 
