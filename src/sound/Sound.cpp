@@ -12,6 +12,7 @@
 #include "core/Log.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <thread>
 
@@ -31,6 +32,26 @@ float ToneSeconds(SoundInfo::Kind kind)
 
 } // namespace
 
+/// XAudio2's engine callback. OnCriticalError comes on XAudio2's own thread, and the log is the game thread's, so it
+/// only keeps the error; Sound::Update logs it and Lost() tells the game.
+struct EngineWatch : IXAudio2EngineCallback
+{
+    std::atomic<bool> lost = false;
+    std::atomic<long> error = 0; ///< the HRESULT of the critical error
+
+    void STDMETHODCALLTYPE OnProcessingPassStart() override
+    {
+    }
+    void STDMETHODCALLTYPE OnProcessingPassEnd() override
+    {
+    }
+    void STDMETHODCALLTYPE OnCriticalError(HRESULT e) override
+    {
+        error = e;
+        lost = true;
+    }
+};
+
 Sound::~Sound()
 {
     Stop();
@@ -45,6 +66,14 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
     if (FAILED(XAudio2Create(&m_engine, 0, XAUDIO2_DEFAULT_PROCESSOR)))
     {
         error = "XAudio2 could not start";
+        Stop();
+        return false;
+    }
+    m_watch = std::make_unique<EngineWatch>();
+    m_lostLogged = false;
+    if (FAILED(m_engine->RegisterForCallbacks(m_watch.get())))
+    {
+        error = "XAudio2 would not report its errors";
         Stop();
         return false;
     }
@@ -143,9 +172,14 @@ void Sound::Stop()
     }
     if (m_engine != nullptr)
     {
+        if (m_watch != nullptr)
+        {
+            m_engine->UnregisterForCallbacks(m_watch.get());
+        }
         m_engine->Release();
         m_engine = nullptr;
     }
+    m_watch.reset();
     if (m_comToUndo)
     {
         CoUninitialize();
@@ -205,8 +239,19 @@ void Sound::SetDistance(const std::string& name, float distance, float inner, fl
     }
 }
 
+bool Sound::Lost() const
+{
+    return m_watch != nullptr && m_watch->lost;
+}
+
 void Sound::Update(float seconds, float fadeSeconds)
 {
+    if (Lost() && !m_lostLogged)
+    {
+        DL_LOG_ERROR("Sound", "XAudio2 critical error 0x%08lX: the sound is lost until it starts again",
+                     static_cast<unsigned long>(m_watch->error.load()));
+        m_lostLogged = true;
+    }
     m_fade.Advance(seconds, fadeSeconds);
     for (const std::unique_ptr<Voice>& v : m_voices)
     {
