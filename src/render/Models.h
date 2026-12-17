@@ -104,12 +104,6 @@ class Models
     /// The samples of a pixel of the pictures ([render] msaa: 1 off, 4 the default), lowered to what the device can do
     /// for the picture and its depth; the pictures are made again at the next frame. Call it after Init.
     void SetSamples(int requested);
-    /// The blend of a cut-out material (alpha-to-coverage: its alpha is the share of a pixel's samples it covers, and
-    /// the picture's alpha keeps the moment). BindMaterial sets it for a cut-out material that is not MToon.
-    ID3D11BlendState* CoverageBlend() const
-    {
-        return m_coverageBlend.Get();
-    }
     /// F5: compiles every shader of shaders/ again and uses the new ones. All or nothing: when one does not compile,
     /// the log has the compiler's message, every old shader stays and the result is false.
     bool ReloadShaders();
