@@ -648,8 +648,22 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
     }
     const V3 place{world.m[3][0], world.m[3][1], world.m[3][2]};
     const V3 lastPlace{m_lastWorld.m[3][0], m_lastWorld.m[3][1], m_lastWorld.m[3][2]};
-    const bool fresh = m_x.size() != 3 * n || m_lastTarget.size() != m_target.size() ||
-                       m_lastCaps.size() != m_caps.size() || Length(place - lastPlace) > teleportMetres;
+    // a jump: far in the world, a snap turn (the turn between the two frames by its trace: cos a = (tr - 1) / 2), or
+    // a cut between poses that moves the skinned skirt more than it moves in a frame; the inertia would carry the
+    // free particles straight across, toward the axis, and the tether would fling them back
+    bool jumped = Length(place - lastPlace) > teleportMetres;
+    if (m_x.size() == 3 * n && m_lastTarget.size() == m_target.size())
+    {
+        const Affine turn = Compose(m_lastWorld, Inverse(world));
+        const float cosine = std::clamp((turn.m[0][0] + turn.m[1][1] + turn.m[2][2] - 1.0f) * 0.5f, -1.0f, 1.0f);
+        jumped = jumped || std::acos(cosine) > teleportDegrees * 0.0174532925f;
+        for (std::size_t i = 0; i < n && !jumped; ++i)
+        {
+            jumped = Length(Get(m_target, i) - Get(m_lastTarget, i)) > cutMetres;
+        }
+    }
+    const bool fresh =
+        m_x.size() != 3 * n || m_lastTarget.size() != m_target.size() || m_lastCaps.size() != m_caps.size() || jumped;
     if (fresh)
     {
         m_x = m_target;

@@ -165,7 +165,7 @@ class Cloth
     /// Steps the cloth through `dt` seconds (held to 0 .. 1/30; not a number: 0) in substeps of 1 / (60 substeps) s, what is left
     /// carried on; each substep reads the body blended from the last frame's to this one's. `skin`: the skinning
     /// matrices of this frame (SkinMatrices); `world`: the model's place in the world. The first call, another mesh, a
-    /// jump of more than teleportMetres, a pose or a world that is not a number, or particles that are not (after a
+    /// jump of more than teleportMetres or teleportDegrees, a particle's target moved more than cutMetres, a pose or a world that is not a number, or particles that are not (after a
     /// step) set the cloth on the skinned body, still. The settings are taken through Sane.
     /// `solveHere` false: only what a solver on the GPU needs is worked out (Schedule, the targets, the capsules, the
     /// skinned normals); the particles and Drawn are the GPU's.
@@ -231,6 +231,8 @@ class Cloth
     }
 
     float teleportMetres = 2.0f; ///< UNITS: metres the model may move in one frame before the cloth is set on the body
+    float teleportDegrees = 60.0f; ///< UNITS: degrees it may turn in one frame (a snap turn on the spot)
+    float cutMetres = 0.3f;        ///< UNITS: metres a skinned particle may move in one frame (a cut between poses)
 
   private:
     void Substep(const ClothMesh& mesh, const ClothSettings& settings, float h, float along);

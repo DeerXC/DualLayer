@@ -15,7 +15,8 @@
 //   4. a hand pushed into the skirt: no free particle inside the hand or the forearm (radius plus thickness)
 //   5. the same fall at 30, 60 and 120 frames a second (fixed substeps)
 //   6. inertia: starting to walk with inertia 0 the skirt hangs as standing; with 0.3 it trails behind
-//   7. a jump of the model, or a pose that is not a number, sets the cloth on the body
+//   7. a jump of the model, a snap turn (not a 10 degree turn), a cut between poses, or a pose that is not a number,
+//      sets the cloth on the body
 //   8. the schedule for a solver on the GPU: 8 substeps in a frame of 1/60 s, 16 in 1/30 s, the last ending at the
 //      frame's end; with solveHere false the particles are left as they were (the GPU's), the targets still made
 //   9. folds: a pleated skirt has a fold at each crease (none on the plain one), colours apart, positive at rest; a
@@ -494,6 +495,36 @@ void TestReset()
     CHECK(cloth.Particles().empty());
     cloth.Update(mesh, model, skin, At(5.0f, 0, 0), kDt, settings);
     CHECK(cloth.Particles().size() == 3 * mesh.skinVertex.size());
+    // a turn on the spot: 10 degrees in a frame is a turn, 90 a snap that sets the cloth on the body
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    const auto turned = [&](float degrees)
+    {
+        dl::Cloth spun;
+        for (int f = 0; f < 60; ++f)
+        {
+            spun.Update(mesh, model, skin, dl::Affine{}, kDt, settings);
+        }
+        spun.Update(mesh, model, skin, dl::RotationAxis(up, degrees * kPi / 180.0f), kDt, settings);
+        return spun.Schedule().fresh;
+    };
+    CHECK(!turned(10.0f));
+    CHECK(turned(90.0f));
+    // a cut between poses: the hips (the skirt, its waist and the thigh with them) 0.5 m away in one frame
+    dl::Cloth cut;
+    for (int f = 0; f < 60; ++f)
+    {
+        cut.Update(mesh, model, skin, dl::Affine{}, kDt, settings);
+    }
+    std::vector<dl::Affine> moved(kJoints);
+    moved[kHips] = At(0.0f, 0.0f, 0.5f);
+    cut.Update(mesh, model, dl::SkinMatrices(model, moved), dl::Affine{}, kDt, settings);
+    CHECK(cut.Schedule().fresh);
+    float off = 0.0f;
+    for (std::size_t i = 0; i < mesh.skinVertex.size(); ++i)
+    {
+        off = std::max(off, Distance(&cut.Particles()[3 * i], &cut.Targets()[3 * i]));
+    }
+    CHECK(off < 1.0e-3f); // on the body, a frame of fall at most
 }
 
 void TestNumbers()
