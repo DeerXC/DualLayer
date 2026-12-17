@@ -12,7 +12,11 @@
 //      ApplyVolumes on each change, SaveSettings on leaving after a change and not otherwise
 //   4. the settings file: written and read back over other volumes, held to 0 .. 1, a key missing or not a number
 //      keeping the config's, no file the config's, no .tmp left, a folder that is not there refused
-//   5. [menu]: read and held to its ranges, the defaults those of config/default.ini
+//   5. [menu]: read and held to its ranges, the defaults those of config/default.ini, the camera distance's range read
+//      from [camera]
+//   7. the camera's distance: a bar stepped through its range one square a step, held at the ends, ApplyView on each
+//      change and SaveSettings on leaving; kept in settings.ini as [camera] view_distance beside the volumes, read back
+//      over the config's, held to 1 .. 8 m, the config's when missing or not a number
 //   6. the layout from 800 x 600 to 3840 x 2160: every box inside the window, the rows one under the other, the cursor
 //      left of its row, the bars' lit squares the volumes, the frame while adjusting, the pause dimmed and the title
 //      dark; the drawing: continue drawn faint, every vertex on a whole pixel, nothing when no menu is shown
@@ -251,11 +255,11 @@ void TestSettingsFile()
     CHECK(first.master == config.master && first.effects == config.effects);
     // written and read back over other volumes
     const Volumes chosen{0.5f, 0.2f, 1.0f, 0.0f};
-    CHECK(SaveSettingsFile(path, chosen) && !std::filesystem::exists(path.string() + ".tmp"));
+    CHECK(SaveSettingsFile(path, chosen, 3.0f) && !std::filesystem::exists(path.string() + ".tmp"));
     const Volumes read = LoadSettingsFile(path, config);
     CHECK(read.master == 0.5f && read.ambience == 0.2f && read.music == 1.0f && read.effects == 0.0f);
     // written over an older file
-    CHECK(SaveSettingsFile(path, config) && LoadSettingsFile(path, chosen).ambience == 0.6f);
+    CHECK(SaveSettingsFile(path, config, 3.0f) && LoadSettingsFile(path, chosen).ambience == 0.6f);
     // held to 0 .. 1; a key missing or not a number keeps the config's
     const Volumes held = ReadSettingsText("[sound]\nmaster = 3\nambience = -1\nmusic = loud\neffects = nan\n", config);
     CHECK(held.master == 1.0f && held.ambience == 0.0f && held.music == config.music && held.effects == config.effects);
@@ -263,10 +267,56 @@ void TestSettingsFile()
     CHECK(some.music == 0.3f && some.master == config.master && some.ambience == config.ambience);
     // into a folder that is not there: false, and nothing made
     const std::filesystem::path missing = std::filesystem::path(kFolder) / "no_such_folder";
-    CHECK(!SaveSettingsFile(missing / "settings.ini", chosen) && !std::filesystem::exists(missing));
+    CHECK(!SaveSettingsFile(missing / "settings.ini", chosen, 3.0f) && !std::filesystem::exists(missing));
     // a menu made with the volumes read back shows them
     Menu m(kSave, LoadSettingsFile(path, chosen), MenuSettings{});
     CHECK(m.Volumes().ambience == 0.6f);
+    std::filesystem::remove(path);
+}
+
+void TestViewDistance()
+{
+    using dl::menu::LoadViewDistance;
+    using dl::menu::ReadViewDistanceText;
+    using dl::menu::SaveSettingsFile;
+    std::filesystem::remove(kSave);
+    Menu m = Title();
+    CHECK(m.ViewDistance() == 3.0f);
+    CursorTo(m, Item::Settings);
+    m.Press(Key::Confirm);
+    CursorTo(m, Item::ViewDistance);
+    CHECK(m.Press(Key::Confirm) == Action::None && m.Adjusting());
+    // 3 m is 0.43 of 1.5 .. 5; a step up goes to the next square, 0.5 (3.25 m), one down from there 0.4 (2.9 m)
+    CHECK(m.Press(Key::Up) == Action::ApplyView && std::fabs(m.ViewDistance() - 3.25f) < 1e-4f);
+    CHECK(m.Press(Key::Down) == Action::ApplyView && std::fabs(m.ViewDistance() - 2.9f) < 1e-4f);
+    CHECK(m.Volumes().master == Volumes{}.master); // the volumes stay
+    for (int i = 0; i < 30; ++i)
+    {
+        m.Press(Key::Up);
+    }
+    CHECK(std::fabs(m.ViewDistance() - 5.0f) < 1e-4f && m.Press(Key::Up) == Action::None); // held at the far end
+    for (int i = 0; i < 30; ++i)
+    {
+        m.Press(Key::Down);
+    }
+    CHECK(std::fabs(m.ViewDistance() - 1.5f) < 1e-4f && m.Press(Key::Down) == Action::None); // and the near one
+    m.Press(Key::Confirm);
+    CHECK(m.Press(Key::Back) == Action::SaveSettings);
+    // set from elsewhere (the wheel), the bar shows it
+    m.SetViewDistance(4.0f);
+    CHECK(m.ViewDistance() == 4.0f);
+
+    // the file: beside the volumes, read back over the config's; none, missing or not a number: the config's
+    const std::filesystem::path path = dl::menu::SettingsPath(kSave);
+    std::filesystem::remove(path);
+    CHECK(LoadViewDistance(path, 3.0f) == 3.0f);
+    const Volumes chosen{0.5f, 0.2f, 1.0f, 0.0f};
+    CHECK(SaveSettingsFile(path, chosen, 2.25f));
+    CHECK(LoadViewDistance(path, 3.0f) == 2.25f && dl::menu::LoadSettingsFile(path, Volumes{}).ambience == 0.2f);
+    CHECK(ReadViewDistanceText("[camera]\nview_distance = far\n", 3.0f) == 3.0f);
+    CHECK(ReadViewDistanceText("[sound]\nmaster = 1\n", 3.5f) == 3.5f);
+    CHECK(ReadViewDistanceText("[camera]\nview_distance = 20\n", 3.0f) == 8.0f);
+    CHECK(ReadViewDistanceText("[camera]\nview_distance = 0\n", 3.0f) == 1.0f);
     std::filesystem::remove(path);
 }
 
@@ -293,6 +343,8 @@ void TestMenuSettings()
         CHECK(shipped.Has("menu", "row_spacing") && shipped.Has("menu", "pause_dim"));
         CHECK(r.volumeSteps == d.volumeSteps && r.top == d.top && r.rowSpacing == d.rowSpacing &&
               r.pauseDim == d.pauseDim);
+        CHECK(shipped.Has("camera", "near_distance") && shipped.Has("camera", "far_distance"));
+        CHECK(r.viewNear == d.viewNear && r.viewFar == d.viewFar);
     }
     else
     {
@@ -352,6 +404,8 @@ void TestLayout()
         const dl::menuscreen::Layout set = Arrange(w, h, m);
         CHECK(Sound(set, m.Cursor()) && set.adjusting == 1 && set.steps == 10);
         CHECK(set.rows[0].lit == 8 && set.rows[1].lit == 5 && set.rows[2].lit == 8 && set.rows[3].lit == 9);
+        CHECK(set.rows.size() == 5 && set.rows[4].lit == 4); // the camera at 3 m of 1.5 .. 5: 0.43 of the bar
+        CHECK(set.rows[4].bar.x == set.rows[0].bar.x);
         CHECK(set.rows[1].bar.x == set.rows[0].bar.x && set.rows[0].bar.w > 9.0f * set.square);
         // the pause over the game, dimmed, and its settings too
         Menu p(kSave, Volumes{}, MenuSettings{});
@@ -438,6 +492,7 @@ int main()
     TestPause();
     TestVolumes();
     TestSettingsFile();
+    TestViewDistance();
     TestMenuSettings();
     TestLayout();
     TestDraw();
