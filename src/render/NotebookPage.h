@@ -44,10 +44,10 @@ using subtitle::Box;
 /// The numbers of [notebook] in the config (first guesses, TUNE by eye).
 struct NotebookSettings
 {
-    float height = 0.86f;      ///< 0.5 .. 1: the paper's height, of the window's
+    float height = 0.86f;      ///< 0.8 .. 1: the paper's height, of the window's
     float aspect = 1.4f;       ///< 0.8 .. 2: the paper's width over its height (narrower when the window is)
     float fadeSeconds = 1.5f;  ///< 0.2 .. 10: how long a saved name takes to fade
-    int columns = 2;           ///< 1 .. 4: the columns of the list and of the facts
+    int columns = 2;           ///< 2 .. 4: the columns of the list and of the facts
 };
 
 inline float SettingClamp(float v, float lo, float hi, float fallback)
@@ -59,10 +59,12 @@ inline NotebookSettings Sanitize(const NotebookSettings& in)
 {
     const NotebookSettings d{};
     NotebookSettings s;
-    s.height = SettingClamp(in.height, 0.5f, 1.0f, d.height);
+    // WHY 0.8 and 2 columns at least: the list of data/lost.tsv (26 lines) has one sheet and must fit it whole; one
+    // column, or two on a paper under 0.8 of the window, hid its last lines (tests/test_pages.cpp TestListFits).
+    s.height = SettingClamp(in.height, 0.8f, 1.0f, d.height);
     s.aspect = SettingClamp(in.aspect, 0.8f, 2.0f, d.aspect);
     s.fadeSeconds = SettingClamp(in.fadeSeconds, 0.2f, 10.0f, d.fadeSeconds);
-    s.columns = std::clamp(in.columns, 1, 4);
+    s.columns = std::clamp(in.columns, 2, 4);
     return s;
 }
 
