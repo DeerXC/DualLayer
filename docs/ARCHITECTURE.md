@@ -415,6 +415,8 @@ The two skeletons rest in T-poses with different joint axes, so a local rotation
 What they share is the world turn from rest to the frame, `D = S0^T S(t)` (row vectors), put on the VRM joint's own rest, `G(t) = G0 D`, and said in its own axes as `turn = G G(parent)^T localBind^T`.
 The hips' rise is scaled by the ratio of the two hips heights; the cooker measures the metres of a loop from the planted foot.
 A faithful copy keeps a stance made for Mixamo's proportions, so a small table (`POSE_FIX`: clip, joint, one of the figure's axes at rest, degrees) puts a fixed turn on a joint in every frame, before its clip turn (`turn' = G0 R G0^T turn`); the idle's left leg comes in and both knees straighten.
+The catwalk idle and walk are made for high heels (the planted foot 32 degrees steeper than at rest), so the same table turns both feet of those clips back, and the figure in flat shoes no longer stands on tiptoe.
+The clips on the ground then get one shift of the hips' rise each, which puts the lowest foot of the whole clip (ankle or toes, over its height at rest) on the floor: no foot hangs over it or sinks into it.
 The Character Arm-Space slider of Mixamo's download narrows the arms to the figure's body.
 The game (`render/SkinClip.h`, no Direct3D) slerps round the cycle and weighs the gaits by speed (`WeighGait`).
 The body's paces differ from the clips' own speeds, so the weights are anchored at the paces (`ClipGait::SetPaces`) and each pace shows its own clip whole.

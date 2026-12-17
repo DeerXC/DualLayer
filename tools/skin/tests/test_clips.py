@@ -144,6 +144,26 @@ class Retarget(unittest.TestCase):
         self.assertEqual(frames, 4)
 
 
+class Ground(unittest.TestCase):
+    def test_lifted_clip_comes_down(self):
+        # the hips 5.2 cm up in every frame (4.99 cm on the target): the foot hangs that much over its rest
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(3, hips_rise=0.052))
+        turns, rise, _ = clips.retarget(joints, bones, frames)
+        self.assertAlmostEqual(clips.ground_shift(joints, turns, rise), -0.052 / 1.04, places=6)
+
+    def test_lowest_frame_decides(self):
+        # the leg swings forward in later frames (the foot rises); frame 0 stands straight and sets the shift
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(3, leg_turn=lambda f: turn_about((1, 0, 0), 20 * f)))
+        turns, rise, _ = clips.retarget(joints, bones, frames)
+        self.assertAlmostEqual(clips.ground_shift(joints, turns, rise), 0.0, places=6)
+
+    def test_air_clips_keep_their_rise(self):
+        self.assertNotIn("jump", clips.GROUNDED)
+        self.assertNotIn("fall", clips.GROUNDED)
+
+
 class PoseFix(unittest.TestCase):
     def test_empty_table_changes_nothing(self):
         joints = target_joints()
