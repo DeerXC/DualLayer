@@ -12,7 +12,7 @@
 //   4. states: the red cube stops the body in the evening and not in the storm night; standing on top of an object and
 //      switching to the state in which it does not exist makes the body fall; the cylinder can be jumped onto
 //   5. falling off the floor puts the body back at the spawn point
-//   6. FEEL: full speed in about 0.12 s and a stop in about 0.07 s; the jump has ONE height (a tap and a held key
+//   6. FEEL: full speed in about 0.12 s and a stop in stopSeconds (0.32 s, v * T / 2 metres); the jump has ONE height (a tap and a held key
 //      are the same), a round arc (the fall is a little faster than the rise, 1.5 m, up in 0.33 s, down in 0.30 s);
 //      the air steers more slowly than the ground; a hard landing is reported once (for the camera dip); a wall takes
 //      away the walk into it (no stored speed), also when the floor pushes in the same step; the running jump covers
@@ -534,18 +534,27 @@ void TestFeel()
         CHECK(w.player.WalkSpeedNow() > 0.75f * s.walkSpeed && w.player.WalkSpeedNow() < s.walkSpeed);
         w.Run(0.05f, Keys(1.0f));
         CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
-        const float z = w.player.Feet().z; // the stop: within the braking distance v^2 / (2 d)
-        w.Run(0.3f);
-        CHECK(Near(w.player.WalkSpeedNow(), 0.0f, 1e-6f));
+        const float z = w.player.Feet().z; // the stop: in stopSeconds, over v * T / 2, as BrakeLeft said at its start
+        w.Run(kDt);
+        const float left = w.player.BrakeLeft() + (w.player.Feet().z - z);
+        CHECK(w.player.Braking() && !w.player.TurningBack());
+        CHECK(Near(left, s.walkSpeed * s.stopSeconds / 2.0f, 0.02f));
+        w.Run(s.stopSeconds - 2.0f * kDt);
+        CHECK(w.player.WalkSpeedNow() > 0.0f); // not yet still a frame before the end
+        w.Run(2.0f * kDt);
+        CHECK(Near(w.player.WalkSpeedNow(), 0.0f, 1e-6f) && !w.player.Braking() && w.player.BrakeLeft() == 0.0f);
+        // a step of the body moves after its speed is lowered, so it ends about v h / 2 short of v T / 2 (4 cm here)
         const float braked = w.player.Feet().z - z;
-        CHECK(braked > 0.10f && braked < s.walkSpeed * s.walkSpeed / (2.0f * s.groundDecel) + 0.03f);
+        CHECK(Near(braked, s.walkSpeed * s.stopSeconds / 2.0f, 0.05f) && Near(braked, left, 0.05f));
+        std::printf("  stop from %.1f m/s: %.3f m in %.2f s (BrakeLeft said %.3f m)\n", s.walkSpeed, braked,
+                    s.stopSeconds, left);
     }
     {
-        World w; // turning round on the ground brakes first, then runs back (about 0.18 s: weight, not a cursor)
+        World w; // turning round on the ground brakes first, then runs back (stopSeconds and 0.12 s: weight, not a cursor)
         w.Run(0.5f, Keys(1.0f));
         w.Run(0.1f, Keys(-1.0f));
-        CHECK(w.player.WalkSpeedNow() < s.walkSpeed - 0.5f);
-        w.Run(0.3f, Keys(-1.0f));
+        CHECK(w.player.WalkSpeedNow() < s.walkSpeed - 0.5f && w.player.TurningBack());
+        w.Run(s.stopSeconds + 0.1f, Keys(-1.0f));
         CHECK(Near(w.player.WalkSpeedNow(), s.walkSpeed, 1e-3f));
     }
     {
@@ -574,20 +583,20 @@ void TestFeel()
         CHECK(top > s.jumpHeight - 0.03f && top < s.jumpHeight + 0.03f);
     }
     {
-        // the air steers more slowly than the ground: the same 0.1 s of "back" after full speed forward leaves the body
-        // in the air still drifting forward, while on the ground it has already turned
+        // the air steers more slowly than the ground: the same 0.1 s of a key to the side after full speed forward
+        // takes the body on the ground further to the side than in the air (a brake is slow on both: stopSeconds)
         World air;
         air.Run(0.5f, Keys(1.0f));
         air.Run(kDt, Keys(1.0f, 0.0f, true));
-        const float airStart = air.player.Feet().z;
-        air.Run(0.1f, Keys(-1.0f));
-        const float airDrift = air.player.Feet().z - airStart;
+        const float airStart = air.player.Feet().x;
+        air.Run(0.1f, Keys(0.0f, 1.0f));
+        const float airDrift = std::fabs(air.player.Feet().x - airStart);
         World ground;
         ground.Run(0.5f, Keys(1.0f));
-        const float groundStart = ground.player.Feet().z;
-        ground.Run(0.1f, Keys(-1.0f));
-        const float groundDrift = ground.player.Feet().z - groundStart;
-        CHECK(airDrift > 0.15f && airDrift > groundDrift + 0.1f);
+        const float groundStart = ground.player.Feet().x;
+        ground.Run(0.1f, Keys(0.0f, 1.0f));
+        const float groundDrift = std::fabs(ground.player.Feet().x - groundStart);
+        CHECK(groundDrift > airDrift + 0.05f);
     }
     {
         // a jump is committed: a key to the side pressed 0.2 s after take-off, forward still held, bends the way by
@@ -1009,7 +1018,7 @@ void TestBadInput()
     nonsense.gravity = 0.0f;
     nonsense.jumpHeight = infinity;
     nonsense.groundAccel = -5.0f;
-    nonsense.groundDecel = notANumber;
+    nonsense.stopSeconds = notANumber;
     nonsense.airAccel = infinity;
     nonsense.fallGravityScale = 0.0f;
     nonsense.airSpeedMax = -3.0f;
@@ -1018,7 +1027,7 @@ void TestBadInput()
     CHECK(std::isfinite(fixed.radius) && fixed.radius >= 0.05f && fixed.radius <= 1.0f);
     CHECK(fixed.eyeHeight >= fixed.radius + 0.1f - 1e-6f && fixed.walkSpeed <= 20.0f && fixed.gravity >= 1.0f &&
           fixed.jumpHeight <= 5.0f);
-    CHECK(fixed.groundAccel >= 1.0f && std::isfinite(fixed.groundDecel) && fixed.airAccel <= 1000.0f &&
+    CHECK(fixed.groundAccel >= 1.0f && std::isfinite(fixed.stopSeconds) && fixed.airAccel <= 1000.0f &&
           fixed.fallGravityScale >= 1.0f && fixed.airSpeedMax >= 1.0f);
     s.player.Respawn();
     s.Run(1.0f);
