@@ -13,7 +13,8 @@
 //      within a dot; the 5 x 7 face in whole pixels a dot, its boxes inside the window and the face's word inside the
 //      card at every size, the name's shadow one of the name's dots at 1080, 1440 and 2160 rows
 //   3. a caption (no name, no card) and a line of the crowd (a name, no card): centred, nothing drawn for what is not
-//   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720
+//   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720, 1600 x 900 and
+//      1920 x 1080
 //   5. the drawing: the same subtitle draws the same; a change of face changes the card, and of nothing else; every
 //      vertex on a whole pixel, in both faces at 720 to 1440 rows; at alpha 0 nothing shows; the gradient darkens
 //      downward to kGradientDark in steps under 2.5 % of alpha, its bands meeting on whole pixels
@@ -184,13 +185,18 @@ void TestCaption(const dl::talk::Talks& talks)
 void TestFits(const dl::talk::Talks& talks)
 {
     int tooLong = 0;
-    const auto fits = [&tooLong](const std::string& text, int row)
+    // the common windows: the font pixel is 2, 3 and 3 screen pixels, so the cells of a row differ by size
+    const float sizes[][2] = {{1280.0f, 720.0f}, {1600.0f, 900.0f}, {1920.0f, 1080.0f}};
+    const auto fits = [&tooLong, &sizes](const std::string& text, int row)
     {
-        const Layout l = Arrange(1280.0f, 720.0f, "x", text, true);
-        if (l.rows.size() > 2)
+        for (const auto& size : sizes)
         {
-            std::printf("  line %d is %zu rows at 1280 x 720\n", row, l.rows.size());
-            ++tooLong;
+            const Layout l = Arrange(size[0], size[1], "x", text, true);
+            if (l.rows.size() > 2)
+            {
+                std::printf("  line %d is %zu rows at %.0f x %.0f\n", row, l.rows.size(), size[0], size[1]);
+                ++tooLong;
+            }
         }
     };
     for (const dl::talk::Entry& e : talks.Entries())
