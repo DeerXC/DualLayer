@@ -18,7 +18,7 @@ PIER_X = 9.2
 SEA_GATE_X = -27.0
 FIRST_FRAME = (9.2, -32.6, 2.65)   # the eye on the pier, turned back to the town
 FIRST_FRAME_YAW = -0.937          # radians from north (the game's +z) toward east: the sea gate in the middle of the picture, the lighthouse toward its right edge (docs/DESIGN.md 10.6)
-FIRST_FRAME_PITCH = 0.36          # radians, looking up a little: the figure whole and the shaft of the lighthouse in the follow camera's 55 degrees (0.45 brought the whole tower in, but sank the camera behind the deck; docs/DESIGN.md 3.7)
+FIRST_FRAME_PITCH = 0.37          # radians, looking up a little: the figure whole and the shaft of the lighthouse in the follow camera's 55 degrees at the start distance of 3 m (0.36 suited 4 m; 0.45 brought the whole tower in, but sank the camera behind the deck; docs/DESIGN.md 3.7)
 START_QUAY = (14.0, -23.0)         # the quay near the start, where the route solver begins
 
 COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2),   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)

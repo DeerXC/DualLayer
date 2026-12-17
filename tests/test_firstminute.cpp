@@ -115,7 +115,7 @@ View FirstFrame(const Meshes& m)
     const float playerPitch = std::clamp(t.spawnPitch, s.pitchMin, s.pitchMax);
     v.eye = {t.spawn.x, t.spawn.y + dl::Player().GetSettings().eyeHeight, t.spawn.z};
     v.pivot = {v.eye.x, v.eye.y - s.pivotDrop, v.eye.z};
-    const Vec3 level{v.pivot.x, v.pivot.y + dl::follow::Lift(s, s.distance, s.fovDeg), v.pivot.z};
+    const Vec3 level{v.pivot.x, v.pivot.y + dl::follow::Lift(s, s.distance, dl::follow::RestFovDeg(s)), v.pivot.z};
     const float pull = dl::follow::Pull(
         s, town::CameraClearDistance(m.moments, level, dl::follow::Forward(v.yaw, playerPitch), s.distance, t.startLayer, false));
     v.fov = dl::follow::FovDeg(s, pull);

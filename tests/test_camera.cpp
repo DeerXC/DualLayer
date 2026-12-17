@@ -2,7 +2,8 @@
 // window, no GPU).
 //   g++ -std=c++20 -Wall -Wextra -I src tests/test_camera.cpp src/scene/Camera.cpp -o test_camera
 // The follow camera's framing (scene/FollowCamera.h): the head at 56 % of the frame from the top, and a camera pulled in
-// by a wall to 1.5 m that swings up and widens shows the figure whole, where without it the feet are out of the frame.
+// by a wall to 1.5 m that swings up and widens shows the figure whole, where without it the feet are out of the frame;
+// the wheel's distance is held to its range, and the lens narrows and the head rises as the camera comes close.
 // The framed shot (scene/FramedShot.h): it eases in and out without a jump, holds its pose, turns the short way round,
 // and a turn of the mouse hands the view back at once.
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1
@@ -296,33 +297,81 @@ void TestFollow()
     const Vec3 pivot{0.0f, 1.35f, 0.0f}; // the middle of the head over feet at 0 (eye 1.55, pivot 0.20 under it)
     const Vec3 feet{0.0f, 0.0f, 0.0f};
     {
-        // nothing in the way: 4.0 m, 55 degrees, the head at 56 % of the frame from the top at the resting pitch
-        CHECK(Near(follow::Pull(s, s.distance), 0.0f) && Near(follow::FovDeg(s, 0.0f), 55.0f));
+        // nothing in the way at the distance a run starts with: the head where HeadBelow puts it, the feet in the frame
+        const float rest = follow::RestFovDeg(s);
+        CHECK(Near(follow::Pull(s, s.distance), 0.0f) && Near(follow::FovDeg(s, 0.0f), rest));
         CHECK(Near(follow::ViewPitch(s, -0.15f, 0.0f), -0.15f));
-        const float head = FromTop(s, pivot, -0.15f, s.distance, s.fovDeg, pivot);
-        std::printf("  the head at %.3f of the frame from the top\n", static_cast<double>(head));
-        CHECK(Near(head, 0.56f, 0.01f));
-        CHECK(FromTop(s, pivot, -0.15f, s.distance, s.fovDeg, feet) < 1.0f);
+        const float head = FromTop(s, pivot, -0.15f, s.distance, rest, pivot);
+        std::printf("  at %.1f m, lens %.1f: the head at %.3f of the frame from the top\n", static_cast<double>(s.distance),
+                    static_cast<double>(rest), static_cast<double>(head));
+        CHECK(Near(head, 0.5f + follow::HeadBelow(s), 0.01f));
+        CHECK(FromTop(s, pivot, -0.15f, s.distance, rest, feet) < 1.0f);
     }
     {
-        // a wall pulls the camera in to 1.5 m: swung up and widened, the figure is whole; held level at 55 degrees, the
-        // feet would be out of the frame (the figure cut at the hips at the cliff view, 2026-12-11)
+        // a wall pulls the camera in from 4 m to 1.5 m: swung up and widened, the figure is whole; held level at the
+        // resting lens, the feet would be out of the frame (the figure cut at the hips at the cliff view, 2026-12-11)
+        follow::Settings at4 = s;
+        at4.distance = 4.0f;
         const float boom = 1.5f;
-        const float pull = follow::Pull(s, boom);
-        const float fov = follow::FovDeg(s, pull);
-        const float pitch = follow::ViewPitch(s, -0.15f, pull);
-        CHECK(fov > s.fovDeg && fov < s.pulledFovDeg && pitch < -0.15f);
-        const float feetAt = FromTop(s, pivot, pitch, boom, fov, feet);
-        const float headTop = FromTop(s, pivot, pitch, boom, fov, Vec3{0.0f, 1.62f, 0.0f});
-        const float levelFeet = FromTop(s, pivot, -0.15f, boom, s.fovDeg, feet);
+        const float pull = follow::Pull(at4, boom);
+        const float fov = follow::FovDeg(at4, pull);
+        const float pitch = follow::ViewPitch(at4, -0.15f, pull);
+        const float rest = follow::RestFovDeg(at4);
+        CHECK(fov > rest && fov < at4.pulledFovDeg && pitch < -0.15f);
+        const float feetAt = FromTop(at4, pivot, pitch, boom, fov, feet);
+        const float headTop = FromTop(at4, pivot, pitch, boom, fov, Vec3{0.0f, 1.62f, 0.0f});
+        const float levelFeet = FromTop(at4, pivot, -0.15f, boom, rest, feet);
         std::printf("  pulled to 1.5 m: lens %.1f, pitch %.2f, head top %.2f, feet %.2f (level: %.2f)\n",
                     static_cast<double>(fov), static_cast<double>(pitch), static_cast<double>(headTop),
                     static_cast<double>(feetAt), static_cast<double>(levelFeet));
         CHECK(headTop > 0.0f && feetAt < 1.0f && levelFeet > 1.0f);
         // pulled all the way in, the swing and the lens are whole and the pitch is never under the lowest
-        CHECK(Near(follow::FovDeg(s, follow::Pull(s, 0.0f)), s.pulledFovDeg));
-        CHECK(Near(follow::ViewPitch(s, s.pitchMin, 1.0f), s.pitchMin));
+        CHECK(Near(follow::FovDeg(at4, follow::Pull(at4, 0.0f)), at4.pulledFovDeg));
+        CHECK(Near(follow::ViewPitch(at4, at4.pitchMin, 1.0f), at4.pitchMin));
     }
+}
+
+/// The wheel's distance (scene/FollowCamera.h Zoom, RestFovDeg): a notch forward is a step closer, held between the near
+/// and the far end; toward the near end the lens narrows and the head rises, and a closer camera shows the figure larger.
+void TestZoom()
+{
+    using namespace dl;
+    const follow::Settings s;
+    CHECK(Near(follow::Zoom(s, 3.0f, 1.0f), 3.0f - s.wheelStep) && Near(follow::Zoom(s, 3.0f, -2.0f), 3.0f + 2.0f * s.wheelStep));
+    CHECK(Near(follow::Zoom(s, 3.0f, 100.0f), s.nearDistance) && Near(follow::Zoom(s, 3.0f, -100.0f), s.farDistance));
+    CHECK(Near(follow::Zoom(s, s.nearDistance - 1.0f, 0.0f), s.nearDistance)); // a distance off the range comes back
+    // the lens: nearFovDeg near, fovDeg at fullDistance, a straight line between, fovDeg beyond
+    follow::Settings at = s;
+    at.distance = s.nearDistance;
+    CHECK(Near(follow::RestFovDeg(at), s.nearFovDeg));
+    at.distance = s.fullDistance;
+    CHECK(Near(follow::RestFovDeg(at), s.fovDeg));
+    at.distance = 0.5f * (s.nearDistance + s.fullDistance);
+    CHECK(Near(follow::RestFovDeg(at), 0.5f * (s.nearFovDeg + s.fovDeg)));
+    at.distance = s.farDistance + 3.0f;
+    CHECK(Near(follow::RestFovDeg(at), s.fovDeg));
+    // her height in the picture (head top 1.62 m to the feet), as a part of the frame, at each end and at the start
+    const Vec3 pivot{0.0f, 1.35f, 0.0f};
+    float last = 10.0f;
+    for (float d : {s.nearDistance, s.distance, 4.0f, s.farDistance})
+    {
+        at.distance = d;
+        const float lens = follow::RestFovDeg(at);
+        const float top = FromTop(at, pivot, -0.15f, d, lens, Vec3{0.0f, 1.62f, 0.0f});
+        const float bottom = FromTop(at, pivot, -0.15f, d, lens, Vec3{0.0f, 0.0f, 0.0f});
+        std::printf("  at %.2f m, lens %.1f: head top %.2f, feet %.2f, her height %.2f of the frame\n",
+                    static_cast<double>(d), static_cast<double>(lens), static_cast<double>(top),
+                    static_cast<double>(bottom), static_cast<double>(bottom - top));
+        CHECK(top > 0.0f);           // the head is in the picture at every distance
+        CHECK(bottom - top < last);  // farther is smaller
+        CHECK(Near(FromTop(at, pivot, -0.15f, d, lens, pivot), 0.5f + follow::HeadBelow(at), 0.01f));
+        last = bottom - top;
+    }
+    // the head sits higher near (more of her body under it) and at 56 % from fullDistance out, as before the wheel
+    at.distance = s.nearDistance;
+    CHECK(Near(FromTop(at, pivot, -0.15f, at.distance, follow::RestFovDeg(at), pivot), 0.38f, 0.01f));
+    at.distance = s.farDistance;
+    CHECK(Near(FromTop(at, pivot, -0.15f, at.distance, follow::RestFovDeg(at), pivot), 0.56f, 0.01f));
 }
 } // namespace
 
@@ -375,6 +424,7 @@ int main()
     TestPoseAndSafety();
     TestEyeFollow();
     TestFollow();
+    TestZoom();
     TestFramedShot();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

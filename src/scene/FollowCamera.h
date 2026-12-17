@@ -10,6 +10,13 @@
 // Pulled in: how far in the wall pulls the camera along the player's own view (0 none, 1 to the pivot) swings the
 //         boom up by up to `pulledRise` and widens the lens toward `pulledFovDeg`, so that from close the camera looks
 //         down on the whole figure instead of cutting it at the hips.
+// Distance: the player sets how far behind the camera rests, with the wheel (Zoom), between nearDistance and
+//         farDistance. Closer than fullDistance the lens and the framing follow the distance on one straight line
+//         (Reach): near, the lens is narrower (nearFovDeg), so she is larger without a wide lens stretching her legs,
+//         and the head sits higher (nearHeadBelow), so the frame shows her body below the head instead of the sky
+//         above it. From fullDistance out they are the far view's, fovDeg and headBelow: the start distance keeps the
+//         lens the first frame was framed for (the lighthouse just under its top edge). The wall pulls in from the
+//         distance chosen, so Pull, the swing and the widening work the same at every distance.
 // Threading: none (plain functions).
 #pragma once
 
@@ -24,10 +31,21 @@ namespace dl::follow
 /// The numbers of [camera] in config/default.ini; the defaults here are the same, for the tests.
 struct Settings
 {
-    float distance = 4.0f;      ///< UNITS: metres behind the pivot, when nothing is in the way. [camera] orbit_distance
-    float fovDeg = 55.0f;       ///< UNITS: degrees, vertical. [camera] fov_deg
+    float distance = 3.0f;      ///< UNITS: metres behind the pivot when nothing is in the way: the player's, set by Zoom.
+                                ///< [camera] view_distance is the one a run starts with
+    float nearDistance = 1.5f;  ///< UNITS: metres, the closest the wheel brings the camera. [camera] near_distance
+    float farDistance = 5.0f;   ///< UNITS: metres, the farthest the wheel takes it. [camera] far_distance
+    float fullDistance = 3.0f;  ///< UNITS: metres from which out the lens and the framing are the far ones (fovDeg,
+                                ///< headBelow). [camera] full_distance
+    float nearFovDeg = 45.0f;   ///< UNITS: degrees, vertical, the lens at nearDistance. [camera] near_fov_deg
+    float fovDeg = 55.0f;       ///< UNITS: degrees, vertical, the lens from fullDistance out. [camera] fov_deg
+    float wheelStep = 0.25f;    ///< UNITS: metres one notch of the wheel moves the camera. [camera] wheel_step
+    float zoomEase = 12.0f;     ///< UNITS: 1 / seconds, how fast the camera follows the wheel (most of it in 0.2 s)
     float pivotDrop = 0.20f;    ///< UNITS: metres the pivot is under the body's eye (about the middle of the head)
-    float headBelow = 0.06f;    ///< part of the frame's height the head is under the centre (0.06: at 56 % from the top)
+    float headBelow = 0.06f;    ///< part of the frame's height the head is under the centre from fullDistance out (56 %
+                                ///< from the top). [camera] head_below
+    float nearHeadBelow = -0.12f; ///< the same at nearDistance (-0.12: over the centre, 38 % from the top). [camera]
+                                  ///< near_head_below
     float pulledFovDeg = 70.0f; ///< UNITS: degrees, the lens when the wall has pulled the camera all the way in
     float pulledRise = 0.55f;   ///< UNITS: radians the boom swings up when pulled all the way in
     float pullEase = 6.0f;      ///< UNITS: 1 / seconds, how fast the swing follows the wall (about 0.3 s to most of it)
@@ -48,10 +66,38 @@ inline float Pull(const Settings& s, float clear)
     return s.distance > 0.0f ? std::clamp(1.0f - clear / s.distance, 0.0f, 1.0f) : 0.0f;
 }
 
-/// The lens for a pull: from fovDeg at 0 to pulledFovDeg at 1.
+/// The distance after `notches` of the wheel from `distance` (a notch forward, positive, brings the camera closer), held
+/// between nearDistance and farDistance.
+inline float Zoom(const Settings& s, float distance, float notches)
+{
+    return std::clamp(distance - notches * s.wheelStep, s.nearDistance, s.farDistance);
+}
+
+/// How far s.distance is from the close view to the far one: 0 at nearDistance, 1 at fullDistance and beyond.
+inline float Reach(const Settings& s)
+{
+    const float span = s.fullDistance - s.nearDistance;
+    return span > 0.0f ? std::clamp((s.distance - s.nearDistance) / span, 0.0f, 1.0f) : 1.0f;
+}
+
+/// The lens when nothing is in the way, for s.distance: from nearFovDeg at nearDistance to fovDeg at fullDistance.
+inline float RestFovDeg(const Settings& s)
+{
+    return s.nearFovDeg + (s.fovDeg - s.nearFovDeg) * Reach(s);
+}
+
+/// The part of the frame's height the head is under the centre, for s.distance: nearHeadBelow near, headBelow from
+/// fullDistance out.
+inline float HeadBelow(const Settings& s)
+{
+    return s.nearHeadBelow + (s.headBelow - s.nearHeadBelow) * Reach(s);
+}
+
+/// The lens for a pull: from RestFovDeg at 0 to pulledFovDeg at 1.
 inline float FovDeg(const Settings& s, float pull)
 {
-    return s.fovDeg + (s.pulledFovDeg - s.fovDeg) * pull;
+    const float rest = RestFovDeg(s);
+    return rest + (s.pulledFovDeg - rest) * pull;
 }
 
 /// The camera's pitch for the player's pitch and a pull: the boom swings up, so the camera looks further down.
@@ -60,13 +106,13 @@ inline float ViewPitch(const Settings& s, float playerPitch, float pull)
     return std::max(s.pitchMin, playerPitch - s.pulledRise * pull);
 }
 
-/// How far the orbit centre is lifted over the pivot so that the pivot sits headBelow of the frame under the centre, for
+/// How far the orbit centre is lifted over the pivot so that the pivot sits HeadBelow of the frame under the centre, for
 /// a camera `boom` metres away with a vertical lens of fovDeg. The picture is 2 * boom * tan(fov / 2) high at the
 /// pivot's distance; lifting the camera by a part of that moves the pivot down by the same part of the frame.
 inline float Lift(const Settings& s, float boom, float fovDeg)
 {
     const float halfFov = 0.5f * fovDeg * 0.017453292f;
-    return s.headBelow * 2.0f * boom * std::tan(halfFov);
+    return HeadBelow(s) * 2.0f * boom * std::tan(halfFov); // under 0 near: the centre is lowered, the head sits high
 }
 
 } // namespace dl::follow
