@@ -20,6 +20,7 @@
 //             joint at rest in model space, R the turn in model space). The neck and head turn part of it back, so
 //             the eyes stay nearer level, as a runner's do.
 //          The legs and the hips are left alone, so the foot IK that comes after keeps the feet where they were.
+#include "core/Config.h"
 #include "render/SkinClip.h"
 
 namespace dl
@@ -43,6 +44,9 @@ struct LeanSettings
 /// the config, and a negative damping, or a frequency near 2 / (1/120 s) = 240 rad/s, makes the spring's steps grow
 /// without end and puts inf or NaN into the spine; at 40 rad/s and a damping of 2 a step of 1/120 s stays stable.
 LeanSettings Clamped(const LeanSettings& s);
+
+/// The lean_* keys of [motion] in `config` over the defaults, held by Clamped (app/Gpu.cpp reads the traveller's so).
+LeanSettings ReadLeanSettings(const Config& config);
 
 /// One spring with damping that follows a target (step 3 of the header).
 struct LeanSpring
