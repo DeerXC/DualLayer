@@ -291,8 +291,36 @@ void TestBack()
 
 } // namespace
 
+void TestRead()
+{
+    // the keys as app/Gpu.cpp reads them: each one taken, held to its range, "nan" the default
+    dl::Config config;
+    config.ParseString("[motion]\nlean_bank_gain = 0.8\nlean_damping = nan\nlean_frequency = 900\n");
+    const dl::LeanSettings s = dl::ReadLeanSettings(config);
+    CHECK(Near(s.bankGain, 0.8f) && s.damping == dl::LeanSettings{}.damping && s.frequency == 40.0f);
+    // the shipped config writes every key, at the defaults of LeanSettings
+    dl::Config shipped;
+    if (shipped.LoadFile("config/default.ini").errors.empty())
+    {
+        const char* keys[] = {"lean_bank_gain", "lean_pitch_gain", "lean_bank_max", "lean_pitch_max",
+                              "lean_frequency", "lean_damping", "lean_head_keep"};
+        for (const char* key : keys)
+        {
+            CHECK(shipped.Has("motion", key));
+        }
+        const dl::LeanSettings r = dl::ReadLeanSettings(shipped);
+        const dl::LeanSettings d;
+        CHECK(Near(r.bankGain, d.bankGain) && Near(r.damping, d.damping) && Near(r.frequency, d.frequency));
+    }
+    else
+    {
+        CHECK(false); // run from the project root
+    }
+}
+
 int main()
 {
+    TestRead();
     TestSpring();
     TestBack();
     TestKeyTurn();

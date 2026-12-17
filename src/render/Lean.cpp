@@ -68,6 +68,19 @@ LeanSettings Clamped(const LeanSettings& s)
     return c;
 }
 
+LeanSettings ReadLeanSettings(const Config& config)
+{
+    LeanSettings s;
+    s.bankGain = config.GetFloat("motion", "lean_bank_gain", s.bankGain);
+    s.pitchGain = config.GetFloat("motion", "lean_pitch_gain", s.pitchGain);
+    s.bankMax = config.GetFloat("motion", "lean_bank_max", s.bankMax);
+    s.pitchMax = config.GetFloat("motion", "lean_pitch_max", s.pitchMax);
+    s.frequency = config.GetFloat("motion", "lean_frequency", s.frequency);
+    s.damping = config.GetFloat("motion", "lean_damping", s.damping);
+    s.headKeep = config.GetFloat("motion", "lean_head_keep", s.headKeep);
+    return Clamped(s);
+}
+
 void LeanSpring::Step(float target, float w0, float zeta, float dt)
 {
     while (dt > 0.0f)

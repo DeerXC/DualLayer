@@ -397,15 +397,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             {
                 DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");
             }
-            LeanSettings lean;
-            lean.bankGain = config.GetFloat("motion", "lean_bank_gain", lean.bankGain);
-            lean.pitchGain = config.GetFloat("motion", "lean_pitch_gain", lean.pitchGain);
-            lean.bankMax = config.GetFloat("motion", "lean_bank_max", lean.bankMax);
-            lean.pitchMax = config.GetFloat("motion", "lean_pitch_max", lean.pitchMax);
-            lean.frequency = config.GetFloat("motion", "lean_frequency", lean.frequency);
-            lean.damping = config.GetFloat("motion", "lean_damping", lean.damping);
-            lean.headKeep = config.GetFloat("motion", "lean_head_keep", lean.headKeep);
-            if (!playerLean.Set(playerSkin, lean))
+            if (!playerLean.Set(playerSkin, ReadLeanSettings(config)))
             {
                 DL_LOG_INFO("Gpu", "traveller: no spine, no lean");
             }
