@@ -397,7 +397,7 @@ The mask is made by `tools/skin/tights.py` from two exports of the body texture,
 R is where they are at all, G how much thinner than their thickest they are (the stretch, painted further by hand), and `cook.py --tights` puts the mask on the body's material (`..._Body_..._SKIN`).
 The skin is lit as skin and the tights as a figure is, their colour and its shade through the same ramp, mixed by an opacity that is `[tights] facing` where the leg faces the eye, thinned by the stretch, and closes toward the leg's edges as the slant path through a thin layer, 1 - (1 - opacity)^(1 / N.V), stopping at `[tights] edge`, short of 1 (`TightsOpacity`).
 A sheen runs down the leg (`TightsSheen`): the threads, the texture's up, which VRoid lays along the leg, smear a highlight along them, so the leg shines as a polished cylinder does, in a line where the normal faces the half vector's part across the threads.
-A weave moves the opacity a little around itself close up, its swing no larger than the room left under 1 (`TightsCover`, so the leg's closed edge stays closed and the average stays the opacity).
+A weave moves the opacity a little around itself close up, its swing no larger than the room left under 1 (`TightsCover`, so it never passes 1 and the average stays the opacity; at the `edge` cap it swings the rim a little under and up to 1).
 It fades out once its finest stripes (the diagonals of its checkerboard, measured on the screen as the change of u + v and of u - v) are under 4 pixels, gone under 2, where they would only shimmer (`TightsWeave`, `TightsFootprint` from `ddx` and `ddy`).
 The outline over them is the skin seen through them at that `edge`; the values are in `[tights]` and come back on F5 with `[character]`.
 
