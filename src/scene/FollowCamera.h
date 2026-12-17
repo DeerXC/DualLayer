@@ -53,6 +53,21 @@ struct Settings
     float pitchMax = 0.38f;     ///< UNITS: radians, the highest the player can look
 };
 
+/// UNITS: metres: the least room between the wheel's near and far ends. WHY: with far == near the wheel moves nothing,
+/// and the settings menu's bar of the distance (scene/Menu.h) would have no length to show a place on.
+constexpr float kMinSpan = 0.5f;
+constexpr float kFarthest = 8.0f; ///< UNITS: metres, the farthest a far end may be
+
+/// The far end of the wheel for a near end `nearDistance` and a far end asked for: at least kMinSpan past the near
+/// end and at most kFarthest; one that is not a number is the default's 5 m (or kMinSpan past the near end). The
+/// config's reader (app/TownRules.cpp) and the menu's bar use it, so the two keep the same ends.
+inline float FarEnd(float nearDistance, float asked)
+{
+    const float lo = nearDistance + kMinSpan;
+    const float hi = (std::max)(kFarthest, lo);
+    return std::isfinite(asked) ? std::clamp(asked, lo, hi) : std::clamp(Settings{}.farDistance, lo, hi);
+}
+
 /// Where a camera of this yaw and pitch looks, unit length (the same as Camera::Forward).
 inline Vec3 Forward(float yaw, float pitch)
 {

@@ -38,7 +38,7 @@ follow::Settings FollowSettingsFrom(const Config& config)
 {
     follow::Settings s;
     s.nearDistance = std::clamp(config.GetFloat("camera", "near_distance", s.nearDistance), 1.0f, 4.0f);
-    s.farDistance = std::clamp(config.GetFloat("camera", "far_distance", s.farDistance), s.nearDistance, 8.0f);
+    s.farDistance = follow::FarEnd(s.nearDistance, config.GetFloat("camera", "far_distance", s.farDistance));
     s.fullDistance = std::clamp(config.GetFloat("camera", "full_distance", s.fullDistance), s.nearDistance, s.farDistance);
     s.distance = std::clamp(config.GetFloat("camera", "view_distance", s.distance), s.nearDistance, s.farDistance);
     s.wheelStep = std::clamp(config.GetFloat("camera", "wheel_step", s.wheelStep), 0.05f, 1.0f);

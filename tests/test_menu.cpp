@@ -316,12 +316,12 @@ void TestViewDistance()
     CHECK(Menu(kSave, Volumes{}, start).ViewDistance() == 4.5f);
     start.viewStart = 0.2f;
     CHECK(Menu(kSave, Volumes{}, start).ViewDistance() == start.viewNear);
-    // the bar's ends never meet: far == near is moved kViewSpan past near, so a step still moves the distance
+    // the bar's ends never meet: far == near is moved follow::kMinSpan past near, so a step still moves the distance
     MenuSettings shut;
     shut.viewNear = 3.0f;
     shut.viewFar = 3.0f;
     const MenuSettings opened = dl::menu::Sanitize(shut);
-    CHECK(opened.viewFar >= opened.viewNear + dl::menu::kViewSpan - 1e-6f);
+    CHECK(opened.viewFar >= opened.viewNear + dl::follow::kMinSpan - 1e-6f);
 
     // the file: beside the volumes, read back over the config's; none, missing or not a number: the config's
     const std::filesystem::path path = dl::menu::SettingsPath(kSave);
