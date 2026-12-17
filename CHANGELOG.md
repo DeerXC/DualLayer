@@ -203,6 +203,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The stars of the clear night sparse and of mixed size, a few magenta and cyan (2026-12-17, DESIGN 6.11, `shaders/sky.hlsli` `SkyStars`).
 - Rings round the low sun and clouds with a rim of its colour at sunset (2026-12-17, DESIGN 6.3, `shaders/sky.hlsli` `SkySunRings`).
 - A slate overcast deck in four steps over the storm night, no stars, half the drops (2026-12-17, DESIGN 6.11, `shaders/sky.hlsli` `SkyOvercastDeck`).
+- The lighting sets held to the light and sky rules in OKLab: noon sun at 55 degrees, a low-chroma violet evening zenith, a brighter clear night (2026-12-17, DESIGN 6.3 and 6.11, `config/default.ini`).
 
 ## m1-models (done, 2026-11-17)
 

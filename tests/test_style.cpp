@@ -836,6 +836,32 @@ float Chroma(const float3& c)
     return hi > 0.0f ? (hi - lo) / hi : 0.0f;
 }
 
+// OKLab of a linear colour (Ottosson's matrices): x the lightness L 0 .. 1, y and z the axes a and b; the rules of
+// docs/DESIGN.md 6.3 and 6.11 give their numbers in it
+float3 OkLab(const float3& c)
+{
+    const float l = std::cbrt(0.4122214708f * c.x + 0.5363325363f * c.y + 0.0514459929f * c.z);
+    const float m = std::cbrt(0.2119034982f * c.x + 0.6806995451f * c.y + 0.1073969566f * c.z);
+    const float s = std::cbrt(0.0883024619f * c.x + 0.2817188376f * c.y + 0.6299787005f * c.z);
+    return float3(0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s,
+                  1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s,
+                  0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s);
+}
+
+float OkChroma(const float3& c)
+{
+    const float3 lab = OkLab(c);
+    return std::sqrt(lab.y * lab.y + lab.z * lab.z);
+}
+
+// the hue in degrees, 0 .. 360
+float OkHue(const float3& c)
+{
+    const float3 lab = OkLab(c);
+    const float h = std::atan2(lab.z, lab.y) * 180.0f / 3.14159265f;
+    return h < 0.0f ? h + 360.0f : h;
+}
+
 // The town file the game loads (data/town.dlt, python tools/dlmap.py build): its materials are the palette of each
 // state (tools/map/island/palette.py, docs/DESIGN.md 6.10), so the look is tested with what the game draws, not a copy.
 const dl::town::TownData* ShippedTown()
@@ -1142,6 +1168,73 @@ void TestLightingSets()
     const dl::LightingSet clear = ShippedSet(dl::kLightClear);
     const float3 clearSky(clear.skyTop[0], clear.skyTop[1], clear.skyTop[2]);
     CHECK(LStar(clearSky) > shade[dl::kLightClear]);
+
+    // ---- the rules of light and sky in OKLab (docs/DESIGN.md 6.3, 6.11), with the sky as drawn: the lean of the far
+    // hue, the overcast of the rain, the exposure, the grade and the shoulder (shaders/atmosphere.hlsli AtmosphereColour)
+    dl::RainSettings rainSettings;
+    {
+        dl::Config rc;
+        if (ShippedConfig(rc))
+        {
+            rainSettings = dl::ReadRainSettings(rc);
+        }
+    }
+    const auto skySeen = [&](int index, bool zenith)
+    {
+        const dl::LightingSet set = ShippedSet(index);
+        const StyleParams style = StyleOf(settings, set);
+        const float* colour = zenith ? set.skyTop : set.horizon;
+        const float overcast = dl::MakeWet(rainSettings, set.rain, false).overcast;
+        const float3 sky = RainOvercast(StyleSky(float3(colour[0], colour[1], colour[2]), zenith ? 1.0f : 0.0f, style),
+                                        overcast);
+        return SoftShoulder(StyleGrade(sky * settings.exposure, style, 0.0f, 0.0f), settings.knee);
+    };
+    const auto litFace = [&](int index)
+    {
+        const dl::LightingSet set = ShippedSet(index);
+        const float3 facing = normalize(float3(set.toLight[0], set.toLight[1], set.toLight[2]));
+        return Seen(settings, set, pale, facing, 1.0f);
+    };
+    for (int i = 0; i < dl::kLightingCount; ++i)
+    {
+        const float3 top = skySeen(i, true);
+        const float3 low = skySeen(i, false);
+        std::printf("  %s: sky zenith OKLab L %.3f C %.3f h %.0f, horizon L %.3f C %.3f h %.0f; a lit pale face L %.3f\n",
+                    dl::kLightingNames[i], Show(OkLab(top).x), Show(OkChroma(top)), Show(OkHue(top)), Show(OkLab(low).x),
+                    Show(OkChroma(low)), Show(OkHue(low)), Show(OkLab(litFace(i)).x));
+    }
+    // noon: a sunlit wall about L 0.8 (an upright wall that faces the sun's side: the sun is 55 degrees high, so such a wall stands in
+    // the full tone of the steps, over toon_high; the pale stone of the test is lighter than most walls of the town, so up to 0.92), and
+    // the sky a middle blue darker than it
+    CHECK(OkLab(litFace(dl::kLightNoon)).x > 0.75f && OkLab(litFace(dl::kLightNoon)).x < 0.92f);
+    {
+        const dl::LightingSet noon = ShippedSet(dl::kLightNoon);
+        const float3 wall = normalize(float3(noon.toLight[0], 0.0f, noon.toLight[2]));
+        const float wallL = OkLab(Seen(settings, noon, pale, wall, 1.0f)).x;
+        std::printf("  noon: a sunlit upright wall OKLab L %.3f\n", Show(wallL));
+        CHECK(wallL > 0.75f && wallL < 0.92f);
+    }
+    CHECK(OkLab(skySeen(dl::kLightNoon, true)).x < OkLab(litFace(dl::kLightNoon)).x - 0.1f);
+    // the evening: the zenith a violet of low chroma (about half of the 0.21 of the saturated purple it was; violet enough that the
+    // shadows it lights stay blue-violet, 6.2)
+    const float3 eveningTop = skySeen(dl::kLightEvening, true);
+    CHECK(OkChroma(eveningTop) > 0.03f && OkChroma(eveningTop) < 0.12f && OkHue(eveningTop) > 285.0f &&
+          OkHue(eveningTop) < 330.0f);
+    // the storm night: no stars; a near-grey blue of chroma 0.02 to 0.03 in its middle tones (L 0.32 to 0.36) over the
+    // whole sky; sky and land about as bright
+    const dl::LightingSet storm = ShippedSet(dl::kLightNight);
+    CHECK(storm.stars == 0.0f);
+    for (const bool zenith : {true, false})
+    {
+        const float3 sky = skySeen(dl::kLightNight, zenith);
+        CHECK(OkChroma(sky) > 0.015f && OkChroma(sky) < 0.035f && OkLab(sky).x > 0.28f && OkLab(sky).x < 0.40f);
+        CHECK(OkHue(sky) > 220.0f && OkHue(sky) < 280.0f); // still a blue
+    }
+    // the clear night: a bright ultramarine (hue 250 to 265, chroma 0.06 to 0.09) brighter than the land
+    const float3 clearTop = skySeen(dl::kLightClear, true);
+    CHECK(OkHue(clearTop) > 250.0f && OkHue(clearTop) < 265.0f && OkChroma(clearTop) > 0.06f &&
+          OkChroma(clearTop) < 0.09f);
+    CHECK(OkLab(clearTop).x > 0.36f && OkLab(skySeen(dl::kLightClear, false)).x > OkLab(clearTop).x);
 
     // a colour as "#RRGGBB" or as three numbers (sRGB, made linear); a direction as three numbers; nonsense pulled in
     dl::Config t;
