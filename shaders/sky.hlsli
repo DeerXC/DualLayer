@@ -214,11 +214,14 @@ float SkyCloudPowder(float depth)
     return 1.0f - exp(-2.0f * depth);
 }
 
-// The ray of sight through the layer of cumulus: x 1 where the ray meets a cloud (a hard edge, 6.3), 0 where it does not; y the light of
-// the first point of the cloud (SkyCloudLightShare with the powder, 0 .. 1); z the rim, 0 .. 1. `steps` samples across the layer (fewer
-// for the sea, which mirrors the sky) find the first point inside a cloud, and six halvings between it and the sample before it set it on
-// the cloud's surface (to a sixty-fourth of a step: a coarser point would stipple the line between the lit side and the shade); a ray
-// that meets nothing costs `steps` samples. None under 1.7 degrees over the horizon, where the haze hides the layer.
+// The ray of sight through the layer of cumulus: x how deep the ray goes into a cloud, the most of SkyCloudShape over the samples, held
+// at the skin (1 / SKY_CLOUD_SKIN): above 0 where the ray meets a cloud, 0 or below where it does not (a field that runs on across the
+// silhouette, so that its change over a pixel gives the edge its width: SkyCloudSteps); y the light of the first point of the cloud
+// (SkyCloudLightShare with the powder, 0 .. 1); z the rim, 0 .. 1. `steps` samples across the layer (fewer for the sea, which mirrors the
+// sky) find the first point inside a cloud, and six halvings between it and the sample before it set it on the cloud's surface (to a
+// sixty-fourth of a step: a coarser point would stipple the line between the lit side and the shade); the samples go on past it until
+// one is at the skin, and a ray that meets nothing costs `steps` samples. None under 1.7 degrees over the horizon, where the haze hides
+// the layer.
 // The rim (only when `rim`, round a low sun): the band just inside the silhouette where the ray of sight only grazes the cloud (the mean
 // density of a short probe along the ray is low; the probe grows with the distance, so the band is about as many pixels wide near and
 // far), on the side of the sun (the point is lit, and the forward scattering toward the eye is strong), and with a body of cloud behind it
@@ -232,21 +235,35 @@ float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int st
     const float near = SKY_CLOUD_FLOOR / ray.y;
     const float far = min(SKY_CLOUD_TOP / ray.y, near + SKY_CLOUD_REACH);
     const float stride = (far - near) / (float)steps;
+    const float skin = 1.0f / SKY_CLOUD_SKIN;
     float outside = near;  // the last sample outside a cloud
     float inside = -1.0f;  // the first sample inside one (none yet)
+    float deepest = -1.0f; // the most of the shape over the samples so far
     for (int i = 0; i <= steps; ++i)
     {
         const float t = near + stride * (float)i;
-        if (SkyCloudShape(ray * t, cover, time) > 0.0f)
+        const float shape = SkyCloudShape(ray * t, cover, time);
+        deepest = max(deepest, shape);
+        if (inside < 0.0f)
         {
-            inside = t;
+            if (shape > 0.0f)
+            {
+                inside = t;
+            }
+            else
+            {
+                outside = t;
+            }
+        }
+        // held at the skin, the field is the same whether the march stops here or goes on: it stops
+        if (deepest >= skin)
+        {
             break;
         }
-        outside = t;
     }
     if (inside < 0.0f)
     {
-        return float3(0.0f, 0.0f, 0.0f);
+        return float3(deepest, 0.0f, 0.0f);
     }
     for (int k = 0; k < 6; ++k)
     {
@@ -275,20 +292,24 @@ float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int st
         const float toward = smoothstep(0.35f, 1.0f, SkyCloudPhase(cosine, SKY_CLOUD_G));
         edge = band * body * toward * smoothstep(0.2f, 0.5f, share);
     }
-    return float3(1.0f, share * powder, edge);
+    return float3(min(deepest, skin), share * powder, edge);
 }
 
-// The sky `sky` with the cloud of SkyCloudMarch (`cloud`) painted over it in the toon steps of the look (6.3): the light cut at a half
-// into `lit` (the colour of the side toward the light) and `shade`; the rim cut at 0.6 into `rimLight`, laid on by `rimAmount` 0 .. 1
-// (round a low sun: a white noon cloud has no warm rim); `amount` 0 .. 1 of all of it. Near the horizon the clouds go into the colour
-// of the haze.
-float3 SkyCloudSteps(float3 sky, float3 ray, float3 cloud, float3 lit, float3 shade, float3 rimLight, float3 haze, float rimAmount,
-                     float amount)
+// The sky `sky` with the cloud of SkyCloudMarch (`cloud`) painted over it in the toon steps of the look (6.3): the silhouette where
+// cloud.x passes 0, the light cut at a half into `lit` (the colour of the side toward the light) and `shade`; the rim cut at 0.6 into
+// `rimLight`, laid on by `rimAmount` 0 .. 1 (round a low sun: a white noon cloud has no warm rim); `amount` 0 .. 1 of all of it. Each
+// cut is one pixel wide (AAStep): `width` is how much each of the three changes over a pixel (fwidth in the pixel shader, 0 for hard
+// cuts); the silhouette's pixel lies just inside it, as the ray outside has no light of a cloud to show. Near the horizon the clouds go
+// into the colour of the haze.
+float3 SkyCloudSteps(float3 sky, float3 ray, float3 cloud, float3 width, float3 lit, float3 shade, float3 rimLight, float3 haze,
+                     float rimAmount, float amount)
 {
-    float3 colour = lerp(shade, lit, smoothstep(0.47f, 0.53f, cloud.y));
-    colour = lerp(colour, rimLight, smoothstep(0.57f, 0.63f, cloud.z) * rimAmount);
+    const float silhouette = max(width.x, 1.0e-4f);
+    const float covered = AAStep(0.5f * silhouette, cloud.x, silhouette);
+    float3 colour = lerp(shade, lit, AAStep(0.5f, cloud.y, width.y));
+    colour = lerp(colour, rimLight, AAStep(0.6f, cloud.z, width.z) * rimAmount);
     colour = lerp(colour, haze, (1.0f - smoothstep(0.03f, 0.30f, ray.y)) * 0.55f);
-    return lerp(sky, colour, cloud.x * amount);
+    return lerp(sky, colour, covered * amount);
 }
 
 // How deep the ray is in a bank (above 0: in it; it is 0 at the edge): the noise read round the horizon at `scale` (features of about
@@ -465,23 +486,38 @@ float3 SkyDeckPoint(float3 ray, float time)
     return float3(ray.x * k * 0.0012f + time * 0.003f, 0.0f, ray.z * k * 0.0012f + time * 0.0011f);
 }
 
-// The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four steps of value (the field of SkyDeckField
-// read a little larger than at its plane and cut into quarters) round the value of the bare sky `bare`. Each step is a constant ratio
+// The field of the overcast deck on the ray (0 .. 1, cut into quarters by SkyOvercastDeck): SkyDeckField read a little larger than at its
+// plane and spread over the four steps.
+float SkyDeckFieldOn(float3 ray, float time)
+{
+    const float3 p = SkyDeckPoint(ray, time);
+    return saturate((SkyDeckField(p.x * 0.6f, p.z * 0.6f) - 0.5f) * 2.2f + 0.5f);
+}
+
+// The overcast of the storm night (6.11): one deck of slate cloud over the whole sky in four steps of value (the `field` of
+// SkyDeckFieldOn cut into quarters, each cut one pixel wide: `width` is how much the field changes over a pixel, 0 for hard cuts) round
+// the value of the bare sky `bare`. Each step is a constant ratio
 // brighter than the one under it: the lightness the eye sees goes about as the cube root of the light, so equal ratios are equal steps
 // to the eye (1.6 is about 0.06 of OKLab L on the night's sky, 0.03 to 0.04 after the rain's overcast and the grade). Laid over
 // the sky `sky` (its clouds and banks) by `amount` 0 .. 1; no disc of the moon: near it (`toMoon`) only the upper edge of
 // each step is lighter, a brighter edge of cloud.
-float3 SkyOvercastDeck(float3 sky, float3 bare, float3 ray, float3 toMoon, float time, float amount)
+float3 SkyOvercastDeck(float3 sky, float3 bare, float3 ray, float3 toMoon, float field, float width, float amount)
 {
     if (amount <= 0.0f || ray.y <= 0.0f)
     {
         return sky;
     }
-    const float3 p = SkyDeckPoint(ray, time);
-    const float field = saturate((SkyDeckField(p.x * 0.6f, p.z * 0.6f) - 0.5f) * 2.2f + 0.5f); // spread over the four steps
-    const float steps = floor(field * 4.0f);                          // 0 .. 3 (4 only at a field of exactly 1)
-    const float tone = 0.55f * pow(1.6f, min(steps, 3.0f));           // the four steps, each 1.6 times the one under it
-    const float edge = smoothstep(0.80f, 0.97f, field * 4.0f - steps); // the top of each step
+    const float u = field * 4.0f; // the cuts at 1, 2 and 3
+    const float w = width * 4.0f;
+    float steps = 0.0f;           // 0 .. 3
+    float edge = 0.0f;            // the top of each step, up to its cut
+    for (int k = 1; k <= 4; ++k)
+    {
+        const float cut = AAStep((float)k, u, w);
+        steps += k < 4 ? cut : 0.0f;
+        edge += smoothstep((float)k - 0.20f, (float)k - 0.03f, u) * (1.0f - cut);
+    }
+    const float tone = 0.55f * pow(1.6f, steps); // the four steps, each 1.6 times the one under it
     const float nearMoon = pow(saturate(dot(ray, toMoon)), 12.0f);
     const float3 deck = bare * (tone + 0.35f * edge * nearMoon);
     return lerp(sky, deck, saturate(amount));

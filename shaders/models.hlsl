@@ -280,8 +280,10 @@ float4 PSMain(VSOut input) : SV_Target
     // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
     const float wetness = RainWetness(n.y, styleMore.z) * (1.0 - saturate(glow));
     albedo = RainDarken(albedo, wetness);
+    // the sheen ends where the light leaves the face, in a cut one pixel wide (AAStep) just on the lit side
+    const float sheenEnd = max(ndlWidth, 1.0e-4);
     const float shine = pow(saturate(dot(n, h)), max(RainSheenPower(input.knobs.z, wetness), 1.0)) *
-                        RainSheenStrength(shineStrength, wetness) * step(0.0001, diffuse);
+                        RainSheenStrength(shineStrength, wetness) * AAStep(0.5 * sheenEnd, diffuse, sheenEnd);
     // the shadow of the sun or the moon and of the clouds, and the lamps of the moment (the debug views of gradeParams.z leave one of them out)
     const int view = (int)(gradeParams.z + 0.5);
     float sun = 1.0;

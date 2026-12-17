@@ -241,7 +241,10 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 const float2 along = length(world[0].xyz) >= length(world[2].xyz) ? float2(1.0, 0.0) : float2(0.0, 1.0);
                 q += along * time * 2.5;
                 const float lane = floor(dot(p.xz, float2(along.y, along.x)) * 5.0);
-                streak = smoothstep(0.75, 1.0, frac(dot(q, along) * 0.6 + Hash1(float2(lane, 3.0))));
+                // each streak ends in a cut one pixel wide (AAStep), its width the change of the place along it over a pixel
+                const float run = frac(dot(q, along) * 0.6 + Hash1(float2(lane, 3.0)));
+                const float cut = max(fwidth(dot(p.xz, along)) * 0.6, 1.0e-4);
+                streak = smoothstep(0.75, 1.0, run) * (1.0 - AAStep(1.0 - 0.5 * cut, run, cut));
             }
             if (sea)
             {
@@ -259,7 +262,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 const float behind = SceneDepthAt(pixel);
                 const float down = (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
                 const float wobble = CloudNoise(p.x * 1.3 + time * 0.15, p.z * 1.3);
-                shore = ShoreFoam(down, wobble, time) * (0.4 + 0.6 * saturate(seaParams.x));
+                shore = ShoreFoam(down, wobble, time, fwidth(down)) * (0.4 + 0.6 * saturate(seaParams.x));
             }
         }
         else if (flow)
@@ -267,7 +270,9 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
             // falling: white streaks run down the face, each column at its own pace
             const float column = floor((p.x + p.z) * 6.0);
             const float pace = 0.8 + 0.6 * Hash1(float2(column, 7.0));
-            streak = smoothstep(0.6, 1.0, frac(p.y * 0.9 + time * 2.6 * pace + Hash1(float2(column, 1.0))));
+            const float run = frac(p.y * 0.9 + time * 2.6 * pace + Hash1(float2(column, 1.0)));
+            const float cut = max(fwidth(p.y) * 0.9, 1.0e-4);
+            streak = smoothstep(0.6, 1.0, run) * (1.0 - AAStep(1.0 - 0.5 * cut, run, cut));
             nn = normalize(n + 0.25 * float3(sin(p.y * 7.0 + time * 9.0), 0.0, cos(p.y * 5.0 + time * 7.0)));
         }
         // the sky in the water (Fresnel: more of it the flatter one looks), the sun as a glint, the body of the water below

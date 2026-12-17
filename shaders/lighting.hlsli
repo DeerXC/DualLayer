@@ -2,7 +2,7 @@
 //                  lamp, the shoulder that bends a light that is too bright, the fade at the edge of the shadow map, the glow of a
 //                  lamp in the air and the haze toward the sun; and, since the style of the light (docs/DESIGN.md 6.3 and 6.10), the hard steps
 //                  of the sun, the shadows of the clouds, the rim of an edge, the grade of the picture (contrast, saturation, vignette)
-//                  and the phase of the light shafts.
+//                  and the phase of the light shafts; the cut of a threshold one pixel wide (AAStep).
 // Why a file of its own: this is written in the part of HLSL that is also C++ (no swizzles, no out parameters, no textures), so
 //                  tests/test_lighting.cpp includes it through a stand-in for the vector types (tests/hlsl_shim.h) and checks the
 //                  numbers with the compiler of the tests: the shader file itself cannot be run without a GPU.
@@ -128,11 +128,14 @@ struct StyleParams
     float3 toonSteps; // x, y: the cosines of the two steps of the sun, z: the part of the sun between them (ToonRampEdge)
 };
 
-// A step: 0 below `t`, 1 above it, and between t - edge / 2 and t + edge / 2 a smooth rise. `edge` is the width of that rise (0: a hard step;
-// the narrowest that is divided by is 0.0001).
-float ToonStep(float x, float t, float edge)
+// The analytic anti-aliasing of a hard threshold: 0 below `edge`, 1 above it, and between edge - width / 2 and edge + width / 2 a smooth
+// rise (smoothstep). A pixel shader passes as `width` how much x changes over one pixel (fwidth(x), the sum of its screen-space
+// derivatives across and down), so the cut is one pixel wide at any distance and any slope: the coverage of the pixel by the bright
+// side, which MSAA cannot give (it shades a pixel once; only the edges of triangles get more samples). 0: a hard step (the narrowest
+// that is divided by is a millionth).
+float AAStep(float edge, float x, float width)
 {
-    const float k = saturate((x - t) / max(edge, 1.0e-4f) + 0.5f);
+    const float k = saturate((x - edge) / max(width, 1.0e-6f) + 0.5f);
     return k * k * (3.0f - 2.0f * k);
 }
 
@@ -143,7 +146,7 @@ float ToonStep(float x, float t, float edge)
 // `amount` 0 leaves the cosine as it is. 0 at 0, 1 at 1 (to a rounding), only rising.
 float ToonRampEdge(float x, float amount, float edge, float3 steps)
 {
-    const float banded = steps.z * ToonStep(x, steps.x, edge) + (1.0f - steps.z) * ToonStep(x, steps.y, edge);
+    const float banded = steps.z * AAStep(steps.x, x, edge) + (1.0f - steps.z) * AAStep(steps.y, x, edge);
     return lerp(x, banded, amount);
 }
 
