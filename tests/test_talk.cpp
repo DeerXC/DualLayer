@@ -15,8 +15,9 @@
 //      flags a talk waits on that nothing sets (NeverSet)
 //   4. an entry for every person (person *): written out for each person but Nagi in its place, its speaker * the
 //      person met; the first meeting with each says it
-//   5. a load of both files: a reload with one broken file keeps the tables before whole (the files are made under
-//      build/tests/talk_load, which git ignores, and removed at the end)
+//   5. a load of both files: a reload with one broken file keeps the tables before whole; a file with a UTF-8
+//      byte-order mark reads as one without (the files are made under build/tests/talk_load, which git ignores, and
+//      removed at the end)
 //   6. the real files: they load; the first meeting with each person but Nagi and Sora says the secret at noon and
 //      in the evening, never at night, and a person met first at night is met (first: no talk in any moment); every
 //      flag a talk waits on is set by a talk or a thread; in the evening after a talk at noon a photo shown is
@@ -257,6 +258,13 @@ void TestLoad()
     // a file that cannot be opened changes nothing either
     CHECK(!t.Load(people.c_str(), (kFolder + "/none.tsv").c_str(), error));
     CHECK(t.People().size() == 3 && t.Entries().size() == 6);
+    // a file with a UTF-8 byte-order mark in front (Notepad may write one) reads as the same file without it
+    WriteText(people, std::string("\xEF\xBB\xBF") + kSomePeople);
+    WriteText(talk, Some());
+    std::string text;
+    CHECK(dl::tsv::ReadFile(people.c_str(), text, error) && text == kSomePeople);
+    Talks marked;
+    CHECK(marked.Load(people.c_str(), talk.c_str(), error) && marked.People().size() == 3);
     std::filesystem::remove_all(kFolder);
 }
 

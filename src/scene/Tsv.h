@@ -1,7 +1,7 @@
 // Tsv.h - the reading of the game's tables of text (data/people.tsv, data/talk.tsv, data/beats.tsv): a file read
 // whole, and its rows split at tabs. A row that is empty or starts with # is skipped; a file saved with Windows line
-// ends reads the same. Plain C++, no Windows: tested through the tables that use it (tests/test_talk.cpp,
-// tests/test_beats.cpp).
+// ends, or with a UTF-8 byte-order mark, reads the same. Plain C++, no Windows: tested through the tables that use it
+// (tests/test_talk.cpp, tests/test_beats.cpp).
 #pragma once
 
 #include <fstream>
@@ -12,7 +12,9 @@
 namespace dl::tsv
 {
 
-/// The whole of the file at `path` into `text`; false, with `error` said, when it cannot be opened.
+/// The whole of the file at `path` into `text`, a UTF-8 byte-order mark in front left out: Notepad may write one,
+/// and it would stick to the first row's first cell (core/Config.cpp LoadFile skips it alike). False, with `error`
+/// said, when it cannot be opened.
 inline bool ReadFile(const char* path, std::string& text, std::string& error)
 {
     std::ifstream file(path, std::ios::binary);
@@ -24,6 +26,10 @@ inline bool ReadFile(const char* path, std::string& text, std::string& error)
     std::ostringstream all;
     all << file.rdbuf();
     text = all.str();
+    if (text.size() >= 3 && text.compare(0, 3, "\xEF\xBB\xBF") == 0)
+    {
+        text.erase(0, 3);
+    }
     return true;
 }
 
