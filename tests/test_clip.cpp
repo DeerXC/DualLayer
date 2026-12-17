@@ -13,6 +13,7 @@
 // bind pose, and its rise lifts the hips straight up in model space.
 // Returns 1 when a check fails.
 #include "check.h"
+#include "core/Config.h"
 #include "render/SkinClip.h"
 
 #include <algorithm>
@@ -286,13 +287,29 @@ void TestGait(const dl::SkinModel& model)
     CHECK(fast.GaitSpeeds().size() == 3 && Near(fast.GaitSpeeds()[2], 7.5f));
     fast.Advance(9.0f, 1.5f, 0.2f);
     CHECK(Near(fast.Cycle(), 0.25f, 1.0e-3f));
-    // anchored to the body's paces (walk 1.4, jog 4.4, sprint 6.0) each pace shows its own gait whole; the cycle still
-    // turns by the gait's own loop (the run's 3 m at the jog)
-    fast.SetPaces({1.4f, 4.4f, 6.0f});
-    CHECK(fast.Anchors().size() == 3 && Near(fast.Anchors()[1], 4.4f));
+    // anchored to the body's paces (walk 0.85, jog 4.4, sprint 6.0) each pace shows its own gait whole; the cycle
+    // still turns by the gait's own loop (the run's 3 m at the jog)
+    fast.SetPaces({0.85f, 4.4f, 6.0f});
+    CHECK(fast.Anchors().size() == 3 && Near(fast.Anchors()[0], 0.85f) && Near(fast.Anchors()[1], 4.4f));
     const float before = fast.Cycle();
     fast.Advance(4.4f, 0.75f, 0.2f);
     CHECK(Near(fast.Cycle() - before, 0.25f, 1.0e-3f) || Near(fast.Cycle() - before, -0.75f, 1.0e-3f));
+    // the shipped paces ([player] stroll_speed, walk_speed and walk_speed x sprint_multiplier, as TownSessionDraw.cpp
+    // hands them over) rise, so each one anchors its gait and none is refused
+    dl::Config shipped;
+    if (shipped.LoadFile("config/default.ini").errors.empty())
+    {
+        const float stroll = shipped.GetFloat("player", "stroll_speed", -1.0f);
+        const float jog = shipped.GetFloat("player", "walk_speed", -1.0f);
+        const float sprint = jog * shipped.GetFloat("player", "sprint_multiplier", -1.0f);
+        CHECK(stroll > 0.0f && stroll < jog && jog < sprint);
+        fast.SetPaces({stroll, jog, sprint});
+        CHECK(Near(fast.Anchors()[0], stroll) && Near(fast.Anchors()[1], jog) && Near(fast.Anchors()[2], sprint));
+    }
+    else
+    {
+        CHECK(false); // run from the project root
+    }
     // paces that do not rise, or too few, leave the clips' own speeds
     fast.SetPaces({1.4f, 6.0f, 4.4f});
     CHECK(Near(fast.Anchors()[1], 4.5f));
