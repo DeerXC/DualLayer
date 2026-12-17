@@ -660,6 +660,7 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
         return;
     }
     SkinNormals(mesh, model, skin, m_skinned);
+    m_lastUnder.swap(m_under);
     m_under.assign(6 * n, 0.0f);
     for (std::size_t i = 0; i < n && i < mesh.under.size(); ++i)
     {
@@ -690,13 +691,15 @@ void Cloth::Update(const ClothMesh& mesh, const SkinModel& model, const std::vec
         }
     }
     const bool fresh =
-        m_x.size() != 3 * n || m_lastTarget.size() != m_target.size() || m_lastCaps.size() != m_caps.size() || jumped;
+        m_x.size() != 3 * n || m_lastTarget.size() != m_target.size() || m_lastCaps.size() != m_caps.size() ||
+        m_lastUnder.size() != m_under.size() || jumped;
     if (fresh)
     {
         m_x = m_target;
         m_v.assign(3 * n, 0.0f);
         m_lastTarget = m_target;
         m_lastCaps = m_caps;
+        m_lastUnder = m_under;
         m_lastWorld = world;
         m_leftover = 0.0f;
     }
@@ -821,8 +824,8 @@ void Cloth::Substep(const ClothMesh& mesh, const ClothSettings& settings, float 
         // the backstop: over the plane of the body vertex under the particle
         if (i < mesh.under.size() && mesh.under[i] != kNoUnder)
         {
-            const V3 q = Get(m_under, 2 * i);
-            const V3 up = Get(m_under, 2 * i + 1);
+            const V3 q = Lerp(Get(m_lastUnder, 2 * i), Get(m_under, 2 * i), along);
+            const V3 up = Unit(Lerp(Get(m_lastUnder, 2 * i + 1), Get(m_under, 2 * i + 1), along));
             const float keepOver = std::min(settings.thickness, mesh.underGap[i]);
             const float over = Dot(up, x - q);
             if (over < keepOver && over > keepOver - kBackstopReach)
