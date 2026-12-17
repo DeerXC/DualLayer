@@ -322,7 +322,6 @@ struct World
     /// `to`.
     bool Reaches(const Vec3& from, const Vec3& to, int layer, float x0, float x1, float z0, float z1) const
     {
-        const town::TriMesh& mesh = island;
         const float cell = 0.5f;
         const int nx = static_cast<int>((x1 - x0) / cell) + 1;
         const int nz = static_cast<int>((z1 - z0) / cell) + 1;
@@ -355,7 +354,7 @@ struct World
             open.push_back({i, j, y, static_cast<int>(all.size()) - 1});
         };
         float y0 = 0.0f;
-        if (!mesh.HighestBelow(from.x, from.z, from.y + 0.5f, from.y - 2.0f, y0))
+        if (!moments.FloorAt(from.x, from.z, from.y + 0.5f, from.y - 2.0f, layer, y0))
         {
             return false;
         }
@@ -391,7 +390,7 @@ struct World
                 const float nx2 = x + static_cast<float>(di[k]) * cell;
                 const float nz2 = z + static_cast<float>(dj[k]) * cell;
                 float y = 0.0f;
-                if (!mesh.HighestBelow(nx2, nz2, n.y + 1.2f, n.y - 12.0f, y) || y < Town().sea - 3.0f)
+                if (!moments.FloorAt(nx2, nz2, n.y + 1.2f, n.y - 12.0f, layer, y) || y < Town().sea - 3.0f)
                 {
                     continue;
                 }
@@ -453,7 +452,7 @@ void TestData()
 Vec3 OnFloor(const World& w, Vec3 p)
 {
     float y = 0.0f;
-    w.island.HighestBelow(p.x, p.z, p.y + 3.0f, p.y - 4.0f, y);
+    w.moments.FloorAt(p.x, p.z, p.y + 3.0f, p.y - 4.0f, 0, y); // in the evening, where the checks below walk
     p.y = y;
     return p;
 }

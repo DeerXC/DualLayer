@@ -158,7 +158,7 @@ void TestEdges(const World& w, const town::TownData& t)
                         const float sx = p.x - dz * static_cast<float>(side) * off;
                         const float sz = p.z + dx * static_cast<float>(side) * off;
                         float gy = 0.0f;
-                        if (!w.island.HighestBelow(sx, sz, p.y + 1.0f, p.y - 1.0f, gy))
+                        if (!w.moments.FloorAt(sx, sz, p.y + 1.0f, p.y - 1.0f, 0, gy))
                         {
                             continue;
                         }

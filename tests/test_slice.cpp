@@ -95,10 +95,10 @@ struct World
     World(const World&) = delete;
     World& operator=(const World&) = delete;
 
-    /// The highest floor under (x, z) within [y0, y1].
+    /// The highest floor under (x, z) within [y0, y1] in the evening: the island and the evening's props, as the game stands on them.
     bool Floor(float x, float z, float y1, float y0, float& y) const
     {
-        return island.HighestBelow(x, z, y1, y0, y);
+        return moments[dl::scene::kStateEvening].FloorAt(x, z, y1, y0, 0, y);
     }
 };
 
