@@ -12,11 +12,14 @@
 //      inside, is out; so is one that a push out of a ball puts into another that overlaps it
 //   5. inertia: when the model moves sideways the tail lags behind it, then comes back under the joint
 //   6. a jump of the model sets the tails at rest instead of a long swing; turns of joints without springs untouched
-//   7. frames: a turned parent and a model turned in the world, the bone still hangs straight down under gravity
+//   7. frames: a turned parent and a model turned and tipped in the world, the bone still hangs straight down under
+//      gravity (the world's axes)
 //   8. one chain split in two, the lower listed first, swings as the whole chain does (parents first)
 //   9. at dt 0 a swinging tail stands still; a frame whose pose is not a number is forgotten the frame after
 //  10. a chain swung in its centre's space (the root): jogging, it hangs as it does standing; in the world it trails
-//  11. the fall of a strand is the same at 30, 60 and 240 frames a second (the springs step at 60 Hz)
+//  11. the fall of a strand is the same at 30, 60 and 240 frames a second (the springs step at 60 Hz); so is the
+//      swing of a strand on a swaying body (each step reads the body at its own time within the frame), also on the
+//      frames between two steps
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -390,6 +393,51 @@ void TestFrameRate()
     CHECK(Distance(at60, at30) < 1.0e-4f && Distance(at60, at240) < 1.0e-4f);
 }
 
+/// The widest swing of a hanging strand, in degrees from straight down, while the model sways 5 cm along X at 1.5 Hz,
+/// at `hz` frames a second; read every 1/30 s, a time at which every rate has just drawn a frame and made a step, or
+/// with `everyFrame` on every frame.
+float SwayAt(int hz, bool everyFrame = false)
+{
+    dl::SkinModel model = Strand(0.0f, -0.5f, 0.0f);
+    for (dl::SkinSpringJoint& sj : model.springs[0].joints)
+    {
+        sj.stiffness = 1.0f;
+        sj.gravityPower = 1.0f;
+    }
+    dl::SpringBones springs;
+    std::vector<dl::Affine> turns;
+    float widest = 0.0f;
+    for (int frame = 1; frame <= hz * 3; ++frame)
+    {
+        const float seconds = static_cast<float>(frame) / static_cast<float>(hz);
+        const float x = 0.05f * std::sin(2.0f * 3.14159265f * 1.5f * seconds);
+        turns.assign(model.joints.size(), dl::Affine{});
+        springs.Update(model, turns, At(x, 0.0f, 0.0f), 1.0f / static_cast<float>(hz));
+        if (frame > hz && (everyFrame || frame % (hz / 30) == 0)) // after the first second
+        {
+            float tail[3];
+            float joint[3];
+            TailOf(model, turns, At(x, 0.0f, 0.0f), 1, tail);
+            JointOf(model, turns, At(x, 0.0f, 0.0f), 1, joint);
+            widest = std::max(widest, std::atan2(std::fabs(tail[0] - joint[0]), joint[1] - tail[1]) * 57.29578f);
+        }
+    }
+    return widest;
+}
+
+void TestSwayFrameRate()
+{
+    // a moving body swings the strand as far at 30, 60 and 240 frames a second: each fixed step reads the body where
+    // it was at that step's time within the frame
+    const float at60 = SwayAt(60);
+    const float at30 = SwayAt(30);
+    const float at240 = SwayAt(240);
+    CHECK(at60 > 1.0f); // it swung
+    CHECK(Near(at30, at60, 0.05f) && Near(at240, at60, 0.05f));
+    // and on the frames between the steps at 240: each draws the tail on its way to the next step
+    CHECK(Near(SwayAt(240, true), at60, 0.05f));
+}
+
 dl::Affine TurnY(float degrees)
 {
     const float up[3] = {0.0f, 1.0f, 0.0f};
@@ -398,8 +446,11 @@ dl::Affine TurnY(float degrees)
 
 void TestFrames()
 {
-    // joint 1 turned 45 degrees round Z at rest, so its bone along its own +X points up and out; the model turned 90
-    // degrees round Y and moved: gravity still hangs the bone straight down under the joint, its length kept
+    // joint 1 turned 45 degrees round Z at rest, so its bone along its own +X points up and out; its parent, the root,
+    // turned 30 degrees round X by the pose; the model turned 90 degrees round Y, tipped 40 degrees round X (a fall,
+    // a slope) and moved: gravity, in the world's axes, still hangs the bone straight down under the joint, its length
+    // kept. Gravity read in the model's axes would hang it along the model's tipped down, a pose read without the
+    // parent's turn would swing it from where the joint would be at rest
     dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
     const float z[3] = {0.0f, 0.0f, 1.0f};
     model.joints[1].localBind = dl::RotationAxis(z, 0.7853982f);
@@ -413,7 +464,8 @@ void TestFrames()
     {
         sj.gravityPower = 1.0f;
     }
-    dl::Affine world = TurnY(90.0f);
+    const float x[3] = {1.0f, 0.0f, 0.0f};
+    dl::Affine world = dl::Compose(TurnY(90.0f), dl::RotationAxis(x, 0.6981317f));
     world.m[3][0] = 5.0f;
     world.m[3][2] = 3.0f;
     dl::SpringBones springs;
@@ -421,15 +473,15 @@ void TestFrames()
     for (int frame = 0; frame < 600; ++frame)
     {
         turns.assign(model.joints.size(), dl::Affine{});
+        turns[0] = dl::RotationAxis(x, 0.5235988f);
         springs.Update(model, turns, world, kDt);
     }
     float tail[3];
     float joint[3];
     TailOf(model, turns, world, 1, tail);
     JointOf(model, turns, world, 1, joint);
-    CHECK(Near(joint[0], 5.0f) && Near(joint[1], 2.0f) && Near(joint[2], 3.0f));
     CHECK(Near(Distance(tail, joint), 0.5f, 1.0e-3f));
-    CHECK(Near(tail[0], 5.0f, 0.05f) && Near(tail[2], 3.0f, 0.05f) && tail[1] < 2.0f - 0.45f);
+    CHECK(Near(tail[0], joint[0], 0.05f) && Near(tail[2], joint[2], 0.05f) && tail[1] < joint[1] - 0.45f);
 }
 
 void TestChainOrder()
@@ -512,6 +564,7 @@ int main()
     TestInertiaAndJump();
     TestCentre();
     TestFrameRate();
+    TestSwayFrameRate();
     TestFrames();
     TestChainOrder();
     TestStillAndBroken();

@@ -227,19 +227,24 @@ class CharacterFace
     {
         const std::vector<SkinExpression>& list = *m_expressions;
         // a face of the blink's own group (blinkLeft, a wink) moves the lids itself: the blink that runs by itself
-        // waits while it shows, or each blink would move that lid twice as far
-        bool lidsTaken = false;
+        // gives way to it, or each blink would move that lid twice as far. It keeps 1 - the share the group's other
+        // faces take (their weights added up, held to 1), so a wink that fades in or out while a blink runs moves the
+        // lids as gradually as its fade
+        float lidsTaken = 0.0f;
         for (std::size_t i = 0; i < list.size(); ++i)
         {
-            lidsTaken = lidsTaken ||
-                        (static_cast<int>(i) != m_blink && m_groups[i] == OverrideGroup::Blink && m_weights[i] > 0.0f);
+            if (static_cast<int>(i) != m_blink && m_groups[i] == OverrideGroup::Blink)
+            {
+                lidsTaken += m_weights[i];
+            }
         }
+        lidsTaken = std::min(lidsTaken, 1.0f);
         for (std::size_t i = 0; i < list.size(); ++i)
         {
             float w = m_weights[i];
-            if (static_cast<int>(i) == m_blink && m_blinking >= 0.0f && !lidsTaken)
+            if (static_cast<int>(i) == m_blink && m_blinking >= 0.0f)
             {
-                w = std::max(w, BlinkWeight(m_blinking, blink));
+                w = std::max(w, BlinkWeight(m_blinking, blink) * (1.0f - lidsTaken));
             }
             m_next[i] = list[i].binary ? (w > 0.5f ? 1.0f : 0.0f) : w;
         }
