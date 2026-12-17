@@ -12,7 +12,8 @@
 //   3. the list for a Day: headings and names in the file's order; a saved name Fading the first time the list is
 //      shown, Saved after; another page shown in between does not use the fade up; Settle notes all as seen
 //   4. what she knows: the rows' order, then the rest by name; a row with no text, or no row, shows ?; the pencil dot
-//      until the fact is noted as seen, then only on what was learned after
+//      until the fact is noted as seen, then only on what was learned after; Added gives each new line once, none
+//      of a Day settled
 //   5. the album: the ten photos in order, entered or not, the backs given; the page the notebook opens at
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
@@ -223,6 +224,21 @@ void TestKnows()
     CHECK(p.Last() == Page::Map && p.Current().facts.empty() && p.Current().list.empty());
     p.Settle(day);
     CHECK(!p.Knows(day)[2].dot);
+    // the lines added, for the corner icon: each once, in the page's order, none of a Day settled
+    Pages fresh;
+    CHECK(fresh.ParseFacts("radio\tthe radio\nboats\t\n", error));
+    dl::day::Day learning;
+    CHECK(fresh.Added(learning).empty());
+    learning.Learn("boats");
+    learning.Learn("radio");
+    const std::vector<dl::pages::FactLine> added = fresh.Added(learning);
+    CHECK(added.size() == 2 && added[0].text == "the radio" && added[1].fact == "boats");
+    CHECK(fresh.Added(learning).empty());
+    learning.Learn("zeta");
+    CHECK(fresh.Added(learning).size() == 1 && fresh.Added(learning).empty());
+    learning.Learn("alpha");
+    fresh.Settle(learning);
+    CHECK(fresh.Added(learning).empty());
     // the sheet shown is kept, none below the first
     p.Show(Page::Knows, day, 2);
     CHECK(p.Current().sheet == 2);
