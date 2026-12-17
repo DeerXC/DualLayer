@@ -26,6 +26,7 @@
 //  11. numbers: a NaN frame time is a frame of none, a NaN setting its default (Sane), a NaN world a reset
 //  12. a capsule: a point inside goes out along the line from the axis; one on the axis toward its side, or any way
 //      square to the axis; one past an end out of the ball there
+//  13. the normal's turn: a quarter turn, a zero sum (the skinned normal kept), a turn right over and nearly over
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -529,6 +530,35 @@ void TestReset()
     CHECK(off < 1.0e-3f); // on the body, a frame of fall at most
 }
 
+void TestTurn()
+{
+    const auto turn = [](std::vector<float> from, std::vector<float> to, std::vector<float> v)
+    {
+        std::vector<float> out(3);
+        dl::TurnNormal(from.data(), to.data(), v.data(), out.data());
+        return out;
+    };
+    const auto near = [](const std::vector<float>& p, float x, float y, float z)
+    { return std::fabs(p[0] - x) < 1.0e-4f && std::fabs(p[1] - y) < 1.0e-4f && std::fabs(p[2] - z) < 1.0e-4f; };
+    // a quarter turn round z takes y to -x and leaves z
+    CHECK(near(turn({0, 1, 0}, {-1, 0, 0}, {0, 1, 0}), -1.0f, 0.0f, 0.0f));
+    CHECK(near(turn({0, 1, 0}, {-1, 0, 0}, {0, 0, 1}), 0.0f, 0.0f, 1.0f));
+    // no area under the fan (a zero sum): the skinned normal as it is, never a zero normal
+    CHECK(near(turn({0, 0, 0}, {1, 0, 0}, {0, 0, 1}), 0.0f, 0.0f, 1.0f));
+    CHECK(near(turn({0, 1, 0}, {0, 0, 0}, {0, 0, 1}), 0.0f, 0.0f, 1.0f));
+    // turned right over: the normal turns over too, its part square to the turn kept
+    CHECK(near(turn({0, 1, 0}, {0, -1, 0}, {0, 1, 0}), 0.0f, -1.0f, 0.0f));
+    const float r = std::sqrt(0.5f);
+    CHECK(near(turn({0, 1, 0}, {0, -1, 0}, {r, r, 0}), r, -r, 0.0f));
+    // nearly over (174 degrees round z): `from` lands on `to`, as on the Rodrigues side of the edge
+    const float a = 174.0f * kPi / 180.0f;
+    const std::vector<float> to = {-std::sin(a), std::cos(a), 0.0f};
+    CHECK(near(turn({0, 1, 0}, to, {0, 1, 0}), to[0], to[1], to[2]));
+    const float b = 177.0f * kPi / 180.0f;
+    const std::vector<float> further = {-std::sin(b), std::cos(b), 0.0f};
+    CHECK(near(turn({0, 1, 0}, further, {0, 1, 0}), further[0], further[1], further[2]));
+}
+
 void TestCapsule()
 {
     const float a[3] = {0.0f, 0.0f, 0.0f};
@@ -785,6 +815,7 @@ int main()
     TestBackstop();
     TestNumbers();
     TestCapsule();
+    TestTurn();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

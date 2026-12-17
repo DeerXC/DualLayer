@@ -138,23 +138,40 @@ void SolveLink(std::vector<float>& x, const std::vector<float>& w, const ClothLi
     Put(x, link.b, b - n * (wb * dlambda));
 }
 
-/// The turn that takes unit `from` to unit `to`, applied to `v` (Rodrigues: v c + k x v + k (k . v) / (1 + c), with
-/// k = from x to and c = from . to); nearly opposite directions leave `v` as it is.
-V3 TurnLike(V3 from, V3 to, V3 v)
-{
-    const float c = Dot(from, to);
-    if (c < -0.99f)
-    {
-        return v;
-    }
-    const V3 k = Cross(from, to);
-    return v * c + Cross(k, v) + k * (Dot(k, v) / (1.0f + c));
-}
-
 V3 Unit(V3 a)
 {
     const float l = Length(a);
     return l > 1.0e-12f ? a * (1.0f / l) : V3{0.0f, 0.0f, 0.0f};
+}
+
+/// The turn that takes unit `from` to unit `to`, applied to `v` (TurnNormal). Rodrigues with k = from x to and
+/// c = from . to: v c + k x v + k (k . v) / (1 + c). Nearly opposite, k is too short to say the axis: the axis is then
+/// the unit one square to `from` (v's part square to it, or any), turned by the angle of c: v c + (u x v) s + u (u . v)
+/// (1 - c), s = sqrt(1 - c c). A zero `from` or `to` (a fan of triangles with no area) leaves `v` as it is.
+V3 TurnLike(V3 from, V3 to, V3 v)
+{
+    if (Dot(from, from) < 0.25f || Dot(to, to) < 0.25f)
+    {
+        return v;
+    }
+    const float c = Dot(from, to);
+    if (c >= -0.99f)
+    {
+        const V3 k = Cross(from, to);
+        return v * c + Cross(k, v) + k * (Dot(k, v) / (1.0f + c));
+    }
+    V3 axis = Cross(from, to);
+    if (Length(axis) < 1.0e-4f)
+    {
+        axis = v - from * Dot(v, from);
+    }
+    if (Length(axis) < 1.0e-4f)
+    {
+        axis = Cross(from, std::fabs(from.x) < 0.9f ? V3{1.0f, 0.0f, 0.0f} : V3{0.0f, 1.0f, 0.0f});
+    }
+    const V3 u = Unit(axis);
+    const float s = std::sqrt(std::max(0.0f, 1.0f - c * c));
+    return v * c + Cross(u, v) * s + u * (Dot(u, v) * (1.0f - c));
 }
 
 /// A vertex's normal as the bones turn it: the blend of its four turns, as the vertex shader makes it.
@@ -825,7 +842,8 @@ void Cloth::MakeDrawn(const ClothMesh& mesh)
 {
     // the turn of the surface at each drawn vertex: the sum of its triangles' normals (weighted by their area, as the
     // cross product is) on the cloth and on the skinned body; the skinned normal is turned by the turn between them,
-    // so the modelled normals (soft or hard along the pleats) are kept and a pinned vertex keeps its own
+    // so the modelled normals (soft or hard along the pleats) are kept. A pinned vertex is written with place w 0, and
+    // the vertex shader skins it as it is, its own normal too
     const std::size_t count = mesh.vertexCount;
     std::vector<V3> onCloth(count);
     std::vector<V3> onBody(count);
@@ -909,6 +927,14 @@ void PushOutOfCapsule(float x[3], const float a[3], const float b[3], float keep
     x[0] = pushed.x;
     x[1] = pushed.y;
     x[2] = pushed.z;
+}
+
+void TurnNormal(const float from[3], const float to[3], const float v[3], float out[3])
+{
+    const V3 turned = TurnLike({from[0], from[1], from[2]}, {to[0], to[1], to[2]}, {v[0], v[1], v[2]});
+    out[0] = turned.x;
+    out[1] = turned.y;
+    out[2] = turned.z;
 }
 
 float SubstepAlong(const ClothSchedule& plan, int k)
