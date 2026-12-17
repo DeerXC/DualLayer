@@ -352,7 +352,7 @@ int RunPhotoTest()
     // the defaults of PhotoLookSettings, whatever [photo] is tuned to: the checks below need a warmth and a vignette
     // above 0, and a tuning of 0 is a fair choice of look
     const PhotoLookSettings look;
-    const PhotoConstants constants = MakePhotoConstants(plain, 0, look);
+    const PhotoConstants constants = PhotoConstantsOf(plain, look);
     const float black[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     const float light[4] = {0.8f, 0.8f, 0.8f, 1.0f};
     photos.Begin(context.Get(), black);
