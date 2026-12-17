@@ -11,8 +11,6 @@
 //             soft gradient from a lit top to a shaded foot, and a bright rim where a thin edge faces the sun or the moon (none on the far side
 //             of the sky: a rim of the sun's colour is the edge of a cloud on the sun's side, docs/DESIGN.md 6.3). Two banks: a far one,
 //             low, fine and pale in the haze, and a near one, larger and stronger.
-// Milky Way:  the clear night of B over a small island with no town lights: a band of light along a great circle of the sky, clumped by
-//             noise, cut by a dark lane of dust.
 // Stars:      a grid of cells on the ray; a cell holds a star or not by a hash, at a place, a size and a tint of its own hash; it twinkles.
 // Falling:    the time is cut into periods; a period holds a falling star or not by a hash, with its own start and way across the sky.
 // Pure:       every function takes what it needs (the time, the size of a pixel on the sphere of rays): tests/test_style.cpp runs them as C++
@@ -223,44 +221,13 @@ float3 SkyStars(float3 ray, float pixel, float time)
     // the star on the sphere of rays (its direction): every star of a cell is seen whole, and its glow ends well inside the cell
     const float d = length(ray - normalize(at));
     const float bright = pow(SkyHash3(c + float3(9.7f, 2.3f, 4.1f)), 3.0f); // most small, a few large
-    const float radius = pixel * (1.3f + 1.2f * bright); // a diameter of 2 to 5 pixels as the eye takes the core
+    const float radius = pixel * (1.1f + 2.0f * bright); // a diameter of 2 to 5 pixels as the eye takes the core, most of them 2
     const float core = 1.0f - smoothstep(0.5f * radius, radius, d);
     const float glow = 1.0f - smoothstep(radius, 2.0f * radius, d);
     const float twinkle = 0.85f + 0.15f * sin(time * (1.3f + 3.0f * h) + h * 40.0f);
     const float tintHash = SkyHash3(c + float3(13.1f, 7.9f, 2.2f));
     const float3 tint = tintHash < 0.083f ? float3(1.0f, 0.62f, 0.95f) : (tintHash < 0.167f ? float3(0.62f, 0.95f, 1.0f) : float3(0.9f, 0.94f, 1.0f));
-    return tint * ((core * (0.6f + 0.6f * bright) + glow * 0.08f) * twinkle * smoothstep(0.04f, 0.30f, ray.y));
-}
-
-// a x b
-float3 SkyCross(float3 a, float3 b)
-{
-    return float3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-}
-
-// The light of the Milky Way on the ray (linear colour, to be added): a band about 15 degrees wide along a great circle that crosses the sky
-// high and aslant, brighter and bluer-white in its middle, clumped, cut by a lane of dust; none at the horizon.
-float3 SkyMilkyWay(float3 ray)
-{
-    if (ray.y <= 0.0f)
-    {
-        return float3(0.0f, 0.0f, 0.0f);
-    }
-    const float3 n = normalize(float3(0.42f, 0.38f, -0.82f)); // the normal of the plane of the galaxy
-    const float3 e1 = normalize(float3(-n.z, 0.0f, n.x));
-    const float3 e2 = SkyCross(n, e1);
-    const float d = dot(ray, n);
-    const float u = dot(ray, e1);
-    const float v = dot(ray, e2);
-    const float width = 0.12f + 0.06f * CloudNoise(u * 2.5f + 3.0f, v * 2.5f + 1.0f);
-    const float t = abs(d) / width;
-    const float core = 1.0f - smoothstep(0.0f, 1.0f, t);
-    const float clumps = SkyCloudField(u * 4.0f + 2.0f, v * 4.0f + d * 3.0f);
-    float glow = core * core * (0.3f + 0.9f * smoothstep(0.35f, 0.75f, clumps));
-    const float lane = smoothstep(0.5f, 0.66f, SkyCloudField(u * 7.0f + 5.0f, v * 7.0f + d * 18.0f)) * (1.0f - smoothstep(0.0f, 0.5f, t));
-    glow *= 1.0f - 0.8f * lane;
-    const float3 colour = lerp(float3(0.30f, 0.34f, 0.78f), float3(0.86f, 0.80f, 0.96f), core * clumps);
-    return colour * (glow * 0.45f) * smoothstep(0.03f, 0.35f, ray.y);
+    return tint * ((core * (0.25f + 0.95f * bright) + glow * 0.08f) * twinkle * smoothstep(0.04f, 0.30f, ray.y));
 }
 
 // A falling star on the ray: the time is cut into periods of 6 s; about one period in three holds one, a streak that runs for 0.8 s from a

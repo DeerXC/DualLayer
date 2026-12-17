@@ -103,6 +103,12 @@ StyleParams Neutral()
     return s;
 }
 
+// a x b (the shim of HLSL has no cross)
+float3 Cross(const float3& a, const float3& b)
+{
+    return float3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
 // the config the game runs with: config/default.ini, read the way the game reads it
 bool ShippedConfig(dl::Config& out)
 {
@@ -1280,7 +1286,7 @@ void TestLightingSets()
         // rings 1.1 radians from the sun, where the view of the harbour looks), a coral or gold rim on the sun's side
         const dl::LightingSet evening = ShippedSet(dl::kLightEvening);
         const float3 sun = normalize(float3(evening.toLight[0], evening.toLight[1], evening.toLight[2]));
-        const float3 side = normalize(SkyCross(sun, float3(0.0f, 1.0f, 0.0f)));
+        const float3 side = normalize(Cross(sun, float3(0.0f, 1.0f, 0.0f)));
         const float3 ray = normalize(sun * std::cos(1.1f) + side * std::sin(1.1f));
         const float3 top(evening.skyTop[0], evening.skyTop[1], evening.skyTop[2]);
         const float3 horizon(evening.horizon[0], evening.horizon[1], evening.horizon[2]);
@@ -2296,7 +2302,7 @@ void TestSky()
                                       float3(1.0f, 0.7f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f);
     CHECK(same.x == sky.x && same.y == sky.y && same.z == sky.z);
     // the stars as 6.11 counts them on a picture of 1080 lines (a pixel of 0.0011 radians, the field of view of the game):
-    // about 6 to 10 in 100 by 100 pixels, 2 to 5 pixels across (nine in ten of them), mostly white with a few magenta or cyan; none under the
+    // about 6 to 10 in 100 by 100 pixels, 2 to 5 pixels across (nine in ten of them, most small and a tenth of them 5), mostly white with a few magenta or cyan; none under the
     // horizon or at it. A patch of 600 by 600 pixels high in the sky, a star the pixels of one blob over a faint threshold.
     const float pixel = 0.0011f;
     CHECK(length(SkyStars(float3(0.0f, -0.3f, 0.95f), pixel, 1.0f)) == 0.0f &&
@@ -2305,7 +2311,7 @@ void TestSky()
         const int size = 600;
         const float3 centre = ray(0.6f, 0.4f);
         const float3 across = normalize(float3(-centre.z, 0.0f, centre.x));
-        const float3 upward = normalize(SkyCross(centre, across));
+        const float3 upward = normalize(Cross(centre, across));
         std::vector<float3> light(static_cast<size_t>(size) * size);
         for (int y = 0; y < size; ++y)
         {
@@ -2359,10 +2365,11 @@ void TestSky()
         // the sizes without the tenth at either end: a star cut by the grid of pixels, two that touch
         const int smallest = widths.empty() ? 0 : widths[widths.size() / 10];
         const int largest = widths.empty() ? 0 : widths[widths.size() * 9 / 10];
-        std::printf("sky: %.1f stars in 100 by 100 pixels, %d to %d pixels across, %d of %d tinted\n", Show(per100), smallest,
-                    largest, tinted, stars);
+        const int middle = widths.empty() ? 0 : widths[widths.size() / 2];
+        std::printf("sky: %.1f stars in 100 by 100 pixels, %d to %d pixels across (half of them %d or less), %d of %d tinted\n",
+                    Show(per100), smallest, largest, middle, tinted, stars);
         CHECK(per100 >= 6.0f && per100 <= 10.0f);
-        CHECK(smallest >= 2 && largest <= 5);
+        CHECK(smallest == 2 && largest == 5 && middle <= 3); // mixed: mostly small, a tenth or more large
         CHECK(tinted > 0 && tinted * 4 < stars);
     }
     // a falling star only in the first 0.8 s of a period of 6 s, and in some period somewhere in the sky
@@ -2420,15 +2427,6 @@ void TestSky()
     std::printf("sky: the rims of the banks toward the sun %.2f, away from it %.2f\n", static_cast<double>(rimToward),
                 static_cast<double>(rimAway));
     CHECK(rimToward > 1.0f && rimAway < 1.0e-3f);
-    // the Milky Way: none under the horizon, brighter on its band than at its pole
-    CHECK(length(SkyMilkyWay(float3(0.3f, -0.2f, 0.93f))) == 0.0f);
-    const float3 galaxy = normalize(float3(0.42f, 0.38f, -0.82f));
-    const float3 onBand = normalize(float3(0.0f, 1.0f, 0.0f) - galaxy * galaxy.y); // the highest point of its great circle
-    const float3 offBand = galaxy;                                                    // its pole, 90 degrees from the band
-    const float3 bandLight = SkyMilkyWay(onBand);
-    const float3 awayLight = SkyMilkyWay(offBand);
-    CHECK(std::abs(dot(onBand, galaxy)) < 1.0e-4f && onBand.y > 0.3f && offBand.y > 0.3f);
-    CHECK(bandLight.x + bandLight.y + bandLight.z > 2.0f * (awayLight.x + awayLight.y + awayLight.z) + 0.02f);
     // the rings round the sun of the evening (6.3): white at the sun, then cream, peach and pink as they recede, the sun's
     // side the brightest, and the sky as it was far from the sun and round a high sun or the moon. The view of the harbour
     // looks about 60 degrees away from the evening sun (its left edge is 0.55 radians from it), so cream, peach and pink
@@ -2438,7 +2436,7 @@ void TestSky()
     const auto awayFrom = [&](float radians)
     {
         // a ray `radians` from the low sun, along the horizon
-        const float3 side = normalize(SkyCross(lowSun, float3(0.0f, 1.0f, 0.0f)));
+        const float3 side = normalize(Cross(lowSun, float3(0.0f, 1.0f, 0.0f)));
         return normalize(lowSun * std::cos(radians) + side * std::sin(radians));
     };
     const float3 atSun = SkySunRings(plainSky, awayFrom(0.0f), lowSun);
