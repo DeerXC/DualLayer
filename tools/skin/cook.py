@@ -38,8 +38,8 @@ Hair:   VRoid gives a hair joint a hit radius of 0.1 to 1 cm, but the strand it 
         (the median distance of the strand's vertices from the line joint to tail), so a strand whose bone is kept out
         of the head and the body still sinks 2 to 3 cm into them. A joint of the springs named in WIDE_HIT gets the
         larger of its own radius and the strand's, but never more than the gap at rest between its tail and the nearest
-        of its colliders: the hair hangs at rest where VRoid put it and only keeps its thickness off the body when it
-        swings (widen_hits). A joint whose own vertices are too few takes the radius of the joint before it.
+        of its colliders, balls and capsules alike: the hair hangs at rest where VRoid put it and only keeps its
+        thickness off the body when it swings (widen_hits). A joint whose own vertices are too few takes the radius of the joint before it.
         The ears stand out of the head's one ball, so a side strand that swings in passes the ball and shows the ear
         through it; ear_balls adds a ball in each ear to those springs, as wide as the ear is tall, its outer edge on
         the ear's outermost point. The room at rest above is measured with them, so the hair at rest stays put.
@@ -680,6 +680,14 @@ def ear_balls(cooked):
     return balls
 
 
+def segment_distance(p, a, b):
+    """The distance from point p to the segment a..b (a point when a == b), as the game measures a capsule."""
+    along = b - a
+    length2 = float(along @ along)
+    t = 0.0 if length2 < 1e-12 else float(np.clip((p - a) @ along / length2, 0.0, 1.0))
+    return float(np.linalg.norm(p - (a + t * along)))
+
+
 def widen_hits(cooked):
     """The hit radius of every joint of the springs named in WIDE_HIT, from the strand it carries and the room at rest
     (header, Hair). Changes cooked["springs"] in place; returns [(joint name, old radius, new radius)]."""
@@ -696,8 +704,12 @@ def widen_hits(cooked):
     for spring in cooked["springs"]:
         if spring["name"] not in WIDE_HIT:
             continue
-        balls = [(model(c["joint"], c["offset"]), c["radius"]) for c in
-                 (cooked["colliders"][k] for k in spring["colliders"]) if c["shape"] == SPHERE]
+        # every collider as a segment from its offset to its tail (a ball's tail is its offset) and a radius
+        # WHY the capsules too: the neck's and chest's are capsules, and a hair joint beside one was widened past it
+        shapes = []
+        for c in (cooked["colliders"][k] for k in spring["colliders"]):
+            end = c["tail"] if c["shape"] == CAPSULE else c["offset"]
+            shapes.append((model(c["joint"], c["offset"]), model(c["joint"], end), c["radius"]))
         strand = 0.0
         for sj in spring["joints"]:
             head, tail = globals_[sj["joint"]][3], model(sj["joint"], sj["tail"])
@@ -706,7 +718,7 @@ def widen_hits(cooked):
                 along = tail - head
                 t = np.clip((mine - head) @ along / (along @ along), 0.0, 1.0)
                 strand = float(np.median(np.linalg.norm(mine - (head + t[:, None] * along), axis=1)))
-            room = min((np.linalg.norm(tail - c) - r for c, r in balls), default=strand)
+            room = min((segment_distance(tail, a, b) - r for a, b, r in shapes), default=strand)
             radius = max(sj["hit_radius"], min(strand, room))
             changed.append((joints[sj["joint"]]["name"], sj["hit_radius"], radius))
             sj["hit_radius"] = radius
