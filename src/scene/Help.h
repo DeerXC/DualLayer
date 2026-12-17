@@ -2,8 +2,9 @@
 // page of what she knows, worked out from a Day and the seconds without progress. It points to a place to read, never
 // to an act.
 // Clues:    data/help.tsv, one row a clue of a thread (DESIGN 8.8 to 8.11): the thread's flag, the known fact that
-//           marks the clue read, the place, the vague line and the exact line. The rows of a thread stand together;
-//           the threads come in the order of their first rows, the clues of a thread in the order of its rows.
+//           marks the clue read, the place (the name of a place of the town file, town::TownData::places), the vague
+//           line and the exact line. The rows of a thread stand together; the threads come in the order of their
+//           first rows, the clues of a thread in the order of its rows.
 // Read:     a clue is read when the Day knows its fact (day::Day::Knows). Whatever shows the clue (the log paper, a
 //           photo entered, a talk with learn:NAME) teaches that fact, so help and the page of facts ask one record.
 // Target:   the first clue, in the order of the rows, whose fact is not known and whose thread's flag is not set: the
@@ -70,7 +71,7 @@ struct Clue
 {
     std::string thread; ///< the flag that marks its thread done (one of Threads)
     std::string fact;   ///< the known fact that marks it read
-    std::string place;  ///< where it is read, in the words of DESIGN; "" while the design gives none
+    std::string place;  ///< a place of the town file by name (tests/test_map.cpp); "" where the town has none
     std::string vague;  ///< the line of level 1; "" while not written
     std::string exact;  ///< the line of level 2; "" while not written
 };
