@@ -2371,6 +2371,11 @@ void TestSky()
     CHECK(Near(SkyCloudDepth(float3(0.0f, 5.0f, 0.0f), sun, SKY_CLOUD_SUN_WALK, 4, cover, 40.0f), 0.0f, 0.0f));
     const auto phase = [](float cosine) { return SkyCloudPhase(cosine, SKY_CLOUD_G); };
     CHECK(phase(1.0f) > 9.0f && Near(phase(0.5f), 0.97f, 0.01f) && phase(0.0f) < 0.5f && phase(-1.0f) < phase(0.0f));
+    // the light of a point in the cloud: 1 in the open; a thick cloud not black (the octaves of multiple scattering keep some
+    // where Beer-Lambert alone keeps nothing: a few hundredths at an optical depth of 8 against 0.0003); the powder 0 with no cloud round the point, near 1 deep in it
+    CHECK(Near(SkyCloudLightShare(0.0f, 0.3f), 1.0f, 1.0e-6f) && SkyCloudLightShare(1.0f, 0.3f) < SkyCloudLightShare(0.5f, 0.3f));
+    CHECK(SkyCloudLightShare(8.0f, 0.3f) > 0.02f && std::exp(-8.0f) < 0.001f);
+    CHECK(SkyCloudPowder(0.0f) == 0.0f && SkyCloudPowder(2.0f) > 0.95f);
     // the noise textures (render/CloudNoise.h): the same bytes every time, and every noise tiles (a point a whole tile away has the
     // same value: the texture has no seam where it wraps)
     CHECK(dl::MakeCloudDetail() == dl::MakeCloudDetail());

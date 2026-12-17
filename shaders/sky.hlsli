@@ -5,9 +5,10 @@
 //             Schneider's real-time volumetric cloudscapes (2015, 2017): a Perlin-Worley base eroded by low Worley octaves, a height
 //             gradient of the cumulus type (a flat floor, a rounded top), a coverage remap by a wide weather map (clouds in groups with
 //             gaps), and Worley detail that eats the edge into billows (SkyCloudShape). The ray of sight is marched to the first point
-//             inside a cloud (SkyCloudMarch); the light there is the sun left after the cloud toward it (Beer-Lambert); the rim is
-//             that light let through the thin cloud behind an edge and scattered forward to the eye (Henyey-Greenstein, SkyCloudPhase);
-//             and the result is cut into the toon steps of the look, lit, shade and the rim (SkyCloudSteps).
+//             inside a cloud (SkyCloudMarch); the light there is the sun left after the cloud toward it (Beer-Lambert), with three
+//             octaves of multiple scattering (Hillaire 2016, SkyCloudLightShare) and the powder term (Schneider, SkyCloudPowder); the
+//             rim is that light let through the thin cloud behind an edge and scattered forward to the eye (Henyey-Greenstein,
+//             SkyCloudPhase); and the result is cut into the toon steps of the look, lit, shade and the rim (SkyCloudSteps).
 // Banks:      the low clouds over the horizon, as backgrounds of the references paint them: soft flat banks with a billowing top, not
 //             balls. Their shape is a sum of 3D value noise read on the direction of the ray round the horizon (so that it has no seam), squashed
 //             upright (wider than tall), cut by a top that wanders round the ring; it is denser lower and fades out at the top, so the edge
@@ -52,6 +53,10 @@
 #define SKY_CLOUD_G 0.6f
 // UNITS: kilometres: the walk toward the sun, and the walk behind an edge
 #define SKY_CLOUD_SUN_WALK 0.6f
+// The probe along the ray of sight at the surface, as a part of the distance to it (the same number of pixels near and far)
+#define SKY_CLOUD_EDGE_PROBE 0.012f
+// How far the powder darkens the light where the ray only grazes the cloud (0 none)
+#define SKY_CLOUD_POWDER 0.6f
 
 // A number in 0 .. 1 of a point of space, the same for the same point.
 float SkyHash3(float3 p)
@@ -175,8 +180,41 @@ float SkyCloudPhase(float cosine, float g)
     return (1.0f - g * g) / (k * sqrt(k));
 }
 
+// The share of the light of a fully lit point that reaches a point `depth` (optical depth) inside the cloud toward the sun, seen at the
+// angle `cosine` from the sun. Beer-Lambert alone, exp(-depth), leaves a thick cloud black; the light that has scattered more than once
+// is counted by Hillaire's octaves (2016): each octave takes half the extinction, half the scattering and half the eccentricity of the
+// phase of the one before, so the higher octaves reach deep and spread evenly. Three octaves; the sum divided by that of a point in the
+// open (depth 0), so 1 is fully lit.
+float SkyCloudLightShare(float depth, float cosine)
+{
+    float lit = 0.0f;
+    float all = 0.0f;
+    float extinction = 1.0f;
+    float scattering = 1.0f;
+    float g = SKY_CLOUD_G;
+    for (int i = 0; i < 3; ++i)
+    {
+        const float w = scattering * SkyCloudPhase(cosine, g);
+        lit += w * exp(-depth * extinction);
+        all += w;
+        extinction *= 0.5f;
+        scattering *= 0.5f;
+        g *= 0.5f;
+    }
+    return lit / all;
+}
+
+// The powder term (Schneider 2015): light reaches the eye from a point by scattering in the cloud round it, so where there is little cloud
+// round it (the limb of a heap, where the ray only grazes it) less comes: 1 - exp(-2 depth), `depth` the optical depth of the cloud
+// round the point. It darkens the folds between the heaps; it is a sight away from the sun's effect (looking toward the sun the forward
+// scattering of the thin limb wins: the rim), so it fades as the ray turns to the sun.
+float SkyCloudPowder(float depth)
+{
+    return 1.0f - exp(-2.0f * depth);
+}
+
 // The ray of sight through the layer of cumulus: x 1 where the ray meets a cloud (a hard edge, 6.3), 0 where it does not,
-// y the sunlight at the first point of the cloud (Beer-Lambert, 0 .. 1), z the light of its rim: the sun's light that reaches the
+// y the light of the first point of the cloud (SkyCloudLightShare times the powder, 0 .. 1), z the light of its rim: the sun's light that reaches the
 // point, times what the thin cloud behind it lets through (Beer-Lambert along the ray), times the forward scattering toward the eye
 // (SkyCloudPhase). `steps` samples across the layer (fewer for the sea, which mirrors the sky) find the first point inside a cloud, and
 // six halvings between it and the sample before it set it on the cloud's surface (to a sixty-fourth of a step: a coarser point would
@@ -220,9 +258,14 @@ float3 SkyCloudMarch(float3 ray, float3 toLight, float cover, float time, int st
         }
     }
     const float3 p = ray * inside;
-    const float sunlight = exp(-SkyCloudDepth(p, toLight, SKY_CLOUD_SUN_WALK, 4, cover, time));
+    const float cosine = dot(ray, toLight);
+    const float share = SkyCloudLightShare(SkyCloudDepth(p, toLight, SKY_CLOUD_SUN_WALK, 4, cover, time), cosine);
+    // the mean density of the probe along the ray (0 .. 1) and the optical depth it stands for over a tenth of a kilometre
+    const float probe = SKY_CLOUD_EDGE_PROBE * inside;
+    const float density = SkyCloudDepth(p, ray, probe, 2, cover, time) / (SKY_CLOUD_EXTINCTION * probe);
+    const float powder = lerp(1.0f, SkyCloudPowder(density * SKY_CLOUD_EXTINCTION * 0.1f), SKY_CLOUD_POWDER * (1.0f - saturate(cosine)));
     const float through = exp(-SkyCloudDepth(p, ray, SKY_CLOUD_SUN_WALK, 4, cover, time));
-    return float3(1.0f, sunlight, sunlight * through * SkyCloudPhase(dot(ray, toLight), SKY_CLOUD_G));
+    return float3(1.0f, share * powder, share * through * SkyCloudPhase(cosine, SKY_CLOUD_G));
 }
 
 // The sky `sky` with the cloud of SkyCloudMarch (`cloud`) painted over it in the toon steps of the look (6.3): the light cut at a half
