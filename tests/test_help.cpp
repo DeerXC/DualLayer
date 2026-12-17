@@ -16,12 +16,15 @@
 //      shows once, as the level turns to 2
 //   6. every thread done, or every clue read: no hint
 //   7. [help]: read, held to its range, the default that of config/default.ini
+//   8. what teaches each clue's fact: a clue no talk teaches is listed (Untaught); the real data's such clues are
+//      printed as gaps, since the data does not record what a reading or a photo teaches
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "core/Config.h"
 #include "scene/Day.h"
 #include "scene/Help.h"
+#include "scene/Talk.h"
 
 #include <cmath>
 #include <cstddef>
@@ -254,6 +257,34 @@ void TestSettings()
     }
 }
 
+void TestTaught()
+{
+    dl::talk::Talks talks;
+    std::string error;
+    const bool loaded = talks.Load("data/people.tsv", "data/talk.tsv", error);
+    CHECK(loaded);
+    if (!loaded)
+    {
+        std::printf("  %s\n", error.c_str());
+        return;
+    }
+    dl::talk::Talks made = talks;
+    CHECK(made.Parse("e1\tsuzu\tnoon\t\tlearn:a1 learn:s2\tsuzu\t\tline\n", error));
+    const std::vector<std::string> untaught = Made().Untaught(made);
+    CHECK(untaught.size() == 2 && untaught[0] == "a2" && untaught[1] == "s1");
+    // the real data: every clue no talk teaches is a gap of the data
+    Clues real;
+    CHECK(real.Load("data/help.tsv", error));
+    const std::vector<std::string> gaps = real.Untaught(talks);
+    std::printf("  help: %zu of %zu clues' facts are taught by nothing the data records (gaps):", gaps.size(),
+                real.Rows().size());
+    for (const std::string& g : gaps)
+    {
+        std::printf(" %s", g.c_str());
+    }
+    std::printf("\n");
+}
+
 } // namespace
 
 int main()
@@ -265,6 +296,7 @@ int main()
     TestProgress();
     TestDone();
     TestSettings();
+    TestTaught();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
