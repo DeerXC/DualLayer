@@ -95,8 +95,10 @@ class TownSession
     void SetDone(const std::string& name);
     /// --play SCRIPT OUT (main.cpp): time goes in fixed steps of 1/60 s, as for a shot; the keys are the script's
     /// (input::SetPlayed), each step happens at its frame, and each report writes the frame, its label and the state
-    /// (StateText) as one line of `outPath`. The script's last step closes the window. False if OUT cannot be written.
-    bool SetPlay(std::vector<script::Step> steps, const std::string& outPath);
+    /// (StateText) as one line of `outPath`. The script's last step closes the window, except under a shot or a
+    /// measure, which ends the session by itself and leaves the window to the next shot. `append`: the reports go
+    /// after those of the shots before (--shots); otherwise OUT is written anew. False if OUT cannot be written.
+    bool SetPlay(std::vector<script::Step> steps, const std::string& outPath, bool append);
     /// --reset-key: F9 makes every GPU object again, as [debug] device_reset_key = 1 does (tools/check.ps1 tests it).
     void AllowResetKey() { m_resetKeyAllowed = true; }
 

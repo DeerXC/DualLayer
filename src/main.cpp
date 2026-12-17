@@ -35,7 +35,8 @@
 //                        1/60 s, the keys are the script's (the keyboard is not read) and its reports of the state go to
 //                        OUT, one line each; the script's last step closes the game. tools/check.ps1 plays the game so
 //                        while the author works. With --shot or --shots every shot plays the script from its first
-//                        frame: a picture of the traveller in motion (a jog, a sprint) at the shot's frame
+//                        frame: a picture of the traveller in motion (a jog, a sprint) at the shot's frame; the shot's
+//                        frame ends it (the script's close is left out) and OUT holds the reports of every shot
 //          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
 //                        data/test/materials.ini (render/Material.h); with --start, anywhere in the town
 //          --photo-test  the live photos' targets and grade alone, on a device of their own (no window): two plain
@@ -365,7 +366,7 @@ void ApplyStartArgs(int argc, char** argv, dl::town::TownData& town, float defau
 /// the layer and the last pose; made again, a shot of a batch starts from the same nothing as a run of its own.
 int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adapter, const dl::town::TownData& town,
             int argc, char** argv, const Shot* shot, const char* perfOut, const std::vector<dl::script::Step>* play,
-            const char* playOut)
+            const char* playOut, bool playAppend)
 {
     dl::Gpu gpu(town);
     for (int i = 1; i < argc; ++i)
@@ -444,7 +445,7 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
                 session->AllowResetKey();
             }
         }
-        if (play != nullptr && !session->SetPlay(*play, playOut))
+        if (play != nullptr && !session->SetPlay(*play, playOut, playAppend))
         {
             DL_LOG_ERROR("Main", "--play: %s cannot be written", playOut);
             code = 1;
@@ -533,7 +534,7 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
     if (shots.empty())
     {
         code = RunTown(window, config, camera, adapter, town, argc, argv, nullptr, nullptr, playOut ? &play : nullptr,
-                       playOut);
+                       playOut, false);
     }
     // every shot from the same start as a run of its own: the town's start (after --start and --layer), the config
     // and the camera as read, the shot's own start over them
@@ -551,8 +552,9 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         dl::Config shotConfig = config;
         dl::Camera shotCamera = camera;
         DL_LOG_INFO("Main", "shot %zu of %zu: %s", k + 1, shots.size(), shots[k].path.c_str());
+        // WHY append after the first shot: OUT then holds the reports of every shot, in order
         code = RunTown(window, shotConfig, shotCamera, adapter, town, argc, argv, &shots[k], perfOut,
-                       playOut ? &play : nullptr, playOut);
+                       playOut ? &play : nullptr, playOut, k > 0);
     }
     DL_LOG_INFO("Main", "shutdown");
     dl::log::Close();

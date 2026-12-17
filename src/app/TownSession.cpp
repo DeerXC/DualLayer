@@ -225,9 +225,9 @@ TownSession::~TownSession()
     }
 }
 
-bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& outPath)
+bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& outPath, bool append)
 {
-    if (fopen_s(&m_playOut, outPath.c_str(), "wb") != 0 || m_playOut == nullptr)
+    if (fopen_s(&m_playOut, outPath.c_str(), append ? "ab" : "wb") != 0 || m_playOut == nullptr)
     {
         m_playOut = nullptr;
         return false;
@@ -252,7 +252,12 @@ void TownSession::PlayInput()
             m_window.ResizeClient(step.width, step.height); // WM_SIZE now: the resize of this frame (ConsumeResized)
             break;
         case script::Step::Kind::Close:
-            m_window.Close(); // the next PumpMessages ends the loop, as the close button does
+            // WHY not under a shot or a measure: the window is shared by every shot of --shots, and a closed one ends
+            // the run before the next shot is written; the shot's own frame ends this session (Run)
+            if (m_shotPath.empty() && m_measureSeconds <= 0.0)
+            {
+                m_window.Close(); // the next PumpMessages ends the loop, as the close button does
+            }
             break;
         case script::Step::Kind::Report:
             break; // after the frame is drawn (PlayReports)
