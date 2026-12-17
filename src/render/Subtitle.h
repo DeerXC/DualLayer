@@ -46,12 +46,12 @@ struct Box
 /// The share of the window's height or width that each part takes. TUNE by eye once the portraits are made.
 constexpr float kMarginBelow = 0.07f;   ///< from the last row's bottom to the window's bottom
 constexpr float kTextWidth = 0.55f;     ///< the widest a row may be, of the window's width
-constexpr float kCardHeight = 0.12f;    ///< the card, of the window's height: three times the line's
+constexpr float kCardHeight = 0.12f;    ///< the card, of the window's height: 86 px against the line's 24 at 720
 constexpr float kGapToCard = 0.02f;     ///< between the card and the text, of the window's height
 constexpr float kGradientTop = 0.70f;   ///< the gradient starts at most this far down (higher when the card is higher)
 constexpr float kGradientDark = 0.55f;  ///< its alpha at the window's bottom
-constexpr int kGradientBands = 48;      ///< flat bands, each a little darker: the overlay draws flat colours only.
-                                        ///< The darkest step is 0.55 (2n - 1) / n^2 of alpha: 2.3 % at 48
+constexpr int kGradientBands = 48;      ///< flat bands, each a little darker: OverlayBatch adds each shape in one
+                                        ///< colour. The darkest step is 0.55 (2n - 1) / n^2 of alpha: 2.3 % at 48
 constexpr float kCardAspect = 88.0f / 107.0f; ///< an instant photo's paper, width over height
 
 /// Every box of one subtitle.

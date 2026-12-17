@@ -15,7 +15,8 @@
 //   3. a caption (no name, no card) and a line of the crowd (a name, no card): centred, nothing drawn for what is not
 //   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720
 //   5. the drawing: the same subtitle draws the same; a change of face changes the card, and of nothing else; every
-//      vertex on a whole pixel; at alpha 0 nothing shows; the gradient darkens downward to kGradientDark, its bands meeting on whole pixels
+//      vertex on a whole pixel; at alpha 0 nothing shows; the gradient darkens downward to kGradientDark in steps
+//      under 2.5 % of alpha, its bands meeting on whole pixels
 //   6. the portraits: rows checked (faults refused with the line; a file only a plain PNG name); the real list: the
 //      six named people with four faces each, the crowd with none
 // Returns 1 when a check fails.
@@ -292,6 +293,10 @@ void TestDraw(const dl::talk::Talks& talks)
     CHECK(darker && std::fabs(dl::subtitle::BandAlpha(dl::subtitle::kGradientBands - 1) - dl::subtitle::kGradientDark) <
                         1.0e-6f);
     CHECK(dl::subtitle::BandAlpha(0) < 0.01f);
+    // the steps small: the darkest, at the bottom, under 2.5 % of alpha (2.3 % with 48 bands; 24 left 4.5 %, a faint
+    // staircase on the dark ground)
+    const int last = dl::subtitle::kGradientBands - 1;
+    CHECK(dl::subtitle::BandAlpha(last) - dl::subtitle::BandAlpha(last - 1) < 0.025f);
     // the bands on whole pixels, each from its top to the next one's, the last to the window's bottom
     for (const float h : {600.0f, 720.0f, 900.0f, 1080.0f})
     {
