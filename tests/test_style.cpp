@@ -1158,7 +1158,9 @@ void TestLightingSets()
     CHECK(n.sun == 4.0f && n.fog == d.fog && n.saturation == 0.5f);
     float v[3] = {7.0f, 7.0f, 7.0f};
     CHECK(!dl::lighting_detail::ParseTriple("#12345", v) && !dl::lighting_detail::ParseTriple("1 2 3 4", v) &&
-          !dl::lighting_detail::ParseTriple("#12345G", v) && v[0] == 7.0f);
+          !dl::lighting_detail::ParseTriple("#12345G", v) && !dl::lighting_detail::ParseTriple("# 12345", v) &&
+          !dl::lighting_detail::ParseTriple("#-00001", v) && !dl::lighting_detail::ParseTriple("#+FFFFF", v) &&
+          v[0] == 7.0f); // six hex digits and nothing else: no space, no sign
     // the game's layers are the evening and the storm night; --light takes the four names and nothing else
     CHECK(dl::LightingOfLayer(0) == dl::kLightEvening && dl::LightingOfLayer(1) == dl::kLightNight);
     CHECK(dl::LightingByName("noon") == dl::kLightNoon && dl::LightingByName("clear") == dl::kLightClear &&

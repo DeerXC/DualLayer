@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <string>
@@ -117,7 +118,7 @@ inline void Clamp3(float v[3], float lo, float hi, const float fallback[3])
     }
 }
 
-/// Three numbers of the config: "#RRGGBB" (each byte over 255) or three numbers apart by spaces or commas. False (and
+/// Three numbers of the config: "#RRGGBB" (six hex digits, each byte over 255) or three numbers apart by spaces or commas. False (and
 /// `out` unchanged) for anything else.
 inline bool ParseTriple(const std::string& text, float out[3])
 {
@@ -128,12 +129,15 @@ inline bool ParseTriple(const std::string& text, float out[3])
         {
             return false;
         }
-        char* end = nullptr;
-        const unsigned long rgb = std::strtoul(text.c_str() + 1, &end, 16);
-        if (*end != '\0')
+        // six hex digits each checked: strtoul alone would also take "# 12345" or "#-00001" (a space, a sign)
+        for (std::size_t i = 1; i < 7; ++i)
         {
-            return false;
+            if (std::isxdigit(static_cast<unsigned char>(text[i])) == 0)
+            {
+                return false;
+            }
         }
+        const unsigned long rgb = std::strtoul(text.c_str() + 1, nullptr, 16);
         for (int i = 0; i < 3; ++i)
         {
             // as tools/map/town/materials.py hex_colour: the byte over 255 in double precision, then a float
