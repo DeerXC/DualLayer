@@ -2,7 +2,8 @@
 // game's sounds are kept in; the PCM may be written plain (format 1) or as WAVE_FORMAT_EXTENSIBLE (format 0xFFFE,
 // which many editors write) whose subformat is PCM. The file is a RIFF list of chunks; "fmt " says the form and
 // "data" holds the samples, and any other chunk (a "LIST" of names, a "cue ") is stepped over. Anything else (8 or 24
-// bits, floats, compressed) is refused by name, so a file saved wrongly is found when it is read, not heard as noise.
+// bits, floats, compressed) is refused by name, so a file saved wrongly is found when it is read, before it can
+// play as noise.
 // Plain C++, no Windows: tested without a sound device (tests/test_sound.cpp).
 // Layout: little-endian; a chunk is its four-letter id, its size (u32) and that many bytes, then one byte of padding
 //         when the size is odd.
