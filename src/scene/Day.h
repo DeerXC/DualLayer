@@ -10,16 +10,18 @@
 // Text by key lets a later version read an old save key by key: an old key kept, a new key missing from it given a
 // default. Version 1 refuses a save of every other version, never half read, because there is no other version yet.
 // A damaged save is refused as well: cut short (its last line, end = 1, is missing), with a line that is not
-// key = value, or with a key unknown or written twice. The text is written whole to a .tmp file beside the save and
-// then renamed over it, so a write stopped half-way leaves the old save as it was. A binary save was rejected (12.1):
-// it cannot be read by eye, a later version would have to know each old layout byte by byte to read an old save, and
-// a save is small anyway.
-// Plain C++, no Windows: tested without a window (tests/test_day.cpp).
+// key = value, or with a key unknown or written twice. The text is written whole to a .tmp file beside the save, sent
+// on to the disk, and then renamed over the save, so a write stopped half-way, or a power cut, leaves the old save as
+// it was. A binary save was rejected (12.1): it cannot be read by eye, a later version would have to know each old
+// layout byte by byte to read an old save, and a save is small anyway.
+// Plain C++ and the C library (the flush to the disk is _commit on Windows, fsync elsewhere): tested without a window
+// (tests/test_day.cpp).
 #pragma once
 
 #include "core/Config.h"
 
 #include <cstddef>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -29,6 +31,12 @@
 #include <system_error>
 #include <utility>
 #include <vector>
+
+#ifdef _WIN32
+#include <io.h> // _commit
+#else
+#include <unistd.h> // fsync
+#endif
 
 namespace dl::day
 {
@@ -337,23 +345,21 @@ class Day
         return true;
     }
 
-    /// Writes the save to `path`: first to `path` + ".tmp" beside it, closed and checked, then renamed over the old
-    /// save, so the old save is replaced only by a whole new one. False when the file cannot be written; the old save
-    /// is then kept and no .tmp is left. `path` is wide on Windows, so a folder named outside the system code page
-    /// opens as well (LoadFile too).
+    /// Writes the save to `path`: first to `path` + ".tmp" beside it, on the disk and checked (WriteToDisk), then
+    /// renamed over the old save, so the old save is replaced only by a whole new one. False when the file cannot be
+    /// written; the old save is then kept and no .tmp is left. `path` is wide on Windows, so a folder named outside the
+    /// system code page opens as well (LoadFile too).
     bool SaveFile(const std::filesystem::path& path) const
     {
         std::filesystem::path temp = path;
         temp += ".tmp"; // the same name with .tmp added, in the same folder
-        std::ofstream file(temp, std::ios::binary | std::ios::trunc);
-        file << Save();
-        file.close(); // flushes the text: a write that fails may show only here
+        const bool written = WriteToDisk(temp, Save());
         std::error_code failed;
-        if (file)
+        if (written)
         {
             std::filesystem::rename(temp, path, failed); // replaces the old save when there is one
         }
-        if (!file || failed)
+        if (!written || failed)
         {
             std::error_code ignored;
             std::filesystem::remove(temp, ignored); // what was written of the .tmp, if anything
@@ -379,6 +385,36 @@ class Day
     }
 
   private:
+    /// `text` into a new file at `path`, and on the disk when this returns true. A write passes through two buffers:
+    /// the C library's, emptied into the system by fflush, and the system's cache, written to the disk later at a
+    /// time of its own. A rename can reach the disk before the cached text, so after a power cut the save's name would
+    /// stand on an empty file; _commit (Windows) and fsync (elsewhere) wait until the text itself is on the disk.
+    static bool WriteToDisk(const std::filesystem::path& path, const std::string& text)
+    {
+        std::FILE* file = nullptr;
+#ifdef _WIN32
+        if (_wfopen_s(&file, path.c_str(), L"wb") != 0) // a wide name, as path is on Windows
+        {
+            return false;
+        }
+#else
+        file = std::fopen(path.c_str(), "wb");
+#endif
+        if (file == nullptr)
+        {
+            return false;
+        }
+        bool ok = std::fwrite(text.data(), 1, text.size(), file) == text.size();
+        ok = ok && std::fflush(file) == 0; // the library's buffer into the system
+#ifdef _WIN32
+        ok = ok && _commit(_fileno(file)) == 0; // the system's cache onto the disk
+#else
+        ok = ok && fsync(fileno(file)) == 0;
+#endif
+        ok = std::fclose(file) == 0 && ok; // closed even when a step before failed
+        return ok;
+    }
+
     /// The keys of a save, in the order Save writes them; a save holds each once and no other.
     static const std::vector<std::string>& Keys()
     {
