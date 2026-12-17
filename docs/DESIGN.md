@@ -233,7 +233,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 - On showing, the photo flies to the middle of the screen, the camera cuts briefly to a two-shot (`FramedShot`), and the other person looks down at the photo (the look at the player, given another target), pauses a beat, then speaks.
 - A wrong photo falls back into her hand, and the other person only says 「それが何？」: no failure and no dead end.
 - Rejected: the notebook's album page opened inside a talk, because it breaks the picture of the talk and the photo no longer feels held.
-- Keeping the secret: the first time a person meets Nagi at noon or in the evening, one exchange is added by itself (「ソラには内緒にしてて」「……わかった、サプライズね」); never for Sora herself, nor at a first meeting at night, when Sora is missing.
+- Keeping the secret: when a person first meets Nagi and that first meeting is at noon or in the evening, one exchange is added by itself (「ソラには内緒にしてて」「……わかった、サプライズね」); never for Sora herself, nor at a first meeting at night, when Sora is missing.
 - Belief moves through disbelief, doubt, belief and action, each step by a condition. Only Suzu goes all four steps; the others have lines of disbelief only (Kochi acts by himself once the aerial is mended, and the player pushes the block).
 
 | Ability | What the player sees | How |
