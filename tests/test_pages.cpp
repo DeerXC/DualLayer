@@ -522,8 +522,7 @@ void TestLayout(const Pages& loaded)
     }
 }
 
-/// The whole list of data/lost.tsv at window heights between and on the font pixel's steps, 16:9 and 16:10, at the
-/// defaults and at every end of [notebook]'s ranges (asked beyond them too: one column, a paper of half the window).
+/// Flow's count of hidden lines on one sheet: a too-tall line and the lines after a full last column together.
 void TestFlowHidden()
 {
     // one sheet of one column of three rows: a line of four rows is skipped alone, three lines fill the column and
@@ -540,6 +539,8 @@ void TestFlowHidden()
     CHECK(l.rows.size() == 3 && l.hidden == 2);
 }
 
+/// The whole list of data/lost.tsv at window heights between and on the font pixel's steps, 16:9 and 16:10, at the
+/// defaults and at every end of [notebook]'s ranges (asked beyond them too: one column, a paper of half the window).
 void TestListFits(const Pages& loaded)
 {
     std::vector<NotebookSettings> asked(6);
