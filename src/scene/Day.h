@@ -6,12 +6,14 @@
 // or an earlier one left it, in the order noon, evening, night.
 // Saving: one slot, written on each return to the night as text of key = value lines that a person can open and read,
 // read back with the game's INI reader (core/Config.h). Each kind of record is one key holding a list split by spaces,
-// as the reader cannot list the keys of a section; a name is letters, digits and _ so that a list splits cleanly. A
-// save of another version is refused, never half read; so is a damaged one: cut short (its last line, end = 1, is
-// missing), with a line that is not key = value, or with a key unknown or written twice. The text is written whole to
-// a .tmp file beside the save and then renamed over it, so a write stopped half-way leaves the old save as it was. A
-// binary save was rejected (12.1): it cannot be read by eye, a new version could not read an old one, and a save is
-// small anyway.
+// as the reader cannot list the keys of a section; a name is letters, digits and _ so that a list splits cleanly.
+// Text by key lets a later version read an old save key by key: an old key kept, a new key missing from it given a
+// default. Version 1 refuses a save of every other version, never half read, because there is no other version yet.
+// A damaged save is refused as well: cut short (its last line, end = 1, is missing), with a line that is not
+// key = value, or with a key unknown or written twice. The text is written whole to a .tmp file beside the save and
+// then renamed over it, so a write stopped half-way leaves the old save as it was. A binary save was rejected (12.1):
+// it cannot be read by eye, a later version would have to know each old layout byte by byte to read an old save, and
+// a save is small anyway.
 // Plain C++, no Windows: tested without a window (tests/test_day.cpp).
 #pragma once
 
