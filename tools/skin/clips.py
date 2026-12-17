@@ -42,6 +42,17 @@ The correction (POSE_FIX below): Mixamo's poses are made on a figure of other pr
     Editing the FBX in Blender would hide the change in a file outside the repository; IK on the feet would need a
     target per frame and changes the motion with the stance; a table of degrees is read, tested and undone in one place.
 
+The heel: Mixamo's catwalk idle and walk are made for a figure in high heels. Its planted foot points 32 degrees
+    further down than at rest (the line ankle to toes 71 degrees under the level, 39 at rest), and the copy put the
+    VRM figure, whose loafers are flat, on tiptoe: the ankle 3 cm high and the toes in the ground. POSE_FIX turns both
+    feet of those clips back by the measured difference round "across", so the planted foot is as level as at rest.
+
+The ground: a clip lifts the hips by its own measure, so its feet need not end on the floor of the VRM figure (the
+    heel above: the ankle 3 cm up; the run: the toes 1.4 cm into the ground). For the clips on the ground (GROUNDED),
+    every frame's hips rise gets the same shift, the one that puts the lowest foot of the whole clip (ankle or toes,
+    each over its own height at rest) at its height at rest: the feet touch the floor and never go into it. A jump
+    and a fall are in the air and keep their rise.
+
 Space:  Blender's world (right-handed, +Z up; a Mixamo figure faces -Y with its left hand at +X) to the game's
         (left-handed, +Y up; the cooked figure faces +Z with its left hand at -X): x' = -x, y' = z, z' = -y. A mirror
         (determinant -1), as the game's space is left-handed; a rotation R becomes C R C^T, still a rotation.
@@ -83,10 +94,15 @@ CLIPS = (("idle", "Catwalk Idle", "loop", False), ("walk", "Catwalk Walk Forward
 POSE_FIX = (("idle", "leftUpperLeg", "ahead", 2.0),      # the left leg in: the feet a hip width apart
             ("idle", "leftUpperLeg", "across", 5.5),     # the thigh back, so the straighter leg keeps its foot in place
             ("idle", "leftLowerLeg", "across", -9.0),    # the knee straighter (13 to 4 degrees)
-            ("idle", "leftFoot", "across", 3.5),         # the foot flat again: the opposite of the two above
+            ("idle", "leftFoot", "across", 3.5),         # the foot as it was: the opposite of the two above
             ("idle", "rightUpperLeg", "across", 1.0),
             ("idle", "rightLowerLeg", "across", -2.0),   # the right knee straighter (7 to 5 degrees)
-            ("idle", "rightFoot", "across", 1.0))
+            ("idle", "rightFoot", "across", 1.0),
+            ("idle", "leftFoot", "across", -32.6),       # the heel down: the catwalk clips stand on high heels, the
+            ("idle", "rightFoot", "across", -32.6),      # foot 32.6 degrees steeper than at rest (header, The heel)
+            ("walk", "leftFoot", "across", -31.4),       # the walk's planted foot 31.4 degrees steeper
+            ("walk", "rightFoot", "across", -31.4))
+GROUNDED = ("idle", "walk", "run", "sprint")   # the clips whose lowest foot is set on the ground (header, The ground)
 AXES = {"across": (1.0, 0.0, 0.0), "up": (0.0, 1.0, 0.0), "ahead": (0.0, 0.0, 1.0)}   # model space: right, up, front
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
 TAKE_OFF = 0.02             # metres: the lower foot this far over its height in the first frame has left the ground
@@ -285,10 +301,24 @@ def lower_foot(joints, turns, rise):
     return [model_places(joints, t, r)[feet][:, 1].min() for t, r in zip(turns, rise)]
 
 
-def cook_clip(joints, dump, kind, fixes=()):
+def ground_shift(joints, turns, rise):
+    """The metres to add to every frame's hips rise so that the lowest foot of the clip is on the ground (header,
+    The ground): over all frames and both feet, the least height of the ankle and of the toes over their own heights
+    at rest, negated."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    feet = [index[n] for n in ("leftFoot", "rightFoot", "leftToes", "rightToes") if n in index]
+    rest = model_places(joints, [np.eye(3)] * len(joints), 0.0)[feet, 1]
+    lowest = min((model_places(joints, t, r)[feet, 1] - rest).min() for t, r in zip(turns, rise))
+    return -float(lowest)
+
+
+def cook_clip(joints, dump, kind, fixes=(), grounded=False):
     bones, frames = source_bones(dump)
     turns, rise, driven = retarget(joints, bones, frames)
     turns = pose_fix(joints, turns, driven, fixes)
+    if grounded:
+        shift = ground_shift(joints, turns, rise)
+        rise = [r + shift for r in rise]
     loop, sync = 0.0, 0
     if kind == "gait":
         loop, sync = gait(joints, turns, rise, dump["fps"])
@@ -361,7 +391,7 @@ def main():
         if not path.exists():
             raise ClipError("%s: missing (run tools/skin/clipdump.py first)" % path)
         fixes = [(joint, axis, degrees) for clip, joint, axis, degrees in POSE_FIX if clip == name]
-        c = cook_clip(joints, json.loads(path.read_text()), kind, fixes)
+        c = cook_clip(joints, json.loads(path.read_text()), kind, fixes, name in GROUNDED)
         clips.append((name, c))
         speed = c["loop"] * c["fps"] / c["frames"]
         print("clips: %s from %s, %d frames, %d tracks, %.2f m a loop (%.2f m/s), starts at frame %d"
