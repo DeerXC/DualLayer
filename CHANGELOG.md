@@ -207,7 +207,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 | KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |
 | KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |
-| KI-49 | In A at the stall stair portal, a change of moment (the route solver's; in play only `--layer B`) can put the body inside the fill of B: `PushOut` only moves a ball out of a surface it touches. | A test for a point inside a closed solid where a moment is entered (DESIGN 3.1). |
+| KI-51 | Three night-only story finds stand on upper floors the body does not reach in the storm night: the office press (office_upper), the corner supper and the corner lamp (corner_upper); likely left from B's deleted rooms. | Move them to a reached floor or delete them (the author's call); `tests/test_route.cpp` lists them as known. |
 | KI-10 | A fall returns to the last place stood still, which may be just before a jump that keeps failing. | Decide from play. |
 | KI-08 | `build.yml` (MSVC) has not run on a hosted runner. | Run it once on the release revision, then add a badge. |
 | KI-07 | Most logic tests build without `/WX`. | Turn it on test by test. |
