@@ -15,8 +15,8 @@
 //   3. a caption (no name, no card) and a line of the crowd (a name, no card): centred, nothing drawn for what is not
 //   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720
 //   5. the drawing: the same subtitle draws the same; a change of face changes the card, and of nothing else; every
-//      vertex on a whole pixel; at alpha 0 nothing shows; the gradient darkens downward to kGradientDark in steps
-//      under 2.5 % of alpha, its bands meeting on whole pixels
+//      vertex on a whole pixel, in both faces at 720 to 1440 rows; at alpha 0 nothing shows; the gradient darkens
+//      downward to kGradientDark in steps under 2.5 % of alpha, its bands meeting on whole pixels
 //   6. the portraits: rows checked (faults refused with the line; a file only a plain PNG name); the real list: the
 //      six named people with four faces each, the crowd with none
 // Returns 1 when a check fails.
@@ -266,20 +266,28 @@ void TestDraw(const dl::talk::Talks& talks)
         return out;
     };
     CHECK(!SameVertices(neutral, smile) && SameVertices(outside(neutral), outside(smile)));
-    // every vertex on a whole pixel, for every face at three sizes: an edge on a half pixel draws a stroke one or two
-    // pixels wide
+    // every vertex on a whole pixel, for every face of the card at four sizes, in the 12-dot face and in the 5 x 7
+    // one (its own English line): an edge on a half pixel draws a stroke one or two pixels wide
     bool onPixels = true;
-    for (const float h : {720.0f, 900.0f, 1080.0f})
+    for (const dl::Face font : {dl::Face::Dot12, dl::Face::Small})
     {
-        const Layout at = Arrange(h * 16.0f / 9.0f, h, name, Longest(talks), true);
-        for (Face f : {Face::Neutral, Face::Smile, Face::Surprise, Face::Sorrow})
+        OverlayBatch::SetFace(font);
+        const std::string shown = font == dl::Face::Dot12 ? name : "SUZU";
+        const std::string said =
+            font == dl::Face::Dot12 ? Longest(talks) : "THE BELL RINGS AT NOON OVER THE WHOLE ISLAND";
+        for (const float h : {720.0f, 900.0f, 1080.0f, 1440.0f})
         {
-            for (const dl::OverlayVertex& v : Drawn(at, name, f, 1.0f))
+            const Layout at = Arrange(h * 16.0f / 9.0f, h, shown, said, true);
+            for (Face f : {Face::Neutral, Face::Smile, Face::Surprise, Face::Sorrow})
             {
-                onPixels = onPixels && v.x == std::round(v.x) && v.y == std::round(v.y);
+                for (const dl::OverlayVertex& v : Drawn(at, shown, f, 1.0f))
+                {
+                    onPixels = onPixels && v.x == std::round(v.x) && v.y == std::round(v.y);
+                }
             }
         }
     }
+    OverlayBatch::SetFace(dl::Face::Dot12);
     CHECK(onPixels);
     // at alpha 0 nothing shows
     bool clear = true;
