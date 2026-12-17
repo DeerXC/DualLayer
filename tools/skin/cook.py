@@ -34,6 +34,15 @@ Shading: a material with its MToon part is drawn with the character light of the
         or "Eye": F00_000_00_FaceMouth_00_FACE, EyeIris, Face_00_SKIN) is the face, lit with the normals of a sphere.
         The sphere's centre is the middle of the box round the face's vertices at rest, and it moves with the joint
         that carries most of their weight (the head).
+Hair:   VRoid gives a hair joint a hit radius of 0.1 to 1 cm, but the strand it carries lies 1 to 3 cm round its bone
+        (the median distance of the strand's vertices from the line joint to tail), so a strand whose bone is kept out
+        of the head and the body still sinks 2 to 3 cm into them. A joint of the springs named in WIDE_HIT gets the
+        larger of its own radius and the strand's, but never more than the gap at rest between its tail and the nearest
+        of its colliders: the hair hangs at rest where VRoid put it and only keeps its thickness off the body when it
+        swings (widen_hits). A joint whose own vertices are too few takes the radius of the joint before it.
+        The ears stand out of the head's one ball, so a side strand that swings in passes the ball and shows the ear
+        through it; ear_balls adds a ball in each ear to those springs, as wide as the ear is tall, its outer edge on
+        the ear's outermost point. The room at rest above is measured with them, so the hair at rest stays put.
 
 Space:  glTF is right-handed, +Y up, counter-clockwise front, metres; the game is left-handed, +Y up, clockwise front
         (docs/CONVENTIONS.md). One mirror turns one into the other: a VRM 1.0 or plain glTF figure faces +Z, as the
@@ -115,7 +124,11 @@ LOOK_NONE, LOOK_BONE, LOOK_EXPRESSION = 0, 1, 2
 OUTLINE_MODES = {"none": 0, "worldCoordinates": 1, "screenCoordinates": 2}
 OVERRIDES = {"none": 0, "block": 1, "blend": 2}
 SPHERE, CAPSULE = 0, 1
-MOVE_THRESHOLD = 1e-6             # metres: a morph move smaller than this is no move (VRoid's targets hold zeros)
+WIDE_HIT = ("Hair",)              # springs whose hit radius becomes the strand's thickness (header, Hair)
+STRAND_VERTICES = 8               # fewer vertices led by a joint than this: the joint before it gives the radius
+EAR_SIDE = 0.13                   # the ear: the head's skin in the outer 13% of its half width (header, Hair)
+HEAD_WEIGHT = 0.95                # a vertex this much carried by the head is the head's
+MOVE_THRESHOLD = 1e-6            # metres: a morph move smaller than this is no move (VRoid's targets hold zeros)
 # The MToon schema's defaults (VRMC_materials_mtoon.schema.json), for a key a file leaves out and for a plain glTF
 # material. The schema's shade colour is white; its README says black: the schema is what a reader follows.
 TOON_DEFAULTS = {"shadeColorFactor": [1.0, 1.0, 1.0], "shadingShiftFactor": 0.0, "shadingToonyFactor": 0.9,
@@ -379,6 +392,14 @@ def cook(path, scale=1.0):
     cooked["expressions"] = read_expressions(js, binary, vrm, placed, c, scale)
     cooked["look"] = read_look(vrm, c, scale)
     cooked["springs"], cooked["colliders"] = read_springs(js, slot, globals_, c, scale)
+    ears = ear_balls(cooked)
+    if ears:
+        print("cook: a ball in each ear for the hair, radius %.1f cm" % (100 * ears[0][1]))
+    widened = [(name, old, new) for name, old, new in widen_hits(cooked) if new > old]
+    if widened:
+        print("cook: %d hair joints hit at %.1f .. %.1f cm (VRoid: %.1f .. %.1f)" % (
+            len(widened), 100 * min(n for _, _, n in widened), 100 * max(n for _, _, n in widened),
+            100 * min(o for _, o, _ in widened), 100 * max(o for _, o, _ in widened)))
     if "VRM" in js.get("extensions", {}):
         print("cook: a VRM 0.x file: its blend shapes, look-at and springs are not read (export VRM 1.0)")
     check_bind(cooked)
@@ -619,6 +640,77 @@ def read_springs(js, slot, globals_, c, scale):
         springs.append({"name": name, "centre": joint_of(centre, "spring %s's centre" % name) if centre is not None
                         else -1, "joints": records, "colliders": touching})
     return springs, colliders
+
+
+def ear_balls(cooked):
+    """Two balls on the head for the springs named in WIDE_HIT, one in each ear (header, Hair): the ear is the body
+    skin carried by the head that lies in the outer EAR_SIDE of the head's half width on that side; the ball is as
+    wide as the ear is tall and its outer edge touches the ear's outermost point. Adds them to cooked["colliders"] and
+    to those springs; returns the balls as (centre in model space, radius)."""
+    joints = cooked["joints"]
+    names = [jt["name"] for jt in joints]
+    if "head" not in names:
+        return []
+    head = names.index("head")
+    g = bind_globals(joints)[head]
+    body = np.zeros(len(cooked["positions"]), bool)
+    for part in cooked["parts"]:
+        if cooked["materials"][part["material"]].get("body"):
+            body[cooked["indices"][part["first"]:part["first"] + part["count"]]] = True
+    weight = np.where(cooked["joint_ids"] == head, cooked["weights"], 0).sum(axis=1) / 255.0
+    skull = cooked["positions"][body & (weight >= HEAD_WEIGHT)]
+    if len(skull) == 0:
+        return []
+    half_width = np.abs(skull[:, 0]).max()
+    balls = []
+    for side in (-1.0, 1.0):
+        ear = skull[skull[:, 0] * side >= (1.0 - EAR_SIDE) * half_width]
+        if len(ear) == 0:
+            continue
+        radius = float(np.ptp(ear[:, 1])) / 2.0
+        centre = np.array([side * (half_width - radius), (ear[:, 1].min() + ear[:, 1].max()) / 2.0,
+                           (ear[:, 2].min() + ear[:, 2].max()) / 2.0])
+        offset = (centre - g[3]) @ g[:3, :3].T                # model space to the head's space at rest
+        cooked["colliders"].append({"joint": head, "shape": SPHERE, "offset": [float(v) for v in offset],
+                                    "tail": [0.0, 0.0, 0.0], "radius": radius})
+        for spring in cooked["springs"]:
+            if spring["name"] in WIDE_HIT:
+                spring["colliders"].append(len(cooked["colliders"]) - 1)
+        balls.append((centre, radius))
+    return balls
+
+
+def widen_hits(cooked):
+    """The hit radius of every joint of the springs named in WIDE_HIT, from the strand it carries and the room at rest
+    (header, Hair). Changes cooked["springs"] in place; returns [(joint name, old radius, new radius)]."""
+    joints = cooked["joints"]
+    globals_ = bind_globals(joints)
+    positions = cooked["positions"]
+    rows = np.arange(len(positions))
+    leading = cooked["joint_ids"][rows, np.argmax(cooked["weights"], axis=1)]   # each vertex's joint of most weight
+    changed = []
+
+    def model(joint, point):                            # a point in the joint's space at rest, in model space
+        return np.asarray(point, np.float64) @ globals_[joint][:3, :3] + globals_[joint][3]
+
+    for spring in cooked["springs"]:
+        if spring["name"] not in WIDE_HIT:
+            continue
+        balls = [(model(c["joint"], c["offset"]), c["radius"]) for c in
+                 (cooked["colliders"][k] for k in spring["colliders"]) if c["shape"] == SPHERE]
+        strand = 0.0
+        for sj in spring["joints"]:
+            head, tail = globals_[sj["joint"]][3], model(sj["joint"], sj["tail"])
+            mine = positions[leading == sj["joint"]]
+            if len(mine) >= STRAND_VERTICES:
+                along = tail - head
+                t = np.clip((mine - head) @ along / (along @ along), 0.0, 1.0)
+                strand = float(np.median(np.linalg.norm(mine - (head + t[:, None] * along), axis=1)))
+            room = min((np.linalg.norm(tail - c) - r for c, r in balls), default=strand)
+            radius = max(sj["hit_radius"], min(strand, room))
+            changed.append((joints[sj["joint"]]["name"], sj["hit_radius"], radius))
+            sj["hit_radius"] = radius
+    return changed
 
 
 # ---- the maths the game does, for the checks
