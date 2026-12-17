@@ -19,6 +19,11 @@
 
 #include "check.h"
 #include "scene/Day.h"
+// WHY windows.h after Day.h: windows.h defines ReplaceFile as a macro (ReplaceFileW), so a function of that name in
+// Day.h could be called only where windows.h came first; its writer is named WriteWholeFile, and this order must build
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 #include <cstdio>
 #include <filesystem>
@@ -210,6 +215,8 @@ void TestFile()
     CHECK(!linked);
     CHECK(day.SaveFile(path));
     CHECK(TextOf(path) == day.Save() && !std::filesystem::exists(path + ".tmp"));
+    // the writer itself, called with windows.h included (above)
+    CHECK(dl::day::WriteWholeFile(path, day.Save()) && TextOf(path) == day.Save());
     CHECK(TextOf(older) == Day().Save());
     // into a folder that is not there: false, and nothing made
     const std::string missing = kFolder + "/no_such_folder";

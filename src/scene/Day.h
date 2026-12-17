@@ -134,7 +134,7 @@ inline bool WriteToDisk(const std::filesystem::path& path, const std::string& te
 /// `text` written whole to `path` + ".tmp" beside it, on the disk and checked (WriteToDisk), then renamed over `path`,
 /// so the old file is replaced only by a whole new one. False when the file cannot be written; the old file is then
 /// kept and no .tmp is left. The save (Day::SaveFile) and the settings file (scene/Menu.h) are written so.
-inline bool ReplaceFile(const std::filesystem::path& path, const std::string& text)
+inline bool WriteWholeFile(const std::filesystem::path& path, const std::string& text)
 {
     std::filesystem::path temp = path;
     temp += ".tmp"; // the same name with .tmp added, in the same folder
@@ -404,12 +404,12 @@ class Day
         return true;
     }
 
-    /// Writes the save to `path` by ReplaceFile: the old save is replaced only by a whole new one, on the disk. False
-    /// when the file cannot be written; the old save is then kept and no .tmp is left. `path` is wide on Windows, so a
-    /// folder named outside the system code page opens as well (LoadFile too).
+    /// Writes the save to `path` by WriteWholeFile: the old save is replaced only by a whole new one, on the disk.
+    /// False when the file cannot be written; the old save is then kept and no .tmp is left. `path` is wide on
+    /// Windows, so a folder named outside the system code page opens as well (LoadFile too).
     bool SaveFile(const std::filesystem::path& path) const
     {
-        return ReplaceFile(path, Save());
+        return WriteWholeFile(path, Save());
     }
 
     /// Reads the save at `path` (Load). False when it cannot be opened or read.
