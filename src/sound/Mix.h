@@ -185,4 +185,12 @@ inline std::vector<std::int16_t> Tone(float frequency, float seconds, int rate, 
     return out;
 }
 
+/// The exit code of --sound-test (Sound.cpp RunSoundTest): 0 only when no voice ran silent and the engine was not lost
+/// on the way. WHY the loss: after a critical error (the device removed) every voice is silent from then on, while the
+/// samples counted before it still made the voices look heard.
+inline int SoundTestCode(int silentVoices, bool lost)
+{
+    return silentVoices == 0 && !lost ? 0 : 1;
+}
+
 } // namespace dl::sound

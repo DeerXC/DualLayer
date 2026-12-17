@@ -359,8 +359,17 @@ void TestList()
 
 } // namespace
 
+void TestSoundTestCode()
+{
+    // --sound-test passes only with every voice heard and the engine alive to the end
+    CHECK(dl::sound::SoundTestCode(0, false) == 0);
+    CHECK(dl::sound::SoundTestCode(2, false) == 1);
+    CHECK(dl::sound::SoundTestCode(0, true) == 1); // a lost engine fails though every voice counted samples before
+}
+
 int main()
 {
+    TestSoundTestCode();
     TestVolumes();
     TestCrossfade();
     TestDistance();

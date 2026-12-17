@@ -109,7 +109,8 @@ class Sound
 
 /// --sound-test: Start on data/sounds.tsv with the master at 0 (silent, so it can run at any hour), half a second in
 /// each moment with every sound played, then whether each voice played samples while its own volume was above 0: 0
-/// when all did, 1 when one did not or the sound could not start (logs/dual.log).
+/// when all did and the engine was not lost (SoundTestCode), 1 when one did not, the engine was lost or the sound could
+/// not start (logs/dual.log).
 int RunSoundTest(const Config& config);
 
 } // namespace dl::sound

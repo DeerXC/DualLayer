@@ -404,7 +404,11 @@ int RunSoundTest(const Config& config)
     }
     DL_LOG_INFO("Sound", "sound test: %d of %d voices played at a volume above 0 (master at 0)", voices - silent,
                 voices);
-    return silent == 0 ? 0 : 1;
+    if (sound.Lost())
+    {
+        DL_LOG_ERROR("Sound", "sound test: the engine was lost on the way (a critical error of XAudio2)");
+    }
+    return SoundTestCode(silent, sound.Lost());
 }
 
 } // namespace dl::sound
