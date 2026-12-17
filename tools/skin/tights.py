@@ -69,8 +69,8 @@ def mask(white, bare):
 
 
 def read_rgb(path):
-    """The image at `path` as H x W x 3, 0 .. 1. Only 8-bit images: Pillow would clip a 16-bit one to white, not
-    scale it; VRoid exports 8-bit PNGs."""
+    """The image at `path` as H x W x 3, 0 .. 1. Only 8-bit images: Pillow clips a 16-bit one to white instead
+    of scaling it down; VRoid exports 8-bit PNGs."""
     with Image.open(path) as image:
         if image.mode not in ("RGB", "RGBA", "P", "L", "LA"):
             raise ValueError("%s is an image of mode %s; the tool reads 8-bit colour or grey" % (path, image.mode))
