@@ -245,7 +245,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
             ok = plan.sheet[k] < kPlanClassCount;
         }
     }
-    ok = ok && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r);
+    ok = ok && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r) && ParseRules(r);
     for (const ThingDef& t : things)
     {
         bool found = t.after.empty();
@@ -407,6 +407,40 @@ bool TownData::ParseGround(R& r)
     for (std::size_t i = 0; ok && i < ground.texels.size(); i += 2)
     {
         ok = ground.texels[i] < kGroundKinds; // (the brush, the second byte, may be any number of centimetres)
+    }
+    return ok;
+}
+
+template <class R>
+bool TownData::ParseRules(R& r)
+{
+    // the three lists of names in the file's order, each with its limit
+    std::vector<std::string>* lists[3] = {&rules.things, &rules.facts, &rules.results};
+    const std::size_t limits[3] = {63, ledger::kMaxFacts, 63};
+    bool ok = true;
+    for (int k = 0; ok && k < 3; ++k)
+    {
+        std::uint8_t n = 0;
+        ok = r.U8(n) && n <= limits[k];
+        lists[k]->resize(ok ? n : 0u);
+        for (std::string& name : *lists[k])
+        {
+            ok = ok && r.Name(name);
+        }
+    }
+    std::uint16_t n = 0;
+    ok = ok && r.U16(n) && n < 256u;
+    const unsigned named = (1u << rules.facts.size()) - 1u; // the bits of the facts the table names
+    rules.rules.reserve(ok ? n : 0u);
+    for (std::uint16_t i = 0; ok && i < n; ++i)
+    {
+        std::uint8_t thing = 0;
+        std::uint8_t need = 0;
+        std::uint8_t forbid = 0;
+        std::uint8_t result = 0;
+        ok = r.U8(thing) && r.U8(need) && r.U8(forbid) && r.U8(result) && thing < rules.things.size() &&
+             result < rules.results.size() && ((need | forbid) & ~named) == 0;
+        rules.rules.push_back(ledger::Rule{thing, need, forbid, result});
     }
     return ok;
 }

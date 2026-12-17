@@ -66,7 +66,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Shove.h` | the hands on a thing pushed or pulled along the ground |
 | `scene/Lamps.h` | the lamps of the town and the torch as the renderer wants them; their halos |
 | `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read; a thing there only after another is opened |
-| `scene/Ledger.h` | the engine of a table of rules (DESIGN 3.14): a row is a thing, the place facts it needs and excludes, and a result; the first matching row applies, and `Problems` reads a table back; not yet called by the game |
+| `scene/Ledger.h` | the engine of a table of rules (DESIGN 3.14): a row is a thing, the place facts it needs and excludes, and a result; the first matching row applies, and `Problems` reads a table back; the table of the day comes from `tools/map/island/rules.py` through the town file; `Apply` not yet called by the game |
 | `scene/Notebook.h` | the pages of the questions and the lines read |
 | `scene/Prompts.h` | the one key prompt |
 | `scene/Talk.h` | what the people say: `data/people.tsv` and `data/talk.tsv` read and checked (every person, speaker, photo and condition), and the first entry whose conditions hold, asked of the `Day` (DESIGN 3.11) |

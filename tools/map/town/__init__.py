@@ -1,5 +1,5 @@
 """The island as the town of the game (data/town.dlt): every triangle with its kind and material; the places and streets; the things that change;
-the lamps and the plan of the map.
+the lamps, the plan of the map and the rules of the day.
 
 The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). The island is built once, and every
 triangle is written in all four prop states (docs/DESIGN.md 12.1: the storm state is the same island under the light of the night); what the body can stand on is solid or terrain, what is only
@@ -12,7 +12,7 @@ import numpy as np
 
 import dlt
 import moved
-from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
+from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.parts import beds, harbour, lighthouse, looks, q2, q4, scenes
 
 from . import art, png
@@ -126,6 +126,7 @@ def make_town(record=None):
     out.spawn = (sx, spec.QUAY_Z + 0.05, sy)
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, rock)
+    out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
     art_of(out, mats)
     return out
 
