@@ -149,6 +149,10 @@ struct ClothSchedule
 /// time); the body and the capsules of that substep are blended from the last frame's to this one's by it.
 float SubstepAlong(const ClothSchedule& plan, int k);
 
+/// Out of the capsule a b to `keepOut` from its axis, along the line from the nearest point of the axis; a point on
+/// the axis (no line) goes toward `side` (the particle's skinned place) square to the axis, or any way square to it.
+void PushOutOfCapsule(float x[3], const float a[3], const float b[3], float keepOut, const float side[3]);
+
 /// `settings` with every number that is not finite put back to its default, and each held to the range it can mean
 /// (no negative compliance, damping, distance or thickness; inertia 0 .. 1; substeps 1 .. 64). A NaN once in the
 /// particles stays there for good, as nothing resets a cloth whose pose is a number.
