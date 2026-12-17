@@ -68,7 +68,6 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `scene/Things.h` | the causal rule: things opened, pushed, taken or given in A, with their trace in B; marks read; a thing there only after another is opened |
 | `scene/Ledger.h` | the engine of a table of rules (DESIGN 3.14): a row is a thing, the place facts it needs and excludes, and a result; the first matching row applies, and `Problems` reads a table back; not yet called by the game |
 | `scene/Notebook.h` | the pages of the questions and the lines read |
-| `scene/Guidance.h` | help when stuck (DESIGN 10.9): the mark to read that is the goal, and the time without progress; not yet called by the session |
 | `scene/Prompts.h` | the one key prompt |
 | `scene/Talk.h` | what the people say: `data/people.tsv` and `data/talk.tsv` read and checked (every person, speaker, photo and condition), and the first entry whose conditions hold, asked of the `Day` (DESIGN 3.11) |
 | `scene/Beats.h`, `Tsv.h` | the table of beats: `data/beats.tsv` read and checked, and a sequence (the opening, the ending) played frame by frame, each step waiting for a time, a place or a key and then doing one thing for the game to show (DESIGN 5, 12.1); `Tsv.h` reads the tables of text |

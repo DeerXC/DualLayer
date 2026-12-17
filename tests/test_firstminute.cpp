@@ -9,14 +9,11 @@
 //      in the way)
 //   2. the first frame: the shaft of the lighthouse is inside the picture for the lens of the game ([camera] fov_deg) on the screens
 //      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
-//   3. the help: the game opens in A, with no first voice in the town file (scene/TownTypes.h kFirstVoice); the goal of the help
-//      (scene/Guidance.h) is a mark to read that is there from the start (never an act); standing still, the time without
-//      progress grows
+//   3. the opening: the game opens in A, with no first voice in the town file (scene/TownTypes.h kFirstVoice)
 // Returns 1 when a check fails.
 
 #include "check.h"
 #include "scene/FollowCamera.h"
-#include "scene/Guidance.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TownPlayer.h"
@@ -218,7 +215,7 @@ void TestFirstFrame()
     CHECK(outside == 0);
 }
 
-void TestHelp()
+void TestOpening()
 {
     const town::TownData& t = Town();
     CHECK(t.startLayer == 0); // the game opens in the past
@@ -226,20 +223,6 @@ void TestHelp()
     things.Init(t);
     // as the game does at the start (app/TownSession.cpp): it hears the first voice, a mark the town file does not have
     CHECK(things.Hear(town::kFirstVoice) == -1 && things.Text().empty());
-    town::Guidance g;
-    g.Init(t);
-    for (int i = 0; i < 60 * 20; ++i) // the first 20 s of standing still
-    {
-        g.Update(0.016f, t.spawn, things, true);
-    }
-    // the goal is a mark to read, one that is there from the start: a place to read, never an act
-    const int goal = g.Goal();
-    CHECK(goal >= 0 && t.things[static_cast<std::size_t>(goal)].verb == town::Verb::Read && things.Exists(static_cast<std::size_t>(goal)));
-    for (int i = 0; i < 60 * 100; ++i) // two minutes in all: stuck
-    {
-        g.Update(0.016f, t.spawn, things, true);
-    }
-    CHECK(g.Goal() == goal && g.IdleSeconds() > 110.0f);
 }
 
 } // namespace
@@ -248,7 +231,7 @@ int main()
 {
     TestRays();
     TestFirstFrame();
-    TestHelp();
+    TestOpening();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
