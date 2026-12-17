@@ -1,4 +1,4 @@
-"""The keeper's cottage on the summit (DESIGN 8.5, Q4; island/solids/cottage.py): one room of lime-washed walls on a footing of rubble under a gable of
+"""The keeper's cottage on the summit (DESIGN 8.11, Q4; island/solids/cottage.py): one room of lime-washed walls on a footing of rubble under a gable of
 terracotta, its door on the north from the keeper's path, two windows toward the sea in the south wall. A plain volume (DESIGN 6.12): the walls one
 colour, quiet trim a step lighter (the frames of the door and the windows), and one contrast of hue, a sage green, on the shutters and the door.
 
@@ -8,7 +8,7 @@ question (finds 'chalk map': the island, the bell tower drawn on it, a cross at 
 the supper table is a prop of the finds.
 
 A, the fair's evening: the door stands open, the shutters folded back, the cloak still on its peg (the child went out without it). B, twelve years on:
-the south slope of the roof has come down, so the south half of the room is under the sky and obeys the ledger (DESIGN 3.9): the iron bed rusted and
+the south slope of the roof has come down, so the south half of the room is under the sky: the iron bed rusted and
 standing, its mattress and blanket gone; the raw desk rotted to stubs; the chalk washed off the slate, a ghost of a line left; the south tie beam gone,
 two stubs in the walls. Under the north slope, which leans on the north wall, things are kept: the north tie beam (the gulls of the finds nest on it),
 the cloak, grey. The door has fallen in, the shutters hang or are gone.

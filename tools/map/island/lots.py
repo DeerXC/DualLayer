@@ -198,7 +198,7 @@ def named_buildings():
 
 
 def stall_houses(t):
-    """The two houses along the stall stair (docs/DESIGN.md 8.3: a covered stair that climbs under the houses): they stand on each side of it, square to its line, from spec.STALL
+    """The two houses along the stall stair (docs/DESIGN.md 8.10: a covered stair that climbs under the houses): they stand on each side of it, square to its line, from spec.STALL
     houses[0] to houses[1] metres up it, with a hand of space to its edge. Together they close the sides of the stair, so that a fill in its portal closes it and nothing walks round."""
     w = next(x for x in t['ways'] if x['id'] == 'stallstair')
     S = spec.STALL

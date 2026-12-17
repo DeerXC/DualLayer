@@ -181,7 +181,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The third question deleted: the bell rope, the cleat, the bell wheel, the fair's steps up the porch, the ringer and the question's page; the bell rings once at noon and the church keeps its porch and tower (2026-12-17, DESIGN 12.1, 3.12).
 - The title and pause menus: new game, continue when the save loads, the four chapters, the volumes in steps kept in `settings.ini` beside the save, back to the title and quit, as a machine of four keys with its layout for the overlay, tests; not yet called by the session (2026-12-17, DESIGN 4, 10.8, `scene/Menu.h`).
 - Sora's sight: the cone ahead of her with the photos' fade by distance, the stop near her with its line once each approach, lifted by the three threads for the finale, `[sight]` first guesses, tests; not yet called by the session (2026-12-17, DESIGN 3.15, `scene/Sight.h`).
-- The twelve-year table emptied: its rows, trees and keepers deleted; the ledger keeps a first-match rule engine with names held as data, for the day's rules (2026-12-17, DESIGN 3.14, `scene/Ledger.h`).
+- The twelve-year table emptied: its rows, trees and keepers deleted; the ledger keeps a first-match rule engine with names held as data, for the day's rules (2026-12-17, DESIGN 3.14, `scene/Ledger.h`; closes KI-19).
 
 ## m1-models (done, 2026-11-17)
 
@@ -199,7 +199,6 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 |---|---|---|
 | KI-29, KI-17 | The feel of the body and the figure, and the shadows, lamps, first frame and map, are tuned from the author's play only. | Tune `[player]` and `[lighting]` after an uncoached play (E-38, E-1, E-21, E-22 in [Build](docs/BUILD.md)). |
 | KI-23 | The rain's last pass (sea, rills) has not been judged by eye since B became the clear night after the rain. | Play E-37 and tune `[rain]`. |
-| KI-19 | B is written by hand in the town file instead of computed by the ledger. | Big things on slots and the pier's lost end follow the ledger; move the other things of B to it where a puzzle needs it. |
 | KI-30 | The walker of `tests/test_town.cpp` hops once where a ground facet is too steep to walk. | Remove the hop when the ground there is rebuilt. |
 | KI-43 | Tiled roofs can be stood on; the design says the body slides off. | A slide that reads the polygon's kind, with a test. |
 | KI-45 | The map has no ring for places a clue speaks of. | Draw a ring once the clue is read, with a test in `tests/test_map.cpp`. |

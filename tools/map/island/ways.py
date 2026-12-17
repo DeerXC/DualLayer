@@ -76,7 +76,7 @@ def ways():
     px = spec.PIER_X
     h0, h1 = spec.HEAP['x0'], spec.HEAP['x1']
     out = [
-        # --- the harbour (Q1): the quay is one level street
+        # --- the harbour: the quay is one level street
         W('quay_w', 'street', 6.0, quay_line(-24, h0, 2.0), QUAY_Z, QUAY_Z, 'the west quay', flat=QUAY_Z, plaza=True, je=['heap']),
         W('heap', 'street', 6.0, quay_line(h0, h1, 2.5), QUAY_Z, QUAY_Z, 'the middle of the quay', flat=QUAY_Z, plaza=True, js=['quay_w'], je=['quay_e']),
         W('quay_e', 'street', 6.0, quay_line(h1, 45, 2.5), QUAY_Z, QUAY_Z, 'the quay', flat=QUAY_Z, plaza=True),

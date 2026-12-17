@@ -60,8 +60,8 @@ TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, t
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0, wall=0.5)     # UNITS: metres; `wall`: the thickness of its walls (houses.church_shell)
 CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: from y to y, its height
 # The pews (parts/scenes.py pews): rows across the nave that face the altar, on both sides of an aisle on the door's line; `rows` the x of each row,
-# `aisle` its y from, to, `clear` from a pew's end to the wall, `deep` a seat front to back, `seat` and `back` their tops over the floor (DESIGN 8.4:
-# a nave of 14 m by 7 m with six short benches read as an empty hall)
+# `aisle` its y from, to, `clear` from a pew's end to the wall, `deep` a seat front to back, `seat` and `back` their tops over the floor (a
+# nave of 14 m by 7 m with six short benches read as an empty hall)
 PEWS = dict(rows=(-50.1, -48.7, -47.3, -45.9, -44.5, -43.1), aisle=(3.2, 4.8), clear=0.25, deep=0.5, seat=0.45, back=1.1)
 # its windows (houses.church_walls), heights over its floor: the rose over the door (the height of its middle, its radius, its segments); two lights in the front
 # `off` m to each side of the door, from `z` to `z`; on the sides lights every `every` m at the least (but no fewer than `least`), their glass from `z` to `z`
@@ -129,13 +129,13 @@ HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.0
                   # the fair committee's furniture (island/solids/hall.py committee_furniture): u0, u1 from the hall's middle along its front, v0, v1 in from its front,
                   # top over the floor; clear of the door (u within 1.2 of 0) and of the committee's table of the finds (u -5, v 4)
                   furniture=dict(cupboard=(1.6, 3.0, 5.25, 5.8, 2.1), trestle=(3.6, 5.6, 4.3, 5.1, 0.8), bench=(-3.4, -1.3, 5.35, 5.8, 0.45),
-                                 # a hall of 13 m is furnished as a meeting room (DESIGN 8.1): a tall press on the west end wall behind the committee's
+                                 # a hall of 13 m is furnished as a meeting room: a tall press on the west end wall behind the committee's
                                  # table, two forms in rows before it, the spare forms stacked on the east end wall; the way from the door to the
                                  # loggia (u within 1.2 of 0) stays free
                                  press=(-6.6, -6.05, 1.8, 3.4, 2.3), form1=(-3.3, -2.9, 1.4, 3.6, 0.45), form2=(-2.2, -1.8, 1.4, 3.6, 0.45),
                                  stack=(6.0, 6.6, 1.4, 3.6, 1.1)))
 
-# --- the stall stair and its portal (Q2, docs/DESIGN.md 8.3): a stair of 2.6 m between the square and the hall lane, between two houses, with a stone portal at their front
+# --- the stall stair and its portal (Q2, docs/DESIGN.md 8.10): a stair of 2.6 m between the square and the hall lane, between two houses, with a stone portal at their front
 STALLSTAIR = [(27.4, -8.93), (30.0, 4.2)]   # its foot on the east end of the square, so that with its landing no flight is over the stair grade (GRADE_DEG)
 STALL = dict(s=5.7, depth=1.2, jamb=0.6, height=3.4, lintel_bottom=2.9, lintel_top=3.4, prop_b=0.55, block_b=0.75,
              landing=(3.3, 6.5), under=-0.45, back=1.0,  # s: along the stair; b: across it (to the left of the way up); `landing`: the level part of the stair, from s to
@@ -151,7 +151,7 @@ WALL_FOOT = dict(reach=1.2, under=0.3)    # the foot of the walls of a building 
 TOWER = dict(w=5.0, top=18.0, wall=0.5, door=(-37.6, -36.4), door_h=2.4, landing=1.0, rise=1.3, flights=10, stair_w=1.0, belfry=(37.8, 41.2))
 PORCH = dict(x0=-39.0, x1=-36.0, y0=1.6, y1=5.6, pier=0.6, roof_top=28.2, roof_thick=0.5)    # in front of the door of the church, on the square: a flat roof 3.6 m up
 
-# --- the lighthouse (Q4, docs/DESIGN.md 8.5, 5.2): hollow, a stair that winds round a central column up to the lamp room, a gallery outside it
+# --- the lighthouse (Q4, docs/DESIGN.md 8.11, 5.2): hollow, a stair that winds round a central column up to the lamp room, a gallery outside it
 LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, core=0.9, stair_r=1.65, stair_w=1.4, revs=4, rise_rev=4.6, door_deg=0.0, start_deg=70.0, gallery_r=3.7, pad_r=5.0, base=(5.15, 21.0))
 LIGHT_TOP = LIGHT['floor'] + LIGHT['revs'] * LIGHT['rise_rev']               # the floor of the lamp room, 18.4 m over the door
 # the tower stands on a walled round terrace, `pad_r` m across at the floor, its wall battered out to base[0] m at base[1] m under the floor (DESIGN 7.13):
@@ -256,7 +256,7 @@ ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.05
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)
 QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9, dark_b=(15.0,))  # the lamps of the quay (both moments; the one at the sea stair is broken
-# and dark in B, so that the lit ones lead west from the start, toward the heap): from x0 to x1 each `every` m, `back` m in from its
+# and dark in B, so that the lit ones lead west from the start, toward the middle of the quay): from x0 to x1 each `every` m, `back` m in from its
                                                                     # front, the lantern `height` m over the quay (blocks.street_lamp); their light is harbour.town_lamps
 # the dressed stone of the quay's face (island/parts/harbour.py quay_stone): blocks `block` m long in courses of `course` m, from `foot` under the water to the quay, set
 # `front` m in front of the line of the face (the ground's cells reach no further than that), a solid coping `lip` m over the quay and `coping` m deep; the weed `weed` m over
@@ -334,7 +334,7 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 3.4, 7.6, 2.2), lamp=(0.4, 2.3, 2.0),
                                # a bench for those who wait, under the east windows; a tall cupboard on a pier of the north wall: heavy, so both stay in B
                                bench=(5.3, 5.8, 3.4, 5.6, 0.45), cupboard=(2.2, 3.6, 7.6, 8.1, 2.3)),
-              # The upper room is furnished as a room of its size is in a stylised game (DESIGN 8.1): large pieces that hold a wall and reach over a head
+              # The upper room is furnished as a room of its size is in a stylised game: large pieces that hold a wall and reach over a head
               # (the press, the rack of ledgers on the west wall, the rack of rolled charts on the north wall), one focal piece (the chart table, 2.4 m),
               # a chest of chart drawers on the east wall, and the floor left as walks between them; the way in from the upper door (x 4.65 to 5.35) stays free.
               # The tall pieces of the north wall stand on the piers between its windows (x -1.9..-0.9, 1.1..2.1, 4.1..5.1), the drawers under the east ones.
@@ -359,7 +359,7 @@ HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0,
            door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=1.4, ridge=1.0, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
            bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8),
-           # one piece as tall as the door, so that the room is not all under a hip (DESIGN 8.1): his cupboard on the west wall past the bed's head,
+           # one piece as tall as the door, so that the room is not all under a hip: his cupboard on the west wall past the bed's head,
            # short of the high shelf; his sea chest under the south-east window
            cupboard=(-2.1, -1.55, 2.45, 3.4, 2.0), chest=(0.5, 1.7, 0.4, 0.9, 0.5))
 # What the room of the hut holds besides its solids, in the frame of the hut (heights over its floor; art/harbour/hut.py draws it): the middle of his table (a prop

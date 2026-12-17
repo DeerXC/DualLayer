@@ -1,4 +1,4 @@
-"""The lighthouse (docs/DESIGN.md 8.5, 5.2, 7.8): the landmark seen from the first frame, and, in B, the place of the keeper's log.
+"""The lighthouse (docs/DESIGN.md 8.11, 5.2, 7.8): the landmark seen from the first frame, and, in B, the place of the keeper's log.
 
 It is hollow. A door in the east face, where the lighthouse road ends, opens on a ground room; a stair winds round a central column (the newel, 0.9 m) up to the lamp room, four turns of
 4.6 m (1.75 m from the axis, 1 m wide, 21 degrees); the lamp room has a floor with the opening over the last turn, the great lamp on the newel (dark: the finale lights it), a glass wall with a door

@@ -36,7 +36,7 @@ TRIM = {"A": (0.34, 0.56, 0.52), "B": (0.40, 0.47, 0.47)}       # the one contra
 ROOF = {"A": (0.68, 0.45, 0.35), "B": (0.58, 0.45, 0.39)}       # terracotta of a middle value, one mass (6.12), as the hut's; in B weathered
 ROOF_UNDER = (0.58, 0.42, 0.34)                                  # the underside of the eave, a little darker than the slopes, not the darkest thing
 RIDGE = (0.74, 0.54, 0.44)                                       # the ridge's cap, a little lighter: the one line on the roof
-# the rooms (DESIGN 8.1, 3.9): the furniture warm in A, grey and sound in B (kept under the roof); boards rotted by the rain; rust; paper; the ledgers'
+# the rooms: the furniture warm in A, grey and sound in B (kept under the roof); boards rotted by the rain; rust; paper; the ledgers'
 # spines (faded in B); the lifebelt; the lit glass of the one lamp; the stove's ash
 WOOD_IN = {"A": (0.46, 0.35, 0.25), "B": (0.52, 0.50, 0.46)}
 ROT, RUST, ASH = (0.22, 0.19, 0.16), (0.36, 0.20, 0.12), (0.46, 0.45, 0.43)
@@ -187,9 +187,9 @@ def spans(a, c, holes):
 
 
 def rooms(b, Mm, moment, xm):
-    """The ground floor and the upper room (DESIGN 8.1, 14 slice step 3) on their solids (OS.rooms, OS.floors), in the front's frame. Few large things, one warm
+    """The ground floor and the upper room on their solids (OS.rooms, OS.floors), in the front's frame. Few large things, one warm
     lamp, one focus: the desk under the lit lamp (A), the harbourmaster's table with the lamp lit in B.
-    B by the ledger (3.9): the ground floor was under the storm's sea (the line on its four walls, the stove rusted, its kettle and what stood low carried
+    B: the ground floor was under the storm's sea (the line on its four walls, the stove rusted, its kettle and what stood low carried
     off, the chair thrown over); the upper room is over it and under the roof, so it is kept, grey and sound, but for the boards by the door left open
     twelve years, which the rain has rotted."""
     W, d, hw = O["wall"], O["depth"], (O["x1"] - O["x0"]) / 2
@@ -359,7 +359,7 @@ def rooms(b, Mm, moment, xm):
         for vv in (f0, back):
             b.tube(timber, (uc, vv, eave + (f0 + ov) * tanp - 0.06), (uc, d / 2, under - 0.02), 0.06, n=4)
         uc += 1.2
-    # ---- the upper room's things: large pieces on the walls, the chart table the focus, rugs that make two places of the floor (DESIGN 8.1)
+    # ---- the upper room's things: large pieces on the walls, the chart table the focus, rugs that make two places of the floor
     def rug(u0, u1, v0, v1):
         b.box(Mm["rug_edge"], u0, u1, v0, v1, sill + 0.006, sill + 0.016)
         b.box(Mm["rug"], u0 + 0.18, u1 - 0.18, v0 + 0.18, v1 - 0.18, sill + 0.016, sill + 0.02)

@@ -35,7 +35,7 @@ from planhouse import (DOOR_H, FRAME, JITTER, REVEAL, SILL, WIN, PlanHouse, band
                         materials, opening_size, roof)
 
 
-# the stall stair's west house (DESIGN 8.3): its front along the stair with the door at the pad, its south end on the square with the store of a stall
+# the stall stair's west house (DESIGN 8.10): its front along the stair with the door at the pad, its south end on the square with the store of a stall
 # keeper at the foot, at its east corner (west of it the ground rises toward the hall lane); a warm rose lime, the doors and shutters a sage across from it, about 0.2 under it in value
 STALL_W = PlanHouse("stall_w", plan.HOUSES["stall_w"], (0.88, 0.70, 0.58), (0.50, 0.60, 0.50), 53,
                     [("front", "door", 1.0, 0), ("front", "window", -1.6, 0), ("front", "window", -1.6, 1), ("front", "window", 1.0, 1),
@@ -62,8 +62,7 @@ HOUSES = [STALL_W, STALL_E]
 
 def build_fallen_b():
     """The fallen house in B (DESIGN 7.12): it slid down the slope; the stumps of its side walls line the way, each where the plan's solid stands
-    (edges.fallen_house), its top broken in steps, and its rubble lies on the way, low, stones of its wall, shards of its roof. Nothing of timber is left
-    (DESIGN 3.9, Rot)."""
+    (edges.fallen_house), its top broken in steps, and its rubble lies on the way, low, stones of its wall, shards of its roof. Nothing of timber is left."""
     F, f = plan.FALLEN, spec.FALLEN_HOUSE
     h = FALLEN_A
     Mm = materials(h, "B")

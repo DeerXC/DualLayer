@@ -6,7 +6,7 @@ One row is one thing in one place, in the moments it is in. Its kind says how th
     view      a place to look out from (an overlook, 7.6)
     clue      a mark that is read (E), its line goes to the notebook page of its question (8)
     reward    a clue that is a reward of exploring (7.7): only on a way that is not the obvious one
-    mark      a mark of the child (8.5) or of a person, read, and a line of the notebook of Q4
+    mark      a mark of the child (8.11) or of a person, read, and a line of the notebook of Q4
     landmark  a thing the picture of a question needs, which the game already has (the gate, the crane)
     way       a way that only one moment has (it is geometry; this row names it for the plan)
 `prop` names the builder of island/parts/scenes.py; `look` what a mark is drawn as (island/parts/looks.py: on a wall or on its floor); `read` is the line of a mark, in English: it is the key of its Japanese in data/text_ja.tsv (tests/test_text.cpp).
@@ -128,7 +128,7 @@ def market():
     a(F('buried stair', 'landmark', 26.2, -4.0, 'B', 'the stall stair filled to its vault: the picture of Q2', district=d))
     a(F('prop stub', 'clue', 28.28, -4.46, 'B', 'the rotted stub of the timber prop under the fallen lintel', 'Q2', look='stub', read='A STUB OF TIMBER, ROTTED THROUGH: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.', district=d))
     a(F('bunting hooks', 'story', 15.0, -3.8, 'B', 'the hooks of the fair\'s bunting in the front of the market hall, a rag of it still', prop='hooks_row', up=4.3, district=d))
-    a(F('hall arch', 'clue', 15.0, -2.6, 'B', 'the arch of the market hall: its lintel on a stone pier, standing', 'Q2', look='plaque', read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT HAS STOOD TWELVE YEARS.', district=d))
+    a(F('hall arch', 'clue', 15.0, -2.6, 'B', 'the arch of the market hall: its lintel on a stone pier, standing', 'Q2', look='plaque', read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT STILL STANDS.', district=d))
     a(F('ledgers', 'story', 13.9, 0.2, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, against_wall=True, district=d))
     a(F('loggia view', 'view', 15.0, -2.2, 'AB', 'the loggia: the square, the harbour and the buried stair across it (the reveal of Q2)', on='hall_upper', district=d))
     a(F('hall table', 'story', 10.0, 0.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, district=d))

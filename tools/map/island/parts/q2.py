@@ -1,4 +1,4 @@
-"""The second question on the island (docs/DESIGN.md 8.3): why could nobody get up?
+"""The second question on the island (docs/DESIGN.md 8.10): why could nobody get up?
 
 The stall stair climbs from the market square to the hall lane between two houses, under a stone portal at their front on a level landing (a heavy thing is pushed on the level only). In A its lintel is cracked and held up by a timber prop (the mason will mend it after the fair);
 in B the lintel has fallen and the portal is filled to its vault. What is made, and what is played (the things of the town file, src/scene/Things.h):

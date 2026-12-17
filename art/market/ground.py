@@ -6,7 +6,7 @@ in courses along the square with joints of mortar between them, and a band of pa
 player arrives on. The orchard's terraces are the plan's solids (roofs.orchard, kept as the collider) with faces of dry stone, courses of uneven
 stones a little proud of each other, and a top of earth.
 
-B (twelve years, DESIGN 3.9): the stone greyer and darker in the rain, slabs gone (the mortar bed shows) and some tilted; the terraces' earth gone
+B (twelve years on): the stone greyer and darker in the rain, slabs gone (the mortar bed shows) and some tilted; the terraces' earth gone
 to rough grass, a few stones of their faces fallen to the foot. No mesh of the ground takes the occlusion map (kit.MAPPED): the town's map is full.
 """
 import math

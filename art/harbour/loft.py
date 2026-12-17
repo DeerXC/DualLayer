@@ -10,7 +10,7 @@ boards, the detail at the door (its frame, the leaf, the pole of the fair's nets
 along the back wall, the mending bench along the west wall, a basket of cork floats in the corner, a coil of rope, a lamp from the tie beam.
 
 A, the fair's evening: the door stands open, the fair's nets hang to dry on a pole across it, the nets inside hang full from their hooks, the lamp is
-unlit (nobody works up here tonight). B, twelve years on, the loft cut off since the second shed fell: tar keeps the boards (DESIGN 3.9), grey and
+unlit (nobody works up here tonight). B, twelve years on, the loft cut off since the second shed fell: tar keeps the boards, grey and
 sound, a batten or two gone; under its own roof the nets are kept, but the hooks have rusted through and most of the nets lie fallen in a heap on
 the floor; the pole is gone, two stubs of its brackets left; the door hangs half open. No lamp: nobody lights a loft nobody reaches.
 """

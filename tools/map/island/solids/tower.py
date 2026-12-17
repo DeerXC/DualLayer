@@ -1,4 +1,4 @@
-"""The bell tower's walls (DESIGN 8.4, 7.6; spec.BELL_TOWER, spec.TOWER): hollow, a door on the south face, the walls whole up to the belfry, and
+"""The bell tower's walls (DESIGN 7.6; spec.BELL_TOWER, spec.TOWER): hollow, a door on the south face, the walls whole up to the belfry, and
 in the belfry piers at the corners and between two openings on each face, the wall over them and the ceiling under the spire.
 
 parts/tower.py tower_shell emits them as the tower's collider (its stair, belfry floor and bell are slabs and solids of parts/tower.py), and

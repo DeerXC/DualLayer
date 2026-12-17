@@ -1,4 +1,4 @@
-"""The lighthouse (DESIGN 8.5, 5.2, 6.3; island/parts/lighthouse.py): the landmark of the first frame and the room of the keeper's log, drawn over the
+"""The lighthouse (DESIGN 8.11, 5.2, 6.3; island/parts/lighthouse.py): the landmark of the first frame and the room of the keeper's log, drawn over the
 generator's tower, which stays its collider (a round tower is not made of the plan's boxes): every surface the body touches (the walls, the newel,
 the stair, the floor of the lamp room, the gallery) is drawn on the generator's own numbers (spec.LIGHT, radius(), stair_line()).
 
@@ -8,7 +8,7 @@ with a rope for a handrail; up top the lamp room, a low iron parapet and glass a
 the finale lights it), a copper roof gone green with a ball on its tip.
 
 A, the fair's evening: the door open, the keeper's lectern with the log closed on it (the log of B is a thing of the town file), his stool and oil can
-by the lens. B, twelve years on: the stone keeps, the ledger (DESIGN 3.9) takes the iron (rust: the parapet, the rail, a post bent, a length of it
+by the lens. B, twelve years on: the stone keeps, the iron goes (rust: the parapet, the rail, a post bent, a length of it
 gone), the glass (five panes broken out: the glass is told by its bars, not drawn), the door (fallen in), the rope (rotted to lengths); the oak under the roof keeps, greyed; gulls nest on
 the gallery.
 """

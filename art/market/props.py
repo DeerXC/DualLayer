@@ -1,4 +1,4 @@
-"""The things of the market made by hand (DESIGN 6.12, 3.9): the fair's stalls on the square in A and what twelve years left of them in B, and the plants
+"""The things of the market made by hand (DESIGN 6.12): the fair's stalls on the square in A and what twelve years left of them in B, and the plants
 of the square and the orchard. Nothing here takes the occlusion map (kit.MAPPED): the town's map is full, and small things read by their own shape.
 
 A: each stall a counter of boards on the plan's place (plan.STALLS; the generator's counter stays as the collider), four poles, a striped awning
