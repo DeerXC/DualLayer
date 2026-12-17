@@ -19,7 +19,8 @@
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
 //      heading never last in a column; the help row between the title and the facts, on that page only, a long line
 //      wrapped inside the paper with the facts below it; a dozen two-row facts fit, and one fact longer than a
-//      column among them is hidden alone; a hundred run on over sheets,
+//      column among them is hidden alone (and counted with the lines after a full last column); a hundred run on over
+//      sheets,
 //      each fact on one sheet, none hidden, and Turn leads through the sheets before the next page (and back, and no
 //      further than the first and last page); the ten photos
 //      inside the content with their numbers and a back of 13 kana inside each card; the font pixel 2 and 3.
@@ -523,6 +524,22 @@ void TestLayout(const Pages& loaded)
 
 /// The whole list of data/lost.tsv at window heights between and on the font pixel's steps, 16:9 and 16:10, at the
 /// defaults and at every end of [notebook]'s ranges (asked beyond them too: one column, a paper of half the window).
+void TestFlowHidden()
+{
+    // one sheet of one column of three rows: a line of four rows is skipped alone, three lines fill the column and
+    // the fourth has no room. Both count as hidden: the one too tall and the one after the full column
+    using dl::notepage::Layout;
+    Layout l;
+    l.lineScale = 1.0f;
+    l.rowHeight = dl::OverlayBatch::TextHeight(l.lineScale);
+    l.content.h = l.rowHeight * 3.0f;
+    l.columnWidth = 100.0f;
+    const std::vector<std::vector<std::string>> rows = {{"a", "b", "c", "d"}, {"e"}, {"f"}, {"g"}, {"h"}};
+    const std::vector<bool> keepNext(rows.size(), false);
+    dl::notepage::detail::Flow(l, 1, rows, keepNext, 0.0f, false, 0);
+    CHECK(l.rows.size() == 3 && l.hidden == 2);
+}
+
 void TestListFits(const Pages& loaded)
 {
     std::vector<NotebookSettings> asked(6);
@@ -788,6 +805,7 @@ int main()
     TestAlbum();
     TestLayout(pages);
     TestListFits(pages);
+    TestFlowHidden();
     TestDraw(pages);
     TestSettings();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
