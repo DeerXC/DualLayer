@@ -35,9 +35,10 @@
 //      the look of the storm night in the rain against the numbers of 6.10 (the ground, the shadow, the deepest dark, the horizon)
 //  11. the sea and the halos in the rain (6.11): no glint of the moon under cloud (the evening is as it was), the halos 30%
 //      stronger in the wet
-//  12. the sky of the look (6.3, 6.11): shaders/sky.hlsli as C++: no cloud and no star under the horizon, the clouds
-//      banked low and the sky open overhead, the light of a cloud in its painted steps, a sky with no cloud left as it
-//      was, the stars a few in a hundred rays and only a pixel or two wide, the falling star only in its short run, and
+//  12. the sky of the look (6.3, 6.11): shaders/sky.hlsli as C++: no cloud and no star under the horizon, the march through
+//      the cumulus (Beer-Lambert in the open air, the forward scattering of Henyey-Greenstein, both steps of the light seen,
+//      a thin rim on the sun's side only and far brighter than the body, more cloud low than overhead, the colours in their
+//      three toon steps), a sky with no cloud left as it was, the stars a few in a hundred rays and only a pixel or two wide, the falling star only in its short run, and
 //      the keys of [lighting] that feed it
 //  13. the reflections in the water (6.6): shaders/reflect.hlsli as C++: its near and far planes those of Planes.h,
 //      its depth the inverse of the perspective, a walk that reaches past the fog with fine first steps, a thickness
@@ -1080,6 +1081,7 @@ void TestLightingSets()
                         {"sky_light", &dl::LightingSet::skyLight},
                         {"sky_band", &dl::LightingSet::skyBand},
                         {"sky_clouds", &dl::LightingSet::skyClouds},
+                        {"sky_cloud_cover", &dl::LightingSet::skyCloudCover},
                         {"sky_cloud_light", &dl::LightingSet::skyCloudLight},
                         {"sky_cloud_shade", &dl::LightingSet::skyCloudShade},
                         {"stars", &dl::LightingSet::stars},
@@ -1204,9 +1206,9 @@ void TestLightingSets()
         return onScreen(index, StyleSky(gradient, altitude, StyleOf(settings, set)));
     };
     const auto skySeen = [&](int index, bool zenith) { return skyAt(index, zenith ? 1.0f : 0.0f); };
-    // a high cloud of a set as seen (shaders/atmosphere.hlsli SkyContent): `lit` its step (1 the side toward the light, 0.25 the
-    // side away from it), `glow` 0 .. 1 how near the ray is to the light, the ray `altitude` high, `edge` 1 in the band of its rim
-    const auto cloudSeen = [&](int index, float lit, float glow, float altitude, float edge)
+    // a cloud of a set as seen (shaders/atmosphere.hlsli SkyContent, shaders/sky.hlsli SkyCloudSteps): `lit` its step (the side toward the
+    // light or the shade), the ray `altitude` high, `rim` on its rim
+    const auto cloudSeen = [&](int index, bool lit, float altitude, bool rim)
     {
         const dl::LightingSet set = ShippedSet(index);
         const float3 top(set.skyTop[0], set.skyTop[1], set.skyTop[2]);
@@ -1214,12 +1216,15 @@ void TestLightingSets()
         const float3 light(set.sunColour[0] * set.sun, set.sunColour[1] * set.sun, set.sunColour[2] * set.sun);
         const float3 shade = lerp(top, horizon, 0.2f) * set.skyCloudShade;
         const float3 sunlit = lerp(shade, light, set.skyCloudLight);
+        const float3 cloudShade = lerp(shade, light, 0.3f * set.skyCloudLight);
         const float flat = std::sqrt(1.0f - altitude * altitude);
         const float3 ray(flat, altitude, 0.0f);
-        // the rim in the colour of the rings round a low sun, at the angle from the sun that gives this glow
+        // the rim in the peach of the rings round a low sun
         const float3 toLight = normalize(float3(set.toLight[0], set.toLight[1], set.toLight[2]));
-        const float3 rim = lerp(light, SkyRingColour(std::acos(std::sqrt(glow))), SkySunLow(toLight));
-        return onScreen(index, SkyCloudPaint(horizon, ray, 1.0f, lit, sunlit, shade, rim, horizon, edge * smoothstep(0.9f, 1.0f, lit) * saturate(glow * 2.0f), set.skyClouds));
+        const float low = SkySunLow(toLight);
+        const float3 rimLight = lerp(light, SkyRingColour(0.6f), low) * 1.55f;
+        const float3 cloud(1.0f, lit ? 1.0f : 0.0f, rim ? 1.0f : 0.0f);
+        return onScreen(index, SkyCloudSteps(horizon, ray, cloud, sunlit, cloudShade, rimLight, horizon, low, set.skyClouds));
     };
     const auto litFace = [&](int index)
     {
@@ -1267,14 +1272,17 @@ void TestLightingSets()
         // a deep blue overhead that is not an electric one, and a horizon short of white (the haze by the town is not blown out)
         CHECK(OkChroma(top) < 0.2f && OkLab(skyAt(dl::kLightNoon, 0.0f)).x < 0.88f);
         CHECK(OkLab(shadowed).x < 0.5f * OkLab(sunlit).x);
-        // the clouds in two steps: the side away from the sun a light grey-blue clearly darker than the lit side, still lighter
-        // than the sky round it; the lit side near the sun white
-        const float litCloud = OkLab(cloudSeen(dl::kLightNoon, 1.0f, 0.6f, 0.3f, 0.0f)).x;
-        const float away = OkLab(cloudSeen(dl::kLightNoon, 1.0f, 0.0f, 0.3f, 0.0f)).x;
-        const float shaded = OkLab(cloudSeen(dl::kLightNoon, 0.25f, 0.6f, 0.3f, 0.0f)).x;
-        std::printf("  noon: a cloud L %.3f lit near the sun, %.3f lit away from it, %.3f in its shade\n", Show(litCloud), Show(away),
-                    Show(shaded));
-        CHECK(litCloud > 0.93f && shaded < litCloud - 0.15f && shaded > OkLab(middle).x + 0.05f);
+        // the clouds in two steps: the shaded side a light grey-blue clearly darker than the lit side and set apart from the sky round
+        // it (lighter and greyer: a shade of the sky's own colour reads as a hole in the cloud); the lit side white
+        const float3 shadedCloud = cloudSeen(dl::kLightNoon, false, 0.3f, false);
+        const float litCloud = OkLab(cloudSeen(dl::kLightNoon, true, 0.3f, false)).x;
+        const float shaded = OkLab(shadedCloud).x;
+        // no warm rim at noon: the rim of a cloud under a high sun is its lit side
+        CHECK(Near3(cloudSeen(dl::kLightNoon, true, 0.3f, true), cloudSeen(dl::kLightNoon, true, 0.3f, false), 1.0e-5f));
+        std::printf("  noon: a cloud L %.3f lit, L %.3f C %.3f in its shade, over a sky of C %.3f\n", Show(litCloud), Show(shaded),
+                    Show(OkChroma(shadedCloud)), Show(OkChroma(middle)));
+        CHECK(litCloud > 0.93f && shaded < litCloud - 0.06f && shaded > OkLab(middle).x + 0.06f);
+        CHECK(OkChroma(shadedCloud) < OkChroma(middle) - 0.03f);
     }
     // the evening: the zenith a violet of low chroma (about half of the 0.21 of the saturated purple it was; violet enough that the
     // shadows it lights stay blue-violet, 6.2)
@@ -1293,21 +1301,21 @@ void TestLightingSets()
         const float3 bare = lerp(horizon, top, smoothstep(0.0f, evening.skyBand, ray.y));
         const float3 ringed = onScreen(dl::kLightEvening, SkySunRings(StyleSky(bare, ray.y, StyleOf(settings, evening)), ray, sun));
         const float sky = std::min(OkLab(ringed).x, std::min(OkLab(skyAt(dl::kLightEvening, 0.3f)).x, OkLab(skyAt(dl::kLightEvening, 0.6f)).x));
-        const float glowThere = std::pow(std::cos(1.1f), 2.0f);
-        const float3 shaded = cloudSeen(dl::kLightEvening, 0.25f, glowThere, 0.3f, 0.0f);
+        const float3 shaded = cloudSeen(dl::kLightEvening, false, 0.3f, false);
         // the side toward the sun inside the cloud, and its rim, 0.8 radians from the sun (in the peach of the rings)
-        const float3 litAway = cloudSeen(dl::kLightEvening, 1.0f, glowThere, 0.3f, 0.0f);
+        const float3 litAway = cloudSeen(dl::kLightEvening, true, 0.3f, false);
         const float3 rimRay = normalize(sun * std::cos(0.8f) + side * std::sin(0.8f));
         const float3 rimBare = lerp(horizon, top, smoothstep(0.0f, evening.skyBand, rimRay.y));
         const float3 rimSky =
             onScreen(dl::kLightEvening, SkySunRings(StyleSky(rimBare, rimRay.y, StyleOf(settings, evening)), rimRay, sun));
-        const float3 rim = cloudSeen(dl::kLightEvening, 1.0f, std::pow(std::cos(0.8f), 2.0f), 0.3f, 1.0f);
+        const float3 rim = cloudSeen(dl::kLightEvening, true, 0.3f, true);
         std::printf("  evening: sky L %.3f; a cloud L %.3f C %.3f h %.0f in its shade, L %.3f lit on the sun's side; its rim L %.3f C "
                     "%.3f h %.0f over a sky of L %.3f\n",
                     Show(sky), Show(OkLab(shaded).x), Show(OkChroma(shaded)), Show(OkHue(shaded)), Show(OkLab(litAway).x),
                     Show(OkLab(rim).x), Show(OkChroma(rim)), Show(OkHue(rim)), Show(OkLab(rimSky).x));
         CHECK(OkLab(shaded).x < sky - 0.06f && OkLab(litAway).x < sky - 0.04f);
-        CHECK(OkLab(rim).x > OkLab(rimSky).x + 0.03f); // the rim brighter than the sky behind it
+        // the rim brighter than the sky behind it (the shoulder holds a lighter peach to less chroma: 0.02 keeps both)
+        CHECK(OkLab(rim).x > OkLab(rimSky).x + 0.02f);
         CHECK(OkChroma(shaded) < 0.08f && OkHue(shaded) > 270.0f && OkHue(shaded) < 330.0f);
         CHECK(OkHue(rim) > 20.0f && OkHue(rim) < 85.0f && OkChroma(rim) > 0.06f && OkLab(rim).x > OkLab(shaded).x + 0.1f);
     }
@@ -2297,59 +2305,100 @@ void TestRainSettings()
 
 void TestSky()
 {
-    // a sweep of rays round the sky at one altitude: the share of them that meets a cloud, or a star
+    // a sweep of rays round the sky at one altitude
     const auto ray = [](float altitude, float around)
     {
         const float flat = std::sqrt(std::max(0.0f, 1.0f - altitude * altitude));
         return float3(flat * std::cos(around), altitude, flat * std::sin(around));
     };
-    const auto cloudShare = [&](float altitude)
+    // the layer of cumulus (SkyCloudMarch) under the evening's low sun, with the cover of the shipped sets (a third to a half)
+    const float3 sun = normalize(float3(-0.7471f, 0.2419f, -0.6191f));
+    const float cover = 0.4f;
+    const auto march = [&](const float3& r) { return SkyCloudMarch(r, sun, cover, 40.0f, SKY_CLOUD_STEPS); };
+    // nothing under the horizon or with no cover; a ray that meets no cloud is the bare sky
+    CHECK(Near3(march(float3(0.6f, -0.2f, 0.77f)), float3(0.0f, 0.0f, 0.0f), 0.0f));
+    CHECK(Near3(SkyCloudMarch(ray(0.3f, 1.0f), sun, 0.0f, 40.0f, SKY_CLOUD_STEPS), float3(0.0f, 0.0f, 0.0f), 0.0f));
+    const float3 sky(0.2f, 0.3f, 0.5f);
+    CHECK(Near3(SkyCloudSteps(sky, ray(0.3f, 1.0f), float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f), float3(0.5f, 0.5f, 0.6f),
+                              float3(1.0f, 0.6f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f),
+                sky, 0.0f));
+    // Beer-Lambert: a point in the open air keeps all of the sun; Henyey-Greenstein: forward scattering, about 1 at 60 degrees
+    CHECK(Near(SkyCloudSunlight(float3(0.0f, 5.0f, 0.0f), sun, cover, 40.0f), 1.0f, 1.0e-6f));
+    CHECK(SkyCloudPhase(1.0f) > 9.0f && Near(SkyCloudPhase(0.5f), 0.97f, 0.01f) && SkyCloudPhase(0.0f) < 0.5f &&
+          SkyCloudPhase(-1.0f) < SkyCloudPhase(0.0f));
+    // the sky by rays: a band near the sun's side (0.3 to 1.1 radians round from it) and one away from it, each over four altitudes
+    struct Tally
     {
-        float sum = 0.0f;
-        for (int i = 0; i < 720; ++i)
-        {
-            sum += SkyCloudCover(ray(altitude, 0.00873f * static_cast<float>(i)), 40.0f);
-        }
-        return sum / 720.0f;
+        int rays = 0, cloud = 0, lit = 0, rim = 0;
+        float rimLight = 0.0f, bodyLight = 0.0f; // the sums of the rim light on the rim and in the body
     };
-    // nothing under the horizon, more cloud low than overhead (banks of cloud, an open sky above), and some of both
-    CHECK(SkyCloudCover(float3(0.6f, -0.2f, 0.77f), 3.0f) == 0.0f);
-    const float low = cloudShare(0.12f);
-    const float high = cloudShare(0.85f);
-    std::printf("sky: cloud over the horizon %.2f, overhead %.2f\n", static_cast<double>(low), static_cast<double>(high));
-    CHECK(low > high && low > 0.15f && low < 0.9f && high < 0.4f);
-    // the edge of a cloud hard (6.3, a painted edge): of the rays that meet a cloud, few in its soft edge
+    const float sunAround = std::atan2(sun.z, sun.x);
+    const auto tally = [&](float from, float to)
     {
-        int touched = 0;
-        int soft = 0;
-        for (int a = 0; a < 40; ++a)
+        Tally t;
+        for (int a = 0; a < 4; ++a)
         {
-            for (int i = 0; i < 720; ++i)
+            for (int i = 0; i < 200; ++i)
             {
-                const float cover = SkyCloudCover(ray(0.1f + 0.015f * static_cast<float>(a), 0.00873f * static_cast<float>(i)), 40.0f);
-                touched += cover > 0.02f ? 1 : 0;
-                soft += cover > 0.02f && cover < 0.98f ? 1 : 0;
+                const float around = sunAround + from + (to - from) * static_cast<float>(i) / 200.0f;
+                const float3 m = march(ray(0.1f + 0.12f * static_cast<float>(a), around));
+                ++t.rays;
+                if (m.x < 0.5f)
+                {
+                    continue;
+                }
+                ++t.cloud;
+                t.lit += m.y > 0.5f ? 1 : 0;
+                const bool onRim = m.z > 0.6f;
+                t.rim += onRim ? 1 : 0;
+                (onRim ? t.rimLight : t.bodyLight) += m.z;
             }
         }
-        const float share = static_cast<float>(soft) / static_cast<float>(std::max(touched, 1));
-        std::printf("sky: %.3f of the rays in a cloud are in its soft edge\n", Show(share));
-        CHECK(share < 0.08f);
-    }
-    // the light of a cloud is in its steps (0.25 shade .. 1 lit), and a sky with no cloud is left as it was
-    float darkest = 1.0f;
-    float brightest = 0.0f;
-    const float3 sun = normalize(float3(-0.77f, 0.25f, -0.64f));
-    for (int i = 0; i < 720; ++i)
+        return t;
+    };
+    const Tally near = tally(0.3f, 1.1f);
+    const Tally away = tally(2.2f, 3.0f);
+    const float nearShare = static_cast<float>(near.cloud) / static_cast<float>(near.rays);
+    const float rimShare = static_cast<float>(near.rim) / static_cast<float>(std::max(near.cloud, 1));
+    const float awayRim = static_cast<float>(away.rim) / static_cast<float>(std::max(away.cloud, 1));
+    const float litShare = static_cast<float>(near.lit + away.lit) / static_cast<float>(std::max(near.cloud + away.cloud, 1));
+    std::printf("sky: cumulus over %.2f of the rays on the sun's side, %.2f away; lit %.2f of it; a rim on %.3f of it on the sun's side, "
+                "%.3f away\n",
+                Show(nearShare), Show(static_cast<float>(away.cloud) / static_cast<float>(away.rays)), Show(litShare), Show(rimShare),
+                Show(awayRim));
+    // some sky open and some cloud; both steps of the light seen
+    CHECK(nearShare > 0.1f && nearShare < 0.7f && litShare > 0.15f && litShare < 0.85f);
+    // the rim (6.3): thin (a small part of the cloud), on the sun's side only, and its light far over the body's
+    CHECK(rimShare > 0.01f && rimShare < 0.2f && awayRim < 0.2f * rimShare);
+    const float rimMean = near.rimLight / static_cast<float>(std::max(near.rim, 1));
+    const float bodyMean = near.bodyLight / static_cast<float>(std::max(near.cloud - near.rim, 1));
+    CHECK(rimMean > 2.0f * bodyMean);
+    // more cloud low than overhead: a low ray crosses more of the layer
     {
-        const float lit = SkyCloudLight(ray(0.2f, 0.00873f * static_cast<float>(i)), sun, 40.0f);
-        darkest = std::min(darkest, lit);
-        brightest = std::max(brightest, lit);
+        int low = 0;
+        int high = 0;
+        for (int i = 0; i < 720; ++i)
+        {
+            low += march(ray(0.1f, 0.00873f * static_cast<float>(i))).x > 0.5f ? 1 : 0;
+            high += march(ray(0.85f, 0.00873f * static_cast<float>(i))).x > 0.5f ? 1 : 0;
+        }
+        std::printf("sky: cumulus over %.2f of the rays low, %.2f overhead\n", Show(low / 720.0f), Show(high / 720.0f));
+        CHECK(low > high);
     }
-    CHECK(darkest >= 0.25f - 1.0e-5f && brightest <= 1.0f + 1.0e-5f && brightest - darkest > 0.3f);
-    const float3 sky(0.2f, 0.3f, 0.5f);
-    const float3 same = SkyCloudPaint(sky, ray(0.3f, 1.0f), 0.0f, 1.0f, float3(1.0f, 0.9f, 0.7f), float3(0.3f, 0.3f, 0.4f),
-                                      float3(1.0f, 0.7f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f);
-    CHECK(same.x == sky.x && same.y == sky.y && same.z == sky.z);
+    // the toon steps: every cloud colour is one of the three (shade, lit, rim) except in the short ramps between them
+    {
+        const float3 shade(0.3f, 0.3f, 0.4f);
+        const float3 lit(1.0f, 1.0f, 1.0f);
+        const float3 rimColour(1.0f, 0.5f, 0.3f);
+        int between = 0;
+        for (int i = 0; i <= 100; ++i)
+        {
+            const float v = 0.01f * static_cast<float>(i);
+            const float3 c = SkyCloudSteps(sky, ray(0.5f, 0.0f), float3(1.0f, v, v), lit, shade, rimColour, sky, 1.0f, 1.0f);
+            between += Near3(c, shade, 1.0e-4f) || Near3(c, lit, 1.0e-4f) || Near3(c, rimColour, 1.0e-4f) ? 0 : 1;
+        }
+        CHECK(between <= 12); // the ramps 0.47 .. 0.53 and 0.57 .. 0.63
+    }
     // the stars as 6.11 counts them on a picture of 1080 lines (a pixel of 0.0011 radians, the field of view of the game):
     // about 6 to 10 in 100 by 100 pixels, 2 to 5 pixels across (nine in ten of them, most small and a tenth of them 5), mostly white with a few magenta or cyan; none under the
     // horizon or at it. A patch of 600 by 600 pixels high in the sky, a star the pixels of one blob over a faint threshold.

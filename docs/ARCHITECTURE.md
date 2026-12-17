@@ -228,10 +228,12 @@ The streaks do not know walls: a lamp behind a wall still streaks the water.
 
 ### Sky
 
-`shaders/sky.hlsli`, read by `PSSky`, paints clouds on a plane 900 m up, lit by reading the noise again toward the light.
+`shaders/sky.hlsli`, read by `PSSky`, marches the ray through a layer of cumulus 1.2 to 2.4 km up, a field of 3D value noise (`SkyCloudMarch`): 12 samples find the first point inside a cloud and six halvings set it on the surface.
+The light there is the sun left after the cloud toward it (Beer-Lambert, `SkyCloudSunlight`); the rim is that light let through the thin cloud behind an edge and scattered forward (Henyey-Greenstein, `SkyCloudPhase`); `SkyCloudSteps` cuts both into the toon steps lit, shade and rim (the rim only round a low sun).
+The set's `sky_cloud_cover` is the share of the layer that is cloud; at 0 (the two nights) the march is skipped. The sea mirrors the layer with 6 samples.
 Low banks come from 3D value noise read on the direction round the horizon (no seam), squashed upright and lit by reading the density again toward the light.
 Stars come from a hashed grid of cells on the ray, each star drawn at its direction on the sphere with a hashed size and tint, with a falling star per hashed period, as strong as the lighting set's `stars` (the clear night).
-A low sun gets rings of white, cream, peach and pink round it (`SkySunRings`); the overcast of the rain lays a slate deck in four steps over the whole sky (`SkyOvercastDeck`).
+A low sun gets rings of white, cream, peach and pink round it (`SkySunRings`); the overcast of the rain lays a slate deck in four steps over the whole sky (`SkyOvercastDeck`, 2D value noise on a plane 900 m up).
 `SkyContent` in `atmosphere.hlsli` puts it together for the sky and for the sea, which reads it along the reflected ray.
 Pure functions, run as C++ by `test_style.cpp`.
 

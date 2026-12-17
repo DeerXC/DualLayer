@@ -81,32 +81,32 @@ float3 AtmosphereColour(float3 ray)
 }
 
 // The sky on the ray `ray` (linear colour, before the shafts and the grade): the gradient and the halo, the clouds and the banks, and in B the
-// stars. `pixel` is the size of a pixel on the sphere of rays (a star is a pixel or two at any resolution). Read by the sky
-// and by the sea, which mirrors it (WaterPS).
-float3 SkyContent(float3 ray, float pixel)
+// stars. `pixel` is the size of a pixel on the sphere of rays (a star is a pixel or two at any resolution); `cloudSteps` the samples of
+// the march through the clouds (SkyCloudMarch). Read by the sky and by the sea, which mirrors it (WaterPS).
+float3 SkyContent(float3 ray, float pixel, int cloudSteps)
 {
     const float3 bare = AtmosphereColour(ray);
     float3 sky = bare;
-    // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: a thin
-    // high layer, then the banks over the horizon, the far one pale in the haze and the near one taller over it
+    // the clouds of the look (shaders/sky.hlsli), lit by the sun of A or the moon of B, their shade between the zenith and the haze: the
+    // layer of cumulus, then the banks over the horizon, the far one pale in the haze and the near one taller over it
     const float3 shade = lerp(skyZenith.rgb, fogColor, 0.2) * skyZenith.w;
     // how much of the sun or the moon the lit side of a cloud and a bank takes (skyBand.y, the sky_cloud_light of the set): little at sunset
     // and at night, so that the clouds are darker than the sky (6.3); their rims keep the full colour of the light
     const float3 sunlit = lerp(shade, lightColor, skyBand.y);
     // the rim of a cloud toward the light: the colour of the light, and round a low sun the colour of its rings there (a coral or gold
     // rim of a dark cloud at sunset, 6.3)
-    const float3 rimLight = lerp(lightColor, SkyRingColour(acos(saturate(dot(ray, toLight)))), SkySunLow(toLight));
-    const float cover = SkyCloudCover(ray, time);
-    float hidden = cover;
+    const float low = SkySunLow(toLight);
+    const float3 rimLight = lerp(lightColor, SkyRingColour(acos(saturate(dot(ray, toLight)))), low);
+    float hidden = 0.0;
     if (skyClouds > 0.0)
     {
-        if (cover > 0.0)
-        {
-            const float glow = pow(saturate(dot(ray, toLight)), 2.0); // the sun's half of the sky
-            const float lit = SkyCloudLight(ray, toLight, time);
-            const float rim = SkyCloudRim(ray, time) * smoothstep(0.9, 1.0, lit) * saturate(glow * 2.0); // the edge of the side lit by the sun
-            sky = SkyCloudPaint(sky, ray, cover, lit, sunlit, shade, rimLight, fogColor, rim, skyClouds);
-        }
+        // the cumulus: its shaded side takes 0.3 of the light its lit side takes (a pale grey-blue at noon, apart from the sky; at
+        // sunset, when the lit side takes little, about the dark body itself); its rim the peach of the rings, a coral or gold edge
+        // wherever the cloud stands (the rings' own colour at the ray would melt into the sky round it)
+        const float3 cloud = SkyCloudMarch(ray, toLight, skyCover, time, cloudSteps);
+        const float3 cloudShade = lerp(shade, lightColor, 0.3 * skyBand.y);
+        const float3 cloudRim = lerp(lightColor, SkyRingColour(0.6), low) * 1.55;
+        sky = SkyCloudSteps(sky, ray, cloud, sunlit, cloudShade, cloudRim, fogColor, low, skyClouds);
         const float3 farBank = SkyBank(ray, toLight, 8.0, 0.13, 0.0);
         const float3 bankShade = lerp(skyZenith.rgb, fogColor, 0.5) * 0.6;
         const float3 bankLit = lightColor * (1.25 * skyBand.y) + fogColor * 0.25;
@@ -114,7 +114,7 @@ float3 SkyContent(float3 ray, float pixel)
         sky = SkyBankPaint(sky, ray, farBank, bankLit, bankShade, bankRim, fogColor, 0.3, skyClouds);
         const float3 nearBank = SkyBank(ray, toLight, 4.5, 0.24, 17.0);
         sky = SkyBankPaint(sky, ray, nearBank, bankLit, bankShade, bankRim, fogColor, 0.05, skyClouds);
-        hidden = max(cover, max(farBank.x, nearBank.x)) * skyClouds;
+        hidden = max(cloud.x, max(farBank.x, nearBank.x)) * skyClouds;
     }
     // the stars and a falling star of the clear night (none by day: `stars` is 0), behind the clouds, gone under an
     // overcast sky

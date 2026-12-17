@@ -52,11 +52,11 @@ struct Models::FrameConstants
     DirectX::XMFLOAT3 toLight;          // unit vector from a surface TO the light
     float ambient;
     DirectX::XMFLOAT3 lightColor; // linear
-    float pad0;                   // unused: a float3 and a float share one register of 16 bytes
+    float skyCover;               // 0 .. 1: the share of the layer of cumulus that is cloud (sky_cloud_cover)
     DirectX::XMFLOAT3 skyUp;    // linear: the sky light on a surface that looks up
     float stars;       // 0 .. 2: the stars of the sky (shaders/sky.hlsli): 0 in A
     DirectX::XMFLOAT3 skyDown; // linear: the ground light on a surface that looks down
-    float skyClouds;  // 0 .. 1: the painted clouds of the sky
+    float skyClouds;  // 0 .. 1: the clouds and the banks of the sky, how strong
     DirectX::XMFLOAT3 fogColor;        // linear: the colour of the fog (= the background)
     float fogDensity;         // UNITS: 1 / metres
     DirectX::XMFLOAT3 tint;            // the stone of the city in this layer (multiplies the albedo of the city)
@@ -64,12 +64,12 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 skyRight;        // xyz: camera right / projection x scale; w: additional near-ground fog density
     DirectX::XMFLOAT4 skyUpRay;        // xyz: camera up / projection y scale; w: the height up to which the low mist is whole
     DirectX::XMFLOAT4 skyForward;      // xyz: camera forward; w: solar / lunar halo weight
-    DirectX::XMFLOAT4 skyZenith;       // rgb: linear colour; w: the value of the shaded side of a high cloud (sky_cloud_shade)
+    DirectX::XMFLOAT4 skyZenith;       // rgb: linear colour; w: the value of the shaded side of a cloud (sky_cloud_shade)
     DirectX::XMFLOAT4X4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
     DirectX::XMFLOAT4 shadow;    // x: one texel of the map (uv), y: depth bias, z: normal offset (metres), w: strength (0: none)
     DirectX::XMFLOAT4 grade;     // x: exposure, y: knee of the shoulder, z: debug view, w: sun scatter
     DirectX::XMFLOAT4 grade2;    // x: the sun in bands, y: the rim, z: saturation, w: vignette (the style of the light)
-    DirectX::XMFLOAT4 skyBand;   // x: the sine of the height at which the sky turns from its horizon to its zenith, y: the light on the high clouds, z: the depth the low mist thins over, w: the light it scatters
+    DirectX::XMFLOAT4 skyBand;   // x: the sine of the height at which the sky turns from its horizon to its zenith, y: the light on the clouds, z: the depth the low mist thins over, w: the light it scatters
     DirectX::XMFLOAT4 styleLight; // x: the shadow of the clouds, y: unused, z: the light shafts, w: their samples
     DirectX::XMFLOAT4 styleFar;   // rgb: what the haze is multiplied by far away, a: how far
     DirectX::XMFLOAT4 styleMisc;  // x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)

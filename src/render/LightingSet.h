@@ -51,9 +51,10 @@ struct LightingSet
     float bounce[3] = {0.04f, 0.04f, 0.04f}; ///< LINEAR: the light the ground throws back up
     float skyLight = 1.0f;      ///< 0 .. 16: the part of the zenith that lights the shade
     float skyBand = 0.5f;       ///< 0.05 .. 1: the sine of the height at which the sky has turned from horizon to zenith
-    float skyClouds = 0.0f;     ///< 0 .. 1: the painted clouds of the sky (shaders/sky.hlsli)
-    float skyCloudLight = 1.0f; ///< 0 .. 1: how much of the sun or the moon the high clouds take
-    float skyCloudShade = 0.85f; ///< 0.2 .. 1.5: the value of the shaded side of a high cloud, a part of the sky's own
+    float skyClouds = 0.0f;     ///< 0 .. 1: the clouds and the banks of the sky, how strong (shaders/sky.hlsli)
+    float skyCloudCover = 0.0f; ///< 0 .. 1: the share of the layer of cumulus that is cloud (0: none, the march is skipped)
+    float skyCloudLight = 1.0f; ///< 0 .. 1: how much of the sun or the moon the clouds take
+    float skyCloudShade = 0.85f; ///< 0.2 .. 1.5: the value of the shaded side of a cloud, a part of the sky's own
     float stars = 0.0f;         ///< 0 .. 2: the stars and the falling stars (shaders/sky.hlsli)
     // ---- the air
     float fog = 0.002f;     ///< UNITS: 1 / metres: 0 .. 0.05, the fog of distance
@@ -220,6 +221,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.skyLight = Clamp(s.skyLight, 0.0f, 16.0f, d.skyLight);
     s.skyBand = Clamp(s.skyBand, 0.05f, 1.0f, d.skyBand);
     s.skyClouds = Clamp(s.skyClouds, 0.0f, 1.0f, d.skyClouds);
+    s.skyCloudCover = Clamp(s.skyCloudCover, 0.0f, 1.0f, d.skyCloudCover);
     s.skyCloudLight = Clamp(s.skyCloudLight, 0.0f, 1.0f, d.skyCloudLight);
     s.skyCloudShade = Clamp(s.skyCloudShade, 0.2f, 1.5f, d.skyCloudShade);
     s.stars = Clamp(s.stars, 0.0f, 2.0f, d.stars);
@@ -267,6 +269,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.skyLight = c.GetFloat(k, "sky_light", d.skyLight);
     s.skyBand = c.GetFloat(k, "sky_band", d.skyBand);
     s.skyClouds = c.GetFloat(k, "sky_clouds", d.skyClouds);
+    s.skyCloudCover = c.GetFloat(k, "sky_cloud_cover", d.skyCloudCover);
     s.skyCloudLight = c.GetFloat(k, "sky_cloud_light", d.skyCloudLight);
     s.skyCloudShade = c.GetFloat(k, "sky_cloud_shade", d.skyCloudShade);
     s.stars = c.GetFloat(k, "stars", d.stars);

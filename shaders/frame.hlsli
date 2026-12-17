@@ -19,11 +19,11 @@ cbuffer Frame : register(b0)
     float3 toLight; // the direction FROM a surface TO the light (unit length)
     float ambient;  // 1 = the sky light as the theme says
     float3 lightColor;
-    float pad0;     // unused: a float3 and a float share one register of 16 bytes
+    float skyCover; // 0 .. 1: the share of the layer of cumulus that is cloud (sky.hlsli SkyCloudShape: the set's sky_cloud_cover)
     float3 skyUp; // the sky light on a surface that looks up (the zenith of the sky: render/LightingSettings.h SkyLightOf)
     float stars;     // 0 .. 2: the stars and falling stars of the sky (sky.hlsli): the set's `stars`, 0 by day
     float3 skyDown; // the ground light on a surface that looks down
-    float skyClouds; // 0 .. 1: the painted clouds of the sky (shaders/sky.hlsli)
+    float skyClouds; // 0 .. 1: the clouds and the banks of the sky, how strong (shaders/sky.hlsli)
     float3 fogColor; // the colour of the fog (the background)
     float fogDensity; // the part of the light lost per metre
     float3 tint;      // the stone of the city in this layer
@@ -31,13 +31,13 @@ cbuffer Frame : register(b0)
     float4 skyRight;  // xyz: perspective-scaled camera right; w: extra low-mist density
     float4 skyUpRay;  // xyz: perspective-scaled camera up; w: low-mist base
     float4 skyForward; // xyz: camera forward; w: halo weight
-    float4 skyZenith; // rgb: linear zenith; w: the value of the shaded side of a high cloud, a part of the sky's (sky_cloud_shade)
+    float4 skyZenith; // rgb: linear zenith; w: the value of the shaded side of a cloud, a part of the sky's (sky_cloud_shade)
     float4x4 lightViewProj; // the world into the shadow map of the sun or the moon (render/ShadowMath.h)
     float4 shadowParams;    // x: one texel of the map (uv), y: depth bias (0 .. 1 along the light), z: normal offset (metres), w: strength (0: no shadow)
     float4 gradeParams;     // x: exposure, y: knee of the shoulder, z: debug view (0 normal, 1 no shadow, 2 no lamps, 3 the shadow, 4 the lamps), w: sun scatter
     float4 gradeParams2;    // x: sun in bands (0 .. 1), y: rim strength, z: saturation, w: vignette
     float4 skyBand;         // x: the sine of the height at which the sky has turned from its horizon colour to its zenith
-                            // (the set of light: sky_band), y: how much of the sun or the moon the high clouds take
+                            // (the set of light: sky_band), y: how much of the sun or the moon the clouds take
                             // (sky_cloud_light), z: the metres over which the low mist thins
                             // ([lighting] mist_depth), w: the part of the sun or the moon the mist scatters (the set's mist_light)
     float4 styleLight;      // x: the shadow of the clouds, y: unused, z: strength of the light shafts, w: their samples
