@@ -1,6 +1,6 @@
 """The looks of the things that change: what a box of a thing is drawn as, so that a crate is seen as a crate and a paper as a paper (docs/DESIGN.md 10.7).
 
-A box of a thing (island/parts/q1.py things(): state, moment, material, centre, half, yaw, look) is what the game holds it to: what is solid, where E reaches, what moves. Its
+A box of a thing (island/parts/scenes.py read_things() and the like: state, moment, material, centre, half, yaw, look) is what the game holds it to: what is solid, where E reaches, what moves. Its
 look is only what is drawn in its place, as the render mesh of a game is apart from its collision shape: a few parts, each a cube, a sphere or a cylinder (the shapes the game
 already draws, src/scene/SceneData.h), placed in the frame of the box. A box with no look is drawn as itself. A solid box keeps its look inside it, so that what is seen is
 what stops the body; a mark or a paper is never solid, and its look may be larger than its box.
@@ -8,8 +8,9 @@ what stops the body; a mark or a paper is never solid, and its look may be large
 A part here is (shape, (u, v, w), (su, sv, sw), yaw, tilt, colour, glow) in the axes of the plan: u along the box's own x, v along its y (north), w up, from the centre of the box;
 yaw turns the part round w, tilt round its own u. in_game() turns them into the game's axes (x, up, z) for the town file (tools/map/dlt.py, version 10).
 """
+import math
+
 from .blocks import tone
-from .houses import LIT_WINDOW
 from ..mesh import P
 
 CUBE, SPHERE, CYLINDER = 0, 1, 2      # src/scene/SceneData.h ShapeKind (a cylinder stands along w: its size is (across, across, height))
@@ -36,38 +37,6 @@ def crate(h):
     brace = ((2 * hv - 4 * t) ** 2 + (2 * hw - 4 * t) ** 2) ** 0.5
     for su in (-1, 1):                                                  # a brace from corner to corner on the faces of +u and -u (a turn round u: the tilt)
         out.append((CUBE, (su * (hu - t), 0.0, 0.0), (2 * t * 0.9, brace, 2 * t), 0.0, 0.785, dark, 0.0))
-    return out
-
-
-def crew_list(h):
-    """The crew list on the desk of the office: three sheets a little askew, the top one written in lines of ink, tied with a red string; an ink pot and a pen beside."""
-    hu, hv, hw = h
-    base = -hw
-    out = []
-    for k, (du, dv, yaw) in enumerate(((0.01, -0.01, 0.06), (-0.01, 0.01, -0.04), (0.0, 0.0, 0.0))):
-        out.append((CUBE, (du, dv, base + 0.004 + 0.006 * k), (2 * hu * 0.84, 2 * hv * 0.84, 0.005), yaw, 0.0, tone(PAPER, 0.92 + 0.04 * k), 0.0))
-    top = base + 0.004 + 0.006 * 2 + 0.003
-    for k in range(6):                                                  # the names, line under line
-        length = 2 * hu * (0.62 if k < 5 else 0.30)
-        out.append((CUBE, (-0.5 * (2 * hu * 0.62 - length), hv * 0.62 - 0.045 * k - 0.02, top), (length, 0.012, 0.002), 0.0, 0.0, INK, 0.0))
-    out.append((CUBE, (hu * 0.30, 0.0, top), (0.02, 2 * hv * 0.88, 0.006), 0.0, 0.0, (0.66, 0.16, 0.14), 0.0))    # the string
-    out.append((CYLINDER, (hu * 1.25, hv * 0.55, base + 0.035), (0.06, 0.06, 0.07), 0.0, 0.0, INK, 0.0))           # the ink pot
-    out.append((CUBE, (hu * 1.15, -hv * 0.2, base + 0.01), (0.012, 0.20, 0.008), 0.5, 0.0, (0.86, 0.82, 0.70), 0.0))  # the pen
-    return out
-
-
-def carving(h):
-    """The last bollard of the pier, a squat post of tarred wood with an iron cap, and on the face that turns to the land the girl's words cut into it: pale strokes of fresh
-    wood in two lines. The box is the mark under the bollard; the post stands on the deck over it."""
-    deck = 0.05                                                         # the centre of the box lies 0.05 m under the top of the deck (q1.py things())
-    post = (0.16, 0.16, 0.14)
-    out = [(CYLINDER, (0.0, 0.0, deck + 0.30), (0.36, 0.36, 0.60), 0.0, 0.0, post, 0.0),
-           (CYLINDER, (0.0, 0.0, deck + 0.62), (0.44, 0.44, 0.06), 0.0, 0.0, tone(P['dark'], 1.2), 0.0)]
-    cut = (0.88, 0.76, 0.54)
-    strokes = [(-0.09, 0.44, 0.022, 0.07), (-0.05, 0.44, 0.05, 0.016), (0.0, 0.44, 0.022, 0.07), (0.05, 0.44, 0.022, 0.07), (0.09, 0.45, 0.04, 0.016),
-               (-0.07, 0.30, 0.05, 0.016), (-0.02, 0.30, 0.022, 0.06), (0.03, 0.30, 0.04, 0.016), (0.07, 0.30, 0.022, 0.06)]
-    for du, w, su, sw in strokes:                                      # on the face of +v (north: the land), just proud of the round
-        out.append((CUBE, (du, 0.185, deck + w), (su, 0.012, sw), 0.0, 0.0, cut, 0.0))
     return out
 
 
@@ -174,7 +143,7 @@ DRAWINGS = {
 
 
 def drawing(name):
-    """A drawing of DRAWINGS on the face of a wall: the box stands on the wall, its +v the way out of it (island/parts/q1.py read_things)."""
+    """A drawing of DRAWINGS on the face of a wall: the box stands on the wall, its +v the way out of it (island/parts/scenes.py read_things)."""
     return lambda h: cells(DRAWINGS[name], 0.05, CHALK, CHALK_GLOW, 'wall', 0.006, 0.004)
 
 
@@ -194,19 +163,6 @@ def plaque(h):
 
 # ---------------------------------------------------------------------------------------------------- things that lie or stand on a floor (the box sits on the floor)
 
-def name_board(h):
-    """The Alba's name board on the mole: a plank bleached by the salt, her name in what is left of the paint."""
-    hu, hv, hw = h
-    base = -hw
-    out = [(CUBE, (0.0, 0.0, base + 0.025), (1.3, 0.28, 0.05), 0.0, 0.0, (0.86, 0.84, 0.78), 0.0)]
-    alba = [".#..#...##...#.",
-            "#.#.#...#.#.#.#",
-            "###.#...##..###",
-            "#.#.#...#.#.#.#",
-            "#.#.###.##..#.#"]
-    return out + cells(alba, 0.04, (0.20, 0.24, 0.40), 0.0, 'top', 0.004, base + 0.052)
-
-
 def book_open(base, w=0.46, d=0.32):
     """An open book lying on a surface at `base`: two pages, the spine, the writing."""
     out = [(CUBE, (0.0, 0.0, base + 0.01), (w + 0.03, d + 0.02, 0.02), 0.0, 0.0, (0.34, 0.20, 0.14), 0.0),       # the cover
@@ -217,33 +173,13 @@ def book_open(base, w=0.46, d=0.32):
 
 
 def book_stand(h):
-    """A book open on a high stand (the order book of the harbour office, the keeper's log at the top of the light): a post, a top, the book."""
+    """A book open on a high stand (the keeper's log at the top of the light): a post, a top, the book."""
     hu, hv, hw = h
     base = -hw
     out = [(CYLINDER, (0.0, 0.0, base + 0.48), (0.08, 0.08, 0.96), 0.0, 0.0, tone(WOOD, 0.7), 0.0),
            (CYLINDER, (0.0, 0.0, base + 0.02), (0.36, 0.36, 0.04), 0.0, 0.0, tone(WOOD, 0.7), 0.0),
            (CUBE, (0.0, 0.0, base + 0.98), (0.56, 0.42, 0.04), 0.0, 0.0, tone(WOOD, 0.85), 0.0)]
     return out + book_open(base + 1.0)
-
-
-def logbook(h):
-    """The Alba's log, shut on her deck: its cover and the edge of its pages."""
-    base = -h[2]
-    cover = (0.28, 0.20, 0.14)
-    return [(CUBE, (0.0, 0.0, base + 0.025), (0.22, 0.30, 0.05), 0.0, 0.0, cover, 0.0),
-            (CUBE, (0.008, 0.0, base + 0.025), (0.208, 0.27, 0.042), 0.0, 0.0, PAPER, 0.0)]      # the edge of the pages
-
-
-def letter(h):
-    """A letter never opened, half under the fallen nets of the loft: the envelope, its red seal, the net over it."""
-    base = -h[2]
-    out = [(CUBE, (0.05, 0.0, base + 0.004), (0.24, 0.16, 0.006), 0.15, 0.0, PAPER, 0.08),
-           (CYLINDER, (0.07, 0.0, base + 0.009), (0.04, 0.04, 0.006), 0.0, 0.0, (0.62, 0.12, 0.10), 0.0)]
-    net = (0.30, 0.32, 0.26)
-    for k in range(4):                                                  # the net: cords one way and the other
-        out.append((CUBE, (-0.18 + 0.07 * k, 0.0, base + 0.014), (0.01, 0.40, 0.01), 0.0, 0.0, net, 0.0))
-        out.append((CUBE, (-0.08, -0.15 + 0.1 * k, base + 0.016), (0.30, 0.01, 0.01), 0.0, 0.0, net, 0.0))
-    return out
 
 
 def stub(h):
@@ -286,22 +222,13 @@ def paper_lantern(h):
             (CUBE, (0.0, 0.0, base + 0.36), (0.01, 0.01, 0.12), 0.0, 0.0, P['dark'], 0.0)]
 
 
-def hatch(h):
-    """A hatch in the deck of the Alba: dark boards in a frame."""
-    hu, hv, hw = h
-    out = [(CUBE, (0.0, 0.0, 0.0), (2 * hu, 2 * hv, 2 * hw), 0.0, 0.0, (0.24, 0.18, 0.13), 0.0)]
-    for k in range(3):
-        out.append((CUBE, (0.0, -hv * 0.66 + hv * 0.66 * k, hw + 0.002), (2 * hu * 0.9, 0.012, 0.004), 0.0, 0.0, (0.12, 0.09, 0.07), 0.0))
-    return out
-
-
-# ---------------------------------------------------------------------------------------------------- the gate, the lock keeper, the Alba (the boxes are solid: the looks stay inside)
+# ---------------------------------------------------------------------------------------------------- the iron of the sea gate (parts/harbour.py gate_iron: the looks stay inside the blocks)
 
 IRON = (0.22, 0.21, 0.21)
 
 
 def portcullis(h):
-    """The portcullis of the sea gate: upright bars and three bands across, down or raised into the arch."""
+    """The portcullis of the sea gate: upright bars and three bands across."""
     hu, hv, hw = h
     out = []
     n = max(2, int(2 * hv / 0.45))
@@ -329,55 +256,6 @@ def chain(h):
             for k in range(n)]
 
 
-def keeper(h):
-    """The lock keeper, a figure in the box that stands in the way: a long coat wide at the foot, shoulders, his arms down, his head, a cap."""
-    hu, hv, hw = h
-    base = -hw
-    coat = (0.24, 0.30, 0.28)
-    r = min(hu, hv)
-    out = [(CYLINDER, (0.0, 0.0, base + 0.55), (2 * r, 2 * r, 1.1), 0.0, 0.0, coat, 0.0),
-           (CYLINDER, (0.0, 0.0, base + 1.30), (2 * r * 0.85, 2 * r * 0.85, 0.40), 0.0, 0.0, tone(coat, 1.1), 0.0),
-           (SPHERE, (0.0, 0.0, base + 2 * hw - 0.17), (0.24, 0.26, 0.26), 0.0, 0.0, (0.80, 0.64, 0.52), 0.0),
-           (CYLINDER, (0.0, 0.0, base + 2 * hw - 0.04), (0.28, 0.28, 0.06), 0.0, 0.0, (0.14, 0.16, 0.20), 0.0)]
-    for su in (-1, 1):
-        out.append((CUBE, (su * r * 0.95, 0.0, base + 1.10), (0.08, 0.10, 0.62), 0.0, 0.0, tone(coat, 0.9), 0.0))
-    return out
-
-
-def mast(h):
-    """A mast: a round spar, iron bands on it."""
-    hu, hv, hw = h
-    d = 2 * min(hu, hv)
-    out = [(CYLINDER, (0.0, 0.0, 0.0), (d * 0.85, d * 0.85, 2 * hw), 0.0, 0.0, (0.30, 0.24, 0.18), 0.0)]
-    for k in range(3):
-        out.append((CYLINDER, (0.0, 0.0, -hw * 0.5 + hw * 0.5 * k), (d, d, 0.06), 0.0, 0.0, IRON, 0.0))
-    return out
-
-
-def hull(h):
-    """A hull: the dark planked body, the lighter deck and a rail along each side, and the bow drawn in toward +u in two steps."""
-    hu, hv, hw = h
-    dark = (0.22, 0.18, 0.15)
-    out = [(CUBE, (-0.18 * hu, 0.0, -0.05 * hw), (1.64 * hu, 2 * hv, 1.9 * hw), 0.0, 0.0, dark, 0.0),
-           (CUBE, (0.76 * hu, 0.0, -0.05 * hw), (0.24 * hu, 1.4 * hv, 1.9 * hw), 0.0, 0.0, dark, 0.0),
-           (CUBE, (0.94 * hu, 0.0, 0.0), (0.12 * hu, 0.7 * hv, 2 * hw), 0.0, 0.0, dark, 0.0),
-           (CUBE, (-0.18 * hu, 0.0, 0.92 * hw), (1.6 * hu, 1.8 * hv, 0.08), 0.0, 0.0, (0.52, 0.42, 0.30), 0.0)]
-    for sv in (-1, 1):
-        out.append((CUBE, (-0.18 * hu, sv * (hv - 0.05), hw - 0.06), (1.62 * hu, 0.1, 0.12), 0.0, 0.0, tone(dark, 1.4), 0.0))
-    return out
-
-
-def cabin(h):
-    """The deckhouse of the Alba: its walls, a roof, the door and two windows."""
-    hu, hv, hw = h
-    out = [(CUBE, (0.0, 0.0, -0.05), (2 * hu, 2 * hv, 2 * hw - 0.1), 0.0, 0.0, (0.48, 0.38, 0.28), 0.0),
-           (CUBE, (0.0, 0.0, hw - 0.05), (2 * hu, 2 * hv, 0.1), 0.0, 0.0, (0.28, 0.22, 0.18), 0.0),
-           (CUBE, (hu - 0.01, 0.0, -0.25), (0.02, 0.6, 1.1), 0.0, 0.0, (0.22, 0.16, 0.12), 0.0)]
-    for sv in (-1, 1):
-        out.append((CUBE, (0.0, sv * (hv - 0.01), 0.3), (0.5, 0.02, 0.35), 0.0, 0.0, (0.70, 0.74, 0.80), 0.1))
-    return out
-
-
 # ---------------------------------------------------------------------------------------------------- the market and the bell (solid boxes: inside)
 
 def stone_block(h):
@@ -388,12 +266,6 @@ def stone_block(h):
     for su in (-0.5, 0.5):
         out.append((CUBE, (su * hu, 0.0, 0.0), (0.05, 2 * hv, 2 * hw), 0.0, 0.0, (0.52, 0.42, 0.28), 0.0))
     return out
-
-
-def lit_pane(h):
-    """A window lit from inside (B after the gate, q1.lit_south_windows): a pane of the warm light of a lit window, glowing, the size of its box."""
-    hu, hv, hw = h
-    return [(CUBE, (0.0, 0.0, 0.0), (2 * hu, 2 * hv, 2 * hw), 0.0, 0.0, LIT_WINDOW, 1.0)]
 
 
 def apple_crate(h):
@@ -452,28 +324,25 @@ def wheel(h):
     return out
 
 
-LOOKS = {'crew list': crew_list, 'carving': carving, 'plaque': plaque, 'name board': name_board, 'book stand': book_stand,
-         'logbook': logbook, 'letter': letter, 'stub': stub, 'note': note,
-         'rope': rope, 'paper lantern': paper_lantern, 'hatch': hatch, 'portcullis': portcullis, 'weight': weight, 'chain': chain, 'keeper': keeper, 'mast': mast, 'hull': hull,
-         'cabin': cabin, 'stone block': stone_block, 'lit pane': lit_pane, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
+LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub, 'note': note,
+         'rope': rope, 'paper lantern': paper_lantern, 'portcullis': portcullis, 'weight': weight, 'chain': chain,
+         'stone block': stone_block, 'apple crate': apple_crate, 'rope bead': rope_bead, 'rope coil': coil_of_rope, 'rope drop': rope_drop,
          'cleat': cleat, 'wheel': wheel, 'cap stone': cap_stone, **{k: drawing(k) for k in DRAWINGS if k != 'mason mark'}}
 
 WALL_REACH = 2.5                      # metres from the place of a mark to the wall its drawing is on
 WALL_THICK = 0.42                     # metres from the outline of a building to the inner face of its wall (the walls of the rooms are 0.4 m)
 
-# How a mark of the table of finds is held (island/parts/q1.py read_things): on the face of the nearest wall, at the height of a child's hand, or on the floor of its place;
+# How a mark of the table of finds is held (island/parts/scenes.py read_things): on the face of the nearest wall, at the height of a child's hand, or on the floor of its place;
 # and the half size of its box. A mark with no look keeps the plate it had.
 MOUNTS = {**{k: ('wall', (0.38, 0.02, 0.28)) for k in DRAWINGS if k != 'mason mark'}, 'cap stone': ('floor', (0.4, 0.18, 0.06)), 'plaque': ('wall', (0.26, 0.02, 0.17)),
-          'name board': ('floor', (0.65, 0.14, 0.03)), 'book stand': ('floor', (0.28, 0.21, 0.55)), 'letter': ('floor', (0.12, 0.08, 0.02)),
+          'book stand': ('floor', (0.28, 0.21, 0.55)),
           'stub': ('floor', (0.1, 0.1, 0.28)), 'note': ('floor', (0.11, 0.05, 0.55)), 'rope': ('floor', (1.0, 0.2, 0.05)),
-          'paper lantern': ('floor', (0.11, 0.11, 0.2)), 'logbook': ('floor', (0.11, 0.15, 0.025))}
+          'paper lantern': ('floor', (0.11, 0.11, 0.2))}
 
 # What each thing is called on the screen, over the key of its prompt (src/render/Hud.h): a noun in English, the key of its Japanese in data/text_ja.tsv. The name of a
 # thing is how the files know it ('chalk 3'); the label is what the player is told it is. Every thing has one (town/__init__.py things_of() stops on a thing without).
 LABELS = {
-    'crew list': 'crew list', 'sea gate': 'lock keeper', 'office copy': 'copy of the crew list', 'carving': 'carving',
-    "alba's log": "ship's log", 'fisherman': 'fisherman', 'name board': 'name board', 'mole boy': 'boy', 'fair crowd': 'two women',
-    'order book': 'order book', 'corner man': 'old man', 'mira letter': 'letter', 'keeper searching': 'keeper',
+    'fisherman': 'fisherman', 'mole boy': 'boy', 'fair crowd': 'two women', 'corner man': 'old man', 'keeper searching': 'keeper',
     'mason': 'mason', 'prop stub': 'rotten prop', 'hall arch': 'arch', 'mason wall': 'wall', 'steps note': 'note', 'tarred rope': 'tarred rope', 'ringer': 'bell ringer',
     'chalk map': 'chalk map', 'well woman': 'woman', 'lintel block': 'stone block',
     'apple crate': 'apple crate', 'bell rope': 'bell rope', 'bell wheel': 'gold wheel', "child's lantern": 'paper lantern', "keeper's log": "keeper's log",
@@ -496,3 +365,19 @@ def in_game(name, half):
     for shape, (u, v, w), (su, sv, sw), yaw, tilt, colour, glow in LOOKS[name](half):
         out.append((shape, (u, w, v), (su, sw, sv), yaw, tilt, tuple(colour), glow))
     return out
+
+
+def to_mesh(m, c, half, yaw, name):
+    """The parts of the look `name` of a box at c (plan axes) turned by yaw, into the mesh m (the same placing as src/scene/Things.h Part)."""
+    ca, sa = math.cos(yaw), math.sin(yaw)
+    for shape, (u, v, w), (su, sv, sw), pyaw, tilt, col, _glow in LOOKS[name](half):
+        at = (c[0] + u * ca - v * sa, c[1] + u * sa + v * ca, c[2] + w)
+        if shape == CYLINDER and not tilt:
+            m.cyl(at[:2], su / 2, su / 2, at[2] - sw / 2, at[2] + sw / 2, col, n=12)
+        elif shape == CYLINDER:                                         # its axis, w, turned round u toward +v as the game turns it (RotationX), then round w by the yaw
+            cy, sy = math.cos(yaw + pyaw), math.sin(yaw + pyaw)
+            av, aw = math.sin(tilt) * sw / 2, math.cos(tilt) * sw / 2
+            d = (-av * sy, av * cy, aw)
+            m.tube(tuple(a - b for a, b in zip(at, d)), tuple(a + b for a, b in zip(at, d)), su / 2, su / 2, col, n=12)
+        else:                                                           # mesh.box turns up toward -v for a positive tilt: the game's sign is the other
+            m.box(at, (su, sv, sw), yaw + pyaw, col, tilt=(0.0, -tilt) if tilt else None)

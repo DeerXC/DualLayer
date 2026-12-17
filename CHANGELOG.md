@@ -177,6 +177,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The preparation stations deleted: P1 the planks, P2 the olive, P3 the box above the tide line, T2's crate and the big things on slots with `Carry` (town file version 21) (2026-12-17, DESIGN 12.1).
 - The places only B reached deleted: the sea cave, the cave stair, the crypt and the east shore, with their tunnels, tide water and finds; their old lines hold the headland's ground (2026-12-17, DESIGN 7.14, `tools/map/island/land.py` HOLDS).
 - Help when stuck: the clue to read next for a `Day`, vague then exact after 180 s without progress, with the map's circle and the icon once; `data/help.tsv` with the threads' 20 clues and the lines left to write, tests; not yet called by the session (2026-12-17, DESIGN 10.9, `scene/Help.h`).
+- The first question deleted: the crew list, the lock keeper's opening of the sea gate, the Alba, the carved bollard, Mira's letter, T1's heap and T3's lost pier end; the gate stays shut as stone and iron (2026-12-17, DESIGN 12.1, 8.8).
 
 ## m1-models (done, 2026-11-17)
 

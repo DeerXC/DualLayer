@@ -1,4 +1,4 @@
-"""The harbour office (DESIGN 8.8; island/parts/q1.py office), the one civic building of the quay: a warm ochre block of two floors under a roof whose
+"""The harbour office (DESIGN 8.8; island/parts/harbour.py office), the one civic building of the quay: a warm ochre block of two floors under a roof whose
 ridge runs along the quay, its door on the quay and, 4.0 m up, the loading door of the upper room on a stone landing under a tiled hood. The landing's edge
 is drawn as the mark of a grip (DESIGN 3.7): pale worn stone with two iron rings under it. In A the fair is on: the door stands open, the upper door is barred with
 planks, the shutters are folded back, and a stone stair hangs on the front up to the landing, its foot shut by an iron gate and screen. In B the office
@@ -62,7 +62,7 @@ def frames():
 
 
 def side_windows(name):
-    """The windows of the walls the plan only paints (q1.office windows: two floors): (u, sill, height) in the wall's frame, as tall as the front's. None on
+    """The windows of the walls the plan only paints (harbour.office windows: two floors): (u, sill, height) in the wall's frame, as tall as the front's. None on
     the west, which stands 0.3 m from the corner house."""
     rows = dict(east=(-2.4, 0.0, 2.4), north=(-3.0, 0.0, 3.0), west=())[name]
     return [(u, z, h) for (z, h) in ((PAD + 0.9, 1.6), (PAD + O["sill"] + 1.0, 1.4)) for u in rows]
@@ -188,7 +188,7 @@ def spans(a, c, holes):
 
 def rooms(b, Mm, moment, xm):
     """The ground floor and the upper room (DESIGN 8.1, 14 slice step 3) on their solids (OS.rooms, OS.floors), in the front's frame. Few large things, one warm
-    lamp, the clue the focus: the desk of the crew list under the lit lamp (A), the harbourmaster's table with the office copy and the lamp lit in B.
+    lamp, one focus: the desk under the lit lamp (A), the harbourmaster's table with the lamp lit in B.
     B by the ledger (3.9): the ground floor was under the storm's sea (the line on its four walls, the stove rusted, its kettle and what stood low carried
     off, the chair thrown over); the upper room is over it and under the roof, so it is kept, grey and sound, but for the boards by the door left open
     twelve years, which the rain has rotted."""
@@ -394,8 +394,8 @@ def rooms(b, Mm, moment, xm):
     b.tube(Mm["lit"] if moment == "B" else Mm["glass"], (lu, lv, z1 + 0.06), (lu, lv, z1 + 0.3), 0.06, n=8, r2=0.045)
     b.tube(Mm["iron"], (lu, lv, z1 + 0.3), (lu, lv, z1 + 0.36), 0.04, n=6, r2=0.015)
 
-    # the press (the plan's) on the north wall behind the order book's stand: a plinth, the body, a cornice, two panelled doors, rolled charts on top;
-    # the stand has its own rug
+    # the press (the plan's) on the north wall: a plinth, the body, a cornice, two panelled doors, rolled charts on top;
+    # a rug in front of it
     p0, p1, q0, q1, z0, z1 = blk["press"]
     rug(p0 - 0.3, p1 + 0.3, q0 - 2.3, q0 - 0.25)
     b.box(timber, p0 - 0.03, p1 + 0.03, q0 - 0.03, q1, z0, z0 + 0.14)

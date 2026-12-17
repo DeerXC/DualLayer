@@ -81,8 +81,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
         m_endingThing = m_town.things[k].name == town::kFirstEnding ? static_cast<int>(k) : m_endingThing;
     }
     m_townLamps = town::TownLamps(m_town);
-    m_notebook.Open("Q1"); // the pictures of the first frame: the wreck of the Alba outside the sea gate, the dark lighthouse
-    m_notebook.Open("Q4");
+    m_notebook.Open("Q4"); // the picture of the first frame: the dark lighthouse
     // the first minute (docs/DESIGN.md 10.6): the line of the first voice (town::kFirstVoice), if the town file has that
     // mark, is heard and written on its page. Heard, it is read: help when stuck never points at it (scene/Guidance.h).
     const int heard = m_things.Hear(town::kFirstVoice);
@@ -294,9 +293,9 @@ void TownSession::SetDone(const std::string& name)
     DL_LOG_INFO("Main", "--done: %s is done in the past", name.c_str());
 }
 
-/// The ending of the first question (docs/DESIGN.md 8.8): a moment after the sea gate is opened (the lock keeper's line
-/// is read in A), the camera frames the gate open, the Alba at her berth and the lit windows of his hut
-/// (town::kFirstEndingShot), then hands the view back. Walking is never taken away; a turn of the mouse ends the shot.
+/// The ending of the first question (docs/DESIGN.md 10.6): a moment after the thing town::kFirstEnding is opened, the camera
+/// frames the shot town::kFirstEndingShot of the town file, then hands the view back. Walking is never taken away; a turn
+/// of the mouse ends the shot. A town without that thing has no ending: nothing happens here.
 void TownSession::PlayEnding(const Frame& frame)
 {
     if (m_ended || m_endingThing < 0)

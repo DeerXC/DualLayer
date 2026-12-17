@@ -25,8 +25,6 @@ ZOOM	拡大・縮小
 CLOSE	閉じる
 
 # the notebook (scene/Notebook.h)
-WHY DID THE ALBA SINK?	アルバ号はなぜ沈んだのか
-THE MAST OF THE ALBA STANDS OUTSIDE THE SEA GATE.	アルバ号のマストが、海門の外に立っている。
 WHY COULD NOBODY GET UP?	なぜ誰も上がれなかったのか
 THE STALL STAIR IS BURIED UNDER ITS LINTEL.	屋台の階段が、まぐさ石の下に埋もれている。
 WHY WAS THE BELL SILENT?	鐘はなぜ鳴らなかったのか
@@ -35,22 +33,14 @@ WHY WAS THE LIGHTHOUSE DARK?	灯台はなぜ暗かったのか
 THE LIGHTHOUSE IS DARK.	灯台が暗い。
 
 # what the hands hold (the item of a take)
-crew list	乗組員名簿
 bell rope	鐘の綱
 
-# what the prompt calls each thing (island/parts/looks.py LABELS; "crew list" and "bell rope" are above)
-lock keeper	閘門番
-copy of the crew list	名簿の写し
-carving	刻み文字
-ship's log	航海日誌
+# what the prompt calls each thing (island/parts/looks.py LABELS; "bell rope" is above)
 fisherman	漁師
-name board	船名板
 boy	少年
 two women	二人の女
 woman	女
-order book	命令簿
 old man	老人
-letter	手紙
 keeper	灯台守
 mason	石工
 rotten prop	腐った突っ張り
@@ -67,20 +57,11 @@ paper lantern	紙ちょうちん
 keeper's log	灯台守の日誌
 chalk drawing	チョークの絵
 
-# the harbour and the first question (island/parts/q1.py, island/finds.py)
-THE CREW LIST OF THE ALBA. THE LAST NAME IS MIRA.	アルバ号の乗組員名簿。最後の名前はミラ。
-THE LOCK KEEPER READS THE NAME. MIRA? HE OPENS THE GATE HIMSELF.	閘門番が名前を読む。「ミラ？」彼は自分の手で門を開けた。
-THE LOCK KEEPER STOPS YOU WITH A HAND. ORDERS FROM ABOVE: NOBODY PASSES TONIGHT.	閘門番が手で制する。「上からの命令だ。今夜は誰も通さん。」
-THE OFFICE COPY OF THE CREW LIST OF THE ALBA, KEPT DRY. THE LAST NAME, IN A GIRLS HAND: MIRA.	事務所に残るアルバ号の乗組員名簿の写し。濡れずに残っている。最後の名前は、少女の字で、ミラ。
-CARVED ON THE LAST BOLLARD: DONT TELL FATHER. MIRA.	最後の係船柱に刻まれた文字：「父さんには内緒　ミラ」
-THE ALBAS LOG: NO LIGHT ON THE ISLAND. WE FELT OUR WAY BACK BY THE ROCKS.	アルバ号の航海日誌：島に灯りはなかった。岩を頼りに、手探りで戻った。
+# the harbour (island/finds.py)
 THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.	漁師：「網は破れたが、潮はいい。今夜つくろって、明日は漁だ。」
-A BOARD, SALT-WHITE: ALBA. THE PAINT OF HER NAME OUTLASTED HER.	潮で白くなった板：アルバ。船よりも長く、名前の塗料が残った。
 THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.	少年：「大物は、雨の前にしか食いつかないんだ。」
 TWO WOMEN: THE GATE IS SHUT AND THE BOATS ARE WAITING. THE ORDER CAME FROM ABOVE, THEY SAY.	二人の女：「門が閉まって、船が待たされてる。上からの命令ですって。」
-ORDER BOOK: AFTER SUNSET THE SEA GATE IS SHUT. NO EXCEPTIONS. BY ORDER.	命令簿：日没後、海門を閉鎖すること。例外は認めない。以上、命令。
 THE OLD MAN: A BAD SKY TONIGHT. MY KNEES KNOW IT BEFORE THE GLASS DOES.	老人：「今夜は空が悪い。晴雨計より先に、膝が知らせてくる。」
-A LETTER UNDER THE NETS, NEVER OPENED. FATHER, I SIGNED ON THE ALBA FOR ONE NIGHT. DONT BE ANGRY. BACK BY MORNING. MIRA.	網の下の手紙。封は切られていない。「父さん、一晩だけアルバ号に乗ります。怒らないで。朝には戻ります。ミラ」
 
 # the market and the second question (island/parts/q2.py, island/finds.py)
 THE MASON: THE LINTEL IS CRACKED. AFTER THE FAIR I WILL MEND IT. UNTIL THEN TIMBER WILL HOLD.	石工：「まぐさ石にひびが入っている。祭りが終わったら直す。それまでは材木で持つ。」

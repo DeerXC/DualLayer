@@ -18,8 +18,8 @@
 //           walls (town::CameraClearDistance); pulled in, it swings up and widens its lens (scene/FollowCamera.h). It does not follow a jump exactly: the eye lags while the body rises and
 //           falls (scene/EyeFollow.h), so that a jump has height in the picture. A landing lowers the eye for a moment
 //           by the length of the fall ([camera] land_dip). The
-//           first frame looks where the town file says (spawn yaw and pitch): the heap of the quay, the mast of the
-//           wreck and the dark lighthouse (tests/test_firstminute.cpp).
+//           first frame looks where the town file says (spawn yaw and pitch): the quay, the sea gate and the dark
+//           lighthouse (tests/test_firstminute.cpp).
 // Overlay:  drawn last (render/Hud.h, render/MapView.h): a dot, the one prompt of the key that does something now, a
 //           status line. Lost device: Present reports it, the loop builds device and models again (Gpu::Recover); the
 //           moment, the town and the camera stay as they were. After kMaxRecoveries tries the session says so and ends.
@@ -226,7 +226,7 @@ class TownSession
     std::int64_t m_last = 0;
     double m_fpsTimer = 0.0;
     std::string m_shotPath; ///< --shot: where the picture goes; empty in a normal run
-    // the ending of the first question (docs/DESIGN.md 8.8): the gate opened, the camera frames the gate and the Alba
+    // the ending of the first question (docs/DESIGN.md 10.6): a thing done, then a framed shot
     int m_endingThing = -1;     ///< the thing whose doing ends it (town::kFirstEnding), -1 when the town has none
     float m_endingWait = -1.0f; ///< UNITS: seconds until the shot; negative: not waiting
     bool m_ended = false;       ///< it has played (once a run)

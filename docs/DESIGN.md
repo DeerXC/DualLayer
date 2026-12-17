@@ -220,7 +220,7 @@ Not made: free physics, throwing, an inventory, timers.
 - No fall damage. Falling into the water, or pressing R, returns her to the last safe place.
 - The follow camera is 4.0 m behind at 55 degrees, a little above the head and looking slightly down, the head a little under the middle of the frame; the pitch is the mouse's alone. Where a wall pulls it in, it swings up and widens toward 70 degrees, so the figure stays whole instead of being cut at the hips (`scene/FollowCamera.h`).
 - At an overlook (7.6), when a landmark first comes into view (7.8), in the opening and the ending (5) and when a photo is shown (3.11), the camera frames a shot by itself, easing in and out over a second or two.
-- Outside the beats of chapter 5 marked "no control", any turn of the mouse hands the view back at once, and walking is never taken away. A shot is data of the town file, an eye and the point it looks at (`spec.SHOTS`, `scene/FramedShot.h`).
+- Outside the beats of chapter 5 marked "no control", any turn of the mouse hands the view back at once, and walking is never taken away. A shot is data of the town file, an eye and the point it looks at (`scene/FramedShot.h`).
 - Raising the camera switches to the first-person viewfinder (3.1).
 - The light of the night is a torch from home with a small beam: what it lights is what is seen. Rejected: lightning and the far lights of the church alone, because too little could be seen and play became tiring.
 

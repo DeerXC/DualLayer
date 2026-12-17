@@ -9,7 +9,6 @@ One row is one thing in one place, in the moments it is in. Its kind says how th
     mark      a mark of the child (8.5) or of a person, read, and a line of the notebook of Q4
     landmark  a thing the picture of a question needs, which the game already has (the gate, the crane)
     way       a way that only one moment has (it is geometry; this row names it for the plan)
-    act       a thing that is done in A (the game already has them: Q1)
 `prop` names the builder of island/parts/scenes.py; `look` what a mark is drawn as (island/parts/looks.py: on a wall or on its floor); `read` is the line of a mark, in English: it is the key of its Japanese in data/text_ja.tsv (tests/test_text.cpp).
 Positions are in the plan of the island (x east, y north, z up): `q(x, d)` is the point of the quay `d` metres behind its edge over the water.
 A row gives no height: a find stands on what holds it (`settle`, DESIGN 7.10). With no `on` that is the floor of the plan under its place: the floor of the house it is in, else
@@ -60,14 +59,12 @@ def F(id_, kind, x, y, moments='AB', desc='', question='', prop='', read='', aft
 def harbour():
     f = []
     a = f.append
-    # ---- the pier and the mole: the end of the pier is the first lesson of the lantern (T3), the mole the first place that is seen and not reached
-    a(F('carving', 'clue', spec.PIER_X, quay_face(spec.PIER_X) - spec.PIER_LEN + 0.6, 'A', 'carved on the last bollard (in B, read inside the circle of the lantern)', 'Q1'))
+    # ---- the pier and the mole: the mole is the first place that is seen and not reached
     a(F('fair boats', 'story', 9.9, -35.6, 'A', "the fair's boats moored along the pier, a net half mended on its deck", prop='net_mender'))
     a(F('fisherman', 'person', 8.5, -36.6, 'A', 'the fisherman mending his net', prop='person', coat='fisher', facing=0.0, read='THE FISHERMAN: A TORN NET AND A GOOD TIDE. MEND NOW, FISH TOMORROW.'))
     a(F('mole lanterns', 'story', -9.0, -44.3, 'A', "the fair's paper lanterns along the mole", on='mole', prop='paper_lanterns', length=18.0))
     a(F('mole gulls', 'story', -9.0, -46.0, 'B', 'gulls nesting in the parapet of the mole', on='mole', over=spec.MOLE_WALL['height'], prop='nest'))
     a(F('mole view', 'view', 20.0, -44.7, 'AB', 'the whole town from the mole: harbour, market, lanes, the bell tower and the lighthouse', on='mole'))
-    a(F('name board', 'clue', -22.6, -41.4, 'B', "the Alba's name board, thrown onto the mole by the sea", 'Q1', on='mole', look='name board', read="A BOARD, SALT-WHITE: ALBA. THE PAINT OF HER NAME OUTLASTED HER."))
     a(F('mole boy', 'person', 46.0, -36.7, 'A', 'a boy fishing off the mole, his line in the water', on='mole', prop='person', coat='boy', facing=3.0, read='THE BOY: THE BIG ONES ONLY BITE WHEN IT IS ABOUT TO RAIN.'))
     a(F('mole line', 'story', 46.0, -36.7, 'B', 'his line, still tied to the ring, in the weed', on='mole', prop='ring_line'))
     a(F('mole lamp', 'story', 33.0, -42.1, 'AB', 'the harbour lamp half way along the mole: lit in A, its glass broken in B', on='mole', prop='mole_lamp'))
@@ -81,13 +78,12 @@ def harbour():
     a(F('what lasts', 'story', 9.2, -31.0, 'B', 'black piles stand, pale posts are stubs: what lasts (10.7)', prop='pile_marks'))
     # ---- the west quay: the lock keeper, the gate, the hut
     a(F('waiting boats', 'story', *q(-16.0, 1.6), 'AB', "A: the fair's boats waiting inside the shut gate; B: their rings, empty", prop='rings'))
-    a(F('hut supper', 'story', -27.0, -23.0, 'A', "the lock keeper's supper on the table, Mira's chair pulled out", prop='table_supper', plates=2))
+    a(F('hut supper', 'story', -27.0, -23.0, 'A', "the lock keeper's supper on the table, a second chair pulled out", prop='table_supper', plates=2))
     a(F('hut shelf', 'story', *hut_xy('drowned'), 'B', "his low shelf of drowned things on the tide line: a boot, a bottle, a child's shoe", prop='shelf'))
     a(F('hut table', 'story', -27.0, -23.0, 'B', "his table, the cloth stained by the sea that stood over it", prop='table_supper', plates=0))
-    a(F("alba's log", 'reward', -15.0, -30.95, 'B', "the Alba's log on her deck, once the gate is open (the thing `alba's log`, parts/q1.py)", 'Q4', on='alba_deck', after='gate'))
     # ---- the harbour office
     a(F('office stove', 'story', 4.2, -13.0, 'AB', 'the stove of the ground floor (a solid of solids/office.py, drawn by art/harbour/office.py): a kettle on it (A), rusted, the kettle gone (B)'))
-    a(F('order book', 'clue', 0.2, -13.0, 'B', "the harbourmaster's order book, open at that night", 'Q1', on='office_upper', look='book stand', read="ORDER BOOK: AFTER SUNSET THE SEA GATE IS SHUT. NO EXCEPTIONS. BY ORDER."))
+    a(F('office press', 'story', 0.2, -13.0, 'B', 'the press on the north wall of the upper room (a solid of solids/office.py, drawn by art/harbour/office.py)', on='office_upper'))
     # ---- the corner house: a roof terrace in A, a ruin that is walked in B
     a(F('corner garden', 'story', -4.95, -13.9, 'A', 'a roof garden: basil in pots, a washing line, an old man and his chair', on='roof:corner', prop='planters', wild=False))
     a(F('corner washing', 'story', -4.95, -12.0, 'A', 'washing hung to dry in the evening wind', on='roof:corner', prop='washing_line', length=2.6))
@@ -98,8 +94,6 @@ def harbour():
     # ---- the sheds and the roof by the sea stair: the roofs are the second street
     a(F('crates', 'way', 29.0, -21.3, 'A', "the fair's crates, stacked to the roof of the second shed: the ladder of A", on='crate'))
     a(F('crate marks', 'story', 30.4, -21.4, 'B', 'pale stubs and rope ends where the crates stood: raw timber is gone in B (10.7)', prop='stubs'))
-    a(F('mira letter', 'clue', 25.9, -14.8, 'B', "a letter under the nets, never opened: the loft was cut off when the second shed fell", 'Q1', on='roof:shed1',
-        look='letter', read='A LETTER UNDER THE NETS, NEVER OPENED. FATHER, I SIGNED ON THE ALBA FOR ONE NIGHT. DONT BE ANGRY. BACK BY MORNING. MIRA.'))
     a(F('loft nets', 'story', 25.1, -15.0, 'B', 'the nets fallen from their rusted hooks in the loft, shut off since the second shed fell (art/harbour/loft.py)', on='roof:shed1'))
     a(F('shed roofs view', 'view', 32.7, -19.0, 'AB', 'the whole harbour from the roofs of the sheds (overlook 2)', on='roof:shed2'))
     a(F('shed rope', 'story', 34.5, -17.0, 'AB', 'a coil of tarred rope (it lasts) beside a pale stub (rotted)', on='ground', prop='rope_coil'))

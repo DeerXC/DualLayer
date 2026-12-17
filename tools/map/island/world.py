@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q1, q2, q4, roofs, scenes, terraces
+from .parts import boulders, church, cliffs, edges, fair, harbour, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, terraces
 
 
 def build_world():
@@ -92,7 +92,7 @@ def shared(t, blds):
     return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], marks=[])
 
 
-HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, q1.office, q1.hut, q4.cottage)
+HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, harbour.office, harbour.hut, q4.cottage)
 
 
 def art_replaces(key):
@@ -167,15 +167,15 @@ def objects(t, blds, sh, art=None):
     roofs.crate_ladder(m, tagged['shed2'], np.random.default_rng(33))
     if 'office' in art_replaces('pieces'):
         with m.collider():
-            q1.office(m, np.random.default_rng(5))
+            harbour.office(m, np.random.default_rng(5))
     else:
-        q1.office(m, np.random.default_rng(5))
+        harbour.office(m, np.random.default_rng(5))
     if 'hut' in art_replaces('pieces'):
         with m.collider():
-            q1.hut(m, np.random.default_rng(6))
+            harbour.hut(m, np.random.default_rng(6))
     else:
-        q1.hut(m, np.random.default_rng(6))
-    q1.hut_and_winch(m)
+        harbour.hut(m, np.random.default_rng(6))
+    harbour.winch(m)
     fair.fair_things(m, H, art_stalls='stalls' in art_replaces('pieces'))
     if 'hall' in art_replaces('pieces'):
         with m.collider():
@@ -203,6 +203,7 @@ def objects(t, blds, sh, art=None):
             harbour.sea_gate(m)
     else:
         harbour.sea_gate(m)
+    harbour.gate_iron(m)
     harbour.boats(m)
     harbour.quay_stone(m, np.random.default_rng(40))
     harbour.lamps(m, skip=art_replaces('lamps'))

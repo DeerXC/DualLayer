@@ -2,7 +2,7 @@
 stair of A hung on the front with its rail, gate and screen, the floors, the desk, the furniture of the two rooms and their lamps, what fills the doors in each
 moment, the hood and the roof.
 
-parts/q1.py office emits them as the office's colliders; art/harbour/office.py draws on them. The front is the south wall, its outer face on y0, the
+parts/harbour.py office emits them as the office's colliders; art/harbour/office.py draws on them. The front is the south wall, its outer face on y0, the
 back edge of the quay; "out" is toward the sea (-y).
 """
 import math

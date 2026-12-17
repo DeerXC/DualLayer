@@ -1,4 +1,4 @@
-"""The island as the town of the game (data/town.dlt): every triangle with its kind and material; the places and streets; the things of the first question;
+"""The island as the town of the game (data/town.dlt): every triangle with its kind and material; the places and streets; the things that change;
 the lamps and the plan of the map.
 
 The island is built in x east, y north, z up; the game is x east, y up, z north (left-handed): (x, y, z) goes to (x, z, y). The island is built once, and every
@@ -6,7 +6,6 @@ triangle is written with both moments (the second moment is a second light of th
 drawn (windows, planting, treads) is overlay.
 """
 import functools
-import math
 from pathlib import Path
 
 import numpy as np
@@ -14,7 +13,7 @@ import numpy as np
 import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
-from island.parts import beds, church, lighthouse, looks, q1, q2, q4, scenes
+from island.parts import beds, church, harbour, lighthouse, looks, q2, q4, scenes
 
 from . import art, png
 from .materials import Materials, accent, fit, hex_colour, light_of
@@ -61,10 +60,10 @@ def sea(mats, soup):
 
 
 def things_of(t, blds, mats):
-    """The things of the town in the game's coordinates: the first question, the marks of the table of finds, the second question and the small favour."""
+    """The things of the town in the game's coordinates: the marks of the table of finds and the things of the questions."""
     out = []
     walls = world.wall_faces(blds, world.shared(t, blds).plan)          # the faces a drawn mark is put on
-    for th in q1.things(walls, t["finds"]) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
+    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
         boxes = [(state, MOMENT[moment], mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
                  for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the name of the look (island/parts/looks.py)
         h = th["handle"]
@@ -73,10 +72,8 @@ def things_of(t, blds, mats):
 
 
 def first_frame():
-    """(yaw, pitch) of the first frame: between the bearing of the wreck and that of the lighthouse, looking a little up (docs/DESIGN.md 10.6)."""
-    sx, sy, _sz = spec.FIRST_FRAME
-    (lx, ly), (wx, wy) = spec.LIGHTHOUSE, spec.WRECK_XY
-    return 0.5 * (math.atan2(wx - sx, wy - sy) + math.atan2(lx - sx, ly - sy)), spec.FIRST_FRAME_PITCH
+    """(yaw, pitch) of the first frame: toward the sea gate with the lighthouse in the picture, looking a little up (docs/DESIGN.md 10.6)."""
+    return spec.FIRST_FRAME_YAW, spec.FIRST_FRAME_PITCH
 
 
 def make_town(record=None):
@@ -124,7 +121,7 @@ def make_town(record=None):
     out.add_triangles(V, np.full(len(V), dlt.BOTH, np.uint8), kinds, ids)
     fs = t["finds"]
     out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
-    out.lamps = [(x, z, y, r, accent("A"), i, f, dlt.BOTH) for (x, y, z, r, i, f) in q1.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of A (palette)
+    out.lamps = [(x, z, y, r, accent("A"), i, f, dlt.BOTH) for (x, y, z, r, i, f) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps)]   # every lamp the warm accent of A (palette)
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)
@@ -133,7 +130,6 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, rock)
     art_of(out, mats)
-    out.shots = [(name, (sh['eye'][0], sh['eye'][2], sh['eye'][1]), (sh['at'][0], sh['at'][2], sh['at'][1])) for name, sh in spec.SHOTS.items()]   # island (x, y, z) to the game's (x, up, z)
     return out
 
 

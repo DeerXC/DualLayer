@@ -1,8 +1,8 @@
-// Things.h - the things that change in the town (docs/DESIGN.md 3.3, 3.5, 3.6 and 8): a gate raised by its winch, a
-// crate pushed down a slip, a paper taken and given to a person, a mark read.
+// Things.h - the things that change in the town (docs/DESIGN.md 3.3, 3.5, 3.6 and 8): a gate opened, a crate pushed
+// down a slip, a thing taken and given to a person, a mark read.
 // Data:      each thing comes from the model (data/town.dlt, scene/Town.h ThingDef): a handle and boxes, each box in
 //            one or both moments and in one state (shut or open), and, for a thing that exists only after another is
-//            open, the name of that one (`after`: the Alba's log on her deck exists after the gate is opened).
+//            open, the name of that one (`after`).
 // Verbs:     what the prompt says: OPEN (a gate), PUSH (a crate), TAKE (a paper: it goes to the hands, one thing at a
 //            time), GIVE (to a person: he needs the thing in the hands, takes it and the thing opens; anything else he
 //            refuses with his line and nothing is lost), READ (a mark, in the moment it stands in: nothing changes

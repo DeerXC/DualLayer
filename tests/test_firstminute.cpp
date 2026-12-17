@@ -3,15 +3,15 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_firstminute.cpp -o test_firstminute
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only firstminute
 // Why: a player who does not ask for help must still know what the game asks (docs/DESIGN.md 2, principle 7; 10.6). The goal is the
-// dark lighthouse at the top of the island, in sight from the first frame, with the mast of the Alba outside the sea gate (T0). There
-// is no marker: nothing is "the next thing to do" (3.4); help comes only when the player is stuck (10.9). What is checked:
-//   1. the rays: from the camera of the first frame, and from the eye, the shaft of the lighthouse and the mast of the wreck are seen
-//      (nothing of the town in the way)
-//   2. the first frame: the shaft of the lighthouse (inside the frame) and the mast (8 % in from its edge) are inside the picture for the lens of the game ([camera] fov_deg) on the screens
+// dark lighthouse at the top of the island, in sight from the first frame. There is no marker: nothing is "the next thing to
+// do" (3.4); help comes only when the player is stuck (10.9). What is checked:
+//   1. the rays: from the camera of the first frame, and from the eye, the shaft of the lighthouse is seen (nothing of the town
+//      in the way)
+//   2. the first frame: the shaft of the lighthouse is inside the picture for the lens of the game ([camera] fov_deg) on the screens
 //      16:9 and 16:10 and for a wide lens (90 degrees) on 4:3 as well
 //   3. the help: the game opens in A, with no first voice in the town file (scene/TownTypes.h kFirstVoice); the goal of the help
-//      (scene/Guidance.h) is a mark to read that is there from the start (never an act, never the Alba's log, which comes after the
-//      gate); standing still, the time without progress grows
+//      (scene/Guidance.h) is a mark to read that is there from the start (never an act); standing still, the time without
+//      progress grows
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -168,23 +168,6 @@ Vec3 LighthouseShaft()
     return {-4.0f, 45.0f, 14.0f - 3.83f};
 }
 
-/// The mast of the Alba: the tall thin box of B that stands outside the sea gate before Q1.
-Vec3 MastTop()
-{
-    const town::TownData& t = Town();
-    for (const town::ThingDef& d : t.things)
-    {
-        for (const town::ThingBox& b : d.boxes)
-        {
-            if (b.state == 0 && b.worlds == 2u && b.half.y > 3.0f)
-            {
-                return {b.centre.x, b.centre.y + b.half.y - 0.5f, b.centre.z};
-            }
-        }
-    }
-    return {};
-}
-
 void TestRays()
 {
     static Meshes m;
@@ -194,10 +177,7 @@ void TestRays()
                 static_cast<double>(v.eye.z), static_cast<double>(v.camera.x), static_cast<double>(v.camera.y),
                 static_cast<double>(v.camera.z));
     const Vec3 lighthouse = LighthouseShaft();
-    const Vec3 mast = MastTop();
-    CHECK(lighthouse.y > 40.0f && mast.y > 4.0f);
     CHECK(!Blocked(m.island, v.camera, Toward(v.camera, lighthouse, 0.2f)) && !Blocked(m.island, v.eye, Toward(v.eye, lighthouse, 0.2f)));
-    CHECK(!Blocked(m.island, v.camera, Toward(v.camera, mast, 0.6f)) && !Blocked(m.island, v.eye, Toward(v.eye, mast, 0.6f)));
 }
 
 void TestFirstFrame()
@@ -211,32 +191,26 @@ void TestFirstFrame()
     const Vec3 back = tri::Sub(v.camera, v.pivot);
     const float boom = std::sqrt(tri::Dot(back, back));
     CHECK(boom >= 0.85f);
-    const Vec3 wanted[2] = {LighthouseShaft(), MastTop()};
+    const Vec3 p = LighthouseShaft();
     float worst = 0.0f;
     int outside = 0;
     for (const auto& [fov, aspect] : {std::pair<float, float>{v.fov, 16.0f / 9.0f}, {v.fov, 16.0f / 10.0f}, {90.0f, 16.0f / 9.0f},
                                        {90.0f, 16.0f / 10.0f}, {90.0f, 4.0f / 3.0f}})
     {
-        for (int k = 0; k < 2; ++k)
+        // inside the frame: over the roofs the shaft is seen just under the top edge
+        float x = 0.0f;
+        float y = 0.0f;
+        const bool in = Project(v, p, fov, aspect, x, y) && std::fabs(x) <= 1.0f && std::fabs(y) <= 1.0f;
+        if (!in)
         {
-            const Vec3& p = wanted[k];
-            // a margin of 8 % of the half, but the shaft of the lighthouse only inside the frame: over the roofs it is seen just
-            // under the top edge
-            const float edge = k == 0 ? 1.0f : 0.92f;
-            float x = 0.0f;
-            float y = 0.0f;
-            const bool in = Project(v, p, fov, aspect, x, y) && std::fabs(x) <= edge && std::fabs(y) <= edge;
-            if (!in)
-            {
-                std::printf("  outside: lens %.0f aspect %.2f point %.1f %.1f %.1f (%.2f %.2f)\n", static_cast<double>(fov),
-                            static_cast<double>(aspect), static_cast<double>(p.x), static_cast<double>(p.y),
-                            static_cast<double>(p.z), static_cast<double>(x), static_cast<double>(y));
-            }
-            outside += in ? 0 : 1;
-            if (in)
-            {
-                worst = std::max({worst, std::fabs(x), std::fabs(y)});
-            }
+            std::printf("  outside: lens %.0f aspect %.2f point %.1f %.1f %.1f (%.2f %.2f)\n", static_cast<double>(fov),
+                        static_cast<double>(aspect), static_cast<double>(p.x), static_cast<double>(p.y), static_cast<double>(p.z),
+                        static_cast<double>(x), static_cast<double>(y));
+        }
+        outside += in ? 0 : 1;
+        if (in)
+        {
+            worst = std::max({worst, std::fabs(x), std::fabs(y)});
         }
     }
     std::printf("  inside the picture for the lens and screens of the game; the nearest to an edge: %.2f of the half\n",
@@ -258,10 +232,9 @@ void TestHelp()
     {
         g.Update(0.016f, t.spawn, things, true);
     }
-    // the goal is a mark to read, one that is there from the start (the Alba's log is not): a place to read, never an act
+    // the goal is a mark to read, one that is there from the start: a place to read, never an act
     const int goal = g.Goal();
-    CHECK(goal >= 0 && t.things[static_cast<std::size_t>(goal)].verb == town::Verb::Read && things.Exists(static_cast<std::size_t>(goal)) &&
-          t.things[static_cast<std::size_t>(goal)].name != "alba's log");
+    CHECK(goal >= 0 && t.things[static_cast<std::size_t>(goal)].verb == town::Verb::Read && things.Exists(static_cast<std::size_t>(goal)));
     for (int i = 0; i < 60 * 100; ++i) // two minutes in all: stuck
     {
         g.Update(0.016f, t.spawn, things, true);

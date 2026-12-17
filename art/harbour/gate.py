@@ -1,7 +1,7 @@
-"""The sea gate (DESIGN 8.1, Q1; island/solids/gate.py): two square piers of dressed stone standing in the harbour mouth, a lamp on each cap, and between
+"""The sea gate (DESIGN 8.8; island/solids/gate.py): two square piers of dressed stone standing in the harbour mouth, a lamp on each cap, and between
 the caps an iron truss carrying two pulleys, so that the player on the quay sees how the gate is lifted: the portcullis hangs on two chains from the
-pulleys, and a counterweight hangs on each pier's harbour face from a sheave at its cap. The portcullis, the weights and the chains move when the lock
-keeper opens the gate: they are the boxes of the thing `sea gate` and the game draws them (island/parts/looks.py); this piece draws what stands.
+pulleys, and a counterweight hangs on each pier's harbour face from a sheave at its cap. The gate stays shut: the portcullis, the weights and the chains
+are drawn by the generator (island/parts/harbour.py gate_iron, as their looks); this piece draws the stone, the truss and the sheaves.
 
 In A the iron is black and painted, both lamps are lit. In B twelve winters of salt: the iron is rust, rust has run down the stone under the truss, one
 brace of the truss hangs from a single rivet, the sea-side lamp is broken, and the weed of the batter stands higher.
@@ -96,7 +96,7 @@ def sheaves(b, iron):
     """The sheave on each pier's cap at its harbour edge, over which the counterweight's chain runs down the face, on a forked bracket."""
     h, c = G["pier"]["half"], G["cap"]
     top = G["pier"]["top"] + c["t"]
-    for blk in GS.weights(False):
+    for blk in GS.weights():
         x, y = 0.5 * (blk.x0 + blk.x1), 0.5 * (blk.y0 + blk.y1)
         for s in (-1, 1):
             b.box(iron, X + h - 0.1, x + 0.05, y + s * 0.09 - 0.02, y + s * 0.09 + 0.02, top, top + 0.42)

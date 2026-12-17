@@ -81,7 +81,7 @@ def slice_plan(made=None):
     P += [quay_w, heap, quay_e, pier, gangway, mole, slip, hut, hut_step]
     E += [Edge('heap', 'passage', 'step', (pw['foot'][0], pw['foot'][1] - 0.3))]
 
-    # --- the harbour office (Q1): the ground floor is open (the desk); the upper room is barred and its landing shut off by the gate at the foot of the stair
+    # --- the harbour office: the ground floor is open (the desk); the upper room is barred and its landing shut off by the gate at the foot of the stair
     # hung on the front, so neither is a floor of the plan
     o = spec.OFFICE
     office_g = Platform('office_g', rect(o['x0'] + 0.4, o['y0'] + 0.4, o['x1'] - 0.4, o['y0'] + o['depth'] - 0.4), QUAY, H, 'room', name='the harbour office, ground floor')
@@ -137,9 +137,7 @@ def slice_plan(made=None):
     P += [hall_in, hall_u, hall_stair, stall_low, stall, st_east, st_west] + terr
     E += [Edge('hall_stair', 'hall_u', 'step', (15.0, 2.9)), Edge('hall_stair', 'hall_lane', 'step', (15.0, 5.0))]
 
-    acts = [Act('crew list', 'office_g', 'take the crew list of the Alba from the desk (Q1)'),
-            Act('gate', 'quay_w', 'give the crew list to the lock keeper; he opens the gate himself (Q1)', ('crew list',), 'Q1'),
-            Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair (Q2)", answers='Q2')]
+    acts = [Act('lintel', 'square', "push a block of the mason's pile under the lintel of the stall stair (Q2)", answers='Q2')]
     island, _blds = made or world.build_world()                               # the church district reads the ways of the built island
     cp, ce = church_platforms(island)
     P += cp; E += ce

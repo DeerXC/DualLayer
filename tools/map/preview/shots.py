@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
-from island.parts import church, lighthouse, looks, q1, q2, q4
+from island.parts import church, lighthouse, looks, q2, q4, scenes
 from town.materials import THING_COLOURS, Materials
 from . import render
 
@@ -20,34 +20,18 @@ def thing_triangles(t, blds, moment, state):
     """The things (src/scene/Things.h) in `state` (0 shut, 1 done) in one moment, as arrays like Mesh.arrays: as the game draws them, a box as its look (island/parts/looks.py)
     when it has one, else as a cube."""
     m = M.Mesh()
-    for th in q1.things(world.wall_faces(blds, world.shared(t, blds).plan), t['finds']) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
+    for th in scenes.read_things(world.wall_faces(blds, world.shared(t, blds).plan), t['finds']) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]:
         for st, mm, mat, c, half, *rest in th['boxes']:
             if st != state or moment not in mm:
                 continue
             yaw = rest[:1]
             if len(rest) > 1 and rest[1]:
-                look_parts(m, c, half, rest[0], rest[1])
+                looks.to_mesh(m, c, half, rest[0], rest[1])
                 continue
             a, b, *shines = THING_COLOURS[mat]
             col = tuple(Materials.pair(a, b, bool(shines))[0 if moment == 'A' else 1])
             m.box(c, (2 * half[0], 2 * half[1], 2 * half[2]), yaw[0] if yaw else 0.0, col)
     return m.arrays()
-
-
-def look_parts(m, c, half, yaw, name):
-    """The parts of the look `name` of a box at c turned by yaw, into the mesh m (the same placing as src/scene/Things.h Part)."""
-    ca, sa = math.cos(yaw), math.sin(yaw)
-    for shape, (u, v, w), (su, sv, sw), pyaw, tilt, col, _glow in looks.LOOKS[name](half):
-        at = (c[0] + u * ca - v * sa, c[1] + u * sa + v * ca, c[2] + w)
-        if shape == looks.CYLINDER and not tilt:
-            m.cyl(at[:2], su / 2, su / 2, at[2] - sw / 2, at[2] + sw / 2, col, n=12)
-        elif shape == looks.CYLINDER:                                   # its axis, w, turned round u toward +v as the game turns it (RotationX), then round w by the yaw
-            cy, sy = math.cos(yaw + pyaw), math.sin(yaw + pyaw)
-            av, aw = math.sin(tilt) * sw / 2, math.cos(tilt) * sw / 2
-            d = (-av * sy, av * cy, aw)
-            m.tube(tuple(a - b for a, b in zip(at, d)), tuple(a + b for a, b in zip(at, d)), su / 2, su / 2, col, n=12)
-        else:                                                           # mesh.box turns up toward -v for a positive tilt: the game's sign is the other
-            m.box(at, (su, sv, sw), yaw + pyaw, col, tilt=(0.0, -tilt) if tilt else None)
 
 
 def ground_colours(t, cell):
@@ -95,7 +79,7 @@ def on_way(t, wid, f, h=EYE_STAND, ahead=0.12):
 
 FIXED = {      # name: (moment, eye, bearing, pitch, lens)
     'firstB': ('B', spec.FIRST_FRAME, 308, 20.6, 78), 'firstA': ('A', spec.FIRST_FRAME, 308, 20.6, 78),
-    'lookcrateA': ('A', (9.6, -22.9, 2.4), 320, -14, 60), 'lookdeskA': ('A', (1.3, -18.5, 2.5), 323, -21, 60), 'lookpierA': ('A', (9.2, -38.7, 2.3), 180, -24, 60),   # the looks of things (+0)
+    'lookcrateA': ('A', (9.6, -22.9, 2.4), 320, -14, 60),   # the looks of things (+0)
     'quayB': ('B', (22.0, -24.8, 2.65), 280, 6, 70), 'quayA': ('A', (22.0, -24.8, 2.65), 280, 6, 70),
     'squareA': ('A', (22.0, -7.2, spec.SQUARE_Z + EYE_STAND), 285, 2, 70), 'seaviewA': ('A', (7.0, -8.0, spec.SQUARE_Z + EYE_STAND), 175, -4, 72),
     'shedroofA': ('A', (28.0, -16.5, spec.SHEDROOF_Z + EYE_STAND), 170, -6, 76), 'churchA': ('A', (-28.5, 4.0, spec.CHURCH_Z + EYE_STAND), 270, 8, 72),
@@ -156,7 +140,7 @@ def look_at_thing(t, blds, spec_):
     parts = spec_.split('@')
     name, mo = parts[1], (parts[2] if len(parts) > 2 else 'A')
     walls = world.wall_faces(blds, world.shared(t, blds).plan)
-    things = q1.things(walls, t['finds']) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]
+    things = scenes.read_things(walls, t['finds']) + q2.stall_things(t) + church.church_things(t, blds) + q4.child_things(t, blds) + lighthouse.keeper_things(blds)[0]
     th = next(x for x in things if x['name'] == name)
     c = next(b[3] for b in th['boxes'] if mo in b[1])
     h = th['handle']
