@@ -535,7 +535,7 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     {
         return; // the log has said why; the screen keeps the clear colour of Device
     }
-    // the switch's two pictures with the frame's own: made at the first switch, they cost a stall of that frame. A
+    // the ripple's two pictures with the frame's own: made at the first frame, they cost a stall of that frame. A
     // failure here is not one of this frame: DrawRipple asks again and draws one layer if they still cannot be made
     EnsureLayerTargets(static_cast<UINT>(viewport.Width), static_cast<UINT>(viewport.Height));
     // linear, before the grade; alpha the moment whose grade it takes (shaders/post.hlsl)

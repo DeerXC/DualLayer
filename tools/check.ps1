@@ -400,8 +400,9 @@ else
     else { Add-Result "log" "FAIL" "logs\dual.log was not written" }
 
     # The ripple (docs/DESIGN.md 12.1 keeps its composite for entering a photo). Nothing in the run above makes one, so a
-    # second short run opens with --layer B, which starts with a ripple from A: its two pictures are made on the GPU (the
-    # log says so), the run ends in B and the log has no error. After the run above, which reads the log first.
+    # second short run opens with --layer B, which starts with a ripple from A: a composite of the two moments reaches the
+    # screen (DrawRipple logs its first one; the pictures alone are made on every run's first frame), the run ends in B
+    # and the log has no error. After the run above, which reads the log first.
     $ripplePath = Join-Path $playDir "play_ripple.txt"
     $rippleOut = Join-Path $playDir "play_ripple_out.txt"
     [IO.File]::WriteAllText($ripplePath, "120 report start`n240 close`n")
@@ -416,10 +417,10 @@ else
     else
     {
         $inB = (Test-Path $rippleOut) -and [bool](Select-String -Path $rippleOut -Pattern "^\d+ start \| .*layer B" -Quiet)
-        $made = (Test-Path $logPath) -and [bool](Select-String -Path $logPath -Pattern "ripple pictures: 2 x" -Quiet)
+        $made = (Test-Path $logPath) -and [bool](Select-String -Path $logPath -Pattern "ripple drawn: the first composite" -Quiet)
         $rippleErrs = if (Test-Path $logPath) { @(Select-String -Path $logPath -Pattern "\[ERROR\]").Count } else { 0 }
         $ok = $inB -and $made -and ($rippleErrs -eq 0) -and ($proc.ExitCode -eq 0)
-        Add-Result "ripple (--layer B)" (Verdict $ok) ("the two ripple pictures made: {0}, ends in B: {1}, {2} error(s), exit code {3}" -f $made, $inB, $rippleErrs, $proc.ExitCode)
+        Add-Result "ripple (--layer B)" (Verdict $ok) ("a ripple composite drawn: {0}, ends in B: {1}, {2} error(s), exit code {3}" -f $made, $inB, $rippleErrs, $proc.ExitCode)
     }
 }
 
