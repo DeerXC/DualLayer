@@ -11,7 +11,7 @@
 //      it; the card's paper 88 x 107 with a square picture and the wide paper below, every face's word inside it
 //   2. the sizes: a font pixel of 2 at 720 rows and of 3 at 1080, as tall in the 5 x 7 face as in the 12-dot one
 //      within a dot; the 5 x 7 face in whole pixels a dot, its boxes inside the window and the face's word inside the
-//      card at every size, the name's shadow one of the name's dots
+//      card at every size, the name's shadow one of the name's dots at 1080, 1440 and 2160 rows
 //   3. a caption (no name, no card) and a line of the crowd (a name, no card): centred, nothing drawn for what is not
 //   4. every line of data/talk.tsv and every line of data/beats.tsv fits in two rows at 1280 x 720
 //   5. the drawing: the same subtitle draws the same; a change of face changes the card, and of nothing else; every
@@ -139,30 +139,34 @@ void TestSmallFace()
     }
     // a window too narrow for the group: it starts at the window's left edge
     CHECK(Arrange(200.0f, 720.0f, "SUZU", "A LINE OF A FEW WORDS", true).card.x == 0.0f);
-    // the name's shadow: one dot of the name, which is smaller than the line's
+    // the name's shadow: one dot of the name, which is smaller than the line's. At 1440 and 2160 rows a dot of the
+    // name is not the line's dot times 7 / 12 (3 against 4, 7 against 6), so a shadow sized from the line shows.
     static OverlayBatch batch;
-    batch.Clear();
-    const Layout l = Arrange(1920.0f, 1080.0f, "SUZU", "A LINE", false);
-    dl::subtitle::Draw(batch, l, "SUZU", "suzu", Face::Neutral, 1.0f);
-    float nameTop = 1.0e9f;
-    float shadowTop = 1.0e9f;
-    for (int i = 0; i < batch.Count(); ++i)
+    for (const float h : {1080.0f, 1440.0f, 2160.0f})
     {
-        const dl::OverlayVertex& v = batch.Data()[i];
-        if (v.y >= l.text.y - 1.0f)
+        batch.Clear();
+        const Layout l = Arrange(h * 16.0f / 9.0f, h, "SUZU", "A LINE", false);
+        dl::subtitle::Draw(batch, l, "SUZU", "suzu", Face::Neutral, 1.0f);
+        float nameTop = 1.0e9f;
+        float shadowTop = 1.0e9f;
+        for (int i = 0; i < batch.Count(); ++i)
         {
-            continue; // the name and its shadow lie above the line
+            const dl::OverlayVertex& v = batch.Data()[i];
+            if (v.y >= l.text.y - 1.0f)
+            {
+                continue; // the name and its shadow lie above the line
+            }
+            if (v.r > 0.5f)
+            {
+                nameTop = std::min(nameTop, v.y);
+            }
+            else if (std::fabs(v.a - 0.6f) < 1.0e-6f) // the shadow's alpha; the gradient's bands stay under 0.55
+            {
+                shadowTop = std::min(shadowTop, v.y);
+            }
         }
-        if (v.r > 0.5f)
-        {
-            nameTop = std::min(nameTop, v.y);
-        }
-        else if (std::fabs(v.a - 0.6f) < 1.0e-6f) // the shadow's alpha; the gradient's bands stay under 0.55
-        {
-            shadowTop = std::min(shadowTop, v.y);
-        }
+        CHECK(shadowTop - nameTop == dl::subtitle::DotSize(l.nameScale) && l.nameScale < l.lineScale);
     }
-    CHECK(shadowTop - nameTop == dl::subtitle::DotSize(l.nameScale) && l.nameScale < l.lineScale);
     OverlayBatch::SetFace(dl::Face::Dot12);
 }
 
