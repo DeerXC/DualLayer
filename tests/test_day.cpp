@@ -21,9 +21,12 @@
 #include "scene/Day.h"
 // WHY windows.h after Day.h: windows.h defines ReplaceFile as a macro (ReplaceFileW), so a function of that name in
 // Day.h could be called only where windows.h came first; its writer is named WriteWholeFile, and this order must build
+// WHY only on Windows: the hosted runner builds the tests with g++ on Linux, which has no windows.h
+#ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#endif
 
 #include <cstdio>
 #include <filesystem>
