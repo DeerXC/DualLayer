@@ -10,7 +10,8 @@
 //           first unread clue of the earliest open thread, and of the next open one when every clue of that one is
 //           read. None when every thread is done or every clue of the open threads is read.
 // Level:    1, the vague line, until [help] exact_seconds without progress; then 2, the exact line, with the pencil
-//           circle on the map at the place. The notebook icon shows once, as the level turns to 2 (IconNow).
+//           circle on the map at the place (none for a clue with no place). The notebook icon shows once, as the
+//           level turns to 2 (IconNow).
 // Progress: Stuck counts the seconds of play it is given and starts again when the Day gains a fact or a flag, which
 //           is also the only way the target can change.
 // A line the author has not written yet is empty in the data; the fact's name is shown instead, as on the page of
@@ -83,7 +84,7 @@ struct Hint
     std::string place;   ///< where the circle goes
     int level = 1;       ///< 1 vague, 2 exact
     std::string line;    ///< as written at the top of the page of facts
-    bool circle = false; ///< the pencil circle on the map at `place`
+    bool circle = false; ///< the pencil circle on the map at `place` (never when `place` is empty)
 };
 
 /// Whether the notebook icon shows now (DESIGN 10.9: once, in the corner): `now` is exact and `before` was not exact
@@ -155,7 +156,7 @@ class Clues
         h.level = seconds >= Sanitize(settings).exactSeconds ? 2 : 1; // NaN compares false: level 1
         const std::string& written = h.level == 2 ? clue->exact : clue->vague;
         h.line = written.empty() ? clue->fact : written;
-        h.circle = h.level == 2;
+        h.circle = h.level == 2 && !h.place.empty(); // a clue with no place has nowhere to circle
         return h;
     }
 
