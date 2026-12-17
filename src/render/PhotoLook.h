@@ -36,7 +36,7 @@ inline PhotoLookSettings ReadPhotoLook(const Config& config)
 /// What the grade of a photo reads (cbuffer Photo of shaders/photo.hlsl, three registers of four floats).
 struct PhotoConstants
 {
-    float grade[2][4]; ///< the photo's moment: (exposure, knee, contrast, saturation), (0, highlight, 0, 0)
+    float grade[2][4]; ///< the photo's moment: (exposure, knee, contrast, saturation), (0, highlight, dither, 0)
     float look[4];     ///< (lift, saturation, warmth, vignette)
 };
 static_assert(sizeof(PhotoConstants) == 48, "cbuffer Photo of shaders/photo.hlsl is 3 registers of 16 bytes");
@@ -52,6 +52,7 @@ inline PhotoConstants MakePhotoConstants(const GradeConstants& grade, int layer,
         c.grade[0][i] = grade.moment[first][i];
     }
     c.grade[1][1] = grade.moment[first + 1][1];
+    c.grade[1][2] = grade.screen[0]; // the screen's dither: the photo is eight bits too
     c.look[0] = look.lift;
     c.look[1] = look.saturation;
     c.look[2] = look.warmth;
