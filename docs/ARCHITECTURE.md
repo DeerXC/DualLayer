@@ -85,7 +85,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
 | `render/SkinModel`, `SkinClip`, `ClipStates`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber), the feet set on the ground |
-| `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair and the skirt on springs, and their drawing (Skinned characters below) |
+| `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Cloth`, `ModelsSkinned.cpp`, `ModelsCloth.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt as cloth, and their drawing (Skinned characters below) |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
 | `app/AppConfig` | the config read outside the renderer: log, camera, body |
@@ -351,7 +351,7 @@ The sum on the CPU costs less than its upload while one or two expressions show 
 
 ### The springs
 
-`render/SpringBones` swings the spring chains (hair, skirt, tie) on the CPU each frame by the formula of VRM 1.0, after the clips and the foot IK and before `SkinMatrices`, so their turns go to the GPU in the same joint palette.
+`render/SpringBones` swings the spring chains (hair, tie; a skirt whose springs the cloth took moves as cloth, below) on the CPU each frame by the formula of VRM 1.0, after the clips and the foot IK and before `SkinMatrices`, so their turns go to the GPU in the same joint palette.
 Each tail is kept where it was the last two steps, in the space of its chain's centre joint (the spec's `center`; VRoid names the figure's root for every chain), so walking and turning give no inertia and only the body's animation swings hair and skirt; a chain with no centre keeps its tails in the world.
 The step itself is made in the world: the next place is the last plus its motion less the drag, plus the pull back toward the bone's direction at rest (stiffness) and gravity, set back to the bone's length; the joint then turns by the shortest turn from its rest direction to the tail.
 A collider keeps the tail out at the nearest point that also keeps the bone's length, where the bone's sphere meets the collider's; a capsule is the ball round the nearest point of its axis.
@@ -362,6 +362,23 @@ The springs step at a fixed 60 Hz, as many steps as a frame's time holds and the
 A frame is held to 1/30 s, and a frame of 0 s (a map open) takes no step.
 A jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island.
 `render/Cloth` is to replace the skirt's springs, whose six chains leave gaps a hand passes through: the skirt's mesh as a sheet of particles moved by XPBD in substeps of 1/480 s, pinned at the waist and kept out of capsules round the thighs, forearms and hands (the constraints are listed in `Cloth.h`). Only `test_cloth.cpp` runs it so far; the game still swings the skirt on its springs.
+
+### The skirt as cloth
+
+`render/Cloth` moves the traveller's skirt as cloth in place of its six spring chains, whose gaps let the hands through (DESIGN 6.7).
+At load `BuildSkirt` takes the part the springs called "Skirt" move (one run of vertices), welds its vertices by place into particles (381) and pins those the skirt's joints carry less than 2 % of (the waist band); `RemoveSprings` then takes those springs out.
+Each frame, after the springs and `SkinMatrices`, the cloth steps by XPBD in substeps of 1/480 s (`[cloth] substeps` in 1/60 s), one iteration each, every substep reading the body blended from the last frame's to this one's at its time.
+A substep predicts each free particle by its velocity and gravity, sets the pinned ones on the body, then solves, one pass each: stretch along every edge, bending between the far corners across every shared edge, a long-range attachment to the nearest pinned particle (no further than the path along the cloth at rest), a tether to the skinned place (`[cloth] max_distance` times the skirt weight), and the capsules of the thighs, forearms and hands, last so a hand always wins; the velocity is what the step did.
+The compliance of a link makes it a spring whose stiffness does not depend on the step; one iteration a step keeps no lambda, as it is always 0 at the start of the only iteration.
+The links are split into colours that share no particle (`ColourLinks`, greedy: 9 colours of stretch, 8 of bend).
+The cloth lives in the figure's model space, as the springs keep the figure's root; `[cloth] inertia` of the body's move in the world is put back on the free particles each frame.
+A drawn vertex takes its particle's place and the skinned normal turned by as much as the cloth turned the surface there (the turn between the sums of its triangles' normals on the body and on the cloth), so the hard and soft edges of the pleats stay and the waist band shows no seam; `VSSkinned` reads them from t15 for the run named after the palette in cbuffer Joints.
+
+The GPU solves it (`[cloth] gpu 1`; `render/ModelsCloth.cpp`, `shaders/cloth.hlsl`): one dispatch of one group of 512 threads before the first pass that draws the figure, a thread a particle, the particles in groupshared memory for the frame, a group barrier between two colours, so the order is the CPU's.
+The CPU works out the body (targets, capsules, the schedule, the skinned normals: `Cloth::Update` with `solveHere` false).
+`[cloth] gpu 2` solves on both and starts the GPU from the CPU's state each frame, and logs the largest difference (7e-7 m of a place, 3e-4 of a normal); `gpu 0` solves on the CPU, `[cloth] on 0` keeps the springs.
+The cost on the test machine: 0.31 ms a frame on the CPU alone; with the GPU, 0.04 ms on the CPU and 0.14 to 0.16 ms on the GPU (`GpuTimer::kCloth`, logged every 600 frames).
+`tests/test_cloth.cpp` checks the build, the constraints, the capsules, the substeps at three frame rates, inertia, the resets and the schedule.
 
 ### The gaze
 
