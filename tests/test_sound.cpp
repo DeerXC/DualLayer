@@ -87,13 +87,20 @@ void TestCrossfade()
     Crossfade f;
     f.Jump(Moment::Noon);
     CHECK(Near(f.Gain(Moment::Noon), 1.0f) && Near(f.Gain(Moment::Night), 0.0f) && Near(f.Gain(Moment::Evening), 0.0f));
-    // noon to evening over 2 s in frames of 0.1 s: the power stays 1 at every frame; half-way both at sin(pi / 4)
+    // noon to evening over 2 s in frames of 0.1 s: the power stays 1 at every frame; a quarter of the way the evening
+    // at sin(pi / 8) and noon at cos(pi / 8), which a straight fade of the gains held to a power of 1 misses (0.316
+    // and 0.949); half-way both at sin(pi / 4)
     f.Show(Moment::Evening);
     bool steady = true;
     for (int i = 0; i < 10; ++i)
     {
         f.Advance(0.1f, 2.0f);
         steady = steady && Near(Power(f), 1.0f, 1.0e-4f);
+        if (i == 4)
+        {
+            CHECK(Near(f.Gain(Moment::Noon), 0.9238795f, 1.0e-4f) &&
+                  Near(f.Gain(Moment::Evening), 0.3826834f, 1.0e-4f));
+        }
     }
     CHECK(steady);
     CHECK(Near(f.Gain(Moment::Noon), 0.7071068f, 1.0e-4f) && Near(f.Gain(Moment::Evening), 0.7071068f, 1.0e-4f));
