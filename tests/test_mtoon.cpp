@@ -274,30 +274,50 @@ void TestTights()
 {
     // the opacity: `facing` where the leg faces the eye, thinned by the stretch, closing toward the edge up to `edge`
     CHECK(Near(TightsOpacity(1.0f, 0.0f, 0.55f, 0.6f, 0.95f), 0.55f));
-    CHECK(Near(TightsOpacity(0.0f, 0.0f, 0.55f, 0.6f, 0.95f), 0.95f)); // grazing: stopped at `edge`
-    CHECK(Near(TightsOpacity(0.0f, 0.0f, 0.55f, 0.6f, 0.8f), 0.8f));   // whatever `edge` is
+    CHECK(Near(TightsOpacity(1.0f, 0.0f, 0.65f, 0.6f, 0.95f), 0.65f)); // the shipped facing: kept by the knee
     CHECK(Near(TightsOpacity(0.5f, 0.0f, 0.55f, 0.6f, 0.95f), 1.0f - 0.45f * 0.45f)); // twice the path: 0.45 of 0.45
-    CHECK(Near(TightsOpacity(1.0f, 1.0f, 0.55f, 0.6f, 0.95f), 0.55f * 0.4f));         // the knee: 0.6 of it taken
-    CHECK(Near(TightsOpacity(0.0f, 1.0f, 0.55f, 0.6f, 0.95f), 0.95f));                // the edge closes even there
-    // edge below the sheer opacity: the cap holds the whole leg at edge, facing the eye too, and the stretch is lost
+    CHECK(Near(TightsOpacity(1.0f, 1.0f, 0.55f, 0.6f, 0.95f), 0.55f * 0.4f));         // the stretch: 0.6 of it taken
+    // grazing: the knee at 2 * edge - 1, the gap edge - knee left to within e^-2 of it, whatever `edge` is
+    CHECK(Near(TightsOpacity(0.0f, 0.0f, 0.55f, 0.6f, 0.95f), 0.95f - 0.05f * std::exp(-2.0f)));
+    CHECK(Near(TightsOpacity(0.0f, 0.0f, 0.55f, 0.6f, 0.8f), 0.8f - 0.2f * std::exp(-2.0f)));
+    CHECK(Near(TightsOpacity(0.0f, 1.0f, 0.55f, 0.6f, 0.95f), 0.95f - 0.05f * std::exp(-2.0f))); // even stretched
+    // edge below the sheer opacity: no room to bend, the whole leg held at edge, facing the eye too
     CHECK(Near(TightsOpacity(1.0f, 0.0f, 0.55f, 0.6f, 0.4f), 0.4f));
     CHECK(Near(TightsOpacity(0.5f, 0.0f, 0.55f, 0.6f, 0.4f), 0.4f));
-    CHECK(Near(TightsOpacity(1.0f, 1.0f, 0.55f, 0.2f, 0.4f), 0.4f)); // 0.44 thinned, still above the cap
-    // at the cap: the slant path reaches edge where N.V = ln(1 - sheer) / ln(1 - edge); a little above, it is under
-    const float atCap = std::log(1.0f - 0.55f) / std::log(1.0f - 0.95f);
-    CHECK(Near(TightsOpacity(atCap, 0.0f, 0.55f, 0.6f, 0.95f), 0.95f, 1.0e-4f));
-    CHECK(TightsOpacity(atCap + 0.05f, 0.0f, 0.55f, 0.6f, 0.95f) < 0.95f - 1.0e-3f);
-    CHECK(Near(TightsOpacity(atCap - 0.05f, 0.0f, 0.55f, 0.6f, 0.95f), 0.95f));
+    CHECK(Near(TightsOpacity(1.0f, 1.0f, 0.55f, 0.2f, 0.4f), 0.4f)); // 0.44 thinned, still above edge
+    // the knee: the slant path reaches 0.9 where N.V = ln(1 - sheer) / ln(1 - 0.9); there the opacity is 0.9 and its
+    // slope the same on both sides (continuous, no corner)
+    const float h = 1.0e-3f;
+    const float atKnee = std::log(1.0f - 0.55f) / std::log(1.0f - 0.9f);
+    const float knee = TightsOpacity(atKnee, 0.0f, 0.55f, 0.6f, 0.95f);
+    CHECK(Near(knee, 0.9f, 1.0e-4f));
+    CHECK(Near((TightsOpacity(atKnee + h, 0.0f, 0.55f, 0.6f, 0.95f) - knee) / h,
+               (knee - TightsOpacity(atKnee - h, 0.0f, 0.55f, 0.6f, 0.95f)) / h, 0.02f));
+    // where the slant path reaches edge (N.V = ln(1 - sheer) / ln(1 - edge)) a cap stopped with a corner, a line down
+    // each side of the leg: the slope is the same on both sides there too, and the opacity under edge
+    const float atEdge = std::log(1.0f - 0.55f) / std::log(1.0f - 0.95f);
+    const float reach = TightsOpacity(atEdge, 0.0f, 0.55f, 0.6f, 0.95f);
+    CHECK(reach < 0.95f - 1.0e-3f);
+    CHECK(Near((TightsOpacity(atEdge + h, 0.0f, 0.55f, 0.6f, 0.95f) - reach) / h,
+               (reach - TightsOpacity(atEdge - h, 0.0f, 0.55f, 0.6f, 0.95f)) / h, 0.02f));
     // no crease where the leg faces the eye: the slope toward N.V = 1 settles to a finite value, (1 - f) ln(1 - f),
     // the same over a step ten times shorter (a corner, as a power of 1 - N.V under 1 makes, grows without end there)
-    const float h = 1.0e-3f;
     const float facingEye = TightsOpacity(1.0f, 0.0f, 0.55f, 0.6f, 0.95f);
     const float slopeNear = (facingEye - TightsOpacity(1.0f - h, 0.0f, 0.55f, 0.6f, 0.95f)) / h;
     const float slopeNearer = (facingEye - TightsOpacity(1.0f - 0.1f * h, 0.0f, 0.55f, 0.6f, 0.95f)) / (0.1f * h);
     CHECK(Near(slopeNear, 0.45f * std::log(0.45f), 0.01f) && Near(slopeNearer, slopeNear, 0.02f));
-    // rising from facing toward grazing
-    CHECK(TightsOpacity(0.9f, 0.0f, 0.55f, 0.6f, 0.95f) < TightsOpacity(0.5f, 0.0f, 0.55f, 0.6f, 0.95f) &&
-          TightsOpacity(0.5f, 0.0f, 0.55f, 0.6f, 0.95f) < TightsOpacity(0.1f, 0.0f, 0.55f, 0.6f, 0.95f));
+    // rising from facing toward grazing over every N.V, and under edge everywhere, the silhouette included
+    bool rising = true;
+    bool underEdge = true;
+    float previous = TightsOpacity(1.0f, 0.0f, 0.65f, 0.6f, 0.95f);
+    for (int i = 99; i >= 0; --i)
+    {
+        const float opacity = TightsOpacity(static_cast<float>(i) * 0.01f, 0.0f, 0.65f, 0.6f, 0.95f);
+        rising = rising && opacity >= previous;
+        underEdge = underEdge && opacity < 0.95f;
+        previous = opacity;
+    }
+    CHECK(rising && underEdge);
     // the sheen: threads along +Y, light and eye in front (-Z): all of it where the normal faces them
     const float3 along(0.0f, 1.0f, 0.0f);
     const float3 front(0.0f, 0.0f, -1.0f);

@@ -69,7 +69,7 @@ inline bool CharacterThree(const std::string& text, float out[3])
 /// [character] outline_px, outline_shade and light_hue, and [tights] (TightsLook's fields: colour as three numbers,
 /// shade, facing, edge, stretch, sheen, sheen_power, weave, weave_scale); a missing key keeps its default,
 /// nonsense is pulled into its range, and a colour that is not three numbers keeps the default. A `facing` above
-/// `edge` is lowered to `edge`, and `warning` (when given) says so: the cap of TightsOpacity would hold the whole leg
+/// `edge` is lowered to `edge`, and `warning` (when given) says so: TightsOpacity would hold the whole leg
 /// at `edge`, and the thinning by stretch above it would be lost unseen. "" in `warning` when nothing was lowered.
 inline CharacterLook ReadCharacterLook(const Config& c, std::string* warning = nullptr)
 {

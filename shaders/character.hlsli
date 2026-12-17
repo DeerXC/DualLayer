@@ -77,14 +77,23 @@ float OutlineWidth(float depth, float perMetre, float widthMask)
 // tights close over the skin: the share that passes straight through, 1 - sheer, is taken to that power, so the
 // opacity is 1 - (1 - sheer)^(1 / N.V). It is `sheer` (`facing`, thinned by the stretch) at N.V = 1, and smooth where
 // the leg faces the eye (its slope there is finite), so no crease runs down the leg's middle. Toward the silhouette
-// it stops at `edge`, the most a thin layer closes (as its denier says): closed to 1 there, the leg's rim turned into
-// a band of the bare thread's colour, a black ring around the leg.
+// it bends over to `edge`, the most a thin layer closes (as its denier says): closed to 1 there, the leg's rim turned
+// into a band of the bare thread's colour, a black ring around the leg. The bend is a soft knee: the slant path as it
+// is up to the knee, 2 * edge - 1 (as far under edge as edge is under 1), and above it the gap left to edge shrinks by
+// e for every `gap` the slant path rises, so it leaves the knee at the slope it came with and never quite reaches edge
+// (within e^-2 of the gap at the silhouette). A plain min(path, edge) stopped with a corner, a line on each side of the
+// leg that followed the camera. The knee is raised to `sheer` when that is higher, so the leg facing the eye keeps
+// its opacity exactly (ReadCharacterLook keeps `facing` at or under edge).
 float TightsOpacity(float ndv, float thinning, float facing, float stretch, float edge)
 {
     const float sheer = saturate(facing * (1.0f - stretch * saturate(thinning)));
     // at the silhouette N.V reaches 0 and 1 / 0 is no number; 0.01 is a path 100 layers long, already closed to the eye
     const float minNdv = 0.01f;
-    return min(1.0f - pow(1.0f - sheer, 1.0f / max(ndv, minNdv)), edge);
+    const float path = 1.0f - pow(1.0f - sheer, 1.0f / max(ndv, minNdv));
+    // sheer at or above edge leaves no room to bend: the knee at edge, the gap kept just above 0, the leg held at edge
+    const float knee = min(max(sheer, 2.0f * edge - 1.0f), edge);
+    const float gap = max(edge - knee, 1.0e-4f);
+    return path <= knee ? path : edge - gap * exp(-(path - knee) / gap);
 }
 
 // The sheen of nylon: a thin highlight down the leg. The threads run along it (`along`, unit) and smear a highlight
