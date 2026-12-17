@@ -4,12 +4,8 @@
 //            colour and the hardware writes sRGB (see docs/CONVENTIONS.md).
 // Adapters:  listed in "high performance first" order (IDXGIFactory6). On a laptop with two GPUs the first hardware
 //            adapter is the discrete one. Choose another with --adapter N or [render] adapter = N.
-// Depth:     (M1) a D32_FLOAT depth buffer the size of the back buffer, cleared to 1.0 (far) every frame. The nearer
-//            surface wins the depth test (comparison LESS). It is made again with the back buffer on every resize.
-//            It is typeless (R32_TYPELESS) with a D32_FLOAT depth view and can be read in a shader: the halos and the
-//            rings of the rain read it (Models::DepthViewOf, render/ModelsScene.cpp).
-//            Reverse-Z was considered and not adopted (docs/CONVENTIONS.md, "Depth"); the clear value and the
-//            comparison are kept in ONE place (BeginFrame, Models::CreateStates).
+// Depth:     none here: the screen only receives the graded picture and the overlay. The picture's depth, multisampled
+//            like it, belongs to Models (Models::MakePicture; docs/CONVENTIONS.md, "Depth").
 // Threading: main thread only (it is also the render thread).
 #pragma once
 
@@ -42,8 +38,7 @@ class Device
     /// Call when the client size changed. Ignores 0 x 0 (minimised).
     bool Resize(int width, int height);
 
-    /// Binds the back buffer AND the depth buffer, sets the viewport and clears both. `linearClear` is linear RGBA.
-    /// Depth is cleared to 1.0 (far).
+    /// Binds the back buffer, sets the viewport and clears it. `linearClear` is linear RGBA.
     void BeginFrame(const float linearClear[4]);
     /// Presents. Detects a removed device: logs the reason and sets Lost(); TownSession then builds new GPU objects
     /// (Gpu::Recover).
@@ -89,7 +84,6 @@ class Device
 
   private:
     bool CreateBackBufferView();
-    bool CreateDepthBuffer(int width, int height);
 
     Microsoft::WRL::ComPtr<IDXGIFactory2> m_factory;
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
@@ -97,8 +91,6 @@ class Device
     Microsoft::WRL::ComPtr<ID3DUserDefinedAnnotation> m_annotation;
     Microsoft::WRL::ComPtr<IDXGISwapChain1> m_swapChain;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_backBufferRtv;
-    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_depthTexture;
-    Microsoft::WRL::ComPtr<ID3D11DepthStencilView> m_depthView;
     Microsoft::WRL::ComPtr<ID3D11Debug> m_debug; // only when the debug layer is on
 
     std::wstring m_adapterName;

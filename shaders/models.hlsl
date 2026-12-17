@@ -22,8 +22,9 @@
 //          and are seen into where one looks down. Running water streaks along its flow and falls white. Foam breaks into
 //          moving flecks. The wet band shows on its sides only. `time` (in Frame) drives it all.
 // Materials: VSTextured takes a TexturedVertex (render/MeshData.h: a place in the texture, colourUv); PSTextured multiplies the colour
-//          by the base colour texture (sRGB, so it arrives linear) and its factor, throws away a cutout pixel below the cutoff, turns
-//          the normal of a back face round (a two-sided material: its back is lit as a front), then shades it as PSMain does.
+//          by the base colour texture (sRGB, so it arrives linear) and its factor, throws away a cutout pixel below the cutoff (or
+//          gives the share of the pixel it covers, for alpha-to-coverage: CoverageOf), turns the normal of a back face round (a
+//          two-sided material: its back is lit as a front), then shades it as PSMain does.
 //          PSCutoutShadow does the same cut in the shadow pass, so a cut-out leaf casts the shadow of the leaf, not of its square.
 // Skinned: character_pass.hlsli: VSSkinned takes a SkinnedVertex (render/SkinModel.h), blends the matrices of its four joints and
 //          hands the moved vertex to VSTextured; an MToon material is lit by PSCharacter (docs/DESIGN.md 6.7, character.hlsli), a
@@ -294,7 +295,7 @@ float4 PSMain(VSOut input) : SV_Target
 cbuffer Material : register(b4)
 {
     float4 baseColourFactor; // linear rgb and alpha, times the texture
-    float4 materialAlpha;    // x: the cutoff (0: opaque, nothing is cut); yzw: unused
+    float4 materialAlpha;    // x: the cutoff (0: opaque, nothing is cut); y: 1 = alpha-to-coverage (CoverageOf); zw: unused
     float4 faceSphere;       // xyz: the centre of the face's sphere in the world (render/SkinModel.h FaceCentre); w: 1 = the face
 };
 
@@ -302,15 +303,24 @@ Texture2D baseColour : register(t6); // sRGB: a sample arrives in linear light
 SamplerState colourSampler : register(s3); // wrapped, anisotropic
 
 // The base colour of a pixel of a material; a cutout pixel below the cutoff is thrown away here (clip: nothing of it is written,
-// not even its depth).
+// not even its depth), unless its edge is drawn by alpha-to-coverage (CoverageOf).
 float4 BaseColour(float2 uv)
 {
     const float4 base = baseColour.Sample(colourSampler, uv) * baseColourFactor;
-    if (materialAlpha.x > 0.0)
+    if (materialAlpha.x > 0.0 && materialAlpha.y < 0.5)
     {
         clip(base.a - materialAlpha.x);
     }
     return base;
+}
+
+// The share of a pixel's samples a cut-out texel covers (DESIGN 12.1, the blend of Models::CoverageBlend). The alpha is
+// sharpened round the cutoff over the width of one pixel (fwidth): 0.5 at the cutoff, 0 and 1 half a pixel either side, so
+// the edge is as wide as a triangle's at any distance and the texture's own soft ramp does not blur it. At one sample a
+// share of 0.5 or more covers the pixel: the same cut as clip.
+float CoverageOf(float alpha)
+{
+    return saturate((alpha - materialAlpha.x) / max(fwidth(alpha), 1.0e-4) + 0.5);
 }
 
 float4 PSTextured(VSOut input, bool front : SV_IsFrontFace) : SV_Target
@@ -323,7 +333,13 @@ float4 PSTextured(VSOut input, bool front : SV_IsFrontFace) : SV_Target
         input.worldNormal = -input.worldNormal;
     }
     input.tone.rgb *= base.rgb;
-    return PSMain(input);
+    const float covered = CoverageOf(base.a); // (before any branch: fwidth needs the pixels round it)
+    float4 colour = PSMain(input);
+    if (materialAlpha.y > 0.5)
+    {
+        colour.a = covered; // the picture's alpha is not written (CoverageBlend): it keeps the moment
+    }
+    return colour;
 }
 
 // The skinned characters: the joints, VSSkinned, the MToon light (PSCharacter) and the outline (VSOutline, PSOutline).

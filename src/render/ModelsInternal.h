@@ -3,13 +3,13 @@
 // ModelsInternal.h - what the files of Models share and nothing outside them may use: the paths of the shaders, the
 //                    constant buffers as C++ structs (each mirrors a cbuffer of a shader field for field), the built-in
 //                    values and the look of the layers. Included only by render/Models*.cpp.
-// Files:   Models.cpp         Init, Shutdown, the states, the settings, the keys and Draw
+// Files:   Models.cpp         Init, Shutdown, the states, the pictures and their samples, the settings, the keys and Draw
 //          ModelsShaders.cpp  every shader: made at Init and again by F5
 //          ModelsMeshes.cpp   the shapes, the figure, the baked town and its occlusion map on the GPU
 //          ModelsScene.cpp    one picture of a moment: its frame constants, the lamps, the sky, the batch, the objects
-//                             and the halos, in the order of DrawObjects; the depth read in a shader (DepthViewOf)
+//                             and the halos, in the order of DrawObjects
 //          ModelsShadow.cpp   the shadow map and the pass that draws into it
-//          ModelsWater.cpp    the copies that the water reflects and the water pass
+//          ModelsWater.cpp    the copies of the picture at one sample (the water, the halos, the rain) and the water pass
 //          ModelsRain.cpp     the rain of B
 //          ModelsRipple.cpp   the two off-screen pictures and the circle of the switch
 //          ModelsMaterials.cpp the models drawn with a material: textured shapes, base colour, cutout, two sides
@@ -105,7 +105,7 @@ struct ObjectConstants
 struct MaterialConstants
 {
     DirectX::XMFLOAT4 baseColorFactor; // linear rgb and alpha, times the texture
-    DirectX::XMFLOAT4 alpha;           // x: the cutoff (0: opaque, nothing is cut); yzw: unused
+    DirectX::XMFLOAT4 alpha;           // x: the cutoff (0: opaque, nothing is cut); y: 1 = alpha-to-coverage; zw: unused
     DirectX::XMFLOAT4 faceSphere;      // xyz: the centre of the face's sphere in the world; w: 1 = light with its normals
 };
 
@@ -179,6 +179,7 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomPrefilterPS; // post.hlsl PSBloomPrefilter: what glows, at half size
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomDownPS;      // post.hlsl PSBloomDown
     Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomUpPS;        // post.hlsl PSBloomUp
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> nearestDepthPS;   // post.hlsl PSNearestDepth: the depth at one sample
     Microsoft::WRL::ComPtr<ID3D11PixelShader> ringsPS;       // rain.hlsl PSMain
     Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> dropsPS;       // rain_drops.hlsl PSMain

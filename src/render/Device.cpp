@@ -188,45 +188,7 @@ bool Device::Init(HWND hwnd, int width, int height, int requestedAdapter, bool v
         return false;
     }
     m_factory->MakeWindowAssociation(hwnd, DXGI_MWA_NO_ALT_ENTER); // fullscreen switching comes later, deliberately
-    return CreateBackBufferView() && CreateDepthBuffer(width, height);
-}
-
-bool Device::CreateDepthBuffer(int width, int height)
-{
-    // WHY: without a depth buffer the triangles are drawn in the order of the draw calls: a sphere drawn after the
-    // floor is ALWAYS on top of it, even where it is behind. With one, every pixel remembers how far away the nearest
-    // thing drawn so far is, and only a nearer thing replaces it. D32_FLOAT: 32 bits of float depth (Reverse-Z, which
-    // would use the extra float precision close to 0, was not adopted: docs/CONVENTIONS.md, "Depth").
-    D3D11_TEXTURE2D_DESC desc{};
-    desc.Width = static_cast<UINT>(width);
-    desc.Height = static_cast<UINT>(height);
-    desc.MipLevels = 1;
-    desc.ArraySize = 1;
-    // WHY typeless and readable: the halos and the rings of the rain (Models::DepthViewOf, render/ModelsScene.cpp) read
-    // this depth in a pixel shader; the depth view below still sees it as D32_FLOAT, so nothing else changes.
-    desc.Format = DXGI_FORMAT_R32_TYPELESS;
-    desc.SampleDesc.Count = 1;
-    desc.Usage = D3D11_USAGE_DEFAULT;
-    desc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
-    HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &m_depthTexture);
-    if (SUCCEEDED(hr))
-    {
-        D3D11_DEPTH_STENCIL_VIEW_DESC depthView{};
-        depthView.Format = DXGI_FORMAT_D32_FLOAT;
-        depthView.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
-        hr = m_device->CreateDepthStencilView(m_depthTexture.Get(), &depthView, &m_depthView);
-    }
-    if (FAILED(hr))
-    {
-        DL_LOG_ERROR("Device", "the depth buffer (%d x %d) could not be created (0x%08X)", width, height,
-                     static_cast<unsigned>(hr));
-        m_depthView.Reset();
-        m_depthTexture.Reset();
-        return false;
-    }
-    SetDebugName(m_depthTexture.Get(), "Frame.Depth");
-    SetDebugName(m_depthView.Get(), "Frame.DepthDSV");
-    return true;
+    return CreateBackBufferView();
 }
 
 bool Device::CreateBackBufferView()
@@ -261,8 +223,6 @@ bool Device::Resize(int width, int height)
     }
     m_context->OMSetRenderTargets(0, nullptr, nullptr);
     m_backBufferRtv.Reset(); // all views of the back buffer must be gone before ResizeBuffers
-    m_depthView.Reset();     // the depth buffer must have the size of the back buffer: it is made again below
-    m_depthTexture.Reset();
     const HRESULT hr =
         m_swapChain->ResizeBuffers(0, static_cast<UINT>(width), static_cast<UINT>(height), DXGI_FORMAT_UNKNOWN, 0);
     if (FAILED(hr))
@@ -273,21 +233,16 @@ bool Device::Resize(int width, int height)
     m_width = width;
     m_height = height;
     DL_LOG_INFO("Device", "resized to %d x %d", width, height);
-    return CreateBackBufferView() && CreateDepthBuffer(width, height);
+    return CreateBackBufferView();
 }
 
 void Device::BeginFrame(const float linearClear[4])
 {
     ID3D11RenderTargetView* rtv = m_backBufferRtv.Get();
-    m_context->OMSetRenderTargets(1, &rtv, m_depthView.Get());
+    m_context->OMSetRenderTargets(1, &rtv, nullptr);
     D3D11_VIEWPORT vp{0.0f, 0.0f, static_cast<float>(m_width), static_cast<float>(m_height), 0.0f, 1.0f};
     m_context->RSSetViewports(1, &vp);
     m_context->ClearRenderTargetView(rtv, linearClear);
-    if (m_depthView != nullptr)
-    {
-        m_context->ClearDepthStencilView(m_depthView.Get(), D3D11_CLEAR_DEPTH, 1.0f,
-                                         0); // 1.0 = the far plane: everything is nearer than that
-    }
 }
 
 bool Device::ReadBackBuffer(Image& out)
@@ -346,8 +301,6 @@ void Device::Shutdown()
         m_context->ClearState();
         m_context->Flush();
     }
-    m_depthView.Reset();
-    m_depthTexture.Reset();
     m_backBufferRtv.Reset();
     m_swapChain.Reset();
     m_annotation.Reset();

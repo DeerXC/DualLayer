@@ -6,7 +6,7 @@
 //            (MeshData, the town file; tested without a window); this class only puts them on the GPU.
 // Shader:    compiled at run time from shaders/models.hlsl and shaders/ripple.hlsl (working directory = the project
 //            folder).
-// Depth:     Draw needs the depth buffer to be bound (Device::BeginFrame does it) and tests against it. State: Draw
+// Depth:     each picture has its own depth, multisampled like its colour (SetSamples), cleared by Draw. State: Draw
 //            puts back every state it changes (render targets, viewport, rasterizer, depth, blend, input assembler,
 //            shaders, and every slot the passes use: b0-b6, t0-t7, s0-s3; render/StateGuard.h), so the code that
 //            draws before or after it does not notice that it ran.
@@ -101,6 +101,15 @@ class Models
     /// applies them: the shadow map is made again when its size changed. Call it after Init and again when F5 reloads
     /// the config.
     void LoadLighting(const Config& config);
+    /// The samples of a pixel of the pictures ([render] msaa: 1 off, 4 the default), lowered to what the device can do
+    /// for the picture and its depth; the pictures are made again at the next frame. Call it after Init.
+    void SetSamples(int requested);
+    /// The blend of a cut-out material (alpha-to-coverage: its alpha is the share of a pixel's samples it covers, and
+    /// the picture's alpha keeps the moment). BindMaterial sets it for a cut-out material that is not MToon.
+    ID3D11BlendState* CoverageBlend() const
+    {
+        return m_coverageBlend.Get();
+    }
     /// F5: compiles every shader of shaders/ again and uses the new ones. All or nothing: when one does not compile,
     /// the log has the compiler's message, every old shader stays and the result is false.
     bool ReloadShaders();
@@ -304,16 +313,18 @@ class Models
         std::vector<BatchCell> cells; ///< the squares of the ground and their ranges (render/StaticBatch.h)
     };
 
-    /// One off-screen picture: colour (the float picture before the grade, kPictureFormat) and, for a layer of the
-    /// ripple, its own depth (the picture of the frame uses the depth of the screen).
+    /// One picture drawn into (the frame's, or one of the ripple's two): colour (the float picture before the grade,
+    /// kPictureFormat) and depth, both with m_samples samples a pixel, and the colour resolved to one sample, which is
+    /// what later passes read (MakePicture).
     struct LayerTarget
     {
         Microsoft::WRL::ComPtr<ID3D11Texture2D> color;
         Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderView;
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderView;
         Microsoft::WRL::ComPtr<ID3D11Texture2D> depth;
         Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthView;
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> depthShaderView; ///< the depth as a texture (halos, rain)
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> depthShaderView; ///< the depth with its samples (ResolveDepth)
+        Microsoft::WRL::ComPtr<ID3D11Texture2D> resolved;                 ///< `color` itself when m_samples is 1
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderView;      ///< of `resolved`: the bloom, the grade, the ripple
     };
 
     bool CreateMeshes(int segments);
@@ -328,6 +339,10 @@ class Models
                               Microsoft::WRL::ComPtr<ID3D11Texture2D>& texture,
                               Microsoft::WRL::ComPtr<ID3D11RenderTargetView>& renderView,
                               Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& shaderView) const;
+    /// A picture of this size with m_samples samples a pixel (LayerTarget); the HRESULT of the first call that fails.
+    HRESULT MakePicture(UINT width, UINT height, LayerTarget& out) const;
+    /// The colour of `target` resolved into its `resolved` (the average of each pixel's samples; nothing at 1 sample).
+    void ResolveColour(ID3D11DeviceContext* context, const LayerTarget& target);
     /// One triangle over the bound target, drawn with `pixelShader` (the sky, the rain rings, the ripple, the bloom
     /// and the grade). The caller sets the targets, the viewport, the blend and what the shader reads.
     /// depthState: nullptr draws with no depth test (most passes); the sky and the ripple's mask pass their own.
@@ -352,20 +367,20 @@ class Models
     /// bloom of DrawBloom when `bloom`.
     void DrawGrade(ID3D11DeviceContext* context, ID3D11RenderTargetView* screen, const D3D11_VIEWPORT& viewport,
                    bool bloom);
-    /// The shader view of a depth texture of a picture (nullptr when it cannot be read in a shader). The depth buffer
-    /// must be a typeless depth texture that can be read (Device.cpp and EnsureLayerTargets make them so).
-    ID3D11ShaderResourceView* DepthViewOf(ID3D11Resource* depth);
-    /// Copies the picture that is bound and its depth for the water to reflect (shaders/reflect.hlsli) and binds the
-    /// copies to t3 and t4 (s1 the sampler). The bound picture is read as it is, so this comes after everything opaque
-    /// and before the water. False (the copies are unbound: the water keeps its sky) when they cannot be made.
-    bool CopyForReflection(ID3D11DeviceContext* context);
-    /// Unbinds the copies of CopyForReflection.
+    /// The picture `target` as it is now, one sample a pixel, into m_reflectColour and m_reflectDepth: the colour
+    /// resolved, the depth the nearest of each pixel's samples (ResolveDepth). The water reflects them, the halos and
+    /// the rings of the rain read the depth. After everything opaque and before the water; it leaves `target` bound.
+    /// False (the copies are released: the water keeps its sky, no halos, no rings) when they cannot be made.
+    bool CopyForReflection(ID3D11DeviceContext* context, const LayerTarget& target);
+    /// The nearest sample of each pixel of `target`'s depth into m_reflectDepth (shaders/post.hlsl PSNearestDepth).
+    void ResolveDepth(ID3D11DeviceContext* context, const LayerTarget& target);
+    /// Unbinds the copies of CopyForReflection from the water's slots.
     void UnbindReflection(ID3D11DeviceContext* context);
     bool CreateRainResources();
     /// The rain over the picture of game layer `layer` that is bound (6.11): the drops, then the rings on the ground,
     /// after everything else. The frame buffer must hold the frame of that picture (the shadow map and the lamps are read
     /// from it). Nothing is drawn and nothing is changed for a set without rain (LightingSet::rain), in the plain view or
-    /// when the rain is off; the rings need the depth to be readable.
+    /// when the rain is off; the rings read the depth of CopyForReflection.
     void DrawRain(ID3D11DeviceContext* context, int layer, const DirectX::XMMATRIX& view,
                   const DirectX::XMMATRIX& projection, const DirectX::XMFLOAT3& eye);
     int TriangleTotal() const;
@@ -373,9 +388,10 @@ class Models
 
     /// Sets everything the objects of the scene need (not the render target).
     void BindScenePipeline(ID3D11DeviceContext* context);
-    /// One picture of the moment `layer`: the passes below, in this order (render/ModelsScene.cpp).
+    /// One picture of the moment `layer` into `target`, which is bound: the passes below, in this order
+    /// (render/ModelsScene.cpp).
     void DrawObjects(ID3D11DeviceContext* context, const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
-                     const DirectX::XMFLOAT3& eye, int layer);
+                     const DirectX::XMFLOAT3& eye, int layer, const LayerTarget& target);
     // ---- the passes of one picture, each in the file of its subject (render/ModelsInternal.h lists them)
     Picture BeginPicture(const DirectX::XMMATRIX& view, const DirectX::XMMATRIX& projection,
                          const DirectX::XMFLOAT3& eye, int layer) const;
@@ -421,6 +437,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_wireState;
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_depthState;
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_blendState;
+    Microsoft::WRL::ComPtr<ID3D11BlendState> m_coverageBlend;     // a cut-out material: alpha-to-coverage
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_waterBlend;        // water: blended over what is behind it
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_waterDepth; // water: tested against the depth, not written
     std::vector<const scene::SceneObject*> m_water;               // the water of a frame, far to near (reused)
@@ -529,16 +546,16 @@ class Models
     bool m_wireframe = false;
     float m_time = 0.0f; // seconds since the start (always runs): the waves of the water
 
-    // ---- the depth of the screen read in a shader (DepthViewOf: the halos and the rain)
-    Microsoft::WRL::ComPtr<ID3D11Resource> m_screenDepth; // the depth texture that m_screenDepthView belongs to
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_screenDepthView;
-    bool m_haloDepthWarned = false; // the log says once that the depth cannot be read for the halos
-    // ---- the copies of the picture and its depth that the water reflects (CopyForReflection)
+    // ---- the samples of a pixel (SetSamples)
+    UINT m_samples = 1;
+    // ---- the copies of the picture and its depth, one sample a pixel (CopyForReflection): the water, the halos, the rain
     Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectColour;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectColourView;
-    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectDepth;
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_reflectDepth; // R32_FLOAT: written by ResolveDepth, or a copy at 1 sample
+    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_reflectDepthTarget;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_reflectDepthView;
-    bool m_reflectWarned = false; // the log says once that the picture cannot be copied
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_nearestDepthShader; // post.hlsl PSNearestDepth
+    bool m_reflectWarned = false; // the log says once that the copies cannot be made
     // ---- the rain
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_rainPixelShader; // the rings on the ground
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rainBuffer;
@@ -547,7 +564,6 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rainDropBuffer;
     float m_seaLevel = -1.0e6f;                           // UNITS: metres (y): far below everything until SetSeaLevel
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_rainBlend; // result = source.rgb + picture * (1 - source.a)
-    bool m_rainDepthWarned = false;
     float m_clearance = 0.0f; // UNITS: metres: the camera over the ground (SetCameraClearance)
     // ---- the ripple
     LayerRipple m_ripple;
@@ -562,7 +578,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_noDepthState;
     std::array<LayerTarget, 2> m_targets; // [0] = the picture outside the circle, [1] = the picture inside it
     // ---- the picture of the frame before the grade and the pass that grades it (render/ModelsPost.cpp)
-    LayerTarget m_picture; // colour only: the depth is the screen's
+    LayerTarget m_picture;
     UINT m_pictureWidth = 0;
     UINT m_pictureHeight = 0;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> m_gradePixelShader;

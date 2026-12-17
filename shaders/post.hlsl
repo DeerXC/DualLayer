@@ -1,5 +1,5 @@
 // post.hlsl - the last passes of the picture (docs/DESIGN.md 6.10): the bloom found in the float picture before the grade,
-//            then the grade onto the screen.
+//            then the grade onto the screen; and the depth of a multisampled picture brought to one sample.
 // Why:     every shader of the scene writes its light as it is (linear, a lamp may be several times 1) into a float
 //          picture, and the grade (the exposure, the style's contrast, saturation and vignette, then the
 //          soft shoulder) is done once here. What glows can then be told from what is only pale (the bloom
@@ -12,7 +12,8 @@
 //          sampler, each covering four texels, so a wide blur is cheap; a level a quarter of the size of the one before
 //          blurs four times as far for the same cost.
 // Slots:   t0 = the picture (render/ModelsPost.cpp), t1 = a level of the bloom (the one read), s0 = linear clamp,
-//          b0 = Grade, b1 = Bloom. The vertex shader is ripple.hlsl VSMain (one triangle over the screen).
+//          b0 = Grade, b1 = Bloom, t2 = the multisampled depth (PSNearestDepth). The vertex shader is ripple.hlsl
+//          VSMain (one triangle over the screen).
 // Moments: alpha says whose grade a pixel takes: 0 A, 1 B (cbuffer Frame gradeMoment). The switch shows both; between 0
 //          and 1 (the soft edge of the ripple) the two grades are mixed.
 // Colour:  the screen is written through an sRGB view: the colour returned is linear. A small ordered dither in linear
@@ -23,6 +24,7 @@
 
 Texture2D picture : register(t0);
 Texture2D bloomLevel : register(t1);
+Texture2DMS<float> pictureDepth : register(t2); // no shader of the scene reads t2: binding it disturbs no pass
 SamplerState linearClamp : register(s0);
 
 cbuffer Grade : register(b0)
@@ -169,4 +171,24 @@ float4 PSGrade(VSOut input) : SV_Target
     }
     const float dither = (frac(dot(floor(input.position.xy), float2(0.5, 0.25))) - 0.375) * screen.x;
     return float4(saturate(graded + dither), 1.0);
+}
+
+// ---- the depth at one sample (render/ModelsWater.cpp CopyForReflection)
+
+// The nearest of a pixel's samples (0 the near plane, 1 the far: the smallest). A depth cannot be averaged as a colour is: at an
+// edge the mean of a wall and the sky behind it is a surface that is not there. The nearest keeps the edge on the thing in front,
+// so a halo or the rain's rings end at it and the water's reflection does not reach behind it.
+float PSNearestDepth(VSOut input) : SV_Target
+{
+    uint width;
+    uint height;
+    uint samples;
+    pictureDepth.GetDimensions(width, height, samples);
+    const int2 pixel = int2(input.position.xy);
+    float nearest = 1.0;
+    for (uint i = 0; i < samples; ++i)
+    {
+        nearest = min(nearest, pictureDepth.Load(pixel, i));
+    }
+    return nearest;
 }
