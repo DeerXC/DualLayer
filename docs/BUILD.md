@@ -20,7 +20,7 @@ How to build, run and test the game, and the map tool that writes its island.
 4. Only after changing hand-made art: see "Making a piece of the harbour" below. The pieces and their maps are committed, so building the town needs no Blender.
 5. The traveller (optional; without it a test figure stands in, `data/test/figure.dls`). None of these files is committed.
    - Save the VRoid character as `player.vrm` in the repository root and the Mixamo clips (FBX, In Place, Without Skin, 30 fps) in `D:\tools\mixamo\`.
-   - `python tools/skin/cook.py player.vrm build/skin/player.dls`, with `--tights build/skin/tights.png` when the character wears tights: the mask is made once by `python tools/skin/tights.py WHITE.png BARE.png build/skin/tights.png` from two exports of the body texture, the tights painted pure white and none (DESIGN 6.7)
+   - `python tools/skin/cook.py player.vrm build/skin/player.dls`, with `--tights build/skin/tights.png` when the character wears tights: the mask is made once by `python tools/skin/tights.py LEGWEAR.png BARE.png build/skin/tights.png` from two exports of the body texture, one with the legwear as it is and one with the socks hidden; the legwear's colour is read as the most common changed colour, or given by `--colour R,G,B` (DESIGN 6.7)
    - `.\tools\blender.ps1 -Script tools/skin/clipdump.py -ScriptArgs build/skin/clips,D:\tools\mixamo`
    - `python tools/skin/clips.py build/skin/player.dls build/skin/clips build/skin/player.dla`
 6. A refactor that should change no output: `python tools/same.py save` before it, `python tools/same.py check` after (the town file byte for byte, each piece's art triangle for triangle).
