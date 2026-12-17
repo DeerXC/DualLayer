@@ -294,12 +294,12 @@ inline float ReadViewDistanceText(const std::string& text, float base)
     return MenuClamp(config.GetFloat("camera", "view_distance", base), 1.0f, 8.0f, base);
 }
 
-/// Writes the volumes and the camera's distance to `path` as the save is written (day::ReplaceFile, as Day::SaveFile): whole to `path` + ".tmp",
-/// on the disk, then renamed over the old file. False when it cannot be written; the old file is then kept and no .tmp
-/// is left.
+/// Writes the volumes and the camera's distance to `path` as the save is written (day::WriteWholeFile, as
+/// Day::SaveFile): whole to `path` + ".tmp", on the disk, then renamed over the old file. False when it cannot be
+/// written; the old file is then kept and no .tmp is left.
 inline bool SaveSettingsFile(const std::filesystem::path& path, const sound::Volumes& v, float viewDistance)
 {
-    return day::ReplaceFile(path, SettingsText(v, viewDistance));
+    return day::WriteWholeFile(path, SettingsText(v, viewDistance));
 }
 
 /// The whole text of the file at `path`; false when there is no such file.
