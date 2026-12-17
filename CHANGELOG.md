@@ -211,6 +211,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The evening clouds a dark grey-violet under a rim of the rings' colour, the rings round the low sun as bands of cream, peach and pink in the harbour's view, the shaded side of a cloud set per moment (`sky_cloud_shade`) (2026-12-17, DESIGN 6.3, `shaders/sky.hlsli` `SkyRingColour`, `SkyCloudRim`).
 - The storm night's overcast in four steps that can be told apart, each 1.6 times the light of the one under it; the moon's brighter cloud edge cannot be seen from the shot's camera and is left as it is (2026-12-17, DESIGN 6.11, `shaders/sky.hlsli` `SkyOvercastDeck`).
 - The clear night's stars drawn at the size the test counts (the pixel of the sky shader one step across, `ddx`), most of them small; the Milky Way taken out, its band was the glow streak in the corner of the view (2026-12-17, DESIGN 6.11, `shaders/sky.hlsli` `SkyStars`, `shaders/models.hlsl` `PSSky`).
+- The clear night's sky a saturated ultramarine: the chroma limit of DESIGN 6.11 raised from 0.09 to 0.12, the zenith at 0.11 and hue 257 (2026-12-17, DESIGN 6.11, `config/default.ini` [light.clear], `tests/test_style.cpp` TestLightingSets).
 
 ## m1-models (done, 2026-11-17)
 
