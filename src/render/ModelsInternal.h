@@ -82,6 +82,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl)
     DirectX::XMFLOAT4 water;          // x: glints of the sun or moon, y: streaks of the lamps, z: the moon's height for the water (0: the sky's), w: the glitter's spread
     DirectX::XMFLOAT4 windows;        // rgb: the light of a lit window (its colour times its glow, linear), w: the share of the windows lit
+    DirectX::XMFLOAT4 cloudRim;       // rgb: the rim of a cumulus round a low sun (sky_cloud_rim, linear, over the exposure), w: unused
 };
 
 // KEEP IN SYNC: cbuffer Ground in shaders/ground.hlsli (field for field). Written once when the town is loaded (SetGround).

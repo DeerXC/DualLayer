@@ -55,6 +55,7 @@ struct LightingSet
     float skyCloudCover = 0.0f; ///< 0 .. 1: the share of the layer of cumulus that is cloud (0: none, the march is skipped)
     float skyCloudLight = 1.0f; ///< 0 .. 1: how much of the sun or the moon the clouds take
     float skyCloudShade = 0.85f; ///< 0.2 .. 1.5: the value of the shaded side of a cloud, a part of the sky's own
+    float skyCloudRim[3] = {1.0f, 1.0f, 1.0f}; ///< LINEAR: the rim of a cumulus on the sun's side round a low sun (unused under a high one)
     float stars = 0.0f;         ///< 0 .. 2: the stars and the falling stars (shaders/sky.hlsli)
     // ---- the air
     float fog = 0.002f;     ///< UNITS: 1 / metres: 0 .. 0.05, the fog of distance
@@ -224,6 +225,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.skyCloudCover = Clamp(s.skyCloudCover, 0.0f, 1.0f, d.skyCloudCover);
     s.skyCloudLight = Clamp(s.skyCloudLight, 0.0f, 1.0f, d.skyCloudLight);
     s.skyCloudShade = Clamp(s.skyCloudShade, 0.2f, 1.5f, d.skyCloudShade);
+    Clamp3(s.skyCloudRim, 0.0f, 1.0f, d.skyCloudRim);
     s.stars = Clamp(s.stars, 0.0f, 2.0f, d.stars);
     s.fog = Clamp(s.fog, 0.0f, 0.05f, d.fog);
     s.mist = Clamp(s.mist, 0.0f, 0.05f, d.mist);
@@ -272,6 +274,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.skyCloudCover = c.GetFloat(k, "sky_cloud_cover", d.skyCloudCover);
     s.skyCloudLight = c.GetFloat(k, "sky_cloud_light", d.skyCloudLight);
     s.skyCloudShade = c.GetFloat(k, "sky_cloud_shade", d.skyCloudShade);
+    ReadColour(c, k, "sky_cloud_rim", s.skyCloudRim);
     s.stars = c.GetFloat(k, "stars", d.stars);
     s.fog = c.GetFloat(k, "fog", d.fog);
     s.mist = c.GetFloat(k, "mist", d.mist);

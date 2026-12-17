@@ -1159,6 +1159,7 @@ void TestLightingSets()
                               {"sky_top", &dl::LightingSet::skyTop, true},
                               {"horizon", &dl::LightingSet::horizon, true},
                               {"bounce", &dl::LightingSet::bounce, true},
+                              {"sky_cloud_rim", &dl::LightingSet::skyCloudRim, true},
                               {"look_haze", &dl::LightingSet::hazeTint, false}};
     for (int i = 0; i < dl::kLightingCount; ++i)
     {
@@ -1263,10 +1264,10 @@ void TestLightingSets()
         const float3 cloudShade = lerp(shade, light, 0.3f * set.skyCloudLight);
         const float flat = std::sqrt(1.0f - altitude * altitude);
         const float3 ray(flat, altitude, 0.0f);
-        // the rim in the peach of the rings round a low sun
+        // the rim in the set's own colour round a low sun, with an exposure of its own (render/ModelsScene.cpp MakeFrame)
         const float3 toLight = normalize(float3(set.toLight[0], set.toLight[1], set.toLight[2]));
         const float low = SkySunLow(toLight);
-        const float3 rimLight = lerp(light, SkyRingColour(0.6f), low) * 1.55f;
+        const float3 rimLight = float3(set.skyCloudRim[0], set.skyCloudRim[1], set.skyCloudRim[2]) * (1.0f / settings.exposure);
         const float3 cloud(1.0f, lit ? 1.0f : 0.0f, rim ? 1.0f : 0.0f);
         return onScreen(index, SkyCloudSteps(horizon, ray, cloud, sunlit, cloudShade, rimLight, horizon, low, set.skyClouds));
     };
@@ -1358,10 +1359,17 @@ void TestLightingSets()
                     Show(sky), Show(OkLab(shaded).x), Show(OkChroma(shaded)), Show(OkHue(shaded)), Show(OkLab(litAway).x),
                     Show(OkLab(rim).x), Show(OkChroma(rim)), Show(OkHue(rim)), Show(OkLab(rimSky).x));
         CHECK(OkLab(shaded).x < sky - 0.06f && OkLab(litAway).x < sky - 0.04f);
-        // the rim brighter than the sky behind it (the shoulder holds a lighter peach to less chroma: 0.02 keeps both)
-        CHECK(OkLab(rim).x > OkLab(rimSky).x + 0.02f);
+        // the rim set apart from the bright peach sky behind it by its colour (a rim brighter than that sky would pass the knee and go
+        // grey: the chroma below is the rule kept), and far over the dark body it edges
+        const float3 rimLab = OkLab(rim);
+        const float3 skyLab = OkLab(rimSky);
+        const float apart = std::sqrt((rimLab.x - skyLab.x) * (rimLab.x - skyLab.x) + (rimLab.y - skyLab.y) * (rimLab.y - skyLab.y) +
+                                      (rimLab.z - skyLab.z) * (rimLab.z - skyLab.z));
+        std::printf("  evening: the rim %.3f from the sky behind it in OKLab\n", Show(apart));
+        CHECK(apart > 0.06f && OkLab(rim).x > OkLab(shaded).x + 0.2f);
         CHECK(OkChroma(shaded) < 0.08f && OkHue(shaded) > 270.0f && OkHue(shaded) < 330.0f);
-        CHECK(OkHue(rim) > 20.0f && OkHue(rim) < 85.0f && OkChroma(rim) > 0.06f && OkLab(rim).x > OkLab(shaded).x + 0.1f);
+        // a coral or gold rim of a clear colour (the grey of a light over the knee kept off it: chroma over 0.10)
+        CHECK(OkHue(rim) > 20.0f && OkHue(rim) < 85.0f && OkChroma(rim) > 0.10f && OkLab(rim).x > OkLab(shaded).x + 0.1f);
     }
     // the storm night: no stars; a near-grey blue of chroma 0.02 to 0.03 in its middle tones (L 0.32 to 0.36) over the
     // whole sky; sky and land about as bright
@@ -2358,10 +2366,10 @@ void TestSky()
     // the layer of cumulus (SkyCloudMarch) under the evening's low sun, with the cover of the shipped sets (a third to a half)
     const float3 sun = normalize(float3(-0.7471f, 0.2419f, -0.6191f));
     const float cover = 0.4f;
-    const auto march = [&](const float3& r) { return SkyCloudMarch(r, sun, cover, 40.0f, SKY_CLOUD_STEPS); };
+    const auto march = [&](const float3& r) { return SkyCloudMarch(r, sun, cover, 40.0f, SKY_CLOUD_STEPS, true); };
     // nothing under the horizon or with no cover; a ray that meets no cloud is the bare sky
     CHECK(Near3(march(float3(0.6f, -0.2f, 0.77f)), float3(0.0f, 0.0f, 0.0f), 0.0f));
-    CHECK(Near3(SkyCloudMarch(ray(0.3f, 1.0f), sun, 0.0f, 40.0f, SKY_CLOUD_STEPS), float3(0.0f, 0.0f, 0.0f), 0.0f));
+    CHECK(Near3(SkyCloudMarch(ray(0.3f, 1.0f), sun, 0.0f, 40.0f, SKY_CLOUD_STEPS, true), float3(0.0f, 0.0f, 0.0f), 0.0f));
     const float3 sky(0.2f, 0.3f, 0.5f);
     CHECK(Near3(SkyCloudSteps(sky, ray(0.3f, 1.0f), float3(0.0f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f), float3(0.5f, 0.5f, 0.6f),
                               float3(1.0f, 0.6f, 0.4f), float3(0.6f, 0.5f, 0.5f), 1.0f, 1.0f),

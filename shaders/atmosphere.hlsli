@@ -101,12 +101,11 @@ float3 SkyContent(float3 ray, float pixel, int cloudSteps)
     if (skyClouds > 0.0)
     {
         // the cumulus: its shaded side takes 0.3 of the light its lit side takes (a pale grey-blue at noon, apart from the sky; at
-        // sunset, when the lit side takes little, about the dark body itself); its rim the peach of the rings, a coral or gold edge
-        // wherever the cloud stands (the rings' own colour at the ray would melt into the sky round it)
-        const float3 cloud = SkyCloudMarch(ray, toLight, skyCover, time, cloudSteps);
+        // sunset, when the lit side takes little, about the dark body itself); its rim round a low sun the set's own colour
+        // (sky_cloud_rim), already divided by the exposure, so it reaches the grade as written and stays under the knee that greys
+        const float3 cloud = SkyCloudMarch(ray, toLight, skyCover, time, cloudSteps, low > 0.0);
         const float3 cloudShade = lerp(shade, lightColor, 0.3 * skyBand.y);
-        const float3 cloudRim = lerp(lightColor, SkyRingColour(0.6), low) * 1.55;
-        sky = SkyCloudSteps(sky, ray, cloud, sunlit, cloudShade, cloudRim, fogColor, low, skyClouds);
+        sky = SkyCloudSteps(sky, ray, cloud, sunlit, cloudShade, cloudRim.rgb, fogColor, low, skyClouds);
         const float3 farBank = SkyBank(ray, toLight, 8.0, 0.13, 0.0);
         const float3 bankShade = lerp(skyZenith.rgb, fogColor, 0.5) * 0.6;
         const float3 bankLit = lightColor * (1.25 * skyBand.y) + fogColor * 0.25;
