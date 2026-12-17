@@ -51,10 +51,13 @@ void TestVolumes()
     const dl::sound::Volumes v = dl::sound::ReadVolumes(config);
     CHECK(Near(v.master, 0.5f) && Near(v.music, 1.0f) && Near(v.effects, 0.0f));
     CHECK(Near(v.ambience, dl::sound::Volumes{}.ambience)); // not written: the default
-    // the crossfade and the reach: held to their ranges, the outer never inside the inner
+    // the crossfade and the reach: held to their ranges, the outer at least a metre beyond the inner, so the fall
+    // with distance is never a step from 1 to 0
     config.ParseString("[sound]\ncrossfade_seconds = 90\npoint_inner = 10\npoint_outer = 4\n");
     const dl::sound::MixSettings m = dl::sound::ReadMixSettings(config);
-    CHECK(Near(m.crossfadeSeconds, 30.0f) && Near(m.pointInner, 10.0f) && Near(m.pointOuter, 10.0f));
+    CHECK(Near(m.crossfadeSeconds, 30.0f) && Near(m.pointInner, 10.0f) && Near(m.pointOuter, 11.0f));
+    config.ParseString("[sound]\npoint_inner = 3\npoint_outer = 3\n");
+    CHECK(Near(dl::sound::ReadMixSettings(config).pointOuter, 4.0f));
     // the defaults of the code are those of config/default.ini
     dl::Config shipped;
     CHECK(shipped.LoadFile("config/default.ini").errors.empty());

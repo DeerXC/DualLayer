@@ -57,15 +57,19 @@ struct MixSettings
     float pointOuter = 40.0f; ///< metres
 };
 
-/// [sound]'s crossfade (0 .. 30 s) and reach (0 or more, the outer at least the inner); a key not written keeps the
-/// value of MixSettings.
+/// The least distance between a point source's inner and outer radius: with none, DistanceGain would drop from 1 to 0
+/// in one step, the click its curve is there to avoid.
+constexpr float kMinFalloff = 1.0f; ///< metres
+
+/// [sound]'s crossfade (0 .. 30 s) and reach (0 or more, the outer at least kMinFalloff beyond the inner); a key not
+/// written keeps the value of MixSettings.
 inline MixSettings ReadMixSettings(const Config& config)
 {
     const MixSettings d;
     MixSettings m;
     m.crossfadeSeconds = std::clamp(config.GetFloat("sound", "crossfade_seconds", d.crossfadeSeconds), 0.0f, 30.0f);
     m.pointInner = std::max(config.GetFloat("sound", "point_inner", d.pointInner), 0.0f);
-    m.pointOuter = std::max(config.GetFloat("sound", "point_outer", d.pointOuter), m.pointInner);
+    m.pointOuter = std::max(config.GetFloat("sound", "point_outer", d.pointOuter), m.pointInner + kMinFalloff);
     return m;
 }
 
