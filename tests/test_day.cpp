@@ -3,7 +3,8 @@
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only day
 // What is checked:
 //   1. the records: flags, facts, talks by moment (a first meeting until one), photos (only the ten of the box),
-//      things moved (the last place kept); a word that is not a name is refused and changes nothing
+//      things moved by moment (a move carries forward from noon to evening to night, never back; the last place of
+//      a moment kept); a word that is not a name is refused and changes nothing
 //   2. the save: written and read back, the same Day; a save written by hand (comments, Windows line ends, spaces) reads
 //      and so does one with a UTF-8 byte-order mark in front
 //   3. a save of another version, or with no version, is refused; so is one with a word that is not a record of its
@@ -31,6 +32,18 @@ namespace
 using dl::day::Day;
 using dl::day::Moment;
 
+/// Where `thing` stands at noon, in the evening and in the night, split by spaces; "-" where it was never moved.
+std::string Places(const Day& day, const std::string& thing)
+{
+    std::string out;
+    for (Moment m : {Moment::Noon, Moment::Evening, Moment::Night})
+    {
+        const std::string place = day.Where(thing, m);
+        out += (out.empty() ? "" : " ") + (place.empty() ? std::string("-") : place);
+    }
+    return out;
+}
+
 void TestRecords()
 {
     Day day;
@@ -48,11 +61,18 @@ void TestRecords()
     CHECK(dl::day::Photos().size() == 10);
     CHECK(day.Enter("N2") && day.Entered("N2") && !day.Entered("N3"));
     CHECK(!day.Enter("N9") && !day.Entered("N9"));
-    // things moved: where each was left last; never moved, ""
-    CHECK(day.Where("cart").empty());
-    CHECK(day.Move("cart", "quay") && day.Where("cart") == "quay");
-    CHECK(day.Move("cart", "stair_foot") && day.Where("cart") == "stair_foot");
-    CHECK(!day.Move("cart", "the quay") && day.Where("cart") == "stair_foot");
+    // things moved, by moment (DESIGN 3.3): noon shows in all three, the evening in the evening and the night, the
+    // night in the night only; never moved, ""
+    CHECK(day.Where("cart", Moment::Noon).empty() && Places(day, "cart") == "- - -");
+    CHECK(day.Move("cart", Moment::Noon, "quay") && Places(day, "cart") == "quay quay quay");
+    CHECK(day.Move("barrow", Moment::Evening, "quay") && Places(day, "barrow") == "- quay quay");
+    CHECK(day.Move("crate", Moment::Night, "pier") && Places(day, "crate") == "- - pier");
+    // a later moment's move overrides an earlier one in that moment and after, never before
+    CHECK(day.Move("cart", Moment::Evening, "stair_foot") && Places(day, "cart") == "quay stair_foot stair_foot");
+    CHECK(day.Move("cart", Moment::Night, "well") && Places(day, "cart") == "quay stair_foot well");
+    // moved again in one moment: the last place kept in it
+    CHECK(day.Move("cart", Moment::Noon, "pier") && Places(day, "cart") == "pier stair_foot well");
+    CHECK(!day.Move("cart", Moment::Noon, "the quay") && Places(day, "cart") == "pier stair_foot well");
     // the moments' words
     Moment m = Moment::Night;
     CHECK(dl::day::MomentOf("evening", m) && m == Moment::Evening && !dl::day::MomentOf("dawn", m));
@@ -69,7 +89,9 @@ Day Full()
     day.Talk("kochi", Moment::Night);
     day.Enter("N1");
     day.Enter("E2");
-    day.Move("bunting", "pole");
+    day.Move("bunting", Moment::Noon, "pole");
+    day.Move("cart", Moment::Evening, "quay");
+    day.Move("cart", Moment::Night, "stair_foot");
     return day;
 }
 
@@ -81,18 +103,19 @@ void TestSave()
     CHECK(read.Load(day.Save(), error));
     CHECK(read.Save() == day.Save());
     CHECK(read.Has("awning") && read.Knows("storm_tonight") && read.Talked("kochi", Moment::Night));
-    CHECK(read.Entered("E2") && read.Where("bunting") == "pole");
+    CHECK(read.Entered("E2") && Places(read, "bunting") == "pole pole pole");
+    CHECK(Places(read, "cart") == "- quay stair_foot"); // each move read back with its moment
     // an empty Day saves and reads as one
     Day none;
     CHECK(none.Load(Day().Save(), error) && none.Flags().empty() && !none.Met("suzu"));
     // written by hand: comments, Windows line ends, spaces round the words
     const std::string hand = "# a save\r\n[day]\r\nversion = 1\r\nflags =   stair  sea_watch \r\nfacts =\r\n"
-                             "talked = gou:noon\r\n# nothing entered yet\r\nphotos =\r\nmoved = cart:quay\r\n"
+                             "talked = gou:noon\r\n# nothing entered yet\r\nphotos =\r\nmoved = cart:evening:quay\r\n"
                              "end = 1\r\n";
     Day handRead;
     CHECK(handRead.Load(hand, error));
     CHECK(handRead.Has("stair") && handRead.Has("sea_watch") && handRead.Talked("gou", Moment::Noon));
-    CHECK(handRead.Where("cart") == "quay" && handRead.Facts().empty());
+    CHECK(Places(handRead, "cart") == "- quay quay" && handRead.Facts().empty());
     // a UTF-8 byte-order mark in front, as Notepad may write one: skipped
     Day marked;
     CHECK(marked.Load("\xEF\xBB\xBF" + day.Save(), error) && marked.Save() == day.Save());
@@ -127,7 +150,10 @@ void TestRefused()
         Spoilt("kochi:night", "kochi:dawn"),                  // no such moment
         Spoilt("kochi:night", "kochi"),                       // not a pair
         Spoilt("photos = E2", "photos = N9"),                 // not a photo of the box
-        Spoilt("bunting:pole", "bunting"),                    // not a pair
+        Spoilt("bunting:noon:pole", "bunting"),               // not thing:moment:place
+        Spoilt("bunting:noon:pole", "bunting:pole"),          // no moment
+        Spoilt("bunting:noon:pole", "bunting:dawn:pole"),     // no such moment
+        Spoilt("bunting:noon:pole", "bunting:noon:po:le"),    // a place that is not a name
         Cut("kochi"),                                         // cut short in the talks
         Cut("bunting"),                                       // cut short in the last list
         Spoilt("[day]\n", "[day]\nstray words\n"),            // a line that is not key = value
