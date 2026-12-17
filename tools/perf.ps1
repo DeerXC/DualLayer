@@ -182,7 +182,7 @@ foreach ($view in $views)
 $gameLog = Join-Path $root "logs\dual.log"
 $made = Select-String -Path $gameLog -Pattern "created: client (\d+) x (\d+)" -ErrorAction SilentlyContinue | Select-Object -Last 1
 $madeSize = if ($made) { "{0}x{1}" -f $made.Matches[0].Groups[1].Value, $made.Matches[0].Groups[2].Value } else { "an unknown size" }
-if ($madeSize -ne $size) { Write-Host ("  the window was {0}, not the budget's {1}" -f $madeSize, $size) -ForegroundColor Red }
+if ($madeSize -ne $size) { Write-Host ("  the window was {0}; the budget's size is {1}" -f $madeSize, $size) -ForegroundColor Red }
 $batch = @(Select-String -Path $gameLog -Pattern "static batch" -ErrorAction SilentlyContinue |
     Select-Object -Last 1 | ForEach-Object { ($_.Line -split '\[Models\] ')[-1] })
 
