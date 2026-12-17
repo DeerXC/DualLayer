@@ -37,10 +37,17 @@ prompt::Kind PromptOfVerb(town::Verb verb)
 follow::Settings FollowSettingsFrom(const Config& config)
 {
     follow::Settings s;
-    s.distance = std::clamp(config.GetFloat("camera", "orbit_distance", s.distance), 2.0f, 6.0f);
+    s.nearDistance = std::clamp(config.GetFloat("camera", "near_distance", s.nearDistance), 1.0f, 4.0f);
+    s.farDistance = std::clamp(config.GetFloat("camera", "far_distance", s.farDistance), s.nearDistance, 8.0f);
+    s.fullDistance = std::clamp(config.GetFloat("camera", "full_distance", s.fullDistance), s.nearDistance, s.farDistance);
+    s.distance = std::clamp(config.GetFloat("camera", "view_distance", s.distance), s.nearDistance, s.farDistance);
+    s.wheelStep = std::clamp(config.GetFloat("camera", "wheel_step", s.wheelStep), 0.05f, 1.0f);
+    s.zoomEase = std::clamp(config.GetFloat("camera", "zoom_ease", s.zoomEase), 1.0f, 60.0f);
+    s.nearFovDeg = std::clamp(config.GetFloat("camera", "near_fov_deg", s.nearFovDeg), kMinFovYDegrees, kMaxFovYDegrees);
     s.fovDeg = std::clamp(config.GetFloat("camera", "fov_deg", s.fovDeg), kMinFovYDegrees, kMaxFovYDegrees);
     s.pivotDrop = std::clamp(config.GetFloat("camera", "pivot_drop", s.pivotDrop), 0.0f, 0.6f);
     s.headBelow = std::clamp(config.GetFloat("camera", "head_below", s.headBelow), -0.2f, 0.2f);
+    s.nearHeadBelow = std::clamp(config.GetFloat("camera", "near_head_below", s.nearHeadBelow), -0.3f, 0.2f);
     s.pulledFovDeg =
         std::clamp(config.GetFloat("camera", "pulled_fov_deg", s.pulledFovDeg), kMinFovYDegrees, kMaxFovYDegrees);
     s.pulledRise = std::clamp(config.GetFloat("camera", "pulled_rise", s.pulledRise), 0.0f, 1.2f);

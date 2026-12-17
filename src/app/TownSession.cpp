@@ -635,7 +635,7 @@ void TownSession::PlaceEye(const Frame& frame)
         // how far the wall pulls the camera in along the player's own view, eased: the swing and the lens follow it
         // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never
         // changes the measure that made it swing.
-        const Vec3 level{pivot.x, pivot.y + follow::Lift(s, s.distance, s.fovDeg), pivot.z};
+        const Vec3 level{pivot.x, pivot.y + follow::Lift(s, s.distance, follow::RestFovDeg(s)), pivot.z};
         const float levelClear = town::CameraClearDistance(m_moments, level, follow::Forward(yaw, playerPitch),
                                                            s.distance, frame.solidLayer, both);
         m_pull += (follow::Pull(s, levelClear) - m_pull) * (1.0f - std::exp(-s.pullEase * frame.dt));
@@ -655,7 +655,7 @@ void TownSession::PlaceEye(const Frame& frame)
     {
         m_pull = 0.0f;
         m_swing = 0.0f;
-        m_fovDeg = s.fovDeg;
+        m_fovDeg = follow::RestFovDeg(s);
         m_camera.SetPose(eye, yaw, playerPitch);
     }
     if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
