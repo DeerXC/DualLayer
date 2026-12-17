@@ -275,8 +275,8 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     bool skinRead = ReadSkinModel(travellerFile, playerSkin, skinError);
     if (!skinRead)
     {
-        DL_LOG_WARN("Gpu", "%s; the test figure stands in. To cook the traveller: python tools/skin/cook.py player.vrm "
-                           "%s, then its clips (docs/ARCHITECTURE.md, Skinned characters)",
+        DL_LOG_WARN("Gpu", "%s; the test figure stands in. To cook the traveller: python tools/skin/cook.py "
+                           "player_leg.vrm %s --tights build/skin/tights.png, then its clips (docs/BUILD.md)",
                     skinError.c_str(), wanted.c_str());
         travellerFile = kSkinTestFile;
         skinRead = ReadSkinModel(travellerFile, playerSkin, skinError);
