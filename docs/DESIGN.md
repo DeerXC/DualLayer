@@ -514,7 +514,7 @@ Rule 6, the people.
 - Depth of field: in close views only (talk, cut scenes, the close-ups of the opening and the ending, a character about 40% of the picture's height or more). It is off while exploring, so the picture stays clear.
 - The cast: 6 VRoid characters. The crowd is about 4 VRoid models with other colours and hair, in fixed poses, not walking; only Sora walks, near her photo spots.
 - Far townspeople are simple (outlined, two steps, no features drawn), in clothes of low chroma (sage green, slate, brown, wine red, grey-violet).
-- Everything that moves reads VRoid's data: spring bones (hair, skirt hems and ribbons swing, with colliders), expressions (blinking at idle, an expression for each line in talk, the mouth moving while speaking), the gaze (the eyes look at the player).
+- Everything that moves reads VRoid's data: spring bones (hair and ribbons swing, with colliders), the skirt as cloth that the hands cannot pass through, expressions (blinking at idle, an expression for each line in talk, the mouth moving while speaking), the gaze (the eyes look at the player).
 - What VRoid does not make well, such as the camera and hats, is made in Blender and hung on the bones of the hand and the head.
 - The looks were decided on 2026-12-16. At the end of August everyone wears summer clothes.
 - Nagi is the author's VRoid model: a short-sleeved blouse in warm off-white, a navy tie with two off-white stripes, a navy neckerchief; a navy pleated skirt with its hem at mid-thigh; black tights, drawn by the game's tights shader over the model's bare legs; dark loafers; a near-black bob to the chin and blue eyes.
