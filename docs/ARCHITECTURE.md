@@ -84,7 +84,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Material`, `TextureCache`, `TextureKey.h` | a material (base colour texture and factor, cutout, two sides) read from an ini section; colour textures read once each |
 | `render/Lights.h`, `ShadowMath.h` | choosing the lamps of a frame; the shadow box |
 | `render/Grade.h`, `BloomSettings.h` | the numbers of the last pass (exposure, shoulder, the style of each moment) and of the bloom |
-| `render/SkinModel`, `SkinClip`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber), the back leaned into turns and changes of speed, the feet set on the ground |
+| `render/SkinModel`, `SkinClip`, `ClipStates`, `Lean`, `FootIk` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, clamber, start, stop, turn back), the back leaned into turns and changes of speed, the feet set on the ground |
 | `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `SpringBones`, `Cloth`, `ModelsSkinned.cpp`, `ModelsCloth.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the hair on springs, the skirt as cloth, and their drawing (Skinned characters below) |
 | `render/Overlay`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: prompt, notebook, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome` |
@@ -455,7 +455,7 @@ In the air the cycle stops, so a landing comes down in the stride it left with.
 
 ### States and cross-fades
 
-`render/ClipStates.h` (no Direct3D) holds four states over the clips.
+`render/ClipStates.h` (no Direct3D) holds seven states over the clips: four here, and the three moves below.
 Ground is the speed blend.
 Air is Mixamo's jump while rising and its falling idle (a loop) while falling, mixed by the vertical speed.
 The jump (Jumping In Place) is played once from its take-off, which `tools/skin/clips.py` finds and writes as the sync frame: after the deepest crouch, the first frame the lower foot is 2 cm up; the crouch before it belongs to the ground.
@@ -478,6 +478,23 @@ The lean is shared over the spine, chest and upper chest as a turn in model spac
 Its weight is the foot IK's, so in the air it settles upright.
 A lean written into the clips was rejected: a clip runs straight at one speed and cannot know the turn the player makes.
 The numbers are `lean_*` in `[motion]`.
+
+### Moves: start, stop, turn back
+
+Three Mixamo clips with their root motion kept show the changes between paces: Idle To Sprint, Run To Stop and Running To Turn (Arm-Space 38).
+The game moves the body by its own rules, so the cooker takes the clip's motion out of the pose and writes it per frame (`.dla` version 2): `travel`, the hips' metres ahead, never going back, and `heading`, the body's turn round up.
+The heading is the mean of the line across the thighs and the line across the upper arms; the hips alone swing 30 degrees each way in a run, and the mean keeps only the turn of the whole body.
+It is taken out of every bone's world turn (`S'(f) = S(f) turn(up, -heading)`), so every frame faces ahead.
+The start keeps frames 6 to 24 (after its crouch), the turn 22 to 36 (the quick middle of its turn); `POSE_FIX` stands the start's back 16 degrees up and the stop's 15, as they lean 29 to 39 degrees (the run 9 to 17).
+The body brakes in a fixed time (`[player] stop_seconds`, 0.32 s): the brake's deceleration is the speed it began with over that time, kept to the end, so the metres left are always `v^2 / (2a)` (`Player::BrakeLeft`; a jog stops in 0.70 m, a sprint in 0.96 m).
+The stop is distance matching: each frame shows the clip's frame with as far to go to its end as the body has, so the planted foot stays where the clip plants it whatever the speed was; once the body is still the clip plays on by time and gives way to the idle.
+A sprint's brake waits in the gaits until it has no further to go than the clip's 0.79 m.
+The start's frame is found by the metres moved since the keys went down, so the stride follows the body's acceleration.
+The turn plays by time when the keys point back above 3 m/s; its brake and run back (0.32 + 0.12 s) take about as long as the clip (0.47 s).
+The clip turns 95 degrees in those frames, so its heading is stretched to half a circle, and the figure is drawn at the heading it had at the start plus that turn: `ExtraYaw`, the difference from the drawn heading (which turns at once toward the keys), turns the whole figure round up through the hips (`TurnFigure`, `turn' = turn G0 Y G0^-1`, after the pose).
+Letting go of the keys cancels a start or a turn; keys again end a stop; every change is the usual cross-fade.
+Motion matching (a search of a large database of motion each frame) was rejected for its size; three clips by distance and time keep each rule one line.
+The numbers are in `[motion]` (`stop_from_speed`, `start_to_speed`, `start_still`, `turn_from_speed`).
 
 ### Foot IK
 
