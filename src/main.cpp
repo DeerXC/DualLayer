@@ -34,7 +34,8 @@
 //          --play SCRIPT OUT   a played run (app/Script.h): the window is never shown, time runs in fixed steps of
 //                        1/60 s, the keys are the script's (the keyboard is not read) and its reports of the state go to
 //                        OUT, one line each; the script's last step closes the game. tools/check.ps1 plays the game so
-//                        while the author works
+//                        while the author works. With --shot or --shots every shot plays the script from its first
+//                        frame: a picture of the traveller in motion (a jog, a sprint) at the shot's frame
 //          --material-test   a checker cube and a cut-out leaf in front of the start, drawn with the materials of
 //                        data/test/materials.ini (render/Material.h); with --start, anywhere in the town
 //          --photo-test  the live photos' targets and grade alone, on a device of their own (no window): two plain
@@ -550,7 +551,8 @@ int RunApp(HINSTANCE instance, int argc, char** argv)
         dl::Config shotConfig = config;
         dl::Camera shotCamera = camera;
         DL_LOG_INFO("Main", "shot %zu of %zu: %s", k + 1, shots.size(), shots[k].path.c_str());
-        code = RunTown(window, shotConfig, shotCamera, adapter, town, argc, argv, &shots[k], perfOut, nullptr, nullptr);
+        code = RunTown(window, shotConfig, shotCamera, adapter, town, argc, argv, &shots[k], perfOut,
+                       playOut ? &play : nullptr, playOut);
     }
     DL_LOG_INFO("Main", "shutdown");
     dl::log::Close();
