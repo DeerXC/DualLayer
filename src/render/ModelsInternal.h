@@ -97,7 +97,7 @@ struct Models::FrameConstants
 struct SeaStepConstants
 {
     DirectX::XMFLOAT4 step;  // x: a texel's side, y: the part of the energy left, z: the frame's seconds, w: metres of a byte of the map
-    DirectX::XMFLOAT4 swell; // x: the swell's height, y: its length, z: its bearing (radians), w: the time (seconds)
+    DirectX::XMFLOAT4 swell; // x: the swell's bearing (radians), y: the time (seconds), zw unused
     DirectX::XMFLOAT4 shore; // the map of the distance from the coast, which the energy covers: corner (world x, z), 1 / width, 1 / depth
     DirectX::XMFLOAT4 stir;  // x, y: the traveller's feet (world x, z), z: the energy added there this frame, w unused
 };

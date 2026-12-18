@@ -3095,33 +3095,46 @@ void TestSeaStamps()
     std::printf("  sea glow: 1 m from the coast lit %.0f%% of the time; the breakers reach %.2f .. %.2f m out\n", 100.0f * nearShare,
                 reachLow, reachHigh);
     CHECK(nearShare > 0.1f && nearShare < 0.75f && farDark && reachHigh - reachLow > 1.0f);
-    // the open sea (no coast near): mostly dark, a few faint crests breaking
-    const int side = 80; // 40 m at half a metre
-    std::vector<float> open(static_cast<std::size_t>(side) * side, 0.0f);
-    int darkCount = 0;
-    int counted = 0;
-    float brightest = 0.0f;
-    for (int f = 0; f < 60 * 8; ++f)
-    {
-        const float t = 300.0f + f * dt;
-        for (int k = 0; k < side * side; ++k)
+    // the open sea (no coast near): mostly dark, a few faint crests breaking, drawn without history (SeaCaps); the same share lit where
+    // a pixel covers a third of a metre far away as near, so the far sea has its flashes too
+    const auto openSea = [&](float footprint, float& brightest) {
+        int darkCount = 0;
+        int counted = 0;
+        for (int f = 0; f < 40; ++f)
         {
-            const float x = 200.0f + (k % side) * 0.5f;
-            const float z = -150.0f + (k / side) * 0.5f;
-            float& e = open[static_cast<std::size_t>(k)];
-            e = e * keep + SeaStamps(x, z, 25.5f, t, height, length, heading) * dt;
-            if (f >= 60 * 3 && f % 30 == 0)
+            const float t = 300.0f + 0.5f * static_cast<float>(f);
+            for (int k = 0; k < 80 * 80; ++k)
             {
+                const float x = 200.0f + static_cast<float>(k % 80) * 0.5f;
+                const float z = -150.0f + static_cast<float>(k / 80) * 0.5f;
+                const float e = SeaCaps(x, z, 25.5f, t, height, length, heading, fade, footprint);
                 darkCount += e < dark ? 1 : 0;
                 ++counted;
                 brightest = std::max(brightest, e);
             }
         }
-    }
-    const float darkShare = static_cast<float>(darkCount) / static_cast<float>(counted);
-    std::printf("  sea glow: the open sea dark on %.1f%% of a sample, its brightest %.2f\n", 100.0f * darkShare, brightest);
+        return static_cast<float>(darkCount) / static_cast<float>(counted);
+    };
+    float brightest = 0.0f;
+    float brightestFar = 0.0f;
+    const float darkShare = openSea(0.005f, brightest);
+    const float darkShareFar = openSea(0.3f, brightestFar);
+    std::printf("  sea glow: the open sea dark on %.1f%% of a sample near, %.1f%% far; its brightest %.2f\n", 100.0f * darkShare,
+                100.0f * darkShareFar, brightest);
     CHECK(darkShare > 0.85f && darkShare < 0.999f && brightest < 2.0f);
-    CHECK(SeaWhitecaps(3.0f, 4.0f, 2.0f, 7.0f, height, length, heading) == 0.0f); // the coast's own waves near it
+    CHECK((1.0f - darkShareFar) > 0.6f * (1.0f - darkShare) && (1.0f - darkShareFar) < 1.4f * (1.0f - darkShare));
+    CHECK(SeaCaps(3.0f, 4.0f, 2.0f, 7.0f, height, length, heading, fade, 0.01f) == 0.0f); // the coast's own waves near it
+    // a crest's light is continuous in time: a frame later it has moved by little (no flash appears whole)
+    float jump = 0.0f;
+    for (int k = 0; k < 20000; ++k)
+    {
+        const float x = 200.0f + static_cast<float>(k % 200) * 0.2f;
+        const float z = -150.0f + static_cast<float>(k / 200) * 0.2f;
+        jump = std::max(jump, std::fabs(SeaCaps(x, z, 25.5f, 301.0f + dt, height, length, heading, fade, 0.01f) -
+                                        SeaCaps(x, z, 25.5f, 301.0f, height, length, heading, fade, 0.01f)));
+    }
+    std::printf("  sea glow: the open sea's largest change in a frame %.3f\n", jump);
+    CHECK(jump < 0.25f);
     // the traveller: nothing out of the water, a little standing in it, more walking, a burst where the feet go in
     CHECK(dl::SeaStirEnergy(0.2f, 0.0f, 1.0f, dt, false) == 0.0f && dl::SeaStirEnergy(-3.0f, 0.0f, 1.0f, dt, true) == 0.0f);
     CHECK(dl::SeaStirEnergy(-0.2f, 0.0f, 0.0f, dt, true) > 0.0f &&
