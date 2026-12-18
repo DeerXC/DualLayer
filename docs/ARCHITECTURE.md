@@ -223,7 +223,7 @@ The sea is a grid round the eye (`scene/TownEffects.h` `AddSea`) whose cells are
 `VSMain` moves its vertices by four Gerstner waves (`SeaMove`): the set's swell (height, length, bearing) and three smaller waves as parts of it; each point runs on a circle of the wave's height, omega = sqrt(g k), and a wave shorter than four cells is left out.
 The pixel reads the waves at the place at rest (passed in `colourUv`): the analytic normal of the moved surface (`SeaSwellNormal`), the waves of the coast within 12 m of it, whose phase is k times the baked distance from the coast (`SeaCoastPhase`, the gradient of that distance their way in), and four short ripples that only turn the normal.
 Nothing on the CPU reads the moving height: the swells are at most 0.3 m (a test holds it), so the sea level of the town file stays the mean.
-The foam of the crests (`SeaCrests`) is a band just past each crest of the swell and of the waves of the coast, the lines of one phase being the fronts, bent a little by a slow noise and cut into arcs by a noise along the front; by day it is pale and only within 8 m of the coast, beside the thin foam line that `ShoreFoam` reads from the depth behind the water.
+The foam of the crests (`SeaCrests`) is a band just past each crest of the swell and of the waves of the coast, the lines of one phase being the fronts, bent a little by a slow noise and cut into arcs by a noise along the front; pale, only by day and within 8 m of the coast, beside the thin foam line that `ShoreFoam` reads from the depth behind the water.
 The set's `sea_deep` and `sea_deep_mix` give the open sea its own colour (the clear night's dark ultramarine); by day the mix is 0.
 
 ### Light on the water
@@ -238,14 +238,14 @@ The columns do not know walls: a lamp behind a wall still lights the water.
 
 ### The glowing sea
 
-`SeaGlowAt` in `shaders/water.hlsli`; `shaders/seaglow.hlsli`; `render/ShoreMap.h`; the set's `sea_glow`, `sea_glow_colour` and `sea_deep`; DESIGN 6.6.
-On the clear night the sea's pixel adds a light of its own, the set's colour times a mask; only the sea runs this code, so nothing on land can glow, and the bloom gives the halo.
-The mask is the brightest of three parts, each cut into the steps 0, 0.45 and 1 by `AAStep`.
-The shore: the map tool bakes the distance of each point of the terrain's grid from the coast polygon (`tools/map/town` `shore_of`, half a metre a texel, a byte in tenths of a metre) into the town file (version 25); the water reads it filtered at t18 and glows whole to about 1.6 m, half to about 4.5 m, both edges moved by a slow noise.
-A distance taken from the depth behind the water widened at a grazing view and ringed every post; the baked outline does neither.
-The crests: the foam of the crests (`SeaCrests`, Waves of the sea), whole near the coast; past 25 m from it a crest keeps only a dim part under the lower step's top, so the open sea stays dark.
-The faint layer: two value noises read where the view ray is 0.8 m and 1.6 m under the surface (`SeaInnerGlow`), so they slide against the surface as the eye moves, and rare round sparkles that swell and fade, left out where they would be under three pixels.
-The plain view (L) has no glow. Timed with the water.
+`render/SeaEnergy.h`; `render/ModelsSeaGlow.cpp`; `shaders/seaenergy.hlsl`; `shaders/seaglow.hlsli`; `SeaGlowAt`, `SeaSpillAt` in `shaders/water.hlsli`; `render/ShoreMap.h`; the set's `sea_glow`, `sea_glow_colour`, `sea_glow_fade` and `sea_deep`; DESIGN 6.6.
+The light of the clear night's sea is an energy on the water, held in a 512 x 512 half-float texture over 120 m round the eye whose window moves in whole texels (`SnapSeaWindow`).
+Once a frame, before the pictures, `StepSeaGlow` draws one triangle over the other of two such textures (ping-pong): each texel reads the last energy through the window's shift and back along a slow drift with the swell, mixes in a little of its neighbours, keeps exp(-dt / `sea_glow_fade`) of it and adds the stamps of the frame (`SeaStamps`, `SeaStir`).
+The stamps: the waves of the coast break where they come nearer the coast than a line of breaking, read from the distance the map tool bakes into the town file (`tools/map/town` `shore_of`, version 25, t18); they come in sets with a moment of their own along the coast, a big wave breaks farther out and brighter, the smallest not at all, each crest breaks in pieces with gaps, and the light is strongest where it plunges and where it slaps the wall or the beach. Rare pieces of the swell's crests break faintly on the open sea; the traveller's feet in the water stir it (a burst where they go in). Each stamp's brightness is log-normal (`SeaLuck`), and patches of plankton scale them all.
+The sea's pixel reads the energy at its place at rest (t19) and turns it into light (`SeaGlowLight`): none under a small energy, then a ramp from a deep blue through cyan to the set's white-cyan core, which only a high energy reaches; a grain of soft sparkles in two grids, drawn again seven times a second, multiplies the energy with a mean of 1 and fades to 1 where a sparkle would be under two pixels; the energy read under the surface along the view adds a soft blue glow that slides against the surface.
+Where a crest of the swell has just passed something standing in the water (the depth behind the water is shallow: posts, hulls), it flashes and fades by the same `sea_glow_fade` (`SeaHit`, the time since the crest from the swell's phase).
+The faces just over lit water (quay walls, hulls) take a little of its light (`SeaSpillAt`, in the scene's pixel); the bloom gives the halo. The plain view (L) has no glow.
+Timed as `sea` in the title bar and in `tools/perf.ps1` (the step); the pixel's part is in `water`.
 
 ### Sky
 

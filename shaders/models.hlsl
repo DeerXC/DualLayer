@@ -94,6 +94,9 @@ Texture2D<float> sceneDepth : register(t4);
 SamplerState sceneSampler : register(s1);
 // The distance of the sea from the coast over the island (render/ShoreMap.h; 0 .. 1 of seaGlow.w metres), read with sceneSampler.
 Texture2D<float> shoreDistance : register(t18);
+// The energy of the glowing sea round the eye (render/SeaEnergy.h, written by shaders/seaenergy.hlsl; its window: Frame seaEnergy), read
+// with sceneSampler by the water and by what stands at its edge.
+Texture2D<float> seaEnergyMap : register(t19);
 
 // The distance from the eye, along the view, of what the depth at t4 shows at `pixel` (a place on the screen in pixels; Load drops the
 // fraction, and a pixel off the texture reads 0). The one read of that depth: the walk of the reflection and the shore (water.hlsli)
@@ -156,7 +159,7 @@ struct VSOut
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the mist, the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
-#include "seaglow.hlsli"    // the glowing sea of the clear night: the shore, the crests, the faint layer (SeaGlowMask)
+#include "seaglow.hlsli"    // the glowing sea of the clear night: the stamps of its energy and the light of it (SeaGlowLight)
 #include "water.hlsli"      // the waves, the reflections, the glints and the streaks (WaterPS)
 
 // No colour is graded here: every shader writes its light as it is (linear, it may be far over 1) into the float picture, with the
@@ -336,6 +339,7 @@ float4 PSMain(VSOut input) : SV_Target
     {
         shaded = albedo * lamps.diffuse + lamps.specular;
     }
+    shaded += albedo * SeaSpillAt(input.worldPosition, n); // the glowing sea lights the foot of a quay or a hull a little
     return float4(ThroughAir(shaded, input.worldPosition, glow, input.position.xy, style), gradeMoment.x);
 }
 

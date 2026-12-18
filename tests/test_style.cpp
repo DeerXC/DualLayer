@@ -48,9 +48,12 @@
 //      that a step cannot jump over, and no reflection at the edge of the screen; the light on the water: a column longer up and
 //      down than across, the sun's
 //      1.5 sun widths across in two steps, the lowered moon on the same bearing, and the keys of the sets that feed it
-//  14. the glowing sea (6.6): shaders/seaglow.hlsli as C++: the keys sea_glow (the clear night only) and sea_glow_colour (the
-//      hue of #A7F8FE), only dimmer crests on the open sea, the three flat steps, the band of the shore (whole at the coast, none past its reach), the sparkles rare and
-//      none where they would be dots, the faint layer in 0 .. 1
+//  14. the glowing sea (6.6): shaders/seaglow.hlsli and render/SeaEnergy.h as C++: the keys sea_glow (the clear night only),
+//      sea_glow_colour (the hue of #A7F8FE) and sea_glow_fade; the energy falling by e over the fade whatever the frame rate, the
+//      window in whole texels; the stamps' brightness log-normal, the coast flashing as crests break and dark between, the line of
+//      breaking moving along the coast, the open sea mostly dark with few faint flashes, the feet in the water; the ramp deep blue,
+//      cyan, the white-cyan core only at a high energy, no light without energy, the grain's mean 1, the flash on a post fading by
+//      the same fade, the light thrown on a wall
 //  15. the waves of the sea (6.6): shaders/seawaves.hlsli as C++: the swell of each set (gentle, the storm night the roughest),
 //      the grid's cells in sync, the normal that of the moved surface, the crests arcs along a front and narrow across it, few
 //      on the open sea and none far away, the waves of the coast running in, and the open sea's colour of each set
@@ -3125,7 +3128,7 @@ void TestSeaStamps()
 // 14. the glowing sea (docs/DESIGN.md 6.6, shaders/seaglow.hlsli)
 void TestSeaGlow()
 {
-    // the keys: only the clear night glows, in the colour of the rule (#A7F8FE: OKLab hue about 200, a cyan-blue)
+    // the keys: only the clear night glows, its core in the colour of the rule (#A7F8FE: OKLab hue about 200, a white cyan)
     const float3 rule(0.386f, 0.939f, 0.991f);
     for (int i = 0; i < dl::kLightingCount; ++i)
     {
@@ -3162,45 +3165,59 @@ void TestSeaGlow()
     CHECK(Near(length(float3(SeaDrift(0.3f).x, 0.0f, SeaDrift(0.3f).y)), SEA_DRIFT, 1.0e-5f) && SEA_DRIFT < 0.5f);
     CHECK(SeaSpreadPart(1.0f / 60.0f) > 0.0f && SeaSpreadPart(1.0f / 60.0f) < 0.2f && SeaSpreadPart(1.0f) == 1.0f);
     TestSeaStamps();
-    // on the open sea a crest keeps only the lower step
-    CHECK(SeaNearShore(0.0f) == 1.0f && SeaSteps(SeaNearShore(SEA_NEAR) * 1.0f, 1.0e-4f) < SEA_HALF + 1.0e-6f);
-    // three flat steps: 0, SEA_HALF and 1, each held between the edges
-    CHECK(SeaSteps(0.1f, 1.0e-4f) == 0.0f && Near(SeaSteps(0.5f, 1.0e-4f), SEA_HALF, 1.0e-6f) && Near(SeaSteps(0.9f, 1.0e-4f), 1.0f, 1.0e-6f));
-    // the shore: whole at the coast whatever the wobble and the surf, nothing past the farthest reach of its outer band
-    bool whole = true;
-    bool none = true;
-    bool half = false;
-    for (int k = 0; k <= 10; ++k)
+    // the light of the energy: none without energy whatever the grain and the layer under it; a deep blue at a low energy, cyan in the
+    // body, the white-cyan core of the set only from SEA_GLOW_CORE; more energy, more light
+    const float3 core = rule;
+    CHECK(Near3(SeaGlowLight(0.0f, 3.0f, 0.0f, core), float3(0.0f, 0.0f, 0.0f), 0.0f) &&
+          Near3(SeaGlowColour(SEA_GLOW_FROM, core), float3(0.0f, 0.0f, 0.0f), 0.0f));
+    const float3 low = SeaGlowColour(0.1f, core);
+    const float3 body = SeaGlowColour(0.7f, core);
+    const float3 hot = SeaGlowColour(3.0f, core);
+    std::printf("  sea glow: the ramp's hue %.0f at a low energy, %.0f in the body, %.0f at the core (the core's own %.0f)\n", OkHue(low),
+                OkHue(body), OkHue(hot), OkHue(core));
+    CHECK(OkHue(low) > 250.0f && OkHue(low) < 275.0f && OkChroma(low / std::max(low.z, 1.0e-6f)) > 0.2f);
+    CHECK(OkHue(body) > 215.0f && OkHue(body) < 250.0f && Near(OkHue(hot), OkHue(core), 1.0f));
+    const auto whiteness = [](const float3& c) { return std::min(c.x, std::min(c.y, c.z)) / std::max(c.x, std::max(c.y, c.z)); };
+    bool coreOnlyHigh = true;
+    float last = 0.0f;
+    bool rising = true;
+    for (int i = 1; i <= 60; ++i)
     {
-        const float wobble = 0.1f * k;
-        const float t = 0.9f * k;
-        whole = whole && SeaShoreGlow(0.0f, wobble, t, 0.05f) == 1.0f;
-        none = none && SeaShoreGlow(SEA_SHORE_FAR * 1.35f, wobble, t, 0.05f) == 0.0f;
-        half = half || Near(SeaShoreGlow(3.2f, wobble, t, 0.05f), SEA_HALF, 1.0e-6f);
+        const float e = 0.05f * static_cast<float>(i);
+        const float3 c = SeaGlowColour(e, core);
+        coreOnlyHigh = coreOnlyHigh && (e >= SEA_GLOW_CORE || whiteness(c) < 0.1f);
+        rising = rising && length(c) > last;
+        last = length(c);
     }
-    CHECK(whole && none && half);
-    // the sparkles: rare soft spots near, none at all where a spot would be a dot
-    int lit = 0;
-    int spots = 0;
-    for (int i = 0; i < 400; ++i)
+    CHECK(coreOnlyHigh && rising && whiteness(hot) > 0.35f);
+    // the grain keeps the mean of the light (it moves light, never makes it), varies near, and is only light far away
+    double grainSum = 0.0;
+    float grainLow = 10.0f;
+    float grainHigh = 0.0f;
+    const int grainN = 200000;
+    for (int i = 0; i < grainN; ++i)
     {
-        for (int j = 0; j < 400; ++j)
-        {
-            lit += SeaSparkles(i * 0.1f, j * 0.1f, 0.0f, 0.01f) > 0.0f ? 1 : 0;
-            spots += SeaSparkles(i * 0.1f, j * 0.1f, 0.0f, 0.5f) > 0.0f ? 1 : 0;
-        }
+        const float g = SeaGrain(3.0f + 0.00731f * i, -7.0f + 0.00413f * (i % 977), 0.37f * (i % 13), 0.002f);
+        grainSum += g;
+        grainLow = std::min(grainLow, g);
+        grainHigh = std::max(grainHigh, g);
     }
-    std::printf("  sea glow: sparkles on %.2f%% of the sea near\n", 100.0f * lit / (400.0f * 400.0f));
-    CHECK(lit > 0 && lit < 400 * 400 / 100 && spots == 0);
-    // the faint layer stays in 0 .. 1, seen from above and at a grazing angle
-    bool inRange = true;
-    for (int i = 0; i < 50; ++i)
-    {
-        const float a = SeaInnerGlow(i * 1.3f, i * 0.7f, float3(0.0f, 1.0f, 0.0f), 0.5f * i);
-        const float b = SeaInnerGlow(i * 1.3f, i * 0.7f, normalize(float3(0.9f, 0.1f, 0.3f)), 0.5f * i);
-        inRange = inRange && a >= 0.0f && a <= 1.0f && b >= 0.0f && b <= 1.0f;
-    }
-    CHECK(inRange && SeaGlowMask(0.0f, 0.0f, 1.0f, 0.0f) == SEA_INNER && SeaGlowMask(1.0f, 0.45f, 1.0f, 0.0f) == 1.0f);
+    std::printf("  sea glow: the grain's mean %.3f, %.2f .. %.2f near\n", grainSum / grainN, grainLow, grainHigh);
+    CHECK(Near(static_cast<float>(grainSum / grainN), 1.0f, 0.1f) && grainLow < 0.2f && grainHigh > 3.0f);
+    // a faint glow is mostly sparkles, a core almost even: the same energy and grain give less spread at the core
+    const float3 faintSpot = SeaGlowLight(0.2f, 4.0f, 0.0f, core);
+    const float3 faintGap = SeaGlowLight(0.2f, 0.0f, 0.0f, core);
+    const float3 coreSpot = SeaGlowLight(2.0f, 4.0f, 0.0f, core);
+    const float3 coreGap = SeaGlowLight(2.0f, 0.0f, 0.0f, core);
+    CHECK(length(faintGap) / length(faintSpot) < length(coreGap) / length(coreSpot));
+    CHECK(SeaGrain(3.3f, 4.4f, 1.0f, 0.5f) == 1.0f);
+    // the flash on a post: whole where the crest has just passed and the water is shallow over what stands in it, half gone after
+    // fade ln 2, none in open water
+    CHECK(Near(SeaHit(0.0f, 0.0f, 1.0f, fade), SEA_HIT, 1.0e-5f) && SeaHit(SEA_HIT_REACH, 0.0f, 1.0f, fade) == 0.0f);
+    CHECK(Near(SeaHit(0.0f, fade * 0.6931472f, 1.0f, fade), SEA_HIT * 0.5f, 1.0e-4f));
+    // the light thrown on a wall: from lit water only, less higher up and on a face that looks up
+    CHECK(SeaSpill(0.0f, 0.2f, 0.0f) == 0.0f && SeaSpill(1.0f, 0.2f, 0.0f) > SeaSpill(1.0f, 1.0f, 0.0f) &&
+          SeaSpill(1.0f, 0.2f, 1.0f) < SeaSpill(1.0f, 0.2f, 0.0f) && SeaSpill(1.0f, -0.5f, 0.0f) == 0.0f);
 }
 
 // 15. the waves of the sea (docs/DESIGN.md 6.6, shaders/seawaves.hlsli)
