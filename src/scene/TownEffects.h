@@ -1,8 +1,9 @@
 // TownEffects.h - the two effects of the town loop that are drawn as objects: the sea round the eye and the ring that
 // marks a return after a fall.
-// Sea:       one flat plane per layer, centred under the eye and wider than the far plane, so the horizon is never an
-//            edge. It moves in steps of kSeaSnap, so the pattern of the waves (shaders/water.hlsli, scene::kMatSea)
-//            does not slide.
+// Sea:       one grid per layer (render/MeshData.h MakeSeaGrid, finer near its middle), centred under the eye and wider
+//            than the far plane, so the horizon is never an edge; the waves move its vertices (shaders/seawaves.hlsli,
+//            scene::kMatSea). The waves are a function of the place in the world, so the grid moving under the eye (in
+//            steps of kSeaSnap) does not slide them.
 // Ring:      a flat torus that spreads on the floor for kRespawnRingSeconds after the body came back to the last place
 //            it stood on.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_effects.cpp).
@@ -35,13 +36,13 @@ inline int AddSea(const Vec3& eye, scene::SceneObject* out, int count, int capac
     for (int k = 0; k < 2 && out != nullptr && count >= 0 && count < capacity; ++k)
     {
         scene::SceneObject o{};
-        o.shape = scene::ShapeKind::Cube;
+        o.shape = scene::ShapeKind::SeaGrid; // in metres: the world matrix only moves it
         o.position[0] = cx;
-        o.position[1] = level - 0.1f;
+        o.position[1] = level;
         o.position[2] = cz;
-        o.scale[0] = 2.0f * kSeaHalf;
-        o.scale[1] = 0.2f;
-        o.scale[2] = 2.0f * kSeaHalf;
+        o.scale[0] = 1.0f;
+        o.scale[1] = 1.0f;
+        o.scale[2] = 1.0f;
         for (int c = 0; c < 3; ++c)
         {
             o.colorSrgb[c] = colours[k][c];

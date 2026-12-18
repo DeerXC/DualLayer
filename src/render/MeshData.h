@@ -55,6 +55,14 @@ MeshData MakeCylinder(int segments);
 // / 2 steps round the tube (at least 4). It is exactly a tube of radius minorRadius, bent into a circle.
 MeshData MakeTorus(int segments, float majorRadius, float minorRadius);
 
+// The sea's grid (docs/DESIGN.md 6.6, shaders/seawaves.hlsli): a flat square at y = 0 facing up, `half` metres from its middle to each
+// side, whose cells are kSeaGridFirst metres in the middle and each ring kSeaGridGrowth wider than the one inside it, so the side of a
+// cell grows in a straight line with the distance (as the footprint of a pixel does) and the waves that move its vertices are drawn
+// as finely near the eye as far away. In metres: the world matrix only moves it.
+inline constexpr float kSeaGridFirst = 0.15f;   ///< UNITS: metres. KEEP IN SYNC: SEA_GRID_FIRST in shaders/seawaves.hlsli
+inline constexpr float kSeaGridGrowth = 0.036f; ///< KEEP IN SYNC: SEA_GRID_GROWTH in shaders/seawaves.hlsli
+MeshData MakeSeaGrid(float half);
+
 // ---- shapes with a place in a texture, for the models drawn with a material (render/Material.h). A vertex of its own
 // (not a uv added to MeshVertex): the shapes above and their buffers stay as they are, and the skinned vertex
 // of the characters will be a third kind anyway.

@@ -73,7 +73,7 @@ float3 AtmosphereColour(float3 ray)
     const float alignment = saturate(dot(ray, toLight));
     // Broad glow and a soft bright core; no noise or sky textures.
     // in the rain of B (6.11) the moon is behind cloud: a soft glow and no disc (styleMore.w is 0 in A and in the plain view)
-    const float halo = pow(alignment, 20.0) * 0.23 * RainMoonGlow(styleMore.w) + pow(alignment, 220.0) * 0.37 * RainMoonCore(styleMore.w);
+    const float halo = pow(alignment, 20.0) * 0.23 * RainMoonGlow(styleMore.w) + pow(alignment, SKY_SUN_CORE) * 0.37 * RainMoonCore(styleMore.w);
     // the horizon of the sky has the hue that the far land fades to (StyleSky, 6.10 S3c): no band of the colour of the model over the pale hills
     const float3 gradient = RainOvercast(StyleSky(SkyGradient(ray.y), ray.y, Style()), styleMore.w);
     // round a low sun the rings of the evening (6.3); none round a high sun or the moon

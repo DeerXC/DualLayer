@@ -159,7 +159,7 @@ A ledge whose top edge is marked as a grip (`Player.h` Grip, `Moments::GripAt`) 
 
 The model shader lights a surface with sky light, the sun or moon with its shadow, a highlight, its own glow and the lamps, then fog; the grade and the soft shoulder come in the last pass (below).
 The maths is in `shaders/lighting.hlsli`, written in the subset of HLSL that is also C++, so `tests/test_lighting.cpp` and `test_style.cpp` run it on the CPU.
-`shaders/models.hlsl` holds the entry points; its parts by job are `ground.hlsli` (the kinds of ground), `scenelight.hlsli` (the style, the shadow, the lamps read from the frame), `atmosphere.hlsli` (mist, shafts, sky, fog, halos) and `water.hlsli`.
+`shaders/models.hlsl` holds the entry points; its parts by job are `ground.hlsli` (the kinds of ground), `scenelight.hlsli` (the style, the shadow, the lamps read from the frame), `atmosphere.hlsli` (mist, shafts, sky, fog, halos), `seawaves.hlsli` (the waves of the sea) and `water.hlsli`.
 
 ### Four lightings
 
@@ -216,28 +216,34 @@ It adds the colour found to the water's own before the grade (the copy is of the
 A miss keeps the sky.
 Timed as `water` in the title bar.
 
-### Glow on the water
+### Waves of the sea
 
-`WaterGlow` in `shaders/water.hlsli`; `GlintPath`, `GlintSpark`, `LampStreak`, `WaterLightDirection` in `shaders/reflect.hlsli`; the set's `glint`, `water_lamps`, `water_moon`, `[lighting] glint_spread`; DESIGN 6.6.
-The water is covered in ripples far smaller than a pixel, each a little mirror.
-`GlintPath` is how likely a ripple here is tilted to send the sun (the moon) to the eye: Beckmann's slope distribution without its normalisation, exp(-tan^2 / spread), on the half vector against the wavy normal.
-A cell flashes while its hashed number is under that likelihood (`GlintSpark`).
-The cells double in size where a pixel covers more than one, like mips, so a far spark stays about a pixel wide and steady.
-A soft sheen under the sparks makes the path read from far away, and the bloom turns it into a flare without a pass of its own.
-`LampStreak` draws a lamp's image out up and down, narrow across, because a wave seen from a low eye swings the reflected ray up and down far more than sideways.
-The moon of B stands high, so its true path is at the viewer's feet: `water_moon` lowers it for the water only.
-The plain view (L) keeps the glitter where the light really is; under cloud there is none (`RainGlint`).
-The streaks do not know walls: a lamp behind a wall still streaks the water.
+`shaders/seawaves.hlsli`; `SeaRipples` in `shaders/water.hlsli`; `MakeSeaGrid` in `render/MeshData.h`; the set's `swell` and `sea`; DESIGN 6.6.
+The sea is a grid round the eye (`scene/TownEffects.h` `AddSea`) whose cells are 0.15 m in the middle and each ring 3.6 % wider, so a cell grows with the distance as a pixel's footprint does (255 x 255 vertices).
+`VSMain` moves its vertices by four Gerstner waves (`SeaMove`): the set's swell (height, length, bearing) and three smaller waves as parts of it; each point runs on a circle of the wave's height, omega = sqrt(g k), and a wave shorter than four cells is left out.
+The pixel reads the waves at the place at rest (passed in `colourUv`): the analytic normal of the moved surface (`SeaSwellNormal`), the waves of the coast within 12 m of it, whose phase is k times the baked distance from the coast (`SeaCoastPhase`, the gradient of that distance their way in), and four short ripples that only turn the normal.
+Nothing on the CPU reads the moving height: the swells are at most 0.3 m (a test holds it), so the sea level of the town file stays the mean.
+The foam of the crests (`SeaCrests`) is a band just past each crest of the swell and of the waves of the coast, the lines of one phase being the fronts, bent a little by a slow noise and cut into arcs by a noise along the front; by day it is pale and only within 8 m of the coast, beside the thin foam line that `ShoreFoam` reads from the depth behind the water.
+The set's `sea_deep` and `sea_deep_mix` give the open sea its own colour (the clear night's dark ultramarine); by day the mix is 0.
+
+### Light on the water
+
+`WaterGlow` and `StreakBreak` in `shaders/water.hlsli`; `LightColumn`, `LightSteps`, `WaterLightDirection` in `shaders/reflect.hlsli`; the set's `glint`, `water_lamps`, `water_moon`; DESIGN 6.6.
+The surface without its ripples mirrors the sun (the moon) and each lamp into a column (`LightColumn`): narrow across and long up and down, because a wave seen from a low eye swings the reflected ray up and down far more than sideways.
+The sun's column is 1.5 times the sun's width across (the core of the sky's halo where it has 0.8 of its light, as the disc reads, `SKY_SUN_CORE`; a test measures it).
+Bands across the view, lit and dark by turns and drifting toward the eye, cut each column into short horizontal dashes (`StreakBreak`; far away a band is six pixels deep), and `LightSteps` keeps two values, half at the column's edge and whole in its middle; no scattered sparks.
+The moon of the night stands high, so its true column is at the viewer's feet: `water_moon` lowers it for the water only.
+The plain view (L) keeps the column where the light really is; under cloud there is none (`RainGlint`).
+The columns do not know walls: a lamp behind a wall still lights the water.
 
 ### The glowing sea
 
-`SeaGlowAt` in `shaders/water.hlsli`; `shaders/seaglow.hlsli`; `render/ShoreMap.h`; the set's `sea_glow` and `sea_glow_colour`; DESIGN 6.6.
+`SeaGlowAt` in `shaders/water.hlsli`; `shaders/seaglow.hlsli`; `render/ShoreMap.h`; the set's `sea_glow`, `sea_glow_colour` and `sea_deep`; DESIGN 6.6.
 On the clear night the sea's pixel adds a light of its own, the set's colour times a mask; only the sea runs this code, so nothing on land can glow, and the bloom gives the halo.
 The mask is the brightest of three parts, each cut into the steps 0, 0.45 and 1 by `AAStep`.
 The shore: the map tool bakes the distance of each point of the terrain's grid from the coast polygon (`tools/map/town` `shore_of`, half a metre a texel, a byte in tenths of a metre) into the town file (version 25); the water reads it filtered at t18 and glows whole to about 1.6 m, half to about 4.5 m, both edges moved by a slow noise.
 A distance taken from the depth behind the water widened at a grazing view and ringed every post; the baked outline does neither.
-The crests: four Gerstner waves running toward the shore, evaluated only for the Jacobian of their horizontal move (`SeaFold`), J = (1 + Dxx)(1 + Dzz) - Dxz^2; where the surface is squeezed (J low) a crest forms, as foam does on a real sea; the surface itself is not moved.
-Past 25 m from the coast a crest keeps only the lower step, so the open sea stays dark.
+The crests: the foam of the crests (`SeaCrests`, Waves of the sea), whole near the coast; past 25 m from it a crest keeps only a dim part under the lower step's top, so the open sea stays dark.
 The faint layer: two value noises read where the view ray is 0.8 m and 1.6 m under the surface (`SeaInnerGlow`), so they slide against the surface as the eye moves, and rare round sparkles that swell and fade, left out where they would be under three pixels.
 The plain view (L) has no glow. Timed with the water.
 

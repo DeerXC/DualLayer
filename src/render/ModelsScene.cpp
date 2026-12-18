@@ -249,16 +249,19 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     // the glow on the water (6.6, 6.10): the glitter of the sun or the moon and the streaks of the lamps; the plain view keeps
     // a bare glitter of the light where it really is, without the streaks and without the lowered moon
     const bool plainWater = m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f);
-    // the waves of the sea (6.6)
-    frame.sea = XMFLOAT4(light.sea, 0.0f, 0.0f, 0.0f);
-    frame.water = XMFLOAT4(light.glint, plainWater ? 0.0f : light.waterLamps, plainWater ? 0.0f : light.waterMoon,
-                           m_lighting.glintSpread);
+    // the waves of the sea (6.6): the ripples, and the swell that moves the sea's grid (shaders/seawaves.hlsli)
+    frame.sea = XMFLOAT4(light.sea, light.swell[0], light.swell[1], light.swell[2] * 0.017453293f);
+    frame.water = XMFLOAT4(light.glint, plainWater ? 0.0f : light.waterLamps, plainWater ? 0.0f : light.waterMoon, 0.0f);
     // the glow of the sea from inside (6.6), over the exposure as the rim of the clouds, and where the map of the shore lies;
     // the plain view has none
     const float glow = plainWater ? 0.0f : light.seaGlow / m_lighting.exposure;
     frame.seaGlow = XMFLOAT4(light.seaGlowColour[0] * glow, light.seaGlowColour[1] * glow, light.seaGlowColour[2] * glow,
                              m_shoreByte);
     frame.shoreMap = m_shorePlace;
+    // the open sea's own colour (6.6, the dark ultramarine of a night), over the exposure as the glow; the plain view keeps the sea's
+    const float deep = plainWater ? 0.0f : light.seaDeepMix;
+    frame.seaDeep = XMFLOAT4(light.seaDeep[0] / m_lighting.exposure, light.seaDeep[1] / m_lighting.exposure,
+                             light.seaDeep[2] / m_lighting.exposure, deep);
     // the windows of the moment (6.11): the share lit and their light
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);

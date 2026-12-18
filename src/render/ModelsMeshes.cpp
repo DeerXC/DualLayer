@@ -1,5 +1,6 @@
 // ModelsMeshes.cpp - the shapes, the baked town and its occlusion map on the GPU.
 #include "render/ModelsInternal.h"
+#include "scene/TownEffects.h" // kSeaHalf: the size of the sea's grid
 
 #include <algorithm>
 #include <cmath>
@@ -21,7 +22,8 @@ bool Models::CreateMeshes(int segments)
 {
     return CreateGpuMesh(Shape::Cube, MakeCube()) && CreateGpuMesh(Shape::Sphere, MakeSphere(segments)) &&
            CreateGpuMesh(Shape::Cylinder, MakeCylinder(segments)) &&
-           CreateGpuMesh(Shape::Torus, MakeTorus(segments, scene::kTorusMajor, scene::kTorusMinor));
+           CreateGpuMesh(Shape::Torus, MakeTorus(segments, scene::kTorusMajor, scene::kTorusMinor)) &&
+           CreateGpuMesh(Shape::SeaGrid, MakeSeaGrid(town::kSeaHalf));
 }
 
 // A mesh that never changes is IMMUTABLE: the GPU gets the data once and the CPU can never touch it again.
@@ -33,6 +35,7 @@ bool Models::CreateGpuMesh(Shape shape, const MeshData& data)
         {"Models.Sphere.VB", "Models.Sphere.IB"},
         {"Models.Cylinder.VB", "Models.Cylinder.IB"},
         {"Models.Torus.VB", "Models.Torus.IB"},
+        {"Models.SeaGrid.VB", "Models.SeaGrid.IB"},
     };
     if (data.vertices.empty() || data.indices.empty())
     {

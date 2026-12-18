@@ -43,7 +43,6 @@ struct LightingSettings
     float mistDepth = 10.0f;  ///< UNITS: metres: 1 .. 60, the height over which it thins to nothing
     float sunScatter = 0.5f;  ///< how much of the light of the sun the fog scatters toward the sun: a haze round it
     float lampPool = 0.45f;   ///< 0.1 .. 1: the part of its range a lamp's pool of light reaches (1: the whole range, the old wide pools)
-    float glintSpread = 0.03f; ///< 0.001 .. 0.2: how wide the glitter of the sun or the moon spreads, a slope variance
     // ---- the picture
     float exposure = 1.0f; ///< the light is multiplied by this before the shoulder
     float knee = 0.78f;    ///< 0.3 .. 0.98: what is brighter than this is bent toward 1 instead of cut off
@@ -128,7 +127,6 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.mistDepth = LightingClamp(in.mistDepth, 1.0f, 60.0f, d.mistDepth);
     s.sunScatter = LightingClamp(in.sunScatter, 0.0f, 2.0f, d.sunScatter);
     s.lampPool = LightingClamp(in.lampPool, 0.1f, 1.0f, d.lampPool);
-    s.glintSpread = LightingClamp(in.glintSpread, 0.001f, 0.2f, d.glintSpread);
     s.exposure = LightingClamp(in.exposure, 0.1f, 4.0f, d.exposure);
     s.knee = LightingClamp(in.knee, 0.3f, 0.98f, d.knee);
     s.haloCore = LightingClamp(in.haloCore, 0.02f, 1.0f, d.haloCore);
@@ -175,7 +173,6 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.mistDepth = c.GetFloat("lighting", "mist_depth", d.mistDepth);
     s.sunScatter = c.GetFloat("lighting", "sun_scatter", d.sunScatter);
     s.lampPool = c.GetFloat("lighting", "lamp_pool", d.lampPool);
-    s.glintSpread = c.GetFloat("lighting", "glint_spread", d.glintSpread);
     s.exposure = c.GetFloat("lighting", "exposure", d.exposure);
     s.knee = c.GetFloat("lighting", "knee", d.knee);
     s.halos = c.GetBool("lighting", "halos", d.halos);

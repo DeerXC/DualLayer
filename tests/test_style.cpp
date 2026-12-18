@@ -45,13 +45,15 @@
 //      the keys of [lighting] that feed it
 //  13. the reflections in the water (6.6): shaders/reflect.hlsli as C++: its near and far planes those of Planes.h,
 //      its depth the inverse of the perspective, a walk that reaches past the fog with fine first steps, a thickness
-//      that a step cannot jump over, and no reflection at the edge of the screen; the glow on the water: the glitter widest
-//      where the half vector is the normal and wider with a larger spread, its sparks about as many as the path says, a lamp's
-//      streak longer up and down than across, the lowered moon on the same bearing, and the keys of [lighting] that feed it
+//      that a step cannot jump over, and no reflection at the edge of the screen; the light on the water: a column longer up and
+//      down than across, the sun's
+//      1.5 sun widths across in two steps, the lowered moon on the same bearing, and the keys of the sets that feed it
 //  14. the glowing sea (6.6): shaders/seaglow.hlsli as C++: the keys sea_glow (the clear night only) and sea_glow_colour (the
-//      hue of #A7F8FE), the fold of the waves (squeezed, never folded over, crests on a few hundredths of the sea, only dimmer ones
-//      on the open sea, none far away), the three flat steps, the band of the shore (whole at the coast, none past its reach), the sparkles rare and
+//      hue of #A7F8FE), only dimmer crests on the open sea, the three flat steps, the band of the shore (whole at the coast, none past its reach), the sparkles rare and
 //      none where they would be dots, the faint layer in 0 .. 1
+//  15. the waves of the sea (6.6): shaders/seawaves.hlsli as C++: the swell of each set (gentle, the storm night the roughest),
+//      the grid's cells in sync, the normal that of the moved surface, the crests arcs along a front and narrow across it, few
+//      on the open sea and none far away, the waves of the coast running in, and the open sea's colour of each set
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -60,6 +62,7 @@
 #include "render/Grade.h"
 #include "render/LightingSet.h"
 #include "render/LightingSettings.h"
+#include "render/MeshData.h"
 #include "render/Planes.h"
 #include "render/RainSettings.h"
 #include "render/SmaaSettings.h"
@@ -125,6 +128,7 @@ float4 SkyCloudDetailAt(const float3& uvw)
 #include "../shaders/rain.hlsli"
 #include "../shaders/sky.hlsli"
 #include "../shaders/reflect.hlsli"
+#include "../shaders/seawaves.hlsli"
 #include "../shaders/seaglow.hlsli"
 
 #include "hlsl_shim_end.h"
@@ -2929,8 +2933,6 @@ void TestSky()
     const dl::LightingSet evening = dl::ReadLightingSet(c, dl::kLightEvening);
     CHECK(night.stars == 0.4f && evening.skyClouds == 0.5f && night.skyClouds == 1.0f); // 7 is pulled in to 1
     CHECK(evening.sea == 1.5f && night.sea == 0.0f);                                     // -1 is pulled in to 0
-    // the long swell of the evening, the calm of the night (6.6)
-    CHECK(ShippedSet(dl::kLightEvening).sea > ShippedSet(dl::kLightNight).sea);
 }
 
 // 13. the reflections in the water (6.6)
@@ -2974,46 +2976,47 @@ void TestReflect()
     }
     CHECK(bounded);
 
-    // the glitter of the sun on the water (DESIGN 6.6, 6.10): 1 where the facet is the mirror of the light, falling as it tilts,
-    // wider with a larger spread, nothing from a light under the horizon
-    const float3 up(0.0f, 1.0f, 0.0f);
-    const float3 sun = normalize(float3(0.0f, 0.25f, 1.0f));
-    const float3 mirrorEye = normalize(float3(0.0f, 0.25f, -1.0f)); // the eye where the flat water mirrors the sun
-    const float3 sideEye = normalize(float3(0.6f, 0.25f, -1.0f));
-    CHECK(std::abs(GlintPath(up, sun, mirrorEye, 0.02f) - 1.0f) < 1.0e-4f);
-    CHECK(GlintPath(up, sun, sideEye, 0.02f) < GlintPath(up, sun, mirrorEye, 0.02f));
-    CHECK(GlintPath(up, sun, sideEye, 0.06f) > GlintPath(up, sun, sideEye, 0.01f));
-    CHECK(GlintPath(up, float3(0.0f, -0.2f, 0.98f), mirrorEye, 0.02f) == 0.0f);
-    // its sparks: about as many cells flash as the path says (here a path of 0.3 in a full breath)
-    int lit = 0;
-    for (int i = 0; i < 1000; ++i)
-    {
-        lit += GlintSpark(0.3f, (static_cast<float>(i) + 0.5f) / 1000.0f, 1.0f) > 0.5f ? 1 : 0;
-    }
-    CHECK(lit > 220 && lit < 300);
-    CHECK(GlintSpark(0.0f, 0.0f, 1.0f) == 0.0f && GlintSpark(1.0f, 0.5f, 1.0f) == 1.0f);
-    // a lamp's streak: 1 on the reflected ray, longer up and down than across, none behind or under the water
+    // a column: 1 on the reflected ray, longer up and down than across, none behind or under the water
     const float3 ray = normalize(float3(0.0f, 0.2f, 1.0f));
     const float3 higher = normalize(float3(0.0f, 0.26f, 1.0f));
     const float3 aside = normalize(float3(0.06f, 0.2f, 1.0f));
-    CHECK(std::abs(LampStreak(ray, ray, STREAK_ACROSS, STREAK_ALONG) - 1.0f) < 1.0e-4f);
-    CHECK(LampStreak(ray, higher, STREAK_ACROSS, STREAK_ALONG) > LampStreak(ray, aside, STREAK_ACROSS, STREAK_ALONG));
-    CHECK(LampStreak(ray, float3(0.0f, 0.2f, -0.98f), STREAK_ACROSS, STREAK_ALONG) == 0.0f);
-    CHECK(LampStreak(ray, float3(0.0f, -0.2f, 0.98f), STREAK_ACROSS, STREAK_ALONG) == 0.0f);
+    CHECK(std::abs(LightColumn(ray, ray, STREAK_ACROSS, STREAK_ALONG) - 1.0f) < 1.0e-4f);
+    CHECK(LightColumn(ray, higher, STREAK_ACROSS, STREAK_ALONG) > LightColumn(ray, aside, STREAK_ACROSS, STREAK_ALONG));
+    CHECK(LightColumn(ray, float3(0.0f, 0.2f, -0.98f), STREAK_ACROSS, STREAK_ALONG) == 0.0f);
+    CHECK(LightColumn(ray, float3(0.0f, -0.2f, 0.98f), STREAK_ACROSS, STREAK_ALONG) == 0.0f);
+    // the column of the sun is about 1.5 times the sun's width across (DESIGN 6.6): the sun's width is the core of the sky's halo
+    // (SKY_SUN_CORE) where it has SKY_SUN_DISC of its light; the column's width the bearings where its lower step is lit, with a dash
+    const float sunWidth = 2.0f * std::acos(std::pow(SKY_SUN_DISC, 1.0f / SKY_SUN_CORE));
+    const float3 lowSun = normalize(float3(0.0f, 0.24f, 1.0f));
+    float widest = 0.0f;
+    for (int i = 0; i <= 4000; ++i)
+    {
+        const float bearing = 0.0001f * static_cast<float>(i);
+        const float3 r(std::sin(bearing) * 0.97f, 0.24f, std::cos(bearing) * 0.97f);
+        if (LightSteps(LightColumn(normalize(r), lowSun, COLUMN_ACROSS, COLUMN_ALONG), 1.0f) >= 0.5f * COLUMN_HALF)
+        {
+            widest = bearing;
+        }
+    }
+    std::printf("  light column: %.3f rad across, the sun %.3f rad wide (%.2f of it)\n", 2.0f * widest, sunWidth, 2.0f * widest / sunWidth);
+    CHECK(std::fabs(2.0f * widest / sunWidth - 1.5f) < 0.15f);
+    // two values only: none, the lower step, the whole; and nothing without a dash
+    CHECK(LightSteps(1.0f, 1.0f) == 1.0f && Near(LightSteps(0.4f, 1.0f), COLUMN_HALF, 1.0e-6f) && LightSteps(0.05f, 1.0f) == 0.0f);
+    CHECK(LightSteps(1.0f, 0.1f) == 0.0f);
     // the moon lowered for the water keeps its bearing and takes the height asked; 0 leaves it as it is
     const float3 moon(-0.30f, 0.80f, -0.52f);
     const float3 low = WaterLightDirection(moon, 0.3f);
     CHECK(std::abs(low.y - 0.3f) < 1.0e-5f && std::abs(length(low) - 1.0f) < 1.0e-4f);
     CHECK(std::abs(low.x / low.z - moon.x / moon.z) < 1.0e-4f && low.x < 0.0f);
     CHECK(WaterLightDirection(moon, 0.0f).y == moon.y);
-    // the keys of [lighting] and of the sets that feed it, a value too large pulled in
+    // the keys of the sets that feed it, a value too large pulled in
     dl::Config c;
-    c.ParseString("[lighting]\nglint_spread = 0.04\n[light.evening]\nglint = 2\n"
+    c.ParseString("[light.evening]\nglint = 2\n"
                   "[light.night]\nglint = 9\nwater_lamps = 1.5\nwater_moon = 3\n");
     const dl::LightingSet evening = dl::ReadLightingSet(c, dl::kLightEvening);
     const dl::LightingSet night = dl::ReadLightingSet(c, dl::kLightNight);
     CHECK(evening.glint == 2.0f && night.glint == 8.0f && night.waterLamps == 1.5f);
-    CHECK(night.waterMoon == 1.0f && dl::ReadLightingSettings(c).glintSpread == 0.04f);
+    CHECK(night.waterMoon == 1.0f);
 }
 
 // 14. the glowing sea (docs/DESIGN.md 6.6, shaders/seaglow.hlsli)
@@ -3029,41 +3032,8 @@ void TestSeaGlow()
         CHECK(std::fabs(OkHue(colour) - OkHue(rule)) < 2.0f && OkChroma(colour) > 0.07f);
     }
     CHECK(dl::LightingSet{}.seaGlow == 0.0f && OkHue(rule) > 190.0f && OkHue(rule) < 215.0f);
-    // the fold of the waves over 40 x 40 m at three moments, seen near (a centimetre a pixel): squeezed toward the crests but
-    // never folded over, and crests (SeaCrest over a half) on a few hundredths of the sea
-    float least = 10.0f;
-    float most = -10.0f;
-    int crests = 0;
-    int all = 0;
-    for (int t = 0; t < 3; ++t)
-    {
-        for (int i = 0; i < 160; ++i)
-        {
-            for (int j = 0; j < 160; ++j)
-            {
-                const float fold = SeaFold(i * 0.25f, j * 0.25f, 1.7f * t, 0.01f);
-                least = std::min(least, fold);
-                most = std::max(most, fold);
-                crests += SeaCrest(fold) > 0.5f ? 1 : 0;
-                ++all;
-            }
-        }
-    }
-    const float share = static_cast<float>(crests) / static_cast<float>(all);
-    std::printf("  sea glow: fold %.3f .. %.3f, crests on %.1f%% of the sea\n", least, most, 100.0f * share);
-    CHECK(least > 0.0f && most < 2.5f && share > 0.01f && share < 0.1f);
-    // far away (six metres a pixel) every wave of the fold has faded: no crest, the open sea dark
     // on the open sea a crest keeps only the lower step
     CHECK(SeaNearShore(0.0f) == 1.0f && SeaSteps(SeaNearShore(SEA_NEAR) * 1.0f, 1.0e-4f) < SEA_HALF + 1.0e-6f);
-    CHECK(SeaFold(3.0f, 7.0f, 2.0f, 6.0f) == 1.0f && SeaCrest(1.0f) == 0.0f && SeaCrest(0.0f) == 1.0f);
-    // a torn crest stays in 0 .. 1, and nothing is torn out of a calm sea
-    bool torn = true;
-    for (int i = 0; i < 200; ++i)
-    {
-        const float c = SeaCrestShape(0.005f * i, i * 0.37f, i * 0.53f, 0.1f * i);
-        torn = torn && c >= 0.0f && c <= 1.0f && SeaSteps(SeaCrestShape(0.0f, i * 0.37f, i * 0.53f, 0.1f * i), 1.0e-4f) < SEA_HALF;
-    }
-    CHECK(torn);
     // three flat steps: 0, SEA_HALF and 1, each held between the edges
     CHECK(SeaSteps(0.1f, 1.0e-4f) == 0.0f && Near(SeaSteps(0.5f, 1.0e-4f), SEA_HALF, 1.0e-6f) && Near(SeaSteps(0.9f, 1.0e-4f), 1.0f, 1.0e-6f));
     // the shore: whole at the coast whatever the wobble and the surf, nothing past the farthest reach of its outer band
@@ -3103,6 +3073,131 @@ void TestSeaGlow()
     CHECK(inRange && SeaGlowMask(0.0f, 0.0f, 1.0f, 0.0f) == SEA_INNER && SeaGlowMask(1.0f, 0.45f, 1.0f, 0.0f) == 1.0f);
 }
 
+// 15. the waves of the sea (docs/DESIGN.md 6.6, shaders/seawaves.hlsli)
+void TestSeaWaves()
+{
+    // the keys: a swell in every set, low enough that nothing standing in the water is drowned or bared (0.3 m), the storm night the
+    // roughest (the highest swell, the most ripples), and every wave far from looping over itself (the sum of k A under 1)
+    float stormHeight = 0.0f;
+    float otherHeight = 0.0f;
+    bool gentle = true;
+    for (int i = 0; i < dl::kLightingCount; ++i)
+    {
+        const dl::LightingSet set = ShippedSet(i);
+        float steep = 0.0f;
+        for (int w = 0; w < SEA_WAVES; ++w)
+        {
+            const float4 wave = SeaWaveOf(w, set.swell[0], set.swell[1], set.swell[2] * 0.017453293f);
+            steep += wave.z * wave.w;
+            gentle = gentle && Near(wave.x * wave.x + wave.y * wave.y, 1.0f, 1.0e-5f);
+        }
+        std::printf("  sea waves: %-7s swell %.2f m, %.0f m long, toward %.0f degrees, sum of k A %.3f, ripples %.2f\n", dl::kLightingNames[i],
+                    set.swell[0], set.swell[1], set.swell[2], steep, set.sea);
+        gentle = gentle && set.swell[0] > 0.0f && set.swell[0] <= 0.3f && steep < 0.5f;
+        if (i == dl::kLightNight)
+        {
+            stormHeight = set.swell[0];
+        }
+        else
+        {
+            otherHeight = std::max(otherHeight, set.swell[0]);
+            CHECK(set.sea < ShippedSet(dl::kLightNight).sea);
+        }
+    }
+    CHECK(gentle && stormHeight > otherHeight);
+    // the grid's cells as the shader takes them (KEEP IN SYNC)
+    CHECK(SEA_GRID_FIRST == dl::kSeaGridFirst && SEA_GRID_GROWTH == dl::kSeaGridGrowth && SeaGridCell(10.0f) > SeaGridCell(0.0f));
+    // the normal is that of the moved surface: the cross product of the moved points a centimetre apart along x and z
+    bool normalOk = true;
+    for (int i = 0; i < 40; ++i)
+    {
+        const float x = 3.7f * i;
+        const float z = -2.3f * i;
+        const float t = 0.4f * i;
+        const float3 o = SeaMove(x, z, t, 0.2f, 20.0f, 0.5f, 0.01f);
+        const float3 ax = float3(0.01f, 0.0f, 0.0f) + SeaMove(x + 0.01f, z, t, 0.2f, 20.0f, 0.5f, 0.01f) - o;
+        const float3 az = float3(0.0f, 0.0f, 0.01f) + SeaMove(x, z + 0.01f, t, 0.2f, 20.0f, 0.5f, 0.01f) - o;
+        const float3 numeric = normalize(cross(az, ax));
+        const float3 analytic = normalize(SeaSwellNormal(x, z, t, 0.2f, 20.0f, 0.5f, 0.01f));
+        normalOk = normalOk && dot(numeric, analytic) > 0.9999f;
+    }
+    CHECK(normalOk);
+    // a wave shorter than four cells of the grid or pixels is gone, one of eight or more is whole
+    CHECK(SeaSeen(4.0f, 1.0f) == 0.0f && SeaSeen(8.0f, 1.0f) == 1.0f);
+    // the crests of the swell along one front (the line of the phase of the band's middle): arcs a few metres long with gaps between,
+    // never one line across the sea; across the front the band is narrow
+    const float4 swell = SeaWaveOf(0, 0.06f, 14.0f, 0.35f);
+    const float middle = 1.5707963f + SEA_CREST_PAST;
+    int arcs = 0;
+    int lit = 0;
+    float longest = 0.0f;
+    float run = 0.0f;
+    bool was = false;
+    const int samples = 4000;
+    for (int i = 0; i < samples; ++i)
+    {
+        const float along = 0.05f * i; // metres along the front
+        const float x = swell.y * along + swell.x * middle / swell.z;
+        const float z = -swell.x * along + swell.y * middle / swell.z;
+        const float phase = SeaPhase(swell, x, z, 0.0f);
+        const bool on = SeaCrestBand(phase) * SeaArc(swell.y * x - swell.x * z, 0.0f, SeaCrestIndex(phase)) > 0.5f;
+        arcs += on && !was ? 1 : 0;
+        lit += on ? 1 : 0;
+        run = on ? run + 0.05f : 0.0f;
+        longest = std::max(longest, run);
+        was = on;
+    }
+    float across = 0.0f;
+    for (int i = 0; i < 1400; ++i)
+    {
+        across += SeaCrestBand(6.2831853f * i / 1400.0f) > 0.5f ? 14.0f / 1400.0f : 0.0f;
+    }
+    std::printf("  sea waves: %d arcs along 200 m of a front, %.0f%% of it lit, the longest %.1f m; the band %.2f m across a 14 m wave\n", arcs,
+                100.0f * lit / samples, longest, across);
+    CHECK(arcs >= 10 && lit > samples / 5 && lit < samples * 4 / 5 && longest < 25.0f && across < 0.15f * 14.0f && across > 0.3f);
+    // over the open sea at three moments the crests (over half) are on a few hundredths of it; far away (two metres a pixel) none
+    int crests = 0;
+    int far = 0;
+    for (int t = 0; t < 3; ++t)
+    {
+        for (int i = 0; i < 160; ++i)
+        {
+            for (int j = 0; j < 160; ++j)
+            {
+                crests += SeaCrests(i * 0.25f, j * 0.25f, 30.0f, 1.7f * t, 0.06f, 14.0f, 0.35f, 0.01f) > 0.5f ? 1 : 0;
+                far += SeaCrests(i * 0.25f, j * 0.25f, 30.0f, 1.7f * t, 0.06f, 14.0f, 0.35f, 2.0f) > 0.0f ? 1 : 0;
+            }
+        }
+    }
+    const float share = crests / (3.0f * 160.0f * 160.0f);
+    std::printf("  sea waves: crests on %.1f%% of the open sea\n", 100.0f * share);
+    CHECK(share > 0.01f && share < 0.15f && far == 0);
+    // the waves of the coast: whole at it, none past their reach, and their fronts run in (a phase lies nearer the coast later)
+    CHECK(SeaCoastShare(0.0f) == 1.0f && SeaCoastShare(SEA_COAST_REACH) == 0.0f && SeaCoastSlope(SEA_COAST_REACH + 1.0f, 3.0f, 0.2f) == 0.0f);
+    const float before = SeaCoastPhase(6.0f, 0.0f);
+    CHECK(SeaCoastPhase(6.0f - 0.5f, 0.5f) > before - 1.0e-3f && SeaCoastPhase(6.0f, 0.5f) > before);
+    // the open sea's own colour: the clear night a deep ultramarine (#0B1A4A: OKLab hue about 266, L about 0.24) over most of the sea,
+    // the storm night a darker slate in part, the day's sea the palette's own
+    for (int i = 0; i < dl::kLightingCount; ++i)
+    {
+        const dl::LightingSet set = ShippedSet(i);
+        const float3 deep(set.seaDeep[0], set.seaDeep[1], set.seaDeep[2]);
+        if (i == dl::kLightClear)
+        {
+            CHECK(OkHue(deep) > 255.0f && OkHue(deep) < 275.0f && OkLab(deep).x < 0.3f && OkChroma(deep) > 0.06f && set.seaDeepMix > 0.6f);
+        }
+        else if (i == dl::kLightNight)
+        {
+            CHECK(OkLab(deep).x < 0.35f && set.seaDeepMix > 0.0f && set.seaDeepMix < ShippedSet(dl::kLightClear).seaDeepMix);
+        }
+        else
+        {
+            CHECK(set.seaDeepMix == 0.0f);
+        }
+    }
+    CHECK(dl::LightingSet{}.seaDeepMix == 0.0f);
+}
+
 int main()
 {
     TestSun();
@@ -3123,6 +3218,7 @@ int main()
     TestSky();
     TestReflect();
     TestSeaGlow();
+    TestSeaWaves();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

@@ -76,6 +76,48 @@ MeshData MakeCube()
 }
 
 // -----------------------------------------------------------------------------
+// SEA GRID
+// The lines of the grid on one side of the middle are at 0, w, w + w (1 + g), ... (each cell w (1 + g)^i wide), the last one moved to
+// `half`; the other side mirrors them. A cell's corners are taken as the cube's top face takes them, (x0 z0), (x0 z1), (x1 z1),
+// (x1 z0), so both triangles are clockwise seen from above.
+// -----------------------------------------------------------------------------
+MeshData MakeSeaGrid(float half)
+{
+    std::vector<float> side{0.0f};
+    for (float width = kSeaGridFirst; half > 0.0f && side.back() < half; width *= 1.0f + kSeaGridGrowth)
+    {
+        side.push_back(std::min(side.back() + width, half));
+    }
+    std::vector<float> lines;
+    for (std::size_t i = side.size(); i-- > 1;)
+    {
+        lines.push_back(-side[i]);
+    }
+    lines.insert(lines.end(), side.begin(), side.end());
+    const auto n = static_cast<std::uint32_t>(lines.size());
+    MeshData mesh;
+    mesh.vertices.reserve(static_cast<std::size_t>(n) * n);
+    mesh.indices.reserve(static_cast<std::size_t>(n - 1) * (n - 1) * 6);
+    for (std::uint32_t i = 0; i < n; ++i)
+    {
+        for (std::uint32_t j = 0; j < n; ++j)
+        {
+            AddVertex(mesh, lines[i], 0.0f, lines[j], 0.0f, 1.0f, 0.0f); // vertex i * n + j: x from lines[i], z from lines[j]
+        }
+    }
+    for (std::uint32_t i = 0; i + 1 < n; ++i)
+    {
+        for (std::uint32_t j = 0; j + 1 < n; ++j)
+        {
+            const std::uint32_t a = i * n + j;
+            AddTriangle(mesh, a, a + 1, a + n + 1);
+            AddTriangle(mesh, a, a + n + 1, a + n);
+        }
+    }
+    return mesh;
+}
+
+// -----------------------------------------------------------------------------
 // SPHERE
 // A grid of (slices + 1) x (stacks + 1) vertices: i goes round the Y axis (theta), j from the north pole (+Y) to the
 // south pole (phi).
