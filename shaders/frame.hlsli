@@ -47,7 +47,7 @@ cbuffer Frame : register(b0)
     float4 seaParams;       // x: the ripples of the sea (water.hlsli SeaRipples: 0 a mirror), y: the swell's height, z: its length (metres), w: the bearing
                             // it runs toward (radians from north toward east; the set's `sea` and `swell`, seawaves.hlsli)
     float4 styleToon;       // x, y: the cosines of the two steps of the sun, z: the part of the sun between them, w: the rim of the city ([lighting] toon_low ..)
-    float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun), yzw: unused
+    float4 styleArt;        // x: how much of the occlusion map also darkens the sun ([lighting] occlusion_sun); y, z: its middle and deep tones, w: the cuts' width (OcclusionSteps)
     float4 contact;         // xyz: the feet of the traveller (world), w: the radius of their contact shadow in metres (0: none: first person, no figure)
     float4 contactShape;    // x: its strength, y: its soft edge, z: its stretch away from the sun, w: the height it fades over ([lighting] character_contact_*)
     float4 gradeMoment;     // x: the moment whose grade the last pass gives what is drawn now (0 A, 1 B), written to alpha (shaders/post.hlsl); yzw: unused

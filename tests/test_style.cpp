@@ -295,6 +295,28 @@ void TestSun()
     }
     CHECK(onePixel);
 
+    // the occlusion of the hand-made town in three flat tones (DESIGN 6.12: 2 to 3 steps on each face, a soft shadow under the
+    // eaves): each value is rounded to the nearest of 1, the middle tone and the deep one, the cuts halfway between them
+    const dl::LightingSettings occ{};
+    const float mid = occ.occlusionMiddle, deep = occ.occlusionDeep, edge = occ.occlusionEdge;
+    CHECK(deep > 0.3f && deep + 0.15f < mid && mid + 0.15f < 1.0f && edge > 0.0f && edge < 0.1f); // three tones apart
+    CHECK(OcclusionSteps(0.97f, mid, deep, edge) == 1.0f && OcclusionSteps(1.0f, mid, deep, edge) == 1.0f);
+    CHECK(Near(OcclusionSteps(mid + 0.02f, mid, deep, edge), mid, 1.0e-6f) && Near(OcclusionSteps(mid - 0.02f, mid, deep, edge), mid, 1.0e-6f));
+    CHECK(Near(OcclusionSteps(deep - 0.1f, mid, deep, edge), deep, 1.0e-6f) && Near(OcclusionSteps(0.0f, mid, deep, edge), deep, 1.0e-6f));
+    bool occRising = true;
+    int tones = 0, run = 0;
+    float before = OcclusionSteps(0.0f, mid, deep, edge);
+    for (int i = 1; i <= 1000; ++i)
+    {
+        const float v = OcclusionSteps(0.001f * static_cast<float>(i), mid, deep, edge);
+        occRising = occRising && v >= before - 1.0e-6f;
+        run = std::fabs(v - before) < 1.0e-7f ? run + 1 : 0; // a flat run of 0.02 of the map or more is a tone
+        tones += run == 20 ? 1 : 0;
+        before = v;
+    }
+    CHECK(occRising && tones == 3); // only rising, and three flat runs: 2 to 3 steps on a face
+    CHECK(OcclusionSteps(0.42f, 0.0f, 0.0f, edge) == 0.42f); // no tones: the map as it is
+
     // the clouds
     const float3 up(-0.3f, 0.8f, -0.5f); // the moon of the storm night: steep, the light never below 0.3 of vertical
     CHECK(CloudShade(float3(3, 4, 5), up, 7.0f, 0.0f) == 1.0f); // an amount of 0: no cloud
