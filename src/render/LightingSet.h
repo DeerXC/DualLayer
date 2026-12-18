@@ -72,6 +72,7 @@ struct LightingSet
     float waterMoon = 0.0f;  ///< 0 .. 1: the height of the light for the water, a sine; 0: the light's own
     float seaGlow = 0.0f;    ///< 0 .. 4: the glow of the sea from inside (shaders/seaglow.hlsli); 1 = its colour as it is on the screen
     float seaGlowColour[3] = {0.386f, 0.939f, 0.991f}; ///< LINEAR: the colour of that glow (#A7F8FE)
+    float seaGlowFade = 0.6f; ///< UNITS: seconds: the glow's energy falls by e over this (render/SeaEnergy.h SeaEnergyKeep)
     float seaDeep[3] = {0.0f, 0.0f, 0.0f}; ///< LINEAR: the colour of the open sea as it is on the screen (the dark ultramarine of a night)
     float seaDeepMix = 0.0f;               ///< 0 .. 1: how much of the sea's own colour (its body and the sky in it) gives way to it
     // ---- the lamps of the streets
@@ -247,6 +248,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.waterMoon = Clamp(s.waterMoon, 0.0f, 1.0f, d.waterMoon);
     s.seaGlow = Clamp(s.seaGlow, 0.0f, 4.0f, d.seaGlow);
     Clamp3(s.seaGlowColour, 0.0f, 1.0f, d.seaGlowColour);
+    s.seaGlowFade = Clamp(s.seaGlowFade, 0.1f, 3.0f, d.seaGlowFade);
     Clamp3(s.seaDeep, 0.0f, 1.0f, d.seaDeep);
     s.seaDeepMix = Clamp(s.seaDeepMix, 0.0f, 1.0f, d.seaDeepMix);
     s.lamps = Clamp(s.lamps, 0.0f, 8.0f, d.lamps);
@@ -301,6 +303,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.waterMoon = c.GetFloat(k, "water_moon", d.waterMoon);
     s.seaGlow = c.GetFloat(k, "sea_glow", d.seaGlow);
     ReadColour(c, k, "sea_glow_colour", s.seaGlowColour);
+    s.seaGlowFade = c.GetFloat(k, "sea_glow_fade", d.seaGlowFade);
     ReadColour(c, k, "sea_deep", s.seaDeep);
     s.seaDeepMix = c.GetFloat(k, "sea_deep_mix", d.seaDeepMix);
     s.lamps = c.GetFloat(k, "lamps", d.lamps);
