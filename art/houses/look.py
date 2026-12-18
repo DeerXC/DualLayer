@@ -17,7 +17,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "harbour"))                 # the ki
 sys.path.insert(0, HERE)                                                # first: this area's plan.py, not the harbour's
 sys.path.append(os.path.join(HERE, "..", "..", "tools", "map"))         # island.spec (last: tools/map has a plan of its own)
 import plan                 # noqa: E402
-from planhouse import PlanHouse, build_house    # noqa: E402
+from planhouse import PlanHouse, build_house, dormer_places    # noqa: E402
+from island import spec    # noqa: E402
 
 # (wash, trim) of 6.12: warm limes with a cool trim, and two cool or pale ones with a warm trim
 PALETTE = (((0.90, 0.80, 0.62), (0.50, 0.58, 0.68)), ((0.88, 0.70, 0.58), (0.50, 0.60, 0.50)), ((0.92, 0.84, 0.70), (0.42, 0.56, 0.58)),
@@ -56,7 +57,9 @@ def house(tag, p, k):
     ops = openings(p, rng)
     boxes = tuple(i for i, o in enumerate(ops) if o[0] == "front" and o[1] == "window" and o[3] >= 1 and rng.random() < 0.35)
     lamp = ("front", next(o[2] for o in ops if o[1] == "door") + 0.9, 0) if rng.random() < 0.4 else None
-    return PlanHouse(tag, p, wash, trim, seed, ops, boxes=boxes, lamp=lamp)
+    h = PlanHouse(tag, p, wash, trim, seed, ops, boxes=boxes, lamp=lamp, tile=spec.PLAIN["roofs"][k % len(spec.PLAIN["roofs"])])   # by building, so neighbours
+    h.dormers = dormer_places(h)                                                                                                      # in a row differ
+    return h
 
 
 HOUSES = [house(tag, plan.HOUSES[tag], k) for k, tag in enumerate(sorted(plan.HOUSES))]

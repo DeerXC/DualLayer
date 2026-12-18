@@ -87,8 +87,6 @@ HOUSE = dict(storey=3.0,                                  # the height of a stor
              door=dict(half=0.55, h=2.15),                # the half width and the height of a door
              roof=dict(over=0.28,                         # how far a roof reaches past the walls
                        pitch=(22.0, 30.0),                # degrees, drawn between the two
-                       hip=0.9,                           # a hipped roof is this share of a gable's height
-                       shed=0.35,                         # a shed roof rises this share of the depth of the house, to its back
                        along=(0.9, 0.8),                  # a gable's ridge runs along the front by the chance (second) where the front is at least the share (first) of the depth,
                        across=(1.1, 0.1),                 # ... and by the chance where the depth is more than the share of the front
                        narrow=(5.0, 0.5)),                # a house with a front under this many metres turns its ridge across by the chance
@@ -98,6 +96,30 @@ HOUSE = dict(storey=3.0,                                  # the height of a stor
                                                                                        # `across` of it; its side and height; its middle `over` over the ridge
              balcony=dict(p=0.28, wider=4.8, width=2.8, margin=1.5))   # on the front of some houses of two storeys or more wider than `wider`: `width` long, but
                                                                        # `margin` shorter than the front
+# The plain houses of the plan (DESIGN 6.12; ART houses: the lot houses and the fill houses, drawn by art/houses with art/harbour/planhouse.py). `roof`: their
+# roof as the generator builds it (houses.house, the collider the art copies); the other buildings of the plan keep HOUSE's roof until their art follows 6.12.
+# The rest is their look in the art. UNITS: metres, degrees, chances 0 to 1; colours sRGB.
+PLAIN = dict(roof=dict(over=0.45,                        # the overhang at the eaves, deep enough for the soft shadow under them
+                       pitch=(38.0, 42.0),               # every slope of a gable and a hip, and the upper slopes of a mansard, drawn between the two (the
+                                                         # ridge's way as HOUSE roof's)
+                       mansard=dict(steep=72.0, low=1.8),     # the lower slopes of a mansard: their pitch and the height of their break over the eave
+                       chimney=dict(p=0.75, along=0.5, across=0.25, side=0.6, h=1.4, over=-0.15)),   # low and square: its top 0.55 m over the ridge
+             dormer=dict(w=1.0, h=1.0, sill=0.35, every=2,    # a dormer on a slope over the front and the back: its window's width and height, its sill over
+                         cheek=0.12),                         # the eave, one over every `every` bays of windows; its cheeks
+             walls=((0.94, 0.91, 0.81), (0.88, 0.85, 0.70), (0.69, 0.82, 0.74), (0.65, 0.73, 0.80), (0.69, 0.63, 0.74), (0.67, 0.58, 0.47)),   # cream, pale
+                         # yellow, mint green, pale blue-grey, pale lilac, ochre: OKLab L 0.93 down to 0.68 in steps of 0.05, so they stay apart in the evening and at night
+             roofs=((0.31, 0.42, 0.54), (0.65, 0.37, 0.29), (0.48, 0.27, 0.19)),   # slate blue-grey, brick red, red-brown (OKLab chroma 0.06 to 0.10)
+             trims=((0.20, 0.45, 0.35), (0.22, 0.40, 0.62), (0.16, 0.50, 0.52), (0.62, 0.22, 0.18), (0.80, 0.62, 0.20)),   # doors and shutters: clear colours
+             shutters=0.5,                                    # the share of the houses that have shutters
+             frame=(0.95, 0.95, 0.93),                        # the white of the window frames and glazing bars
+             panes=(2, 3),                                    # a window's panes across and up
+             tilt=4.0,                                        # degrees: each row of panes leans out a little more than the one under it, so the rows mirror the
+                                                              # sky from the horizon up (old glass is never quite flat)
+             course=dict(h=0.16, out=0.05),                   # the string course at each floor
+             cornice=((0.08, 0.12), (0.18, 0.10), (0.28, 0.08)),   # its steps under the eave, each (out, tall), the top one under the soffit
+             quoin=dict(long=0.5, short=0.32, h=0.34, gap=0.04, out=0.02),
+             sill=dict(out=0.10, h=0.08, past=0.10),
+             base=dict(h=0.7, out=0.04, value=0.55))          # the dark stone base course over the pad, its colour this share of the stone's
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane

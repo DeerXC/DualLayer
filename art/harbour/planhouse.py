@@ -23,18 +23,18 @@ SILL = 1.0                         # a window's sill over its floor
 JITTER = 0.025                     # how far a window may stand off its grid: hand-built, not printed
 DOOR_H = 2.15
 RUIN_DROP = 1.0                    # B, a house whose roof fell: how far under the eave its walls stand whole, their heads broken over that
-COPING = 0.09                      # the coping on a flat roof's parapet, inside the plan's height of the parapet
 
 
 class PlanHouse:
     """A house of the plan (`p`: its numbers in plan.py, named `tag`) and its look, built in `moments`: `wash` the wall, `trim` its one contrast of hue (door, shutters: DESIGN 6.12), `openings`
     a list of (face, kind, u, level) with kind 'window', 'door' or 'store' (a wide door of planks), level the floor over the pad it opens from (0: the pad)
     or 'square' (the threshold on the market square, spec.SQUARE_Z); `boxes`: the windows that carry a box of geraniums in A (their index in `openings`);
-    `lamp`: (face, u, level) of a lantern on an iron arm over a door of that level."""
+    `lamp`: (face, u, level) of a lantern on an iron arm over a door of that level; `tile` the roof's colour (None: the harbour's terracotta, office.ROOF);
+    `dormers`: the u of each dormer on the front and the back slopes (dormer_places)."""
 
-    def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, moments=("A", "B")):
+    def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, moments=("A", "B"), tile=None, dormers=()):
         self.tag, self.wash, self.trim, self.seed, self.moments = tag, wash, trim, seed, moments
-        self.openings, self.boxes, self.lamp = openings, boxes, lamp
+        self.openings, self.boxes, self.lamp, self.tile, self.dormers = openings, boxes, lamp, tile, dormers
         self.w, self.d = p["w"], p["d"]
         self.foot, self.pad, self.eave, self.ridge, self.over = p["foot"], p["pad"], p["eave"], p["ridge"], p["over"]
         self.chimney = p["chimney"]                                       # None: the plan's has none
@@ -68,8 +68,21 @@ def materials(house, moment):
                 step=kit.flat("step", kit.STEP),
                 wash=kit.flat("wash_" + key, of(house.wash)), tone=kit.flat("wash_tone_" + key, kit.lighter(of(house.wash))),
                 trim=kit.flat("trim_" + key, of(house.trim)), door=kit.flat("door_" + key, of(house.trim)),
-                base=kit.flat("base_" + key, of(kit.BASE)), roof=kit.flat("tile_" + key, office.ROOF[moment]),
-                roof_under=kit.flat("roof_under_market", office.ROOF_UNDER, both=True), ridge=kit.flat("tile_market_ridge", office.RIDGE))
+                base=kit.flat("base_" + key, of(kit.BASE)), roof=kit.flat("tile_" + key, tile(house, moment)),
+                roof_under=kit.flat("roof_under_market", office.ROOF_UNDER, both=True), ridge=kit.flat("tile_ridge_" + key, ridge(house, moment)),
+                frame=kit.flat("casing_white", spec.PLAIN["frame"]))
+
+
+def tile(house, moment):
+    """The colour of a house's roof: its own (spec.PLAIN roofs, DESIGN 6.12), or the harbour's terracotta; in B weathered."""
+    if house.tile is None:
+        return office.ROOF[moment]
+    return house.tile if moment == "A" else kit.faded(house.tile)
+
+
+def ridge(house, moment):
+    """The ridge's cap: the harbour's, or a step lighter than the house's own roof (the one line on the roof)."""
+    return office.RIDGE if house.tile is None else kit.lighter(tile(house, moment), 0.2)
 
 
 def opening_size(kind):
@@ -132,18 +145,22 @@ def bands(b, Mm, house, face, length, top=None):
         kit.cornice(b, dict(Mm, paint=Mm["tone"]), length + 0.02, house.eave, steps=((0.06, 0.10), (0.14, 0.08)))
 
 
-def roof(b, Mm, house):
-    """The roof as the plan builds it (its collider), by its kind: a gable with its ridge along the front (below), or across it, a hipped roof, a shed
-    roof high at the back, a flat roof behind a parapet."""
+def roof(b, Mm, house, moment):
+    """The roof as the plan builds it (its collider), by its kind: a gable with its ridge along the front (below), or across it, a hipped roof or a
+    mansard (houses.hipped); then the chimney of the plan and the dormers of the look."""
     if house.kind == "gable" and not house.along:
-        return gable_across(b, Mm, house)
-    if house.kind == "hip":
-        return hip(b, Mm, house)
-    if house.kind == "shed":
-        return shed(b, Mm, house)
-    if house.kind == "flat":
-        return flat(b, Mm, house)
-    return gable_along(b, Mm, house)
+        gable_across(b, Mm, house)
+    elif house.kind in ("hip", "mansard"):
+        hip(b, Mm, house)
+    else:
+        gable_along(b, Mm, house)
+    chimney(b, Mm, house)
+    for face in ("front", "back"):
+        fm, _length = house.faces()[face]
+        d = kit.Builder(house.frame @ fm)
+        for u in house.dormers:
+            dormer(d, Mm, house, u)
+        d.objects("%s_dormers_%s_%s" % (house.tag, face, moment), moment=moment)
 
 
 def slab(b, Mm, pts, t=0.10):
@@ -171,11 +188,27 @@ def gable_across(b, Mm, house):
         b.quad(Mm["wash"], pts if s > 0 else pts[::-1])                    # in this order the face looks to -v (the front's outside)
 
 
+def mansard_inset(house):
+    """How far a mansard's lower slopes move each side in, and how high they rise (spec.PLAIN roof mansard; houses.hip_rise)."""
+    M = spec.PLAIN["roof"]["mansard"]
+    return M["low"] / math.tan(math.radians(M["steep"])), M["low"]
+
+
 def hip(b, Mm, house):
-    """A hipped roof (houses.house): four slopes from the eave at the overhang's edge up to a short ridge along the longer side, |w - d| / 2 each way."""
+    """A hipped roof (houses.hipped): four slopes from the eave at the overhang's edge up to a ridge |w - d| / 2 each way along the longer side; a mansard
+    first rises on four steep slopes to its break and stands its hip on the smaller rectangle there."""
     over, d, h, w = house.over, house.d, house.eave, house.w
     top = house.ridge
     a, c, f, k = house.u0 - over, house.u1 + over, -over, d + over
+    if house.kind == "mansard":
+        inset, low = mansard_inset(house)
+        lower = [(a, f), (c, f), (c, k), (a, k)]
+        upper = [(a + inset, f + inset), (c - inset, f + inset), (c - inset, k - inset), (a + inset, k - inset)]
+        for i in range(4):
+            j = (i + 1) % 4
+            slab(b, Mm, [(*lower[i], h), (*lower[j], h), (*upper[j], h + low), (*upper[i], h + low)])
+        b.box(Mm["ridge"], a + inset - 0.04, c - inset + 0.04, f + inset - 0.04, k - inset + 0.04, h + low, h + low + 0.12)   # the curb at the break
+        a, c, f, k, h = a + inset, c - inset, f + inset, k - inset, h + low
     r = abs(w - d) / 2
     if w >= d:
         r0, r1 = (-r, d / 2, top), (r, d / 2, top)
@@ -192,32 +225,103 @@ def hip(b, Mm, house):
     b.box(Mm["ridge"], min(r0[0], r1[0]) - 0.12, max(r0[0], r1[0]) + 0.12, min(r0[1], r1[1]) - 0.12, max(r0[1], r1[1]) + 0.12, top + 0.04, top + 0.16)
 
 
-def shed(b, Mm, house):
-    """A shed roof (houses.house): one slope from the eave at the overhang's edge over the front up to the back (the high side away from the street), the
-    ends and the back wall up under it."""
-    over, d, h = house.over, house.d, house.eave
-    a, c = house.u0 - over, house.u1 + over
-    rise = house.ridge - h
-    slab(b, Mm, [(a, -over, h), (c, -over, h), (c, d + over, h + rise), (a, d + over, h + rise)])
-
-    def under(v):                                                           # the slope's height over the wall's line at v
-        return h + rise * (v + over) / (d + 2 * over)
-    for u, s in ((house.u0, -1), (house.u1, 1)):
-        pts = [(u, 0.0, h), (u, d, h), (u, d, under(d)), (u, 0.0, under(0.0))]
-        b.quad(Mm["wash"], pts if s > 0 else pts[::-1])                    # in this order a face looks to +u
-    b.quad(Mm["wash"], [(house.u1, d, h), (house.u0, d, h), (house.u0, d, under(d)), (house.u1, d, under(d))])
-    b.quad(Mm["wash"], [(house.u0, 0.0, h), (house.u1, 0.0, h), (house.u1, 0.0, under(0.0)), (house.u0, 0.0, under(0.0))])
+def slope_z(house, v):
+    """The height of the roof over the front's slope at v (in from the front wall), for a gable along the front, a hip or a mansard: the slopes rise from the
+    eave at the overhang's edge (v = -over) to the ridge over the middle of the depth."""
+    over, h = house.over, house.eave
+    if house.kind == "mansard":
+        inset, low = mansard_inset(house)
+        if v <= -over + inset:
+            return h + low * (v + over) / inset
+        return min(house.ridge, h + low + (house.ridge - h - low) * (v + over - inset) / (house.d / 2 + over - inset))
+    return min(house.ridge, h + (house.ridge - h) * (v + over) / (house.d / 2 + over))
 
 
-def flat(b, Mm, house):
-    """A flat roof: a terrace of the wall's tone at the eave behind a parapet (spec.HOUSE parapet) capped by a coping of the wall's tone, on the wall's line as the plan's."""
-    P = spec.HOUSE["parapet"]
-    h, th = P["h"], P["thick"] / 2
-    u0, u1, d = house.u0, house.u1, house.d
-    b.box(Mm["tone"], u0 + 0.01, u1 - 0.01, 0.01, d - 0.01, house.eave - 0.02, house.eave + 0.02)
-    for (a0, a1, v0, v1) in ((u0 - th, u1 + th, -th, th), (u0 - th, u1 + th, d - th, d + th), (u0 - th, u0 + th, th, d - th), (u1 - th, u1 + th, th, d - th)):
-        b.box(Mm["wash"], a0, a1, v0, v1, house.eave, house.eave + h - COPING)
-        b.box(Mm["tone"], a0 - 0.04, a1 + 0.04, v0 - 0.04, v1 + 0.04, house.eave + h - COPING, house.eave + h)
+def v_at(house, z):
+    """Where the front's slope reaches the height z (slope_z, which rises with v), by halving."""
+    lo, hi = -house.over, house.d / 2
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if slope_z(house, mid) < z else (lo, mid)
+    return (lo + hi) / 2
+
+
+def dormer_tops(house):
+    """(v of its face, z of its sill, z of its eaves, z of its ridge) of a dormer on the front's slope (spec.PLAIN dormer): its face stands where the slope is
+    `sill` over the eave less its window's sill, so the dormer sits low on the slope and its little gable stays under the ridge."""
+    D = spec.PLAIN["dormer"]
+    vf = v_at(house, house.eave + D["sill"])
+    zs = slope_z(house, vf) + 0.12
+    ze = zs + D["h"] + 0.15
+    return vf, zs, ze, ze + (D["w"] / 2 + D["cheek"]) * 0.75
+
+
+def dormer_places(house):
+    """The u of the dormers of a house (DESIGN 6.12): one for every `every` bays of the front's windows, spread evenly where the slope is wide enough at the
+    height of their little roofs (a hip's slope narrows toward the ridge), none on a gable across the front (its slopes look to the ends)."""
+    if house.kind == "gable" and not house.along:
+        return ()
+    D = spec.PLAIN["dormer"]
+    bays = len({round(u, 2) for face, kind, u, _level in house.openings if face == "front"})
+    _vf, _zs, _ze, zr = dormer_tops(house)
+    half = house.w / 2 - 0.3 - (v_at(house, zr) + house.over if house.kind != "gable" else 0.0)    # a hip's ends rise at the same pitch as its front
+    room = 2 * half - (D["w"] + 2 * D["cheek"])
+    if room < 0 or zr > house.ridge - 0.1:
+        return ()
+    n = max(1, bays // D["every"])
+    while n > 1 and room < (n - 1) * (D["w"] + 2 * D["cheek"] + 0.6):
+        n -= 1
+    return tuple((k - (n - 1) / 2) * (room / max(n - 1, 1)) if n > 1 else 0.0 for k in range(n))
+
+
+def dormer(b, Mm, house, u):
+    """A dormer on the slope over a face: its front a wall of the wash with a window of white panes, its cheeks back to where they meet the slope, a little
+    gable roof of the house's tile over it, its ridge running back into the slope."""
+    D = spec.PLAIN["dormer"]
+    vf, zs, ze, zr = dormer_tops(house)
+    half = D["w"] / 2 + D["cheek"]
+    v_back = v_at(house, zr)
+    b.box(Mm["wash"], u - half, u + half, vf, max(v_back, vf + 0.3), slope_z(house, vf) - 0.3, ze)
+    tri = [(u - half, vf, ze), (u + half, vf, ze), (u, vf, zr)]
+    b.quad(Mm["wash"], tri)                                                # in this order it looks out of the face (-v)
+    out = 0.12
+    slab(b, Mm, [(u - half - out, vf - out, ze - 0.02), (u, vf - out, zr), (u, v_back, zr), (u - half - out, v_back, ze - 0.02)])
+    slab(b, Mm, [(u + half + out, v_back, ze - 0.02), (u, v_back, zr), (u, vf - out, zr), (u + half + out, vf - out, ze - 0.02)])
+    panes(b, Mm, u, zs, D["w"], D["h"], -0.03)
+    b.box(Mm["stone"], u - D["w"] / 2 - 0.06, u + D["w"] / 2 + 0.06, vf - 0.08, vf, zs - 0.06, zs)
+    b.box(Mm["frame"], u - D["w"] / 2 - 0.06, u + D["w"] / 2 + 0.06, vf - 0.05, vf, zs, zs + D["h"] + 0.06)
+
+
+def panes(b, Mm, u, z, w, h, v):
+    """A window of many panes (DESIGN 6.12) at v (its glass's face), from z to z + h, w wide: white bars (Mm["frame"], spec.PLAIN panes across and up) round
+    each pane, and the glass of each row of panes leaning back a little more than the one under it (spec.PLAIN tilt), so that from the street the rows
+    mirror the sky from the horizon up: a gradient of the moment's sky over the window."""
+    P = spec.PLAIN
+    cols, rows = P["panes"]
+    bar = 0.045
+    pw, ph = (w - bar * (cols + 1)) / cols, (h - bar * (rows + 1)) / rows
+    for r in range(rows):
+        lean = Matrix.Rotation(-math.radians(P["tilt"] * r), 4, "X")
+        for c_ in range(cols):
+            pu = u - w / 2 + bar + pw / 2 + c_ * (pw + bar)
+            pz = z + bar + ph / 2 + r * (ph + bar)
+            b.cube(Mm["glass"], Matrix.Translation((pu, v + 0.02, pz)) @ lean, (pw + 0.004, 0.02, ph + 0.004))
+    for k in range(cols + 1):
+        x = u - w / 2 + k * (pw + bar)
+        b.box(Mm["frame"], x, x + bar, v - 0.03, v + 0.02, z, z + h)
+    for k in range(rows + 1):
+        zz = z + k * (ph + bar)
+        b.box(Mm["frame"], u - w / 2, u + w / 2, v - 0.03, v + 0.02, zz, zz + bar)
+
+
+def chimney(b, Mm, house):
+    """The chimney of the plan (houses.house), low and square, of the wash's tone under a cap of the ridge's tile."""
+    ch = house.chimney
+    if ch is None:
+        return
+    half = ch["side"] / 2
+    b.box(Mm["tone"], ch["u"] - half, ch["u"] + half, ch["v"] - half, ch["v"] + half, house.eave, ch["top"] - 0.08)
+    b.box(Mm["ridge"], ch["u"] - half - 0.08, ch["u"] + half + 0.08, ch["v"] - half - 0.08, ch["v"] + half + 0.08, ch["top"] - 0.08, ch["top"])
 
 
 def ruin_top(b, Mm, house, rng):
@@ -245,7 +349,7 @@ def ruin_top(b, Mm, house, rng):
 
 def gable_along(b, Mm, house):
     """The roof as the plan builds it (its collider): two slopes from the eave at the overhang's edge up to the ridge along the middle of the depth, each a
-    slab over its underside with its edges all round, a lighter cap along the ridge, the gables of the wall under it; and the chimney of the plan."""
+    slab over its underside with its edges all round, a lighter cap along the ridge, the gables of the wall under it."""
     over, d, h = house.over, house.d, house.eave
     a, c = house.u0 - over, house.u1 + over
     rise = house.ridge - h
@@ -266,12 +370,6 @@ def gable_along(b, Mm, house):
     for u, s in ((house.u0, -1), (house.u1, 1)):
         for pts in ([(u, 0.0, h), (u, d, h), (u, d, h + e), (u, 0.0, h + e)], [(u, 0.0, h + e), (u, d, h + e), (u, d / 2, h + rise), (u, d / 2, h + rise)]):
             b.quad(Mm["wash"], pts if s > 0 else pts[::-1])                # in this order a face looks to +u
-    ch = house.chimney
-    if ch is None:
-        return
-    half = ch["side"] / 2
-    b.box(Mm["tone"], ch["u"] - half, ch["u"] + half, ch["v"] - half, ch["v"] + half, h, ch["top"] - 0.08)
-    b.box(Mm["ridge"], ch["u"] - half - 0.08, ch["u"] + half + 0.08, ch["v"] - half - 0.08, ch["v"] + half + 0.08, ch["top"] - 0.08, ch["top"])
 
 
 def build_house(house):
@@ -307,7 +405,7 @@ def build_house(house):
         if moment == "B" and house.ruin_b:
             ruin_top(top, Mm, house, rng)
         else:
-            roof(top, Mm, house)
+            roof(top, Mm, house, moment)
         for face, b in builders.items():
             b.objects("%s_%s_%s" % (house.tag, face, moment), smooth=("leaf", "geranium"), moment=moment)
         top.objects("%s_roof_%s" % (house.tag, moment), moment=moment)
