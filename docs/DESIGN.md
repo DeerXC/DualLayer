@@ -498,7 +498,7 @@ Rule 5, the sea.
 
 - The sea by day is flat colour, light near and deep far (`#70dfed` to `#43abdf`), with a hard horizon. No long white wave lines: only short pale dashes and dots, gathered toward the light. Foam only as a thin line at the shore and at the foot of the quay.
 - At sunset a vertical column of light lies under the sun, about 1.5 times the sun's width, breaking downward into short horizontal dashes; elsewhere the sea is a rose grey-violet. The reflections of lamps break into short horizontal dashes too.
-- The glowing sea: the crests of small waves and the foam at the shore glow from inside in cyan-blue (about `#a7f8fe` near), with a soft glow; a faint blue layer lies in the water with a few sparkles; the open sea is a dark ultramarine. No scattered points of light and no drawn lines. The quays, posts and bridges do not glow: the light is only in the water.
+- The glowing sea: the sea glows only where the water is disturbed: breakers on the shore and at the quay's foot, hits on posts and hulls, wakes and steps. Each glow has a white-cyan core (about `#a7f8fe`) fading through blue to dark and dies within about a second. The open sea is a dark ultramarine and stays mostly dark, with few faint flashes where crests break. A fine sparkle grain is part of a glow, never scattered points on calm water. The light is in the water; it lights the foot of a quay or a hull only a little.
 - The glow is that of 6.3; the picture is in 6.10. Rejected: scattered points of light, because drawn they look like shards.
 
 ### 6.7 Characters
