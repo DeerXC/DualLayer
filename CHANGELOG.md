@@ -233,6 +233,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The glowing sea's light from its energy: a ramp from deep blue through cyan to the white-cyan core only at a high energy, a grain of flickering sparkles in two grids that keeps the mean, a soft glow read under the surface, flashes where a crest meets a post or a hull, a little light on quay walls and hulls over lit water; the stepped shore band, crest arcs, parallax layer and sparkles removed (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli` `SeaGlowLight`, `shaders/water.hlsli` `SeaGlowAt`).
 - DESIGN 6.6's glowing sea: light only where the water is disturbed, a white-cyan core fading through blue to dark within about a second, the open sea mostly dark with few faint flashes, the sparkle grain part of a glow (2026-12-18, DESIGN 6.6, `tests/test_style.cpp` 14).
 - The town's flat water square no longer drawn over the sea: the sea round the eye is the only water seen, the town's water polygons only say where a body is in it (2026-12-18, DESIGN 6.6, `scene/TownBake.h`, `render/ModelsWater.cpp`).
+- The deep sea hides its bed: what lies behind the sea fades by e every 0.9 m of depth and the sky under the horizon takes its place, so the sea is one colour over the ground, the bed and nothing (2026-12-18, DESIGN 6.6, `shaders/reflect.hlsli` `SeaSeenThrough`, `shaders/water.hlsli`).
 
 ## m1-models (done, 2026-11-17)
 

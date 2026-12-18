@@ -1,5 +1,5 @@
 // reflect.hlsli - the arithmetic of the reflections in the water (docs/DESIGN.md 6.6): screen-space reflections, and the foam of the shore
-//                 read from the same copy of the depth (ShoreFoam, at the end). The water is drawn
+//                 read from the same copy of the depth (ShoreFoam, SeaSeenThrough, at the end). The water is drawn
 //                 after everything opaque; before it, the picture and its depth are copied (render/ModelsWater.cpp, CopyForReflection),
 //                 and the water walks its reflected ray through that copy (water.hlsli, MarchReflection). What the ray meets
 //                 in the copy is what the water shows; where it meets nothing on the screen, the water keeps its sky.
@@ -79,6 +79,15 @@ float ShoreFoam(float depth, float wobble, float t, float width)
     const float lines = smoothstep(0.6f, 0.9f, across) * (1.0f - AAStep(1.0f - 0.5f * cut, across, cut));
     const float edge = band * band * band * band; // whole only in the last hand of water, so the band is a line and not a strip
     return saturate((edge * 0.75f + band * lines * 0.7f) * (0.6f + 0.4f * wobble));
+}
+
+// How much of what lies behind the sea shows through it where the water is `depth` metres deep (the same depth as ShoreFoam's): all of it
+// at the edge, falling by e every SEA_CLEAR_DEPTH metres (the light is absorbed on its way down and back). The deep sea hides what is
+// under it, so the sea is one colour over the ground of the island, the bed beyond it and nothing at all past the bed.
+#define SEA_CLEAR_DEPTH 0.9f // UNITS: metres
+float SeaSeenThrough(float depth)
+{
+    return exp(-max(depth, 0.0f) / SEA_CLEAR_DEPTH);
 }
 
 // ---- The light on the water (DESIGN 6.6, 6.10): the column under the sun or the moon, and the columns of the lamps.
