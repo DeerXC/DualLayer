@@ -143,7 +143,8 @@ float SeaCaps(float x, float z, float metres, float t, float height, float lengt
     }
     const float middle = sin(3.1415927f * (along - piece)) * sin(3.1415927f * frac(moment)); // 0 at the ends of the piece and moment
     // a log-normal brightness of the piece without its long tail (the open sea has no bright flash): four draws, as SeaLuck's noises
-    const float sum = Hash21(piece + 5.1f, index * 2.3f) + Hash21(piece * 1.3f + 7.0f, index) + Hash21(piece - 3.0f, index * 1.7f) + Hash21(index, piece * 0.7f);
+    const float sum = Hash21(piece + 5.1f, index * 2.3f) + Hash21(piece * 1.3f + 7.0f, index) + Hash21(piece - 3.0f, index * 1.7f) +
+                      Hash21(index, piece * 0.7f);
     const float luck = min(exp(SEA_LUCK * (sum - 2.0f)), 1.5f);
     // the rise, no sharper than two pixels where the band runs over the water at omega / k metres a second
     const float rise = max(SEA_CAP_RISE, 2.0f * footprint * w.z / omega);
@@ -178,9 +179,9 @@ float SeaStir(float dx, float dz, float energy)
 #define SEA_UNDER_DEPTH 0.35f   // UNITS: metres under the surface: the first read; the second twice as deep, fainter
 #define SEA_HIT 2.0f            // the energy of the flash where a crest of the swell meets a post or a hull ...
 #define SEA_HIT_REACH 0.4f      // UNITS: metres of water over what stands in it: ... as far as the water is this shallow there
-#define SEA_SPILL 1.2f          // the light the lit water throws on a wall or a hull just over it, a part of its own
-#define SEA_SPILL_RISE 1.0f     // UNITS: metres over the water over which that light falls by e
-#define SEA_SPILL_REACH 0.6f    // UNITS: metres: how far in front of a face the water is read
+#define SEA_SPILL 2.5f          // the light the lit water throws on a wall or a hull just over it, a part of its own
+#define SEA_SPILL_RISE 0.3f     // UNITS: metres over the water over which that light falls by e (a fifth of it left half a metre up)
+#define SEA_SPILL_REACH 0.3f    // UNITS: metres: how far in front of a face the water is read (the wash at a wall is within 0.4 m)
 
 // The deep blue of the edge of a glow and the cyan of its body, linear, at the brightness of the set's core (its largest part).
 static const float3 kSeaGlowBlue = float3(0.012f, 0.045f, 0.55f);

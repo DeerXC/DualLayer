@@ -238,6 +238,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The glowing sea's open-sea flashes drawn without history from the time since the crest passed, the same near and far out to the horizon (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli` `SeaCaps`).
 - The glowing sea's grain by distance: its sparkles grow by octaves to stay a few pixels across and soften, and the glow fades past 20 m into the haze (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli` `SeaGrain`, `SeaGlowAway`).
 - The glowing sea's white-cyan core: the ramp turns white sooner and the strongest breakers and the wash at the wall give more, so a fifth of the coast's lit water turns toward the core (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli`).
+- The glowing sea's light on wall stone, posts and hulls: stronger at the waterline, fading within half a metre, with the flash of each crest that meets them (2026-12-18, DESIGN 6.6, `shaders/water.hlsli` `SeaSpillAt`).
 
 ## m1-models (done, 2026-11-17)
 

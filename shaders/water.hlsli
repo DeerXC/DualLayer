@@ -185,29 +185,37 @@ float SeaEnergyAt(float2 place)
     return all(uv >= 0.0) && all(uv <= 1.0) ? seaEnergyMap.SampleLevel(sceneSampler, uv, 0.0) : 0.0;
 }
 
+// The flash where the last crest of the swell met something standing in the water at the place at rest `rest`, `metres` from the coast,
+// under `shallow` metres of water (seaglow.hlsli SeaHit): none on the coast itself, which has its breakers.
+float SeaHitAt(float2 rest, float metres, float shallow)
+{
+    const float4 swell = SeaWaveOf(0, seaParams.y, seaParams.z, seaParams.w);
+    const float phase = SeaPhase(swell, rest.x, rest.y, time);
+    const float omega = sqrt(SEA_GRAVITY * swell.z);
+    const float since = frac((1.5707963 - phase) / 6.2831853) * 6.2831853 / omega; // the phase falls with the time: back to the crest
+    const float luck = SeaLuck(rest.x, rest.y, SeaCrestIndex(phase + omega * since));
+    return SeaHit(shallow, since, luck, seaEnergy.x) * smoothstep(0.5, 1.5, metres);
+}
+
 // The glow of the sea from inside (seaglow.hlsli, DESIGN 6.6) at the place at rest `rest`, seen along v, `footprint` metres a pixel,
 // `metres` from the coast, over `shallow` metres of water above what stands in it (the depth behind the water): the energy there with
 // the grain of its sparkles, the energy read under the surface along the view (it slides against the surface as the eye moves: a glow
-// in the water, not on it), the flash where the last crest of the swell met a post or a hull (not on the coast itself: the coast
-// has its breakers), and the rare crests breaking on the open sea (SeaCaps); fainter `away` metres from the eye (SeaGlowAway).
+// in the water, not on it), the flash where the last crest of the swell met a post or a hull (SeaHitAt), and the rare crests breaking
+// on the open sea (SeaCaps); fainter `away` metres from the eye (SeaGlowAway).
 float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float shallow, float away)
 {
     const float lean = 1.0 / max(v.y, 0.2); // metres along the water a metre down, as a part of v's own
     const float2 down = -v.xz * lean * SEA_UNDER_DEPTH;
     const float under = 0.65 * SeaEnergyAt(rest + down) + 0.35 * SeaEnergyAt(rest + down * 2.0);
-    const float4 swell = SeaWaveOf(0, seaParams.y, seaParams.z, seaParams.w);
-    const float phase = SeaPhase(swell, rest.x, rest.y, time);
-    const float omega = sqrt(SEA_GRAVITY * swell.z);
-    const float since = frac((1.5707963 - phase) / 6.2831853) * 6.2831853 / omega; // the phase falls with the time: back to the crest
-    const float hit = SeaHit(shallow, since, SeaLuck(rest.x, rest.y, SeaCrestIndex(phase + omega * since)), seaEnergy.x) *
-                      smoothstep(0.5, 1.5, metres);
+    const float hit = SeaHitAt(rest, metres, shallow);
     const float caps = SeaCaps(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, seaEnergy.x, footprint);
     const float energy = SeaEnergyAt(rest) + hit + caps;
     return SeaGlowLight(energy, SeaGrain(rest.x, rest.y, time, footprint), under, seaGlow.rgb) * SeaGlowAway(away);
 }
 
 // The light the glowing sea throws on a face at p (normal n) just over the water (seaglow.hlsli SeaSpill): the energy of the water in
-// front of it, in the colour of the glow's body. None without glow.
+// front of it, with the flash where a crest meets the post or the hull the face belongs to (SeaHitAt, the water there touching it),
+// in the colour of the glow's body. None without glow.
 float3 SeaSpillAt(float3 p, float3 n)
 {
     if (dot(seaGlow.rgb, float3(1.0, 1.0, 1.0)) <= 0.0)
@@ -219,7 +227,10 @@ float3 SeaSpillAt(float3 p, float3 n)
     {
         return float3(0.0, 0.0, 0.0);
     }
-    const float energy = SeaEnergyAt(p.xz + n.xz * SEA_SPILL_REACH);
+    const float2 front = p.xz + n.xz * SEA_SPILL_REACH;
+    const float metres = seaGlow.w > 0.0 ? shoreDistance.SampleLevel(sceneSampler, (front - shoreMap.xy) * shoreMap.zw, 0.0) * seaGlow.w
+                                         : SEA_COAST_REACH * 2.0;
+    const float energy = SeaEnergyAt(front) + SeaHitAt(p.xz, metres, 0.0);
     return kSeaGlowCyan * (max(seaGlow.r, max(seaGlow.g, seaGlow.b)) * SeaSpill(energy, above, n.y));
 }
 
