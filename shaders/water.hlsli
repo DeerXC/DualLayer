@@ -125,6 +125,7 @@ float4 MarchReflection(float3 p, float3 r)
 #define SEA_DAY_FOAM 0.6  // the foam of the crests by day: a pale part of white (the clear night has the glow instead)
 #define SEA_FOAM_NEAR 3.0 // UNITS: metres from the coast: the crests by day are foam up to here ...
 #define SEA_FOAM_FAR 8.0  // ... and none from here out: the open sea by day has no white crests (6.6)
+#define SEA_FOAM_CUT 0.7  // the crests' foam by day is drawn where SeaCrests is over this
 
 // How much of a column of light is left at `metres` from the eye (6.10 step 4): the image of a light in water is broken by ripples into
 // bands across the view, a bright dash, then a dark gap; far away a band is six pixels deep (`footprint` metres a pixel), so the
@@ -176,22 +177,50 @@ float3 WaterGlow(float3 p, float3 nBase, float3 v, float3 l, float footprint, bo
     return glow;
 }
 
-// The glow of the sea from inside at p (seaglow.hlsli, DESIGN 6.6), seen along v, `metres` from the coast, with the foam of the crests
-// `crest` (seawaves.hlsli SeaCrests): the shore from the map of the distance from the coast (none without a map), the crests (fewer on
-// the open sea), the faint layer and its sparkles, times the set's colour. Each step's edge is as wide as its mask changes over a pixel.
-float3 SeaGlowAt(float3 p, float3 v, float footprint, float metres, float crest)
+// The energy of the glowing sea at the place `place` (metres, x and z; render/SeaEnergy.h): the texture at t19, filtered, fading to 0
+// over the last tenth of its window, so the edge of the window is never seen as a line.
+float SeaEnergyAt(float2 place)
 {
-    float shore = 0.0;
-    if (seaGlow.w > 0.0)
+    const float2 uv = (place - seaEnergy.xy) * seaEnergy.z;
+    const float edge = saturate(min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)) * 10.0);
+    return edge > 0.0 ? seaEnergyMap.SampleLevel(sceneSampler, uv, 0.0) * edge : 0.0;
+}
+
+// The glow of the sea from inside (seaglow.hlsli, DESIGN 6.6) at the place at rest `rest`, seen along v, `footprint` metres a pixel,
+// `metres` from the coast, over `shallow` metres of water above what stands in it (the depth behind the water): the energy there with
+// the grain of its sparkles, the energy read under the surface along the view (it slides against the surface as the eye moves: a glow
+// in the water, not on it), and the flash where the last crest of the swell met a post or a hull (not on the coast itself: the coast
+// has its breakers).
+float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float shallow)
+{
+    const float lean = 1.0 / max(v.y, 0.2); // metres along the water a metre down, as a part of v's own
+    const float2 down = -v.xz * lean * SEA_UNDER_DEPTH;
+    const float under = 0.65 * SeaEnergyAt(rest + down) + 0.35 * SeaEnergyAt(rest + down * 2.0);
+    const float4 swell = SeaWaveOf(0, seaParams.y, seaParams.z, seaParams.w);
+    const float phase = SeaPhase(swell, rest.x, rest.y, time);
+    const float omega = sqrt(SEA_GRAVITY * swell.z);
+    const float since = frac((1.5707963 - phase) / 6.2831853) * 6.2831853 / omega; // the phase falls with the time: back to the crest
+    const float hit = SeaHit(shallow, since, SeaLuck(rest.x, rest.y, SeaCrestIndex(phase + omega * since)), seaEnergy.w) *
+                      smoothstep(0.5, 1.5, metres);
+    const float energy = SeaEnergyAt(rest) + hit;
+    return SeaGlowLight(energy, SeaGrain(rest.x, rest.y, time, footprint), under, seaGlow.rgb);
+}
+
+// The light the glowing sea throws on a face at p (normal n) just over the water (seaglow.hlsli SeaSpill): the energy of the water in
+// front of it, in the colour of the glow's body. None without glow.
+float3 SeaSpillAt(float3 p, float3 n)
+{
+    if (dot(seaGlow.rgb, float3(1.0, 1.0, 1.0)) <= 0.0)
     {
-        const float wobble = CloudNoise(p.x * 0.35 + time * 0.05, p.z * 0.35);
-        shore = SeaShoreGlow(metres, wobble, time, max(fwidth(metres), 1.0e-4));
+        return float3(0.0, 0.0, 0.0);
     }
-    const float near = crest * SeaNearShore(metres);
-    const float steps = SeaSteps(near, max(fwidth(near), 1.0e-4));
-    const float inner = SeaInnerGlow(p.x, p.z, v, time);
-    const float spark = SeaSparkles(p.x, p.z, time, footprint);
-    return seaGlow.rgb * SeaGlowMask(shore, steps, inner, spark);
+    const float above = p.y - waterGlow.w;
+    if (above > SEA_SPILL_RISE * 5.0)
+    {
+        return float3(0.0, 0.0, 0.0);
+    }
+    const float energy = SeaEnergyAt(p.xz + n.xz * SEA_SPILL_REACH);
+    return kSeaGlowCyan * (max(seaGlow.r, max(seaGlow.g, seaGlow.b)) * SeaSpill(energy, above, n.y));
 }
 
 float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
@@ -235,7 +264,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         float3 nBase = n; // the normal without the ripples: where the column of a light lies (WaterGlow)
         float streak = 0.0;
         float shore = 0.0;
-        float3 inside = float3(0.0, 0.0, 0.0); // the glow of the sea from inside (SeaGlowAt): the clear night only
+        float3 inside = float3(0.0, 0.0, 0.0); // the glow of the sea from inside (SeaGlowAt): the glowing night only
         if (n.y > 0.5)
         {
             float2 slope;
@@ -257,7 +286,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 // and the ripples over both
                 const float2 rest = input.colourUv;
                 const float footprint = viewPixel * length(p - eye);
-                float metres = SEA_NEAR; // without a map of the shore the whole sea is open sea
+                float metres = SEA_COAST_REACH * 2.0; // without a map of the shore the whole sea is open sea
                 float2 downhill = float2(0.0, 0.0);
                 if (seaGlow.w > 0.0)
                 {
@@ -271,23 +300,24 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 const float2 base = -swell.xz / swell.y + downhill * SeaCoastSlope(metres, time, seaParams.y);
                 nBase = normalize(float3(-base.x, 1.0, -base.y));
                 slope = base + SeaRipples(q, seaParams.x, footprint);
-                const float crest = SeaCrests(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, footprint);
+                // the depth of the water here from the copy of the depth under it, the distance along the view turned into metres
+                // straight down
+                const float behind = SceneDepthAt(pixel);
+                const float down = (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
                 if (dot(seaGlow.rgb, float3(1.0, 1.0, 1.0)) > 0.0)
                 {
-                    // the crests and the shore glow then; the white foam from the depth would ring every post of the quay
-                    inside = SeaGlowAt(p, v, footprint, metres, crest);
+                    // the glowing night: the water glows where it is stirred (SeaGlowAt), and has no white foam
+                    inside = SeaGlowAt(rest, v, footprint, metres, down);
                 }
                 else
                 {
-                    // the foam of the shore (ShoreFoam): the depth of the water here from the copy of the depth under it, the distance
-                    // along the view turned into metres straight down; on a calm sea a thinner band. By day the crests foam only near
-                    // the coast, pale, in one step
-                    const float behind = SceneDepthAt(pixel);
-                    const float down = (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
+                    // the foam of the shore (ShoreFoam); on a calm sea a thinner band. By day the crests foam only near the coast, pale,
+                    // in one step
                     const float wobble = CloudNoise(p.x * 1.3 + time * 0.15, p.z * 1.3);
                     shore = ShoreFoam(down, wobble, time, fwidth(down)) * (0.4 + 0.6 * saturate(seaParams.x));
+                    const float crest = SeaCrests(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, footprint);
                     const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, metres));
-                    shore = max(shore, SEA_DAY_FOAM * AAStep(SEA_STEP_HIGH, near, max(fwidth(near), 1.0e-4)));
+                    shore = max(shore, SEA_DAY_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
                 }
             }
             else

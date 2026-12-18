@@ -52,17 +52,17 @@ cbuffer Frame : register(b0)
     float4 contactShape;    // x: its strength, y: its soft edge, z: its stretch away from the sun, w: the height it fades over ([lighting] character_contact_*)
     float4 gradeMoment;     // x: the moment whose grade the last pass gives what is drawn now (0 A, 1 B), written to alpha (shaders/post.hlsl); yzw: unused
     float4 waterGlow;       // x: the column of the sun or the moon on the water, y: the columns of the lamps on it, z: the height of the moon for the
-                            // water, a sine (0: the sky's own), w: unused (the set of light: glint .., water.hlsli WaterGlow)
+                            // water, a sine (0: the sky's own; the set of light: glint .., water.hlsli WaterGlow), w: the level of the sea (metres)
     float4 windows;         // rgb: the light of a lit window (window_colour times window_glow, linear), w: the share of the windows lit (the set's windows)
     float4 cloudRim;        // rgb: the rim of a cumulus round a low sun (the set's sky_cloud_rim, linear, divided by the exposure; sky.hlsli), w: unused
-    float4 seaGlow;         // rgb: the glow of the sea from inside (the set's sea_glow_colour times sea_glow, linear, divided by the exposure; 0: none;
-                            // seaglow.hlsli), w: the metres of a whole byte of the map of the shore (0: the town has none)
+    float4 seaGlow;         // rgb: the white-cyan core of the glow of the sea (the set's sea_glow_colour times sea_glow, linear, divided by the
+                            // exposure; 0: none; seaglow.hlsli), w: the metres of a whole byte of the map of the shore (0: the town has none)
     float4 shoreMap;        // the map of the distance from the coast (render/ShoreMap.h) over the ground: x, z its south-west corner, then 1 / its
                             // width and 1 / its depth in metres (texture coordinates = (place - corner) times them)
     float4 seaDeep;         // rgb: the colour of the open sea (the set's sea_deep, linear, divided by the exposure, so it reaches the screen as
                             // named), w: how much of the sea's own colour gives way to it (sea_deep_mix; 0 by day)
     float4 seaEnergy;       // the energy of the glowing sea (render/SeaEnergy.h, t19): x, y the south-west corner of its window (world x and z),
-                            // z 1 / the window's side (metres), w unused
+                            // z 1 / the window's side (metres), w the seconds over which it falls by e (the set's sea_glow_fade)
 };
 
 cbuffer Lamps : register(b2)

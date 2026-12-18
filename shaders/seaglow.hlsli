@@ -1,32 +1,16 @@
-// seaglow.hlsli - the glowing sea of the clear night (docs/DESIGN.md 6.6): the crests of the small waves and the foam of the shore
-//                 glow from inside, a faint layer lies in the water with a few soft sparkles, and the bloom (6.3) gives the halo. The
-//                 sea's pixel (water.hlsli WaterPS) adds SeaGlowMask times the set's colour; nothing else runs this code, so the quays,
-//                 posts and bridges never glow.
-// The parts:      the shore from the distance of the sea from the coast that the map tool bakes (render/ShoreMap.h), so the band
-//                 follows the island's outline whatever the camera does; the crests from the foam of the waves (seawaves.hlsli
-//                 SeaCrests: a band past each crest of the swell and of the waves of the coast, cut into arcs), fewer on the open sea;
-//                 the inner layer from two noises read below the surface along the view (SeaInnerGlow); the sparkles from rare
-//                 cells of a coarse grid (SeaSparkles). Each mask is cut into steps with AAStep, so it reads as flat painted shapes
-//                 with an edge one pixel soft.
-// Needs:          shaders/lighting.hlsli first (AAStep, Hash21, CloudNoise); scalar arithmetic: tests/test_style.cpp reads it as C++.
+// seaglow.hlsli - the glowing sea of the clear night (docs/DESIGN.md 6.6): the water glows only where it is stirred, and the glow fades
+//                 within about a second. The light is an energy on the water (render/SeaEnergy.h): each frame the step of
+//                 shaders/seaenergy.hlsl keeps the part SeaEnergyKeep of the last frame's, lets it drift (SeaDrift) and spread
+//                 (SeaSpreadPart), and adds the stamps of the frame (SeaStamps: the waves breaking on the coast, rare crests breaking on
+//                 the open sea; SeaStir: the traveller's feet). The sea's pixel (water.hlsli SeaGlowAt) turns the energy into light
+//                 (SeaGlowLight): a ramp from a deep blue through cyan to the white-cyan core of the set (only at a high energy), a fine
+//                 grain of sparkles that flicker (SeaGrain: it shapes the light, never puts it where there is no energy), a soft glow
+//                 seen under the surface, and the flash where a crest of the swell meets a post or a hull (SeaHit). The quays and
+//                 hulls near lit water take a little of it (SeaSpill); the bloom (6.3) gives the halo.
+// Needs:          shaders/lighting.hlsli and shaders/seawaves.hlsli first (Hash21, CloudNoise, the waves); scalar arithmetic:
+//                 tests/test_style.cpp reads it as C++.
 #ifndef DL_SEAGLOW_HLSLI
 #define DL_SEAGLOW_HLSLI
-
-#define SEA_SHORE_NEAR 1.6f   // UNITS: metres from the coast: the whole glow of the shore reaches about this far
-#define SEA_SHORE_FAR 4.5f    // UNITS: metres: the half glow beyond it, its edge moving in and out with the surf
-#define SEA_SHORE_PACE 0.7f   // UNITS: radians a second: the surf's breath
-#define SEA_HALF 0.45f        // the lower step of every mask (the upper is 1)
-#define SEA_STEP_LOW 0.25f    // a mask over this is at the lower step ...
-#define SEA_STEP_HIGH 0.7f    // ... and over this at the upper
-#define SEA_INNER 0.08f       // the faint layer at its brightest, a part of the crests'
-#define SEA_OPEN 0.3f         // the part of a crest left on the open sea, past SEA_NEAR of the coast: there only the lower step
-#define SEA_NEAR 25.0f        // UNITS: metres from the coast over which the crests fade to that part
-#define SEA_INNER_SIZE 6.0f   // UNITS: metres: the size of its patches
-#define SEA_INNER_DEPTH 0.8f  // UNITS: metres under the surface: the first layer; the second lies twice as deep
-#define SEA_SPARK_CELL 3.0f   // UNITS: metres: the grid of the sparkles
-#define SEA_SPARK_SHARE 0.06f // the part of its cells that hold one
-#define SEA_SPARK_RADIUS 0.07f // UNITS: metres: a few pixels across from the quay, never a disc
-#define SEA_SPARK_PACE 1.3f   // UNITS: radians a second: how fast one swells and fades
 
 #define SEA_DRIFT 0.15f      // UNITS: metres a second: how fast the lit water drifts along the swell's way (the energy, render/SeaEnergy.h)
 #define SEA_SPREAD 4.0f      // UNITS: 1 / seconds: how fast the energy spreads to the neighbouring texels (a soft edge round a stamp)
@@ -58,10 +42,14 @@ float SeaSpreadPart(float dt)
 #define SEA_PLUNGE 1.5f        // the extra light where the wave plunges, at the line where it breaks ...
 #define SEA_PLUNGE_WIDTH 0.8f  // UNITS: metres: ... falling over this toward the coast, where the broken wave runs up as a bore
 #define SEA_BREAK_RATE 9.0f    // energy a second in the middle of a breaking crest of the biggest wave
-#define SEA_CAP_LENGTH 2.5f    // UNITS: metres: the piece of a swell's crest that may break on the open sea
-#define SEA_CAP_SHARE 0.05f    // the part of those pieces that break in a moment of SEA_CAP_SECONDS
+#define SEA_BREAK_PIECE 3.0f   // UNITS: metres: a crest breaks in pieces about this long along the coast, with gaps between ...
+#define SEA_BREAK_GAPS 0.55f   // ... where a noise of the crest is under this (a wave laps the wall in pulses, not as one band)
+#define SEA_WASH 2.5f          // the extra light where the broken wave slaps the wall or runs up the beach ...
+#define SEA_WASH_WIDTH 0.4f    // UNITS: metres from the coast: ... falling over this
+#define SEA_CAP_LENGTH 4.0f    // UNITS: metres: the piece of a swell's crest that may break on the open sea
+#define SEA_CAP_SHARE 0.25f    // the part of those pieces that break in a moment of SEA_CAP_SECONDS
 #define SEA_CAP_SECONDS 1.0f   // UNITS: seconds: how long a piece breaks
-#define SEA_CAP_RATE 2.5f      // energy a second in the middle of a breaking piece: faint
+#define SEA_CAP_RATE 5.0f      // energy a second in the middle of a breaking piece: faint
 #define SEA_STIR_RADIUS 0.5f   // UNITS: metres: the size of the light round the traveller's feet in the water
 
 // The brightness of a stamp at (x, z) on crest `index`: the exponential of a sum of four value noises (close to a normal law, as a sum
@@ -85,7 +73,8 @@ float SeaPatch(float x, float z)
 // The waves of the coast breaking at (x, z), `metres` from the coast, at the time t, energy a second. A crest of the waves of the coast
 // (seawaves.hlsli SeaCoastPhase, the waves drawn) breaks once it is nearer the coast than its line of breaking: a big wave of the set
 // breaks farther out and brighter, a smaller one nearer the coast, the smallest not at all, and the line moves in and out along the
-// coast. The broken crest runs on
+// coast. A crest breaks in pieces with gaps between, each crest elsewhere, so a quay's foot is lit in pulses; the light is strongest
+// where the wave plunges and where it slaps the wall or the beach. The broken crest runs on
 // to the coast (the bore) and lights the water it passes; the energy stays behind it and fades, so a lit band follows each breaker.
 float SeaBreakers(float x, float z, float metres, float t)
 {
@@ -106,8 +95,12 @@ float SeaBreakers(float x, float z, float metres, float t)
     }
     const float turned = 3.1415927f - SeaCoastPhase(metres, t); // the band on the face toward the coast, as SeaCrests draws it
     const float band = SeaCrestBand(turned);
-    const float plunge = 1.0f + SEA_PLUNGE * exp(-max(breakAt - metres, 0.0f) / SEA_PLUNGE_WIDTH);
-    return SEA_BREAK_RATE * size * breaks * band * broken * plunge * SeaLuck(x, z, SeaCrestIndex(turned));
+    const float index = SeaCrestIndex(turned);
+    // the pieces of this crest that break: a noise of the place read elsewhere for each crest
+    const float piece = smoothstep(SEA_BREAK_GAPS - 0.08f, SEA_BREAK_GAPS + 0.08f,
+                                   CloudNoise(x / SEA_BREAK_PIECE + index * 5.13f, z / SEA_BREAK_PIECE - index * 2.31f));
+    const float plunge = 1.0f + SEA_PLUNGE * exp(-max(breakAt - metres, 0.0f) / SEA_PLUNGE_WIDTH) + SEA_WASH * exp(-metres / SEA_WASH_WIDTH);
+    return SEA_BREAK_RATE * size * breaks * piece * band * broken * plunge * SeaLuck(x, z, index);
 }
 
 // A rare crest of the swell breaking on the open sea at (x, z), `metres` from the coast, at the time t: the swell of `height`, `length`
@@ -132,7 +125,8 @@ float SeaWhitecaps(float x, float z, float metres, float t, float height, float 
         return 0.0f;
     }
     const float middle = sin(3.1415927f * (along - piece)); // 0 at the ends of the piece, 1 in its middle
-    return SEA_CAP_RATE * band * middle * middle * (1.0f - SeaCoastShare(metres)) * SeaLuck(x, z, index);
+    // a log-normal brightness without its long tail: the open sea has no bright flash
+    return SEA_CAP_RATE * band * middle * middle * (1.0f - SeaCoastShare(metres)) * min(SeaLuck(x, z, index), 1.5f);
 }
 
 // Every stamp at (x, z) of the water at rest, `metres` from the coast, at the time t, for the swell of the set: energy a second, in the
@@ -149,74 +143,102 @@ float SeaStir(float dx, float dz, float energy)
     return energy * exp(-(dx * dx + dz * dz) / (SEA_STIR_RADIUS * SEA_STIR_RADIUS));
 }
 
-// How much of a crest is left at `metres` from the coast: all of it at the coast, SEA_OPEN from SEA_NEAR out, so the open sea stays
-// dark with few, dimmer crests and the glow gathers toward the island.
-float SeaNearShore(float metres)
+// ---- the light of the energy (the sea's pixel, water.hlsli SeaGlowAt)
+#define SEA_GLOW_FROM 0.04f     // the energy under which the water is dark: the light is the energy over it
+#define SEA_GLOW_CYAN 0.5f      // the energy at which the deep blue has turned cyan ...
+#define SEA_GLOW_CORE 1.0f      // ... from which the cyan turns toward the set's white-cyan core ...
+#define SEA_GLOW_WHITE 2.2f     // ... reached here
+#define SEA_GRAIN_CELL 0.12f    // UNITS: metres: the grid of the sparkles of the grain, one in each cell at a place of its own (a second
+                                // grid of cells 1.45 times larger, turned, lies over it, so no row of sparkles is seen)
+#define SEA_GRAIN_SPOT 0.035f   // UNITS: metres: the largest radius of a sparkle (each is 0.5 .. 1 of it)
+#define SEA_GRAIN_SHARE 0.135f  // the mean of a soft spot over its cell: the sparkles are scaled by its inverse, so the grain's mean is 1
+#define SEA_GRAIN_LOW 0.15f     // the part of a faint glow's light between the sparkles (the rest is gathered into them) ...
+#define SEA_GRAIN_HIGH 0.75f    // ... and of a core's: a faint glow is a scatter of sparkles, a core almost even light
+#define SEA_FLICKER 7.0f        // UNITS: flashes a second: how often a cell's sparkle moves and draws a new brightness
+#define SEA_UNDER 0.6f          // the soft glow under the surface, a part of the energy read there
+#define SEA_UNDER_DEPTH 0.35f   // UNITS: metres under the surface: the first read; the second twice as deep, fainter
+#define SEA_HIT 2.0f            // the energy of the flash where a crest of the swell meets a post or a hull ...
+#define SEA_HIT_REACH 0.4f      // UNITS: metres of water over what stands in it: ... as far as the water is this shallow there
+#define SEA_SPILL 1.2f          // the light the lit water throws on a wall or a hull just over it, a part of its own
+#define SEA_SPILL_RISE 1.0f     // UNITS: metres over the water over which that light falls by e
+#define SEA_SPILL_REACH 0.6f    // UNITS: metres: how far in front of a face the water is read
+
+// The deep blue of the edge of a glow and the cyan of its body, linear, at the brightness of the set's core (its largest part).
+static const float3 kSeaGlowBlue = float3(0.012f, 0.045f, 0.55f);
+static const float3 kSeaGlowCyan = float3(0.02f, 0.50f, 1.0f);
+
+// The light of `energy` for the set's white-cyan core `core` (linear, times the glow's strength): none up to SEA_GLOW_FROM, then the
+// energy over it in a colour that runs from the deep blue through cyan to the core, which only a high energy reaches.
+float3 SeaGlowColour(float energy, float3 core)
 {
-    return lerp(SEA_OPEN, 1.0f, saturate(1.0f - metres / SEA_NEAR));
+    const float level = max(core.x, max(core.y, core.z));
+    float3 colour = lerp(kSeaGlowBlue * level, kSeaGlowCyan * level, smoothstep(SEA_GLOW_FROM, SEA_GLOW_CYAN, energy));
+    colour = lerp(colour, core, smoothstep(SEA_GLOW_CORE, SEA_GLOW_WHITE, energy));
+    return colour * max(energy - SEA_GLOW_FROM, 0.0f);
 }
 
-// A mask 0 .. 1 cut into three flat steps (0, SEA_HALF, 1), each edge `width` wide (the change of the mask over a pixel).
-float SeaSteps(float m, float width)
+// The sparkles of one grid of cells `cell` metres at (u, v) at the time t, their mean about 1: each cell holds a soft sparkle at a place
+// (inside the cell by more than its radius), of a size and a brightness of its own, drawn again SEA_FLICKER times a second at moments
+// of its own. `seed` sets the grid apart.
+float SeaSparkles(float u, float v, float t, float cell, float seed)
 {
-    return SEA_HALF * AAStep(SEA_STEP_LOW, m, width) + (1.0f - SEA_HALF) * AAStep(SEA_STEP_HIGH, m, width);
+    const float cx = floor(u / cell) + seed;
+    const float cz = floor(v / cell);
+    const float flash = floor(t * SEA_FLICKER + Hash21(cx + 3.1f, cz + 5.7f)); // the cell's flashes begin at moments of its own
+    const float sx = (floor(u / cell) + 0.3f + 0.4f * Hash21(cx + flash * 0.37f, cz - 1.3f)) * cell;
+    const float sz = (cz + 0.3f + 0.4f * Hash21(cx - 2.9f, cz + flash * 0.53f)) * cell;
+    const float radius = SEA_GRAIN_SPOT * (cell / SEA_GRAIN_CELL) * (0.5f + 0.5f * Hash21(cx * 0.7f - flash, cz + 9.1f));
+    const float r = sqrt((u - sx) * (u - sx) + (v - sz) * (v - sz));
+    const float spot = 1.0f - smoothstep(radius * 0.4f, radius, r);
+    const float bright = 2.0f * Hash21(cx * 1.7f + flash, cz * 0.9f - flash); // mean 1
+    return spot * bright / (SEA_GRAIN_SHARE * 0.58f); // 0.58: the mean area of a spot of 0.5 .. 1 of the radius, over a whole one's
 }
 
-// The glow of the shore at `metres` from the coast: whole near it, half a little farther, each edge moved by `wobble` (0 .. 1, a slow
-// noise of the place) so the bands are no drawn lines, and the far one breathing with the surf. `width` the change of the metres over
-// a pixel.
-float SeaShoreGlow(float metres, float wobble, float t, float width)
+// The grain of the light at the place at rest (x, z) at the time t, its mean 1: two grids of sparkles, the second larger and turned.
+// Where a sparkle would be under two pixels across (`footprint` metres a pixel) the grain fades to its mean: far away it is only light.
+// It multiplies the energy (SeaGlowLight), so it never lights water without energy.
+float SeaGrain(float x, float z, float t, float footprint)
 {
-    const float surge = 0.5f + 0.5f * sin(t * SEA_SHORE_PACE + wobble * 6.0f);
-    const float nearEdge = SEA_SHORE_NEAR * (0.6f + 0.8f * wobble);
-    const float farEdge = SEA_SHORE_FAR * (0.7f + 0.6f * wobble) * (0.75f + 0.25f * surge);
-    const float whole = 1.0f - AAStep(nearEdge, metres, width);
-    const float outer = SEA_HALF * (1.0f - AAStep(farEdge, metres, width));
-    return max(whole, outer);
-}
-
-// The faint layer inside the water at (x, z), seen along `v` (unit, toward the eye): two noises of large patches read where the view
-// ray is SEA_INNER_DEPTH and twice that under the surface. They slide against the surface and each other when the camera moves, which
-// reads as depth (parallax, as a layer under glass). Soft, 0 .. 1.
-float SeaInnerGlow(float x, float z, float3 v, float t)
-{
-    const float lean = 1.0f / max(v.y, 0.2f); // metres along the ground a metre down, as a part of v's own
-    const float d1 = SEA_INNER_DEPTH;
-    const float d2 = SEA_INNER_DEPTH * 2.0f;
-    const float n1 = CloudNoise((x - v.x * lean * d1) / SEA_INNER_SIZE + t * 0.03f, (z - v.z * lean * d1) / SEA_INNER_SIZE);
-    const float n2 = CloudNoise((x - v.x * lean * d2) / (SEA_INNER_SIZE * 1.7f) + 17.0f, (z - v.z * lean * d2) / (SEA_INNER_SIZE * 1.7f) - t * 0.02f);
-    return 0.6f * smoothstep(0.5f, 0.85f, n1) + 0.4f * smoothstep(0.45f, 0.85f, n2);
-}
-
-// A few soft sparkles at (x, z): one cell in about sixteen of a grid of SEA_SPARK_CELL metres holds a round spot of SEA_SPARK_RADIUS
-// that swells and fades at a pace of its own. Where a spot would be under three pixels across (`footprint` metres a pixel) it is
-// left out: far away a spot is a dot, and scattered dots are what the glow must not be.
-float SeaSparkles(float x, float z, float t, float footprint)
-{
-    const float seen = saturate((SEA_SPARK_RADIUS * 2.0f / max(footprint, 1.0e-4f) - 3.0f) / 3.0f);
+    const float seen = saturate((SEA_GRAIN_SPOT * 2.0f / max(footprint, 1.0e-4f) - 2.0f) / 2.0f);
     if (seen <= 0.0f)
     {
-        return 0.0f;
+        return 1.0f;
     }
-    const float cx = floor(x / SEA_SPARK_CELL);
-    const float cz = floor(z / SEA_SPARK_CELL);
-    const float pick = Hash21(cx, cz);
-    if (pick < 1.0f - SEA_SPARK_SHARE)
+    const float wide = SEA_GRAIN_CELL * 1.45f;
+    const float grain = 0.5f * (SeaSparkles(x, z, t, SEA_GRAIN_CELL, 0.0f) +
+                                SeaSparkles(0.8f * x + 0.6f * z, 0.8f * z - 0.6f * x, t, wide, 517.0f));
+    return lerp(1.0f, grain, seen);
+}
+
+// The flash where a crest of the swell meets something standing in the water: `shallow` metres of water over it under this pixel (the
+// depth behind the water), `since` seconds since the last crest passed here, `luck` the crest's brightness (SeaLuck), `fade` the set's
+// sea_glow_fade. An energy, as the stamps'.
+float SeaHit(float shallow, float since, float luck, float fade)
+{
+    const float contact = 1.0f - smoothstep(0.0f, SEA_HIT_REACH, shallow);
+    return SEA_HIT * contact * exp(-since / max(fade, 0.01f)) * luck;
+}
+
+// The light of the glowing sea at a pixel: `energy` there (the texture, with the flashes of SeaHit), `grain` (SeaGrain), `under` the
+// energy read under the surface along the view, for the set's core `core`. A faint glow keeps SEA_GRAIN_LOW of its light even and
+// gathers the rest into the sparkles, a core SEA_GRAIN_HIGH: the sparkles thin out toward the core. Nothing without energy.
+float3 SeaGlowLight(float energy, float grain, float under, float3 core)
+{
+    const float level = max(core.x, max(core.y, core.z));
+    const float even = lerp(SEA_GRAIN_LOW, SEA_GRAIN_HIGH, smoothstep(SEA_GLOW_FROM, SEA_GLOW_CORE, energy));
+    return SeaGlowColour(energy * lerp(grain, 1.0f, even), core) + kSeaGlowBlue * (level * SEA_UNDER * max(under - SEA_GLOW_FROM, 0.0f));
+}
+
+// The part of the light of the water that reaches a face `above` metres over the water (a little under it too: the wet foot), whose
+// normal's upward part is `up`: the energy there times SEA_SPILL, falling by e over SEA_SPILL_RISE, less on a face that looks up (the
+// light comes from below and from the side).
+float SeaSpill(float energy, float above, float up)
+{
+    if (above < -0.3f)
     {
         return 0.0f;
     }
-    const float sx = (cx + 0.25f + 0.5f * Hash21(cx + 7.0f, cz + 3.0f)) * SEA_SPARK_CELL;
-    const float sz = (cz + 0.25f + 0.5f * Hash21(cx + 1.0f, cz + 11.0f)) * SEA_SPARK_CELL;
-    const float r = sqrt((x - sx) * (x - sx) + (z - sz) * (z - sz));
-    const float pulse = smoothstep(0.2f, 1.0f, 0.5f + 0.5f * sin(t * SEA_SPARK_PACE + pick * 97.0f));
-    const float spot = 1.0f - AAStep(SEA_SPARK_RADIUS, r, max(footprint, 1.0e-4f));
-    return SEA_HALF * spot * pulse * seen; // at most the lower step: a sparkle is fainter than a crest
-}
-
-// The whole mask of the glow: the brighter of the shore and the crests, or the faint layer with its sparkles where neither is.
-float SeaGlowMask(float shore, float crest, float inner, float spark)
-{
-    return max(max(shore, crest), SEA_INNER * inner + spark);
+    return SEA_SPILL * max(energy - SEA_GLOW_FROM, 0.0f) * exp(-max(above, 0.0f) / SEA_SPILL_RISE) * (1.0f - 0.8f * saturate(up));
 }
 
 #endif
