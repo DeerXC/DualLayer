@@ -226,6 +226,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - SMAA 1x over the graded picture before the overlay (luma edges, preset high), `[render] smaa` (1; 0 off), timed as `smaa` in the title bar and `tools/perf.ps1` (2026-12-18, DESIGN 12.1, `render/Smaa.cpp`, `shaders/smaa.hlsl`).
 - The distance of the sea from the coast baked by the map tool into the town file (version 25), half a metre a texel (2026-12-18, DESIGN 6.6, `render/ShoreMap.h`, `tools/map/town` `shore_of`, `island/land.py` `SHORE`).
 - The glowing sea of the clear night: the shore from the baked distance, the crests from the fold of four Gerstner waves, a faint parallax layer and rare sparkles, in three steps of `#A7F8FE` (`sea_glow`, `sea_glow_colour`), the bloom as its halo (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli`, `shaders/water.hlsli` `SeaGlowAt`).
+- The evening cumulus's rim as a band three pixels inside the silhouette, gated by the base shape's gradient normal toward the sun and a two-lobe Henyey-Greenstein phase (2026-12-18, DESIGN 6.3, `shaders/sky.hlsli` `SkyCloudRim`, `SkyCloudSteps`).
 
 ## m1-models (done, 2026-11-17)
 
