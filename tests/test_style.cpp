@@ -39,7 +39,8 @@
 //      stronger in the wet
 //  12. the sky of the look (6.3, 6.11): shaders/sky.hlsli as C++: no cloud and no star under the horizon, the march through
 //      the cumulus (Beer-Lambert in the open air, the forward scattering of Henyey-Greenstein, both steps of the light seen,
-//      a thin rim on the sun's side only and far brighter than the body, more cloud low than overhead, the colours in their
+//      a rim a few pixels wide inside the silhouette on the sun's side only, on dense edges before the sun, none inside a thick
+//      body, more cloud low than overhead, the colours in their
 //      three toon steps), a sky with no cloud left as it was, the stars a few in a hundred rays and only a pixel or two wide, the falling star only in its short run, and
 //      the keys of [lighting] that feed it
 //  13. the reflections in the water (6.6): shaders/reflect.hlsli as C++: its near and far planes those of Planes.h,
@@ -1378,8 +1379,9 @@ void TestLightingSets()
         const float3 toLight = normalize(float3(set.toLight[0], set.toLight[1], set.toLight[2]));
         const float low = SkySunLow(toLight);
         const float3 rimLight = float3(set.skyCloudRim[0], set.skyCloudRim[1], set.skyCloudRim[2]) * (1.0f / settings.exposure);
-        const float3 cloud(1.0f, lit ? 1.0f : 0.0f, rim ? 1.0f : 0.0f);
-        return onScreen(index, SkyCloudSteps(horizon, ray, cloud, float3(0.0f, 0.0f, 0.0f), sunlit, cloudShade, rimLight, horizon, low,
+        // two pixels inside the silhouette (the field 0.02, changing 0.01 a pixel): within the band of the rim
+        const float3 cloud(0.02f, lit ? 1.0f : 0.0f, rim ? 1.0f : 0.0f);
+        return onScreen(index, SkyCloudSteps(horizon, ray, cloud, float3(0.01f, 0.0f, 0.0f), sunlit, cloudShade, rimLight, horizon, low,
                                              set.skyClouds));
     };
     const auto litFace = [&](int index)
@@ -2532,53 +2534,146 @@ void TestSky()
         std::printf("sky: the Perlin-Worley of the base from %.2f to %.2f\n", Show(lo), Show(hi));
         CHECK(hi - lo > 0.5f);
     }
-    // the sky by rays: a band near the sun's side (0.3 to 1.1 radians round from it) and one away from it, each over four altitudes
-    struct Tally
+    // the rim in a band SKY_CLOUD_RIM_PIXELS wide inside the silhouette (SkyCloudSteps): along a row of rays whose field grows by 0.01 a
+    // pixel from the edge, with a strong rim (z 1), the rim's colour on the pixels near the edge and none deeper in the body
     {
-        int rays = 0, cloud = 0, lit = 0, rim = 0;
-        float rimLight = 0.0f, bodyLight = 0.0f; // the sums of the rim light on the rim and in the body
+        const float3 rimColour(1.0f, 0.6f, 0.4f);
+        int rimmed = 0;
+        bool deepPlain = true;
+        for (int i = 1; i <= 20; ++i)
+        {
+            const float3 cloud(0.01f * static_cast<float>(i), 1.0f, 1.0f);
+            const float3 c = SkyCloudSteps(sky, ray(0.5f, 0.0f), cloud, float3(0.01f, 0.0f, 0.0f), float3(1.0f, 1.0f, 1.0f),
+                                           float3(0.5f, 0.5f, 0.6f), rimColour, sky, 1.0f, 1.0f);
+            rimmed += Near3(c, rimColour, 1.0e-6f) ? 1 : 0;
+            deepPlain = deepPlain && (i < 5 || Near3(c, float3(1.0f, 1.0f, 1.0f), 1.0e-6f));
+        }
+        CHECK(rimmed >= 2 && rimmed <= 3 && deepPlain);
+    }
+    // the sky as pixels (a picture of 1000 pixels a radian, 1920 pixels across 110 degrees): windows of 240 by 150.
+    // Each pixel's field changes over a pixel as fwidth finds it (the differences to the next pixel right and down); a rim pixel is one
+    // whose rim SkyCloudSteps lays on (its strength over 0.6 and within the band); its distance from the open sky is counted in steps.
+    struct Window
+    {
+        int cloud = 0, rim = 0;  // pixels of cloud, of rim
+        int edge = 0, edgeRim = 0; // pixels of cloud next to open sky, and of those on the rim
+        int deep = 0, deepRim = 0; // pixels of cloud more than 8 steps from open sky (in the window), and of those on the rim
+        int sunward = 0, sunwardRim = 0; // pixels of cloud whose next pixel toward the sun (the left) is open sky, and of those on the rim
+        int sunless = 0, sunlessRim = 0; // the same with open sky on the right, away from the sun
     };
     const float sunAround = std::atan2(sun.z, sun.x);
-    const auto tally = [&](float from, float to)
+    const float sunAltitude = std::asin(sun.y);
+    const auto window = [&](float around, float altitude)
     {
-        Tally t;
-        for (int a = 0; a < 4; ++a)
+        constexpr int kCols = 240;
+        constexpr int kRows = 150;
+        constexpr float kPixel = 1.0f / 1000.0f;
+        std::vector<float3> field(kCols * kRows);
+        for (int r = 0; r < kRows; ++r)
         {
-            for (int i = 0; i < 200; ++i)
+            for (int c = 0; c < kCols; ++c)
             {
-                const float around = sunAround + from + (to - from) * static_cast<float>(i) / 200.0f;
-                const float3 m = march(ray(0.1f + 0.12f * static_cast<float>(a), around));
-                ++t.rays;
+                field[r * kCols + c] = march(ray(std::sin(altitude + kPixel * static_cast<float>(kRows / 2 - r)),
+                                                 sunAround + around + kPixel * static_cast<float>(c - kCols / 2)));
+            }
+        }
+        // the steps of each pixel of cloud from the open sky (8 at most counted)
+        std::vector<int> steps(kCols * kRows);
+        for (int i = 0; i < kCols * kRows; ++i)
+        {
+            steps[i] = field[i].x > 0.0f ? 9 : 0;
+        }
+        for (int pass = 0; pass < 8; ++pass)
+        {
+            for (int r = 1; r + 1 < kRows; ++r)
+            {
+                for (int c = 1; c + 1 < kCols; ++c)
+                {
+                    const int i = r * kCols + c;
+                    steps[i] = std::min({steps[i], steps[i - 1] + 1, steps[i + 1] + 1, steps[i - kCols] + 1, steps[i + kCols] + 1});
+                }
+            }
+        }
+        Window w;
+        for (int r = 1; r + 1 < kRows; ++r)
+        {
+            for (int c = 1; c + 1 < kCols; ++c)
+            {
+                const int i = r * kCols + c;
+                const float3 m = field[i];
                 if (m.x <= 0.0f)
                 {
                     continue;
                 }
-                ++t.cloud;
-                t.lit += m.y > 0.5f ? 1 : 0;
-                const bool onRim = m.z > 0.6f;
-                t.rim += onRim ? 1 : 0;
-                (onRim ? t.rimLight : t.bodyLight) += m.z;
+                const float change = std::fabs(field[i + 1].x - m.x) + std::fabs(field[i + kCols].x - m.x);
+                const bool onRim = m.z > 0.6f && m.x / std::max(change, 1.0e-4f) < SKY_CLOUD_RIM_PIXELS;
+                ++w.cloud;
+                w.rim += onRim ? 1 : 0;
+                if (steps[i] == 1)
+                {
+                    ++w.edge;
+                    w.edgeRim += onRim ? 1 : 0;
+                }
+                if (field[i - 1].x <= 0.0f)
+                {
+                    ++w.sunward;
+                    w.sunwardRim += onRim ? 1 : 0;
+                }
+                if (field[i + 1].x <= 0.0f)
+                {
+                    ++w.sunless;
+                    w.sunlessRim += onRim ? 1 : 0;
+                }
+                const bool inner = r > 8 && c > 8 && r + 9 < kRows && c + 9 < kCols; // the open sky past the window is not known
+                if (steps[i] > 8 && inner)
+                {
+                    ++w.deep;
+                    w.deepRim += onRim ? 1 : 0;
+                }
             }
         }
-        return t;
+        return w;
     };
-    const Tally near = tally(0.3f, 1.1f);
-    const Tally away = tally(2.2f, 3.0f);
-    const float nearShare = static_cast<float>(near.cloud) / static_cast<float>(near.rays);
-    const float rimShare = static_cast<float>(near.rim) / static_cast<float>(std::max(near.cloud, 1));
-    const float awayRim = static_cast<float>(away.rim) / static_cast<float>(std::max(away.cloud, 1));
-    const float litShare = static_cast<float>(near.lit + away.lit) / static_cast<float>(std::max(near.cloud + away.cloud, 1));
-    std::printf("sky: cumulus over %.2f of the rays on the sun's side, %.2f away; lit %.2f of it; a rim on %.3f of it on the sun's side, "
-                "%.3f away\n",
-                Show(nearShare), Show(static_cast<float>(away.cloud) / static_cast<float>(away.rays)), Show(litShare), Show(rimShare),
-                Show(awayRim));
-    // some sky open and some cloud; both steps of the light seen
-    CHECK(nearShare > 0.1f && nearShare < 0.7f && litShare > 0.15f && litShare < 0.85f);
-    // the rim (6.3): thin (a small part of the cloud), on the sun's side only, and its light far over the body's
-    CHECK(rimShare > 0.01f && rimShare < 0.2f && awayRim < 0.2f * rimShare);
-    const float rimMean = near.rimLight / static_cast<float>(std::max(near.rim, 1));
-    const float bodyMean = near.bodyLight / static_cast<float>(std::max(near.cloud - near.rim, 1));
-    CHECK(rimMean > 2.0f * bodyMean);
+    const auto share = [](int part, int all) { return static_cast<float>(part) / static_cast<float>(std::max(all, 1)); };
+    // a window 0.12 radians round from the sun and 0.13 over it (dense edges before the sun), one on the harbour's side of the sky 1.1
+    // radians from the sun (the sun is to the left of it), and one on the side away from it
+    const Window roundSun = window(-0.12f, sunAltitude + 0.13f);
+    const Window aside = window(1.1f, 0.25f);
+    const Window away = window(2.6f, 0.25f);
+    std::printf("sky: rim pixels round the sun %.3f of the cloud, on %.2f of its edge, %.3f of its body; 1.1 radians aside %.3f, on %.2f "
+                "of the edges toward the sun, %.2f away from it, %.3f of the body; away %.3f\n",
+                Show(share(roundSun.rim, roundSun.cloud)), Show(share(roundSun.edgeRim, roundSun.edge)),
+                Show(share(roundSun.deepRim, roundSun.deep)), Show(share(aside.rim, aside.cloud)),
+                Show(share(aside.sunwardRim, aside.sunward)),
+                Show(share(aside.sunlessRim, aside.sunless)), Show(share(aside.deepRim, aside.deep)), Show(share(away.rim, away.cloud)));
+    // cloud and open sky in every window
+    CHECK(roundSun.edge > 50 && aside.sunward > 20 && aside.sunless > 20 && away.edge > 50 && roundSun.deep > 500 && aside.deep > 500);
+    // the rim (6.3): thin (a small part of the cloud), on most of the edge round the sun, on the edges toward the sun aside and hardly on
+    // those away from it, next to none inside a thick body (a few pixels where a neck of the cloud thins nearly to open sky), none on the
+    // side of the sky away from the sun
+    CHECK(share(roundSun.rim, roundSun.cloud) < 0.2f && share(roundSun.edgeRim, roundSun.edge) > 0.5f);
+    CHECK(share(aside.rim, aside.cloud) < 0.1f && share(aside.sunwardRim, aside.sunward) > 0.4f &&
+          share(aside.sunlessRim, aside.sunless) < 0.05f);
+    CHECK(share(roundSun.deepRim, roundSun.deep) < 0.03f && share(aside.deepRim, aside.deep) < 0.01f);
+    CHECK(away.rim == 0);
+    // the gate of the side: a rim on a ray straight at the sun all round (no side to choose there); 60 degrees from it on the side of
+    // the edge toward the sun only
+    {
+        const float3 base(0.0f, 1.8f, 0.0f);
+        const float3 toSun = sun;
+        CHECK(SkyCloudRim(base, toSun, sun, cover, 40.0f) > 0.6f);
+        const float3 across = normalize(float3(-sun.z, 0.0f, sun.x)); // level, at a right angle to the sun
+        const float3 side60 = normalize(sun * 0.5f + across * 0.866f);
+        float strongest = 0.0f;
+        float weakest = 10.0f;
+        for (int i = 0; i < 64; ++i)
+        {
+            const float rim = SkyCloudRim(side60 * (11.0f + 0.15f * static_cast<float>(i)), side60, sun, cover, 40.0f); // in the layer
+            strongest = std::max(strongest, rim);
+            weakest = std::min(weakest, rim);
+        }
+        CHECK(strongest > 0.6f && weakest < 0.3f);
+    }
     // more cloud low than overhead: a low ray crosses more of the layer
     {
         int low = 0;
@@ -2615,7 +2710,8 @@ void TestSky()
             for (int i = 0; i <= 100; ++i)
             {
                 const float v = 0.01f * static_cast<float>(i) + 0.001f;
-                const float3 c = SkyCloudSteps(sky, ray(0.5f, 0.0f), float3(1.0f, v, v), float3(0.0f, width, width), lit, shade,
+                // two pixels in from the silhouette, in the band of the rim
+                const float3 c = SkyCloudSteps(sky, ray(0.5f, 0.0f), float3(0.02f, v, v), float3(0.01f, width, width), lit, shade,
                                                rimColour, sky, 1.0f, 1.0f);
                 n += Near3(c, shade, 1.0e-4f) || Near3(c, lit, 1.0e-4f) || Near3(c, rimColour, 1.0e-4f) ? 0 : 1;
             }
