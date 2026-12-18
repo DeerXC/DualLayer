@@ -236,6 +236,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The deep sea hides its bed: what lies behind the sea fades by e every 0.9 m of depth and the sky under the horizon takes its place, so the sea is one colour over the ground, the bed and nothing (2026-12-18, DESIGN 6.6, `shaders/reflect.hlsli` `SeaSeenThrough`, `shaders/water.hlsli`).
 - The glowing sea's energy lies still over the map of the shore at 0.25 m, so no edge of a window round the eye cuts the coast's light (2026-12-18, DESIGN 6.6, `render/SeaEnergy.h`).
 - The glowing sea's open-sea flashes drawn without history from the time since the crest passed, the same near and far out to the horizon (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli` `SeaCaps`).
+- The glowing sea's grain by distance: its sparkles grow by octaves to stay a few pixels across and soften, and the glow fades past 20 m into the haze (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli` `SeaGrain`, `SeaGlowAway`).
 
 ## m1-models (done, 2026-11-17)
 

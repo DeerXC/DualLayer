@@ -163,9 +163,13 @@ float SeaStir(float dx, float dz, float energy)
 #define SEA_GLOW_CYAN 0.5f      // the energy at which the deep blue has turned cyan ...
 #define SEA_GLOW_CORE 1.0f      // ... from which the cyan turns toward the set's white-cyan core ...
 #define SEA_GLOW_WHITE 2.2f     // ... reached here
-#define SEA_GRAIN_CELL 0.12f    // UNITS: metres: the grid of the sparkles of the grain, one in each cell at a place of its own (a second
-                                // grid of cells 1.45 times larger, turned, lies over it, so no row of sparkles is seen)
+#define SEA_GRAIN_CELL 0.12f    // UNITS: metres: the grid of the sparkles of the grain near the eye, one in each cell at a place of its
+                                // own (a second grid of cells 1.45 times larger, turned, lies over it, so no row of sparkles is seen)
 #define SEA_GRAIN_SPOT 0.035f   // UNITS: metres: the largest radius of a sparkle (each is 0.5 .. 1 of it)
+#define SEA_GRAIN_PIXELS 3.0f   // the least pixels across a sparkle of the grain: farther, the grain's cells grow ...
+#define SEA_GRAIN_FADE 0.35f    // ... and its contrast falls by this power of two an octave
+#define SEA_GLOW_NEAR 20.0f     // UNITS: metres from the eye: the glow is whole up to here ...
+#define SEA_GLOW_FAR 90.0f      // UNITS: metres: ... and half of it this much farther (SeaGlowAway)
 #define SEA_GRAIN_SHARE 0.135f  // the mean of a soft spot over its cell: the sparkles are scaled by its inverse, so the grain's mean is 1
 #define SEA_GRAIN_LOW 0.15f     // the part of a faint glow's light between the sparkles (the rest is gathered into them) ...
 #define SEA_GRAIN_HIGH 0.75f    // ... and of a core's: a faint glow is a scatter of sparkles, a core almost even light
@@ -209,20 +213,42 @@ float SeaSparkles(float u, float v, float t, float cell, float seed)
     return spot * bright / (SEA_GRAIN_SHARE * 0.58f); // 0.58: the mean area of a spot of 0.5 .. 1 of the radius, over a whole one's
 }
 
-// The grain of the light at the place at rest (x, z) at the time t, its mean 1: two grids of sparkles, the second larger and turned.
-// Where a sparkle would be under two pixels across (`footprint` metres a pixel) the grain fades to its mean: far away it is only light.
-// It multiplies the energy (SeaGlowLight), so it never lights water without energy.
+// One octave of the grain at (x, z) at the time t, its mean 1: two grids of sparkles of cells `cell` metres, the second 1.45 times
+// larger and turned, so no row of sparkles is seen.
+float SeaGrainOctave(float x, float z, float t, float cell)
+{
+    return 0.5f * (SeaSparkles(x, z, t, cell, 0.0f) + SeaSparkles(0.8f * x + 0.6f * z, 0.8f * z - 0.6f * x, t, cell * 1.45f, 517.0f));
+}
+
+// The octave of the grain where a pixel is `footprint` metres: 0 near; farther, one more for each doubling of the footprint past the
+// one where the smallest sparkle (SEA_GRAIN_SPOT across) would be under SEA_GRAIN_PIXELS pixels across.
+float SeaGrainLevel(float footprint)
+{
+    return max(log2(max(footprint, 1.0e-5f) * SEA_GRAIN_PIXELS / SEA_GRAIN_SPOT), 0.0f);
+}
+
+// The grain of the light at the place at rest (x, z) at the time t, its mean 1. Near, sparkles of SEA_GRAIN_CELL; farther the cells
+// double with each octave (SeaGrainLevel, the two nearest mixed so no step is seen), so a sparkle stays a few pixels across and the far
+// glow keeps a grain instead of turning into a flat fill; and the grain's contrast falls by SEA_GRAIN_FADE an octave, as a far patch
+// is many sparkles seen together. It multiplies the energy (SeaGlowLight), so it never lights water without energy.
 float SeaGrain(float x, float z, float t, float footprint)
 {
-    const float seen = saturate((SEA_GRAIN_SPOT * 2.0f / max(footprint, 1.0e-4f) - 2.0f) / 2.0f);
-    if (seen <= 0.0f)
+    const float level = SeaGrainLevel(footprint);
+    const float low = floor(level);
+    const float part = level - low;
+    float grain = SeaGrainOctave(x, z, t, SEA_GRAIN_CELL * exp2(low));
+    if (part > 0.0f)
     {
-        return 1.0f;
+        grain = lerp(grain, SeaGrainOctave(x, z, t, SEA_GRAIN_CELL * exp2(low + 1.0f)), part);
     }
-    const float wide = SEA_GRAIN_CELL * 1.45f;
-    const float grain = 0.5f * (SeaSparkles(x, z, t, SEA_GRAIN_CELL, 0.0f) +
-                                SeaSparkles(0.8f * x + 0.6f * z, 0.8f * z - 0.6f * x, t, wide, 517.0f));
-    return lerp(1.0f, grain, seen);
+    return lerp(1.0f, grain, exp2(-level * SEA_GRAIN_FADE));
+}
+
+// How much of the glow is seen `away` metres from the eye: all of it up to SEA_GLOW_NEAR, then less, half of it SEA_GLOW_FAR
+// farther: the far glow is fainter and goes into the haze of the night with the rest of the sea, so near and far differ.
+float SeaGlowAway(float away)
+{
+    return 1.0f / (1.0f + max(away - SEA_GLOW_NEAR, 0.0f) / SEA_GLOW_FAR);
 }
 
 // The flash where a crest of the swell meets something standing in the water: `shallow` metres of water over it under this pixel (the

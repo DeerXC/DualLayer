@@ -189,8 +189,8 @@ float SeaEnergyAt(float2 place)
 // `metres` from the coast, over `shallow` metres of water above what stands in it (the depth behind the water): the energy there with
 // the grain of its sparkles, the energy read under the surface along the view (it slides against the surface as the eye moves: a glow
 // in the water, not on it), the flash where the last crest of the swell met a post or a hull (not on the coast itself: the coast
-// has its breakers), and the rare crests breaking on the open sea (SeaCaps).
-float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float shallow)
+// has its breakers), and the rare crests breaking on the open sea (SeaCaps); fainter `away` metres from the eye (SeaGlowAway).
+float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float shallow, float away)
 {
     const float lean = 1.0 / max(v.y, 0.2); // metres along the water a metre down, as a part of v's own
     const float2 down = -v.xz * lean * SEA_UNDER_DEPTH;
@@ -203,7 +203,7 @@ float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float sha
                       smoothstep(0.5, 1.5, metres);
     const float caps = SeaCaps(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, seaEnergy.x, footprint);
     const float energy = SeaEnergyAt(rest) + hit + caps;
-    return SeaGlowLight(energy, SeaGrain(rest.x, rest.y, time, footprint), under, seaGlow.rgb);
+    return SeaGlowLight(energy, SeaGrain(rest.x, rest.y, time, footprint), under, seaGlow.rgb) * SeaGlowAway(away);
 }
 
 // The light the glowing sea throws on a face at p (normal n) just over the water (seaglow.hlsli SeaSpill): the energy of the water in
@@ -310,7 +310,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 if (dot(seaGlow.rgb, float3(1.0, 1.0, 1.0)) > 0.0)
                 {
                     // the glowing night: the water glows where it is stirred (SeaGlowAt), and has no white foam
-                    inside = SeaGlowAt(rest, v, footprint, metres, down);
+                    inside = SeaGlowAt(rest, v, footprint, metres, down, length(p - eye));
                 }
                 else
                 {
