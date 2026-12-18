@@ -230,7 +230,7 @@ float3 SeaSpillAt(float3 p, float3 n)
     const float2 front = p.xz + n.xz * SEA_SPILL_REACH;
     const float metres = seaGlow.w > 0.0 ? shoreDistance.SampleLevel(sceneSampler, (front - shoreMap.xy) * shoreMap.zw, 0.0) * seaGlow.w
                                          : SEA_COAST_REACH * 2.0;
-    const float energy = SeaEnergyAt(front) + SeaHitAt(p.xz, metres, 0.0);
+    const float energy = SeaEnergyAt(front) + SEA_SPILL_HIT * SeaHitAt(p.xz, metres, 0.0);
     return kSeaGlowCyan * (max(seaGlow.r, max(seaGlow.g, seaGlow.b)) * SeaSpill(energy, above, n.y));
 }
 
