@@ -71,6 +71,9 @@ struct LightingSettings
     float toonMiddle = 0.46f; ///< 0 .. 1: the part of the sun between the two steps
     float rimCity = 0.35f;    ///< 0 .. 1: the part of the rim the stone of the city has (what keeps its colour has all)
     float occlusionSun = 0.35f; ///< 0 .. 1: how much of the occlusion map of the hand-made town also darkens the sun
+    float occlusionMiddle = 0.72f; ///< 0 .. 1: the middle of the three tones of the occlusion map (OcclusionSteps; 0: the map as it is)
+    float occlusionDeep = 0.50f;   ///< 0 .. 1: its deep tone, under the middle one
+    float occlusionEdge = 0.04f;   ///< 0 .. 0.2: the width of a cut between two tones, in the map's units
     float contactRadius = 0.35f;   ///< UNITS: metres: the radius of the contact shadow under the traveller's feet (0: none)
     float contactStrength = 0.75f; ///< 0 .. 1: how much of the light it takes at its middle (ContactShade)
     float contactSoftness = 0.6f;  ///< 0.05 .. 1: the part of the radius its edge fades over (1: a gradient from the middle)
@@ -88,7 +91,7 @@ struct StyleConstants
     float misc[4];     ///< x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
     float more[4];     ///< x: the extra fog of the far distance, y: a bright light to grey, zw: reserved
     float toon[4];     ///< x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
-    float art[4];      ///< x: how much of the occlusion map darkens the sun, yzw: unused
+    float art[4];      ///< x: how much of the occlusion map darkens the sun; y, z: its middle and deep tones, w: the cuts' width
     float contact[4];   ///< x: the strength of the contact shadow, y: its soft edge, z: its stretch, w: the height it fades over
 };
 
@@ -148,6 +151,9 @@ inline LightingSettings Sanitize(const LightingSettings& in)
     s.toonMiddle = LightingClamp(in.toonMiddle, 0.0f, 1.0f, d.toonMiddle);
     s.rimCity = LightingClamp(in.rimCity, 0.0f, 1.0f, d.rimCity);
     s.occlusionSun = LightingClamp(in.occlusionSun, 0.0f, 1.0f, d.occlusionSun);
+    s.occlusionMiddle = LightingClamp(in.occlusionMiddle, 0.0f, 1.0f, d.occlusionMiddle);
+    s.occlusionDeep = LightingClamp(in.occlusionDeep, 0.0f, s.occlusionMiddle, d.occlusionDeep);
+    s.occlusionEdge = LightingClamp(in.occlusionEdge, 0.0f, 0.2f, d.occlusionEdge);
     s.contactRadius = LightingClamp(in.contactRadius, 0.0f, 2.0f, d.contactRadius);
     s.contactStrength = LightingClamp(in.contactStrength, 0.0f, 1.0f, d.contactStrength);
     s.contactSoftness = LightingClamp(in.contactSoftness, 0.05f, 1.0f, d.contactSoftness); // never 0: smoothstep needs an edge
@@ -196,6 +202,9 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     s.toonMiddle = c.GetFloat("lighting", "toon_middle", d.toonMiddle);
     s.rimCity = c.GetFloat("lighting", "rim_city", d.rimCity);
     s.occlusionSun = c.GetFloat("lighting", "occlusion_sun", d.occlusionSun);
+    s.occlusionMiddle = c.GetFloat("lighting", "occlusion_middle", d.occlusionMiddle);
+    s.occlusionDeep = c.GetFloat("lighting", "occlusion_deep", d.occlusionDeep);
+    s.occlusionEdge = c.GetFloat("lighting", "occlusion_edge", d.occlusionEdge);
     s.contactRadius = c.GetFloat("lighting", "character_contact_radius", d.contactRadius);
     s.contactStrength = c.GetFloat("lighting", "character_contact_strength", d.contactStrength);
     s.contactSoftness = c.GetFloat("lighting", "character_contact_softness", d.contactSoftness);
@@ -261,6 +270,9 @@ inline StyleConstants MakeStyle(const LightingSettings& in, const LightingSet& l
     c.toon[2] = s.toonMiddle;
     c.toon[3] = s.rimCity;
     c.art[0] = s.occlusionSun;
+    c.art[1] = s.occlusionMiddle;
+    c.art[2] = s.occlusionDeep;
+    c.art[3] = s.occlusionEdge;
     // a shadow, not an amount of the style: the plain view keeps it, as it keeps the shadow of the sun
     c.contact[0] = s.contactStrength;
     c.contact[1] = s.contactSoftness;

@@ -291,7 +291,7 @@ float4 PSMain(VSOut input) : SV_Target
     }
 
     // a sky above and a ground below: a surface that looks up gets more light than one that looks down, and a face turned away from the light is dark but not black
-    const float occlusion = input.uv.x >= 0.0 ? artMap.Sample(artSampler, input.uv).r : 1.0;
+    const float occlusion = input.uv.x >= 0.0 ? OcclusionSteps(artMap.Sample(artSampler, input.uv).r, styleArt.y, styleArt.z, styleArt.w) : 1.0;
     float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * occlusion;
     const float diffuse = saturate(dot(n, l));
     // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)

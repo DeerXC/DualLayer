@@ -597,6 +597,7 @@ The art's meshes share one material for each role and colour.
 The art meshes go into the static batch (no draw call of their own) with their own normals and their place in the map; every other vertex has -1 there.
 The map is read through WIC (`render/Image.cpp`); `Models::CreateArtMap` compresses it to BC4 at load, with mips made on the CPU, sampled anisotropic (t5, s2).
 Occlusion scales the sky light and the lamps; the sun takes 35% of it (`[lighting] occlusion_sun`).
+Its value is first rounded to the nearest of three flat tones, 1 and `[lighting] occlusion_middle` and `occlusion_deep` (`lighting.hlsli` `OcclusionSteps`), so a face shows 2 to 3 steps.
 Without a map a white 1x1 texel of `R8_UNORM` stands in.
 
 ### Proven unchanged

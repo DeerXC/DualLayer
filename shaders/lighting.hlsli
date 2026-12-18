@@ -149,6 +149,19 @@ float AAStep(float edge, float x, float width)
     return k * k * (3.0f - 2.0f * k);
 }
 
+// The occlusion of the hand-made town in three flat tones (docs/DESIGN.md 6.12: 2 to 3 steps on each face, a soft shadow under the eaves): the
+// map's value rounded to the nearest of 1, `mid` and `deep` ([lighting] occlusion_middle, occlusion_deep), the cuts halfway between them, each
+// `edge` wide in the map's units (AAStep; the map changes slowly over a wall, so a cut is soft over some centimetres). A face open to the sky keeps
+// all its light, the band under an eave and the foot of a wall take the middle tone, a deep corner the deep one. `mid` 0 leaves the map as it is.
+float OcclusionSteps(float occlusion, float mid, float deep, float edge)
+{
+    if (mid <= 0.0f)
+    {
+        return occlusion;
+    }
+    return deep + (mid - deep) * AAStep(0.5f * (mid + deep), occlusion, edge) + (1.0f - mid) * AAStep(0.5f * (1.0f + mid), occlusion, edge);
+}
+
 // How much of a surface's cosine to the sun remains after the hard steps of the sun (docs/DESIGN.md 6.10): three tones. None of the sun below a
 // cosine of steps.x (0.14: the face is turned from it and has only the sky), steps.z of it from steps.x (0.46: a roof or the ground under a low
 // sun), all of it from steps.y (0.52: a wall that faces the sun); the numbers are [lighting] toon_low, toon_middle and toon_high. Each edge is `edge` wide, in cosine units: the pixel shader passes the change of the cosine over one or two
