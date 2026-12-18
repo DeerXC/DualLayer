@@ -46,7 +46,8 @@ class Soup:
 
 
 def sea(mats, soup):
-    """The bed far out and the water."""
+    """The bed far out and the water (the game does not draw it, its sea round the eye is the water seen: the water only says
+    where a body is in it)."""
     x0, x1, y0, y1 = T.X0 - 15, T.X1 + 15, T.Y0 - 15, T.Y1 + 15
     z = SEA_BED_Z
     soup.add([[(x0, y0, z), (x1, y0, z), (x1, y1, z)], [(x0, y0, z), (x1, y1, z), (x0, y1, z)]], mats.plain("sea bed", (0.55, 0.50, 0.46)), dlt.TERRAIN)

@@ -54,7 +54,7 @@ class TestTownFile(unittest.TestCase):
 
     def test_chroma_capped(self):
         for name, both in self.materials():
-            if name == "water":                     # the water's colour is drawn by its own shader (6.6)
+            if name == "water":                     # the water is never drawn: the sea has its own shader (6.6)
                 continue
             for w, (c, shines) in both.items():
                 if not shines:

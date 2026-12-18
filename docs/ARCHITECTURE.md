@@ -101,7 +101,8 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 ## One island
 
 The island is one world in four prop states (DESIGN 12.1): every polygon, art mesh, box of a thing, lamp, grip and way of the town file carries the mask of the states it is in ([Conventions](CONVENTIONS.md), Rendering).
-What is in all four is the base: one static vertex buffer (`TownData::Bake(kBase)`) and one collision mesh (`TownData::BuildMesh(kBase)`), shared by both moments, beside one batch of still water (`TownData::BakeWater`).
+What is in all four is the base: one static vertex buffer (`TownData::Bake(kBase)`) and one collision mesh (`TownData::BuildMesh(kBase)`), shared by both moments.
+The town's water polygons are not drawn (the sea round the eye is, `scene/TownEffects.h`): they only say where a body is in the water (`TownData::Submerged`).
 What is in fewer is a prop of each of its states: a small batch for each state (`Bake(state)`, `Models::SetStateProps`) and a solid for each layer's state (`BuildMesh(state)`, the extra solids of `Moments`).
 A picture draws the base and the batch of its state, the shadow pass the same; during a ripple each side draws its own state's batch.
 The map tool writes all four states on everything but the boxes of the things (drawn one by one, `scene/Things.h`), so the batches and solids of the states are empty today, and the second moment index (B) is the storm state: the same island in the storm night's light, with its fog and rain, and the material colours of B.

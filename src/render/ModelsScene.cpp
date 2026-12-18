@@ -290,7 +290,7 @@ bool Models::WriteFrame(ID3D11DeviceContext* context, const FrameConstants& fram
 }
 
 // One baked mesh: the runs of its squares that `frustum` can see, one call each (render/Culling.h); a mesh without
-// squares (the still water) in one call. `triangles` (the picture, not the shadow) counts what is drawn for the title
+// squares in one call. `triangles` (the picture, not the shadow) counts what is drawn for the title
 // bar, and orders the squares nearest the eye first.
 void Models::DrawBatch(ID3D11DeviceContext* context, const Picture& picture, const GpuMesh& batch, int& counter,
                        const Frustum* frustum, int* triangles)

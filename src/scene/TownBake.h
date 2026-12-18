@@ -1,5 +1,5 @@
 // TownBake.h - TownData turned into triangles (scene/Town.h): the solid of the island (BuildMesh) and the drawn
-// batches (Bake, BakeWater): the base and the props of each prop state, both sides of each polygon, the smooth normals
+// batches (Bake): the base and the props of each prop state, both sides of each polygon, the smooth normals
 // of the ground, the painted materials, the colours of both moments and the art meshes. Part of scene/Town.h, which
 // includes it at its end; the doc comments are on the declarations in the class.
 #pragma once
@@ -55,7 +55,7 @@ inline BatchMesh TownData::Bake(int state) const
     {
         if (p.kind != Kind::Water && p.kind != Kind::Collider && InState(state, p.states))
         {
-            AddPolygon(mesh, p, false);
+            AddPolygon(mesh, p);
         }
     }
     int window = 0; // the glass meshes counted in the file's order, every state alike: one draw for each window
@@ -67,19 +67,6 @@ inline BatchMesh TownData::Bake(int state) const
             AddArt(mesh, m, window);
         }
         window += glass ? 1 : 0;
-    }
-    return mesh;
-}
-
-inline BatchMesh TownData::BakeWater() const
-{
-    BatchMesh mesh;
-    for (const Polygon& p : polygons)
-    {
-        if (p.kind == Kind::Water)
-        {
-            AddPolygon(mesh, p, true);
-        }
     }
     return mesh;
 }
@@ -257,11 +244,10 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
     ++mesh.objects;
 }
 
-inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p, bool water) const
+inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
 {
     const Material& m = materials[p.material];
-    // its own colour (a = 0: no stone tint; a = 1: painted by hand, see Painted); a shining material glows; water
-    // is drawn as water
+    // its own colour (a = 0: no stone tint; a = 1: painted by hand, see Painted); a shining material glows
     float params[4] = {0.0f, 0.04f, 8.0f, m.shinesA ? 0.9f : 0.0f};
     if (p.kind == Kind::Terrain && ground.Valid())
     {
@@ -269,23 +255,12 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p, bool water) 
     }
     // a pane the plan draws (the lighthouse's lantern, a window not yet made by hand): it mirrors the sky and is never lit (a
     // draw of 1 is over every share)
-    if (!water && IsGlass(m))
+    if (IsGlass(m))
     {
         params[0] = scene::kMatGlass;
         params[1] = 1.0f;
     }
-    if (water)
-    {
-        params[0] = scene::kMatWater;
-        params[1] = 0.9f;
-        params[2] = 90.0f;
-        params[3] = 0.85f; // (water: how opaque)
-    }
-    BatchVertex look = LookOf(m, !water && Painted(m.name), params);
-    if (water)
-    {
-        look.colorB[3] = params[3]; // as opaque in B
-    }
+    const BatchVertex look = LookOf(m, Painted(m.name), params);
     Vec3 n = FanNormal(p);
     const float length = std::sqrt(tri::Dot(n, n));
     if (!(length > 1.0e-9f))
@@ -294,19 +269,18 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p, bool water) 
     }
     n = {n.x / length, n.y / length, n.z / length};
     const Vec3 back{-n.x, -n.y, -n.z};
-    if ((water && std::fabs(n.y) > 0.3f) ||
-        p.kind == Kind::Terrain) // a surface seen from above only: the side that faces up
+    if (p.kind == Kind::Terrain) // the ground is seen from above only: the side that faces up
     {
         if (n.y >= 0.0f)
         {
-            AddSide(mesh, p, n, true, look, p.kind == Kind::Terrain ? &SmoothNormals() : nullptr);
+            AddSide(mesh, p, n, true, look, &SmoothNormals());
         }
         else
         {
             AddSide(mesh, p, back, false, look);
         }
     }
-    else // both sides: the polygons have no fixed winding (and a fall of water is seen from both)
+    else // both sides: the polygons have no fixed winding
     {
         AddSide(mesh, p, n, true, look);
         AddSide(mesh, p, back, false, look);
