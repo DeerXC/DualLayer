@@ -59,7 +59,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-    static_assert(sizeof(FrameConstants) == 576, "cbuffer Frame is 36 registers of 16 bytes");
+    static_assert(sizeof(FrameConstants) == 608, "cbuffer Frame is 38 registers of 16 bytes");
     cb.ByteWidth = sizeof(FrameConstants);
     HRESULT hr = m_device->CreateBuffer(&cb, nullptr, &m_frameBuffer);
     if (SUCCEEDED(hr))
@@ -167,6 +167,8 @@ void Models::Shutdown()
     m_artSampler.Reset();
     m_groundMap.Reset();
     m_groundBuffer.Reset();
+    m_shoreMap.Reset();
+    m_shoreByte = 0.0f;
     m_colourSampler.Reset();
     m_cloudBase.Reset();
     m_cloudDetail.Reset();

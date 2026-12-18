@@ -253,6 +253,12 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.sea = XMFLOAT4(light.sea, 0.0f, 0.0f, 0.0f);
     frame.water = XMFLOAT4(light.glint, plainWater ? 0.0f : light.waterLamps, plainWater ? 0.0f : light.waterMoon,
                            m_lighting.glintSpread);
+    // the glow of the sea from inside (6.6), over the exposure as the rim of the clouds, and where the map of the shore lies;
+    // the plain view has none
+    const float glow = plainWater ? 0.0f : light.seaGlow / m_lighting.exposure;
+    frame.seaGlow = XMFLOAT4(light.seaGlowColour[0] * glow, light.seaGlowColour[1] * glow, light.seaGlowColour[2] * glow,
+                             m_shoreByte);
+    frame.shoreMap = m_shorePlace;
     // the windows of the moment (6.11): the share lit and their light
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);

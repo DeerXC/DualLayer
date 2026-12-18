@@ -1,7 +1,7 @@
 // hlsl_shim.h - the vector types and the functions of HLSL that shaders/lighting.hlsli uses, written in C++, so that
 // the test (tests/test_lighting.cpp) can include that file and run its functions. Only what the tested .hlsli files need
 // (lighting, rain, sky, reflect and character): two, three and four floats, the arithmetic of a shader, saturate, step,
-// smoothstep, lerp, frac, dot, cross, length, normalize, pow, max, min, abs, floor, sin, sqrt, atan and exp. Use: include every standard and project header FIRST, then this file, then
+// smoothstep, lerp, frac, dot, cross, length, normalize, pow, max, min, abs, floor, sin, cos, sqrt, atan and exp. Use: include every standard and project header FIRST, then this file, then
 // shaders/lighting.hlsli, then hlsl_shim_end.h. The names that the C++ library has too (pow, abs, max, min, floor, sin,
 // sqrt and atan: MSVC and GCC declare some of them in the global namespace) are not defined here as functions but as macros
 // for the length of the include of the .hlsli, so that they cannot clash with anything.
@@ -110,6 +110,10 @@ inline float hlsl_sin(float v)
 {
     return std::sin(v);
 }
+inline float hlsl_cos(float v)
+{
+    return std::cos(v);
+}
 inline float hlsl_sqrt(float v)
 {
     return std::sqrt(v);
@@ -144,6 +148,7 @@ inline float smoothstep(float e0, float e1, float x)
 #define pow(a, b) hlsl_pow((a), (b))
 #define floor(a) hlsl_floor((a))
 #define sin(a) hlsl_sin((a))
+#define cos(a) hlsl_cos((a))
 #define sqrt(a) hlsl_sqrt((a))
 #define atan(a) hlsl_atan((a))
 #define exp(a) hlsl_exp((a))

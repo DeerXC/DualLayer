@@ -280,6 +280,7 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     }
     models.SetArtMap(artMap);
     models.SetGround(town.ground); // the colours of the ground (docs/DESIGN.md 7.13)
+    models.SetShore(town.shore);   // the distance of the sea from the coast, for its glow (docs/DESIGN.md 6.6)
     if (materialTest)
     {
         AddMaterialTest(models, town);

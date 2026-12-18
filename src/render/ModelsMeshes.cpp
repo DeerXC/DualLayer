@@ -347,6 +347,47 @@ void Models::SetGround(const GroundMap& ground)
                 static_cast<double>(ground.texel), static_cast<double>(ground.texels.size()) / (1024.0 * 1024.0));
 }
 
+void Models::SetShore(const ShoreMap& shore)
+{
+    m_shoreMap.Reset();
+    m_shoreByte = 0.0f;
+    if (!m_device || !shore.Valid())
+    {
+        return;
+    }
+    // R8_UNORM, read filtered: a distance between two texels is the mean of theirs, so the edge of a band is smooth
+    D3D11_TEXTURE2D_DESC desc{};
+    desc.Width = static_cast<UINT>(shore.nx);
+    desc.Height = static_cast<UINT>(shore.nz);
+    desc.MipLevels = 1;
+    desc.ArraySize = 1;
+    desc.Format = DXGI_FORMAT_R8_UNORM;
+    desc.SampleDesc.Count = 1;
+    desc.Usage = D3D11_USAGE_IMMUTABLE;
+    desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    D3D11_SUBRESOURCE_DATA data{};
+    data.pSysMem = shore.distances.data();
+    data.SysMemPitch = static_cast<UINT>(shore.nx); // one byte a texel; row 0 is the south row of the map (z0)
+    ComPtr<ID3D11Texture2D> texture;
+    HRESULT hr = m_device->CreateTexture2D(&desc, &data, &texture);
+    ComPtr<ID3D11ShaderResourceView> view;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateShaderResourceView(texture.Get(), nullptr, &view);
+    }
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Models", "the map of the shore (%d x %d) could not be made (0x%08X): the shore does not glow", shore.nx,
+                     shore.nz, static_cast<unsigned>(hr));
+        return;
+    }
+    SetDebugName(texture.Get(), "Models.Shore.Map");
+    m_shoreMap = view;
+    m_shoreByte = 255.0f * shore.step;
+    m_shorePlace = XMFLOAT4(shore.x0, shore.z0, 1.0f / (shore.texel * static_cast<float>(shore.nx)),
+                            1.0f / (shore.texel * static_cast<float>(shore.nz)));
+}
+
 // One baked mesh into an immutable vertex and index buffer. An empty mesh leaves `target` empty (not an error).
 bool Models::UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* vertexName, const char* indexName)
 {

@@ -59,7 +59,7 @@
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the mist, the shafts, the sky on a ray, the fog, the halos) and
 //          water.hlsli (the waves, the reflections, the glints).
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
-//          src/render/ModelsInternal.h (field for field; 576, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          src/render/ModelsInternal.h (field for field; 608, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
@@ -91,6 +91,8 @@ float4 SkyCloudDetailAt(float3 uvw)
 Texture2D sceneColour : register(t3);
 Texture2D<float> sceneDepth : register(t4);
 SamplerState sceneSampler : register(s1);
+// The distance of the sea from the coast over the island (render/ShoreMap.h; 0 .. 1 of seaGlow.w metres), read with sceneSampler.
+Texture2D<float> shoreDistance : register(t18);
 
 // The distance from the eye, along the view, of what the depth at t4 shows at `pixel` (a place on the screen in pixels; Load drops the
 // fraction, and a pixel off the texture reads 0). The one read of that depth: the walk of the reflection and the shore (water.hlsli)
@@ -152,6 +154,7 @@ struct VSOut
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the mist, the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
+#include "seaglow.hlsli"    // the glowing sea of the clear night: the shore, the crests, the faint layer (SeaGlowMask)
 #include "water.hlsli"      // the waves, the reflections, the glints and the streaks (WaterPS)
 
 // No colour is graded here: every shader writes its light as it is (linear, it may be far over 1) into the float picture, with the

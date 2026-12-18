@@ -229,6 +229,18 @@ The moon of B stands high, so its true path is at the viewer's feet: `water_moon
 The plain view (L) keeps the glitter where the light really is; under cloud there is none (`RainGlint`).
 The streaks do not know walls: a lamp behind a wall still streaks the water.
 
+### The glowing sea
+
+`SeaGlowAt` in `shaders/water.hlsli`; `shaders/seaglow.hlsli`; `render/ShoreMap.h`; the set's `sea_glow` and `sea_glow_colour`; DESIGN 6.6.
+On the clear night the sea's pixel adds a light of its own, the set's colour times a mask; only the sea runs this code, so nothing on land can glow, and the bloom gives the halo.
+The mask is the brightest of three parts, each cut into the steps 0, 0.45 and 1 by `AAStep`.
+The shore: the map tool bakes the distance of each point of the terrain's grid from the coast polygon (`tools/map/town` `shore_of`, half a metre a texel, a byte in tenths of a metre) into the town file (version 25); the water reads it filtered at t18 and glows whole to about 1.6 m, half to about 4.5 m, both edges moved by a slow noise.
+A distance taken from the depth behind the water widened at a grazing view and ringed every post; the baked outline does neither.
+The crests: four Gerstner waves running toward the shore, evaluated only for the Jacobian of their horizontal move (`SeaFold`), J = (1 + Dxx)(1 + Dzz) - Dxz^2; where the surface is squeezed (J low) a crest forms, as foam does on a real sea; the surface itself is not moved.
+Past 25 m from the coast a crest keeps only the lower step, so the open sea stays dark.
+The faint layer: two value noises read where the view ray is 0.8 m and 1.6 m under the surface (`SeaInnerGlow`), so they slide against the surface as the eye moves, and rare round sparkles that swell and fade, left out where they would be under three pixels.
+The plain view (L) has no glow. Timed with the water.
+
 ### Sky
 
 `shaders/sky.hlsli`, read by `PSSky`, marches the ray through a layer of cumulus 1.2 to 2.4 km up (`SkyCloudMarch`): 12 samples find the first point inside a cloud and six halvings set it on the surface.
