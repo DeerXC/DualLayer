@@ -3065,6 +3065,9 @@ void TestSeaStamps()
     int samples = 0;
     float farthest[40] = {};
     bool farDark = true;
+    int litAll = 0;
+    int coreAll = 0;
+    int whiteAll = 0;
     for (int f = 0; f < 60 * 30; ++f)
     {
         const float t = 100.0f + f * dt;
@@ -3075,7 +3078,13 @@ void TestSeaStamps()
                 const float x = i * 1.5f;
                 const float metres = j * 0.25f;
                 float& e = energy[static_cast<std::size_t>(i * 40 + j)];
-                e = e * keep + SeaBreakers(x, metres, metres, t) * dt;
+                e = e * keep + SeaStamps(x, metres, metres, t) * dt;
+                if (f >= 60 * 3 && e > dark)
+                {
+                    ++litAll;
+                    coreAll += e > SEA_GLOW_CORE ? 1 : 0;
+                    whiteAll += e > SEA_GLOW_WHITE ? 1 : 0;
+                }
                 if (f >= 60 * 3 && j == 4)
                 {
                     litNear += e > dark ? 1 : 0;
@@ -3095,6 +3104,11 @@ void TestSeaStamps()
     std::printf("  sea glow: 1 m from the coast lit %.0f%% of the time; the breakers reach %.2f .. %.2f m out\n", 100.0f * nearShare,
                 reachLow, reachHigh);
     CHECK(nearShare > 0.1f && nearShare < 0.75f && farDark && reachHigh - reachLow > 1.0f);
+    const float coreShare = static_cast<float>(coreAll) / static_cast<float>(std::max(litAll, 1));
+    const float whiteShare = static_cast<float>(whiteAll) / static_cast<float>(std::max(litAll, 1));
+    std::printf("  sea glow: of the coast's lit water %.1f%% turns toward the core, %.1f%% is white\n", 100.0f * coreShare, 100.0f * whiteShare);
+    // a clear white-cyan core in the strongest breakers and the wash, but no whole area white
+    CHECK(coreShare > 0.15f && coreShare < 0.35f && whiteShare > 0.04f && whiteShare < 0.15f);
     // the open sea (no coast near): mostly dark, a few faint crests breaking, drawn without history (SeaCaps); the same share lit where
     // a pixel covers a third of a metre far away as near, so the far sea has its flashes too
     const auto openSea = [&](float footprint, float& brightest) {
