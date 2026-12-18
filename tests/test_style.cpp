@@ -2979,6 +2979,12 @@ void TestReflect()
         bounded = bounded && foam >= 0.0f && foam <= 1.0f;
     }
     CHECK(bounded);
+    // the sea seen through: all of what is behind at the edge, less the deeper, and next to nothing over the level bed
+    // (tools/map/island/land.py SEA floor -4 m, the sea 0.2 m under the town's water: 3.8 m), so the bed's edge and no bed
+    // past it differ by under one step of eight bits (the sea lets through at most 0.2 of what is behind, water.hlsli)
+    CHECK(SeaSeenThrough(0.0f) == 1.0f && SeaSeenThrough(-1.0f) == 1.0f);
+    CHECK(SeaSeenThrough(0.3f) > SeaSeenThrough(1.0f) && SeaSeenThrough(0.3f) > 0.7f);
+    CHECK(0.2f * SeaSeenThrough(3.8f) < 1.0f / 255.0f && SeaSeenThrough(300.0f) < 1.0e-6f);
 
     // a column: 1 on the reflected ray, longer up and down than across, none behind or under the water
     const float3 ray = normalize(float3(0.0f, 0.2f, 1.0f));

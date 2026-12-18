@@ -235,6 +235,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
     const StyleParams waterStyle = Style();
     float3 colour;
     float alpha;
+    float hidden = 0.0; // the part of the alpha the depth adds over the bed it hides (SeaSeenThrough): the deep water's own light
     float3 seen = float3(0.0, 0.0, 0.0); // what of the picture the water reflects (MarchReflection), and how much of it
     float seenAmount = 0.0;
     if (kind > 5.5)
@@ -264,6 +265,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         float3 nBase = n; // the normal without the ripples: where the column of a light lies (WaterGlow)
         float streak = 0.0;
         float shore = 0.0;
+        float through = 1.0; // how much of what lies behind shows through (SeaSeenThrough): the sea's own depth, all for other water
         float3 inside = float3(0.0, 0.0, 0.0); // the glow of the sea from inside (SeaGlowAt): the glowing night only
         if (n.y > 0.5)
         {
@@ -304,6 +306,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 // straight down
                 const float behind = SceneDepthAt(pixel);
                 const float down = (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
+                through = SeaSeenThrough(down);
                 if (dot(seaGlow.rgb, float3(1.0, 1.0, 1.0)) > 0.0)
                 {
                     // the glowing night: the water glows where it is stirred (SeaGlowAt), and has no white foam
@@ -361,9 +364,11 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         colour = lerp(colour, white, foam) + inside;
         seen = town.rgb;
         seenAmount = town.a * fresnel * (1.0 - foam);
-        // seen into where one looks down (the bed shows through), less where one looks across; the sea and falls are dense
+        // seen into where one looks down (the bed shows through), less where one looks across; the sea and falls are dense. The deep
+        // sea hides its bed: the part of what is behind that the depth takes away is `hidden`
         const float clear = sea ? 0.2 : (flow ? 0.3 : 0.55);
         alpha = opacity * saturate(lerp(1.0 - clear, 1.0, fresnel) + streak * 0.5 + shore);
+        hidden = opacity * saturate(lerp(1.0 - clear * through, 1.0, fresnel) + streak * 0.5 + shore) - alpha;
     }
     float3 haze;
     const float fogOfModel = SceneFog(p, haze);
@@ -376,7 +381,11 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
     const float fog = StyleFog(fogOfModel, waterMetres, waterStyle);
     const float3 shafts = LightShafts((p - eye) / max(length(p - eye), 1.0e-4), length(p - eye), pixel) * (1.0 - fog);
     // the reflected town is a piece of the same picture before the grade, so it is added as it is and graded once with the water
-    return float4(lerp(colour, haze, fog) + shafts + seen * (seenAmount * (1.0 - fog)), alpha);
+    const float3 lit = lerp(colour, haze, fog) + shafts + seen * (seenAmount * (1.0 - fog));
+    // where the deep sea hides its bed, the light it sends back instead is the sky under the horizon along the view: what showed
+    // through the open sea where nothing was behind it, so the sea over the ground, over the bed and over nothing is one colour
+    const float shown = alpha + hidden;
+    return float4((lit * alpha + AtmosphereColour(-v) * hidden) / max(shown, 1.0e-4), shown);
 }
 
 #endif
