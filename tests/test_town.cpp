@@ -22,6 +22,9 @@
 //   9. the squares of the batch (src/render/StaticBatch.h, Culling.h): the town's batch sorted into squares of 16 m
 //      keeps every triangle; from the views of tools/perf.ps1 no triangle of a square that is culled can be seen (each
 //      lies wholly outside one plane of the camera), and some squares are culled
+//  10. the distance of the sea from the coast (render/ShoreMap.h, version 25): there and over the whole island; 0 on the quay,
+//      10 m out from the quay's face where the map tool says so (tools/map/island/land.py QUAY_FACE), its far
+//      reach off the map, and never shrinking from the quay's face out to sea
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -842,6 +845,29 @@ void TestCulling()
     }
 }
 
+void TestShore()
+{
+    const town::TownData& t = Town();
+    const dl::ShoreMap& s = t.shore;
+    const float east = s.x0 + s.texel * static_cast<float>(s.nx);
+    const float north = s.z0 + s.texel * static_cast<float>(s.nz);
+    CHECK(s.Valid() && s.x0 < -80.0f && s.z0 < -65.0f && east > 75.0f && north > 65.0f);
+    // the middle of the quay's face is at z -26 for x 11: 3 m behind it is land, 10 m in front of it is 10 m out
+    CHECK(s.MetresAt(11.0f, -23.0f) == 0.0f);
+    std::printf("  shore: %d x %d texels of %.2f m; 10 m off the quay %.2f m\n", s.nx, s.nz, static_cast<double>(s.texel),
+                static_cast<double>(s.MetresAt(11.0f, -36.0f)));
+    CHECK(std::fabs(s.MetresAt(11.0f, -36.0f) - 10.0f) < 0.5f && s.MetresAt(-500.0f, 0.0f) == 255.0f * s.step);
+    bool rising = true;
+    float last = 0.0f;
+    for (float z = -26.5f; z > -60.0f; z -= 0.5f)
+    {
+        const float d = s.MetresAt(11.0f, z);
+        rising = rising && d >= last;
+        last = d;
+    }
+    CHECK(rising && last > 20.0f);
+}
+
 int main()
 {
     TestFile();
@@ -857,6 +883,7 @@ int main()
     TestStepUp();
     TestSmoothGround();
     TestCulling();
+    TestShore();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

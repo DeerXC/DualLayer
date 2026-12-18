@@ -96,6 +96,7 @@ def make_town(record=None):
     soup.add(faces, ground, dlt.TERRAIN)
     n_ground = len(gv) + len(faces)
     out.ground = ground_of(t, kinds)
+    out.shore = shore_of(t)
     objects = world.objects(t, blds, sh, art=art_triangles())
     if record is not None:
         record.update(moved.take(t, blds, sh, objects, gv))
@@ -139,6 +140,15 @@ def ground_of(t, kinds):
     col_b = [fit(hex_colour(P.GROUND[n]), "B") for n in names]
     slow = (*L.GREYER, L.SCRUB["size"], L.SCRUB["share"], L.BRUSH_WAVE, L.BLEND)
     return (L.GROUND["texel"], T.X0, T.Y0, col_a, col_b, slow, np.stack([kinds, G.brushes(kinds, t["Hc"])], axis=-1))
+
+
+def shore_of(t):
+    """The distance of the sea from the coast (dlt.TownFile.shore, docs/DESIGN.md 6.6): the terrain's distance to the coast polygon (terrain.ground d_out) at
+    each point of its grid, in steps of land.SHORE metres, held at 255. The texels' centres are the grid's points, so the map's edge lies half a point outside
+    land.BOX; the island's y is the game's z. The glowing sea reads it, so the glow of the shore follows the island's outline, and what stands in the water has none."""
+    step = L.SHORE["step"]
+    distances = np.minimum(np.rint(t["d_out"] / step), 255).astype(np.uint8)
+    return (T.RES, T.X0 - 0.5 * T.RES, T.Y0 - 0.5 * T.RES, step, distances)
 
 
 def art_ground(soup, ground):

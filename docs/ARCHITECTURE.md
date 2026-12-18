@@ -48,7 +48,7 @@ main
  +- core     log, assert, config, text, window (Esc and F5)           > standard library, Windows
 ```
 
-A dependency only points down, with one exception: `scene` includes three plain headers of `render` that hold no Direct3D (`Lights.h`, `StaticBatch.h`, `GroundMap.h`).
+A dependency only points down, with one exception: `scene` includes four plain headers of `render` that hold no Direct3D (`Lights.h`, `StaticBatch.h`, `GroundMap.h`, `ShoreMap.h`).
 The window procedure of `core/Window.cpp` takes Esc and F5; `app` reads every other key.
 Everything in `scene` and the pure parts of `render` (maths, settings) are tested without a window.
 
@@ -93,7 +93,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Device`, `ShaderCompiler`, `GpuDebug.h` | the device and the swap chain; HLSL compiled at run time; the names and event markers of GPU objects |
 | `render/Projection.h`, `Planes.h` | the one projection; its near and far plane, apart for the tests |
 | `render/LightingSettings.h`, `LightingSet.h`, `RainSettings.h`, `LayerRipple.h` | `[lighting]`, the four sets of light `[light.*]` and `[rain]`; the timing of the switch's circle |
-| `render/StaticBatch.h`, `MeshData`, `GroundMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground |
+| `render/StaticBatch.h`, `MeshData`, `GroundMap.h`, `ShoreMap.h` | the batch's vertex and squares; shapes as lists of vertices and indices; the map of the kinds of ground; the distance of the sea from the coast |
 | `render/Image`, `ByteReader.h`, `OverlayBatch.h` | a picture read through WIC; the values of a cooked file; the overlay's triangles |
 | `scene/Camera`, `EyeFollow.h`, `TownPlayer.h` | a position, two angles, `Vec3`; the lagging eye height of the follow camera; the camera kept out of walls |
 | `scene/SceneData.h`, `TownEffects.h`, `MapMarkers.h` | an object drawn one by one; the sea and the return ring; the markers left on the map |
