@@ -267,8 +267,8 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     const float deep = plainWater ? 0.0f : light.seaDeepMix;
     frame.seaDeep = XMFLOAT4(light.seaDeep[0] / m_lighting.exposure, light.seaDeep[1] / m_lighting.exposure,
                              light.seaDeep[2] / m_lighting.exposure, deep);
-    // the window of the glowing sea's energy (ModelsSeaGlow.cpp StepSeaGlow)
-    frame.seaEnergy = XMFLOAT4(m_seaWindow.x0, m_seaWindow.z0, 1.0f / kSeaEnergyMetres, light.seaGlowFade);
+    // the fade of the glowing sea's energy (ModelsSeaGlow.cpp StepSeaGlow; the energy lies over the shore map)
+    frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 0.0f, 0.0f, 0.0f);
     // the windows of the moment (6.11): the share lit and their light
     frame.windows = XMFLOAT4(light.windowColour[0] * light.windowGlow, light.windowColour[1] * light.windowGlow,
                              light.windowColour[2] * light.windowGlow, light.windows);

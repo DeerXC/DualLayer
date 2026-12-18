@@ -349,6 +349,7 @@ void Models::SetShore(const ShoreMap& shore)
 {
     m_shoreMap.Reset();
     m_shoreByte = 0.0f;
+    CreateSeaGlowResources(shore); // the glowing sea's energy lies over the map; without a map, or when it cannot be made, no glow
     if (!m_device || !shore.Valid())
     {
         return;

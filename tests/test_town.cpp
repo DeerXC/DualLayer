@@ -862,6 +862,21 @@ void TestShore()
         last = d;
     }
     CHECK(rising && last > 20.0f);
+    // the glowing sea's energy lies over this map (render/SeaEnergy.h): its edge is open sea, far past the farthest line where a wave
+    // breaks (shaders/seaglow.hlsli: twice SEA_BREAK_AT and SEA_BREAK_EDGE, 5.4 m), so no light is cut off at the edge
+    float edgeNearest = 255.0f * s.step;
+    for (int i = 0; i < s.nx; ++i)
+    {
+        edgeNearest = std::min({edgeNearest, s.MetresAt(s.x0 + (i + 0.5f) * s.texel, s.z0 + 0.5f * s.texel),
+                                s.MetresAt(s.x0 + (i + 0.5f) * s.texel, north - 0.5f * s.texel)});
+    }
+    for (int j = 0; j < s.nz; ++j)
+    {
+        edgeNearest = std::min({edgeNearest, s.MetresAt(s.x0 + 0.5f * s.texel, s.z0 + (j + 0.5f) * s.texel),
+                                s.MetresAt(east - 0.5f * s.texel, s.z0 + (j + 0.5f) * s.texel)});
+    }
+    std::printf("  shore: the map's edge at least %.1f m from the coast\n", static_cast<double>(edgeNearest));
+    CHECK(edgeNearest > 6.0f);
 }
 
 int main()
