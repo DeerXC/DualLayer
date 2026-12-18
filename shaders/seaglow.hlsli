@@ -179,8 +179,9 @@ float SeaStir(float dx, float dz, float energy)
 #define SEA_UNDER_DEPTH 0.35f   // UNITS: metres under the surface: the first read; the second twice as deep, fainter
 #define SEA_HIT 2.0f            // the energy of the flash where a crest of the swell meets a post or a hull ...
 #define SEA_HIT_REACH 0.4f      // UNITS: metres of water over what stands in it: ... as far as the water is this shallow there
-#define SEA_SPILL 2.5f          // the light the lit water throws on a wall or a hull just over it, a part of its own
-#define SEA_SPILL_RISE 0.3f     // UNITS: metres over the water over which that light falls by e (a fifth of it left half a metre up)
+#define SEA_SPILL 1.2f          // the light the lit water throws on a wall or a hull just over it, a part of its own
+#define SEA_SPILL_RISE 0.18f    // UNITS: metres over the water over which that light falls by e (a twentieth of it half a metre up)
+#define SEA_SPILL_HIT 0.25f    // the part of the flash of a crest meeting a post or a hull that its face takes (a hull is lit at its foot only)
 #define SEA_SPILL_REACH 0.3f    // UNITS: metres: how far in front of a face the water is read (the wash at a wall is within 0.4 m)
 
 // The deep blue of the edge of a glow and the cyan of its body, linear, at the brightness of the set's core (its largest part).

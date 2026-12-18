@@ -3267,8 +3267,8 @@ void TestSeaGlow()
     // the light thrown on a wall: from lit water only, less higher up and on a face that looks up
     CHECK(SeaSpill(0.0f, 0.2f, 0.0f) == 0.0f && SeaSpill(1.0f, 0.2f, 0.0f) > SeaSpill(1.0f, 1.0f, 0.0f) &&
           SeaSpill(1.0f, 0.2f, 1.0f) < SeaSpill(1.0f, 0.2f, 0.0f) && SeaSpill(1.0f, -0.5f, 0.0f) == 0.0f);
-    // ... strong at the foot of the wall, a fifth of it or less half a metre up
-    CHECK(SeaSpill(1.0f, 0.0f, 0.0f) > 2.0f && SeaSpill(1.0f, 0.5f, 0.0f) < 0.25f * SeaSpill(1.0f, 0.0f, 0.0f));
+    // ... at the foot of the wall, a tenth of it or less half a metre up
+    CHECK(SeaSpill(1.0f, 0.0f, 0.0f) >= 1.0f && SeaSpill(1.0f, 0.5f, 0.0f) < 0.1f * SeaSpill(1.0f, 0.0f, 0.0f));
 }
 
 // 15. the waves of the sea (docs/DESIGN.md 6.6, shaders/seawaves.hlsli)
