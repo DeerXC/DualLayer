@@ -63,6 +63,7 @@
 #include "render/ShadowMath.h"
 #include "render/SkinModel.h"
 #include "render/GroundMap.h"
+#include "render/ShoreMap.h"
 #include "render/Image.h"
 #include "render/StaticBatch.h"
 #include "render/TextureCache.h"
@@ -227,6 +228,11 @@ class Models
     /// them (shaders/ground.hlsli GroundAlbedo). A town without one leaves neither. Call it after Init, again after a
     /// lost device.
     void SetGround(const GroundMap& ground);
+
+    /// The distance of the sea from the coast (render/ShoreMap.h, docs/DESIGN.md 6.6) as a texture of one byte a texel read
+    /// filtered (t18), for the glow of the shore (shaders/seaglow.hlsli). A town without one leaves none, and the sea's shore
+    /// does not glow. Call it after Init, again after a lost device.
+    void SetShore(const ShoreMap& shore);
 
     /// A material for SetMaterialModels: its base colour texture is read now (once per file: render/TextureCache.h;
     /// a missing file is logged and drawn white). Returns its number. Call it after Init, again after a lost device.
@@ -496,6 +502,9 @@ class Models
     bool CreateArtMap(const std::uint8_t* grey, UINT width, UINT height); // one byte a texel in; BC4 with its mips out
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_groundMap; // t7 of the batch: the kinds of ground and brushes (none: no map)
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_groundBuffer;          // b6 of the batch: their colours and numbers
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_shoreMap;  // t18 of the water: the distance from the coast (none: no map)
+    float m_shoreByte = 0.0f;                                     // metres of a whole byte of it (0: no map; cbuffer Frame seaGlow.w)
+    DirectX::XMFLOAT4 m_shorePlace = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // its corner and 1 / its size (Frame shoreMap)
     TextureCache m_textures;                                     // the colour textures of materials, each file once
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_colourSampler; // s3: the colour textures, wrapped, anisotropic
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_cloudBase;   // t16: the base noise of the cumulus (render/CloudNoise.h)

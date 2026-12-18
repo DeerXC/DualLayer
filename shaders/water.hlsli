@@ -4,8 +4,8 @@
 //               lamps (WaterGlow, LampStreaksAt), and the pixel of the water itself
 //               (WaterPS, called by PSMain). Part of shaders/models.hlsl, which includes it after the copy of the picture (t3, t4,
 //               s1: sceneColour, SceneDepthAt), cbuffer Object and struct VSOut.
-// Needs:        shaders/lighting.hlsli, rain.hlsli, frame.hlsli, sky.hlsli, reflect.hlsli, scenelight.hlsli and atmosphere.hlsli
-//               first.
+// Needs:        shaders/lighting.hlsli, rain.hlsli, frame.hlsli, sky.hlsli, reflect.hlsli, scenelight.hlsli, atmosphere.hlsli and
+//               seaglow.hlsli first.
 #ifndef DL_WATER_HLSLI
 #define DL_WATER_HLSLI
 
@@ -191,6 +191,26 @@ float3 WaterGlow(float3 p, float3 nn, float3 v, float3 r, float3 l, float footpr
     return glow;
 }
 
+// The glow of the sea from inside at p (seaglow.hlsli, DESIGN 6.6), seen along v, `footprint` metres a pixel: the shore from the map of
+// the distance from the coast (none without a map), the crests from the fold of the waves (fewer on the open sea), the faint layer and its sparkles, times the
+// set's colour. Each step's edge is as wide as its mask changes over a pixel.
+float3 SeaGlowAt(float3 p, float3 v, float footprint)
+{
+    float shore = 0.0;
+    float metres = SEA_NEAR; // without a map the whole sea is open sea
+    if (seaGlow.w > 0.0)
+    {
+        metres = shoreDistance.SampleLevel(sceneSampler, (p.xz - shoreMap.xy) * shoreMap.zw, 0.0) * seaGlow.w;
+        const float wobble = CloudNoise(p.x * 0.35 + time * 0.05, p.z * 0.35);
+        shore = SeaShoreGlow(metres, wobble, time, max(fwidth(metres), 1.0e-4));
+    }
+    const float crest = SeaCrestShape(SeaCrest(SeaFold(p.x, p.z, time, footprint)), p.x, p.z, time) * SeaNearShore(metres);
+    const float steps = SeaSteps(crest, max(fwidth(crest), 1.0e-4));
+    const float inner = SeaInnerGlow(p.x, p.z, v, time);
+    const float spark = SeaSparkles(p.x, p.z, time, footprint);
+    return seaGlow.rgb * SeaGlowMask(shore, steps, inner, spark);
+}
+
 float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
 {
     const float kind = input.knobs.x;
@@ -231,6 +251,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         float3 nn = n;
         float streak = 0.0;
         float shore = 0.0;
+        float3 inside = float3(0.0, 0.0, 0.0); // the glow of the sea from inside (SeaGlowAt): the clear night only
         if (n.y > 0.5)
         {
             float2 slope;
@@ -263,6 +284,12 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
                 const float down = (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
                 const float wobble = CloudNoise(p.x * 1.3 + time * 0.15, p.z * 1.3);
                 shore = ShoreFoam(down, wobble, time, fwidth(down)) * (0.4 + 0.6 * saturate(seaParams.x));
+                if (dot(seaGlow.rgb, float3(1.0, 1.0, 1.0)) > 0.0)
+                {
+                    // the foam of the shore is the glow then; the white foam from the depth would ring every post of the quay
+                    inside = SeaGlowAt(p, v, viewPixel * length(p - eye));
+                    shore = 0.0;
+                }
             }
         }
         else if (flow)
@@ -292,7 +319,7 @@ float4 WaterPS(VSOut input, float3 n, float3 l, float3 v, float viewPixel)
         colour = lerp(body, skyColour, fresnel) + WaterGlow(p, nn, v, r, l, viewPixel * length(p - eye), sea, fresnel, n.y > 0.5);
         const float3 white = (skyLight + lightColor * 0.8) * 0.95;
         const float foam = saturate(streak * 0.8 + shore);
-        colour = lerp(colour, white, foam);
+        colour = lerp(colour, white, foam) + inside;
         seen = town.rgb;
         seenAmount = town.a * fresnel * (1.0 - foam);
         // seen into where one looks down (the bed shows through), less where one looks across; the sea and falls are dense

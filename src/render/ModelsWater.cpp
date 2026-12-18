@@ -159,8 +159,14 @@ void Models::DrawWater(ID3D11DeviceContext* context, const Picture& picture)
         // what the water reflects: the picture as it was before the water (CopyForReflection), at t3 and t4, s1
         ID3D11ShaderResourceView* views[2] = {m_reflectColourView.Get(), m_reflectDepthView.Get()};
         context->PSSetShaderResources(3, 2, views);
-        ID3D11SamplerState* sampler = m_sampler.Get(); // linear, clamped (the one of the ripple)
+    }
+    if (anyWater)
+    {
+        // the copies and the map of the shore (t18) are read with the linear, clamped sampler of the ripple (s1)
+        ID3D11SamplerState* sampler = m_sampler.Get();
         context->PSSetSamplers(1, 1, &sampler);
+        ID3D11ShaderResourceView* shore = m_shoreMap.Get();
+        context->PSSetShaderResources(18, 1, &shore);
     }
     if (stillWater.indexCount > 0)
     {

@@ -47,6 +47,10 @@
 //      that a step cannot jump over, and no reflection at the edge of the screen; the glow on the water: the glitter widest
 //      where the half vector is the normal and wider with a larger spread, its sparks about as many as the path says, a lamp's
 //      streak longer up and down than across, the lowered moon on the same bearing, and the keys of [lighting] that feed it
+//  14. the glowing sea (6.6): shaders/seaglow.hlsli as C++: the keys sea_glow (the clear night only) and sea_glow_colour (the
+//      hue of #A7F8FE), the fold of the waves (squeezed, never folded over, crests on a few hundredths of the sea, only dimmer ones
+//      on the open sea, none far away), the three flat steps, the band of the shore (whole at the coast, none past its reach), the sparkles rare and
+//      none where they would be dots, the faint layer in 0 .. 1
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -120,6 +124,7 @@ float4 SkyCloudDetailAt(const float3& uvw)
 #include "../shaders/rain.hlsli"
 #include "../shaders/sky.hlsli"
 #include "../shaders/reflect.hlsli"
+#include "../shaders/seaglow.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -2915,6 +2920,93 @@ void TestReflect()
     CHECK(night.waterMoon == 1.0f && dl::ReadLightingSettings(c).glintSpread == 0.04f);
 }
 
+// 14. the glowing sea (docs/DESIGN.md 6.6, shaders/seaglow.hlsli)
+void TestSeaGlow()
+{
+    // the keys: only the clear night glows, in the colour of the rule (#A7F8FE: OKLab hue about 200, a cyan-blue)
+    const float3 rule(0.386f, 0.939f, 0.991f);
+    for (int i = 0; i < dl::kLightingCount; ++i)
+    {
+        const dl::LightingSet set = ShippedSet(i);
+        const float3 colour(set.seaGlowColour[0], set.seaGlowColour[1], set.seaGlowColour[2]);
+        CHECK(i == dl::kLightClear ? set.seaGlow > 0.5f : set.seaGlow == 0.0f);
+        CHECK(std::fabs(OkHue(colour) - OkHue(rule)) < 2.0f && OkChroma(colour) > 0.07f);
+    }
+    CHECK(dl::LightingSet{}.seaGlow == 0.0f && OkHue(rule) > 190.0f && OkHue(rule) < 215.0f);
+    // the fold of the waves over 40 x 40 m at three moments, seen near (a centimetre a pixel): squeezed toward the crests but
+    // never folded over, and crests (SeaCrest over a half) on a few hundredths of the sea
+    float least = 10.0f;
+    float most = -10.0f;
+    int crests = 0;
+    int all = 0;
+    for (int t = 0; t < 3; ++t)
+    {
+        for (int i = 0; i < 160; ++i)
+        {
+            for (int j = 0; j < 160; ++j)
+            {
+                const float fold = SeaFold(i * 0.25f, j * 0.25f, 1.7f * t, 0.01f);
+                least = std::min(least, fold);
+                most = std::max(most, fold);
+                crests += SeaCrest(fold) > 0.5f ? 1 : 0;
+                ++all;
+            }
+        }
+    }
+    const float share = static_cast<float>(crests) / static_cast<float>(all);
+    std::printf("  sea glow: fold %.3f .. %.3f, crests on %.1f%% of the sea\n", least, most, 100.0f * share);
+    CHECK(least > 0.0f && most < 2.5f && share > 0.01f && share < 0.1f);
+    // far away (six metres a pixel) every wave of the fold has faded: no crest, the open sea dark
+    // on the open sea a crest keeps only the lower step
+    CHECK(SeaNearShore(0.0f) == 1.0f && SeaSteps(SeaNearShore(SEA_NEAR) * 1.0f, 1.0e-4f) < SEA_HALF + 1.0e-6f);
+    CHECK(SeaFold(3.0f, 7.0f, 2.0f, 6.0f) == 1.0f && SeaCrest(1.0f) == 0.0f && SeaCrest(0.0f) == 1.0f);
+    // a torn crest stays in 0 .. 1, and nothing is torn out of a calm sea
+    bool torn = true;
+    for (int i = 0; i < 200; ++i)
+    {
+        const float c = SeaCrestShape(0.005f * i, i * 0.37f, i * 0.53f, 0.1f * i);
+        torn = torn && c >= 0.0f && c <= 1.0f && SeaSteps(SeaCrestShape(0.0f, i * 0.37f, i * 0.53f, 0.1f * i), 1.0e-4f) < SEA_HALF;
+    }
+    CHECK(torn);
+    // three flat steps: 0, SEA_HALF and 1, each held between the edges
+    CHECK(SeaSteps(0.1f, 1.0e-4f) == 0.0f && Near(SeaSteps(0.5f, 1.0e-4f), SEA_HALF, 1.0e-6f) && Near(SeaSteps(0.9f, 1.0e-4f), 1.0f, 1.0e-6f));
+    // the shore: whole at the coast whatever the wobble and the surf, nothing past the farthest reach of its outer band
+    bool whole = true;
+    bool none = true;
+    bool half = false;
+    for (int k = 0; k <= 10; ++k)
+    {
+        const float wobble = 0.1f * k;
+        const float t = 0.9f * k;
+        whole = whole && SeaShoreGlow(0.0f, wobble, t, 0.05f) == 1.0f;
+        none = none && SeaShoreGlow(SEA_SHORE_FAR * 1.35f, wobble, t, 0.05f) == 0.0f;
+        half = half || Near(SeaShoreGlow(3.2f, wobble, t, 0.05f), SEA_HALF, 1.0e-6f);
+    }
+    CHECK(whole && none && half);
+    // the sparkles: rare soft spots near, none at all where a spot would be a dot
+    int lit = 0;
+    int spots = 0;
+    for (int i = 0; i < 400; ++i)
+    {
+        for (int j = 0; j < 400; ++j)
+        {
+            lit += SeaSparkles(i * 0.1f, j * 0.1f, 0.0f, 0.01f) > 0.0f ? 1 : 0;
+            spots += SeaSparkles(i * 0.1f, j * 0.1f, 0.0f, 0.5f) > 0.0f ? 1 : 0;
+        }
+    }
+    std::printf("  sea glow: sparkles on %.2f%% of the sea near\n", 100.0f * lit / (400.0f * 400.0f));
+    CHECK(lit > 0 && lit < 400 * 400 / 100 && spots == 0);
+    // the faint layer stays in 0 .. 1, seen from above and at a grazing angle
+    bool inRange = true;
+    for (int i = 0; i < 50; ++i)
+    {
+        const float a = SeaInnerGlow(i * 1.3f, i * 0.7f, float3(0.0f, 1.0f, 0.0f), 0.5f * i);
+        const float b = SeaInnerGlow(i * 1.3f, i * 0.7f, normalize(float3(0.9f, 0.1f, 0.3f)), 0.5f * i);
+        inRange = inRange && a >= 0.0f && a <= 1.0f && b >= 0.0f && b <= 1.0f;
+    }
+    CHECK(inRange && SeaGlowMask(0.0f, 0.0f, 1.0f, 0.0f) == SEA_INNER && SeaGlowMask(1.0f, 0.45f, 1.0f, 0.0f) == 1.0f);
+}
+
 int main()
 {
     TestSun();
@@ -2934,6 +3026,7 @@ int main()
     TestRainSettings();
     TestSky();
     TestReflect();
+    TestSeaGlow();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
