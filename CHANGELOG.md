@@ -240,6 +240,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The glowing sea's white-cyan core: the ramp turns white sooner and the strongest breakers and the wash at the wall give more, so a fifth of the coast's lit water turns toward the core (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli`).
 - The glowing sea's light on wall stone, posts and hulls: at the waterline, fading within half a metre, with a little of the flash of each crest that meets them (2026-12-18, DESIGN 6.6, `shaders/water.hlsli` `SeaSpillAt`).
 - The glowing sea's open-sea flashes gathered in drifting gusts of wind, and the far glow fades to half 70 m from the eye (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli` `SeaCaps`, `SeaGlowAway`).
+- The plain houses' roofs all pitched at about 40 degrees with a 0.45 m overhang: gables, hips and three mansards, low square chimneys on the ridge, dormers on the slopes over the front and the back, each roof slate blue-grey, brick red or red-brown by building (2026-12-18, DESIGN 6.12, `spec.PLAIN`, `parts/houses.py` `hipped`, `art/harbour/planhouse.py`).
 
 ## m1-models (done, 2026-11-17)
 

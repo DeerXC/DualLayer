@@ -216,8 +216,9 @@ LOT = dict(start=2.0, end=6.0, width=(4.4, 7.4), least=3.0, skip=1.0, probe=5.0,
            eaves=(5.8, 6.4, 7.0, 9.0), apart=0.35, gap=(2.2, 3.4), close=(0.0, 0.5),
            corridor=0.25,          # what a house may not touch of a way: the way and this much past its edge (lots.build)
            check=0.2)              # ... and what the check that no house stands on a way counts (lots.on_a_way), a little less
-# the roofs of the houses of the lots, drawn from this list: its repeats are the odds (the fill houses draw from it less its first gable)
-LOT_ROOFS = ('gable', 'gable', 'gable', 'flat', 'flat', 'shed', 'hip')
+# the roofs of the houses of the lots, drawn from this list: its repeats are the odds (the fill houses draw from it less its first gable); all pitched, mostly
+# hipped and gabled, a few mansards (DESIGN 6.12)
+LOT_ROOFS = ('gable', 'gable', 'gable', 'mansard', 'hip', 'gable', 'hip')
 # zones in which houses fill the gaps between the lanes: (polygon, chance); none on the north face, which is the lanes' gardens
 FILL_ZONES = [([(-34, -12), (-34, 3), (-22, 7.8), (-14, 6), (-8, -1), (-12, -8), (-20, -14)], 1.0),
               ([(-62, -4), (-62, 16), (-46, 24), (-31, 24), (-28, 12), (-27, -2), (-46, -8)], 1.0),     # the saddle, off the notch

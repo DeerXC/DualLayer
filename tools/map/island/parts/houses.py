@@ -154,12 +154,6 @@ def church_shell(mesh, b, zbot, eave, col):
         emit_block(mesh, CH.nave_floor(b['pad']), (0.70, 0.64, 0.56))
 
 
-def roof_ends(b, ov):
-    """The eave corners of a roof, a little beyond the walls."""
-    ctr = np.array(b['c'])
-    return [np.array(c) + (np.array(c) - ctr) / np.linalg.norm(np.array(c) - ctr) * ov for c in corners(b)]
-
-
 def plinth_line(H, b, zbot, door=None):
     """The stone plinth round a house of the plan (DESIGN 7.13; the numbers in land.PLINTH), as segments of `step` m along each wall:
     (wall0, face0, wall1, face1, ground0, ground1, top0, top1, door). The face stands `out` m outside the wall, from the foot of the walls (under the lowest ground
@@ -250,6 +244,60 @@ def wall_foot(H, b, hole=None):
     return (b['pad'] if gm is None else min(gm, b['pad'])) - spec.WALL_FOOT['under']
 
 
+def roof_numbers(b):
+    """The numbers of a building's roof: a plain house's (spec.PLAIN, DESIGN 6.12) or the others' (spec.HOUSE)."""
+    if b.get('tag') in spec.ART['houses']['houses']:
+        return dict(spec.PLAIN['roof'], **{k: spec.HOUSE['roof'][k] for k in ('along', 'across', 'narrow')})
+    return dict(spec.HOUSE['roof'], chimney=spec.HOUSE['chimney'])
+
+
+def hip_rise(w, d, over, pitch, mansard=None):
+    """The ridge of a hipped roof or a mansard over its eave, and the half sizes of the rectangle its upper slopes start from. Every slope of a hip rises at
+    `pitch` (radians) from the eave at the overhang's edge to a ridge |w - d| / 2 each way of the middle along the longer side: its height is the half
+    of the shorter side times tan(pitch). A mansard's lower slopes rise mansard['low'] at mansard['steep'] degrees first, which moves each side in by
+    low / tan(steep); a hip of `pitch` stands on that smaller rectangle."""
+    a, c = w / 2 + over, d / 2 + over
+    low = 0.0
+    if mansard:
+        low = mansard['low']
+        k = low / math.tan(math.radians(mansard['steep']))
+        a, c = a - k, c - k
+    return low + min(a, c) * math.tan(pitch), low, a, c
+
+
+def roof_rise(b):
+    """How high the roof of a building may stand over its eave, for the sight lines (sight.occluders): a plain house's at the steepest pitch it draws."""
+    R = spec.PLAIN['roof']
+    return hip_rise(b['w'], b['d'], R['over'], math.radians(R['pitch'][1]), R['mansard'] if b.get('roof') == 'mansard' else None)[0]
+
+
+def hipped(mesh, b, eave, pitch, mansard, col):
+    """A hipped roof or a mansard (hip_rise) over a building. Returns the ridge's axis, the axis across it, the half length of the ridge and its height."""
+    t_ = np.array(b['t']); n_ = np.array([-t_[1], t_[0]]); ctr = np.array(b['c'])
+    over = roof_numbers(b)['over']
+    rise, low, a, c = hip_rise(b['w'], b['d'], over, pitch, mansard)
+    ax, cr = (t_, n_) if a >= c else (n_, t_)
+    r_len = abs(a - c)
+    ridge = [ctr - ax * r_len, ctr + ax * r_len]
+
+    def rect(hu, hv):                                                  # the four corners, anticlockwise from above (as corners())
+        return [ctr - t_ * hu - n_ * hv, ctr + t_ * hu - n_ * hv, ctr + t_ * hu + n_ * hv, ctr - t_ * hu + n_ * hv]
+    eaves = rect(b['w'] / 2 + over, b['d'] / 2 + over)
+    foot = rect(a, c)
+    if mansard:
+        for i in range(4):                                             # the steep lower slopes, up to the break
+            j = (i + 1) % 4
+            mesh.quad((*eaves[i], eave), (*eaves[j], eave), (*foot[j], eave + low), (*foot[i], eave + low), tone(col, 0.92), 0, 0.9)
+    for i in range(4):
+        j = (i + 1) % 4
+        ri = min(ridge, key=lambda r: np.linalg.norm(foot[i] - r)); rj = min(ridge, key=lambda r: np.linalg.norm(foot[j] - r))
+        if ri is rj:                                                   # a hipped end
+            mesh.tri((*foot[i], eave + low), (*foot[j], eave + low), (*ri, eave + rise), col, 0, 0.9)
+        else:                                                          # a long side, up to the whole ridge
+            mesh.quad((*foot[i], eave + low), (*foot[j], eave + low), (*rj, eave + rise), (*ri, eave + rise), col, 0, 0.9)
+    return ax, cr, r_len, eave + rise
+
+
 def house(mesh, b, t, rng):
     """One building."""
     H = t['Hc']
@@ -272,7 +320,7 @@ def house(mesh, b, t, rng):
     if b['kind'] == 'shed':
         roof = 'flat'
     S = spec.HOUSE
-    Rf = S['roof']
+    Rf = roof_numbers(b)
     if b['kind'] == 'church':
         church_shell(mesh, b, zbot, eave, col)
     elif b['kind'] == 'tower':
@@ -302,54 +350,35 @@ def house(mesh, b, t, rng):
                 for sv in (-0.38, 0.38):
                     q = p + t_ * su + n_ * sv
                     drawn_box(mesh, 'wood', (q[0], q[1], eave + 0.1), (0.08, 0.08, 0.2), ang, tone(P['wood'], 0.7))
-    elif roof in ('gable', 'hip', 'shed'):
-        (wide, p_wide), (deep, p_deep), (narrow, p_narrow) = Rf['along'], Rf['across'], Rf['narrow']
+    elif roof in ('gable', 'hip', 'mansard'):
+        (wide, p_wide), (deep, p_deep), (narrow, p_narrow) = S['roof']['along'], S['roof']['across'], S['roof']['narrow']
         along = b.get('ridge') == 'along' or (roof == 'gable' and w_ >= d_ * wide and rng.random() < p_wide) or (roof == 'gable' and d_ > w_ * deep and rng.random() < p_deep)
         if b['kind'] == 'house' and w_ < narrow and rng.random() < p_narrow:
             along = False
         pitch = math.radians(rng.uniform(*Rf['pitch']))
-        with mesh.part('roof'):
-            if roof == 'hip' or b['kind'] == 'hut':
-                hh = min(w_, d_) / 2 * math.tan(pitch) * Rf['hip']
-                r_len = max(0.0, abs(w_ - d_) / 2)      # a hipped roof with a short ridge
-                ax = t_ if w_ >= d_ else n_
-                r0 = ctr - ax * r_len; r1 = ctr + ax * r_len
-                e0 = roof_ends(b, ov)
-                for i in range(4):
-                    a, bb = e0[i], e0[(i + 1) % 4]
-                    mid = (a + bb) / 2
-                    tgt = r0 if np.linalg.norm(mid - r0) < np.linalg.norm(mid - r1) else r1
-                    mesh.tri((*a, eave), (*bb, eave), (*tgt, eave + hh), rcol, 0, 0.9)
-            elif roof == 'shed':
-                e0 = roof_ends(b, ov)
-                hz = d_ * Rf['shed']
-                f = np.array(b['front'])      # the high side is the back, away from the street
-                hz_ = [(hz if (np.array(c) - ctr) @ f < 0 else 0.0) for c in e0]
-                mesh.quad(*[(e0[i][0], e0[i][1], eave + hz_[i]) for i in range(4)], rcol, 0, 0.9)
-                with mesh.part('plaster'):
-                    for i in range(4):      # wall triangles close the sides
-                        a, bb = np.array(cs[i]), np.array(cs[(i + 1) % 4])
-                        ha = hz if (a - ctr) @ f < 0 else 0.0; hb = hz if (bb - ctr) @ f < 0 else 0.0
-                        if ha != hb or ha > 0:
-                            mesh.quad((*a, eave), (*bb, eave), (*bb, eave + hb), (*a, eave + ha), col, 0, 0.8)
-            else:
-                ax_, cr, half, L = (t_, n_, d_ / 2, w_ / 2) if along else (n_, t_, w_ / 2, d_ / 2)
-                hh = (half + ov) * math.tan(pitch)
-                e = half + ov
-                A0 = ctr - ax_ * (L + ov) - cr * e; A1 = ctr + ax_ * (L + ov) - cr * e
-                B0 = ctr - ax_ * (L + ov) + cr * e; B1 = ctr + ax_ * (L + ov) + cr * e
-                R0 = ctr - ax_ * (L + ov); R1 = ctr + ax_ * (L + ov)
+        if roof == 'gable':
+            ax_, cr, half, L = (t_, n_, d_ / 2, w_ / 2) if along else (n_, t_, w_ / 2, d_ / 2)
+            hh = (half + ov) * math.tan(pitch)
+            e = half + ov
+            A0 = ctr - ax_ * (L + ov) - cr * e; A1 = ctr + ax_ * (L + ov) - cr * e
+            B0 = ctr - ax_ * (L + ov) + cr * e; B1 = ctr + ax_ * (L + ov) + cr * e
+            R0 = ctr - ax_ * (L + ov); R1 = ctr + ax_ * (L + ov)
+            with mesh.part('roof'):
                 mesh.quad((*A0, eave), (*A1, eave), (*R1, eave + hh), (*R0, eave + hh), rcol, 0, 0.9)
                 mesh.quad((*B1, eave), (*B0, eave), (*R0, eave + hh), (*R1, eave + hh), tuple(np.array(rcol) * 0.97), 0, 0.9)
-                with mesh.part('plaster'):
-                    for sg in (-1, 1):      # gable ends in the wall colour
-                        a = ctr + ax_ * L * sg - cr * half; bb = ctr + ax_ * L * sg + cr * half; r = ctr + ax_ * L * sg
-                        mesh.tri((*a, eave), (*bb, eave), (*r, eave + half * math.tan(pitch)), col, 0, 0.8)
-                    ch = S['chimney']
-                    if rng.random() < ch['p']:      # chimney
-                        p = ctr + ax_ * rng.uniform(-L * ch['along'], L * ch['along']) + cr * rng.uniform(-ch['across'], ch['across'])
-                        mesh.box((p[0], p[1], eave + hh + ch['over']), (ch['side'], ch['side'], ch['h']), ang, tuple(np.array(col) * 0.85), tuple(np.array(P['dark'])))
-    f = np.array(b['front'])
+            with mesh.part('plaster'):
+                for sg in (-1, 1):      # gable ends in the wall colour
+                    a = ctr + ax_ * L * sg - cr * half; bb = ctr + ax_ * L * sg + cr * half; r = ctr + ax_ * L * sg
+                    mesh.tri((*a, eave), (*bb, eave), (*r, eave + half * math.tan(pitch)), col, 0, 0.8)
+            top = eave + hh
+        else:
+            with mesh.part('roof'):
+                ax_, cr, L, top = hipped(mesh, b, eave, pitch, Rf.get('mansard') if roof == 'mansard' else None, rcol)
+        ch = Rf['chimney']
+        if rng.random() < ch['p']:      # a chimney on the ridge
+            p = ctr + ax_ * rng.uniform(-L * ch['along'], L * ch['along']) + cr * rng.uniform(-ch['across'], ch['across'])
+            with mesh.part('plaster'):
+                mesh.box((p[0], p[1], top + ch['over']), (ch['side'], ch['side'], ch['h']), ang, tuple(np.array(col) * 0.85), tuple(np.array(P['dark'])))
     sto = b['storeys']
     ground_h = (eave - pad) / sto
     W = S['window']

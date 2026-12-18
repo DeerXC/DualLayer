@@ -185,7 +185,7 @@ class ArtTest(unittest.TestCase):
         self.assertAlmostEqual(h["foot"], houses.wall_foot(t["Hc"], b, t.get("hole")), delta=0.002, msg=tag)
         self.assertAlmostEqual(h["pad"], b["pad"], delta=0.002, msg=tag)
         self.assertAlmostEqual(h["eave"], b["eave"], delta=0.002, msg=tag)
-        self.assertEqual(h["over"], spec.HOUSE["roof"]["over"], tag)
+        self.assertEqual(h["over"], houses.roof_numbers(b)["over"], tag)
         m = M.Mesh()
         houses.house(m, b, t, seeded(spec.HOUSE_SEED, "look", place(b["c"])))
         V, roles = m.arrays()[0].reshape(-1, 3), np.asarray(m.arrays()[5])
@@ -196,7 +196,7 @@ class ArtTest(unittest.TestCase):
         if "roof" in h:                                                         # the plain houses: the kind, the ridge's way, the floors
             self.assertEqual(h["roof"], b["roof"], tag)
             self.assertEqual(h["storeys"], b["storeys"], tag)
-            if h["roof"] in ("gable", "hip"):
+            if h["roof"] in ("gable", "hip", "mansard"):
                 q = roof[roof[:, 2] > ridge - 0.02][:, :2] - np.array(h["front"])
                 self.assertEqual(h["along"], bool(np.ptp(q @ along) >= np.ptp(q @ front)), tag)
         high = V[(roles == M.ROLE_ID["plaster"]) & (V[:, 2] > max(h["ridge"], h["eave"] + spec.HOUSE["parapet"]["h"]) + 0.05)]  # the chimney: the only plaster over the top
@@ -217,6 +217,53 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(set(P.HOUSES), set(piece["houses"]))
         for tag, h in P.HOUSES.items():
             self.assert_house_copy(t, plain[tag], h, tag)
+
+    def test_plain_roofs(self):
+        """The roofs of the plain houses (DESIGN 6.12) as the generator builds them: all pitched, mostly hipped and gabled, a few mansards; every slope at
+        about 40 degrees (a mansard's lower slopes steep), so no flat top shows from above; a low square chimney on most."""
+        t, blds = world.build_world()
+        plain = [b for b in blds if b.get("tag") in spec.ART["houses"]["houses"]]
+        kinds = [b["roof"] for b in plain]
+        self.assertTrue(set(kinds) <= {"gable", "hip", "mansard"}, kinds)
+        self.assertTrue(1 <= kinds.count("mansard") <= len(kinds) // 4, kinds)
+        lo, hi = spec.PLAIN["roof"]["pitch"]
+        steep = spec.PLAIN["roof"]["mansard"]["steep"]
+        chimneys = 0
+        for b in plain:
+            m = M.Mesh()
+            houses.house(m, b, t, seeded(spec.HOUSE_SEED, "look", place(b["c"])))
+            V, roles = m.arrays()[0].reshape(-1, 3), np.asarray(m.arrays()[5])
+            roles = np.repeat(roles, 3) if len(roles) * 3 == len(V) else roles
+            tris = V[roles == M.ROLE_ID["roof"]].reshape(-1, 3, 3)
+            nrm = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+            keep = np.linalg.norm(nrm, axis=1) > 1e-6
+            angle = np.degrees(np.arccos(np.abs(nrm[keep, 2]) / np.linalg.norm(nrm[keep], axis=1)))
+            pitched = (angle > lo - 0.5) & (angle < hi + 0.5)
+            if b["roof"] == "mansard":
+                pitched |= np.abs(angle - steep) < 0.5
+            self.assertTrue(pitched.all(), (b["tag"], b["roof"], sorted(set(np.round(angle, 1)))))
+            ridge = tris[:, :, 2].max()
+            high = V[(roles == M.ROLE_ID["plaster"]) & (V[:, 2] > ridge + 0.05)]
+            if len(high):
+                chimneys += 1
+                self.assertLess(high[:, 2].max() - ridge, 0.8, b["tag"])         # low
+        self.assertGreater(chimneys, len(plain) // 2)
+
+    def test_plain_house_looks(self):
+        """The baked plain houses (art/houses_baked) as DESIGN 6.12 draws them: each roof one of the three colours of spec.PLAIN, all three used and
+        neighbours in a row apart."""
+        folder = ROOT / spec.ART["houses"]["baked"]
+        roofs = {}
+        for tag in sorted(spec.ART["houses"]["houses"]):
+            js, _binary = art.read_glb(folder / ("%s.glb" % tag))
+            mats = {m["name"]: tuple(m.get("extras", {}).get("albedo", ())) for m in js["materials"]}
+            roofs[tag] = mats.get("tile_%s_A" % tag)
+        self.assertTrue(all(tuple(c) in [tuple(r) for r in spec.PLAIN["roofs"]] for c in roofs.values()), roofs)
+        self.assertEqual(len(set(roofs.values())), len(spec.PLAIN["roofs"]))
+        for row in lots.PLAIN_ROWS:
+            tags = sorted(t for t in roofs if t.startswith(row))
+            for a, b in zip(tags, tags[1:]):
+                self.assertNotEqual(roofs[a], roofs[b], (a, b))
 
     def test_market_plan_copies(self):
         """The market's houses stand where the plan puts them: the frame of the front, the size, the foot, the pad and the eave, and the roof and the chimney
