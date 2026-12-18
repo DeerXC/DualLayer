@@ -104,23 +104,25 @@ PLAIN = dict(roof=dict(over=0.45,                        # the overhang at the e
                                                          # ridge's way as HOUSE roof's)
                        mansard=dict(steep=72.0, low=1.8),     # the lower slopes of a mansard: their pitch and the height of their break over the eave
                        chimney=dict(p=0.75, along=0.5, across=0.25, side=0.6, h=1.4, over=-0.15)),   # low and square: its top 0.55 m over the ridge
-             dormer=dict(w=1.0, h=1.0, sill=0.35, every=2,    # a dormer on a slope over the front and the back: its window's width and height, its sill over
+             dormer=dict(w=0.85, h=0.85, sill=0.3, every=2,   # a dormer on a slope over the front and the back: its window's width and height, its sill over
                          cheek=0.12),                         # the eave, one over every `every` bays of windows; its cheeks
-             walls=((0.94, 0.91, 0.81), (0.69, 0.82, 0.74), (0.69, 0.63, 0.74), (0.88, 0.85, 0.70), (0.65, 0.73, 0.80), (0.67, 0.58, 0.47)),   # cream, mint
-                         # green, pale lilac, pale yellow, pale blue-grey, ochre (OKLab L 0.93, 0.83, 0.73, 0.88, 0.78, 0.68: 0.05 apart, so they stay apart in the
+             walls=((0.94, 0.91, 0.81), (0.67, 0.79, 0.71), (0.64, 0.58, 0.69), (0.86, 0.84, 0.69), (0.61, 0.69, 0.77), (0.61, 0.52, 0.41)),   # cream, mint
+                         # green, pale lilac, pale yellow, pale blue-grey, ochre (OKLab L 0.93, 0.81, 0.69, 0.87, 0.75, 0.63: 0.06 apart, so they stay apart in the
                          # evening and at night), in an order whose neighbours differ by 45 degrees of hue or 0.12 of lightness (6.2): the houses take them in turn
-             roofs=((0.31, 0.42, 0.54), (0.65, 0.37, 0.29), (0.48, 0.27, 0.19)),   # slate blue-grey, brick red, red-brown (OKLab chroma 0.06 to 0.10)
+             roofs=((0.39, 0.48, 0.56), (0.65, 0.37, 0.29), (0.48, 0.27, 0.19)),   # slate blue-grey, brick red, red-brown (OKLab chroma 0.06 to 0.10;
+                         # the slate 0.04: at 0.06 the game's grade showed it as cobalt)
              trims=((0.20, 0.45, 0.35), (0.22, 0.40, 0.62), (0.16, 0.50, 0.52), (0.62, 0.22, 0.18), (0.80, 0.62, 0.20)),   # doors and shutters: clear colours
-             shutters=0.5,                                    # the share of the houses that have shutters
+             shutters=3,                                      # one house in this many, in turn, has shutters
              frame=(0.95, 0.95, 0.93),                        # the white of the window frames and glazing bars
              panes=(2, 3),                                    # a window's panes across and up
              tilt=4.0,                                        # degrees: each row of panes leans out a little more than the one under it, so the rows mirror the
                                                               # sky from the horizon up (old glass is never quite flat)
              course=dict(h=0.16, out=0.05),                   # the string course at each floor
              cornice=((0.08, 0.12), (0.18, 0.10), (0.28, 0.08)),   # its steps under the eave, each (out, tall), the top one under the soffit
-             quoin=dict(long=0.5, short=0.32, h=0.34, gap=0.04, out=0.02),
+             quoin=dict(long=0.45, short=0.3, h=0.3, gap=0.04, out=0.012),
              sill=dict(out=0.10, h=0.08, past=0.10),
-             base=dict(h=0.7, out=0.04, value=0.55))          # the dark stone base course over the pad, its colour this share of the stone's
+             base=dict(h=0.7, out=0.02, value=0.55),
+             eave=dict(h=0.6, value=0.78))                   # the soft shadow under an eave, painted: a band of the wash this much darker under the cornice          # the dark stone base course over the pad, its colour this share of the stone's
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
