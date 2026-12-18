@@ -90,8 +90,6 @@ bool Models::Init(ID3D11Device* device, int segments)
     }
     // the rain of B: a pass that cannot be made is not an error either: the log says so and the picture has no rain
     CreateRainResources();
-    // the glowing sea's energy: without it the sea has no glow, which the log says
-    CreateSeaGlowResources();
     // the shadow map: a map that cannot be made is not an error, the shadows are off and the log says so
     if (m_lighting.shadows && !CreateShadowMap(m_lighting.shadowSize))
     {
@@ -769,7 +767,7 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     // failure here is not one of this frame: DrawRipple asks again and draws one layer if they still cannot be made
     EnsureLayerTargets(static_cast<UINT>(viewport.Width), static_cast<UINT>(viewport.Height));
     // the energy of the glowing sea, once a frame before its pictures (ModelsSeaGlow.cpp); it binds a target of its own
-    StepSeaGlow(context, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer());
+    StepSeaGlow(context, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer());
     context->RSSetViewports(1, &viewport);
     // linear, before the grade; alpha the moment whose grade it takes (shaders/post.hlsl)
     const int outer = m_ripple.Outer();

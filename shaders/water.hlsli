@@ -177,13 +177,12 @@ float3 WaterGlow(float3 p, float3 nBase, float3 v, float3 l, float footprint, bo
     return glow;
 }
 
-// The energy of the glowing sea at the place `place` (metres, x and z; render/SeaEnergy.h): the texture at t19, filtered, fading to 0
-// over the last tenth of its window, so the edge of the window is never seen as a line.
+// The energy of the glowing sea at the place `place` (metres, x and z; render/SeaEnergy.h): the texture at t19 over the map of the
+// shore, filtered; 0 off the map (open sea, where nothing stamps).
 float SeaEnergyAt(float2 place)
 {
-    const float2 uv = (place - seaEnergy.xy) * seaEnergy.z;
-    const float edge = saturate(min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)) * 10.0);
-    return edge > 0.0 ? seaEnergyMap.SampleLevel(sceneSampler, uv, 0.0) * edge : 0.0;
+    const float2 uv = (place - shoreMap.xy) * shoreMap.zw;
+    return all(uv >= 0.0) && all(uv <= 1.0) ? seaEnergyMap.SampleLevel(sceneSampler, uv, 0.0) : 0.0;
 }
 
 // The glow of the sea from inside (seaglow.hlsli, DESIGN 6.6) at the place at rest `rest`, seen along v, `footprint` metres a pixel,
@@ -200,7 +199,7 @@ float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float sha
     const float phase = SeaPhase(swell, rest.x, rest.y, time);
     const float omega = sqrt(SEA_GRAVITY * swell.z);
     const float since = frac((1.5707963 - phase) / 6.2831853) * 6.2831853 / omega; // the phase falls with the time: back to the crest
-    const float hit = SeaHit(shallow, since, SeaLuck(rest.x, rest.y, SeaCrestIndex(phase + omega * since)), seaEnergy.w) *
+    const float hit = SeaHit(shallow, since, SeaLuck(rest.x, rest.y, SeaCrestIndex(phase + omega * since)), seaEnergy.x) *
                       smoothstep(0.5, 1.5, metres);
     const float energy = SeaEnergyAt(rest) + hit;
     return SeaGlowLight(energy, SeaGrain(rest.x, rest.y, time, footprint), under, seaGlow.rgb);

@@ -90,20 +90,18 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 seaGlow;        // rgb: the core of the sea's glow (sea_glow_colour times sea_glow, linear, over the exposure), w: metres of a whole byte of the shore map (0: none)
     DirectX::XMFLOAT4 shoreMap;       // the shore map over the ground: x, z its south-west corner, 1 / its width, 1 / its depth (metres)
     DirectX::XMFLOAT4 seaDeep;        // rgb: the open sea's colour (sea_deep, linear, over the exposure), w: how much of the sea's own gives way to it
-    DirectX::XMFLOAT4 seaEnergy;      // the energy of the glowing sea (render/SeaEnergy.h): x, z the window's south-west corner, 1 / its side, w sea_glow_fade
+    DirectX::XMFLOAT4 seaEnergy;      // the energy of the glowing sea (render/SeaEnergy.h, over the shore map): x sea_glow_fade, yzw unused
 };
 
 // KEEP IN SYNC: cbuffer Step in shaders/seaenergy.hlsl (field for field). Written once a frame (StepSeaGlow).
 struct SeaStepConstants
 {
-    DirectX::XMFLOAT4 window; // x, y: the corner of this frame's window (world x, z), z: a texel's side, w: 1 / the window's side
-    DirectX::XMFLOAT4 last;   // x, y: the corner of the last frame's window, z: the part of the energy left, w: the frame's seconds
-    DirectX::XMFLOAT4 swell;  // x: the swell's height, y: its length, z: its bearing (radians), w: the time (seconds)
-    DirectX::XMFLOAT4 shore;  // the map of the distance from the coast: its corner (world x, z), 1 / its width, 1 / its depth
-    DirectX::XMFLOAT4 coast;  // x: the metres of a whole byte of that map (0: none), yzw unused
-    DirectX::XMFLOAT4 stir;   // x, y: the traveller's feet (world x, z), z: the energy added there this frame, w unused
+    DirectX::XMFLOAT4 step;  // x: a texel's side, y: the part of the energy left, z: the frame's seconds, w: metres of a byte of the map
+    DirectX::XMFLOAT4 swell; // x: the swell's height, y: its length, z: its bearing (radians), w: the time (seconds)
+    DirectX::XMFLOAT4 shore; // the map of the distance from the coast, which the energy covers: corner (world x, z), 1 / width, 1 / depth
+    DirectX::XMFLOAT4 stir;  // x, y: the traveller's feet (world x, z), z: the energy added there this frame, w unused
 };
-static_assert(sizeof(SeaStepConstants) == 96, "cbuffer Step of shaders/seaenergy.hlsl is 96 bytes");
+static_assert(sizeof(SeaStepConstants) == 64, "cbuffer Step of shaders/seaenergy.hlsl is 64 bytes");
 
 // KEEP IN SYNC: cbuffer Ground in shaders/ground.hlsli (field for field). Written once when the town is loaded (SetGround).
 struct GroundConstants

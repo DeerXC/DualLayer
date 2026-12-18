@@ -94,8 +94,8 @@ Texture2D<float> sceneDepth : register(t4);
 SamplerState sceneSampler : register(s1);
 // The distance of the sea from the coast over the island (render/ShoreMap.h; 0 .. 1 of seaGlow.w metres), read with sceneSampler.
 Texture2D<float> shoreDistance : register(t18);
-// The energy of the glowing sea round the eye (render/SeaEnergy.h, written by shaders/seaenergy.hlsl; its window: Frame seaEnergy), read
-// with sceneSampler by the water and by what stands at its edge.
+// The energy of the glowing sea over the map of the shore (render/SeaEnergy.h, written by shaders/seaenergy.hlsl; placed as Frame
+// shoreMap), read with sceneSampler by the water and by what stands at its edge.
 Texture2D<float> seaEnergyMap : register(t19);
 
 // The distance from the eye, along the view, of what the depth at t4 shows at `pixel` (a place on the screen in pixels; Load drops the
