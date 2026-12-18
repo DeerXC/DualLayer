@@ -12,7 +12,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 24;
+inline constexpr std::uint32_t kVersion = 25;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.png";
 /// The first voice: the mark whose line is heard at the start, wherever the body is, and written in the notebook, if the

@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 24): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 25): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -36,6 +36,9 @@ Little-endian, every number a float32 unless said otherwise:
         the island in A, in B, the scrub in A, in B (3 each); the height where the grass begins to grey and where it is grey, the size of a patch of scrub, its share,
         the size of the brush's noise, the width of an edge's blend (metres); then nx * nz texels of two bytes, row by row from z0 up, each row from x0 east: the kind
         (under the count) and how far the brush may move the edge there, in centimetres (island/ground.py brushes)
+    shore (version 25: the distance of the sea from the coast, docs/DESIGN.md 6.6, island/land.py SHORE): texel, x0, z0, step (float32), nx, nz (u16; 0 and 0 for a town
+        without one), then nx * nz bytes, row by row from z0 up, each row from x0 east: the distance of the middle of the texel from the coast in steps (0 on land, 255 that
+        far or farther)
     rules (version 24: the rules of the day, docs/DESIGN.md 3.14, src/scene/Ledger.h, island/rules.py): things (u8, under MAX_RULE_NAMES), their names; facts (u8, at
         most MAX_FACTS), their names; results (u8, under MAX_RULE_NAMES), their names; rows (u16, under MAX_RULES): thing (u8), needed facts (u8, bits), forbidden
         facts (u8, bits), result (u8), every index under its count and every bit a fact named
@@ -48,7 +51,7 @@ import struct
 import numpy as np
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 24
+VERSION = 25
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER = 0, 1, 2, 3, 4      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -98,6 +101,7 @@ class TownFile:
         self.shots = []              # (name, eye (3), at (3)): the framed shots, in the game's axes
         self.ground = None           # (texel, x0, z0, colours A (GROUND_KINDS + 2, 3), colours B, slow (6), texels (nz, nx, 2) uint8: kind, brush): the map of the
         #                              kinds of ground; the two colours after the kinds are the grass high and the scrub, `slow` the six numbers after them (see above)
+        self.shore = None            # (texel, x0, z0, step, distances (nz, nx) uint8): the distance of the sea from the coast (town.shore_of)
         self.rules = ([], [], [], [])  # (things, facts, results, rows of (thing, need, forbid, result)): island/rules.py cooked
         self.art_map = None          # the path of the occlusion map of the art meshes (a PNG), copied beside the town file by `write`
 
@@ -178,6 +182,13 @@ class TownFile:
             for k in range(GROUND_KINDS + 2):
                 out += struct.pack("<6f", *col_a[k], *col_b[k])
             out += struct.pack("<6f", *slow) + texels.tobytes()
+        if self.shore is None:
+            out += struct.pack("<4fHH", 0.0, 0.0, 0.0, 0.0, 0, 0)
+        else:
+            texel, x0, z0, step, distances = self.shore
+            distances = np.asarray(distances, np.uint8)
+            nz, nx = distances.shape
+            out += struct.pack("<4fHH", texel, x0, z0, step, nx, nz) + distances.tobytes()
         things, facts, results, rows = self.rules
         if len(things) >= MAX_RULE_NAMES or len(facts) > MAX_FACTS or len(results) >= MAX_RULE_NAMES or len(rows) >= MAX_RULES:
             raise DltError("a table of rules too large for the game")
@@ -375,6 +386,12 @@ def read(path_or_bytes, geometry=False):
         ground = np.frombuffer(bytes(r.take(2 * gnx * gnz)), np.uint8).reshape(gnz, gnx, 2)
         if ground[..., 0].max(initial=0) >= n_kinds:
             raise DltError("a kind of ground that is not one")
+    texel, sx0, sz0, step, snx, snz = r.unpack("<4fHH")
+    shore = None
+    if snx or snz:
+        if not (all(math.isfinite(v) for v in (texel, sx0, sz0, step)) and texel > 0 and step > 0 and 0 < snx <= MAX_GROUND and 0 < snz <= MAX_GROUND):
+            raise DltError("a distance from the coast of %d x %d texels of %g m, steps of %g m" % (snx, snz, texel, step))
+        shore = np.frombuffer(bytes(r.take(snx * snz)), np.uint8).reshape(snz, snx)
     rule_names = []
     for limit in (MAX_RULE_NAMES - 1, MAX_FACTS, MAX_RULE_NAMES - 1):
         n = r.unpack("<B")[0]
@@ -394,7 +411,7 @@ def read(path_or_bytes, geometry=False):
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
-               things=things, lamps=n_lamps, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground,
+               things=things, lamps=n_lamps, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, grips=n_grips, shots=shots, ground=ground, shore=shore,
                rules=tuple(rule_names) + (rules,), bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)

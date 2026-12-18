@@ -27,6 +27,7 @@
 // Shots:     version 17: the framed shots (docs/DESIGN.md 3.7, scene/FramedShot.h): an eye and the point it looks at, by name.
 // Ground:    version 18: the map of the kinds of ground (docs/DESIGN.md 7.13, render/GroundMap.h).
 //            The terrain then takes its colour from it in the shader (Bake marks its vertices kMatGround), not from its material.
+// Shore:     version 25: the distance of the sea from the coast (docs/DESIGN.md 6.6, render/ShoreMap.h), for the glow of the shore.
 // Rules:     version 24: the table of the rules of the day (docs/DESIGN.md 3.14, scene/Ledger.h), written from
 //            tools/map/island/rules.py; the last section of the file.
 // Solid:     BuildMesh gives the TriMesh of the island: its solid, terrain and collider polygons.
@@ -39,6 +40,7 @@
 #pragma once
 
 #include "render/GroundMap.h"
+#include "render/ShoreMap.h"
 #include "render/StaticBatch.h"
 #include "scene/Ledger.h"
 #include "scene/Moments.h"
@@ -74,6 +76,7 @@ class TownData
     std::vector<Grip> grips;           ///< the marked ledges that a jump catches (version 14)
     std::vector<Shot> shots;           ///< the framed shots (version 17)
     GroundMap ground;                  ///< the map of the kinds of ground (version 18; not Valid when the town has none)
+    ShoreMap shore;                    ///< the distance of the sea from the coast (version 25; not Valid when the town has none)
     ledger::Table rules;               ///< the rules of the day (version 24)
 
     /// The shot of this name, or null.
@@ -131,6 +134,11 @@ class TownData
     /// and every texel a kind; or none (no kinds, no texels, the numbers read and left).
     template <class Reader>
     bool ParseGround(Reader& r);
+
+    /// The distance of the sea from the coast (version 25): at most 2048 x 2048 texels, every number finite and the
+    /// texel and the step over 0; or none (no texels, the numbers read and left).
+    template <class Reader>
+    bool ParseShore(Reader& r);
 
     /// The rules of the day (version 24): fewer than 64 things and results and at most kMaxFacts facts, each a name;
     /// fewer than 256 rows, each naming a thing, facts and a result the table has.

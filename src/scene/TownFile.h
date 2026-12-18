@@ -245,7 +245,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
             ok = plan.sheet[k] < kPlanClassCount;
         }
     }
-    ok = ok && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r) && ParseRules(r);
+    ok = ok && ParseArt(r) && ParseGrips(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) && ParseRules(r);
     for (const ThingDef& t : things)
     {
         bool found = t.after.empty();
@@ -409,6 +409,30 @@ bool TownData::ParseGround(R& r)
         ok = ground.texels[i] < kGroundKinds; // (the brush, the second byte, may be any number of centimetres)
     }
     return ok;
+}
+
+template <class R>
+bool TownData::ParseShore(R& r)
+{
+    std::uint16_t nx = 0;
+    std::uint16_t nz = 0;
+    bool ok = r.F32(shore.texel) && r.F32(shore.x0) && r.F32(shore.z0) && r.F32(shore.step) && r.U16(nx) && r.U16(nz);
+    if (ok && nx == 0 && nz == 0)
+    {
+        shore = ShoreMap{};
+        return true;
+    }
+    ok = ok && std::isfinite(shore.texel) && std::isfinite(shore.x0) && std::isfinite(shore.z0) &&
+         std::isfinite(shore.step) && shore.texel > 0.0f && shore.step > 0.0f && nx > 0 && nz > 0 && nx <= 2048 &&
+         nz <= 2048;
+    if (!ok)
+    {
+        return false;
+    }
+    shore.nx = nx;
+    shore.nz = nz;
+    shore.distances.resize(static_cast<std::size_t>(nx) * nz);
+    return r.Bytes(shore.distances.data(), shore.distances.size());
 }
 
 template <class R>
