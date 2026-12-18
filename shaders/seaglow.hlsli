@@ -28,6 +28,21 @@
 #define SEA_SPARK_RADIUS 0.07f // UNITS: metres: a few pixels across from the quay, never a disc
 #define SEA_SPARK_PACE 1.3f   // UNITS: radians a second: how fast one swells and fades
 
+#define SEA_DRIFT 0.15f      // UNITS: metres a second: how fast the lit water drifts along the swell's way (the energy, render/SeaEnergy.h)
+#define SEA_SPREAD 4.0f      // UNITS: 1 / seconds: how fast the energy spreads to the neighbouring texels (a soft edge round a stamp)
+
+// The drift of the lit water, metres a second over x and z, along the swell's bearing `heading` (radians from north toward east).
+float2 SeaDrift(float heading)
+{
+    return float2(sin(heading) * SEA_DRIFT, cos(heading) * SEA_DRIFT);
+}
+
+// The part of the mean of its neighbours a texel of the energy takes in a frame of `dt` seconds (0 .. 1).
+float SeaSpreadPart(float dt)
+{
+    return saturate(SEA_SPREAD * dt);
+}
+
 // How much of a crest is left at `metres` from the coast: all of it at the coast, SEA_OPEN from SEA_NEAR out, so the open sea stays
 // dark with few, dimmer crests and the glow gathers toward the island.
 float SeaNearShore(float metres)

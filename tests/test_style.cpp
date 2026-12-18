@@ -65,6 +65,7 @@
 #include "render/MeshData.h"
 #include "render/Planes.h"
 #include "render/RainSettings.h"
+#include "render/SeaEnergy.h"
 #include "render/SmaaSettings.h"
 #include "scene/Town.h"
 
@@ -3032,6 +3033,32 @@ void TestSeaGlow()
         CHECK(std::fabs(OkHue(colour) - OkHue(rule)) < 2.0f && OkChroma(colour) > 0.07f);
     }
     CHECK(dl::LightingSet{}.seaGlow == 0.0f && OkHue(rule) > 190.0f && OkHue(rule) < 215.0f);
+    // the energy fades by e over sea_glow_fade (about 0.6 s: a glow dies within about a second), the same over a second whatever the
+    // frame rate; the window follows the eye in whole texels and keeps it in its middle
+    const float fade = ShippedSet(dl::kLightClear).seaGlowFade;
+    CHECK(fade >= 0.4f && fade <= 0.9f);
+    for (const int frames : {30, 60, 144})
+    {
+        float energy = 1.0f;
+        for (int f = 0; f < frames; ++f)
+        {
+            energy *= dl::SeaEnergyKeep(1.0f / static_cast<float>(frames), fade);
+        }
+        CHECK(Near(energy, std::exp(-1.0f / fade), 1.0e-4f) && energy < 0.25f);
+    }
+    CHECK(dl::SeaEnergyKeep(0.0f, fade) == 1.0f && dl::SeaEnergyKeep(-1.0f, fade) == 1.0f);
+    const float texel = dl::kSeaEnergyMetres / static_cast<float>(dl::kSeaEnergyTexels);
+    for (const float x : {0.0f, 9.2f, -32.61f, 140.03f})
+    {
+        const dl::SeaWindow w = dl::SnapSeaWindow(x, -x * 0.7f);
+        const float cx = (w.x0 + dl::kSeaEnergyMetres * 0.5f) / texel;
+        const float cz = (w.z0 + dl::kSeaEnergyMetres * 0.5f) / texel;
+        CHECK(cx == std::floor(cx) && cz == std::floor(cz));
+        CHECK(x - w.x0 >= dl::kSeaEnergyMetres * 0.5f - 1.0e-3f && x - w.x0 < dl::kSeaEnergyMetres * 0.5f + texel);
+    }
+    // the lit water drifts slowly and spreads a little each frame
+    CHECK(Near(length(float3(SeaDrift(0.3f).x, 0.0f, SeaDrift(0.3f).y)), SEA_DRIFT, 1.0e-5f) && SEA_DRIFT < 0.5f);
+    CHECK(SeaSpreadPart(1.0f / 60.0f) > 0.0f && SeaSpreadPart(1.0f / 60.0f) < 0.2f && SeaSpreadPart(1.0f) == 1.0f);
     // on the open sea a crest keeps only the lower step
     CHECK(SeaNearShore(0.0f) == 1.0f && SeaSteps(SeaNearShore(SEA_NEAR) * 1.0f, 1.0e-4f) < SEA_HALF + 1.0e-6f);
     // three flat steps: 0, SEA_HALF and 1, each held between the edges

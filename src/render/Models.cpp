@@ -59,7 +59,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     cb.Usage = D3D11_USAGE_DYNAMIC;
     cb.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
     cb.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-    static_assert(sizeof(FrameConstants) == 624, "cbuffer Frame is 39 registers of 16 bytes");
+    static_assert(sizeof(FrameConstants) == 640, "cbuffer Frame is 40 registers of 16 bytes");
     cb.ByteWidth = sizeof(FrameConstants);
     HRESULT hr = m_device->CreateBuffer(&cb, nullptr, &m_frameBuffer);
     if (SUCCEEDED(hr))
@@ -90,6 +90,8 @@ bool Models::Init(ID3D11Device* device, int segments)
     }
     // the rain of B: a pass that cannot be made is not an error either: the log says so and the picture has no rain
     CreateRainResources();
+    // the glowing sea's energy: without it the sea has no glow, which the log says
+    CreateSeaGlowResources();
     // the shadow map: a map that cannot be made is not an error, the shadows are off and the log says so
     if (m_lighting.shadows && !CreateShadowMap(m_lighting.shadowSize))
     {
@@ -156,6 +158,14 @@ void Models::Shutdown()
     m_resolveBuffer.Reset();
     m_samples = 1;
     m_rainBlend.Reset();
+    for (int i = 0; i < 2; ++i)
+    {
+        m_seaEnergyTarget[i].Reset();
+        m_seaEnergyView[i].Reset();
+    }
+    m_seaStepBuffer.Reset();
+    m_seaStepShader.Reset();
+    m_seaEnergyLive = false;
     m_rainDropBuffer.Reset();
     m_rainDropPixelShader.Reset();
     m_rainDropVertexShader.Reset();
@@ -729,6 +739,7 @@ void Models::Update(float deltaSeconds)
     const float dt = std::clamp(deltaSeconds, 0.0f, 0.1f);
     m_ripple.Update(dt);
     m_time = std::fmod(m_time + dt, 3600.0f); // the water moves on (wrapped once an hour: a float keeps its precision)
+    m_seaStepSeconds = dt; // the energy of the glowing sea steps once by this, whatever the pictures of the frame (StepSeaGlow)
 }
 
 void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection, const XMFLOAT3& eye)
@@ -758,6 +769,9 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     // the ripple's two pictures with the frame's own: made at the first frame, they cost a stall of that frame. A
     // failure here is not one of this frame: DrawRipple asks again and draws one layer if they still cannot be made
     EnsureLayerTargets(static_cast<UINT>(viewport.Width), static_cast<UINT>(viewport.Height));
+    // the energy of the glowing sea, once a frame before its pictures (ModelsSeaGlow.cpp); it binds a target of its own
+    StepSeaGlow(context, eye, m_ripple.Active() ? m_ripple.Target() : m_ripple.Outer());
+    context->RSSetViewports(1, &viewport);
     // linear, before the grade; alpha the moment whose grade it takes (shaders/post.hlsl)
     const int outer = m_ripple.Outer();
     const float* horizon = LightingOf(outer).horizon;

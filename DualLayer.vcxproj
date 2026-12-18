@@ -109,6 +109,7 @@
     <ClCompile Include="src\render\ModelsShaders.cpp" />
     <ClCompile Include="src\render\ModelsShadow.cpp" />
     <ClCompile Include="src\render\ModelsWater.cpp" />
+    <ClCompile Include="src\render\ModelsSeaGlow.cpp" />
     <ClCompile Include="src\render\Material.cpp" />
     <ClCompile Include="src\render\ModelsMaterials.cpp" />
     <ClCompile Include="src\render\ModelsCloth.cpp" />
@@ -145,6 +146,7 @@
     <ClInclude Include="src\render\Hud.h" />
     <ClInclude Include="src\render\GroundMap.h" />
     <ClInclude Include="src\render\ShoreMap.h" />
+    <ClInclude Include="src\render\SeaEnergy.h" />
     <ClInclude Include="src\render\Image.h" />
     <ClInclude Include="src\render\CloudNoise.h" />
     <ClInclude Include="src\render\LayerRipple.h" />
@@ -243,6 +245,7 @@
     <None Include="shaders\water.hlsli" />
     <None Include="shaders\seawaves.hlsli" />
     <None Include="shaders\seaglow.hlsli" />
+    <None Include="shaders\seaenergy.hlsl" />
     <None Include="shaders\overlay.hlsl" />
     <None Include="shaders\smaa.hlsl" />
     <None Include="third_party\smaa\SMAA.hlsl" />

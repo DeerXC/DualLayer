@@ -13,6 +13,7 @@
 //          ModelsRain.cpp     the rain of B
 //          ModelsRipple.cpp   the two off-screen pictures and the circle of the switch
 //          ModelsMaterials.cpp the models drawn with a material: textured shapes, base colour, cutout, two sides
+//          ModelsSeaGlow.cpp  the energy of the glowing sea: its two textures and the step of a frame
 #include "render/Models.h"
 
 #include "core/Assert.h"
@@ -37,6 +38,9 @@ constexpr char kClothShaderPath[] = "shaders/cloth.hlsl";
 /// may be several times 1 and the darks keep their steps; alpha carries the moment whose grade a pixel takes.
 constexpr DXGI_FORMAT kPictureFormat = DXGI_FORMAT_R16G16B16A16_FLOAT;
 constexpr char kRainDropsShaderPath[] = "shaders/rain_drops.hlsl";
+constexpr char kSeaEnergyShaderPath[] = "shaders/seaenergy.hlsl";
+/// The energy of the glowing sea (render/SeaEnergy.h): one half float a texel.
+constexpr DXGI_FORMAT kSeaEnergyFormat = DXGI_FORMAT_R16_FLOAT;
 inline constexpr int kDetailLevels[] = {8, 16, 32, 64};
 constexpr float kShadowHalfDepth =
     160.0f; // UNITS: metres: the shadow box reaches this far toward the light and away from it
@@ -86,7 +90,17 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 seaGlow;        // rgb: the glow of the sea (sea_glow_colour times sea_glow, linear, over the exposure), w: metres of a whole byte of the shore map (0: none)
     DirectX::XMFLOAT4 shoreMap;       // the shore map over the ground: x, z its south-west corner, 1 / its width, 1 / its depth (metres)
     DirectX::XMFLOAT4 seaDeep;        // rgb: the open sea's colour (sea_deep, linear, over the exposure), w: how much of the sea's own gives way to it
+    DirectX::XMFLOAT4 seaEnergy;      // the energy of the glowing sea (render/SeaEnergy.h): x, z the window's south-west corner, 1 / its side, w unused
 };
+
+// KEEP IN SYNC: cbuffer Step in shaders/seaenergy.hlsl (field for field). Written once a frame (StepSeaGlow).
+struct SeaStepConstants
+{
+    DirectX::XMFLOAT4 window; // x, y: the corner of this frame's window (world x, z), z: a texel's side, w: 1 / the window's side
+    DirectX::XMFLOAT4 last;   // x, y: the corner of the last frame's window, z: the part of the energy left, w: the frame's seconds
+    DirectX::XMFLOAT4 swell;  // x: the swell's height, y: its length, z: its bearing (radians), w: the time (seconds)
+};
+static_assert(sizeof(SeaStepConstants) == 48, "cbuffer Step of shaders/seaenergy.hlsl is 48 bytes");
 
 // KEEP IN SYNC: cbuffer Ground in shaders/ground.hlsli (field for field). Written once when the town is loaded (SetGround).
 struct GroundConstants
@@ -198,6 +212,7 @@ struct Models::ShaderSet
     Microsoft::WRL::ComPtr<ID3D11VertexShader> outlineVS;    // models.hlsl (character_pass.hlsli) VSOutline
     Microsoft::WRL::ComPtr<ID3D11PixelShader> outlinePS;     // PSOutline: the line round a figure
     Microsoft::WRL::ComPtr<ID3D11ComputeShader> clothCS;     // cloth.hlsl CSCloth: the skirt's cloth
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> seaStepPS;     // seaenergy.hlsl PSStep: a frame of the glowing sea's energy
 };
 
 } // namespace dl

@@ -63,6 +63,7 @@
 #include "render/ShadowMath.h"
 #include "render/SkinModel.h"
 #include "render/GroundMap.h"
+#include "render/SeaEnergy.h"
 #include "render/ShoreMap.h"
 #include "render/Image.h"
 #include "render/StaticBatch.h"
@@ -631,6 +632,21 @@ class Models
     float m_seaLevel = -1.0e6f;                           // UNITS: metres (y): far below everything until SetSeaLevel
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_rainBlend; // result = source.rgb + picture * (1 - source.a)
     float m_clearance = 0.0f; // UNITS: metres: the camera over the ground (SetCameraClearance)
+    // ---- the energy of the glowing sea (render/SeaEnergy.h, ModelsSeaGlow.cpp)
+    /// The two energy textures (each a render view and a shader view), the constant buffer of the step; false (logged: the sea
+    /// has no glow) when they cannot be made. The step's shader is made with the others (BuildShaders).
+    bool CreateSeaGlowResources();
+    /// One step of the energy for the frame round `eye` in the set of light of `layer` (seaenergy.hlsl): once a frame,
+    /// before the pictures; nothing for a set without glow or in the plain view. It leaves its own target and viewport bound.
+    void StepSeaGlow(ID3D11DeviceContext* context, const DirectX::XMFLOAT3& eye, int layer);
+    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_seaEnergyTarget[2];
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_seaEnergyView[2];
+    Microsoft::WRL::ComPtr<ID3D11Buffer> m_seaStepBuffer;     // seaenergy.hlsl cbuffer Step (b0)
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> m_seaStepShader; // seaenergy.hlsl PSStep
+    int m_seaEnergyNow = 0;       // which of the two textures holds the energy of this frame
+    SeaWindow m_seaWindow;        // the window of that energy over the sea
+    bool m_seaEnergyLive = false; // false: the textures hold no last frame (the glow was off): cleared before the next step
+    float m_seaStepSeconds = 0.0f; // UNITS: seconds: the time of the frame (Update) that the energy has not yet stepped (0 after)
     // ---- the ripple
     LayerRipple m_ripple;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rippleVertexShader;
