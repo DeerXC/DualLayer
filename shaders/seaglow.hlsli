@@ -1,9 +1,10 @@
 // seaglow.hlsli - the glowing sea of the clear night (docs/DESIGN.md 6.6): the water glows only where it is stirred, and the glow fades
 //                 within about a second. The light is an energy on the water (render/SeaEnergy.h): each frame the step of
 //                 shaders/seaenergy.hlsl keeps the part SeaEnergyKeep of the last frame's, lets it drift (SeaDrift) and spread
-//                 (SeaSpreadPart), and adds the stamps of the frame (SeaStamps: the waves breaking on the coast, rare crests breaking on
-//                 the open sea; SeaStir: the traveller's feet). The sea's pixel (water.hlsli SeaGlowAt) turns the energy into light
-//                 (SeaGlowLight): a ramp from a deep blue through cyan to the white-cyan core of the set (only at a high energy), a fine
+//                 (SeaSpreadPart), and adds the stamps of the frame (SeaStamps: the waves breaking on the coast; SeaStir: the
+//                 traveller's feet). The rare crests breaking on the open sea need no history: their energy is a function of the time
+//                 since the crest passed (SeaCaps), out to the horizon. The sea's pixel (water.hlsli SeaGlowAt) turns the energy into
+//                 light (SeaGlowLight): a ramp from a deep blue through cyan to the white-cyan core of the set (only at a high energy), a fine
 //                 grain of sparkles that flicker (SeaGrain: it shapes the light, never puts it where there is no energy), a soft glow
 //                 seen under the surface, and the flash where a crest of the swell meets a post or a hull (SeaHit). The quays and
 //                 hulls near lit water take a little of it (SeaSpill); the bloom (6.3) gives the halo.
@@ -49,7 +50,8 @@ float SeaSpreadPart(float dt)
 #define SEA_CAP_LENGTH 4.0f    // UNITS: metres: the piece of a swell's crest that may break on the open sea
 #define SEA_CAP_SHARE 0.25f    // the part of those pieces that break in a moment of SEA_CAP_SECONDS
 #define SEA_CAP_SECONDS 1.0f   // UNITS: seconds: how long a piece breaks
-#define SEA_CAP_RATE 5.0f      // energy a second in the middle of a breaking piece: faint
+#define SEA_CAP_LIGHT 1.0f     // the energy of the middle of a breaking piece as its crest has just passed: faint ...
+#define SEA_CAP_RISE 0.12f     // UNITS: seconds: ... reached over about this as the band of foam arrives
 #define SEA_STIR_RADIUS 0.5f   // UNITS: metres: the size of the light round the traveller's feet in the water
 
 // The brightness of a stamp at (x, z) on crest `index`: the exponential of a sum of four value noises (close to a normal law, as a sum
@@ -103,37 +105,50 @@ float SeaBreakers(float x, float z, float metres, float t)
     return SEA_BREAK_RATE * size * breaks * piece * band * broken * plunge * SeaLuck(x, z, index);
 }
 
-// A rare crest of the swell breaking on the open sea at (x, z), `metres` from the coast, at the time t: the swell of `height`, `length`
-// and `heading` (seawaves.hlsli SeaWaveOf), energy a second. The crest is cut into pieces SEA_CAP_LENGTH long along its front; in each
-// moment of SEA_CAP_SECONDS (each piece's moments begin at a time of its own) a piece breaks by a draw of SEA_CAP_SHARE, and only then.
-// Faint, and none where the waves of the coast take over.
-float SeaWhitecaps(float x, float z, float metres, float t, float height, float length, float heading)
+// Every stamp at (x, z) of the water at rest, `metres` from the coast, at the time t: energy a second, in the patches of the plankton.
+// The open sea's crests need no history and are drawn by the water itself (SeaCaps).
+float SeaStamps(float x, float z, float metres, float t)
 {
-    const float4 w = SeaWaveOf(0, height, length, heading);
-    const float phase = SeaPhase(w, x, z, t);
-    const float band = SeaCrestBand(phase);
-    if (band <= 0.0f)
-    {
-        return 0.0f;
-    }
-    const float index = SeaCrestIndex(phase);
-    const float along = (w.y * x - w.x * z) / SEA_CAP_LENGTH; // along the front, in pieces
-    const float piece = floor(along);
-    const float moment = floor(t / SEA_CAP_SECONDS + Hash21(piece, index + 0.5f));
-    if (Hash21(piece + moment * 17.0f, index * 3.1f + 1.7f) < 1.0f - SEA_CAP_SHARE)
-    {
-        return 0.0f;
-    }
-    const float middle = sin(3.1415927f * (along - piece)); // 0 at the ends of the piece, 1 in its middle
-    // a log-normal brightness without its long tail: the open sea has no bright flash
-    return SEA_CAP_RATE * band * middle * middle * (1.0f - SeaCoastShare(metres)) * min(SeaLuck(x, z, index), 1.5f);
+    return SeaBreakers(x, z, metres, t) * SeaPatch(x, z);
 }
 
-// Every stamp at (x, z) of the water at rest, `metres` from the coast, at the time t, for the swell of the set: energy a second, in the
-// patches of the plankton.
-float SeaStamps(float x, float z, float metres, float t, float height, float length, float heading)
+// A rare crest of the swell breaking on the open sea at (x, z), `metres` from the coast, at the time t: the swell of `height`, `length`
+// and `heading` (seawaves.hlsli SeaWaveOf), the light fading by e over `fade` seconds, `footprint` metres a pixel; an energy, as the
+// texture's. Stateless, the same near and far, so it reaches the horizon with no edge: the energy a stamp would leave is written as a
+// function of `since`, the seconds since the band of foam of the last crest reached this water (the swell's phase falls steadily with
+// the time). It rises over SEA_CAP_RISE as the crest breaks and fades by e over `fade` behind it, so a lit trail follows each breaking
+// piece. The crest is cut into pieces SEA_CAP_LENGTH long along its front; each piece of each crest breaks in moments of
+// SEA_CAP_SECONDS (beginning at a time of its own) by a draw of SEA_CAP_SHARE, rising and falling over the moment. Faint, in the
+// patches of the plankton, and none where the waves of the coast take over.
+float SeaCaps(float x, float z, float metres, float t, float height, float length, float heading, float fade, float footprint)
 {
-    return (SeaBreakers(x, z, metres, t) + SeaWhitecaps(x, z, metres, t, height, length, heading)) * SeaPatch(x, z);
+    const float open = 1.0f - SeaCoastShare(metres);
+    if (open <= 0.0f)
+    {
+        return 0.0f;
+    }
+    const float4 w = SeaWaveOf(0, height, length, heading);
+    const float omega = sqrt(SEA_GRAVITY * w.z);
+    const float phase = SeaPhase(w, x, z, t);
+    const float front = 1.5707963f + SEA_CREST_PAST + SEA_CREST_HALF; // where the band of foam begins, past the crest
+    const float since = frac((front - phase) / 6.2831853f) * 6.2831853f / omega;
+    const float index = SeaCrestIndex(phase + omega * since);
+    const float along = (w.y * x - w.x * z) / SEA_CAP_LENGTH; // along the front, in pieces
+    const float piece = floor(along);
+    const float moment = (t - since) / SEA_CAP_SECONDS + Hash21(piece, index + 0.5f); // when the band reached this water
+    const float draw = Hash21(piece + floor(moment) * 17.0f, index * 3.1f + 1.7f);
+    if (draw < 1.0f - SEA_CAP_SHARE)
+    {
+        return 0.0f;
+    }
+    const float middle = sin(3.1415927f * (along - piece)) * sin(3.1415927f * frac(moment)); // 0 at the ends of the piece and moment
+    // a log-normal brightness of the piece without its long tail (the open sea has no bright flash): four draws, as SeaLuck's noises
+    const float sum = Hash21(piece + 5.1f, index * 2.3f) + Hash21(piece * 1.3f + 7.0f, index) + Hash21(piece - 3.0f, index * 1.7f) + Hash21(index, piece * 0.7f);
+    const float luck = min(exp(SEA_LUCK * (sum - 2.0f)), 1.5f);
+    // the rise, no sharper than two pixels where the band runs over the water at omega / k metres a second
+    const float rise = max(SEA_CAP_RISE, 2.0f * footprint * w.z / omega);
+    const float light = (1.0f - exp(-since / rise)) * exp(-since / max(fade, 0.01f));
+    return SEA_CAP_LIGHT * light * middle * middle * luck * open * SeaPatch(x, z);
 }
 
 // The traveller in the water: `energy` (render/SeaEnergy.h SeaStirEnergy) at the feet, falling off as a bell over SEA_STIR_RADIUS;

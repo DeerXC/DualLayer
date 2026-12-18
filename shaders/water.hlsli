@@ -188,8 +188,8 @@ float SeaEnergyAt(float2 place)
 // The glow of the sea from inside (seaglow.hlsli, DESIGN 6.6) at the place at rest `rest`, seen along v, `footprint` metres a pixel,
 // `metres` from the coast, over `shallow` metres of water above what stands in it (the depth behind the water): the energy there with
 // the grain of its sparkles, the energy read under the surface along the view (it slides against the surface as the eye moves: a glow
-// in the water, not on it), and the flash where the last crest of the swell met a post or a hull (not on the coast itself: the coast
-// has its breakers).
+// in the water, not on it), the flash where the last crest of the swell met a post or a hull (not on the coast itself: the coast
+// has its breakers), and the rare crests breaking on the open sea (SeaCaps).
 float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float shallow)
 {
     const float lean = 1.0 / max(v.y, 0.2); // metres along the water a metre down, as a part of v's own
@@ -201,7 +201,8 @@ float3 SeaGlowAt(float2 rest, float3 v, float footprint, float metres, float sha
     const float since = frac((1.5707963 - phase) / 6.2831853) * 6.2831853 / omega; // the phase falls with the time: back to the crest
     const float hit = SeaHit(shallow, since, SeaLuck(rest.x, rest.y, SeaCrestIndex(phase + omega * since)), seaEnergy.x) *
                       smoothstep(0.5, 1.5, metres);
-    const float energy = SeaEnergyAt(rest) + hit;
+    const float caps = SeaCaps(rest.x, rest.y, metres, time, seaParams.y, seaParams.z, seaParams.w, seaEnergy.x, footprint);
+    const float energy = SeaEnergyAt(rest) + hit + caps;
     return SeaGlowLight(energy, SeaGrain(rest.x, rest.y, time, footprint), under, seaGlow.rgb);
 }
 

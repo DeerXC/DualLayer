@@ -5,11 +5,11 @@
 //          the map's, holds how much light each piece of water gives. Every frame one full-screen pass reads the last frame's
 //          texture and writes the other (two textures take turns: ping-pong, as a pass cannot read the target it writes): the old
 //          energy fades by SeaEnergyKeep, drifts a little with the swell and spreads to its neighbours, and the stamps of this
-//          frame are added (the waves that break on the coast, rare crests on the open sea, the traveller in the water:
-//          shaders/seaglow.hlsli). The water reads the texture and turns the energy into colour; nothing glows where nothing
-//          stirred the water.
+//          frame are added (the waves that break on the coast, the traveller in the water: shaders/seaglow.hlsli). The water reads
+//          the texture and turns the energy into colour; nothing glows where nothing stirred the water.
 // Place:   the texture lies still over the island: the coast, where every stamp falls, is inside the map with open sea round it,
-//          so the energy has no edge that could be seen, wherever the eye is.
+//          so the energy has no edge that could be seen, wherever the eye is. The rare crests breaking on the open sea need no
+//          history and are drawn by the water itself (seaglow.hlsli SeaCaps), out to the horizon.
 // Why:     a glow that is a function of the place and the time only (C8) lit calm water and had no history; a stamp that fades
 //          leaves a trail behind its cause and dies within about a second, as the light of the plankton does.
 // Plain data, no Direct3D: tested without a window (tests/test_style.cpp).
