@@ -3208,27 +3208,44 @@ void TestSeaGlow()
         last = length(c);
     }
     CHECK(coreOnlyHigh && rising && whiteness(hot) > 0.35f);
-    // the grain keeps the mean of the light (it moves light, never makes it), varies near, and is only light far away
-    double grainSum = 0.0;
-    float grainLow = 10.0f;
-    float grainHigh = 0.0f;
-    const int grainN = 200000;
-    for (int i = 0; i < grainN; ++i)
-    {
-        const float g = SeaGrain(3.0f + 0.00731f * i, -7.0f + 0.00413f * (i % 977), 0.37f * (i % 13), 0.002f);
-        grainSum += g;
-        grainLow = std::min(grainLow, g);
-        grainHigh = std::max(grainHigh, g);
-    }
-    std::printf("  sea glow: the grain's mean %.3f, %.2f .. %.2f near\n", grainSum / grainN, grainLow, grainHigh);
-    CHECK(Near(static_cast<float>(grainSum / grainN), 1.0f, 0.1f) && grainLow < 0.2f && grainHigh > 3.0f);
+    // the grain keeps the mean of the light (it moves light, never makes it) near and far; far away its sparkles are larger (a few
+    // pixels across) and gentler, so the far glow keeps a grain and is not a flat fill
+    const auto grainOf = [](float footprint, float& spread) {
+        double sum = 0.0;
+        double square = 0.0;
+        const int n = 200000;
+        for (int i = 0; i < n; ++i)
+        {
+            const float g = SeaGrain(3.0f + 0.00731f * static_cast<float>(i) * (1.0f + footprint * 40.0f),
+                                     -7.0f + 0.00413f * static_cast<float>(i % 977) * (1.0f + footprint * 40.0f),
+                                     0.37f * static_cast<float>(i % 13), footprint);
+            sum += g;
+            square += static_cast<double>(g) * g;
+        }
+        const double mean = sum / n;
+        spread = static_cast<float>(std::sqrt(std::max(square / n - mean * mean, 0.0)));
+        return static_cast<float>(mean);
+    };
+    float spreadNear = 0.0f;
+    float spreadMid = 0.0f;
+    float spreadFar = 0.0f;
+    const float meanNear = grainOf(0.002f, spreadNear);
+    const float meanMid = grainOf(0.03f, spreadMid);
+    const float meanFar = grainOf(0.2f, spreadFar);
+    std::printf("  sea glow: the grain's mean %.3f near, %.3f at 0.03 m a pixel, %.3f at 0.2 m; its spread %.2f, %.2f, %.2f\n", meanNear,
+                meanMid, meanFar, spreadNear, spreadMid, spreadFar);
+    CHECK(Near(meanNear, 1.0f, 0.1f) && Near(meanMid, 1.0f, 0.1f) && Near(meanFar, 1.0f, 0.1f));
+    CHECK(spreadNear > 2.0f && spreadMid < spreadNear && spreadFar < spreadMid && spreadFar > 0.3f);
+    CHECK(SeaGrainLevel(0.002f) == 0.0f && SeaGrainLevel(0.2f) > SeaGrainLevel(0.03f));
+    // the glow is whole near the eye and fainter far away, into the haze of the night
+    CHECK(SeaGlowAway(5.0f) == 1.0f && SeaGlowAway(SEA_GLOW_NEAR) == 1.0f && SeaGlowAway(100.0f) < SeaGlowAway(50.0f) &&
+          SeaGlowAway(300.0f) < 0.4f && SeaGlowAway(300.0f) > 0.15f);
     // a faint glow is mostly sparkles, a core almost even: the same energy and grain give less spread at the core
     const float3 faintSpot = SeaGlowLight(0.2f, 4.0f, 0.0f, core);
     const float3 faintGap = SeaGlowLight(0.2f, 0.0f, 0.0f, core);
     const float3 coreSpot = SeaGlowLight(2.0f, 4.0f, 0.0f, core);
     const float3 coreGap = SeaGlowLight(2.0f, 0.0f, 0.0f, core);
     CHECK(length(faintGap) / length(faintSpot) < length(coreGap) / length(coreSpot));
-    CHECK(SeaGrain(3.3f, 4.4f, 1.0f, 0.5f) == 1.0f);
     // the flash on a post: whole where the crest has just passed and the water is shallow over what stands in it, half gone after
     // fade ln 2, none in open water
     CHECK(Near(SeaHit(0.0f, 0.0f, 1.0f, fade), SEA_HIT, 1.0e-5f) && SeaHit(SEA_HIT_REACH, 0.0f, 1.0f, fade) == 0.0f);
