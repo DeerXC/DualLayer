@@ -30,11 +30,11 @@ class PlanHouse:
     a list of (face, kind, u, level) with kind 'window', 'door' or 'store' (a wide door of planks), level the floor over the pad it opens from (0: the pad)
     or 'square' (the threshold on the market square, spec.SQUARE_Z); `boxes`: the windows that carry a box of geraniums in A (their index in `openings`);
     `lamp`: (face, u, level) of a lantern on an iron arm over a door of that level; `tile` the roof's colour (None: the harbour's terracotta, office.ROOF);
-    `dormers`: the u of each dormer on the front and the back slopes (dormer_places)."""
+    `dormers`: the u of each dormer on the front and the back slopes (dormer_places); `shutters`: whether its windows have shutters."""
 
-    def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, moments=("A", "B"), tile=None, dormers=()):
+    def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, moments=("A", "B"), tile=None, dormers=(), shutters=True):
         self.tag, self.wash, self.trim, self.seed, self.moments = tag, wash, trim, seed, moments
-        self.openings, self.boxes, self.lamp, self.tile, self.dormers = openings, boxes, lamp, tile, dormers
+        self.openings, self.boxes, self.lamp, self.tile, self.dormers, self.shutters = openings, boxes, lamp, tile, dormers, shutters
         self.w, self.d = p["w"], p["d"]
         self.foot, self.pad, self.eave, self.ridge, self.over = p["foot"], p["pad"], p["eave"], p["ridge"], p["over"]
         self.chimney = p["chimney"]                                       # None: the plan's has none
@@ -68,7 +68,9 @@ def materials(house, moment):
                 step=kit.flat("step", kit.STEP),
                 wash=kit.flat("wash_" + key, of(house.wash)), tone=kit.flat("wash_tone_" + key, kit.lighter(of(house.wash))),
                 trim=kit.flat("trim_" + key, of(house.trim)), door=kit.flat("door_" + key, of(house.trim)),
-                base=kit.flat("base_" + key, of(kit.BASE)), roof=kit.flat("tile_" + key, tile(house, moment)),
+                base=kit.flat("base_course_" + key, of(tuple(c * spec.PLAIN["base"]["value"] for c in kit.STONE))),
+                course=kit.flat("wash_course_" + key, of(kit.lighter(house.wash))), cornice=kit.flat("wash_cornice_" + key, of(kit.lighter(house.wash))),
+                quoin=kit.flat("wash_quoin_" + key, of(kit.lighter(house.wash, 0.5))), roof=kit.flat("tile_" + key, tile(house, moment)),
                 roof_under=kit.flat("roof_under_market", office.ROOF_UNDER, both=True), ridge=kit.flat("tile_ridge_" + key, ridge(house, moment)),
                 frame=kit.flat("casing_white", spec.PLAIN["frame"]))
 
@@ -128,21 +130,35 @@ def door(b, Mm, u, z, w, h, moment, wide=False):
     b.box(Mm["step"], u - w / 2 - 0.1, u + w / 2 + 0.1, -0.30, REVEAL + 0.12, z - 0.12, z + 0.02)
 
 
+def eave_faces(house):
+    """The faces a roof's eave runs along: all four under a hip or a mansard, the front and the back under a gable along the front, the ends under one across it."""
+    if house.kind in ("hip", "mansard"):
+        return ("front", "back", "end0", "end1")
+    return ("front", "back") if house.along else ("end0", "end1")
+
+
 def bands(b, Mm, house, face, length, top=None):
-    """The trim of a face, of the wall's tone (6.12): the base of stone colour up to the pad (the house's plinth), one band at the pad, quoins at both ends;
-    on the eave sides (front and back) a low cornice of two steps."""
+    """The mouldings of a face (DESIGN 6.12, spec.PLAIN): a dark stone base course from under the ground to `base` h over the pad, a string course at
+    each floor over it, quoins at both ends, long and short in turn, and along an eave a simple cornice of steps. `top`: the height a broken head stands
+    whole to (B), with no cornice on it."""
+    P = spec.PLAIN
     a, c = -length / 2, length / 2
-    b.box(Mm["base"], a, c, -0.03, 0.0, house.foot - 0.3, house.pad - 0.1)
-    b.box(Mm["tone"], a, c, -0.025, 0.0, house.pad - 0.1, house.pad + 0.12)
+    B, C, Q = P["base"], P["course"], P["quoin"]
+    head = house.eave if top is None else top
+    b.box(Mm["base"], a - B["out"], c + B["out"], -B["out"], 0.0, house.foot - 0.3, house.pad + B["h"])
+    for level in range(1, house.storeys):
+        z = house.floor(level)
+        if z + C["h"] < head:
+            b.box(Mm["course"], a - C["out"], c + C["out"], -C["out"], 0.0, z - C["h"] / 2, z + C["h"] / 2)
     for s, edge in ((-1, a), (1, c)):
-        z, k = house.pad + 0.4, 0
-        while z < (house.eave if top is None else top) - 0.6:                                         # quoins, long and short in turn
-            reach = 0.42 if k % 2 == 0 else 0.28
-            b.box(Mm["tone"], min(edge, edge - s * reach), max(edge, edge - s * reach), -0.012, 0.0, z, z + 0.38)
-            z += 0.42
+        z, k = house.pad + B["h"] + Q["gap"], 0
+        while z + Q["h"] < head - 0.3:
+            reach = Q["long"] if k % 2 == 0 else Q["short"]
+            b.box(Mm["quoin"], min(edge, edge - s * reach), max(edge, edge - s * reach), -Q["out"], 0.0, z, z + Q["h"])
+            z += Q["h"] + Q["gap"]
             k += 1
-    if face in ("front", "back") and top is None:                           # no cornice on a broken head
-        kit.cornice(b, dict(Mm, paint=Mm["tone"]), length + 0.02, house.eave, steps=((0.06, 0.10), (0.14, 0.08)))
+    if top is None and face in eave_faces(house):
+        kit.cornice(b, dict(Mm, paint=Mm["cornice"]), length + 0.02, house.eave, steps=P["cornice"])
 
 
 def roof(b, Mm, house, moment):
@@ -385,12 +401,12 @@ def build_house(house):
             b = builders[face]
             if kind == "window":
                 if moment == "A":
-                    state = "shut" if (k + house.seed) % 5 == 3 else "open"
+                    state = None if not house.shutters else "shut" if (k + house.seed) % 5 == 3 else "open"
                     void = False
                 else:                                                            # B: a third of the leaves gone (half of those holes dark), some hanging. (No
                     # kit.weather here: a house on a sloping street knows one foot, not the ground along its wall, so a patch would hang in the wall.)
                     n = (k + house.seed) % 6
-                    state = None if n in (0, 3) or house.ruin_b else "hang" if n == 4 else "shut"
+                    state = None if n in (0, 3) or house.ruin_b or not house.shutters else "hang" if n == 4 else "shut"
                     void = n == 0
                 kit.window(b, Mm, u, z, w, h, REVEAL, FRAME, state, rng, box=(moment == "A" and k in house.boxes), void=void)
             else:
