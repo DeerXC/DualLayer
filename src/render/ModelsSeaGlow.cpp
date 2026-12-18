@@ -66,8 +66,9 @@ bool Models::CreateSeaGlowResources()
 }
 
 // One frame of the energy: the window moves with the eye in whole texels, the old energy is read through that shift, fades by
-// the set's sea_glow_fade and drifts with the swell (seaenergy.hlsl PSStep). The time is the frame's (Update), stepped once
-// even when the frame draws more than one picture.
+// the set's sea_glow_fade and drifts with the swell, and the stamps of the frame are added: the breaking waves of the coast
+// (from the map of the shore), rare crests of the open sea and the traveller's feet (seaenergy.hlsl PSStep). The time is the
+// frame's (Update), stepped once even when the frame draws more than one picture.
 void Models::StepSeaGlow(ID3D11DeviceContext* context, const XMFLOAT3& eye, int layer)
 {
     const LightingSet& light = LightingOf(layer);
@@ -93,6 +94,11 @@ void Models::StepSeaGlow(ID3D11DeviceContext* context, const XMFLOAT3& eye, int 
     step.window = XMFLOAT4(now.x0, now.z0, texel, 1.0f / kSeaEnergyMetres);
     step.last = XMFLOAT4(m_seaWindow.x0, m_seaWindow.z0, SeaEnergyKeep(dt, light.seaGlowFade), dt);
     step.swell = XMFLOAT4(light.swell[0], light.swell[1], light.swell[2] * 0.017453293f, m_time);
+    step.shore = m_shorePlace;
+    step.coast = XMFLOAT4(m_shoreByte, 0.0f, 0.0f, 0.0f);
+    const float stir = SeaStirEnergy(m_stirFeet.y, m_seaLevel, m_stirSpeed, dt, m_stirWasIn);
+    m_stirWasIn = SeaStirIn(m_stirFeet.y, m_seaLevel);
+    step.stir = XMFLOAT4(m_stirFeet.x, m_stirFeet.z, stir, 0.0f);
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (FAILED(context->Map(m_seaStepBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
     {
@@ -113,16 +119,23 @@ void Models::StepSeaGlow(ID3D11DeviceContext* context, const XMFLOAT3& eye, int 
     viewport.MaxDepth = 1.0f;
     context->RSSetViewports(1, &viewport);
     context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
-    ID3D11ShaderResourceView* lastEnergy = m_seaEnergyView[m_seaEnergyNow].Get();
-    context->PSSetShaderResources(0, 1, &lastEnergy);
+    ID3D11ShaderResourceView* read[2] = {m_seaEnergyView[m_seaEnergyNow].Get(), m_shoreMap.Get()};
+    context->PSSetShaderResources(0, 2, read); // t1 empty when the town has no map: the step then reads no coast
     ID3D11SamplerState* sampler = m_sampler.Get();
     context->PSSetSamplers(0, 1, &sampler);
     ID3D11Buffer* constants = m_seaStepBuffer.Get();
     context->PSSetConstantBuffers(0, 1, &constants);
     DrawFullScreen(context, m_seaStepShader.Get());
-    context->PSSetShaderResources(0, 1, none); // t0 is the shadow map of the scene
+    ID3D11ShaderResourceView* empty[2] = {};
+    context->PSSetShaderResources(0, 2, empty); // t0 is the shadow map of the scene
     m_seaEnergyNow = next;
     m_seaWindow = now;
+}
+
+void Models::SetWaterStir(const XMFLOAT3& feet, float speed)
+{
+    m_stirFeet = feet;
+    m_stirSpeed = speed;
 }
 
 } // namespace dl

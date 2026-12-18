@@ -99,8 +99,11 @@ struct SeaStepConstants
     DirectX::XMFLOAT4 window; // x, y: the corner of this frame's window (world x, z), z: a texel's side, w: 1 / the window's side
     DirectX::XMFLOAT4 last;   // x, y: the corner of the last frame's window, z: the part of the energy left, w: the frame's seconds
     DirectX::XMFLOAT4 swell;  // x: the swell's height, y: its length, z: its bearing (radians), w: the time (seconds)
+    DirectX::XMFLOAT4 shore;  // the map of the distance from the coast: its corner (world x, z), 1 / its width, 1 / its depth
+    DirectX::XMFLOAT4 coast;  // x: the metres of a whole byte of that map (0: none), yzw unused
+    DirectX::XMFLOAT4 stir;   // x, y: the traveller's feet (world x, z), z: the energy added there this frame, w unused
 };
-static_assert(sizeof(SeaStepConstants) == 48, "cbuffer Step of shaders/seaenergy.hlsl is 48 bytes");
+static_assert(sizeof(SeaStepConstants) == 96, "cbuffer Step of shaders/seaenergy.hlsl is 96 bytes");
 
 // KEEP IN SYNC: cbuffer Ground in shaders/ground.hlsli (field for field). Written once when the town is loaded (SetGround).
 struct GroundConstants

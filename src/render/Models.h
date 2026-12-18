@@ -293,6 +293,10 @@ class Models
         m_contact = DirectX::XMFLOAT4(feet.x, feet.y, feet.z, shown ? 1.0f : 0.0f);
     }
 
+    /// Where the traveller's feet are and how fast they move over the ground (metres a second), for the light they stir in
+    /// the glowing sea (render/SeaEnergy.h SeaStirEnergy). Call it every frame; out of the water it stirs nothing.
+    void SetWaterStir(const DirectX::XMFLOAT3& feet, float speed);
+
     /// --perf, the moment S: the ripple to the other layer stands still at `progress` (LayerRipple::Hold).
     void HoldRipple(float progress)
     {
@@ -647,6 +651,9 @@ class Models
     SeaWindow m_seaWindow;        // the window of that energy over the sea
     bool m_seaEnergyLive = false; // false: the textures hold no last frame (the glow was off): cleared before the next step
     float m_seaStepSeconds = 0.0f; // UNITS: seconds: the time of the frame (Update) that the energy has not yet stepped (0 after)
+    DirectX::XMFLOAT3 m_stirFeet = DirectX::XMFLOAT3(0.0f, 1.0e6f, 0.0f); // the traveller's feet (SetWaterStir): far over the sea
+    float m_stirSpeed = 0.0f;   // UNITS: metres a second over the ground
+    bool m_stirWasIn = false;   // the feet were in the water at the last step (a plunge is one burst)
     // ---- the ripple
     LayerRipple m_ripple;
     Microsoft::WRL::ComPtr<ID3D11VertexShader> m_rippleVertexShader;

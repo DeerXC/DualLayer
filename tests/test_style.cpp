@@ -3020,6 +3020,108 @@ void TestReflect()
     CHECK(night.waterMoon == 1.0f);
 }
 
+// The stamps of the glowing sea (seaglow.hlsli SeaStamps, render/SeaEnergy.h): each frame the energy of a texel is kept by
+// SeaEnergyKeep and the stamps of the frame are added, as shaders/seaenergy.hlsl does (without the drift and the spread).
+void TestSeaStamps()
+{
+    const float fade = ShippedSet(dl::kLightClear).seaGlowFade;
+    const dl::LightingSet clear = ShippedSet(dl::kLightClear);
+    const float height = clear.swell[0];
+    const float length = clear.swell[1];
+    const float heading = clear.swell[2] * 0.017453293f;
+    const float dt = 1.0f / 60.0f;
+    const float keep = dl::SeaEnergyKeep(dt, fade);
+    const float dark = 0.05f; // under this the water reads as unlit
+    // the brightness of a stamp: log-normal, never 0, most about 1, a few several times brighter (a long tail: the mean over the median)
+    std::vector<float> luck;
+    for (int i = 0; i < 4000; ++i)
+    {
+        luck.push_back(SeaLuck(i * 1.37f, i * 0.61f, static_cast<float>(i % 97)));
+    }
+    std::sort(luck.begin(), luck.end());
+    float mean = 0.0f;
+    for (const float b : luck)
+    {
+        mean += b / static_cast<float>(luck.size());
+    }
+    const float median = luck[luck.size() / 2];
+    const float high = luck[luck.size() * 95 / 100];
+    std::printf("  sea glow: stamp brightness median %.2f, mean %.2f, 95th %.2f, least %.3f\n", median, mean, high, luck.front());
+    CHECK(luck.front() > 0.0f && median > 0.5f && median < 2.0f && mean > 1.1f * median && high > 2.5f * median);
+    // the coast (a straight coast along x, the distance its z): the water there flashes as the crests break and goes dark between
+    // them; nothing glows past the farthest line of breaking; the line moves along the coast
+    const int points = 40;
+    std::vector<float> energy(static_cast<std::size_t>(points) * 40, 0.0f); // 40 points along the coast, 40 distances 0.25 m apart
+    int litNear = 0;
+    int samples = 0;
+    float farthest[40] = {};
+    bool farDark = true;
+    for (int f = 0; f < 60 * 30; ++f)
+    {
+        const float t = 100.0f + f * dt;
+        for (int i = 0; i < points; ++i)
+        {
+            for (int j = 0; j < 40; ++j)
+            {
+                const float x = i * 1.5f;
+                const float metres = j * 0.25f;
+                float& e = energy[static_cast<std::size_t>(i * 40 + j)];
+                e = e * keep + SeaBreakers(x, metres, metres, t) * dt;
+                if (f >= 60 * 3 && j == 4)
+                {
+                    litNear += e > dark ? 1 : 0;
+                    ++samples;
+                }
+                if (e > dark)
+                {
+                    farthest[i] = std::max(farthest[i], metres);
+                }
+                farDark = farDark && (metres < SEA_BREAK_AT * 2.0f + SEA_BREAK_EDGE || e == 0.0f);
+            }
+        }
+    }
+    const float nearShare = static_cast<float>(litNear) / static_cast<float>(samples);
+    const float reachLow = *std::min_element(farthest, farthest + points);
+    const float reachHigh = *std::max_element(farthest, farthest + points);
+    std::printf("  sea glow: 1 m from the coast lit %.0f%% of the time; the breakers reach %.2f .. %.2f m out\n", 100.0f * nearShare,
+                reachLow, reachHigh);
+    CHECK(nearShare > 0.1f && nearShare < 0.75f && farDark && reachHigh - reachLow > 1.0f);
+    // the open sea (no coast near): mostly dark, a few faint crests breaking
+    const int side = 80; // 40 m at half a metre
+    std::vector<float> open(static_cast<std::size_t>(side) * side, 0.0f);
+    int darkCount = 0;
+    int counted = 0;
+    float brightest = 0.0f;
+    for (int f = 0; f < 60 * 8; ++f)
+    {
+        const float t = 300.0f + f * dt;
+        for (int k = 0; k < side * side; ++k)
+        {
+            const float x = 200.0f + (k % side) * 0.5f;
+            const float z = -150.0f + (k / side) * 0.5f;
+            float& e = open[static_cast<std::size_t>(k)];
+            e = e * keep + SeaStamps(x, z, 25.5f, t, height, length, heading) * dt;
+            if (f >= 60 * 3 && f % 30 == 0)
+            {
+                darkCount += e < dark ? 1 : 0;
+                ++counted;
+                brightest = std::max(brightest, e);
+            }
+        }
+    }
+    const float darkShare = static_cast<float>(darkCount) / static_cast<float>(counted);
+    std::printf("  sea glow: the open sea dark on %.1f%% of a sample, its brightest %.2f\n", 100.0f * darkShare, brightest);
+    CHECK(darkShare > 0.85f && darkShare < 0.999f && brightest < 2.0f);
+    CHECK(SeaWhitecaps(3.0f, 4.0f, 2.0f, 7.0f, height, length, heading) == 0.0f); // the coast's own waves near it
+    // the traveller: nothing out of the water, a little standing in it, more walking, a burst where the feet go in
+    CHECK(dl::SeaStirEnergy(0.2f, 0.0f, 1.0f, dt, false) == 0.0f && dl::SeaStirEnergy(-3.0f, 0.0f, 1.0f, dt, true) == 0.0f);
+    CHECK(dl::SeaStirEnergy(-0.2f, 0.0f, 0.0f, dt, true) > 0.0f &&
+          dl::SeaStirEnergy(-0.2f, 0.0f, 2.0f, dt, true) > dl::SeaStirEnergy(-0.2f, 0.0f, 0.0f, dt, true));
+    CHECK(Near(dl::SeaStirEnergy(-0.2f, 0.0f, 0.0f, dt, false) - dl::SeaStirEnergy(-0.2f, 0.0f, 0.0f, dt, true), dl::kSeaStirPlunge,
+               1.0e-5f));
+    CHECK(SeaStir(0.0f, 0.0f, 2.0f) == 2.0f && SeaStir(SEA_STIR_RADIUS * 3.0f, 0.0f, 2.0f) < 0.01f);
+}
+
 // 14. the glowing sea (docs/DESIGN.md 6.6, shaders/seaglow.hlsli)
 void TestSeaGlow()
 {
@@ -3059,6 +3161,7 @@ void TestSeaGlow()
     // the lit water drifts slowly and spreads a little each frame
     CHECK(Near(length(float3(SeaDrift(0.3f).x, 0.0f, SeaDrift(0.3f).y)), SEA_DRIFT, 1.0e-5f) && SEA_DRIFT < 0.5f);
     CHECK(SeaSpreadPart(1.0f / 60.0f) > 0.0f && SeaSpreadPart(1.0f / 60.0f) < 0.2f && SeaSpreadPart(1.0f) == 1.0f);
+    TestSeaStamps();
     // on the open sea a crest keeps only the lower step
     CHECK(SeaNearShore(0.0f) == 1.0f && SeaSteps(SeaNearShore(SEA_NEAR) * 1.0f, 1.0e-4f) < SEA_HALF + 1.0e-6f);
     // three flat steps: 0, SEA_HALF and 1, each held between the edges
