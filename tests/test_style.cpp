@@ -3119,8 +3119,8 @@ void TestSeaStamps()
             const float t = 300.0f + 0.5f * static_cast<float>(f);
             for (int k = 0; k < 80 * 80; ++k)
             {
-                const float x = 200.0f + static_cast<float>(k % 80) * 0.5f;
-                const float z = -150.0f + static_cast<float>(k / 80) * 0.5f;
+                const float x = 200.0f + static_cast<float>(k % 80) * 2.0f; // 160 m: several gusts of the wind
+                const float z = -150.0f + static_cast<float>(k / 80) * 2.0f;
                 const float e = SeaCaps(x, z, 25.5f, t, height, length, heading, fade, footprint);
                 darkCount += e < dark ? 1 : 0;
                 ++counted;
@@ -3140,15 +3140,16 @@ void TestSeaStamps()
     CHECK(SeaCaps(3.0f, 4.0f, 2.0f, 7.0f, height, length, heading, fade, 0.01f) == 0.0f); // the coast's own waves near it
     // a crest's light is continuous in time: a frame later it has moved by little (no flash appears whole)
     float jump = 0.0f;
-    for (int k = 0; k < 20000; ++k)
+    for (int k = 0; k < 40000; ++k)
     {
-        const float x = 200.0f + static_cast<float>(k % 200) * 0.2f;
-        const float z = -150.0f + static_cast<float>(k / 200) * 0.2f;
-        jump = std::max(jump, std::fabs(SeaCaps(x, z, 25.5f, 301.0f + dt, height, length, heading, fade, 0.01f) -
-                                        SeaCaps(x, z, 25.5f, 301.0f, height, length, heading, fade, 0.01f)));
+        const float x = 200.0f + static_cast<float>(k % 200) * 0.7f;
+        const float z = -150.0f + static_cast<float>(k / 200) * 0.7f;
+        const float t = 301.0f + static_cast<float>(k % 7) * 1.3f;
+        jump = std::max(jump, std::fabs(SeaCaps(x, z, 25.5f, t + dt, height, length, heading, fade, 0.01f) -
+                                        SeaCaps(x, z, 25.5f, t, height, length, heading, fade, 0.01f)));
     }
     std::printf("  sea glow: the open sea's largest change in a frame %.3f\n", jump);
-    CHECK(jump < 0.25f);
+    CHECK(jump > 0.0f && jump < 0.25f);
     // the traveller: nothing out of the water, a little standing in it, more walking, a burst where the feet go in
     CHECK(dl::SeaStirEnergy(0.2f, 0.0f, 1.0f, dt, false) == 0.0f && dl::SeaStirEnergy(-3.0f, 0.0f, 1.0f, dt, true) == 0.0f);
     CHECK(dl::SeaStirEnergy(-0.2f, 0.0f, 0.0f, dt, true) > 0.0f &&
@@ -3253,7 +3254,7 @@ void TestSeaGlow()
     CHECK(SeaGrainLevel(0.002f) == 0.0f && SeaGrainLevel(0.2f) > SeaGrainLevel(0.03f));
     // the glow is whole near the eye and fainter far away, into the haze of the night
     CHECK(SeaGlowAway(5.0f) == 1.0f && SeaGlowAway(SEA_GLOW_NEAR) == 1.0f && SeaGlowAway(100.0f) < SeaGlowAway(50.0f) &&
-          SeaGlowAway(300.0f) < 0.4f && SeaGlowAway(300.0f) > 0.15f);
+          SeaGlowAway(300.0f) < 0.25f && SeaGlowAway(300.0f) > 0.1f);
     // a faint glow is mostly sparkles, a core almost even: the same energy and grain give less spread at the core
     const float3 faintSpot = SeaGlowLight(0.2f, 4.0f, 0.0f, core);
     const float3 faintGap = SeaGlowLight(0.2f, 0.0f, 0.0f, core);

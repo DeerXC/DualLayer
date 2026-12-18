@@ -48,9 +48,11 @@ float SeaSpreadPart(float dt)
 #define SEA_WASH 3.0f          // the extra light where the broken wave slaps the wall or runs up the beach ...
 #define SEA_WASH_WIDTH 0.4f    // UNITS: metres from the coast: ... falling over this
 #define SEA_CAP_LENGTH 4.0f    // UNITS: metres: the piece of a swell's crest that may break on the open sea
-#define SEA_CAP_SHARE 0.25f    // the part of those pieces that break in a moment of SEA_CAP_SECONDS
+#define SEA_CAP_SHARE 0.9f     // the part of those pieces that break in a moment of SEA_CAP_SECONDS where the wind gusts most ...
+#define SEA_CAP_GUST 50.0f     // UNITS: metres: ... in gusts this large, so the breaking crests gather in groups with dark sea between
+#define SEA_CAP_GUST_SPEED 1.5f // UNITS: metres a second: how fast the gusts move across the crests
 #define SEA_CAP_SECONDS 1.0f   // UNITS: seconds: how long a piece breaks
-#define SEA_CAP_LIGHT 1.0f     // the energy of the middle of a breaking piece as its crest has just passed: faint ...
+#define SEA_CAP_LIGHT 0.8f     // the energy of the middle of a breaking piece as its crest has just passed: faint ...
 #define SEA_CAP_RISE 0.12f     // UNITS: seconds: ... reached over about this as the band of foam arrives
 #define SEA_STIR_RADIUS 0.5f   // UNITS: metres: the size of the light round the traveller's feet in the water
 
@@ -118,7 +120,8 @@ float SeaStamps(float x, float z, float metres, float t)
 // function of `since`, the seconds since the band of foam of the last crest reached this water (the swell's phase falls steadily with
 // the time). It rises over SEA_CAP_RISE as the crest breaks and fades by e over `fade` behind it, so a lit trail follows each breaking
 // piece. The crest is cut into pieces SEA_CAP_LENGTH long along its front; each piece of each crest breaks in moments of
-// SEA_CAP_SECONDS (beginning at a time of its own) by a draw of SEA_CAP_SHARE, rising and falling over the moment. Faint, in the
+// SEA_CAP_SECONDS (beginning at a time of its own) by a draw of up to SEA_CAP_SHARE, the most in the gusts of the wind that move over
+// the sea (SEA_CAP_GUST), rising and falling over the moment; the luckiest reach the white-cyan core. Faint, in the
 // patches of the plankton, and none where the waves of the coast take over.
 float SeaCaps(float x, float z, float metres, float t, float height, float length, float heading, float fade, float footprint)
 {
@@ -137,15 +140,20 @@ float SeaCaps(float x, float z, float metres, float t, float height, float lengt
     const float piece = floor(along);
     const float moment = (t - since) / SEA_CAP_SECONDS + Hash21(piece, index + 0.5f); // when the band reached this water
     const float draw = Hash21(piece + floor(moment) * 17.0f, index * 3.1f + 1.7f);
-    if (draw < 1.0f - SEA_CAP_SHARE)
+    // the gust over the piece of this crest as its moment began: read along the front at the piece's middle and across it at the crest's
+    // number (a wavelength apart) and at the gusts' own drift, so one share holds for the piece and the moment and none is cut or flips
+    const float began = (floor(moment) - Hash21(piece, index + 0.5f)) * SEA_CAP_SECONDS;
+    const float across = index * 6.2831853f / w.z - began * SEA_CAP_GUST_SPEED;
+    const float gust = smoothstep(0.58f, 0.8f, CloudNoise((piece + 0.5f) * SEA_CAP_LENGTH / SEA_CAP_GUST + 17.0f, across / SEA_CAP_GUST));
+    if (draw < 1.0f - SEA_CAP_SHARE * gust)
     {
         return 0.0f;
     }
     const float middle = sin(3.1415927f * (along - piece)) * sin(3.1415927f * frac(moment)); // 0 at the ends of the piece and moment
-    // a log-normal brightness of the piece without its long tail (the open sea has no bright flash): four draws, as SeaLuck's noises
+    // a log-normal brightness of the piece, its long tail cut at twice the median (few open-sea flashes reach the core): four draws
     const float sum = Hash21(piece + 5.1f, index * 2.3f) + Hash21(piece * 1.3f + 7.0f, index) + Hash21(piece - 3.0f, index * 1.7f) +
                       Hash21(index, piece * 0.7f);
-    const float luck = min(exp(SEA_LUCK * (sum - 2.0f)), 1.5f);
+    const float luck = min(exp(SEA_LUCK * (sum - 2.0f)), 2.0f);
     // the rise, no sharper than two pixels where the band runs over the water at omega / k metres a second
     const float rise = max(SEA_CAP_RISE, 2.0f * footprint * w.z / omega);
     const float light = (1.0f - exp(-since / rise)) * exp(-since / max(fade, 0.01f));
@@ -170,7 +178,7 @@ float SeaStir(float dx, float dz, float energy)
 #define SEA_GRAIN_PIXELS 3.0f   // the least pixels across a sparkle of the grain: farther, the grain's cells grow ...
 #define SEA_GRAIN_FADE 0.35f    // ... and its contrast falls by this power of two an octave
 #define SEA_GLOW_NEAR 20.0f     // UNITS: metres from the eye: the glow is whole up to here ...
-#define SEA_GLOW_FAR 90.0f      // UNITS: metres: ... and half of it this much farther (SeaGlowAway)
+#define SEA_GLOW_FAR 50.0f      // UNITS: metres: ... and half of it this much farther (SeaGlowAway)
 #define SEA_GRAIN_SHARE 0.135f  // the mean of a soft spot over its cell: the sparkles are scaled by its inverse, so the grain's mean is 1
 #define SEA_GRAIN_LOW 0.15f     // the part of a faint glow's light between the sparkles (the rest is gathered into them) ...
 #define SEA_GRAIN_HIGH 0.75f    // ... and of a core's: a faint glow is a scatter of sparkles, a core almost even light
