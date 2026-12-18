@@ -45,4 +45,27 @@ inline float SeaEnergyKeep(float dt, float fadeSeconds)
     return std::exp(-std::max(dt, 0.0f) / std::max(fadeSeconds, 0.01f));
 }
 
+inline constexpr float kSeaStirWade = 1.2f;   ///< energy a second at the feet while the traveller stands in the water ...
+inline constexpr float kSeaStirStride = 1.6f; ///< ... and more for each metre a second of walking there
+inline constexpr float kSeaStirPlunge = 1.5f; ///< energy at once where the feet go into the water
+inline constexpr float kSeaStirDeep = 1.5f;   ///< UNITS: metres: feet deeper than this under the surface stir no light at the top
+
+/// True when feet at the height `feetY` are in the sea whose surface is at `seaLevel` (and not so deep that the light is lost).
+inline bool SeaStirIn(float feetY, float seaLevel)
+{
+    return feetY < seaLevel && feetY > seaLevel - kSeaStirDeep;
+}
+
+/// The energy the traveller adds at the feet this frame (shaders/seaglow.hlsli SeaStir): standing in the water a little, walking more
+/// (`speed` metres a second over the ground), and a burst where the feet go in (`wasIn`: they were in the frame before). Nothing out
+/// of the water.
+inline float SeaStirEnergy(float feetY, float seaLevel, float speed, float dt, bool wasIn)
+{
+    if (!SeaStirIn(feetY, seaLevel))
+    {
+        return 0.0f;
+    }
+    return (kSeaStirWade + kSeaStirStride * std::max(speed, 0.0f)) * std::max(dt, 0.0f) + (wasIn ? 0.0f : kSeaStirPlunge);
+}
+
 } // namespace dl

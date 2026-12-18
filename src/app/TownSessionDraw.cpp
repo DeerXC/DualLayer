@@ -96,6 +96,11 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
+    // the light the feet stir in the glowing sea (render/SeaEnergy.h): their speed over the ground this frame (a jump back to a
+    // safe place is no stride)
+    const float stride = std::hypot(feet.x - frame.feetBeforeMove.x, feet.z - frame.feetBeforeMove.z);
+    m_gpu.models.SetWaterStir(DirectX::XMFLOAT3(feet.x, feet.y, feet.z),
+                              frame.dt > 0.0f ? std::min(stride / frame.dt, 10.0f) : 0.0f);
     // the light: the torch at the hand goes to the renderer (docs/DESIGN.md 3.7), and a soft glow is drawn round every
     // lamp near. The hand is a fixed place ahead of the right shoulder.
     const float sy = std::sin(m_avatarYaw);
