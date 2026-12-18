@@ -242,6 +242,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The glowing sea's open-sea flashes gathered in drifting gusts of wind, and the far glow fades to half 70 m from the eye (2026-12-18, DESIGN 6.6, `shaders/seaglow.hlsli` `SeaCaps`, `SeaGlowAway`).
 - The plain houses' roofs all pitched at about 40 degrees with a 0.45 m overhang: gables, hips and three mansards, low square chimneys on the ridge, dormers on the slopes over the front and the back, each roof slate blue-grey, brick red or red-brown by building (2026-12-18, DESIGN 6.12, `spec.PLAIN`, `parts/houses.py` `hipped`, `art/harbour/planhouse.py`).
 - The plain houses' walls in six pale colours 0.05 of OKLab lightness apart, taken in turn so neighbours differ; a dark stone base course, a string course at each floor, quoins, a cornice along every eave; shutters on half of the houses, in clear colours; the roofs' chroma cap 0.10 (2026-12-18, DESIGN 6.12, 6.2, `spec.PLAIN`, `palette.py`, `art/harbour/planhouse.py` `bands`).
+- The plain houses' windows of many panes in white bars on every face and floor, their rows of glass leaning a little more upward so they mirror the sky from the horizon up; stone sills, shutters on one house in three, a painted shadow band under every eave; the market's houses rebaked on the same parts (2026-12-18, DESIGN 6.12, `art/harbour/planhouse.py` `window`, `panes`, `art/houses/look.py`).
 
 ## m1-models (done, 2026-11-17)
 

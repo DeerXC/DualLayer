@@ -251,7 +251,9 @@ class ArtTest(unittest.TestCase):
 
     def test_plain_house_looks(self):
         """The baked plain houses (art/houses_baked) as DESIGN 6.12 draws them: each roof one of the three colours of spec.PLAIN, all three used and
-        neighbours in a row apart; each wall one of the six pale colours; every house has a string course, a cornice, quoins and a dark base course."""
+        neighbours in a row apart; each wall one of the six pale colours; every house has a string course, a cornice, quoins and a dark base course,
+        stone sills and windows of white bars on all four of its faces (no large blank wall), whose rows of panes lean so they mirror the sky from the
+        horizon up."""
         folder = ROOT / spec.ART["houses"]["baked"]
         roofs, walls = {}, {}
         for tag in sorted(spec.ART["houses"]["houses"]):
@@ -261,6 +263,17 @@ class ArtTest(unittest.TestCase):
             walls[tag] = mats.get("wash_%s_A" % tag)
             for part in ("wash_course_%s_A" % tag, "wash_cornice_%s_A" % tag, "wash_quoin_%s_A" % tag, "base_course_%s_A" % tag):
                 self.assertTrue(any(name.startswith(part) for name in mats), (tag, part))
+            for part in ("stone_sill", "casing_white"):
+                self.assertTrue(any(name.startswith(part) for name in mats), (tag, part))
+            tris = np.concatenate([m.positions[m.indices] for m in art.piece(folder / ("%s.glb" % tag)) if m.role == M.ROLE_ID["glass"]])
+            cross = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+            big = np.linalg.norm(cross, axis=1) / 2 > 0.03                     # the faces of the panes, not their thin edges
+            glass = cross[big] / np.linalg.norm(cross[big], axis=1, keepdims=True)
+            flat = glass[:, :2] / np.maximum(np.linalg.norm(glass[:, :2], axis=1, keepdims=True), 1e-9)
+            facing = {tuple(np.round(f, 1)) for f in flat[np.abs(glass[:, 2]) < 0.5]}
+            self.assertGreaterEqual(len(facing), 4, (tag, facing))
+            lean = np.sin(np.radians(spec.PLAIN["tilt"] * (spec.PLAIN["panes"][1] - 1)))
+            self.assertGreater(glass[:, 2].max(), 0.9 * lean, tag)
         self.assertTrue(all(tuple(c) in [tuple(r) for r in spec.PLAIN["roofs"]] for c in roofs.values()), roofs)
         self.assertEqual(len(set(roofs.values())), len(spec.PLAIN["roofs"]))
         self.assertTrue(all(tuple(c) in [tuple(w) for w in spec.PLAIN["walls"]] for c in walls.values()), walls)
@@ -273,7 +286,7 @@ class ArtTest(unittest.TestCase):
     def test_plain_wall_colours(self):
         """The six pale walls of the plain houses (DESIGN 6.12, 6.2): pale (OKLab chroma 0.02 to 0.06), their values spread apart (0.04 or more between any
         two, 0.2 from the lightest to the darkest) so they stay apart in the evening and at night, and each two taken in turn differ by 45 degrees of hue
-        or 0.12 of lightness; the three roofs dark and saturated (chroma 0.06 to 0.10)."""
+        or 0.12 of lightness; the brick and the red-brown roofs saturated (chroma 0.06 to 0.10), the slate a blue-grey."""
         from town import materials as mats
         lch = [mats.to_lch(c) for c in spec.PLAIN["walls"]]
         self.assertEqual(len(lch), 6)
@@ -284,7 +297,7 @@ class ArtTest(unittest.TestCase):
         for (La, _Ca, ha), (Lb, _Cb, hb) in zip(lch, lch[1:] + lch[:1]):
             self.assertTrue(abs((ha - hb + 180.0) % 360.0 - 180.0) >= 45.0 or abs(La - Lb) >= 0.12, (ha, hb, La, Lb))
         for c in spec.PLAIN["roofs"]:
-            self.assertTrue(0.055 <= mats.to_lch(c)[1] <= 0.105, c)
+            self.assertTrue(0.035 <= mats.to_lch(c)[1] <= 0.105, c)                # (the slate a grey at 0.04: more read as cobalt in the game's grade)
 
     def test_market_plan_copies(self):
         """The market's houses stand where the plan puts them: the frame of the front, the size, the foot, the pad and the eave, and the roof and the chimney

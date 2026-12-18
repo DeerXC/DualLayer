@@ -233,6 +233,13 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False, 
     b.box(Mm["stone"], u - w / 2 - 0.09, u + w / 2 + 0.09, -0.08, reveal, z - 0.07, z)
     for (u0, u1, z0, z1) in ((u - w / 2 - frame, u - w / 2, z, z + h + frame), (u + w / 2, u + w / 2 + frame, z, z + h + frame), (u - w / 2, u + w / 2, z + h, z + h + frame)):
         b.box(Mm["tone"], u0, u1, -0.006, 0.0, z0, z1)
+    shutters(b, Mm, u, z, w, h, reveal, frame, state, rng)
+    if box:
+        flower_box(b, Mm, u, z, rng)
+
+
+def shutters(b, Mm, u, z, w, h, reveal, frame, state, rng):
+    """The two louvred leaves of a window's hole (window): `state` 'open', 'shut', 'hang' or None."""
     lw = w / 2
     for side in (-1, 1):
         if state == "shut":                                                                    # in the hole, closing on the middle
@@ -257,15 +264,18 @@ def window(b, Mm, u, z, w, h, reveal, frame, state, rng, box=False, ajar=False, 
         for k in range(10):                                                                    # the louvres, few and broad: they read at the eye, not from afar
             zz = 0.08 + k * (h - 0.16) / 9
             part(0.06, lw - 0.06, zz, zz + 0.08, math.radians(-38))
-    if box:
-        b.box(Mm["pot"], u - 0.52, u + 0.52, -0.34, -0.06, z - 0.03, z + 0.19)
-        for k in range(20):
-            a = k * 2.399
-            pu = u - 0.44 + (k / 19) * 0.88 + rng.uniform(-0.03, 0.03)
-            pv = -0.21 + 0.09 * math.sin(a)
-            b.sphere(Mm["leaf"], (pu, pv, z + 0.24 + 0.06 * math.cos(a * 1.3)), rng.uniform(0.07, 0.11))
-            if k % 2 == 0:
-                b.sphere(Mm["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
+
+
+def flower_box(b, Mm, u, z, rng):
+    """A box of geraniums under a window's sill."""
+    b.box(Mm["pot"], u - 0.52, u + 0.52, -0.34, -0.06, z - 0.03, z + 0.19)
+    for k in range(20):
+        a = k * 2.399
+        pu = u - 0.44 + (k / 19) * 0.88 + rng.uniform(-0.03, 0.03)
+        pv = -0.21 + 0.09 * math.sin(a)
+        b.sphere(Mm["leaf"], (pu, pv, z + 0.24 + 0.06 * math.cos(a * 1.3)), rng.uniform(0.07, 0.11))
+        if k % 2 == 0:
+            b.sphere(Mm["geranium"], (pu, pv - 0.05, z + 0.34 + 0.05 * math.sin(a)), rng.uniform(0.055, 0.08))
 
 
 # What twelve winters leave on a wall that nobody paints (B: rot and growth): placed where each has its cause, never spread over the

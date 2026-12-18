@@ -70,9 +70,10 @@ def materials(house, moment):
                 trim=kit.flat("trim_" + key, of(house.trim)), door=kit.flat("door_" + key, of(house.trim)),
                 base=kit.flat("base_course_" + key, of(tuple(c * spec.PLAIN["base"]["value"] for c in kit.STONE))),
                 course=kit.flat("wash_course_" + key, of(kit.lighter(house.wash))), cornice=kit.flat("wash_cornice_" + key, of(kit.lighter(house.wash))),
+                eave=kit.flat("wash_eave_" + key, of(tuple(c * spec.PLAIN["eave"]["value"] for c in house.wash))),
                 quoin=kit.flat("wash_quoin_" + key, of(kit.lighter(house.wash, 0.5))), roof=kit.flat("tile_" + key, tile(house, moment)),
                 roof_under=kit.flat("roof_under_market", office.ROOF_UNDER, both=True), ridge=kit.flat("tile_ridge_" + key, ridge(house, moment)),
-                frame=kit.flat("casing_white", spec.PLAIN["frame"]))
+                frame=kit.flat("casing_white", spec.PLAIN["frame"]), sill=kit.flat("stone_sill", kit.STONE))
 
 
 def tile(house, moment):
@@ -139,7 +140,7 @@ def eave_faces(house):
 
 def bands(b, Mm, house, face, length, top=None):
     """The mouldings of a face (DESIGN 6.12, spec.PLAIN): a dark stone base course from under the ground to `base` h over the pad, a string course at
-    each floor over it, quoins at both ends, long and short in turn, and along an eave a simple cornice of steps. `top`: the height a broken head stands
+    each floor over it, quoins at both ends, long and short in turn, and along an eave a simple cornice of steps over a band of the soft shadow under it. `top`: the height a broken head stands
     whole to (B), with no cornice on it."""
     P = spec.PLAIN
     a, c = -length / 2, length / 2
@@ -158,6 +159,7 @@ def bands(b, Mm, house, face, length, top=None):
             z += Q["h"] + Q["gap"]
             k += 1
     if top is None and face in eave_faces(house):
+        b.box(Mm["eave"], a, c, -0.004, 0.0, house.eave - P["eave"]["h"], house.eave)
         kit.cornice(b, dict(Mm, paint=Mm["cornice"]), length + 0.02, house.eave, steps=P["cornice"])
 
 
@@ -330,6 +332,23 @@ def panes(b, Mm, u, z, w, h, v):
         b.box(Mm["frame"], u - w / 2, u + w / 2, v - 0.03, v + 0.02, zz, zz + bar)
 
 
+def window(b, Mm, u, z, w, h, state, rng, box=False, void=False):
+    """A window of a plain house (DESIGN 6.12): at the back of its hole the glass of many panes in white bars (panes), or in B a dark hole (`void`); a
+    stone sill (spec.PLAIN sill), a flat frame of the wall's tone round the hole, the house's shutters (kit.shutters) as `state` says, and a box of
+    geraniums when `box`."""
+    S = spec.PLAIN["sill"]
+    if void:
+        b.box(Mm["void"], u - w / 2, u + w / 2, REVEAL - 0.02, REVEAL + 0.02, z, z + h)
+    else:
+        panes(b, Mm, u, z, w, h, REVEAL - 0.04)
+    b.box(Mm["sill"], u - w / 2 - S["past"], u + w / 2 + S["past"], -S["out"], REVEAL, z - S["h"], z)
+    for (u0, u1, z0, z1) in ((u - w / 2 - FRAME, u - w / 2, z, z + h + FRAME), (u + w / 2, u + w / 2 + FRAME, z, z + h + FRAME), (u - w / 2, u + w / 2, z + h, z + h + FRAME)):
+        b.box(Mm["tone"], u0, u1, -0.006, 0.0, z0, z1)
+    kit.shutters(b, Mm, u, z, w, h, REVEAL, FRAME, state, rng)
+    if box:
+        kit.flower_box(b, Mm, u, z, rng)
+
+
 def chimney(b, Mm, house):
     """The chimney of the plan (houses.house), low and square, of the wash's tone under a cap of the ridge's tile."""
     ch = house.chimney
@@ -408,7 +427,7 @@ def build_house(house):
                     n = (k + house.seed) % 6
                     state = None if n in (0, 3) or house.ruin_b or not house.shutters else "hang" if n == 4 else "shut"
                     void = n == 0
-                kit.window(b, Mm, u, z, w, h, REVEAL, FRAME, state, rng, box=(moment == "A" and k in house.boxes), void=void)
+                window(b, Mm, u, z, w, h, state, rng, box=(moment == "A" and k in house.boxes), void=void)
             else:
                 door(b, Mm, u, z, w, h, moment, wide=(kind == "store"))
         for face, (_fm, length) in faces.items():

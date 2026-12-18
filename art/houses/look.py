@@ -2,9 +2,9 @@
 plain volume on the footprint, the eave and the roof of its building in the plan (plan.py, checked by test_art), drawn with the market's houses' parts
 (art/harbour/planhouse.py) and the harbour's kit, so the whole town reads as one family.
 
-Their look is a rule, not a hand list (they are many and plain; the hand goes to the rooms of the clues): the front's windows on a grid of bays, one bay
-for the door at the pad, the back's windows on the upper floors, a window on each end deep enough for one; the wall's colour and the roof's by building
-in turn (spec.PLAIN walls, roofs: neighbours differ), a clear colour for the doors and the shutters and whether it has shutters drawn by the house's seed.
+Their look is a rule, not a hand list (they are many and plain; the hand goes to the rooms of the clues): the front's and the back's windows on a grid of
+bays on every floor, one bay of the front for the door at the pad, the ends' windows on a grid of their own; the wall's colour and the roof's by building
+in turn (spec.PLAIN walls, roofs: neighbours differ), a clear colour for the doors and the shutters drawn by the house's seed, shutters on one house in three.
 
 tools/art/export.py imports this file and runs build_art() into an empty scene (`tools/harbour.ps1 -Area houses -Only halllane2 -Shots`).
 """
@@ -35,13 +35,14 @@ def openings(p, rng):
             if level == 0 and abs(u - door_u) < 0.5:
                 continue
             out.append(("front", "window", u, level))
-    for level in range(1, n):
-        for k, u in enumerate(us):
-            if bays < 3 or k % 2 == 0:
-                out.append(("back", "window", u, level))
-        if d >= 4.0:
-            out.append(("end0", "window", 0.0, level))
-            out.append(("end1", "window", 0.0, level))
+    ends = max(1, int((d - 0.8) / BAY))                                  # the ends on a grid of their own: no large blank wall (DESIGN 6.12)
+    vs = [-d / 2 + (k + 0.5) * d / ends for k in range(ends)]
+    for level in range(n):
+        for u in us:
+            out.append(("back", "window", u, level))
+        for v in vs:
+            out.append(("end0", "window", v, level))
+            out.append(("end1", "window", v, level))
     return out
 
 
@@ -54,7 +55,7 @@ def house(tag, p, k):
     ops = openings(p, rng)
     boxes = tuple(i for i, o in enumerate(ops) if o[0] == "front" and o[1] == "window" and o[3] >= 1 and rng.random() < 0.35)
     lamp = ("front", next(o[2] for o in ops if o[1] == "door") + 0.9, 0) if rng.random() < 0.4 else None
-    h = PlanHouse(tag, p, wash, trim, seed, ops, boxes=boxes, lamp=lamp, tile=P["roofs"][k % len(P["roofs"])], shutters=rng.random() < P["shutters"])
+    h = PlanHouse(tag, p, wash, trim, seed, ops, boxes=boxes, lamp=lamp, tile=P["roofs"][k % len(P["roofs"])], shutters=k % P["shutters"] == 0)
     h.dormers = dormer_places(h)
     return h
 
