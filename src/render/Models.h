@@ -26,8 +26,8 @@
 //            SetSkinnedPose; drawn after the material models with their materials, moved by VSSkinned and the joint
 //            palette (cbuffer Joints, b5), in the picture and in the shadow pass (ModelsSkinned.cpp).
 // Static:    the fixed town is baked by its owner (scene/Town.h) into one vertex buffer that both layers draw
-//            (render/StaticBatch.h: each vertex holds the colour of A and of B), given once by SetStaticTown /
-//            SetStaticWater. The town's batch is sorted into squares of the ground; a pass draws only the squares its
+//            (render/StaticBatch.h: each vertex holds the colour of A and of B), given once by SetStaticTown.
+//            The town's batch is sorted into squares of the ground; a pass draws only the squares its
 //            view can see (render/Culling.h): the camera, the shadow box.
 //            Nothing of them is kept on the CPU: after a lost device Gpu::Init bakes and gives them again.
 // Light:     each picture is drawn in one of four sets of light (render/LightingSet.h, [light.*] in the config: the
@@ -214,10 +214,6 @@ class Models
     /// The props of the prop state `state` (scene::kStateEvening ..; scene/TownBake.h Bake), drawn with the base by
     /// every picture of that state (docs/DESIGN.md 12.1). After Init, as SetStaticTown.
     bool SetStateProps(int state, BatchMesh mesh, float cellSize);
-
-    /// Water that does not move, baked by its owner (scene/TownBake.h BakeWater): drawn in the water pass of both
-    /// layers, blended over what is behind it. After Init, as SetStaticTown.
-    bool SetStaticWater(const BatchMesh& mesh);
 
     /// The occlusion map of the hand-made town (scene/Town.h kArtMap): its red channel, kept as a one-channel texture
     /// and read as a value (linear, not sRGB), with mipmaps made on the GPU. An empty image (none, or it could not be
@@ -501,7 +497,6 @@ class Models
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
     DirectX::XMFLOAT4 m_contact = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f); // the traveller's feet; w 0: no contact shadow
-    GpuMesh m_waterBatch;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_artMap; // t5 of the batch: the occlusion map (white when none)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_artSampler;   // s2: trilinear and anisotropic, clamped
     bool CreateArtMap(const std::uint8_t* grey, UINT width, UINT height); // one byte a texel in; BC4 with its mips out

@@ -143,68 +143,53 @@ void Models::UnbindReflection(ID3D11DeviceContext* context)
     context->PSSetShaderResources(3, 2, none);
 }
 
-// The water: after everything opaque, blended; the still water of the static batch first, then the water objects
-// (sorted out by DrawOpaque) far to near (the sea first: it is under everything else).
+// The water: after everything opaque, blended; the water objects (sorted out by DrawOpaque) far to near (the sea first: it
+// is under everything else).
 void Models::DrawWater(ID3D11DeviceContext* context, const Picture& picture)
 {
-    const XMFLOAT3& eye = picture.eye;
-    const GpuMesh& stillWater = m_waterBatch;
-    const bool anyWater = stillWater.indexCount > 0 || !m_water.empty();
-    if (anyWater && m_timer != nullptr)
+    if (m_water.empty())
     {
-        m_timer->Begin(context, GpuTimer::kWater); // (ended after the last water: the water spans two blocks)
+        return;
     }
-    if (anyWater && m_reflectColourView)
+    const XMFLOAT3& eye = picture.eye;
+    if (m_timer != nullptr)
+    {
+        m_timer->Begin(context, GpuTimer::kWater);
+    }
+    if (m_reflectColourView)
     {
         // what the water reflects: the picture as it was before the water (CopyForReflection), at t3 and t4, s1
         ID3D11ShaderResourceView* views[2] = {m_reflectColourView.Get(), m_reflectDepthView.Get()};
         context->PSSetShaderResources(3, 2, views);
     }
-    if (anyWater)
+    // the copies and the map of the shore (t18) are read with the linear, clamped sampler of the ripple (s1)
+    ID3D11SamplerState* sampler = m_sampler.Get();
+    context->PSSetSamplers(1, 1, &sampler);
+    ID3D11ShaderResourceView* shore = m_shoreMap.Get();
+    context->PSSetShaderResources(18, 1, &shore);
+    const auto farness = [&](const SceneObject* o)
     {
-        // the copies and the map of the shore (t18) are read with the linear, clamped sampler of the ripple (s1)
-        ID3D11SamplerState* sampler = m_sampler.Get();
-        context->PSSetSamplers(1, 1, &sampler);
-        ID3D11ShaderResourceView* shore = m_shoreMap.Get();
-        context->PSSetShaderResources(18, 1, &shore);
-    }
-    if (stillWater.indexCount > 0)
-    {
-        context->OMSetBlendState(m_waterBlend.Get(), nullptr, 0xffffffff);
-        context->OMSetDepthStencilState(m_waterDepth.Get(), 0);
-        DrawBatch(context, picture, stillWater, m_drawCalls);
-        context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
-        context->OMSetDepthStencilState(m_depthState.Get(), 0);
-    }
-    if (!m_water.empty())
-    {
-        const auto farness = [&](const SceneObject* o)
+        if (o->checker > scene::kMatSea - 0.5f && o->checker < scene::kMatSea + 0.5f)
         {
-            if (o->checker > scene::kMatSea - 0.5f && o->checker < scene::kMatSea + 0.5f)
-            {
-                return 1.0e12f;
-            }
-            const float dx = o->position[0] - eye.x;
-            const float dy = o->position[1] - eye.y;
-            const float dz = o->position[2] - eye.z;
-            return dx * dx + dy * dy + dz * dz;
-        };
-        std::sort(m_water.begin(), m_water.end(),
-                  [&](const SceneObject* a, const SceneObject* b) { return farness(a) > farness(b); });
-        context->OMSetBlendState(m_waterBlend.Get(), nullptr, 0xffffffff);
-        context->OMSetDepthStencilState(m_waterDepth.Get(), 0);
-        for (const SceneObject* object : m_water)
-        {
-            DrawObject(context, *object, m_drawCalls);
+            return 1.0e12f;
         }
-        context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
-        context->OMSetDepthStencilState(m_depthState.Get(), 0);
-    }
-    if (anyWater)
+        const float dx = o->position[0] - eye.x;
+        const float dy = o->position[1] - eye.y;
+        const float dz = o->position[2] - eye.z;
+        return dx * dx + dy * dy + dz * dz;
+    };
+    std::sort(m_water.begin(), m_water.end(),
+              [&](const SceneObject* a, const SceneObject* b) { return farness(a) > farness(b); });
+    context->OMSetBlendState(m_waterBlend.Get(), nullptr, 0xffffffff);
+    context->OMSetDepthStencilState(m_waterDepth.Get(), 0);
+    for (const SceneObject* object : m_water)
     {
-        UnbindReflection(context); // the copies are written again by the next picture
+        DrawObject(context, *object, m_drawCalls);
     }
-    if (anyWater && m_timer != nullptr)
+    context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
+    context->OMSetDepthStencilState(m_depthState.Get(), 0);
+    UnbindReflection(context); // the copies are written again by the next picture
+    if (m_timer != nullptr)
     {
         m_timer->End(context, GpuTimer::kWater);
     }

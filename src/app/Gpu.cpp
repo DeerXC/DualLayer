@@ -255,12 +255,12 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
     models.SetStaticLamps(
         town::TownLamps(town)); // the street lamps of the town: the renderer chooses the nearest ones every frame
     // the town (scene/Town.h): its polygons baked into the base batch that every picture draws and a batch of the props
-    // of each prop state (docs/DESIGN.md 12.1), its still water into the water pass
+    // of each prop state (docs/DESIGN.md 12.1)
     models.SetSeaLevel(town.sea); // the drops of the rain end in it, and it has rings of its own
     // sorted into squares of the ground, so that a view draws only the squares it can see ([render] batch_cell). Baked
     // here again after a lost device: Models keeps no copy.
     const float cell = config.GetFloat("render", "batch_cell", 16.0f);
-    bool baked = models.SetStaticTown(town.Bake(town::TownData::kBase), cell) && models.SetStaticWater(town.BakeWater());
+    bool baked = models.SetStaticTown(town.Bake(town::TownData::kBase), cell);
     for (int state = 0; baked && state < scene::kStateCount; ++state)
     {
         baked = models.SetStateProps(state, town.Bake(state), cell);

@@ -15,12 +15,13 @@
 //            water), collider (version 12: the solid of a piece that a mesh made by hand draws, docs/ARCHITECTURE.md, Hand-made art: solid,
 //            never drawn).
 // Drawn:     Bake gives the static batches, the base and the props of each state: every polygon as a fan of triangles, both
-//            sides (the polygons have no fixed winding), the terrain and the water from above only. Colours are
+//            sides (the polygons have no fixed winding), the terrain from above only. Colours are
 //            the file's own (no stone tint), a shining material glows; each vertex carries the colour and the glow of
 //            its material in A and in B, and the vertex shader takes those of the moment it draws. The stone, the plaster, the tile and the ground
 //            (Painted) take the hand-painted look of the style of the light (alpha 1: blotches, tall rain stains, the
 //            damp of the foot of the town, a third of the rim); the town's tint is white and its weathering 0, so that
-//            nothing else of the stone path of the shader applies. BakeWater gives the water.
+//            nothing else of the stone path of the shader applies. The water is not drawn: the sea round the eye is
+//            (scene/TownEffects.h); the water polygons only say where a body is in the water (Submerged).
 // Art:       version 13: the meshes of the hand-made town (docs/ARCHITECTURE.md, Hand-made art), each with its own normals and the place of each vertex in
 //            the occlusion map (kArtMap, beside the file), drawn in the same batches (Bake), never solid (their colliders are).
 // Grips:     version 14: the marked ledges (docs/DESIGN.md 3.7, scene/Moments.h Grip).
@@ -34,7 +35,7 @@
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 // Files:     the types of the file in scene/TownTypes.h; the reading of the file (Load, Parse) in scene/TownFile.h;
-//            the solid and the batches (BuildMesh, Bake, BakeWater) in scene/TownBake.h. Both are included at
+//            the solid and the batches (BuildMesh, Bake) in scene/TownBake.h. Both are included at
 //            the end of this header, so that every #include "scene/Town.h" sees the whole class (header-only:
 //            the tests build it with g++ alone).
 #pragma once
@@ -180,9 +181,6 @@ class TownData
     /// all four.
     BatchMesh Bake(int state) const;
 
-    /// The water, drawn in the water pass of the renderer.
-    BatchMesh BakeWater() const;
-
     /// True when a body with its feet at `feet` is in the water: under a water polygon (seen from above) by more than
     /// `depth` metres.
     bool Submerged(const Vec3& feet, float depth = 0.3f) const
@@ -267,7 +265,7 @@ class TownData
     /// normals turned and the triangles wound the other way. `window`: its number among the glass meshes (WindowDraw).
     void AddArt(BatchMesh& mesh, const ArtMesh& m, int window) const;
 
-    void AddPolygon(BatchMesh& mesh, const Polygon& p, bool water) const;
+    void AddPolygon(BatchMesh& mesh, const Polygon& p) const;
 };
 } // namespace dl::town
 

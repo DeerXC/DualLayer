@@ -7,7 +7,7 @@
 //   2. the data: polygons, materials, stations and streets; every material used exists
 //   3. the triangle solid: a ball resting on a floor, pushed out of a wall from either side, a surface found under a
 //      point
-//   4. drawn: the one batch of the island (the terrain and a surface of water from above); the front of every triangle
+//   4. drawn: the one batch of the island (the terrain from above; the water is not drawn); the front of every triangle
 //      faces along its normal; each vertex carries the colour of the evening and that of the storm night (colorB)
 //   5. the start: the body stands on the quay in the evening and the storm night, out of the water; walking north from it for 0.8 s keeps
 //      it on the quay (tools/check.ps1 does that in the game and reads the height of the eye)
@@ -175,11 +175,8 @@ void TestDrawn()
     const town::TownData& t = Town();
     {
         const dl::BatchMesh drawn = t.Bake(town::TownData::kBase);
-        const dl::BatchMesh water = t.BakeWater();
-        std::printf("  drawn: %zu triangles, %zu vertices; water %zu triangles\n", drawn.indices.size() / 3,
-                    drawn.vertices.size(), water.indices.size() / 3);
+        std::printf("  drawn: %zu triangles, %zu vertices\n", drawn.indices.size() / 3, drawn.vertices.size());
         CHECK(drawn.indices.size() > 5000 * 3 && drawn.indices.size() % 3 == 0);
-        CHECK(water.indices.size() > 0);
         // the front of every triangle faces along its normal (the static batch culls back faces). The art meshes come
         // last (TownBake.h Bake) with their own smooth normals: there the three normals together are the measure, and a
         // few slivers of the booleans may lean the other way
@@ -214,14 +211,13 @@ void TestDrawn()
         std::printf("  art triangles facing away from their normals: %d of %zu\n", artWrong, artIndices / 3);
         CHECK(wrong == 0);
         CHECK(static_cast<std::size_t>(artWrong) * 100u <= artIndices / 3u);
-        // every water is drawn as water; a surface of water faces up (a fall of water stands: it is seen from both
-        // sides)
-        bool up = true;
-        for (const dl::BatchVertex& v : water.vertices)
+        // the town's water is not in the drawn batch (the sea round the eye is the water seen): no vertex is drawn as water
+        bool noWater = true;
+        for (const dl::BatchVertex& v : drawn.vertices)
         {
-            up = up && v.params[0] > 1.5f && (v.normal[1] > 0.0f || std::fabs(v.normal[1]) < 0.3f);
+            noWater = noWater && !(v.params[0] > 1.5f && v.params[0] < 6.5f);
         }
-        CHECK(up);
+        CHECK(noWater);
         // the alpha is 1 for what is painted by hand (stone, plaster, tile, ground) and 0 for what keeps its own
         // colour: a share of each, nothing in between. Each vertex carries the colour of the storm night beside that of
         // the evening (the one batch drawn in the night's light): the palettes of the two states part (tools/map/town/materials.py fit)

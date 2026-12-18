@@ -111,11 +111,6 @@ bool Models::UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const 
     return true;
 }
 
-bool Models::SetStaticWater(const BatchMesh& mesh)
-{
-    return m_device && UploadBatch(mesh, m_waterBatch, "Models.Water.VB", "Models.Water.IB");
-}
-
 void Models::SetArtMap(const Image& image)
 {
     if (!m_device)

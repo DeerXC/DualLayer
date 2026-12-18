@@ -113,7 +113,6 @@ void Models::Shutdown()
     {
         props = GpuMesh{};
     }
-    m_waterBatch = GpuMesh{};
     m_batchLayout.Reset();
     m_batchVertexShader.Reset();
     for (LayerTarget& target : m_targets)
