@@ -17,9 +17,10 @@
 //          draws, gradeMoment.x), VSMain from the constant buffer Object. Both hand them to the same PSMain, so a baked
 //          box looks exactly like a box drawn alone.
 // Water:   knobs.x from 2 on is water (src/scene/SceneData.h kMatWater ..), drawn after everything else with blending
-//          (render/Models.cpp): its glow (knobs.w) is then its opacity. Still water and the sea move with waves (a sum of
-//          travelling sines turns the normal of the surface), mirror the sky and the town by the Fresnel term, glitter with the sun
-//          or the moon and draw the lamps out into streaks (water.hlsli WaterGlow, reflect.hlsli),
+//          (render/Models.cpp): its glow (knobs.w) is then its opacity. Still water moves with waves (a sum of travelling
+//          sines turns the normal of the surface); the sea's grid is moved by Gerstner waves (VSMain, seawaves.hlsli). Both mirror the
+//          sky and the town by the Fresnel term and draw the sun, the moon and the lamps out into columns of dashes (water.hlsli
+//          WaterGlow, reflect.hlsli),
 //          and are seen into where one looks down. Running water streaks along its flow and falls white. Foam breaks into
 //          moving flecks. The wet band shows on its sides only. `time` (in Frame) drives it all.
 // Materials: VSTextured takes a TexturedVertex (render/MeshData.h: a place in the texture, colourUv); PSTextured multiplies the colour
@@ -59,7 +60,7 @@
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the mist, the shafts, the sky on a ray, the fog, the halos) and
 //          water.hlsli (the waves, the reflections, the glints).
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
-//          src/render/ModelsInternal.h (field for field; 608, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          src/render/ModelsInternal.h (field for field; 624, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
@@ -147,13 +148,14 @@ struct VSOut
     float4 tone : TEXCOORD2;  // the colour (a: the city flag)
     float4 knobs : TEXCOORD3; // material code, shine strength, shininess, glow
     float2 uv : TEXCOORD4;    // in the occlusion map; -1: none
-    float2 colourUv : TEXCOORD5; // in the base colour texture of a material (VSTextured); 0 elsewhere
+    float2 colourUv : TEXCOORD5; // in the base colour texture of a material (VSTextured); the sea's place at rest, x and z (VSMain); 0 elsewhere
 };
 
 // The parts of the shader by job (each says what it needs first):
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the mist, the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
+#include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
 #include "seaglow.hlsli"    // the glowing sea of the clear night: the shore, the crests, the faint layer (SeaGlowMask)
 #include "water.hlsli"      // the waves, the reflections, the glints and the streaks (WaterPS)
 
@@ -163,14 +165,23 @@ struct VSOut
 VSOut VSMain(VSIn input)
 {
     VSOut output;
-    const float4 worldPosition = mul(float4(input.position, 1.0), world);
+    float4 worldPosition = mul(float4(input.position, 1.0), world);
+    output.colourUv = float2(0.0, 0.0);
+    if (abs(params.x - 4.0) < 0.5)
+    {
+        // the sea (scene::kMatSea): the swell moves its grid (seawaves.hlsli SeaMove), each wave kept as far as the cells there can
+        // draw it; the pixel reads its waves at the place at rest, where the move is a function of the place
+        const float2 rest = worldPosition.xz;
+        const float cell = SeaGridCell(length(rest - world[3].xz));
+        worldPosition.xyz += SeaMove(rest.x, rest.y, time, seaParams.y, seaParams.z, seaParams.w, cell);
+        output.colourUv = rest;
+    }
     output.position = mul(worldPosition, viewProjection);
     output.worldPosition = worldPosition.xyz;
     output.worldNormal = mul(input.normal, (float3x3)normalMatrix);
     output.tone = color;
     output.knobs = params;
     output.uv = float2(-1.0, -1.0);
-    output.colourUv = float2(0.0, 0.0);
     return output;
 }
 

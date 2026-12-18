@@ -241,6 +241,8 @@
     <None Include="shaders\scenelight.hlsli" />
     <None Include="shaders\atmosphere.hlsli" />
     <None Include="shaders\water.hlsli" />
+    <None Include="shaders\seawaves.hlsli" />
+    <None Include="shaders\seaglow.hlsli" />
     <None Include="shaders\overlay.hlsl" />
     <None Include="shaders\smaa.hlsl" />
     <None Include="third_party\smaa\SMAA.hlsl" />

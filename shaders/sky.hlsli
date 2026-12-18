@@ -26,6 +26,10 @@
 #ifndef DL_SKY_HLSLI
 #define DL_SKY_HLSLI
 
+#define SKY_SUN_CORE 220.0f // the power of the cosine of the bright core of the halo round the sun or the moon (atmosphere.hlsli) ...
+#define SKY_SUN_DISC 0.8f   // ... and the part of its light where it reads as the disc: the sun's width the column on the water is measured by
+                            // (reflect.hlsli COLUMN_ACROSS)
+
 // UNITS: kilometres over the sea: the flat floor of the layer of cumulus and its top (the eye is at most a few tens of metres up: the
 // march starts at the sea)
 #define SKY_CLOUD_FLOOR 1.2f

@@ -18,6 +18,7 @@ enum class ShapeKind
     Sphere,
     Cylinder,
     Torus,
+    SeaGrid, ///< the sea's grid round the eye (render/MeshData.h MakeSeaGrid), whose vertices the waves move
     Count
 };
 

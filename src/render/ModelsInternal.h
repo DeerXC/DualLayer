@@ -74,17 +74,18 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 styleFar;   // rgb: what the haze is multiplied by far away, a: how far
     DirectX::XMFLOAT4 styleMisc;  // x: the painted blotches, y: the damp near the water, z: the contrast, w: the edge (pixels)
     DirectX::XMFLOAT4 styleMore;  // x: far fog, y: a bright light to grey, z: wet stone, w: overcast sky
-    DirectX::XMFLOAT4 sea;        // x: the waves of the sea (0 a mirror, 1 the long swell of A), yzw: unused
+    DirectX::XMFLOAT4 sea;        // x: the ripples of the sea (0 a mirror), y: the swell's height, z: its length (metres), w: its bearing (radians)
     DirectX::XMFLOAT4 styleToon;  // x, y: the cosines of the two steps of the sun, z: the part between them, w: the rim of the city
     DirectX::XMFLOAT4 styleArt;   // x: how much of the occlusion map darkens the sun, yzw: unused
     DirectX::XMFLOAT4 contact;        // xyz: the traveller's feet, w: the radius of the contact shadow (0: none)
     DirectX::XMFLOAT4 contactShape;   // x: strength, y: soft edge, z: stretch away from the sun, w: the height it fades over
     DirectX::XMFLOAT4 gradeMoment;    // x: the moment whose grade the last pass gives this colour (0 A, 1 B; shaders/post.hlsl)
-    DirectX::XMFLOAT4 water;          // x: glints of the sun or moon, y: streaks of the lamps, z: the moon's height for the water (0: the sky's), w: the glitter's spread
+    DirectX::XMFLOAT4 water;          // x: the column of the sun or moon, y: the columns of the lamps, z: the moon's height for the water (0: the sky's), w: unused
     DirectX::XMFLOAT4 windows;        // rgb: the light of a lit window (its colour times its glow, linear), w: the share of the windows lit
     DirectX::XMFLOAT4 cloudRim;       // rgb: the rim of a cumulus round a low sun (sky_cloud_rim, linear, over the exposure), w: unused
     DirectX::XMFLOAT4 seaGlow;        // rgb: the glow of the sea (sea_glow_colour times sea_glow, linear, over the exposure), w: metres of a whole byte of the shore map (0: none)
     DirectX::XMFLOAT4 shoreMap;       // the shore map over the ground: x, z its south-west corner, 1 / its width, 1 / its depth (metres)
+    DirectX::XMFLOAT4 seaDeep;        // rgb: the open sea's colour (sea_deep, linear, over the exposure), w: how much of the sea's own gives way to it
 };
 
 // KEEP IN SYNC: cbuffer Ground in shaders/ground.hlsli (field for field). Written once when the town is loaded (SetGround).

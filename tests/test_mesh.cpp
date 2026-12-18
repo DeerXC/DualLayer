@@ -264,6 +264,41 @@ int main()
         Check(upright, "the texture is upright: its top left at (-0.5, +0.5), u grows with x, v grows down");
     }
 
+    std::printf("SEA GRID\n");
+    {
+        const MeshData grid = MakeSeaGrid(360.0f);
+        bool up = true;
+        bool flat = true;
+        float least = 1.0e9f;
+        float most = -1.0e9f;
+        for (std::uint32_t i = 0; i < grid.vertices.size(); ++i)
+        {
+            flat &= grid.vertices[i].position[1] == 0.0f && grid.vertices[i].normal[1] == 1.0f;
+            least = std::fmin(least, grid.vertices[i].position[0]);
+            most = std::fmax(most, grid.vertices[i].position[0]);
+        }
+        for (std::size_t t = 0; t < grid.TriangleCount(); ++t)
+        {
+            const V3 p0 = Position(grid, grid.indices[3 * t]);
+            const V3 n = Cross(Sub(Position(grid, grid.indices[3 * t + 1]), p0), Sub(Position(grid, grid.indices[3 * t + 2]), p0));
+            up &= n.y > 0.0f;
+        }
+        // the lines along x on the side x >= 0 (the first column of vertices runs along z): each cell kSeaGridGrowth wider than the one
+        // inside it, so a cell's side is first + growth times its distance from the middle (shaders/seawaves.hlsli SeaGridCell)
+        const auto n = static_cast<std::uint32_t>(std::lround(std::sqrt(static_cast<double>(grid.vertices.size()))));
+        bool growing = true;
+        for (std::uint32_t j = n / 2; j + 2 < n; ++j)
+        {
+            const float z0 = grid.vertices[j].position[2];
+            const float width = grid.vertices[j + 1].position[2] - z0;
+            growing &= std::fabs(width - (kSeaGridFirst + kSeaGridGrowth * z0)) < 1.0e-3f * (1.0f + z0);
+        }
+        std::printf("sea grid: %zu vertices, %zu triangles, from %.1f to %.1f m\n", grid.vertices.size(), grid.TriangleCount(), least, most);
+        Check(flat && up, "the sea's grid lies flat at y = 0, its normals up and every triangle clockwise seen from above");
+        Check(least == -360.0f && most == 360.0f && n * n == grid.vertices.size(), "it reaches 360 m to each side, a square of n x n vertices");
+        Check(growing && grid.vertices.size() < 70000, "its cells grow by kSeaGridGrowth a ring from kSeaGridFirst, under 70 000 vertices");
+    }
+
     std::printf("clamping\n");
     {
         Check(!MakeSphere(-5).vertices.empty() && !MakeSphere(100000).vertices.empty(),

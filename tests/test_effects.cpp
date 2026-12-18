@@ -32,15 +32,14 @@ void TestSea()
     const float level = -6.2f;
     CHECK(tn::AddSea({123.0f, 4.0f, -77.0f}, sea, 0, 4, level) == 2);
     CHECK(sea[0].states == kIntact && sea[1].states == kStorm);
-    CHECK(Near(sea[0].position[1] + 0.5f * sea[0].scale[1], level, 1e-4f));
+    CHECK(sea[0].position[1] == level && sea[0].shape == ShapeKind::SeaGrid && sea[0].scale[0] == 1.0f && sea[0].scale[1] == 1.0f);
     CHECK(sea[0].checker == kMatSea && sea[1].checker == kMatSea);
-    // the plane reaches past the far plane in every direction the eye can look (the island has sea all round)
-    CHECK(Near(sea[0].scale[0], 2.0f * tn::kSeaHalf, 1e-3f));
-    CHECK(sea[0].position[0] - 0.5f * sea[0].scale[0] <= 123.0f - tn::kViewDistance);
-    CHECK(sea[0].position[0] + 0.5f * sea[0].scale[0] >= 123.0f + tn::kViewDistance);
-    CHECK(sea[0].position[2] - 0.5f * sea[0].scale[2] <= -77.0f - tn::kViewDistance);
-    CHECK(sea[0].position[2] + 0.5f * sea[0].scale[2] >= -77.0f + tn::kViewDistance);
-    CHECK(Near(sea[0].scale[2], 2.0f * tn::kSeaHalf, 1e-3f));
+    // the grid (kSeaHalf metres to each side, render/MeshData.h MakeSeaGrid) reaches past the far plane in every direction the eye can
+    // look (the island has sea all round)
+    CHECK(sea[0].position[0] - tn::kSeaHalf <= 123.0f - tn::kViewDistance);
+    CHECK(sea[0].position[0] + tn::kSeaHalf >= 123.0f + tn::kViewDistance);
+    CHECK(sea[0].position[2] - tn::kSeaHalf <= -77.0f - tn::kViewDistance);
+    CHECK(sea[0].position[2] + tn::kSeaHalf >= -77.0f + tn::kViewDistance);
     // it moves in steps of kSeaSnap: a small move of the eye leaves it where it is
     SceneObject moved[2] = {};
     CHECK(tn::AddSea({123.0f + 4.0f, 4.0f, -77.0f + 3.0f}, moved, 0, 2, level) == 2);
