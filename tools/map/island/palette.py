@@ -12,7 +12,8 @@ Read by the exporter (tools/map/town):
 ALBEDO = {
     "A": dict(
         chroma=0.050,                      # the most chroma a material keeps (Part C sets the caps by role of 6.2)
-        chroma_of=dict(trim=0.080)),       # a role allowed more: the trim (doors, shutters at the eye), the one contrast of hue on a building (6.12), about a tenth of it
+        chroma_of=dict(trim=0.080,         # roles allowed more: the trim (doors, shutters at the eye), the one contrast of hue on a building (6.12), about a tenth of it;
+                       roof=0.100)),       # the roofs, dark and saturated (6.2: 0.06 to 0.10)
     "B": dict(
         chroma=0.020,
         lightness=0.80),                   # B is weathered and damp: every lightness is this much of A's (the moon's own colour does the rest)

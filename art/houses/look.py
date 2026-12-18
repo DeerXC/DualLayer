@@ -3,8 +3,8 @@ plain volume on the footprint, the eave and the roof of its building in the plan
 (art/harbour/planhouse.py) and the harbour's kit, so the whole town reads as one family.
 
 Their look is a rule, not a hand list (they are many and plain; the hand goes to the rooms of the clues): the front's windows on a grid of bays, one bay
-for the door at the pad, the back's windows on the upper floors, a window on each end deep enough for one; a wash and a contrast of hue for the doors
-and shutters from the palette of 6.12 (a cool trim on a warm wall, a warm one on a cool), drawn by the house's seed.
+for the door at the pad, the back's windows on the upper floors, a window on each end deep enough for one; the wall's colour and the roof's by building
+in turn (spec.PLAIN walls, roofs: neighbours differ), a clear colour for the doors and the shutters and whether it has shutters drawn by the house's seed.
 
 tools/art/export.py imports this file and runs build_art() into an empty scene (`tools/harbour.ps1 -Area houses -Only halllane2 -Shots`).
 """
@@ -20,10 +20,6 @@ import plan                 # noqa: E402
 from planhouse import PlanHouse, build_house, dormer_places    # noqa: E402
 from island import spec    # noqa: E402
 
-# (wash, trim) of 6.12: warm limes with a cool trim, and two cool or pale ones with a warm trim
-PALETTE = (((0.90, 0.80, 0.62), (0.50, 0.58, 0.68)), ((0.88, 0.70, 0.58), (0.50, 0.60, 0.50)), ((0.92, 0.84, 0.70), (0.42, 0.56, 0.58)),
-           ((0.90, 0.76, 0.52), (0.46, 0.54, 0.64)), ((0.84, 0.82, 0.76), (0.62, 0.40, 0.30)), ((0.80, 0.84, 0.82), (0.64, 0.50, 0.32)),
-           ((0.86, 0.72, 0.64), (0.44, 0.56, 0.50)))
 BAY = 1.9                          # the least width of a bay of the front's grid
 
 
@@ -53,12 +49,13 @@ def house(tag, p, k):
     """A plain house of the plan, its look drawn from its seed."""
     seed = 101 + 7 * k
     rng = random.Random(seed)
-    wash, trim = PALETTE[rng.randrange(len(PALETTE))]
+    P = spec.PLAIN
+    wash, trim = P["walls"][k % len(P["walls"])], P["trims"][rng.randrange(len(P["trims"]))]
     ops = openings(p, rng)
     boxes = tuple(i for i, o in enumerate(ops) if o[0] == "front" and o[1] == "window" and o[3] >= 1 and rng.random() < 0.35)
     lamp = ("front", next(o[2] for o in ops if o[1] == "door") + 0.9, 0) if rng.random() < 0.4 else None
-    h = PlanHouse(tag, p, wash, trim, seed, ops, boxes=boxes, lamp=lamp, tile=spec.PLAIN["roofs"][k % len(spec.PLAIN["roofs"])])   # by building, so neighbours
-    h.dormers = dormer_places(h)                                                                                                      # in a row differ
+    h = PlanHouse(tag, p, wash, trim, seed, ops, boxes=boxes, lamp=lamp, tile=P["roofs"][k % len(P["roofs"])], shutters=rng.random() < P["shutters"])
+    h.dormers = dormer_places(h)
     return h
 
 

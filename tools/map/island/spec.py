@@ -106,8 +106,9 @@ PLAIN = dict(roof=dict(over=0.45,                        # the overhang at the e
                        chimney=dict(p=0.75, along=0.5, across=0.25, side=0.6, h=1.4, over=-0.15)),   # low and square: its top 0.55 m over the ridge
              dormer=dict(w=1.0, h=1.0, sill=0.35, every=2,    # a dormer on a slope over the front and the back: its window's width and height, its sill over
                          cheek=0.12),                         # the eave, one over every `every` bays of windows; its cheeks
-             walls=((0.94, 0.91, 0.81), (0.88, 0.85, 0.70), (0.69, 0.82, 0.74), (0.65, 0.73, 0.80), (0.69, 0.63, 0.74), (0.67, 0.58, 0.47)),   # cream, pale
-                         # yellow, mint green, pale blue-grey, pale lilac, ochre: OKLab L 0.93 down to 0.68 in steps of 0.05, so they stay apart in the evening and at night
+             walls=((0.94, 0.91, 0.81), (0.69, 0.82, 0.74), (0.69, 0.63, 0.74), (0.88, 0.85, 0.70), (0.65, 0.73, 0.80), (0.67, 0.58, 0.47)),   # cream, mint
+                         # green, pale lilac, pale yellow, pale blue-grey, ochre (OKLab L 0.93, 0.83, 0.73, 0.88, 0.78, 0.68: 0.05 apart, so they stay apart in the
+                         # evening and at night), in an order whose neighbours differ by 45 degrees of hue or 0.12 of lightness (6.2): the houses take them in turn
              roofs=((0.31, 0.42, 0.54), (0.65, 0.37, 0.29), (0.48, 0.27, 0.19)),   # slate blue-grey, brick red, red-brown (OKLab chroma 0.06 to 0.10)
              trims=((0.20, 0.45, 0.35), (0.22, 0.40, 0.62), (0.16, 0.50, 0.52), (0.62, 0.22, 0.18), (0.80, 0.62, 0.20)),   # doors and shutters: clear colours
              shutters=0.5,                                    # the share of the houses that have shutters

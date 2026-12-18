@@ -251,19 +251,40 @@ class ArtTest(unittest.TestCase):
 
     def test_plain_house_looks(self):
         """The baked plain houses (art/houses_baked) as DESIGN 6.12 draws them: each roof one of the three colours of spec.PLAIN, all three used and
-        neighbours in a row apart."""
+        neighbours in a row apart; each wall one of the six pale colours; every house has a string course, a cornice, quoins and a dark base course."""
         folder = ROOT / spec.ART["houses"]["baked"]
-        roofs = {}
+        roofs, walls = {}, {}
         for tag in sorted(spec.ART["houses"]["houses"]):
             js, _binary = art.read_glb(folder / ("%s.glb" % tag))
             mats = {m["name"]: tuple(m.get("extras", {}).get("albedo", ())) for m in js["materials"]}
             roofs[tag] = mats.get("tile_%s_A" % tag)
+            walls[tag] = mats.get("wash_%s_A" % tag)
+            for part in ("wash_course_%s_A" % tag, "wash_cornice_%s_A" % tag, "wash_quoin_%s_A" % tag, "base_course_%s_A" % tag):
+                self.assertTrue(any(name.startswith(part) for name in mats), (tag, part))
         self.assertTrue(all(tuple(c) in [tuple(r) for r in spec.PLAIN["roofs"]] for c in roofs.values()), roofs)
         self.assertEqual(len(set(roofs.values())), len(spec.PLAIN["roofs"]))
+        self.assertTrue(all(tuple(c) in [tuple(w) for w in spec.PLAIN["walls"]] for c in walls.values()), walls)
+        self.assertEqual(len(set(walls.values())), len(spec.PLAIN["walls"]))
         for row in lots.PLAIN_ROWS:
             tags = sorted(t for t in roofs if t.startswith(row))
             for a, b in zip(tags, tags[1:]):
                 self.assertNotEqual(roofs[a], roofs[b], (a, b))
+
+    def test_plain_wall_colours(self):
+        """The six pale walls of the plain houses (DESIGN 6.12, 6.2): pale (OKLab chroma 0.02 to 0.06), their values spread apart (0.04 or more between any
+        two, 0.2 from the lightest to the darkest) so they stay apart in the evening and at night, and each two taken in turn differ by 45 degrees of hue
+        or 0.12 of lightness; the three roofs dark and saturated (chroma 0.06 to 0.10)."""
+        from town import materials as mats
+        lch = [mats.to_lch(c) for c in spec.PLAIN["walls"]]
+        self.assertEqual(len(lch), 6)
+        self.assertTrue(all(0.02 <= C <= 0.06 for _L, C, _h in lch), lch)
+        Ls = sorted(L for L, _C, _h in lch)
+        self.assertGreaterEqual(min(b - a for a, b in zip(Ls, Ls[1:])), 0.04, Ls)
+        self.assertGreaterEqual(Ls[-1] - Ls[0], 0.2, Ls)
+        for (La, _Ca, ha), (Lb, _Cb, hb) in zip(lch, lch[1:] + lch[:1]):
+            self.assertTrue(abs((ha - hb + 180.0) % 360.0 - 180.0) >= 45.0 or abs(La - Lb) >= 0.12, (ha, hb, La, Lb))
+        for c in spec.PLAIN["roofs"]:
+            self.assertTrue(0.055 <= mats.to_lch(c)[1] <= 0.105, c)
 
     def test_market_plan_copies(self):
         """The market's houses stand where the plan puts them: the frame of the front, the size, the foot, the pad and the eave, and the roof and the chimney
