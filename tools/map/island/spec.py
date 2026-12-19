@@ -109,8 +109,8 @@ PLAIN = dict(roof=dict(over=0.45,                        # the overhang at the e
              walls=((0.94, 0.91, 0.81), (0.67, 0.79, 0.71), (0.64, 0.58, 0.69), (0.86, 0.84, 0.69), (0.61, 0.69, 0.77), (0.61, 0.52, 0.41)),   # cream, mint
                          # green, pale lilac, pale yellow, pale blue-grey, ochre (OKLab L 0.93, 0.81, 0.69, 0.87, 0.75, 0.63: 0.06 apart, so they stay apart in the
                          # evening and at night), in an order whose neighbours differ by 45 degrees of hue or 0.12 of lightness (6.2): the houses take them in turn
-             roofs=((0.39, 0.48, 0.56), (0.65, 0.37, 0.29), (0.48, 0.27, 0.19)),   # slate blue-grey, brick red, red-brown (OKLab chroma 0.06 to 0.10;
-                         # the slate 0.04: at 0.06 the game's grade showed it as cobalt)
+             roofs=((0.43, 0.48, 0.53), (0.65, 0.37, 0.29), (0.48, 0.27, 0.19)),   # slate blue-grey (OKLab chroma 0.025, hue 248), brick red, red-brown
+                         # (chroma 0.06 to 0.10): the roofs' chroma of DESIGN 6.2
              trims=((0.20, 0.45, 0.35), (0.22, 0.40, 0.62), (0.16, 0.50, 0.52), (0.62, 0.22, 0.18), (0.80, 0.62, 0.20)),   # doors and shutters: clear colours
              shutters=3,                                      # one house in this many, in turn, has shutters
              frame=(0.95, 0.95, 0.93),                        # the white of the window frames and glazing bars
