@@ -26,7 +26,8 @@
 //      has: the evening in three tones (sunny wall, ground, shadow) with a cool shadow; the storm night with its open
 //      ground not pale, its route readable in the moon alone and its deepest dark not below L* 12; the distance of the
 //      evening lavender and pale (the haze and the far fog), that of the storm night as it was; the horizon of the sky of
-//      each is the colour of its far land (no band of the old horizon)
+//      each is the colour of its far land (no band of the old horizon); the six walls of the plain houses (DESIGN 6.12)
+//      apart side by side in every set of light, their hues spread and the mood of each set kept on them (TestHouseWalls)
 //   8. the sky: its horizon leans to the hue that the far land fades to (LeanToHue, StyleSky), none overhead, none in
 //      the plain view; the sky that the water reflects is the sky of the picture (StyleWaterSky): the sea meets the
 //      horizon in its colour
@@ -432,8 +433,14 @@ void TestSurface()
     const float3 shade = StyleShade(albedo, n, toSun, v, sky, none, 0.0f, 0.0f, 0.0f, none, none, 1.0f, Neutral());
     CHECK(Near3(shade, albedo * sky, 1.0e-6f)); // no sun: the sky light alone
     const float zenith[3] = {0.2f, 0.1f, 0.6f}, bounce[3] = {0.03f, 0.02f, 0.04f};
-    const dl::SkyLightColours fromSky = dl::SkyLightOf(zenith, bounce, 0.5f);
+    const dl::SkyLightColours fromSky = dl::SkyLightOf(zenith, bounce, 0.5f, 1.0f);
     CHECK(Near(fromSky.up[2], 0.3f, 1.0e-6f) && Near(fromSky.up[0], 0.1f, 1.0e-6f) && Near(fromSky.down[1], 0.02f, 1.0e-6f));
+    // a hue of 0 keeps the zenith's luminance in a grey, a half goes half way to it; the bounce is left as it is
+    const dl::SkyLightColours greySky = dl::SkyLightOf(zenith, bounce, 0.5f, 0.0f);
+    const float lum = 0.5f * (0.2126f * zenith[0] + 0.7152f * zenith[1] + 0.0722f * zenith[2]);
+    CHECK(Near(greySky.up[0], lum, 1.0e-6f) && Near(greySky.up[1], lum, 1.0e-6f) && Near(greySky.up[2], lum, 1.0e-6f));
+    const dl::SkyLightColours half = dl::SkyLightOf(zenith, bounce, 0.5f, 0.5f);
+    CHECK(Near(half.up[2], 0.5f * (0.3f + lum), 1.0e-6f) && Near(half.down[1], 0.02f, 1.0e-6f));
     // the bands change what a tilted face gets of the sun, not a face squarely in it
     StyleParams bands = Neutral();
     bands.toon = 1.0f;
@@ -991,7 +998,7 @@ float LStar(const float3& c)
 // SkyLightOf of the sky's zenith, then shaders/models.hlsl: blended by the height of the normal).
 float3 SkyLightOn(const dl::LightingSet& look, const float3& n)
 {
-    const dl::SkyLightColours c = dl::SkyLightOf(look.skyTop, look.bounce, look.skyLight);
+    const dl::SkyLightColours c = dl::SkyLightOf(look.skyTop, look.bounce, look.skyLight, look.skyLightHue);
     return lerp(float3(c.down[0], c.down[1], c.down[2]), float3(c.up[0], c.up[1], c.up[2]), n.y * 0.5f + 0.5f);
 }
 
@@ -1264,6 +1271,7 @@ void TestLightingSets()
     const Key keys[] = {{"sun", &dl::LightingSet::sun},
                         {"sun_halo", &dl::LightingSet::sunHalo},
                         {"sky_light", &dl::LightingSet::skyLight},
+                        {"sky_light_hue", &dl::LightingSet::skyLightHue},
                         {"sky_band", &dl::LightingSet::skyBand},
                         {"sky_clouds", &dl::LightingSet::skyClouds},
                         {"sky_cloud_cover", &dl::LightingSet::skyCloudCover},
@@ -3419,6 +3427,152 @@ void TestSeaWaves()
     CHECK(dl::LightingSet{}.seaDeepMix == 0.0f);
 }
 
+// ---- 6c. the six walls of the plain houses in the four lightings (docs/DESIGN.md 6.2, 6.12): their values and hues spread
+// apart in the data (tools/map/island/spec.py PLAIN walls) must stay apart in the final colour of each moment, or the town
+// reads as one mass at evening and night. Read from the data, so the test follows a change of it.
+std::vector<float3> PlainWalls()
+{
+    std::vector<float3> walls;
+    std::ifstream file("tools/map/island/spec.py", std::ios::binary);
+    std::stringstream text;
+    text << file.rdbuf();
+    const std::string s = text.str();
+    const std::size_t plain = s.find("PLAIN = dict(");
+    const std::size_t at = plain == std::string::npos ? plain : s.find("walls=(", plain);
+    if (at == std::string::npos)
+    {
+        return walls;
+    }
+    std::size_t i = at + 7;
+    std::vector<float> numbers;
+    while (numbers.size() < 18 && i < s.size())
+    {
+        if ((s[i] >= '0' && s[i] <= '9') || s[i] == '.')
+        {
+            char* end = nullptr;
+            numbers.push_back(std::strtof(s.c_str() + i, &end));
+            i = static_cast<std::size_t>(end - s.c_str());
+        }
+        else
+        {
+            ++i;
+        }
+    }
+    for (std::size_t k = 0; k + 2 < numbers.size(); k += 3)
+    {
+        walls.push_back(float3(numbers[k], numbers[k + 1], numbers[k + 2]));
+    }
+    return walls;
+}
+
+void TestHouseWalls()
+{
+    dl::LightingSettings set;
+    CHECK(ShippedSettings(set));
+    const std::vector<float3> walls = PlainWalls();
+    CHECK(walls.size() == 6);
+    if (walls.size() != 6)
+    {
+        return;
+    }
+    const char* names[dl::kLightingCount] = {"noon", "evening", "storm night", "clear night"};
+    for (int m = 0; m < dl::kLightingCount; ++m)
+    {
+        const dl::LightingSet look = ShippedSet(m);
+        const float3 toLight = normalize(float3(look.toLight[0], look.toLight[1], look.toLight[2]));
+        const float3 lit = normalize(float3(toLight.x, 0.0f, toLight.z));          // a wall that faces the sun or the moon
+        const float3 shade = normalize(float3(-toLight.z, 0.0f, toLight.x));       // a wall at a right angle to it: the sky alone
+        const float3 grey = Seen(set, look, float3(0.6f, 0.6f, 0.6f), lit, 1.0f);
+        std::printf("  walls %s: a neutral grey in the light chroma %.3f hue %.0f\n", names[m], Show(OkChroma(grey)),
+                    Show(OkHue(grey)));
+        for (int face = 0; face < 2; ++face)
+        {
+            std::vector<float3> lab; // OKLab of each wall as the screen shows it
+            std::vector<float3> lch; // and its lightness, chroma, hue
+            float3 mean(0.0f, 0.0f, 0.0f);
+            for (const float3& w : walls)
+            {
+                const float3 c = Seen(set, look, w, face == 0 ? lit : shade, face == 0 ? 1.0f : 0.0f);
+                lab.push_back(OkLab(c));
+                lch.push_back(float3(OkLab(c).x, OkChroma(c), OkHue(c)));
+                mean = mean + OkLab(c) * (1.0f / 6.0f);
+            }
+            // the houses take the walls in turn (art/houses/look.py), so each wall and the next stand side by side. Their OKLab
+            // distance (value, hue and chroma at once: under a blue light a pale yellow turns grey, and a grey beside a blue is
+            // still two colours) is taken over their mean lightness, since a difference is seen against the brightness of the face
+            // (a face in shade is darker as a whole, its steps smaller in the same proportion). The data has 0.147 at the least
+            // (cream beside mint); the screen keeps two thirds of it, 0.10. The same for the range of values: the data's darkest
+            // wall is 0.32 under its lightest, the screen keeps 0.25.
+            float nearest = 1.0f;
+            float least = 1.0f;
+            float most = 0.0f;
+            for (std::size_t i = 0; i < 6; ++i)
+            {
+                const float3 d = lab[i] - lab[(i + 1) % 6];
+                nearest = std::min(nearest, length(d) / (0.5f * (lab[i].x + lab[(i + 1) % 6].x)));
+                least = std::min(least, lch[i].x);
+                most = std::max(most, lch[i].x);
+            }
+            // the hues of the walls that keep a colour (chroma 0.015 or more) span an arc of the wheel: 360 less the widest gap
+            // between two of them side by side on it
+            std::vector<float> hues;
+            for (const float3& c : lch)
+            {
+                if (c.y >= 0.015f)
+                {
+                    hues.push_back(c.z);
+                }
+            }
+            std::sort(hues.begin(), hues.end());
+            float span = 0.0f;
+            if (hues.size() >= 2)
+            {
+                float gap = 360.0f - hues.back() + hues.front();
+                for (std::size_t i = 0; i + 1 < hues.size(); ++i)
+                {
+                    gap = std::max(gap, hues[i + 1] - hues[i]);
+                }
+                span = 360.0f - gap;
+            }
+            const float meanChroma = std::sqrt(mean.y * mean.y + mean.z * mean.z);
+            float meanHue = std::atan2(mean.z, mean.y) * 180.0f / 3.14159265f;
+            meanHue = meanHue < 0.0f ? meanHue + 360.0f : meanHue;
+            std::printf("  walls %s %s: L", names[m], face == 0 ? "lit" : "shade");
+            for (const float3& c : lch)
+            {
+                std::printf(" %.2f", Show(c.x));
+            }
+            std::printf(", chroma");
+            for (const float3& c : lch)
+            {
+                std::printf(" %.3f", Show(c.y));
+            }
+            std::printf(", hue");
+            for (const float3& c : lch)
+            {
+                std::printf(" %.0f", Show(c.z));
+            }
+            std::printf("; neighbours %.3f apart, L spread %.2f of the lightest, hues over %.0f degrees, mean hue %.0f chroma %.3f\n",
+                        Show(nearest), Show((most - least) / most), Show(span), Show(meanHue), Show(meanChroma));
+            // noon's sunlit face is printed and not held: the sun of noon lifts the cream and the mint over the shoulder's knee,
+            // where they meet (0.06); a lower sun there breaks the sky and the clouds of 6.3, so it is left open
+            const bool held = !(m == dl::kLightNoon && face == 0);
+            CHECK(!held || nearest >= 0.10f);             // every pair side by side reads as two colours
+            CHECK(!held || most - least >= 0.25f * most); // and the six span a range of values
+            CHECK(span >= 45.0f); // and of hues: not six values of the light's one colour (12 to 31 degrees read as one mass)
+            // the mood of the moment is kept on them (6.2, 6.11): the evening's sun warm and its shade violet, both nights blue
+            if (m == dl::kLightEvening)
+            {
+                CHECK(face == 0 ? (meanHue >= 20.0f && meanHue <= 100.0f) : (meanHue >= 250.0f && meanHue <= 340.0f));
+            }
+            if (m == dl::kLightNight || m == dl::kLightClear)
+            {
+                CHECK(meanHue >= 230.0f && meanHue <= 280.0f && meanChroma >= 0.03f);
+            }
+        }
+    }
+}
+
 int main()
 {
     TestSun();
@@ -3431,6 +3585,7 @@ int main()
     TestSettings();
     TestLook();
     TestLightingSets();
+    TestHouseWalls();
     TestHighlight();
     TestRainMaths();
     TestRainWet();

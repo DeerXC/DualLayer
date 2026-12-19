@@ -180,7 +180,7 @@ It chooses from two lists, each with its own scale: the fixed lamps of the town 
 ### Style
 
 Hard sun tones, cloud shadows, rim, haze and a grade per set of light (contrast, saturation, vignette; it moves no hue).
-The shade is lit by the sky's zenith as drawn, times the set's `sky_light` (`render/LightingSettings.h` `SkyLightOf`).
+The shade is lit by the sky's zenith as drawn, times the set's `sky_light`, keeping `sky_light_hue` of its hue (`render/LightingSettings.h` `SkyLightOf`).
 L cycles debug views.
 
 ### The palette

@@ -219,18 +219,23 @@ inline LightingSettings ReadLightingSettings(const Config& c)
 /// brightness; below, the light the ground throws back (`bounce` of the set, a level of its own). Why the zenith and
 /// not the horizon: the shade of the key frame is the violet of the upper sky; with a quarter of the evening's pink
 /// horizon in it a wall in shade lost its violet (blue over red 0.8 where the key frame has 1.3 and more).
+/// `hue` (the set's sky_light_hue, 0 .. 1) is how much of the zenith's colour the light above keeps; the rest is the grey
+/// of the same luminance (Rec. 709 weights). Why: the light multiplies the albedo channel by channel, so a strongly
+/// coloured light gives every pale wall nearly the hue of the light itself and the six walls of 6.12 read as one; a
+/// greyer light keeps the walls' own hues while the sky above stays as it is drawn.
 struct SkyLightColours
 {
     float up[3];
     float down[3];
 };
 
-inline SkyLightColours SkyLightOf(const float zenith[3], const float bounce[3], float strength)
+inline SkyLightColours SkyLightOf(const float zenith[3], const float bounce[3], float strength, float hue)
 {
     SkyLightColours c{};
+    const float grey = 0.2126f * zenith[0] + 0.7152f * zenith[1] + 0.0722f * zenith[2];
     for (int i = 0; i < 3; ++i)
     {
-        c.up[i] = zenith[i] * strength;
+        c.up[i] = (grey + (zenith[i] - grey) * hue) * strength;
         c.down[i] = bounce[i];
     }
     return c;
