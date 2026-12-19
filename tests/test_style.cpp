@@ -27,7 +27,8 @@
 //      ground not pale, its route readable in the moon alone and its deepest dark not below L* 12; the distance of the
 //      evening lavender and pale (the haze and the far fog), that of the storm night as it was; the horizon of the sky of
 //      each is the colour of its far land (no band of the old horizon); the six walls of the plain houses (DESIGN 6.12)
-//      apart side by side in every set of light, their hues spread and the mood of each set kept on them (TestHouseWalls)
+//      apart side by side in every set of light, their hues spread and the mood of each set kept on them (TestHouseWalls);
+//      the clear night's moonlit ground in its ultramarine, the walls upright beside it in their own hues (TestMoonlitGround)
 //   8. the sky: its horizon leans to the hue that the far land fades to (LeanToHue, StyleSky), none overhead, none in
 //      the plain view; the sky that the water reflects is the sky of the picture (StyleWaterSky): the sea meets the
 //      horizon in its colour
@@ -433,14 +434,16 @@ void TestSurface()
     const float3 shade = StyleShade(albedo, n, toSun, v, sky, none, 0.0f, 0.0f, 0.0f, none, none, 1.0f, Neutral());
     CHECK(Near3(shade, albedo * sky, 1.0e-6f)); // no sun: the sky light alone
     const float zenith[3] = {0.2f, 0.1f, 0.6f}, bounce[3] = {0.03f, 0.02f, 0.04f};
-    const dl::SkyLightColours fromSky = dl::SkyLightOf(zenith, bounce, 0.5f, 1.0f);
+    const dl::SkyLightColours fromSky = dl::SkyLightOf(zenith, bounce, 0.5f, 1.0f, 1.0f);
     CHECK(Near(fromSky.up[2], 0.3f, 1.0e-6f) && Near(fromSky.up[0], 0.1f, 1.0e-6f) && Near(fromSky.down[1], 0.02f, 1.0e-6f));
     // a hue of 0 keeps the zenith's luminance in a grey, a half goes half way to it; the bounce is left as it is
-    const dl::SkyLightColours greySky = dl::SkyLightOf(zenith, bounce, 0.5f, 0.0f);
+    const dl::SkyLightColours greySky = dl::SkyLightOf(zenith, bounce, 0.5f, 0.0f, 1.0f);
     const float lum = 0.5f * (0.2126f * zenith[0] + 0.7152f * zenith[1] + 0.0722f * zenith[2]);
     CHECK(Near(greySky.up[0], lum, 1.0e-6f) && Near(greySky.up[1], lum, 1.0e-6f) && Near(greySky.up[2], lum, 1.0e-6f));
-    const dl::SkyLightColours half = dl::SkyLightOf(zenith, bounce, 0.5f, 0.5f);
+    const dl::SkyLightColours half = dl::SkyLightOf(zenith, bounce, 0.5f, 0.5f, 1.0f);
     CHECK(Near(half.up[2], 0.5f * (0.3f + lum), 1.0e-6f) && Near(half.down[1], 0.02f, 1.0e-6f));
+    // the face that looks straight up has a hue of its own: here the whole zenith while the upright face has none of it
+    CHECK(Near(greySky.flat[2], 0.3f, 1.0e-6f) && Near(greySky.flat[0], 0.1f, 1.0e-6f));
     // the bands change what a tilted face gets of the sun, not a face squarely in it
     StyleParams bands = Neutral();
     bands.toon = 1.0f;
@@ -998,8 +1001,11 @@ float LStar(const float3& c)
 // SkyLightOf of the sky's zenith, then shaders/models.hlsl: blended by the height of the normal).
 float3 SkyLightOn(const dl::LightingSet& look, const float3& n)
 {
-    const dl::SkyLightColours c = dl::SkyLightOf(look.skyTop, look.bounce, look.skyLight, look.skyLightHue);
-    return lerp(float3(c.down[0], c.down[1], c.down[2]), float3(c.up[0], c.up[1], c.up[2]), n.y * 0.5f + 0.5f);
+    const dl::SkyLightColours c =
+        dl::SkyLightOf(look.skyTop, look.bounce, look.skyLight, look.skyLightHue, look.skyLightHueFlat);
+    const float3 above = lerp(float3(c.up[0], c.up[1], c.up[2]), float3(c.flat[0], c.flat[1], c.flat[2]),
+                              std::clamp((n.y - 0.9f) * 10.0f, 0.0f, 1.0f));
+    return lerp(float3(c.down[0], c.down[1], c.down[2]), above, n.y * 0.5f + 0.5f);
 }
 
 // `sun`: what the shadow leaves of the sun (1 lit, 0.15 in a cast shadow, 0 for a face that no sun can reach)
@@ -1272,6 +1278,7 @@ void TestLightingSets()
                         {"sun_halo", &dl::LightingSet::sunHalo},
                         {"sky_light", &dl::LightingSet::skyLight},
                         {"sky_light_hue", &dl::LightingSet::skyLightHue},
+                        {"sky_light_hue_flat", &dl::LightingSet::skyLightHueFlat},
                         {"sky_band", &dl::LightingSet::skyBand},
                         {"sky_clouds", &dl::LightingSet::skyClouds},
                         {"sky_cloud_cover", &dl::LightingSet::skyCloudCover},
@@ -3573,6 +3580,46 @@ void TestHouseWalls()
     }
 }
 
+// ---- 6d. the moonlit ground of the clear night (docs/DESIGN.md 6.11): a face that looks up sees the whole night sky over it,
+// so the paving, the platforms and the pier in the moon keep the night's ultramarine (hue 250 to 275, chroma 0.06 to the 0.12
+// of 6.11) while the walls, upright, keep the greyer shade light of TestHouseWalls. The paving of the quay (palette.py GROUND)
+// and a grey stone; the other moments are printed (their ground keeps the hue of their walls' shade light).
+void TestMoonlitGround()
+{
+    dl::LightingSettings set;
+    CHECK(ShippedSettings(set));
+    const char* names[dl::kLightingCount] = {"noon", "evening", "storm night", "clear night"};
+    const float3 paving(0xC2 / 255.0f, 0xA8 / 255.0f, 0x85 / 255.0f);
+    const float3 stone(0.6f, 0.6f, 0.6f); // a grey stone: a platform, the pier's boards
+    for (int m = 0; m < dl::kLightingCount; ++m)
+    {
+        const dl::LightingSet look = ShippedSet(m);
+        for (int kind = 0; kind < 2; ++kind)
+        {
+            const float3 albedo = kind == 0 ? paving : stone;
+            const float3 lit = Seen(set, look, albedo, float3(0.0f, 1.0f, 0.0f), 1.0f);
+            const float3 shade = Seen(set, look, albedo, float3(0.0f, 1.0f, 0.0f), 0.15f);
+            std::printf("  ground %s %s: lit L %.2f chroma %.3f hue %.0f, in a cast shadow L %.2f chroma %.3f hue %.0f\n",
+                        names[m], kind == 0 ? "paving" : "grey stone", Show(OkLab(lit).x), Show(OkChroma(lit)),
+                        Show(OkHue(lit)), Show(OkLab(shade).x), Show(OkChroma(shade)), Show(OkHue(shade)));
+            if (m == dl::kLightClear)
+            {
+                const float least = kind == 0 ? 0.03f : 0.06f; // the warm paving keeps less of the blue than a grey
+                CHECK(OkHue(lit) >= 250.0f && OkHue(lit) <= 275.0f && OkChroma(lit) >= least && OkChroma(lit) <= 0.12f);
+                // in a cast shadow the moon's own warmth is gone and the sky's blue leans a little to cyan
+                CHECK(OkHue(shade) >= 240.0f && OkHue(shade) <= 275.0f && OkChroma(shade) >= least &&
+                      OkChroma(shade) <= 0.12f);
+            }
+        }
+        // a pitched roof (the plain houses' 38 to 42 degrees, spec.py PLAIN; the harbour's from 30) keeps the light of the
+        // walls: its own colour from above
+        dl::LightingSet upright = look;
+        upright.skyLightHueFlat = look.skyLightHue;
+        const float3 roof(std::sin(0.524f), std::cos(0.524f), 0.0f);
+        CHECK(Near3(SkyLightOn(look, roof), SkyLightOn(upright, roof), 1.0e-6f));
+    }
+}
+
 int main()
 {
     TestSun();
@@ -3586,6 +3633,7 @@ int main()
     TestLook();
     TestLightingSets();
     TestHouseWalls();
+    TestMoonlitGround();
     TestHighlight();
     TestRainMaths();
     TestRainWet();

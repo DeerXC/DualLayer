@@ -60,7 +60,7 @@
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the mist, the shafts, the sky on a ray, the fog, the halos) and
 //          water.hlsli (the waves, the reflections, the glints).
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
-//          src/render/ModelsInternal.h (field for field; 640, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          src/render/ModelsInternal.h (field for field; 656, 160, 1040, 32 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the rain of B (rain_drops.hlsl) reads too.
 
@@ -292,7 +292,10 @@ float4 PSMain(VSOut input) : SV_Target
 
     // a sky above and a ground below: a surface that looks up gets more light than one that looks down, and a face turned away from the light is dark but not black
     const float occlusion = input.uv.x >= 0.0 ? OcclusionSteps(artMap.Sample(artSampler, input.uv).r, styleArt.y, styleArt.z, styleArt.w) : 1.0;
-    float3 skyLight = lerp(skyDown, skyUp, n.y * 0.5 + 0.5) * ambient * occlusion;
+    // a face that looks up takes more of the sky's hue (skyFlat) than an upright one (skyUp): the night's ultramarine on the ground, the walls' own
+    // hues kept. It comes in from a tilt of 26 degrees (n.y 0.9) to flat, so the pitched roofs (30 degrees and more) keep their own colour too
+    const float3 above = lerp(skyUp, skyFlat.rgb, saturate((n.y - 0.9) * 10.0));
+    float3 skyLight = lerp(skyDown, above, n.y * 0.5 + 0.5) * ambient * occlusion;
     const float diffuse = saturate(dot(n, l));
     // wet stone in the rain of B (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in A)
     const float wetness = RainWetness(n.y, styleMore.z) * (1.0 - saturate(glow));
