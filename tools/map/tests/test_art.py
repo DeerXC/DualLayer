@@ -286,7 +286,7 @@ class ArtTest(unittest.TestCase):
     def test_plain_wall_colours(self):
         """The six pale walls of the plain houses (DESIGN 6.12, 6.2): pale (OKLab chroma 0.02 to 0.06), their values spread apart (0.04 or more between any
         two, 0.2 from the lightest to the darkest) so they stay apart in the evening and at night, and each two taken in turn differ by 45 degrees of hue
-        or 0.12 of lightness; the brick and the red-brown roofs saturated (chroma 0.06 to 0.10), the slate a blue-grey."""
+        or 0.12 of lightness; the brick and the red-brown roofs saturated (chroma 0.06 to 0.10), the slate a blue-grey (chroma 0.02 to 0.03, hue 220 to 270)."""
         from town import materials as mats
         lch = [mats.to_lch(c) for c in spec.PLAIN["walls"]]
         self.assertEqual(len(lch), 6)
@@ -296,8 +296,9 @@ class ArtTest(unittest.TestCase):
         self.assertGreaterEqual(Ls[-1] - Ls[0], 0.2, Ls)
         for (La, _Ca, ha), (Lb, _Cb, hb) in zip(lch, lch[1:] + lch[:1]):
             self.assertTrue(abs((ha - hb + 180.0) % 360.0 - 180.0) >= 45.0 or abs(La - Lb) >= 0.12, (ha, hb, La, Lb))
-        for c in spec.PLAIN["roofs"]:
-            self.assertTrue(0.035 <= mats.to_lch(c)[1] <= 0.105, c)                # (the slate a grey at 0.04: more read as cobalt in the game's grade)
+        slate, *saturated = [mats.to_lch(c) for c in spec.PLAIN["roofs"]]
+        self.assertTrue(0.02 <= slate[1] <= 0.03 and 220.0 <= slate[2] <= 270.0, slate)
+        self.assertTrue(all(0.06 <= C <= 0.105 for _L, C, _h in saturated), saturated)
 
     def test_market_plan_copies(self):
         """The market's houses stand where the plan puts them: the frame of the front, the size, the foot, the pad and the eave, and the roof and the chimney

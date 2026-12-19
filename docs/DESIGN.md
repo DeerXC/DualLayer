@@ -444,7 +444,7 @@ Rule 2: the light gives the moment; the buildings give the colour.
 
 | Item | Rule |
 |---|---|
-| Buildings | each has one clear hue, no longer pulled toward the moment's colour. Chroma by role: walls 0.02 to 0.06 (pale), roofs 0.06 to 0.10 (dark and saturated), one accent colour for doors and windows per building at about 0.12 (OKLab). Neighbours differ by 45 degrees of hue or more, or by 0.12 of lightness or more |
+| Buildings | each has one clear hue, no longer pulled toward the moment's colour. Chroma by role: walls 0.02 to 0.06 (pale), roofs 0.06 to 0.10 (dark and saturated) except slate at about 0.025 (a blue-grey: more reads as blue under the evening and the night), one accent colour for doors and windows per building at about 0.12 (OKLab). Neighbours differ by 45 degrees of hue or more, or by 0.12 of lightness or more |
 | The light of each moment | noon near white and a little warm; a neutral surface stays under chroma 0.02. Evening gold and violet: a gold-orange sunset light, violet kept in the zenith and the shadows, a neutral surface at chroma about 0.04, so the colours of the buildings still show |
 | Shadows | cool (blue-grey at noon, blue-violet in the evening), half the chroma, lightness 0.6 to 0.7 of the lit side |
 | Black level | lifted a little and almost untinted (chroma under 0.015, toward blue): the darkest at noon about L 0.25, the darkest of the evening's foreground about L 0.18 |
