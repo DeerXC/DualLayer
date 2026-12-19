@@ -245,6 +245,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The plain houses' windows of many panes in white bars on every face and floor, their rows of glass leaning a little more upward so they mirror the sky from the horizon up; stone sills, shutters on one house in three, a painted shadow band under every eave; the market's houses rebaked on the same parts (2026-12-18, DESIGN 6.12, `art/harbour/planhouse.py` `window`, `panes`, `art/houses/look.py`).
 - The occlusion map of the hand-made town in three flat tones, each value rounded to the nearest of 1, 0.72 and 0.50 with cuts one AAStep wide (2026-12-18, DESIGN 6.12, `shaders/lighting.hlsli` `OcclusionSteps`, `[lighting] occlusion_middle`).
 - The slate roofs of the plain houses greyer, OKLab chroma 0.025 at hue 248, and DESIGN 6.2's roof chroma names slate's own bound (2026-12-19, DESIGN 6.2, `spec.PLAIN roofs`).
+- The shade keeps only `sky_light_hue` of the zenith's hue, and the nights' moon and bounce are less blue, so the six walls of the plain houses stay apart at noon and both nights; `TestHouseWalls` holds it (2026-12-19, DESIGN 6.2, 6.12, `render/LightingSettings.h` `SkyLightOf`, `[light.*]`).
 
 ## m1-models (done, 2026-11-17)
 

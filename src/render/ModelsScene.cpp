@@ -202,7 +202,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     frame.tint = XMFLOAT3(1.0f, 1.0f, 1.0f); // the town has its own colours: no stone tint
     frame.weathering = 0.0f;
     // the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.3, 6.10)
-    const SkyLightColours sky = SkyLightOf(light.skyTop, light.bounce, light.skyLight);
+    const SkyLightColours sky = SkyLightOf(light.skyTop, light.bounce, light.skyLight, light.skyLightHue);
     frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
     frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
     frame.skyRight = XMFLOAT4(right.x, right.y, right.z, light.mist);
