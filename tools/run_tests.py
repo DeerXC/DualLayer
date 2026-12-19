@@ -73,6 +73,19 @@ def find_compiler(wanted):
     return None
 
 
+# WHY -fno-ipa-modref on g++ 13: g++ 13.3 (Ubuntu 24.04) marks a const reference parameter as never read when the function only
+# passes the struct it points to on by value (tests/test_style.cpp TestLightingSets, onScreen: RainOvercast(sky, ...)); the
+# caller then drops its store into the temporary, and the callee reads stale stack, so `style` fails 13 to 16 checks with
+# values that change from run to run. The summary is visible with -fdump-ipa-modref ("parm 2 flags: ... no_direct_read").
+# g++ 14, clang, MSVC and -O0 are not affected; the flag turns off only that analysis, for g++ 13 only.
+def compiler_flags(compiler):
+    code, text = run([compiler, "--version"], ROOT, 60)
+    if code != 0 or "clang" in text.lower():
+        return []
+    code, version = run([compiler, "-dumpversion"], ROOT, 60)
+    return ["-fno-ipa-modref"] if code == 0 and version.strip().split(".")[0] == "13" else []
+
+
 def run(command, cwd, timeout):
     try:
         done = subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=timeout, errors="replace")
@@ -83,7 +96,7 @@ def run(command, cwd, timeout):
 
 def one(test: Test, args, compiler, out_dir: Path):
     exe = out_dir / ("test_" + test.name + (".exe" if os.name == "nt" else ""))
-    command = [compiler] + FLAGS + (["-Werror"] if args.strict else []) + test.sources + ["-o", str(exe)]
+    command = [compiler] + FLAGS + args.extra_flags + (["-Werror"] if args.strict else []) + test.sources + ["-o", str(exe)]
     t0 = time.time()
     code, text = run(command, ROOT, args.build_timeout)
     built = time.time() - t0
@@ -135,6 +148,7 @@ def main(argv):
     if not compiler:
         print("no C++ compiler found (g++, clang++): install one, or pass --cxx")
         return 2
+    args.extra_flags = compiler_flags(compiler)
     if args.export:
         print("== writing data/town.dlt (about two minutes)")
         code, text = run([sys.executable, str(ROOT / "tools" / "dlmap.py"), "build"], ROOT, 3600)
@@ -148,7 +162,8 @@ def main(argv):
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    print("== %d test(s) with %s, %d at a time" % (len(tests), compiler, max(1, args.jobs)))
+    print("== %d test(s) with %s%s, %d at a time" % (len(tests), compiler, "".join(" " + f for f in args.extra_flags),
+                                                     max(1, args.jobs)))
     rows = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
         futures = {pool.submit(one, t, args, compiler, out_dir): t for t in tests}
