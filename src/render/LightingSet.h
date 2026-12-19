@@ -51,6 +51,7 @@ struct LightingSet
     float bounce[3] = {0.04f, 0.04f, 0.04f}; ///< LINEAR: the light the ground throws back up
     float skyLight = 1.0f;      ///< 0 .. 16: the part of the zenith that lights the shade
     float skyLightHue = 1.0f;   ///< 0 .. 1: how much of the zenith's hue that light keeps (0: a grey as bright; SkyLightOf)
+    float skyLightHueFlat = 1.0f; ///< 0 .. 1: the same on a face that looks straight up, which sees the whole sky (SkyLightOf)
     float skyBand = 0.5f;       ///< 0.05 .. 1: the sine of the height at which the sky has turned from horizon to zenith
     float skyClouds = 0.0f;     ///< 0 .. 1: the clouds and the banks of the sky, how strong (shaders/sky.hlsli)
     float skyCloudCover = 0.0f; ///< 0 .. 1: the coverage of the layer of cumulus (0: none, the march is skipped)
@@ -229,6 +230,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     Clamp3(s.bounce, 0.0f, 16.0f, d.bounce);
     s.skyLight = Clamp(s.skyLight, 0.0f, 16.0f, d.skyLight);
     s.skyLightHue = Clamp(s.skyLightHue, 0.0f, 1.0f, d.skyLightHue);
+    s.skyLightHueFlat = Clamp(s.skyLightHueFlat, 0.0f, 1.0f, d.skyLightHueFlat);
     s.skyBand = Clamp(s.skyBand, 0.05f, 1.0f, d.skyBand);
     s.skyClouds = Clamp(s.skyClouds, 0.0f, 1.0f, d.skyClouds);
     s.skyCloudCover = Clamp(s.skyCloudCover, 0.0f, 1.0f, d.skyCloudCover);
@@ -287,6 +289,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     ReadColour(c, k, "bounce", s.bounce);
     s.skyLight = c.GetFloat(k, "sky_light", d.skyLight);
     s.skyLightHue = c.GetFloat(k, "sky_light_hue", d.skyLightHue);
+    s.skyLightHueFlat = c.GetFloat(k, "sky_light_hue_flat", d.skyLightHueFlat);
     s.skyBand = c.GetFloat(k, "sky_band", d.skyBand);
     s.skyClouds = c.GetFloat(k, "sky_clouds", d.skyClouds);
     s.skyCloudCover = c.GetFloat(k, "sky_cloud_cover", d.skyCloudCover);

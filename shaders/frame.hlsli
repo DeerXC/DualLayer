@@ -1,7 +1,7 @@
 // frame.hlsli - what the pixel and vertex shaders of the scene read of the frame: cbuffer Frame (b0), cbuffer Lamps (b2) and the shadow map
 //               (t0, s0). One place for the shaders/models.hlsl and the passes that draw into the same picture with the same buffers
 //               (shaders/rain_drops.hlsl), so that they cannot disagree about a register.
-// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 640 and 1040 bytes),
+// KEEP IN SYNC: struct FrameConstants and struct LampConstants in src/render/ModelsInternal.h (field for field; 656 and 1040 bytes),
 //               MAX_LAMPS with kMaxLamps in src/render/Lights.h. cbuffer Object (b1) is read by models.hlsl only.
 // Needs:        shaders/common.hlsli first (the matrices are row-major).
 #ifndef DL_FRAME_HLSLI
@@ -63,6 +63,8 @@ cbuffer Frame : register(b0)
                             // named), w: how much of the sea's own colour gives way to it (sea_deep_mix; 0 by day)
     float4 seaEnergy;       // the energy of the glowing sea (render/SeaEnergy.h, t19, over the map of the shore: read through shoreMap): x the
                             // seconds over which it falls by e (the set's sea_glow_fade), yzw unused
+    float4 skyFlat;         // rgb: the sky light on a surface that looks straight up (render/LightingSettings.h SkyLightOf: it keeps more of the
+                            // zenith's hue than skyUp, the set's sky_light_hue_flat), w: unused
 };
 
 cbuffer Lamps : register(b2)

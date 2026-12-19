@@ -213,29 +213,35 @@ inline LightingSettings ReadLightingSettings(const Config& c)
     return Sanitize(s);
 }
 
-/// The light of the sky on a surface in shade (docs/DESIGN.md 6.3, 6.10), two colours in linear light that the shader
-/// blends by the height of the normal (shaders/models.hlsl: skyDown on a face that looks down, skyUp on one that looks
-/// up): above, the zenith of the sky as the sky shader draws it, times `strength`, so the shade has the sky's hue and
-/// brightness; below, the light the ground throws back (`bounce` of the set, a level of its own). Why the zenith and
-/// not the horizon: the shade of the key frame is the violet of the upper sky; with a quarter of the evening's pink
-/// horizon in it a wall in shade lost its violet (blue over red 0.8 where the key frame has 1.3 and more).
+/// The light of the sky on a surface in shade (docs/DESIGN.md 6.3, 6.10), three colours in linear light that the shader
+/// blends by the height of the normal (shaders/models.hlsl): `down` on a face that looks down, `up` on an upright one's
+/// upper half, `flat` on a face that looks straight up. Above, the zenith of the sky as the sky shader draws it, times
+/// `strength`, so the shade has the sky's hue and brightness; below, the light the ground throws back (`bounce` of the
+/// set, a level of its own). Why the zenith and not the horizon: the shade of the key frame is the violet of the upper
+/// sky; with a quarter of the evening's pink horizon in it a wall in shade lost its violet (blue over red 0.8 where the
+/// key frame has 1.3 and more).
 /// `hue` (the set's sky_light_hue, 0 .. 1) is how much of the zenith's colour the light above keeps; the rest is the grey
 /// of the same luminance (Rec. 709 weights). Why: the light multiplies the albedo channel by channel, so a strongly
 /// coloured light gives every pale wall nearly the hue of the light itself and the six walls of 6.12 read as one; a
 /// greyer light keeps the walls' own hues while the sky above stays as it is drawn.
+/// `hueFlat` (sky_light_hue_flat) is the same for a face that looks straight up: the ground, a platform, a pier sees the
+/// whole sky over it, and the clear night's ultramarine of 6.11 lives on it, while an upright wall and a pitched roof
+/// keep `hue` (the shader takes `flat` in from a tilt of 26 degrees to flat).
 struct SkyLightColours
 {
     float up[3];
+    float flat[3];
     float down[3];
 };
 
-inline SkyLightColours SkyLightOf(const float zenith[3], const float bounce[3], float strength, float hue)
+inline SkyLightColours SkyLightOf(const float zenith[3], const float bounce[3], float strength, float hue, float hueFlat)
 {
     SkyLightColours c{};
     const float grey = 0.2126f * zenith[0] + 0.7152f * zenith[1] + 0.0722f * zenith[2];
     for (int i = 0; i < 3; ++i)
     {
         c.up[i] = (grey + (zenith[i] - grey) * hue) * strength;
+        c.flat[i] = (grey + (zenith[i] - grey) * hueFlat) * strength;
         c.down[i] = bounce[i];
     }
     return c;
