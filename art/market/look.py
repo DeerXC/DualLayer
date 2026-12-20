@@ -19,11 +19,10 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "harbour"))                 # the kit and the roof's colours (office.py)
+sys.path.insert(0, os.path.join(HERE, "..", "harbour"))                 # the kit and the roof's colours (kit.py)
 sys.path.insert(0, HERE)                                                # first: this area's plan.py, not the harbour's
 sys.path.append(os.path.join(HERE, "..", "..", "tools", "map"))         # island.spec (last: tools/map has a plan of its own)
 import kit                  # noqa: E402
-import office               # noqa: E402
 import plan                 # noqa: E402
 import hall                 # noqa: E402
 import ground               # noqa: E402

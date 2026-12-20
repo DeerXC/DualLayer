@@ -12,7 +12,6 @@ import random
 from mathutils import Matrix, Vector
 
 import kit
-import office
 import plan
 from island import spec
 from island.solids import hall as HS
@@ -42,8 +41,8 @@ def materials(moment):
                 wash=kit.flat("wash_" + key, of(WASH)), tone=kit.flat("wash_tone_" + key, kit.lighter(of(WASH))),
                 trim=kit.flat("trim_" + key, of(TRIM)), door=kit.flat("door_" + key, of(TRIM)), base=kit.flat("base_" + key, of(kit.BASE)),
                 beam=kit.flat("timber_hall_beam", (0.30, 0.24, 0.18)), dial=kit.flat("paint_dial_" + key, of(DIAL)),
-                roof=kit.flat("tile_" + key, office.ROOF[moment]), roof_under=kit.flat("roof_under_market", office.ROOF_UNDER, both=True),
-                ridge=kit.flat("tile_market_ridge", office.RIDGE), slate=kit.flat("roof_slate_hall", (0.42, 0.44, 0.47)),
+                roof=kit.flat("tile_" + key, kit.TERRACOTTA[moment]), roof_under=kit.flat("roof_under_market", kit.ROOF_UNDER, both=True),
+                ridge=kit.flat("tile_market_ridge", kit.TERRACOTTA_RIDGE), slate=kit.flat("roof_slate_hall", (0.42, 0.44, 0.47)),
                 wood=kit.flat("boards_hall_" + moment, CUPBOARD if moment == "A" else kit.faded(CUPBOARD)),
                 plank=kit.flat("timber_hall_" + moment, PLANK if moment == "A" else kit.faded(PLANK)),
                 paper=kit.flat("cloth_hall_paper_" + moment, PAPER if moment == "A" else kit.faded(PAPER)),

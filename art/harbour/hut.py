@@ -1,8 +1,8 @@
 """The lock keeper's hut (DESIGN 8.8; island/solids/hut.py), beside the sea gate: one room of lime-washed walls on a plinth of rubble under a hip
-roof, its door on the east side up two steps, a window by the door toward the pier and two toward the gate. A plain volume (DESIGN 6.12): the walls one
-colour, the roof four smooth slopes of one middle value, the windows a hole with a stone sill; quiet trim of the wall's tone a step lighter (quoins, the
-frames of the windows and the door), and one contrast of hue, a grey blue, on the shutters of the two south windows and the door; the detail is at the
-door, at the eye's height (its frame, the step, the lamp).
+roof, its door on the east side up two steps, a window by the door toward the pier and two toward the gate. A plain volume (DESIGN 6.12) in the colours of
+spec.QUAY_LOOK: a cream wall, a brick roof of four smooth slopes at 40 degrees, windows of white panes on stone sills; the mouldings of the plain houses
+(quoins, the painted shadow under the eave and a cornice) and the frames of the windows and the door a step lighter, and one contrast of hue, a blue, on
+the shutters of the two south windows and the door; the detail is at the door, at the eye's height (its frame, the step, the lamp).
 Inside, the room of a man who lives alone at his work: his bed along the west wall, the stove and its flue in the north-east corner, the tide table
 over the bed, a coil of rope and his oilskin on pegs, the high shelf on the north wall; his table and supper are a prop of the finds.
 
@@ -25,6 +25,7 @@ from island import spec
 from island.solids import hut as HS
 
 import kit
+import planhouse
 
 H = spec.HUT
 ROOM = spec.HUT_ROOM
@@ -33,15 +34,10 @@ FLOOR, EAVE, HALF, W = HS.FLOOR, HS.EAVE, HS.HALF, HS.WALL
 D = H["d"]
 TIDE = FLOOR + ROOM["tide"]                                      # the storm's line inside
 TIDE_OUT = PAD + spec.ART["harbour"]["storm"]                                    # and outside, the harbour's: the floor stands over the quay, the room filled higher
-WASH = {"A": (0.82, 0.74, 0.64), "B": (0.70, 0.70, 0.66)}       # a warm lime of a middle value (the light gives the hue, 6.10); in B greyed by twelve winters
+WASH, TILE, TRIM, _SHUTTERS = planhouse.quay_look("hut")        # a cream lime wall, a brick roof, grey blue shutters and door (spec.QUAY_LOOK, DESIGN 6.12)
+PL = spec.PLAIN
 RUBBLE = {"A": (0.56, 0.52, 0.46), "B": (0.46, 0.43, 0.38)}     # the plinth; in B under the line, stained
-ROOF = {"A": (0.68, 0.45, 0.35), "B": (0.58, 0.45, 0.39)}       # terracotta of a middle value, one mass (6.12); in B weathered
-ROOF_UNDER = (0.58, 0.42, 0.34)                                  # the underside of the eave, a little darker than the slopes, not the darkest thing
-RIDGE = (0.74, 0.54, 0.44)                                       # the ridge's caps, a little lighter: the one line on the roof
-TRIM = (0.42, 0.54, 0.62)                                        # the one contrast of hue: a grey blue across from the warm lime, about 0.2 under its value (6.12);
-                                                                 # one colour for both moments, as on the row: the palette fits B from it
 FRAME = 0.08                                                     # the flat frame round a window, of the wall's tone
-QUOIN = (0.36, 0.22, 0.30)                                       # the quoins: the long and the short reach from a corner, the height of one
 TIMBER = (0.46, 0.35, 0.25)
 TIMBER_B = (0.30, 0.27, 0.24)                                    # the floor and the bed of B, soaked and dried twelve years
 RUST = (0.36, 0.20, 0.12)
@@ -69,11 +65,15 @@ def openings(name):
 
 
 def materials(M, moment):
-    """The hut's own: its wash and the tone of its trim (painted as the wall: wash_), the plinth, the roof, the contrast of hue (trim_), timber dry or soaked, rust, cloth, paper and the lit glass of B."""
+    """The hut's own: its wash and the tone of its trim (painted as the wall: wash_), the mouldings of the plain houses (planhouse.mouldings), the plinth,
+    the roof, the contrast of hue (trim_), timber dry or soaked, rust, cloth, paper and the lit glass of B. B is A after twelve winters (kit.faded)."""
     s = moment
-    return dict(M, wash=kit.flat("wash_hut_" + s, WASH[s]), tone=kit.flat("wash_hut_tone_" + s, kit.lighter(WASH[s])), rubble=kit.flat("rubble_hut_" + s, RUBBLE[s]),
-                roof=kit.flat("tile_hut_" + s, ROOF[s]), roof_under=kit.flat("roof_under_hut", ROOF_UNDER, both=True), ridge=kit.flat("tile_hut_ridge", RIDGE),
-                trim=kit.flat("trim_hut_" + s, TRIM),
+
+    def of(colour):
+        return colour if s == "A" else kit.faded(colour)
+    return dict(M, wash=kit.flat("wash_hut_" + s, of(WASH)), tone=kit.flat("wash_hut_tone_" + s, kit.lighter(of(WASH))), rubble=kit.flat("rubble_hut_" + s, RUBBLE[s]),
+                roof=kit.flat("tile_hut_" + s, of(TILE)), roof_under=kit.flat("roof_under_hut", kit.ROOF_UNDER, both=True),
+                ridge=kit.flat("tile_hut_ridge_" + s, kit.lighter(of(TILE), 0.2)), trim=kit.flat("trim_hut_" + s, TRIM), **planhouse.mouldings("hut_" + s, WASH, s),
                 timber=kit.flat("timber_hut_" + s, TIMBER if s == "A" else TIMBER_B), rust=kit.flat("iron_hut_rust_" + s, RUST),
                 rug=kit.flat("cloth_hut_rug", (0.40, 0.22, 0.19)), rug_edge=kit.flat("cloth_hut_rug_edge", (0.38, 0.32, 0.26)),
                 blanket=kit.flat("cloth_hut_blanket", BLANKET), oilskin=kit.flat("cloth_hut_oilskin", OILSKIN),
@@ -107,17 +107,12 @@ def plinth(b, Mm, half, door):
         b.box(Mm["rubble"], a, c, -0.05, 0.0, PAD - 0.05, top)
 
 
-def window(b, Mm, u, z, w, h, reveal, state, ajar=None):
-    """A window: its glass at the back of the hole parted in four by a plain casing, a stone sill, a flat frame of the wall's tone, and two flat plank
-    leaves (`state` 'open' folded back on the wall, 'shut' in the hole, or None). `ajar` (a random.Random): the window stands open, its glazed
-    leaves swung into the room (kit.casement_ajar)."""
-    if ajar is not None:
-        kit.casement_ajar(b, Mm, u, z, w, h, reveal, ajar)
-    else:
-        b.box(Mm["glass"], u - w / 2, u + w / 2, reveal - 0.02, reveal + 0.02, z, z + h)
-        b.box(Mm["casing"], u - 0.03, u + 0.03, reveal - 0.06, reveal - 0.02, z, z + h)
-        b.box(Mm["casing"], u - w / 2, u + w / 2, reveal - 0.06, reveal - 0.02, z + h * 0.6 - 0.03, z + h * 0.6 + 0.03)
-    b.box(Mm["stone"], u - w / 2 - 0.08, u + w / 2 + 0.08, -0.07, reveal, z - 0.07, z)
+def window(b, Mm, u, z, w, h, reveal, state):
+    """A window: its glass of many panes in white bars at the back of the hole (planhouse.panes), a stone sill, a flat frame of the wall's tone, and two
+    flat plank leaves (`state` 'open' folded back on the wall, 'shut' in the hole, or None)."""
+    planhouse.panes(b, Mm, u, z, w, h, reveal - 0.04)
+    S = PL["sill"]
+    b.box(Mm["sill"], u - w / 2 - S["past"], u + w / 2 + S["past"], -S["out"], reveal, z - S["h"], z)
     for (u0, u1, z0, z1) in ((u - w / 2 - FRAME, u - w / 2, z, z + h), (u + w / 2, u + w / 2 + FRAME, z, z + h), (u - w / 2 - FRAME, u + w / 2 + FRAME, z + h, z + h + FRAME)):
         b.box(Mm["tone"], u0, u1, -0.008, 0.0, z0, z1)
     for side in (-1, 1):
@@ -148,15 +143,17 @@ def faces(Mm, moment, rng, reveal):
                 state = None
             else:
                 state = "open" if moment == "A" else ("shut" if k == 0 else None)     # B: one shut, one gone
-            window(b, dict(Mm, glass=Mm["lit"]) if moment == "B" else Mm, u, z, w, h, reveal, state,
-                   ajar=random.Random(k + 11) if moment == "A" and state == "open" else None)       # A: the keeper is in, his south windows stand open
+            window(b, dict(Mm, glass=Mm["lit"]) if moment == "B" else Mm, u, z, w, h, reveal, state)       # A: the keeper is in, his shutters open
+        Q = PL["quoin"]
         for s in (-1, 1):                                                                          # the quoins, long and short in turn, plinth to eave
-            z, k = FLOOR + H["plinth"] + 0.04, 0
-            while z + QUOIN[2] < EAVE - 0.1:
-                reach = QUOIN[k % 2]
-                b.box(Mm["tone"], min(s * half, s * (half - reach)), max(s * half, s * (half - reach)), -0.012, 0.0, z, z + QUOIN[2])
-                z += QUOIN[2] + 0.04
+            z, k = FLOOR + H["plinth"] + Q["gap"], 0
+            while z + Q["h"] < EAVE - PL["eave"]["h"]:
+                reach = Q["long"] if k % 2 == 0 else Q["short"]
+                b.box(Mm["quoin"], min(s * half, s * (half - reach)), max(s * half, s * (half - reach)), -Q["out"], 0.0, z, z + Q["h"])
+                z += Q["h"] + Q["gap"]
                 k += 1
+        b.box(Mm["eave"], -half, half, -0.004, 0.0, EAVE - PL["eave"]["h"], EAVE)                   # the soft shadow under the eave, and a cornice over it
+        kit.cornice(b, dict(Mm, paint=Mm["cornice"]), 2 * half + 0.02, EAVE, steps=PL["cornice"][:2])
         if moment == "B":
             spans = [(-half, door[0]), (door[1], half)] if door else [(-half, half)]
             for a, c in spans:                                                                     # over the plinth a band of damp, its top a little uneven

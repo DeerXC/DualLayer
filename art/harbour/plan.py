@@ -5,11 +5,12 @@ Heights are metres over the sea unless a name says otherwise; x and y are the is
 QUAY_Z = 1.0                       # spec.QUAY_Z: the quay, and the ground floor of every house of the row
 
 # the houses of the quay row the art draws (lots.QUAY_ROW): x0, x1 along the row; the y of the front-centre (lots.quay_frame: the back edge of the quay);
-# the eave over the quay as the plan builds it (lots.QUAY_ROW_EAVE, raised by lots.clear_roofs over the walkable slope behind)
-HOUSES = dict(quay_west=dict(x0=-20.5, x1=-15.0, front_y=-22.19, eave=14.47),
-              quay_store=dict(x0=-14.6, x1=-9.6, front_y=-21.17, eave=11.70),
-              quay_pier=dict(x0=6.5, x1=12.2, front_y=-19.31, eave=10.0),
-              quay_east=dict(x0=44.0, x1=49.5, front_y=-23.77, eave=6.8))
+# the eave over the quay as the plan builds it (lots.QUAY_ROW_EAVE, raised by lots.clear_roofs over the walkable slope behind); the ridge of its gable along
+# the front over the quay (houses.house, spec.PLAIN roof) and its chimney: the middle (u along the front, v in from it), its side and its top over the quay, or None
+HOUSES = dict(quay_west=dict(x0=-20.5, x1=-15.0, front_y=-22.19, eave=14.47, ridge=18.649, chimney=dict(u=1.1, v=4.196, side=0.6, top=19.199)),
+              quay_store=dict(x0=-14.6, x1=-9.6, front_y=-21.17, eave=11.70, ridge=15.59, chimney=dict(u=1.249, v=4.151, side=0.6, top=16.14)),
+              quay_pier=dict(x0=6.5, x1=12.2, front_y=-19.31, eave=10.0, ridge=13.754, chimney=None),
+              quay_east=dict(x0=44.0, x1=49.5, front_y=-23.77, eave=6.8, ridge=10.986, chimney=dict(u=0.054, v=4.278, side=0.6, top=11.536)))
 
 # the houses whose flat roof is walked (lots.QUAY_ROW walk, the second street): x0, x1, the y of the front-centre, the roof over the sea, the floors; the
 # arch of their ground floor (spec.PROCIDA arch: as wide as the house leaves, its head under the first floor, its doors at its back) and the parapet of a

@@ -123,9 +123,9 @@ PLAIN = dict(roof=dict(over=0.45,                        # the overhang at the e
 # hue or value (6.2) and the quay's values spread: (wall, roof, trim) as indices into PLAIN walls, roofs and trims, and whether its windows have shutters
 # (6.12: on some buildings only). Roof None: a roof that is walked (lots.QUAY_ROW walk, the sheds), which stays flat. Every other roof is pitched at
 # PLAIN roof pitch: the row's gables along the front (houses.roof_numbers), the houses on the arches (procida.lane_arch), the office and the hut.
-QUAY_LOOK = dict(hut=(0, 1, 1, True), quay_west=(5, 0, 0, True), quay_store=(1, 2, 3, False), passage_w=(2, 1, 0, False), corner=(3, None, 1, False),
-                 office=(5, 0, 2, True), quay_pier=(4, 2, 4, True), seastair=(0, 1, 0, False), sea_roof=(1, None, 3, False), shed1=(2, None, 1, False),
-                 shed2=(3, None, 0, False), shed3=(4, None, 3, False), eaststair=(5, 0, 2, False), quay_east=(0, 2, 1, True))
+QUAY_LOOK = dict(hut=(0, 1, 1, True), quay_west=(4, 0, 0, True), quay_store=(1, 2, 3, False), passage_w=(2, 1, 0, False), corner=(3, None, 1, False),
+                 office=(1, 0, 2, True), quay_pier=(4, 2, 4, True), seastair=(0, 1, 0, False), sea_roof=(1, None, 3, False), shed1=(2, None, 1, False),
+                 shed2=(3, None, 0, False), shed3=(4, None, 3, False), eaststair=(2, 0, 2, False), quay_east=(0, 2, 1, True))
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane

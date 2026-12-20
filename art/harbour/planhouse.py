@@ -12,7 +12,6 @@ import random
 from mathutils import Matrix, Vector
 
 import kit
-import office
 from island import spec
 
 
@@ -29,7 +28,7 @@ class PlanHouse:
     """A house of the plan (`p`: its numbers in plan.py, named `tag`) and its look, built in `moments`: `wash` the wall, `trim` its one contrast of hue (door, shutters: DESIGN 6.12), `openings`
     a list of (face, kind, u, level) with kind 'window', 'door' or 'store' (a wide door of planks), level the floor over the pad it opens from (0: the pad)
     or 'square' (the threshold on the market square, spec.SQUARE_Z); `boxes`: the windows that carry a box of geraniums in A (their index in `openings`);
-    `lamp`: (face, u, level) of a lantern on an iron arm over a door of that level; `tile` the roof's colour (None: the harbour's terracotta, office.ROOF);
+    `lamp`: (face, u, level) of a lantern on an iron arm over a door of that level; `tile` the roof's colour (None: the harbour's terracotta, kit.TERRACOTTA);
     `dormers`: the u of each dormer on the front and the back slopes (dormer_places); `shutters`: whether its windows have shutters."""
 
     def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, moments=("A", "B"), tile=None, dormers=(), shutters=True):
@@ -58,7 +57,7 @@ class PlanHouse:
 
 def materials(house, moment):
     """A house's materials in one moment (DESIGN 6.12): its wash, the trim's tone a step lighter (kit.lighter), its contrast of hue, its base, the roof
-    of the harbour (office.py: one terracotta of a middle value, a lighter ridge); B is A after twelve winters (kit.faded)."""
+    of the harbour (kit.TERRACOTTA: one terracotta of a middle value, a lighter ridge); B is A after twelve winters (kit.faded)."""
     def of(colour):
         return colour if moment == "A" else kit.faded(colour)
     key = "%s_%s" % (house.tag, moment)
@@ -68,24 +67,42 @@ def materials(house, moment):
                 step=kit.flat("step", kit.STEP),
                 wash=kit.flat("wash_" + key, of(house.wash)), tone=kit.flat("wash_tone_" + key, kit.lighter(of(house.wash))),
                 trim=kit.flat("trim_" + key, of(house.trim)), door=kit.flat("door_" + key, of(house.trim)),
-                base=kit.flat("base_course_" + key, of(tuple(c * spec.PLAIN["base"]["value"] for c in kit.STONE))),
-                course=kit.flat("wash_course_" + key, of(kit.lighter(house.wash))), cornice=kit.flat("wash_cornice_" + key, of(kit.lighter(house.wash))),
-                eave=kit.flat("wash_eave_" + key, of(tuple(c * spec.PLAIN["eave"]["value"] for c in house.wash))),
-                quoin=kit.flat("wash_quoin_" + key, of(kit.lighter(house.wash, 0.5))), roof=kit.flat("tile_" + key, tile(house, moment)),
-                roof_under=kit.flat("roof_under_market", office.ROOF_UNDER, both=True), ridge=kit.flat("tile_ridge_" + key, ridge(house, moment)),
-                frame=kit.flat("casing_white", spec.PLAIN["frame"]), sill=kit.flat("stone_sill", kit.STONE))
+                roof=kit.flat("tile_" + key, tile(house, moment)),
+                roof_under=kit.flat("roof_under_market", kit.ROOF_UNDER, both=True), ridge=kit.flat("tile_ridge_" + key, ridge(house, moment)),
+                **mouldings(key, house.wash, moment))
+
+
+def mouldings(key, wash, moment):
+    """The materials of the mouldings of DESIGN 6.12 on a wall of `wash` (spec.PLAIN), named for `key`: the dark stone base course, the string course
+    and the cornice a step lighter than the wall, the painted shadow under the eave, the quoins, the white of the window frames and the stone sills."""
+    def of(colour):
+        return colour if moment == "A" else kit.faded(colour)
+    P = spec.PLAIN
+    return dict(base=kit.flat("base_course_" + key, of(tuple(c * P["base"]["value"] for c in kit.STONE))),
+                course=kit.flat("wash_course_" + key, of(kit.lighter(wash))), cornice=kit.flat("wash_cornice_" + key, of(kit.lighter(wash))),
+                eave=kit.flat("wash_eave_" + key, of(tuple(c * P["eave"]["value"] for c in wash))),
+                quoin=kit.flat("wash_quoin_" + key, of(kit.lighter(wash, 0.5))),
+                frame=kit.flat("casing_white", P["frame"]), sill=kit.flat("stone_sill", kit.STONE))
+
+
+def quay_look(tag):
+    """The colours of a hand-made building of the quay (spec.QUAY_LOOK, DESIGN 6.12): its wall, its roof (None: walked, flat), its trim of the clear
+    colours of spec.PLAIN, and whether its windows have shutters."""
+    wall, roof, trim, shutters = spec.QUAY_LOOK[tag]
+    P = spec.PLAIN
+    return P["walls"][wall], None if roof is None else P["roofs"][roof], P["trims"][trim], shutters
 
 
 def tile(house, moment):
     """The colour of a house's roof: its own (spec.PLAIN roofs, DESIGN 6.12), or the harbour's terracotta; in B weathered."""
     if house.tile is None:
-        return office.ROOF[moment]
+        return kit.TERRACOTTA[moment]
     return house.tile if moment == "A" else kit.faded(house.tile)
 
 
 def ridge(house, moment):
     """The ridge's cap: the harbour's, or a step lighter than the house's own roof (the one line on the roof)."""
-    return office.RIDGE if house.tile is None else kit.lighter(tile(house, moment), 0.2)
+    return kit.TERRACOTTA_RIDGE if house.tile is None else kit.lighter(tile(house, moment), 0.2)
 
 
 def opening_size(kind):

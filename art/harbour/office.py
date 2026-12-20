@@ -1,13 +1,13 @@
-"""The harbour office (DESIGN 8.8; island/parts/harbour.py office), the one civic building of the quay: a warm ochre block of two floors under a roof whose
+"""The harbour office (DESIGN 8.8; island/parts/harbour.py office), the one civic building of the quay: a pale block of two floors under a roof whose
 ridge runs along the quay, its door on the quay and, 4.0 m up, the loading door of the upper room on a stone landing under a tiled hood. The landing's edge
 is drawn as the mark of a grip (DESIGN 3.7): pale worn stone with two iron rings under it. In A the fair is on: the door stands open, the upper door is barred with
 planks, the shutters are folded back, and a stone stair hangs on the front up to the landing, its foot shut by an iron gate and screen. In B the office
 has been shut for twelve years: the stair has fallen (stubs of its upper treads in the wall, the scar of the rest, slabs on the quay), the storm's line is
 on its walls inside and out, the door and a beam lie across its doorway, the upper door is open with one leaf swung back, the shutters are closed or gone.
 
-Its look follows DESIGN 6.12: the trim is kept but painted a step lighter than the wall (the quoins, a band at the upper floor, a cornice of two steps, the
-frames of the doors and windows), so it reads near and melts into the block from afar; the one contrast of hue is the grey teal of the doors, the shutters
-and the sign, at the eye's height; the roof is two smooth slopes of a middle value with an edge and a lighter ridge cap. The tiled hood, the landing and
+Its look follows DESIGN 6.12 in the colours of spec.QUAY_LOOK: a mint wall with the mouldings of the plain houses (a dark stone base course, a string
+course at the upper floor, quoins, a cornice over the painted shadow of the eave), windows of white panes on stone sills, the grey teal of the doors,
+the shutters and the sign, and a slate roof of two smooth slopes at 40 degrees with an edge and a lighter ridge cap. The tiled hood, the landing and
 the stair keep their detail: the player stands on and under them.
 
 The plan's solids stay the colliders (world.objects keeps them under the art): the walls are the plan's walls, 0.4 m thick, so the rooms are hollow and
@@ -26,16 +26,13 @@ from island.solids import parts as SP
 
 import kit
 import parts as P
+import planhouse
 
 O = spec.OFFICE
+PL = spec.PLAIN
 PAD = spec.QUAY_Z
 TIDE = spec.ART["harbour"]["storm"]                               # the storm's line over the quay, the harbour's (the hut's, the row's)
-WASH = {"A": (0.84, 0.70, 0.50), "B": (0.70, 0.66, 0.58)}       # a warm ochre of a middle value (the light gives the hue, 6.10); in B greyed by twelve winters
-TONE = {"A": (0.90, 0.80, 0.64), "B": (0.76, 0.73, 0.66)}       # the trim: the wall a step lighter, painted the same way (6.12)
-TRIM = {"A": (0.34, 0.56, 0.52), "B": (0.40, 0.47, 0.47)}       # the one contrast of hue: a grey teal across from the ochre, at the doors and shutters (palette chroma_of trim)
-ROOF = {"A": (0.68, 0.45, 0.35), "B": (0.58, 0.45, 0.39)}       # terracotta of a middle value, one mass (6.12), as the hut's; in B weathered
-ROOF_UNDER = (0.58, 0.42, 0.34)                                  # the underside of the eave, a little darker than the slopes, not the darkest thing
-RIDGE = (0.74, 0.54, 0.44)                                       # the ridge's cap, a little lighter: the one line on the roof
+WASH, TILE, TRIM, _SHUTTERS = planhouse.quay_look("office")       # its mint wall, slate roof and teal doors and shutters (spec.QUAY_LOOK, DESIGN 6.12)
 # the rooms: the furniture warm in A, grey and sound in B (kept under the roof); boards rotted by the rain; rust; paper; the ledgers'
 # spines (faded in B); the lifebelt; the lit glass of the one lamp; the stove's ash
 WOOD_IN = {"A": (0.46, 0.35, 0.25), "B": (0.52, 0.50, 0.46)}
@@ -119,12 +116,16 @@ def stair(b, Mm, rng, moment, xm):
 
 
 def materials(M, moment):
-    """The office's own: its wash, the tone a step lighter (painted as the wall: wash_), the teal of the doors and shutters, the plinth, the roof, and the
-    things of its two rooms."""
+    """The office's own: its wash, the tone a step lighter (painted as the wall: wash_), the teal of the doors and shutters, the mouldings of the plain
+    houses (planhouse.mouldings), the roof, and the things of its two rooms. B is A after twelve winters (kit.faded)."""
     s = moment
-    return dict(M, wash=kit.flat("wash_office_" + s, WASH[s]), tone=kit.flat("wash_office_tone_" + s, TONE[s]), trim=kit.flat("trim_office_" + s, TRIM[s]),
-                base=kit.flat("base_office_" + s, M["base_colour"]), roof=kit.flat("tile_office_" + s, ROOF[s]),
-                roof_under=kit.flat("roof_under_office", ROOF_UNDER, both=True), ridge=kit.flat("tile_office_ridge", RIDGE),
+
+    def of(colour):
+        return colour if s == "A" else kit.faded(colour)
+    return dict(M, wash=kit.flat("wash_office_" + s, of(WASH)), tone=kit.flat("wash_office_tone_" + s, kit.lighter(of(WASH))),
+                trim=kit.flat("trim_office_" + s, of(TRIM)), roof=kit.flat("tile_office_" + s, of(TILE)),
+                roof_under=kit.flat("roof_under_office", kit.ROOF_UNDER, both=True), ridge=kit.flat("tile_office_ridge_" + s, kit.lighter(of(TILE), 0.2)),
+                **planhouse.mouldings("office_" + s, WASH, s),
                 wood_in=kit.flat("timber_office_in_" + s, WOOD_IN[s]), rot=kit.flat("timber_office_rot", ROT), rust=kit.flat("iron_office_rust", RUST),
                 ash=kit.flat("office_ash", ASH), chart=kit.flat("office_chart_" + s, CHART[s]), chart_sea=kit.flat("office_chart_sea", CHART_SEA),
                 damp=kit.flat("base_office_damp", DAMP), paper=kit.flat("office_paper_" + s, PAPER[s]), lit=kit.flat("lamp_glass_office", LIT),
@@ -480,6 +481,18 @@ def rooms(b, Mm, moment, xm):
         b.box(Mm["spines"][(k + 1) % 4], h0 + 0.15, h0 + 0.55, g0 + 0.2 + 0.03 * k, g0 + 0.5 + 0.03 * k, z1 + 0.06 * k, z1 + 0.06 * (k + 1))
 
 
+DORMERS = (-1.0, 2.0)                                            # x of the dormers on the front slope, over the windows of the upper room and clear of the hood
+
+
+class Slope:
+    """The front slope of the roof as planhouse.dormer reads a house's: a gable along the front from the eave at the overhang's edge up to the ridge."""
+
+    def __init__(self, eave, d):
+        self.kind, self.along, self.over, self.d = "gable", True, O["eave_out"], d
+        self.eave = eave
+        self.ridge = eave + (d / 2 + O["eave_out"]) * math.tan(math.radians(O["pitch"]))
+
+
 def build(M, reveal, frame_w):
     """Both moments of the office (`frame_w`, the row's painted window frame, is not used: the office's frames are its own, of the wall's tone)."""
     F = frames()
@@ -521,23 +534,25 @@ def build(M, reveal, frame_w):
                     state, box = "open", (name == "south" and z < PAD + 2.0)
                 else:
                     state, box = (None if (k + len(name)) % 4 == 0 else "shut"), False
-                kit.window(b, Mm, u, z, 1.0, h, reveal, 0.08, state, rng, box=box, ajar=(state == "open"))   # A: the office is at work, its windows stand open
+                planhouse.window(b, Mm, u, z, 1.0, h, state, rng, box=box)                             # A: the office is at work, its shutters open
             spans = [(-half, gd[0]), (gd[1], half)] if name == "south" else [(-half, half)]
+            B, C, Q = PL["base"], PL["course"], PL["quoin"]
             for (a, c) in spans:
-                b.box(Mm["base"], a, c, -0.03, 0.0, z0 + 0.3, PAD + 0.9)
+                b.box(Mm["base"], a, c, -B["out"], 0.0, z0 + 0.3, PAD + B["h"])
                 if moment == "B":                                                                        # the storm's line, darker under it
-                    b.box(Mm["base_tide"], a, c, -0.034, -0.03, PAD + 0.9, PAD + TIDE)
-            bands = [(-half, la)] if name == "south" else [(-half, half)]                                     # (on the front it stops at the landing)
-            for (a, c) in bands:
-                b.box(Mm["tone"], a, c, -0.02, 0.0, sill - 0.32, sill - 0.12)
+                    b.box(Mm["base_tide"], a, c, -0.034, -0.03, PAD + B["h"], PAD + TIDE)
+            courses = [(-half, la)] if name == "south" else [(-half, half)]                                   # (on the front it stops at the landing)
+            for (a, c) in courses:
+                b.box(Mm["course"], a, c, -C["out"], 0.0, sill - 0.3 - C["h"], sill - 0.3)
             if name in ("south", "north"):
-                kit.cornice(b, dict(Mm, paint=Mm["tone"]), w + 0.02, eave, steps=((0.06, 0.10), (0.14, 0.08)))
+                b.box(Mm["eave"], -half, half, -0.004, 0.0, eave - PL["eave"]["h"], eave)
+                kit.cornice(b, dict(Mm, paint=Mm["cornice"]), w + 0.02, eave, steps=PL["cornice"])
             for s in (-1, 1):
-                z, k = PAD + 0.9, 0
-                while z < eave - 0.5:
-                    reach = 0.42 if k % 2 == 0 else 0.26
-                    b.box(Mm["tone"], min(s * half, s * (half - reach)), max(s * half, s * (half - reach)), -0.012, 0.0, z, z + 0.36)
-                    z += 0.4
+                z, k = PAD + B["h"] + Q["gap"], 0
+                while z + Q["h"] < eave - 0.3:                                                           # long and short in turn
+                    reach = Q["long"] if k % 2 == 0 else Q["short"]
+                    b.box(Mm["quoin"], min(s * half, s * (half - reach)), max(s * half, s * (half - reach)), -Q["out"], 0.0, z, z + Q["h"])
+                    z += Q["h"] + Q["gap"]
                     k += 1
             b.objects("office_%s_face_%s" % (name, moment), smooth=("leaf", "geranium"), moment=moment)
         # ---- the gables over the east and west walls, and the roof
@@ -550,6 +565,10 @@ def build(M, reveal, frame_w):
         r = kit.Builder(Matrix.Identity(4))
         roof(r, Mm)
         r.objects("office_roof_" + moment, moment=moment)
+        r = kit.Builder(F["south"])
+        for u in DORMERS:                                                                                # dormers on the slope over the quay (planhouse.dormer)
+            planhouse.dormer(r, Mm, Slope(eave, d), u - xm)
+        r.objects("office_dormers_" + moment, moment=moment)
         b.objects("office_gables_" + moment, moment=moment)
         # ---- the front: the doors, the landing and its hood, the stair (A) or what is left of it (B), the sign, the lamp
         b = kit.Builder(F["south"])

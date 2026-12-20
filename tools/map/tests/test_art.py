@@ -45,7 +45,7 @@ class ArtTest(unittest.TestCase):
     def test_where_it_stands(self):
         p = np.concatenate([m.positions for m in self.piece])
         lo, hi = p.min(0), p.max(0)                                             # the island's axes: x east, y north, z up
-        self.assertTrue(lo[0] > -30 and hi[0] < 52, (lo, hi))                    # from the sea gate to the east end of the quay
+        self.assertTrue(lo[0] > -30 and hi[0] < 52.5, (lo, hi))                  # from the sea gate to the east end of the quay (the last eave's corner)
         self.assertTrue(lo[1] > -42 and hi[1] < -6, (lo, hi))
         self.assertTrue(lo[2] > -1 and hi[2] < 22, (lo, hi))
 
@@ -135,7 +135,11 @@ class ArtTest(unittest.TestCase):
             front = lots.quay_frame(0.5 * (h["x0"] + h["x1"]))[2]
             self.assertAlmostEqual(h["front_y"], front[1], delta=0.01, msg=tag)
         for tag, h in P.HOUSES.items():
-            self.assertAlmostEqual(h["eave"], tagged[tag]["eave"] - spec.QUAY_Z, delta=0.01, msg=tag)
+            b = tagged[tag]
+            self.assertAlmostEqual(h["eave"], b["eave"] - spec.QUAY_Z, delta=0.01, msg=tag)
+            self.assert_house_copy(t, b, dict(h, front=lots.quay_frame(0.5 * (h["x0"] + h["x1"]))[2],
+                                              ridge=h["ridge"] + spec.QUAY_Z, chimney=h["chimney"] and dict(h["chimney"], top=h["chimney"]["top"] + spec.QUAY_Z)),
+                                   tag, roof_only=True)
         for tag, h in P.ROOF_HOUSES.items():                                     # a walked roof is the plan's to the centimetre: it is a way
             b = tagged[tag]
             self.assertTrue(b.get("walk"), tag)
@@ -172,7 +176,7 @@ class ArtTest(unittest.TestCase):
         self.assertAlmostEqual(P.PASSAGE["z0"], way["z"][0], delta=0.01)
         self.assertAlmostEqual(P.PASSAGE["z1"], way["z"][-1], delta=0.01)
 
-    def assert_house_copy(self, t, b, h, tag):
+    def assert_house_copy(self, t, b, h, tag, roof_only=False):
         """A copy of a house of the plan (art/AREA/plan.py) against the house as built: the frame of the front, the size, the foot, the pad and the eave,
         and the roof and the chimney the generator draws for it (its collider): a ridge or a chimney of the art off the collider's would show the body
         standing in the air."""
@@ -180,12 +184,18 @@ class ArtTest(unittest.TestCase):
         along = np.array([-front[1], front[0]])                                 # the frame's u: the front turned a quarter left, v goes in
         middle = np.array(b["c"]) + front * b["d"] / 2
         self.assertTrue(np.allclose(h["front"], middle, atol=0.002), (tag, middle))
+        if roof_only:                                                           # a house of the quay row (art/harbour/plan.py): its roof and chimney
+            return self.assert_roof_copy(t, b, h, tag, front, along)
         self.assertAlmostEqual(h["turn"], np.arctan2(along[1], along[0]), delta=1e-4, msg=tag)
         self.assertEqual((round(h["w"], 3), round(h["d"], 3)), (round(b["w"], 3), round(b["d"], 3)), tag)
         self.assertAlmostEqual(h["foot"], houses.wall_foot(t["Hc"], b, t.get("hole")), delta=0.002, msg=tag)
         self.assertAlmostEqual(h["pad"], b["pad"], delta=0.002, msg=tag)
         self.assertAlmostEqual(h["eave"], b["eave"], delta=0.002, msg=tag)
         self.assertEqual(h["over"], houses.roof_numbers(b)["over"], tag)
+        self.assert_roof_copy(t, b, h, tag, front, along)
+
+    def assert_roof_copy(self, t, b, h, tag, front, along):
+        """The roof and the chimney of a copy of a house (assert_house_copy) against the collider the generator draws for it."""
         m = M.Mesh()
         houses.house(m, b, t, seeded(spec.HOUSE_SEED, "look", place(b["c"])))
         V, roles = m.arrays()[0].reshape(-1, 3), np.asarray(m.arrays()[5])
@@ -288,6 +298,37 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(set(found), {k for k, v in spec.QUAY_LOOK.items() if v[1] is not None})
         for tag, a in found.items():
             self.assertTrue(len(a) and ((a > lo - 1.0) & (a < hi + 1.0)).all(), (tag, sorted(set(np.round(a, 1)))))
+
+    def test_quay_looks(self):
+        """The baked hand-made buildings of the quay (art/harbour_baked) in the plain houses' look (DESIGN 6.12, spec.QUAY_LOOK): each wall and each roof
+        that is not walked one of spec.PLAIN's colours as QUAY_LOOK names it, each piece with the mouldings (base course, string course, cornice, quoins)
+        and windows of white bars on stone sills; along the quay, west to east, neighbours differ by 45 degrees of hue or 0.12 of lightness (6.2)."""
+        from town import materials as mats
+        folder = ROOT / spec.ART["harbour"]["baked"]
+        names = dict(row=dict(quay_west="quay_west_A", quay_store="quay_store_A", quay_pier="quay_pier_A", quay_east="quay_east_A"),
+                     lanes={w: w + "_A" for w in ("passage_w", "seastair", "eaststair")}, office=dict(office="office_A"), hut=dict(hut="hut_A"),
+                     second={t: t for t in ("corner", "sea_roof", "shed1", "shed2", "shed3")})
+        P = spec.PLAIN
+        for piece, tags in names.items():
+            js, _binary = art.read_glb(folder / ("%s.glb" % piece))
+            mats_ = {m["name"]: tuple(m.get("extras", {}).get("albedo", ())) for m in js["materials"]}
+            for tag, key in tags.items():
+                wall, roof, _trim, _shutters = spec.QUAY_LOOK[tag]
+                self.assertEqual(mats_.get("wash_" + key), tuple(P["walls"][wall]), (piece, tag))
+                if roof is not None:
+                    self.assertEqual(mats_.get("tile_" + key), tuple(P["roofs"][roof]), (piece, tag))
+                parts = ("base_course_",) if tag.startswith("shed") else ("wash_cornice_", "wash_quoin_") if piece == "hut" else \
+                    ("base_course_", "wash_course_", "wash_cornice_", "wash_quoin_")       # a shed: one floor under a stone band; the hut: on a plinth of rubble
+                for part in parts:
+                    self.assertIn(part + key, mats_, (piece, tag, part))
+            for part in ("stone_sill", "casing_white"):
+                self.assertTrue(any(name.startswith(part) for name in mats_), (piece, part))
+        x = {t: 0.5 * (h["x0"] + h["x1"]) for t, h in {**art_plan().HOUSES, **art_plan().ROOF_HOUSES, **art_plan().SHEDS}.items()}
+        x.update({w: a["o"][0] for w, a in art_plan().ARCHES.items()}, office=0.5 * (spec.OFFICE["x0"] + spec.OFFICE["x1"]), hut=spec.HUT["c"][0])
+        order = sorted(spec.QUAY_LOOK, key=x.get)
+        for a, b in zip(order, order[1:]):
+            (La, _Ca, ha), (Lb, _Cb, hb) = (mats.to_lch(P["walls"][spec.QUAY_LOOK[t][0]]) for t in (a, b))
+            self.assertTrue(abs((ha - hb + 180.0) % 360.0 - 180.0) >= 45.0 or abs(La - Lb) >= 0.12, (a, b, La, Lb, ha, hb))
 
     def test_plain_house_looks(self):
         """The baked plain houses (art/houses_baked) as DESIGN 6.12 draws them: each roof one of the three colours of spec.PLAIN, all three used and
@@ -405,16 +446,16 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(list(m.arrays()[6]), [M.COLLIDER, 1])
 
     def test_windows(self):
-        """The glass of the office cut into windows (town/art.py window_meshes): the two leaves of an open window one mesh; the glass
+        """The glass of the office cut into windows (town/art.py window_meshes): the panes of a window one mesh; the glass
         that glows at the storm night (spec.WINDOWS night) is one window of the office, its upper front one over the quay."""
         office = next(meshes for name, meshes, _ao in self.pieces if name == "office")
         cut = [w for m in office for w in art.window_meshes(m, spec.WINDOWS["join"])]
         glass = [w for w in cut if w.role == M.ROLE_ID["glass"]]
         self.assertEqual(sum(len(w.indices) for w in glass), sum(len(m.indices) for m in office if m.role == M.ROLE_ID["glass"]))   # no triangle lost
         widths = [np.ptp(w.positions[:, :2], axis=0).max() for w in glass]
-        self.assertEqual(len(glass), 16)                                          # 32 leaves and a lamp's glass; the ground windows of the front,
-        self.assertTrue(max(widths) < 3.0, max(widths))                           # as close as two leaves, are one row (lit together)
-        self.assertTrue(sum(w > 0.8 for w in widths) >= 14, widths)               # the open leaves kept together
+        self.assertEqual(len(glass), 19)                                          # 16 windows of panes, two dormers and a lamp's glass
+        self.assertTrue(max(widths) < 3.0, max(widths))
+        self.assertTrue(sum(w > 0.8 for w in widths) >= 14, widths)               # the panes of a window kept together
         night = art.night_glass("office", cut)
         self.assertEqual(sum(night), 1)
         lit = cut[night.index(True)].positions.mean(axis=0)

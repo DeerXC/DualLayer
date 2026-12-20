@@ -23,14 +23,14 @@ import gate                 # noqa: E402
 import hut                  # noqa: E402
 import loft                 # noqa: E402
 import office               # noqa: E402
+import planhouse            # noqa: E402
 import second               # noqa: E402
 from island import spec     # noqa: E402
 
 PAD = plan.QUAY_Z                  # the quay
 D = 8.5                            # the depth of a building of the row (lots.terraces)
-PITCH = math.radians(20.0)
-OVERHANG = 0.55                    # the eave, front and back
 WIN_W = 0.92
+WIN_H = 1.3                        # the window of a house on an arch
 FALLEN_BALCONY = ("pier",)         # B: the houses whose balcony has fallen (the higher one of the row: the store's still hangs, so the two are read together)
 REVEAL = 0.22                      # how far a window lies back in the wall
 FRAME = 0.08                       # the flat frame round a window, of the wall's tone (6.12)
@@ -39,11 +39,11 @@ JITTER = 0.025                     # how far a window may stand off its grid: ha
 
 class House:
     """One building of the row: where it stands (x0, x1 of lots.QUAY_ROW; the front-centre and turn of lots.quay_frame, plan.HOUSES[tag]), its floors, its
-    colours and what is on it. `wash` is the wall, `trim` its one contrast of hue (doors, shutters, sign, awning: DESIGN 6.12). `ground` is 'shop' (one
-    arch in the middle under an awning) or 'store' (a wide arch of plank doors to one side and a small door). `vine`: where a bougainvillea climbs the
-    front (u), `laundry`: the floor whose windows a line of washing hangs across."""
+    colours and what is on it. Its wall, roof and trim (doors, shutters, sign, awning) are spec.QUAY_LOOK's (DESIGN 6.12); its roof is the plan's gable
+    along the front (plan.HOUSES ridge, chimney). `ground` is 'shop' (one arch in the middle under an awning) or 'store' (a wide arch of plank doors to one
+    side and a small door). `vine`: where a bougainvillea climbs the front (u), `laundry`: the floor whose windows a line of washing hangs across."""
 
-    def __init__(self, name, tag, ground_h, upper, win, wash, trim, ground, seed, balcony_floor=None, west_pad=0.0, chimney_u=1.0, vine=None, laundry=None):
+    def __init__(self, name, tag, ground_h, upper, win, ground, seed, balcony_floor=None, west_pad=0.0, vine=None, laundry=None):
         p = plan.HOUSES[tag]
         x0, x1, front_y, plan_eave = p["x0"], p["x1"], p["front_y"], p["eave"]
         self.name, self.tag, self.x0, self.x1 = name, tag, x0, x1
@@ -56,10 +56,12 @@ class House:
         self.storey = math.ceil((plan_eave - ground_h) / upper * 100) / 100       # the floors share what the plan's eave leaves over the ground floor
         self.h = ground_h + upper * self.storey                # the eave over the quay: the plan's or a hair over it, never under (lots.clear_roofs)
         self.sill, self.win_h = win                            # a window's sill over its floor and its height: they fit the storey with its band and cornice
-        self.wash, self.trim, self.ground, self.seed = wash, trim, ground, seed
+        self.wash, self.tile, self.trim, self.shutters = planhouse.quay_look(tag)
+        self.ground, self.seed = ground, seed
         self.balcony_floor = balcony_floor                     # the floor whose windows are doors onto one balcony across the front
         self.west_pad = west_pad                               # how far the wall runs on to the west, into the shared wall with the next house
-        self.chimney_u = chimney_u
+        self.kind, self.along, self.d, self.over = "gable", True, D, spec.PLAIN["roof"]["over"]      # the roof as planhouse draws it (gable_along, dormer)
+        self.eave, self.ridge, self.chimney = self.h, p["ridge"], p["chimney"]
         self.u0, self.u1 = -self.w / 2 - west_pad, self.w / 2           # the wall from end to end, the shared wall with it
         self.joined = {-1: 0.0, 1: 0.0}                        # to what height each end is a wall shared with the next house (set by join); 0: free
         self.frame = Matrix.Translation((*self.front, PAD)) @ Matrix.Rotation(self.angle, 4, "Z")
@@ -67,24 +69,24 @@ class House:
 
 # A house's storey is what the plan's eave (plan.HOUSES) leaves over its ground floor: under that eave a body could jump from the slope behind onto the
 # roof, so the modelled eave is the plan's or a hair over it. West to east: the shop of the west end, the boat store, the cafe by the pier, the boat store
-# by the slipway. Neighbours are told apart by value more than by hue. Each trim lies across the wheel from its
-# wall (a cool grey blue, sage or teal on a warm wall, a rust on the cool one) and about 0.2 under it in value, so it reads at the eye and not from afar.
+# by the slipway. Their colours are spec.QUAY_LOOK's.
 HOUSES = [
-    House("west", "quay_west", 3.7, 4, (0.80, 1.50), (0.94, 0.83, 0.58), (0.52, 0.63, 0.72), "shop", 17, vine=2.5, laundry=2),
-    House("store", "quay_store", 4.0, 3, (0.72, 1.40), (0.80, 0.47, 0.42), (0.36, 0.44, 0.36), "store", 23, balcony_floor=0, west_pad=0.5, chimney_u=-1.2),
-    House("pier", "quay_pier", 3.7, 2, (0.80, 1.45), (0.66, 0.77, 0.84), (0.64, 0.46, 0.40), "shop", 29, balcony_floor=1, chimney_u=-1.4),
-    House("east", "quay_east", 3.6, 1, (0.80, 1.40), (0.92, 0.70, 0.62), (0.36, 0.58, 0.56), "store", 37, vine=0.95, chimney_u=1.6),
+    House("west", "quay_west", 3.7, 4, (0.80, 1.50), "shop", 17, vine=2.5, laundry=2),
+    House("store", "quay_store", 4.0, 3, (0.72, 1.40), "store", 23, balcony_floor=0, west_pad=0.5),
+    House("pier", "quay_pier", 3.7, 2, (0.80, 1.45), "shop", 29, balcony_floor=1),
+    House("east", "quay_east", 3.6, 1, (0.80, 1.40), "store", 37, vine=0.95),
 ]
 STEP_RISE = 0.17                   # a step of the stair of passage_w (its run is the plan's: the treads lie on the way's slope)
 
 
 class Arch:
     """A house on an arch over a lane from the quay (plan.ARCHES): its frame (front-centre, along the row), the half width of its block (into the houses
-    each side), the arch, its top, the eaves of its neighbours west (-1) and east (+1), its wash and the moment it stands in."""
+    each side), the arch, its top, the eaves of its neighbours west (-1) and east (+1), its wall and roof (spec.QUAY_LOOK) and the moment it stands in."""
 
-    def __init__(self, way, wash, seed):
+    def __init__(self, way, seed):
         p = plan.ARCHES[way]
-        self.way, self.wash, self.seed = way, wash, seed
+        self.way, self.seed = way, seed
+        self.wash, self.tile, _trim, _shutters = planhouse.quay_look(way)
         self.o, self.t, self.gap, self.spring, self.top = p["o"], p["t"], p["gap"], p["spring"], p["top"]
         self.eaves = {-1: p["eaves"][0], 1: p["eaves"][1]}
         self.moment = "A" if p["a_only"] else "AB"
@@ -93,7 +95,7 @@ class Arch:
         self.frame = Matrix.Translation((*self.o, 0.0)) @ Matrix.Rotation(math.atan2(self.t[1], self.t[0]), 4, "Z")
 
 
-ARCHES = [Arch("passage_w", (0.80, 0.82, 0.68), 31), Arch("seastair", (0.93, 0.80, 0.74), 43), Arch("eaststair", (0.94, 0.88, 0.70), 47)]
+ARCHES = [Arch("passage_w", 31), Arch("seastair", 43), Arch("eaststair", 47)]
 
 
 def join(west, east):
@@ -107,7 +109,7 @@ HOUSES[2].joined[1] = ARCHES[1].top - PAD                  # store's west end
 HOUSES[3].joined[-1] = ARCHES[2].top - PAD
 
 # the palette and the fading of B are the kit's (kit.py), shared by every area
-from kit import (PAINT, BASE, BARE_LIME, DOOR, GLASS, STONE, ROPE, LAMP_GLASS, CRATE, CRATE_B, NET, FLOAT, BENCH, STEP, STEP_NOSE,  # noqa: E402
+from kit import (PAINT, BARE_LIME, DOOR, GLASS, STONE, ROPE, LAMP_GLASS, CRATE, CRATE_B, NET, FLOAT, BENCH, STEP, STEP_NOSE,  # noqa: E402
                  TILE, TILE_DARK, IRON, IRON_GREY, GERANIUM, BOUGAINVILLEA, LEAF, LEAF_DARK, TRUNK, POT, CLOTHS, faded)
 STORM = spec.ART["harbour"]["storm"]  # B: the storm's line over the quay, the harbour's (the same night, the same sea)
 
@@ -131,14 +133,14 @@ def materials():
 
 def house_materials(M, house, moment="A"):
     """A house's own (6.12): its wash, the tone of its trim a step lighter (painted as the wall: wash_), its one contrast of hue for the doors, shutters,
-    sign and awning (the palette's role trim), its base, and the roof of the harbour (office.py's: one terracotta of a middle value, a lighter ridge)."""
+    sign and awning (the palette's role trim), the mouldings of the plain houses (planhouse.mouldings) and its roof of spec.QUAY_LOOK with a lighter ridge."""
     def of(colour):
         return colour if moment == "A" else faded(colour)
-    key = "%s_%s" % (house.name, moment)
+    key = "%s_%s" % (house.tag, moment)
     return dict(M, wash=kit.flat("wash_" + key, of(house.wash)), tone=kit.flat("wash_tone_" + key, kit.lighter(of(house.wash))),
                 trim=kit.flat("trim_" + key, of(house.trim)), awning=kit.flat("trim_awning_" + key, of(house.trim), both=True),
-                base=kit.flat("base_" + key, of(BASE)), roof=kit.flat("tile_" + key, office.ROOF[moment]),
-                roof_under=kit.flat("roof_under_row", office.ROOF_UNDER, both=True), ridge=kit.flat("tile_row_ridge", office.RIDGE))
+                roof=kit.flat("tile_" + key, of(house.tile)), ridge=kit.flat("tile_ridge_" + key, kit.lighter(of(house.tile), 0.2)),
+                roof_under=kit.flat("roof_under_row", kit.ROOF_UNDER, both=True), **planhouse.mouldings(key, house.wash, moment))
 
 
 # ---------------------------------------------------------------------------------------------------- the openings of a front
@@ -221,45 +223,25 @@ def store_front(b, M, house, arches, doors, rng, moment="A"):
 
 
 def bands(b, M, house):
-    """The trim of a front, of the wall's tone (6.12): the base, one band over the ground floor and a low cornice of two steps, from end to end of the wall
-    (up to the next house's wall, so that the row reads as one mass); quoins only where a corner is free: on a shared wall none, or only above the lower
-    neighbour's eave."""
+    """The mouldings of a front (6.12, spec.PLAIN), from end to end of the wall (up to the next house's wall, so that the row reads as one mass): the dark
+    stone base course, a string course at each floor, quoins only where a corner is free (on a shared wall none, or only above the lower neighbour's
+    eave), and a cornice over the painted shadow under the eave."""
+    P = spec.PLAIN
+    B, C, Q = P["base"], P["course"], P["quoin"]
     u0, u1, h = house.u0, house.u1, house.h
-    b.box(M["base"], u0, u1, -0.03, 0.0, -0.3, 0.9)
-    z = house.ground_h - 0.12
-    b.box(M["tone"], u0, u1, -0.02, 0.0, z, z + 0.22)
+    b.box(M["base"], u0, u1, -B["out"], 0.0, -0.3, B["h"])
+    for f in range(house.upper):
+        z = house.ground_h + f * house.storey
+        b.box(M["course"], u0, u1, -C["out"], 0.0, z - C["h"] / 2, z + C["h"] / 2)
     for s, edge in ((-1, u0), (1, u1)):
-        z, k = max(0.9, house.joined[s] + 0.3 if house.joined[s] else 0.9), 0
-        while z < h - 0.6:                                                                          # quoins, long and short in turn
-            reach = 0.42 if k % 2 == 0 else 0.28
-            b.box(M["tone"], min(edge, edge - s * reach), max(edge, edge - s * reach), -0.012, 0.0, z, z + 0.38)
-            z += 0.42
+        z, k = max(B["h"], house.joined[s]) + Q["gap"], 0
+        while z + Q["h"] < h - 0.3:                                                                 # long and short in turn
+            reach = Q["long"] if k % 2 == 0 else Q["short"]
+            b.box(M["quoin"], min(edge, edge - s * reach), max(edge, edge - s * reach), -Q["out"], 0.0, z, z + Q["h"])
+            z += Q["h"] + Q["gap"]
             k += 1
-    kit.cornice(b, dict(M, paint=M["tone"]), u1 - u0 + 0.02, h, steps=((0.06, 0.10), (0.14, 0.08)), centre=(u0 + u1) / 2)
-
-
-def roof(b, M, u0, u1, h):
-    """The roof of a house as one soft mass (6.12): two slopes with the ridge along the front, each a slab over its underside with its edges all round,
-    a lighter cap along the ridge, and the gables under it of the wall. No tiles: the row's roofs are seen from the quay edge on, or from far."""
-    w, centre, t = u1 - u0 + 0.12, (u0 + u1) / 2, 0.10                   # t: how far a slope stands over its underside
-    a, c = centre - w / 2, centre + w / 2
-    slope = math.tan(PITCH)
-    rise = (D / 2 + OVERHANG) * slope
-    lift, drop = Vector((0, 0, t)), Vector((0, 0, 0.01))
-    for v_edge in (-OVERHANG, D + OVERHANG):
-        f = [Vector((a, v_edge, h)), Vector((c, v_edge, h)), Vector((c, D / 2, h + rise)), Vector((a, D / 2, h + rise))]
-        if v_edge > 0:
-            f.reverse()                                                    # counter-clockwise from above, so the top looks up
-        b.quad(M["roof"], [p + lift for p in f])
-        b.quad(M["roof_under"], [p - drop for p in reversed(f)])
-        for p, q in zip(f, f[1:] + f[:1]):                                 # each edge's face looks out
-            b.quad(M["roof"], [p - drop, q - drop, q + lift, p + lift])
-    top = h + rise + t
-    b.box(M["ridge"], a - 0.05, c + 0.05, D / 2 - 0.12, D / 2 + 0.12, top - 0.06, top + 0.08)
-    e = OVERHANG * slope                                                   # the gables: the wall from the eave's height up under the slopes
-    for u, s in ((u0, -1), (u1, 1)):
-        for pts in ([(u, 0.0, h), (u, D, h), (u, D, h + e), (u, 0.0, h + e)], [(u, 0.0, h + e), (u, D, h + e), (u, D / 2, h + rise), (u, D / 2, h + rise)]):
-            b.quad(M["wash"], pts if s > 0 else pts[::-1])                 # in this order a face looks to +u
+    b.box(M["eave"], u0, u1, -0.004, 0.0, h - P["eave"]["h"], h)
+    kit.cornice(b, dict(M, paint=M["cornice"]), u1 - u0 + 0.02, h, steps=P["cornice"], centre=(u0 + u1) / 2)
 
 
 def build_house(M, house):
@@ -277,7 +259,7 @@ def build_house(M, house):
             else:                                                                # B: a third of the leaves gone (half of those holes without glass), some hanging
                 n = (k + house.seed) % 6
                 state, box, void = (None if n in (0, 3) else "hang" if n == 4 else "shut"), False, n == 0
-            kit.window(b, Mm, x, z, w, h, REVEAL, FRAME, state, rng, box=box, void=void)
+            planhouse.window(b, Mm, x, z, w, h, state if house.shutters else None, rng, box=box, void=void)
         worn = kit.weather_materials(house.name, faded(house.wash)) if moment == "B" else None
         if moment == "B":                                                        # what twelve winters left on the front (kit.WEATHER)
             kit.weather(b, worn, [wn[:4] for wn in windows],
@@ -297,10 +279,9 @@ def build_house(M, house):
         if moment == "B":
             b.box(Mm["base_tide"], house.u0, house.u1, -0.034, -0.03, 0.9, STORM)                            # the storm's line, darker under it
         h = house.h
-        roof(b, Mm, house.u0, house.u1, h)
-        cu = house.chimney_u
-        b.box(Mm["tone"], cu - 0.3, cu + 0.3, D * 0.6, D * 0.6 + 0.5, h, h + 2.5)                        # a chimney with a little roof of its own
-        b.box(Mm["ridge"], cu - 0.4, cu + 0.4, D * 0.6 - 0.1, D * 0.6 + 0.6, h + 2.5, h + 2.58)
+        planhouse.gable_along(b, Mm, house)                                     # the plan's gable along the front, its chimney, a dormer over the front
+        planhouse.chimney(b, Mm, house)
+        planhouse.dormer(b, Mm, house, 0.0)
         if house.joined[-1]:
             kit.downpipe(b, Mm, house.u0 + 0.06, h)                                                   # on the line of the shared wall: it hides the joint
         else:
@@ -317,19 +298,45 @@ def crown_line(A, side):
     return A.eaves[side] < A.spring + A.r + 0.32
 
 
+def arch_roof(b, M, A):
+    """The plan's roof over a house on an arch (procida.arch_roof, DESIGN 6.12): a gable whose ridge runs from the front into the hill over the middle of
+    the block, each slope at the middle of spec.PLAIN roof pitch from the eave where the neighbours' walls meet it, reaching PLAIN roof over past the
+    front and the back; a lighter cap along the ridge, the gables of the wall under it. Returns the ridge's middle (u) and its rise over the top."""
+    R = spec.PLAIN["roof"]
+    u0, u1, d, h, over = -A.hw[-1], A.hw[1], A.d, A.top, R["over"]
+    um = (u0 + u1) / 2
+    rise = (u1 - u0) / 2 * math.tan(math.radians(sum(R["pitch"]) / 2))
+    planhouse.slab(b, M, [(u0, d + over, h), (u0, -over, h), (um, -over, h + rise), (um, d + over, h + rise)])
+    planhouse.slab(b, M, [(u1, -over, h), (u1, d + over, h), (um, d + over, h + rise), (um, -over, h + rise)])
+    b.box(M["ridge"], um - 0.12, um + 0.12, -over - 0.05, d + over + 0.05, h + rise + 0.04, h + rise + 0.18)
+    for v, s in ((0.0, 1), (d, -1)):
+        pts = [(u0, v, h), (u1, v, h), (um, v, h + rise)]
+        b.quad(M["wash"], pts if s > 0 else pts[::-1])                     # in this order the front's gable looks out (-v)
+    return um, rise
+
+
 def build_arch(M, A):
     """A house on an arch over a lane (DESIGN 6.12): a block between its neighbours, the barrel vault through it, a ring of the wall's tone and jambs of
-    stone, a string course over the crown, quoins on a corner that stands free over a lower neighbour, a terrace on top behind a parapet on the front, the back and
-    each side whose neighbour is lower than the top, pots on the parapet and a lantern hung in the vault. On a side whose neighbour is lower than the crown the
-    block stands out over that roof as a pier (plan.ARCHES sides), from the neighbour's eave up, so it never lies in the plane of the neighbour's front. Heights over
-    the sea (its frame is at 0)."""
+    stone, the mouldings of the plain houses (a dark base course, a string course over the crown, quoins on a corner that stands free over a lower
+    neighbour, a cornice under the gable), a window of white panes over the crown or in the gable, the plan's pitched roof (arch_roof) and a lantern hung
+    in the vault. On a side whose neighbour is lower than the crown the block stands out over that roof as a pier (plan.ARCHES sides), from the
+    neighbour's eave up, so it never lies in the plane of the neighbour's front. Heights over the sea (its frame is at 0)."""
+    P = spec.PLAIN
     rng = random.Random(A.seed)
-    tone = kit.flat("wash_tone_" + A.way, kit.lighter(A.wash))                                          # its trim, a step lighter than its wall
-    M = dict(M, wash=kit.flat("wash_" + A.way, A.wash), base=kit.flat("base_" + A.way, BASE), tone=tone)
+    key = A.way + "_A"
+    M = dict(M, wash=kit.flat("wash_" + key, A.wash), tone=kit.flat("wash_tone_" + key, kit.lighter(A.wash)),
+             roof=kit.flat("tile_" + key, A.tile), ridge=kit.flat("tile_ridge_" + key, kit.lighter(A.tile, 0.2)),
+             roof_under=kit.flat("roof_under_row", kit.ROOF_UNDER, both=True), **planhouse.mouldings(key, A.wash, "A"))
+    tone = M["tone"]
     (w, hw), r, d, spring, top = (A.hw[-1], A.hw[1]), A.r, A.d, A.spring, A.top
     inner = r + plan.ARCH_OVERLAP                                                                      # the block between the neighbours' walls
-    kit.cut_block(A.way + "_body", M["wash"], A.frame, -inner, inner, 0.0, d, plan.ARCH_ZBOT, top, kit.arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5),
-              moment=A.moment)
+    crown = spring + r
+    over_crown = crown + 0.5 + 0.25 + WIN_H <= top - 0.3                                               # room for a window between the string course and the cornice
+    win = (0.0, crown + 0.75, WIN_W, WIN_H) if over_crown else None
+    cuts = kit.arch_cuts(0.0, A.gap, spring, plan.ARCH_ZBOT - 0.5, -0.5, d + 0.5)
+    if win:
+        cuts.append((Matrix.Translation((win[0], (REVEAL - 0.5) / 2, win[1] + win[3] / 2)) @ Matrix.Diagonal((win[2], REVEAL + 0.5, win[3], 1)), 0.0))
+    kit.cut_block(A.way + "_body", M["wash"], A.frame, -inner, inner, 0.0, d, plan.ARCH_ZBOT, top, cuts, moment=A.moment)
     b = kit.Builder(A.frame)
     for side in (-1, 1):                                                                               # the piers over a lower neighbour's roof
         if A.hw[side] > inner + 0.01:
@@ -340,27 +347,30 @@ def build_arch(M, A):
     kit.arch_ring(b, dict(M, paint=tone), 0.0, A.gap, spring, rng, foot=foot + 1.2)
     for s_ in (-1, 1):                                                                                 # the jambs' foot of stone, where the lane wears them
         b.box(M["stone"], s_ * r - (0.3 if s_ > 0 else 0), s_ * r + (0.3 if s_ < 0 else 0), -0.03, 0.0, foot - 0.2, foot + 1.2)
-    b.box(M["base"], -inner, inner, -0.03, 0.0, plan.ARCH_ZBOT, foot + 0.9)
-    crown = spring + r
+    B, C, Q = P["base"], P["course"], P["quoin"]
+    b.box(M["base"], -inner, inner, -B["out"], 0.0, plan.ARCH_ZBOT, foot + B["h"])
     if crown + 0.5 < top - 0.15:
-        b.box(tone, -wide[-1], wide[1], -0.02, 0.0, crown + 0.32, crown + 0.5)                             # a string course over the crown, where there is room
+        b.box(M["course"], -wide[-1], wide[1], -C["out"], 0.0, crown + 0.32, crown + 0.32 + C["h"])     # a string course over the crown, where there is room
     for side in (-1, 1):
-        z, k = A.eaves[side] + 0.3, 0
-        while z < top - 0.4:                                                                           # quoins on a corner over a lower neighbour
-            reach = 0.38 if k % 2 == 0 else 0.25
+        z, k = A.eaves[side] + Q["gap"], 0
+        while z + Q["h"] < top - 0.3:                                                                  # quoins on a corner over a lower neighbour
+            reach = Q["long"] if k % 2 == 0 else Q["short"]
             edge = side * A.hw[side]
-            b.box(tone, min(edge, edge - side * reach), max(edge, edge - side * reach), -0.012, 0.0, z, z + 0.36)
-            z += 0.4
+            b.box(M["quoin"], min(edge, edge - side * reach), max(edge, edge - side * reach), -Q["out"], 0.0, z, z + Q["h"])
+            z += Q["h"] + Q["gap"]
             k += 1
-    kit.cornice(b, dict(M, paint=tone), w + hw, top, steps=((0.06, 0.10), (0.14, 0.08)), centre=(hw - w) / 2)
-    par, ph = 0.2, 0.85                                                                                # the terrace: against a taller neighbour's wall no parapet
-    walls = [(-w, hw, 0.0, par), (-w, hw, d - par, d)]
-    walls += [(hw - par, hw, 0.0, d) if side > 0 else (-w, -w + par, 0.0, d) for side in (-1, 1) if A.eaves[side] < top]
-    for (u0, u1, v0, v1) in walls:
-        b.box(M["wash"], u0, u1, v0, v1, top, top + ph)
-        b.box(M["stone"], u0 - 0.03, u1 + 0.03, v0 - 0.03, v1 + 0.03, top + ph, top + ph + 0.07)
-    for u in (-w + 0.5, 0.25, hw - 0.6):
-        kit.potted(b, M, u + rng.uniform(-0.1, 0.1), 0.1, top + ph + 0.07, rng, 0.15, "geranium" if u < 0 else "bougainvillea")
+    kit.cornice(b, dict(M, paint=M["cornice"]), w + hw, top, steps=P["cornice"][:2], centre=(hw - w) / 2)
+    um, rise = arch_roof(b, M, A)
+    if win is None and rise > 1.5:                                                      # the window in the gable instead, under its ridge
+        gw, gh = WIN_W, min(WIN_H, rise - 0.8)
+        win = (um, top + 0.3, gw, gh)                                                                  # the gable is a face over the block: its window stands on it
+    if win:
+        u, z, ww, wh = win
+        if over_crown:
+            planhouse.window(b, M, u, z, ww, wh, None, rng)
+        else:
+            planhouse.panes(b, M, u, z, ww, wh, -0.08)
+            b.box(M["sill"], u - ww / 2 - 0.1, u + ww / 2 + 0.1, -0.18, 0.0, z - 0.08, z)
     b.tube(M["iron"], (0.0, d / 2, crown - 0.02), (0.0, d / 2, crown - 0.6), 0.012, n=4)               # a lantern hung from the crown of the vault
     b.tube(M["iron"], (0.0, d / 2, crown - 1.0), (0.0, d / 2, crown - 0.6), 0.16, n=6, r2=0.1)
     b.sphere(M["paint"], (0.0, d / 2, crown - 0.9), 0.1)
@@ -468,9 +478,9 @@ def build_art():
     piece("row", lambda: [build_house(M, house) for house in HOUSES])
     piece("lanes", lambda: ([build_arch(M, arch) for arch in ARCHES], build_passage(M)))
     piece("quay", lambda: build_quay(M))
-    piece("second", lambda: second.build(M, BASE, REVEAL, FRAME, WIN_W))
-    piece("office", lambda: office.build(second.materials(M, BASE), REVEAL, FRAME))
+    piece("second", lambda: second.build(M, REVEAL, WIN_W))
+    piece("office", lambda: office.build(second.materials(M), REVEAL, FRAME))
     piece("gate", lambda: gate.build(M))
-    piece("hut", lambda: hut.build(second.materials(M, BASE), REVEAL, FRAME))
+    piece("hut", lambda: hut.build(second.materials(M), REVEAL, FRAME))
     piece("loft", lambda: loft.build(M))
 

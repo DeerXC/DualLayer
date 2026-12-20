@@ -17,6 +17,7 @@ from island import spec
 
 import kit
 import plan
+import planhouse
 
 PAD = plan.QUAY_Z
 FOOT = 0.4                         # the foot of the walls, in the ground under the quay
@@ -32,8 +33,9 @@ TIDE_MARK = (0.50, 0.46, 0.38)     # the damp under the storm's line
 class Building:
     """One building of the quay row: its frame from x0, x1 (lots.QUAY_ROW) and the y of its front-centre (lots.quay_frame), square to the curve of the quay."""
 
-    def __init__(self, name, tag, p, depth, wash, trim, seed):
-        self.name, self.tag, self.wash, self.trim, self.seed = name, tag, wash, trim, seed
+    def __init__(self, name, tag, p, depth, seed):
+        self.name, self.tag, self.seed = name, tag, seed
+        self.wash, _roof, self.trim, self.shutters = planhouse.quay_look(tag)      # its colours (spec.QUAY_LOOK, DESIGN 6.12); its roof is walked
         self.w, self.d = p["x1"] - p["x0"], depth
         xm = (p["x0"] + p["x1"]) / 2
         self.angle = math.atan(-0.007 * (xm - 11.0))
@@ -43,36 +45,34 @@ class Building:
 class Walked(Building):
     """A house of two floors whose roof terrace is a way (plan.ROOF_HOUSES): `balcony` puts doors onto a balcony across its first floor."""
 
-    def __init__(self, name, tag, wash, trim, seed, balcony=False, vine=None):
+    def __init__(self, name, tag, seed, balcony=False, vine=None):
         p = plan.ROOF_HOUSES[tag]
-        super().__init__(name, tag, p, plan.HOUSE_D, wash, trim, seed)
+        super().__init__(name, tag, p, plan.HOUSE_D, seed)
         self.roof, self.storeys = p["roof"], p["storeys"]
         self.balcony, self.vine = balcony, vine
 
 
-# each with its wall and its one contrast of hue (DESIGN 6.12; the rule of look.HOUSES: across the wheel from the wall, about 0.2 under it in value)
-WALKED = [Walked("corner", "corner", (0.86, 0.74, 0.56), (0.48, 0.58, 0.68), 61),
-          Walked("sea_roof", "sea_roof", (0.70, 0.80, 0.74), (0.80, 0.60, 0.36), 67, balcony=True, vine=1.7)]
-SHEDS = [Building("shed1", "shed1", plan.SHEDS["shed1"], plan.SHED_D, (0.80, 0.66, 0.48), (0.42, 0.52, 0.60), 71),
-         Building("shed2", "shed2", plan.SHEDS["shed2"], plan.SHED_D, (0.66, 0.70, 0.66), (0.66, 0.42, 0.34), 73),
-         Building("shed3", "shed3", plan.SHEDS["shed3"], plan.SHED_D, (0.84, 0.64, 0.56), (0.36, 0.54, 0.54), 79)]
+WALKED = [Walked("corner", "corner", 61), Walked("sea_roof", "sea_roof", 67, balcony=True, vine=1.7)]
+SHEDS = [Building("shed1", "shed1", plan.SHEDS["shed1"], plan.SHED_D, 71), Building("shed2", "shed2", plan.SHEDS["shed2"], plan.SHED_D, 73),
+         Building("shed3", "shed3", plan.SHEDS["shed3"], plan.SHED_D, 79)]
 MOMENT = {"corner": "A", "sea_roof": "AB", "shed1": "AB", "shed2": "A", "shed3": "A"}       # the moments each stands in: the corner house and the second and
 # third sheds are of A alone (their B was the storm's ruins, gone with the second world); the walked house by the sea stair and the first shed stand in both
 
 
-def materials(M, base):
+def materials(M):
     """The materials of the second street over the row's: timber (the office's and the hut's), the terrace's tiles, the sheds' screed, the damp under the
     tide line."""
     return dict(M, timber=kit.flat("timber", TIMBER), terrace=kit.flat("terrace", TERRACE),
                 terrace_joint=kit.flat("terrace_joint", tuple(c * TILE["tone"] for c in TERRACE)),
-                terrace_screed=kit.flat("terrace_screed", SCREED), base_tide=kit.flat("base_tide", TIDE_MARK), base_colour=base)
+                terrace_screed=kit.flat("terrace_screed", SCREED), base_tide=kit.flat("base_tide", TIDE_MARK))
 
 
 def own(M, B):
     """The building's own over the street's materials (6.12): its wash, the tone of its trim a step lighter (painted as the wall: wash_), its one contrast
-    of hue (the palette's role trim) and its base. One colour for both moments: a building of both is one object, and the palette fits B from it."""
+    of hue (the palette's role trim) and the mouldings of the plain houses (planhouse.mouldings). One colour for both moments: a building of both is one
+    object, and the palette fits B from it."""
     return dict(M, wash=kit.flat("wash_" + B.name, B.wash), tone=kit.flat("wash_tone_" + B.name, kit.lighter(B.wash)),
-                trim=kit.flat("trim_" + B.name, B.trim), base=kit.flat("base_" + B.name, M["base_colour"]))
+                trim=kit.flat("trim_" + B.name, B.trim), **planhouse.mouldings(B.name, B.wash, "A"))
 
 
 # ---------------------------------------------------------------------------------------------------- the storm's line
@@ -86,7 +86,7 @@ def storm_line(M, frame, name, spans, foot):
 
 
 # ---------------------------------------------------------------------------------------------------- the houses of the walked roofs
-def walked_house(M, H, reveal, frame_w, win_w):
+def walked_house(M, H, reveal, win_w):
     """A house whose roof is a way: two floors, an arch on the quay as deep as the plan's with its doors at the back, windows (or doors onto a balcony) on
     the first floor, a low cornice, and on the roof the plan's terrace: cotto tiles, a parapet on the front and the sides on the line of the walls, a round
     coping, none on the back (the lane). Its trim is of the wall's tone, its doors and shutters of its contrast of hue (6.12)."""
@@ -110,7 +110,7 @@ def walked_house(M, H, reveal, frame_w, win_w):
     kit.cut_block(H.name + "_body", M["wash"], H.frame, -w / 2, w / 2, 0.0, d, FOOT, top, cuts, moment=moment)
     b = kit.Builder(H.frame)
     for k, (x, z, ww, h, f) in enumerate(windows):
-        kit.window(b, M, x, z, ww, h, reveal, frame_w, "shut" if (k + H.seed) % 4 == 3 else "open", rng, box=not H.balcony)
+        planhouse.window(b, M, x, z, ww, h, ("shut" if (k + H.seed) % 4 == 3 else "open") if H.shutters else None, rng, box=not H.balcony)
     if H.balcony:
         kit.balcony(b, M, -w / 2 + 0.35, w / 2 - 0.35, PAD + gh, rng=rng)
     dv = A["depth"]                                                                                      # the doors at the back of the arch, a fanlight over them
@@ -125,15 +125,18 @@ def walked_house(M, H, reveal, frame_w, win_w):
     b.box(M["tone"], -r, r, dv - 0.1, dv - 0.05, spring - 0.06, spring)
     kit.arch_ring(b, dict(M, paint=M["tone"]), 0.0, 2 * r, spring, rng, foot=PAD + 0.9)
     b.box(M["stone"], -r - 0.05, r + 0.05, -0.2, dv, PAD - 0.05, PAD + 0.02)                           # a worn stone sill through the arch
-    b.box(M["base"], -w / 2, w / 2, -0.03, 0.0, FOOT + 0.3, PAD + 0.9)
-    z = PAD + gh - 0.12                                                                                  # one band, over the ground floor
-    b.box(M["tone"], -w / 2, w / 2, -0.02, 0.0, z, z + 0.22)
-    kit.cornice(b, dict(M, paint=M["tone"]), w + 0.02, top, steps=((0.05, 0.08), (0.10, 0.06)))
-    z, k = PAD + 0.9, 0
-    while z < top - 0.5:                                                                                 # quoins on the free east corner
-        reach = 0.4 if k % 2 == 0 else 0.26
-        b.box(M["tone"], w / 2 - reach, w / 2, -0.012, 0.0, z, z + 0.36)
-        z += 0.4
+    PL = spec.PLAIN
+    B, C, Q = PL["base"], PL["course"], PL["quoin"]
+    b.box(M["base"], -w / 2, w / 2, -B["out"], 0.0, FOOT + 0.3, PAD + B["h"])
+    for f in range(1, H.storeys):                                                                        # a string course at each floor
+        z = PAD + f * gh
+        b.box(M["course"], -w / 2, w / 2, -C["out"], 0.0, z - C["h"] / 2, z + C["h"] / 2)
+    kit.cornice(b, dict(M, paint=M["cornice"]), w + 0.02, top, steps=PL["cornice"][:2])
+    z, k = PAD + B["h"] + Q["gap"], 0
+    while z + Q["h"] < top - 0.3:                                                                        # quoins on the free east corner, long and short in turn
+        reach = Q["long"] if k % 2 == 0 else Q["short"]
+        b.box(M["quoin"], w / 2 - reach, w / 2, -Q["out"], 0.0, z, z + Q["h"])
+        z += Q["h"] + Q["gap"]
         k += 1
     P = plan.WALK_PARAPET                                                                                # the plan's terrace: parapets on the edge's line
     t, ph = P["thick"], P["h"]
@@ -179,7 +182,7 @@ def shed(M, S):
     kit.plank_doors(b, M, M["trim"], -r, r, 0.30, PAD, spring + r, rng)
     kit.arch_ring(b, dict(M, paint=M["stone"]), 0.0, aw, spring, rng, foot=PAD)
     b.box(M["stone"], -r - 0.1, r + 0.1, -0.22, 0.32, PAD - 0.05, PAD + 0.03)
-    b.box(M["base"], -w / 2, w / 2, -0.03, 0.0, FOOT + 0.3, PAD + 0.7)
+    b.box(M["base"], -w / 2, w / 2, -spec.PLAIN["base"]["out"], 0.0, FOOT + 0.3, PAD + spec.PLAIN["base"]["h"])
     b.box(M["stone"], -w / 2 - 0.04, w / 2 + 0.04, -0.05, 0.0, top - 0.2, top)                          # the band along the roof's edge, its top the roof's
     for s in (-1, 1):
         b.box(M["stone"], min(s * w / 2, s * (w / 2 + 0.04)), max(s * w / 2, s * (w / 2 + 0.04)), 0.0, d, top - 0.2, top)
@@ -207,10 +210,10 @@ def shed(M, S):
         storm_line(M, S.frame, S.name, ((-w / 2, -r - 0.1), (r + 0.1, w / 2)), PAD + 0.7)
 
 
-def build(M, base, reveal, frame_w, win_w):
+def build(M, reveal, win_w):
     """Every piece of the second street, A and B."""
-    M = materials(M, base)
+    M = materials(M)
     for H in WALKED:
-        walked_house(M, H, reveal, frame_w, win_w)
+        walked_house(M, H, reveal, win_w)
     for S in SHEDS:
         shed(M, S)
