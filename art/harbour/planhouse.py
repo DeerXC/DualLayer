@@ -322,7 +322,7 @@ def dormer(b, Mm, house, u):
     out = 0.12
     slab(b, Mm, [(u - half - out, vf - out, ze - 0.02), (u, vf - out, zr), (u, v_back, zr), (u - half - out, v_back, ze - 0.02)])
     slab(b, Mm, [(u + half + out, v_back, ze - 0.02), (u, v_back, zr), (u, vf - out, zr), (u + half + out, vf - out, ze - 0.02)])
-    panes(b, Mm, u, zs, D["w"], D["h"], -0.03)
+    panes(b, Mm, u, zs, D["w"], D["h"], vf - 0.08)                       # in front of the white surround
     b.box(Mm["stone"], u - D["w"] / 2 - 0.06, u + D["w"] / 2 + 0.06, vf - 0.08, vf, zs - 0.06, zs)
     b.box(Mm["frame"], u - D["w"] / 2 - 0.06, u + D["w"] / 2 + 0.06, vf - 0.05, vf, zs, zs + D["h"] + 0.06)
 
