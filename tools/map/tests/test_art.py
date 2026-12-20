@@ -249,6 +249,46 @@ class ArtTest(unittest.TestCase):
                 self.assertLess(high[:, 2].max() - ridge, 0.8, b["tag"])         # low
         self.assertGreater(chimneys, len(plain) // 2)
 
+    def test_quay_roofs(self):
+        """The roofs of the quay's hand-made buildings (DESIGN 6.12, spec.QUAY_LOOK) as the plan builds them: every one not walked pitched at about 40
+        degrees (spec.PLAIN roof pitch) on every slope, the row's gables, the houses on the arches, the office and the hut; the walked ones flat."""
+        from island.parts import procida
+        from island.solids import hut as HS, office as OS
+        t, blds = world.build_world()
+        lo, hi = spec.PLAIN["roof"]["pitch"]
+
+        def angles(tris):
+            tris = np.asarray(tris, float).reshape(-1, 3, 3)
+            nrm = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+            nrm = nrm[np.linalg.norm(nrm, axis=1) > 1e-6]
+            return np.degrees(np.arccos(np.abs(nrm[:, 2]) / np.linalg.norm(nrm, axis=1)))
+
+        def roof_of(draw):
+            m = M.Mesh()
+            draw(m)
+            V, roles = m.arrays()[0].reshape(-1, 3), np.asarray(m.arrays()[5])
+            roles = np.repeat(roles, 3) if len(roles) * 3 == len(V) else roles
+            return V[roles == M.ROLE_ID["roof"]]
+        tagged = {b["tag"]: b for b in blds if b.get("tag")}
+        found = {}
+        for tag, (_wall, roof, _trim, _shutters) in spec.QUAY_LOOK.items():
+            if tag in tagged:
+                b = tagged[tag]
+                if roof is None:
+                    self.assertIn(b["roof"], ("flat", "terrace"), tag)
+                    continue
+                found[tag] = angles(roof_of(lambda m: houses.house(m, b, t, seeded(spec.HOUSE_SEED, "look", place(b["c"])))))
+        for a in t["arches"]:
+            if a.get("way") in spec.QUAY_LOOK:
+                found[a["way"]] = angles(roof_of(lambda m: procida.lane_arch(m, a)))
+        slopes, _gables = OS.roof()
+        found["office"] = angles([(p, q, r) for (p, q, r, _s) in slopes])
+        slopes, ends = HS.hut_roof()
+        found["hut"] = angles([(p, q, r) for (p, q, r, _s) in slopes] + list(ends))
+        self.assertEqual(set(found), {k for k, v in spec.QUAY_LOOK.items() if v[1] is not None})
+        for tag, a in found.items():
+            self.assertTrue(len(a) and ((a > lo - 1.0) & (a < hi + 1.0)).all(), (tag, sorted(set(np.round(a, 1)))))
+
     def test_plain_house_looks(self):
         """The baked plain houses (art/houses_baked) as DESIGN 6.12 draws them: each roof one of the three colours of spec.PLAIN, all three used and
         neighbours in a row apart; each wall one of the six pale colours; every house has a string course, a cornice, quoins and a dark base course,

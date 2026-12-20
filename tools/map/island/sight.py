@@ -3,7 +3,7 @@ import numpy as np
 from shapely import contains_xy
 
 from . import terrain as T, spec
-from .parts.houses import roof_rise
+from .parts.houses import plain_roof, roof_rise
 
 ROOF_RISE = {'gable': 2.4, 'hip': 2.0, 'shed': 1.2, 'flat': 0.7, 'spire': 8.0}
 EYE = 1.65
@@ -18,7 +18,7 @@ def occluders(t, blds):
         m = contains_xy(b['poly'], T.GX[win], T.GY[win])
         roof = 0.1 if b['kind'] == 'shed' else 8.0 if b['kind'] == 'tower' else ROOF_RISE.get(b.get('roof'), 1.0)
         roof = b.get('rise', roof)                                                    # a terrace knows its own rise (lots.terraces)
-        if b.get('tag') in spec.ART['houses']['houses']:                             # a plain house: its pitched roof (DESIGN 6.12)
+        if plain_roof(b):                                                             # its pitched roof (DESIGN 6.12)
             roof = roof_rise(b)
         top[win] = np.where(m, np.maximum(top[win], b['eave'] + roof), top[win])
     lx, ly = spec.LIGHTHOUSE

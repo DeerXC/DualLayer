@@ -16,20 +16,20 @@ from shapely.geometry import box as sbox
 from shapely.strtree import STRtree
 
 from . import land, terrain as T, spec
-from .geo import cross2, frame, place, seeded
+from .geo import cross2, frame, seeded
 from .solids import hut as HS
 
 yf = T.quay_face
 
 # harbour frontage: (x0, x1, kind, storeys, roof, options). Options: eave (the roof is level with something: the lane, the roofs of the sheds), walk (the flat roof is walked and
-# has no parapet on the lane side), tag (the builder of the second street finds the building by it, roofs.py)
+# has no parapet on the lane side), tag (the builder of the second street finds the building by it, roofs.py), ridge 'along' (a gable's ridge along the front, as its hand-made piece draws it)
 C, SR = spec.CORNER, spec.SEA_ROOF
-QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', dict(eave=15.47, tag='quay_west')), (-14.6, -9.6, 'warehouse', 3, 'gable', dict(eave=12.7, tag='quay_store')),
+QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', dict(eave=15.47, tag='quay_west', ridge='along')), (-14.6, -9.6, 'warehouse', 3, 'gable', dict(eave=12.7, tag='quay_store', ridge='along')),
             (C['x0'], C['x1'], 'house', 3, 'flat', dict(eave=C['roof'], walk=True, tag='corner')),
-            (6.5, 12.2, 'house', 3, 'gable', dict(tag='quay_pier')), (SR['x0'], SR['x1'], 'house', 3, 'flat', dict(eave=SR['roof'], walk=True, tag='sea_roof')),
+            (6.5, 12.2, 'house', 3, 'gable', dict(tag='quay_pier', ridge='along')), (SR['x0'], SR['x1'], 'house', 3, 'flat', dict(eave=SR['roof'], walk=True, tag='sea_roof')),
             (spec.SHEDS[0][0], spec.SHEDS[0][1], 'shed', 1, 'flat', dict(tag='shed1')), (spec.SHEDS[1][0], spec.SHEDS[1][1], 'shed', 1, 'flat', dict(tag='shed2')),
             (spec.SHEDS[2][0], spec.SHEDS[2][1], 'shed', 1, 'flat', dict(tag='shed3')),
-            (44.0, 49.5, 'house', 2, 'gable', dict(tag='quay_east'))]
+            (44.0, 49.5, 'house', 2, 'gable', dict(tag='quay_east', ridge='along'))]
 # (the eaves of quay_west and quay_store are those their hand-made pieces were built to, spec.ART: clear_roofs had raised them over the ground behind them, which the relief moved;
 # the others' eaves are spec.QUAY_HOUSE eave)
 # the lanes with lots, the fill zones and the numbers of both are land.LOT_LANES, FILL_ZONES, LOT, FILL
@@ -96,30 +96,13 @@ def clear_roofs(t, blds, margin=spec.ROOF_CLEAR['margin'], reach=spec.ROOF_CLEAR
     return raised
 
 
-def terrace_fits(t, b):
-    """Can this house of the grammar have terraces? Its eave is over the walkable ground within a running jump by the margin (a house whose street runs far over its roof keeps
-    a pitched one)."""
-    need = walk_top(t, b['poly'], spec.PROCIDA['reach'])
-    return bool(b.get('walk')) or need is None or b['eave'] >= need + spec.ROOF_CLEAR['margin'] - 1e-6
-
-
 def terraces(t, blds):
-    """The roofs of the houses of the grammar (DESIGN 6.12), decided in the plan so that the drawing and the sight lines (sight.occluders, `rise`) have one fact: a terrace; the
-    front cell a storey lower (`lowered`) where the reach allows it, else on some houses the back cell a storey higher (`back_rise`); on some a vaulted room on the back terrace."""
-    G = spec.PROCIDA
+    """The roofs of the houses of the grammar that are walked (DESIGN 6.12, lots.QUAY_ROW walk): a terrace behind the low parapets the plan walks on, decided in the plan so
+    that the drawing and the sight lines (sight.occluders, `rise`) have one fact. Every other house of the quay row has a pitched roof (spec.QUAY_LOOK)."""
     for b in blds:
-        if b.get('grammar') != 'procida' or not terrace_fits(t, b):
-            continue
-        rng = seeded(G['seed'], place(b['c']))      # by the place of the house: a new house moves no other
-        gh = (b['eave'] - b['pad']) / b['storeys']
-        need = walk_top(t, b['poly'], G['reach'])
-        walk = bool(b.get('walk'))
-        b['roof'] = 'terrace'
-        b['lowered'] = not walk and b['eave'] - gh >= (need if need is not None else -1e9) + spec.ROOF_CLEAR['margin']
-        b['back_rise'] = gh if not walk and not b['lowered'] and rng.random() < G['back_up'] else 0.0
-        b['room'] = not walk and not b['back_rise'] and rng.random() < G['room']['p']
-        r = G['room']
-        b['rise'] = max(G['parapet']['h'], b['back_rise'] + G['parapet']['h'], (r['wall'] + r['width'] / 2) if b['room'] else 0.0)
+        if b.get('grammar') == 'procida' and b.get('walk'):
+            b['roof'] = 'terrace'
+            b['rise'] = spec.PROCIDA['walk_parapet']['h']
 
 
 def front_corner(b, side):

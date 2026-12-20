@@ -244,9 +244,14 @@ def wall_foot(H, b, hole=None):
     return (b['pad'] if gm is None else min(gm, b['pad'])) - spec.WALL_FOOT['under']
 
 
+def plain_roof(b):
+    """Whether a building has the roof of DESIGN 6.12 (spec.PLAIN): a plain house, or a house of the quay whose roof is not walked (spec.QUAY_LOOK)."""
+    return b.get('tag') in spec.ART['houses']['houses'] or spec.QUAY_LOOK.get(b.get('tag'), (None, None))[1] is not None
+
+
 def roof_numbers(b):
-    """The numbers of a building's roof: a plain house's (spec.PLAIN, DESIGN 6.12) or the others' (spec.HOUSE)."""
-    if b.get('tag') in spec.ART['houses']['houses']:
+    """The numbers of a building's roof: a plain house's or a pitched house of the quay's (plain_roof), or the others' (spec.HOUSE)."""
+    if plain_roof(b):
         return dict(spec.PLAIN['roof'], **{k: spec.HOUSE['roof'][k] for k in ('along', 'across', 'narrow')})
     return dict(spec.HOUSE['roof'], chimney=spec.HOUSE['chimney'])
 

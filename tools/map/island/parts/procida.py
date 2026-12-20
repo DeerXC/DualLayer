@@ -1,13 +1,13 @@
 """A house of the prototype (docs/DESIGN.md 6.9, 6.12): Procida's Marina Corricella. Numbers in spec.PROCIDA.
 
-    masses    a front cell and a back cell, the front a storey lower where the reach allows (the roof of one is the terrace of the next); their outer edges cut (chamfered)
+    mass      one block of the house whose roof is walked (lots.terraces); its outer edges cut (chamfered)
     walls     each face built with its openings as real holes, so that every window and the arch lie back in the wall and cast their own shadow; the white round an
               opening and the darker band at the foot are parts of the face, not quads laid on it
     arch      the tall arch of the ground floor on the harbour, its doors at the back of it
-    terraces  flat roofs behind parapets with a round coping; on some a vaulted room; a chimney
+    terrace   the walked flat roof behind low parapets with a round coping, none on its back (the lane)
+    lane arch the house over a lane from the quay, under a pitched roof (DESIGN 6.12)
 
-The walls, the reveals, the terraces and the parapets are solid; shutters, sills, copings and the ring of the arch are drawn. A terrace is never in reach (lots.clear_roofs with
-spec.PROCIDA reach), and the plan decides the roofs (lots.terraces).
+The walls, the reveals, the terrace and the parapets are solid; shutters, sills, copings and the ring of the arch are drawn. The plan decides the roofs (lots.terraces).
 """
 import math
 
@@ -129,46 +129,6 @@ def mass(mesh, f, u0, u1, v0, v1, z0, z1, col, base_z, cut, holes=None):
     return outline, faces
 
 
-def roof_terrace(mesh, outline, faces, z, col, skip=()):
-    """A flat roof over an outline at z, and a parapet on each of its edges but those of the faces in `skip`, with a round coping."""
-    p = G['parapet']
-    pts = [np.asarray(q, float) for q in outline]
-    ctr = np.mean(pts, axis=0)
-    with mesh.part('plaster'):
-        for a, b in zip(pts, pts[1:] + pts[:1]):
-            out_tri(mesh, (*ctr, z), (*a, z), (*b, z), tone(P['flat'], 1.05), (0.0, 0.0, 1.0), k=0.9)
-        for (a, b), face in zip(zip(pts, pts[1:] + pts[:1]), faces):
-            if face in skip:
-                continue
-            L = float(np.linalg.norm(b - a)); d = (b - a) / L; inward = np.array([-d[1], d[0]])
-            m = 0.5 * (a + b) + inward * p['thick'] / 2
-            mesh.box((m[0], m[1], z + p['h'] / 2), (L, p['thick'], p['h']), math.atan2(d[1], d[0]), col)
-    with mesh.part('plaster', False):
-        for (a, b), face in zip(zip(pts, pts[1:] + pts[:1]), faces):
-            if face in skip:
-                continue
-            d = (b - a) / np.linalg.norm(b - a); inward = np.array([-d[1], d[0]])
-            mesh.tube((*(a + inward * p['thick'] / 2), z + p['h']), (*(b + inward * p['thick'] / 2), z + p['h']), p['coping'], p['coping'], G['white'], n=6)
-
-
-def vaulted_room(mesh, f, u0, u1, v0, v1, z, col):
-    """A small room on a terrace under a barrel vault whose axis runs front to back, a round-headed door in its front."""
-    wall_h = G['room']['wall']
-    r = (u1 - u0) / 2
-    door = dict(s0=r - 0.4, s1=r + 0.4, z0=z, z1=z + wall_h, border=0.0, depth=0.2, arch=0.4, back=('wood', tone(P['wood'], 0.6)), reveal=col)
-    mass(mesh, f, u0, u1, v0, v1, z, z + wall_h, col, z - 1.0, (False,) * 4, {0: [door]})
-    top = z + wall_h
-    uc = 0.5 * (u0 + u1)
-    pts = arc(uc, top, r, 12)
-    with mesh.part('plaster'):
-        for (ua, za), (ub, zb) in zip(pts, pts[1:]):
-            mid_u, mid_z = 0.5 * (ua + ub), 0.5 * (za + zb)
-            want = np.array([*(f.t * (mid_u - uc)), mid_z - top])
-            out_quad(mesh, (*f.pt(ua, v0), za), (*f.pt(ub, v0), zb), (*f.pt(ub, v1), zb), (*f.pt(ua, v1), za), G['white'], want)
-            for v, side in ((v0, -1.0), (v1, 1.0)):                                       # the half circles that close its ends
-                out_tri(mesh, (*f.pt(uc, v), top), (*f.pt(ua, v), za), (*f.pt(ub, v), zb), col, np.array([*(f.n * side), 0.0]))
-
-
 def balcony(mesh, f, u, v, z, out):
     """A balcony before a door of the first floor: a slab on the wall and a railing of bars round its edge."""
     B = G['balcony']
@@ -220,7 +180,7 @@ def openings(rng, w, z_floor, gh, kind, lit_p):
 
 
 def grammar_house(mesh, b, t, rng, lit_p, zbot):
-    """One house of the grammar, its roofs as the plan decided them (lots.terraces)."""
+    """One house of the grammar whose roof is walked (lots.terraces): one mass, its roof and the low parapets the plan walks on, none on its back (the lane)."""
     f = Frame(b)
     w, d = b['w'], b['d']
     pad, te = b['pad'], b['eave']
@@ -229,21 +189,14 @@ def grammar_house(mesh, b, t, rng, lit_p, zbot):
     shut = G['shutters'][rng.integers(0, len(G['shutters']))]
     sto = b['storeys']
     gh = (te - pad) / sto
-    walk = bool(b.get('walk'))
-    if b['lowered']:
-        tf, tb = te - gh, te
-    else:
-        tf, tb = te, te + b['back_rise']
-    step = tb - tf > 1.0
-    df = d * G['front'] if step else d
     base_z = pad + G['base']
     A = G['arch']
     out = -f.n                                                                         # the front faces away from the frame's normal
 
     r = min(A['width'], w - A['margin']) / 2                                                   # the arch of the ground floor, in the middle of the front, its doors at its back
     front_holes = [dict(s0=half - r, s1=half + r, z0=pad, z1=pad + gh - A['head'], border=0.0, depth=A['depth'], arch=r, back=('wood', shut), reveal=tone(col, 0.9))]
-    upper_holes, drawn = [], []
-    floors = [s for s in range(1, sto + (1 if b['back_rise'] else 0))]
+    drawn = []
+    floors = list(range(1, sto))
     top_floor = floors[-1] if floors else None
     loggia = rng.random() < G['loggia']['p']
     balc = rng.random() < G['balcony']['p']
@@ -251,46 +204,24 @@ def grammar_house(mesh, b, t, rng, lit_p, zbot):
         z_floor = pad + s * gh
         kind = 'loggia' if (loggia and s == top_floor) else 'balcony' if (balc and s == 1) else 'windows'
         for hole, x, sill, shutters in openings(rng, w, z_floor, gh, kind, lit_p):
-            if hole['z1'] < tf - 0.3:
+            if hole['z1'] < te - 0.3:
                 front_holes.append(hole); drawn.append((hole, x, sill, shutters, 0.0))
-            elif step and hole['z0'] > tf + 0.3 and hole['z1'] < tb - 0.3:
-                upper_holes.append(hole); drawn.append((hole, x, sill, shutters, df))
 
-    if step:
-        front, ffaces = mass(mesh, f, -half, half, 0.0, df + G['chamfer'], zbot, tf, col, base_z, (True, True, False, False), {0: front_holes})
-        back, bfaces = mass(mesh, f, -half, half, df, d, zbot, tb, col, base_z, (True,) * 4, {0: upper_holes})
-        roof_terrace(mesh, front, ffaces, tf, col, skip=(2,))
-        roof_terrace(mesh, back, bfaces, tb, col)
-        room_v = (df + G['chamfer'] + 0.5, d - 0.5)
-    else:
-        back, bfaces = mass(mesh, f, -half, half, 0.0, d, zbot, te, col, base_z, (True,) * 4, {0: front_holes})
-        room_v = (d * 0.45, d - 0.5)
-        if walk:                                                                       # a roof that is walked keeps the roof and parapets the plan walks on (no parapet on its back)
-            cs = [f.pt(-half, 0.0), f.pt(half, 0.0), f.pt(half, d), f.pt(-half, d)]
-            wp = G['walk_parapet']
-            with mesh.part('plaster'):
-                mesh.quad(*[(c[0], c[1], te) for c in cs], tone(P['flat'], 1.05), 0, 0.9)
-                for i in range(4):
-                    if i == 2:
-                        continue
-                    a, bb = cs[i], cs[(i + 1) % 4]
-                    m = (a + bb) / 2; L = float(np.linalg.norm(bb - a))
-                    mesh.box((m[0], m[1], te + wp['h'] / 2), (L, wp['thick'], wp['h']), math.atan2(*(bb - a)[::-1]), col)
-            with mesh.part('plaster', False):
-                for i in range(4):
-                    if i != 2:
-                        mesh.tube((*cs[i], te + wp['h']), (*cs[(i + 1) % 4], te + wp['h']), wp['coping'], wp['coping'], G['white'], n=6)
-        else:
-            roof_terrace(mesh, back, bfaces, te, col)
-    if not walk:
-        if b['room'] and room_v[1] - room_v[0] >= 2.4:
-            rw = min(G['room']['width'], w - 1.4)
-            vaulted_room(mesh, f, -rw / 2, rw / 2, room_v[0], room_v[1], tb, col)
-        with mesh.part('plaster'):                                                     # a chimney at a back corner, white, under a little cap
-            p = f.pt(half - 0.7, d - 0.7)
-            mesh.box((p[0], p[1], tb + 0.6), (0.45, 0.45, 1.2), f.ang, G['white'])
-        with mesh.part('stone', False):
-            mesh.box((p[0], p[1], tb + 1.25), (0.62, 0.62, 0.1), f.ang, tone(G['white'], 0.85))
+    mass(mesh, f, -half, half, 0.0, d, zbot, te, col, base_z, (True,) * 4, {0: front_holes})
+    cs = [f.pt(-half, 0.0), f.pt(half, 0.0), f.pt(half, d), f.pt(-half, d)]
+    wp = G['walk_parapet']
+    with mesh.part('plaster'):
+        mesh.quad(*[(c[0], c[1], te) for c in cs], tone(P['flat'], 1.05), 0, 0.9)
+        for i in range(4):
+            if i == 2:
+                continue
+            a, bb = cs[i], cs[(i + 1) % 4]
+            m = (a + bb) / 2; L = float(np.linalg.norm(bb - a))
+            mesh.box((m[0], m[1], te + wp['h'] / 2), (L, wp['thick'], wp['h']), math.atan2(*(bb - a)[::-1]), col)
+    with mesh.part('plaster', False):
+        for i in range(4):
+            if i != 2:
+                mesh.tube((*cs[i], te + wp['h']), (*cs[(i + 1) % 4], te + wp['h']), wp['coping'], wp['coping'], G['white'], n=6)
 
     with mesh.part('plaster', False):                                                  # the ring round the arch, a little proud
         pts = arc(0.0, pad + gh - A['head'] - r, r + A['ring'])
@@ -314,9 +245,25 @@ def grammar_house(mesh, b, t, rng, lit_p, zbot):
                 mesh.box((p[0], p[1], hole['z0'] + hh / 2), (W['half_w'], 0.05, hh), f.ang, shut)
 
 
+def arch_roof(mesh, at, u0, u1, depth, eave, col, wall, n3):
+    """The pitched roof of a house over a lane (DESIGN 6.12): a gable whose ridge runs from the front to the back over the middle of the block, its
+    slopes at the middle of spec.PLAIN roof pitch from the eave on each side (where the neighbours' walls meet it: no overhang there) and reaching
+    PLAIN roof over past the front and the back, its two gables over the front and the back walls. `at(u, v, z)` is the house's frame."""
+    R = spec.PLAIN['roof']
+    over, um = R['over'], 0.5 * (u0 + u1)
+    rise = 0.5 * (u1 - u0) * math.tan(math.radians(0.5 * sum(R['pitch'])))
+    up = np.array([0.0, 0.0, 1.0])
+    with mesh.part('roof'):
+        for ue in (u0, u1):
+            out_quad(mesh, at(ue, -over, eave), at(ue, depth + over, eave), at(um, depth + over, eave + rise), at(um, -over, eave + rise), col, up, k=0.9)
+    with mesh.part('plaster'):
+        for v, want in ((0.0, -n3), (depth, n3)):
+            out_tri(mesh, at(u0, v, eave), at(u1, v, eave), at(um, v, eave + rise), wall, want)
+
+
 def lane_arch(mesh, a):
     """The house over a lane from the quay, or the wall shared by two houses, as lots.arches planned it (in its own frame: o the front-centre, t along the row, n into the hill).
-    The arch is a barrel vault from the front to `depth`, its two faces walls over the curve, its top a terrace behind parapets where a house beside it is lower. All solid but the
+    The arch is a barrel vault from the front to `depth`, its two faces walls over the curve, its top a pitched roof (arch_roof). All solid but the
     ring round the arch on the front."""
     o, t, n = a['o'], a['t'], a['n']
     t3, n3, up = np.array([*t, 0.0]), np.array([*n, 0.0]), np.array([0.0, 0.0, 1.0])
@@ -349,9 +296,7 @@ def lane_arch(mesh, a):
             if eave < top - 0.05:
                 z0 = max(eave, spring)
                 out_quad(mesh, at(s * hws[s], 0.0, z0), at(s * hws[s], depth, z0), at(s * hws[s], depth, top), at(s * hws[s], 0.0, top), col, t3 * s)
-    outline = [o + t * -hws[-1.0], o + t * hw, o + t * hw + n * depth, o + t * -hws[-1.0] + n * depth]
-    skip = tuple(k for k, eave in ((3, a['eaves'][0]), (1, a['eaves'][1])) if eave >= top - 0.05)
-    roof_terrace(mesh, outline, [0, 1, 2, 3], top, col, skip=skip)
+    arch_roof(mesh, at, -hws[-1.0], hw, depth, top, spec.PLAIN['roofs'][spec.QUAY_LOOK[a['way']][1]], col, n3)
     with mesh.part('plaster', False):                                                      # the ring round the arch, a little proud of the front
         ring = G['arch']['ring']
         for (ua, za), (ub, zb) in zip(pts, pts[1:]):

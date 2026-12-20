@@ -30,15 +30,11 @@ COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2),   # the ke
 # The grammar of the prototype (DESIGN 6.9, 6.12; parts/procida.py). The houses of the quay row follow it as the style frame, before every house does. UNITS: metres.
 PROCIDA = dict(kinds=('house', 'warehouse'),
                reach=4.0,                    # a terrace is lots.clear_roofs' margin over the walkable ground within this: a running jump (3.6 m) and a little
-               front=0.45,                   # the front cell takes this share of the depth, and is a storey lower than the back one where the reach allows
                chamfer=0.18,                 # the outer edges of a mass are cut by this: lime wash rounds every edge
                base=0.9, base_tone=0.82,     # the band painted darker at the foot of the walls
                arch=dict(width=2.2, depth=1.0, ring=0.07, head=0.3, margin=1.6),     # the arch of the ground floor on the harbour: its head is this under the first floor; no wider than the house less `margin`
                window=dict(half_w=0.36, h=1.1, sill=0.95, every=2.4, skip=0.25, jitter=0.25, border=0.12, depth=0.22, margin=0.9),
-               parapet=dict(h=0.85, thick=0.25, coping=0.14),
                walk_parapet=dict(h=0.7, thick=0.22, coping=0.12),     # a roof that is walked (lots.QUAY_ROW walk): lower, on the edge's line, none on its back
-               room=dict(p=0.5, width=3.2, wall=1.9),        # a vaulted room on the back terrace of some houses: chance, width, height of its walls
-               seed=7300, back_up=0.5,            # the plan's own generator for the roofs (lots.terraces); the chance of a back cell a storey higher
                loggia=dict(p=0.5, width=0.95, gap=0.35, sill=0.9, head=0.35, depth=1.1),     # arched openings across the top storey of the front of some houses
                balcony=dict(p=0.6, out=0.6, width=1.5, rail=0.95),                     # a balcony before one door of the first floor of some houses
                colours=[(0.97, 0.94, 0.86), (0.95, 0.86, 0.68), (0.96, 0.85, 0.82), (0.82, 0.88, 0.92), (0.96, 0.95, 0.92), (0.97, 0.91, 0.72),
@@ -123,6 +119,13 @@ PLAIN = dict(roof=dict(over=0.45,                        # the overhang at the e
              sill=dict(out=0.10, h=0.08, past=0.10),
              base=dict(h=0.7, out=0.02, value=0.55),
              eave=dict(h=0.6, value=0.78))                   # the soft shadow under an eave, painted: a band of the wash this much darker under the cornice          # the dark stone base course over the pad, its colour this share of the stone's
+# The hand-made buildings of the quay (art/harbour, DESIGN 6.12) in the plain houses' colours, west to east along the quay, so that neighbours differ by
+# hue or value (6.2) and the quay's values spread: (wall, roof, trim) as indices into PLAIN walls, roofs and trims, and whether its windows have shutters
+# (6.12: on some buildings only). Roof None: a roof that is walked (lots.QUAY_ROW walk, the sheds), which stays flat. Every other roof is pitched at
+# PLAIN roof pitch: the row's gables along the front (houses.roof_numbers), the houses on the arches (procida.lane_arch), the office and the hut.
+QUAY_LOOK = dict(hut=(0, 1, 1, True), quay_west=(5, 0, 0, True), quay_store=(1, 2, 3, False), passage_w=(2, 1, 0, False), corner=(3, None, 1, False),
+                 office=(5, 0, 2, True), quay_pier=(4, 2, 4, True), seastair=(0, 1, 0, False), sea_roof=(1, None, 3, False), shed1=(2, None, 1, False),
+                 shed2=(3, None, 0, False), shed3=(4, None, 3, False), eaststair=(5, 0, 2, False), quay_east=(0, 2, 1, True))
 
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
@@ -371,7 +374,7 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               upper_room=dict(table=(2.2, 4.6, 2.4, 3.6, 0.8), press=(-0.85, 1.05, 7.6, 8.1, 2.4), chests=(-2.6, -1.8, 0.9, 2.9, 0.75),
                               ledgers=(-2.6, -2.1, 3.4, 7.4, 2.6), charts=(2.15, 4.05, 7.55, 8.1, 2.4), drawers=(5.15, 5.8, 4.9, 7.3, 0.95),
                               lamp=(4.25, 3.3, 1.02)),
-              pitch=25.0, eave_out=0.3,                   # the roof: degrees, and how far it overhangs every wall
+              pitch=40.0, eave_out=0.3,                   # the roof: degrees (PLAIN's, DESIGN 6.12), and how far it overhangs every wall
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
 PIER_STUFF = dict(deck='raw timber', stringers='raw timber', bents='tarred timber')   # what each part of the pier is made of, which gives its look: the deck,
                                                         # the beams under its edges, and the bents (two piles and their braces every 3 m)
@@ -381,12 +384,13 @@ PIER_LEN = 12.5                                         # the pier is 12.5 m: it
 # from its middle, v north from the outer face of its south wall, heights over its floor). `floor` over the sea (0.6 m over the quay, two steps of `step`
 # at the door), walls `wall` thick and `wall_h` tall, on a plinth of rubble up to `plinth` over the floor; the door in the east wall from v door[0] to door[1],
 # `door_h` tall, the lamp over it at v `lamp`[0], `lamp`[1] out from the wall and `lamp`[2] over the floor;
-# the hip roof rises `rise` over the eave to a ridge along u, `ridge` each side of the middle, and overhangs every wall by `eave`. Windows (u or v of the
+# the hip roof rises `rise` over the eave to a ridge along u, `ridge` each side of the middle, and overhangs every wall by `eave`: every slope about 40
+# degrees (DESIGN 6.12), (d / 2 + eave) tan 40 high, its ridge (w - d) / 2 each way. Windows (u or v of the
 # middle, width; sill and top over the floor): two in the south wall, one in the east wall by the door, toward the pier (DESIGN 10.6). In the room, blocks
 # that stop the body (u0, u1, v0, v1, top): his bed and his cupboard along the west wall, the stove in the north-east corner, his chest under a south window; the table is a prop (finds 'hut supper').
 # B: outside, the storm's line is the harbour's (ART harbour storm); inside it is HUT_ROOM tide.
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0, plinth=0.5, step=dict(out=0.9, rise=0.3, pad=0.1),
-           door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=1.4, ridge=1.0, eave=0.4,
+           door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=2.2, ridge=0.3, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
            bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8),
            # one piece as tall as the door, so that the room is not all under a hip: his cupboard on the west wall past the bed's head,
