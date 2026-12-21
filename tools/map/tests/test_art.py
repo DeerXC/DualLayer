@@ -463,6 +463,28 @@ class ArtTest(unittest.TestCase):
         self.assertTrue(lit[2] > 5.0)                                            # upstairs
         self.assertFalse(any(art.night_glass("hut", cut)))
 
+    def test_cafe_window_lit(self):
+        """The cafe by the pier (plan.HOUSES quay_pier) keeps a lit window on the clear night (DESIGN 6.11): of its tall glass, the doors onto its
+        balcony, at least one has a draw under that night's share (config/default.ini [light.clear] windows). The draw of a window is the
+        golden-ratio sequence over the glass of the town file in its order (scene/SceneData.h WindowDraw), so a piece that adds or splits glass
+        before the cafe moves it; this catches that."""
+        import configparser
+        import town
+        ini = configparser.ConfigParser(inline_comment_prefixes=("#",))
+        ini.read(ROOT / "config" / "default.ini", encoding="utf-8")
+        share = float(ini["light.clear"]["windows"])
+        cafe = art_plan().HOUSES["quay_pier"]
+        glass = [w for _n, meshes, _ao in town.art_pieces() for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])
+                 if w.role == M.ROLE_ID["glass"]]
+        draws = []
+        for number, w in enumerate(glass):
+            x, y, _z = w.positions.mean(axis=0)
+            if cafe["x0"] < x < cafe["x1"] and abs(y - cafe["front_y"]) < 0.5 and np.ptp(w.positions[:, 2]) > 1.8:
+                golden = (number + 1) * 0.6180339887498949
+                draws.append(golden - np.floor(golden))
+        self.assertEqual(len(draws), 2, draws)                                   # two doors onto the balcony
+        self.assertTrue(min(draws) < share, (draws, share))
+
 
 if __name__ == "__main__":
     unittest.main()

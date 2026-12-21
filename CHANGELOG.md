@@ -251,6 +251,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The quay's hand-made buildings in the plain houses' look: walls and roofs of spec.PLAIN by building (spec.QUAY_LOOK, no ochre among them), the row's and the office's roofs at 40 degrees with dormers and low chimneys, a gable over each house on an arch with a window over the arch or in the gable, the mouldings of the plain houses, windows of white panes and shutters on four buildings only (2026-12-21, DESIGN 6.12, `art/harbour`).
 - The dormers' panes stand in front of their white surround, so a dormer shows barred glass on its face (2026-12-21, DESIGN 6.12, `art/harbour/planhouse.py` dormer).
 - Seen from the lighthouse, the sun's and the moon's columns on the sea break into short dashes, about half of them dark, so no comb of long rings round the eye; an eye on the quay or the pier sees them as before (2026-12-21, DESIGN 6.6, `shaders/reflect.hlsli` DashCut, `shaders/water.hlsli` StreakBreak).
+- A test holds the cafe's balcony doors by the pier among the windows the clear night lights, since a piece that adds glass before it moves every later window's draw (2026-12-21, DESIGN 6.11, `tools/map/tests/test_art.py` test_cafe_window_lit).
 
 ## m1-models (done, 2026-11-17)
 
