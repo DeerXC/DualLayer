@@ -65,7 +65,10 @@ The ground: a clip lifts the hips by its own measure, so its feet need not end o
     heel above: the ankle 3 cm up; the run: the toes 1.4 cm into the ground). For the clips on the ground (GROUNDED),
     every frame's hips rise gets the same shift, the one that puts the lowest foot of the whole clip (ankle or toes,
     each over its own height at rest) at its height at rest: the feet touch the floor and never go into it. A jump
-    and a fall are in the air and keep their rise.
+    and a fall are in the air and keep their rise. A move (below) then has its hips lowered in any frame where the
+    lower foot is more than FLIGHT_MAX off the ground: the sprint start's stance foot hangs 3 to 7 cm over the floor
+    in its first frames and both feet leave it for two frames (13 cm), which read as a hop on the traveller; her
+    start keeps a foot on the ground in every frame.
 
 The moves (kind "move"): a clip with root motion moves its hips over the ground and turns them. The game moves the
     body by its own rules, so the clip gives that motion as numbers per frame instead of in the pose:
@@ -157,6 +160,7 @@ GROUNDED = ("idle", "walk", "run", "sprint", "start", "stop", "turn")
 AXES = {"across": (1.0, 0.0, 0.0), "up": (0.0, 1.0, 0.0), "ahead": (0.0, 0.0, 1.0)}   # model space: right, up, front
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
 TAKE_OFF = 0.02             # metres: the lower foot this far over its height in the first frame has left the ground
+FLIGHT_MAX = 0.01           # metres: the most a move's lower foot leaves the ground (header, The ground)
 BLENDER_TO_GAME = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]])   # column vectors: p' = C p
 
 # Mixamo bone (without "mixamorig:") -> VRM 1.0 humanoid joint
@@ -410,6 +414,19 @@ def ground_shift(joints, turns, rise):
     return -float(lowest)
 
 
+def cap_flight(joints, turns, rise, most):
+    """The hips rise with every frame lowered where the lower foot (ankle or toes, over its height at rest) is more than
+    `most` metres off the ground, by that excess: no frame leaves the ground with both feet (header, The ground)."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    feet = [index[n] for n in ("leftFoot", "rightFoot", "leftToes", "rightToes") if n in index]
+    rest = model_places(joints, [np.eye(3)] * len(joints), 0.0)[feet, 1]
+    capped = []
+    for t, r in zip(turns, rise):
+        low = float((model_places(joints, t, r)[feet, 1] - rest).min())
+        capped.append(r - max(0.0, low - most))
+    return capped
+
+
 def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None):
     bones, frames = source_bones(dump)
     if part is not None:
@@ -424,6 +441,8 @@ def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None):
     if grounded:
         shift = ground_shift(joints, turns, rise)
         rise = [r + shift for r in rise]
+    if kind == "move":
+        rise = cap_flight(joints, turns, rise, FLIGHT_MAX)
     loop, sync = 0.0, 0
     if kind == "gait":
         loop, sync = gait(joints, turns, rise, dump["fps"])

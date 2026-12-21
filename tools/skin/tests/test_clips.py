@@ -160,6 +160,18 @@ class Ground(unittest.TestCase):
         turns, rise, _ = clips.retarget(joints, bones, frames)
         self.assertAlmostEqual(clips.ground_shift(joints, turns, rise), 0.0, places=6)
 
+    def test_flight_is_capped(self):
+        # the hips 10 cm up (9.6 on the target): the lower foot hangs that high, and comes down to the cap
+        joints = target_joints()
+        bones, frames = clips.source_bones(source_dump(3, hips_rise=0.1))
+        turns, rise, _ = clips.retarget(joints, bones, frames)
+        capped = clips.cap_flight(joints, turns, rise, 0.04)
+        for r, c in zip(rise, capped):
+            self.assertAlmostEqual(r - c, 0.1 / 1.04 - 0.04, places=6)
+        # a clip already on the ground keeps its rise
+        down = [r - 0.1 / 1.04 for r in rise]
+        self.assertEqual(clips.cap_flight(joints, turns, down, 0.04), down)
+
     def test_air_clips_keep_their_rise(self):
         self.assertNotIn("jump", clips.GROUNDED)
         self.assertNotIn("fall", clips.GROUNDED)
