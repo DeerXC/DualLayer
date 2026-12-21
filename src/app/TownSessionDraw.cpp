@@ -80,6 +80,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
             motion.feet = feet;
             motion.yaw = m_avatarYaw;
             const int layer = m_gpu.models.CollisionLayer();
+            const int seen = m_things.Reachable(m_player.Feet(), layer); // the thing E would use: she looks at it
+            motion.lookSet = seen >= 0;
+            motion.lookAt = seen >= 0 ? m_things.HandleOf(static_cast<std::size_t>(seen)) : Vec3{};
+            motion.camera = m_camera.Position();
             motion.floor = [this, layer](float x, float z, float yTop, float yBottom, float& y) {
                 return m_moments.FloorAt(x, z, yTop, yBottom, layer, y);
             };

@@ -530,6 +530,14 @@ The sprint start's stance foot hangs 3 to 7 cm over the floor in its first frame
 Motion matching (a search of a large database of motion each frame) was rejected for its size; three clips by distance and time keep each rule one line.
 The numbers are in `[motion]` (`stop_from_speed`, `start_to_speed`, `start_still`, `turn_from_speed`).
 
+### Look and idle
+
+`render/Attention.h` comes after the lean and before the foot IK.
+`HeadLook` turns the neck (40 %) and the head toward a point: the yaw and pitch that see it from the eyes (`LookAngles`), held to 60 and 23 degrees, eased with a time constant of 0.2 s, and nothing for a point more than 100 degrees round (the head comes back ahead); the eyes then finish the look (`CharacterGaze`, the VRM look-at ranges).
+The point is the thing in reach, what E would use (`Things::Reachable`); with none, an idle glance.
+`IdleLife` fades in after 0.5 s standing still with no key: the chest turns up 1 degree with a 4 s breath, and every 4 to 8 s (the author's choice) the weight goes over to the other foot (the hips tilt 3 degrees up on that side, the back answers so the shoulders stay over the feet, the foot lock keeps the feet) or a 1.4 s glance goes to the camera (a third of them) or 46 degrees aside.
+The draws come from a fixed linear congruential sequence, so a test and a recorded play repeat.
+
 ### Foot IK
 
 `render/FootIk.h` is a layer over the clips.

@@ -58,6 +58,10 @@ struct LeanSpring
     void Step(float target, float w0, float zeta, float dt);
 };
 
+/// The turn of joint `j` in `pose` with `r`, a turn in model space, put before it: F = G0 R G0^T, then F * turn (row
+/// vectors; G0 the joint's turn at rest, so R acts in the figure's own axes as it stands at rest). Also the look layer's.
+void TurnJointInModel(const std::vector<Affine>& rest, ClipPose& pose, int j, const Affine& r);
+
 class Lean
 {
 public:

@@ -25,23 +25,14 @@ Affine TurnOnly(Affine a)
     return a;
 }
 
-/// The turn of joint `j` in `pose` with a turn in model space put before it: F = G0 R G0^T, then F * turn
-/// (row vectors; see the header, step 4). `bank` turns round the figure's ahead (+Z), `pitch` round its across (+X).
+/// `bank` turns round the figure's ahead (+Z), `pitch` round its across (+X).
 void TurnInModelSpace(const std::vector<Affine>& rest, ClipPose& pose, int j, float bank, float pitch)
 {
-    if (j < 0 || static_cast<std::size_t>(j) >= pose.turns.size())
-    {
-        return;
-    }
     static const float ahead[3] = {0.0f, 0.0f, 1.0f};
     static const float across[3] = {1.0f, 0.0f, 0.0f};
     // a turn of +a round +Z takes up toward -X (row vectors, as XMMatrixRotationZ), so a lean to the right is -bank;
     // a turn of +a round +X takes up toward +Z, the front: a lean forward is +pitch
-    const Affine r = Compose(RotationAxis(across, pitch), RotationAxis(ahead, -bank));
-    const Affine g0 = TurnOnly(rest[static_cast<std::size_t>(j)]);
-    const Affine f = Compose(Compose(g0, r), Inverse(g0));
-    pose.turns[static_cast<std::size_t>(j)] =
-        AffineToQuat(Compose(f, QuatToAffine(pose.turns[static_cast<std::size_t>(j)])));
+    TurnJointInModel(rest, pose, j, Compose(RotationAxis(across, pitch), RotationAxis(ahead, -bank)));
 }
 
 /// x held to lo .. hi; a value that is not a number is `fallback`. WHY: min and max pass NaN through, and the config
@@ -52,6 +43,18 @@ float Held(float x, float lo, float hi, float fallback)
 }
 
 } // namespace
+
+void TurnJointInModel(const std::vector<Affine>& rest, ClipPose& pose, int j, const Affine& r)
+{
+    if (j < 0 || static_cast<std::size_t>(j) >= pose.turns.size())
+    {
+        return;
+    }
+    const Affine g0 = TurnOnly(rest[static_cast<std::size_t>(j)]);
+    const Affine f = Compose(Compose(g0, r), Inverse(g0));
+    pose.turns[static_cast<std::size_t>(j)] =
+        AffineToQuat(Compose(f, QuatToAffine(pose.turns[static_cast<std::size_t>(j)])));
+}
 
 LeanSettings Clamped(const LeanSettings& s)
 {

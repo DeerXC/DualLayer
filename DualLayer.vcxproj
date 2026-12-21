@@ -118,6 +118,7 @@
     <ClCompile Include="src\render\SkinClip.cpp" />
     <ClCompile Include="src\render\ClipStates.cpp" />
     <ClCompile Include="src\render\FootIk.cpp" />
+    <ClCompile Include="src\render\Attention.cpp" />
     <ClCompile Include="src\render\Lean.cpp" />
     <ClCompile Include="src\render\Cloth.cpp" />
     <ClCompile Include="src\render\SpringBones.cpp" />
@@ -169,6 +170,7 @@
     <ClInclude Include="src\render\SkinClip.h" />
     <ClInclude Include="src\render\ClipStates.h" />
     <ClInclude Include="src\render\FootIk.h" />
+    <ClInclude Include="src\render\Attention.h" />
     <ClInclude Include="src\render\Lean.h" />
     <ClInclude Include="src\render\Cloth.h" />
     <ClInclude Include="src\render\SpringBones.h" />

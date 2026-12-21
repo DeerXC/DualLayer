@@ -14,6 +14,7 @@
 #include "render/Smaa.h"
 #include "render/ClipStates.h"
 #include "render/FootIk.h"
+#include "render/Attention.h"
 #include "render/Lean.h"
 #include "render/SkinClip.h"
 #include "render/CharacterFace.h"
@@ -65,6 +66,9 @@ struct Gpu
     ClipStates playerStates;   ///< ground, air, landing, clamber, and the cross-fades between them ([motion])
     FootIk playerFeet;         ///< the feet set on the floor under them after the clips ([motion] ik_*)
     Lean playerLean;           ///< the back leaned into turns and changes of speed ([motion] lean_*)
+    HeadLook playerLook;       ///< the head turned toward what is in reach or a glance (render/Attention.h)
+    IdleLife playerIdle;       ///< the breath, the weight from foot to foot and the glances of a still body
+    CharacterGaze playerGaze;  ///< the eyes finish the head's look
     CharacterFace playerFace;  ///< the traveller's expressions and blink (SetFace by a line's face, later)
     SpringBones playerSprings; ///< the traveller's hair and tie, swinging after the clips (with clips)
     ClothMesh playerClothMesh; ///< its skirt as cloth (render/Cloth.h); no particles: the springs swing it
@@ -100,6 +104,9 @@ struct Gpu
         Vec3 feet{};                ///< where the model stands (the shown feet)
         float yaw = 0.0f;           ///< its heading (as PlacePlayerSkin)
         FloorProbe floor;           ///< the floor of the town under a point (the foot IK)
+        bool lookSet = false;       ///< something to look at: the thing in reach (E would use it)
+        Vec3 lookAt{};              ///< UNITS: metres, world: its handle
+        Vec3 camera{};              ///< UNITS: metres, world: the camera (an idle glance goes to it)
     };
     /// With clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
     /// cross-faded from the last (a start, stop or turn back by its move clip), leans the back into turns and changes of speed (render/Lean.h), sets the feet on the floor (render/FootIk.h) and swings the springs.

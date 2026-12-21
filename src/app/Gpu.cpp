@@ -176,11 +176,51 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
     // (by the heading shown: in a turn the clip's, not the drawn one that turns at once toward the keys)
     playerLean.Update(m.speed, m.yaw + playerStates.ExtraYaw(), m.dt, playerStates.IkWeight());
     playerLean.Apply(playerSkin, pose);
+    // then what the figure attends to: a still body breathes, shifts its weight and glances; the head turns toward
+    // the thing in reach, else toward a glance (the camera, or a point aside), and the eyes finish the look
+    const bool still = m.grounded && m.wishSpeed <= 0.0f && m.bodySpeed < 0.05f &&
+                       playerStates.State() == MotionState::Ground;
+    playerIdle.Update(still, m.dt);
+    playerIdle.Apply(playerSkin, pose);
+    const float sy = std::sin(m.yaw); // the figure's placing (PlacedAt), as the eyes see it
+    const float cy = std::cos(m.yaw);
+    float lookWorld[3] = {0.0f, 0.0f, 0.0f};
+    bool looking = true;
+    if (m.lookSet)
+    {
+        lookWorld[0] = m.lookAt.x, lookWorld[1] = m.lookAt.y, lookWorld[2] = m.lookAt.z;
+    }
+    else if (playerIdle.GlanceNow() == IdleLife::Glance::Camera)
+    {
+        lookWorld[0] = m.camera.x, lookWorld[1] = m.camera.y, lookWorld[2] = m.camera.z;
+    }
+    else if (playerIdle.GlanceNow() == IdleLife::Glance::Aside)
+    {
+        // 3 m off at eye height, the glance's yaw round from ahead (model +Z, +X right; to the world as FootIk does)
+        const float px = 3.0f * std::sin(playerIdle.GlanceYaw());
+        const float pz = 3.0f * std::cos(playerIdle.GlanceYaw());
+        lookWorld[0] = m.feet.x + cy * px + sy * pz;
+        lookWorld[1] = m.feet.y + 1.5f;
+        lookWorld[2] = m.feet.z - sy * px + cy * pz;
+    }
+    else
+    {
+        looking = false;
+    }
+    float lookModel[3] = {0.0f, 0.0f, 0.0f}; // the world point in model space: the inverse of the placing turn
+    const float dx = lookWorld[0] - m.feet.x;
+    const float dz = lookWorld[2] - m.feet.z;
+    lookModel[0] = cy * dx - sy * dz;
+    lookModel[1] = lookWorld[1] - m.feet.y;
+    lookModel[2] = sy * dx + cy * dz;
+    playerLook.Update(looking ? lookModel : nullptr, pose.rise, m.dt);
+    playerLook.Apply(playerSkin, pose);
     std::vector<Affine> turns = PoseTurns(playerSkin, pose, playerGait.Hips());
     // the first layer over it: the feet on the floor under them
     const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
     playerFeet.Apply(playerSkin, turns, pose.rise, playerStates.Dip(m.landWeight), playerStates.IkWeight(), m.speed,
                      feet, m.yaw, m.floor, m.dt, pose.lift);
+    playerGaze.Apply(playerSkin, turns, PlacedAt(feet, m.yaw), looking ? lookWorld : nullptr);
     // the last layer: the springs swing after the body and the feet, in the world where it stands
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt);
     playerSkinPose = SkinMatrices(playerSkin, turns);
@@ -436,6 +476,9 @@ bool Gpu::Init(const Window& window, const Config& config, int adapter)
             {
                 DL_LOG_INFO("Gpu", "traveller: no humanoid legs, no foot IK");
             }
+            playerLook.Set(playerSkin, LookSettings{});
+            playerIdle.Set(playerSkin, IdleSettings{});
+            playerGaze = CharacterGaze(playerSkin);
             if (!playerLean.Set(playerSkin, ReadLeanSettings(config)))
             {
                 DL_LOG_INFO("Gpu", "traveller: no spine, no lean");
