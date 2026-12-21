@@ -47,9 +47,9 @@
 //      the keys of [lighting] that feed it
 //  13. the reflections in the water (6.6): shaders/reflect.hlsli as C++: its near and far planes those of Planes.h,
 //      its depth the inverse of the perspective, a walk that reaches past the fog with fine first steps, a thickness
-//      that a step cannot jump over, and no reflection at the edge of the screen; the light on the water: a column longer up and
-//      down than across, the sun's
-//      1.5 sun widths across in two steps, the lowered moon on the same bearing, and the keys of the sets that feed it
+//      that a step cannot jump over, and no reflection at the edge of the screen; the light on the water: the Beckmann lobe
+//      weighing 1, the masking, Fresnel at grazing and steep views (less than whole over a rough sea), the two painted steps, a low
+//      sun's path long toward the quay and 1.5 sun widths across, a pool from the lighthouse, and the keys of the sets that feed it
 //  14. the glowing sea (6.6): shaders/seaglow.hlsli and render/SeaEnergy.h as C++: the keys sea_glow (the clear night only),
 //      sea_glow_colour (the hue of #A7F8FE) and sea_glow_fade; the energy falling by e over the fade whatever the frame rate, the
 //      window in whole texels; the stamps' brightness log-normal, the coast flashing as crests break and dark between, the line of
@@ -58,7 +58,9 @@
 //      the same fade, the light thrown on a wall
 //  15. the waves of the sea (6.6): shaders/seawaves.hlsli as C++: the swell of each set (gentle, the storm night the roughest),
 //      the grid's cells in sync, the normal that of the moved surface, the crests arcs along a front and narrow across it, few
-//      on the open sea and none far away, the waves of the coast running in, and the open sea's colour of each set
+//      on the open sea and none far away, the waves of the coast running in; the roughness (the drawn and the left-out slope variance
+//      the same sum at every footprint), the body (light seen steeply, the bed through shallow water, no seam over the level bed) and
+//      the sea's colours of each set (6.6 by day, 6.11's ranges at night)
 // Returns 1 when a check fails.
 
 #include "check.h"
