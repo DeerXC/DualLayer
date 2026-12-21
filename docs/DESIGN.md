@@ -258,7 +258,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 
 ### 3.12 The three moments
 
-| | Night (00:30, after the storm) | Noon (the festival's opening to the afternoon) | Evening (about 19:00, sunset) |
+| | Night (00:30, after the storm) | Noon (the festival's opening to the afternoon) | Evening (about an hour before sunset, 6.11) |
 |---|---|---|---|
 | Weather and light | rain; no street lamps, only the torch and lightning; wreckage and a mud line where the water drew back | clear, hard sunlight, bunting | the gold and violet of sunset, far clouds pressing in, the wind rattling the bunting |
 | People | few: the survivors in the church, Teru searching the lower town | the most: the market, the committee, Gou at the stair, Suzu practising, Sora photographing | people getting ready to watch the sea; Kochi at the radio; Sora already locked in the studio |
@@ -476,11 +476,11 @@ One world model, one copy of the geometry; between moments only the lighting and
 | Lighting | Used for | Today |
 |---|---|---|
 | Noon | the noon moment | new |
-| Evening (about 19:00, just after sunset, gold and violet) | the evening moment | today's A, changed by 6.2 and 6.3 |
+| Evening (about an hour before sunset, 6.11; gold and violet) | the evening moment | today's A, changed by 6.2 and 6.3 |
 | Clear night, the sea glowing | the opening from 19:30 to 20:30 (before the storm); the calm of the ending (after it) | new; this is the target picture (6.10) |
 | Storm night | the opening's storm; the night that is explored, with lighter rain | today's B with rain, changed by 6.11 |
 
-Rejected: three lightings, because 19:30 is already the blue hour, 45 minutes after sunset (at the end of August the sun sets at about 18:45), a light unlike the evening's gold and violet.
+Rejected: three lightings, because 19:30 is already the blue hour after sunset (6.11), a light unlike the evening's gold and violet.
 The prop states are four too (12.1).
 
 ### 6.5 Districts and life at eye height
