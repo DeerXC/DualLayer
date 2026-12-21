@@ -94,7 +94,7 @@ float SeaSeenThrough(float depth)
 // The surface without its ripples (the swell, the waves of the coast) mirrors the light into an envelope (LightColumn): narrow across
 // the view and long toward the eye, as a low eye sees the light swing up and down far more than sideways when a wave tilts the water.
 // The ripples cut it into dashes: bands across the view, lit and dark by turns (water.hlsli StreakBreak), so a column breaks downward
-// into short horizontal dashes as wide as itself. LightSteps keeps two values: the dash at half inside the column's edge, whole in its
+// into short horizontal dashes as wide as itself; seen from above the dashes are cut across too (DashCut). LightSteps keeps two values: the dash at half inside the column's edge, whole in its
 // middle; no soft sheen, no scattered dots.
 #define COLUMN_ACROSS 0.0533f // UNITS: radians: across the view, so the column's lower step is 1.5 times the sun's width (the core of the sky's
                               // halo, SKY_SUN_CORE, at SKY_SUN_DISC of its light: 0.090 rad), 0.75 x 0.090 / sqrt(-ln COLUMN_LOW) each side
@@ -106,6 +106,27 @@ float SeaSeenThrough(float depth)
 #define DASH_SOFT 0.15f       // ... with an edge this soft in its value, so a dash does not pop on in one frame
 #define STREAK_ACROSS 0.015f  // UNITS: radians: half the width of a lamp's column, sideways (a lamp is a point)
 #define STREAK_ALONG 0.10f    // its half length up and down, as a difference of the sine of the height, for a sea of chop 1
+
+// How much an eye `height` metres over the water cuts the bands of a column across (water.hlsli StreakBreak): 0 for an eye on the
+// quay or the pier, which sees the ripples edge on, so a band runs across the whole column; 1 from the lighthouse, which sees the
+// ripples from above, where whole bands would stack into a comb of long rings round the eye.
+#define DASH_CUT_LOW 4.0f   // UNITS: metres: an eye under this cuts nothing ...
+#define DASH_CUT_HIGH 12.0f // ... and one over this cuts in full
+#define DASH_DARK 0.5f      // the share of the cut pieces left dark, cut in full
+float DashCut(float height)
+{
+    return smoothstep(DASH_CUT_LOW, DASH_CUT_HIGH, height);
+}
+
+// How wide a dash of a cut band is across the view, in metres on the water, for bands `band` metres deep seen with the view's sine
+// `down` below the horizon. On the screen a band is band x down deep (the water is foreshortened along the view) and a dash is its
+// width wide, so a dash is DASH_WIDE / down^2 times as wide as deep: about three where the lighthouse looks down (down 0.7), more
+// toward its horizon.
+#define DASH_WIDE 1.5f
+float DashWidth(float band, float down)
+{
+    return DASH_WIDE * band / max(down, 0.01f);
+}
 
 // The direction the water takes for its light: `l` (unit, toward the sun or the moon) as it is when `lift` is 0, else turned down
 // to the height whose sine is `lift`, along the same compass bearing. Why: the moon of B stands 53 degrees up, and the water

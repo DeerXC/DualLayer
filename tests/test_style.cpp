@@ -3047,6 +3047,11 @@ void TestReflect()
     }
     std::printf("  light column: %.3f rad across, the sun %.3f rad wide (%.2f of it)\n", 2.0f * widest, sunWidth, 2.0f * widest / sunWidth);
     CHECK(std::fabs(2.0f * widest / sunWidth - 1.5f) < 0.15f);
+    // the bands cut across only for an eye high over the water: none from the pier (the eye about 2.6 m over the sea), in full from
+    // the lighthouse's gallery (58 m); a cut dash on the screen (DashWidth over the band's foreshortened depth) short there
+    CHECK(DashCut(2.6f) == 0.0f && DashCut(58.0f) == 1.0f && DashCut(8.0f) > 0.0f && DashCut(8.0f) < 1.0f);
+    CHECK(DashWidth(0.5f, 0.7f) / (0.5f * 0.7f) < 4.0f && DashWidth(0.5f, 0.7f) / (0.5f * 0.7f) > 2.0f);
+    CHECK(DashWidth(0.5f, 0.0f) > 0.0f);
     // two values only: none, the lower step, the whole; and nothing without a dash
     CHECK(LightSteps(1.0f, 1.0f) == 1.0f && Near(LightSteps(0.4f, 1.0f), COLUMN_HALF, 1.0e-6f) && LightSteps(0.05f, 1.0f) == 0.0f);
     CHECK(LightSteps(1.0f, 0.1f) == 0.0f);

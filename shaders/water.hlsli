@@ -127,17 +127,30 @@ float4 MarchReflection(float3 p, float3 r)
 #define SEA_FOAM_FAR 8.0  // ... and none from here out: the open sea by day has no white crests (6.6)
 #define SEA_FOAM_CUT 0.7  // the crests' foam by day is drawn where SeaCrests is over this
 
-// How much of a column of light is left at `metres` from the eye (6.10 step 4): the image of a light in water is broken by ripples into
-// bands across the view, a bright dash, then a dark gap; far away a band is six pixels deep (`footprint` metres a pixel), so the
-// column is a stack of short dashes, as in the key frame. `drift` moves the bands toward the eye.
-float StreakBreak(float metres, float footprint, float drift)
+// How much of a column of light is left at `fromEye` (p - eye, metres) (6.10 step 4): the image of a light in water is broken by
+// ripples into bands across the view, a bright dash, then a dark gap; far away a band is six pixels deep (`footprint` metres a
+// pixel), so the column is a stack of short dashes, as in the key frame. An eye high over the water (DashCut) sees the ripples
+// from above: each band is cut across into dashes DashWidth wide (reflect.hlsli), about half of them dark, so the column is a
+// path of short dashes and no comb of long rings; each band shifts its cuts by its own amount, so two bands' cuts do not line up.
+// `drift` moves the bands toward the eye.
+float StreakBreak(float3 fromEye, float footprint, float drift)
 {
+    const float metres = length(fromEye);
     const float band = max(STREAK_BAND, footprint * 6.0);
     const float t = metres / band + drift;
     const float k = floor(t);
     const float lit = step(0.4, Hash1(float2(k, 7.0)));            // about three bands in five are lit
     const float inside = smoothstep(0.0, 0.25, frac(t)) * smoothstep(1.0, 0.75, frac(t)); // a soft edge to each band
-    return lit * inside;
+    const float cut = DashCut(-fromEye.y);
+    if (cut <= 0.0)
+    {
+        return lit * inside;
+    }
+    const float down = -fromEye.y / max(metres, 1.0e-4);
+    const float s = atan2(fromEye.z, fromEye.x) * length(fromEye.xz) / DashWidth(band, down) + Hash1(float2(k, 3.0));
+    const float dark = step(Hash1(float2(k, floor(s))), DASH_DARK * cut);                    // a cut piece left dark
+    const float edge = lerp(1.0, smoothstep(0.0, 0.1, frac(s)) * smoothstep(1.0, 0.9, frac(s)), cut); // a soft edge to each cut
+    return lit * inside * edge * (1.0 - dark);
 }
 
 // The light on the water at p (reflect.hlsli, DESIGN 6.6 and 6.10): the column under the sun or the moon and, on lying water, the
@@ -150,7 +163,7 @@ float3 WaterGlow(float3 p, float3 nBase, float3 v, float3 l, float footprint, bo
     const float chop = sea ? 0.35 + 0.65 * seaParams.x : 0.35; // the ripples of a calm sea or a puddle stay
     const float3 rBase = reflect(-v, nBase);
     const float3 toLight = WaterLightDirection(l, waterGlow.z);
-    const float dash = StreakBreak(length(p - eye), footprint, time * 0.6);
+    const float dash = StreakBreak(p - eye, footprint, time * 0.6);
     const float column = LightColumn(rBase, toLight, COLUMN_ACROSS, COLUMN_ALONG * (0.4 + chop));
     // under cloud there is no column of the moon: the sky of the rain has no moon disc (RainGlint)
     float3 glow = lightColor * (LightSteps(column, dash) * GLINT_BRIGHT * waterGlow.x * RainGlint(styleMore.w));
