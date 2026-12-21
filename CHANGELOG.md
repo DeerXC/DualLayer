@@ -264,6 +264,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The evening sea a rose grey-violet (`sea_shallow` #9C7B89, `sea_deep` #7B5E74), the storm night's sea darker into 6.11's L 0.32 to 0.36 (#404A57, #2B333E), the lamps' images on the water fainter (storm 0.35, clear 0.6) and the moon's stronger (clear `glint` 2) (2026-12-22, DESIGN 6.6, 6.11, `config/default.ini`).
 - The sea's roughness on two axes: a pixel's footprint is an ellipse long along a low eye's view, each wave drawn down to two footprints along its own way and the slope variance it leaves out on its axis, one two-axis Beckmann lobe for the sun, the moon and the lamps; three short ripples cut the images into rows, the town mirrored without the ripples, `SeaAcrossShare` removed (2026-12-22, DESIGN 6.6, `shaders/seawaves.hlsli` `SeaFootprint`, `SeaShown`, `shaders/reflect.hlsli` `WaterLobe`).
 - The sea's ripples round the set's `wind` (a cos^4 spread, the slopes across it a fifth), weaker in the lee of the coast (0.3 at it, whole from 20 m), the town's image with 0.3 of their tilt, sparse pale crests on the storm night's open sea (`sea_crests`) (2026-12-22, DESIGN 6.6, `shaders/seawaves.hlsli` `SeaSpread`, `SeaShelter`, `shaders/water.hlsli` `SeaOpenCrests`).
+- The moon where the hour puts it: two days before full, 28 degrees up toward 141 at 20:00 on the clear night and 31 degrees up toward 213 at 00:30 on the storm night (`to_light`), the clear moon's light 0.25 (2026-12-22, DESIGN 6.11, `config/default.ini`).
 
 ## m1-models (done, 2026-11-17)
 

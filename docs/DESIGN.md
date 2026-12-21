@@ -561,6 +561,7 @@ Rule 4.
 | Rain | none | drawn mostly on the ground (splashes and glints), with few streaks; no white rings of rain |
 
 From 19:30 to 20:00 in the opening about a quarter of the windows are lit.
+The moon stands where the hour puts it over an island at about 33 degrees north at the end of August: twelve days old (93% lit, round in the sky's soft halo), 28 degrees up in the south-east (bearing 141) at 20:00, the middle of the opening's hour, and 31 degrees up in the south-south-west (213) at 00:30, behind the storm's cloud. A full moon was rejected: at 20:00 it stands 15 degrees up in the east-south-east, and the town would lie in long shadow through the opening.
 After the island puts out its lights at 20:00 (5.1, beat 4), and in the ending, only the church and the windows of what was saved are lit (10.2, 10.7).
 
 ### 6.12 Buildings
