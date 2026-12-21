@@ -229,10 +229,10 @@ The set's `sea_deep` and `sea_deep_mix` give the open sea its own colour (the cl
 
 ### Light on the water
 
-`WaterGlow` and `StreakBreak` in `shaders/water.hlsli`; `LightColumn`, `LightSteps`, `WaterLightDirection` in `shaders/reflect.hlsli`; the set's `glint`, `water_lamps`, `water_moon`; DESIGN 6.6.
+`WaterGlow` and `StreakBreak` in `shaders/water.hlsli`; `LightColumn`, `LightSteps`, `DashCut`, `DashWidth`, `WaterLightDirection` in `shaders/reflect.hlsli`; the set's `glint`, `water_lamps`, `water_moon`; DESIGN 6.6.
 The surface without its ripples mirrors the sun (the moon) and each lamp into a column (`LightColumn`): narrow across and long up and down, because a wave seen from a low eye swings the reflected ray up and down far more than sideways.
 The sun's column is 1.5 times the sun's width across (the core of the sky's halo where it has 0.8 of its light, as the disc reads, `SKY_SUN_CORE`; a test measures it).
-Bands across the view, lit and dark by turns and drifting toward the eye, cut each column into short horizontal dashes (`StreakBreak`; far away a band is six pixels deep), and `LightSteps` keeps two values, half at the column's edge and whole in its middle; no scattered sparks.
+Bands across the view, lit and dark by turns and drifting toward the eye, cut each column into short horizontal dashes (`StreakBreak`; far away a band is six pixels deep); an eye high over the water (`DashCut`, from 4 to 12 m) sees each band cut across into dashes `DashWidth` wide, about half of them dark, so the lighthouse sees a path of short dashes; and `LightSteps` keeps two values, half at the column's edge and whole in its middle; no scattered sparks.
 The moon of the night stands high, so its true column is at the viewer's feet: `water_moon` lowers it for the water only.
 The plain view (L) keeps the column where the light really is; under cloud there is none (`RainGlint`).
 The columns do not know walls: a lamp behind a wall still lights the water.
