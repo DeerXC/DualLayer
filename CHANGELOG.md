@@ -266,6 +266,7 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 - The sea's ripples round the set's `wind` (a cos^4 spread, the slopes across it a fifth), weaker in the lee of the coast (0.3 at it, whole from 20 m), the town's image with 0.3 of their tilt, sparse pale crests on the storm night's open sea (`sea_crests`) (2026-12-22, DESIGN 6.6, `shaders/seawaves.hlsli` `SeaSpread`, `SeaShelter`, `shaders/water.hlsli` `SeaOpenCrests`).
 - The moon where the hour puts it: two days before full, 28 degrees up toward 141 at 20:00 on the clear night and 31 degrees up toward 213 at 00:30 on the storm night (`to_light`), the clear moon's light 0.25 (2026-12-22, DESIGN 6.11, `config/default.ini`).
 - The traveller turns her head and eyes toward the thing in reach, and standing still she breathes, shifts her weight and glances aside or at the camera every 4 to 8 s (2026-12-22, ARCHITECTURE Look and idle, `render/Attention.h`).
+- The traveller's walk and run styled when cooked: a quarter shorter stride, the knees in with the feet a fist apart, the hands beside the skirt, the hips rolling with the stride (2026-12-22, DESIGN 6.7, ARCHITECTURE Clips, `tools/skin/clips.py`).
 
 ## m1-models (done, 2026-11-17)
 

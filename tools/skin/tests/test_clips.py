@@ -5,7 +5,9 @@ it) and a small target skeleton (as cook.read_dls returns it) whose joints have 
 at rest gives no turn and no rise; a world turn of a source bone gives the target joint the same world turn whatever
 its own axes; Blender's left (+X) is the game's left (-X) and its front (-Y) the game's front (+Z); a quaternion turns
 back into the same rotation (as DirectXMath reads it); the speed of a sliding foot is measured; a repeated last frame
-is dropped; a correction turns a joint round the figure's own axis and an empty one changes nothing; a move's heading
+is dropped; a correction turns a joint round the figure's own axis and an empty one changes nothing; the style's
+scale keeps a share of a joint's swing round its mean and its sway rolls the hips with the loop while the foot on the
+ground stays; a move's heading
 follows the whole body, counts past half a circle and comes out of the pose, its travel is scaled and never goes back;
 the file reads back as written.
 """
@@ -47,9 +49,9 @@ TARGET = [("hips", -1, (0.0, 1.0, 0.0), turn_about((0, 1, 0), 30)),
           ("leftFoot", 2, (-0.1, 0.1, 0.0), np.eye(3))]
 
 
-def target_joints():
+def target_joints(table=TARGET):
     globals_, joints = [], []
-    for name, parent, place, rows in TARGET:
+    for name, parent, place, rows in table:
         g = np.vstack([rows, place])
         inverse = np.vstack([rows.T, -np.array(place) @ rows.T])
         if parent < 0:
@@ -298,6 +300,75 @@ class Moves(unittest.TestCase):
         self.assertTrue(np.allclose(part["Hips"][1][0], bones["Hips"][1][2]))
         with self.assertRaises(clips.ClipError):
             clips.cut(bones, 6, (4, 7))
+
+
+# the sway's figure: the hips, the spine, the chest and both legs, each joint with turned axes of its own
+SWAY_TARGET = [("hips", -1, (0.0, 1.0, 0.0), turn_about((0, 1, 0), 30)),
+               ("spine", 0, (0.0, 1.1, 0.0), turn_about((0, 0, 1), 20)),
+               ("chest", 1, (0.0, 1.3, 0.0), np.eye(3)),
+               ("leftUpperLeg", 0, (-0.1, 1.0, 0.0), turn_about((1, 0, 0), 50)),
+               ("leftLowerLeg", 3, (-0.1, 0.55, 0.0), turn_about((0, 0, 1), -70)),
+               ("leftFoot", 4, (-0.1, 0.1, 0.0), np.eye(3)),
+               ("rightUpperLeg", 0, (0.1, 1.0, 0.0), turn_about((1, 0, 0), -40)),
+               ("rightLowerLeg", 6, (0.1, 0.55, 0.0), turn_about((0, 1, 0), 60)),
+               ("rightFoot", 7, (0.1, 0.1, 0.0), np.eye(3))]
+
+
+class Style(unittest.TestCase):
+    def swinging_leg(self, frames=8):
+        joints = target_joints()
+        swing = lambda f: turn_about((1, 0, 0), 30 * np.sin(2 * np.pi * f / frames))   # noqa: E731
+        bones, n = clips.source_bones(source_dump(frames, leg_turn=swing))
+        turns, rise, driven = clips.retarget(joints, bones, n)
+        return joints, turns, rise, driven
+
+    def knee_z(self, joints, turns, rise):
+        return np.array([clips.model_places(joints, t, r)[2][2] for t, r in zip(turns, rise)])
+
+    def test_scale_one_changes_nothing(self):
+        joints, turns, rise, driven = self.swinging_leg()
+        before = self.knee_z(joints, turns, rise)
+        turns = clips.scale_motion(joints, turns, driven, [("leftUpperLeg", 1.0)])
+        self.assertTrue(np.allclose(self.knee_z(joints, turns, rise), before, atol=1e-9))
+
+    def test_scale_keeps_a_share_of_the_swing(self):
+        # the thigh swings 30 degrees either way round the mean (the leg hanging down): at a share of 0.5 it swings
+        # 15, so the knee's furthest point ahead is 0.45 sin 15 instead of 0.45 sin 30
+        joints, turns, rise, driven = self.swinging_leg()
+        turns = clips.scale_motion(joints, turns, driven, [("leftUpperLeg", 0.5)])
+        z = self.knee_z(joints, turns, rise)
+        self.assertAlmostEqual(np.abs(z).max(), 0.45 * np.sin(np.radians(15.0)), places=6)
+
+    def test_scale_of_an_undriven_joint_is_an_error(self):
+        joints, turns, rise, driven = self.swinging_leg()
+        with self.assertRaises(clips.ClipError):
+            clips.scale_motion(joints, turns, driven, [("leftFoot", 0.5)])
+
+    def test_sway_rolls_the_hips_and_keeps_the_feet(self):
+        # 8 frames at rest, the loop's sync at frame 2: a quarter of the loop later (frame 4) the roll is at its most,
+        # the left hip up: the line up through the hips leans 4 degrees toward the figure's right (+X), the line from
+        # the spine to the chest 0.4 of that (the spine turns 0.6 back); the legs keep their angles, the hips come
+        # down so the left foot (under the higher hip) stays, and the right foot sinks by both hips' change
+        joints = target_joints(SWAY_TARGET)
+        frames, sync = 8, 2
+        turns = [[np.eye(3) for _ in joints] for _ in range(frames)]
+        driven = list(range(len(joints)))
+        rest = clips.model_places(joints, turns[0], 0.0)
+        turns, rise = clips.sway(joints, turns, [0.0] * frames, driven, 4.0, sync)
+        peak = clips.model_places(joints, turns[4], rise[4])
+
+        def lean(a, b):
+            d = peak[b] - peak[a]
+            return np.degrees(np.arctan2(d[0], d[1]))
+
+        self.assertGreater(peak[3][1], peak[6][1])                  # the left hip above the right
+        self.assertAlmostEqual(lean(0, 1), 4.0, places=4)
+        self.assertAlmostEqual(lean(1, 2), 0.4 * 4.0, places=4)
+        self.assertLess(np.linalg.norm(peak[5] - rest[5]), 1e-3)
+        self.assertAlmostEqual(peak[8][1] - rest[8][1], -2 * 0.1 * np.sin(np.radians(4.0)), places=3)
+        # at the sync and half a loop later there is no roll
+        for f in (2, 6):
+            self.assertTrue(np.allclose(clips.model_places(joints, turns[f], rise[f]), rest, atol=1e-9))
 
 
 class File(unittest.TestCase):

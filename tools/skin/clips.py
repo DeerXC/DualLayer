@@ -61,6 +61,25 @@ The arms: the catwalk idle and walk hold the hands at the sides of the legs, and
     keeps 1 to 3 cm between hand and thigh; the run's forearms likewise. The run's hands still pass the front of the
     thighs for a few frames of each stride, too short to fold the cloth.
 
+The style (STYLE_SCALE, STYLE_FIX, STYLE_SWAY below): the correction fits a clip to the figure; the style then
+    changes how the gaits move, toward a light figure's walk and run (docs/DESIGN.md 6.7). Mixamo's walk and run
+    are an adult's long, even strides with the arms swinging free, which read stiff on the figure. Three changes:
+        scale    a joint's motion round its mean over the loop, by a share s: each frame's turn q becomes
+                 slerp(m, q, s), m the normalised mean of the loop's quaternions (all on one side of the sphere first).
+                 s < 1 keeps the pose of the middle of the swing and makes the swing smaller: a shorter stride, a
+                 smaller arm swing. The loop's metres are measured after it (The speed of a gait), so a shorter stride
+                 at the same speed of the body is a quicker step, as a slight figure walks.
+        fix      rows as POSE_FIX's, after the scale: the knees a little in and the shins out (the feet stay a fist
+                 apart), the arms near the skirt without touching it, the run's fists out of the middle of the belly.
+        sway     the hips rolled round "ahead" by -A sin(2 pi (f - sync) / frames) degrees: from the left foot's strike
+                 (the loop's sync) the left hip is up through the left foot's half of the loop, then the right. The
+                 upper legs are turned back by the same angle, so the legs keep the clip's angles, and the spine by
+                 0.6 of it: the chest keeps 0.4 of the roll, a small counter-sway. The roll is round the middle of the
+                 pelvis, so one hip joint rises (0.09 m out, sin 4 degrees: 6 mm) and the other sinks; the hips come
+                 down by what the higher foot rose, so the foot on the ground stays on it.
+    A walk or run that the scale, the fix or the sway does not name is cooked as before; the idle, the air's clips
+    and the moves have no style.
+
 The ground: a clip lifts the hips by its own measure, so its feet need not end on the floor of the VRM figure (the
     heel above: the ankle 3 cm up; the run: the toes 1.4 cm into the ground). For the clips on the ground (GROUNDED),
     every frame's hips rise gets the same shift, the one that puts the lowest foot of the whole clip (ankle or toes,
@@ -157,6 +176,36 @@ POSE_FIX = (("idle", "leftUpperLeg", "ahead", 2.0),      # the left leg in: the 
             ("stop", "upperChest", "across", -5.0))
 # the clips whose lowest foot is set on the ground (header, The ground)
 GROUNDED = ("idle", "walk", "run", "sprint", "start", "stop", "turn")
+# clip, joint, share of its motion round the loop's mean that is kept (header, The style)
+STYLE_SCALE = (("walk", "leftUpperLeg", 0.75), ("walk", "rightUpperLeg", 0.75),      # the stride a quarter shorter
+               ("walk", "leftLowerLeg", 0.9), ("walk", "rightLowerLeg", 0.9),
+               ("walk", "leftUpperArm", 0.6), ("walk", "rightUpperArm", 0.6),        # the arms swing less
+               ("run", "leftUpperLeg", 0.78), ("run", "rightUpperLeg", 0.78),
+               ("run", "leftLowerLeg", 0.85), ("run", "rightLowerLeg", 0.85),
+               ("run", "leftUpperArm", 0.75), ("run", "rightUpperArm", 0.75),
+               ("run", "leftLowerArm", 0.8), ("run", "rightLowerArm", 0.8))
+# clip, joint, axis, degrees: rows as POSE_FIX's, after the scale (header, The style)
+STYLE_FIX = (("walk", "leftUpperLeg", "ahead", 1.0),     # the knees a little in
+             ("walk", "rightUpperLeg", "ahead", -1.0),
+             ("walk", "leftLowerLeg", "ahead", -7.0),    # the shins out: the feet a fist apart
+             ("walk", "rightLowerLeg", "ahead", 7.0),
+             ("walk", "leftUpperArm", "ahead", 1.0),     # the arms nearer the skirt
+             ("walk", "rightUpperArm", "ahead", -1.0),
+             ("walk", "leftLowerArm", "across", -10.0),  # the elbows a little bent
+             ("walk", "rightLowerArm", "across", -10.0),
+             ("run", "leftUpperLeg", "ahead", 3.0),
+             ("run", "rightUpperLeg", "ahead", -3.0),
+             ("run", "leftLowerLeg", "ahead", -4.5),
+             ("run", "rightLowerLeg", "ahead", 4.5),
+             ("run", "leftUpperArm", "ahead", -2.0),     # the arms a little out and round, the hands beside the skirt
+             ("run", "rightUpperArm", "ahead", 2.0),
+             ("run", "leftUpperArm", "up", -6.0),
+             ("run", "rightUpperArm", "up", 6.0),
+             ("run", "leftLowerArm", "up", -12.0),     # the fists out of the middle of the belly
+             ("run", "rightLowerArm", "up", 12.0))
+# clip: degrees of the hips' roll at its most, the hip over the foot on the ground up (header, The style)
+STYLE_SWAY = {"walk": 4.0, "run": 2.5}
+SWAY_SPINE = 0.6            # share of the hips' roll the spine turns back
 AXES = {"across": (1.0, 0.0, 0.0), "up": (0.0, 1.0, 0.0), "ahead": (0.0, 0.0, 1.0)}   # model space: right, up, front
 GROUND_BAND = 0.03          # metres: a foot this close to its lowest is on the ground
 TAKE_OFF = 0.02             # metres: the lower foot this far over its height in the first frame has left the ground
@@ -341,6 +390,68 @@ def pose_fix(joints, turns, driven, fixes):
     return turns
 
 
+def slerp(a, b, t):
+    """The unit quaternion a share t of the way from a to b along the shorter arc (t past 0 .. 1 goes on along it)."""
+    if np.dot(a, b) < 0.0:
+        b = -b
+    angle = np.arccos(min(1.0, float(np.dot(a, b))))
+    if angle < 1e-9:
+        return np.array(b, np.float64)
+    return (np.sin((1.0 - t) * angle) * a + np.sin(t * angle) * b) / np.sin(angle)
+
+
+def scale_motion(joints, turns, driven, scales):
+    """The turns with each joint's motion round its mean over the loop scaled (header, The style): scales = [(joint,
+    share)]; each frame's q becomes slerp(mean, q, share)."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    for joint, share in scales:
+        j = index.get(joint, -1)
+        if j not in driven:
+            raise ClipError("the style scales %s, which the clip does not drive" % joint)
+        qs = [quaternion_of(frame_turns[j]) for frame_turns in turns]
+        qs = [q if np.dot(q, qs[0]) >= 0.0 else -q for q in qs]     # one side of the sphere, so the mean is a turn
+        mean = np.mean(qs, axis=0)
+        mean /= np.linalg.norm(mean)
+        for frame_turns, q in zip(turns, qs):
+            frame_turns[j] = rows_of(slerp(mean, q, share))
+    return turns
+
+
+def sway(joints, turns, rise, driven, degrees, sync):
+    """(turns, rise) with the hips rolled with the loop, the upper legs and part of the spine turned back, and the hips
+    lowered by what the roll lifts the higher foot (header, The style)."""
+    index = {jt["name"]: i for i, jt in enumerate(joints)}
+    parts = (("hips", 1.0), ("spine", -SWAY_SPINE), ("leftUpperLeg", -1.0), ("rightUpperLeg", -1.0))
+    for joint, _ in parts + (("leftFoot", 0.0), ("rightFoot", 0.0)):
+        if index.get(joint, -1) not in driven:
+            raise ClipError("the sway turns %s, which the clip does not drive" % joint)
+    feet = [index["leftFoot"], index["rightFoot"]]
+    frames = len(turns)
+    lowered = []
+    for f, (frame_turns, r) in enumerate(zip(turns, rise)):
+        before = model_places(joints, frame_turns, r)[feet, 1]
+        roll = -degrees * np.sin(2.0 * np.pi * (f - sync) / frames)
+        for joint, share in parts:
+            j = index[joint]
+            rest = joints[j]["inverse"][:3, :3].T
+            frame_turns[j] = rest @ turn_about(AXES["ahead"], share * roll) @ rest.T @ frame_turns[j]
+        # the roll turns the pelvis round its middle, so one hip joint rises and the other sinks with the legs under
+        # them; the hips come down by the rise, so the foot on the ground stays on it and the swinging one sinks
+        lift = model_places(joints, frame_turns, r)[feet, 1] - before
+        lowered.append(r - float(lift.max()))
+    return turns, lowered
+
+
+def stylise(joints, turns, rise, driven, fps, style):
+    """(turns, rise) with the style put on a gait (header, The style): style = {"scale": [(joint, share)], "fix":
+    [(joint, axis, degrees)], "sway": degrees}, each part optional."""
+    turns = scale_motion(joints, turns, driven, style.get("scale", ()))
+    turns = pose_fix(joints, turns, driven, style.get("fix", ()))
+    if style.get("sway"):
+        turns, rise = sway(joints, turns, rise, driven, style["sway"], gait(joints, turns, rise, fps)[1])
+    return turns, rise
+
+
 def hips_place_turn(joints, hips, rise):
     """The place row of the hips' turn that lifts the hips by `rise` in model space: the turn is in the hips' own
     axes, so the model's up is said in them by the turning rows of the hips' inverse bind (as TurnInModelSpace)."""
@@ -427,7 +538,7 @@ def cap_flight(joints, turns, rise, most):
     return capped
 
 
-def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None):
+def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None, style=None):
     bones, frames = source_bones(dump)
     if part is not None:
         bones, frames = cut(bones, frames, part)
@@ -438,6 +549,8 @@ def cook_clip(joints, dump, kind, fixes=(), grounded=False, part=None):
         bones = strip_heading(bones, yaws)
     turns, rise, driven = retarget(joints, bones, frames)
     turns = pose_fix(joints, turns, driven, fixes)
+    if style:
+        turns, rise = stylise(joints, turns, rise, driven, dump["fps"], style)
     if grounded:
         shift = ground_shift(joints, turns, rise)
         rise = [r + shift for r in rise]
@@ -519,7 +632,10 @@ def main():
         if not path.exists():
             raise ClipError("%s: missing (run tools/skin/clipdump.py first)" % path)
         fixes = [(joint, axis, degrees) for clip, joint, axis, degrees in POSE_FIX if clip == name]
-        c = cook_clip(joints, json.loads(path.read_text()), kind, fixes, name in GROUNDED, CUTS.get(name))
+        style = {"scale": [(joint, share) for clip, joint, share in STYLE_SCALE if clip == name],
+                 "fix": [(joint, axis, degrees) for clip, joint, axis, degrees in STYLE_FIX if clip == name],
+                 "sway": STYLE_SWAY.get(name, 0.0)}
+        c = cook_clip(joints, json.loads(path.read_text()), kind, fixes, name in GROUNDED, CUTS.get(name), style)
         clips.append((name, c))
         if kind == "move":
             print("clips: %s from %s, %d frames, %d tracks, %.2f m ahead, turns %.0f degrees" % (
